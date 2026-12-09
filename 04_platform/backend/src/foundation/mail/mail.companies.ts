@@ -1,6 +1,6 @@
 import { appUrl, type MailTemplates } from './mail.kit';
 import { officeBlocks, officeReachable, SAMPLE_OFFICE, type MailOffice } from './mail.staff';
-import type { SayValue } from '../../modules/pudo/notice-words/say';
+import { money, type SayValue } from '../../modules/pudo/notice-words/say';
 
 /*
  * 2026-11-27 — THE COMPANY EMAILS. Companies on the network — fleets, businesses, stores: signing up, their papers, their systems and the API. Each email's parameters, and its words.
@@ -15,6 +15,11 @@ export interface CompanyMailParams {
    */
   'fleet-code-issued': { company: string; when: string; byStaff: boolean; reason?: string; office?: MailOffice; code?: string; texted?: boolean };
   'fleet-code-due': { company: string; days: number };
+  /**
+   * 2026-12-09 — a closed fleet's final settlement, approved by a second member of staff and handed to its rail: what was still owed
+   * and where it goes (masked), never a staff name (ClosedFleetSettlementService).
+   */
+  'fleet-final-settlement': { company: string; amount: number; currency: string; to?: string; when: string; reference: string };
   /**
    * A licence or an insurance policy of one of OUR companies is running out, or has lapsed — to that company's own
    * administrators. `stops`: what switches off the day after, in words; empty when nothing does by itself.
@@ -170,6 +175,43 @@ export const COMPANIES_MAILS: MailTemplates<keyof CompanyMailParams> = {
       ],
       reason: w.say('mail.fleet-code-due.reason'),
     }),
+  },
+  /*
+   * 2026-12-09 — A CLOSED FLEET'S FINAL SETTLEMENT (ClosedFleetSettlementService): sent once, when a second member of staff approved it
+   * and it was handed to the rail — the remittance advice a company is sent with its last payment. Never which of us proposed or
+   * approved it: "SeeBuyGet" is who pays.
+   */
+  'fleet-final-settlement': {
+    title: 'A closed fleet’s final settlement',
+    sentWhen: 'A second member of staff approves paying a fleet whose account closed what it was still owed (to its contact email, where one is kept).',
+    wired: true,
+    // Sent once per settlement: nothing else would send it again.
+    sendLater: 48,
+    sample: { company: 'Kilima Logistics', amount: 12500, currency: 'KES', to: '254712***678', when: '2026-12-09T10:15:00Z', reference: 'pay_0f3a9c2e5b71d4a8' },
+    also: [{ key: 'no-destination-shown', label: 'Paid by hand, with no number to show', sample: { company: 'Kilima Logistics', amount: 12500, currency: 'KES', when: '2026-12-09T10:15:00Z', reference: 'pay_0f3a9c2e5b71d4a8' } }],
+    phrased: true,
+    build: (p, w) => {
+      const amount = w.text(money(`${p.amount.toFixed(2)} ${p.currency}`, p.amount, p.currency));
+      return {
+        subject: w.say('mail.fleet-final-settlement.subject', { company: p.company }),
+        preheader: w.say('mail.fleet-final-settlement.preheader', { amount }),
+        blocks: [
+          { kind: 'heading', text: w.say('mail.fleet-final-settlement.heading') },
+          { kind: 'paragraph', text: w.say('mail.fleet-final-settlement.lede', { company: p.company, amount }) },
+          {
+            kind: 'facts',
+            rows: [
+              [w.say('mail.fleet-final-settlement.label.amount'), amount],
+              ...(p.to ? [[w.say('mail.fleet-final-settlement.label.to'), p.to] as [string, string]] : []),
+              [w.say('mail.fleet-final-settlement.label.when'), w.when(p.when)],
+              [w.say('mail.fleet-final-settlement.label.reference'), p.reference],
+            ],
+          },
+          { kind: 'note', text: w.say('mail.fleet-final-settlement.note') },
+        ],
+        reason: w.say('mail.fleet-final-settlement.reason'),
+      };
+    },
   },
   /*
    * SENT BY THE CLOCK to the people who can renew it. A licence or a policy of one of our own companies has an expiry

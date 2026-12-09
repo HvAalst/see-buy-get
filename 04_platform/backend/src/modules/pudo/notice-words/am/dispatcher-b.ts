@@ -405,4 +405,7 @@ export const AM_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.busInbound.title': 'አውቶቡስ እየመጣ ነው',
   'dispatch2.busInbound.body': '{n, plural, one {# ጥቅል} other {# ጥቅሎች}} የያዘ አውቶቡስ ወደ እርስዎ በመንገድ ላይ ነው።',
   'dispatch2.busInbound.bodyNone': 'አውቶቡስ ወደ ሱቅዎ በመንገድ ላይ ነው።',
+  'dispatch2.finalSettlement.title': '{company}፦ የመጨረሻ ክፍያዎ በመንገድ ላይ ነው',
+  'dispatch2.finalSettlement.body': 'SeeBuyGet ለተሽከርካሪ ድርጅትዎ ገና ዕዳ የነበረበት {amount} ለ{to} እየተከፈለ ነው። ሂሳብዎ ስለተዘጋ አንድ ጊዜ በእጅ ይከፈላል።',
+  'dispatch2.finalSettlement.bodyNoTo': 'SeeBuyGet ለተሽከርካሪ ድርጅትዎ ገና ዕዳ የነበረበት {amount} እየተከፈለ ነው። ሂሳብዎ ስለተዘጋ አንድ ጊዜ በእጅ ይከፈላል።',
 };

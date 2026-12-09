@@ -621,6 +621,8 @@ export class FleetManagerService {
     delete m.contactEmail;
     delete m.contactEmailSetBy;
     m.status = 'SUSPENDED';
+    // 2026-12-09 — since when: what the console's closed fleets with money held say (ClosedFleetSettlementService).
+    m.closedAt ??= new Date().toISOString();
     // 2026-12-07 — a closed account is not also stopped: there is nothing left to lift. Its staff history stays with staff.
     delete m.stoppedByStaff;
     this.managers.set(did, m);
@@ -696,6 +698,11 @@ export class FleetManagerService {
   /** Who stopped this fleet or let it work again, when and why: newest first. Staff's alone. */
   staffHistory(did: string): FleetStaffStep[] {
     return [...(this.staffSteps.get(did) ?? [])].reverse();
+  }
+
+  /** 2026-12-09 — a closed fleet's final settlement, approved or declined, in its staff history (ClosedFleetSettlementService). */
+  noteSettlementStep(did: string, step: Omit<FleetStaffStep, 'at'> & { act: 'finalSettlement' | 'finalSettlementDeclined' }, now: number = Date.now()): void {
+    this.noteStaffStep(did, step, now);
   }
 
   private noteStaffStep(did: string, step: Omit<FleetStaffStep, 'at'>, now: number): void {

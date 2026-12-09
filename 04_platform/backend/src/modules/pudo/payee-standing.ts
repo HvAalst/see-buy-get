@@ -5,6 +5,7 @@ import { EntityService } from '../../foundation/entity/entity.service';
 import { AgentService } from './agent.service';
 import { FleetManagerService } from './fleet-manager.service';
 import type { FleetManager } from './fleet.types';
+import { NETWORK_JURISDICTION } from './pudo.config';
 
 /**
  * WHO MAY BE PAID OUT — "owed, not paid" (user, 2026-09-13).
@@ -30,21 +31,28 @@ export class PayeeStandingRegistrar implements OnModuleInit {
   ) {}
 
   onModuleInit(): void {
-    this.payouts.registerPayeeGate((payeeDid) => this.reasonNotToPay(payeeDid));
+    this.payouts.registerPayeeGate((payeeDid, ask) => this.reasonNotToPay(payeeDid, ask));
   }
 
   /**
    * Why this payee may not be paid out today, or null. Only a SHOP can stand where no sister does: hubs,
    * fleets and couriers are registered only where one exists, so they are never barred here — save a fleet whose account closed.
    */
-  reasonNotToPay(payeeDid: string): string | null {
+  reasonNotToPay(payeeDid: string, ask?: { finalSettlement?: boolean }): string | null {
     /**
      * 2026-12-09 — A FLEET WHOSE ACCOUNT CLOSED (common practice: work done under a contract is paid under it, and a closed company's
      * money is settled once, by hand). What its drivers finished for it after it closed is earned by it and kept on its books — never
      * sent by the morning run to a number its owner no longer answers for. The run says so by its name.
+     *
+     * Its FINAL SETTLEMENT, agreed by two members of staff (ClosedFleetSettlementService), is let through — for a closed fleet only:
+     * anybody else asked about as one is refused, since the morning run pays them. The other checks below still stand.
      */
     const fleet = this.fleetOf(payeeDid);
-    if (fleet?.status === 'SUSPENDED') return `${fleet.companyName} closed its account: what it is owed stays on the books for its final settlement`;
+    if (ask?.finalSettlement && fleet?.status !== 'SUSPENDED') return 'a final settlement by hand is only for a fleet whose account closed: the morning run pays everybody else';
+    if (fleet?.status === 'SUSPENDED' && !ask?.finalSettlement) return `${fleet.companyName} closed its account: what it is owed stays on the books for its final settlement`;
+    // …and only where its country pays out at all (the country's payout setting): otherwise it stays on the books.
+    const fleetCountry = fleet ? (fleet.jurisdiction ?? NETWORK_JURISDICTION) : undefined;
+    if (ask?.finalSettlement && fleet && fleetCountry && !this.presence.can(fleetCountry, 'payouts')) return `${fleet.companyName} is owed this, but we cannot pay out in ${fleetCountry} yet — it stays on the books until we can`;
     const shop = this.agents.list().find((a) => a.did === payeeDid);
     if (shop) {
       const country = this.agents.countryOf(shop);

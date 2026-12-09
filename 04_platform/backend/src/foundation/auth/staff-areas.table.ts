@@ -1377,6 +1377,11 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/payout-number': 'none',
   'POST sbg/payout-number/code': 'none',
   'POST sbg/payout-number/bank': 'none',
+  // 2026-12-09 — a closed fleet’s money held, and its final settlement by hand: proposed by one who keeps the money, approved by another.
+  'GET sbg/closed-fleets/held': 'money',
+  'POST sbg/closed-fleets/:did/final-settlement': 'money',
+  'POST sbg/closed-fleets/:did/final-settlement/approve': 'money',
+  'POST sbg/closed-fleets/:did/final-settlement/decline': 'money',
   'POST sbg/payouts/:payoutId/fail': 'money',
   'POST sbg/payouts/:payoutId/reverse': 'money',
   'POST sbg/payouts/:payoutId/settle': 'money',

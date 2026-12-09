@@ -11,6 +11,7 @@ import { CountrySelect } from './CountrySelect';
 import { DocumentStrip } from './DocumentStrip';
 import { EMPTY_FLEET_FORM, FLEET_PAPERS, fleetCountries, fleetFormBlocker, fleetStep, fleetsWaitingOnMe, papersOf, type FleetForm, type FleetPaperKey, type FleetSetupRow, type FleetStaffStep, type FleetStep } from '../fleets';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { amount } from '../queues';
 
 /**
  * FLEETS, AND HOW ONE COMES TO BE — the set-up that had no screen.
@@ -446,6 +447,8 @@ const HISTORY_STEP: Record<FleetStaffStep['act'], MessageKey> = {
   stopped: 'tower.fleets.historyStep.stopped',
   workAgain: 'tower.fleets.historyStep.workAgain',
   codeRotated: 'tower.fleets.historyStep.codeRotated',
+  finalSettlement: 'tower.fleets.historyStep.finalSettlement',
+  finalSettlementDeclined: 'tower.fleets.historyStep.finalSettlementDeclined',
 };
 
 /**
@@ -474,7 +477,9 @@ function FleetStaffHistory({ did, actions }: { did: string; actions: TowerAction
     else setRefusal(r);
   };
   const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
-  const what = (s: FleetStaffStep) => t(HISTORY_STEP[s.act] ?? 'tower.fleets.historyStep.workAgain');
+  // 2026-12-09 — a final settlement says what was paid, and who proposed it; `by` is who approved or declined it (w4-fleet).
+  const what = (s: FleetStaffStep) =>
+    t(HISTORY_STEP[s.act] ?? 'tower.fleets.historyStep.workAgain', { amount: amount(s.amount, s.currency), proposedBy: s.proposedBy ?? '' });
   return (
     <>
       <span class="twr-clear__act">

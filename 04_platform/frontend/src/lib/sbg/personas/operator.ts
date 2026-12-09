@@ -1291,6 +1291,17 @@ export function createOperatorApi(sbg: SbgClient) {
     /** 2026-12-09 — the hubs staff stopped, each with how many bags wait because of it (w-stop 1): staff who vet places. */
     hubStops: () => sbg.request((c) => c.GET('/v1/sbg/hub-stops', {})),
     /**
+     * 2026-12-09 — THE CLOSED FLEETS STILL OWED, and each one's final settlement by hand (w4-fleet): proposed with why by one member of
+     * staff who keeps the money, approved by another, or declined with why. Searched and a page at a time; staff of the fleet's country.
+     */
+    closedFleetsHeld: (ask: { q?: string; limit: number; offset: number }) => sbg.request((c) => c.GET('/v1/sbg/closed-fleets/held', { params: { query: pageQuery(ask) } } as never)),
+    proposeFinalSettlement: (did: string, body: { reason: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/closed-fleets/{did}/final-settlement', { params: { path: { did } }, body })),
+    approveFinalSettlement: (did: string, body: { settlementId: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/closed-fleets/{did}/final-settlement/approve', { params: { path: { did } }, body })),
+    declineFinalSettlement: (did: string, body: { settlementId: string; reason: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/closed-fleets/{did}/final-settlement/decline', { params: { path: { did } }, body })),
+    /**
      * 2026-12-09 — ONE VEHICLE OUT OF SERVICE BY STAFF'S ORDER (w2-fleet 1), and back: why, from staff's own sign-in; the fleet and
      * the driver are shown why and since when, never who. A fleet's vehicles as staff read them, searched and a page at a time.
      */

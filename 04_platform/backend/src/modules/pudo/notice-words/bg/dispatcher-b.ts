@@ -405,4 +405,7 @@ export const BG_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.busInbound.title': 'Автобус наближава',
   'dispatch2.busInbound.body': 'Автобус с {n, plural, one {# пратка} other {# пратки}} е на път към вас.',
   'dispatch2.busInbound.bodyNone': 'Автобус е на път към вашия магазин.',
+  'dispatch2.finalSettlement.title': '{company}: окончателното ви плащане е на път',
+  'dispatch2.finalSettlement.body': '{amount}, които SeeBuyGet все още дължеше на вашия автопарк, се изплащат към {to}. Тъй като профилът ви е закрит, това се плаща веднъж, на ръка.',
+  'dispatch2.finalSettlement.bodyNoTo': '{amount}, които SeeBuyGet все още дължеше на вашия автопарк, се изплащат. Тъй като профилът ви е закрит, това се плаща веднъж, на ръка.',
 };

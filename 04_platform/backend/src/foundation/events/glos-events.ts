@@ -104,6 +104,8 @@ export const GlosEvent = {
     AccountRestChanged: 'pudo.account_rest_changed',
     // 2026-12-09 — a bag or a load claimed and never collected went back on the board: its driver and their office are told.
     ClaimLapsed: 'pudo.claim_lapsed',
+    // 2026-12-09 — a closed fleet's final settlement was approved by a second member of staff and handed to its rail: the fleet told, never who.
+    FleetFinalSettlement: 'pudo.fleet_final_settlement',
     // 2026-12-09 — staff stopped a shop or a hub from taking new work, or let it work again (S3): the place told why, never who.
     SiteStopped: 'pudo.site_stopped',
     SiteWorksAgain: 'pudo.site_works_again',

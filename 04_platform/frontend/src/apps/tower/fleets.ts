@@ -59,10 +59,14 @@ export interface FleetStop {
  * 2026-12-09 — or its sign-in code replaced by staff (`codeRotated`, w2-fleet 2): who and why; the new code is never in it.
  */
 export interface FleetStaffStep {
-  act: 'stopped' | 'workAgain' | 'codeRotated';
+  /** 2026-12-09 — or its final settlement after it closed, paid or declined (w4-fleet): who proposed it, who approved or declined it, why. */
+  act: 'stopped' | 'workAgain' | 'codeRotated' | 'finalSettlement' | 'finalSettlementDeclined';
   at: string;
   by?: string;
   reason: string;
+  proposedBy?: string;
+  amount?: number;
+  currency?: string;
 }
 
 /**

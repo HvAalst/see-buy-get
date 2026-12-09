@@ -50,13 +50,19 @@ export class FleetStopShown extends FleetStop {
 
 /**
  * One step in a fleet's staff history: stopped, or let work again — when, by whom, and why. Only staff read it. 2026-12-09 — and
- * its sign-in code replaced by staff (`codeRotated`, w2-fleet 2): who and why, the new code never.
+ * its sign-in code replaced by staff (`codeRotated`, w2-fleet 2): who and why, the new code never. 2026-12-09 — and a closed fleet's
+ * final settlement, by hand (ClosedFleetSettlementService): approved (`finalSettlement` — `by` approved it, `proposedBy` proposed it,
+ * `reason` is the proposer's why, with the amount and its payout), or declined (`finalSettlementDeclined` — by whom and why).
  */
 export class FleetStaffStep {
-  act: 'stopped' | 'workAgain' | 'codeRotated';
+  act: 'stopped' | 'workAgain' | 'codeRotated' | 'finalSettlement' | 'finalSettlementDeclined';
   at: string;
   by?: string;
   reason: string;
+  proposedBy?: string;
+  amount?: number;
+  currency?: string;
+  payoutId?: string;
 }
 
 /**
@@ -293,6 +299,8 @@ export class FleetManager {
   dayStart?: string;
   status: FleetManagerStatus;
   createdAt: string;
+  /** 2026-12-09 — when its owner closed its account (SUSPENDED): the console's list of closed fleets with money held says since when. */
+  closedAt?: string;
   /**
    * WHEN IT SIGNED ITSELF UP on the front page (the user, 2026-10-23: "a clear sign up form that can be checked by sbg
    * staff"). Absent for a fleet staff registered. Such a fleet sent its own papers, so any one member of staff may

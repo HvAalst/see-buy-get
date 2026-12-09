@@ -206,6 +206,12 @@ describe('who the door lets in', () => {
     expect(STAFF_AREAS[route]).toBe('vetting');
   });
 
+  /** 2026-12-09 — a closed fleet's money held, and its final settlement by hand (proposed, approved, declined): staff who keep the money alone. */
+  it.each(['GET sbg/closed-fleets/held', 'POST sbg/closed-fleets/:did/final-settlement', 'POST sbg/closed-fleets/:did/final-settlement/approve', 'POST sbg/closed-fleets/:did/final-settlement/decline'])('%s is for network staff alone — those who keep the money', (route) => {
+    expect(door(route)).toMatchObject({ open: false, roles: ['operator'] });
+    expect(STAFF_AREAS[route]).toBe('money');
+  });
+
   /** 2026-12-09 — a fleet's vehicles as staff read them (w2-fleet 1), and a company's logins taken away by page (w2-fleet 4): staff alone. */
   it.each(['GET sbg/fleet/managers/:did/vehicles', 'GET sbg/entities/:entityId/admins/taken-away'])('%s is read by network staff alone', (route) => {
     expect(door(route)).toMatchObject({ open: false, roles: ['operator'] });

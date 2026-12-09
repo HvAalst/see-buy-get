@@ -298,7 +298,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "console"
     ],
     title: "Decisions that need two people",
-    summary: "Many decisions need a second, different person: switching a country on or changing its standing; verifying a company’s documents, a fleet’s papers or a business; a new staff account, or a change of a colleague’s roles or countries; publishing a new version of the terms and notices; approving a price card or a large sender’s own rate; switching a route abroad on; switching a partner’s live payment key on; approving a payout to its rail; moving an account; deciding an ID dispute or a GS1 prefix dispute; striking a reported paper; going against the protocol on a held payment; and confirming a national rule set aside.",
+    summary: "Many decisions need a second, different person: switching a country on or changing its standing; verifying a company’s documents, a fleet’s papers or a business; a new staff account, or a change of a colleague’s roles or countries; publishing a new version of the terms and notices; approving a price card or a large sender’s own rate; switching a route abroad on; switching a partner’s live payment key on; approving a payout to its rail; a closed fleet’s final settlement; moving an account; deciding an ID dispute or a GS1 prefix dispute; striking a reported paper; going against the protocol on a held payment; and confirming a national rule set aside.",
     notes: [
       "The console compares the names your sign-ins carry, so both people must sign in as themselves."
     ]
@@ -869,6 +869,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Read the top first: “Cash held”, “Owed to everybody”, “Cover (held − owed)” and “Credit out with shops”.",
       "Payouts: the system raises a run every morning on the company’s own clock, and emails the money staff when it has payouts in it; or press “Run today’s payouts”. A run skips anybody the cover cannot carry, and says who and why.",
       "Each payout raised by one member of staff, or by the morning run, is approved by another with “Approve and send”. By M-Pesa its answer marks it paid or failed by itself; paid by hand, record it with “The rail paid it” or “The rail refused it”.",
+      "Under the payouts, a line counts the closed fleets still owed money; press “Show them”. Each shows its country, what it is owed in its own currency, and since when it closed. Press “Propose final settlement” and say why. A different member of staff who holds the money role presses “Approve and pay”; it is paid once, through the country’s payout rail, to the destination on record. Either may press “Decline”, with why.",
       "Under “Money coming in”: each top-up a shop or a store asked for, with the reference it quotes. Press “Confirm from a statement” and give the “Provider reference” and “What actually arrived”; or “Nobody paid it”, or “It came back”.",
       "Under “Money we cannot put a name to”: a payment with no reference, or one nobody waits on. Press “Say whose this is” and choose the shop.",
       "Under “Paybill payments M-Pesa has not confirmed”: look for each on the M-Pesa statement, and press “On the statement — credit it”, or “Not on the statement — refuse” with why."
@@ -876,6 +877,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     notes: [
       "A shop asking to top up moves nothing: its balance changes only when the provider confirms the payment, at the amount it confirms.",
       "Money that cannot be matched is recorded and deliberately not posted: a guess in the books is worse than a hole in them.",
+      "The morning run never pays a fleet whose account closed: what it is owed is held for its final settlement. The one who proposed it can never approve it, and a second approval does nothing. With no payout destination on record, or in a country that does not pay out yet, it is refused and the money stays held. The fleet’s staff history keeps who proposed it, who approved or declined it, and why; the fleet is told in its bell and by email, without a staff name. You see only the closed fleets of your own countries.",
       "“The network’s own ledger” lists every fee, top-up and payout recorded; “Show all …” shows them all.",
       "Kenya: “Tax invoices (KRA eTIMS)” lists every sale and every sale given back, as KRA knows it. “Send again” resends one KRA refused; the invoices after it wait until it goes."
     ]

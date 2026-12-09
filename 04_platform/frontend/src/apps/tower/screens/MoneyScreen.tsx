@@ -8,6 +8,8 @@ import { FUNDING_ACTIONS, PAYOUT_ACTIONS, fundingLine, fundingTone, heldLine, mo
 import { ConsoleDetail } from '../ConsoleDetail';
 import { TaxInvoicesPanel } from './TaxInvoicesPanel';
 import { SiteStopLine } from './SiteStopStaff';
+import { ClosedFleetsHeld } from './ClosedFleetsHeld';
+import { holds } from '../staffRoles';
 import type { TowerActions, TowerState } from '../useTowerApp';
 
 /**
@@ -210,6 +212,10 @@ export function MoneyScreen({ state, actions }: { state: TowerState; actions: To
           </Listing>
         )}
       </section>
+
+      {/* 2026-12-09 — the closed fleets still owed, and their final settlement by hand (w4-fleet): staff who keep the money, of each
+          fleet's country. Network-wide, not the company picked above: a closed fleet is owed by whichever sister paid it. */}
+      {isOperator && holds(state.who?.roles, 'money') ? <ClosedFleetsHeld api={actions.client()?.api} by={state.who?.name} again={state.payouts} /> : null}
 
       {/* Money coming IN — the mirror of the panel above, and the reason the two KPIs at the top can be
           believed at all. Placed after the payouts because a company reads "can I pay everybody" first

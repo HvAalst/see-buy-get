@@ -405,4 +405,7 @@ export const NL_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.busInbound.title': 'Er komt een bus aan',
   'dispatch2.busInbound.body': 'Een bus met {n, plural, one {# pakket} other {# pakketten}} is onderweg naar je toe.',
   'dispatch2.busInbound.bodyNone': 'Een bus is onderweg naar je winkel.',
+  'dispatch2.finalSettlement.title': '{company}: je eindafrekening is onderweg',
+  'dispatch2.finalSettlement.body': '{amount} die SeeBuyGet je wagenpark nog verschuldigd was, wordt betaald aan {to}. Omdat je account gesloten is, wordt dit één keer met de hand betaald.',
+  'dispatch2.finalSettlement.bodyNoTo': '{amount} die SeeBuyGet je wagenpark nog verschuldigd was, wordt betaald. Omdat je account gesloten is, wordt dit één keer met de hand betaald.',
 };

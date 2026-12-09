@@ -16057,6 +16057,168 @@
         ]
       }
     },
+    "/v1/sbg/closed-fleets/held": {
+      "get": {
+        "operationId": "Sbg.closedFleetsHeld",
+        "parameters": [
+          {
+            "name": "x-sbg-country",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClosedFleetsHeld"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-09 — THE CLOSED FLEETS WITH MONEY HELD (the coordinator's gap 1): each fleet whose account closed and that its sister still\nowes — what, in its currency, and since when it closed — with its latest final settlement. The console's payouts screen counts them\nin one line that opens this list, searched and paged. Staff who keep the money, of the fleet's country (the reader's countries are\ntaken out before the page is cut); `country` narrows it to one.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/closed-fleets/{did}/final-settlement": {
+      "post": {
+        "operationId": "Sbg.proposeFinalSettlement",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinalSettlementProposeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinalSettlementShown"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-09 — A CLOSED FLEET'S FINAL SETTLEMENT, PROPOSED (the coordinator's gap 2): by a member of staff who keeps the money, signed\nin as themselves, with why. Nothing is paid until a different member of staff approves it.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/closed-fleets/{did}/final-settlement/approve": {
+      "post": {
+        "operationId": "Sbg.approveFinalSettlement",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinalSettlementApproveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinalSettlementShown"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Approved by a DIFFERENT member of staff: paid through the payout rail of the fleet's country with the morning run's own checks, kept\nin the fleet's staff history, the fleet told without a name. A second approval does nothing. Answered once the rail said its first word.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/closed-fleets/{did}/final-settlement/decline": {
+      "post": {
+        "operationId": "Sbg.declineFinalSettlement",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinalSettlementDeclineDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinalSettlementShown"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Declined, with why — by any member of staff who keeps the money, its proposer too. The money stays held.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/entities/{entityId}/pricing": {
       "get": {
         "operationId": "Sbg.entityPricing",
@@ -74639,6 +74801,10 @@
               "name"
             ]
           },
+          "finalSettlementId": {
+            "type": "string",
+            "description": "2026-12-09 — a closed fleet's final settlement, by hand (ClosedFleetSettlementService): the settlement it pays. Raised under the\nmember of staff who proposed it and handed to the rail by the one who approved it; never raised by the morning run."
+          },
           "submittedAt": {
             "type": "string"
           },
@@ -74702,6 +74868,195 @@
           }
         },
         "required": [
+          "reason"
+        ]
+      },
+      "FinalSettlementShown": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "proposed",
+              "approved",
+              "declined"
+            ],
+            "type": "string"
+          },
+          "payoutStatus": {
+            "description": "Where its payout stands, once there is one.",
+            "enum": [
+              "requested",
+              "submitted",
+              "settled",
+              "failed",
+              "reversed"
+            ],
+            "type": "string"
+          },
+          "settlementId": {
+            "type": "string"
+          },
+          "fleetDid": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "proposedBy": {
+            "type": "string"
+          },
+          "proposedAt": {
+            "type": "string"
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "The reader proposed it: they cannot approve it."
+          },
+          "approvedBy": {
+            "type": "string"
+          },
+          "approvedAt": {
+            "type": "string"
+          },
+          "declinedBy": {
+            "type": "string"
+          },
+          "declinedAt": {
+            "type": "string"
+          },
+          "declineReason": {
+            "type": "string"
+          },
+          "payoutId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "settlementId",
+          "fleetDid",
+          "amount",
+          "currency",
+          "reason",
+          "proposedBy",
+          "proposedAt",
+          "mine"
+        ]
+      },
+      "ClosedFleetHeld": {
+        "type": "object",
+        "properties": {
+          "fleetDid": {
+            "type": "string"
+          },
+          "company": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string",
+            "description": "The fleet's country, two letters: staff of that country read it."
+          },
+          "amount": {
+            "type": "number",
+            "description": "What its sister still owes it, in the sister's currency."
+          },
+          "currency": {
+            "type": "string"
+          },
+          "closedSince": {
+            "type": "string",
+            "description": "When its account closed; absent for a fleet closed before it was kept."
+          },
+          "settlement": {
+            "description": "The latest final settlement proposed for it, if any.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FinalSettlementShown"
+              }
+            ]
+          }
+        },
+        "required": [
+          "fleetDid",
+          "company",
+          "country",
+          "amount",
+          "currency"
+        ]
+      },
+      "ClosedFleetsHeld": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClosedFleetHeld"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "FinalSettlementProposeDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Why it is paid now, in a few words: kept in the fleet's staff history.",
+            "maxLength": 500
+          },
+          "by": {
+            "type": "string",
+            "description": "A name typed beside a shared sign-in on a laptop; a staff account of one's own is named by itself.",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "FinalSettlementApproveDto": {
+        "type": "object",
+        "properties": {
+          "settlementId": {
+            "type": "string",
+            "description": "The settlement approved: the one read on the list, so a newer proposal is never approved by mistake.",
+            "maxLength": 80
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "settlementId"
+        ]
+      },
+      "FinalSettlementDeclineDto": {
+        "type": "object",
+        "properties": {
+          "settlementId": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "settlementId",
           "reason"
         ]
       },
@@ -85297,6 +85652,10 @@
           },
           "createdAt": {
             "type": "string"
+          },
+          "closedAt": {
+            "type": "string",
+            "description": "2026-12-09 — when its owner closed its account (SUSPENDED): the console's list of closed fleets with money held says since when."
           },
           "signedUpAt": {
             "type": "string",

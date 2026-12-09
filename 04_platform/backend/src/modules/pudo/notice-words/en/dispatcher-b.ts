@@ -428,4 +428,7 @@ export const EN_DISPATCHER_B = {
   'dispatch2.busInbound.title': 'A bus is inbound',
   'dispatch2.busInbound.body': 'A bus with {n, plural, one {# parcel} other {# parcels}} is on its way to you.',
   'dispatch2.busInbound.bodyNone': 'A bus is on its way to your shop.',
+  'dispatch2.finalSettlement.title': '{company}: your final settlement is on its way',
+  'dispatch2.finalSettlement.body': '{amount} that SeeBuyGet still owed your fleet is being paid to {to}. Since your account closed, it is paid once, by hand.',
+  'dispatch2.finalSettlement.bodyNoTo': '{amount} that SeeBuyGet still owed your fleet is being paid. Since your account closed, it is paid once, by hand.',
 } as const;

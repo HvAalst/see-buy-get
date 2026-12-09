@@ -56,6 +56,15 @@ describe('every staff door says which country its record is in', () => {
     }
   });
 
+  // 2026-12-09 — a closed fleet's money held, and its final settlement by hand: the list by each fleet's country, each act at the
+  // fleet it pays — staff of another country are answered as if the fleet did not exist.
+  it('declares the closed fleets with money held by country, and a final settlement at its fleet', () => {
+    expect(COUNTRY_SOURCES['GET sbg/closed-fleets/held']).toEqual({ list: [{ at: 'items', row: { field: 'country' } }] });
+    for (const key of ['POST sbg/closed-fleets/:did/final-settlement', 'POST sbg/closed-fleets/:did/final-settlement/approve', 'POST sbg/closed-fleets/:did/final-settlement/decline']) {
+      expect({ key, source: COUNTRY_SOURCES[key] }).toEqual({ key, source: { record: 'fleet', param: 'did' } });
+    }
+  });
+
   // 2026-12-06 — an answer that holds several lists keeps each to the reader's countries: the badge photo answer's photos
   // waiting, photos a driver said are not them, and ID numbers typed at counters that were not the driver's. A list left out
   // of the declaration would show a Zambia colleague Malawi's drivers. (The fifth of "fix as recommended": and the shops and

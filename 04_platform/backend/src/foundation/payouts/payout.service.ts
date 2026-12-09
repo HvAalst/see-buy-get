@@ -20,8 +20,11 @@ import { codeSaid } from '../../modules/pudo/notice-words/codes';
  * supplier there), because this service knows only a counterparty id. "Owed, not paid" (user, 2026-09-13):
  * a shop in a country we only match is OWED for work on a sale a sister made, and that debt stays on the
  * books — visibly — until the country can be paid out in.
+ *
+ * 2026-12-09 — `ask.finalSettlement`: asked for a closed fleet's final settlement, agreed by two members of staff
+ * (PayoutService.payFinal). The gate lets that one payment through for a fleet whose account closed, and for nobody else.
  */
-export type PayeeGate = (payeeDid: string) => string | null;
+export type PayeeGate = (payeeDid: string, ask?: { finalSettlement?: boolean }) => string | null;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -170,6 +173,64 @@ export class PayoutService {
       raised.push(payout);
     }
     return { day, raised, skipped };
+  }
+
+  /**
+   * 2026-12-09 — A CLOSED FLEET'S FINAL SETTLEMENT (four eyes: ClosedFleetSettlementService). ONE payout of the amount two members
+   * of staff agreed, through the same rail and the same checks as the morning run's — never a new way for money to leave:
+   *  - whether it may be paid at all: the payee gate, asked as a final settlement, which lets a closed fleet through and nobody else;
+   *  - nothing already on its way to the payee, and no more than is still owed;
+   *  - a destination of the payee's own on record, in its country's way — none, and what is owed stays held;
+   *  - the cash held, and the rail of its country.
+   * Every check before anything is written. Then it is raised under the one who proposed it and handed to the rail under the one who
+   * approved it, `submit`'s own rule of two asked again. The books move only on the rail's answer, as for every payout.
+   */
+  payFinal(input: { entityId: string; payeeDid: string; amount: number; settlementId: string; proposedBy: Signer; approvedBy: Signer }, now: number = Date.now()): Payout {
+    const entity = this.entities.get(input.entityId);
+    const currency = entity.currency ?? '';
+    const way = payoutWayOf(entity.jurisdiction);
+    const barred = this.payeeGate?.(input.payeeDid, { finalSettlement: true });
+    if (barred) throw refused('INVALID_STATE', said('refuse.payout.notSentReason', { reason: barred }));
+    if (sameSigner(input.proposedBy, input.approvedBy)) throw refused('CONFLICT', said('refuse.finalSettlement.secondApproves'));
+    if (this.inFlightFor(input.entityId, input.payeeDid).length) throw refused('CONFLICT', said('refuse.finalSettlement.onItsWay'));
+    const owed = this.owedTo(input.entityId, input.payeeDid, currency);
+    if (!(input.amount > 0) || input.amount > owed) throw refused('CONFLICT', said('refuse.finalSettlement.owedChanged'));
+    const destination = this.destinationOf(input.payeeDid, way, now);
+    if (!destination || isRefusal(destination)) throw refused('INVALID_STATE', said('refuse.finalSettlement.noDestination'));
+    if (input.amount > this.books.coverage(input.entityId, currency).held) throw refused('INVALID_STATE', said('refuse.finalSettlement.cashShort'));
+    const draft: Payout = {
+      payoutId: `pay_${randomBytes(8).toString('hex')}`,
+      entityId: input.entityId,
+      payeeDid: input.payeeDid,
+      amount: input.amount,
+      currency,
+      status: 'requested',
+      way,
+      destination,
+      day: dayOf(now),
+      requestedAt: new Date(now).toISOString(),
+      requestedBy: { name: input.proposedBy.name, ...(input.proposedBy.key ? { key: input.proposedBy.key } : {}) },
+      finalSettlementId: input.settlementId,
+    };
+    // Its rail, and the number the rail sends to, asked before it is written: `submit` refuses nothing after this.
+    this.numberFor(draft, this.railFor(draft));
+    this.payouts.set(draft.payoutId, draft);
+    return this.submit(draft.payoutId, now, input.approvedBy);
+  }
+
+  /** What this sister still owes this payee for its work, in its own currency: the morning run's figure, for one payee. */
+  owedTo(entityId: string, payeeDid: string, currency?: string): number {
+    return this.books.outstanding(entityId, ACCOUNT_CODES.PAYABLE_PROVIDER, currency).find((o) => o.counterparty === payeeDid)?.amount ?? 0;
+  }
+
+  /** Whether a payment to this payee is on its way (raised or handed to the rail, and not yet answered). */
+  onItsWayTo(entityId: string, payeeDid: string): boolean {
+    return this.inFlightFor(entityId, payeeDid).length > 0;
+  }
+
+  /** Where this payee is paid in its country's way, or why not: the destination check `payFinal` makes, for a check before it. */
+  destinationFor(payeeDid: string, way: PayoutWay, now: number = Date.now()): PayoutDestination | PayoutDestinationRefusal | undefined {
+    return this.destinationOf(payeeDid, way, now);
   }
 
   /**

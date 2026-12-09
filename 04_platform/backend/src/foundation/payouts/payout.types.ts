@@ -59,6 +59,11 @@ export class Payout {
   /** Who raised it, and who approved it to the rail: never the same person (the user, 2026-10-18). */
   requestedBy?: { name: string; key?: string };
   approvedBy?: { name: string; key?: string };
+  /**
+   * 2026-12-09 — a closed fleet's final settlement, by hand (ClosedFleetSettlementService): the settlement it pays. Raised under the
+   * member of staff who proposed it and handed to the rail by the one who approved it; never raised by the morning run.
+   */
+  finalSettlementId?: string;
   submittedAt?: string;
   settledAt?: string;
   failedAt?: string;

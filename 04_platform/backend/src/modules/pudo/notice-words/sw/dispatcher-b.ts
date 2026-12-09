@@ -405,4 +405,7 @@ export const SW_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.busInbound.title': 'Basi linakuja',
   'dispatch2.busInbound.body': 'Basi lenye {n, plural, one {kifurushi #} other {vifurushi #}} liko njiani kuja kwako.',
   'dispatch2.busInbound.bodyNone': 'Basi liko njiani kuja dukani kwako.',
+  'dispatch2.finalSettlement.title': '{company}: malipo yako ya mwisho yako njiani',
+  'dispatch2.finalSettlement.body': '{amount} ambazo SeeBuyGet bado ilikuwa inadaiwa na kampuni yako ya magari zinalipwa kwa {to}. Kwa kuwa akaunti yako imefungwa, hulipwa mara moja, kwa mkono.',
+  'dispatch2.finalSettlement.bodyNoTo': '{amount} ambazo SeeBuyGet bado ilikuwa inadaiwa na kampuni yako ya magari zinalipwa. Kwa kuwa akaunti yako imefungwa, hulipwa mara moja, kwa mkono.',
 };

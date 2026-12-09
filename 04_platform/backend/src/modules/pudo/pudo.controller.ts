@@ -104,6 +104,9 @@ import { StoreActivityService } from './store-activity.service';
 import { actingDid, actingTenant, auditActor, auditHand } from '../../foundation/auth/acting';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { namedStaff, staffOf } from './staff-of';
+import { ClosedFleetSettlementService } from './closed-fleet-settlement.service';
+import { ClosedFleetsHeld, FinalSettlementApproveDto, FinalSettlementDeclineDto, FinalSettlementProposeDto, FinalSettlementShown } from './closed-fleet-settlement.types';
+import { COUNTRY_PICKED_HEADER, pickedScope } from '../../foundation/auth/staff-country.interceptor';
 import { SetupKeyMay, setupKeyOutsideSandbox } from '../../foundation/auth/setup-key';
 import { sameSigner, type Signer } from '../../foundation/entity/same-person';
 import { RenewedIdService } from './renewed-id.service';
@@ -503,6 +506,8 @@ export class SbgController {
     @Optional() private readonly renewedIds?: RenewedIdService,
     // 2026-12-09 — how many wall screens a hub has paired, the number only, on staff's row of the hub (the owner: "just the number").
     @Optional() private readonly wallScreens?: WallScreenService,
+    // 2026-12-09 — a closed fleet's final settlement, by hand: proposed by one member of staff who keeps the money, approved by another.
+    @Optional() private readonly finalSettlements?: ClosedFleetSettlementService,
   ) {}
 
   /** The manifests, where this module holds them. A method, not a getter: the route audits walk every member. */
@@ -2976,6 +2981,54 @@ export class SbgController {
     this.requireReach(actor, entityId);
     // When the system last raised this company's morning run, by its own clock's day: staff see whether six o'clock came.
     return { items: this.payouts.list({ entityId }), morningRun: { at: '06:00', lastRanOn: this.morningRun?.lastRanOn(entityId) ?? null } };
+  }
+
+  /**
+   * 2026-12-09 — THE CLOSED FLEETS WITH MONEY HELD (the coordinator's gap 1): each fleet whose account closed and that its sister still
+   * owes — what, in its currency, and since when it closed — with its latest final settlement. The console's payouts screen counts them
+   * in one line that opens this list, searched and paged. Staff who keep the money, of the fleet's country (the reader's countries are
+   * taken out before the page is cut); `country` narrows it to one.
+   */
+  @Roles('operator')
+  @Get('closed-fleets/held')
+  @Header('Cache-Control', 'private, no-store')
+  closedFleetsHeld(@Actor() actor: IntrospectionResult, @Headers(COUNTRY_PICKED_HEADER) picked?: string, @Query('country') country?: string): ClosedFleetsHeld {
+    const reader = actor?.role === 'operator' ? staffOf(actor) : undefined;
+    return this.settlementsOrFail().held(reader, pickedScope(picked, actor?.staffCountries) ?? null, country);
+  }
+
+  /**
+   * 2026-12-09 — A CLOSED FLEET'S FINAL SETTLEMENT, PROPOSED (the coordinator's gap 2): by a member of staff who keeps the money, signed
+   * in as themselves, with why. Nothing is paid until a different member of staff approves it.
+   */
+  @Roles('operator')
+  @Post('closed-fleets/:did/final-settlement')
+  proposeFinalSettlement(@Param('did') did: string, @Body() dto: FinalSettlementProposeDto, @Actor() actor: IntrospectionResult): FinalSettlementShown {
+    return this.settlementsOrFail().propose(did, dto.reason, staffOf(actor, dto.by));
+  }
+
+  /**
+   * Approved by a DIFFERENT member of staff: paid through the payout rail of the fleet's country with the morning run's own checks, kept
+   * in the fleet's staff history, the fleet told without a name. A second approval does nothing. Answered once the rail said its first word.
+   */
+  @Roles('operator')
+  @Post('closed-fleets/:did/final-settlement/approve')
+  async approveFinalSettlement(@Param('did') did: string, @Body() dto: FinalSettlementApproveDto, @Actor() actor: IntrospectionResult): Promise<FinalSettlementShown> {
+    const shown = this.settlementsOrFail().approve(did, dto.settlementId, staffOf(actor, dto.by));
+    if (shown.payoutId) await this.payouts.handedOver(shown.payoutId);
+    return this.settlementsOrFail().approve(did, dto.settlementId, staffOf(actor, dto.by));
+  }
+
+  /** Declined, with why — by any member of staff who keeps the money, its proposer too. The money stays held. */
+  @Roles('operator')
+  @Post('closed-fleets/:did/final-settlement/decline')
+  declineFinalSettlement(@Param('did') did: string, @Body() dto: FinalSettlementDeclineDto, @Actor() actor: IntrospectionResult): FinalSettlementShown {
+    return this.settlementsOrFail().decline(did, dto.settlementId, dto.reason, staffOf(actor, dto.by));
+  }
+
+  private settlementsOrFail(): ClosedFleetSettlementService {
+    if (!this.finalSettlements) throw refused('INVALID_STATE', said('refuse.finalSettlement.notFound'));
+    return this.finalSettlements;
   }
 
   /**
