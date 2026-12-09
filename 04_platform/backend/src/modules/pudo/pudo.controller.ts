@@ -2969,7 +2969,10 @@ export class SbgController {
   @Post('entities/:entityId/admins')
   createEntityAdmin(@Param('entityId') entityId: string, @Body() dto: EntityAdminDto, @Actor() actor: IntrospectionResult) {
     this.requireReach(actor, entityId);
-    return this.entityAdmins.create(entityId, { email: dto.email, name: dto.name }, this.adminMailBy(actor, entityId));
+    // 2026-12-09 (the owner, weakness 5) — who made it is kept on the record and read back by staff alone.
+    const made = this.entityAdmins.create(entityId, { email: dto.email, name: dto.name }, this.adminMailBy(actor, entityId), auditHand(actor));
+    if (companyReaderOf(actor) !== 'staff') return made;
+    return { ...(this.entityAdmins.staffViewOf(entityId, made.adminId) ?? made), temporaryPassword: made.temporaryPassword };
   }
 
   /**
@@ -2983,12 +2986,16 @@ export class SbgController {
     return { byStaff: office ? { office } : {} };
   }
 
-  /** Who administers this company. Never a hash, never anybody else's company. */
+  /**
+   * Who administers this company. Never a hash, never anybody else's company. 2026-12-09 (the owner, weakness 5): SeeBuyGet
+   * staff read every login, the ones taken away too, with who made it and who took it away; the company reads its logins
+   * that still work, and never who of anybody made or removed them.
+   */
   @Roles('operator', 'entity_admin')
   @Get('entities/:entityId/admins')
   listEntityAdmins(@Param('entityId') entityId: string, @Actor() actor: IntrospectionResult): { items: EntityAdminView[] } {
     this.requireReach(actor, entityId);
-    return { items: this.entityAdmins.list(entityId) };
+    return { items: companyReaderOf(actor) === 'staff' ? this.entityAdmins.listForStaff(entityId) : this.entityAdmins.list(entityId) };
   }
 
   /** Take a login away. The record is KEPT — "who changed this rate in March" outlives the person. */
@@ -2996,7 +3003,8 @@ export class SbgController {
   @Delete('entities/:entityId/admins/:adminId')
   revokeEntityAdmin(@Param('entityId') entityId: string, @Param('adminId') adminId: string, @Actor() actor: IntrospectionResult): EntityAdminView {
     this.requireReach(actor, entityId);
-    return this.entityAdmins.revoke(entityId, adminId, this.adminMailBy(actor, entityId));
+    const revoked = this.entityAdmins.revoke(entityId, adminId, this.adminMailBy(actor, entityId), auditHand(actor));
+    return companyReaderOf(actor) === 'staff' ? (this.entityAdmins.staffViewOf(entityId, adminId) ?? revoked) : revoked;
   }
 
   /* ------------------------------------------------------ who works for the network -- */

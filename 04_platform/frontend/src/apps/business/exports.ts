@@ -703,7 +703,7 @@ export interface PackingInput {
 
 /** "1,700 packages · 7,650 kg gross" — a list's totals in one line. */
 export function packingTotalsLine(t: PackingTotals, words: { lines: string; packages: string; gross: string; net: string; volume: string }): string {
-  const n = (x: number, dp = 1) => x.toLocaleString('en', { maximumFractionDigits: dp });
+  const n = (x: number, dp = 1) => x.toLocaleString(readerLocale(), { maximumFractionDigits: dp });
   return [`${n(t.lines, 0)} ${words.lines}`, `${n(t.packages, 0)} ${words.packages}`, t.grossKg ? `${n(t.grossKg)} kg ${words.gross}` : '', t.netKg ? `${n(t.netKg)} kg ${words.net}` : '', t.volumeM3 ? `${n(t.volumeM3, 2)} ${words.volume}` : ''].filter(Boolean).join(' · ');
 }
 
@@ -865,7 +865,7 @@ export function paymentTermOf(text: string): PaymentTermKey | 'other' | '' {
 
 /** "USD 7,970.00" — an amount in its currency, never converted. */
 export function moneyWords(currency: string, amount: number): string {
-  return `${currency || '—'} ${amount.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `${currency || '—'} ${amount.toLocaleString(readerLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 /**

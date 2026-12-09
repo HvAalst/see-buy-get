@@ -11,6 +11,17 @@ import { MollieClient, MollieError, type FetchLike } from './mollie-client';
 import { directPayWayOf, type MollieConfig, type MollieConnectedView, type MollieConnection, type MollieConnectionView, type MollieConnectStarted, type MolliePayee, type MollieReturn, type MollieVia, MOLLIE_PARTNER_SCOPES, MolliePartnerView, type MollieBackTo, type MolliePartnerChange } from './mollie.types';
 
 export const MOLLIE_CONFIG = 'MOLLIE_CONFIG';
+
+/**
+ * 2026-12-09 — WHO CONNECTS OR DISCONNECTS A PARTNER'S ACCOUNT: the partner's own person by name (a plain string), or a sign-in
+ * marked `byStaff` — SeeBuyGet staff, whose name the partner's people never read (the owner, weakness 6).
+ */
+export type MollieHand = string | { name: string; byStaff?: boolean };
+
+function handOf(hand: MollieHand): { by: string; byStaff?: true } {
+  const by = (typeof hand === 'string' ? hand : hand?.name ?? '').trim();
+  return typeof hand === 'object' && hand?.byStaff ? { by, byStaff: true } : { by };
+}
 export const MOLLIE_FETCH = 'MOLLIE_FETCH';
 
 /** How long a sign-in at Mollie may take: Mollie's own code lasts thirty seconds once given; the person may take longer. */
@@ -59,7 +70,7 @@ export class MollieConnectService {
   readonly cfg: MollieConfig;
   private readonly client: MollieClient;
   private readonly connections = new PersistentMap<string, MollieConnection>('mollie-connections');
-  private readonly states = new PersistentMap<string, { payeeId: string; by: string; back: MollieBackTo; at: string }>('mollie-oauth-states');
+  private readonly states = new PersistentMap<string, { payeeId: string; by: string; byStaff?: true; back: MollieBackTo; at: string }>('mollie-oauth-states');
   /** 2026-11-26 — whoever is told when a partner's Mollie account is connected or disconnected (its members; our staff's checks). */
   private readonly partnerListeners: Array<(c: MolliePartnerChange) => void> = [];
 
@@ -157,29 +168,33 @@ export class MollieConnectService {
   }
 
   /** Mollie's sign-in for the partner, back to the Partner app; with our test key, connected at once (test money). */
-  connectPartner(entityId: string, country: string | undefined, by: string, now: number = Date.now()): MollieConnectStarted {
+  // 2026-12-09 (the owner, weakness 6) — `hand` may say the sign-in was SeeBuyGet staff's (`{ name, byStaff }`): kept on the connection
+  // and on the change, so the partner's people read "SeeBuyGet staff" with the office, never the name.
+  connectPartner(entityId: string, country: string | undefined, hand: MollieHand, now: number = Date.now()): MollieConnectStarted {
     if (customsUnionOf(country) !== 'EU') throw refused('FORBIDDEN', said('refuse.mollie.euOnly'));
-    if (!by?.trim()) throw refused('FIELD_REQUIRED', said('refuse.mollie.whoConnects'));
+    const { by, byStaff } = handOf(hand);
+    if (!by) throw refused('FIELD_REQUIRED', said('refuse.mollie.whoConnects'));
     const via = this.via();
     if (!via) throw refused('INVALID_STATE', said('refuse.mollie.notSetUp'));
     if (via === 'test_key') {
-      const c: MollieConnection = { payeeId: entityId, via, testmode: true, connectedAt: new Date(now).toISOString(), connectedBy: by.trim() };
+      const c: MollieConnection = { payeeId: entityId, via, testmode: true, connectedAt: new Date(now).toISOString(), connectedBy: by, ...(byStaff ? { connectedByStaff: true as const } : {}) };
       this.connections.set(entityId, c);
-      this.toldPartner({ entityId, change: 'connected', by: c.connectedBy, at: c.connectedAt });
+      this.toldPartner({ entityId, change: 'connected', by: c.connectedBy, ...(byStaff ? { byStaff } : {}), at: c.connectedAt });
       return { connected: viewOf(c) };
     }
     this.prune(now);
     const state = randomBytes(24).toString('base64url');
-    this.states.set(state, { payeeId: entityId, by: by.trim(), back: 'partner', at: new Date(now).toISOString() });
+    this.states.set(state, { payeeId: entityId, by, ...(byStaff ? { byStaff } : {}), back: 'partner', at: new Date(now).toISOString() });
     return { url: this.client.authorizeUrl(state, MOLLIE_PARTNER_SCOPES) };
   }
 
   /** Disconnected by the partner: the leave given back to Mollie, the connection forgotten. Its counters take test money again. */
-  async disconnectPartner(entityId: string, country: string | undefined, by: string, now: number = Date.now()): Promise<MolliePartnerView> {
+  async disconnectPartner(entityId: string, country: string | undefined, hand: MollieHand, now: number = Date.now()): Promise<MolliePartnerView> {
+    const { by, byStaff } = handOf(hand);
     const c = this.connections.get(entityId);
     if (c?.via === 'oauth' && c.refreshToken) await this.client.revoke(this.open(c.refreshToken), 'refresh_token').catch(() => undefined);
     this.connections.delete(entityId);
-    if (c) this.toldPartner({ entityId, change: 'disconnected', by, ...(c.organization ? { organization: c.organization } : {}), at: new Date(now).toISOString() });
+    if (c) this.toldPartner({ entityId, change: 'disconnected', by, ...(byStaff ? { byStaff } : {}), ...(c.organization ? { organization: c.organization } : {}), at: new Date(now).toISOString() });
     return this.partnerView(entityId, country);
   }
 
@@ -215,12 +230,13 @@ export class MollieConnectService {
         testmode: this.cfg.testmode,
         connectedAt: new Date(now).toISOString(),
         connectedBy: s.by,
+        ...(s.byStaff ? { connectedByStaff: true as const } : {}),
         ...(ready?.canReceivePayments !== undefined ? { canReceivePayments: ready.canReceivePayments } : {}),
         ...(ready?.status ? { onboarding: ready.status } : {}),
         ...(ready?.dashboardUrl ? { dashboardUrl: ready.dashboardUrl } : {}),
         checkedAt: new Date(now).toISOString(),
       });
-      if (s.back === 'partner') this.toldPartner({ entityId: s.payeeId, change: 'connected', by: s.by, ...(organization?.id ? { organization } : {}), at: new Date(now).toISOString() });
+      if (s.back === 'partner') this.toldPartner({ entityId: s.payeeId, change: 'connected', by: s.by, ...(s.byStaff ? { byStaff: true as const } : {}), ...(organization?.id ? { organization } : {}), at: new Date(now).toISOString() });
       return { back: s.back, outcome: 'connected' };
     } catch (err) {
       this.logger.warn(`a Mollie sign-in could not be finished: ${(err as Error).message}`);

@@ -16175,7 +16175,7 @@
             "description": ""
           }
         },
-        "summary": "Who administers this company. Never a hash, never anybody else's company.",
+        "summary": "Who administers this company. Never a hash, never anybody else's company. 2026-12-09 (the owner, weakness 5): SeeBuyGet\nstaff read every login, the ones taken away too, with who made it and who took it away; the company reads its logins\nthat still work, and never who of anybody made or removed them.",
         "tags": [
           "Sbg"
         ]
@@ -74655,6 +74655,22 @@
           "name"
         ]
       },
+      "AdminHandView": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name the sign-in carried."
+          },
+          "byStaff": {
+            "type": "boolean",
+            "description": "True where the sign-in was SeeBuyGet staff’s."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
       "EntityAdminView": {
         "type": "object",
         "properties": {
@@ -74663,6 +74679,22 @@
           },
           "revokedAt": {
             "type": "string"
+          },
+          "createdBy": {
+            "description": "Who made this login. SeeBuyGet staff only; never sent to the company.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminHandView"
+              }
+            ]
+          },
+          "revokedBy": {
+            "description": "Who took this login away. SeeBuyGet staff only; never sent to the company.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminHandView"
+              }
+            ]
           },
           "adminId": {
             "type": "string"
@@ -105512,6 +105544,10 @@
             "type": "string",
             "description": "…and who connected it, by name: every member sees it on Money."
           },
+          "connectedByStaff": {
+            "type": "boolean",
+            "description": "Connected by SeeBuyGet staff: said so in place of a name."
+          },
           "why": {
             "enum": [
               "country",
@@ -105711,6 +105747,14 @@
           "memberName": {
             "type": "string",
             "description": "The person signed in, as our staff named them."
+          },
+          "office": {
+            "description": "The SeeBuyGet office of the partner’s country, where it has said how to reach it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PartnerOfficeView"
+              }
+            ]
           }
         },
         "required": [

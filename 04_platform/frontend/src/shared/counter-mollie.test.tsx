@@ -76,6 +76,15 @@ describe('the Partner app connects its own Mollie account', () => {
     expect(lost).toContain(t('partner.app.mollie.connect'));
   });
 
+  it('who connected it: the partner’s own person by name; SeeBuyGet staff as "SeeBuyGet staff", never a name (2026-12-09)', () => {
+    const connected = { via: 'oauth' as const, testmode: true, connectedAt: '2026-11-26T09:00:00Z' };
+    expect(section(view({ connected, connectedBy: 'Elena Petrova' }))).toContain('Connected by Elena Petrova on ');
+    const byStaff = section(view({ connected, connectedByStaff: true }));
+    expect(byStaff).toContain('Connected by SeeBuyGet staff on ');
+    // Even were a name sent beside it, the line says staff.
+    expect(section(view({ connected, connectedByStaff: true, connectedBy: 'Brian Ouma' }))).not.toContain('Brian');
+  });
+
   it('back from Mollie’s sign-in, it says how it ended; where the counters pay another way, nothing at all', () => {
     expect(section(view(), { outcome: 'connected' })).toContain(t('account.mollie.backConnected'));
     expect(section(view(), { outcome: 'failed', why: 'denied' })).toContain(t('account.mollie.backDenied'));

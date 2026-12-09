@@ -107,6 +107,27 @@ describe('the partner connects its own Mollie account, in the Partner app', () =
     expect(w.hub.collectsBy(PARTNER_BG.entityId)).toBe('phone');
   });
 
+  /*
+   * 2026-12-09 (the owner, weakness 6) — a change marked as SeeBuyGet staff's carries the mark through Mollie's sign-in, onto the
+   * connection and the change, so the partner's people read "SeeBuyGet staff", never the name (partner-member.spec.ts). No staff
+   * door connects it today (below); this holds the day one does.
+   */
+  it('a sign-in marked as staff’s is kept as staff’s, through Mollie’s sign-in, on the connection and on each change', async () => {
+    const w = aWorld();
+    const url = new URL(w.connect.connectPartner(PARTNER_BG.entityId, 'BG', { name: 'Brian Ouma', byStaff: true }, T0).url!);
+    await w.connect.finish({ code: 'auth_code', state: url.searchParams.get('state') ?? '' }, T0 + 20_000);
+    expect(w.connect.connection(PARTNER_BG.entityId)).toMatchObject({ connectedBy: 'Brian Ouma', connectedByStaff: true });
+    await w.connect.disconnectPartner(PARTNER_BG.entityId, 'BG', { name: 'Brian Ouma', byStaff: true }, T0 + 40_000);
+    expect(w.changes.map((c) => [c.change, c.by, c.byStaff])).toEqual([
+      ['connected', 'Brian Ouma', true],
+      ['disconnected', 'Brian Ouma', true],
+    ]);
+    // The partner's own person, by name only: no mark.
+    await w.connectPartner();
+    expect(w.changes[2]).not.toHaveProperty('byStaff');
+    expect(w.connect.connection(PARTNER_BG.entityId)).not.toHaveProperty('connectedByStaff');
+  });
+
   it('its doors are the partner’s own: staff never connect it', () => {
     expect(STAFF_AREAS['GET sbg/partner/me/mollie']).toBe('none');
     expect(STAFF_AREAS['POST sbg/partner/me/mollie/connect']).toBe('none');

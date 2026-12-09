@@ -36,6 +36,8 @@ export const BG_BELL: Record<keyof typeof EN_BELL, string> = {
   'partner.mollie.disconnected.title': '{partner}: Mollie сметката на гишетата беше прекъсната',
   'partner.mollie.connected.what': '{by} свърза {account}. Отсега нататък парите, които гишетата ви приемат, отиват в нея.',
   'partner.mollie.disconnected.what': '{by} прекъсна {account}. Гишетата ви приемат пробни пари, докато отново не бъде свързана сметка.',
+  'partner.mollie.connected.whatStaff': 'Служители на SeeBuyGet свързаха {account}. Отсега нататък парите, които гишетата ви приемат, отиват в нея.',
+  'partner.mollie.disconnected.whatStaff': 'Служители на SeeBuyGet прекъснаха {account}. Гишетата ви приемат пробни пари, докато отново не бъде свързана сметка.',
   'partner.mollie.connected.next': 'Ако това не е собствената сметка на вашата фирма, прекъснете я в приложението Partner, в раздел Пари, и веднага уведомете SeeBuyGet.',
   'partner.mollie.disconnected.next': 'Ако това не е било нарочно, свържете отново собствената сметка на вашата фирма в приложението Partner, в раздел Пари.',
   'partner.mollie.account.registered': '{name}, ЕИК {registration}',

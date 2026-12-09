@@ -9,7 +9,7 @@ import { MoneyBody } from './screens/MoneyScreen';
 import { openOnArrival } from './logic';
 import { OwedBody } from './screens/HomeScreen';
 import { HandsBody } from './screens/HandsScreen';
-import { ChooseScreen } from './screens/ChooseScreen';
+import { ChooseScreen, OfficeSettings } from './screens/ChooseScreen';
 
 /*
  * 2026-11-20 — THE PARTNER APP (the payments plan, 3c; the owner: "console for staff and partner app with live view"; a
@@ -125,6 +125,26 @@ describe('the partners a person is in', () => {
     expect(html).toContain('href="mailto:office@sbg-et.example"');
     expect(html).toContain('Bole Road, Addis Ababa');
     expect(html).toContain('Mon–Fri 08:30–17:00');
+    // 2026-12-09 (the owner: an office's number is a call button) — the number is under "Call …", never printed.
+    expect(html).toContain('Call SeeBuyGet Ethiopia');
+    expect(html).not.toContain('+251 11 555 0100');
+    expect(html).not.toContain('>+251115550100<');
+  });
+
+  it('Settings carries the office too, once joined — a button to call it and one to write, the number never printed (2026-12-09)', () => {
+    const office = { company: 'SeeBuyGet Ethiopia', phone: '+251 11 555 0100', email: 'office@sbg-et.example', address: 'Bole Road, Addis Ababa', hours: 'Mon–Fri 08:30–17:00' };
+    const html = renderToString(<OfficeSettings office={office} />);
+    expect(html).toContain(t('partner.app.office.title'));
+    expect(html).toContain('SeeBuyGet Ethiopia · Bole Road, Addis Ababa · Mon–Fri 08:30–17:00');
+    expect(html).toContain('href="tel:+251115550100"');
+    expect(html).toContain('Call SeeBuyGet Ethiopia');
+    expect(html).toContain('href="mailto:office@sbg-et.example"');
+    expect(html).not.toContain('+251 11 555 0100');
+    // Only what the country gave: no number, no call button.
+    expect(renderToString(<OfficeSettings office={{ company: 'SeeBuyGet Ethiopia', email: 'office@sbg-et.example' }} />)).not.toContain('tel:');
+    // Wired: the Partner app's Settings sheet holds it, from who is signed in.
+    const app = readFileSync(join('src', 'apps/partner/app.tsx'), 'utf8');
+    expect(app).toMatch(/<SettingsSheet [^\n]*onSignOut=\{actions\.signOut\}>\s*\{partner\.office \? <OfficeSettings office=\{partner\.office\} \/> : null\}\s*<\/SettingsSheet>/);
   });
 
   it('in none yet: who adds them, and the number to give', () => {

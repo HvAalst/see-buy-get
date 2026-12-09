@@ -4,7 +4,7 @@ import { publicRequest, type SbgError } from '../../../lib/sbg';
 import { businessConfig } from '../api';
 import { useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { useT, type MessageKey } from '../../../shared/i18n';
+import { readerLocale, useT, type MessageKey } from '../../../shared/i18n';
 import { ConsolePick } from '../../tower/ConsolePick';
 import { SitePicker } from '../../tower/screens/SitePicker';
 import type { BusinessClient, BusinessView } from '../api';
@@ -383,7 +383,7 @@ export function AirWaybillPanel({ d, client, mine, onDetail }: { d: ExportDetail
         {fact('business.exports.air.d.kind', t(`business.exports.air.kind.${a.waybillKind}`))}
         {fact('business.exports.air.d.flights', a.flights.map((f) => `${f.flight} ${f.date} ${f.from}→${f.to}${f.departsLocal ? ` ${f.departsLocal}` : ''}`).join('; '))}
         {fact('business.exports.air.d.lat', utcWords(a.latAt))}
-        {fact('business.exports.air.d.cargo', t('business.exports.air.d.cargoLine', { pieces: a.pieces, kg: a.weightKg.toLocaleString('en') }) + (a.volumeM3 ? `, ${a.volumeM3} m³` : ''))}
+        {fact('business.exports.air.d.cargo', t('business.exports.air.d.cargoLine', { pieces: a.pieces, kg: a.weightKg.toLocaleString(readerLocale()) }) + (a.volumeM3 ? `, ${a.volumeM3} m³` : ''))}
         {a.handler ? fact('business.exports.air.d.handler', a.handler) : null}
         {a.departsFrom ? fact('business.exports.air.d.departsFrom', t('business.exports.air.d.departsFromLine', { country: a.departsFrom, hours: d.timing.air?.borderHours ?? 0 })) : null}
         {a.builtUp ? fact('business.exports.air.d.builtUp', t('business.exports.air.d.builtUpLine', { n: a.builtUp })) : null}

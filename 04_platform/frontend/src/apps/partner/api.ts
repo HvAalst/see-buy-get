@@ -84,6 +84,8 @@ export interface PartnerMe {
   country: string;
   currency: string;
   memberName: string;
+  /** 2026-12-09 — the SeeBuyGet office of the partner's country, for Settings; absent where it gave no way to reach it. */
+  office?: PartnerOffice;
 }
 
 export interface PartnerSession {
@@ -173,6 +175,8 @@ export interface PartnerMollie {
   needsRegistration?: boolean;
   /** …and who connected it, by name. */
   connectedBy?: string;
+  /** 2026-12-09 — connected by SeeBuyGet staff: said so in place of a name, never a name of staff. */
+  connectedByStaff?: boolean;
 }
 
 export interface PartnerClient {

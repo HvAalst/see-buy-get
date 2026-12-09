@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { Button, Card, ErrorNote, Note, PhotoField, Sheet } from '../../../shared/ui';
-import { formatDate, useT, type Translate } from '../../../shared/i18n';
+import { formatDate, readerLocale, useT, type Translate } from '../../../shared/i18n';
 import { paperDay } from '../../../shared/papers';
 import type { SbgClient, SbgError } from '../../../lib/sbg';
 import type { DriverActions, DriverState } from '../useDriverApp';
@@ -50,7 +50,7 @@ function CoverStatus({ driver }: { driver: Driver }) {
 function coverLine(driver: Driver, t: Translate, today: string): string {
   const proven = provenCover(driver, today);
   return proven
-    ? t('driver.cover.on', { until: paperDay(proven.expiresAt!), limit: proven.limit != null && proven.currency ? `${proven.limit.toLocaleString('en')} ${proven.currency}` : t('driver.cover.limitAsPolicy') })
+    ? t('driver.cover.on', { until: paperDay(proven.expiresAt!), limit: proven.limit != null && proven.currency ? `${proven.limit.toLocaleString(readerLocale())} ${proven.currency}` : t('driver.cover.limitAsPolicy') })
     : t('driver.cover.off');
 }
 

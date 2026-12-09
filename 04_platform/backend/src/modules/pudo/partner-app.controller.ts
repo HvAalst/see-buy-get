@@ -91,7 +91,8 @@ export class PartnerAppController {
     const expected = entity.record?.registrationNumber;
     const c = this.mollie?.connection(entity.entityId);
     // 2026-11-26 — who connected it, for every member to see; and a live account waiting for the company's registration number.
-    const said = { ...view, ...(c ? { connectedBy: c.connectedBy } : {}), ...(c && !c.testmode && !normaliseRegistration(expected) ? { needsRegistration: true } : {}) };
+    // 2026-12-09 (the owner, weakness 6) — connected by SeeBuyGet staff: said so, never a name of staff.
+    const said = { ...view, ...(c ? (c.connectedByStaff ? { connectedByStaff: true } : { connectedBy: c.connectedBy }) : {}), ...(c && !c.testmode && !normaliseRegistration(expected) ? { needsRegistration: true } : {}) };
     if (view.connected && sameCompany(expected, org) === 'no') return { ...said, notYours: { ...(org?.name ? { organizationName: org.name } : {}), ...(org?.registrationNumber ? { registrationNumber: org.registrationNumber } : {}), ...(expected ? { expected } : {}) } };
     return said;
   }

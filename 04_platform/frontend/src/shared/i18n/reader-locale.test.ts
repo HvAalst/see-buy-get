@@ -72,4 +72,23 @@ describe('every place that writes a date, a time or a number', () => {
     // The guard read the sources: the places that do say it are among what it found.
     expect(said).toBeGreaterThan(150);
   });
+
+  /*
+   * 2026-12-09 (the owner: "go ahead" on the weaknesses) — and none is pinned to English. A load's reservations, a packing
+   * list's totals, an invoice's amounts, a courier's cover, a quote, a photo's day: eighteen places wrote "Dec 9, 2026" and
+   * "1,700" in English inside a Dutch, Swahili or Amharic sentence. A machine format (a sortable day, a 24-hour clock) is
+   * written through Intl.DateTimeFormat on purpose and is not read here.
+   */
+  it('never pins English on a date, a time or a number the reader reads', () => {
+    const pinned = /\.toLocale(?:Date|Time)?String\(\s*['"`]en(?:-[A-Z]{2})?['"`]/;
+    const left: string[] = [];
+    for (const file of sources('src')) {
+      readFileSync(file, 'utf8')
+        .split('\n')
+        .forEach((line, i) => {
+          if (pinned.test(line)) left.push(`${file.replace(/\\/g, '/')}:${i + 1}`);
+        });
+    }
+    expect(left).toEqual([]);
+  });
 });

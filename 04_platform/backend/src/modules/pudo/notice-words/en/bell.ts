@@ -38,6 +38,8 @@ export const EN_BELL = {
   'partner.mollie.disconnected.title': '{partner}: the counters\' Mollie account was disconnected',
   'partner.mollie.connected.what': '{by} connected {account}. From now on the money your counters take goes into it.',
   'partner.mollie.disconnected.what': '{by} disconnected {account}. Your counters take test money until an account is connected again.',
+  'partner.mollie.connected.whatStaff': 'SeeBuyGet staff connected {account}. From now on the money your counters take goes into it.',
+  'partner.mollie.disconnected.whatStaff': 'SeeBuyGet staff disconnected {account}. Your counters take test money until an account is connected again.',
   'partner.mollie.connected.next': 'If that is not your company’s own account, disconnect it in the Partner app, under Money, and tell SeeBuyGet straight away.',
   'partner.mollie.disconnected.next': 'If that was not meant, connect your company’s own account again in the Partner app, under Money.',
   'partner.mollie.account.registered': '{name}, registration {registration}',

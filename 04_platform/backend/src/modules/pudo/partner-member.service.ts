@@ -94,6 +94,8 @@ export class PartnerMeView {
   @ApiProperty() country: string;
   @ApiProperty() currency: string;
   @ApiProperty({ description: 'The person signed in, as our staff named them.' }) memberName: string;
+  /** 2026-12-09 (the owner, weakness 6) — the office of the partner's country, for the Partner app's Settings. Absent where it gave no way to reach it. */
+  @ApiPropertyOptional({ type: PartnerOfficeView, description: 'The SeeBuyGet office of the partner’s country, where it has said how to reach it.' }) office?: PartnerOfficeView;
 }
 
 /** What the partner owes, as its own people read it: the record our staff read, with each hand's name as the partner knows it. */
@@ -175,7 +177,13 @@ export class PartnerMemberService {
       : said('partner.mollie.account.unnamed');
     const on = c.change === 'connected';
     const headlineSaid = said(on ? 'partner.mollie.connected.title' : 'partner.mollie.disconnected.title', { partner: entity.name });
-    const whatSaid = said(on ? 'partner.mollie.connected.what' : 'partner.mollie.disconnected.what', { by: c.by, account: org });
+    // 2026-12-09 (the owner, weakness 6) — where SeeBuyGet staff made the change, its people read "SeeBuyGet staff" and, in the
+    // email, the office of the partner's country — never the staff member's name (kept for staff on the connection). Its own
+    // person is named, as before.
+    const whatSaid = c.byStaff
+      ? said(on ? 'partner.mollie.connected.whatStaff' : 'partner.mollie.disconnected.whatStaff', { account: org })
+      : said(on ? 'partner.mollie.connected.what' : 'partner.mollie.disconnected.what', { by: c.by, account: org });
+    const office = c.byStaff ? this.contacts?.officeOf(entity.jurisdiction) : undefined;
     const nextSaid = said(on ? 'partner.mollie.connected.next' : 'partner.mollie.disconnected.next');
     void this.notices
       ?.notify(entity.did, { kind: 'security', ...noticeOf(headlineSaid, said('bell.twoParts', { what: whatSaid, next: nextSaid })), link: '/?go=money', tag: `mollie:${c.entityId}:${c.at}`, data: { change: c.change } })
@@ -190,7 +198,7 @@ export class PartnerMemberService {
         address = undefined;
       }
       // 2026-11-27 — in the language this member reads their app in, where all of it is written there.
-      if (address) void this.mail?.send('account-safety', addresseeOf(this.readers, m.personDid, address), { headline: headlineSaid, what: whatSaid, next: nextSaid, when: c.at }).catch(() => false);
+      if (address) void this.mail?.send('account-safety', addresseeOf(this.readers, m.personDid, address), { headline: headlineSaid, what: whatSaid, next: nextSaid, when: c.at, ...(office ? { office } : {}) }).catch(() => false);
     }
   }
 
@@ -335,7 +343,9 @@ export class PartnerMemberService {
   }
 
   private meOf(entity: Entity, member: PartnerMember): PartnerMeView {
-    return { entityId: entity.entityId, name: entity.name, country: entity.jurisdiction ?? '', currency: this.entities.amountsFor(entity.entityId).currency ?? entity.currency ?? '', memberName: member.name };
+    // 2026-12-09 — and the office of its country, read now from that country's own card: the Partner app's Settings shows it.
+    const office = this.contacts?.officeOf(entity.jurisdiction);
+    return { entityId: entity.entityId, name: entity.name, country: entity.jurisdiction ?? '', currency: this.entities.amountsFor(entity.entityId).currency ?? entity.currency ?? '', memberName: member.name, ...(office ? { office } : {}) };
   }
 
   private partner(entityId: string): Entity {

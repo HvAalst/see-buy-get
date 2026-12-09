@@ -1,6 +1,7 @@
 import { appUrl, helpUrl, type MailApp, type MailTemplates } from './mail.kit';
 import type { SayValue } from '../../modules/pudo/notice-words/say';
 import type { NoticeKey } from '../../modules/pudo/notice-words/catalog';
+import { officeBlocks, SAMPLE_OFFICE, type MailOffice } from './mail.staff';
 
 /*
  * 2026-11-27 — THE ACCOUNT EMAILS. An account and signing in: codes, passwords, a welcome, its safety, a disputed ID appointment, and what somebody wrote to us. Each email's parameters, and its words.
@@ -22,6 +23,11 @@ export interface AccountMailParams {
     next: SayValue;
     when: string;
     until?: string;
+    /**
+     * 2026-12-09 (the owner, weakness 6) — where SeeBuyGet staff made the change (a partner's Mollie account): the office of the
+     * country, said beneath, as a company administrator's mail says it. Never a staff member's name.
+     */
+    office?: MailOffice;
   };
   /** Four years without a sign-in: the account can be closed, if its owner wants (the user, 2026-10-22). */
   'account-may-close': { lastSignInAt: string };
@@ -206,6 +212,19 @@ export const ACCOUNT_MAILS: MailTemplates<keyof AccountMailParams> = {
     // An alarm is worth having late: it is how somebody learns their sign-in was changed.
     sendLater: 48,
     sample: { headline: 'Your phone number was changed', what: 'Your SeeBuyGet account now signs in with a different phone number.', next: 'If it was not you: within 24 hours, open any SeeBuyGet app, choose “Trouble signing in?” and then “Undo a number change”.', when: '2026-10-01T17:42:00Z', until: '2026-10-02T17:42:00Z' },
+    also: [
+      {
+        key: 'partner-mollie-by-staff',
+        label: 'A partner’s Mollie account disconnected by SeeBuyGet staff, with the office of the country',
+        sample: {
+          headline: 'Kilima Partners: the counters’ Mollie account was disconnected',
+          what: 'SeeBuyGet staff disconnected Kilima Partners BV, registration 81234567. Your counters take test money until an account is connected again.',
+          next: 'If that was not meant, connect your company’s own account again in the Partner app, under Money.',
+          when: '2026-12-09T10:15:00Z',
+          office: SAMPLE_OFFICE,
+        },
+      },
+    ],
     // 2026-11-27 — every word a phrase (notice-words/<lang>/safety.ts), what happened as the bell's own phrases.
     phrased: true,
     build: (p, w) => {
@@ -219,6 +238,7 @@ export const ACCOUNT_MAILS: MailTemplates<keyof AccountMailParams> = {
           { kind: 'paragraph', text: w.text(p.what) },
           { kind: 'facts', rows: [[w.say('mail.safety.when'), w.when(p.when)], ...(p.until ? ([[w.say('mail.safety.until'), w.when(p.until)]] as Array<[string, string]>) : [])] },
           { kind: 'warning', title: w.say('mail.safety.whatToDo'), text: w.text(p.next) },
+          ...officeBlocks(p.office, w),
           { kind: 'button', label: w.say('mail.safety.help'), href: helpUrl('account-recovery') },
         ],
         reason: w.say('mail.safety.reason'),

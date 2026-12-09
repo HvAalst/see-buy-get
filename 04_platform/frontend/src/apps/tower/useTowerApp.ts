@@ -257,6 +257,17 @@ export interface EntityAdminRow {
   entityId: string;
   createdAt: string;
   lastSeenAt?: string;
+  /** 2026-12-09 — staff read the logins taken away too; the company's list holds only those that work. */
+  revokedAt?: string;
+  /** 2026-12-09 (the owner, weakness 5) — who made it and who took it away: sent to SeeBuyGet staff only, never to the company. */
+  createdBy?: AdminHand;
+  revokedBy?: AdminHand;
+}
+
+/** Who made or took away a login: the sign-in's name, and whether it was SeeBuyGet staff's. */
+export interface AdminHand {
+  name: string;
+  byStaff?: boolean;
 }
 
 /** `GET /entities/:id/books` is untyped in the contract; these are the fields the overview reads. */
@@ -2344,7 +2355,9 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
           setState((s) => ({ ...s, busyId: null, saveError: error }));
           return;
         }
-        setState((s) => ({ ...s, busyId: null, admins: (s.admins ?? []).filter((a) => a.adminId !== adminId) }));
+        // 2026-12-09 — read again: staff see the login among those taken away, with who took it; the company sees it gone.
+        const listed = await client.api.admins(entityId);
+        setState((s) => ({ ...s, busyId: null, admins: listed.error ? (s.admins ?? []).filter((a) => a.adminId !== adminId) : (narrow<{ items: EntityAdminRow[] }>(listed.data)?.items ?? []) }));
       },
       /**
        * Raise today's payouts. Says what it RAISED and, more importantly, who it SKIPPED and why.

@@ -719,6 +719,7 @@ export const words: Record<string, string> = {
   "help.partner-join.note1": "Staat er niets? Vraag de medewerkers van SeeBuyGet het telefoonnummer toe te voegen waarmee je bent ingelogd. Het scherm toont dat nummer.",
   "help.partner-join.note2": "Iedereen logt in als zichzelf. Er is geen gedeeld bedrijfswachtwoord, en je pincode is dezelfde in elke SeeBuyGet-app die je met dit telefoonnummer opent.",
   "help.partner-join.note3": "Geef je pincode of een code nooit aan een collega. Vraag de medewerkers van SeeBuyGet om hen met hun eigen nummer toe te voegen.",
+  "help.partner-join.note4": "Om SeeBuyGet te bereiken: je uitnodiging toont het kantoor van je land, en Instellingen ook zodra je lid bent (open het menu, dan “Instellingen”), met een knop om het te bellen en een om het te mailen. Wie van de medewerkers van SeeBuyGet je heeft toegevoegd, wordt niet getoond.",
   "help.partner-counter-payments.title": "Betalingen aan je balies ontvangen met Mollie",
   "help.partner-counter-payments.summary": "In een land van de Europese Unie betalen afzenders in je winkels door met hun telefoon een code te scannen, en het geld gaat rechtstreeks naar je eigen Mollie-account. Je koppelt dat account één keer.",
   "help.partner-counter-payments.step1": "Open “Geld” en zoek “Betalingen aan je balies”.",

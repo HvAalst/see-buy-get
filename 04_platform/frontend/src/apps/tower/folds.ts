@@ -200,10 +200,27 @@ export function topUpFeeHint(pricing: Pick<EntityPricing, 'topUpFee' | 'currency
   return t('tower.topupfee.fold.on', { charge: money(fee.amount), freeAbove: money(fee.freeAbove) });
 }
 
-/** Who can sign in for the company. */
+/** Who can sign in for the company — the logins that work; staff also read those taken away (2026-12-09), never counted here. */
 export function adminsHint(rows: EntityAdminRow[] | null, t: Translate): string {
   if (rows === null) return t('tower.admins.loading');
-  return rows.length ? t('tower.admins.fold.some', { n: rows.length }) : t('tower.admins.fold.none');
+  const working = rows.filter((a) => !a.revokedAt).length;
+  return working ? t('tower.admins.fold.some', { n: working }) : t('tower.admins.fold.none');
+}
+
+/**
+ * 2026-12-09 (the owner, weakness 5) — WHO MADE A LOGIN, as SeeBuyGet staff read it: "Brian Ouma, SeeBuyGet staff · 9 Dec 2026",
+ * "Wanjiru Kamau · …" for the company's own administrator, and "Not recorded" for a login made before it was kept. The server
+ * sends `createdBy` to staff only, so the company's console never has it to show.
+ */
+export function adminAddedLine(a: Pick<EntityAdminRow, 'createdBy'>, at: string, t: Translate): string {
+  if (!a.createdBy) return t('tower.admins.notKept', { at });
+  return t(a.createdBy.byStaff ? 'tower.admins.byStaffOn' : 'tower.admins.byOn', { name: a.createdBy.name, at });
+}
+
+/** …and who took it away: "Taken away on 9 Dec 2026 by Brian Ouma, SeeBuyGet staff". */
+export function adminGoneLine(a: Pick<EntityAdminRow, 'revokedBy'>, at: string, t: Translate): string {
+  if (!a.revokedBy) return t('tower.admins.gone.lineUnknown', { at });
+  return t(a.revokedBy.byStaff ? 'tower.admins.gone.lineStaff' : 'tower.admins.gone.line', { name: a.revokedBy.name, at });
 }
 
 /** What each rate did: how many spells there are to compare. */

@@ -307,6 +307,10 @@ export interface EntityAdmin {
   passwordChangedAt?: string;
   /** Revoked logins are KEPT: "who changed this rate in March" must stay answerable after they leave. */
   revokedAt?: string;
+  /** 2026-12-09 — who made the login (the sign-in's name, `byStaff` for ours). Read by SeeBuyGet staff only. */
+  createdBy?: { name: string; byStaff?: true };
+  /** 2026-12-09 — who took it away. Read by SeeBuyGet staff only. */
+  revokedBy?: { name: string; byStaff?: true };
 }
 
 /** A person who works for the NETWORK (operator rights), with a login of their own. */
@@ -461,6 +465,18 @@ export class StaffAccountList {
   setupOnly?: boolean;
 }
 
+/**
+ * 2026-12-09 — WHO ADDED OR TOOK AWAY A COMPANY'S ADMINISTRATOR (the owner: "go ahead" on weakness 5). The name the sign-in
+ * carried, and `byStaff` where that sign-in was SeeBuyGet staff's. Kept on the record; read by SeeBuyGet staff only — never
+ * by the company, and never in a mail (the mail says "SeeBuyGet staff" with the office, or the company's own administrator).
+ */
+export class AdminHandView {
+  @ApiProperty({ description: 'The name the sign-in carried.' })
+  name: string;
+  @ApiPropertyOptional({ description: 'True where the sign-in was SeeBuyGet staff’s.' })
+  byStaff?: true;
+}
+
 /** An administrator as anybody may read them — no salt, no hash, no password, ever. */
 export class EntityAdminView {
   adminId: string;
@@ -472,6 +488,12 @@ export class EntityAdminView {
   lastSeenAt?: string;
   @ApiPropertyOptional()
   revokedAt?: string;
+  /** 2026-12-09 — SeeBuyGet staff only: who made the login. Absent for the company, and on a login made before it was kept. */
+  @ApiPropertyOptional({ type: AdminHandView, description: 'Who made this login. SeeBuyGet staff only; never sent to the company.' })
+  createdBy?: AdminHandView;
+  /** 2026-12-09 — SeeBuyGet staff only: who took the login away. */
+  @ApiPropertyOptional({ type: AdminHandView, description: 'Who took this login away. SeeBuyGet staff only; never sent to the company.' })
+  revokedBy?: AdminHandView;
 }
 
 /**

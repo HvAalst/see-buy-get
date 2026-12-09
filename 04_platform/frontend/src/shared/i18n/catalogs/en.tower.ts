@@ -1880,6 +1880,15 @@ export const enTowerCompanies = {
   'tower.admins.revealTitle': 'The password for {name}',
   'tower.admins.revealBody': 'This is the only time it is shown. Hand it over in person or by a channel you trust, and have them change it. Nothing here can show it again — the server keeps only a hash of it.',
   'tower.admins.revealDone': 'I have it',
+  'tower.admins.col.addedBy': 'Added by',
+  'tower.admins.byOn': '{name}, on {at}',
+  'tower.admins.byStaffOn': '{name}, SeeBuyGet staff, on {at}',
+  'tower.admins.notKept': 'Not recorded (made on {at})',
+  'tower.admins.gone.title': 'Logins taken away',
+  'tower.admins.gone.line': 'Taken away on {at} by {name}',
+  'tower.admins.gone.lineStaff': 'Taken away on {at} by {name}, SeeBuyGet staff',
+  'tower.admins.gone.lineUnknown': 'Taken away on {at}; who did it was not recorded',
+  'tower.admins.staffOnly': 'Only SeeBuyGet staff see who added or took away a login. The company never does.',
 };
 
 /* ---- C4: the operator's decision queues, migrated from the vanilla tower ---- */

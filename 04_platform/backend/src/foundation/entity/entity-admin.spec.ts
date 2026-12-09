@@ -136,6 +136,31 @@ describe('company administrators', () => {
       expect(admins.login('ann@sbg.test', 'a-much-longer-one').name).toBe('Ann');
     });
 
+    /*
+     * 2026-12-09 (the owner: "go ahead" on weakness 5) — WHO ADDED OR TOOK AWAY AN ADMINISTRATOR IS KEPT, FOR STAFF ALONE. The
+     * mail says "SeeBuyGet staff" with the office, or the company's own administrator; the record keeps the name the sign-in
+     * carried, and only SeeBuyGet staff read it — every login, the ones taken away too.
+     */
+    it('keeps who made and who took away a login, read by staff only — never in the company’s view', () => {
+      const made = admins.create(ke(), { email: 'ann@sbg.test', name: 'Ann' }, { byStaff: {} }, { name: 'Brian Ouma', byStaff: true });
+      expect(made).not.toHaveProperty('createdBy');
+      const second = admins.create(ke(), { email: 'joe@sbg.test', name: 'Joe' }, 'Ann', { name: 'Ann' });
+      const removed = admins.revoke(ke(), second.adminId, { byStaff: {} }, { name: 'Brian Ouma', byStaff: true });
+      expect(removed).not.toHaveProperty('revokedBy');
+      // The company's view: its working logins, and nobody's name for who made or removed them.
+      expect(admins.list(ke()).map((a) => a.name)).toEqual(['Ann']);
+      expect(JSON.stringify(admins.list(ke()))).not.toMatch(/Brian|createdBy|revokedBy/);
+      // Staff: every login, with who made it and who took it away.
+      expect(admins.listForStaff(ke())).toMatchObject([
+        { name: 'Ann', createdBy: { name: 'Brian Ouma', byStaff: true } },
+        { name: 'Joe', createdBy: { name: 'Ann' }, revokedBy: { name: 'Brian Ouma', byStaff: true } },
+      ]);
+      expect(admins.listForStaff(ke())[1].createdBy).not.toHaveProperty('byStaff');
+      expect(admins.staffViewOf(ke(), second.adminId)).toMatchObject({ revokedBy: { name: 'Brian Ouma' } });
+      expect(admins.staffViewOf(et(), second.adminId)).toBeUndefined();
+      expect(admins.listForStaff(et())).toEqual([]);
+    });
+
     it('will not let one company revoke another company’s administrator', () => {
       admins.create(ke(), { email: 'ann@sbg.test', name: 'Ann' });
       const [listed] = admins.list(ke());

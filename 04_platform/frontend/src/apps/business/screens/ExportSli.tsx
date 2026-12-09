@@ -4,7 +4,7 @@ import { useState } from 'preact/hooks';
 import { abbrName } from '../../../shared/abbr';
 import { DocumentButton, refusalSentence } from '../../../shared/ui';
 import { ConsolePick } from '../../tower/ConsolePick';
-import { useT } from '../../../shared/i18n';
+import { readerLocale, useT } from '../../../shared/i18n';
 import type { BusinessClient } from '../api';
 import { dayWords, emptySliLine, SLI_INCOTERMS, sliBody, sliForm, utcWords, type ExportDetail, type SliForm, type SliLineForm } from '../exports';
 import type { SbgError } from '../../../lib/sbg';
@@ -195,7 +195,7 @@ export function ExportSli({ d, client, mine, signatory, onDetail }: { d: ExportD
                       <span class="crow__top">
                         <span class="crow__name">{g.description}</span>
                       </span>
-                      <span class="crow__sub">{t('business.exports.sli.goodsLine', { packages: g.packages.toLocaleString('en'), kind: g.packageKind, gross: g.grossKg.toLocaleString('en', { maximumFractionDigits: 1 }), marks: g.marks ?? '—', hs: g.hsCode ?? '—' })}</span>
+                      <span class="crow__sub">{t('business.exports.sli.goodsLine', { packages: g.packages.toLocaleString(readerLocale()), kind: g.packageKind, gross: g.grossKg.toLocaleString(readerLocale(), { maximumFractionDigits: 1 }), marks: g.marks ?? '—', hs: g.hsCode ?? '—' })}</span>
                     </span>
                   </div>
                 ))}

@@ -201,7 +201,7 @@ export function invoiceBody(form: InvoiceForm): Record<string, unknown> {
 
 /** "USD 360.00". */
 export function money(currency: string, n: number): string {
-  return `${currency} ${n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `${currency} ${n.toLocaleString(readerLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 /** 2026-11-10 — a load's border manifest at Moyale (Kenya–Ethiopia only), as the business reads it. */

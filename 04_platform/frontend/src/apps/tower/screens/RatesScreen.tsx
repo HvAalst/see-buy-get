@@ -8,7 +8,7 @@ import { ConsoleFold } from '../ConsoleFold';
 import { quoteWho } from '../../../shared/quote';
 import { HubFeesFold } from './HubFeesFold';
 import { HubBagsFold } from './HubBagsFold';
-import { adminsHint, amountsFold, changesHint, impactHint, topUpFeeHint } from '../folds';
+import { adminAddedLine, adminGoneLine, adminsHint, amountsFold, changesHint, impactHint, topUpFeeHint } from '../folds';
 import {
   AMOUNT_HINT,
   AMOUNT_LABEL,
@@ -659,7 +659,12 @@ function Administrators({ pricing, state, actions }: { pricing: EntityPricing; s
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [open, setOpen] = useState(false);
-  const rows = state.admins;
+  // 2026-12-09 (the owner, weakness 5) — staff are sent the logins taken away too, with who made and who took away each;
+  // the company is sent neither. The table holds the logins that work; those taken away are listed beneath, for staff.
+  const rows = state.admins === null ? null : state.admins.filter((a) => !a.revokedAt);
+  const gone = (state.admins ?? []).filter((a) => a.revokedAt);
+  const staff = state.who?.mode === 'operator';
+  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 
   const add = () => {
     if (!email.trim() || !name.trim()) return;
@@ -729,6 +734,7 @@ function Administrators({ pricing, state, actions }: { pricing: EntityPricing; s
               <th>{t('tower.admins.col.who')}</th>
               <th>{t('tower.admins.col.email')}</th>
               <th>{t('tower.admins.col.lastSeen')}</th>
+              {staff ? <th>{t('tower.admins.col.addedBy')}</th> : null}
               <th />
             </tr>
           </thead>
@@ -738,6 +744,7 @@ function Administrators({ pricing, state, actions }: { pricing: EntityPricing; s
                 <td class="ctbl__strong">{a.name}</td>
                 <td class="ctbl__mono"><span class="ctbl__lbl">{t('tower.admins.col.email')}</span>{a.email}</td>
                 <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.admins.col.lastSeen')}</span>{a.lastSeenAt ? new Date(a.lastSeenAt).toLocaleString(readerLocale()) : t('tower.admins.never')}</td>
+                {staff ? <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.admins.col.addedBy')}</span>{adminAddedLine(a, when(a.createdAt), t)}</td> : null}
                 <td>
                   <button
                     type="button"
@@ -755,6 +762,28 @@ function Administrators({ pricing, state, actions }: { pricing: EntityPricing; s
           )}
         </Listing>
       )}
+
+      {/* 2026-12-09 (the owner, weakness 5) — the logins taken away, and who took each away: SeeBuyGet staff's alone to read. */}
+      {staff && gone.length ? (
+        <section>
+          <h3 class="cons__panelt">{t('tower.admins.gone.title')}</h3>
+          <div class="crows">
+            {gone.map((a) => (
+              <div class="crow" key={a.adminId}>
+                <span class="crow__body">
+                  <span class="crow__top">
+                    <span class="crow__name">{a.name}</span>
+                  </span>
+                  <span class="crow__sub">{a.email}</span>
+                  <span class="crow__sub">{t('tower.admins.col.addedBy')}: {adminAddedLine(a, when(a.createdAt), t)}</span>
+                  <span class="crow__sub">{adminGoneLine(a, when(a.revokedAt!), t)}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+      {staff ? <p class="chint">{t('tower.admins.staffOnly')}</p> : null}
     </ConsoleFold>
   );
 }

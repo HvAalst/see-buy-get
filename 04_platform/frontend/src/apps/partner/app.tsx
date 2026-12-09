@@ -18,7 +18,7 @@ import { useWideScreen } from '../../shared/useWideScreen';
 import { ConsoleMenu } from '../tower/ConsoleMenu';
 import { readPhone } from './api';
 import type { Section } from './logic';
-import { ChooseScreen } from './screens/ChooseScreen';
+import { ChooseScreen, OfficeSettings } from './screens/ChooseScreen';
 import { HandsScreen } from './screens/HandsScreen';
 import { MoneyScreen } from './screens/MoneyScreen';
 import { HomeScreen } from './screens/HomeScreen';
@@ -133,7 +133,10 @@ export function App() {
 
       {wide ? null : <BottomNav items={ORDER.map((s) => ({ key: s as string, label: t(SECTION[s].label), icon: SECTION[s].icon }))} active={state.section} onSelect={(s) => actions.go(s as Section)} />}
 
-      <SettingsSheet open={settings} onClose={() => setSettings(false)} api={account} onSignOut={actions.signOut} />
+      {/* 2026-12-09 — and the office of the partner's country, with a button to call it (never a printed number). */}
+      <SettingsSheet open={settings} onClose={() => setSettings(false)} api={account} onSignOut={actions.signOut}>
+        {partner.office ? <OfficeSettings office={partner.office} /> : null}
+      </SettingsSheet>
       <AppsSheet open={apps} onClose={() => setApps(false)} carry={() => account.carry(readPhone() ?? undefined)} />
       <ShareSheet open={sharing} onClose={() => setSharing(false)} api={account} />
       <InstallGuideSheet open={guide} onClose={() => setGuide(false)} app="partner" />

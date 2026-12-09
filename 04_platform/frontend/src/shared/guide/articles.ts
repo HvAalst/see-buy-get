@@ -199,7 +199,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   // 2026-11-30 — THE PARTNER APP'S OWN HELP (the owner asked whether its help was up to date: it had only the five articles every
   // app shares). Joining a company, what is owed to its hands, its money, payments at its counters, and what we owe it by the week.
   // Each says what the screens do today and promises nothing more (the fee and whose money it is are legal.html L62, L75, L76).
-  { id: 'partner-join', apps: ['partner'], group: 'start', steps: 4, notes: ['note', 'note', 'careful'] },
+  // 2026-12-09 — and where the office of the country is: on the invitation, and in Settings once joined (note4).
+  { id: 'partner-join', apps: ['partner'], group: 'start', steps: 4, notes: ['note', 'note', 'careful', 'note'] },
   { id: 'partner-counter-payments', apps: ['partner'], group: 'start', steps: 4, notes: ['note', 'careful', 'note', 'note', 'rare', 'rare'] },
   { id: 'partner-what-we-owe', apps: ['partner'], group: 'daily', steps: 3, notes: ['note', 'note', 'note', 'why'] },
   { id: 'partner-money', apps: ['partner'], group: 'daily', steps: 4, notes: ['note', 'note', 'note', 'note', 'rare'] },

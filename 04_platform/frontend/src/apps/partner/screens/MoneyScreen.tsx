@@ -193,7 +193,8 @@ export function CounterPaymentsSection({ view, back, busy, error, onConnect, onD
                 <span class="crow__name">{c.organizationName ? t('partner.app.mollie.connected', { name: c.organizationName }) : t('partner.app.mollie.connectedPlain')}</span>
                 {c.testmode ? <span class="ctag ctag--warn">{t('partner.app.mollie.test')}</span> : null}
               </span>
-              <span class="crow__sub">{view.connectedBy ? t('partner.app.mollie.connectedBy', { name: view.connectedBy, at: when(c.connectedAt) }) : when(c.connectedAt)}</span>
+              {/* 2026-12-09 — connected by SeeBuyGet staff: said so, never a name of staff (the server sends none). */}
+              <span class="crow__sub">{view.connectedByStaff ? t('partner.app.mollie.connectedByStaff', { at: when(c.connectedAt) }) : view.connectedBy ? t('partner.app.mollie.connectedBy', { name: view.connectedBy, at: when(c.connectedAt) }) : when(c.connectedAt)}</span>
             </span>
           </div>
           {view.needsRegistration && !view.notYours ? <p class="cerr">{t('partner.app.mollie.needsRegistration')}</p> : null}

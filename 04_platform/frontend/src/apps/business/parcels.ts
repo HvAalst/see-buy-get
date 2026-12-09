@@ -1,5 +1,5 @@
 import type { Result, SbgClient } from '../../lib/sbg';
-import type { MessageKey, Translate } from '../../shared/i18n';
+import { readerLocale, type MessageKey, type Translate } from '../../shared/i18n';
 import { euPassage } from '../../shared/eu';
 import { defaultReaderLanguage } from '../../shared/readerLanguage';
 
@@ -480,7 +480,7 @@ export function stepWord(status: string): MessageKey {
 /** A sum of money as the list says it. */
 export function money(amount: number | null | undefined, currency: string | undefined): string {
   if (amount == null) return '—';
-  return `${amount.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${currency ? ` ${currency}` : ''}`;
+  return `${amount.toLocaleString(readerLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${currency ? ` ${currency}` : ''}`;
 }
 
 /** A line of the book, by what it was. */

@@ -7,6 +7,8 @@ import type { EntityPricing } from './money';
 import { contactFold } from './contactCard';
 import {
   addressesHint,
+  adminAddedLine,
+  adminGoneLine,
   adminsHint,
   amountsFold,
   changesHint,
@@ -282,6 +284,16 @@ describe('the rates — what each knob is set to now', () => {
     expect(adminsHint(null, t)).toBe(t('tower.admins.loading'));
     expect(adminsHint([], t)).toBe('Nobody can sign in yet');
     expect(adminsHint([{ adminId: 'a', email: 'a@x', name: 'A', entityId: 'e', createdAt: '' }], t)).toBe('1 person can sign in');
+    // 2026-12-09 — staff read the logins taken away too: never counted as somebody who can sign in.
+    expect(adminsHint([{ adminId: 'a', email: 'a@x', name: 'A', entityId: 'e', createdAt: '' }, { adminId: 'b', email: 'b@x', name: 'B', entityId: 'e', createdAt: '', revokedAt: '2026-12-09T10:00:00Z' }], t)).toBe('1 person can sign in');
+    expect(adminsHint([{ adminId: 'b', email: 'b@x', name: 'B', entityId: 'e', createdAt: '', revokedAt: '2026-12-09T10:00:00Z' }], t)).toBe('Nobody can sign in yet');
+    // 2026-12-09 (the owner, weakness 5) — who made and who took away a login, as staff read it (the server sends it to staff only).
+    expect(adminAddedLine({ createdBy: { name: 'Brian Ouma', byStaff: true } }, '9 Dec 2026', t)).toBe('Brian Ouma, SeeBuyGet staff, on 9 Dec 2026');
+    expect(adminAddedLine({ createdBy: { name: 'Wanjiru Kamau' } }, '9 Dec 2026', t)).toBe('Wanjiru Kamau, on 9 Dec 2026');
+    expect(adminAddedLine({}, '9 Dec 2026', t)).toBe('Not recorded (made on 9 Dec 2026)');
+    expect(adminGoneLine({ revokedBy: { name: 'Brian Ouma', byStaff: true } }, '10 Dec 2026', t)).toBe('Taken away on 10 Dec 2026 by Brian Ouma, SeeBuyGet staff');
+    expect(adminGoneLine({ revokedBy: { name: 'Wanjiru Kamau' } }, '10 Dec 2026', t)).toBe('Taken away on 10 Dec 2026 by Wanjiru Kamau');
+    expect(adminGoneLine({}, '10 Dec 2026', t)).toBe('Taken away on 10 Dec 2026; who did it was not recorded');
     expect(impactHint({ spells: [] }, t)).toBe('Nothing priced yet');
     const spell = { feePct: 0.02, shipments: 1, gross: 1, margin: 1, avgMargin: 1, from: '', to: '' };
     expect(impactHint({ spells: [spell] }, t)).toBe('1 period so far');

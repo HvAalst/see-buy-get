@@ -5,7 +5,7 @@ import { businessConfig } from '../api';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { DocumentButton, Icon, PaperSheet, paperOfBlob, usePaper } from '../../../shared/ui';
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { useT, type MessageKey } from '../../../shared/i18n';
+import { readerLocale, useT, type MessageKey } from '../../../shared/i18n';
 import { openLinked } from '../../../shared/linkedLoad';
 import { ConsolePick } from '../../tower/ConsolePick';
 import { ParticipantPicker } from '../../tower/screens/ParticipantPicker';
@@ -791,7 +791,7 @@ export function ExportPanel({ exportId, business, client, works, onChanged, init
           <span class="cons__panelt">{t('business.exports.vgm.title')}</span>
         </div>
         {c.vgm ? (
-          <p class="cons__lede">{t('business.exports.vgm.declared', { kg: c.vgm.kg.toLocaleString('en'), method: c.vgm.method, who: c.vgm.signatory })}</p>
+          <p class="cons__lede">{t('business.exports.vgm.declared', { kg: c.vgm.kg.toLocaleString(readerLocale()), method: c.vgm.method, who: c.vgm.signatory })}</p>
         ) : (
           <p class="chint">{t(mine ? 'business.exports.vgm.hint' : 'business.exports.vgm.notYet')}</p>
         )}

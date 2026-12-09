@@ -1,34 +1,65 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { BrandMark, Icon, Listing, refusalSentence } from '../../../shared/ui';
+import { BrandMark, CallButton, Icon, Listing, refusalSentence } from '../../../shared/ui';
+import { telOf } from '../../../shared/hubReach';
 import { useT } from '../../../shared/i18n';
 import type { PartnerActions, PartnerState } from '../usePartnerApp';
 import type { PartnerOffice } from '../api';
 
 /**
- * 2026-12-09 — THE OFFICE TO REACH, as the country published it: its name, and the number and address to ring or write to,
- * each one tap away. Nothing is shown that the country did not give.
+ * 2026-12-09 — THE OFFICE TO REACH, as the country published it: its name, where it is and when, and a button to call it and
+ * one to write to it — each one tap away. The number is never printed (the owner: an office's number is a call button).
+ * Nothing is shown that the country did not give.
  */
 export function OfficeLine({ office }: { office: PartnerOffice }) {
   const t = useT();
-  const dial = office.phone ? `${office.phone.trim().startsWith('+') ? '+' : ''}${office.phone.replace(/\D/g, '')}` : '';
   return (
-    <span class="crow__sub">
-      {t('partner.app.choose.office', { office: office.company })}
-      {office.phone ? (
-        <>
-          {' · '}
-          <a href={`tel:${dial}`}>{office.phone}</a>
-        </>
+    <>
+      <span class="crow__sub">
+        {t('partner.app.choose.office', { office: office.company })}
+        {office.address ? ` · ${office.address}` : null}
+        {office.hours ? ` · ${office.hours}` : null}
+      </span>
+      {office.phone || office.email ? (
+        <span class="pa-choose__acts pa-office__acts">
+          {office.phone ? (
+            <a class="cbtn cbtn--ghost cbtn--sm" href={telOf(office.phone)}>
+              <Icon name="phone" size={14} />
+              <span>{t('partner.app.office.call', { office: office.company })}</span>
+            </a>
+          ) : null}
+          {office.email ? (
+            <a class="cbtn cbtn--ghost cbtn--sm" href={`mailto:${office.email}`}>
+              <Icon name="mail" size={14} />
+              <span>{t('partner.app.office.write', { office: office.company })}</span>
+            </a>
+          ) : null}
+        </span>
       ) : null}
+    </>
+  );
+}
+
+/**
+ * 2026-12-09 (the owner: "go ahead" on weakness 6) — THE OFFICE, IN THE PARTNER APP'S SETTINGS: the same office the invitation
+ * named, read from who is signed in, so a partner's people can reach it after they joined too. Drawn in the Settings sheet's
+ * own look (the phone apps' buttons); the number under a call button, never printed. Absent where the country gave no way.
+ */
+export function OfficeSettings({ office }: { office: PartnerOffice }) {
+  const t = useT();
+  const where = [office.company, office.address, office.hours].filter(Boolean).join(' · ');
+  return (
+    <section class="stack pa-office" aria-label={t('partner.app.office.title')}>
+      <p class="t-label">{t('partner.app.office.title')}</p>
+      <p class="t-body">{where}</p>
+      <p class="t-body">{t('partner.app.office.lede')}</p>
+      {office.phone ? <CallButton phone={office.phone} label={t('partner.app.office.call', { office: office.company })} full /> : null}
       {office.email ? (
-        <>
-          {' · '}
-          <a href={`mailto:${office.email}`}>{office.email}</a>
-        </>
+        <a class="btn btn--outline btn--full" href={`mailto:${office.email}`}>
+          <Icon name="mail" size={20} />
+          <span>{t('partner.app.office.write', { office: office.company })}</span>
+        </a>
       ) : null}
-      {office.address ? ` · ${office.address}` : null}
-      {office.hours ? ` · ${office.hours}` : null}
-    </span>
+    </section>
   );
 }
 

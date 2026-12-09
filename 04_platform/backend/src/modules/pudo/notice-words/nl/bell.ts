@@ -36,6 +36,8 @@ export const NL_BELL: Record<keyof typeof EN_BELL, string> = {
   'partner.mollie.disconnected.title': '{partner}: het Mollie-account van de balies is ontkoppeld',
   'partner.mollie.connected.what': '{by} heeft {account} gekoppeld. Vanaf nu gaat het geld dat je balies ontvangen daarnaartoe.',
   'partner.mollie.disconnected.what': '{by} heeft {account} ontkoppeld. Je balies ontvangen testgeld tot er weer een account is gekoppeld.',
+  'partner.mollie.connected.whatStaff': 'Medewerkers van SeeBuyGet hebben {account} gekoppeld. Vanaf nu gaat het geld dat je balies ontvangen daarnaartoe.',
+  'partner.mollie.disconnected.whatStaff': 'Medewerkers van SeeBuyGet hebben {account} ontkoppeld. Je balies ontvangen testgeld tot er weer een account is gekoppeld.',
   'partner.mollie.connected.next': 'Is dat niet het eigen account van je bedrijf, ontkoppel het dan in de Partner-app, onder Geld, en laat het SeeBuyGet meteen weten.',
   'partner.mollie.disconnected.next': 'Was dat niet de bedoeling, koppel dan opnieuw het eigen account van je bedrijf in de Partner-app, onder Geld.',
   'partner.mollie.account.registered': '{name}, registratienummer {registration}',

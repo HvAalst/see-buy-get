@@ -25,6 +25,11 @@ export interface MolliePartnerChange {
   entityId: string;
   change: 'connected' | 'disconnected';
   by: string;
+  /**
+   * 2026-12-09 (the owner, weakness 6) — the sign-in that did it was SeeBuyGet staff's: the partner's people read "SeeBuyGet
+   * staff" with the office of the country, never `by` (kept for staff). Absent where the partner's own person did it.
+   */
+  byStaff?: true;
   organization?: MollieOrganization;
   at: string;
 }
@@ -113,6 +118,8 @@ export interface MollieConnection {
   connectedAt: string;
   /** Who connected it: the courier, or the fleet's office. */
   connectedBy: string;
+  /** 2026-12-09 — connected by SeeBuyGet staff: the partner's people read "SeeBuyGet staff", never `connectedBy`. */
+  connectedByStaff?: true;
   /** The carrier took the app's access away on Mollie's side (a refresh was refused): it is connected again from Settings. */
   lostAt?: string;
   /** What Mollie last said of the account: whether it can take payments yet, and where its owner finishes Mollie's checks. */
@@ -169,6 +176,8 @@ export class MolliePartnerView {
   @ApiPropertyOptional() needsRegistration?: boolean;
   /** …and who connected it, by name: every member sees it on Money. */
   @ApiPropertyOptional() connectedBy?: string;
+  /** 2026-12-09 — connected by SeeBuyGet staff: said so, in place of `connectedBy`, never a name of staff. */
+  @ApiPropertyOptional({ description: 'Connected by SeeBuyGet staff: said so in place of a name.' }) connectedByStaff?: boolean;
   @ApiPropertyOptional({ enum: ['country', 'off'] }) why?: 'country' | 'off';
   @ApiPropertyOptional({ enum: ['oauth', 'test_key'] }) via?: MollieVia;
   @ApiPropertyOptional({ type: MollieConnectedView }) connected?: MollieConnectedView;

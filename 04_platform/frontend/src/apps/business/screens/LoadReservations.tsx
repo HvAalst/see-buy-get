@@ -1,6 +1,6 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useState } from 'preact/hooks';
-import { useT } from '../../../shared/i18n';
+import { readerLocale, useT } from '../../../shared/i18n';
 import type { BusinessClient, PostedLoad } from '../api';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import type { SbgError } from '../../../lib/sbg';
@@ -31,7 +31,7 @@ export function LoadReservations({ row, client, act, onChanged }: { row: PostedL
     await onChanged(t(agreed ? 'business.reservations.agreedDone' : 'business.reservations.disputedDone'));
   };
 
-  const day = (iso: string) => new Date(iso).toLocaleString('en', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const day = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   // 2026-12-08 — who answered: the business's own person, or "SeeBuyGet staff" in the reader's language — never a name of staff.
   const by = r.answer?.byStaff ? t('common.seeBuyGetStaff') : (r.answer?.by ?? '');
   return (

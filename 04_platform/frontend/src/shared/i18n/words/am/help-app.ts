@@ -719,6 +719,7 @@ export const words: Record<string, string> = {
   "help.partner-join.note1": "ምንም አልተዘረዘረም? የገቡበትን የስልክ ቁጥር እንዲያክሉ የSeeBuyGet ሠራተኞችን ይጠይቁ። ማያ ገጹ ያንን ቁጥር ያሳያል።",
   "help.partner-join.note2": "ሁሉም ሰው እንደ ራሱ ይገባል። የጋራ የኩባንያ የይለፍ ቃል የለም፣ PINዎም በዚህ የስልክ ቁጥር በሚከፍቱት በእያንዳንዱ የSeeBuyGet መተግበሪያ አንድ ነው።",
   "help.partner-join.note3": "PINዎን ወይም ኮድን ለባልደረባ በጭራሽ አይስጡ። በራሳቸው ቁጥር እንዲያክሏቸው የSeeBuyGet ሠራተኞችን ይጠይቁ።",
+  "help.partner-join.note4": "SeeBuyGetን ለማግኘት፦ ግብዣዎ የአገርዎን ቢሮ ያሳያል፣ ከተቀላቀሉ በኋላም ቅንብሮች ያሳያሉ (ምናሌውን ይክፈቱ፣ ከዚያ “ቅንብሮች”)፣ ለመደወል አንድ ቁልፍ ለመጻፍም ሌላ ቁልፍ አለው። ከSeeBuyGet ሠራተኞች ማን እንዳከለዎት አይታይም።",
   "help.partner-counter-payments.title": "በቆጣሪዎችዎ ላይ በMollie ክፍያ ይቀበሉ",
   "help.partner-counter-payments.summary": "በአውሮፓ ኅብረት አገር ውስጥ ላኪዎች በሱቆችዎ በስልካቸው ኮድ በመቃኘት ይከፍላሉ፣ ገንዘቡም በቀጥታ ወደ ራስዎ የMollie መለያ ይገባል። ያንን መለያ አንድ ጊዜ ያገናኛሉ።",
   "help.partner-counter-payments.step1": "“ገንዘብ”ን ይክፈቱ እና “በቆጣሪዎችዎ ላይ ክፍያዎች”ን ይፈልጉ።",

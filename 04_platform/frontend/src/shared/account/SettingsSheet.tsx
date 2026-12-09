@@ -58,6 +58,11 @@ export interface SettingsSheetProps {
   mollieBack?: MollieBack | null;
   /** 2026-11-26 — a page a link asked for (`?settings=payout|mollie`): opened there, where this account has that page. */
   startAt?: SettingsPage | null;
+  /**
+   * 2026-12-09 — what one app adds under the list, in the sheet's own look: the Partner app's office of the country, with a
+   * button to call it (OfficeSettings). Shown on the list only.
+   */
+  children?: ComponentChildren;
 }
 
 /** 2026-11-26 — the page Settings opens on: back from Mollie, a page a link asked for where this account has it, else the list. */
@@ -89,7 +94,7 @@ export function hasSettings(api: AccountApi, onChangePassword?: () => void, devi
  * holding a signed-in phone is its owner. Somebody who signs in with a password only has no PIN and is not shown
  * rows that could do nothing for them but refuse.
  */
-export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword, pin, devices, car, mollieBack, startAt }: SettingsSheetProps) {
+export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword, pin, devices, car, mollieBack, startAt, children }: SettingsSheetProps) {
   const t = useT();
   const [view, setView] = useState<View>('list');
   const [saved, setSaved] = useState(false);
@@ -209,6 +214,7 @@ export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword,
             {/* ONLY ONCE ITS OWNER WAS TOLD: four years without a sign-in (the user, 2026-10-22). Never offered before. */}
             {me?.closableSince ? <Row icon="warning" label={t('account.close.title')} sub={t('account.close.sub')} onClick={() => setView('close')} /> : null}
           </div>
+          {children}
           {me?.numberChange ? <Note tone="info" icon="info" title={t('account.settings.changed', { when: when(me.numberChange.at), until: when(me.numberChange.undoUntil) })} /> : null}
           {/* THE NUMBER THEY MOVED OFF IS STILL THEIRS FOR A WEEK — the user, 2026-10-08: "the user blocks their own old
               phone number in the account". Said for as long as it is true; the button comes when the move can no longer

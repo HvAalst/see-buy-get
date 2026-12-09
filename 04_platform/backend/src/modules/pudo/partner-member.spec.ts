@@ -23,6 +23,9 @@ import { OutboxPushSender } from './push-sender';
 import { PartnerAppController } from './partner-app.controller';
 import { LiveService } from './live.service';
 import { listenerOf } from './live.controller';
+import { MOLLIE_CONFIG, MollieConnectService } from '../../foundation/mollie/mollie-connect.service';
+import { MailService } from '../../foundation/mail/mail.service';
+import { renderMail } from '../../foundation/mail/mail.templates';
 
 /*
  * 2026-11-20 — A PARTNER'S OWN PEOPLE, AND THE PARTNER APP'S DOORS (the payments plan, 3c; the owner: a separate Partner app,
@@ -108,12 +111,18 @@ describe('a partner’s own people', () => {
     // The country changes its card: the invitation reads the new one at once.
     contacts.set('sbg-ke', { phone: '+254 20 111 2222' }, 'Amina Otieno');
     expect(members.mine(wanjiru.personDid)[0].office?.phone).toBe('+254 20 111 2222');
+    // 2026-12-09 (weakness 6) — joined, the Partner app's Settings reads the same office from who is signed in.
+    members.accept(wanjiru.personDid, invited.memberId);
+    const me = members.me(asPartner(wanjiru.personDid, kePartner));
+    expect(me.office).toMatchObject({ company: 'SeeBuyGet Kenya', phone: '+254 20 111 2222' });
+    expect(JSON.stringify(me)).not.toMatch(/Amina|Grace/);
     // A country with no office of ours (Uganda here), or one that gave no way to reach it: no office line, nothing invented.
     const selam = aPerson();
     members.invite(partnerId, { phone: selam.phone, name: 'Selam Tesfaye' }, 'Amina Otieno');
     expect(members.mine(selam.personDid)[0]).not.toHaveProperty('office');
     contacts.set('sbg-ke', { phone: '', email: '', address: '' }, 'Amina Otieno');
     expect(members.mine(wanjiru.personDid)[0]).not.toHaveProperty('office');
+    expect(members.me(asPartner(wanjiru.personDid, kePartner))).not.toHaveProperty('office');
     // Our staff still read who added them.
     expect(members.membersOf(kePartner)).toMatchObject([{ name: 'Wanjiru Kamau', invitedBy: 'Amina Otieno' }]);
   });
@@ -260,6 +269,66 @@ describe('the partner’s live view', () => {
 });
 
 const read = (...p: string[]) => readFileSync(join(__dirname, ...p), 'utf8');
+
+/*
+ * 2026-12-09 (the owner: "go ahead" on weakness 6) — THE COUNTERS' MOLLIE ACCOUNT CHANGED, AND WHO THE PARTNER'S PEOPLE READ DID IT.
+ * Its own person is named, as before. Where the sign-in was SeeBuyGet staff's, its people read "SeeBuyGet staff" and, in the
+ * email, the office of the partner's country — never the staff member's name, which stays on the connection for staff.
+ */
+describe('the counters’ Mollie account changed: who the partner’s people read', () => {
+  it('SeeBuyGet staff: "SeeBuyGet staff" with the office of the country, never a name; the partner’s own person: named', async () => {
+    const sent: Array<{ template: string; params: Record<string, unknown> }> = [];
+    const mail = { send: async (template: string, _to: unknown, params: Record<string, unknown>) => (sent.push({ template, params }), true), delivers: () => false };
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        PartnerMemberService, ContactCardService, PersonService, MediaService, AuthService, DidService, EntityService, IdentityVault, OperationalStore, FieldEncryption, EventBus, LedgerService,
+        { provide: LEDGER_ADAPTER, useClass: InMemoryLedgerAdapter },
+        MollieConnectService,
+        { provide: MOLLIE_CONFIG, useValue: { testKey: 'test_partner_counters', testmode: true } },
+        { provide: MailService, useValue: mail },
+      ],
+    }).compile();
+    const entities = moduleRef.get(EntityService);
+    entities.seed();
+    const persons = moduleRef.get(PersonService);
+    const members = moduleRef.get(PartnerMemberService);
+    const mollie = moduleRef.get(MollieConnectService);
+    const sister = entities.activate(entities.createCompany({ kind: 'sister', jurisdiction: 'NL', name: 'SeeBuyGet Nederland' }, 'Amina').entityId, 'Amina');
+    moduleRef.get(ContactCardService).set(sister.entityId, { contactName: 'Grace Wanjiku', phone: '+31 20 765 4321', email: 'kantoor@sbg-nl.example', address: 'Damrak 1, Amsterdam' }, 'Amina Otieno');
+    const partner = entities.createCompany({ kind: 'partner', jurisdiction: 'NL', name: 'Amsterdam Balie' }, 'Amina').entityId;
+    const phone = '+31612345678';
+    const person = persons.ensurePerson(phone);
+    persons.setEmail(person.personDid, 'elena@balie.example');
+    const { memberId } = members.invite(partner, { phone, name: 'Elena Visser' }, 'Amina Otieno');
+    members.accept(person.personDid, memberId);
+
+    // SeeBuyGet staff connect it.
+    mollie.connectPartner(partner, 'NL', { name: 'Brian Ouma', byStaff: true });
+    const [byStaff] = sent.filter((s) => s.template === 'account-safety');
+    expect(byStaff.params.what).toMatchObject({ key: 'partner.mollie.connected.whatStaff' });
+    expect(byStaff.params.office).toMatchObject({ company: 'SeeBuyGet Nederland', phone: '+31 20 765 4321', email: 'kantoor@sbg-nl.example', address: 'Damrak 1, Amsterdam' });
+    expect(JSON.stringify(byStaff.params)).not.toMatch(/Brian|Grace|Amina/);
+    // Written out: "SeeBuyGet staff", and the office beneath.
+    const written = renderMail('account-safety', byStaff.params as never);
+    expect(written.text).toContain('SeeBuyGet staff connected a Mollie account.');
+    expect(written.text).toContain('+31 20 765 4321');
+    expect(`${written.subject}\n${written.text}\n${written.html}`).not.toMatch(/Brian|Grace|Amina/);
+    // Kept for staff on the connection; the Partner app's Money reads "SeeBuyGet staff" (partner-app.controller.ts myMollie).
+    expect(mollie.connection(partner)).toMatchObject({ connectedBy: 'Brian Ouma', connectedByStaff: true });
+    const none = {} as never;
+    const doors = new PartnerAppController(members, none, none, none, none, none, none, undefined, undefined, mollie);
+    const actor = moduleRef.get(AuthService).introspect(members.session(person.personDid, partner).token.access_token);
+    const money = doors.myMollie(actor);
+    expect(money).toMatchObject({ connectedByStaff: true });
+    expect(money).not.toHaveProperty('connectedBy');
+
+    // Its own person disconnects it: named, and no office line.
+    await mollie.disconnectPartner(partner, 'NL', 'Elena Visser');
+    const own = sent.filter((s) => s.template === 'account-safety')[1];
+    expect(own.params.what).toMatchObject({ key: 'partner.mollie.disconnected.what', vars: { by: 'Elena Visser' } });
+    expect(own.params).not.toHaveProperty('office');
+  });
+});
 
 describe('wired', () => {
   it('our staff add and take out; a person handles their own invitations; the partner reads its own', () => {

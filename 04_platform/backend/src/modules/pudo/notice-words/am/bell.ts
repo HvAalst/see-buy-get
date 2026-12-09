@@ -36,6 +36,8 @@ export const AM_BELL: Record<keyof typeof EN_BELL, string> = {
   'partner.mollie.disconnected.title': '{partner}፦ የቆጣሪዎቹ የMollie ሂሳብ ተቋርጧል',
   'partner.mollie.connected.what': '{by} {account}ን አገናኝተዋል። ከአሁን ጀምሮ ቆጣሪዎችዎ የሚቀበሉት ገንዘብ ወደዚያ ይገባል።',
   'partner.mollie.disconnected.what': '{by} {account}ን አቋርጠዋል። ሂሳብ እንደገና እስኪገናኝ ድረስ ቆጣሪዎችዎ የሙከራ ገንዘብ ይቀበላሉ።',
+  'partner.mollie.connected.whatStaff': 'SeeBuyGet ሠራተኞች {account}ን አገናኝተዋል። ከአሁን ጀምሮ ቆጣሪዎችዎ የሚቀበሉት ገንዘብ ወደዚያ ይገባል።',
+  'partner.mollie.disconnected.whatStaff': 'SeeBuyGet ሠራተኞች {account}ን አቋርጠዋል። ሂሳብ እንደገና እስኪገናኝ ድረስ ቆጣሪዎችዎ የሙከራ ገንዘብ ይቀበላሉ።',
   'partner.mollie.connected.next': 'ያ የድርጅትዎ የራሱ ሂሳብ ካልሆነ፣ በአጋር መተግበሪያው ውስጥ በገንዘብ ስር ያቋርጡት፤ ለSeeBuyGetም ወዲያውኑ ይንገሩ።',
   'partner.mollie.disconnected.next': 'ያ ታስቦ ካልነበረ፣ የድርጅትዎን የራሱን ሂሳብ በአጋር መተግበሪያው ውስጥ በገንዘብ ስር እንደገና ያገናኙ።',
   'partner.mollie.account.registered': '{name}፣ የምዝገባ ቁጥር {registration}',

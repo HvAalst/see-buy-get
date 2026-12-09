@@ -20,6 +20,14 @@
   flex-wrap: wrap;
 }
 
+/* 2026-12-09 — the office of the country: a call and a write button under its line, and its own block in Settings. */
+.pa-office__acts {
+  margin-top: 6px;
+}
+.pa-office {
+  margin-top: 16px;
+}
+
 /* The phone apps' email step sits inside a console card here: its label dressed like every other label on this surface. */
 .pa-signin .field__label {
   font-size: var(--c-fs-sm);

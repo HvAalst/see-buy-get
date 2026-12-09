@@ -719,6 +719,7 @@ export const words: Record<string, string> = {
   "help.partner-join.note1": "Hakuna kilichoorodheshwa? Waombe wafanyakazi wa SeeBuyGet waongeze nambari ya simu uliyoingia nayo. Skrini inaonyesha nambari hiyo.",
   "help.partner-join.note2": "Kila mtu huingia kama yeye mwenyewe. Hakuna nenosiri la pamoja la kampuni, na PIN yako ni ileile katika kila programu ya SeeBuyGet unayofungua kwa nambari hii ya simu.",
   "help.partner-join.note3": "Usimpe mwenzako PIN yako wala msimbo. Waombe wafanyakazi wa SeeBuyGet wamwongeze kwa nambari yake mwenyewe.",
+  "help.partner-join.note4": "Kuwasiliana na SeeBuyGet: mwaliko wako unaonyesha ofisi ya nchi yako, na Mipangilio pia ukishajiunga (fungua menyu, kisha “Mipangilio”), pamoja na kitufe cha kuipigia simu na kingine cha kuiandikia. Haionyeshwi ni nani kati ya wafanyakazi wa SeeBuyGet aliyekuongeza.",
   "help.partner-counter-payments.title": "Pokea malipo kwenye kaunta zako kwa Mollie",
   "help.partner-counter-payments.summary": "Katika nchi ya Umoja wa Ulaya, watumaji hulipa kwenye maduka yako kwa kuskani msimbo kwa simu zao, na pesa huingia moja kwa moja kwenye akaunti yako mwenyewe ya Mollie. Unaunganisha akaunti hiyo mara moja.",
   "help.partner-counter-payments.step1": "Fungua “Pesa” na utafute “Malipo kwenye kaunta zako”.",

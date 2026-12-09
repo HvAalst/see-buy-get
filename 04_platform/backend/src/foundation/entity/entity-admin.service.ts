@@ -15,6 +15,9 @@ import type { ByStaff } from '../mail/mail.staff';
 /** Who added or took away a login: a company's administrator by name, or SeeBuyGet staff with their country's office. */
 export type DoneBy = SayValue | { byStaff: ByStaff };
 
+/** 2026-12-09 — who made or took away a login, as kept on the record: the sign-in's name, `byStaff` for ours (`auditHand`). */
+export type AdminHand = { name: string; byStaff?: true };
+
 export function isByStaff(by: DoneBy): by is { byStaff: ByStaff } {
   return typeof by === 'object' && by !== null && 'byStaff' in by;
 }
@@ -68,7 +71,9 @@ export class EntityAdminService {
   // 2026-12-09 — with no name given, the mail says "SeeBuyGet staff" in its reader's language (weakness C), never an English default.
   // 2026-12-09 (the owner, S6) — where SeeBuyGet staff made it, `{ byStaff }`: the mail says "SeeBuyGet staff" with the office
   // of the company's country, never the staff member's name. A company's own administrator is named, as before.
-  create(entityId: string, input: { email: string; name: string }, by: DoneBy = { byStaff: {} }): EntityAdminView & { temporaryPassword: string } {
+  // 2026-12-09 (the owner, weakness 5) — `hand` is who did it, KEPT on the record as `createdBy` and read by SeeBuyGet staff
+  // only (`listForStaff`, `staffViewOf`); the view returned here and every mail leave it out.
+  create(entityId: string, input: { email: string; name: string }, by: DoneBy = { byStaff: {} }, hand?: AdminHand): EntityAdminView & { temporaryPassword: string } {
     const entity = this.entities.get(entityId); // throws NOT_FOUND for an entity that does not exist
     // A customer's business has no administrator logins: its people sign in with their own phone and PIN and are added
     // by its owners. An email-and-password login here would be a way in that skips both, and the check by two of us.
@@ -88,6 +93,7 @@ export class EntityAdminService {
       salt,
       hash: this.hash(password, salt),
       createdAt: new Date().toISOString(),
+      ...(hand ? { createdBy: handOf(hand) } : {}),
     };
     this.admins.set(email, admin);
     // Told by email that the login exists — never the password, which is handed over in person.
@@ -173,16 +179,35 @@ export class EntityAdminService {
    */
   // 2026-12-09 — with no name given, the mail says who in its reader's language (weakness C). Where SeeBuyGet staff took it
   // away, `{ byStaff }` (the owner, S6): "SeeBuyGet staff" with the office of the country, never a name of staff.
-  revoke(entityId: string, adminId: string, by: DoneBy = said('lines.byCompanyAdministrator')): EntityAdminView {
+  // 2026-12-09 (the owner, weakness 5) — `hand` is kept as `revokedBy`, read by SeeBuyGet staff only.
+  revoke(entityId: string, adminId: string, by: DoneBy = said('lines.byCompanyAdministrator'), hand?: AdminHand): EntityAdminView {
     const admin = [...this.admins.values()].find((a) => a.adminId === adminId && a.entityId === entityId);
     if (!admin) throw new GlosError('NOT_FOUND', 'No such administrator for this company');
     admin.revokedAt = new Date().toISOString();
+    if (hand) admin.revokedBy = handOf(hand);
     this.admins.set(admin.email, admin);
     // Revoking a login used to leave its open sessions working for the rest of their ten hours.
     this.auth.revokeAll(adminKey(admin.adminId));
     const company = this.entities.get(admin.entityId).name;
     void this.mail?.send('access-removed', { address: admin.email, name: admin.name }, { email: admin.email, what: said('mail.access-removed.whatAdmin', { company }), when: admin.revokedAt!, ...(isByStaff(by) ? { byStaff: by.byStaff } : { removedBy: by }) });
     return viewOf(admin);
+  }
+
+  /**
+   * 2026-12-09 — THE ADMINISTRATORS AS SEEBUYGET STAFF READ THEM (the owner, weakness 5): every login of the company, the ones
+   * taken away too (newest last), with who made each and who took it away. For a staff door only — the company reads `list`.
+   */
+  listForStaff(entityId: string): EntityAdminView[] {
+    return [...this.admins.values()]
+      .filter((a) => a.entityId === entityId)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .map(staffViewOf);
+  }
+
+  /** One login as staff read it, with who made it and who took it away. For a staff door only. */
+  staffViewOf(entityId: string, adminId: string): EntityAdminView | undefined {
+    const admin = [...this.admins.values()].find((a) => a.adminId === adminId && a.entityId === entityId);
+    return admin ? staffViewOf(admin) : undefined;
   }
 
   /** The name behind a token, for the audit trail. Absent for an operator, who has no account here. */
@@ -211,6 +236,23 @@ function viewOf(a: EntityAdmin): EntityAdminView {
     ...(a.lastSeenAt ? { lastSeenAt: a.lastSeenAt } : {}),
     ...(a.revokedAt ? { revokedAt: a.revokedAt } : {}),
   };
+}
+
+/**
+ * 2026-12-09 — the same, with who made the login and who took it away: SeeBuyGet staff's alone to read (the owner, weakness 5).
+ * Built as its own function so the company's view (`viewOf`) cannot pick the names up by accident.
+ */
+function staffViewOf(a: EntityAdmin): EntityAdminView {
+  return {
+    ...viewOf(a),
+    ...(a.createdBy ? { createdBy: handOf(a.createdBy) } : {}),
+    ...(a.revokedBy ? { revokedBy: handOf(a.revokedBy) } : {}),
+  };
+}
+
+/** Who did it, as kept: the name, and `byStaff` only where it is true. */
+function handOf(h: AdminHand): AdminHand {
+  return { name: h.name, ...(h.byStaff ? { byStaff: true as const } : {}) };
 }
 
 /** The sign-out key of one administrator — their sessions share the company's DID, so the DID alone is too coarse. */

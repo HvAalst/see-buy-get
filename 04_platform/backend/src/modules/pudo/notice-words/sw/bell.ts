@@ -36,6 +36,8 @@ export const SW_BELL: Record<keyof typeof EN_BELL, string> = {
   'partner.mollie.disconnected.title': '{partner}: akaunti ya Mollie ya kaunta imetenganishwa',
   'partner.mollie.connected.what': '{by} ameunganisha {account}. Kuanzia sasa pesa ambazo kaunta zako zinapokea zinaingia humo.',
   'partner.mollie.disconnected.what': '{by} ametenganisha {account}. Kaunta zako zinapokea pesa za majaribio hadi akaunti iunganishwe tena.',
+  'partner.mollie.connected.whatStaff': 'Wafanyakazi wa SeeBuyGet wameunganisha {account}. Kuanzia sasa pesa ambazo kaunta zako zinapokea zinaingia humo.',
+  'partner.mollie.disconnected.whatStaff': 'Wafanyakazi wa SeeBuyGet wametenganisha {account}. Kaunta zako zinapokea pesa za majaribio hadi akaunti iunganishwe tena.',
   'partner.mollie.connected.next': 'Ikiwa hiyo si akaunti ya kampuni yako mwenyewe, itenganishe kwenye programu ya Mshirika, chini ya Pesa, na uiambie SeeBuyGet mara moja.',
   'partner.mollie.disconnected.next': 'Ikiwa hilo halikukusudiwa, unganisha tena akaunti ya kampuni yako mwenyewe kwenye programu ya Mshirika, chini ya Pesa.',
   'partner.mollie.account.registered': '{name}, usajili {registration}',

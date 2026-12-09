@@ -4,7 +4,7 @@ import { DocumentButton } from '../../../shared/ui';
 import { abbrName } from '../../../shared/abbr';
 import { ConsolePick } from '../../tower/ConsolePick';
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { useT, type MessageKey } from '../../../shared/i18n';
+import { readerLocale, useT, type MessageKey } from '../../../shared/i18n';
 import type { BusinessClient } from '../api';
 import { UPLOAD_LIMITS, refusalWords, typeOf, uploadHint, UploadRefusal } from '../../../shared/upload';
 import { PACKING_FIELDS, packingTotalsLine, utcWords, type ExportDetail, type PackingCheck, type PackingColumnUse, type PackingInput, type PackingTotals } from '../exports';
@@ -174,8 +174,8 @@ export function ExportPacking({ d, client, mine, signatory, onDetail }: { d: Exp
                   <tr key={i}>
                     <td>{l.marks ?? ''}</td>
                     <td>{l.description}</td>
-                    <td class="r">{`${l.packages.toLocaleString('en')}${l.packageKind ? ` ${l.packageKind}` : ''}`}</td>
-                    <td class="r">{l.grossKg != null ? l.grossKg.toLocaleString('en', { maximumFractionDigits: 1 }) : ''}</td>
+                    <td class="r">{`${l.packages.toLocaleString(readerLocale())}${l.packageKind ? ` ${l.packageKind}` : ''}`}</td>
+                    <td class="r">{l.grossKg != null ? l.grossKg.toLocaleString(readerLocale(), { maximumFractionDigits: 1 }) : ''}</td>
                     {p.extraColumns.slice(0, 2).map((h) => (
                       <td key={h}>{l.extra?.[h] ?? ''}</td>
                     ))}
@@ -197,7 +197,7 @@ export function ExportPacking({ d, client, mine, signatory, onDetail }: { d: Exp
                       <span class="crow__name">{t('business.exports.sli.version', { n: v.version })}</span>
                       {v.version === last?.version && !p.unsigned ? <span class="ctag ctag--ok">{t('business.exports.sli.current')}</span> : <span class="ctag ctag--quiet">{t('business.exports.sli.earlier')}</span>}
                     </span>
-                    <span class="crow__sub">{t('business.exports.packing.versionLine', { who: v.signedBy, when: utcWords(v.signedAt), lines: v.lines.toLocaleString('en'), packages: v.packages.toLocaleString('en') })}</span>
+                    <span class="crow__sub">{t('business.exports.packing.versionLine', { who: v.signedBy, when: utcWords(v.signedAt), lines: v.lines.toLocaleString(readerLocale()), packages: v.packages.toLocaleString(readerLocale()) })}</span>
                     <span class="twr-panelend">
                       <DocumentButton look="console" label={t('business.exports.sli.open')} title={t('business.exports.sli.version', { n: v.version })} fetch={() => client.exports.packingPage(c.exportId, { version: v.version })} />
                     </span>

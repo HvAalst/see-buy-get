@@ -1,5 +1,5 @@
 import type { components } from '../../lib/sbg/schema';
-import type { Translate } from '../../shared/i18n';
+import { readerLocale, type Translate } from '../../shared/i18n';
 
 /**
  * WHAT A HUB MOVES BAGS ON BETWEEN HUBS (D11; the user, 2026-10-27) — its pallets, roll cages and crates. The hub says what
@@ -72,7 +72,7 @@ export function listWith(list: HubCarrierView[], change: { put?: HubCarrierInput
 
 /** "Pallet · 120 × 80 cm, loaded to 150 cm · carries up to 1,000 kg". */
 export function carrierSizeLine(c: HubCarrierView, t: Translate): string {
-  const size = t('mdp.carriers.size', { kind: t(`mdp.carriers.kind.${c.kind}` as never), length: c.lengthCm, width: c.widthCm, height: c.heightCm, kg: c.maxKg.toLocaleString('en') });
+  const size = t('mdp.carriers.size', { kind: t(`mdp.carriers.kind.${c.kind}` as never), length: c.lengthCm, width: c.widthCm, height: c.heightCm, kg: c.maxKg.toLocaleString(readerLocale()) });
   return c.emptyKg != null ? `${size} · ${t('mdp.carriers.emptyKg', { kg: c.emptyKg })}` : size;
 }
 

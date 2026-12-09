@@ -37,7 +37,8 @@ export function officeReachable(office: MailOffice | undefined): MailOffice | un
   return office && (office.phone || office.email || office.address) ? office : undefined;
 }
 
-function officeBlocks(office: MailOffice | undefined, w: MailWords): MailBlock[] {
+/** The office, as lines of a mail — also under a partner's account-safety mail where SeeBuyGet staff made the change (2026-12-09). */
+export function officeBlocks(office: MailOffice | undefined, w: MailWords): MailBlock[] {
   const o = officeReachable(office);
   if (!o) return [];
   const rows: Array<[string, string]> = [[w.say('mail.office.name'), o.company]];
@@ -48,7 +49,7 @@ function officeBlocks(office: MailOffice | undefined, w: MailWords): MailBlock[]
   return [{ kind: 'paragraph', text: w.say('mail.office.intro') }, { kind: 'facts', rows }];
 }
 
-const SAMPLE_OFFICE: MailOffice = { company: 'SeeBuyGet Kenya', phone: '+254 20 765 4321', email: 'office@sbg-ke.example', address: 'Mombasa Road, Nairobi', hours: 'Mon–Fri 08:00–17:00' };
+export const SAMPLE_OFFICE: MailOffice = { company: 'SeeBuyGet Kenya', phone: '+254 20 765 4321', email: 'office@sbg-ke.example', address: 'Mombasa Road, Nairobi', hours: 'Mon–Fri 08:00–17:00' };
 
 export interface StaffMailParams {
   'company-admin-added': { name: string; email: string; company: string } & AddedBy;

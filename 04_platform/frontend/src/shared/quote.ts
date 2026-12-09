@@ -1,4 +1,4 @@
-import type { Translate } from './i18n';
+import { readerLocale, type Translate } from './i18n';
 
 /**
  * A QUOTATION as the screens read it — the figure one party asked another to pay, the proforma, and open or paid.
@@ -49,7 +49,7 @@ export interface QuoteView {
 
 /** "18,000 ETB" — the figure as it was quoted, never converted. */
 export function quoteFigure(q: Pick<QuoteView, 'amount' | 'currency'>): string {
-  return `${q.amount.toLocaleString('en-GB', { maximumFractionDigits: 2 })} ${q.currency}`;
+  return `${q.amount.toLocaleString(readerLocale(), { maximumFractionDigits: 2 })} ${q.currency}`;
 }
 
 /** How a quotation reads in a list: settled once a party said so, otherwise still somebody's to pay. */

@@ -85,5 +85,16 @@ describe('a company sign-in says who it is, from its token alone', () => {
     expect(removed.text).toContain('SeeBuyGet staff removed your administrator login for SeeBuyGet Kenya');
     expect(removed.text).toContain('+254 20 765 4321');
     expect(`${removed.subject}\n${removed.text}\n${removed.html}`).not.toMatch(/Amina|Brian/);
+
+    // 2026-12-09 (the owner, weakness 5) — who made and who took away each login is kept, and SeeBuyGet staff alone read it.
+    const forStaff = (await http().get('/v1/sbg/entities/sbg-ke/admins').set(bearer(brian)).expect(200)).body.items as Array<Record<string, unknown>>;
+    expect(forStaff.find((a) => a.adminId === made.adminId)).toMatchObject({ createdBy: { name: `Brian Ouma ${tag}`, byStaff: true } });
+    expect(forStaff.find((a) => a.adminId === second.adminId)).toMatchObject({ createdBy: { name: 'Wanjiru Kamau' }, revokedBy: { name: `Brian Ouma ${tag}`, byStaff: true } });
+    expect(made).toMatchObject({ createdBy: { name: `Brian Ouma ${tag}`, byStaff: true } });
+    // The company reads its working logins, and nobody's name for who made or removed them — not even its own.
+    const forCompany = (await http().get('/v1/sbg/entities/sbg-ke/admins').set(bearer(own)).expect(200)).body.items as Array<Record<string, unknown>>;
+    expect(forCompany.some((a) => a.adminId === second.adminId)).toBe(false);
+    expect(JSON.stringify(forCompany)).not.toMatch(/createdBy|revokedBy|Brian/);
+    expect(second).not.toHaveProperty('createdBy');
   });
 });

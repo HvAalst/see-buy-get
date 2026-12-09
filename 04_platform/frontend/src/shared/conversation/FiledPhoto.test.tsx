@@ -4,7 +4,11 @@ import { join } from 'node:path';
 import { options, type VNode } from 'preact';
 import { renderToString } from 'preact-render-to-string';
 import type { ConversationsApi, SbgError } from '../../lib/sbg';
-import { t } from '../i18n';
+import { readerLocale, t } from '../i18n';
+
+// 2026-12-09 — the phone's day, as the reader's own calendar writes 30 October 2026 (never pinned to English): the label must say
+// that day, unmoved by any time zone.
+const OCT30 = new Date(Date.UTC(2026, 9, 30)).toLocaleDateString(readerLocale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 import { heldCount, heldPhoto } from '../heldPhotos';
 import { drain, enqueue, outboxItems, queueableLabel } from '../outbox';
 import { forgetSharedFiles, takeSharedFiles, SHARED_CACHE } from '../sharedFiles';
@@ -78,11 +82,11 @@ describe('where a photo came from, in words — said, never judged', () => {
       return t(l.key, l.params);
     };
     expect(say({ source: 'app_camera' })).toBe('taken in the app, at the time');
-    expect(say({ source: 'gallery', phoneDate: '2026-10-30T14:22:05' })).toBe('from the gallery, taken 30 Oct 2026 (the phone’s date)');
+    expect(say({ source: 'gallery', phoneDate: '2026-10-30T14:22:05' })).toBe(`from the gallery, taken ${OCT30} (the phone’s date)`);
     expect(say({ source: 'gallery' })).toBe('from the gallery, no date on it');
     expect(say({ source: 'unknown' })).toBe('where it came from is not known');
     // A date with a zone is still said as the phone's own day, never moved by this phone's time zone.
-    expect(say({ source: 'gallery', phoneDate: '2026-10-30T23:59:00-05:00' })).toBe('from the gallery, taken 30 Oct 2026 (the phone’s date)');
+    expect(say({ source: 'gallery', phoneDate: '2026-10-30T23:59:00-05:00' })).toBe(`from the gallery, taken ${OCT30} (the phone’s date)`);
     expect(shortPrint(PRINT)).toBe('3f9a…c21');
   });
 
@@ -132,7 +136,7 @@ describe('“What is this?”', () => {
     const { html, made } = captureWhile(() => renderToString(<PhotoFilingView {...panel({ onChoose: (c) => chosen.push(c) })} />));
     const text = unescape(html);
     expect(text).toContain('What is this?');
-    expect(text).toContain('from the gallery, taken 30 Oct 2026 (the phone’s date)');
+    expect(text).toContain(`from the gallery, taken ${OCT30} (the phone’s date)`);
     expect(text).toContain('It is filed to FRT-7781');
     const chips = made.filter((v) => v.type === Chip).map((v) => v.props as unknown as { label: string; onClick: () => void });
     expect(chips.map((c) => c.label)).toEqual(['Damage', 'A paper', 'Proof']);
@@ -306,7 +310,7 @@ describe('photos shared in from the phone’s gallery', () => {
   it('asks the same “What is this?”, labels each photo by where it came from, and files nothing before the answer', () => {
     const text = unescape(renderToString(<SharedPhotosView {...view()} />));
     expect(text).toContain('The photo you shared');
-    expect(text).toContain('from the gallery, taken 30 Oct 2026 (the phone’s date)');
+    expect(text).toContain(`from the gallery, taken ${OCT30} (the phone’s date)`);
     expect(text).toContain('What is this?');
     expect(text).toContain('Say what it is first.');
     expect(rows(view()).every((r) => r.disabled)).toBe(true);
