@@ -26,7 +26,8 @@ import { SignInScreen } from './screens/SignInScreen';
 import { LockScreen } from './screens/LockScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { useMdpApp, type MdpActions, type MdpState, type Screen } from './useMdpApp';
-import { SwitchPerson } from './screens/SwitchPerson';
+import { SwitchPerson, WhoIsWorking } from './screens/SwitchPerson';
+import { useIdleReturn } from './idle';
 import { PrintScreen } from './screens/PrintScreen';
 import { WallBoard, keepWall, wallKept } from './screens/WallBoard';
 import { PairedWall } from './screens/PairedWall';
@@ -153,6 +154,9 @@ export function App({ onWallScreen }: { onWallScreen?: () => void } = {}) {
   // 2026-12-09 — A DESK (hub plan part 8): on a wide screen the scanning on one side and the floor on the other; a phone keeps its
   // own layout.
   const desk = useDeskWidth();
+  // 2026-12-09 — A SHARED PHONE LEFT ALONE (the owner's answer H7): one of the hub's people, 30 minutes with no tap, and the phone
+  // asks who is working — never while something sent waits for its answer, never on a wall board (idle.ts).
+  useIdleReturn({ on: state.phase === 'ready' && Boolean(state.staff) && !wall, inFlight: Boolean(state.busy), onIdle: actions.idleOut });
 
   if (state.phase === 'outdated') return <UpdateGate />;
   if (state.phase === 'boot') return <Boot />;
@@ -166,6 +170,20 @@ export function App({ onWallScreen }: { onWallScreen?: () => void } = {}) {
           {/* What every installed app has first in a scroll area: the call to install, what is shared to it, its gestures. */}
           <AppLayer app="mdp" />
           <LockScreen actions={actions} name={state.locked?.name ?? ''} error={state.error} busy={state.busy === 'unlock'} />
+        </main>
+        <Toasts state={state} actions={actions} noNav />
+      </div>
+    );
+  }
+
+  // 2026-12-09 — "Who is working?" (H7): the person left was signed out; the next signs in with their number and PIN, onto this hub.
+  if (state.phase === 'signin' && state.whoIsWorking) {
+    return (
+      <div class="app app--sections">
+        <TopBar title={t('mdp.appTitle')} subtitle={t('mdp.appSubtitleSignin')} />
+        <main class="app__scroll app__scroll--nonav">
+          <AppLayer app="mdp" />
+          <WhoIsWorking hubDid={state.whoIsWorking.hubDid} onHub={actions.leaveWhoIsWorking} onSession={actions.enterAsStaff} />
         </main>
         <Toasts state={state} actions={actions} noNav />
       </div>

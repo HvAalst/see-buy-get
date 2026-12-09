@@ -814,11 +814,16 @@ export class DriverLoadOutsView {
  *  - late: over the hub's dwell limit (the Stuck_At_MDP rule) — `sort` it, or, in a bag already, `load` the bag.
  *  - driver: a closed bag no driver has come for (the Bags_Waiting rule) — on the Bags screen, `load` it when one comes.
  *  - room: a bag held for room (or the hours) of the hub it goes to — it goes on by itself, `wait`.
+ *  - handover (2026-12-09, the owner's answer H5): a box called off here, going back to its store's door as a load, kept aside for
+ *    that load's driver — `hand` it to them, their pass scanned, once a driver has taken the load; until then a driver acts first,
+ *    `wait`, and the row says so.
+ *  - abroad (2026-12-09, H5): a parcel set aside from the sort, going abroad from here with the route's carrier — `carrier`: handed
+ *    to it under the carrier's reference.
  * Never a person's name: what, where and when only.
  */
 export class HubAttentionRow {
-  kind: 'held' | 'move' | 'relabel' | 'short' | 'extra' | 'late' | 'driver' | 'room';
-  act: 'apart' | 'done' | 'print' | 'seen' | 'sort' | 'load' | 'wait';
+  kind: 'held' | 'move' | 'relabel' | 'short' | 'extra' | 'late' | 'driver' | 'room' | 'handover' | 'abroad';
+  act: 'apart' | 'done' | 'print' | 'seen' | 'sort' | 'load' | 'wait' | 'hand' | 'carrier';
   parcelId?: string;
   bag?: string;
   since: string;
@@ -831,9 +836,13 @@ export class HubAttentionRow {
   /** short / extra: the check-in, and the place that closed the bag. */
   checkInId?: string;
   fromPlace?: string;
-  /** driver / room: where the bag goes, or the hub it waits for; when that hub opens, where it waits for the hours. */
+  /** driver / room: where the bag goes, or the hub it waits for; when that hub opens, where it waits for the hours. abroad: the country it goes to, by its code (said in the reader's language where it is shown). */
   to?: string;
   opensAt?: string;
+  /** handover: the code of the load that takes the box to its store's door. */
+  load?: string;
+  /** abroad: the route's carrier it is handed to. */
+  carrier?: string;
 }
 
 /** 2026-12-08 — a hub's "Needs attention" list (hub plan part 6): for a standard hub and a sort centre; a small hub's is off. */

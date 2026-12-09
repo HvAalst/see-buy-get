@@ -196,7 +196,9 @@ export class CallOffService implements OnModuleInit {
     this.mdps.require(mdpId);
     if (!this.dispatch) return [];
     const out: HubHandoverView[] = [];
-    for (const p of this.parcels.list({ status: 'Returned' })) {
+    // 2026-12-09 — the parcels filed at this hub, by its index, not every returned parcel on the network: asked now by its "Needs
+    // attention" list too, and that by every sweep of a hub whose screens listen (the owner's answer H5).
+    for (const p of this.parcels.atHub(mdpId, 'Returned')) {
       if (!p.returnLoad || p.atMdpId !== mdpId) continue;
       let f;
       try {

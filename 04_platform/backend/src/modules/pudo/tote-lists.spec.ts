@@ -44,6 +44,8 @@ describe('the bags kept in lists (hub plan part 9)', () => {
     for (const h of hubs) {
       expect(totes.comingCountTo(h)).toBe(coming(h));
       expect(totes.waitingCountFor(h)).toBe(waiting(h));
+      // 2026-12-09 — the bags held for this hub, as an act at it lets them go (the owner's answer H1).
+      expect(totes.waitingFor(h).map((t) => t.code)).toEqual(all().filter((t) => t.waitsForRoom?.hubId === h && t.status === 'available').map((t) => t.code));
       expect(totes.boundTo(h).map((t) => t.code)).toEqual(all().filter((t) => t.destinationNodeId === h || t.toHubId === h).map((t) => t.code));
     }
     expect(totes.allWaiting().map((t) => t.code)).toEqual(all().filter((t) => t.waitsForRoom && t.status === 'available').map((t) => t.code));

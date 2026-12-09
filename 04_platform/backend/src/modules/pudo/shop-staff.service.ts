@@ -12,7 +12,7 @@ import { CounterAct, HubPeopleCountsView, HubPersonCounts, HubRole, isShopStaff,
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 import { HUB_MOST_PEOPLE } from './hub-level';
-import { COUNTED, dayAndHour, detailAt, hubMay, OWNER_KEY, tallyDay, utcDaysAround, type HubHand } from './hub-people';
+import { COUNTED, dayAndHour, detailAt, hubMay, OWNER_KEY, readsFloorLine, tallyDay, utcDaysAround, type HubHand } from './hub-people';
 
 /** 2026-12-08 — one act as the floor's record keeps it: since hub plan part 7 also what is counted of it (hub-people.ts). */
 type LoggedAct = CounterAct & {
@@ -245,7 +245,10 @@ export class ShopStaffService {
       ...(ref ? { ref } : {}),
       by: staff ? (actor.actorName ?? 'a member of staff') : 'the owner',
       staff,
-      ...(counted ? { handler, parcels: counted.parcels(answer), ...(memberId ? { memberId } : {}), ...(bay ? { bay } : {}) } : {}),
+      // 2026-12-09 — whose place it was, on every act of a person's, not only the counted ones: a supervisor reads the clerks' lines
+      // by it (the owner's answer H4). An act kept before carries none, and a supervisor does not read it.
+      ...(memberId ? { memberId } : {}),
+      ...(counted ? { handler, parcels: counted.parcels(answer), ...(bay ? { bay } : {}) } : {}),
     });
   }
 
@@ -299,6 +302,29 @@ export class ShopStaffService {
     }
     people.sort((a, b) => Number(Boolean(b.owner)) - Number(Boolean(a.owner)) || a.name.localeCompare(b.name));
     return { mdpId, level, day: theDay, clock, detail, onlyYours: !everybody, people };
+  }
+
+  /**
+   * 2026-12-09 — WHO DID WHAT ON A HUB'S FLOOR, AS THIS HAND MAY READ IT (the owner's answer H4): its owner every line, as before; a
+   * supervisor the lines of its people who are clerks now (readsFloorLine); a clerk is refused by name. The people's counts are
+   * not changed by this: what they say waits on the lawyer (L81) before a real hub with several people.
+   */
+  floorLog(actor: IntrospectionResult | undefined): CounterAct[] {
+    const hand = this.hubHandOf(actor);
+    if (!hand || !hubMay(hand, 'readFloorLog')) throw refused('FORBIDDEN', said('refuse.shopStaffDoor.floorLogOwnerOrSupervisor'));
+    const hubDid = actor!.did!;
+    if (hand === 'owner') return this.counterLog(hubDid);
+    const whose = (a: LoggedAct): HubHand | 'unknown' => {
+      if (!a.staff) return 'owner';
+      const member = a.memberId ? this.members.get(a.memberId) : undefined;
+      return member && member.kind === 'hub' && member.shopDid === hubDid ? (member.role ?? 'clerk') : 'unknown';
+    };
+    return this.logAt
+      .of(hubDid)
+      .filter((a) => a.shopDid === hubDid && readsFloorLine(hand, whose(a)))
+      .sort((a, b) => b.at.localeCompare(a.at))
+      .slice(0, LOG_LIMIT)
+      .map((a): CounterAct => ({ at: a.at, act: a.act, ...(a.ref ? { ref: a.ref } : {}), by: a.by, staff: a.staff }));
   }
 
   /** Who did what at the counter, newest first. The owner's. */

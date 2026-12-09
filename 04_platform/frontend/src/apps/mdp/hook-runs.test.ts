@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n';
-import { drain, enqueue, outboxActor } from '../../shared/outbox';
+import { drain, enqueue, offlineFetch, outboxActor, outboxItems } from '../../shared/outbox';
 import { keepMoves, readMoves, readTable } from './keptSort';
 import { errorSentence } from '../../shared/ui/ErrorNote';
 import './english';
@@ -277,6 +277,30 @@ describe('the hub’s floor with no signal', () => {
     expect(app.state.putAsk).toMatchObject({ parcelId: 'P1', toteCode: 'BAG-1' });
     expect(app.state.queue).toEqual(['P1']);
     expect(app.state.error?.code).toBe('NETWORK');
+  });
+
+  it('2026-12-09 — …and there a bag taken in with no signal waits too: the phone does not keep it, and says so (the owner’s answer H2)', async () => {
+    const server = standInServer(openHub({ sortTable: { data: TABLE } }));
+    app = await runHubApp(server);
+    server.answers.dropBag = () => OFFLINE;
+    // The phone's own fetch with no signal, as the outbox wraps it: what it does with this hub's bag received.
+    const noSignal = offlineFetch((async () => {
+      throw new TypeError('Failed to fetch');
+    }) as unknown as typeof fetch, () => 'https://api.test');
+    const takeIn = () => noSignal(`https://api.test/v1/sbg/mdps/${HUB_ID}/drop-bag`, { method: 'POST', body: JSON.stringify({ toteCode: 'BAG-IN' }) });
+
+    await app.act((a) => a.sortWaitsForSignal(true));
+    await expect(takeIn()).rejects.toThrow('Failed to fetch');
+    expect(outboxItems()).toHaveLength(0);
+    await app.act((a) => a.setForm({ dropCode: 'BAG-IN' }));
+    await app.act((a) => a.submitDrop({ photoRef: 'ph_1', asClosed: true }));
+    expect(app.state.toasts.map((x) => x.title)).toContain(t('mdp.desk.takeInWaits'));
+    expect(app.state.stale).toBe(true);
+
+    // Off the desk — a phone, or a desk below a sort centre — the bag is kept to send, as before.
+    await app.act((a) => a.sortWaitsForSignal(false));
+    expect((await takeIn()).status).toBe(202);
+    expect(outboxItems()).toHaveLength(1);
   });
 
   it('turns the server’s answer to a kept sort into a move to make, kept until done', async () => {

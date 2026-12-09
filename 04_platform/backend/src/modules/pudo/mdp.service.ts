@@ -683,7 +683,7 @@ export class MdpService {
     mdp.sortPerDay = input.sortPerDay;
     mdp.spaceSaidAt = new Date(now).toISOString();
     this.mdps.set(mdp.mdpId, mdp);
-    this.letWaitingGo(now);
+    this.letWaitingGo(now, mdp.mdpId);
     return this.spaceOf(mdp, now);
   }
 
@@ -1584,13 +1584,14 @@ export class MdpService {
    * wherever a hub's floor can have changed — a parcel sorted, a bag dropped or collected, its owner raising its places — and
    * by the dispatch sweep. Each placed again: to the hub it waits for where that has room now, to another where that has, or
    * it keeps waiting. Each let go is offered to drivers and its holder told. The codes let go.
+   * 2026-12-09 — PER HUB AT THE ACT, THE WHOLE NETWORK EVERY MINUTE (the owner's answer H1): an act on a hub's floor names that
+   * hub, and only the bags held for it are asked again; every other held bag — one held for another hub that this hub's room
+   * could take, one held for a hub's hours, room freed by a bag that went elsewhere — goes at the next minute's sweep
+   * (HubCutOffSweeper), asked with no hub. A bag may wait up to a minute longer than before; nothing else changes.
    */
-  letWaitingGo(now: number = Date.now()): string[] {
-    // 2026-12-09 — the bags held, from their own list (hub plan part 9): asked after every act on a floor, this read every bag on the
-    // network to find the few held. Still every held bag, not only this hub's — one held for another hub that this hub's room can
-    // take now goes now, as before (the owner's report says why).
-    const waiting = this.totes
-      .allWaiting()
+  letWaitingGo(now: number = Date.now(), hubId?: string): string[] {
+    // 2026-12-09 — the bags held, from their own list (hub plan part 9); for one hub, from that hub's list.
+    const waiting = (hubId === undefined ? this.totes.allWaiting() : this.totes.waitingFor(hubId))
       .filter((t) => t.waitsForRoom && t.status === 'available')
       .sort((a, b) => a.waitsForRoom!.since.localeCompare(b.waitsForRoom!.since) || a.code.localeCompare(b.code));
     const gone: string[] = [];
@@ -2186,7 +2187,7 @@ export class MdpService {
     if (fleet) this.gate.payBagLoad(fleet.driverDid, tote.code, tote.parcels.map((id) => this.parcels.sellerOfOrNone(id))); // for scanning it aboard, at the driver's own company's figure
     void this.events.publish(GlosEvent.Pudo.BagLoaded, { toteId: tote.toteId, code: tote.code, driverBadgeId, destinationNodeId: tote.destinationNodeId, parcels: tote.parcels.length }, { source: 'pudo' }).catch(() => undefined);
     // 2026-11-02 — a bag collected off a hub's floor frees its place: bags held for room there go on.
-    if (offHubFloor) this.letWaitingGo();
+    if (offHubFloor) this.letWaitingGo(Date.now(), leftHub);
     // 2026-12-08 — loaded by the hub onto a driver of ours, by their pass: on the vehicle's load-out list being filled, kept on the
     // server so a phone that reloads finds it (a part 5 follow-up). A driver loading it themselves is not the hub's list.
     if (offHubFloor && !take && fleet) this.hubLoaded?.(leftHub, tote, Date.now());
@@ -2246,6 +2247,7 @@ export class MdpService {
       return { ...passed, ...(handover ? { transferId: handover.transferId, reseal: true } : {}) };
     }
     const closedAs = this.closures.current(before); // read before empty() lets the bag's closing go
+    const addressedTo = before.toHubId ?? before.destinationNodeId; // read before empty() — the hub whose room it held on its way
     const { parcels } = this.totes.empty(code, mdpId);
     this.payHaul(before, carrier);
     // 2026-12-08 — CHECKED IN PARCEL BY PARCEL where this hub checks bags in (hub plan part 4, D4): its list as it was closed,
@@ -2276,7 +2278,9 @@ export class MdpService {
     this.noteDrop(mdpId, code, parcels, now);
     void this.events.publish(GlosEvent.Pudo.BagArrivedAtMdp, { mdpId, mdpName: mdp.name, code, emptied: parcels.length }, { source: 'pudo' }).catch(() => undefined);
     // A bag sent to another hub and dropped here instead is no longer on its way there: room may have freed at that one.
-    this.letWaitingGo(now);
+    // 2026-12-09 — the bags held for this hub, and for the hub it was on its way to; no other (the owner's answer H1).
+    this.letWaitingGo(now, mdpId);
+    if (addressedTo && addressedTo !== mdpId && this.mdps.has(addressedTo)) this.letWaitingGo(now, addressedTo);
     // 2026-11-24 — off the driver's vehicle: the GPS watch closes where nothing aboard asks for it any more.
     if (handover && brought) this.transfers!.released(brought);
     return { mdpId, emptied: parcels, ...(offPlan.length ? { offPlan } : {}), ...(handover ? { transferId: handover.transferId } : {}), ...(checkIn ? { checkIn: { code: checkIn.code, listed: checkIn.listed.length } } : {}) };
@@ -2502,7 +2506,7 @@ export class MdpService {
     void this.events.publish(GlosEvent.Pudo.ParcelSorted, { parcelId, mdpId, nextDestinationId: next.id, nextDestinationType: next.type, toteCode: tote.code }, { source: 'pudo' }).catch(() => undefined);
     // 2026-11-02 — counted against the day's sorting; and the last parcel of a bag sorted frees that bag's place.
     this.noteSorted(hub, now);
-    this.letWaitingGo(now);
+    this.letWaitingGo(now, mdpId); // 2026-12-09 — this hub's held bags only; the rest at the minute's sweep (the owner's answer H1)
     // 2026-12-08 — and the bay its bag stands in, where the hub named one (hub plan part 1).
     const bay = this.bayOf(hub, next.id);
     return { parcelId, nextDestination: next, toteCode: tote.code, toteId: tote.toteId, fillPct: this.totes.fillPct(tote), ...(bay ? { bay } : {}), ...this.movedOf(kept, tote.code) };
@@ -2733,7 +2737,7 @@ export class MdpService {
     if (!hub.down) throw refused('INVALID_STATE', said('refuse.mdp.notMarkedDown', { hub: hub.name }));
     delete hub.down;
     this.mdps.set(mdpId, hub);
-    this.letWaitingGo(now);
+    this.letWaitingGo(now, mdpId); // 2026-12-09 — the bags held for it; any other at the minute's sweep (the owner's answer H1)
     void this.events.publish(GlosEvent.Pudo.HubUp, { mdpId: hub.mdpId, name: hub.name, by }, { source: 'pudo' }).catch(() => undefined);
     return hub;
   }

@@ -1,5 +1,6 @@
 import type { components } from '../../lib/sbg';
-import type { Translate } from '../../shared/i18n';
+import { getLocale, type Translate } from '../../shared/i18n';
+import { countryNameIn } from '../../shared/documents/documents';
 import { heldLine, heldWhen } from '../../shared/tamper';
 import { moveLine, movesFromServer } from './keptSort';
 
@@ -8,6 +9,10 @@ import { moveLine, movesFromServer } from './keptSort';
  * row says what it is, since when, and the act that clears it: a move made, a label printed, a short or extra parcel seen to, a
  * parcel sorted, a bag loaded — or, for a bag or parcel held under the tamper protocol, kept apart until SeeBuyGet operations
  * release it (nothing here releases it), and for a bag waiting for room, nothing: it goes on by itself.
+ *
+ * 2026-12-09 (the owner's answer H5) — two more: a return load's parcel waiting to be handed to a driver (the hand-over on the Sort
+ * screen once a driver has taken the load; until then, who acts is the driver, and no button), and a parcel set aside for abroad
+ * (handed to its carrier on the Sort screen). The country is said in the reader's own language, from its code.
  */
 
 export type HubAttentionView = components['schemas']['HubAttentionView'];
@@ -41,6 +46,10 @@ export function attentionLine(r: HubAttentionRow, t: Translate): string {
       return t('mdp.attention.driver', { bag });
     case 'room':
       return t('mdp.attention.room', { bag, hub: r.to ?? '' });
+    case 'handover':
+      return t('mdp.attention.handover', { parcel, load: r.load ?? '' });
+    case 'abroad':
+      return t('mdp.attention.abroad', { parcel, country: r.to ? countryNameIn(r.to, getLocale()) : '', carrier: r.carrier ?? '' });
   }
 }
 
@@ -63,6 +72,10 @@ export function attentionHints(r: HubAttentionRow, t: Translate, when: (iso: str
       return [...(r.to ? [t('mdp.attention.goesTo', { to: r.to })] : []), t('mdp.attention.driverAct')];
     case 'room':
       return [...(r.opensAt ? [t('mdp.attention.opens', { hub: r.to ?? '', when: when(r.opensAt) })] : []), t('mdp.attention.roomAct')];
+    case 'handover':
+      return [r.act === 'hand' ? t('mdp.attention.handoverHand') : t('mdp.attention.handoverWait', { load: r.load ?? '' })];
+    case 'abroad':
+      return [t('mdp.attention.abroadAct')];
   }
 }
 

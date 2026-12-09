@@ -146,6 +146,44 @@ describe('a hub’s people (hub plan part 7)', () => {
     });
   });
 
+  describe('“Who did what”, line by line (the owner’s answer H4, 2026-12-09)', () => {
+    it('the owner reads every line; a supervisor the lines of whoever is a clerk now — never their own, another supervisor’s or the owner’s; a clerk none', () => {
+      const boss = working('Achieng', 'supervisor');
+      const other = working('Baraka', 'supervisor');
+      const clerk = working('Otieno');
+      const note = (who: IntrospectionResult, ref: string, minute: number) => svc.note(who, 'registerTote', ref, {}, NOW + minute * 60_000);
+      note(clerk, 'BAG-C', 1);
+      note(boss, 'BAG-S', 2);
+      note(other, 'BAG-O', 3);
+      note(ownerOf(), 'BAG-H', 4);
+      note(working('Elsewhere', 'clerk', OTHER_DID), 'BAG-X', 5);
+      const refs = (who: IntrospectionResult) => svc.floorLog(who).map((a) => a.ref);
+      expect(refs(ownerOf())).toEqual(['BAG-H', 'BAG-O', 'BAG-S', 'BAG-C']);
+      expect(refs(boss)).toEqual(['BAG-C']);
+      expect(refs(other)).toEqual(['BAG-C']);
+      expect(() => svc.floorLog(clerk)).toThrow(/a supervisor the clerks’ lines/);
+      expect(() => svc.floorLog({ active: true, role: 'operator' } as IntrospectionResult)).toThrow(/a supervisor the clerks’ lines/);
+      // A role changed counts at once: Baraka made a clerk — Achieng reads Baraka's lines now, and Baraka reads none.
+      svc.setRole(HUB_DID, other.revocationKey!.slice(STAFF_KEY_PREFIX.length), 'clerk');
+      expect(refs(boss)).toEqual(['BAG-O', 'BAG-C']);
+      expect(() => svc.floorLog(other)).toThrow(/a supervisor the clerks’ lines/);
+    });
+
+    it('a supervisor reads no line whose person cannot be told — kept before people were named on the record', () => {
+      const boss = working('Achieng', 'supervisor');
+      const clerk = working('Otieno');
+      svc.note(clerk, 'registerTote', 'BAG-C', {}, NOW);
+      const log = (svc as unknown as { log: Map<string, Record<string, unknown>> }).log;
+      for (const [k, a] of [...log.entries()]) {
+        const { memberId: _gone, ...kept } = a;
+        void _gone;
+        log.set(k, kept);
+      }
+      expect(svc.floorLog(boss)).toEqual([]);
+      expect(svc.floorLog(ownerOf()).map((a) => a.ref)).toEqual(['BAG-C']);
+    });
+  });
+
   describe('counts per person per day (D8)', () => {
     const act = (who: IntrospectionResult | undefined, handler: string, answer: unknown, iso: string) => svc.note(who, handler, undefined, {}, at(iso), answer);
 

@@ -19,12 +19,24 @@ export type HubHand = 'owner' | HubRole;
  * The acts that are a role's: what a supervisor does beside a clerk, and what only the owner does. 2026-12-09 — `pairWall`: pair and
  * take off the hub's wall screens (weakness A2), the owner's and a supervisor's.
  */
-export type HubAct = 'setCutOffs' | 'managePeople' | 'readAllCounts' | 'setRoles' | 'pairWall';
+export type HubAct = 'setCutOffs' | 'managePeople' | 'readAllCounts' | 'setRoles' | 'pairWall' | 'readFloorLog';
 
 /** Whether this hand may do this act. A clerk receives, sorts and loads, and reads their own counts — none of these. */
 export function hubMay(hand: HubHand | undefined, act: HubAct): boolean {
   if (hand === 'owner') return true;
   if (hand === 'supervisor') return act !== 'setRoles';
+  return false;
+}
+
+/**
+ * 2026-12-09 — WHOSE LINES OF "WHO DID WHAT" A HAND READS (the owner's answer H4: "Supervisors read the clerks' lines, not each
+ * other's or the owner's"): the owner every line; a supervisor the lines of the people who are clerks now — a role changed counts
+ * at once, as at every door — never a supervisor's, the owner's, or a line whose person cannot be told (`unknown`); a clerk none.
+ * `by`: whose the line is — the hub's own sign-in (`owner`), one of its people in their role as it stands, or `unknown`.
+ */
+export function readsFloorLine(hand: HubHand | undefined, by: HubHand | 'unknown'): boolean {
+  if (hand === 'owner') return true;
+  if (hand === 'supervisor') return by === 'clerk';
   return false;
 }
 

@@ -27,7 +27,8 @@ export interface HubRoleWords {
  * they are signed out at once. "Who did what" is the counter's own record — the owner's, never on a parcel.
  *
  * 2026-12-08 — A HUB'S PEOPLE HAVE ROLES (hub plan part 7, D6; `roles`): its owner adds a clerk or a supervisor and changes a role;
- * a supervisor reads the people, adds clerks and takes clerks out — never a supervisor — and does not read "Who did what".
+ * a supervisor reads the people, adds clerks and takes clerks out — never a supervisor. 2026-12-09 — and reads the clerks' lines of
+ * "Who did what", said so above them (the owner's answer H4): not their own, another supervisor's or the owner's.
  */
 /** A sheet told nothing by a live view listens for no name. */
 const NOTHING_TOLD: readonly string[] = [];
@@ -236,7 +237,8 @@ export function PeopleSheet({
           <Button chevron={false} busy={busy} disabled={!name.trim() || !phone.trim()} onClick={() => void add()}>
             {t('agent.people.add')}
           </Button>
-          {owner ? (
+          {/* 2026-12-09 — and a hub's supervisor, who reads the clerks' lines of it (the owner's answer H4; the server keeps to it). */}
+          {owner || roles?.as === 'supervisor' ? (
             <Button variant="outline" chevron={false} onClick={() => void showLog()}>
               {t('agent.people.logCta')}
             </Button>

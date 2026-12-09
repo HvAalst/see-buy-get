@@ -10,7 +10,7 @@ import type { LoginView } from '../../lib/sbg/appclient';
 import type { Paired } from '../../shared/account/pairing';
 import type { IconName } from '../../shared/ui/Icon';
 import { signal } from '../../shared/feedback';
-import { drainNow, onOutboxSent, outboxItems, setOutboxActor } from '../../shared/outbox';
+import { drainNow, onOutboxSent, outboxItems, setOutboxActor, waitForSignalOn } from '../../shared/outbox';
 import { t } from '../../shared/i18n';
 import { clearDid, createMdpClient, tabSignIn, mdpConfig, purgeMdpTokens, readDid, readEmail, saveDid, saveEmail, type MdpClient } from './api';
 import { followTheFingerprint, forgetSignIn, keptSignIn, noteSignInEnds, unlockOnThisPhone } from './keptSignIn';
@@ -106,6 +106,11 @@ export interface MdpState {
   loadOut: HubLoadOutView | null;
   /** 2026-12-09 — the hub's live view (weakness A): open, coming back after a drop, or off. Its screens read slowly while it is open. */
   live: LiveState;
+  /**
+   * 2026-12-09 — A SHARED PHONE LEFT ALONE (the owner's answer H7): the person on it was signed out after 30 minutes with no tap, and
+   * the phone asks who is working, onto this hub only. Nothing of theirs is kept on the screen; null otherwise.
+   */
+  whoIsWorking: { hubDid: string } | null;
 }
 
 /** 2026-12-08 — a bag loaded onto the vehicle being loaded: its number, where it goes, how many parcels went with it. */
@@ -160,6 +165,7 @@ const INITIAL: MdpState = {
   loaded: [],
   loadOut: null,
   live: 'off',
+  whoIsWorking: null,
 };
 
 const isOffline = (e: SbgError) => e.code === 'NETWORK' || e.code === 'OFFLINE' || e.code === 'TIMEOUT';
@@ -677,6 +683,24 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
     signOutRef.current = signOut;
   }, [signOut]);
 
+  /**
+   * 2026-12-09 — A SHARED PHONE LEFT ALONE (the owner's answer H7): one of the hub's people is signed out after 30 minutes with no
+   * tap (idle.ts), and the phone asks who is working, onto this hub only. Never while something they sent waits for its answer: the
+   * screen calls this only once nothing is in flight (idleGoesNow). What was half-done on the screen and never sent — a sort waiting
+   * for its bag's tag, a bag scanned and not yet received — is put down: nothing of it was written, the parcel stays in the line to
+   * sort and the bag waits to be received. What they kept with no signal stays theirs, sent when they sign in again (the outbox).
+   * Not the hub's own sign-in: it is kept on the phone behind its lock (D3), as before.
+   */
+  const idleOut = useCallback(() => {
+    const hubDid = stateRef.current.hub?.did ?? readDid();
+    if (!stateRef.current.staff || !hubDid) return;
+    putRef.current = null;
+    signOut();
+    setState((s) => ({ ...s, whoIsWorking: { hubDid } }));
+  }, [signOut]);
+  /** …"Sign in as the hub instead": the hub's own sign-in screen. */
+  const leaveWhoIsWorking = useCallback(() => setState((s) => ({ ...s, whoIsWorking: null, error: null })), []);
+
   /** 2026-12-09 — signed out by what the hub changed, not by a tap (weakness A): the sign-in screen says why, in their language. */
   const signOutSaying = useCallback(
     (line: string) => {
@@ -839,7 +863,8 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
     if (r.error) {
       // 2026-12-08 — no signal: the bag as the kept sort table says it is coming, received from that (hub plan part 2).
       const hub = stateRef.current.hub;
-      const coming = isOffline(r.error) && hub ? comingFromTable(table.current?.mdpId === hub.mdpId ? table.current : readTable(hub.mdpId), code) : undefined;
+      // 2026-12-09 — never at a sort centre's desk, which takes bags in with signal only (the owner's answer H2).
+      const coming = isOffline(r.error) && hub && !waitsForSignal.current ? comingFromTable(table.current?.mdpId === hub.mdpId ? table.current : readTable(hub.mdpId), code) : undefined;
       if (coming) {
         return setState((s) => (dropNumber(s.form.dropCode) === code ? { ...s, drop: { bag: { ...(coming.closedWith ? { closedWith: coming.closedWith } : {}), ...(coming.fromCountry ? { fromCountry: coming.fromCountry } : {}) }, kept: true } } : s));
       }
@@ -872,6 +897,11 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
         // 2026-12-08 — from another country, with no signal: handed over by name on the driver's pass, which only the server can
         // check — so it waits, closed, for signal (hub plan part 2).
         if (isOffline(r.error) && transfer) return pushToast({ tone: 'warn', icon: 'offline', title: t('mdp.kept.crossWaits'), detail: t('mdp.kept.crossWaitsDetail') });
+        // 2026-12-09 — at a sort centre's desk, taken in with signal only: not kept, and said so (the owner's answer H2).
+        if (isOffline(r.error) && waitsForSignal.current) {
+          setState((s) => ({ ...s, stale: true }));
+          return pushToast({ tone: 'warn', icon: 'offline', title: t('mdp.desk.takeInWaits'), detail: t('mdp.desk.takeInWaitsDetail') });
+        }
         // 2026-12-04 — with how many wrong numbers so far: the third holds the bag (the review of 12-04).
         if (r.error.code === 'SEAL_MISMATCH') {
           const tries = sealTries(r.error);
@@ -1023,8 +1053,20 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
    * once it has read the hub's level; a phone, and a desk below a sort centre, keep sorting with no signal as before.
    */
   const waitsForSignal = useRef(false);
+  /**
+   * 2026-12-09 — AND TAKING BAGS IN (the owner's answer H2: "Taking bags in also waits for signal at a sort centre"): on that desk, a
+   * bag dropped with no signal is not kept on the phone to send later — the outbox is told its path waits for signal while the desk
+   * says so — and the kept sort table is not offered to receive it from. Arrivals and check-ins already ask the server. A phone, and
+   * a desk below a sort centre, keep taking bags in with no signal as before.
+   */
+  const takeInWaiting = useRef<string | null>(null);
   const sortWaitsForSignal = useCallback((on: boolean) => {
     waitsForSignal.current = on;
+    const mdpId = stateRef.current.hub?.mdpId;
+    const path = on && mdpId ? `/v1/sbg/mdps/${encodeURIComponent(mdpId)}/drop-bag` : null;
+    if (takeInWaiting.current && takeInWaiting.current !== path) waitForSignalOn(takeInWaiting.current, false);
+    if (path) waitForSignalOn(path, true);
+    takeInWaiting.current = path;
   }, []);
   /** The sort waiting for its bag's tag is let go: its parcel stays in the line to sort, unsorted. */
   const skipPut = useCallback(() => {
@@ -1741,6 +1783,8 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       showPage: (title: string, html: string) => showPaper(title, async () => ({ paper: { kind: 'page' as const, html } })),
       signOut,
       signOutSaying,
+      idleOut,
+      leaveWhoIsWorking,
       enterAsStaff,
       people,
       adoptToken,

@@ -1,6 +1,7 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { refused } from './notice-words/refuse';
 import { said, type Said } from './notice-words/say';
+import { CallOffService } from './call-off.service';
 import { HubCheckInService } from './hub-check-in.service';
 import { overDwell, waitedLongForDriver, waitingForDriverSince } from './hub-attention';
 import { MdpService } from './mdp.service';
@@ -22,6 +23,9 @@ export const ATTENTION_MOST = 300;
  * dwell limit and the closed bag's wait as the staff flags read them (hub-attention.ts), the bag held for room or hours (part 5).
  * A parcel or bag is on the list once, under the first of these that holds it, in that order: the row that says what to do now.
  * Tamper holds are released by our operations staff, as now (D12): the hub's row says to keep it apart, and nothing releases it.
+ * 2026-12-09 — and two more (the owner's answer H5): a box called off here kept aside for its return load's driver, and a parcel set
+ * aside for the route's carrier going abroad — each read by what already decides it (CallOffService.handoversAt, the parcel's
+ * border leg as refuseIfForCarrier reads it).
  */
 @Injectable()
 export class HubAttentionService {
@@ -30,6 +34,8 @@ export class HubAttentionService {
     private readonly parcels: ParcelService,
     private readonly totes: ToteService,
     @Optional() private readonly checkIns?: HubCheckInService,
+    // 2026-12-09 — the boxes kept aside for a load's driver (the owner's answer H5).
+    @Optional() private readonly callOffs?: CallOffService,
   ) {}
 
   /** The hub's list, each group the oldest first; a move's why said by `say` in the reader's language. */
@@ -66,6 +72,21 @@ export class HubAttentionService {
     );
     // Called off here, wearing its old label: its new label printed and put over, then sorted (the Sort screen's list).
     add(here.filter((p) => p.returnOf && !p.toteId).map((p) => ({ keys: [`p:${p.parcelId}`], row: { kind: 'relabel' as const, act: 'print' as const, parcelId: p.parcelId, oldId: p.returnOf!.parcelId, since: p.returnOf!.at || cameAt(p) } })));
+    // 2026-12-09 — called off here and going back to its store's door as a load (the owner's answer H5): handed to that load's
+    // driver, their pass scanned, once a driver has taken the load — until then a driver acts first, and nothing is the hub's to do.
+    add(
+      (this.callOffs?.handoversAt(mdpId) ?? []).map((h) => ({
+        keys: [`p:${h.parcelId}`],
+        row: { kind: 'handover' as const, act: h.load.status === 'claimed' ? ('hand' as const) : ('wait' as const), parcelId: h.parcelId, load: h.load.code, since: h.calledOffAt },
+      })),
+    );
+    // 2026-12-09 — set aside from the sort, going abroad from here with the route's carrier (H5): handed to it under its reference.
+    // Before "late": such a parcel is never sorted here, so "Sort it" would be the wrong act for it.
+    add(
+      here
+        .filter((p) => p.border && !p.border.handed && p.border.departure.mdpId === mdpId && !p.toteId)
+        .map((p) => ({ keys: [`p:${p.parcelId}`], row: { kind: 'abroad' as const, act: 'carrier' as const, parcelId: p.parcelId, carrier: p.border!.carrier.name, to: p.border!.to, since: cameAt(p) } })),
+    );
     // Short and extra from check-in (part 4): found once sorted here; else seen to by the hub's people.
     add(
       (this.checkIns?.loose(mdpId, (id) => this.goneFrom(id, mdpId), now) ?? []).map((l) => ({

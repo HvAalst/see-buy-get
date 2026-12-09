@@ -208,6 +208,11 @@ export class ToteService {
     return this.ofWaiting.of(WAITING_ANYWHERE);
   }
 
+  /** 2026-12-09 — the bags held for room (or for its hours) at this hub only, in the store's order (the owner's answer H1). */
+  waitingFor(hubId: string): Tote[] {
+    return this.ofWaiting.of(hubId);
+  }
+
   /** 2026-12-09 — the bags addressed to this place, or to this hub as the one chosen for them, in the store's order (hub plan part 9). */
   boundTo(id: string): Tote[] {
     return this.ofBound.of(id);

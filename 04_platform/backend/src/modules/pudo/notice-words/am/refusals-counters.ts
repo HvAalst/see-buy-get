@@ -307,6 +307,7 @@ export const AM_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.shopStaff.supervisorTakesOutClerks': 'ተቆጣጣሪ የወለል ሠራተኞችን ያስወጣል። ተቆጣጣሪን የሚያስወጣው የማዕከሉ ባለቤት ብቻ ነው።',
   'refuse.shopStaff.countsDay': 'እስከ ዛሬ ያለ ቀን ይምረጡ፣ እንደ ዓመት-ወር-ቀን የተጻፈ',
   'refuse.shopStaffDoor.ownerOrSupervisor': 'በወለሉ ላይ ያሉ ሰዎችን የሚያክለውና የሚያስወጣው የማዕከሉ ባለቤት ወይም ተቆጣጣሪ ነው።',
+  'refuse.shopStaffDoor.floorLogOwnerOrSupervisor': 'በወለሉ ላይ ማን ምን እንዳደረገ የሚያነበው የማዕከሉ ባለቤት ነው፤ ተቆጣጣሪ ደግሞ የወለል ሠራተኞቹን መስመሮች ብቻ ያነባል።',
   'refuse.shopStaff.aShopCanHavePeopleAt': 'ሱቅ በካውንተሩ {MAX_SHOP_STAFF} ሰዎች ሊኖሩት ይችላል',
   'refuse.tote.bagIsFullOpenANew': 'ከረጢት {code} ሞልቷል ({pct}%) — ለዚህ መድረሻ አዲስ ከረጢት ይክፈቱ',
   'refuse.zoneMap.hasNoZoneMap': '{name} የዞን ካርታ {version} የለውም',

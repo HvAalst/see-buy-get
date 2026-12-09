@@ -255,6 +255,17 @@ export function ownLoadKeepable(body: unknown, now: number = Date.now()): boolea
   *  in my hands: half its paths did not exist. */
 export const queueablePatterns = (): RegExp[] => QUEUEABLE.map((q) => q.test);
 
+/**
+ * 2026-12-09 — PATHS THAT WAIT FOR SIGNAL FOR NOW, though their kind may be kept (the owner's answer H2): a screen says so while it
+ * is open — a sort centre's desk taking bags in — and says it no longer when it closes. A write to one of them with no signal is
+ * answered "no signal", never kept on the phone; one kept before stays kept. Exact paths, as the server is asked them.
+ */
+const waitingForSignal = new Set<string>();
+export function waitForSignalOn(path: string, on: boolean): void {
+  if (on) waitingForSignal.add(path);
+  else waitingForSignal.delete(path);
+}
+
 /** The label for a queueable request, or null when this one must not be queued. */
 export function queueableLabel(method: string, path: string): string | null {
   const m = method.toUpperCase();
@@ -603,6 +614,8 @@ export function offlineFetch(base: typeof fetch, apiOrigin: () => string): typeo
       return await base(input, { ...init, headers });
     } catch (err) {
       if (QUEUEABLE.find((q) => q.method === method && q.test.test(path))?.unless?.(body)) throw err;
+      // 2026-12-09 — a path a screen says waits for signal for now (the owner's answer H2).
+      if (waitingForSignal.has(path)) throw err;
       // Only a genuine failure to reach the network queues. A refusal that arrived is an answer, and an
       // answer — even a bad one — must reach the caller rather than being quietly written to disk.
       enqueue({ id: `ob_${key}`, key, method, path, body, label, at: new Date().toISOString() });

@@ -71,7 +71,10 @@ export function DeskFloor({ sbg, state, onLevel }: { sbg: SbgClient | null; stat
   return (
     <aside class="desk__floor" aria-label={t('mdp.desk.title')}>
       <h2 class="desk__title">{t('mdp.desk.title')}</h2>
-      {level === 'sort_centre' && state.stale ? <Note tone="warn" icon="offline" title={t('mdp.desk.needsSignal')} /> : null}
+      {level === 'sort_centre' && state.stale ? (
+        // 2026-12-09 — and takes bags in with signal only, the same (the owner's answer H2): said on the screen that takes them in.
+        <Note tone="warn" icon="offline" title={state.screen === 'drop' ? t('mdp.desk.takeInWaits') : t('mdp.desk.needsSignal')} detail={state.screen === 'drop' ? t('mdp.desk.takeInWaitsDetail') : undefined} />
+      ) : null}
       <FloorBoard size="desk" read={read} bags={state.totes} toSort={toSort} now={now} />
       <p class="board__line">{readLine(read, t)}</p>
       <ComingCard sbg={sbg} mdpId={mdpId} />

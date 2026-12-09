@@ -309,6 +309,7 @@ export const EN_REFUSALS_COUNTERS = {
   'refuse.shopStaff.supervisorTakesOutClerks': 'A supervisor takes out clerks. Only the hub’s owner takes out a supervisor.',
   'refuse.shopStaff.countsDay': 'Choose a day up to today, written as year-month-day',
   'refuse.shopStaffDoor.ownerOrSupervisor': 'The hub’s owner or a supervisor adds and takes out the people on its floor.',
+  'refuse.shopStaffDoor.floorLogOwnerOrSupervisor': 'The hub’s owner reads who did what on its floor, and a supervisor the clerks’ lines of it.',
   'refuse.shopStaff.aShopCanHavePeopleAt': 'A shop can have {MAX_SHOP_STAFF} people at its counter',
   'refuse.tote.bagIsFullOpenANew': 'Bag {code} is full ({pct}%) — open a new bag for this destination',
   'refuse.zoneMap.hasNoZoneMap': '{name} has no zone map {version}',

@@ -238,7 +238,7 @@ describe('a hub’s people: roles, switching person and who did how much', () =>
     expect(withText(body, 'button', t('agent.people.logCta'))).toBeDefined();
   });
 
-  it('a supervisor adds clerks and takes out clerks only: no role to choose, no role to change, no “Who did what”', async () => {
+  it('a supervisor adds clerks and takes out clerks only: no role to choose, no role to change; “Who did what” is the clerks’ lines', async () => {
     const { api, done } = peopleStandIn();
     await act(async () => render(<PeopleSheet open onClose={() => undefined} api={api} words={HUB_PEOPLE_WORDS_SUPERVISOR} statePrefix="mdp.people.state" roles={{ as: 'supervisor', said: hubRoleWords(t) }} />, host));
     await settle();
@@ -247,7 +247,7 @@ describe('a hub’s people: roles, switching person and who did how much', () =>
     expect(body.querySelector('.choice__chips')).toBeNull();
     expect(withText(body, 'button', t('mdp.people.makeSupervisor'))).toBeUndefined();
     expect(withText(body, 'button', t('mdp.people.makeClerk'))).toBeUndefined();
-    expect(withText(body, 'button', t('agent.people.logCta'))).toBeUndefined();
+    expect(withText(body, 'button', t('agent.people.logCta'))).toBeDefined();
     // One "Take out": on the clerk's line, not on the supervisor's.
     const outs = [...body.querySelectorAll('button')].filter((b) => (b.textContent ?? '').trim() === t('agent.people.remove'));
     expect(outs).toHaveLength(1);
@@ -258,5 +258,11 @@ describe('a hub’s people: roles, switching person and who did how much', () =>
     await tap(withText(body, 'button', t('agent.people.add')));
     // A supervisor's new person is a clerk, said so.
     expect(done[done.length - 1]).toBe('add Achieng clerk');
+    // 2026-12-09 — "Who did what" opened (the owner's answer H4): read from the server, said as the clerks' lines.
+    await tap(withText(body, 'button', t('agent.people.logCta')));
+    await settle();
+    expect(done[done.length - 1]).toBe('log');
+    expect(body.textContent).toContain(t('mdp.people.logLedeSupervisor'));
+    expect(body.textContent).not.toContain(t('mdp.people.logLede'));
   });
 });

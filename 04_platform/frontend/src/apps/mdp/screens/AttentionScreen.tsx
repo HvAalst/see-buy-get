@@ -115,8 +115,23 @@ export function AttentionScreen({ sbg, mdpId, actions }: { sbg: SbgClient | null
             {t('mdp.attention.toBags')}
           </Button>
         );
+      // 2026-12-09 (the owner's answer H5) — a return load a driver has taken, and a parcel for abroad: both handed over on the Sort
+      // screen (the hand-over card, the abroad card), where the driver's pass or the carrier's reference is asked.
+      case 'hand':
+        return (
+          <Button variant="outline" full={false} chevron={false} onClick={() => actions.go('sort')}>
+            {t('mdp.handover.hand')}
+          </Button>
+        );
+      case 'carrier':
+        return (
+          <Button variant="outline" full={false} chevron={false} onClick={() => actions.go('sort')}>
+            {t('mdp.attention.toCarrier')}
+          </Button>
+        );
       default:
-        // Kept apart (operations release it) or waiting for room (it goes on by itself): nothing to tap.
+        // Kept apart (operations release it), waiting for room (it goes on by itself) or for a driver to take a return load (the
+        // line says who acts): nothing to tap.
         return null;
     }
   };
@@ -133,7 +148,7 @@ export function AttentionScreen({ sbg, mdpId, actions }: { sbg: SbgClient | null
       ) : view ? (
         <Card>
           {view.items.length ? (
-            <Listing rows={view.items} words={(r) => [r.parcelId ?? '', r.bag ?? '', r.oldId ?? '', attentionLine(r, t)]}>
+            <Listing rows={view.items} words={(r) => [r.parcelId ?? '', r.bag ?? '', r.oldId ?? '', r.load ?? '', attentionLine(r, t)]}>
               {(shown) => (
                 <ul class="moves">
                   {shown.map((r) => (

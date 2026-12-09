@@ -307,6 +307,7 @@ export const BG_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.shopStaff.supervisorTakesOutClerks': 'Бригадирът маха работници. Само собственикът на хъба маха бригадир.',
   'refuse.shopStaff.countsDay': 'Изберете ден до днес, записан като година-месец-ден',
   'refuse.shopStaffDoor.ownerOrSupervisor': 'Собственикът на хъба или бригадир добавя и маха хората на площта му.',
+  'refuse.shopStaffDoor.floorLogOwnerOrSupervisor': 'Собственикът на хъба чете кой какво е направил на площта му, а бригадир — редовете на работниците.',
   'refuse.shopStaff.aShopCanHavePeopleAt': 'Магазинът може да има {MAX_SHOP_STAFF} души на гишето си',
   'refuse.tote.bagIsFullOpenANew': 'Чувал {code} е пълен ({pct}%) — отворете нов чувал за това местоназначение',
   'refuse.zoneMap.hasNoZoneMap': '{name} няма карта на зоните {version}',

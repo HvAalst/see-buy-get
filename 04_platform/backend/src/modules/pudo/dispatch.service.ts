@@ -692,9 +692,8 @@ export class DispatchService {
       // 2026-11-02 — offered where the hub it goes to has room; held where it stands, its holder told, where none has.
       if (this.mdps.offerBag(t.code, full ? 'full' : 'max_wait', now)) published.push(t.code);
     }
-    // …and the bags held for room: any whose hub has room now go on, by themselves (a safety net under every act that
-    // frees a place — each of those asks too).
-    this.mdps.letWaitingGo(now);
+    // …and the bags held for room are not asked here: this runs on every driver's read of the board, and the bags held go on
+    // at the act on their hub's floor, or at the minute's sweep (HubCutOffSweeper; the owner's answer H1, 2026-12-09).
     return published;
   }
 

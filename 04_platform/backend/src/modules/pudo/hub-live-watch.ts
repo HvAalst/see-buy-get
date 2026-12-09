@@ -65,7 +65,8 @@ export class HubLiveWatch {
       .map((t) => `${t.code}:${t.status}:${t.unitsUsed}:${t.held ? 'held' : ''}:${t.waitsForRoom ? 'waits' : ''}`)
       .sort();
     const rows = this.attention?.of(hub.mdpId, (s) => (typeof s === 'string' ? s : s.key), now).items ?? [];
-    const attention = rows.map((r) => `${r.kind}:${r.bag ?? ''}:${r.parcelId ?? ''}`).sort();
+    // 2026-12-09 — with its act: a return load taken by a driver turns its row from waiting to "hand it over" (the owner's answer H5).
+    const attention = rows.map((r) => `${r.kind}:${r.act}:${r.bag ?? ''}:${r.parcelId ?? ''}`).sort();
     const cutoffs = (this.mdps.cutOffsOf(hub.mdpId, now).stops ?? []).map((s) => `${s.nextStopId}:${s.next?.at ?? ''}:${s.next?.soon ? 'soon' : ''}`).sort();
     return { floor: `${open ? 'open' : 'closed'}|${bags.join('|')}`, attention: attention.join('|'), cutoffs: cutoffs.join('|') };
   }

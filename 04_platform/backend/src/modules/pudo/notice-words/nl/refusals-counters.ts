@@ -306,6 +306,7 @@ export const NL_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.shopStaff.supervisorTakesOutClerks': 'Een teamleider haalt vloermedewerkers weg. Alleen de eigenaar van de hub haalt een teamleider weg.',
   'refuse.shopStaff.countsDay': 'Kies een dag tot en met vandaag, geschreven als jaar-maand-dag',
   'refuse.shopStaffDoor.ownerOrSupervisor': 'De eigenaar van de hub of een teamleider voegt de mensen op de vloer toe en haalt ze weg.',
+  'refuse.shopStaffDoor.floorLogOwnerOrSupervisor': 'De eigenaar van de hub leest wie wat deed op de vloer, en een teamleider de regels van de vloermedewerkers.',
   'refuse.shopStaff.aShopCanHavePeopleAt': 'Een winkel kan {MAX_SHOP_STAFF} mensen aan zijn balie hebben',
   'refuse.tote.bagIsFullOpenANew': 'Zak {code} is vol ({pct}%) — open een nieuwe zak voor deze bestemming',
   'refuse.zoneMap.hasNoZoneMap': '{name} heeft geen zonekaart {version}',

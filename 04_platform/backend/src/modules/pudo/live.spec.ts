@@ -423,6 +423,11 @@ describe('the live view: a hub told of its own acts (weakness A)', () => {
     }
     expect(HUB_LIVE_WRITES['POST sbg/hub/staff/:memberId/role'].member).toBe(true);
     expect(HUB_LIVE_WRITES['POST sbg/hub/staff/:memberId/remove'].member).toBe(true);
+    // 2026-12-09 — the two lines added to "Needs attention" (the owner's answer H5): a return load's parcel handed over and a parcel
+    // handed to its carrier abroad each take a line off the list, and the hub's screens are told so.
+    for (const key of ['POST sbg/mdps/:id/handovers/:parcelId', 'POST sbg/mdps/:id/abroad/hand']) {
+      expect([key, HUB_LIVE_WRITES[key]?.kinds.includes('attention')]).toEqual([key, true]);
+    }
   });
 });
 

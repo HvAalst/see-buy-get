@@ -112,6 +112,39 @@ describe('a hub’s “Needs attention” list (hub plan part 6)', () => {
     expect(JSON.stringify(view)).not.toMatch(/Amina|Otieno/);
   });
 
+  it('2026-12-09 — lists a box kept aside for its return load’s driver and a parcel set aside for abroad, each with its act (the owner’s answer H5)', () => {
+    const handovers = [
+      { parcelId: 'P-BACK-WAIT', size: 'M', calledOffAt: ago(3), load: { freightId: 'f1', code: 'LD-1', status: 'available', driverName: 'Juma' } },
+      { parcelId: 'P-BACK-TAKEN', size: 'S', calledOffAt: ago(2), load: { freightId: 'f2', code: 'LD-2', status: 'claimed', driverName: 'Juma' } },
+    ];
+    const withCallOffs = new HubAttentionService(
+      (svc as unknown as { mdps: MdpService }).mdps,
+      (svc as unknown as { parcels: ParcelService }).parcels,
+      (svc as unknown as { totes: ToteService }).totes,
+      checkIns,
+      { handoversAt: (id: string) => (id === 'MDP-1' ? handovers : []) } as never,
+    );
+    const border = (over: Record<string, unknown> = {}) => ({ from: 'KE', to: 'NL', departure: { mdpId: 'MDP-1' }, arrival: { mdpId: 'MDP-9' }, carrier: { name: 'Sky Forwarders' }, ...over }) as never;
+    put(parcel('P-ABROAD', { border: border(), scans: [{ status: 'At_MDP', at: ago(MDP_DWELL_H + 4) }] as never }));
+    put(parcel('P-ABROAD-HANDED', { border: border({ handed: { at: ago(1), reference: 'AWB-1' } }) }));
+    put(parcel('P-ABROAD-ELSEWHERE', { border: border({ departure: { mdpId: 'MDP-7' } }) }));
+    put(parcel('P-ABROAD-HELD', { border: border(), held: hold(1) }));
+    const view = withCallOffs.of('MDP-1', say, NOW);
+    expect(view.items.map((r) => [r.kind, r.act, r.parcelId])).toEqual([
+      ['held', 'apart', 'P-ABROAD-HELD'],
+      ['handover', 'wait', 'P-BACK-WAIT'],
+      ['handover', 'hand', 'P-BACK-TAKEN'],
+      // Over the dwell limit as well, but never "Sort it": it is not sorted here.
+      ['abroad', 'carrier', 'P-ABROAD'],
+    ]);
+    const row = (id: string) => view.items.find((r) => r.parcelId === id)!;
+    expect(row('P-BACK-WAIT')).toMatchObject({ load: 'LD-1', since: ago(3) });
+    expect(row('P-BACK-TAKEN')).toMatchObject({ load: 'LD-2', since: ago(2) });
+    expect(row('P-ABROAD')).toMatchObject({ carrier: 'Sky Forwarders', to: 'NL', since: ago(MDP_DWELL_H + 4) });
+    // Never a person's name: the driver who took the load is not on the list.
+    expect(JSON.stringify(view)).not.toMatch(/Juma/);
+  });
+
   it('lists a parcel or bag once, under the first that holds it', () => {
     // Held and late: held. Called off here and late: a new label. A move owed and late: the move. Short and late: short.
     put(parcel('P-1', { held: hold(1), scans: [{ status: 'At_MDP', at: ago(MDP_DWELL_H + 1) }] as never }));

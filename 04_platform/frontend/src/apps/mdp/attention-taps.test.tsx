@@ -140,6 +140,35 @@ describe('needs attention at the hub (part 6)', () => {
     expect(rowOf(host, 'P-SHORT')).toBeUndefined();
     expect(host.querySelectorAll('li.moves__row')).toHaveLength(6);
   });
+
+  // 2026-12-09 — the owner's answer H5: a return load's parcel and a parcel for abroad.
+  it('a return load a driver has taken and a parcel for abroad open Sort; a load no driver has taken yet says who acts, with no button', async () => {
+    const more: HubAttentionRow[] = [
+      { kind: 'handover', act: 'wait', parcelId: 'P-BACK-WAIT', load: 'LD-W', since: SINCE },
+      { kind: 'handover', act: 'hand', parcelId: 'P-BACK-TAKEN', load: 'LD-T', since: SINCE },
+      { kind: 'abroad', act: 'carrier', parcelId: 'P-ABROAD', to: 'NL', carrier: 'Kilima Freight', since: SINCE },
+    ];
+    const { sbg } = standIn({ ...VIEW, count: more.length, items: more });
+    const { actions, did } = acts();
+    await act(async () => render(<AttentionScreen sbg={sbg} mdpId="MDP-1" actions={actions} />, host));
+    await settle();
+    const waiting = rowOf(host, 'P-BACK-WAIT')!;
+    expect(waiting.textContent).toContain(t('mdp.attention.handover', { parcel: 'P-BACK-WAIT', load: 'LD-W' }));
+    expect(waiting.textContent).toContain(t('mdp.attention.handoverWait', { load: 'LD-W' }));
+    expect(waiting.querySelector('button')).toBeNull();
+    const taken = rowOf(host, 'P-BACK-TAKEN')!;
+    expect(taken.textContent).toContain(t('mdp.attention.handoverHand'));
+    const abroad = rowOf(host, 'P-ABROAD')!;
+    // The country said by name, from its code — never the bare code.
+    expect(abroad.textContent).toContain(t('mdp.attention.abroad', { parcel: 'P-ABROAD', country: 'Netherlands', carrier: 'Kilima Freight' }));
+    expect(abroad.textContent).toContain(t('mdp.attention.abroadAct'));
+    await tap(withText(taken, 'button', t('mdp.handover.hand')));
+    await tap(withText(abroad, 'button', t('mdp.attention.toCarrier')));
+    expect(did).toEqual([
+      ['go', 'sort'],
+      ['go', 'sort'],
+    ]);
+  });
 });
 
 describe('a vehicle whose loading was not finished (a part 5 follow-up)', () => {

@@ -8,7 +8,7 @@ import type { StaffSession } from '../agent/staff';
 import './english';
 import { tabSignIn } from './api';
 import { HUB, HUB_ID, openHub, runHubApp, settle, standInServer } from './hookHarness';
-import { SwitchPerson } from './screens/SwitchPerson';
+import { SwitchPerson, WhoIsWorking } from './screens/SwitchPerson';
 
 /*
  * 2026-12-09 — SWITCHING PERSON ON THE HUB'S SHARED PHONE, TAPPED THROUGH WHOLE (weakness A2, item 3). The Hub app's own hook runs
@@ -187,5 +187,60 @@ describe('switching person on the hub’s shared phone, whole', () => {
     expect(server.asked.some((p) => p.includes('/staff-session'))).toBe(false);
     expect(app.state.staff).toBeNull();
     expect(tabSignIn(HUB) ?? '').not.toContain('tok-floor-Chebet');
+  });
+
+  it('2026-12-09 — left alone 30 minutes: signed out, nothing of theirs kept, and "Who is working?" opens this hub to the next (the owner’s answer H7)', async () => {
+    const server = signInServer();
+    vi.stubGlobal('fetch', server.fetchFn);
+    app = await runHubApp(eachSignInItsClient(standInServer(openHub())));
+    expect(await switchTo('+254700000001', '13579')).toHaveLength(1);
+    await settle();
+    expect(app.state.staff?.name).toBe('Achieng');
+
+    // The watch (idle.ts, tested on its clock in idle-taps.test.tsx) calls this after 30 minutes with no tap.
+    await app.act((a) => a.idleOut());
+    expect(app.state.phase).toBe('signin');
+    expect(app.state.whoIsWorking).toEqual({ hubDid: HUB });
+    expect(app.state.staff).toBeNull();
+    expect(app.state.hub).toBeNull();
+    expect(app.state.totes).toEqual([]);
+    expect(tabSignIn(HUB) ?? '').not.toContain('tok-floor-Achieng');
+    expect(JSON.stringify({ ...localStorage })).not.toContain('Achieng');
+    expect(JSON.stringify({ ...sessionStorage })).not.toContain('Achieng');
+
+    // "Who is working?" says why, and opens this hub only to the next person.
+    await act(async () => render(null, host));
+    const opened: StaffSession[] = [];
+    await act(async () =>
+      render(
+        <WhoIsWorking
+          hubDid={HUB}
+          onHub={() => app!.actions.leaveWhoIsWorking()}
+          onSession={async (s) => {
+            opened.push(s);
+            await app!.actions.enterAsStaff(s);
+          }}
+        />,
+        host,
+      ),
+    );
+    expect(host.textContent).toContain(t('mdp.idle.title'));
+    expect(host.textContent).toContain(t('mdp.idle.lede'));
+    await typeInto('staff-signin-phone', '+254700000002');
+    await typeInto('staff-pin', '24680');
+    await press(withText(host, 'button', t('agent.staff.loginCta')));
+    await settle();
+    expect(opened).toHaveLength(1);
+    await settle();
+    expect(app.state.staff).toMatchObject({ name: 'Baraka' });
+    expect(app.state.whoIsWorking).toBeNull();
+  });
+
+  it('2026-12-09 — the hub’s own sign-in on the phone is not signed out by the watch', async () => {
+    app = await runHubApp(standInServer(openHub()));
+    expect(app.state.staff).toBeNull();
+    await app.act((a) => a.idleOut());
+    expect(app.state.phase).toBe('ready');
+    expect(app.state.whoIsWorking).toBeNull();
   });
 });

@@ -223,6 +223,23 @@ describe('the people at a shop’s counter, over the wire', () => {
     await counts(owner).query({ day: '2999-01-01' }).expect(400);
     expect((await counts(operator).expect(403)).body.detail).toMatch(/SeeBuyGet staff do not read it/);
 
+    // 2026-12-09 — "Who did what" (the owner's answer H4): the owner reads every line; a supervisor the clerks' lines only — not their
+    // own, another supervisor's or the owner's; a clerk and SeeBuyGet staff are refused by name.
+    const opened = async (who: Record<string, string>) => (await http().post(`/v1/sbg/mdps/${hub.mdpId}/totes`).set(who).expect(201)).body.code as string;
+    const byClerk = await opened(clerkSession);
+    const bySupervisor = await opened(supervisor);
+    const byOwner = await opened(owner);
+    const log = (who: Record<string, string>) => http().get('/v1/sbg/hub/floor-log').set(who);
+    const refs = (rows: Array<{ ref?: string }>) => rows.map((r) => r.ref);
+    expect(refs((await log(owner).expect(200)).body)).toEqual(expect.arrayContaining([byClerk, bySupervisor, byOwner]));
+    const read = (await log(supervisor).expect(200)).body as Array<{ ref?: string; by: string; staff: boolean }>;
+    expect(refs(read)).toContain(byClerk);
+    expect(refs(read)).not.toContain(bySupervisor);
+    expect(refs(read)).not.toContain(byOwner);
+    expect(read.every((r) => r.staff && r.by === 'Chebet')).toBe(true);
+    expect((await log(clerkSession).expect(403)).body.detail).toMatch(/a supervisor the clerks’ lines/);
+    expect((await log(operator).expect(403)).body.detail).toMatch(/the hub’s own/);
+
     // 2026-12-09 — who is signed in, read again by the phone when the hub's live view names them (weakness A): the owner as the
     // owner, a person in their role as it stands now — a role changed counts at once — and somebody taken out is signed out.
     const me = (who: Record<string, string>) => http().get('/v1/sbg/hub/me').set(who);
@@ -336,6 +353,8 @@ describe('the people at a shop’s counter, over the wire', () => {
         // 2026-12-08 — hub plan part 7: its supervisors set the cut-off times and add and take out clerks (a clerk is refused by
         // name inside); who did how much is read by its owner and supervisors, and by each person for their own
         'PUT sbg/mdps/:id/cut-offs', 'GET sbg/hub/staff', 'POST sbg/hub/staff', 'POST sbg/hub/staff/:memberId/remove', 'GET sbg/mdps/:id/people-counts',
+        // 2026-12-09 — the owner's answer H4: a supervisor reads the clerks' lines of "Who did what" (a clerk is refused by name inside)
+        'GET sbg/hub/floor-log',
         // 2026-11-09 — the zones a hub serves: its floor people read them.
         'GET sbg/mdps/:id/zones-served',
         'GET sbg/mdps/:id/road',

@@ -4,7 +4,7 @@ import type { SbgClient } from '../lib/sbg/client';
 import { createDriverApi } from '../lib/sbg/personas/driver';
 import { createMdpApi } from '../lib/sbg/personas/mdp';
 import { setLocale, t, wordsReady } from './i18n';
-import { drain, enqueue, offlineFetch, onOutboxSent, outboxCount, outboxItems, ownLoadKeepable, queueableLabel, queueablePatterns, queueableWord, retry, sendAsMine, setOutboxActor, waitingForOthers } from './outbox';
+import { drain, enqueue, offlineFetch, onOutboxSent, outboxCount, outboxItems, ownLoadKeepable, queueableLabel, queueablePatterns, queueableWord, retry, sendAsMine, setOutboxActor, waitForSignalOn, waitingForOthers } from './outbox';
 import { stepSaid, whyStuck } from './outboxWhy';
 
 /**
@@ -152,6 +152,26 @@ describe('the outbox', () => {
       expect(item).toMatchObject({ method: 'POST', path: '/v1/sbg/parcels/PUD-9/intake', label: 'Parcel taken in', state: 'pending' });
       expect(item.body).toEqual({ agentDid: 'did:a' });
       expect(item.key).toBeTruthy();
+    });
+
+    it('2026-12-09 — a bag taken in at a sort centre’s desk waits for signal: not kept, while the desk says so; kept again after (the owner’s answer H2)', async () => {
+      const base = (async () => {
+        throw new TypeError('Failed to fetch');
+      }) as unknown as typeof fetch;
+      const drop = (hub: string) => wrap(base)(`${ORIGIN}/v1/sbg/mdps/${hub}/drop-bag`, { method: 'POST', body: JSON.stringify({ toteCode: 'BAG-1' }) });
+      waitForSignalOn('/v1/sbg/mdps/MDP-SC/drop-bag', true);
+      try {
+        await expect(drop('MDP-SC')).rejects.toThrow('Failed to fetch');
+        expect(outboxItems()).toHaveLength(0);
+        // Another hub's path is not told: a phone at a hub below a sort centre keeps the bag as before.
+        expect((await drop('MDP-SMALL')).status).toBe(202);
+        expect(outboxItems()).toHaveLength(1);
+      } finally {
+        waitForSignalOn('/v1/sbg/mdps/MDP-SC/drop-bag', false);
+      }
+      // The desk closed: the same hub's path keeps the bag again.
+      expect((await drop('MDP-SC')).status).toBe(202);
+      expect(outboxItems()).toHaveLength(2);
     });
 
     it('queues a write sent as a Request, whose body the failed fetch has already spent — as the app sends every write', async () => {

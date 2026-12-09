@@ -76,6 +76,11 @@ export const HUB_LIVE_WRITES: Readonly<Record<string, HubLiveWrite>> = {
   // release by operations is told by the minute's sweep (hub-live-watch.ts): the write does not say which hub.
   'POST sbg/mdps/:id/parcels/:parcelId/tamper': { kinds: ['floor', 'attention'], at: 'hub' },
   'POST sbg/totes/:code/tamper': { kinds: ['floor', 'attention'], at: 'bag' },
+  // 2026-12-09 — a box called off here handed to its return load's driver, and parcels going abroad handed to the route's carrier:
+  // each off the list (the owner's answer H5). A load taken by a driver, a box called off and a parcel set aside are told by the
+  // minute's sweep (hub-live-watch.ts): those writes are a driver's, a store's or another place's and do not say this hub.
+  'POST sbg/mdps/:id/handovers/:parcelId': { kinds: ['floor', 'attention'], at: 'hub' },
+  'POST sbg/mdps/:id/abroad/hand': { kinds: ['floor', 'attention'], at: 'hub' },
 };
 
 /**

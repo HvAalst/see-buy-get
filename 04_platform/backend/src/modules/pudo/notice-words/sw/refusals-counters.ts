@@ -307,6 +307,7 @@ export const SW_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.shopStaff.supervisorTakesOutClerks': 'Msimamizi huondoa makarani. Mmiliki wa kituo pekee ndiye humwondoa msimamizi.',
   'refuse.shopStaff.countsDay': 'Chagua siku hadi leo, iliyoandikwa kama mwaka-mwezi-siku',
   'refuse.shopStaffDoor.ownerOrSupervisor': 'Mmiliki wa kituo au msimamizi ndiye huongeza na kuondoa watu wa sakafu yake.',
+  'refuse.shopStaffDoor.floorLogOwnerOrSupervisor': 'Mmiliki wa kituo husoma nani alifanya nini sakafuni, na msimamizi husoma mistari ya makarani.',
   'refuse.shopStaff.aShopCanHavePeopleAt': 'Duka linaweza kuwa na watu {MAX_SHOP_STAFF} kwenye kaunta yake',
   'refuse.tote.bagIsFullOpenANew': 'Mfuko {code} umejaa ({pct}%) — fungua mfuko mpya kwa mahali hapa unapoenda',
   'refuse.zoneMap.hasNoZoneMap': '{name} haina ramani ya kanda {version}',

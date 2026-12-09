@@ -28,6 +28,8 @@ export const HUB_PEOPLE_WORDS_SUPERVISOR: Partial<Record<MessageKey, MessageKey>
   ...HUB_PEOPLE_WORDS,
   'agent.people.lede': 'mdp.people.ledeSupervisor',
   'agent.people.none': 'mdp.people.noneSupervisor',
+  // 2026-12-09 — the clerks' lines of "Who did what", said so (the owner's answer H4)
+  'agent.people.logLede': 'mdp.people.logLedeSupervisor',
 };
 
 /**
@@ -40,4 +42,15 @@ export const HUB_SWITCH_WORDS: Partial<Record<MessageKey, MessageKey>> = {
   'agent.staff.loginLede': 'mdp.switch.lede',
   'agent.staff.noPlaces': 'mdp.switch.notHere',
   'agent.staff.ownerInstead': 'mdp.switch.back',
+};
+
+/**
+ * 2026-12-09 — "WHO IS WORKING?" on a shared phone left alone for 30 minutes (the owner's answer H7): the same sign-in, said as why
+ * the person before was signed out, and the hub's own sign-in as the way instead — nobody is on the floor to go back to.
+ */
+export const HUB_IDLE_WORDS: Partial<Record<MessageKey, MessageKey>> = {
+  ...HUB_SWITCH_WORDS,
+  'agent.staff.loginTitle': 'mdp.idle.title',
+  'agent.staff.loginLede': 'mdp.idle.lede',
+  'agent.staff.ownerInstead': 'mdp.staff.ownerInstead',
 };

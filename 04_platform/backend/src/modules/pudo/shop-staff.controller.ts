@@ -155,11 +155,16 @@ export class ShopStaffController {
     return { hubDid: actor.did, hand };
   }
 
-  /** Who did what on the hub's floor, newest first: the owner's own record. */
+  /**
+   * Who did what on the hub's floor, newest first: the owner's own record. 2026-12-09 — and its supervisors read the clerks' lines
+   * of it (the owner's answer H4); a clerk is refused by name inside, SeeBuyGet staff here as before.
+   */
   @Roles('mdp')
   @Get('hub/floor-log')
+  @AtTheCounter()
   floorLog(@Actor() actor: IntrospectionResult): CounterAct[] {
-    return this.staff.counterLog(ownerHubOf(actor));
+    ownerHubOf(actor); // SeeBuyGet staff, and any sign-in not a hub's, refused by name
+    return this.staff.floorLog(actor);
   }
 
   /** The shops — and hubs — I was added to, from my own sign-in, by phone and PIN. */

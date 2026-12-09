@@ -8,6 +8,7 @@ import { AGREED } from './agreed';
 import { aBus } from './a-bus';
 import { ToteService } from '../src/modules/pudo/tote.service';
 import { MdpService } from '../src/modules/pudo/mdp.service';
+import { HubCutOffSweeper } from '../src/modules/pudo/hub-cut-off.sweeper';
 import { FleetService } from '../src/modules/pudo/fleet.service';
 import { DriverService } from '../src/modules/pudo/driver.service';
 import { VehicleService } from '../src/modules/pudo/vehicle.service';
@@ -316,6 +317,33 @@ describe('out on time: cut-offs, opening hours, a load-out list, a short check-i
     await http().post(`/v1/sbg/totes/${code}/load`).set(operator).send({ driverBadgeId: bus }).expect(201);
     // A driver at its door is never turned away: dropped there, closed hours or not.
     await drop(hub, code);
+  });
+
+  it('2026-12-09 — an act on a hub’s floor lets go the bags held for that hub only; the minute’s sweep lets go the rest (the owner’s answer H1)', async () => {
+    const { weekday: tomorrow } = tomorrowInNairobi();
+    const openDay = WEEKDAYS[(WEEKDAYS.indexOf(tomorrow) + 1) % 7];
+    const week = Object.fromEntries(WEEKDAYS.map((d) => [d, d === openDay ? { open: '08:00', close: '09:00' } : null]));
+    const north = await aShop(`Each North ${tag}`, `EachNorth${tag}`);
+    const held = async (name: string) => {
+      const zone = `${name}Z${tag}`;
+      const hub = await aHub(`${name} Hub ${tag}`, [zone]);
+      const south = await aShop(`${name} South ${tag}`, zone);
+      await http().put(`/v1/sbg/mdps/${hub.mdpId}/contact`).set(hub.token).send({ openingHours: week }).expect(200);
+      const code = await aClosedBag(north, zone, [await aParcel(north, south)]);
+      expect(await bag(code)).toMatchObject({ waitsForRoom: { hubId: hub.mdpId, opensAt: expect.any(String) } });
+      return { hub, code, opensAt: Date.parse((await bag(code)).waitsForRoom.opensAt) };
+    };
+    const a = await held('EachA');
+    const b = await held('EachB');
+    expect(a.opensAt).toBe(b.opensAt);
+    // Both would be open now. Hub A's owner says its places again, at that moment: A's bag goes on, B's waits on — not asked.
+    const mdps = app.get(MdpService);
+    mdps.setSpace(a.hub.mdpId, { bagPlaces: 20, sortPerDay: 500 }, a.opensAt);
+    expect((await bag(a.code)).waitsForRoom).toBeUndefined();
+    expect((await bag(b.code)).waitsForRoom).toMatchObject({ hubId: b.hub.mdpId });
+    // The minute's sweep asks every bag held: B's goes on.
+    expect(app.get(HubCutOffSweeper).sweep(b.opensAt)).toContain(b.code);
+    expect((await bag(b.code)).waitsForRoom).toBeUndefined();
   });
 
   it('a vehicle is loaded by the driver’s pass and bag after bag, finished as a load-out list the hub reads and prints, and the driver confirms on their phone', async () => {
