@@ -567,6 +567,57 @@ describe('a vehicle’s upkeep, over the wire', () => {
     expect(after?.[0].badgeAwaited).toBeUndefined();
   });
 
+  /*
+   * 2026-12-09 (w4-console round 3) — CONFIRMED BY PHONE. When no badge could be read at the meeting, the fleet's own office says
+   * it was confirmed by phone: kept with when and who on the fleet's record, shown as its own kind of proof. Staff, the driver and
+   * another fleet are refused. The driver handing over sees "Read {taker}'s badge when you meet" on Home until it is settled.
+   */
+  it('the office confirms an unread hand-over by phone: kept with when and who, only by the fleet’s own office, and the driver’s Home line clears', async () => {
+    (app.get(RateLimitGuard) as unknown as { hits: Map<string, unknown> }).hits.clear();
+    const x = await aFleetDriver();
+    const other = await aFleetDriver();
+    await http().post(`/v1/sbg/fleet/drivers/${x.did}/start-session`).set(bearer(x.token)).send({ vehicleQr: stickerOf(x.truckId), pin: PIN }).expect(201);
+    const dispatch = app.get(DispatchService);
+    const load = dispatch.registerFreight({
+      description: 'Cement, 20 bags', pickupLocation: { lat: -1.3, lng: 36.85 }, pickupLabel: 'Bamburi depot', destLabel: 'Site 11', destLocation: { lat: -1.25, lng: 36.9 },
+      weightKg: 1000, packaging: 'palletised', postedByDid: other.fleetDid, postedByName: 'Wanjiku',
+      contract: { contractId: 'ctr_phone', fleetDid: x.fleetDid, fleetName: 'Check Fleet', shipperName: 'Wanjiku Builders' }, deliverOn: new Date().toISOString().slice(0, 10), orderRef: `PHONE-${digits()}`,
+    } as never);
+    dispatch.assign(load.freightId, x.did, { managerDid: x.fleetDid, name: 'Office' });
+    dispatch.pickupFreight(load.freightId, x.did, { confirmed: requiredLoadKeys(dispatch.requireFreightPublic(load.freightId)), securementPhotoId: app.get(MediaService).upload({ ownerDid: x.did, kind: 'securement', dataUrl: CONTENTS_PNG }).mediaId });
+    const id = (await http().post(`/v1/sbg/fleet/drivers/${x.did}/breakdown`).set(bearer(x.token)).send({ cause: 'engine', note: 'Head gasket' }).expect(201)).body.breakdownId as string;
+    const rescuer = await aDriverIn(x.fleetDid);
+    await http().post(`/v1/sbg/fleet/drivers/${rescuer.did}/start-session`).set(bearer(rescuer.token)).send({ vehicleQr: stickerOf(rescuer.truckId), pin: PIN }).expect(201);
+    await http().post(`/v1/sbg/vehicles/${x.truckId}/breakdowns/${id}/hand-over`).set(bearer(x.office)).send({ toDriverDid: rescuer.did }).expect(201);
+    // The driver handing over: their own list names who comes; nobody else reads it.
+    const waiting = `/v1/sbg/fleet/drivers/${x.did}/hand-over/waiting`;
+    expect((await http().get(waiting).set(bearer(x.token)).expect(200)).body).toEqual([expect.objectContaining({ breakdownId: id, takerName: 'Wanjiru', plate: x.plate })]);
+    await http().get(waiting).set(bearer(rescuer.token)).expect(403);
+    await http().get(waiting).set(bearer(operator)).expect(403);
+    type Listed = Array<{ breakdownId: string; handovers: Array<{ at: string; proof: string; badgeAwaited?: boolean; phonedAt?: string; phonedBy?: string }> }>;
+    const listed = async () => ((await http().get(`/v1/sbg/fleet/managers/${x.fleetDid}/breakdowns`).set(bearer(x.office)).expect(200)).body as Listed).find((b) => b.breakdownId === id)?.handovers;
+    const at = (await listed())![0].at;
+    const byPhone = `/v1/sbg/vehicles/${x.truckId}/breakdowns/${id}/hand-over/by-phone`;
+    // Another fleet, the driver, and staff: refused, nothing kept.
+    await http().post(byPhone).set(bearer(other.office)).send({ at }).expect(403);
+    await http().post(byPhone).set(bearer(x.token)).send({ at }).expect(403);
+    const staff = await http().post(byPhone).set(bearer(operator)).send({ at });
+    expect(staff.status).toBe(403);
+    expect(staff.body.message).toMatch(/staff/i);
+    expect((await listed())![0]).toMatchObject({ proof: 'office', badgeAwaited: true });
+    expect((await listed())![0].phonedAt).toBeUndefined();
+    // A moment the office made no hand-over at: refused by name.
+    const wrong = await http().post(byPhone).set(bearer(x.office)).send({ at: new Date(Date.parse(at) - 60_000).toISOString() });
+    expect(wrong.status).toBe(404);
+    expect(wrong.body.message).toBe('The office made no hand-over at that time on this breakdown');
+    // The fleet's own office: kept with when and who, its own kind of proof, and no longer awaited.
+    await http().post(byPhone).set(bearer(x.office)).send({ at }).expect(201);
+    const after = (await listed())![0];
+    expect(after).toMatchObject({ proof: 'office', phonedAt: expect.any(String), phonedBy: expect.any(String) });
+    expect(after.badgeAwaited).toBeUndefined();
+    expect((await http().get(waiting).set(bearer(x.token)).expect(200)).body).toEqual([]);
+  });
+
   it('is staff’s to read and never to change: every upkeep write refused, and the shift doors take no reading from them', async () => {
     const x = await aFleetDriver();
     const staff = bearer(operator);
@@ -587,6 +638,7 @@ describe('a vehicle’s upkeep, over the wire', () => {
       [`/v1/sbg/vehicles/${x.truckId}/breakdowns`, { cause: 'engine', note: 'x' }],
       [`/v1/sbg/vehicles/${x.truckId}/breakdowns/brk_x/resolve`, { outcome: 'back_on_road', note: 'x' }],
       [`/v1/sbg/vehicles/${x.truckId}/breakdowns/brk_x/hand-over`, { toDriverDid: x.did }],
+      [`/v1/sbg/vehicles/${x.truckId}/breakdowns/brk_x/hand-over/by-phone`, { at: new Date().toISOString() }],
       [`/v1/sbg/fleet/managers/${x.fleetDid}/care-settings`, { requireDailyCheck: true }],
       [`/v1/sbg/fleet/drivers/${x.did}/vehicle-check`, { vehicleId: x.truckId, answers: [] }],
       [`/v1/sbg/fleet/drivers/${x.did}/defects`, { vehicleId: x.truckId, item: 'body', note: 'dent', safe: true }],

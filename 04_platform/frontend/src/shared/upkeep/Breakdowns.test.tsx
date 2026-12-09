@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest';
+// @vitest-environment happy-dom
+import { describe, expect, it, vi } from 'vitest';
+import { render } from 'preact';
+import { act } from 'preact/test-utils';
 import { renderToString } from 'preact-render-to-string';
 import { formatDate, t } from '../i18n';
+import { tap, withText } from '../taps';
 import { OpenBreakdown } from './Breakdowns';
 import type { CareApi, VehicleCare } from './care';
 
@@ -56,5 +60,51 @@ describe('an office hand-over on the upkeep sheet: the badge read at the meeting
     expect(draw([handover({ badgeReadAt: READ })], ended)).toBe('');
     // Loads still with the driver it broke down under: the pill says that first.
     expect(draw([handover({ badgeAwaited: true })], { ...ended, stillAboard: ['ORD-2'] })).toContain(t('fleet.brk.pillWaiting'));
+  });
+});
+
+/*
+ * 2026-12-09 (w4-console round 3) — CONFIRMED BY PHONE: its own kind of proof beside a badge read, with who of the office said so
+ * and when; offered only to the fleet's own office, only on a hand-over that still waits for its read.
+ */
+describe('an office hand-over confirmed by phone', () => {
+  const PHONED = '2026-12-09T09:15:00.000Z';
+  it('says who of the office confirmed it by phone, and when — never that it waits, never that a badge was read', () => {
+    const phoned = draw([handover({ phonedAt: PHONED, phonedBy: 'Amina' })]);
+    expect(phoned).toContain(t('fleet.brk.phoned', { by: 'Amina', when: when(PHONED) }));
+    expect(phoned).not.toContain(t('fleet.brk.badgeNotRead', { who: 'Baraka O.' }));
+    expect(phoned).not.toContain(t('fleet.brk.byPhone'));
+  });
+
+  it('offered on a hand-over that waits for its read, to the office only; a read one offers nothing', () => {
+    expect(draw([handover({ badgeAwaited: true })])).toContain(t('fleet.brk.byPhone'));
+    expect(draw([handover({ badgeReadAt: READ })])).not.toContain(t('fleet.brk.byPhone'));
+    const staffView = renderToString(<OpenBreakdown care={care([handover({ badgeAwaited: true })])} api={{} as CareApi} act={async () => undefined} busy={false} office={false} />);
+    expect(staffView).toContain(t('fleet.brk.badgeNotRead', { who: 'Baraka O.' }));
+    expect(staffView).not.toContain(t('fleet.brk.byPhone'));
+  });
+
+  it('tapped: asked once more, then "Yes" says it for that hand-over’s own moment; cancel says nothing', async () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const handOverByPhone = vi.fn(async () => ({ data: {}, error: null }));
+    const api = { handOverByPhone } as unknown as CareApi;
+    const act2 = async (fn: () => Promise<unknown>) => void (await fn());
+    const LATER = '2026-12-09T09:00:00.000Z';
+    try {
+      await act(async () => render(<OpenBreakdown care={care([handover({ badgeAwaited: true }), handover({ at: LATER, toDriverName: 'Chebet W.', badgeAwaited: true })])} api={api} act={act2 as never} busy={false} />, host));
+      // Two waiting: each offered with its driver's name.
+      await tap(withText(host, 'button', `${t('fleet.brk.byPhone')} · Chebet W.`));
+      expect(host.textContent).toContain(t('fleet.brk.byPhoneHint'));
+      await tap(withText(host, 'button', t('fleet.care.cancel')));
+      expect(handOverByPhone).not.toHaveBeenCalled();
+      expect(host.textContent).not.toContain(t('fleet.brk.byPhoneHint'));
+      await tap(withText(host, 'button', `${t('fleet.brk.byPhone')} · Chebet W.`));
+      await tap(withText(host, 'button', t('fleet.brk.byPhoneYes')));
+      expect(handOverByPhone).toHaveBeenCalledWith('veh_1', 'brk_1', LATER);
+    } finally {
+      await act(async () => render(null, host));
+      host.remove();
+    }
   });
 });

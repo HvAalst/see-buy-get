@@ -99,6 +99,11 @@ export class VehicleHandOverDto {
   @IsString() @MaxLength(80) toDriverDid!: string;
 }
 
+/** 2026-12-09 — the office's word that an office hand-over was confirmed by phone: which one, by the moment the breakdown lists it at. */
+export class HandOverByPhoneDto {
+  @IsDateString() at!: string;
+}
+
 /** How a breakdown ended: back on the road, or into the workshop (until a day, or until put back) — with what was done. */
 export class ResolveBreakdownDto {
   @IsIn(['back_on_road', 'workshop']) outcome!: 'back_on_road' | 'workshop';

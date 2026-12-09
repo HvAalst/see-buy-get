@@ -19,7 +19,16 @@ export function OpenBreakdown({ care, api, act, busy, office = true }: { care: V
   const [untilDay, setUntilDay] = useState('');
   const [takers, setTakers] = useState<BreakdownTaker[] | null>(null);
   const [error, setError] = useState<unknown>(null);
+  // 2026-12-09 (round 3) — the office hand-over (by its moment) the office is saying was confirmed by phone: asked once more first.
+  const [phoning, setPhoning] = useState<string | null>(null);
   if (!open) return null;
+  const byPhone = (at: string) =>
+    act(async () => {
+      const r = await api.handOverByPhone(care.vehicleId, open.breakdownId, at);
+      if (!r.error) setPhoning(null);
+      return r;
+    });
+  const waiting = office ? open.handovers.filter((h) => h.badgeAwaited) : [];
   const findTakers = async () => {
     setError(null);
     const r = await api.takers(care.vehicleId, open.breakdownId);
@@ -65,7 +74,10 @@ export function OpenBreakdown({ care, api, act, busy, office = true }: { care: V
                   Each office hand-over keeps its own meeting; the server says which still waits for a read (badgeAwaited). */}
               {h.badgeReadAt
                 ? ` · ${t('fleet.brk.badgeRead', { when: formatDate(h.badgeReadAt, { dateStyle: 'medium', timeStyle: 'short' }) })}`
-                : h.badgeAwaited
+                : h.phonedAt
+                  ? // 2026-12-09 (round 3) — confirmed by phone: its own kind of proof, with who of the office said so and when.
+                    ` · ${t('fleet.brk.phoned', { by: h.phonedBy ?? '', when: formatDate(h.phonedAt, { dateStyle: 'medium', timeStyle: 'short' }) })}`
+                  : h.badgeAwaited
                   ? ` · ${t('fleet.brk.badgeNotRead', { who: h.toDriverName })}`
                   : null}
             </span>
@@ -81,6 +93,27 @@ export function OpenBreakdown({ care, api, act, busy, office = true }: { care: V
       </div>
       {open.location ? <PlaceMap pins={[{ id: open.breakdownId, label: care.plate, point: open.location, tone: 'warn' }]} label={t('fleet.brk.mapAria', { plate: care.plate })} /> : null}
       {error ? <ErrorNote error={error as never} showDetail /> : null}
+      {/* 2026-12-09 (w4-console round 3) — CONFIRMED BY PHONE: the office rang both drivers and they say the loads changed hands,
+          though no badge was read. A manual word that leaves a trail — who of the office said so, and when — asked once more first. */}
+      {waiting.map((h) =>
+        phoning === h.at ? (
+          <div key={h.at} data-by-phone={h.at}>
+            <p class="hint">{t('fleet.brk.byPhoneHint')}</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <Button full={false} chevron={false} busy={busy} disabled={busy} onClick={() => void byPhone(h.at)}>
+                {t('fleet.brk.byPhoneYes')}
+              </Button>
+              <Button variant="link" full={false} onClick={() => setPhoning(null)}>
+                {t('fleet.care.cancel')}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <Button key={h.at} variant="link" full={false} onClick={() => setPhoning(h.at)}>
+            {waiting.length > 1 ? `${t('fleet.brk.byPhone')} · ${h.toDriverName}` : t('fleet.brk.byPhone')}
+          </Button>
+        ),
+      )}
       {/* ITS LOADS, to another of the fleet's vehicles: usually the drivers do it between them, with the code; the office when they cannot. */}
       {open.stillAboard.length && office ? (
         takers ? (

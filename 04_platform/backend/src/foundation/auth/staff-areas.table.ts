@@ -422,6 +422,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/fleet/drivers': 'vetting',
   'GET sbg/fleet/drivers/:did': 'any',
   'GET sbg/fleet/drivers/:did/breakdowns': 'support',
+  // 2026-12-09 — the office hand-overs waiting for this driver to read a badge, for their Home line: the driver's own sign-in only.
+  'GET sbg/fleet/drivers/:did/hand-over/waiting': 'none',
   'GET sbg/fleet/drivers/:did/claims': 'support',
   'GET sbg/fleet/drivers/:did/bags/:code/shops-near': 'none',
   'POST sbg/fleet/drivers/:did/bags/:code/shop-choice': 'none',
@@ -1419,6 +1421,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/vehicles/:id/back-on-road': 'none',
   'POST sbg/vehicles/:id/breakdowns': 'none',
   'POST sbg/vehicles/:id/breakdowns/:breakdownId/hand-over': 'none',
+  // 2026-12-09 — an office hand-over confirmed by phone: the fleet's own office keeps its record; staff never (w4-console round 3).
+  'POST sbg/vehicles/:id/breakdowns/:breakdownId/hand-over/by-phone': 'none',
   'POST sbg/vehicles/:id/breakdowns/:breakdownId/resolve': 'none',
   'POST sbg/vehicles/:id/defects': 'none',
   'POST sbg/vehicles/:id/defects/:defectId/decide': 'none',

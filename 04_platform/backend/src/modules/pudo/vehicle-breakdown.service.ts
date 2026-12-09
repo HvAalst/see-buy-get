@@ -80,11 +80,14 @@ export interface TakersBadge {
  * (w4-console 1). A record from before the vehicle and the loads were kept has neither.
  *
  * 2026-12-09 (w4-console gap 3) — ONE RECORD PER HAND-OVER, kept under `breakdownId|at`: a second office hand-over on the same
- * breakdown no longer replaces the first, so each is read, escalated and shown on its own. A record kept under the breakdown
- * alone (made before) names no breakdown: its key is the breakdown.
+ * breakdown no longer replaces the first, so each is read, escalated and shown on its own.
+ *
+ * 2026-12-09 (w4-console round 3) — found by breakdown and by the driver handing over through indexes, never by reading them all;
+ * CONFIRMED BY PHONE (`phoned`) when the fleet's office says so, as its own kind of proof; and archived 60 days after it was
+ * closed (meetingClosedAt). Production starts from zero, so every record names its breakdown: none kept the earlier way is read.
  */
-interface OfficeMeeting {
-  breakdownId?: string;
+export interface OfficeMeeting {
+  breakdownId: string;
   giverDid: string;
   takerDid: string;
   takerName: string;
@@ -95,7 +98,26 @@ interface OfficeMeeting {
   loads?: string[];
   /** Looked at once HANDOVER_UNCONFIRMED_H after it: whether the office was told — once, whatever comes after. */
   looked?: { at: string; told: boolean };
+  /**
+   * 2026-12-09 (w4-console round 3) — the fleet's office said it was confirmed by phone (a manual word that leaves a trail): when,
+   * and which of its members — the fleet's own record. Never staff: they are refused at the door.
+   */
+  phoned?: { at: string; by: string; byDid?: string };
 }
+
+/**
+ * 2026-12-09 (w4-console round 3) — WHEN AN OFFICE HAND-OVER'S RECORD IS CLOSED, for the archive (as parcels, loads and notices are,
+ * GLOS_ARCHIVE_DAYS after): its badge read at the meeting, its confirmation by phone, or the look two hours on that found its loads
+ * moved on (they met). One still waiting — or told and still waiting — stays in memory, where the sheet and the sweep read it.
+ */
+export function meetingClosedAt(m: Pick<OfficeMeeting, 'readAt' | 'phoned' | 'looked'>): number | undefined {
+  const at = m.readAt ?? m.phoned?.at ?? (m.looked && !m.looked.told ? m.looked.at : undefined);
+  const t = at ? Date.parse(at) : NaN;
+  return Number.isFinite(t) ? t : undefined;
+}
+
+/** 2026-12-09 — the key an office hand-over's record is kept under: its breakdown and its moment (gap 3). */
+const meetingKey = (m: Pick<OfficeMeeting, 'breakdownId' | 'at'>): string => `${m.breakdownId}|${m.at}`;
 
 /** 2026-12-09 — an office hand-over not confirmed at the meeting two hours on, for the office's bell (NotificationDispatcher). */
 export interface HandoverUnconfirmed {
@@ -223,6 +245,11 @@ export class VehicleBreakdownService {
    * the driver handing over read the badge of the one the office named. Shown on the hand-over the breakdown lists (badgeReadAt).
    */
   private readonly officeMeetings = new PersistentMap<string, OfficeMeeting>('breakdown-office-meetings');
+  // 2026-12-09 (w4-console round 3) — by breakdown (its sheet, the office's list) and by the driver handing over (their badge read,
+  // their Home line); declared before the archive, as the scaling plan asks, so an archived record is found under them.
+  private readonly meetingsOfBreakdown = this.officeMeetings.indexBy('breakdown', (m) => m.breakdownId);
+  private readonly meetingsOfGiver = this.officeMeetings.indexBy('giver', (m) => m.giverDid);
+  private readonly meetingsArchiving = this.officeMeetings.archiveWhen(meetingClosedAt);
 
   constructor(
     private readonly vehicles: VehicleService,
@@ -502,14 +529,17 @@ export class VehicleBreakdownService {
     return { ...who, readAt: at };
   }
 
-  /** 2026-12-09 — this driver's latest office hand-over whose hand at the meeting is not read yet; to `takerDid`, where named. */
+  /**
+   * 2026-12-09 — this driver's latest office hand-over whose hand at the meeting is not read yet — nor confirmed by phone (round 3);
+   * to `takerDid`, where named. Read by the index of who hands over, never by reading them all.
+   */
   private meetingOf(giverDid: string, takerDid?: string): { id: string; m: OfficeMeeting } | undefined {
-    let found: { id: string; m: OfficeMeeting } | undefined;
-    for (const [id, m] of this.officeMeetings.entries()) {
-      if (m.giverDid !== giverDid || m.readAt || (takerDid && m.takerDid !== takerDid)) continue;
-      if (!found || m.at > found.m.at) found = { id, m };
+    let found: OfficeMeeting | undefined;
+    for (const m of this.meetingsOfGiver.of(giverDid)) {
+      if (m.readAt || m.phoned || (takerDid && m.takerDid !== takerDid)) continue;
+      if (!found || m.at > found.at) found = m;
     }
-    return found;
+    return found ? { id: meetingKey(found), m: found } : undefined;
   }
 
   /**
@@ -567,21 +597,51 @@ export class VehicleBreakdownService {
     // Which vehicle and loads, so two hours on it can be said whether they are still waiting with that driver (w4-console 1).
     // 2026-12-09 (gap 3) — one record per hand-over, under the breakdown and its moment: a second never replaces the first.
     const at = new Date(now).toISOString();
-    if (b.driverDid) this.officeMeetings.set(`${b.breakdownId}|${at}`, { breakdownId: b.breakdownId, giverDid: b.driverDid, takerDid: plan.taker.did, takerName: plan.taker.displayName, at, toVehicleId: plan.to.vehicleId, loads: plan.loads.map((l) => `${l.kind}:${l.id}`) });
+    if (b.driverDid) this.officeMeetings.set(meetingKey({ breakdownId: b.breakdownId, at }), { breakdownId: b.breakdownId, giverDid: b.driverDid, takerDid: plan.taker.did, takerName: plan.taker.displayName, at, toVehicleId: plan.to.vehicleId, loads: plan.loads.map((l) => `${l.kind}:${l.id}`) });
     return result;
   }
 
-  /** 2026-12-09 (gap 3) — the office hand-overs of one breakdown: kept under `breakdownId|at`, or (before) under the breakdown alone. */
+  /** 2026-12-09 (gap 3; round 3) — the office hand-overs of one breakdown, by its index: never every record read for each. */
   private meetingsOf(breakdownId: string): OfficeMeeting[] {
-    return [...this.officeMeetings.entries()].filter(([id, m]) => (m.breakdownId ?? id) === breakdownId).map(([, m]) => m);
+    return this.meetingsOfBreakdown.of(breakdownId);
   }
 
   /**
-   * 2026-12-09 (gap 2) — AN OFFICE HAND-OVER STILL WAITING FOR THE HAND AT THE MEETING: no badge read, and every load it moved still
-   * with the driver it went to. A load delivered or handed on since means they met (as for the bell): no longer waiting.
+   * 2026-12-09 (gap 2) — AN OFFICE HAND-OVER STILL WAITING FOR THE HAND AT THE MEETING: no badge read, nor confirmed by phone (round
+   * 3), and every load it moved still with the driver it went to. A load delivered or handed on since means they met (as for the
+   * bell): no longer waiting.
    */
   private awaited(m: OfficeMeeting, b: VehicleBreakdown): boolean {
-    return !m.readAt && this.stillWaiting(m, b);
+    return !m.readAt && !m.phoned && this.stillWaiting(m, b);
+  }
+
+  /**
+   * 2026-12-09 (w4-console round 3) — CONFIRMED BY PHONE (settled by common practice: a manual override that leaves a trail). The
+   * fleet's office rang the two drivers and they say the loads changed hands, though no badge was read at the meeting — the driver
+   * handing over unreachable, or the read forgotten. Kept on that hand-over with when and which of the fleet's members said so, its
+   * own kind of proof beside a badge read; from then nothing waits on it: not the sheet, not the bell, not the driver's Home line.
+   * Only the fleet's own office says it (the door refuses staff by name). Said once: a read, or an earlier word, stands.
+   */
+  confirmHandOverByPhone(vehicleId: string, breakdownId: string, at: string, by: { name: string; did?: string }, now: number = Date.now()): void {
+    const b = this.find(vehicleId, breakdownId);
+    const m = this.meetingsOf(b.breakdownId).find((x) => Date.parse(x.at) === Date.parse(at));
+    if (!m) throw refused('NOT_FOUND', said('refuse.breakdown.noSuchOfficeHandOver'), { field: 'at' });
+    if (m.readAt || m.phoned) return;
+    this.officeMeetings.set(meetingKey(m), { ...m, phoned: { at: new Date(now).toISOString(), by: by.name, ...(by.did ? { byDid: by.did } : {}) } });
+  }
+
+  /**
+   * 2026-12-09 (w4-console round 3) — THE OFFICE HAND-OVERS WAITING FOR THIS DRIVER to read the other driver's badge when they meet,
+   * for the line on their Home screen: who, from which vehicle, since when. Read by the index of who hands over.
+   */
+  waitingReadsOf(giverDid: string): Array<{ breakdownId: string; takerName: string; plate: string; at: string }> {
+    const waiting: Array<{ breakdownId: string; takerName: string; plate: string; at: string }> = [];
+    for (const m of this.meetingsOfGiver.of(giverDid)) {
+      const b = this.breakdowns.get(m.breakdownId);
+      const v = b ? this.vehicleOrNone(b.vehicleId) : undefined;
+      if (b && v && this.awaited(m, b)) waiting.push({ breakdownId: m.breakdownId, takerName: m.takerName, plate: v.plate, at: m.at });
+    }
+    return waiting.sort((x, y) => y.at.localeCompare(x.at));
   }
 
   /**
@@ -595,10 +655,10 @@ export class VehicleBreakdownService {
   tellUnconfirmedHandovers(now: number = Date.now()): HandoverUnconfirmed[] {
     const told: HandoverUnconfirmed[] = [];
     for (const [id, m] of [...this.officeMeetings.entries()]) {
-      if (m.readAt || m.looked) continue;
+      if (m.readAt || m.phoned || m.looked) continue;
       const at = Date.parse(m.at);
       if (!Number.isFinite(at) || now - at < HANDOVER_UNCONFIRMED_H * 3_600_000) continue;
-      const breakdownId = m.breakdownId ?? id;
+      const breakdownId = m.breakdownId;
       const b = this.breakdowns.get(breakdownId);
       const v = b ? this.vehicleOrNone(b.vehicleId) : undefined;
       const waiting = b && v ? this.stillWaiting(m, b) : false;
@@ -818,6 +878,8 @@ export class VehicleBreakdownService {
       const met = h.proof === 'office' ? meetings.get(h.at) : undefined;
       if (!met) return h;
       if (met.readAt) return { ...h, badgeReadAt: met.readAt };
+      // 2026-12-09 (round 3) — confirmed by phone: its own kind of proof, with when and which of the fleet's members said so.
+      if (met.phoned) return { ...h, phonedAt: met.phoned.at, phonedBy: met.phoned.by };
       return this.awaited(met, b) ? { ...h, badgeAwaited: true } : h;
     });
   }

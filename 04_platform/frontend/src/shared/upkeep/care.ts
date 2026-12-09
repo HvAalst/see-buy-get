@@ -56,6 +56,9 @@ export function careApi(sbg: SbgClient) {
       sbg.request((c) => c.GET('/v1/sbg/vehicles/{id}/breakdowns/{breakdownId}/takers', { params: { path: { id: vehicleId, breakdownId } } })) as never,
     handOver: (vehicleId: string, breakdownId: string, toDriverDid: string): Promise<Result<VehicleCare>> =>
       sbg.request((c) => c.POST('/v1/sbg/vehicles/{id}/breakdowns/{breakdownId}/hand-over', { params: { path: { id: vehicleId, breakdownId } }, body: { toDriverDid } })) as never,
+    /** 2026-12-09 — the office's word that an office hand-over was confirmed by phone (its moment names it). */
+    handOverByPhone: (vehicleId: string, breakdownId: string, at: string): Promise<Result<VehicleCare>> =>
+      sbg.request((c) => c.POST('/v1/sbg/vehicles/{id}/breakdowns/{breakdownId}/hand-over/by-phone', { params: { path: { id: vehicleId, breakdownId } }, body: { at } })) as never,
     /** The fleet's vehicles broken down now. */
     fleetBreakdowns: (fleetDid: string): Promise<Result<VehicleBreakdown[]>> => sbg.request((c) => c.GET('/v1/sbg/fleet/managers/{did}/breakdowns', { params: { path: { did: fleetDid } } })) as never,
   };

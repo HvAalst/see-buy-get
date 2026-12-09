@@ -49209,6 +49209,89 @@
         ]
       }
     },
+    "/v1/sbg/vehicles/{id}/breakdowns/{breakdownId}/hand-over/by-phone": {
+      "post": {
+        "operationId": "VehicleCare.handOverByPhone",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "breakdownId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandOverByPhoneDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleCareView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-09 — An office hand-over the fleet's office confirmed by phone, its badge not read at the meeting: kept on that hand-over\nwith when and which of the fleet's members said so. The fleet's own office only: staff are refused by name.",
+        "tags": [
+          "VehicleCare"
+        ]
+      }
+    },
+    "/v1/sbg/fleet/drivers/{did}/hand-over/waiting": {
+      "get": {
+        "operationId": "VehicleCare.handOversWaiting",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HandOverWaiting"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "The office hand-overs waiting for this driver to read the other driver's badge when they meet: the driver's own, for their Home.",
+        "tags": [
+          "VehicleCare"
+        ]
+      }
+    },
     "/v1/sbg/fleet/managers/{did}/breakdowns": {
       "get": {
         "operationId": "VehicleCare.fleetBreakdowns",
@@ -110035,6 +110118,13 @@
             "type": "boolean",
             "description": "2026-12-09 (w4-console gap 2) — an office's, not read at the meeting yet, with every load it moved still with the driver it went\nto: the breakdown stays on the office's screen until it is read or the loads move on. Absent: read, moved on, or a code's."
           },
+          "phonedAt": {
+            "type": "string",
+            "description": "2026-12-09 (w4-console round 3) — an office's, CONFIRMED BY PHONE instead of a badge read: when the fleet's office said so, and\nwhich of its members — its own record, never staff. Its own kind of proof, shown beside a badge read; absent: not so confirmed."
+          },
+          "phonedBy": {
+            "type": "string"
+          },
           "at": {
             "type": "string"
           },
@@ -110728,6 +110818,43 @@
         },
         "required": [
           "toDriverDid"
+        ]
+      },
+      "HandOverByPhoneDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at"
+        ]
+      },
+      "HandOverWaiting": {
+        "type": "object",
+        "properties": {
+          "breakdownId": {
+            "type": "string"
+          },
+          "takerName": {
+            "type": "string",
+            "description": "The driver the office moved the loads to, whose badge is to be read."
+          },
+          "plate": {
+            "type": "string",
+            "description": "The vehicle that broke down."
+          },
+          "at": {
+            "type": "string",
+            "description": "When the office moved them."
+          }
+        },
+        "required": [
+          "breakdownId",
+          "takerName",
+          "plate",
+          "at"
         ]
       },
       "CheckItemView": {

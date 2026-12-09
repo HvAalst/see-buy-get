@@ -57,7 +57,7 @@ import { FleetPlanService } from './fleet-plan.service';
 import { ROUTER as ROUTER_TOKEN, type Router } from './router';
 import { clockAt } from './fleet-clock';
 import { CHECKLIST, VehicleCareService } from './vehicle-care.service';
-import { VehicleBreakdownService } from './vehicle-breakdown.service';
+import { VehicleBreakdownService, meetingClosedAt } from './vehicle-breakdown.service';
 import { ConsignmentNoteService } from './consignment-note.service';
 import { DepartureNoteService } from './departure-note.service';
 import { requiredLoadKeys, requiredUnloadKeys } from './heavy-cargo';
@@ -1035,20 +1035,74 @@ describe('a vehicle’s upkeep', () => {
           expect(unconfirmed.map((x) => x.takerName)).toEqual([chebet.displayName]);
         });
 
-        it('reads a meeting kept before, under the breakdown alone: awaited, told and read as one', () => {
-          const { truck: v, amos, b, baraka } = brokenWithLoads('KVC 957T', 'KVC 958T');
+        /*
+         * 2026-12-09 (w4-console round 3; common practice: a manual override that leaves a trail) — CONFIRMED BY PHONE. The fleet's
+         * office rang both drivers: kept on that hand-over with when and which of its members said so, its own kind of proof; from
+         * then nothing waits on it — not the sheet, the office's list, the bell, the driver's badge read or their Home line.
+         */
+        it('confirmed by phone: kept with when and who of the office, its own proof; nothing waits on it after, and it is said once', async () => {
+          const { f, truck: v, amos, b, baraka } = brokenWithLoads('KVC 940T', 'KVC 941T');
           const t0 = Date.now();
           breakdowns.handOverByOffice(v.vehicleId, b.breakdownId, baraka.did, 'Amina', t0);
-          // As it was kept before 2026-12-09's change: one record per breakdown, its key the breakdown, no `breakdownId` in it.
-          const store = (breakdowns as unknown as { officeMeetings: { entries(): Iterable<[string, Record<string, unknown>]>; set(k: string, v: unknown): void; delete(k: string): void } }).officeMeetings;
-          const [[key, kept]] = [...store.entries()].filter(([k]) => k.startsWith(b.breakdownId));
-          store.delete(key);
-          const { breakdownId: _gone, ...legacy } = kept;
-          store.set(b.breakdownId, legacy);
-          expect(breakdowns.of(v.vehicleId, t0)[0].handovers[0].badgeAwaited).toBe(true);
-          expect(breakdowns.tellUnconfirmedHandovers(t0 + 2 * H).map((x) => x.breakdownId)).toEqual([b.breakdownId]);
-          readBy(amos, baraka, t0 + 3 * H);
-          expect(breakdowns.of(v.vehicleId, t0)[0].handovers[0].badgeReadAt).toBe(new Date(t0 + 3 * H).toISOString());
+          breakdowns.resolve(v.vehicleId, b.breakdownId, 'back_on_road', 'New gasket', 'Amina', t0 + 10 * 60_000);
+          expect(breakdowns.waitingReadsOf(amos.did)).toEqual([{ breakdownId: b.breakdownId, takerName: baraka.displayName, plate: 'KVC 940T', at: new Date(t0).toISOString() }]);
+          // Which hand-over is named by its moment: another moment is no hand-over of the office's.
+          expect(() => breakdowns.confirmHandOverByPhone(v.vehicleId, b.breakdownId, new Date(t0 + 1000).toISOString(), { name: 'Wanjiku' })).toThrow('The office made no hand-over at that time on this breakdown');
+          breakdowns.confirmHandOverByPhone(v.vehicleId, b.breakdownId, new Date(t0).toISOString(), { name: 'Wanjiku', did: f.did }, t0 + H);
+          const h = breakdowns.of(v.vehicleId, t0 + H)[0].handovers[0];
+          expect(h).toMatchObject({ proof: 'office', phonedAt: new Date(t0 + H).toISOString(), phonedBy: 'Wanjiku' });
+          expect(h.badgeAwaited).toBeUndefined();
+          expect(h.badgeReadAt).toBeUndefined();
+          // Nothing waits on it: the office's list, the bell two hours on, the driver's Home line, the driver's badge read.
+          expect(breakdowns.openForFleet(f.did)).toEqual([]);
+          expect(breakdowns.tellUnconfirmedHandovers(t0 + 3 * H)).toEqual([]);
+          await Promise.resolve();
+          expect(unconfirmed).toEqual([]);
+          expect(breakdowns.waitingReadsOf(amos.did)).toEqual([]);
+          expect(() => readBy(amos, baraka, t0 + 3 * H)).toThrow('Nothing you carry waits to be handed over');
+          // Said once: a second word keeps the first.
+          breakdowns.confirmHandOverByPhone(v.vehicleId, b.breakdownId, new Date(t0).toISOString(), { name: 'Otieno' }, t0 + 4 * H);
+          expect(breakdowns.of(v.vehicleId, t0 + H)[0].handovers[0]).toMatchObject({ phonedAt: new Date(t0 + H).toISOString(), phonedBy: 'Wanjiku' });
+        });
+
+        it('a badge read stands: confirmed by phone after it changes nothing, and the read is what is shown', () => {
+          const { truck: v, amos, b, baraka } = brokenWithLoads('KVC 942T', 'KVC 943T');
+          const t0 = Date.now();
+          breakdowns.handOverByOffice(v.vehicleId, b.breakdownId, baraka.did, 'Amina', t0);
+          readBy(amos, baraka, t0 + 60_000);
+          breakdowns.confirmHandOverByPhone(v.vehicleId, b.breakdownId, new Date(t0).toISOString(), { name: 'Wanjiku' }, t0 + H);
+          const h = breakdowns.of(v.vehicleId, t0)[0].handovers[0];
+          expect(h.badgeReadAt).toBe(new Date(t0 + 60_000).toISOString());
+          expect(h.phonedAt).toBeUndefined();
+          // Nor is a word by phone kept beside it, on the fleet's record.
+          expect((breakdowns as unknown as { meetingsOf(id: string): Array<{ phoned?: unknown }> }).meetingsOf(b.breakdownId)[0].phoned).toBeUndefined();
+          expect(() => breakdowns.confirmHandOverByPhone(v.vehicleId, 'brk_none', new Date(t0).toISOString(), { name: 'Wanjiku' })).toThrow('No such breakdown on this vehicle');
+        });
+
+        /** 2026-12-09 (round 3) — the driver's Home line: each office hand-over waiting for their read, until it is read or the loads move on. */
+        it('lists for the driver handing over each hand-over waiting for their read — none once read, or once a load it moved was delivered', () => {
+          const { truck: v, amos, b, baraka, aboard } = brokenWithLoads('KVC 944T', 'KVC 945T');
+          const t0 = Date.now();
+          expect(breakdowns.waitingReadsOf(amos.did)).toEqual([]);
+          breakdowns.handOverByOffice(v.vehicleId, b.breakdownId, baraka.did, 'Amina', t0);
+          expect(breakdowns.waitingReadsOf(amos.did).map((w) => w.takerName)).toEqual([baraka.displayName]);
+          // Only the driver handing over: never the one taking over.
+          expect(breakdowns.waitingReadsOf(baraka.did)).toEqual([]);
+          dispatch.deliverFreight(aboard.freightId, baraka.did, { confirmed: requiredUnloadKeys(), receiverName: 'Site foreman', podPhotoId: photoBy(baraka.did) });
+          expect(breakdowns.waitingReadsOf(amos.did)).toEqual([]);
+        });
+
+        /*
+         * 2026-12-09 (round 3; as the scaling plan does for parcels, loads and notices) — WHEN A MEETING'S RECORD IS CLOSED, for the
+         * archive 60 days on: read, confirmed by phone, or found moved on two hours after. One waiting — or told and waiting — is not.
+         */
+        it('closes a meeting’s record when read, confirmed by phone or found moved on; one still waiting stays open', () => {
+          const at = '2026-12-09T08:00:00.000Z';
+          expect(meetingClosedAt({ readAt: at })).toBe(Date.parse(at));
+          expect(meetingClosedAt({ phoned: { at, by: 'Wanjiku' } })).toBe(Date.parse(at));
+          expect(meetingClosedAt({ looked: { at, told: false } })).toBe(Date.parse(at));
+          expect(meetingClosedAt({ looked: { at, told: true } })).toBeUndefined();
+          expect(meetingClosedAt({})).toBeUndefined();
         });
       });
 

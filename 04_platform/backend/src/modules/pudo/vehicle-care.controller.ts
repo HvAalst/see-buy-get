@@ -10,8 +10,8 @@ import { DriverService } from './driver.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { VehicleService } from './vehicle.service';
 import { VehicleCareService } from './vehicle-care.service';
-import { CareSettingsDto, CheckSheetQueryDto, DecideDefectDto, VehicleHandOverDto, RecordReadingDto, VehicleEnergyDto, ReportBreakdownDto, ReportDefectDto, ResolveBreakdownDto, ServicePlanDto, ServiceRecordDto, TakeOffRoadDto, TakeOverDto, HandOverReadDto, VehicleCheckDto } from './vehicle-care.dto';
-import { BreakdownTaker, BreakdownToTakeOver, CareSettings, CheckResult, CheckSheet, TakeOverResult, TakersBadgeView, VehicleBreakdown, VehicleCareView, VehicleDefect } from './vehicle-care.types';
+import { CareSettingsDto, CheckSheetQueryDto, DecideDefectDto, HandOverByPhoneDto, VehicleHandOverDto, RecordReadingDto, VehicleEnergyDto, ReportBreakdownDto, ReportDefectDto, ResolveBreakdownDto, ServicePlanDto, ServiceRecordDto, TakeOffRoadDto, TakeOverDto, HandOverReadDto, VehicleCheckDto } from './vehicle-care.dto';
+import { BreakdownTaker, BreakdownToTakeOver, CareSettings, CheckResult, CheckSheet, HandOverWaiting, TakeOverResult, TakersBadgeView, VehicleBreakdown, VehicleCareView, VehicleDefect } from './vehicle-care.types';
 import { VehicleBreakdownService } from './vehicle-breakdown.service';
 import { FleetService } from './fleet.service';
 import { refused } from './notice-words/refuse';
@@ -203,6 +203,27 @@ export class VehicleCareController {
     return this.care.view(id, Date.now(), sayWhyFor(req));
   }
 
+  /**
+   * 2026-12-09 — An office hand-over the fleet's office confirmed by phone, its badge not read at the meeting: kept on that hand-over
+   * with when and which of the fleet's members said so. The fleet's own office only: staff are refused by name.
+   */
+  @Roles('fleet_manager')
+  @Post('vehicles/:id/breakdowns/:breakdownId/hand-over/by-phone')
+  handOverByPhone(@Param('id') id: string, @Param('breakdownId') breakdownId: string, @Body() dto: HandOverByPhoneDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn): VehicleCareView {
+    const by = this.fleetOfficeOf(id, actor);
+    this.breakdowns.confirmHandOverByPhone(id, breakdownId, dto.at, { name: by, ...(actingDid(actor) ? { did: actingDid(actor) } : {}) });
+    return this.care.view(id, Date.now(), sayWhyFor(req));
+  }
+
+  /** The office hand-overs waiting for this driver to read the other driver's badge when they meet: the driver's own, for their Home. */
+  @Roles('driver')
+  @Get('fleet/drivers/:did/hand-over/waiting')
+  @Header('Cache-Control', 'private, no-store')
+  handOversWaiting(@Param('did') did: string, @Actor() actor: IntrospectionResult): HandOverWaiting[] {
+    this.driverActs(did, actor);
+    return this.breakdowns.waitingReadsOf(did);
+  }
+
   /** A fleet's vehicles broken down now: its office's and staff's to read. */
   @Roles('fleet_manager', 'operator')
   @Get('fleet/managers/:did/breakdowns')
@@ -318,6 +339,17 @@ export class VehicleCareController {
     if (actor?.role === 'operator') throw refused('FORBIDDEN', STAFF_READ_ONLY);
     if (actor?.role === 'fleet_manager' && v.managerDid && actingTenant(actor) === v.managerDid) return actor.actorName || this.managers.get(v.managerDid).companyName;
     if (actor?.role === 'driver' && v.ownerDriverDid && actor.did === v.ownerDriverDid) return this.drivers.get(actor.did).displayName;
+    throw refused('FORBIDDEN', said('refuse.vehicleCareDoor.thisVehicleIsNotYours'));
+  }
+
+  /**
+   * 2026-12-09 — the fleet's own office, for a fleet's vehicle — and the name its word is signed with. Staff: refused by name. An
+   * owner-driver's own vehicle has no office, and nobody else's is theirs.
+   */
+  private fleetOfficeOf(vehicleId: string, actor: IntrospectionResult): string {
+    const v = this.vehicles.get(vehicleId); // 404 if unknown
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', STAFF_READ_ONLY);
+    if (actor?.role === 'fleet_manager' && v.managerDid && actingTenant(actor) === v.managerDid) return actor.actorName || this.managers.get(v.managerDid).companyName;
     throw refused('FORBIDDEN', said('refuse.vehicleCareDoor.thisVehicleIsNotYours'));
   }
 

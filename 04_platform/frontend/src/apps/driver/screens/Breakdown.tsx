@@ -11,6 +11,7 @@ export type BreakdownView = components['schemas']['VehicleBreakdown'];
 export type TakeOverView = components['schemas']['BreakdownToTakeOver'];
 export type TakenOverView = components['schemas']['TakeOverResult'];
 export type TakersBadgeView = components['schemas']['TakersBadgeView'];
+export type HandOverWaitingView = components['schemas']['HandOverWaiting'];
 /** This driver's own badge as the phone shows it (logic.ts badgeToShow): the pass and its QR code's text. */
 export type OwnBadge = { pass: string; qr: string } | null;
 type Cause = BreakdownView['cause'];
@@ -196,6 +197,36 @@ export function TakeOverLink({ actions, courier = false, badge = null }: { actio
           void actions.loadTakeOvers().then(setList);
         }}
       />
+    </>
+  );
+}
+
+/**
+ * 2026-12-09 (w4-console round 3) — "READ {taker}'S BADGE WHEN YOU MEET", on Home: the office moved this driver's loads to another
+ * driver and the badge is not read yet. One line for each, each opening "Hand my loads over" in one tap (`onOpen`) — nothing typed
+ * at the wheel. Shown only while one waits; looked at again every minute and when the sheet closes, so a read clears it.
+ */
+export function HandOverWaitingLine({ actions, onOpen, again = 0 }: { actions: DriverActions; onOpen: () => void; again?: number }) {
+  const t = useT();
+  const [list, setList] = useState<HandOverWaitingView[]>([]);
+  useEffect(() => {
+    let live = true;
+    const look = () => void actions.loadHandOversWaiting().then((l) => live && setList(l));
+    look();
+    const every = setInterval(look, 60_000);
+    return () => {
+      live = false;
+      clearInterval(every);
+    };
+  }, [actions.loadHandOversWaiting, again]);
+  if (!list.length) return null;
+  return (
+    <>
+      {list.map((w) => (
+        <Button key={`${w.breakdownId}|${w.at}`} variant="link" full={false} onClick={onOpen}>
+          {t('driver.hov.waitLine', { taker: w.takerName })}
+        </Button>
+      ))}
     </>
   );
 }

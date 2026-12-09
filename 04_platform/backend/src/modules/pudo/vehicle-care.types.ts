@@ -193,6 +193,26 @@ export class BreakdownHandover {
    * to: the breakdown stays on the office's screen until it is read or the loads move on. Absent: read, moved on, or a code's.
    */
   @ApiPropertyOptional() badgeAwaited?: boolean;
+  /**
+   * 2026-12-09 (w4-console round 3) — an office's, CONFIRMED BY PHONE instead of a badge read: when the fleet's office said so, and
+   * which of its members — its own record, never staff. Its own kind of proof, shown beside a badge read; absent: not so confirmed.
+   */
+  @ApiPropertyOptional() phonedAt?: string;
+  @ApiPropertyOptional() phonedBy?: string;
+}
+
+/**
+ * 2026-12-09 (w4-console round 3) — AN OFFICE HAND-OVER WAITING FOR THIS DRIVER TO READ THE OTHER DRIVER'S BADGE when they meet: for
+ * the line on their Home screen that opens "Hand my loads over" in one tap.
+ */
+export class HandOverWaiting {
+  breakdownId: string;
+  /** The driver the office moved the loads to, whose badge is to be read. */
+  takerName: string;
+  /** The vehicle that broke down. */
+  plate: string;
+  /** When the office moved them. */
+  at: string;
 }
 
 /**

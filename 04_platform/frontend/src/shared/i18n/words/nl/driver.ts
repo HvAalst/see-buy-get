@@ -1290,6 +1290,7 @@ export const words: Record<string, string> = {
   "driver.tko.passLabel": "De code op de telefoon van {who}",
   "driver.tko.passHint": "Scan de badge op de telefoon van de ander (“Mijn badge tonen”). De zes cijfers getypt tellen alleen waar je telefoon laat zien dat je bij het voertuig bent.",
   "driver.hov.open": "Mijn ladingen aan een andere chauffeur geven",
+  "driver.hov.waitLine": "Lees de badge van {taker} als jullie elkaar treffen",
   "driver.hov.title": "Mijn ladingen overdragen",
   "driver.hov.lede": "Lees eerst de badge van de chauffeur die je ladingen komt halen: vraag hem of haar ‘Mijn badge tonen’ te openen, en scan die.",
   "driver.hov.passLabel": "Hun badge",

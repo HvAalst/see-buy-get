@@ -1478,6 +1478,7 @@ export const enDriver = {
   'driver.tko.payRoad': 'The road that is left on each bag is yours, paid when you hand it in. The road already driven is paid to the one it was taken from.',
   'driver.tko.doneDetailCourier': '{list}: yours to deliver from now.',
   'driver.hov.open': 'Hand my loads to another driver',
+  'driver.hov.waitLine': 'Read {taker}’s badge when you meet',
   'driver.hov.title': 'Hand my loads over',
   'driver.hov.lede': 'First read the badge of the driver who came for your loads: ask them to open “Show my badge”, and scan it.',
   'driver.hov.passLabel': 'Their badge',

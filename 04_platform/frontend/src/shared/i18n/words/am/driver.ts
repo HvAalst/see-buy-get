@@ -1290,6 +1290,7 @@ export const words: Record<string, string> = {
   "driver.tko.passLabel": "በ{who} ስልክ ላይ ያለው ኮድ",
   "driver.tko.passHint": "በስልካቸው ላይ ያለውን ባጅ ይቃኙ (“ባጄን ያሳዩ”)። ስድስቱ አሃዞች ሲተየቡ የሚቀበሉት ስልክዎ ተሽከርካሪው አጠገብ መሆንዎን ሲያሳይ ብቻ ነው።",
   "driver.hov.open": "ጭነቶቼን ለሌላ አሽከርካሪ አስረክብ",
+  "driver.hov.waitLine": "ስትገናኙ የ{taker}ን ባጅ ያንብቡ",
   "driver.hov.title": "ጭነቶቼን አስረክብ",
   "driver.hov.lede": "መጀመሪያ ጭነቶችዎን ሊወስድ የመጣውን አሽከርካሪ ባጅ ያንብቡ፦ “ባጄን ያሳዩ” እንዲከፍቱ ይጠይቁ፣ ከዚያ ይቃኙት።",
   "driver.hov.passLabel": "የእነሱ ባጅ",

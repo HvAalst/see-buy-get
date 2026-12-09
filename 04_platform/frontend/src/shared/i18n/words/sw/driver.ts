@@ -1290,6 +1290,7 @@ export const words: Record<string, string> = {
   "driver.tko.passLabel": "Msimbo ulio kwenye simu ya {who}",
   "driver.tko.passHint": "Changanua beji kwenye simu yake (“Onyesha beji yangu”). Tarakimu zake sita, zikiandikwa, zinakubaliwa tu pale simu yako inapoonyesha uko kwenye gari.",
   "driver.hov.open": "Kabidhi mizigo yangu kwa dereva mwingine",
+  "driver.hov.waitLine": "Soma beji ya {taker} mkikutana",
   "driver.hov.title": "Kabidhi mizigo yangu",
   "driver.hov.lede": "Kwanza soma beji ya dereva aliyekuja kuchukua mizigo yako: mwombe afungue “Onyesha beji yangu”, kisha uichanganue.",
   "driver.hov.passLabel": "Beji yake",

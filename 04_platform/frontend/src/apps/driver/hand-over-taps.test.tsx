@@ -8,7 +8,9 @@ import { queueableLabel } from '../../shared/outbox';
 import { BADGE_READ_WAIT_MS } from '../../shared/ui';
 import type { SbgError } from '../../lib/sbg';
 import '../driver/english';
-import { HandOverSheet, TakeOverLink, type TakeOverView } from './screens/Breakdown';
+import { onLaunch } from '../../shared/launch';
+import { HandOverSheet, HandOverWaitingLine, TakeOverLink, type TakeOverView } from './screens/Breakdown';
+import { HomeScreen } from './screens/HomeScreen';
 import type { DriverActions } from './useDriverApp';
 
 /*
@@ -116,6 +118,67 @@ describe('take over the loads: this driver’s own badge shown first', () => {
     expect(text).toContain(t('driver.tko.showFirst', { who: 'Baraka Otieno' }));
     expect(text).toContain(MINE.pass);
     expect(text.indexOf(MINE.pass)).toBeLessThan(text.indexOf(t('driver.tko.passLabel', { who: 'Baraka Otieno' })));
+  });
+});
+
+/*
+ * 2026-12-09 (w4-console round 3) — ON HOME, A LINE: "Read {taker}'s badge when you meet", while the office's hand-over waits for
+ * the read; one tap opens the hand-over sheet (fewer taps for drivers). Nothing at all when nothing waits.
+ */
+describe('Home: the hand-over that waits for a read, one tap from the sheet', () => {
+  let host: HTMLElement;
+  beforeEach(() => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+  });
+  afterEach(async () => {
+    await act(async () => render(null, host));
+    host.remove();
+  });
+  const settle = () => act(async () => void (await new Promise((done) => setTimeout(done, 0))));
+
+  it('names who comes, and one tap opens the sheet', async () => {
+    const loadHandOversWaiting = vi.fn(async () => [{ breakdownId: 'brk_1', takerName: 'Wanjiru Achieng', plate: 'KVC 960T', at: '2026-12-09T10:00:00.000Z' }]);
+    const onOpen = vi.fn();
+    await act(async () => render(<HandOverWaitingLine actions={{ loadHandOversWaiting } as unknown as DriverActions} onOpen={onOpen} />, host));
+    await settle();
+    const line = withText(host, 'button', t('driver.hov.waitLine', { taker: 'Wanjiru Achieng' }));
+    expect(line).toBeDefined();
+    await tap(line);
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('nothing waits: nothing shown; asked again when the sheet closes', async () => {
+    const loadHandOversWaiting = vi.fn(async () => []);
+    const actions = { loadHandOversWaiting } as unknown as DriverActions;
+    await act(async () => render(<HandOverWaitingLine actions={actions} onOpen={() => undefined} again={1} />, host));
+    await settle();
+    expect(host.innerHTML).toBe('');
+    await act(async () => render(<HandOverWaitingLine actions={actions} onOpen={() => undefined} again={0} />, host));
+    await settle();
+    expect(loadHandOversWaiting).toHaveBeenCalledTimes(2);
+  });
+
+  it('off shift, on Home: the line is there, and its one tap asks for the hand-over sheet', async () => {
+    const asked = vi.fn();
+    const stop = onLaunch('go', asked);
+    const made: Record<string, unknown> = {
+      notifications: new Proxy({} as Record<string, unknown>, { get: (o, k: string) => (o[k] ??= vi.fn(async () => ({ data: null, error: null }))) }),
+      loadHandOversWaiting: vi.fn(async () => [{ breakdownId: 'brk_1', takerName: 'Wanjiru Achieng', plate: 'KVC 960T', at: '2026-12-09T10:00:00.000Z' }]),
+    };
+    const actions = new Proxy(made, { get: (o, k: string) => (o[k] ??= vi.fn(async () => [])) });
+    const state = {
+      error: null, busy: null, driver: { did: 'did:driver:amos', status: 'ACTIVE', badgeId: 'B-1', managerDid: 'did:fleet:kilima' }, fleetOffers: [], vehicle: null, vehicles: [], legs: [],
+      session: { active: false }, form: { vehicleQr: '', radiusKm: 5, minEarn: '' }, rates: null, claims: [], telemetry: null, roadLoad: null, route: null, trips: [],
+    };
+    try {
+      await act(async () => render(<HomeScreen state={state as never} actions={actions as never} sbg={null} onEndShift={vi.fn()} />, host));
+      await settle();
+      await tap(withText(host, 'button', t('driver.hov.waitLine', { taker: 'Wanjiru Achieng' })));
+      expect(asked.mock.calls[0]?.[0]).toBe('hand-over');
+    } finally {
+      stop();
+    }
   });
 });
 

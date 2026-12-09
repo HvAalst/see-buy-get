@@ -10,7 +10,7 @@ import { asksForEmail, isPinReset } from '../../shared/account/recovery';
 import { readerHeaders, saidError, type SbgError } from '../../lib/sbg';
 import { stickerProof, stickerScanned } from '../../shared/sticker';
 import type { CheckResultView, CheckSheetView } from './screens/VehicleCheck';
-import type { BreakdownView, TakeOverView, TakenOverView } from './screens/Breakdown';
+import type { BreakdownView, HandOverWaitingView, TakeOverView, TakenOverView } from './screens/Breakdown';
 import type { IconName } from '../../shared/ui/Icon';
 import type { HeldByAuthorityView } from '../../shared/heldByAuthority';
 import { forgetPapers, invoicePaperRef, keepPaper, keptPaper, manifestPaperRef, needsKeeping } from '../../shared/keptPapers';
@@ -1633,6 +1633,16 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
   }, [client, did]);
 
   /**
+   * 2026-12-09 (w4-console round 3) — the office hand-overs waiting for this driver to read the other driver's badge when they meet,
+   * for the line on Home. Nothing on a failure or with no signal: it is only a link, and the bell has said it too.
+   */
+  const loadHandOversWaiting = useCallback(async (): Promise<HandOverWaitingView[]> => {
+    if (!client || !did) return [];
+    const r = await client.api.handOversWaiting(did);
+    return r.error ? [] : (narrow<HandOverWaitingView[]>(r.data) ?? []);
+  }, [client, did]);
+
+  /**
    * The loads taken over, with the other driver's code: they are this driver's from now. 2026-12-03 — where this phone is
    * goes with it (handoverFix: how sure, and when): their pass's QR code scanned off their phone is enough; its six
    * digits typed are taken only where this phone surely says it is at the vehicle.
@@ -2873,6 +2883,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
       loadTakeOvers,
       sendTakeOver,
       readTakersBadge,
+      loadHandOversWaiting,
       tellWhenRested,
       /** 2026-11-20 — what a partner company owes this courier for the road, named (the payments plan, 3a). */
       partnerOwed: () => (client ? client.api.partnerOwed() : Promise.resolve({ data: null, error: null })),

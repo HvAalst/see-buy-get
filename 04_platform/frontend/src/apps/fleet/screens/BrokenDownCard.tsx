@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Listing, PlaceMap } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Listing, Pill, PlaceMap } from '../../../shared/ui';
 import { formatDate, useT } from '../../../shared/i18n';
 import type { SbgClient } from '../../../lib/sbg';
 import { CAUSE_WORD, careApi, whereWords, type VehicleBreakdown } from '../../../shared/upkeep/care';
@@ -11,6 +11,8 @@ const VEHICLES_LIVE = ['vehicles', 'changed'] as const;
 /**
  * BROKEN DOWN NOW, at the top of the office's vehicles: each one, where it is on a map, who is out with it and what
  * is aboard — a tap from its upkeep sheet, where the office says how it ended. Nothing at all when nothing is broken down.
+ * 2026-12-09 (w4-console round 3) — "Broken down or waiting": one that has ended but still waits (loads to take over, a hand-over
+ * not confirmed) stays, with an "Ended" pill on its row — said in words, never by colour alone.
  */
 export function BrokenDownCard({ sbg, fleetDid, reload, onOpen }: { sbg: SbgClient | null; fleetDid: string | undefined; reload: number; onOpen: (vehicleId: string) => void }) {
   const t = useT();
@@ -52,6 +54,7 @@ export function BrokenDownCard({ sbg, fleetDid, reload, onOpen }: { sbg: SbgClie
                     ))}
                 </span>
                 <span class="row__end">
+                  {b.status === 'open' ? null : <Pill tone="idle">{t('fleet.brk.ended')}</Pill>}
                   <Button variant="link" full={false} onClick={() => onOpen(b.vehicleId)}>
                     {t('fleet.vehicles.careBtn')}
                   </Button>

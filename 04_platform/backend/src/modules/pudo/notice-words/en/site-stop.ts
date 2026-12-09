@@ -42,4 +42,5 @@ export const EN_SITE_STOP = {
   'sitePin.asked.shopBody': 'Your papers are with SeeBuyGet. Your shop stands where its address placed it: drop its own pin on the map, at its door, and it can be approved. Tap here to open the map.',
   'sitePin.asked.hubTitle': 'Drop your hub’s own pin',
   'sitePin.asked.hubBody': 'Your papers are with SeeBuyGet. Your hub stands where its address placed it: drop its own pin on the map, at its door, and it can be approved. Tap here to open the map.',
+  'refuse.breakdown.noSuchOfficeHandOver': 'The office made no hand-over at that time on this breakdown',
 } as const;

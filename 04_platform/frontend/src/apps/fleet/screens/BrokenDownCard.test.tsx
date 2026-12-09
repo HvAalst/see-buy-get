@@ -61,4 +61,16 @@ describe('the broken-down card: a hand-over not confirmed yet', () => {
     expect(host.textContent).not.toContain(t('fleet.brk.cardUnconfirmed', { who: 'Baraka O.' }));
     expect(host.textContent).not.toContain(t('fleet.brk.cardUnconfirmed', { who: 'Chebet W.' }));
   });
+
+  // 2026-12-09 (w4-console round 3) — "Broken down or waiting", and a row that has ended says "Ended" in words, never by colour alone.
+  it('is titled broken down or waiting; an ended row says "Ended", one still broken down does not', async () => {
+    await mount([breakdown([handover({ badgeAwaited: true })]), { ...breakdown([]), breakdownId: 'brk_2', vehicleId: 'veh_2', plate: 'KVC 962T', status: 'open' }]);
+    expect(host.textContent).toContain(t('fleet.brk.cardTitle', { n: 2 }));
+    const rows = [...host.querySelectorAll('.row')].map((r) => r.textContent ?? '');
+    const ended = rows.find((r) => r.includes('KVC 960T'));
+    const open = rows.find((r) => r.includes('KVC 962T'));
+    expect(ended).toContain(t('fleet.brk.ended'));
+    expect(open).toBeDefined();
+    expect(open).not.toContain(t('fleet.brk.ended'));
+  });
 });

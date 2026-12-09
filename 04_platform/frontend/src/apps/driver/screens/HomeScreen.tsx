@@ -43,7 +43,7 @@ import {
 import { followLink } from '../../../shared/launch';
 import type { RecentVehicleView } from '../types';
 import { ReportDefectSheet, VehicleCheckSheet } from './VehicleCheck';
-import { BreakdownSheet, HandOverSheet, TakeOverLink } from './Breakdown';
+import { BreakdownSheet, HandOverSheet, HandOverWaitingLine, TakeOverLink } from './Breakdown';
 import { LoadSpaceSheet } from './LoadSpaceSheet';
 import { OwnVehicleLinks } from './OwnVehicleLinks';
 import { PlateClaimsCard } from '../../../shared/plates/PlateClaims';
@@ -271,6 +271,9 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
       <Explainer who={state.driver?.did} id="driver.shift.how" text={t('driver.home.startLede', { place: stickerPlace(namedClass, t) })} />
 
       <FleetOfferNote state={state} onOpenFleet={onOpenFleet} />
+      {/* 2026-12-09 (w4-console round 3) — loads the office moved off their shift: whose badge to read when they meet, one tap to
+          "Hand my loads over" (the app's own sheet, as its notice opens it). */}
+      <HandOverWaitingLine actions={actions} onOpen={() => void followLink('/?go=hand-over')} />
       {/* 2026-11-12 — a trip's bell tapped off shift: its loads open the moment the shift starts. */}
       {state.pendingTrip ? <Note tone="info" icon="truck" title={t('driver.trips.pendingTitle', { clock: state.pendingTrip.startTime ?? '', from: state.pendingTrip.fromHere ? t('driver.routes.here') : state.pendingTrip.from.label, to: state.pendingTrip.to.label })} detail={t('driver.trips.pendingBody')} /> : null}
       {removed ? (
@@ -1020,6 +1023,8 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBad
       </button>
       {/* Shown only when somebody's load waits for this driver: not put behind the plate, where nobody would look. */}
       <TakeOverLink actions={actions} courier={!state.driver?.managerDid} badge={shown} />
+      {/* 2026-12-09 (w4-console round 3) — whose badge to read when they meet, where the office moved this driver's loads: one tap. */}
+      <HandOverWaitingLine actions={actions} onOpen={() => setHandOverOpen(true)} again={handOverOpen ? 1 : 0} />
       <Sheet open={vehicleOpen} onClose={() => setVehicleOpen(false)} title={t('driver.home.yourVehicle')}>
         <div data-vehicle-sheet>
           <p class="plate">{v.plate}</p>

@@ -39,4 +39,5 @@ export const NL_SITE_STOP: Record<keyof typeof EN_SITE_STOP, string> = {
   'sitePin.asked.shopBody': 'Je papieren liggen bij SeeBuyGet. Je winkel staat waar zijn adres hem plaatste: zet zijn eigen pin op de kaart, bij de deur, en hij kan worden goedgekeurd. Tik hier om de kaart te openen.',
   'sitePin.asked.hubTitle': 'Zet de eigen pin van je hub neer',
   'sitePin.asked.hubBody': 'Je papieren liggen bij SeeBuyGet. Je hub staat waar zijn adres hem plaatste: zet zijn eigen pin op de kaart, bij de deur, en hij kan worden goedgekeurd. Tik hier om de kaart te openen.',
+  'refuse.breakdown.noSuchOfficeHandOver': 'Het kantoor deed op dat moment geen overdracht bij dit pechgeval',
 };

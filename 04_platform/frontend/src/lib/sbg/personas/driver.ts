@@ -205,6 +205,8 @@ export function createDriverApi(sbg: SbgClient) {
      *  the face; `confirmed` once it is them — from then that driver may take the loads over. Never kept on the phone. */
     readTakersBadge: (did: string, body: { pass: string; confirmed?: boolean }) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/hand-over/read', { params: { path: { did } }, body })),
+    /** 2026-12-09 — the office hand-overs waiting for this driver to read the other driver's badge when they meet (their Home line). */
+    handOversWaiting: (did: string) => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/{did}/hand-over/waiting', { params: { path: { did } } })),
     /** Broken down on the road: what happened, a photo, and where the phone is now when it can say. */
     reportBreakdown: (did: string, body: { cause: string; note: string; photoRef?: string; lat?: number; lng?: number; observedAt?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/breakdown', { params: { path: { did } }, body: body as never })),
