@@ -624,6 +624,20 @@ describe('a customer’s business, over the wire', () => {
     // A fleet, recorded by staff. Its office acts for it under its own sign-in; staff read (2026-12-09).
     const u = `${Date.now() % 1_000_000}${seq}`;
     const fleet = (await http().post('/v1/sbg/fleet/managers').set(bearer(setupKey)).send({ companyName: `Kilima ${tag}`, contactPhone: `+2547${u}`, ownerFullName: 'O', ownerNationalId: `MGR-CT-${u}`, location: { lat: -1.2, lng: 36.8 }, requirements: { businessRegistrationNo: `BRN-CT-${u}`, transportOperatorLicence: `TOL-CT-${u}`, taxId: `TAX-CT-${u}` } }).expect(201)).body;
+    // 2026-12-09 — no business before vetting (F5): its papers sent, approved by a second member of staff, and its bond
+    // recorded (only then ACTIVE), before it offers a contract or takes a partner.
+    const shot = (label: string) => `data:image/png;base64,${Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from(label)]).toString('base64')}`;
+    const vetted = async (did: string) => {
+      const scan = async (kind: string) => (await http().post('/v1/sbg/media').set(bearer(setupKey)).send({ kind, dataUrl: shot(`${kind}:${did}`) }).expect(201)).body.mediaId as string;
+      await http()
+        .post(`/v1/sbg/fleet/managers/${did}/submit-kyc`)
+        .set(bearer(setupKey))
+        .send({ businessRegCertRef: await scan('kyc_registration'), operatorLicenceRef: await scan('kyc_licence'), ownerIdRef: await scan('kyc_id'), proofOfAddressRef: await scan('kyc_address') })
+        .expect(201);
+      await http().post(`/v1/sbg/fleet/managers/${did}/kyc-decision`).set(bearer(setupKey)).send({ approve: true, by: 'A second member of staff' }).expect(201);
+      await http().post(`/v1/sbg/fleet/managers/${did}/bond`).set(bearer(setupKey)).expect(201);
+    };
+    await vetted(fleet.did);
     // 2026-12-09 — the owner: "refuse staff acting for a company". Staff are refused by name; a named member of staff at the door.
     const officeOf = async (did: string) => (await http().post('/v1/auth/token').send({ role: 'fleet_manager', did, tenant: did, type: 'client_credentials' }).expect(201)).body.access_token as string;
     const office = await officeOf(fleet.did);
@@ -862,6 +876,7 @@ describe('a customer’s business, over the wire', () => {
     // customer; the first to take it carries it; it can be given back with a reason, released to the board, taken back.
     const u2 = `${Date.now() % 1_000_000}${seq}9`;
     const partner = (await http().post('/v1/sbg/fleet/managers').set(bearer(setupKey)).send({ companyName: `Pwani ${tag}`, contactPhone: `+2547${u2}`, ownerFullName: 'P', ownerNationalId: `MGR-PT-${u2}`, location: { lat: -1.2, lng: 36.8 }, requirements: { businessRegistrationNo: `BRN-PT-${u2}`, transportOperatorLicence: `TOL-PT-${u2}`, taxId: `TAX-PT-${u2}` } }).expect(201)).body;
+    await vetted(partner.did);
     const partnerOffice = await officeOf(partner.did);
     const handWhy = /The fleet’s own office keeps its partners and hands its orders on/;
     const fa = `/v1/sbg/fleet/managers/${fleet.did}`;
