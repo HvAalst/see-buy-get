@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ifNotKept } from '../store/persistent-map';
 import { LedgerAdapter, LedgerAppendResult } from './ledger.types';
 
 /**
@@ -20,6 +21,12 @@ export class InMemoryLedgerAdapter implements LedgerAdapter {
       blockHeight: this.height,
     };
     this.store.set(hash, result);
+    // 2026-12-09 — anchored inside an act's one write (together) that is not kept: taken back with it, as Fabric's is.
+    ifNotKept(() => {
+      if (this.store.get(hash) !== result) return;
+      this.store.delete(hash);
+      if (this.height === result.blockHeight) this.height -= 1;
+    });
     return result;
   }
 

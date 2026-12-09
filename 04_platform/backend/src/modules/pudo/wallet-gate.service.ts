@@ -3,7 +3,7 @@ import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 import { PartnerLedgerService, type PartnerOwedLine, type PartnerWork, type ShopWork } from './partner-ledger.service';
 import { randomBytes } from 'crypto';
-import { PersistentMap } from '../../foundation/store/persistent-map';
+import { allOrNothing, PersistentMap } from '../../foundation/store/persistent-map';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { WalletService } from '../m1/wallet/wallet.service';
@@ -357,7 +357,13 @@ export class WalletGateService {
 
   /** A parcel moves: the shop's deposit is drawn down and the sister finally EARNS it. On a cash walk-up
    *  the shop keeps the retail spread off-platform — we never see that money and never should. */
+  // 2026-12-09 — every posting all in or all out: its entries, its recharge at cost and its row are one write (allOrNothing), and
+  // inside an act that moves goods, one write with them.
   chargeShipping(did: string, amount: number, parcelId: string, tax = 0, provision = 0): PudoLedgerEntry {
+    return allOrNothing(() => this.chargeShippingWhole(did, amount, parcelId, tax, provision));
+  }
+
+  private chargeShippingWhole(did: string, amount: number, parcelId: string, tax = 0, provision = 0): PudoLedgerEntry {
     this.requireCharge(did, amount);
     const balance = this.agents.balance(did) ?? 0;
     // Tax first, off the top — held for an authority, never ours, never revenue.
@@ -386,7 +392,13 @@ export class WalletGateService {
    *
    *  `sellerEntityId` is the sister that SOLD the shipment. When it is another company, this shop's own
    *  sister has just paid for work on somebody else's sale, and recovers it at cost (see recoverAtCost). */
+  // 2026-12-09 — every posting all in or all out: its entries, its recharge at cost and its row are one write (allOrNothing), and
+  // inside an act that moves goods, one write with them.
   payLabour(did: string, amount: number, reference: string, refType: PudoLedgerEntry['refType'], sellerEntityId?: string, work?: ShopWork, sellers?: Array<string | undefined>): PudoLedgerEntry | null {
+    return allOrNothing(() => this.payLabourWhole(did, amount, reference, refType, sellerEntityId, work, sellers));
+  }
+
+  private payLabourWhole(did: string, amount: number, reference: string, refType: PudoLedgerEntry['refType'], sellerEntityId?: string, work?: ShopWork, sellers?: Array<string | undefined>): PudoLedgerEntry | null {
     // A company may pay nothing for a step (its list says so): then nothing is booked and no row is written.
     if (!(amount > 0)) return null;
     const agent = this.agents.get(did);
@@ -511,7 +523,13 @@ export class WalletGateService {
 
   /** Reverse a shipping charge within the void window. A 0 refund is a no-op (a zero-priced parcel was
    *  never charged) — never trip the positive-amount assertion on a reversal. */
+  // 2026-12-09 — every posting all in or all out: its entries, its recharge at cost and its row are one write (allOrNothing), and
+  // inside an act that moves goods, one write with them.
   refund(did: string, amount: number, parcelId: string, tax = 0, provision = 0): PudoLedgerEntry | null {
+    return allOrNothing(() => this.refundWhole(did, amount, parcelId, tax, provision));
+  }
+
+  private refundWhole(did: string, amount: number, parcelId: string, tax = 0, provision = 0): PudoLedgerEntry | null {
     if (amount <= 0) return null;
     // The mirror of chargeShipping, tax included: a voided sale un-owes the tax it collected. Reversing
     // the gross out of revenue alone would leave the sister liable for tax on a sale that no longer exists.
@@ -540,7 +558,13 @@ export class WalletGateService {
    *    Before, this path posted to the shop's company, which does not exist: voiding a store's parcel there threw.
    * `sellerEntityId` is the one payLabour was given: the company that sold the shipment.
    */
+  // 2026-12-09 — every posting all in or all out: its entries, its recharge at cost and its row are one write (allOrNothing), and
+  // inside an act that moves goods, one write with them.
   clawbackLabour(did: string, amount: number, parcelId: string, sellerEntityId?: string, work?: ShopWork): PudoLedgerEntry | null {
+    return allOrNothing(() => this.clawbackLabourWhole(did, amount, parcelId, sellerEntityId, work));
+  }
+
+  private clawbackLabourWhole(did: string, amount: number, parcelId: string, sellerEntityId?: string, work?: ShopWork): PudoLedgerEntry | null {
     if (!(amount > 0)) return null;
     const agent = this.agents.get(did);
     if (!this.agents.entityIdOrNone(agent)) {
@@ -636,7 +660,13 @@ export class WalletGateService {
     return this.driverPayout(driverDid, this.drivers.payTermsOf(driverDid).bagLoadPay, { work: 'bag_load', ...(bagCode ? { reference: bagCode } : {}), ...(sellers ? { sellers } : {}) });
   }
 
+  // 2026-12-09 — every posting all in or all out: its entries, its recharge at cost and its row are one write (allOrNothing), and
+  // inside an act that moves goods, one write with them.
   driverPayout(driverId: string, amount: number, opts: { ours?: boolean; work?: Extract<PartnerWork, 'bag_load' | 'road'>; reference?: string; sellers?: Array<string | undefined> } = {}): PudoLedgerEntry | null {
+    return allOrNothing(() => this.driverPayoutWhole(driverId, amount, opts));
+  }
+
+  private driverPayoutWhole(driverId: string, amount: number, opts: { ours?: boolean; work?: Extract<PartnerWork, 'bag_load' | 'road'>; reference?: string; sellers?: Array<string | undefined> } = {}): PudoLedgerEntry | null {
     const { entityId, payeeDid } = this.drivers.payeeOrNone(driverId);
     // A fleet standing where no sister does is not paid by us: the job settles between the two parties, off the
     // platform, and nothing is accrued. Returning null rather than refusing, because this runs at DELIVERY — a
@@ -672,7 +702,13 @@ export class WalletGateService {
    * the carriage price is a matter for their insurance and the courts, not for a ledger line. Null where no
    * sister pays this driver, for the same reason the payout was null: nothing was accrued to take back.
    */
+  // 2026-12-09 — every posting all in or all out: its entries, its recharge at cost and its row are one write (allOrNothing), and
+  // inside an act that moves goods, one write with them.
   driverClawback(driverId: string, amount: number, freightId: string, paidTo?: { payeeDid: string; entityId: string }): PudoLedgerEntry | null {
+    return allOrNothing(() => this.driverClawbackWhole(driverId, amount, freightId, paidTo));
+  }
+
+  private driverClawbackWhole(driverId: string, amount: number, freightId: string, paidTo?: { payeeDid: string; entityId: string }): PudoLedgerEntry | null {
     if (amount <= 0) return null;
     // From the party that was PAID for the haul (kept on the load at delivery), on the books it was paid from. Read
     // from the driver only for a load delivered before that was kept — the driver has moved nowhere since then.
@@ -706,7 +742,13 @@ export class WalletGateService {
     return this.hubLabour('pass-on-labour', mdpId, amount, code, entityId, undefined, hubCountry, sellers);
   }
 
+  // 2026-12-09 — every posting all in or all out: its entries, its recharge at cost and its row are one write (allOrNothing), and
+  // inside an act that moves goods, one write with them.
   private hubLabour(kind: 'sort-labour' | 'receiving-labour' | 'pass-on-labour', mdpId: string, amount: number, reference: string, entityId?: string, sellerEntityId?: string, hubCountry?: string, sellers?: Array<string | undefined>): PudoLedgerEntry {
+    return allOrNothing(() => this.hubLabourWhole(kind, mdpId, amount, reference, entityId, sellerEntityId, hubCountry, sellers));
+  }
+
+  private hubLabourWhole(kind: 'sort-labour' | 'receiving-labour' | 'pass-on-labour', mdpId: string, amount: number, reference: string, entityId?: string, sellerEntityId?: string, hubCountry?: string, sellers?: Array<string | undefined>): PudoLedgerEntry {
     // 2026-11-20 — no company of ours: where a partner contracts and pays (Partnered), it owes the hub (3a). 2026-11-24 — and on
     // parcels a company of ours sold, that company owes the partner its share (route plan part 4): a sort on them booked nothing.
     if (!entityId) {

@@ -1,5 +1,6 @@
 import { EventBus } from './event-bus.service';
 import { EventEnvelope } from './event.types';
+import { PersistentMap, failNextCommitForTests, together } from '../store/persistent-map';
 
 describe('EventBus', () => {
   let bus: EventBus;
@@ -83,5 +84,30 @@ describe('EventBus', () => {
     await bus.publish('one', {});
     await bus.publish('two', {});
     expect(bus.getLog().map((e) => e.type)).toEqual(['one', 'two']);
+  });
+  it('2026-12-09 — published inside an act: delivered once its write is kept, and never for an act put back (one act, one write)', async () => {
+    const heard: string[] = [];
+    bus.subscribe('bag.loaded', (e) => {
+      heard.push((e.payload as { code: string }).code);
+    });
+    const bags = new PersistentMap<string, number>('bus-bags');
+    let answered: Promise<EventEnvelope> | undefined;
+    together(() => {
+      bags.set('B1', 1);
+      answered = bus.publish('bag.loaded', { code: 'B1' });
+      expect(heard).toEqual([]); // not inside the act
+    });
+    expect(heard).toEqual(['B1']);
+    await expect(answered).resolves.toMatchObject({ type: 'bag.loaded' });
+    failNextCommitForTests();
+    expect(() =>
+      together(() => {
+        bags.set('B2', 1);
+        answered = bus.publish('bag.loaded', { code: 'B2' });
+      }),
+    ).toThrow(/could not be kept/);
+    await expect(answered).resolves.toMatchObject({ type: 'bag.loaded' }); // answered all the same: nobody waits for ever
+    expect(heard).toEqual(['B1']);
+    expect(bus.getLog().map((e) => (e.payload as { code: string }).code)).toEqual(['B1']);
   });
 });

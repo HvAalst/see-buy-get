@@ -35,7 +35,7 @@ import { FREIGHT_REPORT_ONLY_NOTE } from './dispatch.service';
 import { DAMAGE_REPORT_STATEMENT } from './damage-report.types';
 import { canonicalJson } from './note-archive.types';
 import { LINK_DAYS, LINK_MAX_LIVE, LINK_MAX_OPENS } from './document-link.service';
-import { MemoryShelf, PersistentMap, archiveShelvesForTests, watchTogetherForTests } from '../../foundation/store/persistent-map';
+import { MemoryShelf, PersistentMap, archiveShelvesForTests, armedForTests, failNextCommitForTests, watchTogetherForTests } from '../../foundation/store/persistent-map';
 import { paysItself, REPORT_ONLY_NOTE, ParcelService, parcelDoneAt, birthplaceOf, custodianOf, custodyAt, dueOf, labelDate, operationalParcelView, ownershipOf, planVsActual } from './parcel.service';
 import { BagOfferService, dayInCountry } from './bag-offer.service';
 import { formerlyOf } from './former-names';
@@ -366,6 +366,25 @@ describe('PUDO Light', () => {
   const kycDocs = { idCopyRef: 'id.jpg', tradingLicenceRef: 'licence.pdf', shopPhotoRefs: ['shop-1.jpg'] };
 
   /** The release code the SENDER/RECEIVER hold. Minted with the parcel now, never handed out at arrival. */
+  /**
+   * 2026-12-09 — ONE ACT, ONE WRITE (the hub plan's recommendation): what an act could have written — the books' entries, the payout
+   * rows, what was told — and the records it would change, as they stand. An act whose write fails leaves every one of them as it was.
+   */
+  const writtenNow = (records: () => unknown) => ({ entries: books.journal().length, rows: gate.entries().length, told: events.getLog().length, records: JSON.stringify(records()) });
+  /**
+   * The act, its write made to fail: refused as not kept, and the rehearsal used up. With `touching`, the write that fails is
+   * the one that writes that map (the goods): a payment made in a write of its own, before it, would then show as kept.
+   */
+  const failingWrite = (act: () => unknown, touching?: string) => {
+    failNextCommitForTests(undefined, touching);
+    try {
+      expect(act).toThrow(/could not be kept.*nothing of it was kept/);
+      expect(armedForTests()).toBe(false);
+    } finally {
+      failNextCommitForTests(false);
+    }
+  };
+
   const releaseCodeOf = (parcelId: string) => parcels.get(parcelId).otp!;
 
   /**
@@ -2683,6 +2702,42 @@ describe('PUDO Light', () => {
       gate.topUp(counter.did, 50);
       return agents.get(counter.did);
     };
+
+    it('2026-12-09 — a sort whose write fails puts nothing in a bag, books no sort pay and counts nothing; sorted again, paid once', () => {
+      const { S, shop, hub, take, toHub } = world('W4');
+      take('W4-A');
+      const bag = mdps.openShopBag(shop.did, S);
+      mdps.fillShopBag(bag.code, shop.did, 'W4-A');
+      toHub(bag.code, hub.mdpId);
+      const sortRows = () => gate.entries().filter((e) => e.reference === 'W4-A' && e.refType === 'mdp').length; // the hub's sort pay, not the shop's
+      // In no bag: an empty bag the sort opened before it asked anything may stand, as one the next sort fills (it is no money and no goods).
+      const records = () => [parcels.get('W4-A'), totes.list({ locationId: hub.mdpId }).flatMap((t) => t.parcels), mdps.daysOf(hub.mdpId, 1)];
+      const was = writtenNow(records);
+      failingWrite(() => mdps.sortParcel(hub.mdpId, 'W4-A'));
+      expect(writtenNow(records)).toEqual(was);
+      expect(parcels.get('W4-A').toteId).toBeUndefined();
+      const sorted = mdps.sortParcel(hub.mdpId, 'W4-A');
+      expect(parcels.get('W4-A').toteId).toBe(sorted.toteId);
+      expect(sortRows()).toBe(1);
+      expect(mdps.daysOf(hub.mdpId, 1)[0].sorted).toBe(1);
+    });
+
+    it('2026-12-09 — onto the hub’s own counter, a sort whose write fails shelves nothing and books no sort pay; sorted again, paid once', () => {
+      const { S, shop, hub, toHub } = world('W5');
+      const counter = counterOf(hub, S);
+      parcels.accept({ agentDid: shop.did, parcelId: 'W5-1', size: 'S', destZone: S, destPudoDid: counter.did, senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(shop.did) } as never);
+      const bag = mdps.openShopBag(shop.did, S);
+      mdps.fillShopBag(bag.code, shop.did, 'W5-1');
+      toHub(bag.code, hub.mdpId);
+      const records = () => [parcels.get('W5-1'), mdps.daysOf(hub.mdpId, 1)];
+      const was = writtenNow(records);
+      failingWrite(() => mdps.sortParcel(hub.mdpId, 'W5-1'), 'pudo-parcels');
+      expect(writtenNow(records)).toEqual(was);
+      expect(parcels.get('W5-1').status).toBe('At_MDP');
+      expect(mdps.sortParcel(hub.mdpId, 'W5-1').counterSlot).toEqual(expect.any(String));
+      expect(parcels.get('W5-1').status).toBe('Ready_For_Pickup');
+      expect(gate.entries().filter((e) => e.reference === 'W5-1' && e.type === 'LABOR_PAYOUT' && e.refType === 'mdp')).toHaveLength(1); // the hub's sort pay, once
+    });
 
     it('a hub’s counter: a shop at the hub, approved on the hub’s papers, priced by its own fee, offered beside the shops', () => {
       const { S, hub } = world('CT1');
@@ -5312,6 +5367,17 @@ describe('PUDO Light', () => {
     const KE = () => entities.requireForJurisdiction('KE').entityId;
     const bal = (code: (typeof ACCOUNT_CODES)[keyof typeof ACCOUNT_CODES], cp?: string) => books.balance(KE(), code, undefined, cp);
 
+    it('2026-12-09 — a posting is all in or all out: a recharge the seller cannot take puts the hub’s own entry back too', () => {
+      // The hub's company books its sort pay, then recharges it at cost to the company that sold the parcel — here one that can
+      // be no party to a transaction. Refused at the second entry, the first is not left standing alone.
+      const was = writtenNow(() => [bal(ACCOUNT_CODES.EXPENSE_PROVIDER_FEES), bal(ACCOUNT_CODES.PAYABLE_PROVIDER, 'mdp-w6')]);
+      expect(() => gate.sortLabour('mdp-w6', 10, 'W6-1', KE(), entities.group().entityId, 'KE')).toThrow();
+      expect(writtenNow(() => [bal(ACCOUNT_CODES.EXPENSE_PROVIDER_FEES), bal(ACCOUNT_CODES.PAYABLE_PROVIDER, 'mdp-w6')])).toEqual(was);
+      // With a seller that can take it, both entries and the row are kept.
+      gate.sortLabour('mdp-w6', 10, 'W6-2', KE(), undefined, 'KE');
+      expect(bal(ACCOUNT_CODES.PAYABLE_PROVIDER, 'mdp-w6')).toBe(-10);
+    });
+
     it('a top-up holds money without earning any — we charge for service, not for balance', () => {
       const shop = onboardAgent('Books Shop', 'NorthTown', 0);
       gate.topUp(shop.did, 100);
@@ -7268,6 +7334,65 @@ describe('PUDO Light', () => {
       expect(road).toBeGreaterThan(TOTE_LOAD_FEE); // the point: the road is worth more than the fifty cents
     });
 
+    it('2026-12-09 — a load whose write fails pays nothing and moves nothing; scanned again, it loads and pays once', () => {
+      const dest = onboardAgent('Haul Dest W1', 'SouthTown', 50); agents.setLocation(dest.did, { lat: -1.35, lng: 36.95 });
+      const { origin, d, bag } = bagRun('W1', { destinationNodeId: dest.did, parcels: 2 });
+      const [offer] = dispatch.suggest(d.did, { from: origin.location, to: dest.location }).filter((o) => o.ref === bag.code);
+      dispatch.claim(offer.offerId);
+      closeForTest(bag.code);
+      const ids = [...totes.requireByCode(bag.code).parcels];
+      const records = () => [totes.requireByCode(bag.code), ids.map((id) => parcels.get(id))];
+      const was = writtenNow(records);
+      failingWrite(() => mdps.loadBag(bag.code, drivers.get(d.did).badgeId!));
+      expect(writtenNow(records)).toEqual(was);
+      expect(totes.requireByCode(bag.code).status).toBe('claimed');
+      mdps.loadBag(bag.code, drivers.get(d.did).badgeId!);
+      expect(totes.requireByCode(bag.code).status).toBe('in_transit');
+      expect(ids.map((id) => parcels.get(id).status)).toEqual(['On_Bus', 'On_Bus']);
+      expect(gate.entries({ type: 'DRIVER_PAYOUT' }).filter((e) => e.reference === d.did).map((e) => e.amount)).toEqual([TOTE_LOAD_FEE]);
+    });
+
+    it('2026-12-09 — a delivery whose write fails shelves nothing and pays neither the shop nor the road; handed in again, both once', () => {
+      const dest = onboardAgent('Haul Dest W2', 'SouthTown', 50); agents.setLocation(dest.did, { lat: -1.35, lng: 36.95 });
+      const { origin, d, bag } = bagRun('W2', { destinationNodeId: dest.did, parcels: 2 });
+      const [offer] = dispatch.suggest(d.did, { from: origin.location, to: dest.location }).filter((o) => o.ref === bag.code);
+      dispatch.claim(offer.offerId);
+      closeForTest(bag.code);
+      mdps.loadBag(bag.code, drivers.get(d.did).badgeId!);
+      takenForTest(bag.code);
+      const road = totes.requireByCode(bag.code).haul!.road;
+      const ids = [...totes.requireByCode(bag.code).parcels];
+      const records = () => [totes.requireByCode(bag.code), ids.map((id) => parcels.get(id)), agents.balance(dest.did), bagClosures.current(totes.requireByCode(bag.code))];
+      const was = writtenNow(records);
+      const received = receivedAt(dest.did);
+      failingWrite(() => mdps.deliverBag(dest.did, bag.code, received), 'pudo-parcels');
+      expect(writtenNow(records)).toEqual(was);
+      const done = mdps.deliverBag(dest.did, bag.code, receivedAt(dest.did));
+      expect(done.delivered).toEqual(ids);
+      expect(gate.entries({ type: 'DRIVER_PAYOUT' }).filter((e) => e.reference === d.did).map((e) => e.amount).sort((a, b) => a - b)).toEqual([TOTE_LOAD_FEE, road].sort((a, b) => a - b));
+    });
+
+    it('2026-12-09 — a drop at a hub whose write fails keeps no receipt, opens nothing and pays no road; dropped again, the road is paid once', () => {
+      const hub = mdps.register({ name: 'Haul Hub W3', zones: ['SouthTown'], location: { lat: -1.35, lng: 36.95 } }, { approvedBy: 'staff' });
+      const { origin, d, bag } = bagRun('W3', { destinationNodeId: hub.mdpId, parcels: 2 });
+      const [offer] = dispatch.suggest(d.did, { from: origin.location, to: hub.location }).filter((o) => o.ref === bag.code);
+      dispatch.claim(offer.offerId);
+      closeForTest(bag.code);
+      mdps.loadBag(bag.code, drivers.get(d.did).badgeId!);
+      takenForTest(bag.code);
+      const road = totes.requireByCode(bag.code).haul!.road;
+      expect(road).toBeGreaterThan(0);
+      const ids = [...totes.requireByCode(bag.code).parcels];
+      const records = () => [totes.requireByCode(bag.code), ids.map((id) => parcels.get(id)), bagClosures.current(totes.requireByCode(bag.code))];
+      const was = writtenNow(records);
+      const received = receivedAtHub(hub.mdpId);
+      failingWrite(() => mdps.dropBag(hub.mdpId, bag.code, received));
+      expect(writtenNow(records)).toEqual(was);
+      expect(ids.map((id) => parcels.get(id).status)).toEqual(['On_Bus', 'On_Bus']);
+      expect(mdps.dropBag(hub.mdpId, bag.code, receivedAtHub(hub.mdpId)).emptied).toEqual(ids);
+      expect(gate.entries({ type: 'DRIVER_PAYOUT' }).filter((e) => e.reference === d.did).map((e) => e.amount).sort((a, b) => a - b)).toEqual([TOTE_LOAD_FEE, road].sort((a, b) => a - b));
+    });
+
     it('records an unplaceable destination rather than inventing a distance', () => {
       // A zone nothing serves. The bag still moves and the driver is still paid to handle it, but nobody
       // guesses at a road — and `basis` is what lets an operator SEE that, instead of it rounding to zero.
@@ -7531,6 +7656,28 @@ describe('PUDO Light', () => {
         const haul = totes.requireByCode(bag.code).haul!;
         return { origin, dest: agents.get(dest.did), d, bag, road: haul.road, bikeId: fleet.activeForDriver(d.did)!.vehicleId };
       }
+
+      it('2026-12-09 — a take-over whose write fails moves nothing and pays no part of the road; the badge read stands, and it is taken over once', () => {
+        const { origin, dest, d, bag, bikeId } = onTheRoad('BKW');
+        const where = along(origin.location, dest.location, 0.5);
+        fleet.reportLocation(d.did, where);
+        const near = aCourier('BKWN', along(where, dest.location, 0.1));
+        const breakdowns = breakdownsOf();
+        const b = breakdowns.report(bikeId, { by: 'H BKW', byDid: d.did }, { cause: 'tyre', note: 'A puncture', lat: where.lat, lng: where.lng });
+        breakdowns.readTakersBadge(d.did, { pass: fleet.handoverQrFor(near.did)!, confirmed: true });
+        const ids = [...totes.requireByCode(bag.code).parcels];
+        const records = () => [totes.requireByCode(bag.code), ids.map((id) => parcels.get(id))];
+        const was = writtenNow(records);
+        const paid = payouts(d.did).length;
+        const take = () => breakdowns.takeOverByPass(b.breakdownId, near.did, { pass: fleet.handoverPassFor(d.did)!, lat: where.lat, lng: where.lng, position: { ...where, accuracyM: 10, fixAt: new Date().toISOString() } });
+        failingWrite(take);
+        expect(writtenNow(records)).toEqual(was);
+        expect(totes.requireByCode(bag.code).carriedBy).toBe(d.did);
+        // Not kept, so not used up: the same read lets the same driver take it over.
+        expect(take().moved).toEqual([bag.code]);
+        expect(totes.requireByCode(bag.code).carriedBy).toBe(near.did);
+        expect(payouts(d.did)).toHaveLength(paid + 1);
+      });
 
       it('tells the couriers near it, one takes the bag on with the six digits, and each is paid the road they drove', () => {
         const { origin, dest, d, bag, road, bikeId } = onTheRoad('BK1');
@@ -15976,6 +16123,31 @@ describe('PUDO Light', () => {
         const callOffs = new CallOffService(parcels, vendors, routing, agents, mdps, totes);
         return { origin, dest, hub, vendor, id: parcel.parcelId, sorted, callOffs };
       };
+
+      it('2026-12-09 — a call-off whose write fails charges the store nothing and takes nothing out of its bag; called off again, billed once', () => {
+        const { vendor, id, sorted, callOffs } = atHub('COW', { sort: true });
+        const records = () => [parcels.get(id), totes.requireByCode(sorted!.toteCode), vendors.balanceOf(vendor.vendorId)];
+        const was = writtenNow(records);
+        const balance = vendors.balanceOf(vendor.vendorId);
+        failingWrite(() => callOffs.callOff(vendor.vendorId, id, 'COW Store', 'the buyer cancelled'));
+        expect(writtenNow(records)).toEqual(was);
+        expect(parcels.get(id).returnParcelId).toBeUndefined();
+        const done = callOffs.callOff(vendor.vendorId, id, 'COW Store', 'the buyer cancelled');
+        expect(done.outcome).toBe('bring_back');
+        expect(totes.requireByCode(sorted!.toteCode).parcels).not.toContain(id);
+        expect(vendors.balanceOf(vendor.vendorId)).toBeCloseTo(balance - done.amount!, 2);
+      });
+
+      it('2026-12-09 — withdrawn before it left the shop, a write that fails gives nothing back and withdraws nothing', () => {
+        const { vendor, res } = mintInbound('COW2');
+        const id = res.parcel.parcelId;
+        const callOffs = new CallOffService(parcels, vendors, routing, agents, mdps, totes);
+        const records = () => [parcels.get(id), vendors.balanceOf(vendor.vendorId)];
+        const was = writtenNow(records);
+        failingWrite(() => callOffs.callOff(vendor.vendorId, id, 'COW2 Store', 'changed my mind'));
+        expect(writtenNow(records)).toEqual(was);
+        expect(callOffs.callOff(vendor.vendorId, id, 'COW2 Store', 'changed my mind').outcome).toBe('refund');
+      });
 
       it('says first what it would do and cost — and writes nothing', () => {
         const { origin, hub, vendor, id, callOffs } = atHub('COP');

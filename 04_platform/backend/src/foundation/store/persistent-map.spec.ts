@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync, existsSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { MemoryShelf, PersistentMap, SliceRound, archiveAgeMs, flushPersistentMaps, together, watchTogetherForTests, type StoreClient } from './persistent-map';
+import { MemoryShelf, PersistentMap, SliceRound, afterKept, allOrNothing, archiveAgeMs, armedForTests, failNextCommitForTests, flushPersistentMaps, ifNotKept, inBlock, together, watchTogetherForTests, type StoreClient } from './persistent-map';
 import type { SqlStatement } from './sync-postgres';
 
 /**
@@ -61,6 +61,26 @@ describe('PersistentMap', () => {
     expect(second.size).toBe(2);
     expect(second.get('agent-1')).toEqual({ balance: 20 });
     expect(second.get('agent-2')).toEqual({ balance: 5 });
+  });
+
+  it('2026-12-09 — on files too, an act whose write is not kept is put back, and its file written again as it was', () => {
+    const file = join(dir, 'acts.json');
+    const m = new PersistentMap<string, { n: number }>('acts', { file });
+    m.set('a', { n: 1 });
+    const was = readFileSync(file, 'utf8');
+    failNextCommitForTests();
+    expect(() =>
+      together(() => {
+        const a = m.get('a')!;
+        a.n = 2;
+        m.set('a', a);
+        m.set('b', { n: 3 });
+      }),
+    ).toThrow(/could not be kept/);
+    expect([...m.entries()]).toEqual([['a', { n: 1 }]]);
+    expect(readFileSync(file, 'utf8')).toBe(was);
+    expect([...new PersistentMap<string, { n: number }>('acts', { file }).entries()]).toEqual([['a', { n: 1 }]]);
+    m.stop();
   });
 
   it('persists in-place mutations when the caller re-sets the value', () => {
@@ -695,5 +715,199 @@ describe('several maps written together', () => {
   it('refuses a block that waits for something: it is one synchronous step', () => {
     const bags = made<Bag>('bags');
     expect(() => together(() => Promise.resolve(bags.set('b1', { parcels: [] })))).toThrow(/synchronous step/);
+  });
+
+  /*
+   * 2026-12-09 — ONE ACT, ONE WRITE (the hub plan's recommendation; settled by common practice: a failed write leaves no
+   * half-booked money). The books and the payout rows are maps, so they are put back with the goods; what is not a map steps back
+   * with them (ifNotKept), and what may only follow a kept act waits for it (afterKept). The same, on Postgres and in memory.
+   */
+  describe('one act, one write — the same on Postgres and in memory', () => {
+    type Mode = 'Postgres' | 'memory';
+    /** Maps on the stand-in Postgres, or the tests' own memory maps (persistence off, as under every other test). */
+    const mapsIn = (mode: Mode) => {
+      if (mode === 'memory' && origWorker !== undefined) process.env.JEST_WORKER_ID = origWorker;
+      return <V>(name: string) => (mode === 'Postgres' ? made<V>(name) : new PersistentMap<string, V>(name));
+    };
+    afterEach(() => failNextCommitForTests(false));
+
+    it.each<Mode>(['Postgres', 'memory'])('%s: a write that fails puts back every record of the act — changed, reached by a list, made, deleted', (mode) => {
+      const map = mapsIn(mode);
+      const bags = map<Bag>('bags');
+      const parcels = map<Parcel>('parcels');
+      const byParcel = bags.indexBy('parcel', (b) => b.parcels);
+      bags.set('b1', { parcels: [] });
+      parcels.set('p0', { note: 'first' });
+      parcels.set('p1', {});
+      parcels.set('p2', { note: 'last' });
+      const kept = mode === 'Postgres' ? held() : undefined;
+      const logged = db.log.length;
+      const bag = bags.get('b1')!;
+      const listed = [...parcels.values()][1]; // found by a list, never read by its key
+      failNextCommitForTests();
+      expect(() =>
+        together(() => {
+          bag.parcels.push('p1');
+          bags.set('b1', bag);
+          listed.bag = 'b1';
+          parcels.set('p1', listed);
+          bags.set('b2', { parcels: ['p2'] });
+          parcels.delete('p0');
+          parcels.delete('p2');
+          parcels.set('p2', { note: 'written again' });
+        }),
+      ).toThrow(/could not be kept \(the write could not be made \(rehearsed\)\); nothing of it was kept/);
+      expect(armedForTests()).toBe(false);
+      // The same objects, put back; the new one gone; the deleted ones back in their places; the lookup as it was.
+      expect(bags.get('b1')).toBe(bag);
+      expect(bag).toEqual({ parcels: [] });
+      expect(bags.has('b2')).toBe(false);
+      expect(parcels.get('p1')).toBe(listed);
+      expect(listed).toEqual({});
+      expect([...parcels.entries()]).toEqual([['p0', { note: 'first' }], ['p1', {}], ['p2', { note: 'last' }]]);
+      expect(byParcel.of('p1')).toEqual([]);
+      if (mode === 'Postgres') {
+        expect(db.log.slice(logged)).toEqual([]); // nothing of it reached Postgres
+        expect(held()).toEqual(kept);
+      }
+      // And the next act is kept as any.
+      together(() => bags.set('b1', { parcels: ['p1'] }));
+      expect(bags.get('b1')).toEqual({ parcels: ['p1'] });
+      if (mode === 'Postgres') expect(held()['bags/b1']).toEqual({ parcels: ['p1'] });
+    });
+
+    it.each<Mode>(['Postgres', 'memory'])('%s: what follows a kept act waits for it, in order; what lives beside the maps steps back, the last first', (mode) => {
+      const map = mapsIn(mode);
+      const bags = map<Bag>('bags');
+      const said: string[] = [];
+      together(() => {
+        bags.set('b1', { parcels: [] });
+        afterKept(() => said.push(`told ${inBlock() ? 'inside' : 'once kept'}`));
+        afterKept(() => said.push('then this'));
+        ifNotKept(() => said.push('never'));
+        expect(said).toEqual([]);
+      });
+      expect(said).toEqual(['told once kept', 'then this']);
+      said.length = 0;
+      if (mode === 'Postgres') db.failNext = true;
+      else failNextCommitForTests();
+      expect(() =>
+        together(() => {
+          bags.set('b2', { parcels: [] });
+          afterKept(() => said.push('told'));
+          ifNotKept(() => said.push('first stepped back'));
+          ifNotKept(() => said.push('second stepped back'));
+        }),
+      ).toThrow(/could not be kept/);
+      expect(said).toEqual(['second stepped back', 'first stepped back']);
+      expect(bags.has('b2')).toBe(false);
+      // An act stopped part-way, all or nothing: its own throw goes on, and what was to follow it never runs.
+      expect(() =>
+        allOrNothing(() => {
+          bags.set('b4', { parcels: [] });
+          afterKept(() => said.push('told of an act stopped part-way'));
+          throw new Error('stopped part-way');
+        }),
+      ).toThrow('stopped part-way');
+      expect(said).not.toContain('told of an act stopped part-way');
+      expect(bags.has('b4')).toBe(false);
+      // Outside a block: at once, and nothing to step back.
+      afterKept(() => said.push('at once'));
+      ifNotKept(() => said.push('never'));
+      expect(said.at(-1)).toBe('at once');
+      // One that fails after the act was kept is said in the log; the act stays kept, and the others are told.
+      together(() => {
+        bags.set('b3', { parcels: [] });
+        afterKept(() => {
+          throw new Error('a listener fell over');
+        });
+        afterKept(() => said.push('still told'));
+      });
+      expect(bags.has('b3')).toBe(true);
+      expect(said.at(-1)).toBe('still told');
+    });
+
+    it.each<Mode>(['Postgres', 'memory'])('%s: all or nothing — an act stopped part-way keeps nothing, where a plain block keeps what it wrote', (mode) => {
+      const map = mapsIn(mode);
+      const bags = map<Bag>('bags');
+      const parcels = map<Parcel>('parcels');
+      bags.set('b1', { parcels: [] });
+      const logged = db.log.length;
+      const said: string[] = [];
+      expect(() =>
+        allOrNothing(() => {
+          const bag = bags.get('b1')!;
+          bag.parcels.push('p1');
+          bags.set('b1', bag);
+          parcels.set('p1', { bag: 'b1' });
+          afterKept(() => said.push('told'));
+          ifNotKept(() => said.push('stepped back'));
+          throw new Error('the posting was refused after the bag moved');
+        }),
+      ).toThrow('the posting was refused after the bag moved');
+      expect(bags.get('b1')).toEqual({ parcels: [] });
+      expect(parcels.has('p1')).toBe(false);
+      expect(said).toEqual(['stepped back']);
+      if (mode === 'Postgres') expect(db.log.slice(logged)).toEqual([]);
+      // Inside another block: refused before it wrote anything, the act around it goes on and is kept.
+      together(() => {
+        parcels.set('p2', { note: 'kept' });
+        expect(() =>
+          allOrNothing(() => {
+            throw new Error('refused first');
+          }),
+        ).toThrow('refused first');
+      });
+      expect(parcels.get('p2')).toEqual({ note: 'kept' });
+      // …stopped after it wrote: nothing of the act around it is kept, and that act is said to have stopped part-way.
+      expect(() =>
+        together(() => {
+          parcels.set('p3', { note: 'not kept' });
+          try {
+            allOrNothing(() => {
+              parcels.set('p4', {});
+              throw new Error('stopped');
+            });
+          } catch {
+            // the act around it goes on, as if nothing had happened…
+          }
+        }),
+      ).toThrow(/This act stopped part-way \(stopped\); nothing of it was kept/);
+      expect(parcels.has('p3')).toBe(false);
+      expect(parcels.has('p4')).toBe(false);
+    });
+
+    it('a rehearsed failure waits for a block that writes, and an ephemeral map never takes part', () => {
+      if (origWorker !== undefined) process.env.JEST_WORKER_ID = origWorker;
+      const bags = new PersistentMap<string, Bag>('bags');
+      const seen = new PersistentMap<string, number>('seen', { ephemeral: true });
+      bags.set('b1', { parcels: [] });
+      failNextCommitForTests();
+      together(() => bags.get('b1'));
+      expect(armedForTests()).toBe(true); // a block that only read has nothing to fail
+      expect(() =>
+        together(() => {
+          bags.set('b2', { parcels: [] });
+          seen.set('b2', 1);
+        }),
+      ).toThrow(/could not be kept/);
+      expect(bags.has('b2')).toBe(false);
+      expect(seen.get('b2')).toBe(1); // kept nowhere, so nothing to put back
+      // Aimed at a map: it waits for the block that writes that map, and one that writes another is kept.
+      const pay = new PersistentMap<string, number>('pay');
+      failNextCommitForTests(undefined, 'bags');
+      together(() => pay.set('p1', 5));
+      expect(armedForTests()).toBe(true);
+      expect(pay.get('p1')).toBe(5);
+      expect(() => together(() => bags.set('b3', { parcels: [] }))).toThrow(/could not be kept/);
+      expect(armedForTests()).toBe(false);
+      expect(bags.has('b3')).toBe(false);
+      // Disarmed, it forgets the map too.
+      failNextCommitForTests(undefined, 'bags');
+      failNextCommitForTests(false);
+      failNextCommitForTests();
+      expect(() => together(() => pay.set('p2', 5))).toThrow(/could not be kept/);
+      expect(pay.has('p2')).toBe(false);
+    });
   });
 });

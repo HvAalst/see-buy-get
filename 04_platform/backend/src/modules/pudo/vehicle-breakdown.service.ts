@@ -3,7 +3,7 @@ import { Injectable, Optional } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
-import { PersistentMap } from '../../foundation/store/persistent-map';
+import { allOrNothing, PersistentMap } from '../../foundation/store/persistent-map';
 import { DepartureService } from './departure.service';
 import { DispatchService } from './dispatch.service';
 import { DriverService } from './driver.service';
@@ -525,10 +525,14 @@ export class VehicleBreakdownService {
     if (problem === 'unsure') throw refused('NOT_NEAR', said('refuse.near.takeOverUnsure', { plate: plan.v.plate, name: b.driverName ?? this.drivers.get(b.driverDid!).displayName }), { field: 'pass' });
     this.assertPass(b, input.pass, { did: takerDid, name: plan.taker.displayName, driver: true });
     const location = at.lat !== undefined && at.lng !== undefined ? { lat: at.lat, lng: at.lng } : b.location;
-    const result = this.carryOut(b, plan, { proof: 'pass', by: plan.taker.displayName, ...(location ? { location } : {}) }, now);
-    // One read, one hand-over: whatever is left is read again.
-    this.badgeReads.delete(b.breakdownId);
-    return result;
+    // 2026-12-09 — ONE ACT, ONE WRITE (the hub plan's recommendation): the loads, bags and parcels moved, the first driver paid
+    // the road they drove, and the badge read used up — kept together, or none of it.
+    return allOrNothing(() => {
+      const result = this.carryOut(b, plan, { proof: 'pass', by: plan.taker.displayName, ...(location ? { location } : {}) }, now);
+      // One read, one hand-over: whatever is left is read again.
+      this.badgeReads.delete(b.breakdownId);
+      return result;
+    });
   }
 
   /**
@@ -639,13 +643,17 @@ export class VehicleBreakdownService {
   handOverByOffice(vehicleId: string, breakdownId: string, toDriverDid: string, by: string, now: number = Date.now()): TakeOverResult {
     const b = this.find(vehicleId, breakdownId);
     const plan = this.planHandover(b, toDriverDid, said('refuse.breakdown.thatDriverIsNotOnA'), 'office');
-    const result = this.carryOut(b, plan, { proof: 'office', by, ...(b.location ? { location: b.location } : {}) }, now);
-    // 2026-12-09 — the hand at the meeting waits for the driver handing over to read this driver's badge (F7): told in their bell.
-    // Which vehicle and loads, so two hours on it can be said whether they are still waiting with that driver (w4-console 1).
-    // 2026-12-09 (gap 3) — one record per hand-over, under the breakdown and its moment: a second never replaces the first.
-    const at = new Date(now).toISOString();
-    if (b.driverDid) this.officeMeetings.set(meetingKey({ breakdownId: b.breakdownId, at }), { breakdownId: b.breakdownId, giverDid: b.driverDid, takerDid: plan.taker.did, takerName: plan.taker.displayName, at, toVehicleId: plan.to.vehicleId, loads: plan.loads.map((l) => `${l.kind}:${l.id}`) });
-    return result;
+    // 2026-12-09 — ONE ACT, ONE WRITE (the hub plan’s recommendation): the loads moved, the first driver paid the road they drove,
+    // and the meeting still to be read — kept together, or none of it.
+    return allOrNothing(() => {
+      const result = this.carryOut(b, plan, { proof: 'office', by, ...(b.location ? { location: b.location } : {}) }, now);
+      // 2026-12-09 — the hand at the meeting waits for the driver handing over to read this driver’s badge (F7): told in their bell.
+      // Which vehicle and loads, so two hours on it can be said whether they are still waiting with that driver (w4-console 1).
+      // 2026-12-09 (gap 3) — one record per hand-over, under the breakdown and its moment: a second never replaces the first.
+      const at = new Date(now).toISOString();
+      if (b.driverDid) this.officeMeetings.set(meetingKey({ breakdownId: b.breakdownId, at }), { breakdownId: b.breakdownId, giverDid: b.driverDid, takerDid: plan.taker.did, takerName: plan.taker.displayName, at, toVehicleId: plan.to.vehicleId, loads: plan.loads.map((l) => `${l.kind}:${l.id}`) });
+      return result;
+    });
   }
 
   /** 2026-12-09 (gap 3; round 3) — the office hand-overs of one breakdown, by its index: never every record read for each. */

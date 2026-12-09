@@ -2,6 +2,7 @@ import { Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { GlosError } from '../../foundation/http/glos-error';
+import { allOrNothing } from '../../foundation/store/persistent-map';
 import { AgentService } from './agent.service';
 import { CallOffView, CalledOffView, HubHandoverView, MaxSpendView, WithdrawnView, WithdrawView } from './call-off.types';
 import { DispatchService } from './dispatch.service';
@@ -121,7 +122,8 @@ export class CallOffService implements OnModuleInit {
     if (p.returnOf) throw refused('INVALID_STATE', BRINGS_BACK);
     if (WITHDRAWN_BEFORE.includes(p.status)) {
       const amount = this.refundOf(p);
-      const done = this.parcels.cancel(parcelId, by, reason);
+      // 2026-12-09 — withdrawn and its money back in ONE write: both kept, or neither (one act, one write).
+      const done = allOrNothing(() => this.parcels.cancel(parcelId, by, reason));
       return { parcelId, status: done.status, outcome: 'refund', amount, currency: parcelCurrency(done) };
     }
     if (p.status !== 'At_MDP') throw refused('INVALID_STATE', this.whyNot(p));
@@ -139,13 +141,19 @@ export class CallOffService implements OnModuleInit {
       throw refused('WALLET_INSUFFICIENT', said('refuse.callOff.topUpBringBack', { shop: shop.shopName, amount: number(price.toFixed(2), price, 2), currency: quote.currency }));
     }
     const vendor = this.vendors.get(vendorId);
-    const { back } = this.parcels.turnBackAtHub(
-      parcelId,
-      { quote, hub: { mdpId: hub.mdpId, name: hub.name, zone: this.routing.hubEnd(hub.mdpId).zone }, toAgentDid: shop.did, receiverMobile: vendor.contactMobile ?? '', shippingPolicy: vendor.shippingPolicy, by, reason },
-      now,
-    );
-    if (bag?.parcels.includes(parcelId)) this.totes.takeOut(bag.code, parcelId, p.size);
-    this.tellHub(hub, p, said('callOff.where.backToShop', { shop: shop.shopName, back: back.parcelId }), said('callOff.todo.relabel', { back: back.parcelId }), said('callOff.hub.titleNewLabel'), bag?.code, { returnParcelId: back.parcelId });
+    const zone = this.routing.hubEnd(hub.mdpId).zone;
+    // 2026-12-09 — ONE ACT, ONE WRITE (the hub plan's recommendation): turned round with the store charged for the way back, out
+    // of its bag, and the hub told — kept together, or none of it.
+    const { back } = allOrNothing(() => {
+      const turned = this.parcels.turnBackAtHub(
+        parcelId,
+        { quote, hub: { mdpId: hub.mdpId, name: hub.name, zone }, toAgentDid: shop.did, receiverMobile: vendor.contactMobile ?? '', shippingPolicy: vendor.shippingPolicy, by, reason },
+        now,
+      );
+      if (bag?.parcels.includes(parcelId)) this.totes.takeOut(bag.code, parcelId, p.size);
+      this.tellHub(hub, p, said('callOff.where.backToShop', { shop: shop.shopName, back: turned.back.parcelId }), said('callOff.todo.relabel', { back: turned.back.parcelId }), said('callOff.hub.titleNewLabel'), bag?.code, { returnParcelId: turned.back.parcelId });
+      return turned;
+    });
     return { parcelId, status: 'Returned', outcome: 'bring_back', amount: back.shipmentCost ?? price, currency: parcelCurrency(back), returnParcelId: back.parcelId, backTo: shop.shopName, atHub: hub.name };
   }
 
@@ -162,6 +170,13 @@ export class CallOffService implements OnModuleInit {
     if (this.vendors.balanceOf(vendorId) + 1e-9 < most) throw refused('WALLET_INSUFFICIENT', said('refuse.callOff.topUpDoor', { amount: number(most.toFixed(2), most, 2), currency: way.currency }));
     const vendor = this.vendors.get(vendorId);
     const end = this.routing.hubEnd(way.hub.mdpId);
+    // 2026-12-09 — ONE ACT, ONE WRITE: the load posted, the parcel closed as going home, out of its bag, and the hub told — kept
+    // together, or none of it.
+    return allOrNothing(() => this.postDoorLoad(p, vendorId, way, most, by, reason, bag, now, vendor, end));
+  }
+
+  /** toDoor's writes, everything that could refuse it having asked (allOrNothing). */
+  private postDoorLoad(p: Parcel, vendorId: string, way: Extract<WayBack, { kind: 'door' }>, most: number, by: string, reason: string | undefined, bag: Tote | undefined, now: number, vendor: ReturnType<VendorService['get']>, end: ReturnType<RoutingService['hubEnd']>): CalledOffView {
     const load = this.dispatch!.registerFreight(
       {
         description: `Parcel ${p.parcelId}, called off: back to ${vendor.name}`,
@@ -267,13 +282,19 @@ export class CallOffService implements OnModuleInit {
       throw refused('WALLET_INSUFFICIENT', said('refuse.callOff.topUpToShop', { shop: way.shop.shopName, amount: number(way.price.toFixed(2), way.price, 2), currency: way.quote.currency }));
     }
     const vendor = this.vendors.get(vendorId);
-    const { back } = this.parcels.rerouteGoingHome(
-      parcel.parcelId,
-      { quote: way.quote, hub: { mdpId: hub.mdpId, name: hub.name, zone: this.routing.hubEnd(hub.mdpId).zone }, toAgentDid: way.shop.did, receiverMobile: vendor.contactMobile ?? '', shippingPolicy: vendor.shippingPolicy, by },
-      now,
-    );
-    this.dispatch!.withdrawBringsBack(freightId, vendorId, now);
-    this.tellHub(hub, parcel, said('callOff.where.loadWithdrawn', { code: load.code, shop: way.shop.shopName, back: back.parcelId }), said('callOff.todo.relabel', { back: back.parcelId }), said('callOff.hub.titleNewLabel'), undefined, { returnParcelId: back.parcelId });
+    const zone = this.routing.hubEnd(hub.mdpId).zone;
+    // 2026-12-09 — ONE ACT, ONE WRITE: the new parcel paid by the store, the load withdrawn, and the hub told — kept together, or
+    // none of it.
+    const { back } = allOrNothing(() => {
+      const rerouted = this.parcels.rerouteGoingHome(
+        parcel.parcelId,
+        { quote: way.quote, hub: { mdpId: hub.mdpId, name: hub.name, zone }, toAgentDid: way.shop.did, receiverMobile: vendor.contactMobile ?? '', shippingPolicy: vendor.shippingPolicy, by },
+        now,
+      );
+      this.dispatch!.withdrawBringsBack(freightId, vendorId, now);
+      this.tellHub(hub, parcel, said('callOff.where.loadWithdrawn', { code: load.code, shop: way.shop.shopName, back: rerouted.back.parcelId }), said('callOff.todo.relabel', { back: rerouted.back.parcelId }), said('callOff.hub.titleNewLabel'), undefined, { returnParcelId: rerouted.back.parcelId });
+      return rerouted;
+    });
     return { parcelId: parcel.parcelId, status: 'Returned', outcome: 'bring_back', amount: back.shipmentCost ?? way.price, currency: parcelCurrency(back), returnParcelId: back.parcelId, backTo: way.shop.shopName, atHub: hub.name };
   }
 

@@ -1,7 +1,9 @@
 import { mkdtempSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
+import { failNextCommitForTests, together } from '../store/persistent-map';
 import { FabricLedgerAdapter } from './fabric-ledger.adapter';
+import { InMemoryLedgerAdapter } from './in-memory-ledger.adapter';
 
 /**
  * EVIDENCE THAT LASTS (the user, 2026-10-18): the anchor behind every fingerprint is kept, survives a restart, and is
@@ -53,5 +55,38 @@ describe('the ledger’s anchors', () => {
       else process.env.GLOS_DATA_DIR = before.data;
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+  /*
+   * 2026-12-09 — ANCHORED IN AN ACT THAT WAS NOT KEPT (one act, one write): the anchor is put back with the act's records, and the
+   * chain's head with it — the next anchor takes that height, and no block is missing.
+   */
+  it('steps an anchor back with an act whose write was not kept: the next takes its height, and the chain stays whole', () => {
+    const ledger = new FabricLedgerAdapter();
+    ledger.append('hash-a');
+    failNextCommitForTests();
+    expect(() =>
+      together(() => {
+        ledger.append('hash-b');
+        ledger.append('hash-c');
+      }),
+    ).toThrow(/could not be kept/);
+    expect(ledger.has('hash-b')).toBe(false);
+    expect(ledger.has('hash-c')).toBe(false);
+    expect(ledger.head()).toMatchObject({ height: 1 });
+    expect(ledger.append('hash-d').blockHeight).toBe(2);
+    expect(ledger.check()).toMatchObject({ anchors: 2, whole: true });
+    // Kept, it stays.
+    together(() => ledger.append('hash-e'));
+    expect(ledger.get('hash-e')?.blockHeight).toBe(3);
+    expect(ledger.check()).toMatchObject({ anchors: 3, whole: true });
+  });
+
+  it('the sandbox ledger steps back the same way', () => {
+    const ledger = new InMemoryLedgerAdapter();
+    ledger.append('hash-a');
+    failNextCommitForTests();
+    expect(() => together(() => ledger.append('hash-b'))).toThrow(/could not be kept/);
+    expect(ledger.has('hash-b')).toBe(false);
+    expect(ledger.append('hash-c').blockHeight).toBe(2);
   });
 });

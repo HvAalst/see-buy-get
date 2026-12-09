@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { GlosError } from '../http/glos-error';
-import { PersistentMap } from '../store/persistent-map';
+import { afterKept, PersistentMap } from '../store/persistent-map';
 import { EntityService } from '../entity/entity.service';
 import { Account, ACCOUNT_CODES, ACCOUNT_KIND, AccountCode, EntryLine, JournalEntry } from './books.types';
 
@@ -46,7 +46,7 @@ export class BooksService {
   constructor(private readonly entities: EntityService) {}
 
   /**
-   * Told of every entry once it is written — what a tax invoice is made from, so no path that charges can forget one.
+   * Told of every entry once it is written (and kept: see post) — what a tax invoice is made from, so no path that charges can forget one.
    * A listener cannot undo or refuse the entry: the money moved, and what it throws is logged, never passed up.
    */
   onPosted(listener: (entry: JournalEntry) => void): () => void {
@@ -117,6 +117,13 @@ export class BooksService {
       at: new Date().toISOString(),
     };
     this.entries.set(entry.entryId, entry);
+    // 2026-12-09 — told once the entry is KEPT: posted inside an act's one write (together), it is told after that write is kept,
+    // and never where it was not — no tax invoice numbered for money that was put back.
+    afterKept(() => this.tell(entry));
+    return entry;
+  }
+
+  private tell(entry: JournalEntry): void {
     for (const listener of this.listeners) {
       try {
         listener(entry);
@@ -124,7 +131,6 @@ export class BooksService {
         new Logger(BooksService.name).error(`A listener failed on entry ${entry.entryId} (${entry.kind}): ${(err as Error).message}`);
       }
     }
-    return entry;
   }
 
   /** One entry, by its id. */

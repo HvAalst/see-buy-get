@@ -9,7 +9,7 @@ import { CorridorService } from './corridor.service';
 import { GlosError } from '../../foundation/http/glos-error';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { PartnerLedgerService } from './partner-ledger.service';
-import { PersistentMap, together } from '../../foundation/store/persistent-map';
+import { afterKept, allOrNothing, PersistentMap, together } from '../../foundation/store/persistent-map';
 import { randomBytes } from 'crypto';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
@@ -114,7 +114,7 @@ import { handOf, type FloorHand } from './hub-floor-shown';
 import { stickerParts } from './sticker-proof';
 import { VendorService } from './vendor.service';
 import { bagHolderOf } from './bag-holder';
-import type { HubTransferInput } from './hub-transfer.types';
+import type { HubTransfer, HubTransferInput } from './hub-transfer.types';
 import { kmSaid, nearProblem, positionAtAct, type HandoverPositionDto } from './handover-position';
 import type { StickerProofInput } from './sticker-proof';
 import { haversineKm } from './geo';
@@ -2416,29 +2416,37 @@ export class MdpService {
     // Loaded when it was loaded (round 23), never before the bag was filled, published or sealed.
     const after = [pending.filledAt, pending.availableAt, pending.sealedAt];
     const offHubFloor = this.mdps.has(pending.locationId); // read before the load moves it onto the vehicle
-    // 2026-11-12 — how long its parcels stood at this hub, measured as they leave it: arrival times count it (the recommendation).
-    if (offHubFloor) this.noteDwells(pending.locationId, pending.parcels, Date.now());
     const leftHub = pending.locationId;
     const closing = this.closures.current(pending);
-    const tote = this.totes.load(code, driverBadgeId, fleet?.driverDid);
-    const loadedStep = handedAt(observedAt, Date.now(), after);
-    keepTake?.(loadedStep);
-    // 2026-11-24 — the handover record closed: the bag taking its parcels on, its coded seal, and the driver whose pass took it.
-    const onward = offHubFloor ? (this.transfers?.noteOnward(leftHub, tote, closing, { badgeId: driverBadgeId, ...(fleet ? { driverDid: fleet.driverDid } : {}) }, loadedStep.at) ?? []) : [];
-    const onSeal = onward.length && closing?.number ? closing.number : undefined;
-    for (const parcelId of tote.parcels) {
-      const to = tote.destinationLabel ?? tote.destinationNodeId;
-      this.parcels.setTransit(parcelId, 'On_Bus', driverBadgeId, onSeal ? said('scanNote.bagToSeal', { bag: tote.code, to, seal: onSeal }) : said('scanNote.bagTo', { bag: tote.code, to }), tote.toteId, { observedAt, after });
-      // Graduation: the tote path must raise HANDOVER on the M4 timeline like the direct handover does.
-      void this.events.publish(GlosEvent.Pudo.ParcelHandedToBus, { parcelId, driverBadgeId, toteCode: tote.code }, { source: 'pudo' }).catch(() => undefined);
-    }
-    if (fleet) this.gate.payBagLoad(fleet.driverDid, tote.code, tote.parcels.map((id) => this.parcels.sellerOfOrNone(id))); // for scanning it aboard, at the driver's own company's figure
-    void this.events.publish(GlosEvent.Pudo.BagLoaded, { toteId: tote.toteId, code: tote.code, driverBadgeId, destinationNodeId: tote.destinationNodeId, parcels: tote.parcels.length }, { source: 'pudo' }).catch(() => undefined);
-    // 2026-11-02 — a bag collected off a hub's floor frees its place: bags held for room there go on.
-    if (offHubFloor) this.letWaitingGo(Date.now(), leftHub);
-    // 2026-12-08 — loaded by the hub onto a driver of ours, by their pass: on the vehicle's load-out list being filled, kept on the
-    // server so a phone that reloads finds it (a part 5 follow-up). A driver loading it themselves is not the hub's list.
-    if (offHubFloor && !take && fleet) this.hubLoaded?.(leftHub, tote, Date.now());
+    // 2026-12-09 — ONE ACT, ONE WRITE (the hub plan's recommendation; settled by common practice: a failed write leaves no
+    // half-booked money): the bag onto the vehicle, its parcels on the bus, its seal taken, the handover record and the driver's
+    // pay for scanning it aboard are kept together, or none of them — and what is told of it, only once it is kept.
+    const tote = allOrNothing(() => {
+      // 2026-11-12 — how long its parcels stood at this hub, measured as they leave it: arrival times count it (the recommendation).
+      if (offHubFloor) this.noteDwells(leftHub, pending.parcels, Date.now());
+      const loaded = this.totes.load(code, driverBadgeId, fleet?.driverDid);
+      const loadedStep = handedAt(observedAt, Date.now(), after);
+      keepTake?.(loadedStep);
+      // 2026-11-24 — the handover record closed: the bag taking its parcels on, its coded seal, and the driver whose pass took it.
+      const onward = offHubFloor ? (this.transfers?.noteOnward(leftHub, loaded, closing, { badgeId: driverBadgeId, ...(fleet ? { driverDid: fleet.driverDid } : {}) }, loadedStep.at) ?? []) : [];
+      const onSeal = onward.length && closing?.number ? closing.number : undefined;
+      for (const parcelId of loaded.parcels) {
+        const to = loaded.destinationLabel ?? loaded.destinationNodeId;
+        this.parcels.setTransit(parcelId, 'On_Bus', driverBadgeId, onSeal ? said('scanNote.bagToSeal', { bag: loaded.code, to, seal: onSeal }) : said('scanNote.bagTo', { bag: loaded.code, to }), loaded.toteId, { observedAt, after });
+        // Graduation: the tote path must raise HANDOVER on the M4 timeline like the direct handover does.
+        afterKept(() => void this.events.publish(GlosEvent.Pudo.ParcelHandedToBus, { parcelId, driverBadgeId, toteCode: loaded.code }, { source: 'pudo' }).catch(() => undefined));
+      }
+      if (fleet) this.gate.payBagLoad(fleet.driverDid, loaded.code, loaded.parcels.map((id) => this.parcels.sellerOfOrNone(id))); // for scanning it aboard, at the driver's own company's figure
+      // 2026-12-08 — loaded by the hub onto a driver of ours, by their pass: on the vehicle's load-out list being filled, kept on the
+      // server so a phone that reloads finds it (a part 5 follow-up). A driver loading it themselves is not the hub's list.
+      if (offHubFloor && !take && fleet) this.hubLoaded?.(leftHub, loaded, Date.now());
+      afterKept(() => {
+        void this.events.publish(GlosEvent.Pudo.BagLoaded, { toteId: loaded.toteId, code: loaded.code, driverBadgeId, destinationNodeId: loaded.destinationNodeId, parcels: loaded.parcels.length }, { source: 'pudo' }).catch(() => undefined);
+        // 2026-11-02 — a bag collected off a hub's floor frees its place: bags held for room there go on (their own acts).
+        if (offHubFloor) this.letWaitingGo(Date.now(), leftHub);
+      });
+      return loaded;
+    });
     return { tote, moved: [...tote.parcels] };
   }
 
@@ -2486,8 +2494,19 @@ export class MdpService {
     const brought = before.carriedBy ?? before.claimedBy;
     // …and dated when it was received there, within reason, with when it reached us (handedAt).
     const step = keptAt ? handedAt(keptAt, now, [before.availableAt, this.closures.current(before)?.taken?.at]) : { at: new Date().toISOString() };
-    keepReceipt(step);
-    const handover = keepTransfer?.(step, this.closures.current(before));
+    // 2026-12-09 — ONE ACT, ONE WRITE (the hub plan's recommendation; settled by common practice: a failed write leaves no
+    // half-booked money): its receipt on its seal, the handover record, the bag emptied onto the floor or passed on whole, and
+    // the road paid to its driver (and this hub its pass-on fee) are kept together, or none of them — told only once kept.
+    return allOrNothing(() => this.receiveBag(mdp, before, code, byName, now, transfer, carrier, brought, () => {
+      keepReceipt(step);
+      return keepTransfer?.(step, this.closures.current(before));
+    }));
+  }
+
+  /** dropBag's writes, everything that could refuse it having asked: one act, kept whole or not at all (allOrNothing). */
+  private receiveBag(mdp: Mdp, before: Tote, code: string, byName: string | undefined, now: number, transfer: HubTransferInput | undefined, carrier: string | undefined, brought: string | undefined, keep: () => HubTransfer | undefined): ReturnType<MdpService['dropBag']> {
+    const mdpId = mdp.mdpId;
+    const handover = keep();
     // 2026-11-12 — A WHOLE BAG FOR A HUB FURTHER ON (step 5): received on its seal, as any bag — and not opened. It stands on
     // this floor addressed to its next stop, offered at once; its driver is paid the leg; this hub is paid its pass-on fee
     // for the bag (D5); its parcels' plans move on to here.
@@ -2531,13 +2550,15 @@ export class MdpService {
       if (off) offPlan.push({ parcelId, planned: off.planned });
     }
     this.noteDrop(mdpId, code, parcels, now);
-    void this.events.publish(GlosEvent.Pudo.BagArrivedAtMdp, { mdpId, mdpName: mdp.name, code, emptied: parcels.length }, { source: 'pudo' }).catch(() => undefined);
-    // A bag sent to another hub and dropped here instead is no longer on its way there: room may have freed at that one.
-    // 2026-12-09 — the bags held for this hub, and for the hub it was on its way to; no other (the owner's answer H1).
-    this.letWaitingGo(now, mdpId);
-    if (addressedTo && addressedTo !== mdpId && this.mdps.has(addressedTo)) this.letWaitingGo(now, addressedTo);
     // 2026-11-24 — off the driver's vehicle: the GPS watch closes where nothing aboard asks for it any more.
     if (handover && brought) this.transfers!.released(brought);
+    afterKept(() => {
+      void this.events.publish(GlosEvent.Pudo.BagArrivedAtMdp, { mdpId, mdpName: mdp.name, code, emptied: parcels.length }, { source: 'pudo' }).catch(() => undefined);
+      // A bag sent to another hub and dropped here instead is no longer on its way there: room may have freed at that one.
+      // 2026-12-09 — the bags held for this hub, and for the hub it was on its way to; no other (the owner's answer H1). Their own acts.
+      this.letWaitingGo(now, mdpId);
+      if (addressedTo && addressedTo !== mdpId && this.mdps.has(addressedTo)) this.letWaitingGo(now, addressedTo);
+    });
     return { mdpId, emptied: parcels, ...(offPlan.length ? { offPlan } : {}), ...(handover ? { transferId: handover.transferId } : {}), ...(checkIn ? { checkIn: { code: checkIn.code, listed: checkIn.listed.length } } : {}) };
   }
 
@@ -2563,7 +2584,7 @@ export class MdpService {
     const tote = this.totes.passOn(before.code, mdp.mdpId, next?.mdpId ?? finalId, next?.name ?? before.throughToName ?? finalId, now);
     const fee = this.passOnFeeOf(mdp);
     if (fee > 0) this.gate.passOnLabour(mdp.mdpId, fee, tote.code, this.entityIdOrNone(mdp), this.countryOf(mdp), before.parcels.map((id) => this.parcels.sellerOfOrNone(id)));
-    void this.events.publish(GlosEvent.Pudo.BagPassedOn, { mdpId: mdp.mdpId, code: tote.code, next: tote.destinationNodeId, final: finalId, parcels: tote.parcels.length }, { source: 'pudo' }).catch(() => undefined);
+    afterKept(() => void this.events.publish(GlosEvent.Pudo.BagPassedOn, { mdpId: mdp.mdpId, code: tote.code, next: tote.destinationNodeId, final: finalId, parcels: tote.parcels.length }, { source: 'pudo' }).catch(() => undefined));
     return { mdpId: mdp.mdpId, emptied: [], passedOn: { code: tote.code, next: next?.name ?? finalId, final: final?.name ?? before.throughToName ?? finalId } };
   }
 
@@ -2603,28 +2624,30 @@ export class MdpService {
     this.closures.assertReceivable(tote, receipt);
     proveTag?.();
     const keepReceipt = this.closures.checkReceipt(tote, { did: agentDid, name: byName?.trim() || agent.shopName, place: agent.shopName }, agentDid, receipt);
-    keepReceipt({ at: new Date().toISOString() });
     // Everything that could refuse it has: the bag, and its parcels, this shop's now.
-    if (redirected) this.shopChoice!.settle(code, agentDid);
-    const delivered: string[] = [];
-    const shelved: Array<{ parcelId: string; slot: string }> = [];
-    for (const parcelId of [...tote.parcels]) {
-      const parcel = this.parcels.get(parcelId);
-      // inbound → shelved for its collection code; outbound → the receiver's code goes live
-      const put = parcel.direction === 'inbound' ? this.parcels.shelve(parcelId, agentDid) : this.parcels.arrive(parcelId, agentDid);
-      delivered.push(parcelId);
-      shelved.push({ parcelId, slot: put.binSlot });
-    }
-    // 2026-12-09 — out of its bag, written now: not left to the backstop (weakness B); and every parcel out of the bag and the bag
-    // empty in ONE write: both kept, or neither (B2). The shelving above stays each parcel's own write: it pays the shop and
-    // anchors a line on the chained ledger, which a block that was not kept could not take back.
-    together(() => {
+    // 2026-12-09 — ONE ACT, ONE WRITE (the hub plan's recommendation): its receipt on its seal, every parcel shelved (the shop
+    // paid, its line anchored on the chained ledger), out of the bag, the bag empty and the road paid to its driver — kept
+    // together, or none of it. (Until 12-09 the shelving was each parcel's own write, because a block not kept could not take
+    // back the chained ledger's line; now it can: ifNotKept.)
+    return allOrNothing(() => {
+      keepReceipt({ at: new Date().toISOString() });
+      if (redirected) this.shopChoice!.settle(code, agentDid);
+      const delivered: string[] = [];
+      const shelved: Array<{ parcelId: string; slot: string }> = [];
+      for (const parcelId of [...tote.parcels]) {
+        const parcel = this.parcels.get(parcelId);
+        // inbound → shelved for its collection code; outbound → the receiver's code goes live
+        const put = parcel.direction === 'inbound' ? this.parcels.shelve(parcelId, agentDid) : this.parcels.arrive(parcelId, agentDid);
+        delivered.push(parcelId);
+        shelved.push({ parcelId, slot: put.binSlot });
+      }
+      // 2026-12-09 — out of its bag, written now: not left to the backstop (weakness B).
       for (const parcelId of delivered) this.parcels.noteBag(parcelId, undefined);
       this.totes.empty(code, agentDid); // free the tote + release the driver's reserved capacity
+      this.payHaul(tote, driverDid);
+      void this.events.publish(GlosEvent.Pudo.BagDelivered, { code, agentDid, delivered: delivered.length }, { source: 'pudo' }).catch(() => undefined);
+      return { code, agentDid, delivered, shelved, driverDid };
     });
-    this.payHaul(tote, driverDid);
-    void this.events.publish(GlosEvent.Pudo.BagDelivered, { code, agentDid, delivered: delivered.length }, { source: 'pudo' }).catch(() => undefined);
-    return { code, agentDid, delivered, shelved, driverDid };
   }
 
   /**
@@ -2698,16 +2721,20 @@ export class MdpService {
     if (counterDid && next.type === 'pudo' && next.id === counterDid) {
       const hub = this.require(mdpId);
       const sortPay = this.sortPayOf(hub, parcel);
-      const put = this.parcels.acrossToCounter(parcelId, hub, counterDid, now);
-      // 2026-12-08 — onto the shelf is out of its bag too: counted where its bag is checked in, and found where one closed short
-      // or extra had it (hub plan part 6).
-      this.checkIns?.sorted(mdpId, parcelId, handOf(by, hub.name), now);
-      // 2026-11-24 — handed over here from another country: its record says it went onto the counter's shelf (slice 4).
-      this.transfers?.noteCounter(mdpId, parcelId, put.binSlot, new Date(now).toISOString());
-      if (sortPay > 0) this.gate.sortLabour(mdpId, sortPay, parcelId, this.entityIdOrNone(hub), parcel.sellerEntityId, this.countryOf(hub));
-      this.parcels.notePaid(this.parcels.get(parcelId), { type: 'mdp', id: mdpId, label: hub.name }, sortPay, this.currencyOf(hub), now);
-      void this.events.publish(GlosEvent.Pudo.ParcelSorted, { parcelId, mdpId, nextDestinationId: next.id, nextDestinationType: next.type, toteCode: '' }, { source: 'pudo' }).catch(() => undefined);
-      this.noteSorted(hub, now);
+      // 2026-12-09 — ONE ACT, ONE WRITE: onto the shelf, counted, and the hub's sort pay booked — kept together, or none of it.
+      const put = allOrNothing(() => {
+        const shelved = this.parcels.acrossToCounter(parcelId, hub, counterDid, now);
+        // 2026-12-08 — onto the shelf is out of its bag too: counted where its bag is checked in, and found where one closed short
+        // or extra had it (hub plan part 6).
+        this.checkIns?.sorted(mdpId, parcelId, handOf(by, hub.name), now);
+        // 2026-11-24 — handed over here from another country: its record says it went onto the counter's shelf (slice 4).
+        this.transfers?.noteCounter(mdpId, parcelId, shelved.binSlot, new Date(now).toISOString());
+        if (sortPay > 0) this.gate.sortLabour(mdpId, sortPay, parcelId, this.entityIdOrNone(hub), parcel.sellerEntityId, this.countryOf(hub));
+        this.parcels.notePaid(this.parcels.get(parcelId), { type: 'mdp', id: mdpId, label: hub.name }, sortPay, this.currencyOf(hub), now);
+        void this.events.publish(GlosEvent.Pudo.ParcelSorted, { parcelId, mdpId, nextDestinationId: next.id, nextDestinationType: next.type, toteCode: '' }, { source: 'pudo' }).catch(() => undefined);
+        this.noteSorted(hub, now);
+        return shelved;
+      });
       return { parcelId, nextDestination: next, toteCode: '', toteId: '', fillPct: 0, counterSlot: put.binSlot, ...this.movedOf(kept, '') };
     }
 
@@ -2745,28 +2772,28 @@ export class MdpService {
       tote = scanned!;
     }
     // Bag ↔ parcel; stays At_MDP until the bag is loaded onward — 2026-12-09 — written now, with the bag (weakness B), in ONE
-    // write with it (B2).
+    // write with it (B2). 2026-12-09 — and with what the sort is paid and counted: the parcel in its bag, its count where its bag
+    // is checked in, the hub's sort pay and the parcel's plan marked paid — kept together, or none of it (one act, one write).
     const into = tote;
-    together(() => {
-      this.totes.add(into.code, parcelId, parcel.size);
-      this.parcels.noteBag(parcelId, into.toteId);
-    });
-    // 2026-12-08 — taken out of the bag it came in: counted where that bag is being checked in (hub plan part 4, D4).
-    // Sorted by staff standing in: so marked, and left out of the hub's copy (checkInShown).
-    this.checkIns?.sorted(mdpId, parcelId, handOf(by, mdp.name), now);
-    // MDP sort labour at the hub's OWN fee (the user, 2026-10-26: "Its own fee"), recharged at cost when this hub's
-    // sister is not the one that sold the shipment.
     const hub = this.require(mdpId);
     const hubEntity = this.entityIdOrNone(hub);
     const sortPay = this.sortPayOf(hub, parcel);
-    if (sortPay > 0) this.gate.sortLabour(mdpId, sortPay, parcelId, hubEntity, parcel.sellerEntityId, this.countryOf(hub));
-    // 2026-11-06 — kept on its plan as paid, priced through this hub or not (what another way cost: the lanes).
-    this.parcels.notePaid(parcel, { type: 'mdp', id: mdpId, label: hub.name }, sortPay, this.currencyOf(hub), now);
-
-    void this.events.publish(GlosEvent.Pudo.ParcelSorted, { parcelId, mdpId, nextDestinationId: next.id, nextDestinationType: next.type, toteCode: tote.code }, { source: 'pudo' }).catch(() => undefined);
-    // 2026-11-02 — counted against the day's sorting; and the last parcel of a bag sorted frees that bag's place.
-    this.noteSorted(hub, now);
-    this.letWaitingGo(now, mdpId); // 2026-12-09 — this hub's held bags only; the rest at the minute's sweep (the owner's answer H1)
+    allOrNothing(() => {
+      this.totes.add(into.code, parcelId, parcel.size);
+      this.parcels.noteBag(parcelId, into.toteId);
+      // 2026-12-08 — taken out of the bag it came in: counted where that bag is being checked in (hub plan part 4, D4).
+      // Sorted by staff standing in: so marked, and left out of the hub's copy (checkInShown).
+      this.checkIns?.sorted(mdpId, parcelId, handOf(by, mdp.name), now);
+      // MDP sort labour at the hub's OWN fee (the user, 2026-10-26: "Its own fee"), recharged at cost when this hub's
+      // sister is not the one that sold the shipment.
+      if (sortPay > 0) this.gate.sortLabour(mdpId, sortPay, parcelId, hubEntity, parcel.sellerEntityId, this.countryOf(hub));
+      // 2026-11-06 — kept on its plan as paid, priced through this hub or not (what another way cost: the lanes).
+      this.parcels.notePaid(parcel, { type: 'mdp', id: mdpId, label: hub.name }, sortPay, this.currencyOf(hub), now);
+      void this.events.publish(GlosEvent.Pudo.ParcelSorted, { parcelId, mdpId, nextDestinationId: next.id, nextDestinationType: next.type, toteCode: into.code }, { source: 'pudo' }).catch(() => undefined);
+      // 2026-11-02 — counted against the day's sorting; and the last parcel of a bag sorted frees that bag's place.
+      this.noteSorted(hub, now);
+      afterKept(() => this.letWaitingGo(now, mdpId)); // 2026-12-09 — this hub's held bags only; the rest at the minute's sweep (the owner's answer H1)
+    });
     // 2026-12-08 — and the bay its bag stands in, where the hub named one (hub plan part 1).
     const bay = this.bayOf(hub, next.id);
     return { parcelId, nextDestination: next, toteCode: tote.code, toteId: tote.toteId, fillPct: this.totes.fillPct(tote), ...(bay ? { bay } : {}), ...this.movedOf(kept, tote.code) };

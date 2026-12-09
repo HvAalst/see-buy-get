@@ -7,6 +7,7 @@ import { LedgerService } from '../ledger/ledger.service';
 import { LEDGER_ADAPTER } from '../ledger/ledger.types';
 import { InMemoryLedgerAdapter } from '../ledger/in-memory-ledger.adapter';
 import { EventBus } from '../events/event-bus.service';
+import { failNextCommitForTests, together } from '../store/persistent-map';
 
 describe('books (double entry)', () => {
   let books: BooksService;
@@ -124,6 +125,27 @@ describe('books (double entry)', () => {
     stop();
     books.post({ entityId: KE, kind: 'shipping', lines: [{ code: ACCOUNT_CODES.DEPOSIT_AGENT, counterparty: 'did:agent:1', amount: 10 }, { code: ACCOUNT_CODES.REVENUE, amount: -10 }] });
     expect(told).toHaveLength(1);
+  });
+
+  it('2026-12-09 — posted inside an act whose write is not kept: no entry, no account it opened, and no listener told (one act, one write)', () => {
+    const told: string[] = [];
+    books.onPosted((e) => told.push(e.entryId));
+    const line = (amount: number) => ({ entityId: KE, kind: 'shipping', lines: [{ code: ACCOUNT_CODES.DEPOSIT_AGENT, counterparty: 'did:agent:9', amount }, { code: ACCOUNT_CODES.REVENUE, amount: -amount }] });
+    failNextCommitForTests();
+    expect(() =>
+      together(() => {
+        books.post(line(10));
+        expect(told).toEqual([]); // told once kept, never inside the act
+      }),
+    ).toThrow(/could not be kept/);
+    expect(books.journal()).toEqual([]);
+    expect(books.balance(KE, ACCOUNT_CODES.REVENUE)).toBe(0);
+    expect(books.accountById(books.accountIdFor(KE, ACCOUNT_CODES.DEPOSIT_AGENT, 'KES', 'did:agent:9'))).toBeUndefined();
+    expect(told).toEqual([]);
+    // Kept: written, and told once the act is.
+    const kept = together(() => books.post(line(10)));
+    expect(told).toEqual([kept.entryId]);
+    expect(books.balance(KE, ACCOUNT_CODES.REVENUE)).toBe(-10);
   });
 
   it('reads coverage as a human would: money held against money owed', () => {

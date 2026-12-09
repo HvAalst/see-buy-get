@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { AsyncLocalStorage } from 'async_hooks';
 import { randomUUID } from 'crypto';
+import { afterKept, ifNotKept, inBlock } from '../store/persistent-map';
 import { DeadLetter, EventEnvelope, EventHandler, PublishOptions } from './event.types';
 
 interface TraceContext {
@@ -82,14 +83,26 @@ export class EventBus {
       attempt: 0,
       payload,
     };
+    // 2026-12-09 — PUBLISHED INSIDE AN ACT'S ONE WRITE (together): told once that write is kept, and never where it was not —
+    // nobody hears of a bag loaded, or money paid, that was put back. Answered all the same, so no caller is left waiting.
+    if (inBlock()) {
+      return new Promise<EventEnvelope<T>>((resolve) => {
+        afterKept(() => void this.deliverAll(envelope).then(() => resolve(envelope), () => resolve(envelope)));
+        ifNotKept(() => resolve(envelope));
+      });
+    }
+    await this.deliverAll(envelope);
+    return envelope;
+  }
+
+  private async deliverAll(envelope: EventEnvelope): Promise<void> {
     this.log.push(envelope);
     // Ring buffer: the log is observability/test-only (getLog copies it), so bound it — otherwise a
     // long-running instance grows it without limit (one entry per publish, forever).
     if (this.log.length > EventBus.LOG_CAP) this.log.splice(0, this.log.length - EventBus.LOG_CAP);
 
-    const subscribers = [...(this.handlers.get(type) ?? []), ...this.everyHandlers];
+    const subscribers = [...(this.handlers.get(envelope.type) ?? []), ...this.everyHandlers];
     await Promise.all(subscribers.map((handler) => this.deliver(handler, envelope)));
-    return envelope;
   }
 
   /** All events ever published (newest last). For observability/tests. */

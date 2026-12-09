@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { createHash } from 'crypto';
-import { PersistentMap } from '../store/persistent-map';
+import { ifNotKept, PersistentMap } from '../store/persistent-map';
 import { ChainPoint, LedgerAdapter, LedgerAppendResult, LedgerCheck, NetworkInfo } from './ledger.types';
 
 /** One anchor as it is kept: the hash's place in the chain, and the id of the one before it. */
@@ -50,6 +50,13 @@ export class FabricLedgerAdapter implements LedgerAdapter {
     this.store.set(hash, { hash, txId, blockHeight, prev, at: new Date().toISOString() });
     this.height = blockHeight;
     this.tip = txId;
+    // 2026-12-09 — anchored inside an act's one write (together) that is not kept: the anchor is put back with the act's other
+    // records, and the chain's head with it, so the next anchor takes this height and no block is missing (check()).
+    ifNotKept(() => {
+      if (this.tip !== txId) return;
+      this.height = blockHeight - 1;
+      this.tip = prev;
+    });
     return { txId, blockHeight };
   }
 

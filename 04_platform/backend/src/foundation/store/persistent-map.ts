@@ -632,8 +632,9 @@ export function auditingIndexes(): boolean {
  * that died between the two left the bag listing a parcel that named no bag. `together(fn)`: every record set, written with
  * others or deleted by ANY map inside `fn` is kept in ONE transaction, committed once, when the outermost block ends.
  *
- * - IN MEMORY (the tests, nothing persisting) and ON FILES (a laptop) it is `fn()`, exactly as before: each map's own write
- *   as it is made. Files are one per map; nothing makes two of them one write.
+ * - IN MEMORY (the tests, nothing persisting) and ON FILES (a laptop) each map writes as it goes, as before: files are one per
+ *   map, and nothing makes two of them one write. 2026-12-09 — they take part all the same (below), so that what is put back
+ *   after a failed write is put back the same way everywhere.
  * - INSIDE `fn` every read sees what `fn` wrote: memory changes at once, as always; only the writing to Postgres waits.
  * - A BLOCK INSIDE A BLOCK joins it: nothing is committed until the outermost ends.
  * - `fn` THAT THROWS: what it wrote before is kept (committed), and the throw goes on — what a refused act wrote stays in
@@ -652,10 +653,38 @@ export function auditingIndexes(): boolean {
  *   the block cannot put back because it never knew the record before it (said in the log). A block is for a few records:
  *   each record it reads is copied once, so that it can be put back.
  * - `fn` must not wait for anything (no await): a block is one synchronous step, as a Map's set() is.
+ *
+ * 2026-12-09 — THE BOOKS, THE CHAINED LEDGER AND WHAT IS TOLD, IN THE SAME WRITE (the hub plan's recommendation: one business act
+ * is one atomic write; a failed commit leaves no half-booked money). An act that moves goods and posts money puts both in one
+ * block; the books' entries and the payout rows are maps like any other, so they are kept, or put back, with the goods. What is
+ * not a map joins too:
+ * - `afterKept(fn)`: what may only follow a kept act — an event told, a tax invoice numbered from a posting, a notice — runs once
+ *   the outermost block is kept (at once, outside a block). Never for a block that was not kept.
+ * - `ifNotKept(undo)`: what lives beside the maps and changed in the block — the chained ledger's height and its last id — is
+ *   stepped back with them, the last first, when the block is not kept.
+ * - MEMORY AND FILES JOIN AS POSTGRES DOES (every map but an ephemeral one): each record put back the same way, from what the
+ *   block first read of it, else as it was last set (on Postgres: as last kept). Their own write cannot fail, so they are put
+ *   back only with a Postgres write that failed, or where the tests rehearse one (`failNextCommitForTests`).
+ * - `allOrNothing(fn)`: a block as a database transaction is — where `fn` throws part-way (a posting refused after the bag
+ *   moved), nothing of it is kept either, and the throw goes on. Inside another block, one that stopped after it wrote dooms that
+ *   block (the outermost keeps nothing); one refused before it wrote anything dooms nothing. What the acts that move goods and
+ *   post money use, and every posting of the wallet gate; a plain `together` keeps what `fn` wrote before it threw.
  */
-export function together<T>(fn: () => T): T {
-  if (OPEN) return fn(); // a block inside a block joins it
-  const block: Block = { members: [], parts: new Map(), written: [] };
+export function together<T>(fn: () => T, how?: { whole?: boolean }): T {
+  if (OPEN) {
+    if (!how?.whole) return fn(); // a block inside a block joins it
+    const outer = OPEN;
+    const writesBefore = outer.writes;
+    try {
+      return fn();
+    } catch (error) {
+      // Refused before it wrote anything: nothing to put back, and the act around it may go on. Stopped part-way: nothing of the
+      // act around it is kept either (a block has no part of itself to put back alone).
+      if (outer.writes !== writesBefore) outer.doomed ??= error instanceof Error ? error : new Error(String(error));
+      throw error;
+    }
+  }
+  const block: Block = { members: [], parts: new Map(), written: [], after: [], back: [], writes: 0, maps: new Set() };
   OPEN = block;
   let result: T | undefined;
   let thrown: { error: unknown } | undefined;
@@ -666,6 +695,7 @@ export function together<T>(fn: () => T): T {
     }
   } catch (error) {
     thrown = { error };
+    if (how?.whole) block.doomed ??= error instanceof Error ? error : new Error(String(error));
   } finally {
     OPEN = null;
   }
@@ -674,13 +704,69 @@ export function together<T>(fn: () => T): T {
   } finally {
     WATCH?.(block.written);
   }
+  // Kept (keepBlock throws, or the act's own throw goes on, only where it was not): what follows a kept act, in order.
+  if (block.kept) for (const then of block.after) runQuietly(then, 'after an act was kept');
   if (thrown) throw thrown.error;
   return result as T;
+}
+
+/** 2026-12-09 — one act, all of it kept or none of it: see `together`. */
+export function allOrNothing<T>(fn: () => T): T {
+  return together(fn, { whole: true });
+}
+
+/** 2026-12-09 — run once the open block is kept; at once outside a block. Never where the block is not kept (see `together`). */
+export function afterKept(then: () => void): void {
+  if (OPEN) OPEN.after.push(then);
+  else then();
+}
+
+/** 2026-12-09 — put back, the last first, where the open block is not kept: what changed beside the maps (see `together`). */
+export function ifNotKept(undo: () => void): void {
+  if (!OPEN) return;
+  OPEN.back.push(undo);
+  OPEN.writes++;
+}
+
+/** Whether a block is open: an act's writes are being gathered into one. */
+export function inBlock(): boolean {
+  return OPEN !== null;
+}
+
+/**
+ * For the tests: the next outermost block's commit fails, as a Postgres write that cannot be made does — memory and Postgres
+ * alike put back, nothing of it kept. `false` disarms it; `armedForTests()` says whether it is still waiting for a block.
+ * With `touching`, it waits for the next block that writes that map (an act's goods): a payment made in a block of its own,
+ * before the goods' write, is then kept while the goods are not — which is what the tests look for.
+ */
+export function failNextCommitForTests(why: string | false = 'the write could not be made (rehearsed)', touching?: string): void {
+  FAIL_NEXT = why === false ? undefined : why;
+  FAIL_TOUCHING = why === false ? undefined : touching;
+}
+export function armedForTests(): boolean {
+  return FAIL_NEXT !== undefined;
 }
 
 /** For the store's own tests and the services' tests: told, at the end of each outermost block, `<map>:<key>` of every record it wrote, in order. */
 export function watchTogetherForTests(watch?: (written: string[]) => void): void {
   WATCH = watch;
+}
+
+function runQuietly(step: () => void, what: string): void {
+  try {
+    step();
+  } catch (err) {
+    TOGETHER_LOG.error(`A step ${what} failed: ${(err as Error).message}`);
+  }
+}
+
+/** A record as text, as Postgres keeps it; nothing for one that cannot be written as text (it cannot be put back). */
+function textOf(record: unknown): string | undefined {
+  try {
+    return JSON.stringify(record);
+  } catch {
+    return undefined;
+  }
 }
 
 /** One map's part of a block: what the block wrote, and what each record was before it. */
@@ -705,35 +791,67 @@ interface BlockPlan {
 }
 
 interface Block {
-  members: Array<{ db: StoreClient; plan: () => BlockPlan; kept: (plan: BlockPlan) => void; undo: () => void }>;
+  /** Each map taking part; `db` nothing for a map in memory or on files, whose own write is made as it goes. */
+  members: Array<{ db?: StoreClient; plan: () => BlockPlan; kept: (plan: BlockPlan) => void; undo: () => void }>;
   parts: Map<object, BlockPart>;
   written: string[];
+  /** What runs once the block is kept (afterKept), and what is put back where it is not (ifNotKept). */
+  after: Array<() => void>;
+  back: Array<() => void>;
+  kept?: boolean;
+  /** An all-or-nothing act inside it threw: nothing of the block is kept (allOrNothing). */
+  doomed?: Error;
+  /** How many writes were made in it: a refusal before any write is no act stopped part-way, and dooms nothing. */
+  writes: number;
+  /** The names of the maps it wrote (a rehearsed failure may wait for one). */
+  maps: Set<string>;
 }
+
+/** Memory and files plan nothing: their records were written as the block went. */
+const NOTHING_PLANNED: BlockPlan = { statements: [], gone: [], writes: [] };
 
 let OPEN: Block | null = null;
 let WATCH: ((written: string[]) => void) | undefined;
+let FAIL_NEXT: string | undefined;
+let FAIL_TOUCHING: string | undefined;
 const TOGETHER_LOG = new Logger('together');
 
 /** The block's records into Postgres in one transaction per database (one, in practice); where that fails, memory put back. */
 function keepBlock(block: Block, fnThrew: boolean): void {
   const plans = block.members.map((member) => ({ member, plan: member.plan() }));
-  const kept = new Set<StoreClient>();
+  const kept = new Set<StoreClient | undefined>();
   let failure: Error | undefined;
-  for (const db of new Set(plans.map((p) => p.member.db))) {
-    const statements = plans.filter((p) => p.member.db === db).flatMap((p) => p.plan.statements);
-    try {
-      if (statements.length) db.transaction(statements);
-      kept.add(db);
-    } catch (err) {
-      failure = err as Error;
-      break;
+  // A rehearsed failure waits for a block that has something to keep (and, where it names a map, writes that map).
+  const rehearsed = block.doomed || !block.writes || (FAIL_TOUCHING !== undefined && !block.maps.has(FAIL_TOUCHING)) ? undefined : FAIL_NEXT;
+  if (rehearsed !== undefined) FAIL_NEXT = FAIL_TOUCHING = undefined;
+  if (block.doomed) failure = block.doomed;
+  else if (rehearsed !== undefined) failure = new Error(rehearsed);
+  else
+    for (const db of new Set(plans.map((p) => p.member.db))) {
+      if (!db) continue; // memory and files: written as the block went
+      const statements = plans.filter((p) => p.member.db === db).flatMap((p) => p.plan.statements);
+      try {
+        if (statements.length) db.transaction(statements);
+        kept.add(db);
+      } catch (err) {
+        failure = err as Error;
+        break;
+      }
     }
-  }
+  if (!failure) kept.add(undefined);
   for (const { member, plan } of plans) {
     if (kept.has(member.db)) member.kept(plan);
     else member.undo();
   }
+  block.kept = !failure;
   if (!failure) return;
+  // What changed beside the maps, put back the last first: the chained ledger's height after the books' entries it anchored.
+  for (const undo of [...block.back].reverse()) runQuietly(undo, 'putting back an act that was not kept');
+  if (block.doomed) {
+    if (block.writes) TOGETHER_LOG.warn(`An act stopped part-way (${block.doomed.message}): nothing of it was kept, and memory is as it was before the act`);
+    if (!fnThrew) throw new Error(`This act stopped part-way (${block.doomed.message}); nothing of it was kept`);
+    return;
+  }
   TOGETHER_LOG.error(`Postgres did not keep the records of one act together (${failure.message}): none of them was kept, and memory is as it was before the act`);
   // Where the act had thrown already, its own throw goes on (together); else it fails here.
   if (!fnThrew) throw new Error(`The records of this act could not be kept (${failure.message}); nothing of it was kept`);
@@ -764,6 +882,10 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
   private readonly written = new Map<K, string>();
   /** Files: the whole map's text as last written. */
   private lastSerialized = '';
+  /** 2026-12-09 — whether this map's writes join a block (`together`): every map but an ephemeral one, wherever it keeps its records. */
+  private readonly joins: boolean;
+  /** 2026-12-09 — memory and files: each record's text as last set — what a block not kept puts it back to, as `written` is on Postgres. */
+  private readonly setText = new Map<K, string>();
   private timer?: NodeJS.Timeout;
   /** 2026-11-29 — the lookups kept beside this map (indexBy), and each key's place in the map's order. */
   private readonly indexes: Array<StoreIndex<K, V>> = [];
@@ -789,6 +911,7 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
   ) {
     this.file = options.file || join(DATA_DIR, `${name}.json`);
     this.persist = persistenceEnabled() && !options.ephemeral;
+    this.joins = !options.ephemeral;
     const given = options.shelf ?? SHELF_FOR_TESTS?.(name);
     if (given) this.useShelf(given);
     if (this.persist) {
@@ -818,7 +941,7 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
   indexBy(name: string, valuesOf: (record: V) => string | undefined | ReadonlyArray<string | undefined>): StoreIndex<K, V> {
     const index = new StoreIndex<K, V>(name, valuesOf, {
       get: (key) => {
-        if (OPEN && this.db) this.sight(key);
+        if (OPEN && this.joins) this.sight(key);
         return this.cache.get(key);
       },
       values: () => this.cache.values(),
@@ -838,13 +961,20 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
     if (!this.cache.has(key)) this.order.set(key, this.nextOrder++);
     this.cache.set(key, value);
     for (const index of this.indexes) index.note(key, value);
+    if (this.joins && !this.db) this.noteText(key, textOf(value));
+  }
+
+  /** Memory and files: the record's text as last set (see `setText`). */
+  private noteText(key: K, text: string | undefined): void {
+    if (text === undefined) this.setText.delete(key);
+    else this.setText.set(key, text);
   }
 
   // --- Map surface ---
 
   get(key: K): V | undefined {
     const live = this.cache.get(key);
-    if (live !== undefined && OPEN && this.db) this.sight(key);
+    if (live !== undefined && OPEN && this.joins) this.sight(key);
     if (live !== undefined || !this.archived.size) return live;
     return this.wake(key);
   }
@@ -897,6 +1027,7 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
     const existed = this.cache.delete(key);
     if (existed) {
       this.order.delete(key);
+      this.setText.delete(key);
       for (const index of this.indexes) index.forget(key);
       if (this.db) this.writeRows([], [key]);
       else this.flush();
@@ -915,6 +1046,7 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
     for (const key of this.archived) this.writing(key);
     this.cache.clear();
     this.order.clear();
+    this.setText.clear();
     for (const index of this.indexes) index.reset();
     const part = this.archived.size ? this.archiveInBlock() : undefined;
     if (part) {
@@ -1152,6 +1284,7 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
         this.order.delete(row.key);
         for (const index of this.indexes) index.forget(row.key);
         this.written.delete(row.key);
+        this.setText.delete(row.key);
         this.archived.add(row.key);
         for (const tag of row.tags) this.folds.delete(tag);
         this.folds.delete('');
@@ -1213,13 +1346,14 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
 
   // --- together (see `together`) ---
 
-  /** This map's part of the open block, made when it first takes part. Only on Postgres: elsewhere a block is `fn()`. */
+  /** This map's part of the open block, made when it first takes part. Postgres writes it in the block's transaction; memory and files as it goes. */
   private partIn(block: Block): BlockPart {
     let part = block.parts.get(this);
     if (!part) {
       const made: BlockPart = { seen: new Map(), before: new Map(), touched: new Set(), removed: new Set(), unarchived: new Set(), archivedGone: new Set() };
       block.parts.set(this, made);
-      block.members.push({ db: this.db!, plan: () => this.planBlock(made), kept: (plan) => this.keptBlock(plan), undo: () => this.undoBlock(made) });
+      if (this.db) block.members.push({ db: this.db, plan: () => this.planBlock(made), kept: (plan) => this.keptBlock(plan), undo: () => this.undoBlock(made) });
+      else block.members.push({ plan: () => NOTHING_PLANNED, kept: () => undefined, undo: () => this.undoBlock(made) });
       part = made;
     }
     return part;
@@ -1230,18 +1364,21 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
     const part = this.partIn(OPEN!);
     if (part.seen.has(key) || part.before.has(key)) return;
     const record = this.cache.get(key);
-    if (record !== undefined) part.seen.set(key, JSON.stringify(record));
+    const text = record === undefined ? undefined : textOf(record);
+    if (text !== undefined) part.seen.set(key, text);
   }
 
   /** Every set, write with others and delete comes here first: what the record was before the block wrote it, kept once. */
   private writing(key: K): void {
     if (!OPEN) return;
+    OPEN.writes++;
     if (WATCH) OPEN.written.push(`${this.name}:${key}`);
-    if (!this.db) return;
+    if (!this.joins) return;
+    OPEN.maps.add(this.name);
     const part = this.partIn(OPEN);
     if (part.before.has(key)) return;
     if (this.archived.has(key)) part.before.set(key, { live: false, archived: true });
-    else if (this.cache.has(key)) part.before.set(key, { live: true, text: part.seen.get(key) ?? this.written.get(key), order: this.order.get(key) });
+    else if (this.cache.has(key)) part.before.set(key, { live: true, text: part.seen.get(key) ?? (this.db ? this.written : this.setText).get(key), order: this.order.get(key) });
     else part.before.set(key, { live: false });
   }
 
@@ -1284,11 +1421,15 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
     const out = (k: K) => {
       if (!this.cache.delete(k)) return;
       this.order.delete(k);
+      this.setText.delete(k);
       for (const index of this.indexes) index.forget(k);
     };
     for (const [key, before] of part.before) {
       const k = key as K;
-      if (before.archived) {
+      if (before.archived && !this.db) {
+        // Memory and files take a record off their archive as it is written, not with the block: it stays live.
+        this.logger.error(`"${key}" of "${this.name}" was brought back from its archive in a block that was not kept: left live`);
+      } else if (before.archived) {
         // Still archived in Postgres: archived again here, read back from there when asked.
         out(k);
         this.archived.add(k);
@@ -1303,6 +1444,7 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
         if (!this.cache.has(k) || this.order.get(k) !== before.order) reorder = true;
         this.cache.set(k, record);
         this.order.set(k, before.order ?? this.nextOrder++);
+        if (!this.db) this.setText.set(k, before.text);
         for (const index of this.indexes) index.note(k, record);
       }
     }
@@ -1312,6 +1454,7 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
       this.cache.clear();
       for (const [k, v] of entries) this.cache.set(k, v);
     }
+    if (!this.db) this.flush(); // a file: written again as it was
   }
 
   /** `inTurns`: the backstop's own call — on Postgres a slice of the map within its budget; everything otherwise. */

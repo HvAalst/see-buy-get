@@ -4,7 +4,7 @@ import { createECDH, createHash, randomBytes } from 'crypto';
 import { BUILT_IN_PUBLIC, vapidIdentity } from './vapid';
 import { PushGone, isDeviceKeys, pushServiceOf } from './web-push';
 import { isSandbox } from '../../foundation/runtime/sandbox';
-import { PersistentMap } from '../../foundation/store/persistent-map';
+import { afterKept, inBlock, PersistentMap } from '../../foundation/store/persistent-map';
 import { PushConnection, PushKeys, PushLast } from './connections.types';
 import { OutboxPushSender } from './push-sender';
 import { LiveService } from './live.service';
@@ -258,18 +258,29 @@ export class NotificationService {
       ...(tag ? { tag } : {}),
     };
     this.inbox.set(record.id, record);
+    // 2026-12-09 — written inside an act's one write (together): in the inbox with the act's other records, and rung once that
+    // write is kept — never for an act that was put back.
+    if (inBlock()) {
+      afterKept(() => void this.ring(ownerDid, payload, opts).catch((err: Error) => this.logger.warn(`notice ${record.id} not rung: ${err.message}`)));
+      return record;
+    }
+    await this.ring(ownerDid, payload, opts);
+    return record;
+  }
+
+  /** A notice in the inbox, rung: the live screens told, and the owner's devices pushed where they are to be. */
+  private async ring(ownerDid: string, payload: NotificationPayload, opts?: { push?: boolean; countUnread?: boolean }): Promise<void> {
     // A fleet office with its screens open sees the bell's count move now, not when it is next opened.
     this.live?.toOwner(ownerDid);
     // AN ACCOUNT AT REST is not rung — it is in the inbox, where its owner can read it — unless it is about the
     // account's own safety, which reaches it wherever it is.
-    if (payload.kind !== 'security' && this.rest?.isResting(ownerDid)) return record;
+    if (payload.kind !== 'security' && this.rest?.isResting(ownerDid)) return;
     // 2026-11-02 — NOT RUNG TWICE (the integrator, for "Messages in the car"): a caller that reaches this owner another
     // way — a driver's chat message, which the Play app shows itself and the car reads aloud — keeps it in the bell's
     // inbox and pushes nothing. Never a notice about the account's own safety.
-    if (opts?.push === false && payload.kind !== 'security') return record;
+    if (opts?.push === false && payload.kind !== 'security') return;
     // 2026-12-05 — `countUnread`: the icon's number pushed is the bell's, this notice in it (a member of staff's console).
     await this.pushToOwner(ownerDid, opts?.countUnread ? { ...payload, unread: this.unreadCount(ownerDid) } : payload);
-    return record;
   }
 
   /**
