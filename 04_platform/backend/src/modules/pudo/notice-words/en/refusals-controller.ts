@@ -228,4 +228,6 @@ export const EN_REFUSALS_CONTROLLER = {
   'refuse.controller.aYardKeepsItsOwnRegister': 'A yard keeps its own register, gate book and answers, and a haulier announces, calls off and reports its own visits, each signed in as that company. Staff read them and act for neither',
   'refuse.controller.onlyTheShopSaysItIsOnline': 'Only the shop’s own phone says it is online. Staff cannot make a shop look online',
   'refuse.controller.theShopSetsItsHoursShelfAndPin': 'Staff put a shop on the network with its name, address, owner and checks. Its hours, shelf and map pin are the shop’s to set after it signs in: send the shop without them',
+  'refuse.controller.aShopTakesItsOwnBagsIn': 'A shop’s own people take a bag in at its counter, scanning it in their Shop app. SeeBuyGet staff read what came and take nothing in for the shop',
+  'refuse.controller.aCounterWorksItsOwnBags': 'Bags and their tags are worked by the people of the shop or hub where they stand: a new tag registered, a bag opened, filled, sealed, put on a driver or offered to drivers, each from their own app. SeeBuyGet staff read the bags and work none in their name',
 } as const;

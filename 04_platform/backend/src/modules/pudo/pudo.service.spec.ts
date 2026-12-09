@@ -24,6 +24,7 @@ import { BorderRuleService } from './border-rules.service';
 import { CompanyReadinessService } from '../../foundation/entity/company-readiness.service';
 import { Test } from '@nestjs/testing';
 import { AgentService } from './agent.service';
+import { locatedByOf } from './shop-set-up';
 import { GazetteerGeocoder, GEOCODER } from './geocoder';
 import { HeuristicRouter, ROUTER } from './router';
 import { RoadRouter } from './road-router';
@@ -11922,8 +11923,8 @@ describe('PUDO Light', () => {
       // Its fee is what it is paid (the user, 2026-10-26: "Its own fee"): staff are refused by name, and nothing moves.
       expect(() => controller.setMdpPrice(hub.mdpId, { price: 8 } as never, staff)).toThrow(/A hub sets its own fee/);
       expect(mdps.require(hub.mdpId).pricePerParcel).toBe(within);
-      // Its bags are still the floor's: staff stand in for a hub there.
-      expect((controller.registerTote(hub.mdpId, staff) as { code: string }).code).toBeTruthy();
+      // 2026-12-09 (S9) — its bags and their tags are the floor's own: staff do not stand in at a counter, and are refused by name.
+      expect(() => controller.registerTote(hub.mdpId, staff)).toThrow(/Bags and their tags are worked by the people of the shop or hub where they stand/);
     });
 
     it('a vehicle goes into the fleet of the office that registers it, whatever fleet the request names', () => {
@@ -12085,7 +12086,26 @@ describe('PUDO Light', () => {
       // A member of staff of one country is shown a list by the country on each row: a light row says it as the whole record does.
       const whole = (controller.listAgents(staff) as Row[]).find((a) => a.did === shop.did)!;
       expect(light.country).toEqual(whole.country ?? light.country);
-      expect(Object.keys(light).sort()).toEqual(['country', 'did', 'lastPingAt', 'location', 'shopName', 'status', 'zone']);
+      // 2026-12-09 (w2-shop) — and who placed it, off the record (its own pin, or its address); a stop staff made, where there is one.
+      expect(Object.keys(light).sort()).toEqual(['country', 'did', 'lastPingAt', 'locatedBy', 'location', 'shopName', 'status', 'zone']);
+      expect(light.locatedBy).toBe(locatedByOf(shop));
+      agents.stopShop(shop.did, 'Codes were not checked.', 'Amina');
+      const stoppedRow = (controller.listAgents(staff, 'light') as Row[]).find((a) => a.did === shop.did)!;
+      expect(stoppedRow.stoppedByStaff).toEqual({ reason: 'Codes were not checked.', at: expect.any(String) });
+      expect(JSON.stringify(stoppedRow)).not.toContain('Amina');
+      agents.letShopWorkAgain(shop.did, 'Checked.', 'Amina');
+      // 2026-12-09 (w2-shop) — a shop we hold no float for says so on its light row (the payment pick's "no float here"), from its
+      // company alone — never on a shop we do hold one for.
+      expect(light).not.toHaveProperty('noFloat');
+      const companyOf = agents.entityIdOrNone.bind(agents);
+      const none = jest.spyOn(agents, 'entityIdOrNone').mockImplementation((a) => (a.did === shop.did ? undefined : companyOf(a)));
+      try {
+        const bare = (controller.listAgents(staff, 'light') as Row[]).find((a) => a.did === shop.did)!;
+        expect(bare.noFloat).toBe(true);
+        expect(agents.balance(shop.did)).toBeNull();
+      } finally {
+        none.mockRestore();
+      }
       const card = (controller.listAgents(as('driver', 'did:glos:a-driver'), 'light') as Row[]).find((a) => a.did === shop.did)!;
       expect(card).toEqual((controller.networkPoints() as Row[]).find((p) => p.did === shop.did));
       expect(card).not.toHaveProperty('status');

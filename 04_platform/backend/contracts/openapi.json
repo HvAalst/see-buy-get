@@ -67491,6 +67491,13 @@
           "location": {
             "$ref": "#/components/schemas/GeoPoint"
           },
+          "locatedBy": {
+            "enum": [
+              "address",
+              "pin"
+            ],
+            "type": "string"
+          },
           "physicalAddress": {
             "type": "string"
           },

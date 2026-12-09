@@ -117,9 +117,12 @@ export function gateNotice(agent: Pick<AgentView, 'status' | 'kycRejection' | 's
   if (gate.code === 'LICENCE_LAPSED') return { tone: 'danger', title: t('agent.logic.gateLicenceTitle'), detail: t('agent.logic.gateLicenceDetail') };
   // 2026-12-09 — stopped by SeeBuyGet staff (the owner's S3): why, in staff's own words — never who. A hub's counter whose hub was
   // stopped holds no stop of its own: it is told so, and the hub's own app says why.
+  // 2026-12-09 (S12) — a hub's counter stopped with its hub: the hub's name and why, in the very sentence a walk-up here is refused
+  // with (the server's `stopSaid`) — one message in both places. Only a server that predates it leaves the pointer to the hub's app.
   if (gate.code === 'SHOP_STOPPED') {
     const why = agent.stoppedByStaff?.reason;
-    return { tone: 'danger', title: t('agent.logic.gateStoppedTitle'), detail: why ? t('agent.logic.gateStoppedDetail', { reason: why }) : t('agent.logic.gateHubStoppedDetail') };
+    const detail = why ? t('agent.logic.gateStoppedDetail', { reason: why }) : gate.stopSaid?.trim() || t('agent.logic.gateHubStoppedDetail');
+    return { tone: 'danger', title: t('agent.logic.gateStoppedTitle'), detail };
   }
   // NOT YET THROUGH THE DOOR IS NOT "LOCKED". A new shop was shown "Account locked — top up your wallet to start
   // accepting parcels AGAIN" under the request for its papers: money asked for before anybody had agreed to anything,
@@ -201,6 +204,29 @@ export function papersStep(agent: { status: AgentStatus; kycRejection?: { reason
   if (agent.status === 'KYC_PENDING') return { kind: 'with_staff' };
   if (agent.status === 'APPROVED_UNFUNDED') return { kind: 'pay_in' };
   return null;
+}
+
+/**
+ * 2026-12-09 (w2-shop) — WHAT THE SHOP HAS STILL TO SET ITSELF, as the server says it (`setUpLeft`, shop-set-up.ts there): its pin
+ * (it stands where its address places it until then — shown, never holding anything up), its hours and its shelf (its papers wait
+ * for both). The common practice of an onboarding checklist: what is missing is said before anything is refused. A live fact,
+ * never dismissed; empty once all are set. Not for one of the shop's people at the counter: the settings are the owner's.
+ */
+export type SetUpItem = 'pin' | 'hours' | 'shelf';
+export function setUpLeft(agent: Pick<AgentView, 'setUpLeft'> | null | undefined): SetUpItem[] {
+  const order: SetUpItem[] = ['pin', 'hours', 'shelf'];
+  const left = new Set(agent?.setUpLeft ?? []);
+  return order.filter((i) => left.has(i));
+}
+
+/** Where each item is set, one tap away: the shelf is its own screen; the pin and the hours are sheets on My shop. */
+export function setUpOpens(item: SetUpItem): { screen: 'shelf' } | { sheet: 'location' | 'hours' } {
+  return item === 'shelf' ? { screen: 'shelf' } : { sheet: item === 'pin' ? 'location' : 'hours' };
+}
+
+/** What the papers wait for, of what is left: the hours and the shelf (submitKyc refuses without them) — never the pin. */
+export function papersWaitFor(agent: Pick<AgentView, 'setUpLeft'> | null | undefined): Array<'hours' | 'shelf'> {
+  return setUpLeft(agent).filter((i): i is 'hours' | 'shelf' => i !== 'pin');
 }
 
 /** Nothing is sent until all three are there: a shop told "something is missing" has to guess which. */

@@ -44,6 +44,9 @@ import {
   sizeMeta,
   papersReady,
   papersStep,
+  papersWaitFor,
+  setUpLeft,
+  setUpOpens,
   toggleExcludedBody,
   voidCountdownLabel,
   voidRemainingMs,
@@ -100,6 +103,19 @@ describe('gateNotice', () => {
     expect(counter?.detail).not.toMatch(/top up/i);
   });
 
+  it('a hub’s counter stopped with its hub says the hub’s reason in the very words a walk-up there is refused with (S12)', () => {
+    // 2026-12-09 (w2-shop S12) — one message in both places: the server sends the refusal's own sentence as `stopSaid`.
+    const said = 'Bags are not taken in at Ruiru hub’s counter while SeeBuyGet staff have stopped Ruiru hub: Scales not checked. Checked again.';
+    const counter = gateNotice(agent(), gate({ ok: false, code: 'SHOP_STOPPED', stopSaid: said, stoppedHub: 'Ruiru hub' }), t);
+    expect(counter?.tone).toBe('danger');
+    expect(counter?.detail).toBe(said);
+    // The shop's own stop keeps its own sentence, which names the reason staff gave.
+    const own = gateNotice(agent({ stoppedByStaff: { reason: 'Codes were not checked', at: '2026-12-09T08:00:00.000Z' } }), gate({ ok: false, code: 'SHOP_STOPPED', stopSaid: said }), t);
+    expect(own?.detail).toBe(t('agent.logic.gateStoppedDetail', { reason: 'Codes were not checked' }));
+    // A blank one falls back to pointing at the hub — never an empty notice.
+    expect(gateNotice(agent(), gate({ ok: false, code: 'SHOP_STOPPED', stopSaid: '  ' }), t)?.detail).toBe(t('agent.logic.gateHubStoppedDetail'));
+  });
+
   it('a thin wallet names the exact top-up needed', () => {
     const n = gateNotice(agent(), gate({ ok: false, code: 'WALLET_INSUFFICIENT', balance: 0.4, shortfall: 4.6 }), t);
     expect(n?.tone).toBe('warn');
@@ -151,6 +167,28 @@ describe('papersStep — where a shop stands before it can take a parcel, and wh
     expect(papersStep({ status: 'LOCKED' })).toBeNull(); // locked is the gate's story
     expect(papersStep(null)).toBeNull();
     expect(papersStep(undefined)).toBeNull();
+  });
+});
+
+describe('setUpLeft / papersWaitFor — what a shop has still to set (w2-shop)', () => {
+  it('lists pin, hours and shelf in one order, whatever order the server sent', () => {
+    expect(setUpLeft({ setUpLeft: ['shelf', 'pin', 'hours'] })).toEqual(['pin', 'hours', 'shelf']);
+    expect(setUpLeft({ setUpLeft: ['hours'] })).toEqual(['hours']);
+    expect(setUpLeft({ setUpLeft: [] })).toEqual([]);
+    expect(setUpLeft({})).toEqual([]);
+    expect(setUpLeft(null)).toEqual([]);
+  });
+
+  it('the papers wait for the hours and the shelf — never for the pin, which the address already placed', () => {
+    expect(papersWaitFor({ setUpLeft: ['pin', 'hours', 'shelf'] })).toEqual(['hours', 'shelf']);
+    expect(papersWaitFor({ setUpLeft: ['pin'] })).toEqual([]);
+    expect(papersWaitFor({ setUpLeft: ['shelf'] })).toEqual(['shelf']);
+  });
+
+  it('each opens where it is set, in one tap: the pin the map, the hours their sheet, the shelf its screen', () => {
+    expect(setUpOpens('pin')).toEqual({ sheet: 'location' });
+    expect(setUpOpens('hours')).toEqual({ sheet: 'hours' });
+    expect(setUpOpens('shelf')).toEqual({ screen: 'shelf' });
   });
 });
 

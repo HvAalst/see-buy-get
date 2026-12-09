@@ -1978,6 +1978,7 @@ export const words: Record<string, string> = {
   "tower.approvals.noLicencePhoto": "Hakuna picha ya leseni iliyohifadhiwa. Kataa, na uombe moja: tarehe yake haiwezi kusomwa kutoka kwenye chochote.",
   "tower.approvals.licenceUntil": "Leseni ya biashara ni halali hadi, kama ulivyoisoma",
   "tower.approvals.licenceHint": "Siku ya mwisho, kama ilivyoandikwa kwenye leseni. Duka linaambiwa siku thelathini kabla haijaisha muda; siku kumi na nne baadaye, hakuna kifurushi kipya kinachoweza kuanzia hapo hadi leseni iliyohuishwa irekodiwe.",
+  "tower.approvals.needsPin": "Duka huweka pini yake lenyewe kwenye ramani kabla ya kuidhinishwa: hadi hapo liko mahali anwani yake inapoliweka. Hufanya hivyo kwenye programu yake ya Duka.",
   "tower.approvals.approveConfirm": "Waruhusu kuingia",
   "tower.approvals.whyLabel": "Kwa nini unakataa ombi hili?",
   "tower.approvals.whyHint": "Duka linaonyeshwa hili. Sema kilichokuwa si sahihi na wanachopaswa kutuma badala yake — hawawezi kurekebisha kitu ambacho hawajaambiwa.",
@@ -4352,4 +4353,7 @@ export const words: Record<string, string> = {
   "tower.notices.zone": "Saa yako: {zone}. Asubuhi na saa zako za utulivu hufuata saa hii.",
   "tower.notices.useHere": "Tumia saa ya kompyuta hii ({zone})",
   "tower.notices.saved": "Imehifadhiwa.",
+  "tower.network.placedFromAddress": "Imewekwa kwa anwani yake",
+  "tower.network.placedFromAddressHint": "Duka bado halijaweka pini yake: liko mahali anwani yake inapoliweka, karibu na mlango wake badala ya mlangoni.",
+  "tower.money.in.applyStoppedNote": "Maduka yaliyosimamishwa bado yameorodheshwa: malipo ya deni la duka bado yanaingizwa kwake.",
 };

@@ -7,6 +7,7 @@ import { amount } from '../queues';
 import { FUNDING_ACTIONS, PAYOUT_ACTIONS, fundingLine, fundingTone, heldLine, morningRunLine, needsReceipt, payoutHow, payoutTone, payoutWho, waitsForRail, type FundingAction, type FundingRow, type HeldRow, type UnmatchedRow } from '../settlement';
 import { ConsoleDetail } from '../ConsoleDetail';
 import { TaxInvoicesPanel } from './TaxInvoicesPanel';
+import { SiteStopLine } from './SiteStopStaff';
 import type { TowerActions, TowerState } from '../useTowerApp';
 
 /**
@@ -587,7 +588,7 @@ function NetworkLedger({ state }: { state: TowerState }) {
  * Below it, every shop, searchable — because somebody paying the paybill without ever opening a request is
  * the other half of real life, and a screen that only offered the suggestions would strand them.
  */
-function AttributePaymentPanel({
+export function AttributePaymentPanel({
   payment,
   onClose,
   state,
@@ -674,7 +675,11 @@ function AttributePaymentPanel({
                   {/* The zone, and — where it applies — the one fact that decides whether this shop can be
                       credited at all. Its BALANCE is deliberately not shown: the row does not carry a
                       currency, and a figure without one is not a figure. */}
-                  <span class="crow__sub">{[a.zone, a.balance === null ? t('tower.money.in.applyNoFloat') : ''].filter(Boolean).join(' · ')}</span>
+                  {/* 2026-12-09 (w2-shop) — the pick reads the light list, which says `noFloat` where the whole record says no balance. */}
+                  <span class="crow__sub">{[a.zone, a.balance === null || a.noFloat ? t('tower.money.in.applyNoFloat') : ''].filter(Boolean).join(' · ')}</span>
+                  {/* 2026-12-09 (w2-shop) — stopped by staff: still offered — a stopped shop still settles what it owes, as a suspended
+                      account does — with the stop beside its name, so whoever credits it sees the context. */}
+                  {a.stoppedByStaff ? <SiteStopLine kind="shop" stopped={a.stoppedByStaff} short /> : null}
                 </span>
                 <span class="crow__tail">
                   <Icon name="chevronRight" size={20} />
@@ -683,6 +688,7 @@ function AttributePaymentPanel({
             ))}
           </div>
           {shops.length === 0 ? <p class="chint">{t('tower.money.in.applyNoMatch')}</p> : null}
+          {shops.some((a) => a.stoppedByStaff) ? <p class="chint">{t('tower.money.in.applyStoppedNote')}</p> : null}
         </>
       )}
 

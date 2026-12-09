@@ -169,11 +169,12 @@ describe('out on time: cut-offs, opening hours, a load-out list, a short check-i
   const bag = async (code: string) => (await http().get(`/v1/sbg/totes/${code}`).set(operator).expect(200)).body;
   const inbox = async (who: Auth, kind: string) => ((await http().get('/v1/sbg/notifications/inbox').set(who).expect(200)).body.items as Notice[]).filter((n) => n.kind === kind);
   const drop = async (hub: Hub, code: string) => (await http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(hub.token).send({ code, bagQr: qrOf(code), receipt: { photoRef: await photo(hub.token, 'seal'), asClosed: true } }).expect(201)).body;
+  // 2026-12-09 — a bag is put on the bus by the shop it stands at (S9: staff do not stand in at a counter).
   /** A parcel from `north` brought to `hub` on the corridor bus and sorted there: the bag it went in, filling for its next stop. */
   async function sortedAt(hub: Hub, north: Shop, to: Shop, zone: string): Promise<{ parcelId: string; toteCode: string; nextStopId: string }> {
     const parcelId = await aParcel(north, to);
     const code = await aClosedBag(north, zone, [parcelId]);
-    await http().post(`/v1/sbg/totes/${code}/load`).set(operator).send({ driverBadgeId: bus }).expect(201);
+    await http().post(`/v1/sbg/totes/${code}/load`).set(north.token).send({ driverBadgeId: bus }).expect(201);
     await drop(hub, code);
     const sorted = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(hub.token).send({ parcelId }).expect(201)).body;
     return { parcelId, toteCode: sorted.toteCode, nextStopId: sorted.nextDestination.id };
@@ -296,7 +297,7 @@ describe('out on time: cut-offs, opening hours, a load-out list, a short check-i
     // Its holder told once, with when it opens; no driver offered it, none takes it across the counter.
     const told = await inbox(north.token, 'hub_space');
     expect(told.filter((n) => n.title.includes(code))).toHaveLength(1);
-    const refusedLoad = (await http().post(`/v1/sbg/totes/${code}/load`).set(operator).send({ driverBadgeId: bus }).expect(409)).body;
+    const refusedLoad = (await http().post(`/v1/sbg/totes/${code}/load`).set(north.token).send({ driverBadgeId: bus }).expect(409)).body;
     expect(refusedLoad).toMatchObject({ code: 'BAG_WAITS_FOR_ROOM', params: { hubId: hub.mdpId } });
     expect(refusedLoad.detail).toContain(hub.name);
     // Said as waiting for its hours, with when — not as waiting for room; nor claimed by a driver offered it some other way.
@@ -311,7 +312,7 @@ describe('out on time: cut-offs, opening hours, a load-out list, a short check-i
     expect(mdps.letWaitingGo(opensAt)).toContain(code);
     expect((await bag(code)).waitsForRoom).toBeUndefined();
     expect((await inbox(north.token, 'hub_space')).filter((n) => n.title.includes(code))).toHaveLength(1);
-    await http().post(`/v1/sbg/totes/${code}/load`).set(operator).send({ driverBadgeId: bus }).expect(201);
+    await http().post(`/v1/sbg/totes/${code}/load`).set(north.token).send({ driverBadgeId: bus }).expect(201);
     // A driver at its door is never turned away: dropped there, closed hours or not.
     await drop(hub, code);
   });
@@ -446,7 +447,7 @@ describe('out on time: cut-offs, opening hours, a load-out list, a short check-i
     const a = await aParcel(north, south);
     const b = await aParcel(north, south);
     const code = await aClosedBag(north, zone, [a, b]);
-    await http().post(`/v1/sbg/totes/${code}/load`).set(operator).send({ driverBadgeId: bus }).expect(201);
+    await http().post(`/v1/sbg/totes/${code}/load`).set(north.token).send({ driverBadgeId: bus }).expect(201);
     expect((await drop(hub, code)).checkIn).toEqual({ code, listed: 2 });
     const extra = `XTRA${tag}`;
     for (const parcelId of [a, extra]) await http().post(`/v1/sbg/mdps/${hub.mdpId}/check-ins/${code}/scan`).set(hub.token).send({ parcelId }).expect(201);

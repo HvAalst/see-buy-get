@@ -1978,6 +1978,7 @@ export const words: Record<string, string> = {
   "tower.approvals.noLicencePhoto": "የፈቃዱ ፎቶ አልተቀመጠም። ይከልክሉና አንድ ይጠይቁ፦ ቀኑ ከምንም ሊነበብ አይችልም።",
   "tower.approvals.licenceUntil": "የንግድ ፈቃዱ የሚያገለግልበት የመጨረሻ ቀን፣ እርስዎ እንዳነበቡት",
   "tower.approvals.licenceHint": "በፈቃዱ ላይ እንደተጻፈው የመጨረሻው ቀን። ሱቁ ከማብቃቱ ሰላሳ ቀን በፊት ይነገረዋል፤ ከአሥራ አራት ቀን በኋላ የታደሰው እስኪመዘገብ ድረስ እዚያ ምንም አዲስ ጥቅል መጀመር አይችልም።",
+  "tower.approvals.needsPin": "ሱቁ ከመጽደቁ በፊት የራሱን ምልክት በካርታው ላይ ያስቀምጣል፦ እስከዚያ ድረስ አድራሻው ባስቀመጠው ቦታ ይቆማል። ይህን የሚያደርገው በሱቅ መተግበሪያው ነው።",
   "tower.approvals.approveConfirm": "ይግቡ ይበሉ",
   "tower.approvals.whyLabel": "ይህን ማመልከቻ ለምን ይከለክላሉ?",
   "tower.approvals.whyHint": "ሱቁ ይህን ያያል። ምን እንደተሳሳተና በምትኩ ምን መላክ እንዳለባቸው ይናገሩ — ያልተነገራቸውን ማስተካከል አይችሉም።",
@@ -4352,4 +4353,7 @@ export const words: Record<string, string> = {
   "tower.notices.zone": "የእርስዎ ሰዓት፦ {zone}። ጠዋቱና ጸጥታ ሰዓቶችዎ በእሱ ይሄዳሉ።",
   "tower.notices.useHere": "የዚህን ኮምፒውተር ሰዓት ይጠቀሙ ({zone})",
   "tower.notices.saved": "ተቀምጧል።",
+  "tower.network.placedFromAddress": "ከአድራሻው የተቀመጠ",
+  "tower.network.placedFromAddressHint": "ሱቁ የራሱን ምልክት ገና አላስቀመጠም፦ አድራሻው ባስቀመጠው ቦታ ይቆማል፣ በበሩ ላይ ሳይሆን በአቅራቢያው።",
+  "tower.money.in.applyStoppedNote": "የቆሙ ሱቆች አሁንም ተዘርዝረዋል፦ ሱቁ ያለበትን ዕዳ ለመክፈል የተደረገ ክፍያ አሁንም ይገባለታል።",
 };

@@ -88,8 +88,8 @@ describe('who the door lets in', () => {
     expect(door(route)).toMatchObject({ open: false, roles: ['operator'] });
   });
 
-  /** The hub's own: its bags. */
-  it.each(['POST sbg/mdps/:id/totes'])('%s is for a hub, and staff standing in', (route) => {
+  /** The hub's own: its bags — 2026-12-09 (S9) staff pass the role check and are refused by name inside (pudo.controller.ts). */
+  it.each(['POST sbg/mdps/:id/totes'])('%s is for a hub', (route) => {
     expect(door(route)).toMatchObject({ open: false, roles: ['mdp', 'operator'] });
   });
 
@@ -144,7 +144,10 @@ describe('who the door lets in', () => {
     expect(door('PATCH sbg/agents/:did/pricing')).toMatchObject({ open: false, roles: ['agent', 'operator'] });
   });
 
-  /** A bag in somebody's hands: the trades that handle bags. A store, a business, a fleet's office never hold one. */
+  /**
+   * A bag in somebody's hands: the trades that handle bags. A store, a business, a fleet's office never hold one. 2026-12-09 (S9) —
+   * nor staff, who pass the role check and are refused by name inside: a counter's bags are its own people's work.
+   */
   it.each(['POST sbg/totes/:code/assign', 'POST sbg/totes/:code/fill', 'POST sbg/totes/:code/release'])('%s is for a shop or a hub', (route) => {
     expect(door(route)).toMatchObject({ open: false, roles: ['agent', 'mdp', 'operator'] });
   });

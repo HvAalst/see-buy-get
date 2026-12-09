@@ -17,6 +17,7 @@ export const SW_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.agent.rejectionNeedsWhy': 'Kukataa lazima kueleze sababu: mwombaji ataiona',
   'refuse.agent.approveKycMissing': 'Haiwezi kuidhinisha: nyaraka za KYC hazipo',
   'refuse.agent.approveBlocked': 'Haiwezi kuidhinisha: {unmet}',
+  'refuse.agent.approveNeedsPin': 'Duka huweka pini yake lenyewe kwenye ramani kabla ya kuidhinishwa: wapokeaji na madereva huelekezwa mahali pake hasa',
   'refuse.agent.counterSortsOnly': 'Hii ni kaunta ya {shop}, na hub inapanga tu sasa: mmiliki wake achague “Panga na ukabidhi” kwenye programu ya Hub ili kuifungua tena',
   'refuse.agent.shelfNeedsRowCol': 'Rafu inahitaji angalau mstari mmoja na safu moja',
   'refuse.agent.bagSpaceRange': 'Nafasi ya mifuko lazima iwe kati ya mfuko 1 na {max}',
@@ -188,4 +189,5 @@ export const SW_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.driver.offRoadOf.betweenTook': 'hayuko kwenye kampuni ya magari — {company} ilimwondoa tarehe {day}, na kampuni ya magari lazima impe nafasi kwanza',
   'refuse.idNumber.bsn': 'Hiyo inaonekana kama namba ya huduma ya raia ya Uholanzi (BSN). SeeBuyGet hairuhusiwi kuhifadhi BSN: andika namba ya kitambulisho au pasipoti badala yake. Ikiwa ni namba ya kitambulisho au pasipoti ya nchi nyingine, sema hivyo na uitume tena.',
   'refuse.idNumber.bsnOnPassport': 'Namba ya pasipoti ya Uholanzi huanza na herufi mbili. Namba ya tarakimu pekee ni namba ya huduma ya raia (BSN), ambayo SeeBuyGet hairuhusiwi kuihifadhi: andika namba ya pasipoti yenyewe.',
+  'refuse.agent.addressNotPlaced': 'Hakuna mahali kwenye ramani palipopatikana kwa “{address}”. Andika mtaa na mji, au mji ulio karibu zaidi: duka litakaa hapo hadi liweke pini yake lenyewe',
 };

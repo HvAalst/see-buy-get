@@ -799,6 +799,14 @@
   box-shadow: inset 4px 0 0 var(--org);
 }
 
+/* 2026-12-09 (w2-shop) — a stop's short form inside a pick's row (SiteStopLine short): its own line under the name and zone. */
+.twr-stopshort {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--tx2);
+}
+
 .twr-hub__head {
   display: flex;
   align-items: baseline;

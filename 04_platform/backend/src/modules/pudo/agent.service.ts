@@ -25,6 +25,7 @@ import { Geocoder, GEOCODER } from './geocoder';
 import { countryOfSite, requireCountryCode } from './country';
 import { MediaService } from './media.service';
 import { averageOpenHours } from './hours';
+import { locatedByOf } from './shop-set-up';
 import { Agent, AgentRequirements, AgentStatus, GeoPoint, KycDocuments, ShelfConfig, SiteToolsView, WeeklyHours } from './pudo.types';
 import { Equipment } from './cargo.types';
 import { licenceDay, licenceStopped, requireLicenceDate, shopLicenceStanding, LICENCE_GRACE_DAYS, type ShopLicenceStanding } from './shop-licence';
@@ -226,8 +227,13 @@ export class AgentService {
     return fails;
   }
 
-  /** Capture shop + identity, run the eligibility filter + dedup, mint a DID, vault the Golden Record → DRAFT. */
-  register(input: RegisterAgentInput): Agent {
+  /**
+   * Capture shop + identity, run the eligibility filter + dedup, mint a DID, vault the Golden Record → DRAFT.
+   *
+   * `opts.placedFromAddress` (2026-12-09, w2-shop): where the address search at the door (SbgController.register — the outside
+   * geocoder where one is set) found the typed address. Not given, the offline gazetteer is asked here.
+   */
+  register(input: RegisterAgentInput, opts: { placedFromAddress?: GeoPoint } = {}): Agent {
     // WHICH COUNTRY, asked before anything else is spent on this application — and asked of the
     // PRESENCE rather than of the company register.
     //
@@ -246,9 +252,12 @@ export class AgentService {
 
     // Location: a map pin AND/OR a physical address — at least one. Geocode the address if no pin.
     if (!input.location && !input.physicalAddress?.trim()) throw refused('ADDRESS_REQUIRED', said('refuse.agent.addressRequired'));
-    // A map pin is exact; otherwise resolve the address against the geocoder (real coords for a known
-    // place, deterministic fallback for anything it can't place).
-    const location = input.location ?? this.geocoder.geocode(input.physicalAddress!).location;
+    // A map pin is exact; otherwise the place the address names. 2026-12-09 (w2-shop) — NEVER A STAND-IN POSITION: the
+    // gazetteer's deterministic point for a name it does not know was kept as the shop's place, and drawn on every map as if
+    // somebody had said it. An address that finds no place is refused here, and says so, before anything is written (the
+    // common practice of address validation at entry); the shop drops its own pin once it signs in.
+    const locatedBy: 'pin' | 'address' = input.location ? 'pin' : 'address';
+    const location = input.location ?? opts.placedFromAddress ?? this.placeOfAddress(input.physicalAddress!, country);
 
     // Eligibility filter (18.1) — block ineligible applicants up front. 2026-12-09 — a shop put on the network by staff comes with
     // no hours and no shelf (the owner, S5): those two are its own to set, and are held to a shop's least when it sends its papers.
@@ -285,6 +294,7 @@ export class AgentService {
       country,
       ...(entity ? { entityId: entity.entityId } : {}),
       location,
+      locatedBy,
       physicalAddress: input.physicalAddress?.trim() || undefined,
       landmark: input.landmark,
       openState: 'open',
@@ -341,6 +351,8 @@ export class AgentService {
       country: hub.country,
       ...(entity ? { entityId: entity.entityId } : {}),
       location: { ...hub.location },
+      // 2026-12-09 — the hub's own pin, dropped when it registered (RegisterMdpDto.location is required): its counter stands there.
+      locatedBy: 'pin',
       ...(hub.address ? { physicalAddress: hub.address } : {}),
       landmark: hub.address || hub.name,
       openState: 'open',
@@ -430,12 +442,16 @@ export class AgentService {
     }
     // Round 40 — the licence's date, asked before anything about the shop is written.
     const expiresAt = requireLicenceDate(licenceExpiresAt, now);
-    // Approved: the old refusal stops being the news. Kept nowhere, because a shop that got in does not
-    // carry a note saying it once did not.
-    agent.kycRejection = undefined;
     if (!agent.kyc) throw refused('KYC_INCOMPLETE', said('refuse.agent.approveKycMissing'));
     const unmet = this.unmetRequirementsSaid(agent);
     if (unmet.length) throw refused('APPROVAL_BLOCKED', said('refuse.agent.approveBlocked', { unmet: listOf(unmet, '; ') }));
+    // 2026-12-09 (w2-shop) — A PICK-UP POINT GOES LIVE ON ITS EXACT PLACE: receivers and drivers are sent to it. Papers may be sent
+    // at any time (a place found from its address is a real place, only approximate); approval waits for the shop's own pin — the
+    // common practice of a geocoded position confirmed before it is published. Asked before anything about the shop is written.
+    if (locatedByOf(agent) !== 'pin') throw refused('APPROVAL_BLOCKED', said('refuse.agent.approveNeedsPin'), { field: 'location' });
+    // Approved: the old refusal stops being the news. Kept nowhere, because a shop that got in does not
+    // carry a note saying it once did not. (2026-12-09: cleared after the last refusal, so a blocked approval writes nothing.)
+    agent.kycRejection = undefined;
     agent.licence = { expiresAt, ...(agent.kyc.tradingLicenceRef ? { copyRef: agent.kyc.tradingLicenceRef } : {}), ...(by ? { recordedBy: by } : {}), recordedAt: new Date(now).toISOString() };
     this.wallet.provision(did, { jurisdiction: 'US' });
     this.core.upsert({ did, vaultRef: agent.vaultRef, tier: 2, status: 'active', capabilities: ['pudo-agent'], metadata: { zone: agent.zone, by } });
@@ -686,7 +702,21 @@ export class AgentService {
   setLocation(did: string, location: { lat: number; lng: number }): Agent {
     const agent = this.require(did);
     agent.location = location;
+    // 2026-12-09 — its own pin now (w2-shop): "Placed from its address" goes from every screen that said it.
+    agent.locatedBy = 'pin';
+    this.agents.set(did, agent);
     return agent;
+  }
+
+  /**
+   * 2026-12-09 — WHERE A TYPED ADDRESS IS, from the offline gazetteer (w2-shop) — a real place it knows, or a refusal that says the
+   * address found none. Never the gazetteer's stand-in point for a name it does not know: a confident pin somewhere nobody said is
+   * the one answer worse than none (AddressSearchService says the same of the outside service).
+   */
+  private placeOfAddress(address: string, country: string): GeoPoint {
+    const hit = this.geocoder.geocode(address, [country]);
+    if (hit.confidence === 'fallback') throw refused('NOT_FOUND', said('refuse.agent.addressNotPlaced', { address: address.trim() }), { field: 'physicalAddress' });
+    return hit.location;
   }
 
   /**
@@ -973,10 +1003,22 @@ export class AgentService {
     if (licence?.state === 'stopped') throw refused('LICENCE_LAPSED', licenceStopSaid(licence), { reason: 'licence_lapsed', expiresAt: licence.expiresAt, stopsOn: licence.stopsOn });
     // 2026-12-09 — STOPPED BY SEEBUYGET STAFF (the owner's S3): the shop reads why, at its own counter; never who. A hub's counter
     // whose hub was stopped reads the hub's. What is on the shelf, and what was booked to be handed in here, go on.
-    const own = agent && stoppedAt(agent.stoppedByStaff, now) ? agent.stoppedByStaff : undefined;
-    if (own) throw refused('FORBIDDEN', said('refuse.siteStop.shopStoppedHere', { reason: own.reason }), { reason: 'shop_stopped' });
-    const hub = agent ? this.counterHubStop(agent, now) : undefined;
-    if (hub) throw refused('FORBIDDEN', said('refuse.siteStop.counterHubStopped', { hub: hub.name, reason: hub.stop.reason }), { reason: 'hub_stopped' });
+    const stop = this.stopSaidOf(did, now);
+    if (stop) throw refused('FORBIDDEN', stop.said, { reason: stop.hub ? 'hub_stopped' : 'shop_stopped' });
+  }
+
+  /**
+   * 2026-12-09 — WHAT A STOPPED COUNTER IS TOLD, one sentence wherever it is read (S12): the walk-up refused at the counter, and the
+   * Shop app's home before anybody walks up (the gate, SbgController.canTransact). Its own stop's words; or — a hub's counter whose
+   * hub staff stopped — the hub's name and the reason staff wrote for the hub. Nothing where it is not stopped at `now`.
+   */
+  stopSaidOf(did: string, now: number = Date.now()): { said: Said; hub?: string } | undefined {
+    const agent = this.agents.get(did);
+    if (!agent) return undefined;
+    const own = stoppedAt(agent.stoppedByStaff, now) ? agent.stoppedByStaff : undefined;
+    if (own) return { said: said('refuse.siteStop.shopStoppedHere', { reason: own.reason }) };
+    const hub = this.counterHubStop(agent, now);
+    return hub ? { said: said('refuse.siteStop.counterHubStopped', { hub: hub.name, reason: hub.stop.reason }), hub: hub.name } : undefined;
   }
 
   /* --- 2026-12-09 — a shop stopped by SeeBuyGet staff (the owner's S3; site-stop.ts) --- */

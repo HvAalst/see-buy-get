@@ -17,6 +17,7 @@ export const BG_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.agent.rejectionNeedsWhy': 'Отказът трябва да посочва причина: кандидатът я вижда',
   'refuse.agent.approveKycMissing': 'Не може да се одобри: липсват KYC документи',
   'refuse.agent.approveBlocked': 'Не може да се одобри: {unmet}',
+  'refuse.agent.approveNeedsPin': 'Магазинът сам поставя точката си на картата, преди да бъде одобрен: получателите и шофьорите се насочват към точното му място',
   'refuse.agent.counterSortsOnly': 'Това е гишето на {shop}, а хъбът сега само сортира: собственикът му избира „Сортиране и връчване“ в приложението Hub, за да го отвори отново',
   'refuse.agent.shelfNeedsRowCol': 'Рафтът се нуждае от поне един ред и една колона',
   'refuse.agent.bagSpaceRange': 'Мястото за чували трябва да е между 1 и {max} чувала',
@@ -188,4 +189,5 @@ export const BG_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.driver.offRoadOf.betweenTook': 'шофьорът не е в автопарк — {company} свали шофьора на {day} и първо автопарк трябва да предложи място на шофьора',
   'refuse.idNumber.bsn': 'Това прилича на нидерландски личен номер (BSN). SeeBuyGet няма право да пази BSN: въведете вместо него номера на личната карта или паспорта. Ако това е номер на карта или паспорт от друга държава, посочете го и изпратете отново.',
   'refuse.idNumber.bsnOnPassport': 'Номерът на нидерландски паспорт започва с две букви. Номер само от цифри е личният номер (BSN), който SeeBuyGet няма право да пази: въведете номера на самия паспорт.',
+  'refuse.agent.addressNotPlaced': 'Не е намерено място на картата за „{address}“. Напишете улицата и града или най-близкия град: магазинът стои там, докато не постави своя собствена точка',
 };

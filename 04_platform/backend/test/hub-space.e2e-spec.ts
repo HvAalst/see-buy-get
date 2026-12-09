@@ -80,6 +80,9 @@ describe('a hub declares its space, and a full hub is routed around, over the wi
     return (await http().post('/v1/sbg/media').set(who).send({ kind, dataUrl }).expect(201)).body.mediaId as string;
   };
 
+  /** 2026-12-09 — each shop's and hub's own sign-in, by where a bag stands (its shop's did, or its hub's id). */
+  const holders = new Map<string, Auth>();
+
   async function aShop(shopName: string, zone: string): Promise<Shop> {
     const u = digits();
     const hours = { open: '00:00', close: '23:59' };
@@ -99,6 +102,7 @@ describe('a hub declares its space, and a full hub is routed around, over the wi
     await http().post(`/v1/rails/funding/${asked.body.fundingId}/simulate`).set(operator).send({ providerRef: `MPX${digits()}`, amount: 50 }).expect(201);
     // Room at the counter for every bag these tests close there: the hub's floor is what is under test, not the shop's.
     await http().post(`/v1/sbg/agents/${did}/bag-bays`).set(token).send({ bays: 10 }).expect(201);
+    holders.set(did, token);
     return { did, token };
   }
 
@@ -106,7 +110,9 @@ describe('a hub declares its space, and a full hub is routed around, over the wi
   async function aHub(name: string, zones: string[], space?: { bagPlaces: number; sortPerDay: number }): Promise<Hub> {
     const hub = (await http().post('/v1/sbg/mdps').set(operator).send({ name, zones, location: { lat: -1.25, lng: 36.9 }, ...(space ?? {}) }).expect(201)).body;
     declared(app, 'hub', hub.did);
-    return { mdpId: hub.mdpId, did: hub.did, name: hub.name, token: bearer((await http().post('/v1/auth/token').send({ role: 'mdp', did: hub.did }).expect(201)).body.access_token) };
+    const token = bearer((await http().post('/v1/auth/token').send({ role: 'mdp', did: hub.did }).expect(201)).body.access_token);
+    holders.set(hub.mdpId, token);
+    return { mdpId: hub.mdpId, did: hub.did, name: hub.name, token };
   }
 
   /** A store's parcel taken in at `from`, for `to`. */
@@ -129,7 +135,26 @@ describe('a hub declares its space, and a full hub is routed around, over the wi
   const spaceOf = async (hub: Hub) => (await http().get(`/v1/sbg/mdps/${hub.mdpId}/space`).set(hub.token).expect(200)).body;
   const told = async (who: Auth, title: RegExp) =>
     ((await http().get('/v1/sbg/notifications/inbox').set(who).expect(200)).body.items as Array<{ kind: string; title: string; body: string; link?: string }>).filter((n) => n.kind === 'hub_space' && title.test(n.title));
-  const load = (code: string, badge = busOne) => http().post(`/v1/sbg/totes/${code}/load`).set(operator).send({ driverBadgeId: badge });
+  /**
+   * A bag put on the bus, by the shop or hub it stands at (2026-12-09, S9: staff do not stand in at a counter). Answers as a request
+   * does: awaited for its answer, or `.expect(status)` for an answer with that status.
+   */
+  const load = (code: string, badge = busOne): PromiseLike<request.Response> & { expect(status: number): Promise<request.Response> } => {
+    const go = async (): Promise<request.Response> => {
+      const at = (await bag(code)).locationId as string;
+      const holder = holders.get(at);
+      if (!holder) throw new Error(`no sign-in kept for ${at}, where bag ${code} stands`);
+      return http().post(`/v1/sbg/totes/${code}/load`).set(holder).send({ driverBadgeId: badge });
+    };
+    return {
+      then: (ok, ko) => go().then(ok, ko),
+      expect: async (status: number) => {
+        const res = await go();
+        if (res.status !== status) throw new Error(`expected ${status}, got ${res.status}: ${JSON.stringify(res.body)}`);
+        return res;
+      },
+    };
+  };
   /** A bag dropped at a hub: taken, whatever its floor holds. */
   const drop = async (hub: Hub, code: string) => (await http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(hub.token).send({ code, bagQr: qrOf(code), receipt: { photoRef: await photo(hub.token, 'seal'), asClosed: true } }).expect(201)).body;
 

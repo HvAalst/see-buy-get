@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon, Listing, LISTING_PAGE, Pager, useKept, useKeptStore, type Kept, refusalSentence } from '../../../shared/ui';
 import { DocumentStrip } from './DocumentStrip';
 import { SiteStopLine } from './SiteStopStaff';
+import { PlacedFromAddressLine } from './PlacedFromAddress';
+import { placedFromAddress } from '../network';
 import { renewalBlocker } from '../../../shared/papers';
 import { FleetsPanel } from './FleetsPanel';
 import { HeldPayPanel } from './HeldPayPanel';
@@ -2492,7 +2494,7 @@ function StalledPanel({ rows }: { rows: StalledRow[] | null }) {
   );
 }
 
-function ApprovalRowView({ row, state, actions, kept }: { row: ApprovalRow; state: TowerState; actions: TowerActions; kept: Kept }) {
+export function ApprovalRowView({ row, state, actions, kept }: { row: ApprovalRow; state: TowerState; actions: TowerActions; kept: Kept }) {
   const t = useT();
   const busy = state.busyId === row.did;
   const docs = documentsOf(row);
@@ -2502,6 +2504,9 @@ function ApprovalRowView({ row, state, actions, kept }: { row: ApprovalRow; stat
   const [why, setWhy] = useKept<string | null>(kept, `why:${row.did}`, null);
   const [until, setUntil] = useKept<string | null>(kept, `until:${row.did}`, null);
   const blocker = until == null ? null : renewalBlocker(until);
+  // 2026-12-09 (w2-shop) — a pick-up point goes live on its exact place: approval waits for the shop's own pin (the server refuses the
+  // same, AgentService.decideKyc). Said before staff press, with the control held, as the Shop app holds its papers' send.
+  const needsPin = placedFromAddress(row);
 
   return (
     <>
@@ -2511,6 +2516,8 @@ function ApprovalRowView({ row, state, actions, kept }: { row: ApprovalRow; stat
         <div class="ctbl__sub">{row.zone ?? '—'}</div>
         {/* 2026-12-09 — stopped by one of us (w-stop 2): said as the network screen says it, from the same source. */}
         {row.stoppedByStaff ? <SiteStopLine kind="shop" stopped={row.stoppedByStaff} /> : null}
+        {/* 2026-12-09 (w2-shop) — where it stands: from its address until it drops its own pin. */}
+        <PlacedFromAddressLine row={row} />
       </td>
       <td class="ctbl__num"><span class="ctbl__lbl">{t('tower.approvals.col.shelf')}</span>{t('tower.approvals.slots', { n: shelfSlots(row) })}</td>
       <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.approvals.col.kit')}</span>
@@ -2524,13 +2531,14 @@ function ApprovalRowView({ row, state, actions, kept }: { row: ApprovalRow; stat
       </td>
       <td>
         <span class="twr-clear__act">
-          <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy} aria-expanded={until != null} onClick={() => { setWhy(null); setUntil(until == null ? '' : null); }}>
+          <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy || needsPin} aria-expanded={until != null} onClick={() => { setWhy(null); setUntil(until == null ? '' : null); }}>
             {t('tower.approvals.approve')}
           </button>
           <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} aria-expanded={why != null} onClick={() => { setUntil(null); setWhy(why == null ? '' : null); }}>
             {t('tower.approvals.refuse')}
           </button>
         </span>
+        {needsPin ? <p class="chint">{t('tower.approvals.needsPin')}</p> : null}
       </td>
     </tr>
     {until != null ? (
@@ -2546,7 +2554,7 @@ function ApprovalRowView({ row, state, actions, kept }: { row: ApprovalRow; stat
             <button
               type="button"
               class="cbtn cbtn--primary cbtn--sm"
-              disabled={busy || blocker !== null}
+              disabled={busy || blocker !== null || needsPin}
               onClick={() => {
                 void actions.decideApproval(row.did, true, undefined, until);
                 setUntil(null);

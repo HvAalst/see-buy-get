@@ -5,6 +5,7 @@ import { AppModule } from '../src/app.module';
 import { declared } from './declared';
 import { PresenceService } from '../src/foundation/presence/presence.service';
 import { staffOnboardsShop } from './staff-onboards-a-shop';
+import { AddressSearchService } from '../src/modules/pudo/geocoder';
 
 /**
  * A COUNTRY'S OWN MONEY WHERE NO COMPANY OF OURS STANDS YET (the owner, 2026-10-30, signing up a hub in the
@@ -59,14 +60,27 @@ describe('a hub and a shop where no company of ours stands are shown their count
   it('a shop in a euro country with no company of ours keeps its float and its price in euros', async () => {
     const u = digits();
     const hours = { open: '08:00', close: '18:00' };
-    const did = (
-      await staffOnboardsShop(() => http(), staff, {
-          shopName: `Butték ${u}`, zone: `Lux${u}`, country: 'LU', location: { lat: 49.61, lng: 6.13 }, landmark: 'bij de markt', shelf: { rows: 3, cols: 3 },
-          openingHours: { mon: hours, tue: hours, wed: hours, thu: hours, fri: hours, sat: hours, sun: null },
-          fullName: 'Sanne Winkel', nationalId: `ID-LU-${u}`, mobile: `+3526${u}1`, deviceImei: `IMEI-LU-${u}`,
-          requirements: { androidVersion: 13, reliablePower: true, tradingLicence: `KVK-${u}`, criminalRecordClear: true },
-        })
-    ).body.did as string;
+    // 2026-12-09 (w2-shop) — staff type the shop's address, and an address that finds no place is refused. Luxembourg is in no
+    // offline list: its address is found as a deployment finds one, by the outside geocoder — stood in for here, then put back.
+    const places = app.get(AddressSearchService);
+    const was = { url: process.env.GLOS_GEOCODER_URL, fetcher: places.fetcher };
+    process.env.GLOS_GEOCODER_URL = 'http://geocoder.test';
+    places.fetcher = async () => ({ ok: true, status: 200, json: async () => [{ lat: '49.6116', lon: '6.1319', display_name: 'Place Guillaume II, Luxembourg' }] });
+    let did: string;
+    try {
+      did = (
+        await staffOnboardsShop(() => http(), staff, {
+            shopName: `Butték ${u}`, zone: `Lux${u}`, country: 'LU', physicalAddress: 'Place Guillaume II, Luxembourg', location: { lat: 49.61, lng: 6.13 }, landmark: 'bij de markt', shelf: { rows: 3, cols: 3 },
+            openingHours: { mon: hours, tue: hours, wed: hours, thu: hours, fri: hours, sat: hours, sun: null },
+            fullName: 'Sanne Winkel', nationalId: `ID-LU-${u}`, mobile: `+3526${u}1`, deviceImei: `IMEI-LU-${u}`,
+            requirements: { androidVersion: 13, reliablePower: true, tradingLicence: `KVK-${u}`, criminalRecordClear: true },
+          })
+      ).body.did as string;
+    } finally {
+      if (was.url === undefined) delete process.env.GLOS_GEOCODER_URL;
+      else process.env.GLOS_GEOCODER_URL = was.url;
+      places.fetcher = was.fetcher;
+    }
     const shop = bearer((await http().post('/v1/auth/token').send({ role: 'agent', did }).expect(201)).body.access_token);
     const own = (await http().get(`/v1/sbg/agents/${did}`).set(shop).expect(200)).body as { currency: string; parcelPrice: number };
     expect(own.currency).toBe('EUR');

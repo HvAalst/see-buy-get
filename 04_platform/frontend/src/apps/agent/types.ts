@@ -117,6 +117,15 @@ export interface AgentView {
   licenceRenewalRefusal?: { reason: string; at: string };
   /** 2026-12-09 — stopped by SeeBuyGet staff (the owner's S3): since when and why — never by whom. No new parcel is taken in. */
   stoppedByStaff?: { reason: string; at: string };
+  /**
+   * 2026-12-09 (w2-shop) — who placed the shop: its own pin, or its address (a shop staff put on the network, until it drops its
+   * own). Merged in by the server; absent from a server that predates it.
+   */
+  locatedBy?: 'pin' | 'address';
+  /** 2026-12-09 (w2-shop) — what it has still to set itself, in the order the home screen lists them (shop-set-up.ts on the server). */
+  setUpLeft?: Array<'pin' | 'hours' | 'shelf'>;
+  /** The least its hours (a day, on average, on the days it opens) and its shelf (slots) are held to. */
+  setUpLeast?: { hours: number; slots: number };
 }
 
 /**
@@ -183,6 +192,12 @@ export interface GateView {
   shortfall?: number;
   /** The money the balance and the shortfall are in. */
   currency?: string;
+  /**
+   * 2026-12-09 (S12) — stopped (SHOP_STOPPED): the sentence a walk-up is refused with at this counter, in the reader's language —
+   * one message in both places. `stoppedHub`: a hub's counter, stopped with its hub — the hub's name.
+   */
+  stopSaid?: string;
+  stoppedHub?: string;
 }
 
 /**

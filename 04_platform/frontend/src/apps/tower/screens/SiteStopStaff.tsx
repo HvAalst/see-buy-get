@@ -59,9 +59,18 @@ export function SiteStopStaff({ kind, id, name, stopped, may, actions, onDone }:
  * (`stoppedByStaff`: AgentService.stopOf, MdpService.stopOf): the network screen, the vetting queue, the shop's licence, its float.
  * It reads; acting on the stop is the network screen's (SiteStopStaff), for staff who vet places.
  */
-export function SiteStopLine({ kind, stopped }: { kind: 'shop' | 'hub'; stopped: SiteStop }) {
+export function SiteStopLine({ kind, stopped, short }: { kind: 'shop' | 'hub'; stopped: SiteStop; short?: boolean }) {
   const t = useT();
   const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  // 2026-12-09 (w2-shop) — THE SHORT FORM, for a pick by name (crediting a payment to a shop): the tag and why, inside the row's
+  // button — a line of phrasing content, not a paragraph. Read from the light list, which carries the stop's when and why only.
+  if (short) {
+    return (
+      <span class="twr-stopshort">
+        <span class={ctag('warn')}>{t('tower.siteStop.tag')}</span> {stopped.reason}
+      </span>
+    );
+  }
   return (
     <>
       <p class="chint">

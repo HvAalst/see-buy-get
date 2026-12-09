@@ -65,7 +65,8 @@ import { HoldAnswerDto, HoldOverrideDto, HoldQueueResponse, HoldStaffDto } from 
 import { ACCOUNT_CODES } from '../../foundation/books/books.types';
 import { LEVEL_DEFAULTS, PRESENCE_CAPABILITIES, PRESENCE_LEVELS, PresenceTester, PresenceTesterList, type PresenceCapability, type PresenceLevel } from '../../foundation/presence/presence.types';
 import { capabilitiesOf } from '../../foundation/presence/presence.service';
-import { requireNoGoodsWithOwnRules, unionPassageBetween } from './country';
+import { requireCountryCode, requireNoGoodsWithOwnRules, unionPassageBetween } from './country';
+import { locatedByOf, setUpLeftOf, SET_UP_LEAST } from './shop-set-up';
 import { fiscalCardOf, fiscalCodesFor, fiscalIndemnityFor } from './fiscal-codes';
 import { unionBetween } from '../../foundation/countries/customs-union';
 import { countryImpactOf } from './country-impact';
@@ -393,7 +394,9 @@ export class SbgController {
     @Inject(GEOCODER) private readonly geocoder: Geocoder,
     // An address anywhere the network runs: a Nominatim-compatible service where one is set, the gazetteer otherwise.
     // Optional for the specs that build this controller by hand; app.boot.spec catches it missing from the module.
-    @Optional() private readonly places: AddressSearchService | null,
+    // 2026-12-09 (w2-shop) — typed as the class alone: a union with null can be written into the injection metadata as Object
+    // where the code is compiled file by file (the test runner), and the service is then not handed in at all.
+    @Optional() private readonly places: AddressSearchService,
     private readonly interest: InterestService,
     private readonly departures: DepartureService,
     private readonly departureNotes: DepartureNoteService,
@@ -918,14 +921,19 @@ export class SbgController {
    */
   @Roles('operator')
   @Post('agents')
-  register(@Body() dto: RegisterAgentDto) {
+  async register(@Body() dto: RegisterAgentDto) {
     // 2026-12-09 — the owner, S5: staff do not act for a company. Its hours, shelf and map pin are the shop's own, set from its
     // sign-in once it has one; staff sending them are refused whole, by name, so nothing they typed is silently dropped. The shop
     // is placed from its address until it drops its own pin, and its hours and shelf are held to a shop's least when it sends its
     // papers (AgentService.submitKyc).
     const typed = (['openingHours', 'shelf', 'location'] as const).filter((k) => dto[k] !== undefined);
     if (typed.length) throw refused('INVALID_INPUT', said('refuse.controller.theShopSetsItsHoursShelfAndPin'), { field: typed[0] });
-    return this.agents.register(dto);
+    // 2026-12-09 (w2-shop) — WHERE ITS ADDRESS PLACES IT, found as the place search finds an address (the outside geocoder where
+    // one is set, the offline gazetteer where not; never a stand-in point), kept to the shop's country. Nothing found is said by
+    // AgentService.register, before anything is written: the address is typed fuller, or the nearest town named.
+    const address = dto.physicalAddress?.trim();
+    const found = address && this.places ? await this.places.search(address, [requireCountryCode(dto.country)]) : null;
+    return this.agents.register(dto, found ? { placedFromAddress: found.location } : {});
   }
 
   /** A shop sends its papers — a copy of an ID, its trading licence, a photograph of the shop — and they go to staff. */
@@ -4078,6 +4086,8 @@ export class SbgController {
   @AtTheCounter()
   @ApiHeader({ name: 'sbg-queued-at', required: false, description: 'Sent by the app’s outbox with a step made where there was no signal: when it was made. Done already, it is recorded — never refused for going another way than the parcel’s plan.' })
   fillShopBag(@Param('did') did: string, @Param('code') code: string, @Body() dto: FillToteDto, @Actor() actor: IntrospectionResult, @Req() req?: { headers?: Record<string, unknown> }) {
+    // 2026-12-09 — a counter's bags are its own people's work (the owner's rule, S9): staff read them and work none in its name.
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.aCounterWorksItsOwnBags'));
     return this.mdps.fillShopBag(code, actingDid(actor, did), dto.parcelId, dto.observedAt, offPlanSaid(dto, queuedAtOf(req)));
   }
 
@@ -4086,6 +4096,8 @@ export class SbgController {
   @Post('agents/:did/totes/:code/seal')
   @AtTheCounter()
   sealShopBag(@Param('did') did: string, @Param('code') code: string, @Body() dto: SealBagDto, @Actor() actor: IntrospectionResult) {
+    // 2026-12-09 — a counter's bags are its own people's work (the owner's rule, S9): staff read them and work none in its name.
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.aCounterWorksItsOwnBags'));
     return this.mdps.sealShopBag(code, actingDid(actor, did), { ...dto, by: actor?.actorName });
   }
 
@@ -4115,7 +4127,12 @@ export class SbgController {
     // 2026-11-30 — THE LIGHT LIST: what the console's map, its count of shops heard from, and a pick by name need of
     // EVERY shop. The float, the rating, the shelf and the tools are worked out for the rows of a page only (asked with
     // q, limit and offset), not for every shop of a country at each read.
-    if (view === 'light') return this.agents.list().map((a) => ({ did: a.did, shopName: a.shopName, zone: a.zone, country: this.agents.countryOf(a), location: a.location, status: a.status, lastPingAt: a.lastPingAt }));
+    // 2026-12-09 (w2-shop) — and two facts off the record itself, nothing worked out: who placed it (its own pin, or its address),
+    // and a stop staff made, as when and why — so a pick by name (crediting a payment) shows the stop beside the shop. Who of
+    // staff made it is read from its staff history on the full rows only.
+    // And whether we hold a float for it at all (`noFloat`, said only where we hold none): which company it stands under, read off
+    // the record and the country — no book is read — so the payment pick can say "no float here" before a payment is applied.
+    if (view === 'light') return this.agents.list().map((a) => ({ did: a.did, shopName: a.shopName, zone: a.zone, country: this.agents.countryOf(a), location: a.location, locatedBy: locatedByOf(a), status: a.status, lastPingAt: a.lastPingAt, ...(this.agents.entityIdOrNone(a) ? {} : { noFloat: true }), ...(a.stoppedByStaff ? { stoppedByStaff: { reason: a.stoppedByStaff.reason, at: a.stoppedByStaff.at } } : {}) }));
     // Beside each float, what one parcel costs at that shop's own company and the money both are in: a float is thin
     // or not against THAT, and a console that measured every shop against one figure of its own could not say.
     // 2026-11-13 — and what its tools let it take, read by staff and changed by nobody but the shop (site-tools.ts).
@@ -4126,7 +4143,7 @@ export class SbgController {
       const money = { balance: this.agents.balance(a.did), ...this.shopMoney(a.did) };
       // 2026-12-09 — and, where staff stopped it, the stop with who did it (S3): staff's list only, from its staff history.
       const stopped = this.agents.stopOf(a.did);
-      return { ...a, ...money, state: shopStateOf({ status: a.status, lastPingAt: a.lastPingAt, ...money }, now), rating: this.ratings.agentRating(a.did), freeSlots: this.shelf.available(a.did), capacity: this.shelf.capacity(a.did), ...this.glnOf('shop', a.did), toolsView: this.agents.toolsOf(a), ...(stopped ? { stoppedByStaff: stopped } : {}) };
+      return { ...a, locatedBy: locatedByOf(a), ...money, state: shopStateOf({ status: a.status, lastPingAt: a.lastPingAt, ...money }, now), rating: this.ratings.agentRating(a.did), freeSlots: this.shelf.available(a.did), capacity: this.shelf.capacity(a.did), ...this.glnOf('shop', a.did), toolsView: this.agents.toolsOf(a), ...(stopped ? { stoppedByStaff: stopped } : {}) };
     });
     return isShopState(state) ? rows.filter((r) => r.state === state) : rows;
   }
@@ -4141,7 +4158,9 @@ export class SbgController {
     // 2026-11-08 — and the zone it stands in, on its country's map in force (absent where the country keeps none yet).
     const priceZone = this.zones?.zoneOfShop(a);
     // 2026-12-08 — the shop's own record without a name of SeeBuyGet staff (shopFor; the staff-names sweep).
-    return { ...this.shopFor(a, actor), balance: this.agents.balance(did), ...this.shopMoney(did), rating: this.ratings.agentRating(did), licenceStanding: this.agents.licenceStandingOf(did), ...(priceZone ? { priceZone } : {}), ...this.glnOf('shop', did) };
+    // 2026-12-09 (w2-shop) — and what it has still to set itself, with the least its hours and shelf are held to: the home screen
+    // lists them before its papers could be refused for them (shop-set-up.ts, the same rule submitKyc keeps).
+    return { ...this.shopFor(a, actor), locatedBy: locatedByOf(a), setUpLeft: setUpLeftOf(a), setUpLeast: SET_UP_LEAST, balance: this.agents.balance(did), ...this.shopMoney(did), rating: this.ratings.agentRating(did), licenceStanding: this.agents.licenceStandingOf(did), ...(priceZone ? { priceZone } : {}), ...this.glnOf('shop', did) };
   }
 
   /** 2026-11-09 — the GLN SeeBuyGet gave one of its places, where it has one: `{ gln }` or nothing. */
@@ -4211,9 +4230,13 @@ export class SbgController {
   @Roles('agent', 'operator')
   @Get('agents/:did/can-transact')
   @AtTheCounter()
-  canTransact(@Param('did') did: string, @Actor() actor: IntrospectionResult) {
+  canTransact(@Param('did') did: string, @Actor() actor: IntrospectionResult, @Req() req?: { headers?: Record<string, unknown> }) {
     this.assertAgentOwner(did, actor);
-    return this.gate.canTransact(did);
+    const gate = this.gate.canTransact(did);
+    // 2026-12-09 — STOPPED: the sentence a walk-up is refused with at this counter, in the reader's language, so the home screen
+    // says it before anybody walks up — one message in both places (S12). A hub's counter reads its hub's name and why.
+    const stop = gate.code === 'SHOP_STOPPED' ? this.agents.stopSaidOf(did) : undefined;
+    return { ...gate, ...(stop ? { stopSaid: saidFor(req, stop.said), ...(stop.hub ? { stoppedHub: stop.hub } : {}) } : {}) };
   }
 
   /**
@@ -4890,6 +4913,9 @@ export class SbgController {
   @UseGuards(RateLimitGuard)
   @RateLimit(240, 15 * 60)
   receiveBag(@Param('did') did: string, @Body() dto: ReceiveBagDto, @Actor() actor: IntrospectionResult) {
+    // 2026-12-09 — the shop's own people take a bag in at its counter (the owner's rule, S9: staff do not stand in at a counter), as
+    // a hub's receive theirs (drop-bag): staff are refused by name before the bag is looked for.
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.aShopTakesItsOwnBagsIn'));
     this.assertAgentActs(did, actor);
     // 2026-12-03 — the bag's tag in front of the counter: its QR code scanned, or its number typed with the check code.
     // 2026-12-04 — asked by deliverBag once the bag is known to be this shop's to take in (the review of 12-04).
@@ -6942,6 +6968,8 @@ export class SbgController {
   // The hub's floor (the ISO 28000 check: "a hub's own people by name"): its people work it, under their own name.
   @AtTheCounter()
   registerTote(@Param('id') id: string, @Actor() actor: IntrospectionResult) {
+    // 2026-12-09 — a counter's bags are its own people's work (the owner's rule, S9): staff read them and work none in its name.
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.aCounterWorksItsOwnBags'));
     this.assertMdpActs(id, actor);
     return this.mdps.registerTote(id);
   }
@@ -7091,7 +7119,9 @@ export class SbgController {
   @Roles('agent', 'mdp', 'operator')
   @Post('totes/:code/assign')
   @AtTheCounter()
-  assignTote(@Param('code') code: string, @Body() dto: AssignToteDto) {
+  assignTote(@Param('code') code: string, @Body() dto: AssignToteDto, @Actor() actor?: IntrospectionResult) {
+    // 2026-12-09 — a counter's bags are its own people's work (the owner's rule, S9): staff read them and work none in its name.
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.aCounterWorksItsOwnBags'));
     return this.mdps.assignTote(code, dto.destinationNodeId, dto.destinationLabel);
   }
 
@@ -7101,6 +7131,8 @@ export class SbgController {
   @AtTheCounter()
   @ApiHeader({ name: 'sbg-queued-at', required: false, description: 'Sent by the app’s outbox with a step made where there was no signal: when it was made. Done already, it is recorded — never refused for going another way than the parcel’s plan.' })
   fillTote(@Param('code') code: string, @Body() dto: FillToteDto, @Actor() actor: IntrospectionResult, @Req() req?: { headers?: Record<string, unknown> }) {
+    // 2026-12-09 — a counter's bags are its own people's work (the owner's rule, S9): staff read them and work none in its name.
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.aCounterWorksItsOwnBags'));
     return this.mdps.fillTote(code, dto.parcelId, dto.observedAt, offPlanSaid(dto, queuedAtOf(req)), actor?.did);
   }
 
@@ -7116,6 +7148,8 @@ export class SbgController {
   @UseGuards(RateLimitGuard)
   @RateLimit(240, 15 * 60)
   loadBag(@Param('code') code: string, @Body() dto: LoadBagDto, @Actor() actor: IntrospectionResult) {
+    // 2026-12-09 — a counter's bags are its own people's work (the owner's rule, S9): staff read them and work none in its name.
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.aCounterWorksItsOwnBags'));
     if (actor?.role === 'driver') {
       const own = actor.did ? this.drivers.get(actor.did).badgeId : undefined;
       if (!own) throw refused('FORBIDDEN', said('refuse.controller.onlyADriverWithABadge'));
@@ -9711,6 +9745,8 @@ export class SbgController {
   @Post('agents/:did/totes')
   @AtTheCounter()
   registerAgentTote(@Param('did') did: string, @Body() dto: OpenBagDto, @Actor() actor: IntrospectionResult) {
+    // 2026-12-09 — a counter's bags are its own people's work (the owner's rule, S9): staff read them and work none in its name.
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.aCounterWorksItsOwnBags'));
     this.assertAgentActs(did, actor);
     // Every field is optional, so a bodyless call still means "just a bare tote" — and unlike a union
     // type, this one the schema emitter can actually describe.
@@ -9723,7 +9759,9 @@ export class SbgController {
   @Roles('agent', 'mdp', 'operator')
   @Post('totes/:code/release')
   @AtTheCounter()
-  releaseTote(@Param('code') code: string) {
+  releaseTote(@Param('code') code: string, @Actor() actor?: IntrospectionResult) {
+    // 2026-12-09 — a counter's bags are its own people's work (the owner's rule, S9): staff read them and work none in its name.
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.aCounterWorksItsOwnBags'));
     return this.dispatch.release(code);
   }
 

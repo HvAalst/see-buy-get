@@ -111,6 +111,13 @@ export class Agent {
    *  through AgentService.entityIdOf(). */
   entityId?: string;
   location: GeoPoint; // map pin (provided, or geocoded from the address)
+  /**
+   * 2026-12-09 — WHO PLACED IT (w2-shop): `pin` once the shop dropped its own pin (at sign-up or from its Shop app); `address` where
+   * it stands where its address placed it — a shop staff put on the network, until it drops its own. Absent reads as the address
+   * (shop-set-up.ts locatedByOf): a record from before the field says nothing of who placed it. Never a stand-in position: an
+   * address that finds no place is refused at the door (AgentService.register).
+   */
+  locatedBy?: 'pin' | 'address';
   physicalAddress?: string; // typed physical address (optional if a pin is given)
   landmark: string; // no street addresses — landmark + GPS
   openState: OpenState; // agent-controlled open / temporarily-closed

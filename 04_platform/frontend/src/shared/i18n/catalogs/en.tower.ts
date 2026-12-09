@@ -2189,6 +2189,7 @@ export const enTowerQueues = {
   'tower.approvals.noLicencePhoto': 'No photograph of the licence is stored. Refuse, and ask for one: its date cannot be read from nothing.',
   'tower.approvals.licenceUntil': 'Trading licence valid until, as you read it',
   'tower.approvals.licenceHint': 'The last day, as written on the licence. The shop is told thirty days before it runs out; fourteen days after, no new parcel can start there until the renewed one is recorded.',
+  'tower.approvals.needsPin': 'The shop drops its own pin on the map before it is approved: it stands where its address places it until then. It does this in its Shop app.',
   'tower.approvals.approveConfirm': 'Let them in',
   'tower.approvals.whyLabel': 'Why are you refusing this application?',
   'tower.approvals.whyHint': 'The shop is shown this. Say what was wrong and what they should send instead — they cannot fix what they have not been told.',
@@ -4649,6 +4650,9 @@ export const enTowerPrices = {
   'tower.abroad.ends.err': 'Each charge is a figure from 0 to 1,000.',
   'tower.abroad.ends.save': 'Save the charges at the ends',
   'tower.abroad.change.ends': '{who} set the charges at the ends for {from} to {to}',
+  'tower.network.placedFromAddress': 'Placed from its address',
+  'tower.network.placedFromAddressHint': 'The shop has not dropped its own pin yet: it stands where its address places it, near its door rather than at it.',
+  'tower.money.in.applyStoppedNote': 'Stopped shops are still listed: a payment towards what a shop owes is still credited to it.',
 };
 
 /** Every one of the console's own words — registered by the console when it starts (apps/tower/english.ts), and by the tests. */

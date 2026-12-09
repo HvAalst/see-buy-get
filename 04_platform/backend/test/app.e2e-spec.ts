@@ -933,15 +933,19 @@ describe('GLOS backend (e2e)', () => {
     expect(plan.body.hops.map((h: { type: string }) => h.type)).toEqual(['pudo', 'mdp', 'pudo']);
 
     // Origin packs a bag toward the hub; the driver scans the BAG (one scan).
-    const bag = await request(http).post(`/v1/sbg/mdps/${hubId}/totes`).set(auth).expect(201); // pool tote; physically at the origin
-    const code = bag.body.code as string;
-    await request(http).post(`/v1/sbg/totes/${code}/assign`).set(auth).send({ destinationNodeId: hubId, destinationLabel: 'East Sort Hub' }).expect(201);
-    for (const id of ids) await request(http).post(`/v1/sbg/totes/${code}/fill`).set(auth).send({ parcelId: id }).expect(201);
-    // Round 36 — closed for the road where it stands (the hub's pool bag): a coded seal, photographed on the bag.
+    // 2026-12-09 — the hub's own people register, address, fill and put its pool bag on the driver (S9: staff do not stand in at a counter).
     const asHub = { Authorization: `Bearer ${(await request(http).post('/v1/auth/token').send({ role: 'mdp', did: hub.body.did }).expect(201)).body.access_token}` };
+    await request(http).post(`/v1/sbg/mdps/${hubId}/totes`).set(auth).expect(403);
+    const bag = await request(http).post(`/v1/sbg/mdps/${hubId}/totes`).set(asHub).expect(201); // pool tote; physically at the origin
+    const code = bag.body.code as string;
+    await request(http).post(`/v1/sbg/totes/${code}/assign`).set(asHub).send({ destinationNodeId: hubId, destinationLabel: 'East Sort Hub' }).expect(201);
+    for (const id of ids) await request(http).post(`/v1/sbg/totes/${code}/fill`).set(asHub).send({ parcelId: id }).expect(201);
+    // Round 36 — closed for the road where it stands (the hub's pool bag): a coded seal, photographed on the bag.
     const sealNo = `GL ${String(Date.now()).slice(-7)}`;
     await request(http).post(`/v1/sbg/totes/${code}/close`).set(asHub).send({ seal: sealNo, photoRef: await hubPhotoOver(http, hub.body.did) }).expect(201);
-    const loaded = await request(http).post(`/v1/sbg/totes/${code}/load`).set(auth).send({ driverBadgeId: await aBus(app, auth) }).expect(201);
+    const busPass = await aBus(app, auth);
+    await request(http).post(`/v1/sbg/totes/${code}/load`).set(auth).send({ driverBadgeId: busPass }).expect(403);
+    const loaded = await request(http).post(`/v1/sbg/totes/${code}/load`).set(asHub).send({ driverBadgeId: busPass }).expect(201);
     expect(loaded.body.moved).toHaveLength(2);
 
     // Bus drops the bag at the hub → empty it.
@@ -1039,14 +1043,18 @@ describe('GLOS backend (e2e)', () => {
     const moto = await request(http).post('/v1/sbg/vehicles').set(auth).send({ plate: `MT-${u}`, vehicleClass: 'bike', energy: 'pedal', ownerName: 'Mo' }).expect(201);
     await request(http).post(`/v1/sbg/fleet/drivers/${driver.body.did}/start-session`).set(auth).send({ vehicleId: moto.body.vehicleId }).expect(201);
 
-    // Agent bags two parcels in an outbound tote bound for the hub, then releases it for claim.
-    const bag = await request(http).post(`/v1/sbg/agents/${origin}/totes`).set(auth).expect(201);
-    await request(http).post(`/v1/sbg/totes/${bag.body.code}/assign`).set(auth).send({ destinationNodeId: hub.body.mdpId, destinationLabel: 'Hub' }).expect(201);
+    // Agent bags two parcels in an outbound tote bound for the hub, then releases it for claim — the shop's own people, at its
+    // counter (2026-12-09, S9: staff do not stand in at a counter).
+    const asShop = { Authorization: `Bearer ${(await request(http).post('/v1/auth/token').send({ role: 'agent', did: origin }).expect(201)).body.access_token}` };
+    await request(http).post(`/v1/sbg/agents/${origin}/totes`).set(auth).expect(403);
+    const bag = await request(http).post(`/v1/sbg/agents/${origin}/totes`).set(asShop).expect(201);
+    await request(http).post(`/v1/sbg/totes/${bag.body.code}/assign`).set(asShop).send({ destinationNodeId: hub.body.mdpId, destinationLabel: 'Hub' }).expect(201);
     for (const id of [`P1-${u}`, `P2-${u}`]) {
       await request(http).post('/v1/sbg/parcels/accept').set(auth).send({ agentDid: origin, parcelId: id, size: 'M', destZone: 'SouthTown', senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: await shopPhotoOver(app.getHttpServer(), origin) }).expect(201);
-      await request(http).post(`/v1/sbg/totes/${bag.body.code}/fill`).set(auth).send({ parcelId: id }).expect(201);
+      await request(http).post(`/v1/sbg/totes/${bag.body.code}/fill`).set(asShop).send({ parcelId: id }).expect(201);
     }
-    await request(http).post(`/v1/sbg/totes/${bag.body.code}/release`).set(auth).expect(201);
+    await request(http).post(`/v1/sbg/totes/${bag.body.code}/release`).set(auth).expect(403);
+    await request(http).post(`/v1/sbg/totes/${bag.body.code}/release`).set(asShop).expect(201);
 
     // The phone reports where the driver actually is — the only source of a position on the live map.
     const here = { lat: -1.21, lng: 36.81 };

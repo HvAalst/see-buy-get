@@ -225,4 +225,6 @@ export const AM_REFUSALS_CONTROLLER: Record<keyof typeof EN_REFUSALS_CONTROLLER,
   'refuse.controller.aYardKeepsItsOwnRegister': 'የኮንቴይነር ግቢ የራሱን መዝገብ፣ የበር መዝገብ እና መልሶች ይይዛል፣ አጓጓዥም የራሱን ጉብኝቶች ያሳውቃል፣ ይሰርዛል እና ሪፖርት ያደርጋል፣ እያንዳንዱ እንደዚያ ድርጅት ገብቶ። ሠራተኞች ያነቧቸዋል፣ ለሁለቱም አይሠሩም',
   'refuse.controller.onlyTheShopSaysItIsOnline': 'ሱቁ መስመር ላይ መሆኑን የሚናገረው የሱቁ የራሱ ስልክ ብቻ ነው። ሠራተኞች ሱቅን መስመር ላይ እንዳለ ማስመሰል አይችሉም',
   'refuse.controller.theShopSetsItsHoursShelfAndPin': 'ሠራተኞች ሱቅን በስሙ፣ በአድራሻው፣ በባለቤቱ እና በፍተሻዎቹ ወደ ኔትወርኩ ያስገባሉ። ሰዓታቱን፣ መደርደሪያውን እና የካርታ ምልክቱን ሱቁ ከገባ በኋላ ራሱ ያዘጋጃል፦ ሱቁን ያለ እነርሱ ይላኩ',
+  'refuse.controller.aShopTakesItsOwnBagsIn': 'ቦርሳን በሱቁ ቆጣሪ የሚቀበሉት የሱቁ የራሱ ሰዎች ናቸው፣ በሱቅ መተግበሪያቸው በመቃኘት። የSeeBuyGet ሠራተኞች የመጣውን ያነባሉ፣ ለሱቁ ምንም አይቀበሉም',
+  'refuse.controller.aCounterWorksItsOwnBags': 'ቦርሳዎችና መለያዎቻቸው የሚሠሩት ባሉበት ሱቅ ወይም ማዕከል ሰዎች ነው፦ አዲስ መለያ መመዝገብ፣ ቦርሳ መክፈት፣ መሙላት፣ ማሸግ፣ ለአሽከርካሪ መጫን ወይም ለአሽከርካሪዎች ማቅረብ፣ እያንዳንዱ ከራሳቸው መተግበሪያ። የSeeBuyGet ሠራተኞች ቦርሳዎቹን ያነባሉ፣ በስማቸው አንዱንም አይሠሩም',
 };

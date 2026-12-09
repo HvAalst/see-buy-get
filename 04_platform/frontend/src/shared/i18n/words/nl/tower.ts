@@ -1978,6 +1978,7 @@ export const words: Record<string, string> = {
   "tower.approvals.noLicencePhoto": "Er is geen foto van de vergunning opgeslagen. Weiger en vraag om een foto: de datum is niet uit niets te lezen.",
   "tower.approvals.licenceUntil": "Handelsvergunning geldig tot, zoals jij het leest",
   "tower.approvals.licenceHint": "De laatste dag, zoals op de vergunning staat. De winkel krijgt dertig dagen voordat hij verloopt een bericht; veertien dagen erna kan daar geen nieuw pakket meer beginnen totdat de verlengde is vastgelegd.",
+  "tower.approvals.needsPin": "De winkel zet zelf zijn pin op de kaart voordat hij wordt goedgekeurd: tot dan staat hij waar zijn adres hem plaatst. Dat doet hij in zijn Winkel-app.",
   "tower.approvals.approveConfirm": "Toelaten",
   "tower.approvals.whyLabel": "Waarom weiger je deze aanmelding?",
   "tower.approvals.whyHint": "De winkel krijgt dit te zien. Zeg wat er mis was en wat ze in plaats daarvan moeten sturen — ze kunnen niet herstellen wat ze niet hebben gehoord.",
@@ -4352,4 +4353,7 @@ export const words: Record<string, string> = {
   "tower.notices.zone": "Je klok: {zone}. De ochtend en je stille uren gaan daarnaar.",
   "tower.notices.useHere": "Gebruik de klok van deze computer ({zone})",
   "tower.notices.saved": "Opgeslagen.",
+  "tower.network.placedFromAddress": "Geplaatst vanaf het adres",
+  "tower.network.placedFromAddressHint": "De winkel heeft zijn eigen pin nog niet gezet: hij staat waar zijn adres hem plaatst, in de buurt van de deur in plaats van ervoor.",
+  "tower.money.in.applyStoppedNote": "Gestopte winkels staan er nog bij: een betaling van wat een winkel verschuldigd is, wordt hem nog steeds bijgeschreven.",
 };

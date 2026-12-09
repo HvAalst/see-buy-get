@@ -1,4 +1,5 @@
 import type { Test } from 'supertest';
+import { GAZETTEER, nearestPlace } from '../src/modules/pudo/geo-gazetteer';
 
 /**
  * 2026-12-09 — STAFF PUT A SHOP ON THE NETWORK; THE SHOP SETS ITS OWN HOURS, SHELF AND MAP PIN (the owner, S5: SeeBuyGet staff do
@@ -12,8 +13,12 @@ export async function staffOnboardsShop(
   staff: Record<string, string>,
   form: Record<string, unknown>,
 ): Promise<{ status: number; body: Record<string, any> }> {
-  const { openingHours, shelf, location, ...rest } = form as { openingHours?: unknown; shelf?: unknown; location?: unknown; [k: string]: unknown };
-  const address = rest.physicalAddress ? {} : { physicalAddress: String(rest.landmark || rest.shopName || 'by the market') };
+  const { openingHours, shelf, location, ...rest } = form as { openingHours?: unknown; shelf?: unknown; location?: { lat: number; lng: number }; [k: string]: unknown };
+  // 2026-12-09 (w2-shop) — an address that finds no place is refused at the door (never a stand-in position): where the form has
+  // none, staff type the town nearest the pin the shop then drops, in the shop's country — or that country's first known town.
+  const country = String(rest.country || 'KE').toUpperCase();
+  const town = (location ? nearestPlace(location, 20_000, country)?.name : undefined) ?? GAZETTEER.find((p) => p.country === country)?.name ?? 'Nairobi';
+  const address = rest.physicalAddress ? {} : { physicalAddress: town };
   const reg = await ask().post('/v1/sbg/agents').set(staff).send({ ...rest, ...address });
   if (reg.status !== 201) throw new Error(`staff could not put the shop on the network: ${reg.status} ${JSON.stringify(reg.body)}`);
   const did = reg.body.did as string;
@@ -23,8 +28,10 @@ export async function staffOnboardsShop(
     const r = await ask().post(`/v1/sbg/agents/${encodeURIComponent(did)}/${path}`).set(shop).send(body as object);
     if (r.status !== 201) throw new Error(`the shop could not set its ${path}: ${r.status} ${JSON.stringify(r.body)}`);
   };
-  if (location) await own('location', location);
+  // 2026-12-09 (w2-shop) — a shop is approved only on its own pin (AgentService.decideKyc): a form with none has the shop confirm the
+  // place its address found, as it would by pressing "This is my shop" on its map — so every suite's shop can be approved as before.
+  await own('location', location ?? reg.body.location);
   if (openingHours) await own('hours', { openingHours });
   if (shelf) await own('shelf', shelf);
-  return { status: 201, body: { ...reg.body, ...(location ? { location } : {}), ...(openingHours ? { openingHours } : {}), ...(shelf ? { shelf } : {}) } };
+  return { status: 201, body: { ...reg.body, location: location ?? reg.body.location, locatedBy: 'pin', ...(openingHours ? { openingHours } : {}), ...(shelf ? { shelf } : {}) } };
 }

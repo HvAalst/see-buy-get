@@ -17,6 +17,7 @@ export const AM_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.agent.rejectionNeedsWhy': 'ውድቅ ማድረግ ምክንያቱን መግለጽ አለበት፦ አመልካቹ ያየዋል',
   'refuse.agent.approveKycMissing': 'ማጽደቅ አይቻልም፦ የKYC ሰነዶች ጎድለዋል',
   'refuse.agent.approveBlocked': 'ማጽደቅ አይቻልም፦ {unmet}',
+  'refuse.agent.approveNeedsPin': 'ሱቁ ከመጽደቁ በፊት የራሱን ምልክት በካርታው ላይ ያስቀምጣል፦ ተቀባዮችና አሽከርካሪዎች ወደ ትክክለኛው ቦታው ይላካሉ',
   'refuse.agent.counterSortsOnly': 'ይህ የ{shop} ካውንተር ነው፣ እና ማዕከሉ አሁን የሚለየው ብቻ ነው፦ ባለቤቱ እንደገና ለመክፈት በHub መተግበሪያ ውስጥ “መለየትና ማስረከብ” ን ይመርጣል',
   'refuse.agent.shelfNeedsRowCol': 'መደርደሪያ ቢያንስ አንድ ረድፍ እና አንድ ዓምድ ያስፈልገዋል',
   'refuse.agent.bagSpaceRange': 'የከረጢት ቦታ ከ1 እስከ {max} ከረጢቶች መካከል መሆን አለበት',
@@ -188,4 +189,5 @@ export const AM_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.driver.offRoadOf.betweenTook': 'በተሽከርካሪ ድርጅት ውስጥ አይደሉም — {company} በ{day} አስወጥቷቸዋል፣ እና አንድ የተሽከርካሪ ድርጅት መጀመሪያ ቦታ ሊሰጣቸው ይገባል',
   'refuse.idNumber.bsn': 'ይህ የኔዘርላንድስ የዜጋ አገልግሎት ቁጥር (BSN) ይመስላል። SeeBuyGet BSN ማስቀመጥ አይፈቀድለትም፦ በምትኩ የመታወቂያ ካርዱን ወይም የፓስፖርቱን ቁጥር ይጻፉ። የሌላ አገር ካርድ ወይም ፓስፖርት ቁጥር ከሆነ ይህንኑ ገልጸው እንደገና ይላኩ።',
   'refuse.idNumber.bsnOnPassport': 'የኔዘርላንድስ ፓስፖርት ቁጥር በሁለት ፊደሎች ይጀምራል። አሃዞች ብቻ ያሉት ቁጥር የዜጋ አገልግሎት ቁጥር (BSN) ነው፤ SeeBuyGet ሊያስቀምጠው አይፈቀድለትም፦ የፓስፖርቱን የራሱን ቁጥር ይጻፉ።',
+  'refuse.agent.addressNotPlaced': 'ለ“{address}” በካርታው ላይ ምንም ቦታ አልተገኘም። መንገዱንና ከተማውን፣ ወይም በጣም ቅርብ የሆነውን ከተማ ይጻፉ፦ ሱቁ የራሱን ምልክት እስኪያስቀምጥ ድረስ እዚያ ይቆማል',
 };

@@ -228,10 +228,11 @@ describe('the tamper protocol, over the wire', () => {
     const orders = (await http().get(`/v1/sbg/vendors/${made.vendorId}/orders`).set(storeToken).expect(200)).body.items as Array<{ parcelId: string; held?: unknown }>;
     expect(orders.find((o) => o.parcelId === one.parcelId)?.held).toMatchObject({ where: `at North TMP ${tag}` });
 
-    // SET APART: into no bag; the store's own system is told it is held.
-    const bag = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/totes`).set(operator).expect(201)).body.code as string;
-    await http().post(`/v1/sbg/totes/${bag}/assign`).set(operator).send({ destinationNodeId: hub.mdpId, destinationLabel: 'Tamper Hub' }).expect(201);
-    expect((await http().post(`/v1/sbg/totes/${bag}/fill`).set(operator).send({ parcelId: one.parcelId }).expect(409)).body.detail).toMatch(new RegExp(`Parcel ${one.parcelId} is held: the wrap or packaging is cut or opened`));
+    // SET APART: into no bag; the store's own system is told it is held. 2026-12-09 — the hub's bag, worked by the hub (S9: staff
+    // do not stand in at a counter).
+    const bag = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/totes`).set(hubToken).expect(201)).body.code as string;
+    await http().post(`/v1/sbg/totes/${bag}/assign`).set(hubToken).send({ destinationNodeId: hub.mdpId, destinationLabel: 'Tamper Hub' }).expect(201);
+    expect((await http().post(`/v1/sbg/totes/${bag}/fill`).set(hubToken).send({ parcelId: one.parcelId }).expect(409)).body.detail).toMatch(new RegExp(`Parcel ${one.parcelId} is held: the wrap or packaging is cut or opened`));
     const outbox = (await http().get(`/v1/sbg/vendors/${made.vendorId}/callbacks`).set(storeToken).expect(200)).body as Array<{ event: string; body: string }>;
     const toldHeld = outbox.find((c) => c.event === 'held');
     expect(toldHeld?.body).toContain(one.parcelId);
@@ -269,10 +270,10 @@ describe('the tamper protocol, over the wire', () => {
     // Released: it goes into the bag with the other, onto the bus, to the hub.
     await release(one.parcelId, 'Store confirmed the box was taped twice at packing; contents photo matches').expect(201);
     expect(((await http().get(`/v1/sbg/vendors/${made.vendorId}/callbacks`).set(storeToken).expect(200)).body as Array<{ event: string }>).some((c) => c.event === 'released')).toBe(true);
-    await http().post(`/v1/sbg/totes/${bag}/fill`).set(operator).send({ parcelId: one.parcelId }).expect(201);
+    await http().post(`/v1/sbg/totes/${bag}/fill`).set(hubToken).send({ parcelId: one.parcelId }).expect(201);
     await http().post(`/v1/sbg/totes/${bag}/close`).set(hubToken).send({ photoRef: await photo(hubToken, 'seal') }).expect(201);
-    for (const code of [bag, shopBag]) {
-      await http().post(`/v1/sbg/totes/${code}/load`).set(operator).send({ driverBadgeId: bus.badgeId }).expect(201);
+    for (const [code, at] of [[bag, hubToken], [shopBag, north.token]] as const) {
+      await http().post(`/v1/sbg/totes/${code}/load`).set(at).send({ driverBadgeId: bus.badgeId }).expect(201);
       await http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(hubToken).send({ code, bagQr: qrOf(code), receipt: { photoRef: await photo(hubToken, 'seal'), asClosed: true } }).expect(201);
     }
 
@@ -315,7 +316,7 @@ describe('the tamper protocol, over the wire', () => {
     const sortedTwo = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(hubToken).send({ parcelId: two.parcelId }).expect(201)).body;
     // A bag moves whole: a held parcel inside it — held here without the take-out a report makes — and it does not move.
     app.get(ParcelService).hold(two.parcelId, { since: new Date().toISOString(), finding: 'wrap_cut', stage: 'hub', exceptionId: 'tmp_direct', where: 'at the hub' }, 'test');
-    expect((await http().post(`/v1/sbg/totes/${sortedTwo.toteCode}/load`).set(operator).send({ driverBadgeId: bus.badgeId }).expect(409)).body.code).toBe('UNIT_HELD');
+    expect((await http().post(`/v1/sbg/totes/${sortedTwo.toteCode}/load`).set(hubToken).send({ driverBadgeId: bus.badgeId }).expect(409)).body.code).toBe('UNIT_HELD');
     // Refused before anything is written: the bag is where it was, still filling, with the parcel in it.
     expect((await http().get(`/v1/sbg/totes/${sortedTwo.toteCode}`).set(operator).expect(200)).body).toMatchObject({ status: 'filling', parcels: expect.arrayContaining([two.parcelId]) });
   });

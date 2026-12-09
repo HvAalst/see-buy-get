@@ -1,6 +1,7 @@
 import { ctag } from '../../../shared/ui/ctag';
 import { RulesAsideLine } from './RegulationsScreen';
 import { HubsStoppedFold, SiteStopStaff } from './SiteStopStaff';
+import { PlacedFromAddressLine } from './PlacedFromAddress';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { credentialAge } from '../../../shared/account/password';
 import { resetTwoStep, sendStaffLink, stopStaffRemoval, type StaffInvited, type StaffRow } from '../api';
@@ -29,6 +30,7 @@ import {
   hubSpaceLine,
   hubWallScreensLine,
   parcelStatusWord,
+  placedFromAddress,
   ratingLabel,
   slotsLabel,
   statusMixRows,
@@ -205,7 +207,8 @@ export function NetworkScreen({ state, actions, askedHub, onAskedHubSeen }: { st
   const stops = state.who?.mode === 'operator' && holds(state.who.roles, 'vetting');
   const pins = (state.agents ?? [])
     .filter((a): a is typeof a & { location: { lat: number; lng: number } } => Boolean(a.location))
-    .map((a) => ({ id: a.did, label: a.shopName ?? t('tower.network.unnamedShop'), point: a.location }));
+    // 2026-12-09 (w2-shop) — a pin from its address is said so on the map too: it is near the shop, not at its door.
+    .map((a) => ({ id: a.did, label: [a.shopName ?? t('tower.network.unnamedShop'), placedFromAddress(a) ? t('tower.network.placedFromAddress') : ''].filter(Boolean).join(' · '), point: a.location }));
 
   return (
     <>
@@ -393,6 +396,8 @@ export function NetworkScreen({ state, actions, askedHub, onAskedHubSeen }: { st
                       {row.gln ? <div class="ctbl__sub"><Abbreviated text={t('tower.network.gln', { gln: row.gln })} /></div> : null}
                       {/* 2026-11-13 — what its tools let it take: the shop's word, read here (site tools). */}
                       {row.toolsView ? <div class="ctbl__sub">{toolsSummary(row.toolsView, t, paperDay)}</div> : null}
+                      {/* 2026-12-09 (w2-shop) — where it stands: from its address until it drops its own pin. */}
+                      <PlacedFromAddressLine row={row} />
                       <SiteStopStaff kind="shop" id={row.did} name={row.shopName ?? t('tower.network.unnamedShop')} stopped={row.stoppedByStaff} may={stops} actions={actions} onDone={shops.reload} />
                     </td>
                     <td>

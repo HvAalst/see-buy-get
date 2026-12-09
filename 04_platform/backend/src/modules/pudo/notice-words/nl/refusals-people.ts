@@ -17,6 +17,7 @@ export const NL_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.agent.rejectionNeedsWhy': 'Bij een afwijzing moet staan waarom: de aanvrager ziet het',
   'refuse.agent.approveKycMissing': 'Kan niet goedkeuren: KYC-documenten ontbreken',
   'refuse.agent.approveBlocked': 'Kan niet goedkeuren: {unmet}',
+  'refuse.agent.approveNeedsPin': 'De winkel zet zelf zijn pin op de kaart voordat hij wordt goedgekeurd: ontvangers en chauffeurs worden naar zijn precieze plek gestuurd',
   'refuse.agent.counterSortsOnly': 'Dit is de balie van {shop}, en de hub sorteert nu alleen: de eigenaar kiest “Sorteren en meegeven” in de Hub-app om hem weer te openen',
   'refuse.agent.shelfNeedsRowCol': 'Een schap heeft minstens één rij en één kolom nodig',
   'refuse.agent.bagSpaceRange': 'De ruimte voor zakken moet tussen 1 en {max} zakken liggen',
@@ -188,4 +189,5 @@ export const NL_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.driver.offRoadOf.betweenTook': 'de chauffeur zit niet in een wagenpark — {company} heeft de chauffeur eraf gehaald op {day}, en een wagenpark moet eerst een plek aanbieden',
   'refuse.idNumber.bsn': 'Dat lijkt op een burgerservicenummer (BSN). SeeBuyGet mag geen BSN bewaren: typ in plaats daarvan het documentnummer van de identiteitskaart of het paspoort. Is het het nummer van een kaart of paspoort uit een ander land, zeg dat dan en stuur het opnieuw.',
   'refuse.idNumber.bsnOnPassport': 'Het nummer van een Nederlands paspoort begint met twee letters. Een nummer van alleen cijfers is het burgerservicenummer (BSN), en dat mag SeeBuyGet niet bewaren: typ het nummer van het paspoort zelf.',
+  'refuse.agent.addressNotPlaced': 'Er is geen plek op de kaart gevonden voor “{address}”. Typ de straat en de plaats, of de dichtstbijzijnde plaats: de winkel staat daar tot hij zijn eigen pin neerzet',
 };

@@ -333,6 +333,41 @@ describe('staff act in nobody’s name (the owner’s answers, 2026-12-09)', () 
     await staffRefusedOwnerNot([['ping', (who) => c.ping(SHOP, who)]], /Only the shop’s own phone says it is online/, shop);
   });
 
+  /*
+   * 2026-12-09 — S9 (the owner's rule: common practice): staff do not stand in at a counter. A shop takes its own bags in, and a
+   * counter's bags and tags — a new tag at a hub, a bag opened, filled, sealed, addressed, put on a driver or offered to drivers —
+   * are worked by the people of the shop or hub where they stand. Staff read them (the bag's record, the hub's bags) still.
+   */
+  it('S9 — a shop takes its own bags in, and a counter works its own bags and tags', async () => {
+    const c = bare(SbgController);
+    await staffRefusedOwnerNot([['receive-bag', (who) => c.receiveBag(SHOP, { code: 'BAG-1' } as never, who)]], /A shop’s own people take a bag in at its counter/, shop);
+    const why = /Bags and their tags are worked by the people of the shop or hub where they stand/;
+    await staffRefusedOwnerNot(
+      [
+        ['open a bag', (who) => c.registerAgentTote(SHOP, {} as never, who)],
+        ['fill a shop bag', (who) => c.fillShopBag(SHOP, 'BAG-1', { parcelId: 'P1' } as never, who)],
+        ['seal a shop bag', (who) => c.sealShopBag(SHOP, 'BAG-1', {} as never, who)],
+        ['address a bag', (who) => c.assignTote('BAG-1', { destinationNodeId: 'mdp_1' } as never, who)],
+        ['fill a bag', (who) => c.fillTote('BAG-1', { parcelId: 'P1' } as never, who)],
+        ['release a bag', (who) => c.releaseTote('BAG-1', who)],
+      ],
+      why,
+      shop,
+    );
+    // The hub the stand-in finds is the hub signed in (as S4).
+    const hubs = { require: () => ({ mdpId: 'mdp_1', did: HUB_DID, name: 'Own Hub' }), find: () => ({ mdpId: 'mdp_1', did: HUB_DID, name: 'Own Hub' }) };
+    const withHub = new Proxy(c, { get: (t, key) => (key === 'mdps' ? hubs : (t as unknown as Record<string | symbol, unknown>)[key]) }) as typeof c;
+    await staffRefusedOwnerNot(
+      [
+        ['register a tag', (who) => withHub.registerTote('mdp_1', who)],
+        ['load a bag', (who) => c.loadBag('BAG-1', { driverBadgeId: 'B-1' } as never, who)],
+      ],
+      why,
+      hub,
+    );
+    await staffStillRead([['the bags at a hub', (who) => c.listTotes(who, 'mdp_1')]]);
+  });
+
   it('S5 — staff put a shop on the network without its hours, shelf or map pin, refused whole if they send one', async () => {
     const c = bare(SbgController);
     const form = { shopName: 'Duka', zone: 'Z', landmark: 'by the market', physicalAddress: 'Moi Avenue', fullName: 'A Owner', nationalId: 'ID-1', mobile: '+254700000003', deviceImei: 'IMEI-1', requirements: {} };

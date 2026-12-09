@@ -31,6 +31,8 @@ import { GazetteerGeocoder, GEOCODER } from './geocoder';
 import { HeuristicRouter, ROUTER } from './router';
 import { PapersWatchService, shopLicenceNotice } from './papers-watch.service';
 import { LICENCE_GRACE_DAYS, licenceStopped, requireLicenceDate, shopLicenceStanding } from './shop-licence';
+import { locatedByOf, setUpLeftOf } from './shop-set-up';
+import { lookupPlace } from './geo-gazetteer';
 import { DigitalTwinService } from '../m7/digital-twin.service';
 import { TrackingService } from '../m4/tracking.service';
 import { TrackingContextService } from '../m4/tracking-context.service';
@@ -231,6 +233,82 @@ describe('a shop’s trading licence', () => {
         agents.setShelf(a.did, { rows: 3, cols: 3 });
         agents.submitKyc(a.did, papers);
         expect(agents.get(a.did).status).toBe('KYC_PENDING');
+      });
+
+      // 2026-12-09 (w2-shop) — the checklist the Shop app shows is the rule the papers are held to, and who placed the shop is kept.
+      it('stands where its address places it until it drops its own pin, and lists what it has still to set', () => {
+        seq += 1;
+        const a = agents.register({
+          shopName: `Staff Shop ${seq}`, zone: 'Nairobi', physicalAddress: 'Moi Avenue, Nairobi', landmark: 'by the road', fullName: 'Shopkeeper',
+          nationalId: `ID-S${seq}`, mobile: `+2547421${seq}`, deviceImei: `IMEI-S${seq}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: `TL-S${seq}`, criminalRecordClear: true },
+        });
+        const nairobi = lookupPlace('Moi Avenue, Nairobi', ['KE'])!.entry.location;
+        expect([a.locatedBy, a.location]).toEqual(['address', nairobi]);
+        expect(setUpLeftOf(a)).toEqual(['pin', 'hours', 'shelf']);
+        agents.setHours(a.did, { ...hours, mon: { open: '08:00', close: '10:00' }, tue: { open: '08:00', close: '10:00' }, wed: null, thu: null, fri: null, sat: null });
+        expect(setUpLeftOf(agents.get(a.did))).toEqual(['pin', 'hours', 'shelf']); // two hours a day is not a shop's least
+        agents.setHours(a.did, hours);
+        agents.setShelf(a.did, { rows: 2, cols: 2 });
+        expect(setUpLeftOf(agents.get(a.did))).toEqual(['pin', 'shelf']); // four slots is not a shop's least either
+        agents.setShelf(a.did, { rows: 3, cols: 3 });
+        expect(setUpLeftOf(agents.get(a.did))).toEqual(['pin']);
+        // The pin never holds the papers up: the address found a real place.
+        agents.submitKyc(a.did, { idCopyRef: 'id.jpg', tradingLicenceRef: 'tl.jpg', shopPhotoRefs: ['shop.jpg'] });
+        agents.setLocation(a.did, { lat: -1.2921, lng: 36.8219 });
+        expect([agents.get(a.did).locatedBy, setUpLeftOf(agents.get(a.did))]).toEqual(['pin', []]);
+      });
+
+      // 2026-12-09 (w2-shop) — a pick-up point goes live on its exact place: its papers may go in at any time, its approval waits for its pin.
+      it('is approved only once it has dropped its own pin — refused by name before, with nothing written', () => {
+        seq += 1;
+        const a = agents.register({
+          shopName: `Staff Shop ${seq}`, zone: 'Nairobi', physicalAddress: 'Moi Avenue, Nairobi', landmark: 'by the road', fullName: 'Shopkeeper',
+          nationalId: `ID-S${seq}`, mobile: `+2547421${seq}`, deviceImei: `IMEI-S${seq}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: `TL-S${seq}`, criminalRecordClear: true },
+        });
+        agents.setHours(a.did, hours);
+        agents.setShelf(a.did, { rows: 3, cols: 3 });
+        agents.submitKyc(a.did, { idCopyRef: 'id.jpg', tradingLicenceRef: 'tl.jpg', shopPhotoRefs: ['shop.jpg'] });
+        // A refusal from an earlier look stays the news while the approval is held.
+        agents.get(a.did).kycRejection = { reason: 'The licence was not readable', at: '2026-12-01T08:00:00.000Z' };
+        let said = '';
+        try {
+          agents.decideKyc(a.did, true, 'Amina', undefined, '2099-12-31');
+        } catch (e) {
+          const body = (e as { getResponse(): { code: string; detail?: string; message?: string } }).getResponse();
+          expect(body.code).toBe('APPROVAL_BLOCKED');
+          said = `${body.detail ?? ''} ${(e as Error).message}`;
+        }
+        expect(said).toMatch(/drops its own pin on the map before it is approved/);
+        const held = agents.get(a.did);
+        expect([held.status, held.licence, held.kycRejection?.reason, held.kyc?.idCopyRef]).toEqual(['KYC_PENDING', undefined, 'The licence was not readable', 'id.jpg']);
+        agents.setLocation(a.did, { lat: -1.2921, lng: 36.8219 });
+        expect(agents.decideKyc(a.did, true, 'Amina', undefined, '2099-12-31').status).toBe('APPROVED_UNFUNDED');
+        expect(agents.get(a.did).kycRejection).toBeUndefined();
+      });
+
+      it('is refused at the door, with nothing written, where its address finds no place — never a stand-in position', () => {
+        seq += 1;
+        const before = agents.list().length;
+        const form = {
+          shopName: `Staff Shop ${seq}`, zone: 'Nairobi', physicalAddress: 'Behind the blue kiosk', landmark: 'by the road', fullName: 'Shopkeeper',
+          nationalId: `ID-S${seq}`, mobile: `+2547421${seq}`, deviceImei: `IMEI-S${seq}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: `TL-S${seq}`, criminalRecordClear: true },
+        };
+        expect(codeOf(() => agents.register(form))).toBe('NOT_FOUND');
+        expect(agents.list().length).toBe(before);
+        // Found by the address search at the door instead (the outside geocoder, where one is set): placed there, from its address.
+        const placed = agents.register(form, { placedFromAddress: { lat: -1.3, lng: 36.81 } });
+        expect([placed.locatedBy, placed.location]).toEqual(['address', { lat: -1.3, lng: 36.81 }]);
+      });
+
+      it('a shop signing itself up with its pin is placed by its pin', () => {
+        seq += 1;
+        const a = agents.register({
+          shopName: `Own Shop ${seq}`, zone: 'Nairobi', location: { lat: -1.25, lng: 36.8 }, landmark: 'by the road', openingHours: hours, shelf: { rows: 3, cols: 3 }, fullName: 'Shopkeeper',
+          nationalId: `ID-O${seq}`, mobile: `+2547422${seq}`, deviceImei: `IMEI-O${seq}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: `TL-O${seq}`, criminalRecordClear: true },
+        });
+        expect([a.locatedBy, setUpLeftOf(a)]).toEqual(['pin', []]);
+        // A record from before the field says nothing of who placed it: read as its address, never as confirmed.
+        expect(locatedByOf({})).toBe('address');
       });
     });
 

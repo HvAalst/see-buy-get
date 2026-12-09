@@ -43,6 +43,18 @@ export interface AgentRow {
   location?: { lat: number; lng: number };
   /** 2026-12-09 — stopped by SeeBuyGet staff (the owner's S3): since when, why, and which of us — staff read the name, the shop never does. */
   stoppedByStaff?: SiteStop;
+  /**
+   * 2026-12-09 (w2-shop) — who placed it: its own pin, or its address (a shop staff put on the network, until it drops its own).
+   * Absent (an older server, or a record from before the field) reads as the address: a place nobody confirmed is not called confirmed.
+   */
+  locatedBy?: 'pin' | 'address';
+  /** 2026-12-09 (w2-shop) — on the light list, said only of a shop we hold no float for (the whole record says it as `balance: null`). */
+  noFloat?: true;
+}
+
+/** 2026-12-09 (w2-shop) — placed from its address, not by its own pin: said beside its position wherever staff see it. */
+export function placedFromAddress(row: { locatedBy?: 'pin' | 'address' }): boolean {
+  return row.locatedBy !== 'pin';
 }
 
 export type AgentTone = 'ok' | 'warn' | 'bad' | 'info';

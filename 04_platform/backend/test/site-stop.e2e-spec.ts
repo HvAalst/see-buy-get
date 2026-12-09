@@ -132,7 +132,8 @@ describe('a shop or a hub stopped by SeeBuyGet staff — over the wire', () => {
   }
 
   const bag = async (code: string) => (await http().get(`/v1/sbg/totes/${code}`).set(staff).expect(200)).body;
-  const load = (code: string) => http().post(`/v1/sbg/totes/${code}/load`).set(staff).send({ driverBadgeId: bus });
+  // 2026-12-09 — put on the driver by the shop it stands at (S9: staff do not stand in at a counter).
+  const load = (code: string, at: Shop) => http().post(`/v1/sbg/totes/${code}/load`).set(at.token).send({ driverBadgeId: bus });
   const drop = async (hub: Hub, code: string) => http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(hub.token).send({ code, bagQr: qrOf(code), receipt: { photoRef: await photo(hub.token, 'seal'), asClosed: true } });
   const inbox = async (who: Auth) => JSON.stringify((await http().get('/v1/sbg/notifications/inbox').set(who).expect(200)).body);
   const walkUp = async (shop: Shop) =>
@@ -221,7 +222,7 @@ describe('a shop or a hub stopped by SeeBuyGet staff — over the wire', () => {
     // One bag already on a vehicle for it; one offered for it, not yet taken.
     const onTheRoad = await aClosedBag(from, to, zone);
     expect(await bag(onTheRoad)).toMatchObject({ toHubId: first.mdpId });
-    await load(onTheRoad).expect(201);
+    await load(onTheRoad, from).expect(201);
     const offered = await aClosedBag(from, to, zone);
     expect(await bag(offered)).toMatchObject({ status: 'available', toHubId: first.mdpId });
     const second = await aHub(`Second Stop Hub ${tag}`, [zone]);
@@ -242,7 +243,7 @@ describe('a shop or a hub stopped by SeeBuyGet staff — over the wire', () => {
 
     // The bag already on its way is received; a bag that was not coming here is refused, with why, to the hub.
     expect((await drop(first, onTheRoad)).status).toBe(201);
-    await load(offered).expect(201);
+    await load(offered, from).expect(201);
     const notHere = await drop(first, offered);
     expect(notHere.status).toBe(400);
     expect(notHere.body).toMatchObject({ code: 'INVALID_STATE' });
@@ -409,8 +410,22 @@ describe('a shop or a hub stopped by SeeBuyGet staff — over the wire', () => {
 
     await http().post(`/v1/sbg/mdps/${own.mdpId}/stop`).set(staff).send({ reason: 'Checked again.', by: 'Amina' }).expect(201);
     expect(await card()).toMatchObject({ takesNew: false });
-    expect((await http().get(`/v1/sbg/agents/${counterDid}/can-transact`).set(counter).expect(200)).body).toMatchObject({ ok: false, code: 'SHOP_STOPPED' });
+    const gate = (await http().get(`/v1/sbg/agents/${counterDid}/can-transact`).set(counter).expect(200)).body;
+    expect(gate).toMatchObject({ ok: false, code: 'SHOP_STOPPED', stoppedHub: `Ghala Stop ${u}` });
     expect((await http().get(`/v1/sbg/agents/${counterDid}`).set(counter).expect(200)).body).not.toHaveProperty('stoppedByStaff');
+    // 2026-12-09 — S12: the counter's home says why before anybody walks up, in the very words a walk-up there is refused with —
+    // the hub's name and the reason staff wrote for the hub; in the reader's language where the call asks in one.
+    let walkUpSaid = '';
+    try {
+      app.get(AgentService).assertMayTakeIn(counterDid);
+    } catch (e) {
+      walkUpSaid = (e as Error).message;
+    }
+    expect(walkUpSaid).toContain('Checked again.');
+    expect(gate.stopSaid).toBe(walkUpSaid);
+    const inSwahili = (await http().get(`/v1/sbg/agents/${counterDid}/can-transact`).set(counter).set('x-sbg-lang', 'sw').expect(200)).body;
+    expect(inSwahili.stopSaid).toContain('Checked again.');
+    expect(inSwahili.stopSaid).not.toBe(walkUpSaid);
 
     await http().post(`/v1/sbg/mdps/${own.mdpId}/work-again`).set(staff).send({ reason: 'Fine.', by: 'Baraka' }).expect(201);
     expect(await card()).toMatchObject({ takesNew: true });

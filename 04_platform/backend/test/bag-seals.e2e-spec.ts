@@ -120,10 +120,12 @@ describe('a bag closed on our own seal, and received by it, over the wire', () =
     // ON ITS WAY: a bag closed is loaded; staff close nothing.
     await http().post(`/v1/sbg/totes/${shopBag}/close`).set(operator).send({ photoRef: 'x' }).expect(403);
     // 2026-12-04 — never onto a badge nobody has: no driver on shift and no bus on a corridor list (the review of 12-04).
-    const madeUp = (await http().post(`/v1/sbg/totes/${shopBag}/load`).set(operator).send({ driverBadgeId: 'BUS-7' }).expect(400)).body;
+    // 2026-12-09 — put on the driver by the shop it stands at: staff do not stand in at a counter (S9), refused by name.
+    expect((await http().post(`/v1/sbg/totes/${shopBag}/load`).set(operator).send({ driverBadgeId: busOne }).expect(403)).body.detail).toMatch(/Bags and their tags are worked by the people of the shop or hub where they stand/);
+    const madeUp = (await http().post(`/v1/sbg/totes/${shopBag}/load`).set(north.token).send({ driverBadgeId: 'BUS-7' }).expect(400)).body;
     expect(madeUp).toMatchObject({ code: 'INVALID_INPUT', detail: expect.stringMatching(/Unknown driver badge/) });
     expect((await http().get(`/v1/sbg/totes/${shopBag}`).set(operator).expect(200)).body).toMatchObject({ status: 'available' });
-    await http().post(`/v1/sbg/totes/${shopBag}/load`).set(operator).send({ driverBadgeId: busOne }).expect(201);
+    await http().post(`/v1/sbg/totes/${shopBag}/load`).set(north.token).send({ driverBadgeId: busOne }).expect(201);
 
     // AT THE HUB: read off the seal, photographed as it arrived, before it opens. A number not the one it was closed with
     // and nothing happens; as it was closed must be said; not as closed is reported first.
@@ -165,7 +167,7 @@ describe('a bag closed on our own seal, and received by it, over the wire', () =
     // THE HUB CLOSES THE BAG ONWARD, photographed: nothing more goes in. A bag nobody closed does not leave.
     expect((await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(operator).send({ parcelId: ids[0] }).expect(403)).body.detail).toMatch(/The hub’s own people sort on its floor/);
     const sorted = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(hubToken).send({ parcelId: ids[0] }).expect(201)).body;
-    expect((await http().post(`/v1/sbg/totes/${sorted.toteCode}/load`).set(operator).send({ driverBadgeId: busOne }).expect(409)).body.code).toBe('BAG_NOT_CLOSED');
+    expect((await http().post(`/v1/sbg/totes/${sorted.toteCode}/load`).set(hubToken).send({ driverBadgeId: busOne }).expect(409)).body.code).toBe('BAG_NOT_CLOSED');
     expect((await http().post(`/v1/sbg/totes/${sorted.toteCode}/close`).set(north.token).send({ photoRef: await photo(north.token, 'seal') }).expect(403)).body.detail).toMatch(/is not here/);
     expect((await http().post(`/v1/sbg/totes/${sorted.toteCode}/close`).set(hubToken).send({ photoRef: await photo(north.token, 'seal') }).expect(400)).body.code).toBe('PHOTO_REQUIRED');
     // Round 39 — the proposal accepted, then rated high by hand: the hub is told, and a bag leaves it only on a coded seal.
@@ -182,7 +184,7 @@ describe('a bag closed on our own seal, and received by it, over the wire', () =
     const closed = (await http().post(`/v1/sbg/totes/${sorted.toteCode}/close`).set(hubToken).send({ photoRef: await photo(hubToken, 'seal') }).expect(201)).body;
     expect(closed).toMatchObject({ closedWith: 'photo', tote: { status: 'available' } });
     expect((await http().post(`/v1/sbg/totes/${sorted.toteCode}/close`).set(hubToken).send({ photoRef: await photo(hubToken, 'seal') }).expect(400)).body.detail).toMatch(/closed already/);
-    expect((await http().post(`/v1/sbg/totes/${sorted.toteCode}/fill`).set(operator).send({ parcelId: ids[1] }).expect(400)).body.detail).toMatch(/is closed: open another bag/);
+    expect((await http().post(`/v1/sbg/totes/${sorted.toteCode}/fill`).set(hubToken).send({ parcelId: ids[1] }).expect(400)).body.detail).toMatch(/is closed: open another bag/);
     // …and a second parcel for the same shop goes into a bag of its own: the closed one takes nothing more.
     const next = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(hubToken).send({ parcelId: ids[1] }).expect(201)).body;
     expect(next.toteCode).not.toBe(sorted.toteCode);
@@ -192,7 +194,7 @@ describe('a bag closed on our own seal, and received by it, over the wire', () =
     await http().post(`/v1/sbg/ops/tamper/${next.toteCode}/release`).set(operator).send({ reason: 'Hub supervisor taped it again and counted the parcel', by: 'Halima at operations' }).expect(201);
     await http().post(`/v1/sbg/totes/${next.toteCode}/close`).set(hubToken).send({ seal: `KE ${String(Date.now() + 1).slice(-7)}`, photoRef: await photo(hubToken, 'seal') }).expect(201);
     await http().post(`/v1/sbg/totes/${next.toteCode}/tamper`).set(hubToken).send({ finding: 'seal_broken', photoRefs: [await photo(hubToken, 'tamper')] }).expect(201);
-    expect((await http().post(`/v1/sbg/totes/${next.toteCode}/load`).set(operator).send({ driverBadgeId: busTwo }).expect(409)).body.code).toBe('UNIT_HELD');
+    expect((await http().post(`/v1/sbg/totes/${next.toteCode}/load`).set(hubToken).send({ driverBadgeId: busTwo }).expect(409)).body.code).toBe('UNIT_HELD');
     // Round 39 — a bus on a corridor rated high: a bag closed with only a photograph does not go onto it (nor anything at night).
     const line = (await http().post('/v1/sbg/corridors').set(operator).send({ name: `Risky line ${Date.now()}`, originZone: 'RiskA', destZone: 'RiskB' }).expect(201)).body;
     const bus = `BUS-R${String(Date.now()).slice(-6)}`;
@@ -201,7 +203,7 @@ describe('a bag closed on our own seal, and received by it, over the wire', () =
     expect(busCorridor).toBe(line.corridorId);
     const rateCorridor = (level: string) => http().post('/v1/sbg/risk-register/rate').set(operator).send({ subject: 'corridor', id: busCorridor, threat: 'unrest', level, by: 'Halima at operations' }).expect(201);
     await rateCorridor('high');
-    const onHigh = (await http().post(`/v1/sbg/totes/${sorted.toteCode}/load`).set(operator).send({ driverBadgeId: bus }).expect(409)).body;
+    const onHigh = (await http().post(`/v1/sbg/totes/${sorted.toteCode}/load`).set(hubToken).send({ driverBadgeId: bus }).expect(409)).body;
     expect(onHigh.code).toMatch(/^(RISK_SEAL_REQUIRED|RISK_NIGHT)$/);
     expect(onHigh.detail).toMatch(/is rated high for unrest: (a bag travels on it only on a coded seal, and this one was closed with a photograph|nothing goes onto it between 19:00 and 06:00)/);
     await rateCorridor('low');

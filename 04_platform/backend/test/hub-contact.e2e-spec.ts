@@ -95,8 +95,9 @@ describe('a hub’s opening hours and how to reach it', () => {
     // A DRIVER WITH A BAG AT THE HUB — taken there, or going there — sees whether it is open and how to reach it.
     const totes = app.get(ToteService);
     const store = (totes as unknown as { totes: Map<string, Record<string, unknown>> }).totes;
-    const fromHub = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/totes`).set(operator).expect(201)).body;
-    const toHub = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/totes`).set(operator).expect(201)).body;
+    // 2026-12-09 — its bags registered by the hub itself (S9: staff do not stand in at a counter).
+    const fromHub = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/totes`).set(asHub).expect(201)).body;
+    const toHub = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/totes`).set(asHub).expect(201)).body;
     const driverDid = `did:driver:hc-${tag}`;
     store.set(fromHub.toteId, { ...store.get(fromHub.toteId)!, status: 'claimed', claimedBy: driverDid });
     store.set(toHub.toteId, { ...store.get(toHub.toteId)!, status: 'claimed', claimedBy: driverDid, locationId: `did:shop:elsewhere-${tag}`, destinationNodeId: hub.mdpId, destinationLabel: `Ghala Hub ${tag}` });

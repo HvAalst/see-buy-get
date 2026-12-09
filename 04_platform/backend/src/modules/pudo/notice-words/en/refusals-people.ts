@@ -19,6 +19,7 @@ export const EN_REFUSALS_PEOPLE = {
   'refuse.agent.rejectionNeedsWhy': 'A rejection must say why: the applicant is shown it',
   'refuse.agent.approveKycMissing': 'Cannot approve: KYC documents missing',
   'refuse.agent.approveBlocked': 'Cannot approve: {unmet}',
+  'refuse.agent.approveNeedsPin': 'The shop drops its own pin on the map before it is approved: receivers and drivers are sent to its exact place',
   'refuse.agent.counterSortsOnly': 'This is {shop}’s counter, and the hub sorts only now: its owner chooses “Sort and hand out” in the Hub app to open it again',
   'refuse.agent.shelfNeedsRowCol': 'Shelf needs at least one row and column',
   'refuse.agent.bagSpaceRange': 'Bag space must be between 1 and {max} bags',
@@ -201,4 +202,5 @@ export const EN_REFUSALS_PEOPLE = {
   'refuse.fleet.assignmentNotFound': 'Assignment not found: {id}',
   'refuse.idNumber.bsn': 'That looks like a Dutch citizen service number (BSN). SeeBuyGet may not keep a BSN: type the number of the ID card or passport instead. If it is the number of a card or passport from another country, say so and send it again.',
   'refuse.idNumber.bsnOnPassport': 'The number of a Dutch passport starts with two letters. A number of only digits is the citizen service number (BSN), which SeeBuyGet may not keep: type the passport’s own number.',
+  'refuse.agent.addressNotPlaced': 'No place on the map was found for “{address}”. Type the street and the town, or the nearest town: the shop stands there until it drops its own pin',
 } as const;

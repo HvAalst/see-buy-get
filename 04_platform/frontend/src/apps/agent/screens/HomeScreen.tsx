@@ -8,7 +8,7 @@ import { capLine, type CustodyCapView } from '../../../shared/custodyCap';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
 import { fromPlaceWords } from '../../../shared/placewords';
-import { canAccept, gateNotice, homeSummary, licenceNotice, licenceReady, money, papersReady, papersStep } from '../logic';
+import { canAccept, gateNotice, homeSummary, licenceNotice, licenceReady, money, papersReady, papersStep, papersWaitFor, setUpLeft, setUpOpens, MIN_SHELF_SLOTS, type SetUpItem } from '../logic';
 import { PhotoField } from './PhotoField';
 // 2026-11-03 — the shop's ID and trading licence: a photo, or a photo or PDF from the phone (the shared field).
 import { PhotoField as PaperField } from '../../../shared/ui/PhotoField';
@@ -16,7 +16,7 @@ import { PeopleSheet } from './PeopleSheet';
 import { SiteToolsSheet } from '../../../shared/site-tools/SiteToolsSheet';
 import type { AgentActions, AgentState, Screen } from '../useAgentApp';
 import type { GeoPoint } from '../../../shared/geo';
-import type { Weekday, WeeklyHours } from '../types';
+import type { AgentView, Weekday, WeeklyHours } from '../types';
 import { useConnectivity } from '../../../shared/connectivity';
 import { DeclarationCard } from '../../../shared/DeclarationCard';
 import type { SbgClient } from '../../../lib/sbg';
@@ -99,6 +99,13 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown }: Ho
   const shelf = state.shelf;
   const usedPct = shelf && shelf.capacity > 0 ? Math.round(((shelf.capacity - shelf.available) / shelf.capacity) * 100) : 0;
   const occTone = usedPct > 85 ? 'danger' : usedPct > 60 ? 'warn' : 'ok';
+
+  // 2026-12-09 (w2-shop) — a set-up item opens the place it is set in Shop settings: the map, the hours, the shelf.
+  const openSetting = (item: SetUpItem) => {
+    const to = setUpOpens(item);
+    if ('screen' in to) actions.go(to.screen);
+    else setSheet(to.sheet);
+  };
 
   const r = agent?.rating;
   const ratingText = r?.count ? (r.isNew ? t('agent.home.ratingNew') : r.average.toFixed(1)) : '—';
@@ -211,7 +218,9 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown }: Ho
         storageKey="glos-agent-push-asked"
       />
 
-      {staff ? null : <Papers state={state} actions={actions} />}
+      {/* 2026-12-09 (w2-shop) — what the shop has still to set itself, each one tap from where it is set: a live fact, never dismissed. */}
+      {staff ? null : <SetUp agent={agent} onOpen={openSetting} />}
+      {staff ? null : <Papers state={state} actions={actions} onSetUp={openSetting} />}
       {/* Round 38 — a new shop's custody cap: what it holds, the most it may now, how it grows. A live fact, never dismissed. */}
       <CapNote view={state.custodyCap} />
       {gate ? <Note tone={gate.tone} icon={gate.tone === 'danger' ? 'lock' : gate.tone === 'info' ? 'clock' : 'wallet'} title={gate.title} detail={gate.detail} /> : null}
@@ -675,9 +684,12 @@ function Licence({ state, actions }: HomeScreenProps) {
  *
  * Papers with staff show that they are, and no button: sending them twice is not an action.
  */
-function Papers({ state, actions }: HomeScreenProps) {
+export function Papers({ state, actions, onSetUp }: HomeScreenProps & { onSetUp: (item: SetUpItem) => void }) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  // 2026-12-09 (w2-shop) — what the papers wait for (its hours, its shelf): said here, with the send held, before anything is sent
+  // to be refused — each a tap from where it is set. The server refuses the same (AgentService.submitKyc).
+  const wait = papersWaitFor(state.agent);
   const [idCopy, setIdCopy] = useState('');
   const [licence, setLicence] = useState('');
   const [shopFront, setShopFront] = useState('');
@@ -726,9 +738,22 @@ function Papers({ state, actions }: HomeScreenProps) {
           <PaperField id="papers-licence" document value={licence} label={t('agent.papers.licencePhoto')} upload={(file) => actions.uploadPaper('kyc_licence', file)} onCapture={setLicence} />
           {/* 2026-11-04 — the shop's front taken, chosen from the phone, or a PDF (the camera alone failed on a phone low on memory). */}
           <PaperField id="papers-shop" document value={shopFront} label={t('agent.papers.shopPhoto')} upload={(file) => actions.uploadPaper('shop', file)} onCapture={setShopFront} />
+          {wait.length ? (
+            <>
+              <Note tone="warn" icon="clock" title={t(wait.length > 1 ? 'agent.papers.waitBoth' : wait[0] === 'hours' ? 'agent.papers.waitHours' : 'agent.papers.waitShelf')} />
+              <SetUpRows
+                items={wait}
+                least={state.agent?.setUpLeast}
+                onOpen={(item) => {
+                  setOpen(false);
+                  onSetUp(item);
+                }}
+              />
+            </>
+          ) : null}
           <Button
             chevron={false}
-            disabled={!papersReady({ idCopy, licence, shopFront })}
+            disabled={!papersReady({ idCopy, licence, shopFront }) || wait.length > 0}
             busy={state.busy === 'papers'}
             onClick={async () => {
               const sent = await actions.sendPapers({ idCopyRef: idCopy, tradingLicenceRef: licence, shopPhotoRefs: [shopFront] });
@@ -747,5 +772,43 @@ function Papers({ state, actions }: HomeScreenProps) {
         </Sheet>
       ) : null}
     </>
+  );
+}
+
+/**
+ * 2026-12-09 (w2-shop) — FINISH SETTING UP YOUR SHOP: what the shop has still to set itself — its pin (it stands where its address
+ * places it until then), its opening hours and its shelf — each a row that opens where it is set, in one tap. A live fact (the
+ * teaching rule: live facts are never dismissed), gone once all are set. The common practice of an onboarding checklist: what is
+ * missing is shown before the papers could be refused for it.
+ */
+export function SetUp({ agent, onOpen }: { agent: AgentView | null; onOpen: (item: SetUpItem) => void }) {
+  const t = useT();
+  const left = setUpLeft(agent);
+  if (!left.length) return null;
+  return (
+    <Card title={t('agent.setUp.title')}>
+      <p class="hint">{t('agent.setUp.lede')}</p>
+      <SetUpRows items={left} least={agent?.setUpLeast} onOpen={onOpen} />
+    </Card>
+  );
+}
+
+const SET_UP_ROW: Record<SetUpItem, { icon: IconName; titleKey: MessageKey }> = {
+  pin: { icon: 'pin', titleKey: 'agent.setUp.pin' },
+  hours: { icon: 'clock', titleKey: 'agent.setUp.hours' },
+  shelf: { icon: 'grid', titleKey: 'agent.setUp.shelf' },
+};
+
+/** One row an item, each opening where it is set; said beside it, what it is held to (or, for the pin, where the shop stands now). */
+function SetUpRows({ items, least, onOpen }: { items: SetUpItem[]; least?: { hours: number; slots: number }; onOpen: (item: SetUpItem) => void }) {
+  const t = useT();
+  const sub = (item: SetUpItem) =>
+    item === 'pin' ? t('agent.setUp.pinSub') : item === 'hours' ? t('agent.setUp.hoursSub', { n: least?.hours ?? 10 }) : t('agent.setUp.shelfSub', { n: least?.slots ?? MIN_SHELF_SLOTS });
+  return (
+    <div class="rows" role="list">
+      {items.map((item) => (
+        <SettingRow key={item} icon={SET_UP_ROW[item].icon} title={t(SET_UP_ROW[item].titleKey)} sub={sub(item)} onClick={() => onOpen(item)} />
+      ))}
+    </div>
   );
 }

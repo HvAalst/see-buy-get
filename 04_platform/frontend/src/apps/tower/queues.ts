@@ -177,6 +177,8 @@ export interface ApprovalRow {
   kyc?: { idCopyRef?: string; tradingLicenceRef?: string; shopPhotoRefs?: string[] };
   /** 2026-12-09 - stopped by SeeBuyGet staff (w-stop 2): since when, why and which of us, as every staff view of it reads it. */
   stoppedByStaff?: SiteStop;
+  /** 2026-12-09 (w2-shop) - who placed it: its own pin, or its address. Absent reads as the address (network.ts placedFromAddress). */
+  locatedBy?: 'pin' | 'address';
 }
 
 /**
