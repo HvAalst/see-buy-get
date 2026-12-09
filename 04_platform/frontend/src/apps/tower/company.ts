@@ -1,5 +1,5 @@
-import type { MessageKey } from '../../shared/i18n';
-import { PRESENCE_CAPABILITIES, ownOf, type CatalogueCountry, type PresenceCapability } from './presence';
+import { getLocale, readerLocale, type MessageKey } from '../../shared/i18n';
+import { PRESENCE_CAPABILITIES, countryNameOf, ownOf, type CatalogueCountry, type PresenceCapability } from './presence';
 import type { EntityRow } from './money';
 import type { PaperCase } from './paperReports';
 
@@ -67,6 +67,8 @@ export interface ReadinessItem {
   key: string;
   met: boolean;
   label: string;
+  /** 2026-12-09 — what the line names, as codes and figures, for readinessLine to say it in the reader's language (C2). */
+  vars?: Record<string, string | number>;
 }
 
 export interface CompanyDocument {
@@ -424,8 +426,8 @@ export function declarationBody(section: PaperBoundSection, was: string | undefi
 /** One item of a paper-bound part, as two lines a reader recognises. */
 export function itemLine(section: PaperBoundSection, item: Record<string, unknown>, t: (key: MessageKey, vars?: Record<string, string | number>) => string): { title: string; detail: string } {
   const s = (key: string) => String(item[key] ?? '');
-  if (section === 'licences') return { title: `${t(LICENCE_LABEL[s('kind') as keyof typeof LICENCE_LABEL] ?? 'tower.company.licence.other')} · ${s('number')}`, detail: t('tower.company.declare.goodUntil', { who: s('issuer'), date: s('expiresAt') }) };
-  if (section === 'insurance') return { title: `${t(INSURANCE_LABEL[s('kind') as keyof typeof INSURANCE_LABEL] ?? 'tower.company.insurance.other')} · ${s('policyNumber')}`, detail: t('tower.company.declare.goodUntil', { who: s('insurer'), date: s('expiresAt') }) };
+  if (section === 'licences') return { title: `${t(LICENCE_LABEL[s('kind') as keyof typeof LICENCE_LABEL] ?? 'tower.company.licence.other')} · ${s('number')}`, detail: t('tower.company.declare.goodUntil', { who: s('issuer'), date: paperDayOf(s('expiresAt')) }) };
+  if (section === 'insurance') return { title: `${t(INSURANCE_LABEL[s('kind') as keyof typeof INSURANCE_LABEL] ?? 'tower.company.insurance.other')} · ${s('policyNumber')}`, detail: t('tower.company.declare.goodUntil', { who: s('insurer'), date: paperDayOf(s('expiresAt')) }) };
   if (section === 'bankAccounts') return { title: `${s('bankName')} · ${s('accountNumber')}`, detail: `${s('accountName')} · ${s('currency')} · ${t(PURPOSE_LABEL[s('purpose') as keyof typeof PURPOSE_LABEL] ?? 'tower.company.purpose.general')}` };
   return { title: s('name'), detail: `${s('role')} · ${t(SIGNING_LABEL[s('signing') as keyof typeof SIGNING_LABEL] ?? 'tower.company.signing.none')}` };
 }
@@ -441,6 +443,81 @@ export function readinessCounts(readiness: CompanyRecordView['readiness']): { me
 /** 2026-11-12 — the warnings still to see to (the owner: "a warning … rather than a hard block"): never in the count. */
 export function openWarnings(readiness: CompanyRecordView['readiness']): ReadinessItem[] {
   return (readiness?.warnings ?? []).filter((w) => !w.met);
+}
+
+/** The readiness lines said from their key alone. */
+const READY_WORDS: Record<string, MessageKey> = {
+  legal_name: 'tower.company.ready.legalName',
+  legal_form: 'tower.company.ready.legalForm',
+  registration_number: 'tower.company.ready.registrationNumber',
+  registered_address: 'tower.company.ready.registeredAddress',
+  signing_authority: 'tower.company.ready.signingAuthority',
+  beneficial_owners: 'tower.company.ready.beneficialOwners',
+  tax_registration: 'tower.company.ready.taxRegistration',
+  'doc:certificate_of_incorporation': 'tower.company.ready.docIncorporation',
+  'doc:tax_registration_certificate': 'tower.company.ready.docTax',
+  'doc:bank_confirmation': 'tower.company.ready.docBank',
+  visitors_address: 'tower.company.ready.visitorsAddress',
+  visiting_days: 'tower.company.ready.visitingDays',
+  desk_phone: 'tower.company.ready.deskPhone',
+};
+
+/** One namer a language and kind, made once. Null where this browser has none. */
+const namers = new Map<string, Intl.DisplayNames | null>();
+
+/** A language's name in the reader's language ("Kiholanzi" for nl, read in Swahili); the code where none is known. */
+export function languageNameOf(code: string): string {
+  const locale = getLocale();
+  let namer = namers.get(`language:${locale}`);
+  if (namer === undefined) {
+    try {
+      namer = new Intl.DisplayNames([locale, 'en'], { type: 'language', fallback: 'none' });
+    } catch {
+      namer = null;
+    }
+    namers.set(`language:${locale}`, namer);
+  }
+  try {
+    return namer?.of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/**
+ * 2026-12-09 — A READINESS LINE IN THE READER'S LANGUAGE (C2): from its key, and what it names as codes and figures (`vars`,
+ * the server's since this day) — a country and a language by their names in the reader's language. An item this screen has no
+ * words for, or one from a server that sent no codes, is said in the server's English, so nothing is left out.
+ */
+export function readinessLine(item: ReadinessItem, t: (key: MessageKey, vars?: Record<string, string | number>) => string): string {
+  const v = item.vars ?? {};
+  const has = (name: string) => v[name] !== undefined && v[name] !== '';
+  const country = () => countryNameOf(String(v.country), null);
+  const colon = item.key.indexOf(':');
+  const head = colon < 0 ? item.key : item.key.slice(0, colon);
+  const tail = colon < 0 ? '' : item.key.slice(colon + 1);
+  if (Object.prototype.hasOwnProperty.call(READY_WORDS, item.key)) return t(READY_WORDS[item.key]);
+  if (item.key === 'bank_account') return has('currency') ? t('tower.company.ready.bankAccount', { currency: String(v.currency) }) : t('tower.company.ready.bankAccountAny');
+  if (head === 'licence' && tail) return t('tower.company.ready.licence', { number: tail });
+  if (head === 'insurance' && tail) return t('tower.company.ready.policy', { number: tail });
+  if (head === 'language' && tail && has('country')) return t('tower.company.ready.language', { language: languageNameOf(tail), country: country() });
+  if (head === 'obligation' && has('name')) return has('authority') ? t('tower.company.ready.obligationBy', { name: String(v.name), authority: String(v.authority) }) : t('tower.company.ready.obligation', { name: String(v.name) });
+  if (item.key === 'country_terms' && has('country')) return t('tower.company.ready.countryTerms', { country: country() });
+  if (item.key === 'warn:hub_list_figures' && has('ceiling')) {
+    return has('currency') ? t('tower.company.ready.hubListFigures', { currency: String(v.currency), ceiling: Number(v.ceiling) }) : t('tower.company.ready.hubListFiguresAny', { ceiling: Number(v.ceiling) });
+  }
+  if (item.key === 'warn:price_card' && (v.kind === 'fixed' || v.kind === 'zones')) return t(v.kind === 'fixed' ? 'tower.company.ready.priceCardFixed' : 'tower.company.ready.priceCardZones');
+  if (item.key.startsWith('warn:notice_words:') && has('country') && has('open') && has('total')) {
+    return t('tower.company.ready.noticeWords', { language: languageNameOf(item.key.slice('warn:notice_words:'.length)), country: country(), open: Number(v.open), total: Number(v.total) });
+  }
+  return item.label;
+}
+
+/** A paper's day ("2026-09-01") as the reader's locale writes it; the day itself, never shifted by the clock it is read on. */
+export function paperDayOf(day: string): string {
+  const d = new Date(day);
+  if (!day || Number.isNaN(d.getTime())) return day;
+  return d.toLocaleDateString(readerLocale(), { day: 'numeric', month: 'short', year: 'numeric', ...(/^\d{4}-\d{2}-\d{2}$/.test(day) ? { timeZone: 'UTC' } : {}) });
 }
 
 /** CA4 — may this person verify this paper? Never the uploader: two people, as for switching a country on. */

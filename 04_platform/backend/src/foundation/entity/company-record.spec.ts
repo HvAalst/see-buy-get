@@ -149,6 +149,8 @@ describe('a company, recorded properly', () => {
       expect(r.ready).toBe(true);
       expect(r.items.some((i) => i.key.startsWith('warn:'))).toBe(false);
       expect(r.warnings.find((w) => w.key === 'warn:hub_list_figures')).toMatchObject({ met: false, label: expect.stringMatching(/set in ZMW on Rates & tax: a hub's own fees are capped at 1.5 times them/) });
+      // 2026-12-09 — and what the sentence names, as codes, so the console says it in its reader's language (C2).
+      expect(r.warnings.find((w) => w.key === 'warn:hub_list_figures')?.vars).toEqual({ ceiling: 1.5, currency: 'ZMW' });
       // 2026-11-12 — set while it is still a draft (the owner: "fix these weaknesses indeed"): one of the two, still a warning; both, met.
       entities.setAmounts(zm.entityId, { mdpSortFee: 12 }, 'Amina');
       expect(readiness.readinessOf(zm.entityId).warnings.find((w) => w.key === 'warn:hub_list_figures')?.met).toBe(false);
@@ -220,6 +222,9 @@ describe('a company, recorded properly', () => {
       expect(readiness.readinessOf(nl.entityId).items.find((i) => i.key === 'language:nl')).toMatchObject({ met: true, label: expect.stringMatching(/^The apps written in Dutch, the main language of /) });
       const de = entities.createCompany({ kind: 'sister', jurisdiction: 'DE', name: 'SeeBuyGet Deutschland GmbH' }, 'Amina');
       expect(readiness.readinessOf(de.entityId).items.find((i) => i.key === 'language:de')).toMatchObject({ met: false, label: expect.stringContaining('German') });
+      // 2026-12-09 — the language and the country as codes, for the console to name in its reader's language (C2).
+      expect(readiness.readinessOf(de.entityId).items.find((i) => i.key === 'language:de')?.vars).toEqual({ language: 'de', country: 'DE' });
+      expect(readiness.readinessOf(de.entityId).items.find((i) => i.key === 'bank_account')?.vars).toEqual({ currency: 'EUR' });
       // English is the apps' own: nothing to ask. Nor of a partner, whose apps are not ours to speak.
       const zm = entities.createCompany({ kind: 'sister', jurisdiction: 'ZM', name: 'SeeBuyGet Zambia' }, 'Amina');
       expect(readiness.readinessOf(zm.entityId).items.some((i) => i.key.startsWith('language:'))).toBe(false);

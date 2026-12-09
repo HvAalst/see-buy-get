@@ -392,7 +392,7 @@ export class PayoutNumberService implements OnModuleInit {
       return { payeeId: fleet.did, country: fleet.jurisdiction ?? NETWORK_JURISDICTION };
     }
     if (role === 'mdp' && actor?.did) {
-      const hub = this.mdps.list().find((m) => m.did === actor.did);
+      const hub = this.mdps.byDid(actor.did);
       if (!hub) throw refused('NOT_FOUND', said('refuse.payoutNumber.noHub'));
       return { payeeId: hub.mdpId, country: this.mdps.countryOf(hub) };
     }

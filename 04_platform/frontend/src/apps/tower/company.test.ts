@@ -1,11 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { setLocale, t, wordsOf, wordsReady } from '../../shared/i18n';
 import {
   companyCreateBlocker,
   documentBlocker,
   emptyRow,
   expiryTone,
   fromEditRows,
+  paperDayOf,
   readinessCounts,
+  readinessLine,
+  type ReadinessItem,
   relatesToChoices,
   SECTION_FIELDS,
   declarationBody,
@@ -206,7 +211,9 @@ describe('a change with its paper — what the company fills in, and what it may
   });
   it('shows an item as two lines a reader recognises', () => {
     const say = ((key: string, vars?: Record<string, string | number>) => `${key}${vars ? ':' + Object.values(vars).join(',') : ''}`) as never;
-    expect(itemLine('licences', licence, say)).toEqual({ title: 'tower.company.licence.courier · CA/CL/0042', detail: 'tower.company.declare.goodUntil:Communications Authority,2026-12-10' });
+    expect(itemLine('licences', licence, say)).toEqual({ title: 'tower.company.licence.courier · CA/CL/0042', detail: `tower.company.declare.goodUntil:Communications Authority,${paperDayOf('2026-12-10')}` });
+    // 2026-12-09 — the day as the reader's locale writes it, never the ISO date as it came (C2).
+    expect(paperDayOf('2026-12-10')).not.toBe('2026-12-10');
     expect(itemLine('bankAccounts', { bankName: 'KCB', accountName: 'SeeBuyGet Kenya Ltd', accountNumber: '1100223344', currency: 'KES', purpose: 'general' }, say)).toEqual({ title: 'KCB · 1100223344', detail: 'SeeBuyGet Kenya Ltd · KES · tower.company.purpose.general' });
     expect(itemLine('representatives', { name: 'Otieno Odhiambo', role: 'Director', signing: 'alone' }, say)).toEqual({ title: 'Otieno Odhiambo', detail: 'Director · tower.company.signing.alone' });
   });
@@ -229,5 +236,72 @@ describe('CA5 — how loudly a lapsing paper is shown', () => {
     expect(expiryTone({ lapsed: true, daysLeft: -3 })).toBe('bad');
     expect(expiryTone({ lapsed: false, daysLeft: 10 })).toBe('warn');
     expect(expiryTone({ lapsed: false, daysLeft: 40 })).toBe('quiet');
+  });
+});
+
+/*
+ * 2026-12-09 — THE READINESS LIST AND A LAPSED PAPER'S DAY IN THE READER'S LANGUAGE (C2). The server sent English sentences and an
+ * ISO date; it now sends what each line names as codes beside its English, and the console says the line from its key.
+ */
+describe('a company’s readiness, in the reader’s language', () => {
+  afterEach(() => {
+    setLocale('en');
+    vi.unstubAllGlobals();
+  });
+  const item = (key: string, vars?: Record<string, string | number>): ReadinessItem => ({ key, met: false, label: `THE SERVER’S ENGLISH for ${key}`, ...(vars ? { vars } : {}) });
+  const every: ReadinessItem[] = [
+    item('legal_name'), item('legal_form'), item('registration_number'), item('registered_address'), item('signing_authority'),
+    item('beneficial_owners'), item('tax_registration'), item('bank_account', { currency: 'KES' }), item('bank_account'),
+    item('doc:certificate_of_incorporation'), item('doc:tax_registration_certificate'), item('doc:bank_confirmation'),
+    item('licence:CA/CL/0042'), item('insurance:GIT-9'), item('language:nl', { language: 'nl', country: 'NL' }),
+    item('obligation:e_invoicing', { name: 'eTIMS', authority: 'KRA' }), item('obligation:vat', { name: 'VAT' }),
+    item('visitors_address'), item('visiting_days'), item('desk_phone'), item('country_terms', { country: 'KE' }),
+    item('warn:hub_list_figures', { ceiling: 1.5, currency: 'ZMW' }), item('warn:hub_list_figures', { ceiling: 2 }),
+    item('warn:price_card', { kind: 'fixed' }), item('warn:price_card', { kind: 'zones' }),
+    item('warn:notice_words:sw', { country: 'KE', open: 12, total: 340 }),
+  ];
+
+  it('says every line the server sends from its key, never the server’s English', () => {
+    for (const i of every) expect(readinessLine(i, t)).not.toContain('THE SERVER’S ENGLISH');
+    expect(readinessLine(item('bank_account', { currency: 'KES' }), t)).toBe('A bank account in KES, so suppliers can be paid');
+    expect(readinessLine(item('licence:CA/CL/0042'), t)).toBe('Licence CA/CL/0042: in date, and its paper verified by a second person');
+    expect(readinessLine(item('language:nl', { language: 'nl', country: 'NL' }), t)).toMatch(/^The apps written in Dutch, the main language of (the )?Netherlands: every screen/);
+    expect(readinessLine(item('obligation:e_invoicing', { name: 'eTIMS', authority: 'KRA' }), t)).toBe('eTIMS (KRA): registered, and its paper verified by a second person');
+    expect(readinessLine(item('warn:price_card', { kind: 'zones' }), t)).toMatch(/^A zones card approved on the Prices screen — the country prices by factors/);
+    expect(readinessLine(item('warn:notice_words:sw', { country: 'KE', open: 12, total: 340 }), t)).toMatch(/^The notices, emails and refusals in Swahili read by somebody in Kenya who speaks it.*: 12 of 340 phrases not read yet/);
+  });
+
+  it('a line it has no words for, or one from a server that sent no codes, is the server’s English — nothing left out', () => {
+    expect(readinessLine(item('something_new'), t)).toBe('THE SERVER’S ENGLISH for something_new');
+    expect(readinessLine(item('country_terms'), t)).toBe('THE SERVER’S ENGLISH for country_terms');
+    expect(readinessLine(item('language:nl'), t)).toBe('THE SERVER’S ENGLISH for language:nl');
+    expect(readinessLine(item('warn:price_card', { kind: 'other' }), t)).toBe('THE SERVER’S ENGLISH for warn:price_card');
+    expect(readinessLine(item('toString'), t)).toBe('THE SERVER’S ENGLISH for toString');
+  });
+
+  it('said in Swahili, with the country and the language named in Swahili', async () => {
+    wordsOf('tower');
+    setLocale('sw');
+    await wordsReady('sw');
+    expect(readinessLine(item('legal_name'), t)).toBe('Jina rasmi la kisheria, kama lilivyosajiliwa');
+    const terms = readinessLine(item('country_terms', { country: 'KE' }), t);
+    expect(terms).toMatch(/^Masharti yake ya matumizi kwa Kenya, /);
+    expect(readinessLine(item('language:nl', { language: 'nl', country: 'NL' }), t)).toMatch(/^Programu zimeandikwa kwa Kiholanzi, lugha kuu ya Uholanzi:/);
+  });
+
+  it('a lapsed paper’s day in the reader’s language and the day it is, never shifted by the clock it is read on', () => {
+    vi.stubGlobal('navigator', { language: 'en-KE' });
+    setLocale('nl');
+    expect(paperDayOf('2026-09-01')).toBe('1 sep 2026');
+    expect(paperDayOf('')).toBe('');
+    expect(paperDayOf('not a day')).toBe('not a day');
+  });
+
+  it('the screen says each line and the lapse’s day through these, never the server’s English or the ISO date as it came', () => {
+    const screen = readFileSync('src/apps/tower/screens/CompanyRecordScreen.tsx', 'utf8');
+    expect(screen).toContain('{readinessLine(item, t)}');
+    expect(screen).toContain('{readinessLine(w, t)}');
+    expect(screen).not.toMatch(/\{(item|w)\.label\}/);
+    expect(screen).toContain('date: paperDayOf(l.expiredAt)');
   });
 });

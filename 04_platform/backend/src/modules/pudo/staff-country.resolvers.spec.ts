@@ -13,7 +13,8 @@ describe('a flag case’s subject, read as a country', () => {
     const totes = { byCodeMaybe: () => undefined };
     const agents = { list: () => over.shops ?? [] };
     const vendors = { list: () => over.docks ?? [], get: () => ({ country: 'UG' }) };
-    const mdps = { list: () => over.hubs ?? [] };
+    const hubs = (over.hubs ?? []) as Array<{ did?: string; mdpId?: string }>;
+    const mdps = { list: () => hubs, byDid: (did: string) => hubs.find((m) => m.did === did), find: (id: string) => hubs.find((m) => m.mdpId === id) };
     const byBadge = over.drivers ?? {};
     const drivers = { byBadge: (badge: string) => byBadge[badge], get: (did: string) => Object.values(byBadge).find((d) => d.did === did) };
     return new StaffCountryResolvers(none, agents as never, mdps as never, vendors as never, none, drivers as never, none, parcels as never, dispatch as never, none, none, none, none, none, none, none, none, none, none, totes as never, none, none, none);
@@ -45,7 +46,7 @@ describe('a counter, by its DID, read as a country', () => {
     const registry = { register: (kind: string, fn: (id: string) => string[] | null) => void kinds.set(kind, fn) };
     const none = {} as never;
     const agents = { find: (did: string) => shops.find((s) => s.did === did), list: () => shops };
-    const mdps = { list: () => hubs };
+    const mdps = { list: () => hubs, byDid: (did: string) => hubs.find((m) => m.did === did), find: () => undefined };
     new StaffCountryResolvers(registry as never, agents as never, mdps as never, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none).onModuleInit();
     return kinds.get('counter')!;
   };

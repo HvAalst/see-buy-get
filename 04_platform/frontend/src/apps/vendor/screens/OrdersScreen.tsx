@@ -8,7 +8,7 @@ import { toggleAll, toggleId } from '../../../shared/register';
 import { useDebounced } from '../../../shared/useDebounced';
 import { formatDate } from '../../../shared/i18n';
 import { heldLine } from '../../../shared/tamper';
-import { handoffLine, money, orderRowsToCsv, orderStatus, ordersSummary, paidWord, reportRowLine } from '../logic';
+import { handoffLine, money, orderRowsToCsv, orderStatus, ordersSummary, paidWord, reportRowLine, stepWord } from '../logic';
 import { DamageReportCard } from '../../../shared/damage/DamageReportCard';
 import type { SbgClient } from '../../../lib/sbg';
 import { ORDER_LIMIT, type OrderQuery, type VendorActions, type VendorState } from '../useVendorApp';
@@ -752,7 +752,7 @@ function OrderSheet({ state, actions, client }: { state: VendorState; actions: V
             <div>
               {d.scans.map((s) => (
                 <div key={`${s.at}:${s.status}`} class="kv">
-                  <span>{s.status.replace(/_/g, ' ')}</span>
+                  <span>{stepWord(s.status, t)}</span>
                   <b>
                     {new Date(s.at).toLocaleString(readerLocale())}
                     {/* Round 23 — a step done with no signal is dated by the phone that did it; when it reached us, beside it. */}

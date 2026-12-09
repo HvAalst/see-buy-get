@@ -1,10 +1,12 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Req } from '@nestjs/common';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
+import { sayWhyFor } from '../../foundation/http/problem.filter';
 import { DeclareLostDto, FoundAgainDto } from './lost-parcel.dto';
 import { LostParcelService } from './lost-parcel.service';
 import { LostParcelView } from './lost-parcel.types';
+import type { AskedIn } from './reader-language.service';
 import { staffOf } from './staff-of';
 
 /**
@@ -15,16 +17,17 @@ import { staffOf } from './staff-of';
 export class LostParcelController {
   constructor(private readonly lost: LostParcelService) {}
 
+  // 2026-12-09 — where a parcel turned up, in the language the console asks in where the server wrote it (C2).
   @Roles('operator')
   @Get('lost-parcels')
-  list(): LostParcelView[] {
-    return this.lost.list();
+  list(@Req() req?: AskedIn): LostParcelView[] {
+    return this.lost.list(Date.now(), sayWhyFor(req));
   }
 
   @Roles('operator')
   @Get('parcels/:id/lost')
-  view(@Param('id') id: string): LostParcelView {
-    return this.lost.view(id);
+  view(@Param('id') id: string, @Req() req?: AskedIn): LostParcelView {
+    return this.lost.view(id, sayWhyFor(req));
   }
 
   @Roles('operator')

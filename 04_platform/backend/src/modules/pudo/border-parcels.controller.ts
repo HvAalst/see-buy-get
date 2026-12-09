@@ -1,4 +1,6 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Req } from '@nestjs/common';
+import { sayWhyFor } from '../../foundation/http/problem.filter';
+import type { AskedIn } from './reader-language.service';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsNumber, IsOptional, IsString, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
 import { PersonService } from './person.service';
@@ -194,7 +196,7 @@ export class BorderParcelsController {
    */
   @Roles('consumer')
   @Post('identity/parcels/:id/abroad-choice')
-  choose(@Param('id') id: string, @Body() dto: AbroadChoiceDto, @Actor() actor: IntrospectionResult) {
+  choose(@Param('id') id: string, @Body() dto: AbroadChoiceDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     const person = this.persons.requireByDid(actor.did!);
     const p = this.parcels.get(String(id).trim().toUpperCase());
     if (dto.choice === 'give_up') {
@@ -206,7 +208,7 @@ export class BorderParcelsController {
       const days = b?.arrived ? Math.max(1, Math.ceil((Date.now() - Date.parse(b.arrived.at)) / 86_400_000)) : 0;
       this.parcels.decideLapsed(p.parcelId, person, { choice: 'someone_else', receiverMobile: dto.receiverMobile ?? '' }, { storage: days * (fees?.storagePerDay ?? 0), handling: fees?.handlingFee ?? 0 });
     }
-    return this.parcels.consumerParcel(p.parcelId, person);
+    return this.parcels.consumerParcel(p.parcelId, person, sayWhyFor(req));
   }
 
   /** 2026-11-19 — a held parcel's duty paid to the clearing agent, and customs released it (D17): it goes on. */

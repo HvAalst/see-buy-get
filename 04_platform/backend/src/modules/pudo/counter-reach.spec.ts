@@ -21,7 +21,7 @@ describe('the number behind “Call the shop” and “Call the hub”', () => {
         idMissCounterWaiting: () => opts.waiting ?? true,
         idMissCounterCalled: (did: string, reach: string, by: string) => void steps.push({ did, reach, by }),
       },
-      mdps: { list: () => [{ did: HUB, contactPhone: opts.hubPhone }] },
+      mdps: { list: () => [{ did: HUB, contactPhone: opts.hubPhone }], byDid: (did: string) => (did === HUB ? { did: HUB, contactPhone: opts.hubPhone } : undefined) },
       agents: { phoneForStaff: (did: string, requester: string, purpose: string) => (looked.push({ did, requester, purpose }), opts.shopPhone) },
     });
     return { controller, steps, looked };

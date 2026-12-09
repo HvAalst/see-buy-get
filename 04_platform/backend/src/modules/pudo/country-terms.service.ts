@@ -36,6 +36,8 @@ export class CountryTermsService {
           key: 'country_terms',
           met,
           label: `Its terms of use for ${country}, naming it, written under Terms and notices by one of you: they are published by the approval that switches it on, and everybody in ${country} is asked to agree to them`,
+          // 2026-12-09 — the country as its code, so the console names it in its reader's language (C2).
+          vars: { country: entity.jurisdiction },
         },
       ];
     });

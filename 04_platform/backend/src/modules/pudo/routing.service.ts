@@ -1022,7 +1022,7 @@ export class RoutingService {
     const out: RouteHop[] = [{ type: origin.type, id: origin.id, label: origin.label, zone: origin.zone, country: origin.country, location: origin.location }];
     if (!(origin.type === 'mdp' && origin.id === departure.mdpId)) {
       const served = this.catchments?.hubForPoint(origin.country, origin.location, undefined, opts.kg);
-      const first = origin.type === 'mdp' ? this.mdps.require(origin.id) : ((served ? this.mdps.list().find((m) => m.mdpId === served) : undefined) ?? this.mdps.mdpForZone(origin.zone));
+      const first = origin.type === 'mdp' ? this.mdps.require(origin.id) : ((served ? this.mdps.find(served) : undefined) ?? this.mdps.mdpForZone(origin.zone));
       if (first && first.mdpId !== departure.mdpId) {
         if (origin.type !== 'mdp') out.push(hop(first, origin.zone));
         for (const id of this.roadMaps?.pathFor(first.mdpId, departure.mdpId)?.slice(1, -1) ?? []) out.push(hop(this.mdps.require(id), origin.zone));
@@ -1047,7 +1047,7 @@ export class RoutingService {
     // a pin lies in, where its country has said; the area name typed at sign-up only where no catchment answers.
     const servedBy = (country: string | undefined, location: GeoPoint | undefined) => {
       const id = this.catchments?.hubForPoint(country, location, undefined, opts.kg);
-      return id ? this.mdps.list().find((m) => m.mdpId === id) : undefined;
+      return id ? this.mdps.find(id) : undefined;
     };
     // A journey handed in at a hub starts AT its first hub: that hub is the origin, not the zone's.
     const originMdp = origin.type === 'mdp' ? this.mdps.require(origin.id) : (servedBy(origin.country, origin.location) ?? this.mdps.mdpForZone(origin.zone));

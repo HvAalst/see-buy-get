@@ -106,6 +106,8 @@ export class WordReviewService {
       key: `warn:notice_words:${locale}`,
       met: open === 0,
       label: `The notices, emails and refusals in ${languageName(locale)} read by somebody in ${country} who speaks it, on the Languages screen (Notices and emails): ${open.toLocaleString('en-GB')} of ${total.toLocaleString('en-GB')} phrases not read yet — each kept as written, or said in the country's own words`,
+      // 2026-12-09 — the country and the figures, so the console says the line in its reader's language (C2).
+      vars: { country: entity.jurisdiction!, open, total },
     }));
   }
 

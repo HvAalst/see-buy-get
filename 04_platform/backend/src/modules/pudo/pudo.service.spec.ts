@@ -912,7 +912,7 @@ describe('PUDO Light', () => {
     const driver = corridors.addDriver({ driverDid: 'did:glos:d2', name: 'D', corridorId: corridor.corridorId });
     parcels.accept({ agentDid: origin.did, parcelId: 'QR-R', size: 'M', destZone: 'SouthTown', senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(origin.did) });
     parcels.handover({ agentDid: origin.did, driverBadgeId: driver.badgeId, parcelIds: ['QR-R'] });
-    const arr = parcels.arrive('QR-R', origin.did);
+    parcels.arrive('QR-R', origin.did);
     parcels.pickup('QR-R', origin.did, releaseCodeOf('QR-R'), photoBy(origin.did));
 
     const r = rating.rate({ parcelId: 'QR-R', stars: 5, raterMobile: '+2' });
@@ -1045,7 +1045,7 @@ describe('PUDO Light', () => {
     const deliver = (parcelId: string) => {
       parcels.accept({ agentDid: origin.did, parcelId, size: 'M', destZone: 'SouthTown', senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(origin.did) } as never);
       parcels.handover({ agentDid: origin.did, driverBadgeId: driver.badgeId, parcelIds: [parcelId] } as never);
-      const arr = parcels.arrive(parcelId, origin.did);
+      parcels.arrive(parcelId, origin.did);
       parcels.pickup(parcelId, origin.did, releaseCodeOf(parcelId), photoBy(origin.did));
     };
 
@@ -1113,7 +1113,7 @@ describe('PUDO Light', () => {
 
     parcels.handover({ agentDid: origin.did, driverBadgeId: driver.badgeId, parcelIds: ['QR-G'] });
     await flush();
-    const arr = parcels.arrive('QR-G', dest.did);
+    parcels.arrive('QR-G', dest.did);
     await flush();
     parcels.pickup('QR-G', dest.did, releaseCodeOf('QR-G'));
     await flush();
@@ -2712,6 +2712,8 @@ describe('PUDO Light', () => {
       // The hub held it, and carried it across: on its timeline; the counter holds it now.
       expect(p.scans.map((x) => x.note)).toContain('carried across to its own counter');
       expect(p.custody!.at(-1)).toMatchObject({ holderKind: 'shop', holderId: counter.did, note: 'arrived at the collection point' });
+      // 2026-12-09 — each hand-over keeps its phrase beside the English, for a reader in another language (C2).
+      expect(p.custody!.at(-1)?.noteSaid).toEqual({ key: 'custodyNote.arrivedAtCollectionPoint' });
       // No bag was opened at the hub for its own counter.
       expect(totes.list({ locationId: hub.mdpId }).some((t) => t.destinationNodeId === counter.did)).toBe(false);
     });
@@ -2729,6 +2731,7 @@ describe('PUDO Light', () => {
       const p = parcels.get('CT3-1');
       expect(p).toMatchObject({ status: 'At_MDP', atMdpId: hub.mdpId });
       expect(p.custody!.some((c) => c.note === 'handed across from its own counter')).toBe(true);
+      expect(p.custody!.find((c) => c.note === 'handed across from its own counter')?.noteSaid).toEqual({ key: 'scanNote.handedAcross' });
       // Another hub's floor cannot take it across: it is not that hub's counter.
       parcels.accept({ agentDid: counter.did, parcelId: 'CT3-2', size: 'S', destZone: S, destPudoDid: other.did, senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(counter.did) } as never);
       const elsewhere = mdps.register({ name: 'CT3 Elsewhere', zones: [S], location: { lat: -1.3, lng: 36.9 } }, { approvedBy: 'staff' });
@@ -2838,7 +2841,7 @@ describe('PUDO Light', () => {
     });
 
     it('dropped at a hub it was not planned to reach: taken in all the same, kept, and planned on from there', () => {
-      const { shop, far, hub, S, take, toHub } = world('MU4');
+      const { shop, far, hub, S, take } = world('MU4');
       take('MU4-A');
       const bag = mdps.openShopBag(shop.did, hub.mdpId);
       mdps.fillShopBag(bag.code, shop.did, 'MU4-A');

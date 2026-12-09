@@ -186,6 +186,48 @@ export function ageLabel(hours: number, t: Translate): string {
  */
 export const STATUS_ORDER = ['Created', 'At_PUDO', 'On_Bus', 'At_MDP', 'Ready_For_Pickup', 'Delivered', 'Unclaimed', 'Disputed', 'Voided', 'Returned', 'Lost'];
 
+/**
+ * 2026-12-09 — A PARCEL'S STEP AND A LOAD'S STATE IN THE READER'S WORDS (C2), never the server's code with its underscores
+ * taken out. A code this build has never heard of is shown as it came, so it is still seen.
+ */
+const PARCEL_STATUS_WORDS: Record<string, MessageKey> = {
+  Created: 'tower.parcelStatus.created',
+  CREATED: 'tower.parcelStatus.created',
+  At_PUDO: 'tower.parcelStatus.atPudo',
+  On_Bus: 'tower.parcelStatus.onBus',
+  At_MDP: 'tower.parcelStatus.atMdp',
+  Ready_For_Pickup: 'tower.parcelStatus.ready',
+  Unclaimed: 'tower.parcelStatus.unclaimed',
+  Delivered: 'tower.parcelStatus.delivered',
+  Disputed: 'tower.parcelStatus.disputed',
+  Voided: 'tower.parcelStatus.voided',
+  Returned: 'tower.parcelStatus.returned',
+  Lost: 'tower.parcelStatus.lost',
+};
+
+const LOAD_STATUS_WORDS: Record<string, MessageKey> = {
+  scheduled: 'tower.loadStatus.scheduled',
+  available: 'tower.loadStatus.available',
+  ordered: 'tower.loadStatus.ordered',
+  claimed: 'tower.loadStatus.claimed',
+  in_transit: 'tower.loadStatus.inTransit',
+  delivered: 'tower.loadStatus.delivered',
+  refused: 'tower.loadStatus.refused',
+  cancelled: 'tower.loadStatus.cancelled',
+};
+
+const own = (words: Record<string, MessageKey>, code: string): MessageKey | undefined => (Object.prototype.hasOwnProperty.call(words, code) ? words[code] : undefined);
+
+export function parcelStatusWord(status: string, t: Translate): string {
+  const key = own(PARCEL_STATUS_WORDS, String(status));
+  return key ? t(key) : String(status).replace(/_/g, ' ');
+}
+
+export function loadStatusWord(status: string, t: Translate): string {
+  const key = own(LOAD_STATUS_WORDS, String(status));
+  return key ? t(key) : String(status).replace(/_/g, ' ');
+}
+
 export function statusMixRows(mix: Record<string, number> | undefined): Array<{ status: string; count: number; share: number }> {
   const entries = Object.entries(mix ?? {});
   const total = entries.reduce((sum, [, n]) => sum + n, 0);

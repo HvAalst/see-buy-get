@@ -44,7 +44,8 @@ describe('a payee’s own payout number', () => {
       get: (did: string) => (did === 'did:courier' ? { did, jurisdiction: 'KE' } : { did, managerDid: 'did:fleet', jurisdiction: 'KE' }),
     } as unknown as DriverService;
     const managers = { get: (did: string) => ({ did, jurisdiction: fleetCountry }) } as unknown as FleetManagerService;
-    const mdps = { list: () => [{ did: 'did:hub', mdpId: 'mdp_1' }], countryOf: () => 'KE' } as unknown as MdpService;
+    const hubList: Array<{ did: string; mdpId: string }> = [{ did: 'did:hub', mdpId: 'mdp_1' }];
+    const mdps = { list: () => hubList, byDid: (did: string) => hubList.find((m) => m.did === did), countryOf: () => 'KE' } as unknown as MdpService;
     const sms = {
       sends: () => false,
       mayGoTo: () => true,
@@ -123,7 +124,8 @@ describe('a payee’s own payout number', () => {
     const payouts = { registerDestinations: () => undefined } as unknown as PayoutService;
     const drivers = { get: (did: string) => ({ did, jurisdiction: 'ET' }) } as unknown as DriverService;
     const managers = { get: (did: string) => ({ did, jurisdiction: 'ET' }) } as unknown as FleetManagerService;
-    const mdps = { list: () => [{ did: 'did:hub-addis', mdpId: 'mdp_addis' }], countryOf: () => 'ET' } as unknown as MdpService;
+    const hubList: Array<{ did: string; mdpId: string }> = [{ did: 'did:hub-addis', mdpId: 'mdp_addis' }];
+    const mdps = { list: () => hubList, byDid: (did: string) => hubList.find((m) => m.did === did), countryOf: () => 'ET' } as unknown as MdpService;
     const sms = {
       sends: () => false,
       mayGoTo: () => true,
@@ -163,7 +165,8 @@ describe('a payee’s own payout number', () => {
     const payouts = { registerDestinations: (d: PayoutDestinations) => (registered = d) } as unknown as PayoutService;
     const drivers = { get: (did: string) => ({ did, jurisdiction: 'BG' }) } as unknown as DriverService;
     const managers = { get: (did: string) => ({ did, jurisdiction: 'BG' }) } as unknown as FleetManagerService;
-    const mdps = { list: () => [], countryOf: () => 'BG' } as unknown as MdpService;
+    const hubList: Array<{ did: string; mdpId: string }> = [];
+    const mdps = { list: () => hubList, byDid: (did: string) => hubList.find((m) => m.did === did), countryOf: () => 'BG' } as unknown as MdpService;
     const sms = { sends: () => false, mayGoTo: () => true } as unknown as SmsService;
     const agents = { get: (did: string) => ({ did, shopName: 'Magazin Vitosha' }), countryOf: () => 'BG' };
     const partners = { partnerAt: (c: string) => (c === 'BG' ? { entityId: 'partner-bg', name: 'Sofia Partner OOD' } : undefined) };
@@ -213,7 +216,8 @@ describe('a bank account kept only with the sign-in asked again', () => {
     const payouts = { registerDestinations: () => undefined } as unknown as PayoutService;
     const drivers = { get: (did: string) => ({ did, jurisdiction: 'BG' }) } as unknown as DriverService;
     const managers = { get: (did: string) => ({ did, jurisdiction: 'BG' }) } as unknown as FleetManagerService;
-    const mdps = { list: () => [{ did: 'did:hub-sofia', mdpId: 'mdp_sofia' }], countryOf: () => 'BG' } as unknown as MdpService;
+    const hubList: Array<{ did: string; mdpId: string }> = [{ did: 'did:hub-sofia', mdpId: 'mdp_sofia' }];
+    const mdps = { list: () => hubList, byDid: (did: string) => hubList.find((m) => m.did === did), countryOf: () => 'BG' } as unknown as MdpService;
     const sms = { sends: () => false, mayGoTo: () => true } as unknown as SmsService;
     const agents = { get: (did: string) => ({ did }), countryOf: () => 'BG' };
     const partners = { partnerAt: () => ({ entityId: 'partner-bg', name: 'Sofia Partner OOD' }) };

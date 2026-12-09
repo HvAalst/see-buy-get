@@ -26,6 +26,7 @@ import {
   groupFlags,
   hubLevelLine,
   hubSpaceLine,
+  parcelStatusWord,
   ratingLabel,
   slotsLabel,
   statusMixRows,
@@ -237,7 +238,7 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
             <tbody>
               {statusMixRows(d.statusMix).map((row) => (
                 <tr key={row.status}>
-                  <td class="ctbl__strong">{row.status.replace(/_/g, ' ')}</td>
+                  <td class="ctbl__strong">{parcelStatusWord(row.status, t)}</td>
                   <td class="ctbl__num">{row.count}</td>
                   <td>
                     {/* A bar, and the number beside it: the bar is for comparing, the number is for

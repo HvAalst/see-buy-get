@@ -5,6 +5,8 @@ import { PersistentMap } from '../../foundation/store/persistent-map';
 import { FlagCaseService } from './flag-case.service';
 import { ParcelService } from './parcel.service';
 import { LostParcelAct, LostParcelView } from './lost-parcel.types';
+import { foundNoteOf } from './load-shown';
+import { inEnglish, type SayWhy } from './notice-words/refuse';
 
 /**
  * LOST, BY STAFF AFTER A SEARCH (the user, 2026-10-18; pudo.types.ts ParcelLoss). The parcel carries what the sender
@@ -38,7 +40,8 @@ export class LostParcelService {
     return this.view(parcelId);
   }
 
-  view(parcelId: string): LostParcelView {
+  /** `say`: where it turned up, in the reader's language where the server wrote it (found in a bag; 2026-12-09, C2). */
+  view(parcelId: string, say: SayWhy = inEnglish): LostParcelView {
     const p = this.parcels.get(parcelId);
     const acts = [...this.log.values()]
       .filter((a) => a.parcelId === parcelId)
@@ -48,7 +51,7 @@ export class LostParcelService {
       parcelId,
       status: p.status,
       ...(p.lost
-        ? { declaredAt: p.lost.declaredAt, reason: p.lost.reason, lastSeenAt: p.lost.lastSeenAt, ...(p.lost.foundAt ? { foundAt: p.lost.foundAt, foundNote: p.lost.foundNote } : {}) }
+        ? { declaredAt: p.lost.declaredAt, reason: p.lost.reason, lastSeenAt: p.lost.lastSeenAt, ...(p.lost.foundAt ? { foundAt: p.lost.foundAt, foundNote: foundNoteOf(p.lost, say) } : {}) }
         : {}),
       ...(p.originZone ? { from: p.originZone } : {}),
       ...(p.destZone ? { to: p.destZone } : {}),
@@ -57,12 +60,12 @@ export class LostParcelService {
   }
 
   /** The parcels lost now, and those found in the last thirty days — newest first. Staff's. */
-  list(now: number = Date.now()): LostParcelView[] {
+  list(now: number = Date.now(), say: SayWhy = inEnglish): LostParcelView[] {
     return this.parcels
       .list()
       .filter((p) => p.lost && (p.status === 'Lost' || (p.lost.foundAt && now - new Date(p.lost.foundAt).getTime() < FOUND_SHOWN_MS)))
       .sort((a, b) => b.lost!.declaredAt.localeCompare(a.lost!.declaredAt))
-      .map((p) => this.view(p.parcelId));
+      .map((p) => this.view(p.parcelId, say));
   }
 
   private note(parcelId: string, act: LostParcelAct['act'], by: string, words: string, now: number): void {

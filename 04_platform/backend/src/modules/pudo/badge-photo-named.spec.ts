@@ -42,7 +42,7 @@ describe('a driver’s badge photo is decided from staff’s own sign-in on a li
       giveBadgeNewCode: (did: string, _r: string, by: string) => (calls.push({ act: 'newCode', by }), { did, at: '' }),
       activeForDriver: () => undefined,
     };
-    (controller as unknown as { mdps: unknown }).mdps = { list: () => [] };
+    (controller as unknown as { mdps: unknown }).mdps = { list: () => [], byDid: () => undefined };
     (controller as unknown as { agents: unknown }).agents = { phoneForStaff: () => '+254700000001' };
     const doors: [string, () => unknown][] = [
       ['decide', () => controller.decideBadgePhoto(DID, { accepted: false, reason: 'Not the face on the ID.', by: 'Brian' } as never, actor)],

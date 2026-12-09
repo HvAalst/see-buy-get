@@ -340,9 +340,10 @@ export class IdentityController {
    */
   @Roles('consumer')
   @Get('parcels')
-  myParcels(@Actor() actor: IntrospectionResult) {
+  myParcels(@Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     const person = this.persons.requireByDid(actor.did!);
-    return { ...this.parcels.partyTo(person), freights: this.dispatch.freightsFor(person) };
+    // 2026-12-09 — each step's note, and where a lost parcel turned up, in the language the app asks in (C2).
+    return { ...this.parcels.partyTo(person, sayWhyFor(req)), freights: this.dispatch.freightsFor(person) };
   }
 
   /**
@@ -358,7 +359,7 @@ export class IdentityController {
   @Scopes('shipment:create')
   @Roles('consumer')
   @Post('parcels')
-  createParcel(@Body() dto: ConsumerSendDto, @Actor() actor: IntrospectionResult) {
+  createParcel(@Body() dto: ConsumerSendDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     const person = this.persons.requireByDid(actor.did!);
     if (!isPlausiblePhone(dto.receiverMobile)) throw refused('PHONE_INVALID', said('refuse.identity.receiverPhoneInvalid'));
     // 2026-11-05 — the one shop for drop-off and collection is a same-shop parcel (it was refused): one stop, priced below.
@@ -406,7 +407,7 @@ export class IdentityController {
       journey = undefined; // best-effort, like the public track surface — the mint itself already succeeded
     }
     return {
-      parcel: this.parcels.consumerParcel(parcel.parcelId, person),
+      parcel: this.parcels.consumerParcel(parcel.parcelId, person, sayWhyFor(req)),
       // 2026-11-20 — a code to show at the shop, not a label: the shop prints the label once it is paid there (P4-e).
       code,
       // `total` is the GROSS — the cash this sender hands over at the counter. `tax` names the part of it
@@ -436,10 +437,10 @@ export class IdentityController {
    */
   @Roles('consumer')
   @Post('parcels/:id/cancel')
-  cancelBooking(@Param('id') id: string, @Actor() actor: IntrospectionResult) {
+  cancelBooking(@Param('id') id: string, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     const person = this.persons.requireByDid(actor.did!);
     this.parcels.cancelByItsSender(id, person);
-    return { parcel: this.parcels.consumerParcel(id, person) };
+    return { parcel: this.parcels.consumerParcel(id, person, sayWhyFor(req)) };
   }
 
   /** Pay it now: a Mollie payment by iDEAL for its price; the sender is sent to their bank and comes back to this booking. */
@@ -454,9 +455,9 @@ export class IdentityController {
   /** One parcel the caller is a party to — the authenticated twin + status timeline (404 to a non-party). */
   @Roles('consumer')
   @Get('parcels/:id')
-  parcel(@Param('id') id: string, @Actor() actor: IntrospectionResult) {
+  parcel(@Param('id') id: string, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     const person = this.persons.requireByDid(actor.did!);
-    const view = this.parcels.consumerParcel(id, person);
+    const view = this.parcels.consumerParcel(id, person, sayWhyFor(req));
     // Their own door, paid first (2026-10-27): where it stands, beside the parcel it brings.
     const door = this.doors?.viewFor(person.personDid, id);
     // 2026-11-05 — the store an order came from, to its receiver: named on the rating card, linked to its public record,
@@ -515,9 +516,9 @@ export class IdentityController {
   /** The receiver attaches their own delivered-state photo (proof of what they received) — S23. */
   @Roles('consumer')
   @Post('parcels/:id/pod')
-  addPod(@Param('id') id: string, @Body() dto: PodDto, @Actor() actor: IntrospectionResult) {
+  addPod(@Param('id') id: string, @Body() dto: PodDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     const person = this.persons.requireByDid(actor.did!);
-    return this.parcels.attachPod(id, person, person.personDid, dto.photoRef);
+    return this.parcels.attachPod(id, person, person.personDid, dto.photoRef, sayWhyFor(req));
   }
 
   /**
@@ -535,22 +536,22 @@ export class IdentityController {
    */
   @Roles('consumer')
   @Post('parcels/:id/pickup-shop')
-  choosePickupShop(@Param('id') id: string, @Body() dto: PickupShopChoiceDto, @Actor() actor: IntrospectionResult) {
+  choosePickupShop(@Param('id') id: string, @Body() dto: PickupShopChoiceDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     const person = this.persons.requireByDid(actor.did!);
     this.parcels.requireReceiver(id, person);
     if (!this.shopChoices) throw refused('INVALID_STATE', said('refuse.identity.shopChoiceNotRunning'));
     this.shopChoices.choose(id, dto.shopDid);
-    return { parcel: this.parcels.consumerParcel(id, person) };
+    return { parcel: this.parcels.consumerParcel(id, person, sayWhyFor(req)) };
   }
 
   @Roles('consumer')
   @Post('parcels/:id/collection-response')
-  collectionResponse(@Param('id') id: string, @Body() dto: CollectionResponseDto, @Actor() actor: IntrospectionResult) {
+  collectionResponse(@Param('id') id: string, @Body() dto: CollectionResponseDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     const person = this.persons.requireByDid(actor.did!);
     this.parcels.requireReceiver(id, person);
     if (dto.choice === 'relinquish') this.refuseWhileUndoable(person.personDid, said('refuse.identity.undoWhatGiveUp'));
     const { outcome } = this.unclaimed.respond(id, dto.choice, dto.note);
-    return { outcome, parcel: this.parcels.consumerParcel(id, person) };
+    return { outcome, parcel: this.parcels.consumerParcel(id, person, sayWhyFor(req)) };
   }
 
   /**
@@ -620,9 +621,9 @@ export class IdentityController {
   /** The receiver files a delivery dispute (reason + photo) → routed to the vendor / sender + control tower. */
   @Roles('consumer')
   @Post('parcels/:id/dispute')
-  disputeParcel(@Param('id') id: string, @Body() dto: BuyerDisputeDto, @Actor() actor: IntrospectionResult) {
+  disputeParcel(@Param('id') id: string, @Body() dto: BuyerDisputeDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     const person = this.persons.requireByDid(actor.did!);
-    return this.parcels.buyerDispute(id, person, person.personDid, dto.reason, dto.photoRef);
+    return this.parcels.buyerDispute(id, person, person.personDid, dto.reason, dto.photoRef, sayWhyFor(req));
   }
 
   /**

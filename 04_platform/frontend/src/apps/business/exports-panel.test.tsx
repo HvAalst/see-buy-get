@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToString } from 'preact-render-to-string';
 import { t } from '../../shared/i18n';
 import { ExportPanel } from './screens/ExportsScreen';
-import { boxLine, boxTag, type ExportBoxClock, type ExportDetail } from './exports';
+import { boxLine, boxTag, dayWords, type ExportBoxClock, type ExportDetail } from './exports';
 import { sectionsFor } from './logic';
 import type { BusinessClient, BusinessView } from './api';
 
@@ -59,16 +59,16 @@ describe('the box’s clock on an export, in one line', () => {
   it('runs nothing before the empty is out, and counts to no date it was not given', () => {
     expect(boxLine(box(), t).text).toBe(t('business.exports.clock.unknown'));
     const noClaim = boxLine(box({ kind: 'detention', since: '2026-10-25T08:00:00.000Z', daysElapsed: 3 }), t);
-    expect(noClaim).toEqual({ tone: 'info', text: 'Outside the terminal (detention) since 25 Oct 2026: 3 days. Say how many free days the line gives, to count to a date.' });
+    expect(noClaim).toEqual({ tone: 'info', text: `Outside the terminal (detention) since ${dayWords('2026-10-25T08:00:00.000Z')}: 3 days. Say how many free days the line gives, to count to a date.` });
   });
 
   it('counts to the date from whose figure it is — and warns near it and past it', () => {
     const running = boxLine(box({ kind: 'detention', since: '2026-10-25T08:00:00.000Z', daysElapsed: 5, freeDays: 7, freeDaysBy: 'Wanjiku', dueAt: '2026-11-01T08:00:00.000Z', daysLeft: 2, dueSoon: true }), t);
-    expect(running).toEqual({ tone: 'warn', text: 'Outside the terminal (detention) since 25 Oct 2026: day 5 of the 7 free days Wanjiku gave. It must be inside the gate by 1 Nov 2026.' });
+    expect(running).toEqual({ tone: 'warn', text: `Outside the terminal (detention) since ${dayWords('2026-10-25T08:00:00.000Z')}: day 5 of the 7 free days Wanjiku gave. It must be inside the gate by ${dayWords('2026-11-01T08:00:00.000Z')}.` });
     const inside = boxLine(box({ kind: 'demurrage', since: '2026-11-01T08:00:00.000Z', daysElapsed: 1, freeDays: 4, freeDaysBy: 'Wanjiku', dueAt: '2026-11-05T08:00:00.000Z', daysLeft: 3 }), t);
-    expect(inside.text).toContain('It must be loaded on board by 5 Nov 2026.');
+    expect(inside.text).toContain(`It must be loaded on board by ${dayWords('2026-11-05T08:00:00.000Z')}.`);
     const over = boxLine(box({ kind: 'demurrage', since: '2026-11-01T08:00:00.000Z', freeDays: 4, dueAt: '2026-11-05T08:00:00.000Z', daysLeft: -2, overdue: true }), t);
-    expect(over).toEqual({ tone: 'warn', text: expect.stringContaining('ran out on 5 Nov 2026, 2 days ago') });
+    expect(over).toEqual({ tone: 'warn', text: expect.stringContaining(`ran out on ${dayWords('2026-11-05T08:00:00.000Z')}, 2 days ago`) });
     expect(boxLine(box({ kind: 'stopped', detentionDays: 4, demurrageDays: 1 }), t).text).toBe('Loaded on board: the box’s clock has stopped. It was 4 days outside the terminal and 1 day inside.');
     // Nothing in money, anywhere in the line.
     for (const text of [running.text, inside.text, over.text]) expect(text).not.toMatch(/KES|USD|\$|€|cost/);
@@ -102,14 +102,14 @@ describe('the export panel, from each side', () => {
 
   it('once an agent is appointed, says who and offers to end it — not a second appointment', () => {
     const html = render(detail({ agent: { entityId: 'ent_a', name: 'Pwani Clearing', appointedAt: '2026-10-28T09:00:00.000Z', appointedBy: 'Wanjiku' } }));
-    expect(html).toContain('Pwani Clearing is appointed, since 28 Oct 2026 (by Wanjiku)');
+    expect(html).toContain(`Pwani Clearing is appointed, since ${dayWords('2026-10-28T09:00:00.000Z')} (by Wanjiku)`);
     expect(html).toContain(t('business.exports.agent.end'));
     expect(html).not.toContain(t('business.exports.agent.choose'));
   });
 
   it('offers the agent only its word: open, accept, send back, and the entry — none of the exporter’s writing', () => {
     const html = render(detail({ you: 'agent', agent: { entityId: 'ent_a', name: 'Pwani Clearing', appointedAt: '2026-10-28T09:00:00.000Z', appointedBy: 'Wanjiku' } }));
-    expect(html).toContain('Thika Coffee appointed you as its clearing agent on 28 Oct 2026');
+    expect(html).toContain(`Thika Coffee appointed you as its clearing agent on ${dayWords('2026-10-28T09:00:00.000Z')}`);
     expect(html).toContain(t('business.exports.papers.open'));
     expect(html).toContain(t('business.exports.papers.accept'));
     expect(html).toContain(t('business.exports.papers.sendBackStart'));
@@ -182,7 +182,7 @@ describe('the agent’s fee, from each side', () => {
 
   it('agreed or paid: says who agreed, offers no second agreement and no new figure once paid', () => {
     const agreed = render(detail({ agent: appointed, fee: quote({ agreedAt: '2026-10-28T11:00:00.000Z', agreedBy: 'Wanjiku' }), feeState: 'accepted' }));
-    expect(agreed).toContain('Agreed by Wanjiku on 28 Oct 2026.');
+    expect(agreed).toContain(`Agreed by Wanjiku on ${dayWords('2026-10-28T09:00:00.000Z')}.`);
     expect(agreed).not.toContain(t('business.exports.fee.agree'));
     const paid = render(detail({ you: 'agent', agent: appointed, fee: quote({ status: 'paid', paidBy: 'Wanjiku', paidAt: '2026-10-29T08:00:00.000Z' }), feeState: 'paid' }));
     expect(paid).not.toContain(t('business.exports.fee.change'));
@@ -207,7 +207,7 @@ describe('the papers an export holds, on the panel', () => {
     for (const g of ['groupNeeded', 'groupAsked', 'groupKept'] as const) expect(html).toContain(t(`business.exports.papers.${g}`));
     expect(html.indexOf(t('business.exports.papers.groupNeeded'))).toBeLessThan(html.indexOf(t('business.exports.papers.groupAsked')));
     expect(html).toContain(t('business.exports.paper.phytosanitary_certificate'));
-    expect(html).toContain('Asked for by Juma Bakari on 28 Oct 2026');
+    expect(html).toContain(`Asked for by Juma Bakari on ${dayWords('2026-10-28T09:00:00.000Z')}`);
     // One asked for by name is said by its name.
     expect(html).toContain('Buyer’s purchase order');
     // Kept and not given is no gap.

@@ -100,5 +100,30 @@ export const EN_LINES = {
   'scanNote.inboundOrder': 'inbound · order {order}',
   'scanNote.peerSendCreated': 'peer send · drop off at {shop}',
 
+  // 2026-12-09 — the chain of hands: the note on each hand-over (parcel.service handTo, and the services that hand it one), kept
+  // as its phrase beside the English (CustodyLeg noteSaid; the owner: "go ahead with the weaknesses", C2).
+  'custodyNote.takenInAtCounter': 'taken in at the counter',
+  'custodyNote.handedToBus': 'handed to the bus · manifest {manifest}',
+  'custodyNote.arrivedAtCollectionPoint': 'arrived at the collection point',
+  'custodyNote.collectedInPerson': 'collected in person',
+  'custodyNote.collectedByProxy': 'collected by {name}, named by the receiver',
+  'custodyNote.packedAtStore': 'packed at the store',
+  'custodyNote.packedBySender': 'packed by the sender',
+  'custodyNote.droppedOffAtCounter': 'dropped off at the counter',
+  'custodyNote.handedInAtCounter': 'handed in at the counter',
+  'custodyNote.shelvedAtCollectionPoint': 'shelved at the collection point',
+  'custodyNote.handedToDoorDriver': 'handed to the driver of load {code}, for its own door',
+  'custodyNote.atItsDoor': 'at its own door',
+  'custodyNote.atItsDoorReceivedBy': 'at its own door, received by {name}',
+  'custodyNote.calledOffTurnedRound': 'called off by the store: turned round here — the goods of {parcel}',
+  'custodyNote.withdrawnTurnedRound': 'withdrawn here — the goods of {parcel}, going back to their sender',
+  'custodyNote.handedToLoadDriverAtHub': 'handed to the driver of load {code} at {hub}, by their pass',
+  'custodyNote.backAtStoreDoor': 'back at the store\'s door',
+  'custodyNote.backAtStoreDoorReceivedBy': 'back at the store\'s door, received by {name}',
+  'custodyNote.atSenderDoor': 'at its sender\'s own door',
+  'custodyNote.atSenderDoorReceivedBy': 'at its sender\'s own door, received by {name}',
+  'custodyNote.takenOverInBag': 'taken over in {bag} from {giver}, after {plate} broke down',
+  'custodyNote.takenOverLoose': 'taken over from {giver}, after {plate} broke down',
+
   'lines.byCompanyAdministrator': 'An administrator of your company',
 } as const;

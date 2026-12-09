@@ -38,7 +38,9 @@ import {
   mayTakeOff,
   needsRelatesTo,
   readinessCounts,
+  readinessLine,
   openWarnings,
+  paperDayOf,
   recordHands,
   recordLede,
   relatesToChoices,
@@ -301,7 +303,7 @@ function Readiness({ view }: { view: CompanyRecordView }) {
           <ul class="twr-checklist">
             {(readiness?.items ?? []).map((item) => (
               <li key={item.key} class={item.met ? 'is-met' : 'is-missing'}>
-                <Icon name={item.met ? 'check' : 'warning'} size={14} /> {item.label}
+                <Icon name={item.met ? 'check' : 'warning'} size={14} /> {readinessLine(item, t)}
               </li>
             ))}
           </ul>
@@ -314,7 +316,7 @@ function Readiness({ view }: { view: CompanyRecordView }) {
           <ul class="twr-checklist">
             {openWarnings(readiness).map((w) => (
               <li key={w.key} class="is-missing">
-                <Icon name="warning" size={14} /> {w.label}
+                <Icon name="warning" size={14} /> {readinessLine(w, t)}
               </li>
             ))}
           </ul>
@@ -1164,7 +1166,7 @@ function Lapses({ view }: { view: CompanyRecordView }) {
       <ul class="twr-checklist" style="margin:12px 0">
         {view.lapses.map((l, i) => (
           <li key={i} class="is-missing">
-            <Icon name="warning" size={14} /> {t('tower.company.lapse.line', { caps: t(CAPABILITY_LABEL[l.capability]), kind: kindLabel(l.source, l.kind), reference: l.reference, date: l.expiredAt })}
+            <Icon name="warning" size={14} /> {t('tower.company.lapse.line', { caps: t(CAPABILITY_LABEL[l.capability]), kind: kindLabel(l.source, l.kind), reference: l.reference, date: paperDayOf(l.expiredAt) })}
           </li>
         ))}
       </ul>

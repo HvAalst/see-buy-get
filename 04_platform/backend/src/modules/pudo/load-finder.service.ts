@@ -117,7 +117,7 @@ export class LoadFinderService {
     if (actor?.role === 'operator') return true;
     if (actor?.role === 'agent' && actor.did) return p.originAgentDid === actor.did || p.destAgentDid === actor.did;
     if (actor?.role === 'mdp' && actor.did) {
-      const hub = this.mdps?.list().find((m) => m.did === actor.did)?.mdpId;
+      const hub = this.mdps?.byDid(actor.did)?.mdpId;
       if (!hub) return false;
       return p.atMdpId === hub || (p.status === 'Created' && p.handInMdpId === hub);
     }

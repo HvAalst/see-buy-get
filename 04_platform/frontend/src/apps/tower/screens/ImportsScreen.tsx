@@ -27,6 +27,7 @@ import { ConsoleSelect } from '../ConsoleSelect';
 import { DOCUMENT_KINDS, DOCUMENT_LABEL, shortFingerprint, type CompanyDocument } from '../company';
 import {
   boxBasis,
+  claimLine,
   EMPTY_FEE_FORM,
   EMPTY_IMPORT_FORM,
   EMPTY_ROAD_FORM,
@@ -1662,7 +1663,7 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
                 {detail.box.freeDays.length > 0 ? (
                   <p class="cons__lede">
                     {detail.box.freeDays
-                      .map((c) => t('tower.imports.clockClaim', { kind: c.kind, n: c.days, by: quoteWho(c.by, c.byStaff, t), d: c.at.slice(0, 10) }))
+                      .map((c) => claimLine(c, quoteWho(c.by, c.byStaff, t), t))
                       .join(' · ')}
                   </p>
                 ) : null}

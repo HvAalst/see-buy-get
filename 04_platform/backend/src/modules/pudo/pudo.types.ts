@@ -235,6 +235,12 @@ export class ParcelLoss {
   foundAt?: string;
   /** Where it turned up and in whose hands, as staff were told. */
   foundNote?: string;
+  /**
+   * 2026-12-09 — `foundNote` as its phrase where the server wrote it (found in a bag, by its scan), so each reader is told it in
+   * their language (lost-shown: foundNoteOf); `foundNote` stays its English. Words staff typed have none and show as written.
+   * Never sent (the owner: "go ahead with the weaknesses", C2).
+   */
+  @ApiHideProperty() foundNoteSaid?: Said;
 }
 
 /**
@@ -492,6 +498,12 @@ export class CustodyLeg {
   from: string;
   to?: string;
   note?: string;
+  /**
+   * 2026-12-09 — the note as its phrase, so a reader is told it in their language (load-shown.ts legNoteOf); `note` stays its
+   * English, word for word what the server wrote before — what the damage claim report keeps, fingerprinted. A hand-over written
+   * before this has none. Never sent (the owner: "go ahead with the weaknesses", C2).
+   */
+  @ApiHideProperty() noteSaid?: Said;
   /** Round 23 — when SeeBuyGet heard of this hand-over, where later than `from`: it was done with no signal, dated by the phone. */
   receivedAt?: string;
 }

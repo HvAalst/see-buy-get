@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { h } from 'preact';
 import { renderToString } from 'preact-render-to-string';
-import { setLocale, t, wordsOf, wordsReady } from '../../shared/i18n';
+import { readerLocale, setLocale, t, wordsOf, wordsReady } from '../../shared/i18n';
 import { quoteWho, type QuoteView } from '../../shared/quote';
 import { QuotePanel } from './screens/QuotePanel';
 import {
@@ -30,6 +30,7 @@ import {
   roadBlocker,
   slugOf,
   boxBasis,
+  claimLine,
   type ContainerBoxView,
   type ImportDetailView,
   type ImportRow,
@@ -357,5 +358,36 @@ describe('the box clock, said in the reader’s language', () => {
     const said = boxBasis(running, t);
     expect(said).toMatch(/^Detention tangu .+: siku ya 3 kati ya siku 7 za bure ambazo Amina anasema/);
     expect(said).not.toMatch(/free days/);
+  });
+});
+
+/*
+ * 2026-12-09 — EVERY CLAIM OF FREE DAYS IN THE READER'S LANGUAGE (C2): which clock in the words the form chose it by, and the
+ * day as the reader's locale writes it — never the code "detention" and an ISO date.
+ */
+describe('a claim of free days, in the reader’s language', () => {
+  afterEach(() => setLocale('en'));
+  const claim = { kind: 'demurrage' as const, days: 14, at: '2026-11-03T23:30:00Z' };
+
+  it('names the clock in its words and writes the day the reader’s way, the day UTC has', () => {
+    const said = claimLine(claim, 'Amina', t);
+    expect(said).toBe(t('tower.imports.clockClaim', { kind: t('tower.imports.freeDays.demurrage'), n: 14, by: 'Amina', d: new Date(claim.at).toLocaleDateString(readerLocale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) }));
+    expect(said).not.toMatch(/^demurrage:/);
+    expect(said).not.toContain('2026-11-03');
+    expect(claimLine({ ...claim, kind: 'detention' }, 'Amina', t)).toMatch(new RegExp(`^${t('tower.imports.freeDays.detention')}: 14 days`));
+  });
+
+  it('the screen says each claim through claimLine, never the kind as it came', () => {
+    const screen = readFileSync('src/apps/tower/screens/ImportsScreen.tsx', 'utf8');
+    expect(screen).toContain('claimLine(c, quoteWho(c.by, c.byStaff, t), t)');
+    expect(screen).not.toMatch(/kind: c\.kind, n: c\.days/);
+  });
+
+  it('said in Swahili, with the month in Swahili', async () => {
+    wordsOf('tower-business');
+    setLocale('sw');
+    await wordsReady('sw');
+    const said = claimLine(claim, 'Amina', t);
+    expect(said).toMatch(/^Demurrage — likiwa ndani ya terminali: siku 14, imesemwa na Amina tarehe 3 Nov 2026$/);
   });
 });

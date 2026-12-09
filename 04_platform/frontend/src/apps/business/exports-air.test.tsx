@@ -3,7 +3,7 @@ import { renderToString } from 'preact-render-to-string';
 import { t } from '../../shared/i18n';
 import { ExportPanel } from './screens/ExportsScreen';
 import { awbState } from './screens/ExportByAir';
-import { timingLine, type ExportDetail } from './exports';
+import { timingLine, utcWords, type ExportDetail } from './exports';
 import { exportJourney } from '../tower/screens/JourneyStrip';
 import type { BusinessClient, BusinessView } from './api';
 
@@ -78,10 +78,10 @@ describe('an export by air, on the screen', () => {
 
   it('says the leave-by with its working, and the journey road → air', () => {
     const d = detail();
-    expect(timingLine(d, t)).toBe('To be at JKIA cargo terminal before the airline’s latest acceptance time, 2 Nov 2026 17:00 UTC, the load must leave Naivasha pack house by 2 Nov 2026 10:30 UTC — 104 km: 2.5 h on the road, 1 h at the terminal before that time and 3 h for the plant-health inspection at the airport.');
+    expect(timingLine(d, t)).toBe(`To be at JKIA cargo terminal before the airline’s latest acceptance time, ${utcWords('2026-11-02T17:00:00.000Z')}, the load must leave Naivasha pack house by ${utcWords('2026-11-02T10:30:00.000Z')} — 104 km: 2.5 h on the road, 1 h at the terminal before that time and 3 h for the plant-health inspection at the airport.`);
     const noInspection = detail(air({ inspectionAtAirport: undefined }), { timing: { ...d.timing, air: { driveHours: 2.5, bufferHours: 1, inspectionHours: 0 } } });
     expect(timingLine(noInspection, t)).not.toContain('plant-health');
-    expect(timingLine(detail(air(), { timing: { ...d.timing, state: 'missed' } }), t)).toBe('The airline’s latest acceptance time at JKIA cargo terminal passed at 2 Nov 2026 17:00 UTC without the cargo. Ask Pwani Forwarders for the next flight.');
+    expect(timingLine(detail(air(), { timing: { ...d.timing, state: 'missed' } }), t)).toBe(`The airline’s latest acceptance time at JKIA cargo terminal passed at ${utcWords('2026-11-02T17:00:00.000Z')} without the cargo. Ask Pwani Forwarders for the next flight.`);
     const legs = exportJourney(d, t);
     expect(legs.map((l) => l.mode)).toEqual(['road', 'air']);
     expect(legs[1]).toMatchObject({ from: 'NBO', to: 'AMS', doc: 'Air waybill 706-12345675', state: 'Booked' });

@@ -109,7 +109,7 @@ export class SecurityDeclarationController {
     if (!did) throw refused('FORBIDDEN', said('refuse.securityDeclarationDoor.aSecurityDeclarationIsSigned'));
     if (actor.role === 'agent') return { kind: 'shop', did, name: this.agents.get(did).shopName };
     if (actor.role === 'mdp') {
-      const hub = this.mdps.list().find((m) => m.did === did);
+      const hub = this.mdps.byDid(did);
       if (!hub) throw refused('NOT_FOUND', said('refuse.securityDeclarationDoor.noSuchHub'));
       return { kind: 'hub', did, name: hub.name };
     }

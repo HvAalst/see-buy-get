@@ -98,6 +98,8 @@ export class PriceCardService {
           key: 'warn:price_card',
           met,
           label: `${fixed ? 'A fixed card' : 'A zones card'} approved on the Prices screen — the country prices by ${fixed ? 'a fixed card' : 'factors'}: until one is, its parcels are priced by distance on the direct route`,
+          // 2026-12-09 — which card, as a code, so the console says it in its reader's language (C2).
+          vars: { kind: fixed ? 'fixed' : 'zones' },
         },
       ];
     });

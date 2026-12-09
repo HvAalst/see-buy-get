@@ -2,7 +2,7 @@ import { unnamed } from './driver-shown';
 import { staffUnnamed } from './hub-floor-shown';
 import type { PostedFreightRow } from './dispatch.types';
 import type { PartnerStatementView } from './partner-statement.service';
-import type { Corridor, ParcelScan } from './pudo.types';
+import type { Corridor, CustodyLeg, ParcelLoss, ParcelScan } from './pudo.types';
 import { inEnglish, type SayWhy } from './notice-words/refuse';
 
 /**
@@ -59,6 +59,19 @@ export function scanShown(s: ParcelScan, say: SayWhy = inEnglish): ScanShown {
  */
 export function scanNoteOf(s: Pick<ParcelScan, 'note' | 'noteSaid'>, say: SayWhy = inEnglish): string | undefined {
   return s.noteSaid ? say(s.noteSaid) : s.note;
+}
+
+/**
+ * 2026-12-09 — A HAND-OVER'S NOTE, AND WHERE A LOST PARCEL TURNED UP, IN THE READER'S LANGUAGE (C2): the phrase where the server
+ * kept one beside its English (CustodyLeg noteSaid, ParcelLoss foundNoteSaid); else the words as written — a hand-over or a find
+ * kept before, or words staff typed. The phrase itself never leaves the server.
+ */
+export function legNoteOf(leg: Pick<CustodyLeg, 'note' | 'noteSaid'>, say: SayWhy = inEnglish): string | undefined {
+  return leg.noteSaid ? say(leg.noteSaid) : leg.note;
+}
+
+export function foundNoteOf(lost: Pick<ParcelLoss, 'foundNote' | 'foundNoteSaid'>, say: SayWhy = inEnglish): string | undefined {
+  return lost.foundNoteSaid ? say(lost.foundNoteSaid) : lost.foundNote;
 }
 
 /** A step whole, as staff read it, with its note said to the reader. */

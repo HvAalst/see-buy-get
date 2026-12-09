@@ -501,7 +501,8 @@ export class VehicleBreakdownService {
     const goods = loads.filter((l) => ROAD_GOODS.has(l.kind));
     if (!goods.length || !this.totes || !this.parcels) return;
     const giverDid = b.driverDid!;
-    const giver = b.driverName ?? 'the driver';
+    // 2026-12-09 — the chain's note as phrases beside the English, so a reader is told it in their language (C2).
+    const giver = b.driverName ?? said('scanNote.theDriver');
     const badgeId = this.drivers.get(takerDid).badgeId;
     const at = new Date(now).toISOString();
     const codes = new Set(goods.filter((l) => l.kind === 'bag').map((l) => l.id));
@@ -510,10 +511,10 @@ export class VehicleBreakdownService {
       const part = owed ? { driverDid: giverDid, amount: owed.amount, leftKm: owed.leftKm, at, breakdownId: b.breakdownId, basis: owed.basis } : undefined;
       this.totes.takeOver(tote.code, takerDid, badgeId, part);
       if (part && part.amount > 0) this.gate?.driverPayout(giverDid, part.amount);
-      this.parcels.takenOverOnTheRoad(tote.parcels, { driverDid: takerDid }, `taken over in ${tote.code} from ${giver}, after ${v.plate} broke down`);
+      this.parcels.takenOverOnTheRoad(tote.parcels, { driverDid: takerDid }, said('custodyNote.takenOverInBag', { bag: tote.code, giver, plate: v.plate }));
     }
     const loose = goods.filter((l) => l.kind === 'parcel').map((l) => l.id);
-    if (loose.length) this.parcels.takenOverOnTheRoad(loose, { driverDid: takerDid, ...(badgeId ? { badgeId } : {}) }, `taken over from ${giver}, after ${v.plate} broke down`);
+    if (loose.length) this.parcels.takenOverOnTheRoad(loose, { driverDid: takerDid, ...(badgeId ? { badgeId } : {}) }, said('custodyNote.takenOverLoose', { giver, plate: v.plate }));
   }
 
   /**

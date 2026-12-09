@@ -170,7 +170,7 @@ export class PartnerLedgerController {
   private payeeIdsOf(actor: IntrospectionResult | undefined): string[] {
     if (actor?.role === 'agent' && actor.did) return [actor.did];
     if (actor?.role === 'mdp' && actor.did) {
-      const hub = this.mdps.list().find((m) => m.did === actor.did);
+      const hub = this.mdps.byDid(actor.did);
       return hub ? [hub.mdpId] : [];
     }
     if (actor?.role === 'driver' && actor.did) {

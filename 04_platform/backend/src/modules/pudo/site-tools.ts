@@ -2,7 +2,7 @@ import type { Equipment } from './cargo.types';
 import { MAX_PARCEL_KG } from './pudo.config';
 import { PAPER_DUE_DAYS, paperDay, paperLapsesAt } from './papers';
 import { refused } from './notice-words/refuse';
-import { said } from './notice-words/say';
+import { day as shownOn, noticeOf, said } from './notice-words/say';
 import { ruleAsked, type NationalRuleId } from '../../foundation/national-rules/national-rules';
 
 /**
@@ -184,12 +184,23 @@ export function assertSiteTakes(site: { name: string; kind: 'shop' | 'hub' }, li
   throw refused('SITE_TOO_SMALL', said(site.kind === 'shop' ? 'refuse.siteTools.takesParcelsUpToKgShop' : 'refuse.siteTools.takesParcelsUpToKgRoute', { name: site.name, maxKg: limits.maxKg, why, kg }), { kg, maxKg: limits.maxKg, site: site.name });
 }
 
-/** What a site is told about its scale's stamp, short because it is read on a lock screen. */
-export function stampNotice(s: ScaleStanding): { title: string; body: string } {
-  const day = s.stampedUntil ? paperDay(s.stampedUntil) : '';
-  if (s.state === 'lapsed') return { title: 'Your scale’s stamp has run out', body: `It ran to ${day}. Until it is stamped again and the new date recorded under Tools, the weights you take are the sender’s word, not a price.` };
+/**
+ * What a site is told about its scale's stamp, short because it is read on a lock screen: as phrases, so each reader is told it
+ * in their language (2026-12-09, the owner: "go ahead with the weaknesses", C2), with its English worked out (`title`, `body`).
+ * The one wording: the papers watch sends exactly this.
+ */
+export function stampNotice(s: ScaleStanding): ReturnType<typeof noticeOf> {
+  const day = s.stampedUntil ? stampDayShown(s.stampedUntil) : '';
+  if (s.state === 'lapsed') return noticeOf(said('papersWatch.stamp.lapsedTitle'), said('papersWatch.stamp.lapsedBody', { day }));
   const left = s.daysLeft ?? 1;
-  return { title: `Your scale’s stamp runs out in ${left} day${left === 1 ? '' : 's'}`, body: `It runs to ${day}. Have it stamped by the county inspector and record the new date and certificate under Tools: after that day your weights stop setting the price.` };
+  return noticeOf(said('papersWatch.stamp.dueTitle', { left }), said('papersWatch.stamp.dueBody', { day }));
+}
+
+/** The stamp's last day, as paperDay says it in English, with the day itself so each language writes it its own way. */
+function stampDayShown(until: string) {
+  const t = paperLapsesAt(until) - 86_400_000;
+  // An unreadable date lapses at infinity, not NaN: written as given, never a thrown RangeError.
+  return Number.isFinite(t) ? shownOn(paperDay(until), new Date(t).toISOString().slice(0, 10)) : paperDay(until);
 }
 
 /** What a shop's public card says of its tools (T3, T4): its heaviest parcel, pallets, a scale whose weight counts, labels. */

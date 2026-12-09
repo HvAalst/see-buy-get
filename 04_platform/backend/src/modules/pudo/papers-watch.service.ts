@@ -14,7 +14,7 @@ import { AgentService } from './agent.service';
 import { LICENCE_GRACE_DAYS, shopLicenceStanding, type ShopLicenceStanding } from './shop-licence';
 import type { Agent } from './pudo.types';
 import { MdpService } from './mdp.service';
-import { scaleStanding, type ScaleStanding, type SiteTools } from './site-tools';
+import { scaleStanding, stampNotice, type SiteTools } from './site-tools';
 
 const SWEEP_MS = 6 * 60 * 60 * 1000;
 
@@ -245,13 +245,8 @@ function paperLowerSaid(kind: PaperStatus['kind']) {
 /** offRoadLine said in the reader's language: "Insurance lapsed 3 Sep 2026" (papers.ts offRoadLineSaid). */
 const offRoadSaid = offRoadLineSaid;
 
-/** What a site is told about its scale's stamp (the same words as site-tools' stampNotice), as phrases. */
-function stampNoticeOf(s: ScaleStanding): ReturnType<typeof noticeOf> {
-  const shown = s.stampedUntil ? shownDay(s.stampedUntil) : '';
-  if (s.state === 'lapsed') return noticeOf(said('papersWatch.stamp.lapsedTitle'), said('papersWatch.stamp.lapsedBody', { day: shown }));
-  const left = s.daysLeft ?? 1;
-  return noticeOf(said('papersWatch.stamp.dueTitle', { left }), said('papersWatch.stamp.dueBody', { day: shown }));
-}
+/** What a site is told about its scale's stamp: site-tools' stampNotice, as phrases (one wording, 2026-12-09). */
+const stampNoticeOf = stampNotice;
 const worst = (papers: PaperStatus[]): number => Math.min(...papers.map((p) => RANK[p.state]), RANK.ok);
 
 /**

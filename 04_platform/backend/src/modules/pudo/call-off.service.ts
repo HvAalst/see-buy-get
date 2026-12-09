@@ -228,7 +228,7 @@ export class CallOffService implements OnModuleInit {
     // 2026-12-04 — the hub is where the pass was shown, should its fifth wrong code give the driver a new one; a wrong code is
     // counted as the person's on its floor who typed it (`by`).
     const { load, driverDid } = this.dispatch.handBringsBack(p.returnLoad.freightId, mdpId, badgeId, byName, now, { did: hub.did, name: hub.name, ...(by ? { by } : {}) });
-    this.parcels.handOnHome(parcelId, { kind: 'driver', id: driverDid }, `handed to the driver of load ${load.code} at ${hub.name}, by their pass`, new Date(now).toISOString());
+    this.parcels.handOnHome(parcelId, { kind: 'driver', id: driverDid }, said('custodyNote.handedToLoadDriverAtHub', { code: load.code, hub: hub.name }), new Date(now).toISOString());
     return this.handoversAt(mdpId);
   }
 
@@ -422,15 +422,16 @@ export class CallOffService implements OnModuleInit {
     try {
       const f = this.dispatch?.requireFreightPublic(freightId);
       if (!f?.bringsBack) return;
-      const signed = f.proofOfDelivery?.receiverName ? `, received by ${f.proofOfDelivery.receiverName}` : '';
+      // 2026-12-09 — said as phrases beside the English, so a reader is told it in their language (C2).
+      const name = f.proofOfDelivery?.receiverName;
       const at = f.deliveredAt ?? new Date().toISOString();
       if (f.shipperDid && this.vendors.has(f.shipperDid)) {
-        this.parcels.handOnHome(f.bringsBack.parcelId, { kind: 'sender', id: f.shipperDid }, `back at the store's door${signed}`, at);
+        this.parcels.handOnHome(f.bringsBack.parcelId, { kind: 'sender', id: f.shipperDid }, name ? said('custodyNote.backAtStoreDoorReceivedBy', { name }) : said('custodyNote.backAtStoreDoor'), at);
         return;
       }
       // A person's own door, paid first (2026-10-27): the goods end in their hands — known by the number, as at a counter.
       const p = this.parcels.get(f.bringsBack.parcelId);
-      this.parcels.handOnHome(p.parcelId, { kind: 'receiver', id: p.receiverPhoneHash ?? 'receiver' }, `at its sender's own door${signed}`, at);
+      this.parcels.handOnHome(p.parcelId, { kind: 'receiver', id: p.receiverPhoneHash ?? 'receiver' }, name ? said('custodyNote.atSenderDoorReceivedBy', { name }) : said('custodyNote.atSenderDoor'), at);
     } catch (err) {
       this.logger.warn(`home leg of load ${freightId} not written: ${(err as Error).message}`);
     }

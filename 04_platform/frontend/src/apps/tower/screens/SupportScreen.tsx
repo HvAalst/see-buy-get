@@ -3,6 +3,7 @@ import { Icon, refusalSentence } from '../../../shared/ui';
 import { formatMoney, useT, readerLocale } from '../../../shared/i18n';
 import type { LoadFound } from '../../../shared/loadFinder';
 import { isLoadLabel, ssccOfScan } from '../../../shared/scan';
+import { loadStatusWord, parcelStatusWord } from '../network';
 import { ConsignmentNoteCard } from './ConsignmentNoteCard';
 import { TrailPanel } from './TrailPanel';
 import { WayPanel } from './WayPanel';
@@ -77,7 +78,7 @@ export function SupportScreen({ state, actions }: { state: TowerState; actions: 
         <section class="cons__panel">
           <div class="cons__panelhead">
             <span class="cons__panelt">{load.package && load.packages ? t('common.loadScan.package', { no: load.package, of: load.packages, code: load.code }) : t('common.loadScan.load', { code: load.code })}</span>
-            <span class="ctag ctag--info">{load.status.replace(/_/g, ' ')}</span>
+            <span class="ctag ctag--info">{loadStatusWord(load.status, t)}</span>
           </div>
           <p class="crow__sub">{t('common.loadScan.what', { description: load.description, from: load.pickupLabel, to: load.destLabel })}</p>
           {load.sscc ? <p class="chint mono-t">SSCC {load.sscc}</p> : null}
@@ -105,7 +106,7 @@ export function SupportScreen({ state, actions }: { state: TowerState; actions: 
             <div class="cons__panelhead">
               <span class="cons__panelt">{p.parcelId}</span>
               <span class="ctbl__sub">
-                <span class="ctag ctag--info">{String(p.status).replace(/_/g, ' ')}</span> {p.size ?? '—'} · {p.origin ?? '—'} → {p.destination ?? '—'}
+                <span class="ctag ctag--info">{parcelStatusWord(String(p.status), t)}</span> {p.size ?? '—'} · {p.origin ?? '—'} → {p.destination ?? '—'}
                 {/* WHOSE PROMISE. An operator answering the phone about a parcel has to know whether this
                     is ours to answer for or a carrier's — it decides what they may offer the person on
                     the line. Absent on parcels taken in before the question was asked. */}
@@ -172,7 +173,7 @@ export function SupportScreen({ state, actions }: { state: TowerState; actions: 
                 <tbody>
                   {(p.scans ?? []).map((s, i) => (
                     <tr key={`${s.at}-${i}`}>
-                      <td class="ctbl__strong">{String(s.status).replace(/_/g, ' ')}</td>
+                      <td class="ctbl__strong">{parcelStatusWord(String(s.status), t)}</td>
                       <td class="ctbl__sub">{s.note || '—'}</td>
                       <td class="ctbl__sub">
                         {new Date(s.at).toLocaleString(readerLocale())}

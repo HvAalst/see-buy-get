@@ -64,7 +64,8 @@ describe('a store parcel found by its SSCC (round 32)', () => {
         throw new GlosError('NOT_FOUND', 'No such parcel');
       },
     } as unknown as ParcelService;
-    const mdps = { list: () => [{ mdpId: 'mdp_1', did: 'did:hub:1' }, { mdpId: 'mdp_2', did: 'did:hub:2' }] } as unknown as MdpService;
+    const hubs = [{ mdpId: 'mdp_1', did: 'did:hub:1' }, { mdpId: 'mdp_2', did: 'did:hub:2' }];
+    const mdps = { list: () => hubs, byDid: (did: string) => hubs.find((m) => m.did === did) } as unknown as MdpService;
     return new LoadFinderService(codes, {} as DispatchService, {} as ConsignmentNoteService, parcels, mdps);
   };
 
@@ -90,7 +91,8 @@ describe('a store parcel found by its SSCC (round 32)', () => {
     const finderOf = (p: Record<string, string>) => {
       const codes = { parcelOfSscc: (s: string) => (s === SSCC ? p.parcelId : undefined), packageOf: () => undefined } as unknown as ShipperCodesService;
       const parcels = { get: () => p } as unknown as ParcelService;
-      const mdps = { list: () => [{ mdpId: 'mdp_1', did: 'did:hub:1' }, { mdpId: 'mdp_2', did: 'did:hub:2' }] } as unknown as MdpService;
+      const hubs = [{ mdpId: 'mdp_1', did: 'did:hub:1' }, { mdpId: 'mdp_2', did: 'did:hub:2' }];
+      const mdps = { list: () => hubs, byDid: (did: string) => hubs.find((m) => m.did === did) } as unknown as MdpService;
       return new LoadFinderService(codes, {} as DispatchService, {} as ConsignmentNoteService, parcels, mdps);
     };
     expect(finderOf(handIn).findParcel(SSCC, as('did:hub:1', 'mdp'))).toEqual({ parcelId: 'PUD-HB01', sscc: SSCC, status: 'Created' });

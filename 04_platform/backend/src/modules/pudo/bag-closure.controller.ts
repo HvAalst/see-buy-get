@@ -32,7 +32,7 @@ export class BagClosureController {
     if (!actor?.did) throw refused('UNAUTHORIZED', said('refuse.bagClosureDoor.signInAtTheShop'));
     const closure = { seal: dto.seal, photoRef: dto.photoRef };
     if (actor.role === 'mdp') {
-      const hub = this.mdps.list().find((m) => m.did === actor.did);
+      const hub = this.mdps.byDid(actor.did);
       if (!hub) throw refused('FORBIDDEN', said('refuse.bagClosureDoor.onlyTheHubCanDo'));
       return this.mdps.closeBag(code, { mdpId: hub.mdpId }, actor.actorName, closure, dto.observedAt);
     }

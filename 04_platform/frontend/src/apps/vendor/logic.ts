@@ -114,6 +114,17 @@ export function orderStatus(status: ParcelStatus, t: Translate): StatusPresentat
   }
 }
 
+const ORDER_STATUSES: readonly string[] = ['Created', 'At_PUDO', 'On_Bus', 'At_MDP', 'Ready_For_Pickup', 'Unclaimed', 'Delivered', 'Disputed', 'Voided', 'Returned', 'Lost'] satisfies readonly ParcelStatus[];
+
+/**
+ * 2026-12-09 — ONE STEP OF AN ORDER'S JOURNEY, in the store's words (C2): the same word as the order's own status, the first
+ * step (the server writes it CREATED) as "Created"; a code this build has never heard of as it came, so it is still seen.
+ */
+export function stepWord(status: string, t: Translate): string {
+  if (status === 'CREATED') return t('vendor.status.created');
+  return ORDER_STATUSES.includes(status) ? orderStatus(status as ParcelStatus, t).word : String(status).replace(/_/g, ' ');
+}
+
 export function paidWord(paidStatus: string, t: Translate): { word: string; tone: 'ok' | 'warn' } {
   return paidStatus === 'ParcelPaid' ? { word: t('vendor.paid.paid'), tone: 'ok' } : { word: t('vendor.paid.unpaid'), tone: 'warn' };
 }

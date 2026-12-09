@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { catalogueEntry } from '../countries/catalogue';
 import { appsSpeak, languageName, mainLanguageOf } from '../countries/app-languages';
 import { CompanyDocumentService } from './company-documents.service';
@@ -21,6 +21,13 @@ export class ReadinessItem {
   @ApiProperty() met: boolean;
   /** The English sentence, for a reader without a translation. */
   @ApiProperty() label: string;
+  /**
+   * 2026-12-09 — what the sentence names, as codes and figures, so a screen says it in its reader's language from the key
+   * (the console's tower.company.ready.* words): a currency, a country, a figure, a kind. `label` stays the English, for a
+   * program reading the API and for an item a screen has no words for.
+   */
+  @ApiPropertyOptional({ type: 'object', additionalProperties: true, example: { currency: 'KES', country: 'KE', ceiling: 1.5 } })
+  vars?: Record<string, string | number>;
 }
 
 export class CompanyReadiness {
@@ -64,7 +71,7 @@ export class CompanyReadinessService {
     const entity = this.entities.get(entityId);
     const record = this.entities.recordOf(entityId);
     const items: ReadinessItem[] = [];
-    const add = (key: string, met: boolean, label: string) => items.push({ key, met, label });
+    const add = (key: string, met: boolean, label: string, vars?: Record<string, string | number>) => items.push({ key, met, label, ...(vars ? { vars } : {}) });
     const verified = (kind: string, relatesTo?: string) => this.documents.isVerified(entityId, kind, relatesTo);
     const isSister = entity.kind === 'sister';
 
@@ -78,7 +85,7 @@ export class CompanyReadinessService {
     add('beneficial_owners', record.beneficialOwners.length > 0, 'Who owns the company');
     add('tax_registration', record.taxRegistrations.length > 0, 'At least one tax registration number');
     if (isSister) {
-      add('bank_account', record.bankAccounts.some((b) => b.currency === entity.currency), `A bank account in ${entity.currency ?? 'the company’s currency'}, so suppliers can be paid`);
+      add('bank_account', record.bankAccounts.some((b) => b.currency === entity.currency), `A bank account in ${entity.currency ?? 'the company’s currency'}, so suppliers can be paid`, entity.currency ? { currency: entity.currency } : undefined);
     }
 
     add('doc:certificate_of_incorporation', verified('certificate_of_incorporation'), 'The certificate of incorporation, verified by a second person');
@@ -99,13 +106,16 @@ export class CompanyReadinessService {
     const language = isSister ? mainLanguageOf(entity.jurisdiction) : undefined;
     if (language && language !== 'en') {
       const country = catalogueEntry(entity.jurisdiction)?.name ?? entity.jurisdiction ?? 'its country';
-      add(`language:${language}`, appsSpeak(language), `The apps written in ${languageName(language)}, the main language of ${country}: every screen, so people there use SeeBuyGet in their own language`);
+      add(`language:${language}`, appsSpeak(language), `The apps written in ${languageName(language)}, the main language of ${country}: every screen, so people there use SeeBuyGet in their own language`, entity.jurisdiction ? { language, country: entity.jurisdiction } : { language });
     }
 
     // CA8 — what the country itself requires of anybody operating there.
     for (const obligation of catalogueEntry(entity.jurisdiction)?.obligations ?? []) {
       const met = record.obligations.some((o) => o.key === obligation.key && o.reference) && verified('obligation_registration', obligation.key);
-      add(`obligation:${obligation.key}`, met, `${obligation.name}${obligation.authority ? ` (${obligation.authority})` : ''}: registered, and its paper verified by a second person`);
+      add(`obligation:${obligation.key}`, met, `${obligation.name}${obligation.authority ? ` (${obligation.authority})` : ''}: registered, and its paper verified by a second person`, {
+        name: obligation.name,
+        ...(obligation.authority ? { authority: obligation.authority } : {}),
+      });
     }
 
     for (const check of this.others) items.push(...check(entity));
@@ -120,6 +130,7 @@ export class CompanyReadinessService {
         key: 'warn:hub_list_figures',
         met: own('mdpSortFee') && own('mdpPassOnFee'),
         label: `A hub's list figures — its fee for each parcel sorted and for each bag passed on — set in ${entity.currency ?? 'the company’s money'} on Rates & tax: a hub's own fees are capped at ${this.entities.hubFeeCeilingFor(entityId)} times them, so the network's starting figures send every real fee to staff for approval`,
+        vars: { ceiling: this.entities.hubFeeCeilingFor(entityId), ...(entity.currency ? { currency: entity.currency } : {}) },
       });
     }
     for (const check of this.warns) warnings.push(...check(entity));

@@ -50,7 +50,7 @@ describe('whoever holds a bag hears when five wrong check codes close typing its
       { get: () => { throw new Error('no agents here'); }, find: (did: string) => (did === SHOP ? { did: SHOP, shopName: 'Kilima Shop' } : undefined), unfinished: () => [] } as unknown as AgentService,
       { list: () => [], overHours: () => false } as unknown as FleetService,
       totes,
-      { find: (id: string) => (id === 'mdp_told' ? { mdpId: 'mdp_told', did: HUB, name: 'Told Hub' } : undefined), list: () => [{ mdpId: 'mdp_told', did: HUB, name: 'Told Hub' }] } as unknown as MdpService,
+      { find: (id: string) => (id === 'mdp_told' ? { mdpId: 'mdp_told', did: HUB, name: 'Told Hub' } : undefined), list: () => [{ mdpId: 'mdp_told', did: HUB, name: 'Told Hub' }], byDid: (did: string) => (did === HUB ? { mdpId: 'mdp_told', did: HUB, name: 'Told Hub' } : undefined) } as unknown as MdpService,
       { freightCarryableByDriver: () => true, worksNear: () => true, pickupPlace: () => null, offerNear: () => null, activeOffersFor: () => [] } as unknown as DispatchService,
       { sweep: () => [] } as unknown as UnclaimedService,
       {

@@ -148,7 +148,9 @@ describe('a lost parcel, over the wire', () => {
   it('is not handed out or shelved at a counter while lost, and is found by a bag scan that has it', async () => {
     const shop = await aShop();
     const parcels = app.get(ParcelService);
-    const parcelId = await aParcelTakenIn(shop, `+2547${digits()}6`);
+    const senderPhone = `+2547${digits()}6`;
+    const sender = await aPerson(senderPhone);
+    const parcelId = await aParcelTakenIn(shop, senderPhone);
     // On a bus when it went quiet.
     parcels.get(parcelId).status = 'On_Bus';
     quietForAWeek(parcelId);
@@ -163,5 +165,17 @@ describe('a lost parcel, over the wire', () => {
     parcels.setTransit(parcelId, 'At_MDP', 'Hub One', 'bag dropped');
     const after = parcels.get(parcelId);
     expect([after.status, after.lost?.foundNote]).toEqual(['At_MDP', 'scanned in a bag (at a hub)']);
+
+    // 2026-12-09 — the chain and where it turned up keep their phrase beside the English, and each reader is told it in
+    // their own language; the English stays word for word what it was (C2).
+    expect(after.custody?.[0]).toMatchObject({ note: 'taken in at the counter', noteSaid: { key: 'custodyNote.takenInAtCounter' } });
+    expect(after.lost?.foundNoteSaid).toEqual({ key: 'scanNote.foundInBagAtHub' });
+    const lostList = (await http().get('/v1/sbg/lost-parcels').set(operator).set('x-sbg-lang', 'sw').expect(200)).body as Array<{ parcelId: string; foundNote?: string }>;
+    expect(lostList.find((p) => p.parcelId === parcelId)?.foundNote).toBe('kimeskaniwa ndani ya mfuko (kwenye hub)');
+    expect((await http().get(`/v1/sbg/parcels/${parcelId}/lost`).set(operator).set('x-sbg-lang', 'nl').expect(200)).body.foundNote).toBe('gescand in een zak (bij een hub)');
+    expect((await http().get(`/v1/sbg/parcels/${parcelId}/lost`).set(operator).expect(200)).body.foundNote).toBe('scanned in a bag (at a hub)');
+    const mine = (await http().get(`/v1/sbg/identity/parcels/${parcelId}`).set(sender).set('x-sbg-lang', 'sw').expect(200)).body;
+    expect(mine.lost.foundNote).toBe('kimeskaniwa ndani ya mfuko (kwenye hub)');
+    expect(JSON.stringify(mine)).not.toContain('foundNoteSaid');
   });
 });

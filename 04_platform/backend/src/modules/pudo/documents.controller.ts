@@ -240,7 +240,7 @@ export class DocumentsController {
         case 'agent':
           return this.agents?.countryOf(this.agents.get(did));
         case 'mdp': {
-          const hub = this.mdps?.list().find((m) => m.did === did);
+          const hub = this.mdps?.byDid(did);
           return hub ? this.mdps?.countryOf(hub) : undefined;
         }
         case 'genesis':

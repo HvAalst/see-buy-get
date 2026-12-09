@@ -1,7 +1,8 @@
 import { Test } from '@nestjs/testing';
 import { offRoadLine, offRoadLineSaid, PAPER_KINDS, type PaperStatus } from './papers';
-import { scanNoteOf, scanSaid, scanShown } from './load-shown';
-import { said, sayEnglish, sayIn } from './notice-words/say';
+import { foundNoteOf, legNoteOf, scanNoteOf, scanSaid, scanShown } from './load-shown';
+import { said, sayEnglish, sayIn, type Said } from './notice-words/say';
+import { stampNotice } from './site-tools';
 import { NOTICE_EN } from './notice-words/catalog';
 import { EN_LINES } from './notice-words/en/lines';
 import { sayWhyFor } from '../../foundation/http/problem.filter';
@@ -68,6 +69,70 @@ describe('lines the server says in the reader’s language', () => {
           expect(text).not.toMatch(/\{\w+\}/);
         }
       }
+    });
+  });
+
+  describe('who holds a parcel, step by step, and where a lost one turned up (C2)', () => {
+    // The English each line said before, written out in full: the phrase must say it word for word.
+    const before: Array<[Said, string]> = [
+      [said('custodyNote.takenInAtCounter'), 'taken in at the counter'],
+      [said('custodyNote.handedToBus', { manifest: 'MAN-7' }), 'handed to the bus · manifest MAN-7'],
+      [said('custodyNote.arrivedAtCollectionPoint'), 'arrived at the collection point'],
+      [said('custodyNote.collectedInPerson'), 'collected in person'],
+      [said('custodyNote.collectedByProxy', { name: 'Wanjiru' }), 'collected by Wanjiru, named by the receiver'],
+      [said('custodyNote.packedAtStore'), 'packed at the store'],
+      [said('custodyNote.packedBySender'), 'packed by the sender'],
+      [said('custodyNote.droppedOffAtCounter'), 'dropped off at the counter'],
+      [said('custodyNote.handedInAtCounter'), 'handed in at the counter'],
+      [said('custodyNote.shelvedAtCollectionPoint'), 'shelved at the collection point'],
+      [said('custodyNote.handedToDoorDriver', { code: 'LD-4' }), 'handed to the driver of load LD-4, for its own door'],
+      [said('custodyNote.atItsDoor'), 'at its own door'],
+      [said('custodyNote.atItsDoorReceivedBy', { name: 'Otieno' }), 'at its own door, received by Otieno'],
+      [said('custodyNote.calledOffTurnedRound', { parcel: 'P-1' }), 'called off by the store: turned round here — the goods of P-1'],
+      [said('custodyNote.withdrawnTurnedRound', { parcel: 'P-1' }), 'withdrawn here — the goods of P-1, going back to their sender'],
+      [said('custodyNote.handedToLoadDriverAtHub', { code: 'LD-4', hub: 'Hub One' }), 'handed to the driver of load LD-4 at Hub One, by their pass'],
+      [said('custodyNote.backAtStoreDoor'), "back at the store's door"],
+      [said('custodyNote.backAtStoreDoorReceivedBy', { name: 'Otieno' }), "back at the store's door, received by Otieno"],
+      [said('custodyNote.atSenderDoor'), "at its sender's own door"],
+      [said('custodyNote.atSenderDoorReceivedBy', { name: 'Otieno' }), "at its sender's own door, received by Otieno"],
+      [said('custodyNote.takenOverInBag', { bag: 'TOTE-9', giver: 'Juma', plate: 'KBX 123A' }), 'taken over in TOTE-9 from Juma, after KBX 123A broke down'],
+      [said('custodyNote.takenOverLoose', { giver: said('scanNote.theDriver'), plate: 'KBX 123A' }), 'taken over from the driver, after KBX 123A broke down'],
+    ];
+
+    it('says in English exactly what the chain said before, and each other language its own words', () => {
+      for (const [phrase, english] of before) {
+        expect(sayEnglish(phrase)).toBe(english);
+        for (const lang of ['sw', 'nl', 'am', 'bg'] as const) expect(sayIn(lang, phrase)).not.toBe(english);
+      }
+    });
+
+    it('a hand-over is told in the reader’s language; one kept before, or typed by a person, as written', () => {
+      const noteSaid = said('custodyNote.takenOverInBag', { bag: 'TOTE-9', giver: said('scanNote.theDriver'), plate: 'KBX 123A' });
+      const leg = { note: sayEnglish(noteSaid), noteSaid };
+      expect(leg.note).toBe('taken over in TOTE-9 from the driver, after KBX 123A broke down');
+      expect(legNoteOf(leg, sw)).toBe('kimechukuliwa ndani ya TOTE-9 kutoka kwa dereva, baada ya KBX 123A kuharibika');
+      expect(legNoteOf(leg)).toBe(leg.note);
+      expect(legNoteOf({ note: 'handed over at the gate' }, sw)).toBe('handed over at the gate');
+    });
+
+    it('where a lost parcel turned up is told in the reader’s language; words staff typed, as written', () => {
+      const found = { foundNote: 'scanned in a bag (at a hub)', foundNoteSaid: said('scanNote.foundInBagAtHub') };
+      expect(foundNoteOf(found, sw)).toBe('kimeskaniwa ndani ya mfuko (kwenye hub)');
+      expect(foundNoteOf(found)).toBe('scanned in a bag (at a hub)');
+      expect(foundNoteOf({ foundNote: 'Behind the counter.' }, sw)).toBe('Behind the counter.');
+    });
+  });
+
+  describe('a site’s scale stamp running out (C2)', () => {
+    it('says the same English as before, and the phrase says it in Swahili with the day written the Swahili way', () => {
+      const lapsed = stampNotice({ state: 'lapsed', stampedUntil: '2026-09-03' });
+      expect(lapsed.title).toBe('Your scale’s stamp has run out');
+      expect(lapsed.body).toMatch(/^It ran to .*2026\. Until it is stamped again/);
+      expect(sayIn('sw', lapsed.say.title)).toBe('Muhuri wa mizani yako umeisha');
+      expect(sayIn('sw', lapsed.say.body)).toMatch(/^Ulikuwa hadi .*2026\./);
+      const due = stampNotice({ state: 'due', stampedUntil: '2026-12-27', daysLeft: 18 });
+      expect(due.title).toBe('Your scale’s stamp runs out in 18 days');
+      expect(sayIn('nl', due.say.title)).toBe('De stempel van je weegschaal verloopt over 18 dagen');
     });
   });
 

@@ -107,7 +107,7 @@ export class StaffCountryResolvers implements OnModuleInit {
     r.register('counter', (did) => {
       const shop = this.agents.find(did);
       if (shop) return some(shop.country);
-      const hub = this.mdps.list().find((m) => m.did === did);
+      const hub = this.mdps.byDid(did);
       return hub ? some(hub.country) : null;
     });
     r.register('consignment-note', (docId) => {
@@ -180,7 +180,7 @@ export class StaffCountryResolvers implements OnModuleInit {
     const agent = this.agents.find(did);
     if (agent) return some(agent.country);
     try {
-      const hub = this.mdps.list().find((m) => m.did === did || m.mdpId === did);
+      const hub = (this.mdps.byDid(did) ?? this.mdps.find(did));
       return hub ? some(hub.country) : [];
     } catch {
       return [];

@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { afterEach, describe, expect, it } from 'vitest';
+import { setLocale, t as say, wordsOf, wordsReady } from '../../shared/i18n';
 import {
+  loadStatusWord,
+  parcelStatusWord,
   AGENT_OFFLINE_H,
   agentState,
   checkedIn,
@@ -228,5 +232,51 @@ describe('a hub’s space, in a word', () => {
   it('says a hub whose owner has not said is not set, and nothing for a row read before hubs had a space', () => {
     expect(hubSpaceLine({ ...space, declared: false, bagPlaces: undefined }, t)).toBe('tower.network.spaceNotSaid');
     expect(hubSpaceLine(undefined, t)).toBeNull();
+  });
+});
+
+/*
+ * 2026-12-09 — A PARCEL'S STEP AND A LOAD'S STATE IN THE READER'S WORDS (C2): the console showed the server's code with its
+ * underscores taken out ("Ready For Pickup", "in transit"), in English whatever the reader reads.
+ */
+describe('a parcel’s step and a load’s state, in words', () => {
+  afterEach(() => setLocale('en'));
+
+  it('says every parcel status, and the first step the server writes CREATED, in words', () => {
+    for (const code of ['Created', 'CREATED', 'At_PUDO', 'On_Bus', 'At_MDP', 'Ready_For_Pickup', 'Unclaimed', 'Delivered', 'Disputed', 'Voided', 'Returned', 'Lost']) {
+      expect(parcelStatusWord(code, t)).toMatch(/^tower\.parcelStatus\./);
+    }
+    expect(parcelStatusWord('CREATED', say)).toBe(parcelStatusWord('Created', say));
+    expect(parcelStatusWord('Ready_For_Pickup', say)).toBe('Ready to collect');
+  });
+
+  it('says every load state in words', () => {
+    for (const code of ['scheduled', 'available', 'ordered', 'claimed', 'in_transit', 'delivered', 'refused', 'cancelled']) {
+      expect(loadStatusWord(code, t)).toMatch(/^tower\.loadStatus\./);
+    }
+    expect(loadStatusWord('in_transit', say)).toBe('On the road');
+  });
+
+  it('a code this build has never heard of is shown as it came, so it is still seen — never a word that is not its own', () => {
+    expect(parcelStatusWord('Held_At_Border', t)).toBe('Held At Border');
+    expect(loadStatusWord('parked_overnight', t)).toBe('parked overnight');
+    expect(parcelStatusWord('toString', t)).toBe('toString');
+  });
+
+  it('said in Swahili to a reader who reads Swahili, never the English', async () => {
+    wordsOf('tower');
+    setLocale('sw');
+    await wordsReady('sw');
+    expect(parcelStatusWord('Ready_For_Pickup', say)).toBe('Tayari kuchukuliwa');
+    expect(loadStatusWord('claimed', say)).toBe('Dereva ameuchukua');
+  });
+
+  it('the support and network screens say a status through these, never the code as it came', () => {
+    const support = readFileSync('src/apps/tower/screens/SupportScreen.tsx', 'utf8');
+    const network = readFileSync('src/apps/tower/screens/NetworkScreen.tsx', 'utf8');
+    for (const screen of [support, network]) expect(screen).not.toMatch(/status\)?\.replace\(\/_\/g/);
+    expect(support).toContain('{loadStatusWord(load.status, t)}');
+    expect(support).toContain('{parcelStatusWord(String(s.status), t)}');
+    expect(network).toContain('{parcelStatusWord(row.status, t)}');
   });
 });

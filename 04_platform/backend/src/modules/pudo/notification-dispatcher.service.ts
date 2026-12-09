@@ -697,7 +697,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     this.events.subscribe<CounterScanOnlyNotice>(GlosEvent.Pudo.CounterScanOnly, (e) => {
       const p = e.payload;
       const shop = this.agents.find(p.placeDid);
-      const hub = shop ? undefined : this.mdps.list().find((m) => m.did === p.placeDid);
+      const hub = shop ? undefined : this.mdps.byDid(p.placeDid);
       if (!shop && !hub) return;
       const place = p.placeName ?? shop?.shopName ?? hub?.name ?? '';
       void this.tell(p.placeDid, {

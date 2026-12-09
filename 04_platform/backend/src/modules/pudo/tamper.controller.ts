@@ -79,7 +79,7 @@ export class TamperController {
     if (actor?.role === 'operator') throw refused('FORBIDDEN', HOLDER_ONLY);
     if (!actor?.did) throw refused('UNAUTHORIZED', said('refuse.tamperDoor.signInAtTheShop'));
     if (actor.role === 'mdp') {
-      const hub = this.mdps.list().find((m) => m.did === actor.did);
+      const hub = this.mdps.byDid(actor.did);
       if (!hub) throw refused('FORBIDDEN', said('refuse.tamperDoor.onlyTheHubCanDo'));
       return this.tamper.reportOnBag(code, { as: 'hub', mdpId: hub.mdpId, mdpDid: hub.did, mdpName: hub.name, name: actor.actorName }, dto);
     }

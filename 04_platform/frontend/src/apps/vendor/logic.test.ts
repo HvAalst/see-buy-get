@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n'; // English is the base catalog, so the real `t` yields the English literals
 import {
@@ -23,6 +24,7 @@ import {
   chargeOf,
   feeLines,
   stagingTone,
+  stepWord,
 } from './logic';
 import type { CheckoutRow, NetworkPoint, OrderRow, OriginOption, QuoteView } from './types';
 
@@ -109,6 +111,24 @@ describe('status words', () => {
     expect(orderStatus('Created', t).tone).toBe('warn'); // the merchant still has to act
     expect(paidWord('ParcelPaid', t)).toEqual({ word: 'Paid', tone: 'ok' });
     expect(paidWord('Unpaid', t).tone).toBe('warn');
+  });
+
+  // 2026-12-09 — each step of an order's journey in the store's words (C2), never the server's code with its underscores out.
+  it('says each step of the journey in the same words as the order’s status, the first step as Created', () => {
+    for (const s of ['Created', 'At_PUDO', 'On_Bus', 'At_MDP', 'Ready_For_Pickup', 'Unclaimed', 'Delivered', 'Disputed', 'Voided', 'Returned', 'Lost'] as const) {
+      expect(stepWord(s, t)).toBe(orderStatus(s, t).word);
+    }
+    expect(stepWord('CREATED', t)).toBe(orderStatus('Created', t).word);
+    expect(stepWord('Ready_For_Pickup', t)).not.toBe('Ready For Pickup');
+    // A code this build has never heard of: as it came, so it is still seen; never a word that is not its own.
+    expect(stepWord('Held_At_Border', t)).toBe('Held At Border');
+    expect(stepWord('toString', t)).toBe('toString');
+  });
+
+  it('the order’s journey on screen says each step through stepWord', () => {
+    const screen = readFileSync('src/apps/vendor/screens/OrdersScreen.tsx', 'utf8');
+    expect(screen).toContain('{stepWord(s.status, t)}');
+    expect(screen).not.toMatch(/s\.status\.replace\(\/_\/g/);
   });
 });
 

@@ -6209,14 +6209,14 @@ export class DispatchService {
    */
   /** 2026-11-09 — the country of a hub or shop a bag waits at (a store's own place: none known — its day is the UTC one). */
   pickupCountry(locationId: string): string | undefined {
-    const mdp = this.mdps.list().find((m) => m.mdpId === locationId);
+    const mdp = this.mdps.find(locationId);
     if (mdp) return this.mdps.countryOf(mdp);
     const a = this.agents.find(locationId);
     return a ? this.agents.countryOf(a) : undefined;
   }
 
   pickupPlace(locationId: string): { loc: { lat: number; lng: number }; label: string } | null {
-    const mdp = this.mdps.list().find((m) => m.mdpId === locationId);
+    const mdp = this.mdps.find(locationId);
     if (mdp) return { loc: mdp.location, label: mdp.name };
     try {
       const a = this.agents.get(locationId);
@@ -6246,7 +6246,7 @@ export class DispatchService {
    */
   private hubStop(key: 'pickupHub' | 'destHub', id: string | undefined): Partial<Pick<Claimable, 'pickupHub' | 'destHub'>> {
     if (!id || !this.hubContacts) return {};
-    const hub = this.mdps.list().find((m) => m.mdpId === id) ?? (key === 'destHub' && !this.pickupPlace(id) ? this.mdps.mdpForZone(id) : undefined);
+    const hub = this.mdps.find(id) ?? (key === 'destHub' && !this.pickupPlace(id) ? this.mdps.mdpForZone(id) : undefined);
     const stop = hub ? this.hubContacts.atStop(hub.mdpId) : undefined;
     return stop ? { [key]: stop } : {};
   }
@@ -6254,7 +6254,7 @@ export class DispatchService {
   private destinationPlace(tote: { destinationNodeId?: string; toHubId?: string }): { loc: { lat: number; lng: number }; label: string } | null {
     // 2026-11-02 — a zone's bag goes to the hub chosen for it, with room, when it was offered: kept, so the offer, the pay
     // locked at claim and the driver's next stop all name that one hub, whatever the zone's hubs hold since.
-    const chosen = tote.toHubId ? this.mdps.list().find((m) => m.mdpId === tote.toHubId) : undefined;
+    const chosen = tote.toHubId ? this.mdps.find(tote.toHubId) : undefined;
     if (chosen) return { loc: chosen.location, label: chosen.name };
     const id = tote.destinationNodeId;
     if (!id) return null;

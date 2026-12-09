@@ -1,5 +1,5 @@
 import type { Result, SbgClient } from '../../lib/sbg';
-import type { MessageKey, Translate } from '../../shared/i18n';
+import { readerLocale, type MessageKey, type Translate } from '../../shared/i18n';
 import type { QuoteView } from '../../shared/quote';
 import type { RailNoteCheck, RailNoteInput, RailNoteView, RailwayRow } from '../tower/screens/RailNotePanel';
 import type { FblInput, FblView } from '../tower/screens/FblPanel';
@@ -868,13 +868,14 @@ export function moneyWords(currency: string, amount: number): string {
   return `${currency || '—'} ${amount.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-/** "28 Oct 2026 18:00 UTC" — a cut-off in one clock, the same for the exporter, its forwarder and the driver. */
+/**
+ * "28 Oct 2026, 18:00 UTC" — a cut-off in one clock, the same for the exporter, its forwarder and the driver. 2026-12-09 —
+ * the month in the reader's language and the order of their region (readerLocale, C2); the clock stays UTC, on 24 hours.
+ */
 export function utcWords(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getUTCDate()} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`;
+  return `${d.toLocaleString(readerLocale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' })} UTC`;
 }
 
 /** A `datetime-local` value, read as UTC — the cut-off on a booking confirmation is the terminal's, written as UTC here. */
@@ -898,12 +899,14 @@ export function timingTag(timing: ExportTiming, t: Translate): { tone: 'ok' | 'w
   return { tone: TIMING_TONE[timing.state], word: t(TIMING_WORD[timing.state]) };
 }
 
-/** "28 Oct 2026" — a free-days date is a day, not a minute. */
+/**
+ * "28 Oct 2026" — a free-days date is a day, not a minute. 2026-12-09 — the month in the reader's language and the order of
+ * their region (readerLocale, C2); the day as UTC has it, so it is the same day wherever it is read.
+ */
 export function dayWords(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return `${d.getUTCDate()} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  return d.toLocaleDateString(readerLocale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 }
 
 const CLOCK_WORDS: Record<'detention' | 'demurrage', { noClaim: MessageKey; running: MessageKey; over: MessageKey }> = {

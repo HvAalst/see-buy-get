@@ -766,7 +766,7 @@ export class AccountService implements OnApplicationBootstrap {
   private countryOfAccount(account: Account): string | undefined {
     try {
       if (account.role === 'pudo') return this.agents.countryOf(this.agents.get(account.did));
-      const hub = account.role === 'mdp' ? this.mdps.list().find((m) => m.did === account.did) : undefined;
+      const hub = account.role === 'mdp' ? this.mdps.byDid(account.did) : undefined;
       return hub ? this.mdps.countryOf(hub) : undefined;
     } catch {
       return undefined;

@@ -214,7 +214,7 @@ export class CompanyPaperReportController {
         const shop = this.agents.find(did);
         if (shop) [entityId, name, role] = [this.agents.entityIdOrNone(shop), shop.shopName, 'shop'];
       } else if (actor.role === 'mdp') {
-        const hub = this.mdps.list().find((m) => m.did === did);
+        const hub = this.mdps.byDid(did);
         if (hub) [entityId, name, role] = [this.mdps.entityIdOrNone(hub), hub.name, 'hub'];
       } else if (actor.role === 'fleet_manager') {
         const fleet = this.managers.list().find((m) => m.did === did);

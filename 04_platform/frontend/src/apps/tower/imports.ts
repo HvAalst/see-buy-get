@@ -273,6 +273,15 @@ function boxDay(iso: string): string {
 }
 
 /**
+ * 2026-12-09 — ONE CLAIM OF FREE DAYS IN THE READER'S LANGUAGE (C2): which clock in the words the form chose it by, and the day
+ * the reader's locale writes — never the code and an ISO date. `by` is who said it, as the screen names them.
+ */
+export function claimLine(c: Pick<FreeDaysClaimView, 'kind' | 'days' | 'at'>, by: string, t: Translate): string {
+  const kind = c.kind === 'detention' ? t('tower.imports.freeDays.detention') : c.kind === 'demurrage' ? t('tower.imports.freeDays.demurrage') : String(c.kind);
+  return t('tower.imports.clockClaim', { kind, n: c.days, by, d: Number.isNaN(new Date(c.at).getTime()) ? c.at : boxDay(c.at) });
+}
+
+/**
  * 2026-12-09 — THE CLOCK'S SENTENCE IN THE READER'S LANGUAGE (the owner: "go ahead with the weaknesses", C). The same sentence the
  * server writes in English (container-box.ts boxClock), said from the box's own fields: what is counted, since when, and whose
  * figure the free days are — "SeeBuyGet staff" where staff said it for a party, never a name of staff in it. Where a field it needs

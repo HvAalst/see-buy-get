@@ -32,6 +32,8 @@ describe('a country’s terms naming its company of ours', () => {
     const { terms, write, readiness } = build();
     expect(readiness()).toMatchObject({ key: 'country_terms', met: false });
     expect(readiness().label).toContain('Its terms of use for Kenya, naming it');
+    // 2026-12-09 — the country as its code, for the console to name in its reader's language (C2).
+    expect(readiness().vars).toEqual({ country: 'KE' });
     // Terms that do not name it do not count.
     const other = write('In Kenya, the Data Protection Act applies.');
     expect(terms.waitingFor('KE')).toBeUndefined();

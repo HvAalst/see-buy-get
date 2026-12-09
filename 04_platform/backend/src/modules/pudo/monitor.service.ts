@@ -310,7 +310,7 @@ export class MonitorService {
       const shop = this.agents.find(placeId);
       const dock = shop ? undefined : this.vendors?.byDid(placeId)?.collection;
       // 2026-11-06 — and a hub's: bags on its floor no driver has come for (a bag held for room there is not counted).
-      const hub = shop || dock ? undefined : this.mdps?.list().find((m) => m.mdpId === placeId);
+      const hub = shop || dock ? undefined : this.mdps?.find(placeId);
       if (!shop && !dock && !hub) continue;
       const oldest = Math.max(...waits);
       if (!waitedLongForDriver(oldest)) continue;

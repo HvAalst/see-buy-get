@@ -4615,7 +4615,7 @@ export class SbgController {
     const seen = this.counterSeen(actor);
     if (!seen || seen.staff) return seen;
     if (actor.role === 'mdp') {
-      const hub = this.mdps.list().find((m) => m.did === actor.did);
+      const hub = this.mdps.byDid(actor.did);
       return { ...seen, kind: 'hub', ...(hub ? { country: this.mdps.countryOf(hub) } : {}) };
     }
     const shop = this.agents.find(seen.did);
@@ -4714,7 +4714,7 @@ export class SbgController {
     // and, naming none, every parcel on the network.
     const staff = actor?.role === 'operator';
     const shop = staff ? agent : actor?.role === 'agent' ? actor.did : undefined;
-    const hub = actor?.role === 'mdp' && actor.did ? this.mdps.list().find((m) => m.did === actor.did)?.mdpId : undefined;
+    const hub = actor?.role === 'mdp' && actor.did ? this.mdps.byDid(actor.did)?.mdpId : undefined;
     if (!staff && !shop && !hub) throw refused('FORBIDDEN', said('refuse.controller.theParcelListIsAShop'));
     const wanted = (status ?? '')
       .split(',')
@@ -5601,7 +5601,7 @@ export class SbgController {
       if (type === 'vehicle') return actor.role === 'driver' && actor.did ? this.drivers.rateCurrencyForDriver(actor.did) : NETWORK_CURRENCY;
       if (type === 'mdp') {
         if (actor.role !== 'mdp' || !actor.did) return NETWORK_CURRENCY;
-        const own = this.mdps.list().find((m) => m.did === actor.did);
+        const own = this.mdps.byDid(actor.did);
         return own ? this.mdps.currencyOf(own) : undefined; // a hub sign-in with no hub on record is compared with nobody
       }
       if (actor.role !== 'agent' || !actor.did) return NETWORK_CURRENCY;
@@ -6471,7 +6471,7 @@ export class SbgController {
     }
     // REP3 — an MDP hub's DERIVED operational scorecard (on-time / dwell), not a star rating: hubs earn a
     // reputation by moving parcels through fast, not by being rated.
-    const mdp = this.mdps.list().find((m) => m.did === did);
+    const mdp = this.mdps.byDid(did);
     if (mdp) {
       return { did: mdp.did, kind: 'mdp' as const, name: mdp.name, scorecard: this.monitor.mdpScorecard(mdp.mdpId) };
     }
@@ -6500,7 +6500,7 @@ export class SbgController {
     this.handleDirectory.ensure();
     const held = this.handles.require(handle);
     const shop = held.kind === 'shop' ? this.agents.list().find((a) => a.did === held.id) : undefined;
-    const hub = held.kind === 'hub' ? this.mdps.list().find((m) => m.did === held.id) : undefined;
+    const hub = held.kind === 'hub' ? this.mdps.byDid(held.id) : undefined;
     const fleet = held.kind === 'fleet' ? this.managers.list().find((m) => m.did === held.id) : undefined;
     const company = held.kind === 'company' ? this.entities.list().find((e) => e.entityId === held.id) : undefined;
     // An OWNER-DRIVER: a party the network contracts with directly, and the only kind of driver with a
@@ -7060,7 +7060,7 @@ export class SbgController {
       return person ? { did: person, staff: true } : undefined;
     }
     if (!actor?.did) return undefined;
-    const name = actor.role === 'mdp' ? this.mdps.list().find((m) => m.did === actor.did)?.name : this.agents.find(actor.did)?.shopName;
+    const name = actor.role === 'mdp' ? this.mdps.byDid(actor.did)?.name : this.agents.find(actor.did)?.shopName;
     // 2026-12-04 — one of the place's people is counted as themselves (the owner: "go ahead with your suggestions").
     const by = staffKeyOf(actor);
     return { did: actor.did, ...(name ? { name } : {}), ...(by ? { by } : {}) };
@@ -8997,7 +8997,7 @@ export class SbgController {
     // A number revealed is recorded against who asked: their own sign-in on a live server, never the shared key (staff-of.ts).
     const by = namedStaff(actor, undefined, said('refuse.controller.counterReachNamed'));
     if (!this.drivers.idMissCounterWaiting(did)) throw refused('INVALID_STATE', said('refuse.driver.idMissCounterNoneWaiting'));
-    const hub = this.mdps.list().find((m) => m.did === did);
+    const hub = this.mdps.byDid(did);
     const who = hub ? ('hub' as const) : ('shop' as const);
     const phone = hub ? hub.contactPhone?.trim() || undefined : this.agents.phoneForStaff(did, actor?.did ?? actor?.sub ?? 'operator', 'badge-id-miss-counter');
     if (phone) this.drivers.idMissCounterCalled(did, who, by);
