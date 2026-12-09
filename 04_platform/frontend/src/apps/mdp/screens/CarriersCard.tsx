@@ -3,6 +3,7 @@ import { createMdpApi, narrow, type SbgClient, type SbgError } from '../../../li
 import { useT } from '../../../shared/i18n';
 import { Button, Card, ErrorNote, Icon, Note, refusalSentence, Sheet } from '../../../shared/ui';
 import { CarrierMovesCard } from './CarrierMovesCard';
+import { CarriersGuideSheet } from './HubGuides';
 import { CARRIER_KINDS, CARRIER_MAX_KINDS, carrierForm, carrierHoldsLine, carrierInput, carrierSizeLine, listWith, type CarrierForm, type CarrierKind, type HubCarriersView, type HubCarrierView } from '../carriers';
 
 /**
@@ -17,6 +18,7 @@ export function CarriersCard({ sbg, mdpId, staff }: { sbg: SbgClient | null; mdp
   // The kind open in the sheet: one on the list, a new one, or none.
   const [editing, setEditing] = useState<HubCarrierView | 'new' | null>(null);
   const [saved, setSaved] = useState(false);
+  const [learning, setLearning] = useState(false);
 
   const load = useCallback(async () => {
     if (!api || !mdpId) return;
@@ -31,11 +33,11 @@ export function CarriersCard({ sbg, mdpId, staff }: { sbg: SbgClient | null; mdp
 
   if (!view) return error ? <ErrorNote error={error} /> : null;
   const full = view.carriers.length >= CARRIER_MAX_KINDS;
+  const fullNote = t('mdp.carriers.full', { n: CARRIER_MAX_KINDS });
 
   return (
     <>
       <Card title={t('mdp.carriers.title')}>
-        <p class="card__note">{t('mdp.carriers.lede')}</p>
         {saved ? <Note tone="ok" icon="check" title={t('mdp.carriers.saved')} /> : null}
         {view.carriers.length ? (
           <div class="rows" role="list">
@@ -44,18 +46,30 @@ export function CarriersCard({ sbg, mdpId, staff }: { sbg: SbgClient | null; mdp
         ) : (
           <p class="t-body">{t('mdp.carriers.none')}</p>
         )}
-        {staff ? (
-          <p class="hint">{t('mdp.carriers.ownerDecides')}</p>
-        ) : full ? (
-          <p class="hint">{t('mdp.carriers.full', { n: CARRIER_MAX_KINDS })}</p>
-        ) : (
-          <div class="btnrow">
+        {/* 2026-12-09 — the owner: in place of the explaining text, "learn more" beside its own action. */}
+        {staff ? <p class="hint">{t('mdp.carriers.ownerDecides')}</p> : full ? <p class="hint">{fullNote}</p> : null}
+        <div class="btnrow">
+          {!staff && !full ? (
             <Button variant="outline" full={false} onClick={() => setEditing('new')}>
               {t('mdp.carriers.add')}
             </Button>
-          </div>
-        )}
+          ) : null}
+          <Button variant="link" full={false} chevron={false} onClick={() => setLearning(true)}>
+            {t('mdp.carriersGuide.learnMore')}
+          </Button>
+        </div>
       </Card>
+      {learning ? (
+        <CarriersGuideSheet
+          canAdd={!staff && !full && Boolean(api && mdpId)}
+          note={staff ? t('mdp.carriers.ownerDecides') : fullNote}
+          onClose={() => setLearning(false)}
+          onAddNow={() => {
+            setLearning(false);
+            setEditing('new');
+          }}
+        />
+      ) : null}
       {/* D11 — its carriers on the move between hubs, and other hubs' come to it. */}
       <CarrierMovesCard sbg={sbg} mdpId={mdpId} staff={staff} kinds={view.carriers} />
       {editing && api && mdpId ? (

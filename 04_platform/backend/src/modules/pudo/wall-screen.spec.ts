@@ -33,7 +33,7 @@ const hubs = [
   { mdpId: 'mdp_thika', did: THIKA, name: 'Thika Hub' },
 ];
 
-function standIns(opts: { closed?: boolean; level?: HubLevel } = {}) {
+function standIns(opts: { closed?: boolean; level?: HubLevel; noClock?: boolean } = {}) {
   const minted: Array<Record<string, unknown>> = [];
   const revoked: string[] = [];
   const dropped: Array<[string, string]> = [];
@@ -48,6 +48,8 @@ function standIns(opts: { closed?: boolean; level?: HubLevel } = {}) {
     bayOf: (_hub: unknown, stop: string) => (stop === 'mdp_nakuru' ? 'Bay 3' : undefined),
     cutOffsOf: (mdpId: string) => ({ mdpId, required: false, missing: false, stops: [] }),
     comingTo: () => ({ items: [{ code: 'BAG-IN-1' }, { code: 'BAG-IN-2' }] }),
+    // 2026-12-09 — Kenya keeps one clock; a hub whose country keeps several has none said.
+    clockOfHub: (hub: { mdpId: string }) => (hub.mdpId === 'mdp_juja' && !opts.noClock ? 'Africa/Nairobi' : undefined),
   };
   const auth = {
     mintActorToken: (input: Record<string, unknown>) => {
@@ -238,6 +240,7 @@ describe('a hub’s wall screen, paired once', () => {
       mdpId: 'mdp_juja',
       hubName: 'Juja Hub',
       screenName: 'Dock wall',
+      clock: 'Africa/Nairobi',
       closed: false,
       bags: [{ code: 'BAG-1', status: 'filling', destinationNodeId: 'mdp_nakuru', destinationLabel: 'Nakuru', bay: 'Bay 3', unitsUsed: 4, capacityUnits: 20 }],
       toSort: 1,
@@ -252,7 +255,18 @@ describe('a hub’s wall screen, paired once', () => {
 
     const shut = standIns({ closed: true });
     const p2 = shut.service.claim(shut.service.pair(JUJA, 'Dock wall', 'the owner').code);
-    expect(shut.service.board(wallActor(p2.screenId))).toEqual({ mdpId: 'mdp_juja', hubName: 'Juja Hub', screenName: 'Dock wall', closed: true });
+    expect(shut.service.board(wallActor(p2.screenId))).toEqual({ mdpId: 'mdp_juja', hubName: 'Juja Hub', screenName: 'Dock wall', clock: 'Africa/Nairobi', closed: true });
+  });
+
+  it('carries the hub’s clock, open or closed, for the screen’s quiet hour at night; none said where the country keeps several', () => {
+    const { service } = standIns();
+    const paired = service.claim(service.pair(JUJA, 'Dock wall', 'the owner').code);
+    expect(service.board(wallActor(paired.screenId)).clock).toBe('Africa/Nairobi');
+    const several = standIns({ noClock: true });
+    const p2 = several.service.claim(several.service.pair(JUJA, 'Dock wall', 'the owner').code);
+    const board = several.service.board(wallActor(p2.screenId));
+    expect(board.clock).toBeUndefined();
+    expect('clock' in board).toBe(false);
   });
 });
 

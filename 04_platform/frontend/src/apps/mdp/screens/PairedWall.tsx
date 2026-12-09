@@ -7,6 +7,7 @@ import { mdpConfig } from '../api';
 import { FLOOR_LIVE, gatherLive, readEvery } from '../hubLive';
 import { BOARD_TICK_MS, WALL_READ_MS } from '../wall';
 import { boardReadOfWall, createWallScreenApi, keepWallScreen, wallScreenKept, type WallBoardView, type WallScreenApi } from '../wallScreen';
+import { boardMoved, keepWallBoard, wallBoardKept, wallMayReload, WALL_RELOAD_LOOK_MS, WORK_LIVE, type WallUpdate } from '../wallUpdate';
 import { FloorBoard, readLine, useNow, type BoardRead } from './FloorBoard';
 import { useScreenAwake } from './WallBoard';
 
@@ -26,6 +27,8 @@ export interface PairedWallRun {
   takenOff: boolean;
   busy: boolean;
   pair: (code: string) => Promise<void>;
+  /** 2026-12-09 — when the floor last showed work: the live view's "floor", or the board moving between two reads. */
+  lastWorkAt: number | null;
 }
 
 /**
@@ -34,12 +37,22 @@ export interface PairedWallRun {
  * live view says the floor changed, and slowly by itself. A sign-in that ended is asked for again with the key; a key the hub took
  * off is forgotten, and the screen says so. With no signal it keeps what it showed, says when it read it, and asks again.
  */
-export function usePairedWall(api: WallScreenApi, { asked, liveUrl, clientId, liveFetch }: { asked: string | null; liveUrl: string; clientId?: string; liveFetch?: typeof fetch }): PairedWallRun {
+export function usePairedWall(
+  api: WallScreenApi,
+  { asked, liveUrl, clientId, liveFetch, clock }: { asked: string | null; liveUrl: string; clientId?: string; liveFetch?: typeof fetch; clock?: () => number },
+): PairedWallRun {
+  // The clock work on the floor is timed by: the one the quiet hour is read on (a test's own, or the browser's).
+  const clockRef = useRef(clock ?? Date.now);
+  clockRef.current = clock ?? Date.now;
   const [key, setKey] = useState<string | null>(() => wallScreenKept());
   const [token, setToken] = useState<string | null>(null);
-  const [board, setBoard] = useState<WallBoardView | null>(null);
-  const [read, setRead] = useState<BoardRead | null>(null);
-  const [stale, setStale] = useState(false);
+  // 2026-12-09 — the board this screen read last, kept on it: shown at once on opening again, as of when it was read, until read anew.
+  const [kept] = useState(() => (wallScreenKept() ? wallBoardKept() : null));
+  const [board, setBoard] = useState<WallBoardView | null>(() => kept?.board ?? null);
+  const [read, setRead] = useState<BoardRead | null>(() => (kept ? boardReadOfWall(kept.board, kept.readAt) : null));
+  const [stale, setStale] = useState(() => Boolean(kept));
+  const [lastWorkAt, setLastWorkAt] = useState<number | null>(null);
+  const boardRef = useRef<WallBoardView | null>(board);
   const [live, setLive] = useState<LiveState>('off');
   const [problem, setProblem] = useState<string | null>(null);
   const [takenOff, setTakenOff] = useState(false);
@@ -70,6 +83,8 @@ export function usePairedWall(api: WallScreenApi, { asked, liveUrl, clientId, li
 
   const forget = useCallback(() => {
     keepWallScreen(null);
+    keepWallBoard(null);
+    boardRef.current = null;
     setKey(null);
     setToken(null);
     setBoard(null);
@@ -107,8 +122,13 @@ export function usePairedWall(api: WallScreenApi, { asked, liveUrl, clientId, li
       return setStale(true);
     }
     if (!r.data) return;
+    const at = Date.now();
+    // The board moved since the last read: work on the floor, as the live view's "floor" says it.
+    if (boardMoved(boardRef.current, r.data)) setLastWorkAt(clockRef.current());
+    boardRef.current = r.data;
+    keepWallBoard(r.data, at);
     setBoard(r.data);
-    setRead(boardReadOfWall(r.data, Date.now()));
+    setRead(boardReadOfWall(r.data, at));
     setStale(false);
   }, [api, token]);
   const loadRef = useRef(load);
@@ -133,6 +153,8 @@ export function usePairedWall(api: WallScreenApi, { asked, liveUrl, clientId, li
   useEffect(() => {
     if (!token) return;
     const gathered = gatherLive((topics) => {
+      // 2026-12-09 — work on the floor (a parcel sorted, a bag dropped, filled, closed or loaded): no new version for a while.
+      if (topics.includes(WORK_LIVE)) setLastWorkAt(clockRef.current());
       if (topics.some((t) => FLOOR_LIVE.includes(t))) void loadRef.current();
     });
     const stream = openLive({
@@ -153,7 +175,44 @@ export function usePairedWall(api: WallScreenApi, { asked, liveUrl, clientId, li
     };
   }, [token, liveUrl, clientId, liveFetch]);
 
-  return { key, board, read, stale, live, problem, takenOff, busy, pair };
+  return { key, board, read, stale, live, problem, takenOff, busy, pair, lastWorkAt };
+}
+
+/**
+ * 2026-12-09 — A NEW VERSION TAKEN AT NIGHT, BY ITSELF (wallUpdate.ts): while one waits, the screen looks every few minutes whether
+ * it may take it — the hub's quiet hour, no work on the floor of late, the board read with signal — and then reloads on it. A reload
+ * that does not go through changes nothing on the screen: the board stays, with when it was read, and it is tried again.
+ */
+export function useWallReload(run: Pick<PairedWallRun, 'board' | 'stale' | 'lastWorkAt'>, update: WallUpdate | undefined): void {
+  const facts = useRef(run);
+  facts.current = run;
+  const updateRef = useRef(update);
+  updateRef.current = update;
+  const trying = useRef(false);
+  const waiting = Boolean(update?.waiting);
+  const every = update?.lookEveryMs ?? WALL_RELOAD_LOOK_MS;
+  useEffect(() => {
+    if (!waiting) return;
+    const look = async () => {
+      const u = updateRef.current;
+      const f = facts.current;
+      if (!u || trying.current) return;
+      const online = typeof navigator === 'undefined' || navigator.onLine !== false;
+      const now = (u.now ?? Date.now)();
+      if (!wallMayReload({ waiting: u.waiting, now, zone: f.board?.clock, lastWorkAt: f.lastWorkAt, stale: f.stale || !f.board, online })) return;
+      trying.current = true;
+      try {
+        await u.apply();
+      } catch {
+        /* no signal, or the browser would not: the board stays as it is, and the next look tries again */
+      } finally {
+        trying.current = false;
+      }
+    };
+    void look();
+    const timer = window.setInterval(() => void look(), every);
+    return () => window.clearInterval(timer);
+  }, [waiting, every]);
 }
 
 /**
@@ -161,11 +220,12 @@ export function usePairedWall(api: WallScreenApi, { asked, liveUrl, clientId, li
  * it asks for the code from the Hub app. Paired: the hub's wall board, read from metres away, with nothing to tap; a closed hub
  * says only that it is closed.
  */
-export function PairedWall({ onLeave, asked, api, liveUrl, liveFetch }: { onLeave: () => void; asked: string | null; api?: WallScreenApi; liveUrl?: string; liveFetch?: typeof fetch }) {
+export function PairedWall({ onLeave, asked, api, liveUrl, liveFetch, update }: { onLeave: () => void; asked: string | null; api?: WallScreenApi; liveUrl?: string; liveFetch?: typeof fetch; update?: WallUpdate }) {
   const t = useT();
   const config = useMemo(() => mdpConfig(), []);
   const wallApi = useMemo(() => api ?? createWallScreenApi(config), [api, config]);
-  const run = usePairedWall(wallApi, { asked, liveUrl: liveUrl ?? `${config.baseUrl.replace(/\/$/, '')}/v1/sbg/live`, clientId: config.clientId, liveFetch });
+  const run = usePairedWall(wallApi, { asked, liveUrl: liveUrl ?? `${config.baseUrl.replace(/\/$/, '')}/v1/sbg/live`, clientId: config.clientId, liveFetch, clock: update?.now });
+  useWallReload(run, run.key ? update : undefined);
   const now = useNow(BOARD_TICK_MS);
   const [code, setCode] = useState('');
   useScreenAwake();

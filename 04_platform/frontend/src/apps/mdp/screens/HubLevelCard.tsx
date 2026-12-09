@@ -2,15 +2,15 @@ import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { createMdpApi, narrow, type components, type SbgClient, type SbgError } from '../../../lib/sbg';
 import { useT } from '../../../shared/i18n';
 import { Button, Card, ErrorNote, Note, refusalSentence, Sheet } from '../../../shared/ui';
+import { bagPlaces } from '../hubRules';
+import { LevelGuideSheet } from './HubGuides';
 
 type HubLevelView = components['schemas']['HubLevelView'];
 
 const LEVEL_WORD = { thin: 'mdp.level.is.thin', standard: 'mdp.level.is.standard', sort_centre: 'mdp.level.is.sort_centre' } as const;
 
-/** How many of a vehicle's bag places a bag of this size takes: one per standard bag of 10 it holds (backend hub-level.ts). */
-export function bagPlaces(units: number): number {
-  return Math.ceil(Math.max(units, 10) / 10 - 1e-9);
-}
+// How many of a vehicle's bag places a bag of this size takes: the app's one rule (hubRules.ts), held to the server's by its test.
+export { bagPlaces };
 
 /**
  * 2026-12-08 — ITS LEVEL (hub plan part 3, D1 as recommended): small hub, standard hub or sort centre, worked out from what the
@@ -25,6 +25,7 @@ export function HubLevelCard({ sbg, mdpId, staff }: { sbg: SbgClient | null; mdp
   const [error, setError] = useState<SbgError | null>(null);
   const [open, setOpen] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [learning, setLearning] = useState(false);
 
   const load = useCallback(async () => {
     if (!api || !mdpId) return;
@@ -48,7 +49,6 @@ export function HubLevelCard({ sbg, mdpId, staff }: { sbg: SbgClient | null; mdp
   return (
     <>
       <Card title={t('mdp.level.title')} aside={<b>{t(LEVEL_WORD[view.level])}</b>}>
-        <p class="card__note">{t('mdp.level.lede')}</p>
         {saved ? <Note tone="ok" icon="check" title={t('mdp.level.saved')} /> : null}
         <p class="t-body">{facts}</p>
         <p class="hint">{t('mdp.level.rule')}</p>
@@ -64,16 +64,30 @@ export function HubLevelCard({ sbg, mdpId, staff }: { sbg: SbgClient | null; mdp
           {t(view.putToBag ? 'mdp.level.putOn' : 'mdp.level.putOff')}
           {view.putToBagRequired ? ` ${t('mdp.level.required')}` : ''}
         </p>
-        {staff ? (
-          <p class="hint">{t('mdp.level.ownerSays')}</p>
-        ) : (
-          <div class="btnrow">
-            <Button variant="link" full={false} onClick={() => setOpen(true)}>
+        {/* 2026-12-09 — the owner: in place of the explaining text, "learn more" beside the way to change them. */}
+        {staff ? <p class="hint">{t('mdp.level.ownerSays')}</p> : null}
+        <div class="btnrow">
+          {!staff ? (
+            <Button variant="outline" full={false} chevron={false} onClick={() => setOpen(true)}>
               {t('mdp.level.change')}
             </Button>
-          </div>
-        )}
+          ) : null}
+          <Button variant="link" full={false} chevron={false} onClick={() => setLearning(true)}>
+            {t('mdp.levelGuide.learnMore')}
+          </Button>
+        </div>
       </Card>
+      {learning ? (
+        <LevelGuideSheet
+          view={view}
+          canChange={!staff && Boolean(api && mdpId)}
+          onClose={() => setLearning(false)}
+          onChangeNow={() => {
+            setLearning(false);
+            setOpen(true);
+          }}
+        />
+      ) : null}
       {open && api && mdpId ? (
         <LevelSheet
           view={view}

@@ -180,7 +180,9 @@ export class WallScreenService {
     const screen = screenId ? this.screens.get(screenId) : undefined;
     if (!screen || screen.removedAt || screen.hubDid !== actor?.did) throw refused('FORBIDDEN', said('refuse.wallScreen.onlyTheWall'));
     const hub = this.hubOf(screen.hubDid);
-    const head = { mdpId: hub.mdpId, hubName: hub.name, screenName: screen.name };
+    // 2026-12-09 — the hub's clock, for the screen's quiet hour (a new version taken at night): closed or open alike.
+    const clock = this.mdps.clockOfHub(hub, now);
+    const head = { mdpId: hub.mdpId, hubName: hub.name, screenName: screen.name, ...(clock ? { clock } : {}) };
     if (this.closed(hub, now)) return { ...head, closed: true };
     const here = this.parcels.atHub(hub.mdpId, 'At_MDP');
     const bags: WallBagView[] = this.totes

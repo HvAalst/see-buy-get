@@ -551,7 +551,8 @@ function installablePlugins(): PluginOption[] {
 
       workbox: {
         // HARD CONSTRAINT: never skipWaiting. The waiting worker is activated only by
-        // an explicit user gesture via updateServiceWorker(true).
+        // an explicit user gesture via updateServiceWorker(true). The one exception: a hub's paired wall
+        // screen, which nobody taps, calls it itself in the hub's quiet hour at night (apps/mdp/wallUpdate.ts).
         skipWaiting: false,
         clientsClaim: false,
         // Pull in the hand-written Web Push handlers (push + notificationclick). This ADDS to the

@@ -228,7 +228,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   // 2026-12-09 — a desk beside the scanning, the wall board and printing in a batch (hub plan part 8, D10 "a").
   { id: 'hub-desk-wall', apps: ['mdp'], group: 'daily', steps: 5, notes: ['note', 'careful', 'note', 'note'] },
   // 2026-12-09 — a screen on the wall paired once by a code, nobody signed in on it, taken off at once (weakness A2).
-  { id: 'hub-wall-screen', apps: ['mdp'], group: 'start', steps: 5, notes: ['note', 'careful', 'note'] },
+  { id: 'hub-wall-screen', apps: ['mdp'], group: 'start', steps: 5, notes: ['note', 'careful', 'note', 'note'] },
   // 2026-12-09 — a shop or a hub stopped by SeeBuyGet staff (the owner's S3): what stops, what goes on, how it answers.
   { id: 'shop-stopped', apps: ['agent'], group: 'wrong', steps: 3, notes: ['note', 'careful'] },
   { id: 'hub-stopped', apps: ['mdp'], group: 'wrong', steps: 3, notes: ['note', 'careful'] },

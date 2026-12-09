@@ -5,6 +5,7 @@ import { useLiveTick } from '../../../shared/useLiveTick';
 import { Button, Card, ErrorNote, Icon, Note, QrBlock, refusalSentence, Sheet } from '../../../shared/ui';
 import { PEOPLE_LIVE } from '../hubLive';
 import { byWhom, wallLink, type WallPairCodeView, type WallScreensView, type WallScreenView } from '../wallScreen';
+import { WallGuideSheet } from './WallGuide';
 
 /** The most letters a wall screen's name has (the server's PairWallScreenDto). */
 export const WALL_NAME_MOST = 40;
@@ -24,6 +25,7 @@ export function WallScreensCard({ sbg }: { sbg: SbgClient | null }) {
   const [error, setError] = useState<SbgError | null>(null);
   const [pairing, setPairing] = useState(false);
   const [removing, setRemoving] = useState<WallScreenView | null>(null);
+  const [learning, setLearning] = useState(false);
   const told = useLiveTick(PEOPLE_LIVE);
 
   const load = useCallback(async () => {
@@ -46,11 +48,28 @@ export function WallScreensCard({ sbg }: { sbg: SbgClient | null }) {
   // them all, and says so: none more until fewer than its new most are left.
   const over = view.paired > view.most;
   const owner = t('mdp.wallScreens.byOwner');
+  const overNote = t('mdp.wallScreens.over', { paired: view.paired, most: view.most });
+  const fullNote = t('mdp.wallScreens.full', { most: view.most });
 
   return (
     <>
       <Card title={t('mdp.wallScreens.title')} aside={<b class="mono">{t('mdp.wallScreens.count', { paired: view.paired, most: view.most })}</b>}>
-        <p class="card__note">{t('mdp.wallScreens.lede')}</p>
+        {/* 2026-12-09 — the owner: in place of the text, "learn more" and the way to pair; the count, list and history as they were. */}
+        {over ? (
+          <Note tone="info" icon="info" title={overNote} />
+        ) : full ? (
+          <Note tone="info" icon="info" title={fullNote} />
+        ) : null}
+        <div class="btnrow">
+          {!full ? (
+            <Button variant="outline" full={false} chevron={false} onClick={() => setPairing(true)}>
+              {t('mdp.wallScreens.pair')}
+            </Button>
+          ) : null}
+          <Button variant="link" full={false} chevron={false} onClick={() => setLearning(true)}>
+            {t('mdp.wallGuide.learnMore')}
+          </Button>
+        </div>
         {paired.length ? (
           <div class="rows" role="list">
             {paired.map((s) => (
@@ -74,17 +93,6 @@ export function WallScreensCard({ sbg }: { sbg: SbgClient | null }) {
         ) : (
           <p class="t-body">{t('mdp.wallScreens.none')}</p>
         )}
-        {over ? (
-          <Note tone="info" icon="info" title={t('mdp.wallScreens.over', { paired: view.paired, most: view.most })} />
-        ) : full ? (
-          <Note tone="info" icon="info" title={t('mdp.wallScreens.full', { most: view.most })} />
-        ) : (
-          <div class="btnrow">
-            <Button variant="outline" full={false} chevron={false} onClick={() => setPairing(true)}>
-              {t('mdp.wallScreens.pair')}
-            </Button>
-          </div>
-        )}
         {off.length ? (
           <>
             <h3 class="wallscreens__h">{t('mdp.wallScreens.history')}</h3>
@@ -98,6 +106,18 @@ export function WallScreensCard({ sbg }: { sbg: SbgClient | null }) {
           </>
         ) : null}
       </Card>
+      {learning ? (
+        <WallGuideSheet
+          most={view.most}
+          canPair={!full && Boolean(api)}
+          fullNote={over ? overNote : fullNote}
+          onClose={() => setLearning(false)}
+          onPairNow={() => {
+            setLearning(false);
+            setPairing(true);
+          }}
+        />
+      ) : null}
       {pairing && api ? (
         <PairSheet
           ask={(name) => api.pairWallScreen(name)}

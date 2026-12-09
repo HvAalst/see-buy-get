@@ -32,6 +32,7 @@ import { PrintScreen } from './screens/PrintScreen';
 import { WallBoard, keepWall, wallKept } from './screens/WallBoard';
 import { PairedWall } from './screens/PairedWall';
 import { pairedWallMode, wallAddress, wallCodeAsked, wallScreenKept } from './wallScreen';
+import { WALL_VERSION_ASK_MS } from './wallUpdate';
 import { DeskFloor, useDeskWidth } from './screens/DeskFloor';
 import { deskShows, wallEnds, wallLosesRole, wallOffered } from './wall';
 import '../../shared/screens.css';
@@ -73,7 +74,7 @@ export function HubOrWallScreen() {
   }, [asked]);
   if (wallScreen) {
     return (
-      <PairedWall
+      <WallScreenUpdated
         asked={asked || null}
         onLeave={() => {
           if (typeof history !== 'undefined' && here().href) history.replaceState(history.state, '', wallAddress(here().href, false));
@@ -90,6 +91,22 @@ export function HubOrWallScreen() {
       }}
     />
   );
+}
+
+/**
+ * 2026-12-09 — A WALL SCREEN, KEPT ON THE APP'S NEW VERSION (wallUpdate.ts): nobody taps the "new version" button on a wall, so the
+ * screen asks every hour whether one waits, and takes it by itself in the hub's quiet hour at night, the floor still — the one place
+ * a waiting version is taken without a tap. A person's phone or desk still takes it only when they tap.
+ */
+function WallScreenUpdated(props: { asked: string | null; onLeave: () => void }) {
+  const sw = useRegisterSW({
+    onRegisteredSW(_url, registration) {
+      if (registration) window.setInterval(() => void registration.update().catch(() => undefined), WALL_VERSION_ASK_MS);
+    },
+  });
+  const [waiting] = sw.needRefresh;
+  const update = useMemo(() => ({ waiting, apply: () => sw.updateServiceWorker(true) }), [waiting]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <PairedWall {...props} update={update} />;
 }
 
 /** The Hub app: its sign-in, its floor and its screens. `onWallScreen` turns this page into a wall screen's, from the sign-in. */

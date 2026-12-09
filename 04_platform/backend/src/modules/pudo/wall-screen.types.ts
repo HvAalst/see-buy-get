@@ -96,6 +96,11 @@ export class WallBoardView {
   screenName: string;
   /** Not approved, or down: the screen says the hub is closed, and nothing else. */
   closed: boolean;
+  /**
+   * 2026-12-09 — the hub's clock (an IANA zone, e.g. "Africa/Nairobi"): the screen takes a new version of the app in the hub's
+   * quiet hour at night on this clock. Absent where the hub's country keeps several clocks: the screen goes by its own.
+   */
+  @ApiPropertyOptional() clock?: string;
   @ApiPropertyOptional({ type: [WallBagView] }) bags?: WallBagView[];
   @ApiPropertyOptional() toSort?: number;
   @ApiPropertyOptional({ type: HubCutOffsView }) cutOffs?: HubCutOffsView;

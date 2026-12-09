@@ -107911,6 +107911,10 @@
       "WallBoardView": {
         "type": "object",
         "properties": {
+          "clock": {
+            "type": "string",
+            "description": "2026-12-09 — the hub's clock (an IANA zone, e.g. \"Africa/Nairobi\"): the screen takes a new version of the app in the hub's\nquiet hour at night on this clock. Absent where the hub's country keeps several clocks: the screen goes by its own."
+          },
           "bags": {
             "type": "array",
             "items": {

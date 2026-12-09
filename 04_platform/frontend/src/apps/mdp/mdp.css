@@ -901,3 +901,513 @@
   gap: 6px;
   font-size: 16px;
 }
+
+/*
+ * 2026-12-09 — "LEARN MORE", THE SHARED STEP-THROUGH (screens/LearnMore.tsx; the owner): the step said in words, with dots that
+ * differ in shape and fill — the one here larger and filled, the rest an outline — never a colour alone; the drawing's own panel;
+ * the numbers an example changes, with − and + beside them. Drawn in the design system's own colours, no picture downloaded.
+ */
+.learn__where {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+}
+
+.learn__stepof {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.learn__dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.learn__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--navy);
+  background: transparent;
+}
+
+.learn__dot--here {
+  width: 16px;
+  height: 16px;
+  background: var(--navy);
+}
+
+.learn__example {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: var(--tx2);
+}
+
+.learn__tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border: 2px dashed var(--navy);
+  border-radius: var(--r-ctl);
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.learn__stage {
+  margin: 0 0 12px;
+  padding: 16px;
+  border-radius: var(--r-card);
+  background: var(--panel);
+  color: var(--navy);
+}
+
+.learn__h {
+  margin: 4px 0 6px;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.learn__list {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+  font-size: 16px;
+}
+
+.learn__final {
+  margin-top: 12px;
+}
+
+.learn__result {
+  margin: 8px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.learn__stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--bd);
+}
+
+.learn__steplabel {
+  font-size: 15px;
+}
+
+.learn__stepctl {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.learn__stepbtn {
+  min-width: 44px;
+  min-height: 44px;
+  border: 2px solid var(--navy);
+  border-radius: var(--r-ctl);
+  background: var(--card);
+  color: var(--navy);
+  font: inherit;
+  font-size: 22px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.learn__stepbtn:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.learn__stepval {
+  min-width: 3.5em;
+  text-align: center;
+  font-size: 17px;
+}
+
+.learn__nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+/* The wall screens' drawing: the screen on the wall, on its stand, and the phone beside it; its two buttons the example's own. */
+.wallguide__stage {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  align-items: end;
+  gap: 16px;
+  padding-bottom: 16px;
+}
+
+.wallguide__wall {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 8px;
+  border: 6px solid var(--navy);
+  border-radius: 6px;
+  background: var(--appbg);
+  color: var(--navy);
+  font-size: 12px;
+}
+
+.wallguide__wall::after {
+  content: '';
+  position: absolute;
+  left: 40%;
+  right: 40%;
+  bottom: -16px;
+  height: 8px;
+  border-radius: 0 0 4px 4px;
+  background: var(--navy);
+}
+
+.wallguide__phone {
+  aspect-ratio: 9 / 16;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 6px;
+  border: 4px solid var(--navy);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--navy);
+  font-size: 11px;
+  text-align: center;
+}
+
+.wallguide__board,
+.wallguide__form {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.wallguide__blank {
+  height: 100%;
+  min-height: 40px;
+}
+
+.wallguide__label {
+  font-weight: 800;
+}
+
+.wallguide__small {
+  font-size: 11px;
+  color: var(--tx2);
+}
+
+.wallguide__bar {
+  display: block;
+  height: 10px;
+  border-radius: 3px;
+  border: 1px solid var(--navy);
+  background: var(--card);
+}
+
+.wallguide__bar--long {
+  width: 90%;
+}
+
+.wallguide__bar--mid {
+  width: 65%;
+}
+
+.wallguide__bar--short {
+  width: 40%;
+}
+
+.wallguide__box {
+  min-height: 1.6em;
+  padding: 2px 6px;
+  border: 1px solid var(--navy);
+  border-radius: 4px;
+  background: var(--card);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.wallguide__code {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.wallguide__row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--bd);
+  border-radius: 4px;
+}
+
+.wallguide__tap {
+  min-height: 36px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: var(--navy);
+  color: var(--card);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.wallguide__tap:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* Pallets, cages and crates, drawn: a pallet's deck on its feet, a cage's bars on wheels, a crate; a loaded pallet's sides marked. */
+.carrierguide__kinds {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: end;
+  gap: 12px;
+  text-align: center;
+}
+
+.carrierguide__kind {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.carrierguide__caption {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.carrierguide__pallet {
+  display: flex;
+  flex-direction: column;
+  width: 80px;
+}
+
+.carrierguide__pallet--small {
+  width: 40px;
+}
+
+.carrierguide__deck {
+  display: block;
+  height: 8px;
+  border: 2px solid var(--navy);
+  border-radius: 2px;
+  background: var(--card);
+}
+
+.carrierguide__feet {
+  display: flex;
+  justify-content: space-between;
+}
+
+.carrierguide__foot {
+  width: 12px;
+  height: 10px;
+  background: var(--navy);
+}
+
+.carrierguide__cage {
+  display: flex;
+  flex-direction: column;
+  width: 56px;
+}
+
+.carrierguide__bars {
+  height: 64px;
+  border: 3px solid var(--navy);
+  background: repeating-linear-gradient(90deg, transparent 0 9px, var(--navy) 9px 11px);
+}
+
+.carrierguide__wheels {
+  height: 8px;
+  margin: 0 4px;
+  border-left: 8px solid var(--navy);
+  border-right: 8px solid var(--navy);
+}
+
+.carrierguide__crate {
+  width: 64px;
+  height: 44px;
+  border: 3px solid var(--navy);
+  border-top-width: 8px;
+  background: var(--card);
+}
+
+.carrierguide__sides {
+  display: grid;
+  justify-items: center;
+  gap: 0;
+}
+
+.carrierguide__loadbox {
+  position: relative;
+  width: 60%;
+  height: 90px;
+  border: 2px dashed var(--navy);
+  background: var(--card);
+}
+
+.carrierguide__sides > .carrierguide__deck {
+  width: 66%;
+}
+
+.carrierguide__mark {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.carrierguide__mark--height {
+  position: absolute;
+  left: -3.2em;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.carrierguide__mark--width {
+  position: absolute;
+  right: 6px;
+  top: 4px;
+}
+
+.carrierguide__mark--length {
+  margin-top: 4px;
+}
+
+.carrierguide__legend {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+  justify-self: stretch;
+}
+
+.carrierguide__route {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.carrierguide__hub {
+  padding: 14px 6px;
+  border: 3px solid var(--navy);
+  border-radius: 6px;
+  background: var(--card);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.carrierguide__way {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.carrierguide__arrow {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+/* Doors and bag size, drawn: the hub's front with its doors numbered, and a bag's squares, those in it filled, the rest an outline. */
+.levelguide__pair {
+  display: grid;
+  gap: 16px;
+}
+
+.levelguide__hub {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+
+.levelguide__roof {
+  height: 14px;
+  margin: 0 8%;
+  border-radius: 6px 6px 0 0;
+  background: var(--navy);
+}
+
+.levelguide__front {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px;
+  min-height: 64px;
+  padding: 10px 8px 0;
+  border: 3px solid var(--navy);
+  border-bottom-width: 6px;
+  background: var(--card);
+}
+
+.levelguide__door {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 40px;
+  border: 2px solid var(--navy);
+  border-bottom: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.levelguide__more {
+  align-self: center;
+  font-weight: 800;
+}
+
+.levelguide__said {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.levelguide__bag {
+  display: flex;
+  flex-direction: column;
+}
+
+.levelguide__cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px;
+  border: 3px solid var(--navy);
+  border-radius: 4px 4px 14px 14px;
+  background: var(--card);
+}
+
+.levelguide__cell {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--navy);
+  border-radius: 2px;
+}
+
+.levelguide__cell--in {
+  background: var(--navy);
+}

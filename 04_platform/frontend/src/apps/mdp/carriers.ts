@@ -19,8 +19,9 @@ export const CARRIER_WAYS_BACK: readonly CarrierWayBack[] = ['with_driver', 'lef
 export const CARRIER_KINDS: readonly CarrierKind[] = ['pallet', 'cage', 'crate', 'other'];
 /** As the server keeps them (hub-carrier.types.ts): checked here so a mistake is said where it was typed. */
 export const CARRIER_MAX_KINDS = 6;
-const CM = { min: 20, max: 300 };
-const KG = { min: 10, max: 3000 };
+/** The sizes a kind may be said in (the server's HubCarrierInput): also the example's limits in its "Learn more". */
+export const CM = { min: 20, max: 300 };
+export const KG = { min: 10, max: 3000 };
 const EMPTY_KG = { min: 1, max: 500 };
 
 /** One kind as the sheet edits it: the boxes hold what was typed. */
