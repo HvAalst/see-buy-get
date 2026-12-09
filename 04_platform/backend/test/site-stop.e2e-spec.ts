@@ -294,7 +294,7 @@ describe('a shop or a hub stopped by SeeBuyGet staff — over the wire', () => {
     expect(sent).toMatchObject({ status: 'available', destinationNodeId: to.did });
     expect(sent.toHubId).toBeUndefined();
     expect(sent.waitsForRoom).toBeFalsy();
-    await load(straight).expect(201);
+    await load(straight, from).expect(201);
     await http().post(`/v1/sbg/agents/${to.did}/receive-bag`).set(to.token).send({ code: straight, bagQr: qrOf(straight), receipt: { photoRef: await photo(to.token, 'seal'), asClosed: true } }).expect(201);
     // The bag for two shops waits for the zone's hub.
     expect(await bag(code)).toMatchObject({ waitsForRoom: { hubId: hub.mdpId } });
