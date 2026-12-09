@@ -45750,7 +45750,7 @@
             }
           }
         },
-        "summary": "Who did what on the hub's floor, newest first: the owner's own record.",
+        "summary": "Who did what on the hub's floor, newest first: the owner's own record. 2026-12-09 — and its supervisors read the clerks' lines\nof it (the owner's answer H4); a clerk is refused by name inside, SeeBuyGet staff here as before.",
         "tags": [
           "ShopStaff"
         ]
@@ -64409,7 +64409,9 @@
               "move",
               "relabel",
               "extra",
-              "late"
+              "late",
+              "handover",
+              "abroad"
             ]
           },
           "act": {
@@ -64418,7 +64420,9 @@
               "sort",
               "done",
               "seen",
+              "carrier",
               "load",
+              "hand",
               "apart",
               "print",
               "wait"
@@ -64462,10 +64466,18 @@
           },
           "to": {
             "type": "string",
-            "description": "driver / room: where the bag goes, or the hub it waits for; when that hub opens, where it waits for the hours."
+            "description": "driver / room: where the bag goes, or the hub it waits for; when that hub opens, where it waits for the hours. abroad: the country it goes to, by its code (said in the reader's language where it is shown)."
           },
           "opensAt": {
             "type": "string"
+          },
+          "load": {
+            "type": "string",
+            "description": "handover: the code of the load that takes the box to its store's door."
+          },
+          "carrier": {
+            "type": "string",
+            "description": "abroad: the route's carrier it is handed to."
           }
         },
         "required": [
