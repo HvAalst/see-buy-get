@@ -88,6 +88,7 @@ export const SW_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.fiscalCodes.aCodeIs6To': '{country}: msimbo wa {kind} una herufi na tarakimu 6 hadi 40',
   'refuse.fiscalCodes.thisCodeRanOutOn': 'Msimbo huu wa {kind} uliisha muda wake tarehe {validThrough}: omba mpya',
   'refuse.fiscalCodes.certifyThatTheCodesOr': 'Thibitisha kwamba misimbo, au sababu zako za kutokuwa nayo, ni sahihi: unawajibika kwazo kama mtumaji (CMR vifungu 7 na 11)',
+  'refuse.fiscalCodes.theSenderGivesItsOwnWord': 'Mtumaji hutoa neno lake mwenyewe kuhusu anachotuma, kwa sababu anawajibika kwacho (CMR vifungu 7 na 11): bidhaa zake ni nini, na kwamba misimbo yake, au sababu zake za kutohitaji msimbo, ni sahihi. Wafanyakazi wa SeeBuyGet hawawezi kulitoa kwa niaba yake; mtumaji hulitoa katika programu yake mwenyewe',
   'refuse.fleetHooks.giveTheFullAddressOf': 'Weka anwani kamili ya mfumo wako, ikianza na https://',
   'refuse.fleetHooks.giveYourSystemSAddress': 'Weka anwani ya mfumo wako kwanza',
   'refuse.fleetHooks.noSuchMessage': 'Hakuna ujumbe kama huo',

@@ -158,6 +158,8 @@ export interface PostedFreight {
   /** 2026-11-23 — its UIT (Romania) or UTN (Bulgaria), or the word that none is needed; whether one ran out. */
   fiscalCodes?: FiscalCard[];
   fiscalCompliance?: import('../../shared/fiscal-codes').FiscalCompliance;
+  /** 2026-12-09 — S7: booked without the sender's word (staff booked it): the shop gives it before the driver takes the load over. */
+  fiscalWordAwaited?: boolean;
 }
 
 export interface FreightClaim {

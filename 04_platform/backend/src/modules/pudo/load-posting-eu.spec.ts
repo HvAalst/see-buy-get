@@ -80,6 +80,36 @@ describe('a load posted to another EU country', () => {
     expect(store.warned.map((r) => r.id)).toEqual(['ro-bg-fiscal-indemnity']);
   });
 
+  // 2026-12-09 — S7 (the owner: "Only a sender can declare what's on their CMR"): staff give no sender's word; a load they post with
+  // a code goes without it, and waits for the sender's own.
+  it('refuses staff giving the sender’s word or a reason for none, before anything is made; a code they type waits for the sender', () => {
+    const staff = { role: 'operator', sub: 'operator:opr_x', actorName: 'Amina Otieno' } as never;
+    const utn = { bg: { code: 'BG12345678', from: '2099-01-10' } };
+    expect(refusal(() => svc.post(load({ noGoodsWithOwnRules: true, fiscalCodes: { ...utn, indemnity: true } }), staff))).toMatchObject({ code: 'FORBIDDEN', params: expect.objectContaining({ field: 'noGoodsWithOwnRules' }) });
+    // From outside the EU, where no word on the goods is asked: the codes' word alone.
+    const fromTurkey = { pickupCountry: 'TR', pickupLocation: { lat: 41.01, lng: 28.97 }, pickupLabel: 'Istanbul yard' } as Partial<RegisterFreightDto>;
+    expect(refusal(() => svc.post(load({ ...fromTurkey, fiscalCodes: { ...utn, indemnity: true } }), staff))).toMatchObject({ code: 'FORBIDDEN', params: expect.objectContaining({ field: 'fiscalCodes.indemnity' }) });
+    expect(refusal(() => svc.post(load({ ...fromTurkey, fiscalCodes: { ...utn, indemnity: true } }), staff)).message).toMatch(/^The sender gives its own word on what it sends/);
+    expect(refusal(() => svc.post(load({ ...fromTurkey, fiscalCodes: { bg: { exempt: 'not-listed' } } }), staff)).message).toMatch(/^The sender gives its own word on what it sends/);
+    expect(made).toHaveLength(0);
+    svc.post(load({ ...fromTurkey, fiscalCodes: utn }), staff);
+    expect(made[0].fiscalIndemnity).toBeUndefined();
+    expect(made[0].fiscalWordAwaited).toBe(true);
+    // The sender gives it itself, as always: its load waits for nothing.
+    svc.post(load({ noGoodsWithOwnRules: true, fiscalCodes: { ...utn, indemnity: true } }), business);
+    expect(made[1].fiscalIndemnity).toEqual(expect.objectContaining({ at: expect.any(String) }));
+    expect(made[1].fiscalWordAwaited).toBeUndefined();
+  });
+
+  // 2026-12-09, later — and the word on the goods to another EU country, said either way: the sender's alone (BG-2, S7).
+  it('refuses staff giving the word that a load to another EU country holds no alcohol, tobacco, medicines or weapons', () => {
+    const staff = { role: 'operator', sub: 'operator:opr_x' } as never;
+    for (const word of [true, false]) {
+      expect(refusal(() => svc.post(load({ destCountry: 'DE', destLocation: { lat: 52.52, lng: 13.4 }, noGoodsWithOwnRules: word }), staff))).toMatchObject({ code: 'FORBIDDEN', params: expect.objectContaining({ field: 'noGoodsWithOwnRules' }), message: expect.stringMatching(/^The sender gives its own word on what it sends/) });
+    }
+    expect(made).toHaveLength(0);
+  });
+
   it('a company’s system is warned, not refused, until the rule’s day; a code it gives is still checked', () => {
     const store = { warned: [] as Array<{ id: string }> };
     runAsSystemsCall(store as never, () => svc.post(load({ noGoodsWithOwnRules: true }), business));

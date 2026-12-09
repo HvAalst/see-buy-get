@@ -198,7 +198,7 @@ export class ConsignmentNoteService implements OnModuleInit {
     // Box 13 first for what customs reads (Art. 6(1)(j)): the sender's own instructions for it, and a bonded load's licence.
     if (f.customsInstructions) instructions.push(`For customs: ${f.customsInstructions}`);
     // 2026-11-23 — Romania's UIT and Bulgaria's UTN, where the goods are taken over or delivered there, or why none is needed.
-    instructions.push(...fiscalNoteLines(f.fiscalCodes, when, f.fiscalIndemnity));
+    instructions.push(...fiscalNoteLines(f.fiscalCodes, when, f.fiscalIndemnity, f.fiscalWordAwaited));
     // 2026-11-30 — and where SeeBuyGet had that country's rule set aside when the load was accepted, said so.
     instructions.push(...loadRuleMarkLines(f.ruleMarks, when));
     if (f.coverRequired) instructions.push('Insurance: the sender requires a carrier whose insurance cover SeeBuyGet has checked');

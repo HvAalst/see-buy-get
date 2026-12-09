@@ -1,4 +1,4 @@
-import { dayIn, expiresAtOf, fiscalCardOf, fiscalCodesDue, fiscalCodesFor, fiscalComplianceOf, fiscalCountriesOf, fiscalIndemnityFor, fiscalKey, fiscalNoteLines, fiscalPickupRefusal, fiscalStatusOf, lastDayOf } from './fiscal-codes';
+import { dayIn, expiresAtOf, fiscalCardOf, fiscalCodesDue, fiscalCodesFor, fiscalComplianceOf, fiscalCountriesOf, fiscalIndemnityFor, fiscalKey, fiscalNoteLines, fiscalPickupRefusal, fiscalStatusOf, fiscalWordPending, lastDayOf, refuseStaffWord } from './fiscal-codes';
 
 /*
  * 2026-11-23 — THE CODES ROMANIA AND BULGARIA FOLLOW GOODS BY (the owner: "dedicated fields for both Romanian UIT and Bulgarian UTN
@@ -106,6 +106,33 @@ describe('the codes Romania and Bulgaria follow goods by', () => {
     expect(fiscalIndemnityFor({}, codes, said, false)).toBeUndefined();
     expect(fiscalIndemnityFor({}, [], said)).toBeUndefined();
     expect(fiscalNoteLines(codes, (iso) => iso.slice(0, 10), { at: '2026-11-23T10:00:00.000Z', by: 'Anna' }).pop()).toBe('The sender certifies that these codes, or its reasons for none, are accurate, and answers for them (CMR articles 7 and 11): Anna, 2026-11-23');
+  });
+
+  // 2026-12-09 — S7 (the owner: "Only a sender can declare what's on their CMR with a driver carrying the note").
+  it('refuses staff giving the sender’s word or a reason for none; a load made without the word says it waits for it', () => {
+    const staff = { role: 'operator' };
+    expect(() => refuseStaffWord({ bg: { code: 'BG12345678', from: '2026-11-23' }, indemnity: true }, staff)).toThrow(/^The sender gives its own word on what it sends, because it answers for it/);
+    expect(() => refuseStaffWord({ bg: { exempt: 'not-listed' } }, staff)).toThrow(/^The sender gives its own word on what it sends/);
+    // A code alone is a reference staff may type; the sender, a shop, a company and nothing given at all are never refused here.
+    expect(() => refuseStaffWord({ bg: { code: 'BG12345678', from: '2026-11-23' } }, staff)).not.toThrow();
+    expect(() => refuseStaffWord(undefined, staff)).not.toThrow();
+    // …nor the word that a load to another EU country holds no alcohol, tobacco, medicines or weapons, either way (BG-2).
+    expect(() => refuseStaffWord(undefined, staff, true)).toThrow(/^The sender gives its own word on what it sends/);
+    expect(() => refuseStaffWord(undefined, staff, false)).toThrow(/^The sender gives its own word on what it sends/);
+    expect(() => refuseStaffWord(undefined, { role: 'business' }, true)).not.toThrow();
+    for (const role of ['consumer', 'agent', 'pudo', 'business']) expect(() => refuseStaffWord({ bg: { exempt: 'not-listed' }, indemnity: true }, { role })).not.toThrow();
+    const codes = fiscalCodesFor({ bg: { code: 'BG12345678', from: '2026-11-23' } }, toBG, { now: NOW, by: 'Amina Otieno' });
+    expect(fiscalWordPending({ fiscalWordAwaited: true, fiscalCodes: codes })).toBe(true);
+    expect(fiscalWordPending({ fiscalWordAwaited: true, fiscalCodes: codes, fiscalIndemnity: { at: '2026-11-23T11:00:00.000Z', by: 'Petra' } })).toBe(false);
+    expect(fiscalWordPending({ fiscalCodes: codes })).toBe(false);
+    expect(fiscalWordPending({ fiscalWordAwaited: true, fiscalCodes: [] })).toBe(false);
+    // On the note: that it waits, and never the name of whoever typed the code.
+    const waiting = fiscalNoteLines(codes, (iso) => iso.slice(0, 10), undefined, true);
+    expect(waiting.pop()).toMatch(/^Waits for the sender’s word: the sender has not yet certified these codes/);
+    expect(waiting.join('\n')).not.toContain('Amina Otieno');
+    const given = fiscalNoteLines(codes, (iso) => iso.slice(0, 10), { at: '2026-11-23T11:00:00.000Z', by: 'Petra' }, true);
+    expect(given.pop()).toMatch(/\(CMR articles 7 and 11\): Petra, 2026-11-23$/);
+    expect(given.join('\n')).not.toMatch(/Waits for the sender’s word|Amina Otieno/);
   });
 
   it('says whether a load went with codes only, or with a reason for none', () => {

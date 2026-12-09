@@ -1328,6 +1328,8 @@ export const words: Record<string, string> = {
   "driver.loads.invoiceMissingShort": "Nog niet: de verlader heeft zijn handelsfactuur nog niet ondertekend",
   "driver.loads.sealMissingShort": "Nog niet: een zegel is verplicht en er is er geen opgeschreven",
   "driver.loads.sealMissingTitle": "Een zegel is verplicht",
+  "driver.loads.senderWordTitle": "Wacht op het woord van de afzender",
+  "driver.loads.senderWordDetail": "De afzender heeft de codes van deze lading nog niet verklaard. Je kunt hem pas overnemen als dat gebeurd is: vraag het de afzender voordat je erheen rijdt.",
   "driver.loads.sealMissingDetail": "{why}. Je kunt de goederen pas overnemen als het is opgeschreven: vraag het aan de verlader.",
   "driver.loads.invoiceMissingTitle": "De handelsfactuur is niet ondertekend",
   "driver.loads.invoiceMissingDetail": "Deze goederen gaan over een grens, en de verlader heeft zijn factuur niet ondertekend of gezegd dat er een eigen exemplaar met de goederen meereist. Je kunt ze pas overnemen als dat is gebeurd: vraag het aan de verlader.",

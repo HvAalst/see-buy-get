@@ -239,6 +239,8 @@ export function LoadsScreen({ state, actions }: LoadsScreenProps) {
                   {/* 2026-11-23 — Romania's UIT or Bulgaria's UTN, to show at a check; one that ran out, said. */}
                   {c.fiscalCodes?.length ? (
                     <div class="load__nav">
+                      {/* 2026-12-09 — S7: the sender's word still to come — said before the drive, not at the gate. */}
+                      {isPickup && c.fiscalWordAwaited ? <Note tone="warn" icon="warning" title={t('driver.loads.senderWordTitle')} detail={t('driver.loads.senderWordDetail')} /> : null}
                       <FiscalCodeLines cards={c.fiscalCodes} title={t('common.fiscal.showTitle')} compliance={c.fiscalCompliance} />
                     </div>
                   ) : null}
@@ -659,6 +661,7 @@ function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Clai
           {claim.truckFlight ? <Note tone="info" icon="info" title={t('driver.air.truckFlightTitle')} detail={claim.truckFlight} /> : null}
           {/* 2026-11-23 — Romania's UIT or Bulgaria's UTN: what to show at a check, and one that ran out stops the taking over. */}
           <FiscalCodeLines cards={claim.fiscalCodes} title={t('common.fiscal.showTitle')} compliance={claim.fiscalCompliance} />
+          {isPickup && claim.fiscalWordAwaited ? <Note tone="warn" icon="warning" title={t('driver.loads.senderWordTitle')} detail={t('driver.loads.senderWordDetail')} /> : null}
           {isPickup && claim.collectAtHub && !claim.collectAtHub.handed ? <Note tone="warn" icon="warning" title={t('driver.loads.collectFirstTitle')} detail={t('driver.loads.collectFirstDetail', { parcel: claim.collectAtHub.parcelId, hub: claim.collectAtHub.hubName })} /> : null}
           {isPickup && claim.sealMissing ? <Note tone="warn" icon="warning" title={t('driver.loads.sealMissingTitle')} detail={t('driver.loads.sealMissingDetail', { why: claim.sealMissing })} /> : null}
           {/* Round 35 — held under the tamper protocol: it changes hands with nobody until operations releases it. */}

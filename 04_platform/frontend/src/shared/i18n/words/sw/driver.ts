@@ -1328,6 +1328,8 @@ export const words: Record<string, string> = {
   "driver.loads.invoiceMissingShort": "Bado: mtumaji wa mzigo hajatia sahihi ankara yake ya biashara",
   "driver.loads.sealMissingShort": "Bado: lakiri inahitajika na hakuna iliyoandikwa",
   "driver.loads.sealMissingTitle": "Lakiri inahitajika",
+  "driver.loads.senderWordTitle": "Inasubiri neno la mtumaji",
+  "driver.loads.senderWordDetail": "Mtumaji bado hajathibitisha misimbo ya mzigo huu. Huwezi kuupokea hadi athibitishe: muulize mtumaji kabla ya kwenda huko.",
   "driver.loads.sealMissingDetail": "{why}. Huwezi kupokea bidhaa hadi iandikwe: muulize mtumaji wa mzigo.",
   "driver.loads.invoiceMissingTitle": "Ankara ya biashara haijatiwa sahihi",
   "driver.loads.invoiceMissingDetail": "Bidhaa hizi zinavuka mpaka, na mtumaji wa mzigo hajatia sahihi ankara yake wala kusema kwamba ankara yake mwenyewe inasafiri pamoja nazo. Huwezi kuzipokea hadi afanye hivyo: muulize mtumaji wa mzigo.",

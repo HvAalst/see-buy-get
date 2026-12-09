@@ -17,6 +17,7 @@ export const NL_REFUSALS_LOADS: Record<keyof typeof EN_REFUSALS_LOADS, string> =
   'refuse.load.palletsRide': '{units} opgebouwde luchtvaartpallets rijden mee op een vrachtwagen met een rollenvloer, die ze bij de laadperron van de terminal op en af rolt zonder ze af te breken.',
   'refuse.load.volumeTooBig': 'De lading neemt {loadM3} m³ in — {over} m³ meer dan de laadruimte van je voertuig van {space} m³',
   'refuse.load.fiscalCodeRanOut': 'De {kind}-code {code} voor {country} ({system}) is verlopen op {validThrough}: de afzender geeft een nieuwe voordat de goederen worden overgenomen',
+  'refuse.load.waitsForTheSendersWord': 'Deze lading wacht op het woord van de afzender dat de codes juist zijn. De afzender geeft het in zijn eigen app; tot dan wordt de lading niet overgenomen',
   'refuse.load.manifestIncomplete': 'Deze lading steekt bij Moyale over tussen {from} en {to}, en het grensmanifest is niet compleet: {gaps}. De goederen worden pas overgenomen als het dat is.',
   'refuse.load.noInvoiceSigned': 'Deze lading steekt een grens over en de afzender heeft de handelsfactuur niet ondertekend, en ook niet gezegd dat zijn eigen factuur met de goederen meereist. Vraag het de afzender: zonder factuur worden de goederen niet overgenomen.',
   'refuse.load.transitNeededFor': 'Deze container is nog niet ingeklaard. Om hem te vervoeren is een transitvergunning voor {country} nodig, en er is er geen voor jou vastgelegd.',

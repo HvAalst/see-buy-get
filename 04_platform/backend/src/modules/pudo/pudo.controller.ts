@@ -4648,7 +4648,7 @@ export class SbgController {
 
   /** F2 — the counter books a too-big (dedicated, P4+) walk-up as FREIGHT instead of refusing it (the perishable
    *  "book immediate or planned" + rural "the shop IS the PUDO" path). The acting agent is pinned to its token
-   *  (operator may override) and is the on-platform originator; the customer pays a CASH budget cap at the counter
+   *  (2026-12-09: staff no longer stand in for it, S9 and S7) and is the on-platform originator; the customer pays a CASH budget cap at the counter
    *  (→ the freight's maxSpend ceiling, so no driver can claim above it) and settles OFF-PLATFORM — no shipperDid,
    *  so the load stays 'unpaid' and the agent's parcel-sized wallet is never billed a truck haul (the driver is
    *  still paid on delivery by the platform, as for any bulletin freight). Immediate or planned (F1). Returns a
@@ -4657,6 +4657,9 @@ export class SbgController {
   @Post('parcels/book-freight')
   @AtTheCounter()
   bookFreight(@Body() dto: BookFreightDto, @Actor() actor: IntrospectionResult) {
+    // 2026-12-09 — S9 and S7 (the owners' rules: staff do not stand in at a counter; "Only a sender can declare what's on their
+    // CMR"): a shop's own people book freight at its counter, with the sender's word as the sender gives it. Refused first.
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.aCounterBooksItsOwnFreight'));
     const agentDid = actingDid(actor, dto.agentDid);
     const origin = this.agents.get(agentDid); // 404 if the acting id is not an agent
     if (dto.destPudoDid === agentDid) throw refused('INVALID_INPUT', said('refuse.controller.aShipmentCannotBeSentTo'));
@@ -8992,6 +8995,9 @@ export class SbgController {
   @SignedIn()
   @Post('dispatch/freight/:id/fiscal-codes')
   setFreightFiscalCodes(@Param('id') id: string, @Body() dto: FiscalCodesDto, @Actor() actor: IntrospectionResult) {
+    // 2026-12-09 — S7 (the owner: "Only a sender can declare what's on their CMR"): a new code is certified again, and only the
+    // sender certifies; staff give nothing here in its name. The sender's word alone, on the codes there, is given here too.
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.fiscalCodes.theSenderGivesItsOwnWord'));
     const by = this.assertFreightSender(id, actor);
     const f = this.dispatch.setFiscalCodes(id, by.did, actor?.actorName ?? by.did, dto);
     return { freightId: f.freightId, code: f.code, fiscalCodes: fiscalCardOf(f.fiscalCodes, Date.now()) };
@@ -9000,6 +9006,8 @@ export class SbgController {
   @SignedIn()
   @Patch('dispatch/freight/:id/instructions')
   setFreightInstructions(@Param('id') id: string, @Body() dto: FreightInstructionsDto, @Actor() actor: IntrospectionResult) {
+    // 2026-12-09 — S7: box 13 is the sender's own instructions to its carrier: staff write nothing there in its name (as S1).
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.instructionsAreTheSenders'));
     const by = this.assertFreightSender(id, actor);
     const f = this.dispatch.setInstructions(id, by.did, dto);
     const row = this.dispatch.postedOne(by.did, f.freightId);
@@ -9013,6 +9021,8 @@ export class SbgController {
   @SignedIn()
   @Post('dispatch/freight/:id/rate')
   rateFreight(@Param('id') id: string, @Body() dto: RateFreightDto, @Actor() actor: IntrospectionResult) {
+    // 2026-12-09 — the sender rates the carrier that carried for it: staff rate nothing in its name (as S1).
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.aRatingIsTheSenders'));
     const by = this.assertFreightSender(id, actor);
     const f = this.dispatch.rateFreight(id, by.did, { stars: dto.stars, issues: dto.issues });
     return { freightId: f.freightId, code: f.code, rating: f.rating };
@@ -10051,6 +10061,9 @@ export class SbgController {
   @SignedIn()
   @Post('dispatch/freight')
   registerFreight(@Body() dto: RegisterFreightDto, @Actor() actor: IntrospectionResult) {
+    // 2026-12-09 — S5 and S7 (the owner: "refuse staff acting for a company"; "Only a sender can declare what's on their CMR"): a
+    // load is posted by its sender, signed in as itself. Staff post none, in anybody's name.
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.aLoadIsPostedByItsSender'));
     // One way to post a load, whoever posts it: a person here, or a business's own system with its key (LoadPostingService).
     return this.loadPosting!.post(dto, actor);
   }

@@ -2,7 +2,7 @@ import { Injectable, Optional } from '@nestjs/common';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { dangerousGoodsGapSaid } from './cargo.types';
 import { requireNoGoodsWithOwnRules, unionPassageBetween } from './country';
-import { fiscalCodesFor, fiscalIndemnityFor } from './fiscal-codes';
+import { fiscalCodesFor, fiscalIndemnityFor, refuseStaffWord } from './fiscal-codes';
 import { FxService } from '../../foundation/money/fx.service';
 import { ruleRefuses } from '../../foundation/http/api-rules';
 import { tempRangeGapSaid } from './heavy-cargo';
@@ -82,6 +82,9 @@ export class LoadPostingService {
   }
 
   post(dto: RegisterFreightDto, actor: IntrospectionResult, checkOnly = false): Freight {
+    // 2026-12-09 — S7: the sender's word on what it sends — its goods, its codes and why none is needed — is the sender's own. Its
+    // doors refuse staff whole (the dispatch/freight door); here, as a second line, staff giving any of the word are refused first.
+    refuseStaffWord(dto.fiscalCodes, actor, dto.noGoodsWithOwnRules);
     // 2026-11-13 — A PERSON POSTS A LOAD FROM THE SEND APP (unusual loads, U5). Where SeeBuyGet only matches, they pay the driver
     // directly at the price they agree; where a company of ours takes the money, paying up front is coming (part 3b) and it is
     // refused until then — never a load nobody is billed for. Asked before anything is worked out.
@@ -124,12 +127,14 @@ export class LoadPostingService {
     // 2026-11-23 — taken over or delivered in Romania or Bulgaria: its UIT or UTN, or the sender's word, with why, that none is
     // needed (fiscal-codes.ts). A company's system is warned before the rule refuses it (api-rules.ts); a person is asked today.
     const valueRon = this.inRon(dto.declaredValue);
+    const byStaff = actor?.role === 'operator';
     const fiscalCodes = fiscalCodesFor(fiscalGiven, { pickupCountry: person?.pickupCountry ?? dto.pickupCountry, destCountry: person?.destCountry ?? dto.destCountry, weightKg: dto.weightKg, ...(valueRon !== undefined ? { valueRon } : {}) }, { now: Date.now(), by: actor?.actorName ?? actor?.did }, () => ruleRefuses('ro-bg-fiscal-codes'));
-    // 2026-11-24 — and the sender's certification of them (the owner: "a required tick"), with a system warned first.
-    const fiscalIndemnity = fiscalIndemnityFor(fiscalGiven, fiscalCodes, { now: Date.now(), by: actor?.actorName ?? actor?.did }, () => ruleRefuses('ro-bg-fiscal-indemnity'));
+    // 2026-11-24 — and the sender's certification of them (the owner: "a required tick"), with a system warned first. A load staff
+    // post goes without it and waits for the sender's own (S7).
+    const fiscalIndemnity = byStaff ? undefined : fiscalIndemnityFor(fiscalGiven, fiscalCodes, { now: Date.now(), by: actor?.actorName ?? actor?.did }, () => ruleRefuses('ro-bg-fiscal-indemnity'));
     const posted = this.dispatch.registerFreight(
       // 2026-11-15 — it names who receives it: a delivery code once a driver has it (the owner: "yes").
-      { ...load, dimensionsCm, ...(person ?? {}), ...(passage ? { withinUnion: { ...passage, saidNoneAt: new Date().toISOString() } } : {}), ...(fiscalCodes.length ? { fiscalCodes } : {}), ...(fiscalIndemnity ? { fiscalIndemnity } : {}), ...(dto.buyerMobile?.trim() || dto.receiverEmail?.trim() ? { codeForReceiver: true } : {}), ...this.contractOrder(actor, contractId, deliverOn, orderRef), ...(receiving ? { receiver: receiving.receiver, ...(receiverRef ? { receiverRef } : {}) } : {}), bodyHint: dto.bodyHint as never, excludedBodies: dto.excludedBodies as never, postedByDid: actor?.did, ...(actor?.role === 'business' && actor.actorName ? { postedByName: actor.actorName } : {}), ...this.onBehalfOf(actor, forClientId) },
+      { ...load, dimensionsCm, ...(person ?? {}), ...(passage ? { withinUnion: { ...passage, saidNoneAt: new Date().toISOString() } } : {}), ...(fiscalCodes.length ? { fiscalCodes } : {}), ...(fiscalIndemnity ? { fiscalIndemnity } : {}), ...(byStaff && fiscalCodes.length ? { fiscalWordAwaited: true as const } : {}), ...(dto.buyerMobile?.trim() || dto.receiverEmail?.trim() ? { codeForReceiver: true } : {}), ...this.contractOrder(actor, contractId, deliverOn, orderRef), ...(receiving ? { receiver: receiving.receiver, ...(receiverRef ? { receiverRef } : {}) } : {}), bodyHint: dto.bodyHint as never, excludedBodies: dto.excludedBodies as never, postedByDid: actor?.did, ...(actor?.role === 'business' && actor.actorName ? { postedByName: actor.actorName } : {}), ...this.onBehalfOf(actor, forClientId) },
       Date.now(),
       checkOnly,
     );

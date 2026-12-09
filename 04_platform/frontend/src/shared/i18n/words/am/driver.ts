@@ -1328,6 +1328,8 @@ export const words: Record<string, string> = {
   "driver.loads.invoiceMissingShort": "ገና አይደለም፦ ጭነት ላኪው የንግድ ደረሰኙን አልፈረመም",
   "driver.loads.sealMissingShort": "ገና አይደለም፦ ማኅተም ያስፈልጋል ምንም አልተጻፈም",
   "driver.loads.sealMissingTitle": "ማኅተም ያስፈልጋል",
+  "driver.loads.senderWordTitle": "የላኪውን ቃል ይጠብቃል",
+  "driver.loads.senderWordDetail": "ላኪው የዚህን ጭነት ኮዶች ገና አላረጋገጠም። እስኪያረጋግጥ ድረስ መረከብ አይችሉም፦ ወደዚያ ከመሄድዎ በፊት ላኪውን ይጠይቁ።",
   "driver.loads.sealMissingDetail": "{why}። እስኪጻፍ ድረስ ዕቃዎቹን መረከብ አይችሉም፦ ጭነት ላኪውን ይጠይቁ።",
   "driver.loads.invoiceMissingTitle": "የንግድ ደረሰኙ አልተፈረመም",
   "driver.loads.invoiceMissingDetail": "እነዚህ ዕቃዎች ድንበር ይሻገራሉ፣ ጭነት ላኪውም ደረሰኙን አልፈረመም ወይም የራሱ ከእነሱ ጋር እንደሚጓዝ አልተናገረም። እስኪያደርግ ድረስ መረከብ አይችሉም፦ ጭነት ላኪውን ይጠይቁ።",

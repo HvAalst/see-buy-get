@@ -712,9 +712,10 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'PATCH sbg/agents/:did/pricing': 'none',
   'PATCH sbg/business/me': 'none',
   'PATCH sbg/business/me/clients/:clientId': 'none',
-  'PATCH sbg/dispatch/freight/:id/instructions': 'support',
-  // 2026-11-23 — the sender's new UIT or UTN code.
-  'POST sbg/dispatch/freight/:id/fiscal-codes': 'support',
+  // 2026-12-09 — S7: the sender's own instructions in box 13; its rating of the carrier; a load posted; a counter's booking.
+  'PATCH sbg/dispatch/freight/:id/instructions': 'none',
+  // 2026-11-23 — the sender's new UIT or UTN code; 2026-12-09 — and its word on them, the sender's alone (S7): staff give none.
+  'POST sbg/dispatch/freight/:id/fiscal-codes': 'none',
   // The sender's own answer to a carrier's reservations (CMR Art. 8(2)): staff write nothing in its name.
   'POST sbg/dispatch/freight/:id/reservations/answer': 'none',
   'PATCH sbg/identity/profile': 'none',
@@ -954,7 +955,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/depots/:entityId/gate/out': 'none',
   'POST sbg/depots/:entityId/profile': 'none',
   'POST sbg/depots/:entityId/visits': 'none',
-  'POST sbg/dispatch/freight': 'support',
+  'POST sbg/dispatch/freight': 'none',
   // 2026-11-24 — when a person may pay for a load at a pin (route plan part 9).
   'GET sbg/dispatch/freight/pay-ways': 'support',
   'POST sbg/dispatch/freight/:id/cancel': 'support',
@@ -974,7 +975,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/dispatch/freight/:id/pickup': 'support',
   'POST sbg/dispatch/freight/:id/proposals': 'support',
   'POST sbg/dispatch/freight/:id/quote': 'none',
-  'POST sbg/dispatch/freight/:id/rate': 'support',
+  'POST sbg/dispatch/freight/:id/rate': 'none',
   'POST sbg/dispatch/freight/:id/seals': 'none',
   'POST sbg/dispatch/freight/:id/seals/:sealId/broken': 'none',
   'POST sbg/dispatch/freight/:id/tamper': 'none',
@@ -1366,7 +1367,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/parcels/:id/withdraw': 'support',
   'POST sbg/parcels/:id/write-off': 'support',
   'POST sbg/parcels/accept': 'support',
-  'POST sbg/parcels/book-freight': 'support',
+  'POST sbg/parcels/book-freight': 'none',
   'POST sbg/parcels/collect': 'support',
   'POST sbg/parcels/handover': 'support',
   'POST sbg/parcels/handover/manifest': 'support',

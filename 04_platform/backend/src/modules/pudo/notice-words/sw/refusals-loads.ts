@@ -17,6 +17,7 @@ export const SW_REFUSALS_LOADS: Record<keyof typeof EN_REFUSALS_LOADS, string> =
   'refuse.load.palletsRide': 'Magodoro ya ndege yaliyopangwa ({units}) husafiri kwenye lori lenye sakafu ya roli, inayoyaingiza na kuyatoa kwenye gati la kituo bila kuyavunja.',
   'refuse.load.volumeTooBig': 'Mzigo unahitaji m³ {loadM3} — m³ {over} zaidi ya nafasi ya mzigo ya gari lako ya m³ {space}',
   'refuse.load.fiscalCodeRanOut': 'Msimbo wa {kind} {code} wa {country} ({system}) uliisha muda {validThrough}: mtumaji hutoa mpya kabla bidhaa hazijachukuliwa',
+  'refuse.load.waitsForTheSendersWord': 'Mzigo huu unasubiri neno la mtumaji wake kwamba misimbo yake ni sahihi. Mtumaji hulitoa katika programu yake mwenyewe; mzigo haupokelewi kabla ya hapo',
   'refuse.load.manifestIncomplete': 'Mzigo huu unavuka Moyale kati ya {from} na {to}, na orodha yake ya mizigo ya mpakani haijakamilika: {gaps}. Bidhaa hazichukuliwi hadi ikamilike.',
   'refuse.load.noInvoiceSigned': 'Mzigo huu unavuka mpaka na mtumaji hajatia saini ankara yake ya kibiashara, wala kusema kwamba yake mwenyewe inasafiri na bidhaa. Muulize mtumaji: bidhaa hazichukuliwi bila hiyo.',
   'refuse.load.transitNeededFor': 'Kontena hili halijakaguliwa na forodha bado. Kulibeba kunahitaji kibali cha kupitisha mizigo (transit) cha {country}, na hakuna kilichorekodiwa kwako.',

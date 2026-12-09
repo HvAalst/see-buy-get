@@ -1501,6 +1501,8 @@ export const enDriver = {
   'driver.loads.invoiceMissingShort': 'Not yet: the shipper has not signed its commercial invoice',
   'driver.loads.sealMissingShort': 'Not yet: a seal is required and none is written',
   'driver.loads.sealMissingTitle': 'A seal is required',
+  'driver.loads.senderWordTitle': 'Waits for the sender’s word',
+  'driver.loads.senderWordDetail': 'The sender has not yet certified this load’s codes. You cannot take it over until they do: ask the sender before you drive there.',
   'driver.loads.sealMissingDetail': '{why}. You cannot take the goods over until it is written: ask the shipper.',
   'driver.loads.invoiceMissingTitle': 'The commercial invoice is not signed',
   'driver.loads.invoiceMissingDetail': 'These goods cross a border, and the shipper has not signed its invoice or said its own travels with them. You cannot take them over until it does: ask the shipper.',

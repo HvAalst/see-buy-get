@@ -94,19 +94,51 @@ export function FiscalCodeLines({ cards, title, compliance }: { cards?: readonly
 /**
  * The sender gives a new code: one that ran out, or was wrong, until the goods are delivered. `save` sends what was given and
  * answers with why it was refused, or nothing.
+ *
+ * 2026-12-09 — S7 (the owner: "Only a sender can declare what's on their CMR"): `awaited`, a load booked without the sender's word
+ * (staff booked it, and staff give none) says so, shows what the sender certifies, and takes the word in one tap. The driver does not
+ * take the load over before it is given.
  */
-export function FiscalNewCode({ cards, idPrefix, save }: { cards?: readonly FiscalCard[]; idPrefix: string; save: (body: { ro?: FiscalCodeBody; bg?: FiscalCodeBody; indemnity?: true }) => Promise<string | null> }) {
+export function FiscalNewCode({ cards, idPrefix, save, awaited = false }: { cards?: readonly FiscalCard[]; idPrefix: string; save: (body: { ro?: FiscalCodeBody; bg?: FiscalCodeBody; indemnity?: true }) => Promise<string | null>; awaited?: boolean }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<FiscalForm>({});
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [given, setGiven] = useState(false);
   const countries = (cards ?? []).map((c) => c.country);
   if (!countries.length) return null;
+  if (awaited && !given && !open) {
+    return (
+      <>
+        <Note tone="warn" icon="warning" title={t('common.fiscal.awaited')} />
+        <p class="hint">{t('common.fiscal.indemnity')}</p>
+        {problem ? (
+          <p class="hint" role="alert">
+            {problem}
+          </p>
+        ) : null}
+        <Button
+          busy={busy}
+          onClick={async () => {
+            setBusy(true);
+            const why = await save({ indemnity: true });
+            setBusy(false);
+            if (why) return setProblem(why);
+            setProblem(null);
+            setGiven(true);
+          }}
+        >
+          {t('common.fiscal.giveWord')}
+        </Button>
+      </>
+    );
+  }
   if (!open) {
     return (
       <>
+        {given ? <p class="card__note">{t('common.fiscal.wordGiven')}</p> : null}
         {saved ? <p class="card__note">{t('common.fiscal.newSaved')}</p> : null}
         <Button variant="link" full={false} onClick={() => (setForm({}), setProblem(null), setSaved(false), setOpen(true))}>
           {t('common.fiscal.newCode')}

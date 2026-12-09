@@ -88,6 +88,7 @@ export const BG_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.fiscalCodes.aCodeIs6To': '{country}: кодът {kind} е от 6 до 40 букви и цифри',
   'refuse.fiscalCodes.thisCodeRanOutOn': 'Този код {kind} изтече на {validThrough}: поискайте нов',
   'refuse.fiscalCodes.certifyThatTheCodesOr': 'Удостоверете, че кодовете или причините Ви да няма такива са верни: отговаряте за тях като изпращач (CMR, членове 7 и 11)',
+  'refuse.fiscalCodes.theSenderGivesItsOwnWord': 'Подателят сам дава думата си за това, което изпраща, защото отговаря за него (CMR, членове 7 и 11): какви са стоките му и че кодовете му или причините да няма такива са верни. Служителите на SeeBuyGet не могат да я дадат вместо него; подателят я дава в собственото си приложение',
   'refuse.fleetHooks.giveTheFullAddressOf': 'Посочете пълния адрес на Вашата система, започващ с https://',
   'refuse.fleetHooks.giveYourSystemSAddress': 'Първо посочете адреса на Вашата система',
   'refuse.fleetHooks.noSuchMessage': 'Няма такова съобщение',

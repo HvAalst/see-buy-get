@@ -776,6 +776,8 @@ export class Freight {
   @ApiPropertyOptional({ type: [FreightFiscalCode] }) fiscalCodesBefore?: FreightFiscalCode[];
   /** 2026-11-24 — the sender's certification of them, and which codes' end its people were already told of. */
   @ApiPropertyOptional({ type: FreightFiscalIndemnity }) fiscalIndemnity?: FreightFiscalIndemnity;
+  /** 2026-12-09 — S7: made by staff, who give no sender's word: it waits for the sender's own before it is taken over. */
+  @ApiPropertyOptional() fiscalWordAwaited?: boolean;
   @ApiPropertyOptional({ type: [String] }) fiscalTold?: string[];
   /** 2026-11-30 — the national rules that were set aside when it was accepted: kept, and printed on its note. */
   @ApiPropertyOptional({ type: [FreightRuleMark] }) ruleMarks?: FreightRuleMark[];
@@ -1711,6 +1713,8 @@ export class PostedFreightRow {
   /** 2026-11-23 — its UIT or UTN, or the word that none is needed: whether one ran out, for the sender to give a new one. */
   @ApiPropertyOptional({ type: [FiscalCodeCard] }) fiscalCodes?: FiscalCodeCard[];
   @ApiPropertyOptional({ enum: ['declared_with_codes', 'exempt_declared_by_sender'] }) fiscalCompliance?: 'declared_with_codes' | 'exempt_declared_by_sender';
+  /** 2026-12-09 — S7: its codes wait for the sender's own word, given in one tap, before a driver may take it over. */
+  @ApiPropertyOptional() fiscalWordAwaited?: boolean;
   /** Round 35 — held under the tamper protocol: what was found, where, since when. */
   @ApiPropertyOptional({ type: UnitHold }) held?: UnitHold;
   /** One load of an order its carrier split into several. */
@@ -1989,6 +1993,8 @@ export class Claimable {
   @ApiPropertyOptional({ type: [FiscalCodeCard] }) fiscalCodes?: FiscalCodeCard[];
   /** 2026-11-24 — codes only, or with any reason for none the sender gave. */
   @ApiPropertyOptional({ enum: ['declared_with_codes', 'exempt_declared_by_sender'] }) fiscalCompliance?: 'declared_with_codes' | 'exempt_declared_by_sender';
+  /** 2026-12-09 — S7: not to be taken over until its sender gives its word on the codes: said on the card before the driver drives there. */
+  @ApiPropertyOptional() fiscalWordAwaited?: boolean;
   /** 2026-11-01 — the space the load takes, in cubic metres. */
   volumeM3?: number;
   /** Round 39 — the operations desks a driver held at a checkpoint rings: the pickup country's company's, and the destination's when it is another. */

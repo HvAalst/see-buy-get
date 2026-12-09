@@ -90,6 +90,7 @@ export const EN_REFUSALS_CARRIERS = {
   'refuse.fiscalCodes.aCodeIs6To': '{country}: a {kind} code is 6 to 40 letters and digits',
   'refuse.fiscalCodes.thisCodeRanOutOn': 'This {kind} code ran out on {validThrough}: ask for a new one',
   'refuse.fiscalCodes.certifyThatTheCodesOr': 'Certify that the codes, or your reasons for none, are accurate: you answer for them as the sender (CMR articles 7 and 11)',
+  'refuse.fiscalCodes.theSenderGivesItsOwnWord': 'The sender gives its own word on what it sends, because it answers for it (CMR articles 7 and 11): what its goods are, and that its codes, or its reasons why none is needed, are accurate. SeeBuyGet staff cannot give it for them; the sender gives it in its own app',
   'refuse.fleetHooks.giveTheFullAddressOf': 'Give the full address of your system, starting with https://',
   'refuse.fleetHooks.giveYourSystemSAddress': 'Give your system’s address first',
   'refuse.fleetHooks.noSuchMessage': 'No such message',

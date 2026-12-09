@@ -88,6 +88,7 @@ export const AM_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.fiscalCodes.aCodeIs6To': '{country}፦ የ{kind} ኮድ ከ6 እስከ 40 ፊደላትና አኃዞች ነው',
   'refuse.fiscalCodes.thisCodeRanOutOn': 'ይህ የ{kind} ኮድ በ{validThrough} ጊዜው አልፏል፦ አዲስ ይጠይቁ',
   'refuse.fiscalCodes.certifyThatTheCodesOr': 'ኮዶቹ፣ ወይም ኮድ የሌለበት ምክንያትዎ ትክክል መሆናቸውን ያረጋግጡ፦ እንደ ላኪ ለእነሱ ተጠያቂ ነዎት (የCMR አንቀጽ 7 እና 11)',
+  'refuse.fiscalCodes.theSenderGivesItsOwnWord': 'ላኪው ስለሚልከው ነገር የራሱን ቃል ይሰጣል፣ ምክንያቱም ተጠያቂው እሱ ነው (የCMR አንቀጽ 7 እና 11)፦ ዕቃዎቹ ምን እንደሆኑ፣ እና ኮዶቹ፣ ወይም ኮድ የማያስፈልግበት ምክንያቱ፣ ትክክል መሆናቸውን። የSeeBuyGet ሠራተኞች በእሱ ስም ሊሰጡት አይችሉም፤ ላኪው በራሱ መተግበሪያ ይሰጠዋል',
   'refuse.fleetHooks.giveTheFullAddressOf': 'የሥርዓትዎን ሙሉ አድራሻ ይስጡ፣ በhttps:// ይጀምሩ',
   'refuse.fleetHooks.giveYourSystemSAddress': 'መጀመሪያ የሥርዓትዎን አድራሻ ይስጡ',
   'refuse.fleetHooks.noSuchMessage': 'እንዲህ ያለ መልዕክት የለም',

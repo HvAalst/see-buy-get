@@ -17,6 +17,7 @@ export const AM_REFUSALS_LOADS: Record<keyof typeof EN_REFUSALS_LOADS, string> =
   'refuse.load.palletsRide': '{units} የተሰናዱ የአየር መንገድ ፓሌቶች የሚሄዱት ሮለር ወለል ባለው ጭነት መኪና ላይ ነው፤ ይህም ሳይነጣጥሏቸው በተርሚናሉ መጫኛ ላይ እንዲጫኑ እና እንዲወርዱ ያደርጋቸዋል።',
   'refuse.load.volumeTooBig': 'ጭነቱ {loadM3} ሜ³ ይይዛል — ከተሽከርካሪዎ የመጫኛ ቦታ {space} ሜ³ በ{over} ሜ³ ይበልጣል',
   'refuse.load.fiscalCodeRanOut': 'የ{country} ({system}) {kind} ኮድ {code} በ{validThrough} ጊዜው አልፏል፦ ላኪው ዕቃዎቹ ከመረከባቸው በፊት አዲስ ይሰጣል',
+  'refuse.load.waitsForTheSendersWord': 'ይህ ጭነት ኮዶቹ ትክክል መሆናቸውን የላኪውን ቃል ይጠብቃል። ላኪው በራሱ መተግበሪያ ይሰጠዋል፤ ከዚያ በፊት ጭነቱ አይረከብም',
   'refuse.load.manifestIncomplete': 'ይህ ጭነት በ{from} እና {to} መካከል በሞያሌ ያልፋል፣ የድንበር መግለጫ ወረቀቱም አልተሟላም፦ {gaps}። እስኪሟላ ድረስ ዕቃዎቹ አይረከቡም።',
   'refuse.load.noInvoiceSigned': 'ይህ ጭነት ድንበር ያቋርጣል፣ ላኪውም የንግድ ደረሰኙን አልፈረመም፣ የራሱ ደረሰኝ ከዕቃዎቹ ጋር እንደሚሄድም አልገለጸም። ላኪውን ይጠይቁ፦ ያለ እሱ ዕቃዎቹ አይረከቡም።',
   'refuse.load.transitNeededFor': 'ይህ ኮንቴይነር ገና ጉምሩክ አልተጠናቀቀለትም። ለመሸከም ለ{country} የትራንዚት ፈቃድ ያስፈልጋል፣ ለእርስዎ ግን በመዝገብ ላይ የለም።',

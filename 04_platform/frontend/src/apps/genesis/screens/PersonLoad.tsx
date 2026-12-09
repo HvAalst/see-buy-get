@@ -338,6 +338,7 @@ function LoadCard({ load, api, onChanged, phone, client, upload }: { load: Perso
       {['scheduled', 'available', 'ordered', 'claimed', 'in_transit'].includes(load.status) ? (
         <FiscalNewCode
           cards={load.fiscalCodes}
+          awaited={load.fiscalWordAwaited}
           idPrefix={`fiscal-${load.freightId}`}
           save={async (body) => {
             const r = await api.fiscalCodes(load.freightId, body);

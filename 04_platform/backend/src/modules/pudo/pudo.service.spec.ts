@@ -14790,6 +14790,66 @@ describe('PUDO Light', () => {
     expect(() => dispatch.pickupFreight(f.freightId, drv, undefined, late)).toThrow(/load-safety checklist/);
   });
 
+  // 2026-12-09 — S7 (the owner: "refuse staff as recommended. Only a sender can declare what's on their CMR with a driver carrying
+  // the note"). CMR art. 7 and 11: the sender answers for its particulars, so its word is its own, and its note names only its own.
+  it('2026-12-09 — S7: staff book nothing at a counter; a load waiting for its sender’s word says so to the shop and the driver, and its note never names staff', () => {
+    presence.set({ jurisdiction: 'NL', level: 'matched' });
+    presence.set({ jurisdiction: 'BG', level: 'matched' });
+    const shopIn = (shopName: string, zone: string, country: string, location: { lat: number; lng: number }) => {
+      agentSeq += 1;
+      const a = agents.register({ shopName, zone, country, location, landmark: 'by the road', openingHours: uniformHours(), shelf: defaultShelf, fullName: `${shopName} owner`, nationalId: `ID-${agentSeq}`, mobile: `+3161234${agentSeq}`, deviceImei: `IMEI-${agentSeq}`, requirements: eligibleReqs() });
+      agents.submitKyc(a.did, kycDocs);
+      agents.decideKyc(a.did, true, undefined, undefined, '2099-12-31');
+      return agents.get(a.did);
+    };
+    const origin = shopIn('Tulpen Winkel', 'Utrecht', 'NL', { lat: 52.09, lng: 5.12 });
+    const dest = shopIn('Магазин Пловдив', 'Plovdiv', 'BG', { lat: 42.15, lng: 24.75 });
+    const staff = { role: 'operator', sub: 'operator:opr_s7', actorName: 'Amina Otieno' } as never;
+    const shop = { role: 'pudo', did: origin.did, actorName: 'Petra de Vries' } as never;
+    const utn = { bg: { code: 'BG12345678', from: new Date().toISOString().slice(0, 10) } };
+    const base = { dimensionsCm: { l: 120, w: 100, h: 100 }, weightKg: 200, destPudoDid: dest.did, budgetCap: 400, noGoodsWithOwnRules: true, agentDid: origin.did };
+    const before = dispatch.listFreight().length;
+    // Staff do not stand in at a counter (S9): refused by name, with or without the sender's word, and nothing is written.
+    for (const fiscalCodes of [utn, { ...utn, indemnity: true }]) expect(() => controller.bookFreight({ ...base, fiscalCodes } as never, staff)).toThrow(/^A shop’s own people book freight at its counter/);
+    expect(dispatch.listFreight()).toHaveLength(before);
+    // A load that waits for its sender's word (as one staff made before the doors were closed to them): its code typed by staff.
+    const sent = Date.now();
+    const codes = fiscalCodesFor(utn, { pickupCountry: 'NL', destCountry: 'BG', weightKg: 200 }, { now: sent, by: 'Amina Otieno' });
+    const f = dispatch.registerFreight({ description: 'Tiles', pickupLocation: origin.location, pickupLabel: origin.shopName, destLabel: dest.shopName, destLocation: dest.location, weightKg: 200, packaging: 'pallet', pickupCountry: 'NL', destCountry: 'BG', postedByDid: origin.did, fiscalCodes: codes, fiscalWordAwaited: true } as never, sent);
+    expect(f.fiscalIndemnity).toBeUndefined();
+    expect(f.fiscalWordAwaited).toBe(true);
+    const row = () => dispatch.postedBy(origin.did).find((r) => r.freightId === f.freightId);
+    expect(row()?.fiscalWordAwaited).toBe(true);
+    const waiting = notes.build(dispatch.findFreight(f.freightId)!);
+    expect(waiting.instructions).toContainEqual(expect.stringMatching(/^Waits for the sender’s word: the sender has not yet certified these codes/));
+    expect(notes.htmlFor(waiting)).not.toContain('Amina Otieno');
+    // The driver who took it is told on the card, before driving there; the taking over is refused until the word.
+    const d = drivers.register({ displayName: 'BG', fullName: 'B', nationalId: 'ID-BG-S7', mobile: '+254770996', licenceClasses: ['truck'], licenceNumber: 'L-BG', licenceExpiresAt: new Date(Date.now() + 365 * 86_400_000).toISOString(), criminalRecordClear: true });
+    drivers.submitKyc(d.did, { idCopyRef: 'i', licenceCopyRef: 'l' });
+    drivers.decideKyc(d.did, true);
+    const stored = dispatch.findFreight(f.freightId)!;
+    stored.status = 'claimed';
+    stored.claimedBy = d.did;
+    (dispatch as unknown as { freights: Map<string, unknown> }).freights.set(stored.freightId, stored);
+    const card = () => dispatch.claimsFor(d.did).find((c) => c.ref === f.freightId) as { fiscalWordAwaited?: boolean } | undefined;
+    expect(card()?.fiscalWordAwaited).toBe(true);
+    expect(() => dispatch.pickupFreight(f.freightId, d.did)).toThrow(/waits for its sender’s word that its codes are accurate/);
+    // Staff cannot give it after either, and nothing is written.
+    expect(() => controller.setFreightFiscalCodes(f.freightId, { indemnity: true } as never, staff)).toThrow(/^The sender gives its own word on what it sends/);
+    expect(dispatch.findFreight(f.freightId)!.fiscalIndemnity).toBeUndefined();
+    // The shop gives it, in one tap, as its own person: the note names them, and never the staff who typed the code.
+    controller.setFreightFiscalCodes(f.freightId, { indemnity: true } as never, shop);
+    expect(dispatch.findFreight(f.freightId)!.fiscalIndemnity).toMatchObject({ by: 'Petra de Vries' });
+    expect(row()?.fiscalWordAwaited).toBeUndefined();
+    expect(card()?.fiscalWordAwaited).toBeUndefined();
+    const given = notes.build(dispatch.findFreight(f.freightId)!);
+    expect(given.instructions).toContainEqual(expect.stringMatching(/\(CMR articles 7 and 11\): Petra de Vries, /));
+    expect(given.instructions.join('\n')).not.toMatch(/Waits for the sender’s word/);
+    expect(notes.htmlFor(given)).not.toContain('Amina Otieno');
+    // …and the taking over goes on to its next check.
+    expect(() => dispatch.pickupFreight(f.freightId, d.did)).toThrow(/load-safety checklist/);
+  });
+
   it('FB2d: ruling nothing out stores no preference at all', () => {
     // "The customer did not mind" and "the customer ruled out an empty list of bodies" must not become the
     // same record, or the market series would count a refusal nobody made.
@@ -14826,16 +14886,17 @@ describe('PUDO Light', () => {
     expect(now.scheduledPickupAt).toBeUndefined();
   });
 
-  it('F2: a non-operator is pinned to its own shop; an operator may book on behalf of a shop', () => {
+  it('F2: a shop is pinned to its own counter; staff stand in for none (S9, 2026-12-09)', () => {
     const shopA = onboardAgent('Shop A', 'NorthTown', 50);
     const shopB = onboardAgent('Shop B', 'NorthTown', 50);
     const dest = onboardAgent('Dest Shop', 'NorthTown', 0);
     // A books but names B — the token pin ignores the override: the origin is A (the caller), not B.
     const asA: any = controller.bookFreight({ agentDid: shopB.did, dimensionsCm: { l: 120, w: 100, h: 100 }, weightKg: 200, destPudoDid: dest.did, budgetCap: 40 } as never, { role: 'pudo', did: shopA.did } as never);
     expect(dispatch.findFreight(asA.freightId)!.pickupLabel).toBe(shopA.shopName);
-    // An operator override books from the named shop.
-    const asOp: any = controller.bookFreight({ agentDid: shopB.did, dimensionsCm: { l: 120, w: 100, h: 100 }, weightKg: 200, destPudoDid: dest.did, budgetCap: 40 } as never, { role: 'operator' } as never);
-    expect(dispatch.findFreight(asOp.freightId)!.pickupLabel).toBe(shopB.shopName);
+    // Staff naming a shop are refused by name, and nothing is booked (it was an operator override before 2026-12-09).
+    const before = dispatch.listFreight().length;
+    expect(() => controller.bookFreight({ agentDid: shopB.did, dimensionsCm: { l: 120, w: 100, h: 100 }, weightKg: 200, destPudoDid: dest.did, budgetCap: 40 } as never, { role: 'operator' } as never)).toThrow(/^A shop’s own people book freight at its counter/);
+    expect(dispatch.listFreight()).toHaveLength(before);
   });
 
   // --- F3: consolidation consignments (durable dry commodities) — the bulk analogue of totes ---

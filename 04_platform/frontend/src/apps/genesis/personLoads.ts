@@ -109,6 +109,8 @@ export interface PersonLoadRow {
   /** 2026-11-23 — taken over or delivered in Romania or Bulgaria: its UIT or UTN, or the word that none is needed. */
   fiscalCodes?: FiscalCard[];
   fiscalCompliance?: import('../../shared/fiscal-codes').FiscalCompliance;
+  /** 2026-12-09 — S7: made without the sender's word: given here in one tap before the driver takes the load over. */
+  fiscalWordAwaited?: boolean;
 }
 
 /** A driver's price on it, and the person's price back where they gave one. */

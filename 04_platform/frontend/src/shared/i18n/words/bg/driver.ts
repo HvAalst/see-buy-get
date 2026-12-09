@@ -1328,6 +1328,8 @@ export const words: Record<string, string> = {
   "driver.loads.invoiceMissingShort": "Още не: товародателят не е подписал търговската си фактура",
   "driver.loads.sealMissingShort": "Още не: изисква се пломба и никоя не е записана",
   "driver.loads.sealMissingTitle": "Изисква се пломба",
+  "driver.loads.senderWordTitle": "Чака думата на подателя",
+  "driver.loads.senderWordDetail": "Подателят още не е удостоверил кодовете на този товар. Не можете да го поемете, докато не го направи: попитайте подателя, преди да тръгнете натам.",
   "driver.loads.sealMissingDetail": "{why}. Не можете да поемете стоките, докато не бъде записана: питайте товародателя.",
   "driver.loads.invoiceMissingTitle": "Търговската фактура не е подписана",
   "driver.loads.invoiceMissingDetail": "Тези стоки преминават граница, а товародателят не е подписал фактурата си и не е казал, че собствената му пътува с тях. Не можете да ги поемете, докато не го направи: питайте товародателя.",

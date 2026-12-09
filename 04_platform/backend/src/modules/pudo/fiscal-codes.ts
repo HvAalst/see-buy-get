@@ -246,6 +246,27 @@ export function fiscalIndemnityFor(input: FiscalCodesInput | undefined, codes: r
   return undefined;
 }
 
+/**
+ * 2026-12-09 — S7, ONLY THE SENDER GIVES ITS WORD (the owner: "refuse staff as recommended. Only a sender can declare what's on
+ * their CMR with a driver carrying the note"; CMR art. 7 and 11: the sender answers for the particulars it gives). Its
+ * certification, and a reason it gives why no code is needed, are the sender's own, from its own sign-in: SeeBuyGet staff giving
+ * either are refused, by name, before anything is worked out or written. A code staff type is a reference, kept; a load staff make
+ * with one goes without the word and waits for it (`fiscalWordAwaited`, asked at the taking over).
+ */
+export function refuseStaffWord(input: FiscalCodesInput | undefined, actor: { role?: string } | undefined, goodsWord?: boolean): void {
+  if (actor?.role !== 'operator') return;
+  // 2026-12-09 — and the word that a load to another EU country holds no alcohol, tobacco, medicines or weapons (BG-2): said either way.
+  if (goodsWord !== undefined) throw refused('FORBIDDEN', said('refuse.fiscalCodes.theSenderGivesItsOwnWord'), { field: 'noGoodsWithOwnRules' });
+  if (!input) return;
+  const reason = FISCAL_COUNTRIES.some((c) => Boolean(input[keyOf(c)]?.exempt?.trim()));
+  if (input.indemnity === true || reason) throw refused('FORBIDDEN', said('refuse.fiscalCodes.theSenderGivesItsOwnWord'), { field: input.indemnity === true ? 'fiscalCodes.indemnity' : 'fiscalCodes' });
+}
+
+/** S7 — a load made without its sender's word, and not given it since: not taken over until the sender gives it. */
+export function fiscalWordPending(f: { fiscalWordAwaited?: boolean; fiscalIndemnity?: FiscalIndemnity; fiscalCodes?: readonly FiscalCode[] }): boolean {
+  return Boolean(f.fiscalWordAwaited && f.fiscalCodes?.length && !f.fiscalIndemnity);
+}
+
 /** Codes only, or any reason for none the sender gave; nothing for a load asked none. */
 export function fiscalComplianceOf(codes: readonly FiscalCode[] | undefined): FiscalCompliance | undefined {
   if (!codes?.length) return undefined;
@@ -280,8 +301,11 @@ export function fiscalStatusOf(c: Pick<FiscalCode, 'country' | 'validThrough'>, 
   return left < 0 ? 'expired' : left < DAY ? 'expiring_soon' : 'valid';
 }
 
-/** Each code as box 13 of the consignment note says it, and the sender's certification. `when` writes a moment as the note does. */
-export function fiscalNoteLines(codes: readonly FiscalCode[] | undefined, when: (iso: string) => string, indemnity?: FiscalIndemnity): string[] {
+/**
+ * Each code as box 13 of the consignment note says it, and the sender's certification. `when` writes a moment as the note does.
+ * 2026-12-09 — S7: the certification names only who gave it, the sender's own person; a load made without it says it waits for it.
+ */
+export function fiscalNoteLines(codes: readonly FiscalCode[] | undefined, when: (iso: string) => string, indemnity?: FiscalIndemnity, awaited?: boolean): string[] {
   const lines = (codes ?? []).map((c) => {
     const rule = FISCAL_RULES[c.country];
     const head = `${rule.country}, ${rule.system}`;
@@ -293,6 +317,7 @@ export function fiscalNoteLines(codes: readonly FiscalCode[] | undefined, when: 
     return `${head}: no ${rule.kind} code; the sender says ${why} (${when(c.saidAt)})`;
   });
   if (lines.length && indemnity) lines.push(`The sender certifies that these codes, or its reasons for none, are accurate, and answers for them (CMR articles 7 and 11): ${indemnity.by ?? 'the sender'}, ${when(indemnity.at)}`);
+  else if (lines.length && awaited) lines.push('Waits for the sender’s word: the sender has not yet certified these codes, and the goods are not taken over until it does, in its own name (CMR articles 7 and 11)');
   return lines;
 }
 

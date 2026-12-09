@@ -254,7 +254,7 @@ function Prices({ load, state, actions, sbg }: { load: PostedFreight } & Freight
       {load.fiscalCodes?.length ? (
         <Card title={t('common.fiscal.title')}>
           <FiscalCodeLines cards={load.fiscalCodes} compliance={load.fiscalCompliance} />
-          {['scheduled', 'available', 'ordered', 'claimed', 'in_transit'].includes(load.status) ? <FiscalNewCode cards={load.fiscalCodes} idPrefix={`fiscal-${load.freightId}`} save={(body) => actions.setFreightFiscalCodes(load.freightId, body)} /> : null}
+          {['scheduled', 'available', 'ordered', 'claimed', 'in_transit'].includes(load.status) ? <FiscalNewCode cards={load.fiscalCodes} awaited={load.fiscalWordAwaited} idPrefix={`fiscal-${load.freightId}`} save={(body) => actions.setFreightFiscalCodes(load.freightId, body)} /> : null}
         </Card>
       ) : null}
 

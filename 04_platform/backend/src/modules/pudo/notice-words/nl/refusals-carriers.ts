@@ -88,6 +88,7 @@ export const NL_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.fiscalCodes.aCodeIs6To': '{country}: een {kind}-code bestaat uit 6 tot 40 letters en cijfers',
   'refuse.fiscalCodes.thisCodeRanOutOn': 'Deze {kind}-code is verlopen op {validThrough}: vraag een nieuwe aan',
   'refuse.fiscalCodes.certifyThatTheCodesOr': 'Verklaar dat de codes, of je redenen voor geen codes, juist zijn: je staat er als afzender voor in (CMR-artikelen 7 en 11)',
+  'refuse.fiscalCodes.theSenderGivesItsOwnWord': 'De afzender geeft zelf zijn woord over wat hij verstuurt, omdat hij ervoor instaat (CMR-artikelen 7 en 11): wat zijn goederen zijn, en dat zijn codes, of zijn redenen waarom er geen nodig is, juist zijn. Medewerkers van SeeBuyGet kunnen het niet voor hem geven; de afzender geeft het in zijn eigen app',
   'refuse.fleetHooks.giveTheFullAddressOf': 'Geef het volledige adres van je systeem, beginnend met https://',
   'refuse.fleetHooks.giveYourSystemSAddress': 'Geef eerst het adres van je systeem',
   'refuse.fleetHooks.noSuchMessage': 'Zo’n bericht bestaat niet',

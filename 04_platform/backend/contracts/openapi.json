@@ -21210,7 +21210,7 @@
             "description": ""
           }
         },
-        "summary": "F2 — the counter books a too-big (dedicated, P4+) walk-up as FREIGHT instead of refusing it (the perishable\n \"book immediate or planned\" + rural \"the shop IS the PUDO\" path). The acting agent is pinned to its token\n (operator may override) and is the on-platform originator; the customer pays a CASH budget cap at the counter\n (→ the freight's maxSpend ceiling, so no driver can claim above it) and settles OFF-PLATFORM — no shipperDid,\n so the load stays 'unpaid' and the agent's parcel-sized wallet is never billed a truck haul (the driver is\n still paid on delivery by the platform, as for any bulletin freight). Immediate or planned (F1). Returns a\n tracking code the agent prints for a phone-less customer.",
+        "summary": "F2 — the counter books a too-big (dedicated, P4+) walk-up as FREIGHT instead of refusing it (the perishable\n \"book immediate or planned\" + rural \"the shop IS the PUDO\" path). The acting agent is pinned to its token\n (2026-12-09: staff no longer stand in for it, S9 and S7) and is the on-platform originator; the customer pays a CASH budget cap at the counter\n (→ the freight's maxSpend ceiling, so no driver can claim above it) and settles OFF-PLATFORM — no shipperDid,\n so the load stays 'unpaid' and the agent's parcel-sized wallet is never billed a truck haul (the driver is\n still paid on delivery by the platform, as for any bulletin freight). Immediate or planned (F1). Returns a\n tracking code the agent prints for a phone-less customer.",
         "tags": [
           "Sbg"
         ]
@@ -87378,6 +87378,10 @@
               }
             ]
           },
+          "fiscalWordAwaited": {
+            "type": "boolean",
+            "description": "2026-12-09 — S7: made by staff, who give no sender's word: it waits for the sender's own before it is taken over."
+          },
           "fiscalTold": {
             "type": "array",
             "items": {
@@ -93696,6 +93700,10 @@
               "exempt_declared_by_sender"
             ],
             "type": "string"
+          },
+          "fiscalWordAwaited": {
+            "type": "boolean",
+            "description": "2026-12-09 — S7: its codes wait for the sender's own word, given in one tap, before a driver may take it over."
           },
           "held": {
             "description": "Round 35 — held under the tamper protocol: what was found, where, since when.",

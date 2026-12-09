@@ -737,6 +737,9 @@ export const en = {
   'common.fiscal.cancel': 'Cancel',
   // 2026-11-24 — the sender certifies them; whether a load went with codes only.
   'common.fiscal.indemnity': 'I certify that these codes, or the reasons given for none, are accurate. As the sender I answer for them (CMR articles 7 and 11).',
+  'common.fiscal.awaited': 'Waits for your word: certify these codes yourself, as the sender, before the driver can take the load over.',
+  'common.fiscal.giveWord': 'Give my word',
+  'common.fiscal.wordGiven': 'Your word is on the load and on its consignment note.',
   'common.fiscal.declaredWithCodes': 'Declared with codes',
   'common.fiscal.exemptDeclared': 'No code needed for some, as the sender declared',
   // 2026-11-24 — the master manifest of a vehicle on a shift (corridor compliance, slice 2).

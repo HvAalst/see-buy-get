@@ -21,6 +21,7 @@ export const EN_REFUSALS_LOADS = {
   'refuse.load.palletsRide': '{units} built-up airline pallets ride on a truck with a roller floor, which rolls them on and off at the terminal’s dock without breaking them down.',
   'refuse.load.volumeTooBig': 'The load takes {loadM3} m³ — {over} m³ more than your vehicle’s load space of {space} m³',
   'refuse.load.fiscalCodeRanOut': 'The {kind} code {code} for {country} ({system}) ran out on {validThrough}: the sender gives a new one before the goods are taken over',
+  'refuse.load.waitsForTheSendersWord': 'This load waits for its sender’s word that its codes are accurate. The sender gives it in its own app; the load is not taken over before then',
   'refuse.load.manifestIncomplete': 'This load crosses at Moyale between {from} and {to}, and its border manifest is not complete: {gaps}. The goods are not taken over until it is.',
   'refuse.load.noInvoiceSigned': 'This load crosses a border and the shipper has not signed its commercial invoice, nor said its own travels with the goods. Ask the shipper: the goods are not taken over without it.',
   'refuse.load.transitNeededFor': 'This container has not been cleared yet. Carrying it needs a transit authority for {country}, and none is on record for you.',

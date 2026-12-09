@@ -249,6 +249,33 @@ describe('staff act in nobody’s name (the owner’s answers, 2026-12-09)', () 
     ]);
   });
 
+  /*
+   * 2026-12-09 — S7 (the owner: "refuse staff as recommended. Only a sender can declare what's on their CMR with a driver carrying
+   * the note"): the sender's word on its codes — its certification, or a reason why none is needed — is the sender's own. Staff
+   * booking at a counter give none of it, and give no new code after: the sender's door alone.
+   */
+  it('S7 — only the sender gives its word on the codes of a CMR', async () => {
+    const c = bare(SbgController);
+    await staffRefusedOwnerNot([['codes after', (who) => c.setFreightFiscalCodes('frt_1', { indemnity: true } as never, who)]], /The sender gives its own word on what it sends/, shop);
+  });
+
+  // 2026-12-09, later — the gaps after S7: a load, its instructions and its rating are the sender's; a counter's booking the shop's.
+  it('S7 — a load is posted by its sender, and its instructions and its rating of the carrier are its own', async () => {
+    const c = bare(SbgController);
+    await staffRefusedOwnerNot([['post a load', (who) => c.registerFreight({ description: 'Tiles' } as never, who)]], /A load is posted by its sender/, business);
+    await staffRefusedOwnerNot([['instructions', (who) => c.setFreightInstructions('frt_1', { text: 'Ring at the gate' } as never, who)]], /instructions on a consignment note are the sender’s to write/, business);
+    await staffRefusedOwnerNot([['rating', (who) => c.rateFreight('frt_1', { stars: 4 } as never, who)]], /A carrier is rated by the sender/, business);
+  });
+
+  it('S9 — a shop’s own people book freight at its counter; staff stand in for none', async () => {
+    const c = bare(SbgController);
+    await staffRefusedOwnerNot(
+      [['book freight', (who) => c.bookFreight({ agentDid: SHOP, destPudoDid: 'did:sbg:shop-there', dimensionsCm: { l: 120, w: 100, h: 100 }, weightKg: 200 } as never, who)]],
+      /A shop’s own people book freight at its counter/,
+      shop,
+    );
+  });
+
   it('S5 — a fleet’s vehicle is the fleet’s to say; a courier’s own and every vehicle’s papers stay with staff', async () => {
     const vehicleOf = (managerDid?: string) => new Proxy({}, { get: (_t, key) => (key === 'get' ? () => ({ vehicleId: 'veh_1', plate: 'KAA 001A', managerDid }) : ANY) });
     const withVehicle = <T extends object>(ctl: T, managerDid?: string): T =>
