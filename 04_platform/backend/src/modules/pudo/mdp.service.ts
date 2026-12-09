@@ -1518,7 +1518,7 @@ export class MdpService {
         const shop = this.receivingShop(tote);
         const unavailable = this.unavailableAt(id, shop ?? this.firstShopOf(tote), tote.toHubId, now);
         if (!unavailable) return undefined;
-        return shop ?{ straight: shop, past: unavailable } : { goes: false, current: unavailable, areas: [id] };
+        return shop ? { straight: shop, past: unavailable } : { goes: false, current: unavailable, areas: [id] };
       }
       current = serving.find((h) => h.mdpId === tote.toHubId) ?? serving[0];
       candidates = [current, ...serving.filter((h) => h.mdpId !== current.mdpId)];
