@@ -6,6 +6,7 @@ import { FleetManagerService } from '../src/modules/pudo/fleet-manager.service';
 import { DriverService } from '../src/modules/pudo/driver.service';
 import { NotificationService } from '../src/modules/pudo/notification.service';
 import { LiveService } from '../src/modules/pudo/live.service';
+import { AgentService } from '../src/modules/pudo/agent.service';
 import { declared } from './declared';
 import { AGREED } from './agreed';
 
@@ -207,5 +208,46 @@ describe('the live view, over the wire', () => {
     // No message to a hub carries a name or a parcel: the kinds, the hub, the people by their place.
     for (const e of [...jujaOwner.events, ...achieng.events] as Said[]) if (e.type === 'changed') expect(Object.keys(e.data).every((k) => ['topics', 'hub', 'members'].includes(k))).toBe(true);
     for (const s of [desk, jujaOwner, achieng, thikaOwner]) s.close();
+  });
+
+  /**
+   * 2026-12-09 (w5-hub) — A SHOP DROPS ITS OWN PIN WHILE STAFF HAVE "JOINING THE NETWORK" OPEN. Approval waits for that pin
+   * (AgentService.decideKyc), so the shop's write tells the console at once, and the queue the console reads again says the pin
+   * is down: "Let them in" goes through without a reload.
+   */
+  it('tells the console when a shop drops its own pin, and the queue it reads again lets the shop in', async () => {
+    const agents = app.get(AgentService);
+    const n = digits();
+    const hours = Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat'].map((d) => [d, { open: '08:00', close: '19:00' }]));
+    // Placed from its address (no pin of its own yet), with its papers sent: waiting on staff.
+    const shop = agents.register({
+      shopName: `Pin Live ${n}`, zone: 'Nairobi', physicalAddress: 'Moi Avenue, Nairobi', landmark: 'by the road', openingHours: hours, shelf: { rows: 3, cols: 3 },
+      fullName: 'Shopkeeper', nationalId: `ID-PIN-${n}`, mobile: `+2547${n}3`, deviceImei: `IMEI-PIN-${n}`,
+      requirements: { androidVersion: 13, reliablePower: true, tradingLicence: `TL-PIN-${n}`, criminalRecordClear: true },
+    });
+    agents.submitKyc(shop.did, { idCopyRef: 'id.jpg', tradingLicenceRef: 'tl.jpg', shopPhotoRefs: ['shop.jpg'] });
+    const own = `/v1/sbg/agents/${encodeURIComponent(shop.did)}`;
+    const queued = async () => ((await http().get('/v1/sbg/agents/kyc-queue').set(bearer(operator)).expect(200)).body as Array<{ did: string; locatedBy?: string }>).find((a) => a.did === shop.did);
+    expect((await queued())?.locatedBy).toBe('address');
+    const held = await http().post(`${own}/kyc-decision`).set(bearer(operator)).send({ approve: true, licenceExpiresAt: '2099-12-31' });
+    expect([held.status, held.body.code]).toEqual([400, 'APPROVAL_BLOCKED']);
+
+    // The shop's sign-in is made before the console listens: making it is a write, and would tell the console by itself.
+    const shopToken = (await http().post('/v1/auth/token').send({ role: 'agent', did: shop.did }).expect(201)).body.access_token as string;
+    const desk = await listen(operator);
+    expect(await desk.heard((e) => e.type === 'live')).toBe(true);
+    // Quiet first: nothing else on the server is telling the console anything.
+    await new Promise((r) => setTimeout(r, 300));
+    expect(desk.events.filter((e) => e.type === 'changed')).toEqual([]);
+    const told = desk.events.length;
+
+    // The shop drops its own pin in its Shop app: the console is told, at once.
+    await http().post(`${own}/location`).set(bearer(shopToken)).send({ lat: -1.2841, lng: 36.8233 }).expect(201);
+    expect(await desk.heard((e) => desk.events.indexOf(e) >= told && e.type === 'changed' && Boolean(e.data.topics?.includes('changed')))).toBe(true);
+
+    // What the console reads again says the pin is down, and the approval goes through.
+    expect((await queued())?.locatedBy).toBe('pin');
+    await http().post(`${own}/kyc-decision`).set(bearer(operator)).send({ approve: true, licenceExpiresAt: '2099-12-31' }).expect(201);
+    desk.close();
   });
 });

@@ -5,8 +5,8 @@ import type { MessageKey } from '../../shared/i18n';
  *
  * A corridor is a promise about a zone pair, and almost everything downstream reads it as one:
  *
- *   - a shop may only TAKE IN a cross-zone parcel that some corridor serves (routing refuses "no active
- *     corridor from X to Y" where no hub can carry it instead);
+ *   - a shop may only TAKE IN a cross-zone parcel that some corridor serves (routing refuses "We do not
+ *     carry parcels from {zone} to {zone2} yet: …" where no hub can carry it instead);
  *   - the shop-counter HANDOVER manifest is built from the corridor's destination zone — every parcel
  *     waiting at that shop bound for where this bus is going;
  *   - a fleet manager can only CHOOSE among them. They cannot add one, which is right — one manager

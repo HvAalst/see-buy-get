@@ -49,3 +49,37 @@ describe('a shop’s place, in its country’s way', () => {
     expect(body.profile.agent).toMatchObject({ zone: '1015', physicalAddress: 'Keizersgracht, 123, 1015 CJ, Amsterdam' });
   });
 });
+
+/*
+ * 2026-12-09 (w5-hub) — A SHOP DROPS ITS OWN PIN AT SIGN-UP. Approval waits for the shop's own pin (AgentService.decideKyc); a shop
+ * that signs itself up drops it on the "Where are you?" step, and the server keeps it as the shop's own (locatedBy 'pin',
+ * first-day-from-zero.e2e-spec.ts). The map opens where the phone is (the lesson: a pin map opens where you are), else on the
+ * country, else the whole world; with no position from the phone the pin is dropped by hand, never set for them.
+ */
+describe('a shop’s own pin, dropped at sign-up', () => {
+  const full = { country: 'NL', street: 'Keizersgracht', number: '123', postcode: '1015 CJ', town: 'Amsterdam' };
+
+  it('is asked before the step goes on — in a country written with a postcode as well as one written by area', () => {
+    expect(stepBlocker(shop, 'where', form({ location: null, addressFormat: NL, address: full }), t)).toBe(t('home.block.location'));
+    expect(stepBlocker(shop, 'where', form({ location: null, country: 'KE', addressFormat: KE, zone: 'Z-A' }), t)).toBe(t('home.block.location'));
+    expect(stepBlocker(shop, 'where', form({ country: 'KE', addressFormat: KE, zone: 'Z-A' }), t)).toBeNull();
+  });
+
+  it('is sent with the sign-up as the shop’s location', () => {
+    const pin = { lat: -1.2841, lng: 36.8233 };
+    const body = signupBody(shop, form({ country: 'KE', addressFormat: KE, zone: 'Z-A', location: pin, displayName: 'Duka', email: 'a@b.ke', password: 'x'.repeat(10) }), 'm') as { profile: { agent: { location?: unknown } } };
+    expect(body.profile.agent.location).toEqual(pin);
+  });
+
+  it('is dropped on a map that opens where the phone is, the world where nothing is known, and is never set by hand for them', () => {
+    const screen = readFileSync('src/apps/home/screens/JoinScreen.tsx', 'utf8');
+    const where = screen.slice(screen.indexOf('function WhereStep('), screen.indexOf('/* ------------------------------------------------------------------ login -- */'));
+    // The step asks the phone itself, so the map does not ask a second time; a pin dropped by hand is the one kept.
+    expect(where).toMatch(/useWhereYouAre\(f, country,/);
+    expect(where).toMatch(/onDrop=\{\(location\) => actions\.setForm\(\{ location \}\)\}/);
+    expect(where).toMatch(/findHere=\{false\}/);
+    expect(screen).toMatch(/void currentPosition\(10_000\)/);
+    // Nothing known: the whole world, never one country's city for everybody.
+    expect(screen).toMatch(/const WORLD = \{ point: \{ lat: 15, lng: 15 \}, zoom: 2 \};/);
+  });
+});

@@ -4368,7 +4368,7 @@ export class SbgController {
    *
    * It is not one manager's route: a corridor is the promise that a bus runs between two zones, and the
    * whole network reads it. A shop may only take in a cross-zone parcel that some corridor serves
-   * (`RoutingService.plan` refuses "no active corridor from X to Y" where no hub can route it instead),
+   * (`RoutingService.plan` refuses "We do not carry parcels from {zone} to {zone2} yet: …" where no hub can route it instead),
    * and the shop-counter handover manifest is built from the corridor's destination zone. So one fleet
    * manager adding a corridor would change what shops in that zone are allowed to accept, and blocking
    * one would stop parcels being taken in by people who never heard of them.

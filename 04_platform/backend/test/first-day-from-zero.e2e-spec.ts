@@ -293,7 +293,11 @@ describe('the first day of a new installation, as it would be live', () => {
 
     for (const shop of [mamaSarah, riverside]) {
       const own = `/v1/sbg/agents/${encodeURIComponent(shop.did)}`;
-      expect((await must(http().get(own).set(bearer(shop.token)), 200)).status).toBe('DRAFT');
+      const joined = await must(http().get(own).set(bearer(shop.token)), 200);
+      expect(joined.status).toBe('DRAFT');
+      // 2026-12-09 (w5-hub) — the pin dropped on the sign-up's map is the shop's own: its approval waits for no other, and its
+      // "Finish setting up your shop" card does not ask for one.
+      expect([joined.locatedBy, joined.setUpLeft]).toEqual(['pin', []]);
       // Nothing for staff to look at yet: a shop that has sent no papers is not in their queue.
       expect((await must(http().get('/v1/sbg/agents/kyc-queue').set(bearer(amina)), 200)).map((a: { did: string }) => a.did)).not.toContain(shop.did);
       // ITS PAPERS ARE PHOTOGRAPHS IT TOOK. A file name with nothing behind it is not a paper…
