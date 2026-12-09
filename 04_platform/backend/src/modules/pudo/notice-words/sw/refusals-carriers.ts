@@ -245,7 +245,7 @@ export const SW_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.routing.nobodyOfOursCanSell2': 'Hakuna wetu anayeweza kuuza safari hii: hakuna kituo juu yake kilicho mahali ambapo kampuni yetu ipo',
   'refuse.routing.noExchangeRateForIs': 'Hakuna kiwango cha ubadilishaji cha {currency} kwenye kitabu cha viwango, kwa hiyo hakuna kinachoweza kupewa bei nchini {country} bado',
   'refuse.routing.noOpenPudoWithFree': 'Hakuna PUDO iliyo wazi yenye nafasi ya rafu',
-  'refuse.routing.noActiveCorridorFromTo': 'Hakuna njia hai kutoka {zone} hadi {zone2} wala hub ya MDP ya kupitishia',
+  'refuse.routing.noActiveCorridorFromTo': 'Bado hatusafirishi vifurushi kutoka {zone} hadi {zone2}: hakuna hub inayopokea vifurushi vya {zone2}, wala njia ya moja kwa moja inayofika huko. Chagua duka katika eneo tunalofikia, au jaribu tena baadaye.',
   'refuse.routing.servesNoZoneYetSo': '{name} haihudumii kanda yoyote bado, kwa hiyo hakuna kinachoweza kuelekezwa kutoka kwake',
   'refuse.savedTrip.tooManyTripsDeleteOnes': 'Safari nyingi mno: futa kwanza zile ambazo hakuna anayeziendesha',
   'refuse.savedTrip.thatDriverDoesNotDrive': 'Dereva huyo haendeshi kwa kampuni yako ya magari',

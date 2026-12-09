@@ -247,7 +247,7 @@ export const AM_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.routing.nobodyOfOursCanSell2': 'ከእኛ ማንም ይህን ጉዞ መሸጥ አይችልም፦ በእሱ ላይ ያለ ምንም ማቆሚያ የእኛ ኩባንያ ባለበት አይደለም',
   'refuse.routing.noExchangeRateForIs': 'ለ{currency} የምንዛሬ ተመን በተመን መዝገብ ላይ የለም፣ ስለዚህ በ{country} ገና ምንም ዋጋ ሊወጣ አይችልም',
   'refuse.routing.noOpenPudoWithFree': 'ነጻ የመደርደሪያ አቅም ያለው ክፍት PUDO የለም',
-  'refuse.routing.noActiveCorridorFromTo': 'ከ{zone} ወደ {zone2} ምንም ንቁ መስመር የለም፣ እና የሚያልፍበት MDP Hub የለም',
+  'refuse.routing.noActiveCorridorFromTo': 'ከ{zone} ወደ {zone2} ጥቅሎችን ገና አናደርስም፦ ለ{zone2} ጥቅሎችን የሚቀበል ማዕከል የለም፣ ወደዚያ የሚሄድ ቀጥተኛ መስመርም የለም። የምንደርስበት አካባቢ ያለ ሱቅ ይምረጡ፣ ወይም ቆይተው እንደገና ይሞክሩ።',
   'refuse.routing.servesNoZoneYetSo': '{name} ገና ምንም ዞን አያገለግልም፣ ስለዚህ ከእሱ ምንም ማሳለፍ አይችልም',
   'refuse.savedTrip.tooManyTripsDeleteOnes': 'በጣም ብዙ ጉዞዎች፦ መጀመሪያ ማንም የማይነዳቸውን ይሰርዙ',
   'refuse.savedTrip.thatDriverDoesNotDrive': 'ያ አሽከርካሪ ለእርስዎ የመኪና ኩባንያ አይነዳም',

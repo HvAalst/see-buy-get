@@ -917,13 +917,16 @@ export class RoutingService {
     const beforeShop = route[route.length - 2];
     const lastHubServes =
       beforeShop?.type === 'mdp' && Boolean(this.mdps.find(beforeShop.id)?.zones.includes(dest.zone) || this.catchments?.serves(beforeShop.id, this.agents.countryOf(dest), dest.location));
-    const pastHub = origin.zone !== dest.zone && !lastHubServes ? this.mdps.unavailableFor(dest.zone) : undefined;
+    // 2026-12-09 — asked of the zone map too, for the shop's pin, where a country's map is in force (w4-hub 1).
+    const pastHub = origin.zone !== dest.zone && !lastHubServes ? this.mdps.unavailableFor(dest.zone, Date.now(), dest) : undefined;
     if (pastHub && !this.mdps.takesStraight(dest)) throw refused('INVALID_STATE', said('refuse.siteStop.zoneHubNotTaking', { shop: dest.shopName, zone: dest.zone }));
     if (!viaMdp && origin.zone !== dest.zone && !pastHub) {
       // Cross-zone with no hub → require a direct zone-pair corridor (the pre-MDP behaviour).
       // Same-zone deliveries need no corridor: they are a direct local hop (a neighbourhood courier leg).
       const corridor = this.corridors.forZones(origin.zone, dest.zone);
-      if (!corridor) throw refused('NOT_FOUND', said('refuse.routing.noActiveCorridorFromTo', { zone: origin.zone, zone2: dest.zone }));
+      // 2026-12-09 — nothing is missing that the caller named: the network does not reach there yet. A 400 with a sentence a store, a
+      // sender or a shop can act on — never a bare "not found" (w4-hub 2).
+      if (!corridor) throw refused('INVALID_STATE', said('refuse.routing.noActiveCorridorFromTo', { zone: origin.zone, zone2: dest.zone }));
     }
 
     const weightKg = input.weightKg ?? 1;

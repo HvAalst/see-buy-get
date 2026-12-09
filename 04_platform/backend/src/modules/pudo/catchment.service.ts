@@ -147,6 +147,8 @@ export class CatchmentService implements OnModuleInit {
     this.mdps.useCatchments?.({
       hubForPoint: (country, point, now) => this.hubForPoint(country, point, now),
       serves: (mdpId, country, point, now) => this.serves(mdpId, country, point, now),
+      // 2026-12-09 — every hub serving a pin's zone, down or stopped too (w4-hub 1).
+      everyHubForPoint: (country, point, now) => this.everyHubForPoint(country, point, now),
     });
   }
 
@@ -287,17 +289,29 @@ export class CatchmentService implements OnModuleInit {
   }
 
   /** Every hub that serves a zone of a country's map in force. */
-  hubsFor(country: string | undefined, code: string | undefined, now: number = Date.now()): string[] {
+  hubsFor(country: string | undefined, code: string | undefined, now: number = Date.now(), withUnavailable = false): string[] {
     if (!country || !code) return [];
     const company = this.entities.forJurisdiction(country);
     if (!company || company.kind !== 'sister') return [];
     const hubs = this.hubsOf(company);
     const byId = new Map(hubs.map((h) => [h.mdpId, h]));
+    const ids = this.servingOf(company.entityId, this.stored(company.entityId), code, byId, this.standingIn(company, hubs, now), now).map((h) => h.mdpId);
+    // 2026-12-09 — every one, down or stopped too, where the caller asks whether NONE takes new work (S11; everyHubForPoint).
+    if (withUnavailable) return ids;
     // 2026-11-11 — a hub that is down serves no zone while it is: shown on Zones still, sent nothing.
-    return this.servingOf(company.entityId, this.stored(company.entityId), code, byId, this.standingIn(company, hubs, now), now)
-      .map((h) => h.mdpId)
-      // 2026-12-09 — nor one SeeBuyGet staff stopped (S3): it takes no new bag or booking while it is.
-      .filter((id) => !hubIsDown(byId.get(id)?.down, now) && !stoppedAt(byId.get(id)?.stoppedByStaff, now));
+    // 2026-12-09 — nor one SeeBuyGet staff stopped (S3): it takes no new bag or booking while it is.
+    return ids.filter((id) => !hubIsDown(byId.get(id)?.down, now) && !stoppedAt(byId.get(id)?.stoppedByStaff, now));
+  }
+
+  /**
+   * 2026-12-09 — EVERY HUB THE ZONE MAP SAYS SERVES THE ZONE A PIN LIES IN — down, or stopped by staff, too (w4-hub 1): what asks
+   * whether none of a zone's hubs takes new work now, so a bag or a booking goes straight to its shop (S11) in a country whose zone
+   * map is in force, as it does by the area name elsewhere. Empty where no zone of a map in force answers.
+   */
+  everyHubForPoint(country: string | undefined, point: GeoPoint | undefined, now: number = Date.now()): string[] {
+    if (!point) return [];
+    const zone = this.zones.zoneAt(country, point, now);
+    return zone ? this.hubsFor(country, zone.code, now, true) : [];
   }
 
   /**

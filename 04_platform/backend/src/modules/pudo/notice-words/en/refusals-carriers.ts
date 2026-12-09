@@ -249,7 +249,7 @@ export const EN_REFUSALS_CARRIERS = {
   'refuse.routing.nobodyOfOursCanSell2': 'Nobody of ours can sell this journey: no stop on it stands where a company of ours does',
   'refuse.routing.noExchangeRateForIs': 'No exchange rate for {currency} is on the rate book, so nothing can be priced in {country} yet',
   'refuse.routing.noOpenPudoWithFree': 'No open PUDO with free shelf capacity available',
-  'refuse.routing.noActiveCorridorFromTo': 'No active corridor from {zone} to {zone2} and no MDP hub to route through',
+  'refuse.routing.noActiveCorridorFromTo': 'We do not carry parcels from {zone} to {zone2} yet: no hub takes parcels for {zone2}, and no direct route runs there. Choose a shop in an area we reach, or try again later.',
   'refuse.routing.servesNoZoneYetSo': '{name} serves no zone yet, so nothing can be routed from it',
   'refuse.savedTrip.tooManyTripsDeleteOnes': 'Too many trips: delete ones nobody drives first',
   'refuse.savedTrip.thatDriverDoesNotDrive': 'That driver does not drive for your fleet',

@@ -247,7 +247,7 @@ export const NL_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.routing.nobodyOfOursCanSell2': 'Niemand van ons kan deze reis verkopen: geen enkele halte erop staat waar een bedrijf van ons staat',
   'refuse.routing.noExchangeRateForIs': 'Er staat geen wisselkoers voor {currency} in het koersboek, dus er kan in {country} nog niets worden geprijsd',
   'refuse.routing.noOpenPudoWithFree': 'Geen open PUDO met vrije plankcapaciteit beschikbaar',
-  'refuse.routing.noActiveCorridorFromTo': 'Geen actieve corridor van {zone} naar {zone2} en geen MDP-hub om doorheen te routeren',
+  'refuse.routing.noActiveCorridorFromTo': 'We vervoeren nog geen pakketten van {zone} naar {zone2}: geen hub neemt pakketten voor {zone2} aan, en er loopt geen directe route naartoe. Kies een winkel in een gebied dat we bereiken, of probeer het later opnieuw.',
   'refuse.routing.servesNoZoneYetSo': '{name} bedient nog geen zone, dus er kan niets vanaf worden gerouteerd',
   'refuse.savedTrip.tooManyTripsDeleteOnes': 'Te veel ritten: verwijder eerst ritten die niemand rijdt',
   'refuse.savedTrip.thatDriverDoesNotDrive': 'Die chauffeur rijdt niet voor je wagenpark',

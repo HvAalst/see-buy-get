@@ -370,6 +370,15 @@ describe('a shop or a hub stopped by SeeBuyGet staff — over the wire', () => {
     expect((await bag(code)).waitsForRoom).toBeUndefined();
   });
 
+  it('a store’s order to a zone no hub and no route reaches: a 400 with a sentence the store can act on, never a bare 404 (w4-hub 2)', async () => {
+    const from = await aShop(`Reach From ${tag}`, `ReachFrom${tag}`);
+    const to = await aShop(`Reach To ${tag}`, `ReachTo${tag}`);
+    const asked = await anOrder(from, to);
+    expect(asked.status).toBe(400);
+    expect(asked.body).toMatchObject({ code: 'INVALID_STATE' });
+    expect(asked.body.detail).toBe(`We do not carry parcels from ReachFrom${tag} to ReachTo${tag} yet: no hub takes parcels for ReachTo${tag}, and no direct route runs there. Choose a shop in an area we reach, or try again later.`);
+  });
+
   it('a hub’s card asked by its exact id is that hub alone — never another whose id begins the same (w2-hub 3)', async () => {
     const a = await aHub(`Prefix Hub ${tag}`, [`PrefixZ${tag}`]);
     const b = await aHub(`Prefix Hub Two ${tag}`, [`PrefixZ2${tag}`]);

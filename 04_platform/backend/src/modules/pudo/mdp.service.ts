@@ -200,6 +200,13 @@ const STOPPED = 'stopped';
  * its parcels' one shop, `past` the zone's hub that takes no new bag. Nothing: it runs as addressed.
  */
 type Placed = { goes: true; hub: Mdp; zoneBag: boolean } | { goes: false; current: Mdp; areas: string[] } | { straight: Agent; past: Mdp; goes?: undefined } | undefined;
+/** The catchment lookups CatchmentService gives when it starts (useCatchments). */
+type CatchmentLookups = {
+  hubForPoint: (country: string, point: GeoPoint, now: number) => string | undefined;
+  serves: (mdpId: string, country: string, point: GeoPoint, now: number) => boolean;
+  // 2026-12-09 — every hub serving a pin's zone, down or stopped too (w4-hub 1).
+  everyHubForPoint?: (country: string, point: GeoPoint, now: number) => string[];
+};
 
 @Injectable()
 export class MdpService {
@@ -1507,17 +1514,28 @@ export class MdpService {
         // the owner's rule: freight is routed around a place that cannot take it rather than held for it). A bag whose parcels
         // all go to one shop goes straight there (goStraight); one for several shops cannot be split on the road, and waits where
         // it stands for the zone's hub, going on by itself once a hub takes it or a way opens (letWaitingGo).
-        const unavailable = this.unavailableServing(id, tote.toHubId, now);
-        if (!unavailable) return undefined;
+        // 2026-12-09 — asked of the zone map too, for the pin of the shop its parcels go to, where a map is in force (w4-hub 1).
         const shop = this.receivingShop(tote);
-        return shop ? { straight: shop, past: unavailable } : { goes: false, current: unavailable, areas: [id] };
+        const unavailable = this.unavailableAt(id, shop ?? this.firstShopOf(tote), tote.toHubId, now);
+        if (!unavailable) return undefined;
+        return shop ?{ straight: shop, past: unavailable } : { goes: false, current: unavailable, areas: [id] };
       }
       current = serving.find((h) => h.mdpId === tote.toHubId) ?? serving[0];
       candidates = [current, ...serving.filter((h) => h.mdpId !== current.mdpId)];
       areas = [id];
     }
     const hub = this.withRoom(candidates, now);
-    return hub ? { goes: true, hub, zoneBag: !addressed } : { goes: false, current, areas };
+    if (hub) return { goes: true, hub, zoneBag: !addressed };
+    // 2026-12-09 — A BAG ADDRESSED TO ITS PARCELS' LAST HUB, WHICH TAKES NOTHING NEW NOW — down, or stopped by staff — and no other
+    // hub takes it (w4-hub 1): as a zone's bag does (S11), it goes straight to the one shop all its parcels are for, where no hub
+    // serving that shop takes new work, asked of the area name and of the zone map for the shop's pin. A shop's bag is addressed to
+    // the hub its parcels' plans name (BagPlanService), so this is the path a real bag takes, mapped or not. A hub that is only full
+    // keeps its bag waiting for room, as the owner ruled; a bag for several shops waits, as a zone's bag does.
+    if (addressed && !this.takesNew(addressed, now)) {
+      const shop = this.receivingShop(tote);
+      if (shop && this.unavailableAt(shop.zone, shop, addressed.mdpId, now)?.mdpId === addressed.mdpId) return { straight: shop, past: addressed };
+    }
+    return { goes: false, current, areas };
   }
 
   /**
@@ -1605,8 +1623,43 @@ export class MdpService {
    * one path (S11; w2-hub finding 3): the hub it would have gone through. None where a hub of the zone takes new work, or the zone has
    * no hub at all (then it routes as it always did).
    */
-  unavailableFor(zone: string, now: number = Date.now()): Mdp | undefined {
-    return this.hubsServing([zone], now).length ? undefined : this.unavailableServing(zone, undefined, now);
+  unavailableFor(zone: string, now: number = Date.now(), shop?: Agent): Mdp | undefined {
+    return this.unavailableAt(zone, shop, undefined, now);
+  }
+
+  /**
+   * 2026-12-09 — NONE OF THE ZONE'S HUBS TAKES NEW WORK NOW (S11), asked of the area name and — where a country's zone map is in force
+   * — of the map, for the shop's pin (w4-hub 1): a hub by either that takes new work, and nothing (it goes as it always did); else
+   * the hub that cannot take it, the one given where it is one. By the map where the map names hubs for the pin, as a journey's hubs
+   * are chosen (RoutingService.buildRoute: the area name only where no zone answers).
+   */
+  private unavailableAt(zone: string, shop: Agent | undefined, toHubId: string | undefined, now: number): Mdp | undefined {
+    if (this.hubsServing([zone], now).length) return undefined;
+    const mapped = shop ? this.mappedHubsAt(shop, now) : [];
+    if (!mapped.length) return this.unavailableServing(zone, toHubId, now);
+    if (mapped.some((h) => this.takesNew(h, now))) return undefined;
+    return mapped.find((h) => h.mdpId === toHubId) ?? mapped[0];
+  }
+
+  /** 2026-12-09 — the approved hubs, open in their country, the zone map says serve a shop's pin — down or stopped too (w4-hub 1). */
+  private mappedHubsAt(shop: Agent, now: number): Mdp[] {
+    const country = this.agents.countryOf(shop);
+    const ids: string[] = country && shop.location ? (this.catchments?.everyHubForPoint?.(country, shop.location, now) ?? []) : [];
+    return ids.map((id) => this.mdps.get(id)).filter((h): h is Mdp => Boolean(h) && this.isApproved(h!) && !this.notOpenYet(h!));
+  }
+
+  /** 2026-12-09 — the shop the first parcel in a bag goes to: where a zone map is asked for a bag for several shops (w4-hub 1). */
+  private firstShopOf(tote: Tote): Agent | undefined {
+    for (const id of tote.parcels) {
+      try {
+        const did = this.parcels.get(id).destAgentDid;
+        const shop = did ? this.agents.find(did) : undefined;
+        if (shop) return shop;
+      } catch {
+        // a parcel the bag lists and the store does not
+      }
+    }
+    return undefined;
   }
 
   /**
@@ -2764,10 +2817,7 @@ export class MdpService {
    * 2026-11-09 — WHICH HUB SERVES A PIN, where its country has said (hub catchments, the catchments-and-runs plan, Part A).
    * Given by CatchmentService when it starts, so the two never need each other to be built.
    */
-  private catchments?: {
-    hubForPoint: (country: string, point: GeoPoint, now: number) => string | undefined;
-    serves: (mdpId: string, country: string, point: GeoPoint, now: number) => boolean;
-  };
+  private catchments?: CatchmentLookups;
 
   /** 2026-11-12 — the road map of hubs: the next hub towards another, along it (given by RoadMapService when it starts). */
   private roadMap?: { nextToward: (at: string, to: string, now: number) => string | undefined };
@@ -2777,7 +2827,7 @@ export class MdpService {
   }
 
   /** 2026-11-09 — a net of hubs: which hub a pin goes to (the nearest of its zone's hubs with room), and whether a hub serves it. */
-  useCatchments(lookups: { hubForPoint: (country: string, point: GeoPoint, now: number) => string | undefined; serves: (mdpId: string, country: string, point: GeoPoint, now: number) => boolean }): void {
+  useCatchments(lookups: CatchmentLookups): void {
     this.catchments = lookups;
   }
 
@@ -3228,7 +3278,7 @@ export class MdpService {
     if (!onward) {
       // 2026-12-09 — the zone's hubs there, none taking anything new now (down, or stopped by staff — S11): straight to its shop, as a
       // bag for one shop goes (w2-hub finding 3). A hub's counter takes its parcels through its hub, and is not driven to past it.
-      if (shop && this.takesStraight(shop) && this.unavailableFor(destZone, now)) return { type: 'pudo', id: shop.did, label: shop.shopName, zone: destZone };
+      if (shop && this.takesStraight(shop) && this.unavailableFor(destZone, now, shop)) return { type: 'pudo', id: shop.did, label: shop.shopName, zone: destZone };
       throw refused('INVALID_STATE', said('refuse.mdp.noHubServes', { zone: destZone }));
     }
     return this.towards(mdp, onward, destZone, now);

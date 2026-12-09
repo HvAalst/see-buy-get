@@ -3519,7 +3519,7 @@ describe('PUDO Light', () => {
       // Working again: through it once more; and a zone with no hub at all still needs its corridor, as it always did.
       expect(routing.planJourney({ originAgentDid: from.did, destAgentDid: one.did }).hops.map((h) => h.id)).toEqual([from.did, hub.mdpId, one.did]);
       const none = onboardAgent('S11B Nowhere', `S11B${seq}NoHub`, 50);
-      expect(() => routing.planJourney({ originAgentDid: from.did, destAgentDid: none.did })).toThrow(/No active corridor/);
+      expect(() => routing.planJourney({ originAgentDid: from.did, destAgentDid: none.did })).toThrow(/We do not carry parcels from S11B\d+From to S11B\d+NoHub yet/);
     });
 
     it('a hub down asked every day, confirmed in the last day before it opens — not confirmed, it stays closed and staff see it; drivers may collect its bags (2026-11-11)', () => {
@@ -6337,7 +6337,7 @@ describe('PUDO Light', () => {
     // Chosen for no zone, so routed nothing; refused its floor work before anything is written.
     expect(mdps.mdpForZone('VetSouth')).toBeUndefined();
     expect(mdps.approvedList().map((m) => m.mdpId)).not.toContain(hub.mdpId);
-    expect(() => routing.planJourney({ originAgentDid: origin.did, destAgentDid: dest.did, weightKg: 5 })).toThrow(/no MDP hub to route through/);
+    expect(() => routing.planJourney({ originAgentDid: origin.did, destAgentDid: dest.did, weightKg: 5 })).toThrow(/no hub takes parcels for VetSouth, and no direct route runs there/);
     expect(() => mdps.registerTote(hub.mdpId)).toThrow(/not approved yet — it has not sent its papers/);
     expect(() => mdps.decidePapers(hub.mdpId, true, 'Ops One')).toThrow(/no papers waiting/);
 
@@ -17077,6 +17077,86 @@ it('a parcel priced from the card keeps what carrying it was planned to cost —
       catchments.setServing('sbg-ke', eastCode, hubWest.mdpId, false, 'N');
       catchments.setServing('sbg-ke', eastCode, hubEast.mdpId, false, 'N');
       expect(hops()).toEqual([west.did, hubWest.mdpId, east.did]);
+    });
+
+    /*
+     * 2026-12-09 — w4-hub 1 and 2. In a country whose zone map is in force, "none of the zone's hubs takes new work" is read from the
+     * map too, for the shop's pin — a hub serves a zone there by standing in it, whatever area names it typed. Stopped or down, one
+     * path: a booking is planned straight to its shop, a hub sorting for there sends it straight, a zone bag for the one shop goes
+     * straight, a bag for two shops waits for the hub, and a hub's counter is refused with why. A zone no hub and no route reaches
+     * is refused with a sentence anybody booking can act on — a 400, never a bare 404.
+     */
+    it('a zone map in force: none of a zone’s hubs taking new work is read from the map for the shop’s pin — straight, or a counter refused; a zone nothing reaches refused with a 400 sentence (w4-hub 1, 2)', () => {
+      const from = onboardAgent('ZM From', 'ZMFarTown', 500);
+      agents.setLocation(from.did, { lat: 0.51, lng: 35.27 }); // in no zone of the map
+      const to = onboardAgent('ZM To', 'MidTown', 50);
+      agents.setLocation(to.did, { lat: -1.25, lng: 36.75 }); // in East
+      const two = onboardAgent('ZM Two', 'MidTown', 50);
+      agents.setLocation(two.did, { lat: -1.26, lng: 36.74 }); // in East too
+      // The hub stands in East, so the map says it serves East; by its typed area name it serves only ZMEastSide.
+      const hub = mdps.register({ name: 'ZM East Hub', zones: ['ZMEastSide'], location: { lat: -1.24, lng: 36.76 } }, { approvedBy: 'staff' });
+      const counter = agents.openHubCounter({ mdpId: hub.mdpId, name: hub.name, country: 'KE', zone: 'MidTown', location: hub.location }, { shelf: { rows: 3, cols: 3 }, openingHours: uniformHours(), pricePerParcel: 30 }, 'Hub owner');
+      mdps.setCounter(hub.mdpId, { agentDid: counter.did, openedAt: new Date().toISOString() });
+      const west = mdps.register({ name: 'ZM West Hub', zones: ['ZMWestSide'], location: { lat: -1.24, lng: 36.66 } }, { approvedBy: 'staff' });
+      zoneMaps.importAreas('sbg-ke', { geojson: TWO, source: 'A test survey', licence: 'CC BY 4.0', attribution: 'Its contributors' }, 'N');
+      zoneMaps.publish('sbg-ke', undefined, 'N');
+      expect(catchments.hubForPoint('KE', to.location)).toBe(hub.mdpId);
+      const hops = (dest: string) => routing.planJourney({ originAgentDid: from.did, destAgentDid: dest, weightKg: 2 }).hops.map((h) => h.id);
+      expect(hops(to.did)).toEqual([from.did, hub.mdpId, to.did]);
+      let n = 0;
+      const zoneBag = (at: { did: string }, shops: Array<{ did: string }>) => {
+        const t = totes.register(at.did);
+        // Addressed to the hub its parcels' plans name, as a shop's bag plan does (BagPlanService).
+        mdps.assignTote(t.code, hub.mdpId, hub.name);
+        for (const shop of shops) {
+          n += 1;
+          const id = `ZM-${n}`;
+          parcels.accept({ agentDid: at.did, parcelId: id, size: 'S', destZone: 'MidTown', destPudoDid: shop.did, senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(at.did) } as never);
+          mdps.fillShopBag(t.code, at.did, id);
+        }
+        totes.requireByCode(t.code).status = 'available';
+        return t.code;
+      };
+      const ways = [
+        { close: () => mdps.stopHub(hub.mdpId, 'Papers checked again', 'Amina'), open: () => mdps.letHubWorkAgain(hub.mdpId, 'In order', 'Baraka') },
+        { close: () => mdps.markDown(hub.mdpId, { reason: 'power', until: new Date(Date.now() + 3_600_000).toISOString() }, { name: 'Amina', role: 'staff' }), open: () => mdps.markUp(hub.mdpId, 'Amina') },
+      ];
+      for (const way of ways) {
+        // Bagged while the hub worked, closed once it takes nothing new.
+        const at = onboardAgent(`ZM Bags ${n}`, 'ZMFarTown', 500);
+        agents.setLocation(at.did, { lat: 0.51, lng: 35.27 });
+        const single = zoneBag(at, [to]);
+        const mixed = zoneBag(at, [to, two]);
+        // While it works, the map's hub takes new work: nothing goes past it.
+        expect(mdps.unavailableFor('MidTown', Date.now(), to)).toBeUndefined();
+        way.close();
+        // The map says the hub that serves the shop's pin takes nothing new — by its typed area name nothing serves MidTown.
+        expect(mdps.unavailableFor('MidTown', Date.now(), to)?.mdpId).toBe(hub.mdpId);
+        expect(mdps.unavailableFor('MidTown', Date.now())).toBeUndefined();
+        // Booked straight to its shop; a hub's counter cannot be driven to past its hub.
+        expect(hops(to.did)).toEqual([from.did, to.did]);
+        expect(() => hops(counter.did)).toThrow(/receives its parcels through a hub that is not taking new parcels now/);
+        // A hub sorting a parcel for there sends it straight to its shop.
+        expect(mdps.nextHop(mdps.require(west.mdpId), 'MidTown', to.did)).toMatchObject({ type: 'pudo', id: to.did });
+        // A bag for the hub, for the one shop, goes straight; one for two shops waits for the hub.
+        expect(mdps.offerBag(single, 'closed')).toBe(true);
+        expect(totes.requireByCode(single)).toMatchObject({ destinationNodeId: to.did });
+        expect(mdps.offerBag(mixed, 'closed')).toBe(false);
+        expect(totes.requireByCode(mixed).waitsForRoom).toMatchObject({ hubId: hub.mdpId });
+        way.open();
+        expect(hops(to.did)).toEqual([from.did, hub.mdpId, to.did]);
+      }
+      // A zone no hub serves and no route reaches: a 400, with a sentence for whoever books (w4-hub 2).
+      const nowhere = onboardAgent('ZM Nowhere', 'ZMNoHubTown', 50);
+      agents.setLocation(nowhere.did, { lat: 0.52, lng: 35.28 });
+      let refusal: { getStatus(): number; message: string } | undefined;
+      try {
+        hops(nowhere.did);
+      } catch (e) {
+        refusal = e as { getStatus(): number; message: string };
+      }
+      expect(refusal?.getStatus()).toBe(400);
+      expect(refusal?.message).toBe('We do not carry parcels from ZMFarTown to ZMNoHubTown yet: no hub takes parcels for ZMNoHubTown, and no direct route runs there. Choose a shop in an area we reach, or try again later.');
     });
 
     it('anybody may ask which price zone a place is in — and a place no country keeps zones for has none', () => {

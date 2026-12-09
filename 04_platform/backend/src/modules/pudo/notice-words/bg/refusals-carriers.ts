@@ -245,7 +245,7 @@ export const BG_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.routing.nobodyOfOursCanSell2': 'Никой от нашите не може да продаде този превоз: никоя спирка по него не е там, където има наша фирма',
   'refuse.routing.noExchangeRateForIs': 'В курсовата книга няма обменен курс за {currency}, затова още нищо не може да се оцени в {country}',
   'refuse.routing.noOpenPudoWithFree': 'Няма отворен PUDO със свободен капацитет на рафтовете',
-  'refuse.routing.noActiveCorridorFromTo': 'Няма активен коридор от {zone} до {zone2} и няма MDP хъб, през който да се мине',
+  'refuse.routing.noActiveCorridorFromTo': 'Все още не превозваме пратки от {zone} до {zone2}: никой хъб не приема пратки за {zone2} и няма пряк маршрут дотам. Изберете магазин в район, до който стигаме, или опитайте отново по-късно.',
   'refuse.routing.servesNoZoneYetSo': '{name} още не обслужва зона, затова нищо не може да се маршрутизира от него',
   'refuse.savedTrip.tooManyTripsDeleteOnes': 'Твърде много курсове: първо изтрийте такива, които никой не кара',
   'refuse.savedTrip.thatDriverDoesNotDrive': 'Този шофьор не кара за Вашия автопарк',
