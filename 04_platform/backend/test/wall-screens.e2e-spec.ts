@@ -172,7 +172,8 @@ describe('a hub’s wall screen, paired once, over the wire', () => {
 
     app.get(MdpService).markDown(hub.mdpId, { reason: 'power', until: new Date(Date.now() + 86_400_000).toISOString() }, { name: 'the owner', role: 'hub' });
     const wall = bearer((await http().post('/v1/sbg/wall-screens/session').send({ key: keys[0] }).expect(201)).body.token.access_token);
-    expect((await http().get('/v1/sbg/wall-screens/board').set(wall).expect(200)).body).toEqual({ mdpId: hub.mdpId, hubName: hub.name, screenName: 'Wall 1', closed: true });
+    expect((await http().get('/v1/sbg/wall-screens/board').set(wall).expect(200)).body).toEqual({ mdpId: hub.mdpId, hubName: hub.name, screenName: 'Wall 1', closed: true, clock: 'Africa/Nairobi' });
+    // The hub's own clock rides along even closed: the screen still takes a new version in the hub's quiet night hour.
   });
 
   /** 2026-12-09 — the most by the hub's level (the owner: a sort centre "may have" more): twenty there; lowered, it keeps them all. */
