@@ -135,7 +135,7 @@ import { at as momentAt, clock, countryName, money, noticeOf, said, type Said, t
 import type { NoticeKey } from './notice-words/catalog';
 import { refused } from './notice-words/refuse';
 import { codeSaid } from './notice-words/codes';
-import { SiteStopBook, stoppedAt, stopWhy, type SiteStaffStep, type SiteStopShown } from './site-stop';
+import { heldByStopMs, HubStopRow, SiteStopBook, STOP_HELD_TELL_H, stoppedAt, stopWhy, type SiteStaffStep, type SiteStopShown } from './site-stop';
 
 /** A vehicle class said in the reader's language (its English the class itself); a class not known stays as it is. */
 function vehicleClassSaid(c: string): SayValue {
@@ -192,12 +192,22 @@ const FIRST_LEG_REACH_KM = 25;
 const DWELLS_KEPT = 50;
 const DWELLS_TRUSTED = 5;
 
+/** 2026-12-09 — the one value the stopped hubs are kept under (w-stop 1). */
+const STOPPED = 'stopped';
+
 @Injectable()
 export class MdpService {
   // Durable: onboarded MDP sort-hubs (a signed-up participant type).
   private readonly mdps = new PersistentMap<string, Mdp>('pudo-mdps');
   /** 2026-12-09 — each hub by the account it signs in with (the weaknesses of 12-09, B): a hub's people's acts ask it at every count. */
   private readonly mdpsOfDid = this.mdps.indexBy('did', (m) => m.did);
+  /** 2026-12-09 — the hubs SeeBuyGet staff stopped (w-stop 1): what staff's list of stops, and its minute's notice, read. */
+  private readonly mdpsStopped = this.mdps.indexBy('stopped', (m) => (m.stoppedByStaff ? STOPPED : undefined));
+  /**
+   * 2026-12-09 — since when a hub's stop has held a bag more than STOP_HELD_TELL_H hours (w-stop 1), as '<the stop's at>|<since>':
+   * kept for the stop, so staff are told once for it; forgotten when it is lifted.
+   */
+  private readonly stopHeldLong = new PersistentMap<string, string>('pudo-hub-stop-held-long');
 
   constructor(
     private readonly agents: AgentService,
@@ -2773,15 +2783,55 @@ export class MdpService {
     const why = stopWhy(reason, true);
     delete hub.stoppedByStaff;
     this.mdps.set(mdpId, hub);
+    // 2026-12-09 — the stop is over: what it held, and whether staff were told of it, goes with it (w-stop 1).
+    this.stopHeldLong.delete(mdpId);
     this.staffSteps.note(mdpId, { act: 'workAgain', ...(by ? { by } : {}), reason: why }, now);
     this.letWaitingGo(now);
     void this.events.publish(GlosEvent.Pudo.SiteWorksAgain, { kind: 'hub', did: hub.did, mdpId, name: hub.name, reason: why }, { source: 'pudo' }).catch(() => undefined);
     return hub;
   }
 
-  /** The stop as staff read it: when, why, and who did it, from the staff history, where the name is staff's alone. */
+  /**
+   * The stop as staff read it: when, why, and who did it, from the staff history, where the name is staff's alone — and how many
+   * bags wait because of it (w-stop 1). Every staff view of a hub's stop reads it here: the hub list, the vetting queue, the stops.
+   */
   stopOf(mdpId: string): SiteStopShown | undefined {
-    return this.staffSteps.shown(mdpId, this.mdps.get(mdpId)?.stoppedByStaff);
+    const shown = this.staffSteps.shown(mdpId, this.mdps.get(mdpId)?.stoppedByStaff);
+    return shown ? { ...shown, bagsWaiting: this.heldByStop(mdpId).length } : undefined;
+  }
+
+  /**
+   * 2026-12-09 — THE BAGS A HUB'S STOP HOLDS (w-stop 1): while staff have it stopped, every bag held for it, offered to nobody — a
+   * zone's bag whose only hub it is waits at its shop, or wherever it stands. From the hub's own list of bags held (tote.service),
+   * never every bag. None while it is not stopped.
+   */
+  private heldByStop(mdpId: string): Tote[] {
+    if (!this.mdps.get(mdpId)?.stoppedByStaff) return [];
+    return this.totes.waitingFor(mdpId).filter((t) => t.waitsForRoom && t.status === 'available');
+  }
+
+  /**
+   * 2026-12-09 — THE HUBS STAFF STOPPED, as staff read them (w-stop 1; GET sbg/hub-stops): each with its stop, how many bags it holds,
+   * and since when it has held one more than STOP_HELD_TELL_H hours. That moment is kept for the stop the first time it is seen, so
+   * its country's staff are told once for the stop however its bags come and go after (staff-notice.sources.ts), and forgotten when
+   * the stop is lifted. Read from the stopped hubs' own list, never every hub.
+   */
+  hubStops(now: number = Date.now()): HubStopRow[] {
+    const out: HubStopRow[] = [];
+    for (const hub of this.mdpsStopped.of(STOPPED)) {
+      const stop = hub.stoppedByStaff;
+      if (!stop) continue;
+      const held = this.heldByStop(hub.mdpId);
+      let since = this.stopHeldLong.get(hub.mdpId);
+      if (since && since.split('|')[0] !== stop.at) since = undefined; // kept for an earlier stop of this hub: not this one's
+      if (!since && held.some((t) => heldByStopMs(stop, t.waitsForRoom!.since, now) > STOP_HELD_TELL_H * 3_600_000)) {
+        since = `${stop.at}|${new Date(now).toISOString()}`;
+        this.stopHeldLong.set(hub.mdpId, since);
+      }
+      const shown: SiteStopShown = { ...this.staffSteps.shown(hub.mdpId, stop)!, bagsWaiting: held.length };
+      out.push({ mdpId: hub.mdpId, name: hub.name, country: this.countryOf(hub), stoppedByStaff: shown, ...(since ? { heldLongSince: since.split('|')[1] } : {}) });
+    }
+    return out.sort((a, b) => a.stoppedByStaff.at.localeCompare(b.stoppedByStaff.at) || a.mdpId.localeCompare(b.mdpId));
   }
 
   /** Who stopped this hub or let it work again, when and why: newest first. Staff's alone. */

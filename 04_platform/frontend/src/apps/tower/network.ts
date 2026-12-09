@@ -275,6 +275,20 @@ export interface SiteStop {
   reason: string;
   at: string;
   by?: string;
+  /** 2026-12-09 — a hub's only (w-stop 1): how many bags wait where they stand because of the stop. A count, never which. */
+  bagsWaiting?: number;
+}
+
+/**
+ * 2026-12-09 — a hub staff stopped, on staff's list of stops (GET sbg/hub-stops; w-stop 1): its stop as staff read it, and since
+ * when it has held a bag more than a day, where it has — what its country's staff who vet places are told of, once for the stop.
+ */
+export interface HubStopRow {
+  mdpId: string;
+  name: string;
+  country: string;
+  stoppedByStaff: SiteStop;
+  heldLongSince?: string;
 }
 
 /** 2026-12-09 — one step of a shop's or a hub's staff history: stopped, or let work again — by whom, when, why. Newest first. */

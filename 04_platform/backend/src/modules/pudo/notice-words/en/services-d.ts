@@ -248,4 +248,7 @@ export const EN_SERVICES_D = {
   'staffNotice.nobody.body': '{where}: no member of staff holds the role and the country it needs.',
   'staffNotice.nobody.bodyIn': '{where}, in {countries}: no member of staff holds the role and the country it needs.',
   'staffNotice.nobody.next': 'Give somebody the role and the country in Network staff; a second member of staff approves it. Until then nobody can open it.',
+  // 2026-12-09 — a hub staff stopped that has held bags more than a day (w-stop 1): told once for the stop, opening its card.
+  'staffNotice.hubStop.title': 'A hub stopped by staff has held bags for more than a day',
+  'staffNotice.hubStop.body': '{count, plural, one {# bag waits where it stands} other {# bags wait where they stand}} because of the stop. Open the hub to read why it was stopped, and decide whether it may work again.',
 } as const;

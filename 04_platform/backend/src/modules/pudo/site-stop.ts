@@ -21,6 +21,38 @@ export class SiteStop {
 /** The stop as staff read it on their lists: when, why, and who did it, from the staff history. */
 export class SiteStopShown extends SiteStop {
   by?: string;
+  /**
+   * 2026-12-09 — a hub's only (w-stop 1): how many bags wait where they stand because of the stop — zone bags whose only hub it is,
+   * held at their shop or wherever they stand. A count, never which bags or whose.
+   */
+  bagsWaiting?: number;
+}
+
+/**
+ * 2026-12-09 — A HUB STAFF STOPPED, on staff's list of stops (w-stop 1): where it is, the stop as staff read it, and since when it
+ * has held a bag more than STOP_HELD_TELL_H hours where it has — from then until the stop is lifted, its country's staff who vet
+ * places are told once (staff-notice.sources.ts, 'hub-stops').
+ */
+export class HubStopRow {
+  mdpId: string;
+  name: string;
+  /** The country it is in, as the hub list says it: whose staff read it. */
+  country: string;
+  stoppedByStaff: SiteStopShown;
+  /** When this stop was first seen holding a bag more than STOP_HELD_TELL_H hours. Absent: it has not. */
+  heldLongSince?: string;
+}
+
+/** 2026-12-09 — a bag held this many hours because of a hub's stop is told to staff, once for the stop (w-stop 1). */
+export const STOP_HELD_TELL_H = 24;
+
+/**
+ * 2026-12-09 — how long a bag has been held because of this stop at `now` (ms): from when it began to wait, or from the stop where
+ * it was waiting before it (for room, or for the hub's hours) — it is the stop that holds it from then.
+ */
+export function heldByStopMs(stop: SiteStop, waitingSince: string, now: number): number {
+  const from = Math.max(Date.parse(stop.at) || 0, Date.parse(waitingSince) || 0);
+  return now - from;
 }
 
 /** One step in a shop's or a hub's staff history: stopped, or let work again — when, by whom, and why. Only staff read it. */

@@ -1281,6 +1281,8 @@ export function createOperatorApi(sbg: SbgClient) {
     letHubWorkAgain: (id: string, body: { reason: string; by?: string; stoppedAt?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/work-again', { params: { path: { id } }, body })),
     hubStaffHistory: (id: string) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/staff-history', { params: { path: { id } } })),
+    /** 2026-12-09 — the hubs staff stopped, each with how many bags wait because of it (w-stop 1): staff who vet places. */
+    hubStops: () => sbg.request((c) => c.GET('/v1/sbg/hub-stops', {})),
 
     /**
      * HUBS THAT SIGNED THEMSELVES UP, waiting for somebody to look at their papers (the ISO 28000 check: "hubs are not

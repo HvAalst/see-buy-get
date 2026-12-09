@@ -7,6 +7,8 @@ import { declared } from './declared';
 import { AGREED } from './agreed';
 import { ToteService } from '../src/modules/pudo/tote.service';
 import { AgentService } from '../src/modules/pudo/agent.service';
+import { MdpService } from '../src/modules/pudo/mdp.service';
+import { StaffNoticeService } from '../src/modules/pudo/staff-notice.service';
 import { aBus } from './a-bus';
 import { staffOnboardsShop } from './staff-onboards-a-shop';
 
@@ -240,7 +242,8 @@ describe('a shop or a hub stopped by SeeBuyGet staff — over the wire', () => {
     expect(bell).toContain(why);
     expect(bell).not.toContain('Amina');
     const staffRow = ((await http().get('/v1/sbg/mdps').query({ q: `Stop Hub ${tag}`, limit: '20', offset: '0' }).set(staff).expect(200)).body as Array<{ mdpId: string; stoppedByStaff?: unknown }>).find((m) => m.mdpId === first.mdpId);
-    expect(staffRow?.stoppedByStaff).toEqual({ reason: why, at: stopped.stoppedByStaff.at, by: 'Amina' });
+    // 2026-12-09 — and how many bags wait because of it: none here, the other hub takes them (w-stop 1).
+    expect(staffRow?.stoppedByStaff).toEqual({ reason: why, at: stopped.stoppedByStaff.at, by: 'Amina', bagsWaiting: 0 });
     // Anybody else's list of hubs says nothing of why.
     expect(JSON.stringify((await http().get('/v1/sbg/mdps').set(from.token).expect(200)).body)).not.toContain(why);
     await http().get(`/v1/sbg/mdps/${first.mdpId}/staff-history`).set(first.token).expect(403);
@@ -267,8 +270,33 @@ describe('a shop or a hub stopped by SeeBuyGet staff — over the wire', () => {
     expect(told).toContain(`Bag ${code} waits: no hub can take it now`);
     expect(told).not.toContain(why);
     expect(told).not.toContain('Amina');
+
+    // 2026-12-09 — staff read how many bags wait because of the stop: on the hub's card, and on their list of stops — a count only
+    // (w-stop 1). The hub, and anybody else, reads no list of stops.
+    const card = ((await http().get('/v1/sbg/mdps').query({ q: hub.mdpId, limit: '20', offset: '0' }).set(staff).expect(200)).body as Array<{ mdpId: string; stoppedByStaff?: { bagsWaiting?: number } }>).find((m) => m.mdpId === hub.mdpId);
+    expect(card?.stoppedByStaff).toMatchObject({ reason: why, by: 'Amina', bagsWaiting: 1 });
+    await http().get('/v1/sbg/hub-stops').set(hub.token).expect(403);
+    await http().get('/v1/sbg/hub-stops').set(from.token).expect(403);
+    const listed = async () => ((await http().get('/v1/sbg/hub-stops').set(staff).expect(200)).body.items as Array<{ mdpId: string; country: string; stoppedByStaff: { bagsWaiting?: number }; heldLongSince?: string }>).find((s) => s.mdpId === hub.mdpId);
+    const row = await listed();
+    expect(row).toMatchObject({ country: 'KE', stoppedByStaff: { reason: why, by: 'Amina', bagsWaiting: 1 } });
+    expect(row).not.toHaveProperty('heldLongSince');
+    expect(JSON.stringify(row)).not.toContain(code);
+    // Nobody is told before a bag has waited a day; once one has, staff who vet places in its country are told once for the stop.
+    const notices = app.get(StaffNoticeService);
+    expect(notices.waiting(Date.now()).filter((i) => i.hub === hub.mdpId)).toEqual([]);
+    const dayOn = Date.now() + 25 * 3_600_000;
+    const item = notices.waiting(dayOn).find((i) => i.hub === hub.mdpId);
+    expect(item).toMatchObject({ id: `hubstop:${hub.mdpId}:${stopped.stoppedByStaff.at}`, group: 'hubstops', screen: 'network', area: 'vetting', countries: ['KE'], count: 1 });
+    expect((await listed())?.heldLongSince).toEqual(expect.any(String));
+    // Kept for the stop: asked again later, the moment first seen stands — the stop is told of once, until it is lifted.
+    expect(app.get(MdpService).hubStops(dayOn).find((s) => s.mdpId === hub.mdpId)?.heldLongSince).toEqual((await listed())?.heldLongSince);
+
     await http().post(`/v1/sbg/mdps/${hub.mdpId}/work-again`).set(staff).send({ reason: 'Papers in order.', by: 'Baraka' }).expect(201);
     expect((await bag(code)).waitsForRoom).toBeUndefined();
+    // Lifted: off the list of stops, and nothing more to tell.
+    expect(await listed()).toBeUndefined();
+    expect(notices.waiting(dayOn).filter((i) => i.hub === hub.mdpId)).toEqual([]);
   });
 
   it('a hub’s counter follows its hub: stopped with it, at its gate and on the map — and the counter’s own record holds no stop', async () => {

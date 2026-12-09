@@ -7,6 +7,8 @@ import { InMemoryLedgerAdapter } from '../../foundation/ledger/in-memory-ledger.
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { HeuristicRouter } from './router';
 import { RoadMapService } from './road-map.service';
+import { MdpService } from './mdp.service';
+import type { Mdp } from './pudo.types';
 import * as roadMap from './road-map';
 import { defaultMinKm, pathBetween, proposeRoadPlan, stopOf, without, type Km } from './road-map';
 
@@ -94,8 +96,9 @@ describe('a road map of hubs (2026-11-12, the plan "Hubs on the Road")', () => {
       isApproved: (m: { mdpId: string }) => approved.has(m.mdpId),
       countryOf: (m: { country: string }) => m.country,
       isDown: (m: { mdpId: string }) => down.has(m.mdpId),
-      // 2026-12-09 — new work goes to a hub neither down nor stopped by staff (the owner's S3); none is stopped here.
-      takesNew: (m: { mdpId: string }) => !down.has(m.mdpId),
+      // 2026-12-09 — new work goes to a hub neither down nor stopped by staff (the owner's S3): MdpService's own rule, asked here
+      // with this map's hubs that are down (w-stop 3).
+      takesNew: (m: Mdp, now?: number) => MdpService.prototype.takesNew.call({ isDown: (h: { mdpId: string }) => down.has(h.mdpId), isStopped: MdpService.prototype.isStopped } as unknown as MdpService, m, now),
       throughBinsOf: () => [],
     };
     const id = (t: Town) => `mdp_${t}`;
@@ -201,6 +204,24 @@ describe('a road map of hubs (2026-11-12, the plan "Hubs on the Road")', () => {
       // Marsabit down: around it.
       down.add(id('marsabit'));
       expect(routed.pathFor(id('nairobi'), id('moyale'))).toEqual([id('nairobi'), id('isiolo'), id('moyale')]);
+    });
+
+    it('a hub SeeBuyGet staff stopped is left out of the working map as one down is: no new bag goes along the road through it (the owner’s S3, w-stop 3)', () => {
+      const routed = new RoadMapService(entities, { ...mdps, find: mdps.find } as never, router);
+      routed.propose('sbg-ke', 'Amina');
+      routed.confirm('sbg-ke', 'Amina');
+      const marsabit = hubs.find((h) => h.mdpId === id('marsabit'))! as (typeof hubs)[number] & { stoppedByStaff?: { reason: string; at: string } };
+      try {
+        expect(routed.pathFor(id('nairobi'), id('moyale'))).toEqual([id('nairobi'), id('isiolo'), id('marsabit'), id('moyale')]);
+        marsabit.stoppedByStaff = { reason: 'Papers in question', at: new Date(Date.now() - 60_000).toISOString() };
+        expect(routed.inForce('KE')!.plan.stops).not.toContain(id('marsabit'));
+        expect(routed.pathFor(id('nairobi'), id('moyale'))).toEqual([id('nairobi'), id('isiolo'), id('moyale')]);
+        // Let work again: on the road as before.
+        delete marsabit.stoppedByStaff;
+        expect(routed.pathFor(id('nairobi'), id('moyale'))).toEqual([id('nairobi'), id('isiolo'), id('marsabit'), id('moyale')]);
+      } finally {
+        delete marsabit.stoppedByStaff;
+      }
     });
 
     it('the minimum distance is the country’s own, logged; a company that runs no country has no road map', () => {

@@ -90,6 +90,9 @@ const SCREEN_WORDS: Record<NoticeScreen, NoticeKey> = {
 /** What an urgent notice is called, by its group. */
 const URGENT_TITLE: Partial<Record<StaffNoticeGroup, NoticeKey>> = { held: 'staffNotice.held.title', safety: 'staffNotice.safety.title', notme: 'staffNotice.notme.title', second: 'staffNotice.second.title' };
 
+/** 2026-12-09 — the tag a thing told on its own is pushed and kept under (w-stop 1): its own, so one never takes another's place. */
+const ownTag = (i: Pick<WaitingItem, 'id'>): string => `staff:own:${i.id}`;
+
 /** The tag a member of staff's notice of a kind is pushed and kept under: one of each stands in their bell while unread. */
 export const staffTag = (kind: StaffNoticeGroup | 'routine' | 'morning' | 'escalated' | 'nobody'): string => `staff:${kind}`;
 
@@ -231,6 +234,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
         : undefined,
       fleets,
       hubs: hubs ? { papersQueue: () => hubs.papersQueue().map((m) => ({ mdpId: m.mdpId, country: hubs.countryOf(m) })) } : undefined,
+      // 2026-12-09 — the hubs staff stopped, each with since when it has held a bag more than a day (w-stop 1).
+      hubStops: hubs ? { hubStops: (now: number) => hubs.hubStops(now) } : undefined,
       businesses,
       gs1,
       moves,
@@ -294,7 +299,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       }
       const rule = rowRuleOf(source);
       for (const row of rows) {
-        out.push({ id: row.id, group: row.group ?? source.group, screen: source.screen, area, countries: this.countriesOf(rule, row), ...(row.notFor?.length ? { notFor: row.notFor } : {}) });
+        out.push({ id: row.id, group: row.group ?? source.group, screen: source.screen, area, countries: this.countriesOf(rule, row), ...(row.notFor?.length ? { notFor: row.notFor } : {}), ...(row.hub ? { hub: row.hub } : {}), ...(row.count !== undefined ? { count: row.count } : {}) });
       }
     }
     return out;
@@ -407,16 +412,32 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     }
     if (!Object.keys(st.urgentIds!).length) delete st.urgentIds;
 
-    const routine = mine.filter((i) => !URGENT_GROUPS.has(i.group));
+    // 2026-12-09 — WHAT IS TOLD ON ITS OWN, opening its record in one tap (w-stop 1: a stopped hub holding bags more than a day): each
+    // once while it waits — not while they are off duty or in their quiet hours, when it stays to be told — and never again in the
+    // hourly notice or the morning's.
+    const own = mine.filter((i) => i.hub && !URGENT_GROUPS.has(i.group));
+    const ownKnown = new Set((st.ownIds ?? []).filter((id) => own.some((i) => i.id === id)));
+    for (const i of own) {
+      if (ownKnown.has(i.id) || quiet) continue;
+      await this.tell(key, ownTag(i), said('staffNotice.hubStop.title'), said('staffNotice.hubStop.body', { count: i.count ?? 0 }), i.screen, i.hub);
+      ownKnown.add(i.id);
+      told += 1;
+    }
+    if (ownKnown.size) st.ownIds = [...ownKnown];
+    else delete st.ownIds;
+    for (const id of before?.ownIds ?? []) if (!own.some((i) => i.id === id)) this.notifications.settleTag(key, ownTag({ id }));
+    const fold = mine.filter((i) => !i.hub || URGENT_GROUPS.has(i.group));
+
+    const routine = fold.filter((i) => !URGENT_GROUPS.has(i.group));
     // The morning, on their own clock: what STILL waits — something they were told, or had on their screen, before — once a
     // day; not while they are looking at it, nor past noon. What is new is told as it always is.
     const clock = clockIn(settings.zone, now);
     const knownBefore = new Set([...(before?.routineIds ?? []), ...Object.values(before?.urgentIds ?? {}).flat()]);
     let morning = false;
     if (st.morningDay !== clock.day && clock.minutes >= MORNING_HOUR * 60) {
-      if (clock.minutes >= 12 * 60 || settings.offDuty || open || !mine.some((i) => knownBefore.has(i.id))) st.morningDay = clock.day;
+      if (clock.minutes >= 12 * 60 || settings.offDuty || open || !fold.some((i) => knownBefore.has(i.id))) st.morningDay = clock.day;
       else if (!quiet) {
-        await this.tell(key, staffTag('morning'), said('staffNotice.morning.title', { count: mine.length }), said('staffNotice.waiting.body', { where: whereOf(mine) }), firstScreen(mine));
+        await this.tell(key, staffTag('morning'), said('staffNotice.morning.title', { count: fold.length }), said('staffNotice.waiting.body', { where: whereOf(fold) }), firstScreen(fold));
         st.morningDay = clock.day;
         st.routineAt = iso(now);
         st.routineIds = routine.map((i) => i.id);
@@ -438,7 +459,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     } else if (!morning) st.routineIds = (st.routineIds ?? []).filter((id) => routine.some((i) => i.id === id));
     if (!st.routineIds?.length) delete st.routineIds;
     if (!routine.length) this.notifications.settleTag(key, staffTag('routine'));
-    if (!mine.length) this.notifications.settleTag(key, staffTag('morning'));
+    if (!fold.length) this.notifications.settleTag(key, staffTag('morning'));
 
     if (!before || JSON.stringify(before) !== JSON.stringify(st)) this.state.set(p.operatorId, st);
     return told;
@@ -504,8 +525,10 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
    * One notice to one member of staff: in their bell (taking the place of the last of its kind still unread), and pushed
    * with the bell's own count of what is unread for the console's icon.
    */
-  private async tell(key: string, tag: string, title: Said, body: Said, screen: NoticeScreen): Promise<void> {
-    await this.notifications.notify(key, { kind: 'staff_waiting', ...noticeOf(title, body), link: `/?go=${screen}`, tag, data: { screen } }, { replaces: true, countUnread: true });
+  private async tell(key: string, tag: string, title: Said, body: Said, screen: NoticeScreen, hub?: string): Promise<void> {
+    // 2026-12-09 — a notice of one hub opens its card (w-stop 1): the screen, and the hub on it (the console's `?hub=`).
+    const link = hub ? `/?go=${screen}&hub=${encodeURIComponent(hub)}` : `/?go=${screen}`;
+    await this.notifications.notify(key, { kind: 'staff_waiting', ...noticeOf(title, body), link, tag, data: { screen, ...(hub ? { hub } : {}) } }, { replaces: true, countUnread: true });
   }
 
   /* --------------------------------------------------------------------- a member of staff's -- */

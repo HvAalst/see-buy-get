@@ -792,6 +792,13 @@
   border-top: 0;
 }
 
+/* 2026-12-09 — the hub a notice or "Show its card" opened (w-stop 1): the same state as an open row, tinted, with a thick
+   edge down its left side for an eye that cannot tell the tint from the ground. */
+.twr-hub.is-open {
+  background: var(--org-light);
+  box-shadow: inset 4px 0 0 var(--org);
+}
+
 .twr-hub__head {
   display: flex;
   align-items: baseline;

@@ -1,4 +1,5 @@
 import type { PaperView } from '../../shared/papers';
+import type { SiteStop } from './network';
 
 /**
  * FP4 — the papers only the network's staff can put right.
@@ -166,6 +167,8 @@ export interface ShopLicenceRow {
   renewal?: { copyRef: string; expiresAt: string; sentAt: string };
   renewalRefusal?: { reason: string; at: string; by?: string };
   standing: { state: 'none' | 'ok' | 'due' | 'grace' | 'stopped'; expiresAt?: string; daysLeft?: number; stopsOn?: string; graceDaysLeft?: number; renewalSent: boolean };
+  /** 2026-12-09 - stopped by SeeBuyGet staff (w-stop 2), another thing than a licence run out: since when, why and which of us, as every staff view of it reads it. */
+  stoppedByStaff?: SiteStop;
 }
 
 /** Worth a look: a renewal waiting, stopped, in grace, running out, or never dated. One in date and quiet is counted, not listed. */

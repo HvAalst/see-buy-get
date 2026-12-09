@@ -13,6 +13,7 @@ import { VehicleService } from './vehicle.service';
 import { AgentService } from './agent.service';
 import { LICENCE_GRACE_DAYS, shopLicenceStanding, type ShopLicenceStanding } from './shop-licence';
 import type { Agent } from './pudo.types';
+import type { SiteStopShown } from './site-stop';
 import { MdpService } from './mdp.service';
 import { scaleStanding, stampNotice, type SiteTools } from './site-tools';
 
@@ -145,6 +146,8 @@ export interface ShopLicenceRow {
   /** Why the last licence it sent was not accepted. */
   renewalRefusal?: { reason: string; at: string; by?: string };
   standing: ShopLicenceStanding;
+  /** 2026-12-09 — stopped by SeeBuyGet staff (the owner's S3; w-stop 2): when, why and which of us, as every staff view of it reads it. */
+  stoppedByStaff?: SiteStopShown;
 }
 
 /** A vehicle no fleet owns — registered by a courier, so only an operator can touch its papers. */
@@ -484,6 +487,8 @@ export class PapersWatchService implements OnApplicationBootstrap, OnModuleDestr
         ...(a.licenceRenewal ? { renewal: { ...a.licenceRenewal } } : {}),
         ...(a.licenceRenewalRefusal ? { renewalRefusal: { ...a.licenceRenewalRefusal } } : {}),
         standing: shopLicenceStanding(a, now),
+        // 2026-12-09 — and, where staff stopped it, the stop as every staff view of the shop reads it (w-stop 2).
+        ...(a.stoppedByStaff ? { stoppedByStaff: this.agents!.stopOf(a.did) } : {}),
       }))
       .sort((a, b) => Number(Boolean(b.renewal)) - Number(Boolean(a.renewal)) || order[a.standing.state] - order[b.standing.state] || a.shopName.localeCompare(b.shopName));
   }

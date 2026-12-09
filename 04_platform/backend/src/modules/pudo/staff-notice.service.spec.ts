@@ -179,6 +179,52 @@ describe('staff notices: who is told', () => {
       ['staff:held', 1],
     ]);
   });
+
+  /**
+   * 2026-12-09 — A HUB STAFF STOPPED THAT HAS HELD A BAG MORE THAN A DAY (w-stop 1): told to staff who vet places in its country, on
+   * its own, opening the hub's card in one tap — once for the stop, however often the sweep runs; never in the hourly notice; a new
+   * stop of the same hub is a new thing to tell. How many bags, never which.
+   */
+  it('a stopped hub holding bags more than a day: told once for the stop, on its own, opening its card — to vetting staff of its country', async () => {
+    const { svc, q, bell, pushed } = setUp();
+    const stops: Array<{ mdpId: string; country: string; stoppedByStaff: { at: string; bagsWaiting?: number }; heldLongSince?: string }> = [];
+    svc.useReads({ fleets: { setupWaiting: () => q.fleets }, hubStops: { hubStops: () => stops } });
+    // Stopped, holding bags, but none more than a day: nothing yet.
+    stops.push({ mdpId: 'mdp_ke', country: 'KE', stoppedByStaff: { at: '2026-12-03T09:00:00.000Z', bagsWaiting: 2 } });
+    await svc.sweep(T0);
+    for (const p of [DAWIT, CHLOE]) expect(bell(p)).toEqual([]);
+    // One has waited more than a day: told — and a fleet waiting is told in the hourly notice beside it, never folded with it.
+    stops[0].heldLongSince = '2026-12-04T09:30:00.000Z';
+    q.fleets.push({ did: 'fl-ke', jurisdiction: 'KE', step: 'papers' });
+    await svc.sweep(T0 + MIN);
+    for (const p of [DAWIT, CHLOE]) {
+      const own = bell(p).find((n) => n.tag === 'staff:own:hubstop:mdp_ke:2026-12-03T09:00:00.000Z');
+      expect(own).toMatchObject({ kind: 'staff_waiting', title: 'A hub stopped by staff has held bags for more than a day', body: '2 bags wait where they stand because of the stop. Open the hub to read why it was stopped, and decide whether it may work again.', link: '/?go=network&hub=mdp_ke' });
+      expect(bell(p).find((n) => n.tag === 'staff:routine')).toMatchObject({ body: 'Joining the network: 1.' });
+    }
+    // Support staff of Kenya, and anybody of another country, are not told.
+    for (const p of [AMINA, BRIAN]) expect(bell(p)).toEqual([]);
+    // The sweep runs on, hours later: not told again.
+    const count = pushed(DAWIT).length;
+    await svc.sweep(T0 + 3 * 60 * MIN);
+    expect(pushed(DAWIT).filter((d) => String(d.payload.tag).startsWith('staff:own:'))).toHaveLength(1);
+    expect(pushed(DAWIT).length).toBe(count);
+    // Stopped again, after it was let work: a new stop, told again.
+    stops[0] = { mdpId: 'mdp_ke', country: 'KE', stoppedByStaff: { at: '2026-12-05T09:00:00.000Z', bagsWaiting: 1 }, heldLongSince: '2026-12-06T09:30:00.000Z' };
+    await svc.sweep(T0 + 4 * 60 * MIN);
+    expect(bell(DAWIT).find((n) => n.tag === 'staff:own:hubstop:mdp_ke:2026-12-05T09:00:00.000Z')).toMatchObject({ body: '1 bag waits where it stands because of the stop. Open the hub to read why it was stopped, and decide whether it may work again.' });
+  });
+
+  it('a stopped hub holding bags more than a day is not told off duty — it is told once they are back', async () => {
+    const { svc, bell } = setUp();
+    svc.useReads({ hubStops: { hubStops: () => [{ mdpId: 'mdp_ke', country: 'KE', stoppedByStaff: { at: '2026-12-03T09:00:00.000Z', bagsWaiting: 3 }, heldLongSince: '2026-12-04T09:30:00.000Z' }] } });
+    svc.setSettings(DAWIT.operatorId, { offDuty: true });
+    await svc.sweep(T0);
+    expect(bell(DAWIT)).toEqual([]);
+    svc.setSettings(DAWIT.operatorId, { offDuty: false });
+    await svc.sweep(T0 + MIN);
+    expect(bell(DAWIT).map((n) => n.link)).toEqual(['/?go=network&hub=mdp_ke']);
+  });
 });
 
 describe('staff notices: when', () => {

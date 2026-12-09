@@ -1,7 +1,7 @@
 import { HelpLink } from '../../shared/guide/HelpLink';
 import { consoleArticles } from '../../shared/guide/staff-articles';
 import { useEffect, useState } from 'preact/hooks';
-import { useOpenFromLink } from './openFromLink';
+import { useOpenFromLink, useOpenHubFromLink } from './openFromLink';
 import { BrandMark, NotificationBell } from '../../shared/ui';
 import { useT } from '../../shared/i18n';
 import { countryNameOf } from './presence';
@@ -88,6 +88,8 @@ export function App() {
   // than left to CSS, because a stylesheet can move a menu but cannot swap it for a different one.
   const wide = useWideScreen();
   const [helpOpen, setHelpOpen] = useState(false);
+  // 2026-12-09 — the hub a notice asked for (`?hub=`, w-stop 1): the network screen opens its card, then forgets it.
+  const [askedHub, setAskedHub] = useState<string | null>(null);
   // Opened by the link a new member of staff was emailed: they choose their password before anything else is shown.
   const [welcome, setWelcome] = useState<string | null>(() => welcomeTokenFrom(typeof location === 'undefined' ? '' : location.hash));
   const [welcomed, setWelcomed] = useState<string | null>(null);
@@ -212,6 +214,8 @@ export function App() {
   }, [landOn]);
   // 2026-12-05 — a notice opens the console at its screen, if it is one this person is offered (openFromLink.ts).
   useOpenFromLink(available, actions.go);
+  // 2026-12-09 — and a notice about one hub opens its card on that screen (openFromLink.ts).
+  useOpenHubFromLink(available, actions.go, setAskedHub);
   // A member of staff's own notices: what waits on them, told even when the console is closed. Nobody else has any.
   const notices = actions.notices();
   const groups = groupsFor(available);
@@ -366,7 +370,7 @@ export function App() {
           ) : state.screen === 'money' ? (
             <MoneyScreen state={state} actions={actions} />
           ) : state.screen === 'network' ? (
-            <NetworkScreen state={state} actions={actions} />
+            <NetworkScreen state={state} actions={actions} askedHub={askedHub} onAskedHubSeen={() => setAskedHub(null)} />
           ) : state.screen === 'pilot' ? (
             <PilotScreen actions={actions} />
           ) : state.screen === 'borders' ? (

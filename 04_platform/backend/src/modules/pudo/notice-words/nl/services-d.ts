@@ -235,4 +235,7 @@ export const NL_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'staffNotice.nobody.body': '{where}: geen medewerker heeft de rol en het land die ervoor nodig zijn.',
   'staffNotice.nobody.bodyIn': '{where}, in {countries}: geen medewerker heeft de rol en het land die ervoor nodig zijn.',
   'staffNotice.nobody.next': 'Geef iemand de rol en het land bij Medewerkers van SeeBuyGet; een tweede medewerker keurt het goed. Tot dan kan niemand het openen.',
+  // 2026-12-09 — a hub staff stopped that has held bags more than a day (w-stop 1): told once for the stop, opening its card.
+  'staffNotice.hubStop.title': 'Een hub die medewerkers hebben stilgezet houdt al meer dan een dag zakken vast',
+  'staffNotice.hubStop.body': 'Door de stilzetting {count, plural, one {wacht # zak waar hij staat} other {wachten # zakken waar ze staan}}. Open de hub om te lezen waarom hij is stilgezet, en beslis of hij weer mag werken.',
 };

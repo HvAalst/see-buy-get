@@ -151,4 +151,20 @@ describe('where a notice points', () => {
     expect(parcels).toEqual(['PUD-1']);
     expect(went).toEqual(['parcels']);
   });
+
+  // 2026-12-09 — w-stop 1: a staff notice about one hub (`?go=network&hub=<id>`) opens that hub's card in the console.
+  it('reads one hub beside its screen, by its own id; the hub is followed before the screen, where something here opens hubs', () => {
+    expect(intentOf('/?go=network&hub=mdp_ke')).toEqual({ go: 'network', hub: 'mdp_ke' });
+    expect(intentOf('/?hub=%3Cscript%3E')).toBeNull();
+    expect(withoutIntent('https://x.test/?go=network&hub=mdp_ke')).toBe('/');
+    const went: string[] = [];
+    onLaunch('go', (k) => went.push(k));
+    expect(linkLeadsTo('/?go=network&hub=mdp_ke')).toBe('go');
+    const hubs: string[] = [];
+    onLaunch('hub', (id) => hubs.push(id));
+    expect(linkLeadsTo('/?go=network&hub=mdp_ke')).toBe('hub');
+    expect(followLink('/?go=network&hub=mdp_ke')).toBe(true);
+    expect(hubs).toEqual(['mdp_ke']);
+    expect(went).toEqual([]);
+  });
 });

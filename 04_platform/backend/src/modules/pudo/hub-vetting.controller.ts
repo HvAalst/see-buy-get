@@ -63,6 +63,8 @@ export class HubVettingController {
       ...(m.contactPhone ? { contactPhone: m.contactPhone } : {}),
       createdAt: m.createdAt,
       papers: m.vetting!.papers!,
+      // 2026-12-09 — and, where staff stopped it, the stop as every staff view of the hub reads it (w-stop 2).
+      ...(m.stoppedByStaff ? { stoppedByStaff: this.mdps.stopOf(m.mdpId) } : {}),
     }));
   }
 

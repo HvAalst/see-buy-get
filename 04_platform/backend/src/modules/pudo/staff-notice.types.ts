@@ -15,8 +15,11 @@ import type { StaffArea } from '../../foundation/auth/staff-areas.table';
  * who wrote to us about their safety, a driver who said the badge photo counters showed is not them (2026-12-05: off every
  * counter until one of us decides), and a decision waiting for a second member of staff. The rest are told at most once an
  * hour, and in the morning.
+ *
+ * 2026-12-09 — `hubstops` (w-stop 1): a hub staff stopped that has held a bag more than a day. Told on its own, once for the stop,
+ * opening that hub's card in one tap — neither with the hourly notice nor in the morning's.
  */
-export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'messages', 'hazards', 'risks'] as const;
+export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops'] as const;
 export type StaffNoticeGroup = (typeof STAFF_NOTICE_GROUPS)[number];
 
 /** Told at once, in this order. */
@@ -61,6 +64,13 @@ export interface WaitingItem {
   countries: string[] | null;
   /** Who is not told of it: the first member of staff of a two-person step, and the person a change is about. */
   notFor?: Signer[];
+  /**
+   * 2026-12-09 — the hub whose card a notice of it opens, in one tap (w-stop 1): told on its own, once while it waits, never in a
+   * notice of several things.
+   */
+  hub?: string;
+  /** 2026-12-09 — how many it is about, where a notice of it says so (the bags a stop holds): a count, never which. */
+  count?: number;
 }
 
 /** A member of staff's own say over their notices. */
@@ -84,6 +94,8 @@ export interface StaffNoticeState {
   urgentIds?: Partial<Record<StaffNoticeGroup, string[]>>;
   /** The day (on their clock) they were sent the morning's notice, or the morning was passed with nothing to tell. */
   morningDay?: string;
+  /** 2026-12-09 — the things told on their own, each opening its record (w-stop 1): told again only once it waited no more. */
+  ownIds?: string[];
 }
 
 /** What the sweep remembers of one urgent thing: when it was first seen and told, opened, and told to everybody. */

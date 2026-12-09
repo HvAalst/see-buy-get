@@ -1215,6 +1215,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/mdps/:id/stop': 'vetting',
   'POST sbg/mdps/:id/work-again': 'vetting',
   'GET sbg/mdps/:id/staff-history': 'vetting',
+  // 2026-12-09 — the hubs staff stopped, each with how many bags wait because of it (w-stop 1).
+  'GET sbg/hub-stops': 'vetting',
   'POST sbg/fleet/papers/sweep': 'vetting',
   'POST sbg/fleet/signups': 'none',
   'POST sbg/fleet/signups/:did/papers': 'none',

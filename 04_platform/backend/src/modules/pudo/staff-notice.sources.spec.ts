@@ -30,6 +30,7 @@ const EVERY: Required<NoticeReads> = {
   risks: { openProposals: none, overdue: none },
   staff: { staffWaiting: none },
   presence: { staffWaiting: none },
+  hubStops: { hubStops: none },
 };
 
 describe('staff notice sources', () => {
@@ -151,6 +152,20 @@ describe('staff notice sources', () => {
     expect(one).toEqual([{ id: 'idmisscounter:s1:2026-12-06T09:00:00Z', country: 'KE' }]);
     expect(rowsOf('2026-12-07T09:00:00Z', 'KE')[0].id).not.toBe(one[0].id);
     expect(staffNoticeSources({ drivers: { kycQueue: none, idPhotoQueue: none, badgePhotoQueue: none } }).map((s) => s.key)).not.toContain('badge-id-miss-counters');
+  });
+
+  // 2026-12-09 — w-stop 1.
+  it('a hub staff stopped: told once it has held a bag more than a day — to its country, opening its card, with how many bags wait — and once for each stop', () => {
+    const rowsOf = (stops: Array<{ mdpId: string; country: string; stoppedByStaff: { at: string; bagsWaiting?: number }; heldLongSince?: string }>) => {
+      const source = staffNoticeSources({ hubStops: { hubStops: () => stops } }).find((s) => s.key === 'hub-stops')!;
+      expect([source.route, source.at, source.group, source.screen]).toEqual(['GET sbg/hub-stops', 'items', 'hubstops', 'network']);
+      return source.read(0);
+    };
+    expect(rowsOf([{ mdpId: 'h1', country: 'KE', stoppedByStaff: { at: '2026-12-08T09:00:00Z', bagsWaiting: 2 } }])).toEqual([]);
+    const one = rowsOf([{ mdpId: 'h1', country: 'KE', stoppedByStaff: { at: '2026-12-08T09:00:00Z', bagsWaiting: 2 }, heldLongSince: '2026-12-09T09:30:00Z' }]);
+    expect(one).toEqual([{ id: 'hubstop:h1:2026-12-08T09:00:00Z', country: 'KE', hub: 'h1', count: 2 }]);
+    expect(rowsOf([{ mdpId: 'h1', country: 'KE', stoppedByStaff: { at: '2026-12-10T09:00:00Z', bagsWaiting: 1 }, heldLongSince: '2026-12-11T09:30:00Z' }])[0].id).not.toBe(one[0].id);
+    expect(staffNoticeSources({}).map((s) => s.key)).not.toContain('hub-stops');
   });
 
   it('papers on the road, row for row as the console counts them: off the road, or something sent to look at — nothing else', () => {

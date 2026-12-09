@@ -1,5 +1,6 @@
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator';
 import { GeoPoint, HubPapers } from './pudo.types';
+import { SiteStopShown } from './site-stop';
 
 /** A hub's papers, each the id of a photograph the hub itself took and uploaded. */
 export class HubPapersDto {
@@ -30,4 +31,6 @@ export class HubPapersRow {
   contactPhone?: string;
   createdAt: string;
   papers: HubPapers;
+  /** 2026-12-09 — stopped by SeeBuyGet staff (the owner's S3; w-stop 2): when, why and which of us, as every staff view of it reads it. */
+  stoppedByStaff?: SiteStopShown;
 }

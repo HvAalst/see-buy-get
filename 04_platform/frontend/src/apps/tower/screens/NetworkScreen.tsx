@@ -1,10 +1,10 @@
 import { ctag } from '../../../shared/ui/ctag';
 import { RulesAsideLine } from './RegulationsScreen';
-import { SiteStopStaff } from './SiteStopStaff';
+import { HubsStoppedFold, SiteStopStaff } from './SiteStopStaff';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { credentialAge } from '../../../shared/account/password';
 import { resetTwoStep, sendStaffLink, stopStaffRemoval, type StaffInvited, type StaffRow } from '../api';
-import { useState, useCallback, useEffect } from 'preact/hooks';
+import { useState, useCallback, useEffect, useRef } from 'preact/hooks';
 import { Icon, Listing, PlaceMap, ServerListing, useServerListing, refusalSentence } from '../../../shared/ui';
 import { ConsoleFold } from '../ConsoleFold';
 import { ConsolePick } from '../ConsolePick';
@@ -126,7 +126,11 @@ function HubDownStaff({ hub, actions }: { hub: HubRow; actions: TowerActions }) 
   );
 }
 
-export function NetworkScreen({ state, actions }: { state: TowerState; actions: TowerActions }) {
+/**
+ * `askedHub` (2026-12-09, w-stop 1): a hub a notice asked for (`?hub=`, openFromLink.ts) — its card is opened in the hubs below,
+ * then `onAskedHubSeen` forgets it, so the same notice is not opened again on the next draw.
+ */
+export function NetworkScreen({ state, actions, askedHub, onAskedHubSeen }: { state: TowerState; actions: TowerActions; askedHub?: string | null; onAskedHubSeen?: () => void }) {
   const t = useT();
   const d = state.dashboard;
   const now = Date.now();
@@ -160,6 +164,25 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
     },
     [state.readAt, hubsIn],
   );
+  // 2026-12-09 — ONE HUB'S CARD, opened from elsewhere (w-stop 1): a notice's `?hub=`, or "Show its card" among the hubs staff
+  // stopped. The hubs are searched for it whatever state was picked, the fold opened and scrolled to, and the card marked.
+  const [hubsOpen, setHubsOpen] = useState(false);
+  const [shownHub, setShownHub] = useState<string | null>(null);
+  const hubsRef = useRef<HTMLElement>(null);
+  const showHub = (mdpId: string) => {
+    setHubsIn('');
+    hubs.setOffset(0);
+    hubs.setTyped(mdpId);
+    setShownHub(mdpId);
+    setHubsOpen(true);
+    setTimeout(() => hubsRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }), 0);
+  };
+  useEffect(() => {
+    if (!askedHub) return;
+    showHub(askedHub);
+    onAskedHubSeen?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askedHub]);
   const couldNotRead = (again: () => void) => (
     <p class="cons__empty">
       {t('common.listFailed')}{' '}
@@ -406,9 +429,15 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
       {/* Round 38 — who is on staff, and what they hold, is administration's. */}
       {state.who?.mode === 'operator' && holds(state.who.roles, 'admin') ? <StaffPanel actions={actions} named={Boolean(state.who.named)} mine={state.who.countries} catalogue={state.catalogue} /> : null}
 
+      {/* 2026-12-09 — the hubs staff stopped, and the bags waiting because of it (w-stop 1): vetting's, whose doors stop a hub. */}
+      {stops ? <HubsStoppedFold actions={actions} readAt={state.readAt} onShow={showHub} /> : null}
+
       <ConsoleFold
         title={t('tower.network.hubsTitle')}
         hint={state.bagsOnRoad == null ? undefined : t('tower.network.bagsOnRoad', { n: state.bagsOnRoad })}
+        open={hubsOpen}
+        onOpenChange={setHubsOpen}
+        panelRef={hubsRef}
       >
         <ConsolePick
           label={t('tower.network.col.state')}
@@ -419,6 +448,11 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
           }}
           options={[{ value: '', label: t('tower.network.stateAll') }, ...Object.entries(HUB_STATE_WORDS).map(([key, word]) => ({ value: key, label: t(word) }))]}
         />
+        {shownHub ? (
+          <p class="chint" role="status">
+            {t('tower.network.pinned', { name: hubs.rows?.find((h) => h.mdpId === shownHub)?.name ?? shownHub })}
+          </p>
+        ) : null}
         {
           <ServerListing
             list={hubs}
@@ -436,7 +470,7 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
             {(shown) => (
           <div class="twr-hubs">
             {shown.map((hub) => ({ hub, filling: hub.bags?.filling ?? [], free: hub.bags?.free ?? 0 })).map(({ hub, filling, free }) => (
-              <div key={hub.mdpId} class="twr-hub">
+              <div key={hub.mdpId} class={shownHub === hub.mdpId ? 'twr-hub is-open' : 'twr-hub'} aria-current={shownHub === hub.mdpId ? 'true' : undefined}>
                 <div class="twr-hub__head">
                   <span class="ctbl__strong">{hub.name ?? hub.mdpId}</span>
                   <span class="ctbl__sub">

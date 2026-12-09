@@ -16,6 +16,7 @@ import { FblDto, FblVerifiedDto } from './fbl-note.types';
 import { checkRailNote } from '../../foundation/carriage-law/rail';
 import type { CounterFoundRow, FleetDriver, FleetManager, FleetSetupRow, FleetStaffStep, IdMissCounterStep, Vehicle } from './fleet.types';
 import type { SiteStaffStep, SiteStop } from './site-stop';
+import { HubStopRow } from './site-stop';
 import { driverShown, sideOf } from './driver-shown';
 import { carrierRefusalsShown, fleetShown, vehicleShown } from './fleet-shown';
 import { hubDownShown, hubShown, shopShown } from './site-shown';
@@ -3962,7 +3963,8 @@ export class SbgController {
   @Roles('operator')
   @Get('agents/kyc-queue')
   kycQueue() {
-    return this.agents.kycQueue();
+    // 2026-12-09 — a shop stopped by staff shows its stop as every staff view of it reads it: with who did it (w-stop 2).
+    return this.agents.kycQueue().map((a) => (a.stoppedByStaff ? { ...a, stoppedByStaff: this.agents.stopOf(a.did) } : a));
   }
 
   /**
@@ -7230,6 +7232,18 @@ export class SbgController {
   @Header('Cache-Control', 'private, no-store')
   hubStaffHistory(@Param('id') id: string): { mdpId: string; items: SiteStaffStep[] } {
     return { mdpId: id, items: this.mdps.staffHistory(id) };
+  }
+
+  /**
+   * 2026-12-09 — THE HUBS STAFF STOPPED (w-stop 1): each with its stop as staff read it, how many bags wait because of it, and since
+   * when it has held one more than a day — what its country's staff who vet places are told of, once for the stop, and what the
+   * console's hub list opens at. A count of bags, never which or whose.
+   */
+  @Roles('operator')
+  @Get('hub-stops')
+  @Header('Cache-Control', 'private, no-store')
+  hubStops(): { items: HubStopRow[] } {
+    return { items: this.mdps.hubStops() };
   }
 
   /**

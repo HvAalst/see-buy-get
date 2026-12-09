@@ -25615,6 +25615,21 @@
         ]
       }
     },
+    "/v1/sbg/hub-stops": {
+      "get": {
+        "operationId": "Sbg.hubStops",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-09 — THE HUBS STAFF STOPPED (w-stop 1): each with its stop as staff read it, how many bags wait because of it, and since\nwhen it has held one more than a day — what its country's staff who vet places are told of, once for the stop, and what the\nconsole's hub list opens at. A count of bags, never which or whose.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/mdps/{id}/down": {
       "post": {
         "operationId": "Sbg.hubDown",
@@ -112831,6 +112846,10 @@
           "photoRefs"
         ]
       },
+      "SiteStopShown": {
+        "type": "object",
+        "properties": {}
+      },
       "HubPapersRow": {
         "type": "object",
         "properties": {
@@ -112866,6 +112885,14 @@
           },
           "papers": {
             "$ref": "#/components/schemas/HubPapers"
+          },
+          "stoppedByStaff": {
+            "description": "2026-12-09 — stopped by SeeBuyGet staff (the owner's S3; w-stop 2): when, why and which of us, as every staff view of it reads it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SiteStopShown"
+              }
+            ]
           }
         },
         "required": [

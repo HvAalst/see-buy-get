@@ -438,11 +438,15 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Write why under “Why the shop is stopped” or “Why the hub is stopped”: the place is shown your words on its home screen and in the bell.",
       "Press “Stop the shop” or “Stop the hub”. The row then says when it was stopped, by whom and why.",
       "To lift the stop, on the same row press “Let it work again”, write why under “Why it may work again”, and press “Lift the stop”.",
-      "To read every stop and every way back, with who and why, press “History” on the same row."
+      "To read every stop and every way back, with who and why, press “History” on the same row.",
+      "Under Network, open “Hubs stopped by staff” to see every hub stopped now and how many bags wait because of each stop. Press “Show its card” to open that hub’s card in “The sort hubs”."
     ],
     notes: [
       "A stopped shop takes no walk-up parcel in, and no new booking names it, at either end. Its shelf is still handed out and collected by drivers, and a parcel booked to be handed in there before the stop is still taken in.",
       "A stopped hub is sent no new bag, and no new booking goes through it. Bags offered for it and not yet taken by a driver go to another hub for their zones, or wait where they stand; whoever holds them is told, without the reason. Its floor is still sorted and goes out, and a bag a driver already took for it is still brought. A shop that is its counter takes no new parcel in either.",
+      "A stopped hub’s card, its “History” and “Hubs stopped by staff” say how many bags wait where they stand because of the stop: a count only.",
+      "Once a stop has held any bag more than a day, staff who vet places in the hub’s country are told in the bell, once for that stop. “Open” in the notice opens the hub’s card. Nobody off duty is told until they are back on.",
+      "The stop is also said, the same way, on the shop’s or hub’s row in the queue of places waiting to join, and on the shop’s trading licence.",
       "This is not a hub being down: that is the hub’s own word, and stays as it is beside the stop.",
       "Your name is kept in the place’s “History”, which only staff read; the place reads the reason, never who. On a live server this needs your own staff sign-in.",
       "If somebody stopped it again since you opened the row, lifting is refused: read the row again first."

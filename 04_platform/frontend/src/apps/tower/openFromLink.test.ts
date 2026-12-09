@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { useState } from 'preact/hooks';
 import { runHook } from '../../shared/hookHarness';
 import { followLink, linkLeadsTo, onLaunch, resetLaunchForTests } from '../../shared/launch';
-import { useOpenFromLink } from './openFromLink';
+import { useOpenFromLink, useOpenHubFromLink } from './openFromLink';
 
 /*
  * 2026-12-05 — A STAFF NOTICE OPENS THE CONSOLE AT ITS SCREEN (the owner: "We need notification of staff when they do not
@@ -94,9 +94,55 @@ describe('a staff notice’s link', () => {
     expect(followLink('/?go=cases')).toBe(false);
   });
 
+  // 2026-12-09 — w-stop 1: a notice about a hub stopped by staff that has held bags a day opens that hub's card, in one tap.
+  it('a notice about one hub opens the network screen and asks it for that hub — only for somebody offered that screen', async () => {
+    const go = vi.fn();
+    const ask = vi.fn();
+    const run = await runHook(() => {
+      useOpenFromLink(['network', 'cases'], go);
+      useOpenHubFromLink(['network', 'cases'], go, ask);
+    });
+    expect(linkLeadsTo('/?go=network&hub=mdp_ke')).toBe('hub');
+    expect(followLink('/?go=network&hub=mdp_ke')).toBe(true);
+    expect(go).toHaveBeenCalledTimes(1);
+    expect(go).toHaveBeenCalledWith('network');
+    expect(ask).toHaveBeenCalledWith('mdp_ke');
+    await run.stop();
+    // Somebody not offered the network screen: the link leads only to its screen, which is not theirs — nothing opens.
+    const go2 = vi.fn();
+    const ask2 = vi.fn();
+    const run2 = await runHook(() => {
+      useOpenFromLink(['cases'], go2);
+      useOpenHubFromLink(['cases'], go2, ask2);
+    });
+    expect(linkLeadsTo('/?go=network&hub=mdp_ke')).toBe('go');
+    followLink('/?go=network&hub=mdp_ke');
+    expect(go2).not.toHaveBeenCalled();
+    expect(ask2).not.toHaveBeenCalled();
+    await run2.stop();
+  });
+
+  it('a console a tapped hub notice opened signed out opens that hub once somebody signs in', async () => {
+    window.history.replaceState(null, '', '/?go=network&hub=mdp_ke');
+    const go = vi.fn();
+    const ask = vi.fn();
+    const run = await runHook(() => {
+      useOpenFromLink(['network'], go);
+      useOpenHubFromLink(['network'], go, ask);
+    });
+    expect(go).toHaveBeenCalledWith('network');
+    expect(ask).toHaveBeenCalledWith('mdp_ke');
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(window.location.search).toBe('');
+    await run.stop();
+  });
+
   it('is what the console listens with, for the screens it offers this person', () => {
     const app = readFileSync(join(__dirname, 'app.tsx'), 'utf8').replace(/\r\n/g, '\n');
     expect(app).toMatch(/\n {2}useOpenFromLink\(available, actions\.go\);\n/);
+    // 2026-12-09 — and the hub a notice names goes to the network screen, which opens its card and then forgets it.
+    expect(app).toMatch(/\n {2}useOpenHubFromLink\(available, actions\.go, setAskedHub\);\n/);
+    expect(app).toMatch(/<NetworkScreen state=\{state\} actions=\{actions\} askedHub=\{askedHub\} onAskedHubSeen=\{\(\) => setAskedHub\(null\)\} \/>/);
     // One listener for the console's screens, and it is this one.
     expect(app).not.toMatch(/onLaunch\(/);
     // The bell is in the masthead, for whoever has notices: a member of staff, and nobody else.

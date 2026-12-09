@@ -5,6 +5,7 @@ import { pickedCountry } from '../../../lib/sbg/pickedCountry';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon, Listing, LISTING_PAGE, Pager, useKept, useKeptStore, type Kept, refusalSentence } from '../../../shared/ui';
 import { DocumentStrip } from './DocumentStrip';
+import { SiteStopLine } from './SiteStopStaff';
 import { renewalBlocker } from '../../../shared/papers';
 import { FleetsPanel } from './FleetsPanel';
 import { HeldPayPanel } from './HeldPayPanel';
@@ -2367,6 +2368,8 @@ function HubApplicationRow({ row, state, actions, kept }: { row: HubApplication;
             {row.address ? ` · ${row.address}` : ''}
             {row.contactPhone ? ` · ${row.contactPhone}` : ''}
           </div>
+          {/* 2026-12-09 — stopped by one of us (w-stop 2): said as the network screen says it, from the same source. */}
+          {row.stoppedByStaff ? <SiteStopLine kind="hub" stopped={row.stoppedByStaff} /> : null}
         </td>
         <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.hubs.col.serves')}</span>{row.zones.join(', ')}</td>
         <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.hubs.col.papers')}</span>{t('tower.hubs.sent', { date: row.papers.submittedAt.slice(0, 10) })}</td>
@@ -2506,6 +2509,8 @@ function ApprovalRowView({ row, state, actions, kept }: { row: ApprovalRow; stat
       <td>
         <div class="ctbl__strong">{row.shopName ?? t('tower.network.unnamedShop')}</div>
         <div class="ctbl__sub">{row.zone ?? '—'}</div>
+        {/* 2026-12-09 — stopped by one of us (w-stop 2): said as the network screen says it, from the same source. */}
+        {row.stoppedByStaff ? <SiteStopLine kind="shop" stopped={row.stoppedByStaff} /> : null}
       </td>
       <td class="ctbl__num"><span class="ctbl__lbl">{t('tower.approvals.col.shelf')}</span>{t('tower.approvals.slots', { n: shelfSlots(row) })}</td>
       <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.approvals.col.kit')}</span>

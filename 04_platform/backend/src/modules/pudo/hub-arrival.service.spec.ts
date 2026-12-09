@@ -243,4 +243,37 @@ describe('a hub’s arrivals, on the hub’s own clock', () => {
       expect(svc.setBulk('mdp_1', { open: true, fees: null }, 'Owner', NOW)?.fees).toBeUndefined();
     });
   });
+
+  /**
+   * 2026-12-09 — A HUB SEEBUYGET STAFF STOPPED (the owner's S3; the weaknesses of 12-09, w-stop 3): offered to no store as a hub to
+   * hand its parcels in at, and booked by none — the other hub taking bulk is offered as before. It stays a hub that may work.
+   */
+  describe('a hub stopped by staff', () => {
+    const north = { ...hub, mdpId: 'mdp_n', name: 'North Hub' };
+    const south = { ...hub, mdpId: 'mdp_s', name: 'South Hub' };
+    const hubs = new Map([north, south].map((h) => [h.mdpId, h]));
+    const stopped = new Set<string>();
+    const svc = () =>
+      new HubArrivalService(
+        { working: (id: string) => hubs.get(id), require: (id: string) => hubs.get(id), isStopped: (h: { mdpId: string }) => stopped.has(h.mdpId), countryOf: () => 'KE', currencyOf: () => 'KES' } as unknown as MdpService,
+        { get: (id: string) => parcels.get(id), list: () => [...parcels.values()] } as unknown as ParcelService,
+        { get: () => ({ vendorId: 'v_1', name: 'Bulk Store', did: 'did:store:1' }), entityIdOf: () => 'ke' } as unknown as VendorService,
+        { hubEnd: (id: string) => ({ mdpId: id }), quoteShipmentFrom: () => ({ currency: 'KES', total: 100 }) } as unknown as RoutingService,
+        { get: () => ({ shopName: 'Riverside' }) } as unknown as AgentService,
+      );
+
+    it('is passed over by the hubs a store may hand in at, and refuses a new booking; the other hub is offered as before', () => {
+      const s = svc();
+      s.setBulk('mdp_n', { open: true }, 'Owner', NOW);
+      s.setBulk('mdp_s', { open: true }, 'Owner', NOW);
+      const offered = () => s.options('v_1', 'did:shop:south', 'S', undefined, {} as never, NOW).map((o) => o.mdpId);
+      expect(offered()).toEqual(['mdp_n', 'mdp_s']);
+      stopped.add('mdp_n');
+      expect(offered()).toEqual(['mdp_s']);
+      expect(() => s.requireTakingBulk('mdp_n')).toThrow(/North Hub/);
+      expect(s.requireTakingBulk('mdp_s').mdpId).toBe('mdp_s');
+      stopped.delete('mdp_n');
+      expect(offered()).toEqual(['mdp_n', 'mdp_s']);
+    });
+  });
 });

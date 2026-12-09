@@ -24,6 +24,10 @@ export interface SourceRow {
   group?: StaffNoticeGroup;
   /** Not told to them: the first member of staff of a two-person step, the person a change is about. */
   notFor?: Signer[];
+  /** 2026-12-09 — the hub whose card a notice of it opens in one tap (w-stop 1). */
+  hub?: string;
+  /** 2026-12-09 — how many it is about, said in its notice: a count only. */
+  count?: number;
 }
 
 export interface StaffNoticeSource {
@@ -92,6 +96,8 @@ export interface NoticeReads {
   };
   staff?: { staffWaiting(now?: number): Array<{ proposalId: string; countries: string[]; first: First; about?: First }> };
   presence?: { staffWaiting(now?: number): Array<{ proposalId: string; jurisdiction: string; first: First }> };
+  /** 2026-12-09 — the hubs staff stopped (w-stop 1): each with since when it has held a bag more than a day, where it has. */
+  hubStops?: { hubStops(now: number): Array<{ mdpId: string; country: string; stoppedByStaff: { at: string; bagsWaiting?: number }; heldLongSince?: string }> };
 }
 
 /** The sources, from what this server has. */
@@ -195,6 +201,20 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
   if (r.hubs) {
     const hubs = r.hubs;
     add({ key: 'hubs', route: 'GET sbg/hub-papers', group: 'joining', screen: 'approvals', read: () => hubs.papersQueue().map((m) => ({ id: `hub:${m.mdpId}`, country: m.country })) });
+  }
+
+  // 2026-12-09 — A HUB STAFF STOPPED THAT HAS HELD A BAG MORE THAN A DAY (w-stop 1): told to its country's staff who vet places, once
+  // for the stop — the stop's own moment is in its id — on its own, opening the hub's card in one tap; with how many bags wait.
+  if (r.hubStops) {
+    const stops = r.hubStops;
+    add({
+      key: 'hub-stops',
+      route: 'GET sbg/hub-stops',
+      at: 'items',
+      group: 'hubstops',
+      screen: 'network',
+      read: (now) => stops.hubStops(now).filter((h) => h.heldLongSince).map((h) => ({ id: `hubstop:${h.mdpId}:${h.stoppedByStaff.at}`, country: h.country, hub: h.mdpId, count: h.stoppedByStaff.bagsWaiting ?? 0 })),
+    });
   }
 
   // Businesses: a check asked (and checked once, waiting for a second person); a GS1 prefix two businesses say is theirs.

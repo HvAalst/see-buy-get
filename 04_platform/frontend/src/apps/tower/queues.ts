@@ -1,5 +1,6 @@
 import type { MessageKey, Translate } from '../../shared/i18n';
 import { readerLocale } from '../../shared/i18n';
+import type { SiteStop } from './network';
 
 /**
  * The operator's DECISION queues — claims, disposal, shop approvals.
@@ -174,6 +175,8 @@ export interface ApprovalRow {
   requirements?: { androidVersion?: string | number; tradingLicence?: string; reliablePower?: boolean; criminalRecordClear?: boolean };
   openingHours?: Record<string, { open: string; close: string } | null | undefined>;
   kyc?: { idCopyRef?: string; tradingLicenceRef?: string; shopPhotoRefs?: string[] };
+  /** 2026-12-09 - stopped by SeeBuyGet staff (w-stop 2): since when, why and which of us, as every staff view of it reads it. */
+  stoppedByStaff?: SiteStop;
 }
 
 /**
@@ -260,6 +263,8 @@ export interface HubApplication {
   contactPhone?: string;
   createdAt: string;
   papers: { idCopyRef: string; licenceRef: string; photoRefs: string[]; submittedAt: string };
+  /** 2026-12-09 - stopped by SeeBuyGet staff (w-stop 2): since when, why and which of us, as every staff view of it reads it. */
+  stoppedByStaff?: SiteStop;
 }
 
 /** The papers to look at, the licence first: it is what the decision is about. Then the ID, then the premises. */

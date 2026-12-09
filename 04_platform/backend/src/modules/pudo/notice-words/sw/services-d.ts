@@ -235,4 +235,7 @@ export const SW_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'staffNotice.nobody.body': '{where}: hakuna mfanyakazi aliye na jukumu na nchi zinazohitajika.',
   'staffNotice.nobody.bodyIn': '{where}, nchini {countries}: hakuna mfanyakazi aliye na jukumu na nchi zinazohitajika.',
   'staffNotice.nobody.next': 'Mpe mtu jukumu na nchi kwenye Wafanyakazi wa SeeBuyGet; mfanyakazi wa pili anaidhinisha. Hadi hapo hakuna anayeweza kulifungua.',
+  // 2026-12-09 — a hub staff stopped that has held bags more than a day (w-stop 1): told once for the stop, opening its card.
+  'staffNotice.hubStop.title': 'Hub iliyosimamishwa na wafanyakazi imeshikilia mifuko kwa zaidi ya siku moja',
+  'staffNotice.hubStop.body': '{count, plural, one {Mfuko # unasubiri pale ulipo} other {Mifuko # inasubiri pale ilipo}} kwa sababu ya usimamishaji. Fungua hub usome kwa nini ilisimamishwa, na uamue kama inaweza kufanya kazi tena.',
 };

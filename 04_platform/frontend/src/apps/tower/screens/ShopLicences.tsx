@@ -4,6 +4,8 @@ import { formatDate, useT, type MessageKey, type Translate } from '../../../shar
 import { paperDay, renewalBlocker } from '../../../shared/papers';
 import { ConsoleDetail } from '../ConsoleDetail';
 import { DocumentStrip } from './DocumentStrip';
+import { SiteStopLine } from './SiteStopStaff';
+import { ctag } from '../../../shared/ui/ctag';
 import { CardPhoto, Fig } from './PapersScreen';
 import { shopLicenceNeedsLook, type ShopLicenceRow } from '../papers';
 import type { TowerActions, TowerState } from '../useTowerApp';
@@ -65,6 +67,8 @@ export function ShopLicencesPanel({ rows, state, actions }: { rows: ShopLicenceR
                         <span class="crow__name">{row.shopName}</span>
                         <span class="crow__id">{row.zone}</span>
                         {tag ? <span class={`ctag ${tag.cls}`}>{t(tag.key)}</span> : null}
+                        {/* 2026-12-09 — stopped by one of us (w-stop 2): the same tag; when, why and who in its sheet. */}
+                        {row.stoppedByStaff ? <span class={ctag('warn')}>{t('tower.siteStop.tag')}</span> : null}
                       </span>
                       <span class="crow__sub">{shopLicenceLine(row, t)}</span>
                     </span>
@@ -110,6 +114,8 @@ function ShopLicenceSheet({ row, state, actions }: { row: ShopLicenceRow; state:
           <p class="twr-person__sub">{[row.zone, row.country].filter(Boolean).join(' · ')}</p>
         </div>
       </div>
+      {/* 2026-12-09 — stopped by one of us (w-stop 2), said as the network screen says it: another thing than its licence. */}
+      {row.stoppedByStaff ? <SiteStopLine kind="shop" stopped={row.stoppedByStaff} /> : null}
       <section class="cons__panel">
         <div class="cons__panelhead">
           <span class="cons__panelt">{t(sent ? 'tower.shopLicences.sec.sent' : 'tower.shopLicences.sec.licence')}</span>

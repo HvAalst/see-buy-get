@@ -235,4 +235,7 @@ export const AM_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'staffNotice.nobody.body': '{where}፦ የሚያስፈልገውን ሚናና አገር የያዘ ሠራተኛ የለም።',
   'staffNotice.nobody.bodyIn': '{where}፣ በ{countries}፦ የሚያስፈልገውን ሚናና አገር የያዘ ሠራተኛ የለም።',
   'staffNotice.nobody.next': 'በየኔትወርክ ሠራተኞች ውስጥ ለአንድ ሰው ሚናውንና አገሩን ይስጡ፤ ሁለተኛ ሠራተኛ ያጸድቀዋል። እስከዚያ ድረስ ማንም ሊከፍተው አይችልም።',
+  // 2026-12-09 — a hub staff stopped that has held bags more than a day (w-stop 1): told once for the stop, opening its card.
+  'staffNotice.hubStop.title': 'በሠራተኞች የቆመ ማዕከል ከአንድ ቀን በላይ ከረጢቶችን ይዟል',
+  'staffNotice.hubStop.body': '{count, plural, one {# ከረጢት በማቆሙ ምክንያት ባለበት ይጠብቃል} other {# ከረጢቶች በማቆሙ ምክንያት ባሉበት ይጠብቃሉ}}። ለምን እንደቆመ ለማንበብ ማዕከሉን ይክፈቱ፣ እንደገና መሥራት ይችል እንደሆነም ይወስኑ።',
 };

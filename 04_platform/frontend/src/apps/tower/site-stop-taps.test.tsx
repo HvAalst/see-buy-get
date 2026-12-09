@@ -4,7 +4,9 @@ import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { readerLocale, t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
-import { SiteStopStaff } from './screens/SiteStopStaff';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { HubsStoppedFold, SiteStopLine, SiteStopStaff } from './screens/SiteStopStaff';
 import type { SiteStaffStep, SiteStop } from './network';
 import type { TowerActions } from './useTowerApp';
 
@@ -142,5 +144,118 @@ describe('a shop or a hub stopped by one of us, on its row', () => {
     await settle();
     expect(host.querySelector('[role="alert"]')?.textContent).toBe('Not yours to read');
     expect(text()).not.toContain(t('tower.siteStop.historyNone'));
+  });
+
+  // 2026-12-09 — w-stop 1: how many bags wait because of a hub's stop, a count only, on its card and at the head of its History.
+  it('a stopped hub says how many bags wait because of the stop — none said as none — on its card and in its History; a shop never', async () => {
+    await show('hub', { reason: 'The floor flooded', at: AT, by: 'Juma Mwangi', bagsWaiting: 3 });
+    expect(text()).toContain(t('tower.siteStop.bagsWaiting', { n: 3 }));
+    await tap(button('tower.fleets.history'));
+    await settle();
+    expect(text().split(t('tower.siteStop.bagsWaiting', { n: 3 })).length - 1).toBe(2);
+    await show('hub', { reason: 'The floor flooded', at: '2026-12-09T09:00:00.000Z', bagsWaiting: 0 }, false);
+    expect(text()).toContain(t('tower.siteStop.noBagsWaiting'));
+    expect(text()).not.toContain(t('tower.siteStop.bagsWaiting', { n: 3 }));
+    await show('shop', { reason: 'Codes were not checked', at: AT, bagsWaiting: 2 } as SiteStop, false);
+    expect(text()).not.toContain(t('tower.siteStop.bagsWaiting', { n: 2 }));
+    expect(text()).not.toContain(t('tower.siteStop.noBagsWaiting'));
+  });
+});
+
+/*
+ * 2026-12-09 — w-stop 2: THE STOP SAID THE SAME WHEREVER STAFF OPEN THE PLACE — the vetting queue, the shop's licence — from the
+ * one source. Read with the real line, as the network screen shows it.
+ */
+describe('the stop line, wherever a place is opened by staff', () => {
+  let host: HTMLElement;
+  beforeEach(() => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+  });
+  afterEach(async () => {
+    await act(async () => render(null, host));
+    host.remove();
+  });
+
+  it('says the tag, when, who (where kept) and why; a hub its bags; and the queue and the licence use this very line', async () => {
+    await act(async () => render(<SiteStopLine kind="hub" stopped={{ reason: 'The floor flooded', at: AT, by: 'Juma Mwangi', bagsWaiting: 1 }} />, host));
+    const said = host.textContent ?? '';
+    expect(said).toContain(t('tower.siteStop.tag'));
+    expect(said).toContain(t('tower.fleets.stop.stoppedBy', { when: shownAt(AT), name: 'Juma Mwangi', reason: 'The floor flooded' }));
+    expect(said).toContain(t('tower.siteStop.bagsWaiting', { n: 1 }));
+    // The same source on every staff view: the vetting queue's rows and the shop's licence draw this line, not their own.
+    const read = (f: string) => readFileSync(join(__dirname, 'screens', f), 'utf8');
+    expect(read('QueuesScreen.tsx')).toMatch(/<SiteStopLine kind="shop" stopped=\{row\.stoppedByStaff\} \/>/);
+    expect(read('QueuesScreen.tsx')).toMatch(/<SiteStopLine kind="hub" stopped=\{row\.stoppedByStaff\} \/>/);
+    expect(read('ShopLicences.tsx')).toMatch(/<SiteStopLine kind="shop" stopped=\{row\.stoppedByStaff\} \/>/);
+    expect(read('ShopLicences.tsx')).toMatch(/row\.stoppedByStaff \? <span class=\{ctag\('warn'\)\}>\{t\('tower\.siteStop\.tag'\)\}<\/span>/);
+  });
+});
+
+/*
+ * 2026-12-09 — w-stop 1: THE HUBS STAFF STOPPED, for staff who vet places: each with its stop and its bags, since when a bag has
+ * waited more than a day, and "Show its card" — which opens the hub's card, as the notice does.
+ */
+describe('the hubs staff stopped', () => {
+  let host: HTMLElement;
+  beforeEach(() => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+  });
+  afterEach(async () => {
+    await act(async () => render(null, host));
+    host.remove();
+  });
+  const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 10))));
+  const LONG = '2026-12-10T08:00:00.000Z';
+  const fold = async (answer: unknown, onShow = vi.fn()) => {
+    const hubStops = vi.fn(async () => answer);
+    const actions = { client: () => ({ api: { hubStops } }) } as unknown as TowerActions;
+    await act(async () => render(<HubsStoppedFold actions={actions} readAt={1} onShow={onShow} />, host));
+    await settle();
+    return { hubStops, onShow };
+  };
+  const text = () => host.textContent ?? '';
+  // The fold's own headline: its title, and the count under it.
+  const openFold = async () => {
+    const head = host.querySelector('button.cfold');
+    expect(head?.textContent).toContain(t('tower.siteStop.stops.title'));
+    await tap(head);
+  };
+
+  it('counts them on its closed row; opened, each says its stop, its bags and since when one waited a day; "Show its card" opens that hub', async () => {
+    const { hubStops, onShow } = await fold({
+      data: {
+        items: [
+          { mdpId: 'mdp_ruiru', name: 'Ruiru hub', country: 'KE', stoppedByStaff: { reason: 'The floor flooded', at: AT, by: 'Juma Mwangi', bagsWaiting: 2 }, heldLongSince: LONG },
+          { mdpId: 'mdp_thika', name: 'Thika hub', country: 'KE', stoppedByStaff: { reason: 'Seals were broken', at: AT, bagsWaiting: 0 } },
+        ],
+      },
+      error: null,
+    });
+    expect(hubStops).toHaveBeenCalledTimes(1);
+    expect(text()).toContain(t('tower.siteStop.stops.count', { n: 2 }));
+    await openFold();
+    expect(text()).toContain(t('tower.siteStop.bagsWaiting', { n: 2 }));
+    expect(text()).toContain(t('tower.siteStop.noBagsWaiting'));
+    expect(text()).toContain(t('tower.siteStop.stops.heldLong', { when: shownAt(LONG) }));
+    expect(text().split(t('tower.siteStop.stops.heldLong', { when: shownAt(LONG) })).length - 1).toBe(1);
+    const shows = [...host.querySelectorAll('button')].filter((b) => b.textContent === t('tower.siteStop.stops.show'));
+    expect(shows).toHaveLength(2);
+    await tap(shows[1]);
+    expect(onShow).toHaveBeenCalledWith('mdp_thika');
+  });
+
+  it('none stopped is said as none; a failed read is said, never "none", and read again on Retry', async () => {
+    await fold({ data: { items: [] }, error: null });
+    expect(text()).toContain(t('tower.siteStop.stops.count', { n: 0 }));
+    await act(async () => render(null, host));
+    const { hubStops } = await fold({ data: undefined, error: { code: 'FORBIDDEN', status: 403, title: 'FORBIDDEN', detail: 'no', retryable: false } });
+    await openFold();
+    expect(text()).toContain(t('common.listFailed'));
+    expect(text()).not.toContain(t('tower.siteStop.stops.count', { n: 0 }));
+    await tap(withText(host, 'button', t('common.retry')));
+    await settle();
+    expect(hubStops).toHaveBeenCalledTimes(2);
   });
 });

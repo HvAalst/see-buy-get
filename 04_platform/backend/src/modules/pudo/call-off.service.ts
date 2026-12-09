@@ -198,7 +198,9 @@ export class CallOffService implements OnModuleInit {
     const out: HubHandoverView[] = [];
     // 2026-12-09 — the parcels filed at this hub, by its index, not every returned parcel on the network: asked now by its "Needs
     // attention" list too, and that by every sweep of a hub whose screens listen (the owner's answer H5).
-    for (const p of this.parcels.atHub(mdpId, 'Returned')) {
+    // 2026-12-09 — and only those set aside for their load and not yet handed on, by their own list (w-stop 4): never every parcel
+    // the hub ever returned.
+    for (const p of this.parcels.waitingForLoad(mdpId)) {
       if (!p.returnLoad || p.atMdpId !== mdpId) continue;
       let f;
       try {

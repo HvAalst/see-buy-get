@@ -903,6 +903,17 @@ export function parcelDoneAt(p: Parcel): number | undefined {
   return Number.isFinite(at) ? at : undefined;
 }
 
+/**
+ * 2026-12-09 — SET ASIDE AT A HUB FOR ITS LOAD (w-stop 4): returned there, pointing at the load that takes it to its door (called
+ * off by its store, or a person's goods going home), and not yet handed on — its holder is not the load's driver, nor whoever it went
+ * home to. Entered by closeAsGoingHome; left by handOnHome (to the driver, then home) and by a reroute to a shop (its load gone).
+ */
+export function waitsForLoad(p: Pick<Parcel, 'status' | 'returnLoad' | 'atMdpId' | 'custody'>): boolean {
+  if (p.status !== 'Returned' || !p.returnLoad || !p.atMdpId) return false;
+  const holder = p.custody?.find((l) => !l.to)?.holderKind;
+  return holder !== 'driver' && holder !== 'sender' && holder !== 'receiver';
+}
+
 @Injectable()
 export class ParcelService implements OnApplicationBootstrap {
   private readonly logger = new Logger(ParcelService.name);
@@ -918,6 +929,10 @@ export class ParcelService implements OnApplicationBootstrap {
   // 2026-12-09 — what stands on a hub's floor NOW (hub plan part 9): a parcel keeps the hub it was last at after it leaves, so the
   // list above grows with every parcel a hub ever passed on; the floor's own list holds only those there now (At_MDP).
   private readonly parcelsOnHubFloor = this.parcels.indexBy('onHubFloor', (p) => (p.status === 'At_MDP' ? p.atMdpId : undefined));
+  // 2026-12-09 — what is set aside at a hub for the load that takes it to its door (the weaknesses of 12-09, w-stop 4): a parcel
+  // returned there stays 'Returned' and filed under the hub for good, so the hub's list of everything ever returned grows with every
+  // one; this holds only those still waiting for their load's driver (waitingForLoad).
+  private readonly parcelsWaitingForLoad = this.parcels.indexBy('waitingForLoad', (p) => (waitsForLoad(p) ? p.atMdpId : undefined));
   // 2026-11-29 — what a parcel's history is read by once the old ones are archived (step 3): the numbers it is addressed
   // from and to, its buyer's email, and who carried it. Declared before the rule: an archived parcel is found under these.
   private readonly parcelsOfPhone = this.parcels.indexBy('phone', (p) => [p.senderPhoneHash, p.receiverPhoneHash]);
@@ -4319,6 +4334,15 @@ export class ParcelService implements OnApplicationBootstrap {
     // 2026-12-09 — standing there now: from the floor's own list (hub plan part 9), not every parcel the hub ever passed on.
     const from = status === 'At_MDP' ? this.parcelsOnHubFloor.of(mdpId) : this.parcelsAtHub.of(mdpId);
     return from.filter((p) => p.atMdpId === mdpId && (!status || p.status === status));
+  }
+
+  /**
+   * 2026-12-09 — THE PARCELS SET ASIDE AT THIS HUB FOR THEIR LOAD (w-stop 4): returned there, pointing at the load that takes them to
+   * their door, and not yet handed to its driver — by their own list, in the map's order, never every parcel the hub ever returned.
+   * Whether the load is still open is the load's to say (CallOffService.handoversAt).
+   */
+  waitingForLoad(mdpId: string): Parcel[] {
+    return this.parcelsWaitingForLoad.of(mdpId).filter((p) => waitsForLoad(p) && p.atMdpId === mdpId);
   }
 
   /** 2026-12-08 — a parcel put at a hub, and stored at once: the hub's floor reads it by its index (atHub), which sees what is set. */

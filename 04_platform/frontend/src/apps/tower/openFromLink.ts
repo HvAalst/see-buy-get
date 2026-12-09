@@ -20,3 +20,21 @@ export function useOpenFromLink<S extends string>(offered: readonly S[], go: (sc
     [offeredHere],
   );
 }
+
+/**
+ * 2026-12-09 — A NOTICE ABOUT ONE HUB OPENS ITS CARD (w-stop 1: a hub stopped by staff has held bags more than a day). The
+ * link `?go=network&hub=<mdpId>` opens the network screen and asks it for that hub: one tap from the bell, or from the
+ * notice on the computer. Only for somebody offered the network screen; anybody else is left where they are.
+ */
+export function useOpenHubFromLink<S extends string>(offered: readonly S[], go: (screen: S) => void, ask: (mdpId: string) => void): void {
+  const latest = useRef({ go, ask });
+  latest.current = { go, ask };
+  const reaches = offered.includes('network' as S);
+  useEffect(() => {
+    if (!reaches) return undefined;
+    return onLaunch('hub', (mdpId) => {
+      latest.current.go('network' as S);
+      latest.current.ask(mdpId);
+    });
+  }, [reaches]);
+}

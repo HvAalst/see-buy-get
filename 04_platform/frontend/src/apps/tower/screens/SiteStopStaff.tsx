@@ -1,10 +1,11 @@
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { ctag } from '../../../shared/ui/ctag';
 import { Icon, Listing } from '../../../shared/ui';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { useT, readerLocale } from '../../../shared/i18n';
 import type { SbgError } from '../../../lib/sbg';
-import type { SiteStaffStep, SiteStop } from '../network';
+import { ConsoleFold } from '../ConsoleFold';
+import type { HubStopRow, SiteStaffStep, SiteStop } from '../network';
 import type { TowerActions } from '../useTowerApp';
 
 /**
@@ -17,19 +18,11 @@ import type { TowerActions } from '../useTowerApp';
  */
 export function SiteStopStaff({ kind, id, name, stopped, may, actions, onDone }: { kind: 'shop' | 'hub'; id: string; name: string; stopped?: SiteStop; may: boolean; actions: TowerActions; onDone: () => void }) {
   const t = useT();
-  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
   const [done, setDone] = useState<string | null>(null);
   if (!stopped && !may) return null;
   return (
     <div style="margin-top:6px">
-      {stopped ? (
-        <p class="chint">
-          <span class={ctag('warn')}>{t('tower.siteStop.tag')}</span>{' '}
-          {stopped.by
-            ? t('tower.fleets.stop.stoppedBy', { when: when(stopped.at), name: stopped.by, reason: stopped.reason })
-            : t('tower.fleets.stop.stoppedNoName', { when: when(stopped.at), reason: stopped.reason })}
-        </p>
-      ) : null}
+      {stopped ? <SiteStopLine kind={kind} stopped={stopped} /> : null}
       {done ? (
         <p class="chint" role="status">
           {done}
@@ -39,7 +32,7 @@ export function SiteStopStaff({ kind, id, name, stopped, may, actions, onDone }:
         <>
           {/* Keyed by the stop, as a fleet's: an open History closes when a stop is made or lifted, and is read again when next
               opened, so it never says "nobody has stopped this place" under the stop just made. */}
-          <SiteStaffHistory key={stopped?.at ?? 'none'} kind={kind} id={id} actions={actions} />
+          <SiteStaffHistory key={stopped?.at ?? 'none'} kind={kind} id={id} bagsWaiting={kind === 'hub' ? stopped?.bagsWaiting : undefined} actions={actions} />
           {/* Keyed by what it does, and by the stop it lifts: words written to stop a place are never sent as why it may work
               again, and words about an old stop never lift a new one. The server is told which stop it lifts, and refuses another. */}
           <SiteStopAct
@@ -58,6 +51,109 @@ export function SiteStopStaff({ kind, id, name, stopped, may, actions, onDone }:
       ) : null}
     </div>
   );
+}
+
+/**
+ * 2026-12-09 — THE STOP, SAID THE SAME WHEREVER STAFF OPEN THE PLACE (w-stop 2): the tag, when, which of us and why — and, for a hub,
+ * how many bags wait where they stand because of it (w-stop 1), a count only. Read from the one source every staff list carries
+ * (`stoppedByStaff`: AgentService.stopOf, MdpService.stopOf): the network screen, the vetting queue, the shop's licence, its float.
+ * It reads; acting on the stop is the network screen's (SiteStopStaff), for staff who vet places.
+ */
+export function SiteStopLine({ kind, stopped }: { kind: 'shop' | 'hub'; stopped: SiteStop }) {
+  const t = useT();
+  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  return (
+    <>
+      <p class="chint">
+        <span class={ctag('warn')}>{t('tower.siteStop.tag')}</span>{' '}
+        {stopped.by
+          ? t('tower.fleets.stop.stoppedBy', { when: when(stopped.at), name: stopped.by, reason: stopped.reason })
+          : t('tower.fleets.stop.stoppedNoName', { when: when(stopped.at), reason: stopped.reason })}
+      </p>
+      {kind === 'hub' && stopped.bagsWaiting !== undefined ? <BagsHeldLine n={stopped.bagsWaiting} /> : null}
+    </>
+  );
+}
+
+/**
+ * 2026-12-09 — THE HUBS STAFF STOPPED (w-stop 1), for staff who vet places: each with its stop, how many bags wait because of it,
+ * and — once a bag has waited more than a day — since when; the moment staff of its country were told, once for the stop. "Show
+ * its card" opens the hub's card below, as the notice does. Read again whenever the console reads its lists.
+ */
+export function HubsStoppedFold({ actions, readAt, onShow }: { actions: TowerActions; readAt?: number | null; onShow: (mdpId: string) => void }) {
+  const t = useT();
+  const [rows, setRows] = useState<HubStopRow[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [turn, setTurn] = useState(0);
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const r = await actions.client()?.api.hubStops();
+      if (!live || !r) return;
+      if (r.error) return setFailed(true);
+      setFailed(false);
+      setRows((r.data as unknown as { items?: HubStopRow[] } | undefined)?.items ?? []);
+    })();
+    return () => {
+      live = false;
+    };
+    // `actions` is new at each draw; the list is read again when the console reads its lists, or on Retry.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readAt, turn]);
+  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  return (
+    <ConsoleFold title={t('tower.siteStop.stops.title')} hint={rows ? t('tower.siteStop.stops.count', { n: rows.length }) : t('tower.queues.loading')}>
+      <p class="cons__lede">{t('tower.siteStop.stops.lede')}</p>
+      {failed ? (
+        <p class="cons__empty">
+          {t('common.listFailed')}{' '}
+          <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setTurn(turn + 1)}>
+            {t('common.retry')}
+          </button>
+        </p>
+      ) : null}
+      {rows === null ? (
+        failed ? null : <p class="cons__empty">{t('tower.queues.loading')}</p>
+      ) : rows.length === 0 ? (
+        <p class="cons__empty">{t('tower.siteStop.stops.count', { n: 0 })}</p>
+      ) : (
+        <Listing rows={rows} words={(r) => [r.name, r.mdpId, r.country, r.stoppedByStaff.reason, r.stoppedByStaff.by]}>
+          {(shown) => (
+            <div class="crows">
+              {shown.map((r) => (
+                <div key={r.mdpId} class="crow">
+                  <span class="crow__body">
+                    <span class="crow__top">
+                      <span class="crow__name">{r.name}</span>
+                      <span class="crow__id">{r.country}</span>
+                    </span>
+                    <SiteStopLine kind="hub" stopped={r.stoppedByStaff} />
+                    {r.heldLongSince ? (
+                      <p class="cons__caveat">
+                        <Icon name="warning" size={16} />
+                        <span>{t('tower.siteStop.stops.heldLong', { when: when(r.heldLongSince) })}</span>
+                      </p>
+                    ) : null}
+                  </span>
+                  <span class="crow__tail">
+                    <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => onShow(r.mdpId)}>
+                      {t('tower.siteStop.stops.show')}
+                    </button>
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </Listing>
+      )}
+    </ConsoleFold>
+  );
+}
+
+/** 2026-12-09 — how many bags wait where they stand because of a hub's stop (w-stop 1): a count only, none said as none. */
+function BagsHeldLine({ n }: { n: number }) {
+  const t = useT();
+  return <p class="chint">{n > 0 ? t('tower.siteStop.bagsWaiting', { n }) : t('tower.siteStop.noBagsWaiting')}</p>;
 }
 
 function SiteStopAct({ kind, id, again, stoppedAt, actions, onDone }: { kind: 'shop' | 'hub'; id: string; again: boolean; stoppedAt?: string; actions: TowerActions; onDone: (again: boolean) => void }) {
@@ -123,8 +219,9 @@ function SiteStopAct({ kind, id, again, stoppedAt, actions, onDone }: { kind: 's
 /**
  * A SHOP'S OR A HUB'S STAFF HISTORY: every stop and every way back, when, by whom and why, newest first. Read for this place each
  * time History is opened, and held by this row alone; an answer to an older opening is dropped.
+ * 2026-12-09 — `bagsWaiting`: a hub stopped now, how many bags wait because of it — said at the head of its history (w-stop 1).
  */
-function SiteStaffHistory({ kind, id, actions }: { kind: 'shop' | 'hub'; id: string; actions: TowerActions }) {
+function SiteStaffHistory({ kind, id, bagsWaiting, actions }: { kind: 'shop' | 'hub'; id: string; bagsWaiting?: number; actions: TowerActions }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [steps, setSteps] = useState<SiteStaffStep[] | null>(null);
@@ -165,6 +262,7 @@ function SiteStaffHistory({ kind, id, actions }: { kind: 'shop' | 'hub'; id: str
       {open ? (
         <>
           <p class="chint">{t('tower.siteStop.historyNote')}</p>
+          {bagsWaiting !== undefined ? <BagsHeldLine n={bagsWaiting} /> : null}
           {refusal ? (
             <p class="cerr" role="alert">
               {refusalSentence(refusal)}

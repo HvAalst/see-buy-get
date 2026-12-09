@@ -235,4 +235,7 @@ export const BG_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'staffNotice.nobody.body': '{where}: никой служител няма ролята и държавата, които са нужни.',
   'staffNotice.nobody.bodyIn': '{where}, в {countries}: никой служител няма ролята и държавата, които са нужни.',
   'staffNotice.nobody.next': 'Дайте на някого ролята и държавата в Служители на мрежата; втори служител одобрява. Дотогава никой не може да го отвори.',
+  // 2026-12-09 — a hub staff stopped that has held bags more than a day (w-stop 1): told once for the stop, opening its card.
+  'staffNotice.hubStop.title': 'Хъб, спрян от служителите, държи чували повече от ден',
+  'staffNotice.hubStop.body': '{count, plural, one {# чувал чака там, където е} other {# чувала чакат там, където са}} заради спирането. Отворете хъба, за да прочетете защо е спрян, и решете дали може да работи отново.',
 };
