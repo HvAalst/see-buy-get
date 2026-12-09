@@ -96,6 +96,9 @@ export const enUpkeep = {
   'fleet.brk.pillWaiting': 'Loads waiting',
   'fleet.brk.handedByPass': 'Taken over by {who} in {plate}, {when}, with the code: {loads}',
   'fleet.brk.handedByOffice': 'Moved to {who} in {plate} by {by}, {when}: {loads}',
+  // 2026-12-09 — whether the driver handing over read the named driver's badge when they met (F7, w4-console 1).
+  'fleet.brk.badgeRead': 'badge read when they met, {when}',
+  'fleet.brk.badgeNotRead': 'not confirmed yet: the driver handing over reads the badge of {who} when they meet',
   'fleet.brk.stillAboard': 'Still with the driver it broke down under: {list}',
   'fleet.brk.takeOverHint': 'Another of your drivers can take the loads over at the vehicle, with the code on this driver’s phone. Or move them yourself:',
   'fleet.brk.move': 'Move the loads to another vehicle',

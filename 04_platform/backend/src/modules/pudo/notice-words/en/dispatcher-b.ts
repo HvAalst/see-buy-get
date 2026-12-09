@@ -355,6 +355,9 @@ export const EN_DISPATCHER_B = {
   'dispatch2.handover.office.broke': ' {plate} broke down at {lat}, {lng}.',
   'dispatch2.handover.office.fromDriver.title': 'Your loads went to {driver}',
   'dispatch2.handover.office.fromDriver.body': '{by} moved them from {from} to {to}: {what}. When {driver} arrives, read their badge first, then hand them over.',
+  // 2026-12-09 — to the office, two hours on: the badge at the meeting not read, the loads still waiting (w4-console 1).
+  'dispatch2.handover.unconfirmed.title': '{giver} has not yet confirmed handing the loads to {taker}',
+  'dispatch2.handover.unconfirmed.body': 'The loads of {plate} were moved to {taker}, {when}, and nobody has read {taker}’s badge at the meeting since. Call {giver} or {taker} to check the loads changed hands.',
   'dispatch2.handover.shipperBooking.title': '{line}: your goods are moving again',
   'dispatch2.handover.shipperLoad.title': 'Load {label} is moving again',
   'dispatch2.handover.shipper.body': '{carrier} moved your goods to another of its vehicles after the breakdown{collect}.',

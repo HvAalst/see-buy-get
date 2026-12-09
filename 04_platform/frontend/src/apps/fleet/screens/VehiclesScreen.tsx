@@ -1,5 +1,5 @@
 import { PlateClaimsCard, PlateTakenAsk } from '../../../shared/plates/PlateClaims';
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { AuthImage, Button, Card, ErrorNote, Icon, Listing, Note, OptionInfo, OptionPicker, Pill, ReadAloud, Sheet } from '../../../shared/ui';
 import { VehicleSticker } from '../../../shared/ui/VehicleSticker';
 import { Abbreviated } from '../../../shared/ui/Abbr';
@@ -107,12 +107,24 @@ export interface VehiclesScreenProps {
   actions: FleetActions;
   /** For the upkeep sheet, which reads and writes on its own. */
   sbg?: SbgClient | null;
+  /** 2026-12-09 — a notice asked for this vehicle's upkeep sheet (`?vehicle=`, w4-console 1): opened once the vehicle is listed. */
+  careAsk?: { vehicleId: string; at: number } | null;
+  /** …and let go once opened. */
+  onCareShown?: () => void;
 }
 
 /** Fleet data: register vehicles (QR for the dashboard) and manage the open per-km rate. */
-export function VehiclesScreen({ state, actions, sbg = null }: VehiclesScreenProps) {
+export function VehiclesScreen({ state, actions, sbg = null, careAsk = null, onCareShown }: VehiclesScreenProps) {
   const t = useT();
   const [careFor, setCareFor] = useState<VehicleRow | null>(null);
+  // A notice's vehicle: its upkeep sheet opens as soon as the vehicle is in the list, and the ask is let go.
+  useEffect(() => {
+    if (careAsk == null) return;
+    const asked = state.vehicles.find((v) => v.vehicleId === careAsk.vehicleId) as VehicleRow | undefined;
+    if (!asked) return;
+    setCareFor(asked);
+    onCareShown?.();
+  }, [careAsk, state.vehicles]);
   // Bumped whenever the upkeep sheet changes something, so the "broken down now" card reads again.
   const [upkeepChanged, setUpkeepChanged] = useState(0);
   const [priceFor, setPriceFor] = useState<VehicleRow | null>(null);

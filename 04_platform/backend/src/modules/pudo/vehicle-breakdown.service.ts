@@ -27,6 +27,7 @@ import { refused } from './notice-words/refuse';
 import { at as momentShown, listOf, said, type Said } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
 import { badgePicture } from './badge-picture';
+import { HANDOVER_UNCONFIRMED_H } from './pudo.config';
 
 /**
  * How near a courier on a shift must be to be told another courier broke down with bags and parcels to take over, and
@@ -71,6 +72,40 @@ export interface TakersBadge {
   readAt?: string;
   /** 2026-12-09 — the office had moved the loads to this driver already: the read is the hand at the meeting, nothing to take over. */
   office?: true;
+}
+
+/**
+ * 2026-12-09 — LOADS THE OFFICE MOVED, WAITING FOR THE HAND AT THE MEETING (F7): who hands, to whom, when, in which vehicle and
+ * which loads, when the driver handing over read the named driver's badge, and whether the office was told it was not read
+ * (w4-console 1). A record from before the vehicle and the loads were kept has neither.
+ */
+interface OfficeMeeting {
+  giverDid: string;
+  takerDid: string;
+  takerName: string;
+  at: string;
+  readAt?: string;
+  toVehicleId?: string;
+  /** `kind:id` of each load the office moved. */
+  loads?: string[];
+  /** Looked at once HANDOVER_UNCONFIRMED_H after it: whether the office was told — once, whatever comes after. */
+  looked?: { at: string; told: boolean };
+}
+
+/** 2026-12-09 — an office hand-over not confirmed at the meeting two hours on, for the office's bell (NotificationDispatcher). */
+export interface HandoverUnconfirmed {
+  fleetDid: string;
+  breakdownId: string;
+  /** The vehicle that broke down: its upkeep sheet is where the hand-over is. */
+  vehicleId: string;
+  plate: string;
+  /** The driver the loads were with; none known, "the driver". */
+  giverName?: string;
+  takerName: string;
+  /** When the office moved them: "16 Oct 2026 at 14:05" on the fleet's clock, the moment, and that clock. */
+  when: string;
+  at: string;
+  zone?: string;
 }
 
 /** Of the places the loads may be, the one nearest the phone's reading — or the first, with no reading. */
@@ -178,7 +213,7 @@ export class VehicleBreakdownService {
    * badge when they meet, through the same door"): by breakdown, the latest office hand-over — who handed, to whom, when — and when
    * the driver handing over read the badge of the one the office named. Shown on the hand-over the breakdown lists (badgeReadAt).
    */
-  private readonly officeMeetings = new PersistentMap<string, { giverDid: string; takerDid: string; takerName: string; at: string; readAt?: string }>('breakdown-office-meetings');
+  private readonly officeMeetings = new PersistentMap<string, OfficeMeeting>('breakdown-office-meetings');
 
   constructor(
     private readonly vehicles: VehicleService,
@@ -455,8 +490,8 @@ export class VehicleBreakdownService {
   }
 
   /** 2026-12-09 — this driver's latest office hand-over whose hand at the meeting is not read yet. */
-  private meetingOf(giverDid: string): { id: string; m: { giverDid: string; takerDid: string; takerName: string; at: string; readAt?: string } } | undefined {
-    let found: { id: string; m: { giverDid: string; takerDid: string; takerName: string; at: string; readAt?: string } } | undefined;
+  private meetingOf(giverDid: string): { id: string; m: OfficeMeeting } | undefined {
+    let found: { id: string; m: OfficeMeeting } | undefined;
     for (const [id, m] of this.officeMeetings.entries()) {
       if (m.giverDid !== giverDid || m.readAt) continue;
       if (!found || m.at > found.m.at) found = { id, m };
@@ -469,7 +504,7 @@ export class VehicleBreakdownService {
    * names. Who it is comes back to compare the face; "It is them" keeps when, shown on that hand-over. Nothing moves: the office
    * moved it already.
    */
-  private readAtMeeting(id: string, m: { giverDid: string; takerDid: string; takerName: string; at: string; readAt?: string }, read: { badgeId: string; takerDid: string; plate: string }, confirmed: boolean, now: number): TakersBadge {
+  private readAtMeeting(id: string, m: OfficeMeeting, read: { badgeId: string; takerDid: string; plate: string }, confirmed: boolean, now: number): TakersBadge {
     if (read.takerDid !== m.takerDid) throw refused('INVALID_STATE', said('refuse.breakdown.officeNamedAnother', { name: m.takerName, other: this.drivers.get(read.takerDid).displayName }), { reason: 'office_named_another', field: 'pass' });
     const photo = badgePicture(this.drivers, this.media, read.takerDid);
     const who: TakersBadge = { badgeId: read.badgeId, takerDid: read.takerDid, name: this.drivers.get(read.takerDid).displayName, plate: read.plate, ...(photo ? { photo } : {}), office: true };
@@ -516,8 +551,62 @@ export class VehicleBreakdownService {
     const plan = this.planHandover(b, toDriverDid, said('refuse.breakdown.thatDriverIsNotOnA'), 'office');
     const result = this.carryOut(b, plan, { proof: 'office', by, ...(b.location ? { location: b.location } : {}) }, now);
     // 2026-12-09 — the hand at the meeting waits for the driver handing over to read this driver's badge (F7): told in their bell.
-    if (b.driverDid) this.officeMeetings.set(b.breakdownId, { giverDid: b.driverDid, takerDid: plan.taker.did, takerName: plan.taker.displayName, at: new Date(now).toISOString() });
+    // Which vehicle and loads, so two hours on it can be said whether they are still waiting with that driver (w4-console 1).
+    if (b.driverDid) this.officeMeetings.set(b.breakdownId, { giverDid: b.driverDid, takerDid: plan.taker.did, takerName: plan.taker.displayName, at: new Date(now).toISOString(), toVehicleId: plan.to.vehicleId, loads: plan.loads.map((l) => `${l.kind}:${l.id}`) });
     return result;
+  }
+
+  /**
+   * 2026-12-09 — AN OFFICE HAND-OVER NOBODY CONFIRMED (w4-console 1; settled by common practice: an unconfirmed custody transfer is
+   * escalated to whoever ordered it). Asked by the minute sweep (VehicleStandstillService.sweep): each office hand-over whose badge
+   * was not read at the meeting HANDOVER_UNCONFIRMED_H after the office made it is looked at once. Every load it moved still with
+   * the driver it was moved to, undelivered: the fleet's office is told, in its bell. One delivered or handed on since: they met,
+   * and nobody is told. Either way never looked at again, so never told twice; a read after the bell asks for nothing more.
+   */
+  tellUnconfirmedHandovers(now: number = Date.now()): HandoverUnconfirmed[] {
+    const told: HandoverUnconfirmed[] = [];
+    for (const [id, m] of [...this.officeMeetings.entries()]) {
+      if (m.readAt || m.looked) continue;
+      const at = Date.parse(m.at);
+      if (!Number.isFinite(at) || now - at < HANDOVER_UNCONFIRMED_H * 3_600_000) continue;
+      const b = this.breakdowns.get(id);
+      const v = b ? this.vehicleOrNone(b.vehicleId) : undefined;
+      const waiting = b && v ? this.stillWaiting(m, b) : false;
+      // Kept before anything is said, so a sweep that fails after it never says it a second time.
+      this.officeMeetings.set(id, { ...m, looked: { at: new Date(now).toISOString(), told: Boolean(waiting && v?.managerDid) } });
+      if (!waiting || !b || !v?.managerDid) continue;
+      const giverName = b.driverName ?? this.drivers.find(m.giverDid)?.displayName;
+      const notice: HandoverUnconfirmed = { fleetDid: v.managerDid, breakdownId: id, vehicleId: v.vehicleId, plate: v.plate, ...(giverName ? { giverName } : {}), takerName: m.takerName, when: this.when(v, m.at), at: m.at, zone: this.zoneOf(v, m.at) };
+      told.push(notice);
+      void this.events.publish(GlosEvent.Pudo.HandoverUnconfirmed, notice, { source: 'pudo' }).catch(() => undefined);
+    }
+    return told;
+  }
+
+  /**
+   * 2026-12-09 — whether every load the office moved is still with the driver it went to, undelivered: none handed on, none
+   * delivered. A record from before the loads were kept is read by what was aboard when it broke down, as far as it is there.
+   */
+  private stillWaiting(m: OfficeMeeting, b: VehicleBreakdown): boolean {
+    const vehicleId = m.toVehicleId ?? this.fleet.activeForDriver(m.takerDid)?.vehicleId;
+    if (!vehicleId) return false;
+    let withTaker: Set<string>;
+    try {
+      withTaker = new Set(this.loadsOf(this.vehicles.get(vehicleId), m.takerDid).map((l) => `${l.kind}:${l.id}`));
+    } catch {
+      return false;
+    }
+    const moved = m.loads ?? b.aboard.map((l) => `${l.kind}:${l.id}`).filter((k) => withTaker.has(k));
+    return moved.length > 0 && moved.every((k) => withTaker.has(k));
+  }
+
+  /** A vehicle gone from the register is no vehicle to tell about. */
+  private vehicleOrNone(vehicleId: string): Vehicle | undefined {
+    try {
+      return this.vehicles.get(vehicleId);
+    } catch {
+      return undefined;
+    }
   }
 
   /** 2026-12-07 — whether the taker drives for the fleet the broken-down vehicle is of: then its loads stay that fleet's work (W5). */

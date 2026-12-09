@@ -1186,6 +1186,19 @@ describe('NotificationDispatcher — a notice that asks for an answer points at 
     expect(linkOf(report.notifications, 'did:agent:9', 'claim_decided')).toBe('/');
   });
 
+  // 2026-12-09 — loads the office moved, not confirmed at the meeting two hours on (w4-console 1): the office, by both drivers' names,
+  // the broken-down vehicle's upkeep sheet one tap away — and never who in the office moved them.
+  it('tells the office of a hand-over not confirmed at the meeting, opening the vehicle it moved them from', async () => {
+    const { events, notifications } = harness({});
+    await events.publish(GlosEvent.Pudo.HandoverUnconfirmed, { fleetDid: 'did:fleet:1', breakdownId: 'brk_1', vehicleId: 'veh_9', plate: 'KDA 001A', giverName: 'Amos K.', takerName: 'Baraka O.', when: '9 Dec 2026 at 10:00', at: '2026-12-09T07:00:00.000Z', zone: 'Africa/Nairobi' });
+    const [n] = notifications.inboxFor('did:fleet:1');
+    expect(n).toMatchObject({ kind: 'vehicle_breakdown', title: 'Amos K. has not yet confirmed handing the loads to Baraka O.', link: '/?go=vehicles&vehicle=veh_9', data: { breakdownId: 'brk_1', vehicleId: 'veh_9' } });
+    expect(n.body).toMatch(/^The loads of KDA 001A were moved to Baraka O\., .+, and nobody has read Baraka O\.’s badge at the meeting since\. Call Amos K\. or Baraka O\. to check the loads changed hands\.$/);
+    // A notice with no office to tell says nothing.
+    await events.publish(GlosEvent.Pudo.HandoverUnconfirmed, { breakdownId: 'brk_2', vehicleId: 'veh_9', plate: 'KDA 001A', takerName: 'Baraka O.', when: 'x', at: '2026-12-09T07:00:00.000Z' });
+    expect(notifications.inboxFor('did:fleet:1')).toHaveLength(1);
+  });
+
   it('every link is home, or home with a selection — never a path the build does not contain', async () => {
     const { events, notifications } = harness({});
     await events.publish(GlosEvent.Pudo.DepartureClaimOpened, { departureId: 'dep_1', bookingId: 'bk_1', managerDid: 'did:fleet:1', shipperDid: 'did:biz:1', company: 'Kilima', lineName: 'L', load: 'BK-1', kind: 'short', description: 'x', currency: 'KES' });

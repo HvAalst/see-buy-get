@@ -93,6 +93,8 @@ export const words: Record<string, string> = {
   "fleet.brk.pillWaiting": "ጭነቶች እየጠበቁ ናቸው",
   "fleet.brk.handedByPass": "በ{plate} ውስጥ ባለው {who} በኮዱ ተረክቧል፣ {when}፦ {loads}",
   "fleet.brk.handedByOffice": "በ{by} ወደ {plate} ውስጥ ወዳለው {who} ተዛውሯል፣ {when}፦ {loads}",
+  "fleet.brk.badgeRead": "ሲገናኙ ባጁ ተነቧል፣ {when}",
+  "fleet.brk.badgeNotRead": "ገና አልተረጋገጠም፦ የሚያስረክበው አሽከርካሪ ሲገናኙ የ{who}ን ባጅ ያነባል",
   "fleet.brk.stillAboard": "ተሽከርካሪው ከተበላሸበት አሽከርካሪ ጋር አሁንም ያሉ፦ {list}",
   "fleet.brk.takeOverHint": "ሌላ የእርስዎ አሽከርካሪ በዚህ አሽከርካሪ ስልክ ላይ ባለው ኮድ ጭነቶቹን በተሽከርካሪው ላይ ሊረከብ ይችላል። ወይም እራስዎ ያዛውሯቸው፦",
   "fleet.brk.move": "ጭነቶቹን ወደ ሌላ ተሽከርካሪ ያዛውሩ",

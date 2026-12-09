@@ -167,4 +167,21 @@ describe('where a notice points', () => {
     expect(hubs).toEqual(['mdp_ke']);
     expect(went).toEqual([]);
   });
+
+  // 2026-12-09 — w4-console 1: an office hand-over not confirmed at the meeting (`?go=vehicles&vehicle=<id>`) opens that vehicle's upkeep.
+  it('reads one vehicle beside its screen, by its own id; the vehicle is followed before the screen, where something here opens vehicles', () => {
+    expect(intentOf('/?go=vehicles&vehicle=veh_9')).toEqual({ go: 'vehicles', vehicle: 'veh_9' });
+    expect(intentOf('/?vehicle=%3Cscript%3E')).toBeNull();
+    expect(withoutIntent('https://x.test/?go=vehicles&vehicle=veh_9')).toBe('/');
+    const went: string[] = [];
+    onLaunch('go', (k) => went.push(k));
+    // An app that opens no vehicle (the Driver app) follows the screen alone.
+    expect(linkLeadsTo('/?go=vehicles&vehicle=veh_9')).toBe('go');
+    const vehicles: string[] = [];
+    onLaunch('vehicle', (id) => vehicles.push(id));
+    expect(linkLeadsTo('/?go=vehicles&vehicle=veh_9')).toBe('vehicle');
+    expect(followLink('/?go=vehicles&vehicle=veh_9')).toBe(true);
+    expect(vehicles).toEqual(['veh_9']);
+    expect(went).toEqual([]);
+  });
 });

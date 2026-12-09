@@ -1011,6 +1011,7 @@ export const words: Record<string, string> = {
   "help.fleet-upkeep.step6": "“Kanuni za matengenezo”: weka tiki “Madereva wanakagua gari kabla ya kila zamu” ili ukaguzi wa kila siku uwe lazima, na “Gari lililopitwa na muda wa sevisi halitoki barabarani”.",
   "help.fleet-upkeep.note1": "Kuhamisha mizigo kunahamisha mizigo yote au hakuna, na dereva anayeichukua pamoja na watumaji wa mizigo wanaarifiwa. Dereva mwingine wa kampuni yako pia anaweza kuichukua kwenye gari, kwa msimbo ulio kwenye simu ya dereva aliyekwama.",
   "help.fleet-upkeep.note2": "Kurekodi kuharibika kunaliondoa gari barabarani mara moja, kunawaarifu watumaji wa mizigo iliyomo, na kunazuia safari za leo kwa gari hilo: panga siku upya ili kuziweka kwenye lori jingine.",
+  "help.fleet-upkeep.note3": "Mizigo uliyoihamisha mwenyewe: dereva aliyekuwa nayo husoma beji ya dereva uliyemtaja wanapokutana, na makabidhiano chini ya kuharibika yanasema lini. Haijasomwa baada ya saa mbili, na mizigo bado inasubiri: kengele yako inasema hivyo mara moja. Igonge ili kufungua matunzo ya gari, na uwapigie madereva wote wawili.",
   "help.standing-still.title": "Gari lililosimama tuli, au simu iliyokaa kimya",
   "help.standing-still.summary": "Ufuatiliaji miwili unakuambia gari lililo kwenye zamu likisimama mahali pasipo na sababu, au simu yake ikikaa kimya kwa muda mrefu mno. Unachagua muda, au unazima mojawapo.",
   "help.standing-still.step1": "Kwenye skrini ya Fleet, kadi “Yaliyosimama tuli au kimya” inaorodhesha kila gari la kumpigia dereva.",

@@ -898,6 +898,74 @@ describe('a vehicle’s upkeep', () => {
       });
 
       /*
+       * 2026-12-09 — AN OFFICE HAND-OVER NOBODY CONFIRMED (w4-console 1; common practice: an unconfirmed custody transfer goes back to
+       * whoever ordered it). Two hours after the office moved them, the badge not read at the meeting and every load still with the
+       * driver they went to: the office is told once, by the two drivers' names. Not before; not after a read; not once a load was
+       * delivered; never twice, and a read after the bell asks for nothing more.
+       */
+      describe('an office hand-over not confirmed at the meeting', () => {
+        type Unconfirmed = { fleetDid: string; breakdownId: string; vehicleId: string; plate: string; giverName?: string; takerName: string; when: string; at: string };
+        let unconfirmed: Unconfirmed[];
+        beforeEach(() => {
+          unconfirmed = [];
+          bus.subscribe<Unconfirmed>(GlosEvent.Pudo.HandoverUnconfirmed, (e) => {
+            unconfirmed.push(e.payload);
+          });
+        });
+        const H = 3_600_000;
+
+        it('tells the office once, two hours on, by both drivers’ names — not a minute before, never twice, nothing more after a late read', async () => {
+          const { f, truck, amos, b, baraka } = brokenWithLoads('KVC 960T', 'KVC 961T');
+          const t0 = Date.now();
+          breakdowns.handOverByOffice(truck.vehicleId, b.breakdownId, baraka.did, 'Amina', t0);
+          expect(breakdowns.tellUnconfirmedHandovers(t0 + 2 * H - 60_000)).toEqual([]);
+          const told = breakdowns.tellUnconfirmedHandovers(t0 + 2 * H);
+          expect(told).toEqual([
+            { fleetDid: f.did, breakdownId: b.breakdownId, vehicleId: truck.vehicleId, plate: 'KVC 960T', giverName: amos.displayName, takerName: baraka.displayName, when: expect.any(String), at: new Date(t0).toISOString(), zone: expect.any(String) },
+          ]);
+          // Never who in the office moved them.
+          expect(JSON.stringify(told)).not.toContain('Amina');
+          await Promise.resolve();
+          expect(unconfirmed).toHaveLength(1);
+          // Never twice for one hand-over.
+          expect(breakdowns.tellUnconfirmedHandovers(t0 + 3 * H)).toEqual([]);
+          // A read after the bell is kept on the hand-over, and asks for no second bell.
+          const read = breakdowns.readTakersBadge(amos.did, { pass: fleet.handoverQrFor(baraka.did)!, confirmed: true });
+          expect(breakdowns.of(truck.vehicleId)[0].handovers[0]).toMatchObject({ proof: 'office', badgeReadAt: read.readAt });
+          expect(breakdowns.tellUnconfirmedHandovers(t0 + 4 * H)).toEqual([]);
+          expect(unconfirmed).toHaveLength(1);
+        });
+
+        it('tells nobody when the badge was read at the meeting in time', () => {
+          const { truck, amos, b, baraka } = brokenWithLoads('KVC 962T', 'KVC 963T');
+          const t0 = Date.now();
+          breakdowns.handOverByOffice(truck.vehicleId, b.breakdownId, baraka.did, 'Amina', t0);
+          breakdowns.readTakersBadge(amos.did, { pass: fleet.handoverQrFor(baraka.did)!, confirmed: true }, t0 + 30 * 60_000);
+          expect(breakdowns.tellUnconfirmedHandovers(t0 + 2 * H)).toEqual([]);
+          expect(unconfirmed).toEqual([]);
+        });
+
+        it('tells nobody once a load it moved was delivered since: they met — and does not look again', () => {
+          const { truck, b, baraka, aboard } = brokenWithLoads('KVC 964T', 'KVC 965T');
+          const t0 = Date.now();
+          breakdowns.handOverByOffice(truck.vehicleId, b.breakdownId, baraka.did, 'Amina', t0);
+          dispatch.deliverFreight(aboard.freightId, baraka.did, { confirmed: requiredUnloadKeys(), receiverName: 'Site foreman', podPhotoId: photoBy(baraka.did) });
+          expect(dispatch.requireFreightPublic(aboard.freightId).status).toBe('delivered');
+          expect(breakdowns.tellUnconfirmedHandovers(t0 + 2 * H)).toEqual([]);
+          expect(breakdowns.tellUnconfirmedHandovers(t0 + 5 * H)).toEqual([]);
+          expect(unconfirmed).toEqual([]);
+        });
+
+        it('a hand-over the drivers made between them, with the code, is no office hand-over: nobody is told', () => {
+          const { amos, b, baraka, amosCode } = brokenWithLoads('KVC 966T', 'KVC 967T');
+          const t0 = Date.now();
+          readBy(amos, baraka, t0);
+          breakdowns.takeOverByPass(b.breakdownId, baraka.did, { pass: amosCode, position: { lat: -1.33, lng: 36.87, accuracyM: 10, fixAt: new Date(t0).toISOString() } }, t0);
+          expect(breakdowns.tellUnconfirmedHandovers(t0 + 3 * H)).toEqual([]);
+        });
+      });
+
+      /*
        * 2026-12-09 — THE DRIVER HANDING OVER READS THE OTHER DRIVER'S BADGE FIRST (F7; settled by common practice: chain of custody
        * checked at every hand, as at hubs and counters). Who it is is shown to compare the face; nothing is kept until they say it
        * is them; then that driver alone, for fifteen minutes, may take the loads over with the other's code. A wrong code is

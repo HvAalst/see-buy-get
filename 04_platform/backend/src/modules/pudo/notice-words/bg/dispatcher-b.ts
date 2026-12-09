@@ -336,6 +336,8 @@ export const BG_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.handover.office.broke': ' {plate} се повреди при {lat}, {lng}.',
   'dispatch2.handover.office.fromDriver.title': 'Вашите товари отидоха при {driver}',
   'dispatch2.handover.office.fromDriver.body': '{by} ги премести от {from} на {to}: {what}. Когато {driver} пристигне, първо прочетете значката му, после ги предайте.',
+  'dispatch2.handover.unconfirmed.title': 'Предаването на товарите от {giver} на {taker} все още не е потвърдено',
+  'dispatch2.handover.unconfirmed.body': 'Товарите на {plate} бяха преместени при {taker}, {when}, и оттогава никой не е прочел значката на {taker} при срещата. Обадете се на {giver} или {taker}, за да проверите дали товарите са предадени.',
   'dispatch2.handover.shipperBooking.title': '{line}: вашата стока отново се движи',
   'dispatch2.handover.shipperLoad.title': 'Товар {label} отново се движи',
   'dispatch2.handover.shipper.body': '{carrier} премести стоката ви на друго от своите превозни средства след повредата{collect}.',

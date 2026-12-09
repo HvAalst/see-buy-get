@@ -6,6 +6,7 @@ import { ContactCardService } from '../src/modules/pudo/contact-card.service';
 import { FleetManagerService } from '../src/modules/pudo/fleet-manager.service';
 import { ImportService } from '../src/modules/pudo/import.service';
 import { DispatchService } from '../src/modules/pudo/dispatch.service';
+import { DirectoryService } from '../src/modules/pudo/directory.service';
 import { AGREED } from './agreed';
 
 /**
@@ -245,6 +246,16 @@ describe('the directory, over the wire', () => {
     await http().post(path).set(bearer(office)).send({ listed: true, phone: '' }).expect(201);
     expect(await entry()).toMatchObject({ words: 'Flatbeds and box trucks, Nairobi to Kampala.', contact: { website: 'https://rift.example' } });
     expect((await entry())!.contact!.phone).toBeUndefined();
+    // 2026-12-09 (round 3, w4-console 2) — a fleet listing saved as http before only https was taken, written straight to the store
+    // as the company card's is above: its printed entry keeps the phone and email it ticks, and carries no website.
+    const listings = (app.get(DirectoryService) as unknown as { listings: { get(id: string): Record<string, unknown>; set(id: string, l: unknown): void } }).listings;
+    listings.set(rift.did, { ...listings.get(rift.did), contact: { phone: '+254 711 000 333', email: 'desk@rift.example', website: 'http://rift.example' } });
+    const plain = (await entry()) as { contact?: Record<string, string> };
+    expect(plain.contact).toEqual({ phone: '+254 711 000 333', email: 'desk@rift.example' });
+    expect(plain.contact).not.toHaveProperty('website');
+    // That plain website alone: nothing of a contact is printed.
+    listings.set(rift.did, { ...listings.get(rift.did), contact: { website: 'http://rift.example' } });
+    expect((await entry())!.contact).toBeUndefined();
   }, 60_000);
 
   it('inside the apps: the firms to choose, each with its id; a business asks a haulier for a contract — once a week, ten a day', async () => {

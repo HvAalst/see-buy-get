@@ -336,6 +336,8 @@ export const NL_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.handover.office.broke': ' {plate} kreeg pech bij {lat}, {lng}.',
   'dispatch2.handover.office.fromDriver.title': 'Je ladingen gingen naar {driver}',
   'dispatch2.handover.office.fromDriver.body': '{by} verplaatste ze van {from} naar {to}: {what}. Lees de badge van {driver} eerst als die aankomt, en draag ze dan over.',
+  'dispatch2.handover.unconfirmed.title': '{giver} heeft de overdracht van de ladingen aan {taker} nog niet bevestigd',
+  'dispatch2.handover.unconfirmed.body': 'De ladingen van {plate} zijn naar {taker} verplaatst, {when}, en sindsdien heeft niemand de badge van {taker} bij de overdracht gelezen. Bel {giver} of {taker} om na te gaan of de ladingen zijn overgedragen.',
   'dispatch2.handover.shipperBooking.title': '{line}: je goederen rijden weer',
   'dispatch2.handover.shipperLoad.title': 'Lading {label} rijdt weer',
   'dispatch2.handover.shipper.body': '{carrier} zette je goederen na de pech over op een ander voertuig{collect}.',

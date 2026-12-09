@@ -495,6 +495,10 @@ export const CHAIN_TELL_BUYERS_AFTER_CHECKS = 24;
 // Cargo_After_Shift) — long enough not to catch a driver ending a shift on their last doorstep.
 export const CARGO_AFTER_SHIFT_MIN = 30;
 export const EXPECTED_LATE_RETELL_H = 3;
+// 2026-12-09 — loads the office moved off a broken-down vehicle (VehicleBreakdownService.handOverByOffice) whose hand at the
+// meeting nobody confirmed this long after: the fleet office is told once, as an unconfirmed custody transfer goes back to
+// whoever ordered it — unless the loads were delivered or handed on since (w4-console 1).
+export const HANDOVER_UNCONFIRMED_H = 2;
 
 // Tote/MDP-path settlement (parallel to the direct-path LABOUR/HANDOVER/PICKUP fees).
 export const TOTE_LOAD_FEE = 0.5; // paid to the driver who scans a bag onto their vehicle

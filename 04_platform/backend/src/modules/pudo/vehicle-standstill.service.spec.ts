@@ -20,7 +20,7 @@ const FAR = { lat: -0.285, lng: 36.08 };
 
 function harness(over: { shift?: boolean; managerDid?: string | null; reasons?: { places: Array<{ lat: number; lng: number }>; atBorder: boolean }; sites?: Array<{ location: { lat: number; lng: number } }>; mdps?: Array<{ location: { lat: number; lng: number } }>; shops?: Array<{ location: { lat: number; lng: number }; status?: string }>; brokenDown?: boolean } = {}) {
   const published: Array<{ topic: string; payload: unknown }> = [];
-  const state = { shift: over.shift ?? true };
+  const state = { shift: over.shift ?? true, handoversFail: false };
   const events = { subscribe: () => undefined, publish: (topic: string, payload: unknown) => (published.push({ topic, payload }), Promise.resolve()) } as unknown as EventBus;
   const fleet = { activeForDriver: () => (state.shift ? { assignmentId: 'asg_1', driverDid: driver, vehicleId: 'veh_1' } : undefined) } as unknown as FleetService;
   const drivers = { get: () => ({ displayName: 'Otieno', managerDid: over.managerDid === null ? undefined : (over.managerDid ?? fleetDid) }) } as unknown as DriverService;
@@ -31,14 +31,39 @@ function harness(over: { shift?: boolean; managerDid?: string | null; reasons?: 
   // The hubs SeeBuyGet has approved: MdpService.approvedList does the filtering, and is tested where it lives.
   const mdps = { approvedList: () => over.mdps ?? [] } as unknown as MdpService;
   const agents = { list: () => over.shops ?? [] } as unknown as AgentService;
-  const breakdowns = { openForFleet: () => (over.brokenDown ? [{ vehicleId: 'veh_1', status: 'open' }] : []) } as unknown as VehicleBreakdownService;
+  // 2026-12-09 — when the minute sweep asked about office hand-overs nobody confirmed (w4-console 1); `handoversFail` makes that throw.
+  const handoversAsked: number[] = [];
+  const breakdowns = {
+    openForFleet: () => (over.brokenDown ? [{ vehicleId: 'veh_1', status: 'open' }] : []),
+    tellUnconfirmedHandovers: (now: number) => {
+      handoversAsked.push(now);
+      if (state.handoversFail) throw new Error('store down');
+      return [];
+    },
+  } as unknown as VehicleBreakdownService;
   const svc = new VehicleStandstillService(events, fleet, drivers, vehicles, dispatch, sites, mdps, agents, breakdowns);
   /** The phone on the shift, heard every few minutes at `where` from `from` to `to`. */
   const heard = (where: { lat: number; lng: number }, from: number, to: number) => {
     for (let t = from; t <= to; t += 4 * M) svc.track(driver, where, t);
   };
-  return { svc, published, state, heard, reasonsAt };
+  return { svc, published, state, heard, reasonsAt, handoversAsked };
 }
+
+/*
+ * 2026-12-09 — THE SAME MINUTE SWEEP ASKS ABOUT OFFICE HAND-OVERS NOBODY CONFIRMED (w4-console 1): no timer of their own. Their
+ * trouble never stops the watch over vehicles standing still.
+ */
+describe('the minute sweep and office hand-overs not confirmed at the meeting', () => {
+  it('asks the breakdowns each minute, at the sweep’s own moment — and a failure there still opens the standing case', () => {
+    const h = harness();
+    h.svc.sweep(t0 + M);
+    expect(h.handoversAsked).toEqual([t0 + M]);
+    h.heard(STOP, t0, t0 + 48 * M);
+    h.state.handoversFail = true;
+    expect(h.svc.sweep(t0 + 48 * M)).toEqual([expect.objectContaining({ kind: 'standing' })]);
+    expect(h.handoversAsked).toEqual([t0 + M, t0 + 48 * M]);
+  });
+});
 
 describe('a vehicle standing still (round 16)', () => {
   it('each fleet sets how long is too long, starting at 45 minutes — and the driver is told', () => {

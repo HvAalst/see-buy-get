@@ -4,7 +4,7 @@ import type { OrderHandedOn } from './fleet-overflow.types';
 import { BusinessDoorService } from './business-door.service';
 import type { DriverRostered } from './fleet-roster.service';
 import { ITEM_WORDS, type VehicleDefectDecided, type VehicleDefectReported, type VehicleServiceDue } from './vehicle-care.service';
-import { CAUSE_WORDS, type VehicleBreakdownResolved, type VehicleBrokeDown, type VehicleLoadsHandedOver } from './vehicle-breakdown.service';
+import { CAUSE_WORDS, type HandoverUnconfirmed, type VehicleBreakdownResolved, type VehicleBrokeDown, type VehicleLoadsHandedOver } from './vehicle-breakdown.service';
 import type { DeliveryTiming, PlanLeftWhy, ReceivingExceptionKind } from './dispatch.types';
 import { exceptionsInWords } from './receiving';
 import { UNCOLLECTED_H } from './pudo.config';
@@ -1055,6 +1055,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     this.events.subscribe<FiscalCodeExpiring>(GlosEvent.Pudo.FiscalCodeExpiring, (e) => this.onFiscalCodeExpiring(e.payload));
     this.events.subscribe<VehicleBreakdownResolved>(GlosEvent.Pudo.VehicleBreakdownResolved, (e) => this.onBreakdownResolved(e.payload));
     this.events.subscribe<VehicleLoadsHandedOver>(GlosEvent.Pudo.VehicleLoadsHandedOver, (e) => this.onLoadsHandedOver(e.payload));
+    // 2026-12-09 — loads the office moved, not confirmed at the meeting two hours on: its office, once (w4-console 1).
+    this.events.subscribe<HandoverUnconfirmed>(GlosEvent.Pudo.HandoverUnconfirmed, (e) => this.onHandoverUnconfirmed(e.payload));
     // FP4 (courier) — the renewed licence they sent was checked. They sent it and are waiting: either answer.
     this.events.subscribe<{ did: string; accepted: boolean; expiresAt?: string; reason?: string }>(GlosEvent.Pudo.DriverLicenceChecked, (e) => this.onLicenceChecked(e.payload));
     this.events.subscribe<LicenceSent>(GlosEvent.Pudo.DriverLicenceSent, (e) => this.onLicenceSent(e.payload));
@@ -3124,6 +3126,27 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
         ...(s.freightId ? { link: loadLink(s.freightId, 'road') } : s.departureId ? { link: runLink(s.departureId) } : {}),
       });
     }
+  }
+
+  /**
+   * 2026-12-09 — LOADS THE OFFICE MOVED, NOT CONFIRMED AT THE MEETING (w4-console 1; common practice: an unconfirmed custody
+   * transfer goes back to whoever ordered it). Two hours on, the driver handing over has not read the named driver's badge and the
+   * loads still wait with that driver: the office is told once, by the two drivers' names — never who moved them — and the notice
+   * opens the broken-down vehicle's upkeep sheet, where the hand-over is, in one tap (`?vehicle=`, beside its screen).
+   */
+  private async onHandoverUnconfirmed(p: HandoverUnconfirmed): Promise<void> {
+    if (!p?.fleetDid) return;
+    const giver = p.giverName ?? said('dispatch2.handover.theDriver');
+    await this.tell(p.fleetDid, {
+      kind: 'vehicle_breakdown',
+      ...noticeOf(
+        said('dispatch2.handover.unconfirmed.title', { giver, taker: p.takerName }),
+        said('dispatch2.handover.unconfirmed.body', { plate: p.plate, taker: p.takerName, when: at(p.when, p.at, p.zone), giver }),
+      ),
+      link: `/?go=vehicles&vehicle=${encodeURIComponent(p.vehicleId)}`,
+      tag: `breakdown:${p.breakdownId}:unconfirmed`,
+      data: { breakdownId: p.breakdownId, vehicleId: p.vehicleId },
+    });
   }
 
   /** The office's word on a defect: the driver who reported it hears which. */

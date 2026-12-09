@@ -93,6 +93,8 @@ export const words: Record<string, string> = {
   "fleet.brk.pillWaiting": "Чакащи товари",
   "fleet.brk.handedByPass": "Поети от {who} в {plate}, {when}, с кода: {loads}",
   "fleet.brk.handedByOffice": "Преместени на {who} в {plate} от {by}, {when}: {loads}",
+  "fleet.brk.badgeRead": "значката е прочетена при срещата, {when}",
+  "fleet.brk.badgeNotRead": "още не е потвърдено: шофьорът, който предава, прочита значката на {who} при срещата",
   "fleet.brk.stillAboard": "Още при шофьора, с когото е аварирало: {list}",
   "fleet.brk.takeOverHint": "Друг от Вашите шофьори може да поеме товарите при превозното средство, с кода на телефона на този шофьор. Или ги преместете сами:",
   "fleet.brk.move": "Премести товарите в друго превозно средство",

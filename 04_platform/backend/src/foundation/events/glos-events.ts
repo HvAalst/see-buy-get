@@ -137,6 +137,8 @@ export const GlosEvent = {
     VehicleBreakdownResolved: 'pudo.vehicle_breakdown_resolved',
     // A broken-down vehicle's loads were taken over by another of the fleet's vehicles.
     VehicleLoadsHandedOver: 'pudo.vehicle_loads_handed_over',
+    // 2026-12-09 — loads the office moved, and the driver handing over has not read the named driver's badge two hours on: the office told once.
+    HandoverUnconfirmed: 'pudo.handover_unconfirmed',
     // The receiver added a note to a damage claim report, after handover: the sender is told.
     DamageReportNoted: 'pudo.damage_report_noted',
     /**

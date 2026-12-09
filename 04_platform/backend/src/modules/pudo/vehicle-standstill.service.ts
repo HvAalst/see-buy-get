@@ -147,6 +147,13 @@ export class VehicleStandstillService implements OnModuleInit, OnModuleDestroy {
 
   /** Once a minute: every stop, and every silence, longer than its fleet allows and away from any reason opens its case. */
   sweep(now: number = Date.now()): StandstillCase[] {
+    // 2026-12-09 — and the loads an office moved off a broken-down vehicle that nobody confirmed at the meeting two hours on: the
+    // same minute's look at the fleet's vehicles tells its office once (w4-console 1). Its trouble never stops the watch below.
+    try {
+      this.breakdowns?.tellUnconfirmedHandovers(now);
+    } catch {
+      // the next minute looks again
+    }
     const opened: StandstillCase[] = [];
     for (const anchor of [...this.anchors.values()]) {
       const shift = this.fleet.activeForDriver(anchor.driverDid);

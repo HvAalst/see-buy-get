@@ -80,3 +80,28 @@ describe('a notice’s link to a sheet', () => {
     expect(source('driver', 'app.tsx')).toMatch(/\{handOverOpen \? <HandOverSheet open actions=\{actions\}/);
   });
 });
+
+/*
+ * 2026-12-09 — AN OFFICE HAND-OVER NOT CONFIRMED AT THE MEETING OPENS THE VEHICLE (w4-console 1): the server's notice to the fleet
+ * office names the broken-down vehicle beside its screen (`?go=vehicles&vehicle=<id>`); the Fleet app goes to Vehicles and asks for
+ * that vehicle's upkeep sheet, which opens once the vehicle is listed, and the ask is let go. A link renamed on either side, an app
+ * that stops listening, or a screen that stops opening the sheet fails here.
+ */
+describe('a notice’s link to one vehicle, in the Fleet app', () => {
+  it('is a link the server sends, the vehicle beside its screen', () => {
+    expect(server).toContain('link: `/?go=vehicles&vehicle=${encodeURIComponent(p.vehicleId)}`');
+  });
+
+  it('the Fleet app listens for a vehicle: Vehicles, and that vehicle asked for', () => {
+    const app = source('fleet', 'app.tsx');
+    expect(app).toMatch(/onLaunch\('vehicle', \(vehicleId\) => \{\s*actions\.go\('vehicles'\);\s*setCareAsk\(\{ vehicleId, at: Date\.now\(\) \}\);/);
+    expect(app).toContain('<VehiclesScreen state={state} actions={actions} sbg={sbg} careAsk={careAsk} onCareShown={onCareShown} />');
+    expect(app).toContain('careAsk={careAsk} onCareShown={() => setCareAsk(null)}');
+  });
+
+  it('Vehicles opens the upkeep sheet of the vehicle asked for once it is listed, and lets the ask go', () => {
+    expect(source('fleet', 'screens', 'VehiclesScreen.tsx')).toMatch(
+      /if \(careAsk == null\) return;\s*const asked = state\.vehicles\.find\(\(v\) => v\.vehicleId === careAsk\.vehicleId\)[^;]*;\s*if \(!asked\) return;\s*setCareFor\(asked\);\s*onCareShown\?\.\(\);/,
+    );
+  });
+});

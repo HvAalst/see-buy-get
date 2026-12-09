@@ -57,9 +57,16 @@ export function OpenBreakdown({ care, api, act, busy, office = true }: { care: V
           <span class="row__s">{whereWords(open, t)}</span>
           <span class="row__s">{open.aboard.length ? t('fleet.brk.aboard', { n: open.aboard.length, list: open.aboard.map((l) => l.label).join(', ') }) : t('fleet.brk.nothingAboard')}</span>
           {open.held.length ? <span class="row__s row__s--warn">{t('fleet.brk.held', { n: open.held.length, codes: open.held.join(', ') })}</span> : null}
-          {open.handovers.map((h) => (
+          {open.handovers.map((h, i) => (
             <span key={h.at} class="row__s">
               {t(h.proof === 'pass' ? 'fleet.brk.handedByPass' : 'fleet.brk.handedByOffice', { who: h.toDriverName, plate: h.toPlate, when: formatDate(h.at, { dateStyle: 'medium', timeStyle: 'short' }), by: h.by, loads: h.loads.join(', ') })}
+              {/* 2026-12-09 — loads the office moved: whether the badge was read when the two drivers met (F7, w4-console 1), in words.
+                  The meeting is kept for the latest office hand-over only: an earlier one says nothing of it. */}
+              {h.badgeReadAt
+                ? ` · ${t('fleet.brk.badgeRead', { when: formatDate(h.badgeReadAt, { dateStyle: 'medium', timeStyle: 'short' }) })}`
+                : h.proof === 'office' && !open.handovers.slice(i + 1).some((x) => x.proof === 'office')
+                  ? ` · ${t('fleet.brk.badgeNotRead', { who: h.toDriverName })}`
+                  : null}
             </span>
           ))}
           {open.stillAboard.length && open.handovers.length ? <span class="row__s row__s--warn">{t('fleet.brk.stillAboard', { list: open.stillAboard.join(', ') })}</span> : null}

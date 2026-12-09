@@ -3,7 +3,8 @@ import { EarningsScreen } from './screens/EarningsScreen';
 import { recordContractFor } from './contractAsk';
 import { AgreementGate } from '../../shared/documents/Agreement';
 import { useRegisterSW } from 'virtual:pwa-register/preact';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
+import { onLaunch } from '../../shared/launch';
 import { ConnectivityNote, BottomNav, Button, Checklist, Icon, NotificationBell, Pill, TopBar, type NavItem } from '../../shared/ui';
 import { AccountMenu } from '../../shared/account/AccountMenu';
 import { useAccount } from '../../shared/account/useAccount';
@@ -62,6 +63,17 @@ export function App() {
     // A dispatch opened from the icon is opened as a shift row opens it: with its drivers fetched, for whoever was last chosen.
     open: (to) => (to === 'dispatch' ? actions.openDispatch() : actions.go(to)),
   });
+  // 2026-12-09 — ONE VEHICLE FROM A NOTICE (w4-console 1): `?vehicle=<id>` — an office hand-over not confirmed at the meeting —
+  // opens Vehicles and that vehicle's upkeep sheet, where the hand-over is: one tap from the bell, or from the phone's notification.
+  const [careAsk, setCareAsk] = useState<{ vehicleId: string; at: number } | null>(null);
+  useEffect(
+    () =>
+      onLaunch('vehicle', (vehicleId) => {
+        actions.go('vehicles');
+        setCareAsk({ vehicleId, at: Date.now() });
+      }),
+    [],
+  );
 
   if (state.phase === 'outdated') return <UpdateGate />;
   if (state.phase === 'boot') return <Boot />;
@@ -156,7 +168,7 @@ export function App() {
           {state.screen === 'orders' ? (
             <OrdersScreen sbg={sbg} managerDid={state.manager?.did} who={state.manager?.did} onWide={setWide} />
           ) : (
-            <ScreenRouter screen={state.screen} state={state} actions={actions} archive={archive} destination={destination} sbg={sbg} />
+            <ScreenRouter screen={state.screen} state={state} actions={actions} archive={archive} destination={destination} sbg={sbg} careAsk={careAsk} onCareShown={() => setCareAsk(null)} />
           )}
         </NavScreen>
       </main>
@@ -170,7 +182,7 @@ export function App() {
   );
 }
 
-function ScreenRouter({ screen, state, actions, archive, destination, sbg }: { screen: Screen; state: FleetState; actions: FleetActions; archive: ArchiveApiState; destination: DestinationApiState; sbg: SbgClient | null }) {
+function ScreenRouter({ screen, state, actions, archive, destination, sbg, careAsk, onCareShown }: { screen: Screen; state: FleetState; actions: FleetActions; archive: ArchiveApiState; destination: DestinationApiState; sbg: SbgClient | null; careAsk: { vehicleId: string; at: number } | null; onCareShown: () => void }) {
   switch (screen) {
     case 'notes':
       return (
@@ -179,7 +191,7 @@ function ScreenRouter({ screen, state, actions, archive, destination, sbg }: { s
         </div>
       );
     case 'vehicles':
-      return <VehiclesScreen state={state} actions={actions} sbg={sbg} />;
+      return <VehiclesScreen state={state} actions={actions} sbg={sbg} careAsk={careAsk} onCareShown={onCareShown} />;
     case 'sites':
       return <SitesScreen state={state} sbg={sbg} />;
     case 'drivers':

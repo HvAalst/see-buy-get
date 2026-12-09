@@ -60,7 +60,8 @@ const rowOf = (made: VNode[]) =>
 /** The places an app opens from a link, as its screens and layers listen for them (shared/launch.ts). */
 const APP_LISTENS: Record<string, LinkKind[]> = {
   driver: ['go', 'offer', 'chat'],
-  fleet: ['go', 'chat'],
+  // 2026-12-09 — and one vehicle's upkeep sheet (`?vehicle=`, apps/fleet/app.tsx; w4-console 1).
+  fleet: ['go', 'chat', 'vehicle'],
   agent: ['go', 'chat', 'load', 'run'],
   vendor: ['go', 'chat', 'load'],
   send: ['go', 'parcel', 'chat'],
@@ -103,6 +104,16 @@ describe('a notice in the bell: one tap opens where it leads', () => {
     expect(closed).toBe(1);
     expect(toggled).toEqual([]);
     expect(got).toEqual([['go', 'runs']]);
+  });
+
+  it('an office hand-over not confirmed at the meeting: one tap in the Fleet app opens that vehicle, never only its screen (w4-console 1)', () => {
+    const got = asApp('fleet');
+    const read: string[] = [];
+    const { html, made } = row({ item: notice({ kind: 'vehicle_breakdown', title: 'Amos K. has not yet confirmed handing the loads to Baraka O.', link: '/?go=vehicles&vehicle=veh_1', data: { breakdownId: 'brk_1', vehicleId: 'veh_1' } }), onRead: () => read.push('n-1') });
+    expect(html).toContain(`<span class="nitem__go">${t('notify.open')}`);
+    rowOf(made).props.onClick();
+    expect(read).toEqual(['n-1']);
+    expect(got).toEqual([['vehicle', 'veh_1']]);
   });
 
   it('a notice with nowhere to go opens in full on a tap, and is marked read — it goes nowhere', () => {
@@ -285,6 +296,8 @@ describe('what each kind of notice offers, in the app that reads it', () => {
     ['driver_pass', '/?go=people', 'agent', 'notify.open'],
     ['driver_pass', '/?go=people', 'mdp', 'notify.open'],
     ['vehicle_breakdown', '/?go=loads', 'driver', 'notify.open'],
+    // 2026-12-09 — an office hand-over not confirmed at the meeting (w4-console 1): the broken-down vehicle's upkeep, in the Fleet app.
+    ['vehicle_breakdown', '/?go=vehicles&vehicle=veh_1', 'fleet', 'notify.open', { breakdownId: 'brk_1', vehicleId: 'veh_1' }],
     ['vehicle_breakdown', '/?go=earnings', 'driver', 'notify.open'],
     ['papers_due', '/?go=home', 'driver', 'notify.open'],
     ['papers_lapsed', '/?go=home', 'driver', 'notify.open'],
