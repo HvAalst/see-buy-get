@@ -338,6 +338,7 @@ export const AM_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   // 2026-12-09 — a hub’s wall screen paired once, and its bags’ tags in one read (weakness A2)
   'refuse.wallScreen.sayItsName': 'ይህ የትኛው ማያ እንደሆነ ወለሉ በሚያውቀው ስም ይናገሩ — ለምሳሌ “የመጫኛ በር ግድግዳ”።',
   'refuse.wallScreen.full': 'ይህ ማዕከል {most} የግድግዳ ማያዎች ተጣምረውለታል፤ ከዚህ በላይ አይቻልም። መጀመሪያ አንዱን ያስወግዱ።',
+  'refuse.wallScreen.over': 'ይህ ማዕከል {paired} የግድግዳ ማያዎች ተጣምረውለታል፤ ይህም ደረጃው አሁን ከሚፈቅደው {most} ይበልጣል። መሥራታቸውን ይቀጥላሉ፤ ነገር ግን ሌላ የሚጣመረው ከ{most} ያነሱ ሲቀሩ ብቻ ነው።',
   'refuse.wallScreen.codeWrong': 'ያ የማጣመሪያ ኮድ ማዕከሉ የሰጠው አይደለም፣ ወይም ከአሥር ደቂቃ በኋላ ጊዜው አልፏል፣ ወይም ቀድሞ ጥቅም ላይ ውሏል። በማዕከል መተግበሪያው ላይ አዲስ ኮድ ይጠይቁ።',
   'refuse.wallScreen.keyGone': 'ይህ ማያ ከማዕከሉ የግድግዳ ማያዎች ተወግዷል። ከማዕከል መተግበሪያው በሚገኝ አዲስ ኮድ እንደገና ያጣምሩት።',
   'refuse.wallScreen.notFound': 'በዚህ ማዕከል እንደዚህ ያለ የግድግዳ ማያ የለም።',

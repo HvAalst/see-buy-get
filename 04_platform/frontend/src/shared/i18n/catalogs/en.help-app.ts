@@ -1796,7 +1796,7 @@ export const enHelpApp = {
   'help.hub-wall-screen.step3': 'Type the code there and tap “Pair this screen”. A screen with a camera can scan the square code instead. The code works once, for ten minutes.',
   'help.hub-wall-screen.step4': 'The board shows by itself and reads again as the floor changes. Nobody signs in on that screen, and nothing can be done from it.',
   'help.hub-wall-screen.step5': 'To take a screen off, tap “Take off” beside its name in “Wall screens”, then “Take it off”. Its board goes dark at once; to show it again, pair it with a new code.',
-  'help.hub-wall-screen.note1': 'A hub has at most five wall screens. “Wall screens” lists who paired each one and when, and who took one off.',
+  'help.hub-wall-screen.note1': 'A hub has at most five wall screens; a sort centre, twenty. A hub that is no longer a sort centre keeps every screen it has, but pairs another only once fewer than five are left. “Wall screens” lists who paired each one and when, and who took one off.',
   'help.hub-wall-screen.note2': 'Pair only the screen on the wall. A phone that opens the square code’s link becomes a wall screen itself: take it off in “Wall screens”.',
   'help.hub-wall-screen.note3': 'When the hub is closed, the screen says so and shows nothing else.',
 };

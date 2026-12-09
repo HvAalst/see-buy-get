@@ -26,6 +26,7 @@ import {
   groupFlags,
   hubLevelLine,
   hubSpaceLine,
+  hubWallScreensLine,
   parcelStatusWord,
   ratingLabel,
   slotsLabel,
@@ -440,6 +441,8 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
                     {hubSpaceLine(hub.space, t) ? ` · ${hubSpaceLine(hub.space, t)}` : ''}
                     {/* 2026-12-08 — its level and bag size (hub plan part 3). */}
                     {hubLevelLine(hub.level, t) ? ` · ${hubLevelLine(hub.level, t)}` : ''}
+                    {/* 2026-12-09 — how many wall screens it has paired: the number only (the owner: "just the number"). */}
+                    {hubWallScreensLine(hub.wallScreens, t) ? ` · ${hubWallScreensLine(hub.wallScreens, t)}` : ''}
                     {hub.gln ? <> · <Abbreviated text={t('tower.network.gln', { gln: hub.gln })} /></> : null}
                     {hub.counter && !hub.counter.stoppedAt ? ` · ${t('tower.network.handsOut')}` : ''}
                     {/* 2026-11-11 — a hub down (ISO 28000 gap 12): said in red, with why. */}

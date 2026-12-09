@@ -3687,6 +3687,7 @@ export const words: Record<string, string> = {
   "tower.network.level.standard": "መደበኛ ማዕከል",
   "tower.network.level.sort_centre": "የመለያ ማዕከል",
   "tower.network.bigBags": "የ{units} ከረጢቶች",
+  "tower.network.wallScreens": "{n, plural, one {# የግድግዳ ስክሪን} other {# የግድግዳ ስክሪኖች}}",
   "tower.changes.what.pricingMode": "ጥቅሎች እንዴት ዋጋ እንደሚወጣላቸው",
   "tower.changes.what.businessRates": "የላኪዎች የራሳቸው ዋጋ",
   "tower.density.lede": "እያንዳንዱ ዞን ሱቆቹ ከማዕከል ባላቸው ርቀት፣ በቡድኑ መሠረት፣ ወይም በጥቅሎቹ፤ ማዕከላቱ፣ በመካከላቸው ያሉ መንገዶች እና ምን ያህል እንደሚሞሉ፤ ካርታው የሚያቀርበውም፣ እያንዳንዱ ከምክንያቱ ጋር። ያቀርባል፤ እርስዎ ይወስናሉ። ማዕከልን በጭራሽ አያጸድቅም፣ አያንቀሳቅስም ወይም አይዘጋም።",

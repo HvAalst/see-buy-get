@@ -13,7 +13,11 @@ import { LiveSaid, LiveService, LiveTopic } from './live.service';
 import { SbgController } from './pudo.controller';
 import { ShopStaffController } from './shop-staff.controller';
 import { StoreDeveloperController } from './store-developer.controller';
-import { MOST_WALL_SCREENS, WALL_CODE_MS, WallScreenService, wallCodeOf } from './wall-screen.service';
+import { WALL_CODE_MS, WallScreenService, wallCodeOf } from './wall-screen.service';
+import { HUB_MOST_WALL_SCREENS, type HubLevel } from './hub-level';
+
+/** A thin hub's most (five): the stand-in hubs start thin. */
+const MOST_WALL_SCREENS = HUB_MOST_WALL_SCREENS.thin;
 import { WallScreenController } from './wall-screen.controller';
 import { GlosError } from '../../foundation/http/glos-error';
 
@@ -29,12 +33,15 @@ const hubs = [
   { mdpId: 'mdp_thika', did: THIKA, name: 'Thika Hub' },
 ];
 
-function standIns(opts: { closed?: boolean } = {}) {
+function standIns(opts: { closed?: boolean; level?: HubLevel } = {}) {
   const minted: Array<Record<string, unknown>> = [];
   const revoked: string[] = [];
   const dropped: Array<[string, string]> = [];
+  // 2026-12-09 — each hub's level, as MdpService works it out; a test moves it up or down.
+  const levels: Record<string, HubLevel> = { mdp_juja: opts.level ?? 'thin', mdp_thika: 'thin' };
   const mdps = {
     list: () => hubs,
+    levelOf: (mdpId: string) => ({ mdpId, level: levels[mdpId] }),
     isApproved: () => !opts.closed,
     notOpenYet: () => false,
     isDown: () => false,
@@ -63,7 +70,7 @@ function standIns(opts: { closed?: boolean } = {}) {
   const told: Array<[string, string[]]> = [];
   const live = { dropWall: (hub: string, id: string) => dropped.push([hub, id]), toHub: (hub: string, kinds: string[]) => told.push([hub, [...kinds]]) };
   const service = new WallScreenService(mdps as never, auth as never, totes as never, parcels as never, attention as never, live as never);
-  return { service, minted, revoked, dropped, told };
+  return { service, minted, revoked, dropped, told, levels };
 }
 
 const wallActor = (screenId: string, did = JUJA): IntrospectionResult => ({ active: true, role: 'mdp', did, revocationKey: `${WALL_SCREEN_KEY_PREFIX}${screenId}` });
@@ -72,6 +79,15 @@ const codeOf = (fn: () => unknown): string | undefined => {
     fn();
   } catch (e) {
     return (e as GlosError).code ?? (e as Error).message;
+  }
+  return undefined;
+};
+/** The words a refusal is said in (its English). */
+const messageOf = (fn: () => unknown): string | undefined => {
+  try {
+    fn();
+  } catch (e) {
+    return (e as Error).message;
   }
   return undefined;
 };
@@ -124,6 +140,64 @@ describe('a hub’s wall screen, paired once', () => {
     expect(service.pair(THIKA, 'Thika wall', 'the owner').code).toHaveLength(8);
     service.remove(JUJA, keys[0].screenId, 'Achieng');
     expect(service.pair(JUJA, 'Wall 6', 'the owner').code).toHaveLength(8);
+  });
+
+  /*
+   * 2026-12-09 — THE MOST BY THE HUB'S LEVEL (the owner, on a sort centre having more than five: "They may have"). One number per
+   * level, in hub-level.ts; the list, the refusal at "Get a code" and the refusal when the code is typed all read the level's.
+   */
+  it('the most is the level’s: five for a small or a standard hub, twenty for a sort centre — one number per level, in one place', () => {
+    expect(HUB_MOST_WALL_SCREENS).toEqual({ thin: 5, standard: 5, sort_centre: 20 });
+    for (const [level, most] of [['thin', 5], ['standard', 5], ['sort_centre', 20]] as Array<[HubLevel, number]>) {
+      const { service } = standIns({ level });
+      expect([level, service.list(JUJA).most]).toEqual([level, most]);
+      for (let i = 0; i < most; i++) service.claim(service.pair(JUJA, `Wall ${i + 1}`, 'the owner').code);
+      expect([level, service.countOf(JUJA)]).toEqual([level, most]);
+      // One more is refused, said with the level's number — at "Get a code", and for a code asked for earlier when it is typed.
+      const said = messageOf(() => service.pair(JUJA, 'One more', 'the owner'));
+      expect([level, said]).toEqual([level, `This hub has ${most} wall screens paired, the most it can have. Take one off first.`]);
+      expect(service.list(JUJA)).toMatchObject({ paired: most, most });
+    }
+    // A code asked for at a sort centre with nineteen paired: the twentieth is paired, a code asked beside it is refused.
+    const { service } = standIns({ level: 'sort_centre' });
+    for (let i = 0; i < 19; i++) service.claim(service.pair(JUJA, `W${i}`, 'the owner').code);
+    const a = service.pair(JUJA, 'Twentieth', 'the owner');
+    const b = service.pair(JUJA, 'Twenty-first', 'the owner');
+    service.claim(a.code);
+    expect(codeOf(() => service.claim(b.code))).toBe('INVALID_STATE');
+    expect(service.countOf(JUJA)).toBe(20);
+  });
+
+  it('a level lowered below the screens a hub has: every screen kept and working, none paired more until fewer than the new most', () => {
+    const { service, levels } = standIns({ level: 'sort_centre' });
+    const screens = Array.from({ length: 7 }, (_, i) => service.claim(service.pair(JUJA, `Wall ${i + 1}`, 'the owner').code));
+    const early = service.pair(JUJA, 'Asked before', 'the owner');
+    levels.mdp_juja = 'standard';
+    // Kept: all seven listed as paired, each still opening its board; the list says seven of five.
+    expect(service.list(JUJA)).toMatchObject({ paired: 7, most: 5 });
+    expect(service.countOf(JUJA)).toBe(7);
+    for (const s of screens) expect(service.board(wallActor(s.screenId)).closed).toBe(false);
+    // None more: at "Get a code" and when a code asked for before is typed, said with both numbers.
+    expect(messageOf(() => service.pair(JUJA, 'Eighth', 'the owner'))).toBe('This hub has 7 wall screens paired, more than the 5 its level allows now. They keep working, but another is paired only once fewer than 5 are left.');
+    expect(codeOf(() => service.claim(early.code))).toBe('INVALID_STATE');
+    // Two taken off: five left, the most — still none. A third: four, and one may be paired.
+    service.remove(JUJA, screens[0].screenId, 'the owner');
+    service.remove(JUJA, screens[1].screenId, 'the owner');
+    expect(messageOf(() => service.pair(JUJA, 'Eighth', 'the owner'))).toBe('This hub has 5 wall screens paired, the most it can have. Take one off first.');
+    service.remove(JUJA, screens[2].screenId, 'the owner');
+    expect(service.pair(JUJA, 'Eighth', 'the owner').code).toHaveLength(8);
+  });
+
+  it('staff are given the number only: how many are paired now, nothing of a screen', () => {
+    const { service } = standIns();
+    expect(service.countOf(JUJA)).toBe(0);
+    const dock = service.claim(service.pair(JUJA, 'Dock wall', 'Achieng').code);
+    service.claim(service.pair(JUJA, 'Gate wall', 'the owner').code);
+    service.remove(JUJA, dock.screenId, 'the owner');
+    // One paired now; the one taken off is not counted; another hub has its own.
+    expect(service.countOf(JUJA)).toBe(1);
+    expect(service.countOf(THIKA)).toBe(0);
+    expect(typeof service.countOf(JUJA)).toBe('number');
   });
 
   it('taken off: its key, its sign-in and its live view end at once, and it stays in the history with who took it off', () => {

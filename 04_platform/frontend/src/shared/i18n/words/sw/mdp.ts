@@ -1059,6 +1059,7 @@ export const words: Record<string, string> = {
   "mdp.wallScreens.byOwner": "mmiliki",
   "mdp.wallScreens.pair": "Unganisha skrini ya ukutani",
   "mdp.wallScreens.full": "Kituo hiki kina skrini {most} za ukutani, idadi ya juu kabisa. Ondoa moja ili kuunganisha nyingine.",
+  "mdp.wallScreens.over": "Kituo hiki kina skrini {paired} za ukutani; kwa kiwango chake sasa kinaruhusiwa {most}. Zote zinaendelea kufanya kazi. Ili kuunganisha nyingine, ondoa skrini hadi zibaki chini ya {most}.",
   "mdp.wallScreens.history": "Zilizoondolewa",
   "mdp.wallScreens.remove": "Ondoa",
   "mdp.wallScreens.removeAria": "Ondoa skrini ya ukutani {name}",

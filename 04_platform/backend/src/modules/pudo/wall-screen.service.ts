@@ -5,6 +5,7 @@ import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { WALL_SCREEN_KEY_PREFIX, wallScreenIdOf } from '../../foundation/auth/for-the-wall';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { HubAttentionService } from './hub-attention.service';
+import { HUB_MOST_WALL_SCREENS } from './hub-level';
 import { LiveService } from './live.service';
 import { MdpService } from './mdp.service';
 import { ParcelService } from './parcel.service';
@@ -38,8 +39,6 @@ interface WallPairCode {
   screenId?: string;
 }
 
-/** The most wall screens one hub has paired at once (the owner's "go ahead": five). */
-export const MOST_WALL_SCREENS = 5;
 /** How long a pairing code works. */
 export const WALL_CODE_MS = 10 * 60_000;
 /** Eight of these: nothing that reads as another (no 0/O, 1/I/L) — as a new phone's pairing code is. */
@@ -58,7 +57,7 @@ const ON_FLOOR = new Set(['filling', 'available', 'claimed']);
  *   fingerprint — that it exchanges for a session as the hub which the guard lets through the wall board's doors and no other
  *   (foundation/auth/for-the-wall.ts);
  * - the owner and supervisors see the hub's wall screens, by the name typed when pairing, and take one off: its key, its session
- *   and its live view end at once. At most five at once; every one paired is kept, with who paired it and who took it off.
+ *   and its live view end at once. At most five at once (2026-12-09: twenty at a sort centre, by its level); every one paired is kept, with who paired it and who took it off.
  * A hub that is not approved, or down, shows its wall screens that it is closed, and nothing else.
  */
 @Injectable()
@@ -81,15 +80,39 @@ export class WallScreenService {
     const all = this.screensAt.of(hubDid).filter((s) => s.hubDid === hubDid);
     const paired = all.filter((s) => !s.removedAt).sort((a, b) => b.pairedAt.localeCompare(a.pairedAt));
     const off = all.filter((s) => s.removedAt).sort((a, b) => (b.removedAt ?? '').localeCompare(a.removedAt ?? ''));
-    return { items: [...paired, ...off].map(viewOf), paired: paired.length, most: MOST_WALL_SCREENS };
+    return { items: [...paired, ...off].map(viewOf), paired: paired.length, most: this.mostAt(this.hubOf(hubDid)) };
   }
 
-  /** A one-time code to pair a screen under a name: refused where the hub has five paired already. */
+  /**
+   * 2026-12-09 — HOW MANY WALL SCREENS A HUB HAS PAIRED NOW, AND NOTHING ELSE (the owner: SeeBuyGet staff see "just the number"):
+   * no name, no history, no code. Staff read it on the hub's row of their list of hubs.
+   */
+  countOf(hubDid: string): number {
+    return this.pairedAt(hubDid);
+  }
+
+  /** 2026-12-09 — the most wall screens this hub may have paired at once, at its level now (hub-level.ts HUB_MOST_WALL_SCREENS). */
+  mostAt(hub: Mdp): number {
+    return HUB_MOST_WALL_SCREENS[this.mdps.levelOf(hub.mdpId).level];
+  }
+
+  /**
+   * Refused once the hub has as many paired as its level allows. 2026-12-09 — a hub whose level dropped below the screens it has
+   * keeps them all, and is told so: it pairs no more until fewer than its new most are left.
+   */
+  private assertRoom(hub: Mdp): void {
+    const paired = this.pairedAt(hub.did);
+    const most = this.mostAt(hub);
+    if (paired > most) throw refused('INVALID_STATE', said('refuse.wallScreen.over', { paired, most }));
+    if (paired >= most) throw refused('INVALID_STATE', said('refuse.wallScreen.full', { most }));
+  }
+
+  /** A one-time code to pair a screen under a name: refused where the hub has as many paired as its level allows. */
   pair(hubDid: string, name: string, by: string, now: number = Date.now()): WallPairCodeView {
-    this.hubOf(hubDid);
+    const hub = this.hubOf(hubDid);
     const named = (name ?? '').trim().replace(/\s+/g, ' ').slice(0, 40);
     if (named.length < 2) throw refused('FIELD_REQUIRED', said('refuse.wallScreen.sayItsName'), { field: 'name' });
-    if (this.pairedAt(hubDid) >= MOST_WALL_SCREENS) throw refused('INVALID_STATE', said('refuse.wallScreen.full', { most: MOST_WALL_SCREENS }));
+    this.assertRoom(hub);
     let code = '';
     do {
       code = '';
@@ -110,7 +133,7 @@ export class WallScreenService {
     const asked = code.length === 8 ? this.codes.get(key) : undefined;
     if (!asked || asked.usedAt || Date.parse(asked.expiresAt) <= now) throw refused('FORBIDDEN', said('refuse.wallScreen.codeWrong'));
     const hub = this.hubOf(asked.hubDid);
-    if (this.pairedAt(asked.hubDid) >= MOST_WALL_SCREENS) throw refused('INVALID_STATE', said('refuse.wallScreen.full', { most: MOST_WALL_SCREENS }));
+    this.assertRoom(hub);
     const secret = randomBytes(32).toString('base64url');
     const screen: WallScreen = { screenId: `wsc_${randomBytes(8).toString('hex')}`, hubDid: asked.hubDid, name: asked.name, keyHash: fingerprint(secret), pairedAt: new Date(now).toISOString(), pairedBy: asked.by };
     this.screens.set(screen.screenId, screen);

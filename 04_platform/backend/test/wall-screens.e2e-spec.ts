@@ -10,6 +10,7 @@ import { FOR_THE_WALL_KEY, WALL_ONLY } from '../src/foundation/auth/for-the-wall
 import { IS_PUBLIC_KEY } from '../src/foundation/auth/public.decorator';
 import { LiveService } from '../src/modules/pudo/live.service';
 import { MdpService } from '../src/modules/pudo/mdp.service';
+import { WallScreenService } from '../src/modules/pudo/wall-screen.service';
 import { declared } from './declared';
 import { AGREED } from './agreed';
 
@@ -43,8 +44,8 @@ describe('a hub’s wall screen, paired once, over the wire', () => {
     await app?.close();
   });
 
-  async function aHub(name: string): Promise<{ did: string; mdpId: string; name: string; owner: Record<string, string> }> {
-    const hub = (await http().post('/v1/sbg/mdps').set(operator).send({ name: `${name} ${digits()}`, zones: [`ZW${digits()}`], location: { lat: -1.25, lng: 36.9 } }).expect(201)).body;
+  async function aHub(name: string, where: { country?: string; location?: { lat: number; lng: number } } = {}): Promise<{ did: string; mdpId: string; name: string; owner: Record<string, string> }> {
+    const hub = (await http().post('/v1/sbg/mdps').set(operator).send({ name: `${name} ${digits()}`, zones: [`ZW${digits()}`], location: where.location ?? { lat: -1.25, lng: 36.9 }, ...(where.country ? { country: where.country } : {}) }).expect(201)).body;
     declared(app, 'hub', hub.did);
     const owner = bearer((await http().post('/v1/auth/token').send({ role: 'mdp', did: hub.did }).expect(201)).body.access_token);
     return { did: hub.did, mdpId: hub.mdpId, name: hub.name, owner };
@@ -172,6 +173,71 @@ describe('a hub’s wall screen, paired once, over the wire', () => {
     app.get(MdpService).markDown(hub.mdpId, { reason: 'power', until: new Date(Date.now() + 86_400_000).toISOString() }, { name: 'the owner', role: 'hub' });
     const wall = bearer((await http().post('/v1/sbg/wall-screens/session').send({ key: keys[0] }).expect(201)).body.token.access_token);
     expect((await http().get('/v1/sbg/wall-screens/board').set(wall).expect(200)).body).toEqual({ mdpId: hub.mdpId, hubName: hub.name, screenName: 'Wall 1', closed: true });
+  });
+
+  /** 2026-12-09 — the most by the hub's level (the owner: a sort centre "may have" more): twenty there; lowered, it keeps them all. */
+  it('a sort centre pairs more than five; lowered again, it keeps every screen and pairs no more', async () => {
+    const hub = await aHub('Centre Wall Hub');
+    const pair = (name: string) => http().post('/v1/sbg/hub/wall-screens').set(hub.owner).send({ name });
+    await http().put(`/v1/sbg/mdps/${hub.mdpId}/level`).set(hub.owner).send({ doors: 2, bagUnits: 10 }).expect(200);
+    const keys: string[] = [];
+    // Typed on the screen as the pair door does it (that door is counted per address: the first test walks it).
+    for (let i = 1; i <= 7; i++) keys.push(app.get(WallScreenService).claim((await pair(`Wall ${i}`).expect(201)).body.code).key);
+    expect((await http().get('/v1/sbg/hub/wall-screens').set(hub.owner).expect(200)).body).toMatchObject({ paired: 7, most: 20 });
+    // One door again: no longer a sort centre. Seven kept and still opening the board; seven of five, and none more.
+    await http().put(`/v1/sbg/mdps/${hub.mdpId}/level`).set(hub.owner).send({ doors: 1, bagUnits: 10 }).expect(200);
+    expect((await http().get('/v1/sbg/hub/wall-screens').set(hub.owner).expect(200)).body).toMatchObject({ paired: 7, most: 5 });
+    expect((await pair('Wall 8').expect(400)).body.detail).toMatch(/7 wall screens paired, more than the 5 its level allows now/);
+    for (const key of keys) await http().post('/v1/sbg/wall-screens/session').send({ key }).expect(201);
+  });
+
+  /**
+   * 2026-12-09 — SEEBUYGET STAFF SEE HOW MANY WALL SCREENS A HUB HAS (the owner: "just the number"): on the hub's row of their list
+   * of hubs, the number paired now — never a screen's name, who paired it, its history or its code — and only of the hubs in the
+   * countries they work in. They still neither pair nor read the hub's own list (the first test).
+   */
+  it('staff see how many wall screens a hub has paired — the number only, of hubs in their own countries', async () => {
+    const tag = digits();
+    const ke = await aHub('Count Hub', { country: 'KE', location: { lat: -1.25, lng: 36.9 } });
+    const ug = await aHub('Busia Count Hub', { country: 'UG', location: { lat: 0.4608, lng: 34.0922 } });
+    const pairAt = async (hub: { owner: Record<string, string> }, name: string) => {
+      const { code } = (await http().post('/v1/sbg/hub/wall-screens').set(hub.owner).send({ name }).expect(201)).body;
+      return app.get(WallScreenService).claim(code);
+    };
+    const dock = await pairAt(ke, `Dock wall ${tag}`);
+    await pairAt(ke, `Gate wall ${tag}`);
+    await pairAt(ug, `Busia wall ${tag}`);
+    await http().post(`/v1/sbg/hub/wall-screens/${dock.screenId}/remove`).set(ke.owner).expect(201);
+    type Row = { mdpId: string; country?: string; wallScreens?: unknown };
+    const rowOf = (rows: Row[], mdpId: string) => rows.find((r) => r.mdpId === mdpId);
+
+    // Staff of every country: each hub's number paired now — the one taken off is not counted.
+    const all = (await http().get('/v1/sbg/mdps').set(operator).expect(200)).body as Row[];
+    expect([rowOf(all, ke.mdpId)?.wallScreens, rowOf(all, ug.mdpId)?.wallScreens]).toEqual([1, 1]);
+    // The number only: nothing of a screen on the row.
+    expect(JSON.stringify([rowOf(all, ke.mdpId), rowOf(all, ug.mdpId)])).not.toMatch(new RegExp(`wall ${tag}|wsc_|Achieng|the owner`));
+    // The hub's own row carries no count: its people read their own list in Hub settings.
+    expect(rowOf((await http().get('/v1/sbg/mdps').set(ke.owner).expect(200)).body as Row[], ke.mdpId)).not.toHaveProperty('wallScreens');
+
+    // One who works in Uganda only: Uganda's hub with its number, Kenya's hub not at all.
+    const ALL = ['support', 'vetting', 'money', 'admin', 'languages'];
+    const person = (name: string, countries: string[]) => ({ email: `${name}-${tag}@sbg.test`, name: `${name} ${tag}`, roles: ALL, countries });
+    const signIn = async (email: string, password: string) => (await http().post('/v1/sbg/operators/login').send({ email, password }).expect(201)).body.token.access_token as string;
+    const first = person('wallfirst', ['*']);
+    const made = (await http().post('/v1/sbg/operators').set(operator).send(first).expect(201)).body;
+    const firstToken = await signIn(first.email, made.temporaryPassword);
+    const join = async (who: ReturnType<typeof person>, approver: Record<string, string>) => {
+      const asked = (await http().post('/v1/sbg/operators/proposals').set(bearer(firstToken)).send(who).expect(201)).body;
+      const invited = (await http().post(`/v1/sbg/operators/proposals/${asked.proposalId}/approve`).set(approver).expect(201)).body;
+      await http().post('/v1/sbg/operators/welcome').send({ token: String(invited.link).split('#welcome=')[1], password: `${who.email}-pw-9` }).expect(201);
+      return signIn(who.email, `${who.email}-pw-9`);
+    };
+    const second = await join(person('wallsecond', ['*']), operator);
+    const zara = await join(person('wallzara', ['UG']), bearer(second));
+    const hers = (await http().get('/v1/sbg/mdps').set(bearer(zara)).expect(200)).body as Row[];
+    expect(rowOf(hers, ug.mdpId)?.wallScreens).toBe(1);
+    expect(rowOf(hers, ke.mdpId)).toBeUndefined();
+    expect(hers.every((r) => r.country === 'UG')).toBe(true);
   });
 
   it('somebody taken out of a hub: their live view is closed by the server, the hub’s others stay open', async () => {

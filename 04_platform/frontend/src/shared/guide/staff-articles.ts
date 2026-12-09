@@ -443,6 +443,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     notes: [
       "A search box appears from six rows, the arrows from twenty-one: a short list reads as it always did.",
       "The hubs under Network are read the same way, twenty at a time; each hub’s card shows the bags being filled there and how many stand free.",
+      "Each hub’s card also says how many wall screens it has paired now, for example 2 wall screens: the number only. Which screens they are, who paired them and when is the hub’s own, in its Hub settings; staff neither pair nor take one off. A hub may have five; a sort centre, twenty. A hub whose level went down keeps the screens it has and pairs no more until fewer than its new most are left, so a card can show more than five.",
       "If a list says it could not be read just now, press “Try again”. It never means the list is empty.",
       "Above the hubs under Network, “State” shows the hubs that are working, down or full. A hub that is down and full is shown as down.",
       "Above the shops under Network, “State” shows the shops in one state only: offline, low float, locked and so on. Choose “Every state” to see all again. Tapping a pin on the map shows that shop whatever its state.",

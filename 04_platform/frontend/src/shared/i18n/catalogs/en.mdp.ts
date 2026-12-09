@@ -1104,6 +1104,7 @@ export const enMdp = {
   'mdp.wallScreens.byOwner': 'the owner',
   'mdp.wallScreens.pair': 'Pair a wall screen',
   'mdp.wallScreens.full': 'This hub has {most} wall screens, the most it can have. Take one off to pair another.',
+  'mdp.wallScreens.over': 'This hub has {paired} wall screens; at its level now it may have {most}. They all keep working. To pair another, take screens off until fewer than {most} are left.',
   'mdp.wallScreens.history': 'Taken off',
   'mdp.wallScreens.remove': 'Take off',
   'mdp.wallScreens.removeAria': 'Take the wall screen {name} off',

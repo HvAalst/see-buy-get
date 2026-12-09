@@ -102,6 +102,7 @@ import { namedStaff, staffOf } from './staff-of';
 import { SetupKeyMay, setupKeyOutsideSandbox } from '../../foundation/auth/setup-key';
 import { sameSigner, type Signer } from '../../foundation/entity/same-person';
 import { RenewedIdService } from './renewed-id.service';
+import { WallScreenService } from './wall-screen.service';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { AuthService } from '../../foundation/auth/auth.service';
 import { AgentService } from './agent.service';
@@ -487,6 +488,8 @@ export class SbgController {
     @Optional() private readonly transfers?: HubTransferService,
     // 2026-12-05 — a renewed card's number, read off a badge photo's ID by two members of staff.
     @Optional() private readonly renewedIds?: RenewedIdService,
+    // 2026-12-09 — how many wall screens a hub has paired, the number only, on staff's row of the hub (the owner: "just the number").
+    @Optional() private readonly wallScreens?: WallScreenService,
   ) {}
 
   /** The manifests, where this module holds them. A method, not a getter: the route audits walk every member. */
@@ -6798,7 +6801,7 @@ export class SbgController {
     return this.mdps.register(dto, { approvedBy: auditActor(actor) });
   }
 
-  /** Every hub: where it is and what it charges. The hub itself and network staff also read its number and its bag count. */
+  /** Every hub: where it is and what it charges. The hub itself and network staff also read its number and its bag count; staff, how many wall screens it has paired (the number only). */
   @SignedIn()
   @Get('mdps')
   @AtTheCounter()
@@ -6826,7 +6829,9 @@ export class SbgController {
         // free): the console read EVERY bag of the network to say this of the hubs it showed.
         const here = this.totes.list({ locationId: m.mdpId });
         const space = this.mdps.spaceOf(m, now);
-        const bags = actor?.role === 'operator' ? { bags: { filling: here.filter((b) => b.status === 'filling'), free: here.filter((b) => b.status === 'free').length }, state: hubStateOf(this.mdps.isDown(m, now), space) } : {};
+        // 2026-12-09 — and, for staff only, how many wall screens it has paired now: the number, never a screen's name, who paired
+        // it, its history or its code (the owner: "just the number"). Staff neither pair nor take off (wall-screen.controller.ts).
+        const bags = actor?.role === 'operator' ? { bags: { filling: here.filter((b) => b.status === 'filling'), free: here.filter((b) => b.status === 'free').length }, state: hubStateOf(this.mdps.isDown(m, now), space), wallScreens: this.wallScreens?.countOf(m.did) ?? 0 } : {};
         // 2026-12-08 — the hub's own row without a name of SeeBuyGet staff (hubFor; the staff-names sweep).
         return { ...this.hubFor(m, actor), currency, totes: here.length, ...bags, space, ...(priceZone ? { priceZone } : {}), ...this.glnOf('hub', m.mdpId), passOnFee: this.mdps.passOnFeeOf(m), feeCeiling: this.mdps.feeCeilingOf(m), toolsView: this.mdps.toolsOf(m), level: this.mdps.levelOf(m.mdpId) };
       }

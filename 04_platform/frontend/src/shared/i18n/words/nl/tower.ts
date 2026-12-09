@@ -3687,6 +3687,7 @@ export const words: Record<string, string> = {
   "tower.network.level.standard": "gewone hub",
   "tower.network.level.sort_centre": "sorteercentrum",
   "tower.network.bigBags": "zakken van {units}",
+  "tower.network.wallScreens": "{n, plural, one {# wandscherm} other {# wandschermen}}",
   "tower.changes.what.pricingMode": "Hoe pakketten geprijsd worden",
   "tower.changes.what.businessRates": "Eigen tarieven van verzenders",
   "tower.density.lede": "Elke zone naar hoe ver de winkels van een hub liggen, gemeten naar haar groep, of naar haar pakketten; de hubs, de wegen ertussen en hoe vol ze draaien; en wat de kaart voorstelt, elk met de reden. Hij stelt voor; jij beslist. Hij keurt nooit een hub goed, verplaatst of sluit er nooit een.",

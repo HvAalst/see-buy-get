@@ -262,6 +262,16 @@ export interface HubRow {
   space?: HubSpaceRow;
   /** 2026-12-08 — its level and bag size (backend HubLevelView, hub plan part 3); staff read it. */
   level?: { level: 'thin' | 'standard' | 'sort_centre'; bagUnits: number; bagUnitsMin: number };
+  /** 2026-12-09 — how many wall screens it has paired now: the number only, read by staff (the owner: "just the number"). */
+  wallScreens?: number;
+}
+
+/**
+ * 2026-12-09 — a hub's wall screens, as staff read them: how many are paired now, and nothing else — no screen's name, no history,
+ * nothing to pair or take off (the hub's own owner and supervisors do that, in the Hub app). Absent where the server said nothing.
+ */
+export function hubWallScreensLine(n: HubRow['wallScreens'], t: Translate): string | null {
+  return typeof n === 'number' && Number.isFinite(n) && n >= 0 ? t('tower.network.wallScreens', { n }) : null;
 }
 
 const LEVEL_WORD = { thin: 'tower.network.level.thin', standard: 'tower.network.level.standard', sort_centre: 'tower.network.level.sort_centre' } as const;

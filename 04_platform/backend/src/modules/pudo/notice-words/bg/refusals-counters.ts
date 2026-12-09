@@ -338,6 +338,7 @@ export const BG_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   // 2026-12-09 — a hub’s wall screen paired once, and its bags’ tags in one read (weakness A2)
   'refuse.wallScreen.sayItsName': 'Кажете кой екран е това, както го знае залата — например „Стената при рампата“.',
   'refuse.wallScreen.full': 'Този хъб има {most} сдвоени стенни екрана — най-многото, което може. Първо махнете един.',
+  'refuse.wallScreen.over': 'Този хъб има {paired} сдвоени стенни екрана — повече от {most}, колкото нивото му позволява сега. Те продължават да работят, но нов се сдвоява едва когато останат по-малко от {most}.',
   'refuse.wallScreen.codeWrong': 'Този код за сдвояване не е даден от хъба, или е изтекъл след десет минути, или вече е използван. Поискайте нов код в приложението Хъб.',
   'refuse.wallScreen.keyGone': 'Този екран е махнат от стенните екрани на хъба. Сдвоете го отново с нов код от приложението Хъб.',
   'refuse.wallScreen.notFound': 'Няма такъв стенен екран в този хъб.',

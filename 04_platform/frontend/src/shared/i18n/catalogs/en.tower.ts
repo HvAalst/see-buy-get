@@ -4318,6 +4318,7 @@ export const enTowerPrices = {
   'tower.network.level.standard': 'standard hub',
   'tower.network.level.sort_centre': 'sort centre',
   'tower.network.bigBags': 'bags of {units}',
+  'tower.network.wallScreens': '{n, plural, one {# wall screen} other {# wall screens}}',
   'tower.changes.what.pricingMode': 'How parcels are priced',
   'tower.changes.what.businessRates': 'Senders’ own rates',
   'tower.density.lede': 'Each zone by how far its shops are from a hub, judged by its group, or by its parcels; the hubs, the roads between them and how full they run; and what the map suggests, each with its reason. It suggests; you decide. It never approves, moves or closes a hub.',

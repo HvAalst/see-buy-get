@@ -14,7 +14,7 @@ const whenOf = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { d
 /**
  * 2026-12-09 — ITS WALL SCREENS (weakness A2): the screens on the floor that show the wall board by themselves, nobody signed in on
  * them. Its owner or a supervisor pairs one with a one-time code shown here, as letters and as a square code; sees each by the name
- * typed when pairing, when and by whom; and takes one off, asked first — its board goes dark at once. Five at most, said when full.
+ * typed when pairing, when and by whom; and takes one off, asked first — its board goes dark at once. Five at most (twenty at a sort centre: its level's, from the server), said when full.
  * Those taken off stay listed, with who took them off. Read again when another phone pairs or takes one off (the live view).
  */
 export function WallScreensCard({ sbg }: { sbg: SbgClient | null }) {
@@ -42,6 +42,9 @@ export function WallScreensCard({ sbg }: { sbg: SbgClient | null }) {
   const paired = view.items.filter((s) => !s.removedAt);
   const off = view.items.filter((s) => s.removedAt);
   const full = view.paired >= view.most;
+  // 2026-12-09 — the most is the hub's level's (five; twenty at a sort centre). A level lowered below the screens it has keeps
+  // them all, and says so: none more until fewer than its new most are left.
+  const over = view.paired > view.most;
   const owner = t('mdp.wallScreens.byOwner');
 
   return (
@@ -71,7 +74,9 @@ export function WallScreensCard({ sbg }: { sbg: SbgClient | null }) {
         ) : (
           <p class="t-body">{t('mdp.wallScreens.none')}</p>
         )}
-        {full ? (
+        {over ? (
+          <Note tone="info" icon="info" title={t('mdp.wallScreens.over', { paired: view.paired, most: view.most })} />
+        ) : full ? (
           <Note tone="info" icon="info" title={t('mdp.wallScreens.full', { most: view.most })} />
         ) : (
           <div class="btnrow">

@@ -1059,6 +1059,7 @@ export const words: Record<string, string> = {
   "mdp.wallScreens.byOwner": "собственика",
   "mdp.wallScreens.pair": "Свържи екран на стената",
   "mdp.wallScreens.full": "Този хъб има {most} екрана на стената — най-много, колкото може. Махнете един, за да свържете друг.",
+  "mdp.wallScreens.over": "Този хъб има {paired} екрана на стената; при сегашното си ниво може да има {most}. Всички продължават да работят. За да свържете друг, махнете екрани, докато останат по-малко от {most}.",
   "mdp.wallScreens.history": "Махнати",
   "mdp.wallScreens.remove": "Махни",
   "mdp.wallScreens.removeAria": "Махни екрана на стената {name}",

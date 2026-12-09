@@ -1059,6 +1059,7 @@ export const words: Record<string, string> = {
   "mdp.wallScreens.byOwner": "ባለቤቱ",
   "mdp.wallScreens.pair": "የግድግዳ ስክሪን ያጣምሩ",
   "mdp.wallScreens.full": "ይህ ማዕከል {most} የግድግዳ ስክሪኖች አሉት፤ ሊኖሩት የሚችሉት ከፍተኛው ነው። ሌላ ለማጣመር አንዱን ያንሱ።",
+  "mdp.wallScreens.over": "ይህ ማዕከል {paired} የግድግዳ ስክሪኖች አሉት፤ አሁን ባለው ደረጃው ሊኖሩት የሚችሉት {most} ናቸው። ሁሉም መሥራታቸውን ይቀጥላሉ። ሌላ ለማጣመር ከ{most} ያነሱ እስኪቀሩ ድረስ ስክሪኖችን ያንሱ።",
   "mdp.wallScreens.history": "የተነሱ",
   "mdp.wallScreens.remove": "አንሳ",
   "mdp.wallScreens.removeAria": "የግድግዳ ስክሪኑን {name} ያንሱ",

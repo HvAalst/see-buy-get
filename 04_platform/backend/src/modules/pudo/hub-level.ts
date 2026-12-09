@@ -36,6 +36,13 @@ export const SORT_CENTRE_FROM_DOORS = 2;
  */
 export const HUB_MOST_PEOPLE: Readonly<Record<HubLevel, number>> = { thin: 3, standard: 10, sort_centre: 200 };
 
+/**
+ * 2026-12-09 — HOW MANY WALL SCREENS A HUB MAY HAVE PAIRED AT ONCE, BY ITS LEVEL (the owner, on "may a sort centre have more than
+ * 5 screens": "They may have"). Read where a screen is paired and where the code is typed (wall-screen.service.ts). A hub whose
+ * level drops keeps every screen it has; it pairs no more until fewer than its new most are left.
+ */
+export const HUB_MOST_WALL_SCREENS: Readonly<Record<HubLevel, number>> = { thin: 5, standard: 5, sort_centre: 20 };
+
 /** The doors a hub can say it has: where vehicles load and unload at once. */
 export const DOORS_MIN = 1;
 export const DOORS_MAX = 50;

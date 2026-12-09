@@ -343,6 +343,7 @@ export const EN_REFUSALS_COUNTERS = {
   // 2026-12-09 — a hub’s wall screen paired once, and its bags’ tags in one read (weakness A2)
   'refuse.wallScreen.sayItsName': 'Say which screen this is, as your floor knows it — for example “Dock wall”.',
   'refuse.wallScreen.full': 'This hub has {most} wall screens paired, the most it can have. Take one off first.',
+  'refuse.wallScreen.over': 'This hub has {paired} wall screens paired, more than the {most} its level allows now. They keep working, but another is paired only once fewer than {most} are left.',
   'refuse.wallScreen.codeWrong': 'That pairing code is not one the hub gave, or it ran out after ten minutes, or it was used already. Ask for a new code on the Hub app.',
   'refuse.wallScreen.keyGone': 'This screen was taken off the hub’s wall screens. Pair it again with a new code from the Hub app.',
   'refuse.wallScreen.notFound': 'No such wall screen at this hub.',

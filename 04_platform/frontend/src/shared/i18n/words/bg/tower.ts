@@ -3687,6 +3687,7 @@ export const words: Record<string, string> = {
   "tower.network.level.standard": "обикновен хъб",
   "tower.network.level.sort_centre": "сортировъчен център",
   "tower.network.bigBags": "чували по {units}",
+  "tower.network.wallScreens": "{n, plural, one {# екран на стената} other {# екрана на стената}}",
   "tower.changes.what.pricingMode": "Как се определят цените на пратките",
   "tower.changes.what.businessRates": "Собствените тарифи на подателите",
   "tower.density.lede": "Всяка зона според това колко далеч са магазините ѝ от хъб, преценено по нейната група или по нейните пратки; хъбовете, пътищата между тях и колко пълни работят; и това, което картата предлага, всяко със своята причина. Тя предлага; Вие решавате. Никога не одобрява, не премества и не затваря хъб.",

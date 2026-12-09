@@ -1059,6 +1059,7 @@ export const words: Record<string, string> = {
   "mdp.wallScreens.byOwner": "de eigenaar",
   "mdp.wallScreens.pair": "Een wandscherm koppelen",
   "mdp.wallScreens.full": "Deze hub heeft {most} wandschermen, het meeste dat kan. Haal er een af om een ander te koppelen.",
+  "mdp.wallScreens.over": "Deze hub heeft {paired} wandschermen; op zijn niveau mag hij er nu {most} hebben. Ze blijven allemaal werken. Om een ander te koppelen, haal er schermen af tot er minder dan {most} over zijn.",
   "mdp.wallScreens.history": "Eraf gehaald",
   "mdp.wallScreens.remove": "Eraf halen",
   "mdp.wallScreens.removeAria": "Het wandscherm {name} eraf halen",

@@ -26,7 +26,7 @@ export class WallScreensView {
   @ApiProperty({ type: [WallScreenView] }) items: WallScreenView[];
   /** How many are paired now. */
   paired: number;
-  /** The most paired at once. */
+  /** The most paired at once, at the hub's level now (five; twenty at a sort centre). Fewer than `paired` where its level dropped: those paired keep working, and no more is paired. */
   most: number;
 }
 

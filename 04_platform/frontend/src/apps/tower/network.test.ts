@@ -14,6 +14,7 @@ import {
   hubLevelLine,
   hubSpaceLine,
   hubSummaries,
+  hubWallScreensLine,
   offlineFor,
   ratingLabel,
   slotsLabel,
@@ -203,6 +204,20 @@ describe('the hubs and their bags', () => {
     expect(hubLevelLine(undefined, t)).toBeNull();
     expect(hubLevelLine({ level: 'thin', bagUnits: 10, bagUnitsMin: 10 }, t)).toBe('tower.network.level.thin');
     expect(hubLevelLine({ level: 'sort_centre', bagUnits: 40, bagUnitsMin: 10 }, t)).toBe('tower.network.level.sort_centre · tower.network.bigBags(units=40)');
+  });
+
+  /** 2026-12-09 — the owner, on staff seeing a hub's wall screens: "just the number". */
+  it('2026-12-09 — says how many wall screens a hub has paired: the number only, none said where the server said none', () => {
+    expect(hubWallScreensLine(undefined, t)).toBeNull();
+    expect(hubWallScreensLine(Number.NaN, t)).toBeNull();
+    expect(hubWallScreensLine(0, t)).toBe('tower.network.wallScreens(n=0)');
+    expect(hubWallScreensLine(7, t)).toBe('tower.network.wallScreens(n=7)');
+    expect(hubWallScreensLine(1, say)).toBe('1 wall screen');
+    expect(hubWallScreensLine(20, say)).toBe('20 wall screens');
+    // On the hub's row of the network screen, beside its level — and nothing else of a wall screen is read there.
+    const network = readFileSync('src/apps/tower/screens/NetworkScreen.tsx', 'utf8');
+    expect(network).toContain('hubWallScreensLine(hub.wallScreens, t)');
+    expect(network).not.toMatch(/wall-screens|wallScreens\(|pairWallScreen|removeWallScreen/);
   });
 });
 

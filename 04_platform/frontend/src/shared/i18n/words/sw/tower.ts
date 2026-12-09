@@ -3687,6 +3687,7 @@ export const words: Record<string, string> = {
   "tower.network.level.standard": "kituo cha kawaida",
   "tower.network.level.sort_centre": "kituo cha kupanga",
   "tower.network.bigBags": "mifuko ya {units}",
+  "tower.network.wallScreens": "{n, plural, one {skrini # ya ukutani} other {skrini # za ukutani}}",
   "tower.changes.what.pricingMode": "Jinsi vifurushi vinavyopangiwa bei",
   "tower.changes.what.businessRates": "Bei maalum za watumaji",
   "tower.density.lede": "Kila kanda kwa umbali wa maduka yake kutoka kituo, kulingana na kundi lake, au kwa vifurushi vyake; vituo, barabara kati yao na jinsi vinavyojaa; na kile ramani inachopendekeza, kila kimoja na sababu yake. Inapendekeza; wewe unaamua. Kamwe haiidhinishi, haihamishi wala haifungi kituo.",

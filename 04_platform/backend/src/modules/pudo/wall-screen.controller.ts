@@ -55,7 +55,9 @@ export class WallScreenController {
   /** The wall screen types or opens its pairing code, once: it is given its own key, this once. */
   @Public()
   @UseGuards(RateLimitGuard)
-  @RateLimit(10, 15 * 60)
+  // 2026-12-09 — 30 a quarter hour, as the session door: a sort centre pairs up to 20 screens from one address. A code is
+  // good once, for 10 minutes, 8 characters of 31: guessing stays out of reach.
+  @RateLimit(30, 15 * 60)
   @Post('wall-screens/pair')
   claim(@Body() dto: WallPairDto): WallPairedView {
     return this.walls.claim(dto.code);

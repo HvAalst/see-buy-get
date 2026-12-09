@@ -1721,7 +1721,7 @@ export const words: Record<string, string> = {
   "help.hub-wall-screen.step3": "Typ daar de code en tik op “Dit scherm koppelen”. Een scherm met een camera kan in plaats daarvan de vierkante code scannen. De code werkt één keer, tien minuten lang.",
   "help.hub-wall-screen.step4": "Het bord verschijnt vanzelf en leest opnieuw zodra de vloer verandert. Op dat scherm meldt niemand zich aan, en er kan niets mee worden gedaan.",
   "help.hub-wall-screen.step5": "Om een scherm eraf te halen, tik je in “Wandschermen” naast de naam op “Eraf halen” en dan op “Haal het eraf”. Het bord verdwijnt meteen; koppel het met een nieuwe code om het weer te tonen.",
-  "help.hub-wall-screen.note1": "Een hub heeft hoogstens vijf wandschermen. “Wandschermen” toont wie elk scherm koppelde en wanneer, en wie er een eraf haalde.",
+  "help.hub-wall-screen.note1": "Een hub heeft hoogstens vijf wandschermen; een sorteercentrum twintig. Een hub die geen sorteercentrum meer is, houdt al zijn schermen, maar koppelt pas een nieuw scherm als er minder dan vijf over zijn. “Wandschermen” toont wie elk scherm koppelde en wanneer, en wie er een eraf haalde.",
   "help.hub-wall-screen.note2": "Koppel alleen het scherm aan de wand. Een telefoon die de link van de vierkante code opent, wordt zelf een wandscherm: haal hem eraf in “Wandschermen”.",
   "help.hub-wall-screen.note3": "Als de hub gesloten is, zegt het scherm dat en toont het verder niets.",
 };

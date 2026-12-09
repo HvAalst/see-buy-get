@@ -1721,7 +1721,7 @@ export const words: Record<string, string> = {
   "help.hub-wall-screen.step3": "Andika msimbo hapo na uguse “Unganisha skrini hii”. Skrini yenye kamera inaweza kuchanganua msimbo wa mraba badala yake. Msimbo hufanya kazi mara moja, kwa dakika kumi.",
   "help.hub-wall-screen.step4": "Ubao huonekana wenyewe na husoma tena sakafu ikibadilika. Hakuna anayeingia kwenye skrini hiyo, na hakuna kinachoweza kufanywa kutoka kwake.",
   "help.hub-wall-screen.step5": "Ili kuondoa skrini, gusa “Ondoa” kando ya jina lake katika “Skrini za ukutani”, kisha “Iondoe”. Ubao wake huzimika mara moja; ili kuuonyesha tena, iunganishe kwa msimbo mpya.",
-  "help.hub-wall-screen.note1": "Kituo kina skrini tano za ukutani zaidi. “Skrini za ukutani” huorodhesha nani aliunganisha kila moja na lini, na nani aliondoa moja.",
+  "help.hub-wall-screen.note1": "Kituo kina skrini tano za ukutani zaidi; kituo cha kupanga, ishirini. Kituo ambacho si kituo cha kupanga tena kinabaki na skrini zake zote, lakini kinaunganisha nyingine tu zikibaki chini ya tano. “Skrini za ukutani” huorodhesha nani aliunganisha kila moja na lini, na nani aliondoa moja.",
   "help.hub-wall-screen.note2": "Unganisha skrini ya ukutani tu. Simu inayofungua kiungo cha msimbo wa mraba huwa skrini ya ukutani yenyewe: iondoe katika “Skrini za ukutani”.",
   "help.hub-wall-screen.note3": "Kituo kikiwa kimefungwa, skrini husema hivyo na haionyeshi kingine.",
 };

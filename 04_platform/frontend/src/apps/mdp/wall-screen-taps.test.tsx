@@ -321,6 +321,29 @@ describe('its owner’s wall screens, tapped through', () => {
     expect(host.textContent).not.toContain('the owner,');
   });
 
+  // 2026-12-09 — the most is the hub's level's (the owner: a sort centre "may have" more than five), as the server says it.
+  it('a sort centre: the server’s most, twenty — eight paired, and another may be paired', async () => {
+    const { sbg } = screensServer({ items: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => screen(n)), paired: 8, most: 20 });
+    await act(async () => render(<WallScreensCard sbg={sbg} />, host));
+    await settle();
+    expect(host.textContent).toContain(t('mdp.wallScreens.count', { paired: 8, most: 20 }));
+    expect(withText(host, 'button', t('mdp.wallScreens.pair'))).toBeDefined();
+    expect(host.textContent).not.toContain(t('mdp.wallScreens.full', { most: 20 }));
+  });
+
+  it('a level lowered below the screens it has: all still listed, said with both numbers, and no code offered', async () => {
+    const { sbg } = screensServer({ items: [1, 2, 3, 4, 5, 6, 7].map((n) => screen(n)), paired: 7, most: 5 });
+    await act(async () => render(<WallScreensCard sbg={sbg} />, host));
+    await settle();
+    for (const n of [1, 2, 3, 4, 5, 6, 7]) expect(host.textContent).toContain(`Wall ${n}`);
+    expect(host.textContent).toContain(t('mdp.wallScreens.count', { paired: 7, most: 5 }));
+    expect(host.textContent).toContain(t('mdp.wallScreens.over', { paired: 7, most: 5 }));
+    expect(host.textContent).not.toContain(t('mdp.wallScreens.full', { most: 5 }));
+    expect(withText(host, 'button', t('mdp.wallScreens.pair'))).toBeUndefined();
+    // Each can still be taken off.
+    expect([...host.querySelectorAll('button')].filter((b) => b.textContent?.trim() === t('mdp.wallScreens.remove')).length).toBe(7);
+  });
+
   it('takes one off, asked first; it stays listed with who took it off; another phone’s change reads the list again', async () => {
     const { sbg, calls } = screensServer({ items: [screen(1, { name: 'Loading dock' })], paired: 1, most: 5 });
     await act(async () => render(<WallScreensCard sbg={sbg} />, host));

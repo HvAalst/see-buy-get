@@ -338,6 +338,7 @@ export const SW_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   // 2026-12-09 — a hub’s wall screen paired once, and its bags’ tags in one read (weakness A2)
   'refuse.wallScreen.sayItsName': 'Sema skrini hii ni ipi, kama sakafu yako inavyoijua — kwa mfano “Ukuta wa gati”.',
   'refuse.wallScreen.full': 'Kituo hiki kina skrini {most} za ukutani zilizounganishwa, idadi kubwa zaidi inayoruhusiwa. Ondoa moja kwanza.',
+  'refuse.wallScreen.over': 'Kituo hiki kina skrini {paired} za ukutani zilizounganishwa, zaidi ya {most} zinazoruhusiwa kwa kiwango chake sasa. Zinaendelea kufanya kazi, lakini nyingine itaunganishwa tu zikibaki chini ya {most}.',
   'refuse.wallScreen.codeWrong': 'Msimbo huo wa kuunganisha haukutolewa na kituo, au muda wake wa dakika kumi umeisha, au umeshatumika. Omba msimbo mpya kwenye programu ya Hub.',
   'refuse.wallScreen.keyGone': 'Skrini hii iliondolewa kwenye skrini za ukutani za kituo. Iunganishe tena kwa msimbo mpya kutoka programu ya Hub.',
   'refuse.wallScreen.notFound': 'Hakuna skrini ya ukutani kama hiyo katika kituo hiki.',

@@ -25071,7 +25071,7 @@
             }
           }
         },
-        "summary": "Every hub: where it is and what it charges. The hub itself and network staff also read its number and its bag count.",
+        "summary": "Every hub: where it is and what it charges. The hub itself and network staff also read its number and its bag count; staff, how many wall screens it has paired (the number only).",
         "tags": [
           "Sbg"
         ]
@@ -105935,7 +105935,7 @@
           },
           "most": {
             "type": "number",
-            "description": "The most paired at once."
+            "description": "The most paired at once, at the hub's level now (five; twenty at a sort centre). Fewer than `paired` where its level dropped: those paired keep working, and no more is paired."
           }
         },
         "required": [
