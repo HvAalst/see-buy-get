@@ -13,7 +13,35 @@ export interface GeocodeResult {
   confidence: 'exact' | 'approx' | 'fallback';
   /** The gazetteer place that matched (undefined on fallback). */
   matched?: string;
+  /**
+   * 2026-12-09 (w6-hub round 2) — HOW PRECISE THE PLACE IS, as geocoders grade a result (a rooftop or street result against an
+   * approximate one): `street` where the street or the house itself was found; `town` where only a town, a suburb or an area was —
+   * its middle. Unsaid is read as `town`: a distance is never measured against a place nobody said was the street.
+   */
+  precision?: 'street' | 'town';
 }
+
+/** How precise a found place is, for keeping on a record: anything not said to be the street is the town only. */
+export function addressFoundTo(hit: Pick<GeocodeResult, 'precision'> | null | undefined): 'street' | 'town' {
+  return hit?.precision === 'street' ? 'street' : 'town';
+}
+
+/** Where the address search at a door placed a typed address, and how precisely: what a door hands the service that writes it. */
+export interface PlacedFrom {
+  placedFromAddress?: GeoPoint;
+  addressFoundTo?: 'street' | 'town';
+}
+
+/** The search's answer as a door hands it on: nothing where nothing was found (the service then refuses, or keeps the pin). */
+export function placedFrom(found: GeocodeResult | null | undefined): PlacedFrom {
+  return found ? { placedFromAddress: found.location, addressFoundTo: addressFoundTo(found) } : {};
+}
+
+/**
+ * Nominatim's grading of a hit, as street-level or not: a house number, or a place rank of a street or finer (26 and up: roads,
+ * buildings, houses; 16–25 are cities, towns, suburbs and neighbourhoods).
+ */
+export const STREET_PLACE_RANK = 26;
 
 /**
  * The geocoding seam. The sandbox binds it to GazetteerGeocoder (offline, real coords for known
@@ -47,7 +75,8 @@ export class GazetteerGeocoder implements Geocoder {
     const q = query?.trim() ?? '';
     const match = q ? lookupPlace(q, countries) : null;
     if (match) {
-      return { location: match.entry.location, confidence: match.kind === 'exact' ? 'exact' : 'approx', matched: match.entry.name };
+      // Its places are towns and neighbourhoods, each at its middle: never a street (w6-hub round 2).
+      return { location: match.entry.location, confidence: match.kind === 'exact' ? 'exact' : 'approx', matched: match.entry.name, precision: 'town' };
     }
     return { location: geocodeAddress(q), confidence: 'fallback' };
   }
@@ -75,6 +104,8 @@ interface NominatimHit {
   lon?: string;
   display_name?: string;
   address?: { house_number?: string };
+  /** Nominatim's rank of what was found: 30 a house, 26–27 a street, 16–25 a town, suburb or neighbourhood. */
+  place_rank?: number;
 }
 
 /**
@@ -170,7 +201,8 @@ export class AddressSearchService {
     const lat = Number(hit?.lat);
     const lng = Number(hit?.lon);
     if (!hit || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-    return { location: { lat, lng }, confidence: hit.address?.house_number ? 'exact' : 'approx', ...(hit.display_name ? { matched: hit.display_name } : {}) };
+    const street = Boolean(hit.address?.house_number) || Number(hit.place_rank) >= STREET_PLACE_RANK;
+    return { location: { lat, lng }, confidence: hit.address?.house_number ? 'exact' : 'approx', ...(hit.display_name ? { matched: hit.display_name } : {}), precision: street ? 'street' : 'town' };
   }
 
   /** Ask the service, one ask at a time and no faster than it allows. `undefined` = no answer: out of reach, slow or refused. */

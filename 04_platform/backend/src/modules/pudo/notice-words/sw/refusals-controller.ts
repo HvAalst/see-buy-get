@@ -231,4 +231,5 @@ export const SW_REFUSALS_CONTROLLER: Record<keyof typeof EN_REFUSALS_CONTROLLER,
   'refuse.controller.theShopSetsItsHoursShelfAndPin': 'Wafanyakazi huweka duka kwenye mtandao kwa jina lake, anwani, mmiliki na ukaguzi. Saa zake, rafu na alama ya ramani ni za duka kuweka baada ya kuingia: tuma duka bila hivyo',
   'refuse.controller.aShopTakesItsOwnBagsIn': 'Watu wa duka lenyewe hupokea mfuko kwenye kaunta yake, wakiuskani kwenye programu yao ya Duka. Wafanyakazi wa SeeBuyGet husoma kilichokuja na hawapokei chochote kwa niaba ya duka',
   'refuse.controller.aCounterWorksItsOwnBags': 'Mifuko na lebo zake hushughulikiwa na watu wa duka au kituo ilipo: lebo mpya kusajiliwa, mfuko kufunguliwa, kujazwa, kufungwa, kupakiwa kwa dereva au kutolewa kwa madereva, kila kimoja kutoka kwenye programu yao wenyewe. Wafanyakazi wa SeeBuyGet husoma mifuko na hawashughulikii yoyote kwa niaba yao',
+  'refuse.controller.aHubDropsItsOwnPin': 'Kituo huweka pini yake chenyewe, kikiwa kimeingia kama kituo. Wafanyakazi hawabadilishi chochote kwa jina lake',
 };

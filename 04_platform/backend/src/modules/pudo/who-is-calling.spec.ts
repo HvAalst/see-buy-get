@@ -89,7 +89,7 @@ describe('who the door lets in', () => {
   });
 
   /** The hub's own: its bags and its name — 2026-12-09 (S9) staff pass the role check and are refused by name inside (pudo.controller.ts). */
-  it.each(['POST sbg/mdps/:id/totes', 'POST sbg/mdps/:id/name'])('%s is for a hub', (route) => {
+  it.each(['POST sbg/mdps/:id/totes', 'POST sbg/mdps/:id/name', 'POST sbg/mdps/:id/location'])('%s is for a hub', (route) => {
     expect(door(route)).toMatchObject({ open: false, roles: ['mdp', 'operator'] });
   });
 
@@ -273,6 +273,7 @@ describe('who the door lets in', () => {
         'POST sbg/agents/:did/hours',
         'POST sbg/agents/:did/shelf',
         'POST sbg/agents/:did/location',
+        'POST sbg/agents/:did/address',
         'POST sbg/agents/:did/shopfront',
         'POST sbg/agents/:did/name',
         'GET sbg/agents/:did/shelf',
@@ -436,10 +437,10 @@ describe('who the door lets in', () => {
   });
 
   // 2026-12-09 — one fewer: `vehicles/:id/ground` gave way to staff's out-of-service order, staff's alone (w2-fleet 1, above);
-  // and the shop's and the hub's own rename (P3) — 124.
-  it('…and that is 124 of them, none listed twice', () => {
+  // and the shop's and the hub's own rename (P3) — 124; and the shop's own address, placed again when it changes (w6-hub round 2) — 125.
+  it('…and that is 125 of them, none listed twice', () => {
     const listed = OWN.flatMap(([, , routes]) => routes);
-    expect(listed).toHaveLength(124);
+    expect(listed).toHaveLength(125);
     expect(new Set(listed).size).toBe(listed.length);
   });
 

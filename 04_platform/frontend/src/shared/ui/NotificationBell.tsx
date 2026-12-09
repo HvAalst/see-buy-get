@@ -79,6 +79,8 @@ const KIND_ICON: Record<string, IconName> = {
   site_stop: 'block',
   // 2026-12-09 — SeeBuyGet staff refused a shop's or a hub's name (moderation): to the place, with why; it opens the name.
   site_name: 'warning',
+  // 2026-12-09 (w6-hub round 2) — papers sent from where its address placed it: drop its own pin; it opens the map.
+  site_pin: 'pin',
   // 2026-12-09 — SeeBuyGet staff took one vehicle out of service, or put it back (w2-fleet 1): to its fleet's office and its driver.
   // Not `vehicle_service` below: that is a service due.
   vehicle_order: 'block',

@@ -202,4 +202,5 @@ export const AM_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.idNumber.bsn': 'ይህ የኔዘርላንድስ የዜጋ አገልግሎት ቁጥር (BSN) ይመስላል። SeeBuyGet BSN ማስቀመጥ አይፈቀድለትም፦ በምትኩ የመታወቂያ ካርዱን ወይም የፓስፖርቱን ቁጥር ይጻፉ። የሌላ አገር ካርድ ወይም ፓስፖርት ቁጥር ከሆነ ይህንኑ ገልጸው እንደገና ይላኩ።',
   'refuse.idNumber.bsnOnPassport': 'የኔዘርላንድስ ፓስፖርት ቁጥር በሁለት ፊደሎች ይጀምራል። አሃዞች ብቻ ያሉት ቁጥር የዜጋ አገልግሎት ቁጥር (BSN) ነው፤ SeeBuyGet ሊያስቀምጠው አይፈቀድለትም፦ የፓስፖርቱን የራሱን ቁጥር ይጻፉ።',
   'refuse.agent.addressNotPlaced': 'ለ“{address}” በካርታው ላይ ምንም ቦታ አልተገኘም። መንገዱንና ከተማውን፣ ወይም በጣም ቅርብ የሆነውን ከተማ ይጻፉ፦ ሱቁ የራሱን ምልክት እስኪያስቀምጥ ድረስ እዚያ ይቆማል',
+  'refuse.agent.counterCarriesHubAddress': 'የማዕከል ቆጣሪ በማዕከሉ አድራሻ ላይ ይቆማል፤ ማዕከሉ የራሱን ምልክት በራሱ መተግበሪያ ያንቀሳቅሳል',
 };

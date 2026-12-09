@@ -19773,6 +19773,47 @@
         ]
       }
     },
+    "/v1/sbg/agents/{did}/address": {
+      "post": {
+        "operationId": "Sbg.setShopAddress",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteAddressDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agent"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-09 (w6-hub round 2) — THE SHOP CHANGES ITS ADDRESS, placed again by the same search as at sign-up (the outside geocoder\nwhere one is set, the offline gazetteer where not; never a stand-in point), kept to the shop's country. An address no search\nfinds is refused NOT_FOUND before anything is written (AgentService.setAddress). Its own word from its own sign-in, as its pin.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/agents/{did}/tools": {
       "get": {
         "operationId": "Sbg.shopTools",
@@ -23593,6 +23634,47 @@
           }
         },
         "summary": "2026-12-09 — THE HUB TAKES A NEW NAME (the coordinator: hubs as shops). Its owner's word from its own sign-in — not its people\non the floor, not staff. Its former name finds it for 90 days, \"formerly …\" beside the new one; once every 30 days. Its counter\nshop takes the same name.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/mdps/{id}/location": {
+      "post": {
+        "operationId": "Sbg.setHubLocation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetLocationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mdp"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-09 (w6-hub round 2) — THE HUB DROPS ITS OWN PIN (a second path carries the first one's protections: as a shop drops its\nown). Its owner's word from its own sign-in — never staff's. A hub that signed up from its address is approved once it has; its\ncounter, where it hands out, stands where the hub does.",
         "tags": [
           "Sbg"
         ]
@@ -68152,6 +68234,14 @@
               }
             ]
           },
+          "addressFoundTo": {
+            "description": "2026-12-09 (w6-hub round 2) — HOW PRECISE THAT PLACE IS, as the address search graded it (geocoder.ts addressFoundTo): `street`\nwhere the street or the house was found, `town` where only a town or an area was — its middle. A pin is measured only against\na street (shop-set-up.ts pinFromAddressKm); absent reads as `town`.",
+            "enum": [
+              "street",
+              "town"
+            ],
+            "type": "string"
+          },
           "physicalAddress": {
             "type": "string"
           },
@@ -79056,6 +79146,30 @@
           "location": {
             "$ref": "#/components/schemas/GeoPoint"
           },
+          "locatedBy": {
+            "description": "2026-12-09 (w6-hub round 2) — WHO PLACED IT, as a shop's (Agent.locatedBy): `address` where a hub signed up with no map or no\nposition and stands where its typed address places it, until it drops its own pin from the Hub app — its approval waits for\nthat pin (MdpService.decidePapers). Absent reads as its own pin: every hub before this dropped one to register.",
+            "enum": [
+              "address",
+              "pin"
+            ],
+            "type": "string"
+          },
+          "addressPlace": {
+            "description": "Where its typed address places it, kept beside its own pin (as a shop's): staff see how far apart the two are.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPoint"
+              }
+            ]
+          },
+          "addressFoundTo": {
+            "description": "How precise that place is: `street` or `town` only (geocoder.ts addressFoundTo).",
+            "enum": [
+              "street",
+              "town"
+            ],
+            "type": "string"
+          },
           "contactPhone": {
             "type": "string"
           },
@@ -79310,6 +79424,14 @@
               }
             ]
           },
+          "addressFoundTo": {
+            "description": "2026-12-09 (w6-hub round 2) — HOW PRECISE THAT PLACE IS, as the address search graded it (geocoder.ts addressFoundTo): `street`\nwhere the street or the house was found, `town` where only a town or an area was — its middle. A pin is measured only against\na street (shop-set-up.ts pinFromAddressKm); absent reads as `town`.",
+            "enum": [
+              "street",
+              "town"
+            ],
+            "type": "string"
+          },
           "physicalAddress": {
             "type": "string"
           },
@@ -79561,6 +79683,18 @@
         "required": [
           "lat",
           "lng"
+        ]
+      },
+      "SiteAddressDto": {
+        "type": "object",
+        "properties": {
+          "physicalAddress": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "physicalAddress"
         ]
       },
       "ShopfrontDto": {
@@ -114209,6 +114343,34 @@
           "location": {
             "$ref": "#/components/schemas/GeoPoint"
           },
+          "locatedBy": {
+            "description": "2026-12-09 (w6-hub round 2) — who placed it: `address` where it stands where its typed address placed it (no map or no position at\nsign-up), until it drops its own pin; approval waits for that pin (MdpService.decidePapers).",
+            "enum": [
+              "address",
+              "pin"
+            ],
+            "type": "string"
+          },
+          "addressPlace": {
+            "description": "Where its typed address places it, beside its own pin.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPoint"
+              }
+            ]
+          },
+          "addressFoundTo": {
+            "description": "How precisely that place was found: `street`, or the `town` only.",
+            "enum": [
+              "street",
+              "town"
+            ],
+            "type": "string"
+          },
+          "pinFromAddressKm": {
+            "type": "number",
+            "description": "How far its own pin is from its address's place, in km to one decimal — only where that place was found to the street."
+          },
           "address": {
             "type": "string"
           },
@@ -114237,6 +114399,7 @@
           "country",
           "zones",
           "location",
+          "locatedBy",
           "createdAt",
           "papers"
         ]

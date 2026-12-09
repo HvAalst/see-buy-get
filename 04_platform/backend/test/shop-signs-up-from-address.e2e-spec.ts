@@ -96,27 +96,139 @@ describe('a shop that signs itself up from its typed address', () => {
     }
   });
 
+  /** A photograph of one of a site's papers, taken by whoever holds `token`. */
+  const paper = async (token: { authorization: string }, kind: string, tag: string) =>
+    (await http().post('/v1/sbg/media').set(token).send({ kind, dataUrl: `data:image/png;base64,${Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from(`${kind}:${tag}:${digits()}`)]).toString('base64')}` }).expect(201)).body.mediaId as string;
+  /** The outside address search, answering every address with one place, a house number on it (found to the street). */
+  async function withStreetSearch<T>(at: { lat: string; lon: string }, run: () => Promise<T>): Promise<T> {
+    const places = app.get(AddressSearchService);
+    const before = places.fetcher;
+    process.env.GLOS_GEOCODER_URL = 'https://geocoder.test';
+    places.fetcher = async (url) => ({ ok: true, status: 200, json: async () => (url.includes('/search?') ? [{ ...at, display_name: 'Moi Avenue 22, Nairobi', address: { house_number: '22' } }] : {}) });
+    try {
+      return await run();
+    } finally {
+      places.fetcher = before;
+      delete process.env.GLOS_GEOCODER_URL;
+    }
+  }
+
   it('staff see how far its own pin, once dropped, is from where its address places it — on the vetting row and the network row', async () => {
     const u = digits();
-    const signed = await signUp(u, 'Moi Avenue, Nairobi');
+    // Found to the street by the outside search: a place a pin can be measured against.
+    const signed = await withStreetSearch({ lat: '-1.2833', lon: '36.8233' }, () => signUp(u, 'Moi Avenue 22, Nairobi'));
     expect(signed.status).toBe(201);
     const did = signed.body.did as string;
     const shop = bearer(signed.body.token.access_token as string);
     const own = `/v1/sbg/agents/${encodeURIComponent(did)}`;
-    const paper = async (kind: string) =>
-      (await http().post('/v1/sbg/media').set(shop).send({ kind, dataUrl: `data:image/png;base64,${Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from(`${kind}:${did}`)]).toString('base64')}` }).expect(201)).body.mediaId as string;
-    await http().post(`${own}/submit-kyc`).set(shop).send({ idCopyRef: await paper('kyc_id'), tradingLicenceRef: await paper('kyc_licence'), shopPhotoRefs: [await paper('shop')] }).expect(201);
-    const row = async () => ((await http().get('/v1/sbg/agents/kyc-queue').set(staff).expect(200)).body as Array<{ did: string; pinFromAddressKm?: number }>).find((a) => a.did === did);
-    const light = async () => ((await http().get('/v1/sbg/agents?view=light').set(staff).expect(200)).body as Array<{ did: string; pinFromAddressKm?: number }>).find((a) => a.did === did);
+    await http().post(`${own}/submit-kyc`).set(shop).send({ idCopyRef: await paper(shop, 'kyc_id', did), tradingLicenceRef: await paper(shop, 'kyc_licence', did), shopPhotoRefs: [await paper(shop, 'shop', did)] }).expect(201);
+    type Row = { did: string; pinFromAddressKm?: number; addressFoundTo?: string; addressPlace?: unknown; location?: unknown };
+    const row = async () => ((await http().get('/v1/sbg/agents/kyc-queue').set(staff).expect(200)).body as Row[]).find((a) => a.did === did);
+    const light = async () => ((await http().get('/v1/sbg/agents?view=light').set(staff).expect(200)).body as Row[]).find((a) => a.did === did);
     // No pin of its own yet: nothing to measure.
     expect((await row())?.pinFromAddressKm).toBeUndefined();
 
-    // Its pin dropped in Westlands, some kilometres from Moi Avenue: said on both rows.
+    // Its pin dropped in Westlands, some kilometres from Moi Avenue: said on both rows, with both places for the map preview.
     await http().post(`${own}/location`).set(shop).send({ lat: -1.2676, lng: 36.8108 }).expect(201);
-    const far = (await row())?.pinFromAddressKm;
-    expect(far).toBeGreaterThan(1);
-    expect((await light())?.pinFromAddressKm).toBe(far);
+    const seen = await row();
+    expect(seen?.pinFromAddressKm).toBeGreaterThan(1);
+    expect([seen?.addressFoundTo, seen?.addressPlace, seen?.location]).toEqual(['street', { lat: -1.2833, lng: 36.8233 }, { lat: -1.2676, lng: 36.8108 }]);
+    expect((await light())?.pinFromAddressKm).toBe(seen?.pinFromAddressKm);
     // Advice, never a gate: it is let in all the same.
     await http().post(`${own}/kyc-decision`).set(staff).send({ approve: true, licenceExpiresAt: '2099-12-31' }).expect(201);
+  });
+
+  // 2026-12-09 (w6-hub round 2) — a town's middle is no place to measure a pin from: said as such, never as a distance.
+  it('an address found to its town only is said so, with no distance', async () => {
+    const u = digits();
+    const signed = await signUp(u, 'Moi Avenue, Nairobi');
+    const did = signed.body.did as string;
+    const shop = bearer(signed.body.token.access_token as string);
+    await http().post(`/v1/sbg/agents/${encodeURIComponent(did)}/location`).set(shop).send({ lat: -1.2676, lng: 36.8108 }).expect(201);
+    const light = ((await http().get('/v1/sbg/agents?view=light').set(staff).expect(200)).body as Array<{ did: string; pinFromAddressKm?: number; addressFoundTo?: string }>).find((a) => a.did === did);
+    expect([light?.addressFoundTo, light?.pinFromAddressKm]).toEqual(['town', undefined]);
+  });
+
+  // 2026-12-09 (w6-hub round 2) — one notice when its papers go in while it stands where its address placed it: one tap to its pin.
+  it('sending its papers placed from its address puts one notice in its bell that opens its pin', async () => {
+    const u = digits();
+    const signed = await signUp(u, 'Moi Avenue, Nairobi');
+    const did = signed.body.did as string;
+    const shop = bearer(signed.body.token.access_token as string);
+    await http().post(`/v1/sbg/agents/${encodeURIComponent(did)}/submit-kyc`).set(shop).send({ idCopyRef: await paper(shop, 'kyc_id', did), tradingLicenceRef: await paper(shop, 'kyc_licence', did), shopPhotoRefs: [await paper(shop, 'shop', did)] }).expect(201);
+    await new Promise((r) => setImmediate(r));
+    const items = (await http().get('/v1/sbg/notifications/inbox').set(shop).expect(200)).body.items as Array<{ kind: string; title: string; link?: string }>;
+    const asked = items.filter((n) => n.kind === 'site_pin');
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toMatchObject({ link: '/?go=pin', title: expect.stringMatching(/pin/i) });
+  });
+
+  // 2026-12-09 (w6-hub round 2) — the address is placed again whenever the shop changes it, by the same search as at sign-up.
+  it('a shop changing its address is placed again — refused with nothing written where no search finds it — and only from its own sign-in', async () => {
+    const u = digits();
+    const signed = await signUp(u, 'Moi Avenue, Nairobi');
+    const did = signed.body.did as string;
+    const shop = bearer(signed.body.token.access_token as string);
+    const own = `/v1/sbg/agents/${encodeURIComponent(did)}`;
+    const before = (await http().get(own).set(shop).expect(200)).body;
+    const refused = await http().post(`${own}/address`).set(shop).send({ physicalAddress: 'Behind the blue kiosk' });
+    expect([refused.status, refused.body.code, refused.body.params?.field]).toEqual([404, 'NOT_FOUND', 'physicalAddress']);
+    const still = (await http().get(own).set(shop).expect(200)).body;
+    expect([still.physicalAddress, still.location]).toEqual([before.physicalAddress, before.location]);
+    // Not staff's to change, and not another shop's.
+    await http().post(`${own}/address`).set(staff).send({ physicalAddress: 'Nakuru' }).expect(403);
+    // Found: placed there — still from its address, so it moves with it.
+    const moved = (await http().post(`${own}/address`).set(shop).send({ physicalAddress: 'Nakuru' }).expect(201)).body;
+    expect([moved.physicalAddress, moved.locatedBy, moved.location]).toEqual(['Nakuru', 'address', { lat: -0.3031, lng: 36.08 }]);
+    // Found to the street by the outside search: how precisely is kept.
+    const street = await withStreetSearch({ lat: '-0.2827', lon: '36.0712' }, async () => (await http().post(`${own}/address`).set(shop).send({ physicalAddress: 'Kenyatta Avenue 22, Nakuru' }).expect(201)).body);
+    expect([street.location, street.addressFoundTo]).toEqual([{ lat: -0.2827, lng: 36.0712 }, 'street']);
+  });
+
+  // 2026-12-09 (w6-hub round 2) — a hub signing itself up takes the shop's address-alone path, under the same hold.
+  describe('a hub that signs itself up from its typed address', () => {
+    async function hubSignUp(u: string, address: string, proved = false) {
+      const phone = `+2547${u}6`;
+      if (!proved) {
+        const asked = await http().post('/v1/sbg/auth/phone/request').send({ phone }).expect(201);
+        await http().post('/v1/sbg/auth/phone/verify').send({ phone, code: asked.body.code }).expect(201);
+      }
+      return http()
+        .post('/v1/sbg/auth/signup')
+        .send({ ...AGREED, role: 'mdp', email: `ghala.${u}@depot.example`, password: 'mabati-na-misumari-4', phone, profile: { mdp: { name: `Ghala Anwani ${u}`, zones: [`HA${u}`], country: 'KE', address } } });
+    }
+
+    it('is refused with nothing written where no search finds it; placed, it asks for its pin with its papers and is approved only once it has dropped it', async () => {
+      const u = digits();
+      const refused = await hubSignUp(u, 'Behind the blue kiosk');
+      expect([refused.status, refused.body.code, refused.body.params?.field]).toEqual([404, 'NOT_FOUND', 'address']);
+      const signed = await hubSignUp(u, 'Moi Avenue, Nairobi', true);
+      expect(signed.status).toBe(201);
+      const hub = bearer(signed.body.token.access_token as string);
+      const mine = ((await http().get('/v1/sbg/mdps').set(hub).expect(200)).body as Array<{ did: string; mdpId: string; locatedBy?: string; address?: string }>).find((m) => m.did === signed.body.did)!;
+      expect([mine.locatedBy, mine.address]).toEqual(['address', 'Moi Avenue, Nairobi']);
+
+      // Its papers: one notice, opening its pin in one tap.
+      const papers = { idCopyRef: await paper(hub, 'kyc_id', u), licenceRef: await paper(hub, 'kyc_licence', u), photoRefs: [await paper(hub, 'shop', u)] };
+      await http().post(`/v1/sbg/mdps/${mine.mdpId}/papers`).set(hub).send(papers).expect(201);
+      await new Promise((r) => setImmediate(r));
+      const bell = (await http().get('/v1/sbg/notifications/inbox').set(hub).expect(200)).body.items as Array<{ kind: string; link?: string }>;
+      expect(bell.filter((n) => n.kind === 'site_pin')).toEqual([expect.objectContaining({ link: '/?go=pin' })]);
+
+      // Staff see it placed from its address; approval waits for its own pin, with nothing written.
+      const queued = async () => ((await http().get('/v1/sbg/hub-papers').set(staff).expect(200)).body as Array<{ mdpId: string; locatedBy?: string; addressFoundTo?: string; pinFromAddressKm?: number }>).find((r) => r.mdpId === mine.mdpId);
+      expect((await queued())?.locatedBy).toBe('address');
+      const held = await http().post(`/v1/sbg/mdps/${mine.mdpId}/papers-decision`).set(staff).send({ approve: true });
+      expect([held.body.code, held.body.params?.field]).toEqual(['APPROVAL_BLOCKED', 'location']);
+      expect((await queued())?.locatedBy).toBe('address');
+
+      // Its pin is its own word: not staff's.
+      await http().post(`/v1/sbg/mdps/${mine.mdpId}/location`).set(staff).send({ lat: -1.2676, lng: 36.8108 }).expect(403);
+      expect((await http().post(`/v1/sbg/mdps/${mine.mdpId}/location`).set(hub).send({ lat: -1.2676, lng: 36.8108 }).expect(201)).body.locatedBy).toBe('pin');
+      // Found to its town only: said so, never as a distance.
+      expect(await queued()).toMatchObject({ locatedBy: 'pin', addressFoundTo: 'town' });
+      expect((await queued())?.pinFromAddressKm).toBeUndefined();
+      expect((await http().post(`/v1/sbg/mdps/${mine.mdpId}/papers-decision`).set(staff).send({ approve: true }).expect(201)).body.vetting.state).toBe('approved');
+    });
   });
 });

@@ -21,7 +21,7 @@ import { EntityService } from '../../foundation/entity/entity.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { BooksService } from '../../foundation/books/books.service';
 import { ACCOUNT_CODES } from '../../foundation/books/books.types';
-import { Geocoder, GEOCODER } from './geocoder';
+import { Geocoder, GEOCODER, type PlacedFrom } from './geocoder';
 import { countryOfSite, requireCountryCode } from './country';
 import { MediaService } from './media.service';
 import { averageOpenHours } from './hours';
@@ -32,7 +32,7 @@ import { licenceDay, licenceStopped, requireLicenceDate, shopLicenceStanding, LI
 import { codeSaid } from './notice-words/codes';
 import { refuseBsn } from './id-numbers';
 import { nameRefusedBack, renameChecked, renamedTo } from './former-names';
-import { SiteStop, SiteStopBook, stoppedAt, stopWhy, type SiteStaffStep, type SiteStopShown } from './site-stop';
+import { SiteStop, SiteStopBook, stoppedAt, stopWhy, type SitePinAskedTold, type SiteStaffStep, type SiteStopShown } from './site-stop';
 
 /**
  * WHAT THIS SHOP IS STUCK ON, as one short key — and the single definition of it.
@@ -234,7 +234,7 @@ export class AgentService {
    * `opts.placedFromAddress` (2026-12-09, w2-shop): where the address search at the door (SbgController.register — the outside
    * geocoder where one is set) found the typed address. Not given, the offline gazetteer is asked here.
    */
-  register(input: RegisterAgentInput, opts: { placedFromAddress?: GeoPoint } = {}): Agent {
+  register(input: RegisterAgentInput, opts: PlacedFrom = {}): Agent {
     // WHICH COUNTRY, asked before anything else is spent on this application — and asked of the
     // PRESENCE rather than of the company register.
     //
@@ -263,6 +263,8 @@ export class AgentService {
     const typed = input.physicalAddress?.trim();
     const addressPlace = input.location ? (opts.placedFromAddress ?? (typed ? this.placeOfAddressMaybe(typed, country) : undefined)) : (opts.placedFromAddress ?? this.placeOfAddress(typed!, country));
     const location = input.location ?? addressPlace!;
+    // 2026-12-09 (w6-hub round 2) — how precisely: as the door's search graded it; the offline gazetteer asked here is a town's middle.
+    const foundTo: 'street' | 'town' = opts.placedFromAddress ? (opts.addressFoundTo ?? 'town') : 'town';
 
     // Eligibility filter (18.1) — block ineligible applicants up front. 2026-12-09 — a shop put on the network by staff comes with
     // no hours and no shelf (the owner, S5): those two are its own to set, and are held to a shop's least when it sends its papers.
@@ -300,7 +302,7 @@ export class AgentService {
       ...(entity ? { entityId: entity.entityId } : {}),
       location,
       locatedBy,
-      ...(addressPlace ? { addressPlace: { lat: addressPlace.lat, lng: addressPlace.lng } } : {}),
+      ...(addressPlace ? { addressPlace: { lat: addressPlace.lat, lng: addressPlace.lng }, addressFoundTo: foundTo } : {}),
       physicalAddress: input.physicalAddress?.trim() || undefined,
       landmark: input.landmark,
       openState: 'open',
@@ -410,7 +412,13 @@ export class AgentService {
     const unmet = this.unmetRequirementsSaid(agent);
     if (unmet.length) throw refused('REQUIREMENTS_NOT_MET', said('refuse.agent.requirementsNotMet', { unmet: listOf(unmet, '; ') }));
     agent.kyc = { idCopyRef: documents.idCopyRef, tradingLicenceRef: documents.tradingLicenceRef, shopPhotoRefs: documents.shopPhotoRefs, submittedAt: new Date().toISOString() } as KycDocuments;
-    return this.transition(agent, 'KYC_PENDING');
+    const sent = this.transition(agent, 'KYC_PENDING');
+    // 2026-12-09 (w6-hub round 2) — still where its address placed it: told now, while it waits, that approval waits for its own pin,
+    // with the pin one tap away (the notice opens it). Its papers are taken all the same: a place found from its address is real.
+    if (locatedByOf(sent) !== 'pin') {
+      void this.events.publish(GlosEvent.Pudo.SitePinAsked, { kind: 'shop', did } satisfies SitePinAskedTold, { source: 'pudo' }).catch(() => undefined);
+    }
+    return sent;
   }
 
   /**
@@ -709,10 +717,40 @@ export class AgentService {
     const agent = this.require(did);
     // 2026-12-09 (w6-hub) — a shop placed from its address before that place was kept apart: where it stood is where its address
     // placed it, kept so staff see how far its own pin is from it.
-    if (!agent.addressPlace && locatedByOf(agent) === 'address' && agent.physicalAddress && agent.location) agent.addressPlace = { ...agent.location };
+    if (!agent.addressPlace && locatedByOf(agent) === 'address' && agent.physicalAddress && agent.location) {
+      agent.addressPlace = { ...agent.location };
+      // Found then by the offline gazetteer, whose places are a town's middle (w6-hub round 2).
+      agent.addressFoundTo = 'town';
+    }
     agent.location = location;
     // 2026-12-09 — its own pin now (w2-shop): "Placed from its address" goes from every screen that said it.
     agent.locatedBy = 'pin';
+    this.agents.set(did, agent);
+    return agent;
+  }
+
+  /**
+   * 2026-12-09 (w6-hub round 2) — THE SHOP CHANGES ITS ADDRESS, and it is placed again by the same search as at sign-up (the door's,
+   * `found`; the offline gazetteer where the door found nothing to hand on). An address no search finds is refused NOT_FOUND before
+   * anything is written — the common practice of address validation at entry, whenever an address is entered. Placed again, its
+   * address's place and how precisely are kept, so staff measure its pin against the address it gives now; a shop still standing
+   * where its address placed it moves there. A shop with its own pin keeps it: the pin is where the shop is.
+   */
+  setAddress(did: string, address: string, found: PlacedFrom = {}): Agent {
+    const agent = this.require(did);
+    // A hub's counter stands at its hub's address: the hub moves itself, in its own app.
+    if (agent.hubCounterOf) throw refused('INVALID_STATE', said('refuse.agent.counterCarriesHubAddress'));
+    const typed = address?.trim();
+    if (!typed) throw refused('ADDRESS_REQUIRED', said('refuse.agent.addressRequired'), { field: 'physicalAddress' });
+    const place = found.placedFromAddress ?? this.placeOfAddress(typed, this.countryOf(agent));
+    const foundTo: 'street' | 'town' = found.placedFromAddress ? (found.addressFoundTo ?? 'town') : 'town';
+    agent.physicalAddress = typed;
+    agent.addressPlace = { lat: place.lat, lng: place.lng };
+    agent.addressFoundTo = foundTo;
+    if (locatedByOf(agent) === 'address') {
+      agent.location = { lat: place.lat, lng: place.lng };
+      agent.locatedBy = 'address';
+    }
     this.agents.set(did, agent);
     return agent;
   }

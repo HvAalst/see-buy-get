@@ -27,6 +27,17 @@ export class HubPapersRow {
   country: string;
   zones: string[];
   location: GeoPoint;
+  /**
+   * 2026-12-09 (w6-hub round 2) — who placed it: `address` where it stands where its typed address placed it (no map or no position at
+   * sign-up), until it drops its own pin; approval waits for that pin (MdpService.decidePapers).
+   */
+  locatedBy: 'pin' | 'address';
+  /** Where its typed address places it, beside its own pin. */
+  addressPlace?: GeoPoint;
+  /** How precisely that place was found: `street`, or the `town` only. */
+  addressFoundTo?: 'street' | 'town';
+  /** How far its own pin is from its address's place, in km to one decimal — only where that place was found to the street. */
+  pinFromAddressKm?: number;
   address?: string;
   contactPhone?: string;
   createdAt: string;

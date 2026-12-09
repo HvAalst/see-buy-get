@@ -852,6 +852,9 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/agents/:did/shopfront': 'none',
   'POST sbg/agents/:did/name': 'none',
   'POST sbg/mdps/:id/name': 'none',
+  // 2026-12-09 (w6-hub round 2) — a place's own address and pin: its own word, from its own sign-in; staff are refused by name inside.
+  'POST sbg/agents/:did/address': 'none',
+  'POST sbg/mdps/:id/location': 'none',
   'GET sbg/agents/:did/tools': 'support',
   'PUT sbg/agents/:did/tools': 'none',
   'POST sbg/agents/:did/submit-kyc': 'vetting',

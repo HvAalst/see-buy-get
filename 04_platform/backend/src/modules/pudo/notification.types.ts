@@ -387,6 +387,11 @@ export const NOTIFICATION_KINDS = [
    */
   'site_name',
   /**
+   * 2026-12-09 (w6-hub round 2) — a shop or a hub that stands where its address placed it sent its papers: its approval waits for its
+   * own pin. It opens the place's pin, in one tap (`?go=pin`).
+   */
+  'site_pin',
+  /**
    * 2026-12-09 — SeeBuyGet staff took one vehicle out of service, or put it back in service (w2-fleet 1): to its fleet's office and to
    * its driver (on a shift in it, or whose own it is), with why. Never who did it. Not `vehicle_service`: that is a service due.
    */

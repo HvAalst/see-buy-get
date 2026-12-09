@@ -271,6 +271,9 @@ export function createMdpApi(sbg: SbgClient) {
     /** 2026-12-09 — the hub takes a new name (hubs as shops): once every 30 days; the old one finds it for 90; its counter follows. */
     renameHub: (mdpId: string, name: string) => sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/name', { params: { path: { id: mdpId } }, body: { name } })),
 
+    /** 2026-12-09 (w6-hub round 2) — the hub drops its own pin: where it is from now on; approval waits for it after an address sign-up. */
+    setLocation: (mdpId: string, lat: number, lng: number) => sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/location', { params: { path: { id: mdpId } }, body: { lat, lng } })),
+
     /** Nearby hubs' sort fees — the benchmark this hub prices against. */
     ratesNear: (at?: { lat: number; lng: number }) =>
       sbg.request((c) =>

@@ -231,4 +231,5 @@ export const NL_REFUSALS_CONTROLLER: Record<keyof typeof EN_REFUSALS_CONTROLLER,
   'refuse.controller.theShopSetsItsHoursShelfAndPin': 'Het personeel zet een winkel op het netwerk met zijn naam, adres, eigenaar en controles. Zijn openingstijden, schap en kaartpunt stelt de winkel zelf in nadat hij inlogt: stuur de winkel zonder die gegevens',
   'refuse.controller.aShopTakesItsOwnBagsIn': 'De eigen mensen van een winkel nemen een zak aan bij de balie, door hem te scannen in hun Winkel-app. SeeBuyGet-personeel leest wat er kwam en neemt niets aan voor de winkel',
   'refuse.controller.aCounterWorksItsOwnBags': 'Zakken en hun labels worden behandeld door de mensen van de winkel of het knooppunt waar ze staan: een nieuw label vastgelegd, een zak geopend, gevuld, verzegeld, aan een chauffeur meegegeven of aan chauffeurs aangeboden, elk vanuit hun eigen app. SeeBuyGet-personeel leest de zakken en behandelt er geen in hun naam',
+  'refuse.controller.aHubDropsItsOwnPin': 'Een hub zet zelf zijn pin neer, ingelogd als de hub. Het personeel wijzigt niets uit zijn naam',
 };

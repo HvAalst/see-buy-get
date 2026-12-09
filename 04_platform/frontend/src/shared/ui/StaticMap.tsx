@@ -33,7 +33,7 @@ export interface StaticTiles {
 }
 
 /** Web Mercator, as every tiled map draws the world: a point → its pixel on the world at this zoom. */
-function worldPixel(p: GeoPoint, zoom: number): { x: number; y: number } {
+export function worldPixel(p: GeoPoint, zoom: number): { x: number; y: number } {
   const size = TILE * 2 ** zoom;
   const lat = Math.max(-85.05112878, Math.min(85.05112878, p.lat));
   const rad = (lat * Math.PI) / 180;

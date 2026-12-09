@@ -128,6 +128,8 @@ export interface AgentView {
    * own). Merged in by the server; absent from a server that predates it.
    */
   locatedBy?: 'pin' | 'address';
+  /** 2026-12-09 (w6-hub round 2) — the address it typed: changed from Shop settings, placed again by the server's address search. */
+  physicalAddress?: string;
   /** 2026-12-09 (w2-shop) — what it has still to set itself, in the order the home screen lists them (shop-set-up.ts on the server). */
   setUpLeft?: Array<'pin' | 'hours' | 'shelf'>;
   /** The least its hours (a day, on average, on the days it opens) and its shelf (slots) are held to. */

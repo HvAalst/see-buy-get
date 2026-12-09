@@ -35,4 +35,8 @@ export const AM_SITE_STOP: Record<keyof typeof EN_SITE_STOP, string> = {
   'siteName.refused.shopBody': 'እንዲህ ጽፈዋል፦ “{reason}” ሱቅዎ እንደገና {previous} ተብሎ ይታያል። በ“የሱቅ ቅንብሮች” ውስጥ ባለው “የሱቅ ስም” ሌላ ስም ይምረጡ፤ ይህ ለውጥ 30 ቀናት አይጠብቅም።',
   'siteName.refused.hubBody': 'እንዲህ ጽፈዋል፦ “{reason}” ማዕከልዎ እንደገና {previous} ተብሎ ይታያል። በ“የማዕከሉ ቅንብሮች” ውስጥ ባለው “የማዕከል ስም” ሌላ ስም ይምረጡ፤ ይህ ለውጥ 30 ቀናት አይጠብቅም።',
   'refuse.breakdown.officeNamedAnother': 'ቢሮው ጭነቶችዎን ለ{name} ሰጥቷል፤ ያ ባጅ የ{other} ነው። ምንም አያስረክቡ',
+  'sitePin.asked.shopTitle': 'የሱቅዎን የራሱን ምልክት ያስቀምጡ',
+  'sitePin.asked.shopBody': 'ሰነዶችዎ SeeBuyGet ጋር ናቸው። ሱቅዎ አድራሻው ባስቀመጠው ቦታ ላይ ይቆማል፦ የራሱን ምልክት በካርታው ላይ፣ በበሩ ላይ ያስቀምጡ፣ ከዚያ ሊጸድቅ ይችላል። ካርታውን ለመክፈት እዚህ ይንኩ።',
+  'sitePin.asked.hubTitle': 'የማዕከልዎን የራሱን ምልክት ያስቀምጡ',
+  'sitePin.asked.hubBody': 'ሰነዶችዎ SeeBuyGet ጋር ናቸው። ማዕከልዎ አድራሻው ባስቀመጠው ቦታ ላይ ይቆማል፦ የራሱን ምልክት በካርታው ላይ፣ በበሩ ላይ ያስቀምጡ፣ ከዚያ ሊጸድቅ ይችላል። ካርታውን ለመክፈት እዚህ ይንኩ።',
 };

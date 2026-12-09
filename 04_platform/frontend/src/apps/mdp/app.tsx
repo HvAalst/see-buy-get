@@ -111,6 +111,8 @@ export function App({ onWallScreen }: { onWallScreen?: () => void } = {}) {
   const [peopleAsk, setPeopleAsk] = useState<number | null>(null);
   // 2026-12-09 — its name, asked for by the notice that SeeBuyGet refused a name (`?go=name`): opened on its settings, in one tap.
   const [nameAsk, setNameAsk] = useState<number | null>(null);
+  // 2026-12-09 (w6-hub round 2) — its pin, asked for by the notice sent when it sent its papers from its address (`?go=pin`).
+  const [pinAsk, setPinAsk] = useState<number | null>(null);
   // 2026-12-08 — SWITCHING PERSON on the hub's shared phone (hub plan part 7): the next person's number and PIN, the hub left open.
   const [switching, setSwitching] = useState(false);
   // …put down when the screen under it changes: the phone's Back, the top bar's arrow and the tab bar each leave it.
@@ -125,9 +127,10 @@ export function App({ onWallScreen }: { onWallScreen?: () => void } = {}) {
     back: (to, from) => (from === 'arrival' && to === 'arrivals' ? actions.openArrival(null) : actions.go(to)),
     launch: LAUNCH,
     other: (key) => {
-      if (key !== 'people' && key !== 'name') return;
+      if (key !== 'people' && key !== 'name' && key !== 'pin') return;
       actions.go('settings');
-      if (key === 'name') setNameAsk(Date.now());
+      if (key === 'pin') setPinAsk(Date.now());
+      else if (key === 'name') setNameAsk(Date.now());
       else setPeopleAsk(Date.now());
     },
   });
@@ -328,12 +331,12 @@ export function App({ onWallScreen }: { onWallScreen?: () => void } = {}) {
               // waits for signal (D2), said once the floor has read the hub's level.
               <div class="desk">
                 <div class="desk__scan">
-                  <ScreenRouter screen={state.screen} state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={() => setPeopleAsk(null)} nameAsk={nameAsk} onNameShown={() => setNameAsk(null)} />
+                  <ScreenRouter screen={state.screen} state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={() => setPeopleAsk(null)} nameAsk={nameAsk} onNameShown={() => setNameAsk(null)} pinAsk={pinAsk} onPinShown={() => setPinAsk(null)} />
                 </div>
                 <DeskFloor sbg={sbg} state={state} onLevel={(level) => actions.sortWaitsForSignal(level === 'sort_centre')} />
               </div>
             ) : (
-              <ScreenRouter screen={state.screen} state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={() => setPeopleAsk(null)} nameAsk={nameAsk} onNameShown={() => setNameAsk(null)} />
+              <ScreenRouter screen={state.screen} state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={() => setPeopleAsk(null)} nameAsk={nameAsk} onNameShown={() => setNameAsk(null)} pinAsk={pinAsk} onPinShown={() => setPinAsk(null)} />
             )}
           </NavScreen>
         )}
@@ -372,11 +375,11 @@ export function App({ onWallScreen }: { onWallScreen?: () => void } = {}) {
   );
 }
 
-function ScreenRouter({ screen, state, actions, sbg, peopleAsk, onPeopleShown, nameAsk, onNameShown }: { screen: Screen; state: MdpState; actions: MdpActions; sbg: SbgClient | null; peopleAsk: number | null; onPeopleShown: () => void; nameAsk: number | null; onNameShown: () => void }) {
+function ScreenRouter({ screen, state, actions, sbg, peopleAsk, onPeopleShown, nameAsk, onNameShown, pinAsk, onPinShown }: { screen: Screen; state: MdpState; actions: MdpActions; sbg: SbgClient | null; peopleAsk: number | null; onPeopleShown: () => void; nameAsk: number | null; onNameShown: () => void; pinAsk: number | null; onPinShown: () => void }) {
   const home = <HomeScreen state={state} actions={actions} sbg={sbg} />;
   // A hub not yet approved has no floor to work (the server refuses it): its papers, on the home screen, instead. Its settings
   // and its fees near it open all the same: its owner says them while its papers are with staff.
-  if (screen === 'settings') return <SettingsScreen state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={onPeopleShown} nameAsk={nameAsk} onNameShown={onNameShown} />;
+  if (screen === 'settings') return <SettingsScreen state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={onPeopleShown} nameAsk={nameAsk} onNameShown={onNameShown} pinAsk={pinAsk} onPinShown={onPinShown} />;
   if (screen !== 'rates' && !floorOpen(state.hub)) return home;
   switch (screen) {
     case 'drop':

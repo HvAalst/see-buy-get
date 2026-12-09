@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { addressCountry, addressLine, EMPTY_JOIN, fromAddressForNow, signupBody, stepBlocker, stepsFor, zoneFromAddress, type JoinForm, type RoleSpec } from './logic';
+import { addressCountry, addressLine, EMPTY_JOIN, fromAddressForNow, placedFromAddressMay, signupBody, stepBlocker, stepsFor, zoneFromAddress, type JoinForm, type RoleSpec } from './logic';
 import { en } from '../../shared/i18n/catalogs/en';
 import { enHome } from '../../shared/i18n/catalogs/en.home';
 import { interpolate, type MessageKey } from '../../shared/i18n';
@@ -15,6 +15,7 @@ import type { AddressFormat } from '../../shared/account/address';
 const words = { ...en, ...enHome } as Record<string, string>;
 const t = (key: MessageKey, params?: Record<string, string | number>) => (params ? interpolate(words[key] ?? key, params) : (words[key] ?? key));
 const shop = { id: 'pudo', kind: 'signup' } as unknown as RoleSpec;
+const hub = { id: 'mdp', kind: 'signup' } as unknown as RoleSpec;
 const NL: AddressFormat = { country: 'NL', fields: [{ key: 'street', required: true }, { key: 'number', required: true }, { key: 'postcode', required: true }, { key: 'town', required: true }] } as AddressFormat;
 const KE: AddressFormat = { country: 'KE', fields: [{ key: 'line', required: false }, { key: 'area', required: false }, { key: 'town', required: true }] } as AddressFormat;
 const form = (over: Partial<JoinForm>): JoinForm => ({ ...EMPTY_JOIN, country: 'NL', location: { lat: 52.37, lng: 4.9 }, ...over });
@@ -93,11 +94,13 @@ describe('a shop with no map or position here', () => {
   const nairobi = { country: 'KE', line: 'Moi Avenue 12', area: '', town: 'Nairobi' };
   const thin = (over: Partial<JoinForm> = {}) => form({ country: 'KE', addressFormat: KE, zone: 'Z-A', location: null, noPinHere: true, address: nairobi, ...over });
 
-  it('goes on from its typed address — only a shop, only with no pin, only where the step found no map or position', () => {
+  it('goes on from its typed address — only a shop or a hub, only with no pin, only where the step found no map or position', () => {
     expect(fromAddressForNow(shop, thin())).toBe(true);
     expect(fromAddressForNow(shop, thin({ location: { lat: -1.28, lng: 36.82 } }))).toBe(false);
     expect(fromAddressForNow(shop, thin({ noPinHere: false }))).toBe(false);
-    expect(fromAddressForNow({ id: 'mdp' } as RoleSpec, thin())).toBe(false);
+    // 2026-12-09 (w6-hub round 2) — a hub too (a second path carries the first one's protections); nobody else drops a pin to be sent to.
+    expect(fromAddressForNow(hub, thin())).toBe(true);
+    expect([placedFromAddressMay(shop), placedFromAddressMay(hub), placedFromAddressMay({ id: 'vendor' }), placedFromAddressMay({ id: 'driver' }), placedFromAddressMay({ id: 'fleet' })]).toEqual([true, true, false, false, false]);
     expect(stepBlocker(shop, 'where', thin(), t)).toBeNull();
     // A shop that sees the map and its position still drops its pin.
     expect(stepBlocker(shop, 'where', thin({ noPinHere: false }), t)).toBe(t('home.block.location'));
@@ -124,9 +127,36 @@ describe('a shop with no map or position here', () => {
     const screen = readFileSync('src/apps/home/screens/JoinScreen.tsx', 'utf8');
     const where = screen.slice(screen.indexOf('function WhereStep('), screen.indexOf('/* ------------------------------------------------------------------ login -- */'));
     expect(where).toMatch(/onCannotShow=\{setNoMap\}/);
-    expect(where).toMatch(/const noPinHere = role\.id === 'pudo' && \(noMap \|\| here\.fix === 'off'\);/);
-    expect(where).toMatch(/fromAddressForNow\(role, f\) \? \(\s*<Note tone="info" icon="pin" title=\{t\('home\.join\.where\.fromAddress'\)\} \/>/);
-    // Its address finding no place at the end of the sign-up takes it back to where the address is typed.
-    expect(readFileSync('src/apps/home/useHomeApp.ts', 'utf8')).toMatch(/r\.error\.code === 'NOT_FOUND' && r\.error\.params\?\.field === 'physicalAddress'/);
+    expect(where).toMatch(/const noPinHere = placedFromAddressMay\(role\) && \(noMap \|\| here\.fix === 'off'\);/);
+    expect(where).toMatch(/fromAddressForNow\(role, f\) \? \(\s*<Note tone="info" icon="pin" title=\{t\(role\.id === 'mdp' \? 'home\.join\.where\.fromAddressHub' : 'home\.join\.where\.fromAddress'\)\} \/>/);
+    // Its address finding no place at the end of the sign-up takes it back to where the address is typed: a shop's or a hub's.
+    expect(readFileSync('src/apps/home/useHomeApp.ts', 'utf8')).toMatch(/r\.error\.code === 'NOT_FOUND' && \(r\.error\.params\?\.field === 'physicalAddress' \|\| r\.error\.params\?\.field === 'address'\)/);
+  });
+});
+
+/*
+ * 2026-12-09 (w6-hub round 2) — A HUB WITH NO MAP OR POSITION HERE GOES ON FROM ITS TYPED ADDRESS, as a shop does, under the same
+ * hold: the server places it by its address search (never a stand-in point), and its approval waits for its own pin, dropped from
+ * the Hub app's settings.
+ */
+describe('a hub with no map or position here', () => {
+  const nairobi = { country: 'KE', line: 'Moi Avenue 12', area: '', town: 'Nairobi' };
+  const thin = (over: Partial<JoinForm> = {}) => form({ country: 'KE', addressFormat: KE, zone: 'Z-A', location: null, noPinHere: true, address: nairobi, ...over });
+  const body = (f: JoinForm) => (signupBody(hub, { ...f, displayName: 'Ghala', email: 'a@b.ke', password: 'x'.repeat(10) }, 'm') as { profile: { mdp: Record<string, unknown> } }).profile.mdp;
+
+  it('goes on once its address is typed in full, said as a hub’s', () => {
+    expect(stepBlocker(hub, 'where', thin(), t)).toBeNull();
+    expect(stepBlocker(hub, 'where', thin({ address: { ...nairobi, town: '' } }), t)).toBe(t('home.block.addressNoPinHub'));
+    expect(stepBlocker(hub, 'where', thin({ noPinHere: false }), t)).toBe(t('home.block.location'));
+  });
+
+  it('sends its typed address and no pin; its pin and its typed address where it has both; the landmark where nothing is typed', () => {
+    const noPin = body(thin());
+    expect(noPin).not.toHaveProperty('location');
+    expect(noPin.address).toBe('Moi Avenue 12, Nairobi');
+    const both = body(thin({ location: { lat: -1.28, lng: 36.82 }, noPinHere: false }));
+    expect([both.location, both.address]).toEqual([{ lat: -1.28, lng: 36.82 }, 'Moi Avenue 12, Nairobi']);
+    const landmark = body(thin({ location: { lat: -1.28, lng: 36.82 }, noPinHere: false, address: { country: 'KE' } as JoinForm['address'], landmark: ' Behind the bus park ' }));
+    expect(landmark.address).toBe('Behind the bus park');
   });
 });

@@ -38,4 +38,8 @@ export const EN_SITE_STOP = {
   'siteName.refused.shopBody': 'They wrote: “{reason}” Your shop is shown as {previous} again. Choose another name under “Shop name” in Shop settings: this change does not wait 30 days.',
   'siteName.refused.hubBody': 'They wrote: “{reason}” Your hub is shown as {previous} again. Choose another name under “Hub name” in Hub settings: this change does not wait 30 days.',
   'refuse.breakdown.officeNamedAnother': 'The office handed your loads to {name}: that badge is {other}’s. Hand nothing over',
+  'sitePin.asked.shopTitle': 'Drop your shop’s own pin',
+  'sitePin.asked.shopBody': 'Your papers are with SeeBuyGet. Your shop stands where its address placed it: drop its own pin on the map, at its door, and it can be approved. Tap here to open the map.',
+  'sitePin.asked.hubTitle': 'Drop your hub’s own pin',
+  'sitePin.asked.hubBody': 'Your papers are with SeeBuyGet. Your hub stands where its address placed it: drop its own pin on the map, at its door, and it can be approved. Tap here to open the map.',
 } as const;

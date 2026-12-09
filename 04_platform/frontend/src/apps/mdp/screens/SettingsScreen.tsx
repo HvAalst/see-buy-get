@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, Sheet } from '../../../shared/ui';
+import { Button, Card, Note, PlaceMap, Sheet } from '../../../shared/ui';
+import type { GeoPoint } from '../../../shared/geo';
 import { useT } from '../../../shared/i18n';
 import { PlaceView } from '../../../shared/ui/PlaceView';
 import { Abbreviated } from '../../../shared/ui/Abbr';
@@ -33,6 +34,9 @@ export interface SettingsScreenProps {
   /** 2026-12-09 — its name, asked for by the notice that SeeBuyGet refused a name (`?go=name`): opened once, then let go. */
   nameAsk?: number | null;
   onNameShown?: () => void;
+  /** 2026-12-09 (w6-hub round 2) — its pin, asked for by the notice sent with its papers from its address (`?go=pin`): opened once. */
+  pinAsk?: number | null;
+  onPinShown?: () => void;
 }
 
 /**
@@ -41,7 +45,7 @@ export interface SettingsScreenProps {
  * it serves, its place on the road, its hours, its carriers, its people and its fee. Each card reads what it shows when this
  * screen opens — not every time the floor is looked at. Its people read them; its owner changes them.
  */
-export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, nameAsk, onNameShown }: SettingsScreenProps) {
+export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, nameAsk, onNameShown, pinAsk, onPinShown }: SettingsScreenProps) {
   const t = useT();
   const [priceOpen, setPriceOpen] = useState(false);
   const [nameOpen, setNameOpen] = useState(false);
@@ -52,6 +56,14 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, 
     onNameShown?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nameAsk]);
+  // 2026-12-09 (w6-hub round 2) — its own pin: dropped or moved here; the notice sent with its papers from its address opens it.
+  const [pinOpen, setPinOpen] = useState(false);
+  useEffect(() => {
+    if (pinAsk == null) return;
+    if (!state.staff) setPinOpen(true);
+    onPinShown?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pinAsk]);
   const [peopleOpen, setPeopleOpen] = useState(false);
   // 2026-12-05 — the hub's own sign-in typed too many wrong badge codes today: its notice opens "People on the floor" here, in
   // one tap, where each of its people is added to sign in as themselves. Not for one of those people: the sheet is the owner's.
@@ -108,6 +120,13 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, 
           {hub.priceZone ? <p class="hubzone">{t('mdp.home.priceZone', { zone: hub.priceZone.name, group: hub.priceZone.groupName })}</p> : null}
           {/* 2026-11-09 — its GS1 location number, given by SeeBuyGet: what businesses can address goods to it by. */}
           {hub.gln ? <p class="hubzone"><Abbreviated text={t('mdp.home.gln', { gln: hub.gln })} /></p> : null}
+          {/* 2026-12-09 (w6-hub round 2) — placed from its address at sign-up: said, with its own pin one tap away (the owner's). */}
+          {hub.locatedBy === 'address' ? <Note tone="info" icon="pin" title={t('mdp.pin.fromAddress')} /> : null}
+          {state.staff ? null : (
+            <Button variant="link" full={false} onClick={() => setPinOpen(true)}>
+              {t(hub.locatedBy === 'address' ? 'mdp.pin.drop' : 'mdp.pin.move')}
+            </Button>
+          )}
         </Card>
       ) : null}
 
@@ -161,6 +180,7 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, 
       )}
 
       <PriceSheet open={priceOpen} onClose={() => setPriceOpen(false)} state={state} actions={actions} />
+      {state.staff ? null : <HubPinSheet open={pinOpen} onClose={() => setPinOpen(false)} state={state} actions={actions} />}
       {state.staff ? null : (
         <SiteNameSheet
           open={nameOpen}
@@ -184,6 +204,39 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, 
         liveNames={PEOPLE_LIVE}
       />
     </div>
+  );
+}
+
+/**
+ * 2026-12-09 (w6-hub round 2) — THE HUB'S OWN PIN, dropped on the map at its door (as a shop drops its own): where drivers are sent.
+ * The map opens where the phone is; a pin is dropped by hand, never set for them. A hub that signed up from its address is approved
+ * once it has dropped it.
+ */
+export function HubPinSheet({ open, onClose, state, actions }: { open: boolean; onClose: () => void; state: MdpState; actions: Pick<MdpActions, 'setHubLocation'> }) {
+  const t = useT();
+  const hub = state.hub;
+  const [pin, setPin] = useState<GeoPoint | null>(null);
+  useEffect(() => {
+    if (open) setPin(null);
+  }, [open]);
+  return (
+    <Sheet open={open} onClose={onClose} title={t('mdp.pin.title')}>
+      <p class="t-body">{t(hub?.locatedBy === 'address' ? 'mdp.pin.bodyFromAddress' : 'mdp.pin.body')}</p>
+      <PlaceMap label={t('mdp.pin.mapLabel')} pins={[]} onDrop={(at) => setPin(at)} dropped={pin} />
+      <div class="scr__cta">
+        <Button
+          chevron={false}
+          disabled={!pin}
+          busy={state.busy === 'location'}
+          onClick={async () => {
+            if (pin && (await actions.setHubLocation(pin.lat, pin.lng))) onClose();
+          }}
+        >
+          {t('mdp.pin.save')}
+        </Button>
+      </div>
+      <Button variant="link" onClick={onClose}>{t('mdp.wallScreens.done')}</Button>
+    </Sheet>
   );
 }
 

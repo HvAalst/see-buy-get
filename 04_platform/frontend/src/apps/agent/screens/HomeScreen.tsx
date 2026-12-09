@@ -34,6 +34,9 @@ export interface HomeScreenProps {
   /** 2026-12-09 — its name, asked for by the notice that SeeBuyGet refused a name (`?go=name`): opened once, then let go. */
   nameAsk?: number | null;
   onNameShown?: () => void;
+  /** 2026-12-09 (w6-hub round 2) — its pin, asked for by the notice sent with its papers from its address (`?go=pin`): opened once. */
+  pinAsk?: number | null;
+  onPinShown?: () => void;
 }
 
 /** The counter jobs, in field-frequency order. Each is one row — one task per screen. */
@@ -64,7 +67,7 @@ const DAYS: Array<{ key: Weekday; labelKey: MessageKey }> = [
   { key: 'sat', labelKey: 'agent.hours.day.sat' },
 ];
 
-type SheetKind = 'topup' | 'price' | 'close' | 'photo' | 'location' | 'hours' | 'name' | 'people' | 'tools' | null;
+type SheetKind = 'topup' | 'price' | 'close' | 'photo' | 'location' | 'address' | 'hours' | 'name' | 'people' | 'tools' | null;
 
 /**
  * The PUDO's operational cockpit (My shop). Action-first: shop identity + status at the top, the wallet the
@@ -72,7 +75,7 @@ type SheetKind = 'topup' | 'price' | 'close' | 'photo' | 'location' | 'hours' | 
  * each edited in its own slide-up sheet. Backed entirely by what the shop already exposes; the heavier
  * dashboard sections (staff, payouts, forecasts) are deliberately out of scope.
  */
-export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, nameAsk, onNameShown }: HomeScreenProps) {
+export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, nameAsk, onNameShown, pinAsk, onPinShown }: HomeScreenProps) {
   const t = useT();
   const [sheet, setSheet] = useState<SheetKind>(null);
   const agent = state.agent;
@@ -100,6 +103,15 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
     onNameShown?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nameAsk]);
+
+  // 2026-12-09 (w6-hub round 2) — its papers sent from where its address placed it: the notice opens its map here, in one tap, to
+  // drop its own pin (approval waits for it). The owner's, as the map row is.
+  useEffect(() => {
+    if (pinAsk == null) return;
+    if (!staff) setSheet('location');
+    onPinShown?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pinAsk]);
 
   // Refresh the shelf occupancy each time the cockpit is shown (Home re-mounts on navigation), so a bag just
   // received or a pickup just handed over shows the new free-slot count — not a stale first-mount snapshot.
@@ -272,6 +284,9 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
       {staff ? null : <Card title={t('agent.home.shopSettings')}>
         <div class="rows">
           <SettingRow icon="pin" title={t('agent.home.locationRow')} sub={t('agent.home.locationSub')} onClick={() => setSheet('location')} />
+          {/* 2026-12-09 (w6-hub round 2) — its typed address, placed again by the same search as at sign-up. Not a hub's counter: it
+              stands at its hub's address. */}
+          {agent && !agent.hubCounterOf ? <SettingRow icon="home" title={t('agent.address.row')} sub={agent.physicalAddress || t('agent.address.rowNone')} onClick={() => setSheet('address')} /> : null}
           {/* 2026-12-09 — the shop's name, its own to change (P3); the old one still finds it for 90 days. Not a hub's counter: it carries the hub's name. */}
           {agent && !agent.hubCounterOf ? <SettingRow icon="home" title={t('agent.name.row')} sub={agent.shopName} onClick={() => setSheet('name')} /> : null}
           <SettingRow icon="clock" title={t('agent.home.hoursRow')} sub={t('agent.home.hoursSub')} onClick={() => setSheet('hours')} />
@@ -295,6 +310,7 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
       <PriceSheet open={sheet === 'price'} onClose={() => setSheet(null)} state={state} actions={actions} />
       <PhotoSheet open={sheet === 'photo'} onClose={() => setSheet(null)} state={state} actions={actions} />
       <LocationSheet open={sheet === 'location'} onClose={() => setSheet(null)} state={state} actions={actions} />
+      <AddressSheet open={sheet === 'address'} onClose={() => setSheet(null)} state={state} actions={actions} />
       <HoursSheet open={sheet === 'hours'} onClose={() => setSheet(null)} state={state} actions={actions} />
       <NameSheet open={sheet === 'name'} onClose={() => setSheet(null)} state={state} actions={actions} />
       <PeopleSheet open={sheet === 'people'} onClose={() => setSheet(null)} api={actions.people} />
@@ -569,6 +585,51 @@ function LocationSheet({ open, onClose, state, actions }: { open: boolean; onClo
           }}
         >
           {t('agent.loc.save')}
+        </Button>
+      </div>
+      <Button variant="link" onClick={onClose}>{t('agent.done')}</Button>
+    </Sheet>
+  );
+}
+
+/**
+ * 2026-12-09 (w6-hub round 2) — THE SHOP'S ADDRESS, changed: placed again by the same address search as at sign-up (the common
+ * practice of address validation at entry, whenever an address is entered). An address no search finds is refused, and the sheet
+ * stays open with the server's sentence, to type it fuller. A shop with its own pin keeps it; one still placed from its address moves.
+ */
+export function AddressSheet({ open, onClose, state, actions }: { open: boolean; onClose: () => void; state: AgentState; actions: Pick<AgentActions, 'setShopAddress'> }) {
+  const t = useT();
+  const agent = state.agent;
+  const [draft, setDraft] = useState('');
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (open) {
+      setDraft(agent?.physicalAddress ?? '');
+      setFailed(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  const typed = draft.trim();
+  return (
+    <Sheet open={open} onClose={onClose} title={t('agent.address.title')}>
+      <div class="field">
+        <label class="field__label" for="shop-address">{t('agent.address.label')}</label>
+        <input id="shop-address" class="input" value={draft} onInput={(e) => setDraft(e.currentTarget.value)} autocomplete="street-address" />
+      </div>
+      <p class="hint">{t(agent?.locatedBy === 'pin' ? 'agent.address.hintPinned' : 'agent.address.hintFromAddress')}</p>
+      {/* The server's own sentence: it names the address no map found and what to type instead (street and town, or the nearest town). */}
+      {failed && state.error ? <ErrorNote error={state.error} asSaid /> : null}
+      <div class="scr__cta">
+        <Button
+          chevron={false}
+          disabled={!typed || typed === (agent?.physicalAddress ?? '')}
+          busy={state.busy === 'address'}
+          onClick={async () => {
+            if (await actions.setShopAddress(typed)) onClose();
+            else setFailed(true);
+          }}
+        >
+          {t('agent.address.save')}
         </Button>
       </div>
       <Button variant="link" onClick={onClose}>{t('agent.done')}</Button>

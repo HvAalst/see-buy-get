@@ -35,4 +35,8 @@ export const NL_SITE_STOP: Record<keyof typeof EN_SITE_STOP, string> = {
   'siteName.refused.shopBody': 'Ze schreven: “{reason}” Je winkel heet weer {previous}. Kies een andere naam onder “Naam van de winkel” in Winkelinstellingen: deze wijziging hoeft geen 30 dagen te wachten.',
   'siteName.refused.hubBody': 'Ze schreven: “{reason}” Je hub heet weer {previous}. Kies een andere naam onder “Naam van de hub” in Instellingen van de hub: deze wijziging hoeft geen 30 dagen te wachten.',
   'refuse.breakdown.officeNamedAnother': 'Het kantoor gaf je ladingen aan {name}: die badge is van {other}. Geef niets af',
+  'sitePin.asked.shopTitle': 'Zet de eigen pin van je winkel neer',
+  'sitePin.asked.shopBody': 'Je papieren liggen bij SeeBuyGet. Je winkel staat waar zijn adres hem plaatste: zet zijn eigen pin op de kaart, bij de deur, en hij kan worden goedgekeurd. Tik hier om de kaart te openen.',
+  'sitePin.asked.hubTitle': 'Zet de eigen pin van je hub neer',
+  'sitePin.asked.hubBody': 'Je papieren liggen bij SeeBuyGet. Je hub staat waar zijn adres hem plaatste: zet zijn eigen pin op de kaart, bij de deur, en hij kan worden goedgekeurd. Tik hier om de kaart te openen.',
 };

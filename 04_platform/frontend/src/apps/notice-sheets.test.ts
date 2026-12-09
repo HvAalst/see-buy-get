@@ -40,6 +40,9 @@ const SHEETS = [
   { app: 'agent', key: 'name', opens: 'setNameAsk(' },
   { app: 'mdp', key: 'name', opens: 'setNameAsk(' },
   { app: 'driver', key: 'hand-over', opens: 'setHandOverOpen(true)' },
+  // 2026-12-09 (w6-hub round 2) — papers sent while placed from its address: its own pin, in the Shop app and the Hub app.
+  { app: 'agent', key: 'pin', opens: 'setPinAsk(' },
+  { app: 'mdp', key: 'pin', opens: 'setPinAsk(' },
 ];
 
 describe('a notice’s link to a sheet', () => {
@@ -52,6 +55,12 @@ describe('a notice’s link to a sheet', () => {
     expect(body, `${app}: no other hook`).not.toBe('');
     expect(body).toContain(`'${key}'`);
     expect(body).toContain(opens);
+    // 2026-12-09 (w6-hub round 2) — and is not turned away first: where the hook returns early for keys it does not know, the key
+    // is among those it lets through (a planted defect left `pin` out of that line, and the lines below still named it).
+    // Only an early return that comes before the key is first read can turn it away (the Driver app reads some keys above its own).
+    const before = body.slice(0, body.indexOf(`'${key}'`));
+    const early = before.match(/if \(([^)]*key !==[^)]*)\) return;/);
+    if (early) expect(early[1], `${app}: ?go=${key} turned away before it is read`).toContain(`key !== '${key}'`);
   });
 
   it('the people sheet opens where it is — the shop’s home screen, the hub’s settings — for the owner only, and the ask is let go', () => {
@@ -78,6 +87,17 @@ describe('a notice’s link to a sheet', () => {
     }
     // The driver's hand-over sheet is drawn by the app itself, wherever they are, when its notice asks.
     expect(source('driver', 'app.tsx')).toMatch(/\{handOverOpen \? <HandOverSheet open actions=\{actions\}/);
+  });
+
+  it('the pin opens where it is — the shop’s map on its home screen, the hub’s on its settings — for the owner only, and the ask is let go', () => {
+    expect(source('agent', 'screens', 'HomeScreen.tsx')).toMatch(/if \(pinAsk == null\) return;\s*if \(!staff\) setSheet\('location'\);\s*onPinShown\?\.\(\);/);
+    expect(source('mdp', 'screens', 'SettingsScreen.tsx')).toMatch(/if \(pinAsk == null\) return;\s*if \(!state\.staff\) setPinOpen\(true\);\s*onPinShown\?\.\(\);/);
+    expect(source('mdp', 'screens', 'SettingsScreen.tsx')).toMatch(/\{state\.staff \? null : <HubPinSheet open=\{pinOpen\}/);
+    for (const [app, screen] of [['agent', 'HomeScreen'], ['mdp', 'SettingsScreen']] as const) {
+      const homes = source(app, 'app.tsx').match(new RegExp(`<${screen}\\b[^\\n]*`, 'g')) ?? [];
+      expect(homes.length, app).toBeGreaterThan(0);
+      for (const home of homes) expect(home, app).toContain('pinAsk={pinAsk} onPinShown={onPinShown}');
+    }
   });
 });
 

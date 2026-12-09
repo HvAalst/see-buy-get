@@ -1594,6 +1594,29 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
     [client, run, fail, pushToast, refresh, loadRates],
   );
 
+  /**
+   * 2026-12-09 (w6-hub round 2) — the hub drops its own pin (from its settings): where it is from now on, its counter with it. A hub
+   * that signed up from its address is approved once it has. True once saved.
+   */
+  const setHubLocation = useCallback(
+    async (lat: number, lng: number) => {
+      if (!client) return false;
+      const hub = stateRef.current.hub;
+      if (!hub) return false;
+      let saved = false;
+      await run('location', async () => {
+        const r = await client.api.setLocation(hub.mdpId, lat, lng);
+        if (r.error) return fail(r.error);
+        saved = true;
+        buzz();
+        pushToast({ tone: 'ok', icon: 'check', title: t('mdp.toast.pinSaved') });
+        await refresh();
+      });
+      return saved;
+    },
+    [client, run, fail, pushToast, refresh],
+  );
+
   /** 2026-12-09 — the hub takes a new name (hubs as shops): at once; the old one still finds it for 90 days; its counter follows. */
   const renameHub = useCallback(
     async (name: string) => {
@@ -1850,6 +1873,7 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       sendPapers,
       setPrice,
       renameHub,
+      setHubLocation,
       openArrival,
       receiveArrival,
       emptiesBack,

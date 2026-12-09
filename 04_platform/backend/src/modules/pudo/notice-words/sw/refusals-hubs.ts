@@ -139,4 +139,6 @@ export const SW_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.receiveStaff': 'Watu wa kituo wenyewe ndio hupokea mfuko sakafuni: wafanyakazi husoma kilichofika na hawapokei chochote kwa jina lake',
   'refuse.mdp.sortStaff': 'Watu wa kituo wenyewe ndio hupanga sakafuni: wafanyakazi husoma upangaji na hawapangi chochote kwa jina lake',
   'refuse.hubArrivalDoor.theHubTakesItsOwnArrivals': 'Watu wa kituo wenyewe ndio hupokea mzigo wa duka la mtandaoni sakafuni: wafanyakazi husoma mizigo inayofika na hawabadilishi chochote',
+  'refuse.mdp.addressNotPlaced': 'Hakuna mahali kwenye ramani palipopatikana kwa “{address}”. Andika mtaa na mji, au mji ulio karibu zaidi: kituo kitakaa hapo hadi kiweke pini yake chenyewe',
+  'refuse.mdp.approveNeedsPin': 'Kituo huweka pini yake chenyewe kwenye ramani kabla ya kuidhinishwa: madereva huelekezwa mahali pake hasa',
 };

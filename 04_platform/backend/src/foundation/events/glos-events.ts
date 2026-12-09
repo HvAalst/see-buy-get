@@ -111,6 +111,8 @@ export const GlosEvent = {
     SiteWorksAgain: 'pudo.site_works_again',
     // 2026-12-09 — staff refused a shop's or a hub's name (moderation): the place told why, never who, and asked to choose another.
     SiteNameRefused: 'pudo.site_name_refused',
+    // 2026-12-09 (w6-hub round 2) — a shop or a hub placed from its address sent its papers: told to drop its own pin, opened in one tap.
+    SitePinAsked: 'pudo.site_pin_asked',
     // 2026-12-09 — staff took one vehicle out of service, or put it back in service (w2-fleet 1): its fleet and its driver told why, never who.
     VehicleOutOfService: 'pudo.vehicle_out_of_service',
     VehicleBackInService: 'pudo.vehicle_back_in_service',

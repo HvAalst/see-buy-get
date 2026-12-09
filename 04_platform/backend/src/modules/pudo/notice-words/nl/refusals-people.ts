@@ -202,4 +202,5 @@ export const NL_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.idNumber.bsn': 'Dat lijkt op een burgerservicenummer (BSN). SeeBuyGet mag geen BSN bewaren: typ in plaats daarvan het documentnummer van de identiteitskaart of het paspoort. Is het het nummer van een kaart of paspoort uit een ander land, zeg dat dan en stuur het opnieuw.',
   'refuse.idNumber.bsnOnPassport': 'Het nummer van een Nederlands paspoort begint met twee letters. Een nummer van alleen cijfers is het burgerservicenummer (BSN), en dat mag SeeBuyGet niet bewaren: typ het nummer van het paspoort zelf.',
   'refuse.agent.addressNotPlaced': 'Er is geen plek op de kaart gevonden voor “{address}”. Typ de straat en de plaats, of de dichtstbijzijnde plaats: de winkel staat daar tot hij zijn eigen pin neerzet',
+  'refuse.agent.counterCarriesHubAddress': 'Een balie van een hub staat op het adres van die hub: de hub verplaatst zijn eigen pin in zijn eigen app',
 };

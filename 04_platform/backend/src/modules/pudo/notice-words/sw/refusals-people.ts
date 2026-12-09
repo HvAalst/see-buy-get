@@ -202,4 +202,5 @@ export const SW_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.idNumber.bsn': 'Hiyo inaonekana kama namba ya huduma ya raia ya Uholanzi (BSN). SeeBuyGet hairuhusiwi kuhifadhi BSN: andika namba ya kitambulisho au pasipoti badala yake. Ikiwa ni namba ya kitambulisho au pasipoti ya nchi nyingine, sema hivyo na uitume tena.',
   'refuse.idNumber.bsnOnPassport': 'Namba ya pasipoti ya Uholanzi huanza na herufi mbili. Namba ya tarakimu pekee ni namba ya huduma ya raia (BSN), ambayo SeeBuyGet hairuhusiwi kuihifadhi: andika namba ya pasipoti yenyewe.',
   'refuse.agent.addressNotPlaced': 'Hakuna mahali kwenye ramani palipopatikana kwa “{address}”. Andika mtaa na mji, au mji ulio karibu zaidi: duka litakaa hapo hadi liweke pini yake lenyewe',
+  'refuse.agent.counterCarriesHubAddress': 'Kaunta ya kituo iko kwenye anwani ya kituo chake: kituo husogeza pini yake chenyewe katika programu yake',
 };

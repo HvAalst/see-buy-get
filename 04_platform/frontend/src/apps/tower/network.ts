@@ -54,6 +54,8 @@ export interface AgentRow {
   locatedBy?: 'pin' | 'address';
   /** 2026-12-09 (w6-hub) — how far its own pin is from where its typed address places it, in km; absent where either is unknown. */
   pinFromAddressKm?: number;
+  /** 2026-12-09 (w6-hub round 2) — how precisely its address was found: the `street`, or the `town` only (no distance is measured then). */
+  addressFoundTo?: 'street' | 'town';
   /** 2026-12-09 (w2-shop) — on the light list, said only of a shop we hold no float for (the whole record says it as `balance: null`). */
   noFloat?: true;
 }
@@ -73,6 +75,14 @@ export const PIN_FAR_KM = 1;
 export function pinFarKm(row: { locatedBy?: 'pin' | 'address'; pinFromAddressKm?: number }): number | null {
   const km = row.pinFromAddressKm;
   return row.locatedBy === 'pin' && typeof km === 'number' && km > PIN_FAR_KM ? km : null;
+}
+
+/**
+ * 2026-12-09 (w6-hub round 2) — ITS ADDRESS FOUND TO THE TOWN ONLY: a place that dropped its own pin, whose typed address was found
+ * only to a town's middle — no distance is measured from that (the server sends none), and staff are told so instead, in words.
+ */
+export function addressTownOnly(row: { locatedBy?: 'pin' | 'address'; addressFoundTo?: 'street' | 'town' }): boolean {
+  return row.locatedBy === 'pin' && row.addressFoundTo === 'town';
 }
 
 export type AgentTone = 'ok' | 'warn' | 'bad' | 'info';

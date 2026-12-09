@@ -139,4 +139,6 @@ export const NL_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.receiveStaff': 'De eigen mensen van de hub nemen een zak op de vloer in ontvangst: medewerkers lezen wat er kwam en ontvangen niets uit zijn naam',
   'refuse.mdp.sortStaff': 'De eigen mensen van de hub sorteren op de vloer: medewerkers lezen het sorteren en sorteren niets uit zijn naam',
   'refuse.hubArrivalDoor.theHubTakesItsOwnArrivals': 'De eigen mensen van de hub nemen de levering van een webwinkel op de vloer in ontvangst: medewerkers lezen de leveringen en wijzigen niets',
+  'refuse.mdp.addressNotPlaced': 'Er is geen plek op de kaart gevonden voor “{address}”. Typ de straat en de plaats, of de dichtstbijzijnde plaats: de hub staat daar tot hij zijn eigen pin neerzet',
+  'refuse.mdp.approveNeedsPin': 'De hub zet zelf zijn pin op de kaart voordat hij wordt goedgekeurd: chauffeurs worden naar zijn precieze plek gestuurd',
 };

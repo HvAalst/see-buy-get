@@ -9,6 +9,7 @@ import { MediaService } from './media.service';
 import type { MediaKind } from './media.types';
 import { Mdp } from './pudo.types';
 import { hubShown } from './site-shown';
+import { pinApartOf } from './shop-set-up';
 import { staffOf } from './staff-of';
 
 /**
@@ -59,6 +60,10 @@ export class HubVettingController {
       country: this.mdps.countryOf(m),
       zones: m.zones,
       location: m.location,
+      // 2026-12-09 (w6-hub round 2) — how it was placed, and where its address places it, as a shop's vetting row says it.
+      locatedBy: m.locatedBy === 'address' ? 'address' : 'pin',
+      ...(m.addressPlace ? { addressPlace: m.addressPlace } : {}),
+      ...pinApartOf(m.locatedBy !== 'address', m),
       ...(m.address ? { address: m.address } : {}),
       ...(m.contactPhone ? { contactPhone: m.contactPhone } : {}),
       createdAt: m.createdAt,

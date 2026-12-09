@@ -136,7 +136,8 @@ import type { NoticeKey } from './notice-words/catalog';
 import { refused } from './notice-words/refuse';
 import { codeSaid } from './notice-words/codes';
 import { nameRefusedBack, renameChecked, renamedTo } from './former-names';
-import { heldByStopMs, HubStopRow, SiteStopBook, STOP_HELD_TELL_H, stoppedAt, stopWhy, type SiteStaffStep, type SiteStopShown } from './site-stop';
+import { heldByStopMs, HubStopRow, SiteStopBook, STOP_HELD_TELL_H, stoppedAt, stopWhy, type SitePinAskedTold, type SiteStaffStep, type SiteStopShown } from './site-stop';
+import type { PlacedFrom } from './geocoder';
 
 /** A vehicle class said in the reader's language (its English the class itself); a class not known stays as it is. */
 function vehicleClassSaid(c: string): SayValue {
@@ -455,8 +456,16 @@ export class MdpService {
    * registered it themselves, and so approved it, by name — or `'joining'`, a hub that signed itself up and is vetted
    * from its papers before it works. Asked of every caller, so that no new way in can skip it by leaving it out.
    */
-  register(input: { name: string; zones: string[]; country?: string; location: { lat: number; lng: number }; contactPhone?: string; address?: string; pricePerParcel?: number; bagPlaces?: number; sortPerDay?: number; inviteCode?: string }, vouched: { approvedBy: string } | 'joining'): Mdp {
+  register(input: { name: string; zones: string[]; country?: string; location?: { lat: number; lng: number }; contactPhone?: string; address?: string; pricePerParcel?: number; bagPlaces?: number; sortPerDay?: number; inviteCode?: string }, vouched: { approvedBy: string } | 'joining', placed: PlacedFrom = {}): Mdp {
     if (!input.zones?.length) throw refused('ZONES_REQUIRED', said('refuse.mdp.zonesRequired'));
+    // 2026-12-09 (w6-hub round 2) — WHERE IT STANDS: its own pin, or — a hub signing itself up with no map or no position — where its
+    // typed address places it, as the address search at the door found it (`placed`; never a stand-in point). An address no search
+    // found is refused before anything is written; its approval then waits for its own pin (decidePapers), as a shop's does.
+    const typedAddress = input.address?.trim();
+    if (!input.location && !typedAddress) throw refused('ADDRESS_REQUIRED', said('refuse.agent.addressRequired'), { field: 'address' });
+    if (!input.location && !placed.placedFromAddress) throw refused('NOT_FOUND', said('refuse.mdp.addressNotPlaced', { address: typedAddress! }), { field: 'address' });
+    const location = input.location ?? placed.placedFromAddress!;
+    const addressPlace = placed.placedFromAddress;
     // 2026-11-02 — its space, asked at sign-up ("About your hub"): both numbers, or neither — a hub that says neither is asked
     // on its start screen. The sign-up's profile is the form's own object, so the numbers are checked here, not by a DTO.
     const saysSpace = input.bagPlaces != null || input.sortPerDay != null;
@@ -484,7 +493,9 @@ export class MdpService {
       country, // where the hub stands — a leg into a hub in another country is a border crossing
       ...(entity ? { entityId: entity.entityId } : {}), // the sister that contracts this hub, where one exists
       zones: input.zones,
-      location: input.location,
+      location: { lat: location.lat, lng: location.lng },
+      locatedBy: input.location ? 'pin' : 'address',
+      ...(addressPlace ? { addressPlace: { lat: addressPlace.lat, lng: addressPlace.lng }, addressFoundTo: placed.addressFoundTo ?? 'town' } : {}),
       contactPhone: input.contactPhone,
       ...(input.contactPhone ? { phoneHash: hashPhone(input.contactPhone) } : {}),
       address: input.address?.trim() || undefined,
@@ -548,6 +559,22 @@ export class MdpService {
     const sent: HubPapers = { idCopyRef: papers.idCopyRef, licenceRef: papers.licenceRef, photoRefs: [...papers.photoRefs], submittedAt: now.toISOString() };
     mdp.vetting = { ...(mdp.vetting ?? { state: 'draft' }), state: 'pending', papers: sent };
     this.mdps.set(mdp.mdpId, mdp);
+    // 2026-12-09 (w6-hub round 2) — still where its address placed it: told now that approval waits for its own pin, one tap away.
+    if (mdp.locatedBy === 'address') {
+      void this.events.publish(GlosEvent.Pudo.SitePinAsked, { kind: 'hub', did: mdp.did, mdpId: mdp.mdpId } satisfies SitePinAskedTold, { source: 'pudo' }).catch(() => undefined);
+    }
+    return mdp;
+  }
+
+  /**
+   * 2026-12-09 (w6-hub round 2) — THE HUB DROPS ITS OWN PIN (from the Hub app's settings): where it is, from now on — no longer where
+   * its address placed it, which is kept beside it so staff see how far apart the two are. Its owner's word, as its name is.
+   */
+  setLocation(mdpId: string, location: { lat: number; lng: number }): Mdp {
+    const mdp = this.require(mdpId);
+    mdp.location = { lat: location.lat, lng: location.lng };
+    mdp.locatedBy = 'pin';
+    this.mdps.set(mdp.mdpId, mdp);
     return mdp;
   }
 
@@ -568,6 +595,9 @@ export class MdpService {
     const at = now.toISOString();
     // The responsible person's ID photo goes with the decision, either way (the owner, 2026-11-01: "People's ID photos only" — as a driver's since 2026-10-30); the licence and the photos of
     // the premises are the hub's record and are kept.
+    // 2026-12-09 (w6-hub round 2) — A HUB GOES LIVE ON ITS EXACT PLACE, as a shop does (AgentService.decideKyc): drivers are sent to it.
+    // A hub placed from its address is approved once it drops its own pin — asked before anything is written. Refusing is never held.
+    if (approve && mdp.locatedBy === 'address') throw refused('APPROVAL_BLOCKED', said('refuse.mdp.approveNeedsPin'), { field: 'location' });
     this.media?.dropCheckedPaper(mdp.vetting.papers?.idCopyRef);
     if (approve) {
       const papers = mdp.vetting.papers ? { ...mdp.vetting.papers, idCopyRef: undefined, idPhotoDeletedAt: at } : undefined;

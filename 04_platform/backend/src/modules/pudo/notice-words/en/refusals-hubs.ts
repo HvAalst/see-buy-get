@@ -141,4 +141,6 @@ export const EN_REFUSALS_HUBS = {
   'refuse.mdp.receiveStaff': 'The hub’s own people receive a bag on its floor: staff read what came and receive nothing in its name',
   'refuse.mdp.sortStaff': 'The hub’s own people sort on its floor: staff read the sorting and sort nothing in its name',
   'refuse.hubArrivalDoor.theHubTakesItsOwnArrivals': 'The hub’s own people take a store’s arrival in on its floor: staff read the arrivals and change nothing',
+  'refuse.mdp.addressNotPlaced': 'No place on the map was found for “{address}”. Type the street and the town, or the nearest town: the hub stands there until it drops its own pin',
+  'refuse.mdp.approveNeedsPin': 'The hub drops its own pin on the map before it is approved: drivers are sent to its exact place',
 } as const;

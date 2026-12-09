@@ -120,6 +120,11 @@ export class RenameHubDto {
   @IsString() @MaxLength(80) name!: string;
 }
 
+/** 2026-12-09 (w6-hub round 2) — a shop's new typed address: placed again by the address search, or refused NOT_FOUND. */
+export class SiteAddressDto {
+  @IsString() @MaxLength(200) physicalAddress!: string;
+}
+
 export class RegisterAgentDto {
   @IsString() shopName!: string;
   @IsString() zone!: string;

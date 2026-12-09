@@ -81,6 +81,8 @@ export function App() {
   const [peopleAsk, setPeopleAsk] = useState<number | null>(null);
   // 2026-12-09 — its name, asked for by the notice that SeeBuyGet refused a name (`?go=name`): opened on the home screen, in one tap.
   const [nameAsk, setNameAsk] = useState<number | null>(null);
+  // 2026-12-09 (w6-hub round 2) — its pin, asked for by the notice sent when it sent its papers from its address (`?go=pin`).
+  const [pinAsk, setPinAsk] = useState<number | null>(null);
   const nav = useScreenNav<Screen>({
     screen: state.screen,
     home: 'home',
@@ -89,9 +91,10 @@ export function App() {
     go: actions.go,
     launch: LAUNCH,
     other: (key) => {
-      if (key !== 'people' && key !== 'name') return;
+      if (key !== 'people' && key !== 'name' && key !== 'pin') return;
       actions.go('home');
-      if (key === 'name') setNameAsk(Date.now());
+      if (key === 'pin') setPinAsk(Date.now());
+      else if (key === 'name') setNameAsk(Date.now());
       else setPeopleAsk(Date.now());
     },
   });
@@ -167,7 +170,7 @@ export function App() {
         <ConnectivityNote stale={state.stale} />
         <OutboxNote />
         <NavScreen nav={nav}>
-          <ScreenRouter screen={state.screen} state={state} actions={actions} archive={archive} destination={destination} fiscal={fiscal} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={() => setPeopleAsk(null)} nameAsk={nameAsk} onNameShown={() => setNameAsk(null)} />
+          <ScreenRouter screen={state.screen} state={state} actions={actions} archive={archive} destination={destination} fiscal={fiscal} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={() => setPeopleAsk(null)} nameAsk={nameAsk} onNameShown={() => setNameAsk(null)} pinAsk={pinAsk} onPinShown={() => setPinAsk(null)} />
         </NavScreen>
       </main>
 
@@ -189,9 +192,9 @@ export function App() {
   );
 }
 
-function ScreenRouter({ screen, state, actions, archive, destination, fiscal, sbg, peopleAsk, onPeopleShown, nameAsk, onNameShown }: { screen: Screen; state: AgentState; actions: AgentActions; archive: ArchiveApiState; destination: DestinationApiState; fiscal: FiscalApi | null; sbg: SbgClient | null; peopleAsk: number | null; onPeopleShown: () => void; nameAsk: number | null; onNameShown: () => void }) {
+function ScreenRouter({ screen, state, actions, archive, destination, fiscal, sbg, peopleAsk, onPeopleShown, nameAsk, onNameShown, pinAsk, onPinShown }: { screen: Screen; state: AgentState; actions: AgentActions; archive: ArchiveApiState; destination: DestinationApiState; fiscal: FiscalApi | null; sbg: SbgClient | null; peopleAsk: number | null; onPeopleShown: () => void; nameAsk: number | null; onNameShown: () => void; pinAsk: number | null; onPinShown: () => void }) {
   // A notification or an old link can point one of the shop's people at an owner's screen: the counter is shown instead.
-  if (state.staff && ownerOnlyScreen(screen)) return <HomeScreen state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={onPeopleShown} nameAsk={nameAsk} onNameShown={onNameShown} />;
+  if (state.staff && ownerOnlyScreen(screen)) return <HomeScreen state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={onPeopleShown} nameAsk={nameAsk} onNameShown={onNameShown} pinAsk={pinAsk} onPinShown={onPinShown} />;
   switch (screen) {
     case 'accept':
       return <AcceptScreen state={state} actions={actions} />;
@@ -221,7 +224,7 @@ function ScreenRouter({ screen, state, actions, archive, destination, fiscal, sb
     case 'freight':
       return <FreightScreen state={state} actions={actions} sbg={sbg} />;
     default:
-      return <HomeScreen state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={onPeopleShown} nameAsk={nameAsk} onNameShown={onNameShown} />;
+      return <HomeScreen state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={onPeopleShown} nameAsk={nameAsk} onNameShown={onNameShown} pinAsk={pinAsk} onPinShown={onPinShown} />;
   }
 }
 

@@ -135,6 +135,12 @@ export class Agent {
    * apart the two are (shop-set-up.ts pinFromAddressKm) — advice before approval, never a gate. Absent where no address found a place.
    */
   addressPlace?: GeoPoint;
+  /**
+   * 2026-12-09 (w6-hub round 2) — HOW PRECISE THAT PLACE IS, as the address search graded it (geocoder.ts addressFoundTo): `street`
+   * where the street or the house was found, `town` where only a town or an area was — its middle. A pin is measured only against
+   * a street (shop-set-up.ts pinFromAddressKm); absent reads as `town`.
+   */
+  addressFoundTo?: 'street' | 'town';
   physicalAddress?: string; // typed physical address (optional if a pin is given)
   landmark: string; // no street addresses — landmark + GPS
   openState: OpenState; // agent-controlled open / temporarily-closed
@@ -668,6 +674,16 @@ export class Mdp {
   entityId?: string;
   zones: string[]; // the delivery zones this hub serves (last-mile reach)
   location: GeoPoint;
+  /**
+   * 2026-12-09 (w6-hub round 2) — WHO PLACED IT, as a shop's (Agent.locatedBy): `address` where a hub signed up with no map or no
+   * position and stands where its typed address places it, until it drops its own pin from the Hub app — its approval waits for
+   * that pin (MdpService.decidePapers). Absent reads as its own pin: every hub before this dropped one to register.
+   */
+  locatedBy?: 'pin' | 'address';
+  /** Where its typed address places it, kept beside its own pin (as a shop's): staff see how far apart the two are. */
+  addressPlace?: GeoPoint;
+  /** How precise that place is: `street` or `town` only (geocoder.ts addressFoundTo). */
+  addressFoundTo?: 'street' | 'town';
   contactPhone?: string; // operator contact (control-tower escalation + GPS anchor)
   address?: string; // physical address (the map pin gives the coordinates)
   pricePerParcel: number; // open-data sort fee the hub advertises (public)

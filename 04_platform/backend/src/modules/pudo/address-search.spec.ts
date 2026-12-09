@@ -1,4 +1,4 @@
-import { AddressSearchService, GazetteerGeocoder } from './geocoder';
+import { AddressSearchService, GazetteerGeocoder, addressFoundTo } from './geocoder';
 
 /*
  * AN ADDRESS, ANYWHERE THE NETWORK RUNS (the user, 2026-10-25: "A map is the better option and a toggle for an address
@@ -41,6 +41,7 @@ describe('finding an address', () => {
       location: { lat: -1.2836, lng: 36.8233 },
       confidence: 'exact',
       matched: '12, Moi Avenue, Nairobi, Kenya',
+      precision: 'street',
     });
     const url = new URL(house.asked[0].url);
     expect(url.origin + url.pathname).toBe('https://geo.example.org/search');
@@ -50,6 +51,26 @@ describe('finding an address', () => {
 
     const street = serviceAnswering([{ lat: '0.3476', lon: '32.5825', display_name: 'Kampala Road, Kampala, Uganda', address: {} }]);
     expect(await street.svc.search('Kampala Road', ['UG'])).toMatchObject({ confidence: 'approx', matched: 'Kampala Road, Kampala, Uganda' });
+  });
+
+  /*
+   * 2026-12-09 (w6-hub round 2) — HOW PRECISE A FOUND PLACE IS, as geocoders grade a result (rooftop or street against
+   * approximate): a house number or a street is the street; a town, a suburb or an area is the town only — and the offline list,
+   * whose places are towns and neighbourhoods at their middle, is always the town only.
+   */
+  it('grades what it found: the street where a house or a street was found, the town only where a town or an area was', async () => {
+    process.env.GLOS_GEOCODER_URL = 'https://geo.example.org';
+    const graded = async (hit: Record<string, unknown>) => (await serviceAnswering([{ lat: '1', lon: '2', display_name: 'x', ...hit }]).svc.search(`q ${JSON.stringify(hit)}`))?.precision;
+    expect(await graded({ address: { house_number: '4' } })).toBe('street');
+    expect(await graded({ address: {}, place_rank: 26 })).toBe('street');
+    expect(await graded({ address: {}, place_rank: 30 })).toBe('street');
+    expect(await graded({ address: {}, place_rank: 16 })).toBe('town');
+    expect(await graded({ address: {} })).toBe('town');
+    delete process.env.GLOS_GEOCODER_URL;
+    expect(await new AddressSearchService(new GazetteerGeocoder()).search('Moi Avenue, Nairobi')).toMatchObject({ precision: 'town' });
+    expect(addressFoundTo({ precision: 'street' })).toBe('street');
+    expect(addressFoundTo({})).toBe('town');
+    expect(addressFoundTo(null)).toBe('town');
   });
 
   it('keeps an answer, so the same address is not asked for twice in a day', async () => {

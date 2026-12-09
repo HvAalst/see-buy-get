@@ -215,4 +215,5 @@ export const EN_REFUSALS_PEOPLE = {
   'refuse.idNumber.bsn': 'That looks like a Dutch citizen service number (BSN). SeeBuyGet may not keep a BSN: type the number of the ID card or passport instead. If it is the number of a card or passport from another country, say so and send it again.',
   'refuse.idNumber.bsnOnPassport': 'The number of a Dutch passport starts with two letters. A number of only digits is the citizen service number (BSN), which SeeBuyGet may not keep: type the passport’s own number.',
   'refuse.agent.addressNotPlaced': 'No place on the map was found for “{address}”. Type the street and the town, or the nearest town: the shop stands there until it drops its own pin',
+  'refuse.agent.counterCarriesHubAddress': 'A hub’s counter stands at its hub’s address: the hub moves its own pin in its own app',
 } as const;

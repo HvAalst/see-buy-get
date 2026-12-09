@@ -91,6 +91,17 @@ export interface SiteNameRefusedTold {
   reason: string;
 }
 
+/**
+ * 2026-12-09 (w6-hub round 2) — what papers sent by a place still standing where its address placed it publish (NotificationDispatcher):
+ * the place is told, once, that its approval waits for its own pin, and the notice opens its pin in one tap (`?go=pin`).
+ */
+export interface SitePinAskedTold {
+  kind: 'shop' | 'hub';
+  /** The account the place signs in with: its bell. */
+  did: string;
+  mdpId?: string;
+}
+
 /** What a stop, or its lift, publishes for the place to be told (NotificationDispatcher): never who. */
 export interface SiteStopTold {
   kind: 'shop' | 'hub';

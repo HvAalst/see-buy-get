@@ -34,7 +34,7 @@ import type { NoticeKey } from './notice-words/catalog';
 import { COLLECTED_AT_SHOP_REASON, THE_COURIER } from './notice-words/system-words';
 import { GeoPoint } from './pudo.types';
 import { loadLink, runLink, type NotificationKind } from './notification.types';
-import type { SiteNameRefusedTold, SiteStopTold } from './site-stop';
+import type { SiteNameRefusedTold, SitePinAskedTold, SiteStopTold } from './site-stop';
 import type { VehicleServiceOrderTold } from './vehicle.service';
 import type { FleetCodeRotatedTold } from './fleet.types';
 import { officeSaid } from './office-said';
@@ -1012,6 +1012,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     this.events.subscribe<SiteStopTold>(GlosEvent.Pudo.SiteStopped, (e) => this.tellSiteStop(e.payload, true));
     this.events.subscribe<SiteStopTold>(GlosEvent.Pudo.SiteWorksAgain, (e) => this.tellSiteStop(e.payload, false));
     this.events.subscribe<SiteNameRefusedTold>(GlosEvent.Pudo.SiteNameRefused, (e) => this.tellNameRefused(e.payload));
+    this.events.subscribe<SitePinAskedTold>(GlosEvent.Pudo.SitePinAsked, (e) => this.tellPinAsked(e.payload));
     // Round 40 — a shop's trading licence recorded to a new date, or the one it sent sent back with the reason.
     this.events.subscribe<{ did: string; accepted: boolean; expiresAt?: string; reason?: string }>(GlosEvent.Pudo.ShopLicenceChecked, (e) => {
       const p = e.payload;
@@ -2529,6 +2530,16 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     const shop = p.kind === 'shop';
     const words = noticeOf(said('siteName.refused.title', { name: p.name }), said(shop ? 'siteName.refused.shopBody' : 'siteName.refused.hubBody', { reason: p.reason, previous: p.previous }));
     void this.tell(p.did, { kind: 'site_name', ...words, link: '/?go=name', tag: `site-name:${p.did}`, data: { [shop ? 'shopDid' : 'mdpId']: shop ? p.did : (p.mdpId ?? p.did) } });
+  }
+
+  /**
+   * 2026-12-09 (w6-hub round 2) — PAPERS SENT FROM WHERE ITS ADDRESS PLACED IT: the place is told, once (one tag per place), that its
+   * approval waits for its own pin, and the notice opens its pin in one tap (`?go=pin`) — the Shop app's map, the Hub app's.
+   */
+  private tellPinAsked(p: SitePinAskedTold): void {
+    const shop = p.kind === 'shop';
+    const words = noticeOf(said(shop ? 'sitePin.asked.shopTitle' : 'sitePin.asked.hubTitle'), said(shop ? 'sitePin.asked.shopBody' : 'sitePin.asked.hubBody'));
+    void this.tell(p.did, { kind: 'site_pin', ...words, link: '/?go=pin', tag: `site-pin:${p.did}`, data: { [shop ? 'shopDid' : 'mdpId']: shop ? p.did : (p.mdpId ?? p.did) } });
   }
 
   private async tell(to: string, n: { kind: NotificationKind; title: string; body: string; say?: ReturnType<typeof noticeOf>['say']; tag: string; data: Record<string, unknown>; link?: string }): Promise<void> {

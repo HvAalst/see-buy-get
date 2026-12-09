@@ -1750,6 +1750,26 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     [client, did, run, fail, pushToast, refresh],
   );
 
+  /**
+   * 2026-12-09 (w6-hub round 2) — the shop's new address: the server places it again with the same search as at sign-up, or says no
+   * place was found for it (said on the sheet, which stays open to type it fuller). True once saved.
+   */
+  const setShopAddress = useCallback(
+    async (physicalAddress: string) => {
+      if (!client || !did) return false;
+      let saved = false;
+      await run('address', async () => {
+        const r = await client.api.setAddress(did, physicalAddress);
+        if (r.error) return fail(r.error);
+        saved = true;
+        await refresh();
+        pushToast({ tone: 'ok', icon: 'check', title: t('agent.toast.addressSaved') });
+      });
+      return saved;
+    },
+    [client, did, run, fail, pushToast, refresh],
+  );
+
   /** 2026-12-09 — the shop takes a new name (P3): at once; the old one still finds it for 90 days. */
   const renameShop = useCallback(
     async (shopName: string) => {
@@ -3236,6 +3256,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       saveBagBays,
       loadMedia,
       setLocationPin,
+      setShopAddress,
       renameShop,
       saveHours,
       sendPapers,

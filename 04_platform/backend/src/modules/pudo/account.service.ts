@@ -31,7 +31,7 @@ import { said, type Said } from './notice-words/say';
 import { VEHICLE_CLASSES } from './fleet.config';
 import type { NoticeKey } from './notice-words/catalog';
 import { refused } from './notice-words/refuse';
-import type { GeoPoint } from './pudo.types';
+import type { PlacedFrom } from './geocoder';
 import { screenLanguage, type ScreenLanguage } from './reader-language.service';
 
 export type AccountRole = 'pudo' | 'driver' | 'mdp' | 'vendor';
@@ -246,7 +246,7 @@ export class AccountService implements OnApplicationBootstrap {
   }
 
   /** Create a participant account + its domain entity from the sign-up wizard. Requires a verified phone. */
-  signup(input: { role: AccountRole; email: string; password: string; phone: string; profile: Record<string, unknown> }, opts: { placedFromAddress?: GeoPoint } = {}): { accountId: string; role: AccountRole; did: string; email: string; entityStatus?: string; token: AccessToken; device?: string; linkPending?: boolean } {
+  signup(input: { role: AccountRole; email: string; password: string; phone: string; profile: Record<string, unknown> }, opts: PlacedFrom = {}): { accountId: string; role: AccountRole; did: string; email: string; entityStatus?: string; token: AccessToken; device?: string; linkPending?: boolean } {
     const email = (input.email || '').trim().toLowerCase();
     if (!email.includes('@')) throw refused('EMAIL_INVALID', said('refuse.account.emailInvalid'));
     assertPassword(input.password, [email, welcomeName(input.role, input.profile)]);
@@ -1209,7 +1209,7 @@ export class AccountService implements OnApplicationBootstrap {
     void this.mail?.send('password-changed', { address: account.email }, { email: account.email, when: account.passwordChangedAt ?? new Date().toISOString(), app: ACCOUNT_APP[account.role], recovery: 'self-reset' });
   }
 
-  private provision(role: AccountRole, profile: Record<string, unknown>, opts: { placedFromAddress?: GeoPoint } = {}): { did: string; entityStatus?: string; tenant?: string } {
+  private provision(role: AccountRole, profile: Record<string, unknown>, opts: PlacedFrom = {}): { did: string; entityStatus?: string; tenant?: string } {
     // A store is registered at its own door (vendors), which makes its account in the same act (`setUpStore`).
     if (role === 'vendor') throw refused('VALIDATION_FAILED', said('refuse.account.storeFromApp'));
     if (role === 'pudo') {
@@ -1273,7 +1273,8 @@ export class AccountService implements OnApplicationBootstrap {
     }
     if (role === 'mdp') {
       // A hub that signs itself up is vetted from its papers before it works (the ISO 28000 check: "hubs are not vetted").
-      const mdp = this.mdps.register((profile.mdp ?? {}) as never, 'joining');
+      // 2026-12-09 (w6-hub round 2) — and where its typed address places it, as a shop's: what the door's address search found.
+      const mdp = this.mdps.register((profile.mdp ?? {}) as never, 'joining', opts);
       return { did: mdp.did, entityStatus: mdp.vetting?.state }; // the real DID now (was the mdp_<hex> id — a type lie)
     }
     throw refused('UNKNOWN_ROLE', said('refuse.account.unknownRole', { role }));

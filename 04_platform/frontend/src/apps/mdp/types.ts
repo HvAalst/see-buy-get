@@ -23,6 +23,11 @@ export interface MdpView {
   /** 2026-11-09 — the GS1 location number SeeBuyGet gave this hub, under its own prefix; absent until given. */
   gln?: string;
   location?: { lat: number; lng: number };
+  /**
+   * 2026-12-09 (w6-hub round 2) — who placed it: `address` where it signed up with no map or no position and stands where its typed
+   * address placed it, until it drops its own pin from its settings; its approval waits for that pin. Absent: its own pin.
+   */
+  locatedBy?: 'pin' | 'address';
   pricePerParcel: number;
   /** 2026-11-12 — what a whole bag passed on unopened pays it (its own fee, else its country's list figure). */
   passOnFee?: number;

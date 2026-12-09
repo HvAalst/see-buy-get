@@ -68,7 +68,7 @@ import { ACCOUNT_CODES } from '../../foundation/books/books.types';
 import { LEVEL_DEFAULTS, PRESENCE_CAPABILITIES, PRESENCE_LEVELS, PresenceTester, PresenceTesterList, type PresenceCapability, type PresenceLevel } from '../../foundation/presence/presence.types';
 import { capabilitiesOf } from '../../foundation/presence/presence.service';
 import { requireCountryCode, requireNoGoodsWithOwnRules, unionPassageBetween } from './country';
-import { locatedByOf, pinFromAddressKm, setUpLeftOf, SET_UP_LEAST } from './shop-set-up';
+import { locatedByOf, pinApartOf, setUpLeftOf, SET_UP_LEAST } from './shop-set-up';
 import { fiscalCardOf, fiscalCodesFor, fiscalIndemnityFor } from './fiscal-codes';
 import { unionBetween } from '../../foundation/countries/customs-union';
 import { countryImpactOf } from './country-impact';
@@ -221,7 +221,7 @@ import { AcceptParcelDto, BookFreightDto, OpenConsignmentDto, ConsignmentDeposit
   CompanyDeclarationDto,
   CompanyDocumentDto,
   DocumentDecisionDto,
-  StoreAccountDto, BorderRuleDto, BagBaysDto, CollectionPointDto, OpenDockBagDto, DockAnotherWayDto, ShopChoiceAskDto, DeclineOfferDto, SuggestVehicleDto, CarrierPlaceDto, ReservationAnswerDto, SendDriverCoverDto, RecordDriverCoverDto, DeclareAreaDto, DeclareLegDto, DeclineReturnDto, DerivedLegDto, NudgeMinEarnDto, PayoutFailureDto, PayoutSettleDto, PayoutStaffDto, SnoozeDto, SuggestNearbyDto, TakeOnAheadDto, DisputeDto, DriverDto, DriverKycDecisionDto, DriverKycDto, IdPhotoDto, IdPhotoDecisionDto, BadgePhotoDto, BadgePhotoDecisionDto, BadgePhotoReasonDto, FleetStopDto, FleetWorkAgainDto, DriveAgainDto, RenewedIdDto, DriverPayoutDto, DropBagDto, EntityAdminDto, EntityAdminLoginDto, StaffLoginDto, TwoStepCodeDto, StaffProposalDeclineDto, StaffWelcomeCheckDto, StaffWelcomeDto, EntityAdminPasswordDto, EntityFeeDto, EntityInsuranceDto, CarrierPapersDto, SealRulesDto, RunPayDto, VehicleLoadSpaceDto, VehicleEquipmentDto, SiteToolsDto, HubPriceDto, HubBayDto, HubFeeCeilingDto, HubBagUnitsMaxDto, HubFeeDecisionDto, CustodyCapsDto, ImportZoneAreasDto, ZoneGroupsDto, ZoneChangeDto, CatchmentAssignDto, ZoneMergeDto, ZoneMoveDto, ZonePublishDto, PriceCardSettingsDto, PricingModeDto, PriceCardStartDto, PriceCardTermsDto, PriceCardRefDto, PriceCardApproveDto, StaffProposalDto, StaffRolesDto, StaffCountriesDto, CarrierPapersRecordDto, SendCarrierPaperDto, RefuseCarrierPaperDto, CancelBookingDto, SwapVehicleDto, BookDepartureDto, AddOwnLoadDto, DeliverDepartureDto, SecureDepartureDto, OpenBookingClaimDto, AnswerBookingClaimDto, DeclareDepartureDto, DepartureStatusDto, AssignDepartureDriverDto, WaitingStopDto, WaiveWaitingDto, EntityAmountsDto, EntityRatesDto, EntityTaxDto, EntityTopUpFeeDto, InterestDto, OpenBagDto, SealBagDto, FillToteDto, HandoverDto, HandoverManifestDto, ReadBadgeDto, CheckBadgeIdDto, InboundOrderDto, IntakeDto, CancelParcelDto, ForgotDto, KycDecisionDto, LoadBagDto, LocateDto, LoginDto, ConfirmLinkDto, TakeHandOverDto, TakeCarryDto, PairChallengeDto, ManagerKycDecisionDto, ManagerKycDto, ManagerLoginDto, ManagerSessionDto, ManagerChoicesDto, DriverSessionDto, FleetOfferDto, FleetOfferView, DriverOfferView, RemoveDriverDto, RideAloneDto, OwnVehicleDto, VehiclePlateDto, PlateCorrectedView, VehicleStickerView, BagStickerView, FleetMoveView, FleetLeaveView, ChangePasswordDto, RotateSecretDto, PhoneRequestDto, PhoneVerifyDto, ReceiveBagDto, ResetDto, SignupDto, PickupDto, PlanJourneyDto, RateDto, RateDriverDto, ReissueReleaseDto, RegisterAgentDto, RegisterDriverDto, RegisterFleetManagerDto, RegisterFreightDto, RegisterMdpDto, RegisterVehicleDto, RegisterVendorDto, ResolveDisputeDto, SetHoursDto, SetLocationDto, SetPriceDto, SetFxRateDto, IssueApiKeyDto, ShelfDto, ShopfrontDto, RenameShopDto, RenameHubDto, ShelveDto, SortParcelDto, StartSessionDto, EndSessionDto, SubmitKycDto, SuggestRouteDto, SurgeRuleDto, TopUpDto, UpdateVendorDto, VendorLoginDto, VehicleDocsDto, VoidDto, FreightActionDto, CancelFreightDto, LoadArrivedDto, LoadReceiverEmailDto, FreightDeliveryFailedDto, DecideRefusalDto, AnswerNotPaidDto, OpenFreightClaimDto, FreightBoardQueryDto, MarketQueryDto, MarketSeriesQueryDto, LaneCarriersQueryDto, DeclareSiteDto, SiteGlnDto, OurGs1StatusView, BagTagView, BagTagsView, SiteLoadingDto, SitesQueryDto, ProposeFreightDto, WithdrawProposalDto, RecordTempDto, VendorOrdersQueryDto, VendorLedgerQueryDto, AgentParcelsQueryDto, AgentLedgerQueryDto, DriverJobsQueryDto, FleetEarningsQueryDto, WriteOffParcelDto, ReportConstraintDto, RefuteConstraintDto, ConfirmConstraintDto, ClearConstraintDto, ConstraintsNearQueryDto, ConstraintsRouteQueryDto, RenewLicenceDto, SendLicenceRenewalDto, RefuseLicenceRenewalDto, ShopLicenceRenewalDto, ShopLicenceRecordDto, FleetDispatchQueryDto, FleetAssignDto, RateFreightDto, FreightInstructionsDto, HandBackDto, NoteArchiveQueryDto, VerifyNoteDto, ConnectDestinationDto, AccountDeviceDto, AccountDevicePhoneDto, AccountDeviceAgainDto, TruecallerStartDto, StoreReplyDto, TakeRoadLoadDto, FiscalCodesDto, TelematicsProviderDto, ListQueryDto, VehicleOutOfServiceDto, VehicleBackInServiceDto, FleetCodeRotateDto } from './pudo.dto';
+  StoreAccountDto, BorderRuleDto, BagBaysDto, CollectionPointDto, OpenDockBagDto, DockAnotherWayDto, ShopChoiceAskDto, DeclineOfferDto, SuggestVehicleDto, CarrierPlaceDto, ReservationAnswerDto, SendDriverCoverDto, RecordDriverCoverDto, DeclareAreaDto, DeclareLegDto, DeclineReturnDto, DerivedLegDto, NudgeMinEarnDto, PayoutFailureDto, PayoutSettleDto, PayoutStaffDto, SnoozeDto, SuggestNearbyDto, TakeOnAheadDto, DisputeDto, DriverDto, DriverKycDecisionDto, DriverKycDto, IdPhotoDto, IdPhotoDecisionDto, BadgePhotoDto, BadgePhotoDecisionDto, BadgePhotoReasonDto, FleetStopDto, FleetWorkAgainDto, DriveAgainDto, RenewedIdDto, DriverPayoutDto, DropBagDto, EntityAdminDto, EntityAdminLoginDto, StaffLoginDto, TwoStepCodeDto, StaffProposalDeclineDto, StaffWelcomeCheckDto, StaffWelcomeDto, EntityAdminPasswordDto, EntityFeeDto, EntityInsuranceDto, CarrierPapersDto, SealRulesDto, RunPayDto, VehicleLoadSpaceDto, VehicleEquipmentDto, SiteToolsDto, HubPriceDto, HubBayDto, HubFeeCeilingDto, HubBagUnitsMaxDto, HubFeeDecisionDto, CustodyCapsDto, ImportZoneAreasDto, ZoneGroupsDto, ZoneChangeDto, CatchmentAssignDto, ZoneMergeDto, ZoneMoveDto, ZonePublishDto, PriceCardSettingsDto, PricingModeDto, PriceCardStartDto, PriceCardTermsDto, PriceCardRefDto, PriceCardApproveDto, StaffProposalDto, StaffRolesDto, StaffCountriesDto, CarrierPapersRecordDto, SendCarrierPaperDto, RefuseCarrierPaperDto, CancelBookingDto, SwapVehicleDto, BookDepartureDto, AddOwnLoadDto, DeliverDepartureDto, SecureDepartureDto, OpenBookingClaimDto, AnswerBookingClaimDto, DeclareDepartureDto, DepartureStatusDto, AssignDepartureDriverDto, WaitingStopDto, WaiveWaitingDto, EntityAmountsDto, EntityRatesDto, EntityTaxDto, EntityTopUpFeeDto, InterestDto, OpenBagDto, SealBagDto, FillToteDto, HandoverDto, HandoverManifestDto, ReadBadgeDto, CheckBadgeIdDto, InboundOrderDto, IntakeDto, CancelParcelDto, ForgotDto, KycDecisionDto, LoadBagDto, LocateDto, LoginDto, ConfirmLinkDto, TakeHandOverDto, TakeCarryDto, PairChallengeDto, ManagerKycDecisionDto, ManagerKycDto, ManagerLoginDto, ManagerSessionDto, ManagerChoicesDto, DriverSessionDto, FleetOfferDto, FleetOfferView, DriverOfferView, RemoveDriverDto, RideAloneDto, OwnVehicleDto, VehiclePlateDto, PlateCorrectedView, VehicleStickerView, BagStickerView, FleetMoveView, FleetLeaveView, ChangePasswordDto, RotateSecretDto, PhoneRequestDto, PhoneVerifyDto, ReceiveBagDto, ResetDto, SignupDto, PickupDto, PlanJourneyDto, RateDto, RateDriverDto, ReissueReleaseDto, RegisterAgentDto, RegisterDriverDto, RegisterFleetManagerDto, RegisterFreightDto, RegisterMdpDto, RegisterVehicleDto, RegisterVendorDto, ResolveDisputeDto, SetHoursDto, SetLocationDto, SetPriceDto, SetFxRateDto, IssueApiKeyDto, ShelfDto, ShopfrontDto, RenameShopDto, RenameHubDto, SiteAddressDto, ShelveDto, SortParcelDto, StartSessionDto, EndSessionDto, SubmitKycDto, SuggestRouteDto, SurgeRuleDto, TopUpDto, UpdateVendorDto, VendorLoginDto, VehicleDocsDto, VoidDto, FreightActionDto, CancelFreightDto, LoadArrivedDto, LoadReceiverEmailDto, FreightDeliveryFailedDto, DecideRefusalDto, AnswerNotPaidDto, OpenFreightClaimDto, FreightBoardQueryDto, MarketQueryDto, MarketSeriesQueryDto, LaneCarriersQueryDto, DeclareSiteDto, SiteGlnDto, OurGs1StatusView, BagTagView, BagTagsView, SiteLoadingDto, SitesQueryDto, ProposeFreightDto, WithdrawProposalDto, RecordTempDto, VendorOrdersQueryDto, VendorLedgerQueryDto, AgentParcelsQueryDto, AgentLedgerQueryDto, DriverJobsQueryDto, FleetEarningsQueryDto, WriteOffParcelDto, ReportConstraintDto, RefuteConstraintDto, ConfirmConstraintDto, ClearConstraintDto, ConstraintsNearQueryDto, ConstraintsRouteQueryDto, RenewLicenceDto, SendLicenceRenewalDto, RefuseLicenceRenewalDto, ShopLicenceRenewalDto, ShopLicenceRecordDto, FleetDispatchQueryDto, FleetAssignDto, RateFreightDto, FreightInstructionsDto, HandBackDto, NoteArchiveQueryDto, VerifyNoteDto, ConnectDestinationDto, AccountDeviceDto, AccountDevicePhoneDto, AccountDeviceAgainDto, TruecallerStartDto, StoreReplyDto, TakeRoadLoadDto, FiscalCodesDto, TelematicsProviderDto, ListQueryDto, VehicleOutOfServiceDto, VehicleBackInServiceDto, FleetCodeRotateDto } from './pudo.dto';
 import { UnclaimedService } from './unclaimed.service';
 import { MerchantRatingService } from './merchant-rating.service';
 import { classifySize, measuredFactor, NETWORK_CURRENCY, NETWORK_JURISDICTION, SIZE_WEIGHT_KG } from './pudo.config';
@@ -247,7 +247,7 @@ import { DriverPassportDto } from './border-manifest.types';
 import { HubCollectDto, HubDownDto, HubDownUpDto, HubReopeningDto, type HubDown } from './hub-down.types';
 import type { DriverPassport } from './fleet.types';
 import { phoneAtHandover } from './handover-position';
-import { AddressSearchService, GEOCODER, Geocoder } from './geocoder';
+import { AddressSearchService, GEOCODER, Geocoder, placedFrom } from './geocoder';
 import { CounterLogInterceptor } from './shop-staff.controller';
 import { AtTheCounter, staffKeyOf } from '../../foundation/auth/at-the-counter';
 import { badgePicture } from './badge-picture';
@@ -331,10 +331,12 @@ function queuedAtOf(req?: { headers?: Record<string, unknown> }): string | undef
 /** 2026-12-09 — the most bag tags a hub reads in one call (weakness A2): a print batch, not the whole network's bags. */
 export const BAG_TAGS_AT_ONCE = 200;
 
-/** 2026-12-09 (w6-hub) — `pinFromAddressKm` where both are known (shop-set-up.ts): a staff row's word on a pin far from its address. */
-function pinApart(a: Agent): { pinFromAddressKm?: number } {
-  const km = pinFromAddressKm(a);
-  return km === undefined ? {} : { pinFromAddressKm: km };
+/**
+ * 2026-12-09 (w6-hub) — `pinFromAddressKm` where both are known (shop-set-up.ts): a staff row's word on a pin far from its address.
+ * Round 2: measured only against an address found to the street, and `addressFoundTo` said wherever an address found a place.
+ */
+function pinApart(a: Agent): { pinFromAddressKm?: number; addressFoundTo?: 'street' | 'town' } {
+  return pinApartOf(locatedByOf(a) === 'pin', a);
 }
 
 @Controller('sbg')
@@ -718,15 +720,18 @@ export class SbgController {
   async signup(@Body() dto: SignupDto) {
     // EVERY SIGN-UP AGREES (the user, 2026-10-25) — refused before the account or the shop is made.
     // …to the general documents and to those of the country it signs up in.
-    const profile = dto.profile as { agent?: { country?: string; physicalAddress?: string }; mdp?: { country?: string }; driver?: { jurisdiction?: string } } | undefined;
+    const profile = dto.profile as { agent?: { country?: string; physicalAddress?: string }; mdp?: { country?: string; address?: string }; driver?: { jurisdiction?: string } } | undefined;
     const country = catalogueEntry(profile?.agent?.country ?? profile?.mdp?.country ?? profile?.driver?.jurisdiction)?.code ?? countryOfPhone(dto.phone, dto.agreement?.country);
     const agreed = this.agreements?.require(dto.agreement, country);
     // 2026-12-09 (w6-hub) — A SHOP'S TYPED ADDRESS IS PLACED AS AT THE STAFF DOOR (register, below): the address search (the outside
     // geocoder where one is set, the offline gazetteer where not; never a stand-in point), kept to the shop's country. Where neither
     // finds it and the shop dropped no pin of its own, AgentService.register refuses NOT_FOUND before anything is written.
-    const address = dto.role === 'pudo' ? profile?.agent?.physicalAddress?.trim() : undefined;
-    const found = address && this.places ? await this.places.search(address, [requireCountryCode(profile?.agent?.country)]) : null;
-    const made = this.accounts.signup(dto, found ? { placedFromAddress: found.location } : {});
+    // 2026-12-09 (w6-hub round 2) — a hub's the same (a second path carries the first one's protections), and how precisely each was
+    // found is handed on with the place: a pin is measured only against a street.
+    const site = dto.role === 'pudo' ? { address: profile?.agent?.physicalAddress, country: profile?.agent?.country } : dto.role === 'mdp' ? { address: profile?.mdp?.address, country: profile?.mdp?.country } : null;
+    const address = site?.address?.trim();
+    const found = address && this.places ? await this.places.search(address, [requireCountryCode(site?.country)]) : null;
+    const made = this.accounts.signup(dto, placedFrom(found));
     if (agreed) this.agreements?.record(`account:${made.did}`, agreed, 'auth/signup', country);
     return made;
   }
@@ -951,7 +956,7 @@ export class SbgController {
     // AgentService.register, before anything is written: the address is typed fuller, or the nearest town named.
     const address = dto.physicalAddress?.trim();
     const found = address && this.places ? await this.places.search(address, [requireCountryCode(dto.country)]) : null;
-    return this.agents.register(dto, found ? { placedFromAddress: found.location } : {});
+    return this.agents.register(dto, placedFrom(found));
   }
 
   /** A shop sends its papers — a copy of an ID, its trading licence, a photograph of the shop — and they go to staff. */
@@ -4125,6 +4130,21 @@ export class SbgController {
   }
 
   /**
+   * 2026-12-09 (w6-hub round 2) — THE SHOP CHANGES ITS ADDRESS, placed again by the same search as at sign-up (the outside geocoder
+   * where one is set, the offline gazetteer where not; never a stand-in point), kept to the shop's country. An address no search
+   * finds is refused NOT_FOUND before anything is written (AgentService.setAddress). Its own word from its own sign-in, as its pin.
+   */
+  @Roles('agent', 'operator')
+  @Post('agents/:did/address')
+  async setShopAddress(@Param('did') did: string, @Body() dto: SiteAddressDto, @Actor() actor: IntrospectionResult) {
+    this.assertShopSetsItsOwn(did, actor);
+    const shop = this.agents.get(did);
+    const address = dto.physicalAddress?.trim();
+    const found = address && this.places ? await this.places.search(address, [this.agents.countryOf(shop)]) : null;
+    return this.shopFor(this.agents.setAddress(did, dto.physicalAddress, placedFrom(found)), actor);
+  }
+
+  /**
    * 2026-11-13 — A SHOP'S TOOLS (the owner: "shop and hub tools"): read by the shop and by staff; said by the shop alone, from
    * its own sign-in — what it has at its counter is its word, and staff change nothing in its name.
    */
@@ -5885,6 +5905,21 @@ export class SbgController {
     this.assertMdpActs(id, actor);
     const hub = this.mdps.rename(id, dto.name);
     return { ...this.hubFor(hub, actor), ...formerlyOf(hub), ...renameStanding(hub) };
+  }
+
+  /**
+   * 2026-12-09 (w6-hub round 2) — THE HUB DROPS ITS OWN PIN (a second path carries the first one's protections: as a shop drops its
+   * own). Its owner's word from its own sign-in — never staff's. A hub that signed up from its address is approved once it has; its
+   * counter, where it hands out, stands where the hub does.
+   */
+  @Roles('mdp', 'operator')
+  @Post('mdps/:id/location')
+  setHubLocation(@Param('id') id: string, @Body() dto: SetLocationDto, @Actor() actor: IntrospectionResult) {
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.aHubDropsItsOwnPin'));
+    this.assertMdpActs(id, actor);
+    const hub = this.mdps.setLocation(id, { lat: dto.lat, lng: dto.lng });
+    if (hub.counter?.agentDid) this.agents.setLocation(hub.counter.agentDid, { lat: dto.lat, lng: dto.lng });
+    return this.hubFor(hub, actor);
   }
 
   /** 2026-12-09 — STAFF REFUSE A HUB'S NAME (moderation): as a shop's — back to its previous name, its counter with it; told why. */

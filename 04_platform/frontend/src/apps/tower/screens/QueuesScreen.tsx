@@ -7,6 +7,7 @@ import { Icon, Listing, LISTING_PAGE, Pager, useKept, useKeptStore, type Kept, r
 import { DocumentStrip } from './DocumentStrip';
 import { SiteStopLine } from './SiteStopStaff';
 import { PlacedFromAddressLine } from './PlacedFromAddress';
+import { TwoPlacesMap } from './TwoPlacesMap';
 import { placedFromAddress } from '../network';
 import { renewalBlocker } from '../../../shared/papers';
 import { FleetsPanel } from './FleetsPanel';
@@ -33,6 +34,8 @@ import {
   applicationPapers,
   needsRecordTick,
   hubPapersOf,
+  hubPlaceOf,
+  twoPlacesOf,
   type HubApplication,
   type RiderIdRow,
   type BadgePhotoRow,
@@ -2356,10 +2359,15 @@ function HubApplicationsPanel({ state, actions }: { state: TowerState; actions: 
   );
 }
 
-function HubApplicationRow({ row, state, actions, kept }: { row: HubApplication; state: TowerState; actions: TowerActions; kept: Kept }) {
+export function HubApplicationRow({ row, state, actions, kept }: { row: HubApplication; state: TowerState; actions: TowerActions; kept: Kept }) {
   const t = useT();
   const busy = state.busyId === row.mdpId;
   const [why, setWhy] = useKept<string | null>(kept, `why:${row.mdpId}`, null);
+  // 2026-12-09 (w6-hub round 2) — a hub that signed up from its address goes live on its exact place, as a shop: approval waits for its
+  // own pin (the server refuses the same, MdpService.decidePapers), said before staff press; its pin beside its address, on the map.
+  const place = hubPlaceOf(row);
+  const needsPin = place.locatedBy === 'address';
+  const places = twoPlacesOf(place);
 
   return (
     <>
@@ -2373,23 +2381,26 @@ function HubApplicationRow({ row, state, actions, kept }: { row: HubApplication;
           </div>
           {/* 2026-12-09 — stopped by one of us (w-stop 2): said as the network screen says it, from the same source. */}
           {row.stoppedByStaff ? <SiteStopLine kind="hub" stopped={row.stoppedByStaff} /> : null}
+          <PlacedFromAddressLine row={place} kind="hub" />
         </td>
         <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.hubs.col.serves')}</span>{row.zones.join(', ')}</td>
         <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.hubs.col.papers')}</span>{t('tower.hubs.sent', { date: row.papers.submittedAt.slice(0, 10) })}</td>
         <td>
           <span class="twr-clear__act">
-            <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy} onClick={() => void actions.decideHub(row.mdpId, true)}>
+            <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy || needsPin} onClick={() => void actions.decideHub(row.mdpId, true)}>
               {t('tower.approvals.approve')}
             </button>
             <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} aria-expanded={why != null} onClick={() => setWhy(why == null ? '' : null)}>
               {t('tower.approvals.refuse')}
             </button>
           </span>
+          {needsPin ? <p class="chint">{t('tower.hubs.needsPin')}</p> : null}
         </td>
       </tr>
       <tr class="ctbl__editor">
         <td colSpan={4}>
           <DocumentStrip refs={hubPapersOf(row)} state={state} actions={actions} emptyKey="tower.hubs.nothingToSee" titleKey="tower.hubs.whatTheySent" />
+          {places ? <TwoPlacesMap pin={places.pin} address={places.address} townOnly={places.townOnly} /> : null}
           {why != null ? (
             <>
               <label class="cfield">
@@ -2508,6 +2519,7 @@ export function ApprovalRowView({ row, state, actions, kept }: { row: ApprovalRo
   // 2026-12-09 (w2-shop) — a pick-up point goes live on its exact place: approval waits for the shop's own pin (the server refuses the
   // same, AgentService.decideKyc). Said before staff press, with the control held, as the Shop app holds its papers' send.
   const needsPin = placedFromAddress(row);
+  const places = twoPlacesOf(row);
 
   return (
     <>
@@ -2546,6 +2558,8 @@ export function ApprovalRowView({ row, state, actions, kept }: { row: ApprovalRo
       <tr class="is-open ctbl__editor">
         <td colSpan={5}>
           <DocumentStrip refs={row.kyc?.tradingLicenceRef ? [row.kyc.tradingLicenceRef] : []} state={state} actions={actions} titleKey="tower.approvals.licencePhoto" emptyKey="tower.approvals.noLicencePhoto" />
+          {/* 2026-12-09 (w6-hub round 2) — its own pin beside where its address places it, before staff let it in. */}
+          {places ? <TwoPlacesMap pin={places.pin} address={places.address} townOnly={places.townOnly} /> : null}
           <label class="cfield">
             <span class="cfield__label">{t('tower.approvals.licenceUntil')}</span>
             <input class="cinput" type="date" value={until} disabled={busy} onInput={(e) => setUntil((e.target as HTMLInputElement).value)} />

@@ -181,6 +181,17 @@ export interface ApprovalRow {
   locatedBy?: 'pin' | 'address';
   /** 2026-12-09 (w6-hub) - how far its own pin is from where its typed address places it, in km (network.ts pinFarKm). */
   pinFromAddressKm?: number;
+  /** 2026-12-09 (w6-hub round 2) - where it stands, and where its typed address places it: both drawn on the row's map (TwoPlacesMap). */
+  location?: { lat: number; lng: number };
+  addressPlace?: { lat: number; lng: number };
+  /** How precisely its address was found: the `street`, or the `town` only. */
+  addressFoundTo?: 'street' | 'town';
+}
+
+/** 2026-12-09 (w6-hub round 2) - a pin of its own and an address's place, both known: what the row's map draws, else nothing. */
+export function twoPlacesOf(row: { locatedBy?: 'pin' | 'address'; location?: { lat: number; lng: number }; addressPlace?: { lat: number; lng: number }; addressFoundTo?: 'street' | 'town' }): { pin: { lat: number; lng: number }; address: { lat: number; lng: number }; townOnly: boolean } | null {
+  if (row.locatedBy !== 'pin' || !row.location || !row.addressPlace) return null;
+  return { pin: row.location, address: row.addressPlace, townOnly: row.addressFoundTo !== 'street' };
 }
 
 /**
@@ -269,6 +280,20 @@ export interface HubApplication {
   papers: { idCopyRef: string; licenceRef: string; photoRefs: string[]; submittedAt: string };
   /** 2026-12-09 - stopped by SeeBuyGet staff (w-stop 2): since when, why and which of us, as every staff view of it reads it. */
   stoppedByStaff?: SiteStop;
+  /**
+   * 2026-12-09 (w6-hub round 2) - who placed it: `address` where it signed up with no map or no position and stands where its typed
+   * address placed it; approval waits for its own pin, as a shop's. Absent (an older server) reads as its own pin: hubs dropped one.
+   */
+  locatedBy?: 'pin' | 'address';
+  location?: { lat: number; lng: number };
+  addressPlace?: { lat: number; lng: number };
+  addressFoundTo?: 'street' | 'town';
+  pinFromAddressKm?: number;
+}
+
+/** 2026-12-09 (w6-hub round 2) - a hub's row read as a place's: absent `locatedBy` is its own pin (every hub before dropped one). */
+export function hubPlaceOf(row: Pick<HubApplication, 'locatedBy' | 'location' | 'addressPlace' | 'addressFoundTo' | 'pinFromAddressKm'>): { locatedBy: 'pin' | 'address'; location?: { lat: number; lng: number }; addressPlace?: { lat: number; lng: number }; addressFoundTo?: 'street' | 'town'; pinFromAddressKm?: number } {
+  return { ...row, locatedBy: row.locatedBy === 'address' ? 'address' : 'pin' };
 }
 
 /** The papers to look at, the licence first: it is what the decision is about. Then the ID, then the premises. */

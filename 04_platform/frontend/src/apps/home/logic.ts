@@ -562,7 +562,7 @@ export function stepBlocker(role: RoleSpec, step: JoinStep, f: JoinForm, t: Tran
       // A fleet's depot is a pin and an address; the network's delivery areas are a shop's and a courier's question.
       if (role.kind === 'fleet') return null;
       // With no pin, the address is what places the shop: typed in full, in its country's own parts.
-      if (fromAddressForNow(role, f) && (!f.addressFormat || !anyPart(f.address) || missingPart(f.address, f.addressFormat))) return t('home.block.addressNoPin');
+      if (fromAddressForNow(role, f) && (!f.addressFormat || !anyPart(f.address) || missingPart(f.address, f.addressFormat))) return t(role.id === 'mdp' ? 'home.block.addressNoPinHub' : 'home.block.addressNoPin');
       // 2026-11-03 — the owner: "An address would be better in that case": where the country writes its addresses with a
       // postcode (the Netherlands), the address in its parts, and the network's area is not asked.
       if (addressCountry(f.addressFormat) && (role.id === 'pudo' || role.id === 'mdp')) return missingPart(f.address, f.addressFormat) ? t('home.block.address') : null;
@@ -587,7 +587,16 @@ export function stepBlocker(role: RoleSpec, step: JoinStep, f: JoinForm, t: Tran
  * its own pin, dropped later from the Shop app.
  */
 export function fromAddressForNow(role: Pick<RoleSpec, 'id'>, f: Pick<JoinForm, 'location' | 'noPinHere'>): boolean {
-  return role.id === 'pudo' && !f.location && f.noPinHere;
+  return placedFromAddressMay(role) && !f.location && f.noPinHere;
+}
+
+/**
+ * 2026-12-09 (w6-hub round 2) — WHO MAY GO ON FROM A TYPED ADDRESS: the sign-ups that drop a pin for a place others are sent to — a
+ * shop and a hub (a second path carries the first one's protections: the hub's approval waits for its own pin, as a shop's does, and
+ * no stand-in point is ever set). A store's sign-up asks no pin; a fleet's depot and a driver are not sent to.
+ */
+export function placedFromAddressMay(role: Pick<RoleSpec, 'id'>): boolean {
+  return role.id === 'pudo' || role.id === 'mdp';
 }
 
 /* ------------------------------------------------------------- signup body -- */
@@ -686,10 +695,12 @@ export function signupBody(role: RoleSpec, f: JoinForm, deviceMarker: string): R
         name: f.displayName.trim(),
         zones: [f.zone.trim()],
         country: f.country.trim().toUpperCase(), // a hub may serve zones across a border; it stands in one country
-        location: f.location,
-        // The nearest landmark it was asked for — kept as its address (it was asked and dropped, 2026-11-01 audit). No fee
-        // from here: a hub starts at its country's company's sort fee and sets its own from the Hub app.
-        ...(f.landmark.trim() ? { address: f.landmark.trim() } : {}),
+        // 2026-12-09 (w6-hub round 2) — its own pin where it dropped one; none where the map or the phone could not give one, and the
+        // server places it from its typed address (never a hand-set point) until it drops its own from the Hub app.
+        ...(f.location ? { location: f.location } : {}),
+        // Its address as typed in its country's parts; else the nearest landmark it was asked for — kept as its address (it was asked
+        // and dropped, 2026-11-01 audit). No fee from here: a hub starts at its country's company's sort fee and sets its own.
+        ...(anyPart(f.address) && addressLine(f.address, f.addressFormat) ? { address: addressLine(f.address, f.addressFormat) } : f.landmark.trim() ? { address: f.landmark.trim() } : {}),
         // 2026-11-12 — signed up through a hub-list row's invitation (the owner's D2): its code, which makes that row joined.
         ...(f.inviteCode ? { inviteCode: f.inviteCode } : {}),
         // 2026-11-02 — its space, said on "About your hub": both numbers, which the step has checked.

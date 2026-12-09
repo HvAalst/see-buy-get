@@ -1425,3 +1425,87 @@
   gap: 6px 12px;
   margin-top: 8px;
 }
+
+/*
+ * 2026-12-09 (w6-hub round 2) — A PLACE'S OWN PIN AND WHERE ITS ADDRESS PLACES IT (TwoPlacesMap): six map tiles around the two, the
+ * grid underneath while they come. The two marks differ by SHAPE and by their words — round "Its pin", square "Its address" —
+ * never by colour alone (the owner is colour blind).
+ */
+.twr-places {
+  position: relative;
+  max-width: 512px;
+  margin-top: 10px;
+}
+
+.twr-places__view {
+  position: relative;
+  height: 160px;
+  border: 1.5px solid var(--bd);
+  border-radius: var(--r-ctl);
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(0deg, var(--appbg) 0 23px, var(--panel) 23px 24px),
+    repeating-linear-gradient(90deg, var(--appbg) 0 23px, var(--panel) 23px 24px);
+}
+
+.twr-places__tiles {
+  position: absolute;
+  width: 768px;
+  height: 512px;
+  pointer-events: none;
+}
+
+.twr-places__tile {
+  position: absolute;
+  width: 256px;
+  height: 256px;
+  max-width: none;
+  user-select: none;
+}
+
+/* Each mark stands on its place; its words beside it, on a ground of their own so a busy street does not hide them. */
+.twr-places__mark {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  transform: translate(-50%, -50%);
+  border: 3px solid var(--bg);
+  box-shadow: 0 0 0 2px var(--navy), var(--sh-sm);
+}
+
+.twr-places__mark--pin {
+  border-radius: 999px;
+  background: var(--navy);
+}
+
+.twr-places__mark--address {
+  border-radius: 2px;
+  background: var(--bg);
+}
+
+.twr-places__label {
+  position: absolute;
+  left: 18px;
+  top: -6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--bg);
+  border: 1px solid var(--bd);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tx);
+  white-space: nowrap;
+}
+
+/* OpenStreetMap's credit, in the corner every map keeps it in. */
+.twr-places__credit {
+  position: absolute;
+  right: 1.5px;
+  bottom: 1.5px;
+  padding: 1px 6px;
+  border-top-left-radius: 6px;
+  border-bottom-right-radius: calc(var(--r-ctl) - 1.5px);
+  background: var(--bg);
+  font-size: 12px;
+  color: var(--tx2);
+}

@@ -108,6 +108,10 @@ export function createAgentApi(sbg: SbgClient) {
     renameShop: (did: string, shopName: string) =>
       sbg.request((c) => c.POST('/v1/sbg/agents/{did}/name', { params: { path: { did } }, body: { shopName } })),
 
+    /** 2026-12-09 (w6-hub round 2) — the shop's new address: placed again by the address search, or refused NOT_FOUND. */
+    setAddress: (did: string, physicalAddress: string) =>
+      sbg.request((c) => c.POST('/v1/sbg/agents/{did}/address', { params: { path: { did } }, body: { physicalAddress } })),
+
     /** Point the shop-front photo at an uploaded media, or clear it with an empty string. */
     setShopfront: (did: string, mediaId: string) =>
       sbg.request((c) => c.POST('/v1/sbg/agents/{did}/shopfront', { params: { path: { did } }, body: { mediaId } })),

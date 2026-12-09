@@ -31,7 +31,7 @@ import { GazetteerGeocoder, GEOCODER } from './geocoder';
 import { HeuristicRouter, ROUTER } from './router';
 import { PapersWatchService, shopLicenceNotice } from './papers-watch.service';
 import { LICENCE_GRACE_DAYS, licenceStopped, requireLicenceDate, shopLicenceStanding } from './shop-licence';
-import { locatedByOf, pinFromAddressKm, setUpLeftOf } from './shop-set-up';
+import { locatedByOf, pinApartOf, pinFromAddressKm, setUpLeftOf } from './shop-set-up';
 import { lookupPlace } from './geo-gazetteer';
 import { DigitalTwinService } from '../m7/digital-twin.service';
 import { TrackingService } from '../m4/tracking.service';
@@ -139,6 +139,7 @@ describe('a shop’s trading licence', () => {
     let corridors: CorridorService;
     let media: MediaService;
     let events: EventBus;
+    let mdps: MdpService;
     let photoBy: (ownerDid: string) => string;
     let photoOf: (vendorId: string) => string;
 
@@ -171,6 +172,7 @@ describe('a shop’s trading licence', () => {
       corridors = moduleRef.get(CorridorService);
       media = moduleRef.get(MediaService);
       events = moduleRef.get(EventBus);
+      mdps = moduleRef.get(MdpService);
     });
 
     let seq = 0;
@@ -323,12 +325,23 @@ describe('a shop’s trading licence', () => {
         };
         const moi = () => lookupPlace('Moi Avenue, Nairobi', ['KE'])!.entry.location;
 
+        // 2026-12-09 (w6-hub round 2) — measured only against a street-level place (a geocoder's rooftop, not its approximate result).
+        const street = (at: { lat: number; lng: number }) => ({ placedFromAddress: at, addressFoundTo: 'street' as const });
+
         it('signed up with a pin and an address: kept apart, and measured — far, near, or nothing where the address finds no place', () => {
-          const far = agents.register(form({ location: { lat: -1.2676, lng: 36.8108 }, physicalAddress: 'Moi Avenue, Nairobi' }));
-          expect(far.addressPlace).toEqual(moi());
+          const far = agents.register(form({ location: { lat: -1.2676, lng: 36.8108 }, physicalAddress: 'Moi Avenue, Nairobi' }), street(moi()));
+          expect([far.addressPlace, far.addressFoundTo]).toEqual([moi(), 'street']);
           expect(pinFromAddressKm(far)).toBeGreaterThan(1);
-          const near = agents.register(form({ location: { ...moi() }, physicalAddress: 'Moi Avenue, Nairobi' }));
+          const near = agents.register(form({ location: { ...moi() }, physicalAddress: 'Moi Avenue, Nairobi' }), street(moi()));
           expect(pinFromAddressKm(near)).toBe(0);
+          // Found to its town only (the offline gazetteer's places are a town's middle): kept, and never measured against.
+          const town = agents.register(form({ location: { lat: -1.2676, lng: 36.8108 }, physicalAddress: 'Moi Avenue, Nairobi' }));
+          expect([town.addressPlace, town.addressFoundTo, pinFromAddressKm(town)]).toEqual([moi(), 'town', undefined]);
+          expect(pinApartOf(true, town)).toEqual({ addressFoundTo: 'town' });
+          expect(pinApartOf(true, far)).toEqual({ addressFoundTo: 'street', pinFromAddressKm: pinFromAddressKm(far) });
+          // A search that did not say how precisely it found it is read as the town: a distance is never measured on a guess.
+          const unsaid = agents.register(form({ location: { lat: -1.2676, lng: 36.8108 }, physicalAddress: 'Moi Avenue, Nairobi' }), { placedFromAddress: moi() });
+          expect([unsaid.addressFoundTo, pinFromAddressKm(unsaid)]).toEqual(['town', undefined]);
           // A pin is the shop's place: an address no search finds refuses nothing, and nothing is measured.
           const unknown = agents.register(form({ location: { lat: -1.25, lng: 36.8 }, physicalAddress: 'Behind the blue kiosk' }));
           expect([unknown.locatedBy, unknown.addressPlace, pinFromAddressKm(unknown)]).toEqual(['pin', undefined, undefined]);
@@ -338,18 +351,123 @@ describe('a shop’s trading licence', () => {
         });
 
         it('placed from its address: nothing to measure until it drops its own pin, then the distance from where it stood', () => {
-          const a = agents.register(form({ physicalAddress: 'Moi Avenue, Nairobi' }));
+          const a = agents.register(form({ physicalAddress: 'Moi Avenue, Nairobi' }), street(moi()));
           expect([a.locatedBy, pinFromAddressKm(a)]).toEqual(['address', undefined]);
           agents.setLocation(a.did, { lat: -1.2676, lng: 36.8108 });
           expect(pinFromAddressKm(agents.get(a.did))).toBeGreaterThan(1);
-          // A shop placed from its address before the place was kept apart: where it stood is taken as its address's place.
+          // Its pin moved again: measured from the address, never from its own earlier pin.
+          agents.setLocation(a.did, { ...moi() });
+          expect(pinFromAddressKm(agents.get(a.did))).toBe(0);
+          // A shop placed from its address before the place was kept apart: where it stood is taken as its address's place — found
+          // then by the offline gazetteer, so to its town only, and not measured against.
           const old = agents.register(form({ physicalAddress: 'Moi Avenue, Nairobi' }));
           delete agents.get(old.did).addressPlace;
+          delete agents.get(old.did).addressFoundTo;
           agents.setLocation(old.did, { lat: -1.2676, lng: 36.8108 });
-          expect(agents.get(old.did).addressPlace).toEqual(moi());
-          // Its pin moved again: measured from the address, never from its own earlier pin.
-          agents.setLocation(old.did, { ...moi() });
-          expect(pinFromAddressKm(agents.get(old.did))).toBe(0);
+          expect([agents.get(old.did).addressPlace, agents.get(old.did).addressFoundTo, pinFromAddressKm(agents.get(old.did))]).toEqual([moi(), 'town', undefined]);
+        });
+      });
+
+      // 2026-12-09 (w6-hub round 2) — the address is placed again whenever the shop changes it, by the same search as at sign-up.
+      describe('its address, changed', () => {
+        const shop = (over: Record<string, unknown> = {}) => {
+          seq += 1;
+          return agents.register({
+            shopName: `Moving Shop ${seq}`, zone: 'Nairobi', landmark: 'by the road', openingHours: hours, shelf: { rows: 3, cols: 3 }, fullName: 'Shopkeeper', physicalAddress: 'Moi Avenue, Nairobi',
+            nationalId: `ID-M${seq}`, mobile: `+2547424${seq}`, deviceImei: `IMEI-M${seq}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: `TL-M${seq}`, criminalRecordClear: true },
+            ...over,
+          });
+        };
+        const nakuru = () => lookupPlace('Nakuru', ['KE'])!.entry.location;
+
+        it('is refused before anything is written where no search finds it, or where nothing is typed', () => {
+          const a = shop();
+          const before = JSON.stringify(agents.get(a.did));
+          expect(codeOf(() => agents.setAddress(a.did, 'Behind the blue kiosk'))).toBe('NOT_FOUND');
+          expect(codeOf(() => agents.setAddress(a.did, '   '))).toBe('ADDRESS_REQUIRED');
+          expect(JSON.stringify(agents.get(a.did))).toBe(before);
+        });
+
+        it('a shop still placed from its address moves with it; a shop with its own pin keeps the pin, measured against the new address', () => {
+          const fromAddress = shop();
+          const moved = agents.setAddress(fromAddress.did, '  Nakuru  ');
+          expect([moved.physicalAddress, moved.locatedBy, moved.location, moved.addressPlace, moved.addressFoundTo]).toEqual(['Nakuru', 'address', nakuru(), nakuru(), 'town']);
+
+          const pinned = shop({ location: { lat: -1.2676, lng: 36.8108 } });
+          // Found by the outside search at the door, to the street: kept, with how precisely, and the pin measured against it.
+          const kept = agents.setAddress(pinned.did, 'Ngong Lane 14', { placedFromAddress: { lat: -1.2921, lng: 36.7853 }, addressFoundTo: 'street' });
+          expect([kept.locatedBy, kept.location, kept.addressPlace, kept.addressFoundTo]).toEqual(['pin', { lat: -1.2676, lng: 36.8108 }, { lat: -1.2921, lng: 36.7853 }, 'street']);
+          expect(pinFromAddressKm(kept)).toBeGreaterThan(1);
+          // Changed again, to an address found to its town only: no distance is measured from the town's middle.
+          expect(pinFromAddressKm(agents.setAddress(pinned.did, 'Nakuru'))).toBeUndefined();
+        });
+
+        it('is not a hub counter’s: it stands at its hub’s address', () => {
+          const a = shop();
+          agents.get(a.did).hubCounterOf = 'mdp_x';
+          expect(codeOf(() => agents.setAddress(a.did, 'Nakuru'))).toBe('INVALID_STATE');
+        });
+      });
+
+      // 2026-12-09 (w6-hub round 2) — one notice when a shop placed from its address sends its papers: its pin is one tap away.
+      it('sending its papers while placed from its address asks once for its own pin; a shop with its pin is not asked', async () => {
+        const told: unknown[] = [];
+        events.subscribe(GlosEvent.Pudo.SitePinAsked, (e) => void told.push(e.payload));
+        const papers = { idCopyRef: 'id.jpg', tradingLicenceRef: 'tl.jpg', shopPhotoRefs: ['shop.jpg'] };
+        seq += 1;
+        const a = agents.register({
+          shopName: `Pin Ask ${seq}`, zone: 'Nairobi', physicalAddress: 'Moi Avenue, Nairobi', landmark: 'by the road', openingHours: hours, shelf: { rows: 3, cols: 3 }, fullName: 'Shopkeeper',
+          nationalId: `ID-P${seq}`, mobile: `+2547425${seq}`, deviceImei: `IMEI-P${seq}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: `TL-P${seq}`, criminalRecordClear: true },
+        });
+        agents.submitKyc(a.did, papers);
+        const pinnedDid = applying();
+        await new Promise((r) => setImmediate(r));
+        expect(told).toEqual([{ kind: 'shop', did: a.did }]);
+        expect(told).not.toContainEqual(expect.objectContaining({ did: pinnedDid }));
+      });
+
+      // 2026-12-09 (w6-hub round 2) — a hub signing itself up takes the shop's address-alone path, under the same hold.
+      describe('a hub placed from its address', () => {
+        const hubForm = (over: Record<string, unknown> = {}) => {
+          seq += 1;
+          return { name: `Ghala ${seq}`, zones: [`HA${seq}`], country: 'KE', address: 'Moi Avenue, Nairobi', ...over };
+        };
+        const papers = { idCopyRef: 'id.jpg', licenceRef: 'tl.jpg', photoRefs: ['hub.jpg'] };
+
+        it('is refused before anything is written with no pin and no place found, or with neither pin nor address', () => {
+          const before = mdps.list().length;
+          expect(codeOf(() => mdps.register(hubForm(), 'joining'))).toBe('NOT_FOUND');
+          expect(codeOf(() => mdps.register(hubForm({ address: ' ' }), 'joining'))).toBe('ADDRESS_REQUIRED');
+          expect(mdps.list().length).toBe(before);
+        });
+
+        it('stands where its address places it, asks for its pin with its papers, and is approved only once it has dropped it', async () => {
+          const told: unknown[] = [];
+          events.subscribe(GlosEvent.Pudo.SitePinAsked, (e) => void told.push(e.payload));
+          const hub = mdps.register(hubForm(), 'joining', { placedFromAddress: { lat: -1.2833, lng: 36.8233 }, addressFoundTo: 'street' });
+          expect([hub.locatedBy, hub.location, hub.addressPlace, hub.addressFoundTo]).toEqual(['address', { lat: -1.2833, lng: 36.8233 }, { lat: -1.2833, lng: 36.8233 }, 'street']);
+          mdps.submitPapers(hub.mdpId, papers);
+          await new Promise((r) => setImmediate(r));
+          expect(told).toEqual([{ kind: 'hub', did: hub.did, mdpId: hub.mdpId }]);
+          // Approval waits for its own pin, refused by name with nothing written; refusing is never held.
+          expect(codeOf(() => mdps.decidePapers(hub.mdpId, true, 'staff'))).toBe('APPROVAL_BLOCKED');
+          expect([mdps.require(hub.mdpId).vetting?.state, mdps.require(hub.mdpId).vetting?.papers?.idCopyRef]).toEqual(['pending', 'id.jpg']);
+          mdps.setLocation(hub.mdpId, { lat: -1.2676, lng: 36.8108 });
+          const pinned = mdps.require(hub.mdpId);
+          // Its pin now, with the place its address gave kept beside it, so staff see how far apart the two are.
+          expect([pinned.locatedBy, pinned.addressPlace, pinApartOf(true, pinned).pinFromAddressKm! > 1]).toEqual(['pin', { lat: -1.2833, lng: 36.8233 }, true]);
+          expect(mdps.decidePapers(hub.mdpId, true, 'staff').vetting?.state).toBe('approved');
+        });
+
+        it('a hub with its own pin is not asked for it, and is approved as before', async () => {
+          const told: unknown[] = [];
+          events.subscribe(GlosEvent.Pudo.SitePinAsked, (e) => void told.push(e.payload));
+          const hub = mdps.register(hubForm({ location: { lat: -1.3, lng: 36.9 } }), 'joining');
+          expect(hub.locatedBy).toBe('pin');
+          mdps.submitPapers(hub.mdpId, papers);
+          await new Promise((r) => setImmediate(r));
+          expect(told).toEqual([]);
+          expect(mdps.decidePapers(hub.mdpId, true, 'staff').vetting?.state).toBe('approved');
         });
       });
     });

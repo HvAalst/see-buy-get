@@ -1,7 +1,7 @@
 import { haversineKm } from './geo';
 import { averageOpenHours } from './hours';
 import { MIN_OPEN_HOURS, MIN_SLOTS } from './pudo.config';
-import type { Agent } from './pudo.types';
+import type { Agent, GeoPoint } from './pudo.types';
 
 /**
  * 2026-12-09 — WHAT A SHOP HAS STILL TO SET ITSELF (the weaknesses of 12-09, w2-shop): a shop staff put on the network comes with
@@ -40,9 +40,28 @@ export function setUpLeftOf(a: Pick<Agent, 'locatedBy' | 'openingHours' | 'shelf
  * vetting it (a pin dropped where the phone was at sign-up, away from the shop, is the common slip). Only where the shop dropped its
  * own pin and its address found a place; nothing otherwise. Advice for staff, never a gate: the console tags it past about 1 km.
  */
-export function pinFromAddressKm(a: Pick<Agent, 'locatedBy' | 'location' | 'addressPlace'>): number | undefined {
-  if (locatedByOf(a) !== 'pin' || !a.addressPlace || !a.location) return undefined;
+export function pinFromAddressKm(a: Pick<Agent, 'locatedBy' | 'location' | 'addressPlace' | 'addressFoundTo'>): number | undefined {
+  return pinApartKm(locatedByOf(a) === 'pin', a);
+}
+
+/**
+ * 2026-12-09 (w6-hub round 2) — THE SAME FOR ANY SITE, its own pin said by the caller (a shop's absent `locatedBy` is the address, a
+ * hub's is its pin). Measured only against a place found to the STREET (geocoders' grading: rooftop or street against approximate):
+ * a town's middle is no place to measure a pin from — a pin at the right door can be kilometres from it.
+ */
+export function pinApartKm(pinned: boolean, a: { location?: GeoPoint; addressPlace?: GeoPoint; addressFoundTo?: 'street' | 'town' }): number | undefined {
+  if (!pinned || !a.addressPlace || !a.location || a.addressFoundTo !== 'street') return undefined;
   return Math.round(haversineKm(a.location, a.addressPlace) * 10) / 10;
+}
+
+/**
+ * What staff are shown of a site's two places, on the vetting row and the network row: how far apart, where the address was found
+ * to the street; that it was found to the town only, where it was. Nothing where no address found a place.
+ */
+export function pinApartOf(pinned: boolean, a: { location?: GeoPoint; addressPlace?: GeoPoint; addressFoundTo?: 'street' | 'town' }): { pinFromAddressKm?: number; addressFoundTo?: 'street' | 'town' } {
+  if (!a.addressPlace) return {};
+  const km = pinApartKm(pinned, a);
+  return { addressFoundTo: a.addressFoundTo === 'street' ? 'street' : 'town', ...(km === undefined ? {} : { pinFromAddressKm: km }) };
 }
 
 /** The least a shop's hours and shelf are held to, for a screen to say beside the items. */
