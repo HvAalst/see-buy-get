@@ -27,6 +27,8 @@ export const EN_REFUSALS_PEOPLE = {
   'refuse.agent.imageNotYours': 'That image is not yours to use',
   'refuse.agent.imageNotShopPhoto': 'That image was not uploaded as a shop photo',
   'refuse.agent.priceNegative': 'Price cannot be negative',
+  'refuse.agent.counterCarriesHubName': 'A hub’s counter carries its hub’s name: the hub is renamed in its own app',
+  'refuse.agent.shopNameTooShort': 'Type the shop’s name: at least two letters',
   'refuse.agent.idNumberRequired': 'Enter the number on the ID card',
   'refuse.agent.shopNotTaking': '{shop} is not taking new parcels for now. Choose another shop.',
   'refuse.agent.idWentToSomebodyElse': 'No new parcel can be started at this shop for now: the national ID it registered with went to somebody else (reference {reference}). Parcels already booked to be handed in here, and everything on the shelf, go on as usual. Put the number of your own ID card on record, in Settings, to start new ones again.',

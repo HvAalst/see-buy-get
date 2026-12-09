@@ -1,4 +1,5 @@
 import { assertSiteTakes, scaleCounts } from './site-tools';
+import { formerlyOf } from './former-names';
 import { Injectable, Logger, OnApplicationBootstrap, Optional } from '@nestjs/common';
 import { GlosError } from '../../foundation/http/glos-error';
 import { randomBytes } from 'crypto';
@@ -5084,7 +5085,7 @@ export class ParcelService implements OnApplicationBootstrap {
   }
 
   /** The nearest shops in the same country that could hold a place for a booking now, nearest first. */
-  shopsWithRoom(shop: { did: string; location?: { lat: number; lng: number } }, now: number = Date.now(), max = 3): Array<{ did: string; shopName: string; zone: string; km: number }> {
+  shopsWithRoom(shop: { did: string; location?: { lat: number; lng: number } }, now: number = Date.now(), max = 3): Array<{ did: string; shopName: string; formerly?: string; zone: string; km: number }> {
     const country = this.agents.countryOf(this.agents.get(shop.did));
     return this.agents
       .list()
@@ -5094,7 +5095,7 @@ export class ParcelService implements OnApplicationBootstrap {
         const s = this.shopStanding(a.did);
         return !s || s.holds + (this.holds?.heldAt(a.did, now) ?? 0) + 1 <= s.cap;
       })
-      .map((a) => ({ did: a.did, shopName: a.shopName, zone: a.zone, km: shop.location && a.location ? Math.round(haversineKm(shop.location, a.location) * 10) / 10 : 0 }))
+      .map((a) => ({ did: a.did, shopName: a.shopName, ...formerlyOf(a, now), zone: a.zone, km: shop.location && a.location ? Math.round(haversineKm(shop.location, a.location) * 10) / 10 : 0 }))
       .sort((x, y) => x.km - y.km || x.shopName.localeCompare(y.shopName))
       .slice(0, max);
   }

@@ -185,6 +185,8 @@ export class BreakdownHandover {
   /** Who recorded it: the driver who took them over, or the office. */
   by: string;
   @ApiPropertyOptional({ type: GeoPoint }) location?: GeoPoint;
+  /** 2026-12-09 — an office's: when the driver handing over read the taker's badge as they met (F7). Absent: not read yet. */
+  @ApiPropertyOptional() badgeReadAt?: string;
 }
 
 /**
@@ -256,6 +258,21 @@ export class BreakdownTaker {
   vehicleId: string;
   plate: string;
   roomKg: number;
+}
+
+/**
+ * 2026-12-09 — WHO THE DRIVER HANDING OVER READ (F7): the badge, the driver's name, the plate of their shift and their badge photo,
+ * as a counter is shown them. `readAt` once the driver handing over said it is them. Never kept on a phone.
+ */
+export class TakersBadgeView {
+  badgeId: string;
+  name: string;
+  @ApiPropertyOptional() plate?: string;
+  /** Their badge picture, small, as a data URL: absent when none was added. */
+  @ApiPropertyOptional() photo?: string;
+  @ApiPropertyOptional() readAt?: string;
+  /** 2026-12-09 — the office had moved the loads to them already: the read is the hand as they meet; nothing to take over. */
+  @ApiPropertyOptional() office?: boolean;
 }
 
 /** What a handover moved. */

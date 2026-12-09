@@ -19661,6 +19661,81 @@
         ]
       }
     },
+    "/v1/sbg/agents/{did}/name": {
+      "post": {
+        "operationId": "Sbg.renameShop",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameShopDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-09 — THE SHOP TAKES A NEW NAME (P3; settled by common practice: a renamed business is listed \"formerly …\" for a\nwhile). Its own word from its own sign-in, as its hours and its pin: staff are refused before anything else. Its former name\nstill finds it for 90 days, wherever a shop is looked for by name, shown beside the new one (former-names.ts).",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/agents/{did}/name/refuse": {
+      "post": {
+        "operationId": "Sbg.refuseShopName",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetStopDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-09 — STAFF REFUSE A SHOP'S NAME (moderation; the coordinator, settled by common practice): with why, by their own\nsign-in — never a name typed for the shop (S2). Back to its previous name at once; told why, never who; asked to choose\nanother, which does not wait 30 days. Who and why: its staff history. Staff who vet places.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/agents/{did}/bag-plan": {
       "get": {
         "operationId": "Sbg.bagPlan",
@@ -19793,7 +19868,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -23253,6 +23335,81 @@
         ]
       }
     },
+    "/v1/sbg/mdps/{id}/name": {
+      "post": {
+        "operationId": "Sbg.renameHub",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameHubDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-09 — THE HUB TAKES A NEW NAME (the coordinator: hubs as shops). Its owner's word from its own sign-in — not its people\non the floor, not staff. Its former name finds it for 90 days, \"formerly …\" beside the new one; once every 30 days. Its counter\nshop takes the same name.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/mdps/{id}/name/refuse": {
+      "post": {
+        "operationId": "Sbg.refuseHubName",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetStopDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-09 — STAFF REFUSE A HUB'S NAME (moderation): as a shop's — back to its previous name, its counter with it; told why.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/mdps/{id}/pricing": {
       "patch": {
         "operationId": "Sbg.setMdpPrice",
@@ -24109,7 +24266,17 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -24123,7 +24290,17 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
           }
         },
         "summary": "2026-11-13 — TEST MODE (T4): the map as a tester sees it — the public one, and the shops of a country being tested that\nhas this caller on its list (the shop on it too). Signed in, because the public map reads no token.",
@@ -48424,6 +48601,47 @@
         ]
       }
     },
+    "/v1/sbg/fleet/drivers/{did}/hand-over/read": {
+      "post": {
+        "operationId": "VehicleCare.readTakersBadge",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandOverReadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TakersBadgeView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-09 — THE DRIVER HANDING OVER READS THE BADGE OF THE DRIVER COME FOR THE LOADS, first (F7): who it is, to compare the face;\nconfirmed, that driver may take the loads over. The driver's own sign-in only; a wrong code counted as at a counter.",
+        "tags": [
+          "VehicleCare"
+        ]
+      }
+    },
     "/v1/sbg/vehicles/{id}/breakdowns/{breakdownId}/takers": {
       "get": {
         "operationId": "VehicleCare.takers",
@@ -67454,6 +67672,17 @@
           "shopName": {
             "type": "string"
           },
+          "formerNames": {
+            "description": "2026-12-09 — THE NAMES IT WAS KNOWN BY (P3; former-names.ts), the latest first, the last ten: a former name still finds the\nshop for 90 days after it was left, and lists show it as \"formerly …\" beside the current name. Absent: never renamed.",
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "nameRefused": {
+            "type": "object",
+            "description": "2026-12-09 — THE NAME SEEBUYGET STAFF REFUSED (moderation; former-names.ts): which, why (the shop reads it), when — never who.\nIts next rename does not wait 30 days, and may not be this name; let go once it renames."
+          },
           "idHold": {
             "type": "object",
             "properties": {
@@ -78181,6 +78410,17 @@
           "name": {
             "type": "string"
           },
+          "formerNames": {
+            "description": "2026-12-09 — THE NAMES IT WAS KNOWN BY, the latest first, the last ten (former-names.ts): found by for 90 days, shown\n\"formerly …\" beside its name. Its counter shop follows its name (AgentService.counterFollowsHub).",
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "nameRefused": {
+            "type": "object",
+            "description": "2026-12-09 — the name SeeBuyGet staff refused (moderation): which, why, when — never who. Its next rename does not wait."
+          },
           "country": {
             "type": "string",
             "description": "The country this hub stands in — same fact as a shop's, and it matters more here: a hub is where a\n cross-border journey changes hands, so the leg into it is the one that clears customs. Absent on\n pre-slice records; read it through MdpService.countryOf."
@@ -78436,6 +78676,30 @@
         "required": [
           "mediaId"
         ]
+      },
+      "RenameShopDto": {
+        "type": "object",
+        "properties": {
+          "shopName": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "shopName"
+        ]
+      },
+      "FleetStopDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "by": {
+            "type": "string"
+          }
+        }
       },
       "FillToteDto": {
         "type": "object",
@@ -82453,6 +82717,18 @@
           "price"
         ]
       },
+      "RenameHubDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
       "HubPriceDto": {
         "type": "object",
         "properties": {
@@ -83726,18 +84002,6 @@
             "type": "string",
             "description": "…or the check code printed under it, typed with its number.",
             "maxLength": 12
-          }
-        }
-      },
-      "FleetStopDto": {
-        "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string",
-            "maxLength": 500
-          },
-          "by": {
-            "type": "string"
           }
         }
       },
@@ -108635,6 +108899,10 @@
           "location": {
             "$ref": "#/components/schemas/GeoPoint"
           },
+          "badgeReadAt": {
+            "type": "string",
+            "description": "2026-12-09 — an office's: when the driver handing over read the taker's badge as they met (F7). Absent: not read yet."
+          },
           "at": {
             "type": "string"
           },
@@ -109236,6 +109504,51 @@
           "breakdownId",
           "fromPlate",
           "toPlate"
+        ]
+      },
+      "HandOverReadDto": {
+        "type": "object",
+        "properties": {
+          "pass": {
+            "type": "string",
+            "description": "The pass as its QR code is scanned off the other driver's phone, or its badge and six digits typed.",
+            "maxLength": 90
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pass"
+        ]
+      },
+      "TakersBadgeView": {
+        "type": "object",
+        "properties": {
+          "plate": {
+            "type": "string"
+          },
+          "photo": {
+            "type": "string",
+            "description": "Their badge picture, small, as a data URL: absent when none was added."
+          },
+          "readAt": {
+            "type": "string"
+          },
+          "office": {
+            "type": "boolean",
+            "description": "2026-12-09 — the office had moved the loads to them already: the read is the hand as they meet; nothing to take over."
+          },
+          "badgeId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "badgeId",
+          "name"
         ]
       },
       "BreakdownTaker": {
@@ -113976,7 +114289,8 @@
               "papers",
               "risks",
               "network",
-              "presence"
+              "presence",
+              "documents"
             ]
           }
         },

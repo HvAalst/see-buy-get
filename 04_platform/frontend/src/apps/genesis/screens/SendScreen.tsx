@@ -328,7 +328,7 @@ function PointStep({ state, actions, kind }: SendScreenProps & { kind: 'from' | 
         </p>
       ) : null}
 
-      <Listing rows={points} words={(p) => [p.shopName, p.zone, p.landmark]}>
+      <Listing rows={points} words={(p) => [p.shopName, p.formerly, p.zone, p.landmark]}>
         {(shown) => (
       <div class="rows" role="list">
         {shown.map((p) => (
@@ -403,6 +403,7 @@ function PointRow({ point, picked, away, full, tooHeavy, onPick }: { point: Netw
         </span>
         <span class="row__body">
           <span class="row__t">{point.shopName}</span>
+          {point.formerly ? <span class="row__s">{t('shop.formerly', { name: point.formerly })}</span> : null}
           <span class="row__s">{t('send.point.factMaxKg', { kg: point.maxParcelKg ?? 0 })}</span>
         </span>
         <span class="row__end">
@@ -420,6 +421,8 @@ function PointRow({ point, picked, away, full, tooHeavy, onPick }: { point: Netw
       </span>
       <span class="row__body">
         <span class="row__t">{point.shopName}</span>
+        {/* 2026-12-09 — found by its former name for 90 days after a rename, its name now first (P3). */}
+        {point.formerly ? <span class="row__s">{t('shop.formerly', { name: point.formerly })}</span> : null}
         <span class="row__s">{closed ? t('send.point.closedNow') : full ? t('send.point.fullNow') : `${away ? `${away} · ` : ''}${pointLine(point, t)}`}</span>
       </span>
       <span class="row__end">

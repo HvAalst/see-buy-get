@@ -34,6 +34,12 @@ export interface MdpView {
   feeCeiling?: { sort: number; passOn: number; multiple: number; listSort: number; listPassOn: number };
   /** The country it stands in. Absent on a hub registered before hubs said one: the network's home country. */
   country?: string;
+  /** 2026-12-09 — the name it was known by, within 90 days of a rename (hubs as shops): shown "formerly …" beside the name. */
+  formerly?: string;
+  /** 2026-12-09 — from when it may take a new name again (once every 30 days); absent: now. */
+  renameFrom?: string;
+  /** 2026-12-09 — the name SeeBuyGet staff refused, and why: its next new name does not wait 30 days. */
+  nameRefused?: { name: string; reason: string; at: string };
   /** The money the fee is in: the company’s that contracts the hub. Merged in by the controller. */
   currency?: string;
   /** Merged in by the controller: totes currently at this hub. */

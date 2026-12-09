@@ -144,6 +144,14 @@ export class DocumentsService implements OnApplicationBootstrap {
       .map((v) => ({ ...v, ...(reader ? { mine: sameSigner(reader, this.writerOf(v)) } : {}) }));
   }
 
+  /**
+   * 2026-12-09 — EVERY VERSION WAITING FOR A SECOND PERSON, with who wrote it (C2): what staff notices tell the staff who may
+   * publish it of — never the one who wrote it. Published or declined (withdrawn by its writer among them), it waits no more.
+   */
+  waitingForSecond(): Array<{ version: DocumentVersion; writer: Signer }> {
+    return [...this.versions.values()].filter((v) => v.status === 'proposed').map((v) => ({ version: v, writer: this.writerOf(v) }));
+  }
+
   /** The version waiting for a second person on a line, if one is. One at a time: two would each undo the other. */
   pending(kind: DocumentKind, country?: string): DocumentVersion | undefined {
     return this.lineOf(kind, country).find((v) => v.status === 'proposed');

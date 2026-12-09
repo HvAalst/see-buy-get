@@ -326,6 +326,7 @@ function ParcelDetail({ parcel, state, actions, client }: { parcel: ConsumerParc
                   <button key={p.did} type="button" class="row" aria-pressed={parcel.shopChoice?.chosen === p.did} disabled={state.noticeBusy !== null} onClick={() => void actions.choosePickupShop(p.did)}>
                     <span class="row__body">
                       <span class="row__t">{p.name}</span>
+                      {p.formerly ? <span class="row__s">{t('shop.formerly', { name: p.formerly })}</span> : null}
                       <span class="row__s">{t('send.shopChoice.km', { km: p.km, shop: parcel.shopChoice!.closed })}</span>
                     </span>
                     <span class="row__end">{parcel.shopChoice?.chosen === p.did ? <Icon name="check" size={22} /> : null}</span>

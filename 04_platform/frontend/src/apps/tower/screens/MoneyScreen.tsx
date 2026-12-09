@@ -613,7 +613,8 @@ export function AttributePaymentPanel({
   const needle = q.trim().toLowerCase();
   const shops = (state.agents ?? [])
     .filter((a) => (a.status ?? '') !== 'DRAFT' && (a.status ?? '') !== 'KYC_PENDING')
-    .filter((a) => !needle || (a.shopName ?? '').toLowerCase().includes(needle) || (a.zone ?? '').toLowerCase().includes(needle))
+    // 2026-12-09 — and by the name it was known by, within 90 days of a rename (P3).
+    .filter((a) => !needle || (a.shopName ?? '').toLowerCase().includes(needle) || (a.formerly ?? '').toLowerCase().includes(needle) || (a.zone ?? '').toLowerCase().includes(needle))
     .slice(0, 40);
 
   const apply = async (payerKind: 'agent' | 'vendor', payerDid: string) => {

@@ -2,6 +2,11 @@
 // (shared/i18n/index.ts); a country's own review is laid over it, and this stays as written. Generated: edit the review, not this.
 export const words: Record<string, string> = {
   "cover.limit": "De vervoerder verzekert tot {amount} {currency} per lading. SeeBuyGet verzekert niets.",
+  "shop.formerly": "voorheen {name}",
+  "siteName.every30": "De naam kan eens per 30 dagen worden gewijzigd.",
+  "siteName.notBefore": "De naam is minder dan 30 dagen geleden gewijzigd. Hij kan weer worden gewijzigd vanaf {day}.",
+  "siteName.refusedTitle": "SeeBuyGet heeft de naam “{name}” geweigerd",
+  "siteName.refusedDetail": "Ze schreven: “{reason}” Kies nu een andere naam: deze wijziging hoeft geen 30 dagen te wachten. De geweigerde naam kan niet opnieuw worden gekozen.",
   "cover.limitPolicy": "De vervoerder verzekert tot {amount} {currency} per lading ({policy}). SeeBuyGet verzekert niets.",
   "cover.none": "De vervoerder heeft geen dekking voor goederen onderweg, en wij ook niet. Deze goederen reizen onverzekerd, tenzij je het zelf regelt.",
   "cover.unsaid": "De vervoerder heeft niet gezegd welke dekking die heeft. SeeBuyGet heeft er geen — vraag het voordat de goederen reizen.",

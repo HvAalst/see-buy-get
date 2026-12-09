@@ -31,6 +31,7 @@ const EVERY: Required<NoticeReads> = {
   staff: { staffWaiting: none },
   presence: { staffWaiting: none },
   hubStops: { hubStops: none },
+  documents: { waitingForSecond: none },
 };
 
 describe('staff notice sources', () => {
@@ -44,8 +45,27 @@ describe('staff notice sources', () => {
   it('each names a staff list of a working role: a notice of it reaches exactly who may open it', () => {
     for (const s of sources) {
       expect(`${s.route}: ${s.route.startsWith('GET sbg/')}`).toBe(`${s.route}: true`);
-      expect(`${s.route}: ${(WORKING_ROLES as readonly string[]).includes(STAFF_AREAS[s.route] ?? '')}`).toBe(`${s.route}: true`);
+      // 2026-12-09 — or, where only some who read the list may decide it, the door it is decided at (C2): that door's role.
+      const decides = s.decidedAt ?? s.route;
+      expect(`${decides}: ${(WORKING_ROLES as readonly string[]).includes(STAFF_AREAS[decides] ?? '')}`).toBe(`${decides}: true`);
+      if (!s.decidedAt) continue;
+      // …a staff door that decides, whose role also reads the list it is shown on.
+      expect(`${s.decidedAt}: ${/^(POST|PUT|PATCH|DELETE) sbg\//.test(s.decidedAt)} ${['any', STAFF_AREAS[s.decidedAt]].includes(STAFF_AREAS[s.route] ?? '')}`).toBe(`${s.decidedAt}: true true`);
+      expect(`${s.decidedAt}: ${Boolean(countrySourceOf(s.decidedAt))}`).toBe(`${s.decidedAt}: true`);
     }
+  });
+
+  it('a new Terms version waiting for a second person: told as one, on Terms and notices, never to its writer, each version a new thing', () => {
+    const writer = { name: 'Esther Mwangi', key: 'operator:op-esther' };
+    const source = staffNoticeSources({ documents: { waitingForSecond: () => [{ versionId: 'dv_1', writer }, { versionId: 'dv_2', country: 'KE', writer }] } }).find((x) => x.key === 'documents')!;
+    expect([source.route, source.at, source.decidedAt, source.group, source.screen]).toEqual(['GET sbg/documents', 'items', 'POST sbg/documents/versions/:versionId/publish', 'second', 'documents']);
+    expect(source.read(0)).toEqual([
+      { id: 'document:dv_1', notFor: [writer] },
+      { id: 'document:dv_2', country: 'KE', notFor: [writer] },
+    ]);
+    // Published by administrators of every country: the publish door is not split by country.
+    expect(STAFF_AREAS[source.decidedAt!]).toBe('admin');
+    expect('every' in countrySourceOf(source.decidedAt!)!).toBe(true);
   });
 
   it('each list’s country rule is declared, and one the source can follow: a list of rows, or every country', () => {

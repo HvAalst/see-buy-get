@@ -684,3 +684,62 @@ describe('staff notices: their own', () => {
     expect(controller.settings(amina)).toMatchObject({ offDuty: false, devices: 1 });
   });
 });
+
+/*
+ * 2026-12-09 — A NEW VERSION OF THE TERMS WAITING FOR A SECOND PERSON (C2; settled by common practice). Told at once to the
+ * staff who may publish it — administrators, of every country, as the publish door is — never to its writer; opening Terms and
+ * notices; once published, declined or withdrawn it waits no more: nobody is told of it again, and its notice is settled.
+ */
+describe('staff notices: a new Terms version waiting for a second person', () => {
+  const HANNAH = person('op-hannah', 'Hannah Achieng', ['admin'], ['*']);
+  const GRACE = person('op-grace', 'Grace Kamau', ['admin'], ['KE']);
+  const writer = { name: ESTHER.name, key: operatorKey(ESTHER.operatorId) };
+
+  function withDocuments(people: StaffPerson[]) {
+    const set = setUp(people);
+    const versions: Array<{ versionId: string; country?: string; writer: { name: string; key?: string } }> = [];
+    set.svc.useReads({ documents: { waitingForSecond: () => versions } });
+    return { ...set, versions };
+  }
+
+  it('told at once to the administrators of every country who did not write it — not to its writer, an administrator of one country, or another role', async () => {
+    const { svc, versions, bell, pushed } = withDocuments([ESTHER, HANNAH, GRACE, CHLOE, AMINA]);
+    versions.push({ versionId: 'dv_terms', writer });
+    await svc.sweep(T0);
+    expect(bell(HANNAH)).toHaveLength(1);
+    expect(bell(HANNAH)[0]).toMatchObject({ kind: 'staff_waiting', tag: 'staff:second', title: 'A decision waits for a second member of staff', body: 'Somebody else on staff did the first part, and a different person finishes it: Terms and notices: 1.', link: '/?go=documents' });
+    expect(pushed(HANNAH)).toHaveLength(1);
+    for (const p of [ESTHER, GRACE, CHLOE, AMINA]) expect(`${p.name}: ${bell(p).length}`).toBe(`${p.name}: 0`);
+  });
+
+  it('a country’s own version too: told to administrators of every country, as only they may publish it', async () => {
+    const { svc, versions, bell } = withDocuments([ESTHER, HANNAH, GRACE]);
+    versions.push({ versionId: 'dv_ke', country: 'KE', writer });
+    await svc.sweep(T0);
+    expect(bell(HANNAH)).toHaveLength(1);
+    expect(bell(GRACE)).toEqual([]);
+    expect(bell(ESTHER)).toEqual([]);
+  });
+
+  it('published, declined or withdrawn: nobody is told of it again, and its notice is settled', async () => {
+    const { svc, versions, bell, unread } = withDocuments([ESTHER, HANNAH]);
+    versions.push({ versionId: 'dv_terms', writer });
+    await svc.sweep(T0);
+    expect(unread(HANNAH)).toBe(1);
+    versions.length = 0;
+    await svc.sweep(T0 + 2 * MIN);
+    await svc.sweep(T0 + 120 * MIN);
+    expect(bell(HANNAH)).toHaveLength(1);
+    expect(unread(HANNAH)).toBe(0);
+  });
+
+  it('a new version written later is a new thing to tell, even on the same line', async () => {
+    const { svc, versions, bell } = withDocuments([ESTHER, HANNAH]);
+    versions.push({ versionId: 'dv_one', writer });
+    await svc.sweep(T0);
+    versions.splice(0, 1, { versionId: 'dv_two', writer });
+    await svc.sweep(T0 + 5 * MIN);
+    expect(bell(HANNAH).filter((n) => !n.readAt)).toHaveLength(1);
+    expect(bell(HANNAH).map((n) => n.link)).toEqual(['/?go=documents']);
+  });
+});

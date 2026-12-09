@@ -38,6 +38,12 @@ export interface StaffNoticeSource {
   route: string;
   /** Which list of the route's answer, where its country rule names one (`items`, `disputes`, `*`). */
   at?: string;
+  /**
+   * 2026-12-09 — the door it is decided at, where only some of those who read the list may decide it (C2: a new Terms version is
+   * read by every working role and published by administrators of every country): a notice of it is then for that door's role,
+   * and — where that door is not split by country — for those who work in every country only.
+   */
+  decidedAt?: string;
   group: StaffNoticeGroup;
   /** The console screen it is decided on. */
   screen: NoticeScreen;
@@ -98,6 +104,11 @@ export interface NoticeReads {
   };
   staff?: { staffWaiting(now?: number): Array<{ proposalId: string; countries: string[]; first: First; about?: First }> };
   presence?: { staffWaiting(now?: number): Array<{ proposalId: string; jurisdiction: string; first: First }> };
+  /**
+   * 2026-12-09 — new versions of the Terms, the data page or cookies waiting for a second person to publish them (C2), each with
+   * who wrote it. Not one a company of ours not yet switched on holds: that is published by the switch-on, and told there.
+   */
+  documents?: { waitingForSecond(): Array<{ versionId: string; country?: string; writer: First }> };
   /** 2026-12-09 — the hubs staff stopped (w-stop 1): each with since when it has held a bag more than a day, where it has. */
   hubStops?: { hubStops(now: number): Array<{ mdpId: string; country: string; stoppedByStaff: { at: string; bagsWaiting?: number }; heldLongSince?: string; oldestHeldSince?: string }> };
 }
@@ -321,6 +332,21 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
   if (r.presence) {
     const presence = r.presence;
     add({ key: 'presence', route: 'GET sbg/presence/proposals', at: '*', group: 'second', screen: 'presence', read: (now) => presence.staffWaiting(now).map((p) => ({ id: `presence:${p.proposalId}`, country: p.jurisdiction, notFor: not(p.first) })) });
+  }
+  // 2026-12-09 — A NEW VERSION OF THE TERMS waiting for a second person (C2; settled by common practice): told at once to the staff
+  // who may publish it — the publish door's role and countries — never to its writer, opening Terms and notices in one tap. Once
+  // published or declined (or withdrawn) it waits no more, and nobody is told of it again.
+  if (r.documents) {
+    const documents = r.documents;
+    add({
+      key: 'documents',
+      route: 'GET sbg/documents',
+      at: 'items',
+      decidedAt: 'POST sbg/documents/versions/:versionId/publish',
+      group: 'second',
+      screen: 'documents',
+      read: () => documents.waitingForSecond().map((d) => ({ id: `document:${d.versionId}`, ...(d.country ? { country: d.country } : {}), notFor: not(d.writer) })),
+    });
   }
   return out;
 }

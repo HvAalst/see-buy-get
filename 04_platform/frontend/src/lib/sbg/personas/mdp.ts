@@ -268,6 +268,9 @@ export function createMdpApi(sbg: SbgClient) {
     setPrice: (mdpId: string, price: number, passOnFee?: number) =>
       sbg.request((c) => c.PATCH('/v1/sbg/mdps/{id}/pricing', { params: { path: { id: mdpId } }, body: { price, ...(passOnFee !== undefined ? { passOnFee } : {}) } })),
 
+    /** 2026-12-09 — the hub takes a new name (hubs as shops): once every 30 days; the old one finds it for 90; its counter follows. */
+    renameHub: (mdpId: string, name: string) => sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/name', { params: { path: { id: mdpId } }, body: { name } })),
+
     /** Nearby hubs' sort fees — the benchmark this hub prices against. */
     ratesNear: (at?: { lat: number; lng: number }) =>
       sbg.request((c) =>

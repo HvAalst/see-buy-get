@@ -36,6 +36,10 @@ const SHEETS = [
   { app: 'driver', key: 'load-out', opens: 'setLoadOutsOpen(true)' },
   { app: 'agent', key: 'people', opens: 'setPeopleAsk(' },
   { app: 'mdp', key: 'people', opens: 'setPeopleAsk(' },
+  // 2026-12-09 — a name SeeBuyGet refused opens the place's name; the office's hand-over opens "Hand my loads over".
+  { app: 'agent', key: 'name', opens: 'setNameAsk(' },
+  { app: 'mdp', key: 'name', opens: 'setNameAsk(' },
+  { app: 'driver', key: 'hand-over', opens: 'setHandOverOpen(true)' },
 ];
 
 describe('a notice’s link to a sheet', () => {
@@ -63,5 +67,16 @@ describe('a notice’s link to a sheet', () => {
       expect(homes.length, app).toBeGreaterThan(0);
       for (const home of homes) expect(home, app).toContain('peopleAsk={peopleAsk} onPeopleShown={onPeopleShown}');
     }
+  });
+
+  it('the name opens where it is — the shop’s home screen, the hub’s settings — for the owner only, and the ask is let go', () => {
+    expect(source('agent', 'screens', 'HomeScreen.tsx')).toMatch(/if \(nameAsk == null\) return;\s*if \(!staff\) setSheet\('name'\);\s*onNameShown\?\.\(\);/);
+    expect(source('mdp', 'screens', 'SettingsScreen.tsx')).toMatch(/if \(nameAsk == null\) return;\s*if \(!state\.staff\) setNameOpen\(true\);\s*onNameShown\?\.\(\);/);
+    for (const [app, screen] of [['agent', 'HomeScreen'], ['mdp', 'SettingsScreen']] as const) {
+      const homes = source(app, 'app.tsx').match(new RegExp(`<${screen}\\b[^\\n]*`, 'g')) ?? [];
+      for (const home of homes) expect(home, app).toContain('nameAsk={nameAsk} onNameShown={onNameShown}');
+    }
+    // The driver's hand-over sheet is drawn by the app itself, wherever they are, when its notice asks.
+    expect(source('driver', 'app.tsx')).toMatch(/\{handOverOpen \? <HandOverSheet open actions=\{actions\}/);
   });
 });

@@ -154,7 +154,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   // Reading B (2026-10-26): a store's parcels handed in at a hub, in bulk — the hub's side and the store's.
   { id: 'hub-bulk', apps: ['mdp', 'vendor'], group: 'daily', steps: 7, notes: ['note', 'why'] },
   // A hub's own cards on its home screen: when it is open and how to reach it; what it moves bags on, and how they come back.
-  { id: 'hub-hours', apps: ['mdp'], group: 'start', steps: 3, notes: ['note'] },
+  { id: 'hub-hours', apps: ['mdp'], group: 'start', steps: 3, notes: ['note', 'note'] },
   { id: 'hub-carriers', apps: ['mdp'], group: 'daily', steps: 4, notes: ['note'] },
   // 2026-11-02 — a hub's space (the owner: "shouldn't a hub also declare its space?"): what to say, what happens when full;
   // and, for whoever holds a bag, a bag that waits for room at its hub.
@@ -248,7 +248,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'what-is-aboard', apps: ['driver', 'fleet'], group: 'freight', steps: 5, notes: ['note'] },
   { id: 'romania-bulgaria-codes', apps: ['driver', 'fleet'], group: 'freight', steps: 5, notes: ['note', 'why'] },
   { id: 'moyale-border-manifest', apps: ['driver', 'fleet'], group: 'freight', steps: 4, notes: ['note'] },
-  { id: 'vehicle-breakdown', apps: ['driver'], group: 'wrong', steps: 5, notes: ['careful', 'note', 'note'] },
+  { id: 'vehicle-breakdown', apps: ['driver'], group: 'wrong', steps: 5, notes: ['careful', 'note', 'note', 'note'] },
   { id: 'own-vehicle-upkeep', apps: ['driver'], group: 'account', steps: 6, notes: ['note'] },
   { id: 'driver-earnings', apps: ['driver'], group: 'daily', steps: 5, notes: ['note'] },
   { id: 'road-reports', apps: ['driver'], group: 'daily', steps: 5, notes: ['careful', 'note'] },
@@ -289,7 +289,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'close-the-shop-for-now', apps: ['agent'], group: 'daily', steps: 3, notes: ['note'] },
   { id: 'wallet-and-earnings', apps: ['agent'], group: 'daily', steps: 5, notes: ['note', 'note'] },
   { id: 'your-price', apps: ['agent'], group: 'daily', steps: 3, notes: ['careful', 'note'] },
-  { id: 'shop-place-hours-photo', apps: ['agent'], group: 'start', steps: 4, notes: ['note', 'note'] },
+  { id: 'shop-place-hours-photo', apps: ['agent'], group: 'start', steps: 4, notes: ['note', 'note', 'note', 'note'] },
   { id: 'site-tools', apps: ['agent', 'mdp'], group: 'start', steps: 6, notes: ['note', 'careful'] },
   { id: 'trading-licence-renewal', apps: ['agent'], group: 'account', steps: 4, notes: ['careful', 'note'] },
   { id: 'shop-records', apps: ['agent'], group: 'daily', steps: 5 },

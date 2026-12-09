@@ -103,6 +103,8 @@ describe('the people at a shop’s counter, over the wire', () => {
       ['get', `/v1/sbg/agents/${shop.did}/parcels/export`, undefined],
       ['post', `/v1/sbg/agents/${shop.did}/hours`, { openingHours: {} }],
       ['patch', `/v1/sbg/agents/${shop.did}/pricing`, { pricePerParcel: 1 }],
+      // 2026-12-09 — and its name (P3): the owner's alone.
+      ['post', `/v1/sbg/agents/${shop.did}/name`, { shopName: 'Named By Staff' }],
       ['get', '/v1/sbg/shop/staff', undefined],
       ['post', '/v1/sbg/shop/staff', { phone: '+254700000999', name: 'Someone' }],
       ['post', '/v1/sbg/account/shop-devices', {}],
@@ -132,6 +134,25 @@ describe('the people at a shop’s counter, over the wire', () => {
     expect((await http().post(`/v1/sbg/shop/staff/${added.memberId}/remove`).set(shop.owner).expect(201)).body.state).toBe('removed');
     await http().get(`/v1/sbg/agents/${shop.did}`).set(staff).expect(401);
     await http().post(`/v1/sbg/shops/${shop.did}/staff-session`).set(person).expect(403);
+
+    // 2026-12-09 — THE OWNER RENAMES THE SHOP (P3): never SeeBuyGet staff. Staff find it by the name it had, its new name first.
+    const was = (await http().get(`/v1/sbg/agents/${shop.did}`).set(shop.owner).expect(200)).body.shopName as string;
+    expect((await http().post(`/v1/sbg/agents/${shop.did}/name`).set(operator).send({ shopName: 'Named By Staff' })).status).toBe(403);
+    const renamed = (await http().post(`/v1/sbg/agents/${shop.did}/name`).set(shop.owner).send({ shopName: 'Riverside Parcel Point' }).expect(201)).body;
+    expect(renamed).toMatchObject({ shopName: 'Riverside Parcel Point', formerly: was });
+    expect((await http().get(`/v1/sbg/agents/${shop.did}`).set(shop.owner).expect(200)).body).toMatchObject({ shopName: 'Riverside Parcel Point', formerly: was });
+    const found = (await http().get('/v1/sbg/fleet/counters/find').query({ q: was }).set(operator).expect(200)).body.items as Array<{ did: string; name: string; formerly?: string }>;
+    expect(found.find((r) => r.did === shop.did)).toMatchObject({ name: 'Riverside Parcel Point', formerly: was });
+    // 2026-12-09 — once every 30 days: the next is refused with the day; the shop reads from when.
+    expect(renamed.renameFrom).toEqual(expect.any(String));
+    const soon = (await http().post(`/v1/sbg/agents/${shop.did}/name`).set(shop.owner).send({ shopName: 'Riverside Corner' }).expect(400)).body;
+    expect(soon).toMatchObject({ code: 'INVALID_STATE', params: expect.objectContaining({ reason: 'rename_too_soon', from: renamed.renameFrom }) });
+    expect(soon.message).toMatch(/^The name was changed less than 30 days ago: it can be changed again from \d{1,2} [A-Z][a-z]{2} \d{4}$/);
+    // Staff who vet places refuse a name with why: back to the one before, at once; the shop, and its own people, may not.
+    await http().post(`/v1/sbg/agents/${shop.did}/name/refuse`).set(shop.owner).send({ reason: 'Mine.' }).expect(403);
+    expect((await http().post(`/v1/sbg/agents/${shop.did}/name/refuse`).set(operator).send({ reason: 'Misleading: it is not by a river.', by: 'Amina' }).expect(201)).body).toMatchObject({ shopName: was, nameRefused: { name: 'Riverside Parcel Point' } });
+    expect((await http().post(`/v1/sbg/agents/${shop.did}/name`).set(shop.owner).send({ shopName: 'Riverside Parcel Point' }).expect(400)).body.message).toBe('SeeBuyGet refused that name: choose another');
+    expect((await http().post(`/v1/sbg/agents/${shop.did}/name`).set(shop.owner).send({ shopName: 'Market Parcel Point' }).expect(201)).body).toMatchObject({ shopName: 'Market Parcel Point', formerly: was });
   });
 
   it('a hub’s people work its floor the same way — added by the hub, in under their own name, never at the owner’s doors', async () => {

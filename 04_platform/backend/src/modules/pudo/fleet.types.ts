@@ -654,6 +654,8 @@ export class CounterFoundRow {
   did: string;
   /** Its name now. */
   name: string;
+  /** 2026-12-09 — a shop's name before its rename, within 90 days of it (P3; former-names.ts): found by, and shown beside. */
+  formerly?: string;
   kind: 'shop' | 'hub';
   /** Where it is (countryOf): staff of that country find it. */
   country: string;

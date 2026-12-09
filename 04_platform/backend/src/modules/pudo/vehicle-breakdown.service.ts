@@ -26,6 +26,7 @@ import { THE_COURIER } from './notice-words/system-words';
 import { refused } from './notice-words/refuse';
 import { at as momentShown, listOf, said, type Said } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
+import { badgePicture } from './badge-picture';
 
 /**
  * How near a courier on a shift must be to be told another courier broke down with bags and parcels to take over, and
@@ -52,6 +53,25 @@ const RESOLVED_SHOWN_DAYS = 30;
  * with the vehicle, and is asked every few minutes while the shift runs.
  */
 export const GIVER_FRESH_MS = 10 * 60_000;
+
+/**
+ * 2026-12-09 — how long the badge the driver handing over read stays the one that may take their loads over (F7): the two of them
+ * at the vehicle together, the one taking over typing or scanning the other's code next. Longer, and it is read again.
+ */
+export const BADGE_READ_FOR_MS = 15 * 60_000;
+
+/** 2026-12-09 — who the driver handing over read, as their own phone shows it (F7): never kept on a phone. */
+export interface TakersBadge {
+  badgeId: string;
+  takerDid: string;
+  name: string;
+  plate?: string;
+  photo?: string;
+  /** When the driver handing over said it is them: from then the badge's driver may take the loads over. */
+  readAt?: string;
+  /** 2026-12-09 — the office had moved the loads to this driver already: the read is the hand at the meeting, nothing to take over. */
+  office?: true;
+}
 
 /** Of the places the loads may be, the one nearest the phone's reading — or the first, with no reading. */
 function nearestTo(given: HandoverPositionDto | undefined, places: Array<{ lat: number; lng: number }>): { lat: number; lng: number } | undefined {
@@ -148,6 +168,17 @@ export interface VehicleBreakdownResolved {
 @Injectable()
 export class VehicleBreakdownService {
   private readonly breakdowns = new PersistentMap<string, VehicleBreakdown & { photoRef?: string }>('vehicle-breakdowns');
+  /**
+   * 2026-12-09 — THE BADGE THE DRIVER HANDING OVER READ, by breakdown (F7): whose, when. Kept apart from the breakdown, so nothing
+   * of it is ever in a breakdown anybody reads. Spent by the take-over it allowed.
+   */
+  private readonly badgeReads = new PersistentMap<string, { takerDid: string; at: string }>('breakdown-badge-reads');
+  /**
+   * 2026-12-09 — LOADS THE OFFICE MOVED, WAITING FOR THE HAND AT THE MEETING (F7, the coordinator: "the giver reads the taker's
+   * badge when they meet, through the same door"): by breakdown, the latest office hand-over — who handed, to whom, when — and when
+   * the driver handing over read the badge of the one the office named. Shown on the hand-over the breakdown lists (badgeReadAt).
+   */
+  private readonly officeMeetings = new PersistentMap<string, { giverDid: string; takerDid: string; takerName: string; at: string; readAt?: string }>('breakdown-office-meetings');
 
   constructor(
     private readonly vehicles: VehicleService,
@@ -361,6 +392,9 @@ export class VehicleBreakdownService {
     if (!b) throw refused('NOT_FOUND', said('refuse.breakdown.noSuchBreakdown'));
     if ((input.lat === undefined) !== (input.lng === undefined)) throw refused('INVALID_INPUT', said('refuse.breakdown.aPositionIsALatitude'), { field: 'lat' });
     const plan = this.planHandover(b, takerDid, said('refuse.breakdown.youAreNotOnAShift'), 'driver');
+    // 2026-12-09 — THE DRIVER HANDING OVER READ THIS DRIVER'S BADGE FIRST (F7): asked before the position and the pass, so a driver
+    // whose badge was not read gets no try at the other's code.
+    this.assertReadFirst(b, takerDid, now);
     // 2026-12-04 — the act timed by the phone's own clock, as its reading is, and never later than now: a phone whose clock ran
     // a little slow had its fresh reading judged old by ours, as a bag load never did (the review of 12-04).
     const told = Date.parse(input.observedAt ?? '');
@@ -373,7 +407,88 @@ export class VehicleBreakdownService {
     if (problem === 'unsure') throw refused('NOT_NEAR', said('refuse.near.takeOverUnsure', { plate: plan.v.plate, name: b.driverName ?? this.drivers.get(b.driverDid!).displayName }), { field: 'pass' });
     this.assertPass(b, input.pass, { did: takerDid, name: plan.taker.displayName, driver: true });
     const location = at.lat !== undefined && at.lng !== undefined ? { lat: at.lat, lng: at.lng } : b.location;
-    return this.carryOut(b, plan, { proof: 'pass', by: plan.taker.displayName, ...(location ? { location } : {}) }, now);
+    const result = this.carryOut(b, plan, { proof: 'pass', by: plan.taker.displayName, ...(location ? { location } : {}) }, now);
+    // One read, one hand-over: whatever is left is read again.
+    this.badgeReads.delete(b.breakdownId);
+    return result;
+  }
+
+  /**
+   * 2026-12-09 — THE DRIVER HANDING OVER READS THE OTHER DRIVER'S BADGE FIRST (F7; the owner, settled by common practice: "the
+   * driver handing over reads the other driver's badge first — chain of custody checked at every hand, as at hubs and
+   * counters"). From the phone of the driver the vehicle broke down under, the pass on the phone of the driver come for the
+   * loads — scanned, or its badge and six digits typed — read by the one door every counter uses (FleetService.badgeShown), so a
+   * wrong code is counted against that driver's shift as at a counter, the fifth gives it a new one, and a slip is not counted.
+   * Answered with who it is — their name, the plate of their shift, their badge photo — so the face can be compared, as at a
+   * counter. Nothing is kept until the driver handing over says it is them (`confirmed`): from then, for BADGE_READ_FOR_MS, that
+   * driver, and only they, may take the loads over with this driver's code (takeOverByPass). Asked with signal only, as every
+   * hand-over to a driver is. Whatever would refuse the take-over is said here first: another fleet's driver, not on a shift, no
+   * room, kept off the road.
+   */
+  readTakersBadge(giverDid: string, input: { pass: string; confirmed?: boolean }, now: number = Date.now()): TakersBadge {
+    const b = this.all().find((x) => x.driverDid === giverDid && this.stillWith(this.vehicles.get(x.vehicleId), x).length > 0);
+    // 2026-12-09 — nothing left aboard, but the office moved it and the hand at the meeting is not read yet: that is read here.
+    const meeting = b ? undefined : this.meetingOf(giverDid);
+    if (!b && !meeting) throw refused('INVALID_STATE', said('refuse.breakdown.nothingOfYoursToHandOver'));
+    const shown = (input.pass ?? '').trim();
+    if (!shown) throw refused('FIELD_REQUIRED', said('refuse.breakdown.scanTheOtherDriversBadge'), { field: 'pass' });
+    const giver = this.drivers.get(giverDid);
+    // Their own badge is not the one to read: said before it is tried, so their own code is never counted against them.
+    if (this.fleet.passHolder(shown) === giverDid) throw refused('INVALID_INPUT', said('refuse.breakdown.thatIsYourOwnBadge'), { field: 'pass' });
+    const badgeId = this.fleet.badgeShown(shown, { did: giverDid, name: giver.displayName, driver: true }, now);
+    const ours = this.fleet.resolveBadge(badgeId);
+    if (!ours) {
+      const known = this.drivers.byBadge(badgeId);
+      throw refused('INVALID_INPUT', known ? this.fleet.cannotLoadSaid(known.did, 'counter') : said('refuse.parcel.unknownDriverBadgeNotARegistered'), { field: 'pass' });
+    }
+    const takerDid = ours.driverDid;
+    if (meeting) return this.readAtMeeting(meeting.id, meeting.m, { badgeId, takerDid, plate: ours.vehicle.plate }, Boolean(input.confirmed), now);
+    if (!b) throw refused('INVALID_STATE', said('refuse.breakdown.nothingOfYoursToHandOver'));
+    // What the take-over would refuse, said to the driver handing over before anybody is told it is them.
+    this.planHandover(b, takerDid, said('refuse.breakdown.thatDriverIsNotOnA'), 'office');
+    const photo = badgePicture(this.drivers, this.media, takerDid);
+    const who: TakersBadge = { badgeId, takerDid, name: this.drivers.get(takerDid).displayName, plate: ours.vehicle.plate, ...(photo ? { photo } : {}) };
+    if (!input.confirmed) return who;
+    const at = new Date(now).toISOString();
+    this.badgeReads.set(b.breakdownId, { takerDid, at });
+    return { ...who, readAt: at };
+  }
+
+  /** 2026-12-09 — this driver's latest office hand-over whose hand at the meeting is not read yet. */
+  private meetingOf(giverDid: string): { id: string; m: { giverDid: string; takerDid: string; takerName: string; at: string; readAt?: string } } | undefined {
+    let found: { id: string; m: { giverDid: string; takerDid: string; takerName: string; at: string; readAt?: string } } | undefined;
+    for (const [id, m] of this.officeMeetings.entries()) {
+      if (m.giverDid !== giverDid || m.readAt) continue;
+      if (!found || m.at > found.m.at) found = { id, m };
+    }
+    return found;
+  }
+
+  /**
+   * 2026-12-09 — THE HAND AT THE MEETING (F7): the badge read is the one the office named, or nothing is handed — said with both
+   * names. Who it is comes back to compare the face; "It is them" keeps when, shown on that hand-over. Nothing moves: the office
+   * moved it already.
+   */
+  private readAtMeeting(id: string, m: { giverDid: string; takerDid: string; takerName: string; at: string; readAt?: string }, read: { badgeId: string; takerDid: string; plate: string }, confirmed: boolean, now: number): TakersBadge {
+    if (read.takerDid !== m.takerDid) throw refused('INVALID_STATE', said('refuse.breakdown.officeNamedAnother', { name: m.takerName, other: this.drivers.get(read.takerDid).displayName }), { reason: 'office_named_another', field: 'pass' });
+    const photo = badgePicture(this.drivers, this.media, read.takerDid);
+    const who: TakersBadge = { badgeId: read.badgeId, takerDid: read.takerDid, name: this.drivers.get(read.takerDid).displayName, plate: read.plate, ...(photo ? { photo } : {}), office: true };
+    if (!confirmed) return who;
+    const at = new Date(now).toISOString();
+    this.officeMeetings.set(id, { ...m, readAt: at });
+    return { ...who, readAt: at };
+  }
+
+  /**
+   * 2026-12-09 — the take-over is the driver's whose badge the driver handing over read, in the last BADGE_READ_FOR_MS (F7). Not
+   * read, another's read, or read too long ago: said with the name of the driver handing over, and how to go on.
+   */
+  private assertReadFirst(b: VehicleBreakdown, takerDid: string, now: number): void {
+    const read = this.badgeReads.get(b.breakdownId);
+    const fresh = read && read.takerDid === takerDid && now - Date.parse(read.at) <= BADGE_READ_FOR_MS && Date.parse(read.at) <= now;
+    if (fresh) return;
+    const name = b.driverName ?? (b.driverDid ? this.drivers.find(b.driverDid)?.displayName : undefined) ?? said('scanNote.theDriver');
+    throw refused('INVALID_STATE', said('refuse.breakdown.giverReadsYourBadgeFirst', { name }), { reason: 'badge_not_read', field: 'pass' });
   }
 
   /**
@@ -399,7 +514,10 @@ export class VehicleBreakdownService {
   handOverByOffice(vehicleId: string, breakdownId: string, toDriverDid: string, by: string, now: number = Date.now()): TakeOverResult {
     const b = this.find(vehicleId, breakdownId);
     const plan = this.planHandover(b, toDriverDid, said('refuse.breakdown.thatDriverIsNotOnA'), 'office');
-    return this.carryOut(b, plan, { proof: 'office', by, ...(b.location ? { location: b.location } : {}) }, now);
+    const result = this.carryOut(b, plan, { proof: 'office', by, ...(b.location ? { location: b.location } : {}) }, now);
+    // 2026-12-09 — the hand at the meeting waits for the driver handing over to read this driver's badge (F7): told in their bell.
+    if (b.driverDid) this.officeMeetings.set(b.breakdownId, { giverDid: b.driverDid, takerDid: plan.taker.did, takerName: plan.taker.displayName, at: new Date(now).toISOString() });
+    return result;
   }
 
   /** 2026-12-07 — whether the taker drives for the fleet the broken-down vehicle is of: then its loads stay that fleet's work (W5). */
@@ -572,7 +690,9 @@ export class VehicleBreakdownService {
       h.loads.push(m.label);
       byMoment.set(key, h);
     }
-    return [...byMoment.values()];
+    // 2026-12-09 — an office hand-over, with when the driver handing over read the taker's badge at the meeting (F7).
+    const met = this.officeMeetings.get(b.breakdownId);
+    return [...byMoment.values()].map((h) => (met?.readAt && h.proof === 'office' && h.at === met.at ? { ...h, badgeReadAt: met.readAt } : h));
   }
 
   /** A vehicle's breakdowns for its sheet: the open one, and those resolved in the last month, newest first. */

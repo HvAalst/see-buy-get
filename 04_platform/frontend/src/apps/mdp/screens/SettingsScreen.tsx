@@ -21,6 +21,7 @@ import { HubLevelCard } from './HubLevelCard';
 import { HubCutOffsCard } from './HubCutOffsCard';
 import { WallScreensCard } from './WallScreensCard';
 import { PEOPLE_LIVE } from '../hubLive';
+import { SiteNameSheet } from '../../../shared/SiteNameSheet';
 
 export interface SettingsScreenProps {
   state: MdpState;
@@ -29,6 +30,9 @@ export interface SettingsScreenProps {
   /** 2026-12-05 — "People on the floor" asked for by its notice (`?go=people`), and when: opened once, then let go. */
   peopleAsk?: number | null;
   onPeopleShown?: () => void;
+  /** 2026-12-09 — its name, asked for by the notice that SeeBuyGet refused a name (`?go=name`): opened once, then let go. */
+  nameAsk?: number | null;
+  onNameShown?: () => void;
 }
 
 /**
@@ -37,9 +41,17 @@ export interface SettingsScreenProps {
  * it serves, its place on the road, its hours, its carriers, its people and its fee. Each card reads what it shows when this
  * screen opens — not every time the floor is looked at. Its people read them; its owner changes them.
  */
-export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown }: SettingsScreenProps) {
+export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, nameAsk, onNameShown }: SettingsScreenProps) {
   const t = useT();
   const [priceOpen, setPriceOpen] = useState(false);
+  const [nameOpen, setNameOpen] = useState(false);
+  // 2026-12-09 — SeeBuyGet refused the hub's name: its notice opens the name here, in one tap, to choose another. The owner's.
+  useEffect(() => {
+    if (nameAsk == null) return;
+    if (!state.staff) setNameOpen(true);
+    onNameShown?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nameAsk]);
   const [peopleOpen, setPeopleOpen] = useState(false);
   // 2026-12-05 — the hub's own sign-in typed too many wrong badge codes today: its notice opens "People on the floor" here, in
   // one tap, where each of its people is added to sign in as themselves. Not for one of those people: the sheet is the owner's.
@@ -63,6 +75,17 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown }
     <div class="scr">
       <h1 class="scr__title">{t('mdp.settings.title')}</h1>
       <p class="scr__lede">{t(state.staff ? 'mdp.settings.ledeStaff' : 'mdp.settings.lede')}</p>
+
+      {/* 2026-12-09 — its name (hubs as shops): the owner's to change, once every 30 days; the former one beside it for 90 days. */}
+      {state.staff ? null : (
+        <Card title={t('mdp.name.card')}>
+          <p class="card__note">{hub?.name ?? ''}</p>
+          {hub?.formerly ? <p class="card__note">{t('shop.formerly', { name: hub.formerly })}</p> : null}
+          <Button variant="link" full={false} onClick={() => setNameOpen(true)}>
+            {t('mdp.name.open')}
+          </Button>
+        </Card>
+      )}
 
       {/* 2026-12-08 — where the bags for each next stop stand, by the name the hub gives the place. */}
       <HubBaysCard sbg={sbg ?? null} mdpId={hub?.mdpId} hubName={hub?.name ?? ''} staff={Boolean(state.staff)} onPrint={actions.showPage} />
@@ -138,6 +161,18 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown }
       )}
 
       <PriceSheet open={priceOpen} onClose={() => setPriceOpen(false)} state={state} actions={actions} />
+      {state.staff ? null : (
+        <SiteNameSheet
+          open={nameOpen}
+          onClose={() => setNameOpen(false)}
+          current={hub?.name ?? ''}
+          standing={{ ...(hub?.renameFrom ? { renameFrom: hub.renameFrom } : {}), ...(hub?.nameRefused ? { nameRefused: hub.nameRefused } : {}) }}
+          busy={state.busy === 'name'}
+          save={actions.renameHub}
+          words={{ title: t('mdp.name.title'), label: t('mdp.name.label'), hint: t('mdp.name.hint'), save: t('mdp.name.save') }}
+          doneLabel={t('mdp.wallScreens.done')}
+        />
+      )}
       <PeopleSheet
         open={peopleOpen}
         onClose={() => setPeopleOpen(false)}

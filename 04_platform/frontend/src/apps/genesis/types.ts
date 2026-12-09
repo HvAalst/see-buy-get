@@ -32,6 +32,8 @@ export type ParcelStatus =
 export interface NetworkPoint {
   did: string;
   shopName: string;
+  /** 2026-12-09 — the name it was known by, within 90 days of a rename (P3): shown "formerly …" beside the name, and found by. */
+  formerly?: string;
   zone: string;
   /** ISO-3166 alpha-2 — where an address typed to find the nearest shops is looked for. */
   country?: string;
@@ -362,7 +364,7 @@ export interface ConsumerParcelView {
   extensionsUsed?: number;
   receiverResponse?: { choice: 'coming' | 'proxy' | 'relinquish' | 'not-mine'; at: string; note?: string };
   /** 2026-11-06 — its pickup shop closed: the shops the driver with it can take it to, to choose from; and where it went. */
-  shopChoice?: { closed: string; picks: Array<{ did: string; name: string; km: number }>; inBag: boolean; chosen?: string; settled?: { did: string; name: string } };
+  shopChoice?: { closed: string; picks: Array<{ did: string; name: string; formerly?: string; km: number }>; inBag: boolean; chosen?: string; settled?: { did: string; name: string } };
   collectProxy?: { name: string; code?: string };
   relinquishedAt?: string;
   /**

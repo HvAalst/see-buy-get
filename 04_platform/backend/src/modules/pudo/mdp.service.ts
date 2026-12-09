@@ -135,6 +135,7 @@ import { at as momentAt, clock, countryName, money, noticeOf, said, type Said, t
 import type { NoticeKey } from './notice-words/catalog';
 import { refused } from './notice-words/refuse';
 import { codeSaid } from './notice-words/codes';
+import { nameRefusedBack, renameChecked, renamedTo } from './former-names';
 import { heldByStopMs, HubStopRow, SiteStopBook, STOP_HELD_TELL_H, stoppedAt, stopWhy, type SiteStaffStep, type SiteStopShown } from './site-stop';
 
 /** A vehicle class said in the reader's language (its English the class itself); a class not known stays as it is. */
@@ -1834,6 +1835,41 @@ export class MdpService {
 
   list(): Mdp[] {
     return [...this.mdps.values()];
+  }
+
+  /**
+   * 2026-12-09 — THE HUB TAKES A NEW NAME (the coordinator: hubs as shops, P3), from its own sign-in: at once. The name it leaves
+   * still finds it for 90 days, shown "formerly …"; once every 30 days, not waiting after a name staff refused. Its counter shop
+   * takes the same name (AgentService.counterFollowsHub).
+   */
+  rename(mdpId: string, typed: string, now: number = Date.now()): Mdp {
+    const hub = this.require(mdpId);
+    const next = renameChecked(hub, typed, 'refuse.rename.hubNameTooShort', now);
+    if (next === hub.name) return hub;
+    hub.formerNames = renamedTo(hub, next, now).formerNames;
+    delete hub.nameRefused;
+    hub.name = next;
+    this.mdps.set(mdpId, hub);
+    this.agents.counterFollowsHub(mdpId, next, 'renamed', now);
+    return hub;
+  }
+
+  /**
+   * 2026-12-09 — STAFF REFUSE A HUB'S NAME (moderation, never typing one for it, S2): with why. Back to its previous name at once,
+   * its counter with it; told why, never who, and asked to choose another, which does not wait the 30 days. Who and why: its staff
+   * history.
+   */
+  refuseName(mdpId: string, reason: string | undefined, by?: string, now: number = Date.now()): Mdp {
+    const hub = this.require(mdpId);
+    const back = nameRefusedBack(hub, reason, now);
+    hub.name = back.previous;
+    hub.formerNames = back.formerNames;
+    hub.nameRefused = back.nameRefused;
+    this.mdps.set(mdpId, hub);
+    this.agents.counterFollowsHub(mdpId, back.previous, 'back', now);
+    this.staffSteps.note(mdpId, { act: 'nameRefused', ...(by ? { by } : {}), reason: back.nameRefused.reason, name: back.nameRefused.name, previous: back.previous }, now);
+    void this.events.publish(GlosEvent.Pudo.SiteNameRefused, { kind: 'hub', did: hub.did, mdpId, name: back.nameRefused.name, previous: back.previous, reason: back.nameRefused.reason }, { source: 'pudo' }).catch(() => undefined);
+    return hub;
   }
 
   require(mdpId: string): Mdp {

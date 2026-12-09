@@ -657,6 +657,8 @@ describe('a vehicle’s upkeep', () => {
         const amosCode = fleet.handoverPassFor(amos.did)!.split('-').pop()!;
         return { f, truck, amos, b, rescue, baraka, aboard, toCollect, amosCode };
       }
+      /** 2026-12-09 — the driver handing over reads the badge of the driver come for the loads, and says it is them (F7). */
+      const readBy = (giver: { did: string }, taker: { did: string }, at?: number) => breakdowns.readTakersBadge(giver.did, { pass: fleet.handoverQrFor(taker.did)!, confirmed: true }, at);
 
       it('moves every load to the driver who came for them, with the other driver’s code — recorded, the shippers told, never the plate', () => {
         const { truck, amos, b, rescue, baraka, aboard, toCollect, amosCode } = brokenWithLoads('KVC 986T', 'KVC 987T');
@@ -665,6 +667,9 @@ describe('a vehicle’s upkeep', () => {
         expect(list[0].loads.map((l) => l.state).sort()).toEqual(['aboard', 'to_collect']);
         // The driver whose truck broke down sees nothing to take over from themselves.
         expect(breakdowns.toTakeOver(amos.did)).toEqual([]);
+        // 2026-12-09 — nothing moves until the driver handing over has read this driver's badge (F7): no try at their code before.
+        expect(() => breakdowns.takeOverByPass(b.breakdownId, baraka.did, { pass: amosCode, position: { lat: -1.33, lng: 36.87, accuracyM: 10, fixAt: new Date().toISOString() } })).toThrow(`${amos.displayName} reads your badge first: show them “Show my badge” to scan, then take the loads over`);
+        readBy(amos, baraka);
         // A wrong code, or the driver's own, moves nothing.
         // 2026-12-03 — at the vehicle: a sure reading 7.8 km away is refused, and so is a typed code from a phone that cannot say where it is.
         expect(() => breakdowns.takeOverByPass(b.breakdownId, baraka.did, { pass: amosCode, position: { lat: -1.40, lng: 36.87, accuracyM: 10, fixAt: new Date().toISOString() } })).toThrow(/about 7.8 km from KVC 986T, where it broke down/);
@@ -723,6 +728,7 @@ describe('a vehicle’s upkeep', () => {
       it('measures the taker from the broken-down driver’s phone while its reading is fresh, and from the nearer of that and where the phone said it broke down', () => {
         const { amos, b, baraka, aboard, amosCode } = brokenWithLoads('KVC 994T', 'KVC 995T');
         const sure = (lat: number, at = Date.now()) => ({ lat, lng: 36.87, accuracyM: 10, fixAt: new Date(at).toISOString() });
+        readBy(amos, baraka);
         // Amos's phone, with the truck, 7.8 km on from where it was reported broken down (pushed on, or towed).
         fleet.reportLocation(amos.did, { lat: -1.40, lng: 36.87 });
         // Measured from the nearer of the two: 3.3 km from where it broke down, not 11.1 km from the phone.
@@ -750,6 +756,7 @@ describe('a vehicle’s upkeep', () => {
         // An hour on, nothing says where the truck stands now: a sure reading 63 km from that last one is no reason to refuse.
         const later = Date.now() + 60 * 60_000;
         const there = { lat: -1.9, lng: 36.87, accuracyM: 10, fixAt: new Date(later).toISOString() };
+        readBy(amos, baraka, later);
         expect(() => breakdowns.takeOverByPass(b.breakdownId, baraka.did, { pass: fleet.handoverPassFor(amos.did)!.split('-').pop()!, position: there }, later)).toThrow(/not sure enough to show you are at KVC 996T/);
         expect(breakdowns.takeOverByPass(b.breakdownId, baraka.did, { pass: fleet.handoverQrFor(amos.did)!, position: there }, later)).toMatchObject({ fromPlate: 'KVC 996T', toPlate: 'KVC 997T' });
         expect(dispatch.requireFreightPublic(aboard.freightId).claimedBy).toBe(baraka.did);
@@ -775,6 +782,7 @@ describe('a vehicle’s upkeep', () => {
 
       it('the office moves them when the driver they are with has gone home: the driver taking them is told, and the record says it was the office', () => {
         const { truck, amos, b, rescue, baraka, aboard, amosCode } = brokenWithLoads('KVC 990T', 'KVC 991T');
+        readBy(amos, baraka);
         fleet.endSession(amos.did);
         expect(() => breakdowns.takeOverByPass(b.breakdownId, baraka.did, { pass: amosCode, position: { lat: -1.33, lng: 36.87, accuracyM: 10, fixAt: new Date().toISOString() } })).toThrow(`${amos.displayName} has ended their shift, so their pass is gone: the office can move the loads to you`);
         expect(breakdowns.takersFor(truck.vehicleId, b.breakdownId)).toEqual([{ driverDid: baraka.did, driverName: baraka.displayName, vehicleId: rescue.vehicleId, plate: 'KVC 991T', roomKg: 8000 }]);
@@ -783,6 +791,84 @@ describe('a vehicle’s upkeep', () => {
         expect(notes.noteFor(aboard.freightId).reservations).toEqual([expect.stringMatching(/onto KVC 991T .+ after KVC 990T broke down at -1\.33000, 36\.87000: moved on the carrier’s word \(Amina\)$/)]);
         expect(breakdowns.of(truck.vehicleId)[0].handovers[0]).toMatchObject({ proof: 'office', by: 'Amina', toPlate: 'KVC 991T' });
         expect(moved[0]).toMatchObject({ handover: { proof: 'office' } });
+      });
+
+      /*
+       * 2026-12-09 — THE OFFICE MOVED THEM, AND THE HAND AT THE MEETING IS READ (F7, the coordinator: "the giver reads the taker's
+       * badge when they meet, through the same door"): the badge of the driver the office named, or nothing is handed — said with both
+       * names. Who it is shows to compare the face; "It is them" is kept on that hand-over. Nothing moves again: the office moved it.
+       */
+      it('the office moved them: the driver handing over reads the named driver’s badge as they meet; another’s is refused with both names; the read is kept on the hand-over', () => {
+        const { f, truck, amos, b, baraka } = brokenWithLoads('KVC 970T', 'KVC 971T');
+        expect(breakdowns.handOverByOffice(truck.vehicleId, b.breakdownId, baraka.did, 'Amina').moved.length).toBeGreaterThan(0);
+        // Another driver of the fleet, out too: not the one the office named.
+        const other = aDriver(f.did);
+        seq += 1;
+        fleet.couple(other.did, vehicles.register({ plate: 'KVC 972T', vehicleClass: 'truck', truckSubtype: 'flatbed', capacityKg: 8000, ownerName: 'X', equipment: ['TLT', 'FLT'], baseFee: 10, pricePerKm: 0.5, minMultiplier: 0.8, maxMultiplier: 1.5, managerDid: f.did } as never).vehicleId);
+        expect(() => breakdowns.readTakersBadge(amos.did, { pass: fleet.handoverQrFor(other.did)!, confirmed: true })).toThrow(`The office handed your loads to ${baraka.displayName}: that badge is ${other.displayName}’s. Hand nothing over`);
+        // The one named: who it is, to compare the face; nothing kept until they say it is them.
+        expect(breakdowns.readTakersBadge(amos.did, { pass: fleet.handoverQrFor(baraka.did)! })).toEqual({ badgeId: baraka.badgeId, takerDid: baraka.did, name: baraka.displayName, plate: 'KVC 971T', office: true });
+        expect(breakdowns.of(truck.vehicleId)[0].handovers[0].badgeReadAt).toBeUndefined();
+        const said = breakdowns.readTakersBadge(amos.did, { pass: fleet.handoverPassFor(baraka.did)!, confirmed: true });
+        expect(said).toMatchObject({ takerDid: baraka.did, office: true, readAt: expect.any(String) });
+        expect(breakdowns.of(truck.vehicleId)[0].handovers[0]).toMatchObject({ proof: 'office', by: 'Amina', badgeReadAt: said.readAt });
+        // Read once: nothing more of theirs waits to be handed.
+        expect(() => breakdowns.readTakersBadge(amos.did, { pass: fleet.handoverQrFor(baraka.did)! })).toThrow('Nothing you carry waits to be handed over: that is for loads aboard a vehicle reported broken down');
+      });
+
+      /*
+       * 2026-12-09 — THE DRIVER HANDING OVER READS THE OTHER DRIVER'S BADGE FIRST (F7; settled by common practice: chain of custody
+       * checked at every hand, as at hubs and counters). Who it is is shown to compare the face; nothing is kept until they say it
+       * is them; then that driver alone, for fifteen minutes, may take the loads over with the other's code. A wrong code is
+       * counted against the badge's shift as at a counter; what the take-over would refuse is said at the read.
+       */
+      it('the driver handing over reads the badge first: who it is, nothing kept until they say it is them, then that driver alone takes over', () => {
+        const { f, amos, b, baraka, aboard, amosCode } = brokenWithLoads('KVC 980T', 'KVC 981T');
+        const here = { lat: -1.33, lng: 36.87, accuracyM: 10, fixAt: new Date().toISOString() };
+        // Read, not yet said to be them: who it is, and nothing kept.
+        const seen = breakdowns.readTakersBadge(amos.did, { pass: fleet.handoverQrFor(baraka.did)! });
+        expect(seen).toEqual({ badgeId: baraka.badgeId, takerDid: baraka.did, name: baraka.displayName, plate: 'KVC 981T' });
+        expect(() => breakdowns.takeOverByPass(b.breakdownId, baraka.did, { pass: amosCode, position: here })).toThrow(/reads your badge first/);
+        // Typed, the badge and its six digits do as the scan does.
+        const said = breakdowns.readTakersBadge(amos.did, { pass: fleet.handoverPassFor(baraka.did)!, confirmed: true });
+        expect(said).toMatchObject({ takerDid: baraka.did, readAt: expect.any(String) });
+        // Another driver of the fleet, out too, whose badge was not read: refused, with no try at the code.
+        const other = aDriver(f.did);
+        seq += 1;
+        fleet.couple(other.did, vehicles.register({ plate: 'KVC 982T', vehicleClass: 'truck', truckSubtype: 'flatbed', capacityKg: 8000, ownerName: 'X', equipment: ['TLT', 'FLT'], baseFee: 10, pricePerKm: 0.5, minMultiplier: 0.8, maxMultiplier: 1.5, managerDid: f.did } as never).vehicleId);
+        expect(() => breakdowns.takeOverByPass(b.breakdownId, other.did, { pass: amosCode, position: here })).toThrow(/reads your badge first/);
+        expect(breakdowns.takeOverByPass(b.breakdownId, baraka.did, { pass: amosCode, position: here })).toMatchObject({ fromPlate: 'KVC 980T', toPlate: 'KVC 981T' });
+        expect(dispatch.requireFreightPublic(aboard.freightId).claimedBy).toBe(baraka.did);
+        // Nothing left of theirs: nothing to read a badge for.
+        expect(() => breakdowns.readTakersBadge(amos.did, { pass: fleet.handoverQrFor(other.did)! })).toThrow('Nothing you carry waits to be handed over: that is for loads aboard a vehicle reported broken down');
+      });
+
+      it('a badge read more than fifteen minutes ago, or another driver’s read since, no longer lets them take over', () => {
+        const { amos, b, baraka, amosCode } = brokenWithLoads('KVC 983T', 'KVC 984T');
+        const t0 = Date.now();
+        readBy(amos, baraka, t0);
+        const late = t0 + 16 * 60_000;
+        const there = { lat: -1.33, lng: 36.87, accuracyM: 10, fixAt: new Date(late).toISOString() };
+        expect(() => breakdowns.takeOverByPass(b.breakdownId, baraka.did, { pass: amosCode, position: there }, late)).toThrow(/reads your badge first/);
+        // Read again: taken over.
+        readBy(amos, baraka, late);
+        expect(breakdowns.takeOverByPass(b.breakdownId, baraka.did, { pass: amosCode, position: there }, late)).toMatchObject({ toPlate: 'KVC 984T' });
+      });
+
+      it('the read refuses their own badge, a wrong code counted as at a counter, and what the take-over would refuse — keeping nothing', () => {
+        const { amos, b, baraka, amosCode } = brokenWithLoads('KVC 985T', 'KVC 979T', 3000);
+        // Their own badge: never tried, never counted.
+        expect(() => breakdowns.readTakersBadge(amos.did, { pass: fleet.handoverQrFor(amos.did)! })).toThrow('That is your own badge: scan the badge on the phone of the driver taking the loads over');
+        expect(() => breakdowns.readTakersBadge(amos.did, { pass: '  ' })).toThrow(/Scan the badge on the other driver’s phone/);
+        // No room for 4,000 kg: said to the driver handing over, before anybody is told it is them.
+        expect(() => breakdowns.readTakersBadge(amos.did, { pass: fleet.handoverQrFor(baraka.did)!, confirmed: true })).toThrow('KVC 979T has room for 3,000 kg — the loads weigh 4,000 kg');
+        expect(() => breakdowns.takeOverByPass(b.breakdownId, baraka.did, { pass: amosCode })).toThrow('KVC 979T has room for 3,000 kg');
+        // Five wrong codes on the other driver's badge give their shift a new code, as five at a counter do.
+        const pass = fleet.handoverPassFor(baraka.did)!;
+        const code = pass.slice(-6);
+        const wrongs = [3, 4, 5, 6, 7].map((d) => [...code].map((c) => String((Number(c) + d) % 10)).join(''));
+        for (const w of wrongs) expect(() => breakdowns.readTakersBadge(amos.did, { pass: `${pass.slice(0, -6)}${w}` })).toThrow(/code/i);
+        expect(fleet.handoverPassFor(baraka.did)).not.toBe(pass);
       });
 
       it('a run that has left goes on in the truck that took its goods over, driven by the driver who came for them', () => {
@@ -798,6 +884,7 @@ describe('a vehicle’s upkeep', () => {
         const baraka = aDriver(f.did);
         fleet.couple(baraka.did, rescue.vehicleId);
         // Nobody said where it broke down: the pass's QR code, scanned off the other driver's phone.
+        readBy(amos, baraka);
         breakdowns.takeOverByPass(b.breakdownId, baraka.did, { pass: fleet.handoverQrFor(amos.did)! });
         expect(departures.require(run.departureId)).toMatchObject({ status: 'departed', vehicleId: rescue.vehicleId, plate: 'KVC 993T', driverDid: baraka.did, driverName: baraka.displayName });
         expect(departures.require(run.departureId).reloads).toEqual([expect.objectContaining({ fromPlate: 'KVC 992T', toPlate: 'KVC 993T', toDriverName: baraka.displayName, breakdownId: b.breakdownId, proof: 'pass' })]);

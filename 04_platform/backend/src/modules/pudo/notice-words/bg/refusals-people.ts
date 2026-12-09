@@ -25,6 +25,8 @@ export const BG_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.agent.imageNotYours': 'Това изображение не е Ваше, за да го ползвате',
   'refuse.agent.imageNotShopPhoto': 'Това изображение не е качено като снимка на магазина',
   'refuse.agent.priceNegative': 'Цената не може да е отрицателна',
+  'refuse.agent.counterCarriesHubName': 'Гишето на хъб носи името на хъба: хъбът се преименува в собственото си приложение',
+  'refuse.agent.shopNameTooShort': 'Въведете името на магазина: поне две букви',
   'refuse.agent.idNumberRequired': 'Въведете номера от личната карта',
   'refuse.agent.shopNotTaking': '{shop} засега не приема нови пратки. Изберете друг магазин.',
   'refuse.agent.idWentToSomebodyElse': 'В този магазин засега не може да се започне нова пратка: националният документ за самоличност, с който е регистриран, е преминал към друг човек (препратка {reference}). Пратките, вече записани за предаване тук, и всичко на рафта продължават както обикновено. Запишете номера на собствената си лична карта в Настройки, за да започвате нови отново.',

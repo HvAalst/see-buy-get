@@ -18,11 +18,12 @@ import { EndShiftSheet } from './screens/EndShiftSheet';
 import { CoverSheet, coverRowSub, keepsOwnCover } from './screens/DriverCoverCard';
 import { BadgePhotoSheet, badgePhotoRowSub } from './screens/BadgePhotoSheet';
 import { LoadOutsSheet } from './screens/LoadOutsSheet';
+import { HandOverSheet } from './screens/Breakdown';
 import { driverNoticeAct, homeAgainFor } from './notices';
 import { useDriverApp, type DriverActions, type DriverState, type Screen } from './useDriverApp';
 import '../../shared/screens.css';
 import './driver.css';
-import { driverWorkLine } from './logic';
+import { badgeToShow, driverWorkLine } from './logic';
 import { AccountMenu } from '../../shared/account/AccountMenu';
 import { useAccount } from '../../shared/account/useAccount';
 import { isRidden, namedVehicleClass, vehicleWord } from './vehicle-words';
@@ -61,6 +62,9 @@ export function App() {
   const [badgePhotoOpen, setBadgePhotoOpen] = useState(false);
   // 2026-12-08 — a hub's load-out list of the bags it loaded onto their vehicle, to confirm (`?go=load-out`, its notice: one tap).
   const [loadOutsOpen, setLoadOutsOpen] = useState(false);
+  // 2026-12-09 — the office moved their loads to another driver: its notice (`?go=hand-over`) opens "Hand my loads over" to read
+  // that driver's badge as they meet, in one tap, wherever they are.
+  const [handOverOpen, setHandOverOpen] = useState(false);
   // Round 19 — a load's package scanned into any box finds its load: one of theirs opens on My loads.
   const loadFinder = useMemo(() => (sbg ? loadFinderFor(sbg, () => actions.go('loads')) : null), [sbg]);
   const nav = useScreenNav<Screen>({
@@ -83,6 +87,7 @@ export function App() {
     other: (key) => {
       if (key === 'badge-photo') return setBadgePhotoOpen(true);
       if (key === 'load-out') return setLoadOutsOpen(true);
+      if (key === 'hand-over') return setHandOverOpen(true);
       if (key !== 'badge') return;
       actions.go('home');
       setBadgeAsk(Date.now());
@@ -202,6 +207,7 @@ export function App() {
       {coverOpen ? <CoverSheet state={state} actions={actions} sbg={sbg} onClose={() => setCoverOpen(false)} withStatus /> : null}
       {badgePhotoOpen ? <BadgePhotoSheet state={state} actions={actions} onClose={() => setBadgePhotoOpen(false)} /> : null}
       {loadOutsOpen ? <LoadOutsSheet sbg={sbg} onClose={() => setLoadOutsOpen(false)} /> : null}
+      {handOverOpen ? <HandOverSheet open actions={actions} onClose={() => setHandOverOpen(false)} badge={badgeToShow(state.session, state.driver?.badgeId)} /> : null}
       <Toasts state={state} actions={actions} />
       {/* What they agreed to, asked again when a version since asks it, or first when somebody else signed them up (2026-10-25). */}
       <AgreementGate sbg={state.phase === 'ready' ? sbg : null} onSignOut={actions.signOut} />

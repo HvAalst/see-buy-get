@@ -38,6 +38,7 @@ import { LINK_DAYS, LINK_MAX_LIVE, LINK_MAX_OPENS } from './document-link.servic
 import { MemoryShelf, PersistentMap, archiveShelvesForTests, watchTogetherForTests } from '../../foundation/store/persistent-map';
 import { paysItself, REPORT_ONLY_NOTE, ParcelService, parcelDoneAt, birthplaceOf, custodianOf, custodyAt, dueOf, labelDate, operationalParcelView, ownershipOf, planVsActual } from './parcel.service';
 import { BagOfferService, dayInCountry } from './bag-offer.service';
+import { formerlyOf } from './former-names';
 import { ShopChoiceService } from './shop-choice.service';
 import { ZoneMapService } from './zone-map.service';
 import { BusinessRateService } from './business-rate.service';
@@ -155,6 +156,7 @@ import type { GeoPoint, Parcel, Tote } from './pudo.types';
 import { WeightCheckService } from './weight-check.service';
 import { contentPhotos, evidencePhotos } from '../../../test/content-photo';
 import { sayEnglish, type Said } from './notice-words/say';
+import { pageAnswer } from './list-page.interceptor';
 
 /** 2026-12-05 — a wrong check code with every character moved on by `k`: never a slip of the right one, another for each `k`. */
 const shiftedCheck = (right: string, k: number) => [...right].map((c) => STICKER_ALPHABET[(STICKER_ALPHABET.indexOf(c) + k) % STICKER_ALPHABET.length]).join('');
@@ -3770,6 +3772,10 @@ describe('PUDO Light', () => {
       expect(told.filter((n) => n.kind === 'parcel_choose_shop')).toHaveLength(3);
       // Their parcel says the choice; two choose Z, one Y — Z leads, as the driver sees.
       expect(parcels.consumerParcel('MU20-A', hashPhone('+25471100020')!).shopChoice).toMatchObject({ closed: 'MU20 Far', inBag: true, picks: [expect.objectContaining({ did: y.did }), expect.objectContaining({ did: z.did })] });
+      // 2026-12-09 — a shop offered renames itself: what the driver and the buyer read says its name now, "formerly …" beside.
+      agents.rename(y.did, 'MU20 Y Renamed');
+      expect(claim().shopChoice!.picks[0]).toMatchObject({ did: y.did, name: 'MU20 Y Renamed', formerly: 'MU20 Y Shop' });
+      expect(parcels.consumerParcel('MU20-A', hashPhone('+25471100020')!).shopChoice!.picks[0]).toMatchObject({ did: y.did, name: 'MU20 Y Renamed', formerly: 'MU20 Y Shop' });
       shopChoices.choose('MU20-A', z.did);
       shopChoices.choose('MU20-B', z.did);
       shopChoices.choose('MU20-C', y.did);
@@ -7559,6 +7565,8 @@ describe('PUDO Light', () => {
         expect(breakdowns.toTakeOver(far.did)).toEqual([]);
         expect(breakdowns.toTakeOver(beside.did)).toEqual([]);
 
+        // 2026-12-09 — the courier handing over reads the badge of the one come for it first (F7).
+        breakdowns.readTakersBadge(d.did, { pass: fleet.handoverQrFor(near.did)!, confirmed: true });
         // Their own code is not the other courier's.
         expect(() => breakdowns.takeOverByPass(b.breakdownId, near.did, { pass: fleet.handoverPassFor(near.did)!, position: { ...where, accuracyM: 10, fixAt: new Date().toISOString() } })).toThrow(/That is not HBK1's code/);
         const firstBefore = payouts(d.did).length;
@@ -7595,6 +7603,8 @@ describe('PUDO Light', () => {
         expect(b.couriersTold).toBe(0);
         const before = payouts(d.did);
         // 2026-12-03 — nobody knows where it broke down: the six digits typed are not enough, the pass's QR code is scanned.
+        // 2026-12-09 — the courier handing over reads the badge of the one come for it first (F7).
+        breakdowns.readTakersBadge(d.did, { pass: fleet.handoverQrFor(rescuer.did)!, confirmed: true });
         expect(() => breakdowns.takeOverByPass(b.breakdownId, rescuer.did, { pass: fleet.handoverPassFor(d.did)! })).toThrow(/not sure enough to show you are at HV-BK2/);
         breakdowns.takeOverByPass(b.breakdownId, rescuer.did, { pass: fleet.handoverQrFor(d.did)! });
         expect(totes.requireByCode(bag.code).haul!.parts).toEqual([expect.objectContaining({ driverDid: d.did, amount: 0, basis: 'unmeasured' })]);
@@ -7615,6 +7625,8 @@ describe('PUDO Light', () => {
         const breakdowns = breakdownsOf();
         const b = breakdowns.report(bikeId, { by: 'H BK3', byDid: d.did }, { cause: 'brakes', note: 'The front brake went', lat: where.lat, lng: where.lng });
         expect(b.aboard.map((l) => `${l.kind}:${l.label}`).sort()).toEqual([`bag:${bag.code}`, 'parcel:LOOSE-BK3']);
+        // 2026-12-09 — the courier handing over reads the badge of the one come for it first (F7).
+        breakdowns.readTakersBadge(d.did, { pass: fleet.handoverQrFor(rescuer.did)!, confirmed: true });
         breakdowns.takeOverByPass(b.breakdownId, rescuer.did, { pass: fleet.handoverPassFor(d.did)!, lat: where.lat, lng: where.lng, position: { ...where, accuracyM: 10, fixAt: new Date().toISOString() } });
         const loose = parcels.get('LOOSE-BK3');
         expect(loose.driverBadgeId).toBe(drivers.get(rescuer.did).badgeId);
@@ -7696,6 +7708,8 @@ describe('PUDO Light', () => {
         expect(told[0].toTakeOver).toBeUndefined();
         expect(breakdowns.toTakeOver(passing.did)).toEqual([]);
         expect(breakdowns.toTakeOver(second.t.did)).toEqual([expect.objectContaining({ loads: [expect.objectContaining({ kind: 'bag', label: bag.code })] })]);
+        // 2026-12-09 — the courier handing over reads the badge of the one come for it first (F7).
+        breakdowns.readTakersBadge(first.t.did, { pass: fleet.handoverQrFor(second.t.did)!, confirmed: true });
         breakdowns.takeOverByPass(b.breakdownId, second.t.did, { pass: fleet.handoverPassFor(first.t.did)!, lat: where.lat, lng: where.lng, position: { ...where, accuracyM: 10, fixAt: new Date().toISOString() } });
         const t = totes.requireByCode(bag.code);
         expect(t.carriedBy).toBe(second.t.did);
@@ -7721,6 +7735,8 @@ describe('PUDO Light', () => {
         expect(totes.requireByCode(bag.code).carriedBy).toBe(d.did);
         // Held now too, the courier whose bike broke down still hands the bag on: what is aboard is never asked about.
         drivers.holdForId(d.did, { reference: 'ID-BK7-GIVER', at: new Date().toISOString() });
+        // 2026-12-09 — the courier handing over reads the badge of the one come for it first (F7).
+        breakdowns.readTakersBadge(d.did, { pass: fleet.handoverQrFor(free.did)!, confirmed: true });
         expect(breakdowns.takeOverByPass(b.breakdownId, free.did, { pass: fleet.handoverPassFor(d.did)!, ...byPhone }).moved).toEqual([bag.code]);
         expect(totes.requireByCode(bag.code).carriedBy).toBe(free.did);
       });
@@ -14051,7 +14067,7 @@ describe('PUDO Light', () => {
     expect(controller.getAgent(shop.did, asShop).did).toBe(shop.did);
     expect(() => controller.setAvailability(shop.did, { open: true } as never, asShop)).not.toThrow(DENIED);
     // 2026-12-09 — its settings are its own (the owner: "the shop changes its own"): staff are refused by name, the shop is not.
-    expect(() => controller.setAvailability(shop.did, { open: true } as never, staff)).toThrow(/A shop sets its own hours/);
+    expect(() => controller.setAvailability(shop.did, { open: true } as never, staff)).toThrow(/A shop sets its own name, hours/);
     for (const set of [
       (who: never) => controller.setHours(shop.did, { openingHours: {} } as never, who),
       (who: never) => controller.setShelf(shop.did, { rows: 3, cols: 4 } as never, who),
@@ -14059,8 +14075,8 @@ describe('PUDO Light', () => {
       (who: never) => controller.setLocation(shop.did, { lat: -1.28, lng: 36.82 } as never, who),
       (who: never) => controller.setShopfront(shop.did, { mediaId: '' } as never, who),
     ]) {
-      expect(() => set(staff)).toThrow(/A shop sets its own hours/);
-      expect(() => set(asShop)).not.toThrow(/A shop sets its own hours|Only the shop/);
+      expect(() => set(staff)).toThrow(/A shop sets its own name, hours/);
+      expect(() => set(asShop)).not.toThrow(/A shop sets its own name, hours|Only the shop/);
     }
     // Its fee is the least it is paid (the user, 2026-10-26: "shops are at minimum paid the fee they set"): its own word.
     expect(() => controller.setAgentPrice(shop.did, { price: 0.9 } as never, staff)).toThrow(/A shop sets its own fee/);
@@ -17211,6 +17227,141 @@ it('a parcel priced from the card keeps what carrying it was planned to cost —
       expect(() => controller.accept({ ...dto, parcelId: 'QR-ZP-NOW', dropoffPhotoRef: photoBy(west.did), expectedTotal: late.shipmentCost } as never, asShop)).toThrow(/The price is now/);
       const now = controller.accept({ ...dto, parcelId: 'QR-ZP-NOW', dropoffPhotoRef: photoBy(west.did) } as never, asShop) as unknown as { zonePrice: { cardVersion: number; amount: number } };
       expect(now.zonePrice).toMatchObject({ cardVersion: 2, amount: 180 });
+    });
+  });
+
+  /**
+   * 2026-12-09 — A RENAMED SHOP IS STILL FOUND BY ITS FORMER NAME FOR 90 DAYS (P3; settled by common practice: a business that
+   * changes its name is listed "formerly …" for a while). Found by it wherever a shop is looked for by name, its current name
+   * first and the former one beside it; after the 90 days, not found by it. Its names are kept on its record.
+   */
+  describe('a renamed shop, found by its former name for 90 days', () => {
+    const DAY = 86_400_000;
+    const asShop = (did: string) => ({ active: true, role: 'agent', did }) as never;
+    const staff = { active: true, role: 'operator', sub: 'operator:opr_rn', actorName: 'Amina Otieno', scopes: ['*'] } as never;
+
+    it('the shop renames itself from its own sign-in; staff are refused; its names are kept on its record', () => {
+      const shop = onboardAgent('Mama Wanjiku Duka', 'NorthTown');
+      expect(() => controller.renameShop(shop.did, { shopName: 'Staff Named It' } as never, staff)).toThrow(/A shop sets its own/);
+      expect(() => controller.renameShop(shop.did, { shopName: ' x ' } as never, asShop(shop.did))).toThrow('Type the shop’s name: at least two letters');
+      controller.renameShop(shop.did, { shopName: '  Wanjiku   Fresh Corner ' } as never, asShop(shop.did));
+      const after = agents.get(shop.did);
+      expect(after.shopName).toBe('Wanjiku Fresh Corner');
+      expect(after.formerNames).toEqual([{ name: 'Mama Wanjiku Duka', until: expect.any(String) }]);
+      // The same name again changes nothing; taking the old name back leaves the new one behind, never itself.
+      controller.renameShop(shop.did, { shopName: 'Wanjiku Fresh Corner' } as never, asShop(shop.did));
+      expect(agents.get(shop.did).formerNames).toHaveLength(1);
+      agents.rename(shop.did, 'Mama Wanjiku Duka', Date.now() + 31 * DAY);
+      expect(agents.get(shop.did).formerNames!.map((f) => f.name)).toEqual(['Wanjiku Fresh Corner']);
+    });
+
+    it('found by the former name in the console, the network list and staff’s list, its current name first, for 90 days', () => {
+      const shop = onboardAgent('Baraka Cyber Kiosk', 'NorthTown');
+      agents.rename(shop.did, 'Baraka Phones Point', Date.now() - 89 * DAY);
+      const found = controller.findCounters('cyber kiosk').items.find((r) => r.did === shop.did);
+      expect(found).toMatchObject({ name: 'Baraka Phones Point', formerly: 'Baraka Cyber Kiosk' });
+      const card = (controller.listAgents(asShop('did:sbg:pudo:somebody')) as Array<{ did: string; shopName: string; formerly?: string }>).find((a) => a.did === shop.did);
+      expect(card).toMatchObject({ shopName: 'Baraka Phones Point', formerly: 'Baraka Cyber Kiosk' });
+      const staffRows = pageAnswer(controller.listAgents(staff), { q: 'Cyber Kiosk' }).body as Array<{ did: string }>;
+      expect(staffRows.map((r) => r.did)).toContain(shop.did);
+      const light = (controller.listAgents(staff, 'light') as Array<{ did: string; formerly?: string }>).find((a) => a.did === shop.did);
+      expect(light?.formerly).toBe('Baraka Cyber Kiosk');
+    });
+
+    it('after 90 days the former name finds nothing and nothing says "formerly"; the history stays on the record', () => {
+      const shop = onboardAgent('Old Market Stall', 'NorthTown');
+      agents.rename(shop.did, 'Riverside Parcel Point', Date.now() - 91 * DAY);
+      expect(controller.findCounters('Old Market Stall').items.some((r) => r.did === shop.did)).toBe(false);
+      expect(controller.findCounters('Riverside').items.find((r) => r.did === shop.did)?.formerly).toBeUndefined();
+      const card = (controller.listAgents(asShop('did:sbg:pudo:somebody')) as Array<{ did: string; formerly?: string }>).find((a) => a.did === shop.did);
+      expect(card?.formerly).toBeUndefined();
+      expect((pageAnswer(controller.listAgents(staff), { q: 'Old Market Stall' }).body as Array<{ did: string }>).some((r) => r.did === shop.did)).toBe(false);
+      expect(agents.get(shop.did).formerNames!.map((f) => f.name)).toEqual(['Old Market Stall']);
+    });
+
+    it('a shop near a full one is offered with its former name beside it', () => {
+      const full = onboardAgent('Full Up Shop', 'NorthTown', 500);
+      const near = onboardAgent('Kibera Corner', 'NorthTown', 500);
+      agents.rename(near.did, 'Kibera Parcel Corner');
+      const offered = parcels.shopsWithRoom(full, Date.now(), 100_000).find((s) => s.did === near.did);
+      expect(offered).toMatchObject({ shopName: 'Kibera Parcel Corner', formerly: 'Kibera Corner' });
+    });
+
+    /*
+     * 2026-12-09 — ONCE EVERY 30 DAYS, AND A NAME STAFF REFUSE (the coordinator, settled by common practice): a rename less than 30
+     * days after the last is refused with the day it may be made; a name offensive or misleading is refused by staff with why —
+     * back to the previous name at once, told why but never who, and the next name does not wait. Hubs the same, their counter with them.
+     */
+    it('a shop renames once every 30 days: sooner is refused with the day; that day it is taken; the shop reads from when', () => {
+      const shop = onboardAgent('Thirty Day Shop', 'NorthTown');
+      const t0 = Date.now() - 40 * DAY;
+      agents.rename(shop.did, 'Thirty Day Corner', t0);
+      expect(() => agents.rename(shop.did, 'Thirty Day Point', t0 + 29 * DAY)).toThrow(/^The name was changed less than 30 days ago: it can be changed again from \d{1,2} [A-Z][a-z]{2} \d{4}$/);
+      expect(agents.get(shop.did).shopName).toBe('Thirty Day Corner');
+      expect(agents.rename(shop.did, 'Thirty Day Point', t0 + 30 * DAY).shopName).toBe('Thirty Day Point');
+      // From its own sign-in it reads from when it may rename again: 30 days after this one.
+      expect(controller.getAgent(shop.did, asShop(shop.did))).toMatchObject({ renameFrom: new Date(t0 + 60 * DAY).toISOString() });
+      expect(() => controller.renameShop(shop.did, { shopName: 'Thirty Day Place' } as never, asShop(shop.did))).toThrow(/less than 30 days ago/);
+    });
+
+    it('staff refuse a shop’s name with why: back to its previous name at once, told why never who, kept in its staff history; the next name does not wait and is not the refused one', async () => {
+      const shop = onboardAgent('Honest Corner', 'NorthTown');
+      agents.rename(shop.did, 'Rude Word Shop', Date.now() - DAY);
+      const told: unknown[] = [];
+      events.subscribe(GlosEvent.Pudo.SiteNameRefused, (e) => void told.push(e.payload));
+      expect(() => controller.refuseShopName(shop.did, { reason: '   ' } as never, staff)).toThrow('Say why the name is refused: the place is shown your words');
+      expect(agents.get(shop.did).shopName).toBe('Rude Word Shop');
+      const r = controller.refuseShopName(shop.did, { reason: 'The name insults a group of people.' } as never, staff);
+      expect(r).toMatchObject({ did: shop.did, shopName: 'Honest Corner', nameRefused: { name: 'Rude Word Shop', reason: 'The name insults a group of people.' } });
+      // The refused name is not kept to find it by: nobody finds the shop by it.
+      expect(agents.get(shop.did).formerNames ?? []).toEqual([]);
+      expect(controller.findCounters('Rude Word').items.some((x) => x.did === shop.did)).toBe(false);
+      await new Promise((res) => setImmediate(res));
+      expect(told).toEqual([{ kind: 'shop', did: shop.did, name: 'Rude Word Shop', previous: 'Honest Corner', reason: 'The name insults a group of people.' }]);
+      expect(JSON.stringify(told)).not.toContain('Amina');
+      expect(controller.shopStaffHistory(shop.did).items[0]).toMatchObject({ act: 'nameRefused', by: 'Amina Otieno', reason: 'The name insults a group of people.', name: 'Rude Word Shop', previous: 'Honest Corner' });
+      // The shop reads which name and why, and that its next name does not wait.
+      const own = controller.getAgent(shop.did, asShop(shop.did)) as { nameRefused?: unknown; renameFrom?: string };
+      expect(own.nameRefused).toMatchObject({ name: 'Rude Word Shop', reason: 'The name insults a group of people.' });
+      expect(own.renameFrom).toBeUndefined();
+      expect(() => agents.rename(shop.did, '  rude WORD shop ')).toThrow('SeeBuyGet refused that name: choose another');
+      agents.rename(shop.did, 'Honest Parcel Corner');
+      expect(agents.get(shop.did).nameRefused).toBeUndefined();
+      // That free rename used, the next waits its 30 days again.
+      expect(() => agents.rename(shop.did, 'Another Corner')).toThrow(/less than 30 days ago/);
+      // A shop never renamed has no earlier name to go back to: said, and nothing written.
+      const fresh = onboardAgent('Signed Up Name', 'NorthTown');
+      expect(() => controller.refuseShopName(fresh.did, { reason: 'Misleading.' } as never, staff)).toThrow('Signed Up Name is the name it signed up with, checked with its papers: there is no earlier name to go back to');
+      expect(controller.shopStaffHistory(fresh.did).items).toEqual([]);
+    });
+
+    it('a hub renames itself from its own sign-in, its counter with it, once every 30 days; staff are refused the rename and refuse its name: back, the counter too', async () => {
+      const hub = mdps.register({ name: 'HN Old Sort', zones: ['HN-Z'], location: { lat: -1.31, lng: 36.91 } }, { approvedBy: 'staff' });
+      const counter = agents.openHubCounter({ mdpId: hub.mdpId, name: hub.name, country: 'KE', zone: 'HN-Z', location: hub.location! }, { shelf: { rows: 3, cols: 3 }, openingHours: uniformHours(), pricePerParcel: 30 }, 'Hub owner');
+      const asHub = { active: true, role: 'mdp', did: hub.did } as never;
+      const told: unknown[] = [];
+      events.subscribe(GlosEvent.Pudo.SiteNameRefused, (e) => void told.push(e.payload));
+      expect(() => controller.renameHub(hub.mdpId, { name: 'Staff Named Hub' } as never, staff)).toThrow('A hub chooses its own name, signed in as the hub. Staff change nothing in its name');
+      expect(() => controller.renameHub(hub.mdpId, { name: ' x ' } as never, asHub)).toThrow('Type the hub’s name: at least two letters');
+      expect(controller.renameHub(hub.mdpId, { name: 'HN New Sort' } as never, asHub)).toMatchObject({ name: 'HN New Sort', formerly: 'HN Old Sort', renameFrom: expect.any(String) });
+      expect(agents.get(counter.did).shopName).toBe('HN New Sort');
+      expect(formerlyOf(agents.get(counter.did))).toEqual({ formerly: 'HN Old Sort' });
+      // Found by its former name for 90 days, its name now first.
+      expect(controller.findCounters('HN Old').items.find((x) => x.did === hub.did)).toMatchObject({ name: 'HN New Sort', formerly: 'HN Old Sort', kind: 'hub' });
+      expect(() => controller.renameHub(hub.mdpId, { name: 'HN Third Sort' } as never, asHub)).toThrow(/less than 30 days ago/);
+      // The counter carries its hub's name: staff refuse the hub's, not the counter's.
+      expect(() => controller.refuseShopName(counter.did, { reason: 'Misleading.' } as never, staff)).toThrow('A hub’s counter carries its hub’s name: the hub is renamed in its own app');
+      controller.refuseHubName(hub.mdpId, { reason: 'Says it is a government post office.' } as never, staff);
+      expect(mdps.require(hub.mdpId)).toMatchObject({ name: 'HN Old Sort', nameRefused: { name: 'HN New Sort', reason: 'Says it is a government post office.' } });
+      expect(agents.get(counter.did).shopName).toBe('HN Old Sort');
+      expect(agents.get(counter.did).formerNames ?? []).toEqual([]);
+      expect(controller.findCounters('HN New').items.some((x) => x.did === hub.did || x.did === counter.did)).toBe(false);
+      expect(controller.hubStaffHistory(hub.mdpId).items[0]).toMatchObject({ act: 'nameRefused', by: 'Amina Otieno', name: 'HN New Sort', previous: 'HN Old Sort' });
+      await new Promise((res) => setImmediate(res));
+      expect(told).toEqual([{ kind: 'hub', did: hub.did, mdpId: hub.mdpId, name: 'HN New Sort', previous: 'HN Old Sort', reason: 'Says it is a government post office.' }]);
+      // Its next name does not wait.
+      expect(controller.renameHub(hub.mdpId, { name: 'HN Fair Sort' } as never, asHub)).toMatchObject({ name: 'HN Fair Sort' });
+      expect(agents.get(counter.did).shopName).toBe('HN Fair Sort');
     });
   });
 

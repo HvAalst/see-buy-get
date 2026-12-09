@@ -25,6 +25,8 @@ export const SW_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.agent.imageNotYours': 'Picha hiyo si yako kuitumia',
   'refuse.agent.imageNotShopPhoto': 'Picha hiyo haikupakiwa kama picha ya duka',
   'refuse.agent.priceNegative': 'Bei haiwezi kuwa chini ya sifuri',
+  'refuse.agent.counterCarriesHubName': 'Kaunta ya kituo hubeba jina la kituo chake: kituo hubadilishwa jina katika programu yake',
+  'refuse.agent.shopNameTooShort': 'Andika jina la duka: angalau herufi mbili',
   'refuse.agent.idNumberRequired': 'Andika nambari iliyo kwenye kadi ya kitambulisho',
   'refuse.agent.shopNotTaking': '{shop} halipokei vifurushi vipya kwa sasa. Chagua duka lingine.',
   'refuse.agent.idWentToSomebodyElse': 'Hakuna kifurushi kipya kinachoweza kuanzishwa dukani hapa kwa sasa: kitambulisho cha taifa kilichosajiliwa nacho kimeenda kwa mtu mwingine (rejea {reference}). Vifurushi vilivyokwisha kuwekewa nafasi ya kuletwa hapa, na kila kitu kilicho kwenye rafu, vinaendelea kama kawaida. Rekodi nambari ya kadi yako mwenyewe ya kitambulisho, kwenye Mipangilio, ili kuanza vipya tena.',

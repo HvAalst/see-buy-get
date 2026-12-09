@@ -181,6 +181,7 @@ describe('every door anybody can knock on', () => {
     'sbg/mdps/:id/handovers/:parcelId': 60, // a hub hands a called-off box to the driver bringing it back
     'sbg/mdps/:id/carrier-moves': 60, // a hub hands goods to a hub carrier
     'sbg/fleet/drivers/:did/take-over': 20, // a driver takes over a broken-down vehicle's loads by the other driver's pass
+    'sbg/fleet/drivers/:did/hand-over/read': 60, // 2026-12-09 — the driver handing loads over reads the other driver's badge first (F7)
     'sbg/fleet/badges/read': 240, // 2026-12-04 — a counter reads who a badge is (name, plate, picture) before handing over
     'sbg/fleet/badges/check-id': 60, // 2026-12-06 — a counter with no badge photo checks the number on the driver's card
   };

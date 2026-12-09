@@ -475,6 +475,8 @@ export interface CounterReach {
 export interface CounterFoundRow {
   did: string;
   name: string;
+  /** 2026-12-09 — a shop's name before its rename, within 90 days of it (P3): it was found by that. */
+  formerly?: string;
   kind: 'shop' | 'hub';
   country: string;
   /** How many steps are kept with it: its latest 20 at most. */

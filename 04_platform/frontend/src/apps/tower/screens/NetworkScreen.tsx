@@ -2,6 +2,7 @@ import { ctag } from '../../../shared/ui/ctag';
 import { RulesAsideLine } from './RegulationsScreen';
 import { HubsStoppedFold, SiteStopStaff } from './SiteStopStaff';
 import { PlacedFromAddressLine } from './PlacedFromAddress';
+import { SiteNameStaff } from './SiteNameStaff';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { credentialAge } from '../../../shared/account/password';
 import { resetTwoStep, sendStaffLink, stopStaffRemoval, type StaffInvited, type StaffRow } from '../api';
@@ -207,8 +208,9 @@ export function NetworkScreen({ state, actions, askedHub, onAskedHubSeen }: { st
   const stops = state.who?.mode === 'operator' && holds(state.who.roles, 'vetting');
   const pins = (state.agents ?? [])
     .filter((a): a is typeof a & { location: { lat: number; lng: number } } => Boolean(a.location))
-    // 2026-12-09 (w2-shop) — a pin from its address is said so on the map too: it is near the shop, not at its door.
-    .map((a) => ({ id: a.did, label: [a.shopName ?? t('tower.network.unnamedShop'), placedFromAddress(a) ? t('tower.network.placedFromAddress') : ''].filter(Boolean).join(' · '), point: a.location }));
+    // 2026-12-09 (w2-shop) — a pin from its address is said so on the map too: it is near the shop, not at its door; and the former
+    // name, within its 90 days (P3): picked, the shop is found by the name it has now.
+    .map((a) => ({ id: a.did, label: [`${a.shopName ?? t('tower.network.unnamedShop')}${a.formerly ? ` (${t('shop.formerly', { name: a.formerly })})` : ''}`, placedFromAddress(a) ? t('tower.network.placedFromAddress') : ''].filter(Boolean).join(' · '), point: a.location }));
 
   return (
     <>
@@ -393,12 +395,16 @@ export function NetworkScreen({ state, actions, askedHub, onAskedHubSeen }: { st
                   <tr key={row.did} class={pinned === row.did ? 'is-open' : undefined}>
                     <td>
                       <div class="ctbl__strong">{row.shopName ?? t('tower.network.unnamedShop')}</div>
+                      {/* 2026-12-09 — found by its former name for 90 days after a rename, its name now first (P3). */}
+                      {row.formerly ? <div class="ctbl__sub">{t('shop.formerly', { name: row.formerly })}</div> : null}
                       {row.gln ? <div class="ctbl__sub"><Abbreviated text={t('tower.network.gln', { gln: row.gln })} /></div> : null}
                       {/* 2026-11-13 — what its tools let it take: the shop's word, read here (site tools). */}
                       {row.toolsView ? <div class="ctbl__sub">{toolsSummary(row.toolsView, t, paperDay)}</div> : null}
                       {/* 2026-12-09 (w2-shop) — where it stands: from its address until it drops its own pin. */}
                       <PlacedFromAddressLine row={row} />
                       <SiteStopStaff kind="shop" id={row.did} name={row.shopName ?? t('tower.network.unnamedShop')} stopped={row.stoppedByStaff} may={stops} actions={actions} onDone={shops.reload} />
+                      {/* 2026-12-09 — a name offensive or misleading, refused with why (moderation): staff who vet places. */}
+                      <SiteNameStaff kind="shop" id={row.did} refused={row.nameRefused} may={stops} actions={actions} onDone={shops.reload} />
                     </td>
                     <td>
                       <span class="ctbl__lbl">{t('tower.network.col.zone')}</span>
@@ -508,7 +514,10 @@ export function NetworkScreen({ state, actions, askedHub, onAskedHubSeen }: { st
                 </div>
                 {/* 2026-11-13 — what its tools let it take: the hub's word, read here (site tools). */}
                 {hub.toolsView ? <p class="chint">{toolsSummary(hub.toolsView, t, paperDay)}</p> : null}
+                {/* 2026-12-09 — found by its former name for 90 days after a rename, its name now first (hubs as shops). */}
+                {hub.formerly ? <p class="chint">{t('shop.formerly', { name: hub.formerly })}</p> : null}
                 <SiteStopStaff kind="hub" id={hub.mdpId} name={hub.name ?? hub.mdpId} stopped={hub.stoppedByStaff} may={stops} actions={actions} onDone={hubs.reload} />
+                <SiteNameStaff kind="hub" id={hub.mdpId} refused={hub.nameRefused} may={stops} actions={actions} onDone={hubs.reload} />
                 <HubDownStaff hub={hub} actions={actions} />
                 {filling.length === 0 ? (
                   <p class="chint">{t('tower.network.noOpenBags')}</p>

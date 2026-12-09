@@ -27,6 +27,11 @@ import { enTowerShared } from './en.tower-shared';
    neither is a promise of ours, and together they are the gap a forwarder can price. */
 const enCover = {
   'cover.limit': 'The carrier insures up to {amount} {currency} per load. SeeBuyGet insures nothing.',
+  'shop.formerly': 'formerly {name}',
+  'siteName.every30': 'The name can be changed once every 30 days.',
+  'siteName.notBefore': 'The name was changed less than 30 days ago. It can be changed again from {day}.',
+  'siteName.refusedTitle': 'SeeBuyGet refused the name “{name}”',
+  'siteName.refusedDetail': 'They wrote: “{reason}” Choose another name now: this change does not wait 30 days. The refused name cannot be chosen again.',
   'cover.limitPolicy': 'The carrier insures up to {amount} {currency} per load ({policy}). SeeBuyGet insures nothing.',
   'cover.none': 'The carrier carries no goods-in-transit cover, and neither do we. These goods travel uninsured unless you arrange it yourself.',
   'cover.unsaid': 'The carrier has not said what cover they hold. SeeBuyGet holds none — ask them before the goods travel.',

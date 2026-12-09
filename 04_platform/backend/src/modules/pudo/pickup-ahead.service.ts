@@ -21,6 +21,7 @@ import { ToteService } from './tote.service';
 import { noticeOf, said, type Said, type SayValue } from './notice-words/say';
 import { refused } from './notice-words/refuse';
 import type { NoticeKey } from './notice-words/catalog';
+import { formerlyOf } from './former-names';
 
 /** A vehicle class said in the reader's language (its English the class itself); a class not known stays as it is. */
 function vehicleClassSaid(c: string): SayValue {
@@ -64,6 +65,8 @@ export interface PickupPromise {
 export interface ComingGroup {
   agentDid: string;
   shopName: string;
+  /** 2026-12-09 — the name it was known by, within 90 days of a rename (P3; former-names.ts). */
+  formerly?: string;
   location?: GeoPoint;
   hopKey: string;
   hopLabel: string;
@@ -127,7 +130,7 @@ export class PickupAheadService {
       } catch {
         return;
       }
-      const g = groups.get(hop.key) ?? { agentDid, shopName: shop.shopName, location: shop.location, hopKey: hop.key, hopLabel: hop.label, parcels: 0, kg: 0, booked: 0 };
+      const g = groups.get(hop.key) ?? { agentDid, shopName: shop.shopName, ...formerlyOf(shop, now), location: shop.location, hopKey: hop.key, hopLabel: hop.label, parcels: 0, kg: 0, booked: 0 };
       g.parcels += 1;
       g.kg = Math.round((g.kg + (parcel.weightKg ?? 0)) * 100) / 100;
       if (booked) g.booked += 1;

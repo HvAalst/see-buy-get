@@ -845,6 +845,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/agents/:did/receive-bag': 'none',
   'POST sbg/agents/:did/shelf': 'none',
   'POST sbg/agents/:did/shopfront': 'none',
+  'POST sbg/agents/:did/name': 'none',
+  'POST sbg/mdps/:id/name': 'none',
   'GET sbg/agents/:did/tools': 'support',
   'PUT sbg/agents/:did/tools': 'none',
   'POST sbg/agents/:did/submit-kyc': 'vetting',
@@ -1144,6 +1146,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/fleet/drivers/:did/stop': 'vetting',
   'POST sbg/fleet/drivers/:did/drive-again': 'vetting',
   'POST sbg/fleet/drivers/:did/take-over': 'none',
+  // 2026-12-09 — the driver handing loads over reads the other driver's badge first (F7): the driver's own sign-in only.
+  'POST sbg/fleet/drivers/:did/hand-over/read': 'none',
   'POST sbg/fleet/drivers/:did/uncouple': 'support',
   'POST sbg/fleet/drivers/:did/vehicle-check': 'none',
   'POST sbg/fleet/drivers/:did/vehicle-for-today': 'support',
@@ -1210,6 +1214,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/fleet/managers/:did/work-again': 'vetting',
   // 2026-12-09 — staff stop a shop or a hub, with why, and let it work again; the stops with who did them (the owner's S3).
   'POST sbg/agents/:did/stop': 'vetting',
+  'POST sbg/agents/:did/name/refuse': 'vetting',
+  'POST sbg/mdps/:id/name/refuse': 'vetting',
   'POST sbg/agents/:did/work-again': 'vetting',
   'GET sbg/agents/:did/staff-history': 'vetting',
   'POST sbg/mdps/:id/stop': 'vetting',

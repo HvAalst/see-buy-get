@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, ErrorNote, Icon, Note, PhotoField, ScanField, Sheet } from '../../../shared/ui';
+import { BadgeHolder, Button, ErrorNote, Icon, Note, PhotoField, QrBlock, ScanField, Sheet, passWhole } from '../../../shared/ui';
+import { qrPayload } from '../../../shared/qr';
 import { stickerScanned } from '../../../shared/sticker';
 import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import type { SbgError } from '../../../lib/sbg';
@@ -9,6 +10,9 @@ import type { DriverActions } from '../useDriverApp';
 export type BreakdownView = components['schemas']['VehicleBreakdown'];
 export type TakeOverView = components['schemas']['BreakdownToTakeOver'];
 export type TakenOverView = components['schemas']['TakeOverResult'];
+export type TakersBadgeView = components['schemas']['TakersBadgeView'];
+/** This driver's own badge as the phone shows it (logic.ts badgeToShow): the pass and its QR code's text. */
+export type OwnBadge = { pass: string; qr: string } | null;
 type Cause = BreakdownView['cause'];
 
 /** What broke, for the driver: a word, never a code. In the order a driver meets it. */
@@ -37,7 +41,7 @@ export function couriersToldLine(n: number, t: (key: MessageKey, vars?: Record<s
  * A COURIER has no office: theirs says it is reported, and — with bags or parcels aboard — how many couriers near them
  * were told, so that one can come and take them on (the user, 2026-10-25: "Split by the road").
  */
-export function BreakdownSheet({ open, actions, onClose, courier = false }: { open: boolean; actions: DriverActions; onClose: () => void; courier?: boolean }) {
+export function BreakdownSheet({ open, actions, onClose, courier = false, onHandOver }: { open: boolean; actions: DriverActions; onClose: () => void; courier?: boolean; onHandOver?: () => void }) {
   const t = useT();
   const [cause, setCause] = useState<Cause | null>(null);
   const [note, setNote] = useState('');
@@ -102,6 +106,18 @@ export function BreakdownSheet({ open, actions, onClose, courier = false }: { op
           {told ? <p class="t-body">{t('driver.brk.shippersTold', { n: told })}</p> : null}
           {done.couriersTold !== undefined ? <p class="t-body">{couriersToldLine(done.couriersTold, t)}</p> : null}
           {done.aboard.length ? <p class="hint">{t(courier ? 'driver.brk.keepShiftCourier' : 'driver.brk.keepShift')}</p> : null}
+          {/* 2026-12-09 — when the other driver comes, their badge is read here first (F7): one tap on from what was reported. */}
+          {done.aboard.length && onHandOver ? (
+            <Button
+              variant="link"
+              onClick={() => {
+                close();
+                onHandOver();
+              }}
+            >
+              {t('driver.hov.open')}
+            </Button>
+          ) : null}
           <Button chevron={false} onClick={close}>
             {t('driver.close')}
           </Button>
@@ -149,7 +165,7 @@ export function BreakdownSheet({ open, actions, onClose, courier = false }: { op
  * A COURIER sees another courier's, broken down near them, with bags or parcels to take on — how far, nearest first — and
  * is told that the road left on each bag is theirs when they hand it in (the user, 2026-10-25: "Split by the road").
  */
-export function TakeOverLink({ actions, courier = false }: { actions: DriverActions; courier?: boolean }) {
+export function TakeOverLink({ actions, courier = false, badge = null }: { actions: DriverActions; courier?: boolean; badge?: OwnBadge }) {
   const t = useT();
   const [list, setList] = useState<TakeOverView[]>([]);
   const [open, setOpen] = useState(false);
@@ -174,6 +190,7 @@ export function TakeOverLink({ actions, courier = false }: { actions: DriverActi
         list={list}
         actions={actions}
         courier={courier}
+        badge={badge}
         onClose={() => {
           setOpen(false);
           void actions.loadTakeOvers().then(setList);
@@ -183,7 +200,7 @@ export function TakeOverLink({ actions, courier = false }: { actions: DriverActi
   );
 }
 
-function TakeOverSheet({ open, list, actions, onClose, courier }: { open: boolean; list: TakeOverView[]; actions: DriverActions; onClose: () => void; courier: boolean }) {
+function TakeOverSheet({ open, list, actions, onClose, courier, badge }: { open: boolean; list: TakeOverView[]; actions: DriverActions; onClose: () => void; courier: boolean; badge: OwnBadge }) {
   const t = useT();
   const [pick, setPick] = useState<string | null>(null);
   const [pass, setPass] = useState('');
@@ -248,6 +265,10 @@ function TakeOverSheet({ open, list, actions, onClose, courier }: { open: boolea
                   </li>
                 ))}
               </ul>
+              {/* 2026-12-09 — FIRST, THE DRIVER HANDING OVER READS THIS DRIVER'S BADGE (F7): shown right here, so neither has to look
+                  for it; then this driver reads theirs below. */}
+              <p class="t-body">{t('driver.tko.showFirst', { who: chosen.driverName ?? chosen.plate })}</p>
+              {badge ? <QrBlock value={qrPayload('badge', badge.qr)} size={168} caption={badge.pass} label={t('driver.home.badgeQrLabel', { id: badge.pass })} /> : <p class="hint">{t('driver.tko.noBadge')}</p>}
               {/* 2026-12-03 — the pass's QR code carries this shift's secret: scanned, the box shows the pass only. */}
               <ScanField id="tko-pass" expect="badge" label={t('driver.tko.passLabel', { who: chosen.driverName ?? '' })} value={passShown.code} onValue={(v) => setPass(stickerScanned(v).qr ?? v)} placeholder="123456" />
               {passShown.qr ? (
@@ -263,6 +284,81 @@ function TakeOverSheet({ open, list, actions, onClose, courier }: { open: boolea
               </Button>
             </>
           ) : null}
+          <Button variant="link" onClick={close}>
+            {t('driver.close')}
+          </Button>
+        </>
+      )}
+    </Sheet>
+  );
+}
+
+/**
+ * 2026-12-09 — HAND MY LOADS OVER: THE DRIVER HANDING OVER READS THE OTHER DRIVER'S BADGE FIRST (F7; settled by common practice:
+ * chain of custody checked at every hand, as at hubs and counters). The badge on the phone of the driver come for the loads is
+ * scanned (or its number and six digits typed), and who it is shows under it as a counter is shown it — their badge photo,
+ * name and plate — to compare with the face in front of them. "It is them" lets that driver take the loads over in the next
+ * fifteen minutes; this phone then shows its own badge for them to scan. Needs signal, as every hand-over to a driver does:
+ * with none it says so, and nothing is kept on the phone.
+ */
+export function HandOverSheet({ open, actions, onClose, badge }: { open: boolean; actions: DriverActions; onClose: () => void; badge: OwnBadge }) {
+  const t = useT();
+  const [pass, setPass] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<SbgError | null>(null);
+  const [done, setDone] = useState<TakersBadgeView | null>(null);
+  const passShown = stickerScanned(pass);
+  const close = () => {
+    setPass('');
+    setError(null);
+    setDone(null);
+    onClose();
+  };
+  const confirm = async () => {
+    setBusy(true);
+    setError(null);
+    const r = await actions.readTakersBadge(pass.trim(), true);
+    setBusy(false);
+    if (!r) return;
+    if (r.error) return setError(r.error);
+    setDone(r.data as TakersBadgeView);
+  };
+
+  return (
+    <Sheet open={open} onClose={close} title={t('driver.hov.title')}>
+      {done?.office ? (
+        <>
+          {/* 2026-12-09 — the office moved the loads already: the read is the hand as they meet; nothing more to scan (F7). */}
+          <Note tone="ok" icon="check" title={t('driver.hov.officeDoneTitle', { name: done.name })} detail={t('driver.hov.officeDoneDetail', { name: done.name })} />
+          <Button chevron={false} onClick={close}>
+            {t('driver.close')}
+          </Button>
+        </>
+      ) : done ? (
+        <>
+          <Note tone="ok" icon="check" title={t('driver.hov.doneTitle', { name: done.name })} detail={t('driver.hov.doneDetail', { name: done.name })} />
+          {badge ? <QrBlock value={qrPayload('badge', badge.qr)} size={188} caption={badge.pass} label={t('driver.home.badgeQrLabel', { id: badge.pass })} /> : <p class="hint">{t('driver.hov.noBadge')}</p>}
+          <Button chevron={false} onClick={close}>
+            {t('driver.close')}
+          </Button>
+        </>
+      ) : (
+        <>
+          {error ? <ErrorNote error={error as never} showDetail /> : null}
+          <p class="t-body">{t('driver.hov.lede')}</p>
+          <ScanField id="hov-pass" expect="badge" label={t('driver.hov.passLabel')} value={passShown.code} onValue={(v) => setPass(stickerScanned(v).qr ?? v)} placeholder="AB12-123456" />
+          {passShown.qr ? (
+            <p class="hint">
+              <Icon name="check" size={16} /> {t('common.sticker.scanned')}
+            </p>
+          ) : (
+            <p class="hint">{t('driver.hov.passHint')}</p>
+          )}
+          {/* Who it is, as a counter is shown it: the face to compare before anything is handed. */}
+          <BadgeHolder shown={pass} read={(shown) => actions.readTakersBadge(shown)} />
+          <Button chevron={false} busy={busy} disabled={busy || !passWhole(pass)} onClick={() => void confirm()}>
+            {t('driver.hov.confirm')}
+          </Button>
           <Button variant="link" onClick={close}>
             {t('driver.close')}
           </Button>

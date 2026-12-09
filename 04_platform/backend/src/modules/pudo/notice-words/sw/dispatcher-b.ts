@@ -327,7 +327,7 @@ export const SW_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.handover.office.toDriver.body': '{by} ameiweka kwenye {to}: {what}.{broke}',
   'dispatch2.handover.office.broke': ' {plate} iliharibika {lat}, {lng}.',
   'dispatch2.handover.office.fromDriver.title': 'Mizigo yako imeenda kwa {driver}',
-  'dispatch2.handover.office.fromDriver.body': '{by} ameihamisha kutoka {from} kwenda {to}: {what}. Ikabidhi {driver} atakapofika.',
+  'dispatch2.handover.office.fromDriver.body': '{by} ameihamisha kutoka {from} kwenda {to}: {what}. {driver} atakapofika, soma beji yake kwanza, kisha ikabidhi.',
   'dispatch2.handover.shipperBooking.title': '{line}: bidhaa zako zinatembea tena',
   'dispatch2.handover.shipperLoad.title': 'Mzigo {label} unatembea tena',
   'dispatch2.handover.shipper.body': '{carrier} wamehamishia bidhaa zako kwenye gari lingine lao baada ya ubovu{collect}.',

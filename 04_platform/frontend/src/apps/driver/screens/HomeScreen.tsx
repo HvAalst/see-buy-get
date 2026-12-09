@@ -42,7 +42,7 @@ import {
 import { followLink } from '../../../shared/launch';
 import type { RecentVehicleView } from '../types';
 import { ReportDefectSheet, VehicleCheckSheet } from './VehicleCheck';
-import { BreakdownSheet, TakeOverLink } from './Breakdown';
+import { BreakdownSheet, HandOverSheet, TakeOverLink } from './Breakdown';
 import { LoadSpaceSheet } from './LoadSpaceSheet';
 import { OwnVehicleLinks } from './OwnVehicleLinks';
 import { PlateClaimsCard } from '../../../shared/plates/PlateClaims';
@@ -941,6 +941,8 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBad
   const [hitchOpen, setHitchOpen] = useState(false);
   const towed = state.session.assignment?.trailer;
   const [breakdownOpen, setBreakdownOpen] = useState(false);
+  // 2026-12-09 — the badge of the driver come for the loads, read first (F7).
+  const [handOverOpen, setHandOverOpen] = useState(false);
   const [badgeOpen, setBadgeOpen] = useState(false);
   const shown = badgeToShow(state.session, state.driver?.badgeId);
   // 2026-12-04 — THE BADGE'S NOTICE OPENS IT (the review of 12-04): its new code is here, one tap from the bell; the ask is
@@ -1007,7 +1009,7 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBad
         <Icon name="chevronRight" size={28} />
       </button>
       {/* Shown only when somebody's load waits for this driver: not put behind the plate, where nobody would look. */}
-      <TakeOverLink actions={actions} courier={!state.driver?.managerDid} />
+      <TakeOverLink actions={actions} courier={!state.driver?.managerDid} badge={shown} />
       <Sheet open={vehicleOpen} onClose={() => setVehicleOpen(false)} title={t('driver.home.yourVehicle')}>
         <div data-vehicle-sheet>
           <p class="plate">{v.plate}</p>
@@ -1047,6 +1049,9 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBad
             <Button variant="link" full={false} onClick={() => fromVehicle(() => setBreakdownOpen(true))}>
               {t('driver.brk.open')}
             </Button>
+            <Button variant="link" full={false} onClick={() => fromVehicle(() => setHandOverOpen(true))}>
+              {t('driver.hov.open')}
+            </Button>
             <Button variant="link" full={false} danger onClick={() => fromVehicle(() => onEndShift?.())}>
               {t('driver.home.endMyShift')}
             </Button>
@@ -1056,7 +1061,8 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBad
       <ReportDefectSheet open={defectOpen} actions={actions} onClose={() => setDefectOpen(false)} />
       {loadOpen ? <LoadSpaceSheet open={loadOpen} actions={actions} onClose={() => setLoadOpen(false)} vehicle={v} word={vehicleWord(v.vehicleClass, t)} own={!v.managerDid && Boolean(state.driver?.did) && v.ownerDriverDid === state.driver?.did} sbg={sbg ?? null} onShift helpers={state.session.helpers} /> : null}
       {hitchOpen && state.driver ? <HitchSheet open onClose={() => setHitchOpen(false)} sbg={sbg ?? null} driverDid={state.driver.did} towing={state.driver.licence?.towing ?? []} onDone={() => void actions.refresh()} /> : null}
-      <BreakdownSheet open={breakdownOpen} actions={actions} onClose={() => setBreakdownOpen(false)} courier={!state.driver?.managerDid} />
+      <BreakdownSheet open={breakdownOpen} actions={actions} onClose={() => setBreakdownOpen(false)} courier={!state.driver?.managerDid} onHandOver={() => setHandOverOpen(true)} />
+      <HandOverSheet open={handOverOpen} actions={actions} onClose={() => setHandOverOpen(false)} badge={shown} />
       {aboardOpen && sbg && state.driver ? <ManifestSheet open onClose={() => setAboardOpen(false)} fetchManifest={() => createDriverApi(sbg).manifest(state.driver!.did)} fetchCsv={() => createDriverApi(sbg).manifestCsv(state.driver!.did)} /> : null}
 
       {band ? (

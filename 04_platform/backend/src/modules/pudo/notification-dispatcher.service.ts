@@ -34,7 +34,7 @@ import type { NoticeKey } from './notice-words/catalog';
 import { COLLECTED_AT_SHOP_REASON, THE_COURIER } from './notice-words/system-words';
 import { GeoPoint } from './pudo.types';
 import { loadLink, runLink, type NotificationKind } from './notification.types';
-import type { SiteStopTold } from './site-stop';
+import type { SiteNameRefusedTold, SiteStopTold } from './site-stop';
 import { at, day, money, noticeOf, number, said } from './notice-words/say';
 import type { Said, SayValue } from './notice-words/say';
 import { slotSaid } from './shelf-slot';
@@ -991,6 +991,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     // its own language. Never who did it; nobody else is told why. One tag per place, so the later replaces the earlier.
     this.events.subscribe<SiteStopTold>(GlosEvent.Pudo.SiteStopped, (e) => this.tellSiteStop(e.payload, true));
     this.events.subscribe<SiteStopTold>(GlosEvent.Pudo.SiteWorksAgain, (e) => this.tellSiteStop(e.payload, false));
+    this.events.subscribe<SiteNameRefusedTold>(GlosEvent.Pudo.SiteNameRefused, (e) => this.tellNameRefused(e.payload));
     // Round 40 — a shop's trading licence recorded to a new date, or the one it sent sent back with the reason.
     this.events.subscribe<{ did: string; accepted: boolean; expiresAt?: string; reason?: string }>(GlosEvent.Pudo.ShopLicenceChecked, (e) => {
       const p = e.payload;
@@ -2431,6 +2432,16 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     void this.tell(p.did, { kind: 'site_stop', ...words, link: '/', tag: `site-stop:${p.did}`, data: { [shop ? 'shopDid' : 'mdpId']: shop ? p.did : (p.mdpId ?? p.did), stopped } });
   }
 
+  /**
+   * 2026-12-09 — A NAME STAFF REFUSED (moderation): the place is told which name, why and the name it has again — never who —
+   * and the notice opens its name to choose another, in one tap (`?go=name`), where that rename does not wait 30 days.
+   */
+  private tellNameRefused(p: SiteNameRefusedTold): void {
+    const shop = p.kind === 'shop';
+    const words = noticeOf(said('siteName.refused.title', { name: p.name }), said(shop ? 'siteName.refused.shopBody' : 'siteName.refused.hubBody', { reason: p.reason, previous: p.previous }));
+    void this.tell(p.did, { kind: 'site_name', ...words, link: '/?go=name', tag: `site-name:${p.did}`, data: { [shop ? 'shopDid' : 'mdpId']: shop ? p.did : (p.mdpId ?? p.did) } });
+  }
+
   private async tell(to: string, n: { kind: NotificationKind; title: string; body: string; say?: ReturnType<typeof noticeOf>['say']; tag: string; data: Record<string, unknown>; link?: string }): Promise<void> {
     try {
       await this.notifications.notify(to, { ...n, link: n.link ?? '/' });
@@ -3016,7 +3027,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
           said('dispatch2.handover.office.fromDriver.title', { driver: h.toDriverName }),
           said('dispatch2.handover.office.fromDriver.body', { by: h.by, from: p.fromPlate, to: h.toPlate, what, driver: h.toDriverName }),
         ),
-        link: '/?go=loads',
+        // 2026-12-09 — read the other driver's badge when they meet (F7, the coordinator): the notice opens that sheet, in one tap.
+        link: '/?go=hand-over',
         tag: `breakdown:${p.breakdownId}:handover`,
         data: { breakdownId: p.breakdownId },
       });

@@ -2,6 +2,11 @@
 // (shared/i18n/index.ts); a country's own review is laid over it, and this stays as written. Generated: edit the review, not this.
 export const words: Record<string, string> = {
   "cover.limit": "Превозвачът застрахова до {amount} {currency} за товар. SeeBuyGet не застрахова нищо.",
+  "shop.formerly": "по-рано {name}",
+  "siteName.every30": "Името може да се сменя веднъж на 30 дни.",
+  "siteName.notBefore": "Името е сменено преди по-малко от 30 дни. Може да се смени отново от {day}.",
+  "siteName.refusedTitle": "SeeBuyGet отказа името „{name}“",
+  "siteName.refusedDetail": "Написаха: „{reason}“ Изберете друго име сега: тази промяна не чака 30 дни. Отказаното име не може да се избере отново.",
   "cover.limitPolicy": "Превозвачът застрахова до {amount} {currency} за товар ({policy}). SeeBuyGet не застрахова нищо.",
   "cover.none": "Превозвачът няма застраховка за стоки при превоз, а ние също нямаме. Тези стоки пътуват незастраховани, освен ако сами не го уредите.",
   "cover.unsaid": "Превозвачът не е казал каква застраховка има. SeeBuyGet няма такава — попитайте го, преди стоките да тръгнат.",

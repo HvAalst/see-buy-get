@@ -1748,6 +1748,23 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     [client, did, run, fail, pushToast, refresh],
   );
 
+  /** 2026-12-09 — the shop takes a new name (P3): at once; the old one still finds it for 90 days. */
+  const renameShop = useCallback(
+    async (shopName: string) => {
+      if (!client || !did) return false;
+      let saved = false;
+      await run('name', async () => {
+        const r = await client.api.renameShop(did, shopName);
+        if (r.error) return fail(r.error);
+        saved = true;
+        await refresh();
+        pushToast({ tone: 'ok', icon: 'check', title: t('agent.toast.nameSaved') });
+      });
+      return saved;
+    },
+    [client, did, run, fail, pushToast, refresh],
+  );
+
   /** Save the weekly opening schedule. */
   const saveHours = useCallback(
     async (openingHours: Record<string, { open: string; close: string } | null>) => {
@@ -3217,6 +3234,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       saveBagBays,
       loadMedia,
       setLocationPin,
+      renameShop,
       saveHours,
       sendPapers,
       uploadPaper,

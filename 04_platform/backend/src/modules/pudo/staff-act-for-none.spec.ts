@@ -84,8 +84,17 @@ describe('staff act in nobody’s name (the owner’s answers, 2026-12-09)', () 
       ['bag-bays', (who) => c.setBagBays(SHOP, { bays: 2 } as never, who)],
       ['location', (who) => c.setLocation(SHOP, { lat: -1.28, lng: 36.82 } as never, who)],
       ['shopfront', (who) => c.setShopfront(SHOP, { mediaId: '' } as never, who)],
+      // 2026-12-09 — and its name (P3).
+      ['name', (who) => c.renameShop(SHOP, { shopName: 'New Name Stores' } as never, who)],
     ];
-    await staffRefusedOwnerNot(doors, /A shop sets its own hours/, shop);
+    await staffRefusedOwnerNot(doors, /A shop sets its own name, hours/, shop);
+  });
+
+  it('S2 — a hub chooses its own name (hubs as shops, 2026-12-09)', async () => {
+    const c = bare(SbgController);
+    const hubs = { require: () => ({ mdpId: 'mdp_1', did: HUB_DID, name: 'Own Hub' }) };
+    const withHub = new Proxy(c, { get: (t, key) => (key === 'mdps' ? hubs : (t as unknown as Record<string | symbol, unknown>)[key]) }) as typeof c;
+    await staffRefusedOwnerNot([['hub-name', (who) => withHub.renameHub('mdp_1', { name: 'New Hub Name' } as never, who)]], /A hub chooses its own name/, hub);
   });
 
   it('S4 — the hub’s own people receive, sort and take a store’s arrival in; staff read the arrivals', async () => {

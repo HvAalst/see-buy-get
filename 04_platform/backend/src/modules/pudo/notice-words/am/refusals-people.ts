@@ -25,6 +25,8 @@ export const AM_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.agent.imageNotYours': 'ያ ምስል እርስዎ የሚጠቀሙበት አይደለም',
   'refuse.agent.imageNotShopPhoto': 'ያ ምስል እንደ ሱቅ ፎቶ አልተሰቀለም',
   'refuse.agent.priceNegative': 'ዋጋ ከዜሮ በታች ሊሆን አይችልም',
+  'refuse.agent.counterCarriesHubName': 'የማዕከል ቆጣሪ የማዕከሉን ስም ይይዛል፤ ማዕከሉ ስሙን የሚቀይረው በራሱ መተግበሪያ ነው',
+  'refuse.agent.shopNameTooShort': 'የሱቁን ስም ይጻፉ፤ ቢያንስ ሁለት ፊደላት',
   'refuse.agent.idNumberRequired': 'በመታወቂያ ካርዱ ላይ ያለውን ቁጥር ያስገቡ',
   'refuse.agent.shopNotTaking': '{shop} ለጊዜው አዲስ ጥቅሎችን አይቀበልም። ሌላ ሱቅ ይምረጡ።',
   'refuse.agent.idWentToSomebodyElse': 'በዚህ ሱቅ ለጊዜው አዲስ ጥቅል መጀመር አይቻልም፦ የተመዘገበበት ብሔራዊ መታወቂያ ወደ ሌላ ሰው ሄዷል (ማጣቀሻ {reference})። እዚህ እንዲሰጡ አስቀድሞ የተያዙ ጥቅሎች እና በመደርደሪያው ላይ ያለው ሁሉ እንደተለመደው ይቀጥላሉ። አዲስ ለመጀመር እንደገና የራስዎን መታወቂያ ካርድ ቁጥር በቅንብሮች ውስጥ ይመዝግቡ።',

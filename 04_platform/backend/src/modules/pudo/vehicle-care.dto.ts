@@ -65,6 +65,16 @@ export class ReportBreakdownDto {
   @IsOptional() @IsDateString() observedAt?: string;
 }
 
+/**
+ * 2026-12-09 — THE DRIVER HANDING OVER READS THE OTHER DRIVER'S BADGE (F7): the pass on the phone of the driver come for the loads,
+ * scanned or typed; `confirmed` once the face and name are theirs — from then, that driver may take the loads over.
+ */
+export class HandOverReadDto {
+  /** The pass as its QR code is scanned off the other driver's phone, or its badge and six digits typed. */
+  @IsString() @MaxLength(90) pass!: string;
+  @IsOptional() @IsBoolean() confirmed?: boolean;
+}
+
 /** Taking over a broken-down vehicle's loads: which breakdown, and the pass of the driver handing them over. */
 export class TakeOverDto {
   @IsString() @MaxLength(40) breakdownId!: string;

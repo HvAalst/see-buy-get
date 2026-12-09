@@ -104,6 +104,10 @@ export function createAgentApi(sbg: SbgClient) {
     setHours: (did: string, openingHours: Record<string, { open: string; close: string } | null>) =>
       sbg.request((c) => c.POST('/v1/sbg/agents/{did}/hours', { params: { path: { did } }, body: { openingHours: openingHours as never } })),
 
+    /** 2026-12-09 — the shop takes a new name (P3): its former name still finds it for 90 days, shown "formerly …". */
+    renameShop: (did: string, shopName: string) =>
+      sbg.request((c) => c.POST('/v1/sbg/agents/{did}/name', { params: { path: { did } }, body: { shopName } })),
+
     /** Point the shop-front photo at an uploaded media, or clear it with an empty string. */
     setShopfront: (did: string, mediaId: string) =>
       sbg.request((c) => c.POST('/v1/sbg/agents/{did}/shopfront', { params: { path: { did } }, body: { mediaId } })),

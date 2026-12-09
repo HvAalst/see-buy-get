@@ -25,6 +25,8 @@ export const NL_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.agent.imageNotYours': 'Die afbeelding mag je niet gebruiken',
   'refuse.agent.imageNotShopPhoto': 'Die afbeelding is niet als winkelfoto geüpload',
   'refuse.agent.priceNegative': 'De prijs kan niet negatief zijn',
+  'refuse.agent.counterCarriesHubName': 'Een balie van een hub draagt de naam van die hub: de hub krijgt een nieuwe naam in zijn eigen app',
+  'refuse.agent.shopNameTooShort': 'Typ de naam van de winkel: minstens twee letters',
   'refuse.agent.idNumberRequired': 'Vul het nummer op de ID-kaart in',
   'refuse.agent.shopNotTaking': '{shop} neemt voorlopig geen nieuwe pakketten aan. Kies een andere winkel.',
   'refuse.agent.idWentToSomebodyElse': 'Er kan voorlopig geen nieuw pakket bij deze winkel worden gestart: het nationale ID waarmee hij is geregistreerd, is naar iemand anders gegaan (referentie {reference}). Pakketten die al zijn geboekt om hier af te geven, en alles wat op het schap staat, gaan door zoals gewoonlijk. Leg het nummer van je eigen ID-kaart vast, bij Instellingen, om weer nieuwe te starten.',

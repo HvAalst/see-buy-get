@@ -88,8 +88,8 @@ describe('who the door lets in', () => {
     expect(door(route)).toMatchObject({ open: false, roles: ['operator'] });
   });
 
-  /** The hub's own: its bags — 2026-12-09 (S9) staff pass the role check and are refused by name inside (pudo.controller.ts). */
-  it.each(['POST sbg/mdps/:id/totes'])('%s is for a hub', (route) => {
+  /** The hub's own: its bags and its name — 2026-12-09 (S9) staff pass the role check and are refused by name inside (pudo.controller.ts). */
+  it.each(['POST sbg/mdps/:id/totes', 'POST sbg/mdps/:id/name'])('%s is for a hub', (route) => {
     expect(door(route)).toMatchObject({ open: false, roles: ['mdp', 'operator'] });
   });
 
@@ -195,7 +195,7 @@ describe('who the door lets in', () => {
   });
 
   /** 2026-12-09 — a shop or a hub stopped by staff, let work again, and who did it: staff alone (the owner's S3). */
-  it.each(['POST sbg/agents/:did/stop', 'POST sbg/agents/:did/work-again', 'GET sbg/agents/:did/staff-history', 'POST sbg/mdps/:id/stop', 'POST sbg/mdps/:id/work-again', 'GET sbg/mdps/:id/staff-history', 'GET sbg/hub-stops'])('%s is for network staff alone — those who vet places', (route) => {
+  it.each(['POST sbg/agents/:did/stop', 'POST sbg/agents/:did/work-again', 'GET sbg/agents/:did/staff-history', 'POST sbg/mdps/:id/stop', 'POST sbg/mdps/:id/work-again', 'GET sbg/mdps/:id/staff-history', 'GET sbg/hub-stops', 'POST sbg/agents/:did/name/refuse', 'POST sbg/mdps/:id/name/refuse'])('%s is for network staff alone — those who vet places', (route) => {
     expect(door(route)).toMatchObject({ open: false, roles: ['operator'] });
     expect(STAFF_AREAS[route]).toBe('vetting');
   });
@@ -257,6 +257,7 @@ describe('who the door lets in', () => {
         'POST sbg/agents/:did/shelf',
         'POST sbg/agents/:did/location',
         'POST sbg/agents/:did/shopfront',
+        'POST sbg/agents/:did/name',
         'GET sbg/agents/:did/shelf',
         'GET sbg/agents/:did',
         'GET sbg/agents/:did/can-transact',
@@ -418,9 +419,9 @@ describe('who the door lets in', () => {
     expect(door(route)).toMatchObject({ open: false, ...label });
   });
 
-  it('…and that is 124 of them, none listed twice', () => {
+  it('…and that is 125 of them, none listed twice', () => {
     const listed = OWN.flatMap(([, , routes]) => routes);
-    expect(listed).toHaveLength(124);
+    expect(listed).toHaveLength(125);
     expect(new Set(listed).size).toBe(listed.length);
   });
 

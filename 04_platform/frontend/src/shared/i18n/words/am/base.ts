@@ -2,6 +2,11 @@
 // (shared/i18n/index.ts); a country's own review is laid over it, and this stays as written. Generated: edit the review, not this.
 export const words: Record<string, string> = {
   "cover.limit": "አጓጓዡ በአንድ ጭነት እስከ {amount} {currency} ድረስ መድን ይሸፍናል። SeeBuyGet ምንም ዓይነት መድን አይሸፍንም።",
+  "shop.formerly": "ቀድሞ {name}",
+  "siteName.every30": "ስሙ በየ30 ቀናት አንድ ጊዜ ሊቀየር ይችላል።",
+  "siteName.notBefore": "ስሙ የተቀየረው ከ30 ቀናት ባነሰ ጊዜ በፊት ነው። እንደገና መቀየር የሚቻለው ከ{day} ጀምሮ ነው።",
+  "siteName.refusedTitle": "SeeBuyGet “{name}” የሚለውን ስም አልተቀበለውም",
+  "siteName.refusedDetail": "እንዲህ ጽፈዋል፦ “{reason}” አሁን ሌላ ስም ይምረጡ፤ ይህ ለውጥ 30 ቀናት አይጠብቅም። ያልተቀበለው ስም እንደገና ሊመረጥ አይችልም።",
   "cover.limitPolicy": "አጓጓዡ በአንድ ጭነት እስከ {amount} {currency} ድረስ መድን ይሸፍናል ({policy})። SeeBuyGet ምንም ዓይነት መድን አይሸፍንም።",
   "cover.none": "አጓጓዡ በጉዞ ላይ ላሉ ዕቃዎች የመድን ሽፋን የለውም፤ እኛም የለንም። ራስዎ መድን ካላመቻቹ በስተቀር እነዚህ ዕቃዎች ያለ መድን ይጓዛሉ።",
   "cover.unsaid": "አጓጓዡ ምን ዓይነት የመድን ሽፋን እንዳለው አልገለጸም። SeeBuyGet ምንም የለውም — ዕቃዎቹ ከመጓዛቸው በፊት ይጠይቋቸው።",

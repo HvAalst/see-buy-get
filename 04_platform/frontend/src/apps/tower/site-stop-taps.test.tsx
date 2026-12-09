@@ -7,6 +7,7 @@ import { tap, withText } from '../../shared/taps';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { HubsStoppedFold, SiteStopLine, SiteStopStaff } from './screens/SiteStopStaff';
+import { SiteNameStaff } from './screens/SiteNameStaff';
 import type { SiteStaffStep, SiteStop } from './network';
 import type { TowerActions } from './useTowerApp';
 
@@ -138,6 +139,13 @@ describe('a shop or a hub stopped by one of us, on its row', () => {
     expect(text()).toContain(t('tower.badgePhotos.historyBy', { by: 'Baraka' }));
     expect(text()).toContain(t('tower.badgePhotos.historyWhy', { reason: 'Codes were not checked' }));
     expect(text().indexOf('Baraka')).toBeLessThan(text().indexOf('Amina'));
+    await tap(button('tower.fleets.history'));
+    // 2026-12-09 — a name refused (moderation): which name, and the name it has again, by whom and why.
+    history.mockResolvedValueOnce([{ act: 'nameRefused', at: AT, by: 'Amina', reason: 'Offensive.', name: 'Rude Hub', previous: 'Ruiru hub' }]);
+    await tap(button('tower.fleets.history'));
+    await settle();
+    expect(text()).toContain(t('tower.siteName.historyStep', { name: 'Rude Hub', previous: 'Ruiru hub' }));
+    expect(text()).toContain(t('tower.badgePhotos.historyWhy', { reason: 'Offensive.' }));
     await tap(button('tower.fleets.history'));
     history.mockResolvedValueOnce({ code: 'FORBIDDEN', status: 403, title: 'FORBIDDEN', detail: 'Not yours to read', retryable: false });
     await tap(button('tower.fleets.history'));
@@ -275,5 +283,71 @@ describe('the hubs staff stopped', () => {
     await tap(withText(host, 'button', t('common.retry')));
     await settle();
     expect(hubStops).toHaveBeenCalledTimes(2);
+  });
+});
+
+/*
+ * 2026-12-09 — STAFF REFUSE A SHOP’S OR A HUB’S NAME, TAPPED THROUGH (moderation; the coordinator, settled by common practice).
+ * Only with why, trimmed; what it does said first; a refusal said on the row, the words kept; done, the name refused and the name
+ * it is shown as again; staff without vetting see no control; its staff history says the name refused.
+ */
+describe('a shop’s or a hub’s name refused by one of us', () => {
+  let host: HTMLElement;
+  beforeEach(() => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+  });
+  afterEach(async () => {
+    await act(async () => render(null, host));
+    host.remove();
+  });
+  const button = (key: Parameters<typeof t>[0]) => withText(host, 'button', t(key)) as HTMLButtonElement | undefined;
+  const why = () => withText(host, '.cfield__label', t('tower.siteName.why'))?.closest('label')?.querySelector('textarea') as HTMLTextAreaElement | null | undefined;
+  const typeWhy = async (value: string) =>
+    act(async () => {
+      const el = why()!;
+      el.value = value;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+
+  it('refuses a hub’s name only with why — trimmed — says what it does first; a refusal is kept on the row; done, it says the name it has again', async () => {
+    const refuse = vi.fn(async (): Promise<unknown> => ({ refused: 'Post Office Ruiru', shownAs: 'Ruiru hub' }));
+    refuse.mockResolvedValueOnce({ error: { code: 'INVALID_STATE', status: 400, title: 'INVALID_STATE', detail: 'There is no earlier name to go back to', retryable: false } });
+    const done = vi.fn();
+    const actions = { refuseSiteName: refuse } as unknown as TowerActions;
+    await act(async () => render(<SiteNameStaff kind="hub" id="mdp_ruiru" may actions={actions} onDone={done} />, host));
+    await tap(button('tower.siteName.ask'));
+    expect(host.textContent).toContain(t('tower.siteName.hubNote'));
+    expect(button('tower.siteName.do')?.disabled).toBe(true);
+    await typeWhy('   ');
+    expect(button('tower.siteName.do')?.disabled).toBe(true);
+    await typeWhy(' Says it is a government post office. ');
+    await tap(button('tower.siteName.do'));
+    expect(refuse).toHaveBeenCalledWith('hub', 'mdp_ruiru', 'Says it is a government post office.');
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe('There is no earlier name to go back to');
+    expect(why()?.value).toBe(' Says it is a government post office. ');
+    expect(done).not.toHaveBeenCalled();
+    await tap(button('tower.siteName.do'));
+    expect(host.textContent).toContain(t('tower.siteName.done', { name: 'Post Office Ruiru', previous: 'Ruiru hub' }));
+    expect(why()).toBeFalsy();
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it('a shop’s says the shop’s note, and the last name refused with why; staff without vetting see nothing', async () => {
+    const actions = { refuseSiteName: vi.fn() } as unknown as TowerActions;
+    const refused = { name: 'Rude Word Shop', reason: 'Offensive.', at: AT };
+    await act(async () => render(<SiteNameStaff kind="shop" id="did:glos:njeri" refused={refused} may actions={actions} onDone={() => undefined} />, host));
+    expect(host.textContent).toContain(t('tower.siteName.refusedLine', { name: 'Rude Word Shop', day: new Date(AT).toLocaleDateString(readerLocale(), { dateStyle: 'medium' }), reason: 'Offensive.' }));
+    await tap(button('tower.siteName.ask'));
+    expect(host.textContent).toContain(t('tower.siteName.shopNote'));
+    await act(async () => render(<SiteNameStaff kind="shop" id="did:glos:njeri" refused={refused} may={false} actions={actions} onDone={() => undefined} />, host));
+    expect(host.textContent).toBe('');
+  });
+
+  it('the network screen gives the control to staff who vet places, on the shop’s row and the hub’s card', () => {
+    const screen = readFileSync(join(__dirname, 'screens', 'NetworkScreen.tsx'), 'utf8');
+    expect(screen).toMatch(/<SiteNameStaff kind="shop" id=\{row\.did\} refused=\{row\.nameRefused\} may=\{stops\}/);
+    expect(screen).toMatch(/<SiteNameStaff kind="hub" id=\{hub\.mdpId\} refused=\{hub\.nameRefused\} may=\{stops\}/);
+    expect(screen).toMatch(/const stops = state\.who\?\.mode === 'operator' && holds\(state\.who\.roles, 'vetting'\);/);
   });
 });

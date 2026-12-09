@@ -64,15 +64,31 @@ export function heldByStopMs(stop: SiteStop, waitingSince: string, now: number):
  * One step in a shop's or a hub's staff history: stopped, or let work again — when, by whom, and why. Only staff read it.
  * 2026-12-09 — or (a hub's, w2-hub 2) `heldLong`: the moment its stop first held a bag more than STOP_HELD_TELL_H hours, with how
  * many bags waited then — written by the network, so no one's name and no why.
+ * 2026-12-09 — or its name refused (moderation, former-names.ts): the name refused, and the one it went back to.
  */
 export class SiteStaffStep {
-  act: 'stopped' | 'workAgain' | 'heldLong';
+  act: 'stopped' | 'workAgain' | 'heldLong' | 'nameRefused';
   at: string;
   by?: string;
-  /** Why staff stopped it or let it work again; none on a `heldLong` line. */
+  /** Why staff stopped it, let it work again, or refused its name; none on a `heldLong` line. */
   reason?: string;
   /** 2026-12-09 — a `heldLong` line's: how many bags waited because of the stop at that moment. A count, never which. */
   bagsWaiting?: number;
+  /** A name refused: the name. */
+  name?: string;
+  /** A name refused: the name it went back to. */
+  previous?: string;
+}
+
+/** 2026-12-09 — what a name refused publishes for the place to be told (NotificationDispatcher): the name, why, never who. */
+export interface SiteNameRefusedTold {
+  kind: 'shop' | 'hub';
+  /** The account the place signs in with: its bell. */
+  did: string;
+  mdpId?: string;
+  name: string;
+  previous: string;
+  reason: string;
 }
 
 /** What a stop, or its lift, publishes for the place to be told (NotificationDispatcher): never who. */

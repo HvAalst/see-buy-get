@@ -10,8 +10,8 @@ import { DriverService } from './driver.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { VehicleService } from './vehicle.service';
 import { VehicleCareService } from './vehicle-care.service';
-import { CareSettingsDto, CheckSheetQueryDto, DecideDefectDto, VehicleHandOverDto, RecordReadingDto, VehicleEnergyDto, ReportBreakdownDto, ReportDefectDto, ResolveBreakdownDto, ServicePlanDto, ServiceRecordDto, TakeOffRoadDto, TakeOverDto, VehicleCheckDto } from './vehicle-care.dto';
-import { BreakdownTaker, BreakdownToTakeOver, CareSettings, CheckResult, CheckSheet, TakeOverResult, VehicleBreakdown, VehicleCareView, VehicleDefect } from './vehicle-care.types';
+import { CareSettingsDto, CheckSheetQueryDto, DecideDefectDto, VehicleHandOverDto, RecordReadingDto, VehicleEnergyDto, ReportBreakdownDto, ReportDefectDto, ResolveBreakdownDto, ServicePlanDto, ServiceRecordDto, TakeOffRoadDto, TakeOverDto, HandOverReadDto, VehicleCheckDto } from './vehicle-care.dto';
+import { BreakdownTaker, BreakdownToTakeOver, CareSettings, CheckResult, CheckSheet, TakeOverResult, TakersBadgeView, VehicleBreakdown, VehicleCareView, VehicleDefect } from './vehicle-care.types';
 import { VehicleBreakdownService } from './vehicle-breakdown.service';
 import { FleetService } from './fleet.service';
 import { refused } from './notice-words/refuse';
@@ -170,6 +170,21 @@ export class VehicleCareController {
     this.driverActs(did, actor);
     const { pass, lat, lng, position, observedAt } = dto;
     return this.breakdowns.takeOverByPass(dto.breakdownId, did, { pass, lat, lng, ...(position ? { position } : {}), ...(observedAt ? { observedAt } : {}) });
+  }
+
+  /**
+   * 2026-12-09 — THE DRIVER HANDING OVER READS THE BADGE OF THE DRIVER COME FOR THE LOADS, first (F7): who it is, to compare the face;
+   * confirmed, that driver may take the loads over. The driver's own sign-in only; a wrong code counted as at a counter.
+   */
+  @Roles('driver')
+  @Post('fleet/drivers/:did/hand-over/read')
+  @UseGuards(RateLimitGuard)
+  @RateLimit(60, 15 * 60)
+  @Header('Cache-Control', 'private, no-store')
+  readTakersBadge(@Param('did') did: string, @Body() dto: HandOverReadDto, @Actor() actor: IntrospectionResult): TakersBadgeView {
+    this.driverActs(did, actor);
+    const { badgeId, name, plate, photo, readAt, office } = this.breakdowns.readTakersBadge(did, { pass: dto.pass, confirmed: dto.confirmed });
+    return { badgeId, name, ...(plate ? { plate } : {}), ...(photo ? { photo } : {}), ...(readAt ? { readAt } : {}), ...(office ? { office: true } : {}) };
   }
 
   /** Who of the fleet could take a breakdown's loads: out in another vehicle on the road now, and the room each has. */

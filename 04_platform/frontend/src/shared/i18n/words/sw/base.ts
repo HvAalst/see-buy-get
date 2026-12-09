@@ -2,6 +2,11 @@
 // (shared/i18n/index.ts); a country's own review is laid over it, and this stays as written. Generated: edit the review, not this.
 export const words: Record<string, string> = {
   "cover.limit": "Msafirishaji anaweka bima hadi {amount} {currency} kwa kila mzigo. SeeBuyGet haiweki bima ya chochote.",
+  "shop.formerly": "zamani {name}",
+  "siteName.every30": "Jina linaweza kubadilishwa mara moja kila siku 30.",
+  "siteName.notBefore": "Jina lilibadilishwa chini ya siku 30 zilizopita. Linaweza kubadilishwa tena kuanzia {day}.",
+  "siteName.refusedTitle": "SeeBuyGet imekataa jina “{name}”",
+  "siteName.refusedDetail": "Waliandika: “{reason}” Chagua jina jingine sasa: badiliko hili halisubiri siku 30. Jina lililokataliwa haliwezi kuchaguliwa tena.",
   "cover.limitPolicy": "Msafirishaji anaweka bima hadi {amount} {currency} kwa kila mzigo ({policy}). SeeBuyGet haiweki bima ya chochote.",
   "cover.none": "Msafirishaji hana bima ya bidhaa zikiwa safarini, wala sisi hatuna. Bidhaa hizi zinasafiri bila bima isipokuwa uipange wewe mwenyewe.",
   "cover.unsaid": "Msafirishaji hajasema ana bima gani. SeeBuyGet haina bima yoyote — muulize kabla bidhaa hazijasafiri.",

@@ -77,6 +77,12 @@ export interface AgentView {
   agentId: string;
   did: string;
   shopName: string;
+  /** 2026-12-09 — the name it was known by, within 90 days of a rename (P3): customers see it beside the name, and find it by it. */
+  formerly?: string;
+  /** 2026-12-09 — from when it may take a new name again (once every 30 days); absent: now. */
+  renameFrom?: string;
+  /** 2026-12-09 — the name SeeBuyGet staff refused, and why: its next new name does not wait 30 days. */
+  nameRefused?: { name: string; reason: string; at: string };
   zone: string;
   /** 2026-11-08 — the zone its pin lies in, on its country's map in force; absent where the country keeps none yet. */
   priceZone?: { code: string; name: string; group: string; groupName: string; version: number };

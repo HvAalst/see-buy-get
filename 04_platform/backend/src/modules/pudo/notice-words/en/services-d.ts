@@ -228,6 +228,7 @@ export const EN_SERVICES_D = {
   'staffNotice.screen.risks': 'Risk register',
   'staffNotice.screen.network': 'Network staff',
   'staffNotice.screen.presence': 'Where we operate',
+  'staffNotice.screen.documents': 'Terms and notices',
   'staffNotice.line': '{screen}: {count}',
   'staffNotice.held.title': '{count, plural, one {A critical case nobody has taken} other {# critical cases nobody has taken}}',
   'staffNotice.held.body': 'Goods held under the tamper protocol, a broken cold chain, a bus nobody can account for, or a load held by an authority. Open Cases and take it: if nobody opens it within {minutes} minutes, everybody it is for is told and emailed.',

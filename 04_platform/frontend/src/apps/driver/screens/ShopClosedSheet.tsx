@@ -22,7 +22,7 @@ export interface ShopClosedTarget {
  */
 export function ShopClosedSheet({ target, actions, busy, onClose }: { target: ShopClosedTarget | null; actions: DriverActions; busy?: boolean; onClose: () => void }) {
   const t = useT();
-  const [near, setNear] = useState<{ shops: Array<{ did: string; name: string; km: number }> } | null>(null);
+  const [near, setNear] = useState<{ shops: Array<{ did: string; name: string; formerly?: string; km: number }> } | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const key = target ? `${target.kind}:${target.ref}` : null;
   useEffect(() => {
@@ -46,6 +46,7 @@ export function ShopClosedSheet({ target, actions, busy, onClose }: { target: Sh
               <button key={s.did} type="button" class="row" aria-pressed={n >= 0} onClick={() => toggle(s.did)}>
                 <span class="row__body">
                   <span class="row__t">{s.name}</span>
+                  {s.formerly ? <span class="row__s">{t('shop.formerly', { name: s.formerly })}</span> : null}
                   <span class="row__s">{t('driver.shopClosed.km', { km: s.km })}</span>
                 </span>
                 <span class="row__end">{n >= 0 ? <Pill tone="ok">{String(n + 1)}</Pill> : <Icon name="chevronRight" size={22} />}</span>

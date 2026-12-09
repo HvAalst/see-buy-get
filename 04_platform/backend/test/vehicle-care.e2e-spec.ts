@@ -9,6 +9,8 @@ import { VehicleService } from '../src/modules/pudo/vehicle.service';
 import { FleetManagerService } from '../src/modules/pudo/fleet-manager.service';
 import { VehicleCareService } from '../src/modules/pudo/vehicle-care.service';
 import { DispatchService } from '../src/modules/pudo/dispatch.service';
+import { VehicleBreakdownService } from '../src/modules/pudo/vehicle-breakdown.service';
+import { RateLimitGuard } from '../src/foundation/http/rate-limit.guard';
 import { requiredLoadKeys } from '../src/modules/pudo/heavy-cargo';
 import { AGREED } from './agreed';
 import { STICKER_ALPHABET } from '../src/modules/pudo/sticker-proof';
@@ -438,6 +440,21 @@ describe('a vehicle’s upkeep, over the wire', () => {
     const pass = session.handoverPass;
     const code = pass.split('-').pop()!;
     const takeOver = (body: Record<string, unknown>) => http().post(`/v1/sbg/fleet/drivers/${rescuer.did}/take-over`).set(bearer(rescuer.token)).send({ breakdownId: id, ...body });
+    // 2026-12-09 — THE DRIVER HANDING OVER READS THE RESCUER'S BADGE FIRST (F7): until then the take-over is refused, with no try at the code.
+    const notRead = (await takeOver({ pass: session.handoverQr, lat: -1.33, lng: 36.87 })).body;
+    expect(notRead).toMatchObject({ code: 'INVALID_STATE', params: expect.objectContaining({ reason: 'badge_not_read' }) });
+    expect(notRead.message).toBe('Baraka reads your badge first: show them “Show my badge” to scan, then take the loads over');
+    const rescuerQr = ((await http().get(`/v1/sbg/fleet/drivers/${rescuer.did}/session`).set(bearer(rescuer.token)).expect(200)).body as { handoverQr: string }).handoverQr;
+    const readIt = (body: Record<string, unknown>, token = x.token) => http().post(`/v1/sbg/fleet/drivers/${x.did}/hand-over/read`).set(bearer(token)).send(body);
+    // Who it is, to compare the face: nothing kept, nothing on a phone.
+    const who = await readIt({ pass: rescuerQr }).expect(201);
+    expect(who.body).toEqual({ badgeId: expect.any(String), name: 'Wanjiru', plate: rescuer.plate });
+    expect(String(who.headers['cache-control'])).toContain('no-store');
+    expect((await takeOver({ pass: session.handoverQr, lat: -1.33, lng: 36.87 })).body.params).toMatchObject({ reason: 'badge_not_read' });
+    // Only the driver handing over reads it, from their own sign-in.
+    await readIt({ pass: rescuerQr, confirmed: true }, rescuer.token).expect(403);
+    // Said to be them: from now, the rescuer may take the loads over.
+    expect((await readIt({ pass: rescuerQr, confirmed: true }).expect(201)).body).toMatchObject({ name: 'Wanjiru', readAt: expect.any(String) });
     // 2026-12-03 — six digits typed, where nobody knows the truck stands, are not taken: the pass's QR code is scanned.
     expect((await takeOver({ pass: code }).expect(409)).body.code).toBe('NOT_NEAR');
     expect(session.handoverQr.startsWith(`${pass}:`)).toBe(true);
@@ -498,6 +515,51 @@ describe('a vehicle’s upkeep, over the wire', () => {
     await http().post(`/v1/sbg/vehicles/${x.truckId}/breakdowns/${id}/hand-over`).set(bearer(other.office)).send({ toDriverDid: rescuer.did }).expect(403);
   });
 
+  /*
+   * 2026-12-09 — THE OFFICE MOVED THE LOADS, AND THE HAND AT THE MEETING IS READ (F7, the coordinator: "the giver reads the taker's
+   * badge when they meet, through the same door"). The driver handing over is told who comes, and the notice opens the sheet;
+   * another driver's badge is refused with both names; the read is kept on the hand-over.
+   */
+  it('the office moves the loads: the driver handing over is told and the notice opens the sheet; they read the named driver’s badge as they meet — another’s refused — and the read is kept', async () => {
+    // Every call here comes from one address: this file signs up more fleets than the email-code door lets one address ask for in
+    // fifteen minutes, so its count starts again here (as person-loads does).
+    (app.get(RateLimitGuard) as unknown as { hits: Map<string, unknown> }).hits.clear();
+    const x = await aFleetDriver();
+    const other = await aFleetDriver();
+    await http().post(`/v1/sbg/fleet/drivers/${x.did}/start-session`).set(bearer(x.token)).send({ vehicleQr: stickerOf(x.truckId), pin: PIN }).expect(201);
+    const dispatch = app.get(DispatchService);
+    const load = dispatch.registerFreight({
+      description: 'Cement, 20 bags', pickupLocation: { lat: -1.3, lng: 36.85 }, pickupLabel: 'Bamburi depot', destLabel: 'Site 10', destLocation: { lat: -1.25, lng: 36.9 },
+      weightKg: 1000, packaging: 'palletised', postedByDid: other.fleetDid, postedByName: 'Wanjiku',
+      contract: { contractId: 'ctr_meet', fleetDid: x.fleetDid, fleetName: 'Check Fleet', shipperName: 'Wanjiku Builders' }, deliverOn: new Date().toISOString().slice(0, 10), orderRef: `MEET-${digits()}`,
+    } as never);
+    dispatch.assign(load.freightId, x.did, { managerDid: x.fleetDid, name: 'Office' });
+    dispatch.pickupFreight(load.freightId, x.did, { confirmed: requiredLoadKeys(dispatch.requireFreightPublic(load.freightId)), securementPhotoId: app.get(MediaService).upload({ ownerDid: x.did, kind: 'securement', dataUrl: CONTENTS_PNG }).mediaId });
+    const id = (await http().post(`/v1/sbg/fleet/drivers/${x.did}/breakdown`).set(bearer(x.token)).send({ cause: 'engine', note: 'Head gasket' }).expect(201)).body.breakdownId as string;
+    const rescuer = await aDriverIn(x.fleetDid);
+    await http().post(`/v1/sbg/fleet/drivers/${rescuer.did}/start-session`).set(bearer(rescuer.token)).send({ vehicleQr: stickerOf(rescuer.truckId), pin: PIN }).expect(201);
+    const third = await aDriverIn(x.fleetDid);
+    await http().post(`/v1/sbg/fleet/drivers/${third.did}/start-session`).set(bearer(third.token)).send({ vehicleQr: stickerOf(third.truckId), pin: PIN }).expect(201);
+    await http().post(`/v1/sbg/vehicles/${x.truckId}/breakdowns/${id}/hand-over`).set(bearer(x.office)).send({ toDriverDid: rescuer.did }).expect(201);
+    await new Promise((r) => setTimeout(r, 50));
+    // Told who comes, and to read their badge first; the notice opens the sheet to read it, in one tap.
+    const inbox = (await http().get('/v1/sbg/notifications/inbox').set(bearer(x.token)).expect(200)).body;
+    const told = ((inbox.items ?? inbox) as Array<{ body: string; link?: string }>).find((n) => n.link === '/?go=hand-over');
+    expect(told?.body).toContain('When Wanjiru arrives, read their badge first, then hand them over.');
+    const qrOf = async (who: { did: string; token: string }) => ((await http().get(`/v1/sbg/fleet/drivers/${who.did}/session`).set(bearer(who.token)).expect(200)).body as { handoverQr: string }).handoverQr;
+    const readIt = (body: Record<string, unknown>) => http().post(`/v1/sbg/fleet/drivers/${x.did}/hand-over/read`).set(bearer(x.token)).send(body);
+    // Another driver of the fleet: refused with both names, nothing kept.
+    const wrong = (await readIt({ pass: await qrOf(third), confirmed: true }).expect(400)).body;
+    expect(wrong).toMatchObject({ code: 'INVALID_STATE', params: expect.objectContaining({ reason: 'office_named_another' }) });
+    expect(wrong.message).toBe('The office handed your loads to Wanjiru: that badge is Wanjiru’s. Hand nothing over');
+    expect(app.get(VehicleBreakdownService).of(x.truckId)[0].handovers[0].badgeReadAt).toBeUndefined();
+    // The one the office named: who it is, then "It is them" — kept on the hand-over.
+    expect((await readIt({ pass: await qrOf(rescuer) }).expect(201)).body).toMatchObject({ name: 'Wanjiru', plate: rescuer.plate, office: true });
+    const said = (await readIt({ pass: await qrOf(rescuer), confirmed: true }).expect(201)).body;
+    expect(said).toMatchObject({ office: true, readAt: expect.any(String) });
+    expect(app.get(VehicleBreakdownService).of(x.truckId)[0].handovers[0]).toMatchObject({ proof: 'office', badgeReadAt: said.readAt });
+  });
+
   it('is staff’s to read and never to change: every upkeep write refused, and the shift doors take no reading from them', async () => {
     const x = await aFleetDriver();
     const staff = bearer(operator);
@@ -523,6 +585,7 @@ describe('a vehicle’s upkeep, over the wire', () => {
       [`/v1/sbg/fleet/drivers/${x.did}/defects`, { vehicleId: x.truckId, item: 'body', note: 'dent', safe: true }],
       [`/v1/sbg/fleet/drivers/${x.did}/breakdown`, { cause: 'engine', note: 'x' }],
       [`/v1/sbg/fleet/drivers/${x.did}/take-over`, { breakdownId: 'brk_x', pass: '123456' }],
+      [`/v1/sbg/fleet/drivers/${x.did}/hand-over/read`, { pass: '123456' }],
     ];
     for (const [path, body] of writes) expect([path, (await http().post(path).set(staff).send(body)).status]).toEqual([path, 403]);
     // And nothing changed.

@@ -22,6 +22,10 @@ export interface AgentRow {
   /** 2026-11-13 — what its tools let it take (site tools), read by staff. */
   toolsView?: import('../../shared/siteTools').SiteToolsView;
   shopName?: string;
+  /** 2026-12-09 — the name it was known by, within 90 days of a rename (P3): shown "formerly …" beside the name, and found by. */
+  formerly?: string;
+  /** 2026-12-09 — the last name staff refused, and why, until it takes another (moderation). */
+  nameRefused?: { name: string; reason: string; at: string };
   zone?: string;
   status?: string;
   /** 2026-11-30 — the one word the server's row says of the shop: the list is asked by it, so the tag follows it. */
@@ -265,6 +269,10 @@ export interface HubRow {
   /** 2026-11-13 — what its tools let it take (site tools), read by staff. */
   toolsView?: import('../../shared/siteTools').SiteToolsView;
   name?: string;
+  /** 2026-12-09 — the name it was known by, within 90 days of a rename (hubs as shops): shown "formerly …", and found by. */
+  formerly?: string;
+  /** 2026-12-09 — the last name staff refused, and why, until it takes another (moderation). */
+  nameRefused?: { name: string; reason: string; at: string };
   zones?: string[];
   /** 2026-11-09 — the GS1 location number SeeBuyGet gave it; absent until given. */
   gln?: string;
@@ -307,13 +315,16 @@ export interface HubStopRow {
 
 /** 2026-12-09 — one step of a shop's or a hub's staff history: stopped, or let work again — by whom, when, why. Newest first. */
 export interface SiteStaffStep {
-  /** 2026-12-09 — `heldLong` (a hub's, w2-hub 2): the moment its stop first held a bag more than a day — the network's line, no name, no why. */
-  act: 'stopped' | 'workAgain' | 'heldLong';
+  /** 2026-12-09 — `heldLong` (a hub's, w2-hub 2): the moment its stop first held a bag more than a day — the network's line, no name, no why.
+   * `nameRefused`: staff refused its name (moderation): which name, and the name it has again. */
+  act: 'stopped' | 'workAgain' | 'heldLong' | 'nameRefused';
   at: string;
   by?: string;
   reason?: string;
   /** 2026-12-09 — a `heldLong` line's: how many bags waited because of the stop then. A count only. */
   bagsWaiting?: number;
+  name?: string;
+  previous?: string;
 }
 
 /**

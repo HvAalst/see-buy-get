@@ -346,7 +346,7 @@ export const EN_DISPATCHER_B = {
   'dispatch2.handover.office.toDriver.body': '{by} put them on {to}: {what}.{broke}',
   'dispatch2.handover.office.broke': ' {plate} broke down at {lat}, {lng}.',
   'dispatch2.handover.office.fromDriver.title': 'Your loads went to {driver}',
-  'dispatch2.handover.office.fromDriver.body': '{by} moved them from {from} to {to}: {what}. Hand them over when {driver} arrives.',
+  'dispatch2.handover.office.fromDriver.body': '{by} moved them from {from} to {to}: {what}. When {driver} arrives, read their badge first, then hand them over.',
   'dispatch2.handover.shipperBooking.title': '{line}: your goods are moving again',
   'dispatch2.handover.shipperLoad.title': 'Load {label} is moving again',
   'dispatch2.handover.shipper.body': '{carrier} moved your goods to another of its vehicles after the breakdown{collect}.',

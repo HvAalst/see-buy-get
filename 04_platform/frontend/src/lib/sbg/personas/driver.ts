@@ -201,6 +201,10 @@ export function createDriverApi(sbg: SbgClient) {
      *  2026-12-04 — dated by this phone's clock, as a bag loaded is: the position's age is judged on the same clock. */
     takeOver: (did: string, body: { breakdownId: string; pass: string; lat?: number; lng?: number; position?: HandoverFix }) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/take-over', { params: { path: { did } }, body: { ...body, observedAt: new Date().toISOString() } })),
+    /** 2026-12-09 — the driver handing over reads the badge of the driver come for the loads, first (F7): who it is, to compare
+     *  the face; `confirmed` once it is them — from then that driver may take the loads over. Never kept on the phone. */
+    readTakersBadge: (did: string, body: { pass: string; confirmed?: boolean }) =>
+      sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/hand-over/read', { params: { path: { did } }, body })),
     /** Broken down on the road: what happened, a photo, and where the phone is now when it can say. */
     reportBreakdown: (did: string, body: { cause: string; note: string; photoRef?: string; lat?: number; lng?: number; observedAt?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/breakdown', { params: { path: { did } }, body: body as never })),

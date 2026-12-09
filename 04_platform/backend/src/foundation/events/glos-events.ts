@@ -101,6 +101,8 @@ export const GlosEvent = {
     // 2026-12-09 — staff stopped a shop or a hub from taking new work, or let it work again (S3): the place told why, never who.
     SiteStopped: 'pudo.site_stopped',
     SiteWorksAgain: 'pudo.site_works_again',
+    // 2026-12-09 — staff refused a shop's or a hub's name (moderation): the place told why, never who, and asked to choose another.
+    SiteNameRefused: 'pudo.site_name_refused',
     // Round 40 — staff recorded a shop's trading licence to a new date, or sent back the one it sent with the reason: told to the shop.
     ShopLicenceChecked: 'pudo.shop_licence_checked',
     // Round 39 — a corridor or hub rated for a threat (the risk register): told to whoever works under it.

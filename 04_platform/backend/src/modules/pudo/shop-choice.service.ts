@@ -11,11 +11,14 @@ import { PersonService } from './person.service';
 import type { Parcel, ParcelStatus, Tote } from './pudo.types';
 import { ToteService } from './tote.service';
 import { refused } from './notice-words/refuse';
+import { formerlyOf } from './former-names';
 
 /** A shop near a closed one a parcel could go to instead, and how far it is from the closed one. */
 export interface ShopNear {
   did: string;
   name: string;
+  /** 2026-12-09 — the name it was known by, within 90 days of a rename (P3; former-names.ts): shown "formerly …" beside it. */
+  formerly?: string;
   km: number;
 }
 
@@ -70,7 +73,7 @@ export interface ShopChoiceForBuyer {
 /** A parcel handed to a driver loose, as the driver reads it: the shop it goes to, closed or not, and its choice if asked. */
 export interface LooseParcelForDriver {
   parcelId: string;
-  destShop?: { did: string; name: string; closed: boolean };
+  destShop?: { did: string; name: string; formerly?: string; closed: boolean };
   shopChoice?: ShopChoiceForDriver;
 }
 
@@ -333,7 +336,7 @@ export class ShopChoiceService {
     return this.parcels.onBusWith(driverBadgeId).map((p) => {
       const dest = p.destAgentDid ? this.agents.find(p.destAgentDid) : undefined;
       const choice = this.openFor(p.parcelId);
-      return { parcelId: p.parcelId, ...(dest ? { destShop: { did: dest.did, name: dest.shopName, closed: this.isClosed(dest.did) } } : {}), ...(choice ? { shopChoice: this.driverView(choice) } : {}) };
+      return { parcelId: p.parcelId, ...(dest ? { destShop: { did: dest.did, name: dest.shopName, ...formerlyOf(dest), closed: this.isClosed(dest.did) } } : {}), ...(choice ? { shopChoice: this.driverView(choice) } : {}) };
     });
   }
 
@@ -390,12 +393,12 @@ export class ShopChoiceService {
   /* -------------------------------------------------------------------------------------------- the views -- */
 
   /** The driver's own bag in their claims: where it goes, whether that shop is closed, and its choice if asked. */
-  private forBag(code: string, holder?: string): { destShop?: { did: string; name: string; closed: boolean }; shopChoice?: ShopChoiceForDriver } | undefined {
+  private forBag(code: string, holder?: string): { destShop?: { did: string; name: string; formerly?: string; closed: boolean }; shopChoice?: ShopChoiceForDriver } | undefined {
     const tote = this.totes.byCodeMaybe(code);
     const dest = tote?.destinationNodeId ? this.agents.find(tote.destinationNodeId) : undefined;
     if (!tote || !dest || !holder || tote.carriedBy !== holder) return undefined;
     const choice = this.liveChoice(code);
-    return { destShop: { did: dest.did, name: dest.shopName, closed: this.isClosed(dest.did) }, ...(choice ? { shopChoice: this.driverView(choice) } : {}) };
+    return { destShop: { did: dest.did, name: dest.shopName, ...formerlyOf(dest), closed: this.isClosed(dest.did) }, ...(choice ? { shopChoice: this.driverView(choice) } : {}) };
   }
 
   /** A buyer's parcel: the choice open for it, or where it went. */
@@ -406,13 +409,25 @@ export class ShopChoiceService {
     return done ? this.buyerView(done, parcelId) : undefined;
   }
 
+  /**
+   * 2026-12-09 — THE PICKS AS THEY ARE NOW (P3, the coordinator's follow-up): each shop's name now, and the name it was known by
+   * while its 90 days run — worked out each time they are read, never kept on the choice, so a rename after the question was
+   * asked is shown, and "formerly" goes when its 90 days do.
+   */
+  private picksNow(picks: ShopNear[], now = Date.now()): ShopNear[] {
+    return picks.map((p) => {
+      const shop = this.agents.find(p.did);
+      return { did: p.did, name: shop?.shopName ?? p.name, ...(shop ? formerlyOf(shop, now) : {}), km: p.km };
+    });
+  }
+
   private driverView(choice: ShopChoice): ShopChoiceForDriver {
     const votes = new Map<string, number>();
     for (const did of Object.values(choice.chosen)) votes.set(did, (votes.get(did) ?? 0) + 1);
     // Most chose — the earlier of the picks on a tie; nobody chose, the first.
     const leading = choice.picks.reduce((best, p) => ((votes.get(p.did) ?? 0) > (votes.get(best.did) ?? 0) ? p : best), choice.picks[0]);
     return {
-      picks: choice.picks,
+      picks: this.picksNow(choice.picks),
       leading: { did: leading.did, name: leading.name, chose: votes.get(leading.did) ?? 0 },
       answered: Object.keys(choice.chosen).length,
       of: choice.parcelIds.length,
@@ -424,7 +439,7 @@ export class ShopChoiceService {
   private buyerView(choice: ShopChoice, parcelId: string): ShopChoiceForBuyer {
     return {
       closed: choice.closed.name,
-      picks: choice.picks,
+      picks: this.picksNow(choice.picks),
       inBag: Boolean(choice.code),
       ...(choice.chosen[parcelId] ? { chosen: choice.chosen[parcelId] } : {}),
       ...(choice.settled ? { settled: { did: choice.settled.did, name: choice.settled.name } } : {}),
@@ -435,6 +450,8 @@ export class ShopChoiceService {
 
   /** Kept, and its buyers asked in the app. */
   private open(choice: ShopChoice): ShopChoice {
+    // Kept without a former name: that is worked out when the picks are read (picksNow).
+    choice.picks = choice.picks.map((p) => ({ did: p.did, name: p.name, km: p.km }));
     this.choices.set(keyOf(choice), choice);
     this.askBuyers(choice);
     return choice;
@@ -446,7 +463,7 @@ export class ShopChoiceService {
       .shopsWithRoom(dest, now, NEAR_SHOWN * 2)
       .filter((s) => this.parcels.shelfTakes(s.did, parcelIds))
       .slice(0, NEAR_SHOWN)
-      .map((s) => ({ did: s.did, name: s.shopName, km: s.km }));
+      .map((s) => ({ did: s.did, name: s.shopName, ...(s.formerly ? { formerly: s.formerly } : {}), km: s.km }));
   }
 
   /** The driver's pick, checked: one to three of the shops near; an open shop passed over only where found shut. */

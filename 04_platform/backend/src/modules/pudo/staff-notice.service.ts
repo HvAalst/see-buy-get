@@ -53,6 +53,8 @@ import {
 } from './staff-notice.types';
 import { SupportService } from './support.service';
 import { UnclaimedService } from './unclaimed.service';
+import { DocumentsService } from '../../foundation/documents/documents.service';
+import { CountryTermsService } from './country-terms.service';
 
 /** A member of staff the sweep may tell: who they are, the roles and countries that decide what is theirs, their address. */
 export interface StaffPerson {
@@ -86,6 +88,7 @@ const SCREEN_WORDS: Record<NoticeScreen, NoticeKey> = {
   risks: 'staffNotice.screen.risks',
   network: 'staffNotice.screen.network',
   presence: 'staffNotice.screen.presence',
+  documents: 'staffNotice.screen.documents',
 };
 
 /** What an urgent notice is called, by its group. */
@@ -209,6 +212,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     @Optional() corridors?: CorridorService,
     @Optional() presence?: PresenceService,
     @Optional() renewedIds?: RenewedIdService,
+    @Optional() documents?: DocumentsService,
+    @Optional() countryTerms?: CountryTermsService,
   ) {
     const reads: NoticeReads = {
       cases,
@@ -260,6 +265,10 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
         : undefined,
       staff,
       presence,
+      // 2026-12-09 — new versions of the Terms waiting for a second person (C2); not one a company not yet switched on holds.
+      documents: documents
+        ? { waitingForSecond: () => documents.waitingForSecond().filter(({ version }) => !countryTerms?.heldFor(version)).map(({ version, writer }) => ({ versionId: version.versionId, ...(version.country ? { country: version.country } : {}), writer })) }
+        : undefined,
     };
     this.reads = reads;
   }
@@ -288,7 +297,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
   waiting(now: number = Date.now()): WaitingItem[] {
     const out: WaitingItem[] = [];
     for (const source of (this.sources ??= staffNoticeSources(this.reads))) {
-      const area = STAFF_AREAS[source.route];
+      // 2026-12-09 — whose to decide: the door it is decided at, where the source names one (C2), else its list's.
+      const area = STAFF_AREAS[source.decidedAt ?? source.route];
       // A list no member of staff may open tells nobody (staff-notice.sources.spec.ts keeps every source on a staff door).
       if (!area || area === 'none') continue;
       let rows: SourceRow[];
@@ -298,7 +308,9 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
         this.logger.warn(`staff notices could not read ${source.key}: ${(err as Error).message}`);
         continue;
       }
-      const rule = rowRuleOf(source);
+      // Decided at a door not split by country: for those who work in every country only, whatever country its row is of.
+      const decided = source.decidedAt ? countrySourceOf(source.decidedAt) : undefined;
+      const rule = decided && 'every' in decided ? null : rowRuleOf(source);
       for (const row of rows) {
         out.push({ id: row.id, group: row.group ?? source.group, screen: source.screen, area, countries: this.countriesOf(rule, row), ...(row.notFor?.length ? { notFor: row.notFor } : {}), ...(row.hub ? { hub: row.hub } : {}), ...(row.count !== undefined ? { count: row.count } : {}), ...(row.since ? { since: row.since } : {}) });
       }

@@ -24,6 +24,7 @@ import { floorHandOf, transferShown } from './hub-floor-shown';
 import type { Agent, Mdp } from './pudo.types';
 import { NearSetting } from './fleet.types';
 import { rowMatches } from './list-page.interceptor';
+import { formerlyOf, renameStanding, shopNameMatches } from './former-names';
 import { ConsignmentNoteService } from './consignment-note.service';
 import { DepartureNoteService } from './departure-note.service';
 import { NoteArchiveService } from './note-archive.service';
@@ -216,7 +217,7 @@ import { AcceptParcelDto, BookFreightDto, OpenConsignmentDto, ConsignmentDeposit
   CompanyDeclarationDto,
   CompanyDocumentDto,
   DocumentDecisionDto,
-  StoreAccountDto, BorderRuleDto, BagBaysDto, CollectionPointDto, OpenDockBagDto, DockAnotherWayDto, ShopChoiceAskDto, DeclineOfferDto, SuggestVehicleDto, CarrierPlaceDto, ReservationAnswerDto, SendDriverCoverDto, RecordDriverCoverDto, DeclareAreaDto, DeclareLegDto, DeclineReturnDto, DerivedLegDto, NudgeMinEarnDto, PayoutFailureDto, PayoutSettleDto, PayoutStaffDto, SnoozeDto, SuggestNearbyDto, TakeOnAheadDto, DisputeDto, DriverDto, DriverKycDecisionDto, DriverKycDto, IdPhotoDto, IdPhotoDecisionDto, BadgePhotoDto, BadgePhotoDecisionDto, BadgePhotoReasonDto, FleetStopDto, FleetWorkAgainDto, DriveAgainDto, RenewedIdDto, DriverPayoutDto, DropBagDto, EntityAdminDto, EntityAdminLoginDto, StaffLoginDto, TwoStepCodeDto, StaffProposalDeclineDto, StaffWelcomeCheckDto, StaffWelcomeDto, EntityAdminPasswordDto, EntityFeeDto, EntityInsuranceDto, CarrierPapersDto, SealRulesDto, RunPayDto, VehicleLoadSpaceDto, VehicleEquipmentDto, SiteToolsDto, HubPriceDto, HubBayDto, HubFeeCeilingDto, HubBagUnitsMaxDto, HubFeeDecisionDto, CustodyCapsDto, ImportZoneAreasDto, ZoneGroupsDto, ZoneChangeDto, CatchmentAssignDto, ZoneMergeDto, ZoneMoveDto, ZonePublishDto, PriceCardSettingsDto, PricingModeDto, PriceCardStartDto, PriceCardTermsDto, PriceCardRefDto, PriceCardApproveDto, StaffProposalDto, StaffRolesDto, StaffCountriesDto, CarrierPapersRecordDto, SendCarrierPaperDto, RefuseCarrierPaperDto, CancelBookingDto, SwapVehicleDto, BookDepartureDto, AddOwnLoadDto, DeliverDepartureDto, SecureDepartureDto, OpenBookingClaimDto, AnswerBookingClaimDto, DeclareDepartureDto, DepartureStatusDto, AssignDepartureDriverDto, WaitingStopDto, WaiveWaitingDto, EntityAmountsDto, EntityRatesDto, EntityTaxDto, EntityTopUpFeeDto, InterestDto, OpenBagDto, SealBagDto, FillToteDto, HandoverDto, HandoverManifestDto, ReadBadgeDto, CheckBadgeIdDto, InboundOrderDto, IntakeDto, CancelParcelDto, ForgotDto, KycDecisionDto, LoadBagDto, LocateDto, LoginDto, ConfirmLinkDto, TakeHandOverDto, TakeCarryDto, PairChallengeDto, ManagerKycDecisionDto, ManagerKycDto, ManagerLoginDto, ManagerSessionDto, ManagerChoicesDto, DriverSessionDto, FleetOfferDto, FleetOfferView, DriverOfferView, RemoveDriverDto, RideAloneDto, OwnVehicleDto, VehiclePlateDto, PlateCorrectedView, VehicleStickerView, BagStickerView, FleetMoveView, FleetLeaveView, ChangePasswordDto, RotateSecretDto, PhoneRequestDto, PhoneVerifyDto, ReceiveBagDto, ResetDto, SignupDto, PickupDto, PlanJourneyDto, RateDto, RateDriverDto, ReissueReleaseDto, RegisterAgentDto, RegisterDriverDto, RegisterFleetManagerDto, RegisterFreightDto, RegisterMdpDto, RegisterVehicleDto, RegisterVendorDto, ResolveDisputeDto, SetHoursDto, SetLocationDto, SetPriceDto, SetFxRateDto, IssueApiKeyDto, ShelfDto, ShopfrontDto, ShelveDto, SortParcelDto, StartSessionDto, EndSessionDto, SubmitKycDto, SuggestRouteDto, SurgeRuleDto, TopUpDto, UpdateVendorDto, VendorLoginDto, VehicleDocsDto, VoidDto, FreightActionDto, CancelFreightDto, LoadArrivedDto, LoadReceiverEmailDto, FreightDeliveryFailedDto, DecideRefusalDto, AnswerNotPaidDto, OpenFreightClaimDto, FreightBoardQueryDto, MarketQueryDto, MarketSeriesQueryDto, LaneCarriersQueryDto, DeclareSiteDto, SiteGlnDto, OurGs1StatusView, BagTagView, BagTagsView, SiteLoadingDto, SitesQueryDto, ProposeFreightDto, WithdrawProposalDto, RecordTempDto, VendorOrdersQueryDto, VendorLedgerQueryDto, AgentParcelsQueryDto, AgentLedgerQueryDto, DriverJobsQueryDto, FleetEarningsQueryDto, WriteOffParcelDto, ReportConstraintDto, RefuteConstraintDto, ConfirmConstraintDto, ClearConstraintDto, ConstraintsNearQueryDto, ConstraintsRouteQueryDto, RenewLicenceDto, SendLicenceRenewalDto, RefuseLicenceRenewalDto, ShopLicenceRenewalDto, ShopLicenceRecordDto, FleetDispatchQueryDto, FleetAssignDto, RateFreightDto, FreightInstructionsDto, HandBackDto, NoteArchiveQueryDto, VerifyNoteDto, ConnectDestinationDto, AccountDeviceDto, AccountDevicePhoneDto, AccountDeviceAgainDto, TruecallerStartDto, StoreReplyDto, TakeRoadLoadDto, FiscalCodesDto, TelematicsProviderDto, ListQueryDto } from './pudo.dto';
+  StoreAccountDto, BorderRuleDto, BagBaysDto, CollectionPointDto, OpenDockBagDto, DockAnotherWayDto, ShopChoiceAskDto, DeclineOfferDto, SuggestVehicleDto, CarrierPlaceDto, ReservationAnswerDto, SendDriverCoverDto, RecordDriverCoverDto, DeclareAreaDto, DeclareLegDto, DeclineReturnDto, DerivedLegDto, NudgeMinEarnDto, PayoutFailureDto, PayoutSettleDto, PayoutStaffDto, SnoozeDto, SuggestNearbyDto, TakeOnAheadDto, DisputeDto, DriverDto, DriverKycDecisionDto, DriverKycDto, IdPhotoDto, IdPhotoDecisionDto, BadgePhotoDto, BadgePhotoDecisionDto, BadgePhotoReasonDto, FleetStopDto, FleetWorkAgainDto, DriveAgainDto, RenewedIdDto, DriverPayoutDto, DropBagDto, EntityAdminDto, EntityAdminLoginDto, StaffLoginDto, TwoStepCodeDto, StaffProposalDeclineDto, StaffWelcomeCheckDto, StaffWelcomeDto, EntityAdminPasswordDto, EntityFeeDto, EntityInsuranceDto, CarrierPapersDto, SealRulesDto, RunPayDto, VehicleLoadSpaceDto, VehicleEquipmentDto, SiteToolsDto, HubPriceDto, HubBayDto, HubFeeCeilingDto, HubBagUnitsMaxDto, HubFeeDecisionDto, CustodyCapsDto, ImportZoneAreasDto, ZoneGroupsDto, ZoneChangeDto, CatchmentAssignDto, ZoneMergeDto, ZoneMoveDto, ZonePublishDto, PriceCardSettingsDto, PricingModeDto, PriceCardStartDto, PriceCardTermsDto, PriceCardRefDto, PriceCardApproveDto, StaffProposalDto, StaffRolesDto, StaffCountriesDto, CarrierPapersRecordDto, SendCarrierPaperDto, RefuseCarrierPaperDto, CancelBookingDto, SwapVehicleDto, BookDepartureDto, AddOwnLoadDto, DeliverDepartureDto, SecureDepartureDto, OpenBookingClaimDto, AnswerBookingClaimDto, DeclareDepartureDto, DepartureStatusDto, AssignDepartureDriverDto, WaitingStopDto, WaiveWaitingDto, EntityAmountsDto, EntityRatesDto, EntityTaxDto, EntityTopUpFeeDto, InterestDto, OpenBagDto, SealBagDto, FillToteDto, HandoverDto, HandoverManifestDto, ReadBadgeDto, CheckBadgeIdDto, InboundOrderDto, IntakeDto, CancelParcelDto, ForgotDto, KycDecisionDto, LoadBagDto, LocateDto, LoginDto, ConfirmLinkDto, TakeHandOverDto, TakeCarryDto, PairChallengeDto, ManagerKycDecisionDto, ManagerKycDto, ManagerLoginDto, ManagerSessionDto, ManagerChoicesDto, DriverSessionDto, FleetOfferDto, FleetOfferView, DriverOfferView, RemoveDriverDto, RideAloneDto, OwnVehicleDto, VehiclePlateDto, PlateCorrectedView, VehicleStickerView, BagStickerView, FleetMoveView, FleetLeaveView, ChangePasswordDto, RotateSecretDto, PhoneRequestDto, PhoneVerifyDto, ReceiveBagDto, ResetDto, SignupDto, PickupDto, PlanJourneyDto, RateDto, RateDriverDto, ReissueReleaseDto, RegisterAgentDto, RegisterDriverDto, RegisterFleetManagerDto, RegisterFreightDto, RegisterMdpDto, RegisterVehicleDto, RegisterVendorDto, ResolveDisputeDto, SetHoursDto, SetLocationDto, SetPriceDto, SetFxRateDto, IssueApiKeyDto, ShelfDto, ShopfrontDto, RenameShopDto, RenameHubDto, ShelveDto, SortParcelDto, StartSessionDto, EndSessionDto, SubmitKycDto, SuggestRouteDto, SurgeRuleDto, TopUpDto, UpdateVendorDto, VendorLoginDto, VehicleDocsDto, VoidDto, FreightActionDto, CancelFreightDto, LoadArrivedDto, LoadReceiverEmailDto, FreightDeliveryFailedDto, DecideRefusalDto, AnswerNotPaidDto, OpenFreightClaimDto, FreightBoardQueryDto, MarketQueryDto, MarketSeriesQueryDto, LaneCarriersQueryDto, DeclareSiteDto, SiteGlnDto, OurGs1StatusView, BagTagView, BagTagsView, SiteLoadingDto, SitesQueryDto, ProposeFreightDto, WithdrawProposalDto, RecordTempDto, VendorOrdersQueryDto, VendorLedgerQueryDto, AgentParcelsQueryDto, AgentLedgerQueryDto, DriverJobsQueryDto, FleetEarningsQueryDto, WriteOffParcelDto, ReportConstraintDto, RefuteConstraintDto, ConfirmConstraintDto, ClearConstraintDto, ConstraintsNearQueryDto, ConstraintsRouteQueryDto, RenewLicenceDto, SendLicenceRenewalDto, RefuseLicenceRenewalDto, ShopLicenceRenewalDto, ShopLicenceRecordDto, FleetDispatchQueryDto, FleetAssignDto, RateFreightDto, FreightInstructionsDto, HandBackDto, NoteArchiveQueryDto, VerifyNoteDto, ConnectDestinationDto, AccountDeviceDto, AccountDevicePhoneDto, AccountDeviceAgainDto, TruecallerStartDto, StoreReplyDto, TakeRoadLoadDto, FiscalCodesDto, TelematicsProviderDto, ListQueryDto } from './pudo.dto';
 import { UnclaimedService } from './unclaimed.service';
 import { MerchantRatingService } from './merchant-rating.service';
 import { classifySize, measuredFactor, NETWORK_CURRENCY, NETWORK_JURISDICTION, SIZE_WEIGHT_KG } from './pudo.config';
@@ -245,7 +246,7 @@ import { phoneAtHandover } from './handover-position';
 import { AddressSearchService, GEOCODER, Geocoder } from './geocoder';
 import { CounterLogInterceptor } from './shop-staff.controller';
 import { AtTheCounter, staffKeyOf } from '../../foundation/auth/at-the-counter';
-import { UPLOAD_LIMITS } from '../../foundation/media/upload-limits';
+import { badgePicture } from './badge-picture';
 import { PilotService } from './pilot.service';
 import { BadgeHolderView, BadgeIdCheckView, BadgePhotoShownView, CustodyCapView, HandoverManifest, HubBaysView, HubMovesView, HubSortTable, Parcel, SiteToolsView, type Tote } from './pudo.types';
 import { stickerParts, type StickerProofInput } from './sticker-proof';
@@ -4070,6 +4071,31 @@ export class SbgController {
   }
 
   /**
+   * 2026-12-09 — THE SHOP TAKES A NEW NAME (P3; settled by common practice: a renamed business is listed "formerly …" for a
+   * while). Its own word from its own sign-in, as its hours and its pin: staff are refused before anything else. Its former name
+   * still finds it for 90 days, wherever a shop is looked for by name, shown beside the new one (former-names.ts).
+   */
+  @Roles('agent', 'operator')
+  @Post('agents/:did/name')
+  renameShop(@Param('did') did: string, @Body() dto: RenameShopDto, @Actor() actor: IntrospectionResult) {
+    this.assertShopSetsItsOwn(did, actor);
+    const renamed = this.agents.rename(did, dto.shopName);
+    return { ...this.shopFor(renamed, actor), ...formerlyOf(renamed), ...renameStanding(renamed) };
+  }
+
+  /**
+   * 2026-12-09 — STAFF REFUSE A SHOP'S NAME (moderation; the coordinator, settled by common practice): with why, by their own
+   * sign-in — never a name typed for the shop (S2). Back to its previous name at once; told why, never who; asked to choose
+   * another, which does not wait 30 days. Who and why: its staff history. Staff who vet places.
+   */
+  @Roles('operator')
+  @Post('agents/:did/name/refuse')
+  refuseShopName(@Param('did') did: string, @Body() dto: FleetStopDto, @Actor() actor: IntrospectionResult): { did: string; shopName: string; nameRefused?: Agent['nameRefused'] } {
+    const a = this.agents.refuseName(did, dto.reason, namedStaff(actor, dto.by, said('refuse.siteStop.namedStaff')));
+    return { did, shopName: a.shopName, nameRefused: a.nameRefused };
+  }
+
+  /**
    * What this shop should be bagging: its waiting parcels grouped by NEXT HOP, plus the bags it already
    * has open. Several bags at once is the normal case — direct-to-Addis alongside one for the local hub.
    */
@@ -4132,7 +4158,8 @@ export class SbgController {
     // staff made it is read from its staff history on the full rows only.
     // And whether we hold a float for it at all (`noFloat`, said only where we hold none): which company it stands under, read off
     // the record and the country — no book is read — so the payment pick can say "no float here" before a payment is applied.
-    if (view === 'light') return this.agents.list().map((a) => ({ did: a.did, shopName: a.shopName, zone: a.zone, country: this.agents.countryOf(a), location: a.location, locatedBy: locatedByOf(a), status: a.status, lastPingAt: a.lastPingAt, ...(this.agents.entityIdOrNone(a) ? {} : { noFloat: true }), ...(a.stoppedByStaff ? { stoppedByStaff: { reason: a.stoppedByStaff.reason, at: a.stoppedByStaff.at } } : {}) }));
+    // 2026-12-09 — and the name it was known by within 90 days of a rename (P3; former-names.ts): a pick by name finds it by that too.
+    if (view === 'light') return this.agents.list().map((a) => ({ did: a.did, shopName: a.shopName, ...formerlyOf(a), zone: a.zone, country: this.agents.countryOf(a), location: a.location, locatedBy: locatedByOf(a), status: a.status, lastPingAt: a.lastPingAt, ...(this.agents.entityIdOrNone(a) ? {} : { noFloat: true }), ...(a.stoppedByStaff ? { stoppedByStaff: { reason: a.stoppedByStaff.reason, at: a.stoppedByStaff.at } } : {}) }));
     // Beside each float, what one parcel costs at that shop's own company and the money both are in: a float is thin
     // or not against THAT, and a console that measured every shop against one figure of its own could not say.
     // 2026-11-13 — and what its tools let it take, read by staff and changed by nobody but the shop (site-tools.ts).
@@ -4143,7 +4170,7 @@ export class SbgController {
       const money = { balance: this.agents.balance(a.did), ...this.shopMoney(a.did) };
       // 2026-12-09 — and, where staff stopped it, the stop with who did it (S3): staff's list only, from its staff history.
       const stopped = this.agents.stopOf(a.did);
-      return { ...a, locatedBy: locatedByOf(a), ...money, state: shopStateOf({ status: a.status, lastPingAt: a.lastPingAt, ...money }, now), rating: this.ratings.agentRating(a.did), freeSlots: this.shelf.available(a.did), capacity: this.shelf.capacity(a.did), ...this.glnOf('shop', a.did), toolsView: this.agents.toolsOf(a), ...(stopped ? { stoppedByStaff: stopped } : {}) };
+      return { ...a, locatedBy: locatedByOf(a), ...money, state: shopStateOf({ status: a.status, lastPingAt: a.lastPingAt, ...money }, now), rating: this.ratings.agentRating(a.did), freeSlots: this.shelf.available(a.did), capacity: this.shelf.capacity(a.did), ...this.glnOf('shop', a.did), toolsView: this.agents.toolsOf(a), ...(stopped ? { stoppedByStaff: stopped } : {}), ...formerlyOf(a, now) };
     });
     return isShopState(state) ? rows.filter((r) => r.state === state) : rows;
   }
@@ -4160,7 +4187,8 @@ export class SbgController {
     // 2026-12-08 — the shop's own record without a name of SeeBuyGet staff (shopFor; the staff-names sweep).
     // 2026-12-09 (w2-shop) — and what it has still to set itself, with the least its hours and shelf are held to: the home screen
     // lists them before its papers could be refused for them (shop-set-up.ts, the same rule submitKyc keeps).
-    return { ...this.shopFor(a, actor), locatedBy: locatedByOf(a), setUpLeft: setUpLeftOf(a), setUpLeast: SET_UP_LEAST, balance: this.agents.balance(did), ...this.shopMoney(did), rating: this.ratings.agentRating(did), licenceStanding: this.agents.licenceStandingOf(did), ...(priceZone ? { priceZone } : {}), ...this.glnOf('shop', did) };
+    // 2026-12-09 — and the name it was known by, within 90 days of a rename (P3): the shop sees what its customers see beside its name.
+    return { ...this.shopFor(a, actor), locatedBy: locatedByOf(a), setUpLeft: setUpLeftOf(a), setUpLeast: SET_UP_LEAST, balance: this.agents.balance(did), ...this.shopMoney(did), rating: this.ratings.agentRating(did), licenceStanding: this.agents.licenceStandingOf(did), ...(priceZone ? { priceZone } : {}), ...this.glnOf('shop', did), ...formerlyOf(a), ...renameStanding(a) };
   }
 
   /** 2026-11-09 — the GLN SeeBuyGet gave one of its places, where it has one: `{ gln }` or nothing. */
@@ -4729,17 +4757,8 @@ export class SbgController {
    * caller (MediaService.viewableBy is not widened for counters).
    */
   private badgePictureOf(driverDid: string): string | undefined {
-    const ref = this.drivers.get(driverDid).portrait?.photoRef;
-    const media = ref ? this.media.get(ref) : undefined;
-    if (!ref || !media || media.status !== 'active' || !media.contentType.startsWith('image/')) return undefined;
-    const variant = media.hasThumb ? 'thumb' : media.size <= UPLOAD_LIMITS.photoThumb ? 'full' : undefined;
-    if (!variant) return undefined;
-    try {
-      const { bytes, contentType } = this.media.blob(ref, variant);
-      return `data:${contentType};base64,${bytes.toString('base64')}`;
-    } catch {
-      return undefined;
-    }
+    // 2026-12-09 — one reading of it, for the driver handing loads over at a broken-down vehicle too (badge-picture.ts, F7).
+    return badgePicture(this.drivers, this.media, driverDid);
   }
 
   /**
@@ -5770,6 +5789,28 @@ export class SbgController {
     return this.shopFor(this.agents.setPrice(did, dto.price), actor);
   }
 
+  /**
+   * 2026-12-09 — THE HUB TAKES A NEW NAME (the coordinator: hubs as shops). Its owner's word from its own sign-in — not its people
+   * on the floor, not staff. Its former name finds it for 90 days, "formerly …" beside the new one; once every 30 days. Its counter
+   * shop takes the same name.
+   */
+  @Roles('mdp', 'operator')
+  @Post('mdps/:id/name')
+  renameHub(@Param('id') id: string, @Body() dto: RenameHubDto, @Actor() actor: IntrospectionResult) {
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.rename.hubChoosesItsName'));
+    this.assertMdpActs(id, actor);
+    const hub = this.mdps.rename(id, dto.name);
+    return { ...this.hubFor(hub, actor), ...formerlyOf(hub), ...renameStanding(hub) };
+  }
+
+  /** 2026-12-09 — STAFF REFUSE A HUB'S NAME (moderation): as a shop's — back to its previous name, its counter with it; told why. */
+  @Roles('operator')
+  @Post('mdps/:id/name/refuse')
+  refuseHubName(@Param('id') id: string, @Body() dto: FleetStopDto, @Actor() actor: IntrospectionResult): { mdpId: string; name: string; nameRefused?: Mdp['nameRefused'] } {
+    const hub = this.mdps.refuseName(id, dto.reason, namedStaff(actor, dto.by, said('refuse.siteStop.namedStaff')));
+    return { mdpId: id, name: hub.name, nameRefused: hub.nameRefused };
+  }
+
   /** A hub sets its own sort fee — what it is paid for each parcel it sorts: its own word, never staff's. */
   @Roles('mdp', 'operator')
   @Patch('mdps/:id/pricing')
@@ -6150,6 +6191,8 @@ export class SbgController {
     return {
       did: a.did,
       shopName: a.shopName,
+      // 2026-12-09 — the name it was known by, within 90 days of a rename (P3): shown "formerly …" beside the name, and found by.
+      ...formerlyOf(a),
       zone: a.zone,
       // Which country the shop stands in — already implied by its pin, and needed explicitly so a sign-up
       // can suggest the areas of the country somebody is joining rather than every area on the network.
@@ -6927,7 +6970,7 @@ export class SbgController {
   listMdps(@Actor() actor: IntrospectionResult, @Query('view') view?: string, @Query('state') state?: string, @Query('mdpId') mdpId?: string) {
     // 2026-11-30 — THE LIGHT LIST, for staff: what a pick of zones needs of EVERY hub. The floor, the bags, the fees and
     // the tools are for the rows of a page (asked with q, limit and offset).
-    if (actor?.role === 'operator' && view === 'light') return this.mdps.list().map((m) => ({ mdpId: m.mdpId, did: m.did, name: m.name, country: this.mdps.countryOf(m), zones: m.zones }));
+    if (actor?.role === 'operator' && view === 'light') return this.mdps.list().map((m) => ({ mdpId: m.mdpId, did: m.did, name: m.name, ...formerlyOf(m), country: this.mdps.countryOf(m), zones: m.zones }));
     // The number to ring, the company a hub contracts with and how many bags stand there went to any sign-in that asked.
     // A hub not yet approved is shown to itself and to staff, and to nobody else: it works for nobody yet.
     // 2026-11-30 — staff may ask for the hubs in ONE state (hub-state.ts); a state nobody knows asks nothing, and anybody
@@ -6955,9 +6998,10 @@ export class SbgController {
         const stopped = actor?.role === 'operator' ? this.mdps.stopOf(m.mdpId) : undefined;
         const bags = actor?.role === 'operator' ? { bags: { filling: here.filter((b) => b.status === 'filling'), free: here.filter((b) => b.status === 'free').length }, state: hubStateOf(this.mdps.isDown(m, now), space), wallScreens: this.wallScreens?.countOf(m.did) ?? 0, ...(stopped ? { stoppedByStaff: stopped } : {}) } : {};
         // 2026-12-08 — the hub's own row without a name of SeeBuyGet staff (hubFor; the staff-names sweep).
-        return { ...this.hubFor(m, actor), currency, totes: here.length, ...bags, space, ...(priceZone ? { priceZone } : {}), ...this.glnOf('hub', m.mdpId), passOnFee: this.mdps.passOnFeeOf(m), feeCeiling: this.mdps.feeCeilingOf(m), toolsView: this.mdps.toolsOf(m), level: this.mdps.levelOf(m.mdpId) };
+        // 2026-12-09 — and the name it was known by within 90 days of a rename, and when it may rename again (hubs as shops).
+        return { ...this.hubFor(m, actor), ...formerlyOf(m, now), ...renameStanding(m, now), currency, totes: here.length, ...bags, space, ...(priceZone ? { priceZone } : {}), ...this.glnOf('hub', m.mdpId), passOnFee: this.mdps.passOnFeeOf(m), feeCeiling: this.mdps.feeCeilingOf(m), toolsView: this.mdps.toolsOf(m), level: this.mdps.levelOf(m.mdpId) };
       }
-      return { mdpId: m.mdpId, did: m.did, name: m.name, country: m.country, zones: m.zones, location: m.location, address: m.address, pricePerParcel: m.pricePerParcel, currency, ...this.glnOf('hub', m.mdpId) };
+      return { mdpId: m.mdpId, did: m.did, name: m.name, ...formerlyOf(m, now), country: m.country, zones: m.zones, location: m.location, address: m.address, pricePerParcel: m.pricePerParcel, currency, ...this.glnOf('hub', m.mdpId) };
     });
     return inState ? rows.filter((r) => (r as { state?: string }).state === inState) : rows;
   }
@@ -9284,12 +9328,13 @@ export class SbgController {
     const rows: CounterFoundRow[] = [
       ...this.agents
         .list()
-        .filter((a) => rowMatches({ name: a.shopName }, typed))
-        .map((a) => ({ did: a.did, name: a.shopName, kind: 'shop' as const, country: this.agents.countryOf(a), ...kept(a.did) })),
+        // 2026-12-09 — and by a former name within 90 days of a rename, the current name shown first (P3; former-names.ts).
+        .filter((a) => shopNameMatches(a, typed))
+        .map((a) => ({ did: a.did, name: a.shopName, ...formerlyOf(a), kind: 'shop' as const, country: this.agents.countryOf(a), ...kept(a.did) })),
       ...this.mdps
         .list()
-        .filter((m) => rowMatches({ name: m.name }, typed))
-        .map((m) => ({ did: m.did, name: m.name, kind: 'hub' as const, country: this.mdps.countryOf(m), ...kept(m.did) })),
+        .filter((m) => shopNameMatches(m, typed))
+        .map((m) => ({ did: m.did, name: m.name, ...formerlyOf(m), kind: 'hub' as const, country: this.mdps.countryOf(m), ...kept(m.did) })),
     ];
     // What is kept first, the latest first; then by name.
     return { items: rows.sort((a, b) => (b.lastAt ?? '').localeCompare(a.lastAt ?? '') || a.name.localeCompare(b.name)) };

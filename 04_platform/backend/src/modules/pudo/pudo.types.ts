@@ -11,6 +11,7 @@ import { BorderCrossing, UnionPassage } from './country';
 import type { RoadRouteRef } from './border-routes.types';
 import { UnitHold } from './tamper.types';
 import { ApiHideProperty } from '@nestjs/swagger';
+import type { FormerName, NameRefused } from './former-names';
 import type { Said } from './notice-words/say';
 import { SiteStop } from './site-stop';
 
@@ -89,6 +90,16 @@ export class Agent {
   /** 2026-11-13 — the mobile's fingerprint (never the number): whether this account is on its country's test list. */
   phoneHash?: string;
   shopName: string;
+  /**
+   * 2026-12-09 — THE NAMES IT WAS KNOWN BY (P3; former-names.ts), the latest first, the last ten: a former name still finds the
+   * shop for 90 days after it was left, and lists show it as "formerly …" beside the current name. Absent: never renamed.
+   */
+  formerNames?: FormerName[];
+  /**
+   * 2026-12-09 — THE NAME SEEBUYGET STAFF REFUSED (moderation; former-names.ts): which, why (the shop reads it), when — never who.
+   * Its next rename does not wait 30 days, and may not be this name; let go once it renames.
+   */
+  nameRefused?: NameRefused;
   /**
    * THE NATIONAL ID IT REGISTERED WITH WENT TO SOMEBODY ELSE, by a decision of two members of staff
    * (id-dispute.service.ts). Nothing new is taken in at the counter until an ID of the shopkeeper's own is on
@@ -629,6 +640,13 @@ export class Mdp {
   /** Real GLOS DID (S2). The mdpId stays the domain key; the DID is what an actor token binds to. */
   did: string;
   name: string;
+  /**
+   * 2026-12-09 — THE NAMES IT WAS KNOWN BY, the latest first, the last ten (former-names.ts): found by for 90 days, shown
+   * "formerly …" beside its name. Its counter shop follows its name (AgentService.counterFollowsHub).
+   */
+  formerNames?: FormerName[];
+  /** 2026-12-09 — the name SeeBuyGet staff refused (moderation): which, why, when — never who. Its next rename does not wait. */
+  nameRefused?: NameRefused;
   /** The country this hub stands in — same fact as a shop's, and it matters more here: a hub is where a
    *  cross-border journey changes hands, so the leg into it is the one that clears customs. Absent on
    *  pre-slice records; read it through MdpService.countryOf. */

@@ -21,6 +21,7 @@ import { useConnectivity } from '../../../shared/connectivity';
 import { DeclarationCard } from '../../../shared/DeclarationCard';
 import type { SbgClient } from '../../../lib/sbg';
 import { ComingInCard } from './ComingInCard';
+import { SiteNameSheet } from '../../../shared/SiteNameSheet';
 
 export interface HomeScreenProps {
   state: AgentState;
@@ -30,6 +31,9 @@ export interface HomeScreenProps {
   /** 2026-12-05 — "People at the counter" asked for by its notice (`?go=people`), and when: opened once, then let go. */
   peopleAsk?: number | null;
   onPeopleShown?: () => void;
+  /** 2026-12-09 — its name, asked for by the notice that SeeBuyGet refused a name (`?go=name`): opened once, then let go. */
+  nameAsk?: number | null;
+  onNameShown?: () => void;
 }
 
 /** The counter jobs, in field-frequency order. Each is one row — one task per screen. */
@@ -60,7 +64,7 @@ const DAYS: Array<{ key: Weekday; labelKey: MessageKey }> = [
   { key: 'sat', labelKey: 'agent.hours.day.sat' },
 ];
 
-type SheetKind = 'topup' | 'price' | 'close' | 'photo' | 'location' | 'hours' | 'people' | 'tools' | null;
+type SheetKind = 'topup' | 'price' | 'close' | 'photo' | 'location' | 'hours' | 'name' | 'people' | 'tools' | null;
 
 /**
  * The PUDO's operational cockpit (My shop). Action-first: shop identity + status at the top, the wallet the
@@ -68,7 +72,7 @@ type SheetKind = 'topup' | 'price' | 'close' | 'photo' | 'location' | 'hours' | 
  * each edited in its own slide-up sheet. Backed entirely by what the shop already exposes; the heavier
  * dashboard sections (staff, payouts, forecasts) are deliberately out of scope.
  */
-export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown }: HomeScreenProps) {
+export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, nameAsk, onNameShown }: HomeScreenProps) {
   const t = useT();
   const [sheet, setSheet] = useState<SheetKind>(null);
   const agent = state.agent;
@@ -88,6 +92,14 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown }: Ho
     onPeopleShown?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [peopleAsk]);
+
+  // 2026-12-09 — SeeBuyGet refused the shop's name: its notice opens the name here, in one tap, to choose another. The owner's.
+  useEffect(() => {
+    if (nameAsk == null) return;
+    if (!staff) setSheet('name');
+    onNameShown?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nameAsk]);
 
   // Refresh the shelf occupancy each time the cockpit is shown (Home re-mounts on navigation), so a bag just
   // received or a pickup just handed over shows the new free-slot count — not a stale first-mount snapshot.
@@ -137,6 +149,8 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown }: Ho
           )}
           <div class="shophead__body">
             <h1 class="shophead__name">{agent?.shopName ?? '…'}</h1>
+            {/* 2026-12-09 — for 90 days after a rename, what customers see beside the name (P3). */}
+            {agent?.formerly ? <p class="shophead__meta">{t('shop.formerly', { name: agent.formerly })}</p> : null}
             <p class="shophead__meta">{agent ? (agent.priceZone ? t('agent.priceZone', { zone: agent.priceZone.name, group: agent.priceZone.groupName }) : t('agent.zone', { zone: agent.zone })) : ''}</p>
             {/* 2026-11-09 — its GS1 location number, given by SeeBuyGet: tap the letters to learn what it is. */}
             {agent?.gln ? <p class="shophead__meta"><Abbreviated text={t('agent.gln', { gln: agent.gln })} /></p> : null}
@@ -258,6 +272,8 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown }: Ho
       {staff ? null : <Card title={t('agent.home.shopSettings')}>
         <div class="rows">
           <SettingRow icon="pin" title={t('agent.home.locationRow')} sub={t('agent.home.locationSub')} onClick={() => setSheet('location')} />
+          {/* 2026-12-09 — the shop's name, its own to change (P3); the old one still finds it for 90 days. Not a hub's counter: it carries the hub's name. */}
+          {agent && !agent.hubCounterOf ? <SettingRow icon="home" title={t('agent.name.row')} sub={agent.shopName} onClick={() => setSheet('name')} /> : null}
           <SettingRow icon="clock" title={t('agent.home.hoursRow')} sub={t('agent.home.hoursSub')} onClick={() => setSheet('hours')} />
           <SettingRow icon="scale" title={t('agent.home.changePrice')} sub={t('agent.home.priceSub', { price: money(agent?.pricePerParcel, agent?.currency) })} onClick={() => setSheet('price')} />
           <SettingRow icon="grid" title={t('agent.home.shelfLink')} sub={t('agent.home.shelfSub')} onClick={() => actions.go('shelf')} />
@@ -280,6 +296,7 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown }: Ho
       <PhotoSheet open={sheet === 'photo'} onClose={() => setSheet(null)} state={state} actions={actions} />
       <LocationSheet open={sheet === 'location'} onClose={() => setSheet(null)} state={state} actions={actions} />
       <HoursSheet open={sheet === 'hours'} onClose={() => setSheet(null)} state={state} actions={actions} />
+      <NameSheet open={sheet === 'name'} onClose={() => setSheet(null)} state={state} actions={actions} />
       <PeopleSheet open={sheet === 'people'} onClose={() => setSheet(null)} api={actions.people} />
       {actions.tools ? <SiteToolsSheet open={sheet === 'tools'} onClose={() => setSheet(null)} load={actions.tools.load} save={actions.tools.save} upload={actions.tools.upload} /> : null}
 
@@ -556,6 +573,28 @@ function LocationSheet({ open, onClose, state, actions }: { open: boolean; onClo
       </div>
       <Button variant="link" onClick={onClose}>{t('agent.done')}</Button>
     </Sheet>
+  );
+}
+
+/**
+ * 2026-12-09 — THE SHOP'S NAME (P3; settled by common practice: a renamed business is listed "formerly …" for a while). Saved at
+ * once; customers who knew the old name still find the shop by it for 90 days, shown beside the new one.
+ */
+export function NameSheet({ open, onClose, state, actions }: { open: boolean; onClose: () => void; state: AgentState; actions: Pick<AgentActions, 'renameShop'> }) {
+  const t = useT();
+  const agent = state.agent;
+  // 2026-12-09 — once every 30 days, said before the shop types; a name SeeBuyGet refused, with why (the shared sheet).
+  return (
+    <SiteNameSheet
+      open={open}
+      onClose={onClose}
+      current={agent?.shopName ?? ''}
+      standing={{ ...(agent?.renameFrom ? { renameFrom: agent.renameFrom } : {}), ...(agent?.nameRefused ? { nameRefused: agent.nameRefused } : {}) }}
+      busy={state.busy === 'name'}
+      save={actions.renameShop}
+      words={{ title: t('agent.name.title'), label: t('agent.name.label'), hint: t('agent.name.hint'), save: t('agent.name.save') }}
+      doneLabel={t('agent.done')}
+    />
   );
 }
 

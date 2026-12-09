@@ -66,6 +66,7 @@ import { useTowerApp, type Screen } from './useTowerApp';
 import { holds, offered } from './staffRoles';
 import { riskWaiting } from './risks';
 import { RisksScreen } from './screens/RisksScreen';
+import { ReadAgainOnPick } from './readAgainOnPick';
 import '../../shared/console.css';
 import './tower.css';
 
@@ -336,6 +337,8 @@ export function App() {
               </button>
             </p>
           ) : null}
+          {/* 2026-12-09 — every screen reads again when a country is picked (C1): drawn anew under the country now picked. */}
+          <ReadAgainOnPick picked={state.picked}>
           {state.screen === 'settings' ? (
             <SettingsScreen state={state} actions={actions} />
           ) : !offered(state.screen, staffRoles) ? (
@@ -420,6 +423,7 @@ export function App() {
           ) : (
             <HazardsScreen state={state} actions={actions} />
           )}
+          </ReadAgainOnPick>
         </main>
       </div>
 

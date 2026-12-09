@@ -215,6 +215,7 @@ export const NL_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'staffNotice.screen.risks': 'Risicoregister',
   'staffNotice.screen.network': 'Medewerkers van SeeBuyGet',
   'staffNotice.screen.presence': 'Waar we actief zijn',
+  'staffNotice.screen.documents': 'Voorwaarden en berichten',
   'staffNotice.line': '{screen}: {count}',
   'staffNotice.held.title': '{count, plural, one {Een kritieke zaak die niemand heeft opgepakt} other {# kritieke zaken die niemand heeft opgepakt}}',
   'staffNotice.held.body': 'Goederen vastgehouden volgens het sabotageprotocol, een onderbroken koudeketen, een bus die niemand kan verklaren, of een lading vastgehouden door een overheidsinstantie. Open Zaken en pak het op: opent niemand het binnen {minutes} minuten, dan krijgt iedereen voor wie het is een melding en een e-mail.',

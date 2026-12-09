@@ -1594,6 +1594,26 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
     [client, run, fail, pushToast, refresh, loadRates],
   );
 
+  /** 2026-12-09 — the hub takes a new name (hubs as shops): at once; the old one still finds it for 90 days; its counter follows. */
+  const renameHub = useCallback(
+    async (name: string) => {
+      if (!client) return false;
+      const hub = stateRef.current.hub;
+      if (!hub) return false;
+      let saved = false;
+      await run('name', async () => {
+        const r = await client.api.renameHub(hub.mdpId, name);
+        if (r.error) return fail(r.error);
+        saved = true;
+        buzz();
+        pushToast({ tone: 'ok', icon: 'check', title: t('mdp.toast.nameSaved') });
+        await refresh();
+      });
+      return saved;
+    },
+    [client, run, fail, pushToast, refresh],
+  );
+
   /* ------------------------------------------------------------ coming in -- */
 
   /** Reading B — an arrival opened on the floor, or closed back to the list. */
@@ -1829,6 +1849,7 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       thermalBagTag,
       sendPapers,
       setPrice,
+      renameHub,
       openArrival,
       receiveArrival,
       emptiesBack,

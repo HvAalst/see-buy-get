@@ -327,7 +327,7 @@ export const AM_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.handover.office.toDriver.body': '{by} በ{to} ላይ አስቀመጣቸው፦ {what}።{broke}',
   'dispatch2.handover.office.broke': ' {plate} በ{lat}፣ {lng} ተበላሸ።',
   'dispatch2.handover.office.fromDriver.title': 'ጭነቶችዎ ወደ {driver} ሄዱ',
-  'dispatch2.handover.office.fromDriver.body': '{by} ከ{from} ወደ {to} አዛወራቸው፦ {what}። {driver} ሲደርስ ያስረክቧቸው።',
+  'dispatch2.handover.office.fromDriver.body': '{by} ከ{from} ወደ {to} አዛወራቸው፦ {what}። {driver} ሲደርስ መጀመሪያ ባጁን ያንብቡ፣ ከዚያ ያስረክቧቸው።',
   'dispatch2.handover.shipperBooking.title': '{line}፦ ዕቃዎ እንደገና እየተንቀሳቀሰ ነው',
   'dispatch2.handover.shipperLoad.title': 'ጭነት {label} እንደገና እየተንቀሳቀሰ ነው',
   'dispatch2.handover.shipper.body': '{carrier} ከብልሽቱ በኋላ ዕቃዎን ወደ ሌላ ተሽከርካሪው አዛወረ{collect}።',

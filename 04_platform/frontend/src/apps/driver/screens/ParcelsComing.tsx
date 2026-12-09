@@ -13,7 +13,7 @@ export function ParcelsComing({ ahead, busy, onTake, onLetGo }: { ahead: AheadVi
   return (
     <Card title={t('driver.ahead.title')}>
       <p class="card__note">{t('driver.ahead.lede')}</p>
-      <Listing rows={ahead} words={(a) => [a.hopLabel, a.shopName, a.takenBy?.name]}>
+      <Listing rows={ahead} words={(a) => [a.hopLabel, a.shopName, a.formerly, a.takenBy?.name]}>
         {(shown) => (
       <div class="rows" role="list">
         {shown.map((a) => {
@@ -27,6 +27,8 @@ export function ParcelsComing({ ahead, busy, onTake, onLetGo }: { ahead: AheadVi
               <span class="row__body">
                 <span class="row__t">{t('driver.ahead.line', { count: a.parcels, kg: a.kg, stop: a.hopLabel })}</span>
                 <span class="row__s">{t('driver.ahead.at', { shop: a.shopName, km: a.detourKm })}</span>
+                {/* 2026-12-09 — the name the shop had, within 90 days of a rename (P3). */}
+                {a.formerly ? <span class="row__s">{t('shop.formerly', { name: a.formerly })}</span> : null}
                 {a.booked ? <span class="row__s">{t('driver.ahead.booked', { count: a.booked })}</span> : null}
               </span>
               <span class="row__end">

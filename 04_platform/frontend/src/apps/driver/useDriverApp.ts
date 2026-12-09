@@ -1649,6 +1649,21 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
     [client, did, refresh],
   );
 
+  /**
+   * 2026-12-09 — THE DRIVER HANDING OVER READS THE OTHER DRIVER'S BADGE FIRST (F7): who it is, as a counter is shown it (BadgeHolder
+   * asks with the pass in the field); said to be them (`confirmed`), that driver may take the loads over. Asked with signal only: a
+   * hand-over to a driver needs one, so nothing of it is kept on this phone.
+   */
+  const readTakersBadge = useCallback(
+    async (pass: string, confirmed = false) => {
+      if (!client || !did) return null;
+      const r = await client.api.readTakersBadge(did, { pass, ...(confirmed ? { confirmed: true } : {}) });
+      if (!r.error && confirmed) buzz();
+      return { data: r.data ?? null, error: r.error ?? null };
+    },
+    [client, did],
+  );
+
   /** "Tell me when I can start": asked while resting; the answer comes the moment the rest is over. */
   const tellWhenRested = useCallback(async () => {
     if (!client || !did) return;
@@ -2857,6 +2872,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
       sendBreakdown,
       loadTakeOvers,
       sendTakeOver,
+      readTakersBadge,
       tellWhenRested,
       /** 2026-11-20 — what a partner company owes this courier for the road, named (the payments plan, 3a). */
       partnerOwed: () => (client ? client.api.partnerOwed() : Promise.resolve({ data: null, error: null })),

@@ -215,6 +215,7 @@ export const BG_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'staffNotice.screen.risks': 'Регистър на рисковете',
   'staffNotice.screen.network': 'Служители на мрежата',
   'staffNotice.screen.presence': 'Къде работим',
+  'staffNotice.screen.documents': 'Условия и известия',
   'staffNotice.line': '{screen}: {count}',
   'staffNotice.held.title': '{count, plural, one {Критичен случай, който никой не е поел} other {# критични случая, които никой не е поел}}',
   'staffNotice.held.body': 'Стоки, задържани по протокола за намеса, прекъсната студена верига, автобус, за който никой не може да даде сметка, или товар, задържан от орган. Отворете Случаи и го поемете: ако никой не го отвори до {minutes} минути, всички, за които е, получават известие и имейл.',

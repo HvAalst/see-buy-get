@@ -438,5 +438,52 @@ describe('a shop or a hub stopped by SeeBuyGet staff — over the wire', () => {
 
     await http().post(`/v1/sbg/mdps/${own.mdpId}/work-again`).set(staff).send({ reason: 'Fine.', by: 'Baraka' }).expect(201);
     expect(await card()).toMatchObject({ takesNew: true });
+
+    // 2026-12-09 — HUBS AS SHOPS: the hub's owner renames it, its counter with it; staff may not; once every 30 days. Staff who vet
+    // places refuse its name with why: back to the one before, the counter too; the hub told why — never who — in one tap to its name.
+    const name = (who: Auth, body: Record<string, unknown>) => http().post(`/v1/sbg/mdps/${own.mdpId}/name`).set(who).send(body);
+    const first = `Ghala Stop ${u}`;
+    expect((await name(staff, { name: 'Named By Staff' }).expect(403)).body.message).toBe('A hub chooses its own name, signed in as the hub. Staff change nothing in its name');
+    await name(counter, { name: 'Named By Counter' }).expect(403);
+    const renamed = (await name(owner, { name: `Ghala Post ${u}` }).expect(201)).body;
+    expect(renamed).toMatchObject({ name: `Ghala Post ${u}`, formerly: first, renameFrom: expect.any(String) });
+    expect((await http().get(`/v1/sbg/agents/${counterDid}`).set(counter).expect(200)).body).toMatchObject({ shopName: `Ghala Post ${u}`, formerly: first });
+    const found = (await http().get('/v1/sbg/fleet/counters/find').query({ q: first }).set(staff).expect(200)).body.items as Array<{ did: string; name: string; formerly?: string }>;
+    expect(found.find((r) => r.did === own.did)).toMatchObject({ name: `Ghala Post ${u}`, formerly: first });
+    expect((await name(owner, { name: `Ghala Third ${u}` }).expect(400)).body.params).toMatchObject({ reason: 'rename_too_soon' });
+    await http().post(`/v1/sbg/mdps/${own.mdpId}/name/refuse`).set(owner).send({ reason: 'Mine.' }).expect(403);
+    const why = 'It is not a post office: the name misleads senders.';
+    expect((await http().post(`/v1/sbg/mdps/${own.mdpId}/name/refuse`).set(staff).send({ reason: why, by: 'Amina' }).expect(201)).body).toMatchObject({ mdpId: own.mdpId, name: first, nameRefused: { name: `Ghala Post ${u}`, reason: why } });
+    expect((await http().get(`/v1/sbg/agents/${counterDid}`).set(counter).expect(200)).body.shopName).toBe(first);
+    await new Promise((r) => setTimeout(r, 50));
+    const told = ((await http().get('/v1/sbg/notifications/inbox').set(owner).expect(200)).body as { items?: unknown[] });
+    const notice = ((told.items ?? told) as Array<{ kind: string; title: string; body: string; link?: string }>).find((n) => n.kind === 'site_name');
+    expect(notice).toMatchObject({ title: `SeeBuyGet refused the name “Ghala Post ${u}”`, link: '/?go=name' });
+    expect(notice!.body).toBe(`They wrote: “${why}” Your hub is shown as ${first} again. Choose another name under “Hub name” in Hub settings: this change does not wait 30 days.`);
+    expect(JSON.stringify(told)).not.toContain('Amina');
+    expect((await http().get(`/v1/sbg/mdps/${own.mdpId}/staff-history`).set(staff).expect(200)).body.items[0]).toMatchObject({ act: 'nameRefused', by: 'Amina', reason: why, name: `Ghala Post ${u}`, previous: first });
+    expect((await name(owner, { name: `Ghala Depot ${u}` }).expect(201)).body).toMatchObject({ name: `Ghala Depot ${u}` });
+  });
+
+  it('staff refuse a shop’s name: the shop is told why, never who, in one tap to its name; its staff history keeps who and why', async () => {
+    const shop = await aShop(`Name Duka ${tag}`, `NameZ${tag}`);
+    await http().post(`/v1/sbg/agents/${shop.did}/name`).set(shop.token).send({ shopName: `Fake Bank ${tag}` }).expect(201);
+    const why = 'The name says it is a bank: it misleads customers.';
+    expect((await http().post(`/v1/sbg/agents/${shop.did}/name/refuse`).set(staff).send({ reason: '  ', by: 'Amina' }).expect(400)).body).toMatchObject({ code: 'REASON_REQUIRED' });
+    await http().post(`/v1/sbg/agents/${shop.did}/name/refuse`).set(staff).send({ reason: why, by: 'Amina' }).expect(201);
+    const own = (await http().get(`/v1/sbg/agents/${shop.did}`).set(shop.token).expect(200)).body;
+    expect(own).toMatchObject({ shopName: `Name Duka ${tag}`, nameRefused: { name: `Fake Bank ${tag}`, reason: why } });
+    expect(own).not.toHaveProperty('renameFrom');
+    expect(JSON.stringify(own)).not.toContain('Amina');
+    await new Promise((r) => setTimeout(r, 50));
+    const bell = await inbox(shop.token);
+    expect(bell).toContain(`SeeBuyGet refused the name “Fake Bank ${tag}”`);
+    expect(bell).toContain(`They wrote: “${why}” Your shop is shown as Name Duka ${tag} again.`);
+    expect(bell).toContain('/?go=name');
+    expect(bell).not.toContain('Amina');
+    expect((await http().get(`/v1/sbg/agents/${shop.did}/staff-history`).set(staff).expect(200)).body.items).toEqual([{ act: 'nameRefused', at: expect.any(String), by: 'Amina', reason: why, name: `Fake Bank ${tag}`, previous: `Name Duka ${tag}` }]);
+    // The staff row says the last name refused, until it takes another.
+    const rows = (await http().get('/v1/sbg/agents').query({ q: `Name Duka ${tag}`, limit: '20', offset: '0' }).set(staff).expect(200)).body as Array<{ did: string; nameRefused?: unknown }>;
+    expect(rows.find((r) => r.did === shop.did)?.nameRefused).toMatchObject({ name: `Fake Bank ${tag}` });
   });
 });

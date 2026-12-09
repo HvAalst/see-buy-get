@@ -534,6 +534,11 @@ export interface TowerActions {
   letSiteWorkAgain(kind: 'shop' | 'hub', id: string, reason: string, stoppedAt?: string): Promise<SbgError | null>;
   /** 2026-12-09 — a shop's or a hub's staff history, newest first, asked when its History is opened and held by that row (S3). */
   siteStaffHistory(kind: 'shop' | 'hub', id: string): Promise<SiteStaffStep[] | SbgError | null>;
+  /**
+   * 2026-12-09 — a shop's or a hub's name refused (moderation), with why, by the reader's own sign-in: the name refused and the
+   * name it is shown as again, or the refusal for the row.
+   */
+  refuseSiteName(kind: 'shop' | 'hub', id: string, reason: string): Promise<{ refused: string; shownAs: string } | { error: SbgError } | null>;
   runPayouts(): Promise<void>;
   movePayout(payoutId: string, action: PayoutAction, reason?: string, providerRef?: string): Promise<void>;
   /** Move one funding request along. the provider reference is what a confirmation cannot do without. */
@@ -1389,7 +1394,18 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
     keepPick(code);
     setState((s) => ({ ...s, picked: code }));
     const client = clientRef.current;
-    if (client) await loadStart(client, stateRef.current.who?.roles);
+    if (!client) return;
+    await loadStart(client, stateRef.current.who?.roles);
+    // 2026-12-09 — and every list read when its screen first opened, read again for the country now picked (C1): kept as it
+    // was, a corridor list or a presence table went on showing the old country's lines until somebody refreshed it. The
+    // screens' own reads are read again by the shell (readAgainOnPick.tsx).
+    const now = stateRef.current;
+    await Promise.all([
+      now.corridors !== null ? loadCorridors(client) : undefined,
+      now.presence !== null ? loadPresence(client) : undefined,
+      now.reports !== null ? loadReports(client) : undefined,
+      now.movers !== null ? loadMovers(client) : undefined,
+    ]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -2308,6 +2324,15 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         const body = { reason, ...(stateRef.current.who?.name ? { by: stateRef.current.who.name } : {}), ...(stoppedAt ? { stoppedAt } : {}) };
         const { error } = kind === 'shop' ? await client.api.letShopWorkAgain(id, body) : await client.api.letHubWorkAgain(id, body);
         return error ?? null;
+      },
+      refuseSiteName: async (kind: 'shop' | 'hub', id: string, reason: string) => {
+        const client = clientRef.current;
+        if (!client) return null;
+        const body = { reason, ...(stateRef.current.who?.name ? { by: stateRef.current.who.name } : {}) };
+        const { data, error } = kind === 'shop' ? await client.api.refuseShopName(id, body) : await client.api.refuseHubName(id, body);
+        if (error) return { error };
+        const r = narrow<{ shopName?: string; name?: string; nameRefused?: { name: string } }>(data);
+        return { refused: r?.nameRefused?.name ?? '', shownAs: (kind === 'shop' ? r?.shopName : r?.name) ?? '' };
       },
       // 2026-12-09 — read for the row whose History is open, and handed to it: one place's, never a list kept for all (S3).
       siteStaffHistory: async (kind: 'shop' | 'hub', id: string): Promise<SiteStaffStep[] | SbgError | null> => {

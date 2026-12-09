@@ -31,6 +31,7 @@ import { Equipment } from './cargo.types';
 import { licenceDay, licenceStopped, requireLicenceDate, shopLicenceStanding, LICENCE_GRACE_DAYS, type ShopLicenceStanding } from './shop-licence';
 import { codeSaid } from './notice-words/codes';
 import { refuseBsn } from './id-numbers';
+import { nameRefusedBack, renameChecked, renamedTo } from './former-names';
 import { SiteStop, SiteStopBook, stoppedAt, stopWhy, type SiteStaffStep, type SiteStopShown } from './site-stop';
 
 /**
@@ -790,6 +791,59 @@ export class AgentService {
     agent.pricePerParcel = Math.round(pricePerParcel * 100) / 100;
     this.agents.set(did, agent);
     return agent;
+  }
+
+  /**
+   * 2026-12-09 — THE SHOP TAKES A NEW NAME (P3), from its own sign-in: at once, as its sign says. The name it leaves is kept on
+   * its record (former-names.ts) and still finds it for 90 days, shown as "formerly …" beside the new one. A hub's counter carries
+   * its hub's name, and is refused. The same name again changes nothing. Once every 30 days; the rename after a name staff
+   * refused does not wait, and may not be the refused name.
+   */
+  rename(did: string, shopName: string, now = Date.now()): Agent {
+    const agent = this.require(did);
+    if (agent.hubCounterOf) throw refused('INVALID_STATE', said('refuse.agent.counterCarriesHubName'));
+    const next = renameChecked(agent, shopName, 'refuse.agent.shopNameTooShort', now);
+    if (next === agent.shopName) return agent;
+    agent.formerNames = renamedTo(agent, next, now).formerNames;
+    delete agent.nameRefused;
+    agent.shopName = next;
+    this.agents.set(did, agent);
+    return agent;
+  }
+
+  /**
+   * 2026-12-09 — STAFF REFUSE A SHOP'S NAME (moderation, the platform's own act; never typing one for the shop, S2): with why. The
+   * shop goes back to its previous name at once, is told why (never who) and asked to choose another, and that rename does not wait
+   * the 30 days. Who and why are kept in its staff history. A hub's counter follows its hub: its hub's name is refused there.
+   */
+  refuseName(did: string, reason: string | undefined, by?: string, now: number = Date.now()): Agent {
+    const agent = this.require(did);
+    if (agent.hubCounterOf) throw refused('INVALID_STATE', said('refuse.agent.counterCarriesHubName'));
+    const back = nameRefusedBack(agent, reason, now);
+    agent.shopName = back.previous;
+    agent.formerNames = back.formerNames;
+    agent.nameRefused = back.nameRefused;
+    this.agents.set(did, agent);
+    this.staffSteps.note(did, { act: 'nameRefused', ...(by ? { by } : {}), reason: back.nameRefused.reason, name: back.nameRefused.name, previous: back.previous }, now);
+    void this.events.publish(GlosEvent.Pudo.SiteNameRefused, { kind: 'shop', did, name: back.nameRefused.name, previous: back.previous, reason: back.nameRefused.reason }, { source: 'pudo' }).catch(() => undefined);
+    return agent;
+  }
+
+  /**
+   * 2026-12-09 — A HUB'S COUNTER FOLLOWS ITS HUB'S NAME (the coordinator): renamed with it — its former name kept as any shop's,
+   * found for 90 days — and, when staff refuse the hub's name, back with it, the refused name left out of its history.
+   */
+  counterFollowsHub(mdpId: string, name: string, how: 'renamed' | 'back', now: number = Date.now()): void {
+    for (const agent of this.agents.values()) {
+      if (agent.hubCounterOf !== mdpId || agent.shopName === name) continue;
+      if (how === 'back') {
+        agent.formerNames = (agent.formerNames ?? []).filter((f) => f.name !== name);
+      } else {
+        agent.formerNames = renamedTo(agent, name, now).formerNames;
+      }
+      agent.shopName = name;
+      this.agents.set(agent.did, agent);
+    }
   }
 
   list(): Agent[] {

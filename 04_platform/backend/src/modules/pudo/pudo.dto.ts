@@ -110,6 +110,16 @@ export class ShopfrontDto {
   @IsString() mediaId!: string;
 }
 
+/** 2026-12-09 — the shop's new name (P3): its former name still finds it for 90 days (former-names.ts). */
+export class RenameShopDto {
+  @IsString() @MaxLength(80) shopName!: string;
+}
+
+/** 2026-12-09 — the hub's new name (hubs as shops): its former name still finds it for 90 days. */
+export class RenameHubDto {
+  @IsString() @MaxLength(80) name!: string;
+}
+
 export class RegisterAgentDto {
   @IsString() shopName!: string;
   @IsString() zone!: string;

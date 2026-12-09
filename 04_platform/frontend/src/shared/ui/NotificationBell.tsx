@@ -77,6 +77,8 @@ const KIND_ICON: Record<string, IconName> = {
   fleet_stop: 'block',
   // 2026-12-09 — SeeBuyGet staff stopped a shop or a hub from taking new work, or let it work again (the owner's S3): to the place.
   site_stop: 'block',
+  // 2026-12-09 — SeeBuyGet staff refused a shop's or a hub's name (moderation): to the place, with why; it opens the name.
+  site_name: 'warning',
   // A day on the driver's roster changed: put on it, or taken off.
   driver_roster: 'clock',
   // A parcel past the time it was promised, still on its way.

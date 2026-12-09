@@ -361,6 +361,9 @@ describe('the icon a notice is drawn with', () => {
     expect(iconFor({ kind: 'site_stop', data: { shopDid: 'did:glos:njeri', stopped: true } })).toBe('block');
     expect(iconFor({ kind: 'site_stop', data: { mdpId: 'mdp_ruiru', stopped: false } })).toBe('check');
     expect(iconFor({ kind: 'site_stop' })).toBe('block');
+    // 2026-12-09 — a name staff refused (moderation): a warning, never a stop — the place works on; nothing to lift.
+    expect(iconFor({ kind: 'site_name', data: { shopDid: 'did:glos:njeri' } })).toBe('warning');
+    expect(iconFor({ kind: 'site_name', data: { mdpId: 'mdp_ruiru', stopped: false } })).toBe('warning');
     // A kind that never says stop or lift keeps its icon, whatever its data.
     expect(iconFor({ kind: 'papers_lapsed', data: { stopped: false } })).toBe('block');
     // A driver let drive again: a tick too (the third review of W5) — their stop, and their other badge notices (a new code,

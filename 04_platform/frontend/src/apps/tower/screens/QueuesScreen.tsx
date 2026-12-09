@@ -1571,6 +1571,7 @@ function CounterFoundRowView({ row, state, actions }: { row: CounterFoundRow; st
       <tr>
         <td>
           <div class="ctbl__strong">{row.name}</div>
+          {row.formerly ? <div class="ctbl__sub">{t('shop.formerly', { name: row.formerly })}</div> : null}
           <div class="ctbl__sub">{sub}</div>
         </td>
         <td class="ctbl__sub">

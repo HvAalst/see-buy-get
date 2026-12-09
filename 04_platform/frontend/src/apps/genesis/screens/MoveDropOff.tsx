@@ -23,7 +23,8 @@ export function shopsToMoveTo(points: readonly NetworkPoint[], from: string, fil
   const q = filter.trim().toLowerCase();
   return points
     .filter((p) => p.did !== from && p.openState === 'open' && p.takesNew !== false && p.freeSlots !== 0)
-    .filter((p) => !q || p.shopName.toLowerCase().includes(q) || p.zone.toLowerCase().includes(q) || (p.landmark ?? '').toLowerCase().includes(q))
+    // 2026-12-09 — and by its former name within 90 days of a rename: the server says it only while it finds it (P3).
+    .filter((p) => !q || p.shopName.toLowerCase().includes(q) || (p.formerly ?? '').toLowerCase().includes(q) || p.zone.toLowerCase().includes(q) || (p.landmark ?? '').toLowerCase().includes(q))
     .sort((a, b) => a.shopName.localeCompare(b.shopName))
     .slice(0, 8);
 }
@@ -109,6 +110,7 @@ export function MoveDropOff({
               </span>
               <span class="row__body">
                 <span class="row__t">{p.shopName}</span>
+                {p.formerly ? <span class="row__s">{t('shop.formerly', { name: p.formerly })}</span> : null}
                 <span class="row__s">{[p.zone, p.landmark].filter(Boolean).join(' · ')}</span>
               </span>
               <span class="row__end">

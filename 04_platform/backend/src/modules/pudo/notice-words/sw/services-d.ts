@@ -215,6 +215,7 @@ export const SW_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'staffNotice.screen.risks': 'Rejista ya hatari',
   'staffNotice.screen.network': 'Wafanyakazi wa SeeBuyGet',
   'staffNotice.screen.presence': 'Tunapofanya kazi',
+  'staffNotice.screen.documents': 'Masharti na taarifa',
   'staffNotice.line': '{screen}: {count}',
   'staffNotice.held.title': '{count, plural, one {Kesi moja nzito ambayo hakuna aliyeichukua} other {Kesi # nzito ambazo hakuna aliyezichukua}}',
   'staffNotice.held.body': 'Bidhaa zilizozuiliwa chini ya utaratibu wa uchezewaji, mnyororo wa baridi uliokatika, basi ambalo hakuna anayejua lilipo, au mzigo uliozuiliwa na mamlaka. Fungua Kesi uichukue: hakuna akiifungua ndani ya dakika {minutes}, kila mtu inayemhusu ataambiwa na kutumiwa barua pepe.',
