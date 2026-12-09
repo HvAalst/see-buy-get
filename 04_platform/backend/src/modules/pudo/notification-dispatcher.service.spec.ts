@@ -1199,6 +1199,41 @@ describe('NotificationDispatcher — a notice that asks for an answer points at 
     expect(notifications.inboxFor('did:fleet:1')).toHaveLength(1);
   });
 
+  // 2026-12-09 (w4-console gap 4) — the driver the loads were with is reminded at the same moment, in their own bell: read the badge
+  // of the driver named before handing anything over, "Hand my loads over" one tap away — and never who in the office moved them.
+  it('reminds the driver handing over, opening the hand-over where the badge is read', async () => {
+    const { events, notifications } = harness({});
+    await events.publish(GlosEvent.Pudo.HandoverUnconfirmed, { fleetDid: 'did:fleet:1', breakdownId: 'brk_1', giverDid: 'did:drv:amos', vehicleId: 'veh_9', plate: 'KDA 001A', giverName: 'Amos K.', takerName: 'Baraka O.', when: '9 Dec 2026 at 10:00', at: '2026-12-09T07:00:00.000Z', zone: 'Africa/Nairobi' });
+    const [r] = notifications.inboxFor('did:drv:amos');
+    expect(r).toMatchObject({ kind: 'vehicle_breakdown', title: 'Read the badge of Baraka O. before you hand over the loads', link: '/?go=hand-over', data: { breakdownId: 'brk_1' } });
+    expect(r.body).toMatch(/^Your office moved the loads of KDA 001A to Baraka O\., .+\. When you meet, tap this notice, scan the badge on their phone and confirm it is them before you hand anything over\.$/);
+    expect(notifications.inboxFor('did:fleet:1')).toHaveLength(1);
+  });
+
+  // 2026-12-09 (w4-console gap 1) — the office's other breakdown notices open the vehicle too: one broken down, where how it ended is
+  // said and its loads moved; loads its drivers handed on with the code, on the vehicle they came from.
+  it('opens the vehicle from the office’s notice of a breakdown, and of loads handed on with the code', async () => {
+    const { events, notifications } = harness({});
+    await events.publish(GlosEvent.Pudo.VehicleBrokeDown, { fleetDid: 'did:fleet:1', plate: 'KDA 001A', carrier: 'Kilima', when: 'today at 10:00', breakdown: { breakdownId: 'brk_1', vehicleId: 'veh_9', cause: 'engine', note: 'Head gasket', aboard: [], held: [] }, tell: [] });
+    await events.publish(GlosEvent.Pudo.VehicleLoadsHandedOver, {
+      fleetDid: 'did:fleet:1',
+      reloadedFreightIds: [],
+      reloadedDepartureIds: [],
+      carrier: 'Kilima',
+      breakdownId: 'brk_1',
+      fromVehicleId: 'veh_9',
+      fromPlate: 'KDA 001A',
+      fromDriverDid: 'did:drv:amos',
+      fromDriverName: 'Amos K.',
+      toDriverDid: 'did:drv:baraka',
+      toVehicleId: 'veh_10',
+      handover: { at: '2026-12-09T08:00:00.000Z', toDriverName: 'Baraka O.', toPlate: 'KDA 002A', loads: ['FRT-1'], proof: 'pass', by: 'Baraka O.' },
+      tell: [],
+    });
+    const fleetLinks = notifications.inboxFor('did:fleet:1').map((n) => n.link);
+    expect(fleetLinks).toEqual(['/?go=vehicles&vehicle=veh_9', '/?go=vehicles&vehicle=veh_9']);
+  });
+
   it('every link is home, or home with a selection — never a path the build does not contain', async () => {
     const { events, notifications } = harness({});
     await events.publish(GlosEvent.Pudo.DepartureClaimOpened, { departureId: 'dep_1', bookingId: 'bk_1', managerDid: 'did:fleet:1', shipperDid: 'did:biz:1', company: 'Kilima', lineName: 'L', load: 'BK-1', kind: 'short', description: 'x', currency: 'KES' });

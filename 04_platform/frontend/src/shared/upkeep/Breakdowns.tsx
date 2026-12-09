@@ -11,8 +11,9 @@ import { BREAKDOWN_CAUSES, CAUSE_WORD, whereWords, type BreakdownCause, type Bre
  */
 export function OpenBreakdown({ care, api, act, busy, office = true }: { care: VehicleCare; api: CareApi; act: (call: () => Promise<Result<VehicleCare>>) => Promise<void>; busy: boolean; /** A fleet's office: it may move the loads to another of its drivers. A courier's own vehicle has no office (2026-10-25). */ office?: boolean }) {
   const t = useT();
-  // Open — or resolved, with loads still waiting with the driver it broke down under.
-  const open = care.breakdowns.find((b) => b.status === 'open' || b.stillAboard.length > 0);
+  // Open — or resolved, with loads still waiting with the driver it broke down under, or with a hand-over the office made
+  // whose badge is not read yet (2026-12-09, w4-console gap 2: it stays in sight until it is confirmed).
+  const open = care.breakdowns.find((b) => b.status === 'open' || b.stillAboard.length > 0 || b.handovers.some((h) => h.badgeAwaited));
   const [outcome, setOutcome] = useState<'back_on_road' | 'workshop' | null>(null);
   const [note, setNote] = useState('');
   const [untilDay, setUntilDay] = useState('');
@@ -57,14 +58,14 @@ export function OpenBreakdown({ care, api, act, busy, office = true }: { care: V
           <span class="row__s">{whereWords(open, t)}</span>
           <span class="row__s">{open.aboard.length ? t('fleet.brk.aboard', { n: open.aboard.length, list: open.aboard.map((l) => l.label).join(', ') }) : t('fleet.brk.nothingAboard')}</span>
           {open.held.length ? <span class="row__s row__s--warn">{t('fleet.brk.held', { n: open.held.length, codes: open.held.join(', ') })}</span> : null}
-          {open.handovers.map((h, i) => (
-            <span key={h.at} class="row__s">
+          {open.handovers.map((h) => (
+            <span key={h.at} class={h.badgeAwaited ? 'row__s row__s--warn' : 'row__s'}>
               {t(h.proof === 'pass' ? 'fleet.brk.handedByPass' : 'fleet.brk.handedByOffice', { who: h.toDriverName, plate: h.toPlate, when: formatDate(h.at, { dateStyle: 'medium', timeStyle: 'short' }), by: h.by, loads: h.loads.join(', ') })}
               {/* 2026-12-09 — loads the office moved: whether the badge was read when the two drivers met (F7, w4-console 1), in words.
-                  The meeting is kept for the latest office hand-over only: an earlier one says nothing of it. */}
+                  Each office hand-over keeps its own meeting; the server says which still waits for a read (badgeAwaited). */}
               {h.badgeReadAt
                 ? ` · ${t('fleet.brk.badgeRead', { when: formatDate(h.badgeReadAt, { dateStyle: 'medium', timeStyle: 'short' }) })}`
-                : h.proof === 'office' && !open.handovers.slice(i + 1).some((x) => x.proof === 'office')
+                : h.badgeAwaited
                   ? ` · ${t('fleet.brk.badgeNotRead', { who: h.toDriverName })}`
                   : null}
             </span>
@@ -74,7 +75,7 @@ export function OpenBreakdown({ care, api, act, busy, office = true }: { care: V
         </span>
         <span class="row__end">
           <Pill tone={open.status === 'open' ? 'danger' : 'warn'} dot>
-            {t(open.status === 'open' ? 'fleet.brk.pill' : 'fleet.brk.pillWaiting')}
+            {t(open.status === 'open' ? 'fleet.brk.pill' : open.stillAboard.length ? 'fleet.brk.pillWaiting' : 'fleet.brk.pillUnconfirmed')}
           </Pill>
         </span>
       </div>

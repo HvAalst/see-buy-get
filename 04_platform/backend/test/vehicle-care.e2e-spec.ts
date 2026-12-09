@@ -553,11 +553,18 @@ describe('a vehicle’s upkeep, over the wire', () => {
     expect(wrong).toMatchObject({ code: 'INVALID_STATE', params: expect.objectContaining({ reason: 'office_named_another' }) });
     expect(wrong.message).toBe('The office handed your loads to Wanjiru: that badge is Wanjiru’s. Hand nothing over');
     expect(app.get(VehicleBreakdownService).of(x.truckId)[0].handovers[0].badgeReadAt).toBeUndefined();
+    // 2026-12-09 (w4-console gap 2) — the office's list says the hand-over waits for the read, until it is read.
+    type Listed = Array<{ breakdownId: string; handovers: Array<{ proof: string; badgeAwaited?: boolean; badgeReadAt?: string }> }>;
+    const listed = async () => ((await http().get(`/v1/sbg/fleet/managers/${x.fleetDid}/breakdowns`).set(bearer(x.office)).expect(200)).body as Listed).find((b) => b.breakdownId === id)?.handovers;
+    expect(await listed()).toEqual([expect.objectContaining({ proof: 'office', badgeAwaited: true })]);
     // The one the office named: who it is, then "It is them" — kept on the hand-over.
     expect((await readIt({ pass: await qrOf(rescuer) }).expect(201)).body).toMatchObject({ name: 'Wanjiru', plate: rescuer.plate, office: true });
     const said = (await readIt({ pass: await qrOf(rescuer), confirmed: true }).expect(201)).body;
     expect(said).toMatchObject({ office: true, readAt: expect.any(String) });
     expect(app.get(VehicleBreakdownService).of(x.truckId)[0].handovers[0]).toMatchObject({ proof: 'office', badgeReadAt: said.readAt });
+    const after = await listed();
+    expect(after?.[0]).toMatchObject({ proof: 'office', badgeReadAt: said.readAt });
+    expect(after?.[0].badgeAwaited).toBeUndefined();
   });
 
   it('is staff’s to read and never to change: every upkeep write refused, and the shift doors take no reading from them', async () => {

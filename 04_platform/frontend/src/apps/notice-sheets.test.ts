@@ -89,12 +89,17 @@ describe('a notice’s link to a sheet', () => {
  */
 describe('a notice’s link to one vehicle, in the Fleet app', () => {
   it('is a link the server sends, the vehicle beside its screen', () => {
-    expect(server).toContain('link: `/?go=vehicles&vehicle=${encodeURIComponent(p.vehicleId)}`');
+    expect(server).toContain('return `/?go=vehicles&vehicle=${encodeURIComponent(vehicleId)}`;');
+    // 2026-12-09 (w4-console gaps 1, 4) — on the office's notice of a breakdown, of loads handed on by pass and of a hand-over not
+    // confirmed; and the driver handing over, reminded, opens "Hand my loads over".
+    for (const call of ['link: vehicleLink(b.vehicleId)', '{ link: vehicleLink(p.fromVehicleId) }', 'link: vehicleLink(p.vehicleId)']) expect(server).toContain(call);
+    expect(server).toMatch(/said\('dispatch2\.handover\.remind\.body'[^\n]*\n\s*link: '\/\?go=hand-over',/);
   });
 
-  it('the Fleet app listens for a vehicle: Vehicles, and that vehicle asked for', () => {
+  it('the Fleet app listens for a vehicle: Vehicles, and that vehicle asked for — through the latest `go`', () => {
     const app = source('fleet', 'app.tsx');
-    expect(app).toMatch(/onLaunch\('vehicle', \(vehicleId\) => \{\s*actions\.go\('vehicles'\);\s*setCareAsk\(\{ vehicleId, at: Date\.now\(\) \}\);/);
+    expect(app).toMatch(/onLaunch\('vehicle', \(vehicleId\) => \{\s*goLatest\.current\('vehicles'\);\s*setCareAsk\(\{ vehicleId, at: Date\.now\(\) \}\);/);
+    expect(app).toMatch(/const goLatest = useRef\(actions\.go\);\s*goLatest\.current = actions\.go;/);
     expect(app).toContain('<VehiclesScreen state={state} actions={actions} sbg={sbg} careAsk={careAsk} onCareShown={onCareShown} />');
     expect(app).toContain('careAsk={careAsk} onCareShown={() => setCareAsk(null)}');
   });

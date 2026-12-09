@@ -188,6 +188,11 @@ export class BreakdownHandover {
   @ApiPropertyOptional({ type: GeoPoint }) location?: GeoPoint;
   /** 2026-12-09 — an office's: when the driver handing over read the taker's badge as they met (F7). Absent: not read yet. */
   @ApiPropertyOptional() badgeReadAt?: string;
+  /**
+   * 2026-12-09 (w4-console gap 2) — an office's, not read at the meeting yet, with every load it moved still with the driver it went
+   * to: the breakdown stays on the office's screen until it is read or the loads move on. Absent: read, moved on, or a code's.
+   */
+  @ApiPropertyOptional() badgeAwaited?: boolean;
 }
 
 /**

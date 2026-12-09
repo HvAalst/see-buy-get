@@ -1036,7 +1036,7 @@ export const enHelpApp = {
   'help.vehicle-breakdown.note1': 'If anybody is hurt, or the vehicle is in the road, call for help first.',
   'help.vehicle-breakdown.note2': 'Not safe to drive: the vehicle goes off the road, and no shift starts in it until the office has it fixed.',
   'help.vehicle-breakdown.note3': 'With no signal, the report is kept on your phone and goes the moment there is signal, dated when you said it, with where you are.',
-  'help.vehicle-breakdown.note4': 'If the office moved your loads to another driver, your bell says who. When they arrive, tap the notice, scan their badge and confirm it is them before you hand anything over. A badge that is somebody else’s is refused, with both names.',
+  'help.vehicle-breakdown.note4': 'If the office moved your loads to another driver, your bell says who. When they arrive, tap the notice, scan their badge and confirm it is them before you hand anything over. A badge that is somebody else’s is refused, with both names. Not read two hours on, your bell reminds you once, and your office is told.',
   'help.own-vehicle-upkeep.title': 'Keep up a vehicle of your own',
   'help.own-vehicle-upkeep.summary': 'Riding for yourself, each vehicle of yours has the upkeep a fleet’s office keeps: off the road and back, readings, services, the daily check’s defects, and how a breakdown ended.',
   'help.own-vehicle-upkeep.step1': 'On the start screen, under “Which vehicle today?”, tap “Upkeep of …: readings, services, off the road”.',
@@ -1087,7 +1087,7 @@ export const enHelpApp = {
   'help.fleet-upkeep.note1': 'Moving loads moves every load or none, and the driver taking them and the shippers are told. Another of your drivers can also take them over at the vehicle, with the code on the stranded driver’s phone.',
   'help.fleet-upkeep.note2': 'Recording a breakdown takes the vehicle off the road at once, tells the shippers of what is aboard, and holds today’s trips for it: plan the day again to put them on another truck.',
   // 2026-12-09 — an office hand-over not confirmed at the meeting two hours on (w4-console 1).
-  'help.fleet-upkeep.note3': 'Loads you moved yourself: the driver they were with reads the badge of the driver you named when they meet, and the hand-over under the breakdown says when. Not read two hours on, with the loads still waiting, your bell says so once: tap it to open the vehicle’s upkeep, and call the two drivers.',
+  'help.fleet-upkeep.note3': 'Loads you moved yourself: the driver they were with reads the badge of the driver you named when they meet, and the hand-over under the breakdown says when. Until then the breakdown stays on Vehicles, even once it has ended, unless a load is delivered or handed on. Not read two hours on, with the loads still waiting, your bell says so once and the driver is reminded: tap the notice to open the vehicle’s upkeep, and call the two drivers.',
   'help.standing-still.title': 'A vehicle standing still, or a phone gone silent',
   'help.standing-still.summary': 'Two watches tell you when a vehicle on a shift stands still where it has no reason to, or when its phone says nothing for too long. You choose how long, or turn either off.',
   'help.standing-still.step1': 'On the Fleet screen, the card “Standing still or silent” lists each vehicle to call.',

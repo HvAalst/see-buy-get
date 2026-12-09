@@ -3,7 +3,7 @@ import { EarningsScreen } from './screens/EarningsScreen';
 import { recordContractFor } from './contractAsk';
 import { AgreementGate } from '../../shared/documents/Agreement';
 import { useRegisterSW } from 'virtual:pwa-register/preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { onLaunch } from '../../shared/launch';
 import { ConnectivityNote, BottomNav, Button, Checklist, Icon, NotificationBell, Pill, TopBar, type NavItem } from '../../shared/ui';
 import { AccountMenu } from '../../shared/account/AccountMenu';
@@ -66,10 +66,13 @@ export function App() {
   // 2026-12-09 — ONE VEHICLE FROM A NOTICE (w4-console 1): `?vehicle=<id>` — an office hand-over not confirmed at the meeting —
   // opens Vehicles and that vehicle's upkeep sheet, where the hand-over is: one tap from the bell, or from the phone's notification.
   const [careAsk, setCareAsk] = useState<{ vehicleId: string; at: number } | null>(null);
+  // The listener is set once; it goes through the latest `go`, as tower/openFromLink.ts does, never the first render's.
+  const goLatest = useRef(actions.go);
+  goLatest.current = actions.go;
   useEffect(
     () =>
       onLaunch('vehicle', (vehicleId) => {
-        actions.go('vehicles');
+        goLatest.current('vehicles');
         setCareAsk({ vehicleId, at: Date.now() });
       }),
     [],

@@ -95,6 +95,8 @@ export const words: Record<string, string> = {
   "fleet.brk.handedByOffice": "Imehamishiwa kwa {who} katika {plate} na {by}, {when}: {loads}",
   "fleet.brk.badgeRead": "beji ilisomwa walipokutana, {when}",
   "fleet.brk.badgeNotRead": "bado haijathibitishwa: dereva anayekabidhi husoma beji ya {who} wanapokutana",
+  "fleet.brk.pillUnconfirmed": "Makabidhiano hayajathibitishwa",
+  "fleet.brk.cardUnconfirmed": "Makabidhiano kwa {who} bado hayajathibitishwa",
   "fleet.brk.stillAboard": "Bado iko na dereva aliyekuwa nalo lilipoharibika: {list}",
   "fleet.brk.takeOverHint": "Dereva wako mwingine anaweza kuchukua mizigo kwenye gari, kwa msimbo ulio kwenye simu ya dereva huyu. Au ihamishe mwenyewe:",
   "fleet.brk.move": "Hamisha mizigo kwenda gari jingine",

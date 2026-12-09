@@ -137,6 +137,14 @@ export function carrierSaid(carrier: string): SayValue {
   return carrier === THE_COURIER ? said('dispatch2.breakdown.theCourier') : carrier;
 }
 
+/**
+ * 2026-12-09 (w4-console gap 1) — ONE VEHICLE IN THE FLEET APP: its Vehicles screen, and that vehicle's upkeep sheet, where its
+ * breakdown and who took its loads over are — one tap from the office's bell (frontend shared/launch.ts, kind `vehicle`).
+ */
+export function vehicleLink(vehicleId: string): string {
+  return `/?go=vehicles&vehicle=${encodeURIComponent(vehicleId)}`;
+}
+
 /** When a vehicle broke down, on its owner's clock: the English as before, each language writing the moment its own way. */
 function breakdownWhen(p: Pick<VehicleBrokeDown, 'when' | 'zone' | 'breakdown'>): SayValue {
   return p.breakdown.reportedAt ? at(p.when, p.breakdown.reportedAt, p.zone) : p.when;
@@ -2987,6 +2995,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
         ),
         tag: `breakdown:${b.breakdownId}`,
         data: { vehicleId: b.vehicleId, breakdownId: b.breakdownId, ...(b.location ? { lat: b.location.lat, lng: b.location.lng } : {}) },
+        // 2026-12-09 (gap 1) — the vehicle's upkeep sheet, where how it ended is said and its loads are moved: one tap.
+        link: vehicleLink(b.vehicleId),
       });
     }
     // A COURIER broke down with bags or parcels aboard: the couriers on a shift near it hear it, so one can go and take
@@ -3090,6 +3100,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
         ),
         tag: `breakdown:${p.breakdownId}:handover`,
         data: { breakdownId: p.breakdownId, vehicleId: p.toVehicleId },
+        // 2026-12-09 (gap 1) — the broken-down vehicle's upkeep sheet, where who took what over is: one tap.
+        ...(p.fromVehicleId ? { link: vehicleLink(p.fromVehicleId) } : {}),
       });
     } else {
       await this.tell(p.toDriverDid, {
@@ -3143,10 +3155,21 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
         said('dispatch2.handover.unconfirmed.title', { giver, taker: p.takerName }),
         said('dispatch2.handover.unconfirmed.body', { plate: p.plate, taker: p.takerName, when: at(p.when, p.at, p.zone), giver }),
       ),
-      link: `/?go=vehicles&vehicle=${encodeURIComponent(p.vehicleId)}`,
+      link: vehicleLink(p.vehicleId),
       tag: `breakdown:${p.breakdownId}:unconfirmed`,
       data: { breakdownId: p.breakdownId, vehicleId: p.vehicleId },
     });
+    // 2026-12-09 (gap 4) — and the driver the loads were with, reminded once, at the same moment: the notice opens "Hand my loads to
+    // another driver" in one tap, where the badge is read — nothing typed at the wheel.
+    if (p.giverDid) {
+      await this.tell(p.giverDid, {
+        kind: 'vehicle_breakdown',
+        ...noticeOf(said('dispatch2.handover.remind.title', { taker: p.takerName }), said('dispatch2.handover.remind.body', { plate: p.plate, taker: p.takerName, when: at(p.when, p.at, p.zone) })),
+        link: '/?go=hand-over',
+        tag: `breakdown:${p.breakdownId}:remind`,
+        data: { breakdownId: p.breakdownId },
+      });
+    }
   }
 
   /** The office's word on a defect: the driver who reported it hears which. */

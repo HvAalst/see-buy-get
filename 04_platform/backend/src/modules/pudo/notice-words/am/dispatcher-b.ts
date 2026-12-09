@@ -338,6 +338,8 @@ export const AM_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.handover.office.fromDriver.body': '{by} ከ{from} ወደ {to} አዛወራቸው፦ {what}። {driver} ሲደርስ መጀመሪያ ባጁን ያንብቡ፣ ከዚያ ያስረክቧቸው።',
   'dispatch2.handover.unconfirmed.title': 'ጭነቶቹ ከ{giver} ወደ {taker} መሰጠታቸው ገና አልተረጋገጠም',
   'dispatch2.handover.unconfirmed.body': 'የ{plate} ጭነቶች ወደ {taker} ተዛውረዋል፣ {when}፤ ከዚያ ወዲህ ሲገናኙ የ{taker} ባጅ ማንም አላነበበም። ጭነቶቹ መተላለፋቸውን ለማረጋገጥ ለ{giver} ወይም ለ{taker} ይደውሉ።',
+  'dispatch2.handover.remind.title': 'ጭነቶቹን ከማስረከብዎ በፊት የ{taker}ን ባጅ ያንብቡ',
+  'dispatch2.handover.remind.body': 'ቢሮዎ የ{plate} ጭነቶችን ወደ {taker} አዛውሯል፣ {when}። ስትገናኙ ይህን ማሳወቂያ ይንኩ፣ በስልካቸው ላይ ያለውን ባጅ ይቃኙ፣ ምንም ነገር ከማስረከብዎ በፊት እነሱ መሆናቸውን ያረጋግጡ።',
   'dispatch2.handover.shipperBooking.title': '{line}፦ ዕቃዎ እንደገና እየተንቀሳቀሰ ነው',
   'dispatch2.handover.shipperLoad.title': 'ጭነት {label} እንደገና እየተንቀሳቀሰ ነው',
   'dispatch2.handover.shipper.body': '{carrier} ከብልሽቱ በኋላ ዕቃዎን ወደ ሌላ ተሽከርካሪው አዛወረ{collect}።',

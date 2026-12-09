@@ -921,7 +921,7 @@ describe('a vehicle’s upkeep', () => {
           expect(breakdowns.tellUnconfirmedHandovers(t0 + 2 * H - 60_000)).toEqual([]);
           const told = breakdowns.tellUnconfirmedHandovers(t0 + 2 * H);
           expect(told).toEqual([
-            { fleetDid: f.did, breakdownId: b.breakdownId, vehicleId: truck.vehicleId, plate: 'KVC 960T', giverName: amos.displayName, takerName: baraka.displayName, when: expect.any(String), at: new Date(t0).toISOString(), zone: expect.any(String) },
+            { fleetDid: f.did, breakdownId: b.breakdownId, giverDid: amos.did, vehicleId: truck.vehicleId, plate: 'KVC 960T', giverName: amos.displayName, takerName: baraka.displayName, when: expect.any(String), at: new Date(t0).toISOString(), zone: expect.any(String) },
           ]);
           // Never who in the office moved them.
           expect(JSON.stringify(told)).not.toContain('Amina');
@@ -957,11 +957,98 @@ describe('a vehicle’s upkeep', () => {
         });
 
         it('a hand-over the drivers made between them, with the code, is no office hand-over: nobody is told', () => {
-          const { amos, b, baraka, amosCode } = brokenWithLoads('KVC 966T', 'KVC 967T');
+          const { truck, amos, b, baraka, amosCode } = brokenWithLoads('KVC 966T', 'KVC 967T');
           const t0 = Date.now();
           readBy(amos, baraka, t0);
           breakdowns.takeOverByPass(b.breakdownId, baraka.did, { pass: amosCode, position: { lat: -1.33, lng: 36.87, accuracyM: 10, fixAt: new Date(t0).toISOString() } }, t0);
           expect(breakdowns.tellUnconfirmedHandovers(t0 + 3 * H)).toEqual([]);
+          expect(breakdowns.of(truck.vehicleId).flatMap((x) => x.handovers).some((h) => h.badgeAwaited)).toBe(false);
+        });
+
+        /*
+         * 2026-12-09 (w4-console gap 2; common practice: an unconfirmed custody transfer stays open on the board until it is closed) —
+         * the hand-over waits in sight: on the upkeep sheet and at the top of the office's Vehicles, even once the breakdown has ended
+         * and past the month a breakdown is kept on the sheet, until the badge is read or a load it moved is delivered or handed on.
+         */
+        it('stays in sight until it is confirmed: awaited on the sheet and the office’s list, after the breakdown ended and past the month; gone once read', () => {
+          const { f, truck: v, amos, b, baraka } = brokenWithLoads('KVC 950T', 'KVC 951T');
+          const t0 = Date.now();
+          breakdowns.handOverByOffice(v.vehicleId, b.breakdownId, baraka.did, 'Amina', t0);
+          expect(breakdowns.of(v.vehicleId, t0)[0].handovers[0]).toMatchObject({ proof: 'office', badgeAwaited: true });
+          breakdowns.resolve(v.vehicleId, b.breakdownId, 'back_on_road', 'New gasket', 'Amina', t0 + H);
+          expect(breakdowns.openForFleet(f.did).map((x) => [x.breakdownId, x.status])).toEqual([[b.breakdownId, 'resolved']]);
+          const later = t0 + 40 * 24 * H;
+          expect(breakdowns.of(v.vehicleId, later).map((x) => x.breakdownId)).toEqual([b.breakdownId]);
+          readBy(amos, baraka, t0 + 3 * H);
+          const read = breakdowns.of(v.vehicleId, t0 + 2 * H)[0].handovers[0];
+          expect(read.badgeReadAt).toBe(new Date(t0 + 3 * H).toISOString());
+          expect(read.badgeAwaited).toBeUndefined();
+          expect(breakdowns.openForFleet(f.did)).toEqual([]);
+          expect(breakdowns.of(v.vehicleId, later)).toEqual([]);
+        });
+
+        it('is no longer awaited once a load it moved was delivered: they met, and it leaves the office’s list', () => {
+          const { f, truck: v, b, baraka, aboard } = brokenWithLoads('KVC 952T', 'KVC 953T');
+          const t0 = Date.now();
+          breakdowns.handOverByOffice(v.vehicleId, b.breakdownId, baraka.did, 'Amina', t0);
+          breakdowns.resolve(v.vehicleId, b.breakdownId, 'back_on_road', 'New gasket', 'Amina', t0 + H);
+          expect(breakdowns.openForFleet(f.did)).toHaveLength(1);
+          dispatch.deliverFreight(aboard.freightId, baraka.did, { confirmed: requiredUnloadKeys(), receiverName: 'Site foreman', podPhotoId: photoBy(baraka.did) });
+          expect(breakdowns.of(v.vehicleId)[0].handovers[0].badgeAwaited).toBeUndefined();
+          expect(breakdowns.openForFleet(f.did)).toEqual([]);
+        });
+
+        /*
+         * 2026-12-09 (w4-console gap 3) — EACH OFFICE HAND-OVER ITS OWN MEETING, kept under its breakdown and its moment, so another
+         * never replaces it. A driver with two waiting — their truck broke down twice, the office moving the loads each time — has
+         * each read on its own: the badge read goes to the hand-over to that driver; and each is told on its own.
+         */
+        it('keeps each office hand-over’s meeting on its own: under its breakdown and moment; a read goes to the hand-over to that driver, and each is told on its own', async () => {
+          const { f, truck: v, amos, b, baraka } = brokenWithLoads('KVC 954T', 'KVC 955T');
+          const t0 = Date.now();
+          breakdowns.handOverByOffice(v.vehicleId, b.breakdownId, baraka.did, 'Amina', t0);
+          const store = (breakdowns as unknown as { officeMeetings: { entries(): Iterable<[string, { breakdownId?: string }]> } }).officeMeetings;
+          expect([...store.entries()].filter(([k]) => k.startsWith(b.breakdownId)).map(([k, m]) => [k, m.breakdownId])).toEqual([[`${b.breakdownId}|${new Date(t0).toISOString()}`, b.breakdownId]]);
+          // Amos goes on in another of the fleet's trucks, with another load, and it breaks down too: the office moves it to Chebet.
+          fleet.endSession(amos.did);
+          seq += 1;
+          const register = (plate: string) => vehicles.register({ plate, vehicleClass: 'truck', truckSubtype: 'flatbed', capacityKg: 8000, ownerName: 'X', equipment: ['TLT', 'FLT'], baseFee: 10, pricePerKm: 0.5, minMultiplier: 0.8, maxMultiplier: 1.5, managerDid: f.did } as never);
+          const spare = register('KVC 956T');
+          seq += 1;
+          const third = register('KVC 957T');
+          fleet.couple(amos.did, spare.vehicleId);
+          const more = anOrder(f, dayPlus(0), JENGA);
+          onTruck(f, more.freightId, amos.did, true);
+          const b2 = breakdowns.report(spare.vehicleId, { by: amos.displayName, byDid: amos.did }, { cause: 'tyre', note: 'Blow-out', lat: -1.33, lng: 36.87 });
+          const chebet = aDriver(f.did);
+          fleet.couple(chebet.did, third.vehicleId);
+          breakdowns.handOverByOffice(spare.vehicleId, b2.breakdownId, chebet.did, 'Amina', t0 + 10 * 60_000);
+          const awaited = () => [v.vehicleId, spare.vehicleId].map((id) => breakdowns.of(id, t0)[0].handovers.map((h) => [h.toPlate, Boolean(h.badgeReadAt), Boolean(h.badgeAwaited)]));
+          expect(awaited()).toEqual([[['KVC 955T', false, true]], [['KVC 957T', false, true]]]);
+          // Baraka's badge, read now, confirms the hand-over to Baraka — not the later one to Chebet.
+          readBy(amos, baraka, t0 + 20 * 60_000);
+          expect(awaited()).toEqual([[['KVC 955T', true, false]], [['KVC 957T', false, true]]]);
+          // Two hours on: only the one to Chebet is told.
+          const told = breakdowns.tellUnconfirmedHandovers(t0 + 3 * H);
+          expect(told.map((x) => [x.breakdownId, x.takerName])).toEqual([[b2.breakdownId, chebet.displayName]]);
+          await Promise.resolve();
+          expect(unconfirmed.map((x) => x.takerName)).toEqual([chebet.displayName]);
+        });
+
+        it('reads a meeting kept before, under the breakdown alone: awaited, told and read as one', () => {
+          const { truck: v, amos, b, baraka } = brokenWithLoads('KVC 957T', 'KVC 958T');
+          const t0 = Date.now();
+          breakdowns.handOverByOffice(v.vehicleId, b.breakdownId, baraka.did, 'Amina', t0);
+          // As it was kept before 2026-12-09's change: one record per breakdown, its key the breakdown, no `breakdownId` in it.
+          const store = (breakdowns as unknown as { officeMeetings: { entries(): Iterable<[string, Record<string, unknown>]>; set(k: string, v: unknown): void; delete(k: string): void } }).officeMeetings;
+          const [[key, kept]] = [...store.entries()].filter(([k]) => k.startsWith(b.breakdownId));
+          store.delete(key);
+          const { breakdownId: _gone, ...legacy } = kept;
+          store.set(b.breakdownId, legacy);
+          expect(breakdowns.of(v.vehicleId, t0)[0].handovers[0].badgeAwaited).toBe(true);
+          expect(breakdowns.tellUnconfirmedHandovers(t0 + 2 * H).map((x) => x.breakdownId)).toEqual([b.breakdownId]);
+          readBy(amos, baraka, t0 + 3 * H);
+          expect(breakdowns.of(v.vehicleId, t0)[0].handovers[0].badgeReadAt).toBe(new Date(t0 + 3 * H).toISOString());
         });
       });
 

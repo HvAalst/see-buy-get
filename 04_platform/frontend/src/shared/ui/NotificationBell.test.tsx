@@ -298,6 +298,11 @@ describe('what each kind of notice offers, in the app that reads it', () => {
     ['vehicle_breakdown', '/?go=loads', 'driver', 'notify.open'],
     // 2026-12-09 — an office hand-over not confirmed at the meeting (w4-console 1): the broken-down vehicle's upkeep, in the Fleet app.
     ['vehicle_breakdown', '/?go=vehicles&vehicle=veh_1', 'fleet', 'notify.open', { breakdownId: 'brk_1', vehicleId: 'veh_1' }],
+    // 2026-12-09 (w4-console gaps 1, 4) — the office's notice of a breakdown, and of loads handed on with the code: that vehicle's
+    // upkeep; the driver handing over, reminded to read the badge: "Hand my loads over".
+    ['vehicle_breakdown', '/?go=vehicles&vehicle=veh_1', 'fleet', 'notify.open', { vehicleId: 'veh_1', breakdownId: 'brk_1', lat: -1.3, lng: 36.8 }],
+    ['vehicle_breakdown', '/?go=vehicles&vehicle=veh_1', 'fleet', 'notify.open', { breakdownId: 'brk_1', vehicleId: 'veh_2' }],
+    ['vehicle_breakdown', '/?go=hand-over', 'driver', 'notify.open', { breakdownId: 'brk_1' }],
     ['vehicle_breakdown', '/?go=earnings', 'driver', 'notify.open'],
     ['papers_due', '/?go=home', 'driver', 'notify.open'],
     ['papers_lapsed', '/?go=home', 'driver', 'notify.open'],

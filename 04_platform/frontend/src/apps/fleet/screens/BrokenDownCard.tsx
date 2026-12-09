@@ -42,6 +42,14 @@ export function BrokenDownCard({ sbg, fleetDid, reload, onOpen }: { sbg: SbgClie
                   <span class="row__s">{t('fleet.brk.reported', { who: b.driverName ?? b.reportedBy, when: formatDate(b.reportedAt, { dateStyle: 'medium', timeStyle: 'short' }) })}</span>
                   <span class="row__s">{whereWords(b, t)}</span>
                   {b.aboard.length ? <span class="row__s">{t('fleet.brk.aboard', { n: b.aboard.length, list: b.aboard.map((l) => l.label).join(', ') })}</span> : null}
+                  {/* 2026-12-09 (w4-console gap 2) — a hand-over the office made whose badge is not read yet keeps the vehicle here, and says so. */}
+                  {b.handovers
+                    .filter((h) => h.badgeAwaited)
+                    .map((h) => (
+                      <span key={h.at} class="row__s row__s--warn">
+                        {t('fleet.brk.cardUnconfirmed', { who: h.toDriverName })}
+                      </span>
+                    ))}
                 </span>
                 <span class="row__end">
                   <Button variant="link" full={false} onClick={() => onOpen(b.vehicleId)}>

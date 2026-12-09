@@ -95,6 +95,8 @@ export const words: Record<string, string> = {
   "fleet.brk.handedByOffice": "Overgezet naar {who} in {plate} door {by}, {when}: {loads}",
   "fleet.brk.badgeRead": "badge gelezen bij de ontmoeting, {when}",
   "fleet.brk.badgeNotRead": "nog niet bevestigd: de chauffeur die overdraagt leest de badge van {who} bij de ontmoeting",
+  "fleet.brk.pillUnconfirmed": "Overdracht niet bevestigd",
+  "fleet.brk.cardUnconfirmed": "Overdracht aan {who} nog niet bevestigd",
   "fleet.brk.stillAboard": "Nog bij de chauffeur die de pech had: {list}",
   "fleet.brk.takeOverHint": "Een andere van je chauffeurs kan de ladingen bij het voertuig overnemen, met de code op de telefoon van deze chauffeur. Of verplaats ze zelf:",
   "fleet.brk.move": "Verplaats de ladingen naar een ander voertuig",
