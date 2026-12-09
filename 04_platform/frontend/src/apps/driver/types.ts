@@ -172,6 +172,8 @@ export interface VehicleView {
   carriesBulk: boolean;
   verified: boolean;
   status: string;
+  /** 2026-12-09 — taken out of service by SeeBuyGet staff's order (w2-fleet 1): why and since when; who is never sent. */
+  outOfService?: { reason: string; at: string };
 }
 
 /** GET /sbg/geocode — a typed place resolved to a point, with how sure the gazetteer is of it. */
@@ -204,6 +206,8 @@ export interface RecentVehicleView {
   equipment?: string[];
   /** 2026-11-13 — what it may tow, from its registration. */
   towLimits?: { brakedKg: number; unbrakedKg: number; grossKg?: number };
+  /** 2026-12-09 — taken out of service by SeeBuyGet staff's order (w2-fleet 1): why and since when; refused at the coupling. */
+  outOfService?: { reason: string; at: string };
 }
 
 /**

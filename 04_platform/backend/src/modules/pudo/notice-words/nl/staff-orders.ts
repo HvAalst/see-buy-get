@@ -1,0 +1,26 @@
+import type { EN_STAFF_ORDERS } from '../en/staff-orders';
+
+export const NL_STAFF_ORDERS: Record<keyof typeof EN_STAFF_ORDERS, string> = {
+  'vehicle.offRoad.outOfService': 'Buiten dienst — medewerkers van SeeBuyGet: “{reason}”',
+  'refuse.vehicle.outOfServiceRetired': '{plate} is afgemeld: er is niets buiten dienst te stellen',
+  'refuse.vehicle.alreadyOutOfService': '{plate} is al buiten dienst',
+  'refuse.vehicle.outOfServiceNeedsWhy': 'Zeg waarom dit voertuig buiten dienst is: het wagenpark en de chauffeur zien je woorden',
+  'refuse.vehicle.notOutOfService': '{plate} is niet buiten dienst: er is niets op te heffen',
+  'refuse.vehicle.outOfServiceAgainSince': '{plate} is opnieuw buiten dienst gesteld sinds je het las, om een reden die je niet hebt gezien: lees het opnieuw voordat je het weer in dienst stelt',
+  'refuse.vehicle.backInServiceNeedsWhy': 'Zeg waarom dit voertuig weer gebruikt mag worden: het wagenpark en de chauffeur zien je woorden',
+  'refuse.driver.offRoad.vehicleOutOfService': 'het voertuig van deze dienst, {plate}, is buiten dienst gesteld door medewerkers van SeeBuyGet — wat aan boord is, wordt nog afgeleverd; er wordt niets nieuws in aangenomen',
+  'refuse.vehicleCare.outOfServiceByStaff': 'Medewerkers van SeeBuyGet hebben {plate} buiten dienst gesteld. Ze schreven: “{reason}” Alleen medewerkers van SeeBuyGet stellen het weer in dienst: schrijf SeeBuyGet via de hulp om te antwoorden.',
+  'refuse.controller.vehicleOrderNamed': 'Alleen medewerkers van SeeBuyGet stellen een voertuig buiten dienst of weer in dienst, met hun eigen medewerkerslogin — de gedeelde operatorsleutel kan niet zeggen wie achter het toetsenbord zit',
+  'refuse.fleetManager.codeRotateNeedsWhy': 'Zeg waarom dit wagenpark een nieuwe inlogcode krijgt: het wagenpark krijgt je woorden te lezen',
+  'vehicleOrder.out.title': 'Medewerkers van SeeBuyGet hebben {plate} buiten dienst gesteld',
+  'vehicleOrder.out.body': 'Medewerkers schreven: “{reason}” Wat aan boord van {plate} is, wordt nog afgeleverd. Het begint geen nieuwe dienst, neemt geen nieuw werk aan en gaat op geen nieuwe rit tot medewerkers het weer in dienst stellen. Schrijf SeeBuyGet via de hulp om te antwoorden.',
+  'vehicleOrder.back.title': '{plate} is weer in dienst',
+  'vehicleOrder.back.body': 'Medewerkers van SeeBuyGet hebben {plate} weer in dienst gesteld. Ze schreven: “{reason}”',
+  'fleetCode.staff.title': 'Medewerkers van SeeBuyGet gaven je wagenpark een nieuwe inlogcode',
+  'fleetCode.staff.body': 'Ze schreven: “{reason}” De oude code werkt niet meer. Lees de nieuwe in Dashboard, dan Inlogcode van de vervoerder. Managers blijven inloggen met hun eigen telefoon en pincode.',
+  'fleetCode.staff.bodyOffice': 'Ze schreven: “{reason}” De oude code werkt niet meer. Lees de nieuwe in Dashboard, dan Inlogcode van de vervoerder. Managers blijven inloggen met hun eigen telefoon en pincode. Vragen: {office}.',
+  'partner.removed.title': 'Je bent uit {partner} gehaald',
+  'partner.removed.what': 'Medewerkers van SeeBuyGet hebben je uit {partner} gehaald. Je kunt het niet meer openen in de Partner-app.',
+  'partner.removed.next': 'Denk je dat dit een vergissing is, schrijf SeeBuyGet dan via de hulp.',
+  'partner.removed.nextOffice': 'Denk je dat dit een vergissing is, vraag het dan aan het kantoor van SeeBuyGet: {office}.',
+};

@@ -498,7 +498,9 @@ export function createOperatorApi(sbg: SbgClient) {
       sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/partner-checks/{flagId}/looked', { params: { path: { entityId, flagId } }, body: { ...(note?.trim() ? { note: note.trim() } : {}) } })),
     partnerReview: (entityId: string) => sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/partner-checks/review', { params: { path: { entityId } } })),
     /** 2026-11-20 — a partner's own people in the Partner app: who is in it, added by number and name, taken out by name (3c). */
-    partnerMembers: (entityId: string) => sbg.request((c) => c.GET('/v1/sbg/entities/{entityId}/partner-members', { params: { path: { entityId } } })),
+    // 2026-12-09 — searched and a page at a time (gap 3), as staff and as the partner's own administrators read it.
+    partnerMembers: (entityId: string, ask: { q?: string; limit: number; offset: number }) =>
+      sbg.request((c) => c.GET('/v1/sbg/entities/{entityId}/partner-members', { params: { path: { entityId }, query: pageQuery(ask) } })),
     invitePartnerMember: (entityId: string, phone: string, name: string) =>
       sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/partner-members', { params: { path: { entityId } }, body: { phone, name } })),
     removePartnerMember: (entityId: string, memberId: string) =>
@@ -1055,7 +1057,8 @@ export function createOperatorApi(sbg: SbgClient) {
     fleets: () => sbg.request((c) => c.GET('/v1/sbg/fleet/managers', {})),
 
     /** Issue a fleet a new code — for the fleet that has lost or leaked its own. */
-    rotateFleetCode: (did: string) => sbg.request((c) => c.POST('/v1/sbg/fleet/managers/{did}/code/rotate', { params: { path: { did } } })),
+    /** 2026-12-09 — staff replace a fleet's code with why (w2-fleet 2): answered when, never the code — the fleet reads it in its own app. */
+    rotateFleetCode: (did: string, body: { reason: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/fleet/managers/{did}/code/rotate', { params: { path: { did } }, body })),
 
     /** CA9 — what lowering or closing a country would leave behind, read before anybody presses it. */
     presenceImpact: (jurisdiction: string, level: string) =>
@@ -1287,6 +1290,17 @@ export function createOperatorApi(sbg: SbgClient) {
     refuseHubName: (id: string, body: { reason: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/name/refuse', { params: { path: { id } }, body })),
     /** 2026-12-09 — the hubs staff stopped, each with how many bags wait because of it (w-stop 1): staff who vet places. */
     hubStops: () => sbg.request((c) => c.GET('/v1/sbg/hub-stops', {})),
+    /**
+     * 2026-12-09 — ONE VEHICLE OUT OF SERVICE BY STAFF'S ORDER (w2-fleet 1), and back: why, from staff's own sign-in; the fleet and
+     * the driver are shown why and since when, never who. A fleet's vehicles as staff read them, searched and a page at a time.
+     */
+    vehicleOutOfService: (vehicleId: string, body: { reason: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/vehicles/{id}/out-of-service', { params: { path: { id: vehicleId } }, body })),
+    vehicleBackInService: (vehicleId: string, body: { reason: string; by?: string; since?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/vehicles/{id}/back-in-service', { params: { path: { id: vehicleId } }, body })),
+    vehicleStaffHistory: (vehicleId: string) => sbg.request((c) => c.GET('/v1/sbg/vehicles/{id}/staff-history', { params: { path: { id: vehicleId } } })),
+    fleetVehicles: (did: string, ask: { q?: string; limit: number; offset: number }) =>
+      sbg.request((c) => c.GET('/v1/sbg/fleet/managers/{did}/vehicles', { params: { path: { did }, query: pageQuery(ask) } })),
 
     /**
      * HUBS THAT SIGNED THEMSELVES UP, waiting for somebody to look at their papers (the ISO 28000 check: "hubs are not
@@ -1413,6 +1427,9 @@ export function createOperatorApi(sbg: SbgClient) {
 
     /** Who administers this company. */
     admins: (entityId: string) => sbg.request((c) => c.GET('/v1/sbg/entities/{entityId}/admins', { params: { path: { entityId } } })),
+    /** 2026-12-09 — the logins taken away, searched and a page at a time, newest first (w2-fleet 4): staff alone. */
+    takenAwayAdmins: (entityId: string, ask: { q?: string; limit: number; offset: number }) =>
+      sbg.request((c) => c.GET('/v1/sbg/entities/{entityId}/admins/taken-away', { params: { path: { entityId }, query: pageQuery(ask) } })),
 
     /**
      * Give somebody a login for this company. The password comes back ONCE — the screen shows it in a

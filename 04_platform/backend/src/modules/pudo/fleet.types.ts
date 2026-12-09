@@ -31,12 +31,63 @@ export class FleetStopShown extends FleetStop {
   by?: string;
 }
 
-/** One step in a fleet's staff history: stopped, or let work again — when, by whom, and why. Only staff read it. */
+/**
+ * One step in a fleet's staff history: stopped, or let work again — when, by whom, and why. Only staff read it. 2026-12-09 — and
+ * its sign-in code replaced by staff (`codeRotated`, w2-fleet 2): who and why, the new code never.
+ */
 export class FleetStaffStep {
-  act: 'stopped' | 'workAgain';
+  act: 'stopped' | 'workAgain' | 'codeRotated';
   at: string;
   by?: string;
   reason: string;
+}
+
+/**
+ * 2026-12-09 — ONE VEHICLE TAKEN OUT OF SERVICE BY SEEBUYGET STAFF (w2-fleet 1; common practice: a regulator's or a platform's
+ * out-of-service order on one vehicle, with why, and a return to service that says why too). It replaced a bare "ground" that took
+ * no reason, named nobody, told nobody, had no way back and was not even kept. The vehicle starts no shift, is planned for no day,
+ * is put on no new run, and its driver on a shift in it is offered nothing new; what is already aboard is delivered. Its fleet and
+ * its driver read why and since when — never who: that is kept beside the vehicle in its staff history (VehicleService.staffHistory).
+ */
+export class VehicleOutOfService {
+  reason: string;
+  at: string;
+}
+
+/** The order as staff read it: when, why, and who made it, from the staff history. */
+export class VehicleOutOfServiceShown extends VehicleOutOfService {
+  by?: string;
+}
+
+/** 2026-12-09 — one of a fleet's vehicles as staff read it, to take it out of service or put it back (w2-fleet 1). */
+export class StaffVehicleRow {
+  @ApiProperty() vehicleId: string;
+  @ApiProperty() plate: string;
+  @ApiProperty() vehicleClass: string;
+  @ApiProperty() status: string;
+  /** The driver on a shift in it now, by their shop-floor name. */
+  @ApiPropertyOptional() onShiftWith?: string;
+  @ApiPropertyOptional({ type: () => VehicleOutOfServiceShown }) outOfService?: VehicleOutOfServiceShown;
+}
+
+/** One step in a vehicle's staff history: out of service, or back in service — when, by whom, and why. Only staff read it. */
+export class VehicleStaffStep {
+  act: 'outOfService' | 'backInService';
+  at: string;
+  by?: string;
+  reason: string;
+}
+
+/**
+ * 2026-12-09 — what a fleet's code replaced by SeeBuyGet staff publishes for its office to be told (w2-fleet 2): why, when, and the
+ * office of its country (contact-card.service.ts officeOf) — never who of staff, never the code.
+ */
+export interface FleetCodeRotatedTold {
+  did: string;
+  company: string;
+  reason: string;
+  at: string;
+  office?: import('../../foundation/mail/mail.staff').MailOffice;
 }
 
 /** The fleet-manager eligibility filter (Ch 19) — hard requirements gate onboarding a fleet operator. */
@@ -155,6 +206,8 @@ export class FleetSetupRow {
   signedUpAt?: string;
   /** 2026-12-07 — stopped by SeeBuyGet staff: when, why, and who did it (staff read this list only). */
   stopped?: FleetStopShown;
+  /** 2026-12-09 — when its code was last replaced (w2-fleet 2): from then on staff are not sent the code, which is the fleet's alone. */
+  codeRotatedAt?: string;
 }
 
 /**
@@ -200,6 +253,17 @@ export class FleetManager {
   loginCode?: string; // issued on activation — the manager signs into the fleet console with it
   /** When the fleet last rotated its code. */
   codeRotatedAt?: string;
+  /**
+   * 2026-12-09 — when one of its managers first signed in to the Fleet app (the coordinator's gap 1). Until then a code replaced by
+   * staff cannot be read in the app, so it is handed to the fleet's first manager by text, or by email (pudo.controller).
+   */
+  officeSignedInAt?: string;
+  /**
+   * 2026-12-09 — WHO SET `contactEmail` (the coordinator's must-fix): the fleet itself, on the front page's sign-up, or a member of
+   * staff registering it from the console. A sign-in code is emailed only to an address the fleet's own people set — never to one staff
+   * could have typed. Absent on a record written before it was kept, which counts as staff's: closed, never open.
+   */
+  contactEmailSetBy?: 'fleet' | 'staff';
   /**
    * The time zone the office keeps, where it has said so. Most fleets never do: a fleet in a country with one time
    * zone is on that zone's clock without anybody typing it. Read it through FleetManagerService.clockOf().
@@ -390,6 +454,8 @@ export class Vehicle {
   trailerPhotoRefs?: string[];
   verified: boolean; // full registration + doc photo + factory ID present → dispatch priority
   status: VehicleStatus;
+  /** 2026-12-09 — taken out of service by SeeBuyGet staff (w2-fleet 1): why and since when. The status stays as it was. */
+  outOfService?: VehicleOutOfService;
   /** FP4 — DERIVED on the owner's read, never stored: each paper's state today. */
   papers?: PaperStatusView[];
   /** DERIVED: every reason it cannot start a shift, in words — its papers, then its upkeep. Empty: it can. */

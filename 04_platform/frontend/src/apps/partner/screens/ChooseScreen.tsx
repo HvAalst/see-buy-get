@@ -3,7 +3,7 @@ import { BrandMark, CallButton, Icon, Listing, refusalSentence } from '../../../
 import { telOf } from '../../../shared/hubReach';
 import { useT } from '../../../shared/i18n';
 import type { PartnerActions, PartnerState } from '../usePartnerApp';
-import type { PartnerOffice } from '../api';
+import { officeWebsite, type PartnerOffice } from '../api';
 
 /**
  * 2026-12-09 — THE OFFICE TO REACH, as the country published it: its name, where it is and when, and a button to call it and
@@ -12,6 +12,7 @@ import type { PartnerOffice } from '../api';
  */
 export function OfficeLine({ office }: { office: PartnerOffice }) {
   const t = useT();
+  const website = officeWebsite(office);
   return (
     <>
       <span class="crow__sub">
@@ -19,7 +20,7 @@ export function OfficeLine({ office }: { office: PartnerOffice }) {
         {office.address ? ` · ${office.address}` : null}
         {office.hours ? ` · ${office.hours}` : null}
       </span>
-      {office.phone || office.email ? (
+      {office.phone || office.email || website ? (
         <span class="pa-choose__acts pa-office__acts">
           {office.phone ? (
             <a class="cbtn cbtn--ghost cbtn--sm" href={telOf(office.phone)}>
@@ -31,6 +32,13 @@ export function OfficeLine({ office }: { office: PartnerOffice }) {
             <a class="cbtn cbtn--ghost cbtn--sm" href={`mailto:${office.email}`}>
               <Icon name="mail" size={14} />
               <span>{t('partner.app.office.write', { office: office.company })}</span>
+            </a>
+          ) : null}
+          {/* 2026-12-09 — its website, where the country set one (S17): a button, opened apart from the app. */}
+          {website ? (
+            <a class="cbtn cbtn--ghost cbtn--sm" href={website} target="_blank" rel="noopener noreferrer">
+              <Icon name="globe" size={14} />
+              <span>{t('partner.app.office.website', { office: office.company })}</span>
             </a>
           ) : null}
         </span>
@@ -47,6 +55,7 @@ export function OfficeLine({ office }: { office: PartnerOffice }) {
 export function OfficeSettings({ office }: { office: PartnerOffice }) {
   const t = useT();
   const where = [office.company, office.address, office.hours].filter(Boolean).join(' · ');
+  const website = officeWebsite(office);
   return (
     <section class="stack pa-office" aria-label={t('partner.app.office.title')}>
       <p class="t-label">{t('partner.app.office.title')}</p>
@@ -57,6 +66,12 @@ export function OfficeSettings({ office }: { office: PartnerOffice }) {
         <a class="btn btn--outline btn--full" href={`mailto:${office.email}`}>
           <Icon name="mail" size={20} />
           <span>{t('partner.app.office.write', { office: office.company })}</span>
+        </a>
+      ) : null}
+      {website ? (
+        <a class="btn btn--outline btn--full" href={website} target="_blank" rel="noopener noreferrer">
+          <Icon name="globe" size={20} />
+          <span>{t('partner.app.office.website', { office: office.company })}</span>
         </a>
       ) : null}
     </section>

@@ -243,7 +243,6 @@ export const EN_REFUSALS_STORES = {
   'refuse.contactCard.aTelephoneNumberIsDigits': 'A telephone number is digits, with an optional + in front — we check the shape and never dial it',
   'refuse.contactCard.theDesksNumberIsDigits': 'The desk’s number is digits, with an optional + in front — we check the shape and never dial it',
   'refuse.contactCard.thatIsNotTheShape': 'That is not the shape of an email address',
-  'refuse.contactCard.aWebsiteStartsWithHttp': 'A website starts with http:// or https:// — and we never open it to check',
   'refuse.shipperCodes.aStorePrintsSsccsUnder': 'A store prints SSCCs under this prefix with extension digit {extensionDigit}. A prefix is shared only under different extension digits: choose another. If the prefix is yours and that store should not use it, show us your GS1 licence.',
   'refuse.shipperCodes.anotherBusinessPrintsSsccsUnder': 'Another business prints SSCCs under this prefix with extension digit {extensionDigit}. A prefix is shared only under different extension digits: choose another. If the prefix is yours and the other business should not use it, show us your GS1 licence.',
   'refuse.shipperCodes.noGs1ShipmentNumbersGsin': 'No GS1 shipment numbers (GSIN) are left under extension digit {digit} of your prefix. Choose another extension digit in {where}.',

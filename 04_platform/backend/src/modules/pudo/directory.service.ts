@@ -19,6 +19,24 @@ import { DIRECTORY_KINDS, type ContractAskView, type DirectoryChoiceView, type D
 import { refused } from './notice-words/refuse';
 
 /**
+ * 2026-12-09 — ONLY A SECURE WEBSITE IS PRINTED IN THE DIRECTORY (the coordinator's round 3; common practice: a page links only a secure
+ * address), with the same test the contact card saves by and the office lines and mails print by. A card saved before only https was
+ * taken keeps its http address — its company is told on its own card to change it — but no directory entry prints it.
+ */
+export function secureWebsite(website: string | undefined): string | undefined {
+  const w = website?.trim();
+  return w && /^https:\/\/[^\s/]+\.[^\s]{2,}$/i.test(w) ? w : undefined;
+}
+
+/** A fleet's ticked contact as the directory prints it: its website only where it is secure. */
+function printedContact(contact: { phone?: string; email?: string; website?: string } | undefined): DirectoryContact | undefined {
+  if (!contact) return undefined;
+  const website = secureWebsite(contact.website);
+  const shown: DirectoryContact = { ...(contact.phone ? { phone: contact.phone } : {}), ...(contact.email ? { email: contact.email } : {}), ...(website ? { website } : {}) };
+  return Object.keys(shown).length ? shown : undefined;
+}
+
+/**
  * The papers that say who a COMPANY is — named among its checks. Never a container's import papers, which are company
  * documents too but belong to one consignment and are nobody else's business.
  */
@@ -219,7 +237,7 @@ export class DirectoryService {
     const contact: DirectoryContact = {
       ...(card?.phone ? { phone: card.phone } : {}),
       ...(card?.email ? { email: card.email } : {}),
-      ...(card?.website ? { website: card.website } : {}),
+      ...(secureWebsite(card?.website) ? { website: secureWebsite(card?.website) } : {}),
       ...(card?.address ? { address: card.address } : {}),
       ...(card?.hours ? { hours: card.hours } : {}),
     };
@@ -255,7 +273,7 @@ export class DirectoryService {
       ...(listing?.words ? { words: listing.words } : {}),
       seen: moves.delivered ? { delivered: moves.delivered } : {},
       checks: m.kyc ? [{ paper: 'fleet_papers', what: 'business registration, operator licence and the owner’s identity, put on record', at: m.kyc.submittedAt.slice(0, 10) }] : [],
-      ...(listing?.contact && Object.keys(listing.contact).length ? { contact: { ...listing.contact } } : {}),
+      ...(printedContact(listing?.contact) ? { contact: printedContact(listing?.contact) } : {}),
     };
   }
 
@@ -362,7 +380,8 @@ export class DirectoryService {
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw refused('VALIDATION_FAILED', said('refuse.directory.thatIsNotAnEmail'), { field: 'email' });
     const website = kept(input.website, before?.contact?.website);
     const phone = kept(input.phone, before?.contact?.phone);
-    if (website && !/^https?:\/\/[^\s]+\.[^\s]{2,}/.test(website)) throw refused('VALIDATION_FAILED', said('refuse.directory.aWebsiteStartsWithHttps'), { field: 'website' });
+    // 2026-12-09 (round 3) — https only, as the refusal says and as the directory prints.
+    if (website && !secureWebsite(website)) throw refused('VALIDATION_FAILED', said('refuse.directory.aWebsiteStartsWithHttps'), { field: 'website' });
     const contact = { ...(phone ? { phone } : {}), ...(email ? { email } : {}), ...(website ? { website } : {}) };
     const hidden = input.listed === undefined ? before?.hidden === true : !input.listed;
     this.listings.set(m.did, { ...(hidden ? { hidden: true } : {}), ...(words ? { words } : {}), ...(Object.keys(contact).length ? { contact } : {}), by, at: new Date(now).toISOString() });

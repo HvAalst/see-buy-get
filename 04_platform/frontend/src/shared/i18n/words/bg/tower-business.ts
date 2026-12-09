@@ -16,6 +16,8 @@ export const words: Record<string, string> = {
   "tower.contact.f.deskHint": "На шофьор, задържан от полицията или митницата във Вашата държава, се показва този номер, на който да се обади, за всеки товар, поет във Вашата държава или тръгващ към нея. Никога не се публикува.",
   "tower.contact.f.email": "Имейл",
   "tower.contact.f.website": "Уебсайт",
+  "tower.contact.f.websiteHint": "По избор. Защитен адрес, който започва с https://",
+  "tower.contact.f.websiteInsecure": "Уебсайтът ви е запазен като http:// адрес, който не е защитен. Сменете го с https:// адрес и натиснете „Запази моя запис“.",
   "tower.contact.f.address": "Къде е портата",
   "tower.contact.f.addressPh": "Встрани от Mombasa Road, след кантара",
   "tower.contact.f.hours": "Кога има някой там",

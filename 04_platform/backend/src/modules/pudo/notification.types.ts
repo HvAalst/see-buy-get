@@ -387,6 +387,11 @@ export const NOTIFICATION_KINDS = [
    */
   'site_name',
   /**
+   * 2026-12-09 — SeeBuyGet staff took one vehicle out of service, or put it back in service (w2-fleet 1): to its fleet's office and to
+   * its driver (on a shift in it, or whose own it is), with why. Never who did it. Not `vehicle_service`: that is a service due.
+   */
+  'vehicle_order',
+  /**
    * 2026-12-05 — to a member of staff, while their console may be closed: what waits on them (staff-notice.service.ts). A
    * critical case nobody has taken and a decision waiting for a second person at once; the rest at most once an hour and
    * in the morning; counts only, never whose.

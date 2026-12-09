@@ -93,6 +93,7 @@ export const AM_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.office.email': 'ኢሜይል',
   'mail.office.address': 'አድራሻ',
   'mail.office.hours': 'የሥራ ሰዓት',
+  'mail.office.website': 'የ{company} ድረ ገጽ ይክፈቱ',
 
   'mail.trail-head.subject': 'የ SeeBuyGet ዱካ፣ {date}፦ ማያያዣ {height}',
   'mail.trail-head.preheader': 'ይህን ኢሜይል ያስቀምጡ። በኋላ ከመዝገቦቻችን ጋር ይፈተሻል፤ አሁን ምንም ማድረግ አያስፈልግም።',

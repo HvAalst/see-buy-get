@@ -16,6 +16,8 @@ export const words: Record<string, string> = {
   "tower.contact.f.deskHint": "Een chauffeur die in jouw land door de politie of de douane wordt vastgehouden, krijgt dit nummer te zien om te bellen, bij elke lading die in jouw land is overgenomen of ernaartoe gaat. Het wordt nooit gepubliceerd.",
   "tower.contact.f.email": "E-mail",
   "tower.contact.f.website": "Website",
+  "tower.contact.f.websiteHint": "Niet verplicht. Een beveiligd adres dat begint met https://",
+  "tower.contact.f.websiteInsecure": "Uw website is bewaard als een http://-adres, en dat is niet beveiligd. Verander het in een https://-adres en druk dan op “Mijn vermelding opslaan”.",
   "tower.contact.f.address": "Waar de poort is",
   "tower.contact.f.addressPh": "Naast Mombasa Road, voorbij de weegbrug",
   "tower.contact.f.hours": "Wanneer er iemand is",

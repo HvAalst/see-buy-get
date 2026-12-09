@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Optional, Param, Post, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Optional, Param, Post, Query, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { Public } from '../../foundation/auth/public.decorator';
 import { RateLimit, RateLimitGuard } from '../../foundation/http/rate-limit.guard';
@@ -49,8 +49,9 @@ export class PartnerMoneyView {
   @ApiProperty({ type: [PartnerPayoutRow] }) payouts: PartnerPayoutRow[];
   @ApiProperty({ type: 'object', additionalProperties: { type: 'string' }, description: 'Each hand paid, by the name the partner knows it by.' }) names: Record<string, string>;
 }
-import { InvitePartnerMemberDto, PartnerMeView, PartnerMemberService, PartnerMemberView, PartnerMembershipList, PartnerMembershipView, PartnerOwedForPartner, PartnerSession } from './partner-member.service';
+import { InvitePartnerMemberDto, PartnerMeView, PartnerMemberService, PartnerMemberView, PartnerMembersPage, PartnerMembershipList, PartnerMembershipView, PartnerOwedForPartner, PartnerSession } from './partner-member.service';
 import { refused } from './notice-words/refuse';
+import { ListQueryDto } from './pudo.dto';
 import { said } from './notice-words/say';
 
 /**
@@ -142,10 +143,18 @@ export class PartnerAppController {
 
   /* ------------------------------------------------------------------ our staff -- */
 
-  @Roles('operator')
+  /**
+   * Who is in the partner's app. Staff read every name; 2026-12-09 (w2-fleet 3) — and the partner's own administrators read the same
+   * list, the people taken out too, with "SeeBuyGet staff" where staff took them out and never a staff name. Adding and taking out
+   * stay staff's (the two doors below, `@Roles('operator')`). 2026-12-09 (gap 3) — searched and a page at a time, like other lists:
+   * asked with neither `limit` nor `offset` it comes whole, in the same envelope.
+   */
+  @Roles('operator', 'entity_admin')
   @Get('entities/:entityId/partner-members')
-  membersOf(@Param('entityId') entityId: string): PartnerMemberView[] {
-    return this.members.membersOf(entityId);
+  membersOf(@Param('entityId') entityId: string, @Actor() actor: IntrospectionResult, @Query() q: ListQueryDto = {}): PartnerMembersPage {
+    if (actor?.role === 'operator') return this.members.membersPage(entityId, q, false);
+    if (!this.members.administers(actor?.tenant, entityId)) throw refused('NOT_FOUND', said('refuse.partnerMember.thereIsNoSuchPartner'));
+    return this.members.membersPage(entityId, q, true);
   }
 
   @Roles('operator')

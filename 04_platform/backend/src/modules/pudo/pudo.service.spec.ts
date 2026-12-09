@@ -11529,7 +11529,7 @@ describe('PUDO Light', () => {
       expect(vendors.login(store.vendorId, r.secret).vendorId).toBe(store.vendorId);
     });
 
-    it('shows a fleet its code, hides it from everyone else, lets a manager in without it, and rotates it', () => {
+    it('shows a fleet its code, hides it from everyone else, lets a manager in without it, and rotates it', async () => {
       const phone = '+254800950777';
       const m = managers.register({ companyName: 'Rotate Haulage', contactPhone: phone, ownerFullName: 'R R', ownerNationalId: 'MGR-ROT', location: { lat: -1.2, lng: 36.8 }, requirements: { businessRegistrationNo: 'BRN-ROT', transportOperatorLicence: 'TOL-ROT', taxId: 'TAX-ROT' } });
       managers.submitKyc(m.did, { businessRegCertRef: 'r.jpg', operatorLicenceRef: 'l.jpg', ownerIdRef: 'i.jpg', proofOfAddressRef: 'a.jpg' });
@@ -11553,12 +11553,28 @@ describe('PUDO Light', () => {
       expect(() => controller.managerSession({ phone, pin: '24689', device: persons.trustDevice(phone) } as never)).toThrow(/fleet code, or choose the fleet/);
 
       // Rotating: the old code stops naming the fleet; only the fleet itself (or an operator) may do it.
-      expect(() => controller.rotateManagerCode(m.did, shop)).toThrow(/not yours/);
-      const rotated = controller.rotateManagerCode(m.did, self);
+      await expect(controller.rotateManagerCode(m.did, {} as never, shop)).rejects.toThrow(/not yours/);
+      const rotated = await controller.rotateManagerCode(m.did, {} as never, self);
       expect(rotated.loginCode).toMatch(/^FM-[0-9A-F]{6}$/);
       expect(rotated.loginCode).not.toBe(code);
       expect(() => managers.login(code)).toThrow(/Unknown sign-in code/);
       expect(managers.login(rotated.loginCode!).did).toBe(m.did);
+
+      // 2026-12-09 (w2-fleet 2) — staff replace a code that leaked, with why, and never see the new one: it goes to the fleet alone.
+      const staff = { active: true, role: 'operator', sub: 'operator:opr_x', actorName: 'Amina Otieno' } as never;
+      await expect(controller.rotateManagerCode(m.did, { reason: '  ' } as never, staff)).rejects.toThrow(/Say why this fleet gets a new sign-in code/);
+      expect(managers.login(rotated.loginCode!).did).toBe(m.did); // refused before anything was written
+      const byStaff = await controller.rotateManagerCode(m.did, { reason: 'The code was posted in a public group' } as never, staff);
+      // Its office signed in above (managerSession): the new code is read in the app, handed to nobody (gap 1).
+      expect(byStaff).not.toHaveProperty('codeSentBy');
+      expect(byStaff).not.toHaveProperty('loginCode');
+      expect(byStaff.codeRotatedAt).toEqual(expect.any(String));
+      expect(() => managers.login(rotated.loginCode!)).toThrow(/Unknown sign-in code/);
+      // Staff's every read of the fleet carries no code from then; the fleet's own does.
+      expect(controller.getManager(m.did, staff)).not.toHaveProperty('loginCode');
+      expect(controller.getManager(m.did, self)).toHaveProperty('loginCode', managers.get(m.did).loginCode);
+      // Who and why are in the fleet's staff history, for staff.
+      expect(managers.staffHistory(m.did)[0]).toMatchObject({ act: 'codeRotated', by: 'Amina Otieno', reason: 'The code was posted in a public group' });
     });
   });
 
@@ -13854,7 +13870,9 @@ describe('PUDO Light', () => {
     // The fleet's vehicle papers, and parking it: the office, not a driver who happens to drive it.
     const v = vehicles.register({ plate: 'OFF-1', vehicleClass: 'motorcycle', ownerName: 'Office Fleet', managerDid: mgr.did });
     expect(() => controller.updateVehicleDocs(v.vehicleId, { insuranceExpiresAt: '2099-01-01' } as never, asAmos)).toThrow(/not yours/);
-    expect(() => controller.groundVehicle(v.vehicleId, asAmos)).toThrow(/not yours/);
+    // 2026-12-09 — taking it out of service is SeeBuyGet staff's order alone (w2-fleet 1): its driver and its office are refused.
+    expect(() => controller.vehicleOutOfService(v.vehicleId, { reason: 'x' } as never, asAmos)).toThrow(/SeeBuyGet staff/);
+    expect(() => controller.vehicleOutOfService(v.vehicleId, { reason: 'x' } as never, office)).toThrow(/SeeBuyGet staff/);
     expect(() => controller.retireVehicle(v.vehicleId, asAmos)).toThrow(/not yours/);
     expect(() => controller.updateVehicleDocs(v.vehicleId, { insuranceExpiresAt: '2099-01-01' } as never, office)).not.toThrow();
 

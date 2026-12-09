@@ -1,0 +1,26 @@
+import type { EN_STAFF_ORDERS } from '../en/staff-orders';
+
+export const BG_STAFF_ORDERS: Record<keyof typeof EN_STAFF_ORDERS, string> = {
+  'vehicle.offRoad.outOfService': 'Извън експлоатация — служители на SeeBuyGet: „{reason}“',
+  'refuse.vehicle.outOfServiceRetired': '{plate} е изведено от употреба: няма какво да се спре от експлоатация',
+  'refuse.vehicle.alreadyOutOfService': '{plate} вече е извън експлоатация',
+  'refuse.vehicle.outOfServiceNeedsWhy': 'Посочете защо това превозно средство е извън експлоатация: автопаркът и шофьорът му виждат Вашите думи',
+  'refuse.vehicle.notOutOfService': '{plate} не е извън експлоатация: няма какво да отмените',
+  'refuse.vehicle.outOfServiceAgainSince': '{plate} е спряно от експлоатация отново, откакто сте го прочели, по причина, която не сте видели: прочетете го отново, преди да го върнете в експлоатация',
+  'refuse.vehicle.backInServiceNeedsWhy': 'Посочете защо това превозно средство може да се използва отново: автопаркът и шофьорът му виждат Вашите думи',
+  'refuse.driver.offRoad.vehicleOutOfService': 'превозното средство на тази смяна, {plate}, е извън експлоатация по нареждане на служители на SeeBuyGet — каквото е на борда, все пак се доставя; нищо ново не се поема в него',
+  'refuse.vehicleCare.outOfServiceByStaff': 'Служители на SeeBuyGet спряха {plate} от експлоатация. Написаха: „{reason}“ Само служители на SeeBuyGet го връщат в експлоатация: за да отговорите, пишете на SeeBuyGet от помощта.',
+  'refuse.controller.vehicleOrderNamed': 'Само служители на SeeBuyGet спират превозно средство от експлоатация или го връщат, със собствения си служебен вход — общият ключ на оператора не може да каже кой е на клавиатурата',
+  'refuse.fleetManager.codeRotateNeedsWhy': 'Посочете защо този автопарк получава нов код за вход: на автопарка се казват Вашите думи',
+  'vehicleOrder.out.title': 'Служители на SeeBuyGet спряха {plate} от експлоатация',
+  'vehicleOrder.out.body': 'Служителите написаха: „{reason}“ Каквото е на борда на {plate}, все пак се доставя. То не започва нова смяна, не поема нова работа и не се слага на нов курс, докато служителите не го върнат в експлоатация. За да отговорите, пишете на SeeBuyGet от помощта.',
+  'vehicleOrder.back.title': '{plate} отново е в експлоатация',
+  'vehicleOrder.back.body': 'Служители на SeeBuyGet върнаха {plate} в експлоатация. Написаха: „{reason}“',
+  'fleetCode.staff.title': 'Служители на SeeBuyGet дадоха на автопарка Ви нов код за вход',
+  'fleetCode.staff.body': 'Написаха: „{reason}“ Старият код вече не работи. Прочетете новия в Табло, после Код за вход на превозвача. Управителите продължават да влизат със собствения си телефон и ПИН.',
+  'fleetCode.staff.bodyOffice': 'Написаха: „{reason}“ Старият код вече не работи. Прочетете новия в Табло, после Код за вход на превозвача. Управителите продължават да влизат със собствения си телефон и ПИН. Въпроси: {office}.',
+  'partner.removed.title': 'Бяхте изваден от {partner}',
+  'partner.removed.what': 'Служители на SeeBuyGet Ви извадиха от {partner}. Вече не можете да го отваряте в приложението Partner.',
+  'partner.removed.next': 'Ако смятате, че това е грешка, пишете на SeeBuyGet от помощта.',
+  'partner.removed.nextOffice': 'Ако смятате, че това е грешка, попитайте офиса на SeeBuyGet: {office}.',
+};

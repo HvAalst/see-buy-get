@@ -241,7 +241,6 @@ export const NL_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.contactCard.aTelephoneNumberIsDigits': 'Een telefoonnummer bestaat uit cijfers, met eventueel een + ervoor — we controleren de vorm en bellen het nooit',
   'refuse.contactCard.theDesksNumberIsDigits': 'Het nummer van de balie bestaat uit cijfers, met eventueel een + ervoor — we controleren de vorm en bellen het nooit',
   'refuse.contactCard.thatIsNotTheShape': 'Dat heeft niet de vorm van een e-mailadres',
-  'refuse.contactCard.aWebsiteStartsWithHttp': 'Een website begint met http:// of https:// — en we openen hem nooit om te controleren',
   'refuse.shipperCodes.aStorePrintsSsccsUnder': 'Een webwinkel print SSCC’s onder dit prefix met extensiecijfer {extensionDigit}. Een prefix wordt alleen gedeeld onder verschillende extensiecijfers: kies een ander. Als het prefix van jou is en die webwinkel het niet zou moeten gebruiken, laat ons dan je GS1-licentie zien.',
   'refuse.shipperCodes.anotherBusinessPrintsSsccsUnder': 'Een ander bedrijf print SSCC’s onder dit prefix met extensiecijfer {extensionDigit}. Een prefix wordt alleen gedeeld onder verschillende extensiecijfers: kies een ander. Als het prefix van jou is en het andere bedrijf het niet zou moeten gebruiken, laat ons dan je GS1-licentie zien.',
   'refuse.shipperCodes.noGs1ShipmentNumbersGsin': 'Onder extensiecijfer {digit} van je prefix zijn geen GS1-zendingnummers (GSIN) meer over. Kies een ander extensiecijfer in {where}.',

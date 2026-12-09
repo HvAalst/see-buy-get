@@ -242,12 +242,93 @@ describe('a vehicle’s upkeep', () => {
       expect(back.spells.map((s) => s.reason)).toEqual(['service']);
       expect(() => care.backOnTheRoad(truck.vehicleId, 'Amina')).toThrow(/not off the road for a reason this can end/);
       const old = aTruck(f.did, 'KVC 401T');
-      vehicles.ground(old.vehicleId);
+      // Grounded the old way: a status kept from before 2026-12-09, when `ground` gave way to staff's out-of-service order.
+      Object.assign(vehicles.get(old.vehicleId), { status: 'GROUNDED' });
       expect(care.view(old.vehicleId)).toMatchObject({ grounded: true, usable: false, offRoad: ['Grounded'] });
       // 2026-12-09 — said in the language the screen asks in (weakness C).
       expect(care.view(old.vehicleId, Date.now(), sayWhyFor({ headers: { 'x-sbg-lang': 'sw' } })).offRoad).toEqual(['Imezuiwa barabarani']);
       expect(care.backOnTheRoad(old.vehicleId, 'Amina')).toMatchObject({ usable: true });
       expect(vehicles.get(old.vehicleId).status).toBe('ACTIVE');
+    });
+
+    it('a vehicle SeeBuyGet staff took out of service: the fleet reads why and since when, and cannot put it back on the road itself (w2-fleet 1)', () => {
+      const f = aFleet();
+      const truck = aTruck(f.did, 'KVC 402T');
+      vehicles.takeOutOfService(truck.vehicleId, 'Brakes failed the roadside check', 'Brian Otieno');
+      const view = care.view(truck.vehicleId);
+      expect(view).toMatchObject({ usable: false, outOfService: { reason: 'Brakes failed the roadside check', at: expect.any(String) } });
+      expect(view.offRoad[0]).toBe('Out of service — SeeBuyGet staff: “Brakes failed the roadside check”');
+      expect(JSON.stringify(view)).not.toContain('Brian');
+      expect(() => care.backOnTheRoad(truck.vehicleId, 'Amina')).toThrow(/SeeBuyGet staff took KVC 402T out of service/);
+      // Its own upkeep spell ends as ever, and the order stays: still not usable until staff lift it.
+      care.takeOffRoad(truck.vehicleId, { reason: 'repair' }, 'Amina');
+      expect(care.backOnTheRoad(truck.vehicleId, 'Amina')).toMatchObject({ usable: false });
+      vehicles.putBackInService(truck.vehicleId, 'Brakes replaced, checked again', 'Brian Otieno');
+      expect(care.view(truck.vehicleId)).toMatchObject({ usable: true });
+      expect(care.view(truck.vehicleId)).not.toHaveProperty('outOfService');
+    });
+
+    /*
+     * 2026-12-09 — ONE VEHICLE OUT OF SERVICE BY STAFF'S ORDER (w2-fleet 1; common practice: an out-of-service order — why, when,
+     * who in staff's history only, a way back that says why). It starts no shift and is put on no new run; the driver on a shift in
+     * it takes on nothing new, and delivers what is aboard; the fleet and the driver are told why, never who.
+     */
+    it('staff take a vehicle out of service: refused before anything is written, only new work refused, told without a name, and back', () => {
+      const f = aFleet();
+      const truck = aTruck(f.did, 'KVC 600T');
+      const amos = aDriver(f.did);
+      fleet.couple(amos.did, truck.vehicleId);
+      const orders = [GlosEvent.Pudo.VehicleOutOfService, GlosEvent.Pudo.VehicleBackInService] as string[];
+      const heardOf = () => bus.getLog().filter((e) => orders.includes(e.type)).map((e) => ({ type: e.type, payload: e.payload as Record<string, unknown> }));
+      let heard = heardOf();
+      // Refused before anything is written: no why; nothing to lift; a retired vehicle.
+      expect(() => vehicles.takeOutOfService(truck.vehicleId, '   ', 'Brian Otieno')).toThrow(/Say why this vehicle is out of service/);
+      expect(() => vehicles.putBackInService(truck.vehicleId, 'fixed', 'Brian Otieno')).toThrow(/KVC 600T is not out of service/);
+      expect(vehicles.isOutOfService(truck.vehicleId)).toBe(false);
+      expect(vehicles.staffHistory(truck.vehicleId)).toEqual([]);
+      expect(heard).toEqual([]);
+      expect(heardOf()).toEqual([]);
+
+      const t0 = Date.now();
+      vehicles.takeOutOfService(truck.vehicleId, 'Brakes failed the roadside check', 'Brian Otieno', t0);
+      expect(() => vehicles.takeOutOfService(truck.vehicleId, 'again', 'Brian Otieno')).toThrow(/out of service already/);
+      // The shift running in it goes on; the driver takes on nothing new in it — what they already took is still theirs to deliver.
+      expect(fleet.activeForVehicle(truck.vehicleId)).toBeDefined();
+      expect(fleet.takesNew(amos.did, t0 + 1)).toBe(false);
+      expect(fleet.takesNew(amos.did, t0 + 1, true)).toBe(true);
+      expect(() => fleet.assertTakesNew(amos.did, 'driver', t0 + 1)).toThrow(/the vehicle of this shift, KVC 600T, is out of service by SeeBuyGet staff’s order/);
+      // No new shift in it, and no plan for it.
+      fleet.uncouple(amos.did);
+      expect(vehicles.isUsable(truck.vehicleId)).toBe(false);
+      expect(() => fleet.couple(amos.did, truck.vehicleId)).toThrow(/KVC 600T is off the road: Out of service — SeeBuyGet staff: “Brakes failed the roadside check”/);
+      // The driver's list of vehicles and the fleet's read say why and since when; neither says who.
+      const listed = fleet.recentVehicles(amos.did).find((v) => v.vehicleId === truck.vehicleId)!;
+      expect(listed).toMatchObject({ outOfService: { reason: 'Brakes failed the roadside check', at: new Date(t0).toISOString() } });
+      const fleetRead = vehicles.viewFor(truck.vehicleId, f.did, false);
+      expect(fleetRead).toMatchObject({ outOfService: { reason: 'Brakes failed the roadside check' } });
+      expect(JSON.stringify([listed, fleetRead])).not.toContain('Brian');
+      // Anybody else reads no order at all.
+      expect(vehicles.viewFor(truck.vehicleId, 'did:glos:someone-else', false)).not.toHaveProperty('outOfService');
+      // Staff read who, in its staff history; the event that tells the fleet and the driver carries no name.
+      expect(vehicles.outOfServiceShown(truck.vehicleId)).toMatchObject({ reason: 'Brakes failed the roadside check', by: 'Brian Otieno' });
+      heard = heardOf();
+      expect(heard).toHaveLength(1);
+      expect(heard[0].payload).toMatchObject({ vehicleId: truck.vehicleId, plate: 'KVC 600T', fleetDid: f.did, reason: 'Brakes failed the roadside check' });
+      expect(JSON.stringify(heard)).not.toContain('Brian');
+
+      // The way back: staff who read an older order are refused; with why, it is lifted, and the vehicle works again.
+      expect(() => vehicles.putBackInService(truck.vehicleId, 'fixed', 'Brian Otieno', Date.now(), '2020-01-01T00:00:00.000Z')).toThrow(/taken out of service again since you read it/);
+      expect(() => vehicles.putBackInService(truck.vehicleId, ' ', 'Brian Otieno')).toThrow(/Say why this vehicle may be used again/);
+      vehicles.putBackInService(truck.vehicleId, 'Brakes replaced, checked again', 'Grace Wanjiku', Date.now(), new Date(t0).toISOString());
+      expect(vehicles.isUsable(truck.vehicleId)).toBe(true);
+      expect(() => fleet.couple(amos.did, truck.vehicleId)).not.toThrow();
+      expect(fleet.takesNew(amos.did)).toBe(true);
+      expect(vehicles.staffHistory(truck.vehicleId).map((s) => [s.act, s.by])).toEqual([['backInService', 'Grace Wanjiku'], ['outOfService', 'Brian Otieno']]);
+      expect(heardOf().map((h) => h.type)).toEqual([GlosEvent.Pudo.VehicleOutOfService, GlosEvent.Pudo.VehicleBackInService]);
+      // A retired vehicle has nothing to take out of service.
+      const old = aTruck(f.did, 'KVC 601T');
+      Object.assign(vehicles.get(old.vehicleId), { status: 'RETIRED' });
+      expect(() => vehicles.takeOutOfService(old.vehicleId, 'x', 'Brian Otieno')).toThrow(/KVC 601T is retired/);
     });
 
     it('leaves a shift that is running alone, says the vehicle is in use, and stops the next one', () => {

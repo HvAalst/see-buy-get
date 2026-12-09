@@ -148,7 +148,7 @@ describe('a fleet’s papers: put on record by one member of staff, approved by 
       const m = draft();
       managers.submitKyc(m.did, PAPERS, AMINA);
       const row = () => managers.settingUp(BRIAN)[0];
-      const ALLOWED = ['did', 'companyName', 'tradingName', 'status', 'jurisdiction', 'contactPhone', 'depotAddress', 'requirements', 'createdAt', 'papers', 'refused', 'loginCode', 'stopped'];
+      const ALLOWED = ['did', 'companyName', 'tradingName', 'status', 'jurisdiction', 'contactPhone', 'depotAddress', 'requirements', 'createdAt', 'papers', 'refused', 'loginCode', 'stopped', 'codeRotatedAt'];
       expect(Object.keys(row()).filter((k) => !ALLOWED.includes(k))).toEqual([]);
       // The KEY that tells two namesakes apart is kept beside the record, never on it: the list is read by every
       // member of staff, and an account key is nobody's to read.
@@ -166,6 +166,14 @@ describe('a fleet’s papers: put on record by one member of staff, approved by 
       expect(row()).toMatchObject({ status: 'ACTIVE', stopped: { reason: 'Two parcels went missing on its runs', at: '2026-12-07T08:00:00.000Z', by: BRIAN.name }, loginCode: expect.stringMatching(/^FM-/) });
       managers.letWorkAgain(m.did, 'Both found at its depot', BRIAN.name);
       expect(row()).not.toHaveProperty('stopped');
+      // 2026-12-09 (w2-fleet 2) — once its code is replaced, by staff or by the fleet, staff read when — never the code again.
+      const first = row().loginCode!;
+      managers.rotateCode(m.did, { by: BRIAN.name, reason: 'The code was posted in a public group' });
+      expect(row()).not.toHaveProperty('loginCode');
+      expect(row().codeRotatedAt).toEqual(expect.any(String));
+      expect(JSON.stringify(row())).not.toContain(managers.get(m.did).loginCode!);
+      expect(managers.get(m.did).loginCode).not.toBe(first);
+      expect(managers.staffHistory(m.did)[0]).toMatchObject({ act: 'codeRotated', by: BRIAN.name, reason: 'The code was posted in a public group' });
       // A closed account's code opens nothing, and is not handed out.
       managers.get(m.did).status = 'SUSPENDED';
       expect(row()).toMatchObject({ status: 'SUSPENDED' });

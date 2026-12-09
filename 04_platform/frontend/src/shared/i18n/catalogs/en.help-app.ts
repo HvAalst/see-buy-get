@@ -52,6 +52,8 @@ export const enHelpApp = {
   'help.fleet-code.step2': 'Tap “Issue a new code” and confirm. The old code stops working at once.',
   'help.fleet-code.step3': 'Tell the other managers of your fleet the new code. Nobody is signed out: their phone and PIN still work.',
   'help.fleet-code.note1': 'The card says when the code was last changed, and suggests a new one once it is over 90 days old.',
+  'help.fleet-code.note2': 'If SeeBuyGet staff give your fleet a new code, your office is told in the bell and by email, with why and the SeeBuyGet office of your country. The new code is on the same card; staff never see it.',
+  'help.fleet-code.note3': 'If nobody of your fleet has signed in yet, the new code comes by text message to the manager who signed the fleet up, or by email to an address your fleet confirmed or gave itself. If neither can be done, sign in with your phone number and PIN instead.',
   // fleet-roster
   'help.fleet-roster.title': 'Take a driver on or off your fleet',
   'help.fleet-roster.summary': 'You add a new driver yourself. A driver who is already on SeeBuyGet joins only when you offer them a place and they say yes.',
@@ -84,6 +86,12 @@ export const enHelpApp = {
   'help.fleet-stopped.step2': 'While it is stopped, the fleet declares no new run, sells no space, takes no new order or partner’s order and proposes no line. Orders that a partner offered it, and that it had not yet answered, are taken back. Its drivers take on no new load, parcel or bag: Market says why on each load, and a shop or hub hands them nothing new. Shifts go on, so they deliver what they carry and collect a load or bag they had claimed.',
   'help.fleet-stopped.step3': 'When staff let the fleet work again, its office and its drivers are told in the bell, and it can take new work at once. Orders taken back while it was stopped do not come back: the fleet that offered them can offer them again.',
   'help.fleet-stopped.note1': 'To answer, write to SeeBuyGet from the help. Who at SeeBuyGet stopped the fleet is not shown: it is kept where only SeeBuyGet staff read it.',
+  'help.vehicle-out-of-service.title': 'When SeeBuyGet staff take a vehicle out of service',
+  'help.vehicle-out-of-service.summary': 'SeeBuyGet staff can take one vehicle out of service, with a reason its fleet and its driver read: after a failed roadside check, for example, or a dangerous defect. What is aboard is still delivered; the vehicle takes on nothing new.',
+  'help.vehicle-out-of-service.step1': 'Fleet app: the bell says which vehicle, since when and why. Under Vehicles, its row says “Out of service — SeeBuyGet staff”, since when and the words of staff; its upkeep sheet says it too.',
+  'help.vehicle-out-of-service.step2': 'Driver app: the bell says it, and so does the screen named after your vehicle, “My …”. On a shift in it, deliver what you carry as usual: you are offered no new load, parcel or bag in it. The vehicle starts no new shift, is planned for no day and is put on no new run, and the fleet cannot put it back on the road itself.',
+  'help.vehicle-out-of-service.step3': 'When staff put it back in service, the fleet and the driver are told in the bell, with why, and it can be used at once.',
+  'help.vehicle-out-of-service.note1': 'To answer, write to SeeBuyGet from the help. Who at SeeBuyGet took the vehicle out of service is not shown: it is kept where only SeeBuyGet staff read it.',
   // driver-fleet
   'help.driver-fleet.title': 'Join or leave a fleet',
   'help.driver-fleet.summary': 'A fleet takes you on by offering you a place. You say yes or no in the app. No code is typed anywhere.',

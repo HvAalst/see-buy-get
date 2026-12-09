@@ -8,7 +8,8 @@ import { OperationalStore } from '../../foundation/data-firewall/operational-sto
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { Geocoder, GEOCODER } from './geocoder';
-import { CarrierPapers, FleetClockView, FleetManager, FleetManagerKyc, FleetManagerRequirements, FleetManagerStatus, FleetSetupRow, FleetSignupView, FleetStaffStep, FleetStopShown } from './fleet.types';
+import { CarrierPapers, FleetClockView, FleetManager, FleetManagerKyc, FleetManagerRequirements, FleetManagerStatus, FleetSetupRow, FleetSignupView, FleetStaffStep, FleetStopShown, type FleetCodeRotatedTold } from './fleet.types';
+import type { MailOffice } from '../../foundation/mail/mail.staff';
 import { sameSigner, type Signer } from '../../foundation/entity/same-person';
 import { clockAt, clocksOfCountry, isTimeZone, utcDay, zoneName } from './fleet-clock';
 import { CARRIER_PAPER_KINDS, fleetPapers, lapsedOf, offRoadLine, offRoadLineSaid, paperLapsesAt, type CarrierCoverProof, type CarrierPaperKind, type PaperStatus } from './papers';
@@ -177,6 +178,8 @@ export class FleetManagerService {
       tradingName: input.tradingName,
       contactPhone: input.contactPhone,
       contactEmail: input.contactEmail,
+      // 2026-12-09 — who typed it: the fleet itself (its sign-up) or staff (the console). Only the fleet's may carry a code.
+      ...(input.contactEmail ? { contactEmailSetBy: opts.signedUp ? ('fleet' as const) : ('staff' as const) } : {}),
       depotAddress: input.depotAddress?.trim() || undefined,
       location,
       requirements: input.requirements,
@@ -584,6 +587,7 @@ export class FleetManagerService {
     for (const ref of [m.kyc?.ownerIdRef, m.kyc?.proofOfAddressRef]) this.media?.purgeByOwner(ref, did);
     m.contactPhone = '';
     delete m.contactEmail;
+    delete m.contactEmailSetBy;
     m.status = 'SUSPENDED';
     // 2026-12-07 — a closed account is not also stopped: there is nothing left to lift. Its staff history stays with staff.
     delete m.stoppedByStaff;
@@ -708,8 +712,10 @@ export class FleetManagerService {
         createdAt: m.createdAt,
         ...(m.kyc ? { papers: { ...m.kyc, enteredByMe: this.papersEnteredBy(m, reader) } } : {}),
         ...(m.kycRejection ? { refused: m.kycRejection } : {}),
-        // The code is the office's way in once the fleet is active, and staff are who pass it on.
-        ...(m.status === 'ACTIVE' && m.loginCode ? { loginCode: m.loginCode } : {}),
+        // The code is the office's way in once the fleet is active, and staff are who pass it on. 2026-12-09 — the first one only:
+        // a code replaced since is the fleet's alone (w2-fleet 2); staff read when it was replaced.
+        ...(m.status === 'ACTIVE' && m.loginCode && this.staffMaySeeCode(m) ? { loginCode: m.loginCode } : {}),
+        ...(m.codeRotatedAt ? { codeRotatedAt: m.codeRotatedAt } : {}),
         ...(m.signedUpAt ? { signedUpAt: m.signedUpAt } : {}),
         // 2026-12-07 — stopped by staff: when, why, and who (this list is staff's alone, W5).
         ...(m.stoppedByStaff ? { stopped: this.stopOf(m.did)! } : {}),
@@ -756,7 +762,13 @@ export class FleetManagerService {
    * knew the DID, which is the same hole the list had, one route over.
    */
   viewFor(m: FleetManager, tenant: string | undefined, isOperator: boolean): FleetManager | Partial<FleetManager> {
-    if (isOperator) return m;
+    if (isOperator) {
+      // 2026-12-09 — a code replaced since the fleet was made active is the fleet's alone (w2-fleet 2): staff read when, never it.
+      if (this.staffMaySeeCode(m)) return m;
+      const staffView: Partial<FleetManager> = { ...m };
+      delete staffView.loginCode;
+      return staffView;
+    }
     // 2026-12-07 — the fleet itself reads its whole record without the names of the staff who checked it (fleet-shown.ts).
     if (tenant && m.did === tenant) return fleetShown(m);
     const view: Partial<FleetManager> = { ...m };
@@ -772,6 +784,9 @@ export class FleetManagerService {
     delete view.papers;
     // 2026-12-07 — a stop and staff's words about it are the fleet's and staff's (W5); a shipper booking reads only the block line.
     delete view.stoppedByStaff;
+    // 2026-12-09 — when its office first signed in (gap 1): the fleet's and staff's.
+    delete view.officeSignedInAt;
+    delete view.contactEmailSetBy;
     return view;
   }
 
@@ -788,16 +803,60 @@ export class FleetManagerService {
     return m;
   }
 
-  /** Issue the fleet a new code. The old one stops naming the fleet at once; sessions are the person's and stay. */
-  rotateCode(did: string): FleetManager {
+  /**
+   * Issue the fleet a new code. The old one stops naming the fleet at once; sessions are the person's and stay.
+   *
+   * 2026-12-09 — BY SEEBUYGET STAFF (w2-fleet 2; common practice: an administrator may revoke and replace a credential that leaked,
+   * but never sees the new one — its owner is told and receives it): `staff` says who and why. Why is asked before anything is
+   * written; who and why are a step in the fleet's staff history (staff's alone); the office is told in its bell (with why and the
+   * office of its country, never who). The new code is the fleet's to read in its own app: no staff read carries it from now on
+   * (`staffMaySeeCode`).
+   */
+  rotateCode(did: string, staff?: { by?: string; reason: string | undefined; office?: MailOffice }, now: number = Date.now()): FleetManager {
     const m = this.requireActive(did);
+    const why = staff ? staff.reason?.trim()?.slice(0, 500) : undefined;
+    if (staff && !why) throw refused('REASON_REQUIRED', said('refuse.fleetManager.codeRotateNeedsWhy'));
     let code: string;
     do code = `FM-${randomBytes(3).toString('hex').toUpperCase()}`;
     while ([...this.managers.values()].some((x) => x.loginCode === code));
     m.loginCode = code;
-    m.codeRotatedAt = new Date().toISOString();
+    m.codeRotatedAt = new Date(now).toISOString();
     this.managers.set(m.did, m);
+    if (staff && why) {
+      this.noteStaffStep(did, { act: 'codeRotated', ...(staff.by ? { by: staff.by } : {}), reason: why }, now);
+      const told: FleetCodeRotatedTold = { did, company: m.companyName, reason: why, at: m.codeRotatedAt, ...(staff.office ? { office: staff.office } : {}) };
+      void this.events.publish(GlosEvent.Pudo.FleetCodeRotatedByStaff, told, { source: 'pudo' }).catch(() => undefined);
+    }
     return m;
+  }
+
+  /**
+   * 2026-12-09 — WHETHER STAFF MAY READ THE FLEET'S CODE (w2-fleet 2): only the one issued when it was made active, which staff hand to
+   * its office to sign in the first time (tower.fleets.codeHint). Once it has been replaced — by its office or by staff — the code is
+   * the fleet's alone, read in its own Fleet app.
+   */
+  staffMaySeeCode(m: Pick<FleetManager, 'codeRotatedAt'>): boolean {
+    return !m.codeRotatedAt;
+  }
+
+  /**
+   * 2026-12-09 — ONE OF ITS MANAGERS SIGNED IN TO THE FLEET APP (the coordinator's gap 1): written the first time only. Before it, a
+   * code staff replace has nowhere in the app to be read, so it is handed to the fleet's first manager instead (pudo.controller).
+   */
+  /**
+   * 2026-12-09 — MAY A SIGN-IN CODE BE EMAILED TO THE FLEET'S CONTACT ADDRESS (the coordinator's must-fix; common practice: a credential
+   * goes only to a channel its owner set or proved, never to one an administrator could have typed). Only where the fleet's own people
+   * set it, on their sign-up. Set by staff, or not known who set it: no.
+   */
+  contactEmailIsTheFleets(m: Pick<FleetManager, 'contactEmail' | 'contactEmailSetBy'>): boolean {
+    return Boolean(m.contactEmail?.trim()) && m.contactEmailSetBy === 'fleet';
+  }
+
+  noteOfficeSignedIn(did: string, now: number = Date.now()): void {
+    const m = this.managers.get(did);
+    if (!m || m.officeSignedInAt) return;
+    m.officeSignedInAt = new Date(now).toISOString();
+    this.managers.set(did, m);
   }
 
   // --- internals ---

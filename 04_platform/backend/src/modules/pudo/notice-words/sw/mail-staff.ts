@@ -93,6 +93,7 @@ export const SW_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.office.email': 'Barua pepe',
   'mail.office.address': 'Anwani',
   'mail.office.hours': 'Saa za kazi',
+  'mail.office.website': 'Fungua tovuti ya {company}',
 
   'mail.trail-head.subject': 'Rekodi ya SeeBuyGet, {date}: kiungo {height}',
   'mail.trail-head.preheader': 'Hifadhi barua pepe hii. Itakaguliwa dhidi ya rekodi zetu baadaye; hakuna cha kufanya sasa.',

@@ -35,4 +35,9 @@ export const words: Record<string, string> = {
   "plate.claim.state.free": "Iko huru: iongeze sasa",
   "plate.claim.state.kept": "Mmiliki anasema bado ni lake: uliza kituo cha msaada, ukiwa na hati za usajili kwa jina lako",
   "plate.claim.state.left": "Wafanyakazi wa SeeBuyGet wameliacha lilipo:",
+  "vehicle.outOfService.title": "Haitumiki — wafanyakazi wa SeeBuyGet",
+  "vehicle.outOfService.detail": "Tangu {when}. Wafanyakazi waliandika: “{reason}” Haianzi zamu, haichukui kazi mpya na haiwekwi kwenye safari mpya hadi wafanyakazi wa SeeBuyGet wairudishe kazini. Kilicho ndani bado kinafikishwa. Kujibu, andikia SeeBuyGet kutoka kwenye msaada.",
+  "vehicle.outOfService.onShift": "Tangu {when}. Wafanyakazi waliandika: “{reason}” Fikisha unachobeba kama kawaida; hupokei kitu kipya kwa gari hili hadi wafanyakazi wa SeeBuyGet wairudishe kazini.",
+  "vehicle.outOfService.line": "Haitumiki — wafanyakazi wa SeeBuyGet, tangu {when}: “{reason}”",
+  "vehicle.outOfService.since": "Haitumiki — wafanyakazi wa SeeBuyGet, tangu {when}",
 };

@@ -16,6 +16,8 @@ export const words: Record<string, string> = {
   "tower.contact.f.deskHint": "Dereva aliyezuiliwa na polisi au forodha katika nchi yako huonyeshwa nambari hii ili aipigie, kwa mzigo wowote uliopokelewa katika nchi yako au unaoelekea huko. Haichapishwi kamwe.",
   "tower.contact.f.email": "Barua pepe",
   "tower.contact.f.website": "Tovuti",
+  "tower.contact.f.websiteHint": "Si lazima. Anwani salama inayoanza na https://",
+  "tower.contact.f.websiteInsecure": "Tovuti yako ilihifadhiwa kama anwani ya http://, ambayo si salama. Ibadilishe kuwa anwani ya https://, kisha bonyeza “Hifadhi maelezo yangu”.",
   "tower.contact.f.address": "Lango liko wapi",
   "tower.contact.f.addressPh": "Pembeni mwa Mombasa Road, baada ya mizani ya magari",
   "tower.contact.f.hours": "Wakati kuna mtu",

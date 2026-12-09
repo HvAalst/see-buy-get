@@ -177,6 +177,8 @@ export interface RecentVehicle {
   busy: boolean;
   /** FP4 — the papers that have lapsed, in words. Non-empty: listed, marked, and refused at the coupling. */
   offRoad: string[];
+  /** 2026-12-09 — taken out of service by SeeBuyGet staff (w2-fleet 1): why and since when, never who. */
+  outOfService?: { reason: string; at: string };
   /** 2026-11-03 — what it runs on, as its owner said; absent where it was registered before it was asked. */
   energy?: string;
   /** 2026-11-12 — its load space in m³, where its owner or driver said it. */
@@ -500,6 +502,7 @@ export class FleetService {
         busy: !!this.activeForVehicle(v.vehicleId),
         // 2026-12-09 — said in the driver's language (weakness C).
         offRoad: (this.vehicles.offRoadReasonsSaid?.(v.vehicleId) ?? this.vehicles.offRoadReasons(v.vehicleId)).map(say),
+        ...(v.outOfService ? { outOfService: { reason: v.outOfService.reason, at: v.outOfService.at } } : {}),
         ...(v.energy ? { energy: v.energy } : {}),
         ...(!v.managerDid && v.ownerDriverDid === driverDid ? { own: true as const } : {}),
         ...(v.managerDid ? {} : { qr: v.qr }),
@@ -1130,7 +1133,16 @@ export class FleetService {
     // 2026-12-07 — and not while SeeBuyGet staff have stopped their fleet (W5), unless it is work the fleet took on before the
     // stop (`committed`: an order placed with it, a load or bag the driver claimed already). The stop leaves canOperate alone,
     // so the shift goes on and what they carry is handed over as ever.
-    return committed || !this.drivers.fleetStopOf?.(driverDid);
+    // 2026-12-09 — nor while the vehicle of their shift is out of service by staff's order (w2-fleet 1): the same rule, one
+    // vehicle wide. What is aboard is delivered; nothing new is taken on in it.
+    return committed || (!this.drivers.fleetStopOf?.(driverDid) && !this.shiftVehicleOut(driverDid, now));
+  }
+
+  /** 2026-12-09 — the vehicle of this driver's running shift, where staff took it out of service (w2-fleet 1). Never throws. */
+  private shiftVehicleOut(driverDid: string, now: number): { plate: string } | undefined {
+    const shift = this.activeForDriver(driverDid);
+    if (!shift || !this.vehicles.isOutOfService?.(shift.vehicleId, now)) return undefined;
+    return { plate: this.vehicles.vehicleOrNone?.(shift.vehicleId)?.plate ?? shift.vehicleId };
   }
 
   /**
@@ -1144,12 +1156,15 @@ export class FleetService {
     if (to === 'counter' || !driver) return said('refuse.fleet.driverCannotLoadNow');
     // 2026-12-07 — their fleet stopped by staff: said by its name, never why (W5).
     const stop = committed ? undefined : this.drivers.fleetStopOf?.(driverDid);
+    // 2026-12-09 — the vehicle of their shift taken out of service by staff (w2-fleet 1): said by its plate, the why is on the vehicle.
+    const out = committed ? undefined : this.shiftVehicleOut(driverDid, now);
+    const outLine = out ? [said('refuse.driver.offRoad.vehicleOutOfService', { plate: out.plate })] : [];
     if (to === 'office') {
       // Said about the driver, after their name: "stopped them", never the driver's own "stopped you".
-      const theirs = [...(this.drivers.offRoadReasonsSaid?.(driverDid, now, 'theirs') ?? this.drivers.offRoadReasons(driverDid, now)), ...(stop ? [said('refuse.driver.offRoadOf.fleetStopped', { company: stop.company })] : [])];
+      const theirs = [...(this.drivers.offRoadReasonsSaid?.(driverDid, now, 'theirs') ?? this.drivers.offRoadReasons(driverDid, now)), ...(stop ? [said('refuse.driver.offRoadOf.fleetStopped', { company: stop.company })] : []), ...outLine];
       return theirs.length ? said('refuse.fleet.namedCannotLoadNow', { name: driver.displayName, why: listOf(theirs, '; ') }) : said('refuse.departure.isNotAnActiveDriver', { name: driver.displayName });
     }
-    const why = [...(this.drivers.offRoadReasonsSaid?.(driverDid, now) ?? this.drivers.offRoadReasons(driverDid, now)), ...(stop ? [said('refuse.driver.offRoad.fleetStopped', { company: stop.company })] : [])];
+    const why = [...(this.drivers.offRoadReasonsSaid?.(driverDid, now) ?? this.drivers.offRoadReasons(driverDid, now)), ...(stop ? [said('refuse.driver.offRoad.fleetStopped', { company: stop.company })] : []), ...outLine];
     return why.length ? said('refuse.fleet.cannotLoadNow', { why: listOf(why, '; ') }) : said('refuse.fleet.cannotLoadStatus', { status: codeSaid('driver', driver.status) });
   }
 

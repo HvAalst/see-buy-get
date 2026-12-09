@@ -253,13 +253,15 @@ describe('a fleet’s plan for a day', () => {
     expect(without.routes.map((r) => r.plate)).toEqual(['KPL 003T']);
     expect(without.vehicles.find((v) => v.vehicleId === big.vehicleId)).toMatchObject({ excluded: true });
     expect(without.totals.trucksAvailable).toBe(1);
-    vehicles.ground(small.vehicleId);
+    // 2026-12-09 (w2-fleet 1) — off the road by SeeBuyGet staff's order: planned for no day, and the office reads why.
+    vehicles.takeOutOfService(small.vehicleId, 'Brakes failed the roadside check', 'Brian Otieno');
     const grounded = plans.propose(fleet.did, { day: tomorrow(), excludeVehicleIds: [big.vehicleId] });
     expect(grounded.routes).toEqual([]);
-    expect(grounded.vehicles.find((v) => v.vehicleId === small.vehicleId)!.offRoad).toEqual(['Marked grounded']);
+    expect(grounded.vehicles.find((v) => v.vehicleId === small.vehicleId)!.offRoad).toEqual(['Out of service — SeeBuyGet staff: “Brakes failed the roadside check”']);
+    expect(JSON.stringify(grounded)).not.toContain('Brian');
     // 2026-12-09 — the office reading in Swahili is told it in Swahili (weakness C).
     const inSwahili = plans.propose(fleet.did, { day: tomorrow(), excludeVehicleIds: [big.vehicleId] }, Date.now(), undefined, sayWhyFor({ headers: { 'x-sbg-lang': 'sw' } }));
-    expect(inSwahili.vehicles.find((v) => v.vehicleId === small.vehicleId)!.offRoad).toEqual(['Imewekwa kuwa imezuiwa barabarani']);
+    expect(inSwahili.vehicles.find((v) => v.vehicleId === small.vehicleId)!.offRoad).toEqual(['Haitumiki kwa agizo la wafanyakazi wa SeeBuyGet: “Brakes failed the roadside check”']);
     expect(grounded.unplanned[0].reason).toBe('no_trucks');
   });
 

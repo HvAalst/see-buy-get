@@ -326,6 +326,10 @@ export class IdentityController {
       if (link && !this.fleets.isActive(link.entityDid)) {
         throw refused('AUTH_NOT_ACTIVE', said('refuse.identity.fleetNotActive'));
       }
+      const minted = this.persons.mintForRole(person, dto.role);
+      // 2026-12-09 — the fleet's office signed in, by this door too: a code staff replace from now is read in the app (gap 1).
+      if (link) this.fleets.noteOfficeSignedIn(link.entityDid);
+      return minted;
     }
     return this.persons.mintForRole(person, dto.role);
   }

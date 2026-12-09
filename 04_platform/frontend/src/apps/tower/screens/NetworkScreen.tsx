@@ -3,6 +3,8 @@ import { RulesAsideLine } from './RegulationsScreen';
 import { HubsStoppedFold, SiteStopStaff } from './SiteStopStaff';
 import { PlacedFromAddressLine } from './PlacedFromAddress';
 import { SiteNameStaff } from './SiteNameStaff';
+import { FleetVehiclesStaff } from './VehicleOrderStaff';
+import { Fragment } from 'preact';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { credentialAge } from '../../../shared/account/password';
 import { resetTwoStep, sendStaffLink, stopStaffRemoval, type StaffInvited, type StaffRow } from '../api';
@@ -39,7 +41,7 @@ import {
   type HubRow,
 } from '../network';
 import { amount, floatsLine } from '../queues';
-import { fleetStatusWord, fleetSystemWords, type FleetSystemCounts } from '../fleets';
+import { fleetStatusWord, fleetSystemWords, rotateDoneKey, type FleetSystemCounts } from '../fleets';
 import { askedLine, linkWords, opensItself, staffAddWay, staffFoldHint, staffListOf, waitingActions, waitingLine, waitingRoles, type StaffWaiting } from '../staff';
 import { holds, ROLE_WORDS, rolesOf, STAFF_ROLES, type StaffRole } from '../staffRoles';
 import { countriesWords, givable, holdsEvery, waitingCountries, EVERY_COUNTRY } from '../staffCountries';
@@ -437,7 +439,7 @@ export function NetworkScreen({ state, actions, askedHub, onAskedHubSeen }: { st
         }
       </ConsoleFold>
 
-      {state.who?.mode === 'operator' ? <NetworkFleets actions={actions} rotates={holds(state.who.roles, 'vetting')} /> : null}
+      {state.who?.mode === 'operator' ? <NetworkFleets actions={actions} rotates={holds(state.who.roles, 'vetting')} by={state.who.name || undefined} /> : null}
       {/* Round 38 — who is on staff, and what they hold, is administration's. */}
       {state.who?.mode === 'operator' && holds(state.who.roles, 'admin') ? <StaffPanel actions={actions} named={Boolean(state.who.named)} mine={state.who.countries} catalogue={state.catalogue} /> : null}
 
@@ -651,9 +653,23 @@ function Kpi({ label, value, risk }: { label: string; value: string; risk?: bool
  * lost or leaked its code is issued a new one here; the old one stops naming the fleet at once, and nobody is signed
  * out, because the code names the company and each manager signs in as themselves.
  */
-export function NetworkFleets({ actions, rotates }: { actions: TowerActions; /** Round 38 — a fleet's sign-in code is vetting's to change. */ rotates: boolean }) {
+export function NetworkFleets({
+  actions,
+  rotates,
+  by,
+}: {
+  actions: TowerActions;
+  /** Round 38 — a fleet's sign-in code is vetting's to change; 2026-12-09, and taking one of its vehicles out of service (w2-fleet 1). */
+  rotates: boolean;
+  /** The member of staff's name, for a sign-in that carries none. */
+  by?: string;
+}) {
   const t = useT();
   const client = actions.client();
+  // 2026-12-09 — why a fleet gets a new code (w2-fleet 2): its office is told these words; and the fleet whose vehicles are open.
+  const [why, setWhy] = useState('');
+  const [done, setDone] = useState<string | null>(null);
+  const [vehiclesOf, setVehiclesOf] = useState<string | null>(null);
   // 2026-12-07 — `stoppedByStaff`: stopped by one of us (W5); still ACTIVE, and taking on nothing new.
   const [rows, setRows] = useState<Array<{ did: string; companyName: string; status: string; loginCode?: string; codeRotatedAt?: string; createdAt?: string; system?: FleetSystemCounts; stoppedByStaff?: { reason: string; at: string } }> | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -677,6 +693,12 @@ export function NetworkFleets({ actions, rotates }: { actions: TowerActions; /**
       hint={rows === null ? t('tower.queues.loading') : t('tower.network.fold.fleets', { n: rows.length })}
     >
       {error ? <p class="cerr"><Abbreviated text={error} /></p> : null}
+      {done ? (
+        <p class="twr-done" role="status">
+          <Icon name="check" size={16} />
+          {done}
+        </p>
+      ) : null}
       {rows === null ? (
         <p class="cons__empty">{t('tower.queues.loading')}</p>
       ) : rows.length === 0 ? (
@@ -700,7 +722,8 @@ export function NetworkFleets({ actions, rotates }: { actions: TowerActions; /**
           </thead>
           <tbody>
             {shown.map((f) => (
-              <tr key={f.did}>
+              <Fragment key={f.did}>
+              <tr>
                 <td class="ctbl__strong">
                   {f.companyName}
                   {/* Round 11 — its own system, counted. Staff read it; they send nothing in the fleet's name. */}
@@ -712,40 +735,84 @@ export function NetworkFleets({ actions, rotates }: { actions: TowerActions; /**
                   {f.stoppedByStaff ? <span class={ctag('danger')}>{t('tower.fleets.step.stopped')}</span> : null}
                 </td>
                 <td><span class="ctbl__lbl">{t('tower.network.fleets.code')}</span>
-                  <span class="ctbl__mono">{f.loginCode ?? '—'}</span>
+                  {/* 2026-12-09 — a code replaced since the fleet was made active is the fleet's alone (w2-fleet 2): said so, never a dash. */}
+                  {f.loginCode ? <span class="ctbl__mono">{f.loginCode}</span> : f.codeRotatedAt ? <span class="ctbl__sub">{t('tower.network.fleets.codeTheirs')}</span> : <span class="ctbl__mono">—</span>}
                   {f.codeRotatedAt ? <div class="ctbl__sub">{t('tower.network.fleets.rotatedAt', { when: new Date(f.codeRotatedAt).toLocaleString(readerLocale()) })}</div> : null}
                   {credentialAge(f.codeRotatedAt ?? f.createdAt)?.due ? <span class="ctag ctag--warn">{t('tower.network.fleets.due')}</span> : null}
                 </td>
                 <td>
                   {f.status !== 'ACTIVE' || !rotates ? null : confirm === f.did ? (
-                    <span class="twr-panelend">
-                      <button
-                        type="button"
-                        class="cbtn cbtn--primary cbtn--sm"
-                        disabled={busy === f.did}
-                        onClick={async () => {
-                          if (!client) return;
-                          setBusy(f.did);
-                          const r = await client.api.rotateFleetCode(f.did);
-                          setBusy(null);
-                          setConfirm(null);
-                          if (r.error) setError(refusalSentence(r.error));
-                          else await load();
-                        }}
-                      >
-                        {t('tower.network.fleets.rotateConfirm')}
-                      </button>
-                      <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setConfirm(null)}>
-                        {t('tower.presence.cancel')}
-                      </button>
-                    </span>
+                    // 2026-12-09 — why, asked first (w2-fleet 2): the fleet's office is told these words with the office of its
+                    // country, never who of us. The new code goes to the fleet alone; this answer carries none.
+                    <div class="twr-clear">
+                      <label class="cfield">
+                        <span class="cfield__label">{t('tower.network.fleets.rotateWhy')}</span>
+                        <textarea class="ctextarea" rows={2} value={why} disabled={busy === f.did} onInput={(e) => setWhy((e.target as HTMLTextAreaElement).value)} />
+                      </label>
+                      <p class="chint">{t('tower.network.fleets.rotateNote')}</p>
+                      <p class="chint">{t('tower.network.fleets.rotateNoteFirst')}</p>
+                      <span class="twr-panelend">
+                        <button
+                          type="button"
+                          class="cbtn cbtn--primary cbtn--sm"
+                          disabled={busy === f.did || !why.trim()}
+                          onClick={async () => {
+                            if (!client) return;
+                            setBusy(f.did);
+                            const r = await client.api.rotateFleetCode(f.did, { reason: why.trim(), ...(by ? { by } : {}) });
+                            setBusy(null);
+                            if (r.error) return setError(refusalSentence(r.error));
+                            setConfirm(null);
+                            setWhy('');
+                            setError(null);
+                            setDone(t(rotateDoneKey(r.data), { name: f.companyName }));
+                            await load();
+                          }}
+                        >
+                          {t('tower.network.fleets.rotateConfirm')}
+                        </button>
+                        <button
+                          type="button"
+                          class="cbtn cbtn--ghost cbtn--sm"
+                          onClick={() => {
+                            setConfirm(null);
+                            setWhy('');
+                          }}
+                        >
+                          {t('tower.presence.cancel')}
+                        </button>
+                      </span>
+                    </div>
                   ) : (
-                    <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setConfirm(f.did)}>
+                    <button
+                      type="button"
+                      class="cbtn cbtn--ghost cbtn--sm"
+                      onClick={() => {
+                        setWhy('');
+                        setDone(null);
+                        setConfirm(f.did);
+                      }}
+                    >
                       {t('tower.network.fleets.rotate')}
                     </button>
                   )}
+                  {/* 2026-12-09 — its vehicles, where one is taken out of service (w2-fleet 1): vetting's, as the code is. */}
+                  {rotates && f.status === 'ACTIVE' ? (
+                    <button type="button" class="cbtn cbtn--ghost cbtn--sm" aria-expanded={vehiclesOf === f.did} onClick={() => setVehiclesOf(vehiclesOf === f.did ? null : f.did)}>
+                      <Icon name="truck" size={14} />
+                      {t('tower.vehicleOrder.vehicles')}
+                    </button>
+                  ) : null}
                 </td>
               </tr>
+              {vehiclesOf === f.did ? (
+                <tr>
+                  <td colSpan={4}>
+                    <FleetVehiclesStaff did={f.did} actions={actions} by={by} />
+                  </td>
+                </tr>
+              ) : null}
+              </Fragment>
             ))}
           </tbody>
         </table>

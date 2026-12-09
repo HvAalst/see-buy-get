@@ -3,6 +3,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { AGREED } from './agreed';
+import { FleetManagerService } from '../src/modules/pudo/fleet-manager.service';
 
 /**
  * A FLEET SIGNS ITSELF UP, AND STAFF CHECK IT — over the wire (the user, 2026-10-23: "the fleet app register is
@@ -94,6 +95,8 @@ describe('a fleet signs itself up, and staff check it, over the wire', () => {
 
     // Signed up: its papers are with SeeBuyGet, and the company is told at the address it gave.
     const signed = (await signUp(owner.auth, body).expect(201)).body;
+    // 2026-12-09 (round 3) — the address is the fleet's own: it typed it. A sign-in code may be emailed there; never one staff typed.
+    expect(app.get(FleetManagerService).get(signed.did).contactEmailSetBy).toBe('fleet');
     expect(signed).toEqual({ did: expect.any(String), companyName: body.companyName, status: 'KYC_PENDING', createdAt: expect.any(String), papersSentAt: expect.any(String) });
     expect(await mine(owner.auth)).toEqual([signed]);
     expect(await mine(stranger.auth)).toEqual([]);

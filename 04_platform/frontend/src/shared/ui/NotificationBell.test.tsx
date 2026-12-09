@@ -296,6 +296,10 @@ describe('what each kind of notice offers, in the app that reads it', () => {
     // where staff's words are; its driver's Home, where it says whether new work is taken. One tap each.
     ['fleet_stop', '/?go=dash', 'fleet', 'notify.open', { fleetDid: 'did:glos:kilima' }],
     ['fleet_stop', '/?go=home', 'driver', 'notify.open', { fleetDid: 'did:glos:kilima' }],
+    // 2026-12-09 — one vehicle SeeBuyGet staff took out of service, or put back (w2-fleet 1): the fleet's Vehicles, where the
+    // order and its why are; its driver's Home, where it says whether new work is taken in it. One tap each.
+    ['vehicle_order', '/?go=vehicles', 'fleet', 'notify.open', { vehicleId: 'v_1', plate: 'KDA 123A', stopped: true }],
+    ['vehicle_order', '/?go=home', 'driver', 'notify.open', { vehicleId: 'v_1', plate: 'KDA 123A', stopped: true }],
     // Changing how they sign in asks for typing: not opened at the wheel — it opens in full, Settings named in it.
     ['security', '/', 'driver', null],
   ];
@@ -315,12 +319,12 @@ describe('a driver’s notice that opens Home (2026-12-07, the review of W5)', (
     resetLaunchForTests();
     const off = onLaunch('go', (to) => void went.push(to));
     const act = driverNoticeAct(t, () => heard.push('fleet sheet'), () => heard.push('read again, then home'));
-    for (const [kind, link] of [['fleet_stop', '/?go=home'], ['driver_pass', '/?go=home'], ['shift_hours', '/?go=home']] as const) {
+    for (const [kind, link] of [['fleet_stop', '/?go=home'], ['driver_pass', '/?go=home'], ['shift_hours', '/?go=home'], ['vehicle_order', '/?go=home']] as const) {
       const action = noticeAction(notice({ kind, link, data: { fleetDid: 'did:glos:kilima' } }), act, t);
       expect(action?.label).toBe(t('notify.open'));
       action?.run?.();
     }
-    expect(heard).toEqual(['read again, then home', 'read again, then home', 'read again, then home']);
+    expect(heard).toEqual(['read again, then home', 'read again, then home', 'read again, then home', 'read again, then home']);
     // Not by the address: the app read again itself, then went home.
     expect(went).toEqual([]);
     // Any other screen is followed as before; the fleet's sheet is still the fleet's sheet.
@@ -364,6 +368,12 @@ describe('the icon a notice is drawn with', () => {
     // 2026-12-09 — a name staff refused (moderation): a warning, never a stop — the place works on; nothing to lift.
     expect(iconFor({ kind: 'site_name', data: { shopDid: 'did:glos:njeri' } })).toBe('warning');
     expect(iconFor({ kind: 'site_name', data: { mdpId: 'mdp_ruiru', stopped: false } })).toBe('warning');
+    // 2026-12-09 — one vehicle out of service, and back in service (w2-fleet 1): the same two signs.
+    expect(iconFor({ kind: 'vehicle_order', data: { vehicleId: 'v_1', stopped: true } })).toBe('block');
+    expect(iconFor({ kind: 'vehicle_order', data: { vehicleId: 'v_1', stopped: false } })).toBe('check');
+    expect(iconFor({ kind: 'vehicle_order' })).toBe('block');
+    // A service due keeps its own icon, whatever its data: it is not an order of ours.
+    expect(iconFor({ kind: 'vehicle_service', data: { vehicleId: 'v_1', stopped: false } })).toBe('warning');
     // A kind that never says stop or lift keeps its icon, whatever its data.
     expect(iconFor({ kind: 'papers_lapsed', data: { stopped: false } })).toBe('block');
     // A driver let drive again: a tick too (the third review of W5) — their stop, and their other badge notices (a new code,

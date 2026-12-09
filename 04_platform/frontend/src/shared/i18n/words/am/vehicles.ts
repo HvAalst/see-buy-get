@@ -35,4 +35,9 @@ export const words: Record<string, string> = {
   "plate.claim.state.free": "ነጻ ነው፦ አሁን ይጨምሩት",
   "plate.claim.state.kept": "ባለቤቱ አሁንም የእነሱ እንደሆነ ይናገራሉ፦ በስምዎ ያለውን የምዝገባ ሰነድ ይዘው የእገዛ ማዕከሉን ይጠይቁ",
   "plate.claim.state.left": "የSeeBuyGet ሠራተኞች ባለበት ተዉት፦",
+  "vehicle.outOfService.title": "ከአገልግሎት ውጭ — የSeeBuyGet ሠራተኞች",
+  "vehicle.outOfService.detail": "ከ{when} ጀምሮ። ሠራተኞቹ የጻፉት፦ “{reason}” የSeeBuyGet ሠራተኞች ወደ አገልግሎት እስኪመልሱት ድረስ ፈረቃ አይጀምርም፣ አዲስ ሥራ አይቀበልም፣ በአዲስ ጉዞም ላይ አይመደብም። በውስጡ ያለው ግን ይደርሳል። ለመመለስ ከእገዛው ለSeeBuyGet ይጻፉ።",
+  "vehicle.outOfService.onShift": "ከ{when} ጀምሮ። ሠራተኞቹ የጻፉት፦ “{reason}” የያዙትን እንደተለመደው ያድርሱ፤ የSeeBuyGet ሠራተኞች ወደ አገልግሎት እስኪመልሱት ድረስ በዚህ ተሽከርካሪ አዲስ ነገር አይቀበሉም።",
+  "vehicle.outOfService.line": "ከአገልግሎት ውጭ — የSeeBuyGet ሠራተኞች፣ ከ{when} ጀምሮ፦ “{reason}”",
+  "vehicle.outOfService.since": "ከአገልግሎት ውጭ — የSeeBuyGet ሠራተኞች፣ ከ{when} ጀምሮ",
 };

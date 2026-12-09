@@ -19,6 +19,8 @@ import { noticeOf, said } from './notice-words/say';
 import { ReaderLanguageService, addresseeOf } from './reader-language.service';
 import { refused } from './notice-words/refuse';
 import { ContactCardService } from './contact-card.service';
+import { officeSaid } from './office-said';
+import { listPage, type ListQuery } from './query';
 
 /**
  * 2026-11-20 — A PARTNER'S OWN PEOPLE (the payments plan, 3c; the owner: "console for staff and partner app with live view";
@@ -46,6 +48,8 @@ export interface PartnerMember {
   /** Taken out people are KEPT: who read what, and when, stays answerable after they leave. */
   removedAt?: string;
   removedBy?: string;
+  /** 2026-12-09 — taken out by SeeBuyGet staff (w2-fleet 3): the partner's own administrators read "SeeBuyGet staff", never the name. */
+  removedByStaff?: true;
 }
 
 const MAX_MEMBERS = 25;
@@ -55,10 +59,27 @@ export class PartnerMemberView {
   @ApiProperty() name: string;
   @ApiProperty({ description: 'The last three digits of their number.' }) phoneEnds: string;
   @ApiProperty({ enum: ['invited', 'joined', 'declined', 'removed'] }) state: 'invited' | 'joined' | 'declined' | 'removed';
-  @ApiProperty() invitedBy: string;
+  /** Who of staff added them: staff read the name; the partner's own administrators are not sent it (2026-12-09). */
+  @ApiPropertyOptional() invitedBy?: string;
   @ApiProperty() invitedAt: string;
   @ApiPropertyOptional() joinedAt?: string;
+  /** 2026-12-09 — when they were taken out (w2-fleet 3). */
+  @ApiPropertyOptional() removedAt?: string;
+  /** Who took them out: staff read the name; the partner's own administrators read `removedByStaff` instead. */
   @ApiPropertyOptional() removedBy?: string;
+  /** 2026-12-09 — taken out by SeeBuyGet staff (w2-fleet 3): said so to the partner's own administrators, never who. */
+  @ApiPropertyOptional() removedByStaff?: boolean;
+}
+
+/**
+ * 2026-12-09 — A PARTNER'S PEOPLE, A PAGE AT A TIME (the coordinator's gap 3; common practice: a list read from the server is
+ * searched and paged there, never sent whole). The people taken out and those who said no are kept for good, so the list grows
+ * past the 25 who can be in at once; `joined` counts those in now over the whole list, for the fold's line.
+ */
+export class PartnerMembersPage {
+  @ApiProperty({ type: [PartnerMemberView] }) items: PartnerMemberView[];
+  @ApiProperty({ description: 'How many match, before the page is cut.' }) total: number;
+  @ApiProperty({ description: 'How many are in the Partner app now, over the whole list.' }) joined: number;
 }
 
 /** 2026-12-09 — the SeeBuyGet office of the partner's country, as that country published it on its own card. No person's name. */
@@ -68,6 +89,8 @@ export class PartnerOfficeView {
   @ApiPropertyOptional() email?: string;
   @ApiPropertyOptional() address?: string;
   @ApiPropertyOptional() hours?: string;
+  /** 2026-12-09 (S17) — the country's website, where it set one: an https address, shown as a link button. */
+  @ApiPropertyOptional() website?: string;
 }
 
 /**
@@ -238,17 +261,71 @@ export class PartnerMemberService {
       .map(viewOf);
   }
 
-  /** Take somebody out, by name: from their next tap they read nothing more. Kept on the record. */
+  /**
+   * 2026-12-09 — WHO IS IN THE PARTNER, AS ITS OWN ADMINISTRATORS READ IT (w2-fleet 3): the same list, the people taken out too, with
+   * when and "SeeBuyGet staff" where staff took them out — never the name of who of staff added or took out anybody.
+   */
+  membersForCompany(entityId: string): PartnerMemberView[] {
+    return this.membersOf(entityId).map(companyViewOf);
+  }
+
+  /**
+   * 2026-12-09 — the same lists, searched and a page at a time (gap 3): staff find by name, the last digits, the state and who of
+   * staff added or took out; the partner's own administrators by what they are sent — never a staff name, so never found by one.
+   */
+  membersPage(entityId: string, q: ListQuery | undefined, forCompany: boolean): PartnerMembersPage {
+    const rows = forCompany ? this.membersForCompany(entityId) : this.membersOf(entityId);
+    const page = listPage(rows, q, (m) => [m.name, m.phoneEnds, m.state, m.invitedBy, m.removedBy]);
+    return { ...page, joined: rows.filter((m) => m.state === 'joined').length };
+  }
+
+  /** Whether a company administrator signed in for `adminEntityId` reaches this partner (the company structure's reach). */
+  administers(adminEntityId: string | undefined, entityId: string): boolean {
+    return Boolean(adminEntityId) && this.entities.mayAdminister(adminEntityId, entityId);
+  }
+
+  /**
+   * Take somebody out, by name: from their next tap they read nothing more. Kept on the record. 2026-12-09 (w2-fleet 3) — only
+   * SeeBuyGet staff do it, and the person is told — in their own bell and by email — that SeeBuyGet staff took them out, with the
+   * office of the partner's country to ask; never who of staff (kept on the record, for staff).
+   */
   remove(entityId: string, memberId: string, by: string, now: number = Date.now()): PartnerMemberView {
     const partner = this.partner(entityId);
     const member = this.live(entityId).find((m) => m.memberId === memberId);
     if (!member) throw refused('NOT_FOUND', said('refuse.partnerMember.thereIsNoSuchPerson'));
     member.removedAt = new Date(now).toISOString();
     member.removedBy = by;
+    member.removedByStaff = true;
     this.members.set(member.memberId, member);
     // Their phone goes with their place: nothing more of the partner's is posted to it.
     if (member.personDid) this.notices?.dropDevicesOf?.(partner.did, member.personDid);
+    this.tellRemoved(partner, member);
     return viewOf(member);
+  }
+
+  /**
+   * 2026-12-09 — THE PERSON TAKEN OUT IS TOLD (w2-fleet 3): in the bell of their own account (the one they sign in to the Partner app
+   * with) and by email where their account gives one, in the language they read in — "SeeBuyGet staff took you out of {partner}",
+   * with the office of the partner's country. One never joined is told only where the invitation was certainly theirs.
+   */
+  private tellRemoved(partner: Entity, member: PartnerMember): void {
+    const personDid = member.personDid ?? member.forPersonDid;
+    if (!personDid) return;
+    const office = this.contacts?.officeOf(partner.jurisdiction);
+    const headlineSaid = said('partner.removed.title', { partner: partner.name });
+    const whatSaid = said('partner.removed.what', { partner: partner.name });
+    const nextSaid = said(office ? 'partner.removed.nextOffice' : 'partner.removed.next', { ...(office ? { office: officeSaid(office) } : {}) });
+    void this.notices
+      ?.notify(personDid, { kind: 'security', ...noticeOf(headlineSaid, said('bell.twoParts', { what: whatSaid, next: nextSaid })), link: '/', tag: `partner-removed:${member.memberId}`, data: { entityId: partner.entityId } })
+      .catch(() => undefined);
+    let address: string | undefined;
+    try {
+      const person = this.persons.findByDid(personDid);
+      address = person ? this.persons.emailOf(person) : undefined;
+    } catch {
+      address = undefined;
+    }
+    if (address) void this.mail?.send('account-safety', addresseeOf(this.readers, personDid, address), { headline: headlineSaid, what: whatSaid, next: nextSaid, when: member.removedAt!, ...(office ? { office } : {}) }).catch(() => false);
   }
 
   /* ------------------------------------------------------- a person, as themselves -- */
@@ -380,6 +457,19 @@ function viewOf(m: PartnerMember): PartnerMemberView {
     invitedBy: m.invitedBy,
     invitedAt: m.invitedAt,
     ...(m.joinedAt ? { joinedAt: m.joinedAt } : {}),
+    ...(m.removedAt ? { removedAt: m.removedAt } : {}),
     ...(m.removedBy ? { removedBy: m.removedBy } : {}),
+    ...(m.removedByStaff ? { removedByStaff: true } : {}),
   };
+}
+
+/**
+ * 2026-12-09 — a person of the partner as its own administrators read them (w2-fleet 3): built from the staff view by leaving the
+ * names of staff out, so a name added to the staff view later is not sent here by accident. "Closed by its owner" is no staff name.
+ */
+function companyViewOf(v: PartnerMemberView): PartnerMemberView {
+  const shown: PartnerMemberView = { ...v };
+  delete shown.invitedBy;
+  if (shown.removedByStaff) delete shown.removedBy;
+  return shown;
 }

@@ -16181,6 +16181,66 @@
         ]
       }
     },
+    "/v1/sbg/entities/{entityId}/admins/taken-away": {
+      "get": {
+        "operationId": "Sbg.takenAwayEntityAdmins",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "older",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-09 — THE LOGINS TAKEN AWAY, A PAGE AT A TIME (w2-fleet 4): newest first, searched by name, address or who made or took it\naway. It grows with every login ever taken away, so it is read from here by page and no longer sent with the logins that work.\nSeeBuyGet staff only: the company does not read who of anybody took a login away — refused by hand, as `@Roles` lets through\nnobody else but would let a future role in.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/entities/{entityId}/admins/{adminId}": {
       "delete": {
         "operationId": "Sbg.revokeEntityAdmin",
@@ -26903,12 +26963,29 @@
             }
           }
         ],
-        "responses": {
-          "201": {
-            "description": ""
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetCodeRotateDto"
+              }
+            }
           }
         },
-        "summary": "Issue the fleet a new code — the fleet itself, or network staff. The old code stops working at once.",
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Issue the fleet a new code — the fleet itself, or network staff. The old code stops working at once.\n\n2026-12-09 — STAFF REPLACE A CODE, BUT NEVER SEE THE NEW ONE (w2-fleet 2; common practice: an administrator may revoke and replace a\ncredential that leaked, and its owner receives the new one). Staff write why, from their own sign-in; they are answered when, not\nthe code, and no staff read carries it from then (FleetManagerService.staffMaySeeCode). The fleet reads it in its own app; its\noffice is told in its bell and by email that SeeBuyGet staff replaced it, why, and the office of its country — never who. Who and\nwhy stay in its staff history.\n\n2026-12-09 — BEFORE ANYBODY OF THE FLEET EVER SIGNED IN (the coordinator's gap 1; common practice: a credential replaced by an\nadministrator is delivered to its owner's verified channel, never shown to the administrator): there is no app yet to read it in,\nso the new code goes to the fleet's first manager — by text to their verified phone where their country is switched on (a text\ncarries only the code), else by email — only to an address the fleet proved or set itself (round 3, `firstFleetCodeAddress`),\nnever one staff typed; with neither, nothing is sent and staff are told so (`codeSentBy: 'none'`): the fleet signs in with its\nphone and PIN. Staff are answered which way it went (`codeSentBy`), never the code and never the number or the address.",
         "tags": [
           "Sbg"
         ]
@@ -27286,9 +27363,77 @@
         ]
       }
     },
-    "/v1/sbg/vehicles/{id}/ground": {
+    "/v1/sbg/vehicles/{id}/out-of-service": {
       "post": {
-        "operationId": "Sbg.groundVehicle",
+        "operationId": "Sbg.vehicleOutOfService",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleOutOfServiceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-09 — STAFF TAKE ONE VEHICLE OUT OF SERVICE (w2-fleet 1; common practice: an out-of-service order on one vehicle, with\nwhy, and a way back that says why). It replaced `vehicles/:id/ground`, which took no reason, named nobody, told nobody, had no way\nback — and which a fleet's office could also call: a fleet takes its own vehicle off the road with a spell of its upkeep (why and\nuntil when), and that stays its own. By the member of staff's own sign-in on a live server; the fleet and the driver read why\nand since when, never who. Staff only: `@Roles('operator')` alone.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/vehicles/{id}/back-in-service": {
+      "post": {
+        "operationId": "Sbg.vehicleBackInService",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleBackInServiceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-09 — the way back from staff's out-of-service order (w2-fleet 1): with why, and by whom; the fleet and the driver told.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/vehicles/{id}/staff-history": {
+      "get": {
+        "operationId": "Sbg.vehicleStaffHistory",
         "parameters": [
           {
             "name": "id",
@@ -27300,17 +27445,71 @@
           }
         ],
         "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vehicle"
-                }
-              }
-            }
+          "200": {
+            "description": ""
           }
         },
+        "summary": "2026-12-09 — every out-of-service order and every way back of a vehicle, newest first, with who and why. Staff only (w2-fleet 1).",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/fleet/managers/{did}/vehicles": {
+      "get": {
+        "operationId": "Sbg.fleetVehiclesForStaff",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "older",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-09 — A FLEET'S VEHICLES, AS STAFF READ THEM (w2-fleet 1): where staff find the vehicle to take out of service, searched and\nby page (rule: every staff list is searched and paged). Each with its order as staff read it — who made it too. Staff only.",
         "tags": [
           "Sbg"
         ]
@@ -45571,6 +45770,42 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "older",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
           }
         ],
         "responses": {
@@ -45579,10 +45814,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/PartnerMemberView"
-                  }
+                  "$ref": "#/components/schemas/PartnerMembersPage"
                 }
               }
             }
@@ -62448,8 +62680,8 @@
               "by": {
                 "enum": [
                   "sender",
-                  "network",
-                  "carrier"
+                  "carrier",
+                  "network"
                 ],
                 "type": "string"
               }
@@ -64845,8 +65077,8 @@
             "enum": [
               "sort",
               "done",
-              "seen",
               "carrier",
+              "seen",
               "load",
               "hand",
               "apart",
@@ -65432,6 +65664,21 @@
           }
         }
       },
+      "VehicleOutOfService": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "at"
+        ]
+      },
       "PaperStatusView": {
         "type": "object",
         "properties": {
@@ -65751,6 +65998,14 @@
               "RETIRED"
             ],
             "type": "string"
+          },
+          "outOfService": {
+            "description": "2026-12-09 — taken out of service by SeeBuyGet staff (w2-fleet 1): why and since when. The status stays as it was.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleOutOfService"
+              }
+            ]
           },
           "papers": {
             "description": "FP4 — DERIVED on the owner's read, never stored: each paper's state today.",
@@ -84723,6 +84978,18 @@
           "codeRotatedAt": {
             "type": "string"
           },
+          "officeSignedInAt": {
+            "type": "string",
+            "description": "2026-12-09 — when one of its managers first signed in to the Fleet app (the coordinator's gap 1). Until then a code replaced by\nstaff cannot be read in the app, so it is handed to the fleet's first manager by text, or by email (pudo.controller)."
+          },
+          "contactEmailSetBy": {
+            "description": "2026-12-09 — WHO SET `contactEmail` (the coordinator's must-fix): the fleet itself, on the front page's sign-up, or a member of\nstaff registering it from the console. A sign-in code is emailed only to an address the fleet's own people set — never to one staff\ncould have typed. Absent on a record written before it was kept, which counts as staff's: closed, never open.",
+            "enum": [
+              "fleet",
+              "staff"
+            ],
+            "type": "string"
+          },
           "timeZone": {
             "type": "string",
             "description": "The time zone the office keeps, where it has said so. Most fleets never do: a fleet in a country with one time\nzone is on that zone's clock without anybody typing it. Read it through FleetManagerService.clockOf()."
@@ -87456,6 +87723,18 @@
           "createdAt"
         ]
       },
+      "FleetCodeRotateDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "by": {
+            "type": "string"
+          }
+        }
+      },
       "ManagerKycDto": {
         "type": "object",
         "properties": {
@@ -87725,6 +88004,34 @@
           "customsLicenceExpiresAt": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        }
+      },
+      "VehicleOutOfServiceDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "by": {
+            "type": "string"
+          }
+        }
+      },
+      "VehicleBackInServiceDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "by": {
+            "type": "string"
+          },
+          "since": {
+            "type": "string",
+            "maxLength": 40
           }
         }
       },
@@ -95653,8 +95960,8 @@
           "refund": {
             "description": "2026-11-21 — given back (5c): asked of Mollie, or waiting to be asked again.",
             "enum": [
-              "waiting",
-              "asked"
+              "asked",
+              "waiting"
             ],
             "type": "string"
           }
@@ -105895,8 +106202,14 @@
           "joinedAt": {
             "type": "string"
           },
+          "removedAt": {
+            "type": "string"
+          },
           "removedBy": {
             "type": "string"
+          },
+          "removedByStaff": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -105904,8 +106217,31 @@
           "name",
           "phoneEnds",
           "state",
-          "invitedBy",
           "invitedAt"
+        ]
+      },
+      "PartnerMembersPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartnerMemberView"
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "How many match, before the page is cut."
+          },
+          "joined": {
+            "type": "number",
+            "description": "How many are in the Partner app now, over the whole list."
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "joined"
         ]
       },
       "InvitePartnerMemberDto": {
@@ -105942,6 +106278,9 @@
             "type": "string"
           },
           "hours": {
+            "type": "string"
+          },
+          "website": {
             "type": "string"
           }
         },
@@ -109066,6 +109405,14 @@
           "grounded": {
             "type": "boolean",
             "description": "Grounded before grounding had a way back: \"back on the road\" returns it."
+          },
+          "outOfService": {
+            "description": "2026-12-09 — taken out of service by SeeBuyGet staff (w2-fleet 1): why and since when, never who. Only staff put it back.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleOutOfService"
+              }
+            ]
           },
           "spells": {
             "description": "Spells now or to come, soonest first; ended ones are history and not listed.",

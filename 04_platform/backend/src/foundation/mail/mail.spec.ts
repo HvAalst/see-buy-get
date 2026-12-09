@@ -40,6 +40,24 @@ describe('the network’s emails', () => {
     expect(added.text).toMatch(/never sent by email/);
   });
 
+  it('a fleet code replaced by SeeBuyGet staff: why, and the office of its country with its website as a button — never who (w2-fleet 2, S17)', () => {
+    const office = { company: 'SeeBuyGet Kenya', phone: '+254 20 765 4321', website: 'https://ke.seebuyget.example' };
+    const issued = renderMail('fleet-code-issued', { company: 'Kilima', when: '2026-09-13T17:42:00Z', byStaff: true, reason: 'The old code was posted in a public group.', office });
+    expect(issued.text).toContain('They wrote why: “The old code was posted in a public group.”');
+    expect(issued.text).toContain('The SeeBuyGet office of your country is below');
+    expect(issued.text).toContain('+254 20 765 4321');
+    expect(issued.html).toContain('href="https://ke.seebuyget.example"');
+    expect(issued.text).toContain('Open the website of SeeBuyGet Kenya');
+    // No office of ours in the country: told to write from the help, and no button.
+    const bare = renderMail('fleet-code-issued', { company: 'Kilima', when: '2026-09-13T17:42:00Z', byStaff: true, reason: 'Leaked.' });
+    expect(bare.text).toContain('Write to SeeBuyGet from the help in the Fleet app.');
+    expect(bare.html).not.toContain('seebuyget.example');
+    // A website that is not a secure address is never made a link (the card refuses one; an old one is left out here too).
+    const plain = renderMail('fleet-code-issued', { company: 'Kilima', when: '2026-09-13T17:42:00Z', byStaff: true, reason: 'Leaked.', office: { ...office, website: 'http://ke.seebuyget.example' } });
+    expect(plain.html).not.toContain('href="http://ke.seebuyget.example"');
+    expect(plain.text).not.toContain('Open the website of');
+  });
+
   it('writes one unambiguous time for every reader', () => {
     expect(formatWhen('2026-09-13T07:05:00Z')).toBe('13 Sep 2026, 07:05 UTC');
   });

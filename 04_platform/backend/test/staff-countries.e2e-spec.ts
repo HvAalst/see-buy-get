@@ -3,6 +3,9 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { staffOnboardsShop } from './staff-onboards-a-shop';
+import { FleetManagerService } from '../src/modules/pudo/fleet-manager.service';
+import { DriverService } from '../src/modules/pudo/driver.service';
+import { VehicleService } from '../src/modules/pudo/vehicle.service';
 
 /**
  * STAFF SEPARATED BY COUNTRY (the owner, 2026-11-01: "everything needs to be separated by country … those assigned to a
@@ -178,6 +181,40 @@ describe('staff separated by country, over the wire', () => {
       const res = await http().get(path).set(bearer(tsehay.token));
       expect({ path, status: res.status }).toEqual({ path, status: 403 });
     }
+
+    // 2026-12-09 — staff's orders on a fleet, its vehicles and a company's people (w2-fleet): a Kenya fleet's vehicle, a Kenya
+    // courier's own, the fleet's vehicles and code, Malawi's logins taken away and partner people — each answers her, of Zambia,
+    // as a record that does not exist, and nothing is changed; a colleague of every country reaches them.
+    const managers = app.get(FleetManagerService);
+    const fleet = managers.register({
+      companyName: `Order Haulage ${tag}`, contactPhone: `+2548${tag}7`, contactEmail: `order-${tag}@example.com`, ownerFullName: 'O O', ownerNationalId: `MGR-ORDER-${tag}`, location: { lat: -1.2, lng: 36.8 }, jurisdiction: 'KE',
+      requirements: { businessRegistrationNo: `BRN-ORDER-${tag}`, transportOperatorLicence: `TOL-ORDER-${tag}`, taxId: `TAX-ORDER-${tag}` },
+    });
+    managers.submitKyc(fleet.did, { businessRegCertRef: 'reg.pdf', operatorLicenceRef: 'lic.pdf', ownerIdRef: 'id.pdf', proofOfAddressRef: 'addr.pdf' });
+    managers.decideKyc(fleet.did, true);
+    managers.recordBond(fleet.did);
+    const courier = app.get(DriverService).register({ displayName: `Order ${tag}`, fullName: `Order Courier ${tag}`, nationalId: `ID-ORDER-${tag}`, mobile: `+2547${tag}5`, licenceClasses: ['van'], licenceNumber: `DL-ORDER-${tag}`, licenceExpiresAt: '2031-01-01', criminalRecordClear: true, jurisdiction: 'KE' } as never);
+    const truck = { vehicleClass: 'truck', truckSubtype: 'flatbed', capacityKg: 8000, ownerName: 'X', baseFee: 10, pricePerKm: 0.5, minMultiplier: 0.8, maxMultiplier: 1.5 };
+    const fleets = app.get(VehicleService).register({ ...truck, plate: `ORD ${tag}`, managerDid: fleet.did } as never);
+    const couriers = app.get(VehicleService).register({ ...truck, plate: `ORC ${tag}`, ownerDriverDid: courier.did } as never);
+    const order = { reason: 'Brakes failed the roadside check', by: 'Zara' };
+    for (const v of [fleets, couriers]) {
+      await http().post(`/v1/sbg/vehicles/${v.vehicleId}/out-of-service`).set(bearer(zara.token)).send(order).expect(404);
+      await http().post(`/v1/sbg/vehicles/${v.vehicleId}/back-in-service`).set(bearer(zara.token)).send(order).expect(404);
+      await http().get(`/v1/sbg/vehicles/${v.vehicleId}/staff-history`).set(bearer(zara.token)).expect(404);
+      expect(app.get(VehicleService).get(v.vehicleId)).not.toHaveProperty('outOfService');
+    }
+    await http().get(`/v1/sbg/fleet/managers/${fleet.did}/vehicles`).set(bearer(zara.token)).expect(404);
+    await http().post(`/v1/sbg/fleet/managers/${fleet.did}/code/rotate`).set(bearer(zara.token)).send(order).expect(404);
+    expect(managers.get(fleet.did).codeRotatedAt).toBeUndefined();
+    await http().get(`/v1/sbg/entities/${mw.entityId}/admins/taken-away`).set(bearer(zara.token)).expect(404);
+    await http().get(`/v1/sbg/entities/${mw.entityId}/partner-members`).set(bearer(zara.token)).expect(404);
+    // Her own country's company opens to her; every door opens to a colleague of every country.
+    await http().get(`/v1/sbg/entities/${zm.entityId}/admins/taken-away`).set(bearer(zara.token)).expect(200);
+    await http().get(`/v1/sbg/vehicles/${couriers.vehicleId}/staff-history`).set(bearer(firstToken)).expect(200);
+    await http().get(`/v1/sbg/fleet/managers/${fleet.did}/vehicles`).set(bearer(firstToken)).expect(200);
+    await http().get(`/v1/sbg/entities/${mw.entityId}/admins/taken-away`).set(bearer(firstToken)).expect(200);
+    await http().post(`/v1/sbg/vehicles/${couriers.vehicleId}/out-of-service`).set(bearer(firstToken)).send({ reason: 'Brakes failed the roadside check' }).expect(201);
 
     // Colleagues: she sees those who work in Zambia, and those who work everywhere — and gives only Zambia.
     const staff = (await http().get('/v1/sbg/operators').set(bearer(zara.token)).expect(200)).body.items as Array<{ operatorId: string; countries: string[] }>;

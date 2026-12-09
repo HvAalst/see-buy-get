@@ -3,7 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
 import { ConsoleFold } from '../ConsoleFold';
-import { addClosedDate, closedDateWords, contactFold, ownHoursOf, removeClosedDate, visitorsPerHourOf, windowOk, type ClosedDate, type VisitWindow } from '../contactCard';
+import { addClosedDate, closedDateWords, contactFold, ownHoursOf, removeClosedDate, visitorsPerHourOf, websiteNotSecure, windowOk, type ClosedDate, type VisitWindow } from '../contactCard';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { quoteWho } from '../../../shared/quote';
 import type { SbgError } from '../../../lib/sbg';
@@ -204,7 +204,15 @@ export function ContactCardPanel({
         </label>
         <label class="twr-knob cfield">
           <span class="cfield__label">{t('tower.contact.f.website')}</span>
-          <input class="cinput" value={form.website} onChange={(e) => setForm({ ...form, website: (e.target as HTMLInputElement).value })} placeholder="https://example.com" />
+          <input class="cinput" type="url" inputMode="url" value={form.website} onChange={(e) => setForm({ ...form, website: (e.target as HTMLInputElement).value })} placeholder="https://example.com" />
+          {/* 2026-12-09 (S17) — optional, and a secure address only: a country office's is shown to its people as a button. */}
+          <span class="chint">{t('tower.contact.f.websiteHint')}</span>
+          {/* 2026-12-09 (gap 2) — saved before only secure addresses were taken: said to the company, beside the field. */}
+          {websiteNotSecure(card?.website) ? (
+            <span class="cons__caveat" role="note">
+              {t('tower.contact.f.websiteInsecure')}
+            </span>
+          ) : null}
         </label>
         <label class="twr-knob cfield">
           <span class="cfield__label">{t('tower.contact.f.address')}</span>

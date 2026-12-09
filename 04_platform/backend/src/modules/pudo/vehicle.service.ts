@@ -5,7 +5,26 @@ import { PersistentMap } from '../../foundation/store/persistent-map';
 import { randomBytes } from 'crypto';
 import { DEFAULT_MAX_MULTIPLIER, DEFAULT_MIN_MULTIPLIER, EQUIPMENT_FITS, TRUCK_SUBTYPE_CATALOG, TruckSubtype, TruckSubtypeSpec, VEHICLE_CLASSES, VEHICLE_ENERGIES, VEHICLE_SPEC, VehicleClass, VehicleEnergy, energyMisfit } from './fleet.config';
 import { ruleRefuses } from '../../foundation/http/api-rules';
-import { Vehicle, VehicleDocuments, VehicleOwnerType } from './fleet.types';
+import { Vehicle, VehicleDocuments, VehicleOutOfServiceShown, VehicleOwnerType, VehicleStaffStep } from './fleet.types';
+import { EventBus } from '../../foundation/events/event-bus.service';
+import { GlosEvent } from '../../foundation/events/glos-events';
+
+/** 2026-12-09 — how many steps of a vehicle's staff history are kept (w2-fleet 1), as a fleet's: the newest. */
+const VEHICLE_STAFF_STEPS_KEPT = 50;
+/** The longest reason kept, as a fleet's stop. */
+const OUT_OF_SERVICE_REASON_MAX = 500;
+
+/** 2026-12-09 — what an out-of-service order, or its lift, publishes for the fleet and the driver to be told: never who. */
+export interface VehicleServiceOrderTold {
+  vehicleId: string;
+  plate: string;
+  /** The fleet that owns it: its office is told. Absent on a courier's own vehicle. */
+  fleetDid?: string;
+  /** The courier whose own vehicle it is. */
+  ownerDriverDid?: string;
+  reason: string;
+  at: string;
+}
 import { vehiclePublicShown, vehicleShown } from './fleet-shown';
 import { Equipment } from './cargo.types';
 import { TOWING_CLASSES, UNBRAKED_MAX_KG } from './trailer-rules';
@@ -103,6 +122,11 @@ export class VehicleService {
   private readonly vehicles = new PersistentMap<string, Vehicle>('pudo-vehicles');
   /** 2026-12-03 — each dashboard sticker's secret (in its QR code) and check code (under it), never in the vehicle's record. */
   private readonly stickers = new StickerProofs('pudo-vehicle-stickers');
+  /**
+   * 2026-12-09 — WHO OF SEEBUYGET STAFF TOOK A VEHICLE OUT OF SERVICE, OR PUT IT BACK, when and why (w2-fleet 1): kept BESIDE the
+   * vehicle, never on it, because the record is its fleet's and its driver's to read. Oldest first, the last VEHICLE_STAFF_STEPS_KEPT.
+   */
+  private readonly staffSteps = new PersistentMap<string, VehicleStaffStep[]>('pudo-vehicle-staff-steps');
   private readonly offRoadSources: OffRoadSource[] = [];
   private readonly offRoadSaidSources = new Map<OffRoadSource, OffRoadSaidSource>();
   private readonly noteSources: Array<(vehicle: Vehicle, now: number) => string[]> = [];
@@ -113,6 +137,8 @@ export class VehicleService {
     private readonly media: MediaService,
     // The rates a vehicle starts from: its country's company's list (2026-10-25). Optional for the specs built by hand.
     @Optional() private readonly entities?: EntityService,
+    // 2026-12-09 — an out-of-service order, and its lift, told to the vehicle's fleet and driver (w2-fleet 1). Optional for hand-built specs.
+    @Optional() private readonly events?: EventBus,
   ) {}
 
   /**
@@ -139,7 +165,7 @@ export class VehicleService {
    */
   carrierRates(q: { currency: string; moneyOf: (v: Vehicle) => string | undefined; kg?: number; fragile?: boolean; only?: ReadonlySet<string> }): number[] {
     return [...this.vehicles.values()]
-      .filter((v) => v.status === 'ACTIVE' && (!q.only || q.only.has(v.vehicleId)))
+      .filter((v) => v.status === 'ACTIVE' && !v.outOfService && (!q.only || q.only.has(v.vehicleId)))
       .filter((v) => q.kg == null || (q.kg <= v.maxParcelKg && q.kg <= v.capacityKg))
       .filter((v) => !q.fragile || v.allowsFragile)
       .filter((v) => q.moneyOf(v) === q.currency)
@@ -150,7 +176,7 @@ export class VehicleService {
   /** The active vehicles of fleets whose depot stands within `km` of a place. */
   basedNear(point: GeoPoint, km: number): string[] {
     return [...this.vehicles.values()]
-      .filter((v) => v.status === 'ACTIVE' && v.managerDid)
+      .filter((v) => v.status === 'ACTIVE' && !v.outOfService && v.managerDid)
       .filter((v) => {
         try {
           const depot = this.managers.get(v.managerDid!).location;
@@ -345,10 +371,82 @@ export class VehicleService {
     return v;
   }
 
-  ground(vehicleId: string): Vehicle {
+  /**
+   * 2026-12-09 — TAKE THIS VEHICLE OUT OF SERVICE (w2-fleet 1; common practice: an out-of-service order on one vehicle). It was
+   * `ground`: no reason, nobody named, nobody told, no way back, and not even kept. Now staff write why, from their own sign-in. From
+   * then it starts no shift, is planned for no day and put on no new run (isUsable), and its driver on a shift in it takes on nothing
+   * new (FleetService.takesNew); what is aboard is delivered. Its status is left as it was. Who did it is a step in its staff history,
+   * staff's alone. Refused before anything is written.
+   */
+  takeOutOfService(vehicleId: string, reason: string | undefined, by?: string, now: number = Date.now()): Vehicle {
     const v = this.require(vehicleId);
-    v.status = 'GROUNDED';
+    if (v.status === 'RETIRED') throw refused('INVALID_STATE', said('refuse.vehicle.outOfServiceRetired', { plate: v.plate }));
+    if (v.outOfService) throw refused('INVALID_STATE', said('refuse.vehicle.alreadyOutOfService', { plate: v.plate }));
+    const why = reason?.trim()?.slice(0, OUT_OF_SERVICE_REASON_MAX);
+    if (!why) throw refused('REASON_REQUIRED', said('refuse.vehicle.outOfServiceNeedsWhy'));
+    v.outOfService = { reason: why, at: new Date(now).toISOString() };
+    this.vehicles.set(v.vehicleId, v);
+    this.noteStaffStep(v.vehicleId, { act: 'outOfService', ...(by ? { by } : {}), reason: why }, now);
+    this.tellServiceOrder(GlosEvent.Pudo.VehicleOutOfService, v, why, v.outOfService.at);
     return v;
+  }
+
+  /**
+   * 2026-12-09 — PUT IT BACK IN SERVICE (staff, with why): the order is lifted, a step in the staff history, its fleet and driver told.
+   * `since`: when the order staff read was made — an order made again since, for a reason they have not seen, is refused, not lifted
+   * with words written about the old one (as a fleet's stop).
+   */
+  putBackInService(vehicleId: string, reason: string | undefined, by?: string, now: number = Date.now(), since?: string): Vehicle {
+    const v = this.require(vehicleId);
+    if (!v.outOfService) throw refused('INVALID_STATE', said('refuse.vehicle.notOutOfService', { plate: v.plate }));
+    if (since !== undefined && since !== v.outOfService.at) throw refused('INVALID_STATE', said('refuse.vehicle.outOfServiceAgainSince', { plate: v.plate }));
+    const why = reason?.trim()?.slice(0, OUT_OF_SERVICE_REASON_MAX);
+    if (!why) throw refused('REASON_REQUIRED', said('refuse.vehicle.backInServiceNeedsWhy'));
+    delete v.outOfService;
+    this.vehicles.set(v.vehicleId, v);
+    this.noteStaffStep(v.vehicleId, { act: 'backInService', ...(by ? { by } : {}), reason: why }, now);
+    this.tellServiceOrder(GlosEvent.Pudo.VehicleBackInService, v, why, new Date(now).toISOString());
+    return v;
+  }
+
+  /**
+   * Whether staff took this vehicle out of service. Never throws. `at` (ms): out of service AT that moment — counted from when the
+   * order was made, as a fleet's stop is. Without it: now.
+   */
+  isOutOfService(vehicleId: string, at?: number): boolean {
+    const order = this.vehicles.get(vehicleId)?.outOfService;
+    if (!order) return false;
+    if (at == null) return true;
+    const since = Date.parse(order.at);
+    return !Number.isFinite(since) || since <= at;
+  }
+
+  /** A vehicle by its id, or nothing. Never throws. */
+  vehicleOrNone(vehicleId: string): Vehicle | undefined {
+    return this.vehicles.get(vehicleId);
+  }
+
+  /** The order as staff read it: when, why, and who made it, from the staff history, where the name is staff's alone. */
+  outOfServiceShown(vehicleId: string): VehicleOutOfServiceShown | undefined {
+    const order = this.vehicles.get(vehicleId)?.outOfService;
+    if (!order) return undefined;
+    const step = this.staffHistory(vehicleId).find((s) => s.act === 'outOfService');
+    return { ...order, ...(step?.by ? { by: step.by } : {}) };
+  }
+
+  /** Who took this vehicle out of service or put it back, when and why: newest first. Staff's alone. */
+  staffHistory(vehicleId: string): VehicleStaffStep[] {
+    return [...(this.staffSteps.get(vehicleId) ?? [])].reverse();
+  }
+
+  private noteStaffStep(vehicleId: string, step: Omit<VehicleStaffStep, 'at'>, now: number): void {
+    const steps = [...(this.staffSteps.get(vehicleId) ?? []), { ...step, at: new Date(now).toISOString() }];
+    this.staffSteps.set(vehicleId, steps.slice(-VEHICLE_STAFF_STEPS_KEPT));
+  }
+
+  private tellServiceOrder(event: string, v: Vehicle, reason: string, at: string): void {
+    const told: VehicleServiceOrderTold = { vehicleId: v.vehicleId, plate: v.plate, ...(v.managerDid ? { fleetDid: v.managerDid } : {}), ...(v.ownerDriverDid ? { ownerDriverDid: v.ownerDriverDid } : {}), reason, at };
+    void this.events?.publish(event, told, { source: 'pudo' }).catch(() => undefined);
   }
 
   /**
@@ -405,21 +503,25 @@ export class VehicleService {
    */
   isUsable(vehicleId: string, now: number = Date.now(), day?: string): boolean {
     const v = this.vehicles.get(vehicleId);
+    // 2026-12-09 — and not out of service by staff's order (w2-fleet 1): every door that starts a shift, plans a day or puts a run
+    // on a truck asks this, so the order holds at each of them (rule: match the board).
     return v?.status === 'ACTIVE' && this.offRoadReasons(vehicleId, now, day).length === 0;
   }
 
-  /** Why this vehicle cannot start a shift, in words, one line per reason: its papers first. Empty when it can. */
+  /** Why this vehicle cannot start a shift, in words, one line per reason: staff's order first, then its papers. Empty when it can. */
   offRoadReasons(vehicleId: string, now: number = Date.now(), day?: string): string[] {
     const v = this.vehicles.get(vehicleId);
     if (!v) return [];
-    return [...lapsedOf(vehiclePapers(v, now)).map(offRoadLine), ...this.offRoadSources.flatMap((source) => source(v, { now, day }))];
+    return [...(v.outOfService ? [inEnglish(said('vehicle.offRoad.outOfService', { reason: v.outOfService.reason }))] : []), ...lapsedOf(vehiclePapers(v, now)).map(offRoadLine), ...this.offRoadSources.flatMap((source) => source(v, { now, day }))];
   }
 
-  /** The same reasons, each as a phrase said in the reader's language: its papers first, the English of each as offRoadReasons writes it. */
+  /** The same reasons, each as a phrase said in the reader's language: staff's order and its papers first, the English of each as offRoadReasons writes it. */
   offRoadReasonsSaid(vehicleId: string, now: number = Date.now(), day?: string): Said[] {
     const v = this.vehicles.get(vehicleId);
     if (!v) return [];
     return [
+      // 2026-12-09 — out of service by SeeBuyGet staff: why, quoted; never who (w2-fleet 1).
+      ...(v.outOfService ? [said('vehicle.offRoad.outOfService', { reason: v.outOfService.reason })] : []),
       ...lapsedOf(vehiclePapers(v, now)).map(paperLineSaid),
       ...this.offRoadSources.flatMap((source) => {
         const phrases = this.offRoadSaidSources.get(source);

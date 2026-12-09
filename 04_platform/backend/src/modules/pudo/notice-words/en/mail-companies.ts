@@ -39,10 +39,16 @@ export const EN_MAIL_COMPANIES = {
   'mail.fleet-code-issued.ledeStaff': 'SeeBuyGet staff issued a new sign-in code for {company} on {when}. The old code stopped working at that moment.',
   'mail.fleet-code-issued.ledeManager': 'One of your fleet managers issued a new sign-in code for {company} on {when}. The old code stopped working at that moment.',
   'mail.fleet-code-issued.notHere': 'The code is not in this email. Anyone who manages the fleet can read it in the Fleet app: Dashboard, then Fleet sign-in code.',
+  'mail.fleet-code-issued.codeLabel': 'Your new fleet code',
+  'mail.fleet-code-issued.codeNote': 'Nobody of your fleet has signed in yet, so the code is here. In the Fleet app, type it, then your phone number and PIN. Nobody from SeeBuyGet will ask you for it.',
+  'mail.fleet-code-issued.texted': 'Nobody of your fleet has signed in yet, so the new code was sent by text message to the phone of the manager who signed the fleet up.',
   'mail.fleet-code-issued.nobodyOut': 'Nobody was signed out: managers keep signing in with their own phone number and PIN.',
   'mail.fleet-code-issued.button': 'Open the {app}',
   'mail.fleet-code-issued.warningTitle': 'Not expecting this?',
   'mail.fleet-code-issued.warningText': 'Ask your other managers who issued it. If nobody did, issue another code yourself and change your PIN.',
+  'mail.fleet-code-issued.staffWhy': 'They wrote why: “{reason}”',
+  'mail.fleet-code-issued.warningTextStaff': 'Questions about it? The SeeBuyGet office of your country is below: they can tell you more.',
+  'mail.fleet-code-issued.warningTextStaffNoOffice': 'Questions about it? Write to SeeBuyGet from the help in the Fleet app.',
   'mail.fleet-code-issued.reason': 'You are getting this email because it is the contact address of a fleet on SeeBuyGet.',
 
   // fleet-code-due

@@ -147,6 +147,17 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   // 2026-12-05 — a driver by their badge number: shown where their country is the reader's.
   'GET sbg/fleet/drivers/badge-photos/find': list({ at: 'items', row: { of: 'driver', id: 'did' } }),
   'GET sbg/fleet/papers/couriers/:did/contact': record('driver', 'did'),
+  // 2026-12-09 — staff's orders on a fleet and its vehicles (w2-fleet), named so no family rule can drop them: one vehicle
+  // out of service and back, and who ordered it — where the vehicle's fleet is, or the courier who owns it; a fleet's
+  // vehicles and its code replaced — where the fleet is.
+  'POST sbg/vehicles/:id/out-of-service': record('vehicle', 'id'),
+  'POST sbg/vehicles/:id/back-in-service': record('vehicle', 'id'),
+  'GET sbg/vehicles/:id/staff-history': record('vehicle', 'id'),
+  'GET sbg/fleet/managers/:did/vehicles': record('fleet', 'did'),
+  'POST sbg/fleet/managers/:did/code/rotate': record('fleet', 'did'),
+  // 2026-12-09 — a company's logins staff took away, and its partner people: where the company is.
+  'GET sbg/entities/:entityId/admins/taken-away': record('entity', 'entityId'),
+  'GET sbg/entities/:entityId/partner-members': record('entity', 'entityId'),
   'GET sbg/businesses': list({ at: 'items', row: { field: 'country' } }),
   'GET sbg/vendors': list({ row: { field: 'country' } }),
   'GET sbg/entities': list({ row: { field: 'jurisdiction' } }),

@@ -76,6 +76,14 @@ export interface PartnerOffice {
   email?: string;
   address?: string;
   hours?: string;
+  /** 2026-12-09 — the office's website, where the country set one on its card (S17): an https address, never invented. */
+  website?: string;
+}
+
+/** A website the Partner app links to: an https address only (S17) — anything else the country typed is not made a link. */
+export function officeWebsite(office: Pick<PartnerOffice, 'website'>): string | null {
+  const w = office.website?.trim();
+  return w && /^https:\/\/[^\s/]+\.[^\s]{2,}$/i.test(w) ? w : null;
 }
 
 export interface PartnerMe {

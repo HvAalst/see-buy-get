@@ -209,6 +209,7 @@ export class VehicleCareService implements OnApplicationBootstrap, OnModuleDestr
       usable: this.vehicles.isUsable(v.vehicleId, now),
       offRoad: [...(v.status === 'GROUNDED' ? [said('vehicle.offRoad.grounded')] : []), ...this.vehicles.offRoadReasonsSaid(v.vehicleId, now)].map(say),
       ...(v.status === 'GROUNDED' ? { grounded: true } : {}),
+      ...(v.outOfService ? { outOfService: { reason: v.outOfService.reason, at: v.outOfService.at } } : {}),
       spells: this.liveSpellsOf(v.vehicleId).filter((s) => !s.untilDay || s.untilDay >= today),
       inUse: Boolean(this.fleet.activeForVehicle(v.vehicleId)),
       ...(this.latestReading(v.vehicleId) ? { odometer: this.latestReading(v.vehicleId) } : {}),
@@ -721,6 +722,8 @@ export class VehicleCareService implements OnApplicationBootstrap, OnModuleDestr
     const v = this.vehicles.get(vehicleId);
     const today = this.todayOf(v, now);
     const current = this.spellsOn(vehicleId, today);
+    // 2026-12-09 — out of service by SeeBuyGet staff's order is not the fleet's to end (w2-fleet 1): said so, never "not off the road".
+    if (!current.length && v.status !== 'GROUNDED' && v.outOfService) throw refused('INVALID_STATE', said('refuse.vehicleCare.outOfServiceByStaff', { plate: v.plate, reason: v.outOfService.reason }));
     if (!current.length && v.status !== 'GROUNDED') throw refused('INVALID_STATE', said('refuse.vehicleCare.isNotOffTheRoad', { plate: v.plate }));
     for (const s of current) this.spells.set(s.spellId, { ...s, endedAt: new Date(now).toISOString(), endedBy: by });
     this.vehicles.reinstate(vehicleId);

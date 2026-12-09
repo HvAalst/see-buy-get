@@ -198,9 +198,22 @@ export class EntityAdminService {
    * taken away too (newest last), with who made each and who took it away. For a staff door only — the company reads `list`.
    */
   listForStaff(entityId: string): EntityAdminView[] {
+    // 2026-12-09 (w2-fleet 4) — the logins that work: those taken away grow with every one ever taken away, and are read a page at a
+    // time from their own list (`takenAwayForStaff`), searched there.
     return [...this.admins.values()]
-      .filter((a) => a.entityId === entityId)
+      .filter((a) => a.entityId === entityId && !a.revokedAt)
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .map(staffViewOf);
+  }
+
+  /**
+   * 2026-12-09 — THE LOGINS TAKEN AWAY, AS SEEBUYGET STAFF READ THEM (w2-fleet 4; rule: every staff list is searched and paged): newest
+   * taken away first, with who made each and who took it away, searched by name, address or either hand. For a staff door only.
+   */
+  takenAwayForStaff(entityId: string): EntityAdminView[] {
+    return [...this.admins.values()]
+      .filter((a) => a.entityId === entityId && a.revokedAt)
+      .sort((a, b) => (b.revokedAt ?? '').localeCompare(a.revokedAt ?? ''))
       .map(staffViewOf);
   }
 

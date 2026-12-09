@@ -360,6 +360,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/drivers/:did/ride-alone': 'none',
   'GET sbg/entities': 'any',
   'GET sbg/entities/:entityId/admins': 'admin',
+  // 2026-12-09 — the logins taken away, a page at a time (w2-fleet 4): as the list of logins.
+  'GET sbg/entities/:entityId/admins/taken-away': 'admin',
   'GET sbg/entities/:entityId/books': 'money',
   'GET sbg/entities/:entityId/carrier-papers': 'admin',
   'GET sbg/entities/:entityId/changes': 'admin',
@@ -471,6 +473,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/fleet/managers/:did/papers': 'vetting',
   // 2026-12-07 — every stop of a fleet and every way back, with who and why (W5).
   'GET sbg/fleet/managers/:did/staff-history': 'vetting',
+  // 2026-12-09 — a fleet's vehicles as staff read them, to find one to take out of service (w2-fleet 1): any of the four read it.
+  'GET sbg/fleet/managers/:did/vehicles': 'any',
   'GET sbg/fleet/managers/:did/partners': 'support',
   'GET sbg/fleet/managers/:did/plan': 'support',
   'GET sbg/fleet/managers/:did/plan/adviser': 'support',
@@ -1410,7 +1414,10 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/vehicles/:id/defects': 'none',
   'POST sbg/vehicles/:id/defects/:defectId/decide': 'none',
   'POST sbg/vehicles/:id/documents': 'vetting',
-  'POST sbg/vehicles/:id/ground': 'vetting',
+  // 2026-12-09 — one vehicle out of service by staff's order, and back (w2-fleet 1): vetting's, as a fleet's stop. It replaced `ground`.
+  'POST sbg/vehicles/:id/out-of-service': 'vetting',
+  'POST sbg/vehicles/:id/back-in-service': 'vetting',
+  'GET sbg/vehicles/:id/staff-history': 'vetting',
   'POST sbg/vehicles/:id/off-road': 'none',
   'POST sbg/vehicles/:id/off-road/:spellId/end': 'none',
   'POST sbg/vehicles/:id/readings': 'none',

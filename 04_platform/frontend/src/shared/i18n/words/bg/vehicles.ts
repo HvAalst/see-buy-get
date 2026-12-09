@@ -35,4 +35,9 @@ export const words: Record<string, string> = {
   "plate.claim.state.free": "Свободен: добавете го сега",
   "plate.claim.state.kept": "Собственикът му казва, че все още е негов: обърнете се към центъра за помощ, с регистрационните документи на Ваше име",
   "plate.claim.state.left": "Служителите на SeeBuyGet са го оставили както е:",
+  "vehicle.outOfService.title": "Извън експлоатация — служители на SeeBuyGet",
+  "vehicle.outOfService.detail": "От {when}. Служителите написаха: „{reason}“ Не започва смяна, не поема нова работа и не се включва в нов курс, докато служителите на SeeBuyGet не го върнат в експлоатация. Това, което е на борда, все пак се доставя. За да отговорите, пишете на SeeBuyGet от помощта.",
+  "vehicle.outOfService.onShift": "От {when}. Служителите написаха: „{reason}“ Доставете това, което носите, както обикновено; с това превозно средство не поемате нищо ново, докато служителите на SeeBuyGet не го върнат в експлоатация.",
+  "vehicle.outOfService.line": "Извън експлоатация — служители на SeeBuyGet, от {when}: „{reason}“",
+  "vehicle.outOfService.since": "Извън експлоатация — служители на SeeBuyGet, от {when}",
 };

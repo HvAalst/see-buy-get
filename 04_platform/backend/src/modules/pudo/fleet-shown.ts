@@ -58,6 +58,8 @@ export function vehiclePublicShown<V extends Partial<Vehicle>>(v: V): V {
   const shown: V = { ...v };
   delete shown.loadSpaceSetBy;
   delete shown.equipmentSetBy;
+  // 2026-12-09 — an out-of-service order and staff's words about it are its fleet's, its driver's and staff's (w2-fleet 1).
+  delete shown.outOfService;
   if (v.towLimits) shown.towLimits = unnamed(v.towLimits, 'setBy');
   return shown;
 }

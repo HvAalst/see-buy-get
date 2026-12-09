@@ -37,8 +37,10 @@ export interface FleetSetupRow {
   papers?: Record<FleetPaperKey, string> & { submittedAt: string; enteredBy?: string; enteredByMe: boolean };
   /** Why its papers were last sent back. */
   refused?: { reason: string; at: string; by?: string };
-  /** The code its office signs in with, once it is active. */
+  /** The code its office signs in with, once it is active — until staff replace it: from then the fleet's alone (w2-fleet 2). */
   loginCode?: string;
+  /** 2026-12-09 — when staff last replaced its code; set, the code is no longer sent to staff (w2-fleet 2). */
+  codeRotatedAt?: string;
   /** It signed itself up on the front page: it sends its own papers, and sends them again if they come back. */
   signedUpAt?: string;
   /** 2026-12-07 — stopped by SeeBuyGet staff (W5): since when, why, and which of us — staff read the name, the fleet never does. */
@@ -52,9 +54,12 @@ export interface FleetStop {
   by?: string;
 }
 
-/** 2026-12-07 — one step of a fleet's staff history: stopped, or let work again — by whom, when, why. Newest first (W5). */
+/**
+ * 2026-12-07 — one step of a fleet's staff history: stopped, or let work again — by whom, when, why. Newest first (W5).
+ * 2026-12-09 — or its sign-in code replaced by staff (`codeRotated`, w2-fleet 2): who and why; the new code is never in it.
+ */
 export interface FleetStaffStep {
-  act: 'stopped' | 'workAgain';
+  act: 'stopped' | 'workAgain' | 'codeRotated';
   at: string;
   by?: string;
   reason: string;
@@ -204,4 +209,18 @@ export function fleetSystemWords(s: FleetSystemCounts, t: Translate): string {
   if (!s.hasAddress) return t('tower.network.fleets.systemNone') + keys;
   const counts = t('tower.network.fleets.systemCounts', { delivered: s.delivered, waiting: s.waiting, givenUp: s.givenUp });
   return (s.positions ? `${counts} ${t('tower.network.fleets.systemPositions')}` : counts) + keys;
+}
+
+/**
+ * 2026-12-09 — WHAT STAFF ARE TOLD ONCE THEY REPLACED A FLEET'S CODE (the coordinator's gap 1). Never the code: where it went. A fleet
+ * nobody of which has signed in yet has no app to read it in, so the server texted it to the fleet's first manager or emailed it to
+ * the fleet's contact address, and says which (`codeSentBy`).
+ */
+export function rotateDoneKey(answer: unknown): MessageKey {
+  const sentBy = (answer as { codeSentBy?: unknown } | null | undefined)?.codeSentBy;
+  if (sentBy === 'text') return 'tower.network.fleets.rotateDoneTexted';
+  if (sentBy === 'email') return 'tower.network.fleets.rotateDoneEmailed';
+  // Round 3 — neither could go: said so, with the way in the fleet still has (its phone and PIN).
+  if (sentBy === 'none') return 'tower.network.fleets.rotateDoneNone';
+  return 'tower.network.fleets.rotateDone';
 }

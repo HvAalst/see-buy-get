@@ -51,6 +51,14 @@ export function payoutNumberChangedText(newMasked: string): string {
 }
 
 /**
+ * 2026-12-09 — A FLEET'S SIGN-IN CODE, replaced by SeeBuyGet staff before anybody of the fleet ever signed in (the coordinator's
+ * gap 1). A text carries only a code (the owner's rule): the code first, fixed words, nothing anybody typed — no reason, no name.
+ */
+export function fleetCodeText(code: string): string {
+  return `${code} is your new SeeBuyGet fleet sign-in code. Nobody from SeeBuyGet will ask you for it.`;
+}
+
+/**
  * TEXT MESSAGES, AND WHAT THE SENDER THIS SERVER STARTED WITH DOES WITH THEM.
  *
  * `sendCode` resolves only when the provider took the text. The door that asked (`auth/phone/request`) tells the
@@ -212,6 +220,25 @@ export class SmsService {
       this.failed += 1;
       this.last = { at: new Date().toISOString(), ok: false, failed: why.kind, ...(why.code ? { code: why.code } : {}) };
       this.logger.error(`A code could not be texted: ${why.message}`);
+      throw why;
+    }
+  }
+
+  /**
+   * 2026-12-09 — a fleet's new sign-in code, to the verified phone of its first manager (gap 1). Throws an `SmsSendError` when it was
+   * not taken; the caller then emails it instead. Only to a country that is switched on: the caller asks `mayGoTo` first.
+   */
+  async sendFleetCode(phone: string, code: string, now = Date.now()): Promise<void> {
+    this.allow(now);
+    this.written += 1;
+    try {
+      await this.text(phone, fleetCodeText(code), now);
+      this.last = { at: new Date().toISOString(), ok: true };
+    } catch (err) {
+      const why = err instanceof SmsSendError ? err : new SmsSendError('failed', 'the SMS provider answered with a fault');
+      this.failed += 1;
+      this.last = { at: new Date().toISOString(), ok: false, failed: why.kind, ...(why.code ? { code: why.code } : {}) };
+      this.logger.error(`A fleet code could not be texted: ${why.message}`);
       throw why;
     }
   }

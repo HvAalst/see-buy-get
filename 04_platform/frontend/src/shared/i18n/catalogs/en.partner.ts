@@ -46,6 +46,7 @@ export const enPartner = {
   'partner.app.office.title': 'Your SeeBuyGet office',
   'partner.app.office.call': 'Call {office}',
   'partner.app.office.write': 'Email {office}',
+  'partner.app.office.website': 'Website of {office}',
   'partner.app.office.lede': 'For anything about your company’s place on SeeBuyGet: who is in it, its money, its counters.',
   'partner.app.choose.join': 'Join',
   'partner.app.choose.decline': 'No, thanks',

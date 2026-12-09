@@ -150,12 +150,13 @@ describe('company administrators', () => {
       // The company's view: its working logins, and nobody's name for who made or removed them.
       expect(admins.list(ke()).map((a) => a.name)).toEqual(['Ann']);
       expect(JSON.stringify(admins.list(ke()))).not.toMatch(/Brian|createdBy|revokedBy/);
-      // Staff: every login, with who made it and who took it away.
-      expect(admins.listForStaff(ke())).toMatchObject([
-        { name: 'Ann', createdBy: { name: 'Brian Ouma', byStaff: true } },
-        { name: 'Joe', createdBy: { name: 'Ann' }, revokedBy: { name: 'Brian Ouma', byStaff: true } },
-      ]);
-      expect(admins.listForStaff(ke())[1].createdBy).not.toHaveProperty('byStaff');
+      // Staff: the working logins with who made them; 2026-12-09 (w2-fleet 4) the ones taken away read apart, a page at a time,
+      // newest first, with who made them and who took them away.
+      expect(admins.listForStaff(ke())).toMatchObject([{ name: 'Ann', createdBy: { name: 'Brian Ouma', byStaff: true } }]);
+      expect(admins.listForStaff(ke())).toHaveLength(1);
+      expect(admins.takenAwayForStaff(ke())).toMatchObject([{ name: 'Joe', createdBy: { name: 'Ann' }, revokedBy: { name: 'Brian Ouma', byStaff: true } }]);
+      expect(admins.takenAwayForStaff(ke())[0].createdBy).not.toHaveProperty('byStaff');
+      expect(admins.takenAwayForStaff(et())).toEqual([]);
       expect(admins.staffViewOf(ke(), second.adminId)).toMatchObject({ revokedBy: { name: 'Brian Ouma' } });
       expect(admins.staffViewOf(et(), second.adminId)).toBeUndefined();
       expect(admins.listForStaff(et())).toEqual([]);

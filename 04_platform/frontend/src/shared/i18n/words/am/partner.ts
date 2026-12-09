@@ -44,6 +44,7 @@ export const words: Record<string, string> = {
   "partner.app.office.title": "የእርስዎ የSeeBuyGet ቢሮ",
   "partner.app.office.call": "{office}ን ይደውሉ",
   "partner.app.office.write": "ለ{office} ኢሜይል ይላኩ",
+  "partner.app.office.website": "የ{office} ድረ-ገጽ",
   "partner.app.office.lede": "ስለ ኩባንያዎ በSeeBuyGet ላይ ስላለው ቦታ ማንኛውም ነገር፦ በውስጡ ያሉት፣ ገንዘቡ፣ ቆጣሪዎቹ።",
   "partner.app.choose.join": "ይቀላቀሉ",
   "partner.app.choose.decline": "አይ፣ አመሰግናለሁ",

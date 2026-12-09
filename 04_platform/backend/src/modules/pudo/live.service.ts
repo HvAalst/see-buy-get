@@ -102,6 +102,8 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
       // 2026-12-07 — and its papers recorded or a sent one turned down by staff: what may be put on the board changed with them (the
       // third review of W5).
       if (FLEET_READS_AGAIN.has(e.type)) this.toFleet((e.payload as { did?: string } | undefined)?.did, 'changed');
+      // 2026-12-09 — one of its vehicles out of service by staff's order, or back in service (w2-fleet 1): its screens read again.
+      if (e.type === GlosEvent.Pudo.VehicleOutOfService || e.type === GlosEvent.Pudo.VehicleBackInService) this.toFleet((e.payload as { fleetDid?: string } | undefined)?.fleetDid, 'changed');
     });
   }
 

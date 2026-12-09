@@ -1,4 +1,5 @@
 import { appUrl, type MailTemplates } from './mail.kit';
+import { officeBlocks, officeReachable, SAMPLE_OFFICE, type MailOffice } from './mail.staff';
 import type { SayValue } from '../../modules/pudo/notice-words/say';
 
 /*
@@ -8,7 +9,11 @@ import type { SayValue } from '../../modules/pudo/notice-words/say';
 export interface CompanyMailParams {
   /** A fleet that signed itself up on the front page: its papers were received, approved, sent back with the reason, or it is active. */
   'fleet-signup': { company: string; stage: 'received' | 'approved' | 'refused' | 'active'; reason?: string; when: string };
-  'fleet-code-issued': { company: string; when: string; byStaff: boolean };
+  /**
+   * 2026-12-09 (w2-fleet 2) — where SeeBuyGet staff replaced it: why they wrote, and the office of the fleet's country (S6), never a
+   * staff name; the code never.
+   */
+  'fleet-code-issued': { company: string; when: string; byStaff: boolean; reason?: string; office?: MailOffice; code?: string; texted?: boolean };
   'fleet-code-due': { company: string; days: number };
   /**
    * A licence or an insurance policy of one of OUR companies is running out, or has lapsed — to that company's own
@@ -116,20 +121,34 @@ export const COMPANIES_MAILS: MailTemplates<keyof CompanyMailParams> = {
     wired: true,
     sendLater: 48,
     sample: { company: 'Kilima Logistics', when: '2026-09-13T17:42:00Z', byStaff: false },
+    // 2026-12-09 (w2-fleet 2) — replaced by SeeBuyGet staff: their reason and the office of the country, never a staff name.
+    also: [{ key: 'by-staff', label: 'Replaced by SeeBuyGet staff, with why and the office of the country', sample: { company: 'Kilima Logistics', when: '2026-09-13T17:42:00Z', byStaff: true, reason: 'The old code was posted in a public group.', office: SAMPLE_OFFICE } },
+      // 2026-12-09 (gap 1) — replaced by staff before anybody of the fleet ever signed in: the code itself, or where it was texted.
+      { key: 'by-staff-first-code', label: 'Replaced by SeeBuyGet staff before the fleet ever signed in: the new code in the email', sample: { company: 'Kilima Logistics', when: '2026-09-13T17:42:00Z', byStaff: true, reason: 'The first code was given to the wrong person.', office: SAMPLE_OFFICE, code: 'FM-7Q2K9D' } },
+      { key: 'by-staff-texted', label: 'Replaced by SeeBuyGet staff before the fleet ever signed in: the new code texted to its first manager', sample: { company: 'Kilima Logistics', when: '2026-09-13T17:42:00Z', byStaff: true, reason: 'The first code was given to the wrong person.', office: SAMPLE_OFFICE, texted: true } },
+    ],
     phrased: true,
-    build: (p, w) => ({
-      subject: w.say('mail.fleet-code-issued.subject', { company: p.company }),
-      preheader: w.say('mail.fleet-code-issued.preheader'),
-      blocks: [
-        { kind: 'heading', text: w.say('mail.fleet-code-issued.heading') },
-        { kind: 'paragraph', text: w.say(p.byStaff ? 'mail.fleet-code-issued.ledeStaff' : 'mail.fleet-code-issued.ledeManager', { company: p.company, when: w.when(p.when) }) },
-        { kind: 'paragraph', text: w.say('mail.fleet-code-issued.notHere') },
-        { kind: 'paragraph', text: w.say('mail.fleet-code-issued.nobodyOut') },
-        { kind: 'button', label: w.say('mail.fleet-code-issued.button', { app: w.app('fleet') }), href: appUrl('fleet') },
-        { kind: 'warning', title: w.say('mail.fleet-code-issued.warningTitle'), text: w.say('mail.fleet-code-issued.warningText') },
-      ],
-      reason: w.say('mail.fleet-code-issued.reason'),
-    }),
+    build: (p, w) => {
+      const office = p.byStaff ? officeReachable(p.office) : undefined;
+      return {
+        subject: w.say('mail.fleet-code-issued.subject', { company: p.company }),
+        preheader: w.say('mail.fleet-code-issued.preheader'),
+        blocks: [
+          { kind: 'heading', text: w.say('mail.fleet-code-issued.heading') },
+          { kind: 'paragraph', text: w.say(p.byStaff ? 'mail.fleet-code-issued.ledeStaff' : 'mail.fleet-code-issued.ledeManager', { company: p.company, when: w.when(p.when) }) },
+          ...(p.byStaff && p.reason ? [{ kind: 'paragraph' as const, text: w.say('mail.fleet-code-issued.staffWhy', { reason: p.reason }) }] : []),
+          // 2026-12-09 (gap 1) — never signed in: the code itself, or that it was texted to the first manager; else where it is read.
+          ...(p.code
+            ? [{ kind: 'code' as const, label: w.say('mail.fleet-code-issued.codeLabel'), value: p.code, note: w.say('mail.fleet-code-issued.codeNote') }]
+            : [{ kind: 'paragraph' as const, text: w.say(p.texted ? 'mail.fleet-code-issued.texted' : 'mail.fleet-code-issued.notHere') }]),
+          { kind: 'paragraph', text: w.say('mail.fleet-code-issued.nobodyOut') },
+          { kind: 'button', label: w.say('mail.fleet-code-issued.button', { app: w.app('fleet') }), href: appUrl('fleet') },
+          { kind: 'warning', title: w.say('mail.fleet-code-issued.warningTitle'), text: w.say(p.byStaff ? (office ? 'mail.fleet-code-issued.warningTextStaff' : 'mail.fleet-code-issued.warningTextStaffNoOffice') : 'mail.fleet-code-issued.warningText') },
+          ...officeBlocks(office, w),
+        ],
+        reason: w.say('mail.fleet-code-issued.reason'),
+      };
+    },
   },
   'fleet-code-due': {
     title: 'Fleet code over 90 days old',

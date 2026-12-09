@@ -200,6 +200,17 @@ describe('who the door lets in', () => {
     expect(STAFF_AREAS[route]).toBe('vetting');
   });
 
+  /** 2026-12-09 — one vehicle out of service by staff's order, back in service, and who did it: staff alone, those who vet (w2-fleet 1). */
+  it.each(['POST sbg/vehicles/:id/out-of-service', 'POST sbg/vehicles/:id/back-in-service', 'GET sbg/vehicles/:id/staff-history'])('%s is for network staff alone — those who vet', (route) => {
+    expect(door(route)).toMatchObject({ open: false, roles: ['operator'] });
+    expect(STAFF_AREAS[route]).toBe('vetting');
+  });
+
+  /** 2026-12-09 — a fleet's vehicles as staff read them (w2-fleet 1), and a company's logins taken away by page (w2-fleet 4): staff alone. */
+  it.each(['GET sbg/fleet/managers/:did/vehicles', 'GET sbg/entities/:entityId/admins/taken-away'])('%s is read by network staff alone', (route) => {
+    expect(door(route)).toMatchObject({ open: false, roles: ['operator'] });
+  });
+
   it('a parcel is looked up at a shop’s counter or by the support desk; a bag by the trades that handle bags; the bags at a hub by a hub', () => {
     expect(door('GET sbg/parcels/:id')).toMatchObject({ open: false, roles: ['agent', 'operator'] });
     expect(door('GET sbg/totes/:code')).toMatchObject({ open: false, roles: ['agent', 'mdp', 'driver', 'operator'] });
@@ -284,7 +295,6 @@ describe('who the door lets in', () => {
         'POST sbg/fleet/managers/:did/dispatch',
         'POST sbg/fleet/managers/:did/submit-kyc',
         'POST sbg/vehicles/:id/documents',
-        'POST sbg/vehicles/:id/ground',
         'POST sbg/vehicles/:id/retire',
         'POST sbg/fleet/managers/:did/offers',
         'GET sbg/fleet/managers/:did/offers',
@@ -419,9 +429,11 @@ describe('who the door lets in', () => {
     expect(door(route)).toMatchObject({ open: false, ...label });
   });
 
-  it('…and that is 125 of them, none listed twice', () => {
+  // 2026-12-09 — one fewer: `vehicles/:id/ground` gave way to staff's out-of-service order, staff's alone (w2-fleet 1, above);
+  // and the shop's and the hub's own rename (P3) — 124.
+  it('…and that is 124 of them, none listed twice', () => {
     const listed = OWN.flatMap(([, , routes]) => routes);
-    expect(listed).toHaveLength(125);
+    expect(listed).toHaveLength(124);
     expect(new Set(listed).size).toBe(listed.length);
   });
 

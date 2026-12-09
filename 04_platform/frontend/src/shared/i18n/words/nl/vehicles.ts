@@ -35,4 +35,9 @@ export const words: Record<string, string> = {
   "plate.claim.state.free": "Vrij: voeg het nu toe",
   "plate.claim.state.kept": "De eigenaar zegt dat het nog van hem of haar is: vraag het het helpcentrum, met de kentekenpapieren op jouw naam",
   "plate.claim.state.left": "SeeBuyGet liet het staan waar het staat:",
+  "vehicle.outOfService.title": "Buiten dienst — medewerkers van SeeBuyGet",
+  "vehicle.outOfService.detail": "Sinds {when}. De medewerkers schreven: “{reason}” Het begint geen dienst, neemt geen nieuw werk aan en wordt op geen nieuwe rit gezet tot medewerkers van SeeBuyGet het weer in dienst nemen. Wat aan boord is, wordt nog bezorgd. Om te antwoorden: schrijf SeeBuyGet vanuit de hulp.",
+  "vehicle.outOfService.onShift": "Sinds {when}. De medewerkers schreven: “{reason}” Bezorg wat je bij je hebt zoals altijd; je neemt in dit voertuig niets nieuws aan tot medewerkers van SeeBuyGet het weer in dienst nemen.",
+  "vehicle.outOfService.line": "Buiten dienst — medewerkers van SeeBuyGet, sinds {when}: “{reason}”",
+  "vehicle.outOfService.since": "Buiten dienst — medewerkers van SeeBuyGet, sinds {when}",
 };

@@ -241,7 +241,6 @@ export const BG_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.contactCard.aTelephoneNumberIsDigits': 'Телефонният номер е от цифри, по желание с + отпред — проверяваме само формата и никога не го набираме',
   'refuse.contactCard.theDesksNumberIsDigits': 'Номерът на гишето е от цифри, по желание с + отпред — проверяваме само формата и никога не го набираме',
   'refuse.contactCard.thatIsNotTheShape': 'Това не е формата на имейл адрес',
-  'refuse.contactCard.aWebsiteStartsWithHttp': 'Уебсайтът започва с http:// или https:// — и никога не го отваряме, за да проверим',
   'refuse.shipperCodes.aStorePrintsSsccsUnder': 'Онлайн магазин отпечатва SSCC под този префикс с цифра на разширението {extensionDigit}. Префиксът се споделя само при различни цифри на разширението: изберете друга. Ако префиксът е Ваш и този онлайн магазин не бива да го ползва, покажете ни своя лиценз от GS1.',
   'refuse.shipperCodes.anotherBusinessPrintsSsccsUnder': 'Друг бизнес отпечатва SSCC под този префикс с цифра на разширението {extensionDigit}. Префиксът се споделя само при различни цифри на разширението: изберете друга. Ако префиксът е Ваш и другият бизнес не бива да го ползва, покажете ни своя лиценз от GS1.',
   'refuse.shipperCodes.noGs1ShipmentNumbersGsin': 'Не са останали GS1 номера на пратки (GSIN) под цифра на разширението {digit} от Вашия префикс. Изберете друга цифра на разширението тук: {where}.',

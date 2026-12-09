@@ -49,6 +49,8 @@ export interface LooseVehicleRow {
   papers: PaperView[];
   offRoad: string[];
   onShiftWith?: string;
+  /** 2026-12-09 — taken out of service by SeeBuyGet staff (w2-fleet 1): since when, why, and which of us. */
+  outOfService?: { reason: string; at: string; by?: string };
 }
 
 /**

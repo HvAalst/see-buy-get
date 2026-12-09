@@ -1,0 +1,26 @@
+import type { EN_STAFF_ORDERS } from '../en/staff-orders';
+
+export const SW_STAFF_ORDERS: Record<keyof typeof EN_STAFF_ORDERS, string> = {
+  'vehicle.offRoad.outOfService': 'Haitumiki kwa agizo la wafanyakazi wa SeeBuyGet: “{reason}”',
+  'refuse.vehicle.outOfServiceRetired': '{plate} imestaafishwa: hakuna cha kusimamisha',
+  'refuse.vehicle.alreadyOutOfService': '{plate} tayari imesimamishwa kutumika',
+  'refuse.vehicle.outOfServiceNeedsWhy': 'Sema kwa nini gari hili limesimamishwa kutumika: kampuni yake ya magari na dereva wake wanaonyeshwa maneno yako',
+  'refuse.vehicle.notOutOfService': '{plate} haijasimamishwa kutumika: hakuna cha kuondoa',
+  'refuse.vehicle.outOfServiceAgainSince': '{plate} imesimamishwa tena tangu ulipoisoma, kwa sababu ambayo hujaiona: isome tena kabla ya kuirudisha kazini',
+  'refuse.vehicle.backInServiceNeedsWhy': 'Sema kwa nini gari hili linaweza kutumika tena: kampuni yake ya magari na dereva wake wanaonyeshwa maneno yako',
+  'refuse.driver.offRoad.vehicleOutOfService': 'gari la zamu hii, {plate}, limesimamishwa kutumika kwa agizo la wafanyakazi wa SeeBuyGet — kilichomo bado kinafikishwa; hakuna kipya kinachochukuliwa ndani yake',
+  'refuse.vehicleCare.outOfServiceByStaff': 'Wafanyakazi wa SeeBuyGet wamesimamisha {plate} kutumika. Waliandika: “{reason}” Ni wafanyakazi wa SeeBuyGet pekee wanaoweza kulirudisha kazini: ili kujibu, iandikie SeeBuyGet kupitia msaada.',
+  'refuse.controller.vehicleOrderNamed': 'Ni wafanyakazi wa SeeBuyGet pekee wanaosimamisha gari kutumika au kulirudisha, kwa kuingia kwao wenyewe kama wafanyakazi — ufunguo wa pamoja wa opereta hauwezi kusema nani yuko kwenye kibodi',
+  'refuse.fleetManager.codeRotateNeedsWhy': 'Sema kwa nini kampuni hii ya magari inapewa msimbo mpya wa kuingia: kampuni inaambiwa maneno yako',
+  'vehicleOrder.out.title': 'Wafanyakazi wa SeeBuyGet wamesimamisha {plate} kutumika',
+  'vehicleOrder.out.body': 'Wafanyakazi waliandika: “{reason}” Kilichomo ndani ya {plate} bado kinafikishwa. Halianzi zamu mpya, halichukui kazi mpya na haliwekwi kwenye safari mpya hadi wafanyakazi walirudishe kazini. Ili kujibu, iandikie SeeBuyGet kupitia msaada.',
+  'vehicleOrder.back.title': '{plate} limerudi kazini',
+  'vehicleOrder.back.body': 'Wafanyakazi wa SeeBuyGet wamerudisha {plate} kazini. Waliandika: “{reason}”',
+  'fleetCode.staff.title': 'Wafanyakazi wa SeeBuyGet wameipa kampuni yako ya magari msimbo mpya wa kuingia',
+  'fleetCode.staff.body': 'Waliandika: “{reason}” Msimbo wa zamani haufanyi kazi tena. Soma mpya kwenye Dashibodi, kisha Msimbo wa kuingia wa kampuni ya magari. Wasimamizi wanaendelea kuingia kwa simu na PIN yao wenyewe.',
+  'fleetCode.staff.bodyOffice': 'Waliandika: “{reason}” Msimbo wa zamani haufanyi kazi tena. Soma mpya kwenye Dashibodi, kisha Msimbo wa kuingia wa kampuni ya magari. Wasimamizi wanaendelea kuingia kwa simu na PIN yao wenyewe. Maswali: {office}.',
+  'partner.removed.title': 'Umeondolewa kwenye {partner}',
+  'partner.removed.what': 'Wafanyakazi wa SeeBuyGet wamekuondoa kwenye {partner}. Huwezi tena kuifungua kwenye programu ya Mshirika.',
+  'partner.removed.next': 'Ukidhani hili ni kosa, iandikie SeeBuyGet kupitia msaada.',
+  'partner.removed.nextOffice': 'Ukidhani hili ni kosa, uliza ofisi ya SeeBuyGet: {office}.',
+};

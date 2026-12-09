@@ -44,6 +44,7 @@ export const words: Record<string, string> = {
   "partner.app.office.title": "Ofisi yako ya SeeBuyGet",
   "partner.app.office.call": "Piga simu {office}",
   "partner.app.office.write": "Tuma barua pepe kwa {office}",
+  "partner.app.office.website": "Tovuti ya {office}",
   "partner.app.office.lede": "Kwa lolote kuhusu nafasi ya kampuni yako kwenye SeeBuyGet: walio ndani yake, pesa zake, kaunta zake.",
   "partner.app.choose.join": "Jiunge",
   "partner.app.choose.decline": "Hapana, asante",

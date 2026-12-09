@@ -251,10 +251,11 @@ export class ContactCardService {
       'website',
       patch.website,
       160,
-      // http or https only. Anything else on a page a stranger will click is a link we should not print,
-      // and we never fetch it to find out what it is.
-      (v) => /^https?:\/\/[^\s]+\.[^\s]{2,}$/i.test(v),
-      said('refuse.contactCard.aWebsiteStartsWithHttp'),
+      // https only (2026-12-09, S17: a country's website is printed as a link button under every office line — common practice
+      // links only a secure address). Anything else on a page a stranger will click is a link we should not print, and we never
+      // fetch it to find out what it is.
+      (v) => /^https:\/\/[^\s/]+\.[^\s]{2,}$/i.test(v),
+      said('refuse.directory.aWebsiteStartsWithHttps'),
     );
     put('address', patch.address, 300);
     put('hours', patch.hours, 120);
@@ -392,6 +393,9 @@ export class ContactCardService {
       ...(card.email ? { email: card.email } : {}),
       ...(card.address ? { address: card.address } : {}),
       ...(card.hours ? { hours: card.hours } : {}),
+      // 2026-12-09 (S17) — and its website, where the country set one: a link button under the office lines. Only a secure address,
+      // as the card now takes; one written before that rule is left out, never mended.
+      ...(card.website && /^https:\/\//i.test(card.website) ? { website: card.website } : {}),
     };
   }
 }

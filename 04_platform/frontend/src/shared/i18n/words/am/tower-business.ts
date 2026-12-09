@@ -16,6 +16,8 @@ export const words: Record<string, string> = {
   "tower.contact.f.deskHint": "በአገርዎ በፖሊስ ወይም በጉምሩክ የተያዘ አሽከርካሪ፣ በአገርዎ በተረከበው ወይም ወደ አገርዎ በሚሄድ በማንኛውም ጭነት ላይ፣ እንዲደውልበት ይህ ቁጥር ይታየዋል። በፍጹም ይፋ አይደረግም።",
   "tower.contact.f.email": "ኢሜይል",
   "tower.contact.f.website": "ድረ-ገጽ",
+  "tower.contact.f.websiteHint": "አማራጭ ነው። በhttps:// የሚጀምር ደህንነቱ የተጠበቀ አድራሻ",
+  "tower.contact.f.websiteInsecure": "ድረ ገጽዎ እንደ http:// አድራሻ ተቀምጧል፤ ይህ ደህንነቱ የተጠበቀ አይደለም። ወደ https:// አድራሻ ይቀይሩት፣ ከዚያ “መረጃዬን ላስቀምጥ” ይጫኑ።",
   "tower.contact.f.address": "በሩ የሚገኝበት ቦታ",
   "tower.contact.f.addressPh": "ከሞምባሳ መንገድ ገባ ብሎ፣ የተሽከርካሪ ሚዛኑን አለፍ ብሎ",
   "tower.contact.f.hours": "ሰው የሚገኝበት ሰዓት",

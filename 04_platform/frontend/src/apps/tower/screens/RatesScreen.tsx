@@ -1,7 +1,7 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Fragment } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { Icon, Listing, refusalSentence } from '../../../shared/ui';
+import { Icon, LISTING_PAGE, Listing, ServerListing, refusalSentence, useServerListing } from '../../../shared/ui';
 import { useT, type MessageKey, type Translate, readerLocale } from '../../../shared/i18n';
 import { EntityPicker } from './EntityPicker';
 import { ConsoleFold } from '../ConsoleFold';
@@ -45,7 +45,7 @@ import {
   type TopUpFeeForm,
   type AmountsForm,
 } from '../money';
-import type { TowerActions, TowerState } from '../useTowerApp';
+import type { EntityAdminRow, TowerActions, TowerState } from '../useTowerApp';
 import { custodyCapsBody } from '../custodyCaps';
 
 /** A parcel's figures: everything on the list but the road's two and our fee on a payment by Mollie. */
@@ -659,10 +659,9 @@ function Administrators({ pricing, state, actions }: { pricing: EntityPricing; s
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [open, setOpen] = useState(false);
-  // 2026-12-09 (the owner, weakness 5) — staff are sent the logins taken away too, with who made and who took away each;
-  // the company is sent neither. The table holds the logins that work; those taken away are listed beneath, for staff.
+  // 2026-12-09 (the owner, weakness 5) — the table holds the logins that work. Those taken away are read apart, by page, for staff
+  // alone (w2-fleet 4: LoginsTakenAway); a server that still sends them in this list has them left out here.
   const rows = state.admins === null ? null : state.admins.filter((a) => !a.revokedAt);
-  const gone = (state.admins ?? []).filter((a) => a.revokedAt);
   const staff = state.who?.mode === 'operator';
   const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -764,27 +763,89 @@ function Administrators({ pricing, state, actions }: { pricing: EntityPricing; s
       )}
 
       {/* 2026-12-09 (the owner, weakness 5) — the logins taken away, and who took each away: SeeBuyGet staff's alone to read. */}
-      {staff && gone.length ? (
-        <section>
-          <h3 class="cons__panelt">{t('tower.admins.gone.title')}</h3>
-          <div class="crows">
-            {gone.map((a) => (
-              <div class="crow" key={a.adminId}>
-                <span class="crow__body">
-                  <span class="crow__top">
-                    <span class="crow__name">{a.name}</span>
-                  </span>
-                  <span class="crow__sub">{a.email}</span>
-                  <span class="crow__sub">{t('tower.admins.col.addedBy')}: {adminAddedLine(a, when(a.createdAt), t)}</span>
-                  <span class="crow__sub">{adminGoneLine(a, when(a.revokedAt!), t)}</span>
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
-      ) : null}
+      {staff ? <LoginsTakenAway entityId={pricing.entityId} actions={actions} again={state.admins} /> : null}
       {staff ? <p class="chint">{t('tower.admins.staffOnly')}</p> : null}
     </ConsoleFold>
+  );
+}
+
+/** How many logins taken away are shown before "Show all". */
+export const TAKEN_AWAY_FOLD = 10;
+
+/**
+ * 2026-12-09 — THE LOGINS TAKEN AWAY (w2-fleet 4; common practice: an audit list is read a page at a time from the server and
+ * searched there, never sent whole). A company with years of people coming and going has hundreds: the first ten are read, newest
+ * first, with "Show all N" when there are more; then the whole list, searched by name, email or who made or took away the login,
+ * twenty at a time. Read again whenever the working logins change — one taken away comes here. SeeBuyGet staff's alone to read.
+ */
+export function LoginsTakenAway({ entityId, actions, again }: { entityId: string; actions: TowerActions; again: unknown }) {
+  const t = useT();
+  const [all, setAll] = useState(false);
+  const list = useServerListing<EntityAdminRow>(
+    async (ask) => {
+      const r = await actions.client()?.api.takenAwayAdmins(entityId, ask);
+      const page = r && !r.error ? (r.data as { items: EntityAdminRow[]; total: number } | undefined) : undefined;
+      return page ?? null;
+    },
+    [entityId, again, all],
+    all ? LISTING_PAGE : TAKEN_AWAY_FOLD,
+  );
+  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  if (list.rows === null && !list.failed) return null;
+  if (!list.failed && list.whole === 0) return null;
+  const drawn = (shown: EntityAdminRow[]) => (
+    <div class="crows">
+      {shown.map((a) => (
+        <div class="crow" key={a.adminId}>
+          <span class="crow__body">
+            <span class="crow__top">
+              <span class="crow__name">{a.name}</span>
+            </span>
+            <span class="crow__sub">{a.email}</span>
+            <span class="crow__sub">{t('tower.admins.col.addedBy')}: {adminAddedLine(a, when(a.createdAt), t)}</span>
+            {a.revokedAt ? <span class="crow__sub">{adminGoneLine(a, when(a.revokedAt), t)}</span> : null}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+  return (
+    <section>
+      <h3 class="cons__panelt">{t('tower.admins.gone.title')}</h3>
+      {all ? (
+        <ServerListing list={list} placeholder={t('tower.admins.gone.search')} failed={<p class="cerr" role="alert">{t('common.listFailed')}</p>}>
+          {drawn}
+        </ServerListing>
+      ) : list.rows === null ? (
+        <p class="cerr" role="alert">{t('common.listFailed')}</p>
+      ) : (
+        <>
+          {drawn(list.rows)}
+          {list.total > list.rows.length ? (
+            <div class="twr-panelend">
+              <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setAll(true)}>
+                {t('tower.admins.gone.showAll', { n: list.total })}
+              </button>
+            </div>
+          ) : null}
+        </>
+      )}
+      {all && list.total > TAKEN_AWAY_FOLD ? (
+        <div class="twr-panelend">
+          <button
+            type="button"
+            class="cbtn cbtn--ghost cbtn--sm"
+            onClick={() => {
+              list.setTyped('');
+              list.setOffset(0);
+              setAll(false);
+            }}
+          >
+            {t('tower.admins.gone.showFewer')}
+          </button>
+        </div>
+      ) : null}
+    </section>
   );
 }
 

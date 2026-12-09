@@ -17,6 +17,8 @@ import { isStuck, type CourierContact, type CourierPaperRow, type LooseVehicleRo
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { tabAtTheTap } from '../../../shared/openPage';
 import { CourierCover } from './CourierCover';
+import { VehicleOrder } from './VehicleOrderStaff';
+import { ctag } from '../../../shared/ui/ctag';
 
 /**
  * FP4 — the papers only network staff can put right.
@@ -154,7 +156,7 @@ export function PapersScreen({ state, actions }: { state: TowerState; actions: T
             <p>{t('tower.papers.noVehiclesBody')}</p>
           </div>
         ) : (
-          <Listing rows={r.vehicles} words={(row) => [row.plate, row.vehicleClass, row.status, row.onShiftWith, row.vehicleId]}>
+          <Listing rows={r.vehicles} words={(row) => [row.plate, row.vehicleClass, row.status, row.onShiftWith, row.vehicleId, row.outOfService ? t('tower.vehicleOrder.tag') : null, row.outOfService?.reason]}>
             {(shown) => (
           <div class="crows">
             {shown.map((row) => (
@@ -635,6 +637,7 @@ function VehicleRow({ row, on, actions }: { row: LooseVehicleRow; on: boolean; a
         <span class="crow__top">
           <span class="crow__name">{row.plate}</span>
           {tag ? <span class={`ctag ${tag.cls}`}>{t(tag.key)}</span> : null}
+          {row.outOfService ? <span class={ctag('danger')}>{t('tower.vehicleOrder.tag')}</span> : null}
         </span>
         <span class="crow__sub">{`${state} · ${classWord(row.vehicleClass, t)}`}</span>
       </span>
@@ -685,6 +688,16 @@ function VehicleSheet({ row, state, actions }: { row: LooseVehicleRow; state: To
             {t('tower.papers.recordPapers')}
           </button>
         )}
+      </section>
+
+      {/* 2026-12-09 — staff's out-of-service order on this vehicle, its history and the act (w2-fleet 1): a vehicle no fleet owns
+          has no office to take it off the road, so it is here, with its papers. */}
+      <section class="cons__panel">
+        <div class="cons__panelhead">
+          <span class="cons__panelt">{t('tower.vehicleOrder.title')}</span>
+          {row.outOfService ? <span class={ctag('danger')}>{t('tower.vehicleOrder.tag')}</span> : null}
+        </div>
+        <VehicleOrder vehicleId={row.vehicleId} plate={row.plate} order={row.outOfService} actions={actions} by={state.who?.name || undefined} onDone={() => void actions.refresh()} />
       </section>
     </>
   );

@@ -14,7 +14,8 @@ import { ImportByRailDto, RailArrivalDto, RailCollectAnywayDto } from './rail-le
 import { AIR_AGENCIES_SOURCE, airAgenciesOf, ImportAirAnywayDto, ImportAirDto, ImportAirStepDto, type AirAgency } from './air-release.types';
 import { FblDto, FblVerifiedDto } from './fbl-note.types';
 import { checkRailNote } from '../../foundation/carriage-law/rail';
-import type { CounterFoundRow, FleetDriver, FleetManager, FleetSetupRow, FleetStaffStep, IdMissCounterStep, Vehicle } from './fleet.types';
+import type { CounterFoundRow, FleetDriver, FleetManager, FleetSetupRow, FleetStaffStep, IdMissCounterStep, Vehicle, VehicleStaffStep } from './fleet.types';
+import { StaffVehicleRow } from './fleet.types';
 import type { SiteStaffStep, SiteStop } from './site-stop';
 import { HubStopRow } from './site-stop';
 import { driverShown, sideOf } from './driver-shown';
@@ -217,7 +218,7 @@ import { AcceptParcelDto, BookFreightDto, OpenConsignmentDto, ConsignmentDeposit
   CompanyDeclarationDto,
   CompanyDocumentDto,
   DocumentDecisionDto,
-  StoreAccountDto, BorderRuleDto, BagBaysDto, CollectionPointDto, OpenDockBagDto, DockAnotherWayDto, ShopChoiceAskDto, DeclineOfferDto, SuggestVehicleDto, CarrierPlaceDto, ReservationAnswerDto, SendDriverCoverDto, RecordDriverCoverDto, DeclareAreaDto, DeclareLegDto, DeclineReturnDto, DerivedLegDto, NudgeMinEarnDto, PayoutFailureDto, PayoutSettleDto, PayoutStaffDto, SnoozeDto, SuggestNearbyDto, TakeOnAheadDto, DisputeDto, DriverDto, DriverKycDecisionDto, DriverKycDto, IdPhotoDto, IdPhotoDecisionDto, BadgePhotoDto, BadgePhotoDecisionDto, BadgePhotoReasonDto, FleetStopDto, FleetWorkAgainDto, DriveAgainDto, RenewedIdDto, DriverPayoutDto, DropBagDto, EntityAdminDto, EntityAdminLoginDto, StaffLoginDto, TwoStepCodeDto, StaffProposalDeclineDto, StaffWelcomeCheckDto, StaffWelcomeDto, EntityAdminPasswordDto, EntityFeeDto, EntityInsuranceDto, CarrierPapersDto, SealRulesDto, RunPayDto, VehicleLoadSpaceDto, VehicleEquipmentDto, SiteToolsDto, HubPriceDto, HubBayDto, HubFeeCeilingDto, HubBagUnitsMaxDto, HubFeeDecisionDto, CustodyCapsDto, ImportZoneAreasDto, ZoneGroupsDto, ZoneChangeDto, CatchmentAssignDto, ZoneMergeDto, ZoneMoveDto, ZonePublishDto, PriceCardSettingsDto, PricingModeDto, PriceCardStartDto, PriceCardTermsDto, PriceCardRefDto, PriceCardApproveDto, StaffProposalDto, StaffRolesDto, StaffCountriesDto, CarrierPapersRecordDto, SendCarrierPaperDto, RefuseCarrierPaperDto, CancelBookingDto, SwapVehicleDto, BookDepartureDto, AddOwnLoadDto, DeliverDepartureDto, SecureDepartureDto, OpenBookingClaimDto, AnswerBookingClaimDto, DeclareDepartureDto, DepartureStatusDto, AssignDepartureDriverDto, WaitingStopDto, WaiveWaitingDto, EntityAmountsDto, EntityRatesDto, EntityTaxDto, EntityTopUpFeeDto, InterestDto, OpenBagDto, SealBagDto, FillToteDto, HandoverDto, HandoverManifestDto, ReadBadgeDto, CheckBadgeIdDto, InboundOrderDto, IntakeDto, CancelParcelDto, ForgotDto, KycDecisionDto, LoadBagDto, LocateDto, LoginDto, ConfirmLinkDto, TakeHandOverDto, TakeCarryDto, PairChallengeDto, ManagerKycDecisionDto, ManagerKycDto, ManagerLoginDto, ManagerSessionDto, ManagerChoicesDto, DriverSessionDto, FleetOfferDto, FleetOfferView, DriverOfferView, RemoveDriverDto, RideAloneDto, OwnVehicleDto, VehiclePlateDto, PlateCorrectedView, VehicleStickerView, BagStickerView, FleetMoveView, FleetLeaveView, ChangePasswordDto, RotateSecretDto, PhoneRequestDto, PhoneVerifyDto, ReceiveBagDto, ResetDto, SignupDto, PickupDto, PlanJourneyDto, RateDto, RateDriverDto, ReissueReleaseDto, RegisterAgentDto, RegisterDriverDto, RegisterFleetManagerDto, RegisterFreightDto, RegisterMdpDto, RegisterVehicleDto, RegisterVendorDto, ResolveDisputeDto, SetHoursDto, SetLocationDto, SetPriceDto, SetFxRateDto, IssueApiKeyDto, ShelfDto, ShopfrontDto, RenameShopDto, RenameHubDto, ShelveDto, SortParcelDto, StartSessionDto, EndSessionDto, SubmitKycDto, SuggestRouteDto, SurgeRuleDto, TopUpDto, UpdateVendorDto, VendorLoginDto, VehicleDocsDto, VoidDto, FreightActionDto, CancelFreightDto, LoadArrivedDto, LoadReceiverEmailDto, FreightDeliveryFailedDto, DecideRefusalDto, AnswerNotPaidDto, OpenFreightClaimDto, FreightBoardQueryDto, MarketQueryDto, MarketSeriesQueryDto, LaneCarriersQueryDto, DeclareSiteDto, SiteGlnDto, OurGs1StatusView, BagTagView, BagTagsView, SiteLoadingDto, SitesQueryDto, ProposeFreightDto, WithdrawProposalDto, RecordTempDto, VendorOrdersQueryDto, VendorLedgerQueryDto, AgentParcelsQueryDto, AgentLedgerQueryDto, DriverJobsQueryDto, FleetEarningsQueryDto, WriteOffParcelDto, ReportConstraintDto, RefuteConstraintDto, ConfirmConstraintDto, ClearConstraintDto, ConstraintsNearQueryDto, ConstraintsRouteQueryDto, RenewLicenceDto, SendLicenceRenewalDto, RefuseLicenceRenewalDto, ShopLicenceRenewalDto, ShopLicenceRecordDto, FleetDispatchQueryDto, FleetAssignDto, RateFreightDto, FreightInstructionsDto, HandBackDto, NoteArchiveQueryDto, VerifyNoteDto, ConnectDestinationDto, AccountDeviceDto, AccountDevicePhoneDto, AccountDeviceAgainDto, TruecallerStartDto, StoreReplyDto, TakeRoadLoadDto, FiscalCodesDto, TelematicsProviderDto, ListQueryDto } from './pudo.dto';
+  StoreAccountDto, BorderRuleDto, BagBaysDto, CollectionPointDto, OpenDockBagDto, DockAnotherWayDto, ShopChoiceAskDto, DeclineOfferDto, SuggestVehicleDto, CarrierPlaceDto, ReservationAnswerDto, SendDriverCoverDto, RecordDriverCoverDto, DeclareAreaDto, DeclareLegDto, DeclineReturnDto, DerivedLegDto, NudgeMinEarnDto, PayoutFailureDto, PayoutSettleDto, PayoutStaffDto, SnoozeDto, SuggestNearbyDto, TakeOnAheadDto, DisputeDto, DriverDto, DriverKycDecisionDto, DriverKycDto, IdPhotoDto, IdPhotoDecisionDto, BadgePhotoDto, BadgePhotoDecisionDto, BadgePhotoReasonDto, FleetStopDto, FleetWorkAgainDto, DriveAgainDto, RenewedIdDto, DriverPayoutDto, DropBagDto, EntityAdminDto, EntityAdminLoginDto, StaffLoginDto, TwoStepCodeDto, StaffProposalDeclineDto, StaffWelcomeCheckDto, StaffWelcomeDto, EntityAdminPasswordDto, EntityFeeDto, EntityInsuranceDto, CarrierPapersDto, SealRulesDto, RunPayDto, VehicleLoadSpaceDto, VehicleEquipmentDto, SiteToolsDto, HubPriceDto, HubBayDto, HubFeeCeilingDto, HubBagUnitsMaxDto, HubFeeDecisionDto, CustodyCapsDto, ImportZoneAreasDto, ZoneGroupsDto, ZoneChangeDto, CatchmentAssignDto, ZoneMergeDto, ZoneMoveDto, ZonePublishDto, PriceCardSettingsDto, PricingModeDto, PriceCardStartDto, PriceCardTermsDto, PriceCardRefDto, PriceCardApproveDto, StaffProposalDto, StaffRolesDto, StaffCountriesDto, CarrierPapersRecordDto, SendCarrierPaperDto, RefuseCarrierPaperDto, CancelBookingDto, SwapVehicleDto, BookDepartureDto, AddOwnLoadDto, DeliverDepartureDto, SecureDepartureDto, OpenBookingClaimDto, AnswerBookingClaimDto, DeclareDepartureDto, DepartureStatusDto, AssignDepartureDriverDto, WaitingStopDto, WaiveWaitingDto, EntityAmountsDto, EntityRatesDto, EntityTaxDto, EntityTopUpFeeDto, InterestDto, OpenBagDto, SealBagDto, FillToteDto, HandoverDto, HandoverManifestDto, ReadBadgeDto, CheckBadgeIdDto, InboundOrderDto, IntakeDto, CancelParcelDto, ForgotDto, KycDecisionDto, LoadBagDto, LocateDto, LoginDto, ConfirmLinkDto, TakeHandOverDto, TakeCarryDto, PairChallengeDto, ManagerKycDecisionDto, ManagerKycDto, ManagerLoginDto, ManagerSessionDto, ManagerChoicesDto, DriverSessionDto, FleetOfferDto, FleetOfferView, DriverOfferView, RemoveDriverDto, RideAloneDto, OwnVehicleDto, VehiclePlateDto, PlateCorrectedView, VehicleStickerView, BagStickerView, FleetMoveView, FleetLeaveView, ChangePasswordDto, RotateSecretDto, PhoneRequestDto, PhoneVerifyDto, ReceiveBagDto, ResetDto, SignupDto, PickupDto, PlanJourneyDto, RateDto, RateDriverDto, ReissueReleaseDto, RegisterAgentDto, RegisterDriverDto, RegisterFleetManagerDto, RegisterFreightDto, RegisterMdpDto, RegisterVehicleDto, RegisterVendorDto, ResolveDisputeDto, SetHoursDto, SetLocationDto, SetPriceDto, SetFxRateDto, IssueApiKeyDto, ShelfDto, ShopfrontDto, RenameShopDto, RenameHubDto, ShelveDto, SortParcelDto, StartSessionDto, EndSessionDto, SubmitKycDto, SuggestRouteDto, SurgeRuleDto, TopUpDto, UpdateVendorDto, VendorLoginDto, VehicleDocsDto, VoidDto, FreightActionDto, CancelFreightDto, LoadArrivedDto, LoadReceiverEmailDto, FreightDeliveryFailedDto, DecideRefusalDto, AnswerNotPaidDto, OpenFreightClaimDto, FreightBoardQueryDto, MarketQueryDto, MarketSeriesQueryDto, LaneCarriersQueryDto, DeclareSiteDto, SiteGlnDto, OurGs1StatusView, BagTagView, BagTagsView, SiteLoadingDto, SitesQueryDto, ProposeFreightDto, WithdrawProposalDto, RecordTempDto, VendorOrdersQueryDto, VendorLedgerQueryDto, AgentParcelsQueryDto, AgentLedgerQueryDto, DriverJobsQueryDto, FleetEarningsQueryDto, WriteOffParcelDto, ReportConstraintDto, RefuteConstraintDto, ConfirmConstraintDto, ClearConstraintDto, ConstraintsNearQueryDto, ConstraintsRouteQueryDto, RenewLicenceDto, SendLicenceRenewalDto, RefuseLicenceRenewalDto, ShopLicenceRenewalDto, ShopLicenceRecordDto, FleetDispatchQueryDto, FleetAssignDto, RateFreightDto, FreightInstructionsDto, HandBackDto, NoteArchiveQueryDto, VerifyNoteDto, ConnectDestinationDto, AccountDeviceDto, AccountDevicePhoneDto, AccountDeviceAgainDto, TruecallerStartDto, StoreReplyDto, TakeRoadLoadDto, FiscalCodesDto, TelematicsProviderDto, ListQueryDto, VehicleOutOfServiceDto, VehicleBackInServiceDto, FleetCodeRotateDto } from './pudo.dto';
 import { UnclaimedService } from './unclaimed.service';
 import { MerchantRatingService } from './merchant-rating.service';
 import { classifySize, measuredFactor, NETWORK_CURRENCY, NETWORK_JURISDICTION, SIZE_WEIGHT_KG } from './pudo.config';
@@ -3042,6 +3043,21 @@ export class SbgController {
   listEntityAdmins(@Param('entityId') entityId: string, @Actor() actor: IntrospectionResult): { items: EntityAdminView[] } {
     this.requireReach(actor, entityId);
     return { items: companyReaderOf(actor) === 'staff' ? this.entityAdmins.listForStaff(entityId) : this.entityAdmins.list(entityId) };
+  }
+
+  /**
+   * 2026-12-09 — THE LOGINS TAKEN AWAY, A PAGE AT A TIME (w2-fleet 4): newest first, searched by name, address or who made or took it
+   * away. It grows with every login ever taken away, so it is read from here by page and no longer sent with the logins that work.
+   * SeeBuyGet staff only: the company does not read who of anybody took a login away — refused by hand, as `@Roles` lets through
+   * nobody else but would let a future role in.
+   */
+  @Roles('operator')
+  @Get('entities/:entityId/admins/taken-away')
+  @Header('Cache-Control', 'private, no-store')
+  takenAwayEntityAdmins(@Param('entityId') entityId: string, @Query() q: ListQueryDto, @Actor() actor: IntrospectionResult): { items: EntityAdminView[]; total: number } {
+    if (companyReaderOf(actor) !== 'staff') throw refused('NOT_FOUND', said('refuse.controller.noSuchCompany', { entityId }));
+    this.entities.get(entityId); // 404 if unknown
+    return listPage(this.entityAdmins.takenAwayForStaff(entityId), q, (a) => [a.name, a.email, a.createdBy?.name, a.revokedBy?.name]);
   }
 
   /** Take a login away. The record is KEPT — "who changed this rate in March" outlives the person. */
@@ -7624,6 +7640,8 @@ export class SbgController {
     const view = this.persons.view(person);
     const name = (view as { displayName?: string }).displayName?.trim();
     const token = this.auth.mintActorToken({ role: 'fleet_manager', did: m.did, tenant: m.did, revocationKey: person.personDid, personDid: person.personDid, ...(name ? { actorName: name } : {}) });
+    // 2026-12-09 — the first time only: from now a code staff replace is read in the app, not handed out (gap 1).
+    this.managers.noteOfficeSignedIn(m.did);
     // Always the fleet's own office signing in: its record without the names of the staff who checked it (fleet-shown.ts).
     return { ...fleetShown(m), person: view, token };
   }
@@ -7825,15 +7843,82 @@ export class SbgController {
     return { dids: new Set(names.keys()), nameOf: (did) => names.get(did) ?? did };
   }
 
-  /** Issue the fleet a new code — the fleet itself, or network staff. The old code stops working at once. */
+  /**
+   * Issue the fleet a new code — the fleet itself, or network staff. The old code stops working at once.
+   *
+   * 2026-12-09 — STAFF REPLACE A CODE, BUT NEVER SEE THE NEW ONE (w2-fleet 2; common practice: an administrator may revoke and replace a
+   * credential that leaked, and its owner receives the new one). Staff write why, from their own sign-in; they are answered when, not
+   * the code, and no staff read carries it from then (FleetManagerService.staffMaySeeCode). The fleet reads it in its own app; its
+   * office is told in its bell and by email that SeeBuyGet staff replaced it, why, and the office of its country — never who. Who and
+   * why stay in its staff history.
+   *
+   * 2026-12-09 — BEFORE ANYBODY OF THE FLEET EVER SIGNED IN (the coordinator's gap 1; common practice: a credential replaced by an
+   * administrator is delivered to its owner's verified channel, never shown to the administrator): there is no app yet to read it in,
+   * so the new code goes to the fleet's first manager — by text to their verified phone where their country is switched on (a text
+   * carries only the code), else by email — only to an address the fleet proved or set itself (round 3, `firstFleetCodeAddress`),
+   * never one staff typed; with neither, nothing is sent and staff are told so (`codeSentBy: 'none'`): the fleet signs in with its
+   * phone and PIN. Staff are answered which way it went (`codeSentBy`), never the code and never the number or the address.
+   */
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/code/rotate')
-  rotateManagerCode(@Param('did') did: string, @Actor() actor: IntrospectionResult) {
+  async rotateManagerCode(@Param('did') did: string, @Body() dto: FleetCodeRotateDto, @Actor() actor: IntrospectionResult) {
     this.assertFleetSelf(did, actor);
-    const m = this.managers.rotateCode(did);
-    // The fleet's contact address hears about it — without the code, which only the Fleet app shows.
-    if (m.contactEmail) void this.mail?.send('fleet-code-issued', { address: m.contactEmail, name: m.companyName }, { company: m.companyName, when: m.codeRotatedAt!, byStaff: actor?.role === 'operator' });
-    return { loginCode: m.loginCode, codeRotatedAt: m.codeRotatedAt };
+    const staff = actor?.role === 'operator';
+    const office = staff ? this.contacts.officeOf(this.managers.get(did).jurisdiction) : undefined;
+    const m = staff
+      ? this.managers.rotateCode(did, { by: namedStaff(actor, dto?.by, said('refuse.controller.fleetStopNamed')), reason: dto?.reason, ...(office ? { office } : {}) })
+      : this.managers.rotateCode(did);
+    const firstTime = staff && !m.officeSignedInAt;
+    const sentBy = firstTime ? await this.textFirstFleetCode(m) : undefined;
+    // Not texted: emailed only to an address the fleet's own people proved or set — never one staff could have typed (round 3).
+    const codeTo = firstTime && !sentBy && m.loginCode && this.mail ? this.firstFleetCodeAddress(m) : undefined;
+    const base = {
+      company: m.companyName,
+      when: m.codeRotatedAt!,
+      byStaff: staff,
+      ...(staff && dto?.reason?.trim() ? { reason: dto.reason.trim().slice(0, 500) } : {}),
+      ...(office ? { office } : {}),
+    };
+    if (codeTo) void this.mail?.send('fleet-code-issued', { address: codeTo, name: m.companyName }, { ...base, code: m.loginCode! });
+    // The fleet's contact address hears about it — without the code, which only the Fleet app shows (or the text, or the email above).
+    if (m.contactEmail && m.contactEmail !== codeTo) void this.mail?.send('fleet-code-issued', { address: m.contactEmail, name: m.companyName }, { ...base, ...(sentBy === 'text' ? { texted: true } : {}) });
+    // Never signed in and no way to hand it over: said so — the fleet signs in with its phone and PIN through "Forgot the code".
+    const codeSentBy = sentBy ?? (codeTo ? 'email' : firstTime ? 'none' : undefined);
+    return staff ? { codeRotatedAt: m.codeRotatedAt, ...(codeSentBy ? { codeSentBy } : {}) } : { loginCode: m.loginCode, codeRotatedAt: m.codeRotatedAt };
+  }
+
+  /**
+   * 2026-12-09 — the code texted to the fleet's first manager (gap 1): the person its contact number names, who holds this fleet and
+   * proved that phone by a code (a PIN is chosen only after one), in a country that is switched on. 'text' when the provider took it;
+   * nothing when it may not or could not go — the caller emails it instead.
+   */
+  /**
+   * 2026-12-09 — WHERE A CODE MAY BE EMAILED (the coordinator's must-fix; common practice: a credential goes only to a channel its owner
+   * proved or set): the first manager's own email, confirmed by a code on their account; else the fleet's contact address, only where
+   * the fleet's own people set it on their sign-up. An address staff typed when they registered the fleet, or one nobody knows who set,
+   * is never sent a code.
+   */
+  private firstFleetCodeAddress(m: FleetManager): string | undefined {
+    const phone = m.contactPhone?.trim();
+    const person = phone ? this.persons.findByPhone(phone) : undefined;
+    const manages = person?.roles.some((r) => r.role === 'fleet_manager' && r.entityDid === m.did && r.status === 'active');
+    const proved = person && manages ? this.persons.emailOf(person) : undefined;
+    if (proved) return proved;
+    return this.managers.contactEmailIsTheFleets(m) ? m.contactEmail!.trim() : undefined;
+  }
+
+  private async textFirstFleetCode(m: FleetManager): Promise<'text' | undefined> {
+    const phone = m.contactPhone?.trim();
+    if (!phone?.startsWith('+') || !m.loginCode || !this.sms) return undefined;
+    const person = this.persons.findByPhone(phone);
+    const manages = person?.roles.some((r) => r.role === 'fleet_manager' && r.entityDid === m.did && r.status === 'active');
+    if (!person?.pinHash || !manages || !this.sms.mayGoTo(phone)) return undefined;
+    try {
+      await this.sms.sendFleetCode(phone, m.loginCode);
+      return 'text';
+    } catch {
+      return undefined;
+    }
   }
 
   /** Upload business KYC (registration cert, operator licence, owner ID, proof of address) → KYC_PENDING. */
@@ -7983,11 +8068,66 @@ export class SbgController {
     return this.vehicles.viewFor(this.vehicles.updateDocuments(id, dto).vehicleId, actingTenant(actor), actor?.role === 'operator', sayWhyFor(req));
   }
 
-  @Roles('fleet_manager', 'operator')
-  @Post('vehicles/:id/ground')
-  groundVehicle(@Param('id') id: string, @Actor() actor: IntrospectionResult) {
-    this.assertVehicleOwner(id, actor);
-    return this.vehicleFor(this.vehicles.ground(id), actor);
+  /**
+   * 2026-12-09 — STAFF TAKE ONE VEHICLE OUT OF SERVICE (w2-fleet 1; common practice: an out-of-service order on one vehicle, with
+   * why, and a way back that says why). It replaced `vehicles/:id/ground`, which took no reason, named nobody, told nobody, had no way
+   * back — and which a fleet's office could also call: a fleet takes its own vehicle off the road with a spell of its upkeep (why and
+   * until when), and that stays its own. By the member of staff's own sign-in on a live server; the fleet and the driver read why
+   * and since when, never who. Staff only: `@Roles('operator')` alone.
+   */
+  @Roles('operator')
+  @Post('vehicles/:id/out-of-service')
+  vehicleOutOfService(@Param('id') id: string, @Body() dto: VehicleOutOfServiceDto, @Actor() actor: IntrospectionResult) {
+    this.serviceOrderIsStaffs(actor);
+    const v = this.vehicles.takeOutOfService(id, dto.reason, namedStaff(actor, dto.by, said('refuse.controller.vehicleOrderNamed')));
+    return { vehicleId: v.vehicleId, outOfService: this.vehicles.outOfServiceShown(v.vehicleId) };
+  }
+
+  /** 2026-12-09 — the way back from staff's out-of-service order (w2-fleet 1): with why, and by whom; the fleet and the driver told. */
+  @Roles('operator')
+  @Post('vehicles/:id/back-in-service')
+  vehicleBackInService(@Param('id') id: string, @Body() dto: VehicleBackInServiceDto, @Actor() actor: IntrospectionResult) {
+    this.serviceOrderIsStaffs(actor);
+    const v = this.vehicles.putBackInService(id, dto.reason, namedStaff(actor, dto.by, said('refuse.controller.vehicleOrderNamed')), Date.now(), dto.since);
+    return { vehicleId: v.vehicleId, outOfService: false };
+  }
+
+  /** The order and its way back are staff's own, by hand as well as by the door's role: a fleet's office or a driver never reach them. */
+  private serviceOrderIsStaffs(actor: IntrospectionResult | undefined): void {
+    if (actor?.role !== 'operator') throw refused('FORBIDDEN', said('refuse.controller.vehicleOrderNamed'));
+  }
+
+  /** 2026-12-09 — every out-of-service order and every way back of a vehicle, newest first, with who and why. Staff only (w2-fleet 1). */
+  @Roles('operator')
+  @Get('vehicles/:id/staff-history')
+  @Header('Cache-Control', 'private, no-store')
+  vehicleStaffHistory(@Param('id') id: string): { vehicleId: string; items: VehicleStaffStep[] } {
+    this.vehicles.get(id); // 404 if unknown
+    return { vehicleId: id, items: this.vehicles.staffHistory(id) };
+  }
+
+  /**
+   * 2026-12-09 — A FLEET'S VEHICLES, AS STAFF READ THEM (w2-fleet 1): where staff find the vehicle to take out of service, searched and
+   * by page (rule: every staff list is searched and paged). Each with its order as staff read it — who made it too. Staff only.
+   */
+  @Roles('operator')
+  @Get('fleet/managers/:did/vehicles')
+  @Header('Cache-Control', 'private, no-store')
+  fleetVehiclesForStaff(@Param('did') did: string, @Query() q: ListQueryDto): { items: StaffVehicleRow[]; total: number } {
+    this.managers.get(did); // 404 if unknown
+    const rows = this.vehicles
+      .list({ managerDid: did })
+      .filter((v) => v.status !== 'RETIRED')
+      .sort((a, b) => Number(Boolean(b.outOfService)) - Number(Boolean(a.outOfService)) || a.plate.localeCompare(b.plate))
+      .map((v) => this.staffVehicleRow(v));
+    return listPage(rows, q, (r) => [r.plate, r.vehicleClass, r.status, r.onShiftWith, r.vehicleId, r.outOfService?.reason]);
+  }
+
+  private staffVehicleRow(v: Vehicle): StaffVehicleRow {
+    const shift = this.fleet.activeForVehicle(v.vehicleId);
+    const onShiftWith = shift ? this.drivers.find(shift.driverDid)?.displayName : undefined;
+    const order = this.vehicles.outOfServiceShown(v.vehicleId);
+    return { vehicleId: v.vehicleId, plate: v.plate, vehicleClass: v.vehicleClass, status: v.status, ...(onShiftWith ? { onShiftWith } : {}), ...(order ? { outOfService: order } : {}) };
   }
 
   @Roles('fleet_manager', 'operator')

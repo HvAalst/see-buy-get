@@ -17,6 +17,8 @@ export interface MailOffice {
   email?: string;
   address?: string;
   hours?: string;
+  /** 2026-12-09 (S17) — the country's website, where it set one on its card: an https address, shown as a link button. */
+  website?: string;
 }
 
 /**
@@ -46,10 +48,13 @@ export function officeBlocks(office: MailOffice | undefined, w: MailWords): Mail
   if (o.email) rows.push([w.say('mail.office.email'), o.email]);
   if (o.address) rows.push([w.say('mail.office.address'), o.address]);
   if (o.hours) rows.push([w.say('mail.office.hours'), o.hours]);
-  return [{ kind: 'paragraph', text: w.say('mail.office.intro') }, { kind: 'facts', rows }];
+  // 2026-12-09 (S17) — and the country's website, where it set one: a link button, its address as the country wrote it. Only an
+  // https address is ever a link here; anything else is left out, never mended.
+  const site = o.website && /^https:\/\//i.test(o.website) ? o.website : undefined;
+  return [{ kind: 'paragraph', text: w.say('mail.office.intro') }, { kind: 'facts', rows }, ...(site ? [{ kind: 'button' as const, label: w.say('mail.office.website', { company: o.company }), href: site }] : [])];
 }
 
-export const SAMPLE_OFFICE: MailOffice = { company: 'SeeBuyGet Kenya', phone: '+254 20 765 4321', email: 'office@sbg-ke.example', address: 'Mombasa Road, Nairobi', hours: 'Mon–Fri 08:00–17:00' };
+export const SAMPLE_OFFICE: MailOffice = { company: 'SeeBuyGet Kenya', phone: '+254 20 765 4321', email: 'office@sbg-ke.example', address: 'Mombasa Road, Nairobi', hours: 'Mon–Fri 08:00–17:00', website: 'https://ke.seebuyget.example' };
 
 export interface StaffMailParams {
   'company-admin-added': { name: string; email: string; company: string } & AddedBy;

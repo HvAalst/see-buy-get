@@ -8,6 +8,7 @@ import { DEFECT_WORD, OFF_ROAD_REASONS, REASON_WORD, SOURCE_WORD, careApi, kmWor
 import { formatDate } from '../i18n';
 import { ServiceSection } from './ServiceSection';
 import { OpenBreakdown, RecordBreakdown } from './Breakdowns';
+import { OutOfServiceNote } from './OutOfServiceNote';
 
 /**
  * A VEHICLE'S UPKEEP, in one sheet under the vehicle's name: whether it can go out and every reason it cannot, its
@@ -93,6 +94,8 @@ export function VehicleCareSheet({
           ) : (
             <Note tone="warn" icon="warning" title={t('fleet.care.offRoad')} detail={care.offRoad.join(' · ')} />
           )}
+          {/* 2026-12-09 — out of service by SeeBuyGet staff's order (w2-fleet 1): why and since when; only staff put it back. */}
+          {care.outOfService ? <OutOfServiceNote order={care.outOfService} /> : null}
           {care.inUse && !care.usable ? <p class="hint">{t('fleet.care.inUse')}</p> : null}
           <OpenBreakdown care={care} api={api!} act={act} busy={busy} office={office} />
           {!care.usable && (spellNow || care.grounded) ? (

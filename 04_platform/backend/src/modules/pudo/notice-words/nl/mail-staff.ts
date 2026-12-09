@@ -93,6 +93,7 @@ export const NL_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.office.email': 'E-mail',
   'mail.office.address': 'Adres',
   'mail.office.hours': 'Openingstijden',
+  'mail.office.website': 'Open de website van {company}',
 
   'mail.trail-head.subject': 'SeeBuyGet-spoor, {date}: schakel {height}',
   'mail.trail-head.preheader': 'Bewaar deze e-mail. Hij wordt later getoetst aan onze gegevens; je hoeft nu niets te doen.',

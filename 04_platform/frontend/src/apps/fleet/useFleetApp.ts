@@ -571,7 +571,7 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
   const rotateFleetCode = useCallback(async (): Promise<string | null> => {
     const did = stateRef.current.manager?.did;
     if (!client || !did) return null;
-    const r = await client.client.sbg.request((c) => c.POST('/v1/sbg/fleet/managers/{did}/code/rotate', { params: { path: { did } } }));
+    const r = await client.client.sbg.request((c) => c.POST('/v1/sbg/fleet/managers/{did}/code/rotate', { params: { path: { did } }, body: {} }));
     setState((s) => ({ ...s, error: r.error ?? null }));
     return r.error ? null : ((r.data as unknown as { loginCode?: string })?.loginCode ?? null);
   }, [client]);

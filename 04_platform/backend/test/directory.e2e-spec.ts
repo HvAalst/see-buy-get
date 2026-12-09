@@ -149,6 +149,13 @@ describe('the directory, over the wire', () => {
     expect((await http().post('/v1/sbg/business/me/directory').set(bearer(bookerBiz)).send({ listed: false })).status).toBe(403);
     app.get(ContactCardService).set(zebra.entityId, { phone: '+254 700 111 222', email: 'desk@zebra.example', website: 'https://zebra.example' }, 'Wanjiku');
     expect((await ours()).find((e) => e.name === zebra.name)).toMatchObject({ words: 'Air and sea forwarding from Nairobi, door to door.', contact: { phone: '+254 700 111 222', email: 'desk@zebra.example', website: 'https://zebra.example' } });
+    // 2026-12-09 (round 3) — a card saved as http before only https was taken: its entry prints no website, the rest as before.
+    const cards = (app.get(ContactCardService) as unknown as { cards: { get(id: string): Record<string, unknown>; set(id: string, c: unknown): void } }).cards;
+    cards.set(zebra.entityId, { ...cards.get(zebra.entityId), website: 'http://zebra.example' });
+    const plain = (await ours()).find((e) => e.name === zebra.name) as { contact?: Record<string, string> };
+    expect(plain.contact).toMatchObject({ phone: '+254 700 111 222', email: 'desk@zebra.example' });
+    expect(plain.contact).not.toHaveProperty('website');
+    cards.set(zebra.entityId, { ...cards.get(zebra.entityId), website: 'https://zebra.example' });
 
     // A clearing agent: what it says it clears beside what we saw of it — appointed on an import.
     app.get(ImportService).setOffer(acacia.entityId, { specialisms: ['vehicles'], places: ['Mombasa'], words: 'Vehicles at Mombasa, ten years.' }, 'Juma');
@@ -230,6 +237,8 @@ describe('the directory, over the wire', () => {
     expect(ke.at).toEqual({ lat: -1.3, lng: 36.8 });
 
     expect((await http().post(path).set(bearer(office)).send({ listed: true, website: 'rift.example' })).status).toBe(400);
+    // 2026-12-09 (round 3) — and a plain http address: https only, as the refusal says.
+    expect((await http().post(path).set(bearer(office)).send({ listed: true, website: 'http://rift.example' })).status).toBe(400);
     expect((await http().post(path).set(bearer(office)).send({ listed: false }).expect(201)).body).toMatchObject({ listed: false, why: 'You took your fleet off the directory.', words: 'Flatbeds and box trucks, Nairobi to Kampala.', contact: { phone: '+254 711 000 333', website: 'https://rift.example' } });
     expect(await entry()).toBeUndefined();
     expect((await http().post(path).set(bearer(office)).send({ website: 'https://rift.example' }).expect(201)).body.listed).toBe(false);

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { addClosedDate, closedDateWords, ownHoursOf, removeClosedDate, visitorsPerHourOf, windowOk } from './contactCard';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { t } from '../../shared/i18n';
+import { addClosedDate, closedDateWords, ownHoursOf, removeClosedDate, visitorsPerHourOf, websiteNotSecure, windowOk } from './contactCard';
 
 describe('a company’s closed dates, while it edits them', () => {
   it('keeps one of each date, in date order, with what the day is', () => {
@@ -48,5 +51,21 @@ describe('visitors an hour, as it is typed', () => {
     expect(visitorsPerHourOf('3')).toBe(3);
     expect(visitorsPerHourOf(' 12 ')).toBe(12);
     for (const none of ['', '0', '-2', '2.5', 'three']) expect(visitorsPerHourOf(none)).toBe(0);
+  });
+});
+
+/* 2026-12-09 — a website saved before only secure addresses were taken (gap 2): said to the company beside the field. */
+describe('a website saved as an http address', () => {
+  it('is told to the company, to change to an https address; a secure one, or none, says nothing', () => {
+    expect(websiteNotSecure('http://gate.example.com')).toBe(true);
+    expect(websiteNotSecure(' HTTP://gate.example.com ')).toBe(true);
+    expect(websiteNotSecure('www.gate.example.com')).toBe(true);
+    for (const fine of ['https://gate.example.com', 'HTTPS://gate.example.com', '', '  ', undefined]) expect(websiteNotSecure(fine)).toBe(false);
+  });
+
+  it('shows the note under the website field, read off the card as saved', () => {
+    const panel = readFileSync(join('src', 'apps', 'tower', 'screens', 'ContactCardPanel.tsx'), 'utf8');
+    expect(panel).toMatch(/\{websiteNotSecure\(card\?\.website\) \? \(\s*<span class="cons__caveat" role="note">\s*\{t\('tower\.contact\.f\.websiteInsecure'\)\}/);
+    expect(t('tower.contact.f.websiteInsecure')).toContain(t('tower.contact.save'));
   });
 });

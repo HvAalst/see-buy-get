@@ -141,6 +141,87 @@ describe('a partner’s own people', () => {
     expect(() => members.requireMember({ role: 'business', tenant: partnerId, personDid: selam.personDid } as never)).toThrow(/Partner app sign-in/);
   });
 
+  it('taken out by our staff: the person is told in their own bell and by email — "SeeBuyGet staff", the office, never a name (w2-fleet 3)', async () => {
+    const sent: Array<{ template: string; params: Record<string, unknown> }> = [];
+    const mail = { send: async (template: string, _to: unknown, params: Record<string, unknown>) => (sent.push({ template, params }), true), delivers: () => false };
+    const told: Array<{ did: string; n: Record<string, unknown> }> = [];
+    const notices = { notify: async (did: string, n: Record<string, unknown>) => void told.push({ did, n }), dropDevicesOf: () => undefined, onDeviceAsked: () => undefined };
+    const told2 = new PartnerMemberService(entities, persons, auth, undefined, mail as never, notices as never, undefined, contacts);
+    const kePartner = entities.createCompany({ kind: 'partner', jurisdiction: 'KE', name: `Nairobi Courier ${(seq += 1)}` }, 'Amina').entityId;
+    contacts.set('sbg-ke', { contactName: 'Grace Wanjiku', phone: '+254 20 765 4321', email: 'office@sbg-ke.example', website: 'https://ke.seebuyget.example' }, 'Amina Otieno');
+    const selam = aPerson();
+    persons.setEmail(selam.personDid, 'selam@courier.example');
+    const { memberId } = told2.invite(kePartner, { phone: selam.phone, name: 'Selam Tesfaye' }, 'Amina Otieno');
+    told2.accept(selam.personDid, memberId);
+    told2.remove(kePartner, memberId, 'Brian Otieno');
+    // The bell of their own account, in phrases: who did it is "SeeBuyGet staff", the partner by name, the office to ask.
+    expect(told).toHaveLength(1);
+    expect(told[0].did).toBe(selam.personDid);
+    expect(told[0].n).toMatchObject({ kind: 'security', say: { title: { key: 'partner.removed.title' } } });
+    expect(JSON.stringify(told[0].n)).toContain('partner.removed.nextOffice');
+    expect(JSON.stringify(told[0].n)).toContain('https://ke.seebuyget.example');
+    // The email: the same, with the office beneath, and its website as a button.
+    const [email] = sent.filter((s) => s.template === 'account-safety');
+    expect(email.params.office).toMatchObject({ company: 'SeeBuyGet Kenya', phone: '+254 20 765 4321', website: 'https://ke.seebuyget.example' });
+    const written = renderMail('account-safety', email.params as never);
+    expect(written.text).toContain('SeeBuyGet staff took you out of');
+    expect(written.html).toContain('href="https://ke.seebuyget.example"');
+    for (const out of [JSON.stringify(told), JSON.stringify(sent), written.text, written.html]) expect(out).not.toMatch(/Brian|Amina|Grace/);
+    // A country with no office: told all the same, with no office line, nothing invented.
+    const ugPerson = aPerson();
+    const ug = told2.invite(partnerId, { phone: ugPerson.phone, name: 'Dawit Bekele' }, 'Amina Otieno');
+    told2.accept(ugPerson.personDid, ug.memberId);
+    told2.remove(partnerId, ug.memberId, 'Brian Otieno');
+    expect(JSON.stringify(told[1].n)).toContain('partner.removed.next"');
+    expect(JSON.stringify(told[1].n)).not.toContain('nextOffice');
+  });
+
+  it('the partner’s own administrators read who is in it, and who was taken out and when — "SeeBuyGet staff", never a name (w2-fleet 3)', () => {
+    const selam = aPerson();
+    const { memberId } = members.invite(partnerId, { phone: selam.phone, name: 'Selam Tesfaye' }, 'Amina Otieno');
+    members.accept(selam.personDid, memberId);
+    members.remove(partnerId, memberId, 'Brian Otieno');
+    const [row] = members.membersForCompany(partnerId);
+    expect(row).toMatchObject({ memberId, name: 'Selam Tesfaye', state: 'removed', removedByStaff: true, removedAt: expect.any(String) });
+    expect(row).not.toHaveProperty('invitedBy');
+    expect(row).not.toHaveProperty('removedBy');
+    expect(JSON.stringify(members.membersForCompany(partnerId))).not.toMatch(/Brian|Amina/);
+    // Our staff still read both names.
+    expect(members.membersOf(partnerId)[0]).toMatchObject({ invitedBy: 'Amina Otieno', removedBy: 'Brian Otieno' });
+    // Only its own administrators: another company's are refused as if there were no such partner.
+    const doors = new PartnerAppController(members, {} as never, {} as never, {} as never, {} as never, {} as never, {} as never);
+    const other = entities.createCompany({ kind: 'partner', jurisdiction: 'UG', name: `Another Courier ${(seq += 1)}` }, 'Amina').entityId;
+    expect(() => doors.membersOf(partnerId, { role: 'entity_admin', tenant: other } as never)).toThrow(/no such partner/i);
+    expect(() => doors.membersOf(partnerId, { role: 'entity_admin' } as never)).toThrow(/no such partner/i);
+    expect(doors.membersOf(partnerId, { role: 'entity_admin', tenant: partnerId } as never).items[0]).not.toHaveProperty('removedBy');
+    expect(doors.membersOf(partnerId, { role: 'operator' } as never).items[0]).toMatchObject({ removedBy: 'Brian Otieno' });
+  });
+
+  it('the list is searched and read a page at a time, past the 25 who can be in at once; never found by a staff name for the company (gap 3)', () => {
+    // Thirty people over the years: each taken out before the next comes in, so the 25 in at once is never reached.
+    for (let i = 1; i <= 30; i += 1) {
+      const p = aPerson();
+      const { memberId } = members.invite(partnerId, { phone: p.phone, name: `Person ${String(i).padStart(2, '0')}` }, 'Amina Otieno');
+      members.accept(p.personDid, memberId);
+      if (i < 30) members.remove(partnerId, memberId, 'Brian Otieno');
+    }
+    const doors = new PartnerAppController(members, {} as never, {} as never, {} as never, {} as never, {} as never, {} as never);
+    const company = { role: 'entity_admin', tenant: partnerId } as never;
+    const first = doors.membersOf(partnerId, company, { limit: '20', offset: '0' });
+    expect(first).toMatchObject({ total: 30, joined: 1 });
+    expect(first.items).toHaveLength(20);
+    expect(first.items[0]).toMatchObject({ name: 'Person 30', state: 'joined' });
+    // The second page: the last ten — and who is in now still counted over the whole list.
+    expect(doors.membersOf(partnerId, company, { limit: '20', offset: '20' })).toMatchObject({ total: 30, joined: 1 });
+    expect(doors.membersOf(partnerId, company, { limit: '20', offset: '20' }).items).toHaveLength(10);
+    // Asked with no page: the whole list, in the same envelope.
+    expect(doors.membersOf(partnerId, company).items).toHaveLength(30);
+    // Searched by a name: found; by a staff name: nothing for the company, every row for staff.
+    expect(doors.membersOf(partnerId, company, { q: 'person 07' })).toMatchObject({ total: 1, items: [{ name: 'Person 07' }] });
+    expect(doors.membersOf(partnerId, company, { q: 'Brian' }).total).toBe(0);
+    expect(doors.membersOf(partnerId, { role: 'operator' } as never, { q: 'Brian' }).total).toBe(29);
+  });
+
   it('said no to: kept, so our staff see it; and never opened', () => {
     const selam = aPerson();
     const { memberId } = members.invite(partnerId, { phone: selam.phone, name: 'Selam Tesfaye' }, 'Amina Otieno');
@@ -337,7 +418,11 @@ describe('wired', () => {
     expect(STAFF_AREAS['DELETE sbg/entities/:entityId/partner-members/:memberId']).toBe('admin');
     for (const door of ['GET sbg/partner/mine', 'POST sbg/partner/invitations/:memberId/accept', 'POST sbg/partner/invitations/:memberId/decline', 'POST sbg/partner/:entityId/session', 'GET sbg/partner/me', 'GET sbg/partner/me/owed']) expect(STAFF_AREAS[door]).toBe('none');
     const doors = read('partner-app.controller.ts');
-    expect(doors.match(/@Roles\('operator'\)\s*@(Get|Post|Delete)\('entities\/:entityId\/partner-members/g)).toHaveLength(3);
+    // Adding and taking out stay staff's alone; 2026-12-09 (w2-fleet 3) the list is read by staff and by the partner's own administrators.
+    expect(doors.match(/@Roles\('operator'\)\s*@(Post|Delete)\('entities\/:entityId\/partner-members/g)).toHaveLength(2);
+    expect(doors).toMatch(/@Roles\('operator', 'entity_admin'\)\s*@Get\('entities\/:entityId\/partner-members'\)/);
+    expect(doors).toContain("if (!this.members.administers(actor?.tenant, entityId)) throw refused('NOT_FOUND'");
+    expect(doors).toContain('return this.members.membersPage(entityId, q, true);');
     expect(doors.match(/@Roles\('consumer'\)\s*@(Get|Post)\('partner\//g)).toHaveLength(4);
     // 4c — and its own payouts.
     // 4e — and its money. 2026-11-24 — and what our companies owe it, week by week (route plan part 4).

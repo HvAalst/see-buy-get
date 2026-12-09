@@ -26,6 +26,8 @@ export const enTowerBusiness = {
   'tower.contact.f.deskHint': 'A driver held by the police or customs in your country is shown this number to ring, on any load taken over in your country or going to it. It is never published.',
   'tower.contact.f.email': 'Email',
   'tower.contact.f.website': 'Website',
+  'tower.contact.f.websiteHint': 'Optional. A secure address that starts with https://',
+  'tower.contact.f.websiteInsecure': 'Your website was saved as an http:// address, which is not secure. Change it to an https:// address, then press “Save my entry”.',
   'tower.contact.f.address': 'Where the gate is',
   'tower.contact.f.addressPh': 'Off Mombasa Road, past the weighbridge',
   'tower.contact.f.hours': 'When somebody is there',

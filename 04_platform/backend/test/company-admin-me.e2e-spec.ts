@@ -89,7 +89,13 @@ describe('a company sign-in says who it is, from its token alone', () => {
     // 2026-12-09 (the owner, weakness 5) — who made and who took away each login is kept, and SeeBuyGet staff alone read it.
     const forStaff = (await http().get('/v1/sbg/entities/sbg-ke/admins').set(bearer(brian)).expect(200)).body.items as Array<Record<string, unknown>>;
     expect(forStaff.find((a) => a.adminId === made.adminId)).toMatchObject({ createdBy: { name: `Brian Ouma ${tag}`, byStaff: true } });
-    expect(forStaff.find((a) => a.adminId === second.adminId)).toMatchObject({ createdBy: { name: 'Wanjiru Kamau' }, revokedBy: { name: `Brian Ouma ${tag}`, byStaff: true } });
+    // 2026-12-09 (w2-fleet 4) — the working logins in one list; the ones taken away read apart, searched and a page at a time.
+    expect(forStaff.some((a) => a.adminId === second.adminId)).toBe(false);
+    const gone = (await http().get('/v1/sbg/entities/sbg-ke/admins/taken-away?q=Otieno&limit=10').set(bearer(brian)).expect(200)).body as { items: Array<Record<string, unknown>>; total: number };
+    expect(gone.total).toBeGreaterThanOrEqual(1);
+    expect(gone.items.find((a) => a.adminId === second.adminId)).toMatchObject({ createdBy: { name: 'Wanjiru Kamau' }, revokedBy: { name: `Brian Ouma ${tag}`, byStaff: true } });
+    // Staff's alone: the company's own administrator is refused as if there were no such list.
+    await http().get('/v1/sbg/entities/sbg-ke/admins/taken-away').set(bearer(own)).expect((r) => expect([403, 404]).toContain(r.status));
     expect(made).toMatchObject({ createdBy: { name: `Brian Ouma ${tag}`, byStaff: true } });
     // The company reads its working logins, and nobody's name for who made or removed them — not even its own.
     const forCompany = (await http().get('/v1/sbg/entities/sbg-ke/admins').set(bearer(own)).expect(200)).body.items as Array<Record<string, unknown>>;

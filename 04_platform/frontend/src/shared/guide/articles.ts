@@ -91,12 +91,15 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'id-number-netherlands', apps: ['home', 'agent', 'mdp', 'driver', 'fleet', 'business'], group: 'start', site: true, steps: 4, notes: ['why'] },
   { id: 'change-password', apps: ['agent', 'mdp'], group: 'account', steps: 2, notes: ['careful', 'careful', 'note'] },
   { id: 'fleet-sign-in', apps: ['fleet'], group: 'start', site: true, steps: 5, notes: ['careful', 'why', 'note'] },
-  { id: 'fleet-code', apps: ['fleet', 'console'], group: 'start', steps: 3, notes: ['note'] },
+  // 2026-12-09 — and a code SeeBuyGet staff replaced: told with why, the code the fleet's alone (w2-fleet 2).
+  { id: 'fleet-code', apps: ['fleet', 'console'], group: 'start', steps: 3, notes: ['note', 'note', 'note'] },
   { id: 'fleet-roster', apps: ['fleet'], group: 'start', steps: 4, notes: ['note', 'note', 'why', 'note', 'note', 'note', 'note', 'note'] },
   // 2026-12-05 — a driver's badge photo any time, shown at counters once staff compared it with the driver's ID.
   { id: 'fleet-badge-photo', apps: ['fleet'], group: 'start', steps: 5, notes: ['note', 'why', 'note'] },
   // 2026-12-07 — a fleet SeeBuyGet staff stopped: what stops, what goes on, and how the way back is heard (W5).
   { id: 'fleet-stopped', apps: ['fleet', 'driver', 'console'], group: 'daily', steps: 3, notes: ['note'] },
+  // 2026-12-09 — one vehicle SeeBuyGet staff took out of service: what stops, what goes on, and the way back (w2-fleet 1).
+  { id: 'vehicle-out-of-service', apps: ['fleet', 'driver', 'console'], group: 'daily', steps: 3, notes: ['note'] },
   { id: 'driver-sign-in', apps: ['driver'], group: 'start', site: true, steps: 4, notes: ['careful', 'careful', 'why', 'why', 'rare', 'rare', 'note'] },
   { id: 'driver-fleet', apps: ['driver'], group: 'start', steps: 3, notes: ['note', 'why', 'note', 'note', 'note', 'note'] },
   { id: 'change-pin', apps: ['fleet', 'driver', 'send'], group: 'account', steps: 3, notes: ['careful', 'note', 'careful', 'note', 'rare', 'careful', 'note', 'note'] },

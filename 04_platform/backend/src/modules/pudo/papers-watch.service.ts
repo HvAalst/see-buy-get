@@ -14,6 +14,7 @@ import { AgentService } from './agent.service';
 import { LICENCE_GRACE_DAYS, shopLicenceStanding, type ShopLicenceStanding } from './shop-licence';
 import type { Agent } from './pudo.types';
 import type { SiteStopShown } from './site-stop';
+import type { VehicleOutOfServiceShown } from './fleet.types';
 import { MdpService } from './mdp.service';
 import { scaleStanding, stampNotice, type SiteTools } from './site-tools';
 
@@ -161,6 +162,8 @@ export interface LooseVehicleRow {
   offRoad: string[];
   /** Who is on a shift with it right now, by display name. */
   onShiftWith?: string;
+  /** 2026-12-09 — out of service by staff's order (w2-fleet 1), as staff read it: why, since when and who. */
+  outOfService?: VehicleOutOfServiceShown;
 }
 
 export interface SweepRun {
@@ -391,6 +394,7 @@ export class PapersWatchService implements OnApplicationBootstrap, OnModuleDestr
           papers,
           offRoad: lapsedOf(papers).map(offRoadLineSaid).map(say),
           ...(active ? { onShiftWith: nameOf(active.driverDid) } : {}),
+          ...(v.outOfService ? { outOfService: this.vehicles.outOfServiceShown(v.vehicleId) } : {}),
         };
       })
       .sort((a, b) => worst(a.papers) - worst(b.papers) || a.plate.localeCompare(b.plate));

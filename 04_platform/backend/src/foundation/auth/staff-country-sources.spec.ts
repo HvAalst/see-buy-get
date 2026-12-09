@@ -41,6 +41,21 @@ describe('every staff door says which country its record is in', () => {
     for (const kind of kindsInUse()) expect(RECORD_KINDS).toContain(kind);
   });
 
+  // 2026-12-09 — staff's orders on a fleet, its vehicles and a company's people (w2-fleet): each declared by name, at the
+  // record it is about — a vehicle where its fleet or its courier is, a fleet where it is, a company where it is.
+  it('declares staff’s orders on a vehicle, a fleet and a company at the record they are about', () => {
+    const at = (key: string) => COUNTRY_SOURCES[key];
+    for (const key of ['POST sbg/vehicles/:id/out-of-service', 'POST sbg/vehicles/:id/back-in-service', 'GET sbg/vehicles/:id/staff-history']) {
+      expect({ key, source: at(key) }).toEqual({ key, source: { record: 'vehicle', param: 'id' } });
+    }
+    for (const key of ['GET sbg/fleet/managers/:did/vehicles', 'POST sbg/fleet/managers/:did/code/rotate']) {
+      expect({ key, source: at(key) }).toEqual({ key, source: { record: 'fleet', param: 'did' } });
+    }
+    for (const key of ['GET sbg/entities/:entityId/admins/taken-away', 'GET sbg/entities/:entityId/partner-members']) {
+      expect({ key, source: at(key) }).toEqual({ key, source: { record: 'entity', param: 'entityId' } });
+    }
+  });
+
   // 2026-12-06 — an answer that holds several lists keeps each to the reader's countries: the badge photo answer's photos
   // waiting, photos a driver said are not them, and ID numbers typed at counters that were not the driver's. A list left out
   // of the declaration would show a Zambia colleague Malawi's drivers. (The fifth of "fix as recommended": and the shops and

@@ -239,7 +239,6 @@ export const SW_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.contactCard.aTelephoneNumberIsDigits': 'Nambari ya simu ni tarakimu, na + hiari mwanzoni — tunakagua umbo tu na hatuipigi kamwe',
   'refuse.contactCard.theDesksNumberIsDigits': 'Nambari ya dawati ni tarakimu, na + hiari mwanzoni — tunakagua umbo tu na hatuipigi kamwe',
   'refuse.contactCard.thatIsNotTheShape': 'Hilo si umbo la barua pepe',
-  'refuse.contactCard.aWebsiteStartsWithHttp': 'Tovuti huanza na http:// au https:// — na hatuifungui kamwe ili kukagua',
   'refuse.shipperCodes.aStorePrintsSsccsUnder': 'Store huchapisha SSCC chini ya kiambishi hiki kwa tarakimu ya nyongeza {extensionDigit}. Kiambishi hushirikiwa tu chini ya tarakimu tofauti za nyongeza: chagua nyingine. Ikiwa kiambishi ni chako na store hiyo haipaswi kukitumia, tuonyeshe leseni yako ya GS1.',
   'refuse.shipperCodes.anotherBusinessPrintsSsccsUnder': 'Biashara nyingine huchapisha SSCC chini ya kiambishi hiki kwa tarakimu ya nyongeza {extensionDigit}. Kiambishi hushirikiwa tu chini ya tarakimu tofauti za nyongeza: chagua nyingine. Ikiwa kiambishi ni chako na biashara hiyo nyingine haipaswi kukitumia, tuonyeshe leseni yako ya GS1.',
   'refuse.shipperCodes.noGs1ShipmentNumbersGsin': 'Hakuna nambari za shehena za GS1 (GSIN) zilizobaki chini ya tarakimu ya nyongeza {digit} ya kiambishi chako. Chagua tarakimu nyingine ya nyongeza katika {where}.',

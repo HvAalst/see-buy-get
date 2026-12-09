@@ -147,6 +147,26 @@ describe('the partners a person is in', () => {
     expect(app).toMatch(/<SettingsSheet [^\n]*onSignOut=\{actions\.signOut\}>\s*\{partner\.office \? <OfficeSettings office=\{partner\.office\} \/> : null\}\s*<\/SettingsSheet>/);
   });
 
+  it('the office’s website where the country set one — a button, opened apart; an address that is not https is never made a link (S17)', () => {
+    const office = { company: 'SeeBuyGet Ethiopia', email: 'office@sbg-et.example', website: 'https://et.seebuyget.example' };
+    for (const html of [
+      renderToString(<OfficeSettings office={office} />),
+      renderToString(<ChooseScreen state={state([{ memberId: 'pm_1', entityId: 'p1', name: 'Addis Courier PLC', country: 'ET', state: 'invited', office }])} actions={actions} />),
+    ]) {
+      expect(html).toContain('href="https://et.seebuyget.example"');
+      expect(html).toContain('target="_blank"');
+      expect(html).toContain(t('partner.app.office.website', { office: 'SeeBuyGet Ethiopia' }));
+    }
+    // Typed without https, or not a web address at all: no link, no button — nothing made up.
+    for (const website of ['http://et.seebuyget.example', 'javascript:alert(1)', 'et.seebuyget.example']) {
+      const html = renderToString(<OfficeSettings office={{ ...office, website }} />);
+      expect(html).not.toContain(t('partner.app.office.website', { office: 'SeeBuyGet Ethiopia' }));
+      expect(html).not.toContain(`href="${website}"`);
+    }
+    // None set: none shown.
+    expect(renderToString(<OfficeSettings office={{ company: 'SeeBuyGet Ethiopia', email: 'office@sbg-et.example' }} />)).not.toContain(t('partner.app.office.website', { office: 'SeeBuyGet Ethiopia' }));
+  });
+
   it('in none yet: who adds them, and the number to give', () => {
     expect(renderToString(<ChooseScreen state={state([])} actions={actions} />)).toContain('SeeBuyGet’s staff add a partner’s people by the phone number they sign in with: ask them to add +251911000111.');
   });
@@ -175,6 +195,47 @@ describe('a partner’s people, for our staff', () => {
     // "Take out" for who is in it or invited — never for who already is out.
     expect(html.match(/>Take out</g)).toHaveLength(2);
     expect(renderToString(<PartnerPeopleBody rows={[]} t={tt} />)).toContain('Nobody yet.');
+  });
+
+  it('the partner’s own administrators read who is in it and who was taken out, and when — “SeeBuyGet staff”, never a name; they change nothing (w2-fleet 3)', () => {
+    // As the server sends it to them: no invitedBy, no removedBy — removedByStaff instead.
+    const theirs = (over: Partial<PartnerMemberRow> = {}): PartnerMemberRow => ({ ...row(over), invitedBy: undefined });
+    const html = renderToString(
+      <PartnerPeopleBody
+        staff={false}
+        rows={[theirs(), theirs({ memberId: 'pm_3', name: 'Hana', state: 'removed', removedAt: '2026-12-01T09:00:00Z', removedByStaff: true })]}
+        t={tt}
+        onAdd={() => undefined}
+        onRemove={() => undefined}
+      />,
+    );
+    expect(html).toContain(t('tower.partner.people.ledeCompany'));
+    expect(html).toMatch(/ · taken out by SeeBuyGet staff on /);
+    expect(html).toMatch(/Added by SeeBuyGet staff on /);
+    // Nothing to add or take out, whatever the screen hands it.
+    expect(html).not.toContain('Their phone number');
+    expect(html).not.toContain('>Take out<');
+    expect(html).not.toContain('Amina Otieno');
+    expect(html).not.toContain('undefined');
+  });
+
+  it('read from the server a page at a time and searched there, past the 25 in at once (gap 3)', () => {
+    const page = Array.from({ length: 20 }, (_, i) => ({ ...row({ memberId: `pm_${i}`, name: `Person ${i}`, state: 'removed' as const, removedAt: '2026-12-01T09:00:00Z', removedByStaff: true }), invitedBy: undefined }));
+    const list = { rows: page, total: 30, whole: 30, typed: '', setTyped: () => undefined, offset: 0, setOffset: () => undefined, pageSize: 20, busy: false, failed: false, reload: () => undefined };
+    const html = renderToString(<PartnerPeopleBody staff={false} rows={page} list={list} t={tt} />);
+    expect(html).toContain(`placeholder="${t('tower.partner.people.search')}"`);
+    expect(html.match(/class="crow"/g)).toHaveLength(20);
+    // The pages below: thirty in all, twenty shown.
+    expect(html).toMatch(/30/);
+    // Nothing at all: said as that, never a search box.
+    const none = renderToString(<PartnerPeopleBody staff={false} rows={[]} list={{ ...list, rows: [], total: 0, whole: 0 }} t={tt} />);
+    expect(none).toContain('Nobody yet.');
+    expect(none).not.toContain('placeholder=');
+    // The fold asks a page of the server, and the line on top counts who is in it now over the whole list.
+    const fold = readFileSync(join('src', 'apps', 'tower', 'screens', 'PartnerPeopleFold.tsx'), 'utf8');
+    expect(fold).toContain('const r = await load(entityId, ask);');
+    expect(fold).toContain('setInIt(page.joined ?? 0);');
+    expect(fold).toMatch(/<PartnerPeopleBody rows=\{list\.rows \?\? \[\]\} list=\{list\}/);
   });
 });
 
@@ -270,7 +331,7 @@ describe('wired', () => {
   });
 
   it('on our staff’s page for the partner, and in every list of apps', () => {
-    expect(read('apps', 'tower', 'screens', 'CompanyRecordScreen.tsx')).toMatch(/<PartnerPeopleFold entityId=\{entityId\} load=\{\(id\) => client\.api\.partnerMembers\(id\)\} add=\{\(id, phone, name\) => client\.api\.invitePartnerMember\(id, phone, name\)\} remove=\{\(id, memberId\) => client\.api\.removePartnerMember\(id, memberId\)\} \/>/);
+    expect(read('apps', 'tower', 'screens', 'CompanyRecordScreen.tsx')).toMatch(/<PartnerPeopleFold entityId=\{entityId\} load=\{\(id, ask\) => client\.api\.partnerMembers\(id, ask\)\} add=\{\(id, phone, name\) => client\.api\.invitePartnerMember\(id, phone, name\)\} remove=\{\(id, memberId\) => client\.api\.removePartnerMember\(id, memberId\)\} staff=\{reader === 'operator'\} \/>/);
     expect(read('shared', 'ui', 'AppLauncher.tsx')).toMatch(/\{ id: 'partner', path: 'partner\/', name: 'launcher\.app\.partner' \}/);
     expect(read('apps', 'home', 'logic.ts')).toMatch(/\{ id: 'partner', key: 'glos-partner-did', href: '\/partner\/', icon: 'wallet' \}/);
     expect(readFileSync('Caddyfile', 'utf8')).toMatch(/@app path_regexp app \^\/\(driver\|agent\|send\|fleet\|mdp\|vendor\|business\|partner\)\//);

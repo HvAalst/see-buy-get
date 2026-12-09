@@ -37,10 +37,16 @@ export const AM_MAIL_COMPANIES: Record<keyof typeof EN_MAIL_COMPANIES, string> =
   'mail.fleet-code-issued.ledeStaff': 'የ SeeBuyGet ሠራተኞች ለ{company} በ{when} አዲስ የመግቢያ ኮድ ሰጥተዋል። የድሮው ኮድ በዚያው ቅጽበት መሥራት አቁሟል።',
   'mail.fleet-code-issued.ledeManager': 'ከተሽከርካሪ ድርጅትዎ ሥራ አስኪያጆች አንዱ ለ{company} በ{when} አዲስ የመግቢያ ኮድ ሰጥቷል። የድሮው ኮድ በዚያው ቅጽበት መሥራት አቁሟል።',
   'mail.fleet-code-issued.notHere': 'ኮዱ በዚህ ኢሜይል ውስጥ የለም። የተሽከርካሪ ድርጅቱን የሚያስተዳድር ማንኛውም ሰው በ Fleet መተግበሪያ ውስጥ ማንበብ ይችላል፦ ዳሽቦርድ፣ ከዚያ የተሽከርካሪ ድርጅት መግቢያ ኮድ።',
+  'mail.fleet-code-issued.codeLabel': 'አዲሱ የተሽከርካሪ ድርጅት ኮድዎ',
+  'mail.fleet-code-issued.codeNote': 'ከተሽከርካሪ ድርጅትዎ እስካሁን ማንም አልገባም፣ ስለዚህ ኮዱ እዚህ አለ። በ Fleet መተግበሪያ ውስጥ ይተይቡት፣ ከዚያ የስልክ ቁጥርዎንና PIN ዎን። ከ SeeBuyGet ማንም አይጠይቅዎትም።',
+  'mail.fleet-code-issued.texted': 'ከተሽከርካሪ ድርጅትዎ እስካሁን ማንም አልገባም፣ ስለዚህ አዲሱ ኮድ ድርጅቱን ላስመዘገበው ሥራ አስኪያጅ ስልክ በአጭር መልእክት ተልኳል።',
   'mail.fleet-code-issued.nobodyOut': 'ማንም አልወጣም፦ ሥራ አስኪያጆች በራሳቸው የስልክ ቁጥርና PIN መግባታቸውን ይቀጥላሉ።',
   'mail.fleet-code-issued.button': '{app}ን ይክፈቱ',
   'mail.fleet-code-issued.warningTitle': 'ይህን አልጠበቁም?',
   'mail.fleet-code-issued.warningText': 'ማን እንደሰጠው ሌሎች ሥራ አስኪያጆችዎን ይጠይቁ። ማንም ካልሰጠ፣ ራስዎ ሌላ ኮድ ይስጡና PINዎን ይቀይሩ።',
+  'mail.fleet-code-issued.staffWhy': 'ምክንያቱን እንዲህ ጽፈዋል፦ “{reason}”',
+  'mail.fleet-code-issued.warningTextStaff': 'ስለዚህ ጥያቄ አለዎት? የአገርዎ የSeeBuyGet ቢሮ ከታች አለ፦ ተጨማሪ ሊነግርዎት ይችላል።',
+  'mail.fleet-code-issued.warningTextStaffNoOffice': 'ስለዚህ ጥያቄ አለዎት? በFleet መተግበሪያ ውስጥ ካለው እገዛ ለSeeBuyGet ይጻፉ።',
   'mail.fleet-code-issued.reason': 'ይህን ኢሜይል የሚደርስዎት በ SeeBuyGet ላይ ያለ የተሽከርካሪ ድርጅት የመገናኛ አድራሻ ስለሆነ ነው።',
 
   // fleet-code-due

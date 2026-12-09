@@ -93,6 +93,7 @@ export const BG_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.office.email': 'Имейл',
   'mail.office.address': 'Адрес',
   'mail.office.hours': 'Работно време',
+  'mail.office.website': 'Отворете уебсайта на {company}',
 
   'mail.trail-head.subject': 'Следа на SeeBuyGet, {date}: звено {height}',
   'mail.trail-head.preheader': 'Запазете този имейл. По-късно се сверява с нашите записи; сега не е нужно да правите нищо.',

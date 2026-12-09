@@ -1,0 +1,26 @@
+import type { EN_STAFF_ORDERS } from '../en/staff-orders';
+
+export const AM_STAFF_ORDERS: Record<keyof typeof EN_STAFF_ORDERS, string> = {
+  'vehicle.offRoad.outOfService': 'ከአገልግሎት ውጭ — የSeeBuyGet ሠራተኞች፦ “{reason}”',
+  'refuse.vehicle.outOfServiceRetired': '{plate} ከሥራ ተገልሏል፦ ከአገልግሎት ውጭ የሚደረግ ነገር የለም',
+  'refuse.vehicle.alreadyOutOfService': '{plate} አስቀድሞ ከአገልግሎት ውጭ ነው',
+  'refuse.vehicle.outOfServiceNeedsWhy': 'ይህ ተሽከርካሪ ለምን ከአገልግሎት ውጭ እንደሆነ ይግለጹ፦ የተሽከርካሪ ድርጅቱና ሾፌሩ ቃላትዎን ያያሉ',
+  'refuse.vehicle.notOutOfService': '{plate} ከአገልግሎት ውጭ አይደለም፦ የሚነሳ ነገር የለም',
+  'refuse.vehicle.outOfServiceAgainSince': '{plate} ካነበቡት በኋላ ባላዩት ምክንያት እንደገና ከአገልግሎት ውጭ ተደርጓል፦ ወደ አገልግሎት ከመመለስዎ በፊት እንደገና ያንብቡት',
+  'refuse.vehicle.backInServiceNeedsWhy': 'ይህ ተሽከርካሪ ለምን እንደገና ሊሠራበት እንደሚችል ይግለጹ፦ የተሽከርካሪ ድርጅቱና ሾፌሩ ቃላትዎን ያያሉ',
+  'refuse.driver.offRoad.vehicleOutOfService': 'የዚህ ፈረቃ ተሽከርካሪ፣ {plate}፣ በSeeBuyGet ሠራተኞች ትእዛዝ ከአገልግሎት ውጭ ነው — በውስጡ ያለው አሁንም ይደርሳል፤ በውስጡ ምንም አዲስ ነገር አይወሰድም',
+  'refuse.vehicleCare.outOfServiceByStaff': 'የSeeBuyGet ሠራተኞች {plate}ን ከአገልግሎት ውጭ አድርገዋል። እንዲህ ጽፈዋል፦ “{reason}” ወደ አገልግሎት የሚመልሱት የSeeBuyGet ሠራተኞች ብቻ ናቸው፦ መልስ ለመስጠት ከእገዛው ለSeeBuyGet ይጻፉ።',
+  'refuse.controller.vehicleOrderNamed': 'ተሽከርካሪን ከአገልግሎት ውጭ የሚያደርጉት ወይም የሚመልሱት የSeeBuyGet ሠራተኞች ብቻ ናቸው፣ በራሳቸው የሠራተኛ መግቢያ — የጋራው የኦፕሬተር ቁልፍ በቁልፍ ሰሌዳው ላይ ማን እንዳለ ሊናገር አይችልም',
+  'refuse.fleetManager.codeRotateNeedsWhy': 'ይህ የተሽከርካሪ ድርጅት ለምን አዲስ የመግቢያ ኮድ እንደሚያገኝ ይግለጹ፦ ድርጅቱ ቃላትዎን ይነገረዋል',
+  'vehicleOrder.out.title': 'የSeeBuyGet ሠራተኞች {plate}ን ከአገልግሎት ውጭ አድርገዋል',
+  'vehicleOrder.out.body': 'ሠራተኞች እንዲህ ጽፈዋል፦ “{reason}” በ{plate} ውስጥ ያለው አሁንም ይደርሳል። ሠራተኞች ወደ አገልግሎት እስኪመልሱት ድረስ አዲስ ፈረቃ አይጀምርም፣ አዲስ ሥራ አይወስድም፣ በአዲስ ጉዞም ላይ አይመደብም። መልስ ለመስጠት ከእገዛው ለSeeBuyGet ይጻፉ።',
+  'vehicleOrder.back.title': '{plate} ወደ አገልግሎት ተመልሷል',
+  'vehicleOrder.back.body': 'የSeeBuyGet ሠራተኞች {plate}ን ወደ አገልግሎት መልሰዋል። እንዲህ ጽፈዋል፦ “{reason}”',
+  'fleetCode.staff.title': 'የSeeBuyGet ሠራተኞች ለተሽከርካሪ ድርጅትዎ አዲስ የመግቢያ ኮድ ሰጥተዋል',
+  'fleetCode.staff.body': 'እንዲህ ጽፈዋል፦ “{reason}” የድሮው ኮድ ከዚህ በኋላ አይሠራም። አዲሱን በዳሽቦርድ፣ ከዚያ የተሽከርካሪ ድርጅት መግቢያ ኮድ ውስጥ ያንብቡ። ሥራ አስኪያጆች በራሳቸው ስልክና PIN መግባታቸውን ይቀጥላሉ።',
+  'fleetCode.staff.bodyOffice': 'እንዲህ ጽፈዋል፦ “{reason}” የድሮው ኮድ ከዚህ በኋላ አይሠራም። አዲሱን በዳሽቦርድ፣ ከዚያ የተሽከርካሪ ድርጅት መግቢያ ኮድ ውስጥ ያንብቡ። ሥራ አስኪያጆች በራሳቸው ስልክና PIN መግባታቸውን ይቀጥላሉ። ጥያቄዎች፦ {office}።',
+  'partner.removed.title': 'ከ{partner} ተወግደዋል',
+  'partner.removed.what': 'የSeeBuyGet ሠራተኞች ከ{partner} አስወግደውዎታል። ከአሁን በኋላ በአጋር መተግበሪያው ውስጥ ሊከፍቱት አይችሉም።',
+  'partner.removed.next': 'ይህ ስሕተት ነው ብለው ካሰቡ፣ ከእገዛው ለSeeBuyGet ይጻፉ።',
+  'partner.removed.nextOffice': 'ይህ ስሕተት ነው ብለው ካሰቡ፣ የSeeBuyGet ቢሮን ይጠይቁ፦ {office}።',
+};

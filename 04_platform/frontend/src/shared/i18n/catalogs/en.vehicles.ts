@@ -53,4 +53,9 @@ export const enVehicles = {
   'plate.claim.state.free': 'Free: add it now',
   'plate.claim.state.kept': 'Its owner says it is still theirs: ask the help centre, with the registration papers in your name',
   'plate.claim.state.left': 'SeeBuyGet staff left it where it is:',
+  'vehicle.outOfService.title': 'Out of service — SeeBuyGet staff',
+  'vehicle.outOfService.detail': 'Since {when}. Staff wrote: “{reason}” It starts no shift, takes on no new work and is put on no new run until SeeBuyGet staff put it back in service. What is aboard is still delivered. To answer, write to SeeBuyGet from the help.',
+  'vehicle.outOfService.onShift': 'Since {when}. Staff wrote: “{reason}” Deliver what you carry as usual; you take on nothing new in this vehicle until SeeBuyGet staff put it back in service.',
+  'vehicle.outOfService.line': 'Out of service — SeeBuyGet staff, since {when}: “{reason}”',
+  'vehicle.outOfService.since': 'Out of service — SeeBuyGet staff, since {when}',
 };

@@ -314,4 +314,42 @@ describe('a fleet stopped by staff, and let work again', () => {
     expect(managers.get(f.did).stoppedByStaff).toBeUndefined();
     expect(managers.isStopped(f.did)).toBe(false);
   });
+
+  /*
+   * 2026-12-09 — ONE VEHICLE OUT OF SERVICE, AND A FLEET'S CODE REPLACED, BY STAFF (w2-fleet 1 and 2): who is told, and what. The fleet
+   * and the driver on a shift in the vehicle read why and since when; the fleet reads its code was replaced, and why — never who.
+   */
+  it('a vehicle out of service: its fleet and its driver are told why, never who; and told again when it is back', async () => {
+    const f = aFleet();
+    const d = aDriver(f.did);
+    fleet.couple(d.did, d.vehicleId);
+    const plate = vehicles.get(d.vehicleId).plate;
+    const told = (did: string) => notifications.inboxFor(did).filter((n) => n.kind === 'vehicle_order');
+    vehicles.takeOutOfService(d.vehicleId, 'Brakes failed the roadside check', 'Brian Otieno');
+    await settle();
+    expect(told(f.did)).toEqual([expect.objectContaining({ title: `SeeBuyGet staff took ${plate} out of service`, link: '/?go=vehicles', data: { vehicleId: d.vehicleId, plate, stopped: true } })]);
+    expect(told(f.did)[0].body).toMatch(/^Staff wrote: “Brakes failed the roadside check” What is aboard .* is still delivered\./);
+    expect(told(d.did)).toEqual([expect.objectContaining({ title: `SeeBuyGet staff took ${plate} out of service`, link: '/?go=home', data: { vehicleId: d.vehicleId, plate, stopped: true } })]);
+    vehicles.putBackInService(d.vehicleId, 'Brakes replaced', 'Grace Wanjiku');
+    await settle();
+    expect(told(f.did).map((n) => n.title)).toContain(`${plate} is back in service`);
+    expect(told(d.did).find((n) => n.title === `${plate} is back in service`)!.body).toBe(`SeeBuyGet staff put ${plate} back in service. They wrote: “Brakes replaced”`);
+    expect(JSON.stringify([...told(f.did), ...told(d.did)])).not.toMatch(/Brian|Grace/);
+  });
+
+  it('a fleet’s code replaced by staff: its office is told in its bell, with why and the office of its country — never who', async () => {
+    const f = aFleet();
+    managers.rotateCode(f.did, { by: 'Brian Otieno', reason: 'The code was posted in a public group', office: { company: 'SeeBuyGet Kenya', phone: '+254 20 765 4321', website: 'https://ke.seebuyget.example' } });
+    await settle();
+    const [notice] = notifications.inboxFor(f.did).filter((n) => n.title === 'SeeBuyGet staff gave your fleet a new sign-in code');
+    expect(notice).toMatchObject({ kind: 'security', link: '/?go=dash' });
+    expect(notice.body).toMatch(/^They wrote: “The code was posted in a public group” The old code no longer works\./);
+    expect(notice.body).toContain('Questions: SeeBuyGet Kenya (+254 20 765 4321, https://ke.seebuyget.example).');
+    expect(JSON.stringify(notice)).not.toContain(managers.get(f.did).loginCode!);
+    expect(JSON.stringify(notice)).not.toContain('Brian');
+    // The fleet replacing its own code is told nothing in its bell: it did it (its email says so, as before).
+    managers.rotateCode(f.did);
+    await settle();
+    expect(notifications.inboxFor(f.did).filter((n) => n.title === 'SeeBuyGet staff gave your fleet a new sign-in code')).toHaveLength(1);
+  });
 });

@@ -241,7 +241,6 @@ export const AM_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.contactCard.aTelephoneNumberIsDigits': 'የስልክ ቁጥር አኃዞች ነው፣ ከፊት አማራጭ + ሊኖረው ይችላል — ቅርጹን እንፈትሻለን እንጂ ፈጽሞ አንደውልም',
   'refuse.contactCard.theDesksNumberIsDigits': 'የጠረጴዛው ቁጥር አኃዞች ነው፣ ከፊት አማራጭ + ሊኖረው ይችላል — ቅርጹን እንፈትሻለን እንጂ ፈጽሞ አንደውልም',
   'refuse.contactCard.thatIsNotTheShape': 'ይህ የኢሜይል አድራሻ ቅርጽ አይደለም',
-  'refuse.contactCard.aWebsiteStartsWithHttp': 'ድር ጣቢያ የሚጀምረው በhttp:// ወይም https:// ነው — ለመፈተሽም ፈጽሞ አንከፍተውም',
   'refuse.shipperCodes.aStorePrintsSsccsUnder': 'አንድ መደብር በዚህ ቅድመ ቅጥያ ስር SSCCዎችን በማራዘሚያ አኃዝ {extensionDigit} ያትማል። ቅድመ ቅጥያ የሚጋራው በተለያዩ የማራዘሚያ አኃዞች ብቻ ነው፦ ሌላ ይምረጡ። ቅድመ ቅጥያው የእርስዎ ከሆነና ያ መደብር ሊጠቀምበት የማይገባ ከሆነ የGS1 ፈቃድዎን ያሳዩን።',
   'refuse.shipperCodes.anotherBusinessPrintsSsccsUnder': 'ሌላ ንግድ በዚህ ቅድመ ቅጥያ ስር SSCCዎችን በማራዘሚያ አኃዝ {extensionDigit} ያትማል። ቅድመ ቅጥያ የሚጋራው በተለያዩ የማራዘሚያ አኃዞች ብቻ ነው፦ ሌላ ይምረጡ። ቅድመ ቅጥያው የእርስዎ ከሆነና ሌላኛው ንግድ ሊጠቀምበት የማይገባ ከሆነ የGS1 ፈቃድዎን ያሳዩን።',
   'refuse.shipperCodes.noGs1ShipmentNumbersGsin': 'በቅድመ ቅጥያዎ የማራዘሚያ አኃዝ {digit} ስር ምንም የGS1 የጭነት ቁጥሮች (GSIN) አልቀሩም። በ{where} ሌላ የማራዘሚያ አኃዝ ይምረጡ።',

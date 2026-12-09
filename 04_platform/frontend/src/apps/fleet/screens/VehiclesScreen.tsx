@@ -17,6 +17,7 @@ import type { SbgClient, SbgError } from '../../../lib/sbg';
 import { trailerApi } from '../../../shared/trailers';
 import { TrailersCard } from '../../../shared/trailers/TrailersCard';
 import { VehicleCareSheet } from '../../../shared/upkeep/VehicleCare';
+import { outOfServiceLine } from '../../../shared/upkeep/OutOfServiceNote';
 import { UpkeepRulesCard } from './UpkeepRulesCard';
 import { EnergyChoice } from '../../../shared/ui/EnergyChoice';
 import { energyFits, energyWord } from '../../../shared/vehicleEnergy';
@@ -404,7 +405,7 @@ export function VehiclesScreen({ state, actions, sbg = null }: VehiclesScreenPro
         {state.vehicles.length === 0 ? (
           <p class="hint">{t('fleet.vehicles.empty')}</p>
         ) : (
-          <Listing rows={state.vehicles} words={(v) => [v.plate, v.vehicleClass, v.truckSubtype, v.qr, v.status, v.energy]}>
+          <Listing rows={state.vehicles} words={(v) => [v.plate, v.vehicleClass, v.truckSubtype, v.qr, v.status, v.energy, v.outOfService ? t('vehicle.outOfService.title') : null, v.outOfService?.reason]}>
             {(shown) => (
           <div class="rows" role="list">
             {shown.map((v) => {
@@ -426,6 +427,8 @@ export function VehiclesScreen({ state, actions, sbg = null }: VehiclesScreenPro
                       {paperLine(p, t)}
                     </span>
                   ))}
+                  {/* 2026-12-09 — out of service by SeeBuyGet staff's order (w2-fleet 1): since when and why, never who. */}
+                  {v.outOfService ? <span class={paperLineClass('lapsed')}>{outOfServiceLine(v.outOfService, t)}</span> : null}
                   {/* What keeps it off the road besides its papers: in the workshop, a defect, a service overdue. */}
                   {(v.upkeep ?? []).map((line) => (
                     <span key={line} class={paperLineClass('lapsed')}>

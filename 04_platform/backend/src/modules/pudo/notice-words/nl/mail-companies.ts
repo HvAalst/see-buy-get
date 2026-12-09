@@ -37,10 +37,16 @@ export const NL_MAIL_COMPANIES: Record<keyof typeof EN_MAIL_COMPANIES, string> =
   'mail.fleet-code-issued.ledeStaff': 'Medewerkers van SeeBuyGet hebben op {when} een nieuwe inlogcode uitgegeven voor {company}. De oude code werkte vanaf dat moment niet meer.',
   'mail.fleet-code-issued.ledeManager': 'Een van de managers van je vervoerder heeft op {when} een nieuwe inlogcode uitgegeven voor {company}. De oude code werkte vanaf dat moment niet meer.',
   'mail.fleet-code-issued.notHere': 'De code staat niet in deze e-mail. Iedereen die de vervoerder beheert, kan hem lezen in de Fleet-app: Dashboard, dan Inlogcode van de vervoerder.',
+  'mail.fleet-code-issued.codeLabel': 'Uw nieuwe vervoerderscode',
+  'mail.fleet-code-issued.codeNote': 'Nog niemand van uw vervoerder is ingelogd, dus de code staat hier. Typ hem in de Fleet-app, dan uw telefoonnummer en pincode. Niemand van SeeBuyGet zal u erom vragen.',
+  'mail.fleet-code-issued.texted': 'Nog niemand van uw vervoerder is ingelogd, dus de nieuwe code is per sms gestuurd naar de telefoon van de manager die de vervoerder heeft aangemeld.',
   'mail.fleet-code-issued.nobodyOut': 'Niemand is uitgelogd: managers blijven inloggen met hun eigen telefoonnummer en pincode.',
   'mail.fleet-code-issued.button': 'Open de {app}',
   'mail.fleet-code-issued.warningTitle': 'Verwachtte je dit niet?',
   'mail.fleet-code-issued.warningText': 'Vraag je andere managers wie hem heeft uitgegeven. Als niemand dat deed, geef zelf een andere code uit en wijzig je pincode.',
+  'mail.fleet-code-issued.staffWhy': 'Ze schreven waarom: “{reason}”',
+  'mail.fleet-code-issued.warningTextStaff': 'Vragen hierover? Het kantoor van SeeBuyGet in je land staat hieronder: zij vertellen je meer.',
+  'mail.fleet-code-issued.warningTextStaffNoOffice': 'Vragen hierover? Schrijf SeeBuyGet via de hulp in de Fleet-app.',
   'mail.fleet-code-issued.reason': 'Je krijgt deze e-mail omdat dit het contactadres is van een vervoerder bij SeeBuyGet.',
 
   // fleet-code-due

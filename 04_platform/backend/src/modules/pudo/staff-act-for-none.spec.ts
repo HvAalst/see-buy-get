@@ -271,7 +271,8 @@ describe('staff act in nobody’s name (the owner’s answers, 2026-12-09)', () 
     expect(await thrown(() => courier.setVehicleLoadSpace('veh_1', { capacityKg: 300 } as never, staff))).not.toMatch(/vehicles are its own/);
     expect(await thrown(() => courier.registerVehicle({ plate: 'KBB 002B', vehicleClass: 'bike', energy: 'pedal' } as never, staff))).not.toMatch(/vehicles are its own/);
     expect(await thrown(() => fleets.updateVehicleDocs('veh_1', {} as never, staff))).not.toMatch(/vehicles are its own/);
-    expect(await thrown(() => fleets.groundVehicle('veh_1', staff))).not.toMatch(/vehicles are its own/);
+    // 2026-12-09 — and taking one out of service is staff's own order, never acting for the fleet (w2-fleet 1).
+    expect(await thrown(() => fleets.vehicleOutOfService('veh_1', { reason: 'Brakes failed the roadside check' } as never, staff))).not.toMatch(/vehicles are its own/);
   });
 
   it('S5 — the prices on a load are the poster’s to answer; a load nobody owns stays the network’s', async () => {

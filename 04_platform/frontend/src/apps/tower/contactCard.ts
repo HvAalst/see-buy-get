@@ -72,3 +72,13 @@ export function contactFold(card: { phone?: string; email?: string; hours?: stri
   if (!reach) return { hint: noneWords, open: true };
   return { hint: [reach, card?.hours?.trim()].filter(Boolean).join(' · '), open: false };
 }
+
+/**
+ * 2026-12-09 — A WEBSITE SAVED BEFORE ONLY SECURE ADDRESSES WERE TAKEN (the coordinator's gap 2; common practice: a form says
+ * which saved value needs changing, beside that field). Such a card is never shown as a link under the office lines, and the
+ * next Save is refused until it is changed — so the company is told on its own card, before it presses Save.
+ */
+export function websiteNotSecure(saved: string | undefined): boolean {
+  const site = saved?.trim() ?? '';
+  return site !== '' && !/^https:\/\//i.test(site);
+}

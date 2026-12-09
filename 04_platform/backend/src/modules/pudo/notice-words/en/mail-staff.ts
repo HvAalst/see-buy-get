@@ -95,6 +95,7 @@ export const EN_MAIL_STAFF = {
   'mail.office.email': 'Email',
   'mail.office.address': 'Address',
   'mail.office.hours': 'Hours',
+  'mail.office.website': 'Open the website of {company}',
 
   'mail.trail-head.subject': 'SeeBuyGet trail, {date}: link {height}',
   'mail.trail-head.preheader': 'Keep this email. It is checked against our records later; nothing needs doing now.',

@@ -53,8 +53,22 @@ describe('how to reach a company', () => {
     // and we never fetch it to find out what it is.
     expect(() => cards.set(yardId, { website: 'javascript:alert(1)' }, 'Grace')).toThrow(/http/);
     expect(() => cards.set(yardId, { website: 'athiriver.example' }, 'Grace')).toThrow(/http/);
+    // 2026-12-09 (S17) — a secure address only: the country's is a button in every mail and app that names its office.
+    expect(() => cards.set(yardId, { website: 'http://athiriver.example' }, 'Grace')).toThrow(/A website starts with https:\/\//);
+    expect(() => cards.set(yardId, { website: 'https://' }, 'Grace')).toThrow(/https:\/\//);
+    expect(cards.set(yardId, { website: 'https://athiriver.example/gate' }, 'Grace').website).toBe('https://athiriver.example/gate');
     // A number we have no way to check is kept exactly as given: the shape is ours, the choice is theirs.
     expect(cards.set(yardId, { phone: '020-555-0199' }, 'Grace').phone).toBe('020-555-0199');
+  });
+
+  it('the office of a country carries its website where the country set one — never invented (S17)', () => {
+    cards.set('sbg-ke', { phone: '+254 20 765 4321' }, 'Grace');
+    expect(cards.officeOf('KE')).toEqual({ company: 'SeeBuyGet Kenya', phone: '+254 20 765 4321' });
+    cards.set('sbg-ke', { website: 'https://ke.seebuyget.example' }, 'Grace');
+    expect(cards.officeOf('KE')).toMatchObject({ company: 'SeeBuyGet Kenya', website: 'https://ke.seebuyget.example' });
+    // A website alone is no way to reach an office: no office line at all, as before.
+    cards.set('sbg-ke', { phone: '' }, 'Grace');
+    expect(cards.officeOf('KE')).toBeUndefined();
   });
 
   it('says plainly that nobody verified any of it', () => {

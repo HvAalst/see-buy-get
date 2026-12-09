@@ -124,7 +124,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     steps: [
       "Choose A company, then type your email and password.",
       "Change the password you were given: your name at the top, then Settings.",
-      "The company’s administrators are listed on its rates screen, where they can be added or taken away."
+      "The company’s administrators are listed on its rates screen, where they can be added or taken away. Beneath them, staff read “Logins taken away”: the newest ten, then “Show all” for the whole list, searched by name, email or who made or took away a login, a page at a time."
     ],
     notes: [
       "Importers, clearing agents and other customers do not sign in here: they use the Business app.",
@@ -451,6 +451,28 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "This is not a hub being down: that is the hub’s own word, and stays as it is beside the stop.",
       "Your name is kept in the place’s “History”, which only staff read; the place reads the reason, never who. On a live server this needs your own staff sign-in.",
       "If somebody stopped it again since you opened the row, lifting is refused: read the row again first."
+    ]
+  },
+  // 2026-12-09 — one vehicle out of service by staff's order (w2-fleet 1): it replaced "ground", which took no reason and told nobody.
+  {
+    id: "console-vehicle-out-of-service",
+    apps: [
+      "console"
+    ],
+    title: "Taking one vehicle out of service",
+    summary: "Staff who hold vetting can take one vehicle out of service, with why, and put it back in service, with why. Use it when that vehicle must not carry: a failed roadside check, a dangerous defect, false papers. Its fleet and its driver read your words and since when, never your name.",
+    steps: [
+      "A fleet’s vehicle: under At a glance (under Overview), then The fleets, press “Vehicles” on the fleet’s row. Its vehicles are listed, those out of service first; search by plate, driver or why.",
+      "A vehicle no fleet owns: under Papers, open it among the vehicles no fleet owns; the order is under “Out of service by SeeBuyGet staff”.",
+      "Open the vehicle, press “Take out of service”, write why under “Why it is out of service”, and press “Take it out of service”. The vehicle then says “Out of service — SeeBuyGet staff”, since when, by whom and why.",
+      "To put it back, open the same vehicle, press “Put back in service”, write why under “Why it may carry again”, and press “Put it back in service”.",
+      "To read every order and every way back, with who and why, press “History” on the vehicle."
+    ],
+    notes: [
+      "Out of service, the vehicle starts no shift, is planned for no day and is put on no new run, and its driver on a shift in it is offered no new load, parcel or bag. What is aboard is still delivered: the shift goes on. Its fleet cannot put it back on the road itself.",
+      "The fleet’s office and the vehicle’s driver are told in the bell, with your words; the fleet’s Vehicles and the driver’s app show it with since when. Your name is kept in the vehicle’s “History”, which only staff read. On a live server this needs your own staff sign-in.",
+      "To stop a whole fleet, stop the fleet itself under Joining the network: taking one vehicle out of service is for that vehicle only.",
+      "If somebody took it out of service again since you opened it, putting it back is refused: open it again first."
     ]
   },
   {
@@ -1008,7 +1030,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "“What the partner owes”: what it owes in all, what it owes each shop, hub, courier and fleet, and every step, newest first. Read only: the partner pays.",
       "“Payment account”: enter the partner’s key under “The partner’s key at …” and press “Keep the key”. It is tried first, then kept sealed and never shown again. A live key pays real money only once a second member of staff presses “Switch it live”.",
       "“Checks on the figures”: findings of the fixed rules, every hour, and of the daily AI review, each with why in figures. Press “Looked at”, with what you found. “Review now” runs the AI review at once.",
-      "“People in the Partner app”: add a person by the number they sign in with and a name, and press “Add”. “Take out” removes one.",
+      "“People in the Partner app”: add a person by the number they sign in with and a name, and press “Add”. “Take out” removes one. The person taken out is told in their bell and by email that SeeBuyGet staff took them out, with the SeeBuyGet office of the partner’s country, never your name; the partner’s own administrators read in the same list who was taken out and when, said as “SeeBuyGet staff”.",
       "“What we owe the partner, week by week”: once a week is over, pay it by bank transfer and press “Paid” with the transfer’s reference."
     ],
     notes: [
@@ -1073,7 +1095,7 @@ export const STAFF_LINES: Record<string, { steps?: string[]; notes?: string[] }>
   },
   "fleet-code": {
     notes: [
-      "Network staff who hold vetting can issue a new code from the operator console: At a glance (under Overview), then The fleets, then New code."
+      "Network staff who hold vetting can issue a new code from the operator console: At a glance (under Overview), then The fleets, then New code. Write why under “Why it gets a new code” and press Issue it. The fleet’s office is told your words in the bell and by email, with the SeeBuyGet office of its country, never your name. The new code goes to the fleet alone: from then on the console says “Only the fleet reads it” where the code was. If nobody of the fleet has signed in yet, the code is texted to the manager who signed the fleet up, or, where that cannot be done, emailed to an address the fleet proved or gave itself — never to an address staff typed when they registered it. With neither, nothing is sent and its manager signs in with their phone number and PIN. The console says which, never the code. Your name and why are kept in the fleet’s “History”."
     ]
   },
   "business-check": {

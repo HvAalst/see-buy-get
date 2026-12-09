@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { GeoPoint } from './pudo.types';
+import { VehicleOutOfService } from './fleet.types';
 
 /**
  * A VEHICLE'S UPKEEP — what the network keeps about the state a vehicle is in, as far as it touches the work: whether it
@@ -315,6 +316,8 @@ export class VehicleCareView {
   offRoad: string[];
   /** Grounded before grounding had a way back: "back on the road" returns it. */
   @ApiPropertyOptional() grounded?: boolean;
+  /** 2026-12-09 — taken out of service by SeeBuyGet staff (w2-fleet 1): why and since when, never who. Only staff put it back. */
+  @ApiPropertyOptional({ type: () => VehicleOutOfService }) outOfService?: VehicleOutOfService;
   /** Spells now or to come, soonest first; ended ones are history and not listed. */
   @ApiProperty({ type: [OffRoadSpell] }) spells: OffRoadSpell[];
   /** A driver is on a shift in it right now: a spell starting today leaves that shift running, and stops the next. */

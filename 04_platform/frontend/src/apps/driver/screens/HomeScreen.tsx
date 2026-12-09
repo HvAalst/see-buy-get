@@ -48,6 +48,7 @@ import { OwnVehicleLinks } from './OwnVehicleLinks';
 import { PlateClaimsCard } from '../../../shared/plates/PlateClaims';
 import { BsnCoverNote } from '../../../shared/ui/IdNumberNote';
 import { equipmentWords } from '../../../shared/equipment';
+import { OutOfServiceNote, outOfServiceSince } from '../../../shared/upkeep/OutOfServiceNote';
 import { trailerApi, trailerLine } from '../../../shared/trailers';
 import { TrailersCard } from '../../../shared/trailers/TrailersCard';
 import { HitchSheet } from './HitchSheet';
@@ -369,6 +370,8 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
                   {equipmentWords(v.equipment, t) ? <span class="row__s">{t('equipment.line', { list: equipmentWords(v.equipment, t) })}</span> : null}
                   {/* FP4 — why it cannot be taken today, in the words the office and the driver both see. */}
                   {v.offRoad?.length ? <span class="row__s">{v.offRoad.join(' · ')}</span> : null}
+                  {/* 2026-12-09 — out of service by SeeBuyGet staff's order (w2-fleet 1): since when (why is in the line above). */}
+                  {v.outOfService ? <span class="row__s">{outOfServiceSince(v.outOfService, t)}</span> : null}
                 </span>
                 {v.offRoad?.length ? (
                   <Pill tone="danger" dot>
@@ -962,6 +965,8 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBad
   }, [badgeOpen]);
   const v = state.vehicle!;
   const notTaking = notTakingNew(state.driver);
+  // Read from the vehicle as the driver's fleet sees it, or — a courier's own — from their list of vehicles.
+  const shiftOrder = v.outOfService ?? state.vehicles.find((r) => r.vehicleId === v.vehicleId)?.outOfService;
   const band = rateBand(v.pricePerKm, state.rates?.benchmark, t, state.rates?.currency);
   const pct = usedPercent(v.capacityKg, state.remaining);
 
@@ -983,6 +988,8 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBad
       {notTaking === 'papers' ? <Note tone="danger" icon="block" title={t('driver.home.notTakingTitle')} detail={`${(state.driver?.offRoad ?? []).join('. ')}. ${t('driver.home.notTakingDeliver')}`} /> : null}
       {/* 2026-12-07 — their fleet stopped by SeeBuyGet staff (W5): the company, what is still theirs to do, and who knows why. */}
       {notTaking === 'fleet' ? <FleetStoppedNote company={state.driver!.fleetStopped!.company} /> : null}
+      {/* 2026-12-09 — the vehicle of this shift taken out of service by SeeBuyGet staff (w2-fleet 1): why, since when, what still happens. */}
+      {shiftOrder ? <OutOfServiceNote order={shiftOrder} onShift /> : null}
 
       {/* The one big number: how much room is left, readable at arm's length. */}
       <GlanceNumber

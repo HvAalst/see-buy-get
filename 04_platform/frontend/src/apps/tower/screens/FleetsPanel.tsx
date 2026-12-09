@@ -338,6 +338,9 @@ function FleetRow({ row, state, actions }: { row: FleetSetupRow; state: TowerSta
             <p class="chint">
               {t('tower.fleets.codeIs')} <b class="ctbl__mono">{row.loginCode}</b> — {t('tower.fleets.codeHint')}
             </p>
+          ) : (step === 'active' || step === 'stopped') && row.codeRotatedAt ? (
+            // 2026-12-09 — replaced by staff since (w2-fleet 2): the fleet's alone now; said so, never left out in silence.
+            <p class="chint">{t('tower.fleets.codeTheirs', { when: new Date(row.codeRotatedAt).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' }) })}</p>
           ) : null}
 
           {step === 'active' || step === 'stopped' ? <FleetStop row={row} state={state} actions={actions} /> : null}
@@ -438,6 +441,13 @@ function FleetStopAct({ again, stoppedAt, row, state, actions }: { again: boolea
   );
 }
 
+/** What each step of a fleet's staff history is called — a new sign-in code is never said as "let work again" (w2-fleet 2). */
+const HISTORY_STEP: Record<FleetStaffStep['act'], MessageKey> = {
+  stopped: 'tower.fleets.historyStep.stopped',
+  workAgain: 'tower.fleets.historyStep.workAgain',
+  codeRotated: 'tower.fleets.historyStep.codeRotated',
+};
+
 /**
  * 2026-12-07 — A FLEET'S STAFF HISTORY (W5): every stop and every way back, when, by whom and why, newest first. Read for this
  * fleet each time History is opened, so it says what happened since, and held by this row alone; an answer to an older opening
@@ -464,7 +474,7 @@ function FleetStaffHistory({ did, actions }: { did: string; actions: TowerAction
     else setRefusal(r);
   };
   const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
-  const what = (s: FleetStaffStep) => t(s.act === 'stopped' ? 'tower.fleets.historyStep.stopped' : 'tower.fleets.historyStep.workAgain');
+  const what = (s: FleetStaffStep) => t(HISTORY_STEP[s.act] ?? 'tower.fleets.historyStep.workAgain');
   return (
     <>
       <span class="twr-clear__act">

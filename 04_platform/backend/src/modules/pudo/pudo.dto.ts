@@ -250,6 +250,20 @@ export class FleetStopDto {
 export class FleetWorkAgainDto extends FleetStopDto {
   @IsOptional() @IsString() @MaxLength(40) stoppedAt?: string;
 }
+/** 2026-12-09 — staff take one vehicle out of service (w2-fleet 1): why, which its fleet and driver are shown. */
+export class VehicleOutOfServiceDto extends FleetStopDto {}
+
+/** 2026-12-09 — and put it back in service: why, and when the order staff read was made (refused when another was made since). */
+export class VehicleBackInServiceDto extends FleetStopDto {
+  @IsOptional() @IsString() @MaxLength(40) since?: string;
+}
+
+/** 2026-12-09 — staff replace a fleet's sign-in code (w2-fleet 2): why, which the fleet is told. The fleet itself gives none. */
+export class FleetCodeRotateDto {
+  @IsOptional() @IsString() @MaxLength(500) reason?: string;
+  @IsOptional() @IsString() by?: string;
+}
+
 export class DriveAgainDto extends BadgePhotoReasonDto {
   @IsOptional() @IsString() @MaxLength(40) stoppedAt?: string;
 }

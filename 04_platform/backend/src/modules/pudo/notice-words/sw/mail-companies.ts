@@ -37,10 +37,16 @@ export const SW_MAIL_COMPANIES: Record<keyof typeof EN_MAIL_COMPANIES, string> =
   'mail.fleet-code-issued.ledeStaff': 'Wafanyakazi wa SeeBuyGet walitoa msimbo mpya wa kuingia kwa {company} tarehe {when}. Msimbo wa zamani ulikoma kufanya kazi wakati huo.',
   'mail.fleet-code-issued.ledeManager': 'Mmoja wa wasimamizi wa kampuni yako ya magari alitoa msimbo mpya wa kuingia kwa {company} tarehe {when}. Msimbo wa zamani ulikoma kufanya kazi wakati huo.',
   'mail.fleet-code-issued.notHere': 'Msimbo haumo kwenye barua pepe hii. Yeyote anayesimamia kampuni anaweza kuusoma kwenye programu ya Fleet: Dashibodi, kisha Msimbo wa kuingia wa kampuni ya magari.',
+  'mail.fleet-code-issued.codeLabel': 'Msimbo wako mpya wa kampuni',
+  'mail.fleet-code-issued.codeNote': 'Hakuna mtu wa kampuni yako aliyeingia bado, kwa hiyo msimbo uko hapa. Kwenye programu ya Fleet, uandike, kisha nambari yako ya simu na PIN. Hakuna mtu wa SeeBuyGet atakayekuuliza.',
+  'mail.fleet-code-issued.texted': 'Hakuna mtu wa kampuni yako aliyeingia bado, kwa hiyo msimbo mpya ulitumwa kwa ujumbe mfupi kwenye simu ya msimamizi aliyesajili kampuni.',
   'mail.fleet-code-issued.nobodyOut': 'Hakuna aliyetolewa kwenye akaunti: wasimamizi wanaendelea kuingia kwa nambari yao ya simu na PIN yao wenyewe.',
   'mail.fleet-code-issued.button': 'Fungua {app}',
   'mail.fleet-code-issued.warningTitle': 'Hukutarajia hili?',
   'mail.fleet-code-issued.warningText': 'Waulize wasimamizi wako wengine nani aliutoa. Ikiwa hakuna aliyeutoa, toa msimbo mwingine wewe mwenyewe na ubadilishe PIN yako.',
+  'mail.fleet-code-issued.staffWhy': 'Waliandika sababu: “{reason}”',
+  'mail.fleet-code-issued.warningTextStaff': 'Una maswali kuhusu hili? Ofisi ya SeeBuyGet ya nchi yako iko hapa chini: wanaweza kukueleza zaidi.',
+  'mail.fleet-code-issued.warningTextStaffNoOffice': 'Una maswali kuhusu hili? Iandikie SeeBuyGet kupitia msaada kwenye programu ya Fleet.',
   'mail.fleet-code-issued.reason': 'Unapokea barua pepe hii kwa sababu ni anwani ya mawasiliano ya kampuni ya magari kwenye SeeBuyGet.',
 
   // fleet-code-due

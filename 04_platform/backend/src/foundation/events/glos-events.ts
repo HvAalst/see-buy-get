@@ -103,6 +103,11 @@ export const GlosEvent = {
     SiteWorksAgain: 'pudo.site_works_again',
     // 2026-12-09 — staff refused a shop's or a hub's name (moderation): the place told why, never who, and asked to choose another.
     SiteNameRefused: 'pudo.site_name_refused',
+    // 2026-12-09 — staff took one vehicle out of service, or put it back in service (w2-fleet 1): its fleet and its driver told why, never who.
+    VehicleOutOfService: 'pudo.vehicle_out_of_service',
+    VehicleBackInService: 'pudo.vehicle_back_in_service',
+    // 2026-12-09 — staff replaced a fleet's sign-in code (w2-fleet 2): its office told, with why and the country's office, never who.
+    FleetCodeRotatedByStaff: 'pudo.fleet_code_rotated_by_staff',
     // Round 40 — staff recorded a shop's trading licence to a new date, or sent back the one it sent with the reason: told to the shop.
     ShopLicenceChecked: 'pudo.shop_licence_checked',
     // Round 39 — a corridor or hub rated for a threat (the risk register): told to whoever works under it.

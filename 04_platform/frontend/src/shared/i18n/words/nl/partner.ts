@@ -44,6 +44,7 @@ export const words: Record<string, string> = {
   "partner.app.office.title": "Je kantoor van SeeBuyGet",
   "partner.app.office.call": "Bel {office}",
   "partner.app.office.write": "Mail {office}",
+  "partner.app.office.website": "Website van {office}",
   "partner.app.office.lede": "Voor alles over de plek van je bedrijf op SeeBuyGet: wie erin zit, het geld, de balies.",
   "partner.app.choose.join": "Meedoen",
   "partner.app.choose.decline": "Nee, bedankt",

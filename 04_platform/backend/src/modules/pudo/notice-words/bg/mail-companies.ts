@@ -37,10 +37,16 @@ export const BG_MAIL_COMPANIES: Record<keyof typeof EN_MAIL_COMPANIES, string> =
   'mail.fleet-code-issued.ledeStaff': 'Служители на SeeBuyGet издадоха нов код за вход за {company} на {when}. Старият код спря да работи в този момент.',
   'mail.fleet-code-issued.ledeManager': 'Един от управителите на Вашия превозвач издаде нов код за вход за {company} на {when}. Старият код спря да работи в този момент.',
   'mail.fleet-code-issued.notHere': 'Кодът не е в този имейл. Всеки, който управлява превозвача, може да го прочете в приложението Fleet: Табло, после Код за вход на превозвача.',
+  'mail.fleet-code-issued.codeLabel': 'Новият ви код на превозвача',
+  'mail.fleet-code-issued.codeNote': 'Още никой от превозвача ви не е влизал, затова кодът е тук. Въведете го в приложението Fleet, после телефонния си номер и ПИН. Никой от SeeBuyGet няма да ви го поиска.',
+  'mail.fleet-code-issued.texted': 'Още никой от превозвача ви не е влизал, затова новият код е изпратен с SMS на телефона на управителя, който е регистрирал превозвача.',
   'mail.fleet-code-issued.nobodyOut': 'Никой не е отписан: управителите продължават да влизат със собствения си телефонен номер и ПИН.',
   'mail.fleet-code-issued.button': 'Отвори {app}',
   'mail.fleet-code-issued.warningTitle': 'Не очаквахте ли това?',
   'mail.fleet-code-issued.warningText': 'Попитайте останалите си управители кой го е издал. Ако никой, издайте сами друг код и сменете ПИН.',
+  'mail.fleet-code-issued.staffWhy': 'Написаха защо: „{reason}“',
+  'mail.fleet-code-issued.warningTextStaff': 'Имате въпроси? Офисът на SeeBuyGet във Вашата страна е по-долу: там могат да Ви кажат повече.',
+  'mail.fleet-code-issued.warningTextStaffNoOffice': 'Имате въпроси? Пишете на SeeBuyGet от помощта в приложението Fleet.',
   'mail.fleet-code-issued.reason': 'Получавате този имейл, защото това е адресът за контакт на превозвач в SeeBuyGet.',
 
   // fleet-code-due

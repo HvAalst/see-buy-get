@@ -35,6 +35,9 @@ import { COLLECTED_AT_SHOP_REASON, THE_COURIER } from './notice-words/system-wor
 import { GeoPoint } from './pudo.types';
 import { loadLink, runLink, type NotificationKind } from './notification.types';
 import type { SiteNameRefusedTold, SiteStopTold } from './site-stop';
+import type { VehicleServiceOrderTold } from './vehicle.service';
+import type { FleetCodeRotatedTold } from './fleet.types';
+import { officeSaid } from './office-said';
 import { at, day, money, noticeOf, number, said } from './notice-words/say';
 import type { Said, SayValue } from './notice-words/say';
 import { slotSaid } from './shelf-slot';
@@ -987,6 +990,11 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     // One tag per fleet, so the later replaces the earlier.
     this.events.subscribe<{ did: string; company: string; reason: string }>(GlosEvent.Pudo.FleetStopped, (e) => this.tellFleetStop(e.payload, true));
     this.events.subscribe<{ did: string; company: string; reason: string }>(GlosEvent.Pudo.FleetWorksAgain, (e) => this.tellFleetStop(e.payload, false));
+    // 2026-12-09 — one vehicle out of service by staff's order, or back in service (w2-fleet 1).
+    this.events.subscribe<VehicleServiceOrderTold>(GlosEvent.Pudo.VehicleOutOfService, (e) => this.tellVehicleOrder(e.payload, true));
+    this.events.subscribe<VehicleServiceOrderTold>(GlosEvent.Pudo.VehicleBackInService, (e) => this.tellVehicleOrder(e.payload, false));
+    // 2026-12-09 — a fleet's sign-in code replaced by staff (w2-fleet 2): its office's bell, with why and the country's office.
+    this.events.subscribe<FleetCodeRotatedTold>(GlosEvent.Pudo.FleetCodeRotatedByStaff, (e) => this.tellFleetCodeRotated(e.payload));
     // 2026-12-09 — a shop or a hub stopped by SeeBuyGet staff, or let work again (S3): the place told at once, with staff's reason, in
     // its own language. Never who did it; nobody else is told why. One tag per place, so the later replaces the earlier.
     this.events.subscribe<SiteStopTold>(GlosEvent.Pudo.SiteStopped, (e) => this.tellSiteStop(e.payload, true));
@@ -2417,6 +2425,35 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     for (const d of this.drivers?.list({ managerDid: p.did }) ?? []) {
       if (d.status === 'ACTIVE') void this.tell(d.did, { kind: 'fleet_stop', ...driver, link: '/?go=home', tag, data });
     }
+  }
+
+  /**
+   * 2026-12-09 — a fleet's sign-in code replaced by SeeBuyGet staff (w2-fleet 2): its office reads that staff did it, why, where the new
+   * code is read (its own Fleet app, never here) and the office of its country to ask — never who of staff, never the code.
+   */
+  private tellFleetCodeRotated(p: FleetCodeRotatedTold): void {
+    if (!p?.did) return;
+    const body = said(p.office ? 'fleetCode.staff.bodyOffice' : 'fleetCode.staff.body', { reason: p.reason, ...(p.office ? { office: officeSaid(p.office) } : {}) });
+    void this.tell(p.did, { kind: 'security', ...noticeOf(said('fleetCode.staff.title'), body), link: '/?go=dash', tag: `fleet-code:${p.did}:${p.at}`, data: { fleetDid: p.did } });
+  }
+
+  /**
+   * 2026-12-09 — one vehicle taken out of service by SeeBuyGet staff, or put back in service (w2-fleet 1): its fleet's office reads
+   * why, on its vehicles; the driver on a shift in it now, and the courier whose own vehicle it is, read why too. Nobody is told who.
+   */
+  private tellVehicleOrder(p: VehicleServiceOrderTold, out: boolean): void {
+    if (!p?.vehicleId) return;
+    const tag = `vehicle-service:${p.vehicleId}`;
+    const data = { vehicleId: p.vehicleId, plate: p.plate, stopped: out };
+    const words = out
+      ? noticeOf(said('vehicleOrder.out.title', { plate: p.plate }), said('vehicleOrder.out.body', { plate: p.plate, reason: p.reason }))
+      : noticeOf(said('vehicleOrder.back.title', { plate: p.plate }), said('vehicleOrder.back.body', { plate: p.plate, reason: p.reason }));
+    if (p.fleetDid) void this.tell(p.fleetDid, { kind: 'vehicle_order', ...words, link: '/?go=vehicles', tag, data });
+    const drivers = new Set<string>();
+    const shift = this.fleet.activeForVehicle(p.vehicleId);
+    if (shift?.driverDid) drivers.add(shift.driverDid);
+    if (p.ownerDriverDid) drivers.add(p.ownerDriverDid);
+    for (const did of drivers) void this.tell(did, { kind: 'vehicle_order', ...words, link: '/?go=home', tag, data });
   }
 
   /**
