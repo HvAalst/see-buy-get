@@ -87,6 +87,11 @@ export class ToteService {
   private readonly ofFilling = this.totes.indexBy('filling', (t) => (t.status === 'filling' ? `${t.locationId}|${t.destinationNodeId ?? ''}` : undefined));
   /** The bags addressed to a place, or to a hub chosen for them: by either. */
   private readonly ofBound = this.totes.indexBy('bound', (t) => [t.destinationNodeId, t.toHubId]);
+  /**
+   * 2026-12-09 — the bags claimed or on the road, by the driver who claimed them and the driver carrying them (the weaknesses of
+   * 12-09, B): what a load at a hub asks of a vehicle's bag places, read without every bag on the network.
+   */
+  private readonly ofDriver = this.totes.indexBy('heldBy', (t) => (t.status === 'claimed' || t.status === 'in_transit' ? [t.claimedBy, t.carriedBy] : undefined));
   /** 2026-12-03 — each bag's tag: the secret in its QR code and the check code under it, never in the bag's record. */
   private readonly stickers = new StickerProofs('pudo-tote-stickers');
 
@@ -135,6 +140,19 @@ export class ToteService {
     const tote = this.totes.get(toteId);
     if (!tote) throw refused('NOT_FOUND', said('refuse.tote.noSuchBag'));
     return tote;
+  }
+
+  /** 2026-12-09 — a bag by its id, or nothing: the one record, where every bag on the network was read to find it (weakness B). */
+  byIdMaybe(toteId: string | undefined): Tote | undefined {
+    return toteId ? this.totes.get(toteId) : undefined;
+  }
+
+  /**
+   * 2026-12-09 — the bags claimed or on the road that name this driver, as claiming or carrying them, in the store's order: what
+   * reading every bag and keeping those gave (weakness B). Each caller keeps its own rule of which of these the driver holds.
+   */
+  heldBy(driverDid: string): Tote[] {
+    return this.ofDriver.of(driverDid);
   }
 
   /**

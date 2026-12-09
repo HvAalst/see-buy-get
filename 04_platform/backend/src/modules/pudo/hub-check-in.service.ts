@@ -5,6 +5,7 @@ import type { BagClosure } from './bag-closure.types';
 import { handOf, type FloorHand } from './hub-floor-shown';
 import type { Tote } from './pudo.types';
 import { refused } from './notice-words/refuse';
+import { ForgetByDay, utcDayOf } from './forget-by-day';
 import { said } from './notice-words/say';
 
 /**
@@ -86,6 +87,9 @@ export class HubCheckInService {
   private readonly checkIns = new PersistentMap<string, BagCheckIn>('pudo-hub-check-ins');
   /** 2026-12-09 — each hub's check-ins, in a list per hub (hub plan part 9): every sort asks its own hub's, not the network's. */
   private readonly atHub = this.checkIns.indexBy('hub', (c) => c.mdpId);
+  /** 2026-12-09 — the closed check-ins by the day they closed (the weaknesses of 12-09, B): let go a day at a time, never by reading all. */
+  private readonly closedOn = this.checkIns.indexBy('closedDay', (c) => utcDayOf(c.closedAt));
+  private readonly letGo = new ForgetByDay<BagCheckIn>(this.closedOn, () => this.checkIns.values(), (c) => this.checkIns.delete(c.checkInId));
 
   /** Opened as the bag is received and emptied: its list as it was closed. */
   open(mdpId: string, tote: Pick<Tote, 'code' | 'toteId'>, parcels: string[], closure: BagClosure | undefined, by: FloorHand, now: number = Date.now(), carriedBy?: string): BagCheckIn {
@@ -174,9 +178,9 @@ export class HubCheckInService {
    * never scanned, or scanned and never listed, that is neither found since nor seen to by its people. The oldest check-in first.
    * `gone` says of a short parcel that the records have it away from this hub since (sent on, declared lost): settled too.
    */
-  loose(mdpId: string, gone: (parcelId: string) => boolean = () => false): CheckInLoose[] {
+  loose(mdpId: string, gone: (parcelId: string) => boolean = () => false, now: number = Date.now()): CheckInLoose[] {
     const out: CheckInLoose[] = [];
-    const closed = this.atHub.of(mdpId).filter((c) => c.mdpId === mdpId && c.closedAt).sort((a, b) => a.closedAt!.localeCompare(b.closedAt!));
+    const closed = this.atHub.of(mdpId).filter((c) => c.mdpId === mdpId && c.closedAt && kept(c, now)).sort((a, b) => a.closedAt!.localeCompare(b.closedAt!));
     for (const c of closed) {
       const settled = settledIn(c);
       for (const parcelId of c.short ?? []) if (!settled.has(parcelId.toUpperCase()) && !gone(parcelId)) out.push({ checkIn: c, parcelId, kind: 'short' });
@@ -192,7 +196,7 @@ export class HubCheckInService {
   seeTo(mdpId: string, checkInId: string, parcelId: string, by: string, now: number = Date.now()): BagCheckIn {
     const c = this.checkIns.get(checkInId);
     const id = parcelId.trim().toUpperCase();
-    const inIt = c && c.mdpId === mdpId && c.closedAt && [...(c.short ?? []), ...c.extra].find((p) => p.toUpperCase() === id);
+    const inIt = c && c.mdpId === mdpId && c.closedAt && kept(c, now) && [...(c.short ?? []), ...c.extra].find((p) => p.toUpperCase() === id);
     if (!c || !inIt) throw refused('NOT_FOUND', said('refuse.mdp.attentionNotFound', { parcelId }), { parcelId });
     if (settledIn(c).has(id)) return c;
     c.seenTo = [...(c.seenTo ?? []), { parcelId: inIt, by: by.trim() || '—', at: new Date(now).toISOString() }];
@@ -204,7 +208,7 @@ export class HubCheckInService {
   private foundAgain(mdpId: string, parcelId: string, now: number): void {
     const id = parcelId.toUpperCase();
     for (const c of this.atHub.of(mdpId)) {
-      if (c.mdpId !== mdpId || !c.closedAt) continue;
+      if (c.mdpId !== mdpId || !c.closedAt || !kept(c, now)) continue;
       const inIt = [...(c.short ?? []), ...c.extra].find((p) => p.toUpperCase() === id);
       if (!inIt || settledIn(c).has(id)) continue;
       c.found = [...(c.found ?? []), { parcelId: inIt, at: new Date(now).toISOString() }];
@@ -221,11 +225,15 @@ export class HubCheckInService {
     if (complete) c.complete = true;
   }
 
-  /** Closed check-ins kept for a while, then let go; an open one is never let go. */
+  /** Closed check-ins kept for a while, then let go; an open one is never let go. 2026-12-09 — a day at a time (ForgetByDay). */
   private forgetOld(now: number): void {
-    const before = now - CHECK_IN_KEPT_DAYS * 86_400_000;
-    for (const c of [...this.checkIns.values()]) if (c.closedAt && Date.parse(c.closedAt) < before) this.checkIns.delete(c.checkInId);
+    this.letGo.run(now - CHECK_IN_KEPT_DAYS * 86_400_000, (c) => !kept(c, now));
   }
+}
+
+/** Still kept: open, or closed within CHECK_IN_KEPT_DAYS — read so to the moment, whether or not it has been let go yet (ForgetByDay). */
+function kept(c: BagCheckIn, now: number): boolean {
+  return !(c.closedAt && Date.parse(c.closedAt) < now - CHECK_IN_KEPT_DAYS * 86_400_000);
 }
 
 /** The parcels of a closed check-in found since or seen to, by their number in capitals. */

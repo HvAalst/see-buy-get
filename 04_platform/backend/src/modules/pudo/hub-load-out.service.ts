@@ -8,6 +8,7 @@ import { MdpService } from './mdp.service';
 import { NotificationService } from './notification.service';
 import type { HubLoadingBag, HubLoadingView, HubLoadOutsView, HubLoadOutView, Tote } from './pudo.types';
 import { stickerParts } from './sticker-proof';
+import { ForgetByDay, utcDayOf } from './forget-by-day';
 import { ToteService } from './tote.service';
 import { VehicleManifestService } from './vehicle-manifest.service';
 import type { VehicleManifest } from './vehicle-manifest.types';
@@ -55,6 +56,9 @@ export class HubLoadOutService {
   private readonly loadOutsAt = this.loadOuts.indexBy('hub', (o) => o.mdpId);
   private readonly loadOutsOf = this.loadOuts.indexBy('driver', (o) => o.driverDid);
   private readonly loadingOf = this.loading.indexBy('hub', (l) => l.mdpId);
+  /** 2026-12-09 — the lists by the day they were made (the weaknesses of 12-09, B): let go a day at a time, never by reading all. */
+  private readonly madeOn = this.loadOuts.indexBy('day', (o) => utcDayOf(o.at));
+  private readonly letGo = new ForgetByDay<LoadOut>(this.madeOn, () => this.loadOuts.values(), (o) => this.loadOuts.delete(o.loadOutId));
 
   constructor(
     private readonly mdps: MdpService,
@@ -132,7 +136,7 @@ export class HubLoadOutService {
     });
     const driverDid = bags[0].carriedBy!;
     if (bags.some((b) => b.carriedBy !== driverDid)) throw refused('CONFLICT', said('refuse.mdp.loadOutTwoDrivers'), { field: 'codes' });
-    const listed = new Set(this.loadOutsAt.of(mdpId).filter((o) => o.mdpId === mdpId).flatMap((o) => o.closureIds));
+    const listed = new Set(this.loadOutsAt.of(mdpId).filter((o) => o.mdpId === mdpId && kept(o, now)).flatMap((o) => o.closureIds));
     const closings = bags.map((b) => this.closures.current(b));
     const again = bags.find((b, i) => closings[i] && listed.has(closings[i]!.closureId));
     if (again) throw refused('CONFLICT', said('refuse.mdp.loadOutListedAgain', { code: again.code }), { code: again.code });
@@ -197,7 +201,7 @@ export class HubLoadOutService {
   /** The driver confirms the list is what they took. Theirs only — another's is not found; confirmed once, said the same after. */
   confirm(loadOutId: string, driverDid: string, now: number = Date.now()): HubLoadOutView {
     const o = this.loadOuts.get(loadOutId);
-    if (!o || o.driverDid !== driverDid) throw refused('NOT_FOUND', said('refuse.mdp.loadOutNotFound'));
+    if (!o || o.driverDid !== driverDid || !kept(o, now)) throw refused('NOT_FOUND', said('refuse.mdp.loadOutNotFound'));
     if (!o.confirmedAt) {
       o.confirmedAt = new Date(now).toISOString();
       this.loadOuts.set(o.loadOutId, o);
@@ -213,10 +217,15 @@ export class HubLoadOutService {
     }
   }
 
+  /** Lists past their age let go. 2026-12-09 — a day at a time (ForgetByDay), never by reading every list on the network. */
   private forgetOld(now: number): void {
-    const before = new Date(now - LOAD_OUT_KEPT_DAYS * DAY_MS).toISOString();
-    for (const o of [...this.loadOuts.values()]) if (o.at < before) this.loadOuts.delete(o.loadOutId);
+    this.letGo.run(now - LOAD_OUT_KEPT_DAYS * DAY_MS, (o) => !kept(o, now));
   }
+}
+
+/** Still kept: made within LOAD_OUT_KEPT_DAYS — read so to the moment, whether or not it has been let go yet (ForgetByDay). */
+function kept(o: Pick<LoadOut, 'at'>, now: number): boolean {
+  return !(o.at < new Date(now - LOAD_OUT_KEPT_DAYS * DAY_MS).toISOString());
 }
 
 /** The list as it is read: what was kept, less the closings it was matched by. */

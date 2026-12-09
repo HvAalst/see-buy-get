@@ -50,6 +50,11 @@ describe('the bags kept in lists (hub plan part 9)', () => {
     for (const t of all()) {
       expect(totes.byCodeMaybe(t.code)).toBe(t);
       if (t.grai) expect(totes.byCodeMaybe(t.grai)?.code).toBe(t.code);
+      expect(totes.byIdMaybe(t.toteId)).toBe(t); // 2026-12-09 — by its id (the weaknesses of 12-09, B)
+    }
+    // 2026-12-09 — the bags claimed or on the road, per driver claiming or carrying them (the weaknesses of 12-09, B).
+    for (const d of ['did:driver:1', 'did:driver:2', 'did:driver:none']) {
+      expect(totes.heldBy(d).map((t) => t.code)).toEqual(all().filter((t) => (t.status === 'claimed' || t.status === 'in_transit') && (t.claimedBy === d || t.carriedBy === d)).map((t) => t.code));
     }
   };
 
@@ -77,6 +82,11 @@ describe('the bags kept in lists (hub plan part 9)', () => {
     totes.load(a.code, 'BADGE-1', 'did:driver:1');
     totes.markAvailable(c.code);
     totes.load(c.code, 'BADGE-2');
+    // 2026-12-09 — loaded across a hub's counter by a driver's pass, never claimed: carried by them all the same.
+    const d = totes.assign(totes.register(HUB).code, OTHER, 'Hub B');
+    totes.add(d.code, 'P4', 'S');
+    totes.markAvailable(d.code);
+    totes.load(d.code, 'BADGE-4', 'did:driver:2');
     same();
     totes.takeOver(a.code, 'did:driver:2', 'BADGE-3');
     totes.giveGrai(a.toteId, graiOf('6291234', 1, a.code));

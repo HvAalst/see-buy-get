@@ -68,7 +68,7 @@ export class HubAttentionService {
     add(here.filter((p) => p.returnOf && !p.toteId).map((p) => ({ keys: [`p:${p.parcelId}`], row: { kind: 'relabel' as const, act: 'print' as const, parcelId: p.parcelId, oldId: p.returnOf!.parcelId, since: p.returnOf!.at || cameAt(p) } })));
     // Short and extra from check-in (part 4): found once sorted here; else seen to by the hub's people.
     add(
-      (this.checkIns?.loose(mdpId, (id) => this.goneFrom(id, mdpId)) ?? []).map((l) => ({
+      (this.checkIns?.loose(mdpId, (id) => this.goneFrom(id, mdpId), now) ?? []).map((l) => ({
         keys: [`p:${l.parcelId}`],
         row: { kind: l.kind, act: 'seen' as const, parcelId: l.parcelId, bag: l.checkIn.code, checkInId: l.checkIn.checkInId, ...(l.checkIn.closedBy?.place ? { fromPlace: l.checkIn.closedBy.place } : {}), since: l.checkIn.closedAt! },
       })),

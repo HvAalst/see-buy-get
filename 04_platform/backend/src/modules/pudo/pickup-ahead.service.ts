@@ -145,7 +145,7 @@ export class PickupAheadService {
     }
     for (const parcel of this.parcels.list({ status: 'At_PUDO', agentDid })) {
       if (parcel.originAgentDid !== agentDid || parcel.held) continue;
-      const bag = parcel.toteId ? this.totes.list().find((t) => t.toteId === parcel.toteId) : undefined;
+      const bag = this.totes.byIdMaybe(parcel.toteId); // 2026-12-09 — by its id, not every bag read (weakness B)
       if (bag && bag.status !== 'filling') continue; // closed and offered: the bag is the job now
       add(parcel, false);
     }

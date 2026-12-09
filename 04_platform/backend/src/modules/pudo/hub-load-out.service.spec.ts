@@ -1,4 +1,6 @@
-import { HubLoadOutService } from './hub-load-out.service';
+import { HubLoadOutService, LOAD_OUT_KEPT_DAYS } from './hub-load-out.service';
+import type { PersistentMap } from '../../foundation/store/persistent-map';
+import type { HubLoadOutView } from './pudo.types';
 import type { BagClosureService } from './bag-closure.service';
 import type { DriverService } from './driver.service';
 import type { FleetService } from './fleet.service';
@@ -126,6 +128,28 @@ describe('a load-out list (hub plan part 5)', () => {
     svc.loaded('MDP-1', bags.get('B-3') as Tote, NOW);
     expect(svc.of('MDP-1', NOW + 60_000).loading).toHaveLength(1);
     expect(svc.of('MDP-1', NOW + 86_400_000 + 60_000).loading).toEqual([]);
+  });
+
+  it('lets a list go LOAD_OUT_KEPT_DAYS after it was made, a day at a time and never by reading them all again; past its age it is not found (the weaknesses of 12-09, B)', () => {
+    const DAY = 86_400_000;
+    bags.set('B-1', bag('B-1'));
+    bags.set('B-2', bag('B-2'));
+    closings.set('B-1', { closureId: 'c1', kind: 'photo' });
+    closings.set('B-2', { closureId: 'c2', kind: 'photo' });
+    const store = (svc as unknown as { loadOuts: PersistentMap<string, HubLoadOutView> }).loadOuts;
+    const old = svc.finish('MDP-1', ['B-1'], 'Otieno', NOW); // the first let-go after a start reads them all, once
+    const everyRead = jest.spyOn(store, 'values');
+    // A minute past its age, no list finished since: its driver no longer finds it, and its trip is on no list any more.
+    const past = NOW + LOAD_OUT_KEPT_DAYS * DAY + 60_000;
+    expect(() => svc.confirm(old.loadOutId, 'did:driver:juma', past)).toThrow(/No load-out list of yours/);
+    expect(store.has(old.loadOutId)).toBe(true);
+    // Let go on a later day, as a list is finished: only the days come past the age are read.
+    const next = svc.finish('MDP-1', ['B-1', 'B-2'], 'Otieno', NOW + (LOAD_OUT_KEPT_DAYS + 1) * DAY);
+    expect(next.bags.map((b) => b.code)).toEqual(['B-1', 'B-2']);
+    expect(store.has(old.loadOutId)).toBe(false);
+    expect(store.has(next.loadOutId)).toBe(true);
+    expect(everyRead).not.toHaveBeenCalled();
+    everyRead.mockRestore();
   });
 
   it('is read by its hub (the last day, the newest first) and by its driver, and confirmed by that driver alone, once', () => {

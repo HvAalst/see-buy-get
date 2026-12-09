@@ -4051,6 +4051,20 @@ export class ParcelService implements OnApplicationBootstrap {
   }
 
   /**
+   * 2026-12-09 — WHICH BAG IT IS IN, WRITTEN IN THE SAME STEP AS THE BAG (the weaknesses of 12-09, B). A parcel put into a bag, or
+   * taken out of one, had it said on its record only in memory: the store learnt it from the backstop's next round, so a restart
+   * at the wrong moment left the bag listing the parcel and the parcel naming no bag (or the bag it had left). The bag's acts call
+   * this straight after the bag is written. The store has no write across two of its maps (one Postgres transaction per map), so
+   * it is the next write, in the same synchronous step, with nothing answered between the two.
+   */
+  noteBag(parcelId: string, toteId: string | undefined): Parcel {
+    const parcel = this.require(parcelId);
+    parcel.toteId = toteId;
+    this.persist(parcel);
+    return parcel;
+  }
+
+  /**
    * MDP transit transition (At_MDP / On_Bus) driven by the tote-bag flow. Records the scan + the
    * current tote, but leaves wallet/shelf untouched — sorting is a hub operation, not a PUDO charge.
    */

@@ -78,6 +78,8 @@ export class HubArrivalService {
   private readonly arrivals = new PersistentMap<string, HubArrival>('hub-arrivals');
   /** 2026-12-09 — each hub's booked arrivals, in a list per hub (hub plan part 9). */
   private readonly arrivalsAt = this.arrivals.indexBy('hub', (a) => a.mdpId);
+  /** 2026-12-09 — each store's arrivals (the weaknesses of 12-09, B): a store's booking reads its own, not the network's. */
+  private readonly arrivalsOf = this.arrivals.indexBy('store', (a) => a.vendorId);
 
   constructor(
     private readonly mdps: MdpService,
@@ -171,7 +173,7 @@ export class HubArrivalService {
     const hub = this.requireTakingBulk(input.mdpId);
     const ids = [...new Set(input.parcelIds.map((x) => x.trim()).filter(Boolean))];
     if (!ids.length) throw refused('INVALID_INPUT', said('refuse.hubArrival.chooseParcels'), { field: 'parcelIds' });
-    const onOpen = this.openParcelIds();
+    const onOpen = this.openParcelIds(vendorId);
     for (const id of ids) {
       const p = this.storeParcel(vendorId, id);
       if (p.handInMdpId !== hub.mdpId) throw refused('INVALID_INPUT', said('refuse.hubArrival.notBookedHere', { id, hub: hub.name }), { field: 'parcelIds' });
@@ -246,7 +248,7 @@ export class HubArrivalService {
   /** What the store has to book (its parcels for each hub, on no arrival yet), and its arrivals — open first. */
   forStore(vendorId: string, now: number = Date.now()): StoreHubArrivals {
     this.vendors.get(vendorId);
-    const onOpen = this.openParcelIds();
+    const onOpen = this.openParcelIds(vendorId);
     const byHub = new Map<string, HubArrivalParcel[]>();
     for (const p of this.parcels.list({ vendorId })) {
       if (!p.handInMdpId || p.status !== 'Created' || p.paidStatus !== 'ParcelPaid' || onOpen.has(p.parcelId)) continue;
@@ -256,7 +258,7 @@ export class HubArrivalService {
       const bulk = this.bulkOf(mdpId, now, vendorId);
       return { mdpId, hubName: this.hubName(mdpId), ...(bulk ? { bulk } : {}), parcels };
     });
-    const mine = [...this.arrivals.values()].filter((a) => a.vendorId === vendorId && (isOpen(a) || now - Date.parse(doneAt(a)) <= STORE_DONE_SHOWN_MS));
+    const mine = this.arrivalsOf.of(vendorId).filter((a) => a.vendorId === vendorId && (isOpen(a) || now - Date.parse(doneAt(a)) <= STORE_DONE_SHOWN_MS));
     return { waiting, arrivals: this.ordered(mine).map((a) => this.viewOf(a, now, 'store')) };
   }
 
@@ -529,10 +531,13 @@ export class HubArrivalService {
     return undefined;
   }
 
-  /** Every parcel on an arrival not finished or withdrawn: none may be booked twice. */
-  private openParcelIds(): Set<string> {
+  /**
+   * Every parcel on an arrival of this store not finished or withdrawn: none may be booked twice. 2026-12-09 — the store's own
+   * arrivals only (the weaknesses of 12-09, B): a store books only its own parcels, so no other store's arrival holds one of them.
+   */
+  private openParcelIds(vendorId: string): Set<string> {
     const ids = new Set<string>();
-    for (const a of this.arrivals.values()) if (isOpen(a)) for (const id of a.parcelIds) ids.add(id);
+    for (const a of this.arrivalsOf.of(vendorId)) if (a.vendorId === vendorId && isOpen(a)) for (const id of a.parcelIds) ids.add(id);
     return ids;
   }
 

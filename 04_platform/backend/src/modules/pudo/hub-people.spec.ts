@@ -37,6 +37,7 @@ describe('a hub’s people (hub plan part 7)', () => {
       {
         registerPeople: () => undefined,
         list: () => hubs,
+        byDid: (did: string) => hubs.find((h) => h.did === did),
         require: (id: string) => hubs.find((h) => h.mdpId === id),
         levelOf: () => ({ level }),
         clockOfHub: () => 'Africa/Nairobi',

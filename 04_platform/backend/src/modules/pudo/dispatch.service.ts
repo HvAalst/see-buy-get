@@ -3735,7 +3735,8 @@ export class DispatchService {
    * never claimed, and it takes a bag space and its kilos all the same.
    */
   private bagsHeldBy(driverDid: string): Tote[] {
-    return this.totes.list().filter((t) => (t.claimedBy === driverDid && (t.status === 'claimed' || t.status === 'in_transit')) || (t.carriedBy === driverDid && t.status === 'in_transit'));
+    // 2026-12-09 — from the bags kept per driver, not every bag on the network (the weaknesses of 12-09, B): a load at a hub asks it.
+    return this.totes.heldBy(driverDid).filter((t) => (t.claimedBy === driverDid && (t.status === 'claimed' || t.status === 'in_transit')) || (t.carriedBy === driverDid && t.status === 'in_transit'));
   }
 
   /** The bags a driver holds — claimed for them, or on their vehicle — for a breakdown to say what is aboard and move it. */

@@ -137,7 +137,7 @@ export class ShopStaffService {
 
   /** 2026-12-08 — how many people a hub may add at its level now (hub plan part 7, D7). */
   mostPeopleAt(hubDid: string): number {
-    const hub = this.mdps.list().find((m) => m.did === hubDid);
+    const hub = this.mdps.byDid(hubDid); // 2026-12-09 — by its account, not every hub read (weakness B)
     return HUB_MOST_PEOPLE[hub ? this.mdps.levelOf(hub.mdpId).level : 'thin'];
   }
 
@@ -248,7 +248,7 @@ export class ShopStaffService {
     const a = (answer ?? {}) as { bay?: unknown; tote?: { destinationNodeId?: unknown } };
     if (handler === 'sortParcel') return typeof a.bay === 'string' && a.bay ? a.bay : undefined;
     if (handler !== 'loadBag' || typeof a.tote?.destinationNodeId !== 'string') return undefined;
-    const hub = this.mdps.list().find((m) => m.did === hubDid);
+    const hub = this.mdps.byDid(hubDid); // 2026-12-09 — asked at every counted act: by its account (weakness B)
     return hub ? this.mdps.bayOf(hub, a.tote.destinationNodeId) : undefined;
   }
 
@@ -321,7 +321,7 @@ export class ShopStaffService {
   /** The place's name — a shop's, or a hub's — and, asked to, refusing a place that is not there. */
   private placeName(did: string, kind?: 'hub', strict = false): string {
     if (kind === 'hub') {
-      const hub = this.mdps.list().find((m) => m.did === did);
+      const hub = this.mdps.byDid(did); // 2026-12-09 — by its account (weakness B)
       if (!hub && strict) throw refused('NOT_FOUND', said('refuse.shopStaff.noSuchHub'));
       return hub?.name ?? 'A hub';
     }

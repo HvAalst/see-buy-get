@@ -195,6 +195,8 @@ const DWELLS_TRUSTED = 5;
 export class MdpService {
   // Durable: onboarded MDP sort-hubs (a signed-up participant type).
   private readonly mdps = new PersistentMap<string, Mdp>('pudo-mdps');
+  /** 2026-12-09 — each hub by the account it signs in with (the weaknesses of 12-09, B): a hub's people's acts ask it at every count. */
+  private readonly mdpsOfDid = this.mdps.indexBy('did', (m) => m.did);
 
   constructor(
     private readonly agents: AgentService,
@@ -1735,7 +1737,7 @@ export class MdpService {
     this.workingWhereBagIs(tote.locationId);
     const toHub = this.mdps.get(destinationNodeId);
     if (toHub && !this.isApproved(toHub)) throw this.notApproved(toHub);
-    const shop = this.agents.list().find((a) => a.did === tote.locationId);
+    const shop = this.agents.find(tote.locationId); // 2026-12-09 — by its account, not every shop read (weakness B)
     if (shop) this.assertStagingRoom(shop.did);
     return this.totes.assign(code, destinationNodeId, destinationLabel);
   }
@@ -2017,8 +2019,9 @@ export class MdpService {
     }
     // Bagged when it was bagged (round 23): never before the parcel's own last step — it was not here to bag before then.
     const tote = this.totes.add(code, parcelId, parcel.size, this.parcels.stepOf(parcelId, observedAt));
+    // Connect parcel ↔ bag (still where it was) — 2026-12-09 — written now, with the bag: never left to the backstop (weakness B).
+    this.parcels.noteBag(parcelId, tote.toteId);
     if (offPlan && reason) this.routeKeeper!.leave(parcel, bag.destinationNodeId!, by ?? bag.locationId, reason);
-    this.parcels.get(parcelId).toteId = tote.toteId; // connect parcel ↔ bag (still where it was)
     // 2026-11-05 — in a bag now, off the shelf slot it waited on at its shop: the slot is free for the next one.
     this.parcels.leftShelf(parcelId);
     return { tote, fillPct: this.totes.fillPct(tote) };
@@ -2129,8 +2132,9 @@ export class MdpService {
       // Claimed OR carried. Counting claims alone let a driver be handed bag after bag across a counter
       // while the vehicle's capacity read zero — a physical limit that could be exceeded silently.
       // 2026-12-08 — hub plan part 3: a big bag takes the places of the standard bags it holds.
+      // 2026-12-09 — from the bags kept per driver, not every bag on the network (the weaknesses of 12-09, B).
       const held = this.totes
-        .list()
+        .heldBy(fleet.driverDid)
         .filter((t) => (t.claimedBy === fleet.driverDid || t.carriedBy === fleet.driverDid) && (t.status === 'claimed' || t.status === 'in_transit'))
         .reduce((n, t) => n + bagPlacesOf(t.capacityUnits), 0);
       const capacity = toteCapacityOf(fleet.vehicle);
@@ -2330,7 +2334,7 @@ export class MdpService {
       const parcel = this.parcels.get(parcelId);
       // inbound → shelved for its collection code; outbound → the receiver's code goes live
       const put = parcel.direction === 'inbound' ? this.parcels.shelve(parcelId, agentDid) : this.parcels.arrive(parcelId, agentDid);
-      parcel.toteId = undefined;
+      this.parcels.noteBag(parcelId, undefined); // 2026-12-09 — out of its bag, written now: not left to the backstop (weakness B)
       delivered.push(parcelId);
       shelved.push({ parcelId, slot: put.binSlot });
     }
@@ -2458,10 +2462,11 @@ export class MdpService {
       tote = scanned!;
     }
     this.totes.add(tote.code, parcelId, parcel.size);
+    // Bag ↔ parcel; stays At_MDP until the bag is loaded onward — 2026-12-09 — written now, with the bag (weakness B).
+    this.parcels.noteBag(parcelId, tote.toteId);
     // 2026-12-08 — taken out of the bag it came in: counted where that bag is being checked in (hub plan part 4, D4).
     // Sorted by staff standing in: so marked, and left out of the hub's copy (checkInShown).
     this.checkIns?.sorted(mdpId, parcelId, handOf(by, mdp.name), now);
-    parcel.toteId = tote.toteId; // bag ↔ parcel; stays At_MDP until the bag is loaded onward
     // MDP sort labour at the hub's OWN fee (the user, 2026-10-26: "Its own fee"), recharged at cost when this hub's
     // sister is not the one that sold the shipment.
     const hub = this.require(mdpId);
@@ -2504,7 +2509,9 @@ export class MdpService {
       parcel = undefined; // unknown: sortParcel says so, below
     }
     // Sorted already, into a bag still filling here (sorted online after it was kept, or the same parcel scanned twice): that bag.
-    const inBag = parcel?.toteId && parcel.status === 'At_MDP' && parcel.atMdpId === mdpId ? this.totes.list({ locationId: mdpId, status: 'filling' }).find((t) => t.toteId === parcel.toteId) : undefined;
+    // 2026-12-09 — its bag by its id, still filling here (the weaknesses of 12-09, B): one record, not every bag at the hub.
+    const was = parcel?.toteId && parcel.status === 'At_MDP' && parcel.atMdpId === mdpId ? this.totes.byIdMaybe(parcel.toteId) : undefined;
+    const inBag = was && was.locationId === mdpId && was.status === 'filling' ? was : undefined;
     if (inBag) {
       const hub = this.require(mdpId);
       const bay = this.bayOf(hub, inBag.destinationNodeId);
@@ -2608,7 +2615,7 @@ export class MdpService {
 
   /** 2026-11-09 — a hub's own counter fills no bags: its parcels cross to the hub's floor by hand, and are sorted there. */
   private refuseCounterBag(agentDid: string): void {
-    const counter = this.agents.list().find((a) => a.did === agentDid);
+    const counter = this.agents.find(agentDid); // 2026-12-09 — by its account, not every shop read (weakness B)
     if (counter?.hubCounterOf) throw refused('INVALID_STATE', said('refuse.mdp.hubCounter', { shop: counter.shopName }));
   }
 
@@ -2616,6 +2623,11 @@ export class MdpService {
   /** A hub by its id, or nothing (where a caller only asks whether a place is a hub). */
   find(mdpId: string): Mdp | undefined {
     return this.mdps.get(mdpId);
+  }
+
+  /** 2026-12-09 — a hub by the account it signs in with, or nothing: the first in the store's order, as reading every hub found it. */
+  byDid(did: string | undefined): Mdp | undefined {
+    return this.mdpsOfDid.one(did);
   }
 
   /** 2026-11-11 — down now: said so, and not past the time it was said to open again. */
@@ -2890,11 +2902,12 @@ export class MdpService {
   nextHop(mdp: Mdp, destZone: string, destAgentDid: string, now: number = Date.now()): NextHop {
     // 2026-11-09 — a net of hubs: a hub that serves the destination shop's zone hands it to the shop; any other hub sends it
     // to the nearest of that zone's hubs with room. The area name typed at sign-up only where no catchment answers.
-    const shop = destAgentDid ? this.agents.list().find((a) => a.did === destAgentDid) : undefined;
+    // 2026-12-09 — the shop and the hub serving it by their keys, not every shop and hub read at each sort (weakness B).
+    const shop = destAgentDid ? this.agents.find(destAgentDid) : undefined;
     const country = shop ? this.agents.countryOf(shop) : undefined;
     if (shop && country && this.catchments?.serves(mdp.mdpId, country, shop.location, now)) return { type: 'pudo', id: shop.did, label: shop.shopName, zone: destZone };
     const servedBy = shop && country && this.catchments ? this.catchments.hubForPoint(country, shop.location, now) : undefined;
-    const byZone = servedBy ? this.list().find((m) => m.mdpId === servedBy) : undefined;
+    const byZone = servedBy ? this.mdps.get(servedBy) : undefined;
     if (byZone) return this.towards(mdp, byZone, destZone, now);
     if (mdp.zones.includes(destZone)) {
       const dest = this.agents.get(destAgentDid);

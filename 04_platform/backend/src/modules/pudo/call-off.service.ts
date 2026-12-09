@@ -129,7 +129,7 @@ export class CallOffService implements OnModuleInit {
     if ('why' in way) throw refused('INVALID_STATE', way.whySaid);
     if (way.kind === 'pick') throw refused('FIELD_REQUIRED', said('refuse.callOff.itWasNotHandedIn'), { field: 'backTo' });
     // Sorted already: in a bag still at the hub (one on the road would have taken the parcel with it). It comes out of it.
-    const bag = p.toteId ? this.totes.list().find((t) => t.toteId === p.toteId) : undefined;
+    const bag = this.totes.byIdMaybe(p.toteId); // 2026-12-09 — by its id, not every bag read (weakness B)
     if (bag?.status === 'in_transit') throw refused('INVALID_STATE', said('refuse.callOff.itsBagHasLeftThe'));
     if (way.kind === 'door') return this.toDoor(p, vendorId, way, choice.maxSpend, by, reason, bag, now);
     const { hub, shop, quote, price } = way;
@@ -353,7 +353,7 @@ export class CallOffService implements OnModuleInit {
     if ('why' in way) throw refused('INVALID_STATE', way.whySaid);
     if (way.kind !== 'shop') throw refused('INVALID_STATE', said('refuse.callOff.itCannotBeTurnedRound'));
     // Sorted already: in a bag still at the hub (one on the road would have taken the parcel with it). It comes out of it.
-    const bag = p.toteId ? this.totes.list().find((t) => t.toteId === p.toteId) : undefined;
+    const bag = this.totes.byIdMaybe(p.toteId); // 2026-12-09 — by its id, not every bag read (weakness B)
     if (bag?.status === 'in_transit') throw refused('INVALID_STATE', said('refuse.callOff.itsBagHasLeftThe2'));
     const { hub, shop, quote, price } = way;
     const { back } = this.parcels.turnRoundForSender(parcelId, { quote, hub: { mdpId: hub.mdpId, name: hub.name, zone: this.routing.hubEnd(hub.mdpId).zone }, toAgentDid: shop.did, by, reason }, now);

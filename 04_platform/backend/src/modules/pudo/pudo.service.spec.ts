@@ -34,7 +34,7 @@ import { FREIGHT_REPORT_ONLY_NOTE } from './dispatch.service';
 import { DAMAGE_REPORT_STATEMENT } from './damage-report.types';
 import { canonicalJson } from './note-archive.types';
 import { LINK_DAYS, LINK_MAX_LIVE, LINK_MAX_OPENS } from './document-link.service';
-import { MemoryShelf, archiveShelvesForTests } from '../../foundation/store/persistent-map';
+import { MemoryShelf, PersistentMap, archiveShelvesForTests } from '../../foundation/store/persistent-map';
 import { paysItself, REPORT_ONLY_NOTE, ParcelService, parcelDoneAt, birthplaceOf, custodianOf, custodyAt, dueOf, labelDate, operationalParcelView, ownershipOf, planVsActual } from './parcel.service';
 import { BagOfferService, dayInCountry } from './bag-offer.service';
 import { ShopChoiceService } from './shop-choice.service';
@@ -150,7 +150,7 @@ import { SandboxFundingRail } from '../../foundation/funding/sandbox-funding-rai
 import { FUNDING_RAIL } from '../../foundation/funding/funding.types';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { TAKEOVER_NEAR_KM, VehicleBreakdownService, type VehicleBrokeDown } from './vehicle-breakdown.service';
-import type { GeoPoint, Parcel } from './pudo.types';
+import type { GeoPoint, Parcel, Tote } from './pudo.types';
 import { WeightCheckService } from './weight-check.service';
 import { contentPhotos, evidencePhotos } from '../../../test/content-photo';
 import { sayEnglish, type Said } from './notice-words/say';
@@ -15750,6 +15750,104 @@ describe('PUDO Light', () => {
         // Sorted and still at the hub: its label can be printed again, should the first one tear.
         expect(() => parcels.hubLabel(hub.mdpId, backId)).not.toThrow();
         expect(books.balances(KE())).toEqual({ balanced: true, drift: 0 });
+      });
+
+      /**
+       * 2026-12-09 — WHICH BAG A PARCEL IS IN, WRITTEN WITH THE BAG (the weaknesses of 12-09, B). The store keeps each record as it
+       * was last set(); what is changed in place reaches it only on the backstop's round (PersistentMap), so a restart before that
+       * round lost which bag a parcel was in. Here the store is read as the server writes it — each record's text at its last set(),
+       * as a Postgres row is — and read back into new maps, as a server starting does: after every act that puts a parcel into a bag
+       * or takes it out, the parcel and the bags say the same thing.
+       */
+      describe('which bag a parcel is in, written with the bag (the weaknesses of 12-09, B)', () => {
+        type Writes = (...args: unknown[]) => unknown;
+        const proto = PersistentMap.prototype as unknown as { set: Writes; setMany: Writes; delete: Writes };
+        const real = { set: proto.set, setMany: proto.setMany, delete: proto.delete };
+        /** The store as written: each map's rows, each record's text as it was set. */
+        let rows: Map<string, Map<string, string>>;
+        const keep = (name: string, key: string, value: unknown) => {
+          let map = rows.get(name);
+          if (!map) rows.set(name, (map = new Map()));
+          map.set(key, JSON.stringify(value));
+        };
+
+        beforeEach(() => {
+          rows = new Map();
+          proto.set = function (this: { name: string }, key: unknown, value: unknown) {
+            const out = real.set.call(this, key, value);
+            keep(this.name, key as string, value);
+            return out;
+          };
+          proto.setMany = function (this: { name: string }, entries: unknown) {
+            const all = [...(entries as Iterable<readonly [string, unknown]>)];
+            const out = real.setMany.call(this, all);
+            for (const [key, value] of all) keep(this.name, key, value);
+            return out;
+          };
+          proto.delete = function (this: { name: string }, key: unknown) {
+            const out = real.delete.call(this, key);
+            rows.get(this.name)?.delete(key as string);
+            return out;
+          };
+        });
+        afterEach(() => Object.assign(proto, real));
+
+        /** A restart: the parcels and the bags read back from the store into new maps — nothing carried over in memory. */
+        const afterRestart = (parcelId: string): { inBag?: string; listedIn: string[] } => {
+          const readBack = <V>(name: string): Map<string, V> => new Map([...(rows.get(name) ?? [])].map(([key, text]) => [key, JSON.parse(text) as V]));
+          const parcelsBack = readBack<Parcel>('pudo-parcels');
+          const bagsBack = readBack<Tote>('pudo-totes');
+          const named = parcelsBack.get(parcelId)?.toteId;
+          return { ...(named ? { inBag: bagsBack.get(named)?.code ?? named } : {}), listedIn: [...bagsBack.values()].filter((t) => t.parcels.includes(parcelId)).map((t) => t.code) };
+        };
+
+        it('filled by hand, loaded, received at a hub, sorted, received at its shop: after a restart at each step the parcel names the bag that lists it', () => {
+          const origin = onboardAgent('BKW Origin', 'NorthTown', 50);
+          const dest = onboardAgent('BKW Dest', 'SouthTown', 50);
+          // A hub that sorts for nothing: no pay is noted on the parcel at its sort, so nothing else writes the parcel there — only the bag's own write can.
+          const hub = mdps.register({ name: 'BKW Hub', zones: ['SouthTown', 'NorthTown'], location: { lat: -1.25, lng: 36.85 }, pricePerParcel: 0 }, { approvedBy: 'staff' });
+          const vendor = vendors.register({ name: 'BKWStore', ownerPhone: '+254700778' });
+          vendors.topUp(vendor.vendorId, 500);
+          const id = parcels.createInbound({ vendorId: vendor.vendorId, externalOrderId: 'ORD-BKW', originAgentDid: origin.did, destAgentDid: dest.did, buyerMobile: '+254700334', size: 'M', contentPhotoRef: photoOf(vendor.vendorId), shippingPolicy: vendor.shippingPolicy, quote: routing.quoteShipment(origin.did, dest.did, 'M') }).parcel.parcelId;
+          const bag = totes.register(origin.did);
+          totes.assign(bag.code, hub.mdpId, hub.name);
+          parcels.intakeInbound(id, origin.did);
+          expect(afterRestart(id)).toEqual({ listedIn: [] });
+          // Filled by hand at the shop (fillTote): the bag lists it, and the parcel names the bag.
+          mdps.fillTote(bag.code, id, undefined, { reason: 'other', note: 'sent to this hub by the test' });
+          expect(afterRestart(id)).toEqual({ inBag: bag.code, listedIn: [bag.code] });
+          // Onto a vehicle in its bag (loadBag).
+          closeForTest(bag.code);
+          mdps.loadBag(bag.code, 'BUS-BKW');
+          expect(afterRestart(id)).toEqual({ inBag: bag.code, listedIn: [bag.code] });
+          // The bag received and opened at the hub (dropBag): in no bag, and no bag lists it.
+          mdps.dropBag(hub.mdpId, bag.code, receivedAtHub(hub.mdpId));
+          expect(afterRestart(id)).toEqual({ listedIn: [] });
+          // Sorted into a bag for its shop (sortParcel).
+          const sorted = mdps.sortParcel(hub.mdpId, id);
+          expect(afterRestart(id)).toEqual({ inBag: sorted.toteCode, listedIn: [sorted.toteCode] });
+          // Received at its shop (deliverBag): shelved, in no bag.
+          closeForTest(sorted.toteCode);
+          mdps.loadBag(sorted.toteCode, 'BUS-BKW-OUT');
+          expect(afterRestart(id)).toEqual({ inBag: sorted.toteCode, listedIn: [sorted.toteCode] });
+          mdps.deliverBag(dest.did, sorted.toteCode, receivedAt(dest.did));
+          expect(afterRestart(id)).toEqual({ listedIn: [] });
+          expect(parcels.get(id).status).toBe('Ready_For_Pickup');
+        });
+
+        it('sorted with no signal into another bag than the server chose (sortKept): after a restart the parcel names the bag that lists it', () => {
+          const { hub, id } = atHub('BKK');
+          const answer = mdps.sortKept(hub.mdpId, id, { bag: 'BAG-NOSUCH' }, ((s: unknown) => String(s)) as never) as { toteCode: string };
+          expect(answer.toteCode).toMatch(/^BAG-/);
+          expect(afterRestart(id)).toEqual({ inBag: answer.toteCode, listedIn: [answer.toteCode] });
+        });
+
+        it('taken out of its bag at the hub (called off by its store): after a restart it names no bag, and the bag no longer lists it', () => {
+          const { vendor, id, sorted, callOffs } = atHub('BKO', { sort: true });
+          expect(afterRestart(id)).toEqual({ inBag: sorted!.toteCode, listedIn: [sorted!.toteCode] });
+          callOffs.callOff(vendor.vendorId, id, 'BKO Store');
+          expect(afterRestart(id)).toEqual({ listedIn: [] });
+        });
       });
 
       it('refused before anything moves: a store that cannot pay, a parcel not handed in at a shop, a shop not taking parcels, one held', () => {

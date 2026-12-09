@@ -233,7 +233,7 @@ export class TamperService implements OnModuleInit {
     );
     for (const ref of photos) this.media.adopt(ref, ownerDid, link, 'tamper');
     // Set apart: out of a bag that has not left, so the bag can go on without it and nobody loads it by mistake.
-    const bag = p.toteId ? this.totes.list().find((t) => t.toteId === p.toteId) : undefined;
+    const bag = this.totes.byIdMaybe(p.toteId); // 2026-12-09 — by its id, not every bag read (weakness B)
     if (bag && bag.status !== 'in_transit' && bag.parcels.includes(p.parcelId)) this.totes.takeOut(bag.code, p.parcelId, p.size);
     this.parcels.hold(p.parcelId, holdOf(e), e.by.name);
     this.told(e, undefined, now, p);

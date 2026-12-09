@@ -142,7 +142,7 @@ export class PersonDoorService implements OnModuleInit {
     if (!Number.isFinite(most) || most < 1) throw refused('FIELD_REQUIRED', said('refuse.personDoor.sayTheMostYouAllow'), { field: 'maxSpend' });
     const phone = String(input.phone ?? '').trim();
     if (!isPlausiblePhone(phone)) throw refused('PHONE_INVALID', said('refuse.personDoor.enterTheNumberYouPay'), { field: 'phone' });
-    const bag = p.toteId ? this.totes.list().find((t) => t.toteId === p.toteId) : undefined;
+    const bag = this.totes.byIdMaybe(p.toteId); // 2026-12-09 — by its id, not every bag read (weakness B)
     if (bag?.status === 'in_transit') throw refused('INVALID_STATE', said('refuse.personDoor.itsBagHasLeftThe'));
     const { entityId, currency } = this.sellerOf(hub.mdpId);
     const until = now + DOOR_PAY_WINDOW_MIN * 60_000;

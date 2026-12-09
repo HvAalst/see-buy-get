@@ -1,5 +1,6 @@
-import { CHECK_IN_EXTRA_MOST, HubCheckInService } from './hub-check-in.service';
+import { CHECK_IN_EXTRA_MOST, CHECK_IN_KEPT_DAYS, HubCheckInService, type BagCheckIn } from './hub-check-in.service';
 import type { BagClosure } from './bag-closure.types';
+import type { PersistentMap } from '../../foundation/store/persistent-map';
 
 const closure = { closureId: 'c1', toteId: 't1', code: 'BAG-1', kind: 'seal', number: 'S-123', photoRef: 'p', parcels: ['P1', 'P2', 'P3'], closedAt: '2026-12-08T08:00:00Z', closedBy: { did: 'did:shop:1', name: 'Amina', place: 'Duka One' }, hash: 'h' } as BagClosure;
 
@@ -77,6 +78,34 @@ describe('a bag checked in parcel by parcel (hub plan part 4, D4)', () => {
     expect(() => svc.scan('MDP-1', b.code, 'X-ONE-MORE', 'Otieno')).toThrow();
     // A listed parcel still counts.
     expect(svc.scan('MDP-1', b.code, 'P1', 'Otieno').found).toBe('listed');
+  });
+
+  it('lets a check-in go CHECK_IN_KEPT_DAYS after it closed, a day at a time and never by reading them all again — never an open one; past its age it is read as gone at once (the weaknesses of 12-09, B)', () => {
+    const DAY = 86_400_000;
+    const T0 = Date.parse('2026-10-01T10:00:00Z');
+    const store = (svc as unknown as { checkIns: PersistentMap<string, BagCheckIn> }).checkIns;
+    const old = bag();
+    svc.open('MDP-1', old, ['P1'], closure, 'Otieno', T0); // the first let-go after a start reads them all, once
+    const oldC = svc.close('MDP-1', old.code, 'Otieno', T0);
+    const young = bag();
+    svc.open('MDP-1', young, ['P2'], closure, 'Otieno', T0 + 5 * DAY);
+    const youngC = svc.close('MDP-1', young.code, 'Otieno', T0 + 5 * DAY);
+    const open = bag();
+    svc.open('MDP-1', open, ['P3'], closure, 'Otieno', T0);
+    const everyRead = jest.spyOn(store, 'values');
+    // A minute past its age, no bag opened since: read as gone already — off the hub's list, nothing there to see to.
+    const past = T0 + CHECK_IN_KEPT_DAYS * DAY + 60_000;
+    expect(svc.loose('MDP-1', undefined, past).map((l) => l.checkIn.checkInId)).toEqual([youngC.checkInId]);
+    expect(() => svc.seeTo('MDP-1', oldC.checkInId, 'P1', 'Wanjiru', past)).toThrow();
+    expect(svc.sorted('MDP-1', 'P1', 'Wanjiru', past)).toBeUndefined();
+    expect(store.get(oldC.checkInId)?.found).toBeUndefined();
+    // Let go on a later day, as a bag is opened: only the days come past the age are read.
+    svc.open('MDP-1', bag(), ['P4'], closure, 'Otieno', T0 + (CHECK_IN_KEPT_DAYS + 1) * DAY);
+    expect(store.has(oldC.checkInId)).toBe(false);
+    expect(store.has(youngC.checkInId)).toBe(true);
+    expect(svc.openFor('MDP-1', open.code).listed).toEqual(['P3']);
+    expect(everyRead).not.toHaveBeenCalled();
+    everyRead.mockRestore();
   });
 
   it('refuses a bag with no open check-in at this hub', () => {
