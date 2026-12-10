@@ -1,9 +1,7 @@
 import { createHash } from 'crypto';
 import { Injectable, Optional } from '@nestjs/common';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
-import { qrSvgGroup } from '../../foundation/label/qr';
 import { LedgerService } from '../../foundation/ledger/ledger.service';
-import { appUrl } from '../../foundation/mail/mail.templates';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { ruleAsked, ruleState } from '../../foundation/national-rules/national-rules';
 import { MANIFEST_RULE_OF, manifestPairBetween } from './border-manifest.types';
@@ -21,6 +19,7 @@ import {
   type ManifestVersionRow,
 } from './border-manifest.types';
 import { CommercialInvoiceService } from './commercial-invoice.service';
+import { COPY_CHECK_CAPTION, copyCheckLink, copyCheckQr, fingerprintInFours } from './copy-check';
 import type { Freight } from './dispatch.types';
 import { canonicalJson, type ProofAnswer } from './note-archive.types';
 import { countryName as countryShown, listOf, said, sayEnglish, type Said } from './notice-words/say';
@@ -303,8 +302,9 @@ const L = (en: string, am: string) => `${esc(en)}<span class="am" lang="am">${es
 const money = (n: number | undefined, currency?: string) => (n === undefined ? '' : `${n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${currency ? ` ${currency}` : ''}`);
 
 export function manifestPage(d: ManifestDocument, fingerprint?: string): string {
-  const check = fingerprint ? `${appUrl('home')}?note=${fingerprint}` : '';
-  const qr = check ? `<svg viewBox="0 0 120 120" width="120" height="120" aria-label="Check this copy">${qrSvgGroup(check, 0, 0, 120)}</svg>` : '';
+  const check = fingerprint ? copyCheckLink(fingerprint) : '';
+  // The check link as a code with its words beneath, so the post and the checkpoints scan rather than type.
+  const qr = fingerprint ? `<div class="checkcode">${copyCheckQr(fingerprint, 120)}<span>${L(COPY_CHECK_CAPTION, 'ይህን ቅጂ ለማረጋገጥ ይቃኙ')}</span></div>` : '';
   const party = (p: ManifestDocument['consignor']) =>
     `<b>${esc(p.name)}</b>${p.address ? `<br>${esc(p.address)}` : ''}<br>${esc(countryName(p.country))}${p.taxNo ? `<br>${esc(p.taxName ?? 'Tax no.')} ${esc(p.taxNo)}` : `<br><span class="gap">${esc(p.taxName ?? 'Tax number')}: not given</span>`}`;
   const row = (label: string, value: string) => `<tr><th>${label}</th><td>${value}</td></tr>`;
@@ -320,7 +320,8 @@ h1{font-size:18px;margin:0}h2{font-size:13px;margin:18px 0 6px;border-bottom:2px
 .am{display:block;font-size:11px;color:#444;font-weight:normal;text-transform:none;letter-spacing:0}
 table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top}th{background:#f2f2f2;width:34%}
 .goods th{width:auto}.n{text-align:right;white-space:nowrap}.gap{color:#b00020}.head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
-.fp{font:11px ui-monospace,monospace;word-break:break-all}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.box{border:1px solid #999;padding:6px}
+.fp{font:11px ui-monospace,monospace;word-break:break-all}.fp4{font:12px ui-monospace,monospace;color:#111;word-spacing:1px}
+.checkcode{display:flex;flex-direction:column;align-items:center;flex:none;width:120px;font-size:11px;font-weight:700;text-align:center;line-height:1.2}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.box{border:1px solid #999;padding:6px}
 footer{margin-top:18px;font-size:11px;color:#444}@media print{body{margin:8mm}}
 </style></head><body>
 <div class="head"><div><h1>${L('Border manifest — commercial consignment', 'የድንበር ጭነት ዝርዝር — የንግድ ጭነት')}</h1>
@@ -345,7 +346,7 @@ ${d.seals.length ? `<ul>${d.seals.map((s) => `<li>${esc(s)}</li>`).join('')}</ul
 <h2>${L('6. Where it has been', '6. ያለፈባቸው ቦታዎች')}</h2>
 ${d.events.length ? `<table>${d.events.map((x) => row(esc(x.at.slice(0, 16).replace('T', ' ')), esc(x.words))).join('')}</table>` : '<p>Not yet taken over.</p>'}
 
-<footer>Issued by the SeeBuyGet network from its records of this load and the sender’s own commercial invoice. This is the carrier’s transport document: the customs declarations are the declarant’s own, lodged in each country’s system, and their numbers are given above.${fingerprint ? `<br><span class="fp">${esc(fingerprint)}</span><br>Check this copy: ${esc(check)}` : '<br>A preview: frozen and fingerprinted when the goods are taken over.'}</footer>
+<footer>Issued by the SeeBuyGet network from its records of this load and the sender’s own commercial invoice. This is the carrier’s transport document: the customs declarations are the declarant’s own, lodged in each country’s system, and their numbers are given above.${fingerprint ? `<br><span class="fp4">${esc(fingerprintInFours(fingerprint))}</span><br>Check this copy: <span class="fp">${esc(check)}</span>` : '<br>A preview: frozen and fingerprinted when the goods are taken over.'}</footer>
 </body></html>`;
 }
 

@@ -11,8 +11,11 @@ export interface DocumentLinkPageProps {
   look: (key: string) => Promise<LinkAnswer>;
   /** Take the file. Null when it could not be taken — and then the link is asked about again. */
   take: (key: string) => Promise<Blob | null>;
-  /** Go and check a copy somebody already holds. */
-  onVerify: () => void;
+  /**
+   * Go and check a copy. 2026-12-10 — with the fingerprint of the copy this link opens on, where the server said it, so
+   * the answer shows at once with nothing typed.
+   */
+  onVerify: (sha256?: string) => void;
 }
 
 /**
@@ -44,6 +47,7 @@ export function DocumentLinkPage({ linkKey, look, take, onVerify }: DocumentLink
 
   const says = answer ? linkSays(answer, t) : null;
   const number = answer && 'view' in answer ? answer.view.number : undefined;
+  const sha256 = answer && 'view' in answer ? answer.view.sha256 : undefined;
 
   const takeIt = async () => {
     setBusy(true);
@@ -95,9 +99,10 @@ export function DocumentLinkPage({ linkKey, look, take, onVerify }: DocumentLink
               {t('doclink.again')}
             </Button>
           ) : null}
+          {/* 2026-12-10 — with the fingerprint of the copy this link opens on, the check answers about THIS copy at once. */}
           {says.canVerify ? (
-            <Button variant="outline" onClick={onVerify}>
-              {t('doclink.verify')}
+            <Button variant="outline" onClick={() => onVerify(sha256)}>
+              {t(sha256 ? 'doclink.verifyThis' : 'doclink.verify')}
             </Button>
           ) : null}
           <p class="hint">{t('doclink.own')}</p>

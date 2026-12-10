@@ -1,4 +1,6 @@
+import { readQrSvg } from '../../../test/qr-read';
 import type { Entity } from '../../foundation/entity/entity.types';
+import { appUrl } from '../../foundation/mail/mail.templates';
 import { BorderManifestService, manifestFingerprint, type ManifestCarrier, type ManifestFacts } from './border-manifest.service';
 import { CommercialInvoiceService, type InvoiceInput } from './commercial-invoice.service';
 import type { Freight } from './dispatch.types';
@@ -110,6 +112,11 @@ describe('the border manifest at Moyale (2026-11-10)', () => {
     const html = manifests.htmlFor(v.doc, v.fingerprint);
     for (const s of ['Border manifest — commercial consignment', 'የድንበር ጭነት ዝርዝር', 'Moyale One-Stop Border Post', 'KRA PIN P051234567X', 'TIN 0012345678', '09023000', 'Kenyan export entry (iCMS)', 'COMESA Yellow Card', 'AK1234567', `?note=${v.fingerprint}`, 'the customs declarations are the declarant’s own']) expect(html).toContain(s);
     expect(html).toContain('<svg viewBox="0 0 120 120"');
+    // 2026-12-10 — the code reads as the check link, with its words beneath in both languages, and the
+    // fingerprint is printed in groups of four for comparing by eye.
+    expect(readQrSvg(html, 'Scan to check this copy')).toBe(`${appUrl('home')}?note=${v.fingerprint}`);
+    expect(html).toContain('Scan to check this copy<span class="am" lang="am">');
+    expect(html).toContain(v.fingerprint.match(/.{4}/g)!.join(' '));
     expect(html).toContain('Not given yet'); // the import declaration, before the post
     // 2026-11-11 — a Kenyan vehicle's KRA customs licence, printed where its fleet gave one; never asked for at pickup (L43).
     expect(html).not.toContain('KRA customs licence');

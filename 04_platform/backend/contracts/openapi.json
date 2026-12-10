@@ -113780,6 +113780,10 @@
             "type": "string",
             "description": "Until when the document itself is kept: after that nobody can be given another copy."
           },
+          "sha256": {
+            "type": "string",
+            "description": "2026-12-10 — the fingerprint of the newest copy, the one the file opens on and prints at its foot:\n\"Check this copy\" answers it at once, with nothing typed. Only while the link opens it, like the number."
+          },
           "expiresAt": {
             "type": "string",
             "description": "When it stops, or stopped."

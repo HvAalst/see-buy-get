@@ -34,6 +34,8 @@ describe('a link to a document', () => {
     it('says what a link opens before anything is taken: which note, between where, until when, and that the file is the copy to keep', () => {
       const s = linkSays({ view: ready() }, t);
       expect([s.tone, s.icon, s.title, s.canTake, s.canRetry, s.canVerify]).toEqual(['ok', 'check', 'Consignment note CMR-FRT-010', true, false, false]);
+      // 2026-12-10 — where the server says the fingerprint of the copy it opens on, that copy can be checked at once.
+      expect(linkSays({ view: ready({ sha256: 'a'.repeat(64) }) }, t).canVerify).toBe(true);
       expect(s.lines).toEqual([
         `From Mama Sarah Shop to Riverside Corner, delivered ${day('2026-10-07T12:04:00.000Z')}.`,
         'It is one file: the note, every copy of it as it was signed, and its photographs. Once you have the file it needs nothing from us.',

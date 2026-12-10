@@ -10,6 +10,7 @@ import { GlosEvent } from '../../foundation/events/glos-events';
 import { positionWords } from './handover-position';
 import { gsinHumanReadable } from '../../foundation/gs1/gs1';
 import { qrSvgGroup } from '../../foundation/label/qr';
+import { COPY_CHECK_CAPTION, copyCheckLink, copyCheckQr, fingerprintInFours } from './copy-check';
 import { MailService } from '../../foundation/mail/mail.service';
 import { appUrl, helpUrl } from '../../foundation/mail/mail.templates';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
@@ -630,6 +631,7 @@ export class ConsignmentNoteService implements OnModuleInit {
     // Box 24 before delivery: every failed attempt, then the honest gap. After: the confirmation, then the claim.
     const box24missing = n.cancelled ? cancelledLine : n.refused ? n.refused.line : n.attempts.length ? `Not yet delivered — ${n.attempts.length} attempt(s), see box 18` : 'Not yet delivered';
     const claimLines = n.claim ? `<div class="claim"><b>${e(n.claim.line)}</b>${n.claim.decision ? `<br>${e(n.claim.decision)}` : '<br><span class="empty">Not yet decided</span>'}</div>` : '';
+    const sha = noteFingerprint(n);
     const qr = n.trackingUrl ? `<svg viewBox="0 0 120 120" width="120" height="120" aria-label="Tracking code">${qrSvgGroup(n.trackingUrl, 0, 0, 120)}</svg>` : '';
     const g = n.goods;
     // The driver and the vehicle belong to whoever carried it: under box 17 when that is a successive carrier.
@@ -662,6 +664,12 @@ export class ConsignmentNoteService implements OnModuleInit {
   /* The fingerprint of this exact copy. Four parties holding four printed sheets can compare one line
      and know whether they are holding the same document — which is the thing paper did by being paper. */
   .fp { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8px; color: #777; word-break: break-all; }
+  /* The same fingerprint, scannable: the code carries the whole check link, so nobody types 64 characters.
+     Beside it the fingerprint in groups of four, for comparing two sheets by eye. */
+  .check { display: flex; gap: 8px; align-items: flex-start; flex: 0 0 310px; }
+  .check__code { display: flex; flex-direction: column; align-items: center; flex: none; width: 100px; font-size: 9px; font-weight: 700; color: #111; text-align: center; line-height: 1.2; }
+  .fp4 { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9px; color: #222; word-spacing: 1px; }
+  @media (max-width: 560px) { footer { flex-direction: column; } .check { flex-basis: auto; } }
   .status { display: inline-block; padding: 1px 8px; border: 1px solid #111; border-radius: 10px; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; }
   /* On paper only: which original this sheet is, and a line for a signature by hand. */
   .paper { display: none; }
@@ -698,7 +706,7 @@ export class ConsignmentNoteService implements OnModuleInit {
   ${box(23, 'Signature and stamp of the carrier', conf(n.confirmations.carrier, n.cancelled ? 'Never taken over — the load was cancelled' : 'Not yet taken over') + HAND)}
   ${box(24, 'Goods received — signature and stamp of the consignee', (n.confirmations.consignee ? conf(n.confirmations.consignee, '') + (n.refused ? `<div class="claim"><b>${e(n.refused.line)}</b></div>` : '') : `<span class="empty">${box24missing}</span>`) + claimLines + HAND, 'wide')}
 </div>
-<footer><span>Issued by the SeeBuyGet network from its records of this load. Every box is filled from a recorded act; a box that says it is not recorded is not recorded.<br>${e(electronicLine(n))}<br>How this electronic note is made out, kept intact, read, confirmed at delivery, added to and replaced by paper: ${e(helpUrl('electronic-note'))}<br>Box numbers as on the classic CMR form; the IRU’s 2007 model numbers them differently.<br>${e(retentionWords(retentionFor({ finishedAt: n.delivery.at, hasClaim: Boolean(n.claim) })))}</span><span>${e(n.number)}<br><span class="fp">${e(noteFingerprint(n))}</span><br><span class="fp">Check this copy: ${e(`${appUrl('home')}?note=${noteFingerprint(n)}`)}</span></span></footer>
+<footer><span>Issued by the SeeBuyGet network from its records of this load. Every box is filled from a recorded act; a box that says it is not recorded is not recorded.<br>${e(electronicLine(n))}<br>How this electronic note is made out, kept intact, read, confirmed at delivery, added to and replaced by paper: ${e(helpUrl('electronic-note'))}<br>Box numbers as on the classic CMR form; the IRU’s 2007 model numbers them differently.<br>${e(retentionWords(retentionFor({ finishedAt: n.delivery.at, hasClaim: Boolean(n.claim) })))}</span><span class="check"><span class="check__code">${copyCheckQr(sha, 100)}${e(COPY_CHECK_CAPTION)}</span><span>${e(n.number)}<br><span class="fp4">${e(fingerprintInFours(sha))}</span><br><span class="fp">Check this copy: ${e(copyCheckLink(sha))}</span></span></span></footer>
 </div></body></html>`;
   }
 }

@@ -136,11 +136,15 @@ describe('a link to a document, in the email', () => {
         deliveredAt: '2026-09-14T12:04:00Z',
         opensLeft: LINK_MAX_OPENS,
         documentUntil: archive.document(docId, asShop).retention.documentUntil,
+        // 2026-12-10 — the newest copy's fingerprint, so "Check this copy" answers at once: the copy the file opens on.
+        sha256: archive.version(docId, 0, asShop).sha256,
       });
       const file = links.fetch(token);
       expect(file.filename).toBe('CMR-FRT-010.zip');
       expect(file.bytes.subarray(0, 2).toString('latin1')).toBe('PK');
       for (const inside of ['README.txt', 'consignment-note.html', 'copies/01-taken_over.html', 'copies/02-delivered.json', 'manifest.json']) expect(file.bytes.includes(Buffer.from(inside))).toBe(true);
+      // The page the file opens on prints that same fingerprint, so the check and the paper agree.
+      expect(file.bytes.includes(Buffer.from(`?note=${archive.version(docId, 0, asShop).sha256}`))).toBe(true);
       // Each copy is ITS OWN moment: the one frozen at taking over does not know who was at the door.
       const takenOver = between(file.bytes, 'copies/01-taken_over.json', 'copies/02-delivered.html');
       // (The manifest's `exportedAt` is the first thing in the file that is about the export and not the note; the

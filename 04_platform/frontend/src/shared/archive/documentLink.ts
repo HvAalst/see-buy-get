@@ -21,6 +21,8 @@ export interface DocumentLinkView {
   deliveredAt?: string;
   opensLeft?: number;
   documentUntil?: string;
+  /** 2026-12-10 — the fingerprint of the copy the file opens on: "Check this copy" checks it at once. */
+  sha256?: string;
 }
 
 export interface DocumentLinkRow {
@@ -79,7 +81,10 @@ export interface LinkSays {
   canTake: boolean;
   /** Asking again may give another answer. */
   canRetry: boolean;
-  /** There is nothing left to open, but a copy somebody holds can still be checked. */
+  /**
+   * There is nothing left to open, but a copy somebody holds can still be checked. 2026-12-10 — or the link opens, and
+   * the server said the fingerprint of the copy it opens on: that copy is checked at once, with nothing typed.
+   */
   canVerify: boolean;
 }
 
@@ -116,7 +121,7 @@ export function linkSays(answer: LinkAnswer, t: Translate): LinkSays {
     ],
     canTake: true,
     canRetry: false,
-    canVerify: false,
+    canVerify: Boolean(v.sha256),
   };
 }
 

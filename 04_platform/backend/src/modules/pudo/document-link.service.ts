@@ -149,6 +149,8 @@ export class DocumentLinkService implements OnModuleInit {
     const state = this.stateOf(link, now);
     if (state !== 'ready') return { state, expiresAt: link.expiresAt };
     const doc = this.archive.documentAsParty(link.docId, link.forDid);
+    // The newest copy is the one the file opens on (note-bundle), so it is the copy "Check this copy" checks.
+    const newest = doc.versions[doc.versions.length - 1];
     return {
       state,
       expiresAt: link.expiresAt,
@@ -158,6 +160,7 @@ export class DocumentLinkService implements OnModuleInit {
       ...(doc.deliveredAt ? { deliveredAt: doc.deliveredAt } : {}),
       opensLeft: LINK_MAX_OPENS - link.opened,
       ...(doc.retention.documentUntil ? { documentUntil: doc.retention.documentUntil } : {}),
+      ...(newest ? { sha256: newest.sha256 } : {}),
     };
   }
 

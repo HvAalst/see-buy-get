@@ -339,6 +339,17 @@ export function useHomeApp() {
     [moveTo],
   );
 
+  /**
+   * 2026-12-10 — "Check this copy" on a shared document's page: the check, with that copy's own fingerprint in it, so the
+   * answer shows at once and nothing is typed. A page that knows no fingerprint opens the check empty, as before.
+   */
+  const checkCopy = useCallback(
+    (sha256?: string) => {
+      moveTo((s) => ({ ...s, screen: 'verify', verifyInitial: sha256, error: null }));
+    },
+    [moveTo],
+  );
+
   /** The same move, coming back: the phone's Back, the top bar's arrow (homeNav.ts). The screen comes in from the left. */
   const goBack = useCallback(
     (screen: Screen) => {
@@ -1031,7 +1042,7 @@ export function useHomeApp() {
     state,
     /** Every address the page was opened at has been read: the screen showing is the first, and moves from here are steps. */
     opened: linksRead,
-    actions: { go, goBack, openStore, openProfile, findAgentsBy, loadAgentCountries, startJoin, setForm, back, revisit, sendCode, phoneConfirmed, confirmCode, advance, submit, restart, loadPoints, loadTruckSubtypes, setMarketQuery, lookUpMarket, setMarketReach, setMarketView, loadSeries, choosePin, uploadFleetPaper, sendDriverPapers, uploadShopPaper, sendShopPapers, signUpAnother, resendPapers, submitFleet },
+    actions: { go, goBack, checkCopy, openStore, openProfile, findAgentsBy, loadAgentCountries, startJoin, setForm, back, revisit, sendCode, phoneConfirmed, confirmCode, advance, submit, restart, loadPoints, loadTruckSubtypes, setMarketQuery, lookUpMarket, setMarketReach, setMarketView, loadSeries, choosePin, uploadFleetPaper, sendDriverPapers, uploadShopPaper, sendShopPapers, signUpAnother, resendPapers, submitFleet },
   };
 }
 

@@ -170,7 +170,7 @@ export function App() {
           />
         ) : null}
         {state.screen === 'document' && state.docKey !== undefined ? (
-          <DocumentLinkPage linkKey={state.docKey} look={lookAtDocumentLink} take={takeDocumentLink} onVerify={() => actions.go('verify')} />
+          <DocumentLinkPage linkKey={state.docKey} look={lookAtDocumentLink} take={takeDocumentLink} onVerify={actions.checkCopy} />
         ) : null}
         {state.screen === 'report' && state.reportKey !== undefined ? <DamageReportLinkPage linkKey={state.reportKey} look={lookAtReportLink} take={takeReportLink} /> : null}
         {state.screen === 'link' && state.linkToken !== undefined ? <YesItIsMeScreen token={state.linkToken} /> : null}

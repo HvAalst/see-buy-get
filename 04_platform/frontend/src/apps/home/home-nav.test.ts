@@ -201,6 +201,21 @@ describe('the front page’s screens, as a phone moves through them', () => {
     expect(page.current.state.screen).toBe('welcome');
     expect(location.search).toBe('');
   });
+
+  it('the code on a printed note opens the check with the whole fingerprint; a shared document checks its own copy, a step Back undoes', async () => {
+    // 2026-12-10 — the owner: typing 64 characters "is 64 rooms for error". The check runs from what arrives (NoteCheck).
+    const sha = '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08';
+    page = await openFrontPage(`/?note=${sha}`);
+    expect([page.current.state.screen, page.current.state.verifyInitial]).toEqual(['verify', sha]);
+    await phone.back();
+    await page.act((p) => p.actions.checkCopy(sha));
+    expect([page.current.state.screen, page.current.state.verifyInitial, phone.at]).toEqual(['verify', sha, 1]);
+    await phone.back();
+    expect(page.current.state.screen).toBe('welcome');
+    // A page that knows no fingerprint opens the check empty, as before.
+    await page.act((p) => p.actions.checkCopy(undefined));
+    expect([page.current.state.screen, page.current.state.verifyInitial]).toEqual(['verify', undefined]);
+  });
 });
 
 /*

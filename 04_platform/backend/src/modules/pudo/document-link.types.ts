@@ -48,6 +48,11 @@ export class DocumentLinkView {
   @ApiPropertyOptional() opensLeft?: number;
   /** Until when the document itself is kept: after that nobody can be given another copy. */
   @ApiPropertyOptional() documentUntil?: string;
+  /**
+   * 2026-12-10 — the fingerprint of the newest copy, the one the file opens on and prints at its foot:
+   * "Check this copy" answers it at once, with nothing typed. Only while the link opens it, like the number.
+   */
+  @ApiPropertyOptional() sha256?: string;
 }
 
 /** A link as the party it was made for sees it on the document: where it went, how it was used, and whether it still opens. */

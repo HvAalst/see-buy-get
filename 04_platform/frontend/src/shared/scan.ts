@@ -13,7 +13,9 @@ import { QR_SCHEME } from './qr';
 import type { MessageKey } from './i18n';
 
 // 2026-11-03 — 'pair': the code a new phone shows, to be linked by a phone the account already uses (account/pairing.ts).
-export type ScanKind = 'parcel' | 'tote' | 'vehicle' | 'badge' | 'collect' | 'track' | 'load' | 'pair';
+// 2026-12-10 — 'note': the code at the foot of a printed consignment note, which carries the check link — a plain
+// address, never `sbg:note:`, so it is wanted here but never read off a scheme (not in KINDS).
+export type ScanKind = 'parcel' | 'tote' | 'vehicle' | 'badge' | 'collect' | 'track' | 'load' | 'pair' | 'note';
 
 const KINDS: readonly ScanKind[] = ['parcel', 'tote', 'vehicle', 'badge', 'collect', 'track', 'load', 'pair'];
 
@@ -91,6 +93,8 @@ export function kindWord(kind: ScanKind | null): MessageKey {
       return 'common.scan.kind.load';
     case 'pair':
       return 'common.scan.kind.pair';
+    case 'note':
+      return 'common.scan.kind.note';
     default:
       return 'common.scan.kind.other';
   }

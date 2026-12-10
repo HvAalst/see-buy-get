@@ -1,5 +1,8 @@
+import { readQrSvg } from '../../../test/qr-read';
 import { EventBus } from '../../foundation/events/event-bus.service';
+import { appUrl } from '../../foundation/mail/mail.templates';
 import { ConsignmentNoteService } from './consignment-note.service';
+import { noteFingerprint } from './note-archive.types';
 import type { Freight } from './dispatch.types';
 
 /**
@@ -365,6 +368,21 @@ describe('the consignment note', () => {
     for (const no of ['>1<', '>2<', '>16<', '>20<', '>24<']) expect(html).toContain(`<span class="no">${no.replace(/[<>]/g, '')}</span>`);
     expect(html).toContain('<svg viewBox="0 0 120 120"');
     expect(html).toContain('T-1234');
+  });
+
+  it('prints a code to scan beside the fingerprint that reads as this copy’s check link, and the fingerprint in groups of four', () => {
+    // The owner, 2026-12-10: typing 64 characters "is 64 rooms for error". The code carries the whole link.
+    freights.fr_1 = base({ trackingKey: 'T-1234' });
+    const note = service.build(freights.fr_1);
+    const sha = noteFingerprint(note);
+    const html = service.htmlFor(note);
+    const link = `${appUrl('home')}?note=${sha}`;
+    const footer = html.slice(html.indexOf('<footer>'));
+    expect(readQrSvg(footer, 'Scan to check this copy')).toBe(link);
+    expect(readQrSvg(html, 'Tracking code')).toContain('T-1234');
+    expect(footer).toContain('Scan to check this copy</span>');
+    expect(footer).toContain(sha.match(/.{4}/g)!.join(' '));
+    expect(footer).toContain(`Check this copy: ${link}`);
   });
   it('names the IMPORTER on a container-s leg, and invents no buyer for it', () => {
     /*

@@ -854,6 +854,7 @@ export const en = {
   'common.scan.kind.track': 'tracking',
   'common.scan.kind.load': 'load label',
   'common.scan.kind.pair': 'new phone',
+  'common.scan.kind.note': 'checking a consignment note',
   'common.scan.kind.other': 'something else',
   'common.scan.wrongKind': 'That code is for: {got}. Scan the code for: {want}.',
   'common.scan.pointAt': 'Point the camera at the code.',
@@ -2029,7 +2030,7 @@ export const en = {
   /* ---------------------------------------------------- verifying a copy ---- */
   'verify.title': 'Check a consignment note',
   'verify.lede':
-    'Somebody has handed you a consignment note. Type the fingerprint printed at the foot of it and we will tell you whether it is the document this network issued, and whether it has been altered since.',
+    'Somebody has handed you a consignment note. Scan the code at the foot of it, or type the fingerprint printed beside the code, and we will tell you whether it is the document this network issued, and whether it has been altered since.',
   'verify.label': 'The fingerprint on the note',
   'verify.placeholder': '64 letters and numbers',
   'verify.notAFingerprint': 'A fingerprint is 64 letters and numbers, printed at the foot of the note. Spaces and capitals do not matter.',
@@ -2039,6 +2040,10 @@ export const en = {
   'verify.failedTitle': 'Could not check it just now',
   'verify.failedDetail': 'Something went wrong reaching us. Try again in a moment — the answer does not change.',
   'verify.inApp': 'Check a note somebody sent you',
+  'verify.scan': 'Scan the code on the note',
+  'verify.pasteHint': 'Or paste the link from the note.',
+  'verify.noCamera': 'There is no camera to use here. Type the fingerprint, or paste the link from the note.',
+  'verify.notACheckCode': 'That code is not the one at the foot of the note. Scan the code beside the fingerprint.',
 
   /* ------------------------------------- a link to a document, from an email ---- */
   'doclink.title': 'A consignment note, sent to you',
@@ -2069,6 +2074,7 @@ export const en = {
   'doclink.askSender': 'If you should have the note, ask whoever sent you the email: it is theirs to give.',
   'doclink.again': 'Try again',
   'doclink.verify': 'Check a copy you hold',
+  'doclink.verifyThis': 'Check this copy',
   'doclink.handed.shared': 'The file has gone where you sent it.',
   'doclink.handed.saved': 'Saved to your downloads as {name}.',
   'doclink.handed.failed': 'The file could not be fetched just now. Try once more.',
