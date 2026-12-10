@@ -30,5 +30,8 @@ export function stopNearest(y: number, middles: readonly number[]): number {
   return best;
 }
 
-/** How long the parcel stays at each stop while the journey plays itself once. */
-export const STOP_MS = 1100;
+/**
+ * How long the parcel stays at each stop while the journey plays itself once: 7 seconds, time to read the stop's box
+ * (the owner, 2026-12-10: "slow down the interactive flip through steps to 7 seconds each"). A tap stops the playing.
+ */
+export const STOP_MS = 7000;
