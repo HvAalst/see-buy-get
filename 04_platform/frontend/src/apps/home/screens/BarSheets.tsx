@@ -9,8 +9,14 @@ import { ALL_PAGE_LOCALES, LANGUAGE_NAME, type PageLocale } from '../sitePaths';
  * 2026-12-10 — THE SHEETS THE PUBLIC TOP BAR OPENS (BarButtons.tsx), fetched on the first tap. The app's own slide-up sheet,
  * as the finder's choosers open: above the keyboard, closed by a tap beside it, by Back and by a pull. Drawn into the page's
  * body, so the top bar that slides away while reading (barAway.ts) never carries it along.
+ *
+ * Round 13: in the public pages' type (public.css .pubsheet), not the working apps' — the sheet is drawn outside the
+ * page's frame, so the frame's look is given to it by name.
  */
-const onBody = (sheet: JSX.Element) => (typeof document === 'undefined' ? sheet : createPortal(sheet, document.body));
+const onBody = (sheet: JSX.Element) => {
+  const dressed = <div class="pubsheet">{sheet}</div>;
+  return typeof document === 'undefined' ? dressed : createPortal(dressed, document.body);
+};
 
 /** The apps this device has signed in to: each its icon and name, each a real address; and a way to sign in to another. */
 export function AppsSheet({ apps, onClose }: { apps: DeviceApp[]; onClose: () => void }) {

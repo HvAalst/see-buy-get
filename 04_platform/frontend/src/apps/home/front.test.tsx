@@ -82,14 +82,20 @@ describe('the front page', () => {
     const stops = [...list.matchAll(/<b>([^<]+)<\/b>/g)].map((m) => m[1]);
     expect(stops).toEqual(['Booked', 'At the shop', 'On the bus', 'At the hub', 'On the shelf', 'Collected']);
     expect(html).toContain(t('front.journey.sub'));
+    // How to move it is said by the journey itself, once it can be moved: the plain list cannot be.
+    expect(html).not.toContain(t('front.journey.tap'));
     expect(html).not.toContain('class="jr');
   });
 
   it('as built, the bar offers the language by its code and "Sign in" — the apps are the browser’s to add', () => {
     const html = page();
     const bar = html.slice(at0(html, 'class="pub__top"'), html.indexOf('</header>'));
-    expect(bar).toMatch(/<button (?=[^>]*class="pub__lang")(?=[^>]*aria-label="Language: English")[^>]*>EN<\/button>/);
-    expect(bar).toMatch(new RegExp(`<a href="/\\?go=signin" class="pub__signin">${t('front.nav.signIn')} →</a>`));
+    // Its name starts with what it shows (round 13: label in name).
+    expect(bar).toMatch(/<button (?=[^>]*class="pub__lang")(?=[^>]*aria-label="EN, Language: English")[^>]*>EN<\/button>/);
+    // "Sign in →" in the box "Apps ›" will fill, the other word unseen in it: the bar does not move when it turns.
+    expect(bar).toMatch(
+      new RegExp(`<a (?=[^>]*href="/\\?go=signin")(?=[^>]*class="pub__signin")[^>]*><span class="pub__twin"><span>${t('front.nav.signIn')} →</span><span (?=[^>]*class="pub__ghost")(?=[^>]*aria-hidden="true")[^>]*>${t('front.nav.apps')} ›</span></span></a>`),
+    );
     expect(bar).not.toContain('pub__apps');
     // Track left the phone's bar (pub__wide is hidden on a phone, public.css): the tracking field leads the page itself.
     expect(bar).toMatch(/<a (?=[^>]*class="pub__wide")(?=[^>]*href="\/#track")[^>]*>/);

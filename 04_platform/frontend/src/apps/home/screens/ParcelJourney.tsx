@@ -11,8 +11,10 @@ import '../journey.css';
  * works, and it says so: one example parcel, invented names in one country, no live data and no position.
  *
  *  - It plays once, the first time it is in view: the parcel goes from stop to stop, the route behind it drawn solid.
- *  - Then it is the visitor's: tap any stop, drag a finger along the route (on the stops' circles, so the page still
- *    scrolls everywhere else), or move with the arrow keys; Home and End go to the ends.
+ *  - Then it is the visitor's: tap any stop, drag a finger along the route (round 13: from anywhere on a stop's row — its
+ *    circle or its name; the page still scrolls from the stop's open card and from around the route), or move with the
+ *    arrow keys; Home and End go to the ends.
+ *  - It says how (round 13): "Tap a stop, or slide along the route" — and where nothing moves, only "Tap a stop".
  *  - Each stop says what the tracking shows there (the time, the photo, the seal, the code — the example lines) and who did
  *    the work there, in words, never figures: the shop, the driver, the hub. That carries "who earns what".
  *  - Where the phone asks for less motion ("Remove animations"), nothing moves and nothing plays: the same stops, a tap to
@@ -85,13 +87,13 @@ export function ParcelJourney() {
     choose(next, true);
   };
 
-  /** A finger on a stop's circle, moved along the route: the stop under it follows. */
+  /** A finger on a stop's row, moved along the route: the stop under it follows. */
   const middles = () => stops.current.map((b) => {
     const r = b?.getBoundingClientRect();
     return r ? r.top + r.height / 2 : 0;
   });
   const onDown = (e: JSX.TargetedPointerEvent<HTMLOListElement>) => {
-    if (!(e.target as Element | null)?.closest?.('.jr__dot')) return;
+    if (!(e.target as Element | null)?.closest?.('.jr__stop')) return;
     dragging.current = true;
     stopPlaying();
     e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -115,6 +117,7 @@ export function ParcelJourney() {
 
   return (
     <div class={`jr${still ? ' jr--still' : ''}`} ref={root}>
+      <p class="jr__how">{t(still ? 'front.journey.tapStill' : 'front.journey.tap')}</p>
       <ol class="jr__route" aria-label={t('front.journey.route')} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
         {JOURNEY_STOPS.map((s, i) => {
           const state = i < at ? 'done' : i === at ? 'now' : 'ahead';

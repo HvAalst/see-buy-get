@@ -16,6 +16,7 @@ import { roleMeta } from './logic';
 import { useHomeApp } from './useHomeApp';
 import { addressInLanguage, useHomeNav } from './homeNav';
 import { useBarAway } from './barAway';
+import { useInstall } from '../../shared/install';
 import '../../shared/screens.css';
 import './home.css';
 import './landing.css';
@@ -31,6 +32,8 @@ export function App() {
   // 2026-12-10 — the phone's Back walks the front page's screens, a sheet first (homeNav.ts); the top bar makes room to read (barAway.ts).
   const nav = useHomeNav(home);
   const barAway = useBarAway(state.screen);
+  // Round 13: whether "Add to home screen" can be offered here at all, before its code is fetched (shared/install.ts).
+  const canInstall = useInstall().offer;
   const sw = useRegisterSW();
   const [needRefresh] = sw.needRefresh;
   // A help page is loaded before it is drawn (main.tsx); reached any other way, it is brought in here, then drawn.
@@ -78,7 +81,9 @@ export function App() {
   // The public site — the front page and the pages written to be quoted — in its own frame and look (public.css).
   const update = needRefresh ? () => void sw.updateServiceWorker(true) : undefined;
   // 2026-12-10 — the way back to "Add to home screen", at the end of the public pages' foot once the page is up.
-  const footEnd = opened ? (
+  // Round 13: and only where it can be installed — a desk browser, or a phone with it on its home screen already, never
+  // fetches the call's code, its pictures or its sheet.
+  const footEnd = opened && canInstall ? (
     <Suspense fallback={null}>
       <InstallAgain />
     </Suspense>
@@ -87,7 +92,7 @@ export function App() {
     return (
       <PublicShell update={update} readAloud={() => welcomeSpoken(t)} barAway={barAway} footEnd={footEnd}>
         {/* 2026-12-10 — "Add to home screen", once the page is up: never in the finished HTML, nor in the first download. */}
-        {opened ? (
+        {opened && canInstall ? (
           <Suspense fallback={null}>
             <HomeInstall />
           </Suspense>

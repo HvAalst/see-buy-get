@@ -6,9 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getLocale, setLocale, t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
 import { JOURNEY_STOPS, STOP_ICON, STOP_MS, stopByKey, stopNearest } from './journeySteps';
-import { AppsOrSignIn, LanguageButton, languageHref } from './screens/BarButtons';
+import { AppsOrSignIn, LanguageButton, fetchBarSheetsWhenIdle, languageHref, leave, loadBarSheets, resetBarSheets } from './screens/BarButtons';
 import { ParcelJourney } from './screens/ParcelJourney';
-import { PAGE_LOCALES } from './sitePaths';
+import { ALL_PAGE_LOCALES, PAGE_LOCALES } from './sitePaths';
 
 /*
  * 2026-12-10 — THE OWNER'S TOP BAR AND MIDDLE, TAPPED THROUGH (the coordinator's round 12; the owner: "The 'Welcome back' and
@@ -34,6 +34,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
   setLocale('en');
+  resetBarSheets();
 });
 
 const body = () => document.body;
@@ -63,13 +64,15 @@ describe('"Apps ›" in the public top bar', () => {
     localStorage.setItem('glos-driver-did', 'd1');
     localStorage.setItem('glos-send-did', 's1');
     await draw(<AppsOrSignIn />);
-    const button = withText(host, 'button.pub__apps', `${t('front.nav.apps')} ›`);
-    expect(button).toBeTruthy();
+    const button = host.querySelector('button.pub__apps');
+    expect(button?.querySelector('.pub__twin > span:first-child')?.textContent).toBe(`${t('front.nav.apps')} ›`);
     expect(host.querySelector('a.pub__signin')).toBeNull();
     expect(button!.getAttribute('aria-expanded')).toBe('false');
     await tap(button);
     const open = await arrived(sheet);
     expect(open.getAttribute('aria-label')).toBe(t('front.apps.title'));
+    // In the public pages' type (round 13): drawn into the body, outside the frame, inside its own dress.
+    expect(open.closest('.pubsheet')?.parentElement).toBe(document.body);
     const rows = [...open.querySelectorAll('a.barsheet__row')].map((a) => [a.getAttribute('href'), a.querySelector('.opthelp__label')?.textContent]);
     expect(rows).toEqual([
       ['/driver/', t('home.landing.back.driver')],
@@ -96,10 +99,11 @@ describe('the language button', () => {
   it('names itself to a screen reader, and opens the five languages, each in its own name, at this page’s address in it', async () => {
     await draw(<LanguageButton way={{ page: '/about/' }} />);
     const button = host.querySelector('button.pub__lang')!;
-    expect([button.textContent, button.getAttribute('aria-label')]).toEqual(['EN', 'Language: English']);
+    expect([button.textContent, button.getAttribute('aria-label')]).toEqual(['EN', 'EN, Language: English']);
     await tap(button);
     const open = await arrived(sheet);
     expect(open.getAttribute('aria-label')).toBe(t('front.foot.language'));
+    expect(open.closest('.pubsheet')?.parentElement).toBe(document.body);
     const rows = [...open.querySelectorAll('a.barsheet__row')].map((a) => [a.querySelector('.opthelp__label')?.textContent, a.getAttribute('href'), a.getAttribute('hreflang'), a.getAttribute('lang'), a.getAttribute('aria-current')]);
     expect(rows).toEqual([
       ['English', '/about/', 'en', 'en', 'true'],
@@ -144,10 +148,157 @@ describe('the language button', () => {
     expect(shell).toContain('<AppsOrSignIn />');
     expect(shell).toMatch(/<a class="pub__wide" href="\/#track">/);
     expect(readFileSync('src/apps/home/app.tsx', 'utf8')).toContain('<LanguageButton way="inPlace" class="topbar__lang" />');
-    // The sheets are fetched on the first tap, never in the first download.
+    // The sheets are fetched after the first paint, never in the first download (check-start, the plant A3).
     const buttons = readFileSync('src/apps/home/screens/BarButtons.tsx', 'utf8');
-    expect(buttons).toMatch(/lazy\(\(\) => import\('\.\/BarSheets'\)/);
+    expect(buttons).toMatch(/=> import\('\.\/BarSheets'\)/);
     expect(buttons).not.toMatch(/^import [^;]*'\.\/BarSheets'/m);
+  });
+
+  // Round 13 — WCAG 2.5.3, label in name: a voice saying "tap EN" finds it.
+  it('its name starts with the code it shows, in every language', async () => {
+    for (const l of ALL_PAGE_LOCALES) {
+      setLocale(l);
+      await draw(<LanguageButton way={{ page: '/' }} />);
+      const button = host.querySelector('button.pub__lang')!;
+      expect(button.textContent, l).toBe(l.toUpperCase());
+      expect(button.getAttribute('aria-label')!.startsWith(`${button.textContent}`), l).toBe(true);
+      expect(button.getAttribute('aria-label')!.length, l).toBeGreaterThan(4);
+    }
+  });
+});
+
+describe('the bar’s sheets on a phone that has lost its signal (round 13)', () => {
+  const offline = () => resetBarSheets(() => Promise.reject(new Error('no signal')));
+
+  it('are fetched while the browser is idle after the first paint, once', async () => {
+    const idle = vi.fn();
+    vi.stubGlobal('requestIdleCallback', idle);
+    const load = vi.fn(() => import('./screens/BarSheets'));
+    resetBarSheets(load);
+    await draw(<LanguageButton way={{ page: '/' }} />);
+    expect(idle).toHaveBeenCalledTimes(1);
+    expect(idle.mock.calls[0][1]).toEqual({ timeout: 4000 });
+    expect(load).not.toHaveBeenCalled();
+    idle.mock.calls[0][0]();
+    expect(load).toHaveBeenCalledTimes(1);
+    // Asked again (the other button, a second page drawn): nothing more is fetched.
+    fetchBarSheetsWhenIdle();
+    await loadBarSheets();
+    expect([idle.mock.calls.length, load.mock.calls.length]).toEqual([1, 1]);
+  });
+
+  it('where the browser has no idle time to give, a little later all the same', async () => {
+    vi.stubGlobal('requestIdleCallback', undefined);
+    vi.useFakeTimers();
+    const load = vi.fn(() => import('./screens/BarSheets'));
+    resetBarSheets(load);
+    fetchBarSheetsWhenIdle();
+    expect(load).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(2000);
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it('the language button shows the plain links instead, each opening this page in its language; a tap beside puts them away', async () => {
+    offline();
+    await draw(<LanguageButton way={{ page: '/about/' }} />);
+    await tap(host.querySelector('button.pub__lang'));
+    const plain = await arrived(() => host.querySelector('.barplain'));
+    expect(sheet()).toBeNull();
+    expect(plain.getAttribute('aria-label')).toBe(t('front.foot.language'));
+    expect([...plain.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('aria-current')])).toEqual([
+      ['English', '/about/', 'true'],
+      ['Kiswahili', '/sw/about/', null],
+      ['Nederlands', '/nl/about/', null],
+      ['አማርኛ', '/am/about/', null],
+      ['Български', '/bg/about/', null],
+    ]);
+    expect(host.querySelector('button.pub__lang')!.getAttribute('aria-expanded')).toBe('true');
+    await act(async () => void (await new Promise((done) => setTimeout(done, 5))));
+    await act(async () => void document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })));
+    expect(host.querySelector('.barplain')).toBeNull();
+  });
+
+  it('on a screen of the app, a plain link changes the language in place, as the sheet does', async () => {
+    offline();
+    history.replaceState(null, '', '/?go=market&where=Nakuru');
+    await draw(<LanguageButton way="inPlace" class="topbar__lang" />);
+    await tap(host.querySelector('button.topbar__lang'));
+    const plain = await arrived(() => host.querySelector('.barplain'));
+    const nl = [...plain.querySelectorAll('a')].find((a) => a.getAttribute('hreflang') === 'nl')!;
+    expect(nl.getAttribute('href')).toBe('/nl/?go=market&where=Nakuru');
+    const clicked = new MouseEvent('click', { bubbles: true, cancelable: true });
+    await act(async () => void nl.dispatchEvent(clicked));
+    expect([clicked.defaultPrevented, getLocale(), host.querySelector('.barplain')]).toEqual([true, 'nl', null]);
+    history.replaceState(null, '', '/');
+  });
+
+  it('"Apps ›" goes to the sign-in page, the way to every app', async () => {
+    offline();
+    const to = vi.spyOn(leave, 'to').mockImplementation(() => undefined);
+    localStorage.setItem('glos-driver-did', 'd1');
+    await draw(<AppsOrSignIn />);
+    await tap(host.querySelector('button.pub__apps'));
+    await act(async () => void (await new Promise((done) => setTimeout(done, 5))));
+    expect(to).toHaveBeenCalledWith('/?go=signin');
+    expect(sheet()).toBeNull();
+    to.mockRestore();
+  });
+
+  it('a fetch that failed is tried again on the next tap, and the sheet opens once the signal is back', async () => {
+    let up = false;
+    resetBarSheets(() => (up ? import('./screens/BarSheets') : Promise.reject(new Error('no signal'))));
+    await draw(<LanguageButton way={{ page: '/' }} />);
+    await tap(host.querySelector('button.pub__lang'));
+    await arrived(() => host.querySelector('.barplain'));
+    await act(async () => void document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+    expect(host.querySelector('.barplain')).toBeNull();
+    up = true;
+    await tap(host.querySelector('button.pub__lang'));
+    expect((await arrived(sheet)).getAttribute('aria-label')).toBe(t('front.foot.language'));
+  });
+});
+
+// Round 13 — what fetched the sheet's code on the front page with no tap: "Add to home screen" was fetched once the page
+// was up on every device, and its code asked whether it could install through AllAppsLink, which carries the apps' launcher
+// and its sheet. Now it asks from where the answer lives, and the call is fetched only where it can be installed.
+describe('the front page fetches nothing for "Add to home screen" where it cannot be installed (round 13)', () => {
+  it('asks whether it can install before fetching the call, and asks without the launcher and its sheet', () => {
+    const app = readFileSync('src/apps/home/app.tsx', 'utf8');
+    expect(app).toContain("import { useInstall } from '../../shared/install';");
+    expect(app).toContain('const canInstall = useInstall().offer;');
+    expect(app).toMatch(/const footEnd = opened && canInstall \? \(\s*<Suspense fallback=\{null\}>\s*<InstallAgain \/>/);
+    expect(app).toMatch(/\{opened && canInstall \? \(\s*<Suspense fallback=\{null\}>\s*<HomeInstall \/>/);
+    const install = readFileSync('src/shared/install.ts', 'utf8');
+    expect(install).toContain("import { isInstalledApp } from './frontDoor';");
+    expect(install).not.toMatch(/from '\.\/ui\//);
+  });
+});
+
+describe('"Sign in →" and "Apps ›" in one box (round 13)', () => {
+  it('each carries the other word unseen, so both boxes are as wide as the wider, and only the one shown is its name', async () => {
+    await draw(<AppsOrSignIn />);
+    const words = (el: Element | null) => [...(el?.querySelectorAll('.pub__twin > span') ?? [])].map((s) => [s.textContent, s.getAttribute('aria-hidden')]);
+    expect(words(host.querySelector('a.pub__signin'))).toEqual([
+      [`${t('front.nav.signIn')} →`, null],
+      [`${t('front.nav.apps')} ›`, 'true'],
+    ]);
+    localStorage.setItem('glos-agent-did', 'x');
+    await act(async () => render(null, host));
+    await draw(<AppsOrSignIn />);
+    expect(words(host.querySelector('button.pub__apps'))).toEqual([
+      [`${t('front.nav.apps')} ›`, null],
+      [`${t('front.nav.signIn')} →`, 'true'],
+    ]);
+    // The same box: the same padding and a frame of the same width, unseen on "Apps ›".
+    const css = readFileSync('src/apps/home/public.css', 'utf8');
+    const rule = (sel: string) => css.slice(css.indexOf(`${sel} {`), css.indexOf('}', css.indexOf(`${sel} {`)));
+    for (const part of ['padding: 0.45rem 0.9rem;', 'min-height: 44px;', 'font-size: 0.95rem;', 'border-radius: 4px;']) {
+      expect(rule('.pub__signin'), part).toContain(part);
+      expect(rule('.pub__apps'), part).toContain(part);
+    }
+    expect(rule('.pub__signin')).toContain('border: 2px solid');
+    expect(rule('.pub__apps')).toContain('border: 2px solid transparent;');
+    expect(rule('.pub__ghost')).toContain('visibility: hidden;');
   });
 });
 
@@ -184,6 +335,50 @@ describe('one parcel’s journey', () => {
     // Told to a screen reader once the visitor moved it.
     expect(host.querySelector('[aria-live="polite"]')!.textContent).toBe(`${t('front.ladder.atHub')}. ${t('front.ladder.atHubBody')} ${t('front.journey.who.atHub')}`);
     expect(host.querySelector('.jr__again')).toBeNull();
+  });
+
+  it('says how to move it: "Tap a stop" alone where nothing moves, never "slide"', async () => {
+    still(true);
+    await draw(<ParcelJourney />);
+    expect(host.querySelector('.jr__how')!.textContent).toBe(t('front.journey.tapStill'));
+    await act(async () => render(null, host));
+    still(false);
+    vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} });
+    await draw(<ParcelJourney />);
+    expect(host.querySelector('.jr__how')!.textContent).toBe(t('front.journey.tap'));
+    // In every language, the still words are not the moving ones.
+    for (const l of ALL_PAGE_LOCALES) {
+      setLocale(l);
+      expect(t('front.journey.tapStill'), l).not.toBe(t('front.journey.tap'));
+      expect(t('front.journey.tap').startsWith(t('front.journey.tapStill').replace(/[.。።]$/u, '')), l).toBe(true);
+    }
+  });
+
+  it('a finger anywhere on a stop’s row drags along the route — on its name as on its circle', async () => {
+    still(true);
+    await draw(<ParcelJourney />);
+    const rows = [...host.querySelectorAll<HTMLButtonElement>('.jr__stop')];
+    rows.forEach((b, i) => (b.getBoundingClientRect = () => ({ top: i * 50, height: 48, bottom: i * 50 + 48, left: 0, right: 300, width: 300, x: 0, y: i * 50, toJSON() {} }) as DOMRect));
+    const route = host.querySelector('.jr__route')!;
+    const at = (type: string, target: Element, y: number) => act(async () => void target.dispatchEvent(new MouseEvent(type, { bubbles: true, clientY: y })));
+    // From the second stop's name, down to the fifth.
+    await at('pointerdown', rows[1].querySelector('.jr__name')!, 74);
+    await at('pointermove', route, 224);
+    expect(current()).toBe('On the shelf');
+    await at('pointerup', route, 224);
+    // Up from the circle, the same.
+    await at('pointerdown', rows[4].querySelector('.jr__dot')!, 224);
+    await at('pointermove', route, 24);
+    expect(current()).toBe('Booked');
+    await at('pointerup', route, 24);
+    // From the open card, nothing: the page scrolls there.
+    await at('pointerdown', host.querySelector('.jr__detail')!, 60);
+    await at('pointermove', route, 274);
+    expect(current()).toBe('Booked');
+    // A finger on the row, not only on the circle (journey.css): the page's scrolling is taken there and only there.
+    const css = readFileSync('src/apps/home/journey.css', 'utf8');
+    expect(css.slice(css.indexOf('.jr__stop {'), css.indexOf('}', css.indexOf('.jr__stop {')))).toContain('touch-action: none;');
+    expect(css.slice(css.indexOf('.jr__dot {'), css.indexOf('}', css.indexOf('.jr__dot {')))).not.toContain('touch-action');
   });
 
   it('the keys move along it: each stop a button, the arrows to the next and back, Home and End to the ends', async () => {

@@ -9,6 +9,13 @@
   max-width: 40rem;
 }
 
+/* How to move it, above the route (round 13): "Tap a stop" alone where nothing moves. */
+.jr__how {
+  margin: 0 0 0.75rem;
+  color: var(--p-muted);
+  font-size: 0.95rem;
+}
+
 .jr__route {
   list-style: none;
   margin: 0;
@@ -53,9 +60,11 @@
   font: inherit;
   text-align: start;
   cursor: pointer;
+  /* Round 13: a finger anywhere on a stop's row drags along the route; the page scrolls from the open card and around it. */
+  touch-action: none;
 }
 
-/* The stop's circle: a finger on it drags along the route (the page scrolls from everywhere else). */
+/* The stop's circle. */
 .jr__dot {
   position: relative;
   z-index: 1;
@@ -69,7 +78,6 @@
   border-radius: 50%;
   background: var(--p-paper);
   color: var(--p-muted);
-  touch-action: none;
 }
 
 .jr__item--done .jr__dot {

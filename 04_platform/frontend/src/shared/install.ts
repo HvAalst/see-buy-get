@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
-import { isInstalledApp } from './ui/AllAppsLink';
+// Straight from where it lives (round 13): through AllAppsLink it brought the apps' launcher and its sheet along, so the
+// front page fetched the sheet's code to ask whether it could be installed.
+import { isInstalledApp } from './frontDoor';
 
 /**
  * 2026-11-02 — INSTALL THIS APP (the owner: "I am missing the call to 'install this app' which could also be sticky until

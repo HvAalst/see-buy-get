@@ -128,6 +128,8 @@ const CONTEXT: Record<string, string> = {
   'ctbl--zebra': 'a console table in stripes: its rows',
   ctbl__editor: 'a console table row being changed: its cells',
   'is-quiet': 'a console table row that needs nothing: its cells grey',
+  // Round 13 — the public bar's sheets, drawn into the page's body outside the public frame (apps/home/screens/BarSheets.tsx).
+  pubsheet: 'the public top bar’s sheets: the public pages’ type on the sheet inside',
   'jr--still': 'one parcel’s journey with no movement (Remove animations): its parcel and the stop’s words stand still',
   'twr-zonerow--on': 'a zone row chosen in the console: its cells tinted',
   'bnav--bare': 'the bottom bar without words: its items',

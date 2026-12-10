@@ -197,19 +197,40 @@ html[data-help-theme='dark'] .pub--help .pbtn--primary {
   cursor: pointer;
 }
 
-/* "Apps ›": a text button where "Sign in →" stands (the owner: "a text btn 'apps >'"). */
+/*
+ * "Apps ›": a text button where "Sign in →" stands (the owner: "a text btn 'apps >'"). Round 13: the same box as "Sign in →"
+ * — its padding, an unseen frame of the same width, and both words in it (.pub__twin) — so the bar does not move when one
+ * turns into the other after the first paint.
+ */
 .pub__apps {
   flex: none;
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
-  padding: 0 0.25rem;
+  padding: 0.45rem 0.9rem;
   background: none;
-  border: 0;
+  border: 2px solid transparent;
+  border-radius: 4px;
   color: var(--p-ink);
   font: inherit;
   font-weight: 600;
   font-size: 0.95rem;
   white-space: nowrap;
   cursor: pointer;
+}
+
+/* Both words in one place, the unseen one only holding the width: the box is as wide as the wider, in any language. */
+.pub__twin {
+  display: inline-grid;
+}
+
+.pub__twin > span {
+  grid-area: 1 / 1;
+  text-align: center;
+}
+
+.pub__ghost {
+  visibility: hidden;
 }
 
 .pub__lang:active,
@@ -224,6 +245,64 @@ html[data-help-theme='dark'] .pub--help .pbtn--primary {
 
 .barsheet__other {
   font-weight: 600;
+}
+
+/*
+ * Round 13: the bar's sheets in the public pages' type. They are drawn into the page's body, outside .pub, so the frame's
+ * faces and ink are named here (the same as .pub's --p-body and --p-ink): headings in the headings' face, rows for reading.
+ */
+.pubsheet .sheet {
+  font-family: 'Source Sans 3', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--navy);
+}
+
+.pubsheet .sheet__title {
+  font-family: var(--font-display);
+  color: var(--navy);
+}
+
+.pubsheet .opthelp__label {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+/*
+ * Round 13: the languages as plain links, where the sheet could not be fetched (no signal): a small card under the button,
+ * each language a full tap target, the one read now underlined as well as bold — never colour alone. In the site's base
+ * tokens, not the frame's: on the app's screens (the finder, the market) the button stands outside .pub.
+ */
+.barplain {
+  position: fixed;
+  right: 0.75rem;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  min-width: 12rem;
+  padding: 0.35rem;
+  background: var(--card);
+  border: 2px solid var(--navy);
+  border-radius: 4px;
+  box-shadow: 4px 5px 0 var(--paper-rule);
+}
+
+.barplain a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  color: var(--navy);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.barplain a[aria-current] {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.3em;
+}
+
+.barplain a:active {
+  transform: translateY(1px) scale(0.98);
 }
 
 @media (max-width: 760px) {
