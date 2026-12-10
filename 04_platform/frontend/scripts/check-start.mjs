@@ -11,14 +11,25 @@
  * So this reads each built app's page and its service worker: every script and stylesheet the page starts from is on
  * the first visit's list; and the front page starts from nothing of the prerender entry's.
  *
+ * 2026-12-10 — AND THE FRONT PAGE'S FIRST DOWNLOAD HAS A LIMIT (the coordinator's round 7, after the front page took on the
+ * shared navigation: "the loading time of the homepage should be short for a low quality phone with poor connection", the
+ * user, 2026-10-23). Every script and stylesheet the front page starts from, compressed as a phone receives it (gzip), is at
+ * most FIRST_DOWNLOAD_LIMIT_KIB. On 2026-12-10 it was 159.4 KiB (163,203 bytes, built on Windows); the limit sits just above that, so growth is a
+ * decision somebody makes — raise the number here, in the same commit, saying why — never something that happens unseen.
+ * Fonts and pictures are not counted: the page is readable without them.
+ *
  *   node scripts/check-start.mjs              # every app
  *   node scripts/check-start.mjs home agent   # some
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+/** The front page's first download, scripts and stylesheets gzipped, at most (KiB). See the header. */
+const FIRST_DOWNLOAD_LIMIT_KIB = 164;
 
 /** Where each app is built to (the APPS registry in vite.config.ts: its `base`, the console to dist-console/). */
 const DIRS = { home: 'dist', tower: 'dist-console', genesis: 'dist/send' };
@@ -55,6 +66,11 @@ for (const app of apps) {
   if (app === 'home') {
     // The prerender entry is the build-time script: a visitor never needs it.
     for (const u of starts) if (/(^|\/)prerenderEntry-/.test(u)) problems.push(`starts from the prerender entry ${u} — build-time code in every visitor's download`);
+    // The first download, as a phone receives it: over the limit is a problem until somebody decides it (the header).
+    const bytes = starts.reduce((n, u) => n + (existsSync(join(dir, u)) ? gzipSync(readFileSync(join(dir, u)), { level: 9 }).length : 0), 0);
+    const kib = (bytes / 1024).toFixed(1);
+    if (bytes > FIRST_DOWNLOAD_LIMIT_KIB * 1024) problems.push(`the first download is too heavy: ${kib} KiB gzipped, over the limit of ${FIRST_DOWNLOAD_LIMIT_KIB} KiB — make it lighter, or raise FIRST_DOWNLOAD_LIMIT_KIB in this script saying why`);
+    else console.log(`check-start: home's first download is ${kib} KiB gzipped, within ${FIRST_DOWNLOAD_LIMIT_KIB} KiB`);
   }
   const sw = join(dir, 'sw.js');
   if (existsSync(sw)) {

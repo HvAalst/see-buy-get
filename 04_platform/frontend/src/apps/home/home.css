@@ -540,3 +540,16 @@
 .app--baraway .topbar {
   transform: translateY(-100%);
 }
+
+/*
+ * 2026-12-10 — FROM PAGE TO PAGE OF THE SITE, TOO (the coordinator's round 7). The help, a town's page and the about pages
+ * are whole pages, each loaded at its own address: where the browser can, going from one to another of them (or to the front
+ * page) fades across in the same fifth of a second as the screens above, the page left held until the next is drawn — no
+ * white frame between them. Both pages must ask for it, and every page of the front door loads this sheet. Under reduced
+ * motion it is never asked for, and nothing moves.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}

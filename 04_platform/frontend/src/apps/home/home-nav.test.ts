@@ -7,7 +7,8 @@ import { BackStack, setBackStackForTests, useBackLayer, type HistoryPort } from 
 import { resetLaunchForTests } from '../../shared/launch';
 import { runHook, settle } from '../../shared/hookHarness';
 import { standInFetch } from './hookHarness';
-import { ADDRESS_PAGES, frontAddress, useHomeNav } from './homeNav';
+import { ADDRESS_PAGES, frontAddress, screenAddress, useHomeNav } from './homeNav';
+import { readDeepLink } from './logic';
 import { useHomeApp } from './useHomeApp';
 
 /*
@@ -154,8 +155,8 @@ describe('the front page’s screens, as a phone moves through them', () => {
   it('a shared address opens its screen with the front page under it: Back lands on the front page, not off the site', async () => {
     page = await openFrontPage('/?go=agents&country=KE');
     expect([page.current.state.screen, page.current.state.agentQuery.country]).toEqual(['agents', 'KE']);
-    // The address is read once and taken off, so a reload does not open it again.
-    expect(location.search).toBe('');
+    // The address says the finder while it is shown (round 7), so a reload opens it again.
+    expect(location.search).toBe('?go=agents&country=KE');
     expect(phone.at).toBe(1);
     await phone.back();
     expect([page.current.state.screen, phone.at, phone.left]).toEqual(['welcome', 0, false]);
@@ -194,6 +195,65 @@ describe('the front page’s screens, as a phone moves through them', () => {
     await phone.back();
     expect(page.current.state.screen).toBe('welcome');
     expect(location.search).toBe('');
+  });
+});
+
+/*
+ * 2026-12-10 — THE ADDRESS SAYS WHAT IS SHOWN (the coordinator's round 7). The finder keeps `?go=agents` and its choices in the
+ * address while it is shown, and the market `?go=market`: a reload, or the link passed on, opens them again — still with the
+ * front page under them, so Back lands there. The address is rewritten, never added to: a choice is no step for Back.
+ */
+describe('the finder and the market, in the address while they are shown', () => {
+  const none = { specialism: '', place: '', country: '' };
+
+  it('written as the screen shows, the finder with what it was asked; let go on the front page; any other screen left alone', () => {
+    expect(screenAddress('agents', none, '/', '', '')).toBe('/?go=agents');
+    expect(screenAddress('agents', { specialism: 'vehicles', place: ' Mombasa port ', country: 'KE' }, '/sw/', '?invite=AB12', '')).toBe('/sw/?go=agents&country=KE&what=vehicles&where=Mombasa+port&invite=AB12');
+    expect(screenAddress('market', { ...none, country: 'KE' }, '/', '?go=agents&country=KE', '')).toBe('/?go=market');
+    expect(screenAddress('agents', { ...none, country: 'KE' }, '/', '?go=agents&country=KE', '')).toBeNull();
+    expect(screenAddress('welcome', none, '/', '?go=agents&country=KE&what=vehicles&where=Mombasa&invite=AB12', '')).toBe('/?invite=AB12');
+    expect(screenAddress('profile', none, '/@amani', '', '')).toBeNull();
+    expect(screenAddress('verify', none, '/', '?note=ab12', '')).toBeNull();
+  });
+
+  it('read back as it was written: only what the finder could have said, as a link anybody could change', () => {
+    expect(readDeepLink('?go=agents&country=KE&what=vehicles&where=Mombasa+port')).toEqual({ go: 'agents', country: 'KE', specialism: 'vehicles', where: 'Mombasa port' });
+    expect(readDeepLink('?go=agents&what=anything&where=%20%20')).toEqual({ go: 'agents' });
+    expect(readDeepLink(`?go=agents&where=${'x'.repeat(200)}`)).toEqual({ go: 'agents', where: 'x'.repeat(80) });
+  });
+
+  it('the finder’s choices follow it in the address, as replacements: Back is still one step, to the front page', async () => {
+    page = await openFrontPage();
+    await page.act((p) => p.actions.go('agents'));
+    expect(location.search).toBe('?go=agents');
+    await page.act((p) => void p.actions.findAgentsBy({ country: 'UG', specialism: 'vehicles', place: 'Malaba' }));
+    expect(location.search).toBe('?go=agents&country=UG&what=vehicles&where=Malaba');
+    await page.act((p) => void p.actions.findAgentsBy({ country: 'KE' }));
+    expect(location.search).toBe('?go=agents&country=KE');
+    expect(phone.at).toBe(1);
+    await phone.back();
+    expect([page.current.state.screen, location.search, phone.at]).toEqual(['welcome', '', 0]);
+  });
+
+  it('reloaded, the finder opens again with what it was asked, the front page under it', async () => {
+    page = await openFrontPage('/?go=agents&country=UG&what=vehicles&where=Malaba');
+    expect([page.current.state.screen, page.current.state.agentQuery]).toEqual(['agents', { specialism: 'vehicles', place: 'Malaba', country: 'UG' }]);
+    expect(location.search).toBe('?go=agents&country=UG&what=vehicles&where=Malaba');
+    await phone.back();
+    expect([page.current.state.screen, location.search, phone.left]).toEqual(['welcome', '', false]);
+  });
+
+  it('the market too; and a screen opened from the finder leaves the address alone', async () => {
+    page = await openFrontPage('/?go=market');
+    expect([page.current.state.screen, location.search, phone.at]).toEqual(['market', '?go=market', 1]);
+    await page.act((p) => p.actions.go('agents'));
+    await page.act((p) => void p.actions.openProfile('amani-clearing'));
+    expect([page.current.state.screen, location.search]).toEqual(['profile', '?go=agents']);
+    await phone.back();
+    await phone.back();
+    expect([page.current.state.screen, location.search]).toEqual(['market', '?go=market']);
+    await phone.back();
+    expect([page.current.state.screen, location.search, phone.at]).toEqual(['welcome', '', 0]);
   });
 });
 

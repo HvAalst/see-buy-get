@@ -15,6 +15,7 @@ import { THIN_MARKET_LOADS } from '../../shared/market';
 import { pinGuessable } from '../../shared/account/pin';
 import { energyFits, energyMissing } from '../../shared/vehicleEnergy';
 import { readerLocale } from '../../shared/i18n';
+import { CLEARANCE_SPECIALISMS, type ClearanceSpecialism } from './api';
 
 /* ------------------------------------------------------------------ roles -- */
 
@@ -981,7 +982,7 @@ export function formatDuration(minutes: number, t: Translate): string {
  * it can be shared, bookmarked, opened in a new tab and followed by a search engine; the app reads it once and
  * takes the visitor to the screen it names.
  */
-export type DeepLink = { join: RoleSpec['id']; near?: { lat: number; lng: number }; place?: string; invite?: string } | { go: 'market' | 'agents' | 'verify' | 'signin' | 'roles' | 'zones'; country?: string } | null;
+export type DeepLink = { join: RoleSpec['id']; near?: { lat: number; lng: number }; place?: string; invite?: string } | { go: 'market' | 'agents' | 'verify' | 'signin' | 'roles' | 'zones'; country?: string; specialism?: ClearanceSpecialism; where?: string } | null;
 
 /** 2026-12-09 — the countries a list of clearing agents is registered in, each once: listed first in the finder's country sheet. */
 export function countriesOf(agents: ReadonlyArray<{ country?: string }>): string[] {
@@ -1005,7 +1006,17 @@ export function readDeepLink(search: string): DeepLink {
   const go = q.get('go');
   // 2026-12-09 — the finder opened on a country (`/?go=agents&country=KE`): two letters only, as it came in a link anybody could change.
   const country = (q.get('country') ?? '').trim().toUpperCase();
-  if (go === 'agents') return { go, ...(/^[A-Z]{2}$/.test(country) ? { country } : {}) };
+  // 2026-12-10 — and the finder's other choices, kept in its address while it is shown (homeNav.ts screenAddress): what needs
+  // clearing (`what`, one of the list, nothing else) and where (`where`, a place name of plain length).
+  const what = q.get('what') ?? '';
+  const where = (q.get('where') ?? '').trim().slice(0, 80);
+  if (go === 'agents')
+    return {
+      go,
+      ...(/^[A-Z]{2}$/.test(country) ? { country } : {}),
+      ...((CLEARANCE_SPECIALISMS as readonly string[]).includes(what) ? { specialism: what as ClearanceSpecialism } : {}),
+      ...(where ? { where } : {}),
+    };
   if (go === 'market' || go === 'verify' || go === 'signin' || go === 'roles' || go === 'zones') return { go };
   return null;
 }

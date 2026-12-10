@@ -137,3 +137,14 @@ describe('the front door’s moves, in a browser with view transitions', () => {
     await app.stop();
   });
 });
+
+describe('from page to page of the site', () => {
+  it('the help, a town and the about pages fade across where the browser can — asked for only where motion is wanted', () => {
+    const css = readFileSync('src/apps/home/home.css', 'utf8');
+    // Asked for once, and only inside the media query that wants motion.
+    expect(css.match(/@view-transition/g)).toHaveLength(1);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: no-preference\) \{\s*@view-transition \{\s*navigation: auto;\s*\}\s*\}/);
+    // Every page of the front door loads this sheet — the help, a town and the about pages are drawn by the same shell.
+    expect(readFileSync('src/apps/home/app.tsx', 'utf8')).toMatch(/^import '\.\/home\.css';\r?$/m);
+  });
+});

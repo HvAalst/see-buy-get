@@ -3,7 +3,7 @@ import { readCarry } from '../../shared/account/carry';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { joinRestored, joinSnapshot, readJoinMemory, writeJoinMemory } from './joinMemory';
 import { changeScreen, type Way } from './screenMotion';
-import { frontAddress } from './homeNav';
+import { screenAddress } from './homeNav';
 import { t } from '../../shared/i18n';
 import type { Uploaded } from '../../shared/upload';
 import type { SbgError } from '../../lib/sbg';
@@ -554,7 +554,7 @@ export function useHomeApp() {
       url.searchParams.delete('near');
       url.searchParams.delete('place');
       url.searchParams.delete('row');
-      if ('go' in link && link.go === 'agents') url.searchParams.delete('country');
+      if ('go' in link && link.go === 'agents') ['country', 'what', 'where'].forEach((k) => url.searchParams.delete(k));
       history.replaceState(null, '', url.toString());
     } catch {
       /* a browser that refuses the rewrite still lands on the right screen */
@@ -563,10 +563,11 @@ export function useHomeApp() {
       startJoin(link.join);
       // 2026-11-12 — the place a hub is wanted, from an invitation: its pin, and its town as the area (the joiner can change both).
       if (link.near || link.place || link.invite) setState((s) => ({ ...s, form: { ...s.form, ...(link.near ? { location: link.near } : {}), ...(link.place ? { zone: link.place } : {}), ...(link.invite ? { inviteCode: link.invite } : {}) } }));
-    } else if (link.go === 'agents' && link.country) {
+    } else if (link.go === 'agents' && (link.country || link.specialism || link.where)) {
       // 2026-12-09 — opened on a country: the finder starts there (one tap on "Any country" widens it).
-      const country = link.country;
-      setState((s) => ({ ...s, screen: 'agents', error: null, agentQuery: { ...s.agentQuery, country } }));
+      // 2026-12-10 — and on what needs clearing and where, as its address kept them (a reload, a link passed on).
+      const asked = { specialism: link.specialism ?? '', place: link.where ?? '', country: link.country ?? '' };
+      setState((s) => ({ ...s, screen: 'agents', error: null, agentQuery: asked }));
     } else go(link.go);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -593,18 +594,20 @@ export function useHomeApp() {
     setLinksRead(true);
   }, []);
 
-  // 2026-12-10 — back on the front page, the address is the front page's again: a page's handle (/@name) or a note's
-  // fingerprint (?note=) left in the bar would open that screen over the front page on a reload, or in a link passed on.
+  // 2026-12-10 — the address says what is shown (homeNav.ts screenAddress). Back on the front page it is the front page's again:
+  // a page's handle (/@name), a note's fingerprint (?note=) or the finder's choices left in the bar would open that screen over
+  // the front page on a reload, or in a link passed on. The finder and the market keep theirs while they are shown — the finder
+  // with what it was asked — so a reload or a link passed on opens them again, with the front page under them for Back.
   useEffect(() => {
-    if (!linksRead || state.screen !== 'welcome' || typeof location === 'undefined') return;
-    const want = frontAddress(location.pathname, location.search, location.hash);
+    if (!linksRead || typeof location === 'undefined') return;
+    const want = screenAddress(state.screen, state.agentQuery, location.pathname, location.search, location.hash);
     if (!want) return;
     try {
       history.replaceState(history.state, '', want);
     } catch {
-      /* a browser that refuses the rewrite still shows the front page */
+      /* a browser that refuses the rewrite still shows the screen */
     }
-  }, [linksRead, state.screen]);
+  }, [linksRead, state.screen, state.agentQuery]);
 
   // 2026-11-04 — what a signed-in app carried to this sign-up (shared/account/carry.ts), once taken.
   const carriedRef = useRef<Carried | null>(null);
