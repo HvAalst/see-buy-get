@@ -1210,6 +1210,20 @@ describe('NotificationDispatcher — a notice that asks for an answer points at 
     expect(notifications.inboxFor('did:fleet:1')).toHaveLength(1);
   });
 
+  // 2026-12-09 (w4-console round 4; common practice: news that asks nothing of them is kept in the bell, not rung) — the office
+  // confirmed the hand-over by phone: the driver the loads were with is told quietly, naming who they went to; Home one tap away.
+  it('tells the driver handing over, quietly, that the office confirmed the hand-over by phone', async () => {
+    const { events, notifications } = harness({});
+    const notify = jest.spyOn(notifications, 'notify');
+    await events.publish(GlosEvent.Pudo.HandoverConfirmedByPhone, { giverDid: 'did:drv:amos', breakdownId: 'brk_1', vehicleId: 'veh_9', plate: 'KDA 001A', takerName: 'Baraka O.', at: '2026-12-09T07:00:00.000Z' });
+    const [n] = notifications.inboxFor('did:drv:amos');
+    expect(n).toMatchObject({ kind: 'vehicle_breakdown', title: 'The office confirmed your hand-over to Baraka O. by phone', body: 'No badge waits to be read for the loads of KDA 001A now.', link: '/?go=home', data: { breakdownId: 'brk_1', vehicleId: 'veh_9' } });
+    expect(notify).toHaveBeenCalledWith('did:drv:amos', expect.anything(), { push: false });
+    // No driver to tell: nothing said.
+    await events.publish(GlosEvent.Pudo.HandoverConfirmedByPhone, { breakdownId: 'brk_2', vehicleId: 'veh_9', plate: 'KDA 001A', takerName: 'Baraka O.', at: 'x' });
+    expect(notify).toHaveBeenCalledTimes(1);
+  });
+
   // 2026-12-09 (w4-console gap 1) — the office's other breakdown notices open the vehicle too: one broken down, where how it ended is
   // said and its loads moved; loads its drivers handed on with the code, on the vehicle they came from.
   it('opens the vehicle from the office’s notice of a breakdown, and of loads handed on with the code', async () => {

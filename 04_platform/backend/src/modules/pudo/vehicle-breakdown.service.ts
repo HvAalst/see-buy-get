@@ -27,7 +27,7 @@ import { refused } from './notice-words/refuse';
 import { at as momentShown, listOf, said, type Said } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
 import { badgePicture } from './badge-picture';
-import { HANDOVER_UNCONFIRMED_H } from './pudo.config';
+import { HANDOVER_UNCONFIRMED_ENDS_DAYS, HANDOVER_UNCONFIRMED_H } from './pudo.config';
 
 /**
  * How near a courier on a shift must be to be told another courier broke down with bags and parcels to take over, and
@@ -103,21 +103,31 @@ export interface OfficeMeeting {
    * and which of its members — the fleet's own record. Never staff: they are refused at the door.
    */
   phoned?: { at: string; by: string; byDid?: string };
+  /**
+   * 2026-12-09 (w4-console round 4) — the office was told and nobody confirmed it since: CLOSED UNCONFIRMED, HANDOVER_UNCONFIRMED_ENDS_DAYS
+   * after it was made or when its breakdown ended, whichever came first (common practice: an open item has an end). Nothing waits
+   * on it from then; the sheet says it was never confirmed, and when it was closed.
+   */
+  ended?: { at: string; why: 'breakdown_ended' | 'unconfirmed_too_long' };
 }
 
 /**
  * 2026-12-09 (w4-console round 3) — WHEN AN OFFICE HAND-OVER'S RECORD IS CLOSED, for the archive (as parcels, loads and notices are,
  * GLOS_ARCHIVE_DAYS after): its badge read at the meeting, its confirmation by phone, or the look two hours on that found its loads
- * moved on (they met). One still waiting — or told and still waiting — stays in memory, where the sheet and the sweep read it.
+ * moved on (they met). (Round 4) One the office was told of closes too, unconfirmed (`ended`): 30 days on, or when its breakdown
+ * ends. Only one still waiting within that stays in memory, where the sheet and the sweep read it.
  */
-export function meetingClosedAt(m: Pick<OfficeMeeting, 'readAt' | 'phoned' | 'looked'>): number | undefined {
-  const at = m.readAt ?? m.phoned?.at ?? (m.looked && !m.looked.told ? m.looked.at : undefined);
+export function meetingClosedAt(m: Pick<OfficeMeeting, 'readAt' | 'phoned' | 'looked' | 'ended'>): number | undefined {
+  const at = m.readAt ?? m.phoned?.at ?? m.ended?.at ?? (m.looked && !m.looked.told ? m.looked.at : undefined);
   const t = at ? Date.parse(at) : NaN;
   return Number.isFinite(t) ? t : undefined;
 }
 
 /** 2026-12-09 — the key an office hand-over's record is kept under: its breakdown and its moment (gap 3). */
 const meetingKey = (m: Pick<OfficeMeeting, 'breakdownId' | 'at'>): string => `${m.breakdownId}|${m.at}`;
+
+/** 2026-12-09 (w4-console round 4) — the office was told of it two hours on, and nothing has closed it since: read, phoned or ended. */
+const toldAndOpen = (m: OfficeMeeting): boolean => Boolean(m.looked?.told) && !m.readAt && !m.phoned && !m.ended;
 
 /** 2026-12-09 — an office hand-over not confirmed at the meeting two hours on, for the office's bell (NotificationDispatcher). */
 export interface HandoverUnconfirmed {
@@ -135,6 +145,19 @@ export interface HandoverUnconfirmed {
   when: string;
   at: string;
   zone?: string;
+}
+
+/**
+ * 2026-12-09 (w4-console round 4) — the fleet's office confirmed an office hand-over by phone: the driver the loads were with is told,
+ * quietly (in the bell, no ring), that no badge waits to be read for it (NotificationDispatcher).
+ */
+export interface HandoverConfirmedByPhone {
+  giverDid: string;
+  breakdownId: string;
+  vehicleId: string;
+  plate: string;
+  takerName: string;
+  at: string;
 }
 
 /** Of the places the loads may be, the one nearest the phone's reading — or the first, with no reading. */
@@ -360,7 +383,9 @@ export class VehicleBreakdownService {
     const v = this.vehicles.get(vehicleId);
     const done: VehicleBreakdown & { photoRef?: string } = { ...b, status: 'resolved', outcome, resolvedBy: by, resolvedAt: new Date(now).toISOString(), resolutionNote: note.trim() };
     this.breakdowns.set(breakdownId, done);
-    const told: VehicleBreakdownResolved = { ...(v.managerDid ? { fleetDid: v.managerDid } : {}), carrier: this.carrierOf(v, b.driverName), plate: v.plate, breakdown: publicBreakdown(done), tell: tellsOf(this.stillWith(v, b)) };
+    // 2026-12-09 (w4-console round 4) — its office hand-overs the office was told of and nobody confirmed end with it, unconfirmed.
+    for (const m of this.meetingsOf(breakdownId)) if (toldAndOpen(m)) this.endUnconfirmed(m, 'breakdown_ended', now);
+    const told: VehicleBreakdownResolved ={ ...(v.managerDid ? { fleetDid: v.managerDid } : {}), carrier: this.carrierOf(v, b.driverName), plate: v.plate, breakdown: publicBreakdown(done), tell: tellsOf(this.stillWith(v, b)) };
     void this.events.publish(GlosEvent.Pudo.VehicleBreakdownResolved, told, { source: 'pudo' }).catch(() => undefined);
     return this.view(done);
   }
@@ -536,7 +561,7 @@ export class VehicleBreakdownService {
   private meetingOf(giverDid: string, takerDid?: string): { id: string; m: OfficeMeeting } | undefined {
     let found: OfficeMeeting | undefined;
     for (const m of this.meetingsOfGiver.of(giverDid)) {
-      if (m.readAt || m.phoned || (takerDid && m.takerDid !== takerDid)) continue;
+      if (m.readAt || m.phoned || m.ended || (takerDid && m.takerDid !== takerDid)) continue;
       if (!found || m.at > found.at) found = m;
     }
     return found ? { id: meetingKey(found), m: found } : undefined;
@@ -612,7 +637,12 @@ export class VehicleBreakdownService {
    * bell): no longer waiting.
    */
   private awaited(m: OfficeMeeting, b: VehicleBreakdown): boolean {
-    return !m.readAt && !m.phoned && this.stillWaiting(m, b);
+    return !m.readAt && !m.phoned && !m.ended && this.stillWaiting(m, b);
+  }
+
+  /** 2026-12-09 (w4-console round 4) — an office hand-over the office was told of, closed unconfirmed: kept with when and why. */
+  private endUnconfirmed(m: OfficeMeeting, why: NonNullable<OfficeMeeting['ended']>['why'], now: number): void {
+    this.officeMeetings.set(meetingKey(m), { ...m, ended: { at: new Date(now).toISOString(), why } });
   }
 
   /**
@@ -624,10 +654,17 @@ export class VehicleBreakdownService {
    */
   confirmHandOverByPhone(vehicleId: string, breakdownId: string, at: string, by: { name: string; did?: string }, now: number = Date.now()): void {
     const b = this.find(vehicleId, breakdownId);
-    const m = this.meetingsOf(b.breakdownId).find((x) => Date.parse(x.at) === Date.parse(at));
+    // 2026-12-09 (round 4) — found by its own key, which finds an archived record too: a word on one long closed changes nothing.
+    const moment = Date.parse(at);
+    const m = Number.isFinite(moment) ? this.officeMeetings.get(meetingKey({ breakdownId: b.breakdownId, at: new Date(moment).toISOString() })) : undefined;
     if (!m) throw refused('NOT_FOUND', said('refuse.breakdown.noSuchOfficeHandOver'), { field: 'at' });
-    if (m.readAt || m.phoned) return;
+    if (m.readAt || m.phoned || m.ended) return;
     this.officeMeetings.set(meetingKey(m), { ...m, phoned: { at: new Date(now).toISOString(), by: by.name, ...(by.did ? { byDid: by.did } : {}) } });
+    // 2026-12-09 (w4-console round 4) — the driver the loads were with is told quietly: no badge waits to be read for it.
+    const v = this.vehicleOrNone(b.vehicleId);
+    if (!v) return;
+    const told: HandoverConfirmedByPhone = { giverDid: m.giverDid, breakdownId: b.breakdownId, vehicleId: v.vehicleId, plate: v.plate, takerName: m.takerName, at: m.at };
+    void this.events.publish(GlosEvent.Pudo.HandoverConfirmedByPhone, told, { source: 'pudo' }).catch(() => undefined);
   }
 
   /**
@@ -655,7 +692,16 @@ export class VehicleBreakdownService {
   tellUnconfirmedHandovers(now: number = Date.now()): HandoverUnconfirmed[] {
     const told: HandoverUnconfirmed[] = [];
     for (const [id, m] of [...this.officeMeetings.entries()]) {
-      if (m.readAt || m.phoned || m.looked) continue;
+      if (m.readAt || m.phoned || m.ended) continue;
+      // 2026-12-09 (w4-console round 4) — told, and nobody confirmed since: closed unconfirmed when its breakdown has ended, or
+      // HANDOVER_UNCONFIRMED_ENDS_DAYS after it was made, whichever comes first. Never told again either way.
+      if (m.looked) {
+        if (!m.looked.told) continue;
+        const status = this.breakdowns.get(m.breakdownId)?.status;
+        if (status !== 'open') this.endUnconfirmed(m, 'breakdown_ended', now);
+        else if (now - Date.parse(m.at) >= HANDOVER_UNCONFIRMED_ENDS_DAYS * 86_400_000) this.endUnconfirmed(m, 'unconfirmed_too_long', now);
+        continue;
+      }
       const at = Date.parse(m.at);
       if (!Number.isFinite(at) || now - at < HANDOVER_UNCONFIRMED_H * 3_600_000) continue;
       const breakdownId = m.breakdownId;
@@ -873,13 +919,16 @@ export class VehicleBreakdownService {
     }
     // 2026-12-09 — an office hand-over, with when the driver handing over read the taker's badge at the meeting (F7) — each its own
     // (gap 3) — or that it still waits for that read, the loads still with the driver they went to (gap 2).
-    const meetings = new Map(this.meetingsOf(b.breakdownId).map((m) => [m.at, m]));
+    // 2026-12-09 (w4-console round 4) — each by its own key, which finds an archived record too: a breakdown read long after (its
+    // history, a fleet's own system) keeps its "read at" line once the meeting is archived.
     return [...byMoment.values()].map((h) => {
-      const met = h.proof === 'office' ? meetings.get(h.at) : undefined;
+      const met = h.proof === 'office' ? this.officeMeetings.get(meetingKey({ breakdownId: b.breakdownId, at: h.at })) : undefined;
       if (!met) return h;
       if (met.readAt) return { ...h, badgeReadAt: met.readAt };
       // 2026-12-09 (round 3) — confirmed by phone: its own kind of proof, with when and which of the fleet's members said so.
       if (met.phoned) return { ...h, phonedAt: met.phoned.at, phonedBy: met.phoned.by };
+      // 2026-12-09 (round 4) — told, never confirmed, and closed: said so, with when.
+      if (met.ended) return { ...h, closedUnconfirmedAt: met.ended.at };
       return this.awaited(met, b) ? { ...h, badgeAwaited: true } : h;
     });
   }

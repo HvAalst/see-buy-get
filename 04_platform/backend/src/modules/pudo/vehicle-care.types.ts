@@ -199,6 +199,11 @@ export class BreakdownHandover {
    */
   @ApiPropertyOptional() phonedAt?: string;
   @ApiPropertyOptional() phonedBy?: string;
+  /**
+   * 2026-12-09 (w4-console round 4) — an office's the office was told of and nobody confirmed: when it was closed unconfirmed, 30
+   * days after it was made or when its breakdown ended, whichever came first. Said in words on the sheet; absent: not so closed.
+   */
+  @ApiPropertyOptional() closedUnconfirmedAt?: string;
 }
 
 /**

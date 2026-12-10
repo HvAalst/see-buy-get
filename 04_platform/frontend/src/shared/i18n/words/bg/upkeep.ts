@@ -101,6 +101,7 @@ export const words: Record<string, string> = {
   "fleet.brk.byPhoneHint": "Само ако сте се обадили на двамата шофьори и те казват, че товарите са предадени. Името ви и часът се пазят с него.",
   "fleet.brk.byPhoneYes": "Да, потвърдиха го по телефона",
   "fleet.brk.phoned": "потвърдено по телефона от {by}, {when}",
+  "fleet.brk.closedUnconfirmed": "така и не е потвърдено; затворено {when}",
   "fleet.brk.ended": "Приключила",
   "fleet.brk.stillAboard": "Още при шофьора, с когото е аварирало: {list}",
   "fleet.brk.takeOverHint": "Друг от Вашите шофьори може да поеме товарите при превозното средство, с кода на телефона на този шофьор. Или ги преместете сами:",

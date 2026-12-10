@@ -616,6 +616,11 @@ describe('a vehicle’s upkeep, over the wire', () => {
     expect(after).toMatchObject({ proof: 'office', phonedAt: expect.any(String), phonedBy: expect.any(String) });
     expect(after.badgeAwaited).toBeUndefined();
     expect((await http().get(waiting).set(bearer(x.token)).expect(200)).body).toEqual([]);
+    // 2026-12-09 (round 4) — the driver handing over is told, quietly, in their bell: Home one tap away.
+    await new Promise((r) => setTimeout(r, 50));
+    const inbox = (await http().get('/v1/sbg/notifications/inbox').set(bearer(x.token)).expect(200)).body;
+    const phoned = ((inbox.items ?? inbox) as Array<{ title: string; link?: string }>).filter((n) => n.title === 'The office confirmed your hand-over to Wanjiru by phone');
+    expect(phoned).toEqual([expect.objectContaining({ link: '/?go=home' })]);
   });
 
   it('is staff’s to read and never to change: every upkeep write refused, and the shift doors take no reading from them', async () => {

@@ -101,6 +101,7 @@ export const words: Record<string, string> = {
   "fleet.brk.byPhoneHint": "ለሁለቱም አሽከርካሪዎች ደውለው ጭነቶቹ መተላለፋቸውን ሲናገሩ ብቻ። ስምዎና ሰዓቱ አብረው ይቀመጣሉ።",
   "fleet.brk.byPhoneYes": "አዎ፣ በስልክ አረጋግጠዋል",
   "fleet.brk.phoned": "በ{by} በስልክ ተረጋግጧል፣ {when}",
+  "fleet.brk.closedUnconfirmed": "ፈጽሞ አልተረጋገጠም፤ ተዘግቷል {when}",
   "fleet.brk.ended": "አብቅቷል",
   "fleet.brk.stillAboard": "ተሽከርካሪው ከተበላሸበት አሽከርካሪ ጋር አሁንም ያሉ፦ {list}",
   "fleet.brk.takeOverHint": "ሌላ የእርስዎ አሽከርካሪ በዚህ አሽከርካሪ ስልክ ላይ ባለው ኮድ ጭነቶቹን በተሽከርካሪው ላይ ሊረከብ ይችላል። ወይም እራስዎ ያዛውሯቸው፦",

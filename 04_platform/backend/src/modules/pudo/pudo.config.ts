@@ -499,6 +499,9 @@ export const EXPECTED_LATE_RETELL_H = 3;
 // meeting nobody confirmed this long after: the fleet office is told once, as an unconfirmed custody transfer goes back to
 // whoever ordered it — unless the loads were delivered or handed on since (w4-console 1).
 export const HANDOVER_UNCONFIRMED_H = 2;
+// 2026-12-09 (w4-console round 4) — and one the office was told of and nobody confirmed since ends this long after it was made, or
+// when its breakdown ends, whichever comes first (common practice: an open item has an end); then it is archived like the others.
+export const HANDOVER_UNCONFIRMED_ENDS_DAYS = 30;
 
 // Tote/MDP-path settlement (parallel to the direct-path LABOUR/HANDOVER/PICKUP fees).
 export const TOTE_LOAD_FEE = 0.5; // paid to the driver who scans a bag onto their vehicle

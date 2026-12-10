@@ -76,6 +76,15 @@ describe('an office hand-over confirmed by phone', () => {
     expect(phoned).not.toContain(t('fleet.brk.byPhone'));
   });
 
+  // 2026-12-09 (w4-console round 4) — told, never confirmed, and closed: said in words, with when; nothing waits, nothing offered.
+  it('a hand-over closed unconfirmed says so, with when — never that it waits, and offers nothing', () => {
+    const CLOSED = '2027-01-08T08:00:00.000Z';
+    const closed = draw([handover({ closedUnconfirmedAt: CLOSED })]);
+    expect(closed).toContain(t('fleet.brk.closedUnconfirmed', { when: when(CLOSED) }));
+    expect(closed).not.toContain(t('fleet.brk.badgeNotRead', { who: 'Baraka O.' }));
+    expect(closed).not.toContain(t('fleet.brk.byPhone'));
+  });
+
   it('offered on a hand-over that waits for its read, to the office only; a read one offers nothing', () => {
     expect(draw([handover({ badgeAwaited: true })])).toContain(t('fleet.brk.byPhone'));
     expect(draw([handover({ badgeReadAt: READ })])).not.toContain(t('fleet.brk.byPhone'));

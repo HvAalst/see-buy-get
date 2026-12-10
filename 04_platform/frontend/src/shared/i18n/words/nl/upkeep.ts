@@ -101,6 +101,7 @@ export const words: Record<string, string> = {
   "fleet.brk.byPhoneHint": "Alleen als je beide chauffeurs hebt gebeld en zij zeggen dat de ladingen zijn overgedragen. Je naam en het tijdstip worden erbij bewaard.",
   "fleet.brk.byPhoneYes": "Ja, ze bevestigden het telefonisch",
   "fleet.brk.phoned": "telefonisch bevestigd door {by}, {when}",
+  "fleet.brk.closedUnconfirmed": "nooit bevestigd; gesloten {when}",
   "fleet.brk.ended": "Afgelopen",
   "fleet.brk.stillAboard": "Nog bij de chauffeur die de pech had: {list}",
   "fleet.brk.takeOverHint": "Een andere van je chauffeurs kan de ladingen bij het voertuig overnemen, met de code op de telefoon van deze chauffeur. Of verplaats ze zelf:",

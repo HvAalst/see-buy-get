@@ -77,9 +77,12 @@ export function OpenBreakdown({ care, api, act, busy, office = true }: { care: V
                 : h.phonedAt
                   ? // 2026-12-09 (round 3) — confirmed by phone: its own kind of proof, with who of the office said so and when.
                     ` · ${t('fleet.brk.phoned', { by: h.phonedBy ?? '', when: formatDate(h.phonedAt, { dateStyle: 'medium', timeStyle: 'short' }) })}`
-                  : h.badgeAwaited
-                  ? ` · ${t('fleet.brk.badgeNotRead', { who: h.toDriverName })}`
-                  : null}
+                  : h.closedUnconfirmedAt
+                    ? // 2026-12-09 (round 4) — told, never confirmed, and closed (30 days on, or its breakdown ended): said, with when.
+                      ` · ${t('fleet.brk.closedUnconfirmed', { when: formatDate(h.closedUnconfirmedAt, { dateStyle: 'medium', timeStyle: 'short' }) })}`
+                    : h.badgeAwaited
+                      ? ` · ${t('fleet.brk.badgeNotRead', { who: h.toDriverName })}`
+                      : null}
             </span>
           ))}
           {open.stillAboard.length && open.handovers.length ? <span class="row__s row__s--warn">{t('fleet.brk.stillAboard', { list: open.stillAboard.join(', ') })}</span> : null}

@@ -361,6 +361,8 @@ export const EN_DISPATCHER_B = {
   // 2026-12-09 (w4-console gap 4) — the driver handing over, reminded at the same moment as the office.
   'dispatch2.handover.remind.title': 'Read the badge of {taker} before you hand over the loads',
   'dispatch2.handover.remind.body': 'Your office moved the loads of {plate} to {taker}, {when}. When you meet, tap this notice, scan the badge on their phone and confirm it is them before you hand anything over.',
+  'dispatch2.handover.phoned.title': 'The office confirmed your hand-over to {taker} by phone',
+  'dispatch2.handover.phoned.body': 'No badge waits to be read for the loads of {plate} now.',
   'dispatch2.handover.shipperBooking.title': '{line}: your goods are moving again',
   'dispatch2.handover.shipperLoad.title': 'Load {label} is moving again',
   'dispatch2.handover.shipper.body': '{carrier} moved your goods to another of its vehicles after the breakdown{collect}.',

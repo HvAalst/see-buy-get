@@ -101,6 +101,7 @@ export const words: Record<string, string> = {
   "fleet.brk.byPhoneHint": "Tu ukiwa umewapigia madereva wote wawili na wanasema mizigo imekabidhiwa. Jina lako na saa vinahifadhiwa pamoja nayo.",
   "fleet.brk.byPhoneYes": "Ndiyo, walithibitisha kwa simu",
   "fleet.brk.phoned": "imethibitishwa kwa simu na {by}, {when}",
+  "fleet.brk.closedUnconfirmed": "haikuthibitishwa kamwe; ilifungwa {when}",
   "fleet.brk.ended": "Imekwisha",
   "fleet.brk.stillAboard": "Bado iko na dereva aliyekuwa nalo lilipoharibika: {list}",
   "fleet.brk.takeOverHint": "Dereva wako mwingine anaweza kuchukua mizigo kwenye gari, kwa msimbo ulio kwenye simu ya dereva huyu. Au ihamishe mwenyewe:",

@@ -143,6 +143,8 @@ export const GlosEvent = {
     VehicleLoadsHandedOver: 'pudo.vehicle_loads_handed_over',
     // 2026-12-09 — loads the office moved, and the driver handing over has not read the named driver's badge two hours on: the office told once.
     HandoverUnconfirmed: 'pudo.handover_unconfirmed',
+    // 2026-12-09 (w4-console round 4) — the fleet's office confirmed such a hand-over by phone: the driver handing over told quietly.
+    HandoverConfirmedByPhone: 'pudo.handover_confirmed_by_phone',
     // The receiver added a note to a damage claim report, after handover: the sender is told.
     DamageReportNoted: 'pudo.damage_report_noted',
     /**

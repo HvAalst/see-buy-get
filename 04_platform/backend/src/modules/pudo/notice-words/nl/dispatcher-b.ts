@@ -340,6 +340,8 @@ export const NL_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.handover.unconfirmed.body': 'De ladingen van {plate} zijn naar {taker} verplaatst, {when}, en sindsdien heeft niemand de badge van {taker} bij de overdracht gelezen. Bel {giver} of {taker} om na te gaan of de ladingen zijn overgedragen.',
   'dispatch2.handover.remind.title': 'Lees de badge van {taker} voordat je de ladingen overdraagt',
   'dispatch2.handover.remind.body': 'Je kantoor verplaatste de ladingen van {plate} naar {taker}, {when}. Tik op deze melding als jullie elkaar treffen, scan de badge op hun telefoon en bevestig dat het om hen gaat voordat je iets overdraagt.',
+  'dispatch2.handover.phoned.title': 'Het kantoor bevestigde je overdracht aan {taker} telefonisch',
+  'dispatch2.handover.phoned.body': 'Voor de ladingen van {plate} hoeft nu geen badge meer gelezen te worden.',
   'dispatch2.handover.shipperBooking.title': '{line}: je goederen rijden weer',
   'dispatch2.handover.shipperLoad.title': 'Lading {label} rijdt weer',
   'dispatch2.handover.shipper.body': '{carrier} zette je goederen na de pech over op een ander voertuig{collect}.',

@@ -4,7 +4,7 @@ import type { OrderHandedOn } from './fleet-overflow.types';
 import { BusinessDoorService } from './business-door.service';
 import type { DriverRostered } from './fleet-roster.service';
 import { ITEM_WORDS, type VehicleDefectDecided, type VehicleDefectReported, type VehicleServiceDue } from './vehicle-care.service';
-import { CAUSE_WORDS, type HandoverUnconfirmed, type VehicleBreakdownResolved, type VehicleBrokeDown, type VehicleLoadsHandedOver } from './vehicle-breakdown.service';
+import { CAUSE_WORDS, type HandoverConfirmedByPhone, type HandoverUnconfirmed,type VehicleBreakdownResolved, type VehicleBrokeDown, type VehicleLoadsHandedOver } from './vehicle-breakdown.service';
 import type { DeliveryTiming, PlanLeftWhy, ReceivingExceptionKind } from './dispatch.types';
 import { exceptionsInWords } from './receiving';
 import { UNCOLLECTED_H } from './pudo.config';
@@ -1066,6 +1066,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     this.events.subscribe<VehicleLoadsHandedOver>(GlosEvent.Pudo.VehicleLoadsHandedOver, (e) => this.onLoadsHandedOver(e.payload));
     // 2026-12-09 — loads the office moved, not confirmed at the meeting two hours on: its office, once (w4-console 1).
     this.events.subscribe<HandoverUnconfirmed>(GlosEvent.Pudo.HandoverUnconfirmed, (e) => this.onHandoverUnconfirmed(e.payload));
+    // 2026-12-09 (w4-console round 4) — the office confirmed such a hand-over by phone: the driver handing over, quietly.
+    this.events.subscribe<HandoverConfirmedByPhone>(GlosEvent.Pudo.HandoverConfirmedByPhone, (e) => this.onHandoverConfirmedByPhone(e.payload));
     // FP4 (courier) — the renewed licence they sent was checked. They sent it and are waiting: either answer.
     this.events.subscribe<{ did: string; accepted: boolean; expiresAt?: string; reason?: string }>(GlosEvent.Pudo.DriverLicenceChecked, (e) => this.onLicenceChecked(e.payload));
     this.events.subscribe<LicenceSent>(GlosEvent.Pudo.DriverLicenceSent, (e) => this.onLicenceSent(e.payload));
@@ -3180,6 +3182,30 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
         tag: `breakdown:${p.breakdownId}:remind`,
         data: { breakdownId: p.breakdownId },
       });
+    }
+  }
+
+  /**
+   * 2026-12-09 (w4-console round 4) — THE OFFICE CONFIRMED IT BY PHONE: the driver the loads were with is told that no badge waits to
+   * be read for that hand-over. Quiet (common practice: news that asks nothing of them is kept in the bell, not rung), and it opens
+   * Home in one tap, where the line that asked for the read has gone.
+   */
+  private async onHandoverConfirmedByPhone(p: HandoverConfirmedByPhone): Promise<void> {
+    if (!p?.giverDid) return;
+    try {
+      await this.notifications.notify(
+        p.giverDid,
+        {
+          kind: 'vehicle_breakdown',
+          ...noticeOf(said('dispatch2.handover.phoned.title', { taker: p.takerName }), said('dispatch2.handover.phoned.body', { plate: p.plate })),
+          link: '/?go=home',
+          tag: `breakdown:${p.breakdownId}:phoned:${p.at}`,
+          data: { breakdownId: p.breakdownId, vehicleId: p.vehicleId },
+        },
+        { push: false },
+      );
+    } catch (err) {
+      this.logger.warn(`phoned hand-over notice failed for ${p.breakdownId}: ${(err as Error).message}`);
     }
   }
 

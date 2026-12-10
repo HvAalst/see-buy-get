@@ -58,6 +58,7 @@ import { ROUTER as ROUTER_TOKEN, type Router } from './router';
 import { clockAt } from './fleet-clock';
 import { CHECKLIST, VehicleCareService } from './vehicle-care.service';
 import { VehicleBreakdownService, meetingClosedAt } from './vehicle-breakdown.service';
+import { MemoryShelf, archiveShelvesForTests } from '../../foundation/store/persistent-map';
 import { ConsignmentNoteService } from './consignment-note.service';
 import { DepartureNoteService } from './departure-note.service';
 import { requiredLoadKeys, requiredUnloadKeys } from './heavy-cargo';
@@ -906,10 +907,16 @@ describe('a vehicle’s upkeep', () => {
       describe('an office hand-over not confirmed at the meeting', () => {
         type Unconfirmed = { fleetDid: string; breakdownId: string; vehicleId: string; plate: string; giverName?: string; takerName: string; when: string; at: string };
         let unconfirmed: Unconfirmed[];
+        // 2026-12-09 (round 4) — what the driver handing over is told when the office confirms by phone.
+        let phoned: Array<Record<string, unknown>>;
         beforeEach(() => {
           unconfirmed = [];
+          phoned = [];
           bus.subscribe<Unconfirmed>(GlosEvent.Pudo.HandoverUnconfirmed, (e) => {
             unconfirmed.push(e.payload);
+          });
+          bus.subscribe<Record<string, unknown>>(GlosEvent.Pudo.HandoverConfirmedByPhone, (e) => {
+            phoned.push(e.payload);
           });
         });
         const H = 3_600_000;
@@ -1065,7 +1072,7 @@ describe('a vehicle’s upkeep', () => {
           expect(breakdowns.of(v.vehicleId, t0 + H)[0].handovers[0]).toMatchObject({ phonedAt: new Date(t0 + H).toISOString(), phonedBy: 'Wanjiku' });
         });
 
-        it('a badge read stands: confirmed by phone after it changes nothing, and the read is what is shown', () => {
+        it('a badge read stands: confirmed by phone after it changes nothing, and the read is what is shown', async () => {
           const { truck: v, amos, b, baraka } = brokenWithLoads('KVC 942T', 'KVC 943T');
           const t0 = Date.now();
           breakdowns.handOverByOffice(v.vehicleId, b.breakdownId, baraka.did, 'Amina', t0);
@@ -1075,8 +1082,14 @@ describe('a vehicle’s upkeep', () => {
           expect(h.badgeReadAt).toBe(new Date(t0 + 60_000).toISOString());
           expect(h.phonedAt).toBeUndefined();
           // Nor is a word by phone kept beside it, on the fleet's record.
-          expect((breakdowns as unknown as { meetingsOf(id: string): Array<{ phoned?: unknown }> }).meetingsOf(b.breakdownId)[0].phoned).toBeUndefined();
+          // (Round 4) Read by its own key: in the run that archives at once, a read meeting is archived already.
+          const kept = (breakdowns as unknown as { officeMeetings: { get(key: string): { readAt?: string; phoned?: unknown } | undefined } }).officeMeetings.get(`${b.breakdownId}|${new Date(t0).toISOString()}`);
+          expect(kept?.readAt).toBeDefined();
+          expect(kept?.phoned).toBeUndefined();
           expect(() => breakdowns.confirmHandOverByPhone(v.vehicleId, 'brk_none', new Date(t0).toISOString(), { name: 'Wanjiku' })).toThrow('No such breakdown on this vehicle');
+          // Nobody is told of a word that changed nothing (round 4).
+          await Promise.resolve();
+          expect(phoned).toEqual([]);
         });
 
         /** 2026-12-09 (round 3) — the driver's Home line: each office hand-over waiting for their read, until it is read or the loads move on. */
@@ -1103,6 +1116,97 @@ describe('a vehicle’s upkeep', () => {
           expect(meetingClosedAt({ looked: { at, told: false } })).toBe(Date.parse(at));
           expect(meetingClosedAt({ looked: { at, told: true } })).toBeUndefined();
           expect(meetingClosedAt({})).toBeUndefined();
+          // 2026-12-09 (round 4) — told and closed unconfirmed: closed then.
+          const ended = '2027-01-08T08:00:00.000Z';
+          expect(meetingClosedAt({ looked: { at, told: true }, ended: { at: ended, why: 'unconfirmed_too_long' } })).toBe(Date.parse(ended));
+        });
+
+        /*
+         * 2026-12-09 (w4-console round 4; common practice: an open item has an end) — TOLD AND NEVER CONFIRMED, a hand-over closes 30
+         * days after the office made it, or when its breakdown ends, whichever comes first: nothing waits on it from then, the sheet
+         * says it was never confirmed and when it closed, and it is archived like the others.
+         */
+        it('told and never confirmed: closed 30 days after it was made — not a minute before — and never told again', async () => {
+          const { f, truck: v, amos, b, baraka } = brokenWithLoads('KVC 930T', 'KVC 931T');
+          const t0 = Date.now();
+          const DAYS = 24 * H;
+          breakdowns.handOverByOffice(v.vehicleId, b.breakdownId, baraka.did, 'Amina', t0);
+          expect(breakdowns.tellUnconfirmedHandovers(t0 + 2 * H)).toHaveLength(1);
+          expect(breakdowns.tellUnconfirmedHandovers(t0 + 30 * DAYS - 60_000)).toEqual([]);
+          expect(breakdowns.of(v.vehicleId, t0)[0].handovers[0]).toMatchObject({ badgeAwaited: true });
+          expect(breakdowns.tellUnconfirmedHandovers(t0 + 30 * DAYS)).toEqual([]);
+          const h = breakdowns.of(v.vehicleId, t0)[0].handovers[0];
+          expect(h).toMatchObject({ proof: 'office', closedUnconfirmedAt: new Date(t0 + 30 * DAYS).toISOString() });
+          expect(h.badgeAwaited).toBeUndefined();
+          expect(breakdowns.waitingReadsOf(amos.did)).toEqual([]);
+          expect(breakdowns.openForFleet(f.did).flatMap((x) => x.handovers).some((x) => x.badgeAwaited)).toBe(false);
+          expect(() => readBy(amos, baraka, t0 + 31 * DAYS)).toThrow('Nothing you carry waits to be handed over');
+          // Closed, it asks nothing more: no second bell, and a word by phone after it changes nothing.
+          breakdowns.confirmHandOverByPhone(v.vehicleId, b.breakdownId, new Date(t0).toISOString(), { name: 'Wanjiku' }, t0 + 31 * DAYS);
+          expect(breakdowns.of(v.vehicleId, t0)[0].handovers[0].phonedAt).toBeUndefined();
+          await Promise.resolve();
+          expect(unconfirmed).toHaveLength(1);
+          expect(phoned).toEqual([]);
+        });
+
+        it('told and never confirmed: closed when its breakdown ends, if that comes first; one not yet told waits for its two hours', () => {
+          const { f, truck: v, amos, b, baraka } = brokenWithLoads('KVC 932T', 'KVC 933T');
+          const t0 = Date.now();
+          breakdowns.handOverByOffice(v.vehicleId, b.breakdownId, baraka.did, 'Amina', t0);
+          expect(breakdowns.tellUnconfirmedHandovers(t0 + 2 * H)).toHaveLength(1);
+          breakdowns.resolve(v.vehicleId, b.breakdownId, 'back_on_road', 'New gasket', 'Amina', t0 + 3 * H);
+          const h = breakdowns.viewOf(b.breakdownId)!.handovers[0];
+          expect(h).toMatchObject({ proof: 'office', closedUnconfirmedAt: new Date(t0 + 3 * H).toISOString() });
+          expect(h.badgeAwaited).toBeUndefined();
+          expect(breakdowns.openForFleet(f.did)).toEqual([]);
+          expect(breakdowns.waitingReadsOf(amos.did)).toEqual([]);
+          // Not told yet when the breakdown ended: still waits, is told at two hours, and closes at the next look.
+          const other = brokenWithLoads('KVC 934T', 'KVC 935T');
+          breakdowns.handOverByOffice(other.truck.vehicleId, other.b.breakdownId, other.baraka.did, 'Amina', t0);
+          breakdowns.resolve(other.truck.vehicleId, other.b.breakdownId, 'back_on_road', 'New clutch', 'Amina', t0 + H);
+          expect(breakdowns.viewOf(other.b.breakdownId)!.handovers[0]).toMatchObject({ badgeAwaited: true });
+          expect(breakdowns.tellUnconfirmedHandovers(t0 + 2 * H).map((x) => x.breakdownId)).toEqual([other.b.breakdownId]);
+          expect(breakdowns.viewOf(other.b.breakdownId)!.handovers[0]).toMatchObject({ badgeAwaited: true });
+          breakdowns.tellUnconfirmedHandovers(t0 + 2 * H + 60_000);
+          expect(breakdowns.viewOf(other.b.breakdownId)!.handovers[0]).toMatchObject({ closedUnconfirmedAt: new Date(t0 + 2 * H + 60_000).toISOString() });
+        });
+
+        /*
+         * 2026-12-09 (w4-console round 4) — A BREAKDOWN READ LONG AFTER keeps its "read at" line: each meeting is found by its own key,
+         * which finds an archived record too — never only by the index, which gives what is not archived.
+         */
+        it('a meeting archived 60 days after it was read: the breakdown read long after still says when the badge was read', () => {
+          // About what is in memory and when: the suite-wide mode that archives at once (GLOS_ARCHIVE_EAGER) is off here.
+          const eagerWas = process.env.GLOS_ARCHIVE_EAGER;
+          delete process.env.GLOS_ARCHIVE_EAGER;
+          archiveShelvesForTests((name) => (name === 'breakdown-office-meetings' ? new MemoryShelf() : undefined));
+          try {
+            breakdowns = new VehicleBreakdownService(vehicles, managers, fleet, drivers, dispatch, departures, media, bus);
+            const { truck: v, amos, b, baraka } = brokenWithLoads('KVC 936T', 'KVC 937T');
+            const t0 = Date.now();
+            breakdowns.handOverByOffice(v.vehicleId, b.breakdownId, baraka.did, 'Amina', t0);
+            readBy(amos, baraka, t0 + 60_000);
+            const store = (breakdowns as unknown as { officeMeetings: { archiveNow(now: number): number } }).officeMeetings;
+            expect(store.archiveNow(t0 + 61 * 24 * H)).toBe(1);
+            expect((breakdowns as unknown as { meetingsOf(id: string): unknown[] }).meetingsOf(b.breakdownId)).toEqual([]);
+            expect(breakdowns.viewOf(b.breakdownId)!.handovers[0]).toMatchObject({ proof: 'office', badgeReadAt: new Date(t0 + 60_000).toISOString() });
+            // And a word by phone on it, archived, is no refusal and changes nothing.
+            breakdowns.confirmHandOverByPhone(v.vehicleId, b.breakdownId, new Date(t0).toISOString(), { name: 'Wanjiku' });
+            expect(breakdowns.viewOf(b.breakdownId)!.handovers[0].phonedAt).toBeUndefined();
+          } finally {
+            archiveShelvesForTests(undefined);
+            if (eagerWas !== undefined) process.env.GLOS_ARCHIVE_EAGER = eagerWas;
+          }
+        });
+
+        it('confirmed by phone: the driver handing over is told, once, naming the driver it went to', async () => {
+          const { truck: v, amos, b, baraka } = brokenWithLoads('KVC 938T', 'KVC 939T');
+          const t0 = Date.now();
+          breakdowns.handOverByOffice(v.vehicleId, b.breakdownId, baraka.did, 'Amina', t0);
+          breakdowns.confirmHandOverByPhone(v.vehicleId, b.breakdownId, new Date(t0).toISOString(), { name: 'Wanjiku' }, t0 + H);
+          breakdowns.confirmHandOverByPhone(v.vehicleId, b.breakdownId, new Date(t0).toISOString(), { name: 'Otieno' }, t0 + 2 * H);
+          await Promise.resolve();
+          expect(phoned).toEqual([{ giverDid: amos.did, breakdownId: b.breakdownId, vehicleId: v.vehicleId, plate: 'KVC 938T', takerName: baraka.displayName, at: new Date(t0).toISOString() }]);
         });
       });
 

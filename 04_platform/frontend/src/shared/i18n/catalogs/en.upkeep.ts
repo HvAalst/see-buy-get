@@ -105,6 +105,7 @@ export const enUpkeep = {
   'fleet.brk.byPhoneHint': 'Only when you rang both drivers and they say the loads changed hands. Your name and the time are kept with it.',
   'fleet.brk.byPhoneYes': 'Yes, they confirmed it by phone',
   'fleet.brk.phoned': 'confirmed by phone by {by}, {when}',
+  'fleet.brk.closedUnconfirmed': 'never confirmed; closed {when}',
   'fleet.brk.ended': 'Ended',
   'fleet.brk.stillAboard': 'Still with the driver it broke down under: {list}',
   'fleet.brk.takeOverHint': 'Another of your drivers can take the loads over at the vehicle, with the code on this driver’s phone. Or move them yourself:',
