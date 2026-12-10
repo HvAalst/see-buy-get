@@ -17,30 +17,49 @@ import { AllowPicture, AndroidAppInfoPicture, AndroidBatteryPicture, AndroidHold
  * them on 2026-11-02 (the owner: "can the business app also get the sticky 'install this app, how'") — its bar is on its
  * home screen, under the console's mast (business.css).
  */
-export type InstallApp = 'agent' | 'mdp' | 'driver' | 'fleet' | 'vendor' | 'send' | 'business' | 'partner';
+// 2026-12-10 — and the front page (`home`, the owner: the front page's native feel, part 2): the public site, which sends no
+// notices — its bar says what installing gives there, and its sheet has only the step that puts it on the home screen.
+export type InstallApp = 'agent' | 'mdp' | 'driver' | 'fleet' | 'vendor' | 'send' | 'business' | 'partner' | 'home';
 const nameOf = (t: (k: MessageKey) => string, app: InstallApp) => t(`install.app.${app}` as MessageKey);
+/** Whether an app sends notices: the steps that let them through are shown only for one that does. */
+const sendsNotices = (app: InstallApp): boolean => app !== 'home';
 
-export function InstallBar({ app: key }: { app: InstallApp }) {
+export function InstallBar({ app: key, onDismiss }: { app: InstallApp; onDismiss?: () => void }) {
   const t = useT();
   const app = nameOf(t, key);
   const install = useInstall();
   const [open, setOpen] = useState(false);
   if (!install.offer && !open) return null;
+  const inside = (
+    <>
+      <span class="installbar__ic" aria-hidden="true">
+        <Icon name="arrowUp" size={20} />
+      </span>
+      <span class="installbar__body">
+        <span class="installbar__t">{t('install.bar.title', { app })}</span>
+        <span class="installbar__s">{t(sendsNotices(key) ? 'install.bar.sub' : 'install.bar.subSite')}</span>
+      </span>
+      <span class="installbar__how">
+        {t('install.bar.how')}
+        <Icon name="chevronRight" size={18} />
+      </span>
+    </>
+  );
   return (
     <>
-      {install.offer ? (
+      {install.offer && onDismiss ? (
+        // One that may be put away (the front page's): the call and "Not now", side by side, each a button of its own.
+        <div class="installbar">
+          <button type="button" class="installbar__open" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+            {inside}
+          </button>
+          <button type="button" class="installbar__away" onClick={onDismiss}>
+            {t('install.bar.notNow')}
+          </button>
+        </div>
+      ) : install.offer ? (
         <button type="button" class="installbar" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-          <span class="installbar__ic" aria-hidden="true">
-            <Icon name="arrowUp" size={20} />
-          </span>
-          <span class="installbar__body">
-            <span class="installbar__t">{t('install.bar.title', { app })}</span>
-            <span class="installbar__s">{t('install.bar.sub')}</span>
-          </span>
-          <span class="installbar__how">
-            {t('install.bar.how')}
-            <Icon name="chevronRight" size={18} />
-          </span>
+          {inside}
         </button>
       ) : null}
       <InstallSheet open={open} onClose={() => setOpen(false)} app={key} install={install} />
@@ -84,7 +103,8 @@ function Shot({ picture, text }: { picture: () => JSX.Element; text: string }) {
 }
 
 /** Which steps the sheet shows, in order — for the phone in hand, and without installing what is installed. */
-export function guideSteps(platform: Exclude<InstallPlatform, 'other'>, installed: boolean): Array<'home' | 'allow' | 'fix' | 'battery'> {
+export function guideSteps(platform: Exclude<InstallPlatform, 'other'>, installed: boolean, notices = true): Array<'home' | 'allow' | 'fix' | 'battery'> {
+  if (!notices) return installed ? [] : ['home'];
   return [...(installed ? [] : (['home'] as const)), 'allow', 'fix', ...(platform === 'android' ? (['battery'] as const) : [])];
 }
 
@@ -94,7 +114,7 @@ export function InstallSheet({ open, onClose, app: key, install }: { open: boole
   // The phone in hand, or the other one — somebody may be setting up a colleague's.
   const [phone, setPhone] = useState<'android' | 'ios'>(install.platform === 'ios' ? 'ios' : 'android');
   const [said, setSaid] = useState<string | null>(null);
-  const steps = guideSteps(phone, install.installed);
+  const steps = guideSteps(phone, install.installed, sendsNotices(key));
   const android = phone === 'android';
 
   const installNow = async () => {
@@ -105,7 +125,7 @@ export function InstallSheet({ open, onClose, app: key, install }: { open: boole
 
   return (
     <Sheet open={open} onClose={onClose} title={t('install.sheet.title', { app })}>
-      <p class="iguide__lede">{t(install.installed ? 'install.sheet.ledeInstalled' : 'install.sheet.lede')}</p>
+      <p class="iguide__lede">{t(!sendsNotices(key) ? 'install.sheet.ledeSite' : install.installed ? 'install.sheet.ledeInstalled' : 'install.sheet.lede')}</p>
       <div class="tapset iguide__phone" role="group" aria-label={t('install.platform.label')}>
         {(['android', 'ios'] as const).map((p) => (
           <button key={p} type="button" class={`tapset__btn${phone === p ? ' tapset__btn--on' : ''}`} aria-pressed={phone === p} onClick={() => setPhone(p)}>

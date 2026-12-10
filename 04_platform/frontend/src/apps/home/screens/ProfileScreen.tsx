@@ -1,4 +1,4 @@
-import { CallButton, Card, Note, OpenInMaps, Pill, ReadAloud } from '../../../shared/ui';
+import { CallButton, Card, Note, OpenInMaps, Pill, ReadAloud, SkeletonCards } from '../../../shared/ui';
 import { dayName, HUB_WEEK, openNowLine } from '../../../shared/hubReach';
 import { visitSpans } from '../../../shared/visitHours';
 import type { ProfileView } from '../api';
@@ -39,13 +39,8 @@ export function ProfileScreen({ state }: ProfileScreenProps) {
   const t = useT();
   const p = state.profile;
 
-  if (state.profileState === 'loading') {
-    return (
-      <Card>
-        <p class="card__note">{t('home.profile.loading')}</p>
-      </Card>
-    );
-  }
+  // 2026-12-10 — the shape of the page while it comes, the wait said in words (shared/ui/Skeleton.tsx).
+  if (state.profileState === 'loading') return <SkeletonCards label={t('home.profile.loading')} count={2} />;
 
   if (state.profileState === 'error' || !p) {
     return (

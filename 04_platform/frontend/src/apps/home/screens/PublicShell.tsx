@@ -17,6 +17,8 @@ export function PublicShell({
   readAloud,
   help,
   theme,
+  barAway,
+  footEnd,
 }: {
   children: ComponentChildren;
   update?: () => void;
@@ -24,13 +26,17 @@ export function PublicShell({
   /** A help page: Help is where you are in the top bar, and the reader's light or dark reaches the frame too. */
   help?: boolean;
   theme?: 'light' | 'dark';
+  /** 2026-12-10 — the top bar slid away while the page is read downwards (barAway.ts). */
+  barAway?: boolean;
+  /** 2026-12-10 — at the end of the foot: the way back to "Add to home screen", once the page is up (HomeInstall.tsx). */
+  footEnd?: ComponentChildren;
 }) {
   const t = useT();
   const locale = useLocale();
   const here = isPageLocale(locale) ? locale : 'en';
   const page = hasLanguages(currentPath()) ? withSlash(currentPath()) : '/';
   return (
-    <div class={`pub${help ? ' pub--help' : ''}`} data-theme={help ? theme ?? 'light' : undefined}>
+    <div class={`pub${help ? ' pub--help' : ''}${barAway ? ' pub--baraway' : ''}`} data-theme={help ? theme ?? 'light' : undefined}>
       <header class="pub__top">
         <div class="pub__in pub__topin">
           {/* Named for a screen reader: on a phone the word beside the mark is hidden, and the mark alone says nothing. */}
@@ -111,6 +117,7 @@ export function PublicShell({
             <span>{t('front.foot.line')}</span>
             <span>{t('front.foot.copyright', { year: new Date().getFullYear() })}</span>
             {readAloud ? <ReadAloud text={readAloud} label={t('home.readAloud')} /> : null}
+            {footEnd}
           </div>
         </div>
       </footer>

@@ -1428,3 +1428,36 @@ html:has(.pub__top) {
     min-height: 44px;
   }
 }
+
+/* ---------------------------------------------- the native feel, part 2 -- */
+/* 2026-12-10 (the owner). The top bar slides away while the page is read downwards and comes back on the way up, or at the
+   top (barAway.ts); under reduced motion it never goes, and does not move. */
+@media (prefers-reduced-motion: no-preference) {
+  .pub__top {
+    transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+.pub--baraway .pub__top {
+  transform: translateY(-100%);
+}
+
+/* "Add SeeBuyGet to your home screen", in the foot once the call at the top was put away (HomeInstall.tsx): a link's look,
+   underlined, so it reads as a way somewhere and not by its colour. */
+.pub__install {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--p-link);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Sending: the button turns until the answer (Button's busy, the site's look) — it is working, not out of use. */
+.pbtn[aria-busy='true']:disabled {
+  opacity: 1;
+  cursor: progress;
+}

@@ -108,6 +108,9 @@ const CONTEXT: Record<string, string> = {
   'plan__rules': 'the Fleet plan’s rules: each line and its button side by side',
   dir__countries: 'the directory’s country list: its paragraphs',
   fr__freight: 'the front page’s freight section: its paragraphs',
+  // 2026-12-10 — the front page's top bar, out of the way while the page is read downwards (apps/home/barAway.ts).
+  'app--baraway': 'the front door’s app screens: their top bar slid above the screen',
+  'pub--baraway': 'the public site’s frame: its top bar slid above the screen',
   hc__index: 'the help centre’s index: its title',
   pg__head: 'a public page’s head: its title',
   'twr-way__steps': 'a parcel’s way in the console: its rows wrap',

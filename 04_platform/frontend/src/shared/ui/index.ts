@@ -8,6 +8,7 @@ import './ui.css';
 
 export { Button, type ButtonProps, type ButtonVariant } from './Button';
 export { Card, type CardProps } from './Card';
+export { SkeletonCards } from './Skeleton';
 export { Pill, type PillProps, type PillTone } from './Pill';
 export { Checklist, type ChecklistProps } from './Checklist';
 export { StepList, type StepListProps } from './StepList';

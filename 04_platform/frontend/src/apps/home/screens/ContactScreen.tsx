@@ -173,7 +173,9 @@ export function ContactScreen() {
               <input id="contact-website" name="website" tabIndex={-1} autocomplete="off" value={website} onInput={(e) => setWebsite(e.currentTarget.value)} />
             </div>
             {/* The site's own call to act, as on every public page — not the apps' blue. */}
+            {/* 2026-12-10 — sending, it turns as the app's buttons do (Button's busy), until the answer: never a button gone dead. */}
             <button type="submit" class="pbtn pbtn--primary help__send" aria-busy={busy} disabled={busy || !ready}>
+              {busy ? <span class="btn__spin" aria-hidden="true" /> : null}
               {t('help.contact.send')}
             </button>
             <p class="hint">{t('help.contact.never')}</p>

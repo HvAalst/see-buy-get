@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { Button, Card, Choice, Icon, Listing, Note } from '../../../shared/ui';
+import { Button, Card, Choice, Icon, Listing, Note, SkeletonCards } from '../../../shared/ui';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { CLEARANCE_SPECIALISMS } from '../api';
 import { countryChoices, countryNamer } from '../countryChoices';
@@ -100,12 +100,16 @@ export function AgentsScreen({ state, actions }: { state: HomeState; actions: Ho
 
       {state.agentsState === 'error' ? <Note tone="danger" icon="warning" title={t('home.agents.failed')} detail={state.agentsError ?? undefined} /> : null}
 
-      {state.agents ? (
-        <section class="agents__results" aria-busy={loading} aria-live="polite" aria-label={t('home.agents.title')}>
+      {/* 2026-12-10 — while the answer is on its way, the shape of it stands where it will be, and the wait is said in words
+          (the owner: the front page's native feel, part 2): never an empty screen, never last answer's list as if it were this one's. */}
+      {loading ? (
+        <SkeletonCards label={t('home.agents.loading')} />
+      ) : state.agents ? (
+        <section class="agents__results" aria-live="polite" aria-label={t('home.agents.title')}>
           {/* The ordering, said out loud. Not a footnote: a list of people is read as a ranking unless it
               says otherwise, and we are the party an importer appoints through. */}
           <p class="card__note">
-            <Icon name="info" size={16} /> {loading ? t('common.loading') : t('home.agents.basis', { n: rows.length })}
+            <Icon name="info" size={16} /> {t('home.agents.basis', { n: rows.length })}
           </p>
 
           {rows.length === 0 ? (

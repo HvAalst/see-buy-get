@@ -459,3 +459,84 @@
   flex: none;
   margin-top: 2px;
 }
+
+/* ------------------------------------------------- moving between screens -- */
+/*
+ * 2026-12-10 — THE FRONT PAGE'S NATIVE FEEL, PART 2 (the owner). A screen opened slides in from the right over the one it
+ * leaves, and one come back to from the left (screenMotion.ts writes the way on <html>), in a fifth of a second; the page as
+ * it was stays on screen until the next is drawn, so there is no white frame between them. The top bar stays where it is.
+ * Under reduced motion nothing is asked to move, and nothing does.
+ */
+.app .topbar {
+  view-transition-name: home-bar;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.2s;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  html[data-move='push']::view-transition-old(root) {
+    animation-name: home-leave-left;
+  }
+
+  html[data-move='push']::view-transition-new(root) {
+    animation-name: home-come-right;
+  }
+
+  html[data-move='pop']::view-transition-old(root) {
+    animation-name: home-leave-right;
+  }
+
+  html[data-move='pop']::view-transition-new(root) {
+    animation-name: home-come-left;
+  }
+
+  /* The top bar slides away while the page is read downwards, and back (barAway.ts). */
+  .app .topbar {
+    transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}
+
+@keyframes home-come-right {
+  from {
+    transform: translate3d(32px, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes home-come-left {
+  from {
+    transform: translate3d(-32px, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes home-leave-left {
+  to {
+    transform: translate3d(-32px, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes home-leave-right {
+  to {
+    transform: translate3d(32px, 0, 0);
+    opacity: 0;
+  }
+}
+
+/* Out of the way while reading: the whole bar above the top of the screen. Never under reduced motion (barAway.ts). */
+.app--baraway .topbar {
+  transform: translateY(-100%);
+}

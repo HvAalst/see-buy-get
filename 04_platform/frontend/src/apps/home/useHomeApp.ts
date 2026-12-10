@@ -1,7 +1,9 @@
 import { rememberWay, type CodeWay } from '../../shared/account/CodeWays';
 import { readCarry } from '../../shared/account/carry';
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { joinRestored, joinSnapshot, readJoinMemory, writeJoinMemory } from './joinMemory';
+import { changeScreen, type Way } from './screenMotion';
+import { frontAddress } from './homeNav';
 import { t } from '../../shared/i18n';
 import type { Uploaded } from '../../shared/upload';
 import type { SbgError } from '../../lib/sbg';
@@ -196,6 +198,9 @@ const INITIAL: HomeState = {
   fleetSignup: null,
 };
 
+/** A change to the state: the next state, or how to make it from the one before. */
+type HomeUpdate = HomeState | ((s: HomeState) => HomeState);
+
 /** Everything a fleet's sign-up holds, cleared whenever a join starts again. */
 const NO_FLEET = { person: null, pinEmail: null, fleetSignups: null, fleetAnother: false, resendFor: null, fleetSignup: null } as const;
 
@@ -206,7 +211,7 @@ const NO_FLEET = { person: null, pinEmail: null, fleetSignups: null, fleetAnothe
 export function useHomeApp() {
   // A town page is an ADDRESS (`/towns/<slug>`), known before the first render — in the build and in the browser
   // alike — so the first frame is the town page and a prerendered one hydrates without a flash of the front door.
-  const [state, setState] = useState<HomeState>(() => {
+  const [state, setRaw] = useState<HomeState>(() => {
     const path = currentPath();
     const slug = townSlugFromPath(path);
     if (slug) return { ...INITIAL, screen: 'town', townSlug: slug };
@@ -226,6 +231,47 @@ export function useHomeApp() {
   useEffect(() => {
     stateRef.current = state;
   });
+
+  /*
+   * 2026-12-10 — A SCREEN SLIDES IN, AND BACK RETURNS TO IT (the owner: the front page's native feel, part 2). A move to
+   * another screen is made inside the browser's view transition (screenMotion.ts), a frame later than it is asked for; what
+   * is set meanwhile — the answer to the call the move made, say — waits behind it in order, so a quick answer is never
+   * overwritten by the move that asked for it. Until the page's own address has been read (a shared link opening a screen),
+   * nothing slides: the first screen just appears.
+   */
+  const held = useRef<HomeUpdate[] | null>(null);
+  const setState = useCallback((u: HomeUpdate) => {
+    if (held.current) held.current.push(u);
+    else setRaw(u);
+  }, []);
+  const opened = useRef(false);
+  const [linksRead, setLinksRead] = useState(false);
+  const drawnRef = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => {
+    const drawn = drawnRef.current;
+    drawnRef.current = null;
+    drawn?.();
+  }, [state.screen]);
+  const moveTo = useCallback(
+    (u: HomeUpdate, way?: Way) => {
+      const now = stateRef.current;
+      const next = typeof u === 'function' ? u(now) : u;
+      if (!opened.current || held.current || next.screen === now.screen) return setState(u);
+      held.current = [u];
+      changeScreen(
+        () => {
+          const queued = held.current ?? [];
+          held.current = null;
+          queued.forEach((q) => setRaw(q));
+        },
+        way ?? (next.screen === 'welcome' ? 'pop' : 'push'),
+        () => new Promise<void>((done) => void (drawnRef.current = done)),
+      );
+    },
+    [setState],
+  );
+  /** Where a sign-up was started from — the front page's tiles or the list of roles — so leaving it goes back there. */
+  const joinFrom = useRef<Screen>('welcome');
   // 2026-11-01 — a shared link (/?invite=…): keep its token, for whichever app the newcomer signs up in.
   useEffect(() => {
     captureInvite();
@@ -279,9 +325,20 @@ export function useHomeApp() {
     setState((s) => ({ ...s, truckSubtypes: r.data ?? [] }));
   }, []);
 
-  const go = useCallback((screen: Screen) => {
-    setState((s) => ({ ...s, screen, error: null }));
-  }, []);
+  const go = useCallback(
+    (screen: Screen) => {
+      moveTo((s) => ({ ...s, screen, error: null }));
+    },
+    [moveTo],
+  );
+
+  /** The same move, coming back: the phone's Back, the top bar's arrow (homeNav.ts). The screen comes in from the left. */
+  const goBack = useCallback(
+    (screen: Screen) => {
+      moveTo((s) => ({ ...s, screen, error: null }), 'pop');
+    },
+    [moveTo],
+  );
 
   /**
    * A store's public page, by id.
@@ -292,14 +349,14 @@ export function useHomeApp() {
    */
   const openStore = useCallback(async (vendorId: string) => {
     if (!vendorId) return;
-    setState((s) => ({ ...s, screen: 'store', reputationState: 'loading', reputationError: null }));
+    moveTo((s) => ({ ...s, screen: 'store', reputationState: 'loading', reputationError: null }));
     const r = await fetchStoreReputation(vendorId);
     if (r.error) {
       setState((s) => ({ ...s, reputationState: 'error', reputationError: r.error }));
       return;
     }
     setState((s) => ({ ...s, reputation: r.data, reputationState: 'ready', reputationError: null }));
-  }, []);
+  }, [moveTo]);
 
   /**
    * FINDING AN AGENT — the market dynamic §6a's page-per-participant could not supply on its own.
@@ -314,7 +371,7 @@ export function useHomeApp() {
    */
   const agentAsk = useRef(0);
   const findAgentsBy = useCallback(async (q: { specialism?: string; place?: string; country?: string }) => {
-    setState((s) => ({
+    moveTo((s) => ({
       ...s,
       screen: 'agents',
       agentsState: 'loading',
@@ -332,7 +389,7 @@ export function useHomeApp() {
     }
     const everyone = !q.specialism && !q.place?.trim() && !q.country?.trim();
     setState((s) => ({ ...s, agents: r.data.items, agentsBasis: r.data.basis, agentsState: 'ready', agentsError: null, ...(everyone ? { agentCountries: countriesOf(r.data.items) } : {}) }));
-  }, []);
+  }, [moveTo]);
 
   /**
    * 2026-12-09 — WHERE AGENTS ARE REGISTERED, for the finder's country sheet to list first. Read once, from the unfiltered
@@ -355,14 +412,14 @@ export function useHomeApp() {
    */
   const openProfile = useCallback(async (handle: string) => {
     if (!handle) return;
-    setState((s) => ({ ...s, screen: 'profile', profileState: 'loading', profileError: null }));
+    moveTo((s) => ({ ...s, screen: 'profile', profileState: 'loading', profileError: null }));
     const r = await fetchProfile(handle);
     if (r.error) {
       setState((s) => ({ ...s, profileState: 'error', profileError: refusalSentence(r.error) }));
       return;
     }
     setState((s) => ({ ...s, profile: r.data, profileState: 'ready', profileError: null }));
-  }, []);
+  }, [moveTo]);
 
   /**
    * `/@handle` — read from the PATH, and deliberately NOT stripped afterwards.
@@ -529,6 +586,26 @@ export function useHomeApp() {
     void openStore(id);
   }, [openStore]);
 
+  // 2026-12-10 — every address above read (they run in the order written): from here a move to another screen slides in,
+  // and is a step the phone's Back returns from (homeNav.ts). A shared link's screen was the first, with the front page under it.
+  useEffect(() => {
+    opened.current = true;
+    setLinksRead(true);
+  }, []);
+
+  // 2026-12-10 — back on the front page, the address is the front page's again: a page's handle (/@name) or a note's
+  // fingerprint (?note=) left in the bar would open that screen over the front page on a reload, or in a link passed on.
+  useEffect(() => {
+    if (!linksRead || state.screen !== 'welcome' || typeof location === 'undefined') return;
+    const want = frontAddress(location.pathname, location.search, location.hash);
+    if (!want) return;
+    try {
+      history.replaceState(history.state, '', want);
+    } catch {
+      /* a browser that refuses the rewrite still shows the front page */
+    }
+  }, [linksRead, state.screen]);
+
   // 2026-11-04 — what a signed-in app carried to this sign-up (shared/account/carry.ts), once taken.
   const carriedRef = useRef<Carried | null>(null);
   const startJoin = useCallback(
@@ -536,7 +613,8 @@ export function useHomeApp() {
       const role = roleById(roleId);
       if (!role) return;
       const carried = carriedRef.current;
-      setState((s) => ({
+      if (stateRef.current.screen !== 'join') joinFrom.current = stateRef.current.screen === 'roles' ? 'roles' : 'welcome';
+      moveTo((s) => ({
         ...s,
         screen: 'join',
         role,
@@ -552,7 +630,7 @@ export function useHomeApp() {
       if (stateRef.current.countriesState !== 'ready') void loadCountries();
       else setState((s) => (s.form.country ? s : { ...s, form: { ...s.form, country: onlyJoinable(stateRef.current.countries) } }));
     },
-    [loadPoints, loadCountries],
+    [loadPoints, loadCountries, moveTo],
   );
 
   const setForm = useCallback(
@@ -565,21 +643,23 @@ export function useHomeApp() {
     [loadTruckSubtypes],
   );
 
+  // 2026-12-10 — leaving the sign-up goes back where it was started: the front page's tiles, or the list of roles.
   const back = useCallback(() => {
-    setState((s) => {
-      if (!s.role) return { ...s, screen: 'roles' };
-      if (s.step === 'phone') return { ...s, screen: 'roles', error: null };
+    const out = joinFrom.current;
+    moveTo((s) => {
+      if (!s.role) return { ...s, screen: out };
+      if (s.step === 'phone') return { ...s, screen: out, error: null };
       // A fleet's person is signed in by now: back from the papers sent again is back to their list, and back from
       // the first form is out of the join — never into a PIN step whose code has been spent.
       if (s.role.kind === 'fleet' && s.person) {
         if (s.resendFor) return { ...s, resendFor: null, step: 'about', error: null };
-        if (s.step === 'about') return s.fleetAnother && s.fleetSignups?.length ? { ...s, fleetAnother: false, error: null } : { ...s, screen: 'roles', error: null };
+        if (s.step === 'about') return s.fleetAnother && s.fleetSignups?.length ? { ...s, fleetAnother: false, error: null } : { ...s, screen: out, error: null };
       }
       // A shop's account is made by now: its papers step goes forward, to done, never back into a sign-up already sent.
       if (s.role.id === 'pudo' && s.step === 'papers') return s;
       return { ...s, step: prevStep(s.role.kind, s.step, driverSendsPapers(s.role.kind, s.form), s.role.id === 'pudo'), error: null };
-    });
-  }, []);
+    }, 'pop');
+  }, [moveTo]);
 
   /** Back to one step to put a detail right — the duplicate note's 'check what you typed'. Everything typed is kept. */
   const revisit = useCallback((step: JoinStep) => {
@@ -917,7 +997,9 @@ export function useHomeApp() {
 
   return {
     state,
-    actions: { go, openStore, openProfile, findAgentsBy, loadAgentCountries, startJoin, setForm, back, revisit, sendCode, phoneConfirmed, confirmCode, advance, submit, restart, loadPoints, loadTruckSubtypes, setMarketQuery, lookUpMarket, setMarketReach, setMarketView, loadSeries, choosePin, uploadFleetPaper, sendDriverPapers, uploadShopPaper, sendShopPapers, signUpAnother, resendPapers, submitFleet },
+    /** Every address the page was opened at has been read: the screen showing is the first, and moves from here are steps. */
+    opened: linksRead,
+    actions: { go, goBack, openStore, openProfile, findAgentsBy, loadAgentCountries, startJoin, setForm, back, revisit, sendCode, phoneConfirmed, confirmCode, advance, submit, restart, loadPoints, loadTruckSubtypes, setMarketQuery, lookUpMarket, setMarketReach, setMarketView, loadSeries, choosePin, uploadFleetPaper, sendDriverPapers, uploadShopPaper, sendShopPapers, signUpAnother, resendPapers, submitFleet },
   };
 }
 

@@ -108,6 +108,8 @@ export const words: Record<string, string> = {
   "home.agents.open": "Lees hun pagina — @{handle}",
   "home.agents.foot": "Wat een expediteur over zichzelf zegt, is zijn eigen bewering en die controleren we niet. Wat we hebben gezien, telt alleen zendingen die via dit netwerk zijn afgehandeld, dus een expediteur kan elders duizenden hebben afgehandeld en hier niets laten zien. Lees de pagina voordat je iemand aanwijst.",
   "home.agents.back": "Terug",
+  "home.agents.loading": "Douane-expediteurs zoeken…",
+  "home.market.loading": "De vracht hier opzoeken…",
   "home.store.underAnHour": "Minder dan een uur",
   "home.store.hours": "Ongeveer {n, plural, one {# uur} other {# uur}}",
   "home.store.days": "Ongeveer {n, plural, one {# dag} other {# dagen}}",

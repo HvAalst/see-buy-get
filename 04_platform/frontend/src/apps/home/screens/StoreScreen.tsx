@@ -1,4 +1,4 @@
-import { Card, ErrorNote, Note, Pill, ReadAloud } from '../../../shared/ui';
+import { Card, ErrorNote, Note, Pill, ReadAloud, SkeletonCards } from '../../../shared/ui';
 import { formatDate, useT, type Translate } from '../../../shared/i18n';
 import type { StoreReputation } from '../api';
 import type { HomeActions, HomeState } from '../useHomeApp';
@@ -60,7 +60,13 @@ export function StoreScreen({ state, actions }: StoreScreenProps) {
       </div>
     );
   }
-  if (!r) return <div class="scr"><p class="scr__lede">{t('home.store.loading')}</p></div>;
+  // 2026-12-10 — the shape of the page while it comes, the wait said in words; never the store read before as if it were this one.
+  if (!r || state.reputationState === 'loading')
+    return (
+      <div class="scr">
+        <SkeletonCards label={t('home.store.loading')} />
+      </div>
+    );
 
   const nothingYet = r.shipments === 0;
   const few = r.shipments > 0 && r.shipments < FEW;

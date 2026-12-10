@@ -1,4 +1,4 @@
-import { Button, Card, ErrorNote, Icon, Listing, Note, Pill, ReadAloud } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Icon, Listing, Note, Pill, ReadAloud, SkeletonCards } from '../../../shared/ui';
 import { formatDate, formatMoney, useT, type Translate } from '../../../shared/i18n';
 import { bodyWords, emptyRunPct, isThin, km, marketShape, marketWhere, marketWork, measuredPct, servedPct } from '../logic';
 import type { MarketRow } from '../api';
@@ -80,9 +80,8 @@ export function MarketScreen({ state, actions }: MarketScreenProps) {
       {state.marketView === 'series' ? (
         <Series state={state} />
       ) : busy ? (
-        <p class="scr__lede" aria-live="polite">
-          {t('common.loading')}
-        </p>
+        // 2026-12-10 — the shape of the answer while it comes, the wait said in words (shared/ui/Skeleton.tsx).
+        <SkeletonCards label={t('home.market.loading')} />
       ) : !answered ? (
         <Card title={t('home.market.startTitle')} tone="soft">
           <p class="card__note">{t('home.market.startLede')}</p>
@@ -139,11 +138,7 @@ function Series({ state }: { state: HomeState }) {
   // A post-mount loader has not run on first paint; treating 'idle' as loading avoids a flash of "no data"
   // over a request that is about to answer.
   if (state.seriesState === 'idle' || state.seriesState === 'loading') {
-    return (
-      <p class="scr__lede" aria-live="polite">
-        {t('common.loading')}
-      </p>
-    );
+    return <SkeletonCards label={t('home.market.loading')} count={2} />;
   }
   if (!s || state.seriesState === 'error') {
     return (

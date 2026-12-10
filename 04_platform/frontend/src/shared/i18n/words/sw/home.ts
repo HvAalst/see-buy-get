@@ -108,6 +108,8 @@ export const words: Record<string, string> = {
   "home.agents.open": "Soma ukurasa wao — @{handle}",
   "home.agents.foot": "Kile wakala anachosema kuhusu yeye mwenyewe ni dai lake na hatulihakiki. Tulichoona kinahesabu tu shehena zilizoshughulikiwa kupitia mtandao huu, kwa hiyo wakala anaweza kuwa ameondoa maelfu mahali pengine na asionyeshe chochote hapa. Soma ukurasa kabla hujamteua mtu yeyote.",
   "home.agents.back": "Rudi",
+  "home.agents.loading": "Inatafuta mawakala wa forodha…",
+  "home.market.loading": "Inatafuta mizigo ya hapa…",
   "home.store.underAnHour": "Chini ya saa moja",
   "home.store.hours": "Takriban {n, plural, one {saa #} other {saa #}}",
   "home.store.days": "Takriban {n, plural, one {siku #} other {siku #}}",

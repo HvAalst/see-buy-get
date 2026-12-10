@@ -26,6 +26,9 @@ export const YesItIsMeScreen = screen(() => import('./screens/YesItIsMeScreen').
 export const NoteCheck = screen(() => import('../../shared/archive/NoteCheck').then((m) => m.NoteCheck));
 export const DocumentLinkPage = screen(() => import('../../shared/archive/DocumentLinkPage').then((m) => m.DocumentLinkPage));
 export const DamageReportLinkPage = screen(() => import('../../shared/damage/DamageReportLinkPage').then((m) => m.DamageReportLinkPage));
+// 2026-12-10 — "Add to home screen": the call at the top of the front page and its way back in the foot, fetched once the page is up.
+export const HomeInstall = screen(() => import('./HomeInstall').then((m) => m.HomeInstall));
+export const InstallAgain = screen(() => import('./HomeInstall').then((m) => m.InstallAgain));
 
 /*
  * THE LOGISTICS DIRECTORY: pages of their own, finished HTML at build time — its code, its map and its words are brought

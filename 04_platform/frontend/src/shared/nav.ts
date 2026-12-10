@@ -334,6 +334,14 @@ export function backStack(): BackStack {
   return shared;
 }
 
+/**
+ * Tests only (2026-12-10, the front page's Back): the page's back stack, on a history the test holds — a phone whose Back
+ * the test presses. Null gives the next caller a fresh one on the real history.
+ */
+export function setBackStackForTests(stack: BackStack | null): void {
+  shared = stack;
+}
+
 /* ------------------------------------------------------------------------------------------------ the hooks -- */
 
 /**

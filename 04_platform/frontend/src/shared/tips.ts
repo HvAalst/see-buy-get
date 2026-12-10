@@ -59,7 +59,10 @@ export type TipId =
   | 'fleet.earnings.how'
   /* THE STORE. Only the dock: what a collection from your own address IS. The rest of the store's
      ledes carry a live value — a zone, a balance — and a fact about today is not teaching. */
-  | 'vendor.dock.how';
+  | 'vendor.dock.how'
+  /* THE FRONT PAGE (2026-12-10). The call to add it to the home screen: an offer that teaches how, equally true tomorrow —
+     not a live fact. Put away, its way back is in the foot of every public page (apps/home/HomeInstall.tsx). */
+  | 'home.install';
 
 const PREFIX = 'sbg.tips.v1:';
 

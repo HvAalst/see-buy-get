@@ -11,9 +11,11 @@ import { PublicShell } from './screens/PublicShell';
 import { welcomeSpoken } from './logic';
 import { lookAtDocumentLink, lookAtReportLink, takeDocumentLink, takeReportLink, verifyNote } from './api';
 // Not in the homepage's first download: each is fetched when it is opened (lazyScreens.ts).
-import { AgentsScreen, DamageReportLinkPage, DocumentLinkPage, JoinScreen, MarketScreen, ZonesScreen, NoteCheck, ProfileScreen, RolesScreen, SignInScreen, StoreScreen, YesItIsMeScreen, directoryScreen, helpScreen, loadDirectoryPage, loadHelpPage } from './lazyScreens';
+import { AgentsScreen, DamageReportLinkPage, DocumentLinkPage, HomeInstall, InstallAgain, JoinScreen, MarketScreen, ZonesScreen, NoteCheck, ProfileScreen, RolesScreen, SignInScreen, StoreScreen, YesItIsMeScreen, directoryScreen, helpScreen, loadDirectoryPage, loadHelpPage } from './lazyScreens';
 import { roleMeta } from './logic';
 import { useHomeApp } from './useHomeApp';
+import { useHomeNav } from './homeNav';
+import { useBarAway } from './barAway';
 import '../../shared/screens.css';
 import './home.css';
 import './landing.css';
@@ -24,7 +26,11 @@ import './landing.css';
  */
 export function App() {
   const t = useT();
-  const { state, actions } = useHomeApp();
+  const home = useHomeApp();
+  const { state, actions, opened } = home;
+  // 2026-12-10 — the phone's Back walks the front page's screens, a sheet first (homeNav.ts); the top bar makes room to read (barAway.ts).
+  const nav = useHomeNav(home);
+  const barAway = useBarAway(state.screen);
   const sw = useRegisterSW();
   const [needRefresh] = sw.needRefresh;
   // A help page is loaded before it is drawn (main.tsx); reached any other way, it is brought in here, then drawn.
@@ -72,16 +78,28 @@ export function App() {
   }
   // The public site — the front page and the pages written to be quoted — in its own frame and look (public.css).
   const update = needRefresh ? () => void sw.updateServiceWorker(true) : undefined;
+  // 2026-12-10 — the way back to "Add to home screen", at the end of the public pages' foot once the page is up.
+  const footEnd = opened ? (
+    <Suspense fallback={null}>
+      <InstallAgain />
+    </Suspense>
+  ) : null;
   if (state.screen === 'welcome') {
     return (
-      <PublicShell update={update} readAloud={() => welcomeSpoken(t)}>
+      <PublicShell update={update} readAloud={() => welcomeSpoken(t)} barAway={barAway} footEnd={footEnd}>
+        {/* 2026-12-10 — "Add to home screen", once the page is up: never in the finished HTML, nor in the first download. */}
+        {opened ? (
+          <Suspense fallback={null}>
+            <HomeInstall />
+          </Suspense>
+        ) : null}
         <WelcomeScreen actions={actions} />
       </PublicShell>
     );
   }
   if (state.screen === 'info' && state.infoPage) {
     return (
-      <PublicShell update={update}>
+      <PublicShell update={update} barAway={barAway} footEnd={footEnd}>
         <InfoScreen page={state.infoPage} />
       </PublicShell>
     );
@@ -89,15 +107,21 @@ export function App() {
   // The logistics directory: the public site's frame, its code brought in before it is drawn (main.tsx).
   if (state.screen === 'directory' && state.directoryPage) {
     const Directory = directoryScreen();
-    return <PublicShell update={update}>{Directory ? <Directory page={state.directoryPage} /> : <div class="pg" aria-busy="true" />}</PublicShell>;
+    return (
+      <PublicShell update={update} barAway={barAway} footEnd={footEnd}>
+        {Directory ? <Directory page={state.directoryPage} /> : <div class="pg" aria-busy="true" />}
+      </PublicShell>
+    );
   }
 
   return (
-    <div class="app">
+    <div class={`app${barAway ? ' app--baraway' : ''}`}>
+      {/* The arrow does what the phone's Back does (homeNav.ts): a sign-up a step at a time, any other screen the one before.
+          A page at an address of its own (a town, the help, an about page) goes to the page above it, as a website's would. */}
       <TopBar
         title={t('home.appTitle')}
         subtitle={subtitle}
-        onBack={() => (state.screen === 'join' ? actions.back() : state.screen === 'town' ? location.assign('/') : state.screen === 'help' ? location.assign(state.helpPage?.kind === 'index' ? '/' : '/help/') : state.screen === 'info' ? location.assign(state.infoPage?.kind === 'about' ? '/' : '/about/') : actions.go('welcome'))}
+        onBack={() => (state.screen === 'town' ? location.assign('/') : state.screen === 'help' ? location.assign(state.helpPage?.kind === 'index' ? '/' : '/help/') : state.screen === 'info' ? location.assign(state.infoPage?.kind === 'about' ? '/' : '/about/') : state.screen === 'join' ? actions.back() : nav.backTo ? nav.back() : actions.goBack('welcome'))}
         backLabel={t('home.back')}
         end={
           <>

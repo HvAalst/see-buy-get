@@ -133,6 +133,8 @@ export const enHome = {
   'home.agents.foot':
     'What an agent says about themselves is their claim and we do not check it. What we have seen counts only consignments handled through this network, so an agent may have cleared thousands elsewhere and show nothing here. Read the page before you appoint anybody.',
   'home.agents.back': 'Back',
+  'home.agents.loading': 'Looking for clearing agents…',
+  'home.market.loading': 'Looking up the freight here…',
   'home.store.underAnHour': 'Under an hour',
   'home.store.hours': 'About {n, plural, one {# hour} other {# hours}}',
   'home.store.days': 'About {n, plural, one {# day} other {# days}}',

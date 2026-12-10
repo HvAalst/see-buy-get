@@ -46,6 +46,11 @@ type AppSpec = {
   name: string;
   short: string;
   description: string;
+  /**
+   * 2026-12-10 — the ground the first screen is drawn on, for the splash while it boots (tokens.css), where it is not the
+   * apps' white: the front page's is the public site's paper, so opening it from the home screen fades into its tiles.
+   */
+  ground?: string;
   /** Vite dev server port. 4173 is left free — it belonged to the static server for the legacy pages. */
   devPort: number;
   previewPort: number;
@@ -115,6 +120,8 @@ const APPS = {
     name: 'SeeBuyGet',
     short: 'SeeBuyGet',
     description: 'Send a parcel from a shop near you at a price you see first, and the person it is for collects it at a shop near them with a code. Or join the SeeBuyGet network as a shop, driver, hub, store or fleet.',
+    // The public site's paper (tokens.css --paper), the front page's ground.
+    ground: '#FBFAF7',
     devPort: 5180,
     previewPort: 5190,
     // Its own screens only (logic.ts readDeepLink): sending and tracking are the Send app's, which installs on its own.
@@ -371,7 +378,7 @@ export function manifestFor(id: AppId): Partial<ManifestOptions> {
     // brand moment on that splash is the ICON, which is the whole tile.
     // `theme_color` paints the status bar directly above a white TopBar — see the note in each
     // app's index.html for why that must not be a brand colour here.
-    background_color: '#FFFFFF',
+    background_color: spec.ground ?? '#FFFFFF',
     theme_color: '#FFFFFF',
     lang: 'en',
     dir: 'ltr',
