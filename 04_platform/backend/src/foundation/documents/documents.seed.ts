@@ -170,6 +170,7 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, { title: string; body: string;
       '- A photo or a paper uploaded and never sent with anything — a sign-up left half-way — is deleted 48 hours after it was uploaded. Until then it is attached to nothing, and no screen of SeeBuyGet’s staff shows it.',
       '- When a photo is deleted, a note that it existed stays with the record — not the photo.',
       '- A SeeBuyGet consignment note is deleted 365 days after its load is finished, with a warning 30 days before; its fingerprint stays, so a copy can still be checked.',
+      '- The phone number an M-Pesa payment for a delivery to your own door came from is kept, to send back what was not used or a payment that came late: while the delivery is under way, until 7 days after the time to pay its last payment request ran out, and as long as anything is still owed back to it. Then it is forgotten.',
       '- A message to SeeBuyGet is deleted, with its email address, 180 days after it is closed.',
       '- A SeeBuyGet sign-in code lasts 10 minutes by text and 15 minutes by email; a password-reset link lasts 30 minutes.',
       '- A phone or browser not used for 90 days stops being one your SeeBuyGet PIN works on.',

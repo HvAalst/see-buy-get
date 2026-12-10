@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync, existsSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { MemoryShelf, PersistentMap, SliceRound, afterKept, allOrNothing, archiveAgeMs, armedForTests, failNextCommitForTests, flushPersistentMaps, ifNotKept, inBlock, together, watchTogetherForTests, type StoreClient } from './persistent-map';
+import { MemoryShelf, PersistentMap, SliceRound, afterKept, allOrNothing, apart, archiveAgeMs, armedForTests, failNextCommitForTests, flushPersistentMaps, ifNotKept, inBlock, together, watchTogetherForTests, type StoreClient } from './persistent-map';
 import type { SqlStatement } from './sync-postgres';
 
 /**
@@ -875,6 +875,66 @@ describe('several maps written together', () => {
       ).toThrow(/This act stopped part-way \(stopped\); nothing of it was kept/);
       expect(parcels.has('p3')).toBe(false);
       expect(parcels.has('p4')).toBe(false);
+    });
+
+    it.each<Mode>(['Postgres', 'memory'])('%s: kept apart — what must stay whatever the act around it does: kept before the act goes on, never put back by it', (mode) => {
+      const map = mapsIn(mode);
+      const bags = map<Bag>('bags');
+      const counts = map<number>('counts');
+      bags.set('b1', { parcels: [] });
+      const said: string[] = [];
+      // Inside an act then refused whole: what was kept apart stays, and what follows it is told at once.
+      expect(() =>
+        allOrNothing(() => {
+          expect(bags.get('b1')).toEqual({ parcels: [] }); // read by the act around it first
+          apart(() => {
+            bags.set('b1', { parcels: ['held'] });
+            counts.set('b1', 3);
+            afterKept(() => said.push(`told ${inBlock() ? 'inside' : 'once kept'}`));
+          });
+          expect(said).toEqual(['told once kept']);
+          throw new Error('refused: the bag is held');
+        }),
+      ).toThrow('refused: the bag is held');
+      expect(bags.get('b1')).toEqual({ parcels: ['held'] });
+      expect(counts.get('b1')).toBe(3);
+      if (mode === 'Postgres') expect(held()).toMatchObject({ 'bags/b1': { parcels: ['held'] }, 'counts/b1': 3 });
+      // The act around it read the record before, writes it after, and is not kept: put back as it was kept apart, never before.
+      expect(() =>
+        allOrNothing(() => {
+          const before = bags.get('b1')!;
+          apart(() => bags.set('b1', { parcels: ['held', 'again'] }));
+          bags.set('b1', { parcels: [...before.parcels, 'the act around it'] });
+          throw new Error('stopped part-way');
+        }),
+      ).toThrow('stopped part-way');
+      expect(bags.get('b1')).toEqual({ parcels: ['held', 'again'] });
+      if (mode === 'Postgres') expect(held()['bags/b1']).toEqual({ parcels: ['held', 'again'] });
+      // Its own write failing: nothing of it kept, and the act around it is told so.
+      expect(() =>
+        allOrNothing(() => {
+          failNextCommitForTests(undefined, 'counts');
+          apart(() => counts.set('b1', 4));
+        }),
+      ).toThrow(/could not be kept/);
+      expect(counts.get('b1')).toBe(3);
+      // Asked after the act around it wrote: a mistake in the code, said, and nothing of either kept.
+      expect(() =>
+        allOrNothing(() => {
+          counts.set('b2', 1);
+          apart(() => counts.set('b3', 1));
+        }),
+      ).toThrow(/apart\(fn\): the act around it has written already/);
+      expect(counts.has('b2')).toBe(false);
+      expect(counts.has('b3')).toBe(false);
+      // Outside a block: an all-or-nothing act of its own.
+      expect(() =>
+        apart(() => {
+          counts.set('b4', 1);
+          throw new Error('refused part-way');
+        }),
+      ).toThrow('refused part-way');
+      expect(counts.has('b4')).toBe(false);
     });
 
     it('a rehearsed failure waits for a block that writes, and an ephemeral map never takes part', () => {

@@ -6,6 +6,7 @@ import { MailService } from '../../foundation/mail/mail.service';
 import type { Signer } from '../../foundation/entity/same-person';
 import { PayoutService } from '../../foundation/payouts/payout.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
+import { reaches } from '../../foundation/auth/staff-countries';
 import { money as moneyOf } from './notice-words/say';
 import { clockAt, clocksOfCountry } from './fleet-clock';
 
@@ -72,13 +73,14 @@ export class MorningPayoutRun implements OnApplicationBootstrap, OnModuleDestroy
   /**
    * A RUN NOBODY APPROVES PAYS NOBODY: every member of staff who holds the money role is emailed that this company's run
    * waits — how many, how much, how many skipped — and opens the console to approve it. Nothing to say for a run that raised
-   * nothing. Email is where they are reached at six in the morning; the console's Money screen holds the rest.
+   * nothing. Email is where they are reached at six in the morning; the console's Money screen holds the rest. 2026-12-10 — only
+ * those whose countries take in the company's own: another country's money is not theirs to read (staff separated by country).
    */
   private tellMoneyStaff(entity: Entity, day: string, run: { raised: Array<{ amount?: number }>; skipped: unknown[] }, now: number): void {
     const total = run.raised.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
     const money = `${entity.currency ? `${entity.currency} ` : ''}${total.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     for (const member of this.staff?.list(now) ?? []) {
-      if (!member.roles?.includes('money')) continue;
+      if (!member.roles?.includes('money') || !reaches(member.countries, [entity.jurisdiction ?? ''])) continue;
       void this.mail
         ?.send('payout-run-waiting', { address: member.email, name: member.name }, { company: entity.name, day, count: run.raised.length, total: moneyOf(money, total, entity.currency ?? ''), skipped: run.skipped.length }, now)
         .catch((err: Error) => this.logger.warn(`the morning run's email to ${member.email} was not sent: ${err.message}`));

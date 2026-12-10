@@ -315,24 +315,28 @@ export class TamperService implements OnModuleInit {
     const sealId = tote.closureId ?? tote.toteId;
     if (this.sameHeld('bag', tote.toteId, 'seal_not_as_written', reading.ownerDid, sealId)) return;
     const link = { type: 'bag' as const, id: sealId };
-    const e = this.keep(
-      {
-        unit: { type: 'bag', id: tote.toteId, ref: tote.code },
-        ssccs: this.ssccsOf(tote.parcels),
-        finding: 'seal_not_as_written',
-        stage,
-        by: { did: reading.ownerDid, name: reading.by.name, as },
-        where,
-        photoRefs: [reading.photoRef],
-        seal: { sealId, no: 1, numberRead: reading.numbersRead.join(' · ') },
-      },
-      undefined,
-      now,
-    );
-    this.media.adopt(reading.photoRef, reading.ownerDid, link, 'tamper');
-    this.totes.hold(tote.toteId, holdOf(e));
-    this.told(e, undefined, now);
-    this.risk?.proposeFromTamper({ carrierDid: as === 'driver' ? reading.ownerDid : tote.carriedBy, because: `Bag ${tote.code}: ${FINDING_WORDS[e.finding]}, found ${where}`, ref: tote.code }, now);
+    // 2026-12-10 — ONE ACT, ONE WRITE: the case, the photo, the hold and who is told, all of it kept or none of it (kept apart
+    // from the reading's own act by BagClosureService, so the refusal after it undoes none of it).
+    allOrNothing(() => {
+      const e = this.keep(
+        {
+          unit: { type: 'bag', id: tote.toteId, ref: tote.code },
+          ssccs: this.ssccsOf(tote.parcels),
+          finding: 'seal_not_as_written',
+          stage,
+          by: { did: reading.ownerDid, name: reading.by.name, as },
+          where,
+          photoRefs: [reading.photoRef],
+          seal: { sealId, no: 1, numberRead: reading.numbersRead.join(' · ') },
+        },
+        undefined,
+        now,
+      );
+      this.media.adopt(reading.photoRef, reading.ownerDid, link, 'tamper');
+      this.totes.hold(tote.toteId, holdOf(e));
+      this.told(e, undefined, now);
+      this.risk?.proposeFromTamper({ carrierDid: as === 'driver' ? reading.ownerDid : tote.carriedBy, because: `Bag ${tote.code}: ${FINDING_WORDS[e.finding]}, found ${where}`, ref: tote.code }, now);
+    });
   }
 
   /** The SSCCs of what is in a bag: the store parcels' own codes. */

@@ -670,7 +670,7 @@ export function auditingIndexes(): boolean {
  *   block (the outermost keeps nothing); one refused before it wrote anything dooms nothing. What the acts that move goods and
  *   post money use, and every posting of the wallet gate; a plain `together` keeps what `fn` wrote before it threw. 2026-12-10 —
  *   every act in the services is an `allOrNothing` now (a bag filled, a door asked, a parcel found cut, a sort and the rest);
- *   `together` stays for the store's own use and its tests.
+ *   `together` stays for the store's own use and its tests. What must stay whatever the act around it does: `apart`.
  *
  * 2026-12-10 — TWO THINGS LEFT AS THEY ARE, KNOWN (the coordinator, 12-10: "leave, note them in the store's comments"):
  * - WHAT A LISTENER WRITES IS ITS OWN WRITE, after the act's (gap 4). An event is delivered once the act is kept (afterKept), and
@@ -696,7 +696,13 @@ export function together<T>(fn: () => T, how?: { whole?: boolean }): T {
       throw error;
     }
   }
+  return outermost(fn, how);
+}
+
+/** The outermost block: opened, `fn` run, kept or put back, and what follows a kept act run (see `together`). */
+function outermost<T>(fn: () => T, how?: { whole?: boolean }, seeBlock?: (block: Block) => void): T {
   const block: Block = { members: [], parts: new Map(), written: [], after: [], back: [], writes: 0, maps: new Set() };
+  seeBlock?.(block);
   OPEN = block;
   let result: T | undefined;
   let thrown: { error: unknown } | undefined;
@@ -725,6 +731,31 @@ export function together<T>(fn: () => T, how?: { whole?: boolean }): T {
 /** 2026-12-09 — one act, all of it kept or none of it: see `together`. */
 export function allOrNothing<T>(fn: () => T): T {
   return together(fn, { whole: true });
+}
+
+/**
+ * 2026-12-10 — AN ACT KEPT APART: what must stay whatever the act around it does — a bag held for a seal read wrong a third time,
+ * then the reading refused (the coordinator, 12-10: "the hold as its own act, kept, then the refusal"). Its own all-or-nothing
+ * block, kept (or put back) before `apart` returns, even where another block is open; what follows it (afterKept) follows it,
+ * not the act around it. Only where the act around it has written nothing yet — refuse before you write — or a record of that act
+ * could reach Postgres in this one's write; asked after a write, it is a mistake in the code, and says so. The act around it
+ * forgets what it read of a record this one wrote, so that, not kept itself, it puts that record back as it was kept here.
+ */
+export function apart<T>(fn: () => T): T {
+  const around = OPEN;
+  if (!around) return allOrNothing(fn);
+  if (around.writes) throw new Error('apart(fn): the act around it has written already — keep apart what must stay before the act writes anything');
+  const own: { block?: Block } = {};
+  OPEN = null;
+  try {
+    return outermost(fn, { whole: true }, (block) => (own.block = block));
+  } finally {
+    OPEN = around;
+    for (const [map, part] of own.block?.parts ?? []) {
+      const theirs = around.parts.get(map);
+      if (theirs) for (const key of [...part.before.keys(), ...part.touched]) theirs.seen.delete(key);
+    }
+  }
 }
 
 /** 2026-12-09 — run once the open block is kept; at once outside a block. Never where the block is not kept (see `together`). */

@@ -8,7 +8,8 @@ import { CorridorService } from '../src/modules/pudo/corridor.service';
 import { AuthService } from '../src/foundation/auth/auth.service';
 import { AGREED } from './agreed';
 import { ToteService } from '../src/modules/pudo/tote.service';
-import { armedForTests, failNextCommitForTests } from '../src/foundation/store/persistent-map';
+import { allOrNothing, armedForTests, failNextCommitForTests } from '../src/foundation/store/persistent-map';
+import { BagClosureService } from '../src/modules/pudo/bag-closure.service';
 import { MdpService } from '../src/modules/pudo/mdp.service';
 import { aBus } from './a-bus';
 import { staffOnboardsShop } from './staff-onboards-a-shop';
@@ -427,7 +428,25 @@ describe('a bag closed on our own seal, and received by it, over the wire', () =
     const loadFive = async (sealNumber: string, status: number) => (await http().post(`/v1/sbg/totes/${five}/load`).set(baraka.token).send({ bagQr: liveQrOf(five), take: { photoRef: await photo(baraka.token, 'seal'), sealNumber, asClosed: true } }).expect(status)).body;
     const first = await loadFive('KE 0000001', 409);
     expect(first).toMatchObject({ code: 'SEAL_MISMATCH', params: { wrong: 1, holdsAt: 3 } });
-    expect(await loadFive('KE 0000002', 409)).toMatchObject({ code: 'SEAL_MISMATCH', params: { wrong: 2 } });
+    // 2026-12-10 — KEPT APART (the coordinator, 12-10): a reading made inside an act that is then refused whole is still counted…
+    const fiveBag = app.get(ToteService).requireByCode(five);
+    const secondPhoto = await photo(baraka.token, 'seal');
+    expect(() =>
+      allOrNothing(() => {
+        app.get(BagClosureService).checkTake(fiveBag, { did: baraka.did, name: 'Baraka', place: 'the driver' }, baraka.did, { photoRef: secondPhoto, sealNumber: 'KE 0000002', asClosed: true });
+      }),
+    ).toThrow(/seal/i);
+    // …and the third, its own act failing to be kept: no hold, no case, nobody told, and the count as it was — the refusal is no
+    // part of that act, and the next wrong number holds it.
+    failNextCommitForTests(undefined, 'pudo-tamper');
+    try {
+      await loadFive('KE 0000009', 500);
+      expect(armedForTests()).toBe(false);
+    } finally {
+      failNextCommitForTests(false);
+    }
+    expect(app.get(ToteService).requireByCode(five).held).toBeUndefined();
+    expect(((await http().get('/v1/sbg/flag-cases').query({ kind: 'Tamper_Hold' }).set(operator).expect(200)).body.items as Array<{ subject: string }>).some((c) => c.subject === five)).toBe(false);
     const third = await loadFive('KE 0000003', 409);
     expect(third).toMatchObject({ code: 'UNIT_HELD' });
     expect(third.detail).toMatch(/was not the one it was closed with, 3 times in a row\. The bag is held as a seal that may have been changed/);

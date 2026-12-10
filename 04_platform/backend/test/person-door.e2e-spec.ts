@@ -14,6 +14,8 @@ import { FleetService } from '../src/modules/pudo/fleet.service';
 import { MdpService } from '../src/modules/pudo/mdp.service';
 import { ParcelService } from '../src/modules/pudo/parcel.service';
 import { PersonDoorService } from '../src/modules/pudo/person-door.service';
+import { MorningPayoutRun } from '../src/modules/pudo/morning-payout.run';
+import { PayoutService } from '../src/foundation/payouts/payout.service';
 import { PersonService } from '../src/modules/pudo/person.service';
 import { VehicleService } from '../src/modules/pudo/vehicle.service';
 import { AddressSearchService } from '../src/modules/pudo/geocoder';
@@ -444,5 +446,53 @@ describe('a person’s own door, paid first by mobile money, over the wire', () 
     expect(owed(ACCOUNT_CODES.DEPOSIT_PERSON, personDid)).toBeCloseTo(0, 2);
     // Not twice.
     expect((await http().post(`/v1/sbg/identity/parcels/${backId}/door/cancel`).set(sender)).status).toBeGreaterThanOrEqual(400);
+  });
+
+  it('a raise asked days later: its number kept for the days a late payment may take from that ask, not from the first — and the morning run sends it back by itself', async () => {
+    const { sender, senderPhone, personDid, backId } = await goodsComingBack();
+    const entityId = app.get(EntityService).requireForJurisdiction('KE').entityId;
+    const doors = app.get(PersonDoorService);
+    const numberOf = (did: string) => (doors as unknown as { refundDestination(d: string): { masked: string } | undefined }).refundDestination(did);
+    const said = (await http().get(`/v1/sbg/identity/parcels/${backId}/door`).query(near).set(sender).expect(200)).body;
+    await http().post(`/v1/sbg/identity/parcels/${backId}/door`).set(sender).send({ ...near, label: 'Gate 4', maxSpend: said.suggestedMax, phone: senderPhone }).expect(201);
+    await pay(personDid, said.suggestedMax);
+    await settle();
+    const day = 86_400_000;
+    const t0 = Date.now();
+    // Five days on and no driver yet: the most raised by a second ask — not paid in time.
+    const to = Math.ceil(said.suggestedMax) + 120;
+    const diff = to - said.suggestedMax;
+    await doors.raise(personDid, backId, { maxSpend: to }, t0 + 5 * day);
+    const raised = fundingOf(personDid);
+    expect(raised).toMatchObject({ amount: diff, status: 'awaiting' });
+    doors.sweep(t0 + 5 * day + 16 * 60_000);
+    expect(app.get(FundingService).get(raised.fundingId).status).toBe('expired');
+    // Sent to the shop instead: all of it owed back, and paid back to the number it came from.
+    await http().post(`/v1/sbg/identity/parcels/${backId}/door/cancel`).set(sender).expect(201);
+    expect(owed(ACCOUNT_CODES.PAYABLE_PERSON, personDid)).toBeCloseTo(said.suggestedMax, 2);
+    const run = (await http().post(`/v1/sbg/entities/${entityId}/payouts/run`).set(operator).send({ by: 'Achieng' }).expect(201)).body;
+    const first = (run.raised as Array<{ payeeDid: string; payoutId: string }>).find((p) => p.payeeDid === personDid)!;
+    await http().post(`/v1/sbg/payouts/${first.payoutId}/submit`).set(operator).send({ by: 'Baraka' }).expect(201);
+    await http().post(`/v1/sbg/payouts/${first.payoutId}/settle`).set(operator).send({ providerRef: `SBX${digits()}` }).expect(201);
+    expect(owed(ACCOUNT_CODES.PAYABLE_PERSON, personDid)).toBeCloseTo(0, 2);
+    // Eight days after the first ask, three after the raise: nothing owed, and the number still kept — the raise may yet be paid.
+    doors.sweep(t0 + 8 * day);
+    expect(numberOf(personDid)).toMatchObject({ masked: expect.stringContaining(senderPhone.slice(-3)) });
+    // Paid after all: owed back, told, and the next morning's run raises it to that number by itself; one member of staff sends it.
+    await http().post(`/v1/rails/funding/${raised.fundingId}/simulate`).set(operator).send({ providerRef: `MPX${digits()}`, amount: diff }).expect(201);
+    await settle();
+    expect(owed(ACCOUNT_CODES.PAYABLE_PERSON, personDid)).toBeCloseTo(Math.ceil(diff), 2); // whole shillings, rounded their way
+    expect((await inbox(sender)).filter((n) => n.title === 'Your payment goes back to you')).toHaveLength(1);
+    const ninth = new Date(t0 + 9 * day);
+    const morning = Date.UTC(ninth.getUTCFullYear(), ninth.getUTCMonth(), ninth.getUTCDate(), 9, 0); // 12:00 in Nairobi
+    expect(app.get(MorningPayoutRun).tick(morning).map((r) => r.entityId)).toContain(entityId);
+    const back = app.get(PayoutService).list({ payeeDid: personDid }).find((p) => p.status === 'requested')!;
+    expect(back).toMatchObject({ owed: 'payable.person', amount: Math.ceil(diff), requestedBy: { name: 'SeeBuyGet morning run' }, destination: { masked: expect.stringContaining(senderPhone.slice(-3)) } });
+    await http().post(`/v1/sbg/payouts/${back.payoutId}/submit`).set(operator).send({ by: 'Achieng' }).expect(201);
+    await http().post(`/v1/sbg/payouts/${back.payoutId}/settle`).set(operator).send({ providerRef: `SBX${digits()}` }).expect(201);
+    expect(owed(ACCOUNT_CODES.PAYABLE_PERSON, personDid)).toBeCloseTo(0, 2);
+    // Past the days a late payment may take from the raise, and nothing owed: the number is forgotten.
+    doors.sweep(t0 + 5 * day + 8 * day);
+    expect(numberOf(personDid)).toBeUndefined();
   });
 });

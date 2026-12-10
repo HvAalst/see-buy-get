@@ -1,7 +1,7 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { createHash, randomBytes } from 'crypto';
 import { type HandoverPositionDto, positionAtAct } from './handover-position';
-import { PersistentMap } from '../../foundation/store/persistent-map';
+import { PersistentMap, apart } from '../../foundation/store/persistent-map';
 import { LedgerService } from '../../foundation/ledger/ledger.service';
 import { type BagClosure, type BagClosureKind, type BagParty, MAX_BAG_SEAL } from './bag-closure.types';
 import { keyOf } from './load-seal.service';
@@ -177,12 +177,17 @@ export class BagClosureService {
         const numbersRead = [...(this.wrongReadings.get(closure.closureId) ?? []), numberRead];
         // 2026-12-08 — read with no signal (hub plan part 2): the bag was opened before the number could be checked, so the
         // first wrong one holds it — there is no second try at a bag already open.
-        if ((kept || numbersRead.length >= SEAL_WRONG_TO_HOLD) && this.tamper?.sealReadWrong) {
-          this.wrongReadings.delete(closure.closureId);
-          this.tamper.sealReadWrong(tote, { by, ownerDid, photoRef: input.photoRef, numbersRead, taking: field === 'take' }, Date.now());
+        // 2026-12-10 — ONE ACT, KEPT APART (the coordinator, 12-10): the count, and at the third the bag held, are each an act of
+        // their own, kept before the refusal — whatever act the reading is part of (a load, a drop), refused, keeps them.
+        const sealReadWrong = this.tamper?.sealReadWrong?.bind(this.tamper);
+        if ((kept || numbersRead.length >= SEAL_WRONG_TO_HOLD) && sealReadWrong) {
+          apart(() => {
+            this.wrongReadings.delete(closure.closureId);
+            sealReadWrong(tote, { by, ownerDid, photoRef: input.photoRef!, numbersRead, taking: field === 'take' }, Date.now());
+          });
           throw refused('UNIT_HELD', kept ? said('refuse.bagClosure.sealWrongKept', { code: tote.code }) : said('refuse.bagClosure.sealWrongThrice', { code: tote.code, times: numbersRead.length }), { field: `${field}.sealNumber` });
         }
-        this.wrongReadings.set(closure.closureId, numbersRead);
+        apart(() => this.wrongReadings.set(closure.closureId, numbersRead));
         throw refused('SEAL_MISMATCH', said('refuse.bagClosure.theSealOnBagIs', { code: tote.code, mismatch: said(words.mismatch) }), { field: `${field}.sealNumber`, wrong: numbersRead.length, holdsAt: SEAL_WRONG_TO_HOLD });
       }
       if (this.wrongReadings.has(closure.closureId)) this.wrongReadings.delete(closure.closureId);
