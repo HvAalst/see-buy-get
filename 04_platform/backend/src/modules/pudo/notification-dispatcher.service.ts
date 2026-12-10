@@ -4,7 +4,7 @@ import type { OrderHandedOn } from './fleet-overflow.types';
 import { BusinessDoorService } from './business-door.service';
 import type { DriverRostered } from './fleet-roster.service';
 import { ITEM_WORDS, type VehicleDefectDecided, type VehicleDefectReported, type VehicleServiceDue } from './vehicle-care.service';
-import { CAUSE_WORDS, type HandoverConfirmedByPhone, type HandoverUnconfirmed,type VehicleBreakdownResolved, type VehicleBrokeDown, type VehicleLoadsHandedOver } from './vehicle-breakdown.service';
+import { CAUSE_WORDS, type HandoverClosedUnconfirmed, type HandoverConfirmedByPhone,type HandoverUnconfirmed,type VehicleBreakdownResolved, type VehicleBrokeDown, type VehicleLoadsHandedOver } from './vehicle-breakdown.service';
 import type { DeliveryTiming, PlanLeftWhy, ReceivingExceptionKind } from './dispatch.types';
 import { exceptionsInWords } from './receiving';
 import { UNCOLLECTED_H } from './pudo.config';
@@ -1068,6 +1068,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     this.events.subscribe<HandoverUnconfirmed>(GlosEvent.Pudo.HandoverUnconfirmed, (e) => this.onHandoverUnconfirmed(e.payload));
     // 2026-12-09 (w4-console round 4) — the office confirmed such a hand-over by phone: the driver handing over, quietly.
     this.events.subscribe<HandoverConfirmedByPhone>(GlosEvent.Pudo.HandoverConfirmedByPhone, (e) => this.onHandoverConfirmedByPhone(e.payload));
+    // 2026-12-10 (w4-console round 5) — such a hand-over closed unconfirmed: the driver handing over and the office, quietly.
+    this.events.subscribe<HandoverClosedUnconfirmed>(GlosEvent.Pudo.HandoverClosedUnconfirmed, (e) => this.onHandoverClosedUnconfirmed(e.payload));
     // FP4 (courier) — the renewed licence they sent was checked. They sent it and are waiting: either answer.
     this.events.subscribe<{ did: string; accepted: boolean; expiresAt?: string; reason?: string }>(GlosEvent.Pudo.DriverLicenceChecked, (e) => this.onLicenceChecked(e.payload));
     this.events.subscribe<LicenceSent>(GlosEvent.Pudo.DriverLicenceSent, (e) => this.onLicenceSent(e.payload));
@@ -3173,8 +3175,9 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       data: { breakdownId: p.breakdownId, vehicleId: p.vehicleId },
     });
     // 2026-12-09 (gap 4) — and the driver the loads were with, reminded once, at the same moment: the notice opens "Hand my loads to
-    // another driver" in one tap, where the badge is read — nothing typed at the wheel.
-    if (p.giverDid) {
+    // another driver" in one tap, where the badge is read — nothing typed at the wheel. (Round 5) Not when it closed in the same step:
+    // nothing waits for them to read; they are told it closed (onHandoverClosedUnconfirmed).
+    if (p.giverDid && !p.closedNow) {
       await this.tell(p.giverDid, {
         kind: 'vehicle_breakdown',
         ...noticeOf(said('dispatch2.handover.remind.title', { taker: p.takerName }), said('dispatch2.handover.remind.body', { plate: p.plate, taker: p.takerName, when: at(p.when, p.at, p.zone) })),
@@ -3206,6 +3209,42 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       );
     } catch (err) {
       this.logger.warn(`phoned hand-over notice failed for ${p.breakdownId}: ${(err as Error).message}`);
+    }
+  }
+
+  /**
+   * 2026-12-10 (w4-console round 5; common practice: news that asks nothing of them is kept in the bell, not rung) — A HAND-OVER CLOSED
+   * UNCONFIRMED. The driver the loads were with: nothing waits for them to read, Home one tap away (where the line has gone). The
+   * fleet's office: why it closed — its breakdown ended, or the days passed — the vehicle's upkeep sheet one tap away.
+   */
+  private async onHandoverClosedUnconfirmed(p: HandoverClosedUnconfirmed): Promise<void> {
+    if (!p?.breakdownId) return;
+    const tag = `breakdown:${p.breakdownId}:closed:${p.at}`;
+    const quietly = async (to: string, n: Parameters<NotificationService['notify']>[1]) => {
+      try {
+        await this.notifications.notify(to, n, { push: false });
+      } catch (err) {
+        this.logger.warn(`closed hand-over notice failed for ${p.breakdownId}: ${(err as Error).message}`);
+      }
+    };
+    if (p.giverDid) {
+      await quietly(p.giverDid, {
+        kind: 'vehicle_breakdown',
+        ...noticeOf(said('dispatch2.handover.closed.driverTitle', { taker: p.takerName }), said('dispatch2.handover.closed.driverBody', { plate: p.plate })),
+        link: '/?go=home',
+        tag,
+        data: { breakdownId: p.breakdownId, vehicleId: p.vehicleId },
+      });
+    }
+    if (p.fleetDid) {
+      const body = p.why === 'breakdown_ended' ? said('dispatch2.handover.closed.officeEnded', { taker: p.takerName }) : said('dispatch2.handover.closed.officeDays', { taker: p.takerName, days: p.days });
+      await quietly(p.fleetDid, {
+        kind: 'vehicle_breakdown',
+        ...noticeOf(said('dispatch2.handover.closed.officeTitle', { plate: p.plate, taker: p.takerName }), body),
+        link: vehicleLink(p.vehicleId),
+        tag,
+        data: { breakdownId: p.breakdownId, vehicleId: p.vehicleId },
+      });
     }
   }
 

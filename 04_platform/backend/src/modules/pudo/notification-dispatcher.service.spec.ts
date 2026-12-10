@@ -1224,6 +1224,30 @@ describe('NotificationDispatcher — a notice that asks for an answer points at 
     expect(notify).toHaveBeenCalledTimes(1);
   });
 
+  // 2026-12-10 (w4-console round 5) — a hand-over closed unconfirmed: the driver handing over (Home one tap away) and the office (the
+  // vehicle one tap away), quietly, the office told why; one closed as it was told reminds the driver of no badge to read.
+  it('tells the driver handing over and the office, quietly, that a hand-over closed unconfirmed, and why', async () => {
+    const { events, notifications } = harness({});
+    const notify = jest.spyOn(notifications, 'notify');
+    const base = { fleetDid: 'did:fleet:1', giverDid: 'did:drv:amos', breakdownId: 'brk_1', vehicleId: 'veh_9', plate: 'KDA 001A', takerName: 'Baraka O.', days: 30, at: '2026-12-09T07:00:00.000Z' };
+    await events.publish(GlosEvent.Pudo.HandoverClosedUnconfirmed, { ...base, why: 'unconfirmed_too_long' });
+    const [d] = notifications.inboxFor('did:drv:amos');
+    expect(d).toMatchObject({ kind: 'vehicle_breakdown', title: 'Your hand-over to Baraka O. was closed without a badge read', body: 'Nothing waits for you to read for the loads of KDA 001A now.', link: '/?go=home' });
+    const [o] = notifications.inboxFor('did:fleet:1');
+    expect(o).toMatchObject({ kind: 'vehicle_breakdown', title: 'Hand-over of KDA 001A to Baraka O. closed, never confirmed', link: '/?go=vehicles&vehicle=veh_9' });
+    expect(o.body).toBe('Closed 30 days after the loads were moved. Nobody read Baraka O.’s badge at the meeting, and nobody confirmed it by phone.');
+    expect(notify.mock.calls.map((c) => [c[0], c[2]])).toEqual([
+      ['did:drv:amos', { push: false }],
+      ['did:fleet:1', { push: false }],
+    ]);
+    await events.publish(GlosEvent.Pudo.HandoverClosedUnconfirmed, { ...base, breakdownId: 'brk_2', why: 'breakdown_ended' });
+    expect(notifications.inboxFor('did:fleet:1').map((n) => n.body)).toContain('Closed because the breakdown ended. Nobody read Baraka O.’s badge at the meeting, and nobody confirmed it by phone.');
+    // Closed as the office was told: the office is told it was not confirmed, the driver is not reminded to read a badge.
+    await events.publish(GlosEvent.Pudo.HandoverUnconfirmed, { fleetDid: 'did:fleet:1', breakdownId: 'brk_3', giverDid: 'did:drv:kim', vehicleId: 'veh_9', plate: 'KDA 001A', takerName: 'Baraka O.', when: 'x', at: '2026-12-09T07:00:00.000Z', closedNow: true });
+    expect(notifications.inboxFor('did:drv:kim')).toEqual([]);
+    expect(notifications.inboxFor('did:fleet:1').some((n) => (n.data as { breakdownId?: string })?.breakdownId === 'brk_3')).toBe(true);
+  });
+
   // 2026-12-09 (w4-console gap 1) — the office's other breakdown notices open the vehicle too: one broken down, where how it ended is
   // said and its loads moved; loads its drivers handed on with the code, on the vehicle they came from.
   it('opens the vehicle from the office’s notice of a breakdown, and of loads handed on with the code', async () => {

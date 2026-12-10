@@ -145,6 +145,28 @@ export interface HandoverUnconfirmed {
   when: string;
   at: string;
   zone?: string;
+  /**
+   * 2026-12-10 (w4-console round 5) — its breakdown had already ended when it was told, so it closed in the same step: the driver is
+   * not reminded to read a badge for it (they are told it closed instead, HandoverClosedUnconfirmed).
+   */
+  closedNow?: boolean;
+}
+
+/**
+ * 2026-12-10 (w4-console round 5) — an office hand-over the office was told of closed unconfirmed: the driver the loads were with and
+ * the fleet's office are told, quietly (in the bell, no ring) — the driver that nothing waits for them to read, the office why.
+ */
+export interface HandoverClosedUnconfirmed {
+  fleetDid?: string;
+  giverDid: string;
+  breakdownId: string;
+  vehicleId: string;
+  plate: string;
+  takerName: string;
+  why: 'breakdown_ended' | 'unconfirmed_too_long';
+  /** How many days an unconfirmed one is kept open (HANDOVER_UNCONFIRMED_ENDS_DAYS), for the office's words. */
+  days: number;
+  at: string;
 }
 
 /**
@@ -643,6 +665,19 @@ export class VehicleBreakdownService {
   /** 2026-12-09 (w4-console round 4) — an office hand-over the office was told of, closed unconfirmed: kept with when and why. */
   private endUnconfirmed(m: OfficeMeeting, why: NonNullable<OfficeMeeting['ended']>['why'], now: number): void {
     this.officeMeetings.set(meetingKey(m), { ...m, ended: { at: new Date(now).toISOString(), why } });
+    this.tellClosed(m, why);
+  }
+
+  /**
+   * 2026-12-10 (w4-console round 5; common practice: news that asks nothing of them is kept in the bell, not rung) — a hand-over
+   * closed unconfirmed: the driver the loads were with, and the fleet's office, told quietly (NotificationDispatcher).
+   */
+  private tellClosed(m: OfficeMeeting, why: NonNullable<OfficeMeeting['ended']>['why']): void {
+    const b = this.breakdowns.get(m.breakdownId);
+    const v = b ? this.vehicleOrNone(b.vehicleId) : undefined;
+    if (!v) return;
+    const notice: HandoverClosedUnconfirmed = { ...(v.managerDid ? { fleetDid: v.managerDid } : {}), giverDid: m.giverDid, breakdownId: m.breakdownId, vehicleId: v.vehicleId, plate: v.plate, takerName: m.takerName, why, days: HANDOVER_UNCONFIRMED_ENDS_DAYS, at: m.at };
+    void this.events.publish(GlosEvent.Pudo.HandoverClosedUnconfirmed, notice, { source: 'pudo' }).catch(() => undefined);
   }
 
   /**
@@ -691,6 +726,9 @@ export class VehicleBreakdownService {
    */
   tellUnconfirmedHandovers(now: number = Date.now()): HandoverUnconfirmed[] {
     const told: HandoverUnconfirmed[] = [];
+    // NOTE (2026-12-10, w4-console round 5) — this walks every live meeting each minute. Closed ones are archived 60 days on, so the
+    // walk stays small today; if fleets' offices grow large, keep an index of the meetings not yet closed (indexBy on an open key,
+    // emptied as each is read, phoned or ended) and walk only that.
     for (const [id, m] of [...this.officeMeetings.entries()]) {
       if (m.readAt || m.phoned || m.ended) continue;
       // 2026-12-09 (w4-console round 4) — told, and nobody confirmed since: closed unconfirmed when its breakdown has ended, or
@@ -708,14 +746,20 @@ export class VehicleBreakdownService {
       const b = this.breakdowns.get(breakdownId);
       const v = b ? this.vehicleOrNone(b.vehicleId) : undefined;
       const waiting = b && v ? this.stillWaiting(m, b) : false;
-      // Kept before anything is said, so a sweep that fails after it never says it a second time.
-      this.officeMeetings.set(id, { ...m, looked: { at: new Date(now).toISOString(), told: Boolean(waiting && v?.managerDid) } });
-      if (!waiting || !b || !v?.managerDid) continue;
+      const tell = Boolean(waiting && v?.managerDid);
+      // 2026-12-10 (w4-console round 5) — its breakdown has ended already: told, and closed unconfirmed in the same step, not a sweep
+      // later. Kept before anything is said, so a sweep that fails after it never says it a second time.
+      const closedNow = tell && b?.status !== 'open';
+      const nowAt = new Date(now).toISOString();
+      this.officeMeetings.set(id, { ...m, looked: { at: nowAt, told: tell }, ...(closedNow ? { ended: { at: nowAt, why: 'breakdown_ended' as const } } : {}) });
+      if (!tell || !b || !v?.managerDid) continue;
       const giverName = b.driverName ?? this.drivers.find(m.giverDid)?.displayName;
-      // 2026-12-09 (gap 4) — the driver the loads were with is reminded too, in their own bell, at the same moment.
-      const notice: HandoverUnconfirmed = { fleetDid: v.managerDid, breakdownId, giverDid: m.giverDid, vehicleId: v.vehicleId, plate: v.plate, ...(giverName ? { giverName } : {}), takerName: m.takerName, when: this.when(v, m.at), at: m.at, zone: this.zoneOf(v, m.at) };
+      // 2026-12-09 (gap 4) — the driver the loads were with is reminded too, in their own bell, at the same moment — unless it closed
+      // now (round 5): then nothing waits for them to read, and they are told it closed.
+      const notice: HandoverUnconfirmed = { fleetDid: v.managerDid, breakdownId, giverDid: m.giverDid, vehicleId: v.vehicleId, plate: v.plate, ...(giverName ? { giverName } : {}), takerName: m.takerName, when: this.when(v, m.at), at: m.at, zone: this.zoneOf(v, m.at), ...(closedNow ? { closedNow: true } : {}) };
       told.push(notice);
       void this.events.publish(GlosEvent.Pudo.HandoverUnconfirmed, notice, { source: 'pudo' }).catch(() => undefined);
+      if (closedNow) this.tellClosed(m, 'breakdown_ended');
     }
     return told;
   }

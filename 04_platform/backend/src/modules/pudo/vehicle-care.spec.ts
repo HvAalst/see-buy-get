@@ -918,7 +918,13 @@ describe('a vehicle’s upkeep', () => {
           bus.subscribe<Record<string, unknown>>(GlosEvent.Pudo.HandoverConfirmedByPhone, (e) => {
             phoned.push(e.payload);
           });
+          closed = [];
+          bus.subscribe<Record<string, unknown>>(GlosEvent.Pudo.HandoverClosedUnconfirmed, (e) => {
+            closed.push(e.payload);
+          });
         });
+        // 2026-12-10 (round 5) — what the driver handing over and the office are told when a hand-over closes unconfirmed.
+        let closed: Array<Record<string, unknown>>;
         const H = 3_600_000;
 
         it('tells the office once, two hours on, by both drivers’ names — not a minute before, never twice, nothing more after a late read', async () => {
@@ -1147,9 +1153,11 @@ describe('a vehicle’s upkeep', () => {
           await Promise.resolve();
           expect(unconfirmed).toHaveLength(1);
           expect(phoned).toEqual([]);
+          // (Round 5) The driver handing over and the office told it closed, once, and why.
+          expect(closed).toEqual([{ fleetDid: f.did, giverDid: amos.did, breakdownId: b.breakdownId, vehicleId: v.vehicleId, plate: 'KVC 930T', takerName: baraka.displayName, why: 'unconfirmed_too_long', days: 30, at: new Date(t0).toISOString() }]);
         });
 
-        it('told and never confirmed: closed when its breakdown ends, if that comes first; one not yet told waits for its two hours', () => {
+        it('told and never confirmed: closed when its breakdown ends, if that comes first; one not yet told waits for its two hours', async () => {
           const { f, truck: v, amos, b, baraka } = brokenWithLoads('KVC 932T', 'KVC 933T');
           const t0 = Date.now();
           breakdowns.handOverByOffice(v.vehicleId, b.breakdownId, baraka.did, 'Amina', t0);
@@ -1160,15 +1168,27 @@ describe('a vehicle’s upkeep', () => {
           expect(h.badgeAwaited).toBeUndefined();
           expect(breakdowns.openForFleet(f.did)).toEqual([]);
           expect(breakdowns.waitingReadsOf(amos.did)).toEqual([]);
-          // Not told yet when the breakdown ended: still waits, is told at two hours, and closes at the next look.
+          await Promise.resolve();
+          expect(closed).toEqual([expect.objectContaining({ breakdownId: b.breakdownId, giverDid: amos.did, fleetDid: f.did, why: 'breakdown_ended' })]);
+          // Not told yet when the breakdown ended: still waits until its two hours, then is told and closed in the same step (round 5),
+          // the driver not reminded to read a badge for it.
           const other = brokenWithLoads('KVC 934T', 'KVC 935T');
           breakdowns.handOverByOffice(other.truck.vehicleId, other.b.breakdownId, other.baraka.did, 'Amina', t0);
           breakdowns.resolve(other.truck.vehicleId, other.b.breakdownId, 'back_on_road', 'New clutch', 'Amina', t0 + H);
           expect(breakdowns.viewOf(other.b.breakdownId)!.handovers[0]).toMatchObject({ badgeAwaited: true });
-          expect(breakdowns.tellUnconfirmedHandovers(t0 + 2 * H).map((x) => x.breakdownId)).toEqual([other.b.breakdownId]);
-          expect(breakdowns.viewOf(other.b.breakdownId)!.handovers[0]).toMatchObject({ badgeAwaited: true });
-          breakdowns.tellUnconfirmedHandovers(t0 + 2 * H + 60_000);
-          expect(breakdowns.viewOf(other.b.breakdownId)!.handovers[0]).toMatchObject({ closedUnconfirmedAt: new Date(t0 + 2 * H + 60_000).toISOString() });
+          const told = breakdowns.tellUnconfirmedHandovers(t0 + 2 * H);
+          expect(told.map((x) => [x.breakdownId, x.closedNow])).toEqual([[other.b.breakdownId, true]]);
+          expect(breakdowns.viewOf(other.b.breakdownId)!.handovers[0]).toMatchObject({ closedUnconfirmedAt: new Date(t0 + 2 * H).toISOString() });
+          expect(breakdowns.waitingReadsOf(other.amos.did)).toEqual([]);
+          await Promise.resolve();
+          expect(closed.map((x) => [x.breakdownId, x.why])).toEqual([
+            [b.breakdownId, 'breakdown_ended'],
+            [other.b.breakdownId, 'breakdown_ended'],
+          ]);
+          // Nothing more at the next look.
+          expect(breakdowns.tellUnconfirmedHandovers(t0 + 2 * H + 60_000)).toEqual([]);
+          await Promise.resolve();
+          expect(closed).toHaveLength(2);
         });
 
         /*

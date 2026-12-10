@@ -145,6 +145,8 @@ export const GlosEvent = {
     HandoverUnconfirmed: 'pudo.handover_unconfirmed',
     // 2026-12-09 (w4-console round 4) — the fleet's office confirmed such a hand-over by phone: the driver handing over told quietly.
     HandoverConfirmedByPhone: 'pudo.handover_confirmed_by_phone',
+    // 2026-12-10 (w4-console round 5) — such a hand-over closed unconfirmed: the driver handing over and the office told quietly.
+    HandoverClosedUnconfirmed: 'pudo.handover_closed_unconfirmed',
     // The receiver added a note to a damage claim report, after handover: the sender is told.
     DamageReportNoted: 'pudo.damage_report_noted',
     /**
