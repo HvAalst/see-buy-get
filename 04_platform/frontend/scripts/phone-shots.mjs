@@ -73,6 +73,10 @@ try {
       const first = `${p.name}-${size.name}.png`;
       const whole = `${p.name}-${size.name}-whole.png`;
       await page.screenshot({ path: join(out, first) });
+      // Sections drawn only near the screen (content-visibility: auto, to keep the page fast) come out blank in a
+      // whole-page shot: draw everything for that one shot. The first-screen shot above is the page as a visitor sees it.
+      await page.addStyleTag({ content: '*{content-visibility:visible!important}' }).catch(() => {});
+      await page.waitForTimeout(300);
       await page.screenshot({ path: join(out, whole), fullPage: true });
       shots.push({ page: p.name, url, size: size.name, first, whole, note });
       console.log(`${p.name} at ${size.name}${note ? ` — ${note}` : ''}`);
