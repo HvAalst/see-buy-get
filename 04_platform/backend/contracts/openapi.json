@@ -21075,38 +21075,6 @@
         ]
       }
     },
-    "/v1/sbg/drivers/payout": {
-      "post": {
-        "operationId": "Sbg.driverPayout",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DriverPayoutDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Weekly driver settlement (Finance · DRIVER_PAYOUT) — operator only.",
-        "tags": [
-          "Sbg"
-        ]
-      }
-    },
     "/v1/sbg/parcels/accept": {
       "post": {
         "operationId": "Sbg.accept",
@@ -80313,22 +80281,6 @@
           "corridorId",
           "vehicleType",
           "capacityKg"
-        ]
-      },
-      "DriverPayoutDto": {
-        "type": "object",
-        "properties": {
-          "driverId": {
-            "type": "string"
-          },
-          "amount": {
-            "type": "number",
-            "minimum": 0.01
-          }
-        },
-        "required": [
-          "driverId",
-          "amount"
         ]
       },
       "DimensionsDto": {

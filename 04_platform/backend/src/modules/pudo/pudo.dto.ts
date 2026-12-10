@@ -1215,11 +1215,6 @@ export class RateFreightDto {
   @IsOptional() @IsArray() @IsIn([...DRIVER_ISSUES], { each: true }) @ApiPropertyOptional({ enum: DRIVER_ISSUES, isArray: true }) issues?: DriverIssue[];
 }
 
-export class DriverPayoutDto {
-  @IsString() driverId!: string;
-  @IsNumber() @Min(0.01) amount!: number;
-}
-
 // S34b — an operator's manual market surge override for a zone. Give a cell key OR a lat/lng (the controller
 // derives the cell); `factor` is the guaranteed market multiplier for that zone (clamped to the engine band).
 export class SurgeRuleDto {
