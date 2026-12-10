@@ -176,6 +176,8 @@ export interface HandoverClosedUnconfirmed {
  * quietly (in the bell, no ring), that no badge waits to be read for it (NotificationDispatcher).
  */
 export interface HandoverConfirmedByPhone {
+  /** 2026-12-10 (round 7) — the fleet's office: its unread "not yet confirmed" notice for this hand-over gives way to the word. */
+  fleetDid?: string;
   giverDid: string;
   breakdownId: string;
   vehicleId: string;
@@ -708,7 +710,7 @@ export class VehicleBreakdownService {
     // 2026-12-09 (w4-console round 4) — the driver the loads were with is told quietly: no badge waits to be read for it.
     const v = this.vehicleOrNone(b.vehicleId);
     if (!v) return;
-    const told: HandoverConfirmedByPhone = { giverDid: m.giverDid, breakdownId: b.breakdownId, vehicleId: v.vehicleId, plate: v.plate, takerName: m.takerName, at: m.at };
+    const told: HandoverConfirmedByPhone = { ...(v.managerDid ? { fleetDid: v.managerDid } : {}), giverDid: m.giverDid, breakdownId: b.breakdownId, vehicleId: v.vehicleId, plate: v.plate, takerName: m.takerName, at: m.at };
     void this.events.publish(GlosEvent.Pudo.HandoverConfirmedByPhone, told, { source: 'pudo' }).catch(() => undefined);
   }
 

@@ -1239,7 +1239,7 @@ describe('NotificationDispatcher — a notice that asks for an answer points at 
     expect(o.body).toBe('Closed 30 days after the loads were moved. Nobody read Baraka O.’s badge at the meeting, and nobody confirmed it by phone.');
     expect(notify.mock.calls.map((c) => [c[0], c[2]])).toEqual([
       ['did:drv:amos', { push: false, replaces: true }],
-      ['did:fleet:1', { push: false }],
+      ['did:fleet:1', { push: false, replaces: true }],
     ]);
     await events.publish(GlosEvent.Pudo.HandoverClosedUnconfirmed, { ...base, breakdownId: 'brk_2', why: 'breakdown_ended' });
     expect(notifications.inboxFor('did:fleet:1').map((n) => n.body)).toContain('Closed because the breakdown ended. Nobody read Baraka O.’s badge at the meeting, and nobody confirmed it by phone.');
@@ -1277,6 +1277,48 @@ describe('NotificationDispatcher — a notice that asks for an answer points at 
     notifications.markRead('did:drv:amos', read.id);
     await events.publish(GlosEvent.Pudo.HandoverConfirmedByPhone, { giverDid: 'did:drv:amos', breakdownId: 'brk_2', vehicleId: 'veh_9', plate: 'KDA 001A', takerName: 'Baraka O.', at: A });
     expect(notifications.inboxFor('did:drv:amos').filter((n) => (n.data as { breakdownId?: string })?.breakdownId === 'brk_2')).toHaveLength(2);
+  });
+
+  // 2026-12-10 (w4-console round 7) — the office's own "not yet confirmed" notice gives way, while unread, to a quiet line that the
+  // hand-over was confirmed by phone, or to the line that it closed: every manager's bell says what holds now. The office's own word
+  // adds nothing where no such notice waits unread; another hand-over's notice is not touched; one already read stays.
+  it('replaces the office’s unread "not yet confirmed" notice with the word that it was confirmed by phone, or closed', async () => {
+    const { events, notifications } = harness({});
+    const notify = jest.spyOn(notifications, 'notify');
+    const OFFICE = 'did:fleet:1';
+    const A = '2026-12-09T07:00:00.000Z';
+    const B = '2026-12-09T08:00:00.000Z';
+    const tell = (breakdownId: string, at: string) =>
+      events.publish(GlosEvent.Pudo.HandoverUnconfirmed, { fleetDid: OFFICE, breakdownId, vehicleId: 'veh_9', plate: 'KDA 001A', giverName: 'Amos K.', takerName: 'Baraka O.', when: 'x', at });
+    const phoned = (breakdownId: string, at: string) =>
+      events.publish(GlosEvent.Pudo.HandoverConfirmedByPhone, { fleetDid: OFFICE, breakdownId, vehicleId: 'veh_9', plate: 'KDA 001A', takerName: 'Baraka O.', at });
+    const titles = () => notifications.inboxFor(OFFICE).map((n) => n.title).sort();
+    const ASKS = 'Amos K. has not yet confirmed handing the loads to Baraka O.';
+    const PHONED = 'Hand-over of KDA 001A to Baraka O. confirmed by phone';
+    const CLOSED = 'Hand-over of KDA 001A to Baraka O. closed, never confirmed';
+    await tell('brk_1', A);
+    await tell('brk_1', B);
+    expect(titles()).toEqual([ASKS, ASKS]);
+    // The not-yet-confirmed notice still rings, and is kept under its tag.
+    expect(notify).toHaveBeenNthCalledWith(1, OFFICE, expect.anything(), { replaces: true });
+    await phoned('brk_1', A);
+    expect(titles()).toEqual([ASKS, PHONED].sort());
+    const line = notifications.inboxFor(OFFICE).find((n) => n.title === PHONED)!;
+    expect(line).toMatchObject({ kind: 'vehicle_breakdown', body: 'Your office confirmed it by phone, in place of a badge read at the meeting. Nothing waits on it now.', link: '/?go=vehicles&vehicle=veh_9', data: { breakdownId: 'brk_1', vehicleId: 'veh_9' } });
+    expect(notify).toHaveBeenLastCalledWith(OFFICE, expect.anything(), { push: false, replaces: true });
+    await events.publish(GlosEvent.Pudo.HandoverClosedUnconfirmed, { fleetDid: OFFICE, breakdownId: 'brk_1', vehicleId: 'veh_9', plate: 'KDA 001A', takerName: 'Baraka O.', why: 'unconfirmed_too_long', days: 30, at: B });
+    expect(titles()).toEqual([PHONED, CLOSED].sort());
+    // Confirmed by phone with nothing waiting unread: the office's own word is not sent back to it.
+    const before = notify.mock.calls.length;
+    await phoned('brk_9', A);
+    expect(notify.mock.calls.length).toBe(before);
+    expect(titles()).toEqual([PHONED, CLOSED].sort());
+    // A notice already read stays, as what happened, and nothing is added beside it.
+    await tell('brk_2', A);
+    const read = notifications.inboxFor(OFFICE).find((n) => (n.data as { breakdownId?: string })?.breakdownId === 'brk_2')!;
+    notifications.markRead(OFFICE, read.id);
+    await phoned('brk_2', A);
+    expect(notifications.inboxFor(OFFICE).filter((n) => (n.data as { breakdownId?: string })?.breakdownId === 'brk_2').map((n) => n.title)).toEqual([ASKS]);
   });
 
   // 2026-12-09 (w4-console gap 1) — the office's other breakdown notices open the vehicle too: one broken down, where how it ended is

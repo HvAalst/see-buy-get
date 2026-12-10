@@ -343,6 +343,8 @@ export const BG_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.handover.remind.body': 'Офисът ви премести товарите на {plate} при {taker}, {when}. Когато се срещнете, докоснете това известие, сканирайте значката на телефона на {taker} и потвърдете, че е същият човек, преди да предадете каквото и да е.',
   'dispatch2.handover.phoned.title': 'Офисът потвърди по телефона предаването ви на {taker}',
   'dispatch2.handover.phoned.body': 'За товарите на {plate} вече не чака значка за четене.',
+  'dispatch2.handover.phoned.officeTitle': 'Предаването на {plate} на {taker} е потвърдено по телефона',
+  'dispatch2.handover.phoned.officeBody': 'Офисът ви го потвърди по телефона вместо с прочетена значка при срещата. Вече нищо не чака.',
   'dispatch2.handover.closed.driverTitle': 'Предаването ви на {taker} е затворено, без да е прочетена значка',
   'dispatch2.handover.closed.driverBody': 'За товарите на {plate} вече нищо не чака да го прочетете.',
   'dispatch2.handover.closed.officeTitle': 'Предаването на {plate} на {taker} е затворено, така и непотвърдено',

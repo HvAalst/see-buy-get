@@ -390,4 +390,13 @@ export class NotificationService {
     if (settled) this.live?.toOwner(ownerDid);
     return settled;
   }
+
+  /**
+   * 2026-12-10 (w4-console round 7) — WHETHER A NOTICE OF A TAG STILL WAITS UNREAD in an owner's bell: a word that only takes the place
+   * of one (the office's own act, said back only where its notice still waits) asks this first.
+   */
+  hasUnread(ownerDid: string, tag: string): boolean {
+    for (const n of this.inboxOfOwner.of(ownerDid)) if (n.ownerDid === ownerDid && n.tag === tag && !n.readAt) return true;
+    return false;
+  }
 }

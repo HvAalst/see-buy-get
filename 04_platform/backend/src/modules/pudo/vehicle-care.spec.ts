@@ -1220,14 +1220,15 @@ describe('a vehicle’s upkeep', () => {
           }
         });
 
-        it('confirmed by phone: the driver handing over is told, once, naming the driver it went to', async () => {
-          const { truck: v, amos, b, baraka } = brokenWithLoads('KVC 938T', 'KVC 939T');
+        // (round 7) The office is named too, so its unread "not yet confirmed" notice for this hand-over gives way to the word.
+        it('confirmed by phone: the driver handing over and the office are told, once, naming the driver it went to', async () => {
+          const { f, truck: v, amos, b, baraka } = brokenWithLoads('KVC 938T', 'KVC 939T');
           const t0 = Date.now();
           breakdowns.handOverByOffice(v.vehicleId, b.breakdownId, baraka.did, 'Amina', t0);
           breakdowns.confirmHandOverByPhone(v.vehicleId, b.breakdownId, new Date(t0).toISOString(), { name: 'Wanjiku' }, t0 + H);
           breakdowns.confirmHandOverByPhone(v.vehicleId, b.breakdownId, new Date(t0).toISOString(), { name: 'Otieno' }, t0 + 2 * H);
           await Promise.resolve();
-          expect(phoned).toEqual([{ giverDid: amos.did, breakdownId: b.breakdownId, vehicleId: v.vehicleId, plate: 'KVC 938T', takerName: baraka.displayName, at: new Date(t0).toISOString() }]);
+          expect(phoned).toEqual([{ fleetDid: f.did, giverDid: amos.did, breakdownId: b.breakdownId, vehicleId: v.vehicleId, plate: 'KVC 938T', takerName: baraka.displayName, at: new Date(t0).toISOString() }]);
         });
       });
 

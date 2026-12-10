@@ -138,10 +138,6 @@ export function carrierSaid(carrier: string): SayValue {
 }
 
 /**
- * 2026-12-09 (w4-console gap 1) — ONE VEHICLE IN THE FLEET APP: its Vehicles screen, and that vehicle's upkeep sheet, where its
- * breakdown and who took its loads over are — one tap from the office's bell (frontend shared/launch.ts, kind `vehicle`).
- */
-/**
  * 2026-12-10 (w4-console round 6) — the tag of the driver's "read the badge" reminder for one office hand-over: the notice that it was
  * confirmed by phone, or closed unconfirmed, takes its place in the bell while it is unread (`replaces`), so the bell says what holds now.
  */
@@ -149,6 +145,18 @@ export function reminderTag(breakdownId: string, at: string): string {
   return `breakdown:${breakdownId}:remind:${at}`;
 }
 
+/**
+ * 2026-12-10 (w4-console round 7) — the tag of the office's "not yet confirmed" notice for one hand-over: the word that it was confirmed
+ * by phone, or that it closed, takes its place in the office's bell while it is unread. Another hand-over's notice is never touched.
+ */
+export function officeHandoverTag(breakdownId: string, at: string): string {
+  return `breakdown:${breakdownId}:office:${at}`;
+}
+
+/**
+ * 2026-12-09 (w4-console gap 1) — ONE VEHICLE IN THE FLEET APP: its Vehicles screen, and that vehicle's upkeep sheet, where its
+ * breakdown and who took its loads over are — one tap from the office's bell (frontend shared/launch.ts, kind `vehicle`).
+ */
 export function vehicleLink(vehicleId: string): string {
   return `/?go=vehicles&vehicle=${encodeURIComponent(vehicleId)}`;
 }
@@ -3172,17 +3180,27 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
   private async onHandoverUnconfirmed(p: HandoverUnconfirmed): Promise<void> {
     if (!p?.fleetDid) return;
     const giver = p.giverName ?? said('dispatch2.handover.theDriver');
-    await this.tell(p.fleetDid, {
-      kind: 'vehicle_breakdown',
-      ...noticeOf(
-        said('dispatch2.handover.unconfirmed.title', { giver, taker: p.takerName }),
-        // 2026-12-10 (round 6) — closed as it was told (its breakdown had ended): said in this one notice, not in a second line.
-        said(p.closedNow ? 'dispatch2.handover.unconfirmed.bodyClosed' : 'dispatch2.handover.unconfirmed.body', { plate: p.plate, taker: p.takerName, when: at(p.when, p.at, p.zone), giver }),
-      ),
-      link: vehicleLink(p.vehicleId),
-      tag: `breakdown:${p.breakdownId}:unconfirmed`,
-      data: { breakdownId: p.breakdownId, vehicleId: p.vehicleId },
-    });
+    // 2026-12-10 (round 7) — kept under this hand-over's own tag (`replaces`), so the word that it was confirmed by phone, or that it
+    // closed, takes its place in the office's bell while it is unread.
+    try {
+      await this.notifications.notify(
+        p.fleetDid,
+        {
+          kind: 'vehicle_breakdown',
+          ...noticeOf(
+            said('dispatch2.handover.unconfirmed.title', { giver, taker: p.takerName }),
+            // 2026-12-10 (round 6) — closed as it was told (its breakdown had ended): said in this one notice, not in a second line.
+            said(p.closedNow ? 'dispatch2.handover.unconfirmed.bodyClosed' : 'dispatch2.handover.unconfirmed.body', { plate: p.plate, taker: p.takerName, when: at(p.when, p.at, p.zone), giver }),
+          ),
+          link: vehicleLink(p.vehicleId),
+          tag: officeHandoverTag(p.breakdownId, p.at),
+          data: { breakdownId: p.breakdownId, vehicleId: p.vehicleId },
+        },
+        { replaces: true },
+      );
+    } catch (err) {
+      this.logger.warn(`unconfirmed hand-over notice failed for ${p.breakdownId}: ${(err as Error).message}`);
+    }
     // 2026-12-09 (gap 4) — and the driver the loads were with, reminded once, at the same moment: the notice opens "Hand my loads to
     // another driver" in one tap, where the badge is read — nothing typed at the wheel. (Round 5) Not when it closed in the same step:
     // nothing waits for them to read; they are told it closed (onHandoverClosedUnconfirmed).
@@ -3210,24 +3228,47 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
    * 2026-12-09 (w4-console round 4) — THE OFFICE CONFIRMED IT BY PHONE: the driver the loads were with is told that no badge waits to
    * be read for that hand-over. Quiet (common practice: news that asks nothing of them is kept in the bell, not rung), and it opens
    * Home in one tap, where the line that asked for the read has gone.
+   * 2026-12-10 (w4-console round 7) — and the office's own "not yet confirmed" notice for that hand-over, while it is unread, gives way
+   * to a quiet line that it was confirmed by phone (the vehicle one tap away), so every manager's bell says what holds now. The office
+   * said it itself: with no such notice unread, nothing is added (common practice: your own act is not sent back to you as news).
    */
   private async onHandoverConfirmedByPhone(p: HandoverConfirmedByPhone): Promise<void> {
-    if (!p?.giverDid) return;
-    try {
-      await this.notifications.notify(
-        p.giverDid,
-        {
-          kind: 'vehicle_breakdown',
-          ...noticeOf(said('dispatch2.handover.phoned.title', { taker: p.takerName }), said('dispatch2.handover.phoned.body', { plate: p.plate })),
-          link: '/?go=home',
-          // 2026-12-10 (round 6) — in place of the reminder to read the badge, while it is unread.
-          tag: reminderTag(p.breakdownId, p.at),
-          data: { breakdownId: p.breakdownId, vehicleId: p.vehicleId },
-        },
-        { push: false, replaces: true },
-      );
-    } catch (err) {
-      this.logger.warn(`phoned hand-over notice failed for ${p.breakdownId}: ${(err as Error).message}`);
+    if (!p?.breakdownId) return;
+    if (p.giverDid) {
+      try {
+        await this.notifications.notify(
+          p.giverDid,
+          {
+            kind: 'vehicle_breakdown',
+            ...noticeOf(said('dispatch2.handover.phoned.title', { taker: p.takerName }), said('dispatch2.handover.phoned.body', { plate: p.plate })),
+            link: '/?go=home',
+            // 2026-12-10 (round 6) — in place of the reminder to read the badge, while it is unread.
+            tag: reminderTag(p.breakdownId, p.at),
+            data: { breakdownId: p.breakdownId, vehicleId: p.vehicleId },
+          },
+          { push: false, replaces: true },
+        );
+      } catch (err) {
+        this.logger.warn(`phoned hand-over notice failed for ${p.breakdownId}: ${(err as Error).message}`);
+      }
+    }
+    const tag = officeHandoverTag(p.breakdownId, p.at);
+    if (p.fleetDid && this.notifications.hasUnread(p.fleetDid, tag)) {
+      try {
+        await this.notifications.notify(
+          p.fleetDid,
+          {
+            kind: 'vehicle_breakdown',
+            ...noticeOf(said('dispatch2.handover.phoned.officeTitle', { plate: p.plate, taker: p.takerName }), said('dispatch2.handover.phoned.officeBody')),
+            link: vehicleLink(p.vehicleId),
+            tag,
+            data: { breakdownId: p.breakdownId, vehicleId: p.vehicleId },
+          },
+          { push: false, replaces: true },
+        );
+      } catch (err) {
+        this.logger.warn(`phoned hand-over office notice failed for ${p.breakdownId}: ${(err as Error).message}`);
+      }
     }
   }
 
@@ -3238,7 +3279,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
    */
   private async onHandoverClosedUnconfirmed(p: HandoverClosedUnconfirmed): Promise<void> {
     if (!p?.breakdownId) return;
-    const tag = `breakdown:${p.breakdownId}:closed:${p.at}`;
+    // 2026-12-10 (round 7) — the office's line under that hand-over's own tag: in place of its "not yet confirmed" notice, if unread.
+    const tag = officeHandoverTag(p.breakdownId, p.at);
     const quietly = async (to: string, n: Parameters<NotificationService['notify']>[1], replaces = false) => {
       try {
         await this.notifications.notify(to, n, { push: false, ...(replaces ? { replaces: true } : {}) });
@@ -3265,7 +3307,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
         link: vehicleLink(p.vehicleId),
         tag,
         data: { breakdownId: p.breakdownId, vehicleId: p.vehicleId },
-      });
+      }, true);
     }
   }
 

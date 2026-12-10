@@ -343,6 +343,8 @@ export const NL_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.handover.remind.body': 'Je kantoor verplaatste de ladingen van {plate} naar {taker}, {when}. Tik op deze melding als jullie elkaar treffen, scan de badge op hun telefoon en bevestig dat het om hen gaat voordat je iets overdraagt.',
   'dispatch2.handover.phoned.title': 'Het kantoor bevestigde je overdracht aan {taker} telefonisch',
   'dispatch2.handover.phoned.body': 'Voor de ladingen van {plate} hoeft nu geen badge meer gelezen te worden.',
+  'dispatch2.handover.phoned.officeTitle': 'Overdracht van {plate} aan {taker} telefonisch bevestigd',
+  'dispatch2.handover.phoned.officeBody': 'Je kantoor bevestigde het telefonisch, in plaats van een gelezen badge bij de ontmoeting. Er wacht nu niets meer op.',
   'dispatch2.handover.closed.driverTitle': 'Je overdracht aan {taker} is gesloten zonder dat een badge is gelezen',
   'dispatch2.handover.closed.driverBody': 'Voor de ladingen van {plate} hoef je nu niets meer te lezen.',
   'dispatch2.handover.closed.officeTitle': 'Overdracht van {plate} aan {taker} gesloten, nooit bevestigd',

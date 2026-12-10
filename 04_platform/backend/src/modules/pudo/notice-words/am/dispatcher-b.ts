@@ -343,6 +343,8 @@ export const AM_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.handover.remind.body': 'ቢሮዎ የ{plate} ጭነቶችን ወደ {taker} አዛውሯል፣ {when}። ስትገናኙ ይህን ማሳወቂያ ይንኩ፣ በስልካቸው ላይ ያለውን ባጅ ይቃኙ፣ ምንም ነገር ከማስረከብዎ በፊት እነሱ መሆናቸውን ያረጋግጡ።',
   'dispatch2.handover.phoned.title': 'ቢሮው ለ{taker} ያደረጉትን ርክክብ በስልክ አረጋግጧል',
   'dispatch2.handover.phoned.body': 'ለ{plate} ጭነቶች አሁን የሚነበብ ባጅ የለም።',
+  'dispatch2.handover.phoned.officeTitle': 'የ{plate} ርክክብ ለ{taker} በስልክ ተረጋግጧል',
+  'dispatch2.handover.phoned.officeBody': 'ቢሮዎ በስብሰባው ላይ ባጅ ከማንበብ ይልቅ በስልክ አረጋግጦታል። አሁን የሚጠብቀው ነገር የለም።',
   'dispatch2.handover.closed.driverTitle': 'ለ{taker} ያደረጉት ርክክብ ባጅ ሳይነበብ ተዘግቷል',
   'dispatch2.handover.closed.driverBody': 'ለ{plate} ጭነቶች አሁን እርስዎ የሚያነቡት ምንም ነገር የለም።',
   'dispatch2.handover.closed.officeTitle': 'የ{plate} ርክክብ ለ{taker} ተዘግቷል፣ ፈጽሞ አልተረጋገጠም',

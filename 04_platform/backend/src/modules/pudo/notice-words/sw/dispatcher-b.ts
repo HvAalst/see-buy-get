@@ -343,6 +343,8 @@ export const SW_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.handover.remind.body': 'Ofisi yako ilihamisha mizigo ya {plate} kwa {taker}, {when}. Mkikutana, gusa taarifa hii, skani beji kwenye simu yake na uthibitishe ni yeye kabla ya kukabidhi chochote.',
   'dispatch2.handover.phoned.title': 'Ofisi ilithibitisha kwa simu makabidhiano yako kwa {taker}',
   'dispatch2.handover.phoned.body': 'Hakuna beji inayosubiri kusomwa tena kwa mizigo ya {plate}.',
+  'dispatch2.handover.phoned.officeTitle': 'Makabidhiano ya {plate} kwa {taker} yamethibitishwa kwa simu',
+  'dispatch2.handover.phoned.officeBody': 'Ofisi yako iliyathibitisha kwa simu, badala ya beji kusomwa walipokutana. Hakuna kinachoyasubiri tena.',
   'dispatch2.handover.closed.driverTitle': 'Makabidhiano yako kwa {taker} yamefungwa bila beji kusomwa',
   'dispatch2.handover.closed.driverBody': 'Hakuna kinachokusubiri kusoma tena kwa mizigo ya {plate}.',
   'dispatch2.handover.closed.officeTitle': 'Makabidhiano ya {plate} kwa {taker} yamefungwa, hayakuthibitishwa kamwe',
