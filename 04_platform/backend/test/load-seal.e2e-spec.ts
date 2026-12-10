@@ -5,6 +5,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { BusinessHookService } from '../src/modules/pudo/business-hooks.service';
 import { DispatchService } from '../src/modules/pudo/dispatch.service';
+import { armedForTests, failNextCommitForTests } from '../src/foundation/store/persistent-map';
 import { AGREED } from './agreed';
 import { approved } from './approved';
 
@@ -161,6 +162,18 @@ describe('a seal on a load, over the wire', () => {
     const brokenBody = { cause: 'police', note: 'Opened at a roadblock near Bungoma', photoRefs: [await photo(driver.token, 'seal')], paperRef: await photo(driver.token, 'seal') };
     expect((await http().post(`/v1/sbg/dispatch/freight/${freightId}/seals/${b.sealId}/broken`).set(bearer(setupKey)).send(brokenBody).expect(403)).body.detail).toMatch(/driver carrying the load/);
     await http().post(`/v1/sbg/dispatch/freight/${freightId}/seals/${b.sealId}/broken`).set(bearer(driver.token)).send({ ...brokenBody, photoRefs: [] }).expect(400);
+    // 2026-12-10 — ONE ACT, ONE WRITE: a report whose write fails keeps nothing — the seal still on, no exception, nobody told
+    // (the events below are the border and the one break kept).
+    failNextCommitForTests(undefined, 'pudo-tamper');
+    try {
+      await http().post(`/v1/sbg/dispatch/freight/${freightId}/seals/${b.sealId}/broken`).set(bearer(driver.token)).send(brokenBody).expect(500);
+      expect(armedForTests()).toBe(false);
+    } finally {
+      failNextCommitForTests(false);
+    }
+    const stillOn = (await http().get(`/v1/sbg/dispatch/freight/${freightId}/seals`).set(bearer(biz)).expect(200)).body.seals as Array<{ sealId: string; state: string }>;
+    expect(stillOn.find((s) => s.sealId === b.sealId)?.state).toBe('on');
+    expect((app.get(DispatchService).requireFreightPublic(freightId) as { held?: unknown }).held).toBeUndefined();
     expect((await http().post(`/v1/sbg/dispatch/freight/${freightId}/seals/${b.sealId}/broken`).set(bearer(driver.token)).send(brokenBody).expect(201)).body).toMatchObject({ number: 'KE7654321', state: 'broken', broken: { cause: 'police' } });
     await app.get(BusinessHookService).drain();
     expect(landed.map((l) => l.event)).toEqual(['load.border_cleared', 'load.seal_broken']);

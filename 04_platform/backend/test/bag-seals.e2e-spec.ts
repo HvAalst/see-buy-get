@@ -8,6 +8,7 @@ import { CorridorService } from '../src/modules/pudo/corridor.service';
 import { AuthService } from '../src/foundation/auth/auth.service';
 import { AGREED } from './agreed';
 import { ToteService } from '../src/modules/pudo/tote.service';
+import { armedForTests, failNextCommitForTests } from '../src/foundation/store/persistent-map';
 import { MdpService } from '../src/modules/pudo/mdp.service';
 import { aBus } from './a-bus';
 import { staffOnboardsShop } from './staff-onboards-a-shop';
@@ -218,8 +219,20 @@ describe('a bag closed on our own seal, and received by it, over the wire', () =
     await http().post(`/v1/sbg/totes/${sorted.toteCode}/tamper`).set(operator).send({ finding: 'wrap_cut', photoRefs: [] }).expect(403);
     expect((await http().post(`/v1/sbg/totes/${sorted.toteCode}/tamper`).set(north.token).send({ finding: 'wrap_cut', photoRefs: [await photo(north.token, 'tamper')] }).expect(404)).body.detail).toBe('No bag you hold or are receiving has that code');
     expect((await http().post(`/v1/sbg/totes/${sorted.toteCode}/tamper`).set(south.token).send({ finding: 'seal_broken', photoRefs: asFound }).expect(400)).body.detail).toMatch(/not closed with a coded seal/);
+    // 2026-12-10 — ONE ACT, ONE WRITE: a report whose write fails keeps nothing — no exception logged, the bag not held, no case.
+    const notKept = [await photo(south.token, 'tamper')];
+    failNextCommitForTests(undefined, 'pudo-totes');
+    try {
+      await http().post(`/v1/sbg/totes/${sorted.toteCode}/tamper`).set(south.token).send({ finding: 'wrap_cut', photoRefs: notKept }).expect(500);
+      expect(armedForTests()).toBe(false);
+    } finally {
+      failNextCommitForTests(false);
+    }
+    expect(app.get(ToteService).requireByCode(sorted.toteCode).held).toBeUndefined();
+    expect(((await http().get('/v1/sbg/flag-cases').query({ kind: 'Tamper_Hold' }).set(operator).expect(200)).body.items as Array<{ subject: string }>).some((c) => c.subject === sorted.toteCode)).toBe(false);
     const held = (await http().post(`/v1/sbg/totes/${sorted.toteCode}/tamper`).set(south.token).send({ finding: 'wrap_cut', photoRefs: asFound, note: 'Zip pulled back, tape torn' }).expect(201)).body;
     expect(held).toMatchObject({ unitType: 'bag', ref: sorted.toteCode, held: { finding: 'wrap_cut', stage: 'counter', where: `at South BAG ${tag}` } });
+    expect(held.exceptions).toHaveLength(1);
     const receive = (receipt: Record<string, unknown>) => http().post(`/v1/sbg/agents/${south.did}/receive-bag`).set(south.token).send({ code: sorted.toteCode, bagQr: qrOf(sorted.toteCode), receipt });
     // 2026-12-04 — held, it is refused before its tag is asked for: a check code is counted only for a bag that could be
     // received (the review of 12-04).

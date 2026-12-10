@@ -3295,6 +3295,10 @@ describe('PUDO Light', () => {
         // Never a bin for a neighbour: Wajir is the next stop, its parcels go in the bag towards it.
         floors.set(garissa.mdpId, { ...floors.get(garissa.mdpId), through: Object.fromEntries(days.slice(0, 10).map((d) => [d, { [mandera.mdpId]: 10, [wajir.mdpId]: 10 }])) });
         expect(mdps.throughBinsOf(garissa.mdpId).map((b) => b.mdpId)).toEqual([mandera.mdpId]);
+        // 2026-12-10 — nine full days, and today a parcel short: no bin yet — the parcel sorted now fills today, and its own bin is
+        // chosen with it counted, as it always was; it is written only by the sort that bags it.
+        floors.set(garissa.mdpId, { ...floors.get(garissa.mdpId), through: { ...nine, [days[13]]: { [mandera.mdpId]: 9.9 } } });
+        expect(mdps.throughBinsOf(garissa.mdpId)).toEqual([]);
 
         // Two parcels reach Garissa: one for Mandera, one for Wajir's own shop.
         for (const [id, to, zone] of [['WB-1', east.did, E], ['WB-2', mid.did, MID]] as const) parcels.accept({ agentDid: west.did, parcelId: id, size: 'S', destZone: zone, destPudoDid: to, senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(west.did) } as never);
@@ -3304,15 +3308,22 @@ describe('PUDO Light', () => {
         mdps.sealShopBag(inbound.code, west.did, { closure: closedBy(west.did) });
         mdps.loadBag(inbound.code, 'BUS-WB1');
         mdps.dropBag(garissa.mdpId, inbound.code, receivedAtHub(garissa.mdpId));
+        // 2026-12-10 — counted only by the sort that bags it: a bag scanned that does not take it opens the whole bag it names
+        // (kept, for the floor to fill), and counts nothing for the far hub's bin.
+        expect(() => mdps.sortParcel(garissa.mdpId, 'WB-1', Date.now(), undefined, 'NO-SUCH-BAG')).toThrow(/Not this bag: parcel WB-1 goes in bag/);
+        const named = totes.list({ locationId: garissa.mdpId }).find((t) => t.throughTo === mandera.mdpId && t.status === 'filling');
+        expect(named).toBeDefined();
+        expect(floors.get(garissa.mdpId).through[days[13]]).toEqual({ [mandera.mdpId]: 9.9 });
         // Sorted: the parcel for Mandera into a whole bag for Mandera, by Wajir; the parcel for Wajir into Wajir's own bag.
         const whole = mdps.sortParcel(garissa.mdpId, 'WB-1');
+        expect(whole.toteCode).toBe(named!.code);
         const own = mdps.sortParcel(garissa.mdpId, 'WB-2');
         expect(whole.toteCode).not.toBe(own.toteCode);
         expect(totes.requireByCode(whole.toteCode)).toMatchObject({ throughTo: mandera.mdpId, throughToName: 'WB Mandera', destinationNodeId: wajir.mdpId });
         expect(totes.requireByCode(own.toteCode).throughTo).toBeUndefined();
         expect(totes.requireByCode(own.toteCode).destinationNodeId).toBe(wajir.mdpId);
         // Sorting counts for the far hub's bin, today: the parcel for Mandera, not the one for the next stop.
-        expect(floors.get(garissa.mdpId).through[days[13]]).toEqual({ [mandera.mdpId]: 0.18 });
+        expect(floors.get(garissa.mdpId).through[days[13]]).toEqual({ [mandera.mdpId]: 10.08 });
 
         // Carried to Wajir: received on its seal, not opened, addressed on to El Wak and offered; Wajir paid for the bag.
         const code = whole.toteCode;

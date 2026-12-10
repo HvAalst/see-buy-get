@@ -1414,10 +1414,14 @@ export class MdpService {
    * days"): far hubs — not its neighbours on the road — its parcels for which filled a bag on THROUGH_DAYS_FULL of the last
    * THROUGH_DAYS days, with the next stop a whole bag for each goes by. Nothing where parcels do not go along the road map.
    */
-  throughBinsOf(mdpId: string, now: number = Date.now()): Array<{ mdpId: string; name: string; via: string; viaName: string }> {
+  throughBinsOf(mdpId: string, now: number = Date.now(), adding?: { far: string; units: number }): Array<{ mdpId: string; name: string; via: string; viaName: string }> {
     if (!this.roadMap) return [];
     const mdp = this.require(mdpId);
-    const book = this.floors.get(mdpId)?.through ?? {};
+    const kept = this.floors.get(mdpId)?.through ?? {};
+    // 2026-12-10 — `adding`: the parcel being sorted, counted as it will be once it is bagged (noteThrough, in the act that bags
+    // it) — so it counts towards its own bin as it always did, and is counted only once, by the sort that bags it.
+    const today = adding ? this.dayOf(mdp, now) : '';
+    const book = adding ? { ...kept, [today]: { ...(kept[today] ?? {}), [adding.far]: Math.round(((kept[today]?.[adding.far] ?? 0) + adding.units) * 100) / 100 } } : kept;
     const days = new Set(Array.from({ length: THROUGH_DAYS }, (_, i) => this.dayOf(mdp, now - i * 86_400_000)));
     const full = new Map<string, number>();
     for (const [day, byHub] of Object.entries(book)) {
@@ -2764,10 +2768,12 @@ export class MdpService {
     // co-totes — every bag stays internally compatible, so loadBag can trust the whole bag as one unit.
     const nature = parcel.natureCode ?? 'GEN';
     // 2026-11-12 — WHOLE BAGS PAST HUBS (step 5; D4): its last hub counted for this hub's far-hub bins; where this hub has a
-    // bin for it, into a whole bag for it — addressed to the next stop, passed on unopened by the hubs on the way.
+    // bin for it, into a whole bag for it — addressed to the next stop, passed on unopened by the hubs on the way. 2026-12-10 —
+    // counted only in the act that bags it (below): an ask, or a bag scanned that does not take it, counts nothing; its bin is
+    // chosen as though it were counted, as it always was.
     const far = this.lastHubOf(parcel);
-    if (next.type === 'mdp' && far && far !== next.id && far !== mdpId) this.noteThrough(mdpId, far, SIZE_UNITS[parcel.size] ?? 1, now);
-    const through = next.type === 'mdp' && far && far !== next.id && this.throughBinsOf(mdpId, now).some((b) => b.mdpId === far) ? far : undefined;
+    const counted = next.type === 'mdp' && far && far !== next.id && far !== mdpId ? { far, units: SIZE_UNITS[parcel.size] ?? 1 } : undefined;
+    const through = next.type === 'mdp' && far && far !== next.id && this.throughBinsOf(mdpId, now, counted).some((b) => b.mdpId === far) ? far : undefined;
     // 2026-12-08 — SORTED WITH NO SIGNAL INTO A BAG (hub plan part 2): that bag, where a sort now would take it — here, filling,
     // for the same stop and the same far hub, with room, and its cargo agreeing; else chosen as always, and a move asked.
     const keptIn = kept?.bag ? this.totes.byCodeMaybe(kept.bag) : undefined;
@@ -2807,6 +2813,8 @@ export class MdpService {
     allOrNothing(() => {
       this.totes.add(into.code, parcelId, parcel.size);
       this.parcels.noteBag(parcelId, into.toteId);
+      // 2026-11-12 — sorted here for a far hub: counted for this hub's far-hub bins (2026-12-10 — here, as it is bagged, once).
+      if (counted) this.noteThrough(mdpId, counted.far, counted.units, now);
       // 2026-12-08 — taken out of the bag it came in: counted where that bag is being checked in (hub plan part 4, D4).
       // Sorted by staff standing in: so marked, and left out of the hub's copy (checkInShown).
       this.checkIns?.sorted(mdpId, parcelId, handOf(by, mdp.name), now);

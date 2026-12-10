@@ -207,8 +207,8 @@ describe('a person’s own door, paid first by mobile money, over the wire', () 
     const sorted = app.get(MdpService).sortParcel(hubId, backId);
     expect(app.get(ToteService).byCodeMaybe(sorted.toteCode)!.parcels).toContain(backId);
     const said = (await http().get(`/v1/sbg/identity/parcels/${backId}/door`).query(near).set(sender).expect(200)).body;
-    // 2026-12-10 — ONE ACT, ONE WRITE: asked, and its write failing — still in its bag, not held for a door, no request kept, and
-    // the payment just opened closed again: nobody is asked to pay for a door that was not kept.
+    // 2026-12-10 — ONE ACT, ONE WRITE: asked, and its write failing — still in its bag, not held for a door, and the payment just
+    // opened closed again: nobody is asked to pay for a door that was not kept. The request stays, lapsed, with its number.
     failNextCommitForTests(undefined, 'pudo-parcels');
     try {
       await http().post(`/v1/sbg/identity/parcels/${backId}/door`).set(sender).send({ ...near, label: 'Gate 9, Riverside Drive', maxSpend: said.suggestedMax, phone: senderPhone }).expect(500);
@@ -219,8 +219,29 @@ describe('a person’s own door, paid first by mobile money, over the wire', () 
     expect(app.get(ToteService).byCodeMaybe(sorted.toteCode)!.parcels).toContain(backId);
     expect(app.get(ParcelService).get(backId)).toMatchObject({ toteId: sorted.toteId });
     expect(app.get(ParcelService).get(backId).doorHold).toBeUndefined();
-    expect(app.get(PersonDoorService).viewFor(personDid, backId)).toBeUndefined();
-    expect(fundingOf(personDid)).toMatchObject({ status: 'expired' });
+    expect(app.get(PersonDoorService).viewFor(personDid, backId)).toMatchObject({ state: 'lapsed' });
+    const notKept = fundingOf(personDid);
+    expect(notKept).toMatchObject({ status: 'expired' });
+    // M-Pesa had asked them already, and they pay all the same, late: owed back whole, told in the bell in their own language,
+    // and the next payout run sends it to the number it came from — the sweeps between forget nothing.
+    app.get(PersonDoorService).sweep(Date.now() + 16 * 60_000);
+    app.get(PersonDoorService).sweep(Date.now() + 3 * 86_400_000);
+    await http().post(`/v1/rails/funding/${notKept.fundingId}/simulate`).set(operator).send({ providerRef: `MPX${digits()}`, amount: said.suggestedMax }).expect(201);
+    await settle();
+    expect(owed(ACCOUNT_CODES.PAYABLE_PERSON, personDid)).toBeCloseTo(said.suggestedMax, 2);
+    expect(app.get(DispatchService).bringsBackLoads().some((f) => f.bringsBack?.parcelId === backId)).toBe(false);
+    const bell = ((await http().get('/v1/sbg/notifications/inbox').set(sender).set('x-sbg-lang', 'sw').expect(200)).body.items ?? []) as Array<{ title: string }>;
+    expect(bell.map((n) => n.title)).toContain('Malipo yako yanarudi kwako');
+    const entityId = app.get(EntityService).requireForJurisdiction('KE').entityId;
+    const run = (await http().post(`/v1/sbg/entities/${entityId}/payouts/run`).set(operator).send({ by: 'Achieng' }).expect(201)).body;
+    const back = (run.raised as Array<{ payeeDid: string; owed?: string; amount: number; destination?: { masked: string } }>).find((p) => p.payeeDid === personDid);
+    expect(back).toMatchObject({ owed: 'payable.person', amount: Math.floor(said.suggestedMax), destination: { masked: expect.stringContaining(senderPhone.slice(-3)) } });
+    // Past the days a late payment may take, and nothing owed: the number is forgotten.
+    await http().post(`/v1/sbg/payouts/${(back as unknown as { payoutId: string }).payoutId}/submit`).set(operator).send({ by: 'Baraka' }).expect(201);
+    await http().post(`/v1/sbg/payouts/${(back as unknown as { payoutId: string }).payoutId}/settle`).set(operator).send({ providerRef: `SBX${digits()}` }).expect(201);
+    app.get(PersonDoorService).sweep(Date.now() + 8 * 86_400_000);
+    expect(app.get(PersonDoorService).viewFor(personDid, backId)).toMatchObject({ state: 'lapsed' });
+    expect((app.get(PersonDoorService) as unknown as { refundDestination(did: string): unknown }).refundDestination(personDid)).toBeUndefined();
     const blocks: string[][] = [];
     watchTogetherForTests((written) => blocks.push(written));
     try {

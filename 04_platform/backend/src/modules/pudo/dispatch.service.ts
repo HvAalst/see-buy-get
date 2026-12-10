@@ -26,7 +26,7 @@ import { incotermEntry, riskBearerOf } from '../../foundation/incoterms/catalogu
 import { randomBytes } from 'crypto';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
-import { PersistentMap, reachesIntoArchive } from '../../foundation/store/persistent-map';
+import { PersistentMap, allOrNothing, reachesIntoArchive } from '../../foundation/store/persistent-map';
 import { AgentService } from './agent.service';
 import { MdpService } from './mdp.service';
 import { ToteService } from './tote.service';
@@ -5331,10 +5331,16 @@ export class DispatchService {
   reportBrokenSeal(freightId: string, driverDid: string, sealId: string, input: { cause: SealBreakCause; note?: string; photoRefs: string[]; paperRef?: string; location?: GeoPoint; observedAt?: string }, now: number = Date.now()): LoadSealView {
     if (!this.seals) throw refused('INVALID_STATE', said('refuse.dispatch.sealsAreNotRecordedIn'));
     const f = this.requireFreight(freightId);
-    const broken = this.seals.reportBroken(f, driverDid, sealId, input, now);
-    const view = this.seals.views(f.freightId).find((s) => s.sealId === broken.sealId)!;
-    // Round 35 — an exception under the tamper protocol: the load held until operations releases it, operations told now.
-    this.tamper?.sealBroken(f, driverDid, broken, now);
+    const seals = this.seals;
+    // 2026-12-10 — ONE ACT, ONE WRITE: the seal written broken and the exception under the tamper protocol (the load held,
+    // operations told) — both kept, or neither; the shipper and its system told only once it is kept.
+    const broken = allOrNothing(() => {
+      const mark = seals.reportBroken(f, driverDid, sealId, input, now);
+      // Round 35 — an exception under the tamper protocol: the load held until operations releases it, operations told now.
+      this.tamper?.sealBroken(f, driverDid, mark, now);
+      return mark;
+    });
+    const view = seals.views(f.freightId).find((s) => s.sealId === broken.sealId)!;
     void this.events
       .publish(GlosEvent.Pudo.FreightSealBroken, { freightId: f.freightId, code: f.code, driverDid, posterDid: this.senderDidOf(f), seal: view }, { source: 'pudo' })
       .catch(() => undefined);

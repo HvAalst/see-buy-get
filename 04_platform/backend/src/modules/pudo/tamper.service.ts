@@ -143,26 +143,30 @@ export class TamperService implements OnModuleInit {
     const photos = this.photosOf(input.photoRefs, driverDid, link);
     const same = this.sameHeld('load', f.freightId, finding, driverDid, seal?.sealId);
     if (same) return this.unitView('load', f.freightId, 'party');
-    const e = this.keep(
-      {
-        unit: { type: 'load', id: f.freightId, ref: f.code },
-        ssccs: this.codes.codesFor(f.freightId)?.codes ?? [],
-        finding,
-        stage,
-        by: { did: driverDid, name: this.driverName(driverDid), as: 'driver' },
-        where: STAGE_WORDS[stage],
-        location: pointOf(input.location),
-        photoRefs: photos,
-        note: noteOf(input.note),
-        seal,
-      },
-      input.observedAt,
-      now,
-    );
-    for (const ref of photos) this.media.adopt(ref, driverDid, link, 'tamper');
-    this.dispatch.holdFreight(f.freightId, holdOf(e));
-    this.told(e, f, now);
-    return this.unitView('load', f.freightId, 'party');
+    // 2026-12-10 — ONE ACT, ONE WRITE: the report kept (and anchored), its photos adopted, the load held and operations told —
+    // all of it kept, or none of it.
+    return allOrNothing(() => {
+      const e = this.keep(
+        {
+          unit: { type: 'load', id: f.freightId, ref: f.code },
+          ssccs: this.codes.codesFor(f.freightId)?.codes ?? [],
+          finding,
+          stage,
+          by: { did: driverDid, name: this.driverName(driverDid), as: 'driver' },
+          where: STAGE_WORDS[stage],
+          location: pointOf(input.location),
+          photoRefs: photos,
+          note: noteOf(input.note),
+          seal,
+        },
+        input.observedAt,
+        now,
+      );
+      for (const ref of photos) this.media.adopt(ref, driverDid, link, 'tamper');
+      this.dispatch.holdFreight(f.freightId, holdOf(e));
+      this.told(e, f, now);
+      return this.unitView('load', f.freightId, 'party');
+    });
   }
 
   /** A seal reported broken on the road (LoadSealService.reportBroken): an exception too — held, logged, operations told. */
@@ -270,27 +274,31 @@ export class TamperService implements OnModuleInit {
     const photos = this.photosOf(input.photoRefs, ownerDid, link);
     if (this.sameHeld('bag', tote.toteId, finding, ownerDid, seal?.sealId)) return this.unitView('bag', tote.toteId, 'party');
     const where = reporter.as === 'shop' ? `at ${this.agents.find(reporter.agentDid)?.shopName ?? 'the shop'}` : reporter.as === 'driver' ? (place === 'pickup' ? 'at pickup' : 'on the road') : `at ${reporter.mdpName}`;
-    const e = this.keep(
-      {
-        unit: { type: 'bag', id: tote.toteId, ref: tote.code },
-        ssccs: this.ssccsOf(tote.parcels),
-        finding,
-        stage: place,
-        by: { did: ownerDid, name: reporter.name?.trim() || (reporter.as === 'driver' ? this.driverName(reporter.driverDid) : where.slice(3)), as: reporter.as },
-        where,
-        photoRefs: photos,
-        note: noteOf(input.note),
-        seal,
-      },
-      input.observedAt,
-      now,
-    );
-    for (const ref of photos) this.media.adopt(ref, ownerDid, link, 'tamper');
-    this.totes.hold(tote.toteId, holdOf(e));
-    this.told(e, undefined, now);
-    // Round 39 — proposed, for a person to decide: the hub where it was found, the corridor of whoever carried it.
-    this.risk?.proposeFromTamper({ ...(reporter.as === 'hub' ? { hubMdpId: reporter.mdpId } : {}), carrierDid: reporter.as === 'driver' ? reporter.driverDid : tote.carriedBy, because: `Bag ${tote.code}: ${FINDING_WORDS[e.finding]}, found ${where}`, ref: tote.code }, now);
-    return this.unitView('bag', tote.toteId, 'party');
+    // 2026-12-10 — ONE ACT, ONE WRITE: the report kept (and anchored), its photos adopted, the bag held, operations told and a
+    // raise proposed — all of it kept, or none of it.
+    return allOrNothing(() => {
+      const e = this.keep(
+        {
+          unit: { type: 'bag', id: tote.toteId, ref: tote.code },
+          ssccs: this.ssccsOf(tote.parcels),
+          finding,
+          stage: place,
+          by: { did: ownerDid, name: reporter.name?.trim() || (reporter.as === 'driver' ? this.driverName(reporter.driverDid) : where.slice(3)), as: reporter.as },
+          where,
+          photoRefs: photos,
+          note: noteOf(input.note),
+          seal,
+        },
+        input.observedAt,
+        now,
+      );
+      for (const ref of photos) this.media.adopt(ref, ownerDid, link, 'tamper');
+      this.totes.hold(tote.toteId, holdOf(e));
+      this.told(e, undefined, now);
+      // Round 39 — proposed, for a person to decide: the hub where it was found, the corridor of whoever carried it.
+      this.risk?.proposeFromTamper({ ...(reporter.as === 'hub' ? { hubMdpId: reporter.mdpId } : {}), carrierDid: reporter.as === 'driver' ? reporter.driverDid : tote.carriedBy, because: `Bag ${tote.code}: ${FINDING_WORDS[e.finding]}, found ${where}`, ref: tote.code }, now);
+      return this.unitView('bag', tote.toteId, 'party');
+    });
   }
 
   /**

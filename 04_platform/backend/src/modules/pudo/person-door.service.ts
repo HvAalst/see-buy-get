@@ -24,7 +24,7 @@ import { clock, countryName as countryFigure, money, noticeOf, said, type Said }
 import { NotificationService } from './notification.service';
 import { ParcelService } from './parcel.service';
 import { PersonService } from './person.service';
-import { DOOR_LOAD_REMIND_H, DOOR_MAX_KM, DOOR_PAY_WINDOW_MIN } from './pudo.config';
+import { DOOR_LATE_PAYMENT_KEEP_DAYS, DOOR_LOAD_REMIND_H, DOOR_MAX_KM, DOOR_PAY_WINDOW_MIN } from './pudo.config';
 import { DoorPreview, DoorRequest, DoorView } from './person-door.types';
 import type { Parcel } from './pudo.types';
 import { RoutingService } from './routing.service';
@@ -194,20 +194,33 @@ export class PersonDoorService implements OnModuleInit {
         this.tellHub(hub.mdpId, noticeOf(said('personDoor.setAside.title', { parcel: p.parcelId }), said('personDoor.setAside.body', { until: clock(req.until.slice(11, 16), req.until), outOfBag })), p.parcelId);
       });
     } catch (err) {
-      this.unopen(opened.fundingId, req.requestId, now);
+      this.unopen(req, opened, now);
       throw err;
     }
     return this.viewOf(req);
   }
 
-  /** 2026-12-10 — a door request whose act was not kept: its payment closed again, and the request gone (request, above). */
-  private unopen(fundingId: string, requestId: string, now: number): void {
+  /**
+   * 2026-12-10 — A DOOR REQUEST WHOSE ACT WAS NOT KEPT (request, above): its payment closed again, and the request kept as
+   * lapsed, with its payment and the number it would be paid from. Not gone: M-Pesa may already have asked the person, and a
+   * payment that comes all the same is owed back whole (paid: "paid for no load"), the person told in the bell in their
+   * language, and the next payout run sends it to that number (refundDestination) — which a request deleted would not have.
+   */
+  private unopen(req: DoorRequest, opened: { fundingId: string; reference: string }, now: number): void {
     try {
-      if (this.funding.get(fundingId).status === 'awaiting') this.funding.expire(fundingId, 'not kept', now);
+      if (this.funding.get(opened.fundingId).status === 'awaiting') this.funding.expire(opened.fundingId, 'not kept', now);
     } catch (err) {
-      this.logger.warn(`door payment ${fundingId} not closed: ${(err as Error).message}`);
+      this.logger.warn(`door payment ${opened.fundingId} not closed: ${(err as Error).message}`);
     }
-    this.requests.delete(requestId);
+    try {
+      req.fundingId = opened.fundingId;
+      req.reference = opened.reference;
+      req.state = 'lapsed';
+      req.closedAt = new Date(now).toISOString();
+      this.requests.set(req.requestId, req);
+    } catch (err) {
+      this.logger.error(`door request ${req.requestId} not kept as lapsed (a payment for it is still owed back when it comes): ${(err as Error).message}`);
+    }
   }
 
   /** The person gives up the door: while they are still to pay, at once; with a load no driver has taken, to the shop instead. */
@@ -437,7 +450,8 @@ export class PersonDoorService implements OnModuleInit {
 
   /**
    * Every minute (PersonDoorSweeper): a payment that did not come in time lets the box go on to the shop; a load no driver
-   * has taken in DOOR_LOAD_REMIND_H is told to its sender, once; and a number nothing is owed back to any more is forgotten.
+   * has taken in DOOR_LOAD_REMIND_H is told to its sender, once; and a number nothing is owed back to any more, nor may be by a
+   * payment coming late, is forgotten.
    */
   sweep(now: number = Date.now()): { lapsed: string[]; reminded: string[] } {
     const lapsed: string[] = [];
@@ -459,7 +473,11 @@ export class PersonDoorService implements OnModuleInit {
         reminded.push(req.requestId);
         this.tell(req.personDid, noticeOf(said('personDoor.reminder.title', { code: req.loadCode }), said('personDoor.reminder.body', { shop: this.shopWords(req.shopName) })), req.parcelId);
       }
-      if (req.phone && ['delivered', 'lapsed', 'to_shop', 'reversed'].includes(req.state) && this.owedTo(req) <= 0) {
+      // 2026-12-10 — …but not while a payment asked of it may still come late (DOOR_LATE_PAYMENT_KEEP_DAYS after its last ask
+      // closed): that payment is owed back to this number, by the next payout run.
+      const lastAsk = Math.max(Date.parse(req.until), req.raise ? Date.parse(req.raise.until) : 0);
+      const lateMayCome = now - lastAsk < DOOR_LATE_PAYMENT_KEEP_DAYS * 86_400_000;
+      if (req.phone && !lateMayCome && ['delivered', 'lapsed', 'to_shop', 'reversed'].includes(req.state) && this.owedTo(req) <= 0) {
         req.phone = '';
         this.requests.set(req.requestId, req);
       }

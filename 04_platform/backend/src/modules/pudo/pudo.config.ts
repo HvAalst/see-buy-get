@@ -95,6 +95,14 @@ export const DOOR_LOAD_REMIND_H = 24;
  */
 export const DOOR_PAY_WINDOW_MIN = 15;
 export const DOOR_MAX_KM = 100;
+/**
+ * 2026-12-10 — A DOOR PAYMENT THAT COMES LATE: the number of a request that lapsed unpaid is kept this long, so that a payment
+ * made all the same (a prompt answered late, a paybill payment quoting its reference) is sent back to it by the next payout run;
+ * then forgotten, as every number nothing is owed back to. Common practice for a refund: the payer's own number, kept no longer
+ * than a late payment plausibly takes; one coming later still is owed back all the same, and the payout run says it has no
+ * number, for staff to reach the person.
+ */
+export const DOOR_LATE_PAYMENT_KEEP_DAYS = 7;
 
 /** Hours added to the road for a laden export box to queue and gate in at a terminal before the cut-off (2026-10-27). */
 export const EXPORT_GATE_BUFFER_H = 4;

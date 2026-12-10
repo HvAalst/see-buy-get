@@ -102,6 +102,18 @@ describe('the tamper protocol, over the wire', () => {
     expect((await report(operator, { finding: 'wrap_cut', photoRefs: [] }).expect(403)).body.detail).toMatch(/whoever has the goods in front of them/);
     await report(other.token, { finding: 'wrap_cut', photoRefs: [await photo(other.token, 'tamper')] }).expect(404);
     expect((await report(driver.token, { finding: 'wrap_cut', photoRefs: [await photo(biz, 'tamper')] }).expect(400)).body.code).toBe('PHOTO_REQUIRED');
+    // 2026-12-10 — ONE ACT, ONE WRITE: a report whose write fails keeps nothing — no exception logged, the load not held, nobody
+    // told; the report made again is the first (below: one exception, with its own photograph).
+    const notKept = [await photo(driver.token, 'tamper')];
+    failNextCommitForTests(undefined, 'pudo-freights');
+    try {
+      await report(driver.token, { finding: 'seal_not_as_written', sealId: seal.sealId, numberRead: 'KE 5555-009', photoRefs: notKept }).expect(500);
+      expect(armedForTests()).toBe(false);
+    } finally {
+      failNextCommitForTests(false);
+    }
+    expect(store.get(freightId).held).toBeUndefined();
+    expect((await liveCases()).filter((c) => c.subject === code)).toEqual([]);
     const asFound = [await photo(driver.token, 'tamper')];
     const held = (await report(driver.token, { finding: 'seal_not_as_written', sealId: seal.sealId, numberRead: 'KE 5555-009', photoRefs: asFound, note: 'Bolt looks re-crimped' }).expect(201)).body;
     expect(held).toMatchObject({ unitType: 'load', unitId: freightId, ref: code, held: { finding: 'seal_not_as_written', stage: 'pickup', where: 'at pickup' } });
