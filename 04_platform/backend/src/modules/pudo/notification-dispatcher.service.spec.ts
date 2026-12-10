@@ -1603,3 +1603,19 @@ describe('NotificationDispatcher — a bag waiting long, offered further away', 
     expect(asked).toEqual([]);
   });
 });
+
+/*
+ * 2026-12-10 — A HUB'S CHOSEN CLOCK NO LONGER ITS COUNTRY'S (gap 3; the coordinator): its owner is told on the bell, in their
+ * language, with "choose the hub's clock" one tap away (`?go=clock`), the clock named by its place; one notice per hub (its tag).
+ */
+describe('NotificationDispatcher — a hub’s chosen clock no longer its country’s', () => {
+  it('tells the hub’s owner, with the way to choose again one tap away', async () => {
+    const { events, notifications } = harness({});
+    await events.publish(GlosEvent.Pudo.HubClockLost, { did: 'did:glos:kis', mdpId: 'mdp_kis', zone: 'Africa/Lubumbashi' });
+    const inbox = notifications.inboxFor('did:glos:kis');
+    expect(inbox).toHaveLength(1);
+    expect(inbox[0]).toMatchObject({ kind: 'hub_clock', title: 'Choose your hub’s clock again', link: '/?go=clock', data: { mdpId: 'mdp_kis' } });
+    expect(inbox[0].body).toBe('The clock you chose for your hub, Lubumbashi, is no longer one its country keeps. Until you choose again, its clock is read from its pin, where the pin says one. Tap here to choose the hub’s clock.');
+    expect(notifications.inboxFor('did:glos:other')).toHaveLength(0);
+  });
+});

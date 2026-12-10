@@ -57,6 +57,7 @@ export const words: Record<string, string> = {
   "fleet.orders.f.from": "Chukua kutoka",
   "fleet.orders.f.to": "Fikisha kwa",
   "fleet.orders.f.arrives": "Lazima ifike",
+  "fleet.orders.windowOnOurClock": "Muda wa kufika unasomwa kwa saa ya ofisi yako: nchi unakokwenda ina zaidi ya ukanda mmoja wa saa, na hakuna pini kwenye kituo cha kushusha inayosema ni upi.",
   "fleet.orders.f.weight": "Uzito",
   "fleet.orders.f.orderedBy": "Imeagizwa na",
   "fleet.orders.f.driver": "Dereva",

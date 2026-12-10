@@ -57,6 +57,7 @@ export const words: Record<string, string> = {
   "fleet.orders.f.from": "የሚወሰድበት",
   "fleet.orders.f.to": "የሚደርስበት",
   "fleet.orders.f.arrives": "መድረስ ያለበት",
+  "fleet.orders.windowOnOurClock": "የመድረሻ ሰዓቱ በቢሮዎ ሰዓት ይነበባል፦ የሚሄድበት አገር ከአንድ በላይ የሰዓት ክልል አላት፣ እና በማውረጃ ቦታው ላይ የትኛው እንደሆነ የሚናገር ፒን የለም።",
   "fleet.orders.f.weight": "ክብደት",
   "fleet.orders.f.orderedBy": "ያዘዘው",
   "fleet.orders.f.driver": "አሽከርካሪ",

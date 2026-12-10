@@ -39,6 +39,8 @@ export const NL_SITE_STOP: Record<keyof typeof EN_SITE_STOP, string> = {
   'sitePin.asked.shopBody': 'Je papieren liggen bij SeeBuyGet. Je winkel staat waar zijn adres hem plaatste: zet zijn eigen pin op de kaart, bij de deur, en hij kan worden goedgekeurd. Tik hier om de kaart te openen.',
   'sitePin.asked.hubTitle': 'Zet de eigen pin van je hub neer',
   'sitePin.asked.hubBody': 'Je papieren liggen bij SeeBuyGet. Je hub staat waar zijn adres hem plaatste: zet zijn eigen pin op de kaart, bij de deur, en hij kan worden goedgekeurd. Tik hier om de kaart te openen.',
+  'hubClock.lost.title': 'Kies de klok van je hub opnieuw',
+  'hubClock.lost.body': 'De klok die je voor je hub koos, {place}, hoort niet meer bij de klokken van zijn land. Tot je opnieuw kiest, wordt zijn klok afgeleid van zijn pin, waar die er een aanwijst. Tik hier om de klok van de hub te kiezen.',
   'refuse.breakdown.noSuchOfficeHandOver': 'Het kantoor deed op dat moment geen overdracht bij dit pechgeval',
   'sitePin.addressChanged.shopBody': 'Het adres van je winkel is gewijzigd. Zet zijn eigen pin op de kaart, bij de deur, zodat chauffeurs en klanten hem vinden waar hij nu is. Tik hier om de kaart te openen.',
   'sitePin.addressChanged.hubBody': 'Het adres van je hub is gewijzigd. Zet zijn eigen pin op de kaart, bij de deur, zodat chauffeurs hem vinden waar hij nu is. Tik hier om de kaart te openen.',

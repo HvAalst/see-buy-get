@@ -433,6 +433,15 @@ export function windowLine(stop: Pick<PlanStop, 'deliveryWindow' | 'window' | 'w
 }
 
 /**
+ * 2026-12-10 — AN ORDER'S WINDOW READ ON THE CARRIER'S OWN CLOCK (gap 4; the coordinator): the country it goes to keeps more than one
+ * clock and no pin at its drop point says which, so the server reads the window as written, on the office's clock — and the order
+ * says so, under "Must arrive". Nothing otherwise.
+ */
+export function windowClockLine(order: Pick<FleetOrder, 'windowOnCarrierClock'>, t: Translate): string | null {
+  return order.windowOnCarrierClock ? t('fleet.orders.windowOnOurClock') : null;
+}
+
+/**
  * THE FLEET'S OWN CLOCK. `country` — its country keeps one time zone, so nobody chose it · `office` — the office chose
  * it · `none` — its country keeps several and nobody has chosen yet.
  */

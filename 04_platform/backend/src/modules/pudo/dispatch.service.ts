@@ -3,7 +3,7 @@ import { DEFAULT_DAY_START } from './fleet-plan.types';
 import { FleetManagerService } from './fleet-manager.service';
 import { isKnownCurrency } from '../../foundation/countries/catalogue';
 import { clockAt, minutesOf, minutesOnClock, momentAt, utcDay } from './fleet-clock';
-import { hubClockOf } from './hub-clock';
+import { hubClockChoices, hubClockOf } from './hub-clock';
 import { windowOf, windowWords, type DayWindow } from './delivery-window';
 import type { ContractRef } from './carriage-contract.types';
 import type { ClientRef } from './business-client.types';
@@ -2531,6 +2531,7 @@ export class DispatchService {
         ...(back && (role === 'own' || role === 'partner') ? { handedBack: { fleetName: back.fleetName, reason: back.reason, at: back.at } } : {}),
         deliverOn: f.deliverOn,
         ...(window ? { deliveryWindow: window } : {}),
+        ...(this.windowOnCarrierClock(f, now) ? { windowOnCarrierClock: true } : {}),
         description: f.description,
         weightKg: f.weightKg,
         packaging: f.packaging ?? DEFAULT_PACKAGING,
@@ -2973,6 +2974,16 @@ export class DispatchService {
     if (!w || !carrier || !f.deliverOn || !door || door === carrier) return w;
     const onto = (min: number) => minutesOnClock(f.deliverOn!, min, door, carrier);
     return { ...(w.fromMin !== undefined ? { fromMin: onto(w.fromMin) } : {}), ...(w.toMin !== undefined ? { toMin: onto(w.toMin) } : {}) };
+  }
+
+  /**
+   * 2026-12-10 — IS ITS WINDOW READ ON THE CARRIER'S CLOCK, the door's not being known (gap 4)? A window there is, the country it goes
+   * to keeps more than one clock, and no pin at the drop point says which: windowForCarrier then reads it as written, on the
+   * carrier's clock, and the order says so.
+   */
+  windowOnCarrierClock(f: Freight, now: number = Date.now()): boolean {
+    if (!windowOf(this.deliveryWindowOf(f)) || !f.destCountry) return false;
+    return hubClockChoices(f.destCountry, now).length > 0 && !hubClockOf(f.destCountry, f.destLocation, now);
   }
 
   /** The window the sender gave for delivery, if any — read through the one place that knows where it is kept. */

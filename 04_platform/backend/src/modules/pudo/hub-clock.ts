@@ -96,6 +96,23 @@ export function hubClockReading(
   return byPin ? { zone: byPin, from: 'pin' } : {};
 }
 
+/** A clock's place, from its zone's name, as a device lists it: "Africa/Lubumbashi" → "Lubumbashi". */
+export function clockPlaceOf(zone: string): string {
+  return (zone.split('/').pop() || zone).replace(/_/g, ' ');
+}
+
+/**
+ * 2026-12-10 — what a hub whose owner's choice is no longer one of its country's clocks publishes (NotificationDispatcher): its
+ * owner is told, once for that choice, and the notice opens the hub's clock in one tap (`?go=clock`).
+ */
+export interface HubClockLostTold {
+  /** The account the hub signs in with: its bell. */
+  did: string;
+  mdpId: string;
+  /** The choice no longer kept, as it was chosen. */
+  zone: string;
+}
+
 /** The clock a hub keeps: its owner's choice, its country's one, or — where the country keeps several — its pin's; else none. */
 export function hubClockOf(country: string | undefined, pin: { lat?: number; lng?: number } | undefined, now: number, chosen?: string): string | undefined {
   return hubClockReading(country, pin, now, chosen).zone;

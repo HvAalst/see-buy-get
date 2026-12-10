@@ -186,4 +186,32 @@ describe('the hub’s clock, chosen by its owner', () => {
     expect(withText(host, 'button', t('mdp.cutOffs.changeClock'))).toBeUndefined();
     expect(host.textContent).not.toContain(t('mdp.cutOffs.clockOwnerChooses'));
   });
+
+  it('2026-12-10: the notice “Choose your hub’s clock again” (?go=clock) opens the choice for its owner, once the card has read', async () => {
+    const shown: string[] = [];
+    const { sbg } = server({ ...NONE, zone: 'Africa/Kinshasa', zoneName: 'West Africa Time', clockFrom: 'pin' });
+    await act(async () => render(<HubCutOffsCard sbg={sbg} mdpId="MDP-9" staff={false} owner clockAsk={1} onClockShown={() => shown.push('owner')} />, host));
+    await settle();
+    expect(document.body.textContent).toContain(t('mdp.hubClock.title'));
+    expect(rowOf('Lubumbashi')).toBeDefined();
+    // The ask is let go once shown.
+    expect(shown).toEqual(['owner']);
+  });
+
+  it('…and opens nothing for a supervisor, the hub’s people, or where its country keeps one clock; the ask is let go all the same', async () => {
+    const cases: Array<[string, HubCutOffsView, boolean, boolean]> = [
+      ['supervisor', NONE, false, false],
+      ['people', NONE, true, false],
+      ['one clock', { ...VIEW, clockFrom: 'country' }, false, true],
+    ];
+    for (const [who, view, staff, owner] of cases) {
+      const shown: string[] = [];
+      const { sbg } = server(view);
+      await act(async () => render(<HubCutOffsCard sbg={sbg} mdpId="MDP-9" staff={staff} owner={owner} clockAsk={1} onClockShown={() => shown.push(who)} />, host));
+      await settle();
+      expect([who, document.body.textContent?.includes(t('mdp.hubClock.title'))]).toEqual([who, false]);
+      expect(shown).toEqual([who]);
+      await act(async () => render(null, host));
+    }
+  });
 });

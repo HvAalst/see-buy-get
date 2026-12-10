@@ -42,6 +42,8 @@ export const EN_SITE_STOP = {
   'sitePin.asked.shopBody': 'Your papers are with SeeBuyGet. Your shop stands where its address placed it: drop its own pin on the map, at its door, and it can be approved. Tap here to open the map.',
   'sitePin.asked.hubTitle': 'Drop your hub’s own pin',
   'sitePin.asked.hubBody': 'Your papers are with SeeBuyGet. Your hub stands where its address placed it: drop its own pin on the map, at its door, and it can be approved. Tap here to open the map.',
+  'hubClock.lost.title': 'Choose your hub’s clock again',
+  'hubClock.lost.body': 'The clock you chose for your hub, {place}, is no longer one its country keeps. Until you choose again, its clock is read from its pin, where the pin says one. Tap here to choose the hub’s clock.',
   'refuse.breakdown.noSuchOfficeHandOver': 'The office made no hand-over at that time on this breakdown',
   'sitePin.addressChanged.shopBody': 'Your shop’s address changed. Drop its own pin on the map, at its door, so drivers and customers find it where it is now. Tap here to open the map.',
   'sitePin.addressChanged.hubBody': 'Your hub’s address changed. Drop its own pin on the map, at its door, so drivers find it where it is now. Tap here to open the map.',

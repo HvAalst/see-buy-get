@@ -57,6 +57,7 @@ export const words: Record<string, string> = {
   "fleet.orders.f.from": "Взема се от",
   "fleet.orders.f.to": "Доставя се до",
   "fleet.orders.f.arrives": "Трябва да пристигне",
+  "fleet.orders.windowOnOurClock": "Прозорецът за пристигане се чете по часовника на Вашия офис: държавата, към която отива, има повече от една часова зона, и няма пин на мястото за доставка, който да казва коя.",
   "fleet.orders.f.weight": "Тегло",
   "fleet.orders.f.orderedBy": "Поръчана от",
   "fleet.orders.f.driver": "Шофьор",

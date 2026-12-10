@@ -79720,6 +79720,10 @@
             "type": "string",
             "description": "2026-12-10 — THE CLOCK ITS OWNER CHOSE (hub-clock.ts): where its country keeps several, one of that country's places' zones\n(an IANA name, e.g. \"Africa/Lubumbashi\"), read before its pin. Absent: its country's one clock, or its pin's."
           },
+          "clockLostTold": {
+            "type": "string",
+            "description": "2026-12-10 — the owner's choice its owner was told is no longer one of its country's clocks: told once for that choice (a new\nchoice, or the same one valid again, forgets it). Never shown."
+          },
           "wallReloadHour": {
             "type": "number",
             "description": "2026-12-10 — THE HOUR ITS WALL SCREENS TAKE A NEW VERSION (0–23, on the hub's clock), where its owner set one. Absent: by\nthemselves, in the quiet hour at night when the floor is still, or a later lull after a night that never was."
@@ -108645,6 +108649,10 @@
           },
           "deliveryWindow": {
             "type": "string"
+          },
+          "windowOnCarrierClock": {
+            "type": "boolean",
+            "description": "2026-12-10 — its window is read on the carrier's own clock: the country it goes to keeps more than one clock, and no pin at the\ndrop point says which (hub-clock.ts). Absent where the door's own clock is known, or the words are no window."
           },
           "packaging": {
             "enum": [

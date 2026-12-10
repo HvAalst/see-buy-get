@@ -5,7 +5,7 @@ import { Button, Card, CodeCard, ErrorNote, Explainer, Listing, Note, Pill, Plac
 import type { GeoPoint } from '../../../shared/geo';
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
 import { PACKAGING_OPTIONS } from '../../agent/logic';
-import { TAG_TONE, byDay, dayOf, daySummary, dayWord, deliveredLine, hoursWords, loadLine, mayRejoin, maySplit, mayWithdraw, orderTag, ordersApi, weightWords, type Contract, type DayPlanState, type FleetOrder, type InviteIssued, type PartnerLists } from '../orders';
+import { TAG_TONE, byDay, dayOf, daySummary, dayWord, deliveredLine, hoursWords, loadLine, mayRejoin, maySplit, mayWithdraw, orderTag, ordersApi, weightWords, windowClockLine, type Contract, type DayPlanState, type FleetOrder, type InviteIssued, type PartnerLists } from '../orders';
 import { OrderHandOn, PartnersCard } from './HandOn';
 import { RejoinOrder, SplitOrder } from './SplitOrder';
 import { PlanBoard } from './PlanBoard';
@@ -317,6 +317,8 @@ function OrderSheet({ order, api, hasPartners, lists, onClose, onChanged }: { or
         {order.driverName ? <Fact k={t('fleet.orders.f.driver')} v={`${order.driverName}${order.plate ? ` · ${order.plate}` : ''}`} /> : null}
         {order.receiverName ? <Fact k={t('fleet.orders.f.receivedBy')} v={order.receiverName} /> : null}
       </div>
+      {/* 2026-12-10 — a drop point with no pin, in a country of several clocks: its window is read on the carrier's own clock. */}
+      {windowClockLine(order, t) ? <p class="hint">{windowClockLine(order, t)}</p> : null}
       <p class="hint">
         <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer">
           {t('fleet.orders.track')}

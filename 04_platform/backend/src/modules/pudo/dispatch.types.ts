@@ -1191,6 +1191,11 @@ export class FleetOrderRow {
   /** The day it must arrive. */
   deliverOn: string;
   @ApiPropertyOptional() deliveryWindow?: string;
+  /**
+   * 2026-12-10 — its window is read on the carrier's own clock: the country it goes to keeps more than one clock, and no pin at the
+   * drop point says which (hub-clock.ts). Absent where the door's own clock is known, or the words are no window.
+   */
+  @ApiPropertyOptional() windowOnCarrierClock?: boolean;
   description: string;
   weightKg: number;
   @ApiProperty({ enum: PACKAGING }) packaging: Packaging;

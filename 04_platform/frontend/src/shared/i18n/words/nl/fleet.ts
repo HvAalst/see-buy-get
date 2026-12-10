@@ -57,6 +57,7 @@ export const words: Record<string, string> = {
   "fleet.orders.f.from": "Ophalen bij",
   "fleet.orders.f.to": "Bezorgen bij",
   "fleet.orders.f.arrives": "Moet aankomen",
+  "fleet.orders.windowOnOurClock": "Het aankomstvenster geldt op de klok van je kantoor: het land waar het heen gaat kent meer dan één tijdzone, en geen pin bij het afleverpunt zegt welke.",
   "fleet.orders.f.weight": "Gewicht",
   "fleet.orders.f.orderedBy": "Besteld door",
   "fleet.orders.f.driver": "Chauffeur",

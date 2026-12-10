@@ -43,6 +43,7 @@ const SHEETS = [
   // 2026-12-09 (w6-hub round 2) — papers sent while placed from its address: its own pin, in the Shop app and the Hub app.
   { app: 'agent', key: 'pin', opens: 'setPinAsk(' },
   { app: 'mdp', key: 'pin', opens: 'setPinAsk(' },
+  { app: 'mdp', key: 'clock', opens: 'setClockAsk(' },
 ];
 
 describe('a notice’s link to a sheet', () => {

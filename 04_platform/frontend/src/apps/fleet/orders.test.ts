@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n';
 import { dockLine, lendLine, loadingLine, mayPutOn, tripLoadingLines } from './orders';
+import { windowClockLine } from './orders';
 import { ADVISER_HISTORY, rosterChanged, rosterLine, rosterPicks, rosterSaidLine,rosterShifts, rosterStarts, shiftLine, siteLine, acceptTellsShippers, base64Of, clockLine, deliveredLine, isFleetToday, mayChooseClock, distanceLine, evenLoads, historyOf, isWorkbook, keptOff, loadLine, mayRejoin, maySplit, passOnState, putOnto, ruleLine, windowLine, rulesAsk, withoutRule, type PlanRule } from './orders';
 import { askOf, byDay, dayOf, daySummary, dayWord, handOnLine, hoursWords, mayHandOn, importVerdictLine, leftByReason, mayWithdraw, notASheet, orderTag, sendLine, weightWords, type DayPlan, type FleetOrder, type PlanLeft, type PlanSendTruck } from './orders';
 
@@ -497,5 +498,14 @@ describe('who drives on the day', () => {
     // Neither can be put on a vehicle by hand: no truck is routed to no point, and none loads at a closed site.
     expect((['no_pin', 'site_closed', 'dock_closed', 'no_time', 'no_driver'] as const).map(mayPutOn)).toEqual([false, false, false, true, true]);
     expect(leftByReason([left('no_time'), left('dock_closed'), left('site_closed')]).map((g) => g.reason)).toEqual(['site_closed', 'dock_closed', 'no_time']);
+  });
+});
+
+/* 2026-12-10 — gap 4: an order to a drop point no pin places, in a country of several clocks, says its window is read on the office's. */
+describe('an order’s window read on the office’s own clock', () => {
+  it('says so where the server says so, and nothing otherwise', () => {
+    expect(windowClockLine(order({ windowOnCarrierClock: true }), t)).toBe(t('fleet.orders.windowOnOurClock'));
+    expect(windowClockLine(order(), t)).toBeNull();
+    expect(windowClockLine(order({ windowOnCarrierClock: false }), t)).toBeNull();
   });
 });

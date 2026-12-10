@@ -37,6 +37,9 @@ export interface SettingsScreenProps {
   /** 2026-12-09 (w6-hub round 2) — its pin, asked for by the notice sent with its papers from its address (`?go=pin`): opened once. */
   pinAsk?: number | null;
   onPinShown?: () => void;
+  /** 2026-12-10 — its clock, asked for by the notice that the clock its owner chose is no longer its country's (`?go=clock`). */
+  clockAsk?: number | null;
+  onClockShown?: () => void;
 }
 
 /**
@@ -45,7 +48,7 @@ export interface SettingsScreenProps {
  * it serves, its place on the road, its hours, its carriers, its people and its fee. Each card reads what it shows when this
  * screen opens — not every time the floor is looked at. Its people read them; its owner changes them.
  */
-export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, nameAsk, onNameShown, pinAsk, onPinShown }: SettingsScreenProps) {
+export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, nameAsk, onNameShown, pinAsk, onPinShown, clockAsk, onClockShown }: SettingsScreenProps) {
   const t = useT();
   const [priceOpen, setPriceOpen] = useState(false);
   const [nameOpen, setNameOpen] = useState(false);
@@ -104,7 +107,7 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, 
       {/* 2026-12-08 — where the bags for each next stop stand, by the name the hub gives the place. */}
       <HubBaysCard sbg={sbg ?? null} mdpId={hub?.mdpId} hubName={hub?.name ?? ''} staff={Boolean(state.staff)} onPrint={actions.showPage} />
       {/* 2026-12-08 — by when the bags for each next stop leave, on each weekday (hub plan part 5, D9): beside its bays. */}
-      <HubCutOffsCard sbg={sbg ?? null} mdpId={hub?.mdpId} staff={!runs} owner={!state.staff} />
+      <HubCutOffsCard sbg={sbg ?? null} mdpId={hub?.mdpId} staff={!runs} owner={!state.staff} clockAsk={clockAsk ?? null} {...(onClockShown ? { onClockShown } : {})} />
       {/* 2026-12-08 — its level and bag size (hub plan part 3): worked out, never chosen; doors and bag size said by its owner. */}
       <HubLevelCard sbg={sbg ?? null} mdpId={hub?.mdpId} staff={Boolean(state.staff)} />
 

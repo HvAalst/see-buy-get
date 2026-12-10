@@ -439,6 +439,23 @@ describe('a fleet’s plan for a day', () => {
       expect(read(noPin.freightId)).toEqual({ fromMin: 15 * 60 });
     });
 
+    it('2026-12-10 (gap 4): an order whose window is read on the carrier’s clock, the door’s not being known, says so; no other', () => {
+      const { fleet } = setUp();
+      const flagOf = (id: string) => dispatch.ordersForFleet(fleet.did).find((r) => r.freightId === id)!.windowOnCarrierClock;
+      const noPin = anOrder(fleet, { kg: 500, n: 1, window: 'after 15:00', destCountry: 'CD', pinned: false });
+      const between = anOrder(fleet, { kg: 500, n: 2, window: 'after 15:00', destCountry: 'CD', at: { lat: 0.52, lng: 25.19 } });
+      const east = anOrder(fleet, { kg: 500, n: 3, window: 'after 15:00', destCountry: 'CD', at: { lat: -11.66, lng: 27.48 } });
+      const home = anOrder(fleet, { kg: 500, n: 4, window: 'after 15:00', destCountry: 'KE', pinned: false });
+      const words = anOrder(fleet, { kg: 500, n: 5, window: 'morning, call first', destCountry: 'CD', pinned: false });
+      const none = anOrder(fleet, { kg: 500, n: 6, destCountry: 'CD', pinned: false });
+      const nowhere = anOrder(fleet, { kg: 500, n: 7, window: 'after 15:00', pinned: false });
+      expect(flagOf(noPin.freightId)).toBe(true);
+      expect(flagOf(between.freightId)).toBe(true);
+      for (const o of [east, home, words, none, nowhere]) expect([o.freightId, flagOf(o.freightId)]).toEqual([o.freightId, undefined]);
+      // The pin dropped: the door's clock is known, and the order says nothing more.
+      expect(dispatch.windowOnCarrierClock({ ...dispatch.findFreight(noPin.freightId)!, destLocation: { lat: -11.66, lng: 27.48 } })).toBe(false);
+    });
+
     it('plans to the window on the office’s own clock: waits for a door, is late at one it cannot make, and says what it read', () => {
       const { fleet } = setUp();
       const waits = anOrder(fleet, { kg: 1000, n: 1, window: 'after 15:00' });

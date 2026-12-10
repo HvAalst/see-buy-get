@@ -12,9 +12,10 @@ import { clockName, clockPlace, cutOffBody, cutOffDaysLine, stopName, cutOffForm
  * Required at a sort centre; below, its owner's choice. Its people read them; its owner sets them.
  * 2026-12-10 — where the hub's country keeps several clocks, its owner chooses the hub's (the coordinator: as a device asks its time
  * zone; a company keeps its own record): one tap from the card, and from the last step of its "Learn more" while none is known.
- * `owner` the hub's own sign-in; `staff` its people who do not run the floor.
+ * `owner` the hub's own sign-in; `staff` its people who do not run the floor. `clockAsk` the notice that the clock its owner chose
+ * is no longer its country's (`?go=clock`): once the card has read, the choice opens for its owner, then the ask is let go.
  */
-export function HubCutOffsCard({ sbg, mdpId, staff, owner = false }: { sbg: SbgClient | null; mdpId: string | undefined; staff: boolean; owner?: boolean }) {
+export function HubCutOffsCard({ sbg, mdpId, staff, owner = false, clockAsk = null, onClockShown }: { sbg: SbgClient | null; mdpId: string | undefined; staff: boolean; owner?: boolean; clockAsk?: number | null; onClockShown?: () => void }) {
   const t = useT();
   const api = useMemo(() => (sbg ? createMdpApi(sbg) : null), [sbg]);
   const [view, setView] = useState<HubCutOffsView | null>(null);
@@ -36,6 +37,17 @@ export function HubCutOffsCard({ sbg, mdpId, staff, owner = false }: { sbg: SbgC
   useEffect(() => {
     void load();
   }, [load]);
+
+  // 2026-12-10 — the notice "Choose your hub's clock again": one tap opens the choice, for its owner only, once the card has read.
+  useEffect(() => {
+    if (clockAsk == null || !view) return;
+    if (owner && (view.clocks ?? []).length > 0 && api && mdpId) {
+      setLearning(false);
+      setChoosing(true);
+    }
+    onClockShown?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clockAsk, view]);
 
   if (!view) return error ? <ErrorNote error={error} onRetry={() => void load()} /> : null;
   // 2026-12-10 — the clocks of the hub's country, where it keeps several: its owner chooses one; everyone else is told who does.

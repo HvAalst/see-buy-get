@@ -392,6 +392,11 @@ export const NOTIFICATION_KINDS = [
    */
   'site_pin',
   /**
+   * 2026-12-10 — the clock a hub's owner chose is no longer one of its country's (a new release of the time-zone database): to the
+   * hub, once for that choice. It opens the hub's clock to choose again, in one tap (`?go=clock`).
+   */
+  'hub_clock',
+  /**
    * 2026-12-09 — SeeBuyGet staff took one vehicle out of service, or put it back in service (w2-fleet 1): to its fleet's office and to
    * its driver (on a shift in it, or whose own it is), with why. Never who did it. Not `vehicle_service`: that is a service due.
    */

@@ -81,6 +81,8 @@ const KIND_ICON: Record<string, IconName> = {
   site_name: 'warning',
   // 2026-12-09 (w6-hub round 2) — papers sent from where its address placed it: drop its own pin; it opens the map.
   site_pin: 'pin',
+  // 2026-12-10 — the hub's owner's chosen clock is no longer one its country keeps: choose the hub's clock again (`?go=clock`).
+  hub_clock: 'clock',
   // 2026-12-09 — SeeBuyGet staff took one vehicle out of service, or put it back (w2-fleet 1): to its fleet's office and its driver.
   // Not `vehicle_service` below: that is a service due.
   vehicle_order: 'block',

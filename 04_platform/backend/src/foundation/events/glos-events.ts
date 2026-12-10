@@ -113,6 +113,8 @@ export const GlosEvent = {
     SiteNameRefused: 'pudo.site_name_refused',
     // 2026-12-09 (w6-hub round 2) — a shop or a hub placed from its address sent its papers: told to drop its own pin, opened in one tap.
     SitePinAsked: 'pudo.site_pin_asked',
+    // 2026-12-10 — the clock a hub's owner chose is no longer one its country keeps: its owner told once, to choose again in one tap.
+    HubClockLost: 'pudo.hub_clock_lost',
     // 2026-12-09 — staff took one vehicle out of service, or put it back in service (w2-fleet 1): its fleet and its driver told why, never who.
     VehicleOutOfService: 'pudo.vehicle_out_of_service',
     VehicleBackInService: 'pudo.vehicle_back_in_service',

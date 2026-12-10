@@ -39,6 +39,8 @@ export const AM_SITE_STOP: Record<keyof typeof EN_SITE_STOP, string> = {
   'sitePin.asked.shopBody': 'ሰነዶችዎ SeeBuyGet ጋር ናቸው። ሱቅዎ አድራሻው ባስቀመጠው ቦታ ላይ ይቆማል፦ የራሱን ምልክት በካርታው ላይ፣ በበሩ ላይ ያስቀምጡ፣ ከዚያ ሊጸድቅ ይችላል። ካርታውን ለመክፈት እዚህ ይንኩ።',
   'sitePin.asked.hubTitle': 'የማዕከልዎን የራሱን ምልክት ያስቀምጡ',
   'sitePin.asked.hubBody': 'ሰነዶችዎ SeeBuyGet ጋር ናቸው። ማዕከልዎ አድራሻው ባስቀመጠው ቦታ ላይ ይቆማል፦ የራሱን ምልክት በካርታው ላይ፣ በበሩ ላይ ያስቀምጡ፣ ከዚያ ሊጸድቅ ይችላል። ካርታውን ለመክፈት እዚህ ይንኩ።',
+  'hubClock.lost.title': 'የማዕከልዎን ሰዓት እንደገና ይምረጡ',
+  'hubClock.lost.body': 'ለማዕከልዎ የመረጡት ሰዓት፣ {place}፣ ከእንግዲህ የአገሩ ሰዓቶች አንዱ አይደለም። እንደገና እስኪመርጡ ድረስ ሰዓቱ ምልክቱ አንድ በሚያሳይበት ቦታ ከምልክቱ ይነበባል። የማዕከሉን ሰዓት ለመምረጥ እዚህ ይንኩ።',
   'refuse.breakdown.noSuchOfficeHandOver': 'ቢሮው በዚያ ሰዓት በዚህ ብልሽት ላይ ርክክብ አላደረገም',
   'sitePin.addressChanged.shopBody': 'የሱቅዎ አድራሻ ተቀይሯል። ሾፌሮችና ደንበኞች አሁን ባለበት እንዲያገኙት የራሱን ምልክት በካርታው ላይ፣ በበሩ ላይ ያስቀምጡ። ካርታውን ለመክፈት እዚህ ይንኩ።',
   'sitePin.addressChanged.hubBody': 'የማዕከልዎ አድራሻ ተቀይሯል። ሾፌሮች አሁን ባለበት እንዲያገኙት የራሱን ምልክት በካርታው ላይ፣ በበሩ ላይ ያስቀምጡ። ካርታውን ለመክፈት እዚህ ይንኩ።',

@@ -35,6 +35,7 @@ import { COLLECTED_AT_SHOP_REASON, THE_COURIER } from './notice-words/system-wor
 import { GeoPoint } from './pudo.types';
 import { loadLink, runLink, type NotificationKind } from './notification.types';
 import type { SiteNameRefusedTold, SitePinAskedTold, SiteStopTold } from './site-stop';
+import { clockPlaceOf, type HubClockLostTold } from './hub-clock';
 import type { VehicleServiceOrderTold } from './vehicle.service';
 import type { FleetCodeRotatedTold } from './fleet.types';
 import { officeSaid } from './office-said';
@@ -1029,6 +1030,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     this.events.subscribe<SiteStopTold>(GlosEvent.Pudo.SiteWorksAgain, (e) => this.tellSiteStop(e.payload, false));
     this.events.subscribe<SiteNameRefusedTold>(GlosEvent.Pudo.SiteNameRefused, (e) => this.tellNameRefused(e.payload));
     this.events.subscribe<SitePinAskedTold>(GlosEvent.Pudo.SitePinAsked, (e) => this.tellPinAsked(e.payload));
+    // 2026-12-10 — the clock a hub's owner chose is no longer one of its country's: its owner told, once for that choice.
+    this.events.subscribe<HubClockLostTold>(GlosEvent.Pudo.HubClockLost, (e) => this.tellClockLost(e.payload));
     // Round 40 — a shop's trading licence recorded to a new date, or the one it sent sent back with the reason.
     this.events.subscribe<{ did: string; accepted: boolean; expiresAt?: string; reason?: string }>(GlosEvent.Pudo.ShopLicenceChecked, (e) => {
       const p = e.payload;
@@ -2564,6 +2567,15 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     const body = moved ? (shop ? 'sitePin.addressChanged.shopBody' : 'sitePin.addressChanged.hubBody') : shop ? 'sitePin.asked.shopBody' : 'sitePin.asked.hubBody';
     const words = noticeOf(said(shop ? 'sitePin.asked.shopTitle' : 'sitePin.asked.hubTitle'), said(body));
     void this.tell(p.did, { kind: 'site_pin', ...words, link: '/?go=pin', tag: `site-pin:${p.did}`, data: { [shop ? 'shopDid' : 'mdpId']: shop ? p.did : (p.mdpId ?? p.did) } });
+  }
+
+  /**
+   * 2026-12-10 — A CLOCK CHOICE NO LONGER VALID (gap 3): the hub's owner is told which clock it was and that the hub goes by its pin
+   * until they choose again; the notice opens the hub's clock, in one tap (`?go=clock`). Once for that choice: MdpService keeps the mark.
+   */
+  private tellClockLost(p: HubClockLostTold): void {
+    const words = noticeOf(said('hubClock.lost.title'), said('hubClock.lost.body', { place: clockPlaceOf(p.zone) }));
+    void this.tell(p.did, { kind: 'hub_clock', ...words, link: '/?go=clock', tag: `hub-clock:${p.did}`, data: { mdpId: p.mdpId } });
   }
 
   private async tell(to: string, n: { kind: NotificationKind; title: string; body: string; say?: ReturnType<typeof noticeOf>['say']; tag: string; data: Record<string, unknown>; link?: string }): Promise<void> {

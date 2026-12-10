@@ -809,6 +809,11 @@ export class Mdp {
    */
   timeZone?: string;
   /**
+   * 2026-12-10 — the owner's choice its owner was told is no longer one of its country's clocks: told once for that choice (a new
+   * choice, or the same one valid again, forgets it). Never shown.
+   */
+  clockLostTold?: string;
+  /**
    * 2026-12-10 — THE HOUR ITS WALL SCREENS TAKE A NEW VERSION (0–23, on the hub's clock), where its owner set one. Absent: by
    * themselves, in the quiet hour at night when the floor is still, or a later lull after a night that never was.
    */

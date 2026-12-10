@@ -125,7 +125,7 @@ import { ROAD_CIRCUITY_FACTOR } from './pudo.config';
 import { FINDING_WORDS, whereSaid } from './tamper.types';
 import { roadLeftToPay } from './pricing';
 import { clockAt, zoneName } from './fleet-clock';
-import { hubClockChoices, hubClockOf, hubClockReading, isHubClockChoice } from './hub-clock';
+import { hubClockChoices, hubClockOf, hubClockReading, isHubClockChoice, type HubClockLostTold } from './hub-clock';
 import { bagsAtCutOff, cutOffAct, cutOffOn, CUT_OFF_TELL_MIN, minutesToReach, nextCutOff, shutOnArrival, type CutOffAct, type CutOffDone, type CutOffWeek } from './hub-out-on-time';
 import { WEEKDAYS, type SiteWeek } from './fleet-site.types';
 import { NotificationService } from './notification.service';
@@ -984,8 +984,37 @@ export class MdpService {
     const z = (zone ?? '').trim();
     if (!isHubClockChoice(this.countryOf(mdp), z, now)) throw refused('VALIDATION_FAILED', said('refuse.mdp.clockNotOfCountry'), { field: 'timeZone' });
     mdp.timeZone = z;
+    // A new choice: a notice about an earlier one no longer valid is behind it.
+    delete mdp.clockLostTold;
     this.mdps.set(mdp.mdpId, mdp);
     return this.cutOffsOf(mdpId, now);
+  }
+
+  /**
+   * 2026-12-10 — A CLOCK CHOICE NO LONGER VALID (gap 3; the coordinator): a new release of the time-zone database can merge, move
+   * or end a country's clocks, and an owner's choice is then no longer one of its country's — the hub goes by its pin, or by none,
+   * and its owner would not know. Each hub so left is told, once for that choice, in its owner's language, with the way to choose
+   * again one tap away. A choice valid again forgets the notice; the owner's new choice too (setHubClock). The choice itself is
+   * kept: it is the owner's record, read again should it be valid again. Run by HubClockSweeper. The hubs told.
+   */
+  tellLostClocks(now: number = Date.now()): string[] {
+    const told: string[] = [];
+    for (const mdp of this.list()) {
+      if (!mdp.timeZone) continue;
+      if (isHubClockChoice(this.countryOf(mdp), mdp.timeZone, now)) {
+        if (mdp.clockLostTold) {
+          delete mdp.clockLostTold;
+          this.mdps.set(mdp.mdpId, mdp);
+        }
+        continue;
+      }
+      if (mdp.clockLostTold === mdp.timeZone) continue;
+      mdp.clockLostTold = mdp.timeZone;
+      this.mdps.set(mdp.mdpId, mdp);
+      told.push(mdp.mdpId);
+      void this.events.publish(GlosEvent.Pudo.HubClockLost, { did: mdp.did, mdpId: mdp.mdpId, zone: mdp.timeZone } satisfies HubClockLostTold, { source: 'pudo' }).catch(() => undefined);
+    }
+    return told;
   }
 
   /**

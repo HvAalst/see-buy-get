@@ -68,6 +68,8 @@ export const enFleet = {
   'fleet.orders.f.from': 'Collect from',
   'fleet.orders.f.to': 'Deliver to',
   'fleet.orders.f.arrives': 'Must arrive',
+  // 2026-12-10 — a load to a drop point with no pin in a country of several clocks: its window is read on the carrier's clock.
+  'fleet.orders.windowOnOurClock': 'The arrival window is read on your office’s clock: the country it goes to keeps more than one time zone, and no pin at the drop point says which.',
   'fleet.orders.f.weight': 'Weight',
   'fleet.orders.f.orderedBy': 'Ordered by',
   'fleet.orders.f.driver': 'Driver',

@@ -6,7 +6,8 @@ import { GlosError } from '../../foundation/http/glos-error';
 import { HubSpaceController } from './hub-space.controller';
 import { MdpService } from './mdp.service';
 import { join } from 'path';
-import { CLEARLY_NEARER, hubClockChoices, hubClockOf, hubClockReading, isHubClockChoice, kmBetween } from './hub-clock';
+import { CLEARLY_NEARER, clockPlaceOf, hubClockChoices, hubClockOf, hubClockReading, isHubClockChoice, kmBetween } from './hub-clock';
+import { HubClockSweeper } from './hub-clock.sweeper';
 import { ZONE_PLACES } from './hub-clock.points';
 
 /*
@@ -165,5 +166,84 @@ describe('the hub’s owner chooses its clock', () => {
   it('the door has no counter mark: the hub’s people are refused at the guard before it is reached', () => {
     const h = (HubSpaceController.prototype as unknown as Record<string, object>).setClock;
     expect(Reflect.getMetadata(AT_THE_COUNTER_KEY, h)).toBeUndefined();
+  });
+});
+
+/*
+ * 2026-12-10 — A CHOICE NO LONGER ITS COUNTRY'S (gap 3; the coordinator): MdpService.tellLostClocks, run on stand-ins, and the
+ * sweeper over it. Each hub whose owner's chosen clock is no longer one of its country's is told once for that choice; a choice that
+ * is valid again lets the mark go; a new choice (setHubClock) lets it go too, and a later loss is told again.
+ */
+describe('a hub whose chosen clock is no longer its country’s is told, once for that choice', () => {
+  type Hub = { mdpId: string; did: string; country: string; timeZone?: string; clockLostTold?: string };
+  const make = (hubs: Hub[]) => {
+    const told: Array<{ event: string; payload: unknown }> = [];
+    const saved: string[] = [];
+    const inner = {
+      list: () => hubs,
+      require: (id: string) => hubs.find((h) => h.mdpId === id)!,
+      countryOf: (m: Hub) => m.country,
+      mdps: { set: (id: string) => saved.push(id) },
+      events: { publish: (event: string, payload: unknown) => (told.push({ event, payload }), Promise.resolve()) },
+      cutOffsOf: (id: string) => ({ mdpId: id }),
+    };
+    const tell = () => (MdpService.prototype.tellLostClocks as (this: unknown, now: number) => string[]).call(inner, NOW);
+    const choose = (id: string, zone: string) => (MdpService.prototype.setHubClock as (this: unknown, id: string, zone: string, now: number) => unknown).call(inner, id, zone, NOW);
+    return { told, saved, tell, choose, inner };
+  };
+
+  it('a choice its country no longer keeps: its owner told once, by the hub’s account, with the clock named', () => {
+    const lost: Hub = { mdpId: 'mdp_kis', did: 'did:glos:kis', country: 'CD', timeZone: 'Africa/Nairobi' };
+    const kept: Hub = { mdpId: 'mdp_lub', did: 'did:glos:lub', country: 'CD', timeZone: 'Africa/Lubumbashi' };
+    const none: Hub = { mdpId: 'mdp_nai', did: 'did:glos:nai', country: 'KE' };
+    const { told, saved, tell } = make([lost, kept, none]);
+    expect(tell()).toEqual(['mdp_kis']);
+    expect(told).toEqual([{ event: 'pudo.hub_clock_lost', payload: { did: 'did:glos:kis', mdpId: 'mdp_kis', zone: 'Africa/Nairobi' } }]);
+    expect(lost.clockLostTold).toBe('Africa/Nairobi');
+    expect(saved).toEqual(['mdp_kis']);
+    // Not again for the same choice.
+    expect(tell()).toEqual([]);
+    expect(told).toHaveLength(1);
+    // The choice is not taken away: the owner chooses again.
+    expect(lost.timeZone).toBe('Africa/Nairobi');
+  });
+
+  it('a choice valid again lets the mark go; lost once more, it is told once more', () => {
+    const hub: Hub = { mdpId: 'mdp_kis', did: 'did:glos:kis', country: 'KE', timeZone: 'Africa/Kinshasa' };
+    const { told, tell } = make([hub]);
+    expect(tell()).toEqual(['mdp_kis']);
+    hub.country = 'CD';
+    expect(tell()).toEqual([]);
+    expect(hub.clockLostTold).toBeUndefined();
+    hub.country = 'KE';
+    expect(tell()).toEqual(['mdp_kis']);
+    expect(told).toHaveLength(2);
+  });
+
+  it('its owner chooses again: the mark goes with the old choice, and a later loss is told', () => {
+    const hub: Hub = { mdpId: 'mdp_kis', did: 'did:glos:kis', country: 'CD', timeZone: 'Africa/Nairobi' };
+    const { told, tell, choose } = make([hub]);
+    expect(tell()).toEqual(['mdp_kis']);
+    choose('mdp_kis', 'Africa/Kinshasa');
+    expect(hub.timeZone).toBe('Africa/Kinshasa');
+    expect(hub.clockLostTold).toBeUndefined();
+    expect(tell()).toEqual([]);
+    hub.country = 'KE';
+    expect(tell()).toEqual(['mdp_kis']);
+    expect(told.map((t) => (t.payload as { zone: string }).zone)).toEqual(['Africa/Nairobi', 'Africa/Kinshasa']);
+  });
+
+  it('the sweeper asks the service, and a fault in one look is not a fault of the server', () => {
+    const asked: number[] = [];
+    const sweeper = new HubClockSweeper({ tellLostClocks: (now: number) => (asked.push(now), ['mdp_kis']) } as never);
+    expect(sweeper.sweep(NOW)).toEqual(['mdp_kis']);
+    expect(asked).toEqual([NOW]);
+    const broken = new HubClockSweeper({ tellLostClocks: () => { throw new Error('down'); } } as never);
+    expect(broken.sweep(NOW)).toEqual([]);
+  });
+
+  it('the place said in the notice: the clock’s own place, words spaced', () => {
+    expect(clockPlaceOf('Africa/Lubumbashi')).toBe('Lubumbashi');
+    expect(clockPlaceOf('America/Argentina/Buenos_Aires')).toBe('Buenos Aires');
   });
 });
