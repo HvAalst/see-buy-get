@@ -1,12 +1,26 @@
 import { describe, expect, it } from 'vitest';
+import BinaryBitmap from '@zxing/library/esm/core/BinaryBitmap';
+import DecodeHintType from '@zxing/library/esm/core/DecodeHintType';
+import HybridBinarizer from '@zxing/library/esm/core/common/HybridBinarizer';
+import QRCodeReader from '@zxing/library/esm/core/qrcode/QRCodeReader';
+import RGBLuminanceSource from '@zxing/library/esm/core/RGBLuminanceSource';
 import { chooseVersion, qrMatrix, qrPath, qrPayload, type EccLevel } from './qr';
+import { decodePicture } from './ui/zxingDetector';
+// The server's twin, as it prints a note's check code and a label (it imports nothing).
+import { qrMatrix as serverQrMatrix } from '../../../backend/src/foundation/label/qr';
 
 /* ==========================================================================
    A DECODER, written independently of the encoder, so the round-trip test
    proves the whole pipeline — bit packing, Reed–Solomon block interleaving,
    zig-zag placement, masking and format info — rather than asserting that the
-   encoder agrees with itself. Error correction is not applied: nothing here
-   corrupts modules, so the data codewords must already be exact.
+   encoder agrees with itself. Nothing here corrupts modules, so the data
+   codewords must already be exact, and every block must pass its Reed–Solomon
+   check: a phone would otherwise be correcting our own drawing.
+
+   2026-12-10 — and a REAL READER (ZXing, the one the iPhone scanner uses) at
+   the end. The encoders wrote the format info transposed and this decoder read
+   it back the same way, so every test here passed while no phone could read a
+   code we drew. Agreeing with ourselves is not enough.
    ========================================================================== */
 
 const BLOCKS: Record<EccLevel, Array<[number, ...Array<[number, number]>]>> = {
@@ -71,15 +85,51 @@ function functionMap(version: number, size: number): boolean[][] {
   return fn;
 }
 
+/**
+ * The format info, read where ISO/IEC 18004 §7.9.1 puts it — bits 0–5 down column 8 from the top, 6 and 7 at (7,8) and
+ * (8,8), 8 at (8,7), 9–14 along row 8 from column 5 to 0 — and its second copy (bits 0–7 along row 8 from the right
+ * edge, 8–14 down column 8 to the bottom). Both copies must agree and carry a valid BCH(15,5) code: 2026-12-10 — the
+ * encoders wrote them transposed and this reader read them back the same way, so a code no phone could read passed.
+ */
 function readFormat(m: boolean[][]): { ecc: EccLevel; mask: number } {
-  let bits = 0;
-  for (let i = 0; i <= 5; i++) bits |= (m[8][i] ? 1 : 0) << i;
-  bits |= (m[8][7] ? 1 : 0) << 6;
-  bits |= (m[8][8] ? 1 : 0) << 7;
-  bits |= (m[7][8] ? 1 : 0) << 8;
-  for (let i = 9; i < 15; i++) bits |= (m[14 - i][8] ? 1 : 0) << i;
-  const raw = (bits ^ 0x5412) >>> 10;
+  const size = m.length;
+  const at = (r: number, c: number) => (m[r][c] ? 1 : 0);
+  let first = 0;
+  for (let i = 0; i <= 5; i++) first |= at(i, 8) << i;
+  first |= at(7, 8) << 6;
+  first |= at(8, 8) << 7;
+  first |= at(8, 7) << 8;
+  for (let i = 9; i < 15; i++) first |= at(8, 14 - i) << i;
+  let second = 0;
+  for (let i = 0; i < 8; i++) second |= at(8, size - 1 - i) << i;
+  for (let i = 8; i < 15; i++) second |= at(size - 15 + i, 8) << i;
+  if (first !== second) throw new Error(`The two copies of the format info differ (${first.toString(2)} and ${second.toString(2)})`);
+  const raw = (first ^ 0x5412) >>> 10;
+  let rem = raw;
+  for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+  if ((((raw << 10) | rem) ^ 0x5412) >>> 0 !== first) throw new Error('The format info is not a valid BCH(15,5) code');
   return { ecc: ECC_FROM_BITS[(raw >> 3) & 0b11], mask: raw & 0b111 };
+}
+
+/** GF(256) with the QR polynomial 0x11d, built here rather than taken from the encoder. */
+const GF_EXP: number[] = [];
+const GF_LOG: number[] = new Array(256).fill(0);
+for (let i = 0, x = 1; i < 255; i++, x = x & 0x80 ? ((x << 1) ^ 0x11d) & 0xff : x << 1) {
+  GF_EXP[i] = x;
+  GF_LOG[x] = i;
+}
+
+/**
+ * A block read off the symbol (its data codewords, then its error-correction codewords) is a codeword of the
+ * Reed–Solomon code only when it vanishes at α^0 … α^(ecLen−1). A reader corrects what does not; with nothing
+ * damaged here, every syndrome must be zero, or a phone would be correcting our drawing.
+ */
+function checkSyndromes(block: number[], ecLen: number): void {
+  for (let j = 0; j < ecLen; j++) {
+    let s = 0;
+    for (const byte of block) s = (s === 0 ? 0 : GF_EXP[(GF_LOG[s] + j) % 255]) ^ byte;
+    if (s !== 0) throw new Error('A block fails its Reed–Solomon check');
+  }
 }
 
 function decode(m: boolean[][]): string {
@@ -93,7 +143,8 @@ function decode(m: boolean[][]): string {
   const bits: number[] = [];
   let upward = true;
   for (let right = size - 1; right >= 1; right -= 2) {
-    const col = right === 6 ? right - 1 : right;
+    if (right === 6) right = 5; // column 6 is timing: the pairs after it are (5,4), (3,2), (1,0)
+    const col = right;
     for (let i = 0; i < size; i++) {
       const row = upward ? size - 1 - i : i;
       for (const c of [col, col - 1]) {
@@ -112,8 +163,9 @@ function decode(m: boolean[][]): string {
     stream.push(byte);
   }
 
-  // De-interleave back into data blocks (EC codewords sit after them and are ignored).
-  const [, ...groups] = BLOCKS[ecc][version];
+  // De-interleave back into data blocks, and the EC codewords after them into theirs: each block, its EC included,
+  // must pass its Reed–Solomon check (2026-12-10).
+  const [ecLen, ...groups] = BLOCKS[ecc][version];
   const lengths: number[] = [];
   for (const [count, len] of groups) for (let i = 0; i < count; i++) lengths.push(len);
   const blocks: number[][] = lengths.map(() => []);
@@ -121,6 +173,9 @@ function decode(m: boolean[][]): string {
   for (let i = 0; i < Math.max(...lengths); i++) {
     for (let b = 0; b < blocks.length; b++) if (i < lengths[b]) blocks[b].push(stream[idx++]);
   }
+  const ec: number[][] = lengths.map(() => []);
+  for (let i = 0; i < ecLen; i++) for (let b = 0; b < ec.length; b++) ec[b].push(stream[idx++]);
+  blocks.forEach((block, b) => checkSyndromes([...block, ...ec[b]], ecLen));
   const data = blocks.flat();
 
   // Parse mode + length + payload.
@@ -226,5 +281,59 @@ describe('capacity + helpers', () => {
   it('payloads are namespaced so a scanner knows what it read', () => {
     expect(qrPayload('tote', 'BAG-004')).toBe('sbg:tote:BAG-004');
     expect(qrPayload('collect', 'COL-1')).toBe('sbg:collect:COL-1');
+  });
+});
+
+describe('a phone’s reader reads every code we draw (2026-12-10)', () => {
+  /** The code as a picture: `px` pixels a module, inside its quiet zone of four, black on white. */
+  const picture = (m: boolean[][], px = 6) => {
+    const span = m.length + 8;
+    const w = span * px;
+    const lum = new Uint8ClampedArray(w * w).fill(255);
+    for (let r = 0; r < m.length; r++) {
+      for (let c = 0; c < m.length; c++) {
+        if (!m[r][c]) continue;
+        for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) lum[((r + 4) * px + y) * w + (c + 4) * px + x] = 0;
+      }
+    }
+    return new RGBLuminanceSource(lum, w, w);
+  };
+  /** ZXing's decoder on the grid itself: the symbol, not the camera's search for it, is what is being proven. */
+  const readSymbol = (m: boolean[][]) => {
+    try {
+      return new QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(picture(m))), new Map([[DecodeHintType.PURE_BARCODE, true]])).getText();
+    } catch (e) {
+      return `unreadable (${(e as Error).constructor.name})`;
+    }
+  };
+  const SHA = '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08';
+  const payloads = [
+    'x',
+    'sbg:parcel:PUD-1',
+    'sbg:parcel:DEMO-A49BV-6',
+    'sbg:tote:BAG-004',
+    'sbg:badge:DRV-7CFC59B2',
+    'sbg:collect:COL-BA9103CC',
+    'sbg:track:T-D6581F1FC3',
+    'https://seebuyget.com/send?track=T-D6581F1FC3',
+    // The check link a note prints: the longest code the network draws.
+    `https://seebuyget.com/?note=${SHA}`,
+    `sbg:track:${'A'.repeat(90)}`,
+  ];
+  const levels: EccLevel[] = ['L', 'M', 'Q', 'H'];
+
+  it('the apps’ codes, at every level and size', () => {
+    for (const ecc of levels) for (const text of payloads) expect(`${ecc} ${readSymbol(qrMatrix(text, { ecc }))}`).toBe(`${ecc} ${text}`);
+  });
+
+  it('the server’s codes — a note’s check code, a label — at every level and size', () => {
+    for (const ecc of levels) for (const text of payloads) expect(`${ecc} ${readSymbol(serverQrMatrix(text, ecc))}`).toBe(`${ecc} ${text}`);
+  });
+
+  it('found in a picture the way the iPhone scanner finds one: the check code a note prints, and a parcel’s', () => {
+    // What the camera reader does with a frame (zxingDetector), on the codes as the server draws them for print.
+    expect(decodePicture(picture(serverQrMatrix(`https://seebuyget.com/?note=${SHA}`, 'Q')))).toBe(`https://seebuyget.com/?note=${SHA}`);
+    expect(decodePicture(picture(serverQrMatrix('https://seebuyget.com/send?track=T-1234', 'Q')))).toBe('https://seebuyget.com/send?track=T-1234');
+    expect(decodePicture(picture(qrMatrix('sbg:parcel:PUD-049410ED6B', { ecc: 'M' })))).toBe('sbg:parcel:PUD-049410ED6B');
   });
 });

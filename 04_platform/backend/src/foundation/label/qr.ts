@@ -89,7 +89,9 @@ function encodeData(bytes: Uint8Array, version: number, ecc: EccLevel): Uint8Arr
     for (let j = 0; j < 8; j++) byte = (byte << 1) | (bits[i + j] ?? 0);
     words[i / 8] = byte;
   }
-  for (let i = Math.ceil(bits.length / 8); i < capacity; i++) words[i] = i % 2 === 0 ? 0x11 : 0xec;
+  // The pad bytes alternate 0xEC, 0x11 from the first one (§7.4.10), whatever its position.
+  const firstPad = Math.ceil(bits.length / 8);
+  for (let i = firstPad; i < capacity; i++) words[i] = (i - firstPad) % 2 === 0 ? 0xec : 0x11;
   return words;
 }
 
@@ -175,7 +177,11 @@ function placeData(g: Grid, words: Uint8Array): void {
   let bitIndex = 0;
   let upward = true;
   for (let right = size - 1; right >= 1; right -= 2) {
-    const col = right === 6 ? right - 1 : right;
+    // Column 6 is timing: step over it by MOVING to column 5, so the pairs after it are (3,2) and (1,0). 2026-12-10 —
+    // it stepped to 5 for one pair only, then walked (4,3) and (2,1): column 0 was never written, and the last
+    // codewords landed where no reader looks for them — every code we drew leaned on its error correction.
+    if (right === 6) right = 5;
+    const col = right;
     for (let i = 0; i < size; i++) {
       const row = upward ? size - 1 - i : i;
       for (const c of [col, col - 1]) {
@@ -214,19 +220,28 @@ function applyMask(g: Grid, free: boolean[][], mask: number): void {
   }
 }
 
+/**
+ * Format info: 5 data bits → BCH(15,5), XOR 0x5412, written twice — g[row][col].
+ *
+ * 2026-12-10 — the copies were written TRANSPOSED (row and column swapped), in this copy and the frontend's: our own
+ * test decoder read them back the same wrong way, so every test passed while no phone's reader could read a code we
+ * drew (ZXing: "checksum"). Found when the note's check code was read by a real reader (zxing) for the first time. Bits
+ * 0–5 go DOWN column 8 from the top, bits 9–14 ALONG row 8 from column 5 to 0 (ISO/IEC 18004 §7.9.1); the second
+ * copy has bits 0–7 along row 8 from the right edge and bits 8–14 down column 8 to the bottom.
+ */
 function placeFormat(g: Grid, ecc: EccLevel, mask: number): void {
   const size = g.length;
   const data = (ECC_BITS[ecc] << 3) | mask;
   let rem = data;
   for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
   const bits = (((data << 10) | rem) ^ 0x5412) >>> 0;
-  for (let i = 0; i <= 5; i++) g[8][i] = ((bits >>> i) & 1) as 0 | 1;
-  g[8][7] = ((bits >>> 6) & 1) as 0 | 1;
+  for (let i = 0; i <= 5; i++) g[i][8] = ((bits >>> i) & 1) as 0 | 1;
+  g[7][8] = ((bits >>> 6) & 1) as 0 | 1;
   g[8][8] = ((bits >>> 7) & 1) as 0 | 1;
-  g[7][8] = ((bits >>> 8) & 1) as 0 | 1;
-  for (let i = 9; i < 15; i++) g[14 - i][8] = ((bits >>> i) & 1) as 0 | 1;
-  for (let i = 0; i < 8; i++) g[size - 1 - i][8] = ((bits >>> i) & 1) as 0 | 1;
-  for (let i = 8; i < 15; i++) g[8][size - 15 + i] = ((bits >>> i) & 1) as 0 | 1;
+  g[8][7] = ((bits >>> 8) & 1) as 0 | 1;
+  for (let i = 9; i < 15; i++) g[8][14 - i] = ((bits >>> i) & 1) as 0 | 1;
+  for (let i = 0; i < 8; i++) g[8][size - 1 - i] = ((bits >>> i) & 1) as 0 | 1;
+  for (let i = 8; i < 15; i++) g[size - 15 + i][8] = ((bits >>> i) & 1) as 0 | 1;
   g[size - 8][8] = 1;
 }
 
