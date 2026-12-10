@@ -9,7 +9,7 @@ import { CorridorService } from './corridor.service';
 import { GlosError } from '../../foundation/http/glos-error';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { PartnerLedgerService } from './partner-ledger.service';
-import { afterKept, allOrNothing, PersistentMap, together } from '../../foundation/store/persistent-map';
+import { afterKept, allOrNothing, PersistentMap } from '../../foundation/store/persistent-map';
 import { randomBytes } from 'crypto';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
@@ -2269,15 +2269,16 @@ export class MdpService {
     // Bagged when it was bagged (round 23): never before the parcel's own last step — it was not here to bag before then.
     const step = this.parcels.stepOf(parcelId, observedAt);
     // Connect parcel ↔ bag (still where it was) — 2026-12-09 — written now, with the bag: never left to the backstop (weakness B),
-    // and in ONE write with it: both kept, or neither (B2).
-    const tote = together(() => {
+    // and in ONE write with it: both kept, or neither (B2). 2026-12-10 — ONE ACT, ONE WRITE: with the reason it left its plan and
+    // its shelf slot freed — all of it kept, or none of it (allOrNothing: a throw part-way keeps nothing either).
+    const tote = allOrNothing(() => {
       const into = this.totes.add(code, parcelId, parcel.size, step);
       this.parcels.noteBag(parcelId, into.toteId);
+      if (offPlan && reason) this.routeKeeper!.leave(parcel, bag.destinationNodeId!, by ?? bag.locationId, reason);
+      // 2026-11-05 — in a bag now, off the shelf slot it waited on at its shop: the slot is free for the next one.
+      this.parcels.leftShelf(parcelId);
       return into;
     });
-    if (offPlan && reason) this.routeKeeper!.leave(parcel, bag.destinationNodeId!, by ?? bag.locationId, reason);
-    // 2026-11-05 — in a bag now, off the shelf slot it waited on at its shop: the slot is free for the next one.
-    this.parcels.leftShelf(parcelId);
     return { tote, fillPct: this.totes.fillPct(tote) };
   }
 
@@ -2677,10 +2678,13 @@ export class MdpService {
   sortParcel(mdpId: string, parcelId: string, now: number = Date.now(), kept?: { bag?: string }, put?: string, by?: FloorHand): SortAnswer {
     const mdp = this.working(mdpId);
     // 2026-11-09 — a parcel taken in at this hub's own counter crosses to the floor as it is sorted: by hand, no bag.
+    // 2026-12-10 — REFUSE BEFORE YOU WRITE: whether it may cross, and every refusal below of the parcel as it will stand once
+    // across, asked before anything is written; the crossing is written in the sort's one act (sortAsked).
     const counterDid = mdp.counter?.agentDid;
-    const atCounter = counterDid ? this.parcels.get(parcelId) : undefined;
-    if (counterDid && atCounter?.status === 'At_PUDO' && custodianOf(atCounter)?.holderId === counterDid) this.parcels.takeAcrossFromCounter(parcelId, mdp, counterDid, now);
-    const parcel = this.parcels.get(parcelId);
+    const found = this.parcels.get(parcelId);
+    const crossing = Boolean(counterDid && found.status === 'At_PUDO' && custodianOf(found)?.holderId === counterDid);
+    if (crossing) this.parcels.refuseTakeAcross(found, mdp, counterDid!);
+    const parcel: Parcel = crossing ? { ...found, status: 'At_MDP', atMdpId: mdpId } : found;
     // Called off at this hub by its store (2026-10-27): the box still wears its old label. Told which label to put on it, and
     // nothing is sorted under the old one.
     // …or going to its store's own door as a load: set aside, for the driver who took that load.
@@ -2703,12 +2707,29 @@ export class MdpService {
     this.parcels.refuseIfHeld(parcel); // round 35 — set apart: not sorted on
     this.parcels.refuseIfForCarrier(parcel, mdpId); // 2026-11-18 — abroad from here: to the route's carrier, not into a bag
     if (!parcel.destAgentDid) throw refused('INVALID_STATE', said('refuse.mdp.noDestinationShop'));
+    // 2026-12-10 — ONE ACT, ONE WRITE: across from the counter, its plan made again, the bag opened for it, the parcel in it, the
+    // hub's sort pay and the counts — kept together, or none of it. What depends on where its plan now sends it (a counter shelf
+    // with no place) is refused inside, and nothing of it is kept. An answer that sorts nothing yet — the bag to scan, or a bag
+    // scanned that does not take it — keeps what it names: the bag opened for it, and the plan it was answered from.
+    const done = allOrNothing(() => {
+      if (crossing) this.parcels.takeAcrossFromCounter(parcelId, mdp, counterDid!, now);
+      return this.sortAsked(mdp, parcelId, now, kept, put, by);
+    });
+    if ('refusal' in done) throw done.refusal;
+    return done.answer;
+  }
+
+  /** 2026-12-10 — sortParcel's one act, its refusals asked: where the parcel goes, and into what (inside sortParcel's block). */
+  private sortAsked(mdp: Mdp, parcelId: string, now: number, kept: { bag?: string } | undefined, put: string | undefined, by: FloorHand | undefined): { answer: SortAnswer } | { refusal: GlosError } {
+    const mdpId = mdp.mdpId;
+    const counterDid = mdp.counter?.agentDid;
+    const parcel = this.parcels.get(parcelId);
 
     // 2026-11-06 — ITS NEXT STOP BY ITS PLAN, where that can still be used (movement unification). Where it cannot — a hub
     // no longer to be used, or a plan that does not have it here — the hub chooses as it always did (2026-11-02: onward, of
     // the hubs serving its zone, one with room), and the plan is made again from that choice, with why.
     const planned = this.routeKeeper?.sortTarget(parcel, mdpId);
-    let next: NextHop = planned ?? this.nextHop(mdp, parcel.destZone, parcel.destAgentDid, now);
+    let next: NextHop = planned ?? this.nextHop(mdp, parcel.destZone, parcel.destAgentDid!, now); // one with none was refused first
     if (!planned) this.routeKeeper?.redirect(parcel, next.id, 'network_changed', mdp.name);
     // 2026-11-09 — about to be bagged for its shop, which is closed, and its buyer never chose another (the owner, Q3: "until
     // bagged for it"): it goes to the nearest of the shops offered them, the end of its plan moved there — sorted for that.
@@ -2735,7 +2756,7 @@ export class MdpService {
         this.noteSorted(hub, now);
         return shelved;
       });
-      return { parcelId, nextDestination: next, toteCode: '', toteId: '', fillPct: 0, counterSlot: put.binSlot, ...this.movedOf(kept, '') };
+      return { answer: { parcelId, nextDestination: next, toteCode: '', toteId: '', fillPct: 0, counterSlot: put.binSlot, ...this.movedOf(kept, '') } };
     }
 
     // Find a filling bag already bound to that next hop with room AND cargo-compatible with this parcel, else
@@ -2752,6 +2773,7 @@ export class MdpService {
     const keptIn = kept?.bag ? this.totes.byCodeMaybe(kept.bag) : undefined;
     const keptFits = Boolean(keptIn && keptIn.status === 'filling' && !keptIn.closureId && keptIn.locationId === mdpId && keptIn.destinationNodeId === next.id && (keptIn.throughTo ?? '') === (through ?? '') && this.totes.fits(keptIn, parcel.size) && this.bagAccepts(nature, keptIn.parcels));
     let tote = keptFits ? keptIn : this.totes.findFilling(mdpId, next.id, parcel.size, (parcels) => this.bagAccepts(nature, parcels), through);
+    const opened = !tote;
     if (!tote) {
       tote = this.totes.register(mdpId, this.bagUnitsOf(mdp));
       this.totes.assign(tote.code, next.id, next.label);
@@ -2762,12 +2784,16 @@ export class MdpService {
     // is a bag for this stop that takes it — the one said, or another filling for the same stop — else refused, unsorted.
     if (!kept && (put !== undefined || this.checksOf(mdp).putToBag)) {
       const bay = this.bayOf(mdp, next.id);
-      if (put === undefined) return { parcelId, nextDestination: next, toteCode: tote.code, toteId: tote.toteId, fillPct: this.totes.fillPct(tote), ...(bay ? { bay } : {}), confirm: true };
+      if (put === undefined) return { answer: { parcelId, nextDestination: next, toteCode: tote.code, toteId: tote.toteId, fillPct: this.totes.fillPct(tote), ...(bay ? { bay } : {}), confirm: true } };
       const scanned = this.totes.byCodeMaybe(stickerParts(put).code);
       const takes = Boolean(scanned && scanned.status === 'filling' && !scanned.closureId && scanned.locationId === mdpId && scanned.destinationNodeId === next.id && (scanned.throughTo ?? '') === (through ?? '') && this.totes.fits(scanned, parcel.size) && this.bagAccepts(nature, scanned.parcels));
       if (!takes) {
         const words = { parcelId, scanned: scanned?.code ?? stickerParts(put).code, bag: tote.code, ...(bay ? { bay } : {}) };
-        throw refused('CONFLICT', said(bay ? 'refuse.mdp.putWrongBagBay' : 'refuse.mdp.putWrongBag', words), { parcelId, bag: tote.code, field: 'put' });
+        const no = refused('CONFLICT', said(bay ? 'refuse.mdp.putWrongBagBay' : 'refuse.mdp.putWrongBag', words), { parcelId, bag: tote.code, field: 'put' });
+        // 2026-12-10 — refused inside the act, nothing of it kept; but a bag opened for it here is the bag the refusal names, so it
+        // is kept, as an ask keeps it — refused after the act (sortParcel).
+        if (!opened) throw no;
+        return { refusal: no };
       }
       tote = scanned!;
     }
@@ -2796,7 +2822,7 @@ export class MdpService {
     });
     // 2026-12-08 — and the bay its bag stands in, where the hub named one (hub plan part 1).
     const bay = this.bayOf(hub, next.id);
-    return { parcelId, nextDestination: next, toteCode: tote.code, toteId: tote.toteId, fillPct: this.totes.fillPct(tote), ...(bay ? { bay } : {}), ...this.movedOf(kept, tote.code) };
+    return { answer: { parcelId, nextDestination: next, toteCode: tote.code, toteId: tote.toteId, fillPct: this.totes.fillPct(tote), ...(bay ? { bay } : {}), ...this.movedOf(kept, tote.code) } };
   }
 
   /** 2026-12-08 — what a kept sort asks of the floor: nothing where it went where the server put it; else a move, or a parcel from aside. */

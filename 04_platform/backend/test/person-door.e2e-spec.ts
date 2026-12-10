@@ -19,7 +19,7 @@ import { VehicleService } from '../src/modules/pudo/vehicle.service';
 import { AddressSearchService } from '../src/modules/pudo/geocoder';
 import { ZoneMapService } from '../src/modules/pudo/zone-map.service';
 import { ToteService } from '../src/modules/pudo/tote.service';
-import { watchTogetherForTests } from '../src/foundation/store/persistent-map';
+import { armedForTests, failNextCommitForTests, watchTogetherForTests } from '../src/foundation/store/persistent-map';
 import { shopPhotoOver } from './content-photo';
 import { declared } from './declared';
 import { AGREED } from './agreed';
@@ -203,10 +203,24 @@ describe('a person’s own door, paid first by mobile money, over the wire', () 
 
   // 2026-12-09 — sorted into a bag already: taken out of it as it is held for the door — the bag and the box in ONE write (B2).
   it('sorted into a bag already: out of the bag as it is held, the bag and the box written in one write', async () => {
-    const { sender, senderPhone, backId, hubId } = await goodsComingBack();
+    const { sender, senderPhone, personDid, backId, hubId } = await goodsComingBack();
     const sorted = app.get(MdpService).sortParcel(hubId, backId);
     expect(app.get(ToteService).byCodeMaybe(sorted.toteCode)!.parcels).toContain(backId);
     const said = (await http().get(`/v1/sbg/identity/parcels/${backId}/door`).query(near).set(sender).expect(200)).body;
+    // 2026-12-10 — ONE ACT, ONE WRITE: asked, and its write failing — still in its bag, not held for a door, no request kept, and
+    // the payment just opened closed again: nobody is asked to pay for a door that was not kept.
+    failNextCommitForTests(undefined, 'pudo-parcels');
+    try {
+      await http().post(`/v1/sbg/identity/parcels/${backId}/door`).set(sender).send({ ...near, label: 'Gate 9, Riverside Drive', maxSpend: said.suggestedMax, phone: senderPhone }).expect(500);
+      expect(armedForTests()).toBe(false);
+    } finally {
+      failNextCommitForTests(false);
+    }
+    expect(app.get(ToteService).byCodeMaybe(sorted.toteCode)!.parcels).toContain(backId);
+    expect(app.get(ParcelService).get(backId)).toMatchObject({ toteId: sorted.toteId });
+    expect(app.get(ParcelService).get(backId).doorHold).toBeUndefined();
+    expect(app.get(PersonDoorService).viewFor(personDid, backId)).toBeUndefined();
+    expect(fundingOf(personDid)).toMatchObject({ status: 'expired' });
     const blocks: string[][] = [];
     watchTogetherForTests((written) => blocks.push(written));
     try {

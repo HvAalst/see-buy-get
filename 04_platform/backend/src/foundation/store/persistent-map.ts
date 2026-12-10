@@ -668,7 +668,19 @@ export function auditingIndexes(): boolean {
  * - `allOrNothing(fn)`: a block as a database transaction is — where `fn` throws part-way (a posting refused after the bag
  *   moved), nothing of it is kept either, and the throw goes on. Inside another block, one that stopped after it wrote dooms that
  *   block (the outermost keeps nothing); one refused before it wrote anything dooms nothing. What the acts that move goods and
- *   post money use, and every posting of the wallet gate; a plain `together` keeps what `fn` wrote before it threw.
+ *   post money use, and every posting of the wallet gate; a plain `together` keeps what `fn` wrote before it threw. 2026-12-10 —
+ *   every act in the services is an `allOrNothing` now (a bag filled, a door asked, a parcel found cut, a sort and the rest);
+ *   `together` stays for the store's own use and its tests.
+ *
+ * 2026-12-10 — TWO THINGS LEFT AS THEY ARE, KNOWN (the coordinator, 12-10: "leave, note them in the store's comments"):
+ * - WHAT A LISTENER WRITES IS ITS OWN WRITE, after the act's (gap 4). An event is delivered once the act is kept (afterKept), and
+ *   a subscriber that writes a record of it — the M4 timeline, a store's callback in its outbox, a fiscal invoice — writes it in
+ *   a write of its own. A server that dies between the two keeps the act and loses that record. The usual cure is an outbox
+ *   kept IN the act's write (the event itself, as a row of the same transaction) and delivered from there; the fiscal invoices
+ *   are caught up at boot (catchUp) already. Not built: with one writer the window is the few milliseconds between two writes.
+ * - A RECORD BROUGHT BACK FROM THE ARCHIVE in a block that is then not kept, in memory or on files (gap 6): on Postgres its row
+ *   is put back archived; in memory it stays live (undoBlock says so in the log), as there is no archive row to put it back to.
+ *   Rare (an act on a record more than 60 days old whose write then fails), and only where nothing is kept between restarts.
  */
 export function together<T>(fn: () => T, how?: { whole?: boolean }): T {
   if (OPEN) {

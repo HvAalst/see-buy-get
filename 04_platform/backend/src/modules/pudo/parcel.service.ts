@@ -4779,10 +4779,7 @@ export class ParcelService implements OnApplicationBootstrap {
    */
   takeAcrossFromCounter(parcelId: string, hub: { mdpId: string; name: string }, counterDid: string, now: number = Date.now()): Parcel {
     const parcel = this.require(parcelId);
-    this.refuseIfLost(parcel);
-    this.refuseIfHeld(parcel);
-    if (parcel.status !== 'At_PUDO' || custodianOf(parcel)?.holderId !== counterDid) throw refused('INVALID_STATE', said('refuse.parcel.parcelIdIsNotAtHubNameS', { parcelId, hubName: hub.name }));
-    if (parcel.toteId) throw refused('INVALID_STATE', said('refuse.parcel.parcelIdIsInABagAt', { parcelId }));
+    this.refuseTakeAcross(parcel, hub, counterDid);
     const step: Step = { at: new Date(now).toISOString() };
     parcel.status = 'At_MDP';
     parcel.atMdpId = hub.mdpId;
@@ -4791,6 +4788,17 @@ export class ParcelService implements OnApplicationBootstrap {
     this.routeKeeper?.arrived(parcel, hub.mdpId, hub.name);
     this.parcels.set(parcel.parcelId, parcel);
     return parcel;
+  }
+
+  /**
+   * 2026-12-10 — what taking a parcel across from the counter refuses, asked on its own: a sort asks it before anything of the
+   * sort is written (MdpService.sortParcel — refuse before you write).
+   */
+  refuseTakeAcross(parcel: Parcel, hub: { mdpId: string; name: string }, counterDid: string): void {
+    this.refuseIfLost(parcel);
+    this.refuseIfHeld(parcel);
+    if (parcel.status !== 'At_PUDO' || custodianOf(parcel)?.holderId !== counterDid) throw refused('INVALID_STATE', said('refuse.parcel.parcelIdIsNotAtHubNameS', { parcelId: parcel.parcelId, hubName: hub.name }));
+    if (parcel.toteId) throw refused('INVALID_STATE', said('refuse.parcel.parcelIdIsInABagAt', { parcelId: parcel.parcelId }));
   }
 
   /**

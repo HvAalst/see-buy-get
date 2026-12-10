@@ -12,7 +12,7 @@ import { maskMsisdn, normaliseMsisdn } from '../../foundation/funding/mpesa-fund
 import { GlosError } from '../../foundation/http/glos-error';
 import { isPlausiblePhone } from '../../foundation/identity/phone';
 import { PayoutService } from '../../foundation/payouts/payout.service';
-import { PersistentMap, together } from '../../foundation/store/persistent-map';
+import { PersistentMap, allOrNothing } from '../../foundation/store/persistent-map';
 import { isFor } from './addressed-to';
 import { AgentService } from './agent.service';
 import { CallOffService } from './call-off.service';
@@ -173,23 +173,41 @@ export class PersonDoorService implements OnModuleInit {
       this.requests.delete(req.requestId);
       throw err;
     }
-    req.fundingId = opened.fundingId;
-    req.reference = opened.reference;
-    req.instructions = opened.instructions;
-    req.pushed = opened.pushed;
-    this.requests.set(req.requestId, req);
-    // Held at the hub meanwhile — out of a bag still being filled, which would otherwise take it to the shop.
-    // 2026-12-09 — out of the bag, and the parcel naming no bag, in ONE write: both kept, or neither (weakness B2).
-    if (bag?.parcels.includes(p.parcelId)) {
-      together(() => {
-        this.totes.takeOut(bag.code, p.parcelId, p.size);
-        this.parcels.noteBag(p.parcelId, undefined);
+    // 2026-12-10 — ONE ACT, ONE WRITE: the request with its payment, the parcel out of its bag and naming no bag (weakness B2),
+    // held at the hub for the door, and the hub told — all of it kept, or none of it. Where it is not kept, the payment just
+    // opened is closed again and the request goes, as where it could not be opened: nobody is asked to pay for a door we did not
+    // keep.
+    try {
+      allOrNothing(() => {
+        req.fundingId = opened.fundingId;
+        req.reference = opened.reference;
+        req.instructions = opened.instructions;
+        req.pushed = opened.pushed;
+        this.requests.set(req.requestId, req);
+        // Held at the hub meanwhile — out of a bag still being filled, which would otherwise take it to the shop.
+        if (bag?.parcels.includes(p.parcelId)) {
+          this.totes.takeOut(bag.code, p.parcelId, p.size);
+          this.parcels.noteBag(p.parcelId, undefined);
+        }
+        this.parcels.holdForDoor(p.parcelId, until, hub.name, now);
+        const outOfBag = bag ? said('personDoor.setAside.outOfBag', { bag: bag.code }) : '';
+        this.tellHub(hub.mdpId, noticeOf(said('personDoor.setAside.title', { parcel: p.parcelId }), said('personDoor.setAside.body', { until: clock(req.until.slice(11, 16), req.until), outOfBag })), p.parcelId);
       });
+    } catch (err) {
+      this.unopen(opened.fundingId, req.requestId, now);
+      throw err;
     }
-    this.parcels.holdForDoor(p.parcelId, until, hub.name, now);
-    const outOfBag = bag ? said('personDoor.setAside.outOfBag', { bag: bag.code }) : '';
-    this.tellHub(hub.mdpId, noticeOf(said('personDoor.setAside.title', { parcel: p.parcelId }), said('personDoor.setAside.body', { until: clock(req.until.slice(11, 16), req.until), outOfBag })), p.parcelId);
     return this.viewOf(req);
+  }
+
+  /** 2026-12-10 — a door request whose act was not kept: its payment closed again, and the request gone (request, above). */
+  private unopen(fundingId: string, requestId: string, now: number): void {
+    try {
+      if (this.funding.get(fundingId).status === 'awaiting') this.funding.expire(fundingId, 'not kept', now);
+    } catch (err) {
+      this.logger.warn(`door payment ${fundingId} not closed: ${(err as Error).message}`);
+    }
+    this.requests.delete(requestId);
   }
 
   /** The person gives up the door: while they are still to pay, at once; with a load no driver has taken, to the shop instead. */

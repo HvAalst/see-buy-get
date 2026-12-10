@@ -4,7 +4,7 @@ import { createHash, randomBytes } from 'crypto';
 import type { Signer } from '../../foundation/entity/same-person';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
-import { PersistentMap, together } from '../../foundation/store/persistent-map';
+import { PersistentMap, allOrNothing } from '../../foundation/store/persistent-map';
 import { LedgerService } from '../../foundation/ledger/ledger.service';
 import { AgentService } from './agent.service';
 import { DispatchService } from './dispatch.service';
@@ -217,34 +217,36 @@ export class TamperService implements OnModuleInit {
     const same = this.sameHeld('parcel', p.parcelId, 'wrap_cut', ownerDid);
     if (same) return this.unitView('parcel', p.parcelId, 'party');
     const where = reporter.as === 'shop' ? `at ${this.agents.find(reporter.agentDid)?.shopName ?? 'the shop'}` : `at ${reporter.mdpName}`;
-    const e = this.keep(
-      {
-        unit: { type: 'parcel', id: p.parcelId, ref: p.parcelId },
-        ssccs: p.sscc ? [p.sscc] : [],
-        finding: 'wrap_cut',
-        stage: place,
-        by: { did: ownerDid, name: reporter.name?.trim() || where.slice(3), as: reporter.as },
-        where,
-        photoRefs: photos,
-        note: noteOf(input.note),
-      },
-      input.observedAt,
-      now,
-    );
-    for (const ref of photos) this.media.adopt(ref, ownerDid, link, 'tamper');
-    // Set apart: out of a bag that has not left, so the bag can go on without it and nobody loads it by mistake.
-    const bag = this.totes.byIdMaybe(p.toteId); // 2026-12-09 — by its id, not every bag read (weakness B)
-    // 2026-12-09 — out of the bag, and the parcel naming no bag, in ONE write: both kept, or neither (weakness B2).
-    if (bag && bag.status !== 'in_transit' && bag.parcels.includes(p.parcelId)) {
-      together(() => {
+    // 2026-12-10 — ONE ACT, ONE WRITE: the report kept (and anchored), its photos adopted, the parcel out of a bag that has not
+    // left and naming no bag (weakness B2), held, operations told and a raise proposed — all of it kept, or none of it.
+    allOrNothing(() => {
+      const e = this.keep(
+        {
+          unit: { type: 'parcel', id: p.parcelId, ref: p.parcelId },
+          ssccs: p.sscc ? [p.sscc] : [],
+          finding: 'wrap_cut',
+          stage: place,
+          by: { did: ownerDid, name: reporter.name?.trim() || where.slice(3), as: reporter.as },
+          where,
+          photoRefs: photos,
+          note: noteOf(input.note),
+        },
+        input.observedAt,
+        now,
+      );
+      for (const ref of photos) this.media.adopt(ref, ownerDid, link, 'tamper');
+      // Set apart: out of a bag that has not left, so the bag can go on without it and nobody loads it by mistake.
+      const bag = this.totes.byIdMaybe(p.toteId); // 2026-12-09 — by its id, not every bag read (weakness B)
+      // 2026-12-09 — out of the bag, and the parcel naming no bag, in ONE write: both kept, or neither (weakness B2).
+      if (bag && bag.status !== 'in_transit' && bag.parcels.includes(p.parcelId)) {
         this.totes.takeOut(bag.code, p.parcelId, p.size);
         this.parcels.noteBag(p.parcelId, undefined);
-      });
-    }
-    this.parcels.hold(p.parcelId, holdOf(e), e.by.name);
-    this.told(e, undefined, now, p);
-    // Round 39 — found at a hub: proposed for a person to decide, a raise for pilferage there.
-    if (reporter.as === 'hub') this.risk?.proposeFromTamper({ hubMdpId: reporter.mdpId, because: `Parcel ${p.parcelId}: ${FINDING_WORDS[e.finding]}, found ${where}`, ref: p.parcelId }, now);
+      }
+      this.parcels.hold(p.parcelId, holdOf(e), e.by.name);
+      this.told(e, undefined, now, p);
+      // Round 39 — found at a hub: proposed for a person to decide, a raise for pilferage there.
+      if (reporter.as === 'hub') this.risk?.proposeFromTamper({ hubMdpId: reporter.mdpId, because: `Parcel ${p.parcelId}: ${FINDING_WORDS[e.finding]}, found ${where}`, ref: p.parcelId }, now);
+    });
     return this.unitView('parcel', p.parcelId, 'party');
   }
 

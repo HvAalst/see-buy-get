@@ -2710,8 +2710,8 @@ describe('PUDO Light', () => {
       mdps.fillShopBag(bag.code, shop.did, 'W4-A');
       toHub(bag.code, hub.mdpId);
       const sortRows = () => gate.entries().filter((e) => e.reference === 'W4-A' && e.refType === 'mdp').length; // the hub's sort pay, not the shop's
-      // In no bag: an empty bag the sort opened before it asked anything may stand, as one the next sort fills (it is no money and no goods).
-      const records = () => [parcels.get('W4-A'), totes.list({ locationId: hub.mdpId }).flatMap((t) => t.parcels), mdps.daysOf(hub.mdpId, 1)];
+      // 2026-12-10 — in no bag, and no bag opened for it either: the bag it would have opened is part of the act (refused first).
+      const records = () => [parcels.get('W4-A'), totes.list({ locationId: hub.mdpId }).map((t) => [t.code, t.parcels]), mdps.daysOf(hub.mdpId, 1)];
       const was = writtenNow(records);
       failingWrite(() => mdps.sortParcel(hub.mdpId, 'W4-A'));
       expect(writtenNow(records)).toEqual(was);
@@ -2720,6 +2720,68 @@ describe('PUDO Light', () => {
       expect(parcels.get('W4-A').toteId).toBe(sorted.toteId);
       expect(sortRows()).toBe(1);
       expect(mdps.daysOf(hub.mdpId, 1)[0].sorted).toBe(1);
+    });
+
+    it('2026-12-10 — a bag filled at a shop whose write fails: the parcel in no bag, its shelf slot still its own; filled again, in once', () => {
+      const { S, shop, take } = world('W7');
+      take('W7-A');
+      const bag = mdps.openShopBag(shop.did, S);
+      expect(parcels.get('W7-A').originSlot).toBeTruthy();
+      const records = () => [parcels.get('W7-A'), totes.requireByCode(bag.code)];
+      const was = writtenNow(records);
+      failingWrite(() => mdps.fillShopBag(bag.code, shop.did, 'W7-A'), 'pudo-parcels');
+      expect(writtenNow(records)).toEqual(was);
+      expect(parcels.get('W7-A').originSlot).toBeTruthy();
+      mdps.fillShopBag(bag.code, shop.did, 'W7-A');
+      expect(totes.requireByCode(bag.code).parcels).toEqual(['W7-A']);
+      expect(parcels.get('W7-A')).toMatchObject({ toteId: bag.toteId });
+      expect(parcels.get('W7-A').originSlot).toBeUndefined();
+    });
+
+    it('2026-12-10 — a parcel from the hub’s counter, its sort’s write failing: still at the counter, crossed nowhere, no bag opened; sorted again, across and bagged once', () => {
+      const { S, hub } = world('CTW');
+      const counter = counterOf(hub, S);
+      const other = onboardAgent('CTW Other', S, 50);
+      parcels.accept({ agentDid: counter.did, parcelId: 'CTW-1', size: 'S', destZone: S, destPudoDid: other.did, senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(counter.did) } as never);
+      const records = () => [parcels.get('CTW-1'), totes.list({ locationId: hub.mdpId }).map((t) => [t.code, t.parcels]), mdps.daysOf(hub.mdpId, 1)];
+      const was = writtenNow(records);
+      failingWrite(() => mdps.sortParcel(hub.mdpId, 'CTW-1'));
+      expect(writtenNow(records)).toEqual(was);
+      expect(parcels.get('CTW-1')).toMatchObject({ status: 'At_PUDO' });
+      const sorted = mdps.sortParcel(hub.mdpId, 'CTW-1');
+      expect(parcels.get('CTW-1')).toMatchObject({ status: 'At_MDP', atMdpId: hub.mdpId, toteId: sorted.toteId });
+      expect(parcels.get('CTW-1').custody!.filter((c) => c.note === 'handed across from its own counter')).toHaveLength(1);
+    });
+
+    it('2026-12-10 — refused for the bag scanned, a sort keeps nothing: a parcel from the counter stays at the counter, its plan as it was; with the bag said, sorted once', () => {
+      const { S, hub } = world('CTR');
+      const counter = counterOf(hub, S);
+      const other = onboardAgent('CTR Other', S, 50);
+      for (const id of ['CTR-1', 'CTR-2']) parcels.accept({ agentDid: counter.did, parcelId: id, size: 'S', destZone: S, destPudoDid: other.did, senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(counter.did) } as never);
+      const first = mdps.sortParcel(hub.mdpId, 'CTR-1'); // the bag for its shop, open now
+      const records = () => [parcels.get('CTR-2'), totes.list({ locationId: hub.mdpId }).map((t) => [t.code, t.parcels]), mdps.daysOf(hub.mdpId, 1)];
+      const was = writtenNow(records);
+      expect(() => mdps.sortParcel(hub.mdpId, 'CTR-2', Date.now(), undefined, 'NO-SUCH-BAG')).toThrow(new RegExp(`Not this bag: parcel CTR-2 goes in bag ${first.toteCode}`));
+      expect(writtenNow(records)).toEqual(was);
+      expect(parcels.get('CTR-2')).toMatchObject({ status: 'At_PUDO' });
+      const sorted = mdps.sortParcel(hub.mdpId, 'CTR-2', Date.now(), undefined, first.toteCode);
+      expect(sorted.toteCode).toBe(first.toteCode);
+      expect(parcels.get('CTR-2')).toMatchObject({ status: 'At_MDP', toteId: first.toteId });
+    });
+
+    it('2026-12-10 — a parcel from the counter that goes abroad from here with the route’s carrier is refused at the counter: not across, nothing written', () => {
+      const { S, hub } = world('CTA');
+      const counter = counterOf(hub, S);
+      const other = onboardAgent('CTA Other', S, 50);
+      parcels.accept({ agentDid: counter.did, parcelId: 'CTA-1', size: 'S', destZone: S, destPudoDid: other.did, senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(counter.did) } as never);
+      // Abroad from this hub, with the route's carrier (as a route across a border marks it; only what the refusal reads).
+      Object.assign(parcels.get('CTA-1'), { border: { departure: { mdpId: hub.mdpId }, carrier: { name: 'CTA Forwarders' } } });
+      const records = () => [parcels.get('CTA-1'), totes.list({ locationId: hub.mdpId }).map((t) => [t.code, t.parcels]), mdps.daysOf(hub.mdpId, 1)];
+      const was = writtenNow(records);
+      // Until 12-10 it was taken across first, then refused: on the floor, its plan moved, refused there.
+      expect(() => mdps.sortParcel(hub.mdpId, 'CTA-1')).toThrow(/goes abroad from here with CTA Forwarders/);
+      expect(writtenNow(records)).toEqual(was);
+      expect(parcels.get('CTA-1').status).toBe('At_PUDO');
     });
 
     it('2026-12-09 — onto the hub’s own counter, a sort whose write fails shelves nothing and books no sort pay; sorted again, paid once', () => {
