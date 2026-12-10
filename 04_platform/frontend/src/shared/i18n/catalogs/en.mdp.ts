@@ -1030,7 +1030,7 @@ export const enMdp = {
   'mdp.cutOffsGuide.whatTitle': 'By when the bags for a stop leave',
   'mdp.cutOffsGuide.whatBody': 'For each next stop, a time on each day by which its bags leave your hub, on your hub’s own clock. Drivers know when to come, and the stop knows when its bags arrive.',
   'mdp.cutOffsGuide.halfTitle': 'Before the time, and at it',
-  'mdp.cutOffsGuide.halfBody': '{min} minutes before, your hub is told in its bell and on its start screen to close that stop’s bags. At the time they go to drivers, full or not.',
+  'mdp.cutOffsGuide.halfBodyMany': '{min} minutes before, your hub is told in its bell and on its start screen to close that stop’s bags. At the time they go to drivers, full or not.',
   'mdp.cutOffsGuide.halfTry': 'Try it: move the time now with − and +.',
   'mdp.cutOffsGuide.nowLabel': 'The time now',
   'mdp.cutOffsGuide.cutLabel': 'Cut-off',

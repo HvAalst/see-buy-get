@@ -985,7 +985,7 @@ export const words: Record<string, string> = {
   "mdp.cutOffsGuide.whatTitle": "Wanneer de zakken voor een stop vertrekken",
   "mdp.cutOffsGuide.whatBody": "Per volgende stop een tijdstip op elke dag waarop de zakken je hub verlaten, op de eigen klok van je hub. Chauffeurs weten wanneer ze moeten komen, en de stop weet wanneer zijn zakken aankomen.",
   "mdp.cutOffsGuide.halfTitle": "Voor het tijdstip, en erop",
-  "mdp.cutOffsGuide.halfBody": "{min} minuten ervoor hoort je hub via de bel en op het startscherm dat de zakken voor die stop dicht moeten. Op het tijdstip gaan ze naar chauffeurs, vol of niet.",
+  "mdp.cutOffsGuide.halfBodyMany": "{min} minuten ervoor hoort je hub via de bel en op het startscherm dat de zakken voor die stop dicht moeten. Op het tijdstip gaan ze naar chauffeurs, vol of niet.",
   "mdp.cutOffsGuide.halfTry": "Probeer het: verzet de tijd met − en +.",
   "mdp.cutOffsGuide.nowLabel": "De tijd nu",
   "mdp.cutOffsGuide.cutLabel": "Sluitingstijd",

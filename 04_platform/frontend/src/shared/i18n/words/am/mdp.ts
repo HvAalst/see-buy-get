@@ -985,7 +985,7 @@ export const words: Record<string, string> = {
   "mdp.cutOffsGuide.whatTitle": "የማቆሚያ ከረጢቶች የሚወጡበት ሰዓት",
   "mdp.cutOffsGuide.whatBody": "ለእያንዳንዱ ቀጣይ ማቆሚያ፣ ከረጢቶቹ ከማዕከልዎ በየቀኑ የሚወጡበት ሰዓት፣ በማዕከልዎ የራሱ ሰዓት። አሽከርካሪዎች መቼ እንደሚመጡ፣ ማቆሚያውም ከረጢቶቹ መቼ እንደሚደርሱ ያውቃሉ።",
   "mdp.cutOffsGuide.halfTitle": "ከሰዓቱ በፊት፣ እና በሰዓቱ",
-  "mdp.cutOffsGuide.halfBody": "ከ{min} ደቂቃ በፊት ማዕከልዎ በደወሉና በመጀመሪያ ገጹ ላይ የዚያን ማቆሚያ ከረጢቶች እንዲዘጋ ይነገረዋል። በሰዓቱ ሞሉም አልሞሉም ወደ አሽከርካሪዎች ይሄዳሉ።",
+  "mdp.cutOffsGuide.halfBodyMany": "ከ{min} ደቂቃ በፊት ማዕከልዎ በደወሉና በመጀመሪያ ገጹ ላይ የዚያን ማቆሚያ ከረጢቶች እንዲዘጋ ይነገረዋል። በሰዓቱ ሞሉም አልሞሉም ወደ አሽከርካሪዎች ይሄዳሉ።",
   "mdp.cutOffsGuide.halfTry": "ይሞክሩት፦ የአሁኑን ሰዓት በ − እና + ያንቀሳቅሱ።",
   "mdp.cutOffsGuide.nowLabel": "የአሁኑ ሰዓት",
   "mdp.cutOffsGuide.cutLabel": "የመዝጊያ ሰዓት",

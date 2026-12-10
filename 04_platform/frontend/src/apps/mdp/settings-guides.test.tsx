@@ -140,7 +140,7 @@ describe('cut-off times: learn more', () => {
     await tap(withText(host, 'button', t('mdp.cutOffsGuide.learnMore')));
     expect(said()).toContain(stepSaid(1, 4));
     await next();
-    expect(said()).toContain(t('mdp.cutOffsGuide.halfBody', { min: CUT_OFF_TELL_MIN }));
+    expect(said()).toContain(t('mdp.cutOffsGuide.halfBodyMany', { min: CUT_OFF_TELL_MIN }));
     expect(CUT_OFF_TELL_MIN).toBe(30);
     // 15:00, a 16:00 cut-off: filling. Ten minutes a tap.
     const result = () => document.body.querySelector('.learn__result')?.textContent;

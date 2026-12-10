@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
-import { useT } from '../../../shared/i18n';
+import { readerLocale, useT } from '../../../shared/i18n';
 import { columnLetter, SHELF_COLORS, slotName } from '../../../shared/shelfSlot';
 import { Button, Note } from '../../../shared/ui';
 import { COUNTER_COLS, COUNTER_ROWS, counterPlaces, CUT_OFF_TELL_MIN, cutOffMoment, zoneHubFor, type ZoneHub } from '../hubRules';
@@ -198,7 +198,7 @@ export function CutOffsGuideSheet({ canSet, note, zoneName, required, onClose, o
       drawing: <DrawnClocks now={now} cutOff={EXAMPLE_CUT_OFF_MIN} />,
       body: (
         <>
-          <p class="t-body">{t('mdp.cutOffsGuide.halfBody', { min: CUT_OFF_TELL_MIN })}</p>
+          <p class="t-body">{t('mdp.cutOffsGuide.halfBodyMany', { min: CUT_OFF_TELL_MIN })}</p>
           <p class="hint">{t('mdp.cutOffsGuide.halfTry')}</p>
           <LearnStepper
             label={nowLabel}
@@ -380,7 +380,7 @@ function DrawnChoice({ hubs, chosen }: { hubs: ZoneHub[]; chosen?: string }) {
         {hubs.map((h) => (
           <span key={h.id} class={h.id === chosen ? 'guide__hub guide__hub--chosen' : 'guide__hub'}>
             <b>{t('mdp.zonesGuide.sampleHub', { letter: h.id })}</b>
-            <span class="guide__small">{t('mdp.zones.km', { km: h.km.toLocaleString() })}</span>
+            <span class="guide__small">{t('mdp.zones.km', { km: h.km.toLocaleString(readerLocale()) })}</span>
             <span class="guide__small">{t('mdp.zonesGuide.fee', { fee: h.fee })}</span>
             <span class="guide__small">{h.room ? t('mdp.zonesGuide.hasRoom') : t('mdp.zonesGuide.noRoom')}</span>
             {h.id === chosen ? <span class="guide__small">✓ {t('mdp.zonesGuide.chosen')}</span> : null}

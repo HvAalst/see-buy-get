@@ -985,7 +985,7 @@ export const words: Record<string, string> = {
   "mdp.cutOffsGuide.whatTitle": "Saa ambayo mifuko ya kituo huondoka",
   "mdp.cutOffsGuide.whatBody": "Kwa kila kituo kinachofuata, saa ya kila siku ambayo mifuko yake huondoka kituoni kwako, kwa saa ya kituo chako. Madereva wanajua waje lini, na kituo kinajua mifuko yake itafika lini.",
   "mdp.cutOffsGuide.halfTitle": "Kabla ya saa hiyo, na saa hiyo",
-  "mdp.cutOffsGuide.halfBody": "Dakika {min} kabla, kituo chako kinaambiwa kwenye kengele na kwenye skrini ya mwanzo kifunge mifuko ya kituo hicho. Saa hiyo inaenda kwa madereva, imejaa au la.",
+  "mdp.cutOffsGuide.halfBodyMany": "Dakika {min} kabla, kituo chako kinaambiwa kwenye kengele na kwenye skrini ya mwanzo kifunge mifuko ya kituo hicho. Saa hiyo inaenda kwa madereva, imejaa au la.",
   "mdp.cutOffsGuide.halfTry": "Jaribu: sogeza saa ya sasa kwa − na +.",
   "mdp.cutOffsGuide.nowLabel": "Saa ya sasa",
   "mdp.cutOffsGuide.cutLabel": "Muda wa mwisho",
