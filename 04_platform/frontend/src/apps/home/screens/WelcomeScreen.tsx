@@ -21,6 +21,8 @@ const IMG = '/img/landing/';
  *  - A RETURNING VISITOR sees their own apps first (whatever this device last signed in to).
  *  - The promise in one line, the price first, tracking as a plain form that works before any script has run — and
  *    beside it a parcel's LABEL: its tracking key public, the receiver's code on a tear-off that is never on the parcel.
+ *  - 2026-12-09 — under the tracking field, every way in as a large tile, in the first screen of a phone: send, track,
+ *    find a clearing agent, check a document, earn, business (the owner: "these links are far down on a mobile version").
  *  - Where it is live, and the network's own figures, ONLY from the server (`/network/pulse`) — never typed. Nothing
  *    shows while there is nothing to show (the user: "the homepage can only reveal the reality as it is").
  *  - The steps a tracking key shows, exactly the parcel's own (Booked → At the shop → On the bus → At the hub → On
@@ -51,6 +53,15 @@ export function WelcomeScreen({ actions }: WelcomeScreenProps) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return; // a new tab is the visitor's choice
     e.preventDefault();
     go();
+  };
+
+  /** The tracking field, brought into view and given the focus: the phone's keyboard opens on it. */
+  const focusTrack = () => {
+    const field = document.getElementById('land-track') as HTMLInputElement | null;
+    if (!field) return;
+    const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    field.scrollIntoView?.({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+    field.focus({ preventScroll: true });
   };
 
   const live = pulse ? countryList(pulse.countries) : [];
@@ -90,24 +101,49 @@ export function WelcomeScreen({ actions }: WelcomeScreenProps) {
               <Marked text={t('front.title')} />
             </h1>
             <p class="fr__lede">{t('front.lede')}</p>
-            <div class="fr__acts">
-              <a class="pbtn pbtn--primary" href="/send/">
-                {t('front.seePrice')}
-              </a>
-              <a class="pbtn" href="#earn">
-                {t('front.iRun')}
-              </a>
-            </div>
             {/* A plain GET form: it works before the script has run, and on a phone that never runs it. */}
             <form class="fr__track" id="track" action="/send/" method="get">
               <label for="land-track">{t('front.trackLabel')}</label>
               <div class="fr__trackrow">
-                <input id="land-track" name="track" autocomplete="off" autocapitalize="characters" spellcheck={false} placeholder="PUD-7F3A9C21B4" required />
+                <input id="land-track" name="track" autocomplete="off" autocapitalize="characters" spellcheck={false} inputMode="text" enterKeyHint="go" placeholder="PUD-7F3A9C21B4" required />
                 <button type="submit" class="pbtn">
                   {t('front.trackGo')}
                 </button>
               </div>
             </form>
+            {/*
+             * 2026-12-09 — WHERE TO START, IN THE FIRST SCREEN OF A PHONE (the owner: "these links are far down on a mobile
+             * version and the native feel has to be improved for mobile homepage as a whole"). The finder and the document
+             * check sat in the freight section, screens below. Now every way in is a large tile under the tracking field:
+             * two to a row on a phone, three on a wider screen. Each is a real address, so it works before the script has
+             * run (and on a phone that never runs it); a tap in the app stays in the app. The freight section keeps its own.
+             */}
+            <nav class="fr__tiles" aria-label={t('front.tiles.label')}>
+              <a class="fr__tile fr__tile--main" href="/send/">
+                <Icon name="parcel" size={26} />
+                <span>{t('front.tile.send')}</span>
+              </a>
+              <a class="fr__tile" href="#track" onClick={inApp(focusTrack)}>
+                <Icon name="search" size={26} />
+                <span>{t('front.tile.track')}</span>
+              </a>
+              <a class="fr__tile" href="/?go=agents" onClick={inApp(() => actions.go('agents'))}>
+                <Icon name="ship" size={26} />
+                <span>{t('front.tile.agents')}</span>
+              </a>
+              <a class="fr__tile" href="/?go=verify" onClick={inApp(() => actions.go('verify'))}>
+                <Icon name="check" size={26} />
+                <span>{t('front.tile.verify')}</span>
+              </a>
+              <a class="fr__tile" href="#earn">
+                <Icon name="wallet" size={26} />
+                <span>{t('front.tile.earn')}</span>
+              </a>
+              <a class="fr__tile" href="/business/">
+                <Icon name="truck" size={26} />
+                <span>{t('front.tile.business')}</span>
+              </a>
+            </nav>
           </div>
           <ExampleLabel />
         </div>

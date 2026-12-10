@@ -981,7 +981,12 @@ export function formatDuration(minutes: number, t: Translate): string {
  * it can be shared, bookmarked, opened in a new tab and followed by a search engine; the app reads it once and
  * takes the visitor to the screen it names.
  */
-export type DeepLink = { join: RoleSpec['id']; near?: { lat: number; lng: number }; place?: string; invite?: string } | { go: 'market' | 'agents' | 'verify' | 'signin' | 'roles' | 'zones' } | null;
+export type DeepLink = { join: RoleSpec['id']; near?: { lat: number; lng: number }; place?: string; invite?: string } | { go: 'market' | 'agents' | 'verify' | 'signin' | 'roles' | 'zones'; country?: string } | null;
+
+/** 2026-12-09 — the countries a list of clearing agents is registered in, each once: listed first in the finder's country sheet. */
+export function countriesOf(agents: ReadonlyArray<{ country?: string }>): string[] {
+  return [...new Set(agents.map((a) => (a.country ?? '').toUpperCase()).filter((c) => /^[A-Z]{2}$/.test(c)))];
+}
 
 export function readDeepLink(search: string): DeepLink {
   const q = new URLSearchParams(search);
@@ -998,7 +1003,10 @@ export function readDeepLink(search: string): DeepLink {
     return { join: join as RoleSpec['id'], ...(Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { near: { lat, lng } } : {}), ...(place ? { place } : {}), ...(/^[A-Z0-9]{6,16}$/.test(invite) ? { invite } : {}) };
   }
   const go = q.get('go');
-  if (go === 'market' || go === 'agents' || go === 'verify' || go === 'signin' || go === 'roles' || go === 'zones') return { go };
+  // 2026-12-09 — the finder opened on a country (`/?go=agents&country=KE`): two letters only, as it came in a link anybody could change.
+  const country = (q.get('country') ?? '').trim().toUpperCase();
+  if (go === 'agents') return { go, ...(/^[A-Z]{2}$/.test(country) ? { country } : {}) };
+  if (go === 'market' || go === 'verify' || go === 'signin' || go === 'roles' || go === 'zones') return { go };
   return null;
 }
 

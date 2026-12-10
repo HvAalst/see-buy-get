@@ -61,6 +61,31 @@ describe('the front page', () => {
     expect(page()).toMatch(/<form (?=[^>]*class="fr__track")(?=[^>]*id="track")(?=[^>]*action="\/send\/")(?=[^>]*method="get")[^>]*>[\s\S]*name="track"/);
   });
 
+  it('puts every way in as a large tile in the first screen, each a real address that works with no script', () => {
+    // 2026-12-09 — the owner: "these links are far down on a mobile version". As the page is built: no script has run.
+    const html = page();
+    const tiles = (html.match(/<nav [^>]*class="fr__tiles"[^>]*>([\s\S]*?)<\/nav>/) ?? ['', ''])[1];
+    const hrefs = [...tiles.matchAll(/<a [^>]*href="([^"]+)"[^>]*>[\s\S]*?<span>([^<]+)<\/span>/g)].map((m) => [m[1], m[2]]);
+    expect(hrefs).toEqual([
+      ['/send/', t('front.tile.send')],
+      ['#track', t('front.tile.track')],
+      ['/?go=agents', t('front.tile.agents')],
+      ['/?go=verify', t('front.tile.verify')],
+      ['#earn', t('front.tile.earn')],
+      ['/business/', t('front.tile.business')],
+    ]);
+    // Under the tracking field, before the steps, the sign and the freight — which keeps its own links too.
+    const at = (s: string) => html.indexOf(s);
+    expect(at('id="land-track"')).toBeLessThan(at('class="fr__tiles"'));
+    expect(at('class="fr__tiles"')).toBeLessThan(at('id="fr-ladder"'));
+    expect(at('class="fr__tiles"')).toBeLessThan(at('id="earn"'));
+    // The freight section alone — the foot names some of the same pages, and must not stand in for it.
+    const freight = html.slice(at('id="freight"'), html.indexOf('</section>', at('id="freight"')));
+    for (const href of ['/business/', '/?go=verify', '/?go=agents']) expect(freight).toContain(`href="${href}"`);
+    // The tracking field asks the phone for a "go" key and plain text.
+    expect(html).toMatch(/<input (?=[^>]*id="land-track")(?=[^>]*enterkeyhint="go")(?=[^>]*inputmode="text")[^>]*>/i);
+  });
+
   it('draws the marked phrase in orange without cutting it out of its sentence', () => {
     expect(renderToString(<Marked text="No address. Just a shop, *a code*, and a price." />)).toBe('No address. Just a shop, <em>a code</em>, and a price.');
     expect(enFront['front.title'].match(/\*/g)).toHaveLength(2);

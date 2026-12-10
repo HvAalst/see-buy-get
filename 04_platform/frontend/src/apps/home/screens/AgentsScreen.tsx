@@ -1,7 +1,8 @@
-import { useState } from 'preact/hooks';
-import { Button, Card, Icon, Listing, Note } from '../../../shared/ui';
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { Button, Card, Choice, Icon, Listing, Note } from '../../../shared/ui';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { CLEARANCE_SPECIALISMS } from '../api';
+import { countryChoices, countryNamer } from '../countryChoices';
 import type { HomeActions, HomeState } from '../useHomeApp';
 
 /**
@@ -26,119 +27,136 @@ import type { HomeActions, HomeState } from '../useHomeApp';
  * THIRD, AN EMPTY RECORD IS NOT A BAD RECORD, and the row says which it is. We count only consignments
  * that came through this network, and most of an agent's business never did. Letting silence read as
  * incompetence would be advertising our own coverage as somebody else's quality.
+ *
+ * 2026-12-09 — ON A PHONE (the owner: "the layout has a problem and the dropdown selector should open in a slide down
+ * sheet. Also the Country should open a selector and not depend on writing"). The screen had no screen frame: its cards
+ * sat flush under the top bar and against each other, the fields touched, and the results were a bulleted list indented
+ * under its markers. Now it stands in the frame every screen uses; what needs clearing and the country are each a button
+ * that opens the app's own sheet (the country in the reader's language, searchable, never typed); the results follow
+ * each choice as it is made; and every agent is a card of its own.
  */
 export function AgentsScreen({ state, actions }: { state: HomeState; actions: HomeActions }) {
   const t = useT();
-  const [specialism, setSpecialism] = useState(state.agentQuery.specialism);
-  const [place, setPlace] = useState(state.agentQuery.place);
-  const [country, setCountry] = useState(state.agentQuery.country);
+  const locale = readerLocale();
+  const q = state.agentQuery;
+  const [place, setPlace] = useState(q.place);
 
-  const search = () => void actions.findAgentsBy({ specialism, place, country });
+  // Opened, it answers at once — every agent, or the country it was opened on — and learns where agents are registered.
+  useEffect(() => {
+    if (state.agentsState === 'idle') void actions.findAgentsBy(q);
+    if (q.specialism || q.place || q.country || state.agentsState !== 'idle') void actions.loadAgentCountries();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** A choice changed: the results follow it, with whatever place is typed. */
+  const ask = (change: Partial<HomeState['agentQuery']>) => void actions.findAgentsBy({ ...q, place, ...change });
+
+  const specialisms = useMemo(
+    () => [{ value: '', label: t('home.agents.anything') }, ...CLEARANCE_SPECIALISMS.map((s) => ({ value: s, label: t(`home.agents.spec.${s}` as never) }))],
+    [t],
+  );
+  const countries = useMemo(
+    () => countryChoices(locale, state.agentCountries ?? [], { any: t('home.agents.anyCountry'), registered: t('home.agents.registeredHere') }),
+    [locale, state.agentCountries, t],
+  );
+  const countryName = useMemo(() => countryNamer(locale), [locale]);
   const rows = state.agents ?? [];
+  const loading = state.agentsState === 'loading';
 
   return (
-    <>
+    <div class="scr">
+      <h1 class="scr__title">{t('home.agents.title')}</h1>
+      <p class="scr__lede">{t('home.agents.lede')}</p>
+
       <Card>
-        <h1 class="t-screen">{t('home.agents.title')}</h1>
-        <p class="card__note">{t('home.agents.lede')}</p>
+        <div class="agents__form">
+          <div class="field">
+            <Choice id="agent-specialism" as="sheet" label={t('home.agents.whatLabel')} options={specialisms} value={q.specialism} onChange={(specialism) => ask({ specialism })} />
+          </div>
 
-        <div class="field">
-          <label class="field__label" for="agent-specialism">
-            {t('home.agents.whatLabel')}
-          </label>
-          <select id="agent-specialism" class="input" value={specialism} onChange={(e) => setSpecialism((e.target as HTMLSelectElement).value)}>
-            <option value="">{t('home.agents.anything')}</option>
-            {CLEARANCE_SPECIALISMS.map((s) => (
-              <option key={s} value={s}>
-                {t(`home.agents.spec.${s}` as never)}
-              </option>
-            ))}
-          </select>
+          <div class="field">
+            <Choice id="agent-country" as="sheet" label={t('home.agents.countryLabel')} options={countries} value={q.country} onChange={(country) => ask({ country })} />
+          </div>
+
+          {/* The place stays typed — a port or a border post is not a list we hold — and is asked with Enter or the button. */}
+          <form
+            class="field"
+            onSubmit={(e) => {
+              e.preventDefault();
+              ask({ place });
+            }}
+          >
+            <label class="field__label" for="agent-place">
+              {t('home.agents.whereLabel')}
+            </label>
+            <input id="agent-place" class="input" type="search" enterKeyHint="search" autoComplete="off" placeholder={t('home.agents.wherePh')} value={place} onInput={(e) => setPlace(e.currentTarget.value)} />
+            <p class="card__note">{t('home.agents.whereHint')}</p>
+            <Button type="submit" variant="outline" busy={loading}>
+              {t('home.agents.search')}
+            </Button>
+          </form>
         </div>
-
-        <div class="field">
-          <label class="field__label" for="agent-place">
-            {t('home.agents.whereLabel')}
-          </label>
-          <input id="agent-place" class="input" type="text" placeholder={t('home.agents.wherePh')} value={place} onInput={(e) => setPlace(e.currentTarget.value)} />
-          <p class="card__note">{t('home.agents.whereHint')}</p>
-        </div>
-
-        <div class="field">
-          <label class="field__label" for="agent-country">
-            {t('home.agents.countryLabel')}
-          </label>
-          <input id="agent-country" class="input" type="text" maxLength={2} placeholder="KE" value={country} onInput={(e) => setCountry(e.currentTarget.value)} />
-        </div>
-
-        <Button busy={state.agentsState === 'loading'} onClick={search}>
-          {t('home.agents.search')}
-        </Button>
       </Card>
 
       {state.agentsState === 'error' ? <Note tone="danger" icon="warning" title={t('home.agents.failed')} detail={state.agentsError ?? undefined} /> : null}
 
-      {state.agentsState === 'ready' ? (
-        <Card>
+      {state.agents ? (
+        <section class="agents__results" aria-busy={loading} aria-live="polite" aria-label={t('home.agents.title')}>
           {/* The ordering, said out loud. Not a footnote: a list of people is read as a ranking unless it
               says otherwise, and we are the party an importer appoints through. */}
           <p class="card__note">
-            <Icon name="info" size={16} /> {t('home.agents.basis', { n: rows.length })}
+            <Icon name="info" size={16} /> {loading ? t('common.loading') : t('home.agents.basis', { n: rows.length })}
           </p>
 
           {rows.length === 0 ? (
             <Note tone="info" icon="search" title={t('home.agents.noneTitle')} detail={t('home.agents.noneBody')} />
           ) : (
-            <Listing rows={rows} words={(a) => [a.name, a.country, a.handle, ...(a.offer?.places ?? []), ...(a.offer?.specialisms ?? []).map((s) => t(`home.agents.spec.${s}` as never))]}>
+            <Listing rows={rows} words={(a) => [a.name, a.country ? countryName(a.country) : '', a.handle, ...(a.offer?.places ?? []), ...(a.offer?.specialisms ?? []).map((s) => t(`home.agents.spec.${s}` as never))]}>
               {(shown) => (
-            <ul class="bullets">
-              {shown.map((a) => (
-                <li key={a.entityId}>
-                  <div>
-                    <b>{a.name}</b>
-                    {a.country ? <span class="card__note"> · {a.country}</span> : null}
-                  </div>
+                <ul class="agents__list">
+                  {shown.map((a) => (
+                    <li key={a.entityId} class="card agents__card">
+                      <h2 class="agents__name">{a.name}</h2>
+                      {a.country ? <p class="card__note">{countryName(a.country)}</p> : null}
 
-                  {/* WHAT THEY SAY. Marked as their words every time it is shown — this is the one thing
-                      on the page we did not derive, and a reader must never take it for a finding. */}
-                  {a.offer ? (
-                    <div class="card__note">
-                      {t('home.agents.says', { what: a.offer.specialisms.map((s) => t(`home.agents.spec.${s}` as never)).join(', ') })}
-                      {a.offer.places.length ? ` · ${a.offer.places.join(', ')}` : ''}
-                      {a.offer.words ? <div>“{a.offer.words}”</div> : null}
-                      <div>{t('home.agents.saidOn', { on: new Date(a.offer.saidAt).toLocaleDateString(readerLocale()) })}</div>
-                    </div>
-                  ) : (
-                    <div class="card__note">{t('home.agents.saysNothing')}</div>
-                  )}
+                      {/* WHAT THEY SAY. Marked as their words every time it is shown — this is the one thing
+                          on the page we did not derive, and a reader must never take it for a finding. */}
+                      {a.offer ? (
+                        <div class="agents__says">
+                          <p>{t('home.agents.says', { what: a.offer.specialisms.map((s) => t(`home.agents.spec.${s}` as never)).join(', ') })}</p>
+                          {a.offer.places.length ? <p>{a.offer.places.join(', ')}</p> : null}
+                          {a.offer.words ? <p>“{a.offer.words}”</p> : null}
+                          <p class="card__note">{t('home.agents.saidOn', { on: new Date(a.offer.saidAt).toLocaleDateString(locale) })}</p>
+                        </div>
+                      ) : (
+                        <p class="agents__says card__note">{t('home.agents.saysNothing')}</p>
+                      )}
 
-                  {/* WHAT WE HAVE SEEN, beside it. An empty record says which kind of empty it is. */}
-                  <div class="card__note">
-                    {a.appointed === 0
-                      ? t('home.agents.seenNothing')
-                      : t('home.agents.seen', { appointed: a.appointed, cleared: a.cleared })}
-                  </div>
+                      {/* WHAT WE HAVE SEEN, beside it. An empty record says which kind of empty it is. */}
+                      <p class="agents__seen">
+                        <Icon name="check" size={16} /> {a.appointed === 0 ? t('home.agents.seenNothing') : t('home.agents.seen', { appointed: a.appointed, cleared: a.cleared })}
+                      </p>
 
-                  {a.handle ? (
-                    <Button variant="link" full={false} onClick={() => void actions.openProfile(a.handle!)}>
-                      {t('home.agents.open', { handle: a.handle })}
-                    </Button>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
+                      {a.handle ? (
+                        <Button variant="link" full={false} onClick={() => void actions.openProfile(a.handle!)}>
+                          {t('home.agents.open', { handle: a.handle })}
+                        </Button>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
               )}
             </Listing>
           )}
 
           {/* Said once, under the list, because it applies to every row on it. */}
           <p class="card__note">{t('home.agents.foot')}</p>
-        </Card>
+        </section>
       ) : null}
 
       <Button variant="link" onClick={() => actions.go('welcome')}>
         {t('home.agents.back')}
       </Button>
-    </>
+    </div>
   );
 }

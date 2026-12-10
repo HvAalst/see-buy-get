@@ -125,8 +125,16 @@
   padding-block: 0.6rem;
 }
 
-.pub__nav a:hover {
+/* A hover only where a pointer hovers: on a phone a tapped link kept its hover look after the finger left it. */
+@media (hover: hover) {
+  .pub__nav a:hover {
+    color: var(--p-ink);
+  }
+}
+
+.pub__nav a:active {
   color: var(--p-ink);
+  text-decoration: underline;
 }
 
 /* Where you are: in ink, underlined in the brand's orange. */
@@ -220,8 +228,18 @@ html[data-help-theme='dark'] .pub--help .pbtn--primary {
   color: var(--p-ink) !important;
 }
 
-.pbtn--primary:hover {
-  filter: brightness(1.05);
+@media (hover: hover) {
+  .pbtn--primary:hover {
+    filter: brightness(1.05);
+  }
+}
+
+/* Pressed: the button sinks under the finger — a change of shape, not of colour alone. */
+.pbtn:active:not(:disabled),
+.pub__signin:active,
+.fr__backapp:active,
+.fr__join:active {
+  transform: translateY(1px) scale(0.98);
 }
 
 /* Not ready yet: said by the button itself, not only by the form refusing. */
@@ -373,6 +391,67 @@ html:has(.pub__top) {
   border-radius: 4px;
   min-height: 48px;
   text-transform: uppercase;
+}
+
+/*
+ * 2026-12-09 — WHERE TO START: six large tiles in the first screen of a phone (the owner: "these links are far down on a
+ * mobile version"). Two to a row on a phone, three from 600px — on a wide screen they stay in the left column of the
+ * hero, beside the label, in two rows of three. A picture and a word each, the whole tile the target (at least 48px).
+ */
+.fr__tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-top: 1.4rem;
+  max-width: 36rem;
+}
+
+@media (min-width: 600px) {
+  .fr__tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+}
+
+.fr__tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-height: 5.5rem;
+  padding: 0.8rem 0.85rem;
+  border: 2px solid var(--p-ink);
+  border-radius: 6px;
+  background: var(--p-paper);
+  color: var(--p-ink);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.fr__tile svg {
+  flex: none;
+}
+
+/* The first way in, sending, in the brand's orange with ink words on it (about 6:1) — its place first says it too. */
+.fr__tile--main {
+  background: var(--p-orange);
+  border-color: var(--p-orange);
+}
+
+/* Pressed: the tile sinks and its edge thickens under the finger — shape, not colour alone. */
+.fr__tile:active {
+  transform: translateY(1px) scale(0.98);
+  box-shadow: inset 0 0 0 2px var(--p-ink);
+}
+
+@media (hover: hover) {
+  .fr__tile:hover {
+    box-shadow: inset 0 0 0 1px var(--p-ink);
+  }
 }
 
 /* The label: printed, so in monospace; a little askew, as one is on a parcel. */
@@ -1118,8 +1197,15 @@ html:has(.pub__top) {
   align-items: center;
 }
 
-.pub__footnav a:hover {
+@media (hover: hover) {
+  .pub__footnav a:hover {
+    color: var(--p-ink);
+  }
+}
+
+.pub__footnav a:active {
   color: var(--p-ink);
+  text-decoration: underline;
 }
 
 /* 2026-11-18 — the same page in every language, each by its own name. */
@@ -1143,9 +1229,19 @@ html:has(.pub__top) {
   align-items: center;
 }
 
-.pub__langs a:hover,
 .pub__langs a[aria-current] {
   color: var(--p-ink);
+}
+
+@media (hover: hover) {
+  .pub__langs a:hover {
+    color: var(--p-ink);
+  }
+}
+
+.pub__langs a:active {
+  color: var(--p-ink);
+  text-decoration: underline;
 }
 
 .pub__langs a[aria-current] {
@@ -1261,5 +1357,74 @@ html:has(.pub__top) {
 @media (prefers-reduced-motion: reduce) {
   .pub * {
     transition: none !important;
+  }
+}
+
+/*
+ * 2026-12-09 — AS AN APP FEELS ON A PHONE (the owner: "the native feel has to be improved for mobile homepage as a
+ * whole"). No grey flash where a finger lands — every control draws its own pressed state above instead; no wait for a
+ * double tap before a tap counts; a box never smaller than 16px type, which a phone would zoom into; an anchor (#earn,
+ * #track) glides there unless the reader asked for less motion; and below 600px the page is tighter, so the first screen
+ * holds the title, the tracking field and the tiles.
+ */
+.pub a,
+.pub button,
+.pub summary,
+.pub input,
+.pub label {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.pub input,
+.pub select,
+.pub textarea {
+  font-size: max(16px, 1em);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.pub__top) {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (max-width: 600px) {
+  .pub__topin {
+    padding-block: 0.35rem;
+  }
+
+  .fr__hero {
+    padding-block: 1.25rem 2rem;
+  }
+
+  .fr__heroin {
+    gap: 2rem;
+  }
+
+  .fr__where {
+    margin-bottom: 0.8rem;
+  }
+
+  .fr__title {
+    font-size: 2rem;
+    line-height: 1.08;
+  }
+
+  .fr__lede {
+    font-size: 1.05rem;
+    margin: 0.7rem 0 0;
+  }
+
+  .fr__track {
+    margin-top: 1.1rem;
+  }
+
+  .fr__sec {
+    padding-block: 2rem;
+  }
+
+  .pub__footnav a,
+  .pub__langs a {
+    min-height: 44px;
   }
 }

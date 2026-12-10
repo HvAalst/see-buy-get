@@ -2,7 +2,7 @@ import { CodeWayChoice, OtherWays, rememberedWay, type CodeWay } from '../../../
 import { TruecallerOffer } from '../../../shared/account/Truecaller';
 import { EnergyChoice } from '../../../shared/ui/EnergyChoice';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import { Button, Card, Checklist, CodeBoxes, ErrorNote, Icon, Listing, Note, PhotoField, PlaceMap, PlaceWords, Sheet, ShopDetailSheet, PhoneField, StepList, refusalSentence } from '../../../shared/ui';
+import { Button, Card, Checklist, Choice, CodeBoxes, ErrorNote, Icon, Listing, Note, PhotoField, PlaceMap, PlaceWords, Sheet, ShopDetailSheet, PhoneField, StepList, refusalSentence } from '../../../shared/ui';
 import { AddressFields } from '../../../shared/account/AddressFields';
 import { addressFormatOf } from '../api';
 import { EmailStep } from '../../../shared/account/EmailStep';
@@ -240,6 +240,33 @@ function CodeStep({ state, actions }: JoinScreenProps) {
   );
 }
 
+/* ------------------------------------------------------------- the area -- */
+
+/**
+ * The areas already on the network, as chips under the area field: those that match what is typed, up to eight, one tap
+ * to use. Typing a new one stays open to anybody opening in an area nobody has named yet.
+ */
+function ZoneSuggestions({ zones, typed, onPick }: { zones: string[]; typed: string; onPick: (zone: string) => void }) {
+  const t = useT();
+  const q = typed.trim().toLowerCase();
+  const shown = zones.filter((z) => z !== typed && (!q || z.toLowerCase().includes(q))).slice(0, 8);
+  if (!shown.length) return null;
+  return (
+    <>
+      <p class="card__note" id="join-zones-label">
+        {t('home.join.where.zoneSuggest')}
+      </p>
+      <div class="chips" role="group" aria-labelledby="join-zones-label">
+        {shown.map((z) => (
+          <button key={z} type="button" class="chip chip--tap" onClick={() => onPick(z)}>
+            {z}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
 /* ---------------------------------------------------------------- country -- */
 
 /**
@@ -266,18 +293,19 @@ function CountryField({ id, state, actions }: JoinScreenProps & { id: string }) 
   const chosenCountry = countries.find((c) => c.country === form.country);
   return (
     <div class="field" style="margin-top:12px">
-      <label class="field__label" for={id}>
-        {t('home.join.country.label')}
-      </label>
-      <select id={id} class="input" value={form.country} onChange={(e) => actions.setForm({ country: e.currentTarget.value, zone: '' })}>
-        <option value="">{t('home.join.country.choose')}</option>
-        {countries.map((c) => (
-          <option key={c.country} value={c.country}>
-            {c.name} ({c.country})
-            {c.joinable === false ? ` · ${t('home.join.country.notHere')}` : c.testing ? ` · ${t('home.join.country.testingTag')}` : c.coming ? ` · ${t('home.join.country.comingTag')}` : c.settles === false ? ` · ${t('home.join.country.noMoney')}` : ''}
-          </option>
-        ))}
-      </select>
+      {/* 2026-12-09 — the app's own sheet, never the phone's list (the owner: "the dropdown selector should open in a slide down sheet"). */}
+      <Choice
+        id={id}
+        as="sheet"
+        label={t('home.join.country.label')}
+        placeholder={t('home.join.country.choose')}
+        value={form.country}
+        onChange={(country) => actions.setForm({ country, zone: '' })}
+        options={countries.map((c) => {
+          const tag = c.joinable === false ? t('home.join.country.notHere') : c.testing ? t('home.join.country.testingTag') : c.coming ? t('home.join.country.comingTag') : c.settles === false ? t('home.join.country.noMoney') : '';
+          return { value: c.country, label: c.name, detail: tag ? `${c.country} · ${tag}` : c.country };
+        })}
+      />
       {/*
        * A COUNTRY WE MATCH IN BUT DO NOT STAND IN.
        *
@@ -790,17 +818,15 @@ function AboutStep({ state, actions }: JoinScreenProps) {
         <Card title={t('home.join.shop.title')}>
           <p class="card__note">{t('home.join.shop.lede')}</p>
           <div class="field" style="margin-top:12px">
-            <label class="field__label" for="shop-android">
-              {t('home.join.shop.android')}
-            </label>
-            <select id="shop-android" class="input" value={f.androidVersion} onChange={(e) => actions.setForm({ androidVersion: e.currentTarget.value })}>
-              <option value="">{t('home.join.shop.androidChoose')}</option>
-              {ANDROID_CHOICES.map((v) => (
-                <option key={v} value={v}>
-                  {v === 'older' ? t('home.join.shop.androidOlder') : v === 'none' ? t('home.join.shop.androidNone') : t('home.join.shop.androidVersion', { version: v })}
-                </option>
-              ))}
-            </select>
+            <Choice
+              id="shop-android"
+              as="sheet"
+              label={t('home.join.shop.android')}
+              placeholder={t('home.join.shop.androidChoose')}
+              value={f.androidVersion}
+              onChange={(androidVersion) => actions.setForm({ androidVersion })}
+              options={ANDROID_CHOICES.map((v) => ({ value: v, label: v === 'older' ? t('home.join.shop.androidOlder') : v === 'none' ? t('home.join.shop.androidNone') : t('home.join.shop.androidVersion', { version: v }) }))}
+            />
             <p class="card__note">{t('home.join.shop.androidHint')}</p>
           </div>
           <div class="field" style="margin-top:12px">
@@ -1137,9 +1163,10 @@ function WhereStep({ state, actions }: JoinScreenProps) {
             <input id="depot" class="input" value={f.landmark} onInput={(e) => actions.setForm({ landmark: e.currentTarget.value })} placeholder={t('home.fleet.where.depotPh')} />
           </div>
         ) : null}
-        {/* Type-or-pick: existing network zones are SUGGESTIONS (datalist), but a shop opening in a brand-new
+        {/* Type-or-pick: existing network zones are SUGGESTIONS, but a shop opening in a brand-new
             area must be able to type it — a plain dropdown of existing zones would trap them (they cannot add
-            an area that isn't already on the map). */}
+            an area that isn't already on the map). 2026-12-09 — the suggestions are chips under the field, tapped
+            where they stand, never the phone's own popup list (the owner: no dropdown on the front door). */}
         {role.kind !== 'fleet' ? (
         <div class="field" style="margin-top:12px">
           <label class="field__label" for="join-zone">
@@ -1148,7 +1175,6 @@ function WhereStep({ state, actions }: JoinScreenProps) {
           <input
             id="join-zone"
             class="input"
-            list="join-zones"
             value={f.zone}
             onInput={(e) => actions.setForm({ zone: e.currentTarget.value })}
             placeholder={role.kind === 'driver' ? t('home.join.where.zonePhDriver') : 'Z-A'}
@@ -1156,13 +1182,7 @@ function WhereStep({ state, actions }: JoinScreenProps) {
           />
         </div>
         ) : null}
-        {zones.length && role.kind !== 'fleet' ? (
-          <datalist id="join-zones">
-            {zones.map((z) => (
-              <option key={z} value={z} />
-            ))}
-          </datalist>
-        ) : null}
+        {role.kind !== 'fleet' ? <ZoneSuggestions zones={zones} typed={f.zone} onPick={(zone) => actions.setForm({ zone })} /> : null}
         {role.kind !== 'fleet' ? <p class="card__note">{t(role.kind === 'driver' ? 'home.join.where.zoneHintDriver' : addressCountry(f.addressFormat) && (role.id === 'pudo' || role.id === 'mdp') ? 'home.join.where.areaOptional' : 'home.join.where.areaHint')}</p> : null}
         {/* 2026-11-03 — the owner: "A country like the Netherlands should be checked at first step … It would trigger the address
             field besides the map": the address in the country's own parts, asked where the country writes them with a postcode. */}

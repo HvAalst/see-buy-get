@@ -393,3 +393,69 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+/* ------------------------------------------------- find a clearing agent -- */
+
+/* 2026-12-09 — the finder on a phone: its three questions spaced as one form, and every agent a card of its own. */
+.agents__form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.agents__results {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.agents__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.agents__card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.agents__name {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--navy);
+  overflow-wrap: anywhere;
+}
+
+.agents__says {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--tx);
+  overflow-wrap: anywhere;
+}
+
+/* What we have seen, set apart from what they say by a rule and a tick — never by a colour alone. */
+.agents__seen {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--bd-soft);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--navy);
+}
+
+.agents__seen svg {
+  flex: none;
+  margin-top: 2px;
+}

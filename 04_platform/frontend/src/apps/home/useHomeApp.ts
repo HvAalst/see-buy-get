@@ -38,7 +38,7 @@ import { infoPageOf, type InfoPage } from './pages';
 import { directoryPageOf, type DirectoryPage } from './directory';
 import { readLinkKey } from '../../shared/archive/documentLink';
 import { readReportKey } from '../../shared/damage/damageReport';
-import { carriedForm, carriedStep, driverSendsPapers, EMPTY_JOIN, fleetSignupBody, nextStep, readDeepLink, normalizePhone, onlyJoinable, prevStep, roleById, signupBody, stepBlocker, type JoinForm, type JoinStep, type RoleSpec } from './logic';
+import { carriedForm, carriedStep, countriesOf, driverSendsPapers, EMPTY_JOIN, fleetSignupBody, nextStep, readDeepLink, normalizePhone, onlyJoinable, prevStep, roleById, signupBody, stepBlocker, type JoinForm, type JoinStep, type RoleSpec } from './logic';
 import { saveShopDeviceKey } from '../../shared/account/shopDevice';
 import { isPinReset } from '../../shared/account/recovery';
 import { captureInvite } from '../../shared/invite';
@@ -89,6 +89,8 @@ export interface HomeState {
   agentsState: 'idle' | 'loading' | 'ready' | 'error';
   agentsError: string | null;
   agentQuery: { specialism: string; place: string; country: string };
+  /** 2026-12-09 — the countries agents are registered in, listed first in the finder's country sheet. Null until read. */
+  agentCountries: string[] | null;
   profileState: 'idle' | 'loading' | 'ready' | 'error';
   profileError: string | null;
   reputation: StoreReputation | null;
@@ -153,6 +155,7 @@ const INITIAL: HomeState = {
   agentsState: 'idle',
   agentsError: null,
   agentQuery: { specialism: '', place: '', country: '' },
+  agentCountries: null,
   role: null,
   step: 'phone',
   form: { ...EMPTY_JOIN },
@@ -309,6 +312,7 @@ export function useHomeApp() {
    * carrying what the agent SAYS beside what we have actually seen — so a claim with nothing behind it
    * and a claim with forty consignments behind it are visibly different things.
    */
+  const agentAsk = useRef(0);
   const findAgentsBy = useCallback(async (q: { specialism?: string; place?: string; country?: string }) => {
     setState((s) => ({
       ...s,
@@ -317,12 +321,28 @@ export function useHomeApp() {
       agentsError: null,
       agentQuery: { specialism: q.specialism ?? '', place: q.place ?? '', country: q.country ?? '' },
     }));
+    const asked = agentAsk.current + 1;
+    agentAsk.current = asked;
     const r = await findAgents(q);
+    // 2026-12-09 — the results follow each choice as it is made, so an older answer arriving late never overwrites a newer one.
+    if (asked !== agentAsk.current) return;
     if (r.error) {
       setState((s) => ({ ...s, agentsState: 'error', agentsError: refusalSentence(r.error) }));
       return;
     }
-    setState((s) => ({ ...s, agents: r.data.items, agentsBasis: r.data.basis, agentsState: 'ready', agentsError: null }));
+    const everyone = !q.specialism && !q.place?.trim() && !q.country?.trim();
+    setState((s) => ({ ...s, agents: r.data.items, agentsBasis: r.data.basis, agentsState: 'ready', agentsError: null, ...(everyone ? { agentCountries: countriesOf(r.data.items) } : {}) }));
+  }, []);
+
+  /**
+   * 2026-12-09 — WHERE AGENTS ARE REGISTERED, for the finder's country sheet to list first. Read once, from the unfiltered
+   * finder (an unfiltered search fills it on its own); a failed read leaves every country in one alphabetical list.
+   */
+  const loadAgentCountries = useCallback(async () => {
+    if (stateRef.current.agentCountries) return;
+    const r = await findAgents({});
+    if (r.error) return;
+    setState((s) => ({ ...s, agentCountries: countriesOf(r.data.items) }));
   }, []);
 
   /**
@@ -477,6 +497,7 @@ export function useHomeApp() {
       url.searchParams.delete('near');
       url.searchParams.delete('place');
       url.searchParams.delete('row');
+      if ('go' in link && link.go === 'agents') url.searchParams.delete('country');
       history.replaceState(null, '', url.toString());
     } catch {
       /* a browser that refuses the rewrite still lands on the right screen */
@@ -485,6 +506,10 @@ export function useHomeApp() {
       startJoin(link.join);
       // 2026-11-12 — the place a hub is wanted, from an invitation: its pin, and its town as the area (the joiner can change both).
       if (link.near || link.place || link.invite) setState((s) => ({ ...s, form: { ...s.form, ...(link.near ? { location: link.near } : {}), ...(link.place ? { zone: link.place } : {}), ...(link.invite ? { inviteCode: link.invite } : {}) } }));
+    } else if (link.go === 'agents' && link.country) {
+      // 2026-12-09 — opened on a country: the finder starts there (one tap on "Any country" widens it).
+      const country = link.country;
+      setState((s) => ({ ...s, screen: 'agents', error: null, agentQuery: { ...s.agentQuery, country } }));
     } else go(link.go);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -892,7 +917,7 @@ export function useHomeApp() {
 
   return {
     state,
-    actions: { go, openStore, openProfile, findAgentsBy, startJoin, setForm, back, revisit, sendCode, phoneConfirmed, confirmCode, advance, submit, restart, loadPoints, loadTruckSubtypes, setMarketQuery, lookUpMarket, setMarketReach, setMarketView, loadSeries, choosePin, uploadFleetPaper, sendDriverPapers, uploadShopPaper, sendShopPapers, signUpAnother, resendPapers, submitFleet },
+    actions: { go, openStore, openProfile, findAgentsBy, loadAgentCountries, startJoin, setForm, back, revisit, sendCode, phoneConfirmed, confirmCode, advance, submit, restart, loadPoints, loadTruckSubtypes, setMarketQuery, lookUpMarket, setMarketReach, setMarketView, loadSeries, choosePin, uploadFleetPaper, sendDriverPapers, uploadShopPaper, sendShopPapers, signUpAnother, resendPapers, submitFleet },
   };
 }
 

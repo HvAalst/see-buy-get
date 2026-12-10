@@ -21,10 +21,15 @@ export const enFront = {
   'front.notHere': 'Not here yet?',
   'front.title': 'No address. Just a shop, *a code*, and a price you saw first.',
   'front.lede': 'Drop it at a SeeBuyGet shop near you. The receiver collects it at a shop near them, with a code. You pay at the counter, the price you saw first.',
-  'front.seePrice': 'See the price',
-  'front.iRun': 'Sign me up',
   'front.trackLabel': 'Tracking key, from your receipt or the Send app',
   'front.trackGo': 'Track',
+  'front.tiles.label': 'Where to start',
+  'front.tile.send': 'See the price and send',
+  'front.tile.track': 'Track a parcel',
+  'front.tile.agents': 'Find a clearing agent',
+  'front.tile.verify': 'Check a document',
+  'front.tile.earn': 'Earn with us',
+  'front.tile.business': 'For business',
 
   // The example label.
   'front.label.aria': 'An example SeeBuyGet parcel label',

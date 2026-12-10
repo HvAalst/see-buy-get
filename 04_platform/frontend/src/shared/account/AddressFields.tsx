@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useT, type MessageKey } from '../i18n';
 import type { Result } from '../../lib/sbg';
+import { Choice } from '../ui/Choice';
 import type { AddressField, AddressFormat, AddressParts } from './address';
 
 /** Each part's name, as the form asks it. */
@@ -73,17 +74,33 @@ export function AddressFields({ id, value, onChange, loadFormat, loadCountries, 
   return (
     <>
       <div class={cls.field}>
-        <label class={cls.label} for={`${id}-country`}>
-          {t('account.address.country')}
-        </label>
-        <select id={`${id}-country`} class={cls.input} value={value.country} onChange={(e) => onChange({ ...value, country: e.currentTarget.value })}>
-          <option value="">{t('account.address.chooseCountry')}</option>
-          {countries.map((c) => (
-            <option key={c.country} value={c.country}>
-              {c.name}
-            </option>
-          ))}
-        </select>
+        {look === 'app' ? (
+          // 2026-12-09 — on a phone the country opens the app's own sheet, searchable, never the phone's list (the owner:
+          // "the dropdown selector should open in a slide down sheet"). The console keeps its own control.
+          <Choice
+            id={`${id}-country`}
+            as="sheet"
+            label={t('account.address.country')}
+            placeholder={t('account.address.chooseCountry')}
+            value={value.country}
+            onChange={(country) => onChange({ ...value, country })}
+            options={countries.map((c) => ({ value: c.country, label: c.name }))}
+          />
+        ) : (
+          <>
+            <label class={cls.label} for={`${id}-country`}>
+              {t('account.address.country')}
+            </label>
+            <select id={`${id}-country`} class={cls.input} value={value.country} onChange={(e) => onChange({ ...value, country: e.currentTarget.value })}>
+              <option value="">{t('account.address.chooseCountry')}</option>
+              {countries.map((c) => (
+                <option key={c.country} value={c.country}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
       </div>
       {format?.fields.map(({ key, required }) => (
         <div class={cls.field} key={key}>
