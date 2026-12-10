@@ -1,6 +1,7 @@
 import type { GuideArticle } from './articles';
 import { HelpText } from './HelpText';
 import { HelpPicture } from './HelpPicture';
+import { GuideExtra } from './GuideExtra';
 import { Abbreviated } from '../ui/Abbr';
 import { Listing } from '../ui/Listing';
 
@@ -30,6 +31,8 @@ export function GuideArticles({ articles }: { articles: GuideArticle[] }) {
               <HelpText text={a.summary} renderText={words} />
             </p>
             {a.picture ? <HelpPicture kind={a.picture.kind} caption={a.picture.caption} /> : null}
+            {/* 2026-12-10 (round 17) — what the front page carried, as the public site's page shows it (GuideExtra.tsx). */}
+            <GuideExtra id={a.id} />
             {a.steps?.length ? (
               <ol class="guide__steps">
                 {a.steps.map((step) => (

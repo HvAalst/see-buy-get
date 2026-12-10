@@ -103,6 +103,7 @@ export const enFront = {
   'front.foot.zones': 'Price zones',
   'front.foot.data': 'How we treat your data',
   'front.foot.cookies': 'Cookies',
+  'front.foot.freight': 'Freight and the consignment note',
   'front.foot.line': 'SeeBuyGet — parcels through neighbourhood shops',
   'front.foot.copyright': '© {year} SeeBuyGet. All rights reserved.',
 };

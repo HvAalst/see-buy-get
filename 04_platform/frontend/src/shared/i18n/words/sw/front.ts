@@ -82,6 +82,7 @@ export const words: Record<string, string> = {
   "front.foot.zones": "Kanda za bei",
   "front.foot.data": "Jinsi tunavyoshughulikia data yako",
   "front.foot.cookies": "Vidakuzi",
+  "front.foot.freight": "Mizigo na hati ya mzigo",
   "front.foot.line": "SeeBuyGet — vifurushi kupitia maduka ya mtaani",
   "front.foot.copyright": "© {year} SeeBuyGet. Haki zote zimehifadhiwa.",
 };

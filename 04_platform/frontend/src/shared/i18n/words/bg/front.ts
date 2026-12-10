@@ -82,6 +82,7 @@ export const words: Record<string, string> = {
   "front.foot.zones": "Ценови зони",
   "front.foot.data": "Как работим с Вашите данни",
   "front.foot.cookies": "Бисквитки",
+  "front.foot.freight": "Товари и товарителницата",
   "front.foot.line": "SeeBuyGet — пратки през квартални магазини",
   "front.foot.copyright": "© {year} SeeBuyGet. Всички права запазени.",
 };

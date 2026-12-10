@@ -185,6 +185,34 @@ describe('the front page', () => {
     expect(media).toMatch(/\.pub__footgrp > summary:focus-visible \{\s*outline: 2px solid/);
   });
 
+  it('leads from the foot’s Use SeeBuyGet to freight in the help, in the columns and the phone’s row alike', () => {
+    // 2026-12-10 (round 17) — freight left the front page; on a phone the top bar's Freight is not drawn.
+    const html = page();
+    const link = new RegExp(`<a href="/help/electronic-note/#freight">${t('front.foot.freight')}</a>`, 'g');
+    const columns = (html.match(/<nav [^>]*class="pub__footnav"[^>]*>([\s\S]*?)<\/nav>/) ?? ['', ''])[1];
+    const row = html.slice(html.indexOf('class="pub__footrow"'));
+    expect(columns.match(link)).toHaveLength(1);
+    expect(row.match(link)).toHaveLength(1);
+    expect(enFront['front.foot.freight']).toBe('Freight and the consignment note');
+  });
+
+  it('names each open group over its links where a browser keeps two open — and only then', () => {
+    // Round 17: a browser that ignores name="pub-foot" can open two; each list then carries its group's name.
+    const html = page();
+    const row = html.slice(html.indexOf('class="pub__footrow"'));
+    const named = [...row.matchAll(/<div class="pub__footlinks"><span (?=[^>]*class="pub__footgh")(?=[^>]*aria-hidden="true")[^>]*>([^<]+)<\/span>/g)].map((m) => m[1]);
+    expect(named).toEqual([t('front.foot.colUse'), t('front.foot.colHelp'), t('front.foot.colData')]);
+    const css = readFileSync('src/apps/home/public.css', 'utf8');
+    const media = css.slice(css.search(/\.pub__footrow \{\s*display: none;/));
+    // Hidden as a rule; shown for a later open group by the sibling rule every browser reads…
+    expect(media).toMatch(/\.pub__footgh \{\s*display: none;/);
+    expect(media).toMatch(/\.pub__footgrp\[open\] ~ \.pub__footgrp\[open\] \.pub__footgh,\s*\.pub__footgrp\[open\] ~ \.pub__footgrp\[open\] \.pub__langs \.pub__footh \{\s*display: block;/);
+    // …and for the first by :has(), in a rule of its own: in one list with the sibling rule, a browser that cannot read
+    // :has() would drop both.
+    expect(media).toMatch(/\.pub__footgrp\[open\]:has\(~ \.pub__footgrp\[open\]\) \.pub__footgh,\s*\.pub__footgrp\[open\]:has\(~ \.pub__footgrp\[open\]\) \.pub__langs \.pub__footh \{\s*display: block;/);
+    for (const m of media.matchAll(/([^{}]+)\{/g)) if (m[1].includes(':has(')) expect(m[1], 'a :has() rule shares its list with another').not.toMatch(/\[open\] ~ \.pub__footgrp\[open\] \.pub__/);
+  });
+
   it('tracks with a plain form that works before any script has run', () => {
     // Whatever order its attributes are in: preact/compat (the sheets' portal, 2026-11-02) puts `class` last.
     expect(page()).toMatch(/<form (?=[^>]*class="fr__track")(?=[^>]*id="track")(?=[^>]*action="\/send\/")(?=[^>]*method="get")[^>]*>[\s\S]*name="track"/);

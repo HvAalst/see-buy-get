@@ -82,6 +82,7 @@ export const words: Record<string, string> = {
   "front.foot.zones": "የዋጋ ዞኖች",
   "front.foot.data": "መረጃዎን እንዴት እንደምንይዝ",
   "front.foot.cookies": "ኩኪዎች",
+  "front.foot.freight": "ጭነት እና የጭነት ሰነድ",
   "front.foot.line": "SeeBuyGet — ጥቅሎች በሰፈር ሱቆች በኩል",
   "front.foot.copyright": "© {year} SeeBuyGet። መብቱ በሕግ የተጠበቀ ነው።",
 };

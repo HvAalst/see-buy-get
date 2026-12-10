@@ -133,6 +133,8 @@ const FOOT: ReadonlyArray<{ key: string; icon: IconName; title: MessageKey; link
       ['/directory/', 'front.foot.directory'],
       ['/?go=zones', 'front.foot.zones'],
       ['/?go=verify', 'home.landing.footVerify'],
+      // 2026-12-10 (round 17) — freight left the front page for the electronic note's help page (HelpExtra.tsx).
+      ['/help/electronic-note/#freight', 'front.foot.freight'],
       ['/?go=signin', 'home.landing.footSignIn'],
     ],
   },
@@ -166,6 +168,10 @@ const FOOT: ReadonlyArray<{ key: string; icon: IconName; title: MessageKey; link
  * a search engine whether open or not. Opening one closes the one open (name="pub-foot"; a browser that does not know
  * it keeps both open). The open one is marked by a thick rule under it and its chevron turned over (public.css). Only on
  * a phone: wider, the columns above, and this row is not drawn.
+ *
+ * Round 17 — where a browser keeps two open, the links of each carry their group's name as a small heading, so the two
+ * lists are told apart (public.css shows it only then; a current browser never has two open, and looks unchanged). The
+ * heading repeats the word a screen reader already hears from the group itself, so it is hidden from it.
  */
 function FootRow({ languages }: { languages: ComponentChildren }) {
   const t = useT();
@@ -184,6 +190,9 @@ function FootRow({ languages }: { languages: ComponentChildren }) {
         <details key={g.key} class="pub__footgrp" name="pub-foot">
           {tab(g.icon, t(g.title))}
           <div class="pub__footlinks">
+            <span class="pub__footgh" aria-hidden="true">
+              {t(g.title)}
+            </span>
             {g.links.map(([href, word]) => (
               <a key={href} href={href}>
                 {t(word)}

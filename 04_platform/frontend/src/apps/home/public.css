@@ -1187,6 +1187,34 @@ html:has(.pub__top) {
   .pub__footgrp .pub__langs .pub__footh {
     display: none;
   }
+
+  /*
+   * Round 17 — TWO OPEN AT ONCE, in a browser that does not know name="pub-foot": each open group's links carry its name
+   * as a small heading, so the lists are told apart. A current browser never has two open: nothing here shows there.
+   * The later open groups by the sibling rule, which every browser reads; the first by :has(), in a rule of its own, so
+   * a browser that cannot read :has() still keeps the rule before it.
+   */
+  .pub__footgh {
+    display: none;
+    grid-column: 1 / -1;
+    margin: 0.5rem 0 0.1rem;
+    font: 700 0.78rem var(--p-body);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--p-ink);
+  }
+
+  .pub__footgrp[open] ~ .pub__footgrp[open] .pub__footgh,
+  .pub__footgrp[open] ~ .pub__footgrp[open] .pub__langs .pub__footh {
+    display: block;
+    grid-column: 1 / -1;
+  }
+
+  .pub__footgrp[open]:has(~ .pub__footgrp[open]) .pub__footgh,
+  .pub__footgrp[open]:has(~ .pub__footgrp[open]) .pub__langs .pub__footh {
+    display: block;
+    grid-column: 1 / -1;
+  }
 }
 
 /* ----------------------------------------- the pages written to be quoted -- */

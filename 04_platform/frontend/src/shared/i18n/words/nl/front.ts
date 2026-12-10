@@ -82,6 +82,7 @@ export const words: Record<string, string> = {
   "front.foot.zones": "Prijszones",
   "front.foot.data": "Hoe we met je gegevens omgaan",
   "front.foot.cookies": "Cookies",
+  "front.foot.freight": "Vracht en de vrachtbrief",
   "front.foot.line": "SeeBuyGet — pakketten via winkels in de buurt",
   "front.foot.copyright": "© {year} SeeBuyGet. Alle rechten voorbehouden.",
 };

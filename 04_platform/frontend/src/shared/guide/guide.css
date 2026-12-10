@@ -182,3 +182,138 @@
 .guide__group:first-of-type > .guide__h {
   margin-top: 8px;
 }
+
+/* 2026-12-10 (round 17) — WHAT THE FRONT PAGE CARRIED, in an app's help too (GuideExtra.tsx): the consignment note's
+   example on the electronic note's article, how it works for everyone who helps it grow on signing up's. */
+.guide__extra {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+
+.guide__extra > .guide__h {
+  margin: 4px 0 0;
+}
+
+.guide__extra > .guide__p {
+  margin: 0;
+}
+
+/* Three boxes of the note, by the number printed on the paper. */
+.guide__boxes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.guide__boxes li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+
+.guide__boxes b {
+  display: block;
+  color: var(--navy, inherit);
+}
+
+.guide__boxes span span {
+  color: var(--tx2, inherit);
+  font-size: 0.95em;
+}
+
+.guide__boxn {
+  font: 700 14px var(--font-mono, monospace);
+  color: var(--org-ink, inherit);
+}
+
+/* Part of the note, filled in: boxes ruled like the paper. */
+.guide__cmr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  border-top: 2px solid var(--tx, currentColor);
+  border-inline-start: 2px solid var(--tx, currentColor);
+  background: var(--bg);
+  color: var(--tx, inherit);
+  font-family: var(--font-mono, monospace);
+  font-size: 14px;
+}
+
+.guide__cmrbox {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-width: 0;
+  padding: 8px 10px 10px;
+  border-bottom: 2px solid var(--tx, currentColor);
+  border-inline-end: 2px solid var(--tx, currentColor);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.guide__cmrbox--wide {
+  grid-column: 1 / -1;
+}
+
+.guide__cmrn {
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--tx3, inherit);
+}
+
+.guide__cmrn b {
+  margin-inline-end: 6px;
+  font-size: 14px;
+  color: var(--tx, inherit);
+}
+
+.guide__hand {
+  font-family: var(--font, inherit);
+  font-style: italic;
+  font-size: 15px;
+}
+
+.guide__photo {
+  display: inline-block;
+  width: 40px;
+  height: 30px;
+  margin-inline-end: 8px;
+  vertical-align: middle;
+  background: var(--sand);
+  border: 1.5px solid var(--tx, currentColor);
+}
+
+/* Its ways out of the app, as the apps' buttons rank: one solid, one outlined, then a plain link. */
+.guide__ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* Where a SeeBuyGet company runs, and where SeeBuyGet only matches: the second edged in dashes, not in another colour. */
+.guide__grow {
+  display: grid;
+  gap: 8px;
+}
+
+.guide__way {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  background: var(--card, var(--bg));
+  border: 2px solid var(--tx3, currentColor);
+  border-radius: var(--r-ctl, 10px);
+}
+
+.guide__way b {
+  color: var(--navy, inherit);
+}
+
+.guide__way--match {
+  border-style: dashed;
+}
