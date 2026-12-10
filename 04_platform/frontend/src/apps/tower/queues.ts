@@ -207,6 +207,10 @@ export interface AddressChangeRow {
   addressPlace?: { lat: number; lng: number };
   addressFoundTo?: 'street' | 'town';
   pinFromAddressKm?: number;
+  /** 2026-12-10 (w6-hub round 4) — when one of us last asked it to drop its own pin since the change. */
+  pinAskedAt?: string;
+  /** 2026-12-10 (w6-hub round 4) — when it dropped its own pin since the change: nothing left to ask. */
+  pinnedAt?: string;
 }
 
 /** 2026-12-09 (w6-hub round 2) - a pin of its own and an address's place, both known: what the row's map draws, else nothing. */

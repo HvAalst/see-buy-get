@@ -142,4 +142,5 @@ export const AM_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.addressNotPlaced': 'ለ“{address}” በካርታው ላይ ምንም ቦታ አልተገኘም። መንገዱንና ከተማውን፣ ወይም በጣም ቅርብ የሆነውን ከተማ ይጻፉ፦ ማዕከሉ የራሱን ምልክት እስኪያስቀምጥ ድረስ እዚያ ይቆማል',
   'refuse.mdp.approveNeedsPin': 'ማዕከሉ ከመጽደቁ በፊት የራሱን ምልክት በካርታው ላይ ያስቀምጣል፦ አሽከርካሪዎች ወደ ትክክለኛው ቦታው ይላካሉ',
   'refuse.addressChange.nothingWaits': 'ለዚህ ቦታ የሚታይ የተቀየረ አድራሻ የለም፦ አስቀድሞ ታይቷል',
+  'refuse.addressChange.pinnedSince': 'ይህ ቦታ አድራሻው ከተቀየረ በኋላ የራሱን ምልክት አስቀምጧል፦ የሚጠየቅ ነገር የለም',
 };

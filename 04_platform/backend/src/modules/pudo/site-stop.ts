@@ -67,7 +67,8 @@ export function heldByStopMs(stop: SiteStop, waitingSince: string, now: number):
  * 2026-12-09 — or its name refused (moderation, former-names.ts): the name refused, and the one it went back to.
  */
 export class SiteStaffStep {
-  act: 'stopped' | 'workAgain' | 'heldLong' | 'nameRefused' | 'addressChanged' | 'addressSeen';
+  /** 2026-12-10 (w6-hub round 4) — or `pinAsked`: staff asked it, after its address changed, to drop its own pin (by whom; the address then). */
+  act: 'stopped' | 'workAgain' | 'heldLong' | 'nameRefused' | 'addressChanged' | 'addressSeen' | 'pinAsked';
   at: string;
   by?: string;
   /** Why staff stopped it, let it work again, or refused its name; none on a `heldLong` line. */
@@ -105,6 +106,11 @@ export interface SitePinAskedTold {
   /** The account the place signs in with: its bell. */
   did: string;
   mdpId?: string;
+  /**
+   * 2026-12-10 (w6-hub round 4) — why it is asked: its papers wait for its own pin (absent, as before), or staff asked an approved
+   * place whose address changed (`addressChanged`) — the same one-tap notice, in words that do not speak of approval.
+   */
+  why?: 'addressChanged';
 }
 
 /** What a stop, or its lift, publishes for the place to be told (NotificationDispatcher): never who. */

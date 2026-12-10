@@ -571,8 +571,10 @@ export class MdpService {
    * 2026-12-09 (w6-hub round 2) — THE HUB DROPS ITS OWN PIN (from the Hub app's settings): where it is, from now on — no longer where
    * its address placed it, which is kept beside it so staff see how far apart the two are. Its owner's word, as its name is.
    */
-  setLocation(mdpId: string, location: { lat: number; lng: number }): Mdp {
+  setLocation(mdpId: string, location: { lat: number; lng: number }, now: number = Date.now()): Mdp {
     const mdp = this.require(mdpId);
+    // 2026-12-10 (w6-hub round 4) — its own pin since its address changed: staff have nothing left to ask it for.
+    if (mdp.addressChanged) mdp.addressChanged = { ...mdp.addressChanged, pinnedAt: new Date(now).toISOString() };
     mdp.location = { lat: location.lat, lng: location.lng };
     mdp.locatedBy = 'pin';
     this.mdps.set(mdp.mdpId, mdp);
@@ -617,6 +619,22 @@ export class MdpService {
     delete mdp.addressChanged;
     this.staffSteps.note(mdpId, { act: 'addressSeen', ...(by ? { by } : {}), ...(mdp.address ? { address: mdp.address } : {}) }, now);
     this.mdps.set(mdp.mdpId, mdp);
+    return mdp;
+  }
+
+  /**
+   * 2026-12-10 (w6-hub round 4) — a member of staff asks a hub whose address changed to drop its own pin: the one-tap pin notice, in its
+   * own language; who asked, in its staff history only. Refused before anything is written when no change waits, and when the hub has
+   * dropped its own pin since the change. As a shop's (AgentService.askPin).
+   */
+  askPin(mdpId: string, by: string | undefined, now: number = Date.now()): Mdp {
+    const mdp = this.require(mdpId);
+    if (!mdp.addressChanged) throw refused('INVALID_STATE', said('refuse.addressChange.nothingWaits'));
+    if (mdp.addressChanged.pinnedAt) throw refused('INVALID_STATE', said('refuse.addressChange.pinnedSince'));
+    mdp.addressChanged = { ...mdp.addressChanged, pinAskedAt: new Date(now).toISOString() };
+    this.staffSteps.note(mdpId, { act: 'pinAsked', ...(by ? { by } : {}), ...(mdp.address ? { address: mdp.address } : {}) }, now);
+    this.mdps.set(mdp.mdpId, mdp);
+    void this.events.publish(GlosEvent.Pudo.SitePinAsked, { kind: 'hub', did: mdp.did, mdpId: mdp.mdpId, why: 'addressChanged' } satisfies SitePinAskedTold, { source: 'pudo' }).catch(() => undefined);
     return mdp;
   }
 

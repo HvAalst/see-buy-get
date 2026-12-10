@@ -2555,10 +2555,14 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
   /**
    * 2026-12-09 (w6-hub round 2) — PAPERS SENT FROM WHERE ITS ADDRESS PLACED IT: the place is told, once (one tag per place), that its
    * approval waits for its own pin, and the notice opens its pin in one tap (`?go=pin`) — the Shop app's map, the Hub app's.
+   * 2026-12-10 (w6-hub round 4) — or staff asked an approved place whose address changed (`why: 'addressChanged'`): the same notice,
+   * its body speaking of the new address, never of approval.
    */
   private tellPinAsked(p: SitePinAskedTold): void {
     const shop = p.kind === 'shop';
-    const words = noticeOf(said(shop ? 'sitePin.asked.shopTitle' : 'sitePin.asked.hubTitle'), said(shop ? 'sitePin.asked.shopBody' : 'sitePin.asked.hubBody'));
+    const moved = p.why === 'addressChanged';
+    const body = moved ? (shop ? 'sitePin.addressChanged.shopBody' : 'sitePin.addressChanged.hubBody') : shop ? 'sitePin.asked.shopBody' : 'sitePin.asked.hubBody';
+    const words = noticeOf(said(shop ? 'sitePin.asked.shopTitle' : 'sitePin.asked.hubTitle'), said(body));
     void this.tell(p.did, { kind: 'site_pin', ...words, link: '/?go=pin', tag: `site-pin:${p.did}`, data: { [shop ? 'shopDid' : 'mdpId']: shop ? p.did : (p.mdpId ?? p.did) } });
   }
 

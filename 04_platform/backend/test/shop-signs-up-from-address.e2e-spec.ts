@@ -204,18 +204,36 @@ describe('a shop that signs itself up from its typed address', () => {
     expect(await listed()).toMatchObject({ kind: 'shop', from: 'Nairobi', to: 'Nakuru', country: 'KE', locatedBy: 'pin' });
     // It keeps working: never a hold.
     expect((await http().get(own).set(shop).expect(200)).body.status).not.toBe('KYC_PENDING');
+    // 2026-12-10 (w6-hub round 4) — from its row, staff ask it to drop its own pin: the one-tap pin notice in its bell, its words
+    // speaking of the new address; staff's to ask, not the shop's.
+    await http().post(`${own}/ask-pin`).set(shop).send({}).expect(403);
+    expect((await http().post(`${own}/ask-pin`).set(staff).send({ by: 'Amina Otieno' }).expect(201)).body).toEqual({ did, asked: true });
+    await new Promise((r) => setImmediate(r));
+    const bell = (await http().get('/v1/sbg/notifications/inbox').set(shop).expect(200)).body.items as Array<{ kind: string; body?: string; link?: string }>;
+    const pinNotice = bell.find((n) => n.kind === 'site_pin' && /address changed/.test(n.body ?? ''));
+    expect(pinNotice).toMatchObject({ link: '/?go=pin' });
+    expect(pinNotice?.body).not.toMatch(/approved/);
+    expect((await listed()) as Change & { pinAskedAt?: string; pinnedAt?: string }).toMatchObject({ pinAskedAt: expect.any(String) });
+    // It drops its own pin at its new door: the row says so, and asking again is refused.
+    await http().post(`${own}/location`).set(shop).send({ lat: -0.3031, lng: 36.08 }).expect(201);
+    expect((await listed()) as Change & { pinnedAt?: string }).toMatchObject({ pinnedAt: expect.any(String) });
+    const pinnedSince = await http().post(`${own}/ask-pin`).set(staff).send({ by: 'Juma' });
+    expect([pinnedSince.body.code, pinnedSince.body.detail]).toEqual(['INVALID_STATE', expect.stringMatching(/dropped its own pin after its address changed/)]);
     // Staff's to look at, not the shop's.
     await http().post(`${own}/address-seen`).set(shop).send({}).expect(403);
     await http().post(`${own}/address-seen`).set(staff).send({ by: 'Amina Otieno' }).expect(201);
     expect(await listed()).toBeUndefined();
     const again = await http().post(`${own}/address-seen`).set(staff).send({ by: 'Juma' });
     expect(again.body.code).toBe('INVALID_STATE');
+    // Nothing waits any more: no pin to ask for either.
+    expect((await http().post(`${own}/ask-pin`).set(staff).send({ by: 'Juma' })).body.code).toBe('INVALID_STATE');
     const history = (await http().get(`${own}/staff-history`).set(staff).expect(200)).body.items as Array<{ act: string; by?: string; address?: string; previous?: string }>;
-    expect(history.slice(0, 2)).toEqual([
+    expect(history.slice(0, 3)).toEqual([
       expect.objectContaining({ act: 'addressSeen', by: 'Amina Otieno', address: 'Nakuru' }),
+      expect.objectContaining({ act: 'pinAsked', by: 'Amina Otieno', address: 'Nakuru' }),
       expect.objectContaining({ act: 'addressChanged', address: 'Nakuru', previous: 'Nairobi' }),
     ]);
-    expect(history[1].by).toBeUndefined();
+    expect(history[2].by).toBeUndefined();
   });
 
   // 2026-12-09 (w6-hub round 2) — a hub signing itself up takes the shop's address-alone path, under the same hold.
@@ -274,6 +292,12 @@ describe('a shop that signs itself up from its typed address', () => {
       // Approved: listed for its country's staff, and it keeps working.
       const change = ((await http().get('/v1/sbg/address-changes').set(staff).expect(200)).body.items as Array<{ kind: string; id: string; from?: string; to?: string }>).find((c) => c.id === mine.mdpId);
       expect(change).toMatchObject({ kind: 'hub', from: 'Moi Avenue, Nairobi', to: 'Nakuru' });
+      // 2026-12-10 (w6-hub round 4) — its pin was dropped before the change: staff may ask for it at the new door, the hub may not ask itself.
+      await http().post(`${at}/ask-pin`).set(hub).send({}).expect(403);
+      expect((await http().post(`${at}/ask-pin`).set(staff).send({ by: 'Amina Otieno' }).expect(201)).body).toEqual({ mdpId: mine.mdpId, asked: true });
+      await new Promise((r) => setImmediate(r));
+      const hubBell = (await http().get('/v1/sbg/notifications/inbox').set(hub).expect(200)).body.items as Array<{ kind: string; body?: string; link?: string }>;
+      expect(hubBell.find((n) => n.kind === 'site_pin' && /hub’s address changed/.test(n.body ?? ''))).toMatchObject({ link: '/?go=pin' });
       await http().post(`${at}/address-seen`).set(hub).send({}).expect(403);
       await http().post(`${at}/address-seen`).set(staff).send({ by: 'Amina Otieno' }).expect(201);
       expect(((await http().get('/v1/sbg/address-changes').set(staff).expect(200)).body.items as Array<{ id: string }>).some((c) => c.id === mine.mdpId)).toBe(false);

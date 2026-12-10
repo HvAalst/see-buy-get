@@ -263,7 +263,10 @@ function SiteStaffHistory({ kind, id, bagsWaiting, actions }: { kind: 'shop' | '
             : t('tower.addressChanges.historyStep.changedFirst', { address: s.address ?? '' })
           : s.act === 'addressSeen'
             ? t('tower.addressChanges.historyStep.seen', { address: s.address ?? '' })
-            : t(s.act === 'stopped' ? 'tower.fleets.historyStep.stopped' : 'tower.fleets.historyStep.workAgain');
+            : // 2026-12-10 (w6-hub round 4) — and one of us asked it to drop its own pin, at the address it gave then.
+              s.act === 'pinAsked'
+              ? t('tower.addressChanges.historyStep.pinAsked', { address: s.address ?? '' })
+              : t(s.act === 'stopped' ? 'tower.fleets.historyStep.stopped' : 'tower.fleets.historyStep.workAgain');
   return (
     <>
       <span class="twr-clear__act">

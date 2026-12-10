@@ -341,7 +341,7 @@ export interface HubStopRow {
 export interface SiteStaffStep {
   /** 2026-12-09 — `heldLong` (a hub's, w2-hub 2): the moment its stop first held a bag more than a day — the network's line, no name, no why.
    * `nameRefused`: staff refused its name (moderation): which name, and the name it has again. */
-  act: 'stopped' | 'workAgain' | 'heldLong' | 'nameRefused' | 'addressChanged' | 'addressSeen';
+  act: 'stopped' | 'workAgain' | 'heldLong' | 'nameRefused' | 'addressChanged' | 'addressSeen' | 'pinAsked';
   at: string;
   by?: string;
   reason?: string;

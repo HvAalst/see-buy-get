@@ -339,6 +339,11 @@ function pinApart(a: Agent): { pinFromAddressKm?: number; addressFoundTo?: 'stre
   return pinApartOf(locatedByOf(a) === 'pin', a);
 }
 
+/** 2026-12-10 (w6-hub round 4) — an address-change row's word on its pin since the change: when staff asked for it, when it was dropped. */
+function pinAskOf(c: { pinAskedAt?: string; pinnedAt?: string }): { pinAskedAt?: string; pinnedAt?: string } {
+  return { ...(c.pinAskedAt ? { pinAskedAt: c.pinAskedAt } : {}), ...(c.pinnedAt ? { pinnedAt: c.pinnedAt } : {}) };
+}
+
 @Controller('sbg')
 // B1 — a business sign-in reaches about forty of these routes; whether that person is still in the business, and may
 // change anything, is asked live on every one of them. Every other caller passes through untouched.
@@ -5958,6 +5963,7 @@ export class SbgController {
       ...(a.location ? { location: a.location } : {}),
       ...(a.addressPlace ? { addressPlace: a.addressPlace } : {}),
       ...pinApart(a),
+      ...pinAskOf(a.addressChanged!),
     }));
     const hubs: AddressChangeRow[] = this.mdps.addressChangesWaiting().map((m) => ({
       kind: 'hub',
@@ -5971,8 +5977,29 @@ export class SbgController {
       ...(m.location ? { location: m.location } : {}),
       ...(m.addressPlace ? { addressPlace: m.addressPlace } : {}),
       ...pinApartOf(m.locatedBy !== 'address', m),
+      ...pinAskOf(m.addressChanged!),
     }));
     return { items: [...shops, ...hubs].sort((x, y) => x.at.localeCompare(y.at)) };
+  }
+
+  /**
+   * 2026-12-10 (w6-hub round 4) — STAFF ASK A SHOP WHOSE ADDRESS CHANGED TO DROP ITS OWN PIN, from its address-change row: the shop is
+   * sent the one-tap pin notice in its own language; who asked, in its staff history. Only its country's staff (the record's country);
+   * refused when no change waits, or when the shop has dropped its own pin since the change.
+   */
+  @Roles('operator')
+  @Post('agents/:did/ask-pin')
+  askShopPin(@Param('did') did: string, @Body() dto: AddressSeenDto, @Actor() actor: IntrospectionResult): { did: string; asked: true } {
+    this.agents.askPin(did, namedStaff(actor, dto.by, said('refuse.siteStop.namedStaff')));
+    return { did, asked: true };
+  }
+
+  /** 2026-12-10 (w6-hub round 4) — staff ask a hub whose address changed to drop its own pin: as a shop's. */
+  @Roles('operator')
+  @Post('mdps/:id/ask-pin')
+  askHubPin(@Param('id') id: string, @Body() dto: AddressSeenDto, @Actor() actor: IntrospectionResult): { mdpId: string; asked: true } {
+    this.mdps.askPin(id, namedStaff(actor, dto.by, said('refuse.siteStop.namedStaff')));
+    return { mdpId: id, asked: true };
   }
 
   /** 2026-12-10 (w6-hub round 3) — staff looked at a shop's changed address: it waits no more; who, in its staff history. */

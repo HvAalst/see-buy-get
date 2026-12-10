@@ -40,4 +40,6 @@ export const AM_SITE_STOP: Record<keyof typeof EN_SITE_STOP, string> = {
   'sitePin.asked.hubTitle': 'የማዕከልዎን የራሱን ምልክት ያስቀምጡ',
   'sitePin.asked.hubBody': 'ሰነዶችዎ SeeBuyGet ጋር ናቸው። ማዕከልዎ አድራሻው ባስቀመጠው ቦታ ላይ ይቆማል፦ የራሱን ምልክት በካርታው ላይ፣ በበሩ ላይ ያስቀምጡ፣ ከዚያ ሊጸድቅ ይችላል። ካርታውን ለመክፈት እዚህ ይንኩ።',
   'refuse.breakdown.noSuchOfficeHandOver': 'ቢሮው በዚያ ሰዓት በዚህ ብልሽት ላይ ርክክብ አላደረገም',
+  'sitePin.addressChanged.shopBody': 'የሱቅዎ አድራሻ ተቀይሯል። ሾፌሮችና ደንበኞች አሁን ባለበት እንዲያገኙት የራሱን ምልክት በካርታው ላይ፣ በበሩ ላይ ያስቀምጡ። ካርታውን ለመክፈት እዚህ ይንኩ።',
+  'sitePin.addressChanged.hubBody': 'የማዕከልዎ አድራሻ ተቀይሯል። ሾፌሮች አሁን ባለበት እንዲያገኙት የራሱን ምልክት በካርታው ላይ፣ በበሩ ላይ ያስቀምጡ። ካርታውን ለመክፈት እዚህ ይንኩ።',
 };

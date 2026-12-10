@@ -20,6 +20,10 @@ export class AddressChanged {
   /** The address it gave before; absent where it gave none. */
   from?: string;
   at: string;
+  /** 2026-12-10 (w6-hub round 4) — when staff last asked it to drop its own pin, since this change; never who (its staff history). */
+  pinAskedAt?: string;
+  /** 2026-12-10 (w6-hub round 4) — when it dropped its own pin, since this change: asking again is refused. */
+  pinnedAt?: string;
 }
 
 /** A map pin. Named (not an inline literal) so it is one reusable schema in the contract. */
@@ -239,6 +243,10 @@ export class AddressChangeRow {
   addressFoundTo?: 'street' | 'town';
   /** How far its own pin is from where its new address places it, in km to one decimal. */
   pinFromAddressKm?: number;
+  /** 2026-12-10 (w6-hub round 4) — when staff last asked it to drop its own pin since the change. */
+  pinAskedAt?: string;
+  /** 2026-12-10 (w6-hub round 4) — when it dropped its own pin since the change: there is nothing to ask. */
+  pinnedAt?: string;
 }
 
 /**

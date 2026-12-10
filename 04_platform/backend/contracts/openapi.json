@@ -23704,6 +23704,74 @@
         ]
       }
     },
+    "/v1/sbg/agents/{did}/ask-pin": {
+      "post": {
+        "operationId": "Sbg.askShopPin",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddressSeenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-10 (w6-hub round 4) — STAFF ASK A SHOP WHOSE ADDRESS CHANGED TO DROP ITS OWN PIN, from its address-change row: the shop is\nsent the one-tap pin notice in its own language; who asked, in its staff history. Only its country's staff (the record's country);\nrefused when no change waits, or when the shop has dropped its own pin since the change.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/mdps/{id}/ask-pin": {
+      "post": {
+        "operationId": "Sbg.askHubPin",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddressSeenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-10 (w6-hub round 4) — staff ask a hub whose address changed to drop its own pin: as a shop's.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/agents/{did}/address-seen": {
       "post": {
         "operationId": "Sbg.shopAddressSeen",
@@ -68260,6 +68328,14 @@
           },
           "at": {
             "type": "string"
+          },
+          "pinAskedAt": {
+            "type": "string",
+            "description": "2026-12-10 (w6-hub round 4) — when staff last asked it to drop its own pin, since this change; never who (its staff history)."
+          },
+          "pinnedAt": {
+            "type": "string",
+            "description": "2026-12-10 (w6-hub round 4) — when it dropped its own pin, since this change: asking again is refused."
           }
         },
         "required": [

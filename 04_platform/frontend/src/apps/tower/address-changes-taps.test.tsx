@@ -29,9 +29,9 @@ describe('addresses changed, on Joining the network', () => {
     host.remove();
   });
 
-  const show = async (rows: AddressChangeRow[] | null, addressSeen = vi.fn(async () => undefined)) => {
+  const show = async (rows: AddressChangeRow[] | null, addressSeen = vi.fn(async () => undefined), askPin = vi.fn(async () => undefined)) => {
     const state = { addressChanges: rows, busyId: null, catalogue: null } as unknown as TowerState;
-    await act(async () => render(<AddressChangesPanel state={state} actions={{ addressSeen } as unknown as TowerActions} />, host));
+    await act(async () => render(<AddressChangesPanel state={state} actions={{ addressSeen, askPin } as unknown as TowerActions} />, host));
     return addressSeen;
   };
   const text = () => host.textContent ?? '';
@@ -66,5 +66,29 @@ describe('addresses changed, on Joining the network', () => {
     expect(addressSeen).toHaveBeenCalledWith('hub', 'mdp_ruiru');
     await tap(withText(rows[0], 'button', t('tower.addressChanges.seen')));
     expect(addressSeen).toHaveBeenLastCalledWith('shop', 'did:glos:njeri');
+  });
+
+  // 2026-12-10 (w6-hub round 4) — from its row, ask the place to drop its own pin: the one-tap pin notice, in its own language.
+  it('“Ask for a pin” is sent for that place, by its kind; the row says when it was asked', async () => {
+    const askPin = vi.fn(async () => undefined);
+    await show([ROWS[0], { ...ROWS[1], pinAskedAt: '2026-12-10T11:00:00.000Z' }], undefined, askPin);
+    const rows = [...host.querySelectorAll('tbody > tr')];
+    await tap(withText(rows[1], 'button', t('tower.addressChanges.askPin')));
+    expect(askPin).toHaveBeenCalledWith('hub', 'mdp_ruiru');
+    await tap(withText(rows[0], 'button', t('tower.addressChanges.askPin')));
+    expect(askPin).toHaveBeenLastCalledWith('shop', 'did:glos:njeri');
+    expect(rows[1].textContent).toContain(t('tower.addressChanges.pinAsked', { date: '2026-12-10' }));
+    expect(rows[0].textContent).not.toContain(t('tower.addressChanges.pinAsked', { date: '2026-12-10' }));
+  });
+
+  it('a place that dropped its own pin since the change is said so, with nothing to ask', async () => {
+    const askPin = vi.fn(async () => undefined);
+    await show([{ ...ROWS[0], pinAskedAt: '2026-12-10T11:00:00.000Z', pinnedAt: '2026-12-11T08:00:00.000Z' }], undefined, askPin);
+    const row = host.querySelector('tbody > tr')!;
+    expect(row.textContent).toContain(t('tower.addressChanges.pinnedSince', { date: '2026-12-11' }));
+    expect(row.textContent).not.toContain(t('tower.addressChanges.pinAsked', { date: '2026-12-10' }));
+    expect(withText(row, 'button', t('tower.addressChanges.askPin'))).toBeUndefined();
+    // "Looked at" stays: it is staff's to close the change.
+    expect(withText(row, 'button', t('tower.addressChanges.seen'))).toBeDefined();
   });
 });

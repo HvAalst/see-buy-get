@@ -40,4 +40,6 @@ export const SW_SITE_STOP: Record<keyof typeof EN_SITE_STOP, string> = {
   'sitePin.asked.hubTitle': 'Weka pini ya kituo chako chenyewe',
   'sitePin.asked.hubBody': 'Karatasi zako ziko kwa SeeBuyGet. Kituo chako kiko mahali anwani yake ilipokiweka: weka pini yake chenyewe kwenye ramani, mlangoni pake, na kinaweza kuidhinishwa. Gusa hapa kufungua ramani.',
   'refuse.breakdown.noSuchOfficeHandOver': 'Ofisi haikufanya makabidhiano wakati huo kwenye hitilafu hii',
+  'sitePin.addressChanged.shopBody': 'Anwani ya duka lako imebadilika. Weka pini yake lenyewe kwenye ramani, mlangoni pake, ili madereva na wateja walipate mahali lilipo sasa. Gusa hapa kufungua ramani.',
+  'sitePin.addressChanged.hubBody': 'Anwani ya kituo chako imebadilika. Weka pini yake chenyewe kwenye ramani, mlangoni pake, ili madereva wakipate mahali kilipo sasa. Gusa hapa kufungua ramani.',
 };

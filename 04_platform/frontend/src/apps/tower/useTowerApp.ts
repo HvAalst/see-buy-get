@@ -434,6 +434,8 @@ export interface TowerActions {
   decideHub(mdpId: string, approve: boolean, reason?: string): Promise<void>;
   /** 2026-12-10 (w6-hub round 3) — an approved shop's or hub's changed address, looked at: it waits no more; who, in its staff history. */
   addressSeen(kind: 'shop' | 'hub', id: string): Promise<void>;
+  /** 2026-12-10 (w6-hub round 4) — a place whose address changed, asked to drop its own pin (the one-tap pin notice); who, in its staff history. */
+  askPin(kind: 'shop' | 'hub', id: string): Promise<void>;
   /** Round 39 — a light courier's ID photo: seen (their cap grows from now), or not, with the reason they are shown. */
   decideRiderId(did: string, seen: boolean, reason?: string): Promise<void>;
   /**
@@ -1979,6 +1981,23 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
           return;
         }
         setState((s) => ({ ...s, busyId: null, queueError: null, done: t('tower.addressChanges.seenDone') }));
+        await loadQueues(client);
+      },
+      /**
+       * 2026-12-10 (w6-hub round 4) — a place whose address changed, asked to drop its own pin: by this person's own sign-in; the place
+       * is sent the one-tap pin notice; the row stays until one of us has looked.
+       */
+      askPin: async (kind: 'shop' | 'hub', id: string) => {
+        const client = clientRef.current;
+        if (!client) return;
+        setState((s) => ({ ...s, busyId: id, queueError: null }));
+        const by = stateRef.current.who?.name;
+        const { error } = kind === 'shop' ? await client.api.askShopPin(id, by) : await client.api.askHubPin(id, by);
+        if (error) {
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
+          return;
+        }
+        setState((s) => ({ ...s, busyId: null, queueError: null, done: t('tower.addressChanges.pinAskedDone') }));
         await loadQueues(client);
       },
       rateRisk: async (subject: RiskSubject, id: string, threat: RiskThreat, level: RiskLevel, why?: string) => {

@@ -192,6 +192,20 @@ describe('a shop or a hub stopped by one of us, on its row', () => {
     expect(rows[1].querySelectorAll('td:last-child .ctbl__sub')).toHaveLength(0);
   });
 
+  // 2026-12-10 (w6-hub round 4) — one of us asked it to drop its own pin after the change: who, and at which address.
+  it('History says one of us asked it for its own pin, at the address it gave then, and who', async () => {
+    history.mockResolvedValueOnce([{ act: 'pinAsked', at: '2026-12-10T11:00:00.000Z', by: 'Amina', address: 'Kenyatta Avenue 22, Nakuru' }]);
+    await show('hub');
+    await tap(button('tower.fleets.history'));
+    await settle();
+    const rows = [...host.querySelectorAll('tbody tr')];
+    expect(rows).toHaveLength(1);
+    expect(rows[0].textContent).toContain(t('tower.addressChanges.historyStep.pinAsked', { address: 'Kenyatta Avenue 22, Nakuru' }));
+    expect(rows[0].textContent).toContain(t('tower.badgePhotos.historyBy', { by: 'Amina' }));
+    // Never read as a stop or a lift.
+    expect(rows[0].textContent).not.toContain(t('tower.fleets.historyStep.workAgain'));
+  });
+
   // 2026-12-09 — w-stop 1: how many bags wait because of a hub's stop, a count only, on its card and at the head of its History.
   it('a stopped hub says how many bags wait because of the stop — none said as none — on its card and in its History; a shop never', async () => {
     await show('hub', { reason: 'The floor flooded', at: AT, by: 'Juma Mwangi', bagsWaiting: 3 });

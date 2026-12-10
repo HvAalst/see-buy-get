@@ -726,8 +726,10 @@ export class AgentService {
   }
 
   /** Move the shop's map pin (the agent drags it on the My-shop map). */
-  setLocation(did: string, location: { lat: number; lng: number }): Agent {
+  setLocation(did: string, location: { lat: number; lng: number }, now: number = Date.now()): Agent {
     const agent = this.require(did);
+    // 2026-12-10 (w6-hub round 4) — its own pin since its address changed: staff have nothing left to ask it for.
+    if (agent.addressChanged) agent.addressChanged = { ...agent.addressChanged, pinnedAt: new Date(now).toISOString() };
     // 2026-12-09 (w6-hub) — a shop placed from its address before that place was kept apart: where it stood is where its address
     // placed it, kept so staff see how far its own pin is from it.
     if (!agent.addressPlace && locatedByOf(agent) === 'address' && agent.physicalAddress && agent.location) {
@@ -814,6 +816,23 @@ export class AgentService {
     delete agent.addressChanged;
     this.staffSteps.note(did, { act: 'addressSeen', ...(by ? { by } : {}), ...(agent.physicalAddress ? { address: agent.physicalAddress } : {}) }, now);
     this.agents.set(did, agent);
+    return agent;
+  }
+
+  /**
+   * 2026-12-10 (w6-hub round 4) — A MEMBER OF STAFF ASKS A SHOP WHOSE ADDRESS CHANGED TO DROP ITS OWN PIN: the shop is sent the
+   * one-tap pin notice (`site_pin`, opening its map) in its own language; who asked is kept in its staff history, never on the shop's
+   * record, and the change keeps waiting until staff look at it. Refused, before anything is written, when no change waits, and when
+   * the shop has dropped its own pin since the change: there is nothing to ask.
+   */
+  askPin(did: string, by: string | undefined, now: number = Date.now()): Agent {
+    const agent = this.require(did);
+    if (!agent.addressChanged) throw refused('INVALID_STATE', said('refuse.addressChange.nothingWaits'));
+    if (agent.addressChanged.pinnedAt) throw refused('INVALID_STATE', said('refuse.addressChange.pinnedSince'));
+    agent.addressChanged = { ...agent.addressChanged, pinAskedAt: new Date(now).toISOString() };
+    this.staffSteps.note(did, { act: 'pinAsked', ...(by ? { by } : {}), ...(agent.physicalAddress ? { address: agent.physicalAddress } : {}) }, now);
+    this.agents.set(did, agent);
+    void this.events.publish(GlosEvent.Pudo.SitePinAsked, { kind: 'shop', did, why: 'addressChanged' } satisfies SitePinAskedTold, { source: 'pudo' }).catch(() => undefined);
     return agent;
   }
 

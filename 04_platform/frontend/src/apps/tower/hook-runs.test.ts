@@ -452,6 +452,34 @@ describe('the console, a badge photo said not to be the driver, taken off, or a 
     await failed.stop();
   });
 
+  // 2026-12-10 (w6-hub round 4) — from an address-change row, the place asked to drop its own pin: by this person's sign-in, by kind.
+  it('a place whose address changed, asked for its own pin: sent by kind with who asked; said; the lists read again — a refusal back to the panel', async () => {
+    const ROW = { kind: 'hub', id: 'mdp_ruiru', name: 'Ruiru hub', country: 'KE', to: 'Thika Road 4, Ruiru', at: SENT, locatedBy: 'pin' };
+    const PINNED: SbgError = { code: 'INVALID_STATE', status: 409, title: 'INVALID_STATE', detail: 'This place dropped its own pin after its address changed: there is nothing to ask', retryable: false };
+    const server = standInServer({ addressChanges: { data: { items: [ROW] } } });
+    const app = await runTowerApp(server, { roles: ['vetting'] });
+    expect(app.state.addressChanges).toEqual([ROW]);
+    server.clear();
+    await app.act((a) => a.askPin('hub', 'mdp_ruiru'));
+    expect(server.called('askHubPin')).toEqual([['mdp_ruiru', STAFF.name]]);
+    expect(server.called('askShopPin')).toHaveLength(0);
+    expect(app.state.done).toBe(t('tower.addressChanges.pinAskedDone'));
+    expect(app.state.busyId).toBeNull();
+    expect(server.called('addressChanges')).toHaveLength(1);
+    server.clear();
+    await app.act((a) => a.askPin('shop', 'did:glos:njeri'));
+    expect(server.called('askShopPin')).toEqual([['did:glos:njeri', STAFF.name]]);
+    // Refused: said on the panel; nothing said as done, nothing read again.
+    server.answers.askShopPin = { error: PINNED };
+    server.clear();
+    await app.act(async () => undefined);
+    const before = app.state.done;
+    await app.act((a) => a.askPin('shop', 'did:glos:njeri'));
+    expect(app.state.queueError).toBe(PINNED.detail);
+    expect([app.state.busyId, app.state.done, server.called('addressChanges')]).toEqual([null, before, []]);
+    await app.stop();
+  });
+
   // 2026-12-06 — the owner: "fix all as recommended", the second: the number behind "Call the shop" or "Call the hub".
   it('the number behind “Call the shop”: asked for that shop alone, handed back to the row, and kept nowhere in the console', async () => {
     const COUNTER = { did: 'did:glos:shop-mawe', name: 'Mawe Shop', kind: 'shop', country: 'KE', drivers: 5, since: SENT, toldAt: SENT };

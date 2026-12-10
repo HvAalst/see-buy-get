@@ -195,7 +195,7 @@ describe('who the door lets in', () => {
   });
 
   /** 2026-12-09 — a shop or a hub stopped by staff, let work again, and who did it: staff alone (the owner's S3). */
-  it.each(['POST sbg/agents/:did/stop', 'POST sbg/agents/:did/work-again', 'GET sbg/agents/:did/staff-history', 'POST sbg/mdps/:id/stop', 'POST sbg/mdps/:id/work-again', 'GET sbg/mdps/:id/staff-history', 'GET sbg/hub-stops', 'POST sbg/agents/:did/name/refuse', 'POST sbg/mdps/:id/name/refuse', 'GET sbg/address-changes', 'POST sbg/agents/:did/address-seen', 'POST sbg/mdps/:id/address-seen'])('%s is for network staff alone — those who vet places', (route) => {
+  it.each(['POST sbg/agents/:did/stop', 'POST sbg/agents/:did/work-again', 'GET sbg/agents/:did/staff-history', 'POST sbg/mdps/:id/stop', 'POST sbg/mdps/:id/work-again', 'GET sbg/mdps/:id/staff-history', 'GET sbg/hub-stops', 'POST sbg/agents/:did/name/refuse', 'POST sbg/mdps/:id/name/refuse', 'GET sbg/address-changes', 'POST sbg/agents/:did/address-seen', 'POST sbg/mdps/:id/address-seen', 'POST sbg/agents/:did/ask-pin', 'POST sbg/mdps/:id/ask-pin'])('%s is for network staff alone — those who vet places', (route) => {
     expect(door(route)).toMatchObject({ open: false, roles: ['operator'] });
     expect(STAFF_AREAS[route]).toBe('vetting');
   });

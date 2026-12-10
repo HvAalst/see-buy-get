@@ -217,6 +217,15 @@ describe('a shop’s trading licence', () => {
       }
       return undefined;
     };
+    /** 2026-12-10 (w6-hub round 4) — which refusal, by its English: two refusals may share a code. */
+    const whyOf = (fn: () => unknown): string | undefined => {
+      try {
+        fn();
+      } catch (e) {
+        return (e as Error).message;
+      }
+      return undefined;
+    };
 
     // 2026-12-09 — the owner, S5: staff put a shop on the network without its hours, shelf or map pin; the shop sets them itself.
     describe('a shop put on the network by staff', () => {
@@ -442,6 +451,46 @@ describe('a shop’s trading licence', () => {
           expect(agents.get(a.did).addressChanged).toBeUndefined();
           expect(agents.staffHistory(a.did)).toEqual([]);
         });
+
+        // 2026-12-10 (w6-hub round 4) — from its row, staff ask it to drop its own pin: the one-tap pin notice, who in its history.
+        it('asked for its own pin after the change: told by the pin notice, who asked in its staff history; refused once it has dropped one since', async () => {
+          const told: unknown[] = [];
+          events.subscribe(GlosEvent.Pudo.SitePinAsked, (e) => void told.push(e.payload));
+          const did = open();
+          // Nothing waits: refused, and nothing is written or told.
+          expect(whyOf(() => agents.askPin(did, 'Amina Otieno'))).toMatch(/No changed address waits/);
+          agents.setAddress(did, 'Nakuru', {}, at('2026-12-10T09:00:00Z'));
+          agents.askPin(did, 'Amina Otieno', at('2026-12-10T09:30:00Z'));
+          await new Promise((r) => setImmediate(r));
+          expect(told).toEqual([{ kind: 'shop', did, why: 'addressChanged' }]);
+          // The change keeps waiting, now saying when it was asked — never who.
+          expect(agents.get(did).addressChanged).toMatchObject({ at: '2026-12-10T09:00:00.000Z', pinAskedAt: '2026-12-10T09:30:00.000Z' });
+          expect(JSON.stringify(agents.get(did).addressChanged)).not.toContain('Amina');
+          expect(agents.staffHistory(did)[0]).toEqual({ act: 'pinAsked', at: '2026-12-10T09:30:00.000Z', by: 'Amina Otieno', address: 'Nakuru' });
+          // Asked again, it is told again: nothing was dropped yet.
+          agents.askPin(did, 'Juma', at('2026-12-10T10:00:00Z'));
+          expect(agents.get(did).addressChanged?.pinAskedAt).toBe('2026-12-10T10:00:00.000Z');
+          // It drops its own pin: nothing left to ask, refused before anything is written or told.
+          agents.setLocation(did, { lat: -0.31, lng: 36.07 }, at('2026-12-10T11:00:00Z'));
+          expect(agents.get(did).addressChanged?.pinnedAt).toBe('2026-12-10T11:00:00.000Z');
+          const before = JSON.stringify(agents.get(did));
+          const steps = agents.staffHistory(did).length;
+          await new Promise((r) => setImmediate(r));
+          told.length = 0;
+          expect(whyOf(() => agents.askPin(did, 'Juma'))).toMatch(/dropped its own pin after its address changed/);
+          await new Promise((r) => setImmediate(r));
+          expect([JSON.stringify(agents.get(did)), agents.staffHistory(did).length, told]).toEqual([before, steps, []]);
+          // Its address changes again: a new change, and its pin may be asked for again.
+          agents.setAddress(did, 'Moi Avenue, Nairobi', {}, at('2026-12-10T12:00:00Z'));
+          expect(agents.get(did).addressChanged?.pinnedAt).toBeUndefined();
+          expect(() => agents.askPin(did, 'Juma', at('2026-12-10T12:30:00Z'))).not.toThrow();
+        });
+
+        it('a pin dropped with no change waiting marks nothing', () => {
+          const did = open();
+          agents.setLocation(did, { lat: -1.28, lng: 36.82 });
+          expect(agents.get(did).addressChanged).toBeUndefined();
+        });
       });
 
       // 2026-12-09 (w6-hub round 2) — one notice when a shop placed from its address sends its papers: its pin is one tap away.
@@ -547,6 +596,26 @@ describe('a shop’s trading licence', () => {
           expect(codeOf(() => mdps.addressSeen(hub.mdpId, 'Juma'))).toBe('INVALID_STATE');
           // A shop that is not a hub's counter does not follow a hub.
           expect(codeOf(() => agents.followHubAddress(open(), moved))).toBe('INVALID_STATE');
+        });
+
+        // 2026-12-10 (w6-hub round 4) — as a shop's: asked for its own pin from its row, refused once it has dropped one since.
+        it('an approved hub asked for its own pin after the change: the pin notice to the hub’s account; refused once it has dropped one since', async () => {
+          const told: unknown[] = [];
+          events.subscribe(GlosEvent.Pudo.SitePinAsked, (e) => void told.push(e.payload));
+          const hub = mdps.register(hubForm({ location: { lat: -1.3, lng: 36.9 } }), 'joining');
+          mdps.require(hub.mdpId).vetting = { state: 'approved' } as never;
+          expect(whyOf(() => mdps.askPin(hub.mdpId, 'Amina Otieno'))).toMatch(/No changed address waits/);
+          mdps.setAddress(hub.mdpId, 'Nakuru', { placedFromAddress: { lat: -0.3031, lng: 36.08 } }, at('2026-12-10T09:00:00Z'));
+          mdps.askPin(hub.mdpId, 'Amina Otieno', at('2026-12-10T09:30:00Z'));
+          await new Promise((r) => setImmediate(r));
+          expect(told).toEqual([{ kind: 'hub', did: hub.did, mdpId: hub.mdpId, why: 'addressChanged' }]);
+          expect(mdps.require(hub.mdpId).addressChanged).toMatchObject({ pinAskedAt: '2026-12-10T09:30:00.000Z' });
+          expect(mdps.staffHistory(hub.mdpId)[0]).toEqual({ act: 'pinAsked', at: '2026-12-10T09:30:00.000Z', by: 'Amina Otieno', address: 'Nakuru' });
+          mdps.setLocation(hub.mdpId, { lat: -0.31, lng: 36.07 }, at('2026-12-10T10:00:00Z'));
+          expect(mdps.require(hub.mdpId).addressChanged?.pinnedAt).toBe('2026-12-10T10:00:00.000Z');
+          const before = JSON.stringify(mdps.require(hub.mdpId));
+          expect(whyOf(() => mdps.askPin(hub.mdpId, 'Juma'))).toMatch(/dropped its own pin after its address changed/);
+          expect(JSON.stringify(mdps.require(hub.mdpId))).toBe(before);
         });
       });
     });

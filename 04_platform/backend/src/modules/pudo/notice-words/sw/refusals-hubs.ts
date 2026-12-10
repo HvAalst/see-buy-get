@@ -142,4 +142,5 @@ export const SW_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.addressNotPlaced': 'Hakuna mahali kwenye ramani palipopatikana kwa “{address}”. Andika mtaa na mji, au mji ulio karibu zaidi: kituo kitakaa hapo hadi kiweke pini yake chenyewe',
   'refuse.mdp.approveNeedsPin': 'Kituo huweka pini yake chenyewe kwenye ramani kabla ya kuidhinishwa: madereva huelekezwa mahali pake hasa',
   'refuse.addressChange.nothingWaits': 'Hakuna anwani iliyobadilishwa inayosubiri kuangaliwa kwa mahali hapa: imeshaangaliwa',
+  'refuse.addressChange.pinnedSince': 'Mahali hapa pameshaweka pini yake penyewe baada ya anwani yake kubadilika: hakuna cha kuomba',
 };

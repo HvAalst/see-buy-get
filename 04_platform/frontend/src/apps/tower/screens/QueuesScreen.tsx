@@ -2496,12 +2496,24 @@ function AddressChangeRowView({ row, state, actions }: { row: AddressChangeRow; 
           <div>{row.from ? t('tower.addressChanges.from', { address: row.from }) : t('tower.addressChanges.fromNone')}</div>
           <div class="ctbl__strong">{t('tower.addressChanges.to', { address: row.to ?? '—' })}</div>
           <div>{t('tower.addressChanges.when', { date: row.at.slice(0, 10) })}</div>
+          {/* 2026-12-10 (w6-hub round 4) — its own pin since the change, or when one of us asked for it. */}
+          {row.pinnedAt ? (
+            <div class="ctbl__strong">{t('tower.addressChanges.pinnedSince', { date: row.pinnedAt.slice(0, 10) })}</div>
+          ) : row.pinAskedAt ? (
+            <div>{t('tower.addressChanges.pinAsked', { date: row.pinAskedAt.slice(0, 10) })}</div>
+          ) : null}
         </td>
         <td>
           <span class="twr-clear__act">
             <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy} onClick={() => void actions.addressSeen(row.kind, row.id)}>
               {t('tower.addressChanges.seen')}
             </button>
+            {/* The place is sent the one-tap pin notice, in its own language; nothing to ask once it has dropped its own pin since. */}
+            {row.pinnedAt ? null : (
+              <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => void actions.askPin(row.kind, row.id)}>
+                {t('tower.addressChanges.askPin')}
+              </button>
+            )}
           </span>
         </td>
       </tr>

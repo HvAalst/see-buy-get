@@ -1324,6 +1324,10 @@ export function createOperatorApi(sbg: SbgClient) {
     shopAddressSeen: (did: string, by?: string) => sbg.request((c) => c.POST('/v1/sbg/agents/{did}/address-seen', { params: { path: { did } }, body: { ...(by ? { by } : {}) } })),
     /** 2026-12-10 (w6-hub round 3) — a hub's changed address, looked at. */
     hubAddressSeen: (mdpId: string, by?: string) => sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/address-seen', { params: { path: { id: mdpId } }, body: { ...(by ? { by } : {}) } })),
+    /** 2026-12-10 (w6-hub round 4) — a shop whose address changed, asked to drop its own pin: the one-tap pin notice, in its language. */
+    askShopPin: (did: string, by?: string) => sbg.request((c) => c.POST('/v1/sbg/agents/{did}/ask-pin', { params: { path: { did } }, body: { ...(by ? { by } : {}) } })),
+    /** 2026-12-10 (w6-hub round 4) — a hub whose address changed, asked to drop its own pin. */
+    askHubPin: (mdpId: string, by?: string) => sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/ask-pin', { params: { path: { id: mdpId } }, body: { ...(by ? { by } : {}) } })),
     /** Round 39 — the risk register: every corridor and hub rated per threat, and what incidents proposed; a rating; a decision. */
     riskRegister: () => sbg.request((c) => c.GET('/v1/sbg/risk-register', {})),
     rateRisk: (body: { subject: 'corridor' | 'hub'; id: string; threat: 'pilferage' | 'hijacking' | 'unrest' | 'extortion'; level: 'low' | 'medium' | 'high'; why?: string; by?: string }) =>

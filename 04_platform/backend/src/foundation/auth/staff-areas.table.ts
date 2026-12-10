@@ -862,6 +862,9 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/address-changes': 'vetting',
   'POST sbg/agents/:did/address-seen': 'vetting',
   'POST sbg/mdps/:id/address-seen': 'vetting',
+  // 2026-12-10 (w6-hub round 4) — and, from its row, ask it to drop its own pin (the place's country by its record).
+  'POST sbg/agents/:did/ask-pin': 'vetting',
+  'POST sbg/mdps/:id/ask-pin': 'vetting',
   'GET sbg/agents/:did/tools': 'support',
   'PUT sbg/agents/:did/tools': 'none',
   'POST sbg/agents/:did/submit-kyc': 'vetting',

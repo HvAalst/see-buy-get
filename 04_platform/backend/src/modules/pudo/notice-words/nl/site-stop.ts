@@ -40,4 +40,6 @@ export const NL_SITE_STOP: Record<keyof typeof EN_SITE_STOP, string> = {
   'sitePin.asked.hubTitle': 'Zet de eigen pin van je hub neer',
   'sitePin.asked.hubBody': 'Je papieren liggen bij SeeBuyGet. Je hub staat waar zijn adres hem plaatste: zet zijn eigen pin op de kaart, bij de deur, en hij kan worden goedgekeurd. Tik hier om de kaart te openen.',
   'refuse.breakdown.noSuchOfficeHandOver': 'Het kantoor deed op dat moment geen overdracht bij dit pechgeval',
+  'sitePin.addressChanged.shopBody': 'Het adres van je winkel is gewijzigd. Zet zijn eigen pin op de kaart, bij de deur, zodat chauffeurs en klanten hem vinden waar hij nu is. Tik hier om de kaart te openen.',
+  'sitePin.addressChanged.hubBody': 'Het adres van je hub is gewijzigd. Zet zijn eigen pin op de kaart, bij de deur, zodat chauffeurs hem vinden waar hij nu is. Tik hier om de kaart te openen.',
 };
