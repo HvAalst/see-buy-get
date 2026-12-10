@@ -225,7 +225,6 @@ export const words: Record<string, string> = {
   "home.landing.trackPh": "Код за проследяване",
   "home.landing.trackGo": "Проследи",
   "home.landing.heroAlt": "Клиент подава пратка над гишето на магазин в квартала",
-  "home.landing.backTitle": "Добре дошли отново",
   "home.landing.back.driver": "Приложение Driver",
   "home.landing.back.shop": "Приложение Shop",
   "home.landing.back.hub": "Приложение Hub",

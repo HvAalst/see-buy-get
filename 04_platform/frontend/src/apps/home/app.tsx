@@ -7,6 +7,7 @@ import { WelcomeScreen } from './screens/WelcomeScreen';
 import { TownScreen } from './screens/TownScreen';
 import { InfoScreen } from './screens/InfoScreen';
 import { PublicShell } from './screens/PublicShell';
+import { LanguageButton } from './screens/BarButtons';
 import { welcomeSpoken } from './logic';
 import { lookAtDocumentLink, lookAtReportLink, takeDocumentLink, takeReportLink, verifyNote } from './api';
 // Not in the homepage's first download: each is fetched when it is opened (lazyScreens.ts).
@@ -134,6 +135,8 @@ export function App() {
                 <Icon name="refresh" size={24} />
               </button>
             ) : null}
+            {/* 2026-12-10 — the language, by its short code: the screen stays, with what it was asked; its address follows. */}
+            <LanguageButton way="inPlace" class="topbar__lang" />
           </>
         }
       />

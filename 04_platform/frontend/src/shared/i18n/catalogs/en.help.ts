@@ -125,6 +125,7 @@ export const enHelp = {
   'help.sign-up.note7': 'In the bar at the bottom of the screen, “Back” returns to the step before, “Help” opens the help about joining, and Read aloud reads the step out where the phone can speak.',
   'help.sign-up.note8': 'Why a code to your phone first: it shows the number is yours before anything is made with it. A shop, a sort hub and a store are later confirmed on each new phone or browser by a code to the same number.',
   'help.sign-up.note9': 'Sending or collecting a parcel needs no sign-up here: the Send app asks for your phone number and a PIN. A business — a shipper, importer, expeditor, clearing agent or yard — sets itself up in the Business app.',
+  'help.sign-up.note10': 'Who earns what. A shop: a fee on every parcel taken in or handed out. A rider or driver: paid per load carried. A sort hub: a fee on every parcel sorted. An online store: you set what your buyer pays. Each country’s SeeBuyGet company sets its fees. Where SeeBuyGet only matches, you agree the price with whoever you carry for.',
   // shop-sign-in
   'help.shop-sign-in.title': 'Sign in to the Shop or Hub app',
   'help.shop-sign-in.summary': 'Sign in with the email and password you chose when you signed up.',
@@ -399,6 +400,7 @@ export const enHelp = {
   'help.which-sign-in.step6': 'A business — a shipper, importer, expeditor, clearing agent or yard: the Business app, with your own phone number and PIN.',
   'help.which-sign-in.step7': 'A partner company’s own people: the Partner app, each with their own phone number and PIN.',
   'help.which-sign-in.note1': 'Signing up on the front page, a bar pinned at the top says what you are signing up as, which step you are on of how many, and the next step by name. Tap the bar to see every step. The first step says what to have ready. In the bar at the bottom of the screen, “Back” returns to the step before, and “Help” opens the help about joining.',
+  'help.which-sign-in.note2': 'Used SeeBuyGet on this phone or computer before? At the top of every public page, “Apps” lists the apps signed in to here: one tap opens one. The short code beside it, such as “EN”, opens the languages: the page opens again in the one you choose.',
   'help.sign-in-codes.title': 'How your sign-in code reaches you',
   'help.sign-in-codes.summary': 'A code to your phone comes by text, or by WhatsApp or Telegram where offered and you choose it. If one does not come, you can ask another way after a minute. On some phones Truecaller confirms your number with no code at all.',
   'help.sign-in-codes.step1': 'Where the screen shows “Send my code by”, choose how the code comes: “Text message”, or WhatsApp or Telegram where they are offered for your number’s country. Your phone remembers the choice for next time.',

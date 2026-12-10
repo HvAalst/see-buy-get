@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { Suspense, lazy } from 'preact/compat';
 import { loadSignFontWhenLoaded } from '../signFont';
 import type { JSX } from 'preact';
 import { Icon } from '../../../shared/ui';
 import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import { fetchPulse, type NetworkPulse } from '../api';
-import { appsOnThisDevice, formatDuration, roleMeta, ROLES, type DeviceApp, type RoleSpec } from '../logic';
+import { formatDuration, roleMeta, ROLES, type RoleSpec } from '../logic';
+import { JOURNEY_STOPS } from '../journeySteps';
 import type { HomeActions } from '../useHomeApp';
 import { Marked } from './PublicShell';
 
@@ -18,17 +20,16 @@ const IMG = '/img/landing/';
  * THE FRONT PAGE — built from the objects a parcel passes through (the user, 2026-10-22: "Build the keep and change";
  * the public site in paper and orange). Top to bottom:
  *
- *  - A RETURNING VISITOR sees their own apps first (whatever this device last signed in to).
+ *  - (2026-12-10 — a returning visitor's own apps are behind "Apps ›" in the top bar now, BarButtons.tsx.)
  *  - The promise in one line, the price first, tracking as a plain form that works before any script has run — and
  *    beside it a parcel's LABEL: its tracking key public, the receiver's code on a tear-off that is never on the parcel.
  *  - 2026-12-09 — under the tracking field, every way in as a large tile, in the first screen of a phone: send, track,
  *    find a clearing agent, check a document, earn, business (the owner: "these links are far down on a mobile version").
  *  - Where it is live, and the network's own figures, ONLY from the server (`/network/pulse`) — never typed. Nothing
  *    shows while there is nothing to show (the user: "the homepage can only reveal the reality as it is").
- *  - The steps a tracking key shows, exactly the parcel's own (Booked → At the shop → On the bus → At the hub → On
- *    the shelf → Collected).
- *  - A shop's painted sign for earning, who earns what in words — no figures, as each country sets its own — and the
- *    way to join each role.
+ *  - One parcel's journey, an animation fetched near the screen: the steps a tracking key shows, exactly the parcel's own
+ *    (Booked → At the shop → On the bus → At the hub → On the shelf → Collected), and who does the work at each, in words.
+ *  - A shop's painted sign for earning and the way to join each role; who earns what is in the help (/help/sign-up/).
  *  - Freight: the consignment note's boxes, filled from what happened.
  *  - Why it is safe; how it works for everyone who helps it grow — where a SeeBuyGet company runs, and where SeeBuyGet
  *    only matches — never a list of towns (the user: "we should be truthful"); and the questions people ask.
@@ -37,13 +38,12 @@ const IMG = '/img/landing/';
  */
 export function WelcomeScreen({ actions }: WelcomeScreenProps) {
   const t = useT();
+  // Read after the first paint, never during it: the build renders this page with no network, and the browser's first
+  // render must match that exactly before it adds what only the browser knows. (2026-12-10 — the apps this device has
+  // signed in to moved to the top bar's "Apps ›", BarButtons.tsx.)
   const [pulse, setPulse] = useState<NetworkPulse | null>(null);
-  // Read after the first paint, never during it: the build renders this page with no device and no network, and
-  // the browser's first render must match that exactly before it adds what only the browser knows.
-  const [mine, setMine] = useState<DeviceApp[]>([]);
 
   useEffect(() => {
-    setMine(appsOnThisDevice());
     void fetchPulse().then((r) => setPulse(r.error ? null : (r.data ?? null)));
     loadSignFontWhenLoaded();
   }, []);
@@ -68,20 +68,6 @@ export function WelcomeScreen({ actions }: WelcomeScreenProps) {
 
   return (
     <div class="fr">
-      {mine.length ? (
-        <section class="fr__back" aria-label={t('home.landing.backTitle')}>
-          <div class="pub__in fr__backin">
-            <span class="fr__backt">{t('home.landing.backTitle')}</span>
-            {mine.map((a) => (
-              <a key={a.id} class="fr__backapp" href={a.href}>
-                <Icon name={a.icon} size={18} />
-                {t(`home.landing.back.${a.id}` as MessageKey)}
-              </a>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
       <section class="fr__hero" id="send">
         <div class="pub__in fr__heroin">
           <div>
@@ -151,8 +137,10 @@ export function WelcomeScreen({ actions }: WelcomeScreenProps) {
 
       {pulse && pulse.shops > 0 ? <Proof pulse={pulse} /> : null}
 
-      <Ladder />
+      <Journey />
 
+      {/* 2026-12-10 — the sign, its lede and the ways to join; who earns what is in the help about signing up (the owner:
+          "I also prefer … 'Who earns what' [removed]"), one tap away. */}
       <section class="fr__sign" id="earn">
         <div class="pub__in fr__signin">
           <div>
@@ -163,23 +151,9 @@ export function WelcomeScreen({ actions }: WelcomeScreenProps) {
                 <JoinLink key={r.id} role={r} onGo={inApp(() => actions.startJoin(r.id))} />
               ))}
             </div>
-          </div>
-          <div class="fr__board" aria-labelledby="fr-board">
-            <p class="fr__boardt" id="fr-board">
-              {t('front.board.title')}
-            </p>
-            <dl>
-              {(['shop', 'driver', 'hub', 'store'] as const).map((k) => (
-                <div key={k} class="fr__line">
-                  <dt>{t(`front.board.${k}`)}</dt>
-                  <dd>{t(`front.board.${k}How`)}</dd>
-                </div>
-              ))}
-            </dl>
-            <p class="fr__boardfoot">
-              {t('front.board.foot')}{' '}
-              <a href="/help/shop-papers/">{t('front.board.approved')} →</a>
-            </p>
+            <a class="fr__more" href="/help/sign-up/">
+              {t('front.board.title')} →
+            </a>
           </div>
         </div>
       </section>
@@ -341,39 +315,64 @@ function QrMark() {
   );
 }
 
-/** The steps a tracking key shows — the parcel's own, in order — on one example parcel, three of them done. */
-function Ladder() {
+/*
+ * 2026-12-10 — ONE PARCEL'S JOURNEY, in place of the six steps and the board (the owner: "Instead of it I would have an
+ * interactive animation"). The finished page carries the stops as a plain list — the page as built, with no script, and on
+ * a phone that never runs one. When the section comes near the screen, the animation is fetched (ParcelJourney.tsx: never
+ * in the first download, check-start.mjs) and takes the list's place.
+ */
+const ParcelJourney = lazy(() => import('./ParcelJourney').then((m) => ({ default: m.ParcelJourney })));
+
+function Journey() {
   const t = useT();
-  const steps = [
-    ['booked', 'front.ladder.bookedWhen', 'done'],
-    ['atShop', 'front.ladder.atShopWhen', 'done'],
-    ['onBus', 'front.ladder.onBusWhen', 'done'],
-    ['atHub', 'front.ladder.atHubWhen', 'now'],
-    ['onShelf', 'front.ladder.onShelfWhen', ''],
-    ['collected', '', ''],
-  ] as const;
+  const at = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = at.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === 'undefined') return setNear(true);
+    const io = new IntersectionObserver(
+      (seen) => {
+        if (!seen.some((s) => s.isIntersecting)) return;
+        io.disconnect();
+        setNear(true);
+      },
+      { rootMargin: '400px 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   return (
-    <section class="fr__sec" aria-labelledby="fr-ladder">
-      <div class="pub__in">
-        <h2 class="fr__h2" id="fr-ladder">
-          {t('front.ladder.title')}
+    <section class="fr__sec" id="journey" aria-labelledby="fr-journey">
+      <div class="pub__in" ref={at}>
+        <h2 class="fr__h2" id="fr-journey">
+          {t('front.journey.title')}
         </h2>
-        <p class="fr__p">{t('front.ladder.sub')}</p>
-        <ol class="fr__rail" aria-label={t('front.ladder.example')}>
-          {steps.map(([k, when, state], i) => (
-            <li key={k} class={`fr__rung${state ? ` fr__rung--${state}` : ''}`}>
-              <span class="fr__dot" aria-hidden="true">
-                {state === 'done' ? '✓' : i + 1}
-              </span>
-              <span class="fr__when">{when ? t(when as MessageKey) : '—'}</span>
-              <h3 class="fr__h3">{t(`front.ladder.${k}` as MessageKey)}</h3>
-              <p class="fr__p">{t(`front.ladder.${k}Body` as MessageKey)}</p>
-            </li>
-          ))}
-        </ol>
+        <p class="fr__p">{t('front.journey.sub')}</p>
+        {near ? (
+          <Suspense fallback={<JourneyList />}>
+            <ParcelJourney />
+          </Suspense>
+        ) : (
+          <JourneyList />
+        )}
         <p class="fr__fine">{t('front.ladder.example')}</p>
       </div>
     </section>
+  );
+}
+
+/** The stops as words: what the finished page carries, and what shows until the animation is here. */
+function JourneyList() {
+  const t = useT();
+  return (
+    <ol class="fr__stops">
+      {JOURNEY_STOPS.map((k) => (
+        <li key={k}>
+          <b>{t(`front.ladder.${k}` as MessageKey)}</b> {t(`front.ladder.${k}Body` as MessageKey)}
+        </li>
+      ))}
+    </ol>
   );
 }
 

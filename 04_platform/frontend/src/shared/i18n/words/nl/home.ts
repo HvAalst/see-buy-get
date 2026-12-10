@@ -225,7 +225,6 @@ export const words: Record<string, string> = {
   "home.landing.trackPh": "Track & trace-code",
   "home.landing.trackGo": "Volgen",
   "home.landing.heroAlt": "Een klant overhandigt een pakket over de balie van een buurtwinkel",
-  "home.landing.backTitle": "Welkom terug",
   "home.landing.back.driver": "Driver-app",
   "home.landing.back.shop": "Shop-app",
   "home.landing.back.hub": "Hub-app",

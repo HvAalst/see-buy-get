@@ -84,7 +84,8 @@ describe('the help centre', () => {
     expect(a).toBeDefined();
     const html = renderToString(<HelpScreen page={{ kind: 'article', id: a.id }} />);
     expect(html).toContain('hc__call--careful');
-    expect(html).toMatch(/<details class="hc__fold" id="why">/);
+    // Attributes in any order: the site loads preact/compat (its lazy sheets), which writes `class` where it likes.
+    expect(html).toMatch(/<details (?=[^>]*\bclass="hc__fold")(?=[^>]*\bid="why")[^>]*>/);
   });
 
   it('gives every public article a task heading and a kind for every note', () => {
@@ -158,9 +159,9 @@ describe('the help centre', () => {
   it('sits in the site’s own frame on every help page: the mark home, Help marked as here, the foot, one trail', () => {
     for (const page of [{ kind: 'index' } as const, { kind: 'article', id: all[0].id } as const, { kind: 'contact' } as const]) {
       const html = renderToString(<HelpScreen page={page} />);
-      expect(html, page.kind).toMatch(/<div class="pub pub--help"/);
+      expect(html, page.kind).toMatch(/<div [^>]*\bclass="pub pub--help"/);
       // The brand tile itself, never letters typed on a square.
-      expect(html, page.kind).toMatch(/<a class="pub__logo" href="\/" aria-label="SeeBuyGet front page"><img src="\/img\/brand-tile.svg"/);
+      expect(html, page.kind).toMatch(/<a (?=[^>]*\bclass="pub__logo")(?=[^>]*\bhref="\/")(?=[^>]*\baria-label="SeeBuyGet front page")[^>]*><img src="\/img\/brand-tile.svg"/);
       expect(html, page.kind).toMatch(/<a href="\/help\/" aria-current="page">/);
       expect(html, page.kind).toContain('class="pub__foot"');
       expect(html, page.kind).toContain('href="/help/contact/"');

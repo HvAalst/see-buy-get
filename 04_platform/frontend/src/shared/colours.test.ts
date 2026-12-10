@@ -241,10 +241,6 @@ function groundOf(decls: Record<string, string>): string | null | undefined {
  * (A selector "a b" is read on a's ground by itself; a rule that sets its own ground is read on that.)
  */
 const SITS_ON: Record<string, { on: string; why: string }> = {
-  '.fr__boardt': { on: '.fr__board', why: 'the freight page’s departure board: its title' },
-  '.fr__line dt': { on: '.fr__board', why: 'a line of the departure board' },
-  '.fr__boardfoot': { on: '.fr__board', why: 'the board’s foot' },
-  '.fr__boardfoot a': { on: '.fr__board', why: 'a link in the board’s foot' },
   '.selbar__clear': { on: '.selbar', why: 'the bar of what is chosen, at the foot of a list' },
   '.selbar__count': { on: '.selbar', why: 'the bar of what is chosen, at the foot of a list' },
   '.scanner__x': { on: '.scanner', why: 'the camera’s own screen' },

@@ -225,7 +225,6 @@ export const words: Record<string, string> = {
   "home.landing.trackPh": "Msimbo wa ufuatiliaji",
   "home.landing.trackGo": "Fuatilia",
   "home.landing.heroAlt": "Mteja akikabidhi kifurushi juu ya kaunta ya duka la mtaani",
-  "home.landing.backTitle": "Karibu tena",
   "home.landing.back.driver": "Programu ya Driver",
   "home.landing.back.shop": "Programu ya Shop",
   "home.landing.back.hub": "Programu ya Hub",

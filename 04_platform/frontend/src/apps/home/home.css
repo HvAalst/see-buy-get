@@ -484,6 +484,23 @@
   margin: 0;
 }
 
+/* 2026-12-10 — the language's short code in the app's top bar (screens/BarButtons.tsx): a full tap target, framed. */
+.topbar__lang {
+  flex: none;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 8px;
+  background: none;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-ctl);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
 /* ------------------------------------------------- moving between screens -- */
 /*
  * 2026-12-10 — THE FRONT PAGE'S NATIVE FEEL, PART 2 (the owner). A screen opened slides in from the right over the one it

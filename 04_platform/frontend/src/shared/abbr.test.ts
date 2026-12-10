@@ -30,6 +30,8 @@ const PLAIN: Record<string, string> = {
   // 2026-11-23 — Romania's money beside an amount, and its system's own name as Romania writes it ("RO e-Transport").
   RON: 'money',
   RO: 'name',
+  // 2026-12-10 — a language's short code, as the public top bar's language button shows it (help.which-sign-in.note2).
+  EN: 'code',
 };
 
 describe('the trade’s short forms, said in full', () => {

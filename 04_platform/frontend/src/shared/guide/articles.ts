@@ -75,10 +75,12 @@ export const GUIDE_APPS: Record<PublicApp, MessageKey> = {
 };
 
 export const ARTICLE_SPECS: ArticleSpec[] = [
-  { id: 'which-sign-in', apps: ['home'], group: 'start', site: true, steps: 7, notes: ['note'] },
+  // 2026-12-10 — note 2: "Apps ›" and the language's code at the top of every public page (the owner's top bar).
+  { id: 'which-sign-in', apps: ['home'], group: 'start', site: true, steps: 7, notes: ['note', 'note'] },
   // Signing up as a shop, a sort hub, a driver, a fleet or a store (the integrator, 2026-11-02): signing up IS getting
   // started, which the owner kept for the public site on 2026-10-23 — so it is public, and help.test pins it.
-  { id: 'sign-up', apps: ['home', 'agent', 'mdp', 'driver', 'fleet', 'vendor'], group: 'start', site: true, steps: 6, notes: ['note', 'note', 'note', 'note', 'note', 'careful', 'note', 'why', 'rare'] },
+  // 2026-12-10 — note 10: who earns what, moved here from the front page's board (the owner: "'Who earns what' [removed]").
+  { id: 'sign-up', apps: ['home', 'agent', 'mdp', 'driver', 'fleet', 'vendor'], group: 'start', site: true, steps: 6, notes: ['note', 'note', 'note', 'note', 'note', 'careful', 'note', 'why', 'rare', 'note'] },
   { id: 'shop-sign-in', apps: ['agent', 'mdp'], group: 'start', site: true, steps: 7, notes: ['note'] },
   { id: 'people-at-work', apps: ['agent', 'mdp'], group: 'start', steps: 4, notes: ['careful', 'note'] },
   { id: 'risk-register', apps: ['agent', 'mdp', 'console'], group: 'daily', steps: 3, notes: ['note'] },

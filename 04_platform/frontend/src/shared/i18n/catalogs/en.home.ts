@@ -264,7 +264,6 @@ export const enHome = {
   'home.landing.trackPh': 'Tracking code',
   'home.landing.trackGo': 'Track',
   'home.landing.heroAlt': 'A customer hands a parcel over the counter of a neighbourhood shop',
-  'home.landing.backTitle': 'Welcome back',
   'home.landing.back.driver': 'Driver app',
   'home.landing.back.shop': 'Shop app',
   'home.landing.back.hub': 'Hub app',

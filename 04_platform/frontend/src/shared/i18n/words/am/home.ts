@@ -225,7 +225,6 @@ export const words: Record<string, string> = {
   "home.landing.trackPh": "የክትትል ኮድ",
   "home.landing.trackGo": "ይከታተሉ",
   "home.landing.heroAlt": "ደንበኛ በሰፈር ሱቅ ካውንተር ላይ ጥቅል ያስረክባል",
-  "home.landing.backTitle": "እንኳን ደህና ተመለሱ",
   "home.landing.back.driver": "Driver መተግበሪያ",
   "home.landing.back.shop": "Shop መተግበሪያ",
   "home.landing.back.hub": "Hub መተግበሪያ",

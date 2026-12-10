@@ -1,0 +1,210 @@
+/*
+ * 2026-12-10 — ONE PARCEL'S JOURNEY (screens/ParcelJourney.tsx): fetched with it, near the screen, never in the front
+ * page's first download. The route runs down the page, one stop under the other, so every stop's word has room on a
+ * 360 px phone. Where the parcel is never rests on colour: a tick on a stop it has passed, the parcel on the one it is at,
+ * the route behind it solid and ahead of it dashed.
+ */
+.jr {
+  margin-top: 1.25rem;
+  max-width: 40rem;
+}
+
+.jr__route {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.jr__item {
+  position: relative;
+  padding-bottom: 0.25rem;
+}
+
+/* The route on to the next stop: solid where the parcel has been, dashed ahead of it. */
+.jr__item::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 21px;
+  top: 46px;
+  bottom: 0;
+  border-inline-start: 3px dashed var(--p-rule);
+  transition: border-color 0.4s;
+}
+
+.jr__item:last-child::before {
+  display: none;
+}
+
+.jr__item--done::before {
+  border-inline-start-style: solid;
+  border-inline-start-color: var(--p-ink);
+}
+
+.jr__stop {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--p-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* The stop's circle: a finger on it drags along the route (the page scrolls from everywhere else). */
+.jr__dot {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 2px dashed var(--p-rule);
+  border-radius: 50%;
+  background: var(--p-paper);
+  color: var(--p-muted);
+  touch-action: none;
+}
+
+.jr__item--done .jr__dot {
+  border-style: solid;
+  border-color: var(--p-ink);
+  color: var(--p-ink);
+}
+
+.jr__item--now .jr__dot {
+  border: 3px solid var(--p-ink);
+  background: var(--p-sand);
+  color: var(--p-ink);
+}
+
+.jr__name {
+  font-weight: 600;
+  color: var(--p-muted);
+}
+
+.jr__item--done .jr__name,
+.jr__item--now .jr__name {
+  color: var(--p-ink);
+}
+
+.jr__item--now .jr__name {
+  font-weight: 800;
+}
+
+/* What the tracking shows at the stop the parcel is at, and who does the work there. */
+.jr__detail {
+  margin: 0.4rem 0 0.9rem calc(44px + 0.85rem);
+  padding: 0.75rem 0.9rem;
+  border: 2px solid var(--p-ink);
+  border-radius: 4px;
+  background: var(--p-paper);
+  color: var(--p-ink);
+}
+
+/* Marked as an example, as the front page's label is (.fr__stamp). */
+.jr__example {
+  float: inline-end;
+  margin-inline-start: 0.5rem;
+  padding: 0.1rem 0.35rem;
+  border: 2px solid var(--p-stamp);
+  border-radius: 3px;
+  color: var(--p-stamp);
+  font: 600 0.68rem var(--p-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.jr__when {
+  display: block;
+  color: var(--p-muted);
+  font: 600 0.85rem var(--p-mono);
+}
+
+.jr__body {
+  margin: 0.3rem 0 0;
+}
+
+.jr__who {
+  margin: 0.4rem 0 0;
+  color: var(--p-muted);
+}
+
+.jr__again {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  margin-top: 0.5rem;
+  padding: 0 0.9rem;
+  background: none;
+  border: 2px solid var(--p-ink);
+  border-radius: 4px;
+  color: var(--p-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.jr__stop:active .jr__dot,
+.jr__again:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+/* The parcel comes down from the stop before; what the stop shows opens under it. */
+@keyframes jr-arrive {
+  from {
+    transform: translateY(-18px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes jr-open {
+  from {
+    transform: translateY(-4px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.jr__parcel {
+  animation: jr-arrive 0.45s ease-out;
+}
+
+.jr__detail {
+  animation: jr-open 0.3s ease-out;
+}
+
+/* Less motion asked for ("Remove animations"): the same stops, nothing moving. */
+.jr--still .jr__parcel,
+.jr--still .jr__detail {
+  animation: none;
+}
+
+.jr--still .jr__item::before {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jr__parcel,
+  .jr__detail {
+    animation: none;
+  }
+
+  .jr__item::before {
+    transition: none;
+  }
+}

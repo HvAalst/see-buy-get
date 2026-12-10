@@ -29,12 +29,6 @@
   --p-orange-ink: #ef5d00;
   --p-sand: var(--sand);
   --p-stamp: #c8371f;
-  --p-board: #1f2419;
-  /* The shop board on the front page: chalk, its dotted rule, the sand that marks a word, and the faded line under it. */
-  --p-board-ink: #f3efe3;
-  --p-board-rule: #6f7560;
-  --p-board-mark: #ffd0b0;
-  --p-board-quiet: #d4d8c4;
   /* The orange as words, a link the reader must read; and the small print of the label drawn on the front page, which is
      black on white in any theme, as a printed label is. */
   --p-link: var(--org-ink);
@@ -186,6 +180,52 @@ html[data-help-theme='dark'] .pub--help .pbtn--primary {
   cursor: pointer;
 }
 
+/* 2026-12-10 — the language's short code, which opens the languages (BarButtons.tsx): a small framed control, a full tap target. */
+.pub__lang {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  background: none;
+  border: 2px solid var(--p-rule);
+  border-radius: 4px;
+  color: var(--p-ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+/* "Apps ›": a text button where "Sign in →" stands (the owner: "a text btn 'apps >'"). */
+.pub__apps {
+  flex: none;
+  min-height: 44px;
+  padding: 0 0.25rem;
+  background: none;
+  border: 0;
+  color: var(--p-ink);
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.95rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pub__lang:active,
+.pub__apps:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+/* The rows of the bar's sheets are addresses drawn as the choosers' rows (ui.css .optpick__row). */
+.barsheet__row {
+  text-decoration: none;
+}
+
+.barsheet__other {
+  font-weight: 600;
+}
+
 @media (max-width: 760px) {
   .pub__topin {
     gap: 0.75rem;
@@ -237,7 +277,6 @@ html[data-help-theme='dark'] .pub--help .pbtn--primary {
 /* Pressed: the button sinks under the finger — a change of shape, not of colour alone. */
 .pbtn:active:not(:disabled),
 .pub__signin:active,
-.fr__backapp:active,
 .fr__join:active {
   transform: translateY(1px) scale(0.98);
 }
@@ -250,36 +289,6 @@ html[data-help-theme='dark'] .pub--help .pbtn--primary {
 }
 
 /* -------------------------------------------------------- the front -- */
-
-.fr__back {
-  border-bottom: 1px solid var(--p-rule);
-  background: var(--p-paper);
-}
-
-.fr__backin {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-  padding-block: 0.75rem;
-}
-
-.fr__backt {
-  font-weight: 600;
-  color: var(--p-muted);
-}
-
-.fr__backapp {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 40px;
-  padding: 0 0.8rem;
-  border: 2px solid var(--p-ink);
-  border-radius: 4px;
-  text-decoration: none;
-  font-weight: 600;
-}
 
 .fr__hero {
   padding-block: 3rem 3.5rem;
@@ -657,96 +666,13 @@ html:has(.pub__top) {
   margin-bottom: 0.6rem;
 }
 
-/* The steps: a rail across on a wide screen, down the side on a phone. Every step on the same rows. */
-.fr__rail {
-  list-style: none;
-  margin: 2.2rem 0 0;
-  padding: 0;
-  position: relative;
+/* 2026-12-10 — one parcel’s stops as words: the finished page’s, until the animation is here (ParcelJourney.tsx, journey.css). */
+.fr__stops {
+  margin: 1.4rem 0 0;
+  padding-inline-start: 1.4rem;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  grid-template-rows: auto auto auto auto;
-  gap: 0.5rem 1rem;
-}
-
-.fr__rail::before {
-  content: '';
-  position: absolute;
-  left: 1rem;
-  right: 1rem;
-  top: 0.9rem;
-  height: 3px;
-  background: var(--p-ink);
-}
-
-.fr__rung {
-  display: grid;
-  grid-row: span 4;
-  grid-template-rows: subgrid;
-  position: relative;
-  min-width: 0;
-}
-
-.fr__dot {
-  width: 1.9rem;
-  height: 1.9rem;
-  border-radius: 50%;
-  background: var(--p-bg);
-  border: 3px solid var(--p-ink);
-  display: grid;
-  place-items: center;
-  font: 600 0.75rem var(--p-mono);
-}
-
-.fr__rung--done .fr__dot {
-  background: var(--p-ink);
-  color: var(--p-paper);
-}
-
-.fr__rung--now .fr__dot {
-  background: var(--p-orange);
-  border-color: var(--p-orange);
-  color: var(--p-ink);
-}
-
-.fr__when {
-  font: 600 0.72rem var(--p-mono);
-  color: var(--p-muted);
-  letter-spacing: 0.02em;
-}
-
-.fr__rung .fr__p {
-  font-size: 0.92rem;
-}
-
-@media (max-width: 900px) {
-  .fr__rail {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
-    gap: 1.4rem;
-    padding-inline-start: 2.7rem;
-  }
-
-  .fr__rail::before {
-    left: 0.9rem;
-    right: auto;
-    top: 0;
-    bottom: 0;
-    width: 3px;
-    height: auto;
-  }
-
-  .fr__rung {
-    grid-row: auto;
-    grid-template-rows: none;
-    gap: 0.2rem;
-  }
-
-  .fr__dot {
-    position: absolute;
-    inset-inline-start: -2.7rem;
-    top: 0;
-  }
+  gap: 0.5rem;
+  max-width: 40rem;
 }
 
 /* The shop's painted sign: earning. Navy words on orange. */
@@ -759,17 +685,7 @@ html:has(.pub__top) {
 }
 
 .fr__signin {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 3rem;
-  align-items: start;
-}
-
-@media (max-width: 900px) {
-  .fr__signin {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2rem;
-  }
+  max-width: 52rem;
 }
 
 .fr__big {
@@ -814,56 +730,9 @@ html:has(.pub__top) {
   flex: none;
 }
 
-.fr__board {
-  background: var(--p-board);
-  color: var(--p-board-ink);
-  padding: 1.4rem 1.5rem;
-  border: 4px solid var(--p-ink);
-  box-shadow: 8px 8px 0 var(--p-ink);
-}
-
-.fr__boardt {
-  margin: 0 0 1rem;
-  font-family: 'Bricolage Grotesque Width', var(--p-display);
-  font-stretch: 75%;
-  font-weight: 800;
-  font-size: 1.9rem;
-  text-transform: uppercase;
-  line-height: 1;
-  color: #fff;
-}
-
-.fr__board dl {
-  margin: 0;
-  display: grid;
-  gap: 0.85rem;
-}
-
-.fr__line {
-  display: grid;
-  gap: 0.1rem;
-  padding-bottom: 0.7rem;
-  border-bottom: 2px dotted var(--p-board-rule);
-}
-
-.fr__line dt {
-  font-weight: 600;
-  color: var(--p-board-mark);
-}
-
-.fr__line dd {
-  margin: 0;
-}
-
-.fr__boardfoot {
-  margin: 1rem 0 0;
-  font-size: 0.9rem;
-  color: var(--p-board-quiet);
-}
-
-.fr__boardfoot a {
-  color: var(--p-board-mark);
-  font-weight: 600;
+/* 2026-12-10 — who earns what, one tap away in the help (the board left the front page): in ink on the sign. */
+.fr__sign .fr__more {
+  color: var(--p-ink) !important;
 }
 
 /* Freight: the boxes of a consignment note, printed. */

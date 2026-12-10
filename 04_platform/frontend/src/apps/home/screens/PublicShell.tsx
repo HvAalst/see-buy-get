@@ -3,13 +3,15 @@ import { Icon, ReadAloud } from '../../../shared/ui';
 import { setLocale, useLocale, useT } from '../../../shared/i18n';
 import { currentPath } from '../prerendered';
 import { ALL_PAGE_LOCALES, LANGUAGE_NAME, hasLanguages, isPageLocale, pathIn, withSlash } from '../sitePaths';
+import { AppsOrSignIn, LanguageButton } from './BarButtons';
 import '../public.css';
 
 /**
  * THE PUBLIC SITE'S FRAME — the front page and the pages written to be quoted (the user, 2026-10-22: the public site
  * and the help in paper and orange, the working apps in blue). Its own top bar — the mark, Send · Track · Earn ·
- * Freight · Help, Sign in — and its own foot, with the ways to every public page and to how SeeBuyGet treats your data.
- * On a phone the top bar keeps Track, Help and Sign in: what somebody stuck looks for.
+ * Freight · Help, the language, Sign in (or Apps) — and its own foot, with the ways to every public page and to how
+ * SeeBuyGet treats your data. On a phone the top bar keeps Help, the language and Sign in or Apps: what somebody stuck looks
+ * for (2026-12-10 — Track left the phone's bar for the language; the tracking field is the front page's first thing).
  */
 export function PublicShell({
   children,
@@ -48,7 +50,10 @@ export function PublicShell({
             <a class="pub__wide" href="/send/">
               {t('front.nav.send')}
             </a>
-            <a href="/#track">{t('front.nav.track')}</a>
+            {/* 2026-12-10 — on a wide screen only: a phone's bar makes room for the language (the tracking field and its tile stay). */}
+            <a class="pub__wide" href="/#track">
+              {t('front.nav.track')}
+            </a>
             <a class="pub__wide" href="/#earn">
               {t('front.nav.earn')}
             </a>
@@ -64,9 +69,9 @@ export function PublicShell({
               <Icon name="refresh" size={20} />
             </button>
           ) : null}
-          <a class="pub__signin" href="/?go=signin">
-            {t('front.nav.signIn')} →
-          </a>
+          {/* 2026-12-10 — the language, by its short code; and "Apps ›" where this device has apps, else "Sign in →" (BarButtons.tsx). */}
+          <LanguageButton way={{ page }} />
+          <AppsOrSignIn />
         </div>
       </header>
 

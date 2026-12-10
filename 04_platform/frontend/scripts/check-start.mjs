@@ -18,6 +18,9 @@
  * decision somebody makes — raise the number here, in the same commit, saying why — never something that happens unseen.
  * Fonts and pictures are not counted: the page is readable without them.
  *
+ * 2026-12-10 — and one parcel's journey, the front page's animation (the owner, round 12), is in a file of its own that no
+ * file the page starts from carries: it is fetched when its section comes near the screen.
+ *
  *   node scripts/check-start.mjs              # every app
  *   node scripts/check-start.mjs home agent   # some
  */
@@ -71,6 +74,14 @@ for (const app of apps) {
     const kib = (bytes / 1024).toFixed(1);
     if (bytes > FIRST_DOWNLOAD_LIMIT_KIB * 1024) problems.push(`the first download is too heavy: ${kib} KiB gzipped, over the limit of ${FIRST_DOWNLOAD_LIMIT_KIB} KiB — make it lighter, or raise FIRST_DOWNLOAD_LIMIT_KIB in this script saying why`);
     else console.log(`check-start: home's first download is ${kib} KiB gzipped, within ${FIRST_DOWNLOAD_LIMIT_KIB} KiB`);
+    // 2026-12-10 — one parcel's journey (screens/ParcelJourney.tsx, the owner's animation) is fetched near the screen, never
+    // in the first download: built into a file of its own, and nothing the page starts from carries it.
+    const assets = existsSync(join(dir, 'assets')) ? readdirSync(join(dir, 'assets')) : [];
+    const journey = assets.filter((f) => /^ParcelJourney-[\w-]+\.js$/.test(f));
+    const carried = starts.filter((u) => /(^|\/)ParcelJourney-/.test(u) || (existsSync(join(dir, u)) && readFileSync(join(dir, u), 'utf8').includes('jr__stop')));
+    if (!journey.length) problems.push('built no assets/ParcelJourney-*.js of its own — has one parcel’s journey been drawn into the first download?');
+    for (const u of carried) problems.push(`starts from ${u}, which carries one parcel’s journey — it is fetched near the screen, never in the first download`);
+    if (journey.length && !carried.length) console.log(`check-start: one parcel's journey is in assets/${journey[0]}, not in the first download`);
   }
   const sw = join(dir, 'sw.js');
   if (existsSync(sw)) {

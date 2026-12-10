@@ -15,6 +15,9 @@ export const enFront = {
   'front.nav.freight': 'Freight',
   'front.nav.help': 'Help',
   'front.nav.signIn': 'Sign in',
+  'front.nav.apps': 'Apps',
+  'front.nav.language': 'Language: {name}',
+  'front.apps.title': 'Your apps on this device',
   'front.update': 'A new version is ready: tap to load it',
 
   'front.live': 'Live in',
@@ -46,8 +49,6 @@ export const enFront = {
   'front.label.tear': 'The receiver’s part. Said at the counter. Never written on the parcel.',
 
   // What a tracking key shows.
-  'front.ladder.title': 'Six steps. Every step timestamped, every hand-over photographed.',
-  'front.ladder.sub': 'This is what a tracking key shows. The same steps, nothing added.',
   'front.ladder.booked': 'Booked',
   'front.ladder.bookedWhen': 'Mon 09:12 · Nairobi',
   'front.ladder.bookedBody': 'Price seen, both shops chosen.',
@@ -66,21 +67,22 @@ export const enFront = {
   'front.ladder.collected': 'Collected',
   'front.ladder.collectedBody': 'With the code. Photographed.',
   'front.ladder.example': 'An example parcel, from Nairobi to Kisumu.',
+  'front.journey.title': 'Follow one parcel',
+  'front.journey.sub': 'An illustration of how it works, with an example parcel: nothing here is live. Tap a stop, or slide along the route.',
+  'front.journey.route': 'The route, stop by stop',
+  'front.journey.example': 'Example',
+  'front.journey.again': 'Play again',
+  'front.journey.who.booked': 'The sender books it on their phone and sees the price first.',
+  'front.journey.who.atShop': 'A shop near the sender takes it in, and earns a fee for it.',
+  'front.journey.who.onBus': 'A driver carries the sealed bag, paid for the load.',
+  'front.journey.who.atHub': 'A sort hub reads the seal and sorts the parcel, and earns a fee for it.',
+  'front.journey.who.onShelf': 'A shop near the receiver keeps it on a shelf, and earns a fee for handing it out.',
+  'front.journey.who.collected': 'The receiver collects it at the counter with their code.',
 
   // Earning.
   'front.earn.sign': 'Parcels taken in here',
   'front.earn.lede': 'A SeeBuyGet shop earns on every parcel over its own counter. A rider or driver is paid per load. A sort hub earns on every parcel it sorts. You sign up on this site: your papers are checked before the first parcel, and kept up to date after.',
   'front.board.title': 'Who earns what',
-  'front.board.shop': 'Shop',
-  'front.board.shopHow': 'A fee on every parcel taken in or handed out',
-  'front.board.driver': 'Rider or driver',
-  'front.board.driverHow': 'Paid per load carried',
-  'front.board.hub': 'Sort hub',
-  'front.board.hubHow': 'A fee on every parcel sorted',
-  'front.board.store': 'Online store',
-  'front.board.storeHow': 'You set what your buyer pays',
-  'front.board.foot': 'Each country’s SeeBuyGet company sets its fees. Where SeeBuyGet only matches, you agree the price with whoever you carry for.',
-  'front.board.approved': 'How a shop is approved',
 
   // Freight.
   'front.freight.eyebrow': 'Freight · businesses, hauliers, importers',

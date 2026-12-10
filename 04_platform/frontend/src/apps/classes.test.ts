@@ -80,6 +80,8 @@ const FAMILIES: Record<string, { from: string; values: Record<string, Look> }> =
   // swatchIndex: 0 to SWATCH_COUNT − 1 (apps/mdp/logic.ts; checked below against the code).
   'place--': { from: 'a hub’s colour for where a bag goes', values: { 0: 'look', 1: 'look', 2: 'look', 3: 'look', 4: 'look', 5: 'look', 6: 'look', 7: 'look' } },
   'plan__win--': { from: 'a delivery window or a loading on the Fleet plan', values: { danger: 'look', warn: 'look', idle: 'plain' } satisfies Record<NonNullable<ReturnType<typeof windowLine>>['tone'] | ReturnType<typeof tripLoadingLines>[number]['tone'], Look> },
+  // 2026-12-10 — a stop on one parcel's journey, the front page's illustration (apps/home/screens/ParcelJourney.tsx).
+  'jr__item--': { from: 'a stop on one parcel’s journey: passed, here, or still to come', values: { done: 'look', now: 'around', ahead: 'plain' } },
   'pmap__mark--': { from: 'a mark on the small map', values: { ref: 'around', dropped: 'around' } },
   'pushask__flash--': { from: 'what came of turning notices on', values: { ok: 'look', warn: 'look', danger: 'look' } satisfies Record<PushFlash['tone'], Look> },
   'road__row--': { from: 'a road report (roadTone)', values: { danger: 'look', info: 'look' } satisfies Record<ReturnType<typeof roadTone>, Look> },
@@ -126,6 +128,7 @@ const CONTEXT: Record<string, string> = {
   'ctbl--zebra': 'a console table in stripes: its rows',
   ctbl__editor: 'a console table row being changed: its cells',
   'is-quiet': 'a console table row that needs nothing: its cells grey',
+  'jr--still': 'one parcel’s journey with no movement (Remove animations): its parcel and the stop’s words stand still',
   'twr-zonerow--on': 'a zone row chosen in the console: its cells tinted',
   'bnav--bare': 'the bottom bar without words: its items',
   'codecard--long': 'a code too long for its card: the code smaller',
