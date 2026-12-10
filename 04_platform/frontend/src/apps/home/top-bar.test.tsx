@@ -9,6 +9,7 @@ import { JOURNEY_STOPS, STOP_ICON, STOP_MS, stopByKey, stopNearest } from './jou
 import { AppsOrSignIn, LanguageButton, fetchBarSheetsWhenIdle, languageHref, leave, loadBarSheets, resetBarSheets } from './screens/BarButtons';
 import { ParcelJourney } from './screens/ParcelJourney';
 import { ALL_PAGE_LOCALES, PAGE_LOCALES } from './sitePaths';
+import { keptOffer, mayOfferInstall, spendOffer } from '../../shared/installOffer';
 
 /*
  * 2026-12-10 — THE OWNER'S TOP BAR AND MIDDLE, TAPPED THROUGH (the coordinator's round 12; the owner: "The 'Welcome back' and
@@ -208,6 +209,10 @@ describe('the bar’s sheets on a phone that has lost its signal (round 13)', ()
     await tap(host.querySelector('button.pub__lang'));
     const plain = await arrived(() => host.querySelector('.barplain'));
     expect(sheet()).toBeNull();
+    // In the public pages' reading face and ink even on the app's screens, set as its ink is (round 15).
+    const css = readFileSync('src/apps/home/public.css', 'utf8');
+    const own = css.slice(css.indexOf('.barplain {'), css.indexOf('}', css.indexOf('.barplain {')));
+    for (const part of ['--p-ink: var(--navy);', "--p-body: 'Source Sans 3',", 'font-family: var(--p-body);']) expect(own, part).toContain(part);
     // The foot's own row, with its heading "Language", as the sheet has its title (round 14).
     const row = plain.querySelector('nav.pub__langs')!;
     expect([row.getAttribute('aria-label'), row.querySelector('.pub__footh')?.textContent]).toEqual([t('front.foot.language'), t('front.foot.language')]);
@@ -222,6 +227,63 @@ describe('the bar’s sheets on a phone that has lost its signal (round 13)', ()
     await act(async () => void (await new Promise((done) => setTimeout(done, 5))));
     await act(async () => void document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })));
     expect(host.querySelector('.barplain')).toBeNull();
+  });
+
+  // Round 15 — by keyboard alone.
+  it('by keyboard: opens on its first language; Tab goes through the five and on out, putting it away; Escape and a tap beside put it away and give the focus back to the code', async () => {
+    offline();
+    const after = document.createElement('a');
+    after.href = '/after/';
+    after.textContent = 'after';
+    document.body.appendChild(after);
+    await draw(<LanguageButton way={{ page: '/' }} />);
+    const code = host.querySelector<HTMLButtonElement>('button.pub__lang')!;
+    const focused = () => document.activeElement;
+    /** Tab, as a browser does it: the key first (and nothing holds it), then the next place in the page's order. */
+    const tabKey = async () => {
+      const key = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+      await act(async () => void (focused() ?? document.body).dispatchEvent(key));
+      expect(key.defaultPrevented, 'nothing holds the Tab key').toBe(false);
+      const order = [...document.querySelectorAll<HTMLElement>('a[href], button')];
+      const next = order[order.indexOf(focused() as HTMLElement) + 1];
+      await act(async () => {
+        next.focus();
+        next.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      });
+      return next;
+    };
+    const open = async () => {
+      code.focus();
+      await tap(code);
+      return arrived(() => host.querySelector('.barplain'));
+    };
+
+    let card = await open();
+    const links = [...card.querySelectorAll('a')];
+    expect(links.map((a) => a.textContent)).toEqual(['English', 'Kiswahili', 'Nederlands', 'አማርኛ', 'Български']);
+    expect(links.every((a) => !a.hasAttribute('tabindex'))).toBe(true);
+    expect(focused()).toBe(links[0]);
+    for (let i = 1; i < 5; i++) {
+      expect(await tabKey()).toBe(links[i]);
+      expect(host.querySelector('.barplain')).not.toBeNull();
+    }
+    // On out of the card: it goes, and the focus stays where it went.
+    expect(await tabKey()).toBe(after);
+    expect(host.querySelector('.barplain')).toBeNull();
+    expect(focused()).toBe(after);
+
+    card = await open();
+    expect(focused()).toBe(card.querySelector('a'));
+    await act(async () => void focused()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    expect(host.querySelector('.barplain')).toBeNull();
+    expect(focused()).toBe(code);
+
+    card = await open();
+    await act(async () => void (await new Promise((done) => setTimeout(done, 5))));
+    await act(async () => void document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })));
+    expect(host.querySelector('.barplain')).toBeNull();
+    expect(focused()).toBe(code);
+    after.remove();
   });
 
   it('on a screen of the app, a plain link changes the language in place, as the sheet does', async () => {
@@ -267,16 +329,48 @@ describe('the bar’s sheets on a phone that has lost its signal (round 13)', ()
 // Round 13 — what fetched the sheet's code on the front page with no tap: "Add to home screen" was fetched once the page
 // was up on every device, and its code asked whether it could install through AllAppsLink, which carries the apps' launcher
 // and its sheet. Now it asks from where the answer lives, and the call is fetched only where it can be installed.
-describe('the front page fetches nothing for "Add to home screen" where it cannot be installed (round 13)', () => {
-  it('asks whether it can install before fetching the call, and asks without the launcher and its sheet', () => {
+describe('the front page fetches nothing for "Add to home screen" where it cannot be installed (rounds 13 and 15)', () => {
+  const as = (userAgent: string, maxTouchPoints = 0, standalone?: boolean) => ({ userAgent, maxTouchPoints, standalone }) as unknown as Navigator;
+  const DESK = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+
+  it('a computer with no offer from its browser is never offered it, so fetches none of its code; a phone not installed is', () => {
+    spendOffer();
+    expect(mayOfferInstall(as(DESK), false)).toBe(false);
+    expect(mayOfferInstall(as('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15'), false)).toBe(false);
+    expect(mayOfferInstall(as('Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/131.0 Mobile Safari/537.36'), false)).toBe(true);
+    expect(mayOfferInstall(as('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Safari/604.1'), false)).toBe(true);
+    // An iPad says it is a Mac, with a touch screen.
+    expect(mayOfferInstall(as('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15', 5), false)).toBe(true);
+    // Already on the home screen: not again.
+    expect(mayOfferInstall(as('Mozilla/5.0 (Linux; Android 14) Mobile', 0), true)).toBe(false);
+    expect(mayOfferInstall(as('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X)', 5, true), false)).toBe(false);
+  });
+
+  it('keeps the browser’s offer the moment it comes, its own little bar kept away; a computer with an offer is offered it', () => {
+    spendOffer();
+    const offer = new Event('beforeinstallprompt', { cancelable: true });
+    window.dispatchEvent(offer);
+    expect([offer.defaultPrevented, keptOffer()]).toEqual([true, offer]);
+    expect(mayOfferInstall(as(DESK), false)).toBe(true);
+    spendOffer();
+    expect(mayOfferInstall(as(DESK), false)).toBe(false);
+  });
+
+  it('asks before fetching the call, from the small keeper alone; the install check comes with the call', () => {
     const app = readFileSync('src/apps/home/app.tsx', 'utf8');
-    expect(app).toContain("import { useInstall } from '../../shared/install';");
-    expect(app).toContain('const canInstall = useInstall().offer;');
+    expect(app).toContain("import { useMayOfferInstall } from '../../shared/installOffer';");
+    expect(app).not.toMatch(/from '\.\.\/\.\.\/shared\/install'/);
+    expect(app).toContain('const canInstall = useMayOfferInstall();');
     expect(app).toMatch(/const footEnd = opened && canInstall \? \(\s*<Suspense fallback=\{null\}>\s*<InstallAgain \/>/);
     expect(app).toMatch(/\{opened && canInstall \? \(\s*<Suspense fallback=\{null\}>\s*<HomeInstall \/>/);
     const install = readFileSync('src/shared/install.ts', 'utf8');
     expect(install).toContain("import { isInstalledApp } from './frontDoor';");
     expect(install).not.toMatch(/from '\.\/ui\//);
+    // The keeper is small and fetches nothing: it imports only hooks.
+    const keeper = readFileSync('src/shared/installOffer.ts', 'utf8');
+    expect([...keeper.matchAll(/^import .* from '([^']+)';/gm)].map((m) => m[1])).toEqual(['preact/hooks']);
+    // And the built page proves it: check-start fails a first download that carries install.ts.
+    expect(readFileSync('scripts/check-start.mjs', 'utf8')).toContain("includes('sbg.installed:')");
   });
 });
 

@@ -82,6 +82,12 @@ for (const app of apps) {
     if (!journey.length) problems.push('built no assets/ParcelJourney-*.js of its own — has one parcel’s journey been drawn into the first download?');
     for (const u of carried) problems.push(`starts from ${u}, which carries one parcel’s journey — it is fetched near the screen, never in the first download`);
     if (journey.length && !carried.length) console.log(`check-start: one parcel's journey is in assets/${journey[0]}, not in the first download`);
+    // 2026-12-10 (round 15) — of installing, only the part that keeps the browser's offer (shared/installOffer.ts) is in
+    // the first download; the install check and the call (shared/install.ts, which alone writes 'sbg.installed:') come
+    // later, and only where installing could be offered: a computer with no offer never fetches them.
+    const install = starts.filter((u) => existsSync(join(dir, u)) && readFileSync(join(dir, u), 'utf8').includes('sbg.installed:'));
+    for (const u of install) problems.push(`starts from ${u}, which carries the install check (shared/install.ts) — only the offer's keeper (installOffer.ts) belongs in the first download`);
+    if (!install.length) console.log("check-start: of installing, only the offer's keeper is in the first download");
   }
   const sw = join(dir, 'sw.js');
   if (existsSync(sw)) {

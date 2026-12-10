@@ -141,27 +141,38 @@ export function LanguageLinks({ here, hrefOf, onChoose }: { here: PageLocale; hr
 
 /**
  * The languages as plain links, under the button: what a tap opens where the sheet could not be fetched. The foot's own
- * row in a card — nothing fetched, nothing of its own in the first download; a tap beside it, or Escape, puts it away.
+ * row in a card — nothing fetched, nothing of its own in the first download.
+ *
+ * By keyboard (round 15): it opens on its first language; Tab goes through the five, in order, and on out of the card,
+ * which puts it away behind it; Escape, or a tap beside it, puts it away and takes the focus back to the code that
+ * opened it (`back`).
  */
-function PlainLanguages({ here, hrefOf, onChoose, onClose, top }: { here: PageLocale; hrefOf: (l: PageLocale) => string; onChoose: Choose; onClose: () => void; top: number }) {
+function PlainLanguages({ here, hrefOf, onChoose, onClose, top }: { here: PageLocale; hrefOf: (l: PageLocale) => string; onChoose: Choose; onClose: (back: boolean) => void; top: number }) {
   const box = useRef<HTMLDivElement>(null);
   const closing = useRef(onClose);
   closing.current = onClose;
   useEffect(() => {
+    const outside = (e: Event) => !box.current?.contains(e.target as Node);
     const away = (e: Event) => {
-      if (!box.current?.contains(e.target as Node)) closing.current();
+      if (outside(e)) closing.current(true);
+    };
+    // The focus gone on out of the card (Tab past the last language): put away, the focus left where it went.
+    const left = (e: Event) => {
+      if (outside(e)) closing.current(false);
     };
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closing.current();
+      if (e.key === 'Escape') closing.current(true);
     };
     // After the tap that opened it, so that tap is not read as a tap away.
     const later = setTimeout(() => document.addEventListener('pointerdown', away), 0);
     document.addEventListener('keydown', key);
     box.current?.querySelector<HTMLAnchorElement>('a')?.focus();
+    document.addEventListener('focusin', left);
     return () => {
       clearTimeout(later);
       document.removeEventListener('pointerdown', away);
       document.removeEventListener('keydown', key);
+      document.removeEventListener('focusin', left);
     };
   }, []);
   return (
@@ -185,7 +196,11 @@ export function LanguageButton({ way, class: cls = 'pub__lang' }: { way: Languag
   const [open, setOpen] = useState<false | 'sheet' | 'plain'>(false);
   const [top, setTop] = useState(0);
   useEffect(() => fetchBarSheetsWhenIdle(), []);
-  const close = () => setOpen(false);
+  const close = (back = false) => {
+    setOpen(false);
+    // Put away by Escape or a tap beside it: the focus goes back to the code that opened it.
+    if (back) button.current?.focus();
+  };
   const tapped = () => {
     if (sheets) return setOpen('sheet');
     loadBarSheets().then(
@@ -219,7 +234,7 @@ export function LanguageButton({ way, class: cls = 'pub__lang' }: { way: Languag
       >
         {code}
       </button>
-      {Sheet ? <Sheet here={here} hrefOf={hrefOf} onChoose={onChoose} onClose={close} /> : null}
+      {Sheet ? <Sheet here={here} hrefOf={hrefOf} onChoose={onChoose} onClose={() => close()} /> : null}
       {open === 'plain' ? <PlainLanguages here={here} hrefOf={hrefOf} onChoose={onChoose} onClose={close} top={top} /> : null}
     </>
   );

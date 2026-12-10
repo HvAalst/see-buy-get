@@ -286,12 +286,14 @@ html[data-help-theme='dark'] .pub--help .pbtn--primary {
 /*
  * Round 13: the languages as plain links, where the sheet could not be fetched (no signal): a card under the button.
  * Round 14: the card holds the foot's own row of languages (.pub__langs, under its heading "Language"), stood in a column
- * with full tap targets; the frame's ink and muted words are given here, as on the app's screens (the finder, the market)
- * the button stands outside .pub.
+ * with full tap targets; the frame's ink, muted words and reading face (round 15) are given here, as on the app's screens
+ * (the finder, the market) the button stands outside .pub.
  */
 .barplain {
   --p-ink: var(--navy);
   --p-muted: var(--paper-muted);
+  --p-body: 'Source Sans 3', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--p-body);
   position: fixed;
   right: 0.75rem;
   z-index: 60;

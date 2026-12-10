@@ -16,7 +16,7 @@ import { roleMeta } from './logic';
 import { useHomeApp } from './useHomeApp';
 import { addressInLanguage, useHomeNav } from './homeNav';
 import { useBarAway } from './barAway';
-import { useInstall } from '../../shared/install';
+import { useMayOfferInstall } from '../../shared/installOffer';
 import '../../shared/screens.css';
 import './home.css';
 import './landing.css';
@@ -32,8 +32,9 @@ export function App() {
   // 2026-12-10 — the phone's Back walks the front page's screens, a sheet first (homeNav.ts); the top bar makes room to read (barAway.ts).
   const nav = useHomeNav(home);
   const barAway = useBarAway(state.screen);
-  // Round 13: whether "Add to home screen" can be offered here at all, before its code is fetched (shared/install.ts).
-  const canInstall = useInstall().offer;
+  // Round 13: whether "Add to home screen" can be offered here at all, before its code is fetched. Round 15: asked by the
+  // small part that keeps the browser's offer (shared/installOffer.ts); install.ts itself comes with the call, later.
+  const canInstall = useMayOfferInstall();
   const sw = useRegisterSW();
   const [needRefresh] = sw.needRefresh;
   // A help page is loaded before it is drawn (main.tsx); reached any other way, it is brought in here, then drawn.

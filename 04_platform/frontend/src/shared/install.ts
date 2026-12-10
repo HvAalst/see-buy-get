@@ -2,6 +2,9 @@ import { useEffect, useState } from 'preact/hooks';
 // Straight from where it lives (round 13): through AllAppsLink it brought the apps' launcher and its sheet along, so the
 // front page fetched the sheet's code to ask whether it could be installed.
 import { isInstalledApp } from './frontDoor';
+// Round 15: the browser's offer is kept by the one small part in every first download (installOffer.ts); this, the rest,
+// is fetched later.
+import { installedNow, keepInstallOffer, keptOffer, spendOffer, watchOffer, type InstallPromptEvent } from './installOffer';
 
 /**
  * 2026-11-02 — INSTALL THIS APP (the owner: "I am missing the call to 'install this app' which could also be sticky until
@@ -14,15 +17,10 @@ import { isInstalledApp } from './frontDoor';
  * which the sheet shows. Once installed the call goes: an app opened from the home screen knows it is installed, and an
  * install made from the browser is remembered on this device for this app.
  */
-export interface InstallPromptEvent extends Event {
-  prompt(): Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
+export type { InstallPromptEvent };
 
 export type InstallPlatform = 'android' | 'ios' | 'other';
 
-let deferred: InstallPromptEvent | null = null;
-let listening = false;
 const watchers = new Set<() => void>();
 const tell = () => watchers.forEach((w) => w());
 
@@ -46,22 +44,18 @@ export function markInstalled(): void {
   tell();
 }
 
-/** Hold the browser's install offer from the moment the app loads. Safe to call more than once. */
+/** Hold the browser's install offer from the moment the app loads (installOffer.ts). Safe to call more than once. */
 export function listenForInstall(win: Window | undefined = globalThis.window): void {
-  if (listening || !win?.addEventListener) return;
-  listening = true;
-  win.addEventListener('beforeinstallprompt', (e) => {
-    // Its own mini bar stays away: ours explains first, and installs only when asked to.
-    e.preventDefault();
-    deferred = e as InstallPromptEvent;
-    tell();
-  });
-  win.addEventListener('appinstalled', () => {
-    deferred = null;
-    markInstalled();
-  });
+  keepInstallOffer(win);
 }
 listenForInstall();
+// Installed from the browser while the page was open, before or after this part came: remembered for this app.
+const remember = () => {
+  if (installedNow() && !markedInstalled()) markInstalled();
+  else tell();
+};
+watchOffer(remember);
+if (installedNow()) markInstalled();
 
 /** Android, an iPhone or iPad (an iPad says it is a Mac, but has a touch screen), or anything else. */
 export function platformOf(ua: string = globalThis.navigator?.userAgent ?? '', touchPoints: number = globalThis.navigator?.maxTouchPoints ?? 0): InstallPlatform {
@@ -102,21 +96,20 @@ export function useInstall(): InstallState {
   }, []);
   const installed = isInstalledApp();
   const platform = platformOf();
-  const canPrompt = Boolean(deferred);
+  const canPrompt = Boolean(keptOffer());
   return {
     offer: shouldOffer({ installed, marked: markedInstalled(), canPrompt, platform }),
     installed,
     platform,
     canPrompt,
     install: async () => {
-      const e = deferred;
+      const e = keptOffer();
       if (!e) return 'unavailable';
       await e.prompt();
       const { outcome } = await e.userChoice;
       // The offer is spent either way; the browser makes a new one later if it is still installable.
-      deferred = null;
+      spendOffer();
       if (outcome === 'accepted') markInstalled();
-      else tell();
       return outcome;
     },
     markInstalled,
