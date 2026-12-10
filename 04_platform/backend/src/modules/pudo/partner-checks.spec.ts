@@ -295,6 +295,7 @@ describe('wired', () => {
     const hubs = read('mdp.service.ts');
     // 2026-11-24 — and the bag's parcels' sellers, for what our companies owe the partner (route plan part 4).
     expect(hubs).toMatch(/this\.gate\.driverPayout\(driverDid, left, \{ work: 'road', reference: tote\.code, sellers: tote\.parcels\.map\(\(id\) => this\.parcels\.sellerOfOrNone\(id\)\) \}\);/);
-    expect(hubs.match(/this\.gate\.payBagLoad\([^;]*tote\.code[,)]/g)).toHaveLength(2);
+    // 2026-12-10 — loadBag pays inside its one act, from the bag as it was loaded (`loaded`): the same bag, by its own name there.
+    expect(hubs.match(/this\.gate\.payBagLoad\([^;]*(?:tote|loaded)\.code[,)]/g)).toHaveLength(2);
   });
 });
