@@ -172,7 +172,7 @@ export function decode(m: boolean[][]): string {
  * `label` picks the code by its aria-label when the page carries more than one.
  */
 export function readQrSvg(page: string, label?: string): string {
-  const svgs = page.match(/<svg\b[^>]*>[\s\S]*?<\/svg>/g) ?? [];
+  const svgs: string[] = page.match(/<svg\b[^>]*>[\s\S]*?<\/svg>/g) ?? [];
   const svg = label ? svgs.find((s) => s.slice(0, s.indexOf('>')).includes(`aria-label="${label}"`)) : svgs[0];
   if (!svg) throw new Error(`No code${label ? ` labelled "${label}"` : ''} on the page`);
   const span = Number(/<rect width="(\d+)"/.exec(svg)?.[1]);

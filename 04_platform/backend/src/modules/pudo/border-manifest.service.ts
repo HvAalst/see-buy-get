@@ -7,7 +7,6 @@ import { ruleAsked, ruleState } from '../../foundation/national-rules/national-r
 import { MANIFEST_RULE_OF, manifestPairBetween } from './border-manifest.types';
 import {
   MANIFEST_HS_DIGITS,
-  MANIFEST_PAIRS,
   MANIFEST_POST,
   REFERENCE_NAMES,
   TRADER_TAX_NUMBER,
