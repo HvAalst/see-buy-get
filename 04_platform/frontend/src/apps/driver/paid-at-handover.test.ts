@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { t } from '../../shared/i18n';
+import { t, translatedLocales } from '../../shared/i18n';
 
 /*
  * 2026-11-19 — PAID, SAID AS THE GOODS CHANGE HANDS (the payments plan, part 1; the owner: Ethiopia goes on the driver's word).
@@ -21,8 +21,8 @@ describe('the question at the handover', () => {
     expect(hint).toContain('You decide whether to hand it over');
   });
 
-  it('is said in Kiswahili, Dutch and Amharic too, with the amount in each', () => {
-    for (const locale of ['sw', 'nl', 'am']) {
+  it('is said in every language written in too, with the amount in each', () => {
+    for (const locale of translatedLocales()) {
       const words = read('shared', 'i18n', 'words', locale, 'driver.ts');
       expect(words).toMatch(/"driver\.loads\.paidSeen": "[^"]*\{amount\}[^"]*"/);
       expect(words).toMatch(/"driver\.loads\.paidSeenHint": "[^"]+"/);

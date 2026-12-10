@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'preact-render-to-string';
-import { t } from '../../shared/i18n';
+import { t, translatedLocales } from '../../shared/i18n';
 import { PartnerPeopleBody, type PartnerMemberRow } from '../tower/screens/PartnerPeopleFold';
 import type { PartnerMoney, PartnerOwed, PartnerPayouts } from './api';
 import { MoneyBody } from './screens/MoneyScreen';
@@ -309,7 +309,7 @@ describe('wired', () => {
     expect(app).toContain("state.section === 'money' ? <MoneyScreen state={state} actions={actions} />");
     expect(read('apps', 'partner', 'api.ts')).toMatch(/money: \(\) => call\(\(c\) => c\.GET\('\/v1\/sbg\/partner\/me\/money'/);
     expect(read('apps', 'partner', 'usePartnerApp.ts')).toContain('partner.current.money()');
-    for (const locale of ['sw', 'nl', 'am']) expect(read('shared', 'i18n', 'words', locale, 'partner.ts')).toContain('"partner.app.money.fee"');
+    for (const locale of translatedLocales()) expect(read('shared', 'i18n', 'words', locale, 'partner.ts')).toContain('"partner.app.money.fee"');
   });
 
   it('to its own doors: a person’s list and invitations, a session for one partner, and what it owes', () => {
@@ -346,6 +346,6 @@ describe('wired', () => {
     const en = read('shared', 'i18n', 'catalogs', 'en.partner.ts');
     const keys = [...en.matchAll(/'(partner\.app\.[a-zA-Z_.]+)'/g)].map((m) => m[1]);
     expect(keys.length).toBeGreaterThan(50);
-    for (const l of ['sw', 'nl', 'am']) expect(keys.filter((k) => !words(l).includes(`"${k}":`))).toEqual([]);
+    for (const l of translatedLocales()) expect(keys.filter((k) => !words(l).includes(`"${k}":`))).toEqual([]);
   });
 });

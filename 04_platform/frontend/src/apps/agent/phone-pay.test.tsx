@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'preact-render-to-string';
-import { t } from '../../shared/i18n';
+import { t, translatedLocales } from '../../shared/i18n';
 import { phonePayBlock } from './logic';
 import { PhonePayCard, phonePayWords } from './screens/PhonePayCard';
 import type { PhonePay, TakeInTerms } from './types';
@@ -72,6 +72,6 @@ describe('the card at the counter', () => {
     expect(screen).toMatch(/terms\?\.payByPhone \? \(\s*<PhonePayCard /);
     expect(screen).toContain('phonePayBlock(');
     // The take-in carrying the paid payment, and only a paid one: run in hook-runs.test.ts (2026-12-03).
-    for (const locale of ['sw', 'nl', 'am']) expect(readFileSync(join('src', `shared/i18n/words/${locale}/agent.ts`), 'utf8')).toContain('"agent.accept.pay.first"');
+    for (const locale of translatedLocales()) expect(readFileSync(join('src', `shared/i18n/words/${locale}/agent.ts`), 'utf8')).toContain('"agent.accept.pay.first"');
   });
 });

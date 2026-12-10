@@ -3,7 +3,7 @@ import { formatDate, formatMoney, useT, type Translate } from '../../../shared/i
 import { bodyWords, emptyRunPct, isThin, km, marketShape, marketWhere, marketWork, measuredPct, servedPct } from '../logic';
 import type { MarketRow } from '../api';
 import { MARKET_REACHES, type HomeActions, type HomeState, type MarketReach } from '../useHomeApp';
-import { SendSearch } from './SendSearch';
+import { SendSearch, loadsSaid } from './SendSearch';
 
 export interface MarketScreenProps {
   state: HomeState;
@@ -119,7 +119,7 @@ export function MarketScreen({ state, actions }: MarketScreenProps) {
 
       <div class="scr__foot">
         {/* 2026-12-10 — once a place is found, the search is in this page's address (homeNav.ts screenAddress): sent on in one tap. */}
-        {state.marketAt ? <SendSearch title={t('home.market.title')} /> : null}
+        {state.marketAt ? <SendSearch title={t('home.market.title')} text={loadsSaid(t, state.marketPlace ?? state.marketQuery)} /> : null}
         <ReadAloud text={() => spoken(rows, shape, t)} label={t('home.readAloud')} />
       </div>
     </div>

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'preact-render-to-string';
-import { t } from './i18n';
+import { t, translatedLocales } from './i18n';
 import '../apps/fleet/english';
 import type { SbgClient, SbgError } from '../lib/sbg';
 import { plateTakenOf, isFree, type PlateClaimsView } from './plates';
@@ -79,7 +79,7 @@ describe('where it is reached', () => {
   });
 
   it('every new word in each language', async () => {
-    for (const locale of ['nl', 'sw', 'am'] as const) {
+    for (const locale of translatedLocales()) {
       const vehicles = (await import(`./i18n/words/${locale}/vehicles.ts`)).words as Record<string, string>;
       const fleet = (await import(`./i18n/words/${locale}/fleet.ts`)).words as Record<string, string>;
       const tower = (await import(`./i18n/words/${locale}/tower.ts`)).words as Record<string, string>;

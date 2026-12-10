@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'preact-render-to-string';
-import { t } from './i18n';
+import { t, translatedLocales } from './i18n';
 import { HandsBody, keySays, PaymentAccountBody, PayoutsBody, paymentState, type HubPaymentRow, type PartnerPayoutsView, type PaymentAccountRead } from '../apps/tower/screens/PartnerPaymentFold';
 
 /*
@@ -124,7 +124,7 @@ describe('the fold, for our staff', () => {
     expect(screen).toContain('loadPayouts={(id) => client.api.partnerPayouts(id)} payNow={(id) => client.api.payPartnerNow(id)}');
     expect(api).toMatch(/partnerPayouts: \(entityId: string\) => sbg\.request\(\(c\) => c\.GET\('\/v1\/sbg\/entities\/\{entityId\}\/partner-payouts'/);
     expect(api).toMatch(/payPartnerNow: \(entityId: string\) => sbg\.request\(\(c\) => c\.POST\('\/v1\/sbg\/entities\/\{entityId\}\/partner-payouts\/run'/);
-    for (const locale of ['sw', 'nl', 'am']) {
+    for (const locale of translatedLocales()) {
       const words = readFileSync(join('src', `shared/i18n/words/${locale}/tower.ts`), 'utf8');
       expect(words).toContain('"tower.partner.pay.tryHint"');
     }

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'preact-render-to-string';
-import { t } from './i18n';
+import { t, translatedLocales } from './i18n';
 import { PartnerOwedList, type MyPartnerOwed } from './partnerOwed';
 import { PartnerOwedBody, type PartnerLedgerView } from '../apps/tower/screens/PartnerOwedFold';
 import { PartnerList } from '../apps/tower/screens/RatesScreen';
@@ -121,7 +121,7 @@ describe('wired', () => {
     expect(said('nl', 'partner.owed.title')).toBe('Wat de partner je schuldig is');
   });
 
-  it('every word in Kiswahili, Dutch and Amharic too', () => {
+  it('every word in every language written in too', () => {
     const want: Array<[string, string, RegExp]> = [
       ['base.ts', 'en.ts', /'(partner\.owed\.[a-zA-Z_.]+)'/g],
       ['tower.ts', 'en.tower.ts', /'(tower\.partner\.[a-zA-Z_.]+)'/g],
@@ -129,7 +129,7 @@ describe('wired', () => {
     for (const [words, catalog, re] of want) {
       const keys = [...read('shared', 'i18n', 'catalogs', catalog).matchAll(re)].map((m) => m[1]);
       expect(keys.length).toBeGreaterThan(5);
-      for (const locale of ['sw', 'nl', 'am']) {
+      for (const locale of translatedLocales()) {
         const said = read('shared', 'i18n', 'words', locale, words);
         expect(keys.filter((k) => !said.includes(`"${k}":`))).toEqual([]);
       }

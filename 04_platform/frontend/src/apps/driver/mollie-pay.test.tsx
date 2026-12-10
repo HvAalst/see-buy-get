@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'preact-render-to-string';
-import { t } from '../../shared/i18n';
+import { t, translatedLocales } from '../../shared/i18n';
 import { paidDirectLine, shipperPaidLine } from '../../shared/paidDirect';
 import { MolliePayCard, isPaidByMollie, isWaiting, type DirectPayView } from './screens/MolliePay';
 import { AMOUNT_HINT, AMOUNT_LABEL, AMOUNT_ORDER, DIRECT_PAY_AMOUNTS } from '../tower/money';
@@ -101,7 +101,7 @@ describe('wired', () => {
     expect(pay).toMatch(/onPaid\(\);\s*void actions\.refresh\(\);/);
   });
 
-  it('every word in Kiswahili, Dutch and Amharic too', () => {
+  it('every word in every language written in too', () => {
     const want: Array<[string, string, RegExp]> = [
       ['driver.ts', 'en.driver.ts', /'(driver\.mollie\.[a-zA-Z]+)'/g],
       ['base.ts', 'en.ts', /'(common\.paidDirect\.(?:saidByMollie|shipperMollie))'/g],
@@ -110,7 +110,7 @@ describe('wired', () => {
     for (const [words, catalog, re] of want) {
       const keys = [...read('shared', 'i18n', 'catalogs', catalog).matchAll(re)].map((m) => m[1]);
       expect(keys.length).toBeGreaterThan(0);
-      for (const locale of ['sw', 'nl', 'am']) {
+      for (const locale of translatedLocales()) {
         const said = read('shared', 'i18n', 'words', locale, words);
         expect(keys.filter((k) => !said.includes(`"${k}":`))).toEqual([]);
       }

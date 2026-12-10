@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'preact-render-to-string';
-import { t } from '../../shared/i18n';
+import { t, translatedLocales } from '../../shared/i18n';
 import '../driver/english';
 import { addsOwnVehicles, ownVehicleMissing } from './logic';
 import { AddOwnVehicleSheet, OwnVehicleSheet } from './screens/OwnVehicleSheet';
@@ -104,7 +104,7 @@ describe('where they are reached', () => {
   });
 
   it('every new word in each language', async () => {
-    for (const locale of ['nl', 'sw', 'am'] as const) {
+    for (const locale of translatedLocales()) {
       const driver = (await import(`../../shared/i18n/words/${locale}/driver.ts`)).words as Record<string, string>;
       const fleet = (await import(`../../shared/i18n/words/${locale}/fleet.ts`)).words as Record<string, string>;
       for (const k of ['driver.own.open', 'driver.own.add', 'driver.own.removeMeans', 'driver.own.addedDetail']) expect(driver[k], `${locale} ${k}`).toBeTruthy();

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OWN_PAGE, OWN_PAGE_DIRS, PAGE_LOCALES, ownPageVisit, splitLocale } from './sitePaths';
 import { PAGE_LOCALES as SCRIPT_LOCALES, pageLocalesIn } from '../../../scripts/site-languages.mjs';
 import { languageOf, pageOf } from '../../../scripts/sitemap.mjs';
+import { translatedLocales } from '../../shared/i18n';
 
 /*
  * 2026-12-10 — EVERY LIST OF THE SITE'S LANGUAGES MADE FROM THE ONE (the coordinator's round 10). Bulgarian was in
@@ -69,6 +70,43 @@ describe('the site’s languages, one list', () => {
       }
     }
     expect(lists).toEqual([]);
+  });
+
+  // 2026-12-10 — the coordinator's round 11: twelve checks of a translation went through a typed ['sw', 'nl', 'am'], so
+  // Bulgarian was never checked. They go through translatedLocales() now; a test that types a list of the languages
+  // written in again must name every one of them.
+  it('no test types a list of the translated languages that leaves one out', () => {
+    const written = translatedLocales();
+    expect(written).toEqual(expect.arrayContaining([...PAGE_LOCALES]));
+    const tests: string[] = [];
+    const walk = (dir: string) => {
+      for (const f of readdirSync(dir)) {
+        const p = join(dir, f);
+        if (statSync(p).isDirectory()) walk(p);
+        else if (/\.(test|spec)\.(ts|tsx|mjs)$/.test(f)) tests.push(p);
+      }
+    };
+    walk('src');
+    walk('scripts');
+    expect(tests.length).toBeGreaterThan(100);
+    const short: string[] = [];
+    for (const f of tests) {
+      if (f.replace(/\\/g, '/').endsWith('apps/home/site-languages.test.ts')) continue;
+      const text = readFileSync(f, 'utf8');
+      // An array of quoted codes (`['nl', 'sw', 'am']`, `['en-US', 'sw', 'nl-NL']`) naming two or more of them…
+      for (const m of text.matchAll(/\[([^[\]\n]*)\]/g)) {
+        const items = m[1].split(',').map((s) => s.trim()).filter(Boolean);
+        if (!items.length || !items.every((i) => /^(['"])[\w-]+\1$/.test(i))) continue;
+        const codes = items.map((i) => i.slice(1, -1).split('-')[0]);
+        const named = written.filter((l) => codes.includes(l));
+        if (named.length >= 2 && named.length < written.length) short.push(`${f}: ${m[0]}`);
+      }
+      // …or a pattern (`sw|nl|am`).
+      for (const m of text.matchAll(/\b(?:sw|nl|am|bg)(?:\|(?:sw|nl|am|bg))+\b/g)) {
+        if (written.some((l) => !new RegExp(`\\b${l}\\b`).test(m[0]))) short.push(`${f}: ${m[0]}`);
+      }
+    }
+    expect(short).toEqual([]);
   });
 });
 

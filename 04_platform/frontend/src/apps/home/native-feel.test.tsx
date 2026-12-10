@@ -3,8 +3,9 @@ import { readFileSync } from 'node:fs';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { t } from '../../shared/i18n';
+import { t, translatedLocales } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
+import { agentsSaid, loadsSaid } from './screens/SendSearch';
 import { isHidden } from '../../shared/tips';
 import { HomeInstall, INSTALL_TIP, InstallAgain } from './HomeInstall';
 import { AgentsScreen } from './screens/AgentsScreen';
@@ -89,18 +90,19 @@ describe('send this search', () => {
     await draw(<AgentsScreen state={waiting({ agentsState: 'ready', agents: [] })} actions={quiet} />);
     expect(line()).toBe(0);
     await tap(send()!);
-    expect(shared).toEqual([{ title: t('home.agents.title'), url: `${location.origin}/?go=agents&country=KE` }]);
+    // 2026-12-10 (round 11) — with one line saying what it is, in the reader's language, from what the screen was asked.
+    expect(shared).toEqual([{ title: t('home.agents.title'), text: 'Clearing agents in Kenya on SeeBuyGet', url: `${location.origin}/?go=agents&country=KE` }]);
     // Shared: nothing more to say.
     expect(host.querySelector('.sendsearch__said')!.textContent).toBe('');
     history.replaceState(null, '', '/');
   });
 
-  it('a phone with no share sheet: the address copied, and said so', async () => {
+  it('a phone with no share sheet: the line and the address copied on one line, and said so', async () => {
     const copied: string[] = [];
     phoneWith({ clipboard: { writeText: async (s: string) => void copied.push(s) } });
     await draw(<MarketScreen state={market({ marketState: 'ready', marketQuery: 'Mombasa', marketAt: { lat: -4.04, lng: 39.67 } })} actions={marketActions} />);
     await tap(send()!);
-    expect(copied).toEqual([location.href]);
+    expect(copied).toEqual([`Loads near Mombasa on SeeBuyGet ${location.href}`]);
     expect(host.querySelector('.scr__foot .sendsearch__said')!.textContent).toBe(t('home.send.copied'));
   });
 
@@ -119,8 +121,42 @@ describe('send this search', () => {
     expect(line()).toBe(0);
   });
 
+  it('the line sent with it: the place and the country asked, or the place the market found; the plain line with neither', () => {
+    const named = (code: string) => ({ KE: 'Kenya', ET: 'Ethiopia' })[code] ?? code;
+    expect([
+      agentsSaid(t, { place: '', country: 'KE' }, named),
+      agentsSaid(t, { place: ' Mombasa ', country: 'KE' }, named),
+      agentsSaid(t, { place: 'Moyale', country: '' }, named),
+      agentsSaid(t, { place: '  ', country: '' }, named),
+      loadsSaid(t, 'Nakuru'),
+      loadsSaid(t, ''),
+      loadsSaid(t, null),
+    ]).toEqual([
+      'Clearing agents in Kenya on SeeBuyGet',
+      'Clearing agents in Mombasa, Kenya on SeeBuyGet',
+      'Clearing agents in Moyale on SeeBuyGet',
+      'Clearing agents on SeeBuyGet',
+      'Loads near Nakuru on SeeBuyGet',
+      'Loads on SeeBuyGet',
+      'Loads on SeeBuyGet',
+    ]);
+    // The market names the place it found before what was typed.
+    expect(readFileSync('src/apps/home/screens/MarketScreen.tsx', 'utf8')).toContain('text={loadsSaid(t, state.marketPlace ?? state.marketQuery)}');
+    expect(readFileSync('src/apps/home/screens/AgentsScreen.tsx', 'utf8')).toContain('text={agentsSaid(t, q, countryName)}');
+  });
+
   it('said in every language, none its English', async () => {
     expect([t('home.send.button'), t('home.send.copied')]).toEqual(['Send this search', 'Address copied: paste it in a message to send this search.']);
+    const keys = ['home.send.button', 'home.send.copied', 'home.send.agentsIn', 'home.send.agents', 'home.send.loadsNear', 'home.send.loads'] as const;
+    for (const l of translatedLocales()) {
+      const words = (await import(`../../shared/i18n/words/${l}/home.ts`)).words as Record<string, string>;
+      for (const k of keys) expect({ l, k, said: Boolean(words[k]), english: words[k] === t(k) }).toEqual({ l, k, said: true, english: false });
+      // The place goes where each language puts it, and the name stays SeeBuyGet.
+      expect([words['home.send.agentsIn'], words['home.send.loadsNear']].map((s) => [/\{where\}|\{place\}/.test(s), s.includes('SeeBuyGet')])).toEqual([
+        [true, true],
+        [true, true],
+      ]);
+    }
   });
 });
 

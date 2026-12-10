@@ -55,6 +55,10 @@ export function localesWithWords(): Locale[] {
   const have = new Set(Object.keys(TRANSLATIONS).map((path) => path.split('/')[2]));
   return LOCALES_ALL.filter((l) => l === 'en' || have.has(l));
 }
+/** 2026-12-10 — the languages with a translation written in, English left out: what a check of a translation goes through, never a typed list. */
+export function translatedLocales(): Locale[] {
+  return localesWithWords().filter((l) => l !== DEFAULT_LOCALE);
+}
 
 /**
  * Fetch a language's files of these catalogues, once each; everything showing words is drawn again when they come. A file

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { t } from '../../shared/i18n';
+import { t, translatedLocales } from '../../shared/i18n';
 
 /*
  * 2026-11-20 — A BOOKING GETS A CODE, THE LABEL COMES ONCE PAID (the payments plan, 4d; P4-e "as recommended"). Where no phone
@@ -21,7 +21,7 @@ describe('a Send-app booking, at booking', () => {
     expect(t('send.done.title' as never)).toBe('Your parcel is booked');
     expect(t('send.done.codeHint' as never)).toBe('This is not a label: there is nothing to print at home. The shop scans this code.');
     expect(read('apps/genesis/types.ts')).toMatch(/code: \{ parcelId: string; qrPayload: string; svg: string \};/);
-    for (const locale of ['sw', 'nl', 'am']) {
+    for (const locale of translatedLocales()) {
       const words = read(`shared/i18n/words/${locale}/send.ts`);
       expect(words).toContain('"send.done.codeHint"');
       expect(words).not.toContain('"send.done.openLabel"');

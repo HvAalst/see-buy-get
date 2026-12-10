@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'preact-render-to-string';
-import { t } from '../i18n';
+import { t, translatedLocales } from '../i18n';
 import { MollieForm, MollieInvoiceList } from './MollieSettings';
 import { invoiceMonthWords, mollieBackOf, mollieBackSays, mollieSub, showsMollie, withoutMollieBack, type MollieView } from './mollie';
 import type { AccountApi } from './useAccount';
@@ -142,12 +142,12 @@ describe('wired', () => {
     expect(hook).toMatch(/if \(!r\.error && r\.data\?\.url\) globalThis\.location\?\.assign\(r\.data\.url\);/);
   });
 
-  it('every word in Kiswahili, Dutch and Amharic too', () => {
+  it('every word in every language written in too', () => {
     const en = read('shared', 'i18n', 'catalogs', 'en.ts');
     const keys = [...en.matchAll(/'(account\.mollie\.[a-zA-Z]+)'/g)].map((m) => m[1]);
     // 25 for connecting (part 2a), five for the monthly fee invoices (part 2c, 2026-11-20), and one for loads paid upfront (route plan 9b, 2026-11-25).
     expect(keys.length).toBe(31);
-    for (const locale of ['sw', 'nl', 'am']) {
+    for (const locale of translatedLocales()) {
       const words = read('shared', 'i18n', 'words', locale, 'base.ts');
       expect(keys.filter((k) => !words.includes(`"${k}":`))).toEqual([]);
     }

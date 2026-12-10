@@ -4,7 +4,7 @@ import { useT, readerLocale } from '../../../shared/i18n';
 import { CLEARANCE_SPECIALISMS } from '../api';
 import { countryChoices, countryNamer } from '../countryChoices';
 import type { HomeActions, HomeState } from '../useHomeApp';
-import { SendSearch } from './SendSearch';
+import { SendSearch, agentsSaid } from './SendSearch';
 
 /**
  * FINDING A CLEARING AGENT — the market dynamic a page-per-participant could not supply on its own.
@@ -160,7 +160,7 @@ export function AgentsScreen({ state, actions }: { state: HomeState; actions: Ho
           {/* Said once, under the list, because it applies to every row on it. */}
           <p class="card__note">{t('home.agents.foot')}</p>
           {/* 2026-12-10 — the search is in this page's address (homeNav.ts screenAddress): sent on in one tap, under what it found. */}
-          <SendSearch title={t('home.agents.title')} />
+          <SendSearch title={t('home.agents.title')} text={agentsSaid(t, q, countryName)} />
         </section>
       ) : null}
 

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { renderToString } from 'preact-render-to-string';
-import { t } from '../../shared/i18n';
+import { t, translatedLocales } from '../../shared/i18n';
 import './english';
 import { PaidLabelCard, PayOnlineBody, stickSteps } from './screens/PayOnline';
 import { CancelBooking } from './screens/CancelBooking';
@@ -97,7 +97,7 @@ describe('where it is reached', () => {
   });
 
   it('every new word in each language', async () => {
-    for (const locale of ['nl', 'sw', 'am'] as const) {
+    for (const locale of translatedLocales()) {
       const send = (await import(`../../shared/i18n/words/${locale}/send.ts`)).words as Record<string, string>;
       const agent = (await import(`../../shared/i18n/words/${locale}/agent.ts`)).words as Record<string, string>;
       for (const k of ['send.pay.title', 'send.pay.cta', 'send.pay.step1', 'send.pay.step5', 'send.pay.paidBody', 'send.cancel.open', 'send.cancel.meansPaid', 'send.cancel.yes']) expect(send[k], `${locale} ${k}`).toBeTruthy();
