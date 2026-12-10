@@ -1,9 +1,9 @@
 import type { ComponentChildren } from 'preact';
 import { Icon, ReadAloud } from '../../../shared/ui';
-import { setLocale, useLocale, useT } from '../../../shared/i18n';
+import { useLocale, useT } from '../../../shared/i18n';
 import { currentPath } from '../prerendered';
-import { ALL_PAGE_LOCALES, LANGUAGE_NAME, hasLanguages, isPageLocale, pathIn, withSlash } from '../sitePaths';
-import { AppsOrSignIn, LanguageButton } from './BarButtons';
+import { hasLanguages, isPageLocale, pathIn, withSlash } from '../sitePaths';
+import { AppsOrSignIn, LanguageButton, LanguageLinks } from './BarButtons';
 import '../public.css';
 
 /**
@@ -108,16 +108,9 @@ export function PublicShell({
           </nav>
           {/* 2026-11-18 — THE SAME PAGE IN EVERY LANGUAGE, each by its own name, at its own address: a reader finds theirs,
               and a search engine finds the pages (the owner: "Is SBG optimized for GEO?"). A page with no versions offers
-              the front page in each. */}
-          <nav class="pub__langs" aria-label={t('front.foot.language')}>
-            <span class="pub__footh">{t('front.foot.language')}</span>
-            {ALL_PAGE_LOCALES.map((l) => (
-              // The choice is kept as it is clicked: English, chosen on a page in Kiswahili, opens in English.
-              <a key={l} href={pathIn(l, page)} hreflang={l} lang={l} aria-current={l === here ? 'true' : undefined} onClick={() => setLocale(l)}>
-                {LANGUAGE_NAME[l]}
-              </a>
-            ))}
-          </nav>
+              the front page in each. The same row is the top bar's plain languages where its sheet could not be fetched
+              (BarButtons.tsx). */}
+          <LanguageLinks here={here} hrefOf={(l) => pathIn(l, page)} />
           <div class="pub__footend">
             <span>{t('front.foot.line')}</span>
             <span>{t('front.foot.copyright', { year: new Date().getFullYear() })}</span>

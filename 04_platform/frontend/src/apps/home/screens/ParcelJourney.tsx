@@ -11,9 +11,9 @@ import '../journey.css';
  * works, and it says so: one example parcel, invented names in one country, no live data and no position.
  *
  *  - It plays once, the first time it is in view: the parcel goes from stop to stop, the route behind it drawn solid.
- *  - Then it is the visitor's: tap any stop, drag a finger along the route (round 13: from anywhere on a stop's row — its
- *    circle or its name; the page still scrolls from the stop's open card and from around the route), or move with the
- *    arrow keys; Home and End go to the ends.
+ *  - Then it is the visitor's: tap any stop, drag along the route, or move with the arrow keys; Home and End go to the
+ *    ends. Round 14 — a finger's scroll is never trapped: a finger drags only from a stop's circle, and a swipe that starts
+ *    on a name scrolls the page (a tap on it still chooses the stop); a mouse or a pen drags from anywhere on a stop's row.
  *  - It says how (round 13): "Tap a stop, or slide along the route" — and where nothing moves, only "Tap a stop".
  *  - Each stop says what the tracking shows there (the time, the photo, the seal, the code — the example lines) and who did
  *    the work there, in words, never figures: the shop, the driver, the hub. That carries "who earns what".
@@ -87,13 +87,14 @@ export function ParcelJourney() {
     choose(next, true);
   };
 
-  /** A finger on a stop's row, moved along the route: the stop under it follows. */
+  /** A stop's circle under a finger, or a stop's row under a mouse or a pen, moved along the route: the stop under it follows. */
   const middles = () => stops.current.map((b) => {
     const r = b?.getBoundingClientRect();
     return r ? r.top + r.height / 2 : 0;
   });
   const onDown = (e: JSX.TargetedPointerEvent<HTMLOListElement>) => {
-    if (!(e.target as Element | null)?.closest?.('.jr__stop')) return;
+    const from = e.pointerType === 'touch' ? '.jr__dot' : '.jr__stop';
+    if (!(e.target as Element | null)?.closest?.(from)) return;
     dragging.current = true;
     stopPlaying();
     e.currentTarget.setPointerCapture?.(e.pointerId);

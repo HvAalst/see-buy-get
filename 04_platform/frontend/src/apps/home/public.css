@@ -219,18 +219,28 @@ html[data-help-theme='dark'] .pub--help .pbtn--primary {
   cursor: pointer;
 }
 
-/* Both words in one place, the unseen one only holding the width: the box is as wide as the wider, in any language. */
+/*
+ * Both words in one place, the unseen one only holding the width: the box is as wide as the wider, in the phone's own
+ * lettering, in any language. Round 14: the other word is no text of the page — it comes from the box's data-other and is
+ * drawn unseen here, with no words for a screen reader (the second content, after the slash); a browser that cannot say
+ * that takes the first, still unseen.
+ */
 .pub__twin {
   display: inline-grid;
+  justify-items: center;
 }
 
-.pub__twin > span {
+.pub__twin > span,
+.pub__twin::after {
   grid-area: 1 / 1;
-  text-align: center;
 }
 
-.pub__ghost {
+.pub__twin::after {
+  content: attr(data-other);
+  content: attr(data-other) / '';
   visibility: hidden;
+  pointer-events: none;
+  user-select: none;
 }
 
 .pub__lang:active,
@@ -252,13 +262,20 @@ html[data-help-theme='dark'] .pub--help .pbtn--primary {
  * faces and ink are named here (the same as .pub's --p-body and --p-ink): headings in the headings' face, rows for reading.
  */
 .pubsheet .sheet {
+  --p-ink: var(--navy);
   font-family: 'Source Sans 3', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  color: var(--navy);
+  color: var(--p-ink);
 }
 
 .pubsheet .sheet__title {
   font-family: var(--font-display);
-  color: var(--navy);
+  color: var(--p-ink);
+}
+
+/* Round 14: the rows and their words in the site's ink too, not the app's text colour (ui.css .opthelp__label). */
+.pubsheet .optpick__row,
+.pubsheet .opthelp__label {
+  color: var(--p-ink);
 }
 
 .pubsheet .opthelp__label {
@@ -267,42 +284,32 @@ html[data-help-theme='dark'] .pub--help .pbtn--primary {
 }
 
 /*
- * Round 13: the languages as plain links, where the sheet could not be fetched (no signal): a small card under the button,
- * each language a full tap target, the one read now underlined as well as bold — never colour alone. In the site's base
- * tokens, not the frame's: on the app's screens (the finder, the market) the button stands outside .pub.
+ * Round 13: the languages as plain links, where the sheet could not be fetched (no signal): a card under the button.
+ * Round 14: the card holds the foot's own row of languages (.pub__langs, under its heading "Language"), stood in a column
+ * with full tap targets; the frame's ink and muted words are given here, as on the app's screens (the finder, the market)
+ * the button stands outside .pub.
  */
 .barplain {
+  --p-ink: var(--navy);
+  --p-muted: var(--paper-muted);
   position: fixed;
   right: 0.75rem;
   z-index: 60;
-  display: flex;
-  flex-direction: column;
   min-width: 12rem;
-  padding: 0.35rem;
+  padding: 0.6rem 0.9rem;
   background: var(--card);
-  border: 2px solid var(--navy);
+  border: 2px solid var(--p-ink);
   border-radius: 4px;
   box-shadow: 4px 5px 0 var(--paper-rule);
 }
 
-.barplain a {
-  display: flex;
-  align-items: center;
+.barplain .pub__langs {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.barplain .pub__langs a {
   min-height: 44px;
-  padding: 0 0.75rem;
-  color: var(--navy);
-  text-decoration: none;
-  font-weight: 600;
-}
-
-.barplain a[aria-current] {
-  text-decoration: underline;
-  text-decoration-thickness: 3px;
-  text-underline-offset: 0.3em;
-}
-
-.barplain a:active {
-  transform: translateY(1px) scale(0.98);
 }
 
 @media (max-width: 760px) {

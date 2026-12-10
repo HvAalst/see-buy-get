@@ -65,7 +65,7 @@ describe('"Apps ›" in the public top bar', () => {
     localStorage.setItem('glos-send-did', 's1');
     await draw(<AppsOrSignIn />);
     const button = host.querySelector('button.pub__apps');
-    expect(button?.querySelector('.pub__twin > span:first-child')?.textContent).toBe(`${t('front.nav.apps')} ›`);
+    expect(button?.textContent).toBe(`${t('front.nav.apps')} ›`);
     expect(host.querySelector('a.pub__signin')).toBeNull();
     expect(button!.getAttribute('aria-expanded')).toBe('false');
     await tap(button);
@@ -104,6 +104,10 @@ describe('the language button', () => {
     const open = await arrived(sheet);
     expect(open.getAttribute('aria-label')).toBe(t('front.foot.language'));
     expect(open.closest('.pubsheet')?.parentElement).toBe(document.body);
+    // The rows in the site's ink, the public pages' own token, not the app's text colour (round 14).
+    const css = readFileSync('src/apps/home/public.css', 'utf8');
+    expect(css).toMatch(/\.pubsheet \.sheet \{\s*--p-ink: var\(--navy\);/);
+    expect(css).toMatch(/\.pubsheet \.optpick__row,\s*\.pubsheet \.opthelp__label \{\s*color: var\(--p-ink\);\s*\}/);
     const rows = [...open.querySelectorAll('a.barsheet__row')].map((a) => [a.querySelector('.opthelp__label')?.textContent, a.getAttribute('href'), a.getAttribute('hreflang'), a.getAttribute('lang'), a.getAttribute('aria-current')]);
     expect(rows).toEqual([
       ['English', '/about/', 'en', 'en', 'true'],
@@ -204,7 +208,9 @@ describe('the bar’s sheets on a phone that has lost its signal (round 13)', ()
     await tap(host.querySelector('button.pub__lang'));
     const plain = await arrived(() => host.querySelector('.barplain'));
     expect(sheet()).toBeNull();
-    expect(plain.getAttribute('aria-label')).toBe(t('front.foot.language'));
+    // The foot's own row, with its heading "Language", as the sheet has its title (round 14).
+    const row = plain.querySelector('nav.pub__langs')!;
+    expect([row.getAttribute('aria-label'), row.querySelector('.pub__footh')?.textContent]).toEqual([t('front.foot.language'), t('front.foot.language')]);
     expect([...plain.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('aria-current')])).toEqual([
       ['English', '/about/', 'true'],
       ['Kiswahili', '/sw/about/', null],
@@ -274,22 +280,21 @@ describe('the front page fetches nothing for "Add to home screen" where it canno
   });
 });
 
-describe('"Sign in →" and "Apps ›" in one box (round 13)', () => {
-  it('each carries the other word unseen, so both boxes are as wide as the wider, and only the one shown is its name', async () => {
+describe('"Sign in →" and "Apps ›" in one box (rounds 13 and 14)', () => {
+  it('each box holds only the word it shows as text; the other is an attribute, drawn unseen and silent, so both are as wide as the wider', async () => {
     await draw(<AppsOrSignIn />);
-    const words = (el: Element | null) => [...(el?.querySelectorAll('.pub__twin > span') ?? [])].map((s) => [s.textContent, s.getAttribute('aria-hidden')]);
-    expect(words(host.querySelector('a.pub__signin'))).toEqual([
-      [`${t('front.nav.signIn')} →`, null],
-      [`${t('front.nav.apps')} ›`, 'true'],
-    ]);
+    const signIn = host.querySelector('a.pub__signin')!;
+    expect([signIn.textContent, signIn.getAttribute('data-other'), signIn.classList.contains('pub__twin')]).toEqual([`${t('front.nav.signIn')} →`, `${t('front.nav.apps')} ›`, true]);
+    // No second word in the page's text, hidden or not (round 14).
+    expect(host.querySelector('[aria-hidden]')).toBeNull();
+    expect(host.innerHTML).not.toContain('pub__ghost');
     localStorage.setItem('glos-agent-did', 'x');
     await act(async () => render(null, host));
     await draw(<AppsOrSignIn />);
-    expect(words(host.querySelector('button.pub__apps'))).toEqual([
-      [`${t('front.nav.apps')} ›`, null],
-      [`${t('front.nav.signIn')} →`, 'true'],
-    ]);
-    // The same box: the same padding and a frame of the same width, unseen on "Apps ›".
+    const apps = host.querySelector('button.pub__apps')!;
+    expect([apps.textContent, apps.getAttribute('data-other'), apps.classList.contains('pub__twin')]).toEqual([`${t('front.nav.apps')} ›`, `${t('front.nav.signIn')} →`, true]);
+    // The same box: the same padding and a frame of the same width, unseen on "Apps ›"; the other word drawn in the same
+    // place, unseen, with nothing for a screen reader (the content after the slash).
     const css = readFileSync('src/apps/home/public.css', 'utf8');
     const rule = (sel: string) => css.slice(css.indexOf(`${sel} {`), css.indexOf('}', css.indexOf(`${sel} {`)));
     for (const part of ['padding: 0.45rem 0.9rem;', 'min-height: 44px;', 'font-size: 0.95rem;', 'border-radius: 4px;']) {
@@ -298,7 +303,11 @@ describe('"Sign in →" and "Apps ›" in one box (round 13)', () => {
     }
     expect(rule('.pub__signin')).toContain('border: 2px solid');
     expect(rule('.pub__apps')).toContain('border: 2px solid transparent;');
-    expect(rule('.pub__ghost')).toContain('visibility: hidden;');
+    expect(rule('.pub__twin')).toContain('display: inline-grid;');
+    expect(css).toMatch(/\.pub__twin > span,\s*\.pub__twin::after \{\s*grid-area: 1 \/ 1;/);
+    const own = css.lastIndexOf('.pub__twin::after {');
+    const after = css.slice(own, css.indexOf('}', own));
+    for (const part of ['content: attr(data-other);', "content: attr(data-other) / '';", 'visibility: hidden;']) expect(after, part).toContain(part);
   });
 });
 
@@ -354,31 +363,61 @@ describe('one parcel’s journey', () => {
     }
   });
 
-  it('a finger anywhere on a stop’s row drags along the route — on its name as on its circle', async () => {
-    still(true);
-    await draw(<ParcelJourney />);
-    const rows = [...host.querySelectorAll<HTMLButtonElement>('.jr__stop')];
-    rows.forEach((b, i) => (b.getBoundingClientRect = () => ({ top: i * 50, height: 48, bottom: i * 50 + 48, left: 0, right: 300, width: 300, x: 0, y: i * 50, toJSON() {} }) as DOMRect));
-    const route = host.querySelector('.jr__route')!;
-    const at = (type: string, target: Element, y: number) => act(async () => void target.dispatchEvent(new MouseEvent(type, { bubbles: true, clientY: y })));
-    // From the second stop's name, down to the fifth.
-    await at('pointerdown', rows[1].querySelector('.jr__name')!, 74);
-    await at('pointermove', route, 224);
-    expect(current()).toBe('On the shelf');
-    await at('pointerup', route, 224);
-    // Up from the circle, the same.
-    await at('pointerdown', rows[4].querySelector('.jr__dot')!, 224);
-    await at('pointermove', route, 24);
-    expect(current()).toBe('Booked');
-    await at('pointerup', route, 24);
-    // From the open card, nothing: the page scrolls there.
-    await at('pointerdown', host.querySelector('.jr__detail')!, 60);
-    await at('pointermove', route, 274);
-    expect(current()).toBe('Booked');
-    // A finger on the row, not only on the circle (journey.css): the page's scrolling is taken there and only there.
-    const css = readFileSync('src/apps/home/journey.css', 'utf8');
-    expect(css.slice(css.indexOf('.jr__stop {'), css.indexOf('}', css.indexOf('.jr__stop {')))).toContain('touch-action: none;');
-    expect(css.slice(css.indexOf('.jr__dot {'), css.indexOf('}', css.indexOf('.jr__dot {')))).not.toContain('touch-action');
+  // Round 14 — never trap a finger's scroll: a finger drags from the circles only; a mouse or a pen from the whole row.
+  describe('dragging along the route, by what points', () => {
+    const setUp = async () => {
+      still(true);
+      await draw(<ParcelJourney />);
+      const rows = [...host.querySelectorAll<HTMLButtonElement>('.jr__stop')];
+      rows.forEach((b, i) => (b.getBoundingClientRect = () => ({ top: i * 50, height: 48, bottom: i * 50 + 48, left: 0, right: 300, width: 300, x: 0, y: i * 50, toJSON() {} }) as DOMRect));
+      return { rows, route: host.querySelector('.jr__route')! };
+    };
+    const by = (pointerType: string) => (type: string, target: Element, y: number) =>
+      act(async () => {
+        const e = new MouseEvent(type, { bubbles: true, clientY: y });
+        Object.defineProperty(e, 'pointerType', { value: pointerType });
+        target.dispatchEvent(e);
+      });
+
+    it('a finger on a name scrolls the page, never drags; a finger on a circle drags; a tap on a name still chooses', async () => {
+      const { rows, route } = await setUp();
+      const at = by('touch');
+      await at('pointerdown', rows[1].querySelector('.jr__name')!, 74);
+      await at('pointermove', route, 224);
+      expect(current()).toBe('Booked');
+      await at('pointercancel', route, 224);
+      await at('pointerdown', rows[0].querySelector('.jr__dot')!, 24);
+      await at('pointermove', route, 174);
+      expect(current()).toBe('At the hub');
+      await at('pointerup', route, 174);
+      await tap(rows[1].querySelector('.jr__name'));
+      expect(current()).toBe('At the shop');
+    });
+
+    for (const kind of ['mouse', 'pen']) {
+      it(`a ${kind} drags from anywhere on a stop’s row, its name as its circle; never from the open card`, async () => {
+        const { rows, route } = await setUp();
+        const at = by(kind);
+        await at('pointerdown', rows[1].querySelector('.jr__name')!, 74);
+        await at('pointermove', route, 224);
+        expect(current()).toBe('On the shelf');
+        await at('pointerup', route, 224);
+        await at('pointerdown', rows[4].querySelector('.jr__dot')!, 224);
+        await at('pointermove', route, 24);
+        expect(current()).toBe('Booked');
+        await at('pointerup', route, 24);
+        await at('pointerdown', host.querySelector('.jr__detail')!, 60);
+        await at('pointermove', route, 274);
+        expect(current()).toBe('Booked');
+      });
+    }
+
+    it('lets the phone scroll from a stop’s row, and takes a finger only on the circle (journey.css)', () => {
+      const css = readFileSync('src/apps/home/journey.css', 'utf8');
+      const rule = (sel: string) => css.slice(css.indexOf(`${sel} {`), css.indexOf('}', css.indexOf(`${sel} {`)));
+      expect(rule('.jr__stop')).toContain('touch-action: pan-y;');
+      expect(rule('.jr__dot')).toContain('touch-action: none;');
+    });
   });
 
   it('the keys move along it: each stop a button, the arrows to the next and back, Home and End to the ends', async () => {

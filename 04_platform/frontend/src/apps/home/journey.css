@@ -60,11 +60,11 @@
   font: inherit;
   text-align: start;
   cursor: pointer;
-  /* Round 13: a finger anywhere on a stop's row drags along the route; the page scrolls from the open card and around it. */
-  touch-action: none;
+  /* Round 14: a finger's swipe up or down on a stop's row (its name) scrolls the page; only its circle drags. */
+  touch-action: pan-y;
 }
 
-/* The stop's circle. */
+/* The stop's circle: a finger on it drags along the route (a mouse or a pen drags from the whole row). */
 .jr__dot {
   position: relative;
   z-index: 1;
@@ -78,6 +78,7 @@
   border-radius: 50%;
   background: var(--p-paper);
   color: var(--p-muted);
+  touch-action: none;
 }
 
 .jr__item--done .jr__dot {

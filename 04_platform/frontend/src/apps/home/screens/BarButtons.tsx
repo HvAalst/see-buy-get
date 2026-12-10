@@ -1,7 +1,6 @@
 import type { JSX } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { setLocale, useLocale, useT } from '../../../shared/i18n';
-import { tapIsAway } from '../../../shared/account/menuAway';
 import { appsOnThisDevice, type DeviceApp } from '../logic';
 import { addressInLanguage } from '../homeNav';
 import { ALL_PAGE_LOCALES, LANGUAGE_NAME, isPageLocale, pathIn, type PageLocale } from '../sitePaths';
@@ -20,7 +19,11 @@ import { ALL_PAGE_LOCALES, LANGUAGE_NAME, isPageLocale, pathIn, type PageLocale 
  *    signal since still opens them. Where they never came, the tap still works: the language button shows the plain
  *    links of the languages, each opening the right address; "Apps ›" goes to the sign-in address.
  *  - "Sign in →" and "Apps ›" are ONE BOX, as wide as the wider of the two in the language read: the bar does not move
- *    when one turns into the other after the first paint.
+ *    when one turns into the other after the first paint. Round 14: the other word is no text of the page — it is in an
+ *    attribute, drawn unseen by the sheet (public.css .pub__twin::after, with no words for a screen reader), so the box is
+ *    measured by the phone's own lettering in every language, and the page's text holds only the word shown.
+ *  - Round 14: the plain languages are the foot's own row of languages (LanguageLinks), drawn in a card: no code of their
+ *    own in the first download, and nothing fetched.
  *  - The code's name starts with what it shows (WCAG 2.5.3, label in name): "EN, Language: English".
  */
 type Sheets = typeof import('./BarSheets');
@@ -64,17 +67,6 @@ export function resetBarSheets(load: () => Promise<Sheets> = fetchSheets): void 
 /** Where "Apps ›" goes when its sheet never came. Kept apart so a test can follow it without leaving the page. */
 export const leave = { to: (href: string) => globalThis.location.assign(href) };
 
-/** Two words in one box: the one shown, and the other one unseen beside it, so the box is as wide as the wider. */
-function OneBox({ shown, other }: { shown: string; other: string }) {
-  return (
-    <span class="pub__twin">
-      <span>{shown}</span>
-      <span class="pub__ghost" aria-hidden="true">
-        {other}
-      </span>
-    </span>
-  );
-}
 
 /**
  * "Apps ›" on a device with apps, "Sign in →" on one without. The apps are read after the first paint, never during it: the
@@ -92,8 +84,8 @@ export function AppsOrSignIn() {
   const apps = `${t('front.nav.apps')} ›`;
   if (!mine.length) {
     return (
-      <a class="pub__signin" href="/?go=signin">
-        <OneBox shown={signIn} other={apps} />
+      <a class="pub__signin pub__twin" href="/?go=signin" data-other={apps}>
+        <span>{signIn}</span>
       </a>
     );
   }
@@ -108,8 +100,8 @@ export function AppsOrSignIn() {
   const Sheet = open ? sheets?.AppsSheet : undefined;
   return (
     <>
-      <button type="button" class="pub__apps" aria-haspopup="dialog" aria-expanded={Boolean(Sheet)} onClick={tapped}>
-        <OneBox shown={apps} other={signIn} />
+      <button type="button" class="pub__apps pub__twin" data-other={signIn} aria-haspopup="dialog" aria-expanded={Boolean(Sheet)} onClick={tapped}>
+        <span>{apps}</span>
       </button>
       {Sheet ? <Sheet apps={mine} onClose={() => setOpen(false)} /> : null}
     </>
@@ -129,17 +121,35 @@ export function languageHref(l: PageLocale, way: LanguageWay, at: Pick<Location,
 type Choose = (l: PageLocale, e: JSX.TargetedMouseEvent<HTMLAnchorElement>) => void;
 
 /**
- * The languages as plain links, under the button: what a tap opens where the sheet could not be fetched. Nothing fetched,
- * nothing drawn over the page; a tap beside it, or Escape, puts it away.
+ * THE SAME PAGE IN EVERY LANGUAGE, each by its own name, at its own address, under the heading "Language": the foot's row
+ * (PublicShell.tsx), and the plain languages under the code where its sheet could not be fetched.
+ */
+export function LanguageLinks({ here, hrefOf, onChoose }: { here: PageLocale; hrefOf: (l: PageLocale) => string; onChoose?: Choose }) {
+  const t = useT();
+  return (
+    <nav class="pub__langs" aria-label={t('front.foot.language')}>
+      <span class="pub__footh">{t('front.foot.language')}</span>
+      {ALL_PAGE_LOCALES.map((l) => (
+        // The choice is kept as it is clicked: English, chosen on a page in Kiswahili, opens in English.
+        <a key={l} href={hrefOf(l)} hreflang={l} lang={l} aria-current={l === here ? 'true' : undefined} onClick={(e) => (onChoose ? onChoose(l, e) : setLocale(l))}>
+          {LANGUAGE_NAME[l]}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+/**
+ * The languages as plain links, under the button: what a tap opens where the sheet could not be fetched. The foot's own
+ * row in a card — nothing fetched, nothing of its own in the first download; a tap beside it, or Escape, puts it away.
  */
 function PlainLanguages({ here, hrefOf, onChoose, onClose, top }: { here: PageLocale; hrefOf: (l: PageLocale) => string; onChoose: Choose; onClose: () => void; top: number }) {
-  const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const closing = useRef(onClose);
   closing.current = onClose;
   useEffect(() => {
     const away = (e: Event) => {
-      if (tapIsAway(box.current, e.target)) closing.current();
+      if (!box.current?.contains(e.target as Node)) closing.current();
     };
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') closing.current();
@@ -155,12 +165,8 @@ function PlainLanguages({ here, hrefOf, onChoose, onClose, top }: { here: PageLo
     };
   }, []);
   return (
-    <div class="barplain" ref={box} role="group" aria-label={t('front.foot.language')} style={{ top: `${top}px` }}>
-      {ALL_PAGE_LOCALES.map((l) => (
-        <a key={l} href={hrefOf(l)} hreflang={l} lang={l} aria-current={l === here ? 'true' : undefined} onClick={(e) => onChoose(l, e)}>
-          {LANGUAGE_NAME[l]}
-        </a>
-      ))}
+    <div class="barplain" ref={box} style={{ top: `${top}px` }}>
+      <LanguageLinks here={here} hrefOf={hrefOf} onChoose={onChoose} />
     </div>
   );
 }
