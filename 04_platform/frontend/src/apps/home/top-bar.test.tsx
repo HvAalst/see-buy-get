@@ -8,6 +8,7 @@ import { tap, withText } from '../../shared/taps';
 import { JOURNEY_STOPS, STOP_ICON, STOP_MS, stopByKey, stopNearest } from './journeySteps';
 import { AppsOrSignIn, LanguageButton, languageHref } from './screens/BarButtons';
 import { ParcelJourney } from './screens/ParcelJourney';
+import { PAGE_LOCALES } from './sitePaths';
 
 /*
  * 2026-12-10 — THE OWNER'S TOP BAR AND MIDDLE, TAPPED THROUGH (the coordinator's round 12; the owner: "The 'Welcome back' and
@@ -128,7 +129,10 @@ describe('the language button', () => {
   });
 
   it('where each language leads: a page to its own address in it; a screen, a participant’s page and their choices kept', () => {
-    expect(['en', 'sw', 'bg'].map((l) => languageHref(l as never, { page: '/help/sign-up/' }))).toEqual(['/help/sign-up/', '/sw/help/sign-up/', '/bg/help/sign-up/']);
+    // Every language of the site's pages (never a typed sample: site-languages.test refuses one that leaves a language out).
+    expect(languageHref('en', { page: '/help/sign-up/' })).toBe('/help/sign-up/');
+    expect(PAGE_LOCALES.length).toBeGreaterThan(0);
+    expect(PAGE_LOCALES.map((l) => languageHref(l, { page: '/help/sign-up/' }))).toEqual(PAGE_LOCALES.map((l) => `/${l}/help/sign-up/`));
     expect(languageHref('am', 'inPlace', { pathname: '/', search: '?go=market&where=Nakuru', hash: '' })).toBe('/am/?go=market&where=Nakuru');
     expect(languageHref('nl', 'inPlace', { pathname: '/sw/@amani-clearing', search: '', hash: '' })).toBe('/nl/@amani-clearing');
     expect(languageHref('en', 'inPlace', { pathname: '/sw/', search: '?go=agents', hash: '#x' })).toBe('/?go=agents#x');
