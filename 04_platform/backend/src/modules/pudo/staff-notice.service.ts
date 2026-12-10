@@ -242,13 +242,14 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       hubs: hubs ? { papersQueue: () => hubs.papersQueue().map((m) => ({ mdpId: m.mdpId, country: hubs.countryOf(m) })) } : undefined,
       // 2026-12-09 — the hubs staff stopped, each with since when it has held a bag more than a day (w-stop 1).
       hubStops: hubs ? { hubStops: (now: number) => hubs.hubStops(now) } : undefined,
-      // 2026-12-10 (w6-hub round 3) — approved shops and hubs whose changed address waits for staff to look.
+      // 2026-12-10 (w6-hub round 3) — approved shops and hubs whose changed address waits for staff to look; (round 5) with when one
+      // of us asked for its own pin and when it dropped one, so a pin dropped after an ask is told once.
       addressChanges:
         agents || hubs
           ? {
               waiting: () => [
-                ...(agents?.addressChangesWaiting().map((a) => ({ kind: 'shop' as const, id: a.did, country: agents.countryOf(a), at: a.addressChanged!.at })) ?? []),
-                ...(hubs?.addressChangesWaiting().map((m) => ({ kind: 'hub' as const, id: m.mdpId, country: hubs.countryOf(m), at: m.addressChanged!.at })) ?? []),
+                ...(agents?.addressChangesWaiting().map((a) => ({ kind: 'shop' as const, id: a.did, country: agents.countryOf(a), at: a.addressChanged!.at, pinAskedAt: a.addressChanged!.pinAskedAt, pinnedAt: a.addressChanged!.pinnedAt })) ?? []),
+                ...(hubs?.addressChangesWaiting().map((m) => ({ kind: 'hub' as const, id: m.mdpId, country: hubs.countryOf(m), at: m.addressChanged!.at, pinAskedAt: m.addressChanged!.pinAskedAt, pinnedAt: m.addressChanged!.pinnedAt })) ?? []),
               ],
             }
           : undefined,

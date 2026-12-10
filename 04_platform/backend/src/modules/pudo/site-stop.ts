@@ -1,6 +1,6 @@
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { refused } from './notice-words/refuse';
-import { said } from './notice-words/say';
+import { at as momentAt, said } from './notice-words/say';
 
 /**
  * 2026-12-09 — A SHOP OR A HUB STOPPED BY SEEBUYGET STAFF (the owner's S3: "The same stop for shops and hubs: only new work
@@ -184,4 +184,20 @@ export class SiteStopBook {
 export function addressChangedFrom(waiting: { from?: string; at: string } | undefined, before: string | undefined, now: number): { from?: string; at: string } {
   const from = waiting ? waiting.from : before;
   return { ...(from ? { from } : {}), at: new Date(now).toISOString() };
+}
+
+/** 2026-12-10 (w6-hub round 5) — the least time between two asks for a place's own pin after one change: a day. */
+export const PIN_ASK_AGAIN_H = 24;
+
+/**
+ * 2026-12-10 (w6-hub rounds 4 and 5) — WHETHER A PLACE WHOSE ADDRESS CHANGED MAY BE ASKED FOR ITS OWN PIN, asked before anything is
+ * written, the same for a shop and a hub: refused when no change waits, when it has dropped its own pin since the change, and when
+ * one of us asked less than PIN_ASK_AGAIN_H hours ago — saying when, in the reader's language (a reminder at most once a day).
+ */
+export function assertPinAskable<C extends { pinAskedAt?: string; pinnedAt?: string }>(c: C | undefined, now: number): asserts c is C {
+  if (!c) throw refused('INVALID_STATE', said('refuse.addressChange.nothingWaits'));
+  if (c.pinnedAt) throw refused('INVALID_STATE', said('refuse.addressChange.pinnedSince'));
+  if (c.pinAskedAt && now - Date.parse(c.pinAskedAt) < PIN_ASK_AGAIN_H * 3_600_000) {
+    throw refused('INVALID_STATE', said('refuse.addressChange.askedRecently', { at: momentAt(`${c.pinAskedAt.slice(0, 16).replace('T', ' ')} UTC`, c.pinAskedAt) }), { askedAt: c.pinAskedAt });
+  }
 }

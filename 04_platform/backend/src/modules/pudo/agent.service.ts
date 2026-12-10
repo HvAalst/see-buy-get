@@ -32,7 +32,7 @@ import { licenceDay, licenceStopped, requireLicenceDate, shopLicenceStanding, LI
 import { codeSaid } from './notice-words/codes';
 import { refuseBsn } from './id-numbers';
 import { nameRefusedBack, renameChecked, renamedTo } from './former-names';
-import { addressChangedFrom, SiteStop, SiteStopBook, stoppedAt, stopWhy, type SitePinAskedTold, type SiteStaffStep, type SiteStopShown } from './site-stop';
+import { addressChangedFrom, assertPinAskable, SiteStop, SiteStopBook, stoppedAt, stopWhy, type SitePinAskedTold, type SiteStaffStep, type SiteStopShown } from './site-stop';
 
 /**
  * WHAT THIS SHOP IS STUCK ON, as one short key — and the single definition of it.
@@ -827,8 +827,8 @@ export class AgentService {
    */
   askPin(did: string, by: string | undefined, now: number = Date.now()): Agent {
     const agent = this.require(did);
-    if (!agent.addressChanged) throw refused('INVALID_STATE', said('refuse.addressChange.nothingWaits'));
-    if (agent.addressChanged.pinnedAt) throw refused('INVALID_STATE', said('refuse.addressChange.pinnedSince'));
+    // 2026-12-10 (w6-hub round 5) — and refused when one of us asked less than a day ago, saying when.
+    assertPinAskable(agent.addressChanged, now);
     agent.addressChanged = { ...agent.addressChanged, pinAskedAt: new Date(now).toISOString() };
     this.staffSteps.note(did, { act: 'pinAsked', ...(by ? { by } : {}), ...(agent.physicalAddress ? { address: agent.physicalAddress } : {}) }, now);
     this.agents.set(did, agent);

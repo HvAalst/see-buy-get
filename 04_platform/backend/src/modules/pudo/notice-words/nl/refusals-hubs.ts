@@ -143,4 +143,5 @@ export const NL_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.approveNeedsPin': 'De hub zet zelf zijn pin op de kaart voordat hij wordt goedgekeurd: chauffeurs worden naar zijn precieze plek gestuurd',
   'refuse.addressChange.nothingWaits': 'Voor deze plek wacht geen gewijzigd adres om te bekijken: het is al bekeken',
   'refuse.addressChange.pinnedSince': 'Deze plek heeft na de adreswijziging zijn eigen pin al neergezet: er is niets te vragen',
+  'refuse.addressChange.askedRecently': 'Een van ons vroeg deze plek om {at} om zijn eigen pin: er kan opnieuw worden gevraagd als er een dag voorbij is',
 };

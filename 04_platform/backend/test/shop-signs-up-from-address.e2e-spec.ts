@@ -3,6 +3,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { AddressSearchService } from '../src/modules/pudo/geocoder';
+import { StaffNoticeService } from '../src/modules/pudo/staff-notice.service';
 import { AGREED } from './agreed';
 
 /**
@@ -214,9 +215,24 @@ describe('a shop that signs itself up from its typed address', () => {
     expect(pinNotice).toMatchObject({ link: '/?go=pin' });
     expect(pinNotice?.body).not.toMatch(/approved/);
     expect((await listed()) as Change & { pinAskedAt?: string; pinnedAt?: string }).toMatchObject({ pinAskedAt: expect.any(String) });
+    // 2026-12-10 (w6-hub round 5) — asked again within a day: refused, saying when it was last asked, in the reader's language; the
+    // shop is not told twice.
+    const askedAt = ((await listed()) as Change & { pinAskedAt: string }).pinAskedAt;
+    const tooSoon = await http().post(`${own}/ask-pin`).set(staff).send({ by: 'Juma' });
+    expect([tooSoon.body.code, tooSoon.body.detail, tooSoon.body.params?.askedAt]).toEqual(['INVALID_STATE', expect.stringMatching(/One of us asked this place for its own pin at .*: it can be asked again once a day has passed/), askedAt]);
+    const inDutch = await http().post(`${own}/ask-pin`).set(staff).set('x-sbg-lang', 'nl').send({ by: 'Juma' });
+    expect(inDutch.body.detail).toMatch(/^Een van ons vroeg deze plek om .* om zijn eigen pin/);
+    await new Promise((r) => setImmediate(r));
+    const bellAgain = (await http().get('/v1/sbg/notifications/inbox').set(shop).expect(200)).body.items as Array<{ kind: string }>;
+    expect(bellAgain.filter((n) => n.kind === 'site_pin')).toHaveLength(bell.filter((n) => n.kind === 'site_pin').length);
+    // 2026-12-10 (w6-hub round 5) — what staff are told of it: one row, for vetting staff of Kenya, on Joining the network.
+    const toldOf = () => app.get(StaffNoticeService).waiting().filter((i) => i.id.startsWith(`address:shop:${did}:`));
+    expect(toldOf()).toEqual([expect.objectContaining({ id: expect.not.stringMatching(/:pinned$/), area: 'vetting', countries: ['KE'], screen: 'approvals', group: 'joining' })]);
     // It drops its own pin at its new door: the row says so, and asking again is refused.
     await http().post(`${own}/location`).set(shop).send({ lat: -0.3031, lng: 36.08 }).expect(201);
     expect((await listed()) as Change & { pinnedAt?: string }).toMatchObject({ pinnedAt: expect.any(String) });
+    // Dropped after one of us asked: the same one row, new to staff, so the next hourly notice tells it — quietly, never at once.
+    expect(toldOf()).toEqual([expect.objectContaining({ id: expect.stringMatching(/:pinned$/), area: 'vetting', countries: ['KE'], group: 'joining' })]);
     const pinnedSince = await http().post(`${own}/ask-pin`).set(staff).send({ by: 'Juma' });
     expect([pinnedSince.body.code, pinnedSince.body.detail]).toEqual(['INVALID_STATE', expect.stringMatching(/dropped its own pin after its address changed/)]);
     // Staff's to look at, not the shop's.

@@ -143,4 +143,5 @@ export const SW_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.approveNeedsPin': 'Kituo huweka pini yake chenyewe kwenye ramani kabla ya kuidhinishwa: madereva huelekezwa mahali pake hasa',
   'refuse.addressChange.nothingWaits': 'Hakuna anwani iliyobadilishwa inayosubiri kuangaliwa kwa mahali hapa: imeshaangaliwa',
   'refuse.addressChange.pinnedSince': 'Mahali hapa pameshaweka pini yake penyewe baada ya anwani yake kubadilika: hakuna cha kuomba',
+  'refuse.addressChange.askedRecently': 'Mmoja wetu aliomba mahali hapa pini yake penyewe {at}: panaweza kuombwa tena baada ya siku moja kupita',
 };

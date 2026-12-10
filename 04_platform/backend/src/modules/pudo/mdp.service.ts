@@ -137,7 +137,7 @@ import type { NoticeKey } from './notice-words/catalog';
 import { refused } from './notice-words/refuse';
 import { codeSaid } from './notice-words/codes';
 import { nameRefusedBack, renameChecked, renamedTo } from './former-names';
-import { addressChangedFrom, heldByStopMs, HubStopRow, SiteStopBook, STOP_HELD_TELL_H, stoppedAt, stopWhy, type SitePinAskedTold, type SiteStaffStep, type SiteStopShown } from './site-stop';
+import { addressChangedFrom, assertPinAskable, heldByStopMs, HubStopRow, SiteStopBook, STOP_HELD_TELL_H, stoppedAt, stopWhy, type SitePinAskedTold, type SiteStaffStep, type SiteStopShown } from './site-stop';
 import type { PlacedFrom } from './geocoder';
 
 /** A vehicle class said in the reader's language (its English the class itself); a class not known stays as it is. */
@@ -629,8 +629,8 @@ export class MdpService {
    */
   askPin(mdpId: string, by: string | undefined, now: number = Date.now()): Mdp {
     const mdp = this.require(mdpId);
-    if (!mdp.addressChanged) throw refused('INVALID_STATE', said('refuse.addressChange.nothingWaits'));
-    if (mdp.addressChanged.pinnedAt) throw refused('INVALID_STATE', said('refuse.addressChange.pinnedSince'));
+    // 2026-12-10 (w6-hub round 5) — and refused when one of us asked less than a day ago, saying when.
+    assertPinAskable(mdp.addressChanged, now);
     mdp.addressChanged = { ...mdp.addressChanged, pinAskedAt: new Date(now).toISOString() };
     this.staffSteps.note(mdpId, { act: 'pinAsked', ...(by ? { by } : {}), ...(mdp.address ? { address: mdp.address } : {}) }, now);
     this.mdps.set(mdp.mdpId, mdp);

@@ -467,12 +467,22 @@ describe('a shop’s trading licence', () => {
           expect(agents.get(did).addressChanged).toMatchObject({ at: '2026-12-10T09:00:00.000Z', pinAskedAt: '2026-12-10T09:30:00.000Z' });
           expect(JSON.stringify(agents.get(did).addressChanged)).not.toContain('Amina');
           expect(agents.staffHistory(did)[0]).toEqual({ act: 'pinAsked', at: '2026-12-10T09:30:00.000Z', by: 'Amina Otieno', address: 'Nakuru' });
-          // Asked again, it is told again: nothing was dropped yet.
-          agents.askPin(did, 'Juma', at('2026-12-10T10:00:00Z'));
-          expect(agents.get(did).addressChanged?.pinAskedAt).toBe('2026-12-10T10:00:00.000Z');
+          // 2026-12-10 (w6-hub round 5) — asked again within a day: refused, saying when it was last asked; nothing written, nobody told.
+          const asked = JSON.stringify(agents.get(did));
+          const askedSteps = agents.staffHistory(did).length;
+          told.length = 0;
+          expect(codeOf(() => agents.askPin(did, 'Juma', at('2026-12-11T09:29:00Z')))).toBe('INVALID_STATE');
+          expect(whyOf(() => agents.askPin(did, 'Juma', at('2026-12-11T09:29:00Z')))).toBe('One of us asked this place for its own pin at 2026-12-10 09:30 UTC: it can be asked again once a day has passed');
+          await new Promise((r) => setImmediate(r));
+          expect([JSON.stringify(agents.get(did)), agents.staffHistory(did).length, told]).toEqual([asked, askedSteps, []]);
+          // A day on, nothing dropped yet: it may be asked again, and is told again.
+          agents.askPin(did, 'Juma', at('2026-12-11T09:30:00Z'));
+          await new Promise((r) => setImmediate(r));
+          expect(told).toEqual([{ kind: 'shop', did, why: 'addressChanged' }]);
+          expect(agents.get(did).addressChanged?.pinAskedAt).toBe('2026-12-11T09:30:00.000Z');
           // It drops its own pin: nothing left to ask, refused before anything is written or told.
-          agents.setLocation(did, { lat: -0.31, lng: 36.07 }, at('2026-12-10T11:00:00Z'));
-          expect(agents.get(did).addressChanged?.pinnedAt).toBe('2026-12-10T11:00:00.000Z');
+          agents.setLocation(did, { lat: -0.31, lng: 36.07 }, at('2026-12-11T11:00:00Z'));
+          expect(agents.get(did).addressChanged?.pinnedAt).toBe('2026-12-11T11:00:00.000Z');
           const before = JSON.stringify(agents.get(did));
           const steps = agents.staffHistory(did).length;
           await new Promise((r) => setImmediate(r));
@@ -481,9 +491,11 @@ describe('a shop’s trading licence', () => {
           await new Promise((r) => setImmediate(r));
           expect([JSON.stringify(agents.get(did)), agents.staffHistory(did).length, told]).toEqual([before, steps, []]);
           // Its address changes again: a new change, and its pin may be asked for again.
-          agents.setAddress(did, 'Moi Avenue, Nairobi', {}, at('2026-12-10T12:00:00Z'));
+          agents.setAddress(did, 'Moi Avenue, Nairobi', {}, at('2026-12-11T12:00:00Z'));
           expect(agents.get(did).addressChanged?.pinnedAt).toBeUndefined();
-          expect(() => agents.askPin(did, 'Juma', at('2026-12-10T12:30:00Z'))).not.toThrow();
+          // A new change is a new address: its own pin may be asked for at once, the day's wait counted from this ask.
+          expect(() => agents.askPin(did, 'Juma', at('2026-12-11T12:30:00Z'))).not.toThrow();
+          expect(codeOf(() => agents.askPin(did, 'Juma', at('2026-12-11T13:30:00Z')))).toBe('INVALID_STATE');
         });
 
         it('a pin dropped with no change waiting marks nothing', () => {
@@ -611,6 +623,10 @@ describe('a shop’s trading licence', () => {
           expect(told).toEqual([{ kind: 'hub', did: hub.did, mdpId: hub.mdpId, why: 'addressChanged' }]);
           expect(mdps.require(hub.mdpId).addressChanged).toMatchObject({ pinAskedAt: '2026-12-10T09:30:00.000Z' });
           expect(mdps.staffHistory(hub.mdpId)[0]).toEqual({ act: 'pinAsked', at: '2026-12-10T09:30:00.000Z', by: 'Amina Otieno', address: 'Nakuru' });
+          // 2026-12-10 (w6-hub round 5) — asked again within a day: refused, saying when; nothing written.
+          const asked = JSON.stringify(mdps.require(hub.mdpId));
+          expect(whyOf(() => mdps.askPin(hub.mdpId, 'Juma', at('2026-12-10T20:00:00Z')))).toMatch(/for its own pin at 2026-12-10 09:30 UTC: it can be asked again once a day has passed/);
+          expect(JSON.stringify(mdps.require(hub.mdpId))).toBe(asked);
           mdps.setLocation(hub.mdpId, { lat: -0.31, lng: 36.07 }, at('2026-12-10T10:00:00Z'));
           expect(mdps.require(hub.mdpId).addressChanged?.pinnedAt).toBe('2026-12-10T10:00:00.000Z');
           const before = JSON.stringify(mdps.require(hub.mdpId));

@@ -209,6 +209,27 @@ describe('staff notice sources', () => {
     expect(staffNoticeSources({}).map((s) => s.key)).not.toContain('address-changes');
   });
 
+  // 2026-12-10 (w6-hub round 5) — a pin dropped after one of us asked for it: told once more, quietly, as the same row.
+  it('a place that drops its own pin after one of us asked: told once more, as the same row — once per change, never for a pin nobody asked for', () => {
+    const at = '2026-12-10T09:00:00Z';
+    const idsOf = (rows: Array<{ pinAskedAt?: string; pinnedAt?: string }>) =>
+      staffNoticeSources({ addressChanges: { waiting: () => rows.map((r, i) => ({ kind: 'shop' as const, id: `s${i}`, country: 'KE', at, ...r })) } })
+        .find((s) => s.key === 'address-changes')!
+        .read(0)
+        .map((r) => r.id);
+    const asked = '2026-12-10T10:00:00Z';
+    expect(idsOf([{}, { pinAskedAt: asked }, { pinnedAt: '2026-12-10T11:00:00Z' }, { pinAskedAt: asked, pinnedAt: '2026-12-10T11:00:00Z' }])).toEqual([
+      `address:shop:s0:${at}`,
+      `address:shop:s1:${at}`,
+      `address:shop:s2:${at}`,
+      `address:shop:s3:${at}:pinned`,
+    ]);
+    // Dropped again later, for the same change: the same row, so nobody is told twice.
+    expect(idsOf([{ pinAskedAt: asked, pinnedAt: '2026-12-10T15:00:00Z' }])).toEqual([`address:shop:s0:${at}:pinned`]);
+    // Still quiet: Joining the network, hourly — never at once.
+    expect(staffNoticeSources({ addressChanges: { waiting: () => [] } }).find((s) => s.key === 'address-changes')!.group).toBe('joining');
+  });
+
   it('papers on the road, row for row as the console counts them: off the road, or something sent to look at — nothing else', () => {
     const reads: NoticeReads = {
       papers: {

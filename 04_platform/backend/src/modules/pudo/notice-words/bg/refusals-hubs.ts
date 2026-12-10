@@ -143,4 +143,5 @@ export const BG_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.approveNeedsPin': 'Хъбът сам поставя точката си на картата, преди да бъде одобрен: шофьорите се насочват към точното му място',
   'refuse.addressChange.nothingWaits': 'За това място няма променен адрес, който чака преглед: вече е прегледан',
   'refuse.addressChange.pinnedSince': 'Това място е поставило собствената си точка след промяната на адреса: няма какво да се иска',
+  'refuse.addressChange.askedRecently': 'Някой от нас поиска собствената точка на това място в {at}: може да се поиска отново, след като мине един ден',
 };

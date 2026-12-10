@@ -377,6 +377,31 @@ describe('staff notices: when', () => {
     expect(unread(AMINA)).toBe(0);
   });
 
+  // 2026-12-10 (w6-hub round 5) — a place drops its own pin after one of us asked for it: told quietly, once per change.
+  it('a place that drops its own pin after one of us asked: told once more, at the hour, to vetting staff of its country — the same row, once per change', async () => {
+    const { svc, bell, pushed } = setUp();
+    const change: { kind: 'shop'; id: string; country: string; at: string; pinAskedAt?: string; pinnedAt?: string } = { kind: 'shop', id: 'did:glos:duka', country: 'KE', at: '2026-12-04T08:00:00.000Z' };
+    svc.useReads({ addressChanges: { waiting: () => [change] } });
+    await svc.sweep(T0);
+    expect(bell(DAWIT)[0]).toMatchObject({ tag: 'staff:routine', body: 'Joining the network: 1.', link: '/?go=approvals' });
+    expect(pushed(CHLOE)).toHaveLength(1);
+    for (const p of [AMINA, BRIAN, ESTHER, FAITH]) expect(bell(p)).toEqual([]);
+    // Asked for its pin: nothing new for staff.
+    change.pinAskedAt = '2026-12-04T10:30:00.000Z';
+    await svc.sweep(T0 + 61 * MIN);
+    expect(pushed(DAWIT)).toHaveLength(1);
+    // It drops its own pin: told once more — never at once, at the hour — and still one row, never two.
+    change.pinnedAt = '2026-12-04T12:00:00.000Z';
+    await svc.sweep(T0 + 62 * MIN);
+    expect(pushed(DAWIT)).toHaveLength(2);
+    expect(bell(DAWIT)[0]).toMatchObject({ tag: 'staff:routine', title: '1 thing waits for you in the console', body: 'Joining the network: 1.' });
+    // Dropped again for the same change: nobody is told twice.
+    change.pinnedAt = '2026-12-04T13:00:00.000Z';
+    await svc.sweep(T0 + 130 * MIN);
+    expect(pushed(DAWIT)).toHaveLength(2);
+    for (const p of [AMINA, BRIAN]) expect(bell(p)).toEqual([]);
+  });
+
   it('the rest waits out their quiet hours too, and is told after them', async () => {
     const { svc, q, bell, pushed } = setUp();
     // On the server's clock, T0 is ten in the morning.

@@ -112,7 +112,7 @@ export interface NoticeReads {
   /** 2026-12-09 — the hubs staff stopped (w-stop 1): each with since when it has held a bag more than a day, where it has. */
   hubStops?: { hubStops(now: number): Array<{ mdpId: string; country: string; stoppedByStaff: { at: string; bagsWaiting?: number }; heldLongSince?: string; oldestHeldSince?: string }> };
   /** 2026-12-10 (w6-hub round 3) — approved shops and hubs whose changed address staff have not looked at yet, each where it is. */
-  addressChanges?: { waiting(): Array<{ kind: 'shop' | 'hub'; id: string; country: string; at: string }> };
+  addressChanges?: { waiting(): Array<{ kind: 'shop' | 'hub'; id: string; country: string; at: string; pinAskedAt?: string; pinnedAt?: string }> };
 }
 
 /** The sources, from what this server has. */
@@ -219,9 +219,18 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
   }
   // 2026-12-10 (w6-hub round 3) — an approved shop or hub changed its address: it keeps working, and its country's staff who vet
   // places look at it, hourly with the rest of Joining the network. A later change is its own moment, so it is told again.
+  // 2026-12-10 (w6-hub round 5) — and once more, quietly (hourly, never at once), when the place drops its own pin after one of us
+  // asked for it: the same row, not a second one — its moment is the change's, so one notice per change however often it drops it.
   if (r.addressChanges) {
     const changes = r.addressChanges;
-    add({ key: 'address-changes', route: 'GET sbg/address-changes', at: 'items', group: 'joining', screen: 'approvals', read: () => changes.waiting().map((c) => ({ id: `address:${c.kind}:${c.id}:${c.at}`, country: c.country })) });
+    add({
+      key: 'address-changes',
+      route: 'GET sbg/address-changes',
+      at: 'items',
+      group: 'joining',
+      screen: 'approvals',
+      read: () => changes.waiting().map((c) => ({ id: `address:${c.kind}:${c.id}:${c.at}${c.pinAskedAt && c.pinnedAt ? ':pinned' : ''}`, country: c.country })),
+    });
   }
 
   // 2026-12-09 — A HUB STAFF STOPPED THAT HAS HELD A BAG MORE THAN A DAY (w-stop 1): told to its country's staff who vet places — the

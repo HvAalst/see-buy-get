@@ -143,4 +143,5 @@ export const AM_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.approveNeedsPin': 'ማዕከሉ ከመጽደቁ በፊት የራሱን ምልክት በካርታው ላይ ያስቀምጣል፦ አሽከርካሪዎች ወደ ትክክለኛው ቦታው ይላካሉ',
   'refuse.addressChange.nothingWaits': 'ለዚህ ቦታ የሚታይ የተቀየረ አድራሻ የለም፦ አስቀድሞ ታይቷል',
   'refuse.addressChange.pinnedSince': 'ይህ ቦታ አድራሻው ከተቀየረ በኋላ የራሱን ምልክት አስቀምጧል፦ የሚጠየቅ ነገር የለም',
+  'refuse.addressChange.askedRecently': 'ከእኛ አንዱ ይህን ቦታ በ{at} የራሱን ምልክት ጠይቋል፦ አንድ ቀን ካለፈ በኋላ እንደገና ሊጠየቅ ይችላል',
 };
