@@ -1181,9 +1181,10 @@ describe('a vehicle’s upkeep', () => {
           expect(breakdowns.viewOf(other.b.breakdownId)!.handovers[0]).toMatchObject({ closedUnconfirmedAt: new Date(t0 + 2 * H).toISOString() });
           expect(breakdowns.waitingReadsOf(other.amos.did)).toEqual([]);
           await Promise.resolve();
-          expect(closed.map((x) => [x.breakdownId, x.why])).toEqual([
-            [b.breakdownId, 'breakdown_ended'],
-            [other.b.breakdownId, 'breakdown_ended'],
+          // (Round 6) Closed as the office was told: its "not confirmed" notice says so, so it gets no second line.
+          expect(closed.map((x) => [x.breakdownId, x.why, x.officeToldAlready])).toEqual([
+            [b.breakdownId, 'breakdown_ended', undefined],
+            [other.b.breakdownId, 'breakdown_ended', true],
           ]);
           // Nothing more at the next look.
           expect(breakdowns.tellUnconfirmedHandovers(t0 + 2 * H + 60_000)).toEqual([]);

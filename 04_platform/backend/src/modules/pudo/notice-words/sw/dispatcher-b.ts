@@ -338,6 +338,7 @@ export const SW_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.handover.office.fromDriver.body': '{by} ameihamisha kutoka {from} kwenda {to}: {what}. {driver} atakapofika, soma beji yake kwanza, kisha ikabidhi.',
   'dispatch2.handover.unconfirmed.title': '{giver} bado hajathibitisha kukabidhi mizigo kwa {taker}',
   'dispatch2.handover.unconfirmed.body': 'Mizigo ya {plate} ilihamishiwa kwa {taker}, {when}, na tangu hapo hakuna aliyesoma beji ya {taker} walipokutana. Mpigie {giver} au {taker} uhakikishe mizigo imekabidhiwa.',
+  'dispatch2.handover.unconfirmed.bodyClosed': 'Mizigo ya {plate} ilihamishiwa kwa {taker}, {when}, na tangu hapo hakuna aliyesoma beji ya {taker} walipokutana. Mpigie {giver} au {taker} uhakikishe mizigo imekabidhiwa. Sasa yamefungwa, kwa kuwa uharibifu umeisha.',
   'dispatch2.handover.remind.title': 'Soma beji ya {taker} kabla ya kukabidhi mizigo',
   'dispatch2.handover.remind.body': 'Ofisi yako ilihamisha mizigo ya {plate} kwa {taker}, {when}. Mkikutana, gusa taarifa hii, skani beji kwenye simu yake na uthibitishe ni yeye kabla ya kukabidhi chochote.',
   'dispatch2.handover.phoned.title': 'Ofisi ilithibitisha kwa simu makabidhiano yako kwa {taker}',

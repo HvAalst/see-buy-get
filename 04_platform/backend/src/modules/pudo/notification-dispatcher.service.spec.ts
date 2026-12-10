@@ -1218,7 +1218,8 @@ describe('NotificationDispatcher — a notice that asks for an answer points at 
     await events.publish(GlosEvent.Pudo.HandoverConfirmedByPhone, { giverDid: 'did:drv:amos', breakdownId: 'brk_1', vehicleId: 'veh_9', plate: 'KDA 001A', takerName: 'Baraka O.', at: '2026-12-09T07:00:00.000Z' });
     const [n] = notifications.inboxFor('did:drv:amos');
     expect(n).toMatchObject({ kind: 'vehicle_breakdown', title: 'The office confirmed your hand-over to Baraka O. by phone', body: 'No badge waits to be read for the loads of KDA 001A now.', link: '/?go=home', data: { breakdownId: 'brk_1', vehicleId: 'veh_9' } });
-    expect(notify).toHaveBeenCalledWith('did:drv:amos', expect.anything(), { push: false });
+    // Quiet, and (round 6) in place of the unread reminder to read the badge.
+    expect(notify).toHaveBeenCalledWith('did:drv:amos', expect.anything(), { push: false, replaces: true });
     // No driver to tell: nothing said.
     await events.publish(GlosEvent.Pudo.HandoverConfirmedByPhone, { breakdownId: 'brk_2', vehicleId: 'veh_9', plate: 'KDA 001A', takerName: 'Baraka O.', at: 'x' });
     expect(notify).toHaveBeenCalledTimes(1);
@@ -1237,15 +1238,45 @@ describe('NotificationDispatcher — a notice that asks for an answer points at 
     expect(o).toMatchObject({ kind: 'vehicle_breakdown', title: 'Hand-over of KDA 001A to Baraka O. closed, never confirmed', link: '/?go=vehicles&vehicle=veh_9' });
     expect(o.body).toBe('Closed 30 days after the loads were moved. Nobody read Baraka O.’s badge at the meeting, and nobody confirmed it by phone.');
     expect(notify.mock.calls.map((c) => [c[0], c[2]])).toEqual([
-      ['did:drv:amos', { push: false }],
+      ['did:drv:amos', { push: false, replaces: true }],
       ['did:fleet:1', { push: false }],
     ]);
     await events.publish(GlosEvent.Pudo.HandoverClosedUnconfirmed, { ...base, breakdownId: 'brk_2', why: 'breakdown_ended' });
     expect(notifications.inboxFor('did:fleet:1').map((n) => n.body)).toContain('Closed because the breakdown ended. Nobody read Baraka O.’s badge at the meeting, and nobody confirmed it by phone.');
-    // Closed as the office was told: the office is told it was not confirmed, the driver is not reminded to read a badge.
-    await events.publish(GlosEvent.Pudo.HandoverUnconfirmed, { fleetDid: 'did:fleet:1', breakdownId: 'brk_3', giverDid: 'did:drv:kim', vehicleId: 'veh_9', plate: 'KDA 001A', takerName: 'Baraka O.', when: 'x', at: '2026-12-09T07:00:00.000Z', closedNow: true });
-    expect(notifications.inboxFor('did:drv:kim')).toEqual([]);
-    expect(notifications.inboxFor('did:fleet:1').some((n) => (n.data as { breakdownId?: string })?.breakdownId === 'brk_3')).toBe(true);
+    // Closed as the office was told (round 6): ONE notice to the office, saying it was not confirmed and is closed now; the driver is
+    // not reminded to read a badge, and is told it closed.
+    const office = () => notifications.inboxFor('did:fleet:1').filter((n) => (n.data as { breakdownId?: string })?.breakdownId === 'brk_3');
+    await events.publish(GlosEvent.Pudo.HandoverUnconfirmed, { fleetDid: 'did:fleet:1', breakdownId: 'brk_3', giverDid: 'did:drv:kim', vehicleId: 'veh_9', plate: 'KDA 001A', giverName: 'Kim', takerName: 'Baraka O.', when: 'x', at: '2026-12-09T07:00:00.000Z', closedNow: true });
+    await events.publish(GlosEvent.Pudo.HandoverClosedUnconfirmed, { ...base, breakdownId: 'brk_3', giverDid: 'did:drv:kim', why: 'breakdown_ended', officeToldAlready: true });
+    expect(office()).toHaveLength(1);
+    expect(office()[0].body).toMatch(/Call Kim or Baraka O\. to check the loads changed hands\. It is closed now, as the breakdown has ended\.$/);
+    expect(notifications.inboxFor('did:drv:kim').map((n) => n.title)).toEqual(['Your hand-over to Baraka O. was closed without a badge read']);
+  });
+
+  // 2026-12-10 (w4-console round 6) — the driver's reminder to read the badge gives way, while unread, to the notice that it was
+  // confirmed by phone or closed unconfirmed: the bell says what holds now. One already read stays, as what happened; another
+  // hand-over's reminder is not touched.
+  it('replaces the unread reminder to read the badge with the notice that the hand-over was confirmed by phone, or closed', async () => {
+    const { events, notifications } = harness({});
+    const remind = (breakdownId: string, at: string) =>
+      events.publish(GlosEvent.Pudo.HandoverUnconfirmed, { fleetDid: 'did:fleet:1', breakdownId, giverDid: 'did:drv:amos', vehicleId: 'veh_9', plate: 'KDA 001A', giverName: 'Amos K.', takerName: 'Baraka O.', when: 'x', at });
+    const A = '2026-12-09T07:00:00.000Z';
+    const B = '2026-12-09T08:00:00.000Z';
+    await remind('brk_1', A);
+    await remind('brk_1', B);
+    const titles = () => notifications.inboxFor('did:drv:amos').map((n) => n.title).sort();
+    const REMIND = 'Read the badge of Baraka O. before you hand over the loads';
+    expect(titles()).toEqual([REMIND, REMIND]);
+    await events.publish(GlosEvent.Pudo.HandoverConfirmedByPhone, { giverDid: 'did:drv:amos', breakdownId: 'brk_1', vehicleId: 'veh_9', plate: 'KDA 001A', takerName: 'Baraka O.', at: A });
+    expect(titles()).toEqual([REMIND, 'The office confirmed your hand-over to Baraka O. by phone'].sort());
+    await events.publish(GlosEvent.Pudo.HandoverClosedUnconfirmed, { giverDid: 'did:drv:amos', breakdownId: 'brk_1', vehicleId: 'veh_9', plate: 'KDA 001A', takerName: 'Baraka O.', why: 'unconfirmed_too_long', days: 30, at: B });
+    expect(titles()).toEqual(['The office confirmed your hand-over to Baraka O. by phone', 'Your hand-over to Baraka O. was closed without a badge read'].sort());
+    // A reminder already read stays, as what happened.
+    await remind('brk_2', A);
+    const read = notifications.inboxFor('did:drv:amos').find((n) => (n.data as { breakdownId?: string })?.breakdownId === 'brk_2')!;
+    notifications.markRead('did:drv:amos', read.id);
+    await events.publish(GlosEvent.Pudo.HandoverConfirmedByPhone, { giverDid: 'did:drv:amos', breakdownId: 'brk_2', vehicleId: 'veh_9', plate: 'KDA 001A', takerName: 'Baraka O.', at: A });
+    expect(notifications.inboxFor('did:drv:amos').filter((n) => (n.data as { breakdownId?: string })?.breakdownId === 'brk_2')).toHaveLength(2);
   });
 
   // 2026-12-09 (w4-console gap 1) — the office's other breakdown notices open the vehicle too: one broken down, where how it ended is

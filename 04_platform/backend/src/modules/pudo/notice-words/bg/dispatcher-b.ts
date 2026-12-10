@@ -338,6 +338,7 @@ export const BG_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.handover.office.fromDriver.body': '{by} ги премести от {from} на {to}: {what}. Когато {driver} пристигне, първо прочетете значката му, после ги предайте.',
   'dispatch2.handover.unconfirmed.title': 'Предаването на товарите от {giver} на {taker} все още не е потвърдено',
   'dispatch2.handover.unconfirmed.body': 'Товарите на {plate} бяха преместени при {taker}, {when}, и оттогава никой не е прочел значката на {taker} при срещата. Обадете се на {giver} или {taker}, за да проверите дали товарите са предадени.',
+  'dispatch2.handover.unconfirmed.bodyClosed': 'Товарите на {plate} бяха преместени при {taker}, {when}, и оттогава никой не е прочел значката на {taker} при срещата. Обадете се на {giver} или {taker}, за да проверите дали товарите са предадени. Вече е затворено, тъй като аварията приключи.',
   'dispatch2.handover.remind.title': 'Прочетете значката на {taker}, преди да предадете товарите',
   'dispatch2.handover.remind.body': 'Офисът ви премести товарите на {plate} при {taker}, {when}. Когато се срещнете, докоснете това известие, сканирайте значката на телефона на {taker} и потвърдете, че е същият човек, преди да предадете каквото и да е.',
   'dispatch2.handover.phoned.title': 'Офисът потвърди по телефона предаването ви на {taker}',

@@ -167,6 +167,8 @@ export interface HandoverClosedUnconfirmed {
   /** How many days an unconfirmed one is kept open (HANDOVER_UNCONFIRMED_ENDS_DAYS), for the office's words. */
   days: number;
   at: string;
+  /** 2026-12-10 (round 6) — closed as the office was told: its "not confirmed" notice said so, so it gets no second line. */
+  officeToldAlready?: boolean;
 }
 
 /**
@@ -680,11 +682,11 @@ export class VehicleBreakdownService {
    * 2026-12-10 (w4-console round 5; common practice: news that asks nothing of them is kept in the bell, not rung) — a hand-over
    * closed unconfirmed: the driver the loads were with, and the fleet's office, told quietly (NotificationDispatcher).
    */
-  private tellClosed(m: OfficeMeeting, why: NonNullable<OfficeMeeting['ended']>['why']): void {
+  private tellClosed(m: OfficeMeeting, why: NonNullable<OfficeMeeting['ended']>['why'], officeToldAlready = false): void {
     const b = this.breakdowns.get(m.breakdownId);
     const v = b ? this.vehicleOrNone(b.vehicleId) : undefined;
     if (!v) return;
-    const notice: HandoverClosedUnconfirmed = { ...(v.managerDid ? { fleetDid: v.managerDid } : {}), giverDid: m.giverDid, breakdownId: m.breakdownId, vehicleId: v.vehicleId, plate: v.plate, takerName: m.takerName, why, days: HANDOVER_UNCONFIRMED_ENDS_DAYS, at: m.at };
+    const notice: HandoverClosedUnconfirmed = { ...(v.managerDid ? { fleetDid: v.managerDid } : {}), giverDid: m.giverDid, breakdownId: m.breakdownId, vehicleId: v.vehicleId, plate: v.plate, takerName: m.takerName, why, days: HANDOVER_UNCONFIRMED_ENDS_DAYS, at: m.at, ...(officeToldAlready ? { officeToldAlready: true } : {}) };
     void this.events.publish(GlosEvent.Pudo.HandoverClosedUnconfirmed, notice, { source: 'pudo' }).catch(() => undefined);
   }
 
@@ -767,7 +769,8 @@ export class VehicleBreakdownService {
       const notice: HandoverUnconfirmed = { fleetDid: v.managerDid, breakdownId, giverDid: m.giverDid, vehicleId: v.vehicleId, plate: v.plate, ...(giverName ? { giverName } : {}), takerName: m.takerName, when: this.when(v, m.at), at: m.at, zone: this.zoneOf(v, m.at), ...(closedNow ? { closedNow: true } : {}) };
       told.push(notice);
       void this.events.publish(GlosEvent.Pudo.HandoverUnconfirmed, notice, { source: 'pudo' }).catch(() => undefined);
-      if (closedNow) this.tellClosed(m, 'breakdown_ended');
+      // 2026-12-10 (round 6) — the office's notice above says it closed: the driver alone is told it here.
+      if (closedNow) this.tellClosed(m, 'breakdown_ended', true);
     }
     return told;
   }
