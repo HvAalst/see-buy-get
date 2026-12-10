@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { useScreenNav, type ScreenNav } from '../../shared/nav';
+import { hasLanguages, isPageLocale, pathIn, splitLocale } from './sitePaths';
 import type { HomeActions, HomeState, MarketReach, Screen } from './useHomeApp';
 
 /**
@@ -23,13 +24,32 @@ export const ADDRESS_PAGES: readonly Screen[] = ['town', 'help', 'info', 'direct
 export const LAUNCH: readonly Screen[] = ['signin', 'market', 'agents', 'roles'];
 
 /** What a screen's address says about it: a page's handle, a note's fingerprint, a screen, the finder's and the market's choices. */
-const HANDLE = /^\/@[A-Za-z0-9][A-Za-z0-9-]*\/?$/;
+const HANDLE_AT = /^\/@[A-Za-z0-9][A-Za-z0-9-]*\/?$/;
 const HANDLE_NAME = /^[A-Za-z0-9][A-Za-z0-9-]*$/;
 /** The words in an address that belong to the screen it opens (`?go=`, and the finder's and the market's choices). */
-export const SCREEN_WORDS = ['go', 'country', 'what', 'where', 'reach', 'view'] as const;
+export const SCREEN_WORDS = ['go', 'country', 'what', 'where', 'at', 'reach', 'view'] as const;
 
-/** A participant's page at its own address (`/@name`). */
-export const isHandlePath = (path: string): boolean => HANDLE.test(path);
+/**
+ * A participant's page at its own address: `/@name`, or in one of the site's languages, `/sw/@name` (2026-12-10, the
+ * coordinator's round 9). Only the languages the site is built in (sitePaths.ts): `/xx/@name` is no page's address.
+ */
+export const isHandlePath = (path: string): boolean => HANDLE_AT.test(splitLocale(path).rest);
+const HANDLE = { test: isHandlePath };
+
+/** The front page's path in the language a path is in: `/sw/@name` → `/sw/`, `/@name` → `/`. */
+export const languageHome = (path: string): string => pathIn(splitLocale(path).locale, '/');
+
+/**
+ * 2026-11-18 — a page built in every language keeps its address in the language it is read in (/sw/about/ in Kiswahili), so a
+ * reload, a bookmark or a shared link opens it in that language; 2026-12-10 — a participant's page too (/sw/@name). The path
+ * for the language now read, or null when the bar already says it or the page has no address per language. (App, app.tsx.)
+ */
+export function addressInLanguage(path: string, locale: string): string | null {
+  const { rest } = splitLocale(path);
+  if (!hasLanguages(rest) && !isHandlePath(rest)) return null;
+  const want = pathIn(isPageLocale(locale) ? locale : 'en', rest);
+  return want === path ? null : want;
+}
 
 /**
  * The front page's own address, from the one in the bar — or null when it is already that. A page's handle (`/@name`), a
@@ -37,7 +57,7 @@ export const isHandlePath = (path: string): boolean => HANDLE.test(path);
  * are let go when the front page is come back to. `home` is the path the page had before a participant's page took the bar
  * (a language's, `/sw/`).
  */
-export function frontAddress(path: string, search: string, hash: string, home = '/'): string | null {
+export function frontAddress(path: string, search: string, hash: string, home = languageHome(path)): string | null {
   const handle = HANDLE.test(path);
   const query = new URLSearchParams(search);
   const screen = query.has('go');
@@ -54,8 +74,8 @@ export interface Shown {
   agentQuery: { specialism: string; place: string; country: string };
   /** The participant whose page is open (its handle, without the '@'). */
   profileHandle?: string | null;
-  /** The market: the place looked up once it placed (null before), how far, and which half. */
-  market?: { where: string | null; reach: MarketReach; view: 'loads' | 'series' };
+  /** The market: the place looked up once it placed (null before) and the point it placed at, how far, and which half. */
+  market?: { where: string | null; at?: { lat: number; lng: number } | null; reach: MarketReach; view: 'loads' | 'series' };
 }
 
 /**
@@ -71,7 +91,7 @@ export interface Shown {
 export function screenAddress(shown: Shown, at: { path: string; search: string; hash: string; home?: string }): string | null {
   const { screen } = shown;
   const { path, search, hash } = at;
-  const home = at.home ?? '/';
+  const home = at.home ?? languageHome(path);
   const base = HANDLE.test(path) ? home : path;
   const was = `${path}${search}${hash}`;
   const unless = (want: string) => (want === was ? null : want);
@@ -82,7 +102,9 @@ export function screenAddress(shown: Shown, at: { path: string; search: string; 
   if (screen === 'profile') {
     const handle = shown.profileHandle ?? '';
     if (!HANDLE_NAME.test(handle)) return null;
-    return unless(`/@${handle}${rest ? `?${rest}` : ''}${hash}`);
+    // In the language the page was opened from (round 9): /sw/@name from the Kiswahili front page; English at the root.
+    const language = splitLocale(HANDLE.test(path) ? path : base).locale;
+    return unless(`${pathIn(language, `/@${handle}`)}${rest ? `?${rest}` : ''}${hash}`);
   }
   if (screen !== 'agents' && screen !== 'market') {
     // Another screen opened over a participant's page (a sign-up from its button): the page's handle is not this screen's.
@@ -100,12 +122,18 @@ export function screenAddress(shown: Shown, at: { path: string; search: string; 
     if (ask.place.trim()) said.set('where', ask.place.trim());
   } else if (shown.market) {
     const m = shown.market;
-    if (m.where?.trim()) said.set('where', m.where.trim());
+    if (m.where?.trim()) {
+      said.set('where', m.where.trim());
+      // The point the place was found at (round 9), beside its name: a reload reads the market there without looking the
+      // name up again. Only with a found place — never on its own, never for a place typed and not yet looked up.
+      if (m.at) said.set('at', `${m.at.lat.toFixed(2)},${m.at.lng.toFixed(2)}`);
+    }
     if (m.reach != null) said.set('reach', String(m.reach));
     if (m.view === 'series') said.set('view', 'series');
   }
   kept.forEach((v, k) => said.append(k, v));
-  return unless(`${base}?${said.toString()}${hash}`);
+  // A comma needs no escaping in an address; `at=-4.04,39.67` reads as written.
+  return unless(`${base}?${said.toString().replace(/%2C/g, ',')}${hash}`);
 }
 
 /** The front page's screens, handed to the shared navigation. Called once in the app's shell, before anything is drawn. */

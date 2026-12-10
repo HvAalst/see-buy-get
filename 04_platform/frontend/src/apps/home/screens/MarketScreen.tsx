@@ -117,6 +117,8 @@ export function MarketScreen({ state, actions }: MarketScreenProps) {
       </div>
 
       <div class="scr__foot">
+        {/* 2026-12-10 — once a place is found, the search is in this page's address (homeNav.ts screenAddress). */}
+        {state.marketAt ? <p class="card__note">{t('home.shareSearch')}</p> : null}
         <ReadAloud text={() => spoken(rows, shape, t)} label={t('home.readAloud')} />
       </div>
     </div>

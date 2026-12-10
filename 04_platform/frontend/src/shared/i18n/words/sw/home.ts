@@ -110,6 +110,7 @@ export const words: Record<string, string> = {
   "home.agents.back": "Rudi",
   "home.agents.loading": "Inatafuta mawakala wa forodha…",
   "home.market.loading": "Inatafuta mizigo ya hapa…",
+  "home.shareSearch": "Ili kumtumia mtu utafutaji huu, nakili anwani ya ukurasa huu: inafungua utafutaji uleule.",
   "home.store.underAnHour": "Chini ya saa moja",
   "home.store.hours": "Takriban {n, plural, one {saa #} other {saa #}}",
   "home.store.days": "Takriban {n, plural, one {siku #} other {siku #}}",

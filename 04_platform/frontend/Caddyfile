@@ -158,6 +158,8 @@ http://127.0.0.1:9180 {
 
 		# Everything else is the front door: prerendered town pages (/towns/<slug>/), help.html, and the
 		# front door's own routes (a participant's page, /@handle).
+		# 2026-12-10 — and in a language, /sw/@handle (nl, am, bg too): no file there either, so the front door's page;
+		# main.tsx takes the language from the path (frontend/src/apps/home/home-nav.test.ts reads this rule).
 		handle {
 			try_files {path} {path}/index.html /index.html
 			file_server

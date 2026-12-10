@@ -110,6 +110,7 @@ export const words: Record<string, string> = {
   "home.agents.back": "ይመለሱ",
   "home.agents.loading": "የጉምሩክ አስተላላፊዎችን በመፈለግ ላይ…",
   "home.market.loading": "እዚህ ያለውን ጭነት በመፈለግ ላይ…",
+  "home.shareSearch": "ይህን ፍለጋ ለሌላ ሰው ለመላክ የዚህን ገጽ አድራሻ ይቅዱ፤ ያንኑ ፍለጋ ይከፍታል።",
   "home.store.underAnHour": "ከአንድ ሰዓት በታች",
   "home.store.hours": "{n, plural, one {# ሰዓት} other {# ሰዓታት}} ገደማ",
   "home.store.days": "{n, plural, one {# ቀን} other {# ቀናት}} ገደማ",

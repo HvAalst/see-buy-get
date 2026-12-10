@@ -3,7 +3,6 @@ import { Icon, TopBar } from '../../shared/ui';
 import { useEffect, useState } from 'preact/hooks';
 import { Suspense } from 'preact/compat';
 import { useLocale, useT, wordsReady } from '../../shared/i18n';
-import { hasLanguages, isPageLocale, pathIn, splitLocale } from './sitePaths';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 import { TownScreen } from './screens/TownScreen';
 import { InfoScreen } from './screens/InfoScreen';
@@ -14,7 +13,7 @@ import { lookAtDocumentLink, lookAtReportLink, takeDocumentLink, takeReportLink,
 import { AgentsScreen, DamageReportLinkPage, DocumentLinkPage, HomeInstall, InstallAgain, JoinScreen, MarketScreen, ZonesScreen, NoteCheck, ProfileScreen, RolesScreen, SignInScreen, StoreScreen, YesItIsMeScreen, directoryScreen, helpScreen, loadDirectoryPage, loadHelpPage } from './lazyScreens';
 import { roleMeta } from './logic';
 import { useHomeApp } from './useHomeApp';
-import { useHomeNav } from './homeNav';
+import { addressInLanguage, useHomeNav } from './homeNav';
 import { useBarAway } from './barAway';
 import '../../shared/screens.css';
 import './home.css';
@@ -43,10 +42,9 @@ export function App() {
   // so a reload, a bookmark or a shared link opens it in that language.
   const locale = useLocale();
   useEffect(() => {
-    const { rest } = splitLocale(location.pathname);
-    if (!hasLanguages(rest)) return;
-    const want = pathIn(isPageLocale(locale) ? locale : 'en', rest);
-    if (want !== location.pathname) history.replaceState(history.state, '', `${want}${location.search}${location.hash}`);
+    // 2026-12-10 — and a participant's page (/sw/@name, the coordinator's round 9): its address follows the language chosen on it.
+    const want = addressInLanguage(location.pathname, locale);
+    if (want) history.replaceState(history.state, '', `${want}${location.search}${location.hash}`);
   }, [locale]);
 
   /**

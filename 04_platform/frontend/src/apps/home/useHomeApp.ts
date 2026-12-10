@@ -35,6 +35,7 @@ import {
   type VendorRegisteredView,
 } from './api';
 import { currentPath, townSlugFromPath } from './prerendered';
+import { splitLocale } from './sitePaths';
 import { helpPageOf, type HelpPage } from './help';
 import { infoPageOf, type InfoPage } from './pages';
 import { directoryPageOf, type DirectoryPage } from './directory';
@@ -435,11 +436,14 @@ export function useHomeApp() {
    * address of that participant, so it belongs in the bar where it can be copied, shared and bookmarked.
    * Taking it out would break the one thing the address shape exists for.
    *
-   * A static host needs a rewrite so `/@*` serves this app's index.html. NOT WIRED here, documented the
-   * way the carrier webhook seam is: the sandbox's dev server already falls through to index.html.
+   * The host serves this app's index.html for it: the Caddyfile's last rule answers any path that is no file with
+   * /index.html (and the dev server falls through the same way); home-nav.test.ts reads that rule.
+   *
+   * 2026-12-10 — in a language too (the coordinator's round 9): `/sw/@fedex` is the same page in Kiswahili. main.tsx takes the
+   * language from the path; the handle is read from what follows it. Only the site's own languages (sitePaths.ts).
    */
   useEffect(() => {
-    const path = globalThis.location?.pathname ?? '';
+    const path = splitLocale(globalThis.location?.pathname ?? '').rest;
     const handle = /^\/@([A-Za-z0-9][A-Za-z0-9-]*)\/?$/.exec(path)?.[1];
     if (handle) void openProfile(handle);
   }, [openProfile]);
@@ -578,7 +582,13 @@ export function useHomeApp() {
       // 2026-12-10 — the market as its address kept it: the place looked up again, over the reach it was read at, in the half shown.
       const reach = link.reach ?? null;
       setState((s) => ({ ...s, screen: 'market', error: null, marketQuery: link.where ?? '', marketReach: reach, marketView: link.view ?? 'loads' }));
-      if (link.where) void lookUpMarket({ where: link.where, reach });
+      // 2026-12-10 — with the point it was found at (round 9), read there at once: the name is not looked up again, so a name
+      // that has come to mean somewhere else since cannot move the answer. Without one, looked up as before.
+      if (link.where && link.at) {
+        const where = link.where;
+        setState((s) => ({ ...s, marketAsked: where }));
+        void readMarket(link.at, reach);
+      } else if (link.where) void lookUpMarket({ where: link.where, reach });
     } else go(link.go);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -611,12 +621,13 @@ export function useHomeApp() {
   // with what it was asked — so a reload or a link passed on opens them again, with the front page under them for Back.
   // 2026-12-10 — and a participant's page its own address (/@handle) while it is open; the page's own path (a language's, /sw/)
   // is kept aside meanwhile, so Back from the page to the finder puts it back.
-  const homePath = useRef('/');
-  const shown = { screen: state.screen, agentQuery: state.agentQuery, profileHandle: state.profileHandle, market: { where: state.marketAt ? state.marketAsked : null, reach: state.marketReach, view: state.marketView } };
+  // 2026-12-10 — opened at a page's handle, the front page's path is the one in the handle's language (/sw/@name → /sw/).
+  const homePath = useRef<string | null>(null);
+  const shown = { screen: state.screen, agentQuery: state.agentQuery, profileHandle: state.profileHandle, market: { where: state.marketAt ? state.marketAsked : null, at: state.marketAt, reach: state.marketReach, view: state.marketView } };
   useEffect(() => {
     if (!linksRead || typeof location === 'undefined') return;
     if (!isHandlePath(location.pathname)) homePath.current = location.pathname;
-    const want = screenAddress(shown, { path: location.pathname, search: location.search, hash: location.hash, home: homePath.current });
+    const want = screenAddress(shown, { path: location.pathname, search: location.search, hash: location.hash, ...(homePath.current ? { home: homePath.current } : {}) });
     if (!want) return;
     try {
       history.replaceState(history.state, '', want);

@@ -155,6 +155,8 @@ export function AgentsScreen({ state, actions }: { state: HomeState; actions: Ho
 
           {/* Said once, under the list, because it applies to every row on it. */}
           <p class="card__note">{t('home.agents.foot')}</p>
+          {/* 2026-12-10 — the search is in this page's address (homeNav.ts screenAddress): said once, under what it found. */}
+          <p class="card__note">{t('home.shareSearch')}</p>
         </section>
       ) : null}
 

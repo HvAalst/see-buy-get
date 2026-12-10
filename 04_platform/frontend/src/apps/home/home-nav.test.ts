@@ -7,8 +7,8 @@ import { BackStack, setBackStackForTests, useBackLayer, type HistoryPort } from 
 import { resetLaunchForTests } from '../../shared/launch';
 import { runHook, settle } from '../../shared/hookHarness';
 import { standInFetch } from './hookHarness';
-import { ADDRESS_PAGES, frontAddress, screenAddress, useHomeNav, type Shown } from './homeNav';
-import { MARKET_REACH_KM, readDeepLink } from './logic';
+import { ADDRESS_PAGES, addressInLanguage, frontAddress, isHandlePath, languageHome, screenAddress, useHomeNav, type Shown } from './homeNav';
+import { MARKET_REACH_KM, pointIn, readDeepLink } from './logic';
 import { MARKET_REACHES, useHomeApp, type Screen } from './useHomeApp';
 
 /*
@@ -279,7 +279,7 @@ describe('a participant’s page, and the market, at the address that opens them
   const shows = (screen: Screen, more: Partial<Shown> = {}): Shown => ({ screen, agentQuery: none, ...more });
 
   it('a page says its handle; the screens around it put the page’s own path back; a handle that is no handle is not written', () => {
-    expect(screenAddress(shows('profile', { profileHandle: 'amani-clearing' }), at('/sw/', '?go=agents&country=KE&invite=AB12'))).toBe('/@amani-clearing?invite=AB12');
+    expect(screenAddress(shows('profile', { profileHandle: 'amani-clearing' }), at('/', '?go=agents&country=KE&invite=AB12'))).toBe('/@amani-clearing?invite=AB12');
     expect(screenAddress(shows('profile', { profileHandle: 'amani-clearing' }), at('/@amani-clearing'))).toBeNull();
     expect(screenAddress(shows('profile', { profileHandle: '../x' }), at('/'))).toBeNull();
     expect(screenAddress(shows('agents', { agentQuery: { ...none, country: 'KE' } }), at('/@amani-clearing', '?invite=AB12', '/sw/'))).toBe('/sw/?go=agents&country=KE&invite=AB12');
@@ -294,7 +294,7 @@ describe('a participant’s page, and the market, at the address that opens them
     await page.act((p) => p.actions.go('agents'));
     await page.act((p) => void p.actions.findAgentsBy({ country: 'KE' }));
     await page.act((p) => void p.actions.openProfile('@mombasa-clearing'));
-    expect([page.current.state.screen, location.pathname, location.search, phone.at]).toEqual(['profile', '/@mombasa-clearing', '?invite=AB12', 2]);
+    expect([page.current.state.screen, location.pathname, location.search, phone.at]).toEqual(['profile', '/sw/@mombasa-clearing', '?invite=AB12', 2]);
     await phone.back();
     expect([page.current.state.screen, location.pathname, location.search, phone.at]).toEqual(['agents', '/sw/', '?go=agents&country=KE&invite=AB12', 1]);
     await phone.back();
@@ -327,7 +327,7 @@ describe('a participant’s page, and the market, at the address that opens them
 
   it('the market’s place, reach and half follow it in the address, as replacements; Back is one step, to the front page', async () => {
     const server = standInFetch([
-      ['/v1/sbg/geocode', { body: { location: { lat: -4.04, lng: 39.67 }, matched: 'Mombasa, Kenya' } }],
+      ['/v1/sbg/geocode', { body: { location: { lat: -4.0437, lng: 39.6682 }, matched: 'Mombasa, Kenya' } }],
       ['/v1/sbg/market', { body: { items: [], basis: 'stand-in' } }],
       ['/v1/sbg/market', { body: { items: [], basis: 'stand-in' } }],
     ]);
@@ -339,20 +339,21 @@ describe('a participant’s page, and the market, at the address that opens them
     // Typed and not yet looked up: the address waits for a place that was found.
     expect(location.search).toBe('?go=market');
     await page.act((p) => void p.actions.lookUpMarket());
-    expect(location.search).toBe('?go=market&where=Mombasa');
-    // Another place typed and not looked up: the address still says the place the loads on screen are for.
+    // Found: its name, and the point it was found at to two decimals (round 9).
+    expect(location.search).toBe('?go=market&where=Mombasa&at=-4.04,39.67');
+    // Another place typed and not looked up: the address still says the place the loads on screen are for, and its point.
     await page.act((p) => p.actions.setMarketQuery('Nairobi'));
     await page.act((p) => p.actions.setMarketReach(100));
-    expect(location.search).toBe('?go=market&where=Mombasa&reach=100');
+    expect(location.search).toBe('?go=market&where=Mombasa&at=-4.04,39.67&reach=100');
     await page.act((p) => p.actions.setMarketView('series'));
-    expect(location.search).toBe('?go=market&where=Mombasa&reach=100&view=series');
+    expect(location.search).toBe('?go=market&where=Mombasa&at=-4.04,39.67&reach=100&view=series');
     expect(phone.at).toBe(1);
     expect(ownSteps).not.toHaveBeenCalled();
     await phone.back();
     expect([page.current.state.screen, location.search, phone.at]).toEqual(['welcome', '', 0]);
   });
 
-  it('reloaded, the market looks its place up again over its reach, in the half it showed, the front page under it', async () => {
+  it('reloaded with no point, the market looks its place up again over its reach, in the half it showed, the front page under it', async () => {
     const server = standInFetch([
       ['/v1/sbg/geocode', { body: { location: { lat: -4.04, lng: 39.67 }, matched: 'Mombasa, Kenya' } }],
       ['/v1/sbg/market', { body: { items: [], basis: 'stand-in' } }],
@@ -363,7 +364,81 @@ describe('a participant’s page, and the market, at the address that opens them
     expect([s.screen, s.marketQuery, s.marketReach, s.marketView, s.marketAt]).toEqual(['market', 'Mombasa', 100, 'series', { lat: -4.04, lng: 39.67 }]);
     expect(server.asked('/v1/sbg/geocode')).toEqual([{ q: 'Mombasa' }]);
     expect(server.asked('/v1/sbg/market')).toEqual([{ lat: '-4.04', lng: '39.67', radiusKm: '100' }]);
-    expect(location.search).toBe('?go=market&where=Mombasa&reach=100&view=series');
+    // Found again: from here the address carries its point too.
+    expect(location.search).toBe('?go=market&where=Mombasa&at=-4.04,39.67&reach=100&view=series');
+    expect(phone.at).toBe(1);
+    await phone.back();
+    expect([page.current.state.screen, location.search, phone.left]).toEqual(['welcome', '', false]);
+  });
+});
+
+/*
+ * 2026-12-10 — A PAGE IN ITS LANGUAGE, A PLACE AT ITS POINT (the coordinator's round 9). An agent's page carries the language it
+ * was opened in (/sw/@handle, and nl, am, bg), read and served as a plain /@handle is; an unknown prefix is never written. The
+ * market keeps the point its place was found at beside the name (`at=lat,lng`, two decimals), read as a hub invitation's
+ * `near` is: a reload reads the market there without looking the name up again.
+ */
+describe('an agent’s page in its language, and the market at its point', () => {
+  const none = { specialism: '', place: '', country: '' };
+  const at = (path: string, search = '', home?: string) => ({ path, search, hash: '', ...(home ? { home } : {}) });
+  const shows = (screen: Screen, more: Partial<Shown> = {}): Shown => ({ screen, agentQuery: none, ...more });
+
+  it('a handle in any of the site’s languages is a page’s address; only those languages are ever written', () => {
+    for (const p of ['/@amani', '/sw/@amani', '/nl/@amani/', '/am/@amani', '/bg/@amani']) expect({ p, yes: isHandlePath(p) }).toEqual({ p, yes: true });
+    for (const p of ['/xx/@amani', '/sw/x/@amani', '/sw/@', '/sw/@-x', '/@amani/more']) expect({ p, yes: isHandlePath(p) }).toEqual({ p, yes: false });
+    expect([languageHome('/bg/@amani'), languageHome('/@amani'), languageHome('/xx/')]).toEqual(['/bg/', '/', '/']);
+    const amani = shows('profile', { profileHandle: 'amani' });
+    expect(screenAddress(amani, at('/sw/', '?go=agents&invite=AB12'))).toBe('/sw/@amani?invite=AB12');
+    expect(screenAddress(amani, at('/am/'))).toBe('/am/@amani');
+    expect(screenAddress(amani, at('/'))).toBe('/@amani');
+    expect(screenAddress(amani, at('/xx/'))).toBe('/@amani');
+    expect(screenAddress(amani, at('/nl/@amani'))).toBeNull();
+    // Back from a page opened at its handle: the front page, or the finder, in the page's language.
+    expect(screenAddress(shows('welcome'), at('/nl/@amani'))).toBe('/nl/');
+    expect(screenAddress(shows('agents'), at('/bg/@amani'))).toBe('/bg/?go=agents');
+    // The language chosen on the page moves its address; a page with no address per language is left alone.
+    expect(addressInLanguage('/sw/@amani', 'en')).toBe('/@amani');
+    expect(addressInLanguage('/@amani', 'bg')).toBe('/bg/@amani');
+    expect(addressInLanguage('/@amani', 'xx')).toBeNull();
+    expect(addressInLanguage('/terms/', 'sw')).toBeNull();
+  });
+
+  it('opened at a handle in a language, the page is that participant’s, the front page under it in that language', async () => {
+    page = await openFrontPage('/bg/@amani-clearing');
+    expect([page.current.state.screen, page.current.state.profileHandle, location.pathname, phone.at]).toEqual(['profile', 'amani-clearing', '/bg/@amani-clearing', 1]);
+    await phone.back();
+    expect([page.current.state.screen, location.pathname, phone.left]).toEqual(['welcome', '/bg/', false]);
+  });
+
+  it('served by the host as a plain handle is: the last rule of the public site answers any path that is no file with the front page', () => {
+    const caddy = readFileSync('Caddyfile', 'utf8').replace(/\r\n/g, '\n');
+    expect(caddy).toMatch(/# front door's own routes \(a participant's page, \/@handle\)\.\n(\t\t#[^\n]*\n)*\t\thandle \{\n\t\t\ttry_files \{path\} \{path\}\/index\.html \/index\.html\n/);
+    // No rule before it takes a path with an '@' (or a language) for anything else.
+    const before = caddy.slice(caddy.indexOf('{$SBG_PUBLIC_URL} {'), caddy.indexOf("# front door's own routes"));
+    expect(before).not.toMatch(/path_regexp[^\n]*(@|\(sw\|)/);
+  });
+
+  it('the market’s point read back as a hub invitation’s is: two numbers on the globe, and only beside a place', () => {
+    expect(readDeepLink('?go=market&where=Mombasa&at=-4.04,39.67')).toEqual({ go: 'market', where: 'Mombasa', at: { lat: -4.04, lng: 39.67 } });
+    expect(readDeepLink('?go=market&at=-4.04,39.67')).toEqual({ go: 'market' });
+    for (const bad of ['95,10', '10,181', 'abc', '-4.04', '-4.04,39.67,1', '1e1,2']) expect({ bad, link: readDeepLink(`?go=market&where=Mombasa&at=${bad}`) }).toEqual({ bad, link: { go: 'market', where: 'Mombasa' } });
+    expect([pointIn('-4.04,39.67'), pointIn(null)]).toEqual([{ lat: -4.04, lng: 39.67 }, null]);
+    expect(readDeepLink('?join=mdp&near=-1.29,36.82')).toEqual({ join: 'mdp', near: { lat: -1.29, lng: 36.82 } });
+    const found = { where: 'Mombasa', at: { lat: -4.0437, lng: 39.6682 }, reach: null, view: 'loads' as const };
+    expect(screenAddress(shows('market', { market: found }), at('/'))).toBe('/?go=market&where=Mombasa&at=-4.04,39.67');
+    expect(screenAddress(shows('market', { market: { ...found, where: null } }), at('/'))).toBe('/?go=market');
+    expect(screenAddress(shows('welcome'), at('/', '?go=market&where=Mombasa&at=-4.04,39.67&lang=sw'))).toBe('/?lang=sw');
+  });
+
+  it('reloaded with its point, the market is read there at once: the name is not looked up again', async () => {
+    const server = standInFetch([['/v1/sbg/market', { body: { items: [], basis: 'stand-in' } }]]);
+    vi.stubGlobal('fetch', server.fetch);
+    page = await openFrontPage('/?go=market&where=Mombasa&at=-4.04,39.67&reach=100');
+    const s = page.current.state;
+    expect([s.screen, s.marketQuery, s.marketAsked, s.marketReach, s.marketAt, s.marketState]).toEqual(['market', 'Mombasa', 'Mombasa', 100, { lat: -4.04, lng: 39.67 }, 'ready']);
+    expect(server.asked('/v1/sbg/geocode')).toEqual([]);
+    expect(server.asked('/v1/sbg/market')).toEqual([{ lat: '-4.04', lng: '39.67', radiusKm: '100' }]);
+    expect(location.search).toBe('?go=market&where=Mombasa&at=-4.04,39.67&reach=100');
     expect(phone.at).toBe(1);
     await phone.back();
     expect([page.current.state.screen, location.search, phone.left]).toEqual(['welcome', '', false]);

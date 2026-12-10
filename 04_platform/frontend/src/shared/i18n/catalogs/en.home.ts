@@ -135,6 +135,7 @@ export const enHome = {
   'home.agents.back': 'Back',
   'home.agents.loading': 'Looking for clearing agents…',
   'home.market.loading': 'Looking up the freight here…',
+  'home.shareSearch': 'To send this search to someone, copy this page’s address: it opens the same search.',
   'home.store.underAnHour': 'Under an hour',
   'home.store.hours': 'About {n, plural, one {# hour} other {# hours}}',
   'home.store.days': 'About {n, plural, one {# day} other {# days}}',

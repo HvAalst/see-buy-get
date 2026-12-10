@@ -66,6 +66,33 @@ describe('nothing looks frozen', () => {
   });
 });
 
+/*
+ * 2026-12-10 — THE SEARCH CAN BE SENT ON (the coordinator's round 9). The finder and the market keep what they were asked in the
+ * page's address; one line, where each screen's own notes already sit, says so: under the finder's answer, and in the market's
+ * foot once a place has been found.
+ */
+describe('a search in the address, said once where the screen already explains itself', () => {
+  const said = () => [...host.querySelectorAll('.card__note')].filter((p) => p.textContent === t('home.shareSearch')).length;
+
+  it('the finder: under its answer, once; not while there is no answer yet', async () => {
+    expect(t('home.shareSearch')).toBe('To send this search to someone, copy this page’s address: it opens the same search.');
+    await draw(<AgentsScreen state={waiting({})} actions={quiet} />);
+    expect(said()).toBe(0);
+    await draw(<AgentsScreen state={waiting({ agentsState: 'ready', agents: [] })} actions={quiet} />);
+    expect(said()).toBe(1);
+  });
+
+  it('the market: in its foot once a place is found; not before', async () => {
+    const actions = { lookUpMarket: async () => undefined, setMarketQuery: () => undefined, setMarketReach: () => undefined, setMarketView: () => undefined } as never;
+    const market = (over: Partial<HomeState>) => ({ marketState: 'idle', marketView: 'loads', marketQuery: '', market: [], marketReach: null, marketAt: null, marketPlace: null, error: null, ...over }) as unknown as HomeState;
+    await draw(<MarketScreen state={market({})} actions={actions} />);
+    expect(said()).toBe(0);
+    await draw(<MarketScreen state={market({ marketState: 'ready', marketQuery: 'Mombasa', marketAt: { lat: -4.04, lng: 39.67 } })} actions={actions} />);
+    expect(said()).toBe(1);
+    expect(host.querySelector('.scr__foot .card__note')!.textContent).toBe(t('home.shareSearch'));
+  });
+});
+
 describe('add to home screen, from the front page', () => {
   const android = () => {
     vi.stubGlobal('navigator', { ...navigator, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/131.0', maxTouchPoints: 5 });

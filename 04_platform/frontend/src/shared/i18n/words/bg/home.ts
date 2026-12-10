@@ -110,6 +110,7 @@ export const words: Record<string, string> = {
   "home.agents.back": "Назад",
   "home.agents.loading": "Търсим агенти по митническо освобождаване…",
   "home.market.loading": "Търсим товарите тук…",
+  "home.shareSearch": "За да изпратите това търсене на някого, копирайте адреса на тази страница: той отваря същото търсене.",
   "home.store.underAnHour": "Под един час",
   "home.store.hours": "Около {n, plural, one {# час} other {# часа}}",
   "home.store.days": "Около {n, plural, one {# ден} other {# дни}}",

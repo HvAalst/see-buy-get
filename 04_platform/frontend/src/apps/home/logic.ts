@@ -982,7 +982,7 @@ export function formatDuration(minutes: number, t: Translate): string {
  * it can be shared, bookmarked, opened in a new tab and followed by a search engine; the app reads it once and
  * takes the visitor to the screen it names.
  */
-export type DeepLink = { join: RoleSpec['id']; near?: { lat: number; lng: number }; place?: string; invite?: string } | { go: 'market' | 'agents' | 'verify' | 'signin' | 'roles' | 'zones'; country?: string; specialism?: ClearanceSpecialism; where?: string; reach?: MarketReachKm; view?: 'series' } | null;
+export type DeepLink = { join: RoleSpec['id']; near?: { lat: number; lng: number }; place?: string; invite?: string } | { go: 'market' | 'agents' | 'verify' | 'signin' | 'roles' | 'zones'; country?: string; specialism?: ClearanceSpecialism; where?: string; at?: { lat: number; lng: number }; reach?: MarketReachKm; view?: 'series' } | null;
 
 /** 2026-12-09 — the countries a list of clearing agents is registered in, each once: listed first in the finder's country sheet. */
 export function countriesOf(agents: ReadonlyArray<{ country?: string }>): string[] {
@@ -995,13 +995,11 @@ export function readDeepLink(search: string): DeepLink {
   if (join && ROLES.some((r) => r.id === join)) {
     // 2026-11-12 — an invitation from "where hubs are needed": the place a hub is wanted, filled in (D7). Only a point that
     // reads as one, and a place name of plain length — it came in a link anybody could have changed.
-    const near = /^(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)$/.exec(q.get('near') ?? '');
-    const lat = near ? Number(near[1]) : NaN;
-    const lng = near ? Number(near[2]) : NaN;
+    const near = pointIn(q.get('near'));
     const place = (q.get('place') ?? '').trim().slice(0, 80);
     // …and the hub-list row's own code (the owner's D2): the hub signing up with it makes that row joined.
     const invite = (q.get('row') ?? '').trim().toUpperCase();
-    return { join: join as RoleSpec['id'], ...(Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { near: { lat, lng } } : {}), ...(place ? { place } : {}), ...(/^[A-Z0-9]{6,16}$/.test(invite) ? { invite } : {}) };
+    return { join: join as RoleSpec['id'], ...(near ? { near } : {}), ...(place ? { place } : {}), ...(/^[A-Z0-9]{6,16}$/.test(invite) ? { invite } : {}) };
   }
   const go = q.get('go');
   // 2026-12-09 — the finder opened on a country (`/?go=agents&country=KE`): two letters only, as it came in a link anybody could change.
@@ -1022,15 +1020,30 @@ export function readDeepLink(search: string): DeepLink {
   // else; none is the whole market) and the series rather than today's loads.
   if (go === 'market') {
     const reach = Number(q.get('reach'));
+    // 2026-12-10 — and the point the place was found at (round 9), read as a hub invitation's `near` is: a point that reads as
+    // one, on the globe. Only beside its place's name — a point alone names nowhere the screen could say.
+    const at = pointIn(q.get('at'));
     return {
       go,
       ...(where ? { where } : {}),
+      ...(where && at ? { at } : {}),
       ...((MARKET_REACH_KM as readonly number[]).includes(reach) ? { reach: reach as MarketReachKm } : {}),
       ...(q.get('view') === 'series' ? { view: 'series' as const } : {}),
     };
   }
   if (go === 'verify' || go === 'signin' || go === 'roles' || go === 'zones') return { go };
   return null;
+}
+
+/**
+ * A point in a link (`-4.04,39.67`): two numbers that read as a latitude and a longitude, on the globe — or null. One reading
+ * for every link that carries a point (a hub invitation's `near`, the market's `at`), as it came in a link anybody could change.
+ */
+export function pointIn(text: string | null): { lat: number; lng: number } | null {
+  const m = /^(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)$/.exec(text ?? '');
+  const lat = m ? Number(m[1]) : NaN;
+  const lng = m ? Number(m[2]) : NaN;
+  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
 }
 
 /** 2026-12-10 — how far the market can be asked to look, in km (useHomeApp.ts MARKET_REACHES; no reach is the whole market). */
