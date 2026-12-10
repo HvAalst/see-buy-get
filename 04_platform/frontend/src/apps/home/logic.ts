@@ -982,7 +982,7 @@ export function formatDuration(minutes: number, t: Translate): string {
  * it can be shared, bookmarked, opened in a new tab and followed by a search engine; the app reads it once and
  * takes the visitor to the screen it names.
  */
-export type DeepLink = { join: RoleSpec['id']; near?: { lat: number; lng: number }; place?: string; invite?: string } | { go: 'market' | 'agents' | 'verify' | 'signin' | 'roles' | 'zones'; country?: string; specialism?: ClearanceSpecialism; where?: string } | null;
+export type DeepLink = { join: RoleSpec['id']; near?: { lat: number; lng: number }; place?: string; invite?: string } | { go: 'market' | 'agents' | 'verify' | 'signin' | 'roles' | 'zones'; country?: string; specialism?: ClearanceSpecialism; where?: string; reach?: MarketReachKm; view?: 'series' } | null;
 
 /** 2026-12-09 — the countries a list of clearing agents is registered in, each once: listed first in the finder's country sheet. */
 export function countriesOf(agents: ReadonlyArray<{ country?: string }>): string[] {
@@ -1017,9 +1017,25 @@ export function readDeepLink(search: string): DeepLink {
       ...((CLEARANCE_SPECIALISMS as readonly string[]).includes(what) ? { specialism: what as ClearanceSpecialism } : {}),
       ...(where ? { where } : {}),
     };
-  if (go === 'market' || go === 'verify' || go === 'signin' || go === 'roles' || go === 'zones') return { go };
+  // 2026-12-10 — the market's place and filters, kept in its address while it is shown (homeNav.ts screenAddress) and checked
+  // as the finder's are: where (a place name of plain length, looked up again), how far (one of the market's reaches, nothing
+  // else; none is the whole market) and the series rather than today's loads.
+  if (go === 'market') {
+    const reach = Number(q.get('reach'));
+    return {
+      go,
+      ...(where ? { where } : {}),
+      ...((MARKET_REACH_KM as readonly number[]).includes(reach) ? { reach: reach as MarketReachKm } : {}),
+      ...(q.get('view') === 'series' ? { view: 'series' as const } : {}),
+    };
+  }
+  if (go === 'verify' || go === 'signin' || go === 'roles' || go === 'zones') return { go };
   return null;
 }
+
+/** 2026-12-10 — how far the market can be asked to look, in km (useHomeApp.ts MARKET_REACHES; no reach is the whole market). */
+export const MARKET_REACH_KM = [25, 100, 300] as const;
+export type MarketReachKm = (typeof MARKET_REACH_KM)[number];
 
 /** 2026-11-03 — a country that writes its addresses with a postcode: there an address is asked, not the network's area. */
 export function addressCountry(format: AddressFormat | null): boolean {

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { useScreenNav, type ScreenNav } from '../../shared/nav';
-import type { HomeActions, HomeState, Screen } from './useHomeApp';
+import type { HomeActions, HomeState, MarketReach, Screen } from './useHomeApp';
 
 /**
  * 2026-12-10 — BACK, ON THE FRONT PAGE, AS AN APP MEANS IT (the owner: the front page's native feel, part 2).
@@ -22,47 +22,90 @@ export const ADDRESS_PAGES: readonly Screen[] = ['town', 'help', 'info', 'direct
 /** The screens a shortcut on the installed front page's icon opens (vite.config.ts, the home app's shortcuts). */
 export const LAUNCH: readonly Screen[] = ['signin', 'market', 'agents', 'roles'];
 
-/** What a screen's address says about it: a page's handle, a note's fingerprint, a screen, the finder's choices. */
+/** What a screen's address says about it: a page's handle, a note's fingerprint, a screen, the finder's and the market's choices. */
 const HANDLE = /^\/@[A-Za-z0-9][A-Za-z0-9-]*\/?$/;
-const FINDER = ['country', 'what', 'where'] as const;
+const HANDLE_NAME = /^[A-Za-z0-9][A-Za-z0-9-]*$/;
+/** The words in an address that belong to the screen it opens (`?go=`, and the finder's and the market's choices). */
+export const SCREEN_WORDS = ['go', 'country', 'what', 'where', 'reach', 'view'] as const;
+
+/** A participant's page at its own address (`/@name`). */
+export const isHandlePath = (path: string): boolean => HANDLE.test(path);
 
 /**
  * The front page's own address, from the one in the bar — or null when it is already that. A page's handle (`/@name`), a
  * note's fingerprint (`?note=`) and a screen with its choices (`?go=agents&country=KE`) belong to the screens they open, and
- * are let go when the front page is come back to.
+ * are let go when the front page is come back to. `home` is the path the page had before a participant's page took the bar
+ * (a language's, `/sw/`).
  */
-export function frontAddress(path: string, search: string, hash: string): string | null {
+export function frontAddress(path: string, search: string, hash: string, home = '/'): string | null {
   const handle = HANDLE.test(path);
   const query = new URLSearchParams(search);
   const screen = query.has('go');
   if (!handle && !query.has('note') && !screen) return null;
   query.delete('note');
-  if (screen) ['go', ...FINDER].forEach((k) => query.delete(k));
+  if (screen) SCREEN_WORDS.forEach((k) => query.delete(k));
   const rest = query.toString();
-  return `${handle ? '/' : path}${rest ? `?${rest}` : ''}${hash}`;
+  return `${handle ? home : path}${rest ? `?${rest}` : ''}${hash}`;
+}
+
+/** What is on screen, as far as its address says it. */
+export interface Shown {
+  screen: Screen;
+  agentQuery: { specialism: string; place: string; country: string };
+  /** The participant whose page is open (its handle, without the '@'). */
+  profileHandle?: string | null;
+  /** The market: the place looked up once it placed (null before), how far, and which half. */
+  market?: { where: string | null; reach: MarketReach; view: 'loads' | 'series' };
 }
 
 /**
- * 2026-12-10 — THE ADDRESS SAYS WHAT IS SHOWN (the coordinator's round 7). The clearing-agent finder keeps `?go=agents` and its
- * choices (`country`, `what`, `where`) in the address while it is shown, and the freight market `?go=market`, so a reload or a
- * link passed on opens them again (logic.ts readDeepLink) — with the front page under them, so Back still lands there. The front
- * page lets them go (frontAddress). Any other screen's address is left as it is. The address is rewritten, never added to: the
- * steps Back walks are the screens', not every choice made on one. Null when the bar already says it.
+ * 2026-12-10 — THE ADDRESS SAYS WHAT IS SHOWN (the coordinator's rounds 7 and 8). The clearing-agent finder keeps `?go=agents`
+ * and its choices (`country`, `what`, `where`) in the address while it is shown; the freight market `?go=market` with the
+ * place it was asked about (`where`), how far it looks (`reach`, in km; none is the whole market) and the series
+ * (`view=series`); a participant's page its own address, `/@handle`. A reload or a link passed on opens them again
+ * (logic.ts readDeepLink, the handle effect in useHomeApp.ts) — with the front page under them, so Back still lands there.
+ * The front page lets them go (frontAddress), and any other screen opened over a participant's page puts the page's own
+ * path back. The address is rewritten, never added to: the steps Back walks are the screens', not every choice made on one.
+ * Null when the bar already says it.
  */
-export function screenAddress(screen: Screen, ask: { specialism: string; place: string; country: string }, path: string, search: string, hash: string): string | null {
-  if (screen === 'welcome') return frontAddress(path, search, hash);
-  if (screen !== 'agents' && screen !== 'market') return null;
+export function screenAddress(shown: Shown, at: { path: string; search: string; hash: string; home?: string }): string | null {
+  const { screen } = shown;
+  const { path, search, hash } = at;
+  const home = at.home ?? '/';
+  const base = HANDLE.test(path) ? home : path;
+  const was = `${path}${search}${hash}`;
+  const unless = (want: string) => (want === was ? null : want);
+  if (screen === 'welcome') return frontAddress(path, search, hash, home);
   const kept = new URLSearchParams(search);
-  ['note', 'go', ...FINDER].forEach((k) => kept.delete(k));
+  ['note', ...SCREEN_WORDS].forEach((k) => kept.delete(k));
+  const rest = kept.toString();
+  if (screen === 'profile') {
+    const handle = shown.profileHandle ?? '';
+    if (!HANDLE_NAME.test(handle)) return null;
+    return unless(`/@${handle}${rest ? `?${rest}` : ''}${hash}`);
+  }
+  if (screen !== 'agents' && screen !== 'market') {
+    // Another screen opened over a participant's page (a sign-up from its button): the page's handle is not this screen's.
+    if (!HANDLE.test(path)) return null;
+    const left = new URLSearchParams(search);
+    SCREEN_WORDS.forEach((k) => left.delete(k));
+    const others = left.toString();
+    return unless(`${home}${others ? `?${others}` : ''}${hash}`);
+  }
   const said = new URLSearchParams({ go: screen });
   if (screen === 'agents') {
+    const ask = shown.agentQuery;
     if (ask.country) said.set('country', ask.country);
     if (ask.specialism) said.set('what', ask.specialism);
     if (ask.place.trim()) said.set('where', ask.place.trim());
+  } else if (shown.market) {
+    const m = shown.market;
+    if (m.where?.trim()) said.set('where', m.where.trim());
+    if (m.reach != null) said.set('reach', String(m.reach));
+    if (m.view === 'series') said.set('view', 'series');
   }
   kept.forEach((v, k) => said.append(k, v));
-  const want = `${HANDLE.test(path) ? '/' : path}?${said.toString()}${hash}`;
-  return want === `${path}${search}${hash}` ? null : want;
+  return unless(`${base}?${said.toString()}${hash}`);
 }
 
 /** The front page's screens, handed to the shared navigation. Called once in the app's shell, before anything is drawn. */

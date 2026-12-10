@@ -3,7 +3,7 @@ import { readCarry } from '../../shared/account/carry';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { joinRestored, joinSnapshot, readJoinMemory, writeJoinMemory } from './joinMemory';
 import { changeScreen, type Way } from './screenMotion';
-import { screenAddress } from './homeNav';
+import { isHandlePath, screenAddress, SCREEN_WORDS } from './homeNav';
 import { t } from '../../shared/i18n';
 import type { Uploaded } from '../../shared/upload';
 import type { SbgError } from '../../lib/sbg';
@@ -40,7 +40,7 @@ import { infoPageOf, type InfoPage } from './pages';
 import { directoryPageOf, type DirectoryPage } from './directory';
 import { readLinkKey } from '../../shared/archive/documentLink';
 import { readReportKey } from '../../shared/damage/damageReport';
-import { carriedForm, carriedStep, countriesOf, driverSendsPapers, EMPTY_JOIN, fleetSignupBody, nextStep, readDeepLink, normalizePhone, onlyJoinable, prevStep, roleById, signupBody, stepBlocker, type JoinForm, type JoinStep, type RoleSpec } from './logic';
+import { carriedForm, carriedStep, countriesOf, driverSendsPapers, EMPTY_JOIN, fleetSignupBody, nextStep, readDeepLink, MARKET_REACH_KM, normalizePhone, onlyJoinable, prevStep, roleById, signupBody, stepBlocker, type JoinForm, type JoinStep, type RoleSpec } from './logic';
 import { saveShopDeviceKey } from '../../shared/account/shopDevice';
 import { isPinReset } from '../../shared/account/recovery';
 import { captureInvite } from '../../shared/invite';
@@ -52,7 +52,7 @@ export type Screen = 'welcome' | 'roles' | 'join' | 'signin' | 'market' | 'store
 
 /** FB3b — how far the visitor cares to look. `null` IS a choice: the whole market. */
 export type MarketReach = number | null;
-export const MARKET_REACHES: MarketReach[] = [25, 100, 300, null];
+export const MARKET_REACHES: MarketReach[] = [...MARKET_REACH_KM, null];
 
 export interface HomeState {
   screen: Screen;
@@ -85,6 +85,8 @@ export interface HomeState {
   /** A store's public reputation, reached by ?store=<id> from the widget or a link. */
   /** The public profile at /@handle. Null until one is asked for. */
   profile: ProfileView | null;
+  /** 2026-12-10 — the handle of the page being shown (or asked for), for its address while it is open (homeNav.ts). */
+  profileHandle: string | null;
   /** CL6 — the agent finder. `basis` travels with the rows: this list is alphabetical, never ranked. */
   agents: AgentCard[] | null;
   agentsBasis: string | null;
@@ -108,6 +110,8 @@ export interface HomeState {
   marketAt: { lat: number; lng: number } | null;
   /** The place the geocoder actually matched, when it differs from what was typed. */
   marketPlace: string | null;
+  /** 2026-12-10 — what was looked up, as it was asked, once it placed: the market's address says it (homeNav.ts). */
+  marketAsked: string | null;
   marketReach: MarketReach;
   market: MarketRow[];
   marketState: 'idle' | 'locating' | 'loading' | 'ready' | 'error';
@@ -170,6 +174,7 @@ const INITIAL: HomeState = {
   account: null,
   store: null,
   profile: null,
+  profileHandle: null,
   profileState: 'idle',
   profileError: null,
   reputation: null,
@@ -180,6 +185,7 @@ const INITIAL: HomeState = {
   marketQuery: '',
   marketAt: null,
   marketPlace: null,
+  marketAsked: null,
   marketReach: null, // the whole market, until the visitor narrows it
   market: [],
   marketState: 'idle',
@@ -412,7 +418,7 @@ export function useHomeApp() {
    */
   const openProfile = useCallback(async (handle: string) => {
     if (!handle) return;
-    moveTo((s) => ({ ...s, screen: 'profile', profileState: 'loading', profileError: null }));
+    moveTo((s) => ({ ...s, screen: 'profile', profileHandle: handle.replace(/^@/, ''), profileState: 'loading', profileError: null }));
     const r = await fetchProfile(handle);
     if (r.error) {
       setState((s) => ({ ...s, profileState: 'error', profileError: refusalSentence(r.error) }));
@@ -554,7 +560,7 @@ export function useHomeApp() {
       url.searchParams.delete('near');
       url.searchParams.delete('place');
       url.searchParams.delete('row');
-      if ('go' in link && link.go === 'agents') ['country', 'what', 'where'].forEach((k) => url.searchParams.delete(k));
+      if ('go' in link) SCREEN_WORDS.forEach((k) => url.searchParams.delete(k));
       history.replaceState(null, '', url.toString());
     } catch {
       /* a browser that refuses the rewrite still lands on the right screen */
@@ -568,6 +574,11 @@ export function useHomeApp() {
       // 2026-12-10 — and on what needs clearing and where, as its address kept them (a reload, a link passed on).
       const asked = { specialism: link.specialism ?? '', place: link.where ?? '', country: link.country ?? '' };
       setState((s) => ({ ...s, screen: 'agents', error: null, agentQuery: asked }));
+    } else if (link.go === 'market' && (link.where || link.reach || link.view)) {
+      // 2026-12-10 — the market as its address kept it: the place looked up again, over the reach it was read at, in the half shown.
+      const reach = link.reach ?? null;
+      setState((s) => ({ ...s, screen: 'market', error: null, marketQuery: link.where ?? '', marketReach: reach, marketView: link.view ?? 'loads' }));
+      if (link.where) void lookUpMarket({ where: link.where, reach });
     } else go(link.go);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -598,16 +609,22 @@ export function useHomeApp() {
   // a page's handle (/@name), a note's fingerprint (?note=) or the finder's choices left in the bar would open that screen over
   // the front page on a reload, or in a link passed on. The finder and the market keep theirs while they are shown — the finder
   // with what it was asked — so a reload or a link passed on opens them again, with the front page under them for Back.
+  // 2026-12-10 — and a participant's page its own address (/@handle) while it is open; the page's own path (a language's, /sw/)
+  // is kept aside meanwhile, so Back from the page to the finder puts it back.
+  const homePath = useRef('/');
+  const shown = { screen: state.screen, agentQuery: state.agentQuery, profileHandle: state.profileHandle, market: { where: state.marketAt ? state.marketAsked : null, reach: state.marketReach, view: state.marketView } };
   useEffect(() => {
     if (!linksRead || typeof location === 'undefined') return;
-    const want = screenAddress(state.screen, state.agentQuery, location.pathname, location.search, location.hash);
+    if (!isHandlePath(location.pathname)) homePath.current = location.pathname;
+    const want = screenAddress(shown, { path: location.pathname, search: location.search, hash: location.hash, home: homePath.current });
     if (!want) return;
     try {
       history.replaceState(history.state, '', want);
     } catch {
       /* a browser that refuses the rewrite still shows the screen */
     }
-  }, [linksRead, state.screen, state.agentQuery]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linksRead, state.screen, state.agentQuery, state.profileHandle, state.marketAt, state.marketAsked, state.marketReach, state.marketView]);
 
   // 2026-11-04 — what a signed-in app carried to this sign-up (shared/account/carry.ts), once taken.
   const carriedRef = useRef<Carried | null>(null);
@@ -933,8 +950,9 @@ export function useHomeApp() {
 
   /** Resolve what the visitor typed, then read the market there. A name that cannot be placed leaves the
    *  previous answer alone rather than blanking it: they are mid-search, not looking at nothing. */
-  const lookUpMarket = useCallback(async () => {
-    const q = stateRef.current.marketQuery.trim();
+  // 2026-12-10 — or what the market's address asked for (a reload, a link passed on), with its reach: before the state has it.
+  const lookUpMarket = useCallback(async (asked?: { where: string; reach: MarketReach }) => {
+    const q = (asked?.where ?? stateRef.current.marketQuery).trim();
     if (!q) return;
     const epoch = ++marketEpoch.current;
     setState((s) => ({ ...s, marketState: 'locating', error: null }));
@@ -944,8 +962,8 @@ export function useHomeApp() {
       setState((s) => ({ ...s, marketState: 'error', error: r.error ?? null }));
       return;
     }
-    setState((s) => ({ ...s, marketPlace: r.data!.matched ?? null }));
-    await readMarket(r.data.location, stateRef.current.marketReach);
+    setState((s) => ({ ...s, marketPlace: r.data!.matched ?? null, marketAsked: q }));
+    await readMarket(r.data.location, asked ? asked.reach : stateRef.current.marketReach);
   }, [readMarket]);
 
   /** Change the reach over a place already found. Does nothing until there is one — there is no default
