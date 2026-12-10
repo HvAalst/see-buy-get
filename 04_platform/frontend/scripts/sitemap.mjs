@@ -2,8 +2,13 @@
  * THE SITEMAP — every page the build made, each with the day its content last changed (page-dates.mjs) and, 2026-11-18,
  * the same page in its other languages (the owner: "Is SBG optimized for GEO?"): English at the root, Kiswahili, Dutch
  * and Amharic under /sw/, /nl/ and /am/; English is the one for any other reader (x-default).
+ *
+ * 2026-12-10 — the languages from the one list (site-languages.mjs → sitePaths.ts PAGE_LOCALES): this typed list had left
+ * Bulgarian's pages out of the sitemap.
  */
-const LANG = /^\/(sw|nl|am)(\/.*)$/;
+import { PAGE_LOCALES } from './site-languages.mjs';
+
+const LANG = new RegExp(`^/(${PAGE_LOCALES.join('|')})(/.*)$`);
 
 /** `/sw/about/` → `/about/`; `/about/` → itself. */
 export const pageOf = (path) => LANG.exec(path)?.[2] ?? path;

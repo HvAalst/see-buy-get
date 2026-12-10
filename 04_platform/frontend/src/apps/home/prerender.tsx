@@ -2,7 +2,7 @@ import './prerenderEnglish';
 import { renderToString } from 'preact-render-to-string';
 import { App } from './app';
 import { loadDirectoryPage, loadHelpPage } from './lazyScreens';
-import { DIRECTORY_PATH, directoryCountryPath, directoryPageOf, type DirectoryBuilt, type DirectoryCountryView, type DirectoryIndex, type DirectoryPage } from './directory';
+import { DIRECTORY_PATH, directoryCountryPath, directoryPageOf, type DirectoryBuilt, type DirectoryCountryView, type DirectoryEntry, type DirectoryIndex, type DirectoryPage } from './directory';
 import { countryNameIn } from '../../shared/documents/documents';
 import { setLocale, t, wordsReady } from '../../shared/i18n';
 import { ALL_PAGE_LOCALES, OG_LOCALE, PAGE_LOCALES, hasLanguages, localizeHrefs, pathIn, splitLocale, type PageLocale } from './sitePaths';
@@ -95,6 +95,28 @@ function loadDirectoryCountry(country: string): Promise<DirectoryCountryView | n
 }
 
 /**
+ * 2026-12-10 — A FIRM'S LINK PREVIEW (the coordinator's round 10). A firm's page (/@handle, /sw/@handle …) draws itself in the
+ * browser, so a chat app reading the link found the front page's title and line. Every firm the directory lists — verified,
+ * public, by its handle — gets a page built with its own: its name, and a line of ours saying what it is and where. Built
+ * from the same lists as the directory's country pages, in the same release and the same nightly rebuild (pages-stale.mjs
+ * reads those lists), and only for a handle the directory lists: an unlisted page keeps the front page's preview. Nothing
+ * else of the firm's goes in — not its contact, not its own words (they are marked as theirs on the page; a preview would
+ * lose that mark, as the directory's own data does).
+ */
+let listedOnce: Promise<Map<string, DirectoryEntry>> | null = null;
+function loadListed(): Promise<Map<string, DirectoryEntry>> {
+  listedOnce ??= loadDirectory().then(async (index) => {
+    const listed = new Map<string, DirectoryEntry>();
+    for (const c of index?.countries ?? []) for (const e of (await loadDirectoryCountry(c.country))?.entries ?? []) if (HANDLE_NAME.test(e.handle)) listed.set(e.handle.toLowerCase(), e);
+    return listed;
+  });
+  return listedOnce;
+}
+
+/** A handle as a page's address may carry it. */
+const HANDLE_NAME = /^[A-Za-z0-9][A-Za-z0-9-]*$/;
+
+/**
  * 2026-11-18 — WHERE SEEBUYGET RUNS (the owner: "Is SBG optimized for GEO?"): the countries open to everyone, read ONCE from
  * the server's own list, for what a machine reads about who we are. A build that cannot reach it names no country.
  */
@@ -142,7 +164,9 @@ export async function prerender(data: { url: string }): Promise<{
   const { locale, rest } = splitLocale(url);
   // A directory page: its code and words first (lazyScreens.ts), and what the server lists for it.
   const dirPage = directoryPageOf(rest);
-  if (dirPage) await loadDirectoryPage();
+  // 2026-12-10 — a firm's page, by its handle: built with its own preview when the directory lists it (loadListed above).
+  const handle = /^\/@([A-Za-z0-9][A-Za-z0-9-]*)\/?$/.exec(rest)?.[1];
+  if (dirPage || handle) await loadDirectoryPage();
   // Every word the page shows, in its language, before it is drawn: the plugin builds one page at a time.
   BUILD_LOCALE = locale;
   setLocale(locale);
@@ -160,7 +184,8 @@ export async function prerender(data: { url: string }): Promise<{
 
   const help = helpPageOf(rest);
   const info = infoPageOf(rest);
-  const head = town ? townHead(town, prices) : help ? helpHead(help) : info ? infoHead(info) : dirPage ? directoryHead(dirPage, directory ?? {}) : frontHead(openCountries);
+  const listed = handle ? (await loadListed()).get(handle.toLowerCase()) : undefined;
+  const head = town ? townHead(town, prices) : help ? helpHead(help) : info ? infoHead(info) : dirPage ? directoryHead(dirPage, directory ?? {}) : listed ? listedHead(listed) : frontHead(openCountries);
   const L = (p: string) => pathIn(locale, p);
   return {
     html,
@@ -182,6 +207,8 @@ export async function prerender(data: { url: string }): Promise<{
     ...(help?.kind === 'index' ? { links: new Set([...siteArticles().map((a) => L(articlePath(a.id))), L(CONTACT_PATH)]) } : {}),
     // From the directory, a page per country that has firms listed.
     ...(dirPage?.kind === 'index' && index ? { links: new Set(index.countries.map((c) => L(directoryCountryPath(c.country)))) } : {}),
+    // 2026-12-10 — and from a country's page, each firm's page with its own link preview, in the country page's language.
+    ...(dirPage?.kind === 'country' && countryView ? { links: new Set(countryView.entries.filter((e) => HANDLE_NAME.test(e.handle)).map((e) => L(`/@${e.handle}`))) } : {}),
     // Where it runs rides along, so the nightly check (scripts/pages-stale.mjs) sees a country opened since the build.
     data: { towns, documents, ...(directory ? { directory } : {}), openCountries, ...(prices ? { prices } : {}) },
     head: { lang: locale, ...head },
@@ -430,4 +457,16 @@ function directoryHead(page: DirectoryPage, built: DirectoryBuilt): { title: str
     crumbs({ name, path }),
   ];
   return { title, elements: new Set([...common(title, description, path), ldScript(ld)]) };
+}
+
+/**
+ * 2026-12-10 — a firm's page, as a shared link shows it (loadListed above): its name as the title, and our line of what it is
+ * and where, in the page's language. Its own address as the canonical one, in that language.
+ */
+export function listedHead(entry: Pick<DirectoryEntry, 'handle' | 'name' | 'kinds' | 'country'>): { title: string; elements: Set<HeadElement> } {
+  const title = t('directory.preview.title', { name: entry.name });
+  const kind = entry.kinds.map((k) => t(`directory.kind.${k}`)).join(', ');
+  const description = t('directory.preview.line', { kind, country: countryNameIn(entry.country, BUILD_LOCALE) || entry.country });
+  const ld = { '@context': 'https://schema.org', '@type': 'Organization', name: entry.name, address: { '@type': 'PostalAddress', addressCountry: entry.country }, ...(SITE ? { url: `${SITE}/@${entry.handle}` } : {}) };
+  return { title, elements: new Set([...common(title, description, `/@${entry.handle}`), ldScript(ld)]) };
 }

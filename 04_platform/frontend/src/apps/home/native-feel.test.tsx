@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -67,29 +68,78 @@ describe('nothing looks frozen', () => {
 });
 
 /*
- * 2026-12-10 — THE SEARCH CAN BE SENT ON (the coordinator's round 9). The finder and the market keep what they were asked in the
- * page's address; one line, where each screen's own notes already sit, says so: under the finder's answer, and in the market's
- * foot once a place has been found.
+ * 2026-12-10 — THE SEARCH, SENT ON IN ONE TAP (the coordinator's rounds 9 and 10). The finder and the market keep what they
+ * were asked in the page's address. A button sends it: the phone's share sheet where it has one, else the address copied and
+ * said so. Under the finder's answer, and in the market's foot once a place has been found. Only where the page can do neither
+ * does the line that says how to do it by hand stand instead.
  */
-describe('a search in the address, said once where the screen already explains itself', () => {
-  const said = () => [...host.querySelectorAll('.card__note')].filter((p) => p.textContent === t('home.shareSearch')).length;
+describe('send this search', () => {
+  const send = () => withText(host, 'button', t('home.send.button'));
+  const line = () => [...host.querySelectorAll('.card__note')].filter((p) => p.textContent === t('home.shareSearch')).length;
+  const market = (over: Partial<HomeState>) => ({ marketState: 'idle', marketView: 'loads', marketQuery: '', market: [], marketReach: null, marketAt: null, marketPlace: null, error: null, ...over }) as unknown as HomeState;
+  const marketActions = { lookUpMarket: async () => undefined, setMarketQuery: () => undefined, setMarketReach: () => undefined, setMarketView: () => undefined } as never;
+  const phoneWith = (over: Record<string, unknown>) => vi.stubGlobal('navigator', { ...navigator, share: undefined, clipboard: undefined, ...over });
 
-  it('the finder: under its answer, once; not while there is no answer yet', async () => {
-    expect(t('home.shareSearch')).toBe('To send this search to someone, copy this page’s address: it opens the same search.');
+  it('the finder: under its answer, one tap to the phone’s share sheet with this page’s address; nothing before the answer', async () => {
+    const shared: unknown[] = [];
+    phoneWith({ share: async (d: unknown) => void shared.push(d) });
+    history.replaceState(null, '', '/?go=agents&country=KE');
     await draw(<AgentsScreen state={waiting({})} actions={quiet} />);
-    expect(said()).toBe(0);
+    expect(send()).toBeFalsy();
     await draw(<AgentsScreen state={waiting({ agentsState: 'ready', agents: [] })} actions={quiet} />);
-    expect(said()).toBe(1);
+    expect(line()).toBe(0);
+    await tap(send()!);
+    expect(shared).toEqual([{ title: t('home.agents.title'), url: `${location.origin}/?go=agents&country=KE` }]);
+    // Shared: nothing more to say.
+    expect(host.querySelector('.sendsearch__said')!.textContent).toBe('');
+    history.replaceState(null, '', '/');
   });
 
-  it('the market: in its foot once a place is found; not before', async () => {
-    const actions = { lookUpMarket: async () => undefined, setMarketQuery: () => undefined, setMarketReach: () => undefined, setMarketView: () => undefined } as never;
-    const market = (over: Partial<HomeState>) => ({ marketState: 'idle', marketView: 'loads', marketQuery: '', market: [], marketReach: null, marketAt: null, marketPlace: null, error: null, ...over }) as unknown as HomeState;
-    await draw(<MarketScreen state={market({})} actions={actions} />);
-    expect(said()).toBe(0);
-    await draw(<MarketScreen state={market({ marketState: 'ready', marketQuery: 'Mombasa', marketAt: { lat: -4.04, lng: 39.67 } })} actions={actions} />);
-    expect(said()).toBe(1);
-    expect(host.querySelector('.scr__foot .card__note')!.textContent).toBe(t('home.shareSearch'));
+  it('a phone with no share sheet: the address copied, and said so', async () => {
+    const copied: string[] = [];
+    phoneWith({ clipboard: { writeText: async (s: string) => void copied.push(s) } });
+    await draw(<MarketScreen state={market({ marketState: 'ready', marketQuery: 'Mombasa', marketAt: { lat: -4.04, lng: 39.67 } })} actions={marketActions} />);
+    await tap(send()!);
+    expect(copied).toEqual([location.href]);
+    expect(host.querySelector('.scr__foot .sendsearch__said')!.textContent).toBe(t('home.send.copied'));
+  });
+
+  it('a share the person cancels copies nothing behind their back; a page that can do neither shows the line instead', async () => {
+    const copied: string[] = [];
+    phoneWith({ share: async () => Promise.reject(Object.assign(new Error('no'), { name: 'AbortError' })), clipboard: { writeText: async (s: string) => void copied.push(s) } });
+    await draw(<MarketScreen state={market({ marketState: 'ready', marketAt: { lat: -4.04, lng: 39.67 } })} actions={marketActions} />);
+    await tap(send()!);
+    expect([copied, host.querySelector('.sendsearch__said')!.textContent]).toEqual([[], '']);
+    await act(async () => render(null, host));
+    phoneWith({});
+    await draw(<MarketScreen state={market({ marketState: 'ready', marketAt: { lat: -4.04, lng: 39.67 } })} actions={marketActions} />);
+    expect([Boolean(send()), line()]).toEqual([false, 1]);
+    // And none in the market before a place is found.
+    await draw(<MarketScreen state={market({})} actions={marketActions} />);
+    expect(line()).toBe(0);
+  });
+
+  it('said in every language, none its English', async () => {
+    expect([t('home.send.button'), t('home.send.copied')]).toEqual(['Send this search', 'Address copied: paste it in a message to send this search.']);
+  });
+});
+
+/*
+ * 2026-12-10 — THE FINDER, AS IT LOOKED AT 360 PX (the coordinator's round 10, from the day's screenshots). The count under the
+ * search had its small sign alone on a line above its words (a sign is a block everywhere): it now sits beside the first line,
+ * as the record's line on each card does. And the card's search is its one main action, drawn as one — as the market's.
+ */
+describe('the finder’s card and its count', () => {
+  it('the sign beside the words, in a row of its own kind; the search the main button', async () => {
+    const card = { entityId: 'a1', name: 'Amani Clearing', country: 'KE', appointed: 0, cleared: 0, thin: true };
+    await draw(<AgentsScreen state={waiting({ agentsState: 'ready', agents: [card] as never })} actions={quiet} />);
+    const count = host.querySelector('.agents__results > .agents__basis')!;
+    expect([...count.children].map((c) => c.tagName.toLowerCase())).toEqual(['svg', 'span']);
+    expect(count.querySelector('span')!.textContent).toBe(t('home.agents.basis', { n: 1 }));
+    expect(withText(host, 'button', t('home.agents.search'))!.className).toContain('btn--primary');
+    const css = readFileSync('src/apps/home/home.css', 'utf8').replace(/\r\n/g, '\n');
+    expect(css).toMatch(/\.agents__basis \{\n {2}display: flex;\n {2}align-items: flex-start;/);
+    expect(css).toMatch(/\.agents__basis svg \{\n {2}flex: none;/);
   });
 });
 

@@ -40,6 +40,8 @@ export const words: Record<string, string> = {
   "directory.countryTitle": "Логистични фирми в {country}",
   "directory.countryMetaTitle": "Спедитори, агенти по митническо освобождаване, депа и превозвачи в {country} | Указател на SeeBuyGet",
   "directory.countryMetaDescription": "{n, plural, one {# логистична фирма} other {# логистични фирми}} в {country}, чиито документи нашите служители са проверили — собствените думи на всяка фирма до това, което сме видели от работата ѝ. По азбучен ред, никога по класация.",
+  "directory.preview.title": "{name} | Указател на SeeBuyGet",
+  "directory.preview.line": "{kind} в {country}, вписан в указателя на SeeBuyGet, след като нашите служители провериха документите му: собствените му думи до това, което сме видели от работата му.",
   "directory.countryLede": "Фирмите в {country}, чиито документи нашите служители са проверили, по азбучен ред.",
   "directory.countryNone": "Още няма вписани фирми в {country}.",
   "directory.allCountries": "Всички държави",

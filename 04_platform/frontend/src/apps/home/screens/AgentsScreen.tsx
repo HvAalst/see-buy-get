@@ -4,6 +4,7 @@ import { useT, readerLocale } from '../../../shared/i18n';
 import { CLEARANCE_SPECIALISMS } from '../api';
 import { countryChoices, countryNamer } from '../countryChoices';
 import type { HomeActions, HomeState } from '../useHomeApp';
+import { SendSearch } from './SendSearch';
 
 /**
  * FINDING A CLEARING AGENT — the market dynamic a page-per-participant could not supply on its own.
@@ -91,7 +92,8 @@ export function AgentsScreen({ state, actions }: { state: HomeState; actions: Ho
             </label>
             <input id="agent-place" class="input" type="search" enterKeyHint="search" autoComplete="off" placeholder={t('home.agents.wherePh')} value={place} onInput={(e) => setPlace(e.currentTarget.value)} />
             <p class="card__note">{t('home.agents.whereHint')}</p>
-            <Button type="submit" variant="outline" busy={loading}>
+            {/* 2026-12-10 — the card's one main action, drawn as one (as the market's "Show me the market"; ui/Button.tsx). */}
+            <Button type="submit" busy={loading}>
               {t('home.agents.search')}
             </Button>
           </form>
@@ -108,8 +110,10 @@ export function AgentsScreen({ state, actions }: { state: HomeState; actions: Ho
         <section class="agents__results" aria-live="polite" aria-label={t('home.agents.title')}>
           {/* The ordering, said out loud. Not a footnote: a list of people is read as a ranking unless it
               says otherwise, and we are the party an importer appoints through. */}
-          <p class="card__note">
-            <Icon name="info" size={16} /> {t('home.agents.basis', { n: rows.length })}
+          {/* 2026-12-10 — its sign beside the first line of words, as the record's line on each card sits (.agents__seen). */}
+          <p class="card__note agents__basis">
+            <Icon name="info" size={16} />
+            <span>{t('home.agents.basis', { n: rows.length })}</span>
           </p>
 
           {rows.length === 0 ? (
@@ -155,8 +159,8 @@ export function AgentsScreen({ state, actions }: { state: HomeState; actions: Ho
 
           {/* Said once, under the list, because it applies to every row on it. */}
           <p class="card__note">{t('home.agents.foot')}</p>
-          {/* 2026-12-10 — the search is in this page's address (homeNav.ts screenAddress): said once, under what it found. */}
-          <p class="card__note">{t('home.shareSearch')}</p>
+          {/* 2026-12-10 — the search is in this page's address (homeNav.ts screenAddress): sent on in one tap, under what it found. */}
+          <SendSearch title={t('home.agents.title')} />
         </section>
       ) : null}
 

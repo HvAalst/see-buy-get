@@ -460,6 +460,30 @@
   margin-top: 2px;
 }
 
+/* 2026-12-10 — the count under the search: its sign beside the first line of words, not on a line of its own (a sign is a
+   block everywhere, tokens.css), as the record's line above sits. */
+.agents__basis {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.agents__basis svg {
+  flex: none;
+  margin-top: 4px;
+}
+
+/* 2026-12-10 — "Send this search" (screens/SendSearch.tsx): the button, and what it did said under it once it is done. */
+.sendsearch {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sendsearch__said:empty {
+  margin: 0;
+}
+
 /* ------------------------------------------------- moving between screens -- */
 /*
  * 2026-12-10 — THE FRONT PAGE'S NATIVE FEEL, PART 2 (the owner). A screen opened slides in from the right over the one it

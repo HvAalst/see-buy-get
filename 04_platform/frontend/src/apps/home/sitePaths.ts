@@ -19,10 +19,34 @@ export const OG_LOCALE: Record<PageLocale, string> = { en: 'en_GB', sw: 'sw_KE',
 
 export const isPageLocale = (l: string): l is PageLocale => (ALL_PAGE_LOCALES as readonly string[]).includes(l);
 
+/**
+ * 2026-12-10 — THE ONE LIST (the coordinator's round 10). Every list of the site's language paths is made from PAGE_LOCALES
+ * above, never typed again: Bulgarian was in it and missing from the service worker's and the sitemap's own typed lists.
+ * scripts/site-languages.mjs reads it for the build's scripts; site-languages.test.ts fails a language missing from any of them.
+ */
+const LANGUAGE_PATH = new RegExp(`^/(${PAGE_LOCALES.join('|')})(/.*)?$`);
+
 /** `/sw/about/` → Kiswahili and `/about/`; `/about/` → English and itself. */
 export function splitLocale(path: string): { locale: PageLocale; rest: string } {
-  const m = /^\/(sw|nl|am|bg)(\/.*)?$/.exec(path || '/');
+  const m = LANGUAGE_PATH.exec(path || '/');
   return m ? { locale: m[1] as PageLocale, rest: m[2] || '/' } : { locale: 'en', rest: path || '/' };
+}
+
+/**
+ * The paths whose pages the build makes as finished HTML of their own: each language's, and the pages kept in every one.
+ * The front page's service worker leaves a visit to them to the network (vite.config.ts) — the front page's shell is not them.
+ */
+export const OWN_PAGE_DIRS: readonly string[] = [...PAGE_LOCALES, 'help', 'towns', 'directory', 'for', 'about', 'terms', 'privacy', 'cookies'];
+export const OWN_PAGE = new RegExp(`^/(${OWN_PAGE_DIRS.join('|')})(/|$)`);
+
+/**
+ * For the BUILD only (vite.config.ts): the front page's service worker's test for a visit to one of those pages. The worker is
+ * written from a function's text, so a function that referred to OWN_PAGE would find nothing there: this one carries the
+ * pattern written into its own text. Never called in the app.
+ */
+export function ownPageVisit(): (at: { request: Request; url: URL }) => boolean {
+  // eslint-disable-next-line @typescript-eslint/no-implied-eval
+  return new Function('{ request, url }', `return request.mode === 'navigate' && ${OWN_PAGE.toString()}.test(url.pathname);`) as (at: { request: Request; url: URL }) => boolean;
 }
 
 const IN_EVERY_LANGUAGE = [/^\/$/, /^\/about\/?$/, /^\/for\/[a-z]+\/?$/, /^\/help\/?$/, /^\/help\/[a-z0-9-]+\/?$/, /^\/towns\/[a-z0-9-]+\/?$/, /^\/directory\/?$/, /^\/directory\/[a-z]{2}\/?$/i];

@@ -88,7 +88,10 @@ describe('what its service worker keeps', () => {
     expect(everyApp).not.toMatch(/v1|navigate/);
     // …and the rest inside the front page's own branch, and that front page is not the Business app.
     expect(block).toMatch(/\.\.\.\(IS_ROOT\s*\?\s*\[/);
-    expect(block.slice(block.indexOf('...(IS_ROOT'))).toMatch(/request\.mode === 'navigate'/);
+    // 2026-12-10 — the front page's page cache is written from sitePaths.ts ownPageVisit() (every site language from the one
+    // list), and that function keeps a visit to a page, never a read.
+    expect(block.slice(block.indexOf('...(IS_ROOT'))).toMatch(/urlPattern: ownPageVisit\(\),/);
+    expect(readFileSync('src/apps/home/sitePaths.ts', 'utf8')).toMatch(/return request\.mode === 'navigate' && \$\{OWN_PAGE\.toString\(\)\}\.test\(url\.pathname\);/);
     expect(config).toMatch(/const IS_ROOT = BASE === '\/'/);
     expect(config).toMatch(/business: \{\s*base: '\/business\/'/);
     // The handler it imports: a notification, a window, and a share's photos — never a read answered, never data kept.

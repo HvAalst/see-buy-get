@@ -40,6 +40,8 @@ export const words: Record<string, string> = {
   "directory.countryTitle": "Kampuni za usafirishaji nchini {country}",
   "directory.countryMetaTitle": "Mawakala wa usafirishaji wa mizigo, mawakala wa forodha, bohari na wasafirishaji wa barabarani nchini {country} | saraka ya SeeBuyGet",
   "directory.countryMetaDescription": "Nchini {country}: {n, plural, one {kampuni # ya usafirishaji ambayo hati zake zimekaguliwa} other {kampuni # za usafirishaji ambazo hati zao zimekaguliwa}} na wafanyakazi wetu — maneno ya kila kampuni yenyewe kando ya yale tuliyoona ya kazi yake. Kwa mpangilio wa alfabeti, kamwe si kwa daraja.",
+  "directory.preview.title": "{name} | saraka ya SeeBuyGet",
+  "directory.preview.line": "{kind} nchini {country}, imeorodheshwa katika saraka ya SeeBuyGet baada ya wafanyakazi wetu kukagua hati zake: maneno yake yenyewe kando ya yale tuliyoona ya kazi yake.",
   "directory.countryLede": "Kampuni zilizo nchini {country} ambazo hati zao zimekaguliwa na wafanyakazi wetu, kwa mpangilio wa alfabeti.",
   "directory.countryNone": "Bado hakuna kampuni nchini {country} zilizoorodheshwa.",
   "directory.allCountries": "Nchi zote",

@@ -111,6 +111,8 @@ export const words: Record<string, string> = {
   "home.agents.loading": "Douane-expediteurs zoeken…",
   "home.market.loading": "De vracht hier opzoeken…",
   "home.shareSearch": "Kopieer het adres van deze pagina om deze zoekopdracht naar iemand te sturen: het opent dezelfde zoekopdracht.",
+  "home.send.button": "Deze zoekopdracht sturen",
+  "home.send.copied": "Adres gekopieerd: plak het in een bericht om deze zoekopdracht te sturen.",
   "home.store.underAnHour": "Minder dan een uur",
   "home.store.hours": "Ongeveer {n, plural, one {# uur} other {# uur}}",
   "home.store.days": "Ongeveer {n, plural, one {# dag} other {# dagen}}",

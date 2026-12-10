@@ -18,6 +18,12 @@ import { fileURLToPath } from 'node:url';
 import { datesFor, pageHash, publishedDates } from './page-dates.mjs';
 import { townLine } from './llms-lines.mjs';
 import { languageOf, sitemapXml } from './sitemap.mjs';
+import { PAGE_LOCALES } from './site-languages.mjs';
+
+/** A language's name in English (`sw` → Swahili), from the runtime's own list of names, never typed here. */
+const languageName = (code) => new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? code;
+/** `a`, `a and b`, `a, b and c`. */
+const languagesSaid = (parts) => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`);
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = resolve(ROOT, 'dist');
@@ -109,7 +115,8 @@ writeFileSync(
     `- [Help](${abs('/help/')}): how each app works, signing in, codes and PINs — one page per article — and how to write to us`,
     `- [Everything above as plain text](${abs('/llms-full.txt')}): these pages and every help article`,
     // 2026-11-18 — the same pages in Kiswahili, Dutch and Amharic, where the build made them.
-    ...(found.some((p) => languageOf(p) !== 'en') ? [`- The same pages in [Kiswahili](${abs('/sw/')}), [Dutch](${abs('/nl/')}) and [Amharic](${abs('/am/')}); the terms, the data notice and the cookie statement are in English only`] : []),
+    // 2026-12-10 — every language from the one list (site-languages.mjs), named in English: the typed line had left Bulgarian out.
+    ...(found.some((p) => languageOf(p) !== 'en') ? [`- The same pages in ${languagesSaid(PAGE_LOCALES.map((l) => `[${languageName(l)}](${abs(`/${l}/`)})`))}; the terms, the data notice and the cookie statement are in English only`] : []),
     // 2026-11-18 — each town with a small parcel's lowest prices from there, as its page shows them (llms-lines.mjs).
     ...(towns.length ? ['', '## Towns with parcel shops', ...towns.map((p) => townLine(townName(p), abs(p), townPrices(p)))] : []),
     '',

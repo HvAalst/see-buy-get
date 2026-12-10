@@ -5,6 +5,8 @@ import { defineConfig, type Plugin, type PluginOption } from 'vite';
 import preact from '@preact/preset-vite';
 import { VitePWA, type ManifestOptions } from 'vite-plugin-pwa';
 import { sendHead } from './scripts/send-head.mjs';
+// 2026-12-10 — the site's language paths, from the one list (sitePaths.ts PAGE_LOCALES).
+import { OWN_PAGE, OWN_PAGE_DIRS, ownPageVisit } from './src/apps/home/sitePaths';
 
 // `type: module` package — no __dirname, derive it.
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -460,7 +462,9 @@ const SIBLING_DIRS = Object.values(APPS)
  * messenger fetches it, never a page.
  */
 // 2026-11-18 — the pages in Kiswahili, Dutch and Amharic (sw/, nl/, am/): each opened on its own, never all downloaded at once.
-const ROOT_ON_DEMAND = ['sw/**', 'nl/**', 'am/**', 'help/**', 'towns/**', 'directory/**', 'assets/DirectoryScreen-*', 'for/**', 'about/**', 'terms/**', 'privacy/**', 'cookies/**', 'help.html', 'assets/en.help-*', 'assets/HelpScreen-*', 'assets/prerenderEntry-*', 'assets/inter-*', 'assets/bricolage-grotesque-latin-wdth-*', 'img/share-card.png'];
+// 2026-12-10 — those paths from sitePaths.ts OWN_PAGE_DIRS, never typed here: this list had lost Bulgarian, so every Bulgarian
+// page was downloaded on a first visit. And a firm's link preview (@handle/, prerender.tsx), each opened on its own.
+const ROOT_ON_DEMAND = [...OWN_PAGE_DIRS.map((d) => `${d}/**`), '@*/**', 'assets/DirectoryScreen-*', 'help.html', 'assets/en.help-*', 'assets/HelpScreen-*', 'assets/prerenderEntry-*', 'assets/inter-*', 'assets/bricolage-grotesque-latin-wdth-*', 'img/share-card.png'];
 const APP_DIR = resolve(ROOT, 'src/apps', APP_ID);
 
 /**
@@ -624,7 +628,9 @@ function installablePlugins(): PluginOption[] {
           ...(IS_ROOT
             ? [
                 {
-                  urlPattern: ({ request, url }: { request: Request; url: URL }) => request.mode === 'navigate' && /^\/(sw|nl|am|help|towns|directory|for|about|terms|privacy|cookies)(\/|$)/.test(url.pathname),
+                  // 2026-12-10 — the paths from sitePaths.ts OWN_PAGE, never typed here (Bulgarian was missing). The worker is
+                  // written from this function's text, so the pattern is written into it, not referred to.
+                  urlPattern: ownPageVisit(),
                   handler: 'NetworkFirst' as const,
                   options: { cacheName: 'sbg-pages', networkTimeoutSeconds: 6, expiration: { maxEntries: 40, maxAgeSeconds: 30 * 24 * 3600 } },
                 },
@@ -643,7 +649,8 @@ function installablePlugins(): PluginOption[] {
          * /driver/ before that app is cached renders the LANDING page at the driver's URL.
          */
         // The pages kept on demand (above) are their own finished HTML: never answered with the front page's shell.
-        navigateFallbackDenylist: [/^\/v1\//, ...(IS_ROOT ? SIBLING_DIRS.map((d) => new RegExp(`^/${d}/`)) : []), ...(IS_ROOT ? [/^\/(sw|nl|am|help|towns|for|about|terms|privacy|cookies)(\/|$)/] : [])],
+        // 2026-12-10 — the same paths as the pages kept on demand, from sitePaths.ts (this list had lost Bulgarian and the directory).
+        navigateFallbackDenylist: [/^\/v1\//, ...(IS_ROOT ? SIBLING_DIRS.map((d) => new RegExp(`^/${d}/`)) : []), ...(IS_ROOT ? [OWN_PAGE] : [])],
       },
 
       // Keep the service worker out of dev (also avoids writing an ungitignored dev-dist/).

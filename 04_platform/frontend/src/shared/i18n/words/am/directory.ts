@@ -40,6 +40,8 @@ export const words: Record<string, string> = {
   "directory.countryTitle": "በ{country} ያሉ የሎጂስቲክስ ድርጅቶች",
   "directory.countryMetaTitle": "በ{country} ያሉ የጭነት አስተላላፊዎች፣ የጉምሩክ አስተላላፊዎች፣ ዴፖዎችና የመንገድ ጭነት አጓጓዦች | የSeeBuyGet ማውጫ",
   "directory.countryMetaDescription": "በ{country} ሠራተኞቻችን ሰነዶቻቸውን ያረጋገጡላቸው {n, plural, one {# የሎጂስቲክስ ድርጅት} other {# የሎጂስቲክስ ድርጅቶች}} — የእያንዳንዱ ድርጅት የራሱ ቃላት እኛ ካየነው ሥራው ጎን። በፊደል ቅደም ተከተል፣ በደረጃ በፍጹም አይደለም።",
+  "directory.preview.title": "{name} | የSeeBuyGet ማውጫ",
+  "directory.preview.line": "{kind} በ{country}፤ ሠራተኞቻችን ሰነዶቹን ካረጋገጡ በኋላ በSeeBuyGet ማውጫ ውስጥ የተዘረዘረ — የራሱ ቃላት እኛ ካየነው ሥራው ጎን።",
   "directory.countryLede": "በ{country} ያሉ ሠራተኞቻችን ሰነዶቻቸውን ያረጋገጡላቸው ድርጅቶች፣ በፊደል ቅደም ተከተል።",
   "directory.countryNone": "በ{country} እስካሁን ምንም ድርጅት አልተዘረዘረም።",
   "directory.allCountries": "ሁሉም አገሮች",

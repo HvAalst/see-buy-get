@@ -50,6 +50,8 @@ export const enDirectory = {
   'directory.countryTitle': 'Logistics firms in {country}',
   'directory.countryMetaTitle': 'Freight forwarders, clearing agents, depots and hauliers in {country} | SeeBuyGet directory',
   'directory.countryMetaDescription': '{n, plural, one {# logistics firm} other {# logistics firms}} in {country} whose papers our staff checked — each firm’s own words beside what we have seen of its work. Alphabetical, never ranked.',
+  'directory.preview.title': '{name} | SeeBuyGet directory',
+  'directory.preview.line': '{kind} in {country}, listed in the SeeBuyGet directory once our staff checked its papers: its own words beside what we have seen of its work.',
   'directory.countryLede': 'The firms in {country} whose papers our staff have checked, in alphabetical order.',
   'directory.countryNone': 'No firms in {country} are listed yet.',
   'directory.allCountries': 'All countries',

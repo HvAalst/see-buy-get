@@ -40,6 +40,8 @@ export const words: Record<string, string> = {
   "directory.countryTitle": "Logistieke bedrijven in {country}",
   "directory.countryMetaTitle": "Expediteurs, douane-expediteurs, depots en transporteurs in {country} | SeeBuyGet-gids",
   "directory.countryMetaDescription": "{n, plural, one {# logistiek bedrijf} other {# logistieke bedrijven}} in {country} waarvan onze medewerkers de papieren hebben gecontroleerd — wat elk bedrijf zelf zegt, naast wat wij van zijn werk hebben gezien. Alfabetisch, nooit gerangschikt.",
+  "directory.preview.title": "{name} | SeeBuyGet-gids",
+  "directory.preview.line": "{kind} in {country}, opgenomen in de SeeBuyGet-gids nadat onze medewerkers de papieren hebben gecontroleerd: wat het bedrijf zelf zegt, naast wat wij van zijn werk hebben gezien.",
   "directory.countryLede": "De bedrijven in {country} waarvan onze medewerkers de papieren hebben gecontroleerd, in alfabetische volgorde.",
   "directory.countryNone": "Er staan nog geen bedrijven in {country} in de lijst.",
   "directory.allCountries": "Alle landen",
