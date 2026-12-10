@@ -1,2 +1,4 @@
 # The operator console builds here, beside the public site and never inside it (see vite.config.ts, AppSpec.standalone).
 dist-console/
+# Screenshots at phone widths (npm run shots, scripts/phone-shots.mjs): for looking, never kept.
+shots/

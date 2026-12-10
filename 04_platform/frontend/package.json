@@ -15,7 +15,8 @@
     "test:watch": "vitest",
     "words": "node scripts/check-words-source.mjs && vitest run src/shared/i18n src/shared/ui/errorNote.test.ts --pool=threads --poolOptions.threads.maxThreads=1 --poolOptions.threads.minThreads=1",
     "words:page": "node scripts/words-to-check.mjs",
-    "preview:site": "npx http-server dist -p 8080 -c-1"
+    "preview:site": "npx http-server dist -p 8080 -c-1",
+    "shots": "node scripts/phone-shots.mjs"
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",
@@ -23,6 +24,7 @@
     "@types/leaflet": "^1.9.22",
     "happy-dom": "^21.0.4",
     "openapi-typescript": "^7.4.0",
+    "playwright": "^1.65.2",
     "preact-render-to-string": "^6.8.0",
     "typescript": "^5.6.0",
     "vite": "^5.4.21",
