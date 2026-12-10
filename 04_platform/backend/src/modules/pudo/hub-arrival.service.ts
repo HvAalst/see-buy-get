@@ -4,7 +4,7 @@ import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { AgentService } from './agent.service';
-import { clockAt, clocksOfCountry, zoneName } from './fleet-clock';
+import { clockAt, zoneName } from './fleet-clock';
 import { openOn, weekOf } from './fleet-site.service';
 import { WEEKDAYS } from './fleet-site.types';
 import {
@@ -549,10 +549,9 @@ export class HubArrivalService {
     return [...list].sort((x, y) => Number(isOpen(y)) - Number(isOpen(x)) || (isOpen(x) ? x.expectedOn.localeCompare(y.expectedOn) || x.createdAt.localeCompare(y.createdAt) : doneAt(y).localeCompare(doneAt(x))));
   }
 
-  /** The hub's clock: its country's, where that country keeps one. */
+  /** The hub's clock, as every hub path reads it (MdpService.clockOfHub: its country's, or its pin's where the country keeps several). */
   private clockOf(hub: Mdp, now: number): string | undefined {
-    const clocks = clocksOfCountry(this.mdps.countryOf(hub), now);
-    return clocks.length === 1 ? clocks[0] : undefined;
+    return this.mdps.clockOfHub(hub, now);
   }
 
   /**

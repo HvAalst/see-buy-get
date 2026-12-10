@@ -30,15 +30,19 @@ import { SwitchPerson, WhoIsWorking } from './screens/SwitchPerson';
 import { useIdleReturn } from './idle';
 import { PrintScreen } from './screens/PrintScreen';
 import { WallBoard, keepWall, wallKept } from './screens/WallBoard';
-import { PairedWall } from './screens/PairedWall';
+import { PairedWall, useVersionFile } from './screens/PairedWall';
 import { pairedWallMode, wallAddress, wallCodeAsked, wallScreenKept } from './wallScreen';
-import { WALL_VERSION_ASK_MS } from './wallUpdate';
+import { reloadWithSignal, WALL_VERSION_ASK_MS } from './wallUpdate';
 import { DeskFloor, useDeskWidth } from './screens/DeskFloor';
 import { deskShows, wallEnds, wallLosesRole, wallOffered } from './wall';
 import '../../shared/screens.css';
 import './mdp.css';
 import { screensOf, useScreenNav } from '../../shared/nav';
 import { NavScreen } from '../../shared/ui/NavScreen';
+
+/** 2026-12-10 — this build's version, as the build wrote it (vite.config.ts); empty where none was (a test's run). */
+declare const __SBG_BUILD__: string | undefined;
+const OWN_BUILD = typeof __SBG_BUILD__ === 'string' ? __SBG_BUILD__ : '';
 
 type Tab = 'home' | 'arrivals' | 'sort' | 'load';
 
@@ -99,13 +103,28 @@ export function HubOrWallScreen() {
  * a waiting version is taken without a tap. A person's phone or desk still takes it only when they tap.
  */
 function WallScreenUpdated(props: { asked: string | null; onLeave: () => void }) {
+  // 2026-12-10 — a browser that keeps no service worker (a television's, or one that refused it) learns of a new version from the
+  // app's version.json instead, and takes it by reloading — only once its page answers, so a wall never shows a browser's error page.
+  const [noWorker, setNoWorker] = useState(() => typeof navigator === 'undefined' || !('serviceWorker' in navigator));
   const sw = useRegisterSW({
     onRegisteredSW(_url, registration) {
       if (registration) window.setInterval(() => void registration.update().catch(() => undefined), WALL_VERSION_ASK_MS);
+      else setNoWorker(true);
+    },
+    onRegisterError() {
+      setNoWorker(true);
     },
   });
+  const base = import.meta.env.BASE_URL;
+  const fileWaits = useVersionFile(noWorker, OWN_BUILD, `${base}version.json`);
   const [waiting] = sw.needRefresh;
-  const update = useMemo(() => ({ waiting, apply: () => sw.updateServiceWorker(true) }), [waiting]); // eslint-disable-line react-hooks/exhaustive-deps
+  const update = useMemo(
+    () =>
+      noWorker
+        ? { waiting: fileWaits, apply: () => reloadWithSignal(base, (u, i) => fetch(u, i), () => window.location.reload()) }
+        : { waiting, apply: () => sw.updateServiceWorker(true) },
+    [noWorker, fileWaits, waiting], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   return <PairedWall {...props} update={update} />;
 }
 

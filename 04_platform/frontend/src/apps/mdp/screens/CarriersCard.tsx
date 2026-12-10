@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { createMdpApi, narrow, type SbgClient, type SbgError } from '../../../lib/sbg';
 import { useT } from '../../../shared/i18n';
 import { Button, Card, ErrorNote, Icon, Note, refusalSentence, Sheet } from '../../../shared/ui';
-import { CarrierMovesCard } from './CarrierMovesCard';
+import { CarrierMovesSection } from './CarrierMovesCard';
 import { CarriersGuideSheet } from './HubGuides';
 import { CARRIER_KINDS, CARRIER_MAX_KINDS, carrierForm, carrierHoldsLine, carrierInput, carrierSizeLine, listWith, type CarrierForm, type CarrierKind, type HubCarriersView, type HubCarrierView } from '../carriers';
 
@@ -58,6 +58,8 @@ export function CarriersCard({ sbg, mdpId, staff }: { sbg: SbgClient | null; mdp
             {t('mdp.carriersGuide.learnMore')}
           </Button>
         </div>
+        {/* D11 — its carriers on the move between hubs, and other hubs' come to it: a section of this card since 2026-12-10. */}
+        <CarrierMovesSection sbg={sbg} mdpId={mdpId} staff={staff} kinds={view.carriers} />
       </Card>
       {learning ? (
         <CarriersGuideSheet
@@ -70,8 +72,6 @@ export function CarriersCard({ sbg, mdpId, staff }: { sbg: SbgClient | null; mdp
           }}
         />
       ) : null}
-      {/* D11 — its carriers on the move between hubs, and other hubs' come to it. */}
-      <CarrierMovesCard sbg={sbg} mdpId={mdpId} staff={staff} kinds={view.carriers} />
       {editing && api && mdpId ? (
         <CarrierSheet
           carrier={editing === 'new' ? undefined : editing}

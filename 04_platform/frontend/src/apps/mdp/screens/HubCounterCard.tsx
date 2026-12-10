@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { createMdpApi, type SbgClient } from '../../../lib/sbg';
 import { useT } from '../../../shared/i18n';
 import { Button, Card, Note, Pill, refusalSentence, Sheet } from '../../../shared/ui';
+import { COUNTER_COLS, COUNTER_ROWS } from '../hubRules';
 import type { HubCounterView } from '../types';
+import { CounterGuideSheet, type CounterNow } from './SettingsGuides';
 
 /**
  * 2026-11-09 — WHAT A HUB DOES (the owner: "The hub decides that. Only Sort vs Sort and Hand Out"; "Shop app at the hub";
@@ -17,6 +19,7 @@ export function HubCounterCard({ sbg, mdpId, staff, currency }: { sbg: SbgClient
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [learning, setLearning] = useState(false);
 
   useEffect(() => {
     if (!api || !mdpId) return;
@@ -32,6 +35,15 @@ export function HubCounterCard({ sbg, mdpId, staff, currency }: { sbg: SbgClient
   if (!view || !api || !mdpId) return null;
   const c = view.counter;
   const handsOut = view.mode === 'sort_and_hand_out';
+  // The card's own button, from the last step of its "Learn more": open the counter — or why not, for whoever cannot.
+  const openNow: CounterNow = staff
+    ? { kind: 'note', note: t('mdp.counter.ownerDecides') }
+    : handsOut
+      ? { kind: 'note', note: t('mdp.counterGuide.alreadyOpen', { sortOnly: t('mdp.counter.toSortOnly') }) }
+      : !view.hoursSet && !c
+        ? { kind: 'note', note: t('mdp.counter.hoursFirst') }
+        : { kind: 'open' };
+  const toHandOut = () => (c ? void choose({ mode: 'sort_and_hand_out' }) : setAsking(true));
 
   const choose = async (body: { mode: 'sort' | 'sort_and_hand_out'; rows?: number; cols?: number; pricePerParcel?: number }) => {
     setBusy(true);
@@ -46,7 +58,6 @@ export function HubCounterCard({ sbg, mdpId, staff, currency }: { sbg: SbgClient
   return (
     <>
       <Card title={t('mdp.counter.title')} aside={<Pill tone={handsOut ? 'ok' : 'idle'}>{t(handsOut ? 'mdp.counter.handsOut' : 'mdp.counter.sortsOnly')}</Pill>}>
-        <p class="card__note">{t('mdp.counter.lede')}</p>
         {problem ? <Note tone="danger" icon="warning" title={problem} /> : null}
         {handsOut && c ? (
           <>
@@ -57,22 +68,33 @@ export function HubCounterCard({ sbg, mdpId, staff, currency }: { sbg: SbgClient
         ) : null}
         {!handsOut && c ? <p class="card__note">{t('mdp.counter.closed')}</p> : null}
         {!view.hoursSet && !c ? <p class="hint">{t('mdp.counter.hoursFirst')}</p> : null}
-        {staff ? (
-          <p class="hint">{t('mdp.counter.ownerDecides')}</p>
-        ) : (
-          <div class="btnrow">
-            {handsOut ? (
+        {staff ? <p class="hint">{t('mdp.counter.ownerDecides')}</p> : null}
+        {/* 2026-12-10 — the owner: in place of the explaining text, "learn more" beside the card's own button. */}
+        <div class="btnrow">
+          {staff ? null : handsOut ? (
               <Button variant="outline" full={false} busy={busy} onClick={() => void choose({ mode: 'sort' })}>
                 {t('mdp.counter.toSortOnly')}
               </Button>
             ) : (
-              <Button variant="outline" full={false} busy={busy} disabled={!view.hoursSet && !c} onClick={() => (c ? void choose({ mode: 'sort_and_hand_out' }) : setAsking(true))}>
+              <Button variant="outline" full={false} busy={busy} disabled={!view.hoursSet && !c} onClick={toHandOut}>
                 {t('mdp.counter.toHandOut')}
               </Button>
             )}
-          </div>
-        )}
+          <Button variant="link" full={false} chevron={false} onClick={() => setLearning(true)}>
+            {t('mdp.counterGuide.learnMore')}
+          </Button>
+        </div>
       </Card>
+      {learning ? (
+        <CounterGuideSheet
+          now={openNow}
+          onClose={() => setLearning(false)}
+          onOpenNow={() => {
+            setLearning(false);
+            toHandOut();
+          }}
+        />
+      ) : null}
       {asking ? <CounterSheet currency={currency} busy={busy} problem={problem} onClose={() => setAsking(false)} onOpen={(rows, cols, pricePerParcel) => void choose({ mode: 'sort_and_hand_out', rows, cols, pricePerParcel })} /> : null}
     </>
   );
@@ -85,7 +107,7 @@ function CounterSheet({ currency, busy, problem, onClose, onOpen }: { currency?:
   const [cols, setCols] = useState('4');
   const [fee, setFee] = useState('');
   const n = (v: string) => Number(v.trim());
-  const ready = Number.isInteger(n(rows)) && n(rows) >= 1 && n(rows) <= 50 && Number.isInteger(n(cols)) && n(cols) >= 1 && n(cols) <= 10 && fee.trim() !== '' && n(fee) >= 0;
+  const ready = Number.isInteger(n(rows)) && n(rows) >= COUNTER_ROWS.min && n(rows) <= COUNTER_ROWS.max && Number.isInteger(n(cols)) && n(cols) >= COUNTER_COLS.min && n(cols) <= COUNTER_COLS.max && fee.trim() !== '' && n(fee) >= 0;
   return (
     <Sheet open title={t('mdp.counter.sheetTitle')} onClose={onClose}>
       <p class="card__note">{t('mdp.counter.sheetLede')}</p>

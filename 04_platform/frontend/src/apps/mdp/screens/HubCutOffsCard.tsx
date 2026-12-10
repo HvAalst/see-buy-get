@@ -3,6 +3,7 @@ import { createMdpApi, narrow, type SbgClient, type SbgError } from '../../../li
 import { useT } from '../../../shared/i18n';
 import { dayName, HUB_WEEK } from '../../../shared/hubReach';
 import { Button, Card, ErrorNote, Icon, Note, refusalSentence, Sheet } from '../../../shared/ui';
+import { CutOffsGuideSheet } from './SettingsGuides';
 import { cutOffBody, cutOffDaysLine, stopName, cutOffForm, cutOffFormOk, nextCutOffLine, type CutOffForm, type HubCutOffStop, type HubCutOffsView } from '../outOnTime';
 
 /**
@@ -17,6 +18,7 @@ export function HubCutOffsCard({ sbg, mdpId, staff }: { sbg: SbgClient | null; m
   const [error, setError] = useState<SbgError | null>(null);
   const [editing, setEditing] = useState<HubCutOffStop | null>(null);
   const [saved, setSaved] = useState(false);
+  const [learning, setLearning] = useState(false);
 
   const load = useCallback(async () => {
     if (!api || !mdpId) return;
@@ -35,7 +37,6 @@ export function HubCutOffsCard({ sbg, mdpId, staff }: { sbg: SbgClient | null; m
   return (
     <>
       <Card title={t('mdp.cutOffs.title')}>
-        <p class="card__note">{t(view.required ? 'mdp.cutOffs.ledeRequired' : 'mdp.cutOffs.lede')}</p>
         {view.zoneName ? <p class="hint">{t('mdp.cutOffs.clock', { zone: view.zoneName })}</p> : <p class="hint">{t('mdp.cutOffs.noClock')}</p>}
         {view.missing ? <Note tone="warn" icon="clock" title={t('mdp.cutOffs.missingTitle')} detail={t(staff ? 'mdp.cutOffs.missingStaff' : 'mdp.cutOffs.missingBody')} /> : null}
         {saved ? <Note tone="ok" icon="check" title={t('mdp.cutOffs.saved')} /> : null}
@@ -47,7 +48,26 @@ export function HubCutOffsCard({ sbg, mdpId, staff }: { sbg: SbgClient | null; m
           <p class="t-body">{t('mdp.cutOffs.none')}</p>
         )}
         {staff ? <p class="hint">{t('mdp.cutOffs.ownerSets')}</p> : null}
+        {/* 2026-12-10 — the owner: in place of the explaining text, "learn more"; its last step opens a stop's week. */}
+        <div class="btnrow">
+          <Button variant="link" full={false} chevron={false} onClick={() => setLearning(true)}>
+            {t('mdp.cutOffsGuide.learnMore')}
+          </Button>
+        </div>
       </Card>
+      {learning ? (
+        <CutOffsGuideSheet
+          canSet={!staff && Boolean(view.zone) && view.stops.length > 0 && Boolean(api && mdpId)}
+          note={t(staff ? 'mdp.cutOffs.ownerSets' : !view.zone ? 'mdp.cutOffs.noClock' : 'mdp.cutOffs.none')}
+          {...(view.zoneName ? { zoneName: view.zoneName } : {})}
+          required={Boolean(view.required)}
+          onClose={() => setLearning(false)}
+          onSetNow={() => {
+            setLearning(false);
+            setEditing(view.stops.find((s) => !Object.keys(s.days).length) ?? view.stops[0] ?? null);
+          }}
+        />
+      ) : null}
       {editing && api && mdpId ? (
         <CutOffSheet
           stop={editing}

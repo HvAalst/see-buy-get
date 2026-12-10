@@ -151,7 +151,19 @@ export function CarriersGuideSheet({ canAdd, note, onClose, onAddNow }: { canAdd
         </>
       ),
     },
-    { id: 'use', title: t('mdp.carriersGuide.useTitle'), drawing: <DrawnRoute />, body: <p class="t-body">{t('mdp.carriersGuide.useBody')}</p> },
+    {
+      id: 'use',
+      title: t('mdp.carriersGuide.useTitle'),
+      drawing: <DrawnRoute />,
+      // 2026-12-10 — what the "Carriers between hubs" card said, folded in here with the card (the owner: "fold 6 in only").
+      body: (
+        <>
+          <p class="t-body">{t('mdp.carriersGuide.useBody')}</p>
+          <p class="t-body">{t('mdp.moves.lede')}</p>
+          <p class="hint">{t('mdp.carriersGuide.movesWhere', { title: t('mdp.moves.title') })}</p>
+        </>
+      ),
+    },
   ];
   return (
     <LearnMoreSheet

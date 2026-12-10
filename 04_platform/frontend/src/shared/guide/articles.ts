@@ -159,6 +159,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   // A hub's own cards on its home screen: when it is open and how to reach it; what it moves bags on, and how they come back.
   { id: 'hub-hours', apps: ['mdp'], group: 'start', steps: 3, notes: ['note', 'note'] },
   { id: 'hub-carriers', apps: ['mdp'], group: 'daily', steps: 4, notes: ['note'] },
+  // 2026-12-09: the bays on a hub's floor, named so the sort answer can say where a bag stands.
+  { id: 'hub-bays', apps: ['mdp'], group: 'start', steps: 3, notes: ['note'] },
   // 2026-11-02 — a hub's space (the owner: "shouldn't a hub also declare its space?"): what to say, what happens when full;
   // and, for whoever holds a bag, a bag that waits for room at its hub.
   { id: 'hub-space', apps: ['mdp'], group: 'start', steps: 4, notes: ['note', 'note', 'why', 'note'] },

@@ -5,9 +5,28 @@ import { act } from 'preact/test-utils';
 import { t } from '../../shared/i18n';
 import type { Result, SbgError } from '../../lib/sbg';
 import './english';
-import { PairedWall } from './screens/PairedWall';
+import { PairedWall, useVersionFile } from './screens/PairedWall';
 import { keepWallScreen, type WallBoardView, type WallScreenApi } from './wallScreen';
-import { boardMoved, inQuietHour, keepWallBoard, minutesOnClock, wallBoardKept, wallMayReload, WALL_WORK_QUIET_MS, type WallUpdate } from './wallUpdate';
+import {
+  boardMoved,
+  dayOnClock,
+  inQuietHour,
+  keepWallBoard,
+  lullAfterNight,
+  markWallReloaded,
+  minutesOnClock,
+  nightAfterLook,
+  NO_NIGHT,
+  reloadWithSignal,
+  versionFileWaits,
+  wallBoardKept,
+  wallMayReload,
+  wallReloadedOn,
+  WALL_LULL_LEAST_MS,
+  WALL_RELOADED_KEY,
+  WALL_WORK_QUIET_MS,
+  type WallUpdate,
+} from './wallUpdate';
 
 /*
  * 2026-12-09 — A WALL SCREEN TAKES A NEW VERSION BY ITSELF, AT NIGHT (hub plan; common practice for kiosks and signage). It reloads
@@ -117,6 +136,85 @@ describe('the quiet hour and the floor, as plain rules', () => {
     expect(wallMayReload({ ...base, online: false })).toBe(false);
   });
 
+  it('a night never still enough (a hub working through it): the first later lull as long as its stillest stretch, 5 to 15 minutes', () => {
+    expect(lullAfterNight(0)).toBe(WALL_LULL_LEAST_MS);
+    expect(lullAfterNight(9 * 60_000)).toBe(9 * 60_000);
+    expect(lullAfterNight(60 * 60_000)).toBe(WALL_WORK_QUIET_MS);
+    expect(WALL_LULL_LEAST_MS).toBe(5 * 60_000);
+    const day = { waiting: true, now: DAY, zone: 'Africa/Nairobi', stale: false, online: true };
+    // No night missed: never in the working day.
+    expect(wallMayReload({ ...day, lastWorkAt: DAY - 60 * 60_000 })).toBe(false);
+    // The night missed, its stillest stretch 9 minutes: a lull of 9 minutes will do — 8 will not.
+    const missed = { stillestMs: 9 * 60_000 };
+    expect(wallMayReload({ ...day, missedNight: missed, lastWorkAt: DAY - 9 * 60_000 })).toBe(true);
+    expect(wallMayReload({ ...day, missedNight: missed, lastWorkAt: DAY - 8 * 60_000 })).toBe(false);
+    // Never shorter than 5 minutes, however busy the night.
+    expect(wallMayReload({ ...day, missedNight: { stillestMs: 0 }, lastWorkAt: DAY - 4 * 60_000 })).toBe(false);
+    expect(wallMayReload({ ...day, missedNight: { stillestMs: 0 }, lastWorkAt: DAY - 5 * 60_000 })).toBe(true);
+    // Still: no signal, a stale board, or no version waiting.
+    expect(wallMayReload({ ...day, missedNight: missed, lastWorkAt: null, online: false })).toBe(false);
+    expect(wallMayReload({ ...day, missedNight: missed, lastWorkAt: null, stale: true })).toBe(false);
+    expect(wallMayReload({ ...day, missedNight: missed, lastWorkAt: null, waiting: false })).toBe(false);
+  });
+
+  it('at most once a day, on the hub’s clock: a day already reloaded on waits for the next', () => {
+    const base = { waiting: true, now: QUIET, zone: 'Africa/Nairobi', lastWorkAt: null, stale: false, online: true };
+    expect(dayOnClock(QUIET, 'Africa/Nairobi')).toBe('2026-12-10');
+    // 23:30 UTC on the 9th is already the 10th in Nairobi.
+    expect(dayOnClock(Date.parse('2026-12-09T23:30:00.000Z'), 'Africa/Nairobi')).toBe('2026-12-10');
+    expect(wallMayReload({ ...base, reloadedOn: '2026-12-10' })).toBe(false);
+    expect(wallMayReload({ ...base, reloadedOn: '2026-12-09' })).toBe(true);
+    expect(wallMayReload({ ...base, waiting: true, now: DAY, missedNight: { stillestMs: 0 }, reloadedOn: '2026-12-10' })).toBe(false);
+    localStorage.clear();
+    expect(wallReloadedOn()).toBeNull();
+    markWallReloaded('2026-12-10');
+    expect(localStorage.getItem(WALL_RELOADED_KEY)).toBe('2026-12-10');
+    expect(wallReloadedOn()).toBe('2026-12-10');
+    markWallReloaded(null);
+    expect(wallReloadedOn()).toBeNull();
+  });
+
+  it('the night watched: its stillest stretch in the quiet hour, missed once 04:00 has passed that day, begun again the next night', () => {
+    const at = (hhmm: string, day = '10') => Date.parse(`2026-12-${day}T${hhmm}:00.000+03:00`);
+    const zone = 'Africa/Nairobi';
+    let night = nightAfterLook(NO_NIGHT, { now: at('02:50'), zone, lastWorkAt: at('02:49') });
+    expect(night).toEqual(NO_NIGHT);
+    night = nightAfterLook(night, { now: at('03:10'), zone, lastWorkAt: at('03:08') });
+    expect(night).toEqual({ day: '2026-12-10', stillestMs: 2 * 60_000, missed: false });
+    night = nightAfterLook(night, { now: at('03:30'), zone, lastWorkAt: at('03:21') });
+    expect(night.stillestMs).toBe(9 * 60_000);
+    night = nightAfterLook(night, { now: at('03:40'), zone, lastWorkAt: at('03:39') });
+    expect(night.stillestMs).toBe(9 * 60_000);
+    night = nightAfterLook(night, { now: at('04:00'), zone, lastWorkAt: at('03:59') });
+    expect(night).toEqual({ day: '2026-12-10', stillestMs: 9 * 60_000, missed: true });
+    // Still missed later that day, and into the next day until its own quiet hour.
+    expect(nightAfterLook(night, { now: at('14:00'), zone, lastWorkAt: at('13:00') }).missed).toBe(true);
+    expect(nightAfterLook(night, { now: at('01:00', '11'), zone, lastWorkAt: at('00:59', '11') }).missed).toBe(true);
+    expect(nightAfterLook(night, { now: at('03:05', '11'), zone, lastWorkAt: at('03:04', '11') })).toEqual({ day: '2026-12-11', stillestMs: 60_000, missed: false });
+    // No work seen at all in the hour counts as still as the hour asks.
+    expect(nightAfterLook(NO_NIGHT, { now: at('03:05'), zone, lastWorkAt: null }).stillestMs).toBe(WALL_WORK_QUIET_MS);
+  });
+
+  it('a browser with no service worker: the version file says whether another version waits; the reload only with the page answering', async () => {
+    expect(versionFileWaits('2026-12-10T01:00:00.000Z', { version: '2026-12-11T01:00:00.000Z' })).toBe(true);
+    expect(versionFileWaits('2026-12-10T01:00:00.000Z', { version: '2026-12-10T01:00:00.000Z' })).toBe(false);
+    expect(versionFileWaits('2026-12-10T01:00:00.000Z', {})).toBe(false);
+    expect(versionFileWaits('2026-12-10T01:00:00.000Z', null)).toBe(false);
+    expect(versionFileWaits('', { version: 'b' })).toBe(false);
+    let reloads = 0;
+    const asked: Array<RequestInit | undefined> = [];
+    const answering = (status: number) => (async (_u: string, init?: RequestInit) => (asked.push(init), new Response('', { status }))) as unknown as typeof fetch;
+    await reloadWithSignal('/hub/', answering(200), () => void (reloads += 1));
+    expect(reloads).toBe(1);
+    expect(asked[0]?.cache).toBe('no-store');
+    await expect(reloadWithSignal('/hub/', answering(503), () => void (reloads += 1))).rejects.toThrow();
+    const offline = (async () => {
+      throw new TypeError('Failed to fetch');
+    }) as unknown as typeof fetch;
+    await expect(reloadWithSignal('/hub/', offline, () => void (reloads += 1))).rejects.toThrow();
+    expect(reloads).toBe(1);
+  });
+
   it('the board moving is work; the same board read again is not', () => {
     expect(boardMoved(null, BOARD)).toBe(false);
     expect(boardMoved(BOARD, { ...BOARD })).toBe(false);
@@ -217,5 +315,80 @@ describe('the screen on the wall, with a new version waiting', () => {
     expect(text).toContain('B-4');
     const time = new Date(readAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
     expect(text).toContain(t('mdp.wall.stale', { time }).split(time)[0]);
+  });
+
+  it('a hub working through the night: no reload in its quiet hour, then one in the first lull as long as its stillest stretch — once that day', async () => {
+    const at = (hhmm: string) => Date.parse(`2026-12-10T${hhmm}:00.000+03:00`);
+    let clock = at('03:30');
+    let tries = 0;
+    const server = wallServer();
+    const update: WallUpdate = { waiting: true, apply: async () => void (tries += 1), now: () => clock, lookEveryMs: 30 };
+    // Work on the floor at 03:30, before the version waits.
+    const live = await show(server, { ...update, waiting: false });
+    const workAt = async (hhmm: string) => {
+      clock = at(hhmm);
+      await act(async () => live.tell(['floor']));
+      await wait(1_300);
+    };
+    const lookAt = async (hhmm: string) => {
+      clock = at(hhmm);
+      await wait(120);
+    };
+    await workAt('03:30');
+    await act(async () => render(<PairedWall asked={null} api={server.api} liveUrl="https://hub.test/v1/sbg/live" liveFetch={live.fetchFn} onLeave={() => undefined} update={update} />, host));
+    await wait(120);
+    expect(tries).toBe(0);
+    await lookAt('03:38');
+    await workAt('03:38');
+    await lookAt('03:50');
+    // Twelve minutes still, its stillest: not the quarter hour the night asks.
+    expect(tries).toBe(0);
+    await workAt('03:50');
+    await lookAt('04:01');
+    expect(tries).toBe(0);
+    // 04:01, eleven minutes still: shorter than the night's stillest twelve.
+    await lookAt('04:01');
+    expect(tries).toBe(0);
+    await lookAt('04:02');
+    expect(tries).toBe(1);
+    expect(localStorage.getItem(WALL_RELOADED_KEY)).toBe('2026-12-10');
+    // Taken once: not again that day, however still the floor.
+    await lookAt('09:00');
+    expect(tries).toBe(1);
+  });
+
+  it('a day already reloaded on: not again, even in the quiet hour with the floor still', async () => {
+    markWallReloaded('2026-12-10');
+    const v = waitingVersion(QUIET, async () => undefined);
+    await show(wallServer(), v.update);
+    await wait(200);
+    expect(v.tries()).toBe(0);
+  });
+
+  it('the version file, asked by a screen with no service worker: another version waits; its own does not; off, nothing is asked', async () => {
+    const asked: string[] = [];
+    const fileSays = (version: string) => (async (u: string) => (asked.push(u), new Response(JSON.stringify({ version }), { status: 200 }))) as unknown as typeof fetch;
+    const seen: boolean[] = [];
+    function Probe({ on, own, fetchFn }: { on: boolean; own: string; fetchFn: typeof fetch }) {
+      seen.push(useVersionFile(on, own, '/hub/version.json', fetchFn, 50));
+      return null;
+    }
+    const newer = fileSays('b');
+    await act(async () => render(<Probe on own="a" fetchFn={newer} />, host));
+    await settle();
+    expect(seen[seen.length - 1]).toBe(true);
+    expect(asked[0]).toBe('/hub/version.json');
+    await act(async () => render(null, host));
+    const same = fileSays('a');
+    await act(async () => render(<Probe on own="a" fetchFn={same} />, host));
+    await wait(120);
+    expect(seen[seen.length - 1]).toBe(false);
+    const before = asked.length;
+    expect(before).toBeGreaterThanOrEqual(2);
+    await act(async () => render(null, host));
+    await act(async () => render(<Probe on={false} own="a" fetchFn={newer} />, host));
+    await wait(120);
+    expect(asked.length).toBe(before);
+    expect(seen[seen.length - 1]).toBe(false);
   });
 });

@@ -124,7 +124,8 @@ import { INVITE_CODE } from './hub-list.types';
 import { ROAD_CIRCUITY_FACTOR } from './pudo.config';
 import { FINDING_WORDS, whereSaid } from './tamper.types';
 import { roadLeftToPay } from './pricing';
-import { clockAt, clocksOfCountry, zoneName } from './fleet-clock';
+import { clockAt, zoneName } from './fleet-clock';
+import { hubClockOf } from './hub-clock';
 import { bagsAtCutOff, cutOffAct, cutOffOn, CUT_OFF_TELL_MIN, minutesToReach, nextCutOff, shutOnArrival, type CutOffAct, type CutOffDone, type CutOffWeek } from './hub-out-on-time';
 import { WEEKDAYS, type SiteWeek } from './fleet-site.types';
 import { NotificationService } from './notification.service';
@@ -905,10 +906,12 @@ export class MdpService {
   /** What the cut-off sweep did for each hub's stop today: told before it, closed at it (key: hub|stop). */
   private readonly cutOffDays = new PersistentMap<string, CutOffDone & { day: string }>('pudo-hub-cut-off-days');
 
-  /** The hub's clock: its country's, where its country keeps one; none where it keeps several and nobody has said which. */
+  /**
+   * The hub's clock: its country's, where its country keeps one. 2026-12-10 — where it keeps several, the one its pin is clearly
+   * nearest (hub-clock.ts); none where the pin lies between two. Every hub path reads its clock here.
+   */
   clockOfHub(mdp: Mdp, now: number = Date.now()): string | undefined {
-    const clocks = clocksOfCountry(this.countryOf(mdp), now);
-    return clocks.length === 1 ? clocks[0] : undefined;
+    return hubClockOf(this.countryOf(mdp), mdp.location, now);
   }
 
   /**
@@ -1341,10 +1344,9 @@ export class MdpService {
     return this.totes.boundTo(mdpId).filter((t) => !t.waitsForRoom && (t.status === 'available' || t.status === 'claimed' || t.status === 'in_transit') && t.locationId !== mdpId && this.hubOfBag(t) === mdpId);
   }
 
-  /** Today on the hub's clock: its country's, where the country keeps one clock — UTC where it keeps several, as its hours are read. */
+  /** Today on the hub's clock (clockOfHub) — UTC where it has none, as its hours are read. */
   private dayOf(mdp: Mdp, now: number): string {
-    const clocks = clocksOfCountry(this.countryOf(mdp), now);
-    return clockAt(now, clocks.length === 1 ? clocks[0] : 'UTC').day;
+    return clockAt(now, this.clockOfHub(mdp, now) ?? 'UTC').day;
   }
 
   private sortedOn(mdpId: string, day: string): number {

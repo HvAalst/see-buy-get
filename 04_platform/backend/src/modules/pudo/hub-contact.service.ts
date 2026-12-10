@@ -2,7 +2,7 @@ import { Injectable, Optional } from '@nestjs/common';
 import { HandleService } from '../../foundation/handle/handle.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { CONTACT_EMAIL, CONTACT_PHONE } from './contact-card.service';
-import { clockAt, clocksOfCountry, minutesOf, zoneName } from './fleet-clock';
+import { clockAt, minutesOf, zoneName } from './fleet-clock';
 import { weekOf } from './fleet-site.service';
 import { WEEKDAYS, type SiteWeek } from './fleet-site.types';
 import type { HubAtStop, HubContact, HubContactView, HubOnPage, HubOpenNow } from './hub-contact.types';
@@ -199,9 +199,8 @@ export class HubContactService {
     return Object.keys(page).length > 1 ? page : undefined;
   }
 
-  /** The hub's clock: its country's, where that country keeps one. */
+  /** The hub's clock, as every hub path reads it (MdpService.clockOfHub: its country's, or its pin's where the country keeps several). */
   private clockOf(hub: Mdp, now: number): string | undefined {
-    const clocks = clocksOfCountry(this.mdps.countryOf(hub), now);
-    return clocks.length === 1 ? clocks[0] : undefined;
+    return this.mdps.clockOfHub(hub, now);
   }
 }

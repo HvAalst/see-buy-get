@@ -4,6 +4,7 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import * as app from './hubRules';
 import { CM, KG } from './carriers';
+import { SHELF_COLORS } from '../../shared/shelfSlot';
 
 /*
  * 2026-12-09 — THE APP'S RULES ARE THE SERVER'S (the owner: "Use the same rule the app uses; import it, never a copy"). The app is
@@ -18,6 +19,10 @@ const backend = (file: string) => readFileSync(join('..', 'backend', 'src', 'mod
 const config = backend('pudo.config.ts');
 const carrier = backend('hub-carrier.service.ts');
 const level = backend('hub-level.ts');
+const outOnTime = backend('hub-out-on-time.ts');
+const hubService = backend('mdp.service.ts');
+const counter = backend('hub-counter.service.ts');
+const catchment = backend('catchment.service.ts');
 
 /** A number the server's source declares: `export const NAME = 2_000;`. */
 function constOf(src: string, name: string): number {
@@ -73,5 +78,43 @@ describe("the app's hub rules are the server's", () => {
       expect(app.hubLevelOf({ sortPerDay, people, doors })).toBe(serverLevel({ sortPerDay, people, doors }));
     }
     for (let units = 1; units <= 60; units += 1) expect(app.bagPlaces(units)).toBe(serverPlaces(units));
+  });
+
+  it('the cut-off half hour: told to close within it, gone at the time — as the server says "soon" and its sweep acts', () => {
+    expect(app.CUT_OFF_TELL_MIN).toBe(constOf(outOnTime, 'CUT_OFF_TELL_MIN'));
+    // The server's two places that use it: the hub's list says "soon", and its sweep tells the hub to close.
+    expect(hubService).toContain('next.at - now <= CUT_OFF_TELL_MIN * 60_000 ? { soon: true }');
+    expect(outOnTime).toContain("if (now >= c.at - CUT_OFF_TELL_MIN * 60_000) return done?.told ? undefined : { act: 'tell', ...c };");
+    expect(outOnTime).toContain("if (now >= c.at) return");
+    expect(app.cutOffMoment(app.CUT_OFF_TELL_MIN + 1)).toBe('filling');
+    expect(app.cutOffMoment(app.CUT_OFF_TELL_MIN)).toBe('closeNow');
+    expect(app.cutOffMoment(1)).toBe('closeNow');
+    expect(app.cutOffMoment(0)).toBe('gone');
+  });
+
+  it("a counter's shelf: the rows and columns the server takes, one column a colour", () => {
+    expect(counter).toContain(`if (!(rows >= ${app.COUNTER_ROWS.min} && rows <= ${app.COUNTER_ROWS.max}))`);
+    expect(counter).toContain(`if (!(cols >= ${app.COUNTER_COLS.min} && cols <= SHELF_COLORS.length))`);
+    expect(app.COUNTER_COLS.max).toBe(SHELF_COLORS.length);
+    expect(app.counterPlaces(3, 4)).toBe(12);
+  });
+
+  it("the hub a shop's parcels go to, run through the server's own lines for every mix of room and fee", () => {
+    expect(app.CHEAPER_WITHIN).toBe(Number(/const CHEAPER_WITHIN = ([\d.]+);/.exec(catchment)?.[1]));
+    // The server's choosing lines, from the zone's hubs ranked by road (its own sort) to the one it returns, run as written.
+    const start = catchment.indexOf('    const ranked = (all.some(able) ? all.filter(able) : all)');
+    const end = catchment.indexOf('\n  }\n', start);
+    expect(start).toBeGreaterThan(0);
+    const body = catchment.slice(start, end).replace('(all.some(able) ? all.filter(able) : all)', 'all').replace(/this\.km\(point, h\.location\)/, 'h.km');
+    const js = ts.transpileModule(body.replace(/this\./g, 'self.'), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText;
+    type Hub = { mdpId: string; km: number; room: boolean; pricePerParcel: number };
+    const server = new Function('all', 'self', 'now', 'CHEAPER_WITHIN', js) as (all: Hub[], self: unknown, now: number, c: number) => string;
+    const self = { mdps: { hasRoom: (h: Hub) => h.room } };
+    const kms = [[4, 6, 9], [5, 5.4, 8], [10, 10.9, 11.2], [3, 3, 12]];
+    for (const km of kms) for (let rooms = 0; rooms < 8; rooms += 1) for (const fees of [[50, 40, 30], [30, 40, 50], [40, 40, 20]]) {
+      const hubs = km.map((k, i) => ({ id: `hub_${'abc'[i]}`, km: k, room: Boolean(rooms & (1 << i)), fee: fees[i] }));
+      const all = hubs.map((h) => ({ mdpId: h.id, km: h.km, room: h.room, pricePerParcel: h.fee }));
+      expect(app.zoneHubFor(hubs)).toBe(server(all, self, 0, app.CHEAPER_WITHIN));
+    }
   });
 });

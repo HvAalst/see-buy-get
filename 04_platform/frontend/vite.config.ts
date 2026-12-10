@@ -341,6 +341,13 @@ const app = APPS[APP_ID];
 const BASE = app.base;
 
 /**
+ * 2026-12-10 — THIS BUILD'S VERSION, for a hub's wall screen whose browser keeps no service worker (a television's): the page carries
+ * it (__SBG_BUILD__) and the Hub app's build writes it to version.json beside the page, served unhashed and so never kept stale
+ * (Caddyfile: "no-cache"). The screen reads the file every hour; another version there is a new one waiting (apps/mdp/wallUpdate.ts).
+ */
+const BUILD_ID = process.env.SBG_BUILD_ID?.trim() || new Date().toISOString();
+
+/**
  * The web manifest of one app — exported so a test can hold every app's to what it promises (src/shared/manifest.test.ts):
  * each shortcut a screen of that app, each picture there at its size.
  *
@@ -682,8 +689,20 @@ function copyrightBanner(): Plugin {
   };
 }
 
+/** The Hub app's version.json: { "version": this build's }. Unhashed, so the web server sends it "no-cache". */
+function versionFilePlugin(): Plugin {
+  return {
+    name: 'sbg-version-file',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: BUILD_ID }) });
+    },
+  };
+}
+
 export default defineConfig({
   root: APP_DIR,
+  define: { __SBG_BUILD__: JSON.stringify(BUILD_ID) },
   base: BASE,
   // envDir defaults to `root`; without this, VITE_SBG_API (read by src/lib/sbg/config.ts)
   // would be looked up in src/apps/<app>/.env instead of frontend/.env.
@@ -702,6 +721,7 @@ export default defineConfig({
     ),
     cleanRootAssetsPlugin(),
     ...(APP_ID === 'genesis' ? [sendHeadPlugin()] : []),
+    ...(APP_ID === 'mdp' ? [versionFilePlugin()] : []),
     ...(INSTALLABLE ? installablePlugins() : NOTICES_ONLY ? noticesOnlyPlugins() : []),
   ],
 

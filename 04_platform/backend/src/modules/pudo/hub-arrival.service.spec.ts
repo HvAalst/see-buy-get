@@ -1,11 +1,15 @@
 import { HubArrivalService } from './hub-arrival.service';
 import type { AgentService } from './agent.service';
 import type { HubContactService } from './hub-contact.service';
+import { hubClockOf } from './hub-clock';
 import type { MdpService } from './mdp.service';
 import type { ParcelService } from './parcel.service';
 import type { RoutingService } from './routing.service';
 import type { VendorService } from './vendor.service';
 import type { WalletGateService } from './wallet-gate.service';
+
+/** A Kenyan hub's clock, as MdpService.clockOfHub reads it: its country keeps one. */
+const clockOfHub = (h: { location?: { lat?: number; lng?: number } }, now: number) => hubClockOf('KE', h.location, now);
 
 /**
  * READING B ON THE HUB'S OWN CLOCK (D10). A hub in Nairobi keeps East Africa Time: at 22:30 in London on Monday it is
@@ -24,7 +28,7 @@ describe('a hub’s arrivals, on the hub’s own clock', () => {
   };
   const service = (contacts?: HubContactService) =>
     new HubArrivalService(
-      { working: () => hub, require: () => hub, isStopped: () => false, countryOf: () => 'KE' } as unknown as MdpService,
+      { working: () => hub, require: () => hub, isStopped: () => false, countryOf: () => 'KE', clockOfHub } as unknown as MdpService,
       {
         get: (id: string) => {
           const p = parcels.get(id);
@@ -79,7 +83,7 @@ describe('a hub’s arrivals, on the hub’s own clock', () => {
     parcel('PUD-LATE');
     expect(book(svc, 'PUD-LATE', '2026-10-27')).toMatchObject({ state: 'expected', today: true });
     const later = new HubArrivalService(
-      { working: () => hub, require: () => hub, isStopped: () => false, countryOf: () => 'KE' } as unknown as MdpService,
+      { working: () => hub, require: () => hub, isStopped: () => false, countryOf: () => 'KE', clockOfHub } as unknown as MdpService,
       { get: (id: string) => parcels.get(id), list: () => [...parcels.values()] } as unknown as ParcelService,
       { get: () => ({ vendorId: 'v_1', name: 'Bulk Store', did: 'did:store:1' }) } as unknown as VendorService,
       {} as RoutingService,
@@ -164,7 +168,7 @@ describe('a hub’s arrivals, on the hub’s own clock', () => {
     let funds = 1000;
     const withFee = () =>
       new HubArrivalService(
-        { working: () => hub, require: () => hub, isStopped: () => false, countryOf: () => 'KE', currencyOf: () => 'KES', entityIdOrNone: () => 'ke' } as unknown as MdpService,
+        { working: () => hub, require: () => hub, isStopped: () => false, countryOf: () => 'KE', clockOfHub, currencyOf: () => 'KES', entityIdOrNone: () => 'ke' } as unknown as MdpService,
         { get: (id: string) => parcels.get(id), list: () => [...parcels.values()] } as unknown as ParcelService,
         {
           get: () => ({ vendorId: 'v_1', name: 'Bulk Store', did: 'did:store:1', country: 'KE' }),
@@ -255,7 +259,7 @@ describe('a hub’s arrivals, on the hub’s own clock', () => {
     const stopped = new Set<string>();
     const svc = () =>
       new HubArrivalService(
-        { working: (id: string) => hubs.get(id), require: (id: string) => hubs.get(id), isStopped: (h: { mdpId: string }) => stopped.has(h.mdpId), countryOf: () => 'KE', currencyOf: () => 'KES' } as unknown as MdpService,
+        { working: (id: string) => hubs.get(id), require: (id: string) => hubs.get(id), isStopped: (h: { mdpId: string }) => stopped.has(h.mdpId), countryOf: () => 'KE', clockOfHub, currencyOf: () => 'KES' } as unknown as MdpService,
         { get: (id: string) => parcels.get(id), list: () => [...parcels.values()] } as unknown as ParcelService,
         { get: () => ({ vendorId: 'v_1', name: 'Bulk Store', did: 'did:store:1' }), entityIdOf: () => 'ke' } as unknown as VendorService,
         { hubEnd: (id: string) => ({ mdpId: id }), quoteShipmentFrom: () => ({ currency: 'KES', total: 100 }) } as unknown as RoutingService,

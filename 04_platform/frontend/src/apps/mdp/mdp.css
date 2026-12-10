@@ -1411,3 +1411,295 @@
 .levelguide__cell--in {
   background: var(--navy);
 }
+
+/* 2026-12-09 — "Carriers on the move", now a section of the Pallets, cages and crates card. */
+.carriers__moves {
+  margin-top: 16px;
+  padding-top: 8px;
+  border-top: 1px solid var(--bd-soft);
+}
+
+/* The settings' step-throughs (Bays, Cut-off times, Hub counter, Zones served): the example's choices, and their drawings. */
+.guide__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.guide__choice {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-ctl);
+  background: var(--card);
+  color: var(--navy);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.guide__choice--on {
+  border: 3px solid var(--navy);
+  font-weight: 800;
+}
+
+.guide__small {
+  font-size: 12px;
+  color: var(--tx2);
+}
+
+.guide__said {
+  margin: 8px 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.guide__floor {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 10px;
+  border: 3px solid var(--navy);
+  border-radius: 6px;
+  background: var(--appbg);
+}
+
+.guide__bay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+  border: 2px dashed var(--navy);
+  border-radius: 4px;
+  text-align: center;
+}
+
+.guide__bayname {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.guide__bag {
+  display: block;
+  width: 22px;
+  height: 26px;
+  border: 2px solid var(--navy);
+  border-radius: 4px 4px 10px 10px;
+  background: var(--card);
+}
+
+.guide__paper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 70%;
+  margin: 0 auto;
+  padding: 16px 10px;
+  border: 2px solid var(--navy);
+  border-radius: 2px;
+  background: var(--card);
+  color: var(--navy);
+  text-align: center;
+}
+
+.guide__paperbig {
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.guide__paperto {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.guide__phone {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  width: 50%;
+  min-height: 120px;
+  margin: 0 auto;
+  padding: 12px 8px;
+  border: 4px solid var(--navy);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--navy);
+  font-size: 13px;
+  text-align: center;
+}
+
+.guide__clocks {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.guide__clock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 96px;
+  padding: 8px 10px;
+  border: 2px solid var(--navy);
+  border-radius: 8px;
+  background: var(--card);
+}
+
+.guide__clock--cut {
+  border-width: 4px;
+}
+
+.guide__time {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.guide__arrow {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.guide__pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: 16px;
+  text-align: center;
+}
+
+.guide__building {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.guide__roof {
+  display: block;
+  height: 12px;
+  margin: 0 8%;
+  border-radius: 6px 6px 0 0;
+  background: var(--navy);
+}
+
+.guide__front {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+  min-height: 56px;
+  padding: 8px 6px 0;
+  border: 3px solid var(--navy);
+  border-bottom-width: 6px;
+  background: var(--card);
+}
+
+.guide__window {
+  padding: 2px 6px;
+  border: 2px solid var(--navy);
+  border-bottom: 0;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.guide__shelfwrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.guide__shelf {
+  display: grid;
+  gap: 3px;
+  padding: 6px;
+  border: 3px solid var(--navy);
+  border-radius: 4px;
+  background: var(--card);
+}
+
+.guide__place {
+  display: grid;
+  place-items: center;
+  min-height: 24px;
+  border: 1px solid var(--navy);
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.guide__zones {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.guide__zone {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  border: 1px dashed var(--navy);
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--tx2);
+}
+
+.guide__zone--yours {
+  border: 3px solid var(--navy);
+  background: var(--card);
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.guide__route {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.guide__shop {
+  padding: 4px 12px;
+  border: 2px solid var(--navy);
+  border-radius: 4px;
+  background: var(--card);
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.guide__hubs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+
+.guide__hub {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--bd);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--navy);
+  text-align: center;
+}
+
+.guide__hub--chosen {
+  border: 4px solid var(--navy);
+}

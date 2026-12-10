@@ -7,7 +7,7 @@ import { mdpConfig } from '../api';
 import { FLOOR_LIVE, gatherLive, readEvery } from '../hubLive';
 import { BOARD_TICK_MS, WALL_READ_MS } from '../wall';
 import { boardReadOfWall, createWallScreenApi, keepWallScreen, wallScreenKept, type WallBoardView, type WallScreenApi } from '../wallScreen';
-import { boardMoved, keepWallBoard, wallBoardKept, wallMayReload, WALL_RELOAD_LOOK_MS, WORK_LIVE, type WallUpdate } from '../wallUpdate';
+import { boardMoved, dayOnClock, keepWallBoard, markWallReloaded, nightAfterLook, NO_NIGHT, versionFileWaits, wallBoardKept, wallMayReload, wallReloadedOn, WALL_RELOAD_LOOK_MS, WALL_VERSION_ASK_MS, WORK_LIVE, type AppVersionFile, type WallUpdate } from '../wallUpdate';
 import { FloorBoard, readLine, useNow, type BoardRead } from './FloorBoard';
 import { useScreenAwake } from './WallBoard';
 
@@ -182,6 +182,8 @@ export function usePairedWall(
  * 2026-12-09 — A NEW VERSION TAKEN AT NIGHT, BY ITSELF (wallUpdate.ts): while one waits, the screen looks every few minutes whether
  * it may take it — the hub's quiet hour, no work on the floor of late, the board read with signal — and then reloads on it. A reload
  * that does not go through changes nothing on the screen: the board stays, with when it was read, and it is tried again.
+ * 2026-12-10 — each look also measures tonight's quiet hour; a night never still enough is followed by the first lull as long as its
+ * stillest stretch. A reload is marked with the hub's day before it is tried, and the mark forgotten if it fails: once a day at most.
  */
 export function useWallReload(run: Pick<PairedWallRun, 'board' | 'stale' | 'lastWorkAt'>, update: WallUpdate | undefined): void {
   const facts = useRef(run);
@@ -189,6 +191,7 @@ export function useWallReload(run: Pick<PairedWallRun, 'board' | 'stale' | 'last
   const updateRef = useRef(update);
   updateRef.current = update;
   const trying = useRef(false);
+  const night = useRef(NO_NIGHT);
   const waiting = Boolean(update?.waiting);
   const every = update?.lookEveryMs ?? WALL_RELOAD_LOOK_MS;
   useEffect(() => {
@@ -199,12 +202,17 @@ export function useWallReload(run: Pick<PairedWallRun, 'board' | 'stale' | 'last
       if (!u || trying.current) return;
       const online = typeof navigator === 'undefined' || navigator.onLine !== false;
       const now = (u.now ?? Date.now)();
-      if (!wallMayReload({ waiting: u.waiting, now, zone: f.board?.clock, lastWorkAt: f.lastWorkAt, stale: f.stale || !f.board, online })) return;
+      const zone = f.board?.clock;
+      night.current = nightAfterLook(night.current, { now, zone, lastWorkAt: f.lastWorkAt });
+      const missedNight = night.current.missed ? { stillestMs: night.current.stillestMs } : null;
+      if (!wallMayReload({ waiting: u.waiting, now, zone, lastWorkAt: f.lastWorkAt, stale: f.stale || !f.board, online, missedNight, reloadedOn: wallReloadedOn() })) return;
       trying.current = true;
+      markWallReloaded(dayOnClock(now, zone));
       try {
         await u.apply();
       } catch {
-        /* no signal, or the browser would not: the board stays as it is, and the next look tries again */
+        /* no signal, or the browser would not: the board stays as it is, the day's mark is forgotten, and the next look tries again */
+        markWallReloaded(null);
       } finally {
         trying.current = false;
       }
@@ -213,6 +221,38 @@ export function useWallReload(run: Pick<PairedWallRun, 'board' | 'stale' | 'last
     const timer = window.setInterval(() => void look(), every);
     return () => window.clearInterval(timer);
   }, [waiting, every]);
+}
+
+/** The browser's own fetch, one function for every render (an effect's dependency). */
+const pageFetch: typeof fetch = (u, i) => fetch(u, i);
+
+/**
+ * 2026-12-10 — A NEW VERSION, LEARNED OF WITHOUT A SERVICE WORKER: the app's version.json read now and every hour (`on` only where the
+ * browser keeps no worker); another version than the page's own is one waiting. With no signal it is asked again the next hour.
+ */
+export function useVersionFile(on: boolean, own: string, url: string, fetchFn: typeof fetch = pageFetch, everyMs = WALL_VERSION_ASK_MS): boolean {
+  const [waits, setWaits] = useState(false);
+  useEffect(() => {
+    if (!on || !own) return;
+    let live = true;
+    const ask = async () => {
+      try {
+        const r = await fetchFn(url, { cache: 'no-store' });
+        if (!r.ok) return;
+        const file = (await r.json()) as AppVersionFile;
+        if (live && versionFileWaits(own, file)) setWaits(true);
+      } catch {
+        /* no signal, or not the file: asked again within the hour */
+      }
+    };
+    void ask();
+    const timer = window.setInterval(() => void ask(), everyMs);
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+    };
+  }, [on, own, url, fetchFn, everyMs]);
+  return waits;
 }
 
 /**

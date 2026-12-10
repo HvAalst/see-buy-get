@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { createMdpApi, narrow, type SbgClient, type SbgError } from '../../../lib/sbg';
 import { useT } from '../../../shared/i18n';
-import { BadgeHolder, Button, Card, ErrorNote, Listing, Note, refusalSentence, ScanField, Sheet } from '../../../shared/ui';
+import { BadgeHolder, Button, ErrorNote, Listing, Note, refusalSentence, ScanField, Sheet } from '../../../shared/ui';
 import { CARRIER_WAYS_BACK, moveLine, sendBody, type CarrierMovesView, type CarrierMoveView, type CarrierWayBack, type HubCarrierView } from '../carriers';
 import type { MdpView } from '../types';
 
@@ -11,8 +11,10 @@ type Api = ReturnType<typeof createMdpApi>;
  * A HUB'S CARRIERS BETWEEN HUBS — on its home (the user, 2026-10-27, D11: "Back with the driver, or abandoned or select
  * separate return trip"; "Post it as a job"). Its own, sent with a driver and how they come back; other hubs', come to it,
  * with what their hub said to do. Its people work the floor; posting a return job, which the hub pays, is its owner's.
+ * 2026-12-10 — no longer a card of its own (the owner: "fold 6 in only"): a section of the Pallets, cages and crates card, under its
+ * own heading; what its paragraph said is a step of that card's "Learn more".
  */
-export function CarrierMovesCard({ sbg, mdpId, staff, kinds }: { sbg: SbgClient | null; mdpId: string | undefined; staff: boolean; kinds: HubCarrierView[] }) {
+export function CarrierMovesSection({ sbg, mdpId, staff, kinds }: { sbg: SbgClient | null; mdpId: string | undefined; staff: boolean; kinds: HubCarrierView[] }) {
   const t = useT();
   const api = useMemo(() => (sbg ? createMdpApi(sbg) : null), [sbg]);
   const [view, setView] = useState<CarrierMovesView | null>(null);
@@ -47,8 +49,10 @@ export function CarrierMovesCard({ sbg, mdpId, staff, kinds }: { sbg: SbgClient 
 
   return (
     <>
-      <Card title={t('mdp.moves.title')}>
-        <p class="card__note">{t('mdp.moves.lede')}</p>
+      <section class="carriers__moves" aria-labelledby="carrier-moves-title">
+        <h2 class="scr__section" id="carrier-moves-title">
+          {t('mdp.moves.title')}
+        </h2>
         {said ? <Note tone="ok" icon="check" title={said} /> : null}
         {view.here.length ? (
           <>
@@ -109,7 +113,7 @@ export function CarrierMovesCard({ sbg, mdpId, staff, kinds }: { sbg: SbgClient 
             )}
           </Listing>
         ) : (
-          <p class="card__note">{t('mdp.moves.none')}</p>
+          <p class="hint">{t('mdp.moves.none')}</p>
         )}
         {kinds.length ? (
           <div class="btnrow">
@@ -120,7 +124,7 @@ export function CarrierMovesCard({ sbg, mdpId, staff, kinds }: { sbg: SbgClient 
         ) : (
           <p class="hint">{t('mdp.moves.noKinds')}</p>
         )}
-      </Card>
+      </section>
       {sheet?.kind === 'send' && api && mdpId ? <SendSheet api={api} mdpId={mdpId} kinds={kinds} onClose={() => setSheet(null)} onSent={() => after(t('mdp.moves.sent'))} /> : null}
       {sheet?.kind === 'countOut' ? <CountOutSheet move={sheet.move} onClose={() => setSheet(null)} countOut={(n) => doneNow(sheet.move, n)} /> : null}
       {sheet?.kind === 'job' && api && mdpId ? <JobSheet api={api} mdpId={mdpId} move={sheet.move} onClose={() => setSheet(null)} onPosted={(code) => after(t('mdp.moves.posted', { code }))} /> : null}

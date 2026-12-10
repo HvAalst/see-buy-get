@@ -1,5 +1,9 @@
 import { HubContactService, openNowOf, outsideOf } from './hub-contact.service';
+import { hubClockOf } from './hub-clock';
 import type { MdpService } from './mdp.service';
+
+/** A Kenyan hub's clock, as MdpService.clockOfHub reads it: its country keeps one. */
+const clockOfHub = (h: { location?: { lat?: number; lng?: number } }, now: number) => hubClockOf('KE', h.location, now);
 
 /**
  * A HUB'S OPENING HOURS AND HOW TO REACH IT (the user, 2026-10-26). Open now is read on the hub's own clock — Nairobi
@@ -41,7 +45,7 @@ describe('a hub’s opening hours and how to reach it', () => {
 
   describe('the hub’s own entry', () => {
     const hub = { mdpId: 'mdp_1', did: 'did:hub:1', name: 'Ghala Hub', zones: ['North'], location: { lat: -1.3, lng: 36.88 }, address: 'Mombasa Road' };
-    const service = () => new HubContactService({ require: () => hub, countryOf: () => 'KE' } as unknown as MdpService);
+    const service = () => new HubContactService({ require: () => hub, countryOf: () => 'KE', clockOfHub } as unknown as MdpService);
 
     it('keeps what it wrote, takes away what it emptied, and checks each shape before writing anything', () => {
       const svc = service();

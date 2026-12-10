@@ -3,6 +3,7 @@ import { createMdpApi, narrow, type SbgClient, type SbgError } from '../../../li
 import { readerLocale, useT } from '../../../shared/i18n';
 import { Button, Card, ErrorNote, Icon, Note, refusalSentence, Sheet } from '../../../shared/ui';
 import { BAY_NAME_MOST, bayCardsPage, bayLine, type HubBayView, type HubBaysView } from '../bays';
+import { BaysGuideSheet } from './SettingsGuides';
 
 /**
  * 2026-12-08 — ITS BAYS (hub plan part 1): each next stop it sends bags to, and the place on its floor where those bags stand,
@@ -16,6 +17,7 @@ export function HubBaysCard({ sbg, mdpId, hubName, staff, onPrint }: { sbg: SbgC
   const [error, setError] = useState<SbgError | null>(null);
   const [editing, setEditing] = useState<HubBayView | null>(null);
   const [saved, setSaved] = useState(false);
+  const [learning, setLearning] = useState(false);
 
   const load = useCallback(async () => {
     if (!api || !mdpId) return;
@@ -35,7 +37,6 @@ export function HubBaysCard({ sbg, mdpId, hubName, staff, onPrint }: { sbg: SbgC
   return (
     <>
       <Card title={t('mdp.bays.title')}>
-        <p class="card__note">{t('mdp.bays.lede')}</p>
         {saved ? <Note tone="ok" icon="check" title={t('mdp.bays.saved')} /> : null}
         {view.stops.length ? (
           <div class="rows" role="list">
@@ -45,14 +46,29 @@ export function HubBaysCard({ sbg, mdpId, hubName, staff, onPrint }: { sbg: SbgC
           <p class="t-body">{t('mdp.bays.none')}</p>
         )}
         {staff ? <p class="hint">{t('mdp.bays.ownerNames')}</p> : null}
-        {page ? (
-          <div class="btnrow">
+        {/* 2026-12-10 — the owner: in place of the explaining text, "learn more" beside the card's own action. */}
+        <div class="btnrow">
+          {page ? (
             <Button variant="outline" full={false} chevron={false} onClick={() => onPrint(t('mdp.bays.cardsTitle', { hub: hubName }), page)}>
               {t('mdp.bays.print')}
             </Button>
-          </div>
-        ) : null}
+          ) : null}
+          <Button variant="link" full={false} chevron={false} onClick={() => setLearning(true)}>
+            {t('mdp.baysGuide.learnMore')}
+          </Button>
+        </div>
       </Card>
+      {learning ? (
+        <BaysGuideSheet
+          canName={!staff && view.stops.length > 0 && Boolean(api && mdpId)}
+          note={t(staff ? 'mdp.bays.ownerNames' : 'mdp.bays.none')}
+          onClose={() => setLearning(false)}
+          onNameNow={() => {
+            setLearning(false);
+            setEditing(view.stops.find((s) => !s.bay) ?? view.stops[0] ?? null);
+          }}
+        />
+      ) : null}
       {editing && api && mdpId ? (
         <BaySheet
           stop={editing}
