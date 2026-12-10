@@ -23680,6 +23680,130 @@
         ]
       }
     },
+    "/v1/sbg/mdps/{id}/address": {
+      "post": {
+        "operationId": "Sbg.setHubAddress",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteAddressDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mdp"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-10 (w6-hub round 3) — THE HUB CHANGES ITS ADDRESS (a second path carries the first one's protections: as a shop changes\nits own). Placed again by the same search as at sign-up, kept to the hub's country; an address no search finds is refused\nNOT_FOUND before anything is written (MdpService.setAddress). Its owner's word from its own sign-in — never staff's. Its counter,\nwhere it hands out, carries the hub's address with it. An approved hub keeps working; its country's staff are told to look.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/address-changes": {
+      "get": {
+        "operationId": "Sbg.addressChanges",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-10 (w6-hub round 3) — THE APPROVED SHOPS AND HUBS THAT CHANGED THEIR ADDRESS, not yet looked at by staff (re-checking a\nvetted address when it changes is common practice). Each keeps working; this is a list to look at, never a hold. Oldest first,\neach with the address before and now, and how far its own pin stands from where its new address places it.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/agents/{did}/address-seen": {
+      "post": {
+        "operationId": "Sbg.shopAddressSeen",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddressSeenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-10 (w6-hub round 3) — staff looked at a shop's changed address: it waits no more; who, in its staff history.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/mdps/{id}/address-seen": {
+      "post": {
+        "operationId": "Sbg.hubAddressSeen",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddressSeenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-10 (w6-hub round 3) — staff looked at a hub's changed address: it waits no more; who, in its staff history.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/mdps/{id}/name/refuse": {
       "post": {
         "operationId": "Sbg.refuseHubName",
@@ -68159,6 +68283,21 @@
         "type": "object",
         "properties": {}
       },
+      "AddressChanged": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "The address it gave before; absent where it gave none."
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at"
+        ]
+      },
       "ShelfConfig": {
         "type": "object",
         "properties": {
@@ -68324,6 +68463,14 @@
               "town"
             ],
             "type": "string"
+          },
+          "addressChanged": {
+            "description": "2026-12-10 (w6-hub round 3) — AN APPROVED SHOP CHANGED ITS ADDRESS and no member of staff has looked yet: the address it gave\nbefore, and when. Its country's staff who vet places are told (staff-notice.sources.ts 'address-changes'); the shop keeps working\n— the change is re-checked by staff, never held (common practice: a verified business's change of address is reviewed after the\nfact, the business not suspended for it). Gone once staff have looked; who looked is in its staff history only.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AddressChanged"
+              }
+            ]
           },
           "physicalAddress": {
             "type": "string"
@@ -79253,6 +79400,14 @@
             ],
             "type": "string"
           },
+          "addressChanged": {
+            "description": "2026-12-10 (w6-hub round 3) — an approved hub changed its address and no member of staff has looked yet (as a shop's).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AddressChanged"
+              }
+            ]
+          },
           "contactPhone": {
             "type": "string"
           },
@@ -79514,6 +79669,14 @@
               "town"
             ],
             "type": "string"
+          },
+          "addressChanged": {
+            "description": "2026-12-10 (w6-hub round 3) — AN APPROVED SHOP CHANGED ITS ADDRESS and no member of staff has looked yet: the address it gave\nbefore, and when. Its country's staff who vet places are told (staff-notice.sources.ts 'address-changes'); the shop keeps working\n— the change is re-checked by staff, never held (common practice: a verified business's change of address is reviewed after the\nfact, the business not suspended for it). Gone once staff have looked; who looked is in its staff history only.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AddressChanged"
+              }
+            ]
           },
           "physicalAddress": {
             "type": "string"
@@ -83842,6 +84005,15 @@
         "required": [
           "name"
         ]
+      },
+      "AddressSeenDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "maxLength": 120
+          }
+        }
       },
       "HubPriceDto": {
         "type": "object",

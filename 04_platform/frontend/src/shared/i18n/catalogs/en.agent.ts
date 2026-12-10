@@ -303,6 +303,7 @@ export const enAgent = {
   'agent.address.hintPinned': 'Your pin stays where you dropped it. The new address is found on the map again, and SeeBuyGet staff see how far your pin is from it.',
   'agent.address.hintFromAddress': 'Your shop stands where its address places it until you drop its own pin. An address the map cannot find is refused: type the street and the town.',
   'agent.address.save': 'Save the address',
+  'agent.address.looked': 'Your shop keeps working. SeeBuyGet staff look at a changed address, as they looked at the first one.',
   'agent.name.title': 'Your shop’s name',
   'agent.name.label': 'The name on your sign',
   'agent.name.hint': 'Customers who knew the old name still find your shop by it for 90 days, shown as “formerly …” beside the new one.',

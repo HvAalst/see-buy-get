@@ -1617,6 +1617,28 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
     [client, run, fail, pushToast, refresh],
   );
 
+  /**
+   * 2026-12-10 (w6-hub round 3) — the hub's new address (from its settings): the server places it again with the same search as at
+   * sign-up, or says no place was found for it (said on the sheet, which stays open to type it fuller). Its counter follows. True once saved.
+   */
+  const setHubAddress = useCallback(
+    async (physicalAddress: string) => {
+      if (!client) return false;
+      const hub = stateRef.current.hub;
+      if (!hub) return false;
+      let saved = false;
+      await run('address', async () => {
+        const r = await client.api.setAddress(hub.mdpId, physicalAddress);
+        if (r.error) return fail(r.error);
+        saved = true;
+        pushToast({ tone: 'ok', icon: 'check', title: t('mdp.toast.addressSaved') });
+        await refresh();
+      });
+      return saved;
+    },
+    [client, run, fail, pushToast, refresh],
+  );
+
   /** 2026-12-09 — the hub takes a new name (hubs as shops): at once; the old one still finds it for 90 days; its counter follows. */
   const renameHub = useCallback(
     async (name: string) => {
@@ -1874,6 +1896,7 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       setPrice,
       renameHub,
       setHubLocation,
+      setHubAddress,
       openArrival,
       receiveArrival,
       emptiesBack,

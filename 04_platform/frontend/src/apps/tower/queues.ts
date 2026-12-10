@@ -188,6 +188,27 @@ export interface ApprovalRow {
   addressFoundTo?: 'street' | 'town';
 }
 
+/**
+ * 2026-12-10 (w6-hub round 3) - AN APPROVED SHOP OR HUB THAT CHANGED ITS ADDRESS, not yet looked at by one of us (GET sbg/address-changes).
+ * It keeps working: a list to look at, never a hold. The address before (as one of us last saw it) and now, when, and its pin beside
+ * where its new address places it.
+ */
+export interface AddressChangeRow {
+  kind: 'shop' | 'hub';
+  /** A shop's DID, or a hub's id. */
+  id: string;
+  name: string;
+  country: string;
+  from?: string;
+  to?: string;
+  at: string;
+  locatedBy: 'pin' | 'address';
+  location?: { lat: number; lng: number };
+  addressPlace?: { lat: number; lng: number };
+  addressFoundTo?: 'street' | 'town';
+  pinFromAddressKm?: number;
+}
+
 /** 2026-12-09 (w6-hub round 2) - a pin of its own and an address's place, both known: what the row's map draws, else nothing. */
 export function twoPlacesOf(row: { locatedBy?: 'pin' | 'address'; location?: { lat: number; lng: number }; addressPlace?: { lat: number; lng: number }; addressFoundTo?: 'street' | 'town' }): { pin: { lat: number; lng: number }; address: { lat: number; lng: number }; townOnly: boolean } | null {
   if (row.locatedBy !== 'pin' || !row.location || !row.addressPlace) return null;

@@ -137,7 +137,7 @@ import type { NoticeKey } from './notice-words/catalog';
 import { refused } from './notice-words/refuse';
 import { codeSaid } from './notice-words/codes';
 import { nameRefusedBack, renameChecked, renamedTo } from './former-names';
-import { heldByStopMs, HubStopRow, SiteStopBook, STOP_HELD_TELL_H, stoppedAt, stopWhy, type SitePinAskedTold, type SiteStaffStep, type SiteStopShown } from './site-stop';
+import { addressChangedFrom, heldByStopMs, HubStopRow, SiteStopBook, STOP_HELD_TELL_H, stoppedAt, stopWhy, type SitePinAskedTold, type SiteStaffStep, type SiteStopShown } from './site-stop';
 import type { PlacedFrom } from './geocoder';
 
 /** A vehicle class said in the reader's language (its English the class itself); a class not known stays as it is. */
@@ -575,6 +575,47 @@ export class MdpService {
     const mdp = this.require(mdpId);
     mdp.location = { lat: location.lat, lng: location.lng };
     mdp.locatedBy = 'pin';
+    this.mdps.set(mdp.mdpId, mdp);
+    return mdp;
+  }
+
+  /**
+   * 2026-12-10 (w6-hub round 3) — THE HUB CHANGES ITS ADDRESS (from the Hub app's settings), placed again by the same search as at
+   * sign-up — the door's, `placed`. An address no search found is refused before anything is written, as at sign-up. Its address's
+   * place and how precisely are kept, so staff measure its pin against the address it gives now; a hub still standing where its
+   * address placed it moves there, and one with its own pin keeps it. An approved hub keeps working, and its country's staff are
+   * told to look, after the fact (the common practice of re-checking a vetted address when it changes) — a shop's change the same.
+   */
+  setAddress(mdpId: string, address: string, placed: PlacedFrom = {}, now: number = Date.now()): Mdp {
+    const mdp = this.require(mdpId);
+    const typed = address?.trim();
+    if (!typed) throw refused('ADDRESS_REQUIRED', said('refuse.agent.addressRequired'), { field: 'address' });
+    if (!placed.placedFromAddress) throw refused('NOT_FOUND', said('refuse.mdp.addressNotPlaced', { address: typed }), { field: 'address' });
+    const place = placed.placedFromAddress;
+    const before = mdp.address;
+    mdp.address = typed;
+    mdp.addressPlace = { lat: place.lat, lng: place.lng };
+    mdp.addressFoundTo = placed.addressFoundTo ?? 'town';
+    if (mdp.locatedBy === 'address') mdp.location = { lat: place.lat, lng: place.lng };
+    if (this.isApproved(mdp) && before !== typed) {
+      mdp.addressChanged = addressChangedFrom(mdp.addressChanged, before, now);
+      this.staffSteps.note(mdpId, { act: 'addressChanged', address: typed, ...(before ? { previous: before } : {}) }, now);
+    }
+    this.mdps.set(mdp.mdpId, mdp);
+    return mdp;
+  }
+
+  /** 2026-12-10 (w6-hub round 3) — the approved hubs whose changed address no member of staff has looked at yet, oldest first. */
+  addressChangesWaiting(): Mdp[] {
+    return [...this.mdps.values()].filter((m) => m.addressChanged).sort((a, b) => a.addressChanged!.at.localeCompare(b.addressChanged!.at));
+  }
+
+  /** 2026-12-10 (w6-hub round 3) — a member of staff looked at a hub's changed address: who, in its staff history only. Nothing waiting is refused. */
+  addressSeen(mdpId: string, by: string | undefined, now: number = Date.now()): Mdp {
+    const mdp = this.require(mdpId);
+    if (!mdp.addressChanged) throw refused('INVALID_STATE', said('refuse.addressChange.nothingWaits'));
+    delete mdp.addressChanged;
+    this.staffSteps.note(mdpId, { act: 'addressSeen', ...(by ? { by } : {}), ...(mdp.address ? { address: mdp.address } : {}) }, now);
     this.mdps.set(mdp.mdpId, mdp);
     return mdp;
   }

@@ -857,6 +857,11 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   // 2026-12-09 (w6-hub round 2) — a place's own address and pin: its own word, from its own sign-in; staff are refused by name inside.
   'POST sbg/agents/:did/address': 'none',
   'POST sbg/mdps/:id/location': 'none',
+  // 2026-12-10 (w6-hub round 3) — and a hub's own address, the same; staff look at an approved place's changed address after the fact.
+  'POST sbg/mdps/:id/address': 'none',
+  'GET sbg/address-changes': 'vetting',
+  'POST sbg/agents/:did/address-seen': 'vetting',
+  'POST sbg/mdps/:id/address-seen': 'vetting',
   'GET sbg/agents/:did/tools': 'support',
   'PUT sbg/agents/:did/tools': 'none',
   'POST sbg/agents/:did/submit-kyc': 'vetting',

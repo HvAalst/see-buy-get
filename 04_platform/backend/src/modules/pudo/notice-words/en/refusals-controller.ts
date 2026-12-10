@@ -235,4 +235,5 @@ export const EN_REFUSALS_CONTROLLER = {
   'refuse.controller.aShopTakesItsOwnBagsIn': 'A shop’s own people take a bag in at its counter, scanning it in their Shop app. SeeBuyGet staff read what came and take nothing in for the shop',
   'refuse.controller.aCounterWorksItsOwnBags': 'Bags and their tags are worked by the people of the shop or hub where they stand: a new tag registered, a bag opened, filled, sealed, put on a driver or offered to drivers, each from their own app. SeeBuyGet staff read the bags and work none in their name',
   'refuse.controller.aHubDropsItsOwnPin': 'A hub drops its own pin, signed in as the hub. Staff change nothing in its name',
+  'refuse.controller.aHubTypesItsOwnAddress': 'A hub types its own address, signed in as the hub. Staff change nothing in its name',
 } as const;

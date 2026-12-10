@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useLocale, useT } from '../i18n';
+import { Icon } from './Icon';
+import { SearchInput } from './SearchInput';
+import { Sheet } from './Sheet';
 import { countryOfNumber, dialCodeOf, dialCountries, exampleNumber, firstGuess, nationalOf, phoneFrom, rememberCountry, rememberedCountry, visitorCountry } from '../phone/dial';
 
 /** Every country with its code, named in the reader's language and in their order — worked out once a language. */
@@ -98,6 +101,15 @@ export function PhoneField({ id, value, onInput, disabled, placeholder, autoComp
 
   const options = useMemo(() => countryList(locale), [locale]);
   const code = dialCodeOf(country) ?? '';
+  const chosenLabel = options.find((o) => o.code === country)?.label ?? code;
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  // A name in the reader's language, or the code with or without its + ("256", "+256").
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return options;
+    return options.filter((o) => o.label.toLowerCase().includes(q));
+  }, [options, query]);
 
   return (
     <div class={`phonefield${inputClass.split(/\s+/).includes('cinput') ? ' phonefield--console' : ''}`}>
@@ -116,16 +128,59 @@ export function PhoneField({ id, value, onInput, disabled, placeholder, autoComp
         enterkeyhint={enterKeyHint}
         onInput={(e) => typed(e.currentTarget.value)}
       />
-      <span class="phonefield__code">
+      {/* 2026-12-10 — the code opens a sheet, as a phone's own apps do (WhatsApp, Signal, a bank's sign-in): every country by
+          name and code, a search that takes either, the one in use ticked. Never the phone's own popup list, which opens off the
+          edge at phone width and cannot be searched. */}
+      <button
+        type="button"
+        class="phonefield__code"
+        disabled={disabled}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label={`${t('common.phone.country')}: ${chosenLabel}`}
+        onClick={() => {
+          setQuery('');
+          setOpen(true);
+        }}
+      >
         <span aria-hidden="true">{code}</span>
-        <select aria-label={t('common.phone.country')} value={country} disabled={disabled} onChange={(e) => chose(e.currentTarget.value)}>
-          {options.map((o) => (
-            <option key={o.code} value={o.code}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-      </span>
+        <Icon name="chevronDown" size={16} />
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} title={t('common.phone.country')}>
+        {/* The field stands in a sign-in's form: Enter in the search finds, and never sends the form under the sheet. */}
+        <div
+          class="choice__search"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.preventDefault();
+          }}
+        >
+          <SearchInput value={query} onInput={setQuery} placeholder={t('common.searchOptions')} label={t('common.phone.country')} />
+        </div>
+        {shown.length ? (
+          <div class="optpick__list" role="listbox" aria-label={t('common.phone.country')}>
+            {shown.map((o) => (
+              <button
+                key={o.code}
+                type="button"
+                role="option"
+                aria-selected={o.code === country}
+                class={`optpick__row${o.code === country ? ' optpick__row--on' : ''}`}
+                onClick={() => {
+                  chose(o.code);
+                  setOpen(false);
+                }}
+              >
+                <span class="opthelp__text">
+                  <span class="opthelp__label">{o.label}</span>
+                </span>
+                {o.code === country ? <Icon name="check" size={20} class="optpick__tick" /> : null}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p class="hint">{t('common.noMatches')}</p>
+        )}
+      </Sheet>
     </div>
   );
 }

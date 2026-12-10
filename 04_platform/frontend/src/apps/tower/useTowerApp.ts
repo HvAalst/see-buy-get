@@ -23,7 +23,7 @@ import { LIVE_READ_GAP_MS, openLive, throttleReads, type LiveState } from '../..
 import { readsAgainLive } from './live';
 import type { ConstraintView } from './logic';
 import type { EntityPricing, EntityRow } from './money';
-import type { ApprovalRow, BadgeDisputeRow, BadgeFoundRow, BadgeIdMissCounterRow, BadgeIdMissRow, BadgePhotoRow, BadgePhotoStep, BadgeReach, BadgeStoppedRow, ClaimDecision, ClaimRow, CounterFoundRow, CounterReach, DamageReportRow, DisposalRow, DriverApplication, FreightClaimRow, HubApplication, IdMissCounterStep, RiderIdRow, StalledRow } from './queues';
+import type { AddressChangeRow, ApprovalRow, BadgeDisputeRow, BadgeFoundRow, BadgeIdMissCounterRow, BadgeIdMissRow, BadgePhotoRow, BadgePhotoStep, BadgeReach, BadgeStoppedRow, ClaimDecision, ClaimRow, CounterFoundRow, CounterReach, DamageReportRow, DisposalRow, DriverApplication, FreightClaimRow, HubApplication, IdMissCounterStep, RiderIdRow, StalledRow } from './queues';
 import { LISTING_PAGE } from '../../shared/ui/Listing';
 import type { HoldRow } from './screens/HeldPayPanel';
 import { amount } from './queues';
@@ -150,6 +150,8 @@ export interface TowerState {
   driverApplications: DriverApplication[] | null;
   /** Hubs that signed themselves up, their papers waiting on us (the ISO 28000 check: "hubs are vetted"). Null while unread. */
   hubApplications: HubApplication[] | null;
+  /** 2026-12-10 (w6-hub round 3) — approved shops and hubs that changed their address, until one of us has looked. Null while unread. */
+  addressChanges: AddressChangeRow[] | null;
   /** Round 39 — light couriers whose photo of their ID waits for one of us to see it. Null while unread. */
   riderIds: RiderIdRow[] | null;
   /** 2026-12-05 — badge photos sent after the papers, waiting to be compared with the driver's ID. Null while unread. */
@@ -430,6 +432,8 @@ export interface TowerActions {
   decideDriver(did: string, approve: boolean, reason?: string, criminalRecordClear?: boolean, asked?: boolean): Promise<void>;
   /** A hub's papers: approve, or refuse with the reason the hub is shown. */
   decideHub(mdpId: string, approve: boolean, reason?: string): Promise<void>;
+  /** 2026-12-10 (w6-hub round 3) — an approved shop's or hub's changed address, looked at: it waits no more; who, in its staff history. */
+  addressSeen(kind: 'shop' | 'hub', id: string): Promise<void>;
   /** Round 39 — a light courier's ID photo: seen (their cap grows from now), or not, with the reason they are shown. */
   decideRiderId(did: string, seen: boolean, reason?: string): Promise<void>;
   /**
@@ -662,6 +666,7 @@ const INITIAL: TowerState = {
   stalled: null,
   driverApplications: null,
   hubApplications: null,
+  addressChanges: null,
   riderIds: null,
   badgePhotos: null,
   badgeDisputes: null,
@@ -1010,7 +1015,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
     if (!support && !vetting) return;
     const ask = <T,>(mine: boolean, read: () => Promise<T>): Promise<T> => (mine ? read() : Promise.resolve(NOT_ASKED as T));
     setState((s) => ({ ...s, loading: true }));
-    const [claims, freightClaims, heldPays, disposal, approvals, stalled, driverApplications, businesses, accountMoves, idDisputes, paperReports, fleets, damageReports, gs1Disputes, hubApplications, riderIds, badgePhotos] = await Promise.all([
+    const [claims, freightClaims, heldPays, disposal, approvals, stalled, driverApplications, businesses, accountMoves, idDisputes, paperReports, fleets, damageReports, gs1Disputes, hubApplications, riderIds, badgePhotos, addressChanges] = await Promise.all([
       ask(support, () => client.api.disputes()),
       ask(support, () => client.api.freightClaims()),
       // 2026-11-15 — the money waits on these: a held pay, a problem reported, the protocol to apply.
@@ -1041,6 +1046,8 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       ask(vetting, () => client.api.idPhotoQueue()),
       // 2026-12-05 — a new badge photo is shown at no counter until one of us has compared it with the driver's ID.
       ask(vetting, () => client.api.badgePhotoQueue()),
+      // 2026-12-10 (w6-hub round 3) — an approved shop or hub changed its address: it keeps working while one of us looks.
+      ask(vetting, () => client.api.addressChanges()),
     ]);
     setState((s) => ({
       ...s,
@@ -1054,6 +1061,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       stalled: stalled.error ? null : (narrow<{ items: StalledRow[] }>(stalled.data)?.items ?? []),
       driverApplications: driverApplications.error ? null : (narrow<DriverApplication[]>(driverApplications.data) ?? []),
       hubApplications: hubApplications.error ? null : (narrow<HubApplication[]>(hubApplications.data) ?? []),
+      addressChanges: addressChanges.error ? null : (narrow<{ items: AddressChangeRow[] }>(addressChanges.data)?.items ?? []),
       riderIds: riderIds.error ? null : (narrow<{ items: RiderIdRow[] }>(riderIds.data)?.items ?? []),
       badgePhotos: badgePhotos.error ? null : (narrow<{ items: BadgePhotoRow[] }>(badgePhotos.data)?.items ?? []),
       // 2026-12-05 — "This is not me": read in the same answer as the badge photos waiting.
@@ -1957,6 +1965,20 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
           return;
         }
         setState((s) => ({ ...s, busyId: null, queueError: null, done: t(approve ? 'tower.hubs.approved' : 'tower.hubs.refused') }));
+        await loadQueues(client);
+      },
+      /** 2026-12-10 (w6-hub round 3) — a changed address looked at: by this person's own sign-in; the place is not told, it never waited. */
+      addressSeen: async (kind: 'shop' | 'hub', id: string) => {
+        const client = clientRef.current;
+        if (!client) return;
+        setState((s) => ({ ...s, busyId: id, queueError: null }));
+        const by = stateRef.current.who?.name;
+        const { error } = kind === 'shop' ? await client.api.shopAddressSeen(id, by) : await client.api.hubAddressSeen(id, by);
+        if (error) {
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
+          return;
+        }
+        setState((s) => ({ ...s, busyId: null, queueError: null, done: t('tower.addressChanges.seenDone') }));
         await loadQueues(client);
       },
       rateRisk: async (subject: RiskSubject, id: string, threat: RiskThreat, level: RiskLevel, why?: string) => {

@@ -232,4 +232,5 @@ export const AM_REFUSALS_CONTROLLER: Record<keyof typeof EN_REFUSALS_CONTROLLER,
   'refuse.controller.aShopTakesItsOwnBagsIn': 'ቦርሳን በሱቁ ቆጣሪ የሚቀበሉት የሱቁ የራሱ ሰዎች ናቸው፣ በሱቅ መተግበሪያቸው በመቃኘት። የSeeBuyGet ሠራተኞች የመጣውን ያነባሉ፣ ለሱቁ ምንም አይቀበሉም',
   'refuse.controller.aCounterWorksItsOwnBags': 'ቦርሳዎችና መለያዎቻቸው የሚሠሩት ባሉበት ሱቅ ወይም ማዕከል ሰዎች ነው፦ አዲስ መለያ መመዝገብ፣ ቦርሳ መክፈት፣ መሙላት፣ ማሸግ፣ ለአሽከርካሪ መጫን ወይም ለአሽከርካሪዎች ማቅረብ፣ እያንዳንዱ ከራሳቸው መተግበሪያ። የSeeBuyGet ሠራተኞች ቦርሳዎቹን ያነባሉ፣ በስማቸው አንዱንም አይሠሩም',
   'refuse.controller.aHubDropsItsOwnPin': 'ማዕከል የራሱን ምልክት ራሱ ያስቀምጣል፣ እንደ ማዕከሉ ገብቶ። ሠራተኞች በስሙ ምንም አይለውጡም',
+  'refuse.controller.aHubTypesItsOwnAddress': 'ማዕከል የራሱን አድራሻ ራሱ ይጽፋል፣ እንደ ማዕከሉ ገብቶ። ሠራተኞች በስሙ ምንም አይለውጡም',
 };

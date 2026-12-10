@@ -19,6 +19,7 @@ import { ComingCard } from './ComingCard';
 import { CutOffHomeCard } from './CutOffHomeCard';
 import { AttentionHomeCard } from './AttentionScreen';
 import { runsTheFloor } from '../people';
+import { HubPinSheet } from './SettingsScreen';
 
 export interface HomeScreenProps {
   state: MdpState;
@@ -106,6 +107,25 @@ function HubPapers({ state, actions }: HomeScreenProps) {
   );
 }
 
+/** 2026-12-10 (w6-hub round 3) — a hub placed from its address, not yet approved: why it waits, and its pin in one tap. */
+export function PinHold({ state, actions }: Pick<HomeScreenProps, 'state' | 'actions'>) {
+  const t = useT();
+  const [pinOpen, setPinOpen] = useState(false);
+  return (
+    <>
+      <Note tone="info" icon="pin" title={t('mdp.pin.fromAddress')} />
+      {state.staff ? null : (
+        <>
+          <Button variant="outline" onClick={() => setPinOpen(true)}>
+            {t('mdp.pin.drop')}
+          </Button>
+          <HubPinSheet open={pinOpen} onClose={() => setPinOpen(false)} state={state} actions={actions} />
+        </>
+      )}
+    </>
+  );
+}
+
 /**
  * The floor at a glance: four tiles (the one that matters — TO SORT — first and alert
  * when non-zero), the loose inbound pile, the outbound destination bags with their fill
@@ -131,6 +151,9 @@ export function HomeScreen({ state, actions, sbg }: HomeScreenProps) {
       {state.staff || !sbg ? null : <PartnerOwedCard fetchOwed={() => sbg.request((raw) => raw.GET(PARTNER_OWED_PATH as never, {} as never) as never)} />}
 
       {hub && !open ? <HubPapers state={state} actions={actions} /> : null}
+      {/* 2026-12-10 (w6-hub round 3) — placed from its address: its approval waits for its own pin, said beside its papers, with
+          the pin one tap away for its owner (the sheet its settings open). Its people read why; the pin is the owner's. */}
+      {hub && !open && hub.locatedBy === 'address' ? <PinHold state={state} actions={actions} /> : null}
       {/* 2026-11-02 — its space, said before it is approved too: the owner can say it while its papers are with staff. */}
       {hub && !open ? <HubSpaceCard sbg={sbg ?? null} hub={hub} staff={Boolean(state.staff)} onSaved={() => void actions.refresh()} /> : null}
 

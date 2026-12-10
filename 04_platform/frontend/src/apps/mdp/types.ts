@@ -28,6 +28,8 @@ export interface MdpView {
    * address placed it, until it drops its own pin from its settings; its approval waits for that pin. Absent: its own pin.
    */
   locatedBy?: 'pin' | 'address';
+  /** 2026-12-10 (w6-hub round 3) — the address it typed: changed from its settings, placed again by the same search as at sign-up. */
+  address?: string;
   pricePerParcel: number;
   /** 2026-11-12 — what a whole bag passed on unopened pays it (its own fee, else its country's list figure). */
   passOnFee?: number;

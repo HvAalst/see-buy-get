@@ -104,7 +104,18 @@ export class HubCounterService {
     if (!hub.zones.length) throw refused('INVALID_STATE', said('refuse.hubCounter.servesNoAreaYet', { name: hub.name }));
     this.accounts.assertKindBeside(hub.did, 'pudo');
     const counter = this.agents.openHubCounter(
-      { mdpId, name: hub.name, country: this.mdps.countryOf(hub), zone: hub.zones[0], location: hub.location, ...(hub.address ? { address: hub.address } : {}), ...(hub.vetting?.papers ? { papers: hub.vetting.papers } : {}) },
+      {
+        mdpId,
+        name: hub.name,
+        country: this.mdps.countryOf(hub),
+        zone: hub.zones[0],
+        location: hub.location,
+        ...(hub.address ? { address: hub.address } : {}),
+        ...(hub.vetting?.papers ? { papers: hub.vetting.papers } : {}),
+        // 2026-12-10 (w6-hub round 3) — placed as its hub is placed: by its pin, or where its address placed it.
+        ...(hub.locatedBy ? { locatedBy: hub.locatedBy } : {}),
+        ...(hub.addressPlace ? { addressPlace: hub.addressPlace, addressFoundTo: hub.addressFoundTo } : {}),
+      },
       { shelf: { rows, cols }, openingHours: hours, pricePerParcel: input.pricePerParcel },
       by,
       now,

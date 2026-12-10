@@ -141,4 +141,5 @@ export const AM_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.hubArrivalDoor.theHubTakesItsOwnArrivals': 'የመደብርን የሚመጣ ጭነት በወለሉ ላይ የሚቀበሉት የማዕከሉ የራሱ ሰዎች ናቸው፤ ሠራተኞች የሚመጡትን ያነባሉ፣ ምንም አይለውጡም',
   'refuse.mdp.addressNotPlaced': 'ለ“{address}” በካርታው ላይ ምንም ቦታ አልተገኘም። መንገዱንና ከተማውን፣ ወይም በጣም ቅርብ የሆነውን ከተማ ይጻፉ፦ ማዕከሉ የራሱን ምልክት እስኪያስቀምጥ ድረስ እዚያ ይቆማል',
   'refuse.mdp.approveNeedsPin': 'ማዕከሉ ከመጽደቁ በፊት የራሱን ምልክት በካርታው ላይ ያስቀምጣል፦ አሽከርካሪዎች ወደ ትክክለኛው ቦታው ይላካሉ',
+  'refuse.addressChange.nothingWaits': 'ለዚህ ቦታ የሚታይ የተቀየረ አድራሻ የለም፦ አስቀድሞ ታይቷል',
 };

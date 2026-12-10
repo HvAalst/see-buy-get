@@ -111,6 +111,8 @@ export interface NoticeReads {
   documents?: { waitingForSecond(): Array<{ versionId: string; country?: string; writer: First }> };
   /** 2026-12-09 — the hubs staff stopped (w-stop 1): each with since when it has held a bag more than a day, where it has. */
   hubStops?: { hubStops(now: number): Array<{ mdpId: string; country: string; stoppedByStaff: { at: string; bagsWaiting?: number }; heldLongSince?: string; oldestHeldSince?: string }> };
+  /** 2026-12-10 (w6-hub round 3) — approved shops and hubs whose changed address staff have not looked at yet, each where it is. */
+  addressChanges?: { waiting(): Array<{ kind: 'shop' | 'hub'; id: string; country: string; at: string }> };
 }
 
 /** The sources, from what this server has. */
@@ -214,6 +216,12 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
   if (r.hubs) {
     const hubs = r.hubs;
     add({ key: 'hubs', route: 'GET sbg/hub-papers', group: 'joining', screen: 'approvals', read: () => hubs.papersQueue().map((m) => ({ id: `hub:${m.mdpId}`, country: m.country })) });
+  }
+  // 2026-12-10 (w6-hub round 3) — an approved shop or hub changed its address: it keeps working, and its country's staff who vet
+  // places look at it, hourly with the rest of Joining the network. A later change is its own moment, so it is told again.
+  if (r.addressChanges) {
+    const changes = r.addressChanges;
+    add({ key: 'address-changes', route: 'GET sbg/address-changes', at: 'items', group: 'joining', screen: 'approvals', read: () => changes.waiting().map((c) => ({ id: `address:${c.kind}:${c.id}:${c.at}`, country: c.country })) });
   }
 
   // 2026-12-09 — A HUB STAFF STOPPED THAT HAS HELD A BAG MORE THAN A DAY (w-stop 1): told to its country's staff who vet places — the

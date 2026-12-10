@@ -32,6 +32,7 @@ const EVERY: Required<NoticeReads> = {
   presence: { staffWaiting: none },
   hubStops: { hubStops: none },
   documents: { waitingForSecond: none },
+  addressChanges: { waiting: none },
 };
 
 describe('staff notice sources', () => {
@@ -190,6 +191,22 @@ describe('staff notice sources', () => {
     expect(rowsOf([{ mdpId: 'h1', country: 'KE', stoppedByStaff: { at: '2026-12-08T09:00:00Z', bagsWaiting: 0 }, heldLongSince: '2026-12-09T09:30:00Z' }])).toEqual([]);
     expect(rowsOf([{ mdpId: 'h1', country: 'KE', stoppedByStaff: { at: '2026-12-10T09:00:00Z', bagsWaiting: 1 }, heldLongSince: '2026-12-11T09:30:00Z' }])[0].id).not.toBe(one[0].id);
     expect(staffNoticeSources({}).map((s) => s.key)).not.toContain('hub-stops');
+  });
+
+  // 2026-12-10 (w6-hub round 3).
+  it('an approved shop or hub that changed its address: told hourly on Joining the network, to staff of its country, and again for a later change', () => {
+    const rowsOf = (at: string) => {
+      const source = staffNoticeSources({ addressChanges: { waiting: () => [{ kind: 'shop', id: 's1', country: 'KE', at }, { kind: 'hub', id: 'h1', country: 'NL', at }] } }).find((s) => s.key === 'address-changes')!;
+      expect([source.route, source.at, source.group, source.screen]).toEqual(['GET sbg/address-changes', 'items', 'joining', 'approvals']);
+      return source.read(0);
+    };
+    const one = rowsOf('2026-12-10T09:00:00Z');
+    expect(one).toEqual([
+      { id: 'address:shop:s1:2026-12-10T09:00:00Z', country: 'KE' },
+      { id: 'address:hub:h1:2026-12-10T09:00:00Z', country: 'NL' },
+    ]);
+    expect(rowsOf('2026-12-11T09:00:00Z')[0].id).not.toBe(one[0].id);
+    expect(staffNoticeSources({}).map((s) => s.key)).not.toContain('address-changes');
   });
 
   it('papers on the road, row for row as the console counts them: off the road, or something sent to look at — nothing else', () => {

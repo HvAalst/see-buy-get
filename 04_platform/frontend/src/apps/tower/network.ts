@@ -341,13 +341,16 @@ export interface HubStopRow {
 export interface SiteStaffStep {
   /** 2026-12-09 — `heldLong` (a hub's, w2-hub 2): the moment its stop first held a bag more than a day — the network's line, no name, no why.
    * `nameRefused`: staff refused its name (moderation): which name, and the name it has again. */
-  act: 'stopped' | 'workAgain' | 'heldLong' | 'nameRefused';
+  act: 'stopped' | 'workAgain' | 'heldLong' | 'nameRefused' | 'addressChanged' | 'addressSeen';
   at: string;
   by?: string;
   reason?: string;
   /** 2026-12-09 — a `heldLong` line's: how many bags waited because of the stop then. A count only. */
   bagsWaiting?: number;
   name?: string;
+  /** 2026-12-10 (w6-hub round 3) — `addressChanged` (the place's own word, no name) and `addressSeen` (by whom): the address now. */
+  address?: string;
+  /** A name refused: the name it went back to; an address changed: the address before. */
   previous?: string;
 }
 

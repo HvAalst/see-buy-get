@@ -141,4 +141,5 @@ export const BG_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.hubArrivalDoor.theHubTakesItsOwnArrivals': 'Собствените хора на хъба приемат пристигането на онлайн магазин на пода: служителите четат пристиганията и не променят нищо',
   'refuse.mdp.addressNotPlaced': 'Не е намерено място на картата за „{address}“. Напишете улицата и града или най-близкия град: хъбът стои там, докато не постави собствената си точка',
   'refuse.mdp.approveNeedsPin': 'Хъбът сам поставя точката си на картата, преди да бъде одобрен: шофьорите се насочват към точното му място',
+  'refuse.addressChange.nothingWaits': 'За това място няма променен адрес, който чака преглед: вече е прегледан',
 };

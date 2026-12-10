@@ -67,7 +67,7 @@ export function heldByStopMs(stop: SiteStop, waitingSince: string, now: number):
  * 2026-12-09 — or its name refused (moderation, former-names.ts): the name refused, and the one it went back to.
  */
 export class SiteStaffStep {
-  act: 'stopped' | 'workAgain' | 'heldLong' | 'nameRefused';
+  act: 'stopped' | 'workAgain' | 'heldLong' | 'nameRefused' | 'addressChanged' | 'addressSeen';
   at: string;
   by?: string;
   /** Why staff stopped it, let it work again, or refused its name; none on a `heldLong` line. */
@@ -76,7 +76,12 @@ export class SiteStaffStep {
   bagsWaiting?: number;
   /** A name refused: the name. */
   name?: string;
-  /** A name refused: the name it went back to. */
+  /**
+   * 2026-12-10 (w6-hub round 3) — an approved place's address changed (`addressChanged`, the place's own word: no name) and staff
+   * looked at it (`addressSeen`, by whom): the address it gives now. `previous` is the one it gave before.
+   */
+  address?: string;
+  /** A name refused: the name it went back to; an address changed: the address before. */
   previous?: string;
 }
 
@@ -164,4 +169,13 @@ export class SiteStopBook {
     const step = this.history(id).find((s) => s.act === 'stopped');
     return { ...stop, ...(step?.by ? { by: step.by } : {}) };
   }
+}
+
+/**
+ * 2026-12-10 (w6-hub round 3) — AN APPROVED PLACE CHANGED ITS ADDRESS: what waits for staff to look. Where one already waits, its
+ * `from` stays — the address staff last saw — and only the moment moves, so two changes in a row read as one change from there.
+ */
+export function addressChangedFrom(waiting: { from?: string; at: string } | undefined, before: string | undefined, now: number): { from?: string; at: string } {
+  const from = waiting ? waiting.from : before;
+  return { ...(from ? { from } : {}), at: new Date(now).toISOString() };
 }

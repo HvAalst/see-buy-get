@@ -915,7 +915,8 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Shops: each row gives the shop, its shelf, its kit and the documents attached. Read them. Press “Let them in”, type under “Trading licence valid until, as you read it” the last day written on the licence, and press “Let them in” again. A row that says “Placed from its address” cannot be let in yet: its button stays switched off, and the row says the shop drops its own pin first, in its Shop app. You can still refuse it.",
       "To refuse, press “Refuse”, say under “Why are you refusing this application?” what was wrong and what to send instead, and press “Refuse and tell them”. The shop is shown your words.",
       "Driver applications: new couriers, and drivers in no fleet asking to ride for themselves. Read the licence and papers. Where it is asked, tick “I have cleared the criminal-record check”; then let them in, or refuse with a reason.",
-      "Hub applications: hubs that signed themselves up and sent their papers. Let one in, or refuse it with a reason. Until it is approved, it sorts nothing and nothing is routed to it."
+      "Hub applications: hubs that signed themselves up and sent their papers. Let one in, or refuse it with a reason. Until it is approved, it sorts nothing and nothing is routed to it.",
+      "Addresses changed: approved shops and hubs that typed a new address. Each keeps working while it waits here. Read the address before and now, and the map with its own pin beside where the new address places it; where the two are far apart, call the place and ask which is right. Press “Looked at”: it goes off the list, and the place’s “History” says when, and by whom."
     ],
     notes: [
       "Riders’ ID photos, badge photos and fleets are on this screen too; their own help says how to decide them.",

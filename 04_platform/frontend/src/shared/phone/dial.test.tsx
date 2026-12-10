@@ -118,7 +118,10 @@ describe('the phone box', () => {
     const html = renderToString(<PhoneField id="enroll-phone" value="" onInput={() => undefined} />);
     expect(html).toContain('id="enroll-phone"');
     expect(html).toContain('+256');
-    expect((html.match(/<option /g) ?? []).length).toBe(dialCountries().length);
+    // The whole world is one tap away on the app's own sheet (apps/phone-code-sheet-taps.test.tsx opens it), never a browser list.
+    expect(html).toContain('aria-haspopup="dialog"');
+    expect(html).not.toContain('<select');
+    expect(dialCountries().length).toBeGreaterThan(150);
   });
 
   it('opens on a number it is given, in that number’s country, as it is typed at home', () => {

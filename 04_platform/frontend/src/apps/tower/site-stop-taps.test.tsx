@@ -172,6 +172,26 @@ describe('a shop or a hub stopped by one of us, on its row', () => {
     expect(rows[1].querySelectorAll('td:last-child .ctbl__sub')).toHaveLength(0);
   });
 
+  // 2026-12-10 (w6-hub round 3) — an approved place's changed address, and one of us looking at it, in its History.
+  it('History says an address changed, from what to what — the place’s own word, no name — and who looked at it', async () => {
+    history.mockResolvedValueOnce([
+      { act: 'addressSeen', at: '2026-12-10T12:00:00.000Z', by: 'Amina', address: 'Kenyatta Avenue 22, Nakuru' },
+      { act: 'addressChanged', at: '2026-12-10T09:00:00.000Z', address: 'Kenyatta Avenue 22, Nakuru', previous: 'Moi Avenue, Nairobi' },
+      { act: 'addressChanged', at: AT, address: 'Moi Avenue, Nairobi' },
+    ]);
+    await show('shop');
+    await tap(button('tower.fleets.history'));
+    await settle();
+    const rows = [...host.querySelectorAll('tbody tr')];
+    expect(rows).toHaveLength(3);
+    expect(rows[0].textContent).toContain(t('tower.addressChanges.historyStep.seen', { address: 'Kenyatta Avenue 22, Nakuru' }));
+    expect(rows[0].textContent).toContain(t('tower.badgePhotos.historyBy', { by: 'Amina' }));
+    expect(rows[1].textContent).toContain(t('tower.addressChanges.historyStep.changed', { address: 'Kenyatta Avenue 22, Nakuru', previous: 'Moi Avenue, Nairobi' }));
+    expect(rows[2].textContent).toContain(t('tower.addressChanges.historyStep.changedFirst', { address: 'Moi Avenue, Nairobi' }));
+    // The place changed it: nobody of ours is named on that line.
+    expect(rows[1].querySelectorAll('td:last-child .ctbl__sub')).toHaveLength(0);
+  });
+
   // 2026-12-09 — w-stop 1: how many bags wait because of a hub's stop, a count only, on its card and at the head of its History.
   it('a stopped hub says how many bags wait because of the stop — none said as none — on its card and in its History; a shop never', async () => {
     await show('hub', { reason: 'The floor flooded', at: AT, by: 'Juma Mwangi', bagsWaiting: 3 });

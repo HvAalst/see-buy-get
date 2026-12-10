@@ -157,7 +157,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   // Reading B (2026-10-26): a store's parcels handed in at a hub, in bulk — the hub's side and the store's.
   { id: 'hub-bulk', apps: ['mdp', 'vendor'], group: 'daily', steps: 7, notes: ['note', 'why'] },
   // A hub's own cards on its home screen: when it is open and how to reach it; what it moves bags on, and how they come back.
-  { id: 'hub-hours', apps: ['mdp'], group: 'start', steps: 3, notes: ['note', 'note'] },
+  { id: 'hub-hours', apps: ['mdp'], group: 'start', steps: 3, notes: ['note', 'note', 'note'] },
   { id: 'hub-carriers', apps: ['mdp'], group: 'daily', steps: 4, notes: ['note'] },
   // 2026-12-09: the bays on a hub's floor, named so the sort answer can say where a bag stands.
   { id: 'hub-bays', apps: ['mdp'], group: 'start', steps: 3, notes: ['note'] },
@@ -294,7 +294,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'close-the-shop-for-now', apps: ['agent'], group: 'daily', steps: 3, notes: ['note'] },
   { id: 'wallet-and-earnings', apps: ['agent'], group: 'daily', steps: 5, notes: ['note', 'note'] },
   { id: 'your-price', apps: ['agent'], group: 'daily', steps: 3, notes: ['careful', 'note'] },
-  { id: 'shop-place-hours-photo', apps: ['agent'], group: 'start', steps: 4, notes: ['note', 'note', 'note', 'note'] },
+  { id: 'shop-place-hours-photo', apps: ['agent'], group: 'start', steps: 4, notes: ['note', 'note', 'note', 'note', 'note'] },
   { id: 'site-tools', apps: ['agent', 'mdp'], group: 'start', steps: 6, notes: ['note', 'careful'] },
   { id: 'trading-licence-renewal', apps: ['agent'], group: 'account', steps: 4, notes: ['careful', 'note'] },
   { id: 'shop-records', apps: ['agent'], group: 'daily', steps: 5 },

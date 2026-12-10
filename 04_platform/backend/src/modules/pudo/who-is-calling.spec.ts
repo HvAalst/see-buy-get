@@ -89,7 +89,7 @@ describe('who the door lets in', () => {
   });
 
   /** The hub's own: its bags and its name — 2026-12-09 (S9) staff pass the role check and are refused by name inside (pudo.controller.ts). */
-  it.each(['POST sbg/mdps/:id/totes', 'POST sbg/mdps/:id/name', 'POST sbg/mdps/:id/location'])('%s is for a hub', (route) => {
+  it.each(['POST sbg/mdps/:id/totes', 'POST sbg/mdps/:id/name', 'POST sbg/mdps/:id/location', 'POST sbg/mdps/:id/address'])('%s is for a hub', (route) => {
     expect(door(route)).toMatchObject({ open: false, roles: ['mdp', 'operator'] });
   });
 
@@ -195,7 +195,7 @@ describe('who the door lets in', () => {
   });
 
   /** 2026-12-09 — a shop or a hub stopped by staff, let work again, and who did it: staff alone (the owner's S3). */
-  it.each(['POST sbg/agents/:did/stop', 'POST sbg/agents/:did/work-again', 'GET sbg/agents/:did/staff-history', 'POST sbg/mdps/:id/stop', 'POST sbg/mdps/:id/work-again', 'GET sbg/mdps/:id/staff-history', 'GET sbg/hub-stops', 'POST sbg/agents/:did/name/refuse', 'POST sbg/mdps/:id/name/refuse'])('%s is for network staff alone — those who vet places', (route) => {
+  it.each(['POST sbg/agents/:did/stop', 'POST sbg/agents/:did/work-again', 'GET sbg/agents/:did/staff-history', 'POST sbg/mdps/:id/stop', 'POST sbg/mdps/:id/work-again', 'GET sbg/mdps/:id/staff-history', 'GET sbg/hub-stops', 'POST sbg/agents/:did/name/refuse', 'POST sbg/mdps/:id/name/refuse', 'GET sbg/address-changes', 'POST sbg/agents/:did/address-seen', 'POST sbg/mdps/:id/address-seen'])('%s is for network staff alone — those who vet places', (route) => {
     expect(door(route)).toMatchObject({ open: false, roles: ['operator'] });
     expect(STAFF_AREAS[route]).toBe('vetting');
   });

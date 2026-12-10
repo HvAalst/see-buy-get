@@ -5,7 +5,8 @@ import { act } from 'preact/test-utils';
 import { t } from '../shared/i18n';
 import { tap, withText } from '../shared/taps';
 import { AddressSheet } from './agent/screens/HomeScreen';
-import { HubPinSheet } from './mdp/screens/SettingsScreen';
+import { HubAddressSheet, HubPinSheet } from './mdp/screens/SettingsScreen';
+import { PinHold } from './mdp/screens/HomeScreen';
 
 /*
  * 2026-12-09 (w6-hub round 2) — A PLACE'S ADDRESS AND ITS OWN PIN, from its own app.
@@ -93,5 +94,86 @@ describe('the hub drops its own pin', () => {
     await act(async () => render(<HubPinSheet open onClose={() => undefined} state={state} actions={{ setHubLocation: vi.fn(async () => true) }} />, host));
     expect(host.ownerDocument.body.textContent).toContain(t('mdp.pin.body'));
     expect(host.ownerDocument.body.textContent).not.toContain(t('mdp.pin.bodyFromAddress'));
+  });
+
+  // 2026-12-10 (w6-hub round 3) — on its home screen, beside its papers: why approval waits, and the pin in one tap.
+  it('placed from its address and not yet approved, its home says approval waits for its pin, and one tap opens the pin', async () => {
+    const state = { hub: { mdpId: 'mdp_1', name: 'Ghala', locatedBy: 'address', location: { lat: -1.2833, lng: 36.8233 } }, busy: null, staff: null } as never;
+    await act(async () => render(<PinHold state={state} actions={{ setHubLocation: vi.fn(async () => true) } as never} />, host));
+    expect(host.ownerDocument.body.textContent).toContain(t('mdp.pin.fromAddress'));
+    expect(host.ownerDocument.body.textContent).not.toContain(t('mdp.pin.bodyFromAddress'));
+    await tap(withText(host, 'button', t('mdp.pin.drop')));
+    expect(host.ownerDocument.body.textContent).toContain(t('mdp.pin.bodyFromAddress'));
+  });
+
+  it('one of the hub’s people reads why, and has no pin to drop: the pin is the owner’s', async () => {
+    const state = { hub: { mdpId: 'mdp_1', name: 'Ghala', locatedBy: 'address', location: { lat: -1.2833, lng: 36.8233 } }, busy: null, staff: { name: 'Juma', role: 'clerk' } } as never;
+    await act(async () => render(<PinHold state={state} actions={{ setHubLocation: vi.fn(async () => true) } as never} />, host));
+    expect(host.ownerDocument.body.textContent).toContain(t('mdp.pin.fromAddress'));
+    expect(withText(host, 'button', t('mdp.pin.drop'))).toBeUndefined();
+  });
+});
+
+/*
+ * 2026-12-10 (w6-hub round 3) — THE HUB CHANGES ITS ADDRESS, as a shop does: the same search, the same refusal said where it was typed.
+ * An approved place is told it keeps working while SeeBuyGet staff look at the new address.
+ */
+describe('the hub changes its address', () => {
+  let host: HTMLElement;
+  beforeEach(() => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+  });
+  afterEach(async () => {
+    await act(async () => render(null, host));
+    host.remove();
+  });
+
+  const field = () => host.ownerDocument.querySelector('#hub-address') as HTMLInputElement;
+  const save = () => withText(host.ownerDocument.body, 'button', t('mdp.address.save')) as HTMLButtonElement;
+  const type = async (value: string) =>
+    act(async () => {
+      field().value = value;
+      field().dispatchEvent(new Event('input', { bubbles: true }));
+    });
+
+  it('starts from the address it has, offers nothing until it is changed, saves it tidied, and an approved hub is told it keeps working', async () => {
+    const setHubAddress = vi.fn(async () => true);
+    const onClose = vi.fn();
+    const state = { hub: { mdpId: 'mdp_1', name: 'Ghala', address: 'Moi Avenue, Nairobi', locatedBy: 'pin', vetting: { state: 'approved' } }, busy: null, error: null, staff: null } as never;
+    await act(async () => render(<HubAddressSheet open onClose={onClose} state={state} actions={{ setHubAddress }} />, host));
+    expect(field().value).toBe('Moi Avenue, Nairobi');
+    expect(save().disabled).toBe(true);
+    const body = host.ownerDocument.body.textContent ?? '';
+    expect(body).toContain(t('mdp.address.hintPinned'));
+    expect(body).toContain(t('mdp.address.looked'));
+    await type(' Kenyatta Avenue 22, Nakuru  ');
+    await tap(save());
+    expect(setHubAddress).toHaveBeenCalledWith('Kenyatta Avenue 22, Nakuru');
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('refused, says why where it was typed and stays open; a hub still joining is not told of staff looking', async () => {
+    const setHubAddress = vi.fn(async () => false);
+    const onClose = vi.fn();
+    const error = { code: 'NOT_FOUND', status: 404, detail: 'No place on the map was found for “Behind the blue kiosk”.', params: { field: 'address' } };
+    const state = { hub: { mdpId: 'mdp_1', name: 'Ghala', address: 'Moi Avenue, Nairobi', locatedBy: 'address', vetting: { state: 'pending' } }, busy: null, error, staff: null } as never;
+    await act(async () => render(<HubAddressSheet open onClose={onClose} state={state} actions={{ setHubAddress }} />, host));
+    expect(host.ownerDocument.body.textContent).toContain(t('mdp.address.hintFromAddress'));
+    expect(host.ownerDocument.body.textContent).not.toContain(t('mdp.address.looked'));
+    await type('Behind the blue kiosk');
+    await tap(save());
+    expect(onClose).not.toHaveBeenCalled();
+    expect(host.ownerDocument.body.textContent).toContain('No place on the map was found');
+  });
+
+  it('an approved shop is told the same on its own sheet; one still joining is not', async () => {
+    const approved = { agent: { did: 'did:shop:1', physicalAddress: 'Moi Avenue, Nairobi', locatedBy: 'pin', status: 'ACTIVE' }, busy: null, error: null } as never;
+    await act(async () => render(<AddressSheet open onClose={() => undefined} state={approved} actions={{ setShopAddress: vi.fn(async () => true) }} />, host));
+    expect(host.ownerDocument.body.textContent).toContain(t('agent.address.looked'));
+    await act(async () => render(null, host));
+    const joining = { agent: { did: 'did:shop:1', physicalAddress: 'Moi Avenue, Nairobi', locatedBy: 'pin', status: 'KYC_PENDING' }, busy: null, error: null } as never;
+    await act(async () => render(<AddressSheet open onClose={() => undefined} state={joining} actions={{ setShopAddress: vi.fn(async () => true) }} />, host));
+    expect(host.ownerDocument.body.textContent).not.toContain(t('agent.address.looked'));
   });
 });

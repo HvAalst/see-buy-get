@@ -141,4 +141,5 @@ export const SW_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.hubArrivalDoor.theHubTakesItsOwnArrivals': 'Watu wa kituo wenyewe ndio hupokea mzigo wa duka la mtandaoni sakafuni: wafanyakazi husoma mizigo inayofika na hawabadilishi chochote',
   'refuse.mdp.addressNotPlaced': 'Hakuna mahali kwenye ramani palipopatikana kwa “{address}”. Andika mtaa na mji, au mji ulio karibu zaidi: kituo kitakaa hapo hadi kiweke pini yake chenyewe',
   'refuse.mdp.approveNeedsPin': 'Kituo huweka pini yake chenyewe kwenye ramani kabla ya kuidhinishwa: madereva huelekezwa mahali pake hasa',
+  'refuse.addressChange.nothingWaits': 'Hakuna anwani iliyobadilishwa inayosubiri kuangaliwa kwa mahali hapa: imeshaangaliwa',
 };

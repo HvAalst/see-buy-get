@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, Note, PlaceMap, Sheet } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Note, PlaceMap, Sheet } from '../../../shared/ui';
 import type { GeoPoint } from '../../../shared/geo';
 import { useT } from '../../../shared/i18n';
 import { PlaceView } from '../../../shared/ui/PlaceView';
@@ -58,6 +58,8 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, 
   }, [nameAsk]);
   // 2026-12-09 (w6-hub round 2) — its own pin: dropped or moved here; the notice sent with its papers from its address opens it.
   const [pinOpen, setPinOpen] = useState(false);
+  // 2026-12-10 (w6-hub round 3) — its typed address, changed here: placed again by the same search as at sign-up.
+  const [addressOpen, setAddressOpen] = useState(false);
   useEffect(() => {
     if (pinAsk == null) return;
     if (!state.staff) setPinOpen(true);
@@ -122,10 +124,17 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, 
           {hub.gln ? <p class="hubzone"><Abbreviated text={t('mdp.home.gln', { gln: hub.gln })} /></p> : null}
           {/* 2026-12-09 (w6-hub round 2) — placed from its address at sign-up: said, with its own pin one tap away (the owner's). */}
           {hub.locatedBy === 'address' ? <Note tone="info" icon="pin" title={t('mdp.pin.fromAddress')} /> : null}
+          {/* 2026-12-10 (w6-hub round 3) — the address it typed, changed here by its owner and placed again as at sign-up. */}
+          {hub.address ? <p class="card__note">{t('mdp.address.now', { address: hub.address })}</p> : null}
           {state.staff ? null : (
-            <Button variant="link" full={false} onClick={() => setPinOpen(true)}>
-              {t(hub.locatedBy === 'address' ? 'mdp.pin.drop' : 'mdp.pin.move')}
-            </Button>
+            <div class="btnrow">
+              <Button variant="link" full={false} onClick={() => setPinOpen(true)}>
+                {t(hub.locatedBy === 'address' ? 'mdp.pin.drop' : 'mdp.pin.move')}
+              </Button>
+              <Button variant="link" full={false} onClick={() => setAddressOpen(true)}>
+                {t('mdp.address.open')}
+              </Button>
+            </div>
           )}
         </Card>
       ) : null}
@@ -181,6 +190,7 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, 
 
       <PriceSheet open={priceOpen} onClose={() => setPriceOpen(false)} state={state} actions={actions} />
       {state.staff ? null : <HubPinSheet open={pinOpen} onClose={() => setPinOpen(false)} state={state} actions={actions} />}
+      {state.staff ? null : <HubAddressSheet open={addressOpen} onClose={() => setAddressOpen(false)} state={state} actions={actions} />}
       {state.staff ? null : (
         <SiteNameSheet
           open={nameOpen}
@@ -233,6 +243,52 @@ export function HubPinSheet({ open, onClose, state, actions }: { open: boolean; 
           }}
         >
           {t('mdp.pin.save')}
+        </Button>
+      </div>
+      <Button variant="link" onClick={onClose}>{t('mdp.wallScreens.done')}</Button>
+    </Sheet>
+  );
+}
+
+/**
+ * 2026-12-10 (w6-hub round 3) — THE HUB'S ADDRESS, changed (as a shop changes its own): placed again by the same address search as at
+ * sign-up. An address no search finds is refused, and the sheet stays open with the server's sentence, to type it fuller. A hub with
+ * its own pin keeps it; one still placed from its address moves. An approved hub keeps working while SeeBuyGet staff look at it.
+ */
+export function HubAddressSheet({ open, onClose, state, actions }: { open: boolean; onClose: () => void; state: MdpState; actions: Pick<MdpActions, 'setHubAddress'> }) {
+  const t = useT();
+  const hub = state.hub;
+  const [draft, setDraft] = useState('');
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (open) {
+      setDraft(hub?.address ?? '');
+      setFailed(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  const typed = draft.trim();
+  return (
+    <Sheet open={open} onClose={onClose} title={t('mdp.address.title')}>
+      <div class="field">
+        <label class="field__label" for="hub-address">{t('mdp.address.label')}</label>
+        <input id="hub-address" class="input" value={draft} onInput={(e) => setDraft(e.currentTarget.value)} autocomplete="street-address" />
+      </div>
+      <p class="hint">{t(hub?.locatedBy === 'address' ? 'mdp.address.hintFromAddress' : 'mdp.address.hintPinned')}</p>
+      {hub?.vetting?.state === 'approved' ? <p class="hint">{t('mdp.address.looked')}</p> : null}
+      {/* The server's own sentence: it names the address no map found and what to type instead (street and town, or the nearest town). */}
+      {failed && state.error ? <ErrorNote error={state.error} asSaid /> : null}
+      <div class="scr__cta">
+        <Button
+          chevron={false}
+          disabled={!typed || typed === (hub?.address ?? '')}
+          busy={state.busy === 'address'}
+          onClick={async () => {
+            if (await actions.setHubAddress(typed)) onClose();
+            else setFailed(true);
+          }}
+        >
+          {t('mdp.address.save')}
         </Button>
       </div>
       <Button variant="link" onClick={onClose}>{t('mdp.wallScreens.done')}</Button>

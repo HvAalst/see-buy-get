@@ -262,6 +262,7 @@ export const words: Record<string, string> = {
   "agent.address.hintPinned": "Je pin blijft waar je hem neerzette. Het nieuwe adres wordt opnieuw op de kaart gezocht, en medewerkers van SeeBuyGet zien hoe ver je pin ervan af staat.",
   "agent.address.hintFromAddress": "Je winkel staat waar zijn adres hem plaatst tot je zijn eigen pin zet. Een adres dat de kaart niet vindt, wordt geweigerd: typ de straat en de plaats.",
   "agent.address.save": "Adres bewaren",
+  "agent.address.looked": "Je winkel blijft werken. Medewerkers van SeeBuyGet bekijken een gewijzigd adres, zoals ze het eerste bekeken.",
   "agent.name.title": "De naam van je winkel",
   "agent.name.label": "De naam op je uithangbord",
   "agent.name.hint": "Klanten die de oude naam kenden, vinden je winkel daar nog 90 dagen mee, met “voorheen …” naast de nieuwe naam.",

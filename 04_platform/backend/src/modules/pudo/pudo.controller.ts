@@ -22,7 +22,7 @@ import { driverShown, sideOf } from './driver-shown';
 import { carrierRefusalsShown, fleetShown, vehicleShown } from './fleet-shown';
 import { hubDownShown, hubShown, shopShown } from './site-shown';
 import { floorHandOf, transferShown } from './hub-floor-shown';
-import type { Agent, KycQueueRow, Mdp } from './pudo.types';
+import type { AddressChangeRow, Agent, KycQueueRow, Mdp } from './pudo.types';
 import { NearSetting } from './fleet.types';
 import { rowMatches } from './list-page.interceptor';
 import { formerlyOf, renameStanding, shopNameMatches } from './former-names';
@@ -221,7 +221,7 @@ import { AcceptParcelDto, BookFreightDto, OpenConsignmentDto, ConsignmentDeposit
   CompanyDeclarationDto,
   CompanyDocumentDto,
   DocumentDecisionDto,
-  StoreAccountDto, BorderRuleDto, BagBaysDto, CollectionPointDto, OpenDockBagDto, DockAnotherWayDto, ShopChoiceAskDto, DeclineOfferDto, SuggestVehicleDto, CarrierPlaceDto, ReservationAnswerDto, SendDriverCoverDto, RecordDriverCoverDto, DeclareAreaDto, DeclareLegDto, DeclineReturnDto, DerivedLegDto, NudgeMinEarnDto, PayoutFailureDto, PayoutSettleDto, PayoutStaffDto, SnoozeDto, SuggestNearbyDto, TakeOnAheadDto, DisputeDto, DriverDto, DriverKycDecisionDto, DriverKycDto, IdPhotoDto, IdPhotoDecisionDto, BadgePhotoDto, BadgePhotoDecisionDto, BadgePhotoReasonDto, FleetStopDto, FleetWorkAgainDto, DriveAgainDto, RenewedIdDto, DriverPayoutDto, DropBagDto, EntityAdminDto, EntityAdminLoginDto, StaffLoginDto, TwoStepCodeDto, StaffProposalDeclineDto, StaffWelcomeCheckDto, StaffWelcomeDto, EntityAdminPasswordDto, EntityFeeDto, EntityInsuranceDto, CarrierPapersDto, SealRulesDto, RunPayDto, VehicleLoadSpaceDto, VehicleEquipmentDto, SiteToolsDto, HubPriceDto, HubBayDto, HubFeeCeilingDto, HubBagUnitsMaxDto, HubFeeDecisionDto, CustodyCapsDto, ImportZoneAreasDto, ZoneGroupsDto, ZoneChangeDto, CatchmentAssignDto, ZoneMergeDto, ZoneMoveDto, ZonePublishDto, PriceCardSettingsDto, PricingModeDto, PriceCardStartDto, PriceCardTermsDto, PriceCardRefDto, PriceCardApproveDto, StaffProposalDto, StaffRolesDto, StaffCountriesDto, CarrierPapersRecordDto, SendCarrierPaperDto, RefuseCarrierPaperDto, CancelBookingDto, SwapVehicleDto, BookDepartureDto, AddOwnLoadDto, DeliverDepartureDto, SecureDepartureDto, OpenBookingClaimDto, AnswerBookingClaimDto, DeclareDepartureDto, DepartureStatusDto, AssignDepartureDriverDto, WaitingStopDto, WaiveWaitingDto, EntityAmountsDto, EntityRatesDto, EntityTaxDto, EntityTopUpFeeDto, InterestDto, OpenBagDto, SealBagDto, FillToteDto, HandoverDto, HandoverManifestDto, ReadBadgeDto, CheckBadgeIdDto, InboundOrderDto, IntakeDto, CancelParcelDto, ForgotDto, KycDecisionDto, LoadBagDto, LocateDto, LoginDto, ConfirmLinkDto, TakeHandOverDto, TakeCarryDto, PairChallengeDto, ManagerKycDecisionDto, ManagerKycDto, ManagerLoginDto, ManagerSessionDto, ManagerChoicesDto, DriverSessionDto, FleetOfferDto, FleetOfferView, DriverOfferView, RemoveDriverDto, RideAloneDto, OwnVehicleDto, VehiclePlateDto, PlateCorrectedView, VehicleStickerView, BagStickerView, FleetMoveView, FleetLeaveView, ChangePasswordDto, RotateSecretDto, PhoneRequestDto, PhoneVerifyDto, ReceiveBagDto, ResetDto, SignupDto, PickupDto, PlanJourneyDto, RateDto, RateDriverDto, ReissueReleaseDto, RegisterAgentDto, RegisterDriverDto, RegisterFleetManagerDto, RegisterFreightDto, RegisterMdpDto, RegisterVehicleDto, RegisterVendorDto, ResolveDisputeDto, SetHoursDto, SetLocationDto, SetPriceDto, SetFxRateDto, IssueApiKeyDto, ShelfDto, ShopfrontDto, RenameShopDto, RenameHubDto, SiteAddressDto, ShelveDto, SortParcelDto, StartSessionDto, EndSessionDto, SubmitKycDto, SuggestRouteDto, SurgeRuleDto, TopUpDto, UpdateVendorDto, VendorLoginDto, VehicleDocsDto, VoidDto, FreightActionDto, CancelFreightDto, LoadArrivedDto, LoadReceiverEmailDto, FreightDeliveryFailedDto, DecideRefusalDto, AnswerNotPaidDto, OpenFreightClaimDto, FreightBoardQueryDto, MarketQueryDto, MarketSeriesQueryDto, LaneCarriersQueryDto, DeclareSiteDto, SiteGlnDto, OurGs1StatusView, BagTagView, BagTagsView, SiteLoadingDto, SitesQueryDto, ProposeFreightDto, WithdrawProposalDto, RecordTempDto, VendorOrdersQueryDto, VendorLedgerQueryDto, AgentParcelsQueryDto, AgentLedgerQueryDto, DriverJobsQueryDto, FleetEarningsQueryDto, WriteOffParcelDto, ReportConstraintDto, RefuteConstraintDto, ConfirmConstraintDto, ClearConstraintDto, ConstraintsNearQueryDto, ConstraintsRouteQueryDto, RenewLicenceDto, SendLicenceRenewalDto, RefuseLicenceRenewalDto, ShopLicenceRenewalDto, ShopLicenceRecordDto, FleetDispatchQueryDto, FleetAssignDto, RateFreightDto, FreightInstructionsDto, HandBackDto, NoteArchiveQueryDto, VerifyNoteDto, ConnectDestinationDto, AccountDeviceDto, AccountDevicePhoneDto, AccountDeviceAgainDto, TruecallerStartDto, StoreReplyDto, TakeRoadLoadDto, FiscalCodesDto, TelematicsProviderDto, ListQueryDto, VehicleOutOfServiceDto, VehicleBackInServiceDto, FleetCodeRotateDto } from './pudo.dto';
+  StoreAccountDto, BorderRuleDto, BagBaysDto, CollectionPointDto, OpenDockBagDto, DockAnotherWayDto, ShopChoiceAskDto, DeclineOfferDto, SuggestVehicleDto, CarrierPlaceDto, ReservationAnswerDto, SendDriverCoverDto, RecordDriverCoverDto, DeclareAreaDto, DeclareLegDto, DeclineReturnDto, DerivedLegDto, NudgeMinEarnDto, PayoutFailureDto, PayoutSettleDto, PayoutStaffDto, SnoozeDto, SuggestNearbyDto, TakeOnAheadDto, DisputeDto, DriverDto, DriverKycDecisionDto, DriverKycDto, IdPhotoDto, IdPhotoDecisionDto, BadgePhotoDto, BadgePhotoDecisionDto, BadgePhotoReasonDto, FleetStopDto, FleetWorkAgainDto, DriveAgainDto, RenewedIdDto, DriverPayoutDto, DropBagDto, EntityAdminDto, EntityAdminLoginDto, StaffLoginDto, TwoStepCodeDto, StaffProposalDeclineDto, StaffWelcomeCheckDto, StaffWelcomeDto, EntityAdminPasswordDto, EntityFeeDto, EntityInsuranceDto, CarrierPapersDto, SealRulesDto, RunPayDto, VehicleLoadSpaceDto, VehicleEquipmentDto, SiteToolsDto, HubPriceDto, HubBayDto, HubFeeCeilingDto, HubBagUnitsMaxDto, HubFeeDecisionDto, CustodyCapsDto, ImportZoneAreasDto, ZoneGroupsDto, ZoneChangeDto, CatchmentAssignDto, ZoneMergeDto, ZoneMoveDto, ZonePublishDto, PriceCardSettingsDto, PricingModeDto, PriceCardStartDto, PriceCardTermsDto, PriceCardRefDto, PriceCardApproveDto, StaffProposalDto, StaffRolesDto, StaffCountriesDto, CarrierPapersRecordDto, SendCarrierPaperDto, RefuseCarrierPaperDto, CancelBookingDto, SwapVehicleDto, BookDepartureDto, AddOwnLoadDto, DeliverDepartureDto, SecureDepartureDto, OpenBookingClaimDto, AnswerBookingClaimDto, DeclareDepartureDto, DepartureStatusDto, AssignDepartureDriverDto, WaitingStopDto, WaiveWaitingDto, EntityAmountsDto, EntityRatesDto, EntityTaxDto, EntityTopUpFeeDto, InterestDto, OpenBagDto, SealBagDto, FillToteDto, HandoverDto, HandoverManifestDto, ReadBadgeDto, CheckBadgeIdDto, InboundOrderDto, IntakeDto, CancelParcelDto, ForgotDto, KycDecisionDto, LoadBagDto, LocateDto, LoginDto, ConfirmLinkDto, TakeHandOverDto, TakeCarryDto, PairChallengeDto, ManagerKycDecisionDto, ManagerKycDto, ManagerLoginDto, ManagerSessionDto, ManagerChoicesDto, DriverSessionDto, FleetOfferDto, FleetOfferView, DriverOfferView, RemoveDriverDto, RideAloneDto, OwnVehicleDto, VehiclePlateDto, PlateCorrectedView, VehicleStickerView, BagStickerView, FleetMoveView, FleetLeaveView, ChangePasswordDto, RotateSecretDto, PhoneRequestDto, PhoneVerifyDto, ReceiveBagDto, ResetDto, SignupDto, PickupDto, PlanJourneyDto, RateDto, RateDriverDto, ReissueReleaseDto, RegisterAgentDto, RegisterDriverDto, RegisterFleetManagerDto, RegisterFreightDto, RegisterMdpDto, RegisterVehicleDto, RegisterVendorDto, ResolveDisputeDto, SetHoursDto, SetLocationDto, SetPriceDto, SetFxRateDto, IssueApiKeyDto, ShelfDto, ShopfrontDto, RenameShopDto, RenameHubDto, SiteAddressDto, AddressSeenDto,ShelveDto, SortParcelDto, StartSessionDto, EndSessionDto, SubmitKycDto, SuggestRouteDto, SurgeRuleDto, TopUpDto, UpdateVendorDto, VendorLoginDto, VehicleDocsDto, VoidDto, FreightActionDto, CancelFreightDto, LoadArrivedDto, LoadReceiverEmailDto, FreightDeliveryFailedDto, DecideRefusalDto, AnswerNotPaidDto, OpenFreightClaimDto, FreightBoardQueryDto, MarketQueryDto, MarketSeriesQueryDto, LaneCarriersQueryDto, DeclareSiteDto, SiteGlnDto, OurGs1StatusView, BagTagView, BagTagsView, SiteLoadingDto, SitesQueryDto, ProposeFreightDto, WithdrawProposalDto, RecordTempDto, VendorOrdersQueryDto, VendorLedgerQueryDto, AgentParcelsQueryDto, AgentLedgerQueryDto, DriverJobsQueryDto, FleetEarningsQueryDto, WriteOffParcelDto, ReportConstraintDto, RefuteConstraintDto, ConfirmConstraintDto, ClearConstraintDto, ConstraintsNearQueryDto, ConstraintsRouteQueryDto, RenewLicenceDto, SendLicenceRenewalDto, RefuseLicenceRenewalDto, ShopLicenceRenewalDto, ShopLicenceRecordDto, FleetDispatchQueryDto, FleetAssignDto, RateFreightDto, FreightInstructionsDto, HandBackDto, NoteArchiveQueryDto, VerifyNoteDto, ConnectDestinationDto, AccountDeviceDto, AccountDevicePhoneDto, AccountDeviceAgainDto, TruecallerStartDto, StoreReplyDto, TakeRoadLoadDto, FiscalCodesDto, TelematicsProviderDto, ListQueryDto, VehicleOutOfServiceDto, VehicleBackInServiceDto, FleetCodeRotateDto } from './pudo.dto';
 import { UnclaimedService } from './unclaimed.service';
 import { MerchantRatingService } from './merchant-rating.service';
 import { classifySize, measuredFactor, NETWORK_CURRENCY, NETWORK_JURISDICTION, SIZE_WEIGHT_KG } from './pudo.config';
@@ -5920,6 +5920,79 @@ export class SbgController {
     const hub = this.mdps.setLocation(id, { lat: dto.lat, lng: dto.lng });
     if (hub.counter?.agentDid) this.agents.setLocation(hub.counter.agentDid, { lat: dto.lat, lng: dto.lng });
     return this.hubFor(hub, actor);
+  }
+
+  /**
+   * 2026-12-10 (w6-hub round 3) — THE HUB CHANGES ITS ADDRESS (a second path carries the first one's protections: as a shop changes
+   * its own). Placed again by the same search as at sign-up, kept to the hub's country; an address no search finds is refused
+   * NOT_FOUND before anything is written (MdpService.setAddress). Its owner's word from its own sign-in — never staff's. Its counter,
+   * where it hands out, carries the hub's address with it. An approved hub keeps working; its country's staff are told to look.
+   */
+  @Roles('mdp', 'operator')
+  @Post('mdps/:id/address')
+  async setHubAddress(@Param('id') id: string, @Body() dto: SiteAddressDto, @Actor() actor: IntrospectionResult) {
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.aHubTypesItsOwnAddress'));
+    this.assertMdpActs(id, actor);
+    const before = this.mdps.require(id);
+    const address = dto.physicalAddress?.trim();
+    const found = address && this.places ? await this.places.search(address, [this.mdps.countryOf(before)]) : null;
+    const hub = this.mdps.setAddress(id, dto.physicalAddress, placedFrom(found));
+    if (hub.counter?.agentDid) this.agents.followHubAddress(hub.counter.agentDid, hub);
+    return this.hubFor(hub, actor);
+  }
+
+  /**
+   * 2026-12-10 (w6-hub round 3) — THE APPROVED SHOPS AND HUBS THAT CHANGED THEIR ADDRESS, not yet looked at by staff (re-checking a
+   * vetted address when it changes is common practice). Each keeps working; this is a list to look at, never a hold. Oldest first,
+   * each with the address before and now, and how far its own pin stands from where its new address places it.
+   */
+  @Roles('operator')
+  @Get('address-changes')
+  @Header('Cache-Control', 'private, no-store')
+  addressChanges(): { items: AddressChangeRow[] } {
+    const shops: AddressChangeRow[] = this.agents.addressChangesWaiting().map((a) => ({
+      kind: 'shop',
+      id: a.did,
+      name: a.shopName,
+      country: this.agents.countryOf(a),
+      ...(a.addressChanged!.from ? { from: a.addressChanged!.from } : {}),
+      ...(a.physicalAddress ? { to: a.physicalAddress } : {}),
+      at: a.addressChanged!.at,
+      locatedBy: locatedByOf(a),
+      ...(a.location ? { location: a.location } : {}),
+      ...(a.addressPlace ? { addressPlace: a.addressPlace } : {}),
+      ...pinApart(a),
+    }));
+    const hubs: AddressChangeRow[] = this.mdps.addressChangesWaiting().map((m) => ({
+      kind: 'hub',
+      id: m.mdpId,
+      name: m.name,
+      country: this.mdps.countryOf(m),
+      ...(m.addressChanged!.from ? { from: m.addressChanged!.from } : {}),
+      ...(m.address ? { to: m.address } : {}),
+      at: m.addressChanged!.at,
+      locatedBy: m.locatedBy === 'address' ? 'address' : 'pin',
+      ...(m.location ? { location: m.location } : {}),
+      ...(m.addressPlace ? { addressPlace: m.addressPlace } : {}),
+      ...pinApartOf(m.locatedBy !== 'address', m),
+    }));
+    return { items: [...shops, ...hubs].sort((x, y) => x.at.localeCompare(y.at)) };
+  }
+
+  /** 2026-12-10 (w6-hub round 3) — staff looked at a shop's changed address: it waits no more; who, in its staff history. */
+  @Roles('operator')
+  @Post('agents/:did/address-seen')
+  shopAddressSeen(@Param('did') did: string, @Body() dto: AddressSeenDto, @Actor() actor: IntrospectionResult): { did: string; seen: true } {
+    this.agents.addressSeen(did, namedStaff(actor, dto.by, said('refuse.siteStop.namedStaff')));
+    return { did, seen: true };
+  }
+
+  /** 2026-12-10 (w6-hub round 3) — staff looked at a hub's changed address: it waits no more; who, in its staff history. */
+  @Roles('operator')
+  @Post('mdps/:id/address-seen')
+  hubAddressSeen(@Param('id') id: string, @Body() dto: AddressSeenDto, @Actor() actor: IntrospectionResult): { mdpId: string; seen: true } {
+    this.mdps.addressSeen(id, namedStaff(actor, dto.by, said('refuse.siteStop.namedStaff')));
+    return { mdpId: id, seen: true };
   }
 
   /** 2026-12-09 — STAFF REFUSE A HUB'S NAME (moderation): as a shop's — back to its previous name, its counter with it; told why. */

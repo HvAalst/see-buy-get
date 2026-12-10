@@ -262,6 +262,7 @@ export const words: Record<string, string> = {
   "agent.address.hintPinned": "Pini yako inabaki ulipoiweka. Anwani mpya inatafutwa tena kwenye ramani, na wafanyakazi wa SeeBuyGet wanaona pini yako iko umbali gani kutoka hapo.",
   "agent.address.hintFromAddress": "Duka lako liko mahali anwani yake inapoliweka hadi uweke pini yake lenyewe. Anwani ambayo ramani haiwezi kuipata inakataliwa: andika mtaa na mji.",
   "agent.address.save": "Hifadhi anwani",
+  "agent.address.looked": "Duka lako linaendelea kufanya kazi. Wafanyakazi wa SeeBuyGet huangalia anwani iliyobadilishwa, kama walivyoangalia ya kwanza.",
   "agent.name.title": "Jina la duka lako",
   "agent.name.label": "Jina lililo kwenye bango lako",
   "agent.name.hint": "Wateja waliojua jina la zamani bado wanalipata duka lako kwa jina hilo kwa siku 90, likionyeshwa “zamani …” kando ya jina jipya.",

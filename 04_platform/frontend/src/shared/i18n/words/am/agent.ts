@@ -262,6 +262,7 @@ export const words: Record<string, string> = {
   "agent.address.hintPinned": "ምልክትዎ ባስቀመጡበት ይቆያል። አዲሱ አድራሻ እንደገና በካርታው ላይ ይፈለጋል፣ የSeeBuyGet ሠራተኞችም ምልክትዎ ከእሱ ምን ያህል እንደሚርቅ ያያሉ።",
   "agent.address.hintFromAddress": "የራሱን ምልክት እስኪያስቀምጡ ድረስ ሱቅዎ አድራሻው በሚያስቀምጠው ቦታ ይቆማል። ካርታው ሊያገኘው የማይችለው አድራሻ ተቀባይነት የለውም፦ መንገዱንና ከተማውን ይጻፉ።",
   "agent.address.save": "አድራሻውን ያስቀምጡ",
+  "agent.address.looked": "ሱቅዎ መሥራቱን ይቀጥላል። የSeeBuyGet ሠራተኞች የመጀመሪያውን እንዳዩት የተቀየረውን አድራሻ ያያሉ።",
   "agent.name.title": "የሱቅዎ ስም",
   "agent.name.label": "በምልክት ሰሌዳዎ ላይ ያለው ስም",
   "agent.name.hint": "የቀድሞውን ስም የሚያውቁ ደንበኞች ለ90 ቀናት በዚያ ስም ሱቅዎን ያገኙታል፤ ከአዲሱ ስም አጠገብ “ቀድሞ …” ተብሎ ይታያል።",

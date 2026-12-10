@@ -274,6 +274,9 @@ export function createMdpApi(sbg: SbgClient) {
     /** 2026-12-09 (w6-hub round 2) — the hub drops its own pin: where it is from now on; approval waits for it after an address sign-up. */
     setLocation: (mdpId: string, lat: number, lng: number) => sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/location', { params: { path: { id: mdpId } }, body: { lat, lng } })),
 
+    /** 2026-12-10 (w6-hub round 3) — the hub's new address: placed again by the address search, or refused NOT_FOUND; its counter follows. */
+    setAddress: (mdpId: string, physicalAddress: string) => sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/address', { params: { path: { id: mdpId } }, body: { physicalAddress } })),
+
     /** Nearby hubs' sort fees — the benchmark this hub prices against. */
     ratesNear: (at?: { lat: number; lng: number }) =>
       sbg.request((c) =>

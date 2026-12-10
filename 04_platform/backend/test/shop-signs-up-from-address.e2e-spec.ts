@@ -185,6 +185,39 @@ describe('a shop that signs itself up from its typed address', () => {
     expect([street.location, street.addressFoundTo]).toEqual([{ lat: -0.2827, lng: 36.0712 }, 'street']);
   });
 
+  // 2026-12-10 (w6-hub round 3) — an approved shop's new address: it keeps working, and its country's staff look at it after the fact.
+  it('an approved shop changing its address is listed for staff, from the address they last saw; looked at, it goes off the list, who in its history', async () => {
+    const u = digits();
+    const signed = await signUp(u, 'Moi Avenue, Nairobi');
+    const did = signed.body.did as string;
+    const shop = bearer(signed.body.token.access_token as string);
+    const own = `/v1/sbg/agents/${encodeURIComponent(did)}`;
+    await http().post(`${own}/location`).set(shop).send({ lat: -1.2833, lng: 36.8233 }).expect(201);
+    await http().post(`${own}/submit-kyc`).set(shop).send({ idCopyRef: await paper(shop, 'kyc_id', did), tradingLicenceRef: await paper(shop, 'kyc_licence', did), shopPhotoRefs: [await paper(shop, 'shop', did)] }).expect(201);
+    type Change = { kind: string; id: string; from?: string; to?: string; country: string; locatedBy: string };
+    const listed = async () => ((await http().get('/v1/sbg/address-changes').set(staff).expect(200)).body.items as Change[]).find((c) => c.id === did);
+    // Still joining: staff read its address with its papers; nothing is listed.
+    await http().post(`${own}/address`).set(shop).send({ physicalAddress: 'Nairobi' }).expect(201);
+    expect(await listed()).toBeUndefined();
+    await http().post(`${own}/kyc-decision`).set(staff).send({ approve: true, licenceExpiresAt: '2099-12-31' }).expect(201);
+    await http().post(`${own}/address`).set(shop).send({ physicalAddress: 'Nakuru' }).expect(201);
+    expect(await listed()).toMatchObject({ kind: 'shop', from: 'Nairobi', to: 'Nakuru', country: 'KE', locatedBy: 'pin' });
+    // It keeps working: never a hold.
+    expect((await http().get(own).set(shop).expect(200)).body.status).not.toBe('KYC_PENDING');
+    // Staff's to look at, not the shop's.
+    await http().post(`${own}/address-seen`).set(shop).send({}).expect(403);
+    await http().post(`${own}/address-seen`).set(staff).send({ by: 'Amina Otieno' }).expect(201);
+    expect(await listed()).toBeUndefined();
+    const again = await http().post(`${own}/address-seen`).set(staff).send({ by: 'Juma' });
+    expect(again.body.code).toBe('INVALID_STATE');
+    const history = (await http().get(`${own}/staff-history`).set(staff).expect(200)).body.items as Array<{ act: string; by?: string; address?: string; previous?: string }>;
+    expect(history.slice(0, 2)).toEqual([
+      expect.objectContaining({ act: 'addressSeen', by: 'Amina Otieno', address: 'Nakuru' }),
+      expect.objectContaining({ act: 'addressChanged', address: 'Nakuru', previous: 'Nairobi' }),
+    ]);
+    expect(history[1].by).toBeUndefined();
+  });
+
   // 2026-12-09 (w6-hub round 2) — a hub signing itself up takes the shop's address-alone path, under the same hold.
   describe('a hub that signs itself up from its typed address', () => {
     async function hubSignUp(u: string, address: string, proved = false) {
@@ -229,6 +262,22 @@ describe('a shop that signs itself up from its typed address', () => {
       expect(await queued()).toMatchObject({ locatedBy: 'pin', addressFoundTo: 'town' });
       expect((await queued())?.pinFromAddressKm).toBeUndefined();
       expect((await http().post(`/v1/sbg/mdps/${mine.mdpId}/papers-decision`).set(staff).send({ approve: true }).expect(201)).body.vetting.state).toBe('approved');
+
+      // 2026-12-10 (w6-hub round 3) — it changes its typed address as a shop does: the same search, the same refusal, its own word.
+      const at = `/v1/sbg/mdps/${mine.mdpId}`;
+      const notFound = await http().post(`${at}/address`).set(hub).send({ physicalAddress: 'Behind the blue kiosk' });
+      expect([notFound.status, notFound.body.code, notFound.body.params?.field]).toEqual([404, 'NOT_FOUND', 'address']);
+      await http().post(`${at}/address`).set(staff).send({ physicalAddress: 'Nakuru' }).expect(403);
+      const moved = (await http().post(`${at}/address`).set(hub).send({ physicalAddress: 'Nakuru' }).expect(201)).body;
+      // Its own pin stays: the new address is placed beside it.
+      expect([moved.address, moved.locatedBy, moved.location, moved.addressPlace]).toEqual(['Nakuru', 'pin', { lat: -1.2676, lng: 36.8108 }, { lat: -0.3031, lng: 36.08 }]);
+      // Approved: listed for its country's staff, and it keeps working.
+      const change = ((await http().get('/v1/sbg/address-changes').set(staff).expect(200)).body.items as Array<{ kind: string; id: string; from?: string; to?: string }>).find((c) => c.id === mine.mdpId);
+      expect(change).toMatchObject({ kind: 'hub', from: 'Moi Avenue, Nairobi', to: 'Nakuru' });
+      await http().post(`${at}/address-seen`).set(hub).send({}).expect(403);
+      await http().post(`${at}/address-seen`).set(staff).send({ by: 'Amina Otieno' }).expect(201);
+      expect(((await http().get('/v1/sbg/address-changes').set(staff).expect(200)).body.items as Array<{ id: string }>).some((c) => c.id === mine.mdpId)).toBe(false);
+      expect((await http().get(`${at}/staff-history`).set(staff).expect(200)).body.items[0]).toMatchObject({ act: 'addressSeen', by: 'Amina Otieno', address: 'Nakuru' });
     });
   });
 });

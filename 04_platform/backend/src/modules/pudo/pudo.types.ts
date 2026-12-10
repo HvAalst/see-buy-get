@@ -15,6 +15,13 @@ import type { FormerName, NameRefused } from './former-names';
 import type { Said } from './notice-words/say';
 import { SiteStop } from './site-stop';
 
+/** 2026-12-10 (w6-hub round 3) — an approved place's address change that staff have not looked at yet: the address before, and when. */
+export class AddressChanged {
+  /** The address it gave before; absent where it gave none. */
+  from?: string;
+  at: string;
+}
+
 /** A map pin. Named (not an inline literal) so it is one reusable schema in the contract. */
 export class GeoPoint {
   lat: number;
@@ -141,6 +148,13 @@ export class Agent {
    * a street (shop-set-up.ts pinFromAddressKm); absent reads as `town`.
    */
   addressFoundTo?: 'street' | 'town';
+  /**
+   * 2026-12-10 (w6-hub round 3) — AN APPROVED SHOP CHANGED ITS ADDRESS and no member of staff has looked yet: the address it gave
+   * before, and when. Its country's staff who vet places are told (staff-notice.sources.ts 'address-changes'); the shop keeps working
+   * — the change is re-checked by staff, never held (common practice: a verified business's change of address is reviewed after the
+   * fact, the business not suspended for it). Gone once staff have looked; who looked is in its staff history only.
+   */
+  addressChanged?: AddressChanged;
   physicalAddress?: string; // typed physical address (optional if a pin is given)
   landmark: string; // no street addresses — landmark + GPS
   openState: OpenState; // agent-controlled open / temporarily-closed
@@ -204,6 +218,26 @@ export class Agent {
 /** 2026-12-09 (w6-hub) — a shop waiting on staff, as the vetting queue lists it: its record, and staff's word on its pin. */
 export class KycQueueRow extends Agent {
   /** How far its own pin is from where its typed address places it, in km to one decimal (shop-set-up.ts pinFromAddressKm). */
+  pinFromAddressKm?: number;
+}
+
+/** 2026-12-10 (w6-hub round 3) — one approved shop or hub whose changed address staff have not looked at yet (GET sbg/address-changes). */
+export class AddressChangeRow {
+  kind: 'shop' | 'hub';
+  /** A shop's DID, or a hub's id. */
+  id: string;
+  name: string;
+  country: string;
+  /** The address it gave when staff last looked; absent where it gave none. */
+  from?: string;
+  /** The address it gives now. */
+  to?: string;
+  at: string;
+  locatedBy: 'pin' | 'address';
+  location?: GeoPoint;
+  addressPlace?: GeoPoint;
+  addressFoundTo?: 'street' | 'town';
+  /** How far its own pin is from where its new address places it, in km to one decimal. */
   pinFromAddressKm?: number;
 }
 
@@ -684,6 +718,8 @@ export class Mdp {
   addressPlace?: GeoPoint;
   /** How precise that place is: `street` or `town` only (geocoder.ts addressFoundTo). */
   addressFoundTo?: 'street' | 'town';
+  /** 2026-12-10 (w6-hub round 3) — an approved hub changed its address and no member of staff has looked yet (as a shop's). */
+  addressChanged?: AddressChanged;
   contactPhone?: string; // operator contact (control-tower escalation + GPS anchor)
   address?: string; // physical address (the map pin gives the coordinates)
   pricePerParcel: number; // open-data sort fee the hub advertises (public)

@@ -119,6 +119,8 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'GET sbg/hub-papers': list({ row: { field: 'country' } }),
   // 2026-12-09 — the hubs staff stopped (w-stop 1): each where it is, as on the hub list.
   'GET sbg/hub-stops': list({ at: 'items', row: { field: 'country' } }),
+  // 2026-12-10 (w6-hub round 3) — the approved shops and hubs whose changed address waits for staff: each where it is.
+  'GET sbg/address-changes': list({ at: 'items', row: { field: 'country' } }),
   // 2026-12-09 — the closed fleets with money held: each in its own country; a final settlement is the fleet’s, by its DID.
   'GET sbg/closed-fleets/held': list({ at: 'items', row: { field: 'country' } }),
   'POST sbg/closed-fleets/:did/final-settlement': record('fleet', 'did'),

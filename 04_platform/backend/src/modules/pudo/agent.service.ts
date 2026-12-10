@@ -32,7 +32,7 @@ import { licenceDay, licenceStopped, requireLicenceDate, shopLicenceStanding, LI
 import { codeSaid } from './notice-words/codes';
 import { refuseBsn } from './id-numbers';
 import { nameRefusedBack, renameChecked, renamedTo } from './former-names';
-import { SiteStop, SiteStopBook, stoppedAt, stopWhy, type SitePinAskedTold, type SiteStaffStep, type SiteStopShown } from './site-stop';
+import { addressChangedFrom, SiteStop, SiteStopBook, stoppedAt, stopWhy, type SitePinAskedTold, type SiteStaffStep, type SiteStopShown } from './site-stop';
 
 /**
  * WHAT THIS SHOP IS STUCK ON, as one short key — and the single definition of it.
@@ -334,7 +334,18 @@ export class AgentService {
    * its fee and its hours are the hub owner's word; its float, like any shop's. Its name is the hub's.
    */
   openHubCounter(
-    hub: { mdpId: string; name: string; country: string; zone: string; location: GeoPoint; address?: string; papers?: { licenceRef: string; photoRefs: string[]; submittedAt: string } },
+    hub: {
+      mdpId: string;
+      name: string;
+      country: string;
+      zone: string;
+      location: GeoPoint;
+      address?: string;
+      papers?: { licenceRef: string; photoRefs: string[]; submittedAt: string };
+      locatedBy?: 'pin' | 'address';
+      addressPlace?: GeoPoint;
+      addressFoundTo?: 'street' | 'town';
+    },
     input: { shelf: ShelfConfig; openingHours: WeeklyHours; pricePerParcel: number },
     by: string,
     now: number = Date.now(),
@@ -359,8 +370,10 @@ export class AgentService {
       country: hub.country,
       ...(entity ? { entityId: entity.entityId } : {}),
       location: { ...hub.location },
-      // 2026-12-09 — the hub's own pin, dropped when it registered (RegisterMdpDto.location is required): its counter stands there.
-      locatedBy: 'pin',
+      // 2026-12-10 (w6-hub round 3) — it stands where its hub stands, and is placed as its hub is: by the hub's own pin, or — a hub that
+      // signed itself up without one — where the hub's address placed it, kept beside it so staff measure the one against the other.
+      locatedBy: hub.locatedBy === 'address' ? 'address' : 'pin',
+      ...(hub.addressPlace ? { addressPlace: { lat: hub.addressPlace.lat, lng: hub.addressPlace.lng }, addressFoundTo: hub.addressFoundTo ?? 'town' } : {}),
       ...(hub.address ? { physicalAddress: hub.address } : {}),
       landmark: hub.address || hub.name,
       openState: 'open',
@@ -736,7 +749,7 @@ export class AgentService {
    * address's place and how precisely are kept, so staff measure its pin against the address it gives now; a shop still standing
    * where its address placed it moves there. A shop with its own pin keeps it: the pin is where the shop is.
    */
-  setAddress(did: string, address: string, found: PlacedFrom = {}): Agent {
+  setAddress(did: string, address: string, found: PlacedFrom = {}, now: number = Date.now()): Agent {
     const agent = this.require(did);
     // A hub's counter stands at its hub's address: the hub moves itself, in its own app.
     if (agent.hubCounterOf) throw refused('INVALID_STATE', said('refuse.agent.counterCarriesHubAddress'));
@@ -744,6 +757,7 @@ export class AgentService {
     if (!typed) throw refused('ADDRESS_REQUIRED', said('refuse.agent.addressRequired'), { field: 'physicalAddress' });
     const place = found.placedFromAddress ?? this.placeOfAddress(typed, this.countryOf(agent));
     const foundTo: 'street' | 'town' = found.placedFromAddress ? (found.addressFoundTo ?? 'town') : 'town';
+    const before = agent.physicalAddress;
     agent.physicalAddress = typed;
     agent.addressPlace = { lat: place.lat, lng: place.lng };
     agent.addressFoundTo = foundTo;
@@ -751,6 +765,54 @@ export class AgentService {
       agent.location = { lat: place.lat, lng: place.lng };
       agent.locatedBy = 'address';
     }
+    // 2026-12-10 (w6-hub round 3) — an approved shop's new address is looked at by its country's staff, after the fact: it keeps working.
+    // The address it gave when staff last looked stays as `from`, so two changes in a row read as one, from where staff saw it.
+    if (APPROVED.includes(agent.status) && before !== typed) {
+      agent.addressChanged = addressChangedFrom(agent.addressChanged, before, now);
+      this.staffSteps.note(did, { act: 'addressChanged', address: typed, ...(before ? { previous: before } : {}) }, now);
+    }
+    this.agents.set(did, agent);
+    return agent;
+  }
+
+  /**
+   * 2026-12-10 (w6-hub round 3) — A HUB'S COUNTER FOLLOWS ITS HUB'S ADDRESS: the counter stands at its hub, so a hub that types a
+   * new address carries its counter with it — the address, where it places, and, while the hub stands where its address placed it,
+   * the counter's place too. Staff look at the hub's change, not the counter's: one place, one change.
+   */
+  followHubAddress(did: string, hub: { address?: string; addressPlace?: GeoPoint; addressFoundTo?: 'street' | 'town'; location: GeoPoint; locatedBy?: 'pin' | 'address' }): Agent {
+    const agent = this.require(did);
+    if (!agent.hubCounterOf) throw refused('INVALID_STATE', said('refuse.agent.counterCarriesHubAddress'));
+    if (hub.address) {
+      agent.physicalAddress = hub.address;
+      agent.landmark = hub.address;
+    }
+    if (hub.addressPlace) {
+      agent.addressPlace = { lat: hub.addressPlace.lat, lng: hub.addressPlace.lng };
+      agent.addressFoundTo = hub.addressFoundTo ?? 'town';
+    }
+    if (hub.locatedBy === 'address') {
+      agent.location = { lat: hub.location.lat, lng: hub.location.lng };
+      agent.locatedBy = 'address';
+    }
+    this.agents.set(did, agent);
+    return agent;
+  }
+
+  /** 2026-12-10 (w6-hub round 3) — the approved shops whose changed address no member of staff has looked at yet, oldest first. */
+  addressChangesWaiting(): Agent[] {
+    return [...this.agents.values()].filter((a) => a.addressChanged).sort((a, b) => a.addressChanged!.at.localeCompare(b.addressChanged!.at));
+  }
+
+  /**
+   * 2026-12-10 (w6-hub round 3) — A MEMBER OF STAFF LOOKED AT A SHOP'S CHANGED ADDRESS: it waits no more; who looked is kept in its
+   * staff history, never on the shop's record. Nothing waiting is refused, so of two members of staff pressing at once one is told.
+   */
+  addressSeen(did: string, by: string | undefined, now: number = Date.now()): Agent {
+    const agent = this.require(did);
+    if (!agent.addressChanged) throw refused('INVALID_STATE', said('refuse.addressChange.nothingWaits'));
+    delete agent.addressChanged;
+    this.staffSteps.note(did, { act: 'addressSeen', ...(by ? { by } : {}), ...(agent.physicalAddress ? { address: agent.physicalAddress } : {}) }, now);
     this.agents.set(did, agent);
     return agent;
   }

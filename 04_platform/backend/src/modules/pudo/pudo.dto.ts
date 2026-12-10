@@ -120,9 +120,14 @@ export class RenameHubDto {
   @IsString() @MaxLength(80) name!: string;
 }
 
-/** 2026-12-09 (w6-hub round 2) — a shop's new typed address: placed again by the address search, or refused NOT_FOUND. */
+/** 2026-12-09 (w6-hub round 2) — a shop's new typed address: placed again by the address search, or refused NOT_FOUND. A hub's the same (round 3). */
 export class SiteAddressDto {
   @IsString() @MaxLength(200) physicalAddress!: string;
+}
+
+/** 2026-12-10 (w6-hub round 3) — a member of staff looked at a place's changed address: by their own sign-in (on a laptop, the typed name). */
+export class AddressSeenDto {
+  @IsOptional() @IsString() @MaxLength(120) by?: string;
 }
 
 export class RegisterAgentDto {

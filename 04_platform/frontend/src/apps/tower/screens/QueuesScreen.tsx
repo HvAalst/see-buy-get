@@ -37,6 +37,7 @@ import {
   hubPlaceOf,
   twoPlacesOf,
   type HubApplication,
+  type AddressChangeRow,
   type RiderIdRow,
   type BadgePhotoRow,
   type BadgeDisputeRow,
@@ -620,6 +621,8 @@ export function ApprovalsScreen({ state, actions }: { state: TowerState; actions
       <DriverApplicationsPanel state={state} actions={actions} />
 
       <HubApplicationsPanel state={state} actions={actions} />
+
+      <AddressChangesPanel state={state} actions={actions} />
 
       <RiderIdsPanel state={state} actions={actions} />
 
@@ -2430,6 +2433,89 @@ export function HubApplicationRow({ row, state, actions, kept }: { row: HubAppli
     </>
   );
 }
+/**
+ * 2026-12-10 (w6-hub round 3) — APPROVED SHOPS AND HUBS THAT CHANGED THEIR ADDRESS (re-checking a vetted address when it changes is
+ * common practice). Each keeps working — a list to look at, never a hold: the address before, as one of us last saw it, and now; its
+ * pin beside where the new address places it; "Looked at" by this person's own sign-in, kept in the place's staff history.
+ */
+export function AddressChangesPanel({ state, actions }: { state: TowerState; actions: TowerActions }) {
+  const t = useT();
+  const rows = state.addressChanges;
+  return (
+    <section class="cons__panel">
+      <div class="cons__panelhead">
+        <span class="cons__panelt">{t('tower.addressChanges.title')}</span>
+        {/* Null is "not read yet" and must never render as a zero. */}
+        {rows === null ? null : <span class="ctbl__sub">{t('tower.addressChanges.count', { n: rows.length })}</span>}
+      </div>
+      <p class="cons__lede">{t('tower.addressChanges.lede')}</p>
+      {rows === null ? (
+        <p class="cons__empty">{t('tower.addressChanges.loading')}</p>
+      ) : rows.length === 0 ? (
+        <p class="cons__empty">{t('tower.addressChanges.none')}</p>
+      ) : (
+        <Listing rows={rows} words={(row) => [row.name, row.country, row.from, row.to, row.id]}>
+          {(shown) => (
+            <table class="ctbl ctbl--stack">
+              <thead>
+                <tr>
+                  <th>{t('tower.addressChanges.col.place')}</th>
+                  <th>{t('tower.addressChanges.col.change')}</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((row) => (
+                  <AddressChangeRowView key={`${row.kind}:${row.id}`} row={row} state={state} actions={actions} />
+                ))}
+              </tbody>
+            </table>
+          )}
+        </Listing>
+      )}
+    </section>
+  );
+}
+
+function AddressChangeRowView({ row, state, actions }: { row: AddressChangeRow; state: TowerState; actions: TowerActions }) {
+  const t = useT();
+  const busy = state.busyId === row.id;
+  const places = twoPlacesOf(row);
+  return (
+    <>
+      <tr>
+        <td>
+          <div class="ctbl__strong">{row.name}</div>
+          <div class="ctbl__sub">
+            {t(row.kind === 'hub' ? 'tower.addressChanges.kind.hub' : 'tower.addressChanges.kind.shop')} · {countryNameOf(row.country, state.catalogue)}
+          </div>
+          <PlacedFromAddressLine row={row} kind={row.kind} />
+        </td>
+        <td class="ctbl__sub">
+          <span class="ctbl__lbl">{t('tower.addressChanges.col.change')}</span>
+          <div>{row.from ? t('tower.addressChanges.from', { address: row.from }) : t('tower.addressChanges.fromNone')}</div>
+          <div class="ctbl__strong">{t('tower.addressChanges.to', { address: row.to ?? '—' })}</div>
+          <div>{t('tower.addressChanges.when', { date: row.at.slice(0, 10) })}</div>
+        </td>
+        <td>
+          <span class="twr-clear__act">
+            <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy} onClick={() => void actions.addressSeen(row.kind, row.id)}>
+              {t('tower.addressChanges.seen')}
+            </button>
+          </span>
+        </td>
+      </tr>
+      {places ? (
+        <tr class="ctbl__editor">
+          <td colSpan={3}>
+            <TwoPlacesMap pin={places.pin} address={places.address} townOnly={places.townOnly} />
+          </td>
+        </tr>
+      ) : null}
+    </>
+  );
+}
+
 /**
  * THE SHOPS NOBODY IS CHASING — the second half of this screen, and deliberately not a queue.
  *

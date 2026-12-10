@@ -242,6 +242,16 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       hubs: hubs ? { papersQueue: () => hubs.papersQueue().map((m) => ({ mdpId: m.mdpId, country: hubs.countryOf(m) })) } : undefined,
       // 2026-12-09 — the hubs staff stopped, each with since when it has held a bag more than a day (w-stop 1).
       hubStops: hubs ? { hubStops: (now: number) => hubs.hubStops(now) } : undefined,
+      // 2026-12-10 (w6-hub round 3) — approved shops and hubs whose changed address waits for staff to look.
+      addressChanges:
+        agents || hubs
+          ? {
+              waiting: () => [
+                ...(agents?.addressChangesWaiting().map((a) => ({ kind: 'shop' as const, id: a.did, country: agents.countryOf(a), at: a.addressChanged!.at })) ?? []),
+                ...(hubs?.addressChangesWaiting().map((m) => ({ kind: 'hub' as const, id: m.mdpId, country: hubs.countryOf(m), at: m.addressChanged!.at })) ?? []),
+              ],
+            }
+          : undefined,
       businesses,
       gs1,
       moves,

@@ -407,6 +407,41 @@ describe('a shop’s trading licence', () => {
           agents.get(a.did).hubCounterOf = 'mdp_x';
           expect(codeOf(() => agents.setAddress(a.did, 'Nakuru'))).toBe('INVALID_STATE');
         });
+
+        // 2026-12-10 (w6-hub round 3) — an approved shop's new address is looked at by staff after the fact; it keeps working.
+        it('an approved shop’s change waits for staff, from the address they last saw; seen, it waits no more — who looked, in its staff history', () => {
+          const did = open();
+          const was = agents.get(did).physicalAddress;
+          const status = agents.get(did).status;
+          agents.setAddress(did, 'Nakuru', {}, at('2026-12-10T09:00:00Z'));
+          expect(agents.get(did).addressChanged).toEqual({ ...(was ? { from: was } : {}), at: '2026-12-10T09:00:00.000Z' });
+          // It keeps working: never a hold.
+          expect(agents.get(did).status).toBe(status);
+          // Changed again before anyone looked: one change, from where staff last saw it, at the later moment.
+          agents.setAddress(did, 'Moi Avenue, Nairobi', {}, at('2026-12-10T10:00:00Z'));
+          expect(agents.get(did).addressChanged).toEqual({ ...(was ? { from: was } : {}), at: '2026-12-10T10:00:00.000Z' });
+          // The same address again tells nobody anything new.
+          agents.setAddress(did, 'Moi Avenue, Nairobi', {}, at('2026-12-10T11:00:00Z'));
+          expect(agents.get(did).addressChanged?.at).toBe('2026-12-10T10:00:00.000Z');
+          expect(agents.addressChangesWaiting().map((a) => a.did)).toContain(did);
+          agents.addressSeen(did, 'Amina Otieno', at('2026-12-10T12:00:00Z'));
+          expect(agents.get(did).addressChanged).toBeUndefined();
+          expect(agents.addressChangesWaiting().map((a) => a.did)).not.toContain(did);
+          expect(agents.staffHistory(did).slice(0, 3)).toEqual([
+            { act: 'addressSeen', at: '2026-12-10T12:00:00.000Z', by: 'Amina Otieno', address: 'Moi Avenue, Nairobi' },
+            { act: 'addressChanged', at: '2026-12-10T10:00:00.000Z', address: 'Moi Avenue, Nairobi', previous: 'Nakuru' },
+            { act: 'addressChanged', at: '2026-12-10T09:00:00.000Z', address: 'Nakuru', ...(was ? { previous: was } : {}) },
+          ]);
+          // Nothing waiting: the second of two pressing at once is told, and nothing is written.
+          expect(codeOf(() => agents.addressSeen(did, 'Juma'))).toBe('INVALID_STATE');
+        });
+
+        it('a shop still joining changes its address with nobody told: staff read it with its papers', () => {
+          const a = shop();
+          agents.setAddress(a.did, 'Nakuru');
+          expect(agents.get(a.did).addressChanged).toBeUndefined();
+          expect(agents.staffHistory(a.did)).toEqual([]);
+        });
       });
 
       // 2026-12-09 (w6-hub round 2) — one notice when a shop placed from its address sends its papers: its pin is one tap away.
@@ -468,6 +503,50 @@ describe('a shop’s trading licence', () => {
           await new Promise((r) => setImmediate(r));
           expect(told).toEqual([]);
           expect(mdps.decidePapers(hub.mdpId, true, 'staff').vetting?.state).toBe('approved');
+        });
+
+        // 2026-12-10 (w6-hub round 3) — a hub changes its typed address as a shop does: the same search, the same refusal.
+        it('changes its address: refused with nothing written where no search found it; placed again, it moves only while its address places it', () => {
+          const hub = mdps.register(hubForm(), 'joining', { placedFromAddress: { lat: -1.2833, lng: 36.8233 }, addressFoundTo: 'street' });
+          const before = JSON.stringify(mdps.require(hub.mdpId));
+          expect(codeOf(() => mdps.setAddress(hub.mdpId, 'Behind the blue kiosk'))).toBe('NOT_FOUND');
+          expect(codeOf(() => mdps.setAddress(hub.mdpId, '  '))).toBe('ADDRESS_REQUIRED');
+          expect(JSON.stringify(mdps.require(hub.mdpId))).toBe(before);
+          const moved = mdps.setAddress(hub.mdpId, ' Nakuru ', { placedFromAddress: { lat: -0.3031, lng: 36.08 }, addressFoundTo: 'town' });
+          expect([moved.address, moved.locatedBy, moved.location, moved.addressPlace, moved.addressFoundTo]).toEqual(['Nakuru', 'address', { lat: -0.3031, lng: 36.08 }, { lat: -0.3031, lng: 36.08 }, 'town']);
+          // Still joining: staff read it with its papers, nobody is told.
+          expect(moved.addressChanged).toBeUndefined();
+          mdps.setLocation(hub.mdpId, { lat: -0.31, lng: 36.07 });
+          const kept = mdps.setAddress(hub.mdpId, 'Kenyatta Avenue, Nakuru', { placedFromAddress: { lat: -0.2833, lng: 36.0667 }, addressFoundTo: 'street' });
+          expect([kept.locatedBy, kept.location, kept.addressPlace]).toEqual(['pin', { lat: -0.31, lng: 36.07 }, { lat: -0.2833, lng: 36.0667 }]);
+        });
+
+        it('an approved hub’s change waits for staff, its counter carrying the new address; seen, it waits no more', () => {
+          const hub = mdps.register(hubForm(), 'joining', { placedFromAddress: { lat: -1.2833, lng: 36.8233 }, addressFoundTo: 'street' });
+          mdps.submitPapers(hub.mdpId, papers);
+          // Approved on its papers, as one placed from its address cannot be: written straight on, as an older hub's record reads.
+          mdps.require(hub.mdpId).vetting = { ...mdps.require(hub.mdpId).vetting!, state: 'approved' };
+          // Its counter stands as its hub does: placed from the hub's address, with that place kept beside it.
+          const counter = agents.openHubCounter(
+            { mdpId: hub.mdpId, name: hub.name, country: 'KE', zone: hub.zones[0], location: hub.location, address: hub.address, locatedBy: hub.locatedBy, addressPlace: hub.addressPlace, addressFoundTo: hub.addressFoundTo },
+            { shelf: { rows: 3, cols: 3 }, openingHours: hours, pricePerParcel: 0.5 },
+            'owner',
+          );
+          expect([counter.locatedBy, counter.addressPlace, counter.addressFoundTo]).toEqual(['address', { lat: -1.2833, lng: 36.8233 }, 'street']);
+          const moved = mdps.setAddress(hub.mdpId, 'Nakuru', { placedFromAddress: { lat: -0.3031, lng: 36.08 } }, at('2026-12-10T09:00:00Z'));
+          expect(moved.addressChanged).toEqual({ from: 'Moi Avenue, Nairobi', at: '2026-12-10T09:00:00.000Z' });
+          expect(mdps.addressChangesWaiting().map((m) => m.mdpId)).toContain(hub.mdpId);
+          const followed = agents.followHubAddress(counter.did, moved);
+          expect([followed.physicalAddress, followed.location, followed.addressPlace, followed.addressFoundTo, followed.addressChanged]).toEqual(['Nakuru', { lat: -0.3031, lng: 36.08 }, { lat: -0.3031, lng: 36.08 }, 'town', undefined]);
+          mdps.addressSeen(hub.mdpId, 'Amina Otieno', at('2026-12-10T10:00:00Z'));
+          expect(mdps.require(hub.mdpId).addressChanged).toBeUndefined();
+          expect(mdps.staffHistory(hub.mdpId).slice(0, 2)).toEqual([
+            { act: 'addressSeen', at: '2026-12-10T10:00:00.000Z', by: 'Amina Otieno', address: 'Nakuru' },
+            { act: 'addressChanged', at: '2026-12-10T09:00:00.000Z', address: 'Nakuru', previous: 'Moi Avenue, Nairobi' },
+          ]);
+          expect(codeOf(() => mdps.addressSeen(hub.mdpId, 'Juma'))).toBe('INVALID_STATE');
+          // A shop that is not a hub's counter does not follow a hub.
+          expect(codeOf(() => agents.followHubAddress(open(), moved))).toBe('INVALID_STATE');
         });
       });
     });

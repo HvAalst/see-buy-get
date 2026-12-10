@@ -617,6 +617,8 @@ export function AddressSheet({ open, onClose, state, actions }: { open: boolean;
         <input id="shop-address" class="input" value={draft} onInput={(e) => setDraft(e.currentTarget.value)} autocomplete="street-address" />
       </div>
       <p class="hint">{t(agent?.locatedBy === 'pin' ? 'agent.address.hintPinned' : 'agent.address.hintFromAddress')}</p>
+      {/* 2026-12-10 (w6-hub round 3) — an approved shop: it keeps working while its country's staff look at the new address. */}
+      {agent && ['APPROVED_UNFUNDED', 'ACTIVE', 'LOCKED'].includes(agent.status) ? <p class="hint">{t('agent.address.looked')}</p> : null}
       {/* The server's own sentence: it names the address no map found and what to type instead (street and town, or the nearest town). */}
       {failed && state.error ? <ErrorNote error={state.error} asSaid /> : null}
       <div class="scr__cta">

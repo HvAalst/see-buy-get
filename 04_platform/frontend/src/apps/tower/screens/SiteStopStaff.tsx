@@ -256,7 +256,14 @@ function SiteStaffHistory({ kind, id, bagsWaiting, actions }: { kind: 'shop' | '
       ? t('tower.siteStop.historyStep.heldLong', { n: s.bagsWaiting ?? 0 })
       : s.act === 'nameRefused'
         ? t('tower.siteName.historyStep', { name: s.name ?? '', previous: s.previous ?? '' })
-        : t(s.act === 'stopped' ? 'tower.fleets.historyStep.stopped' : 'tower.fleets.historyStep.workAgain');
+        : // 2026-12-10 (w6-hub round 3) — an approved place's address changed, and one of us looked at it.
+          s.act === 'addressChanged'
+          ? s.previous
+            ? t('tower.addressChanges.historyStep.changed', { address: s.address ?? '', previous: s.previous })
+            : t('tower.addressChanges.historyStep.changedFirst', { address: s.address ?? '' })
+          : s.act === 'addressSeen'
+            ? t('tower.addressChanges.historyStep.seen', { address: s.address ?? '' })
+            : t(s.act === 'stopped' ? 'tower.fleets.historyStep.stopped' : 'tower.fleets.historyStep.workAgain');
   return (
     <>
       <span class="twr-clear__act">
