@@ -109,7 +109,6 @@ const CONTEXT: Record<string, string> = {
   'biz-check': 'the Business check panel; its step (biz-check--papers, --refused) colours the tiles inside',
   'plan__rules': 'the Fleet plan’s rules: each line and its button side by side',
   dir__countries: 'the directory’s country list: its paragraphs',
-  fr__freight: 'the front page’s freight section: its paragraphs',
   // 2026-12-10 — the front page's top bar, out of the way while the page is read downwards (apps/home/barAway.ts).
   'app--baraway': 'the front door’s app screens: their top bar slid above the screen',
   'pub--baraway': 'the public site’s frame: its top bar slid above the screen',

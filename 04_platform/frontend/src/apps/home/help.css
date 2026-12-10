@@ -948,3 +948,145 @@ html[data-help-theme='dark']:has(.hc) {
   letter-spacing: 0.06em;
   color: var(--hc-navy, var(--navy));
 }
+
+/* ------------------------------------------- what the front page carried -- */
+
+/* 2026-12-10 — a block of its own under an article's summary (HelpExtra.tsx): the consignment note's example on the
+   electronic note's page, how it works where you join on signing up's. */
+.hc__extra {
+  margin: 1.6rem 0 0.4rem;
+  padding-top: 0.2rem;
+}
+
+.hc__extra h2 {
+  margin-top: 0.8rem;
+}
+
+/* The boxes of a consignment note, printed: the box's number beside what it holds. */
+.hc__boxes {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.4rem;
+  display: grid;
+  gap: 0.7rem;
+}
+
+.hc__boxes li {
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: baseline;
+}
+
+.hc__boxes b {
+  display: block;
+  color: var(--hc-fg);
+}
+
+.hc__boxes span span {
+  color: var(--hc-muted);
+  font-size: 0.95rem;
+}
+
+.hc__boxn {
+  font: 600 0.8rem var(--p-mono);
+  color: var(--hc-link);
+  letter-spacing: 0.04em;
+}
+
+/* Part of the note, filled in: boxes ruled like the paper. */
+.hc__cmr {
+  border-top: 2px solid var(--hc-fg);
+  border-inline-start: 2px solid var(--hc-fg);
+  background: var(--hc-surface);
+  color: var(--hc-fg);
+  font-family: var(--p-mono);
+  font-size: 0.8rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.hc__cmrbox {
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+  padding: 0.55rem 0.7rem 0.75rem;
+  min-height: 5rem;
+  min-width: 0;
+  border-bottom: 2px solid var(--hc-fg);
+  border-inline-end: 2px solid var(--hc-fg);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.hc__cmrbox--wide {
+  grid-column: 1 / -1;
+}
+
+.hc__cmrn {
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hc-muted);
+}
+
+.hc__cmrn b {
+  color: var(--hc-fg);
+  font-size: 0.85rem;
+  margin-inline-end: 0.4rem;
+}
+
+.hc__hand {
+  font-family: var(--hc-body);
+  font-style: italic;
+  font-size: 0.95rem;
+}
+
+.hc__photo {
+  display: inline-block;
+  width: 46px;
+  height: 34px;
+  background: var(--hc-chip);
+  border: 1.5px solid var(--hc-fg);
+  vertical-align: middle;
+  margin-inline-end: 0.5rem;
+}
+
+/* Its three ways, each a real address: full width on a phone, side by side where there is room. */
+.hc__extraways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  gap: 0.6rem;
+  margin-top: 1.2rem;
+}
+
+.hc__extraways .pbtn:not(.pbtn--primary) {
+  color: var(--p-ink);
+}
+
+/* Where a SeeBuyGet company runs, and where SeeBuyGet only matches: the second edged in dashes, not in another colour. */
+.hc__ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: 0.8rem;
+  margin: 1rem 0 0.4rem;
+}
+
+.hc__way {
+  display: grid;
+  gap: 0.4rem;
+  align-content: start;
+  padding: 1rem;
+  background: var(--hc-surface);
+  border: 2px solid var(--hc-fg);
+  border-radius: 4px;
+}
+
+.hc__way--match {
+  border-style: dashed;
+}
+
+.hc__way p {
+  margin: 0;
+  color: var(--hc-muted);
+}

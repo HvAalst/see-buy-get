@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import helpRaw from '../../../../../help.html?raw';
 import { enHelp } from '../i18n/catalogs/en.help';
 import { enHelpApp } from '../i18n/catalogs/en.help-app';
-import { ARTICLE_SPECS, GUIDE_APPS, articles, articlesFor, siteArticles, type GuideApp } from './articles';
+import { ARTICLE_EXTRAS, ARTICLE_SPECS, GUIDE_APPS, articles, articlesFor, siteArticles, type GuideApp } from './articles';
 import { STAFF_ARTICLES, STAFF_LINES, consoleArticles } from './staff-articles';
 
 /**
@@ -27,8 +27,10 @@ describe('help, in the apps and at /help/', () => {
     // key → whether it is a public site article's
     const wanted = new Map<string, boolean>();
     for (const s of ARTICLE_SPECS) {
-      for (const part of ['title', 'summary', ...Array.from({ length: s.steps ?? 0 }, (_, i) => `step${i + 1}`), ...Array.from({ length: s.notes?.length ?? 0 }, (_, i) => `note${i + 1}`), ...(s.picture ? ['picture'] : [])]) wanted.set(`help.${s.id}.${part}`, Boolean(s.site));
+      for (const part of ['title', 'summary', ...Array.from({ length: s.steps ?? 0 }, (_, i) => `step${i + 1}`), ...Array.from({ length: s.notes?.length ?? 0 }, (_, i) => `note${i + 1}`), ...(s.picture ? ['picture'] : []), ...(ARTICLE_EXTRAS[s.id] ?? [])]) wanted.set(`help.${s.id}.${part}`, Boolean(s.site));
     }
+    // 2026-12-10 — what the front page carried is on the public site's page of an article: never one only the apps show.
+    for (const id of Object.keys(ARTICLE_EXTRAS)) expect(ARTICLE_SPECS.find((s) => s.id === id)?.site, id).toBe(true);
     expect([...wanted.values()].filter(Boolean).length).toBeGreaterThan(50);
     expect([...wanted.values()].filter((site) => !site).length).toBeGreaterThan(300);
     for (const [k, site] of wanted) {

@@ -82,7 +82,7 @@ describe('the word files', () => {
     const NAME_KEYS = [/^(launcher|install)\.app\.\w+$/, /^\w+\.appTitle$/, /^send\.role\.\w+\.label$/, /^business\.nav\.heading$/, /^abbr\.[\w-]+\.name$/];
     const EXAMPLE_KEYS = new Set([
       'fleet.runs.coverPolicyPh', 'fleet.own.customerPh', 'front.label.fromShop', 'front.label.toShop', 'front.label.fromPlace', 'front.label.toPlace',
-      'front.cmr.senderValue', 'front.cmr.consigneeValue', 'home.agents.wherePh', 'home.join.about.phDriver', 'home.join.about.phStore',
+      'help.electronic-note.cmrSenderValue', 'help.electronic-note.cmrConsigneeValue', 'home.agents.wherePh', 'home.join.about.phDriver', 'home.join.about.phStore',
       'home.join.about.phShop', 'home.join.about.phHub', 'tower.depots.f.searchPh', 'tower.sites.addressPh', 'tower.market.searchPh',
       'tower.contact.closed.notePh', 'dest.endpointPhS3', 'dest.endpointPhDav', 'dest.endpointPhHook', 'vendor.store.insurerEmailPh',
     ]);

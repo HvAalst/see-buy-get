@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { renderToString } from 'preact-render-to-string';
 import { t } from '../../shared/i18n';
 import { enFront } from '../../shared/i18n/catalogs/en.front';
 import { enHelp } from '../../shared/i18n/catalogs/en.help';
 import { PublicShell, Marked } from './screens/PublicShell';
-import { WelcomeScreen } from './screens/WelcomeScreen';
+import { FAQ_GROUPS, WelcomeScreen } from './screens/WelcomeScreen';
 import type { HomeActions } from './useHomeApp';
 import { RolesScreen } from './screens/RolesScreen';
 import { ROLES, roleMeta } from './logic';
@@ -35,22 +36,56 @@ describe('the front page', () => {
     expect(html).not.toContain('class="fr__stats"');
   });
 
-  it('keeps every example in one country — the label, the steps and the consignment note', () => {
-    expect(enFront['front.cmr.senderValue']).toMatch(/, KE$/);
-    expect(enFront['front.cmr.consigneeValue']).toMatch(/, KE$/);
+  it('keeps every example in one country — the label, the steps and the consignment note (in the help now)', () => {
+    expect(enHelp['help.electronic-note.cmrSenderValue']).toMatch(/, KE$/);
+    expect(enHelp['help.electronic-note.cmrConsigneeValue']).toMatch(/, KE$/);
     const places = [enFront['front.label.fromPlace'], enFront['front.label.toPlace'], enFront['front.ladder.example']].join(' ');
     for (const elsewhere of ['Kampala', 'Uganda', 'Tanzania', 'Dar es Salaam', 'Lilongwe', 'Kigali', 'Addis', ', UG', ', TZ']) expect(places).not.toContain(elsewhere);
   });
 
-  it('names no towns, and says how it works for everyone who helps it grow — where SeeBuyGet only matches too', () => {
+  it('names no towns; how it works for everyone who helps it grow is in the help about signing up, where SeeBuyGet only matches too', () => {
     const html = page();
     expect(html).not.toMatch(/href="\/towns\//);
-    expect(html).toContain(t('front.grow.title'));
-    expect(html).toContain(t('front.grow.settles'));
-    expect(html).toContain(t('front.grow.matches'));
-    // Where it only matches, the money is not SeeBuyGet's to set or pay — said here and in the help on who earns what alike.
-    expect(enFront['front.grow.matchesBody']).toMatch(/price and the money stay between you and whoever you carry for/);
+    // 2026-12-10 — off the front page (the owner: "it's a bit of much scrolling now"); the earn sign leads to it.
+    expect(html).not.toContain(t('help.sign-up.growTitle'));
+    expect(html).not.toContain('fr__way');
+    // Where it only matches, the money is not SeeBuyGet's to set or pay — said in the block and in who earns what alike.
+    expect(enHelp['help.sign-up.matchesBody']).toMatch(/price and the money stay between you and whoever you carry for/);
     expect(enHelp['help.sign-up.note10']).toMatch(/only matches/);
+  });
+
+  /*
+   * 2026-12-10 — SHORTER AT THE BOTTOM (the owner: "What do you recommend for the many lines of text towards the bottom of
+   * the homepage? can't we rather group them in footer icons?"). The four promises went (the parcel's journey says them);
+   * freight went to the electronic note's help page; the questions show their groups' titles only.
+   */
+  it('carries no trust strip and no freight section: freight is one tap away in the help, from the top bar', () => {
+    const html = page();
+    for (const gone of ['fr__trust', 'id="freight"', 'fr__cmr', 'fr__boxes', 'fr__freight']) expect(html, gone).not.toContain(gone);
+    expect(Object.keys(enFront).filter((k) => /^front\.(trust|freight|cmr|grow)\./.test(k))).toEqual([]);
+    const bar = html.slice(at0(html, 'class="pub__top"'), html.indexOf('</header>'));
+    expect(bar).toMatch(new RegExp(`<a (?=[^>]*class="pub__wide")(?=[^>]*href="/help/electronic-note/#freight")[^>]*>${t('front.nav.freight')}</a>`));
+  });
+
+  it('shows the questions’ groups as folds, closed, with every question and the way on to its help inside', () => {
+    const html = page();
+    const faq = html.slice(at0(html, 'id="land-faq"'), html.indexOf('</section>', html.indexOf('id="land-faq"')));
+    const groups = [...faq.matchAll(/<details class="fr__faqgroup">([\s\S]*?)<\/a>\s*<\/details>/g)].map((m) => m[1]);
+    expect(groups).toHaveLength(FAQ_GROUPS.length);
+    FAQ_GROUPS.forEach((g, i) => {
+      // Its title is what shows; the chevron beside it turns over when it is open (public.css).
+      expect(groups[i], g.key).toMatch(new RegExp(`^<summary><h3 class="fr__h3">${t(g.title)}</h3><svg [^>]*class="fr__faqchev"`));
+      for (const [q, a] of g.items) {
+        expect(groups[i], q).toContain(`<summary>${t(q)}</summary>`);
+        expect(groups[i], a).toContain(`<p>${t(a)}</p>`);
+      }
+      // Whatever order its attributes are in (preact/compat puts `class` last).
+      expect(groups[i], g.key).toMatch(/<a (?=[^>]*class="fr__more")[^>]*>[^<]+ →$/);
+      expect(groups[i], g.key).toContain(`href="${g.more}"`);
+      expect(groups[i], g.key).toContain(`${t(g.moreLabel)} →`);
+    });
+    // Closed as built: nothing opens a group but a tap.
+    expect(faq).not.toMatch(/<details[^>]* open/);
   });
 
   it('states no figure on who earns what: each country sets its own fees', () => {
@@ -110,6 +145,46 @@ describe('the front page', () => {
     expect(html).toContain(`href="/cookies/">${t('front.foot.cookies')}<`);
   });
 
+  /*
+   * 2026-12-10 — THE FOOT ON A PHONE: ONE ROW OF FOUR (the owner: "can't we rather group them in footer icons?"). Each an
+   * icon with its word, a <details> that works before any script; the links real addresses in the page. Wider, the columns.
+   */
+  it('on a phone, puts the foot in one row of four folds — an icon and its word each, the links real addresses inside', () => {
+    const html = page();
+    const row = (html.match(/<nav [^>]*class="pub__footrow"[^>]*>([\s\S]*?)<\/nav>\s*<\/details>\s*<\/nav>/) ?? ['', ''])[0];
+    const groups = [...row.matchAll(/<details (?=[^>]*class="pub__footgrp")(?=[^>]*name="pub-foot")[^>]*>([\s\S]*?)<\/details>/g)].map((m) => m[1]);
+    expect(groups).toHaveLength(4);
+    // Each group's word is said in words under its icon — never the icon alone — and nothing is open as built.
+    const words = groups.map((g) => (g.match(/<summary><span class="pub__footicon">(?:<svg[\s\S]*?<\/svg>){2}<\/span><span>([^<]+)<\/span><\/summary>/) ?? ['', ''])[1]);
+    expect(words).toEqual([t('front.foot.colUse'), t('front.foot.colHelp'), t('front.foot.colData'), t('front.foot.language')]);
+    expect(row).not.toMatch(/<details[^>]* open/);
+    // The same links as the columns, each a real address; the languages in the last.
+    const hrefs = (part: string) => [...part.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]);
+    const columns = (html.match(/<nav [^>]*class="pub__footnav"[^>]*>([\s\S]*?)<\/nav>/) ?? ['', ''])[1];
+    expect(groups.slice(0, 3).flatMap(hrefs)).toEqual(hrefs(columns));
+    expect(hrefs(columns)).toEqual(expect.arrayContaining(['/send/', '/help/', '/help/contact/', '/terms/', '/privacy/', '/cookies/']));
+    expect(groups[3]).toContain('class="pub__langs"');
+    expect(groups[3].match(/hreflang="/g)).toHaveLength(5);
+  });
+
+  it('draws the row on a phone only: a tap target of 44 px at least, and the open one marked by a rule and a turned chevron', () => {
+    const css = readFileSync('src/apps/home/public.css', 'utf8');
+    // Not drawn wider than a phone: hidden first, shown only in the phone's media query after it.
+    const hidden = css.search(/\.pub__footrow \{\s*display: none;/);
+    expect(hidden).toBeGreaterThan(0);
+    const phone = css.slice(hidden);
+    const media = phone.slice(phone.indexOf('@media (max-width: 600px)'), phone.indexOf('/* ----------------------------------------- the pages written to be quoted'));
+    expect(media).toMatch(/\.pub__footnav,\s*\.pub__footin > \.pub__langs \{\s*display: none;/);
+    expect(media).toMatch(/\.pub__footrow \{\s*display: block;/);
+    const summary = media.slice(media.indexOf('.pub__footgrp > summary {'), media.indexOf('}', media.indexOf('.pub__footgrp > summary {')));
+    expect(Number(summary.match(/height: ([\d.]+)rem;/)?.[1]) * 16).toBeGreaterThanOrEqual(44);
+    expect(summary).toContain('width: 25%;');
+    expect(media).toMatch(/\.pub__footgrp\[open\] > summary \{\s*box-shadow: inset 0 -3px 0 var\(--p-ink\);/);
+    expect(media).toMatch(/\.pub__footgrp\[open\] > summary \.pub__footchev \{\s*transform: rotate\(180deg\);/);
+    expect(media).toMatch(/\.pub__footlinks a \{\s*min-height: 44px;/);
+    expect(media).toMatch(/\.pub__footgrp > summary:focus-visible \{\s*outline: 2px solid/);
+  });
+
   it('tracks with a plain form that works before any script has run', () => {
     // Whatever order its attributes are in: preact/compat (the sheets' portal, 2026-11-02) puts `class` last.
     expect(page()).toMatch(/<form (?=[^>]*class="fr__track")(?=[^>]*id="track")(?=[^>]*action="\/send\/")(?=[^>]*method="get")[^>]*>[\s\S]*name="track"/);
@@ -128,14 +203,11 @@ describe('the front page', () => {
       ['#earn', t('front.tile.earn')],
       ['/business/', t('front.tile.business')],
     ]);
-    // Under the tracking field, before the steps, the sign and the freight — which keeps its own links too.
+    // Under the tracking field, before the steps and the sign. (Freight, with its own three ways, is in the help now.)
     const at = (s: string) => html.indexOf(s);
     expect(at('id="land-track"')).toBeLessThan(at('class="fr__tiles"'));
     expect(at('class="fr__tiles"')).toBeLessThan(at('id="fr-journey"'));
     expect(at('class="fr__tiles"')).toBeLessThan(at('id="earn"'));
-    // The freight section alone — the foot names some of the same pages, and must not stand in for it.
-    const freight = html.slice(at('id="freight"'), html.indexOf('</section>', at('id="freight"')));
-    for (const href of ['/business/', '/?go=verify', '/?go=agents']) expect(freight).toContain(`href="${href}"`);
     // The tracking field asks the phone for a "go" key and plain text.
     expect(html).toMatch(/<input (?=[^>]*id="land-track")(?=[^>]*enterkeyhint="go")(?=[^>]*inputmode="text")[^>]*>/i);
   });

@@ -61,6 +61,22 @@ interface ArticleSpec {
   picture?: HelpPictureKind;
 }
 
+/**
+ * 2026-12-10 — WHAT THE FRONT PAGE CARRIED, ON THE PUBLIC SITE'S PAGE OF AN ARTICLE (the owner: "can't we rather group
+ * them in footer icons? it's a bit of much scrolling now"): a block of its own under the summary, built into the page's
+ * HTML so a search engine still reads it (apps/home/screens/HelpExtra.tsx). The electronic note's page carries a
+ * consignment note nobody retypes — the example, its boxes, and its three ways (the Business app, checking a note,
+ * finding a clearing agent); signing up's carries how it works for everyone who helps it grow. Their words are the
+ * article's own, help.<id>.<part>, in en.help.ts and every language's help.ts.
+ */
+export const ARTICLE_EXTRAS: Readonly<Record<string, readonly string[]>> = {
+  'electronic-note': [
+    'freightTitle', 'freightLede', 'box13', 'box13Body', 'seals', 'sealsBody', 'box24', 'box24Body', 'freightOpen', 'freightCheck', 'freightAgents',
+    'cmrAria', 'cmrSender', 'cmrSenderValue', 'cmrConsignee', 'cmrConsigneeValue', 'cmrInstructions', 'cmrInstructionsValue', 'cmrSeals', 'cmrSealsValue', 'cmrReceived', 'cmrReceivedValue',
+  ],
+  'sign-up': ['growTitle', 'growLede', 'settles', 'settlesBody', 'matches', 'matchesBody'],
+};
+
 /** What readers call each app — the help's own names for them. */
 export const GUIDE_APPS: Record<PublicApp, MessageKey> = {
   agent: 'help.app.agent',

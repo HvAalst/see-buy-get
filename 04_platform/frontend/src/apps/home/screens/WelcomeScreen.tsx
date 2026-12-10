@@ -29,10 +29,15 @@ const IMG = '/img/landing/';
  *    shows while there is nothing to show (the user: "the homepage can only reveal the reality as it is").
  *  - One parcel's journey, an animation fetched near the screen: the steps a tracking key shows, exactly the parcel's own
  *    (Booked → At the shop → On the bus → At the hub → On the shelf → Collected), and who does the work at each, in words.
- *  - A shop's painted sign for earning and the way to join each role; who earns what is in the help (/help/sign-up/).
- *  - Freight: the consignment note's boxes, filled from what happened.
- *  - Why it is safe; how it works for everyone who helps it grow — where a SeeBuyGet company runs, and where SeeBuyGet
- *    only matches — never a list of towns (the user: "we should be truthful"); and the questions people ask.
+ *  - A shop's painted sign for earning and the way to join each role; who earns what, and how it works for everyone who
+ *    helps it grow — where a SeeBuyGet company runs, and where SeeBuyGet only matches, never a list of towns (the user:
+ *    "we should be truthful") — are in the help about signing up (/help/sign-up/, HelpExtra.tsx).
+ *  - The questions people ask: their groups' titles, each opening its questions.
+ *
+ * 2026-12-10 — SHORTER AT THE BOTTOM (the owner: "What do you recommend for the many lines of text towards the bottom of
+ * the homepage? … it's a bit of much scrolling now"): the four promises went (the parcel's journey says them); freight —
+ * a consignment note nobody retypes, its example and its three ways — is on the electronic note's help page
+ * (/help/electronic-note/#freight), built into its HTML so it is still read; the foot is a row of four on a phone.
  *
  * Every example is an example: every place in one country, every name invented ("mfano" is "example" in Swahili).
  */
@@ -102,7 +107,7 @@ export function WelcomeScreen({ actions }: WelcomeScreenProps) {
              * version and the native feel has to be improved for mobile homepage as a whole"). The finder and the document
              * check sat in the freight section, screens below. Now every way in is a large tile under the tracking field:
              * two to a row on a phone, three on a wider screen. Each is a real address, so it works before the script has
-             * run (and on a phone that never runs it); a tap in the app stays in the app. The freight section keeps its own.
+             * run (and on a phone that never runs it); a tap in the app stays in the app. (The freight section, with its own three, is in the help now.)
              */}
             <nav class="fr__tiles" aria-label={t('front.tiles.label')}>
               <a class="fr__tile fr__tile--main" href="/send/">
@@ -158,91 +163,20 @@ export function WelcomeScreen({ actions }: WelcomeScreenProps) {
         </div>
       </section>
 
-      <section class="fr__sec fr__freight" id="freight">
-        <div class="pub__in fr__freightin">
-          <div>
-            <p class="fr__eyebrow">{t('front.freight.eyebrow')}</p>
-            <h2 class="fr__h2">{t('front.freight.title')}</h2>
-            <p class="fr__p">{t('front.freight.lede')}</p>
-            <ul class="fr__boxes">
-              {(
-                [
-                  ['13', 'front.freight.box13', 'front.freight.box13Body'],
-                  ['S', 'front.freight.seals', 'front.freight.sealsBody'],
-                  ['24', 'front.freight.box24', 'front.freight.box24Body'],
-                ] as const
-              ).map(([n, title, body]) => (
-                <li key={n}>
-                  <span class="fr__boxn">{n}</span>
-                  <span>
-                    <b>{t(title)}</b>
-                    <span>{t(body)}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <div class="fr__acts fr__acts--grid">
-              <a class="pbtn pbtn--primary" href="/business/">
-                {t('front.freight.open')}
-              </a>
-              <a class="pbtn" href="/?go=verify" onClick={inApp(() => actions.go('verify'))}>
-                {t('front.freight.check')}
-              </a>
-              <a class="pbtn" href="/?go=agents" onClick={inApp(() => actions.go('agents'))}>
-                {t('front.freight.agents')}
-              </a>
-            </div>
-          </div>
-          <ExampleNote />
-        </div>
-      </section>
-
-      <section class="fr__sec">
-        <div class="pub__in">
-          <ul class="fr__trust">
-            {(['id', 'code', 'photo', 'note'] as const).map((k) => (
-              <li key={k}>
-                <span class="fr__eyebrow">{t(`front.trust.${k}When`)}</span>
-                <h3 class="fr__h3">{t(`home.landing.trust.${k}` as MessageKey)}</h3>
-                <p class="fr__p">{t(`home.landing.trust.${k}Body` as MessageKey)}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <section class="fr__sec" aria-labelledby="fr-grow">
-        <div class="pub__in">
-          <h2 class="fr__h2" id="fr-grow">
-            {t('front.grow.title')}
-          </h2>
-          <p class="fr__p fr__growlede">{t('front.grow.lede')}</p>
-          <div class="fr__ways">
-            <div class="fr__way">
-              <h3 class="fr__h3">{t('front.grow.settles')}</h3>
-              <p class="fr__p">{t('front.grow.settlesBody')}</p>
-            </div>
-            <div class="fr__way fr__way--match">
-              <h3 class="fr__h3">{t('front.grow.matches')}</h3>
-              <p class="fr__p">{t('front.grow.matchesBody')}</p>
-            </div>
-          </div>
-          <div class="fr__acts">
-            <a class="pbtn pbtn--primary" href="#earn">
-              {t('front.grow.join')}
-            </a>
-          </div>
-        </div>
-      </section>
-
       <section class="fr__sec fr__faq" aria-labelledby="land-faq" id="help">
         <div class="pub__in">
           <h2 class="fr__h2" id="land-faq">
             {t('front.faq.title')}
           </h2>
+          {/* 2026-12-10 — only the groups' titles show, each opening its questions with one tap. Every question and answer
+              stays in the page as built, closed, so a search engine still reads them; the FAQ structured data in the head
+              carries every one (prerender.tsx). */}
           {FAQ_GROUPS.map((g) => (
-            <div key={g.key} class="fr__faqgroup">
-              <h3 class="fr__h3">{t(g.title)}</h3>
+            <details key={g.key} class="fr__faqgroup">
+              <summary>
+                <h3 class="fr__h3">{t(g.title)}</h3>
+                <Icon name="chevronDown" size={22} class="fr__faqchev" />
+              </summary>
               <div class="fr__qs">
                 {g.items.map(([q, a]) => (
                   <details key={q}>
@@ -254,7 +188,7 @@ export function WelcomeScreen({ actions }: WelcomeScreenProps) {
               <a class="fr__more" href={g.more}>
                 {t(g.moreLabel)} →
               </a>
-            </div>
+            </details>
           ))}
         </div>
       </section>
@@ -393,53 +327,6 @@ function JoinLink({ role, onGo }: { role: RoleSpec; onGo: (e: JSX.TargetedMouseE
 }
 
 const ROLE_IMG: Record<RoleSpec['id'], string> = { pudo: 'shop', driver: 'rider', mdp: 'hub', vendor: 'store', fleet: 'fleet' };
-
-/** Part of a consignment note, filled in: two parties in one country, the sender's instructions, a seal, the receipt. */
-function ExampleNote() {
-  const t = useT();
-  return (
-    <div class="fr__cmr" role="group" aria-label={t('front.cmr.aria')}>
-      <div class="fr__cmrbox">
-        <span class="fr__cmrn">
-          <b>1</b>
-          {t('front.cmr.sender')}
-        </span>
-        <span>{t('front.cmr.senderValue')}</span>
-      </div>
-      <div class="fr__cmrbox">
-        <span class="fr__cmrn">
-          <b>2</b>
-          {t('front.cmr.consignee')}
-        </span>
-        <span>{t('front.cmr.consigneeValue')}</span>
-      </div>
-      <div class="fr__cmrbox fr__cmrbox--wide">
-        <span class="fr__cmrn">
-          <b>13</b>
-          {t('front.cmr.instructions')}
-        </span>
-        <span class="fr__hand">{t('front.cmr.instructionsValue')}</span>
-      </div>
-      <div class="fr__cmrbox">
-        <span class="fr__cmrn">
-          <b>S</b>
-          {t('front.cmr.seals')}
-        </span>
-        <span>{t('front.cmr.sealsValue')}</span>
-      </div>
-      <div class="fr__cmrbox">
-        <span class="fr__cmrn">
-          <b>24</b>
-          {t('front.cmr.received')}
-        </span>
-        <span>
-          <span class="fr__photo" aria-hidden="true" />
-          {t('front.cmr.receivedValue')}
-        </span>
-      </div>
-    </div>
-  );
-}
 
 /**
  * The questions, grouped by who asks them (2026-10-22: the FAQ tidied) and in the order they ask. Every answer stands

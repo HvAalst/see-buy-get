@@ -86,46 +86,9 @@ export const enFront = {
   'front.earn.lede': 'A SeeBuyGet shop earns on every parcel over its own counter. A rider or driver is paid per load. A sort hub earns on every parcel it sorts. You sign up on this site: your papers are checked before the first parcel, and kept up to date after.',
   'front.board.title': 'Who earns what',
 
-  // Freight.
-  'front.freight.eyebrow': 'Freight · businesses, hauliers, importers',
-  'front.freight.title': 'A consignment note nobody retypes.',
-  'front.freight.lede': 'Post a load on the open board, or book space on a run that is leaving anyway. Every box of the SeeBuyGet consignment note is filled from what happened, or from what the sender wrote — never retyped from paper.',
-  'front.freight.box13': 'Instructions for the driver',
-  'front.freight.box13Body': 'Who to ring at the door, the delivery window, “gate on the north side”.',
-  'front.freight.seals': 'Written before pickup, read off the door',
-  'front.freight.sealsBody': 'The driver is never shown the number: a looked-up seal cannot stand in for a read one.',
-  'front.freight.box24': 'Who received it, and the photo',
-  'front.freight.box24Body': 'Their name, the time, and the goods as they were put down.',
-  'front.freight.open': 'Open the Business app',
-  'front.freight.check': 'Check a note',
-  'front.freight.agents': 'Find a clearing agent',
-  'front.cmr.aria': 'Part of an example SeeBuyGet consignment note',
-  'front.cmr.sender': 'Sender',
-  'front.cmr.senderValue': 'Mfano Dairy Co-op · Kiambu, KE',
-  'front.cmr.consignee': 'Consignee',
-  'front.cmr.consigneeValue': 'Mfano Foods · Mombasa, KE',
-  'front.cmr.instructions': 'Sender’s instructions',
-  'front.cmr.instructionsValue': 'Before 10:00. Ring Wanjiru on +254 …4 72. Gate on the north side, not the market side.',
-  'front.cmr.seals': 'Seals',
-  'front.cmr.sealsValue': 'KE-7731-H written Mon 07:50 · read at the door Mon 09:14 · as written',
-  'front.cmr.received': 'Goods received',
-  'front.cmr.receivedValue': 'Wanjiru K. · Tue 09:41 · 2 pallets, none short',
-
-  // The four promises, each with what it is about.
-  'front.trust.idWhen': 'Before they touch it',
-  'front.trust.codeWhen': 'At the counter',
-  'front.trust.photoWhen': 'At both ends',
-  'front.trust.noteWhen': 'Afterwards',
-
-  // In place of a list of towns: how it works for the people who take it further — where a SeeBuyGet company runs, and
-  // where SeeBuyGet only matches (no company of ours there yet: the price and the money stay between the parties).
-  'front.grow.title': 'It works for everyone who helps it grow',
-  'front.grow.lede': 'SeeBuyGet reaches as far as the people who join it: every shop, rider, sort hub and fleet that joins takes it to more streets. How it works for you depends on your country, and the sign-up says which.',
-  'front.grow.settles': 'Where a SeeBuyGet company runs',
-  'front.grow.settlesBody': 'That company contracts with you, sets the price of each parcel and pays you for what you handle.',
-  'front.grow.matches': 'Where SeeBuyGet only matches',
-  'front.grow.matchesBody': 'You join, find loads and move goods on the same records — every hand-over, photo and consignment note. The price and the money stay between you and whoever you carry for.',
-  'front.grow.join': 'Sign up where you are',
+  // 2026-12-10 — the freight section (the consignment note's example) and how it works for everyone who helps it grow
+  // are in the help now, en.help.ts (help.electronic-note.*, help.sign-up.*); the four promises went, the parcel's
+  // journey says them (the owner: "it's a bit of much scrolling now").
 
   'front.faq.title': 'Questions people ask',
 

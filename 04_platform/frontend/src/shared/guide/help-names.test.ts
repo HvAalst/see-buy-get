@@ -65,6 +65,8 @@ const NOT_A_SCREEN_NAME: Record<string, string> = {
   // Quoted as words, not as a name to look for.
   'quotations: who said this was paid': 'the question the record answers',
   'papers-that-expire: grounded': 'a word no record carries, quoted to say so',
+  // 2026-12-10 — it was on the front page's freight section too, which went to the help (help.electronic-note.box13Body).
+  'sender-instructions: gate on the north side': 'an example of what a sender writes for the driver, not a name to look for',
   // The staff's own help (held to this test since 2026-11-30).
   'console-connections: Name (Items, number 1)': 'an example of how the server names a field inside a list, not a name to look for',
   'staff-reads: the shared key': 'how the record itself names a sign-in that is nobody’s: it comes from the server, not from a catalog',

@@ -175,6 +175,40 @@ describe('the help centre', () => {
     for (const a of all) expect((html.match(new RegExp(`href="/help/${a.id}/"`, 'g')) ?? []).length, a.id).toBe(1);
   });
 
+  /*
+   * 2026-12-10 — WHAT THE FRONT PAGE CARRIED (the owner: "it's a bit of much scrolling now"): freight on the electronic
+   * note's page, how it works for everyone who helps it grow on signing up's — in the page as built, so they are read.
+   */
+  it('carries the front page’s freight on the electronic note’s page: the boxes, the example note and its three ways', () => {
+    const html = renderToString(<HelpScreen page={{ kind: 'article', id: 'electronic-note' }} />);
+    const block = html.slice(html.indexOf('id="freight"'), html.indexOf('</section>', html.indexOf('id="freight"')));
+    expect(block).toContain(t('help.electronic-note.freightTitle'));
+    expect(block).toContain(t('help.electronic-note.freightLede'));
+    for (const k of ['box13', 'seals', 'box24'] as const) expect(block, k).toContain(t(`help.electronic-note.${k}`));
+    // The example: two parties in one country, the sender's instructions, a seal, the receipt.
+    expect(block).toMatch(new RegExp(`role="group"[^>]*aria-label="${t('help.electronic-note.cmrAria')}"|aria-label="${t('help.electronic-note.cmrAria')}"[^>]*role="group"`));
+    for (const k of ['cmrSenderValue', 'cmrConsigneeValue', 'cmrSealsValue', 'cmrReceivedValue'] as const) expect(block, k).toContain(t(`help.electronic-note.${k}`));
+    // Its three ways, each a real address: the Business app, checking a note, finding a clearing agent.
+    for (const [href, word] of [['/business/', 'freightOpen'], ['/?go=verify', 'freightCheck'], ['/?go=agents', 'freightAgents']] as const) {
+      expect(block, href).toMatch(new RegExp(`<a (?=[^>]*href="${href.replace(/[?/]/g, '\\$&')}")[^>]*>${t(`help.electronic-note.${word}`)}</a>`));
+    }
+    // Under the summary, before the steps; named on the page's "On this page".
+    expect(html.indexOf('id="freight"')).toBeLessThan(html.indexOf('id="steps"'));
+    expect(html).toContain(`href="#freight">${t('help.electronic-note.freightTitle')}</a>`);
+  });
+
+  it('carries how it works for everyone who helps it grow on signing up’s page: where a company runs, and where it only matches', () => {
+    const html = renderToString(<HelpScreen page={{ kind: 'article', id: 'sign-up' }} />);
+    const block = html.slice(html.indexOf('id="grow"'), html.indexOf('</section>', html.indexOf('id="grow"')));
+    for (const k of ['growTitle', 'growLede', 'settles', 'settlesBody', 'matches', 'matchesBody'] as const) expect(block, k).toContain(t(`help.sign-up.${k}`));
+    // The two told apart by their edge, solid or dashed, never by a colour alone (help.css).
+    expect(block).toContain('class="hc__way hc__way--match"');
+    expect(readFileSync(join('src', 'apps', 'home', 'help.css'), 'utf8')).toMatch(/\.hc__way--match \{\s*border-style: dashed;/);
+    expect(html.indexOf('id="grow"')).toBeLessThan(html.indexOf('id="steps"'));
+    // Only where it belongs: the other articles carry no block of their own.
+    expect(renderToString(<HelpScreen page={{ kind: 'article', id: 'which-sign-in' }} />)).not.toContain('class="hc__extra"');
+  });
+
   it('names its favicon from the site’s root, so a page below it (/help/<id>/) finds it too', () => {
     const index = readFileSync(join('src', 'apps', 'home', 'index.html'), 'utf8');
     const icons = [...index.matchAll(/<link rel="(?:icon|apple-touch-icon)"[^>]*href="([^"]+)"/g)].map((m) => m[1]);

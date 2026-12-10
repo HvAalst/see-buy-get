@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { Icon, ReadAloud } from '../../../shared/ui';
-import { useLocale, useT } from '../../../shared/i18n';
+import type { IconName } from '../../../shared/ui/Icon';
+import { useLocale, useT, type MessageKey } from '../../../shared/i18n';
 import { currentPath } from '../prerendered';
 import { hasLanguages, isPageLocale, pathIn, withSlash } from '../sitePaths';
 import { AppsOrSignIn, LanguageButton, LanguageLinks } from './BarButtons';
@@ -57,7 +58,8 @@ export function PublicShell({
             <a class="pub__wide" href="/#earn">
               {t('front.nav.earn')}
             </a>
-            <a class="pub__wide" href="/#freight">
+            {/* 2026-12-10 — freight is on the electronic note's help page now (HelpExtra.tsx). */}
+            <a class="pub__wide" href="/help/electronic-note/#freight">
               {t('front.nav.freight')}
             </a>
             <a href="/help/" aria-current={help ? 'page' : undefined}>
@@ -78,34 +80,22 @@ export function PublicShell({
       <main>{children}</main>
 
       {/* THE FOOT IS THE SITE'S MAP, in three columns with a heading each — every public page once, and the one way to
-          write to us, which was in no menu at all. */}
+          write to us, which was in no menu at all. 2026-12-10 — on a phone, one row of four instead (FootRow, below). */}
       <footer class="pub__foot">
         <div class="pub__in pub__footin">
           <nav class="pub__footnav" aria-label={t('home.landing.footNav')}>
-            <div class="pub__footcol">
-              <h2 class="pub__footh">{t('front.foot.colUse')}</h2>
-              <a href="/send/">{t('home.landing.footSend')}</a>
-              <a href="/#earn">{t('home.landing.footEarn')}</a>
-              <a href="/?go=market">{t('home.landing.footMarket')}</a>
-              <a href="/?go=agents">{t('home.landing.footAgents')}</a>
-              <a href="/directory/">{t('front.foot.directory')}</a>
-              <a href="/?go=zones">{t('front.foot.zones')}</a>
-              <a href="/?go=verify">{t('home.landing.footVerify')}</a>
-              <a href="/?go=signin">{t('home.landing.footSignIn')}</a>
-            </div>
-            <div class="pub__footcol">
-              <h2 class="pub__footh">{t('front.foot.colHelp')}</h2>
-              <a href="/help/">{t('home.landing.footHelp')}</a>
-              <a href="/help/contact/">{t('front.foot.write')}</a>
-              <a href="/about/">{t('pages.about')}</a>
-            </div>
-            <div class="pub__footcol">
-              <h2 class="pub__footh">{t('front.foot.colData')}</h2>
-              <a href="/terms/">{t('front.foot.terms')}</a>
-              <a href="/privacy/">{t('front.foot.data')}</a>
-              <a href="/cookies/">{t('front.foot.cookies')}</a>
-            </div>
+            {FOOT.map((g) => (
+              <div key={g.key} class="pub__footcol">
+                <h2 class="pub__footh">{t(g.title)}</h2>
+                {g.links.map(([href, word]) => (
+                  <a key={href} href={href}>
+                    {t(word)}
+                  </a>
+                ))}
+              </div>
+            ))}
           </nav>
+          <FootRow languages={<LanguageLinks here={here} hrefOf={(l) => pathIn(l, page)} />} />
           {/* 2026-11-18 — THE SAME PAGE IN EVERY LANGUAGE, each by its own name, at its own address: a reader finds theirs,
               and a search engine finds the pages (the owner: "Is SBG optimized for GEO?"). A page with no versions offers
               the front page in each. The same row is the top bar's plain languages where its sheet could not be fetched
@@ -127,4 +117,85 @@ export function PublicShell({
 export function Marked({ text }: { text: string }) {
   const parts = text.split(/\*([^*]+)\*/);
   return <>{parts.map((p, i) => (i % 2 === 1 ? <em key={i}>{p}</em> : p))}</>;
+}
+
+/** The foot's groups: the columns on a wide screen, the row's first three on a phone. Every public page once. */
+const FOOT: ReadonlyArray<{ key: string; icon: IconName; title: MessageKey; links: ReadonlyArray<readonly [string, MessageKey]> }> = [
+  {
+    key: 'use',
+    icon: 'grid',
+    title: 'front.foot.colUse',
+    links: [
+      ['/send/', 'home.landing.footSend'],
+      ['/#earn', 'home.landing.footEarn'],
+      ['/?go=market', 'home.landing.footMarket'],
+      ['/?go=agents', 'home.landing.footAgents'],
+      ['/directory/', 'front.foot.directory'],
+      ['/?go=zones', 'front.foot.zones'],
+      ['/?go=verify', 'home.landing.footVerify'],
+      ['/?go=signin', 'home.landing.footSignIn'],
+    ],
+  },
+  {
+    key: 'help',
+    icon: 'help',
+    title: 'front.foot.colHelp',
+    links: [
+      ['/help/', 'home.landing.footHelp'],
+      ['/help/contact/', 'front.foot.write'],
+      ['/about/', 'pages.about'],
+    ],
+  },
+  {
+    key: 'data',
+    icon: 'lock',
+    title: 'front.foot.colData',
+    links: [
+      ['/terms/', 'front.foot.terms'],
+      ['/privacy/', 'front.foot.data'],
+      ['/cookies/', 'front.foot.cookies'],
+    ],
+  },
+];
+
+/**
+ * 2026-12-10 — THE FOOT ON A PHONE: ONE ROW OF FOUR (the owner: "can't we rather group them in footer icons? it's a bit of
+ * much scrolling now"). Use SeeBuyGet, Help, Terms and your data, Language: each an icon with its word under it, never
+ * the icon alone. A tap opens that group's links under the row and another closes it; Enter or Space by keyboard. Each a
+ * <details>, so it works as built, before any script and with none; the links are real addresses in the page, read by
+ * a search engine whether open or not. Opening one closes the one open (name="pub-foot"; a browser that does not know
+ * it keeps both open). The open one is marked by a thick rule under it and its chevron turned over (public.css). Only on
+ * a phone: wider, the columns above, and this row is not drawn.
+ */
+function FootRow({ languages }: { languages: ComponentChildren }) {
+  const t = useT();
+  const tab = (icon: IconName, word: string) => (
+    <summary>
+      <span class="pub__footicon">
+        <Icon name={icon} size={24} />
+        <Icon name="chevronDown" size={14} class="pub__footchev" />
+      </span>
+      <span>{word}</span>
+    </summary>
+  );
+  return (
+    <nav class="pub__footrow" aria-label={t('home.landing.footNav')}>
+      {FOOT.map((g) => (
+        <details key={g.key} class="pub__footgrp" name="pub-foot">
+          {tab(g.icon, t(g.title))}
+          <div class="pub__footlinks">
+            {g.links.map(([href, word]) => (
+              <a key={href} href={href}>
+                {t(word)}
+              </a>
+            ))}
+          </div>
+        </details>
+      ))}
+      <details class="pub__footgrp" name="pub-foot">
+        {tab('globe', t('front.foot.language'))}
+        {languages}
+      </details>
+    </nav>
+  );
 }

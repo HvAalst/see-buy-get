@@ -8,6 +8,7 @@ import { HelpText } from '../helpText';
 import { ContactScreen } from './ContactScreen';
 import { HelpCrumbs } from './HelpCrumbs';
 import { HelpCards } from './HelpCards';
+import { EXTRA_ANCHOR, HelpExtra } from './HelpExtra';
 import { PublicShell } from './PublicShell';
 import '../help.css';
 
@@ -249,7 +250,9 @@ function ArticlePage({ id, contentsOpen }: { id: string; contentsOpen: boolean }
   const inline = (a.notes ?? []).map((text, i) => ({ text, kind: kinds[i] ?? 'note' })).filter((n) => n.kind === 'note' || n.kind === 'careful');
   const why = notesOf('why');
   const rare = notesOf('rare');
+  const extra = EXTRA_ANCHOR[a.id];
   const onPage: Array<[string, string]> = [
+    ...(extra ? ([[extra.anchor, t(extra.title)]] as Array<[string, string]>) : []),
     ...(a.steps?.length ? ([['steps', t('help.ui.steps')]] as Array<[string, string]>) : []),
     ...(why.length ? ([['why', t('help.ui.why')]] as Array<[string, string]>) : []),
     ...(rare.length ? ([['rare', t('help.ui.rare')]] as Array<[string, string]>) : []),
@@ -297,6 +300,9 @@ function ArticlePage({ id, contentsOpen }: { id: string; contentsOpen: boolean }
         <p class="hc__lead">
           <HelpText text={a.summary} />
         </p>
+
+        {/* 2026-12-10 — what the front page carried, on this article's page (HelpExtra.tsx): built into the HTML. */}
+        <HelpExtra id={a.id} />
 
         {a.steps?.length ? (
           <>

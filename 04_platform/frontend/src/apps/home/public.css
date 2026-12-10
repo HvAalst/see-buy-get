@@ -446,18 +446,6 @@ html:has(.pub__top) {
   margin: 1.3rem 0 1.9rem;
 }
 
-.fr__acts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-
-.fr__acts--grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  max-width: 40rem;
-}
-
 .fr__track {
   margin-top: 2.1rem;
   max-width: 31rem;
@@ -744,16 +732,6 @@ html:has(.pub__top) {
   color: var(--p-muted);
 }
 
-.fr__eyebrow {
-  display: block;
-  font-weight: 600;
-  font-size: 0.8rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--p-muted);
-  margin-bottom: 0.6rem;
-}
-
 /* 2026-12-10 — one parcel’s stops as words: the finished page’s, until the animation is here (ParcelJourney.tsx, journey.css). */
 .fr__stops {
   margin: 1.4rem 0 0;
@@ -823,186 +801,6 @@ html:has(.pub__top) {
   color: var(--p-ink) !important;
 }
 
-/* Freight: the boxes of a consignment note, printed. */
-.fr__freightin {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 3rem;
-  align-items: start;
-}
-
-@media (max-width: 900px) {
-  .fr__freightin {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.fr__freight .fr__p {
-  margin-bottom: 1.4rem;
-}
-
-.fr__boxes {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 1.6rem;
-  display: grid;
-  gap: 0.7rem;
-}
-
-.fr__boxes li {
-  display: grid;
-  grid-template-columns: 2.4rem minmax(0, 1fr);
-  gap: 0.6rem;
-  align-items: baseline;
-}
-
-.fr__boxes b {
-  display: block;
-}
-
-.fr__boxes span span {
-  color: var(--p-muted);
-  font-size: 0.95rem;
-}
-
-.fr__boxn {
-  font: 600 0.8rem var(--p-mono);
-  color: var(--p-link);
-  letter-spacing: 0.04em;
-}
-
-.fr__cmr {
-  border-top: 2px solid var(--p-ink);
-  border-inline-start: 2px solid var(--p-ink);
-  background: var(--p-paper);
-  font-family: var(--p-mono);
-  font-size: 0.8rem;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-}
-
-.fr__cmrbox {
-  display: grid;
-  gap: 0.35rem;
-  align-content: start;
-  padding: 0.55rem 0.7rem 0.75rem;
-  min-height: 5rem;
-  min-width: 0;
-  border-bottom: 2px solid var(--p-ink);
-  border-inline-end: 2px solid var(--p-ink);
-  line-height: 1.4;
-}
-
-.fr__cmrbox--wide {
-  grid-column: 1 / -1;
-}
-
-.fr__cmrn {
-  font-size: 0.62rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--p-muted);
-}
-
-.fr__cmrn b {
-  color: var(--p-ink);
-  font-size: 0.85rem;
-  margin-inline-end: 0.4rem;
-}
-
-.fr__hand {
-  font-family: var(--p-body);
-  font-style: italic;
-  font-size: 0.95rem;
-}
-
-.fr__photo {
-  display: inline-block;
-  width: 46px;
-  height: 34px;
-  background: var(--p-sand);
-  border: 1.5px solid var(--p-ink);
-  vertical-align: middle;
-  margin-inline-end: 0.5rem;
-}
-
-/* Why it is safe: four tiles in a printed strip. */
-.fr__trust {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  border: 2px solid var(--p-ink);
-  background: var(--p-paper);
-}
-
-.fr__trust li {
-  display: grid;
-  gap: 0.4rem;
-  align-content: start;
-  padding: 1.2rem 1rem;
-  border-inline-end: 2px solid var(--p-ink);
-  min-width: 0;
-}
-
-.fr__trust li:last-child {
-  border-inline-end: 0;
-}
-
-.fr__trust .fr__eyebrow {
-  margin: 0;
-}
-
-.fr__trust .fr__p {
-  font-size: 0.95rem;
-}
-
-@media (max-width: 760px) {
-  .fr__trust {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .fr__trust li:nth-child(2) {
-    border-inline-end: 0;
-  }
-
-  .fr__trust li:nth-child(-n + 2) {
-    border-bottom: 2px solid var(--p-ink);
-  }
-}
-
-/* How it works for everyone who helps it grow: where a company of ours runs, and where we only match. */
-.fr__growlede {
-  max-width: 44rem;
-}
-
-.fr__ways {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
-  gap: 0.8rem;
-  margin: 1.4rem 0 1.6rem;
-}
-
-.fr__way {
-  display: grid;
-  gap: 0.4rem;
-  align-content: start;
-  padding: 1.2rem 1.1rem;
-  background: var(--p-paper);
-  border: 2px solid var(--p-ink);
-  border-radius: 4px;
-}
-
-.fr__way--match {
-  border-style: dashed;
-}
-
-.fr__way .fr__h3,
-.fr__way .fr__p {
-  margin: 0;
-}
-
 /* The figures, measured. */
 .fr__stats {
   display: grid;
@@ -1052,13 +850,68 @@ html:has(.pub__top) {
   background: var(--p-paper);
 }
 
+/* 2026-12-10 — each group a fold: only its title shows, beside a chevron that turns over when it is open (a change of
+   shape, not of colour alone), and the title is underlined. Its questions, and the way on to its help, are inside. */
 .fr__faqgroup {
-  margin-top: 1.8rem;
   max-width: 46rem;
+  border-top: 2px solid var(--p-ink);
+}
+
+.fr__faqgroup:first-of-type {
+  margin-top: 1.2rem;
+}
+
+.fr__faqgroup:last-of-type {
+  border-bottom: 2px solid var(--p-ink);
+}
+
+.fr__faqgroup > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 56px;
+  padding: 0.5rem 0;
+}
+
+.fr__faqgroup > summary::-webkit-details-marker {
+  display: none;
+}
+
+.fr__faqgroup > summary:focus-visible {
+  outline: 2px solid var(--p-ink);
+  outline-offset: 2px;
+}
+
+.fr__faqchev {
+  flex: none;
+  color: var(--p-ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fr__faqchev {
+    transition: transform 0.2s ease;
+  }
+}
+
+.fr__faqgroup[open] > summary .fr__faqchev {
+  transform: rotate(180deg);
+}
+
+.fr__faqgroup[open] > summary .fr__h3 {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+
+.fr__faqgroup[open] {
+  padding-bottom: 1.2rem;
 }
 
 .fr__qs {
-  margin-top: 0.6rem;
+  margin-top: 0.2rem;
 }
 
 .fr__qs details {
@@ -1214,6 +1067,126 @@ html:has(.pub__top) {
   gap: 1rem;
   color: var(--p-muted);
   font-size: 0.9rem;
+}
+
+/*
+ * 2026-12-10 — ON A PHONE, THE FOOT IS ONE ROW OF FOUR (the owner: "can't we rather group them in footer icons?"): Use
+ * SeeBuyGet, Help, Terms and your data, Language — each an icon with its word under it. One tap opens that group's links
+ * under the row, another closes it; opening one closes the one open (details name="pub-foot"). Before any script, as
+ * built: every link is a real address in the page. The open one is underlined in a thick rule and its chevron turned
+ * over — never a colour alone. Wider than a phone, the columns as they were (.pub__footnav), and this row is not drawn.
+ * Each group's word is placed into the row (position: absolute, 25% each) and its links fall in the page's flow under it.
+ */
+.pub__footrow {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .pub__footnav,
+  .pub__footin > .pub__langs {
+    display: none;
+  }
+
+  .pub__footrow {
+    display: block;
+    position: relative;
+    padding-top: 5.25rem;
+  }
+
+  /* Its word is placed into the row; the group itself is only its links, in the flow under the row. */
+  .pub__footgrp {
+    margin: 0;
+  }
+
+  .pub__footgrp > summary {
+    position: absolute;
+    top: 0;
+    width: 25%;
+    height: 5.25rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.3rem;
+    padding: 0.55rem 0.15rem 0.3rem;
+    list-style: none;
+    cursor: pointer;
+    text-align: center;
+    font: 600 0.78rem/1.15 var(--p-body);
+    color: var(--p-ink);
+    overflow-wrap: anywhere;
+  }
+
+  .pub__footgrp:nth-child(1) > summary {
+    inset-inline-start: 0;
+  }
+
+  .pub__footgrp:nth-child(2) > summary {
+    inset-inline-start: 25%;
+  }
+
+  .pub__footgrp:nth-child(3) > summary {
+    inset-inline-start: 50%;
+  }
+
+  .pub__footgrp:nth-child(4) > summary {
+    inset-inline-start: 75%;
+  }
+
+  .pub__footgrp > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .pub__footgrp > summary:focus-visible {
+    outline: 2px solid var(--p-ink);
+    outline-offset: -2px;
+  }
+
+  .pub__footicon {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.1rem;
+  }
+
+  .pub__footchev {
+    flex: none;
+  }
+
+  .pub__footgrp[open] > summary {
+    box-shadow: inset 0 -3px 0 var(--p-ink);
+  }
+
+  .pub__footgrp[open] > summary .pub__footchev {
+    transform: rotate(180deg);
+  }
+
+  .pub__footlinks,
+  .pub__footgrp .pub__langs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 1rem;
+    padding: 0.5rem 0 0.25rem;
+    border-top: 1px solid var(--p-rule);
+    font-weight: 600;
+  }
+
+  .pub__footlinks a {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    color: var(--p-muted);
+  }
+
+  .pub__footlinks a:active {
+    color: var(--p-ink);
+    text-decoration: underline;
+  }
+
+  /* The group's word is its heading already. */
+  .pub__footgrp .pub__langs .pub__footh {
+    display: none;
+  }
 }
 
 /* ----------------------------------------- the pages written to be quoted -- */
