@@ -80,7 +80,8 @@ export class WallScreenService {
     const all = this.screensAt.of(hubDid).filter((s) => s.hubDid === hubDid);
     const paired = all.filter((s) => !s.removedAt).sort((a, b) => b.pairedAt.localeCompare(a.pairedAt));
     const off = all.filter((s) => s.removedAt).sort((a, b) => (b.removedAt ?? '').localeCompare(a.removedAt ?? ''));
-    return { items: [...paired, ...off].map(viewOf), paired: paired.length, most: this.mostAt(this.hubOf(hubDid)) };
+    const hub = this.hubOf(hubDid);
+    return { items: [...paired, ...off].map(viewOf), paired: paired.length, most: this.mostAt(hub), ...(hub.wallReloadHour !== undefined ? { reloadHour: hub.wallReloadHour } : {}) };
   }
 
   /**
@@ -182,7 +183,7 @@ export class WallScreenService {
     const hub = this.hubOf(screen.hubDid);
     // 2026-12-09 — the hub's clock, for the screen's quiet hour (a new version taken at night): closed or open alike.
     const clock = this.mdps.clockOfHub(hub, now);
-    const head = { mdpId: hub.mdpId, hubName: hub.name, screenName: screen.name, ...(clock ? { clock } : {}) };
+    const head = { mdpId: hub.mdpId, hubName: hub.name, screenName: screen.name, ...(clock ? { clock } : {}), ...(hub.wallReloadHour !== undefined ? { reloadHour: hub.wallReloadHour } : {}) };
     if (this.closed(hub, now)) return { ...head, closed: true };
     const here = this.parcels.atHub(hub.mdpId, 'At_MDP');
     const bags: WallBagView[] = this.totes
@@ -229,6 +230,15 @@ export class WallScreenService {
 
   private pairedAt(hubDid: string): number {
     return this.screensAt.of(hubDid).filter((s) => s.hubDid === hubDid && !s.removedAt).length;
+  }
+
+  /**
+   * 2026-12-10 — the hour of the hub's clock its wall screens take a new version of the app, set by its owner (the controller
+   * says who may); null: back to the quiet hour found by itself. Answered with the hub's wall screens, the hour on them.
+   */
+  setReloadHour(hubDid: string, hour: number | null): WallScreensView {
+    this.mdps.setWallReloadHour(this.hubOf(hubDid).mdpId, hour);
+    return this.list(hubDid);
   }
 
   private hubOf(hubDid: string): Mdp {

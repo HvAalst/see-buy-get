@@ -189,6 +189,44 @@ describe('cut-off times: learn more', () => {
   });
 });
 
+describe('cut-off times: learn more, with the clock not known (2026-12-10)', () => {
+  const stop = { nextStopId: 'did:shop:nakuru', label: 'Nakuru Shop', kind: 'pudo' as const, days: {}, bags: 2, parcels: 5 };
+  const clocks = [
+    { zone: 'Africa/Kinshasa', now: '10:00' },
+    { zone: 'Africa/Lubumbashi', now: '11:00' },
+  ];
+  const reads = { '/v1/sbg/mdps/{id}/cut-offs': { mdpId: 'mdp_kis', required: false, missing: false, stops: [stop], clocks } };
+
+  it('its owner: the last step chooses the hub’s clock, in one tap', async () => {
+    const { sbg } = serverOf(reads);
+    await act(async () => render(<HubCutOffsCard sbg={sbg} mdpId="mdp_kis" staff={false} owner />, host));
+    await settle();
+    await tap(withText(host, 'button', t('mdp.cutOffsGuide.learnMore')));
+    await next();
+    await next();
+    expect(said()).toContain(t('mdp.cutOffs.noClock'));
+    await next();
+    expect(withText(document.body, 'button', t('mdp.cutOffsGuide.setNow'))).toBeUndefined();
+    // The button of the guide's last step, not the card's own behind it.
+    const final = document.body.querySelector('.learn__final') as HTMLElement;
+    expect(withText(final, 'button', t('mdp.cutOffs.chooseClock'))).toBeDefined();
+    await tap(withText(final, 'button', t('mdp.cutOffs.chooseClock')));
+    await settle();
+    expect(said()).toContain(t('mdp.hubClock.body'));
+    expect(said()).not.toContain(t('mdp.cutOffsGuide.title'));
+  });
+
+  it('a supervisor: the last step says the owner chooses, with no button', async () => {
+    const { sbg } = serverOf(reads);
+    await act(async () => render(<HubCutOffsCard sbg={sbg} mdpId="mdp_kis" staff={false} />, host));
+    await settle();
+    await tap(withText(host, 'button', t('mdp.cutOffsGuide.learnMore')));
+    for (let i = 0; i < 3; i += 1) await next();
+    expect(withText(document.body, 'button', t('mdp.cutOffs.chooseClock'))).toBeUndefined();
+    expect(finalSays()).toContain(t('mdp.cutOffs.clockOwnerChooses'));
+  });
+});
+
 describe('the hub counter: learn more', () => {
   const reads = (v: Record<string, unknown>) => ({ '/v1/sbg/mdps/{id}/counter': { mdpId: 'mdp_juja', mode: 'sort', hoursSet: true, ...v } });
 
@@ -335,5 +373,27 @@ describe('carriers on the move, inside the Pallets card', () => {
     for (let i = 0; i < 3; i += 1) await next();
     expect(said()).toContain(t('mdp.moves.lede'));
     expect(said()).toContain(t('mdp.carriersGuide.movesWhere', { title: t('mdp.moves.title') }));
+  });
+});
+
+describe('the hub counter closed: its guide says it opens again as it was (2026-12-10)', () => {
+  const counter = { did: 'did:shop:c', shopName: 'Juja counter', open: false, pricePerParcel: 50, currency: 'KES', rows: 3, cols: 4, status: 'APPROVED' };
+  const reopens = t('mdp.counterGuide.reopens', { openNow: t('mdp.counterGuide.openNow') });
+
+  it('a counter opened once and closed now: the last step says so beside its button; never opened, or open: not said', async () => {
+    for (const [v, says] of [
+      [{ mode: 'sort', counter }, true],
+      [{ mode: 'sort' }, false],
+      [{ mode: 'sort_and_hand_out', counter: { ...counter, open: true } }, false],
+    ] as const) {
+      const { sbg } = serverOf({ '/v1/sbg/mdps/{id}/counter': { mdpId: 'mdp_juja', hoursSet: true, ...v } });
+      await act(async () => render(<HubCounterCard sbg={sbg} mdpId="mdp_juja" staff={false} currency="KES" />, host));
+      await settle();
+      await tap(withText(host, 'button', t('mdp.counterGuide.learnMore')));
+      for (let i = 0; i < 3; i += 1) await next();
+      expect(said()).toContain(stepSaid(4, 4));
+      expect([v.mode, 'counter' in v, said().includes(reopens)]).toEqual([v.mode, 'counter' in v, says]);
+      await act(async () => render(null, host));
+    }
   });
 });

@@ -10,7 +10,9 @@ import { keepWallScreen, type WallBoardView, type WallScreenApi } from './wallSc
 import {
   boardMoved,
   dayOnClock,
+  inFixedHour,
   inQuietHour,
+  isWallHour,
   keepWallBoard,
   lullAfterNight,
   markWallReloaded,
@@ -174,6 +176,35 @@ describe('the quiet hour and the floor, as plain rules', () => {
     expect(wallReloadedOn()).toBeNull();
   });
 
+  it('2026-12-10 — an hour its owner fixed: within that hour of the hub’s clock only, whatever the floor, once a day, with signal', () => {
+    const at = (hhmm: string) => Date.parse(`2026-12-10T${hhmm}:00.000+03:00`);
+    const base = { waiting: true, zone: 'Africa/Nairobi', stale: false, online: true, fixedHour: 14 };
+    expect(inFixedHour(at('14:00'), 14, 'Africa/Nairobi')).toBe(true);
+    expect(inFixedHour(at('14:59'), 14, 'Africa/Nairobi')).toBe(true);
+    expect(inFixedHour(at('15:00'), 14, 'Africa/Nairobi')).toBe(false);
+    expect(inFixedHour(at('13:59'), 14, 'Africa/Nairobi')).toBe(false);
+    // In the hour: taken, even with work on the floor a minute ago — the owner chose it knowing their floor.
+    expect(wallMayReload({ ...base, now: at('14:20'), lastWorkAt: at('14:19') })).toBe(true);
+    // Outside it: never — not in the quiet hour with the floor still, nor in a lull after a missed night.
+    expect(wallMayReload({ ...base, now: at('03:30'), lastWorkAt: null })).toBe(false);
+    expect(wallMayReload({ ...base, now: at('16:00'), lastWorkAt: null, missedNight: { stillestMs: 0 } })).toBe(false);
+    // Midnight is an hour too: 00:00 to before 01:00.
+    expect(wallMayReload({ ...base, fixedHour: 0, now: at('00:10'), lastWorkAt: null })).toBe(true);
+    expect(wallMayReload({ ...base, fixedHour: 0, now: at('01:00'), lastWorkAt: null })).toBe(false);
+    // Still once a day, with signal, a fresh board and a version waiting.
+    expect(wallMayReload({ ...base, now: at('14:20'), lastWorkAt: null, reloadedOn: '2026-12-10' })).toBe(false);
+    expect(wallMayReload({ ...base, now: at('14:20'), lastWorkAt: null, online: false })).toBe(false);
+    expect(wallMayReload({ ...base, now: at('14:20'), lastWorkAt: null, stale: true })).toBe(false);
+    expect(wallMayReload({ ...base, now: at('14:20'), lastWorkAt: null, waiting: false })).toBe(false);
+    // None fixed (absent or null), or not an hour: the quiet hour, as before.
+    for (const fixedHour of [null, undefined, 24, -1, 2.5]) {
+      expect([fixedHour, wallMayReload({ ...base, fixedHour, now: at('03:30'), lastWorkAt: null })]).toEqual([fixedHour, true]);
+      expect([fixedHour, wallMayReload({ ...base, fixedHour, now: at('14:20'), lastWorkAt: null })]).toEqual([fixedHour, false]);
+    }
+    expect([0, 23].map(isWallHour)).toEqual([true, true]);
+    expect([24, -1, 1.5, '3', null].map(isWallHour)).toEqual([false, false, false, false, false]);
+  });
+
   it('the night watched: its stillest stretch in the quiet hour, missed once 04:00 has passed that day, begun again the next night', () => {
     const at = (hhmm: string, day = '10') => Date.parse(`2026-12-${day}T${hhmm}:00.000+03:00`);
     const zone = 'Africa/Nairobi';
@@ -249,6 +280,25 @@ describe('the screen on the wall, with a new version waiting', () => {
     await wait(120);
     expect(v.tries()).toBeGreaterThanOrEqual(1);
     expect([...new Set(server.calls)].sort()).toEqual(['board', 'session']);
+  });
+
+  it('2026-12-10 — the hour its owner fixed, from the board: taken in that hour with work on the floor; not in the quiet hour', async () => {
+    const fixed = { ...BOARD, reloadHour: 15 };
+    // 15:00 in Nairobi, a parcel sorted this minute: taken.
+    const busy = wallServer(fixed);
+    const v = waitingVersion(DAY, async () => undefined);
+    const live = await show(busy, v.update);
+    await act(async () => live.tell(['floor']));
+    await wait(120);
+    expect(v.tries()).toBeGreaterThanOrEqual(1);
+    await act(async () => render(null, host));
+    localStorage.clear();
+    keepWallScreen(KEY);
+    // 03:30, the floor still: not taken — the owner fixed another hour.
+    const night = waitingVersion(QUIET, async () => undefined);
+    await show(wallServer(fixed), night.update);
+    await wait(200);
+    expect(night.tries()).toBe(0);
   });
 
   it('in the working day: never, however long it waits', async () => {

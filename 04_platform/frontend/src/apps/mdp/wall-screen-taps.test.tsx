@@ -277,6 +277,13 @@ function screensServer(start: WallScreensView) {
       view = { ...view, paired: view.paired - 1, items: view.items.map((s) => (s.screenId === id ? { ...s, removedAt: '2026-12-09T11:00:00.000Z', removedBy: 'Otieno' } : s)) };
       return { data: view.items.find((s) => s.screenId === id), error: undefined, response: new Response(null, { status: 201 }) };
     },
+    // 2026-12-10 — the hour its wall screens take a new version: an hour kept, or none.
+    PUT: async (path: string, init: { body?: { hour?: number } }) => {
+      calls.push(`PUT ${path} ${JSON.stringify(init.body ?? {})}`);
+      const { reloadHour: _gone, ...rest } = view;
+      view = init.body?.hour === undefined ? rest : { ...rest, reloadHour: init.body.hour };
+      return { data: view, error: undefined, response: new Response(null, { status: 200 }) };
+    },
   };
   return { sbg: { request: (fn: (c: typeof client) => Promise<unknown>) => fn(client) } as never, calls };
 }
@@ -360,6 +367,75 @@ describe('its owner’s wall screens, tapped through', () => {
     await act(async () => tellScreens(['people']));
     await settle();
     expect(calls.filter((c) => c.startsWith('GET')).length).toBe(reads + 1);
+  });
+});
+
+describe('when the wall screens take a new version (2026-12-10)', () => {
+  let host: HTMLElement;
+  beforeEach(() => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+  });
+  afterEach(async () => {
+    await act(async () => render(null, host));
+    host.remove();
+  });
+  const choose = async (value: string) => {
+    const select = document.getElementById('wall-reload-hour') as HTMLSelectElement;
+    await act(async () => {
+      select.value = value;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  };
+
+  it('its owner: by themselves at first; an hour chosen is sent and said; back to by themselves, nothing sent but that', async () => {
+    const { sbg, calls } = screensServer({ items: [screen(1)], paired: 1, most: 5 });
+    await act(async () => render(<WallScreensCard sbg={sbg} owner />, host));
+    await settle();
+    expect(host.textContent).toContain(t('mdp.wallScreens.reloadAuto'));
+    expect(host.textContent).not.toContain(t('mdp.wallReload.ownerSets'));
+    await tap(withText(host, 'button', t('mdp.wallScreens.reloadChange')));
+    expect(document.body.textContent).toContain(t('mdp.wallReload.body'));
+    const select = document.getElementById('wall-reload-hour') as HTMLSelectElement;
+    // By themselves, then every whole hour of the day.
+    expect([...select.options].map((o) => o.textContent)).toEqual([t('mdp.wallReload.auto'), ...Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`)]);
+    expect(select.value).toBe('auto');
+    expect(calls.filter((c) => c.startsWith('PUT'))).toEqual([]);
+    await choose('2');
+    await tap(withText(document.body, 'button', t('mdp.wallReload.save')));
+    await settle();
+    expect(calls.filter((c) => c.startsWith('PUT'))).toEqual(['PUT /v1/sbg/hub/wall-screens/reload-hour {"hour":2}']);
+    expect(host.textContent).toContain(t('mdp.wallScreens.reloadAt', { hour: '02:00' }));
+    expect(host.textContent).toContain(t('mdp.wallReload.saved'));
+    expect(document.getElementById('wall-reload-hour')).toBeNull();
+    // Opened again: the hour kept is the one chosen; back to by themselves.
+    await tap(withText(host, 'button', t('mdp.wallScreens.reloadChange')));
+    expect((document.getElementById('wall-reload-hour') as HTMLSelectElement).value).toBe('2');
+    await choose('auto');
+    await tap(withText(document.body, 'button', t('mdp.wallReload.save')));
+    await settle();
+    expect(calls.filter((c) => c.startsWith('PUT'))[1]).toBe('PUT /v1/sbg/hub/wall-screens/reload-hour {}');
+    expect(host.textContent).toContain(t('mdp.wallScreens.reloadAuto'));
+  });
+
+  it('midnight is an hour; kept as it was, nothing is sent', async () => {
+    const { sbg, calls } = screensServer({ items: [], paired: 0, most: 5, reloadHour: 0 });
+    await act(async () => render(<WallScreensCard sbg={sbg} owner />, host));
+    await settle();
+    expect(host.textContent).toContain(t('mdp.wallScreens.reloadAt', { hour: '00:00' }));
+    await tap(withText(host, 'button', t('mdp.wallScreens.reloadChange')));
+    expect((document.getElementById('wall-reload-hour') as HTMLSelectElement).value).toBe('0');
+    await tap(withText(document.body, 'button', t('mdp.cutOffs.keep')));
+    expect(calls.filter((c) => c.startsWith('PUT'))).toEqual([]);
+  });
+
+  it('a supervisor reads when, told the owner chooses, with no button', async () => {
+    const { sbg } = screensServer({ items: [screen(1)], paired: 1, most: 5, reloadHour: 14 });
+    await act(async () => render(<WallScreensCard sbg={sbg} />, host));
+    await settle();
+    expect(host.textContent).toContain(t('mdp.wallScreens.reloadAt', { hour: '14:00' }));
+    expect(host.textContent).toContain(t('mdp.wallReload.ownerSets'));
+    expect(withText(host, 'button', t('mdp.wallScreens.reloadChange'))).toBeUndefined();
   });
 });
 

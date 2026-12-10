@@ -58,6 +58,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   // finish the lists, and a driver reads and confirms their own — never staff.
   'GET sbg/mdps/:id/cut-offs': 'support',
   'PUT sbg/mdps/:id/cut-offs': 'none',
+  // 2026-12-10 — the clock a hub keeps, chosen by its owner: a company keeps its own record, never staff.
+  'PUT sbg/mdps/:id/clock': 'none',
   'GET sbg/mdps/:id/load-outs': 'support',
   'POST sbg/mdps/:id/load-outs': 'none',
   'GET sbg/load-outs/mine': 'none',
@@ -504,6 +506,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/hub/wall-screens': 'none',
   'POST sbg/hub/wall-screens': 'none',
   'POST sbg/hub/wall-screens/:screenId/remove': 'none',
+  // 2026-12-10 — the hour its wall screens take a new version, set by the hub's owner.
+  'PUT sbg/hub/wall-screens/reload-hour': 'none',
   'POST sbg/wall-screens/pair': 'none',
   'POST sbg/wall-screens/session': 'none',
   'GET sbg/wall-screens/board': 'none',

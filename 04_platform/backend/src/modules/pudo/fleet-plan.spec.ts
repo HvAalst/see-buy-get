@@ -162,11 +162,11 @@ describe('a fleet’s plan for a day', () => {
     return vehicles.register({ plate, vehicleClass: 'truck', truckSubtype: 'flatbed', capacityKg, ownerName: 'X', equipment, baseFee: 10, pricePerKm: 0.5, minMultiplier: 0.8, maxMultiplier: 1.5, managerDid } as never);
   }
   const contractOf = (fleet: { did: string; companyName: string }): ContractRef => ({ contractId: 'ctr_plan', fleetDid: fleet.did, fleetName: fleet.companyName, shipperName: 'Jenga Bricks' });
-  function anOrder(fleet: { did: string; companyName: string }, over: { kg?: number; n?: number; day?: string; pinned?: boolean; ref?: string; window?: string; indivisible?: boolean; destCountry?: string } = {}) {
+  function anOrder(fleet: { did: string; companyName: string }, over: { kg?: number; n?: number; day?: string; pinned?: boolean; ref?: string; window?: string; indivisible?: boolean; destCountry?: string; at?: { lat: number; lng: number } } = {}) {
     seq += 1;
     return dispatch.registerFreight({
       description: `Bricks ${seq}`, pickupLocation: yard, pickupLabel: 'Jenga yard', destLabel: `Site ${over.n ?? seq}`,
-      ...(over.pinned === false ? {} : { destLocation: site(over.n ?? 1) }),
+      ...(over.pinned === false ? {} : { destLocation: over.at ?? site(over.n ?? 1) }),
       weightKg: over.kg ?? 2000, packaging: 'palletised', postedByDid: fleet.did, postedByName: 'Amina', contract: contractOf(fleet), deliverOn: over.day ?? tomorrow(), orderRef: over.ref ?? `WS-${seq}`,
       ...(over.window ? { deliveryWindow: over.window } : {}),
       ...(over.destCountry ? { destCountry: over.destCountry } : {}),
@@ -422,6 +422,21 @@ describe('a fleet’s plan for a day', () => {
       const both = anOrder(fleet, { kg: 500, n: 5, window: '09:00-11:30', destCountry: 'RW' });
       expect(read(both.freightId)).toEqual({ fromMin: 10 * 60, toMin: 12 * 60 + 30 });
       expect(read(anOrder(fleet, { kg: 500, n: 6, window: 'morning, call first', destCountry: 'RW' }).freightId)).toBeUndefined();
+    });
+
+    it('2026-12-10: a door in a country of several clocks is read on its drop point’s pin, as a hub’s; between two clocks, as before', () => {
+      const { fleet } = setUp();
+      const read = (id: string) => dispatch.windowForCarrier(dispatch.findFreight(id)!);
+      // Lubumbashi keeps Kigali’s clock, an hour behind Nairobi; Kinshasa two hours behind.
+      const east = anOrder(fleet, { kg: 500, n: 1, window: 'after 15:00', destCountry: 'CD', at: { lat: -11.66, lng: 27.48 } });
+      const west = anOrder(fleet, { kg: 500, n: 2, window: 'after 15:00', destCountry: 'CD', at: { lat: -4.32, lng: 15.31 } });
+      // Kisangani, between the two: not guessed at, read on the office’s clock as written.
+      const between = anOrder(fleet, { kg: 500, n: 3, window: 'after 15:00', destCountry: 'CD', at: { lat: 0.52, lng: 25.19 } });
+      const noPin = anOrder(fleet, { kg: 500, n: 4, window: 'after 15:00', destCountry: 'CD', pinned: false });
+      expect(read(east.freightId)).toEqual({ fromMin: 16 * 60 });
+      expect(read(west.freightId)).toEqual({ fromMin: 17 * 60 });
+      expect(read(between.freightId)).toEqual({ fromMin: 15 * 60 });
+      expect(read(noPin.freightId)).toEqual({ fromMin: 15 * 60 });
     });
 
     it('plans to the window on the office’s own clock: waits for a door, is late at one it cannot make, and says what it read', () => {

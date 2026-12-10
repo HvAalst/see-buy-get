@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { AtTheCounter } from '../../foundation/auth/at-the-counter';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
@@ -9,7 +9,7 @@ import { RateLimit, RateLimitGuard } from '../../foundation/http/rate-limit.guar
 import { hubMay, type HubHand } from './hub-people';
 import { ShopStaffService } from './shop-staff.service';
 import { WallScreenService } from './wall-screen.service';
-import { PairWallScreenDto, WallBoardView, WallPairCodeView, WallPairDto, WallPairedView, WallScreensView, WallScreenView, WallSessionDto, WallSessionView } from './wall-screen.types';
+import { PairWallScreenDto, SetWallReloadHourDto, WallBoardView, WallPairCodeView, WallPairDto, WallPairedView, WallScreensView, WallScreenView, WallSessionDto, WallSessionView } from './wall-screen.types';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 
@@ -50,6 +50,19 @@ export class WallScreenController {
   remove(@Param('screenId') screenId: string, @Actor() actor: IntrospectionResult): WallScreenView {
     const { hubDid, hand } = this.wallHubOf(actor);
     return this.walls.remove(hubDid, screenId, byName(hand, actor));
+  }
+
+  /**
+   * 2026-12-10 — THE HOUR THE HUB'S WALL SCREENS TAKE A NEW VERSION (the coordinator: the quiet hour found by itself stays the
+   * default; a 24-hour hub's owner may fix one). Its owner's alone: no counter mark, so its people are refused at the guard,
+   * and a supervisor is refused here. Left out: back to the quiet hour.
+   */
+  @Roles('mdp')
+  @Put('hub/wall-screens/reload-hour')
+  setReloadHour(@Body() dto: SetWallReloadHourDto, @Actor() actor: IntrospectionResult): WallScreensView {
+    const { hubDid, hand } = this.wallHubOf(actor);
+    if (!hubMay(hand, 'setWallHour')) throw refused('FORBIDDEN', said('refuse.wallScreen.hourOwner'));
+    return this.walls.setReloadHour(hubDid, dto.hour ?? null);
   }
 
   /** The wall screen types or opens its pairing code, once: it is given its own key, this once. */

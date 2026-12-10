@@ -205,7 +205,9 @@ export function useWallReload(run: Pick<PairedWallRun, 'board' | 'stale' | 'last
       const zone = f.board?.clock;
       night.current = nightAfterLook(night.current, { now, zone, lastWorkAt: f.lastWorkAt });
       const missedNight = night.current.missed ? { stillestMs: night.current.stillestMs } : null;
-      if (!wallMayReload({ waiting: u.waiting, now, zone, lastWorkAt: f.lastWorkAt, stale: f.stale || !f.board, online, missedNight, reloadedOn: wallReloadedOn() })) return;
+      // 2026-12-10 — the hour its owner fixed, where one is: the board says it.
+      const fixedHour = f.board?.reloadHour ?? null;
+      if (!wallMayReload({ waiting: u.waiting, now, zone, lastWorkAt: f.lastWorkAt, stale: f.stale || !f.board, online, missedNight, reloadedOn: wallReloadedOn(), fixedHour })) return;
       trying.current = true;
       markWallReloaded(dayOnClock(now, zone));
       try {

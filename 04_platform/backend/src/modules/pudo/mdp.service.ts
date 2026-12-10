@@ -125,7 +125,7 @@ import { ROAD_CIRCUITY_FACTOR } from './pudo.config';
 import { FINDING_WORDS, whereSaid } from './tamper.types';
 import { roadLeftToPay } from './pricing';
 import { clockAt, zoneName } from './fleet-clock';
-import { hubClockOf } from './hub-clock';
+import { hubClockChoices, hubClockOf, hubClockReading, isHubClockChoice } from './hub-clock';
 import { bagsAtCutOff, cutOffAct, cutOffOn, CUT_OFF_TELL_MIN, minutesToReach, nextCutOff, shutOnArrival, type CutOffAct, type CutOffDone, type CutOffWeek } from './hub-out-on-time';
 import { WEEKDAYS, type SiteWeek } from './fleet-site.types';
 import { NotificationService } from './notification.service';
@@ -967,10 +967,38 @@ export class MdpService {
 
   /**
    * The hub's clock: its country's, where its country keeps one. 2026-12-10 — where it keeps several, the one its pin is clearly
-   * nearest (hub-clock.ts); none where the pin lies between two. Every hub path reads its clock here.
+   * nearest (hub-clock.ts); none where the pin lies between two. 2026-12-10 — its owner's choice first, while it is one of its
+   * country's clocks. Every hub path reads its clock here.
    */
   clockOfHub(mdp: Mdp, now: number = Date.now()): string | undefined {
-    return hubClockOf(this.countryOf(mdp), mdp.location, now);
+    return hubClockOf(this.countryOf(mdp), mdp.location, now, mdp.timeZone);
+  }
+
+  /**
+   * 2026-12-10 — THE HUB'S OWNER CHOOSES ITS CLOCK (the coordinator, by common practice: as a device asks its time zone): one of its
+   * own country's places, where that country keeps more than one clock. Kept on the hub and read before its pin. What was recorded
+   * stays as recorded: a cut-off already done today stays done.
+   */
+  setHubClock(mdpId: string, zone: string, now: number = Date.now()): HubCutOffsView {
+    const mdp = this.require(mdpId);
+    const z = (zone ?? '').trim();
+    if (!isHubClockChoice(this.countryOf(mdp), z, now)) throw refused('VALIDATION_FAILED', said('refuse.mdp.clockNotOfCountry'), { field: 'timeZone' });
+    mdp.timeZone = z;
+    this.mdps.set(mdp.mdpId, mdp);
+    return this.cutOffsOf(mdpId, now);
+  }
+
+  /**
+   * 2026-12-10 — THE HOUR A HUB'S WALL SCREENS TAKE A NEW VERSION (the coordinator: the automatic lull stays the default; the owner may
+   * fix an hour): 0–23 on the hub's clock, or none (null) to leave it to the screens. Said by its owner (wall-screen.controller.ts).
+   */
+  setWallReloadHour(mdpId: string, hour: number | null): Mdp {
+    const mdp = this.require(mdpId);
+    if (hour !== null && !(Number.isInteger(hour) && hour >= 0 && hour <= 23)) throw refused('VALIDATION_FAILED', said('refuse.wallScreen.hour'), { field: 'hour' });
+    if (hour === null) delete mdp.wallReloadHour;
+    else mdp.wallReloadHour = hour;
+    this.mdps.set(mdp.mdpId, mdp);
+    return mdp;
   }
 
   /**
@@ -1008,7 +1036,17 @@ export class MdpService {
     }
     const required = this.levelOf(mdpId).level === 'sort_centre';
     const any = Object.values(cutOffs).some((w) => Object.keys(w).length);
-    return { mdpId, ...(zone ? { zone, zoneName: zoneName(zone, now) } : {}), required, missing: required && !any, stops };
+    // 2026-12-10 — where its clock comes from, and the clocks its owner may choose from where its country keeps several.
+    const from = hubClockReading(this.countryOf(mdp), mdp.location, now, mdp.timeZone).from;
+    const clocks = hubClockChoices(this.countryOf(mdp), now).map((z) => ({ zone: z, now: clockAt(now, z).clock }));
+    return {
+      mdpId,
+      ...(zone ? { zone, zoneName: zoneName(zone, now), ...(from ? { clockFrom: from } : {}) } : {}),
+      ...(clocks.length ? { clocks } : {}),
+      required,
+      missing: required && !any,
+      stops,
+    };
   }
 
   /**

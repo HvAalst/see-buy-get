@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, MaxLength, MinLength } from 'class-validator';
+import { IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { HubCutOffsView } from './pudo.types';
 
 /*
@@ -28,6 +28,16 @@ export class WallScreensView {
   paired: number;
   /** The most paired at once, at the hub's level now (five; twenty at a sort centre). Fewer than `paired` where its level dropped: those paired keep working, and no more is paired. */
   most: number;
+  /**
+   * 2026-12-10 — the hour of the hub's clock (0–23) its screens take a new version of the app, set by its owner. Absent: in the
+   * hub's quiet hour at night, found by itself (the default).
+   */
+  @ApiPropertyOptional() reloadHour?: number;
+}
+
+/** 2026-12-10 — the hour a hub's wall screens take a new version of the app (0–23 on the hub's clock); left out: found by itself. */
+export class SetWallReloadHourDto {
+  @IsOptional() @IsInt() @Min(0) @Max(23) hour?: number;
 }
 
 /** The name a wall screen is paired under (e.g. "Dock wall"): shown only inside the hub. */
@@ -101,6 +111,8 @@ export class WallBoardView {
    * quiet hour at night on this clock. Absent where the hub's country keeps several clocks: the screen goes by its own.
    */
   @ApiPropertyOptional() clock?: string;
+  /** 2026-12-10 — the hour of the hub's clock its owner set for a new version of the app; absent: the quiet hour, found by itself. */
+  @ApiPropertyOptional() reloadHour?: number;
   @ApiPropertyOptional({ type: [WallBagView] }) bags?: WallBagView[];
   @ApiPropertyOptional() toSort?: number;
   @ApiPropertyOptional({ type: HubCutOffsView }) cutOffs?: HubCutOffsView;

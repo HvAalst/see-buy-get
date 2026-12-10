@@ -95,6 +95,8 @@ describe('a hub’s people (hub plan part 7)', () => {
       expect(['setCutOffs', 'managePeople', 'readAllCounts', 'setRoles'].map((a) => hubMay('owner', a as never))).toEqual([true, true, true, true]);
       expect(['setCutOffs', 'managePeople', 'readAllCounts', 'setRoles'].map((a) => hubMay('supervisor', a as never))).toEqual([true, true, true, false]);
       expect(['setCutOffs', 'managePeople', 'readAllCounts', 'setRoles'].map((a) => hubMay('clerk', a as never))).toEqual([false, false, false, false]);
+      // 2026-12-10 — the hub's clock and its wall screens' hour: its owner's alone, as the roles are.
+      expect(['setClock', 'setWallHour'].map((a) => [hubMay('owner', a as never), hubMay('supervisor', a as never), hubMay('clerk', a as never)])).toEqual([[true, false, false], [true, false, false]]);
       expect(hubMay(undefined, 'setCutOffs')).toBe(false);
     });
 

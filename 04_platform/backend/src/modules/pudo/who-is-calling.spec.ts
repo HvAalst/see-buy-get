@@ -110,7 +110,7 @@ describe('who the door lets in', () => {
    * 2026-11-02 — its space, read by the hub (its people too) and staff; said by its owner alone — staff pass the role check
    * and are refused by name inside, its people at the guard (hub-space.controller.ts).
    */
-  it.each(['GET sbg/mdps/:id/space', 'PUT sbg/mdps/:id/space', 'GET sbg/mdps/:id/level', 'PUT sbg/mdps/:id/level', 'GET sbg/mdps/:id/check-ins', 'POST sbg/mdps/:id/check-ins/:code/scan', 'POST sbg/mdps/:id/check-ins/:code/close', 'GET sbg/mdps/:id/coming', 'GET sbg/mdps/:id/cut-offs', 'PUT sbg/mdps/:id/cut-offs', 'GET sbg/mdps/:id/load-outs', 'POST sbg/mdps/:id/load-outs', 'GET sbg/mdps/:id/attention', 'POST sbg/mdps/:id/attention/seen', 'GET sbg/mdps/:id/people-counts'])('%s is for a hub', (route) => {
+  it.each(['GET sbg/mdps/:id/space', 'PUT sbg/mdps/:id/space', 'GET sbg/mdps/:id/level', 'PUT sbg/mdps/:id/level', 'GET sbg/mdps/:id/check-ins', 'POST sbg/mdps/:id/check-ins/:code/scan', 'POST sbg/mdps/:id/check-ins/:code/close', 'GET sbg/mdps/:id/coming', 'GET sbg/mdps/:id/cut-offs', 'PUT sbg/mdps/:id/cut-offs', 'PUT sbg/mdps/:id/clock', 'GET sbg/mdps/:id/load-outs', 'POST sbg/mdps/:id/load-outs', 'GET sbg/mdps/:id/attention', 'POST sbg/mdps/:id/attention/seen', 'GET sbg/mdps/:id/people-counts'])('%s is for a hub', (route) => {
     expect(door(route)).toMatchObject({ open: false, roles: ['mdp', 'operator'] });
   });
 
@@ -127,7 +127,7 @@ describe('who the door lets in', () => {
    * check and are refused by name inside (wall-screen.controller.ts); the board read by a paired screen, the guard letting that
    * screen through no other door (for-the-wall.ts). A screen pairs and opens its session with no sign-in, each counted.
    */
-  it.each(['GET sbg/hub/wall-screens', 'POST sbg/hub/wall-screens', 'POST sbg/hub/wall-screens/:screenId/remove', 'GET sbg/wall-screens/board', 'GET sbg/mdps/:id/bag-tags'])('%s is for a hub', (route) => {
+  it.each(['GET sbg/hub/wall-screens', 'POST sbg/hub/wall-screens', 'POST sbg/hub/wall-screens/:screenId/remove', 'PUT sbg/hub/wall-screens/reload-hour', 'GET sbg/wall-screens/board', 'GET sbg/mdps/:id/bag-tags'])('%s is for a hub', (route) => {
     expect(door(route)).toMatchObject({ open: false, roles: ['mdp'] });
   });
   it.each(['POST sbg/wall-screens/pair', 'POST sbg/wall-screens/session'])('%s needs no sign-in', (route) => {

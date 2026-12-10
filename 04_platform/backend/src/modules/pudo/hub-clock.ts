@@ -1,4 +1,4 @@
-import { clocksOfCountry, offsetAt, zonesOfCountry } from './fleet-clock';
+import { clocksOfCountry, isTimeZone, offsetAt, zonesOfCountry } from './fleet-clock';
 import { ZONE_PLACES } from './hub-clock.points';
 
 /*
@@ -8,10 +8,17 @@ import { ZONE_PLACES } from './hub-clock.points';
  * lies nearest it. Near a line between two clocks the nearest place is not proof, so a pin whose nearest place of another clock is
  * not clearly farther (CLEARLY_NEARER) gets no clock — the same "do not guess" the country rule keeps: the screens then go by their
  * own clock, and cut-off times wait to be set. No dependency and no map of borders: the platform's own database of zones is asked.
+ *
+ * 2026-12-10 — AND ITS OWNER'S CHOICE, READ FIRST (the coordinator, settled by common practice: as a device asks its time zone). In a
+ * country of several clocks the hub's owner picks one of its own country's places in Hub settings; kept on the hub, it is the hub's
+ * clock while it stays one of that country's. A company keeps its own record: staff do not set it.
  */
 
 /** How much nearer the nearest zone's place must be than the nearest place of ANOTHER clock: three quarters of its distance or less. */
 export const CLEARLY_NEARER = 0.75;
+
+/** Where a hub's clock comes from: its owner's choice, its country's only clock, or its pin. */
+export type HubClockFrom = 'owner' | 'country' | 'pin';
 
 /** The distance between two points on the earth, in km (haversine). */
 export function kmBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
@@ -31,11 +38,26 @@ const isPin = (p: { lat?: number; lng?: number } | undefined): p is { lat: numbe
   return typeof lat === 'number' && typeof lng === 'number' && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
 };
 
-/** The clock a hub keeps: its country's one, or — where the country keeps several — the one its pin is clearly nearest; else none. */
-export function hubClockOf(country: string | undefined, pin: { lat?: number; lng?: number } | undefined, now: number): string | undefined {
+/**
+ * The clocks a hub's owner may choose from: where its country keeps more than one clock, each of that country's places in the
+ * time-zone database (one per zone, as a device lists them); none where the country keeps one. Only zones this server knows.
+ */
+export function hubClockChoices(country: string | undefined, now: number): string[] {
   const clocks = clocksOfCountry(country, now);
-  if (clocks.length === 1) return clocks[0];
-  if (clocks.length === 0 || !isPin(pin)) return undefined;
+  if (clocks.length < 2) return [];
+  const places = (ZONE_PLACES[(country ?? '').trim().toUpperCase()] ?? []).map(([zone]) => zone);
+  const all = places.length ? places : clocks;
+  return [...new Set(all)].filter((zone) => isTimeZone(zone));
+}
+
+/** Is this a clock the owner of a hub in this country may choose? */
+export function isHubClockChoice(country: string | undefined, zone: string | undefined, now: number): boolean {
+  return Boolean(zone) && hubClockChoices(country, now).includes(zone!);
+}
+
+/** The clock a hub's pin says, where its country keeps several: the nearest place's, if clearly nearer than another clock's. */
+function clockByPin(country: string | undefined, pin: { lat?: number; lng?: number } | undefined, clocks: string[], now: number): string | undefined {
+  if (!isPin(pin)) return undefined;
   const places = ZONE_PLACES[(country ?? '').trim().toUpperCase()] ?? [];
   const known = new Map(clocks.map((c) => [signature(c, now), c]));
   const near = places
@@ -54,4 +76,27 @@ export function hubClockOf(country: string | undefined, pin: { lat?: number; lng
   if (other && nearest.km > other.km * CLEARLY_NEARER) return undefined;
   // The nearest place's own zone where the country names it (Madrid, not Ceuta, for a hub in Madrid: the same clock either way).
   return zonesOfCountry(country).includes(nearest.zone) ? nearest.zone : nearest.clock;
+}
+
+/**
+ * A hub's clock and where it comes from: its owner's choice where that is one of its country's; else its country's one clock; else
+ * the one its pin is clearly nearest; else none (`from` absent).
+ */
+export function hubClockReading(
+  country: string | undefined,
+  pin: { lat?: number; lng?: number } | undefined,
+  now: number,
+  chosen?: string,
+): { zone?: string; from?: HubClockFrom } {
+  if (chosen && isHubClockChoice(country, chosen, now)) return { zone: chosen, from: 'owner' };
+  const clocks = clocksOfCountry(country, now);
+  if (clocks.length === 1) return { zone: clocks[0], from: 'country' };
+  if (clocks.length === 0) return {};
+  const byPin = clockByPin(country, pin, clocks, now);
+  return byPin ? { zone: byPin, from: 'pin' } : {};
+}
+
+/** The clock a hub keeps: its owner's choice, its country's one, or — where the country keeps several — its pin's; else none. */
+export function hubClockOf(country: string | undefined, pin: { lat?: number; lng?: number } | undefined, now: number, chosen?: string): string | undefined {
+  return hubClockReading(country, pin, now, chosen).zone;
 }

@@ -351,6 +351,8 @@ export const EN_REFUSALS_COUNTERS = {
   'refuse.wallScreen.onlyTheWall': 'The wall board is read by a paired wall screen.',
   'refuse.wallScreen.staff': 'SeeBuyGet staff do not pair a hub’s wall screens: its owner or a supervisor does, on the Hub app.',
   'refuse.wallScreen.ownerOrSupervisor': 'The hub’s owner or a supervisor pairs and takes off its wall screens.',
+  'refuse.wallScreen.hourOwner': 'Only the hub’s owner sets the hour its wall screens take a new version.',
+  'refuse.wallScreen.hour': 'Choose an hour from 00:00 to 23:00, or leave it to the screens.',
   'refuse.bagTags.tooMany': 'Print at most {most} tags at once.',
   'refuse.bagTags.none': 'Choose the bags whose tags to print.',
 } as const;

@@ -259,6 +259,35 @@ describe('out on time: cut-offs, opening hours, a load-out list, a short check-i
     expect((await http().put(`/v1/sbg/mdps/${elsewhere.mdpId}/cut-offs`).set(elsewhere.token).send({ nextStopId: hub.mdpId, days: {} }).expect(200)).body).toMatchObject({ missing: true });
   });
 
+  it('2026-12-10 — a hub’s clock and its wall screens’ hour are its owner’s: Kenya’s one clock is said as the country’s and offers no choice; a supervisor, staff and the hub’s people are refused', async () => {
+    const hub = await aHub(`Clock Hub ${tag}`, [`ClockZ${tag}`]);
+    const read = async () => (await http().get(`/v1/sbg/mdps/${hub.mdpId}/cut-offs`).set(hub.token).expect(200)).body;
+    const view = await read();
+    expect(view).toMatchObject({ zone: 'Africa/Nairobi', clockFrom: 'country' });
+    expect(view.clocks).toBeUndefined();
+    const clock = (body: Record<string, unknown>, who: Auth = hub.token) => http().put(`/v1/sbg/mdps/${hub.mdpId}/clock`).set(who).send(body);
+    // One clock: nothing to choose — any zone is refused, Nairobi's own too.
+    expect((await clock({ timeZone: 'Africa/Nairobi' }).expect(400)).body.detail).toMatch(/not one kept in the hub’s country/);
+    expect((await clock({ timeZone: 'Africa/Kinshasa' }).expect(400)).body.detail).toMatch(/not one kept in the hub’s country/);
+    await clock({}).expect(400);
+    expect((await clock({ timeZone: 'Africa/Nairobi' }, operator).expect(403)).body.detail).toMatch(/owner chooses its clock: SeeBuyGet staff read it/);
+    const supervisor = await aPerson(hub, 'Akinyi', 'supervisor');
+    await clock({ timeZone: 'Africa/Nairobi' }, supervisor).expect(403);
+    expect((await read()).clockFrom).toBe('country');
+
+    // Its wall screens' hour: none at first; set by its owner, read in the list; left out, back to the quiet hour.
+    const hour = (body: Record<string, unknown>, who: Auth = hub.token) => http().put('/v1/sbg/hub/wall-screens/reload-hour').set(who).send(body);
+    expect((await http().get('/v1/sbg/hub/wall-screens').set(hub.token).expect(200)).body.reloadHour).toBeUndefined();
+    expect((await hour({ hour: 3 }).expect(200)).body.reloadHour).toBe(3);
+    expect((await http().get('/v1/sbg/hub/wall-screens').set(supervisor).expect(200)).body.reloadHour).toBe(3);
+    await hour({ hour: 24 }).expect(400);
+    await hour({ hour: 2.5 }).expect(400);
+    await hour({ hour: 4 }, supervisor).expect(403);
+    await hour({ hour: 4 }, operator).expect(403);
+    expect((await http().get('/v1/sbg/hub/wall-screens').set(hub.token).expect(200)).body.reloadHour).toBe(3);
+    expect((await hour({}).expect(200)).body.reloadHour).toBeUndefined();
+  });
+
   it('the half hour before a cut-off, a stop with no bag filling is neither told nor marked told: a bag that starts filling then is told (a part 5 follow-up)', async () => {
     const zone = `TellZ${tag}`;
     const hub = await aHub(`Tell Hub ${tag}`, [zone]);

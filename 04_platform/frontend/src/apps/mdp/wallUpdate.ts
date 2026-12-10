@@ -14,6 +14,9 @@ import type { WallBoardView } from './wallScreen';
  * hub's clock: a version that is still "waiting" after a reload (a browser that kept the old page) is not taken again in a loop.
  * A browser with no service worker (a television's) learns of a new version from the app's version.json instead, read every hour.
  * The last board is kept on the screen, so a screen that opens again with no signal shows it, saying when it was read.
+ * 2026-12-10 — the hub's owner may fix the hour instead (the coordinator: the quiet hour found by itself stays the default). Then the
+ * screen takes a waiting version within that hour of the hub's clock, once a day, with signal — whatever the floor is doing, as
+ * the owner chose that hour knowing their floor — and no quiet hour or later lull is looked for.
  * The screen's key and what it may open do not change: the board and the live view, nothing else.
  */
 
@@ -88,7 +91,18 @@ export interface WallReloadAsk {
   missedNight?: { stillestMs: number } | null;
   /** The hub's day the screen last reloaded on (dayOnClock), or null. */
   reloadedOn?: string | null;
+  /** 2026-12-10 — the hour of the hub's clock (0–23) its owner fixed for new versions (the board's `reloadHour`), or none. */
+  fixedHour?: number | null;
 }
+
+/** Is it within the hour the hub's owner fixed, on the hub's clock? */
+export function inFixedHour(now: number, hour: number, zone?: string): boolean {
+  const m = minutesOnClock(now, zone);
+  return m >= hour * 60 && m < (hour + 1) * 60;
+}
+
+/** An hour the owner may fix: a whole hour of the day, 0 to 23. */
+export const isWallHour = (h: unknown): h is number => typeof h === 'number' && Number.isInteger(h) && h >= 0 && h <= 23;
 
 /** The lull a version waits for after a night that was never still: as long as that night's stillest stretch, 5 to 15 minutes. */
 export function lullAfterNight(stillestMs: number): number {
@@ -97,11 +111,13 @@ export function lullAfterNight(stillestMs: number): number {
 
 /**
  * May the screen take the new version now? Only waiting, with signal, not already once today; in the quiet hour with the floor still
- * for 15 minutes — or, after a night never that still, in a later lull as long as its stillest stretch.
+ * for 15 minutes — or, after a night never that still, in a later lull as long as its stillest stretch. With an hour its owner fixed:
+ * within that hour, and only then.
  */
 export function wallMayReload(ask: WallReloadAsk): boolean {
   if (!ask.waiting || ask.stale || !ask.online) return false;
   if (ask.reloadedOn && ask.reloadedOn === dayOnClock(ask.now, ask.zone)) return false;
+  if (isWallHour(ask.fixedHour)) return inFixedHour(ask.now, ask.fixedHour, ask.zone);
   const still = ask.lastWorkAt === null ? Number.POSITIVE_INFINITY : ask.now - ask.lastWorkAt;
   if (inQuietHour(ask.now, ask.zone)) return still >= WALL_WORK_QUIET_MS;
   return Boolean(ask.missedNight) && still >= lullAfterNight(ask.missedNight!.stillestMs);

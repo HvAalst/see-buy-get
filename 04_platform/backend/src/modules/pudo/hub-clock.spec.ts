@@ -1,6 +1,12 @@
+import 'reflect-metadata';
 import { readFileSync } from 'fs';
+import { AT_THE_COUNTER_KEY } from '../../foundation/auth/at-the-counter';
+import type { IntrospectionResult } from '../../foundation/auth/auth.types';
+import { GlosError } from '../../foundation/http/glos-error';
+import { HubSpaceController } from './hub-space.controller';
+import { MdpService } from './mdp.service';
 import { join } from 'path';
-import { CLEARLY_NEARER, hubClockOf, kmBetween } from './hub-clock';
+import { CLEARLY_NEARER, hubClockChoices, hubClockOf, hubClockReading, isHubClockChoice, kmBetween } from './hub-clock';
 import { ZONE_PLACES } from './hub-clock.points';
 
 /*
@@ -45,11 +51,119 @@ describe("a hub's clock", () => {
     expect(ZONE_PLACES.CD.map(([z]) => z)).toEqual(['Africa/Kinshasa', 'Africa/Lubumbashi']);
   });
 
+  it('2026-12-10: the owner’s choice is read first — pin or none — while it is one of the hub’s country’s clocks', () => {
+    // Kinshasa’s pin, Lubumbashi chosen: the owner’s word holds.
+    expect(hubClockReading('CD', { lat: -4.32, lng: 15.31 }, NOW, 'Africa/Lubumbashi')).toEqual({ zone: 'Africa/Lubumbashi', from: 'owner' });
+    // Kisangani, between the two clocks: the pin says none, the owner says one.
+    expect(hubClockReading('CD', { lat: 0.52, lng: 25.19 }, NOW)).toEqual({});
+    expect(hubClockReading('CD', { lat: 0.52, lng: 25.19 }, NOW, 'Africa/Kinshasa')).toEqual({ zone: 'Africa/Kinshasa', from: 'owner' });
+    expect(hubClockOf('CD', undefined, NOW, 'Africa/Lubumbashi')).toBe('Africa/Lubumbashi');
+    // The Canary Islands chosen for a hub in Spain: its own country’s.
+    expect(hubClockOf('ES', { lat: 40.42, lng: -3.7 }, NOW, 'Atlantic/Canary')).toBe('Atlantic/Canary');
+  });
+
+  it('2026-12-10: a choice not of the hub’s country is no choice: the pin, or the country’s one clock, as before', () => {
+    expect(hubClockReading('CD', { lat: -4.32, lng: 15.31 }, NOW, 'Europe/Madrid')).toEqual({ zone: 'Africa/Kinshasa', from: 'pin' });
+    expect(hubClockReading('CD', { lat: 0.52, lng: 25.19 }, NOW, 'Africa/Nairobi')).toEqual({});
+    expect(hubClockReading('KE', { lat: -1.03, lng: 37.07 }, NOW, 'Africa/Kinshasa')).toEqual({ zone: 'Africa/Nairobi', from: 'country' });
+    expect(hubClockOf('CD', undefined, NOW, 'Not/AZone')).toBeUndefined();
+    expect(isHubClockChoice('CD', 'Africa/Kinshasa', NOW)).toBe(true);
+    expect(isHubClockChoice('CD', 'Europe/Madrid', NOW)).toBe(false);
+    expect(isHubClockChoice('KE', 'Africa/Nairobi', NOW)).toBe(false); // one clock: nothing to choose
+    expect(isHubClockChoice('CD', undefined, NOW)).toBe(false);
+  });
+
+  it('2026-12-10: the clocks a hub’s owner chooses from: its country’s places where it keeps several; none where it keeps one', () => {
+    expect(hubClockChoices('CD', NOW)).toEqual(['Africa/Kinshasa', 'Africa/Lubumbashi']);
+    expect(hubClockChoices('ES', NOW)).toEqual(['Europe/Madrid', 'Africa/Ceuta', 'Atlantic/Canary']);
+    expect(hubClockChoices('cd', NOW)).toEqual(['Africa/Kinshasa', 'Africa/Lubumbashi']);
+    for (const one of ['KE', 'NL', 'BG', 'ET', 'TZ', 'UG']) expect({ one, choices: hubClockChoices(one, NOW) }).toEqual({ one, choices: [] });
+    expect(hubClockChoices(undefined, NOW)).toEqual([]);
+    expect(hubClockChoices('ZZ', NOW)).toEqual([]);
+  });
+
   it('every hub path reads its clock the one way: none counts its country’s clocks by itself', () => {
-    for (const file of ['mdp.service.ts', 'hub-arrival.service.ts', 'hub-contact.service.ts']) {
+    for (const file of ['mdp.service.ts', 'hub-arrival.service.ts', 'hub-contact.service.ts', 'inbound.service.ts']) {
       const src = readFileSync(join(__dirname, file), 'utf8');
       expect({ file, countsCountryClocks: /clocksOfCountry\(/.test(src) }).toEqual({ file, countsCountryClocks: false });
     }
-    expect(readFileSync(join(__dirname, 'mdp.service.ts'), 'utf8')).toMatch(/return hubClockOf\(this\.countryOf\(mdp\), mdp\.location, now\);/);
+    expect(readFileSync(join(__dirname, 'mdp.service.ts'), 'utf8')).toMatch(/return hubClockOf\(this\.countryOf\(mdp\), mdp\.location, now, mdp\.timeZone\);/);
+    // 2026-12-10 — a freight place’s clock from its drop point’s pin, the same way (gap 4): the receiver’s day, and the window on the carrier’s clock.
+    expect(readFileSync(join(__dirname, 'inbound.service.ts'), 'utf8')).toMatch(/return hubClockOf\(country, f\.destLocation, now\);/);
+    const dispatch = readFileSync(join(__dirname, 'dispatch.service.ts'), 'utf8');
+    expect(dispatch).toMatch(/const door = f\.destCountry \? hubClockOf\(f\.destCountry, f\.destLocation, now\) : undefined;/);
+    expect(/clocksOfCountry\(/.test(dispatch)).toBe(false);
+  });
+});
+
+/*
+ * 2026-12-10 — THE DOOR THE HUB'S OWNER CHOOSES ITS CLOCK AT (PUT sbg/mdps/:id/clock), and the service behind it, with stand-ins: its
+ * owner's alone — a supervisor and a clerk are refused (at the guard too: the door has no counter mark), staff and another hub too;
+ * a clock not of its country is refused and nothing is kept.
+ */
+describe('the hub’s owner chooses its clock', () => {
+  const KIS = 'did:glos:kisangani';
+  const hub: { mdpId: string; did: string; country: string; location: { lat: number; lng: number }; timeZone?: string } = { mdpId: 'mdp_kis', did: KIS, country: 'CD', location: { lat: 0.52, lng: 25.19 } };
+  const saved: string[] = [];
+  // MdpService's own setHubClock, run on a stand-in of what it reads.
+  const inner = {
+    require: (id: string) => {
+      if (id !== hub.mdpId) throw new GlosError('NOT_FOUND', 'no hub');
+      return hub;
+    },
+    countryOf: (m: { country: string }) => m.country,
+    mdps: { set: (id: string) => saved.push(id) },
+    cutOffsOf: (id: string, now: number) => ({ mdpId: id, ...hubClockReading(hub.country, hub.location, now, hub.timeZone), required: false, missing: false, stops: [] }),
+  };
+  const setHubClock = (id: string, zone: string) => (MdpService.prototype.setHubClock as (this: unknown, id: string, zone: string, now: number) => unknown).call(inner, id, zone, NOW);
+  const hands: Record<string, 'owner' | 'supervisor' | 'clerk'> = { owner: 'owner', 'shopstaff:ssm_boss': 'supervisor', 'shopstaff:ssm_clerk': 'clerk' };
+  const people = { hubHandOf: (a: IntrospectionResult) => (a.did === KIS ? hands[a.revocationKey ?? 'owner'] : a.did ? 'owner' : undefined) };
+  const controller = new HubSpaceController({ require: inner.require, setHubClock } as never, {} as never, {} as never, people as never);
+  const owner: IntrospectionResult = { active: true, role: 'mdp', did: KIS };
+  const refusal = (fn: () => unknown): [string | undefined, string | undefined] => {
+    try {
+      fn();
+    } catch (e) {
+      return [(e as GlosError).code, (e as Error).message];
+    }
+    return [undefined, undefined];
+  };
+
+  beforeEach(() => {
+    delete hub.timeZone;
+    saved.length = 0;
+  });
+
+  it('its owner chooses one of its country’s clocks: kept on the hub, and its cut-offs answered on it', () => {
+    expect(controller.setClock('mdp_kis', { timeZone: 'Africa/Lubumbashi' }, owner)).toMatchObject({ mdpId: 'mdp_kis', zone: 'Africa/Lubumbashi', from: 'owner' });
+    expect(hub.timeZone).toBe('Africa/Lubumbashi');
+    expect(saved).toEqual(['mdp_kis']);
+    // Chosen again: the other one.
+    controller.setClock('mdp_kis', { timeZone: ' Africa/Kinshasa ' }, owner);
+    expect(hub.timeZone).toBe('Africa/Kinshasa');
+  });
+
+  it('a clock not of its country, or no clock, is refused, and nothing is kept', () => {
+    for (const zone of ['Europe/Madrid', 'Africa/Nairobi', 'Not/AZone', '']) {
+      expect([zone, ...refusal(() => controller.setClock('mdp_kis', { timeZone: zone }, owner))]).toEqual([zone, 'VALIDATION_FAILED', 'That clock is not one kept in the hub’s country. Choose one from the list.']);
+    }
+    expect(hub.timeZone).toBeUndefined();
+    expect(saved).toEqual([]);
+  });
+
+  it('a supervisor, a clerk, SeeBuyGet staff and another hub are refused, by name; nothing is kept', () => {
+    const boss: IntrospectionResult = { ...owner, revocationKey: 'shopstaff:ssm_boss' };
+    const clerk: IntrospectionResult = { ...owner, revocationKey: 'shopstaff:ssm_clerk' };
+    expect(refusal(() => controller.setClock('mdp_kis', { timeZone: 'Africa/Kinshasa' }, boss))).toEqual(['FORBIDDEN', 'Only the hub’s owner chooses its clock.']);
+    expect(refusal(() => controller.setClock('mdp_kis', { timeZone: 'Africa/Kinshasa' }, clerk))).toEqual(['FORBIDDEN', 'Only the hub’s owner chooses its clock.']);
+    expect(refusal(() => controller.setClock('mdp_kis', { timeZone: 'Africa/Kinshasa' }, { active: true, role: 'operator', did: 'did:glos:ops1' }))).toEqual(['FORBIDDEN', 'The hub’s owner chooses its clock: SeeBuyGet staff read it and change nothing']);
+    expect(refusal(() => controller.setClock('mdp_kis', { timeZone: 'Africa/Kinshasa' }, { active: true, role: 'mdp', did: 'did:glos:elsewhere' }))[0]).toBe('FORBIDDEN');
+    expect(hub.timeZone).toBeUndefined();
+    expect(saved).toEqual([]);
+  });
+
+  it('the door has no counter mark: the hub’s people are refused at the guard before it is reached', () => {
+    const h = (HubSpaceController.prototype as unknown as Record<string, object>).setClock;
+    expect(Reflect.getMetadata(AT_THE_COUNTER_KEY, h)).toBeUndefined();
   });
 });

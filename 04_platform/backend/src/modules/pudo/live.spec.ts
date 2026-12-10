@@ -418,7 +418,7 @@ describe('the live view: a hub told of its own acts (weakness A)', () => {
       if (write.member) expect(key).toContain(':memberId');
     }
     // The acts the brief names: sort, bag closed, drop, check-in, load-out, arrival, level, people and role.
-    for (const key of ['POST sbg/mdps/:id/sort', 'POST sbg/totes/:code/close', 'POST sbg/mdps/:id/drop-bag', 'POST sbg/mdps/:id/check-ins/:code/scan', 'POST sbg/mdps/:id/load-outs', 'POST sbg/mdps/:id/arrivals/:arrivalId/receive', 'PUT sbg/mdps/:id/level', 'PUT sbg/mdps/:id/cut-offs', 'POST sbg/hub/staff/:memberId/role', 'POST sbg/hub/staff/:memberId/remove']) {
+    for (const key of ['POST sbg/mdps/:id/sort', 'POST sbg/totes/:code/close', 'POST sbg/mdps/:id/drop-bag', 'POST sbg/mdps/:id/check-ins/:code/scan', 'POST sbg/mdps/:id/load-outs', 'POST sbg/mdps/:id/arrivals/:arrivalId/receive', 'PUT sbg/mdps/:id/level', 'PUT sbg/mdps/:id/cut-offs', 'PUT sbg/mdps/:id/clock', 'POST sbg/hub/staff/:memberId/role', 'POST sbg/hub/staff/:memberId/remove']) {
       expect(HUB_LIVE_WRITES[key]).toBeDefined();
     }
     expect(HUB_LIVE_WRITES['POST sbg/hub/staff/:memberId/role'].member).toBe(true);

@@ -88,6 +88,7 @@ export function HubCounterCard({ sbg, mdpId, staff, currency }: { sbg: SbgClient
       {learning ? (
         <CounterGuideSheet
           now={openNow}
+          reopens={!handsOut && Boolean(c)}
           onClose={() => setLearning(false)}
           onOpenNow={() => {
             setLearning(false);

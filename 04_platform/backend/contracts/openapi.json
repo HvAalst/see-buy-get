@@ -8875,6 +8875,47 @@
         ]
       }
     },
+    "/v1/sbg/mdps/{id}/clock": {
+      "put": {
+        "operationId": "HubSpace.setClock",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetHubClockDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubCutOffsView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-10 — THE CLOCK THE HUB KEEPS, CHOSEN BY ITS OWNER (the coordinator, by common practice): one of its country's, where that\ncountry keeps several and the hub's pin does not say which. Its owner's alone: not a supervisor, not its people (the guard: no\ncounter mark), not SeeBuyGet staff — a company keeps its own record. Answered with its cut-off times, now on that clock.",
+        "tags": [
+          "HubSpace"
+        ]
+      }
+    },
     "/v1/sbg/mdps/{id}/people-counts": {
       "get": {
         "operationId": "HubSpace.peopleCounts",
@@ -47020,6 +47061,38 @@
         ]
       }
     },
+    "/v1/sbg/hub/wall-screens/reload-hour": {
+      "put": {
+        "operationId": "WallScreen.setReloadHour",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetWallReloadHourDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WallScreensView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-10 — THE HOUR THE HUB'S WALL SCREENS TAKE A NEW VERSION (the coordinator: the quiet hour found by itself stays the\ndefault; a 24-hour hub's owner may fix one). Its owner's alone: no counter mark, so its people are refused at the guard,\nand a supervisor is refused here. Left out: back to the quiet hour.",
+        "tags": [
+          "WallScreen"
+        ]
+      }
+    },
     "/v1/sbg/wall-screens/pair": {
       "post": {
         "operationId": "WallScreen.claim",
@@ -64924,6 +64997,21 @@
           "items"
         ]
       },
+      "HubClockChoice": {
+        "type": "object",
+        "properties": {
+          "zone": {
+            "type": "string"
+          },
+          "now": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "zone",
+          "now"
+        ]
+      },
       "HubCutOffDays": {
         "type": "object",
         "properties": {
@@ -65041,6 +65129,22 @@
           "zoneName": {
             "type": "string"
           },
+          "clockFrom": {
+            "description": "2026-12-10 — where the hub's clock comes from: its owner's choice, its country's one clock, or its pin. Absent with no clock.",
+            "enum": [
+              "country",
+              "owner",
+              "pin"
+            ],
+            "type": "string"
+          },
+          "clocks": {
+            "description": "2026-12-10 — the clocks its owner may choose from, where its country keeps several; absent where it keeps one.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HubClockChoice"
+            }
+          },
           "required": {
             "type": "boolean",
             "description": "A sort centre must have them (D9); below, they are its owner's choice."
@@ -65103,6 +65207,19 @@
         "required": [
           "nextStopId",
           "days"
+        ]
+      },
+      "SetHubClockDto": {
+        "type": "object",
+        "properties": {
+          "timeZone": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "timeZone"
         ]
       },
       "HubHourCounts": {
@@ -79598,6 +79715,14 @@
             "type": "object",
             "additionalProperties": true,
             "description": "2026-12-08 — CUT-OFF TIMES (hub plan part 5, D9): by next stop's id, a weekday's time of day (HH:MM) on the hub's clock, by\nwhich its bags for that stop leave, full or not. Set by its owner; required at a sort centre, optional below. Absent: none."
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "2026-12-10 — THE CLOCK ITS OWNER CHOSE (hub-clock.ts): where its country keeps several, one of that country's places' zones\n(an IANA name, e.g. \"Africa/Lubumbashi\"), read before its pin. Absent: its country's one clock, or its pin's."
+          },
+          "wallReloadHour": {
+            "type": "number",
+            "description": "2026-12-10 — THE HOUR ITS WALL SCREENS TAKE A NEW VERSION (0–23, on the hub's clock), where its owner set one. Absent: by\nthemselves, in the quiet hour at night when the floor is still, or a later lull after a night that never was."
           }
         },
         "required": [
@@ -107921,6 +108046,10 @@
               "$ref": "#/components/schemas/WallScreenView"
             }
           },
+          "reloadHour": {
+            "type": "number",
+            "description": "2026-12-10 — the hour of the hub's clock (0–23) its screens take a new version of the app, set by its owner. Absent: in the\nhub's quiet hour at night, found by itself (the default)."
+          },
           "paired": {
             "type": "number",
             "description": "How many are paired now."
@@ -107967,6 +108096,16 @@
           "expiresAt",
           "name"
         ]
+      },
+      "SetWallReloadHourDto": {
+        "type": "object",
+        "properties": {
+          "hour": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 23
+          }
+        }
       },
       "WallPairDto": {
         "type": "object",
@@ -108114,6 +108253,10 @@
           "clock": {
             "type": "string",
             "description": "2026-12-09 — the hub's clock (an IANA zone, e.g. \"Africa/Nairobi\"): the screen takes a new version of the app in the hub's\nquiet hour at night on this clock. Absent where the hub's country keeps several clocks: the screen goes by its own."
+          },
+          "reloadHour": {
+            "type": "number",
+            "description": "2026-12-10 — the hour of the hub's clock its owner set for a new version of the app; absent: the quiet hour, found by itself."
           },
           "bags": {
             "type": "array",

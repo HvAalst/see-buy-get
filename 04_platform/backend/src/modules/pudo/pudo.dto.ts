@@ -2113,6 +2113,11 @@ export class SetCutOffsDto {
   @IsObject() @ValidateNested() @Type(() => CutOffDaysDto) days!: CutOffDaysDto;
 }
 
+/** 2026-12-10 — the clock a hub keeps, chosen by its owner from its country's (an IANA zone, e.g. "Africa/Lubumbashi"). */
+export class SetHubClockDto {
+  @IsString() @MinLength(3) @MaxLength(64) timeZone!: string;
+}
+
 /** 2026-12-08 — a short or extra parcel of a checked-in bag, said seen to by one of the hub's people (hub plan part 6). */
 export class AttentionSeenDto {
   @IsString() @MaxLength(80) checkInId!: string;

@@ -177,8 +177,9 @@ function DrawnClocks({ now, cutOff }: { now: number; cutOff: number }) {
 /**
  * "Learn more about cut-off times". `canSet` false for the hub's people, for a hub whose clock is not known, or with no next stop yet:
  * then `note`. `zoneName` is the hub's clock as the card says it, where it has one; `required` at a sort centre.
+ * 2026-12-10 — `chooseClock`, for the hub's owner while its clock is not known: the last step's button chooses it.
  */
-export function CutOffsGuideSheet({ canSet, note, zoneName, required, onClose, onSetNow }: { canSet: boolean; note: string; zoneName?: string; required: boolean; onClose: () => void; onSetNow: () => void }) {
+export function CutOffsGuideSheet({ canSet, note, zoneName, required, chooseClock, onClose, onSetNow }: { canSet: boolean; note: string; zoneName?: string; required: boolean; chooseClock?: () => void; onClose: () => void; onSetNow: () => void }) {
   const t = useT();
   const [now, setNow] = useState(EXAMPLE_NOW_MIN);
   const left = EXAMPLE_CUT_OFF_MIN - now;
@@ -234,7 +235,8 @@ export function CutOffsGuideSheet({ canSet, note, zoneName, required, onClose, o
       body: <p class="t-body">{t('mdp.cutOffsGuide.setBody')}</p>,
     },
   ];
-  return <LearnMoreSheet title={t('mdp.cutOffsGuide.title')} steps={steps} onClose={onClose} final={<Final action={canSet} label={t('mdp.cutOffsGuide.setNow')} note={note} onAct={onSetNow} />} />;
+  const final = chooseClock ? <Final action label={t('mdp.cutOffs.chooseClock')} note={note} onAct={chooseClock} /> : <Final action={canSet} label={t('mdp.cutOffsGuide.setNow')} note={note} onAct={onSetNow} />;
+  return <LearnMoreSheet title={t('mdp.cutOffsGuide.title')} steps={steps} onClose={onClose} final={final} />;
 }
 
 // --- hub counter ---
@@ -290,8 +292,11 @@ function DrawnShelf({ rows, cols }: { rows: number; cols: number }) {
 /** What the card's own button would do from the last step: open the counter, or why not. */
 export type CounterNow = { kind: 'open' } | { kind: 'note'; note: string };
 
-/** "Learn more about the hub counter". `now` the last step's action: opening it, for the hub's owner; else why there is none. */
-export function CounterGuideSheet({ now, onClose, onOpenNow }: { now: CounterNow; onClose: () => void; onOpenNow: () => void }) {
+/**
+ * "Learn more about the hub counter". `now` the last step's action: opening it, for the hub's owner; else why there is none.
+ * 2026-12-10 — `reopens`: the counter was opened once and is closed now: its last step says it opens again as it was.
+ */
+export function CounterGuideSheet({ now, reopens = false, onClose, onOpenNow }: { now: CounterNow; reopens?: boolean; onClose: () => void; onOpenNow: () => void }) {
   const t = useT();
   const [shelf, setShelf] = useState(EXAMPLE_SHELF);
   const rowsLabel = t('mdp.counter.rows');
@@ -335,7 +340,17 @@ export function CounterGuideSheet({ now, onClose, onOpenNow }: { now: CounterNow
       ),
     },
     { id: 'work', title: t('mdp.counterGuide.workTitle'), drawing: <DrawnCounter />, body: <p class="t-body">{t('mdp.counterGuide.workBody')}</p> },
-    { id: 'open', title: t('mdp.counterGuide.openTitle'), drawing: <DrawnCounter />, body: <p class="t-body">{t('mdp.counterGuide.openBody', { sortOnly: t('mdp.counter.toSortOnly') })}</p> },
+    {
+      id: 'open',
+      title: t('mdp.counterGuide.openTitle'),
+      drawing: <DrawnCounter />,
+      body: (
+        <>
+          <p class="t-body">{t('mdp.counterGuide.openBody', { sortOnly: t('mdp.counter.toSortOnly') })}</p>
+          {reopens ? <p class="t-body">{t('mdp.counterGuide.reopens', { openNow: t('mdp.counterGuide.openNow') })}</p> : null}
+        </>
+      ),
+    },
   ];
   return (
     <LearnMoreSheet

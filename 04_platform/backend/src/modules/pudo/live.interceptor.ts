@@ -63,6 +63,8 @@ export const HUB_LIVE_WRITES: Readonly<Record<string, HubLiveWrite>> = {
   // A short or extra parcel seen to (part 6); the cut-off times (part 5); the bays by next stop.
   'POST sbg/mdps/:id/attention/seen': { kinds: ['attention'], at: 'hub' },
   'PUT sbg/mdps/:id/cut-offs': { kinds: ['cutoffs'], at: 'hub' },
+  // 2026-12-10 — the hub's clock chosen by its owner: its cut-offs are read on it.
+  'PUT sbg/mdps/:id/clock': { kinds: ['cutoffs'], at: 'hub' },
   'PUT sbg/mdps/:id/bays': { kinds: ['floor'], at: 'hub' },
   // Its level, worked out from its doors, the parcels a day it says it sorts, and the people working its floor (part 3).
   'PUT sbg/mdps/:id/level': { kinds: ['level'], at: 'hub' },

@@ -17,8 +17,10 @@ const whenOf = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { d
  * them. Its owner or a supervisor pairs one with a one-time code shown here, as letters and as a square code; sees each by the name
  * typed when pairing, when and by whom; and takes one off, asked first — its board goes dark at once. Five at most (twenty at a sort centre: its level's, from the server), said when full.
  * Those taken off stay listed, with who took them off. Read again when another phone pairs or takes one off (the live view).
+ * 2026-12-10 — and when they take a new version of the app: by themselves in the hub's quiet hour at night, or at an hour its owner
+ * fixes (the coordinator: for a hub open day and night). Said to both; chosen by the owner (`owner`) alone.
  */
-export function WallScreensCard({ sbg }: { sbg: SbgClient | null }) {
+export function WallScreensCard({ sbg, owner: isOwner = false }: { sbg: SbgClient | null; owner?: boolean }) {
   const t = useT();
   const api = useMemo(() => (sbg ? createMdpApi(sbg) : null), [sbg]);
   const [view, setView] = useState<WallScreensView | null>(null);
@@ -26,6 +28,8 @@ export function WallScreensCard({ sbg }: { sbg: SbgClient | null }) {
   const [pairing, setPairing] = useState(false);
   const [removing, setRemoving] = useState<WallScreenView | null>(null);
   const [learning, setLearning] = useState(false);
+  const [hourOpen, setHourOpen] = useState(false);
+  const [hourSaved, setHourSaved] = useState(false);
   const told = useLiveTick(PEOPLE_LIVE);
 
   const load = useCallback(async () => {
@@ -93,6 +97,16 @@ export function WallScreensCard({ sbg }: { sbg: SbgClient | null }) {
         ) : (
           <p class="t-body">{t('mdp.wallScreens.none')}</p>
         )}
+        {/* 2026-12-10 — when they take a new version: by themselves, or at the hour the owner fixed. */}
+        <p class="hint">{view.reloadHour !== undefined ? t('mdp.wallScreens.reloadAt', { hour: hourOf(view.reloadHour) }) : t('mdp.wallScreens.reloadAuto')}</p>
+        {hourSaved ? <Note tone="ok" icon="check" title={t('mdp.wallReload.saved')} /> : null}
+        {isOwner && api ? (
+          <Button variant="link" full={false} chevron={false} onClick={() => setHourOpen(true)}>
+            {t('mdp.wallScreens.reloadChange')}
+          </Button>
+        ) : (
+          <p class="hint">{t('mdp.wallReload.ownerSets')}</p>
+        )}
         {off.length ? (
           <>
             <h3 class="wallscreens__h">{t('mdp.wallScreens.history')}</h3>
@@ -127,6 +141,18 @@ export function WallScreensCard({ sbg }: { sbg: SbgClient | null }) {
           }}
         />
       ) : null}
+      {hourOpen && api ? (
+        <ReloadHourSheet
+          {...(view.reloadHour !== undefined ? { hour: view.reloadHour } : {})}
+          save={(hour) => api.setWallReloadHour(hour)}
+          onClose={() => setHourOpen(false)}
+          onSaved={(next) => {
+            setView(next);
+            setHourOpen(false);
+            setHourSaved(true);
+          }}
+        />
+      ) : null}
       {removing && api ? (
         <RemoveSheet
           screen={removing}
@@ -143,6 +169,57 @@ export function WallScreensCard({ sbg }: { sbg: SbgClient | null }) {
 }
 
 type Api = ReturnType<typeof createMdpApi>;
+
+/** An hour of the hub's clock as the card says it: "03:00". */
+export const hourOf = (h: number) => `${String(h).padStart(2, '0')}:00`;
+/** The hours an owner may choose: every whole hour of the day. */
+const HOURS = Array.from({ length: 24 }, (_, h) => h);
+/** The choice that leaves it to the screens, in the list. */
+const AUTO = 'auto';
+
+/**
+ * 2026-12-10 — WHEN THE WALL SCREENS TAKE A NEW VERSION, chosen by the hub's owner: by themselves in the quiet hour at night (the
+ * default), or a whole hour of the hub's clock — for a hub open day and night, whose floor is never still at three.
+ */
+function ReloadHourSheet({ hour, save, onClose, onSaved }: { hour?: number; save: (hour: number | null) => ReturnType<Api['setWallReloadHour']>; onClose: () => void; onSaved: (next: WallScreensView) => void }) {
+  const t = useT();
+  const [chosen, setChosen] = useState(hour === undefined ? AUTO : String(hour));
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const send = async () => {
+    setProblem(null);
+    setBusy(true);
+    const r = await save(chosen === AUTO ? null : Number(chosen));
+    setBusy(false);
+    if (r.error) return setProblem(refusalSentence(r.error));
+    onSaved(narrow<WallScreensView>(r.data));
+  };
+  return (
+    <Sheet open onClose={onClose} title={t('mdp.wallReload.title')}>
+      <p class="t-body">{t('mdp.wallReload.body')}</p>
+      <div class="field">
+        <label class="field__label" for="wall-reload-hour">
+          {t('mdp.wallReload.label')}
+        </label>
+        <select id="wall-reload-hour" class="input" value={chosen} onChange={(e) => setChosen(e.currentTarget.value)}>
+          <option value={AUTO}>{t('mdp.wallReload.auto')}</option>
+          {HOURS.map((h) => (
+            <option key={h} value={String(h)}>
+              {hourOf(h)}
+            </option>
+          ))}
+        </select>
+      </div>
+      {problem ? <Note tone="danger" icon="warning" title={problem} /> : null}
+      <Button chevron={false} busy={busy} onClick={() => void send()}>
+        {t('mdp.wallReload.save')}
+      </Button>
+      <Button variant="link" disabled={busy} onClick={onClose}>
+        {t('mdp.cutOffs.keep')}
+      </Button>
+    </Sheet>
+  );
+}
 
 /** A name typed, then the one-time code for it: as letters to type on the screen, and as a square code its link is in. */
 function PairSheet({ ask, onClose }: { ask: (name: string) => ReturnType<Api['pairWallScreen']>; onClose: () => void }) {

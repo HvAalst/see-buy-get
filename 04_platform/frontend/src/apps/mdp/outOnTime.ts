@@ -12,6 +12,25 @@ export type HubCutOffsView = components['schemas']['HubCutOffsView'];
 export type HubCutOffStop = components['schemas']['HubCutOffStop'];
 export type HubLoadOutView = components['schemas']['HubLoadOutView'];
 export type CutOffDays = components['schemas']['CutOffDaysDto'];
+export type HubClockChoice = components['schemas']['HubClockChoice'];
+
+/**
+ * 2026-12-10 — A CLOCK THE HUB'S OWNER MAY CHOOSE, as a device lists time zones: its place, from the zone's own name
+ * ("Africa/Lubumbashi" → "Lubumbashi", "America/Argentina/San_Juan" → "San Juan")…
+ */
+export function clockPlace(zone: string): string {
+  return (zone.split('/').pop() || zone).replace(/_/g, ' ');
+}
+
+/** …and its name in the reader's language, as the browser says it ("Central Africa Time"); its zone where it knows none. */
+export function clockName(zone: string, locale: string | undefined, at: number = Date.now()): string {
+  try {
+    const part = new Intl.DateTimeFormat(locale, { timeZone: zone, timeZoneName: 'long' }).formatToParts(new Date(at)).find((p) => p.type === 'timeZoneName');
+    return part?.value || zone;
+  } catch {
+    return zone;
+  }
+}
 
 /** A stop's week as its sheet edits it: a time for each day, or empty for none. Sunday first. */
 export type CutOffForm = Record<HubDay, string>;

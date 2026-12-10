@@ -346,6 +346,8 @@ export const SW_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.wallScreen.onlyTheWall': 'Ubao wa ukutani husomwa na skrini ya ukutani iliyounganishwa.',
   'refuse.wallScreen.staff': 'Wafanyakazi wa SeeBuyGet hawaunganishi skrini za ukutani za kituo: mmiliki wake au msimamizi hufanya hivyo, kwenye programu ya Hub.',
   'refuse.wallScreen.ownerOrSupervisor': 'Mmiliki wa kituo au msimamizi ndiye huunganisha na kuondoa skrini zake za ukutani.',
+  'refuse.wallScreen.hourOwner': 'Mmiliki wa kituo pekee ndiye huweka saa ambayo skrini za ukutani huchukua toleo jipya.',
+  'refuse.wallScreen.hour': 'Chagua saa kuanzia 00:00 hadi 23:00, au acha skrini zenyewe zichague.',
   'refuse.bagTags.tooMany': 'Chapisha lebo zisizozidi {most} kwa wakati mmoja.',
   'refuse.bagTags.none': 'Chagua mifuko ambayo lebo zake utachapisha.',
 };

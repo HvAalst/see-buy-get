@@ -345,6 +345,8 @@ export const NL_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.wallScreen.onlyTheWall': 'Het wandbord wordt gelezen door een gekoppeld wandscherm.',
   'refuse.wallScreen.staff': 'Medewerkers van SeeBuyGet koppelen geen wandschermen van een hub: de eigenaar of een teamleider doet dat, in de Hub-app.',
   'refuse.wallScreen.ownerOrSupervisor': 'De eigenaar van de hub of een teamleider koppelt de wandschermen en haalt ze weg.',
+  'refuse.wallScreen.hourOwner': 'Alleen de eigenaar van de hub kiest het uur waarop de wandschermen een nieuwe versie nemen.',
+  'refuse.wallScreen.hour': 'Kies een uur van 00:00 tot 23:00, of laat het aan de schermen over.',
   'refuse.bagTags.tooMany': 'Druk hoogstens {most} labels tegelijk af.',
   'refuse.bagTags.none': 'Kies de zakken waarvan je de labels wilt afdrukken.',
 };

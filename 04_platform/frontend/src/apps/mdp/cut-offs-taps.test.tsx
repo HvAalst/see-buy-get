@@ -96,3 +96,94 @@ describe('cut-off times in Hub settings and on Home', () => {
     expect(host.innerHTML).toBe('');
   });
 });
+
+/*
+ * 2026-12-10 — THE HUB'S CLOCK, CHOSEN BY ITS OWNER (the coordinator: as a device asks its time zone). Where the hub's country keeps
+ * several clocks and none is known, its owner taps “Choose the hub’s clock”, then one of the country's, by place, name and time now:
+ * one tap keeps it. A supervisor and the hub's people are told who chooses, with no button; the chosen one is marked in words.
+ */
+describe('the hub’s clock, chosen by its owner', () => {
+  const CHOICES = [
+    { zone: 'Africa/Kinshasa', now: '10:00' },
+    { zone: 'Africa/Lubumbashi', now: '11:00' },
+  ];
+  const NONE: HubCutOffsView = { mdpId: 'MDP-9', required: false, missing: false, stops: [stop], clocks: CHOICES };
+  const CHOSEN: HubCutOffsView = { ...NONE, zone: 'Africa/Lubumbashi', zoneName: 'Central Africa Time', clockFrom: 'owner' };
+  let host: HTMLElement;
+  beforeEach(() => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+  });
+  afterEach(async () => {
+    await act(async () => render(null, host));
+    host.remove();
+  });
+  /** Reads answer `read`; the clock kept answers `kept`. */
+  function server(read: HubCutOffsView, kept: HubCutOffsView = CHOSEN) {
+    const sent: Array<{ method: string; path: string; body?: unknown }> = [];
+    const ok = (data: unknown) => ({ data, error: undefined, response: new Response(null, { status: 200 }) });
+    const client = {
+      GET: async (path: string) => (sent.push({ method: 'GET', path }), ok(read)),
+      PUT: async (path: string, init: { body?: unknown }) => (sent.push({ method: 'PUT', path, body: init?.body }), ok(kept)),
+    };
+    return { sbg: { request: (fn: (c: typeof client) => Promise<unknown>) => fn(client) } as never, sent };
+  }
+  const rowOf = (place: string) => [...document.body.querySelectorAll('.sheet button.row, [role="dialog"] button.row')].find((b) => b.querySelector('.row__t')?.textContent?.trim().replace(/^✓ /, '') === place) as HTMLButtonElement | undefined;
+
+  it('its owner taps “Choose the hub’s clock”, then a clock of its country: one tap keeps it, and the card reads on it', async () => {
+    const { sbg, sent } = server(NONE);
+    await act(async () => render(<HubCutOffsCard sbg={sbg} mdpId="MDP-9" staff={false} owner />, host));
+    await settle();
+    expect(host.textContent).toContain(t('mdp.cutOffs.noClock'));
+    // No clock: a stop’s week does not open yet.
+    expect(host.querySelector('button.row')).toBeNull();
+    await tap(withText(host, 'button', t('mdp.cutOffs.chooseClock')));
+    expect(document.body.textContent).toContain(t('mdp.hubClock.title'));
+    expect(document.body.querySelector(`[aria-label="${t('mdp.hubClock.listLabel')}"]`)).not.toBeNull();
+    // Each by its place, its name and the time there now; none marked chosen yet.
+    expect(rowOf('Kinshasa')).toBeDefined();
+    expect(rowOf('Lubumbashi')?.textContent).toContain('11:00');
+    expect(document.body.querySelector('[aria-current="true"]')).toBeNull();
+    await tap(rowOf('Lubumbashi'));
+    await settle();
+    expect(sent[sent.length - 1]).toEqual({ method: 'PUT', path: '/v1/sbg/mdps/{id}/clock', body: { timeZone: 'Africa/Lubumbashi' } });
+    expect(document.body.textContent).not.toContain(t('mdp.hubClock.body'));
+    expect(host.textContent).toContain(t('mdp.cutOffs.clock', { zone: 'Central Africa Time' }));
+    expect(host.textContent).toContain(t('mdp.cutOffs.clockFrom.owner'));
+    expect(host.textContent).toContain(t('mdp.hubClock.saved'));
+    expect(withText(host, 'button', t('mdp.cutOffs.chooseClock'))).toBeUndefined();
+    // Its stops open now, and the clock can be changed in one tap.
+    expect(host.querySelector('button.row')).not.toBeNull();
+    await tap(withText(host, 'button', t('mdp.cutOffs.changeClock')));
+    expect(rowOf('Lubumbashi')?.getAttribute('aria-current')).toBe('true');
+    expect(rowOf('Lubumbashi')?.querySelector('.row__t')?.textContent).toBe('✓ Lubumbashi');
+    expect(rowOf('Kinshasa')?.getAttribute('aria-current')).toBeNull();
+  });
+
+  it('a supervisor and the hub’s people are told the owner chooses, with no button; a clock from the pin is said so', async () => {
+    for (const staff of [false, true]) {
+      const { sbg } = server(NONE);
+      await act(async () => render(<HubCutOffsCard sbg={sbg} mdpId="MDP-9" staff={staff} />, host));
+      await settle();
+      expect([staff, host.textContent?.includes(t('mdp.cutOffs.clockOwnerChooses'))]).toEqual([staff, true]);
+      expect(withText(host, 'button', t('mdp.cutOffs.chooseClock'))).toBeUndefined();
+      expect(withText(host, 'button', t('mdp.cutOffs.changeClock'))).toBeUndefined();
+      await act(async () => render(null, host));
+    }
+    const pinned = server({ ...NONE, zone: 'Africa/Kinshasa', zoneName: 'West Africa Time', clockFrom: 'pin' });
+    await act(async () => render(<HubCutOffsCard sbg={pinned.sbg} mdpId="MDP-9" staff={false} owner />, host));
+    await settle();
+    expect(host.textContent).toContain(t('mdp.cutOffs.clockFrom.pin'));
+    expect(host.textContent).not.toContain(t('mdp.cutOffs.clockFrom.owner'));
+    expect(withText(host, 'button', t('mdp.cutOffs.changeClock'))).toBeDefined();
+  });
+
+  it('a country of one clock offers nothing to choose, to anybody', async () => {
+    const { sbg } = server({ ...VIEW, clockFrom: 'country' });
+    await act(async () => render(<HubCutOffsCard sbg={sbg} mdpId="MDP-1" staff={false} owner />, host));
+    await settle();
+    expect(withText(host, 'button', t('mdp.cutOffs.chooseClock'))).toBeUndefined();
+    expect(withText(host, 'button', t('mdp.cutOffs.changeClock'))).toBeUndefined();
+    expect(host.textContent).not.toContain(t('mdp.cutOffs.clockOwnerChooses'));
+  });
+});

@@ -346,6 +346,8 @@ export const BG_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.wallScreen.onlyTheWall': 'Стенното табло се чете от сдвоен стенен екран.',
   'refuse.wallScreen.staff': 'Служителите на SeeBuyGet не сдвояват стенните екрани на хъб: това прави собственикът или бригадир, в приложението Хъб.',
   'refuse.wallScreen.ownerOrSupervisor': 'Собственикът на хъба или бригадир сдвоява и маха стенните му екрани.',
+  'refuse.wallScreen.hourOwner': 'Само собственикът на хъба задава часа, в който стенните екрани вземат нова версия.',
+  'refuse.wallScreen.hour': 'Изберете час от 00:00 до 23:00 или го оставете на екраните.',
   'refuse.bagTags.tooMany': 'Печатайте най-много {most} етикета наведнъж.',
   'refuse.bagTags.none': 'Изберете чувалите, чиито етикети да отпечатате.',
 };

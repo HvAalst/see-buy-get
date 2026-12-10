@@ -209,6 +209,8 @@ export function createMdpApi(sbg: SbgClient) {
     /** …and its owner says one stop's week, whole: a day left empty has none. */
     setCutOffs: (mdpId: string, nextStopId: string, days: components['schemas']['CutOffDaysDto']) =>
       sbg.request((c) => c.PUT('/v1/sbg/mdps/{id}/cut-offs', { params: { path: { id: mdpId } }, body: { nextStopId, days } })),
+    /** 2026-12-10 — the clock it keeps, chosen by its owner from its country's (where that country keeps several): answered with its cut-offs. */
+    setHubClock: (mdpId: string, timeZone: string) => sbg.request((c) => c.PUT('/v1/sbg/mdps/{id}/clock', { params: { path: { id: mdpId } }, body: { timeZone } })),
     /** 2026-12-08 — its load-out lists of the last day (hub plan part 5). */
     loadOuts: (mdpId: string) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/load-outs', { params: { path: { id: mdpId } } })),
     /** …and a load finished: the bags just loaded onto one vehicle, kept as its list and sent to its driver to confirm. */
@@ -259,6 +261,8 @@ export function createMdpApi(sbg: SbgClient) {
     pairWallScreen: (name: string) => sbg.request((c) => c.POST('/v1/sbg/hub/wall-screens', { body: { name } })),
     /** …and one taken off: its board and live view end at once. */
     removeWallScreen: (screenId: string) => sbg.request((c) => c.POST('/v1/sbg/hub/wall-screens/{screenId}/remove', { params: { path: { screenId } } })),
+    /** 2026-12-10 — the hour of its clock its wall screens take a new version, set by its owner; null: the quiet hour, found by itself. */
+    setWallReloadHour: (hour: number | null) => sbg.request((c) => c.PUT('/v1/sbg/hub/wall-screens/reload-hour', { body: hour === null ? {} : { hour } })),
     /** 2026-12-03 — a new tag for a bag at this hub: the one printed before stops working. */
     renewBagTag: (code: string) => sbg.request((c) => c.POST('/v1/sbg/totes/{code}/sticker/renew', { params: { path: { code } } })),
     /** 2026-12-03 — a bag at this hub: its QR code and check code, and whether five wrong check codes closed typing it. */

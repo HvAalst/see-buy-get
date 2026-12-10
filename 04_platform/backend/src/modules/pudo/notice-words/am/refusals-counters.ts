@@ -346,6 +346,8 @@ export const AM_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.wallScreen.onlyTheWall': 'የግድግዳ ሰሌዳው የሚነበበው በተጣመረ የግድግዳ ማያ ነው።',
   'refuse.wallScreen.staff': 'የSeeBuyGet ሠራተኞች የማዕከል የግድግዳ ማያዎችን አያጣምሩም፤ ባለቤቱ ወይም ተቆጣጣሪ በማዕከል መተግበሪያው ላይ ያደርጉታል።',
   'refuse.wallScreen.ownerOrSupervisor': 'የግድግዳ ማያዎቹን የሚያጣምረውና የሚያስወግደው የማዕከሉ ባለቤት ወይም ተቆጣጣሪ ነው።',
+  'refuse.wallScreen.hourOwner': 'የግድግዳ ስክሪኖቹ አዲስ ስሪት የሚወስዱበትን ሰዓት የሚያስቀምጠው የማዕከሉ ባለቤት ብቻ ነው።',
+  'refuse.wallScreen.hour': 'ከ00:00 እስከ 23:00 ያለ ሰዓት ይምረጡ፤ ወይም ለስክሪኖቹ ይተዉት።',
   'refuse.bagTags.tooMany': 'በአንድ ጊዜ ከ{most} የማይበልጡ መለያዎችን ያትሙ።',
   'refuse.bagTags.none': 'መለያቸውን የሚያትሙላቸውን ከረጢቶች ይምረጡ።',
 } as const;

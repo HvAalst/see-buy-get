@@ -6,7 +6,8 @@ import { PersistentMap } from '../../foundation/store/persistent-map';
 import { ConsignmentNoteService } from './consignment-note.service';
 import { DispatchService, FREIGHT_CLAIM_WINDOW_DAYS, LATE_GRACE_MIN } from './dispatch.service';
 import type { Freight } from './dispatch.types';
-import { clockAt, clocksOfCountry, zoneName } from './fleet-clock';
+import { clockAt, zoneName } from './fleet-clock';
+import { hubClockOf } from './hub-clock';
 import { INBOUND_CLOSINGS, type InboundAbroad, type InboundClosed, type InboundClosingHow, type InboundDue, type InboundRow, type InboundView, type ReceivingPointNamed, type ReceivingPointView } from './inbound.types';
 import { ImportService } from './import.service';
 import { incotermEntry } from '../../foundation/incoterms/catalogue';
@@ -223,12 +224,12 @@ export class InboundService implements OnModuleInit {
 
   /**
    * The receiving place's clock: that of the country the load goes to, as its note says — else its receiver's — where that
-   * country keeps one clock. A country of several does not have its place guessed: nothing is read on it.
+   * country keeps one clock. 2026-12-10 — in a country of several, the drop point's own pin says which, as a hub's pin does
+   * (hub-clock.ts: the nearest place of a clock, clearly nearer than any other clock's); where it cannot, nothing is guessed.
    */
   private placeZoneOf(f: Freight, now: number): string | undefined {
     const country = f.destCountry ?? (f.receiver ? this.entities.find(f.receiver.entityId)?.jurisdiction : undefined);
-    const clocks = clocksOfCountry(country, now);
-    return clocks.length === 1 ? clocks[0] : undefined;
+    return hubClockOf(country, f.destLocation, now);
   }
 
   /** Who a load is from: the client a forwarder sent it for, else the business that posted it, else where it is collected. */

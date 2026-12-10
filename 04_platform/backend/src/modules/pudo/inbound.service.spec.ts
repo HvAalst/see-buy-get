@@ -165,6 +165,15 @@ describe('inbound: what stays expected, and the place’s own clock', () => {
       expect(row).toMatchObject({ late: 'day', expectedAbout: '10:40' });
     });
 
+    it('2026-12-10: a place in a country of several clocks is read on its drop point’s pin, as a hub’s; between two clocks, still none', () => {
+      freights = [base({ deliverOn: '2026-10-26', destCountry: 'CD', destLocation: { lat: -11.66, lng: 27.48 } })];
+      expect(service().rowOf(freights[0], Date.parse('2026-10-26T10:00:00Z')).due).toMatchObject({ zone: 'Africa/Lubumbashi', day: '2026-10-26', today: true });
+      freights = [base({ deliverOn: '2026-10-26', destCountry: 'CD', destLocation: { lat: -4.32, lng: 15.31 } })];
+      expect(service().rowOf(freights[0], Date.parse('2026-10-26T10:00:00Z')).due).toMatchObject({ zone: 'Africa/Kinshasa' });
+      freights = [base({ deliverOn: '2026-10-26', destCountry: 'CD', destLocation: { lat: 0.52, lng: 25.19 } })];
+      expect(service().rowOf(freights[0], Date.parse('2026-10-26T10:00:00Z')).due).toBeUndefined();
+    });
+
     it('a load from the board with nothing yet saying when it reaches the door has no day, and a delivered one is past being expected', () => {
       freights = [base({ scheduledPickupAt: '2026-10-27T06:00:00Z' }), delivered(undefined, { freightId: 'fr_2' })];
       const [coming, done] = service().comingTo('ent_jenga', Date.parse('2026-10-26T10:00:00Z')).items;

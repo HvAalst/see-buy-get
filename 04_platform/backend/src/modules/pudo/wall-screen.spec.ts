@@ -6,6 +6,8 @@ import { AuthGuard } from '../../foundation/auth/auth.guard';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { FOR_THE_WALL_KEY, WALL_ONLY, WALL_SCREEN_KEY_PREFIX, isWallScreen, wallScreenIdOf } from '../../foundation/auth/for-the-wall';
 import { IS_PUBLIC_KEY } from '../../foundation/auth/public.decorator';
+import { AT_THE_COUNTER_KEY } from '../../foundation/auth/at-the-counter';
+import { MdpService } from './mdp.service';
 import { HubLiveWatch, changedKinds } from './hub-live-watch';
 import { HubSpaceController } from './hub-space.controller';
 import { LiveController, listenerOf } from './live.controller';
@@ -28,7 +30,7 @@ import { GlosError } from '../../foundation/http/glos-error';
 
 const JUJA = 'did:glos:juja';
 const THIKA = 'did:glos:thika';
-const hubs = [
+const hubs: Array<{ mdpId: string; did: string; name: string; wallReloadHour?: number }> = [
   { mdpId: 'mdp_juja', did: JUJA, name: 'Juja Hub' },
   { mdpId: 'mdp_thika', did: THIKA, name: 'Thika Hub' },
 ];
@@ -50,6 +52,13 @@ function standIns(opts: { closed?: boolean; level?: HubLevel; noClock?: boolean 
     comingTo: () => ({ items: [{ code: 'BAG-IN-1' }, { code: 'BAG-IN-2' }] }),
     // 2026-12-09 — Kenya keeps one clock; a hub whose country keeps several has none said.
     clockOfHub: (hub: { mdpId: string }) => (hub.mdpId === 'mdp_juja' && !opts.noClock ? 'Africa/Nairobi' : undefined),
+    // 2026-12-10 — the hour its wall screens take a new version, kept on the hub (MdpService.setWallReloadHour checks it).
+    setWallReloadHour: (mdpId: string, hour: number | null) => {
+      const hub = hubs.find((h) => h.mdpId === mdpId)!;
+      if (hour === null) delete hub.wallReloadHour;
+      else hub.wallReloadHour = hour;
+      return hub;
+    },
   };
   const auth = {
     mintActorToken: (input: Record<string, unknown>) => {
@@ -267,6 +276,62 @@ describe('a hub’s wall screen, paired once', () => {
     const board = several.service.board(wallActor(p2.screenId));
     expect(board.clock).toBeUndefined();
     expect('clock' in board).toBe(false);
+  });
+});
+
+/*
+ * 2026-12-10 — THE HOUR A HUB'S WALL SCREENS TAKE A NEW VERSION (the coordinator: the quiet hour found by itself stays the default; a
+ * 24-hour hub's owner may fix one). Set by its owner alone; said in its wall screens' list and on every screen's board; taken back.
+ */
+describe('the hour a hub’s wall screens take a new version', () => {
+  afterEach(() => {
+    for (const h of hubs) delete h.wallReloadHour;
+  });
+  const peopleOf = (hand: string | undefined) => ({ hubHandOf: () => hand });
+  const ownerActor: IntrospectionResult = { active: true, role: 'mdp', did: JUJA };
+
+  it('none by default; its owner sets one: in the list and on the board; left out, back to the quiet hour', () => {
+    const { service } = standIns();
+    const paired = service.claim(service.pair(JUJA, 'Dock wall', 'the owner').code);
+    expect('reloadHour' in service.list(JUJA)).toBe(false);
+    expect('reloadHour' in service.board(wallActor(paired.screenId))).toBe(false);
+    const controller = new WallScreenController(service, peopleOf('owner') as never);
+    expect(controller.setReloadHour({ hour: 3 }, ownerActor).reloadHour).toBe(3);
+    expect(service.board(wallActor(paired.screenId)).reloadHour).toBe(3);
+    // Midnight is an hour too.
+    expect(controller.setReloadHour({ hour: 0 }, ownerActor).reloadHour).toBe(0);
+    expect(service.board(wallActor(paired.screenId)).reloadHour).toBe(0);
+    // Another hub’s screens are not touched.
+    expect('reloadHour' in service.list(THIKA)).toBe(false);
+    const back = controller.setReloadHour({}, ownerActor);
+    expect('reloadHour' in back).toBe(false);
+    expect('reloadHour' in service.board(wallActor(paired.screenId))).toBe(false);
+  });
+
+  it('a supervisor, a clerk, staff and a wall screen are refused, and nothing changes', () => {
+    const { service } = standIns();
+    const paired = service.claim(service.pair(JUJA, 'Dock wall', 'the owner').code);
+    const boss: IntrospectionResult = { ...ownerActor, revocationKey: 'shopstaff:ssm_boss' };
+    expect(messageOf(() => new WallScreenController(service, peopleOf('supervisor') as never).setReloadHour({ hour: 3 }, boss))).toBe('Only the hub’s owner sets the hour its wall screens take a new version.');
+    expect(messageOf(() => new WallScreenController(service, peopleOf('clerk') as never).setReloadHour({ hour: 3 }, { ...ownerActor, revocationKey: 'shopstaff:ssm_clerk' }))).toBe('The hub’s owner or a supervisor pairs and takes off its wall screens.');
+    expect(codeOf(() => new WallScreenController(service, peopleOf(undefined) as never).setReloadHour({ hour: 3 }, { active: true, role: 'operator', did: 'did:glos:ops1' }))).toBe('FORBIDDEN');
+    expect(codeOf(() => new WallScreenController(service, peopleOf('owner') as never).setReloadHour({ hour: 3 }, wallActor(paired.screenId)))).toBe('FORBIDDEN');
+    expect('reloadHour' in service.list(JUJA)).toBe(false);
+    // No counter mark, and not the wall’s: the hub’s people and its screens are refused at the guard before it is reached.
+    const h = (WallScreenController.prototype as unknown as Record<string, object>).setReloadHour;
+    expect([Reflect.getMetadata(AT_THE_COUNTER_KEY, h), Reflect.getMetadata(FOR_THE_WALL_KEY, h)]).toEqual([undefined, undefined]);
+  });
+
+  it('MdpService keeps an hour of 0 to 23 only, whole', () => {
+    const hub: { mdpId: string; wallReloadHour?: number } = { mdpId: 'mdp_juja' };
+    const inner = { require: () => hub, mdps: { set: () => undefined } };
+    const set = (hour: number | null) => (MdpService.prototype.setWallReloadHour as (this: unknown, id: string, hour: number | null) => unknown).call(inner, 'mdp_juja', hour);
+    for (const bad of [24, -1, 2.5, Number.NaN]) expect([bad, codeOf(() => set(bad))]).toEqual([bad, 'VALIDATION_FAILED']);
+    expect(hub.wallReloadHour).toBeUndefined();
+    set(23);
+    expect(hub.wallReloadHour).toBe(23);
+    set(null);
+    expect('wallReloadHour' in hub).toBe(false);
   });
 });
 

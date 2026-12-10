@@ -803,6 +803,22 @@ export class Mdp {
    * which its bags for that stop leave, full or not. Set by its owner; required at a sort centre, optional below. Absent: none.
    */
   cutOffs?: Record<string, Partial<Record<'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat', string>>>;
+  /**
+   * 2026-12-10 — THE CLOCK ITS OWNER CHOSE (hub-clock.ts): where its country keeps several, one of that country's places' zones
+   * (an IANA name, e.g. "Africa/Lubumbashi"), read before its pin. Absent: its country's one clock, or its pin's.
+   */
+  timeZone?: string;
+  /**
+   * 2026-12-10 — THE HOUR ITS WALL SCREENS TAKE A NEW VERSION (0–23, on the hub's clock), where its owner set one. Absent: by
+   * themselves, in the quiet hour at night when the floor is still, or a later lull after a night that never was.
+   */
+  wallReloadHour?: number;
+}
+
+/** 2026-12-10 — one clock a hub's owner may choose (hub-clock.ts): its zone, and the time it is there now (HH:MM). */
+export class HubClockChoice {
+  zone: string;
+  now: string;
 }
 
 /** 2026-12-08 — a weekday's cut-off for one next stop, HH:MM on the hub's clock (hub plan part 5). A day left out has none. */
@@ -845,6 +861,10 @@ export class HubCutOffsView {
   /** The hub's clock, where its country keeps one; without one, cut-offs cannot be said. */
   zone?: string;
   zoneName?: string;
+  /** 2026-12-10 — where the hub's clock comes from: its owner's choice, its country's one clock, or its pin. Absent with no clock. */
+  clockFrom?: 'owner' | 'country' | 'pin';
+  /** 2026-12-10 — the clocks its owner may choose from, where its country keeps several; absent where it keeps one. */
+  clocks?: HubClockChoice[];
   /** A sort centre must have them (D9); below, they are its owner's choice. */
   required: boolean;
   /** Required and none set: said plainly on its Home screen. */

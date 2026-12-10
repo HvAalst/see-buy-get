@@ -11,7 +11,7 @@ import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { checkInShown } from './hub-floor-shown';
 import { MdpService } from './mdp.service';
-import { AttentionSeenDto, CheckInScanDto, FinishLoadOutDto, SetCutOffsDto, SetHubLevelDto, SetHubSpaceDto, SiteToolsDto } from './pudo.dto';
+import { AttentionSeenDto, CheckInScanDto, FinishLoadOutDto, SetCutOffsDto, SetHubClockDto, SetHubLevelDto, SetHubSpaceDto, SiteToolsDto } from './pudo.dto';
 import { DriverLoadOutsView, HubAttentionView, HubCheckInScanView, HubCheckInsView, HubCheckInView, HubComingView, HubCutOffsView, HubLevelView, HubLoadOutsView, HubLoadOutView, HubSpaceView, SiteToolsView } from './pudo.types';
 import { HubLoadOutService } from './hub-load-out.service';
 import type { NoticeKey } from './notice-words/catalog';
@@ -164,6 +164,21 @@ export class HubSpaceController {
     if (!actor?.did || actor.did !== hub.did) throw refused('FORBIDDEN', said('refuse.hubSpaceDoor.onlyTheHubCanDo'));
     if (!hubMay(this.people.hubHandOf(actor), 'setCutOffs')) throw refused('FORBIDDEN', said('refuse.mdp.cutOffClerk'));
     return this.mdps.setCutOffs(id, dto.nextStopId, { ...dto.days });
+  }
+
+  /**
+   * 2026-12-10 — THE CLOCK THE HUB KEEPS, CHOSEN BY ITS OWNER (the coordinator, by common practice): one of its country's, where that
+   * country keeps several and the hub's pin does not say which. Its owner's alone: not a supervisor, not its people (the guard: no
+   * counter mark), not SeeBuyGet staff — a company keeps its own record. Answered with its cut-off times, now on that clock.
+   */
+  @Roles('mdp', 'operator')
+  @Put('mdps/:id/clock')
+  setClock(@Param('id') id: string, @Body() dto: SetHubClockDto, @Actor() actor: IntrospectionResult): HubCutOffsView {
+    const hub = this.mdps.require(id); // 404 if unknown
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.mdp.clockStaff'));
+    if (!actor?.did || actor.did !== hub.did) throw refused('FORBIDDEN', said('refuse.hubSpaceDoor.onlyTheHubCanDo'));
+    if (!hubMay(this.people.hubHandOf(actor), 'setClock')) throw refused('FORBIDDEN', said('refuse.mdp.clockOwner'));
+    return this.mdps.setHubClock(id, dto.timeZone);
   }
 
   /**

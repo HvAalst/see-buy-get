@@ -2,7 +2,8 @@
 import { DEFAULT_DAY_START } from './fleet-plan.types';
 import { FleetManagerService } from './fleet-manager.service';
 import { isKnownCurrency } from '../../foundation/countries/catalogue';
-import { clockAt, clocksOfCountry, minutesOf, minutesOnClock, momentAt, utcDay } from './fleet-clock';
+import { clockAt, minutesOf, minutesOnClock, momentAt, utcDay } from './fleet-clock';
+import { hubClockOf } from './hub-clock';
 import { windowOf, windowWords, type DayWindow } from './delivery-window';
 import type { ContractRef } from './carriage-contract.types';
 import type { ClientRef } from './business-client.types';
@@ -2961,16 +2962,16 @@ export class DispatchService {
    * THE WINDOW AS THE CARRIER'S CLOCK READS IT (2026-12-02). A window is the door's — "after 15:00" is three in the
    * afternoon where the goods are received — and it was read on the carrier's clock even where the door is in another
    * time zone, so a Nairobi fleet delivering in Kigali was an hour out. The door's clock is its country's, where the
-   * country keeps exactly one; a country with several is not guessed at, and the window is then read as before, on the
-   * carrier's. Moved onto the carrier's clock for the day the order is for, because the plan, the driver's times and
+   * country keeps exactly one; 2026-12-10 — in a country with several, the drop point's pin says which (hubClockOf, as a
+   * hub's pin); where it cannot, nothing is guessed, and the window is then read as before, on the carrier's. Moved onto the carrier's clock for the day the order is for, because the plan, the driver's times and
    * "late" are all on that clock. Undefined where the words are no window.
    */
   windowForCarrier(f: Freight, now: number = Date.now()): DayWindow | undefined {
     const w = windowOf(this.deliveryWindowOf(f));
     const carrier = this.zoneOfCarrier(f);
-    const doors = f.destCountry ? clocksOfCountry(f.destCountry, now) : [];
-    if (!w || !carrier || !f.deliverOn || doors.length !== 1 || doors[0] === carrier) return w;
-    const onto = (min: number) => minutesOnClock(f.deliverOn!, min, doors[0], carrier);
+    const door = f.destCountry ? hubClockOf(f.destCountry, f.destLocation, now) : undefined;
+    if (!w || !carrier || !f.deliverOn || !door || door === carrier) return w;
+    const onto = (min: number) => minutesOnClock(f.deliverOn!, min, door, carrier);
     return { ...(w.fromMin !== undefined ? { fromMin: onto(w.fromMin) } : {}), ...(w.toMin !== undefined ? { toMin: onto(w.toMin) } : {}) };
   }
 
