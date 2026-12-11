@@ -18,6 +18,12 @@
 > its last day stops on that day; a suspension recorded by staff stops it at once; files under way carry on. Where enforced,
 > an unchecked agent is off the public finder and directory, and in the apps marked "not checked"; the public sentence says
 > what was checked, against which list and when, never by whom. No BG or RO rule until L87 is answered. Lawyer: L85, L87.
+> 2026-12-11, part 3's weaknesses: a renewal is kept BESIDE a running checked licence (`renewal`, its own two checks) and
+> takes its place on the second, so renewing in time never stops an agent; `ClearingExpirySweeper` warns 30 and 7 days
+> before a licence's or an authorisation's last day, once each (`warned`), and once when a licence has run out. Under warn
+> only, `assertMayClear` returns what was let through (`LicenceWaived`) and the file keeps it (`agentLicenceWaived`,
+> `agent.licenceWaived`, `clearer.licenceWaived`), shown on the import, export and road route. Notices open
+> `?go=licences` / `?go=authorisations`, the panel itself.
 > Reasoned with the user 2026-09-16; the reasoning is agreed.
 > Scope: every path that touches a freight claim, a border, a clearing agent, or a price at the counter.
 > The defect of §3 (claim standing without the agreed term) was closed by CL1 on 2026-09-16.

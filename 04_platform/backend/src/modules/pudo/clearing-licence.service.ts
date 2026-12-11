@@ -6,7 +6,7 @@ import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { nationalRule, ruleState, type NationalRuleId } from '../../foundation/national-rules/national-rules';
 import { NotificationService } from './notification.service';
 import { refused } from './notice-words/refuse';
-import { countryName, noticeOf, said } from './notice-words/say';
+import { countryName, day, noticeOf, said } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
 import type {
   CheckOutcome,
@@ -17,7 +17,9 @@ import type {
   LicenceAskedCountry,
   LicenceShown,
   LicenceState,
+  LicenceWaived,
 } from './clearing-licence.types';
+import { RUNS_OUT_WARNINGS } from './clearing-licence.types';
 
 /*
  * 2026-12-11 — A CLEARING AGENT'S LICENCE, CHECKED (the clearing-agent plan, part 3; D1 and D4, the owner on 2026-12-11).
@@ -52,6 +54,8 @@ const MAX_YEARS = 5;
 const up = (c: string | undefined) => String(c ?? '').trim().toUpperCase();
 const todayOf = (now: number) => new Date(now).toISOString().slice(0, 10);
 const keyOf = (entityId: string, country: string) => `${entityId}:${country}`;
+/** Whole days from today to a last valid day: 0 on the day itself, below 0 once it has passed. */
+const daysTo = (day: string, now: number) => Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${todayOf(now)}T00:00:00Z`)) / 86_400_000);
 
 @Injectable()
 export class ClearingLicenceService {
@@ -110,12 +114,15 @@ export class ClearingLicenceService {
    * THE GATE ON A NEW APPOINTMENT (D1). Where the country's rule is enforced, an agent without a checked, running licence there
    * is refused, saying why. Warn only, on hold, or a country that asks none: let through. Refused before anything is written.
    */
-  assertMayClear(agentEntityId: string, country: string | undefined, now: number = Date.now()): void {
+  assertMayClear(agentEntityId: string, country: string | undefined, now: number = Date.now()): LicenceWaived | undefined {
     const where = up(country);
-    if (this.asked(where, now) !== 'enforced') return;
+    const asked = this.asked(where, now);
+    if (!asked) return undefined;
     const l = this.of(agentEntityId, where);
     const state = l ? this.stateOf(l, now) : undefined;
-    if (state === 'checked') return;
+    if (state === 'checked') return undefined;
+    // 2026-12-11 — WARN ONLY: let through, and the file keeps what it was appointed without (part 3's weaknesses).
+    if (asked === 'warn') return { country: where, authority: this.authorityOf(where), state: state ?? 'none', at: new Date(now).toISOString() };
     const key: NoticeKey =
       state === undefined
         ? 'refuse.licence.none'
@@ -164,7 +171,37 @@ export class ClearingLicenceService {
       ...(l.suspended ? { suspended: { at: l.suspended.at, source: l.suspended.source, reason: l.suspended.reason, ...(staff ? { by: l.suspended.by } : {}) } } : {}),
       declaredAt: l.declaredAt,
       mayClear: state === 'checked' || this.asked(l.country, now) !== 'enforced',
+      ...(this.waitingOf(l, now) ? { waiting: this.waitingOf(l, now) } : {}),
+      ...(l.renewal
+        ? {
+            renewal: {
+              number: l.renewal.number,
+              ...(l.renewal.validUntil ? { validUntil: l.renewal.validUntil } : {}),
+              state: l.renewal.state,
+              checks: l.renewal.checks.map((k) => ({ outcome: k.outcome, at: k.at, source: k.source, ...(k.note ? { note: k.note } : {}), ...(staff ? { by: k.by } : {}) })),
+              declaredAt: l.renewal.declaredAt,
+            },
+          }
+        : {}),
+      ...(state === 'checked' && l.validUntil && !l.renewal && daysTo(l.validUntil, now) <= RUNS_OUT_WARNINGS[0] ? { daysLeft: daysTo(l.validUntil, now) } : {}),
     };
+  }
+
+  /** A check waiting: on the licence itself, or on the renewal recorded beside a running one. */
+  private waitingOf(l: ClearingLicence, now: number): 'declared' | 'checking' | undefined {
+    const state = this.stateOf(l, now);
+    if (state === 'declared' || state === 'checking') return state;
+    if (state === 'suspended') return undefined;
+    return l.renewal && l.renewal.state !== 'not_found' ? l.renewal.state : undefined;
+  }
+
+  /** Who checked first, where a second check by somebody else is waiting. */
+  private firstOf(l: ClearingLicence, now: number): { name: string; key: string } | undefined {
+    const waiting = this.waitingOf(l, now);
+    if (waiting !== 'checking') return undefined;
+    const checks = this.stateOf(l, now) === 'checking' ? l.checks : (l.renewal?.checks ?? []);
+    const first = checks.find((k) => k.outcome === 'matches');
+    return first ? { name: first.by, key: first.byKey } : undefined;
   }
 
   /** A company's licences, and where they are asked now. */
@@ -175,22 +212,24 @@ export class ClearingLicenceService {
 
   /** Every licence recorded, for staff: those waiting on a check first, then the newest. */
   staffList(now: number = Date.now()): ClearingLicenceStaffRow[] {
-    const waiting = (l: ClearingLicence) => (['declared', 'checking'].includes(this.stateOf(l, now)) ? 0 : 1);
+    const waiting = (l: ClearingLicence) => (this.waitingOf(l, now) ? 0 : 1);
     return [...this.licences.values()]
       .sort((a, b) => waiting(a) - waiting(b) || b.declaredAt.localeCompare(a.declaredAt))
       .map((l) => {
-        const first = l.state === 'checking' ? l.checks.find((k) => k.outcome === 'matches') : undefined;
-        return { ...this.view(l, now, true), name: this.nameOf(l.entityId), ...(first ? { firstBy: first.by } : {}) };
+        const first = this.firstOf(l, now);
+        return { ...this.view(l, now, true), name: this.nameOf(l.entityId), ...(first ? { firstBy: first.name } : {}) };
       });
   }
 
   /** For staff notices: licences waiting on a first check, or on a second by somebody else. */
   checksWaiting(now: number = Date.now()): Array<{ licenceId: string; country: string; state: 'declared' | 'checking'; first?: { name: string; key?: string } }> {
     return [...this.licences.values()].flatMap((l) => {
-      const state = this.stateOf(l, now);
-      if (state !== 'declared' && state !== 'checking') return [];
-      const first = state === 'checking' ? l.checks.find((k) => k.outcome === 'matches') : undefined;
-      return [{ licenceId: l.licenceId, country: l.country, state, ...(first ? { first: { name: first.by, key: first.byKey } } : {}) }];
+      const state = this.waitingOf(l, now);
+      if (!state) return [];
+      const first = this.firstOf(l, now);
+      // A renewal is its own row: its id names it, so its checks ring staff again once the first has done its part.
+      const id = this.stateOf(l, now) === state ? l.licenceId : `${l.licenceId}:renewal:${l.renewal!.declaredAt}`;
+      return [{ licenceId: id, country: l.country, state, ...(first ? { first } : {}) }];
     });
   }
 
@@ -220,6 +259,13 @@ export class ClearingLicenceService {
     if (existing && existing.number.toUpperCase() === number.toUpperCase() && existing.validUntil === validUntil) return existing;
     if (existing?.state === 'suspended') throw refused('INVALID_STATE', said('refuse.licence.suspendedNoRenew'));
     const at = new Date(now).toISOString();
+    if (existing && this.stateOf(existing, now) === 'checked') {
+      const r = existing.renewal;
+      if (r && r.state !== 'not_found' && r.number.toUpperCase() === number.toUpperCase() && r.validUntil === validUntil) return existing;
+      const waits: ClearingLicence = { ...existing, renewal: { number, ...(validUntil ? { validUntil } : {}), declaredBy: by, declaredAt: at, state: 'declared', checks: [] } };
+      this.licences.set(keyOf(entityId, country), waits);
+      return waits;
+    }
     const l: ClearingLicence = {
       licenceId: existing?.licenceId ?? `lic_${randomBytes(8).toString('hex')}`,
       entityId,
@@ -256,6 +302,7 @@ export class ClearingLicenceService {
     if (!source) throw refused('FIELD_REQUIRED', said('refuse.licence.needSource'), { field: 'source' });
     const state = this.stateOf(l, now);
     if (state === 'suspended') throw refused('INVALID_STATE', said('refuse.licence.suspended'));
+    if (l.renewal && l.renewal.state !== 'not_found' && (state === 'checked' || state === 'expired')) return this.checkRenewal(l, staff, input, source, now);
     if (state === 'expired') throw refused('INVALID_STATE', said('refuse.licence.expiredCheck'));
     if (state === 'checked' || state === 'not_found') throw refused('INVALID_STATE', said('refuse.licence.alreadyChecked'));
     const at = new Date(now).toISOString();
@@ -274,6 +321,73 @@ export class ClearingLicenceService {
     this.licences.set(keyOf(l.entityId, l.country), done);
     if (done.state === 'checked') this.tell(done, 'checked');
     return done;
+  }
+
+  /**
+   * 2026-12-11 — THE RENEWAL'S CHECKS: the same two, by different members of staff. Found by both, it becomes the licence (the one
+   * it replaces kept under `earlier`); not found, the running one carries on and the agent is told to look at the new number.
+   */
+  private checkRenewal(l: ClearingLicence, staff: { name: string; key: string }, input: { outcome: CheckOutcome; note?: string }, source: string, now: number): ClearingLicence {
+    const r = l.renewal!;
+    const at = new Date(now).toISOString();
+    const check = { outcome: input.outcome, by: staff.name, byKey: staff.key, at, source: source.slice(0, 300), ...(input.note?.trim() ? { note: input.note.trim().slice(0, 300) } : {}) };
+    if (input.outcome === 'not_found') {
+      const done: ClearingLicence = { ...l, renewal: { ...r, state: 'not_found', checks: [...r.checks, check] } };
+      this.licences.set(keyOf(l.entityId, l.country), done);
+      this.tell(done, 'notFound', { source: check.source, number: r.number });
+      return done;
+    }
+    if (r.state === 'checking' && r.checks.some((k) => k.outcome === 'matches' && k.byKey === staff.key)) throw refused('CONFLICT', said('refuse.licence.secondPerson'));
+    if (r.state === 'declared') {
+      const done: ClearingLicence = { ...l, renewal: { ...r, state: 'checking', checks: [...r.checks, check] } };
+      this.licences.set(keyOf(l.entityId, l.country), done);
+      return done;
+    }
+    const done: ClearingLicence = {
+      ...l,
+      number: r.number,
+      declaredBy: r.declaredBy,
+      declaredAt: r.declaredAt,
+      state: 'checked',
+      checkedAt: at,
+      checks: [...r.checks, check],
+      earlier: [{ number: l.number, ...(l.validUntil ? { validUntil: l.validUntil } : {}), state: l.state, ...(l.checkedAt ? { checkedAt: l.checkedAt } : {}), until: at }, ...(l.earlier ?? [])].slice(0, 10),
+    };
+    if (r.validUntil) done.validUntil = r.validUntil;
+    else delete done.validUntil;
+    delete done.renewal;
+    delete done.warned;
+    this.licences.set(keyOf(l.entityId, l.country), done);
+    this.tell(done, 'checked');
+    return done;
+  }
+
+  /**
+   * 2026-12-11 — BEFORE IT RUNS OUT (part 3's weaknesses): an agent whose checked licence runs out within 30 days, then 7, with no
+   * renewal recorded, is told once each, and once more on the day it stops. Kept on the licence, so a restart tells nobody twice;
+   * a renewal checked starts the count again. How many were told.
+   */
+  warnRunningOut(now: number = Date.now()): number {
+    let told = 0;
+    for (const l of [...this.licences.values()]) {
+      if (!l.validUntil || l.state !== 'checked' || l.suspended || !this.asked(l.country, now)) continue;
+      const days = daysTo(l.validUntil, now);
+      const warned = l.warned ?? [];
+      if (days < 0) {
+        if (warned.includes(0)) continue;
+        this.licences.set(keyOf(l.entityId, l.country), { ...l, warned: [...RUNS_OUT_WARNINGS, 0] });
+        this.tell(l, 'ranOut');
+        told += 1;
+        continue;
+      }
+      if (l.renewal && l.renewal.state !== 'not_found') continue;
+      const due = [...RUNS_OUT_WARNINGS].reverse().find((d) => days <= d);
+      if (due === undefined || warned.includes(due)) continue;
+      this.licences.set(keyOf(l.entityId, l.country), { ...l, warned: RUNS_OUT_WARNINGS.filter((d) => d >= due) });
+      this.tell(l, 'runsOut');
+      told += 1;
+    }
+    return told;
   }
 
   /** The authority suspended it: recorded with where that was read, and new appointments stop at once. */
@@ -334,14 +448,16 @@ export class ClearingLicenceService {
     return this.entities.find(entityId)?.name ?? entityId;
   }
 
-  private tell(l: ClearingLicence, what: 'checked' | 'notFound' | 'suspended' | 'lifted', extra: Record<string, string> = {}): void {
+  private tell(l: ClearingLicence, what: 'checked' | 'notFound' | 'suspended' | 'lifted' | 'runsOut' | 'ranOut', extra: Record<string, string> = {}): void {
     const did = this.entities.find(l.entityId)?.did;
     if (!did) return;
-    const values = { number: l.number, authority: this.authorityOf(l.country), country: this.countrySaid(l.country), ...extra };
+    const values = { number: l.number, authority: this.authorityOf(l.country), country: this.countrySaid(l.country), ...(l.validUntil ? { until: day(l.validUntil, l.validUntil) } : {}), ...extra };
     const told = noticeOf(said(`licenceDesk.${what}.title` as NoticeKey, values), said(`licenceDesk.${what}.body` as NoticeKey, values));
-    const link = '/?go=details';
+    // 2026-12-11 — the bell opens the agent's licences themselves, in one tap (`?go=licences`), not the top of its details.
+    const link = '/?go=licences';
+    const tag = `licence:${l.licenceId}:${what}:${l.number}:${l.validUntil ?? ''}:${l.checks.length}:${l.renewal?.checks.length ?? 0}:${l.lifted?.length ?? 0}`;
     void this.notifications
-      ?.notify(did, { kind: 'freight_problem', ...told, link, tag: `licence:${l.licenceId}:${what}:${l.checks.length}:${l.lifted?.length ?? 0}`, data: { go: 'details' } })
+      ?.notify(did, { kind: 'freight_problem', ...told, link, tag, data: { go: 'licences' } })
       .catch(() => undefined);
   }
 }

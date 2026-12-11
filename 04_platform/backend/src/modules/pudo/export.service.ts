@@ -1581,10 +1581,10 @@ export class ExportService {
       throw refused('INVALID_STATE', said('refuse.export.agentAlreadyAppointed', { agent: this.nameOf(c.agent.entityId), code: c.code }));
     }
     // 2026-12-11 — D1: where the country it leaves asks it, only an agent with a checked, running licence there.
-    this.licences?.assertMayClear(agent.entityId, c.originCountry, now);
+    const waived = this.licences?.assertMayClear(agent.entityId, c.originCountry, now);
     // 2026-12-11 — D2: under the exporter's signed authorisation, signed here where none covers this agent and country yet.
     const mandate = this.mandates?.forAppointment(c.exporterEntityId, agent.entityId, { kind: 'export', id: c.exportId, code: c.code, country: c.originCountry }, authorise?.terms, authorise?.signer, now);
-    c.agent = { entityId: agent.entityId, appointedAt: new Date(now).toISOString(), appointedBy: by, ...(mandate ? { mandateId: mandate.mandateId } : {}) };
+    c.agent = { entityId: agent.entityId, appointedAt: new Date(now).toISOString(), appointedBy: by, ...(mandate ? { mandateId: mandate.mandateId } : {}), ...(waived ? { licenceWaived: waived } : {}) };
     this.exports.set(c.exportId, c);
     this.tell(
       c,

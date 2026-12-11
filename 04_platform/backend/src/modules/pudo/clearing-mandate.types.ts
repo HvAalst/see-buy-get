@@ -56,6 +56,8 @@ export interface ClearingMandate {
   endedBySide?: 'trader' | 'agent';
   endReason?: string;
   createdAt: string;
+  /** 2026-12-11 — the warnings given that it ends (days before its last day: 30, 7), each once (part 3's weaknesses). */
+  warned?: number[];
 }
 
 export class MandateSignatureView {

@@ -12,6 +12,7 @@ import type { TowerActions, TowerState } from '../useTowerApp';
 import { CountrySelect, useCountryAtlas } from './CountrySelect';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import type { SbgError } from '../../../lib/sbg';
+import { LicenceWaivedLine } from '../../business/screens/MandateParts';
 
 type Act = 'propose' | 'approve' | 'decline' | 'off';
 type Answer = { error?: SbgError | null };
@@ -444,6 +445,7 @@ function ArrivalPanel({
       <p class="chint" style="margin-top:12px">
         <b>{t('tower.abroad.clearer')}</b> · {clearerLine(a, momentWords, t)}
       </p>
+      {a.clearer?.licenceWaived ? <LicenceWaivedLine waived={a.clearer.licenceWaived} /> : null}
       {writer && api ? (
         <div style="margin-top:6px">
           <ConsolePick

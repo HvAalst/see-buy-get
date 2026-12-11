@@ -221,6 +221,6 @@ export const SW_REFUSALS_IMPORTS: Record<keyof typeof EN_REFUSALS_IMPORTS, strin
   'refuse.licence.none': '{agent} haijarekodi leseni yoyote kutoka {authority}, kwa hiyo haiwezi kuteuliwa kushughulikia forodha nchini {country}',
   'refuse.licence.notChecked': 'Wafanyakazi wa SeeBuyGet bado hawajahakiki leseni ambayo {agent} ilirekodi kutoka {authority}, kwa hiyo bado haiwezi kuteuliwa kushughulikia forodha nchini {country}',
   'refuse.licence.notFound': 'Leseni ambayo {agent} ilirekodi haikupatikana kwenye orodha ya {authority}, kwa hiyo haiwezi kuteuliwa kushughulikia forodha nchini {country}',
-  'refuse.licence.expired': 'Muda wa leseni ya {agent} kutoka {authority} umekwisha, kwa hiyo haiwezi kuteuliwa kushughulikia forodha nchini {country} hadi irekodi iliyohuishwa',
+  'refuse.licence.expired': 'Muda wa leseni ya {agent} kutoka {authority} umekwisha, kwa hiyo haiwezi kuteuliwa kushughulikia forodha nchini {country} hadi iliyohuishwa ihakikiwe',
   'refuse.licence.suspendedAppoint': '{authority} imesimamisha leseni ya {agent}, kwa hiyo haiwezi kuteuliwa kushughulikia forodha nchini {country}',
 };

@@ -56,7 +56,27 @@ export interface ClearingLicence {
   lifted?: Array<{ by: string; at: string; source: string; reason: string; suspendedAt: string }>;
   /** What it said before a renewal, newest first, at most ten. */
   earlier?: Array<{ number: string; validUntil?: string; state: StoredLicenceState; checkedAt?: string; until: string }>;
+  /**
+   * 2026-12-11 — THE RENEWED ONE, WHILE IT WAITS (part 3's weaknesses). An agent recording its renewal before the licence runs out
+   * keeps the checked one running: the renewal waits beside it for the same two checks, and only then takes its place. Before
+   * this, recording it early sent a running licence back to "waiting", locking the agent out of new files until checked.
+   */
+  renewal?: LicenceRenewal;
+  /** The warnings given that it runs out (days before its last day: 30, 7), each once. Started again by a new last day. */
+  warned?: number[];
 }
+
+export interface LicenceRenewal {
+  number: string;
+  validUntil?: string;
+  declaredBy: string;
+  declaredAt: string;
+  state: 'declared' | 'checking' | 'not_found';
+  checks: LicenceCheck[];
+}
+
+/** The days before its last day that an agent is told its licence runs out, and a trader and agent their authorisation. */
+export const RUNS_OUT_WARNINGS = [30, 7] as const;
 
 export class LicenceCheckView {
   @ApiProperty({ enum: CHECK_OUTCOMES }) outcome: CheckOutcome;
@@ -72,6 +92,14 @@ export class LicenceSuspensionView {
   @ApiProperty() source: string;
   @ApiProperty() reason: string;
   @ApiPropertyOptional() by?: string;
+}
+
+export class LicenceRenewalView {
+  @ApiProperty() number: string;
+  @ApiPropertyOptional() validUntil?: string;
+  @ApiProperty({ enum: ['declared', 'checking', 'not_found'] }) state: 'declared' | 'checking' | 'not_found';
+  @ApiProperty({ type: [LicenceCheckView] }) checks: LicenceCheckView[];
+  @ApiProperty() declaredAt: string;
 }
 
 export class ClearingLicenceView {
@@ -92,6 +120,25 @@ export class ClearingLicenceView {
   @ApiProperty() declaredAt: string;
   /** Whether a new appointment there may name it now. */
   @ApiProperty() mayClear: boolean;
+  /** 2026-12-11 — a check waits: on the licence itself, or on its renewal (checked once: a second, by somebody else). */
+  @ApiPropertyOptional({ enum: ['declared', 'checking'] }) waiting?: 'declared' | 'checking';
+  /** 2026-12-11 — the renewed one recorded, waiting for its checks while this one runs. */
+  @ApiPropertyOptional({ type: LicenceRenewalView }) renewal?: LicenceRenewalView;
+  /** 2026-12-11 — checked and running out within 30 days, with no renewal recorded: the days left. */
+  @ApiPropertyOptional() daysLeft?: number;
+}
+
+
+/**
+ * 2026-12-11 — APPOINTED UNDER "WARN ONLY" (part 3's weaknesses). Where the country's rule was set to warn only and the agent's
+ * licence was not checked, the appointment goes through and the file keeps this: which authority, the licence's state at that
+ * moment, and when. Shown on the file to both companies and to staff; a later check does not erase it.
+ */
+export class LicenceWaived {
+  @ApiProperty() country: string;
+  @ApiProperty() authority: string;
+  @ApiProperty({ enum: ['none', 'declared', 'checking', 'not_found', 'expired', 'suspended'] }) state: 'none' | 'declared' | 'checking' | 'not_found' | 'expired' | 'suspended';
+  @ApiProperty() at: string;
 }
 
 export class LicenceAskedCountry {

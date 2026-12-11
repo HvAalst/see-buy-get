@@ -14,6 +14,7 @@ import { VehicleService } from '../src/modules/pudo/vehicle.service';
 import { AGREED } from './agreed';
 import { declared } from './declared';
 import { licensed } from './licensed';
+import { ClearingLicenceService } from '../src/modules/pudo/clearing-licence.service';
 
 /**
  * AN IMPORT BY AIR (2026-10-29, the research's synthesis B–D). The cargo waits in the handler's shed until customs has
@@ -213,7 +214,18 @@ describe('an import by air, over the wire', () => {
     const made = (await http().post('/v1/sbg/imports').set(bearer(imp.token)).send({ goodsDescription: 'Apples, 60 cartons', originCountry: 'ZA', destCountry: 'KE', destPort: 'JKIA', mode: 'air' }).expect(201)).body;
     const path = `/v1/sbg/imports/${made.importId}`;
     licensed(app, agent.entityId);
-    await http().post(`${path}/appoint`).set(bearer(imp.token)).send({ agentEntityId: agent.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
+    // 2026-12-11 — part 3's weaknesses: appointed where the rule is set to warn only and the licence is not checked, the import
+    // keeps it and says it; taking the agent off takes the mark with it. The gate's own answer is the licence spec's.
+    const waived = { country: 'KE', authority: 'Kenya Revenue Authority', state: 'none' as const, at: '2026-12-11T09:00:00.000Z' };
+    const gate = jest.spyOn(app.get(ClearingLicenceService), 'assertMayClear').mockReturnValueOnce(waived);
+    const marked = (await http().post(`${path}/appoint`).set(bearer(imp.token)).send({ agentEntityId: agent.entityId, authorise: { representation: 'direct', declare: true } }).expect(201)).body;
+    gate.mockRestore();
+    expect(marked.agentLicenceWaived).toEqual(waived);
+    expect((await http().get(path).set(bearer(agent.token)).expect(200)).body.agentLicenceWaived).toEqual(waived);
+    await http().post(`${path}/revoke`).set(bearer(imp.token)).send({ reason: 'Appointed in error' }).expect(201);
+    expect((await http().get(path).set(bearer(imp.token)).expect(200)).body.agentLicenceWaived).toBeUndefined();
+    const again = (await http().post(`${path}/appoint`).set(bearer(imp.token)).send({ agentEntityId: agent.entityId }).expect(201)).body;
+    expect(again.agentLicenceWaived).toBeUndefined();
     // Perishables give their range, and ride in it.
     app.get(ImportService).declareCargo(made.importId, imp.entityId, { natureCode: 'FOP' }, 'Wanjiku');
     const fresh = { ...phones('KQ Cargo Centre, JKIA'), awb: '706-12345675', agencies: ['kephis', 'port_health'] };

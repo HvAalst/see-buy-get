@@ -223,6 +223,6 @@ export const EN_REFUSALS_IMPORTS = {
   'refuse.licence.none': '{agent} has recorded no licence from {authority}, so it cannot be appointed to clear in {country}',
   'refuse.licence.notChecked': 'SeeBuyGet staff have not yet checked the licence {agent} recorded from {authority}, so it cannot be appointed to clear in {country} yet',
   'refuse.licence.notFound': 'The licence {agent} recorded was not found on the list of {authority}, so it cannot be appointed to clear in {country}',
-  'refuse.licence.expired': 'The licence {agent} holds from {authority} has run out, so it cannot be appointed to clear in {country} until it records the renewed one',
+  'refuse.licence.expired': 'The licence {agent} holds from {authority} has run out, so it cannot be appointed to clear in {country} until its renewed one is checked',
   'refuse.licence.suspendedAppoint': '{authority} suspended the licence of {agent}, so it cannot be appointed to clear in {country}',
 } as const;

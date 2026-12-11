@@ -4,7 +4,7 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Listing } from '../../../shared/ui/Listing';
 import { ctag, type CtagTone } from '../../../shared/ui/ctag';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
-import { publicRequest } from '../../../lib/sbg';
+import { publicRequest, type components } from '../../../lib/sbg';
 import { businessConfig, type BusinessClient } from '../api';
 import { authoriseBody, authoriseReady, signersFor, type Authorise, type ClearingApi, type MandateAsk, type MandateView } from '../clearing';
 import { ParticipantPicker } from '../../tower/screens/ParticipantPicker';
@@ -33,6 +33,39 @@ const dayOf = (ymd: string) => new Date(`${ymd.slice(0, 10)}T12:00:00Z`).toLocal
  * One authorisation as its row shows it: code and state, the other company, the terms, who signed, the fingerprint, and how it
  * ended. The company's own list and the console's read-only list (staff, Businesses) use the same lines.
  */
+/** 2026-12-11 — appointed under "warn only", its licence not checked (part 3's weaknesses): kept on the file. */
+export type LicenceWaived = components['schemas']['LicenceWaived'];
+
+/**
+ * 2026-12-11 — WHAT A FILE'S APPOINTMENT RUNS UNDER, ON THE FILE ITSELF (part 2 said it, part 3's weaknesses built it): the
+ * authorisation by its code, where it stands and until when; and, where the agent was appointed under "warn only", that its licence
+ * was not checked then. Both companies and staff read the same lines on an import, an export, and a road route's clearer.
+ */
+export function FileClearingLines({ mandate, waived }: { mandate?: MandateView; waived?: LicenceWaived }) {
+  const t = useT();
+  if (!mandate && !waived) return null;
+  return (
+    <>
+      {mandate ? (
+        <p class="chint">
+          <span class={ctag(STATE_TONE[mandate.state])}>{t(mandateStateKey(mandate))}</span> {t('business.mandate.onFile', { code: mandate.code, until: dayOf(mandate.validUntil) })}
+        </p>
+      ) : null}
+      {waived ? <LicenceWaivedLine waived={waived} /> : null}
+    </>
+  );
+}
+
+/** The one line that says an agent was appointed while its licence was not checked, the rule set to warn only. */
+export function LicenceWaivedLine({ waived }: { waived: LicenceWaived }) {
+  const t = useT();
+  return (
+    <p class="chint">
+      <span class={ctag('warn')}>{t('business.licence.waivedTag')}</span> {t('business.licence.waived', { authority: waived.authority, date: dayOf(waived.at) })}
+    </p>
+  );
+}
+
 export function MandateLines({ m }: { m: MandateView }) {
   const t = useT();
   return (

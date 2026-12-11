@@ -1,5 +1,6 @@
 import type { Result, SbgClient } from '../../lib/sbg';
-import type { Authorise } from './clearing';
+import type { Authorise, MandateView } from './clearing';
+import type { components } from '../../lib/sbg';
 import { readerLocale, type MessageKey, type Translate } from '../../shared/i18n';
 import type { QuoteView } from '../../shared/quote';
 import type { RailNoteCheck, RailNoteInput, RailNoteView, RailwayRow } from '../tower/screens/RailNotePanel';
@@ -251,7 +252,10 @@ export interface ExportDetail {
   box: ExportBoxClock;
   you: ExportReader;
   exporterName: string;
-  agent?: { entityId: string; name: string; appointedAt: string; appointedBy: string };
+  /** 2026-12-11 — licenceWaived: appointed under "warn only", its licence not checked (part 3's weaknesses). */
+  agent?: { entityId: string; name: string; appointedAt: string; appointedBy: string; licenceWaived?: components['schemas']['LicenceWaived'] };
+  /** 2026-12-11 — the authorisation the agent's appointment runs under (part 2), shown on the export. */
+  mandate?: MandateView;
   /** The appointed agent's fee, as a quotation between it and the exporter. */
   fee?: QuoteView;
   feeState: 'none' | 'quoted' | 'accepted' | 'paid';

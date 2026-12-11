@@ -262,7 +262,7 @@ export class ImportService {
     }
     // 2026-12-11 — D1: where the country of entry asks it, only an agent whose licence two of our staff checked against the
     // authority's list, running and not suspended. A file under way stays open when it lapses: only this, a new appointment.
-    this.licences?.assertMayClear(agent.entityId, consignment.destCountry, now);
+    const waived = this.licences?.assertMayClear(agent.entityId, consignment.destCountry, now);
     // 2026-12-11 — D2: an appointment runs under the importer's signed authorisation, signed here in the same act where none
     // covers this agent and country yet. Refused before anything is written.
     const mandate = this.mandates?.forAppointment(consignment.importerEntityId, agent.entityId, { kind: 'import', id: consignment.importId, code: consignment.code, country: consignment.destCountry }, authorise?.terms, authorise?.signer, now);
@@ -283,7 +283,7 @@ export class ImportService {
       };
       this.grants.set(grant.grantId, grant);
     }
-    Object.assign(consignment, { status: 'appointed', agentEntityId: agent.entityId, appointedAt: at, appointedBy: by, ...(mandate ? { mandateId: mandate.mandateId } : {}) });
+    Object.assign(consignment, { status: 'appointed', agentEntityId: agent.entityId, appointedAt: at, appointedBy: by, ...(mandate ? { mandateId: mandate.mandateId } : {}), ...(waived ? { agentLicenceWaived: waived } : {}) });
     this.imports.set(consignment.importId, consignment);
     /*
      * Y1 — WHO OWES THE RETURN, and it is the user's own answer: the agent who booked the box.
@@ -349,6 +349,8 @@ export class ImportService {
     delete consignment.agentEntityId;
     delete consignment.appointedAt;
     delete consignment.appointedBy;
+    delete consignment.mandateId;
+    delete consignment.agentLicenceWaived;
     this.imports.set(consignment.importId, consignment);
     const why = reason?.trim();
     this.ring(
@@ -577,6 +579,7 @@ export class ImportService {
       documents: visible,
       grants: this.grantsOn(consignment),
       ...this.mandateOf(consignment.mandateId, readerEntityId),
+      ...(consignment.agentLicenceWaived ? { agentLicenceWaived: consignment.agentLicenceWaived } : {}),
       ...(this.feeOf(consignment) ? { fee: this.feeOf(consignment) } : {}),
       ...(side === 'importer' && consignment.formerFees?.length ? { formerFees: consignment.formerFees } : {}),
       ...(consignment.roadFreightId ? { roadFreightId: consignment.roadFreightId } : {}),

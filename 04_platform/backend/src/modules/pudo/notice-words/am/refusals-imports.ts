@@ -221,6 +221,6 @@ export const AM_REFUSALS_IMPORTS: Record<keyof typeof EN_REFUSALS_IMPORTS, strin
   'refuse.licence.none': '{agent} ከ{authority} ምንም ፈቃድ አልመዘገበም፣ ስለዚህ በ{country} ጉምሩክ እንዲያስፈጽም ሊሾም አይችልም',
   'refuse.licence.notChecked': 'የSeeBuyGet ሠራተኞች {agent} ከ{authority} የመዘገበውን ፈቃድ ገና አላረጋገጡም፣ ስለዚህ በ{country} ጉምሩክ እንዲያስፈጽም ገና ሊሾም አይችልም',
   'refuse.licence.notFound': '{agent} የመዘገበው ፈቃድ በ{authority} ዝርዝር ላይ አልተገኘም፣ ስለዚህ በ{country} ጉምሩክ እንዲያስፈጽም ሊሾም አይችልም',
-  'refuse.licence.expired': '{agent} ከ{authority} ያለው ፈቃድ ጊዜው አልፏል፣ ስለዚህ የታደሰውን እስኪመዘግብ ድረስ በ{country} ጉምሩክ እንዲያስፈጽም ሊሾም አይችልም',
+  'refuse.licence.expired': '{agent} ከ{authority} ያለው ፈቃድ ጊዜው አልፏል፣ ስለዚህ የታደሰው እስኪረጋገጥ ድረስ በ{country} ጉምሩክ እንዲያስፈጽም ሊሾም አይችልም',
   'refuse.licence.suspendedAppoint': '{authority} የ{agent}ን ፈቃድ አግዶታል፣ ስለዚህ በ{country} ጉምሩክ እንዲያስፈጽም ሊሾም አይችልም',
 };

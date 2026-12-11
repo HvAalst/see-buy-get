@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { t } from '../../shared/i18n';
 import { authoriseBody, authoriseReady, signersFor, type MandateAsk, type MandateView } from './clearing';
 import { renderToString } from 'preact-render-to-string';
-import { MandateLines, mandateStateKey } from './screens/MandateParts';
+import { FileClearingLines, MandateLines, mandateStateKey } from './screens/MandateParts';
 import { deskStepKey } from './screens/DeskScreen';
 
 /*
@@ -86,5 +86,11 @@ describe('the authorisation a trader gives its clearing agent', () => {
     expect(exportsScreen).toMatch(/<AuthoriseStep[\s\S]{0,200}country=\{c\.originCountry\}[\s\S]{0,80}inline/);
     expect(importsScreen).toMatch(/<AuthoriseStep[\s\S]{0,200}country=\{detail\.destCountry\}[\s\S]{0,80}inline/);
     expect(exportsScreen).not.toMatch(/onPick=\{\(row\) => \{\s*setPicking\(false\);\s*void act\(\(\) => client\.exports\.appointAgent/);
+  });
+
+  it('says on the file which authorisation the appointment runs under, and until when', () => {
+    const line = renderToString(<FileClearingLines mandate={view({ state: 'in_force' })} />);
+    expect(line).toContain('Runs under authorisation AUT-001');
+    expect(line).not.toContain('Licence not checked');
   });
 });

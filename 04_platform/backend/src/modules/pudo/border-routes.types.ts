@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsIn, IsNumber, IsObject, IsOptional, IsString, Matches, MaxLength, Min, MinLength } from 'class-validator';
+import { LicenceWaived } from './clearing-licence.types';
 
 /*
  * 2026-11-18 — PARCELS ACROSS A BORDER, STEP 1: THE ROUTES ON THE CONSOLE (the plan "Parcels across a border: the traveller
@@ -57,6 +58,8 @@ export class BorderClearer {
   @ApiPropertyOptional() acceptedAt?: string;
   @ApiProperty() by: string;
   @ApiProperty() at: string;
+  /** 2026-12-11 — named while the country's licence rule was set to warn only and its licence was not checked. */
+  @ApiPropertyOptional({ type: LicenceWaived }) licenceWaived?: LicenceWaived;
 }
 
 export class BorderFee {

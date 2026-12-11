@@ -6,6 +6,7 @@ import { licenceSaid, type LicenceShown } from '../../shared/licence';
 import { licenceLine } from '../tower/directoryChoice';
 import type { LicenceAsked, LicenceView } from './clearing';
 import { LicenceLines, licenceBody, licenceStateKey } from './screens/LicenceParts';
+import { FileClearingLines, LicenceWaivedLine, type LicenceWaived } from './screens/MandateParts';
 
 /*
  * 2026-12-11 — A CLEARING AGENT'S LICENCE, CHECKED (the clearing-agent plan, part 3; D4). The agent records the number; two members
@@ -113,5 +114,57 @@ describe('a clearing agent’s licence', () => {
     expect(finder).toMatch(/\{a\.licence \? <p class="agents__seen">\{licenceWords\(a\.licence\)\}<\/p> : null\}/);
     expect(directory).toMatch(/licenceSaid\(l,/);
     expect(directory).toMatch(/\{e\.licence \? <p class="land__p">\{licenceLine\(e\.licence, t\)\}<\/p> : null\}/);
+  });
+
+  it('warns before its last day, and shows a renewal beside the one that keeps running until the renewal is checked', () => {
+    const soon = renderToString(<LicenceLines l={view({ daysLeft: 12 })} />);
+    expect(soon).toContain('Runs out soon');
+    expect(soon).toContain('record the renewed one before then');
+    expect(renderToString(<LicenceLines l={view()} />)).not.toContain('Runs out soon');
+    const renewal = { number: 'KRA-CA-0099', validUntil: '2028-06-30', state: 'checking', checks: [{ outcome: 'matches', at: '2026-12-11T10:00:00Z', source: 'https://www.kra.go.ke/' }], declaredAt: '2026-12-11T09:45:00Z' } as NonNullable<LicenceView['renewal']>;
+    const renewing = renderToString(<LicenceLines l={view({ renewal })} />);
+    expect(renewing).toContain('KRA-CA-0042');
+    expect(renewing).toContain('Renewal recorded');
+    expect(renewing).toContain('KRA-CA-0099');
+    expect(renewing).toContain('Traders can appoint you to clear in');
+    const missed = renderToString(<LicenceLines l={view({ renewal: { ...renewal, state: 'not_found' } })} />);
+    expect(missed).toContain('was not found on the authority’s list');
+    expect(missed).toContain('This one runs until its last day');
+  });
+
+  it('marks a file appointed under “warn only”, on an import, an export and a road route’s clearer', () => {
+    const waived = { country: 'ET', authority: 'Ethiopian Customs Commission', state: 'none', at: '2026-12-11T09:00:00Z' } as LicenceWaived;
+    const line = renderToString(<LicenceWaivedLine waived={waived} />);
+    expect(line).toContain('Licence not checked');
+    expect(line).toContain('Ethiopian Customs Commission');
+    expect(line).toContain('warn only');
+    expect(renderToString(<FileClearingLines />)).toBe('');
+    expect(renderToString(<FileClearingLines waived={waived} />)).toContain('Licence not checked');
+    const imports = readFileSync(new URL('../tower/screens/ImportsScreen.tsx', import.meta.url), 'utf8');
+    const exportsScreen = readFileSync(new URL('./screens/ExportsScreen.tsx', import.meta.url), 'utf8');
+    const abroad = readFileSync(new URL('../tower/screens/AbroadScreen.tsx', import.meta.url), 'utf8');
+    expect(imports).toMatch(/<FileClearingLines mandate=\{detail\.mandate\} waived=\{detail\.agentLicenceWaived\} \/>/);
+    expect(exportsScreen).toMatch(/<FileClearingLines mandate=\{d\.mandate\} waived=\{d\.agent\.licenceWaived\} \/>/);
+    expect(abroad).toMatch(/a\.clearer\?\.licenceWaived \? <LicenceWaivedLine waived=\{a\.clearer\.licenceWaived\} \/>/);
+  });
+
+  it('opens the panel itself from the bell and from the desk, not the top of Business details', () => {
+    const app = readFileSync(new URL('./app.tsx', import.meta.url), 'utf8');
+    expect(app).toMatch(/other: \(key\) => \(key === 'licences' \|\| key === 'authorisations' \? openPanel\(key\) : undefined\)/);
+    expect(app).toMatch(/r\.kind === 'mandate' \? openPanel\('authorisations'\)/);
+    expect(app).toMatch(/<DetailsScreen [^>]*focus=\{panel\} onFocused=\{\(\) => setPanel\(null\)\} \/>/);
+    const details = readFileSync(new URL('./screens/DetailsScreen.tsx', import.meta.url), 'utf8');
+    expect(details).toMatch(/document\.getElementById\(focus\.id\)/);
+    expect(details).toMatch(/scrollIntoView\(/);
+    // Staff check a renewal by its own number, and the check buttons stand for it.
+    const console_ = readFileSync(new URL('../tower/screens/ClearingLicencesPanel.tsx', import.meta.url), 'utf8');
+    expect(console_).toContain('r.renewal && r.waiting ? r.renewal.number : r.number');
+    expect(console_).toMatch(/\{l\.waiting \? \(/);
+    const licences = readFileSync(new URL('../../../../backend/src/modules/pudo/clearing-licence.service.ts', import.meta.url), 'utf8');
+    const mandates = readFileSync(new URL('../../../../backend/src/modules/pudo/clearing-mandate.service.ts', import.meta.url), 'utf8');
+    expect(licences).toContain("'/?go=licences'");
+    expect(licences).not.toContain("'/?go=details'");
+    expect(mandates).toContain("'/?go=authorisations'");
+    expect(mandates).not.toContain("'/?go=details'");
   });
 });

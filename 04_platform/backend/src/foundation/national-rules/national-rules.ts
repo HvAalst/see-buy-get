@@ -119,7 +119,7 @@ export const NATIONAL_RULES = [
     can: ['warn', 'hold'],
     list: 'https://www.kra.go.ke/tax-experts/about-tax-experts/about-tax-experts/customs-tax-agents',
   },
-  { id: 'ug-clearing-licence', country: 'UG', authority: 'Uganda Revenue Authority', law: 'EAC Customs Management Act 2004: customs agents licensed yearly by the Commissioner', can: ['warn', 'hold'], list: 'https://ura.go.ug' },
+  { id: 'ug-clearing-licence', country: 'UG', authority: 'Uganda Revenue Authority', law: 'EAC Customs Management Act 2004: customs agents licensed yearly by the Commissioner', can: ['warn', 'hold'], list: 'https://ura.go.ug/en/choose-agents/licensed-import-export-tax-agents/' },
   {
     id: 'tz-clearing-licence',
     country: 'TZ',

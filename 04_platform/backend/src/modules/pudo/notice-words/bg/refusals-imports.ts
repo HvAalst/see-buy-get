@@ -221,6 +221,6 @@ export const BG_REFUSALS_IMPORTS: Record<keyof typeof EN_REFUSALS_IMPORTS, strin
   'refuse.licence.none': '{agent} не е вписал лиценз от {authority}, затова не може да бъде назначен да обработва митническите формалности в {country}',
   'refuse.licence.notChecked': 'Служителите на SeeBuyGet още не са проверили лиценза, който {agent} е вписал от {authority}, затова още не може да бъде назначен да обработва митническите формалности в {country}',
   'refuse.licence.notFound': 'Лицензът, който {agent} е вписал, не е намерен в списъка на {authority}, затова не може да бъде назначен да обработва митническите формалности в {country}',
-  'refuse.licence.expired': 'Лицензът на {agent} от {authority} е изтекъл, затова не може да бъде назначен да обработва митническите формалности в {country}, докато не впише подновения',
+  'refuse.licence.expired': 'Лицензът на {agent} от {authority} е изтекъл, затова не може да бъде назначен да обработва митническите формалности в {country}, докато подновеният не бъде проверен',
   'refuse.licence.suspendedAppoint': '{authority} е спрял лиценза на {agent}, затова не може да бъде назначен да обработва митническите формалности в {country}',
 };

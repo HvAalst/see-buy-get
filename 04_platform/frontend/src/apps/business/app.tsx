@@ -24,7 +24,7 @@ import { SignInScreen } from './screens/SignInScreen';
 import { ChooseScreen } from './screens/ChooseScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { PeopleScreen } from './screens/PeopleScreen';
-import { DetailsScreen } from './screens/DetailsScreen';
+import { DetailsScreen, type DetailsPanel } from './screens/DetailsScreen';
 import { LoadsScreen, type LoadAskedFor } from './screens/LoadsScreen';
 import { RunsScreen, type RunAskedFor } from './screens/RunsScreen';
 import { ClientsScreen } from './screens/ClientsScreen';
@@ -95,15 +95,19 @@ export function App() {
   const account = useAccount(client?.client.sbg ?? null, state.phase === 'ready');
   // 2026-11-02 — Back, as an app means it (shared/nav.ts), on a phone as at a desk: every section is top-level — the
   // rail's or the tab bar's — so they swap in place, keep their place on the page, and Back from any of them is home.
-  useScreenNav<Section>({ screen: state.section, home: 'home', tabs: SECTIONS, ready: state.phase === 'ready' && Boolean(state.business) && !state.settingUp, go: actions.go, launch: SECTIONS });
+  useScreenNav<Section>({ screen: state.section, home: 'home', tabs: SECTIONS, ready: state.phase === 'ready' && Boolean(state.business) && !state.settingUp, go: actions.go, launch: SECTIONS, other: (key) => (key === 'licences' || key === 'authorisations' ? openPanel(key) : undefined) });
 
   // 2026-11-02 — A RECORD A NOTICE NAMES (shared/launch.ts; the owner: "wire it in"; "we must reduce the tapping, so
   // that's why it should open"): a tap on the notice in the bell, or a tapped notification on a closed app. A load opens
   // under Loads on the part the notice is about, a booking under Runs, an export under Exports, an import under Imports —
   // once the business is open; a business with no such section is told so, in words.
   const [asked, setAsked] = useState<LinkedAsked | null>(null);
+  // 2026-12-11 — a panel of Business details a notice or a desk row names (`?go=licences`, `?go=authorisations`): opened there,
+  // scrolled to, in one tap (part 3's weaknesses; the rule: a notice with a place opens there).
+  const [panel, setPanel] = useState<DetailsPanel | null>(null);
   const [loadSaid, setLoadSaid] = useState<string | null>(null);
   const asks = useRef(0);
+  const openPanel = (id: DetailsPanel['id']) => setPanel({ id, seq: ++asks.current });
   useEffect(() => {
     const offs = [
       onLaunch('load', (l) => setAsked({ section: 'loads', load: { ...l, seq: ++asks.current } })),
@@ -129,6 +133,9 @@ export function App() {
   // Said once, where it was asked: gone with the next section.
   useEffect(() => setLoadSaid(null), [state.section]);
   const answered = () => setAsked(null);
+  useEffect(() => {
+    if (panel && open && state.section !== 'details') actions.go('details');
+  }, [panel, open]);
 
   if (state.phase === 'boot') return <div class="twr-boot" aria-busy="true" />;
   if (state.phase === 'signin') return <SignInScreen state={state} actions={actions} />;
@@ -248,7 +255,7 @@ export function App() {
           ) : section === 'desk' ? (
             <DeskScreen
               client={client}
-              onOpen={(r) => (r.kind === 'import' || r.kind === 'export' ? setAsked({ section: r.kind === 'import' ? 'imports' : 'exports', record: { id: r.id, seq: ++asks.current } }) : actions.go(r.kind === 'mandate' ? 'details' : 'clearing'))}
+              onOpen={(r) => (r.kind === 'import' || r.kind === 'export' ? setAsked({ section: r.kind === 'import' ? 'imports' : 'exports', record: { id: r.id, seq: ++asks.current } }) : (r.kind === 'mandate' ? openPanel('authorisations') : actions.go('clearing')))}
             />
           ) : section === 'clearing' ? (
             <ClearingScreen business={business} client={client} />
@@ -259,7 +266,7 @@ export function App() {
           ) : section === 'people' ? (
             <PeopleScreen business={business} actions={actions} client={client} />
           ) : section === 'details' ? (
-            <DetailsScreen business={business} actions={actions} client={client} />
+            <DetailsScreen business={business} actions={actions} client={client} focus={panel} onFocused={() => setPanel(null)} />
           ) : (
             <HomeScreen business={business} actions={actions} client={client} />
           )}

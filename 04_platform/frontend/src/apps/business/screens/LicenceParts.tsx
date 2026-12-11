@@ -11,7 +11,8 @@ import type { LicenceAsked, LicenceView } from '../clearing';
  * 2026-12-11 — BUSINESS DETAILS › CLEARING LICENCES (the clearing-agent plan, part 3; D1, D4). Where a country lets only a licensed
  * agent clear, the agent records its licence here; two members of SeeBuyGet staff check it against the authority's own list. It
  * reads what was checked, against which list and when — "SeeBuyGet staff", never a name — and whether traders can appoint it there
- * now. A renewal is recorded over the old one and checked again; files already under way carry on whatever happens to it.
+ * now. A renewal is recorded beside the one that runs and checked by two again; the old one keeps running until it is, so the agent
+ * is never locked out by renewing in time. A bell 30 and 7 days before the last day asks for it. Files under way carry on.
  */
 
 const STATE_TONE: Record<LicenceView['state'], CtagTone> = { declared: 'warn', checking: 'info', checked: 'ok', not_found: 'danger', suspended: 'danger', expired: 'quiet' };
@@ -51,6 +52,19 @@ export function LicenceLines({ l }: { l: LicenceView }) {
         <span class="crow__sub">{t('business.licence.suspendedLine', { authority: l.authority, date: dayOf(l.suspended.at), reason: l.suspended.reason, source: l.suspended.source })}</span>
       ) : null}
       <span class="chint">{t(l.mayClear ? 'business.licence.mayClear' : 'business.licence.mayNot', { country: countryOf(l.country) })}</span>
+      {/* 2026-12-11 — its last day near, with nothing recorded to follow it: said, with what to do (part 3's weaknesses). */}
+      {l.daysLeft !== undefined && l.validUntil ? (
+        <span class="crow__sub">
+          <span class={ctag('warn')}>{t('business.licence.runsOutTag')}</span> {t('business.licence.runsOut', { until: dayOf(l.validUntil) })}
+        </span>
+      ) : null}
+      {/* The renewed one recorded early: it waits for its two checks while this one runs, then takes its place. */}
+      {l.renewal ? (
+        <span class="crow__sub">
+          <span class={ctag(STATE_TONE[l.renewal.state])}>{t(licenceStateKey(l.renewal))}</span>{' '}
+          {t(l.renewal.state === 'not_found' ? 'business.licence.renewalNotFound' : 'business.licence.renewal', { line: l.renewal.validUntil ? t('business.licence.untilLine', { number: l.renewal.number, until: dayOf(l.renewal.validUntil) }) : l.renewal.number })}
+        </span>
+      ) : null}
     </span>
   );
 }

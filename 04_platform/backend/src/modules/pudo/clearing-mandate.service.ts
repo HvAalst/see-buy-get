@@ -8,6 +8,7 @@ import { BusinessService } from './business.service';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { refused } from './notice-words/refuse';
 import { countryName, day, listOf, noticeOf, said } from './notice-words/say';
+import { RUNS_OUT_WARNINGS } from './clearing-licence.types';
 import type { ClearingMandate, MandateAsk, MandateCheck, MandateState, MandateView, Representation, MandateScope } from './clearing-mandate.types';
 
 /** Who signs: the person signed in, and whether they own the business. */
@@ -121,7 +122,7 @@ export class ClearingMandateService {
     if (rule !== 'jointly') this.complete(m, now);
     this.mandates.set(m.mandateId, m);
     if (m.signedAt) this.tellAgentSigned(m);
-    else this.tell(m.traderEntityId, noticeOf(said('mandateDesk.cosign.title', { agent: agent.name }), said('mandateDesk.cosign.body', { name: signer.name, agent: agent.name })), `mandate:${m.mandateId}:cosign`, '/?go=details');
+    else this.tell(m.traderEntityId, noticeOf(said('mandateDesk.cosign.title', { agent: agent.name }), said('mandateDesk.cosign.body', { name: signer.name, agent: agent.name })), `mandate:${m.mandateId}:cosign`, '/?go=authorisations');
     return m;
   }
 
@@ -151,7 +152,7 @@ export class ClearingMandateService {
     if (m.acceptedAt) return m;
     Object.assign(m, { acceptedAt: new Date(now).toISOString(), acceptedBy: by });
     this.mandates.set(m.mandateId, m);
-    this.tell(m.traderEntityId, noticeOf(said('mandateDesk.accepted.title', { agent: this.nameOf(m.agentEntityId) }), said('mandateDesk.accepted.body', { agent: this.nameOf(m.agentEntityId), until: day(m.validUntil, m.validUntil) })), `mandate:${m.mandateId}:accepted`, '/?go=details');
+    this.tell(m.traderEntityId, noticeOf(said('mandateDesk.accepted.title', { agent: this.nameOf(m.agentEntityId) }), said('mandateDesk.accepted.body', { agent: this.nameOf(m.agentEntityId), until: day(m.validUntil, m.validUntil) })), `mandate:${m.mandateId}:accepted`, '/?go=authorisations');
     return m;
   }
 
@@ -172,7 +173,7 @@ export class ClearingMandateService {
         said('mandateDesk.ended.body', { name: this.nameOf(actorEntityId), why: why ? said('mandateDesk.ended.why', { reason: why }) : '' }),
       ),
       `mandate:${m.mandateId}:ended`,
-      side === 'trader' ? '/?go=desk' : '/?go=details',
+      side === 'trader' ? '/?go=desk' : '/?go=authorisations',
     );
     return m;
   }
@@ -333,6 +334,36 @@ export class ClearingMandateService {
     const m = this.mandates.get(mandateId);
     if (!m) throw refused('NOT_FOUND', said('refuse.mandate.noSuch'));
     return m;
+  }
+
+  /**
+   * 2026-12-11 — BEFORE IT ENDS (part 3's weaknesses): an authorisation in force whose last day is within 30 days, then 7, is told
+   * once each to both companies — unless a newer one between them already covers the same countries past it. Kept on the
+   * authorisation, so a restart tells nobody twice. How many were told.
+   */
+  warnRunningOut(now = Date.now()): number {
+    const today = new Date(now).toISOString().slice(0, 10);
+    const daysTo = (d: string) => Math.round((Date.parse(`${d}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY);
+    const all = [...this.mandates.values()];
+    let told = 0;
+    for (const m of all) {
+      if (stateOf(m, now) !== 'in_force' || m.scope !== 'all') continue;
+      const days = daysTo(m.validUntil);
+      const due = [...RUNS_OUT_WARNINGS].reverse().find((d) => days <= d);
+      if (due === undefined || (m.warned ?? []).includes(due)) continue;
+      const renewed = all.some(
+        (o) => o.mandateId !== m.mandateId && o.traderEntityId === m.traderEntityId && o.agentEntityId === m.agentEntityId && o.scope === 'all' && o.signedAt && !o.endedAt && o.validUntil > m.validUntil && m.countries.every((c) => o.countries.includes(c)),
+      );
+      this.mandates.set(m.mandateId, { ...m, warned: RUNS_OUT_WARNINGS.filter((d) => d >= due) });
+      if (renewed) continue;
+      const until = day(m.validUntil, m.validUntil);
+      const trader = this.nameOf(m.traderEntityId);
+      const agent = this.nameOf(m.agentEntityId);
+      this.tell(m.traderEntityId, noticeOf(said('mandateDesk.runsOutTrader.title', { code: m.code, until }), said('mandateDesk.runsOutTrader.body', { code: m.code, agent, until })), `mandate:${m.mandateId}:runsOut:${due}`, '/?go=authorisations');
+      this.tell(m.agentEntityId, noticeOf(said('mandateDesk.runsOutAgent.title', { code: m.code, until }), said('mandateDesk.runsOutAgent.body', { code: m.code, trader, until })), `mandate:${m.mandateId}:runsOut:${due}`, '/?go=authorisations');
+      told += 1;
+    }
+    return told;
   }
 
   /** AUT-001, read off what is stored rather than a counter, which forgets on restart. */

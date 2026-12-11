@@ -32,7 +32,8 @@ export function LicencesWaitingPanel({ client, rev, onOpen }: { client: Client; 
     void (client.api.clearingLicences() as unknown as Result<{ items: StaffRow[] }>).then((r) => setRows(r.error ? null : (r.data?.items ?? [])));
   }, [client, rev]);
   if (!rows) return null;
-  const waiting = rows.filter((r) => r.state === 'declared' || r.state === 'checking');
+  // 2026-12-11 — a licence, or the renewal recorded beside a running one, waiting on a check (part 3's weaknesses).
+  const waiting = rows.filter((r) => Boolean(r.waiting));
   return (
     <section class="cons__panel">
       <div class="cons__panelhead">
@@ -49,9 +50,10 @@ export function LicencesWaitingPanel({ client, rev, onOpen }: { client: Client; 
                   <span class="crow__body">
                     <span class="crow__top">
                       <span class="crow__name">{r.name}</span>
-                      <span class={ctag(r.state === 'checking' ? 'info' : 'warn')}>{t(licenceStateKey(r))}</span>
+                      <span class={ctag(r.waiting === 'checking' ? 'info' : 'warn')}>{t(licenceStateKey({ state: r.waiting ?? r.state }))}</span>
                     </span>
-                    <span class="crow__sub">{[countryNameIn(r.country, readerLocale() ?? 'en'), r.authority, r.number].join(' · ')}</span>
+                    <span class="crow__sub">{[countryNameIn(r.country, readerLocale() ?? 'en'), r.authority, r.renewal && r.waiting ? r.renewal.number : r.number].join(' · ')}</span>
+                    {r.renewal && r.waiting ? <span class="chint">{t('tower.licence.renewalWaits', { number: r.number })}</span> : null}
                     {r.firstBy ? <span class="chint">{t('tower.licence.firstBy', { who: r.firstBy })}</span> : null}
                   </span>
                 </button>
@@ -119,6 +121,11 @@ export function StaffLicences({ entityId, client, onChanged }: { entityId: strin
                 {t(k.outcome === 'matches' ? 'tower.licence.checkedFound' : 'tower.licence.checkedNotFound', { who: k.by ?? '', date: dayOf(k.at), source: k.source })}
               </span>
             ))}
+            {l.renewal?.checks.map((k) => (
+              <span class="chint" key={'r' + k.at + (k.by ?? '')}>
+                {t(k.outcome === 'matches' ? 'tower.licence.renewalFound' : 'tower.licence.renewalNotFound', { number: l.renewal!.number, who: k.by ?? '', date: dayOf(k.at), source: k.source })}
+              </span>
+            ))}
             {l.suspended ? <span class="chint">{t('tower.licence.suspendedBy', { who: l.suspended.by ?? '', date: dayOf(l.suspended.at), reason: l.suspended.reason, source: l.suspended.source })}</span> : null}
             {act?.licence.licenceId !== l.licenceId ? (
               <span class="twr-panelend">
@@ -127,7 +134,7 @@ export function StaffLicences({ entityId, client, onChanged }: { entityId: strin
                     {t('tower.licence.openList')}
                   </a>
                 ) : null}
-                {l.state === 'declared' || l.state === 'checking' ? (
+                {l.waiting ? (
                   <>
                     <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy} onClick={() => open(l, 'check', 'matches')}>
                       {t('tower.licence.matches')}

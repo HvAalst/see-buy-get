@@ -11,6 +11,7 @@ import { NotificationService } from '../src/modules/pudo/notification.service';
 import { AGREED } from './agreed';
 import { CONTENTS_PNG } from './content-photo';
 import { licensed } from './licensed';
+import { ClearingLicenceService } from '../src/modules/pudo/clearing-licence.service';
 
 /**
  * EXPORTS TO THE PORT (the user, 2026-10-27: "The missing for goods going to a port should be build"). One container leaving
@@ -296,8 +297,14 @@ describe('an export to the port, over the wire', () => {
     // 2026-12-11 — the clearing-agent plan, part 2: never without the exporter's signed authorisation, asked in the same act.
     const unsigned = await http().post(`${path}/agent`).set(bearer(x.token)).send({ agentEntityId: agent.entityId }).expect(400);
     expect(unsigned.body).toMatchObject({ code: 'FIELD_REQUIRED', params: { field: 'authorise' } });
+    // 2026-12-11 — part 3's weaknesses: where the rule is set to warn only and the licence is not checked, the export keeps it on
+    // its agent and says it to both sides. The gate's own answer is the licence spec's.
+    const waived = { country: 'KE', authority: 'Kenya Revenue Authority', state: 'none' as const, at: '2026-12-11T09:00:00.000Z' };
+    const gate = jest.spyOn(app.get(ClearingLicenceService), 'assertMayClear').mockReturnValueOnce(waived);
     const appointed = (await http().post(`${path}/agent`).set(bearer(x.token)).send({ agentEntityId: agent.entityId, authorise: { representation: 'direct', declare: true } }).expect(201)).body;
-    expect(appointed.agent).toMatchObject({ entityId: agent.entityId, name: agent.name });
+    gate.mockRestore();
+    expect(appointed.agent).toMatchObject({ entityId: agent.entityId, name: agent.name, licenceWaived: waived });
+    expect((await http().get(path).set(bearer(agent.token)).expect(200)).body.agent.licenceWaived).toEqual(waived);
     expect(appointed.mandate).toMatchObject({ representation: 'direct', signingRule: 'declared', state: 'awaiting_agent', you: 'trader' });
     // Never a silent swap: a second appointment waits until the first is ended.
     const twice = await http().post(`${path}/agent`).set(bearer(x.token)).send({ agentEntityId: (await anExporter(['clearing_agent'])).entityId });

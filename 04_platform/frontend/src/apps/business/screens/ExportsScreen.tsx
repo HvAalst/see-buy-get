@@ -28,7 +28,7 @@ import { FblPanel, FiataDirectoryHint, fileAsDataUrl } from '../../tower/screens
 import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
 import { uploadHint } from '../../../shared/upload';
 import { PaperPicker, type PaperReady } from './PaperPicker';
-import { AuthoriseStep } from './MandateParts';
+import { AuthoriseStep, FileClearingLines } from './MandateParts';
 
 /** The country atlas for the pickers, read as the business's sign-up reads it (2026-11-02). */
 const atlasApi = { countryCatalogue: () => publicRequest(businessConfig(), '/v1/sbg/country-catalogue') };
@@ -868,6 +868,7 @@ export function ExportPanel({ exportId, business, client, works, onChanged, init
         ) : (
           <p class="chint">{t('business.exports.agent.none')}</p>
         )}
+        {d.agent ? <FileClearingLines mandate={d.mandate} waived={d.agent.licenceWaived} /> : null}
         {mine && d.agent ? (
           <div class="biz-two">
             <label class="cfield">

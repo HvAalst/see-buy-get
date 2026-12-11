@@ -332,6 +332,15 @@ describe('a route across a border', () => {
     expect(svc.setClearer('KE', { kind: 'company', registration: 'KRA-CR-881' }, 'Amina Staff', NOW).clearer).toMatchObject({ kind: 'company' });
   });
 
+  // 2026-12-11 — part 3's weaknesses: named under "warn only", the clearer keeps what it was named without.
+  it('keeps on the clearer that it was named while its licence was not checked, the rule set to warn only', () => {
+    const waived = { country: 'KE', authority: 'Kenya Revenue Authority', state: 'declared' as const, at: '2026-12-11T09:00:00.000Z' };
+    const svc = setup({ licences: { assertMayClear: () => waived } as unknown as ClearingLicenceService });
+    expect(svc.setClearer('KE', { kind: 'agent', entityId: 'agent-1' }, 'Amina Staff', NOW).clearer).toMatchObject({ kind: 'agent', licenceWaived: waived });
+    const checked = setup({ licences: { assertMayClear: () => undefined } as unknown as ClearingLicenceService });
+    expect(checked.setClearer('KE', { kind: 'agent', entityId: 'agent-1' }, 'Amina Staff', NOW).clearer?.licenceWaived).toBeUndefined();
+  });
+
   // 2026-12-11 — the clearing-agent plan, part 1: the agent hears it is named, and hears of parcels on their way once it accepted.
   it('tells the agent it is named, and — once it accepted — of parcels on their way into its country', () => {
     const rung: Array<{ did: string; title: string; tag?: string }> = [];

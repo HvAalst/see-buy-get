@@ -6,6 +6,7 @@ import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, 
 import { FREE_DAY_KINDS, type FreeDayKind } from './container-box';
 import { FEE_STATES, type FeeState } from './import.types';
 import { Quote } from './quote.types';
+import { LicenceWaived } from './clearing-licence.types';
 import { ExportSli, ExportSliView } from './export-sli.types';
 import { ExportPacking, ExportPackingView } from './export-packing.types';
 import { ExportInvoice, ExportInvoiceView } from './export-invoice.types';
@@ -201,6 +202,8 @@ export class ExportAgent {
   @ApiProperty() appointedBy: string;
   /** 2026-12-11 — the authorisation it was appointed under (the clearing-agent plan, part 2). */
   @ApiPropertyOptional() mandateId?: string;
+  /** 2026-12-11 — appointed while the country's licence rule was set to warn only and its licence was not checked. */
+  @ApiPropertyOptional({ type: LicenceWaived }) licenceWaived?: LicenceWaived;
 }
 
 /** An appointment that ended — kept, so who could read these papers, and until when, stays on the record. */

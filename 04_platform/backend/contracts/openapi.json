@@ -58176,6 +58176,37 @@
           "recordedAt"
         ]
       },
+      "LicenceWaived": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string"
+          },
+          "authority": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "none",
+              "declared",
+              "checking",
+              "not_found",
+              "expired",
+              "suspended"
+            ],
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "country",
+          "authority",
+          "state",
+          "at"
+        ]
+      },
       "ExportAgent": {
         "type": "object",
         "properties": {
@@ -58191,6 +58222,14 @@
           "mandateId": {
             "type": "string",
             "description": "2026-12-11 — the authorisation it was appointed under (the clearing-agent plan, part 2)."
+          },
+          "licenceWaived": {
+            "description": "2026-12-11 — appointed while the country's licence rule was set to warn only and its licence was not checked.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LicenceWaived"
+              }
+            ]
           }
         },
         "required": [
@@ -58214,6 +58253,14 @@
           "mandateId": {
             "type": "string",
             "description": "2026-12-11 — the authorisation it was appointed under (the clearing-agent plan, part 2)."
+          },
+          "licenceWaived": {
+            "description": "2026-12-11 — appointed while the country's licence rule was set to warn only and its licence was not checked.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LicenceWaived"
+              }
+            ]
           },
           "endedAt": {
             "type": "string"
@@ -60698,6 +60745,14 @@
           "mandateId": {
             "type": "string",
             "description": "2026-12-11 — the authorisation it was appointed under (the clearing-agent plan, part 2)."
+          },
+          "licenceWaived": {
+            "description": "2026-12-11 — appointed while the country's licence rule was set to warn only and its licence was not checked.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LicenceWaived"
+              }
+            ]
           },
           "name": {
             "type": "string"
@@ -67211,6 +67266,40 @@
           "reason"
         ]
       },
+      "LicenceRenewalView": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "validUntil": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "declared",
+              "checking",
+              "not_found"
+            ],
+            "type": "string"
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LicenceCheckView"
+            }
+          },
+          "declaredAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "state",
+          "checks",
+          "declaredAt"
+        ]
+      },
       "ClearingLicenceView": {
         "type": "object",
         "properties": {
@@ -67273,6 +67362,26 @@
           "mayClear": {
             "type": "boolean",
             "description": "Whether a new appointment there may name it now."
+          },
+          "waiting": {
+            "description": "2026-12-11 — a check waits: on the licence itself, or on its renewal (checked once: a second, by somebody else).",
+            "enum": [
+              "declared",
+              "checking"
+            ],
+            "type": "string"
+          },
+          "renewal": {
+            "description": "2026-12-11 — the renewed one recorded, waiting for its checks while this one runs.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LicenceRenewalView"
+              }
+            ]
+          },
+          "daysLeft": {
+            "type": "number",
+            "description": "2026-12-11 — checked and running out within 30 days, with no renewal recorded: the days left."
           }
         },
         "required": [
@@ -67435,6 +67544,26 @@
           "mayClear": {
             "type": "boolean",
             "description": "Whether a new appointment there may name it now."
+          },
+          "waiting": {
+            "description": "2026-12-11 — a check waits: on the licence itself, or on its renewal (checked once: a second, by somebody else).",
+            "enum": [
+              "declared",
+              "checking"
+            ],
+            "type": "string"
+          },
+          "renewal": {
+            "description": "2026-12-11 — the renewed one recorded, waiting for its checks while this one runs.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LicenceRenewalView"
+              }
+            ]
+          },
+          "daysLeft": {
+            "type": "number",
+            "description": "2026-12-11 — checked and running out within 30 days, with no renewal recorded: the days left."
           },
           "name": {
             "type": "string"
@@ -72863,6 +72992,14 @@
             "type": "string",
             "description": "2026-12-11 — the authorisation the agent was appointed under (the clearing-agent plan, part 2)."
           },
+          "agentLicenceWaived": {
+            "description": "2026-12-11 — appointed while the country's licence rule was set to warn only and its licence was not checked.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LicenceWaived"
+              }
+            ]
+          },
           "required": {
             "type": "array",
             "items": {
@@ -74026,6 +74163,14 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/MandateView"
+              }
+            ]
+          },
+          "agentLicenceWaived": {
+            "description": "2026-12-11 — appointed under \"warn only\", its licence not checked: said on the file to both sides and staff.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LicenceWaived"
               }
             ]
           },
@@ -114832,6 +114977,14 @@
           },
           "at": {
             "type": "string"
+          },
+          "licenceWaived": {
+            "description": "2026-12-11 — named while the country's licence rule was set to warn only and its licence was not checked.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LicenceWaived"
+              }
+            ]
           }
         },
         "required": [

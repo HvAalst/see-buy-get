@@ -93,7 +93,7 @@ describe('a clearing agent’s licence, checked against the authority’s list',
     expect(() => licences.check(agent, 'KE', anna, { outcome: 'matches', source: KRA }, NOW)).toThrow(/already checked/);
     // The agent is told once, where it reads its licences.
     expect(rung).toHaveLength(1);
-    expect(rung[0]).toMatchObject({ title: 'Your licence in Kenya is checked', link: '/?go=details' });
+    expect(rung[0]).toMatchObject({ title: 'Your licence in Kenya is checked', link: '/?go=licences' });
     expect(rung[0].body).toContain('found CA/2026/0042 on the list of Kenya Revenue Authority');
   });
 
@@ -177,5 +177,88 @@ describe('a clearing agent’s licence, checked against the authority’s list',
     expect(licences.staffList(NOW)[0]).toMatchObject({ name: 'Mombasa Clearing', firstBy: 'Anna Wanjiru' });
     licences.check(agent, 'KE', dawit, { outcome: 'matches', source: KRA }, NOW);
     expect(licences.checksWaiting(NOW)).toEqual([]);
+  });
+
+  it('a renewal recorded early waits beside the running licence, which keeps the agent appointable until two staff found the new one', () => {
+    checkedBy2();
+    rung = [];
+    const waits = licences.declare(agent, { country: 'KE', number: 'CA/2027/0042', validUntil: '2027-12-31' }, 'Juma Ali', NOW);
+    expect(waits).toMatchObject({ state: 'checked', number: 'CA/2026/0042', renewal: { number: 'CA/2027/0042', validUntil: '2027-12-31', state: 'declared' } });
+    expect(licences.runs(agent, 'KE', NOW)).toBe(true);
+    expect(licences.declare(agent, { country: 'KE', number: 'ca/2027/0042', validUntil: '2027-12-31' }, 'Juma Ali', NOW)).toBe(waits);
+    expect(licences.view(waits, NOW)).toMatchObject({ state: 'checked', mayClear: true, waiting: 'declared', renewal: { number: 'CA/2027/0042', state: 'declared', checks: [] } });
+    expect(licences.checksWaiting(NOW)).toEqual([expect.objectContaining({ country: 'KE', state: 'declared', licenceId: expect.stringContaining(':renewal:') })]);
+    // Its checks are the renewal's: the first, never twice by one, and the second makes it the licence.
+    expect(licences.check(agent, 'KE', anna, { outcome: 'matches', source: KRA }, NOW).renewal?.state).toBe('checking');
+    expect(licences.staffList(NOW)[0]).toMatchObject({ waiting: 'checking', firstBy: 'Anna Wanjiru' });
+    expect(() => licences.check(agent, 'KE', anna, { outcome: 'matches', source: KRA }, NOW)).toThrow(/A second, different member of staff/);
+    // The old one runs out before the second check: still checkable, and appointable again once found.
+    const january = Date.parse('2027-01-01T08:00:00Z');
+    expect(() => licences.assertMayClear(agent, 'KE', january)).toThrow(/until its renewed one is checked/);
+    const done = licences.check(agent, 'KE', dawit, { outcome: 'matches', source: KRA }, january);
+    expect(done).toMatchObject({ state: 'checked', number: 'CA/2027/0042', validUntil: '2027-12-31', checkedAt: '2027-01-01T08:00:00.000Z' });
+    expect(done.renewal).toBeUndefined();
+    expect(done.earlier?.[0]).toMatchObject({ number: 'CA/2026/0042', validUntil: '2026-12-31', state: 'checked' });
+    expect(licences.runs(agent, 'KE', january)).toBe(true);
+    expect(rung.at(-1)).toMatchObject({ title: 'Your licence in Kenya is checked', link: '/?go=licences' });
+    expect(licences.checksWaiting(january)).toEqual([]);
+  });
+
+  it('a renewal not found on the list leaves the running licence as it is, and the agent is told of the new number', () => {
+    checkedBy2();
+    licences.declare(agent, { country: 'KE', number: 'CA/2027/0099', validUntil: '2027-12-31' }, 'Juma Ali', NOW);
+    const after = licences.check(agent, 'KE', anna, { outcome: 'not_found', source: KRA }, NOW);
+    expect(after).toMatchObject({ state: 'checked', number: 'CA/2026/0042', renewal: { state: 'not_found' } });
+    expect(licences.runs(agent, 'KE', NOW)).toBe(true);
+    expect(rung.at(-1)!.title).toBe('CA/2027/0099 was not found on the list of Kenya Revenue Authority');
+    expect(licences.view(after, NOW).waiting).toBeUndefined();
+    expect(() => licences.check(agent, 'KE', dawit, { outcome: 'matches', source: KRA }, NOW)).toThrow(/already checked/);
+    // Recorded again, it waits again.
+    expect(licences.declare(agent, { country: 'KE', number: 'CA/2027/0042', validUntil: '2027-12-31' }, 'Juma Ali', NOW).renewal).toMatchObject({ number: 'CA/2027/0042', state: 'declared' });
+  });
+
+  it('tells the agent 30 and 7 days before its licence runs out and on the day it stops, once each; a renewal recorded stops the asking', () => {
+    checkedBy2(); // valid until 2026-12-31
+    rung = [];
+    const day = (d: string) => Date.parse(`${d}T09:00:00Z`);
+    expect(licences.view(licences.of(agent, 'KE')!, NOW).daysLeft).toBe(20);
+    expect(licences.warnRunningOut(NOW)).toBe(1); // 20 days left: the 30-day warning
+    expect(rung[0].title).toMatch(/^Your licence in Kenya runs out on /);
+    expect(rung[0]).toMatchObject({ link: '/?go=licences' });
+    expect(rung[0].body).toContain('keeps running while our staff check it');
+    expect(licences.warnRunningOut(day('2026-12-12'))).toBe(0);
+    expect(licences.warnRunningOut(day('2026-12-24'))).toBe(1); // 7 days left
+    expect(licences.warnRunningOut(day('2026-12-25'))).toBe(0);
+    expect(licences.warnRunningOut(day('2027-01-01'))).toBe(1); // it stopped
+    expect(rung.at(-1)!.title).toBe('Your licence in Kenya has run out');
+    expect(licences.warnRunningOut(day('2027-01-02'))).toBe(0);
+    // Under a renewal recorded in time, no 7-day warning, and no days left shown.
+    const other = entities.createCompany({ kind: 'partner', jurisdiction: 'ke', name: 'Kilindini Clearing' }, 'Amina').entityId;
+    licences.declare(other, { country: 'KE', number: 'CA/2026/0077', validUntil: '2026-12-31' }, 'Juma', NOW);
+    licences.check(other, 'KE', anna, { outcome: 'matches', source: KRA }, NOW);
+    licences.check(other, 'KE', dawit, { outcome: 'matches', source: KRA }, NOW);
+    expect(licences.warnRunningOut(NOW)).toBe(1); // its 30-day warning, before the renewal
+    licences.declare(other, { country: 'KE', number: 'CA/2027/0077', validUntil: '2027-12-31' }, 'Juma', NOW);
+    expect(licences.view(licences.of(other, 'KE')!, NOW).daysLeft).toBeUndefined();
+    rung = [];
+    expect(licences.warnRunningOut(day('2026-12-24'))).toBe(0);
+    expect(rung).toEqual([]);
+    // Once two staff have found the renewal, its own last day is counted afresh: told again 30 days before it.
+    licences.check(other, 'KE', anna, { outcome: 'matches', source: KRA }, NOW);
+    licences.check(other, 'KE', dawit, { outcome: 'matches', source: KRA }, NOW);
+    expect(licences.warnRunningOut(day('2027-12-02'))).toBe(1);
+  });
+
+  it('under warn only, lets an unchecked agent through and says what it was appointed without', () => {
+    states['ke-clearing-licence'] = 'warn';
+    expect(licences.assertMayClear(agent, 'KE', NOW)).toEqual({ country: 'KE', authority: 'Kenya Revenue Authority', state: 'none', at: '2026-12-11T09:00:00.000Z' });
+    licences.declare(agent, { country: 'KE', number: 'CA/2026/0042', validUntil: '2026-12-31' }, 'Juma Ali', NOW);
+    expect(licences.assertMayClear(agent, 'KE', NOW)).toMatchObject({ state: 'declared' });
+    licences.check(agent, 'KE', anna, { outcome: 'matches', source: KRA }, NOW);
+    licences.check(agent, 'KE', dawit, { outcome: 'matches', source: KRA }, NOW);
+    expect(licences.assertMayClear(agent, 'KE', NOW)).toBeUndefined();
+    states['ke-clearing-licence'] = 'hold';
+    expect(licences.assertMayClear(agent, 'BG', NOW)).toBeUndefined();
+    expect(licences.assertMayClear(agent, 'KE', Date.parse('2027-01-05T09:00:00Z'))).toBeUndefined();
   });
 });

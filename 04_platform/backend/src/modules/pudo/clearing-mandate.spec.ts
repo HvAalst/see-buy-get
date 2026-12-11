@@ -123,6 +123,36 @@ describe('the authorisation a trader gives its clearing agent', () => {
     expect(stateOf(one, Date.parse('2027-02-01T09:00:00Z'))).toBe('expired');
   });
 
+  it('tells both companies before it ends, 30 days and 7 days before, once each — not where a newer one already covers past it', () => {
+    reps([{ name: 'Amina Yusuf', signing: 'alone' }]);
+    const m = mandates.create(trader, agent, { representation: 'direct', signAs: 'Amina Yusuf', validUntil: '2027-03-31' }, owner, NOW, file);
+    expect(mandates.warnRunningOut(NOW)).toBe(0); // not yet accepted, and far off
+    mandates.accept(m.mandateId, agent, 'Mombasa Clearing (Wanjiru)', NOW);
+    rung = [];
+    const day = (d: string) => Date.parse(`${d}T09:00:00Z`);
+    expect(mandates.warnRunningOut(day('2027-02-28'))).toBe(0); // 31 days left
+    expect(mandates.warnRunningOut(day('2027-03-01'))).toBe(1); // 30 days left
+    expect(rung.map((r) => [r.did, r.tag])).toEqual([
+      [entities.get(trader).did, `mandate:${m.mandateId}:runsOut:30`],
+      [entities.get(agent).did, `mandate:${m.mandateId}:runsOut:30`],
+    ]);
+    expect(rung[0].title).toContain('Authorisation AUT-001 ends on');
+    expect(mandates.warnRunningOut(day('2027-03-02'))).toBe(0); // told once
+    expect(mandates.warnRunningOut(day('2027-03-24'))).toBe(1); // 7 days left
+    expect(mandates.warnRunningOut(day('2027-03-25'))).toBe(0);
+    expect(mandates.warnRunningOut(day('2027-04-01'))).toBe(0); // ended: nothing more to say
+
+    // A newer one between the same two, covering the same countries past it: nobody needs telling.
+    const next = mandates.create(trader, agent, { representation: 'direct', signAs: 'Amina Yusuf', validUntil: '2027-06-30' }, owner, NOW, { ...file, id: 'imp_9' });
+    mandates.accept(next.mandateId, agent, 'Mombasa Clearing (Wanjiru)', NOW);
+    rung = [];
+    const later = mandates.create(trader, agent, { representation: 'direct', signAs: 'Amina Yusuf', validUntil: '2027-12-31' }, owner, NOW, { ...file, id: 'imp_10' });
+    mandates.accept(later.mandateId, agent, 'Mombasa Clearing (Wanjiru)', NOW);
+    rung = [];
+    expect(mandates.warnRunningOut(day('2027-06-01'))).toBe(0);
+    expect(rung).toEqual([]);
+  });
+
   it('is what an appointment runs under: the one covering it, or signed in the same act, or refused by name', () => {
     expect(() => mandates.forAppointment(trader, agent, file, undefined, owner, NOW)).toThrow(expect.objectContaining({ code: 'FIELD_REQUIRED' }));
     reps([{ name: 'Amina Yusuf', signing: 'jointly' }, { name: 'Selam Bekele', signing: 'jointly' }]);

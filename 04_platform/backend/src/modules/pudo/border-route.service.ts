@@ -516,9 +516,9 @@ export class BorderRouteService {
       const agent = input.entityId ? this.entities.find(input.entityId) : undefined;
       if (!agent || !this.agentsIn(country).some((o) => o.id === agent.entityId)) throw refused('NOT_FOUND', said('refuse.borderRoute.noClearingAgentByThat', { country }), { field: 'entityId' });
       // 2026-12-11 — D1: only an agent whose licence there two of our staff checked, running and not suspended.
-      this.licences?.assertMayClear(agent.entityId, country, now);
+      const waived = this.licences?.assertMayClear(agent.entityId, country, now);
       // Named again: the earlier acceptance was for whoever was named then.
-      clearer = { kind: 'agent', entityId: agent.entityId, name: agent.name, by, at: new Date(now).toISOString() };
+      clearer = { kind: 'agent', entityId: agent.entityId, name: agent.name, by, at: new Date(now).toISOString(), ...(waived ? { licenceWaived: waived } : {}) };
     }
     this.arrivals.set(country, { ...a, clearer });
     this.log({ what: 'clearer', by, country }, now);

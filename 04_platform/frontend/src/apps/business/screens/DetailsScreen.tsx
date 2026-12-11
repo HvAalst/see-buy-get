@@ -27,8 +27,26 @@ import type { SbgError } from '../../../lib/sbg';
  * unchecked — and the form says that before it is saved, not after. What it does and its tax number are its own to
  * change at any time.
  */
-export function DetailsScreen({ business, actions, client }: { business: BusinessView; actions: BusinessActions; client: BusinessClient | null }) {
+/** 2026-12-11 — a panel a notice or a desk row opens Business details at (`?go=licences`, `?go=authorisations`). */
+export type DetailsPanel = { id: 'licences' | 'authorisations'; seq: number };
+
+export function DetailsScreen({ business, actions, client, focus, onFocused }: { business: BusinessView; actions: BusinessActions; client: BusinessClient | null; focus?: DetailsPanel | null; onFocused?: () => void }) {
   const t = useT();
+  // The panel asked for, brought into view once it has read its list (each panel draws only then): looked for a few seconds,
+  // then let go, so a panel with nothing to show does not hold the ask.
+  useEffect(() => {
+    if (!focus) return;
+    let tries = 0;
+    const timer = setInterval(() => {
+      const panel = document.getElementById(focus.id);
+      tries += 1;
+      if (!panel && tries < 40) return;
+      clearInterval(timer);
+      panel?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      onFocused?.();
+    }, 75);
+    return () => clearInterval(timer);
+  }, [focus?.seq]);
   const owner = mayManage(business.you.role);
   // Its address in its country's parts (the owner, 2026-11-01: "it goes on invoices"): its own country first.
   const partsOf = (b: BusinessView): AddressParts => (b.addressParts ? { ...b.addressParts } : { country: b.country });

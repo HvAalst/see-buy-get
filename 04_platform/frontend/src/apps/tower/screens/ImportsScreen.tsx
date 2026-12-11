@@ -71,7 +71,7 @@ import type { Translate } from '../../../shared/i18n';
 import { JourneyStrip, ModeFilter, modesPresent, type JourneyLeg, type LegMode } from './JourneyStrip';
 import { FblPanel, FiataDirectoryHint, fileAsDataUrl } from './FblPanel';
 import { saidError, type SbgError } from '../../../lib/sbg';
-import { AuthoriseStep } from '../../business/screens/MandateParts';
+import { AuthoriseStep, FileClearingLines } from '../../business/screens/MandateParts';
 import type { ClearingApi } from '../../business/clearing';
 
 /**
@@ -2167,6 +2167,7 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
               >
                 <p class="cons__lede">{t('tower.imports.appointHint')}</p>
                 <FiataDirectoryHint />
+                {detail.agentEntityId ? <FileClearingLines mandate={detail.mandate} waived={detail.agentLicenceWaived} /> : null}
                 {detail.agentEntityId ? (
                   <div class="twr-knobs__row">
                     <label class="twr-knob cfield">

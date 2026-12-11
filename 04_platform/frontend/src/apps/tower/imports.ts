@@ -1,6 +1,7 @@
 import { readerLocale, type MessageKey, type Translate } from '../../shared/i18n';
 import { DOCUMENT_KINDS, type CompanyDocument, type DocumentKind } from './company';
 import { currencyReady, type QuoteView } from '../../shared/quote';
+import type { components } from '../../lib/sbg';
 
 /**
  * CL2a — A CONTAINER, ITS PAPERS, AND THE AGENT APPOINTED TO CLEAR IT, as the console reads it.
@@ -90,6 +91,10 @@ export interface ImportRow {
 }
 
 export interface ImportDetailView extends ImportRow {
+  /** 2026-12-11 — the authorisation the agent's appointment runs under (part 2), shown on the import. */
+  mandate?: components['schemas']['MandateView'];
+  /** 2026-12-11 — appointed under "warn only", its licence not checked (part 3's weaknesses). */
+  agentLicenceWaived?: components['schemas']['LicenceWaived'];
   required: RequiredPaperView[];
   documents: CompanyDocument[];
   grants: DocumentGrant[];

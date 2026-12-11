@@ -1,6 +1,6 @@
 import { Quote } from './quote.types';
 import { MandateView } from './clearing-mandate.types';
-import { LicenceShown } from './clearing-licence.types';
+import { LicenceShown, LicenceWaived } from './clearing-licence.types';
 import { HeldRailNote, RailNoteView } from './rail-note.types';
 import { ImportByRail, ImportByRailView, LEG_MODES, type LegMode } from './rail-leg.types';
 import { FblView, HeldFbl } from './fbl-note.types';
@@ -588,6 +588,8 @@ export class ImportConsignment {
   @ApiPropertyOptional() appointedBy?: string;
   /** 2026-12-11 — the authorisation the agent was appointed under (the clearing-agent plan, part 2). */
   @ApiPropertyOptional() mandateId?: string;
+  /** 2026-12-11 — appointed while the country's licence rule was set to warn only and its licence was not checked. */
+  @ApiPropertyOptional({ type: LicenceWaived }) agentLicenceWaived?: LicenceWaived;
   @ApiProperty({ type: [RequiredPaper] }) required: RequiredPaper[];
 
   /* ---- CL2b: paying the agent, and the road leg minted from the port ---- */
@@ -714,6 +716,8 @@ export class ImportRow {
 export class ImportDetail extends ImportRow {
   /** 2026-12-11 — the authorisation this appointment runs under, as both sides read it. */
   @ApiPropertyOptional({ type: MandateView }) mandate?: MandateView;
+  /** 2026-12-11 — appointed under "warn only", its licence not checked: said on the file to both sides and staff. */
+  @ApiPropertyOptional({ type: LicenceWaived }) agentLicenceWaived?: LicenceWaived;
   @ApiProperty({ type: [RequiredPaperView] }) required: RequiredPaperView[];
   /** The importer's papers this reader may see: their own, or whatever the grants reach. */
   @ApiProperty() documents: CompanyDocument[];
