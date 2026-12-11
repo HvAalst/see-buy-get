@@ -147,13 +147,17 @@ describe('a container, its papers, and the agent who clears them', () => {
   });
 
   it('refuses a fee, a receipt and a road leg that the server would refuse anyway', () => {
-    expect(feeQuoteBlocker(EMPTY_FEE_FORM)).toBe('tower.imports.needAmount');
-    expect(feeQuoteBlocker({ ...EMPTY_FEE_FORM, amount: '0' })).toBe('tower.imports.needAmount');
-    expect(feeQuoteBlocker({ ...EMPTY_FEE_FORM, amount: 'lots' })).toBe('tower.imports.needAmount');
-    expect(feeQuoteBlocker({ ...EMPTY_FEE_FORM, amount: '4500', note: 'Port dues' })).toBeNull();
+    expect(feeQuoteBlocker(EMPTY_FEE_FORM)).toBe('quote.lines.needAmount');
+    // 2026-12-11 (part 5) — line by line: every line a real amount, and "another cost" named.
+    const fee = (amount: string) => [{ kind: 'agent_fee' as const, label: '', amount }];
+    expect(feeQuoteBlocker({ ...EMPTY_FEE_FORM, lines: fee('0') })).toBe('quote.lines.needAmount');
+    expect(feeQuoteBlocker({ ...EMPTY_FEE_FORM, lines: fee('lots') })).toBe('quote.lines.needAmount');
+    expect(feeQuoteBlocker({ ...EMPTY_FEE_FORM, lines: fee('4500'), note: 'Port dues' })).toBeNull();
+    expect(feeQuoteBlocker({ ...EMPTY_FEE_FORM, lines: [...fee('4500'), { kind: 'duty_tax', label: '', amount: '' }] })).toBe('quote.lines.needAmount');
+    expect(feeQuoteBlocker({ ...EMPTY_FEE_FORM, lines: [...fee('4500'), { kind: 'other', label: ' ', amount: '20' }] })).toBe('quote.lines.needLabel');
     // A currency is optional, and three letters when given.
-    expect(feeQuoteBlocker({ ...EMPTY_FEE_FORM, amount: '4500', currency: 'birr' })).toBe('tower.imports.needCurrency');
-    expect(feeQuoteBlocker({ ...EMPTY_FEE_FORM, amount: '4500', currency: 'usd' })).toBeNull();
+    expect(feeQuoteBlocker({ ...EMPTY_FEE_FORM, lines: fee('4500'), currency: 'birr' })).toBe('tower.imports.needCurrency');
+    expect(feeQuoteBlocker({ ...EMPTY_FEE_FORM, lines: fee('4500'), currency: 'usd' })).toBeNull();
 
     // The reference is the whole point of a receipt: without it nothing can be checked afterwards.
 

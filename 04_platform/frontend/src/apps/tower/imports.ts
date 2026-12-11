@@ -1,6 +1,6 @@
 import { readerLocale, type MessageKey, type Translate } from '../../shared/i18n';
 import { DOCUMENT_KINDS, type CompanyDocument, type DocumentKind } from './company';
-import { currencyReady, type QuoteView } from '../../shared/quote';
+import { currencyReady, draftLinesOf, linesBlocker, type FeeLineDraft, type QuoteView } from '../../shared/quote';
 import type { components } from '../../lib/sbg';
 
 /**
@@ -559,14 +559,15 @@ export function consignmentPapers(documents: CompanyDocument[], code: string, su
 /* ------------------------------------------------- CL2b: the fee and the road leg -- */
 
 export interface FeeQuoteForm {
-  amount: string;
+  /** 2026-12-11 — itemised (part 5). null: not touched yet — the quotation's own lines, or one empty fee line. */
+  lines: FeeLineDraft[] | null;
   /** Three letters; empty means the money of the country the goods clear in. */
   currency: string;
   /** The agent's own quotation or proforma number. */
   reference: string;
   note: string;
 }
-export const EMPTY_FEE_FORM: FeeQuoteForm = { amount: '', currency: '', reference: '', note: '' };
+export const EMPTY_FEE_FORM: FeeQuoteForm = { lines: null, currency: '', reference: '', note: '' };
 
 export interface RoadLegForm {
   /** Both ends are SAVED PLACES now — a port chosen from the list, and somewhere to deliver it. */
@@ -576,9 +577,10 @@ export interface RoadLegForm {
 }
 export const EMPTY_ROAD_FORM: RoadLegForm = { pickupSiteId: '', destSiteId: '', weightKg: '' };
 
-/** A fee is a figure somebody will be asked to pay, so it is a real number above zero or it is nothing. */
+/** A fee is a figure somebody will be asked to pay: every line a real number above zero, "another cost" named. */
 export function feeQuoteBlocker(form: FeeQuoteForm): MessageKey | null {
-  if (!positive(form.amount)) return 'tower.imports.needAmount';
+  const lines = linesBlocker(form.lines ?? draftLinesOf(null));
+  if (lines) return lines;
   if (form.currency.trim() && !currencyReady(form.currency)) return 'tower.imports.needCurrency';
   return null;
 }

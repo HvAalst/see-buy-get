@@ -2,11 +2,12 @@ import { TerminalSlot, TerminalSlotChangeDto, TerminalSlotDto } from './air-term
 import { AuthoriseDto, MandateView } from './clearing-mandate.types';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateIf, ValidateNested } from 'class-validator';
 import { FREE_DAY_KINDS, type FreeDayKind } from './container-box';
 import { CustomsHold, FEE_STATES, type FeeState } from './import.types';
 import { ClearanceStep, ClearanceTimeline } from './clearance-steps';
 import { Quote } from './quote.types';
+import { QuoteLineDto } from './quote.dto';
 import { LicenceWaived } from './clearing-licence.types';
 import { ExportSli, ExportSliView } from './export-sli.types';
 import { ExportPacking, ExportPackingView } from './export-packing.types';
@@ -757,7 +758,10 @@ export class ExportOwnBoxDto {
 
 /** The appointed agent's fee, quoted to the exporter: a quotation, never a payment through us. */
 export class ExportFeeDto {
-  @IsNumber() @Min(0.01) amount!: number;
+  /** The whole figure. Left out where `lines` are given: then it is their sum. */
+  @ValidateIf((o: ExportFeeDto) => !o.lines?.length) @IsNumber() @Min(0.01) amount?: number;
+  /** 2026-12-11 — itemised (part 5): the agent's own fee apart from what it pays out for the exporter. */
+  @IsOptional() @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => QuoteLineDto) lines?: QuoteLineDto[];
   /** Three letters; left out, the currency of the country it is sent from. */
   @IsOptional() @IsString() @MaxLength(3) currency?: string;
   @IsOptional() @IsString() @MaxLength(300) note?: string;

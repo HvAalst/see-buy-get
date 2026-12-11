@@ -20,8 +20,8 @@ import { exportLink } from './notification.types';
 import { EXPORT_GATE_BUFFER_H, VEHICLE_SPEED_KMH } from './pudo.config';
 import { catalogueEntry, isCatalogued, isKnownCurrency } from '../../foundation/countries/catalogue';
 import { CUSTOMS_HOLD_KINDS, HOLD_STANCES, type CustomsHold, type CustomsHoldKind, type FeeState, type HoldStance } from './import.types';
-import { customsNoteLine, EXPORT_STEPS, recordStep as recordClearanceStep, timelineOf, withdrawStep as withdrawClearanceStep, type ClearanceStep, type ClearanceTimeline, type StepInput } from './clearance-steps';
-import { QuoteService } from './quote.service';
+import { customsNoteLine, dutyReceiptOf, EXPORT_STEPS, recordStep as recordClearanceStep, timelineOf, withdrawStep as withdrawClearanceStep, type ClearanceStep, type ClearanceTimeline, type StepInput } from './clearance-steps';
+import { QuoteService, type QuoteLineInput } from './quote.service';
 import type { Quote } from './quote.types';
 import { ROUTER, type Router } from './router';
 import { cleanInvoice, INVOICE_TRUTH, invoiceBasis, invoiceGaps, invoiceGapsSaid, invoiceHtml, invoiceNotes, invoiceTotals } from './export-invoice';
@@ -1629,7 +1629,7 @@ export class ExportService {
    * the clearing agent's fee, but we do handle quotations for anyone"). One per appointment: a re-quote changes it and
    * drops the exporter's agreement; a new agent quotes its own. Nothing of it passes through SeeBuyGet.
    */
-  quoteFee(exportId: string, actorEntityId: string, input: { amount: number; currency?: string; note?: string; reference?: string }, by: string, now = Date.now()): ExportDetail {
+  quoteFee(exportId: string, actorEntityId: string, input: { amount?: number; lines?: QuoteLineInput[]; currency?: string; note?: string; reference?: string }, by: string, now = Date.now()): ExportDetail {
     const c = this.requireExport(exportId);
     this.requireAgent(c, actorEntityId);
     const agent = c.agent!;
@@ -1640,6 +1640,7 @@ export class ExportService {
         issuer: { name: this.nameOf(agent.entityId), entityId: agent.entityId },
         payer: { name: this.nameOf(c.exporterEntityId), entityId: c.exporterEntityId },
         amount: input.amount,
+        ...(input.lines?.length ? { lines: input.lines } : {}),
         currency: input.currency?.trim() || catalogueEntry(c.originCountry)?.currency || 'USD',
         note: input.note,
         reference: input.reference,
@@ -1738,10 +1739,13 @@ export class ExportService {
     return this.detail(c.exportId, actorEntityId, {}, now);
   }
 
-  /** LOADED ON BOARD, from the forwarder's or the line's word: what stops the box's clock. Only once it is inside the gate. */
+  /**
+   * LOADED ON BOARD, from the forwarder's or the line's word: what stops the box's clock. Only once it is inside the gate.
+   * 2026-12-11 — by air too (part 4's weakness W2): on board its flight, from the airline's tracking of the waybill, once the
+   * load to the cargo terminal is delivered. The clearance's last line either way; by air there is no box's clock to stop.
+   */
   recordLoaded(exportId: string, actorEntityId: string, at: string, by: string, now = Date.now()): ExportDetail {
     const c = this.requireOwn(exportId, actorEntityId);
-    this.seaOnly(c, said('refuse.export.seaOnly.vesselToLoad'));
     const gatedInAt = this.timingOf(c, now).gatedInAt;
     if (!gatedInAt) throw refused('INVALID_STATE', said('refuse.export.isNotInsideTheTerminal', { code: c.code }));
     const when = pastMoment(at, said('refuse.export.moment.loadedOnBoard'), said('refuse.export.momentLower.loadedOnBoard'), now);
@@ -1908,7 +1912,9 @@ export class ExportService {
     const complete = theirs.length > 0 && theirs.every((p) => p.acceptedAt && !p.refusedAt);
     const entry = c.papers.find((p) => p.key === 'export_entry' && p.reference && p.acceptedAt && p.suppliedAt);
     const declared: ClearanceStep[] = entry ? [{ key: 'declared', at: entry.suppliedAt!, reference: entry.reference, by: entry.suppliedBy ?? '', recordedAt: entry.suppliedAt! }] : [];
+    const dutyReceipt = dutyReceiptOf(this.feeOf(c));
     return timelineOf({
+      ...(dutyReceipt ? { dutyReceipt } : {}),
       steps: [...declared, ...(c.steps ?? [])],
       ...(complete ? { papersCompleteAt: theirs.map((p) => p.acceptedAt!).sort().pop() } : {}),
       ...(c.loaded ? { loaded: { at: c.loaded.at, by: c.loaded.by } } : {}),

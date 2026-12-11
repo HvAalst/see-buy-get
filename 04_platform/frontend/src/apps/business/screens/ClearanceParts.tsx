@@ -54,7 +54,7 @@ export function stepBody(form: StepForm): StepBody | undefined {
 }
 
 /** The timeline, oldest first: the agent's steps, and customs' doing tagged apart. */
-export function ClearanceLines({ clearance }: { clearance: ClearanceView }) {
+export function ClearanceLines({ clearance, byAir = false }: { clearance: ClearanceView; byAir?: boolean }) {
   const t = useT();
   if (!clearance.entries.length) return <p class="cons__empty">{t('business.clearance.none')}</p>;
   return (
@@ -63,10 +63,12 @@ export function ClearanceLines({ clearance }: { clearance: ClearanceView }) {
         <div class="crow" key={`${e.kind}-${e.at}-${i}`}>
           <span class="crow__body">
             <span class="crow__top">
-              <span class="crow__name">{e.holdKind ? `${t(entryKey(e))}: ${t(`tower.imports.holdKind.${e.holdKind}` as MessageKey)}` : t(entryKey(e))}</span>
+              <span class="crow__name">{e.holdKind ? `${t(entryKey(e))}: ${t(`tower.imports.holdKind.${e.holdKind}` as MessageKey)}` : byAir && e.kind === 'loaded' ? t('business.clearance.kind.loadedAir') : t(entryKey(e))}</span>
               {e.who === 'customs' ? <span class={ctag('warn')}>{t('business.clearance.customs')}</span> : null}
               {e.disputed ? <span class={ctag('warn')}>{t('business.clearance.disputed')}</span> : null}
               {e.withdrawn ? <span class={ctag('quiet')}>{t('business.clearance.takenBackTag')}</span> : null}
+              {/* 2026-12-11 (W1) — beside "duty paid", where the quotation has a duty line: its receipt given, or not (never refused). */}
+              {e.receipt === 'given' ? <span class={ctag('ok')}>{t('business.clearance.receiptGiven')}</span> : e.receipt === 'none' ? <span class={ctag('warn')}>{t('business.clearance.receiptNone')}</span> : null}
             </span>
             <span class="crow__sub">
               {[whenOf(e.at), e.reference ? t(e.kind === 'declared' ? 'business.clearance.entry' : 'business.clearance.ref', { reference: e.reference }) : '', quoteWho(e.by, e.byStaff, t)].filter(Boolean).join(' · ')}

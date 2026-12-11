@@ -424,6 +424,26 @@ describe('an export to the port, over the wire', () => {
     expect(bell(agent.entityId)).toContain(`${made.code}: the exporter agreed to your fee`);
     const requoted = (await http().post(`${path}/fee`).set(bearer(agent.token)).send({ amount: 19500 }).expect(201)).body;
     expect(requoted).toMatchObject({ feeState: 'quoted', fee: { quoteId: quoted.fee.quoteId, amount: 19500 } });
+
+    // 2026-12-11 (part 5) — LINE BY LINE: the agent's own fee apart from what it pays out; the figure is their sum. Each cost
+    // paid out can carry its receipt, from either party; "duty paid" says whether the duty's is given — never a refusal.
+    expect((await http().post(`${path}/fee`).set(bearer(agent.token)).send({ lines: [{ kind: 'bribe', amount: 5 }] })).status).toBe(400);
+    const itemised = (await http().post(`${path}/fee`).set(bearer(agent.token)).send({ lines: [{ kind: 'agent_fee', amount: 9500 }, { kind: 'duty_tax', amount: 9000 }, { kind: 'levy', label: 'Export levy', amount: 1000 }] }).expect(201)).body;
+    expect(itemised.fee).toMatchObject({ quoteId: quoted.fee.quoteId, amount: 19500, lines: [{ kind: 'agent_fee', amount: 9500 }, { kind: 'duty_tax', amount: 9000 }, { kind: 'levy', label: 'Export levy', amount: 1000 }] });
+    const dutyLine = itemised.fee.lines[1].lineId as string;
+    const receiptPath = `/v1/sbg/quotes/${quoted.fee.quoteId}/lines/${dutyLine}/receipt`;
+    const paidDuty = (await http().post(`${path}/steps`).set(bearer(agent.token)).send({ key: 'duty_paid' }).expect(201)).body;
+    expect(paidDuty.clearance.entries.find((e: { kind: string }) => e.kind === 'duty_paid')).toMatchObject({ receipt: 'none' });
+    expect((await http().post(receiptPath).set(bearer(operator)).send({ reference: 'X' })).status).toBe(404);
+    expect((await http().post(receiptPath).set(bearer(agent.token)).send({})).status).toBe(400);
+    const receiptPdf = `data:application/pdf;base64,${Buffer.from('%PDF-1.4\n% duty receipt KRA-EX-1\n%%EOF\n').toString('base64')}`;
+    const withReceipt = (await http().post(receiptPath).set(bearer(agent.token)).send({ reference: 'KRA-EX-1', dataUrl: receiptPdf, fileName: 'KRA-EX-1.pdf' }).expect(201)).body;
+    expect(withReceipt.lines[1].receipt).toMatchObject({ reference: 'KRA-EX-1', fileName: 'KRA-EX-1.pdf' });
+    expect((await http().get(receiptPath).set(bearer(x.token)).expect(200)).headers['content-type']).toContain('application/pdf');
+    expect((await http().get(receiptPath).set(bearer(operator))).status).toBe(404);
+    expect((await http().get(path).set(bearer(x.token)).expect(200)).body.clearance.entries.find((e: { kind: string }) => e.kind === 'duty_paid')).toMatchObject({ receipt: 'given' });
+    // A re-quote keeps a line with its receipt by its id, and refuses to drop it.
+    expect((await http().post(`${path}/fee`).set(bearer(agent.token)).send({ lines: [{ kind: 'agent_fee', amount: 19500 }] })).status).toBe(400);
     await http().post(`${path}/fee/accept`).set(bearer(x.token)).expect(201);
 
     // Paid as a party says, with its reference — on the quotation itself; staff say nothing in their name.

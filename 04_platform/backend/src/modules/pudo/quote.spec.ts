@@ -89,3 +89,83 @@ describe('a quotation', () => {
     expect(() => svc.attachProforma(q.quoteId, carrier, { dataUrl: 'data:text/plain;base64,aGk=' })).toThrow();
   });
 });
+
+/**
+ * 2026-12-11 — LINE BY LINE (the clearing-agent plan, part 5, D5): the agent's own fee apart from what it pays out, the
+ * figure their sum; each line may carry its official receipt, given by either party at any time, never required.
+ */
+describe('an itemised quotation', () => {
+  const agent = { name: 'Wanjiru Clearing', entityId: 'ent_agent' };
+  const importer = { name: 'Yukel Trading', entityId: 'ent_importer' };
+  const stranger = { name: 'Somebody', did: 'did:glos:stranger' };
+  const itemised = (svc: QuoteService, lines: Array<{ lineId?: string; kind: string; label?: string; amount: number }>, amount?: number) =>
+    svc.quote({ subject: { kind: 'import', id: 'imp_1@ent_agent@2026-12-01', code: 'IMP-001' }, issuer: agent, payer: importer, amount, lines, currency: 'KES' }, 'Wanjiru');
+
+  it('sums its lines into the figure, whatever figure was typed beside them', () => {
+    const svc = new QuoteService();
+    const q = itemised(svc, [{ kind: 'agent_fee', amount: 150.1 }, { kind: 'duty_tax', amount: 1200.2 }, { kind: 'levy', label: 'IDF', amount: 35 }], 99);
+    expect(q.amount).toBe(1385.3);
+    expect(q.lines!.map((l) => [l.kind, l.label, l.amount])).toEqual([
+      ['agent_fee', undefined, 150.1],
+      ['duty_tax', undefined, 1200.2],
+      ['levy', 'IDF', 35],
+    ]);
+    expect(new Set(q.lines!.map((l) => l.lineId)).size).toBe(3);
+  });
+
+  it('refuses a kind it does not know, a line of nothing, and "another cost" without its name', () => {
+    const svc = new QuoteService();
+    expect(() => itemised(svc, [{ kind: 'bribe', amount: 5 }])).toThrow(/not a kind of cost/);
+    expect(() => itemised(svc, [{ kind: 'agent_fee', amount: 0 }])).toThrow(/above zero/);
+    expect(() => itemised(svc, [{ kind: 'other', label: '  ', amount: 5 }])).toThrow(/Say what this other cost is/);
+  });
+
+  it('takes a receipt from either party, paid or not — a number, a file, or both; never from somebody who is neither', () => {
+    const svc = new QuoteService();
+    const q = itemised(svc, [{ kind: 'agent_fee', amount: 100 }, { kind: 'duty_tax', amount: 1200 }]);
+    const duty = q.lines![1].lineId;
+    expect(() => svc.attachReceipt(q.quoteId, duty, stranger, { reference: 'X' })).toThrow(/No such quotation/);
+    expect(() => svc.attachReceipt(q.quoteId, 'lin_nope', agent, { reference: 'X' })).toThrow(/no such line/i);
+    expect(() => svc.attachReceipt(q.quoteId, duty, agent, { reference: '  ' })).toThrow(/number, its file, or both/);
+    svc.setStatus(q.quoteId, 'paid', importer, 'MPESA-1');
+    // Paid first, receipt after: the usual order.
+    const withNo = svc.attachReceipt(q.quoteId, duty, agent, { reference: 'KRA-55' });
+    expect(withNo.lines![1].receipt).toMatchObject({ reference: 'KRA-55', addedBy: 'Wanjiru Clearing' });
+    // A file given later keeps the number given before.
+    const withFile = svc.attachReceipt(q.quoteId, duty, importer, { dataUrl: pdfDataUrl('duty receipt'), fileName: 'KRA-55.pdf' });
+    expect(withFile.lines![1].receipt).toMatchObject({ reference: 'KRA-55', fileName: 'KRA-55.pdf', contentType: 'application/pdf', addedBy: 'Yukel Trading' });
+    // And a number given later keeps the file.
+    const again = svc.attachReceipt(q.quoteId, duty, agent, { reference: 'KRA-55A' });
+    expect(again.lines![1].receipt).toMatchObject({ reference: 'KRA-55A', fileName: 'KRA-55.pdf' });
+    expect(svc.receiptFile(q.quoteId, duty, importer).bytes.toString()).toContain('duty receipt');
+    expect(() => svc.receiptFile(q.quoteId, duty, stranger)).toThrow(/No receipt file/);
+    expect(() => svc.receiptFile(q.quoteId, q.lines![0].lineId, agent)).toThrow(/No receipt file/);
+    expect(again.history.filter((h) => h.what === 'receipt')).toHaveLength(3);
+  });
+
+  it('keeps a receipted line through a re-quote by its id, and refuses to drop it', () => {
+    const svc = new QuoteService();
+    const q = itemised(svc, [{ kind: 'agent_fee', amount: 100 }, { kind: 'port_storage', label: 'KPA storage', amount: 300 }]);
+    const [fee, storage] = q.lines!;
+    svc.attachReceipt(q.quoteId, storage.lineId, agent, { reference: 'KPA-9' });
+    const requoted = itemised(svc, [{ lineId: fee.lineId, kind: 'agent_fee', amount: 120 }, { lineId: storage.lineId, kind: 'port_storage', label: 'KPA storage, 6 days', amount: 450 }, { kind: 'permit', amount: 20 }]);
+    expect(requoted.amount).toBe(590);
+    expect(requoted.lines![1]).toMatchObject({ lineId: storage.lineId, amount: 450, receipt: { reference: 'KPA-9' } });
+    expect(() => itemised(svc, [{ lineId: fee.lineId, kind: 'agent_fee', amount: 120 }])).toThrow(/stays on the quotation/);
+    // Nor by going back to one figure.
+    expect(() => svc.quote({ subject: { kind: 'import', id: 'imp_1@ent_agent@2026-12-01' }, issuer: agent, payer: importer, amount: 500, currency: 'KES' }, 'Wanjiru')).toThrow(/stays on the quotation/);
+    // A line id given twice keeps its receipt once; the second is a new line.
+    const twice = itemised(svc, [{ lineId: storage.lineId, kind: 'port_storage', amount: 450 }, { lineId: storage.lineId, kind: 'port_storage', amount: 10 }]);
+    expect(twice.lines![0].receipt).toBeDefined();
+    expect(twice.lines![1].receipt).toBeUndefined();
+    expect(twice.lines![1].lineId).not.toBe(storage.lineId);
+  });
+
+  it('without a receipted line, goes back to one figure and forgets its lines', () => {
+    const svc = new QuoteService();
+    itemised(svc, [{ kind: 'agent_fee', amount: 100 }]);
+    const one = svc.quote({ subject: { kind: 'import', id: 'imp_1@ent_agent@2026-12-01' }, issuer: agent, payer: importer, amount: 500, currency: 'KES' }, 'Wanjiru');
+    expect(one.amount).toBe(500);
+    expect(one.lines).toBeUndefined();
+  });
+});

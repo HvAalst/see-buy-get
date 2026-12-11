@@ -33,6 +33,16 @@
 > reason and kept; a release stands. No order is forced (bonded boxes leave before release). Every step rings the trader;
 > the desk asks to declare (import) and waits on the release (both); box 13 of the road leg's note prints the furthest
 > step or the open hold. Nothing is timed, scored or computed; staff record none.
+> 2026-12-11: part 5 is built — the fee itemised (D5). A quotation may carry `lines` (`QUOTE_LINE_KINDS`: `agent_fee`,
+> `duty_tax`, `levy`, `port_storage`, `permit`, `other`; a levy is named by the agent in `label`, no country's names built
+> in). The figure is then the lines' sum. Each line may carry a `receipt` (number, file, or both; files keyed
+> `${quoteId}:${lineId}` in `quote-files`), given by either party at any time, paid or not; a later number keeps the
+> earlier file and the other way round. A disbursement without one shows "No receipt" and is never refused. A re-quote
+> keeps a line by its `lineId` with its receipt and refuses to drop a receipted line. Beside "duty paid" the timeline says
+> `receipt: given | none` where the quotation has a duty line (`dutyReceiptOf`). Part 4's weaknesses: by air the exporter
+> records "on board its flight" through the same `recordLoaded` (no box clock); the export desk shows `awaiting_release`
+> only once the load to the port is posted (`ladenFreightId`), else the exporter's `to_port`; the hold-kind refusal says
+> "the goods".
 > Reasoned with the user 2026-09-16; the reasoning is agreed.
 > Scope: every path that touches a freight claim, a border, a clearing agent, or a price at the counter.
 > The defect of §3 (claim standing without the agreed term) was closed by CL1 on 2026-09-16.

@@ -3,9 +3,17 @@ import { createHash, randomBytes } from 'crypto';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { decodeDocument } from '../../foundation/media/decode-document';
 import { MAX_DOCUMENT_BYTES } from '../../foundation/entity/company-documents.service';
-import { Quote, QuoteParty, QuoteSubject, QuoteSubjectKind } from './quote.types';
+import { QUOTE_LINE_KINDS, Quote, QuoteLine, QuoteLineKind, QuoteParty, QuoteSubject, QuoteSubjectKind } from './quote.types';
 import { refused } from './notice-words/refuse';
 import { day, said } from './notice-words/say';
+
+/** One line as the issuer gives it. A `lineId` of a line already on the quotation keeps that line's receipt. */
+export interface QuoteLineInput {
+  lineId?: string;
+  kind: string;
+  label?: string;
+  amount: number;
+}
 
 /** Who is acting on a quotation, as the caller established it. */
 export interface QuoteActor {
@@ -32,6 +40,10 @@ function signedAs<K extends string>(key: K, name: string, byStaff?: boolean): Re
  *  4. Either party may attach the proforma invoice. It is kept as handed over, fingerprinted, and readable by the two
  *     parties alone.
  *
+ *  5. 2026-12-11 (part 5) — a quotation may be itemised: the agent's own fee apart from what it pays out. The figure is
+ *     then the sum of the lines. Either party may give a line its official receipt at any time, paid or not; a line
+ *     without one is never refused (D5). A line that carries its receipt stays on every re-quote.
+ *
  * It does not know what an import or a load is. The caller resolves who the parties are from its own record and hands
  * them in; this compares an actor against them and nothing else.
  */
@@ -57,23 +69,28 @@ export class QuoteService {
    * the payer agreed to a number, not to whatever number comes next.
    */
   quote(
-    input: { subject: QuoteSubject; issuer: QuoteParty; payer: QuoteParty; amount: number; currency: string; note?: string; reference?: string; agreed?: boolean },
+    input: { subject: QuoteSubject; issuer: QuoteParty; payer: QuoteParty; amount?: number; lines?: QuoteLineInput[]; currency: string; note?: string; reference?: string; agreed?: boolean },
     hand: string | { name: string; byStaff?: boolean },
     now = Date.now(),
   ): Quote {
     const by = typeof hand === 'string' ? hand : hand.name;
     const byStaff = typeof hand === 'object' && hand.byStaff ? true : undefined;
-    const amount = Math.round(Number(input.amount) * 100) / 100;
+    const existing = this.forSubject(input.subject.kind, input.subject.id);
+    if (existing?.status === 'paid') throw refused('INVALID_STATE', said('refuse.quote.thisHasBeenConfirmedPaid'));
+    // Part 5 — itemised, the figure is the lines' sum; a line with its receipt is never dropped by a re-quote.
+    const lines = input.lines?.length ? this.linesOf(input.lines, existing) : undefined;
+    if (!lines && existing?.lines?.some((l) => l.receipt)) throw refused('INVALID_STATE', said('refuse.quote.aReceiptedLineStays'), { field: 'lines' });
+    const amount = lines ? Math.round(lines.reduce((sum, l) => sum + l.amount * 100, 0)) / 100 : Math.round(Number(input.amount) * 100) / 100;
     if (!(amount > 0)) throw refused('VALIDATION_FAILED', said('refuse.quote.aQuotationNeedsAnAmount'), { field: 'amount' });
     const currency = (input.currency ?? '').trim().toUpperCase();
     if (!/^[A-Z]{3}$/.test(currency)) throw refused('VALIDATION_FAILED', said('refuse.quote.sayTheCurrencyAsIts'), { field: 'currency' });
     const at = new Date(now).toISOString();
     const note = input.note?.trim() || undefined;
     const reference = input.reference?.trim().slice(0, 60) || undefined;
-    const existing = this.forSubject(input.subject.kind, input.subject.id);
     if (existing) {
-      if (existing.status === 'paid') throw refused('INVALID_STATE', said('refuse.quote.thisHasBeenConfirmedPaid'));
       Object.assign(existing, { amount, currency, note, reference, issuer: input.issuer, payer: input.payer });
+      if (lines) existing.lines = lines;
+      else delete existing.lines;
       if (!input.agreed) {
         delete existing.agreedAt;
         delete existing.agreedBy;
@@ -89,6 +106,7 @@ export class QuoteService {
       issuer: input.issuer,
       payer: input.payer,
       amount,
+      ...(lines ? { lines } : {}),
       currency,
       ...(note ? { note } : {}),
       ...(reference ? { reference } : {}),
@@ -153,6 +171,64 @@ export class QuoteService {
     q.history.push({ at, ...signedAs('by', actor.name, actor.byStaff), what: 'proforma', note: fileName });
     this.quotes.set(q.quoteId, q);
     return q;
+  }
+
+  /**
+   * 2026-12-11 — THE OFFICIAL RECEIPT FOR ONE LINE (part 5): its number, its file, or both — either party, at any time,
+   * paid or not (a receipt usually comes after the paying). A second one adds to the first: a number given later keeps
+   * the file given before. Never required: a line without one says so beside it (D5).
+   */
+  attachReceipt(quoteId: string, lineId: string, actor: QuoteActor, input: { reference?: string; dataUrl?: string; fileName?: string }, now = Date.now()): Quote {
+    const q = this.get(quoteId);
+    if (!this.sideOf(q, actor)) throw refused('NOT_FOUND', said('refuse.quote.noSuchQuotation'));
+    const line = (q.lines ?? []).find((l) => l.lineId === lineId);
+    if (!line) throw refused('NOT_FOUND', said('refuse.quote.noSuchLine'));
+    const reference = input.reference?.trim().slice(0, 80) || undefined;
+    if (!reference && !input.dataUrl) throw refused('FIELD_REQUIRED', said('refuse.quote.aReceiptNeedsANumber'), { field: 'reference' });
+    const at = new Date(now).toISOString();
+    const before = line.receipt;
+    let file: { fileName: string; contentType: string; size: number; fingerprint: string } | undefined;
+    if (input.dataUrl) {
+      const { contentType, bytes } = decodeDocument(input.dataUrl, MAX_DOCUMENT_BYTES);
+      const fileName = (input.fileName?.trim() || `receipt-${q.subject.code ?? q.subject.id}-${line.kind}`).slice(0, 120);
+      file = { fileName, contentType, size: bytes.length, fingerprint: createHash('sha256').update(bytes).digest('hex') };
+      this.files.set(`${q.quoteId}:${line.lineId}`, bytes.toString('base64'));
+    } else if (before?.fingerprint && before.fileName && before.contentType && before.size != null) {
+      file = { fileName: before.fileName, contentType: before.contentType, size: before.size, fingerprint: before.fingerprint };
+    }
+    const number = reference ?? before?.reference;
+    line.receipt = { ...(number ? { reference: number } : {}), ...(file ?? {}), ...signedAs('addedBy', actor.name, actor.byStaff), addedAt: at };
+    q.history.push({ at, ...signedAs('by', actor.name, actor.byStaff), what: 'receipt', note: `${line.label ?? line.kind}: ${reference ?? file?.fileName ?? ''}` });
+    this.quotes.set(q.quoteId, q);
+    return q;
+  }
+
+  /** A line's receipt file, for a party to the quotation alone. */
+  receiptFile(quoteId: string, lineId: string, actor: QuoteActor): { bytes: Buffer; contentType: string; fileName: string; fingerprint: string } {
+    const q = this.get(quoteId);
+    const line = (q.lines ?? []).find((l) => l.lineId === lineId);
+    const raw = this.sideOf(q, actor) && line ? this.files.get(`${q.quoteId}:${line.lineId}`) : undefined;
+    if (!line?.receipt?.fingerprint || !raw) throw refused('NOT_FOUND', said('refuse.quote.noReceiptFileOnThisLine'));
+    return { bytes: Buffer.from(raw, 'base64'), contentType: line.receipt.contentType!, fileName: line.receipt.fileName!, fingerprint: line.receipt.fingerprint };
+  }
+
+  /** The lines as the issuer gave them, checked. A line kept by its id keeps its receipt; one with a receipt is never dropped. */
+  private linesOf(input: QuoteLineInput[], existing: Quote | undefined): QuoteLine[] {
+    const before = new Map((existing?.lines ?? []).map((l) => [l.lineId, l]));
+    const used = new Set<string>();
+    const lines = input.map((l): QuoteLine => {
+      if (!(QUOTE_LINE_KINDS as readonly string[]).includes(l.kind)) throw refused('VALIDATION_FAILED', said('refuse.quote.noSuchLineKind'), { field: 'lines' });
+      const amount = Math.round(Number(l.amount) * 100) / 100;
+      if (!(amount > 0)) throw refused('VALIDATION_FAILED', said('refuse.quote.aQuotationNeedsAnAmount'), { field: 'lines' });
+      const label = l.label?.trim().slice(0, 80) || undefined;
+      if (l.kind === 'other' && !label) throw refused('FIELD_REQUIRED', said('refuse.quote.sayWhatTheCostIs'), { field: 'lines' });
+      const kept = l.lineId && !used.has(l.lineId) ? before.get(l.lineId) : undefined;
+      const lineId = kept?.lineId ?? `lin_${randomBytes(6).toString('hex')}`;
+      used.add(lineId);
+      return { lineId, kind: l.kind as QuoteLineKind, ...(label ? { label } : {}), amount, ...(kept?.receipt ? { receipt: kept.receipt } : {}) };
+    });
+    if ([...before.values()].some((l) => l.receipt && !used.has(l.lineId))) throw refused('INVALID_STATE', said('refuse.quote.aReceiptedLineStays'), { field: 'lines' });
+    return lines;
   }
 
   /** The proforma's bytes, for a party to the quotation alone. */

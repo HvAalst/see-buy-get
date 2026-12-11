@@ -379,7 +379,7 @@ export interface ExportsApi {
   /** The paper attached on a line, as its bytes — for the exporter, its appointed agent, staff. */
   paperFile(exportId: string, key: ExportPaperKey): Promise<Result<Blob>>;
   ownBox(exportId: string, own: boolean): Promise<Result<ExportDetail>>;
-  quoteFee(exportId: string, body: { amount: number; currency?: string; note?: string; reference?: string }): Promise<Result<ExportDetail>>;
+  quoteFee(exportId: string, body: { amount?: number; lines?: Array<{ lineId?: string; kind: string; label?: string; amount: number }>; currency?: string; note?: string; reference?: string }): Promise<Result<ExportDetail>>;
   acceptFee(exportId: string): Promise<Result<ExportDetail>>;
   addPaper(exportId: string, body: { key: string; title?: string }): Promise<Result<ExportDetail>>;
   removePaper(exportId: string, key: ExportPaperKey): Promise<Result<ExportDetail>>;

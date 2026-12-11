@@ -65,7 +65,7 @@ export const NL_REFUSALS_IMPORTS: Record<keyof typeof EN_REFUSALS_IMPORTS, strin
   'refuse.import.noSuchPhotograph': 'Zo’n foto bestaat niet',
   'refuse.import.hasNoContainerNumberYet': '{code} heeft nog geen containernummer — de container IS zijn nummer, dus er valt niets bij te houden totdat er een is vastgelegd',
   'refuse.import.onlyTheImporterOrThe': 'Alleen de importeur of de aangewezen agent kan vastleggen wat er met de container gebeurde',
-  'refuse.import.thatIsNotOneOf': 'Dat is niet een van de dingen die de staat met een container doet',
+  'refuse.import.thatIsNotOneOf': 'Dat is niet een van de dingen die de douane met de goederen doet',
   'refuse.import.giveTheDateItHappened': 'Geef de datum waarop het gebeurde',
   'refuse.import.noSuchHoldOnThis': 'Zo’n blokkade bestaat niet op deze zending',
   'refuse.import.eitherItHappenedAsDescribed': 'Of het gebeurde zoals beschreven, of het wordt betwist',

@@ -48230,6 +48230,84 @@
         ]
       }
     },
+    "/v1/sbg/quotes/{quoteId}/lines/{lineId}/receipt": {
+      "post": {
+        "operationId": "Quote.attachReceipt",
+        "parameters": [
+          {
+            "name": "quoteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lineId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteReceiptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quote"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-11 — THE OFFICIAL RECEIPT FOR ONE LINE of an itemised quotation (the clearing-agent plan, part 5): its number,\nits file or both. Either party, paid or not. Never required: a line without one says \"no receipt\" beside it.",
+        "tags": [
+          "Quote"
+        ]
+      },
+      "get": {
+        "operationId": "Quote.receipt",
+        "parameters": [
+          {
+            "name": "quoteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lineId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Quote"
+        ]
+      }
+    },
     "/v1/sbg/dispatch/freight/{id}/quote": {
       "get": {
         "operationId": "Quote.freightQuote",
@@ -61025,6 +61103,13 @@
           },
           "disputed": {
             "type": "boolean"
+          },
+          "receipt": {
+            "type": "string",
+            "enum": [
+              "given",
+              "none"
+            ]
           }
         },
         "required": [
@@ -61346,6 +61431,74 @@
           "name"
         ]
       },
+      "QuoteReceipt": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "description": "The receipt's own number — the customs or port payment slip."
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "size": {
+            "type": "number"
+          },
+          "fingerprint": {
+            "type": "string",
+            "description": "sha256 of the bytes. Never called `hash`: the response mask strips that name at every depth."
+          },
+          "addedBy": {
+            "type": "string"
+          },
+          "addedByStaff": {
+            "type": "boolean"
+          },
+          "addedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "addedAt"
+        ]
+      },
+      "QuoteLine": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "agent_fee",
+              "duty_tax",
+              "levy",
+              "port_storage",
+              "permit",
+              "other"
+            ],
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "description": "The agent's own name for it — \"IDF\", \"KPA storage, 4 days\". Required for `other`."
+          },
+          "amount": {
+            "type": "number"
+          },
+          "receipt": {
+            "$ref": "#/components/schemas/QuoteReceipt"
+          }
+        },
+        "required": [
+          "lineId",
+          "kind",
+          "amount"
+        ]
+      },
       "QuoteProforma": {
         "type": "object",
         "properties": {
@@ -61398,6 +61551,7 @@
               "quoted",
               "requoted",
               "proforma",
+              "receipt",
               "agreed",
               "paid",
               "open"
@@ -61439,7 +61593,15 @@
             ]
           },
           "amount": {
-            "type": "number"
+            "type": "number",
+            "description": "The whole figure — on an itemised quotation, the sum of its lines, never typed apart from them."
+          },
+          "lines": {
+            "description": "2026-12-11 — itemised (part 5): the agent's own fee apart from what it pays out, each line able to carry its receipt.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuoteLine"
+            }
           },
           "currency": {
             "type": "string",
@@ -63842,12 +64004,53 @@
           "signatory"
         ]
       },
+      "QuoteLineDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "agent_fee",
+              "duty_tax",
+              "levy",
+              "port_storage",
+              "permit",
+              "other"
+            ],
+            "type": "string"
+          },
+          "lineId": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 0.01
+          }
+        },
+        "required": [
+          "kind",
+          "amount"
+        ]
+      },
       "ExportFeeDto": {
         "type": "object",
         "properties": {
           "amount": {
             "type": "number",
+            "description": "The whole figure. Left out where `lines` are given: then it is their sum.",
             "minimum": 0.01
+          },
+          "lines": {
+            "description": "2026-12-11 — itemised (part 5): the agent's own fee apart from what it pays out for the exporter.",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuoteLineDto"
+            }
           },
           "currency": {
             "type": "string",
@@ -63863,10 +64066,7 @@
             "description": "Its own number for it — the quotation or proforma number.",
             "maxLength": 60
           }
-        },
-        "required": [
-          "amount"
-        ]
+        }
       },
       "AuthoriseDto": {
         "type": "object",
@@ -75503,7 +75703,16 @@
         "properties": {
           "amount": {
             "type": "number",
+            "description": "The whole figure. Left out where `lines` are given: then it is their sum.",
             "minimum": 1
+          },
+          "lines": {
+            "description": "2026-12-11 — itemised (part 5): the agent's own fee apart from what it pays out for the importer.",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuoteLineDto"
+            }
           },
           "currency": {
             "type": "string",
@@ -75525,10 +75734,7 @@
           "by": {
             "type": "string"
           }
-        },
-        "required": [
-          "amount"
-        ]
+        }
       },
       "AcceptClearanceFeeDto": {
         "type": "object",
@@ -110531,6 +110737,22 @@
         "required": [
           "dataUrl"
         ]
+      },
+      "QuoteReceiptDto": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "dataUrl": {
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string",
+            "maxLength": 120
+          }
+        }
       },
       "RecordCarrierQuoteDto": {
         "type": "object",

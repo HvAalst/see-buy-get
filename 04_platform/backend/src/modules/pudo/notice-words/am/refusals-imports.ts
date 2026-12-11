@@ -65,7 +65,7 @@ export const AM_REFUSALS_IMPORTS: Record<keyof typeof EN_REFUSALS_IMPORTS, strin
   'refuse.import.noSuchPhotograph': 'እንዲህ ያለ ፎቶ የለም',
   'refuse.import.hasNoContainerNumberYet': '{code} ገና የኮንቴይነር ቁጥር የለውም — ሳጥኑ ራሱ ቁጥሩ ነው፣ ስለዚህ እስኪመዘገብ ድረስ ሰዓት የሚቆጠርበት ምንም የለም',
   'refuse.import.onlyTheImporterOrThe': 'በሳጥኑ ላይ የሆነውን መመዝገብ የሚችለው አስመጪው ወይም የተሾመው ወኪል ብቻ ነው',
-  'refuse.import.thatIsNotOneOf': 'ያ በኮንቴይነር ላይ ሁኔታው ከሚያደርጋቸው ነገሮች አንዱ አይደለም',
+  'refuse.import.thatIsNotOneOf': 'ያ ጉምሩክ በዕቃዎቹ ላይ ከሚያደርጋቸው ነገሮች አንዱ አይደለም',
   'refuse.import.giveTheDateItHappened': 'የሆነበትን ቀን ይስጡ',
   'refuse.import.noSuchHoldOnThis': 'በዚህ ጭነት ላይ እንዲህ ያለ መያዝ የለም',
   'refuse.import.eitherItHappenedAsDescribed': 'ወይ እንደተገለጸው ሆኗል፣ ወይ ተከራክሯል',

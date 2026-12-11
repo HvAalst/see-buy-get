@@ -106,6 +106,8 @@ export function quoteShown(q: Quote, reader: ImportReader): Quote {
     ...staffNamesOut(q, ['createdBy', 'agreedBy', 'paidBy']),
     history: q.history.map((h) => staffNamesOut(h, ['by'])),
     ...(q.proforma ? { proforma: staffNamesOut(q.proforma, ['addedBy']) } : {}),
+    // 2026-12-11 — a line's receipt (part 5): who gave it, never who of staff.
+    ...(q.lines ? { lines: q.lines.map((l) => (l.receipt ? { ...l, receipt: staffNamesOut(l.receipt, ['addedBy']) } : l)) } : {}),
   };
 }
 

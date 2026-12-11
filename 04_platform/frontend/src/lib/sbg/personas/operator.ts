@@ -776,7 +776,7 @@ export function createOperatorApi(sbg: SbgClient) {
      * The agent names their price — a QUOTATION (2026-10-04: we do not manage the agent's fee). Nothing moves through
      * our books; the proforma is attached with `attachProforma`, and a party confirms it paid with `setClearanceFeeStatus`.
      */
-    quoteClearanceFee: (importId: string, body: { amount: number; currency?: string; reference?: string; note?: string; entityId?: string; by?: string }) =>
+    quoteClearanceFee: (importId: string, body: { amount?: number; lines?: Array<{ lineId?: string; kind: string; label?: string; amount: number }>; currency?: string; reference?: string; note?: string; entityId?: string; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/imports/{importId}/fee' as never, { params: { path: { importId } }, body: body as never } as never) as never),
 
     /** The importer agrees the figure. */
@@ -791,6 +791,11 @@ export function createOperatorApi(sbg: SbgClient) {
     attachProforma: (quoteId: string, body: { dataUrl: string; fileName?: string }) =>
       sbg.request((c) => c.POST(`/v1/sbg/quotes/${encodeURIComponent(quoteId)}/proforma` as never, { body } as never) as never),
     proformaFile: (quoteId: string) => sbg.request((c) => c.GET(`/v1/sbg/quotes/${encodeURIComponent(quoteId)}/proforma` as never, { parseAs: 'blob' } as never) as never),
+    /** 2026-12-11 — the official receipt for one line of an itemised quotation (part 5): its number, its file, or both. */
+    attachReceipt: (quoteId: string, lineId: string, body: { reference?: string; dataUrl?: string; fileName?: string }) =>
+      sbg.request((c) => c.POST(`/v1/sbg/quotes/${encodeURIComponent(quoteId)}/lines/${encodeURIComponent(lineId)}/receipt` as never, { body } as never) as never),
+    receiptFile: (quoteId: string, lineId: string) =>
+      sbg.request((c) => c.GET(`/v1/sbg/quotes/${encodeURIComponent(quoteId)}/lines/${encodeURIComponent(lineId)}/receipt` as never, { parseAs: 'blob' } as never) as never),
     setQuoteStatus: (quoteId: string, body: { status: 'open' | 'paid'; reference?: string }) =>
       sbg.request((c) => c.POST(`/v1/sbg/quotes/${encodeURIComponent(quoteId)}/status` as never, { body } as never) as never),
 

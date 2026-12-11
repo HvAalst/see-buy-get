@@ -4,7 +4,7 @@ import { ClearingLicenceService } from './clearing-licence.service';
 import type { MandateView } from './clearing-mandate.types';
 import { Injectable, Optional } from '@nestjs/common';
 import { catalogueEntry, isCatalogued, isKnownCurrency } from '../../foundation/countries/catalogue';
-import { QuoteService } from './quote.service';
+import { QuoteService, type QuoteLineInput } from './quote.service';
 import { holdRailNote, railNoteView } from './rail-note';
 import { journeyModes, railRefusal, railTerminalClock, type ImportByRailView } from './rail-leg.types';
 import { NotificationService } from './notification.service';
@@ -63,7 +63,7 @@ import { AgentRecord, agentRecordOf, isClearingAgent } from './agent-record';
 import { containerType, heightUnstated, outOfGauge } from './container-type';
 import { CARGO_NATURES, DANGEROUS_GOODS_NATURES, type CargoNature } from './cargo.types';
 import { refused } from './notice-words/refuse';
-import { customsNoteLine, recordStep as recordClearanceStep, timelineOf, withdrawStep as withdrawClearanceStep, type ClearanceTimeline, type ListedStepKey, type StepInput } from './clearance-steps';
+import { customsNoteLine, dutyReceiptOf, recordStep as recordClearanceStep, timelineOf, withdrawStep as withdrawClearanceStep, type ClearanceTimeline, type ListedStepKey, type StepInput } from './clearance-steps';
 
 /**
  * CL2a — THE IMPORTER'S PAPERS, AND THE AGENT WHO CLEARS THEM.
@@ -1918,11 +1918,11 @@ export class ImportService {
   quoteFee(
     importId: string,
     agentEntityId: string,
-    amount: number,
+    amount: number | undefined,
     note: string | undefined,
     by: ImportHand,
     now = Date.now(),
-    opts: { currency?: string; reference?: string } = {},
+    opts: { currency?: string; reference?: string; lines?: QuoteLineInput[] } = {},
   ): ImportDetail {
     const consignment = this.requireImport(importId);
     this.requireAgent(consignment, agentEntityId);
@@ -1937,6 +1937,7 @@ export class ImportService {
         issuer: { name: agent.name, entityId: agent.entityId },
         payer: { name: importer.name, entityId: importer.entityId },
         amount,
+        ...(opts.lines?.length ? { lines: opts.lines } : {}),
         currency: opts.currency?.trim() || this.currencyFor(consignment),
         note,
         reference: opts.reference,
@@ -2240,8 +2241,10 @@ export class ImportService {
   /** The clearance as both parties read it: papers complete, the agent's steps, the release, and customs' holds apart. */
   private clearanceOf(c: ImportConsignment): ClearanceTimeline {
     const complete = c.required.length > 0 && c.required.every((r) => r.acceptedAt && !r.rejectedAt);
+    const dutyReceipt = dutyReceiptOf(this.feeOf(c));
     return timelineOf({
       steps: c.steps,
+      ...(dutyReceipt ? { dutyReceipt } : {}),
       ...(complete ? { papersCompleteAt: c.required.map((r) => r.acceptedAt!).sort().pop() } : {}),
       ...(c.releasedAt
         ? { release: { at: c.releasedAt, ...(c.releasedBy ? { by: c.releasedBy } : {}), ...(c.releasedByStaff ? { byStaff: true } : {}) } }

@@ -66,7 +66,9 @@ describe('the clearing desk', () => {
       expect(exportDeskRow(exp(entered), undefined, 'Flora')).toMatchObject({ waiting: 'you', step: 'quote_fee' });
       // 2026-12-11 (part 4): the fee agreed, the file waits on customs' release; released, on the exporter's box.
       const agreed = quote({ agreedAt: '2026-12-05T08:00:00.000Z' });
-      expect(exportDeskRow(exp(entered), agreed, 'Flora')).toMatchObject({ waiting: 'customs', step: 'awaiting_release', since: '2026-12-05T08:00:00.000Z' });
+      // W3 — customs release goods it can examine: until the load to the port is posted, the move is the exporter's.
+      expect(exportDeskRow(exp(entered), agreed, 'Flora')).toMatchObject({ waiting: 'them', step: 'to_port', since: '2026-12-05T08:00:00.000Z' });
+      expect(exportDeskRow(exp(entered, { ladenFreightId: 'frt_9' }), agreed, 'Flora')).toMatchObject({ waiting: 'customs', step: 'awaiting_release', since: '2026-12-05T08:00:00.000Z' });
       const released = [{ key: 'released', at: '2026-12-05T12:00:00.000Z', by: 'Wanjiru', recordedAt: '2026-12-05T12:01:00.000Z' }];
       expect(exportDeskRow(exp(entered, { steps: released }), agreed, 'Flora')).toMatchObject({ waiting: 'them', step: 'to_port', since: '2026-12-05T12:00:00.000Z' });
       expect(exportDeskRow(exp(entered, { loaded: { at: '2026-12-06T08:00:00.000Z' } }), undefined, 'Flora')).toMatchObject({ waiting: 'done', step: 'loaded' });
@@ -81,7 +83,7 @@ describe('the clearing desk', () => {
       const agreed = quote({ agreedAt: '2026-12-05T08:00:00.000Z' });
       expect(exportDeskRow(exp(papers, { customsHolds: [hold('ent_exporter', 1)] }), agreed, 'Flora')).toMatchObject({ waiting: 'you', step: 'answer_hold', since: '2026-12-05T10:05:00.000Z' });
       expect(exportDeskRow(exp(papers, { customsHolds: [hold(AGENT, 1)] }), agreed, 'Flora')).toMatchObject({ waiting: 'customs', step: 'held', since: '2026-12-05T10:00:00.000Z' });
-      expect(exportDeskRow(exp(papers, { customsHolds: [{ ...hold(AGENT, 1), releasedAt: '2026-12-05T16:00:00.000Z' }] }), agreed, 'Flora')).toMatchObject({ waiting: 'customs', step: 'awaiting_release' });
+      expect(exportDeskRow(exp(papers, { ladenFreightId: 'frt_9', customsHolds: [{ ...hold(AGENT, 1), releasedAt: '2026-12-05T16:00:00.000Z' }] }), agreed, 'Flora')).toMatchObject({ waiting: 'customs', step: 'awaiting_release' });
     });
   });
 

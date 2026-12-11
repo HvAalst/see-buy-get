@@ -47,13 +47,49 @@ export class QuoteProforma {
   @ApiProperty() addedAt: string;
 }
 
+/**
+ * 2026-12-11 — WHAT ONE LINE OF A QUOTATION IS FOR (the clearing-agent plan, part 5, D5). A forwarder's quotation keeps its
+ * own service fee apart from the disbursements it pays out on the trader's behalf: duty and taxes, the state's other levies
+ * on an entry, port charges and storage, permits. Kept in no country's own names: a levy is named by the agent ("IDF",
+ * "railway levy") in the label, so a nation's rules stay national.
+ */
+export const QUOTE_LINE_KINDS = ['agent_fee', 'duty_tax', 'levy', 'port_storage', 'permit', 'other'] as const;
+export type QuoteLineKind = (typeof QUOTE_LINE_KINDS)[number];
+
+/**
+ * The official receipt for one line — the number on it, the file of it, or both. Never required (D5): a disbursement
+ * without one says "no receipt" beside it and is never refused.
+ */
+export class QuoteReceipt {
+  /** The receipt's own number — the customs or port payment slip. */
+  @ApiPropertyOptional() reference?: string;
+  @ApiPropertyOptional() fileName?: string;
+  @ApiPropertyOptional() contentType?: string;
+  @ApiPropertyOptional() size?: number;
+  /** sha256 of the bytes. Never called `hash`: the response mask strips that name at every depth. */
+  @ApiPropertyOptional() fingerprint?: string;
+  @ApiPropertyOptional() addedBy?: string;
+  @ApiPropertyOptional() addedByStaff?: boolean;
+  @ApiProperty() addedAt: string;
+}
+
+/** One line of an itemised quotation: the agent's own fee, or a cost paid out for the trader. */
+export class QuoteLine {
+  @ApiProperty() lineId: string;
+  @ApiProperty({ enum: QUOTE_LINE_KINDS }) kind: QuoteLineKind;
+  /** The agent's own name for it — "IDF", "KPA storage, 4 days". Required for `other`. */
+  @ApiPropertyOptional() label?: string;
+  @ApiProperty() amount: number;
+  @ApiPropertyOptional({ type: QuoteReceipt }) receipt?: QuoteReceipt;
+}
+
 /** One thing that happened to a quotation. Nothing is overwritten: a correction is a second line. */
 export class QuoteEvent {
   @ApiProperty() at: string;
   /** Who did it — absent where SeeBuyGet staff acted for a party and the reader is not staff (2026-12-08): `byStaff` instead. */
   @ApiPropertyOptional() by?: string;
   @ApiPropertyOptional() byStaff?: boolean;
-  @ApiProperty({ enum: ['quoted', 'requoted', 'proforma', 'agreed', 'paid', 'open'] }) what: 'quoted' | 'requoted' | 'proforma' | 'agreed' | 'paid' | 'open';
+  @ApiProperty({ enum: ['quoted', 'requoted', 'proforma', 'receipt', 'agreed', 'paid', 'open'] }) what: 'quoted' | 'requoted' | 'proforma' | 'receipt' | 'agreed' | 'paid' | 'open';
   @ApiPropertyOptional() note?: string;
 }
 
@@ -64,7 +100,10 @@ export class Quote {
   @ApiProperty({ type: QuoteParty }) issuer: QuoteParty;
   /** Who is asked to pay — the importer, the business. */
   @ApiProperty({ type: QuoteParty }) payer: QuoteParty;
+  /** The whole figure — on an itemised quotation, the sum of its lines, never typed apart from them. */
   @ApiProperty() amount: number;
+  /** 2026-12-11 — itemised (part 5): the agent's own fee apart from what it pays out, each line able to carry its receipt. */
+  @ApiPropertyOptional({ type: [QuoteLine] }) lines?: QuoteLine[];
   /** Whatever currency the parties agreed in. Ours to show, never to convert. */
   @ApiProperty() currency: string;
   @ApiPropertyOptional() note?: string;

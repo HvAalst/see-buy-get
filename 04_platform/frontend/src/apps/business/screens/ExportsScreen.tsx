@@ -15,6 +15,8 @@ import { ExportPacking } from './ExportPacking';
 import { ExportInvoice } from './ExportInvoice';
 import { CurrencySelect } from '../../tower/screens/CurrencySelect';
 import { QuotePanel } from '../../tower/screens/QuotePanel';
+import { FeeLinesForm } from '../../tower/screens/FeeLines';
+import { draftLinesOf, linesBlocker, linesBody, type FeeLineDraft } from '../../../shared/quote';
 import { SitePicker } from '../../tower/screens/SitePicker';
 import type { BusinessClient, BusinessView } from '../api';
 import { ASKED_PAPERS, boxLine, boxTag, dayWords, freeDaysOf, fromUtcInput, paperKindFor, timingLine, timingTag, utcWords, type ExportDetail, type ExportPaperGroup, type ExportPaperKey, type ExportRow } from '../exports';
@@ -408,7 +410,8 @@ export function ExportPanel({ exportId, business, client, works, onChanged, init
   const [endReason, setEndReason] = useState('');
   const [refusing, setRefusing] = useState<Record<string, string | undefined>>({});
   const [entry, setEntry] = useState('');
-  const [fee, setFee] = useState({ amount: '', currency: '', reference: '', note: '' });
+  // 2026-12-11 (part 5) — itemised: `lines` null until touched, the quotation's own lines followed until then.
+  const [fee, setFee] = useState<{ lines: FeeLineDraft[] | null; currency: string; reference: string; note: string }>({ lines: null, currency: '', reference: '', note: '' });
   const [requoting, setRequoting] = useState(false);
   const [asking, setAsking] = useState({ key: '', title: '' });
 
@@ -981,11 +984,8 @@ export function ExportPanel({ exportId, business, client, works, onChanged, init
             ) : null}
             {asAgent && (!d.fee || (d.fee.status === 'open' && requoting)) ? (
               <>
+                <FeeLinesForm lines={fee.lines ?? draftLinesOf(d.fee)} onChange={(lines) => setFee({ ...fee, lines })} currency={fee.currency || d.fee?.currency} />
                 <div class="biz-two">
-                  <label class="cfield">
-                    <span class="cfield__label">{t('business.exports.fee.amount')}</span>
-                    <input class="cinput" type="number" min={0} step="0.01" value={fee.amount} onInput={(e) => setFee({ ...fee, amount: (e.target as HTMLInputElement).value })} />
-                  </label>
                   <CurrencySelect api={client.api as never} value={fee.currency} onChange={(currency) => setFee({ ...fee, currency })} label={t('business.exports.fee.currency')} near={[c.originCountry, c.destCountry]} />
                 </div>
                 <div class="biz-two">
@@ -1003,18 +1003,21 @@ export function ExportPanel({ exportId, business, client, works, onChanged, init
                   <button
                     type="button"
                     class="cbtn cbtn--primary cbtn--sm"
-                    disabled={busy || !(Number(fee.amount) > 0)}
+                    disabled={busy || Boolean(linesBlocker(fee.lines ?? draftLinesOf(d.fee)))}
                     onClick={() =>
                       void act(
                         () =>
                           client.exports.quoteFee(c.exportId, {
-                            amount: Number(fee.amount),
+                            lines: linesBody(fee.lines ?? draftLinesOf(d.fee)),
                             ...(fee.currency.trim() ? { currency: fee.currency.trim() } : {}),
                             ...(fee.reference.trim() ? { reference: fee.reference.trim() } : {}),
                             ...(fee.note.trim() ? { note: fee.note.trim() } : {}),
                           }),
                         t('business.exports.fee.sent'),
-                      ).then(() => setRequoting(false))
+                      ).then(() => {
+                        setRequoting(false);
+                        setFee({ ...fee, lines: null });
+                      })
                     }
                   >
                     {t(d.fee ? 'business.exports.fee.resend' : 'business.exports.fee.send')}
@@ -1085,7 +1088,21 @@ export function ExportPanel({ exportId, business, client, works, onChanged, init
             <span class="cons__panelt">{t('business.clearance.title')}</span>
           </div>
           <p class="cons__lede">{t(asAgent ? 'business.clearance.ledeAgentExport' : 'business.clearance.ledeTrader')}</p>
-          <ClearanceLines clearance={d.clearance} />
+          <ClearanceLines clearance={d.clearance} byAir={byAir} />
+          {/* 2026-12-11 (W2) — by air, the last line is the exporter's: on board its flight, from the airline's tracking of the waybill. */}
+          {mine && byAir && d.timing.gatedInAt && !c.loaded ? (
+            <div class="biz-two">
+              <label class="cfield">
+                <span class="cfield__label">{t('business.clearance.flownLabel')}</span>
+                <input class="cinput" type="datetime-local" value={loadedAt} onInput={(e) => setLoadedAt((e.target as HTMLInputElement).value)} />
+              </label>
+              <div class="twr-panelend">
+                <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy || !fromUtcInput(loadedAt)} onClick={() => void act(() => client.exports.loaded(c.exportId, fromUtcInput(loadedAt)!), t('business.clearance.flownSaved')).then(() => setLoadedAt(''))}>
+                  {t('business.clearance.save')}
+                </button>
+              </div>
+            </div>
+          ) : null}
           {asAgent ? (
             <StepActs
               clearance={d.clearance}

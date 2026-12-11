@@ -89,7 +89,7 @@ describe('the clearance, step by step', () => {
   it('stands on the export for both sides and staff; the agent records with an export’s steps, either side records a hold', () => {
     const screen = readFileSync(new URL('./screens/ExportsScreen.tsx', import.meta.url), 'utf8');
     expect(screen).toMatch(/\{d\.agent \|\| d\.clearance\.entries\.length \|\| c\.customsHolds\?\.length \? \(/);
-    expect(screen).toMatch(/\n\s*<ClearanceLines clearance=\{d\.clearance\} \/>\r?\n/);
+    expect(screen).toMatch(/\n\s*<ClearanceLines clearance=\{d\.clearance\} byAir=\{byAir\} \/>\r?\n/);
     expect(screen).toMatch(/\{asAgent \? \(\s*<StepActs[^>]*keys=\{EXPORT_STEP_KEYS\}/);
     expect(screen).toMatch(/canAct=\{mine \|\| asAgent\}/);
     expect(screen).toMatch(/client\.exports\.recordStep\(c\.exportId, body\)/);

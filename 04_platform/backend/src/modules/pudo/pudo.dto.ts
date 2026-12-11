@@ -1,5 +1,6 @@
 import { STAFF_ROLES } from '../../foundation/auth/staff-roles';
 import { AuthoriseDto } from './clearing-mandate.types';
+import { QuoteLineDto } from './quote.dto';
 import { UPLOAD_LIMITS } from '../../foundation/media/upload-limits';
 import { TruckFlightDto } from './air-terminal.types';
 import { ParcelInvoiceDto } from './parcel-invoice.types';
@@ -774,7 +775,10 @@ export class KnownPapersQueryDto {
 
 /** CL2b — the agent names their price for clearing one container. A quote, not a charge. */
 export class QuoteClearanceFeeDto {
-  @IsNumber() @Min(1) amount!: number;
+  /** The whole figure. Left out where `lines` are given: then it is their sum. */
+  @ValidateIf((o: QuoteClearanceFeeDto) => !o.lines?.length) @IsNumber() @Min(1) amount?: number;
+  /** 2026-12-11 — itemised (part 5): the agent's own fee apart from what it pays out for the importer. */
+  @IsOptional() @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => QuoteLineDto) lines?: QuoteLineDto[];
   /** Three letters. Absent: the money of the country the goods clear in. */
   @IsOptional() @IsString() @MaxLength(3) currency?: string;
   /** The agent's own quotation or proforma number. */

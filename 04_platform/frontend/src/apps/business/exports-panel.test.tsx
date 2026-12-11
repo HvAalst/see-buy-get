@@ -167,7 +167,9 @@ describe('the agent’s fee, from each side', () => {
   it('before a quotation: the exporter waits for it, the agent is asked for it', () => {
     expect(render(detail({ agent: appointed }))).toContain(t('business.exports.fee.none', { name: 'Pwani Clearing' }));
     const agent = render(detail({ you: 'agent', agent: appointed }));
-    expect(agent).toContain(field('business.exports.fee.amount'));
+    // 2026-12-11 (part 5) — asked line by line: the agent's own fee first, an amount to each line.
+    expect(agent).toContain(t('quote.lines.formTitle'));
+    expect(agent).toContain(field('quote.lines.amount'));
     expect(agent).toContain(t('business.exports.fee.send'));
   });
 

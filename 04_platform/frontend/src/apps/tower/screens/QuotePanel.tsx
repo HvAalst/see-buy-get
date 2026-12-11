@@ -4,7 +4,9 @@ import { useT } from '../../../shared/i18n';
 import { paperForUpload } from '../../../shared/media';
 import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
 import { refusalWords, uploadHint } from '../../../shared/upload';
-import { quoteFigure, quoteWho, type QuoteView } from '../../../shared/quote';
+import { isDisbursement, lineSplit, quoteFigure, quoteWho, type QuoteLineView, type QuoteView } from '../../../shared/quote';
+import { ctag } from '../../../shared/ui/ctag';
+import type { MessageKey } from '../../../shared/i18n';
 import { ConsoleFold } from '../ConsoleFold';
 import { tabAtTheTap } from '../../../shared/openPage';
 import type { SbgError } from '../../../lib/sbg';
@@ -13,6 +15,8 @@ type Api = {
   attachProforma: (quoteId: string, body: { dataUrl: string; fileName?: string }) => Promise<{ data?: unknown; error?: SbgError | null }>;
   proformaFile: (quoteId: string) => Promise<{ data?: unknown; error?: unknown }>;
   setQuoteStatus: (quoteId: string, body: { status: 'open' | 'paid'; reference?: string }) => Promise<{ data?: unknown; error?: SbgError | null }>;
+  attachReceipt: (quoteId: string, lineId: string, body: { reference?: string; dataUrl?: string; fileName?: string }) => Promise<{ data?: unknown; error?: SbgError | null }>;
+  receiptFile: (quoteId: string, lineId: string) => Promise<{ data?: unknown; error?: unknown }>;
 };
 
 /**
@@ -30,15 +34,23 @@ export function QuotePanel({ quote, api, canChange, onChanged }: { quote: QuoteV
   const [reference, setReference] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 2026-12-11 (part 5) — the line whose receipt is being given, its number, and the file chosen for it.
+  const [receiptFor, setReceiptFor] = useState<string | null>(null);
+  const [receiptRef, setReceiptRef] = useState('');
+  const [receiptFile, setReceiptFile] = useState<{ dataUrl: string; fileName: string } | null>(null);
 
   const act = async (fn: () => Promise<{ error?: SbgError | null }>) => {
     setBusy(true);
     setError(null);
     const r = await fn();
     setBusy(false);
-    if (r.error) return setError(refusalWords(r.error) ?? (refusalSentence(r.error)));
+    if (r.error) {
+      setError(refusalWords(r.error) ?? (refusalSentence(r.error)));
+      return false;
+    }
     setReference('');
     await onChanged();
+    return true;
   };
 
   /*
@@ -57,6 +69,98 @@ export function QuotePanel({ quote, api, canChange, onChanged }: { quote: QuoteV
     }
     await act(() => api.attachProforma(quote.quoteId, { dataUrl, fileName: file.name }));
   };
+
+  /** A receipt's file, checked here first like the proforma's; kept until "Keep the receipt" sends it with its number. */
+  const pickReceipt = async (file: File) => {
+    setError(null);
+    try {
+      setReceiptFile({ dataUrl: await paperForUpload(file), fileName: file.name });
+    } catch (e) {
+      setError(uploadFailureSentence(e));
+    }
+  };
+
+  const keepReceipt = async (lineId: string) => {
+    if (!api) return;
+    const ok = await act(() => api.attachReceipt(quote.quoteId, lineId, { ...(receiptRef.trim() ? { reference: receiptRef.trim() } : {}), ...(receiptFile ?? {}) }));
+    if (ok) {
+      setReceiptFor(null);
+      setReceiptRef('');
+      setReceiptFile(null);
+    }
+  };
+
+  const openReceipt = async (lineId: string) => {
+    if (!api) return;
+    const tab = tabAtTheTap();
+    try {
+      const r = await api.receiptFile(quote.quoteId, lineId);
+      if (r.error || !r.data) return setError(t('quote.proformaGone'));
+      tab.show(r.data as Blob);
+    } finally {
+      tab.cancel();
+    }
+  };
+
+  /** One line: what it is, its amount, and — for a cost paid out — its receipt, or "No receipt" said beside it (D5). */
+  const lineRow = (l: QuoteLineView) => (
+    <div class="crow" key={l.lineId}>
+      <span class="crow__body">
+        <span class="crow__top">
+          <span class="crow__name">{l.label ? `${t(`quote.kind.${l.kind}` as MessageKey)}: ${l.label}` : t(`quote.kind.${l.kind}` as MessageKey)}</span>
+          <b>{quoteFigure({ amount: l.amount, currency: quote.currency })}</b>
+          {isDisbursement(l.kind) && !l.receipt ? <span class={ctag('warn')}>{t('quote.lines.noReceipt')}</span> : null}
+          {l.receipt ? <span class={ctag('ok')}>{t('quote.lines.receiptGiven')}</span> : null}
+        </span>
+        {l.receipt ? (
+          <span class="crow__sub">
+            {l.receipt.reference ? t('quote.lines.receiptRef', { ref: l.receipt.reference }) : ''}
+            {l.receipt.fileName ? (
+              <>
+                {' '}
+                <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => void openReceipt(l.lineId)}>
+                  {l.receipt.fileName}
+                </button>
+              </>
+            ) : null}
+            <span class="chint"> {t('quote.proformaBy', { who: quoteWho(l.receipt.addedBy, l.receipt.addedByStaff, t), when: l.receipt.addedAt.slice(0, 10) })}</span>
+          </span>
+        ) : null}
+        {canChange && isDisbursement(l.kind) && receiptFor !== l.lineId ? (
+          <span>
+            <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => { setReceiptFor(l.lineId); setReceiptRef(''); setReceiptFile(null); }}>
+              {t(l.receipt ? 'quote.lines.changeReceipt' : 'quote.lines.addReceipt')}
+            </button>
+          </span>
+        ) : null}
+        {canChange && receiptFor === l.lineId ? (
+          <span class="twr-panelend">
+            <input class="cinput cinput--sm" maxLength={80} placeholder={t('quote.lines.receiptNumber')} value={receiptRef} onInput={(e) => setReceiptRef((e.target as HTMLInputElement).value)} />
+            <label class="cbtn cbtn--ghost cbtn--sm twr-quote__file">
+              {receiptFile ? receiptFile.fileName : t('quote.lines.receiptFile')}
+              <input
+                type="file"
+                data-upload="document"
+                accept="application/pdf,image/png,image/jpeg,image/webp,image/heic,image/heif"
+                disabled={busy}
+                onChange={(e) => {
+                  const file = (e.target as HTMLInputElement).files?.[0];
+                  if (file) void pickReceipt(file);
+                  (e.target as HTMLInputElement).value = '';
+                }}
+              />
+            </label>
+            <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy || !api || (!receiptRef.trim() && !receiptFile)} onClick={() => void keepReceipt(l.lineId)}>
+              {t('quote.lines.saveReceipt')}
+            </button>
+            <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => setReceiptFor(null)}>
+              {t('quote.lines.cancel')}
+            </button>
+          </span>
+        ) : null}
+      </span>
+    </div>
+  );
 
   const open = async () => {
     if (!api) return;
@@ -80,6 +184,16 @@ export function QuotePanel({ quote, api, canChange, onChanged }: { quote: QuoteV
             {quote.reference ? <span class="chint"> · {t('quote.theirRef', { ref: quote.reference })}</span> : null}
           </dd>
         </div>
+        {quote.lines?.length ? (
+          <div class="cons__fact">
+            <dt class="cons__factk">{t('quote.lines.title')}</dt>
+            <dd class="cons__factv">
+              <span class="chint">{t('quote.lines.split', { fee: quoteFigure({ amount: lineSplit(quote.lines).fee, currency: quote.currency }), out: quoteFigure({ amount: lineSplit(quote.lines).out, currency: quote.currency }) })}</span>
+              <div class="crows">{quote.lines.map(lineRow)}</div>
+              {canChange && quote.lines.some((l) => isDisbursement(l.kind)) ? <span class="chint">{uploadHint('document')}</span> : null}
+            </dd>
+          </div>
+        ) : null}
         <div class="cons__fact">
           <dt class="cons__factk">{t('quote.between')}</dt>
           <dd class="cons__factv">{t('quote.fromTo', { from: quote.issuer.name, to: quote.payer.name })}</dd>

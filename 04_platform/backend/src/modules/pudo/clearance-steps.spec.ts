@@ -1,4 +1,4 @@
-import { customsNoteLine, EXPORT_STEPS, recordStep, standing, timelineOf, withdrawStep, type ClearanceStep } from './clearance-steps';
+import { customsNoteLine, dutyReceiptOf, EXPORT_STEPS, recordStep, standing, timelineOf, withdrawStep, type ClearanceStep } from './clearance-steps';
 
 /**
  * 2026-12-11 — THE CLEARANCE STEP BY STEP (the clearing-agent plan, part 4): the agent's steps, recorded once while they
@@ -89,5 +89,18 @@ describe('the steps of a clearance', () => {
     expect(t.latest).toMatchObject({ kind: 'loaded', who: 'trader', by: 'Amina' });
     expect(customsNoteLine(t, 'Mombasa', day)).toBe('Customs at Mombasa: loaded on board on 2026-12-11, as recorded on the file');
     expect(customsNoteLine(timelineOf({ steps: [declared, ...released] }), 'Mombasa', day)).toBe('Customs at Mombasa: released on 2026-12-10, as the clearing agent recorded it');
+  });
+
+  it('says beside "duty paid" whether the quotation’s duty lines carry their receipts — never on another step, never without a duty line (W1)', () => {
+    expect(dutyReceiptOf(undefined)).toBeUndefined();
+    expect(dutyReceiptOf({ lines: [{ kind: 'agent_fee' }] })).toBeUndefined();
+    expect(dutyReceiptOf({ lines: [{ kind: 'duty_tax', receipt: {} }, { kind: 'duty_tax' }] })).toBe('none');
+    expect(dutyReceiptOf({ lines: [{ kind: 'duty_tax', receipt: {} }, { kind: 'levy' }] })).toBe('given');
+    const paid: ClearanceStep = { key: 'duty_paid', at: '2026-12-10T09:00:00.000Z', by: 'Wanjiru', recordedAt: '2026-12-10T09:00:00.000Z' };
+    const assessed: ClearanceStep = { key: 'assessed', at: '2026-12-09T09:00:00.000Z', by: 'Wanjiru', recordedAt: '2026-12-09T09:00:00.000Z' };
+    const t = timelineOf({ steps: [assessed, paid], dutyReceipt: 'none' });
+    expect(t.entries.find((e) => e.kind === 'duty_paid')!.receipt).toBe('none');
+    expect(t.entries.find((e) => e.kind === 'assessed')!.receipt).toBeUndefined();
+    expect(timelineOf({ steps: [paid] }).entries[0].receipt).toBeUndefined();
   });
 });

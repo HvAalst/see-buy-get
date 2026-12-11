@@ -125,6 +125,8 @@ export function exportDeskRow(c: ExportConsignment, fee: Quote | undefined, expo
   if (!fee.agreedAt) return { ...base, waiting: 'them', step: 'fee_agreement', since: c.fee?.quotedAt ?? fee.createdAt };
   if (openHolds.length) return { ...base, waiting: 'customs', step: 'held', since: earliest(...openHolds.map((h) => h.at)) };
   const released = standing(c.steps, 'released');
+  // 2026-12-11 (W3) — customs release goods it can examine: until the load to the port is posted, the move is the exporter's.
+  if (!released && !c.ladenFreightId) return { ...base, waiting: 'them', step: 'to_port', since: latest(fee.agreedAt, entry?.suppliedAt) };
   if (!released) return { ...base, waiting: 'customs', step: 'awaiting_release', since: latest(fee.agreedAt, entry?.suppliedAt) };
   return { ...base, waiting: 'them', step: 'to_port', since: latest(fee.agreedAt, entry?.suppliedAt, released.at) };
 }

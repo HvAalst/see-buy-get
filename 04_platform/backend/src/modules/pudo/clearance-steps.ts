@@ -71,6 +71,11 @@ export class ClearanceTimelineEntry {
   @ApiPropertyOptional() holdKind?: string;
   /** The other party disputes the hold: shown with it, always. */
   @ApiPropertyOptional() disputed?: boolean;
+  /**
+   * 2026-12-11 — on "duty paid", where the quotation is itemised with a duty line (part 5, W1): `given` when every duty
+   * line carries its receipt, `none` when one does not. Said beside the step, never a refusal (D5).
+   */
+  @ApiPropertyOptional({ enum: ['given', 'none'] }) receipt?: 'given' | 'none';
 }
 
 /** The file's clearance, oldest first, and the furthest step standing (what the consignment note prints). */
@@ -147,6 +152,15 @@ export interface TimelineFacts {
   holds?: ReadonlyArray<{ kind: string; at: string; releasedAt?: string; disputed: boolean }>;
   /** An export's loading on board, as the exporter recorded it: the trader's word, not the agent's. */
   loaded?: { at: string; by?: string };
+  /** 2026-12-11 — whether the quotation's duty lines carry their receipts: said beside "duty paid" (W1). */
+  dutyReceipt?: 'given' | 'none';
+}
+
+/** The duty lines' receipts on an itemised quotation: given, none, or nothing to say where it has no duty line. */
+export function dutyReceiptOf(fee: { lines?: ReadonlyArray<{ kind: string; receipt?: unknown }> } | undefined): 'given' | 'none' | undefined {
+  const duty = (fee?.lines ?? []).filter((l) => l.kind === 'duty_tax');
+  if (!duty.length) return undefined;
+  return duty.every((l) => l.receipt) ? 'given' : 'none';
 }
 
 const ORDER: readonly TimelineKind[] = TIMELINE_KINDS;
@@ -156,7 +170,7 @@ export function timelineOf(f: TimelineFacts): ClearanceTimeline {
   const entries: ClearanceTimelineEntry[] = [];
   if (f.papersCompleteAt) entries.push({ kind: 'papers_complete', who: 'agent', at: f.papersCompleteAt });
   for (const s of f.steps ?? []) {
-    entries.push({ kind: s.key, who: 'agent', at: s.at, ...(s.reference ? { reference: s.reference } : {}), ...(s.note ? { note: s.note } : {}), by: s.by, ...(s.withdrawn ? { withdrawn: s.withdrawn } : {}) });
+    entries.push({ kind: s.key, who: 'agent', at: s.at, ...(s.reference ? { reference: s.reference } : {}), ...(s.note ? { note: s.note } : {}), by: s.by, ...(s.withdrawn ? { withdrawn: s.withdrawn } : {}), ...(s.key === 'duty_paid' && f.dutyReceipt ? { receipt: f.dutyReceipt } : {}) });
   }
   if (f.loaded) entries.push({ kind: 'loaded', who: 'trader', at: f.loaded.at, ...(f.loaded.by ? { by: f.loaded.by } : {}) });
   if (f.release) entries.push({ kind: 'released', who: 'agent', at: f.release.at, ...(f.release.reference ? { reference: f.release.reference } : {}), ...(f.release.by ? { by: f.release.by } : {}), ...(f.release.byStaff ? { byStaff: true } : {}) });

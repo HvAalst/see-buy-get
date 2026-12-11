@@ -67,7 +67,7 @@ export const EN_REFUSALS_IMPORTS = {
   'refuse.import.noSuchPhotograph': 'No such photograph',
   'refuse.import.hasNoContainerNumberYet': '{code} has no container number yet — the box IS its number, so there is nothing to keep a clock on until one is recorded',
   'refuse.import.onlyTheImporterOrThe': 'Only the importer or the appointed agent can record what happened to the box',
-  'refuse.import.thatIsNotOneOf': 'That is not one of the things the state does to a container',
+  'refuse.import.thatIsNotOneOf': 'That is not one of the things customs does to the goods',
   'refuse.import.giveTheDateItHappened': 'Give the date it happened',
   'refuse.import.noSuchHoldOnThis': 'No such hold on this consignment',
   'refuse.import.eitherItHappenedAsDescribed': 'Either it happened as described, or it is disputed',

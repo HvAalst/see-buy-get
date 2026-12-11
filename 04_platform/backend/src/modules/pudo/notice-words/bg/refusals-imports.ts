@@ -65,7 +65,7 @@ export const BG_REFUSALS_IMPORTS: Record<keyof typeof EN_REFUSALS_IMPORTS, strin
   'refuse.import.noSuchPhotograph': 'Няма такава снимка',
   'refuse.import.hasNoContainerNumberYet': '{code} още няма номер на контейнер — контейнерът Е своят номер, така че няма по какво да тече часовник, докато не бъде записан',
   'refuse.import.onlyTheImporterOrThe': 'Само вносителят или назначеният агент може да запише какво е станало с контейнера',
-  'refuse.import.thatIsNotOneOf': 'Това не е нещо от онова, което може да се случи със състоянието на контейнера',
+  'refuse.import.thatIsNotOneOf': 'Това не е нещо, което митницата прави със стоката',
   'refuse.import.giveTheDateItHappened': 'Посочете датата, на която е станало',
   'refuse.import.noSuchHoldOnThis': 'Няма такова задържане по тази пратка',
   'refuse.import.eitherItHappenedAsDescribed': 'Или е станало както е описано, или се оспорва',

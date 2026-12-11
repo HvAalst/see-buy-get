@@ -14,7 +14,8 @@ import { ConsolePick } from '../ConsolePick';
 import { PaperFile, PaperFiles } from './PaperFile';
 import { PaperHelp } from './PaperHelp';
 import { QuotePanel } from './QuotePanel';
-import { quoteWho } from '../../../shared/quote';
+import { draftLinesOf, linesBody, quoteWho } from '../../../shared/quote';
+import { FeeLinesForm } from './FeeLines';
 import { CustomsHolds } from './CustomsHolds';
 import { CurrencySelect } from './CurrencySelect';
 import { ConsignmentNoteCard } from './ConsignmentNoteCard';
@@ -1128,11 +1129,9 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
 
             {detail.youAre === 'agent' && detail.feeState !== 'paid' ? (
               <>
+                {/* 2026-12-11 (part 5) — line by line: the agent's own fee apart from what it pays out for the importer. */}
+                <FeeLinesForm lines={feeForm.lines ?? draftLinesOf(detail.fee)} onChange={(lines) => setFeeForm({ ...feeForm, lines })} currency={feeForm.currency || detail.fee?.currency} />
                 <div class="twr-knobs__row">
-                  <label class="twr-knob cfield">
-                    <span class="cfield__label">{t('tower.imports.f.amount')}</span>
-                    <input class="cinput" type="number" min={1} value={feeForm.amount} onChange={(e) => setFeeForm({ ...feeForm, amount: (e.target as HTMLInputElement).value })} />
-                  </label>
                   <div class="twr-knob">
                     <CurrencySelect api={client ? (client.api as never) : null} value={feeForm.currency || detail.fee?.currency || ''} onChange={(currency) => setFeeForm({ ...feeForm, currency })} label={t('tower.imports.f.currency')} near={[detail.destCountry]} />
                   </div>
@@ -1146,17 +1145,17 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
                   </label>
                 </div>
                 <div class="twr-panelend">
-                  {feeQuoteBlocker(feeForm) ? <span class="chint">{t(feeQuoteBlocker(feeForm)!)}</span> : null}
+                  {feeQuoteBlocker({ ...feeForm, lines: feeForm.lines ?? draftLinesOf(detail.fee) }) ? <span class="chint">{t(feeQuoteBlocker({ ...feeForm, lines: feeForm.lines ?? draftLinesOf(detail.fee) })!)}</span> : null}
                   <button
                     type="button"
                     class="cbtn cbtn--primary"
-                    disabled={Boolean(feeQuoteBlocker(feeForm)) || busy === 'fee'}
+                    disabled={Boolean(feeQuoteBlocker({ ...feeForm, lines: feeForm.lines ?? draftLinesOf(detail.fee) })) || busy === 'fee'}
                     onClick={() =>
                       run(
                         'fee',
                         () =>
                           client!.api.quoteClearanceFee(detail.importId, {
-                            amount: Number(feeForm.amount),
+                            lines: linesBody(feeForm.lines ?? draftLinesOf(detail.fee)),
                             ...(feeForm.currency.trim() ? { currency: feeForm.currency.trim().toUpperCase() } : {}),
                             ...(feeForm.reference.trim() ? { reference: feeForm.reference.trim() } : {}),
                             ...(feeForm.note.trim() ? { note: feeForm.note.trim() } : {}),

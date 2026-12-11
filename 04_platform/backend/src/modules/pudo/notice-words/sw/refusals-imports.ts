@@ -65,7 +65,7 @@ export const SW_REFUSALS_IMPORTS: Record<keyof typeof EN_REFUSALS_IMPORTS, strin
   'refuse.import.noSuchPhotograph': 'Hakuna picha kama hiyo',
   'refuse.import.hasNoContainerNumberYet': '{code} haina namba ya kontena bado — kontena NDIO namba yake, kwa hiyo hakuna cha kuhesabia saa hadi namba irekodiwe',
   'refuse.import.onlyTheImporterOrThe': 'Ni mwagizaji au wakala aliyeteuliwa pekee anayeweza kurekodi kilichotokea kwa kontena',
-  'refuse.import.thatIsNotOneOf': 'Hilo si mojawapo ya mambo yanayofanyika kwa kontena',
+  'refuse.import.thatIsNotOneOf': 'Hilo si mojawapo ya mambo ambayo forodha hufanya kwa bidhaa',
   'refuse.import.giveTheDateItHappened': 'Andika tarehe ilipotokea',
   'refuse.import.noSuchHoldOnThis': 'Hakuna zuio kama hilo kwenye shehena hii',
   'refuse.import.eitherItHappenedAsDescribed': 'Ama ilitokea kama ilivyoelezwa, au inapingwa',

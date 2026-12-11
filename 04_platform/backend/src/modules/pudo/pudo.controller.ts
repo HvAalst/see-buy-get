@@ -2157,7 +2157,7 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/fee')
   quoteClearanceFee(@Param('importId') importId: string, @Body() dto: QuoteClearanceFeeDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.importFor(actor, this.imports.quoteFee(importId, this.companyActs(actor, dto.entityId), dto.amount, dto.note, this.importHand(actor, dto.by), Date.now(), { currency: dto.currency, reference: dto.reference }));
+    return this.importFor(actor, this.imports.quoteFee(importId, this.companyActs(actor, dto.entityId), dto.amount, dto.note, this.importHand(actor, dto.by), Date.now(), { currency: dto.currency, reference: dto.reference, lines: dto.lines }));
   }
 
   /** CL2b — the importer agrees the figure. Nothing moves here; agreeing is not paying. */

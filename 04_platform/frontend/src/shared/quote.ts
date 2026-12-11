@@ -1,4 +1,4 @@
-import { readerLocale, type Translate } from './i18n';
+import { readerLocale, type MessageKey, type Translate } from './i18n';
 
 /**
  * A QUOTATION as the screens read it — the figure one party asked another to pay, the proforma, and open or paid.
@@ -18,8 +18,35 @@ export interface QuoteEvent {
   /** 2026-12-08 — absent for a party where SeeBuyGet staff acted for one (`byStaff`); staff read the name. */
   by?: string;
   byStaff?: boolean;
-  what: 'quoted' | 'requoted' | 'proforma' | 'agreed' | 'paid' | 'open';
+  what: 'quoted' | 'requoted' | 'proforma' | 'receipt' | 'agreed' | 'paid' | 'open';
   note?: string;
+}
+
+/**
+ * 2026-12-11 — WHAT ONE LINE OF A QUOTATION IS FOR (the clearing-agent plan, part 5): the agent's own fee, or a cost it pays
+ * out for the trader. A levy is named by the agent in its label ("IDF", "railway levy"): no country's own names here.
+ */
+export const QUOTE_LINE_KINDS = ['agent_fee', 'duty_tax', 'levy', 'port_storage', 'permit', 'other'] as const;
+export type QuoteLineKind = (typeof QUOTE_LINE_KINDS)[number];
+
+/** The official receipt for one line: its number, its file, or both. */
+export interface QuoteReceiptView {
+  reference?: string;
+  fileName?: string;
+  contentType?: string;
+  size?: number;
+  fingerprint?: string;
+  addedBy?: string;
+  addedByStaff?: boolean;
+  addedAt: string;
+}
+
+export interface QuoteLineView {
+  lineId: string;
+  kind: QuoteLineKind;
+  label?: string;
+  amount: number;
+  receipt?: QuoteReceiptView;
 }
 
 export interface QuoteView {
@@ -28,6 +55,8 @@ export interface QuoteView {
   issuer: QuoteParty;
   payer: QuoteParty;
   amount: number;
+  /** 2026-12-11 — itemised (part 5): the agent's own fee apart from what it pays out; the figure is their sum. */
+  lines?: QuoteLineView[];
   currency: string;
   note?: string;
   reference?: string;
@@ -65,6 +94,53 @@ export function quoteTone(q: Pick<QuoteView, 'status'> | null | undefined): 'ok'
  */
 export function quoteWho(name: string | undefined, byStaff: boolean | undefined, t: Translate): string {
   return name ? name : byStaff ? t('common.seeBuyGetStaff') : '';
+}
+
+/** A cost paid out for the trader, as against the agent's own fee: the lines that can show "No receipt". */
+export function isDisbursement(kind: QuoteLineKind): boolean {
+  return kind !== 'agent_fee';
+}
+
+/** The agent's own fee and what it pays out, each summed: the split the quotation exists to show. */
+export function lineSplit(lines: readonly Pick<QuoteLineView, 'kind' | 'amount'>[]): { fee: number; out: number } {
+  const sum = (ls: readonly Pick<QuoteLineView, 'amount'>[]) => Math.round(ls.reduce((s, l) => s + l.amount * 100, 0)) / 100;
+  return { fee: sum(lines.filter((l) => !isDisbursement(l.kind))), out: sum(lines.filter((l) => isDisbursement(l.kind))) };
+}
+
+/** One line of the fee form as typed. `lineId` keeps a line already on the quotation — and its receipt. */
+export interface FeeLineDraft {
+  lineId?: string;
+  kind: QuoteLineKind;
+  label: string;
+  amount: string;
+  /** It carries its receipt: it stays on the quotation, so the form offers no "Remove" for it. */
+  receipted?: boolean;
+}
+
+/**
+ * The form's lines to start from: the quotation's own where it is itemised, its whole figure as the agent's fee where it is
+ * not, and one empty fee line where there is none yet.
+ */
+export function draftLinesOf(q: Pick<QuoteView, 'amount' | 'lines'> | null | undefined): FeeLineDraft[] {
+  if (q?.lines?.length) return q.lines.map((l) => ({ lineId: l.lineId, kind: l.kind, label: l.label ?? '', amount: String(l.amount), ...(l.receipt ? { receipted: true } : {}) }));
+  return [{ kind: 'agent_fee', label: '', amount: q ? String(q.amount) : '' }];
+}
+
+/** Why the lines cannot be sent yet, or null: every line a real amount, and "another cost" named. */
+export function linesBlocker(lines: readonly FeeLineDraft[]): MessageKey | null {
+  if (!lines.length || lines.some((l) => !(Number(l.amount) > 0))) return 'quote.lines.needAmount';
+  if (lines.some((l) => l.kind === 'other' && !l.label.trim())) return 'quote.lines.needLabel';
+  return null;
+}
+
+/** The lines as the server takes them. */
+export function linesBody(lines: readonly FeeLineDraft[]): Array<{ lineId?: string; kind: QuoteLineKind; label?: string; amount: number }> {
+  return lines.map((l) => ({ ...(l.lineId ? { lineId: l.lineId } : {}), kind: l.kind, ...(l.label.trim() ? { label: l.label.trim() } : {}), amount: Number(l.amount) }));
+}
+
+/** What the lines come to together, as the server will sum them. */
+export function linesTotal(lines: readonly FeeLineDraft[]): number {
+  return Math.round(lines.reduce((s, l) => s + (Number(l.amount) > 0 ? Number(l.amount) * 100 : 0), 0)) / 100;
 }
 
 /** A three-letter currency, the server's own test. */

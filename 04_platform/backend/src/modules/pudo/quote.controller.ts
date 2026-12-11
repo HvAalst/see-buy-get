@@ -13,7 +13,7 @@ import { QuoteService, QuoteActor } from './quote.service';
 import { Quote, QuoteParty } from './quote.types';
 import { BusinessMemberGuard } from './business-member.guard';
 import { EntityService } from '../../foundation/entity/entity.service';
-import { QuoteProformaDto, QuoteStatusDto, RecordCarrierQuoteDto } from './quote.dto';
+import { QuoteProformaDto, QuoteReceiptDto, QuoteStatusDto, RecordCarrierQuoteDto } from './quote.dto';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 import { importReaderOf, quoteShown } from './import-shown';
@@ -70,6 +70,27 @@ export class QuoteController {
   @Header('X-Content-Type-Options', 'nosniff')
   proforma(@Param('quoteId') quoteId: string, @Actor() actor: IntrospectionResult, @Res({ passthrough: true }) res: Response): StreamableFile {
     const file = this.quotes.proformaFile(quoteId, actorOf(actor));
+    res.setHeader('X-Fingerprint', file.fingerprint);
+    res.setHeader('Access-Control-Expose-Headers', 'X-Fingerprint');
+    return new StreamableFile(file.bytes, { type: file.contentType, disposition: `inline; filename="${file.fileName.replace(/"/g, '')}"` });
+  }
+
+  /**
+   * 2026-12-11 — THE OFFICIAL RECEIPT FOR ONE LINE of an itemised quotation (the clearing-agent plan, part 5): its number,
+   * its file or both. Either party, paid or not. Never required: a line without one says "no receipt" beside it.
+   */
+  @SignedIn()
+  @Post('quotes/:quoteId/lines/:lineId/receipt')
+  attachReceipt(@Param('quoteId') quoteId: string, @Param('lineId') lineId: string, @Body() dto: QuoteReceiptDto, @Actor() actor: IntrospectionResult): Quote {
+    return this.shown(this.quotes.attachReceipt(quoteId, lineId, actorOf(actor), { reference: dto.reference, dataUrl: dto.dataUrl, fileName: dto.fileName }), actor);
+  }
+
+  @SignedIn()
+  @Get('quotes/:quoteId/lines/:lineId/receipt')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  receipt(@Param('quoteId') quoteId: string, @Param('lineId') lineId: string, @Actor() actor: IntrospectionResult, @Res({ passthrough: true }) res: Response): StreamableFile {
+    const file = this.quotes.receiptFile(quoteId, lineId, actorOf(actor));
     res.setHeader('X-Fingerprint', file.fingerprint);
     res.setHeader('Access-Control-Expose-Headers', 'X-Fingerprint');
     return new StreamableFile(file.bytes, { type: file.contentType, disposition: `inline; filename="${file.fileName.replace(/"/g, '')}"` });
