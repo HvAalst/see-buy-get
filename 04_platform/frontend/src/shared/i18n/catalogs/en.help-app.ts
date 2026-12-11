@@ -190,6 +190,14 @@ export const enHelpApp = {
   'help.business-clearing-desk.step4': 'Every hand-off rings the other side under the bell: you are told when you are appointed or your appointment ends, when a paper is handed over, when your fee is agreed, and when parcels are on their way into a country you clear. The importer or exporter is told when you list papers, send one back, quote your fee or record a release.',
   'help.business-clearing-desk.note1': 'What customs does — a hold, an inspection, a queue — is shown apart, as customs’ own doing. It is never counted against you.',
   'help.business-clearing-desk.note2': '“Since” is how long a file has waited at its present step, so the oldest is seen first. It is not a score, and SeeBuyGet ranks no agent on speed.',
+  'help.business-clearing-authorisation.title': 'Authorise your clearing agent',
+  'help.business-clearing-authorisation.summary': 'A clearing agent acts for your company only on its written authorisation. You sign it once, when you first appoint the agent, and it covers every file in that country until its last day.',
+  'help.business-clearing-authorisation.step1': 'Choose a clearing agent on an import or an export. Where no authorisation covers that agent in that country yet, you are asked to sign one before it is appointed.',
+  'help.business-clearing-authorisation.step2': 'Choose direct representation (the agent acts in your company’s name) or indirect representation (in its own name, for your company). Sign as one of those your company record says may sign; where the record names nobody, as the owner, say that you may sign for the company. Leave the last day empty for a year, or choose one within three years.',
+  'help.business-clearing-authorisation.step3': 'The agent is told at once and accepts it on its Clearing desk. Every file after that, in the same country, runs under the same authorisation without signing again.',
+  'help.business-clearing-authorisation.step4': 'Under Business details › Authorisations both companies read every authorisation: its terms, who signed, its fingerprint and where it stands. Either of you ends it there, at once: no new file can be appointed under it, and files already under way carry on.',
+  'help.business-clearing-authorisation.note1': 'Where your company record says two people sign together, sign under Business details › Authorisations first: the second signs there too, and then you appoint.',
+  'help.business-clearing-authorisation.note2': 'SeeBuyGet carries the authorisation between the two companies and is party to nothing in it. Anybody holding a copy can check it by its fingerprint.',
   // notices-bell — 2026-11-02: every phone app's bell (the owner: "we must reduce the tapping, so that's why it should open").
   // business-loads
   'help.business-loads.title': 'Post a load for carriers',

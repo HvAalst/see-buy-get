@@ -1,4 +1,5 @@
 import { Test } from '@nestjs/testing';
+import { ClearingMandateService } from '../src/modules/pudo/clearing-mandate.service';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
@@ -245,7 +246,7 @@ describe('a customer’s business, over the wire', () => {
     await http().get(`/v1/sbg/dispatch/freight/${posted.body.freightId}/quote`).set(bearer(agent)).expect(404);
     await http().post(`/v1/sbg/dispatch/freight/${posted.body.freightId}/quote`).set(bearer(agent)).send({ amount: 1 }).expect(404);
     const imp = await http().post('/v1/sbg/imports').set(bearer(biz)).send({ goodsDescription: 'Roaster', originCountry: 'NL', destCountry: 'ET', destPort: 'Modjo dry port' }).expect(201);
-    await http().post(`/v1/sbg/imports/${imp.body.importId}/appoint`).set(bearer(biz)).send({ agentEntityId: agentMade.body.business.entityId }).expect(201);
+    await http().post(`/v1/sbg/imports/${imp.body.importId}/appoint`).set(bearer(biz)).send({ agentEntityId: agentMade.body.business.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
     const quoted = await http().post(`/v1/sbg/imports/${imp.body.importId}/fee`).set(bearer(agent)).send({ amount: 4500, reference: 'PF-114' }).expect(201);
     expect(quoted.body.fee).toMatchObject({ amount: 4500, currency: 'ETB', reference: 'PF-114', status: 'open' });
     const quoteId = quoted.body.fee.quoteId;
@@ -265,18 +266,44 @@ describe('a customer’s business, over the wire', () => {
     const otherToken = other.token.access_token;
     expect((await http().get('/v1/sbg/business/me').set(bearer(otherToken)).expect(200)).body.appointedOn).toBeUndefined();
     const imp2 = await http().post('/v1/sbg/imports').set(bearer(biz)).send({ goodsDescription: 'Grinder', originCountry: 'NL', destCountry: 'ET', destPort: 'Modjo dry port' }).expect(201);
-    await http().post(`/v1/sbg/imports/${imp2.body.importId}/appoint`).set(bearer(biz)).send({ agentEntityId: other.business.entityId }).expect(201);
+    await http().post(`/v1/sbg/imports/${imp2.body.importId}/appoint`).set(bearer(biz)).send({ agentEntityId: other.business.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
     expect((await http().get('/v1/sbg/business/me').set(bearer(otherToken)).expect(200)).body.appointedOn).toEqual(['imports']);
 
     // 2026-12-11 — part 1: its Clearing desk holds that import, waiting on it for its paper list; staff read the same, read only,
     // and a business cannot read another's through the staff door.
     const desk = (await http().get('/v1/sbg/business/me/clearing/desk').set(bearer(otherToken)).expect(200)).body;
-    expect(desk.rows).toEqual([expect.objectContaining({ kind: 'import', id: imp2.body.importId, waiting: 'you', step: 'publish_list' })]);
-    expect(desk.yours).toBe(1);
-    expect((await http().get(`/v1/sbg/clearing/desk/${other.business.entityId}`).set(bearer(setupKey)).expect(200)).body.rows).toHaveLength(1);
+    expect(desk.rows).toEqual([
+      expect.objectContaining({ kind: 'mandate', waiting: 'you', step: 'accept_mandate' }),
+      expect.objectContaining({ kind: 'import', id: imp2.body.importId, waiting: 'you', step: 'publish_list' }),
+    ]);
+    expect(desk.yours).toBe(2);
+    expect((await http().get(`/v1/sbg/clearing/desk/${other.business.entityId}`).set(bearer(setupKey)).expect(200)).body.rows).toHaveLength(2);
     const stranger = await http().get(`/v1/sbg/clearing/desk/${other.business.entityId}`).set(bearer(agent));
     expect([403, 404]).toContain(stranger.status);
     expect(entityId).toBeTruthy();
+
+    // 2026-12-11 — part 2: the appointment ran under the authorisation the importer's owner signed with it, on its own declaration
+    // (its record names nobody who signs). The agent accepts it; either side ends it; a copy is checked by its fingerprint.
+    const detail2 = (await http().get(`/v1/sbg/imports/${imp2.body.importId}`).set(bearer(biz)).expect(200)).body;
+    expect(detail2.mandate).toMatchObject({ representation: 'direct', signingRule: 'declared', countries: ['ET'], state: 'awaiting_agent', you: 'trader' });
+    const mandateId = detail2.mandate.mandateId;
+    expect((await http().get('/v1/sbg/business/me/mandates').set(bearer(otherToken)).expect(200)).body.items).toEqual([expect.objectContaining({ mandateId, you: 'agent' })]);
+    await http().post(`/v1/sbg/business/me/mandates/${mandateId}/accept`).set(bearer(biz)).expect(403);
+    await http().post(`/v1/sbg/business/me/mandates/${mandateId}/accept`).set(bearer(agent)).expect(404);
+    const accepted = (await http().post(`/v1/sbg/business/me/mandates/${mandateId}/accept`).set(bearer(otherToken)).expect(201)).body;
+    expect(accepted).toMatchObject({ state: 'in_force', acceptedBy: expect.stringContaining('Abebe Broker') });
+    expect((await http().get('/v1/sbg/business/me/clearing/desk').set(bearer(otherToken)).expect(200)).body.yours).toBe(1);
+    const check = (await http().get(`/v1/sbg/mandate-check/${accepted.fingerprint}`).expect(200)).body;
+    expect(check).toMatchObject({ found: true, traderName: expect.any(String), agentName: `Hawassa Brokers ${tag}`, state: 'in_force' });
+    expect(JSON.stringify(check)).not.toContain('Tigist');
+    expect((await http().get(`/v1/sbg/clearing/mandates/${other.business.entityId}`).set(bearer(setupKey)).expect(200)).body.items).toHaveLength(1);
+    // A new file needs no second signature while it covers the agent in that country.
+    const imp3 = await http().post('/v1/sbg/imports').set(bearer(biz)).send({ goodsDescription: 'Scale', originCountry: 'NL', destCountry: 'ET', destPort: 'Modjo dry port' }).expect(201);
+    await http().post(`/v1/sbg/business/me/mandates/${mandateId}/end`).set(bearer(biz)).send({ reason: 'We clear ourselves from now on' }).expect(201);
+    const refusedAppoint = await http().post(`/v1/sbg/imports/${imp3.body.importId}/appoint`).set(bearer(biz)).send({ agentEntityId: other.business.entityId }).expect(400);
+    expect(refusedAppoint.body).toMatchObject({ code: 'FIELD_REQUIRED', params: { field: 'authorise' } });
+    // The import under way keeps its agent.
+    expect((await http().get(`/v1/sbg/imports/${imp2.body.importId}`).set(bearer(biz)).expect(200)).body).toMatchObject({ agentEntityId: other.business.entityId, mandate: { state: 'ended' } });
   });
 
   // 2026-12-08 — THE STAFF-NAMES SWEEP, family D, group 2: staff stand in for either party to an import, and for a carrier's
@@ -311,6 +338,8 @@ describe('a customer’s business, over the wire', () => {
     // Written here as it was then, through the service, with the staff's hand. (The parties acting themselves: the test above.)
     const imports = app.get(ImportService);
     const staffHand = { name: STAFF, byStaff: true as const };
+    // 2026-12-11 — an appointment now runs under the importer's signed authorisation (the clearing-agent plan, part 2): its owner signs it first.
+    app.get(ClearingMandateService).create(importerId, agentId, { representation: 'direct', declare: true }, { name: 'Importer owner', owner: true }, Date.now(), { kind: 'import', id: imp.importId, code: imp.code, country: imp.destCountry });
     const appointed = imports.appoint(imp.importId, agentId, importerId, staffHand);
     expect(appointed.grants[0]).toMatchObject({ grantedBy: STAFF, grantedByStaff: true });
     imports.publishRequired(imp.importId, agentId, [{ label: 'Packing list' }], staffHand);

@@ -1,4 +1,5 @@
 import type { Result, SbgClient } from '../../lib/sbg';
+import type { Authorise } from './clearing';
 import { readerLocale, type MessageKey, type Translate } from '../../shared/i18n';
 import type { QuoteView } from '../../shared/quote';
 import type { RailNoteCheck, RailNoteInput, RailNoteView, RailwayRow } from '../tower/screens/RailNotePanel';
@@ -355,7 +356,7 @@ export interface ExportsApi {
   freeDays(exportId: string, kind: 'detention' | 'demurrage', days: number): Promise<Result<ExportDetail>>;
   emptyOut(exportId: string, at: string): Promise<Result<ExportDetail>>;
   loaded(exportId: string, at: string): Promise<Result<ExportDetail>>;
-  appointAgent(exportId: string, agentEntityId: string): Promise<Result<ExportDetail>>;
+  appointAgent(exportId: string, agentEntityId: string, authorise?: Authorise): Promise<Result<ExportDetail>>;
   endAgent(exportId: string, reason?: string): Promise<Result<ExportDetail>>;
   acceptPaper(exportId: string, key: ExportPaperKey): Promise<Result<ExportDetail>>;
   refusePaper(exportId: string, key: ExportPaperKey, reason: string): Promise<Result<ExportDetail>>;
@@ -407,7 +408,7 @@ export function exportsApi(sbg: SbgClient): ExportsApi {
     freeDays: (exportId, kind, days) => post(`/v1/sbg/exports/${id(exportId)}/free-days`, { kind, days }),
     emptyOut: (exportId, at) => post(`/v1/sbg/exports/${id(exportId)}/empty-out`, { at }),
     loaded: (exportId, at) => post(`/v1/sbg/exports/${id(exportId)}/loaded`, { at }),
-    appointAgent: (exportId, agentEntityId) => post(`/v1/sbg/exports/${id(exportId)}/agent`, { agentEntityId }),
+    appointAgent: (exportId, agentEntityId, authorise) => post(`/v1/sbg/exports/${id(exportId)}/agent`, { agentEntityId, ...(authorise ? { authorise } : {}) }),
     endAgent: (exportId, reason) => post(`/v1/sbg/exports/${id(exportId)}/agent/end`, reason ? { reason } : {}),
     acceptPaper: (exportId, key) => post(`/v1/sbg/exports/${id(exportId)}/papers/${key}/accept`),
     refusePaper: (exportId, key, reason) => post(`/v1/sbg/exports/${id(exportId)}/papers/${key}/refuse`, { reason }),

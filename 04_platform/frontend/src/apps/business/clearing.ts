@@ -11,6 +11,11 @@ export type ClearingRow = ClearingView['rows'][number];
 export type DeskView = components['schemas']['DeskView'];
 export type DeskRow = DeskView['rows'][number];
 
+/** 2026-12-11 — the authorisation a trader gives its clearing agent (the clearing-agent plan, part 2). */
+export type MandateView = components['schemas']['MandateView'];
+export type MandateAsk = components['schemas']['MandateAsk'];
+export type Authorise = components['schemas']['AuthoriseDto'];
+
 type Result<T> = { data?: T; error?: SbgError | null };
 
 export interface ClearingApi {
@@ -19,6 +24,12 @@ export interface ClearingApi {
   accept(country: string): Promise<Result<ClearingView>>;
   customs(parcelId: string, body: { outcome: 'released' | 'held'; amount?: number; reference?: string }): Promise<Result<ClearingRow>>;
   paid(parcelId: string): Promise<Result<ClearingRow>>;
+  mandates(): Promise<Result<{ items: MandateView[] }>>;
+  mandateAsk(agentEntityId: string, country?: string): Promise<Result<MandateAsk>>;
+  newMandate(body: Authorise & { agentEntityId: string }): Promise<Result<MandateView>>;
+  cosignMandate(mandateId: string, signAs: string): Promise<Result<MandateView>>;
+  acceptMandate(mandateId: string): Promise<Result<MandateView>>;
+  endMandate(mandateId: string, reason?: string): Promise<Result<MandateView>>;
 }
 
 export function clearingApi(sbg: SbgClient): ClearingApi {
@@ -30,6 +41,12 @@ export function clearingApi(sbg: SbgClient): ClearingApi {
     accept: (country) => call((c) => c.POST(`/v1/sbg/business/me/clearing/${id(country)}/accept` as never, {} as never) as never),
     customs: (parcelId, body) => call((c) => c.POST(`/v1/sbg/business/me/clearing/parcels/${id(parcelId)}/customs` as never, { body } as never) as never),
     paid: (parcelId) => call((c) => c.POST(`/v1/sbg/business/me/clearing/parcels/${id(parcelId)}/paid` as never, {} as never) as never),
+    mandates: () => call((c) => c.GET('/v1/sbg/business/me/mandates' as never, {} as never) as never),
+    mandateAsk: (agentEntityId, country) => call((c) => c.GET('/v1/sbg/business/me/mandates/ask' as never, { params: { query: { agentEntityId, ...(country ? { country } : {}) } } } as never) as never),
+    newMandate: (body) => call((c) => c.POST('/v1/sbg/business/me/mandates' as never, { body } as never) as never),
+    cosignMandate: (mandateId, signAs) => call((c) => c.POST(`/v1/sbg/business/me/mandates/${id(mandateId)}/sign` as never, { body: { signAs } } as never) as never),
+    acceptMandate: (mandateId) => call((c) => c.POST(`/v1/sbg/business/me/mandates/${id(mandateId)}/accept` as never, {} as never) as never),
+    endMandate: (mandateId, reason) => call((c) => c.POST(`/v1/sbg/business/me/mandates/${id(mandateId)}/end` as never, { body: reason ? { reason } : {} } as never) as never),
   };
 }
 
@@ -41,4 +58,29 @@ export function deskGroups(rows: DeskRow[]): Array<{ waiting: DeskRow['waiting']
 /** The rows by what is to be done with them. */
 export function clearingGroups(rows: ClearingRow[]): { coming: ClearingRow[]; customs: ClearingRow[]; held: ClearingRow[]; givenUp: ClearingRow[] } {
   return { coming: rows.filter((r) => r.step === 'coming'), customs: rows.filter((r) => r.step === 'customs'), held: rows.filter((r) => r.step === 'held'), givenUp: rows.filter((r) => r.step === 'given_up') };
+}
+
+/**
+ * What the appointment sends: the terms chosen, with only the one way of signing the record allows — a named signer, or the owner's
+ * declaration where it names nobody. Undefined where an authorisation already covers it.
+ */
+export function authoriseBody(ask: MandateAsk, form: { representation: Authorise['representation'] | ''; signAs: string; declare: boolean; validUntil: string }): Authorise | undefined {
+  if (ask.covering || !form.representation) return undefined;
+  return {
+    representation: form.representation,
+    ...(form.validUntil ? { validUntil: form.validUntil } : {}),
+    ...(ask.signers.length ? { signAs: form.signAs } : { declare: form.declare }),
+  };
+}
+
+/** Whether the form can be sent: a representation, and the signer the record asks for or the declaration where it names nobody. */
+export function authoriseReady(ask: MandateAsk, form: { representation: string; signAs: string; declare: boolean }, inline = true): boolean {
+  if (ask.covering) return true;
+  if (!ask.maySign || !form.representation) return false;
+  return ask.signers.length ? signersFor(ask, inline).some((s) => s.name === form.signAs) : form.declare;
+}
+
+/** Who may sign here: with an appointment, only those who sign alone, since it cannot wait for a second person. */
+export function signersFor(ask: MandateAsk, inline: boolean): MandateAsk['signers'] {
+  return inline ? ask.signers.filter((s) => s.signing === 'alone') : ask.signers;
 }

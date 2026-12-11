@@ -81,7 +81,7 @@ describe('live animals by air, and a landing that may wait — over the wire', (
     const theirs = await agent.site('delivery', 'Agent’s yard', { lat: -1.3, lng: 36.8 });
     const made = (await http().post('/v1/sbg/imports').set(bearer(imp.token)).send({ goodsDescription: 'Dairy heifers, 20 head', originCountry: 'NL', destCountry: 'KE', destPort: 'JKIA', mode: 'air' }).expect(201)).body;
     const path = `/v1/sbg/imports/${made.importId}`;
-    await http().post(`${path}/appoint`).set(bearer(imp.token)).send({ agentEntityId: agent.entityId }).expect(201);
+    await http().post(`${path}/appoint`).set(bearer(imp.token)).send({ agentEntityId: agent.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
     const lands = day(Date.now() + 5 * 24 * H);
     const air = (body: object, token = imp.token) => http().post(`${path}/air`).set(bearer(token)).send(body);
 
@@ -179,7 +179,7 @@ describe('live animals by air, and a landing that may wait — over the wire', (
     const agent = await aBusiness(['clearing_agent'], 'Mombasa Clearing');
     const made = (await http().post('/v1/sbg/imports').set(bearer(imp.token)).send({ goodsDescription: 'Mobile phones, 12 cartons', originCountry: 'NL', destCountry: 'KE', destPort: 'JKIA', mode: 'air' }).expect(201)).body;
     const path = `/v1/sbg/imports/${made.importId}`;
-    await http().post(`${path}/appoint`).set(bearer(imp.token)).send({ agentEntityId: agent.entityId }).expect(201);
+    await http().post(`${path}/appoint`).set(bearer(imp.token)).send({ agentEntityId: agent.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
     // The next Saturday, at least a day off.
     let sat = Date.now() + 24 * H;
     while (new Date(sat).getUTCDay() !== 6) sat += 24 * H;

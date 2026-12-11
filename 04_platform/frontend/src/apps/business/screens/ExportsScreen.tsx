@@ -28,6 +28,7 @@ import { FblPanel, FiataDirectoryHint, fileAsDataUrl } from '../../tower/screens
 import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
 import { uploadHint } from '../../../shared/upload';
 import { PaperPicker, type PaperReady } from './PaperPicker';
+import { AuthoriseStep } from './MandateParts';
 
 /** The country atlas for the pickers, read as the business's sign-up reads it (2026-11-02). */
 const atlasApi = { countryCatalogue: () => publicRequest(businessConfig(), '/v1/sbg/country-catalogue') };
@@ -400,6 +401,8 @@ export function ExportPanel({ exportId, business, client, works, onChanged, init
   const [emptyAt, setEmptyAt] = useState('');
   const [loadedAt, setLoadedAt] = useState('');
   const [picking, setPicking] = useState(false);
+  // 2026-12-11 — the agent chosen, waiting for the authorisation it is appointed under (the clearing-agent plan, part 2).
+  const [chosen, setChosen] = useState<{ id: string; name: string } | null>(null);
   const [endReason, setEndReason] = useState('');
   const [refusing, setRefusing] = useState<Record<string, string | undefined>>({});
   const [entry, setEntry] = useState('');
@@ -909,9 +912,24 @@ export function ExportPanel({ exportId, business, client, works, onChanged, init
               ]}
               onPick={(row) => {
                 setPicking(false);
-                void act(() => client.exports.appointAgent(c.exportId, row.id), t('business.exports.agent.appointedNote', { name: row.name }));
+                setChosen({ id: row.id, name: row.name });
               }}
             />
+            {chosen ? (
+              <AuthoriseStep
+                clearing={client.clearing}
+                agent={chosen}
+                country={c.originCountry}
+                inline
+                busy={busy}
+                onCancel={() => setChosen(null)}
+                onSign={(authorise) => {
+                  const agent = chosen;
+                  setChosen(null);
+                  void act(() => client.exports.appointAgent(c.exportId, agent.id, authorise), t('business.exports.agent.appointedNote', { name: agent.name }));
+                }}
+              />
+            ) : null}
           </>
         ) : null}
         {d.you === 'exporter' && c.formerAgents?.length ? <p class="chint">{t('business.exports.agent.former', { n: c.formerAgents.length })}</p> : null}

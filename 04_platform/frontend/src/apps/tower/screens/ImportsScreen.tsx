@@ -71,6 +71,8 @@ import type { Translate } from '../../../shared/i18n';
 import { JourneyStrip, ModeFilter, modesPresent, type JourneyLeg, type LegMode } from './JourneyStrip';
 import { FblPanel, FiataDirectoryHint, fileAsDataUrl } from './FblPanel';
 import { saidError, type SbgError } from '../../../lib/sbg';
+import { AuthoriseStep } from '../../business/screens/MandateParts';
+import type { ClearingApi } from '../../business/clearing';
 
 /**
  * CL2a — A CONTAINER, ITS PAPERS, AND THE AGENT APPOINTED TO CLEAR IT.
@@ -137,6 +139,10 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
   const [known, setKnown] = useState<KnownPaper[]>([]);
   const [form, setForm] = useState<RegisterImportForm>({ ...EMPTY_IMPORT_FORM });
   const [picking, setPicking] = useState(false);
+  // 2026-12-11 — the agent chosen, waiting for the authorisation it is appointed under (the clearing-agent plan, part 2). Only a
+  // business signs one: in the console, staff are refused the appointment itself.
+  const [chosen, setChosen] = useState<{ id: string; name: string } | null>(null);
+  const clearing = (client as unknown as { clearing?: ClearingApi } | null)?.clearing;
   const [reason, setReason] = useState('');
   const [lines, setLines] = useState<Array<{ label: string; copies: string; note: string }>>([{ label: '', copies: '', note: '' }]);
   const [pick, setPick] = useState<Record<string, string>>({});
@@ -2243,9 +2249,25 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
                       ]}
                       onPick={(row) => {
                         setPicking(false);
+                        if (clearing) return setChosen({ id: row.id, name: row.name });
                         void run('appoint', () => client!.api.appointClearingAgent(detail.importId, { agentEntityId: row.id, ...(who ? { by: who } : {}) }), t('tower.imports.appointed', { name: row.name }));
                       }}
                     />
+                    {clearing && chosen ? (
+                      <AuthoriseStep
+                        clearing={clearing}
+                        agent={chosen}
+                        country={detail.destCountry}
+                        inline
+                        busy={busy !== null}
+                        onCancel={() => setChosen(null)}
+                        onSign={(authorise) => {
+                          const agent = chosen;
+                          setChosen(null);
+                          void run('appoint', () => client!.api.appointClearingAgent(detail.importId, { agentEntityId: agent.id, ...(who ? { by: who } : {}), ...(authorise ? { authorise } : {}) }), t('tower.imports.appointed', { name: agent.name }));
+                        }}
+                      />
+                    ) : null}
                   </>
                 )}
               </ConsoleFold>

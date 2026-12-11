@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Header, Param, Post, Query, Res, StreamableFile, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, Optional, Param, Post, Query, Res, StreamableFile, UseGuards } from '@nestjs/common';
+import { ClearingMandateService } from './clearing-mandate.service';
 import type { Response } from 'express';
 import { ApiQuery, ApiTags } from '@nestjs/swagger';
 import { actingTenant, auditActor } from '../../foundation/auth/acting';
@@ -51,6 +52,8 @@ export class ExportController {
   constructor(
     private readonly exports: ExportService,
     private readonly entities: EntityService,
+    // 2026-12-11 — who signs the authorisation an appointment runs under (the clearing-agent plan, part 2).
+    @Optional() private readonly mandates?: ClearingMandateService,
   ) {}
 
   @Roles('business', 'entity_admin')
@@ -318,7 +321,9 @@ export class ExportController {
   @Roles('business', 'entity_admin')
   @Post(':exportId/agent')
   appointAgent(@Param('exportId') exportId: string, @Body() dto: ExportAppointAgentDto, @Actor() actor: IntrospectionResult): ExportDetail {
-    return this.exports.appointAgent(exportId, this.ownCompany(actor), dto.agentEntityId, auditActor(actor));
+    const own = this.ownCompany(actor);
+    const authorise = dto.authorise ? { terms: dto.authorise, signer: this.mandates?.signerOf(actor) } : undefined;
+    return this.exports.appointAgent(exportId, own, dto.agentEntityId, auditActor(actor), Date.now(), authorise);
   }
 
   /** End the appointment: at once, and the agent is told. */

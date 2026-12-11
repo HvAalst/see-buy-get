@@ -136,7 +136,7 @@ describe('where road meets rail, over the wire', () => {
     const icd = await imp.site('clearance', 'Nairobi Inland Container Depot', { lat: -1.32, lng: 36.9 });
     const made = (await http().post('/v1/sbg/imports').set(bearer(imp.token)).send({ goodsDescription: 'Spare parts', originCountry: 'CN', destCountry: 'KE', destPort: 'Nairobi', containerType: '22G1', containerNo: 'MSCU1234566' }).expect(201)).body;
     const path = `/v1/sbg/imports/${made.importId}`;
-    await http().post(`${path}/appoint`).set(bearer(imp.token)).send({ agentEntityId: agent.entityId }).expect(201);
+    await http().post(`${path}/appoint`).set(bearer(imp.token)).send({ agentEntityId: agent.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
 
     expect((await http().post(`${path}/by-rail`).set(bearer(operator)).send({ terminalSiteId: icd })).status).toBe(403);
     expect((await http().post(`${path}/by-rail/arrived`).set(bearer(imp.token)).send({ at: new Date().toISOString() })).body.detail).toMatch(/does not come inland by rail/);

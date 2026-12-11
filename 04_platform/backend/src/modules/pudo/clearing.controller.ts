@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Optional, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Optional, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
@@ -11,7 +11,10 @@ import { BusinessService, type ActingMember } from './business.service';
 import { ParcelService } from './parcel.service';
 import { ImportService } from './import.service';
 import { ExportService } from './export.service';
-import { DeskView, countryDeskRow, deskOf, exportDeskRow, importDeskRow, parcelDeskRow } from './clearing-desk';
+import { DeskView, countryDeskRow, deskOf, exportDeskRow, importDeskRow, mandateDeskRow, parcelDeskRow } from './clearing-desk';
+import { ClearingMandateService } from './clearing-mandate.service';
+import { CosignMandateDto, EndMandateDto, MandateAsk, MandateCheck, MandateList, MandateView, NewMandateDto } from './clearing-mandate.types';
+import { Public } from '../../foundation/auth/public.decorator';
 import { RoutingService } from './routing.service';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
@@ -51,6 +54,8 @@ export class ClearingController {
     // 2026-12-11 — the Clearing desk reads the imports and exports it clears (the clearing-agent plan, part 1).
     @Optional() private readonly imports?: ImportService,
     @Optional() private readonly exports?: ExportService,
+    // 2026-12-11 — the authorisations between traders and their clearing agents (the clearing-agent plan, part 2).
+    @Optional() private readonly mandates?: ClearingMandateService,
   ) {}
 
   @Roles('business')
@@ -105,6 +110,80 @@ export class ClearingController {
     return abroadRow(this.parcels.confirmDutyPaid(p.parcelId, { country: p.border!.to, name: byName(acting) }));
   }
 
+  /* ------------------------------------------- the authorisation (part 2) -- */
+
+  /** Every authorisation the company gave, as a trader, or holds, as an agent: the newest first. */
+  @Roles('business')
+  @Get('business/me/mandates')
+  mandateList(@Actor() actor: IntrospectionResult): MandateList {
+    return { items: this.mandateService().listFor(this.own(actor).entity.entityId) };
+  }
+
+  /** Before an appointment: an authorisation already covering this agent in this country, or who may sign a new one. */
+  @Roles('business')
+  @Get('business/me/mandates/ask')
+  mandateAsk(@Actor() actor: IntrospectionResult, @Query('agentEntityId') agentEntityId: string, @Query('country') country?: string): MandateAsk {
+    const acting = this.own(actor);
+    return this.mandateService().ask(acting.entity.entityId, String(agentEntityId ?? ''), country, this.mandateService().signerOf(actor));
+  }
+
+  /** The trader signs one on its own, before any file: an owner, as the company record says. */
+  @Roles('business')
+  @Post('business/me/mandates')
+  mandateNew(@Body() dto: NewMandateDto, @Actor() actor: IntrospectionResult): MandateView {
+    const acting = this.own(actor);
+    const m = this.mandateService().create(acting.entity.entityId, dto.agentEntityId, dto, this.mandateService().signerOf(actor));
+    return this.mandateService().view(m, acting.entity.entityId);
+  }
+
+  /** The second of two who sign jointly. */
+  @Roles('business')
+  @Post('business/me/mandates/:mandateId/sign')
+  mandateSign(@Param('mandateId') mandateId: string, @Body() dto: CosignMandateDto, @Actor() actor: IntrospectionResult): MandateView {
+    const acting = this.own(actor);
+    const m = this.mandateService().requireParty(mandateId, acting.entity.entityId);
+    return this.mandateService().view(this.mandateService().cosign(m.mandateId, acting.entity.entityId, dto.signAs, this.mandateService().signerOf(actor)), acting.entity.entityId);
+  }
+
+  /** The agent accepts it: one of its people who may act. */
+  @Roles('business')
+  @Post('business/me/mandates/:mandateId/accept')
+  mandateAccept(@Param('mandateId') mandateId: string, @Actor() actor: IntrospectionResult): MandateView {
+    const acting = this.own(actor);
+    if (!this.businesses.mayAct(acting)) throw refused('FORBIDDEN', said('refuse.clearingDoor.aViewerReadsThisOne'));
+    const m = this.mandateService().requireParty(mandateId, acting.entity.entityId);
+    return this.mandateService().view(this.mandateService().accept(m.mandateId, acting.entity.entityId, byName(acting)), acting.entity.entityId);
+  }
+
+  /** Either company ends it, at once: new files are refused under it, those under way carry on. */
+  @Roles('business')
+  @Post('business/me/mandates/:mandateId/end')
+  mandateEnd(@Param('mandateId') mandateId: string, @Body() dto: EndMandateDto, @Actor() actor: IntrospectionResult): MandateView {
+    const acting = this.own(actor);
+    if (!this.businesses.mayAct(acting)) throw refused('FORBIDDEN', said('refuse.clearingDoor.aViewerReadsThisOne'));
+    const m = this.mandateService().requireParty(mandateId, acting.entity.entityId);
+    return this.mandateService().view(this.mandateService().end(m.mandateId, acting.entity.entityId, byName(acting), dto.reason), acting.entity.entityId);
+  }
+
+  /** A company's authorisations, as staff read them: read only, for the company's own country (staff-country-sources). */
+  @Roles('operator')
+  @Get('clearing/mandates/:entityId')
+  staffMandates(@Param('entityId') entityId: string): MandateList {
+    return { items: this.mandateService().listFor(this.entities.get(entityId).entityId) };
+  }
+
+  /** Anybody holding a copy checks it by its fingerprint: the two companies and the terms, never who signed. */
+  @Public()
+  @Get('mandate-check/:fingerprint')
+  mandateCheck(@Param('fingerprint') fingerprint: string): MandateCheck {
+    return this.mandateService().check(fingerprint);
+  }
+
+  private mandateService(): ClearingMandateService {
+    if (!this.mandates) throw refused('NOT_FOUND', said('refuse.mandate.noSuch'));
+    return this.mandates;
+  }
+
   private viewOf(entityId: string): ClearingView {
     const countries = this.borders.clearsFor(entityId);
     const accepted = countries.filter((c) => c.acceptedAt).map((c) => c.country);
@@ -120,6 +199,7 @@ export class ClearingController {
     return deskOf(
       [
         ...countries.filter((c) => !c.acceptedAt).map((c) => countryDeskRow(c, c.namedAt)),
+        ...(this.mandates?.awaitingAcceptance(entityId, now) ?? []).map((m) => mandateDeskRow(m, this.mandates!.nameOf(m.traderEntityId))),
         ...(this.imports?.clearedBy(entityId) ?? []).map((f) => importDeskRow(f.consignment, f.fee, f.importerName)),
         ...(this.exports?.clearedBy(entityId) ?? []).map((f) => exportDeskRow(f.consignment, f.fee, f.exporterName)),
         ...this.parcels.abroadInto(accepted).map((p) => parcelDeskRow(abroadRow(p), p.border?.arrived?.at ?? p.border?.handed?.at ?? '')),

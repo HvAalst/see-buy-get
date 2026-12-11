@@ -89,7 +89,7 @@ describe('an import by air, over the wire', () => {
     const store = await imp.site('delivery', 'Moi Avenue store', { lat: -1.283, lng: 36.823 });
     const made = (await http().post('/v1/sbg/imports').set(bearer(imp.token)).send({ goodsDescription: 'Mobile phones, 12 cartons', originCountry: 'NL', destCountry: 'KE', destPort: 'JKIA', mode: 'air' }).expect(201)).body;
     const path = `/v1/sbg/imports/${made.importId}`;
-    await http().post(`${path}/appoint`).set(bearer(imp.token)).send({ agentEntityId: agent.entityId }).expect(201);
+    await http().post(`${path}/appoint`).set(bearer(imp.token)).send({ agentEntityId: agent.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
 
     // The agencies Kenya lists, each with what it looks at: the importer or its agent chooses.
     const listed = (await http().get('/v1/sbg/imports/air/agencies?country=KE').set(bearer(imp.token)).expect(200)).body;
@@ -206,7 +206,7 @@ describe('an import by air, over the wire', () => {
     const shed = await imp.site('port', 'KQ Cargo Centre, JKIA', { lat: -1.33, lng: 36.92 });
     const made = (await http().post('/v1/sbg/imports').set(bearer(imp.token)).send({ goodsDescription: 'Apples, 60 cartons', originCountry: 'ZA', destCountry: 'KE', destPort: 'JKIA', mode: 'air' }).expect(201)).body;
     const path = `/v1/sbg/imports/${made.importId}`;
-    await http().post(`${path}/appoint`).set(bearer(imp.token)).send({ agentEntityId: agent.entityId }).expect(201);
+    await http().post(`${path}/appoint`).set(bearer(imp.token)).send({ agentEntityId: agent.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
     // Perishables give their range, and ride in it.
     app.get(ImportService).declareCargo(made.importId, imp.entityId, { natureCode: 'FOP' }, 'Wanjiku');
     const fresh = { ...phones('KQ Cargo Centre, JKIA'), awb: '706-12345675', agencies: ['kephis', 'port_health'] };

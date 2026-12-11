@@ -1,4 +1,5 @@
 import { STAFF_ROLES } from '../../foundation/auth/staff-roles';
+import { AuthoriseDto } from './clearing-mandate.types';
 import { UPLOAD_LIMITS } from '../../foundation/media/upload-limits';
 import { TruckFlightDto } from './air-terminal.types';
 import { ParcelInvoiceDto } from './parcel-invoice.types';
@@ -656,6 +657,8 @@ export class AppointAgentDto {
   @IsString() agentEntityId!: string;
   @IsOptional() @IsString() entityId?: string;
   @IsOptional() @IsString() by?: string;
+  /** 2026-12-11 — the authorisation, signed in the same act where none covers this agent and country yet (the clearing-agent plan, part 2). */
+  @ApiPropertyOptional({ type: AuthoriseDto }) @IsOptional() @ValidateNested() @Type(() => AuthoriseDto) authorise?: AuthoriseDto;
 }
 
 /** CL2a — end an appointment. A reason is optional; the revocation itself is not negotiable. */

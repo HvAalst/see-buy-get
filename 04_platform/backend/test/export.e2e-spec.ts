@@ -287,8 +287,12 @@ describe('an export to the port, over the wire', () => {
     const staff = await http().post(`${path}/agent`).set(bearer(operator)).send({ agentEntityId: agent.entityId });
     expect([staff.status, staff.body.detail]).toEqual([403, 'An export is the exporter’s to write, signed in as itself: staff read it, and write nothing in its name']);
     expect((await http().post(`${path}/agent`).set(bearer(x.token)).send({ agentEntityId: x.entityId })).status).toBe(400);
-    const appointed = (await http().post(`${path}/agent`).set(bearer(x.token)).send({ agentEntityId: agent.entityId }).expect(201)).body;
+    // 2026-12-11 — the clearing-agent plan, part 2: never without the exporter's signed authorisation, asked in the same act.
+    const unsigned = await http().post(`${path}/agent`).set(bearer(x.token)).send({ agentEntityId: agent.entityId }).expect(400);
+    expect(unsigned.body).toMatchObject({ code: 'FIELD_REQUIRED', params: { field: 'authorise' } });
+    const appointed = (await http().post(`${path}/agent`).set(bearer(x.token)).send({ agentEntityId: agent.entityId, authorise: { representation: 'direct', declare: true } }).expect(201)).body;
     expect(appointed.agent).toMatchObject({ entityId: agent.entityId, name: agent.name });
+    expect(appointed.mandate).toMatchObject({ representation: 'direct', signingRule: 'declared', state: 'awaiting_agent', you: 'trader' });
     // Never a silent swap: a second appointment waits until the first is ended.
     const twice = await http().post(`${path}/agent`).set(bearer(x.token)).send({ agentEntityId: (await anExporter(['clearing_agent'])).entityId });
     expect([twice.status, String(twice.body.detail)]).toEqual([400, expect.stringContaining(`${agent.name} is already appointed on ${made.code}`)]);
@@ -359,7 +363,7 @@ describe('an export to the port, over the wire', () => {
 
     // No agent, no fee: nobody quotes on an export it was not appointed on.
     expect((await http().post(`${path}/fee`).set(bearer(agent.token)).send({ amount: 18000 })).status).toBe(404);
-    await http().post(`${path}/agent`).set(bearer(x.token)).send({ agentEntityId: agent.entityId }).expect(201);
+    await http().post(`${path}/agent`).set(bearer(x.token)).send({ agentEntityId: agent.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
     expect((await http().get(path).set(bearer(x.token)).expect(200)).body.feeState).toBe('none');
     // The exporter quotes nothing to itself; the agent quotes, in the currency of where it is sent from unless it says.
     expect((await http().post(`${path}/fee`).set(bearer(x.token)).send({ amount: 18000 })).status).toBe(403);
@@ -397,7 +401,7 @@ describe('an export to the port, over the wire', () => {
     expect(ended.feeState).toBe('none');
     expect(ended.consignment.formerAgents[0]).toMatchObject({ entityId: agent.entityId, feeQuoteId: quoteId });
     const next = await anExporter(['clearing_agent'], 'Kilindini Clearing');
-    await http().post(`${path}/agent`).set(bearer(x.token)).send({ agentEntityId: next.entityId }).expect(201);
+    await http().post(`${path}/agent`).set(bearer(x.token)).send({ agentEntityId: next.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
     const fresh = (await http().post(`${path}/fee`).set(bearer(next.token)).send({ amount: 15000, currency: 'usd' }).expect(201)).body;
     expect(fresh.fee.quoteId).not.toBe(quoteId);
     expect(fresh).toMatchObject({ feeState: 'quoted', fee: { amount: 15000, currency: 'USD', issuer: { entityId: next.entityId } } });
@@ -464,7 +468,7 @@ describe('an export to the port, over the wire', () => {
     expect((await http().post(`${path}/papers/add`).set(bearer(x.token)).send({ key: 'phytosanitary_certificate' })).status).toBe(409);
 
     // Asked for by its agent, who knows the border: the exporter is told, and cannot take the agent's ask off the list.
-    await http().post(`${path}/agent`).set(bearer(x.token)).send({ agentEntityId: agent.entityId }).expect(201);
+    await http().post(`${path}/agent`).set(bearer(x.token)).send({ agentEntityId: agent.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
     const asked = (await http().post(`${path}/papers/add`).set(bearer(agent.token)).send({ key: 'other', title: 'Maximum residue level test report' }).expect(201)).body;
     expect(line(asked, 'other-1')).toMatchObject({ title: 'Maximum residue level test report', label: 'Maximum residue level test report', group: 'asked', addedByEntityId: agent.entityId });
     expect(bell(x.entityId)).toContain(`${made.code}: your clearing agent asks for “Maximum residue level test report”`);
@@ -512,7 +516,7 @@ describe('an export to the port, over the wire', () => {
     const read = async (token = x.token) => (await http().get(path).set(bearer(token)).expect(200)).body;
     const page = async (q = '', token = x.token) => (await http().get(`${path}/sli.html${q}`).set(bearer(token)).expect(200)).text;
     const sha = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex');
-    await http().post(`${path}/agent`).set(bearer(x.token)).send({ agentEntityId: agent.entityId }).expect(201);
+    await http().post(`${path}/agent`).set(bearer(x.token)).send({ agentEntityId: agent.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
 
     // Needed on every export, and never just a reference.
     expect((await read()).missing).toContain('Shipping instructions to the forwarder');
@@ -608,7 +612,7 @@ describe('an export to the port, over the wire', () => {
     const made = (await http().post('/v1/sbg/exports').set(bearer(x.token)).send({ goodsDescription: 'Fresh avocados', originCountry: 'KE', destCountry: 'NL', loadingPort: 'Mombasa', containerType: '45R1', booking: booking(Date.now() + 72 * H), loadingSiteId: x.loading, terminalSiteId: x.terminal }).expect(201)).body;
     const path = `/v1/sbg/exports/${made.exportId}`;
     const read = async (token = x.token) => (await http().get(path).set(bearer(token)).expect(200)).body;
-    await http().post(`${path}/agent`).set(bearer(x.token)).send({ agentEntityId: agent.entityId }).expect(201);
+    await http().post(`${path}/agent`).set(bearer(x.token)).send({ agentEntityId: agent.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
     await http().post(`${path}/container`).set(bearer(x.token)).send({ containerNo: 'MSCU1234566' }).expect(201);
     await http().post(`${path}/vgm`).set(bearer(x.token)).send({ method: 1, kg: 9800, signatory: 'Wanjiku Mwangi' }).expect(201);
 
@@ -704,7 +708,7 @@ describe('an export to the port, over the wire', () => {
     const made = await exportTo('NL');
     const path = `/v1/sbg/exports/${made.exportId}`;
     const read = async (token = x.token) => (await http().get(path).set(bearer(token)).expect(200)).body;
-    await http().post(`${path}/agent`).set(bearer(x.token)).send({ agentEntityId: agent.entityId }).expect(201);
+    await http().post(`${path}/agent`).set(bearer(x.token)).send({ agentEntityId: agent.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
 
     // One file for both: the packing list's own columns, and its prices and origins for the invoice.
     const sheet = [

@@ -6,6 +6,10 @@
 > 2026-12-10, "The clearing agent: from a name on a load to a professional role" (a Claude Doc; parts 0–8).
 > 2026-12-11: part 0 (finder, the standing grant narrowed to clearance papers, sections when appointed) and part 1 (one
 > Clearing desk, read off the files; a notice on every hand-off of an import, and to a parcel clearer) are built.
+> 2026-12-11: part 2 is built — an agent is appointed only under the trader's signed authorisation (`ClearingMandate`:
+> direct or indirect representation, countries, last valid day, signed by an owner as the company record entitles, or on
+> the owner's declaration where it names nobody); the agent accepts it on its desk; either side ends it, and files under
+> way keep the authorisation they were appointed under. Fingerprinted; checked at `mandate-check/:fingerprint`. Lawyer: L84.
 > Reasoned with the user 2026-09-16; the reasoning is agreed.
 > Scope: every path that touches a freight claim, a border, a clearing agent, or a price at the counter.
 > The defect of §3 (claim standing without the agreed term) was closed by CL1 on 2026-09-16.

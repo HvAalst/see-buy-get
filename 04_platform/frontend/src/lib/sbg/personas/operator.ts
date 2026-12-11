@@ -623,7 +623,7 @@ export function createOperatorApi(sbg: SbgClient) {
       sbg.request((c) => c.GET('/v1/sbg/imports/known-papers', { params: { query: { country, ...(port ? { port } : {}) } } as never })),
 
     /** Appoint a clearing agent — the act that grants them the papers. The importer's decision alone. */
-    appointClearingAgent: (importId: string, body: { agentEntityId: string; entityId?: string; by?: string }) =>
+    appointClearingAgent: (importId: string, body: { agentEntityId: string; entityId?: string; by?: string; authorise?: Record<string, unknown> }) =>
       sbg.request((c) => c.POST('/v1/sbg/imports/{importId}/appoint', { params: { path: { importId } }, body: body as never })),
 
     /** End it. Immediate, and visible to both sides — the grant is marked revoked, never deleted. */

@@ -1,4 +1,5 @@
 ﻿import { TerminalSlotChangeDto } from './air-terminal.types';
+import { ClearingMandateService } from './clearing-mandate.service';
 import { listPage } from './query';
 import { TelemetryService } from './telemetry.service';
 import { countryNear } from './geo-gazetteer';
@@ -518,6 +519,8 @@ export class SbgController {
     @Optional() private readonly finalSettlements?: ClosedFleetSettlementService,
     // 2026-12-11 — a firm that took itself off the directory is off the public agent finder too (the clearing-agent plan, part 0).
     @Optional() private readonly directory?: DirectoryService,
+    // 2026-12-11 — the authorisation an appointment runs under, and who signs it (the clearing-agent plan, part 2).
+    @Optional() private readonly mandates?: ClearingMandateService,
   ) {}
 
   /** The manifests, where this module holds them. A method, not a getter: the route audits walk every member. */
@@ -1848,7 +1851,9 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/appoint')
   appointClearingAgent(@Param('importId') importId: string, @Body() dto: AppointAgentDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.importFor(actor, this.imports.appoint(importId, dto.agentEntityId, this.companyActs(actor, dto.entityId), this.importHand(actor, dto.by)));
+    const acting = this.companyActs(actor, dto.entityId);
+    const authorise = dto.authorise ? { terms: dto.authorise, signer: this.mandates?.signerOf(actor) } : undefined;
+    return this.importFor(actor, this.imports.appoint(importId, dto.agentEntityId, acting, this.importHand(actor, dto.by), Date.now(), authorise));
   }
 
   /** End it. Immediate, and visible to both sides: the grants are marked revoked, never deleted. */

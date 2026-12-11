@@ -1,4 +1,6 @@
 import { slotOf, slotWords } from './air-terminal.types';
+import { ClearingMandateService, type MandateSigner, type MandateTerms } from './clearing-mandate.service';
+import type { MandateView } from './clearing-mandate.types';
 import { Injectable, Optional } from '@nestjs/common';
 import { catalogueEntry, isCatalogued, isKnownCurrency } from '../../foundation/countries/catalogue';
 import { QuoteService } from './quote.service';
@@ -131,6 +133,8 @@ export class ImportService {
     @Optional() private readonly contacts?: ContactCardService,
     // Told when our truck takes air cargo out of the shed (2026-11-01). Optional, as above.
     @Optional() private readonly events?: EventBus,
+    // 2026-12-11 — the authorisation an appointment runs under (the clearing-agent plan, part 2). Optional, as above.
+    @Optional() private readonly mandates?: ClearingMandateService,
   ) {
     // 2026-11-01 — collected from the airline's shed: what was counted and noted, and the importer told its airline's deadline.
     this.events?.subscribe<{ freightId: string }>(GlosEvent.Pudo.FreightPickedUp, (e) => this.airCollected(e.payload.freightId, Date.now()));
@@ -240,7 +244,7 @@ export class ImportService {
    * another in a single call, and the importer would never be shown the moment where the first agent
    * stopped being able to read their invoices.
    */
-  appoint(importId: string, agentEntityId: string, actorEntityId: string, hand: ImportHand, now = Date.now()): ImportDetail {
+  appoint(importId: string, agentEntityId: string, actorEntityId: string, hand: ImportHand, now = Date.now(), authorise?: { terms?: MandateTerms; signer?: MandateSigner }): ImportDetail {
     // 2026-12-08 — the name, with staff marked where an operator appointed for the importer (import-shown.ts).
     const by = handOf(hand).name;
     const consignment = this.requireImport(importId);
@@ -253,6 +257,9 @@ export class ImportService {
       const current = this.entities.find(consignment.agentEntityId)?.name ?? consignment.agentEntityId;
       throw refused('INVALID_STATE', said('refuse.import.isAlreadyAppointedOnRevoke', { current, code: consignment.code }));
     }
+    // 2026-12-11 — D2: an appointment runs under the importer's signed authorisation, signed here in the same act where none
+    // covers this agent and country yet. Refused before anything is written.
+    const mandate = this.mandates?.forAppointment(consignment.importerEntityId, agent.entityId, { kind: 'import', id: consignment.importId, code: consignment.code, country: consignment.destCountry }, authorise?.terms, authorise?.signer, now);
     const at = new Date(now).toISOString();
     for (const scope of ['company', 'consignment'] as const) {
       // ONE standing grant per agent, however many containers they clear. A second identical grant would
@@ -270,7 +277,7 @@ export class ImportService {
       };
       this.grants.set(grant.grantId, grant);
     }
-    Object.assign(consignment, { status: 'appointed', agentEntityId: agent.entityId, appointedAt: at, appointedBy: by });
+    Object.assign(consignment, { status: 'appointed', agentEntityId: agent.entityId, appointedAt: at, appointedBy: by, ...(mandate ? { mandateId: mandate.mandateId } : {}) });
     this.imports.set(consignment.importId, consignment);
     /*
      * Y1 — WHO OWES THE RETURN, and it is the user's own answer: the agent who booked the box.
@@ -563,6 +570,7 @@ export class ImportService {
       }),
       documents: visible,
       grants: this.grantsOn(consignment),
+      ...this.mandateOf(consignment.mandateId, readerEntityId),
       ...(this.feeOf(consignment) ? { fee: this.feeOf(consignment) } : {}),
       ...(side === 'importer' && consignment.formerFees?.length ? { formerFees: consignment.formerFees } : {}),
       ...(consignment.roadFreightId ? { roadFreightId: consignment.roadFreightId } : {}),
@@ -2357,6 +2365,12 @@ export class ImportService {
   /** The party that did not act: the agent when the importer did, and the other way round. */
   private otherSide(c: ImportConsignment, actorEntityId: string): string | undefined {
     return actorEntityId === c.importerEntityId ? c.agentEntityId : c.importerEntityId;
+  }
+
+  /** The authorisation an appointment runs under, for its detail: read as the reader's side of it. */
+  private mandateOf(mandateId: string | undefined, readerEntityId: string): { mandate?: MandateView } {
+    const m = mandateId ? this.mandates?.get(mandateId) : undefined;
+    return m ? { mandate: this.mandates!.view(m, readerEntityId) } : {};
   }
 
   private partyName(entityId: string): string {

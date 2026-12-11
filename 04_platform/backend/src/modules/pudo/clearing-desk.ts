@@ -15,7 +15,7 @@ import type { AbroadParcelRow } from './border-parcels.controller';
  * never added up into anybody's record.
  */
 
-export const DESK_KINDS = ['import', 'export', 'parcel', 'country'] as const;
+export const DESK_KINDS = ['import', 'export', 'parcel', 'country', 'mandate'] as const;
 export type DeskKind = (typeof DESK_KINDS)[number];
 
 /** Whose move it is. Customs' own doing is apart, as holds are (agent-record.ts): never counted against anybody. */
@@ -25,6 +25,7 @@ export type DeskWaiting = (typeof DESK_WAITING)[number];
 export const DESK_STEPS = [
   // the agent's move
   'accept_country',
+  'accept_mandate',
   'publish_list',
   'check_papers',
   'give_entry',
@@ -132,6 +133,11 @@ export function parcelDeskRow(row: AbroadParcelRow, since: string): DeskRow | nu
 /** A country staff named the agent for, not yet accepted: until it is, no parcel waits for it. */
 export function countryDeskRow(country: { country: string; name: string }, namedAt: string): DeskRow {
   return { kind: 'country', id: country.country, code: country.country, title: country.name, country: country.country, waiting: 'you', step: 'accept_country', since: namedAt };
+}
+
+/** 2026-12-11 — an authorisation a trader signed for this agent, not yet accepted: the agent's move (the clearing-agent plan, part 2). */
+export function mandateDeskRow(m: { mandateId: string; code: string; countries: string[]; signedAt?: string }, traderName: string): DeskRow {
+  return { kind: 'mandate', id: m.mandateId, code: m.code, title: traderName, party: traderName, country: m.countries[0] ?? '', waiting: 'you', step: 'accept_mandate', since: m.signedAt ?? '' };
 }
 
 const ORDER: Record<DeskWaiting, number> = { you: 0, customs: 1, them: 2, done: 3 };

@@ -9744,6 +9744,271 @@
         ]
       }
     },
+    "/v1/sbg/business/me/mandates": {
+      "get": {
+        "operationId": "Clearing.mandateList",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MandateList"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Clearing"
+        ]
+      },
+      "post": {
+        "operationId": "Clearing.mandateNew",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMandateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MandateView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The trader signs one on its own, before any file: an owner, as the company record says.",
+        "tags": [
+          "Clearing"
+        ]
+      }
+    },
+    "/v1/sbg/business/me/mandates/ask": {
+      "get": {
+        "operationId": "Clearing.mandateAsk",
+        "parameters": [
+          {
+            "name": "agentEntityId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MandateAsk"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Before an appointment: an authorisation already covering this agent in this country, or who may sign a new one.",
+        "tags": [
+          "Clearing"
+        ]
+      }
+    },
+    "/v1/sbg/business/me/mandates/{mandateId}/sign": {
+      "post": {
+        "operationId": "Clearing.mandateSign",
+        "parameters": [
+          {
+            "name": "mandateId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CosignMandateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MandateView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The second of two who sign jointly.",
+        "tags": [
+          "Clearing"
+        ]
+      }
+    },
+    "/v1/sbg/business/me/mandates/{mandateId}/accept": {
+      "post": {
+        "operationId": "Clearing.mandateAccept",
+        "parameters": [
+          {
+            "name": "mandateId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MandateView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The agent accepts it: one of its people who may act.",
+        "tags": [
+          "Clearing"
+        ]
+      }
+    },
+    "/v1/sbg/business/me/mandates/{mandateId}/end": {
+      "post": {
+        "operationId": "Clearing.mandateEnd",
+        "parameters": [
+          {
+            "name": "mandateId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndMandateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MandateView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Either company ends it, at once: new files are refused under it, those under way carry on.",
+        "tags": [
+          "Clearing"
+        ]
+      }
+    },
+    "/v1/sbg/clearing/mandates/{entityId}": {
+      "get": {
+        "operationId": "Clearing.staffMandates",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MandateList"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A company's authorisations, as staff read them: read only, for the company's own country (staff-country-sources).",
+        "tags": [
+          "Clearing"
+        ]
+      }
+    },
+    "/v1/sbg/mandate-check/{fingerprint}": {
+      "get": {
+        "operationId": "Clearing.mandateCheck",
+        "parameters": [
+          {
+            "name": "fingerprint",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MandateCheck"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Anybody holding a copy checks it by its fingerprint: the two companies and the terms, never who signed.",
+        "tags": [
+          "Clearing"
+        ]
+      }
+    },
     "/v1/sbg/trailers": {
       "get": {
         "operationId": "Trailer.list",
@@ -57609,6 +57874,10 @@
           },
           "appointedBy": {
             "type": "string"
+          },
+          "mandateId": {
+            "type": "string",
+            "description": "2026-12-11 — the authorisation it was appointed under (the clearing-agent plan, part 2)."
           }
         },
         "required": [
@@ -57628,6 +57897,10 @@
           },
           "appointedBy": {
             "type": "string"
+          },
+          "mandateId": {
+            "type": "string",
+            "description": "2026-12-11 — the authorisation it was appointed under (the clearing-agent plan, part 2)."
           },
           "endedAt": {
             "type": "string"
@@ -59640,6 +59913,147 @@
           "air"
         ]
       },
+      "MandateSignatureView": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "as": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "at"
+        ]
+      },
+      "MandateView": {
+        "type": "object",
+        "properties": {
+          "mandateId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "traderEntityId": {
+            "type": "string"
+          },
+          "traderName": {
+            "type": "string"
+          },
+          "agentEntityId": {
+            "type": "string"
+          },
+          "agentName": {
+            "type": "string"
+          },
+          "representation": {
+            "enum": [
+              "direct",
+              "indirect"
+            ],
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "all",
+              "file"
+            ],
+            "type": "string"
+          },
+          "fileCode": {
+            "type": "string"
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "validFrom": {
+            "type": "string"
+          },
+          "validUntil": {
+            "type": "string"
+          },
+          "signingRule": {
+            "enum": [
+              "alone",
+              "jointly",
+              "declared"
+            ],
+            "type": "string"
+          },
+          "signatures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MandateSignatureView"
+            }
+          },
+          "signedAt": {
+            "type": "string"
+          },
+          "fingerprint": {
+            "type": "string"
+          },
+          "acceptedAt": {
+            "type": "string"
+          },
+          "acceptedBy": {
+            "type": "string"
+          },
+          "endedAt": {
+            "type": "string"
+          },
+          "endedBy": {
+            "type": "string"
+          },
+          "endReason": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "awaiting_signature",
+              "awaiting_agent",
+              "in_force",
+              "expired",
+              "ended"
+            ],
+            "type": "string"
+          },
+          "you": {
+            "description": "Which side of it the reader is.",
+            "enum": [
+              "trader",
+              "agent",
+              "staff"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "mandateId",
+          "code",
+          "traderEntityId",
+          "traderName",
+          "agentEntityId",
+          "agentName",
+          "representation",
+          "scope",
+          "countries",
+          "validFrom",
+          "validUntil",
+          "signingRule",
+          "signatures",
+          "state",
+          "you"
+        ]
+      },
       "ExportHandover": {
         "type": "object",
         "properties": {
@@ -59967,6 +60381,10 @@
           },
           "appointedBy": {
             "type": "string"
+          },
+          "mandateId": {
+            "type": "string",
+            "description": "2026-12-11 — the authorisation it was appointed under (the clearing-agent plan, part 2)."
           },
           "name": {
             "type": "string"
@@ -61303,6 +61721,14 @@
       "ExportDetail": {
         "type": "object",
         "properties": {
+          "mandate": {
+            "description": "2026-12-11 — the authorisation the agent's appointment runs under, as both sides read it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MandateView"
+              }
+            ]
+          },
           "consignment": {
             "$ref": "#/components/schemas/ExportConsignment"
           },
@@ -62526,9 +62952,59 @@
           "amount"
         ]
       },
+      "AuthoriseDto": {
+        "type": "object",
+        "properties": {
+          "representation": {
+            "enum": [
+              "direct",
+              "indirect"
+            ],
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "all",
+              "file"
+            ],
+            "type": "string"
+          },
+          "countries": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "validUntil": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "signAs": {
+            "type": "string",
+            "description": "Who of the company record the signer signs as.",
+            "maxLength": 120
+          },
+          "declare": {
+            "type": "boolean",
+            "description": "Where the record names nobody: the owner says they may sign for the company."
+          }
+        },
+        "required": [
+          "representation"
+        ]
+      },
       "ExportAppointAgentDto": {
         "type": "object",
         "properties": {
+          "authorise": {
+            "description": "2026-12-11 — the authorisation, signed in the same act where none covers this agent and country yet.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuthoriseDto"
+              }
+            ]
+          },
           "agentEntityId": {
             "type": "string",
             "description": "The clearing agent's company, chosen from the agents' directory."
@@ -66106,7 +66582,8 @@
               "import",
               "export",
               "parcel",
-              "country"
+              "country",
+              "mandate"
             ]
           },
           "id": {
@@ -66140,6 +66617,7 @@
             "type": "string",
             "enum": [
               "accept_country",
+              "accept_mandate",
               "publish_list",
               "check_papers",
               "give_entry",
@@ -66191,6 +66669,181 @@
         "required": [
           "rows",
           "yours"
+        ]
+      },
+      "MandateList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MandateView"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "MandateSignerOption": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "signing": {
+            "enum": [
+              "alone",
+              "jointly"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "signing"
+        ]
+      },
+      "MandateAsk": {
+        "type": "object",
+        "properties": {
+          "covering": {
+            "$ref": "#/components/schemas/MandateView"
+          },
+          "signers": {
+            "description": "The people the company record says may sign; none means the owner signs on a declaration.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MandateSignerOption"
+            }
+          },
+          "maySign": {
+            "type": "boolean",
+            "description": "Whether the one asking may sign at all: an owner of the business, signed in as themselves."
+          }
+        },
+        "required": [
+          "signers",
+          "maySign"
+        ]
+      },
+      "NewMandateDto": {
+        "type": "object",
+        "properties": {
+          "representation": {
+            "enum": [
+              "direct",
+              "indirect"
+            ],
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "all",
+              "file"
+            ],
+            "type": "string"
+          },
+          "countries": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "validUntil": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "signAs": {
+            "type": "string",
+            "description": "Who of the company record the signer signs as.",
+            "maxLength": 120
+          },
+          "declare": {
+            "type": "boolean",
+            "description": "Where the record names nobody: the owner says they may sign for the company."
+          },
+          "agentEntityId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "representation",
+          "agentEntityId"
+        ]
+      },
+      "CosignMandateDto": {
+        "type": "object",
+        "properties": {
+          "signAs": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "signAs"
+        ]
+      },
+      "EndMandateDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "MandateCheck": {
+        "type": "object",
+        "properties": {
+          "found": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": "string"
+          },
+          "traderName": {
+            "type": "string"
+          },
+          "agentName": {
+            "type": "string"
+          },
+          "representation": {
+            "enum": [
+              "direct",
+              "indirect"
+            ],
+            "type": "string"
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "validFrom": {
+            "type": "string"
+          },
+          "validUntil": {
+            "type": "string"
+          },
+          "signedAt": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "awaiting_signature",
+              "awaiting_agent",
+              "in_force",
+              "expired",
+              "ended"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "found"
         ]
       },
       "TrailerDto": {
@@ -71528,6 +72181,10 @@
           "appointedBy": {
             "type": "string"
           },
+          "mandateId": {
+            "type": "string",
+            "description": "2026-12-11 — the authorisation the agent was appointed under (the clearing-agent plan, part 2)."
+          },
           "required": {
             "type": "array",
             "items": {
@@ -72686,6 +73343,14 @@
           "createdAt": {
             "type": "string"
           },
+          "mandate": {
+            "description": "2026-12-11 — the authorisation this appointment runs under, as both sides read it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MandateView"
+              }
+            ]
+          },
           "required": {
             "type": "array",
             "items": {
@@ -72831,6 +73496,14 @@
       "AppointAgentDto": {
         "type": "object",
         "properties": {
+          "authorise": {
+            "description": "2026-12-11 — the authorisation, signed in the same act where none covers this agent and country yet (the clearing-agent plan, part 2).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuthoriseDto"
+              }
+            ]
+          },
           "agentEntityId": {
             "type": "string"
           },

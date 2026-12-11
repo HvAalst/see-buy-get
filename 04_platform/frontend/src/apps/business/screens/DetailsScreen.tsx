@@ -1,4 +1,5 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
+import { MandatesPanel } from './MandateParts';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
 import { ContactCardPanel } from '../../tower/screens/ContactCardPanel';
@@ -213,6 +214,9 @@ export function DetailsScreen({ business, actions, client }: { business: Busines
 
       {/* Its place in SeeBuyGet's public logistics directory, and its own line there (2026-10-30): an owner's to say. */}
       <DirectoryPanel client={client} owner={owner} actions={actions} placesRev={placesRev} />
+
+      {/* 2026-12-11 — the authorisations between it and its clearing agents (the clearing-agent plan, part 2): given or held. */}
+      <MandatesPanel client={client} owner={owner} mayAct={business.you.role !== 'viewer'} />
 
       {/* The global barcode on its packages, beside ours: a GS1 company prefix is the business's own to give. */}
       <Gs1Panel business={business} actions={actions} client={client} owner={owner} />

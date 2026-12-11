@@ -38,6 +38,7 @@ const KIND: Record<DeskRow['kind'], MessageKey> = {
   export: 'business.desk.kind.export',
   parcel: 'business.desk.kind.parcel',
   country: 'business.desk.kind.country',
+  mandate: 'business.desk.kind.mandate',
 };
 const TONE: Record<DeskRow['waiting'], CtagTone> = { you: 'warn', customs: 'info', them: 'quiet', done: 'ok' };
 

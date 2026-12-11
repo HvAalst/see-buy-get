@@ -162,10 +162,10 @@ describe('the directory, over the wire', () => {
     app.get(ImportService).setOffer(acacia.entityId, { specialisms: ['vehicles'], places: ['Mombasa'], words: 'Vehicles at Mombasa, ten years.' }, 'Juma');
     const importer = await aBusiness('Thika Motors', ['importer']);
     const made = (await http().post('/v1/sbg/imports').set(bearer(importer.token)).send({ goodsDescription: 'Pickups, 2', originCountry: 'JP', destCountry: 'KE', destPort: 'Mombasa' }).expect(201)).body;
-    await http().post(`/v1/sbg/imports/${made.importId}/appoint`).set(bearer(importer.token)).send({ agentEntityId: acacia.entityId }).expect(201);
+    await http().post(`/v1/sbg/imports/${made.importId}/appoint`).set(bearer(importer.token)).send({ agentEntityId: acacia.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
     expect((await ours()).find((e) => e.name === acacia.name)).toMatchObject({ says: { clears: ['vehicles'], places: ['Mombasa'] }, words: 'Vehicles at Mombasa, ten years.', seen: { appointed: 1, cleared: 0 } });
     const second = (await http().post('/v1/sbg/imports').set(bearer(importer.token)).send({ goodsDescription: 'Tyres', originCountry: 'CN', destCountry: 'KE', destPort: 'Mombasa' }).expect(201)).body;
-    await http().post(`/v1/sbg/imports/${second.importId}/appoint`).set(bearer(importer.token)).send({ agentEntityId: depot.entityId }).expect(201);
+    await http().post(`/v1/sbg/imports/${second.importId}/appoint`).set(bearer(importer.token)).send({ agentEntityId: depot.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
     expect((await ours()).find((e) => e.name === depot.name)).toMatchObject({ kinds: ['clearing_agent', 'depot'], seen: { appointed: 1, cleared: 0 } });
 
     // Off the directory — and on again.
@@ -305,7 +305,7 @@ describe('the directory, over the wire', () => {
     expect(both.items.every((i) => i.kinds.includes('forwarder') || i.kinds.includes('clearing_agent'))).toBe(true);
     // The id is what an appointment names.
     const made = (await http().post('/v1/sbg/imports').set(bearer(asker.token)).send({ goodsDescription: 'Avocados, chilled', originCountry: 'TZ', destCountry: 'KE', destPort: 'Mombasa' }).expect(201)).body;
-    await http().post(`/v1/sbg/imports/${made.importId}/appoint`).set(bearer(asker.token)).send({ agentEntityId: agents.items.find((i) => i.name === offerOnly.name)!.id }).expect(201);
+    await http().post(`/v1/sbg/imports/${made.importId}/appoint`).set(bearer(asker.token)).send({ agentEntityId: agents.items.find((i) => i.name === offerOnly.name)!.id, authorise: { representation: 'direct', declare: true } }).expect(201);
 
     // A haulier, found and asked. Its bell says who asks, where to read who it is, and what to do — nothing is agreed.
     const kudu = aFleet('Kudu Haulage');

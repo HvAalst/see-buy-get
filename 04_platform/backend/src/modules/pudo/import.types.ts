@@ -1,4 +1,5 @@
 import { Quote } from './quote.types';
+import { MandateView } from './clearing-mandate.types';
 import { HeldRailNote, RailNoteView } from './rail-note.types';
 import { ImportByRail, ImportByRailView, LEG_MODES, type LegMode } from './rail-leg.types';
 import { FblView, HeldFbl } from './fbl-note.types';
@@ -584,6 +585,8 @@ export class ImportConsignment {
   @ApiPropertyOptional() agentEntityId?: string;
   @ApiPropertyOptional() appointedAt?: string;
   @ApiPropertyOptional() appointedBy?: string;
+  /** 2026-12-11 — the authorisation the agent was appointed under (the clearing-agent plan, part 2). */
+  @ApiPropertyOptional() mandateId?: string;
   @ApiProperty({ type: [RequiredPaper] }) required: RequiredPaper[];
 
   /* ---- CL2b: paying the agent, and the road leg minted from the port ---- */
@@ -708,6 +711,8 @@ export class ImportRow {
 
 /** One consignment in full, for whoever is allowed to read it. */
 export class ImportDetail extends ImportRow {
+  /** 2026-12-11 — the authorisation this appointment runs under, as both sides read it. */
+  @ApiPropertyOptional({ type: MandateView }) mandate?: MandateView;
   @ApiProperty({ type: [RequiredPaperView] }) required: RequiredPaperView[];
   /** The importer's papers this reader may see: their own, or whatever the grants reach. */
   @ApiProperty() documents: CompanyDocument[];

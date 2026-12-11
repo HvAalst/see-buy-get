@@ -1,4 +1,5 @@
 import { slotOf, slotWords } from './air-terminal.types';
+import { ClearingMandateService, type MandateSigner, type MandateTerms } from './clearing-mandate.service';
 import { at, day as dayShown, listOf, money, noticeOf, number, said, sayEnglish, type Said, type Shown } from './notice-words/say';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { createHash, randomBytes } from 'crypto';
@@ -179,6 +180,8 @@ export class ExportService {
     @Inject(ROUTER) private readonly router: Router,
     private readonly quotes: QuoteService,
     @Optional() private readonly notifications?: NotificationService,
+    // 2026-12-11 — the authorisation an appointment runs under (the clearing-agent plan, part 2). Optional for the specs.
+    @Optional() private readonly mandates?: ClearingMandateService,
   ) {}
 
   /* ----------------------------------------------------------- EX1 the booking -- */
@@ -499,7 +502,9 @@ export class ExportService {
     const you = this.sideOf(c, readerEntityId, opts.all);
     const timing = this.timingOf(c, now);
     const fee = this.feeOf(c);
+    const mandate = c.agent?.mandateId ? this.mandates?.get(c.agent.mandateId) : undefined;
     return {
+      ...(mandate ? { mandate: this.mandates!.view(mandate, readerEntityId, now) } : {}),
       consignment: c,
       timing,
       ...(c.emptyFreightId ? { emptyLeg: this.legOf(c.emptyFreightId) } : {}),
@@ -1564,7 +1569,7 @@ export class ExportService {
    * what is attached here, gives the export entry, and accepts each paper or sends it back, under its own sign-in.
    * Replacing one is two acts: the moment the first stops reading the exporter's papers is one the exporter sees.
    */
-  appointAgent(exportId: string, actorEntityId: string, agentEntityId: string, by: string, now = Date.now()): ExportDetail {
+  appointAgent(exportId: string, actorEntityId: string, agentEntityId: string, by: string, now = Date.now(), authorise?: { terms?: MandateTerms; signer?: MandateSigner }): ExportDetail {
     const c = this.requireOwn(exportId, actorEntityId);
     const agent = this.entities.find(agentEntityId);
     if (!agent) throw refused('NOT_FOUND', said('refuse.export.noSuchCompany'));
@@ -1572,7 +1577,9 @@ export class ExportService {
     if (c.agent) {
       throw refused('INVALID_STATE', said('refuse.export.agentAlreadyAppointed', { agent: this.nameOf(c.agent.entityId), code: c.code }));
     }
-    c.agent = { entityId: agent.entityId, appointedAt: new Date(now).toISOString(), appointedBy: by };
+    // 2026-12-11 — D2: under the exporter's signed authorisation, signed here where none covers this agent and country yet.
+    const mandate = this.mandates?.forAppointment(c.exporterEntityId, agent.entityId, { kind: 'export', id: c.exportId, code: c.code, country: c.originCountry }, authorise?.terms, authorise?.signer, now);
+    c.agent = { entityId: agent.entityId, appointedAt: new Date(now).toISOString(), appointedBy: by, ...(mandate ? { mandateId: mandate.mandateId } : {}) };
     this.exports.set(c.exportId, c);
     this.tell(
       c,

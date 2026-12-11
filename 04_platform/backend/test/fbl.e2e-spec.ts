@@ -89,7 +89,7 @@ describe('a forwarder’s FIATA bill, over the wire', () => {
     expect((await http().post(`${path}/fbl/verified`).set(bearer(x.token)).send({ registered: true, proofDocumentId: copy })).status).toBe(400);
 
     // Appointed, the agent gives the electronic bill by its number; the paper one is kept as it was.
-    await http().post(`${path}/agent`).set(bearer(x.token)).send({ agentEntityId: agent.entityId }).expect(201);
+    await http().post(`${path}/agent`).set(bearer(x.token)).send({ agentEntityId: agent.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
     expect((await http().post(`${path}/fbl`).set(bearer(agent.token)).send({ ...bill, documentId: copy })).status).toBe(400);
     const electronic = (await http().post(`${path}/fbl`).set(bearer(agent.token)).send({ ...bill, documentId: undefined, electronic: true, printed: ALL, containerNo: 'MSCU 123456-6', packages: 790, grossWeightKg: 3900 }).expect(201)).body;
     expect(electronic.fbl).toMatchObject({ replaced: 1, verified: 'not_checked', check: { complete: true, genuine: { where: 'https://fiata.org/document-verification/' } } });
@@ -117,7 +117,7 @@ describe('a forwarder’s FIATA bill, over the wire', () => {
     const agent = await aBusiness(['clearing_agent'], 'Modjo Clearing');
     const made = (await http().post('/v1/sbg/imports').set(bearer(imp.token)).send({ goodsDescription: 'Coffee roaster', originCountry: 'NL', destCountry: 'ET', destPort: 'Modjo dry port', dischargePort: 'Djibouti', containerType: '22G1', containerNo: 'MSCU1234566' }).expect(201)).body;
     const path = `/v1/sbg/imports/${made.importId}`;
-    await http().post(`${path}/appoint`).set(bearer(imp.token)).send({ agentEntityId: agent.entityId }).expect(201);
+    await http().post(`${path}/appoint`).set(bearer(imp.token)).send({ agentEntityId: agent.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
     const bill = { form: 'fbl', number: 'NL-RTM-88', issuer: { name: 'Rotterdam Forwarding BV', country: 'NL' }, issuedOn: today, electronic: true, seaLeg: true, printed: ALL, containerNo: 'MSCU1234566', portOfDischarge: 'Djibouti' };
     expect((await http().post(`${path}/fbl`).set(bearer(operator)).send(bill)).status).toBe(403);
     const held = (await http().post(`${path}/fbl`).set(bearer(imp.token)).send(bill).expect(201)).body.fbl;

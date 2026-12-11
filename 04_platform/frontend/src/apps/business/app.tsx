@@ -248,7 +248,7 @@ export function App() {
           ) : section === 'desk' ? (
             <DeskScreen
               client={client}
-              onOpen={(r) => (r.kind === 'import' || r.kind === 'export' ? setAsked({ section: r.kind === 'import' ? 'imports' : 'exports', record: { id: r.id, seq: ++asks.current } }) : actions.go('clearing'))}
+              onOpen={(r) => (r.kind === 'import' || r.kind === 'export' ? setAsked({ section: r.kind === 'import' ? 'imports' : 'exports', record: { id: r.id, seq: ++asks.current } }) : actions.go(r.kind === 'mandate' ? 'details' : 'clearing'))}
             />
           ) : section === 'clearing' ? (
             <ClearingScreen business={business} client={client} />

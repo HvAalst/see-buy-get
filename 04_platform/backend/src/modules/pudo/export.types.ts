@@ -1,4 +1,5 @@
 import { TerminalSlot, TerminalSlotChangeDto, TerminalSlotDto } from './air-terminal.types';
+import { AuthoriseDto, MandateView } from './clearing-mandate.types';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
@@ -198,6 +199,8 @@ export class ExportAgent {
   @ApiProperty() entityId: string;
   @ApiProperty() appointedAt: string;
   @ApiProperty() appointedBy: string;
+  /** 2026-12-11 — the authorisation it was appointed under (the clearing-agent plan, part 2). */
+  @ApiPropertyOptional() mandateId?: string;
 }
 
 /** An appointment that ended — kept, so who could read these papers, and until when, stays on the record. */
@@ -500,6 +503,8 @@ export class ExportAirView {
 }
 
 export class ExportDetail {
+  /** 2026-12-11 — the authorisation the agent's appointment runs under, as both sides read it. */
+  @ApiPropertyOptional({ type: MandateView }) mandate?: MandateView;
   @ApiProperty({ type: ExportConsignment }) consignment: ExportConsignment;
   @ApiProperty({ type: ExportTiming }) timing: ExportTiming;
   @ApiPropertyOptional({ type: ExportLegView }) emptyLeg?: ExportLegView;
@@ -722,6 +727,8 @@ export class ExportMomentDto {
 export class ExportAppointAgentDto {
   /** The clearing agent's company, chosen from the agents' directory. */
   @IsString() agentEntityId!: string;
+  /** 2026-12-11 — the authorisation, signed in the same act where none covers this agent and country yet. */
+  @ApiPropertyOptional({ type: AuthoriseDto }) @IsOptional() @ValidateNested() @Type(() => AuthoriseDto) authorise?: AuthoriseDto;
 }
 
 export class ExportEndAgentDto {

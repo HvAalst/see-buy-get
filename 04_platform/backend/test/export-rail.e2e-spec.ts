@@ -89,7 +89,7 @@ describe('the railway’s note on an export, over the wire', () => {
     expect(held.matches).toEqual([{ field: 'containerNo', printed: 'MSCU1234566', ours: 'MSCU1234566', agrees: true }]);
 
     // Appointed, the agent — who often books the train — may give a new note by its number; the one replaced is kept.
-    await http().post(`${path}/agent`).set(bearer(x.token)).send({ agentEntityId: agent.entityId }).expect(201);
+    await http().post(`${path}/agent`).set(bearer(x.token)).send({ agentEntityId: agent.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
     expect((await http().post(`${path}/rail`).set(bearer(agent.token)).send({ ...note, documentId: 'doc_x' })).status).toBe(400);
     const again = (await http().post(`${path}/rail`).set(bearer(agent.token)).send({ ...note, printed: [...asKenya, 'consignorSigned'], containerNo: 'MSCU1234567' }).expect(201)).body;
     expect(again.rail).toMatchObject({ replaced: 1, check: { complete: true } });
