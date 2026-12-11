@@ -1,6 +1,7 @@
 import { Quote } from './quote.types';
 import { MandateView } from './clearing-mandate.types';
 import { LicenceShown, LicenceWaived } from './clearing-licence.types';
+import { ClearanceStep, ClearanceTimeline } from './clearance-steps';
 import { HeldRailNote, RailNoteView } from './rail-note.types';
 import { ImportByRail, ImportByRailView, LEG_MODES, type LegMode } from './rail-leg.types';
 import { FblView, HeldFbl } from './fbl-note.types';
@@ -630,6 +631,8 @@ export class ImportConsignment {
 
   /** CL4 — what the state did to this container. Absent on every consignment recorded before the slice. */
   @ApiPropertyOptional({ type: [CustomsHold] }) customsHolds?: CustomsHold[];
+  /** 2026-12-11 — the clearance step by step, as the appointed agent recorded it (part 4). The release stays `releasedAt`. */
+  @ApiPropertyOptional({ type: [ClearanceStep] }) steps?: ClearanceStep[];
 
   @ApiProperty() createdAt: string;
   @ApiProperty() createdBy: string;
@@ -738,6 +741,8 @@ export class ImportDetail extends ImportRow {
   @ApiPropertyOptional() releasedByStaff?: boolean;
   /** CL4 — what the state did, with both parties' accounts. Shown to both, and to an operator. */
   @ApiProperty({ type: [CustomsHold] }) customsHolds: CustomsHold[];
+  /** 2026-12-11 — the clearance, oldest first: the agent's steps and customs' doing, said apart (part 4). Read by both and staff. */
+  @ApiProperty({ type: ClearanceTimeline }) clearance: ClearanceTimeline;
   /**
    * WHAT IS STILL MISSING BEFORE THIS CAN GO ON A TRUCK, in sentences. Derived on every read.
    *

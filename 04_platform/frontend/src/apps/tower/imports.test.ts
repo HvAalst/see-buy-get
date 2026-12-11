@@ -128,6 +128,7 @@ describe('a container, its papers, and the agent who clears them', () => {
       grants: [],
       money: { canBill: true, canPayOut: true },
       customsHolds: [],
+      clearance: { entries: [] },
       cargoGaps: [],
     } as ImportDetailView;
     expect(outstanding(detail).map((p) => p.key)).toEqual(['b', 'c']);

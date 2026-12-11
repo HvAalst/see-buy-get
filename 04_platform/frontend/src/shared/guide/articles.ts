@@ -139,7 +139,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'electronic-note', apps: ['business', 'agent', 'driver', 'fleet', 'vendor'], group: 'freight', site: true, steps: 6, notes: ['why', 'note'] },
   { id: 'business-bell', apps: ['business'], group: 'daily', steps: 4, notes: ['note', 'rare', 'note'] },
   // 2026-12-11 — the clearing agent's desk (the clearing-agent plan, part 1): one list, what waits on it first; the bells on every hand-off.
-  { id: 'business-clearing-desk', apps: ['business', 'console'], group: 'daily', steps: 4, notes: ['why', 'note'] },
+  { id: 'business-clearing-desk', apps: ['business', 'console'], group: 'daily', steps: 5, notes: ['why', 'note'] },
   { id: 'business-clearing-authorisation', apps: ['business', 'console'], group: 'daily', steps: 4, notes: ['why', 'note'] },
   { id: 'business-clearing-licence', apps: ['business', 'console'], group: 'daily', steps: 4, notes: ['why', 'careful'] },
   // 2026-11-02 — the bell in every phone app: a notice about something opens it in one tap.

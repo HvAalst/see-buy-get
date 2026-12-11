@@ -123,7 +123,7 @@ describe('a vehicle’s upkeep', () => {
     departures = moduleRef.get(DepartureService);
     corridors = moduleRef.get(CorridorService);
     breakdowns = new VehicleBreakdownService(vehicles, managers, fleet, drivers, dispatch, departures, media, bus);
-    notes = new ConsignmentNoteService(dispatch, drivers, managers, moduleRef.get(AgentService), moduleRef.get(VendorService), bus, { papersOnNote: () => [] } as never);
+    notes = new ConsignmentNoteService(dispatch, drivers, managers, moduleRef.get(AgentService), moduleRef.get(VendorService), bus, { papersOnNote: () => [], customsLineOnNote: () => undefined } as never);
     runNotes = new DepartureNoteService(departures, notes, moduleRef.get(CargoService), moduleRef.get(AgentService), moduleRef.get(VendorService));
     care = new VehicleCareService(vehicles, managers, fleet, drivers, media, bus, breakdowns);
   });

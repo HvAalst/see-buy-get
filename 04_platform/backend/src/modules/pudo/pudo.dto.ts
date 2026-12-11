@@ -722,6 +722,23 @@ export class ReleaseDto {
   @IsOptional() @IsString() by?: string;
 }
 
+/** 2026-12-11 — part 4: one step of the clearance, recorded by the appointed agent. Which steps exist is the service's to say. */
+export class ClearanceStepDto {
+  @IsString() @MaxLength(20) key: string;
+  /** When it happened; now where absent. */
+  @IsOptional() @IsString() @MaxLength(40) at?: string;
+  /** The entry number, required on the declaration. */
+  @IsOptional() @IsString() @MaxLength(60) reference?: string;
+  @IsOptional() @IsString() @MaxLength(300) note?: string;
+  @IsOptional() @IsString() by?: string;
+}
+
+/** 2026-12-11 — part 4: a step taken back, with why. */
+export class WithdrawClearanceStepDto {
+  @IsOptional() @IsString() @MaxLength(300) reason?: string;
+  @IsOptional() @IsString() by?: string;
+}
+
 /**
  * BL1 — a carrier's permission to move goods that have not been cleared.
  *

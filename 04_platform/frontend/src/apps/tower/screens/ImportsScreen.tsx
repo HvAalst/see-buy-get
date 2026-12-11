@@ -72,6 +72,7 @@ import { JourneyStrip, ModeFilter, modesPresent, type JourneyLeg, type LegMode }
 import { FblPanel, FiataDirectoryHint, fileAsDataUrl } from './FblPanel';
 import { saidError, type SbgError } from '../../../lib/sbg';
 import { AuthoriseStep, FileClearingLines } from '../../business/screens/MandateParts';
+import { ClearanceLines, StepActs, entryKey } from '../../business/screens/ClearanceParts';
 import type { ClearingApi } from '../../business/clearing';
 
 /**
@@ -1190,6 +1191,29 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
             ) : null}
 
           </ConsoleFold>
+
+          {/*
+            * 2026-12-11 — THE CLEARANCE, STEP BY STEP (the clearing-agent plan, part 4): the agent records each step as customs'
+            * system shows it; the importer and staff read the same lines, customs' doing tagged apart. Nothing is scored.
+            */}
+          {detail.agentEntityId || detail.clearance.entries.length ? (
+            <ConsoleFold
+              title={t('business.clearance.title')}
+              hint={detail.clearance.latest ? t(entryKey(detail.clearance.latest)) : t('business.clearance.none')}
+              defaultOpen={detail.youAre === 'agent' && !detail.releasedAt}
+            >
+              <p class="cons__lede">{t(detail.youAre === 'agent' ? 'business.clearance.ledeAgent' : 'business.clearance.ledeTrader')}</p>
+              <ClearanceLines clearance={detail.clearance} />
+              {detail.youAre === 'agent' ? (
+                <StepActs
+                  clearance={detail.clearance}
+                  busy={busy === 'step'}
+                  onRecord={(body) => run('step', () => client!.api.recordImportStep(detail.importId, { ...body, ...(who ? { by: who } : {}) }), t('business.clearance.done'))}
+                  onWithdraw={(key, reason) => run('step', () => client!.api.withdrawImportStep(detail.importId, key, { reason, ...(who ? { by: who } : {}) }), t('business.clearance.backDone'))}
+                />
+              ) : null}
+            </ConsoleFold>
+          ) : null}
 
           {/*
             * BL1 — THE RELEASE, and it is the AGENT's act because they are the one at the counter.

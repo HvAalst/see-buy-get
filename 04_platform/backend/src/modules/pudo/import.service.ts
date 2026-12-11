@@ -63,6 +63,7 @@ import { AgentRecord, agentRecordOf, isClearingAgent } from './agent-record';
 import { containerType, heightUnstated, outOfGauge } from './container-type';
 import { CARGO_NATURES, DANGEROUS_GOODS_NATURES, type CargoNature } from './cargo.types';
 import { refused } from './notice-words/refuse';
+import { customsNoteLine, recordStep as recordClearanceStep, timelineOf, withdrawStep as withdrawClearanceStep, type ClearanceTimeline, type StepInput } from './clearance-steps';
 
 /**
  * CL2a — THE IMPORTER'S PAPERS, AND THE AGENT WHO CLEARS THEM.
@@ -586,6 +587,7 @@ export class ImportService {
       // Shown to BOTH parties, always. A hold recorded by the agent that the importer could not see would
       // be a claim made about them behind their back, and the dispute it invites could never be made.
       customsHolds: consignment.customsHolds ?? [],
+      clearance: this.clearanceOf(consignment),
       // Said from the moment the container is recorded, not discovered by whoever tries to mint a leg.
       cargoGaps: this.cargoGaps(consignment),
       ...(spec
@@ -2187,6 +2189,73 @@ export class ImportService {
       );
     }
     return this.detail(consignment.importId, actorEntityId);
+  }
+
+  /**
+   * 2026-12-11 — A STEP OF THE CLEARANCE (the clearing-agent plan, part 4): declared with its entry number, the duty
+   * assessed, the duty paid, released, out of the port — the appointed agent's word, with the date it happened, and the
+   * importer told. A release goes the way it always went (`recordRelease`): a split chain's delivery leg waits on it.
+   * Nothing is timed or scored; customs' own acts stay the holds.
+   */
+  recordStep(importId: string, actorEntityId: string, input: StepInput, by: ImportHand, now = Date.now()): ImportDetail {
+    const consignment = this.requireImport(importId);
+    this.requireStepAgent(consignment, actorEntityId);
+    const hand = handOf(by);
+    if (!hand.name) throw refused('FIELD_REQUIRED', said('refuse.import.sayWhoIsRecordingThe'));
+    if (input.key === 'released') return this.recordRelease(importId, actorEntityId, by, now);
+    const before = consignment.steps?.length ?? 0;
+    const { steps, step } = recordClearanceStep(consignment.steps, input, hand.name, now);
+    if (steps.length === before) return this.detail(consignment.importId, actorEntityId);
+    consignment.steps = steps;
+    this.imports.set(consignment.importId, consignment);
+    const values = { name: this.partyName(actorEntityId), code: consignment.code, reference: step.reference ?? '' };
+    this.ring(consignment, consignment.importerEntityId, noticeOf(said(`importDesk.step.${step.key}.title`, values), said(`importDesk.step.${step.key}.body`, values)), `step:${step.key}:${step.recordedAt}`);
+    return this.detail(consignment.importId, actorEntityId);
+  }
+
+  /** Take a step back, with why: it stays on the file, marked, and the importer is told. A release stands. */
+  withdrawStep(importId: string, actorEntityId: string, key: string, reason: string | undefined, by: ImportHand, now = Date.now()): ImportDetail {
+    const consignment = this.requireImport(importId);
+    this.requireStepAgent(consignment, actorEntityId);
+    const hand = handOf(by);
+    if (!hand.name) throw refused('FIELD_REQUIRED', said('refuse.import.sayWhoIsRecordingThe'));
+    const { steps, step } = withdrawClearanceStep(consignment.steps, key, reason, hand.name, now);
+    consignment.steps = steps;
+    this.imports.set(consignment.importId, consignment);
+    const values = { name: this.partyName(actorEntityId), code: consignment.code, reason: step.withdrawn!.reason };
+    this.ring(consignment, consignment.importerEntityId, noticeOf(said(`importDesk.withdrawn.${step.key}.title`, values), said(`importDesk.withdrawn.${step.key}.body`, values)), `withdrawn:${step.key}:${step.withdrawn!.at}`);
+    return this.detail(consignment.importId, actorEntityId);
+  }
+
+  /** Only the appointed agent records the steps; a stranger is told there is no such import. */
+  private requireStepAgent(consignment: ImportConsignment, actorEntityId: string): void {
+    if (consignment.agentEntityId && consignment.agentEntityId === actorEntityId) return;
+    if (this.sideOf(consignment, actorEntityId) === 'onlooker') throw refused('NOT_FOUND', said('refuse.import.noSuchConsignment'));
+    throw refused('FORBIDDEN', said('refuse.clearance.onlyAgent'));
+  }
+
+  /** The clearance as both parties read it: papers complete, the agent's steps, the release, and customs' holds apart. */
+  private clearanceOf(c: ImportConsignment): ClearanceTimeline {
+    const complete = c.required.length > 0 && c.required.every((r) => r.acceptedAt && !r.rejectedAt);
+    return timelineOf({
+      steps: c.steps,
+      ...(complete ? { papersCompleteAt: c.required.map((r) => r.acceptedAt!).sort().pop() } : {}),
+      ...(c.releasedAt
+        ? { release: { at: c.releasedAt, ...(c.releasedBy ? { by: c.releasedBy } : {}), ...(c.releasedByStaff ? { byStaff: true } : {}) } }
+        : // By air, customs' release is one of the shed's releases, with its reference; landed in another country, it is a
+          // release for transit only, and the clearance happens at destination.
+          c.air?.customs && !c.air.landedIn
+          ? { release: { at: c.air.customs.at, by: c.air.customs.by, ...(c.air.customs.reference ? { reference: c.air.customs.reference } : {}) } }
+          : {}),
+      holds: (c.customsHolds ?? []).map((h) => ({ kind: h.kind, at: h.at, ...(h.releasedAt ? { releasedAt: h.releasedAt } : {}), disputed: h.accounts.some((a) => a.stance === 'disputed') })),
+    });
+  }
+
+  /** Box 13 of a road leg's note: the furthest customs step of the import it came from, or a hold still open. */
+  customsLineOnNote(code: string): string | undefined {
+    const c = [...this.imports.values()].find((x) => x.code.toUpperCase() === (code ?? '').toUpperCase());
+    if (!c) return undefined;
+    return customsNoteLine(this.clearanceOf(c), c.destPort, (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }));
   }
 
   /**

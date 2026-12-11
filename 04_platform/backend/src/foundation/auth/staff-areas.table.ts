@@ -1300,6 +1300,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/imports/:importId/fee/accept': 'none',
   'POST sbg/imports/:importId/fee/status': 'none',
   'POST sbg/imports/:importId/released': 'none',
+  'POST sbg/imports/:importId/steps': 'none',
+  'POST sbg/imports/:importId/steps/:key/withdraw': 'none',
   'POST sbg/imports/:importId/required': 'none',
   'POST sbg/imports/:importId/required/:key/accept': 'none',
   'POST sbg/imports/:importId/required/:key/reject': 'none',

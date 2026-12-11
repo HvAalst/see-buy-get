@@ -31,7 +31,12 @@ describe('the clearing desk', () => {
       const done = imp({ required: [line('tin', { documentId: 'doc_1', suppliedAt: '2026-12-03T08:00:00.000Z', acceptedAt: '2026-12-04T08:00:00.000Z' })] as never });
       expect(importDeskRow(done, undefined, 'Yukel')).toMatchObject({ waiting: 'you', step: 'quote_fee' });
       expect(importDeskRow(done, quote(), 'Yukel')).toMatchObject({ waiting: 'them', step: 'fee_agreement' });
-      expect(importDeskRow(done, quote({ agreedAt: '2026-12-05T08:00:00.000Z' }), 'Yukel')).toMatchObject({ waiting: 'customs', step: 'awaiting_release' });
+      // 2026-12-11 — part 4: papers and fee done, the declaration is the agent's to lodge; lodged, customs' to release.
+      expect(importDeskRow(done, quote({ agreedAt: '2026-12-05T08:00:00.000Z' }), 'Yukel')).toMatchObject({ waiting: 'you', step: 'declare', since: '2026-12-05T08:00:00.000Z' });
+      const lodged = { ...done, steps: [{ key: 'declared', at: '2026-12-06T07:00:00.000Z', reference: 'E1', by: 'W', recordedAt: '2026-12-06T07:10:00.000Z' }] } as never;
+      expect(importDeskRow(lodged, quote({ agreedAt: '2026-12-05T08:00:00.000Z' }), 'Yukel')).toMatchObject({ waiting: 'customs', step: 'awaiting_release', since: '2026-12-06T07:00:00.000Z' });
+      const taken = { ...done, steps: [{ key: 'declared', at: '2026-12-06T07:00:00.000Z', reference: 'E1', by: 'W', recordedAt: '2026-12-06T07:10:00.000Z', withdrawn: { at: '2026-12-06T08:00:00.000Z', by: 'W', reason: 'wrong' } }] } as never;
+      expect(importDeskRow(taken, quote({ agreedAt: '2026-12-05T08:00:00.000Z' }), 'Yukel')).toMatchObject({ waiting: 'you', step: 'declare' });
       const held = { ...done, customsHolds: [{ holdId: 'h1', kind: 'queue', at: '2026-12-06T08:00:00.000Z', recordedBy: AGENT, recordedAt: '2026-12-06T08:00:00.000Z', accounts: [{}] }] } as never;
       expect(importDeskRow(held, quote({ agreedAt: '2026-12-05T08:00:00.000Z' }), 'Yukel')).toMatchObject({ waiting: 'customs', step: 'held', since: '2026-12-06T08:00:00.000Z' });
     });

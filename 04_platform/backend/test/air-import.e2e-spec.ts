@@ -15,6 +15,7 @@ import { AGREED } from './agreed';
 import { declared } from './declared';
 import { licensed } from './licensed';
 import { ClearingLicenceService } from '../src/modules/pudo/clearing-licence.service';
+import { ConsignmentNoteService } from '../src/modules/pudo/consignment-note.service';
 
 /**
  * AN IMPORT BY AIR (2026-10-29, the research's synthesis B–D). The cargo waits in the handler's shed until customs has
@@ -142,7 +143,25 @@ describe('an import by air, over the wire', () => {
     expect(String((await step({ step: 'customs' })).body.detail)).toMatch(/^Give the customs release’s reference/);
     expect((await step({ step: 'customs', reference: 'KRA-REL-1' }, operator)).status).toBe(403);
     expect((await step({ step: 'kephis' })).status).toBe(400);
+    // 2026-12-11 — the clearing-agent plan, part 4: the agent records the clearance step by step; the importer reads it and
+    // is told; nobody else records one. A step taken back stays on the file, marked; box 13 of the leg's note says the furthest.
+    const steps = (body: object, token = agent.token) => http().post(`${path}/steps`).set(bearer(token)).send(body);
+    expect(String((await steps({ key: 'declared' })).body.detail)).toBe('Give the entry number customs gave the declaration');
+    expect((await steps({ key: 'declared', reference: 'X' }, imp.token)).status).toBe(403);
+    expect((await steps({ key: 'declared', reference: 'X' }, operator)).status).toBe(403);
+    const lodged = new Date(Date.now() - H).toISOString();
+    const lodgedFile = (await steps({ key: 'declared', at: lodged, reference: '26NBOIM400123' }).expect(201)).body;
+    expect(lodgedFile.clearance.latest).toMatchObject({ kind: 'declared', who: 'agent', at: lodged, reference: '26NBOIM400123' });
+    expect(bell(imp.entityId).map((n) => n.title)).toContain(`${made.code}: declared to customs`);
+    expect(app.get(ConsignmentNoteService).noteFor(leg.roadFreightId).instructions).toContain(`Customs at JKIA: declared on ${new Date(lodged).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}, entry 26NBOIM400123, as the clearing agent recorded it`);
+    await steps({ key: 'assessed' }).expect(201);
+    const back = (await http().post(`${path}/steps/assessed/withdraw`).set(bearer(agent.token)).send({ reason: 'Recorded on the wrong file' }).expect(201)).body;
+    expect(back.clearance.entries.find((e: { kind: string }) => e.kind === 'assessed').withdrawn).toMatchObject({ reason: 'Recorded on the wrong file' });
+    expect(bell(imp.entityId).map((n) => n.title)).toContain(`${made.code}: “duty assessed” taken back`);
+    expect((await http().get(path).set(bearer(imp.token)).expect(200)).body.clearance.latest).toMatchObject({ kind: 'declared' });
     await step({ step: 'customs', reference: '2026NBOIM448120' }).expect(201);
+    // By air, customs' release is the shed's: the timeline reads it, with its reference.
+    expect((await http().get(path).set(bearer(imp.token)).expect(200)).body.clearance.latest).toMatchObject({ kind: 'released', reference: '2026NBOIM448120' });
     await step({ step: 'kebs', reference: 'KEBS-CoC-7781' }).expect(201);
     const one = (await http().get(path).set(bearer(imp.token)).expect(200)).body;
     expect(one.air.gaps).toEqual(['the handler’s delivery order', 'the handler’s charges paid']);

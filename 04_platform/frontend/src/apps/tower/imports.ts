@@ -95,6 +95,8 @@ export interface ImportDetailView extends ImportRow {
   mandate?: components['schemas']['MandateView'];
   /** 2026-12-11 — appointed under "warn only", its licence not checked (part 3's weaknesses). */
   agentLicenceWaived?: components['schemas']['LicenceWaived'];
+  /** 2026-12-11 — the clearance step by step, and customs' doing apart (part 4). */
+  clearance: components['schemas']['ClearanceTimeline'];
   required: RequiredPaperView[];
   documents: CompanyDocument[];
   grants: DocumentGrant[];

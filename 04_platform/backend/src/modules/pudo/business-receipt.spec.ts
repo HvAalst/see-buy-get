@@ -75,7 +75,7 @@ describe('the receipt for a business’s delivered load', () => {
       { get: (did: string) => ({ shopName: 'Mama Sarah Shop', landmark: 'Next to the market', country: 'KE', did }) } as never,
       { has: () => false, get: () => ({}) } as never,
       bus,
-      { papersOnNote: () => [], noteParties: () => null } as never,
+      { papersOnNote: () => [], noteParties: () => null, customsLineOnNote: () => undefined } as never,
       { emailForDid: (did: string) => (did === SHOP ? 'mama.sarah@kilima.co.ke' : undefined) } as never,
       { send: async (template: string, to: { address: string; name?: string }, params: Record<string, unknown>) => (sent.push({ template, to, params }), true) } as never,
       entities,

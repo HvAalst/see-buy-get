@@ -86,7 +86,7 @@ describe('a link to a document, in the email', () => {
       { get: (did: string) => ({ shopName: did === SHOP ? 'Mama Sarah Shop' : 'Riverside Corner', landmark: 'Next to the market', country: 'KE', did }) } as never,
       { has: () => false, get: () => ({}) } as never,
       bus,
-      { papersOnNote: () => [], noteParties: () => null } as never,
+      { papersOnNote: () => [], noteParties: () => null, customsLineOnNote: () => undefined } as never,
       { emailForDid: (did: string) => (did === SHOP ? opts.email : undefined) } as never,
       { send: async (template: string, to: { address: string }, params: Record<string, unknown>) => (sent.push({ template, to, params }), true) } as never,
     );

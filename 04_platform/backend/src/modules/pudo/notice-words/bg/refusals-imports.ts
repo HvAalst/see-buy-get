@@ -223,4 +223,13 @@ export const BG_REFUSALS_IMPORTS: Record<keyof typeof EN_REFUSALS_IMPORTS, strin
   'refuse.licence.notFound': 'Лицензът, който {agent} е вписал, не е намерен в списъка на {authority}, затова не може да бъде назначен да обработва митническите формалности в {country}',
   'refuse.licence.expired': 'Лицензът на {agent} от {authority} е изтекъл, затова не може да бъде назначен да обработва митническите формалности в {country}, докато подновеният не бъде проверен',
   'refuse.licence.suspendedAppoint': '{authority} е спрял лиценза на {agent}, затова не може да бъде назначен да обработва митническите формалности в {country}',
+  'refuse.clearance.notAStep': 'Това не е от стъпките на митническото оформяне',
+  'refuse.clearance.badDay': 'Посочете деня и часа, в който се е случило, не по-късно от сега',
+  'refuse.clearance.needEntry': 'Посочете номера, който митницата даде на декларацията',
+  'refuse.clearance.already': 'Тази стъпка вече е записана: първо я оттеглете, като посочите причината, за да я запишете отново',
+  'refuse.clearance.needWhy': 'Посочете защо я оттегляте',
+  'refuse.clearance.notRecorded': 'Тази стъпка не е записана в тази преписка',
+  'refuse.clearance.releaseStands': 'Веднъж записано, освобождаването остава: ако митницата го е отменила, запишете митническо задържане',
+  'refuse.clearance.onlyAgent': 'Само назначеният митнически агент записва стъпките на митническото оформяне',
+  'refuse.clearance.staffRead': 'Служителите на SeeBuyGet четат стъпките на митническото оформяне и не записват нищо',
 };

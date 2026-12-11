@@ -223,4 +223,13 @@ export const SW_REFUSALS_IMPORTS: Record<keyof typeof EN_REFUSALS_IMPORTS, strin
   'refuse.licence.notFound': 'Leseni ambayo {agent} ilirekodi haikupatikana kwenye orodha ya {authority}, kwa hiyo haiwezi kuteuliwa kushughulikia forodha nchini {country}',
   'refuse.licence.expired': 'Muda wa leseni ya {agent} kutoka {authority} umekwisha, kwa hiyo haiwezi kuteuliwa kushughulikia forodha nchini {country} hadi iliyohuishwa ihakikiwe',
   'refuse.licence.suspendedAppoint': '{authority} imesimamisha leseni ya {agent}, kwa hiyo haiwezi kuteuliwa kushughulikia forodha nchini {country}',
+  'refuse.clearance.notAStep': 'Hiyo si mojawapo ya hatua za uondoaji wa forodha',
+  'refuse.clearance.badDay': 'Toa siku na saa ilipotokea, isiyozidi sasa',
+  'refuse.clearance.needEntry': 'Toa namba ambayo forodha iliipa tamko hilo',
+  'refuse.clearance.already': 'Hatua hiyo tayari imerekodiwa: iondoe kwanza, ukieleza sababu, ili kuirekodi tena',
+  'refuse.clearance.needWhy': 'Eleza kwa nini unaiondoa',
+  'refuse.clearance.notRecorded': 'Hatua hiyo haijarekodiwa kwenye faili hili',
+  'refuse.clearance.releaseStands': 'Uachiliaji ukisharekodiwa unabaki: kama forodha iliurudisha, rekodi kizuizi cha forodha',
+  'refuse.clearance.onlyAgent': 'Ni wakala wa forodha aliyeteuliwa pekee anayerekodi hatua za uondoaji wa forodha',
+  'refuse.clearance.staffRead': 'Wafanyakazi wa SeeBuyGet husoma hatua za uondoaji wa forodha na hawarekodi yoyote',
 };

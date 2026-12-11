@@ -679,6 +679,14 @@ export function createOperatorApi(sbg: SbgClient) {
     recordImportRelease: (importId: string, body: { entityId?: string; by?: string } = {}) =>
       sbg.request((c) => c.POST('/v1/sbg/imports/{importId}/released', { params: { path: { importId } }, body: body as never })),
 
+    /** 2026-12-11 — part 4: the appointed agent records a step of the clearance (declared with its entry number, …). */
+    recordImportStep: (importId: string, body: { key: string; at?: string; reference?: string; note?: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/imports/{importId}/steps', { params: { path: { importId } }, body: body as never })),
+
+    /** 2026-12-11 — part 4: a step taken back, with why; it stays on the file, marked. */
+    withdrawImportStep: (importId: string, key: string, body: { reason: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/imports/{importId}/steps/{key}/withdraw', { params: { path: { importId, key } }, body: body as never })),
+
     /** CL5 — what people were asked for at a counter, every country, newest first by when it happened. */
     fieldObservations: (country?: string) =>
       sbg.request((c) => c.GET('/v1/sbg/field-observations', { params: { query: country ? { country } : {} } as never })),

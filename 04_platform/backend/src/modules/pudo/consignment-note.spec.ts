@@ -56,6 +56,8 @@ describe('the consignment note', () => {
       // Only a code the import register knows is a container. Everything else is a shop order, and the
       // note-s buyer reading is right for those.
       noteParties: (code: string) => (code === 'IMP-001' ? { sender: { name: 'Yukel Imports', country: 'KE' }, consignee: { name: 'Yukel Imports', country: 'KE' } } : null),
+      // 2026-12-11 — part 4: the furthest customs step its agent recorded, said in box 13.
+      customsLineOnNote: (code: string) => (code === 'IMP-001' ? 'Customs at Mombasa: declared on 11 Dec 2026, entry E1, as the clearing agent recorded it' : undefined),
     } as never,
   );
 
@@ -412,6 +414,9 @@ describe('the consignment note', () => {
      */
     const note = service.build(base({ externalOrderId: 'IMP-001' }));
     expect(note.documents[0]).toContain('Bill of lading');
+    // 2026-12-11 — part 4: and box 13 says how far customs has got, as the agent recorded it.
+    expect(note.instructions).toContain('Customs at Mombasa: declared on 11 Dec 2026, entry E1, as the clearing agent recorded it');
+    expect(service.build(base({ externalOrderId: 'IMP-404' })).instructions.join(' ')).not.toContain('Customs at');
     // A container the note knows nothing about adds nothing, rather than an empty line.
     expect(service.build(base({ externalOrderId: 'IMP-404' })).documents).not.toContain(undefined);
   });

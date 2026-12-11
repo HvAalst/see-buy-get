@@ -14291,6 +14291,96 @@
         ]
       }
     },
+    "/v1/sbg/imports/{importId}/steps": {
+      "post": {
+        "operationId": "Sbg.recordImportStep",
+        "parameters": [
+          {
+            "name": "importId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClearanceStepDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportDetail"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-11 — part 4: the appointed agent records a step of the clearance; the importer is told. Staff read it and record none.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/imports/{importId}/steps/{key}/withdraw": {
+      "post": {
+        "operationId": "Sbg.withdrawImportStep",
+        "parameters": [
+          {
+            "name": "importId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawClearanceStepDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportDetail"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-11 — part 4: a step taken back, with why; it stays on the file, marked.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/imports/{importId}/released": {
       "post": {
         "operationId": "Sbg.recordImportRelease",
@@ -66992,6 +67082,7 @@
               "quote_fee",
               "answer_hold",
               "record_customs",
+              "declare",
               "held",
               "awaiting_release",
               "papers_missing",
@@ -72840,6 +72931,63 @@
           "accounts"
         ]
       },
+      "ClearanceStepWithdrawal": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "by",
+          "reason"
+        ]
+      },
+      "ClearanceStep": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "declared",
+              "assessed",
+              "duty_paid",
+              "out_of_port"
+            ]
+          },
+          "at": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "type": "string"
+          },
+          "withdrawn": {
+            "$ref": "#/components/schemas/ClearanceStepWithdrawal"
+          }
+        },
+        "required": [
+          "key",
+          "at",
+          "by",
+          "recordedAt"
+        ]
+      },
       "ImportConsignment": {
         "type": "object",
         "properties": {
@@ -73059,6 +73207,13 @@
               "$ref": "#/components/schemas/CustomsHold"
             }
           },
+          "steps": {
+            "description": "2026-12-11 — the clearance step by step, as the appointed agent recorded it (part 4). The release stays `releasedAt`.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClearanceStep"
+            }
+          },
           "createdAt": {
             "type": "string"
           },
@@ -73243,6 +73398,77 @@
           "ownerEntityId",
           "readerEntityId",
           "grantedAt"
+        ]
+      },
+      "ClearanceTimelineEntry": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "papers_complete",
+              "declared",
+              "assessed",
+              "duty_paid",
+              "released",
+              "out_of_port",
+              "held",
+              "hold_ended"
+            ]
+          },
+          "who": {
+            "type": "string",
+            "enum": [
+              "agent",
+              "customs"
+            ]
+          },
+          "at": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "byStaff": {
+            "type": "boolean"
+          },
+          "withdrawn": {
+            "$ref": "#/components/schemas/ClearanceStepWithdrawal"
+          },
+          "holdKind": {
+            "type": "string"
+          },
+          "disputed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "who",
+          "at"
+        ]
+      },
+      "ClearanceTimeline": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClearanceTimelineEntry"
+            }
+          },
+          "latest": {
+            "$ref": "#/components/schemas/ClearanceTimelineEntry"
+          }
+        },
+        "required": [
+          "entries"
         ]
       },
       "ContainerFacts": {
@@ -74237,6 +74463,14 @@
               "$ref": "#/components/schemas/CustomsHold"
             }
           },
+          "clearance": {
+            "description": "2026-12-11 — the clearance, oldest first: the agent's steps and customs' doing, said apart (part 4). Read by both and staff.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClearanceTimeline"
+              }
+            ]
+          },
           "cargoGaps": {
             "description": "WHAT IS STILL MISSING BEFORE THIS CAN GO ON A TRUCK, in sentences. Derived on every read.\n\nA food tank whose last cargo nobody has stated; hazardous goods with no UN number; an open box with\nno cargo height. Each is a fact no code, description or weight can supply, and each makes the road\nleg refuse — so it is said on the screen from the moment the container is recorded, rather than\ndiscovered by whoever finally tries to mint one.",
             "type": "array",
@@ -74313,6 +74547,7 @@
           "documents",
           "grants",
           "customsHolds",
+          "clearance",
           "cargoGaps"
         ]
       },
@@ -74760,6 +74995,47 @@
           "load",
           "printed"
         ]
+      },
+      "ClearanceStepDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "at": {
+            "type": "string",
+            "description": "When it happened; now where absent.",
+            "maxLength": 40
+          },
+          "reference": {
+            "type": "string",
+            "description": "The entry number, required on the declaration.",
+            "maxLength": 60
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ]
+      },
+      "WithdrawClearanceStepDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "by": {
+            "type": "string"
+          }
+        }
       },
       "ReleaseDto": {
         "type": "object",

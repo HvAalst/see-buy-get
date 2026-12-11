@@ -104,6 +104,14 @@ describe('an import, a quotation, a company entry and a transit authority as eac
       customsHolds: [{ holdId: 'h1', kind: 'queue', at: AT, recordedBy: 'ent_agent', recordedAt: AT, accounts: [{ by: 'Ops One', byStaff: true, at: AT, stance: 'happened' }, { by: 'Hans', at: AT, stance: 'disputed' }] }],
       fee: quote(),
       box: box(),
+      // 2026-12-11 — part 4: the release on the timeline carries the same name as releasedBy.
+      clearance: {
+        entries: [
+          { kind: 'declared', who: 'agent', at: AT, reference: 'E1', by: 'Selam' },
+          { kind: 'released', who: 'agent', at: AT, by: 'Ops One', byStaff: true },
+        ],
+        latest: { kind: 'released', who: 'agent', at: AT, by: 'Ops One', byStaff: true },
+      },
     }) as unknown as ImportDetail;
 
   describe('an import', () => {
@@ -129,6 +137,9 @@ describe('an import, a quotation, a company entry and a transit authority as eac
         { by: 'Hans', at: AT, stance: 'disputed' },
       ]);
       expect(shown).toMatchObject({ releasedByStaff: true });
+      expect(shown.clearance.entries.map((e) => e.by)).toEqual(['Selam', undefined]);
+      expect(shown.clearance.latest).toMatchObject({ kind: 'released', byStaff: true });
+      expect(shown.clearance.latest!.by).toBeUndefined();
       expect(shown.releasedBy).toBeUndefined();
       expect(shown.fee).toMatchObject({ createdByStaff: true, paidByStaff: true, agreedBy: 'Hans' });
       expect(shown.fee!.history.map((h) => h.by)).toEqual([undefined, 'Hans']);

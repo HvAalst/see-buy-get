@@ -223,4 +223,13 @@ export const NL_REFUSALS_IMPORTS: Record<keyof typeof EN_REFUSALS_IMPORTS, strin
   'refuse.licence.notFound': 'De vergunning die {agent} vastlegde staat niet op de lijst van {authority}, dus kan {agent} niet worden aangewezen om in {country} in te klaren',
   'refuse.licence.expired': 'De vergunning van {agent} van {authority} is verlopen, dus kan {agent} niet worden aangewezen om in {country} in te klaren tot de vernieuwde is gecontroleerd',
   'refuse.licence.suspendedAppoint': '{authority} heeft de vergunning van {agent} geschorst, dus kan {agent} niet worden aangewezen om in {country} in te klaren',
+  'refuse.clearance.notAStep': 'Dat is geen van de stappen van de douaneafhandeling',
+  'refuse.clearance.badDay': 'Geef de dag en het tijdstip waarop het gebeurde, niet later dan nu',
+  'refuse.clearance.needEntry': 'Geef het aangiftenummer dat de douane aan de aangifte gaf',
+  'refuse.clearance.already': 'Die stap is al vastgelegd: trek hem eerst in, met de reden, om hem opnieuw vast te leggen',
+  'refuse.clearance.needWhy': 'Zeg waarom je hem intrekt',
+  'refuse.clearance.notRecorded': 'Die stap is niet vastgelegd op dit dossier',
+  'refuse.clearance.releaseStands': 'Een vastgelegde vrijgave blijft staan: als de douane hem introk, leg dan een douaneblokkade vast',
+  'refuse.clearance.onlyAgent': 'Alleen de aangewezen douane-expediteur legt de stappen van de douaneafhandeling vast',
+  'refuse.clearance.staffRead': 'Medewerkers van SeeBuyGet lezen de stappen van de douaneafhandeling en leggen er geen vast',
 };

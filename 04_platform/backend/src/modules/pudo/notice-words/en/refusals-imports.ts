@@ -225,4 +225,13 @@ export const EN_REFUSALS_IMPORTS = {
   'refuse.licence.notFound': 'The licence {agent} recorded was not found on the list of {authority}, so it cannot be appointed to clear in {country}',
   'refuse.licence.expired': 'The licence {agent} holds from {authority} has run out, so it cannot be appointed to clear in {country} until its renewed one is checked',
   'refuse.licence.suspendedAppoint': '{authority} suspended the licence of {agent}, so it cannot be appointed to clear in {country}',
+  'refuse.clearance.notAStep': 'That is not one of the steps of a clearance',
+  'refuse.clearance.badDay': 'Give the day and time it happened, no later than now',
+  'refuse.clearance.needEntry': 'Give the entry number customs gave the declaration',
+  'refuse.clearance.already': 'That step is already recorded: take it back first, saying why, to record it again',
+  'refuse.clearance.needWhy': 'Say why you take it back',
+  'refuse.clearance.notRecorded': 'That step is not recorded on this file',
+  'refuse.clearance.releaseStands': 'A release, once recorded, stands: if customs took it back, record a hold',
+  'refuse.clearance.onlyAgent': 'Only the appointed clearing agent records the steps of a clearance',
+  'refuse.clearance.staffRead': 'SeeBuyGet staff read the steps of a clearance and record none',
 } as const;

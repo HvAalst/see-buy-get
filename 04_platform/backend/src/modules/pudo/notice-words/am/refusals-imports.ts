@@ -223,4 +223,13 @@ export const AM_REFUSALS_IMPORTS: Record<keyof typeof EN_REFUSALS_IMPORTS, strin
   'refuse.licence.notFound': '{agent} የመዘገበው ፈቃድ በ{authority} ዝርዝር ላይ አልተገኘም፣ ስለዚህ በ{country} ጉምሩክ እንዲያስፈጽም ሊሾም አይችልም',
   'refuse.licence.expired': '{agent} ከ{authority} ያለው ፈቃድ ጊዜው አልፏል፣ ስለዚህ የታደሰው እስኪረጋገጥ ድረስ በ{country} ጉምሩክ እንዲያስፈጽም ሊሾም አይችልም',
   'refuse.licence.suspendedAppoint': '{authority} የ{agent}ን ፈቃድ አግዶታል፣ ስለዚህ በ{country} ጉምሩክ እንዲያስፈጽም ሊሾም አይችልም',
+  'refuse.clearance.notAStep': 'ያ ከጉምሩክ ማስጨረሻ ደረጃዎች አንዱ አይደለም',
+  'refuse.clearance.badDay': 'የተከሰተበትን ቀንና ሰዓት ይስጡ፣ ከአሁን ያልዘገየ',
+  'refuse.clearance.needEntry': 'ጉምሩክ ለዲክላራሲዮኑ የሰጠውን ቁጥር ይስጡ',
+  'refuse.clearance.already': 'ያ ደረጃ አስቀድሞ ተመዝግቧል፦ እንደገና ለመመዝገብ መጀመሪያ ምክንያቱን ገልጸው ያንሱት',
+  'refuse.clearance.needWhy': 'ለምን እንደሚያነሱት ይግለጹ',
+  'refuse.clearance.notRecorded': 'ያ ደረጃ በዚህ ፋይል ላይ አልተመዘገበም',
+  'refuse.clearance.releaseStands': 'አንዴ የተመዘገበ መለቀቅ ይጸናል፦ ጉምሩክ መልሶ ከወሰደው የጉምሩክ እገዳ ይመዝግቡ',
+  'refuse.clearance.onlyAgent': 'የጉምሩክ ማስጨረሻ ደረጃዎችን የሚመዘግበው የተሾመው የጉምሩክ አስጨራሽ ወኪል ብቻ ነው',
+  'refuse.clearance.staffRead': 'የSeeBuyGet ሠራተኞች የጉምሩክ ማስጨረሻ ደረጃዎችን ያነባሉ፣ ምንም አይመዘግቡም',
 };

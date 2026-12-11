@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import type { ExportConsignment } from './export.types';
 import type { ImportConsignment } from './import.types';
 import type { Quote } from './quote.types';
+import { standing } from './clearance-steps';
 import type { AbroadParcelRow } from './border-parcels.controller';
 
 /*
@@ -32,6 +33,8 @@ export const DESK_STEPS = [
   'quote_fee',
   'answer_hold',
   'record_customs',
+  // 2026-12-11 — part 4: the papers and the fee are done, and the declaration is not lodged yet.
+  'declare',
   // customs'
   'held',
   'awaiting_release',
@@ -96,7 +99,9 @@ export function importDeskRow(c: ImportConsignment, fee: Quote | undefined, impo
   if (!fee) return { ...base, waiting: 'you', step: 'quote_fee', since: latest(...c.required.map((r) => r.acceptedAt)) };
   if (!fee.agreedAt) return { ...base, waiting: 'them', step: 'fee_agreement', since: c.fee?.quotedAt ?? fee.createdAt };
   if (openHolds.length) return { ...base, waiting: 'customs', step: 'held', since: earliest(...openHolds.map((h) => h.at)) };
-  return { ...base, waiting: 'customs', step: 'awaiting_release', since: latest(fee.agreedAt, ...c.required.map((r) => r.acceptedAt)) };
+  const declared = standing(c.steps, 'declared');
+  if (!declared) return { ...base, waiting: 'you', step: 'declare', since: latest(fee.agreedAt, ...c.required.map((r) => r.acceptedAt)) };
+  return { ...base, waiting: 'customs', step: 'awaiting_release', since: latest(fee.agreedAt, declared.at, ...c.required.map((r) => r.acceptedAt)) };
 }
 
 /** One export, from the agent's side. The export entry is the agent's own paper: given by it, it stands accepted. */
