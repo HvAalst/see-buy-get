@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { t } from '../../shared/i18n';
 import { authoriseBody, authoriseReady, signersFor, type MandateAsk, type MandateView } from './clearing';
-import { mandateStateKey } from './screens/MandateParts';
+import { renderToString } from 'preact-render-to-string';
+import { MandateLines, mandateStateKey } from './screens/MandateParts';
 import { deskStepKey } from './screens/DeskScreen';
 
 /*
@@ -60,6 +61,23 @@ describe('the authorisation a trader gives its clearing agent', () => {
       expect(t(mandateStateKey({ state }))).not.toMatch(/^business\./);
     }
     expect(t(deskStepKey({ step: 'accept_mandate' } as never))).toBe('Read the authorisation and accept it');
+  });
+
+  it('shows staff the same lines the companies see, under Businesses, with nothing to tap', () => {
+    const ended = view({ state: 'ended', you: 'agent', fingerprint: 'a'.repeat(64), endedAt: '2026-12-20T10:00:00Z', endReason: 'Contract over' });
+    const html = renderToString(<MandateLines m={ended} />);
+    expect(html).toContain('AUT-001');
+    expect(html).toContain(t('business.mandate.from', { name: 'Yukel Trading' }));
+    expect(html).toContain('a'.repeat(64));
+    expect(html).toContain('Contract over');
+    expect(html).not.toContain('<button');
+    const screen = readFileSync(new URL('../tower/screens/BusinessesScreen.tsx', import.meta.url), 'utf8');
+    const staff = screen.slice(screen.indexOf('function StaffMandates'));
+    expect(staff).toMatch(/client\.api\.clearingMandates\(entityId\)/);
+    expect(staff).toMatch(/<MandateLines m=\{m\} \/>/);
+    expect(staff.slice(0, staff.indexOf('\n}\n'))).not.toMatch(/<button|acceptMandate|endMandate|cosignMandate/);
+    expect(screen).toMatch(/<StaffMandates entityId=\{row\.entityId\} client=\{client\} \/>/);
+    expect(t('tower.biz.mandatesEmpty')).not.toMatch(/^tower\./);
   });
 
   it('stands between choosing an agent and appointing it, on an import and on an export', () => {

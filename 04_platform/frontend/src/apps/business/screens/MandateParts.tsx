@@ -29,6 +29,31 @@ export function mandateStateKey(m: Pick<MandateView, 'state'>): MessageKey {
 
 const dayOf = (ymd: string) => new Date(`${ymd.slice(0, 10)}T12:00:00Z`).toLocaleDateString(readerLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 
+/**
+ * One authorisation as its row shows it: code and state, the other company, the terms, who signed, the fingerprint, and how it
+ * ended. The company's own list and the console's read-only list (staff, Businesses) use the same lines.
+ */
+export function MandateLines({ m }: { m: MandateView }) {
+  const t = useT();
+  return (
+    <span class="crow__body">
+      <span class="crow__top">
+        <span class="crow__name mono">{m.code}</span>
+        <span class={ctag(STATE_TONE[m.state])}>{t(mandateStateKey(m))}</span>
+      </span>
+      <span class="crow__sub">{t(m.you === 'agent' ? 'business.mandate.from' : 'business.mandate.to', { name: m.you === 'agent' ? m.traderName : m.agentName })}</span>
+      <span class="crow__sub">{termsLine(m, t)}</span>
+      <span class="crow__sub">
+        {m.signingRule === 'declared'
+          ? t('business.mandate.signedDeclared', { name: m.signatures[0]?.name ?? '' })
+          : t('business.mandate.signedBy', { names: m.signatures.map((s) => s.as ?? s.name).join(', ') })}
+      </span>
+      {m.fingerprint ? <span class="crow__sub mono" style="overflow-wrap:anywhere">{t('business.mandate.fingerprint', { fp: m.fingerprint })}</span> : null}
+      {m.endedAt ? <span class="crow__sub">{t('business.mandate.endedOn', { day: dayOf(m.endedAt), why: m.endReason ?? '' })}</span> : null}
+    </span>
+  );
+}
+
 /** What it says, in one line: the kind of representation, where, and until when. */
 function termsLine(m: MandateView, t: ReturnType<typeof useT>): string {
   return t('business.mandate.terms', {
@@ -227,21 +252,7 @@ export function MandatesPanel({ client, owner, mayAct }: { client: BusinessClien
             <div class="crows">
               {shown.map((m) => (
                 <div class="crow" key={m.mandateId}>
-                  <span class="crow__body">
-                    <span class="crow__top">
-                      <span class="crow__name mono">{m.code}</span>
-                      <span class={ctag(STATE_TONE[m.state])}>{t(mandateStateKey(m))}</span>
-                    </span>
-                    <span class="crow__sub">{t(m.you === 'agent' ? 'business.mandate.from' : 'business.mandate.to', { name: m.you === 'agent' ? m.traderName : m.agentName })}</span>
-                    <span class="crow__sub">{termsLine(m, t)}</span>
-                    <span class="crow__sub">
-                      {m.signingRule === 'declared'
-                        ? t('business.mandate.signedDeclared', { name: m.signatures[0]?.name ?? '' })
-                        : t('business.mandate.signedBy', { names: m.signatures.map((s) => s.as ?? s.name).join(', ') })}
-                    </span>
-                    {m.fingerprint ? <span class="crow__sub mono" style="overflow-wrap:anywhere">{t('business.mandate.fingerprint', { fp: m.fingerprint })}</span> : null}
-                    {m.endedAt ? <span class="crow__sub">{t('business.mandate.endedOn', { day: dayOf(m.endedAt), why: m.endReason ?? '' })}</span> : null}
-                  </span>
+                  <MandateLines m={m} />
                   <span class="twr-panelend">
                     {m.you === 'agent' && m.state === 'awaiting_agent' && mayAct ? (
                       <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy} onClick={() => void act(() => client.clearing.acceptMandate(m.mandateId))}>

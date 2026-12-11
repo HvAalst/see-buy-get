@@ -13,6 +13,8 @@ import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { quoteWho } from '../../../shared/quote';
 import type { SbgError } from '../../../lib/sbg';
 import type { components } from '../../../lib/sbg';
+import { MandateLines } from '../../business/screens/MandateParts';
+import type { MandateView } from '../../business/clearing';
 type DeskView = components['schemas']['DeskView'];
 
 const STATE_LABEL: Record<BusinessRow['state'], MessageKey> = {
@@ -308,6 +310,7 @@ function BusinessDetail({ row, state, actions, onClose }: { row: BusinessRow; st
       </section>
 
       {row.activities.includes('clearing_agent') ? <StaffDesk entityId={row.entityId} client={client} /> : null}
+      <StaffMandates entityId={row.entityId} client={client} />
 
       {row.state === 'asked' || row.state === 'checking' ? (
         <section class="cons__panel">
@@ -385,6 +388,45 @@ function StaffDesk({ entityId, client }: { entityId: string; client: ReturnType<
         </Listing>
       ) : (
         <p class="chint">{t('tower.biz.deskEmpty')}</p>
+      )}
+    </section>
+  );
+}
+
+/**
+ * 2026-12-11 — THE AUTHORISATIONS A COMPANY GAVE, OR HOLDS AS CLEARING AGENT, AS STAFF READ THEM (the clearing-agent plan, part 2):
+ * the same lines the two companies see — terms, who signed, the fingerprint, how it ended. Nothing to tap: staff never sign, accept
+ * or end one for a company (S5, 2026-12-09).
+ */
+function StaffMandates({ entityId, client }: { entityId: string; client: ReturnType<TowerActions['client']> }) {
+  const t = useT();
+  const [items, setItems] = useState<MandateView[] | null>(null);
+  useEffect(() => {
+    if (!client) return;
+    void (client.api.clearingMandates(entityId) as unknown as Promise<{ data?: { items: MandateView[] }; error?: unknown }>).then((r) =>
+      setItems(r.error ? null : (r.data?.items ?? [])),
+    );
+  }, [client, entityId]);
+  if (!items) return null;
+  return (
+    <section class="cons__panel">
+      <div class="cons__panelhead">
+        <span class="cons__panelt">{t('business.mandate.title')}</span>
+      </div>
+      {items.length ? (
+        <Listing rows={items} words={(m) => [m.code, m.traderName, m.agentName, ...m.countries]}>
+          {(shown) => (
+            <div class="crows">
+              {shown.map((m) => (
+                <div class="crow" key={m.mandateId}>
+                  <MandateLines m={m} />
+                </div>
+              ))}
+            </div>
+          )}
+        </Listing>
+      ) : (
+        <p class="chint">{t('tower.biz.mandatesEmpty')}</p>
       )}
     </section>
   );
