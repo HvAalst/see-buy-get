@@ -4,7 +4,7 @@ import { arrivalWords, crossingWords, passageWords, type When } from '../../shar
 import type { LoadAbout } from '../../shared/launch';
 
 /** Where somebody is in the Business app. */
-export type Section = 'home' | 'loads' | 'runs' | 'parcels' | 'contracts' | 'clients' | 'exports' | 'imports' | 'clearing' | 'yard' | 'inbound' | 'people' | 'details';
+export type Section = 'home' | 'desk' | 'loads' | 'runs' | 'parcels' | 'contracts' | 'clients' | 'exports' | 'imports' | 'clearing' | 'yard' | 'inbound' | 'people' | 'details';
 
 /**
  * WHICH SECTIONS A BUSINESS IS SHOWN — from what it says it does, never from what it is allowed.
@@ -21,6 +21,9 @@ export function sectionsFor(activities: BusinessActivity[], clears = false, appo
   const appointed = (on: 'imports' | 'exports') => appointedOn.includes(on);
   return [
     'home',
+    // 2026-12-11 — THE CLEARING DESK (the clearing-agent plan, part 1; the owner, D3: one desk, the sections stay as views of it):
+    // every file a clearing agent holds, what waits on it first — for whoever clears, is appointed to, or is named to clear parcels.
+    ...(has('clearing_agent') || clears || appointedOn.length ? (['desk'] as Section[]) : []),
     // B2 — whoever sends goods, or arranges sending them for clients: post a load, or take space on a carrier's run.
     ...(has('shipper') || has('expeditor') ? (['loads', 'runs'] as Section[]) : []),
     // Parcels (2026-10-29): whoever sends goods sends parcels too — shop to shop, paid from the business's own balance.
@@ -59,7 +62,7 @@ export interface NavGroup {
 }
 
 const NAV_GROUPS: NavGroup[] = [
-  { key: 'shipments', label: 'business.group.shipments', sections: ['home', 'loads', 'parcels', 'exports', 'imports', 'clearing'] },
+  { key: 'shipments', label: 'business.group.shipments', sections: ['home', 'desk', 'loads', 'parcels', 'exports', 'imports', 'clearing'] },
   { key: 'partners', label: 'business.group.partners', sections: ['contracts', 'clients'] },
   { key: 'places', label: 'business.group.places', sections: ['inbound', 'yard'] },
   { key: 'company', label: 'business.group.company', sections: ['people', 'details'] },

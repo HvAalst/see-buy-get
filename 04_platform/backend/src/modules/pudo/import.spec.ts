@@ -16,6 +16,7 @@ import { InMemoryLedgerAdapter } from '../../foundation/ledger/in-memory-ledger.
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { pdfDataUrl } from '../../foundation/entity/company.test-util';
 import { evidencePhotos } from '../../../test/content-photo';
+import { NotificationService } from './notification.service';
 
 /**
  * CL2a — the importer's papers, and the agent who clears them.
@@ -67,7 +68,10 @@ describe('an import consignment, its papers, and the agent who clears them', () 
 
   /** Round 31 — an evidence photo we hold, uploaded by the party the act checks. */
   let photoBy: (ownerDid: string) => string;
+  /** 2026-12-11 — every bell rung, to whom, with its tag (the clearing-agent plan, part 1). */
+  let rung: Array<{ did: string; title: string; tag?: string }>;
   beforeEach(async () => {
+    rung = [];
     minted = [];
     pickups = {};
     deliveries = {};
@@ -89,6 +93,7 @@ describe('an import consignment, its papers, and the agent who clears them', () 
         PresenceService,
         BooksService,
         { provide: LEDGER_ADAPTER, useClass: InMemoryLedgerAdapter },
+        { provide: NotificationService, useValue: { notify: (did: string, p: { title: string; tag?: string }) => (rung.push({ did, title: p.title, tag: p.tag }), Promise.resolve({})) } },
         // The freight machinery is at the EDGE of this slice: CL2b hands it one load and keeps the id it
         // gives back. Standing up the whole dispatch tree here would be testing another module through this
         // one; what it must actually do is prove we hand over the right load and store what comes back.
@@ -1321,4 +1326,70 @@ describe('an import consignment, its papers, and the agent who clears them', () 
       expect(c.dischargePort).toBeUndefined();
     });
   });
+
+  /*
+   * 2026-12-11 — A BELL ON EVERY HAND-OFF (the clearing-agent plan, part 1): the party who must act next hears it, as an export's
+   * already did. Each to the right side, and none twice for the same act.
+   */
+  describe('the one who must act next hears it', () => {
+    const didOf = (id: string) => entities.get(id).did;
+    const titlesTo = (id: string) => rung.filter((r) => r.did === didOf(id)).map((r) => r.title);
+
+    it('rings the agent on appointment, the importer on a list that asks for something, and each side on the papers', () => {
+      const one = register();
+      imports.appoint(one.importId, agentId, importerId, 'Hans');
+      expect(titlesTo(agentId)).toEqual([`${one.code}: you are appointed to clear an import`]);
+
+      imports.publishRequired(one.importId, agentId, [{ label: 'Investment licence' }], 'Selam');
+      expect(titlesTo(importerId)).toEqual([`${one.code}: your clearing agent listed the papers it needs`]);
+      // Tidying its own wording asks for nothing new: no second bell.
+      imports.publishRequired(one.importId, agentId, [{ key: 'investment_licence', label: 'Investment licence (original)' }], 'Selam');
+      expect(titlesTo(importerId)).toHaveLength(1);
+      // A new paper asked for is news: a second bell.
+      imports.publishRequired(one.importId, agentId, [{ key: 'investment_licence', label: 'Investment licence (original)' }, { label: 'Tax certificate' }], 'Selam');
+      expect(titlesTo(importerId)).toHaveLength(2);
+
+      const licence = paper(importerId, 'licence', 'Investment licence');
+      imports.supply(one.importId, importerId, 'investment_licence', licence.documentId, 'Hans');
+      expect(titlesTo(agentId)).toContain(`${one.code}: Investment licence (original) was handed over`);
+
+      imports.reject(one.importId, agentId, 'investment_licence', 'Selam', 'The stamp is not legible');
+      expect(titlesTo(importerId)).toContain(`${one.code}: your clearing agent sent back Investment licence (original)`);
+
+      const again = paper(importerId, 'licence', 'Investment licence, rescanned');
+      imports.supply(one.importId, importerId, 'investment_licence', again.documentId, 'Hans');
+      imports.accept(one.importId, agentId, 'investment_licence', 'Selam');
+      // One of two accepted is not the list complete.
+      expect(titlesTo(importerId)).not.toContain(`${one.code}: every paper accepted`);
+      const tax = paper(importerId, 'tax_registration_certificate', 'Tax certificate');
+      imports.supply(one.importId, importerId, 'tax_certificate', tax.documentId, 'Hans');
+      imports.accept(one.importId, agentId, 'tax_certificate', 'Selam');
+      expect(titlesTo(importerId).filter((t) => t === `${one.code}: every paper accepted`)).toHaveLength(1);
+    });
+
+    it('rings the fee both ways, a hold to the other party, the release to the importer — and the ending to the agent', () => {
+      const one = register();
+      imports.appoint(one.importId, agentId, importerId, 'Hans');
+      imports.quoteFee(one.importId, agentId, 4500, undefined, 'Selam');
+      expect(titlesTo(importerId)).toContain(`${one.code}: your clearing agent quoted its fee`);
+      imports.acceptFee(one.importId, importerId, 'Hans');
+      expect(titlesTo(agentId)).toContain(`${one.code}: the importer agreed to your fee`);
+
+      const hold = imports.recordCustomsHold(one.importId, importerId, { kind: 'queue' }, 'Hans').customsHolds![0];
+      expect(titlesTo(agentId)).toContain(`${one.code}: a customs hold was recorded`);
+      expect(titlesTo(importerId)).not.toContain(`${one.code}: a customs hold was recorded`);
+      imports.releaseCustomsHold(one.importId, agentId, hold.holdId, undefined);
+      expect(titlesTo(importerId)).toContain(`${one.code}: the customs hold ended`);
+
+      imports.recordRelease(one.importId, agentId, 'Selam');
+      imports.recordRelease(one.importId, agentId, 'Selam');
+      expect(titlesTo(importerId).filter((t) => t === `${one.code}: customs released it`)).toHaveLength(1);
+
+      imports.revoke(one.importId, importerId, 'Hans', 'Done with this one');
+      expect(titlesTo(agentId)).toContain(`${one.code}: your appointment ended`);
+      // Nobody else heard any of it.
+      expect(rung.filter((r) => r.did === didOf(rivalId))).toEqual([]);
+    });
+  });
+
 });

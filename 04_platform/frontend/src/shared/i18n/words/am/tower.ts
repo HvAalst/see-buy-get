@@ -3432,6 +3432,7 @@ export const words: Record<string, string> = {
   "tower.biz.paper.reject": "ተቀባይነት የለውም",
   "tower.biz.paper.rejectWhy": "ለምን አይሆንም — ንግዱ ይህን ያነባል",
   "tower.biz.fileGone": "ያ ፋይል ሊከፈት አልቻለም።",
+  "tower.biz.deskEmpty": "ይህ ኩባንያ አሁን እንደ ጉምሩክ ወኪል ምንም ፋይል የለውም።",
   "tower.biz.decideTitle": "ውሳኔዎ",
   "tower.biz.decideFirst": "ከሁለቱ የመጀመሪያው እርስዎ ነዎት። ካጸደቁ በኋላ፣ የተለየ ሠራተኛ ሁለተኛውን ማጽደቅ ይሰጣል።",
   "tower.biz.decideSecond": "አስቀድሞ አንድ ጊዜ ጸድቋል። ከእርስዎ ሁለተኛ ማጽደቅ ንግዱን ያረጋግጣል፦ ይፋዊ ገጹን ያገኛል እና ሌሎች እንዲያገኙት ይዘረዘራል።",

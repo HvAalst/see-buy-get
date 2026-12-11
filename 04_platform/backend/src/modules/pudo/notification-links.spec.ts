@@ -26,11 +26,12 @@ describe('a notice’s link names its record', () => {
     const exports = read('export.service.ts');
     const imports = read('import.service.ts');
     // Read something: a guard that matched nothing proves nothing.
+    // 2026-12-11 — five: the four clocks and stores of an import, and `ring`, through which every hand-off between importer and agent is told (the clearing-agent plan, part 1).
     expect(exports.match(/tag: `export:\$\{c\.exportId\}/g)?.length).toBeGreaterThan(0);
-    expect(imports.match(/tag: `import:\$\{c\.importId\}/g)?.length).toBe(4);
+    expect(imports.match(/tag: `import:\$\{c\.importId\}/g)?.length).toBe(5);
     expect(exports).not.toMatch(/link: '\/', tag: `export:/);
     expect(imports).not.toMatch(/link: '\/', tag: `import:/);
     expect(exports.match(/link: exportLink\(c\.exportId\), tag: `export:/g)?.length).toBe(1);
-    expect(imports.match(/link: importLink\(c\.importId\), tag: `import:/g)?.length).toBe(4);
+    expect(imports.match(/link: importLink\(c\.importId\), tag: `import:/g)?.length).toBe(5);
   });
 });

@@ -157,7 +157,12 @@ export class BorderParcelsController {
   @AtTheCounter()
   hand(@Param('id') id: string, @Body() dto: HandToCarrierDto, @Actor() actor: IntrospectionResult): AbroadAtHubView {
     const hub = this.hubOf(id, actor);
-    return { rows: this.parcels.handToRouteCarrier(dto.parcelIds, hub, dto.reference).map(abroadRow) };
+    const handed = this.parcels.handToRouteCarrier(dto.parcelIds, hub, dto.reference);
+    // 2026-12-11 — the agent clearing each arrival country hears they are on the way (the clearing-agent plan, part 1).
+    const byCountry = new Map<string, number>();
+    for (const p of handed) if (p.border) byCountry.set(p.border.to, (byCountry.get(p.border.to) ?? 0) + 1);
+    for (const [country, count] of byCountry) this.borders.tellParcelsComing(country, count, handed[0].border!.carrier.name, String(dto.reference).trim());
+    return { rows: handed.map(abroadRow) };
   }
 
   /** Received from the route's carrier at the arrival airport's customs warehouse: under customs control from now. */

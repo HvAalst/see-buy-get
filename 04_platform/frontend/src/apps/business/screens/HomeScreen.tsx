@@ -197,6 +197,7 @@ export function HomeScreen({ business, actions, client }: { business: BusinessVi
 }
 
 const GO: Record<Exclude<Section, 'home'>, { label: MessageKey; sub: MessageKey }> = {
+  desk: { label: 'business.nav.desk', sub: 'business.home.go.desk' },
   loads: { label: 'business.nav.loads', sub: 'business.home.go.loads' },
   runs: { label: 'business.nav.runs', sub: 'business.home.go.runs' },
   parcels: { label: 'business.nav.parcels', sub: 'business.home.go.parcels' },

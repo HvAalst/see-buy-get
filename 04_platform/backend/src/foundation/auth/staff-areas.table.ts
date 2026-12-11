@@ -525,6 +525,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/identity/parcels/:id/cancel': 'none',
   'GET sbg/identity/parcels/:id/door': 'none',
   'GET sbg/imports': 'support',
+  // 2026-12-11 — a clearing agent's desk, read only (the clearing-agent plan, part 1).
+  'GET sbg/clearing/desk/:entityId': 'support',
   'GET sbg/imports/:importId': 'support',
   'GET sbg/imports/:importId/box/photos/:mediaId': 'support',
   'GET sbg/imports/:importId/documents/:documentId/file': 'support',
@@ -1330,6 +1332,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/identity/parcels/:id/abroad-choice': 'none',
   'POST sbg/border-arrivals/:country/readdress': 'admin',
   // 2026-11-19 — a clearing agent's own side (parcels across a border, step 4): its business's own sign-in, not staff
+  'GET sbg/business/me/clearing/desk': 'none',
   'GET sbg/business/me/clearing': 'none',
   'POST sbg/business/me/clearing/:country/accept': 'none',
   'POST sbg/business/me/clearing/parcels/:parcelId/customs': 'none',

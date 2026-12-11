@@ -1022,6 +1022,16 @@ export class ExportService {
         ),
         c.agent.entityId,
       );
+    } else if (c.agent) {
+      // 2026-12-11 — the first time too, not only after a sending back (the clearing-agent plan, part 1).
+      this.tell(
+        c,
+        noticeOf(
+          said('exporter.supplied.title', { code: c.code, paper: paperSaid(line) }),
+          said('exporter.supplied.body', { name: this.nameOf(c.exporterEntityId), paper: paperSaid(line), code: c.code }),
+        ),
+        c.agent.entityId,
+      );
     }
     return this.detail(c.exportId, actorEntityId, {}, now);
   }
@@ -1542,6 +1552,11 @@ export class ExportService {
   /** Is this company the clearing agent on any export, now or before? Its app then shows Exports, whatever it said it does. */
   isAgent(entityId: string): boolean {
     return [...this.exports.values()].some((c) => c.agent?.entityId === entityId);
+  }
+
+  /** 2026-12-11 — the exports a company clears now, as their agent: what its Clearing desk reads (the clearing-agent plan, part 1). */
+  clearedBy(entityId: string): Array<{ consignment: ExportConsignment; fee?: Quote; exporterName: string }> {
+    return [...this.exports.values()].filter((c) => c.agent?.entityId === entityId).map((c) => ({ consignment: c, fee: this.feeOf(c), exporterName: this.nameOf(c.exporterEntityId) }));
   }
 
   /**

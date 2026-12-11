@@ -12,7 +12,8 @@ import { MdpService } from './mdp.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { ZoneMapService } from './zone-map.service';
 import { refused } from './notice-words/refuse';
-import { countryName, listOf, said, type Said } from './notice-words/say';
+import { countryName, listOf, noticeOf, said, type Said } from './notice-words/say';
+import { NotificationService } from './notification.service';
 import {
   type BookedRoute,
   type RoadBookedRoute,
@@ -117,6 +118,8 @@ export class BorderRouteService {
     @Optional() private readonly fleets?: FleetManagerService,
     // 2026-11-24 — each country's price groups, for a road route's end charges (part 9).
     @Optional() private readonly zones?: ZoneMapService,
+    // 2026-12-11 — the agent named to clear a country hears it, and hears of parcels on their way (the clearing-agent plan, part 1).
+    @Optional() private readonly notifications?: NotificationService,
   ) {}
 
   /** 2026-11-23 — a route between two EU countries goes by road: no airport, no customs warehouse, nobody clearing (P3-1). */
@@ -514,7 +517,28 @@ export class BorderRouteService {
     }
     this.arrivals.set(country, { ...a, clearer });
     this.log({ what: 'clearer', by, country }, now);
+    if (clearer.kind === 'agent') {
+      this.ringClearer(clearer.entityId, noticeOf(said('clearerDesk.named.title', { country: countryName(catalogueEntry(country)?.name ?? country, country) }), said('clearerDesk.named.body', { name: clearer.name, country: countryName(catalogueEntry(country)?.name ?? country, country) })), `clearer:${country}:named:${clearer.at}`);
+    }
     return this.arrivalView(country, now);
+  }
+
+  /**
+   * 2026-12-11 — PARCELS ON THEIR WAY INTO A COUNTRY, told to the agent who accepted clearing there (part 1): one notice per hand-over
+   * to the route's carrier, with its reference. Nobody accepted, nobody is told: the route itself refuses to sell without a clearer.
+   */
+  tellParcelsComing(countryCode: string, count: number, carrier: string, reference: string): void {
+    const country = this.country(countryCode);
+    const c = this.arrivals.get(country)?.clearer;
+    if (!c || c.kind !== 'agent' || !c.acceptedAt || count < 1) return;
+    const where = countryName(catalogueEntry(country)?.name ?? country, country);
+    this.ringClearer(c.entityId, noticeOf(said('clearerDesk.coming.title', { count, country: where }), said('clearerDesk.coming.body', { carrier, count, country: where, reference })), `clearer:${country}:coming:${reference}`);
+  }
+
+  private ringClearer(entityId: string, told: ReturnType<typeof noticeOf>, tag: string): void {
+    const did = this.entities.find(entityId)?.did;
+    if (!did) return;
+    void this.notifications?.notify(did, { kind: 'parcel_customs', ...told, link: '/?go=desk', tag, data: { go: 'desk' } }).catch(() => undefined);
   }
 
   /** The agent named for a country accepts it — its own act, on its side (step 4 gives it the screen). */
@@ -550,10 +574,10 @@ export class BorderRouteService {
   }
 
   /** 2026-11-19 — the arrival countries a company is named to clear in (step 4), accepted or not yet. */
-  clearsFor(entityId: string): Array<{ country: string; name: string; acceptedAt?: string }> {
+  clearsFor(entityId: string): Array<{ country: string; name: string; namedAt: string; acceptedAt?: string }> {
     return [...this.arrivals.values()]
       .filter((a) => a.clearer?.kind === 'agent' && a.clearer.entityId === entityId)
-      .map((a) => ({ country: a.country, name: catalogueEntry(a.country)?.name ?? a.country, ...(a.clearer!.acceptedAt ? { acceptedAt: a.clearer!.acceptedAt } : {}) }))
+      .map((a) => ({ country: a.country, name: catalogueEntry(a.country)?.name ?? a.country, namedAt: a.clearer!.at, ...(a.clearer!.acceptedAt ? { acceptedAt: a.clearer!.acceptedAt } : {}) }))
       .sort((x, y) => x.name.localeCompare(y.name));
   }
 

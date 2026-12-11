@@ -4,6 +4,8 @@
 > 2026-10-30. The sections below keep the reasoning as it was agreed and what each slice taught; where a later
 > decision replaced one, a dated note says so beside it. What comes next for the clearing agent is the plan of
 > 2026-12-10, "The clearing agent: from a name on a load to a professional role" (a Claude Doc; parts 0–8).
+> 2026-12-11: part 0 (finder, the standing grant narrowed to clearance papers, sections when appointed) and part 1 (one
+> Clearing desk, read off the files; a notice on every hand-off of an import, and to a parcel clearer) are built.
 > Reasoned with the user 2026-09-16; the reasoning is agreed.
 > Scope: every path that touches a freight claim, a border, a clearing agent, or a price at the counter.
 > The defect of §3 (claim standing without the agreed term) was closed by CL1 on 2026-09-16.

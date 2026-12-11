@@ -5,6 +5,7 @@ import { BorderRouteService } from './border-route.service';
 import type { FleetManagerService } from './fleet-manager.service';
 import type { DirectoryService } from './directory.service';
 import type { MdpService } from './mdp.service';
+import type { NotificationService } from './notification.service';
 
 /*
  * 2026-11-18 — PARCELS ACROSS A BORDER, STEP 1: THE ROUTES ON THE CONSOLE (the plan, D1–D9 "As recommended"; the owner on
@@ -24,7 +25,7 @@ describe('a route across a border', () => {
   const stopped = new Set<string>();
   /** When each stop began, if a test says so: a question asked for a moment before it is answered "not stopped" (second review of W5). */
   const stoppedSince = new Map<string, number>();
-  const setup =(o: { open?: string[]; testing?: string[]; companies?: string[] } = {}) => {
+  const setup =(o: { open?: string[]; testing?: string[]; companies?: string[]; notifications?: NotificationService } = {}) => {
     const open = o.open ?? ['NL', 'KE'];
     const testing = o.testing ?? [];
     const companies = o.companies ?? ['NL', 'KE'];
@@ -33,7 +34,7 @@ describe('a route across a border', () => {
       testing: (c: string) => testing.includes(c),
     } as unknown as PresenceService;
     const sister = (c: string) => ({ entityId: `sbg-${c.toLowerCase()}`, name: `SeeBuyGet ${c}`, kind: 'sister', jurisdiction: c, currency: c === 'KE' ? 'KES' : 'EUR' });
-    const agent = { entityId: 'agent-1', name: 'Swift Clearing Ltd', kind: 'business', jurisdiction: 'KE', status: 'active' };
+    const agent = { entityId: 'agent-1', did: 'did:sbg:entity:agent-1', name: 'Swift Clearing Ltd', kind: 'business', jurisdiction: 'KE', status: 'active' };
     const forwarder = { entityId: 'fwd-1', name: 'Freight Only Ltd', kind: 'business', jurisdiction: 'KE', status: 'active' };
     const nlForwarder = { entityId: 'fwd-nl', name: 'Holland Air Forwarding', kind: 'business', jurisdiction: 'NL', status: 'active' };
     const entities = {
@@ -66,7 +67,7 @@ describe('a route across a border', () => {
     const fleets = { list: () => fleetList, isActive: (did: string) => !asleep.has(did), isStopped: (did: string, at?: number) => stopped.has(did) && (at == null || at >= (stoppedSince.get(did) ?? -Infinity)) } as unknown as FleetManagerService;
     // 2026-11-24 — each country's price groups, in its own words (route plan part 9).
     const zones = { groupsIn: (c: string) => (c === 'BG' ? [{ key: 'urban', name: 'Sofia city' }, { key: 'remote', name: 'Mountains' }] : [{ key: 'urban', name: 'Urban' }, { key: 'rural', name: 'Rural' }]) } as unknown as ZoneMapService;
-    return new BorderRouteService(presence, entities, mdps, directory, fleets, zones);
+    return new BorderRouteService(presence, entities, mdps, directory, fleets, zones, o.notifications);
   };
 
   /** Everything Kenya needs as an arrival country — Nairobi open with its warehouse, our company clearing, the fee — and the
@@ -313,6 +314,25 @@ describe('a route across a border', () => {
     expect(() => setup({ companies: ['NL'] }).setClearer('KE', { kind: 'company', registration: 'R-1' }, 'Amina Staff', NOW)).toThrow(/No company of ours stands in KE/);
   });
 
+  // 2026-12-11 — the clearing-agent plan, part 1: the agent hears it is named, and hears of parcels on their way once it accepted.
+  it('tells the agent it is named, and — once it accepted — of parcels on their way into its country', () => {
+    const rung: Array<{ did: string; title: string; tag?: string }> = [];
+    const notifications = { notify: (did: string, p: { title: string; tag?: string }) => (rung.push({ did, title: p.title, tag: p.tag }), Promise.resolve({})) } as unknown as NotificationService;
+    const svc = setup({ notifications });
+    svc.setClearer('KE', { kind: 'agent', entityId: 'agent-1' }, 'Amina Staff', NOW);
+    expect(rung).toEqual([expect.objectContaining({ did: 'did:sbg:entity:agent-1', title: 'You are named to clear parcels into Kenya' })]);
+    // Not accepted yet: nothing waits for it, so nobody is told.
+    svc.tellParcelsComing('KE', 3, 'Kilimanjaro Air Cargo', 'AWB-176');
+    expect(rung).toHaveLength(1);
+    svc.acceptAsClearer('KE', 'agent-1', NOW);
+    svc.tellParcelsComing('KE', 3, 'Kilimanjaro Air Cargo', 'AWB-176');
+    expect(rung[1]).toMatchObject({ title: '3 parcels on the way into Kenya', tag: 'clearer:KE:coming:AWB-176' });
+    // Our own company clearing is no agent to tell.
+    svc.setClearer('KE', { kind: 'company', registration: 'KRA-CR-881' }, 'Amina Staff', NOW);
+    svc.tellParcelsComing('KE', 1, 'Kilimanjaro Air Cargo', 'AWB-177');
+    expect(rung).toHaveLength(2);
+  });
+
   it('2b — a parcel is booked on a route only while it is on and its arrival airport open; it keeps the route as it stood', () => {
     const svc = setup();
     readyKenya(svc);
@@ -351,7 +371,7 @@ describe('a route across a border', () => {
     const svc = setup();
     expect(svc.clearsFor('agent-1')).toEqual([]);
     svc.setClearer('KE', { kind: 'agent', entityId: 'agent-1' }, 'Amina Staff', NOW);
-    expect(svc.clearsFor('agent-1')).toEqual([{ country: 'KE', name: 'Kenya' }]);
+    expect(svc.clearsFor('agent-1')).toEqual([{ country: 'KE', name: 'Kenya', namedAt: new Date(NOW).toISOString() }]);
     expect(svc.clearsIn('agent-1', 'KE')).toBe(false);
     svc.acceptAsClearer('KE', 'agent-1', NOW);
     expect(svc.clearsFor('agent-1')[0].acceptedAt).toBeDefined();

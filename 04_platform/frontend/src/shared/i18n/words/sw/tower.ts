@@ -3432,6 +3432,7 @@ export const words: Record<string, string> = {
   "tower.biz.paper.reject": "Haikubaliki",
   "tower.biz.paper.rejectWhy": "Kwa nini — biashara inasoma hili",
   "tower.biz.fileGone": "Faili hilo halikuweza kufunguliwa.",
+  "tower.biz.deskEmpty": "Kampuni hii haina faili lolote kama wakala wa forodha kwa sasa.",
   "tower.biz.decideTitle": "Uamuzi wako",
   "tower.biz.decideFirst": "Wewe ni wa kwanza kati ya wawili. Ukishaidhinisha, mfanyakazi mwingine anatoa uidhinishaji wa pili.",
   "tower.biz.decideSecond": "Tayari imeidhinishwa mara moja. Uidhinishaji wa pili kutoka kwako unathibitisha biashara: inapata ukurasa wake wa umma na inaorodheshwa ili wengine waipate.",

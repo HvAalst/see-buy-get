@@ -31,6 +31,7 @@ import { ClientsScreen } from './screens/ClientsScreen';
 import { ContractsScreen } from './screens/ContractsScreen';
 import { InboundScreen } from './screens/InboundScreen';
 import { ClearingScreen } from './screens/ClearingScreen';
+import { DeskScreen } from './screens/DeskScreen';
 import { ExportsScreen } from './screens/ExportsScreen';
 import { ParcelsScreen } from './screens/ParcelsScreen';
 import '../../shared/screens.css';
@@ -39,10 +40,11 @@ import '../tower/tower.css';
 import './business.css';
 
 /** Every section, for Back and for a shortcut's `?go=` (shared/nav.ts); one the business does not do opens its home. */
-const SECTIONS = screensOf<Section>({ home: true, loads: true, runs: true, parcels: true, contracts: true, clients: true, exports: true, imports: true, clearing: true, yard: true, inbound: true, people: true, details: true });
+const SECTIONS = screensOf<Section>({ home: true, desk: true, loads: true, runs: true, parcels: true, contracts: true, clients: true, exports: true, imports: true, clearing: true, yard: true, inbound: true, people: true, details: true });
 
 const SECTION: Record<Section, { label: MessageKey; icon: IconName }> = {
   home: { label: 'business.nav.home', icon: 'home' },
+  desk: { label: 'business.nav.desk', icon: 'check' },
   loads: { label: 'business.nav.domestic', icon: 'truck' },
   runs: { label: 'business.nav.runs', icon: 'route' },
   parcels: { label: 'business.nav.parcels', icon: 'parcel' },
@@ -243,6 +245,11 @@ export function App() {
             <ExportsScreen business={business} client={client} asked={asked?.section === 'exports' ? asked.record : null} onAsked={answered} />
           ) : section === 'imports' ? (
             <ImportsScreen state={{ who }} actions={towerActions as never} asked={asked?.section === 'imports' ? asked.record : null} onAsked={answered} />
+          ) : section === 'desk' ? (
+            <DeskScreen
+              client={client}
+              onOpen={(r) => (r.kind === 'import' || r.kind === 'export' ? setAsked({ section: r.kind === 'import' ? 'imports' : 'exports', record: { id: r.id, seq: ++asks.current } }) : actions.go('clearing'))}
+            />
           ) : section === 'clearing' ? (
             <ClearingScreen business={business} client={client} />
           ) : section === 'yard' ? (

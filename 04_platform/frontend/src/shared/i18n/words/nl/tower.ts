@@ -3432,6 +3432,7 @@ export const words: Record<string, string> = {
   "tower.biz.paper.reject": "Niet accepteren",
   "tower.biz.paper.rejectWhy": "Waarom niet — het bedrijf leest dit",
   "tower.biz.fileGone": "Dat bestand kon niet worden geopend.",
+  "tower.biz.deskEmpty": "Dit bedrijf heeft nu geen dossier als douane-expediteur.",
   "tower.biz.decideTitle": "Jouw beslissing",
   "tower.biz.decideFirst": "Jij bent de eerste van twee. Zodra je goedkeurt, geeft een andere medewerker de tweede goedkeuring.",
   "tower.biz.decideSecond": "Al eenmaal goedgekeurd. Een tweede goedkeuring van jou verifieert het bedrijf: het krijgt zijn openbare pagina en wordt vermeld zodat anderen het kunnen vinden.",

@@ -267,6 +267,15 @@ describe('a customer’s business, over the wire', () => {
     const imp2 = await http().post('/v1/sbg/imports').set(bearer(biz)).send({ goodsDescription: 'Grinder', originCountry: 'NL', destCountry: 'ET', destPort: 'Modjo dry port' }).expect(201);
     await http().post(`/v1/sbg/imports/${imp2.body.importId}/appoint`).set(bearer(biz)).send({ agentEntityId: other.business.entityId }).expect(201);
     expect((await http().get('/v1/sbg/business/me').set(bearer(otherToken)).expect(200)).body.appointedOn).toEqual(['imports']);
+
+    // 2026-12-11 — part 1: its Clearing desk holds that import, waiting on it for its paper list; staff read the same, read only,
+    // and a business cannot read another's through the staff door.
+    const desk = (await http().get('/v1/sbg/business/me/clearing/desk').set(bearer(otherToken)).expect(200)).body;
+    expect(desk.rows).toEqual([expect.objectContaining({ kind: 'import', id: imp2.body.importId, waiting: 'you', step: 'publish_list' })]);
+    expect(desk.yours).toBe(1);
+    expect((await http().get(`/v1/sbg/clearing/desk/${other.business.entityId}`).set(bearer(setupKey)).expect(200)).body.rows).toHaveLength(1);
+    const stranger = await http().get(`/v1/sbg/clearing/desk/${other.business.entityId}`).set(bearer(agent));
+    expect([403, 404]).toContain(stranger.status);
     expect(entityId).toBeTruthy();
   });
 

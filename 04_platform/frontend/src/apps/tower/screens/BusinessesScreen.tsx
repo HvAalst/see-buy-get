@@ -12,6 +12,8 @@ import { tabAtTheTap } from '../../../shared/openPage';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { quoteWho } from '../../../shared/quote';
 import type { SbgError } from '../../../lib/sbg';
+import type { components } from '../../../lib/sbg';
+type DeskView = components['schemas']['DeskView'];
 
 const STATE_LABEL: Record<BusinessRow['state'], MessageKey> = {
   unverified: 'tower.biz.state.unverified',
@@ -305,6 +307,8 @@ function BusinessDetail({ row, state, actions, onClose }: { row: BusinessRow; st
         ) : null}
       </section>
 
+      {row.activities.includes('clearing_agent') ? <StaffDesk entityId={row.entityId} client={client} /> : null}
+
       {row.state === 'asked' || row.state === 'checking' ? (
         <section class="cons__panel">
           <div class="cons__panelhead">
@@ -341,5 +345,47 @@ function BusinessDetail({ row, state, actions, onClose }: { row: BusinessRow; st
         <p class="cerr"><Abbreviated text={error} /></p>
       ) : null}
     </ConsoleDetail>
+  );
+}
+
+/**
+ * 2026-12-11 — A CLEARING AGENT'S DESK, AS STAFF READ IT (the clearing-agent plan, part 1: "staff see: read only"): the same list its
+ * own people see, by whose move each file waits — nothing to tap, nothing to do. Staff never act for a company (S5, 2026-12-09).
+ */
+function StaffDesk({ entityId, client }: { entityId: string; client: ReturnType<TowerActions['client']> }) {
+  const t = useT();
+  const [desk, setDesk] = useState<DeskView | null>(null);
+  useEffect(() => {
+    if (!client) return;
+    void (client.api.clearingDesk(entityId) as unknown as Promise<{ data?: DeskView; error?: unknown }>).then((r) => setDesk(r.error ? null : (r.data ?? null)));
+  }, [client, entityId]);
+  if (!desk) return null;
+  return (
+    <section class="cons__panel">
+      <div class="cons__panelhead">
+        <span class="cons__panelt">{t('business.desk.title')}</span>
+      </div>
+      {desk.rows.length ? (
+        <Listing rows={desk.rows} words={(r) => [r.code, r.title, r.party, r.place, r.country, r.step]}>
+          {(shown) => (
+            <div class="crows">
+              {shown.map((r) => (
+                <div class="crow" key={`${r.kind}:${r.id}`}>
+                  <span class="crow__body">
+                    <span class="crow__top">
+                      <span class="crow__name mono">{r.code}</span>
+                      <span class={ctag(r.waiting === 'you' ? 'warn' : r.waiting === 'done' ? 'ok' : 'quiet')}>{t(`business.desk.group.${r.waiting}` as MessageKey)}</span>
+                    </span>
+                    <span class="crow__sub">{[t(`business.desk.kind.${r.kind}` as MessageKey), t(`business.desk.step.${r.step}` as MessageKey, { count: r.count ?? 0 }), r.party, r.place].filter(Boolean).join(' · ')}</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </Listing>
+      ) : (
+        <p class="chint">{t('tower.biz.deskEmpty')}</p>
+      )}
+    </section>
   );
 }

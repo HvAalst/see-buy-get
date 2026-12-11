@@ -9588,6 +9588,59 @@
         ]
       }
     },
+    "/v1/sbg/business/me/clearing/desk": {
+      "get": {
+        "operationId": "Clearing.desk",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeskView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-11 — THE CLEARING DESK (the clearing-agent plan, part 1; the owner, D3): every file this business clears — imports and\nexports it is appointed on, parcels into the countries it accepted, a country it was named for and has not accepted — what waits\non it first. Any member reads it; each act is done on the file itself, at its own door.",
+        "tags": [
+          "Clearing"
+        ]
+      }
+    },
+    "/v1/sbg/clearing/desk/{entityId}": {
+      "get": {
+        "operationId": "Clearing.staffDesk",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeskView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The same desk, as staff read it: read only, for the company's own country (staff-country-sources).",
+        "tags": [
+          "Clearing"
+        ]
+      }
+    },
     "/v1/sbg/business/me/clearing/{country}/accept": {
       "post": {
         "operationId": "Clearing.accept",
@@ -66042,6 +66095,102 @@
         "required": [
           "countries",
           "rows"
+        ]
+      },
+      "DeskRow": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "import",
+              "export",
+              "parcel",
+              "country"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "party": {
+            "type": "string"
+          },
+          "place": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "waiting": {
+            "type": "string",
+            "enum": [
+              "you",
+              "customs",
+              "them",
+              "done"
+            ]
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "accept_country",
+              "publish_list",
+              "check_papers",
+              "give_entry",
+              "quote_fee",
+              "answer_hold",
+              "record_customs",
+              "held",
+              "awaiting_release",
+              "papers_missing",
+              "fee_agreement",
+              "to_port",
+              "on_the_way",
+              "duty_unpaid",
+              "released",
+              "loaded"
+            ]
+          },
+          "count": {
+            "type": "number"
+          },
+          "since": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "code",
+          "title",
+          "country",
+          "waiting",
+          "step",
+          "since"
+        ]
+      },
+      "DeskView": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeskRow"
+            }
+          },
+          "yours": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "rows",
+          "yours"
         ]
       },
       "TrailerDto": {

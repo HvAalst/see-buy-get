@@ -487,6 +487,8 @@ export function createOperatorApi(sbg: SbgClient) {
 
     /** CA3 — one company's record, readiness, papers, lapses and changes. */
     companyRecord: (entityId: string) => sbg.request((c) => c.GET('/v1/sbg/entities/{entityId}/record', { params: { path: { entityId } } })),
+    /** 2026-12-11 — a clearing agent's desk, read only (the clearing-agent plan, part 1). */
+    clearingDesk: (entityId: string) => sbg.request((c) => c.GET('/v1/sbg/clearing/desk/{entityId}', { params: { path: { entityId } } })),
     /** 2026-11-20 — a partner company's record: what it owes each hand, step by step (the payments plan, 3a). */
     partnerOwed: (entityId: string) => sbg.request((c) => c.GET('/v1/sbg/entities/{entityId}/partner-owed', { params: { path: { entityId } } })),
     /** 2026-11-24 — what companies of ours owe a partner, week by week, and a week paid by bank transfer (route plan part 4). */

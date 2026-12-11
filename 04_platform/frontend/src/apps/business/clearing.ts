@@ -7,11 +7,15 @@ import type { SbgClient, components, SbgError } from '../../lib/sbg';
  */
 export type ClearingView = components['schemas']['ClearingView'];
 export type ClearingRow = ClearingView['rows'][number];
+/** 2026-12-11 — the Clearing desk (the clearing-agent plan, part 1): every file this business clears, what waits on it first. */
+export type DeskView = components['schemas']['DeskView'];
+export type DeskRow = DeskView['rows'][number];
 
 type Result<T> = { data?: T; error?: SbgError | null };
 
 export interface ClearingApi {
   view(): Promise<Result<ClearingView>>;
+  desk(): Promise<Result<DeskView>>;
   accept(country: string): Promise<Result<ClearingView>>;
   customs(parcelId: string, body: { outcome: 'released' | 'held'; amount?: number; reference?: string }): Promise<Result<ClearingRow>>;
   paid(parcelId: string): Promise<Result<ClearingRow>>;
@@ -22,10 +26,16 @@ export function clearingApi(sbg: SbgClient): ClearingApi {
   const id = (v: string) => encodeURIComponent(v);
   return {
     view: () => call((c) => c.GET('/v1/sbg/business/me/clearing' as never, {} as never) as never),
+    desk: () => call((c) => c.GET('/v1/sbg/business/me/clearing/desk' as never, {} as never) as never),
     accept: (country) => call((c) => c.POST(`/v1/sbg/business/me/clearing/${id(country)}/accept` as never, {} as never) as never),
     customs: (parcelId, body) => call((c) => c.POST(`/v1/sbg/business/me/clearing/parcels/${id(parcelId)}/customs` as never, { body } as never) as never),
     paid: (parcelId) => call((c) => c.POST(`/v1/sbg/business/me/clearing/parcels/${id(parcelId)}/paid` as never, {} as never) as never),
   };
+}
+
+/** The desk's rows by whose move it is, in the order the server gave them (the oldest first within each). */
+export function deskGroups(rows: DeskRow[]): Array<{ waiting: DeskRow['waiting']; rows: DeskRow[] }> {
+  return (['you', 'customs', 'them', 'done'] as const).map((waiting) => ({ waiting, rows: rows.filter((r) => r.waiting === waiting) })).filter((g) => g.rows.length > 0);
 }
 
 /** The rows by what is to be done with them. */

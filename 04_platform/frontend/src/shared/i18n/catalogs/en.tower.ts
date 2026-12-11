@@ -3770,6 +3770,7 @@ export const enTowerBusinesses = {
   'tower.biz.paper.reject': 'Not accepted',
   'tower.biz.paper.rejectWhy': 'Why not — the business reads this',
   'tower.biz.fileGone': 'That file could not be opened.',
+  'tower.biz.deskEmpty': 'This company holds no file as clearing agent now.',
   'tower.biz.decideTitle': 'Your decision',
   'tower.biz.decideFirst': 'You are the first of two. Once you approve, a different member of staff gives the second approval.',
   'tower.biz.decideSecond': 'Approved once already. A second approval from you verifies the business: it gets its public page and is listed for others to find.',

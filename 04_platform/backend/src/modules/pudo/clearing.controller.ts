@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Optional, Param, Post, UseGuards } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
@@ -9,6 +9,9 @@ import { BorderRouteService } from './border-route.service';
 import { BusinessMemberGuard } from './business-member.guard';
 import { BusinessService, type ActingMember } from './business.service';
 import { ParcelService } from './parcel.service';
+import { ImportService } from './import.service';
+import { ExportService } from './export.service';
+import { DeskView, countryDeskRow, deskOf, exportDeskRow, importDeskRow, parcelDeskRow } from './clearing-desk';
 import { RoutingService } from './routing.service';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
@@ -45,12 +48,33 @@ export class ClearingController {
     private readonly parcels: ParcelService,
     readonly routing: RoutingService,
     readonly entities: EntityService,
+    // 2026-12-11 — the Clearing desk reads the imports and exports it clears (the clearing-agent plan, part 1).
+    @Optional() private readonly imports?: ImportService,
+    @Optional() private readonly exports?: ExportService,
   ) {}
 
   @Roles('business')
   @Get('business/me/clearing')
   view(@Actor() actor: IntrospectionResult): ClearingView {
     return this.viewOf(this.own(actor).entity.entityId);
+  }
+
+  /**
+   * 2026-12-11 — THE CLEARING DESK (the clearing-agent plan, part 1; the owner, D3): every file this business clears — imports and
+   * exports it is appointed on, parcels into the countries it accepted, a country it was named for and has not accepted — what waits
+   * on it first. Any member reads it; each act is done on the file itself, at its own door.
+   */
+  @Roles('business')
+  @Get('business/me/clearing/desk')
+  desk(@Actor() actor: IntrospectionResult): DeskView {
+    return this.deskFor(this.own(actor).entity.entityId);
+  }
+
+  /** The same desk, as staff read it: read only, for the company's own country (staff-country-sources). */
+  @Roles('operator')
+  @Get('clearing/desk/:entityId')
+  staffDesk(@Param('entityId') entityId: string): DeskView {
+    return this.deskFor(this.entities.get(entityId).entityId);
   }
 
   /** Its owner accepts clearing in a country it was named for: from then the routes into it count it as their clearer. */
@@ -88,6 +112,20 @@ export class ClearingController {
       countries: countries.map((c) => ({ country: c.country, name: c.name, accepted: Boolean(c.acceptedAt), ...(c.acceptedAt ? { acceptedAt: c.acceptedAt } : {}) })),
       rows: this.parcels.abroadInto(accepted).map(abroadRow),
     };
+  }
+
+  private deskFor(entityId: string, now: number = Date.now()): DeskView {
+    const countries = this.borders.clearsFor(entityId);
+    const accepted = countries.filter((c) => c.acceptedAt).map((c) => c.country);
+    return deskOf(
+      [
+        ...countries.filter((c) => !c.acceptedAt).map((c) => countryDeskRow(c, c.namedAt)),
+        ...(this.imports?.clearedBy(entityId) ?? []).map((f) => importDeskRow(f.consignment, f.fee, f.importerName)),
+        ...(this.exports?.clearedBy(entityId) ?? []).map((f) => exportDeskRow(f.consignment, f.fee, f.exporterName)),
+        ...this.parcels.abroadInto(accepted).map((p) => parcelDeskRow(abroadRow(p), p.border?.arrived?.at ?? p.border?.handed?.at ?? '')),
+      ],
+      now,
+    );
   }
 
   /** One of its people who may act, on a parcel into a country it has accepted to clear in — refused by name otherwise. */

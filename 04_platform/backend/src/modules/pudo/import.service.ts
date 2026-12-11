@@ -6,7 +6,7 @@ import { holdRailNote, railNoteView } from './rail-note';
 import { journeyModes, railRefusal, railTerminalClock, type ImportByRailView } from './rail-leg.types';
 import { NotificationService } from './notification.service';
 import { importLink } from './notification.types';
-import { at as momentAt, day as dayShown, noticeOf, said, sayEnglish, type Said, type SaidNotice } from './notice-words/say';
+import { at as momentAt, day as dayShown, money as moneyShown, noticeOf, said, sayEnglish, type Said, type SaidNotice } from './notice-words/say';
 import { fblView, holdFbl, verifyFbl } from './fbl-note';
 import type { FblDto, FblVerifiedDto } from './fbl-note.types';
 import type { RailNoteDto } from './rail-note.types';
@@ -283,6 +283,16 @@ export class ImportService {
     if (consignment.containerNo) {
       this.boxes.see(consignment.containerNo, { importId: consignment.importId, owedByEntityId: agent.entityId, owedByName: agent.name }, now);
     }
+    // 2026-12-11 — the agent hears it at once (the clearing-agent plan, part 1), as an export's agent already did.
+    this.ring(
+      consignment,
+      agent.entityId,
+      noticeOf(
+        said('importDesk.appointed.title', { code: consignment.code }),
+        said('importDesk.appointed.body', { name: this.partyName(consignment.importerEntityId), code: consignment.code, goods: consignment.goodsDescription, port: consignment.destPort }),
+      ),
+      'appointed',
+    );
     return this.detail(consignment.importId, actorEntityId);
   }
 
@@ -321,11 +331,22 @@ export class ImportService {
       consignment.formerFees = [...(consignment.formerFees ?? []), { agentEntityId: consignment.agentEntityId, quoteId: consignment.fee.quoteId, endedAt: at }];
       delete consignment.fee;
     }
+    const former = consignment.agentEntityId;
     Object.assign(consignment, { status: 'open' });
     delete consignment.agentEntityId;
     delete consignment.appointedAt;
     delete consignment.appointedBy;
     this.imports.set(consignment.importId, consignment);
+    const why = reason?.trim();
+    this.ring(
+      consignment,
+      former,
+      noticeOf(
+        said('importDesk.ended.title', { code: consignment.code }),
+        said('importDesk.ended.body', { name: this.partyName(consignment.importerEntityId), code: consignment.code, why: why ? said('importDesk.ended.why', { reason: why.slice(0, 200) }) : '' }),
+      ),
+      'ended',
+    );
     return this.detail(consignment.importId, actorEntityId);
   }
 
@@ -388,6 +409,15 @@ export class ImportService {
     }
     consignment.required = next;
     this.imports.set(consignment.importId, consignment);
+    // The importer hears of a list that ASKS for something new — not of the agent tidying its own wording.
+    if (next.some((line) => !previous.has(line.key))) {
+      this.ring(
+        consignment,
+        consignment.importerEntityId,
+        noticeOf(said('importDesk.listed.title', { code: consignment.code }), said('importDesk.listed.body', { name: this.partyName(agentEntityId), count: next.length, code: consignment.code })),
+        `listed:${next.length}`,
+      );
+    }
     return this.detail(consignment.importId, agentEntityId);
   }
 
@@ -424,6 +454,12 @@ export class ImportService {
     delete line.rejectedByStaff;
     delete line.rejectionReason;
     this.imports.set(consignment.importId, consignment);
+    this.ring(
+      consignment,
+      consignment.agentEntityId,
+      noticeOf(said('importDesk.supplied.title', { code: consignment.code, paper: line.label }), said('importDesk.supplied.body', { name: this.partyName(consignment.importerEntityId), paper: line.label, code: consignment.code })),
+      `supplied:${line.key}:${document.documentId}`,
+    );
     return this.detail(consignment.importId, actorEntityId);
   }
 
@@ -446,6 +482,7 @@ export class ImportService {
     if (expired(document, now)) {
       throw refused('INVALID_STATE', said('refuse.import.expiredOnItCannotBe', { title: document.title, expiresAt: dayShown(document.expiresAt!, document.expiresAt!) }));
     }
+    const wasComplete = consignment.required.every((r) => r.acceptedAt);
     Object.assign(line, { acceptedAt: new Date(now).toISOString() });
     sign(line, 'acceptedBy', by);
     delete line.rejectedAt;
@@ -453,6 +490,15 @@ export class ImportService {
     delete line.rejectedByStaff;
     delete line.rejectionReason;
     this.imports.set(consignment.importId, consignment);
+    // One bell when this tick completes the list — not one per paper, which would teach an importer to ignore them.
+    if (!wasComplete && consignment.required.every((r) => r.acceptedAt)) {
+      this.ring(
+        consignment,
+        consignment.importerEntityId,
+        noticeOf(said('importDesk.complete.title', { code: consignment.code }), said('importDesk.complete.body', { name: this.partyName(agentEntityId), code: consignment.code })),
+        'complete',
+      );
+    }
     return this.detail(consignment.importId, agentEntityId);
   }
 
@@ -469,6 +515,15 @@ export class ImportService {
     delete line.acceptedBy;
     delete line.acceptedByStaff;
     this.imports.set(consignment.importId, consignment);
+    this.ring(
+      consignment,
+      consignment.importerEntityId,
+      noticeOf(
+        said('importDesk.sentBack.title', { code: consignment.code, paper: line.label }),
+        said('importDesk.sentBack.body', { name: this.partyName(agentEntityId), paper: line.label, code: consignment.code, reason: reason.trim() }),
+      ),
+      `sentBack:${line.key}:${line.rejectedAt}`,
+    );
     return this.detail(consignment.importId, agentEntityId);
   }
 
@@ -1430,6 +1485,13 @@ export class ImportService {
     };
     consignment.customsHolds = [...(consignment.customsHolds ?? []), hold];
     this.imports.set(consignment.importId, consignment);
+    // The other party hears it, and is asked for its own account beside it.
+    this.ring(
+      consignment,
+      this.otherSide(consignment, actorEntityId),
+      noticeOf(said('importDesk.hold.title', { code: consignment.code }), said('importDesk.hold.body', { name: this.partyName(actorEntityId), code: consignment.code })),
+      `hold:${hold.holdId}`,
+    );
     return this.detail(consignment.importId, actorEntityId);
   }
 
@@ -1472,6 +1534,12 @@ export class ImportService {
     if (Date.parse(when) < Date.parse(hold.at)) throw refused('INVALID_INPUT', said('refuse.import.aHoldCannotBeReleased'));
     hold.releasedAt = when;
     this.imports.set(consignment.importId, consignment);
+    this.ring(
+      consignment,
+      this.otherSide(consignment, actorEntityId),
+      noticeOf(said('importDesk.holdEnded.title', { code: consignment.code }), said('importDesk.holdEnded.body', { name: this.partyName(actorEntityId), code: consignment.code })),
+      `holdEnded:${hold.holdId}`,
+    );
     return this.detail(consignment.importId, actorEntityId);
   }
 
@@ -1860,6 +1928,15 @@ export class ImportService {
     const first = consignment.fee?.quoteId === quote.quoteId ? consignment.fee.quotedAt : new Date(now).toISOString();
     consignment.fee = { quoteId: quote.quoteId, quotedAt: first, agentEntityId: agentEntityId };
     this.imports.set(consignment.importId, consignment);
+    this.ring(
+      consignment,
+      consignment.importerEntityId,
+      noticeOf(
+        said('importDesk.feeQuoted.title', { code: consignment.code }),
+        said('importDesk.feeQuoted.body', { name: agent.name, amount: moneyShown(`${quote.amount.toLocaleString('en')} ${quote.currency}`, quote.amount, quote.currency), code: consignment.code }),
+      ),
+      `feeQuoted:${quote.amount}:${quote.currency}`,
+    );
     return this.detail(consignment.importId, agentEntityId);
   }
 
@@ -1870,6 +1947,15 @@ export class ImportService {
     const quote = this.feeOf(consignment);
     if (!quote) throw refused('INVALID_STATE', said('refuse.import.noFeeHasBeenQuoted', { code: consignment.code }));
     this.quotes.agree(quote.quoteId, { ...handOf(by), entityId: actorEntityId }, now);
+    this.ring(
+      consignment,
+      consignment.agentEntityId,
+      noticeOf(
+        said('importDesk.feeAgreed.title', { code: consignment.code }),
+        said('importDesk.feeAgreed.body', { name: this.partyName(consignment.importerEntityId), amount: moneyShown(`${quote.amount.toLocaleString('en')} ${quote.currency}`, quote.amount, quote.currency), code: consignment.code }),
+      ),
+      `feeAgreed:${quote.quoteId}`,
+    );
     return this.detail(consignment.importId, actorEntityId);
   }
 
@@ -2076,6 +2162,12 @@ export class ImportService {
       // 2026-12-08 — staff marked where an operator recorded it for the agent: the name is staff's alone (import-shown.ts).
       Object.assign(consignment, { releasedAt: new Date(now).toISOString(), ...signed('releasedBy', hand) });
       this.imports.set(consignment.importId, consignment);
+      this.ring(
+        consignment,
+        consignment.importerEntityId,
+        noticeOf(said('importDesk.released.title', { code: consignment.code }), said('importDesk.released.body', { name: this.partyName(actorEntityId), code: consignment.code })),
+        'released',
+      );
     }
     return this.detail(consignment.importId, actorEntityId);
   }
@@ -2249,6 +2341,33 @@ export class ImportService {
   private documentOf(consignment: ImportConsignment, line: RequiredPaper): CompanyDocument | undefined {
     if (!line.documentId) return undefined;
     return this.documents.list(consignment.importerEntityId).find((d) => d.documentId === line.documentId);
+  }
+
+  /**
+   * 2026-12-11 — INTO THE OTHER PARTY'S BELL (the clearing-agent plan, part 1): every hand-off between importer and agent rings
+   * the one who must act next, as an export's already did. Tagged per act, so the same act said twice is one notice.
+   */
+  private ring(c: ImportConsignment, toEntityId: string | undefined, told: ReturnType<typeof noticeOf>, act: string): void {
+    if (!toEntityId) return;
+    const did = this.entities.find(toEntityId)?.did;
+    if (!did) return;
+    void this.notifications?.notify(did, { kind: 'freight_problem', ...told, link: importLink(c.importId), tag: `import:${c.importId}:${act}`, data: { importId: c.importId } }).catch(() => undefined);
+  }
+
+  /** The party that did not act: the agent when the importer did, and the other way round. */
+  private otherSide(c: ImportConsignment, actorEntityId: string): string | undefined {
+    return actorEntityId === c.importerEntityId ? c.agentEntityId : c.importerEntityId;
+  }
+
+  private partyName(entityId: string): string {
+    return this.entities.find(entityId)?.name ?? entityId;
+  }
+
+  /** 2026-12-11 — the imports a company clears now, as their agent: what its Clearing desk reads (part 1). */
+  clearedBy(entityId: string): Array<{ consignment: ImportConsignment; fee?: Quote; importerName: string }> {
+    return [...this.imports.values()]
+      .filter((c) => c.agentEntityId === entityId)
+      .map((c) => ({ consignment: c, fee: this.feeOf(c), importerName: this.partyName(c.importerEntityId) }));
   }
 
   private sideOf(consignment: ImportConsignment, readerEntityId: string): 'importer' | 'agent' | 'onlooker' {
