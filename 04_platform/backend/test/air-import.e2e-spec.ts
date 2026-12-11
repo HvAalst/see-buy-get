@@ -13,6 +13,7 @@ import { NotificationService } from '../src/modules/pudo/notification.service';
 import { VehicleService } from '../src/modules/pudo/vehicle.service';
 import { AGREED } from './agreed';
 import { declared } from './declared';
+import { licensed } from './licensed';
 
 /**
  * AN IMPORT BY AIR (2026-10-29, the research's synthesis B–D). The cargo waits in the handler's shed until customs has
@@ -89,6 +90,11 @@ describe('an import by air, over the wire', () => {
     const store = await imp.site('delivery', 'Moi Avenue store', { lat: -1.283, lng: 36.823 });
     const made = (await http().post('/v1/sbg/imports').set(bearer(imp.token)).send({ goodsDescription: 'Mobile phones, 12 cartons', originCountry: 'NL', destCountry: 'KE', destPort: 'JKIA', mode: 'air' }).expect(201)).body;
     const path = `/v1/sbg/imports/${made.importId}`;
+    // 2026-12-11 — the clearing-agent plan, part 3 (D1): into Kenya, only an agent whose licence two of our staff checked there.
+    const unlicensed = await http().post(`${path}/appoint`).set(bearer(imp.token)).send({ agentEntityId: agent.entityId, authorise: { representation: 'direct', declare: true } }).expect(400);
+    expect(unlicensed.body).toMatchObject({ code: 'INVALID_STATE', params: { field: 'agentEntityId' } });
+    expect(unlicensed.body.detail).toMatch(/Pwani Clearing.* has recorded no licence from Kenya Revenue Authority, so it cannot be appointed to clear in Kenya/);
+    licensed(app, agent.entityId);
     await http().post(`${path}/appoint`).set(bearer(imp.token)).send({ agentEntityId: agent.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
 
     // The agencies Kenya lists, each with what it looks at: the importer or its agent chooses.
@@ -206,6 +212,7 @@ describe('an import by air, over the wire', () => {
     const shed = await imp.site('port', 'KQ Cargo Centre, JKIA', { lat: -1.33, lng: 36.92 });
     const made = (await http().post('/v1/sbg/imports').set(bearer(imp.token)).send({ goodsDescription: 'Apples, 60 cartons', originCountry: 'ZA', destCountry: 'KE', destPort: 'JKIA', mode: 'air' }).expect(201)).body;
     const path = `/v1/sbg/imports/${made.importId}`;
+    licensed(app, agent.entityId);
     await http().post(`${path}/appoint`).set(bearer(imp.token)).send({ agentEntityId: agent.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
     // Perishables give their range, and ride in it.
     app.get(ImportService).declareCargo(made.importId, imp.entityId, { natureCode: 'FOP' }, 'Wanjiku');

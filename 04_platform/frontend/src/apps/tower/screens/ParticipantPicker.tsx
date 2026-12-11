@@ -18,6 +18,8 @@ export interface ParticipantRow {
   seen?: string;
   /** The papers our staff checked, in a few words. */
   checked?: string;
+  /** 2026-12-11 — a clearing agent's licence: checked against the authority's list and when, or not (yet) (part 3, D4). */
+  licence?: string;
   /** How to reach them, from their own entry: a Call button once chosen, never a printed number. */
   phone?: string;
   /** What it says it does, as filters to pick from (a clearing agent: what it clears) — its claim, as `says` is. */
@@ -174,6 +176,7 @@ export function ParticipantPicker({
                 {r.says ? <span class="crow__sub">{r.says}</span> : null}
                 {r.seen ? <span class="chint">{r.seen}</span> : null}
                 {r.checked ? <span class="chint">{r.checked}</span> : null}
+                {r.licence ? <span class="chint">{r.licence}</span> : null}
               </span>
               <span class="crow__tail">{chosen === r.id ? <Icon name="check" size={16} /> : null}</span>
             </button>

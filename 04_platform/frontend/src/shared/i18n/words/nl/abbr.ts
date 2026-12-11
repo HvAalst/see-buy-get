@@ -179,4 +179,6 @@ export const words: Record<string, string> = {
   "abbr.bic.about": "De eigen code van een bank, acht of elf letters en cijfers. Binnen Europa vindt een overboeking in euro de bank aan het rekeningnummer alleen.",
   "abbr.bsn.name": "Burgerservicenummer",
   "abbr.bsn.about": "Het persoonlijke nummer dat de Nederlandse overheid geeft aan iedereen die in Nederland woont, gedrukt op de identiteitskaart en het paspoort. Een bedrijf mag het alleen gebruiken waar een wet dat zegt, dus SeeBuyGet vraagt er nooit om, leest het nooit en bewaart het nooit.",
+  "abbr.eori.name": "Registratie- en identificatienummer voor marktdeelnemers",
+  "abbr.eori.about": "Het nummer dat elk bedrijf heeft dat met de douane in de Europese Unie te maken heeft, afgegeven door één lidstaat en geldig in alle.",
 };

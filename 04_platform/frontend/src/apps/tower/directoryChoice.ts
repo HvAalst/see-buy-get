@@ -1,5 +1,6 @@
 import { formatDate, type MessageKey } from '../../shared/i18n';
 import type { ParticipantRow } from './screens/ParticipantPicker';
+import { licenceSaid, type LicenceShown } from '../../shared/licence';
 
 /**
  * A FIRM TO CHOOSE, FROM THE LOGISTICS DIRECTORY (the user, 2026-10-30: "when a business appoints a clearing agent or
@@ -20,6 +21,8 @@ export interface DirectoryChoice {
   contact?: { phone?: string; email?: string; website?: string; address?: string; hours?: string };
   /** A haulier this business asked for a contract: when. */
   askedAt?: string;
+  /** 2026-12-11 — a clearing agent's licence in its own country, where that country asks one (part 3). */
+  licence?: LicenceShown;
 }
 
 type T = (key: MessageKey, params?: Record<string, string | number>) => string;
@@ -29,6 +32,13 @@ export function checkedLine(checks: DirectoryChoice['checks'], t: T): string | u
   if (!checks.length) return undefined;
   const last = [...checks].map((c) => c.at).sort().reverse()[0];
   return t('tower.pick.checked', { papers: checks.length, date: formatDate(last) });
+}
+
+/** 2026-12-11 — its licence in one line: checked against which list and when, or not checked, ran out, suspended (part 3, D4). */
+export function licenceLine(l: LicenceShown | undefined, t: T): string | undefined {
+  if (!l) return undefined;
+  const { word, params } = licenceSaid(l, formatDate);
+  return t(`tower.pick.licence.${word}` as MessageKey, params);
 }
 
 /** A clearing agent as a row of the picker: its line, what it says it clears and where, what we saw, what staff checked. */
@@ -45,6 +55,7 @@ export function agentRow(a: DirectoryChoice, t: T, seen: { seen: MessageKey; fre
     ...(says ? { says } : {}),
     seen: a.seen.appointed ? t(seen.seen, { appointed: a.seen.appointed, cleared: a.seen.cleared ?? 0 }) : t(seen.fresh),
     ...(checkedLine(a.checks, t) ? { checked: checkedLine(a.checks, t) } : {}),
+    ...(licenceLine(a.licence, t) ? { licence: licenceLine(a.licence, t) } : {}),
     ...(a.contact?.phone ? { phone: a.contact.phone } : {}),
     // What it says it clears, as buttons to narrow the list by; and where it works, its country and its line to search.
     ...(clearsIds.length ? { facets: clearsIds.map((s, i) => ({ key: s, label: clears[i] })) } : {}),

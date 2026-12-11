@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { LicenceShown } from './clearing-licence.types';
 
 /**
  * THE DIRECTORY (the user, 2026-10-30: "a directory much similar to that of fiata.org but in our own style"; choices in
@@ -58,6 +59,8 @@ export class DirectoryEntry {
   @ApiPropertyOptional() words?: string;
   /** A clearing agent's own list of what it clears and where — its claim, not checked by us. */
   @ApiPropertyOptional({ type: DirectorySays }) says?: DirectorySays;
+  /** 2026-12-11 — a clearing agent's licence in its own country, where that country asks one: what was checked, when, against which list. */
+  @ApiPropertyOptional({ type: LicenceShown }) licence?: LicenceShown;
   @ApiProperty({ type: DirectorySeen }) seen: DirectorySeen;
   @ApiProperty({ type: [DirectoryCheck] }) checks: DirectoryCheck[];
   @ApiPropertyOptional({ type: DirectoryContact }) contact?: DirectoryContact;

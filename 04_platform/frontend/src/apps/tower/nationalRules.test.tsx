@@ -54,8 +54,12 @@ describe('national rules, as the console reads them', () => {
 
   it('every rule this app knows has its name and what it asks, in words — and the two new numbers of Romania’s rule', () => {
     // 2026-12-05 — the fourteenth: no Dutch citizen service number, a rule nobody may set aside.
-    expect(KNOWN_RULES).toHaveLength(14);
+    // 2026-12-11 — and five more: a clearing agent's licence in Kenya, Uganda, Tanzania and Ethiopia, and a customs
+    // representative's EORI number in the Netherlands (the clearing-agent plan, part 3), each a rule staff may warn or hold.
+    expect(KNOWN_RULES).toHaveLength(19);
     expect(ruleName('nl-no-bsn', t)).toBe('Netherlands: no citizen service number (BSN)');
+    expect(ruleName('ke-clearing-licence', t)).toBe('Kenya: a clearing agent’s licence, checked before it is appointed');
+    expect(ruleName('nl-customs-representative', t)).toMatch(/^Netherlands: a customs representative’s EORI number/);
     for (const id of KNOWN_RULES) {
       expect(ruleName(id, t)).not.toBe(`tower.rules.name.${id}`);
       expect(ruleName(id, t).length).toBeGreaterThan(8);

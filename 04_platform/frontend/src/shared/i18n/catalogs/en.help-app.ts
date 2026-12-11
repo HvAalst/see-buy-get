@@ -198,6 +198,14 @@ export const enHelpApp = {
   'help.business-clearing-authorisation.step4': 'Under Business details › Authorisations both companies read every authorisation: its terms, who signed, its fingerprint and where it stands. Either of you ends it there, at once: no new file can be appointed under it, and files already under way carry on.',
   'help.business-clearing-authorisation.note1': 'Where your company record says two people sign together, sign under Business details › Authorisations first: the second signs there too, and then you appoint.',
   'help.business-clearing-authorisation.note2': 'SeeBuyGet carries the authorisation between the two companies and is party to nothing in it. Anybody holding a copy can check it by its fingerprint.',
+  'help.business-clearing-licence.title': 'Record your clearing licence',
+  'help.business-clearing-licence.summary': 'Where a country lets only a licensed agent clear goods, traders can appoint you there once SeeBuyGet staff have checked your licence against the authority’s own list.',
+  'help.business-clearing-licence.step1': 'Open Business details › Clearing licences. The countries that ask for a licence are listed, each with the authority that issues it and a link to its list.',
+  'help.business-clearing-licence.step2': 'Tap the country, type the number as printed on the licence and, where asked, its last valid day. In the Netherlands it is your EORI number, with no day. Tap “Record it”.',
+  'help.business-clearing-licence.step3': 'Two different members of SeeBuyGet staff look it up on the authority’s list. Once both have found it, it shows as checked, and traders find you and appoint you to clear in that country.',
+  'help.business-clearing-licence.step4': 'When the licence is renewed, tap “Record the renewed one” and give the new day before the old one runs out. On its last day it stops: no new file can be appointed to you there until the new one is checked.',
+  'help.business-clearing-licence.note1': 'The check is against the authority’s own list, never against a copy you send: it shows the licence stood on the day it was checked. If staff do not find it, check the number and record it again.',
+  'help.business-clearing-licence.note2': 'If the authority suspends your licence, staff record it with what the authority said, and traders cannot appoint you there until the suspension is lifted. Files already under way carry on.',
   // notices-bell — 2026-11-02: every phone app's bell (the owner: "we must reduce the tapping, so that's why it should open").
   // business-loads
   'help.business-loads.title': 'Post a load for carriers',

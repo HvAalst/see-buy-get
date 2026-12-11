@@ -12,6 +12,7 @@ import { SiteService } from '../src/modules/pudo/site.service';
 import { NotificationService } from '../src/modules/pudo/notification.service';
 import { OutboxPushSender } from '../src/modules/pudo/push-sender';
 import { AGREED } from './agreed';
+import { licensed } from './licensed';
 
 /**
  * B1 — A CUSTOMER'S BUSINESS, OVER THE WIRE: as the guards, the route roles and the live membership check see it.
@@ -246,6 +247,7 @@ describe('a customer’s business, over the wire', () => {
     await http().get(`/v1/sbg/dispatch/freight/${posted.body.freightId}/quote`).set(bearer(agent)).expect(404);
     await http().post(`/v1/sbg/dispatch/freight/${posted.body.freightId}/quote`).set(bearer(agent)).send({ amount: 1 }).expect(404);
     const imp = await http().post('/v1/sbg/imports').set(bearer(biz)).send({ goodsDescription: 'Roaster', originCountry: 'NL', destCountry: 'ET', destPort: 'Modjo dry port' }).expect(201);
+    licensed(app, agentMade.body.business.entityId);
     await http().post(`/v1/sbg/imports/${imp.body.importId}/appoint`).set(bearer(biz)).send({ agentEntityId: agentMade.body.business.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
     const quoted = await http().post(`/v1/sbg/imports/${imp.body.importId}/fee`).set(bearer(agent)).send({ amount: 4500, reference: 'PF-114' }).expect(201);
     expect(quoted.body.fee).toMatchObject({ amount: 4500, currency: 'ETB', reference: 'PF-114', status: 'open' });
@@ -266,6 +268,7 @@ describe('a customer’s business, over the wire', () => {
     const otherToken = other.token.access_token;
     expect((await http().get('/v1/sbg/business/me').set(bearer(otherToken)).expect(200)).body.appointedOn).toBeUndefined();
     const imp2 = await http().post('/v1/sbg/imports').set(bearer(biz)).send({ goodsDescription: 'Grinder', originCountry: 'NL', destCountry: 'ET', destPort: 'Modjo dry port' }).expect(201);
+    licensed(app, other.business.entityId);
     await http().post(`/v1/sbg/imports/${imp2.body.importId}/appoint`).set(bearer(biz)).send({ agentEntityId: other.business.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
     expect((await http().get('/v1/sbg/business/me').set(bearer(otherToken)).expect(200)).body.appointedOn).toEqual(['imports']);
 
@@ -339,6 +342,7 @@ describe('a customer’s business, over the wire', () => {
     const imports = app.get(ImportService);
     const staffHand = { name: STAFF, byStaff: true as const };
     // 2026-12-11 — an appointment now runs under the importer's signed authorisation (the clearing-agent plan, part 2): its owner signs it first.
+    licensed(app, agentId);
     app.get(ClearingMandateService).create(importerId, agentId, { representation: 'direct', declare: true }, { name: 'Importer owner', owner: true }, Date.now(), { kind: 'import', id: imp.importId, code: imp.code, country: imp.destCountry });
     const appointed = imports.appoint(imp.importId, agentId, importerId, staffHand);
     expect(appointed.grants[0]).toMatchObject({ grantedBy: STAFF, grantedByStaff: true });
@@ -627,6 +631,38 @@ describe('a customer’s business, over the wire', () => {
     const sitesStaff = (await http().get(`/v1/sbg/entities/${entityId}/sites`).set(bearer(brian)).expect(200)).body.sites;
     expect(sitesStaff.find((s: { kind: string }) => s.kind === 'port')).toMatchObject({ createdBy: `amina ${tag}`, createdByStaff: true });
 
+    // 2026-12-11 — THE LICENCE, CHECKED (the clearing-agent plan, part 3; D1, D4). Ethiopia lets only a licensed agent clear: a
+    // checked business is not yet in the public finder as a clearing agent there, until two of our staff found its licence.
+    expect(await findable()).toBe(false);
+    const asked = (await http().get('/v1/sbg/business/me/clearing-licences').set(bearer(biz)).expect(200)).body;
+    expect(asked.items).toEqual([]);
+    expect(asked.asked.find((c: { country: string }) => c.country === 'ET')).toMatchObject({ authority: 'Ethiopian Customs Commission', kind: 'licence', dated: true, rule: 'enforced' });
+    await http().post('/v1/sbg/business/me/clearing-licences').set(bearer(biz)).send({ country: 'ET', number: `ECC-${tag}` }).expect(400);
+    const until = new Date(Date.now() + 200 * 86_400_000).toISOString().slice(0, 10);
+    expect((await http().post('/v1/sbg/business/me/clearing-licences').set(bearer(biz)).send({ country: 'ET', number: `ECC-${tag}`, validUntil: until }).expect(201)).body).toMatchObject({ state: 'declared', mayClear: false });
+    // Staff check it: a business sign-in is not staff; one of staff, then a different one; each says where they looked.
+    const at = `/v1/sbg/clearing/licences/${entityId}/ET`;
+    await http().post(`${at}/check`).set(bearer(biz)).send({ outcome: 'matches', source: 'ECC letter 12/2026' }).expect(403);
+    const queue = (await http().get('/v1/sbg/clearing/licences').set(bearer(amina)).expect(200)).body.items;
+    expect(queue.find((l: { entityId: string }) => l.entityId === entityId)).toMatchObject({ name, state: 'declared' });
+    await http().post(`${at}/check`).set(bearer(amina)).send({ outcome: 'matches' }).expect(400);
+    expect((await http().post(`${at}/check`).set(bearer(amina)).send({ outcome: 'matches', source: 'ECC letter 12/2026' }).expect(201)).body.state).toBe('checking');
+    await http().post(`${at}/check`).set(bearer(amina)).send({ outcome: 'matches', source: 'ECC letter 12/2026' }).expect(409);
+    expect(await findable()).toBe(false);
+    expect((await http().post(`${at}/check`).set(bearer(brian)).send({ outcome: 'matches', source: 'ECC letter 12/2026' }).expect(201)).body).toMatchObject({ state: 'checked', mayClear: true });
+    expect(await findable()).toBe(true);
+    // What strangers read: what was checked, against which list and when — never who of staff.
+    const licenceRow = (await http().get('/v1/sbg/agents/find').query({ country: 'ET' }).expect(200)).body.items.find((a: { entityId: string }) => a.entityId === entityId);
+    expect(licenceRow.licence).toMatchObject({ country: 'ET', authority: 'Ethiopian Customs Commission', number: `ECC-${tag}`, validUntil: until, state: 'checked' });
+    expect(JSON.stringify(licenceRow)).not.toMatch(staffNames);
+    const ownLicences = (await http().get('/v1/sbg/business/me/clearing-licences').set(bearer(biz)).expect(200)).body;
+    expect(JSON.stringify(ownLicences.items)).not.toMatch(staffNames);
+    expect((await http().get(`/v1/sbg/clearing/licences/${entityId}`).set(bearer(brian)).expect(200)).body.items[0].checks.map((c: { by: string }) => c.by)).toEqual([`amina ${tag}`, `brian ${tag}`]);
+    // Suspended by the authority, with its source: off the finder at once; lifted, back.
+    await http().post(`${at}/suspend`).set(bearer(amina)).send({ source: 'ECC notice 7/2026' }).expect(400);
+    expect((await http().post(`${at}/suspend`).set(bearer(amina)).send({ source: 'ECC notice 7/2026', reason: 'Suspended pending review' }).expect(201)).body.state).toBe('suspended');
+    expect(await findable()).toBe(false);
+    expect((await http().post(`${at}/lift`).set(bearer(brian)).send({ source: 'ECC notice 9/2026', reason: 'Review closed' }).expect(201)).body.state).toBe('checked');
     expect(await findable()).toBe(true);
     // 2026-12-11 — the clearing-agent plan, part 0: a firm that takes itself off the directory is off the agent finder too, and
     // back on both when it says so.

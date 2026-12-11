@@ -16,6 +16,11 @@ export type MandateView = components['schemas']['MandateView'];
 export type MandateAsk = components['schemas']['MandateAsk'];
 export type Authorise = components['schemas']['AuthoriseDto'];
 
+/** 2026-12-11 — a clearing agent's licence, checked against the authority's list (the clearing-agent plan, part 3). */
+export type LicenceList = components['schemas']['ClearingLicenceList'];
+export type LicenceView = LicenceList['items'][number];
+export type LicenceAsked = LicenceList['asked'][number];
+
 type Result<T> = { data?: T; error?: SbgError | null };
 
 export interface ClearingApi {
@@ -30,6 +35,8 @@ export interface ClearingApi {
   cosignMandate(mandateId: string, signAs: string): Promise<Result<MandateView>>;
   acceptMandate(mandateId: string): Promise<Result<MandateView>>;
   endMandate(mandateId: string, reason?: string): Promise<Result<MandateView>>;
+  licences(): Promise<Result<LicenceList>>;
+  declareLicence(body: { country: string; number: string; validUntil?: string }): Promise<Result<LicenceView>>;
 }
 
 export function clearingApi(sbg: SbgClient): ClearingApi {
@@ -47,6 +54,8 @@ export function clearingApi(sbg: SbgClient): ClearingApi {
     cosignMandate: (mandateId, signAs) => call((c) => c.POST(`/v1/sbg/business/me/mandates/${id(mandateId)}/sign` as never, { body: { signAs } } as never) as never),
     acceptMandate: (mandateId) => call((c) => c.POST(`/v1/sbg/business/me/mandates/${id(mandateId)}/accept` as never, {} as never) as never),
     endMandate: (mandateId, reason) => call((c) => c.POST(`/v1/sbg/business/me/mandates/${id(mandateId)}/end` as never, { body: reason ? { reason } : {} } as never) as never),
+    licences: () => call((c) => c.GET('/v1/sbg/business/me/clearing-licences' as never, {} as never) as never),
+    declareLicence: (body) => call((c) => c.POST('/v1/sbg/business/me/clearing-licences' as never, { body } as never) as never),
   };
 }
 

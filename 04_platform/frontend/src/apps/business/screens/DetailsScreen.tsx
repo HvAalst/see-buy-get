@@ -1,5 +1,6 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { MandatesPanel } from './MandateParts';
+import { LicencesPanel } from './LicenceParts';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
 import { ContactCardPanel } from '../../tower/screens/ContactCardPanel';
@@ -217,6 +218,9 @@ export function DetailsScreen({ business, actions, client }: { business: Busines
 
       {/* 2026-12-11 — the authorisations between it and its clearing agents (the clearing-agent plan, part 2): given or held. */}
       <MandatesPanel client={client} owner={owner} mayAct={business.you.role !== 'viewer'} />
+
+      {/* 2026-12-11 — its clearing licences, checked against each authority's list by two of our staff (the clearing-agent plan, part 3). */}
+      <LicencesPanel client={client} mayAct={business.you.role !== 'viewer'} agent={business.activities.includes('clearing_agent')} />
 
       {/* The global barcode on its packages, beside ours: a GS1 company prefix is the business's own to give. */}
       <Gs1Panel business={business} actions={actions} client={client} owner={owner} />

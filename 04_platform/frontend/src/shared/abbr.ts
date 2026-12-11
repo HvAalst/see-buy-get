@@ -121,6 +121,8 @@ export const ABBREVIATIONS = [
   'BIC',
   // 2026-12-05 — the Dutch citizen service number: never asked for, read or kept (shared/idNumbers.ts).
   'BSN',
+  // 2026-12-11 — a customs representative's number in the European Union (the clearing-agent plan, part 3).
+  'EORI',
 ] as const;
 
 export type Abbreviation = (typeof ABBREVIATIONS)[number];

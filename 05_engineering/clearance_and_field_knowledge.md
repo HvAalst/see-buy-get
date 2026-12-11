@@ -10,6 +10,14 @@
 > direct or indirect representation, countries, last valid day, signed by an owner as the company record entitles, or on
 > the owner's declaration where it names nobody); the agent accepts it on its desk; either side ends it, and files under
 > way keep the authorisation they were appointed under. Fingerprinted; checked at `mandate-check/:fingerprint`. Lawyer: L84.
+> 2026-12-11: part 3 is built — where a country licenses its clearing agents (KE, UG, TZ, ET; NL asks a customs
+> representative's EORI number) the agent records the number and last day (`ClearingLicence`, `clearing-licence.service.ts`),
+> two different members of staff check it against the authority's own list, and only then may a NEW import, export or
+> road-route clearance name it there (`assertMayClear`, before anything is written). Each country is a rule in the national
+> register (`<cc>-clearing-licence`, `nl-customs-representative`), so warn only or on hold lets it through. A licence past
+> its last day stops on that day; a suspension recorded by staff stops it at once; files under way carry on. Where enforced,
+> an unchecked agent is off the public finder and directory, and in the apps marked "not checked"; the public sentence says
+> what was checked, against which list and when, never by whom. No BG or RO rule until L87 is answered. Lawyer: L85, L87.
 > Reasoned with the user 2026-09-16; the reasoning is agreed.
 > Scope: every path that touches a freight claim, a border, a clearing agent, or a price at the counter.
 > The defect of §3 (claim standing without the agreed term) was closed by CL1 on 2026-09-16.

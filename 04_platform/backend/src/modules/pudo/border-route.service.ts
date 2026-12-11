@@ -14,6 +14,7 @@ import { ZoneMapService } from './zone-map.service';
 import { refused } from './notice-words/refuse';
 import { countryName, listOf, noticeOf, said, type Said } from './notice-words/say';
 import { NotificationService } from './notification.service';
+import { ClearingLicenceService } from './clearing-licence.service';
 import {
   type BookedRoute,
   type RoadBookedRoute,
@@ -120,6 +121,8 @@ export class BorderRouteService {
     @Optional() private readonly zones?: ZoneMapService,
     // 2026-12-11 — the agent named to clear a country hears it, and hears of parcels on their way (the clearing-agent plan, part 1).
     @Optional() private readonly notifications?: NotificationService,
+    // 2026-12-11 — where the arrival country asks it, the agent named has its licence checked (the clearing-agent plan, part 3).
+    @Optional() private readonly licences?: ClearingLicenceService,
   ) {}
 
   /** 2026-11-23 — a route between two EU countries goes by road: no airport, no customs warehouse, nobody clearing (P3-1). */
@@ -512,6 +515,8 @@ export class BorderRouteService {
     } else {
       const agent = input.entityId ? this.entities.find(input.entityId) : undefined;
       if (!agent || !this.agentsIn(country).some((o) => o.id === agent.entityId)) throw refused('NOT_FOUND', said('refuse.borderRoute.noClearingAgentByThat', { country }), { field: 'entityId' });
+      // 2026-12-11 — D1: only an agent whose licence there two of our staff checked, running and not suspended.
+      this.licences?.assertMayClear(agent.entityId, country, now);
       // Named again: the earlier acceptance was for whoever was named then.
       clearer = { kind: 'agent', entityId: agent.entityId, name: agent.name, by, at: new Date(now).toISOString() };
     }

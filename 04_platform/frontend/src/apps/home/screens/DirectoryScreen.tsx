@@ -3,6 +3,7 @@ import { Icon } from '../../../shared/ui';
 import { PlaceMap } from '../../../shared/ui/PlaceMap';
 import { addEnglish, formatDate, useLocale, useT, wordsOf } from '../../../shared/i18n';
 import { keepLanguage } from '../sitePaths';
+import { licenceSaid, type LicenceShown } from '../../../shared/licence';
 import { enDirectory } from '../../../shared/i18n/catalogs/en.directory';
 import { countryNameIn } from '../../../shared/documents/documents';
 import { forPath } from '../pages';
@@ -348,6 +349,11 @@ function CountryFirms({ country }: { country: string }) {
 
 /** A month and a year — "on SeeBuyGet since" needs no day. */
 const monthYear = (iso: string) => formatDate(iso, { month: 'long', year: 'numeric' });
+/** 2026-12-11 — its licence in one sentence (part 3, D4). */
+const licenceLine = (l: LicenceShown, t: (key: never, params?: Record<string, string>) => string) => {
+  const { word, params } = licenceSaid(l, (iso) => formatDate(iso));
+  return t(`directory.licence.${word}` as never, params);
+};
 
 /** One firm. Found by a search across countries, it names its country and links to that country's page. */
 function Firm({ e, country }: { e: DirectoryEntry; country?: string }) {
@@ -405,6 +411,8 @@ function Firm({ e, country }: { e: DirectoryEntry; country?: string }) {
 
       <div class="dir__checks">
         <h3 class="dir__h3">{t('directory.checksTitle')}</h3>
+        {/* 2026-12-11 — a clearing agent's licence: what was checked, against which list, when (the clearing-agent plan, part 3). */}
+        {e.licence ? <p class="land__p">{licenceLine(e.licence, t)}</p> : null}
         {e.checks.length ? (
           <ul class="dir__list">
             {e.checks.map((k) => (

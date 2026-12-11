@@ -183,4 +183,6 @@ export const enAbbr = {
   // 2026-12-05 — the Dutch citizen service number, never asked for, read or kept here (shared/idNumbers.ts).
   'abbr.bsn.name': 'Citizen service number (burgerservicenummer)',
   'abbr.bsn.about': 'The personal number the Dutch government gives everybody who lives in the Netherlands, printed on their ID card and passport. A company may use it only where a law says so, so SeeBuyGet never asks for it, reads it or keeps it.',
+  'abbr.eori.name': 'Economic Operators Registration and Identification number',
+  'abbr.eori.about': 'The number every business that deals with customs in the European Union has, issued by one member state and valid in all of them.',
 };

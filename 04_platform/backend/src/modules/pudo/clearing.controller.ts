@@ -15,6 +15,9 @@ import { DeskView, countryDeskRow, deskOf, exportDeskRow, importDeskRow, mandate
 import { ClearingMandateService } from './clearing-mandate.service';
 import { CosignMandateDto, EndMandateDto, MandateAsk, MandateCheck, MandateList, MandateView, NewMandateDto } from './clearing-mandate.types';
 import { Public } from '../../foundation/auth/public.decorator';
+import { ClearingLicenceService } from './clearing-licence.service';
+import { CheckLicenceDto, ClearingLicenceList, ClearingLicenceStaffList, ClearingLicenceView, DeclareLicenceDto, SuspendLicenceDto } from './clearing-licence.types';
+import { staffOf } from './staff-of';
 import { RoutingService } from './routing.service';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
@@ -56,6 +59,8 @@ export class ClearingController {
     @Optional() private readonly exports?: ExportService,
     // 2026-12-11 — the authorisations between traders and their clearing agents (the clearing-agent plan, part 2).
     @Optional() private readonly mandates?: ClearingMandateService,
+    // 2026-12-11 — a clearing agent's licence, checked against the authority's list (the clearing-agent plan, part 3).
+    @Optional() private readonly licences?: ClearingLicenceService,
   ) {}
 
   @Roles('business')
@@ -177,6 +182,64 @@ export class ClearingController {
   @Get('mandate-check/:fingerprint')
   mandateCheck(@Param('fingerprint') fingerprint: string): MandateCheck {
     return this.mandateService().check(fingerprint);
+  }
+
+  /* ------------------------------------------------- the licence (part 3) -- */
+
+  /** The company's clearing licences, and the countries where one is asked now. */
+  @Roles('business')
+  @Get('business/me/clearing-licences')
+  licenceList(@Actor() actor: IntrospectionResult): ClearingLicenceList {
+    return this.licenceService().listFor(this.own(actor).entity.entityId);
+  }
+
+  /** The agent records its licence, or a renewal: one of its people who may act. Two of our staff then check it. */
+  @Roles('business')
+  @Post('business/me/clearing-licences')
+  licenceDeclare(@Body() dto: DeclareLicenceDto, @Actor() actor: IntrospectionResult): ClearingLicenceView {
+    const acting = this.own(actor);
+    if (!this.businesses.mayAct(acting)) throw refused('FORBIDDEN', said('refuse.clearingDoor.aViewerReadsThisOne'));
+    return this.licenceService().view(this.licenceService().declare(acting.entity.entityId, dto, byName(acting)));
+  }
+
+  /** Every licence recorded, those waiting on a check first: each row for staff of its own country. */
+  @Roles('operator')
+  @Get('clearing/licences')
+  staffLicences(): ClearingLicenceStaffList {
+    return { items: this.licenceService().staffList() };
+  }
+
+  /** One company's licences, as staff read them: with who checked. */
+  @Roles('operator')
+  @Get('clearing/licences/:entityId')
+  staffLicencesOf(@Param('entityId') entityId: string): ClearingLicenceList {
+    return this.licenceService().listFor(this.entities.get(entityId).entityId, Date.now(), true);
+  }
+
+  /** Checked against the authority's list: found (the first of two, or the second) or not found, saying where they looked. */
+  @Roles('operator')
+  @Post('clearing/licences/:entityId/:country/check')
+  staffLicenceCheck(@Param('entityId') entityId: string, @Param('country') country: string, @Body() dto: CheckLicenceDto, @Actor() actor: IntrospectionResult): ClearingLicenceView {
+    return this.licenceService().view(this.licenceService().check(entityId, country, staffOf(actor, dto.by), dto), Date.now(), true);
+  }
+
+  /** The authority suspended it: recorded with its source; new appointments stop at once. */
+  @Roles('operator')
+  @Post('clearing/licences/:entityId/:country/suspend')
+  staffLicenceSuspend(@Param('entityId') entityId: string, @Param('country') country: string, @Body() dto: SuspendLicenceDto, @Actor() actor: IntrospectionResult): ClearingLicenceView {
+    return this.licenceService().view(this.licenceService().suspend(entityId, country, staffOf(actor, dto.by), dto), Date.now(), true);
+  }
+
+  /** The authority lifted it: recorded with its source; the licence is what it was before. */
+  @Roles('operator')
+  @Post('clearing/licences/:entityId/:country/lift')
+  staffLicenceLift(@Param('entityId') entityId: string, @Param('country') country: string, @Body() dto: SuspendLicenceDto, @Actor() actor: IntrospectionResult): ClearingLicenceView {
+    return this.licenceService().view(this.licenceService().lift(entityId, country, staffOf(actor, dto.by), dto), Date.now(), true);
+  }
+
+  private licenceService(): ClearingLicenceService {
+    if (!this.licences) throw refused('NOT_FOUND', said('refuse.licence.noSuch'));
+    return this.licences;
   }
 
   private mandateService(): ClearingMandateService {

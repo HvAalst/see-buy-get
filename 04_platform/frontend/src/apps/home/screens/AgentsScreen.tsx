@@ -5,6 +5,7 @@ import { CLEARANCE_SPECIALISMS } from '../api';
 import { countryChoices, countryNamer } from '../countryChoices';
 import type { HomeActions, HomeState } from '../useHomeApp';
 import { SendSearch, agentsSaid } from './SendSearch';
+import { licenceSaid, type LicenceShown } from '../../../shared/licence';
 
 /**
  * FINDING A CLEARING AGENT — the market dynamic a page-per-participant could not supply on its own.
@@ -39,6 +40,10 @@ import { SendSearch, agentsSaid } from './SendSearch';
 export function AgentsScreen({ state, actions }: { state: HomeState; actions: HomeActions }) {
   const t = useT();
   const locale = readerLocale();
+  const licenceWords = (l: LicenceShown) => {
+    const { word, params } = licenceSaid(l, (iso) => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }));
+    return t(`home.agents.licence.${word}` as never, params);
+  };
   const q = state.agentQuery;
   const [place, setPlace] = useState(q.place);
 
@@ -144,6 +149,8 @@ export function AgentsScreen({ state, actions }: { state: HomeState; actions: Ho
                       <p class="agents__seen">
                         <Icon name="check" size={16} /> {a.appointed === 0 ? t('home.agents.seenNothing') : t('home.agents.seen', { appointed: a.appointed, cleared: a.cleared })}
                       </p>
+                      {/* 2026-12-11 — its licence: what was checked, against which list, when — never a badge (part 3). */}
+                      {a.licence ? <p class="agents__seen">{licenceWords(a.licence)}</p> : null}
 
                       {a.handle ? (
                         <Button variant="link" full={false} onClick={() => void actions.openProfile(a.handle!)}>

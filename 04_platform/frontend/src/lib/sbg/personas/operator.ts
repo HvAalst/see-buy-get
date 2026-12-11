@@ -491,6 +491,15 @@ export function createOperatorApi(sbg: SbgClient) {
     clearingDesk: (entityId: string) => sbg.request((c) => c.GET('/v1/sbg/clearing/desk/{entityId}', { params: { path: { entityId } } })),
     /** 2026-12-11 — the authorisations a company gave or holds as clearing agent, read only (the clearing-agent plan, part 2). */
     clearingMandates: (entityId: string) => sbg.request((c) => c.GET('/v1/sbg/clearing/mandates/{entityId}', { params: { path: { entityId } } })),
+    /** 2026-12-11 — clearing licences, checked against the authority's list by two of staff (the clearing-agent plan, part 3). */
+    clearingLicences: () => sbg.request((c) => c.GET('/v1/sbg/clearing/licences')),
+    clearingLicencesOf: (entityId: string) => sbg.request((c) => c.GET('/v1/sbg/clearing/licences/{entityId}', { params: { path: { entityId } } })),
+    checkClearingLicence: (entityId: string, country: string, body: { outcome: 'matches' | 'not_found'; source: string; note?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/clearing/licences/{entityId}/{country}/check', { params: { path: { entityId, country } }, body })),
+    suspendClearingLicence: (entityId: string, country: string, body: { source: string; reason: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/clearing/licences/{entityId}/{country}/suspend', { params: { path: { entityId, country } }, body })),
+    liftClearingLicence: (entityId: string, country: string, body: { source: string; reason: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/clearing/licences/{entityId}/{country}/lift', { params: { path: { entityId, country } }, body })),
     /** 2026-11-20 — a partner company's record: what it owes each hand, step by step (the payments plan, 3a). */
     partnerOwed: (entityId: string) => sbg.request((c) => c.GET('/v1/sbg/entities/{entityId}/partner-owed', { params: { path: { entityId } } })),
     /** 2026-11-24 — what companies of ours owe a partner, week by week, and a week paid by bank transfer (route plan part 4). */

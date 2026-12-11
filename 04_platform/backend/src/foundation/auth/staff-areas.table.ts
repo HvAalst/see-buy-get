@@ -528,6 +528,12 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   // 2026-12-11 — a clearing agent's desk, read only (the clearing-agent plan, part 1).
   'GET sbg/clearing/desk/:entityId': 'support',
   'GET sbg/clearing/mandates/:entityId': 'support',
+  // 2026-12-11 — a clearing agent's licence, checked against the authority's list by two of staff (the clearing-agent plan, part 3).
+  'GET sbg/clearing/licences': 'vetting',
+  'GET sbg/clearing/licences/:entityId': 'vetting',
+  'POST sbg/clearing/licences/:entityId/:country/check': 'vetting',
+  'POST sbg/clearing/licences/:entityId/:country/suspend': 'vetting',
+  'POST sbg/clearing/licences/:entityId/:country/lift': 'vetting',
   'GET sbg/imports/:importId': 'support',
   'GET sbg/imports/:importId/box/photos/:mediaId': 'support',
   'GET sbg/imports/:importId/documents/:documentId/file': 'support',
@@ -1334,6 +1340,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/border-arrivals/:country/readdress': 'admin',
   // 2026-11-19 — a clearing agent's own side (parcels across a border, step 4): its business's own sign-in, not staff
   'GET sbg/business/me/clearing/desk': 'none',
+  'GET sbg/business/me/clearing-licences': 'none',
+  'POST sbg/business/me/clearing-licences': 'none',
   // 2026-12-11 — the authorisation between a trader and its clearing agent (the clearing-agent plan, part 2): the companies' own; its check by fingerprint is public
   'GET sbg/business/me/mandates': 'none',
   'GET sbg/business/me/mandates/ask': 'none',

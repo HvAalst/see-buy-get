@@ -83,6 +83,8 @@ export interface NoticeReads {
   /** A hub's papers waiting, with the country the console's list says it is in (MdpService.countryOf). */
   hubs?: { papersQueue(): Array<{ mdpId: string; country: string }> };
   businesses?: { checksWaiting(): Array<{ entityId: string; country: string; state: 'asked' | 'checking'; first?: First }> };
+  /** 2026-12-11 — clearing licences recorded and not yet checked, or checked once and waiting for a different member of staff. */
+  licences?: { checksWaiting(): Array<{ licenceId: string; country: string; state: 'declared' | 'checking'; first?: First }> };
   gs1?: { staffWaiting(): Array<{ disputeId: string; state: 'open' | 'proposed'; first?: First }> };
   moves?: { staffWaiting(now?: number): Array<{ moveId: string; state: 'asked' | 'checked'; first?: First }> };
   idDisputes?: { staffWaiting(now?: number): Array<{ disputeId: string; second: boolean; first?: First }> };
@@ -263,6 +265,18 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
       group: 'businesses',
       screen: 'businesses',
       read: () => businesses.checksWaiting().map((b) => (b.state === 'checking' ? { id: `business:${b.entityId}:checking`, country: b.country, group: 'second' as const, notFor: not(b.first) } : { id: `business:${b.entityId}:asked`, country: b.country })),
+    });
+  }
+  // 2026-12-11 — a clearing licence to check against the authority's list (the clearing-agent plan, part 3).
+  if (r.licences) {
+    const licences = r.licences;
+    add({
+      key: 'licences',
+      route: 'GET sbg/clearing/licences',
+      at: 'items',
+      group: 'businesses',
+      screen: 'businesses',
+      read: () => licences.checksWaiting().map((l) => (l.state === 'checking' ? { id: `licence:${l.licenceId}:checking`, country: l.country, group: 'second' as const, notFor: not(l.first) } : { id: `licence:${l.licenceId}:declared`, country: l.country })),
     });
   }
   if (r.gs1) {

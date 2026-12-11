@@ -14,6 +14,7 @@ import { quoteWho } from '../../../shared/quote';
 import type { SbgError } from '../../../lib/sbg';
 import type { components } from '../../../lib/sbg';
 import { MandateLines } from '../../business/screens/MandateParts';
+import { LicencesWaitingPanel, StaffLicences } from './ClearingLicencesPanel';
 import type { MandateView } from '../../business/clearing';
 type DeskView = components['schemas']['DeskView'];
 
@@ -44,6 +45,8 @@ export function BusinessesScreen({ state, actions }: { state: TowerState; action
   const t = useT();
   const rows = state.businesses;
   const [open, setOpen] = useState<BusinessRow | null>(null);
+  // 2026-12-11 — read again after a licence is checked, suspended or lifted on a company's page (part 3).
+  const [licenceRev, setLicenceRev] = useState(0);
   const waiting = rows?.filter((r) => r.state === 'asked' || r.state === 'checking') ?? [];
   const rest = rows?.filter((r) => r.state !== 'asked' && r.state !== 'checking') ?? [];
 
@@ -67,6 +70,9 @@ export function BusinessesScreen({ state, actions }: { state: TowerState; action
         {rows === null ? <p class="cons__empty">{t('tower.imports.loading')}</p> : waiting.length === 0 ? <p class="cons__empty">{t('tower.biz.waitingNone')}</p> : <Rows rows={waiting} onOpen={setOpen} />}
       </section>
 
+      {/* 2026-12-11 — clearing licences waiting on a check against the authority's list (the clearing-agent plan, part 3). */}
+      <LicencesWaitingPanel client={actions.client()} rev={licenceRev} onOpen={(entityId) => setOpen(rows?.find((r) => r.entityId === entityId) ?? null)} />
+
       {/* Round 18 — a GS1 prefix two businesses say is theirs: shown while there is one to read. */}
       <Gs1DisputesPanel state={state} actions={actions} />
 
@@ -80,7 +86,7 @@ export function BusinessesScreen({ state, actions }: { state: TowerState; action
         </section>
       ) : null}
 
-      {open ? <BusinessDetail row={open} state={state} actions={actions} onClose={() => setOpen(null)} /> : null}
+      {open ? <BusinessDetail row={open} state={state} actions={actions} onClose={() => setOpen(null)} onLicence={() => setLicenceRev((n) => n + 1)} /> : null}
     </>
   );
 }
@@ -111,7 +117,7 @@ function Rows({ rows, onOpen }: { rows: BusinessRow[]; onOpen: (r: BusinessRow) 
   );
 }
 
-function BusinessDetail({ row, state, actions, onClose }: { row: BusinessRow; state: TowerState; actions: TowerActions; onClose: () => void }) {
+function BusinessDetail({ row, state, actions, onClose, onLicence }: { row: BusinessRow; state: TowerState; actions: TowerActions; onClose: () => void; onLicence: () => void }) {
   const t = useT();
   const client = actions.client();
   const [papers, setPapers] = useState<CompanyDocument[] | null>(null);
@@ -311,6 +317,7 @@ function BusinessDetail({ row, state, actions, onClose }: { row: BusinessRow; st
 
       {row.activities.includes('clearing_agent') ? <StaffDesk entityId={row.entityId} client={client} /> : null}
       <StaffMandates entityId={row.entityId} client={client} />
+      <StaffLicences entityId={row.entityId} client={client} onChanged={onLicence} />
 
       {row.state === 'asked' || row.state === 'checking' ? (
         <section class="cons__panel">

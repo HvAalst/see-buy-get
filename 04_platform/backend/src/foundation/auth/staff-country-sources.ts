@@ -167,6 +167,12 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'GET sbg/entities/:entityId/partner-members': record('entity', 'entityId'),
   'GET sbg/clearing/desk/:entityId': record('entity', 'entityId'),
   'GET sbg/clearing/mandates/:entityId': record('entity', 'entityId'),
+  // 2026-12-11 — licences: each row, and each act, for staff of the licence's own country (part 3).
+  'GET sbg/clearing/licences': list({ at: 'items', row: { field: 'country' } }),
+  'GET sbg/clearing/licences/:entityId': record('entity', 'entityId'),
+  'POST sbg/clearing/licences/:entityId/:country/check': { country: 'param', name: 'country' },
+  'POST sbg/clearing/licences/:entityId/:country/suspend': { country: 'param', name: 'country' },
+  'POST sbg/clearing/licences/:entityId/:country/lift': { country: 'param', name: 'country' },
   'GET sbg/businesses': list({ at: 'items', row: { field: 'country' } }),
   'GET sbg/vendors': list({ row: { field: 'country' } }),
   'GET sbg/entities': list({ row: { field: 'jurisdiction' } }),

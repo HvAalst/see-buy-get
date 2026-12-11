@@ -1,5 +1,6 @@
 import { Quote } from './quote.types';
 import { MandateView } from './clearing-mandate.types';
+import { LicenceShown } from './clearing-licence.types';
 import { HeldRailNote, RailNoteView } from './rail-note.types';
 import { ImportByRail, ImportByRailView, LEG_MODES, type LegMode } from './rail-leg.types';
 import { FblView, HeldFbl } from './fbl-note.types';
@@ -920,6 +921,8 @@ export class AgentCard {
   @ApiProperty() cleared: number;
   /** True when the record is too thin to state a usual time. Said, because a newcomer is not a bad agent. */
   @ApiProperty() thin: boolean;
+  /** 2026-12-11 — its licence in its own country, where that country asks one: what was checked, when, against which list (part 3). */
+  @ApiPropertyOptional({ type: LicenceShown }) licence?: LicenceShown;
   /**
    * HOW TO REACH THEM — their own entry, published by them and never verified by us.
    *

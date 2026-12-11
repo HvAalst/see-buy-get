@@ -128,6 +128,11 @@ export const enHome = {
   'home.agents.saysNothing': 'They have not said what they clear. What follows is only what we have seen.',
   'home.agents.saidOn': 'Said on {on} — their claim, not checked by us',
   'home.agents.seen': 'We have seen: appointed on {appointed}, {cleared} got on the road',
+  'home.agents.licence.checked': 'Licence {number} from {authority}, valid until {until}: checked against its list on {date} by SeeBuyGet staff',
+  'home.agents.licence.eori': 'EORI number {number}: checked in the European Commission’s EORI check on {date} by SeeBuyGet staff',
+  'home.agents.licence.notChecked': 'Licence from {authority}: not checked by SeeBuyGet',
+  'home.agents.licence.expired': 'Licence from {authority} ran out on {until}',
+  'home.agents.licence.suspended': 'Licence suspended by {authority}',
   'home.agents.seenNothing': 'We have seen no work for them on this network yet',
   'home.agents.open': 'Read their page — @{handle}',
   'home.agents.foot':

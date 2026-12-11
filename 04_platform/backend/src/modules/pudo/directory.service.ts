@@ -14,6 +14,7 @@ import { ImportService } from './import.service';
 import { SiteService } from './site.service';
 import { HandleDirectory } from './handle-directory.service';
 import { NotificationService } from './notification.service';
+import { ClearingLicenceService } from './clearing-licence.service';
 import type { FleetManager } from './fleet.types';
 import { DIRECTORY_KINDS, type ContractAskView, type DirectoryChoiceView, type DirectorySearchView, type DirectoryContact, type DirectoryCountry, type DirectoryCountryView, type DirectoryEntry, type DirectoryIndex, type DirectoryKind, type DirectoryListingView } from './directory.types';
 import { refused } from './notice-words/refuse';
@@ -92,6 +93,8 @@ export class DirectoryService {
     private readonly sites: SiteService,
     @Optional() private readonly handleDirectory?: HandleDirectory,
     @Optional() private readonly notifications?: NotificationService,
+    // 2026-12-11 — a clearing agent's licence, checked where the country asks it (the clearing-agent plan, part 3; D4).
+    @Optional() private readonly licences?: ClearingLicenceService,
   ) {}
 
   /** What a company does that the directory lists: its activities, and being appointed to clear. */
@@ -112,16 +115,20 @@ export class DirectoryService {
 
   /** Every entry, alphabetical — the companies and the fleets that may be shown and did not take themselves off. */
   entries(): DirectoryEntry[] {
-    return this.rows().map((r) => r.entry);
+    return this.rows(false).map((r) => r.entry);
   }
 
-  /** Every entry with the id behind it, alphabetical. */
-  private rows(): Array<{ id: string; entry: DirectoryEntry }> {
+  /**
+   * Every entry with the id behind it, alphabetical. 2026-12-11 (D4): on the public pages (`inApps` false) a company is a clearing
+   * agent only where its country does not enforce a licence, or its licence there is checked and runs; inside the apps it stays
+   * one, its licence said beside it ("licence not checked").
+   */
+  private rows(inApps: boolean): Array<{ id: string; entry: DirectoryEntry }> {
     this.handleDirectory?.ensure();
     const out: Array<{ id: string; entry: DirectoryEntry }> = [];
     for (const e of this.entities.list()) {
       if (e.kind !== 'business' || !listedPublicly(e) || !e.jurisdiction) continue;
-      const kinds = this.kindsOfCompany(e);
+      const kinds = this.kindsOfCompany(e).filter((k) => inApps || k !== 'clearing_agent' || !this.licences || this.licences.listedPublicly(e.entityId, e.jurisdiction));
       if (!kinds.length || this.listings.get(e.entityId)?.hidden) continue;
       const entry = this.companyEntry(e, kinds);
       if (entry) out.push({ id: e.entityId, entry });
@@ -143,7 +150,7 @@ export class DirectoryService {
     const kinds = (kind ?? '').split(',').map((k) => k.trim()).filter(Boolean);
     const unknown = kinds.find((k) => !(DIRECTORY_KINDS as readonly string[]).includes(k));
     if (!kinds.length || unknown) throw refused('VALIDATION_FAILED', unknown ? said('refuse.directory.whatTheFirmDoesForwarder', { unknown }) : said('refuse.directory.whatTheFirmDoes'), { field: 'kind' });
-    const items = this.rows()
+    const items = this.rows(true)
       .filter((r) => r.id !== forEntityId && r.entry.kinds.some((k) => kinds.includes(k)))
       .map((r) => {
         const asked = forEntityId ? this.asks.get(`${forEntityId}:${r.id}`) : undefined;
@@ -242,6 +249,8 @@ export class DirectoryService {
       ...(card?.hours ? { hours: card.hours } : {}),
     };
     const says = offer && (offer.specialisms.length || offer.places.length) ? { clears: [...offer.specialisms], places: [...offer.places] } : undefined;
+    // What was checked of its licence in its own country, against which list and when — never by whom (part 3).
+    const licence = kinds.includes('clearing_agent') ? this.licences?.shown(e.entityId, e.jurisdiction) : undefined;
     return {
       handle,
       name: e.name,
@@ -250,6 +259,7 @@ export class DirectoryService {
       since: e.business?.verification.verifiedAt ?? e.createdAt ?? new Date(0).toISOString(),
       ...(listing?.words ? { words: listing.words } : offer?.words ? { words: offer.words } : {}),
       ...(says ? { says } : {}),
+      ...(licence ? { licence } : {}),
       seen: { ...(record ? { appointed: record.appointed, cleared: record.cleared } : {}), ...(arranged ? { arranged } : {}) },
       checks: this.documents
         .list(e.entityId)

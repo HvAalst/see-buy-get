@@ -43,6 +43,8 @@ export interface NationalRule {
   /** The states staff may put it in besides enforced; none = changed in a release, never held. */
   can: readonly HeldState[];
   numbers?: Readonly<Record<string, RuleNumber>>;
+  /** 2026-12-11 — the authority's own public list, where it keeps one online: what staff check a record against. */
+  list?: string;
 }
 
 export const NATIONAL_RULES = [
@@ -106,6 +108,36 @@ export const NATIONAL_RULES = [
   // 2026-12-05 — a company uses the citizen service number only where a law prescribes it: never typed, read or kept
   // here, and never set aside (holding it would let a BSN in). The rule's own file: modules/pudo/id-numbers.ts.
   { id: 'nl-no-bsn', country: 'NL', authority: 'Autoriteit Persoonsgegevens', law: 'UAVG art. 46: the citizen service number (BSN) only where a law prescribes it', can: [] },
+  // 2026-12-11 — only a licensed or admitted party clears goods for another: a new appointment of a clearing agent there needs
+  // its licence checked against the authority's list (the clearing-agent plan, part 3; the rule's own file:
+  // modules/pudo/clearing-licence.service.ts). Bulgaria and Romania have none until the lawyer answers L87.
+  {
+    id: 'ke-clearing-licence',
+    country: 'KE',
+    authority: 'Kenya Revenue Authority',
+    law: 'EAC Customs Management Act 2004: customs agents licensed yearly by the Commissioner',
+    can: ['warn', 'hold'],
+    list: 'https://www.kra.go.ke/tax-experts/about-tax-experts/about-tax-experts/customs-tax-agents',
+  },
+  { id: 'ug-clearing-licence', country: 'UG', authority: 'Uganda Revenue Authority', law: 'EAC Customs Management Act 2004: customs agents licensed yearly by the Commissioner', can: ['warn', 'hold'], list: 'https://ura.go.ug' },
+  {
+    id: 'tz-clearing-licence',
+    country: 'TZ',
+    authority: 'Tanzania Revenue Authority',
+    law: 'EAC Customs Management Act 2004: customs agents licensed yearly by the Commissioner',
+    can: ['warn', 'hold'],
+    list: 'https://www.tra.go.tz/index.php/clearing-forwading-agents',
+  },
+  // Ethiopia publishes no list online: the Commission gives it on request, and a check names the letter or reference.
+  { id: 'et-clearing-licence', country: 'ET', authority: 'Ethiopian Customs Commission', law: 'Customs Proclamation 859/2014: customs agents licensed by the Commission', can: ['warn', 'hold'] },
+  {
+    id: 'nl-customs-representative',
+    country: 'NL',
+    authority: 'Douane',
+    law: 'Union Customs Code art. 18–19: a customs representative established in the EU and registered for customs (EORI)',
+    can: ['warn', 'hold'],
+    list: 'https://ec.europa.eu/taxation_customs/dds2/eos/eori_validation.jsp',
+  },
 ] as const satisfies readonly NationalRule[];
 
 export type NationalRuleId = (typeof NATIONAL_RULES)[number]['id'];

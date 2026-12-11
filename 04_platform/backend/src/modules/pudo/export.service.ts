@@ -1,5 +1,6 @@
 import { slotOf, slotWords } from './air-terminal.types';
 import { ClearingMandateService, type MandateSigner, type MandateTerms } from './clearing-mandate.service';
+import { ClearingLicenceService } from './clearing-licence.service';
 import { at, day as dayShown, listOf, money, noticeOf, number, said, sayEnglish, type Said, type Shown } from './notice-words/say';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { createHash, randomBytes } from 'crypto';
@@ -182,6 +183,8 @@ export class ExportService {
     @Optional() private readonly notifications?: NotificationService,
     // 2026-12-11 — the authorisation an appointment runs under (the clearing-agent plan, part 2). Optional for the specs.
     @Optional() private readonly mandates?: ClearingMandateService,
+    // 2026-12-11 — where the country asks it, a new appointment needs the agent's licence checked (the clearing-agent plan, part 3).
+    @Optional() private readonly licences?: ClearingLicenceService,
   ) {}
 
   /* ----------------------------------------------------------- EX1 the booking -- */
@@ -1577,6 +1580,8 @@ export class ExportService {
     if (c.agent) {
       throw refused('INVALID_STATE', said('refuse.export.agentAlreadyAppointed', { agent: this.nameOf(c.agent.entityId), code: c.code }));
     }
+    // 2026-12-11 — D1: where the country it leaves asks it, only an agent with a checked, running licence there.
+    this.licences?.assertMayClear(agent.entityId, c.originCountry, now);
     // 2026-12-11 — D2: under the exporter's signed authorisation, signed here where none covers this agent and country yet.
     const mandate = this.mandates?.forAppointment(c.exporterEntityId, agent.entityId, { kind: 'export', id: c.exportId, code: c.code, country: c.originCountry }, authorise?.terms, authorise?.signer, now);
     c.agent = { entityId: agent.entityId, appointedAt: new Date(now).toISOString(), appointedBy: by, ...(mandate ? { mandateId: mandate.mandateId } : {}) };

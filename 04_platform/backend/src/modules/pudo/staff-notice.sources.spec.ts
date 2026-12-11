@@ -20,6 +20,7 @@ const EVERY: Required<NoticeReads> = {
   fleets: { setupWaiting: none },
   hubs: { papersQueue: none },
   businesses: { checksWaiting: none },
+  licences: { checksWaiting: none },
   gs1: { staffWaiting: none },
   moves: { staffWaiting: none },
   idDisputes: { staffWaiting: none },
@@ -94,6 +95,8 @@ describe('staff notice sources', () => {
       dispatch: { openFreightClaims: none, holdQueue: () => [{ freightId: 'f1', country: 'KE', pendingOverride: { by: first.name, byKey: first.key, at: '2026-12-05T09:00:00Z' } }] },
       fleets: { setupWaiting: () => [{ did: 'fl1', jurisdiction: 'KE', step: 'approve', first }] },
       businesses: { checksWaiting: () => [{ entityId: 'b1', country: 'KE', state: 'checking', first }] },
+      // 2026-12-11 — a clearing licence checked once against the authority's list: a different member of staff checks it again.
+      licences: { checksWaiting: () => [{ licenceId: 'lic1', country: 'KE', state: 'checking', first }] },
       gs1: { staffWaiting: () => [{ disputeId: 'g1', state: 'proposed', first }] },
       moves: { staffWaiting: () => [{ moveId: 'm1', state: 'checked', first }] },
       idDisputes: { staffWaiting: () => [{ disputeId: 'i1', second: true, first }] },
@@ -104,7 +107,7 @@ describe('staff notice sources', () => {
       drivers: { kycQueue: none, idPhotoQueue: none, badgePhotoQueue: () => [{ did: 'd1', portraitSent: { sentAt: '2026-12-05T08:00:00Z' }, renewed: { at: '2026-12-05T09:00:00Z', first } }] },
     };
     const rows = staffNoticeSources(reads).flatMap((s) => s.read(Date.UTC(2026, 11, 5)).map((r) => ({ key: s.key, ...r, group: r.group ?? s.group })));
-    expect(rows.map((r) => r.key).sort()).toEqual(['account-moves', 'badge-photos', 'businesses', 'fleets', 'gs1', 'holds', 'id-disputes', 'paper-reports', 'presence', 'staff']);
+    expect(rows.map((r) => r.key).sort()).toEqual(['account-moves', 'badge-photos', 'businesses', 'fleets', 'gs1', 'holds', 'id-disputes', 'licences', 'paper-reports', 'presence', 'staff']);
     for (const r of rows) expect(`${r.key}: ${r.group} ${JSON.stringify(r.notFor?.[0])}`).toBe(`${r.key}: second ${JSON.stringify(first)}`);
     expect(rows.find((r) => r.key === 'staff')!.notFor).toEqual([first, zara]);
     // A first part kept under a name alone (an older record) still keeps the second part from that person.

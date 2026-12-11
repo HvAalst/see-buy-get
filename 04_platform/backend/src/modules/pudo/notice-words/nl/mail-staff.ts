@@ -210,6 +210,11 @@ export const NL_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.national-rule-news.rule.nl-trailer-licence': 'Het Nederlandse rijbewijs voor het trekken van een aanhanger',
   'mail.national-rule-news.rule.ug-trailer-licence': 'Het Oegandese rijbewijs voor het trekken van een aanhanger',
   'mail.national-rule-news.rule.nl-no-bsn': 'Geen burgerservicenummer (BSN) getypt of bewaard',
+  'mail.national-rule-news.rule.ke-clearing-licence': 'De Keniaanse vergunning van een douane-expediteur, gecontroleerd voordat die wordt aangesteld',
+  'mail.national-rule-news.rule.ug-clearing-licence': 'De Oegandese vergunning van een douane-expediteur, gecontroleerd voordat die wordt aangesteld',
+  'mail.national-rule-news.rule.tz-clearing-licence': 'De Tanzaniaanse vergunning van een douane-expediteur, gecontroleerd voordat die wordt aangesteld',
+  'mail.national-rule-news.rule.et-clearing-licence': 'De Ethiopische vergunning van een douane-expediteur, gecontroleerd voordat die wordt aangesteld',
+  'mail.national-rule-news.rule.nl-customs-representative': 'Het EORI-nummer van een douanevertegenwoordiger in Nederland, gecontroleerd voordat die wordt aangesteld',
   'mail.national-rule-news.reviewSoon.what': 'De regel “{rule}” ({country}) wordt na zijn herzieningsdag, {review}, weer gehandhaafd. {by} heeft hem opzijgezet.',
   'mail.national-rule-news.reviewSoon.next': 'Is de wet nog steeds niet zoals wij hem hebben gebouwd, zet de regel dan vóór die dag opnieuw opzij en laat een tweede beheerder hem bevestigen: Instellingen, dan Regelgeving. Gebeurt er niets, dan wordt er vanaf de dag erna gevraagd en geweigerd zoals de regel zegt.',
 };

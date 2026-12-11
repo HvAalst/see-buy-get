@@ -68,7 +68,7 @@ export interface NationalRules {
 type T = (key: MessageKey, params?: Record<string, string | number>) => string;
 
 /** A rule's name and what it asks, in the reader's words; a rule this app does not know yet is shown by its id. */
-export const KNOWN_RULES = ['bg-utn', 'ro-uit', 'ro-gps-watch', 'ke-etims', 'ke-buyer-tax-number', 'ke-border-manifest', 'et-border-manifest', 'ke-scale-stamp', 'ke-trailer-plate', 'nl-trailer-plate', 'nl-trailer-licence', 'ug-trailer-licence', 'nl-fee-vat', 'nl-no-bsn'];
+export const KNOWN_RULES = ['bg-utn', 'ro-uit', 'ro-gps-watch', 'ke-etims', 'ke-buyer-tax-number', 'ke-border-manifest', 'et-border-manifest', 'ke-scale-stamp', 'ke-trailer-plate', 'nl-trailer-plate', 'nl-trailer-licence', 'ug-trailer-licence', 'nl-fee-vat', 'nl-no-bsn', 'ke-clearing-licence', 'ug-clearing-licence', 'tz-clearing-licence', 'et-clearing-licence', 'nl-customs-representative'];
 const KNOWN = KNOWN_RULES;
 export function ruleName(id: string, t: T): string {
   return KNOWN.includes(id) ? t(`tower.rules.name.${id}` as MessageKey) : id;

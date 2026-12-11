@@ -14,6 +14,7 @@ import { PersistentMap } from '../../foundation/store/persistent-map';
 import { AccountMoveService } from './account-move.service';
 import { AgentService } from './agent.service';
 import { BusinessService } from './business.service';
+import { ClearingLicenceService } from './clearing-licence.service';
 import { CorridorService } from './corridor.service';
 import { DispatchService } from './dispatch.service';
 import { DriverService } from './driver.service';
@@ -214,6 +215,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     @Optional() renewedIds?: RenewedIdService,
     @Optional() documents?: DocumentsService,
     @Optional() countryTerms?: CountryTermsService,
+    // 2026-12-11 — clearing licences waiting on a check (the clearing-agent plan, part 3).
+    @Optional() licences?: ClearingLicenceService,
   ) {
     const reads: NoticeReads = {
       cases,
@@ -254,6 +257,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
             }
           : undefined,
       businesses,
+      licences,
       gs1,
       moves,
       idDisputes,

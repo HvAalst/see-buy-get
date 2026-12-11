@@ -47,6 +47,8 @@ export interface DirectoryEntry {
   seen: { appointed?: number; cleared?: number; delivered?: number; arranged?: number };
   checks: Array<{ paper: string; what: string; at: string }>;
   contact?: { phone?: string; email?: string; website?: string; address?: string; hours?: string };
+  /** 2026-12-11 — a clearing agent's licence in its own country, where that country asks one (part 3). */
+  licence?: import('../../shared/licence').LicenceShown;
 }
 
 export interface DirectoryCountryView {

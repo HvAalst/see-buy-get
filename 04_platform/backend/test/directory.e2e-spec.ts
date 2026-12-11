@@ -8,6 +8,7 @@ import { ImportService } from '../src/modules/pudo/import.service';
 import { DispatchService } from '../src/modules/pudo/dispatch.service';
 import { DirectoryService } from '../src/modules/pudo/directory.service';
 import { AGREED } from './agreed';
+import { licensed } from './licensed';
 
 /**
  * THE DIRECTORY (the user, 2026-10-30: "a directory much similar to that of fiata.org but in our own style"). Read by
@@ -94,7 +95,7 @@ describe('the directory, over the wire', () => {
     return posted.freightId;
   }
 
-  const kenya = async () => (await http().get('/v1/sbg/directory/KE').expect(200)).body as { name: string; entries: Array<{ handle: string; name: string; since: string; kinds: string[]; words?: string; says?: { clears: string[]; places: string[] }; seen: Record<string, number>; checks: Array<{ paper: string; what: string; at: string }>; contact?: Record<string, string> }>; basis: string };
+  const kenya = async () => (await http().get('/v1/sbg/directory/KE').expect(200)).body as { name: string; entries: Array<{ handle: string; name: string; since: string; kinds: string[]; words?: string; says?: { clears: string[]; places: string[] }; seen: Record<string, number>; checks: Array<{ paper: string; what: string; at: string }>; contact?: Record<string, string>; licence?: Record<string, string> }>; basis: string };
   const ours = async () => (await kenya()).entries.filter((e) => e.name.endsWith(tag));
 
   it('lists checked forwarders, clearing agents and depots by country, alphabetically — their words beside what we saw — and a firm may leave', async () => {
@@ -104,6 +105,13 @@ describe('the directory, over the wire', () => {
     const unchecked = await aBusiness('Unchecked Forwarders', ['expeditor']);
     const shipper = await aBusiness('Only A Shipper', ['shipper']);
     for (const b of [zebra, acacia, depot, shipper]) await checked(b);
+    // 2026-12-11 — the clearing-agent plan, part 3 (D4): Kenya lets only a licensed agent clear, so a checked company is not on
+    // the public pages as a clearing agent there until two of our staff found its licence; inside the apps it is, marked so.
+    expect((await ours()).map((e) => e.name)).toEqual([depot.name, zebra.name]);
+    const inApps = (await http().get('/v1/sbg/directory/choose?kind=clearing_agent').set(bearer(shipper.token)).expect(200)).body.items.find((i: { name: string }) => i.name === acacia.name);
+    expect(inApps.licence).toMatchObject({ country: 'KE', authority: 'Kenya Revenue Authority', state: 'not_checked' });
+    licensed(app, acacia.entityId);
+    expect((await ours()).find((e) => e.name === acacia.name)!.licence).toMatchObject({ country: 'KE', authority: 'Kenya Revenue Authority', state: 'checked', number: 'TEST-KE-0001' });
 
     // Read without an account; alphabetical; nobody unchecked, nobody who does none of the listed work.
     const listed = await ours();
@@ -162,9 +170,11 @@ describe('the directory, over the wire', () => {
     app.get(ImportService).setOffer(acacia.entityId, { specialisms: ['vehicles'], places: ['Mombasa'], words: 'Vehicles at Mombasa, ten years.' }, 'Juma');
     const importer = await aBusiness('Thika Motors', ['importer']);
     const made = (await http().post('/v1/sbg/imports').set(bearer(importer.token)).send({ goodsDescription: 'Pickups, 2', originCountry: 'JP', destCountry: 'KE', destPort: 'Mombasa' }).expect(201)).body;
+    licensed(app, acacia.entityId);
     await http().post(`/v1/sbg/imports/${made.importId}/appoint`).set(bearer(importer.token)).send({ agentEntityId: acacia.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
     expect((await ours()).find((e) => e.name === acacia.name)).toMatchObject({ says: { clears: ['vehicles'], places: ['Mombasa'] }, words: 'Vehicles at Mombasa, ten years.', seen: { appointed: 1, cleared: 0 } });
     const second = (await http().post('/v1/sbg/imports').set(bearer(importer.token)).send({ goodsDescription: 'Tyres', originCountry: 'CN', destCountry: 'KE', destPort: 'Mombasa' }).expect(201)).body;
+    licensed(app, depot.entityId);
     await http().post(`/v1/sbg/imports/${second.importId}/appoint`).set(bearer(importer.token)).send({ agentEntityId: depot.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
     expect((await ours()).find((e) => e.name === depot.name)).toMatchObject({ kinds: ['clearing_agent', 'depot'], seen: { appointed: 1, cleared: 0 } });
 
@@ -305,6 +315,7 @@ describe('the directory, over the wire', () => {
     expect(both.items.every((i) => i.kinds.includes('forwarder') || i.kinds.includes('clearing_agent'))).toBe(true);
     // The id is what an appointment names.
     const made = (await http().post('/v1/sbg/imports').set(bearer(asker.token)).send({ goodsDescription: 'Avocados, chilled', originCountry: 'TZ', destCountry: 'KE', destPort: 'Mombasa' }).expect(201)).body;
+    licensed(app, agents.items.find((i) => i.name === offerOnly.name)!.id);
     await http().post(`/v1/sbg/imports/${made.importId}/appoint`).set(bearer(asker.token)).send({ agentEntityId: agents.items.find((i) => i.name === offerOnly.name)!.id, authorise: { representation: 'direct', declare: true } }).expect(201);
 
     // A haulier, found and asked. Its bell says who asks, where to read who it is, and what to do — nothing is agreed.
@@ -429,6 +440,8 @@ describe('the directory, over the wire', () => {
   it('searches every country at once: every word found somewhere on the entry, accents and case aside, alphabetical', async () => {
     const dar = await aBusiness('Kilwa Clearing', ['clearing_agent'], 'TZ');
     await checked(dar);
+    // Tanzania lets only a licensed agent clear: found by strangers once its licence is checked (part 3, D4).
+    licensed(app, dar.entityId);
     app.get(ImportService).setOffer(dar.entityId, { specialisms: ['perishables'], places: ['Dar es Salaam'], words: 'Fish and fruit through the port, since 2011.' }, 'Neema');
     const search = async (query: string) => (await http().get(`/v1/sbg/directory/search?${query}`).expect(200)).body as { entries: Array<{ name: string; country: string; kinds: string[] }>; total: number; basis: string };
     const ours = (r: { entries: Array<{ name: string }> }) => r.entries.map((e) => e.name).filter((n) => n.endsWith(tag));

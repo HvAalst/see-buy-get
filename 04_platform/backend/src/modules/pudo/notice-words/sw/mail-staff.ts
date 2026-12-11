@@ -210,6 +210,11 @@ export const SW_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.national-rule-news.rule.nl-trailer-licence': 'Leseni ya udereva ya Uholanzi ya kuvuta trela',
   'mail.national-rule-news.rule.ug-trailer-licence': 'Leseni ya udereva ya Uganda ya kuvuta trela',
   'mail.national-rule-news.rule.nl-no-bsn': 'Hakuna namba ya huduma ya raia ya Uholanzi (BSN) inayoandikwa wala kuhifadhiwa',
+  'mail.national-rule-news.rule.ke-clearing-licence': 'Leseni ya Kenya ya wakala wa forodha, inayohakikiwa kabla ya kuteuliwa',
+  'mail.national-rule-news.rule.ug-clearing-licence': 'Leseni ya Uganda ya wakala wa forodha, inayohakikiwa kabla ya kuteuliwa',
+  'mail.national-rule-news.rule.tz-clearing-licence': 'Leseni ya Tanzania ya wakala wa forodha, inayohakikiwa kabla ya kuteuliwa',
+  'mail.national-rule-news.rule.et-clearing-licence': 'Leseni ya Ethiopia ya wakala wa forodha, inayohakikiwa kabla ya kuteuliwa',
+  'mail.national-rule-news.rule.nl-customs-representative': 'Namba ya EORI ya mwakilishi wa forodha nchini Uholanzi, inayohakikiwa kabla ya kuteuliwa',
   'mail.national-rule-news.reviewSoon.what': 'Kanuni “{rule}” ({country}) itatekelezwa tena baada ya siku yake ya mapitio, {review}. {by} ndiye aliyeiweka kando.',
   'mail.national-rule-news.reviewSoon.next': 'Ikiwa sheria bado si kama tulivyoijenga, weka kanuni kando tena kabla ya siku hiyo, na msimamizi wa pili aithibitishe: Mipangilio, kisha Kanuni. Lisipofanyika lolote, mizigo itaulizwa na kukataliwa kama kanuni inavyosema kuanzia siku inayofuata.',
 };

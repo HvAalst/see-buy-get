@@ -547,6 +547,8 @@ export interface AgentCard {
   appointed: number;
   cleared: number;
   thin: boolean;
+  /** 2026-12-11 — its licence in its own country, where that country asks one: what was checked, when, against which list. */
+  licence?: import('../../shared/licence').LicenceShown;
 }
 
 /**

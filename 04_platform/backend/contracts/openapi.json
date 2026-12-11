@@ -10009,6 +10009,257 @@
         ]
       }
     },
+    "/v1/sbg/business/me/clearing-licences": {
+      "get": {
+        "operationId": "Clearing.licenceList",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearingLicenceList"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Clearing"
+        ]
+      },
+      "post": {
+        "operationId": "Clearing.licenceDeclare",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeclareLicenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearingLicenceView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The agent records its licence, or a renewal: one of its people who may act. Two of our staff then check it.",
+        "tags": [
+          "Clearing"
+        ]
+      }
+    },
+    "/v1/sbg/clearing/licences": {
+      "get": {
+        "operationId": "Clearing.staffLicences",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearingLicenceStaffList"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every licence recorded, those waiting on a check first: each row for staff of its own country.",
+        "tags": [
+          "Clearing"
+        ]
+      }
+    },
+    "/v1/sbg/clearing/licences/{entityId}": {
+      "get": {
+        "operationId": "Clearing.staffLicencesOf",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearingLicenceList"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One company's licences, as staff read them: with who checked.",
+        "tags": [
+          "Clearing"
+        ]
+      }
+    },
+    "/v1/sbg/clearing/licences/{entityId}/{country}/check": {
+      "post": {
+        "operationId": "Clearing.staffLicenceCheck",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckLicenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearingLicenceView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Checked against the authority's list: found (the first of two, or the second) or not found, saying where they looked.",
+        "tags": [
+          "Clearing"
+        ]
+      }
+    },
+    "/v1/sbg/clearing/licences/{entityId}/{country}/suspend": {
+      "post": {
+        "operationId": "Clearing.staffLicenceSuspend",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuspendLicenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearingLicenceView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The authority suspended it: recorded with its source; new appointments stop at once.",
+        "tags": [
+          "Clearing"
+        ]
+      }
+    },
+    "/v1/sbg/clearing/licences/{entityId}/{country}/lift": {
+      "post": {
+        "operationId": "Clearing.staffLicenceLift",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuspendLicenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearingLicenceView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The authority lifted it: recorded with its source; the licence is what it was before.",
+        "tags": [
+          "Clearing"
+        ]
+      }
+    },
     "/v1/sbg/trailers": {
       "get": {
         "operationId": "Trailer.list",
@@ -57120,6 +57371,52 @@
           "places"
         ]
       },
+      "LicenceShown": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string"
+          },
+          "authority": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "licence",
+              "eori"
+            ],
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "validUntil": {
+            "type": "string"
+          },
+          "checkedAt": {
+            "type": "string"
+          },
+          "list": {
+            "type": "string"
+          },
+          "state": {
+            "description": "checked: two of our staff found it on the list, and it runs. Else not (yet) checked, expired or suspended by the authority.",
+            "enum": [
+              "checked",
+              "not_checked",
+              "expired",
+              "suspended"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "country",
+          "authority",
+          "kind",
+          "state"
+        ]
+      },
       "DirectorySeen": {
         "type": "object",
         "properties": {
@@ -57222,6 +57519,14 @@
               }
             ]
           },
+          "licence": {
+            "description": "2026-12-11 — a clearing agent's licence in its own country, where that country asks one: what was checked, when, against which list.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LicenceShown"
+              }
+            ]
+          },
           "seen": {
             "$ref": "#/components/schemas/DirectorySeen"
           },
@@ -57306,6 +57611,14 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/DirectorySays"
+              }
+            ]
+          },
+          "licence": {
+            "description": "2026-12-11 — a clearing agent's licence in its own country, where that country asks one: what was checked, when, against which list.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LicenceShown"
               }
             ]
           },
@@ -66846,6 +67159,371 @@
           "found"
         ]
       },
+      "LicenceCheckView": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "enum": [
+              "matches",
+              "not_found"
+            ],
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "description": "Who checked: staff read it; the company and the public read \"SeeBuyGet staff\"."
+          }
+        },
+        "required": [
+          "outcome",
+          "at",
+          "source"
+        ]
+      },
+      "LicenceSuspensionView": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "source",
+          "reason"
+        ]
+      },
+      "ClearingLicenceView": {
+        "type": "object",
+        "properties": {
+          "licenceId": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "authority": {
+            "type": "string",
+            "description": "Who issues it there, and the address of its public list where it keeps one online."
+          },
+          "list": {
+            "type": "string"
+          },
+          "kind": {
+            "description": "What is recorded there: a licence, or (the Netherlands) an EORI number.",
+            "enum": [
+              "licence",
+              "eori"
+            ],
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "validUntil": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "declared",
+              "checking",
+              "checked",
+              "not_found",
+              "suspended",
+              "expired"
+            ],
+            "type": "string"
+          },
+          "checkedAt": {
+            "type": "string"
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LicenceCheckView"
+            }
+          },
+          "suspended": {
+            "$ref": "#/components/schemas/LicenceSuspensionView"
+          },
+          "declaredAt": {
+            "type": "string"
+          },
+          "mayClear": {
+            "type": "boolean",
+            "description": "Whether a new appointment there may name it now."
+          }
+        },
+        "required": [
+          "licenceId",
+          "entityId",
+          "country",
+          "authority",
+          "kind",
+          "number",
+          "state",
+          "checks",
+          "declaredAt",
+          "mayClear"
+        ]
+      },
+      "LicenceAskedCountry": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string"
+          },
+          "authority": {
+            "type": "string"
+          },
+          "list": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "licence",
+              "eori"
+            ],
+            "type": "string"
+          },
+          "dated": {
+            "type": "boolean",
+            "description": "Whether the number runs out: a day is asked with it."
+          },
+          "rule": {
+            "description": "Enforced: a new appointment is refused without a checked licence. Warn: asked, never refused.",
+            "enum": [
+              "enforced",
+              "warn"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "country",
+          "authority",
+          "kind",
+          "dated",
+          "rule"
+        ]
+      },
+      "ClearingLicenceList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClearingLicenceView"
+            }
+          },
+          "asked": {
+            "description": "The countries where a licence is asked now, for the form.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LicenceAskedCountry"
+            }
+          }
+        },
+        "required": [
+          "items",
+          "asked"
+        ]
+      },
+      "DeclareLicenceDto": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 2
+          },
+          "number": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 40
+          },
+          "validUntil": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "required": [
+          "country",
+          "number"
+        ]
+      },
+      "ClearingLicenceStaffRow": {
+        "type": "object",
+        "properties": {
+          "licenceId": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "authority": {
+            "type": "string",
+            "description": "Who issues it there, and the address of its public list where it keeps one online."
+          },
+          "list": {
+            "type": "string"
+          },
+          "kind": {
+            "description": "What is recorded there: a licence, or (the Netherlands) an EORI number.",
+            "enum": [
+              "licence",
+              "eori"
+            ],
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "validUntil": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "declared",
+              "checking",
+              "checked",
+              "not_found",
+              "suspended",
+              "expired"
+            ],
+            "type": "string"
+          },
+          "checkedAt": {
+            "type": "string"
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LicenceCheckView"
+            }
+          },
+          "suspended": {
+            "$ref": "#/components/schemas/LicenceSuspensionView"
+          },
+          "declaredAt": {
+            "type": "string"
+          },
+          "mayClear": {
+            "type": "boolean",
+            "description": "Whether a new appointment there may name it now."
+          },
+          "name": {
+            "type": "string"
+          },
+          "firstBy": {
+            "type": "string",
+            "description": "Checked once: by whom, so a second, different member of staff checks it."
+          }
+        },
+        "required": [
+          "licenceId",
+          "entityId",
+          "country",
+          "authority",
+          "kind",
+          "number",
+          "state",
+          "checks",
+          "declaredAt",
+          "mayClear",
+          "name"
+        ]
+      },
+      "ClearingLicenceStaffList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClearingLicenceStaffRow"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "CheckLicenceDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "enum": [
+              "matches",
+              "not_found"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 300
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "outcome",
+          "source"
+        ]
+      },
+      "SuspendLicenceDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 300
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 300
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "source",
+          "reason"
+        ]
+      },
       "TrailerDto": {
         "type": "object",
         "properties": {
@@ -75842,6 +76520,14 @@
           "thin": {
             "type": "boolean",
             "description": "True when the record is too thin to state a usual time. Said, because a newcomer is not a bad agent."
+          },
+          "licence": {
+            "description": "2026-12-11 — its licence in its own country, where that country asks one: what was checked, when, against which list (part 3).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LicenceShown"
+              }
+            ]
           },
           "contact": {
             "description": "HOW TO REACH THEM — their own entry, published by them and never verified by us.\n\nThe finder's whole purpose is that the next step is a telephone call, and it first shipped without a\ntelephone number. The same card the yard finder and the public page show: one per company.",

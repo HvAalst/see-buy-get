@@ -6,6 +6,7 @@ import type { FleetManagerService } from './fleet-manager.service';
 import type { DirectoryService } from './directory.service';
 import type { MdpService } from './mdp.service';
 import type { NotificationService } from './notification.service';
+import type { ClearingLicenceService } from './clearing-licence.service';
 
 /*
  * 2026-11-18 — PARCELS ACROSS A BORDER, STEP 1: THE ROUTES ON THE CONSOLE (the plan, D1–D9 "As recommended"; the owner on
@@ -25,7 +26,7 @@ describe('a route across a border', () => {
   const stopped = new Set<string>();
   /** When each stop began, if a test says so: a question asked for a moment before it is answered "not stopped" (second review of W5). */
   const stoppedSince = new Map<string, number>();
-  const setup =(o: { open?: string[]; testing?: string[]; companies?: string[]; notifications?: NotificationService } = {}) => {
+  const setup =(o: { open?: string[]; testing?: string[]; companies?: string[]; notifications?: NotificationService; licences?: ClearingLicenceService } = {}) => {
     const open = o.open ?? ['NL', 'KE'];
     const testing = o.testing ?? [];
     const companies = o.companies ?? ['NL', 'KE'];
@@ -67,7 +68,7 @@ describe('a route across a border', () => {
     const fleets = { list: () => fleetList, isActive: (did: string) => !asleep.has(did), isStopped: (did: string, at?: number) => stopped.has(did) && (at == null || at >= (stoppedSince.get(did) ?? -Infinity)) } as unknown as FleetManagerService;
     // 2026-11-24 — each country's price groups, in its own words (route plan part 9).
     const zones = { groupsIn: (c: string) => (c === 'BG' ? [{ key: 'urban', name: 'Sofia city' }, { key: 'remote', name: 'Mountains' }] : [{ key: 'urban', name: 'Urban' }, { key: 'rural', name: 'Rural' }]) } as unknown as ZoneMapService;
-    return new BorderRouteService(presence, entities, mdps, directory, fleets, zones, o.notifications);
+    return new BorderRouteService(presence, entities, mdps, directory, fleets, zones, o.notifications, o.licences);
   };
 
   /** Everything Kenya needs as an arrival country — Nairobi open with its warehouse, our company clearing, the fee — and the
@@ -312,6 +313,23 @@ describe('a route across a border', () => {
     expect(svc.missing('NL', 'KE', NOW)).not.toContain('clearer');
     expect(() => svc.setClearer('KE', { kind: 'company' }, 'Amina Staff', NOW)).toThrow(/registration as a customs representative/);
     expect(() => setup({ companies: ['NL'] }).setClearer('KE', { kind: 'company', registration: 'R-1' }, 'Amina Staff', NOW)).toThrow(/No company of ours stands in KE/);
+  });
+
+  // 2026-12-11 — the clearing-agent plan, part 3 (D1): where the arrival country asks it, only an agent whose licence is checked.
+  it('names an agent to clear a country only with its licence there checked, and refused before anything is written', () => {
+    const asked: Array<[string, string]> = [];
+    const licences = {
+      assertMayClear: (id: string, country: string) => {
+        asked.push([id, country]);
+        throw new Error('Swift Clearing Ltd has recorded no licence from Kenya Revenue Authority');
+      },
+    } as unknown as ClearingLicenceService;
+    const svc = setup({ licences });
+    expect(() => svc.setClearer('KE', { kind: 'agent', entityId: 'agent-1' }, 'Amina Staff', NOW)).toThrow(/no licence from Kenya Revenue Authority/);
+    expect(asked).toEqual([['agent-1', 'KE']]);
+    expect(svc.view(undefined, NOW).arrivals.find((a) => a.country === 'KE')?.clearer).toBeUndefined();
+    // Our own company clears with its customs registration: no agent's licence is asked of it.
+    expect(svc.setClearer('KE', { kind: 'company', registration: 'KRA-CR-881' }, 'Amina Staff', NOW).clearer).toMatchObject({ kind: 'company' });
   });
 
   // 2026-12-11 — the clearing-agent plan, part 1: the agent hears it is named, and hears of parcels on their way once it accepted.

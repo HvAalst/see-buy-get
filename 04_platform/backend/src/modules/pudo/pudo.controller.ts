@@ -1,5 +1,6 @@
 ﻿import { TerminalSlotChangeDto } from './air-terminal.types';
 import { ClearingMandateService } from './clearing-mandate.service';
+import { ClearingLicenceService } from './clearing-licence.service';
 import { listPage } from './query';
 import { TelemetryService } from './telemetry.service';
 import { countryNear } from './geo-gazetteer';
@@ -521,6 +522,8 @@ export class SbgController {
     @Optional() private readonly directory?: DirectoryService,
     // 2026-12-11 — the authorisation an appointment runs under, and who signs it (the clearing-agent plan, part 2).
     @Optional() private readonly mandates?: ClearingMandateService,
+    // 2026-12-11 — where its country asks it, a stranger finds an agent only once its licence is checked (part 3, D4).
+    @Optional() private readonly licences?: ClearingLicenceService,
   ) {}
 
   /** The manifests, where this module holds them. A method, not a getter: the route audits walk every member. */
@@ -2798,13 +2801,18 @@ export class SbgController {
   @Get('agents/find')
   findAgents(@Query() q: FindAgentsQueryDto): AgentFinderResponse {
     // A firm that took itself off the directory is off this list too: one choice, kept everywhere strangers look.
-    const rows = this.imports.findAgents({ specialism: q.specialism, place: q.place, country: q.country }).filter((r) => !this.directory?.tookItselfOff(r.entityId));
+    const rows = this.imports
+      .findAgents({ specialism: q.specialism, place: q.place, country: q.country })
+      .filter((r) => !this.directory?.tookItselfOff(r.entityId))
+      // 2026-12-11 — D4: where its country enforces a licence, only an agent whose licence two of our staff checked and that runs.
+      .filter((r) => !this.licences || this.licences.listedPublicly(r.entityId, r.country));
     return {
       // A directory that says "go and ring them" and prints no number is half a directory. The card is the
       // agent's own entry, written and published by them, and it is the SAME card the yard finder shows.
       items: rows.map((r) => ({
         ...r,
         ...(this.handleOf(r.entityId) ? { handle: this.handleOf(r.entityId) } : {}),
+        ...(this.licences?.shown(r.entityId, r.country) ? { licence: this.licences.shown(r.entityId, r.country) } : {}),
         ...(this.contacts.of(r.entityId) ? { contact: { ...this.contacts.of(r.entityId)!, basis: CONTACT_BASIS } } : {}),
       })),
       total: rows.length,
