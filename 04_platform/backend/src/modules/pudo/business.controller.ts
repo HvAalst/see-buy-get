@@ -1,6 +1,8 @@
 import { Body, Controller, Delete, Get, Optional, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { BusinessHookService } from './business-hooks.service';
 import { BorderRouteService } from './border-route.service';
+import { ImportService } from './import.service';
+import { ExportService } from './export.service';
 import { BusinessClientService } from './business-client.service';
 import { BusinessClient } from './business-client.types';
 import { ShipperCodesService, clientCoder } from './shipper-codes.service';
@@ -39,13 +41,21 @@ export class BusinessController {
     @Optional() private readonly agreements?: AgreementService,
     // 2026-11-19 — where it is named to clear customs for parcels abroad: its app shows it Customs clearing (step 4).
     @Optional() private readonly borders?: BorderRouteService,
+    // 2026-12-11 — where it is appointed as clearing agent: its app shows Imports or Exports whatever it said it does.
+    @Optional() private readonly imports?: ImportService,
+    @Optional() private readonly exports?: ExportService,
   ) {}
 
-  /** The business as its app reads it — and the arrival countries it is named to clear in, where it is, whatever it said it does. */
+  /**
+   * The business as its app reads it — and, whatever it said it does, the arrival countries it is named to clear in and where it
+   * has been appointed as clearing agent.
+   */
   private viewOf(acting: { entity: { entityId: string }; member: { personDid?: string } }): BusinessView {
-    const view = this.businesses.view(acting.entity.entityId, acting.member.personDid!);
-    const clears = this.borders?.clearsFor(acting.entity.entityId).map((c) => c.country) ?? [];
-    return clears.length ? { ...view, clearsIn: clears } : view;
+    const id = acting.entity.entityId;
+    const view = this.businesses.view(id, acting.member.personDid!);
+    const clears = this.borders?.clearsFor(id).map((c) => c.country) ?? [];
+    const appointedOn = [...(this.imports?.isAgent(id) ? (['imports'] as const) : []), ...(this.exports?.isAgent(id) ? (['exports'] as const) : [])];
+    return { ...view, ...(clears.length ? { clearsIn: clears } : {}), ...(appointedOn.length ? { appointedOn } : {}) };
   }
 
   /** Round 20 — a client as the forwarder reads it: with the GS1 prefix entered for it, and how many codes are left. */

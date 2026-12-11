@@ -340,6 +340,11 @@ export class DirectoryService {
     };
   }
 
+  /** A firm that took itself off the directory — off every public list of firms, the agent finder's too. */
+  tookItselfOff(id: string): boolean {
+    return this.listings.get(id)?.hidden === true;
+  }
+
   /** On or off, and its own line — an owner's to say. */
   setCompanyListing(entityId: string, input: { listed?: boolean; words?: string }, by: string, now = Date.now()): DirectoryListingView {
     const e = this.entities.get(entityId);

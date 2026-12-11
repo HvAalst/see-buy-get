@@ -522,14 +522,31 @@ export function outstandingCount(rows: ImportRow[] | null): number | null {
   return rows === null ? null : rows.reduce((n, r) => n + r.waitingOnYou, 0);
 }
 
-/** The papers of this company that are NOT tied to a container — what a standing grant reaches. */
-export function companyPapers(documents: CompanyDocument[]): CompanyDocument[] {
-  return documents.filter((d) => !d.relatesTo && d.status !== 'superseded');
+/**
+ * The company papers a clearance asks about the importer itself — the server's `CLEARANCE_COMPANY_PAPERS`, and it must stay the
+ * same list (2026-12-11, the clearing-agent plan, part 0). A director's ID, the bank's letter, the owners and the insurance policy
+ * stay with the company: the standing grant never reaches them.
+ */
+export const CLEARANCE_COMPANY_PAPERS: ReadonlySet<string> = new Set(['certificate_of_incorporation', 'memorandum_and_articles', 'tax_registration_certificate', 'licence', 'obligation_registration', 'import_permit']);
+
+/** A paper about the company rather than one container: no `relatesTo`, or a licence or registration naming itself. */
+function aboutTheCompany(d: { kind?: string; relatesTo?: string }): boolean {
+  return !d.relatesTo || d.kind === 'licence' || d.kind === 'obligation_registration';
 }
 
-/** The papers filed under this container — what a per-consignment grant reaches. */
-export function consignmentPapers(documents: CompanyDocument[], code: string): CompanyDocument[] {
-  return documents.filter((d) => d.relatesTo?.toUpperCase() === code.toUpperCase() && d.status !== 'superseded');
+/** What the standing (company) grant opens — the server's `reachedByCompanyGrant`. */
+export function reachedByCompanyGrant(d: { kind?: string; relatesTo?: string }): boolean {
+  return Boolean(d.kind && CLEARANCE_COMPANY_PAPERS.has(d.kind)) && aboutTheCompany(d);
+}
+
+/** The papers of this company that are NOT tied to a container. The standing grant reaches those `reachedByCompanyGrant` says. */
+export function companyPapers(documents: CompanyDocument[]): CompanyDocument[] {
+  return documents.filter((d) => aboutTheCompany(d) && d.status !== 'superseded');
+}
+
+/** The papers filed under this container, or handed over on its list — what a per-consignment grant reaches. */
+export function consignmentPapers(documents: CompanyDocument[], code: string, supplied: ReadonlySet<string> = new Set()): CompanyDocument[] {
+  return documents.filter((d) => (d.relatesTo?.toUpperCase() === code.toUpperCase() || supplied.has(d.documentId)) && d.status !== 'superseded');
 }
 
 /* ------------------------------------------------- CL2b: the fee and the road leg -- */
@@ -664,17 +681,23 @@ export function fileSize(bytes: number): string {
  * actually decides about. So the answer for a single paper is worked out from which scope it is in, and
  * the screen can say it without anybody maintaining a second list that would drift.
  */
-export function readersOf(doc: { relatesTo?: string }, code: string, grants: DocumentGrant[]): string[] {
+export function readersOf(doc: { relatesTo?: string; kind?: string; documentId?: string }, code: string, grants: DocumentGrant[], supplied: ReadonlySet<string> = new Set()): string[] {
   // The same sentence the server enforces in `visibleDocuments`, and it has to STAY the same sentence: a
   // screen that promises a wider audience than the server allows is a screen lying about who saw a paper.
-  // A container's own paper needs a CONSIGNMENT grant naming that container; a company paper needs a
-  // COMPANY grant. Neither scope reaches into the other.
-  const need = doc.relatesTo ? 'consignment' : 'company';
-  if (doc.relatesTo && doc.relatesTo.toUpperCase() !== code.toUpperCase()) return [];
+  // A container's own paper — filed under it, or handed over on its list — needs a CONSIGNMENT grant naming that
+  // container; a company paper needs a COMPANY grant, and that grant opens only the papers a clearance asks about
+  // the company (2026-12-11). Neither scope reaches into the other.
+  const here = (doc.relatesTo !== undefined && doc.relatesTo.toUpperCase() === code.toUpperCase()) || (doc.documentId !== undefined && supplied.has(doc.documentId));
+  const scopes = new Set<string>([...(here ? ['consignment'] : []), ...(reachedByCompanyGrant(doc) ? ['company'] : [])]);
   const readers = liveGrants(grants)
-    .filter((g) => g.scope === need)
+    .filter((g) => scopes.has(g.scope))
     .map((g) => g.readerEntityId);
   return [...new Set(readers)];
+}
+
+/** The papers the importer handed over on this consignment's list, by id — the consignment grant reaches them too. */
+export function suppliedOn(required: ReadonlyArray<{ documentId?: string }>): Set<string> {
+  return new Set(required.map((line) => line.documentId).filter((id): id is string => Boolean(id)));
 }
 
 /**

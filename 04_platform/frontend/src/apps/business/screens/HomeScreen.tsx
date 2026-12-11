@@ -100,7 +100,7 @@ export function HomeScreen({ business, actions, client }: { business: BusinessVi
   };
 
   const current = (kind: string) => (papers ?? []).find((d) => d.kind === kind && d.status !== 'superseded');
-  const work = sectionsFor(business.activities).filter((s) => s === 'loads' || s === 'runs' || s === 'clients' || s === 'imports' || s === 'yard');
+  const work = sectionsFor(business.activities, false, business.appointedOn ?? []).filter((s) => s === 'loads' || s === 'runs' || s === 'clients' || s === 'imports' || s === 'yard');
 
   return (
     <>

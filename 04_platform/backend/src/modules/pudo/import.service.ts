@@ -15,7 +15,7 @@ import { randomBytes } from 'crypto';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { listedPublicly } from '../../foundation/entity/entity.types';
-import { CompanyDocument, CompanyDocumentService } from '../../foundation/entity/company-documents.service';
+import { CompanyDocument, CompanyDocumentService, type DocumentKind } from '../../foundation/entity/company-documents.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { BooksService } from '../../foundation/books/books.service';
 import { ACCOUNT_CODES } from '../../foundation/books/books.types';
@@ -1724,8 +1724,11 @@ export class ImportService {
     const place = q.place?.trim().toLowerCase();
     const country = q.country?.trim().toUpperCase();
 
-    // Every company that either advertises clearance work, or has actually been appointed on a consignment.
-    const candidates = new Set<string>([...this.offers.keys(), ...all.filter((c) => c.agentEntityId && c.appointedAt).map((c) => c.agentEntityId!)]);
+    // Every company that says it clears (its activity), advertises clearance work, or has actually been appointed on a
+    // consignment — the directory's own rule (DirectoryService.kindsOfCompany). 2026-12-11: the activity was missing here, so an
+    // agent whose papers were checked but who had not yet filled in an offer was in the in-app pickers and not on the public page.
+    const byActivity = this.entities.list().filter((e) => e.kind === 'business' && (e.business?.activities ?? []).includes('clearing_agent')).map((e) => e.entityId);
+    const candidates = new Set<string>([...byActivity, ...this.offers.keys(), ...all.filter((c) => c.agentEntityId && c.appointedAt).map((c) => c.agentEntityId!)]);
 
     const rows = [...candidates].flatMap((entityId) => {
       let entity;
@@ -2190,7 +2193,10 @@ export class ImportService {
     if (!live.length) return [];
     const company = live.some((g) => g.scope === 'company');
     const perConsignment = live.some((g) => g.scope === 'consignment');
-    return owned.filter((d) => (d.relatesTo ? perConsignment && sameRef(d.relatesTo, consignment.code) : company));
+    // A paper the importer handed over on a line of this consignment's list is this consignment's, whatever its kind: giving it
+    // was the importer's own act (a director's ID the agent asked for, to know its client), so this agent reads it.
+    const supplied = suppliedOn(consignment);
+    return owned.filter((d) => (perConsignment && ((d.relatesTo && sameRef(d.relatesTo, consignment.code)) || supplied.has(d.documentId))) || (company && reachedByCompanyGrant(d)));
   }
 
   /**
@@ -2202,8 +2208,9 @@ export class ImportService {
    */
   private grantsOn(consignment: ImportConsignment): DocumentGrant[] {
     const owned = this.documents.list(consignment.importerEntityId);
-    const company = owned.filter((d) => !d.relatesTo && d.status !== 'superseded').length;
-    const here = owned.filter((d) => d.relatesTo?.toUpperCase() === consignment.code.toUpperCase() && d.status !== 'superseded').length;
+    const company = owned.filter((d) => reachedByCompanyGrant(d) && d.status !== 'superseded').length;
+    const supplied = suppliedOn(consignment);
+    const here = owned.filter((d) => (d.relatesTo?.toUpperCase() === consignment.code.toUpperCase() || supplied.has(d.documentId)) && d.status !== 'superseded').length;
     return [...this.grants.values()]
       .filter((g) => g.ownerEntityId === consignment.importerEntityId && (!g.importId || g.importId === consignment.importId))
       .sort((a, b) => b.grantedAt.localeCompare(a.grantedAt))
@@ -2301,6 +2308,36 @@ function expired(document: CompanyDocument, now: number): boolean {
 
 function sameRef(a: string, b: string): boolean {
   return a.trim().toUpperCase() === b.trim().toUpperCase();
+}
+
+/**
+ * The company papers a clearance asks about the importer itself — who it is, its tax number, its licences and registrations, a
+ * company-wide permit — and nothing else (the clearing-agent plan, part 0, 2026-12-11). Before, the standing grant reached every
+ * company paper without `relatesTo`: a director's passport (`representative_id`), the bank's letter, who owns the company, the
+ * insurance policy. None of those is asked at a customs counter; least privilege keeps them with the company.
+ */
+export const CLEARANCE_COMPANY_PAPERS: ReadonlySet<DocumentKind> = new Set<DocumentKind>([
+  'certificate_of_incorporation',
+  'memorandum_and_articles',
+  'tax_registration_certificate',
+  'licence',
+  'obligation_registration',
+  'import_permit',
+]);
+
+/**
+ * What the standing (company) grant opens. A licence's and a registration's `relatesTo` names the licence or the registration
+ * itself, never a consignment, so they are the company's papers too — before, they reached no agent at all, which kept an
+ * importer's investment licence from the very agent who has to show it.
+ */
+/** The papers the importer handed over on this consignment's list, by id. */
+function suppliedOn(consignment: ImportConsignment): Set<string> {
+  return new Set(consignment.required.map((line) => line.documentId).filter((id): id is string => Boolean(id)));
+}
+
+function reachedByCompanyGrant(d: CompanyDocument): boolean {
+  if (!CLEARANCE_COMPANY_PAPERS.has(d.kind)) return false;
+  return !d.relatesTo || d.kind === 'licence' || d.kind === 'obligation_registration';
 }
 
 /** A filing key from an agent's own words: lower case, words joined by underscores. */

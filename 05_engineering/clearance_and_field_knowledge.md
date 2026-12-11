@@ -1,9 +1,12 @@
 # Clearance — the commercial layer, and the knowledge that crosses a border
 
-> Status: **DESIGN ONLY — nothing built.** Reasoned with the user 2026-09-16; the reasoning is agreed.
+> Status (2026-12-11): **BUILT.** PRE, CL1–CL7, the directory and the bonded run shipped between 2026-09-16 and
+> 2026-10-30. The sections below keep the reasoning as it was agreed and what each slice taught; where a later
+> decision replaced one, a dated note says so beside it. What comes next for the clearing agent is the plan of
+> 2026-12-10, "The clearing agent: from a name on a load to a professional role" (a Claude Doc; parts 0–8).
+> Reasoned with the user 2026-09-16; the reasoning is agreed.
 > Scope: every path that touches a freight claim, a border, a clearing agent, or a price at the counter.
-> **One defect described here is live in the code today — see §3.** It is the reason this cannot ship as a
-> display-only field.
+> The defect of §3 (claim standing without the agreed term) was closed by CL1 on 2026-09-16.
 
 ## 1. Why
 
@@ -500,10 +503,23 @@ scope: *share the documents digitally, grant access, pay the agent, get the cont
   published list survives revocation; another port shows nothing.
 - **Left undone, deliberately:** there is no directory of clearing agents, so appointing one means typing
   their company id. A directory is a larger question than this slice — who may appear in it, and on whose say.
+  *(2026-10-30: the directory was built — a company checked by two staff, listed by what it does, alphabetical;
+  both agent pickers use it. 2026-12-11: the public finder now lists a company by its `clearing_agent` activity
+  too, and leaves out a firm that took itself off the directory.)*
 - **Noticed while driving and NOT ours:** the console asks `GET /v1/sbg/finance` on a company sign-in and
   takes a 403, because that route is operator-only by design. Pre-existing, untouched here, worth fixing.
 
 #### What CL2b shipped, and what driving it taught
+
+> *2026-10-04, replacing the money half below: SeeBuyGet does not handle the agent's fee at all. The fee is a
+> quotation — the agent quotes (with a proforma if it likes), the trader agrees, either marks it open or paid by
+> name — and no money passes through our books (memory `rule-quotations-not-payments`; progress.html). The staff
+> receipt route is gone. The bullets below are kept as the record of what CL2b built and taught.*
+
+> *2026-12-11, the standing grant: it reaches only the company papers a clearance asks about (certificate of
+> incorporation, articles, tax registration, licences and registrations, a company-wide import permit), never a
+> director's ID, the bank's letter, the owners or the insurance policy. A paper the importer hands over on a
+> line of one consignment's list is readable by that consignment's agent, whatever its kind.*
 
 - **The money is a PASS-THROUGH, and the books prove it rather than promise it.** Receiving the agent's fee
   posts exactly two lines on the sister in the PAYER's jurisdiction — cash in, and the same amount owed to

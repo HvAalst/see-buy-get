@@ -140,6 +140,8 @@ describe('a container, its papers, and the agent who clears them', () => {
   it('separates the papers a standing grant reaches from the ones tied to this container', () => {
     const docs = [doc({ documentId: 'd1' }), doc({ documentId: 'd2', relatesTo: 'IMP-001', kind: 'packing_list' }), doc({ documentId: 'd3', relatesTo: 'IMP-002', kind: 'packing_list' }), doc({ documentId: 'd4', status: 'superseded' })];
     expect(companyPapers(docs).map((d) => d.documentId)).toEqual(['d1']);
+    // A licence that names its licence is still a company paper (2026-12-11), not a stray container paper.
+    expect(companyPapers([doc({ documentId: 'd5', relatesTo: 'investment' })]).map((d) => d.documentId)).toEqual(['d5']);
     expect(consignmentPapers(docs, 'imp-001').map((d) => d.documentId)).toEqual(['d2']);
   });
 
@@ -224,7 +226,14 @@ describe('a container, its papers, and the agent who clears them', () => {
       { grantId: 'g3', scope: 'company' as const, ownerEntityId: 'imp', readerEntityId: 'gone', grantedBy: 'Hans', grantedAt: '2026-08-01', revokedAt: '2026-09-01', revokedBy: 'Hans' },
     ];
     // A company paper: only the company-scoped grant reaches it, and a revoked one reaches nothing.
-    expect(readersOf({}, 'IMP-097', grants)).toEqual(['agent-b']);
+    expect(readersOf({ kind: 'certificate_of_incorporation' }, 'IMP-097', grants)).toEqual(['agent-b']);
+    // 2026-12-11 — only the papers a clearance asks about the company: never a director's ID or the bank's letter…
+    expect(readersOf({ kind: 'representative_id' }, 'IMP-097', grants)).toEqual([]);
+    expect(readersOf({ kind: 'bank_confirmation' }, 'IMP-097', grants)).toEqual([]);
+    // …and a licence naming its licence is the company's, read under the standing grant.
+    expect(readersOf({ kind: 'licence', relatesTo: 'investment' }, 'IMP-097', grants)).toEqual(['agent-b']);
+    // A paper the importer handed over on THIS container's list is read under this container's grant, whatever its kind.
+    expect(readersOf({ kind: 'representative_id', documentId: 'd9' }, 'IMP-097', grants, new Set(['d9']))).toEqual(['agent-a']);
     // THE TWO SCOPES DO NOT NEST, which is the thing worth asserting: a company grant is a grant over the
     // company's OWN papers, and it does not reach into a container's. The server says the same
     // (`visibleDocuments`), so the screen must not promise a wider audience than the server allows.

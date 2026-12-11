@@ -257,6 +257,16 @@ describe('a customer’s business, over the wire', () => {
     expect(paid.body).toMatchObject({ feeState: 'paid', fee: { status: 'paid', paidBy: 'Tigist Owner', paidReference: 'CBE-778' } });
     // The old way, where staff recorded money arriving on our books, is gone.
     await http().post(`/v1/sbg/imports/${imp.body.importId}/fee/receipt`).set(bearer(setupKey)).send({ reference: 'X' }).expect(404);
+
+    // 2026-12-11 — the clearing-agent plan, part 0: a company appointed without saying it clears is told where it is appointed,
+    // so its app shows Imports and it can read the papers and act.
+    const otherOwner = await aPerson();
+    const other = (await http().post('/v1/sbg/business').set(bearer(otherOwner.token)).send({ name: `Hawassa Brokers ${tag}`, country: 'ET', registrationNo: `REG5B-${tag}`, activities: ['receiver'], yourName: 'Abebe Broker' }).expect(201)).body;
+    const otherToken = other.token.access_token;
+    expect((await http().get('/v1/sbg/business/me').set(bearer(otherToken)).expect(200)).body.appointedOn).toBeUndefined();
+    const imp2 = await http().post('/v1/sbg/imports').set(bearer(biz)).send({ goodsDescription: 'Grinder', originCountry: 'NL', destCountry: 'ET', destPort: 'Modjo dry port' }).expect(201);
+    await http().post(`/v1/sbg/imports/${imp2.body.importId}/appoint`).set(bearer(biz)).send({ agentEntityId: other.business.entityId }).expect(201);
+    expect((await http().get('/v1/sbg/business/me').set(bearer(otherToken)).expect(200)).body.appointedOn).toEqual(['imports']);
     expect(entityId).toBeTruthy();
   });
 
@@ -579,6 +589,12 @@ describe('a customer’s business, over the wire', () => {
     const sitesStaff = (await http().get(`/v1/sbg/entities/${entityId}/sites`).set(bearer(brian)).expect(200)).body.sites;
     expect(sitesStaff.find((s: { kind: string }) => s.kind === 'port')).toMatchObject({ createdBy: `amina ${tag}`, createdByStaff: true });
 
+    expect(await findable()).toBe(true);
+    // 2026-12-11 — the clearing-agent plan, part 0: a firm that takes itself off the directory is off the agent finder too, and
+    // back on both when it says so.
+    await http().post('/v1/sbg/business/me/directory').set(bearer(biz)).send({ listed: false }).expect(201);
+    expect(await findable()).toBe(false);
+    await http().post('/v1/sbg/business/me/directory').set(bearer(biz)).send({ listed: true }).expect(201);
     expect(await findable()).toBe(true);
     const me = await http().get('/v1/sbg/business/me').set(bearer(biz)).expect(200);
     expect(me.body.check.state).toBe('verified');

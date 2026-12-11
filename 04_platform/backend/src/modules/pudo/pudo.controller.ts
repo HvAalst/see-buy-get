@@ -80,6 +80,7 @@ import { zplOut } from '../../foundation/label/zpl';
 import { CompanyDocumentService } from '../../foundation/entity/company-documents.service';
 import { HandleService } from '../../foundation/handle/handle.service';
 import { HandleDirectory } from './handle-directory.service';
+import { DirectoryService } from './directory.service';
 import { ProfileView, presenceSays, profileDoes } from './profile.types';
 import { MOBILISATION_MEASURED } from './mobilisation';
 import { AGENT_MEASURED, RECORD_SAYS } from './agent-record';
@@ -515,6 +516,8 @@ export class SbgController {
     @Optional() private readonly wallScreens?: WallScreenService,
     // 2026-12-09 — a closed fleet's final settlement, by hand: proposed by one member of staff who keeps the money, approved by another.
     @Optional() private readonly finalSettlements?: ClosedFleetSettlementService,
+    // 2026-12-11 — a firm that took itself off the directory is off the public agent finder too (the clearing-agent plan, part 0).
+    @Optional() private readonly directory?: DirectoryService,
   ) {}
 
   /** The manifests, where this module holds them. A method, not a getter: the route audits walk every member. */
@@ -2789,7 +2792,8 @@ export class SbgController {
   @Public()
   @Get('agents/find')
   findAgents(@Query() q: FindAgentsQueryDto): AgentFinderResponse {
-    const rows = this.imports.findAgents({ specialism: q.specialism, place: q.place, country: q.country });
+    // A firm that took itself off the directory is off this list too: one choice, kept everywhere strangers look.
+    const rows = this.imports.findAgents({ specialism: q.specialism, place: q.place, country: q.country }).filter((r) => !this.directory?.tookItselfOff(r.entityId));
     return {
       // A directory that says "go and ring them" and prints no number is half a directory. The card is the
       // agent's own entry, written and published by them, and it is the SAME card the yard finder shows.

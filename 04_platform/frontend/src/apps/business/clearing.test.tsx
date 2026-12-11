@@ -41,6 +41,15 @@ describe('customs clearing in the Business app', () => {
     expect(navGroupsFor(['importer'], true).find((g) => g.key === 'shipments')?.sections).toContain('clearing');
   });
 
+  it('shows Imports or Exports to a business appointed as clearing agent there, whatever it said it does (part 0, 2026-12-11)', () => {
+    expect(sectionsFor(['receiver'])).not.toContain('imports');
+    expect(sectionsFor(['receiver'])).not.toContain('exports');
+    expect(sectionsFor(['receiver'], false, ['imports'])).toContain('imports');
+    expect(sectionsFor(['receiver'], false, ['imports'])).not.toContain('exports');
+    expect(sectionsFor(['receiver'], false, ['exports'])).toContain('exports');
+    expect(navGroupsFor(['receiver'], false, ['imports', 'exports']).find((g) => g.key === 'shipments')?.sections).toEqual(expect.arrayContaining(['imports', 'exports']));
+  });
+
   it('a parcel given up by its sender: said so, the warehouse hands it to customs', () => {
     const html = panel({ countries: [{ country: 'ET', name: 'Ethiopia', accepted: true }], rows: [row('PUD-7', 'given_up')] });
     expect(html).toContain(t('business.clearing.givenUp'));

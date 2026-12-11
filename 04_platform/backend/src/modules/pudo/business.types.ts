@@ -123,6 +123,11 @@ export class BusinessView {
   @ApiProperty({ enum: BUSINESS_ACTIVITIES, isArray: true }) activities: BusinessActivity[];
   /** 2026-11-19 — the arrival countries it is named to clear customs in for parcels abroad, where any (step 4). */
   @ApiPropertyOptional({ type: [String] }) clearsIn?: string[];
+  /**
+   * 2026-12-11 — where it has been appointed as clearing agent, whatever it said it does: its app then shows Imports or Exports,
+   * so an agent appointed without the activity can read the papers and act (the clearing-agent plan, part 0).
+   */
+  @ApiPropertyOptional({ enum: ['imports', 'exports'], isArray: true }) appointedOn?: Array<'imports' | 'exports'>;
   @ApiProperty() registrationNo: string;
   @ApiPropertyOptional() taxNo?: string;
   /** The sender's address on its consignment notes. */

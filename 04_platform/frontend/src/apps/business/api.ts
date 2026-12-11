@@ -115,6 +115,8 @@ export interface BusinessView {
   activities: BusinessActivity[];
   /** 2026-11-19 — the arrival countries it is named to clear customs in for parcels abroad (step 4). */
   clearsIn?: string[];
+  /** 2026-12-11 — where it has been appointed as clearing agent, whatever it said it does: Imports or Exports then show. */
+  appointedOn?: Array<'imports' | 'exports'>;
   registrationNo: string;
   taxNo?: string;
   /** The sender's address on its consignment notes. */

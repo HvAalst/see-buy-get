@@ -184,6 +184,42 @@ describe('an import consignment, its papers, and the agent who clears them', () 
       expect(() => imports.readableDocument(one.importId, rivalId, licence.documentId)).toThrow(/not shared with you/);
     });
 
+    it('opens only the papers a clearance asks about the company — never a director’s passport or the bank’s letter (part 0, 2026-12-11)', () => {
+      const one = register();
+      const incorporation = paper(importerId, 'certificate_of_incorporation', 'Certificate of incorporation');
+      const tin = paper(importerId, 'tax_registration_certificate', 'TIN certificate');
+      // A licence names the licence it is the paper for — it is still the company's, and the agent has to show it.
+      const investment = paper(importerId, 'licence', 'Investment licence', { relatesTo: 'investment' });
+      const passport = paper(importerId, 'representative_id', 'Director passport');
+      const bank = paper(importerId, 'bank_confirmation', 'Bank letter');
+      const owners = paper(importerId, 'beneficial_ownership', 'Who owns the company');
+      const cover = paper(importerId, 'insurance_policy', 'Insurance policy');
+
+      imports.appoint(one.importId, agentId, importerId, 'Hans');
+      const seen = imports.detail(one.importId, agentId).documents.map((d) => d.documentId);
+      for (const d of [incorporation, tin, investment]) expect(seen).toContain(d.documentId);
+      for (const d of [passport, bank, owners, cover]) {
+        expect(seen).not.toContain(d.documentId);
+        expect(() => imports.readableDocument(one.importId, agentId, d.documentId)).toThrow(/not shared with you/);
+      }
+      // What the importer is told the standing grant reaches counts the same papers the agent can open.
+      expect(imports.detail(one.importId, importerId).grants.find((g) => g.scope === 'company' && !g.revokedAt)?.reaches).toBe(3);
+    });
+
+    it('lets the agent read a paper the importer handed over on this consignment’s list, whatever its kind', () => {
+      const one = register();
+      const two = register({ goodsDescription: 'Fertilizer' });
+      const passport = paper(importerId, 'representative_id', 'Director passport');
+      imports.appoint(one.importId, agentId, importerId, 'Hans');
+      imports.appoint(two.importId, agentId, importerId, 'Hans');
+      // The agent asks to know its client; the importer gives the passport on THIS consignment only.
+      imports.publishRequired(one.importId, agentId, [{ label: 'Director ID' }], 'Selam');
+      imports.supply(one.importId, importerId, 'director_id', passport.documentId, 'Hans');
+      expect(imports.readableDocument(one.importId, agentId, passport.documentId).documentId).toBe(passport.documentId);
+      // Handed over on one consignment is not handed over on every other.
+      expect(() => imports.readableDocument(two.importId, agentId, passport.documentId)).toThrow(/not shared with you/);
+    });
+
     it('revokes immediately, keeps the grant on the record, and leaves the published list behind', () => {
       const one = register();
       paper(importerId, 'licence', 'Investment licence');
@@ -850,6 +886,23 @@ describe('an import consignment, its papers, and the agent who clears them', () 
       expect(found.map((a) => a.name)).toEqual(['Addis Clearing', 'Other Clearing']);
       expect(found[0].appointed).toBe(0);
       expect(found[1].appointed).toBe(1);
+    });
+
+    it('lists a checked business that SAYS it clears, before it has written an offer or been appointed (part 0, 2026-12-11)', () => {
+      const business = (name: string, activities: string[]) =>
+        entities.createBusiness({ name, jurisdiction: 'ET', profile: { activities, registrationNo: `ET-${name}`, createdBy: 'Selam', createdByPersonDid: 'did:sbg:selam' } as never }).entityId;
+      const broker = business('Bole Customs Brokers', ['clearing_agent']);
+      const trader = business('Bole Traders', ['importer']);
+      // Not checked yet: strangers do not ring a business our staff have not checked.
+      expect(imports.findAgents({}).map((a) => a.entityId)).not.toContain(broker);
+      for (const id of [broker, trader]) entities.updateBusiness(id, { profile: { verification: { state: 'verified' } } as never }, 'Staff', 'verification');
+      const found = imports.findAgents({ country: 'ET' });
+      expect(found.map((a) => a.entityId)).toContain(broker);
+      // Its own claim is absent and its record empty — the row says exactly that, nothing more.
+      expect(found.find((a) => a.entityId === broker)).toMatchObject({ appointed: 0, cleared: 0, thin: true });
+      expect(found.find((a) => a.entityId === broker)?.offer).toBeUndefined();
+      // A business that does not say it clears is no agent.
+      expect(found.map((a) => a.entityId)).not.toContain(trader);
     });
 
     it('keeps a country filter to that country', () => {

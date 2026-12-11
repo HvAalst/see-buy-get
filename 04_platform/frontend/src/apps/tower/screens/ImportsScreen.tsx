@@ -32,6 +32,8 @@ import {
   EMPTY_IMPORT_FORM,
   EMPTY_ROAD_FORM,
   companyPapers,
+  reachedByCompanyGrant,
+  suppliedOn,
   consignmentPapers,
   feeQuoteBlocker,
   feeTone,
@@ -1014,7 +1016,7 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
                       doc={d}
                       importId={detail.importId}
                       api={client?.api as never}
-                      readers={readersOf(d, detail.code, detail.grants)}
+                      readers={readersOf(d, detail.code, detail.grants, suppliedOn(detail.required))}
                       onError={setError}
                     />
                   ))}
@@ -1027,7 +1029,7 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
                       doc={d}
                       importId={detail.importId}
                       api={client?.api as never}
-                      readers={readersOf(d, detail.code, detail.grants)}
+                      readers={readersOf(d, detail.code, detail.grants, suppliedOn(detail.required))}
                       onError={setError}
                     />
                   ))}
@@ -2122,7 +2124,7 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
                     */
                   <div class="crows">
                     {liveGrants(detail.grants).map((g) => {
-                      const reaches = g.reaches ?? (g.scope === 'company' ? companyPapers(detail.documents).length : consignmentPapers(detail.documents, detail.code).length);
+                      const reaches = g.reaches ?? (g.scope === 'company' ? companyPapers(detail.documents).filter(reachedByCompanyGrant).length : consignmentPapers(detail.documents, detail.code, suppliedOn(detail.required)).length);
                       const page = g.readerHandle ? publicPageUrl(g.readerHandle) : null;
                       const inside = (
                         <>

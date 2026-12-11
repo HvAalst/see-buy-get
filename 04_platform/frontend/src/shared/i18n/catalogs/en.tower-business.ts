@@ -325,7 +325,7 @@ export const enTowerBusiness = {
 
   'tower.imports.appointTitle': 'Appoint a clearing agent',
   'tower.imports.appointHint':
-    'Appointing shares two things: your company papers, and this container’s own. Nothing else, and never your sign-in. Ask the agent for their company id — there is no directory of agents yet.',
+    'Appointing shares two things: your registration, tax and licence papers, and this container’s own. Never a director’s ID or your bank’s letter unless you hand it over on this container’s list, and never your sign-in. Choose the agent from the list of clearing agents.',
   'tower.imports.appoint': 'Appoint',
   'tower.imports.appointed': 'Appointed — {name} can now read the papers this container needs.',
   'tower.imports.revokeTitle': 'End the appointment',
@@ -335,7 +335,7 @@ export const enTowerBusiness = {
 
   'tower.imports.grantsTitle': 'Who can read these papers',
   'tower.imports.grantsNone': 'Nobody. Your papers are shared with no one.',
-  'tower.imports.grant.company': 'Your company papers',
+  'tower.imports.grant.company': 'Your registration, tax and licence papers',
   'tower.imports.grant.consignment': 'This container’s papers',
   'tower.imports.grant.since': 'since {when}, by {who}',
   'tower.imports.grant.revoked': 'revoked {when}',

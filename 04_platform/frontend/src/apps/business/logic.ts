@@ -14,8 +14,11 @@ export type Section = 'home' | 'loads' | 'runs' | 'parcels' | 'contracts' | 'cli
  * teaches somebody that the app is empty. Imports for anybody whose goods or clients come through a border: the
  * importer, the clearing agent, and the expeditor who handles both for clients.
  */
-export function sectionsFor(activities: BusinessActivity[], clears = false): Section[] {
+export function sectionsFor(activities: BusinessActivity[], clears = false, appointedOn: ReadonlyArray<'imports' | 'exports'> = []): Section[] {
   const has = (a: BusinessActivity) => activities.includes(a);
+  // 2026-12-11 — appointed as clearing agent on an import or an export, whatever it said it does: it must be able to read the
+  // papers and act (the clearing-agent plan, part 0), as a business named to clear parcels already could.
+  const appointed = (on: 'imports' | 'exports') => appointedOn.includes(on);
   return [
     'home',
     // B2 — whoever sends goods, or arranges sending them for clients: post a load, or take space on a carrier's run.
@@ -28,8 +31,8 @@ export function sectionsFor(activities: BusinessActivity[], clears = false): Sec
     ...(has('expeditor') ? (['clients'] as Section[]) : []),
     // Exports to the port (2026-10-27): whoever sends goods, or sends them for clients, out through a port — and (2026-10-28)
     // the clearing agent appointed on one, which reads its papers there.
-    ...(has('shipper') || has('expeditor') || has('clearing_agent') ? (['exports'] as Section[]) : []),
-    ...(has('importer') || has('clearing_agent') || has('expeditor') ? (['imports'] as Section[]) : []),
+    ...(has('shipper') || has('expeditor') || has('clearing_agent') || appointed('exports') ? (['exports'] as Section[]) : []),
+    ...(has('importer') || has('clearing_agent') || has('expeditor') || appointed('imports') ? (['imports'] as Section[]) : []),
     // 2026-11-19 — a clearing agent: the parcels abroad it clears at the arrival end (parcels across a border, step 4).
     // …and any business staff named to clear in a country, whatever it said it does: it must be able to accept and to act.
     ...(has('clearing_agent') || clears ? (['clearing'] as Section[]) : []),
@@ -62,8 +65,8 @@ const NAV_GROUPS: NavGroup[] = [
   { key: 'company', label: 'business.group.company', sections: ['people', 'details'] },
 ];
 
-export function navGroupsFor(activities: BusinessActivity[], clears = false): NavGroup[] {
-  const shown = sectionsFor(activities, clears);
+export function navGroupsFor(activities: BusinessActivity[], clears = false, appointedOn: ReadonlyArray<'imports' | 'exports'> = []): NavGroup[] {
+  const shown = sectionsFor(activities, clears, appointedOn);
   return NAV_GROUPS.map((g) => ({ ...g, sections: g.sections.filter((s) => shown.includes(s)) })).filter((g) => g.sections.length > 0);
 }
 

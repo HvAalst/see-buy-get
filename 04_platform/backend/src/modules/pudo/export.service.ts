@@ -1539,6 +1539,11 @@ export class ExportService {
 
   /* ------------------------------------------------- EX7 the clearing agent -- */
 
+  /** Is this company the clearing agent on any export, now or before? Its app then shows Exports, whatever it said it does. */
+  isAgent(entityId: string): boolean {
+    return [...this.exports.values()].some((c) => c.agent?.entityId === entityId);
+  }
+
   /**
    * APPOINT A CLEARING AGENT on this export — the exporter's decision alone, as its papers are its own. The agent reads
    * what is attached here, gives the export entry, and accepts each paper or sends it back, under its own sign-in.
