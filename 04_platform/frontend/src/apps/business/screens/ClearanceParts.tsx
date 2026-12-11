@@ -6,7 +6,8 @@ import type { components } from '../../../lib/sbg';
 
 /*
  * 2026-12-11 — THE CLEARANCE, STEP BY STEP (the clearing-agent plan, part 4). The appointed agent records each step as customs'
- * system shows it — declared with its entry number, duty assessed, duty paid, released, out of the port — with the day it
+ * system shows it — declared with its entry number, duty assessed, duty paid, released, out of the port (on an export: the
+ * entry, assessed, paid, released, and the exporter's loading on board) — with the day it
  * happened; the trader and staff read the same lines. Customs' own acts (the holds) are said apart, tagged "Customs' doing".
  * A step recorded wrongly is taken back with why and stays, tagged "Taken back". Nothing here is timed or scored.
  */
@@ -14,6 +15,11 @@ export type ClearanceView = components['schemas']['ClearanceTimeline'];
 type Entry = components['schemas']['ClearanceTimelineEntry'];
 export type StepKey = 'declared' | 'assessed' | 'duty_paid' | 'released' | 'out_of_port';
 export const STEP_KEYS: readonly StepKey[] = ['declared', 'assessed', 'duty_paid', 'released', 'out_of_port'];
+/**
+ * What an export's agent records (2026-12-11): the declaration is the export entry it gives on the papers list, and the
+ * loading on board is the exporter's word on the box — so neither is offered here, nor taken back here.
+ */
+export const EXPORT_STEP_KEYS: readonly StepKey[] = ['assessed', 'duty_paid', 'released'];
 
 export type StepForm = { key: StepKey | ''; at: string; reference: string; note: string };
 export type StepBody = { key: StepKey; at?: string; reference?: string; note?: string };
@@ -28,6 +34,12 @@ export function entryKey(e: Pick<Entry, 'kind'>): MessageKey {
 /** The steps standing now: recorded by the agent's side and not taken back. */
 export function standingSteps(c: ClearanceView): StepKey[] {
   return c.entries.filter((e) => e.who === 'agent' && !e.withdrawn && (STEP_KEYS as readonly string[]).includes(e.kind)).map((e) => e.kind as StepKey);
+}
+
+/** The steps the agent may still record on this file: of its own kind's steps, those not standing. */
+export function openSteps(c: ClearanceView, keys: readonly StepKey[] = STEP_KEYS): StepKey[] {
+  const standing = standingSteps(c);
+  return keys.filter((k) => !standing.includes(k));
 }
 
 /** What the form sends, or nothing while it is not complete: a step, and the entry number on the declaration. */
@@ -70,14 +82,26 @@ export function ClearanceLines({ clearance }: { clearance: ClearanceView }) {
 
 /**
  * The agent's own acts: record a step not yet standing, or take one back with why. A release is recorded here as well,
- * but never taken back (if customs takes it back, that is a hold).
+ * but never taken back (if customs takes it back, that is a hold). `keys`: the steps this file's agent records.
  */
-export function StepActs({ clearance, busy, onRecord, onWithdraw }: { clearance: ClearanceView; busy: boolean; onRecord: (body: StepBody) => Promise<boolean>; onWithdraw: (key: StepKey, reason: string) => Promise<boolean> }) {
+export function StepActs({
+  clearance,
+  busy,
+  onRecord,
+  onWithdraw,
+  keys = STEP_KEYS,
+}: {
+  clearance: ClearanceView;
+  busy: boolean;
+  onRecord: (body: StepBody) => Promise<boolean>;
+  onWithdraw: (key: StepKey, reason: string) => Promise<boolean>;
+  keys?: readonly StepKey[];
+}) {
   const t = useT();
   const [form, setForm] = useState<StepForm | null>(null);
   const [back, setBack] = useState<{ key: StepKey; reason: string } | null>(null);
   const standing = standingSteps(clearance);
-  const open = STEP_KEYS.filter((k) => !standing.includes(k));
+  const open = openSteps(clearance, keys);
   const body = form ? stepBody(form) : undefined;
   return (
     <div class="twr-knobs__row">
@@ -138,7 +162,7 @@ export function StepActs({ clearance, busy, onRecord, onWithdraw }: { clearance:
             </button>
           ) : null}
           {standing
-            .filter((k) => k !== 'released')
+            .filter((k) => k !== 'released' && keys.includes(k))
             .map((k) => (
               <button key={k} type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setBack({ key: k, reason: '' })}>
                 {t('business.clearance.takeBackOne', { step: t(entryKey({ kind: k })) })}

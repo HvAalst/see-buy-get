@@ -125,7 +125,7 @@ export function importShown<T extends ImportDetail>(d: T, reader: ImportReader):
     grants: d.grants.map((g) => grantShown(g)),
     customsHolds: d.customsHolds.map((h) => holdShown(h)),
     // 2026-12-11 — the clearance's release line carries the same name as `releasedBy`: never who of staff (part 4).
-    clearance: { ...d.clearance, entries: d.clearance.entries.map((e) => staffNamesOut(e, ['by'])), ...(d.clearance.latest ? { latest: staffNamesOut(d.clearance.latest, ['by']) } : {}) },
+    ...(d.clearance ? { clearance: { ...d.clearance, entries: d.clearance.entries.map((e) => staffNamesOut(e, ['by'])), ...(d.clearance.latest ? { latest: staffNamesOut(d.clearance.latest, ['by']) } : {}) } } : {}),
     ...(d.fee ? { fee: quoteShown(d.fee, reader) } : {}),
     ...(d.box ? { box: boxShown(d.box) } : {}),
   };

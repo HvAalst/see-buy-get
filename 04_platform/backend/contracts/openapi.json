@@ -7673,6 +7673,234 @@
         ]
       }
     },
+    "/v1/sbg/exports/{exportId}/steps": {
+      "post": {
+        "operationId": "Export.recordStep",
+        "parameters": [
+          {
+            "name": "exportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClearanceStepDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportDetail"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "sbg"
+        ]
+      }
+    },
+    "/v1/sbg/exports/{exportId}/steps/{key}/withdraw": {
+      "post": {
+        "operationId": "Export.withdrawStep",
+        "parameters": [
+          {
+            "name": "exportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawClearanceStepDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportDetail"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A step recorded wrongly, taken back with why: it stays, marked. A release stands.",
+        "tags": [
+          "sbg"
+        ]
+      }
+    },
+    "/v1/sbg/exports/{exportId}/customs-holds": {
+      "post": {
+        "operationId": "Export.recordCustomsHold",
+        "parameters": [
+          {
+            "name": "exportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordCustomsHoldDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportDetail"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What customs did to the goods: recorded by the exporter or its agent; the other is told and answers beside it.",
+        "tags": [
+          "sbg"
+        ]
+      }
+    },
+    "/v1/sbg/exports/{exportId}/customs-holds/{holdId}/answer": {
+      "post": {
+        "operationId": "Export.answerCustomsHold",
+        "parameters": [
+          {
+            "name": "exportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "holdId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerCustomsHoldDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportDetail"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The other side's account of the same hold. Never a deletion.",
+        "tags": [
+          "sbg"
+        ]
+      }
+    },
+    "/v1/sbg/exports/{exportId}/customs-holds/{holdId}/release": {
+      "post": {
+        "operationId": "Export.releaseCustomsHold",
+        "parameters": [
+          {
+            "name": "exportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "holdId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseCustomsHoldDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportDetail"
+                }
+              }
+            }
+          }
+        },
+        "summary": "It ended. Once: a release date that moves is not a record.",
+        "tags": [
+          "sbg"
+        ]
+      }
+    },
     "/v1/sbg/live": {
       "get": {
         "operationId": "Live.stream",
@@ -58393,6 +58621,140 @@
           "agentEntityId"
         ]
       },
+      "ClearanceStepWithdrawal": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "by",
+          "reason"
+        ]
+      },
+      "ClearanceStep": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "declared",
+              "assessed",
+              "duty_paid",
+              "released",
+              "out_of_port"
+            ]
+          },
+          "at": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "type": "string"
+          },
+          "withdrawn": {
+            "$ref": "#/components/schemas/ClearanceStepWithdrawal"
+          }
+        },
+        "required": [
+          "key",
+          "at",
+          "by",
+          "recordedAt"
+        ]
+      },
+      "CustomsHoldAccount": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "description": "Who gave it — absent where SeeBuyGet staff did and the reader is not staff (2026-12-08): `byStaff` says so instead."
+          },
+          "byStaff": {
+            "type": "boolean"
+          },
+          "at": {
+            "type": "string"
+          },
+          "stance": {
+            "enum": [
+              "happened",
+              "disputed"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "stance"
+        ]
+      },
+      "CustomsHold": {
+        "type": "object",
+        "properties": {
+          "holdId": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "inspection_selected",
+              "physical_exam",
+              "documents_queried",
+              "queue",
+              "other"
+            ],
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "description": "When it happened, as the party recording it says. Their date, not ours: we were not there."
+          },
+          "releasedAt": {
+            "type": "string",
+            "description": "When it ended, once somebody records that it has. Absent while a container is still held."
+          },
+          "recordedBy": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "type": "string"
+          },
+          "accounts": {
+            "description": "Every account given, oldest first, including the one that recorded it.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomsHoldAccount"
+            }
+          }
+        },
+        "required": [
+          "holdId",
+          "kind",
+          "at",
+          "recordedBy",
+          "recordedAt",
+          "accounts"
+        ]
+      },
       "ExportOwnBox": {
         "type": "object",
         "properties": {
@@ -59881,6 +60243,20 @@
           "fee": {
             "$ref": "#/components/schemas/ExportFeeStamp"
           },
+          "steps": {
+            "description": "2026-12-11 — the customs steps its agent recorded (the clearing-agent plan, part 4): duty assessed, paid, released.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClearanceStep"
+            }
+          },
+          "customsHolds": {
+            "description": "2026-12-11 — what customs did to the goods, recorded by either side and answered by the other, as on an import.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomsHold"
+            }
+          },
           "ownBox": {
             "$ref": "#/components/schemas/ExportOwnBox"
           },
@@ -60599,6 +60975,79 @@
           "leaveByAt",
           "roadKm",
           "plannedHours"
+        ]
+      },
+      "ClearanceTimelineEntry": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "papers_complete",
+              "declared",
+              "assessed",
+              "duty_paid",
+              "released",
+              "out_of_port",
+              "loaded",
+              "held",
+              "hold_ended"
+            ]
+          },
+          "who": {
+            "type": "string",
+            "enum": [
+              "agent",
+              "customs",
+              "trader"
+            ]
+          },
+          "at": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "byStaff": {
+            "type": "boolean"
+          },
+          "withdrawn": {
+            "$ref": "#/components/schemas/ClearanceStepWithdrawal"
+          },
+          "holdKind": {
+            "type": "string"
+          },
+          "disputed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "who",
+          "at"
+        ]
+      },
+      "ClearanceTimeline": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClearanceTimelineEntry"
+            }
+          },
+          "latest": {
+            "$ref": "#/components/schemas/ClearanceTimelineEntry"
+          }
+        },
+        "required": [
+          "entries"
         ]
       },
       "ExportLegView": {
@@ -62193,6 +62642,14 @@
           "timing": {
             "$ref": "#/components/schemas/ExportTiming"
           },
+          "clearance": {
+            "description": "2026-12-11 — the clearance step by step: the export entry, the agent's steps, the loading, and customs' doing apart.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClearanceTimeline"
+              }
+            ]
+          },
           "emptyLeg": {
             "$ref": "#/components/schemas/ExportLegView"
           },
@@ -62298,6 +62755,7 @@
         "required": [
           "consignment",
           "timing",
+          "clearance",
           "seals",
           "papers",
           "missing",
@@ -63508,6 +63966,118 @@
         "required": [
           "reason"
         ]
+      },
+      "ClearanceStepDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "at": {
+            "type": "string",
+            "description": "When it happened; now where absent.",
+            "maxLength": 40
+          },
+          "reference": {
+            "type": "string",
+            "description": "The entry number, required on the declaration.",
+            "maxLength": 60
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ]
+      },
+      "WithdrawClearanceStepDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "by": {
+            "type": "string"
+          }
+        }
+      },
+      "RecordCustomsHoldDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "inspection_selected",
+              "physical_exam",
+              "documents_queried",
+              "queue",
+              "other"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "description": "When it happened, as the party recording it says. Defaults to now."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "AnswerCustomsHoldDto": {
+        "type": "object",
+        "properties": {
+          "stance": {
+            "type": "string",
+            "enum": [
+              "happened",
+              "disputed"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "stance"
+        ]
+      },
+      "ReleaseCustomsHoldDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          }
+        }
       },
       "GeoPoint": {
         "type": "object",
@@ -72855,139 +73425,6 @@
           "endedAt"
         ]
       },
-      "CustomsHoldAccount": {
-        "type": "object",
-        "properties": {
-          "by": {
-            "type": "string",
-            "description": "Who gave it — absent where SeeBuyGet staff did and the reader is not staff (2026-12-08): `byStaff` says so instead."
-          },
-          "byStaff": {
-            "type": "boolean"
-          },
-          "at": {
-            "type": "string"
-          },
-          "stance": {
-            "enum": [
-              "happened",
-              "disputed"
-            ],
-            "type": "string"
-          },
-          "note": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "at",
-          "stance"
-        ]
-      },
-      "CustomsHold": {
-        "type": "object",
-        "properties": {
-          "holdId": {
-            "type": "string"
-          },
-          "kind": {
-            "enum": [
-              "inspection_selected",
-              "physical_exam",
-              "documents_queried",
-              "queue",
-              "other"
-            ],
-            "type": "string"
-          },
-          "at": {
-            "type": "string",
-            "description": "When it happened, as the party recording it says. Their date, not ours: we were not there."
-          },
-          "releasedAt": {
-            "type": "string",
-            "description": "When it ended, once somebody records that it has. Absent while a container is still held."
-          },
-          "recordedBy": {
-            "type": "string"
-          },
-          "recordedAt": {
-            "type": "string"
-          },
-          "accounts": {
-            "description": "Every account given, oldest first, including the one that recorded it.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CustomsHoldAccount"
-            }
-          }
-        },
-        "required": [
-          "holdId",
-          "kind",
-          "at",
-          "recordedBy",
-          "recordedAt",
-          "accounts"
-        ]
-      },
-      "ClearanceStepWithdrawal": {
-        "type": "object",
-        "properties": {
-          "at": {
-            "type": "string"
-          },
-          "by": {
-            "type": "string"
-          },
-          "reason": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "at",
-          "by",
-          "reason"
-        ]
-      },
-      "ClearanceStep": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "enum": [
-              "declared",
-              "assessed",
-              "duty_paid",
-              "out_of_port"
-            ]
-          },
-          "at": {
-            "type": "string"
-          },
-          "reference": {
-            "type": "string"
-          },
-          "note": {
-            "type": "string"
-          },
-          "by": {
-            "type": "string"
-          },
-          "recordedAt": {
-            "type": "string"
-          },
-          "withdrawn": {
-            "$ref": "#/components/schemas/ClearanceStepWithdrawal"
-          }
-        },
-        "required": [
-          "key",
-          "at",
-          "by",
-          "recordedAt"
-        ]
-      },
       "ImportConsignment": {
         "type": "object",
         "properties": {
@@ -73398,77 +73835,6 @@
           "ownerEntityId",
           "readerEntityId",
           "grantedAt"
-        ]
-      },
-      "ClearanceTimelineEntry": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "papers_complete",
-              "declared",
-              "assessed",
-              "duty_paid",
-              "released",
-              "out_of_port",
-              "held",
-              "hold_ended"
-            ]
-          },
-          "who": {
-            "type": "string",
-            "enum": [
-              "agent",
-              "customs"
-            ]
-          },
-          "at": {
-            "type": "string"
-          },
-          "reference": {
-            "type": "string"
-          },
-          "note": {
-            "type": "string"
-          },
-          "by": {
-            "type": "string"
-          },
-          "byStaff": {
-            "type": "boolean"
-          },
-          "withdrawn": {
-            "$ref": "#/components/schemas/ClearanceStepWithdrawal"
-          },
-          "holdKind": {
-            "type": "string"
-          },
-          "disputed": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "kind",
-          "who",
-          "at"
-        ]
-      },
-      "ClearanceTimeline": {
-        "type": "object",
-        "properties": {
-          "entries": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ClearanceTimelineEntry"
-            }
-          },
-          "latest": {
-            "$ref": "#/components/schemas/ClearanceTimelineEntry"
-          }
-        },
-        "required": [
-          "entries"
         ]
       },
       "ContainerFacts": {
@@ -74996,47 +75362,6 @@
           "printed"
         ]
       },
-      "ClearanceStepDto": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "maxLength": 20
-          },
-          "at": {
-            "type": "string",
-            "description": "When it happened; now where absent.",
-            "maxLength": 40
-          },
-          "reference": {
-            "type": "string",
-            "description": "The entry number, required on the declaration.",
-            "maxLength": 60
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 300
-          },
-          "by": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "key"
-        ]
-      },
-      "WithdrawClearanceStepDto": {
-        "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string",
-            "maxLength": 300
-          },
-          "by": {
-            "type": "string"
-          }
-        }
-      },
       "ReleaseDto": {
         "type": "object",
         "properties": {
@@ -75241,77 +75566,6 @@
         "required": [
           "status"
         ]
-      },
-      "RecordCustomsHoldDto": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "inspection_selected",
-              "physical_exam",
-              "documents_queried",
-              "queue",
-              "other"
-            ]
-          },
-          "at": {
-            "type": "string",
-            "description": "When it happened, as the party recording it says. Defaults to now."
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 500
-          },
-          "entityId": {
-            "type": "string"
-          },
-          "by": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind"
-        ]
-      },
-      "AnswerCustomsHoldDto": {
-        "type": "object",
-        "properties": {
-          "stance": {
-            "type": "string",
-            "enum": [
-              "happened",
-              "disputed"
-            ]
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 500
-          },
-          "entityId": {
-            "type": "string"
-          },
-          "by": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "stance"
-        ]
-      },
-      "ReleaseCustomsHoldDto": {
-        "type": "object",
-        "properties": {
-          "at": {
-            "type": "string"
-          },
-          "entityId": {
-            "type": "string"
-          },
-          "by": {
-            "type": "string"
-          }
-        }
       },
       "ClearancePortSlice": {
         "type": "object",

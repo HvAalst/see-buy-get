@@ -255,6 +255,8 @@ describe('an export to the port, over the wire', () => {
     const stopped = (await read()).box;
     expect(stopped).toMatchObject({ kind: 'stopped', overdue: false, detentionDays: 4, demurrageDays: 1 });
     expect(stopped.basis).toContain('Loaded on board on');
+    // 2026-12-11 — part 4: the loading is on the clearance's timeline too, as the exporter's word, never the agent's.
+    expect((await read()).clearance.latest).toMatchObject({ kind: 'loaded', who: 'trader' });
     expect((await http().post(`${path}/free-days`).set(bearer(x.token)).send({ kind: 'demurrage', days: 5 })).status).toBe(400);
     expect(mine(exports.sweep(now + 9 * D))).toEqual([]);
 
@@ -352,6 +354,33 @@ describe('an export to the port, over the wire', () => {
     const handover = (await http().get(`${path}/handover.html`).set(bearer(agent.token)).expect(200)).text;
     expect(handover).toContain(agent.name);
     expect(handover).toContain('accepted by');
+
+    // 2026-12-11 — THE CLEARANCE STEP BY STEP (the clearing-agent plan, part 4). The entry stands as the declaration; the agent
+    // records the rest and the exporter is told; customs' doing is recorded by either side and answered by the other.
+    const steps = (token: string, body: Record<string, unknown>) => http().post(`${path}/steps`).set(bearer(token)).send(body);
+    expect((await read()).clearance.entries.find((e: { kind: string }) => e.kind === 'declared')).toMatchObject({ who: 'agent', reference: '2026KEMSA7712045' });
+    expect((await steps(agent.token, { key: 'declared', reference: 'X1' }).expect(400)).body.detail).toBe('On an export, the declaration is the export entry: give its number on the papers list');
+    expect((await steps(x.token, { key: 'assessed' })).status).toBe(403);
+    expect((await steps(operator, { key: 'assessed' })).status).toBe(403);
+    const released = (await steps(agent.token, { key: 'released', reference: 'REL-7' }).expect(201)).body;
+    expect(released.clearance.latest).toMatchObject({ kind: 'released', who: 'agent', reference: 'REL-7' });
+    expect(bell(x.entityId)).toContain(`${made.code}: released by customs for export`);
+    expect((await http().post(`${path}/steps/released/withdraw`).set(bearer(agent.token)).send({ reason: 'Wrong file' })).status).toBe(400);
+    await steps(agent.token, { key: 'assessed' }).expect(201);
+    const takenBack = (await http().post(`${path}/steps/assessed/withdraw`).set(bearer(agent.token)).send({ reason: 'No export duty on coffee' }).expect(201)).body;
+    expect(takenBack.clearance.entries.find((e: { kind: string }) => e.kind === 'assessed').withdrawn).toMatchObject({ reason: 'No export duty on coffee' });
+    expect(bell(x.entityId)).toContain(`${made.code}: “duty assessed” taken back`);
+    const held = (await http().post(`${path}/customs-holds`).set(bearer(x.token)).send({ kind: 'physical_exam', note: 'Opened at the terminal' }).expect(201)).body;
+    const holdId = held.consignment.customsHolds[0].holdId as string;
+    expect(held.clearance.latest).toMatchObject({ kind: 'held', who: 'customs', holdKind: 'physical_exam' });
+    expect(bell(agent.entityId)).toContain(`${made.code}: a customs hold was recorded`);
+    expect((await http().post(`${path}/customs-holds`).set(bearer(operator)).send({ kind: 'queue' })).status).toBe(403);
+    expect((await http().post(`${path}/customs-holds/${holdId}/answer`).set(bearer(agent.token)).send({ stance: 'disputed' })).status).toBe(400);
+    const answered = (await http().post(`${path}/customs-holds/${holdId}/answer`).set(bearer(agent.token)).send({ stance: 'disputed', note: 'Selected, never opened' }).expect(201)).body;
+    expect(answered.clearance.entries.find((e: { kind: string }) => e.kind === 'held')).toMatchObject({ disputed: true });
+    await http().post(`${path}/customs-holds/${holdId}/release`).set(bearer(agent.token)).send({}).expect(201);
+    expect(bell(x.entityId)).toContain(`${made.code}: the customs hold ended`);
+    expect(app.get(ExportService).customsLineOnNote(made.code)).toMatch(/^Customs at Mombasa: released on .+, as the clearing agent recorded it$/);
 
     // Ended: at once, kept on the record, the agent told — and it reads nothing more.
     const ended = (await http().post(`${path}/agent/end`).set(bearer(x.token)).send({ reason: 'Cleared by our own office' }).expect(201)).body;

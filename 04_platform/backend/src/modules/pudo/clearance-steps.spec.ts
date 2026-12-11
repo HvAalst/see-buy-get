@@ -1,4 +1,4 @@
-import { customsNoteLine, recordStep, standing, timelineOf, withdrawStep, type ClearanceStep } from './clearance-steps';
+import { customsNoteLine, EXPORT_STEPS, recordStep, standing, timelineOf, withdrawStep, type ClearanceStep } from './clearance-steps';
 
 /**
  * 2026-12-11 — THE CLEARANCE STEP BY STEP (the clearing-agent plan, part 4): the agent's steps, recorded once while they
@@ -70,5 +70,24 @@ describe('the steps of a clearance', () => {
     const declaredOnly = timelineOf({ steps: steps.slice(0, 1) });
     expect(customsNoteLine(declaredOnly, 'Mombasa', day)).toBe('Customs at Mombasa: declared on 2026-12-10, entry E1, as the clearing agent recorded it');
     expect(customsNoteLine(timelineOf({}), 'Mombasa', day)).toBeUndefined();
+  });
+
+  it('on an export: the agent records assessed, paid and released; the release stands; the loading is the exporter’s word', () => {
+    expect(() => recordStep([], { key: 'out_of_port' }, 'Wanjiru', NOW, EXPORT_STEPS)).toThrow(/not one of the steps/i);
+    expect(() => recordStep([], { key: 'declared', reference: 'E1' }, 'Wanjiru', NOW, EXPORT_STEPS)).toThrow(/not one of the steps/i);
+    const released = recordStep([], { key: 'released', at: '2026-12-10T09:00:00Z' }, 'Wanjiru', NOW, EXPORT_STEPS).steps;
+    expect(standing(released, 'released')).toMatchObject({ key: 'released', by: 'Wanjiru' });
+    expect(() => withdrawStep(released, 'released', 'Wrong file', 'Wanjiru', NOW, EXPORT_STEPS)).toThrow(/stands/);
+    const declared: ClearanceStep = { key: 'declared', at: '2026-12-09T08:00:00.000Z', reference: 'EX1', by: 'Wanjiru', recordedAt: '2026-12-09T08:00:00.000Z' };
+    const t = timelineOf({ steps: [declared, ...released], loaded: { at: '2026-12-11T06:00:00.000Z', by: 'Amina' } });
+    expect(t.entries.map((e) => [e.kind, e.who])).toEqual([
+      ['declared', 'agent'],
+      ['released', 'agent'],
+      ['loaded', 'trader'],
+    ]);
+    // Loaded is furthest, and the note does not say the agent recorded it.
+    expect(t.latest).toMatchObject({ kind: 'loaded', who: 'trader', by: 'Amina' });
+    expect(customsNoteLine(t, 'Mombasa', day)).toBe('Customs at Mombasa: loaded on board on 2026-12-11, as recorded on the file');
+    expect(customsNoteLine(timelineOf({ steps: [declared, ...released] }), 'Mombasa', day)).toBe('Customs at Mombasa: released on 2026-12-10, as the clearing agent recorded it');
   });
 });

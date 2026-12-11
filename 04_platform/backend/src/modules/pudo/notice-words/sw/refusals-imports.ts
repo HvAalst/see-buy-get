@@ -231,5 +231,5 @@ export const SW_REFUSALS_IMPORTS: Record<keyof typeof EN_REFUSALS_IMPORTS, strin
   'refuse.clearance.notRecorded': 'Hatua hiyo haijarekodiwa kwenye faili hili',
   'refuse.clearance.releaseStands': 'Uachiliaji ukisharekodiwa unabaki: kama forodha iliurudisha, rekodi kizuizi cha forodha',
   'refuse.clearance.onlyAgent': 'Ni wakala wa forodha aliyeteuliwa pekee anayerekodi hatua za uondoaji wa forodha',
-  'refuse.clearance.staffRead': 'Wafanyakazi wa SeeBuyGet husoma hatua za uondoaji wa forodha na hawarekodi yoyote',
+  'refuse.clearance.exportEntry': 'Kwa usafirishaji nje, tamko ni tamko la usafirishaji nje: toa namba yake kwenye orodha ya karatasi',
 };

@@ -417,6 +417,12 @@ describe('the consignment note', () => {
     // 2026-12-11 — part 4: and box 13 says how far customs has got, as the agent recorded it.
     expect(note.instructions).toContain('Customs at Mombasa: declared on 11 Dec 2026, entry E1, as the clearing agent recorded it');
     expect(service.build(base({ externalOrderId: 'IMP-404' })).instructions.join(' ')).not.toContain('Customs at');
+    // The leg to the port of an export says its export's step the same way, where the import register knows no such code.
+    const withExports = Object.assign(Object.create(Object.getPrototypeOf(service) as object) as object, service, {
+      exportsFor: { customsLineOnNote: (code: string) => (code === 'EXP-004' ? 'Customs at Mombasa: released on 11 Dec 2026, as the clearing agent recorded it' : undefined) },
+    }) as unknown as ConsignmentNoteService;
+    expect(withExports.build(base({ externalOrderId: 'EXP-004' })).instructions).toContain('Customs at Mombasa: released on 11 Dec 2026, as the clearing agent recorded it');
+    expect(withExports.build(base({ externalOrderId: 'IMP-001' })).instructions).toContain('Customs at Mombasa: declared on 11 Dec 2026, entry E1, as the clearing agent recorded it');
     // A container the note knows nothing about adds nothing, rather than an empty line.
     expect(service.build(base({ externalOrderId: 'IMP-404' })).documents).not.toContain(undefined);
   });

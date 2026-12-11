@@ -231,5 +231,5 @@ export const BG_REFUSALS_IMPORTS: Record<keyof typeof EN_REFUSALS_IMPORTS, strin
   'refuse.clearance.notRecorded': 'Тази стъпка не е записана в тази преписка',
   'refuse.clearance.releaseStands': 'Веднъж записано, освобождаването остава: ако митницата го е отменила, запишете митническо задържане',
   'refuse.clearance.onlyAgent': 'Само назначеният митнически агент записва стъпките на митническото оформяне',
-  'refuse.clearance.staffRead': 'Служителите на SeeBuyGet четат стъпките на митническото оформяне и не записват нищо',
+  'refuse.clearance.exportEntry': 'При износ декларацията е износната декларация: посочете номера ѝ в списъка с документи',
 };

@@ -233,5 +233,5 @@ export const EN_REFUSALS_IMPORTS = {
   'refuse.clearance.notRecorded': 'That step is not recorded on this file',
   'refuse.clearance.releaseStands': 'A release, once recorded, stands: if customs took it back, record a hold',
   'refuse.clearance.onlyAgent': 'Only the appointed clearing agent records the steps of a clearance',
-  'refuse.clearance.staffRead': 'SeeBuyGet staff read the steps of a clearance and record none',
+  'refuse.clearance.exportEntry': 'On an export, the declaration is the export entry: give its number on the papers list',
 } as const;

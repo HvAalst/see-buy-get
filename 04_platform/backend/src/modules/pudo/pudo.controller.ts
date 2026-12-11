@@ -2052,7 +2052,7 @@ export class SbgController {
   @Roles('entity_admin', 'business')
   @Post('imports/:importId/steps')
   recordImportStep(@Param('importId') importId: string, @Body() dto: ClearanceStepDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.clearance.staffRead'));
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.anImportIsItsCompanies'));
     return this.importFor(actor, this.imports.recordStep(importId, this.actingCompany(actor), dto, this.importHand(actor, dto.by)));
   }
 
@@ -2060,7 +2060,7 @@ export class SbgController {
   @Roles('entity_admin', 'business')
   @Post('imports/:importId/steps/:key/withdraw')
   withdrawImportStep(@Param('importId') importId: string, @Param('key') key: string, @Body() dto: WithdrawClearanceStepDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.clearance.staffRead'));
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.anImportIsItsCompanies'));
     return this.importFor(actor, this.imports.withdrawStep(importId, this.actingCompany(actor), key, dto.reason, this.importHand(actor, dto.by)));
   }
 

@@ -19,7 +19,8 @@ import { NotificationService } from './notification.service';
 import { exportLink } from './notification.types';
 import { EXPORT_GATE_BUFFER_H, VEHICLE_SPEED_KMH } from './pudo.config';
 import { catalogueEntry, isCatalogued, isKnownCurrency } from '../../foundation/countries/catalogue';
-import type { FeeState } from './import.types';
+import { CUSTOMS_HOLD_KINDS, HOLD_STANCES, type CustomsHold, type CustomsHoldKind, type FeeState, type HoldStance } from './import.types';
+import { customsNoteLine, EXPORT_STEPS, recordStep as recordClearanceStep, timelineOf, withdrawStep as withdrawClearanceStep, type ClearanceStep, type ClearanceTimeline, type StepInput } from './clearance-steps';
 import { QuoteService } from './quote.service';
 import type { Quote } from './quote.types';
 import { ROUTER, type Router } from './router';
@@ -510,6 +511,7 @@ export class ExportService {
       ...(mandate ? { mandate: this.mandates!.view(mandate, readerEntityId, now) } : {}),
       consignment: c,
       timing,
+      clearance: this.clearanceOf(c),
       ...(c.emptyFreightId ? { emptyLeg: this.legOf(c.emptyFreightId) } : {}),
       ...(c.ladenFreightId ? { ladenLeg: this.legOf(c.ladenFreightId) } : {}),
       seals: c.ladenFreightId ? this.seals.views(c.ladenFreightId).map((s) => ({ ...(s.number ? { number: s.number } : {}), state: s.state, appliedBy: s.appliedBy })) : [],
@@ -1785,6 +1787,142 @@ export class ExportService {
   }
 
   /** What is still missing before the forwarder can take it at the gate, in words. */
+  /* ------------------------------------- 2026-12-11 the clearance, step by step -- */
+
+  /**
+   * A STEP OF AN EXPORT'S CLEARANCE (the clearing-agent plan, part 4): duty assessed, duty paid, released for export — the
+   * appointed agent's word, with the date it happened, and the exporter told. The declaration is the export entry the agent
+   * gives on the papers list, so it is not recorded twice; the loading on board is the exporter's word on the box. Nothing
+   * is timed or scored; customs' own acts are the holds below.
+   */
+  recordStep(exportId: string, actorEntityId: string, input: StepInput, by: string, now = Date.now()): ExportDetail {
+    const c = this.requireExport(exportId);
+    this.requireStepAgent(c, actorEntityId);
+    if (input.key === 'declared') throw refused('INVALID_INPUT', said('refuse.clearance.exportEntry'), { field: 'key' });
+    const before = c.steps?.length ?? 0;
+    const { steps, step } = recordClearanceStep(c.steps, input, by, now, EXPORT_STEPS);
+    if (steps.length === before) return this.detail(c.exportId, actorEntityId, {}, now);
+    c.steps = steps;
+    this.exports.set(c.exportId, c);
+    const values = { name: this.nameOf(actorEntityId), code: c.code, reference: step.reference ?? '' };
+    const k = step.key as (typeof EXPORT_STEPS)[number];
+    const told = k === 'released' ? noticeOf(said('exporter.step.released.title', values), said('exporter.step.released.body', values)) : noticeOf(said(`importDesk.step.${k}.title`, values), said(`importDesk.step.${k}.body`, values));
+    this.tell(c, told, c.exporterEntityId, `step:${step.key}:${step.recordedAt}`);
+    return this.detail(c.exportId, actorEntityId, {}, now);
+  }
+
+  /** Take a step back, with why: it stays on the export, marked, and the exporter is told. A release stands. */
+  withdrawStep(exportId: string, actorEntityId: string, key: string, reason: string | undefined, by: string, now = Date.now()): ExportDetail {
+    const c = this.requireExport(exportId);
+    this.requireStepAgent(c, actorEntityId);
+    const { steps, step } = withdrawClearanceStep(c.steps, key, reason, by, now, EXPORT_STEPS);
+    c.steps = steps;
+    this.exports.set(c.exportId, c);
+    const values = { name: this.nameOf(actorEntityId), code: c.code, reason: step.withdrawn!.reason };
+    // A release is never taken back (withdrawStep refuses it), so the step is one of the other two.
+    const k = step.key as Exclude<(typeof EXPORT_STEPS)[number], 'released'>;
+    this.tell(c, noticeOf(said(`importDesk.withdrawn.${k}.title`, values), said(`importDesk.withdrawn.${k}.body`, values)), c.exporterEntityId, `withdrawn:${step.key}:${step.withdrawn!.at}`);
+    return this.detail(c.exportId, actorEntityId, {}, now);
+  }
+
+  /** Only the appointed agent records the steps; the exporter is told so, a stranger that there is no such export. */
+  private requireStepAgent(c: ExportConsignment, actorEntityId: string): void {
+    this.sideOf(c, actorEntityId);
+    if (c.agent?.entityId !== actorEntityId) throw refused('FORBIDDEN', said('refuse.clearance.onlyAgent'));
+  }
+
+  /**
+   * WHAT CUSTOMS DID TO THE GOODS — selected, examined, queried, queued — as on an import (CL4): either side records it, the
+   * other is told and gives its own account beside it, and nothing is erased. It changes no figure anywhere: it is the
+   * state's doing, kept apart from the agent's.
+   */
+  recordCustomsHold(exportId: string, actorEntityId: string, input: { kind: string; at?: string; note?: string }, by: string, now = Date.now()): ExportDetail {
+    const c = this.requireExport(exportId);
+    this.sideOf(c, actorEntityId);
+    if (!CUSTOMS_HOLD_KINDS.includes(input.kind as CustomsHoldKind)) throw refused('INVALID_INPUT', said('refuse.import.thatIsNotOneOf'), { field: 'kind' });
+    const at = input.at?.trim() || new Date(now).toISOString();
+    if (!Number.isFinite(Date.parse(at))) throw refused('INVALID_INPUT', said('refuse.import.giveTheDateItHappened'), { field: 'at' });
+    const note = input.note?.trim().slice(0, 500);
+    const hold: CustomsHold = {
+      holdId: `hld_${randomBytes(6).toString('hex')}`,
+      kind: input.kind as CustomsHoldKind,
+      at,
+      recordedBy: actorEntityId,
+      recordedAt: new Date(now).toISOString(),
+      accounts: [{ by, at: new Date(now).toISOString(), stance: 'happened', ...(note ? { note } : {}) }],
+    };
+    c.customsHolds = [...(c.customsHolds ?? []), hold];
+    this.exports.set(c.exportId, c);
+    const other = this.otherSide(c, actorEntityId);
+    if (other) this.tell(c, noticeOf(said('importDesk.hold.title', { code: c.code }), said('exporter.hold.body', { name: this.nameOf(actorEntityId), code: c.code })), other, `hold:${hold.holdId}`);
+    return this.detail(c.exportId, actorEntityId, {}, now);
+  }
+
+  /** The other side's account of the same hold: added beside, one per side, never instead. A dispute says what happened. */
+  answerCustomsHold(exportId: string, actorEntityId: string, holdId: string, stance: string, note: string | undefined, by: string, now = Date.now()): ExportDetail {
+    const c = this.requireExport(exportId);
+    this.sideOf(c, actorEntityId);
+    const hold = (c.customsHolds ?? []).find((h) => h.holdId === holdId);
+    if (!hold) throw refused('NOT_FOUND', said('refuse.import.noSuchHoldOnThis'));
+    if (!HOLD_STANCES.includes(stance as HoldStance)) throw refused('INVALID_INPUT', said('refuse.import.eitherItHappenedAsDescribed'), { field: 'stance' });
+    const words = note?.trim().slice(0, 500);
+    if (stance === 'disputed' && !words) throw refused('FIELD_REQUIRED', said('refuse.import.sayWhatYouSayHappened'), { field: 'note' });
+    const entry = { by, at: new Date(now).toISOString(), stance: stance as HoldStance, ...(words ? { note: words } : {}) };
+    // One account per person: saying it again replaces what they said, it does not make a second witness.
+    const existing = hold.accounts.findIndex((a) => a.by === by);
+    if (existing >= 0) hold.accounts[existing] = entry;
+    else hold.accounts.push(entry);
+    this.exports.set(c.exportId, c);
+    return this.detail(c.exportId, actorEntityId, {}, now);
+  }
+
+  /** It ended: recorded by either side, once, never before it began. The other side is told. */
+  releaseCustomsHold(exportId: string, actorEntityId: string, holdId: string, at: string | undefined, now = Date.now()): ExportDetail {
+    const c = this.requireExport(exportId);
+    this.sideOf(c, actorEntityId);
+    const hold = (c.customsHolds ?? []).find((h) => h.holdId === holdId);
+    if (!hold) throw refused('NOT_FOUND', said('refuse.import.noSuchHoldOnThis'));
+    if (hold.releasedAt) throw refused('INVALID_STATE', said('refuse.import.thatHoldIsAlreadyRecorded'));
+    const when = at?.trim() || new Date(now).toISOString();
+    if (!Number.isFinite(Date.parse(when))) throw refused('INVALID_INPUT', said('refuse.import.giveTheDateItWas'), { field: 'at' });
+    if (Date.parse(when) < Date.parse(hold.at)) throw refused('INVALID_INPUT', said('refuse.import.aHoldCannotBeReleased'), { field: 'at' });
+    hold.releasedAt = when;
+    this.exports.set(c.exportId, c);
+    const other = this.otherSide(c, actorEntityId);
+    if (other) this.tell(c, noticeOf(said('importDesk.holdEnded.title', { code: c.code }), said('importDesk.holdEnded.body', { name: this.nameOf(actorEntityId), code: c.code })), other, `holdEnded:${hold.holdId}`);
+    return this.detail(c.exportId, actorEntityId, {}, now);
+  }
+
+  /** The exporter's agent, or the exporter: whoever did not act. None while no agent is appointed. */
+  private otherSide(c: ExportConsignment, actorEntityId: string): string | undefined {
+    if (actorEntityId === c.exporterEntityId) return c.agent?.entityId;
+    return c.exporterEntityId;
+  }
+
+  /**
+   * The clearance as both sides read it: papers complete (every paper but the entry accepted), the export entry as the
+   * declaration, the agent's steps, the loading on board, and customs' holds apart.
+   */
+  private clearanceOf(c: ExportConsignment): ClearanceTimeline {
+    const theirs = c.papers.filter((p) => p.key !== 'export_entry' && (!p.optional || p.suppliedAt));
+    const complete = theirs.length > 0 && theirs.every((p) => p.acceptedAt && !p.refusedAt);
+    const entry = c.papers.find((p) => p.key === 'export_entry' && p.reference && p.acceptedAt && p.suppliedAt);
+    const declared: ClearanceStep[] = entry ? [{ key: 'declared', at: entry.suppliedAt!, reference: entry.reference, by: entry.suppliedBy ?? '', recordedAt: entry.suppliedAt! }] : [];
+    return timelineOf({
+      steps: [...declared, ...(c.steps ?? [])],
+      ...(complete ? { papersCompleteAt: theirs.map((p) => p.acceptedAt!).sort().pop() } : {}),
+      ...(c.loaded ? { loaded: { at: c.loaded.at, by: c.loaded.by } } : {}),
+      holds: (c.customsHolds ?? []).map((h) => ({ kind: h.kind, at: h.at, ...(h.releasedAt ? { releasedAt: h.releasedAt } : {}), disputed: h.accounts.some((a) => a.stance === 'disputed') })),
+    });
+  }
+
+  /** Box 13 of the note of the leg to the port: the export's furthest customs step, or a hold still open. */
+  customsLineOnNote(code: string): string | undefined {
+    const c = [...this.exports.values()].find((x) => x.code.toUpperCase() === (code ?? '').toUpperCase());
+    if (!c) return undefined;
+    return customsNoteLine(this.clearanceOf(c), c.loadingPort, (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }));
+  }
+
   missingOf(c: ExportConsignment): string[] {
     const out: string[] = [];
     if (c.mode === 'air') {
@@ -1946,7 +2084,7 @@ ${d.missing.length ? `<p class="missing">Still missing: ${esc(d.missing.join('; 
   /* ----------------------------------------------------------------- inside -- */
 
   /** Into the bell — the exporter's, or (named) its agent's — as a load's trouble is. */
-  private tell(c: ExportConsignment, told: ReturnType<typeof noticeOf>, toEntityId: string = c.exporterEntityId): void {
+  private tell(c: ExportConsignment, told: ReturnType<typeof noticeOf>, toEntityId: string = c.exporterEntityId, act?: string): void {
     let did: string | undefined;
     try {
       did = this.entities.get(toEntityId).did;
@@ -1954,7 +2092,7 @@ ${d.missing.length ? `<p class="missing">Still missing: ${esc(d.missing.join('; 
       return;
     }
     if (!did) return;
-    void this.notifications?.notify(did, { kind: 'freight_problem', ...told, link: exportLink(c.exportId), tag: `export:${c.exportId}:${told.title}`, data: { exportId: c.exportId } }).catch(() => undefined);
+    void this.notifications?.notify(did, { kind: 'freight_problem', ...told, link: exportLink(c.exportId), tag: `export:${c.exportId}:${act ?? told.title}`, data: { exportId: c.exportId } }).catch(() => undefined);
   }
 
   private legOf(freightId: string): ExportLegView {

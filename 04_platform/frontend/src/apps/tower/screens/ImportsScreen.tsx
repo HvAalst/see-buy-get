@@ -15,6 +15,7 @@ import { PaperFile, PaperFiles } from './PaperFile';
 import { PaperHelp } from './PaperHelp';
 import { QuotePanel } from './QuotePanel';
 import { quoteWho } from '../../../shared/quote';
+import { CustomsHolds } from './CustomsHolds';
 import { CurrencySelect } from './CurrencySelect';
 import { ConsignmentNoteCard } from './ConsignmentNoteCard';
 import { publicPageUrl } from '../../../lib/sbg/config';
@@ -42,9 +43,6 @@ import {
   roadBlocker,
   type FeeQuoteForm,
   type RoadLegForm,
-  CUSTOMS_HOLD_KINDS,
-  holdDisputed,
-  type CustomsHoldKind,
   type ClearanceRecordView,
   CLEARANCE_SPECIALISMS,
   CARGO_NATURES,
@@ -177,8 +175,6 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
   }, []);
   const [feeForm, setFeeForm] = useState<FeeQuoteForm>({ ...EMPTY_FEE_FORM });
   const [roadForm, setRoadForm] = useState<RoadLegForm>({ ...EMPTY_ROAD_FORM });
-  const [holdForm, setHoldForm] = useState<{ kind: CustomsHoldKind; note: string }>({ kind: 'inspection_selected', note: '' });
-  const [holdNote, setHoldNote] = useState<Record<string, string>>({});
   /** This company's own clearance record — null until read, absent for one that clears nothing. */
   const [mine, setMine] = useState<{ record: ClearanceRecordView; measured: string; handle?: string; offer?: { specialisms: string[]; places: string[]; words?: string } } | null>(null);
   /** Their own advertisement, loaded from their page so the form starts where their claim already is. */
@@ -2026,109 +2022,16 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
             hint={detail.customsHolds.length === 0 ? t('tower.imports.fold.holdsNone') : detail.customsHolds.some((h) => !h.releasedAt) ? t('tower.imports.fold.holdsOpen', { n: detail.customsHolds.filter((h) => !h.releasedAt).length }) : t('tower.imports.fold.holdsClear')}
             defaultOpen={detail.customsHolds.some((h) => !h.releasedAt)}
           >
-            {/* Said before the form, because this field's whole risk is being read as an excuse box. It is
-                not counted against the agent anywhere, and it is not counted FOR them either. */}
-            <p class="cons__lede">{t('tower.imports.holdsHint')}</p>
-
-            {detail.customsHolds.length === 0 ? (
-              <p class="cons__empty">{t('tower.imports.holdsNone')}</p>
-            ) : (
-              <ul class="twr-checklist">
-                {detail.customsHolds.map((h) => (
-                  <li key={h.holdId}>
-                    <b>{t(`tower.imports.holdKind.${h.kind}` as never)}</b> · <span class="chint">{new Date(h.at).toLocaleDateString(readerLocale())}</span>
-                    {h.releasedAt ? <span class="ctag ctag--ok">{t('tower.imports.holdReleased', { on: new Date(h.releasedAt).toLocaleDateString(readerLocale()) })}</span> : null}
-                    {/* A disputed hold is still SHOWN, and marked. Nothing here is ever deleted: the two
-                        accounts stand side by side and a reader weighs them, which is not our job. */}
-                    {holdDisputed(h) ? <span class="ctag ctag--warn">{t('tower.imports.holdDisputed')}</span> : null}
-                    {h.accounts.map((a, i) => (
-                      <div key={`${h.holdId}-${i}`} class="chint">
-                        {a.stance === 'disputed' ? t('tower.imports.holdSaysNot') : t('tower.imports.holdSays')}
-                        {a.note ? ` — “${a.note}”` : ''} · {quoteWho(a.by, a.byStaff, t)}
-                      </div>
-                    ))}
-                    {isCompany ? (
-                      <div class="twr-panelend">
-                        {/* Either party may answer, and the server refuses a dispute with no words: a bare
-                            contradiction is something nobody can weigh. */}
-                        <input
-                          class="cinput cinput--sm"
-                          placeholder={t('tower.imports.f.holdAnswer')}
-                          value={holdNote[h.holdId] ?? ''}
-                          onChange={(e) => setHoldNote({ ...holdNote, [h.holdId]: (e.target as HTMLInputElement).value })}
-                        />
-                        <button
-                          type="button"
-                          class="cbtn cbtn--ghost cbtn--sm"
-                          disabled={busy === `hold:${h.holdId}`}
-                          onClick={() =>
-                            run(
-                              `hold:${h.holdId}`,
-                              () =>
-                                client!.api.answerCustomsHold(detail.importId, h.holdId, {
-                                  stance: 'disputed',
-                                  ...(holdNote[h.holdId]?.trim() ? { note: holdNote[h.holdId].trim() } : {}),
-                                  ...(who ? { by: who } : {}),
-                                }),
-                              t('tower.imports.holdAnswered'),
-                              () => setHoldNote({ ...holdNote, [h.holdId]: '' }),
-                            )
-                          }
-                        >
-                          {t('tower.imports.holdDispute')}
-                        </button>
-                        {h.releasedAt ? null : (
-                          <button
-                            type="button"
-                            class="cbtn cbtn--ghost cbtn--sm"
-                            disabled={busy === `release:${h.holdId}`}
-                            onClick={() =>
-                              run(`release:${h.holdId}`, () => client!.api.releaseCustomsHold(detail.importId, h.holdId, { ...(who ? { by: who } : {}) }), t('tower.imports.holdReleasedOk'))
-                            }
-                          >
-                            {t('tower.imports.holdRelease')}
-                          </button>
-                        )}
-                      </div>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {isCompany ? (
-              <div class="twr-panelend">
-                <ConsolePick
-                  bare
-                  small
-                  label={t('tower.imports.f.holdKind')}
-                  value={holdForm.kind}
-                  onChange={(v) => setHoldForm({ ...holdForm, kind: v as CustomsHoldKind })}
-                  options={CUSTOMS_HOLD_KINDS.map((k) => ({ value: k, label: t(`tower.imports.holdKind.${k}` as never) }))}
-                />
-                <input class="cinput cinput--sm" placeholder={t('tower.imports.f.holdNote')} value={holdForm.note} onChange={(e) => setHoldForm({ ...holdForm, note: (e.target as HTMLInputElement).value })} />
-                <button
-                  type="button"
-                  class="cbtn cbtn--ghost cbtn--sm"
-                  disabled={busy === 'hold'}
-                  onClick={() =>
-                    run(
-                      'hold',
-                      () =>
-                        client!.api.recordCustomsHold(detail.importId, {
-                          kind: holdForm.kind,
-                          ...(holdForm.note.trim() ? { note: holdForm.note.trim() } : {}),
-                          ...(who ? { by: who } : {}),
-                        }),
-                      t('tower.imports.holdRecorded'),
-                      () => setHoldForm({ kind: 'inspection_selected', note: '' }),
-                    )
-                  }
-                >
-                  {t('tower.imports.holdRecord')}
-                </button>
-              </div>
-            ) : null}
+            {/* One component with the export's (CustomsHolds.tsx), so the two say it alike. */}
+            <CustomsHolds
+              holds={detail.customsHolds}
+              canAct={isCompany}
+              busy={busy}
+              act={(key, write, message, after) => void run(key, write as () => Promise<{ error?: SbgError | null }>, message, after)}
+              record={(body) => client!.api.recordCustomsHold(detail.importId, { ...body, ...(who ? { by: who } : {}) })}
+              answer={(holdId, body) => client!.api.answerCustomsHold(detail.importId, holdId, { ...body, ...(who ? { by: who } : {}) })}
+              release={(holdId) => client!.api.releaseCustomsHold(detail.importId, holdId, { ...(who ? { by: who } : {}) })}
+            />
           </ConsoleFold>
 
           {/* ---- set once: who may read these papers, and who clears them ---- */}

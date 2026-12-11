@@ -29,6 +29,8 @@ import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/Error
 import { uploadHint } from '../../../shared/upload';
 import { PaperPicker, type PaperReady } from './PaperPicker';
 import { AuthoriseStep, FileClearingLines } from './MandateParts';
+import { ClearanceLines, EXPORT_STEP_KEYS, StepActs } from './ClearanceParts';
+import { CustomsHolds } from '../../tower/screens/CustomsHolds';
 
 /** The country atlas for the pickers, read as the business's sign-up reads it (2026-11-02). */
 const atlasApi = { countryCatalogue: () => publicRequest(businessConfig(), '/v1/sbg/country-catalogue') };
@@ -444,6 +446,17 @@ export function ExportPanel({ exportId, business, client, works, onChanged, init
     if (r.data) setD(r.data);
     setDone(note);
     await onChanged();
+  };
+
+  /** The same act, saying whether it went through: a form closes only on a yes. */
+  const actOk = async (fn: () => Promise<{ data?: ExportDetail | null; error?: Problem }>, note: string): Promise<boolean> => {
+    let ok = false;
+    await act(async () => {
+      const r = await fn();
+      ok = !r.error;
+      return r;
+    }, note);
+    return ok;
   };
 
   if (!d) return error ? <p class="cerr"><Abbreviated text={error} /></p> : <p class="cons__empty">{t('business.loading')}</p>;
@@ -1062,6 +1075,38 @@ export function ExportPanel({ exportId, business, client, works, onChanged, init
           </div>
         ) : null}
       </section>
+
+      {/* 2026-12-11 — THE CLEARANCE STEP BY STEP (the clearing-agent plan, part 4): the export entry, the agent's steps, the
+          exporter's loading, and customs' doing apart. Both sides and staff read it; the agent records the steps, either side
+          records what customs did. Nothing here is timed or scored. */}
+      {d.agent || d.clearance.entries.length || c.customsHolds?.length ? (
+        <section class="cons__panel">
+          <div class="cons__panelhead">
+            <span class="cons__panelt">{t('business.clearance.title')}</span>
+          </div>
+          <p class="cons__lede">{t(asAgent ? 'business.clearance.ledeAgentExport' : 'business.clearance.ledeTrader')}</p>
+          <ClearanceLines clearance={d.clearance} />
+          {asAgent ? (
+            <StepActs
+              clearance={d.clearance}
+              busy={busy}
+              keys={EXPORT_STEP_KEYS}
+              onRecord={(body) => actOk(() => client.exports.recordStep(c.exportId, body), t('business.clearance.done'))}
+              onWithdraw={(key, reason) => actOk(() => client.exports.withdrawStep(c.exportId, key, reason), t('business.clearance.backDone'))}
+            />
+          ) : null}
+          <h3 class="cons__sub">{t('business.clearance.holdsTitle')}</h3>
+          <CustomsHolds
+            holds={c.customsHolds ?? []}
+            canAct={mine || asAgent}
+            busy={busy}
+            act={(_key, write, message, after) => void actOk(write as () => Promise<{ data?: ExportDetail | null; error?: Problem }>, message).then((ok) => ok && after?.())}
+            record={(body) => client.exports.recordHold(c.exportId, body)}
+            answer={(holdId, body) => client.exports.answerHold(c.exportId, holdId, body)}
+            release={(holdId) => client.exports.releaseHold(c.exportId, holdId)}
+          />
+        </section>
+      ) : null}
 
       {/* EX10 — the packing list, from the shipper's own file; the letter's goods are worked out from it. */}
       <ExportPacking d={d} client={client} mine={mine} signatory={business.you.name ?? ''} onDetail={async (next) => {

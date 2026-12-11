@@ -4,7 +4,8 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { FREE_DAY_KINDS, type FreeDayKind } from './container-box';
-import { FEE_STATES, type FeeState } from './import.types';
+import { CustomsHold, FEE_STATES, type FeeState } from './import.types';
+import { ClearanceStep, ClearanceTimeline } from './clearance-steps';
 import { Quote } from './quote.types';
 import { LicenceWaived } from './clearing-licence.types';
 import { ExportSli, ExportSliView } from './export-sli.types';
@@ -360,6 +361,10 @@ export class ExportConsignment {
   @ApiPropertyOptional({ type: ExportAgent }) agent?: ExportAgent;
   @ApiPropertyOptional({ type: [ExportFormerAgent] }) formerAgents?: ExportFormerAgent[];
   @ApiPropertyOptional({ type: ExportFeeStamp }) fee?: ExportFeeStamp;
+  /** 2026-12-11 — the customs steps its agent recorded (the clearing-agent plan, part 4): duty assessed, paid, released. */
+  @ApiPropertyOptional({ type: [ClearanceStep] }) steps?: ClearanceStep[];
+  /** 2026-12-11 — what customs did to the goods, recorded by either side and answered by the other, as on an import. */
+  @ApiPropertyOptional({ type: [CustomsHold] }) customsHolds?: CustomsHold[];
   @ApiPropertyOptional({ type: ExportOwnBox }) ownBox?: ExportOwnBox;
   /** The shipper's letter of instruction: the form, and the versions signed. */
   @ApiPropertyOptional({ type: ExportSli }) sli?: ExportSli;
@@ -510,6 +515,8 @@ export class ExportDetail {
   @ApiPropertyOptional({ type: MandateView }) mandate?: MandateView;
   @ApiProperty({ type: ExportConsignment }) consignment: ExportConsignment;
   @ApiProperty({ type: ExportTiming }) timing: ExportTiming;
+  /** 2026-12-11 — the clearance step by step: the export entry, the agent's steps, the loading, and customs' doing apart. */
+  @ApiProperty({ type: ClearanceTimeline }) clearance: ClearanceTimeline;
   @ApiPropertyOptional({ type: ExportLegView }) emptyLeg?: ExportLegView;
   @ApiPropertyOptional({ type: ExportLegView }) ladenLeg?: ExportLegView;
   /** The seals written on the laden load — the seal is written there, with its photographs, never twice. */

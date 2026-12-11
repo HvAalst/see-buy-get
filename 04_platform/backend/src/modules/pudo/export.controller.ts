@@ -39,6 +39,7 @@ import {
   RegisterAirExportDto,
   type ExportPaperKey,
 } from './export.types';
+import { AnswerCustomsHoldDto, ClearanceStepDto, RecordCustomsHoldDto, ReleaseCustomsHoldDto, WithdrawClearanceStepDto } from './pudo.dto';
 
 /**
  * EXPORTS TO THE PORT (the user, 2026-10-27; design 05_engineering/exports_to_the_port.md). The exporter's — a business, or
@@ -375,6 +376,43 @@ export class ExportController {
     res.setHeader('X-Fingerprint-Intact', String(file.intact));
     res.setHeader('Access-Control-Expose-Headers', 'X-Fingerprint, X-Fingerprint-Intact');
     return new StreamableFile(file.bytes, { type: file.contentType });
+  }
+
+  /* ----------------------------- 2026-12-11 the clearance, step by step (part 4) -- */
+
+  /** The appointed agent records a step: duty assessed, duty paid, released. The exporter is told. */
+  @Roles('business', 'entity_admin')
+  @Post(':exportId/steps')
+  recordStep(@Param('exportId') exportId: string, @Body() dto: ClearanceStepDto, @Actor() actor: IntrospectionResult): ExportDetail {
+    return this.exports.recordStep(exportId, this.ownCompany(actor), { key: dto.key, at: dto.at, reference: dto.reference, note: dto.note }, auditActor(actor));
+  }
+
+  /** A step recorded wrongly, taken back with why: it stays, marked. A release stands. */
+  @Roles('business', 'entity_admin')
+  @Post(':exportId/steps/:key/withdraw')
+  withdrawStep(@Param('exportId') exportId: string, @Param('key') key: string, @Body() dto: WithdrawClearanceStepDto, @Actor() actor: IntrospectionResult): ExportDetail {
+    return this.exports.withdrawStep(exportId, this.ownCompany(actor), key, dto.reason, auditActor(actor));
+  }
+
+  /** What customs did to the goods: recorded by the exporter or its agent; the other is told and answers beside it. */
+  @Roles('business', 'entity_admin')
+  @Post(':exportId/customs-holds')
+  recordCustomsHold(@Param('exportId') exportId: string, @Body() dto: RecordCustomsHoldDto, @Actor() actor: IntrospectionResult): ExportDetail {
+    return this.exports.recordCustomsHold(exportId, this.ownCompany(actor), { kind: dto.kind, at: dto.at, note: dto.note }, auditActor(actor));
+  }
+
+  /** The other side's account of the same hold. Never a deletion. */
+  @Roles('business', 'entity_admin')
+  @Post(':exportId/customs-holds/:holdId/answer')
+  answerCustomsHold(@Param('exportId') exportId: string, @Param('holdId') holdId: string, @Body() dto: AnswerCustomsHoldDto, @Actor() actor: IntrospectionResult): ExportDetail {
+    return this.exports.answerCustomsHold(exportId, this.ownCompany(actor), holdId, dto.stance, dto.note, auditActor(actor));
+  }
+
+  /** It ended. Once: a release date that moves is not a record. */
+  @Roles('business', 'entity_admin')
+  @Post(':exportId/customs-holds/:holdId/release')
+  releaseCustomsHold(@Param('exportId') exportId: string, @Param('holdId') holdId: string, @Body() dto: ReleaseCustomsHoldDto, @Actor() actor: IntrospectionResult): ExportDetail {
+    return this.exports.releaseCustomsHold(exportId, this.ownCompany(actor), holdId, dto.at);
   }
 
   /** The company this sign-in acts for — its own and no other. Staff act for none here (the roles above keep them out). */

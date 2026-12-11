@@ -5,6 +5,7 @@ import { readerLocale, type MessageKey, type Translate } from '../../shared/i18n
 import type { QuoteView } from '../../shared/quote';
 import type { RailNoteCheck, RailNoteInput, RailNoteView, RailwayRow } from '../tower/screens/RailNotePanel';
 import type { FblInput, FblView } from '../tower/screens/FblPanel';
+import type { CustomsHoldKind, CustomsHoldView } from '../tower/imports';
 
 /**
  * EXPORTS TO THE PORT (the user, 2026-10-27: "The missing for goods going to a port should be build"). One container leaving
@@ -166,6 +167,8 @@ export interface ExportConsignment {
   freeDays?: ExportFreeDays[];
   emptyOut?: { at: string; by: string };
   loaded?: { at: string; by: string };
+  /** 2026-12-11 — what customs did to the goods, as on an import (the clearing-agent plan, part 4). */
+  customsHolds?: CustomsHoldView[];
   formerAgents?: Array<{ entityId: string; appointedAt: string; endedAt: string; endedBy: string; reason?: string; feeQuoteId?: string }>;
   /** The box is the exporter's own (a shipper-owned container): no line's clock runs on it. */
   ownBox?: { by: string; at: string };
@@ -243,6 +246,8 @@ export type ExportReader = 'exporter' | 'agent' | 'staff';
 export interface ExportDetail {
   consignment: ExportConsignment;
   timing: ExportTiming;
+  /** 2026-12-11 — the clearance step by step: the export entry, the agent's steps, the loading, customs' doing apart. */
+  clearance: components['schemas']['ClearanceTimeline'];
   emptyLeg?: ExportLeg;
   ladenLeg?: ExportLeg;
   seals: Array<{ number?: string; state: string; appliedBy: string }>;
@@ -363,6 +368,13 @@ export interface ExportsApi {
   appointAgent(exportId: string, agentEntityId: string, authorise?: Authorise): Promise<Result<ExportDetail>>;
   endAgent(exportId: string, reason?: string): Promise<Result<ExportDetail>>;
   acceptPaper(exportId: string, key: ExportPaperKey): Promise<Result<ExportDetail>>;
+  /** 2026-12-11 — the agent records a step of the clearance, or takes one back with why (part 4). */
+  recordStep(exportId: string, body: { key: string; at?: string; reference?: string; note?: string }): Promise<Result<ExportDetail>>;
+  withdrawStep(exportId: string, key: string, reason: string): Promise<Result<ExportDetail>>;
+  /** 2026-12-11 — what customs did: recorded by either side, answered by the other, ended once. */
+  recordHold(exportId: string, body: { kind: CustomsHoldKind; note?: string }): Promise<Result<ExportDetail>>;
+  answerHold(exportId: string, holdId: string, body: { stance: 'disputed'; note?: string }): Promise<Result<ExportDetail>>;
+  releaseHold(exportId: string, holdId: string): Promise<Result<ExportDetail>>;
   refusePaper(exportId: string, key: ExportPaperKey, reason: string): Promise<Result<ExportDetail>>;
   /** The paper attached on a line, as its bytes — for the exporter, its appointed agent, staff. */
   paperFile(exportId: string, key: ExportPaperKey): Promise<Result<Blob>>;
@@ -415,6 +427,11 @@ export function exportsApi(sbg: SbgClient): ExportsApi {
     appointAgent: (exportId, agentEntityId, authorise) => post(`/v1/sbg/exports/${id(exportId)}/agent`, { agentEntityId, ...(authorise ? { authorise } : {}) }),
     endAgent: (exportId, reason) => post(`/v1/sbg/exports/${id(exportId)}/agent/end`, reason ? { reason } : {}),
     acceptPaper: (exportId, key) => post(`/v1/sbg/exports/${id(exportId)}/papers/${key}/accept`),
+    recordStep: (exportId, body) => post(`/v1/sbg/exports/${id(exportId)}/steps`, body),
+    withdrawStep: (exportId, key, reason) => post(`/v1/sbg/exports/${id(exportId)}/steps/${encodeURIComponent(key)}/withdraw`, { reason }),
+    recordHold: (exportId, body) => post(`/v1/sbg/exports/${id(exportId)}/customs-holds`, body),
+    answerHold: (exportId, holdId, body) => post(`/v1/sbg/exports/${id(exportId)}/customs-holds/${encodeURIComponent(holdId)}/answer`, body),
+    releaseHold: (exportId, holdId) => post(`/v1/sbg/exports/${id(exportId)}/customs-holds/${encodeURIComponent(holdId)}/release`),
     refusePaper: (exportId, key, reason) => post(`/v1/sbg/exports/${id(exportId)}/papers/${key}/refuse`, { reason }),
     paperFile: (exportId, key) => call((c) => c.GET(`/v1/sbg/exports/${id(exportId)}/papers/${key}/file` as never, { parseAs: 'blob' } as never) as never),
     ownBox: (exportId, own) => post(`/v1/sbg/exports/${id(exportId)}/own-box`, { own }),

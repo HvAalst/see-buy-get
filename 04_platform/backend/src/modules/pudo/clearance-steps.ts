@@ -24,6 +24,12 @@ export type ClearanceStepKey = (typeof CLEARANCE_STEPS)[number];
 export const LISTED_STEPS = ['declared', 'assessed', 'duty_paid', 'out_of_port'] as const satisfies readonly ClearanceStepKey[];
 export type ListedStepKey = (typeof LISTED_STEPS)[number];
 
+/**
+ * On an export the agent records these; the declaration is the export entry it gives on the papers list, and the loading on
+ * board is the exporter's word on the box. Nothing waits on an export's release, so it is kept in the list.
+ */
+export const EXPORT_STEPS = ['assessed', 'duty_paid', 'released'] as const satisfies readonly ClearanceStepKey[];
+
 /** A step taken back: when, by whom and why. Declared above its user (the swagger plugin's temporal dead zone). */
 export class ClearanceStepWithdrawal {
   @ApiProperty() at: string;
@@ -33,7 +39,7 @@ export class ClearanceStepWithdrawal {
 
 /** One step as the agent recorded it. */
 export class ClearanceStep {
-  @ApiProperty({ enum: LISTED_STEPS }) key: ListedStepKey;
+  @ApiProperty({ enum: CLEARANCE_STEPS }) key: ClearanceStepKey;
   /** When it happened, as the agent says: its date, not ours — we were not at the counter. */
   @ApiProperty() at: string;
   /** The entry number of the declaration; on any other step, a reference the agent wants kept (a receipt, a gate pass). */
@@ -44,13 +50,16 @@ export class ClearanceStep {
   @ApiPropertyOptional({ type: ClearanceStepWithdrawal }) withdrawn?: ClearanceStepWithdrawal;
 }
 
-export const TIMELINE_KINDS = ['papers_complete', ...CLEARANCE_STEPS, 'held', 'hold_ended'] as const;
+export const TIMELINE_KINDS = ['papers_complete', ...CLEARANCE_STEPS, 'loaded', 'held', 'hold_ended'] as const;
 export type TimelineKind = (typeof TIMELINE_KINDS)[number];
 
-/** One line of the timeline: the agent's act, or customs' doing — said apart, never blended. */
+/**
+ * One line of the timeline: the agent's act, customs' doing, or the trader's word (an export's loading on board) — said apart,
+ * never blended.
+ */
 export class ClearanceTimelineEntry {
   @ApiProperty({ enum: TIMELINE_KINDS }) kind: TimelineKind;
-  @ApiProperty({ enum: ['agent', 'customs'] }) who: 'agent' | 'customs';
+  @ApiProperty({ enum: ['agent', 'customs', 'trader'] }) who: 'agent' | 'customs' | 'trader';
   @ApiProperty() at: string;
   @ApiPropertyOptional() reference?: string;
   @ApiPropertyOptional() note?: string;
@@ -80,14 +89,20 @@ export interface StepInput {
 const SKEW_MS = 5 * 60_000;
 
 /** The step as it stands, if it does: recorded and not taken back. */
-export function standing(steps: readonly ClearanceStep[] | undefined, key: ListedStepKey): ClearanceStep | undefined {
+export function standing(steps: readonly ClearanceStep[] | undefined, key: ClearanceStepKey): ClearanceStep | undefined {
   return (steps ?? []).find((s) => s.key === key && !s.withdrawn);
 }
 
-/** Record one step; refused before anything is written. The list returned is the file's new list. */
-export function recordStep(steps: readonly ClearanceStep[] | undefined, input: StepInput, by: string, now: number): { steps: ClearanceStep[]; step: ClearanceStep } {
-  const key = input.key as ListedStepKey;
-  if (!LISTED_STEPS.includes(key)) throw refused('INVALID_INPUT', said('refuse.clearance.notAStep'), { field: 'key' });
+/** Record one step; refused before anything is written. The list returned is the file's new list. `allowed`: an import's, or an export's. */
+export function recordStep(
+  steps: readonly ClearanceStep[] | undefined,
+  input: StepInput,
+  by: string,
+  now: number,
+  allowed: readonly ClearanceStepKey[] = LISTED_STEPS,
+): { steps: ClearanceStep[]; step: ClearanceStep } {
+  const key = input.key as ClearanceStepKey;
+  if (!allowed.includes(key)) throw refused('INVALID_INPUT', said('refuse.clearance.notAStep'), { field: 'key' });
   const at = input.at?.trim() || new Date(now).toISOString();
   const when = Date.parse(at);
   if (!Number.isFinite(when) || when > now + SKEW_MS) throw refused('INVALID_INPUT', said('refuse.clearance.badDay'), { field: 'at' });
@@ -105,12 +120,19 @@ export function recordStep(steps: readonly ClearanceStep[] | undefined, input: S
 }
 
 /** Take a standing step back, with why. The step stays on the file, marked. */
-export function withdrawStep(steps: readonly ClearanceStep[] | undefined, key: string, reason: string | undefined, by: string, now: number): { steps: ClearanceStep[]; step: ClearanceStep } {
+export function withdrawStep(
+  steps: readonly ClearanceStep[] | undefined,
+  key: string,
+  reason: string | undefined,
+  by: string,
+  now: number,
+  allowed: readonly ClearanceStepKey[] = LISTED_STEPS,
+): { steps: ClearanceStep[]; step: ClearanceStep } {
   if ((key as ClearanceStepKey) === 'released') throw refused('INVALID_STATE', said('refuse.clearance.releaseStands'));
-  if (!LISTED_STEPS.includes(key as ListedStepKey)) throw refused('INVALID_INPUT', said('refuse.clearance.notAStep'), { field: 'key' });
+  if (!allowed.includes(key as ClearanceStepKey)) throw refused('INVALID_INPUT', said('refuse.clearance.notAStep'), { field: 'key' });
   const why = reason?.trim().slice(0, 300);
   if (!why) throw refused('FIELD_REQUIRED', said('refuse.clearance.needWhy'), { field: 'reason' });
-  const target = standing(steps, key as ListedStepKey);
+  const target = standing(steps, key as ClearanceStepKey);
   if (!target) throw refused('NOT_FOUND', said('refuse.clearance.notRecorded'));
   const step: ClearanceStep = { ...target, withdrawn: { at: new Date(now).toISOString(), by, reason: why } };
   return { steps: (steps ?? []).map((s) => (s === target ? step : s)), step };
@@ -123,6 +145,8 @@ export interface TimelineFacts {
   /** The release, as the file keeps it. */
   release?: { at: string; by?: string; byStaff?: boolean; reference?: string };
   holds?: ReadonlyArray<{ kind: string; at: string; releasedAt?: string; disputed: boolean }>;
+  /** An export's loading on board, as the exporter recorded it: the trader's word, not the agent's. */
+  loaded?: { at: string; by?: string };
 }
 
 const ORDER: readonly TimelineKind[] = TIMELINE_KINDS;
@@ -134,6 +158,7 @@ export function timelineOf(f: TimelineFacts): ClearanceTimeline {
   for (const s of f.steps ?? []) {
     entries.push({ kind: s.key, who: 'agent', at: s.at, ...(s.reference ? { reference: s.reference } : {}), ...(s.note ? { note: s.note } : {}), by: s.by, ...(s.withdrawn ? { withdrawn: s.withdrawn } : {}) });
   }
+  if (f.loaded) entries.push({ kind: 'loaded', who: 'trader', at: f.loaded.at, ...(f.loaded.by ? { by: f.loaded.by } : {}) });
   if (f.release) entries.push({ kind: 'released', who: 'agent', at: f.release.at, ...(f.release.reference ? { reference: f.release.reference } : {}), ...(f.release.by ? { by: f.release.by } : {}), ...(f.release.byStaff ? { byStaff: true } : {}) });
   for (const h of f.holds ?? []) {
     entries.push({ kind: 'held', who: 'customs', at: h.at, holdKind: h.kind, ...(h.disputed ? { disputed: true } : {}) });
@@ -142,7 +167,7 @@ export function timelineOf(f: TimelineFacts): ClearanceTimeline {
   entries.sort((a, b) => a.at.localeCompare(b.at) || ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
   const open = [...(f.holds ?? [])].filter((h) => !h.releasedAt).sort((a, b) => b.at.localeCompare(a.at))[0];
   const furthest = entries
-    .filter((e) => e.who === 'agent' && !e.withdrawn && e.kind !== 'papers_complete')
+    .filter((e) => e.who !== 'customs' && !e.withdrawn && e.kind !== 'papers_complete')
     .sort((a, b) => ORDER.indexOf(b.kind) - ORDER.indexOf(a.kind) || b.at.localeCompare(a.at))[0];
   const latest = open ? entries.find((e) => e.kind === 'held' && e.at === open.at && e.holdKind === open.kind) : furthest;
   return { entries, ...(latest ? { latest } : {}) };
@@ -159,10 +184,11 @@ export function customsNoteLine(t: ClearanceTimeline, port: string, day: (iso: s
     duty_paid: 'duty paid',
     released: 'released',
     out_of_port: 'out of the port',
+    loaded: 'loaded on board',
     held: 'held by customs',
     hold_ended: 'hold ended',
   };
   const ref = l.kind === 'declared' && l.reference ? `, entry ${l.reference}` : '';
-  // A hold is recorded by either party, so it is not said to be the agent's word.
-  return `Customs at ${port}: ${words[l.kind]} on ${day(l.at)}${ref}, ${l.who === 'customs' ? 'as recorded on the file' : 'as the clearing agent recorded it'}`;
+  // A hold is recorded by either party, and the loading is the exporter's word: neither is said to be the agent's.
+  return `Customs at ${port}: ${words[l.kind]} on ${day(l.at)}${ref}, ${l.who === 'agent' ? 'as the clearing agent recorded it' : 'as recorded on the file'}`;
 }

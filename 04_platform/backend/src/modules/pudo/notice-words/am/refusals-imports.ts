@@ -231,5 +231,5 @@ export const AM_REFUSALS_IMPORTS: Record<keyof typeof EN_REFUSALS_IMPORTS, strin
   'refuse.clearance.notRecorded': 'ያ ደረጃ በዚህ ፋይል ላይ አልተመዘገበም',
   'refuse.clearance.releaseStands': 'አንዴ የተመዘገበ መለቀቅ ይጸናል፦ ጉምሩክ መልሶ ከወሰደው የጉምሩክ እገዳ ይመዝግቡ',
   'refuse.clearance.onlyAgent': 'የጉምሩክ ማስጨረሻ ደረጃዎችን የሚመዘግበው የተሾመው የጉምሩክ አስጨራሽ ወኪል ብቻ ነው',
-  'refuse.clearance.staffRead': 'የSeeBuyGet ሠራተኞች የጉምሩክ ማስጨረሻ ደረጃዎችን ያነባሉ፣ ምንም አይመዘግቡም',
+  'refuse.clearance.exportEntry': 'በኤክስፖርት ላይ መግለጫው የኤክስፖርት መግለጫው ነው፤ ቁጥሩን በሰነዶች ዝርዝር ላይ ይስጡ',
 };

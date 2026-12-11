@@ -104,10 +104,17 @@ export function importDeskRow(c: ImportConsignment, fee: Quote | undefined, impo
   return { ...base, waiting: 'customs', step: 'awaiting_release', since: latest(fee.agreedAt, declared.at, ...c.required.map((r) => r.acceptedAt)) };
 }
 
-/** One export, from the agent's side. The export entry is the agent's own paper: given by it, it stands accepted. */
+/**
+ * One export, from the agent's side. The export entry is the agent's own paper: given by it, it stands accepted. 2026-12-11
+ * (part 4): a hold the exporter recorded is the agent's to answer; once the fee is agreed the file waits on customs' release,
+ * and after the release on the exporter's box.
+ */
 export function exportDeskRow(c: ExportConsignment, fee: Quote | undefined, exporterName: string): DeskRow {
   const base = { kind: 'export' as const, id: c.exportId, code: c.code, title: c.goodsDescription, party: exporterName, place: c.loadingPort, country: c.originCountry };
   if (c.loaded) return { ...base, waiting: 'done', step: 'loaded', since: c.loaded.at };
+  const openHolds = (c.customsHolds ?? []).filter((h) => !h.releasedAt);
+  const unanswered = openHolds.find((h) => h.recordedBy !== c.agent?.entityId && h.accounts.length < 2);
+  if (unanswered) return { ...base, waiting: 'you', step: 'answer_hold', since: unanswered.recordedAt };
   const toCheck = c.papers.filter((p) => p.key !== 'export_entry' && p.suppliedAt && !p.acceptedAt && !p.refusedAt);
   if (toCheck.length) return { ...base, waiting: 'you', step: 'check_papers', count: toCheck.length, since: earliest(...toCheck.map((p) => p.suppliedAt)) };
   const missing = c.papers.filter((p) => p.key !== 'export_entry' && !p.optional && (!p.suppliedAt || p.refusedAt));
@@ -116,7 +123,10 @@ export function exportDeskRow(c: ExportConsignment, fee: Quote | undefined, expo
   if (entry && !entry.suppliedAt) return { ...base, waiting: 'you', step: 'give_entry', since: latest(c.agent?.appointedAt, ...c.papers.map((p) => p.acceptedAt)) };
   if (!fee) return { ...base, waiting: 'you', step: 'quote_fee', since: latest(c.agent?.appointedAt, entry?.suppliedAt) };
   if (!fee.agreedAt) return { ...base, waiting: 'them', step: 'fee_agreement', since: c.fee?.quotedAt ?? fee.createdAt };
-  return { ...base, waiting: 'them', step: 'to_port', since: latest(fee.agreedAt, entry?.suppliedAt) };
+  if (openHolds.length) return { ...base, waiting: 'customs', step: 'held', since: earliest(...openHolds.map((h) => h.at)) };
+  const released = standing(c.steps, 'released');
+  if (!released) return { ...base, waiting: 'customs', step: 'awaiting_release', since: latest(fee.agreedAt, entry?.suppliedAt) };
+  return { ...base, waiting: 'them', step: 'to_port', since: latest(fee.agreedAt, entry?.suppliedAt, released.at) };
 }
 
 /** One parcel into a country the agent clears in. */

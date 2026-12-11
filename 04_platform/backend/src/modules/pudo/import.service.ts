@@ -63,7 +63,7 @@ import { AgentRecord, agentRecordOf, isClearingAgent } from './agent-record';
 import { containerType, heightUnstated, outOfGauge } from './container-type';
 import { CARGO_NATURES, DANGEROUS_GOODS_NATURES, type CargoNature } from './cargo.types';
 import { refused } from './notice-words/refuse';
-import { customsNoteLine, recordStep as recordClearanceStep, timelineOf, withdrawStep as withdrawClearanceStep, type ClearanceTimeline, type StepInput } from './clearance-steps';
+import { customsNoteLine, recordStep as recordClearanceStep, timelineOf, withdrawStep as withdrawClearanceStep, type ClearanceTimeline, type ListedStepKey, type StepInput } from './clearance-steps';
 
 /**
  * CL2a — THE IMPORTER'S PAPERS, AND THE AGENT WHO CLEARS THEM.
@@ -2209,7 +2209,9 @@ export class ImportService {
     consignment.steps = steps;
     this.imports.set(consignment.importId, consignment);
     const values = { name: this.partyName(actorEntityId), code: consignment.code, reference: step.reference ?? '' };
-    this.ring(consignment, consignment.importerEntityId, noticeOf(said(`importDesk.step.${step.key}.title`, values), said(`importDesk.step.${step.key}.body`, values)), `step:${step.key}:${step.recordedAt}`);
+    // The release went above (recordRelease): what is listed here is one of the four.
+    const k = step.key as ListedStepKey;
+    this.ring(consignment, consignment.importerEntityId, noticeOf(said(`importDesk.step.${k}.title`, values), said(`importDesk.step.${k}.body`, values)), `step:${step.key}:${step.recordedAt}`);
     return this.detail(consignment.importId, actorEntityId);
   }
 
@@ -2223,7 +2225,8 @@ export class ImportService {
     consignment.steps = steps;
     this.imports.set(consignment.importId, consignment);
     const values = { name: this.partyName(actorEntityId), code: consignment.code, reason: step.withdrawn!.reason };
-    this.ring(consignment, consignment.importerEntityId, noticeOf(said(`importDesk.withdrawn.${step.key}.title`, values), said(`importDesk.withdrawn.${step.key}.body`, values)), `withdrawn:${step.key}:${step.withdrawn!.at}`);
+    const k = step.key as ListedStepKey;
+    this.ring(consignment, consignment.importerEntityId, noticeOf(said(`importDesk.withdrawn.${k}.title`, values), said(`importDesk.withdrawn.${k}.body`, values)), `withdrawn:${step.key}:${step.withdrawn!.at}`);
     return this.detail(consignment.importId, actorEntityId);
   }
 

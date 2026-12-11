@@ -64,8 +64,24 @@ describe('the clearing desk', () => {
       expect(exportDeskRow(exp([...papersIn, { key: 'export_entry' }]), undefined, 'Flora')).toMatchObject({ waiting: 'you', step: 'give_entry' });
       const entered = [...papersIn, { key: 'export_entry', suppliedAt: '2026-12-04T08:00:00.000Z', acceptedAt: '2026-12-04T08:00:00.000Z' }];
       expect(exportDeskRow(exp(entered), undefined, 'Flora')).toMatchObject({ waiting: 'you', step: 'quote_fee' });
-      expect(exportDeskRow(exp(entered), quote({ agreedAt: '2026-12-05T08:00:00.000Z' }), 'Flora')).toMatchObject({ waiting: 'them', step: 'to_port' });
+      // 2026-12-11 (part 4): the fee agreed, the file waits on customs' release; released, on the exporter's box.
+      const agreed = quote({ agreedAt: '2026-12-05T08:00:00.000Z' });
+      expect(exportDeskRow(exp(entered), agreed, 'Flora')).toMatchObject({ waiting: 'customs', step: 'awaiting_release', since: '2026-12-05T08:00:00.000Z' });
+      const released = [{ key: 'released', at: '2026-12-05T12:00:00.000Z', by: 'Wanjiru', recordedAt: '2026-12-05T12:01:00.000Z' }];
+      expect(exportDeskRow(exp(entered, { steps: released }), agreed, 'Flora')).toMatchObject({ waiting: 'them', step: 'to_port', since: '2026-12-05T12:00:00.000Z' });
       expect(exportDeskRow(exp(entered, { loaded: { at: '2026-12-06T08:00:00.000Z' } }), undefined, 'Flora')).toMatchObject({ waiting: 'done', step: 'loaded' });
+    });
+
+    it('asks the agent to answer a hold the exporter recorded, and waits on customs while one is open', () => {
+      const papers = [
+        { key: 'commercial_invoice', suppliedAt: '2026-12-02T08:00:00.000Z', acceptedAt: '2026-12-03T08:00:00.000Z' },
+        { key: 'export_entry', suppliedAt: '2026-12-04T08:00:00.000Z', acceptedAt: '2026-12-04T08:00:00.000Z' },
+      ];
+      const hold = (recordedBy: string, accounts: number) => ({ holdId: 'hld_1', kind: 'physical_exam', at: '2026-12-05T10:00:00.000Z', recordedBy, recordedAt: '2026-12-05T10:05:00.000Z', accounts: Array.from({ length: accounts }, () => ({ by: 'x', at: '2026-12-05T10:05:00.000Z', stance: 'happened' })) });
+      const agreed = quote({ agreedAt: '2026-12-05T08:00:00.000Z' });
+      expect(exportDeskRow(exp(papers, { customsHolds: [hold('ent_exporter', 1)] }), agreed, 'Flora')).toMatchObject({ waiting: 'you', step: 'answer_hold', since: '2026-12-05T10:05:00.000Z' });
+      expect(exportDeskRow(exp(papers, { customsHolds: [hold(AGENT, 1)] }), agreed, 'Flora')).toMatchObject({ waiting: 'customs', step: 'held', since: '2026-12-05T10:00:00.000Z' });
+      expect(exportDeskRow(exp(papers, { customsHolds: [{ ...hold(AGENT, 1), releasedAt: '2026-12-05T16:00:00.000Z' }] }), agreed, 'Flora')).toMatchObject({ waiting: 'customs', step: 'awaiting_release' });
     });
   });
 

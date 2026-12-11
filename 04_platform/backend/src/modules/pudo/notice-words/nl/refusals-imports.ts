@@ -231,5 +231,5 @@ export const NL_REFUSALS_IMPORTS: Record<keyof typeof EN_REFUSALS_IMPORTS, strin
   'refuse.clearance.notRecorded': 'Die stap is niet vastgelegd op dit dossier',
   'refuse.clearance.releaseStands': 'Een vastgelegde vrijgave blijft staan: als de douane hem introk, leg dan een douaneblokkade vast',
   'refuse.clearance.onlyAgent': 'Alleen de aangewezen douane-expediteur legt de stappen van de douaneafhandeling vast',
-  'refuse.clearance.staffRead': 'Medewerkers van SeeBuyGet lezen de stappen van de douaneafhandeling en leggen er geen vast',
+  'refuse.clearance.exportEntry': 'Bij een export is de aangifte de exportaangifte: geef het nummer ervan op de lijst met papieren',
 };

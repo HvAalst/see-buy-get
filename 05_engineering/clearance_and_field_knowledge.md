@@ -24,6 +24,15 @@
 > only, `assertMayClear` returns what was let through (`LicenceWaived`) and the file keeps it (`agentLicenceWaived`,
 > `agent.licenceWaived`, `clearer.licenceWaived`), shown on the import, export and road route. Notices open
 > `?go=licences` / `?go=authorisations`, the panel itself.
+> 2026-12-11: part 4 is built — the clearance step by step (`clearance-steps.ts`, pure, shared). On an import the appointed
+> agent records declared (with the entry number), assessed, duty paid and out of the port (`steps`), the release staying
+> `recordRelease` (a split chain waits on it; by air, `air.customs` unless landed elsewhere). On an export the export entry
+> on the papers list IS the declaration, the agent records assessed, duty paid and released (`EXPORT_STEPS`), and the
+> loading on board is the exporter's word (`who: 'trader'`). Customs' holds are shown apart as customs' doing, and exports
+> now have them too (record, answer beside, end; `CustomsHolds.tsx` for both). A step recorded wrongly is withdrawn with a
+> reason and kept; a release stands. No order is forced (bonded boxes leave before release). Every step rings the trader;
+> the desk asks to declare (import) and waits on the release (both); box 13 of the road leg's note prints the furthest
+> step or the open hold. Nothing is timed, scored or computed; staff record none.
 > Reasoned with the user 2026-09-16; the reasoning is agreed.
 > Scope: every path that touches a freight claim, a border, a clearing agent, or a price at the counter.
 > The defect of §3 (claim standing without the agreed term) was closed by CL1 on 2026-09-16.

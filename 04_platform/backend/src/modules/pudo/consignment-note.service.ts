@@ -21,6 +21,7 @@ import { Freight, FreightTrackView } from './dispatch.types';
 import type { LoadPassageView } from './load-passage.types';
 import { DriverService } from './driver.service';
 import { ImportService } from './import.service';
+import { ExportService } from './export.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { freightBand } from './heavy-cargo';
 import { incotermEntry } from '../../foundation/incoterms/catalogue';
@@ -80,6 +81,8 @@ export class ConsignmentNoteService implements OnModuleInit {
     @Optional() private readonly codes?: ShipperCodesService,
     // 2026-11-24 — the GPS watch of RO e-Transport, on the note's custody chain (corridor compliance, slice 4).
     @Optional() private readonly telemetry?: TelemetryService,
+    // 2026-12-11 — the leg to the port prints its export's latest customs step (the clearing-agent plan, part 4).
+    @Optional() private readonly exportsFor?: ExportService,
   ) {}
 
   onModuleInit(): void {
@@ -199,7 +202,7 @@ export class ConsignmentNoteService implements OnModuleInit {
     // Box 13 first for what customs reads (Art. 6(1)(j)): the sender's own instructions for it, and a bonded load's licence.
     if (f.customsInstructions) instructions.push(`For customs: ${f.customsInstructions}`);
     // 2026-12-11 — the clearing-agent plan, part 4: a leg from an import prints the furthest customs step its agent recorded.
-    const customsStep = f.externalOrderId ? this.imports.customsLineOnNote(f.externalOrderId) : undefined;
+    const customsStep = f.externalOrderId ? (this.imports.customsLineOnNote(f.externalOrderId) ?? this.exportsFor?.customsLineOnNote(f.externalOrderId)) : undefined;
     if (customsStep) instructions.push(customsStep);
     // 2026-11-23 — Romania's UIT and Bulgaria's UTN, where the goods are taken over or delivered there, or why none is needed.
     instructions.push(...fiscalNoteLines(f.fiscalCodes, when, f.fiscalIndemnity, f.fiscalWordAwaited));
