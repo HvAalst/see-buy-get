@@ -1,4 +1,4 @@
-import { agentRecordOf, isClearingAgent, AGENT_MEASURED, exportFileOf, parcelFileOf, roadFileOf, type ExportForRecord } from './agent-record';
+import { agentRecordOf, isClearingAgent, wasClearingAgent, AGENT_MEASURED, endedFileOf, exportFileOf, parcelFileOf, roadFileOf, type ExportForRecord } from './agent-record';
 import { AGENT_MIN_CONTAINERS } from './pudo.config';
 import { ImportConsignment } from './import.types';
 
@@ -269,6 +269,25 @@ describe('the agent’s record over all its work (part 8)', () => {
     expect(exportFileOf(exportOf({ loaded: { at: at(20) }, mode: 'air', loadingPort: 'JKIA' }))).toMatchObject({ cleared: true, mode: 'air', port: 'JKIA' });
     // A paper sent back is an answer, as on an import.
     expect(exportFileOf(exportOf({ papers: [{ key: 'invoice', suppliedAt: at(5), refusedAt: at(6) }] })).papers![0].answeredAt).toBe(at(6));
+  });
+
+  it('keeps an appointment the trader ended on the agent’s record: counted as ended, never in flight, never timed, cleared only by its own act', () => {
+    const ended = endedFileOf({ kind: 'road', appointedAt: at(0), port: 'KE–UG', mode: 'road' });
+    expect(ended).toMatchObject({ cleared: false, inFlight: false, ended: true });
+    expect(ended.papers).toBeUndefined();
+    // A side it cleared before it was ended is cleared, and not counted as ended.
+    const clearedFirst = endedFileOf({ kind: 'road', appointedAt: at(0), port: 'KE–UG', mode: 'road', cleared: true });
+    expect(clearedFirst).toMatchObject({ cleared: true, inFlight: false });
+    expect(clearedFirst.ended).toBeUndefined();
+    const r = agentRecordOf([], AGENT, undefined, [ended, clearedFirst]);
+    expect(r).toMatchObject({ appointed: 2, cleared: 1, inFlight: 0, ended: 1, listable: 0, thin: true });
+
+    // An import whose appointment ended counts the same, from the container's own list of ended appointments.
+    const gone = { ...container(), agentEntityId: undefined, appointedAt: undefined, formerAgents: [{ agentEntityId: AGENT, appointedAt: at(0), endedAt: at(5) }] } as unknown as ImportConsignment;
+    expect(agentRecordOf([gone], AGENT)).toMatchObject({ appointed: 1, ended: 1, inFlight: 0, listable: 0 });
+    expect(agentRecordOf([gone], 'someone-else').appointed).toBe(0);
+    expect(isClearingAgent([gone], AGENT)).toBe(false);
+    expect(wasClearingAgent([gone], AGENT)).toBe(true);
   });
 
   it('clears the side a road load leaves only once it is declared AND the load has left with it — the declaration alone is not the goods gone', () => {

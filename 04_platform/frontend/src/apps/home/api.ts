@@ -472,6 +472,8 @@ export interface ProfileView {
     appointed: number;
     /** 2026-12-12 — the files that keep a list of papers (imports and exports). */
     listable?: number;
+    /** 2026-12-12 — appointments the trader ended before clearing: counted, never a failure. */
+    ended?: number;
     listed: number;
     quoted: number;
     cleared: number;

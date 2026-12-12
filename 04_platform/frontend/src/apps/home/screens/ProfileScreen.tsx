@@ -4,6 +4,7 @@ import { visitSpans } from '../../../shared/visitHours';
 import type { ProfileView } from '../api';
 import { useT, readerLocale } from '../../../shared/i18n';
 import type { HomeActions, HomeState } from '../useHomeApp';
+import { placeSaid } from '../../../shared/documents/documents';
 
 export interface ProfileScreenProps {
   state: HomeState;
@@ -169,7 +170,8 @@ export function ProfileScreen({ state }: ProfileScreenProps) {
               </ul>
             </>
           ) : null}
-          {p.recordSays ? <p class="card__note">{p.recordSays}</p> : null}
+          {/* 2026-12-12 — the server carries the caveat so no screen can show the counts without it; it is said here in the reader's language. */}
+          {p.recordSays ? <p class="card__note">{t('home.profile.recordSays')}</p> : null}
         </Card>
       ) : null}
 
@@ -179,13 +181,14 @@ export function ProfileScreen({ state }: ProfileScreenProps) {
       {p.clears && p.clearsMeasured ? (
         <Card>
           <h2 class="t-card">{t('home.profile.clearsTitle')}</h2>
-          <p class="card__note">{p.clearsMeasured}</p>
+          <p class="card__note">{t('home.profile.clearsMeasured')}</p>
 
           <ul class="bullets">
             <li>{t('home.profile.clearsAppointed', { n: p.clears.appointed })}</li>
             <li>{t('home.profile.clearsListed', { n: p.clears.listed, of: p.clears.listable ?? p.clears.appointed })}</li>
             <li>{t('home.profile.clearsCleared', { n: p.clears.cleared })}</li>
             {p.clears.inFlight > 0 ? <li>{t('home.profile.clearsRunning', { n: p.clears.inFlight })}</li> : null}
+            {p.clears.ended ? <li>{t('home.profile.clearsEnded', { n: p.clears.ended })}</li> : null}
           </ul>
 
           {/* THE FOREKNOWLEDGE FIGURE, and the one a shipper should read first. A list that grew after the
@@ -231,7 +234,7 @@ export function ProfileScreen({ state }: ProfileScreenProps) {
               <h3 class="t-label">{t('home.profile.clearsPorts')}</h3>
               <ul class="bullets">
                 {p.clears.ports.slice(0, 8).map((s) => (
-                  <li key={s.key}>{t('home.profile.clearsPort', { port: s.key, appointed: s.appointed, cleared: s.cleared })}</li>
+                  <li key={s.key}>{t('home.profile.clearsPort', { port: placeSaid(s.key, readerLocale() ?? 'en'), appointed: s.appointed, cleared: s.cleared })}</li>
                 ))}
               </ul>
             </>

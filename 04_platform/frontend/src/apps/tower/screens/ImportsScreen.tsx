@@ -66,13 +66,14 @@ import type { TowerActions, TowerState } from '../useTowerApp';
 import { RailNotePanel, type RailNoteCheck, type RailwayRow } from './RailNotePanel';
 import { ImportByRail } from './ImportByRail';
 import { ImportByAir, type AirAgencyRow } from './ImportByAir';
-import type { MessageKey, Translate } from '../../../shared/i18n';
+import type { Translate } from '../../../shared/i18n';
 import { JourneyStrip, ModeFilter, modesPresent, type JourneyLeg, type LegMode } from './JourneyStrip';
 import { FblPanel, FiataDirectoryHint, fileAsDataUrl } from './FblPanel';
 import { saidError, type SbgError } from '../../../lib/sbg';
 import { AuthoriseStep, FileClearingLines } from '../../business/screens/MandateParts';
 import { ConductAgree, conductVersions, type ConductStanding } from '../../business/screens/ConductParts';
 import { PaymentReports } from '../../business/screens/ReportParts';
+import { ClearanceRecordPanel } from './ClearanceRecordPanel';
 import { ClearanceLines, StepActs, entryKey } from '../../business/screens/ClearanceParts';
 import type { ClearingApi } from '../../business/clearing';
 
@@ -415,49 +416,7 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
       {!isCompany ? <p class="cons__caveat">{t('tower.imports.staffOnly')}</p> : null}
 
       {/* ---- CL4 item 1: this company's OWN clearance record, if they clear anything ---- */}
-      {mine && mine.record.appointed > 0 ? (
-        <section class="cons__panel">
-          <div class="cons__panelhead">
-            <span class="cons__panelt">{t('tower.imports.recordTitle')}</span>
-          </div>
-          {/* THE SAME OBJECT A SHIPPER READS at /@handle, field for field. Reciprocal visibility is the
-              condition that makes publishing a bad figure fair: a record handed down is a verdict, one
-              both parties hold is an account. So this is their copy, not a private version of it. */}
-          <p class="cons__lede">{t('tower.imports.recordMine')}</p>
-          <p class="cons__caveat">{mine.measured}</p>
-          <ul class="twr-checklist">
-            <li>{t('tower.imports.recordAppointed', { n: mine.record.appointed })}</li>
-            <li>{t('tower.imports.recordListed', { n: mine.record.listed, of: mine.record.listable ?? mine.record.appointed })}</li>
-            <li>{t('tower.imports.recordCleared', { n: mine.record.cleared })}</li>
-            {/* 2026-12-12 (part 8) — by kind of work, where there is more than containers. */}
-            {(mine.record.kinds ?? []).some((k) => k.key !== 'import')
-              ? (mine.record.kinds ?? []).map((k) => (
-                  <li key={k.key}>{t('tower.imports.recordKind', { kind: t(`tower.imports.recordKindName.${k.key}` as MessageKey), appointed: k.appointed, cleared: k.cleared })}</li>
-                ))
-              : null}
-            {mine.record.listedLate > 0 ? (
-              <li>
-                <span class="ctag ctag--warn">{t('tower.imports.recordLate', { n: mine.record.listedLate, papers: mine.record.latePapers })}</span>
-              </li>
-            ) : (
-              <li>{t('tower.imports.recordNoLate')}</li>
-            )}
-            {mine.record.thin ? (
-              <li class="chint">{t('tower.imports.recordThin', { n: mine.record.ratesNeed })}</li>
-            ) : (
-              <>
-                {mine.record.listHours != null ? <li>{t('tower.imports.recordListHours', { h: mine.record.listHours })}</li> : null}
-                {mine.record.checkHours != null ? <li>{t('tower.imports.recordCheckHours', { h: mine.record.checkHours })}</li> : null}
-                {mine.record.declareHours != null ? <li>{t('tower.imports.recordDeclareHours', { h: mine.record.declareHours })}</li> : null}
-              </>
-            )}
-            {/* Counted, labelled, and not subtracted from anything above it. */}
-            {mine.record.holds.recorded > 0 ? (
-              <li class="chint">{t('tower.imports.recordHolds', { holds: mine.record.holds.recorded, disputed: mine.record.holds.disputed })}</li>
-            ) : null}
-          </ul>
-        </section>
-      ) : null}
+      {mine ? <ClearanceRecordPanel mine={mine} /> : null}
 
       {/*
         * THE TWO THINGS SOMEBODY MIGHT COME HERE TO DO, as two lines rather than two pages of fields.

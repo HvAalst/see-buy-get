@@ -347,5 +347,13 @@ describe('a clearing agent on a road load across a border', () => {
       ['frt-2', 'import', 'KE–UG'],
     ]);
     expect(svc.agentIds()).toEqual(['agent-et']);
+
+    // 2026-12-12 — ended, the side stays on its record as ended, and the company is an agent by its work still.
+    svc.end(ug, { side: 'import' }, 'W', NOW + 1);
+    expect(svc.appointmentsOf('agent-et').map((a) => a.freight.freightId)).toEqual(['frt-1']);
+    expect(svc.endedAppointmentsOf('agent-et')).toEqual([{ side: 'import', appointedAt: new Date(NOW).toISOString(), border: 'KE–UG', cleared: false }]);
+    svc.end(f, { side: 'import' }, 'W', NOW + 2);
+    expect(svc.appointmentsOf('agent-et')).toEqual([]);
+    expect(svc.agentIds()).toEqual(['agent-et']);
   });
 });

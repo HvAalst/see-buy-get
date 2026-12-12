@@ -93,6 +93,15 @@
 > papers complete to declared, a negative interval dropped; road loads and parcels are counted, never timed; `kinds`
 > slices by kind. `ImportService.isAgent` stays imports-only (it opens the Imports section); `hasRecord` is any work,
 > for the record, the public page and the directory.
+> 2026-12-12: part 8's weaknesses. An ENDED appointment stays on the record (`endedFileOf`: appointed, `ended`, never in
+> flight, no papers, never timed; cleared only where its own act cleared it — the release it recorded, or its declaration
+> with the load gone): imports keep `formerAgents` on `revoke` (never shown on the file), exports read `formerAgents`,
+> road sides read `FreightClearing.former` (`endedAppointmentsOf`). `wasClearingAgent` keeps a record after the last
+> appointment ends; `isClearingAgent` still opens the Imports section. The screens say `AGENT_MEASURED`/`RECORD_SAYS` as
+> words in five languages, shown where the payload carries them; record-words.test fails if the English drifts from the
+> server's. `placeSaid` says a code pair border ("KE–UG") by country names. A company with no Imports section reads its own
+> record under its Clearing desk (`ClearanceRecordPanel`, `DeskScreen recordOf`). The driver's loads read was already kept
+> by the read cache (shared/readcache.ts); a test guards it.
 > Reasoned with the user 2026-09-16; the reasoning is agreed.
 > Scope: every path that touches a freight claim, a border, a clearing agent, or a price at the counter.
 > The defect of §3 (claim standing without the agreed term) was closed by CL1 on 2026-09-16.

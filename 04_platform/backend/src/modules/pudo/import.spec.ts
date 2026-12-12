@@ -242,6 +242,12 @@ describe('an import consignment, its papers, and the agent who clears them', () 
       expect(after.grants.every((g) => g.revokedAt && g.revokedReason === 'Appointed somebody closer to the port')).toBe(true);
       // The knowledge survives the appointment — the importer does not start again with the next agent.
       expect(after.required.map((r) => r.key)).toEqual(['investment_licence']);
+      // 2026-12-12 — and the file stays on the record of the agent it was given to, as ended: never in flight, never a failure,
+      // and never timed (its list may be the next agent's). It still has a record, and still no Imports section.
+      expect(imports.agentRecord(agentId)).toMatchObject({ appointed: 1, ended: 1, inFlight: 0, cleared: 0, listable: 0 });
+      expect(imports.hasRecord(agentId)).toBe(true);
+      expect(imports.isAgent(agentId)).toBe(false);
+      expect((after as unknown as { formerAgents?: unknown }).formerAgents).toBeUndefined();
     });
 
     it('does not take the company papers back while that agent is still clearing another container', () => {

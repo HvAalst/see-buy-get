@@ -1,5 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
-import { exportFileOf, parcelFileOf, roadFileOf, type AgentFile } from './agent-record';
+import { endedFileOf, exportFileOf, parcelFileOf, roadFileOf, type AgentFile } from './agent-record';
 import { ExportService } from './export.service';
 import { FreightClearingService } from './freight-clearing.service';
 import { ImportService } from './import.service';
@@ -26,13 +26,16 @@ export class AgentFilesService {
 
   /** The agent's files other than its containers, in one shape (agent-record.ts). */
   filesOf(entityId: string): AgentFile[] {
-    return [...this.exportFiles(entityId), ...this.roadFiles(entityId), ...this.parcelFiles(entityId)];
+    return [...this.exportFiles(entityId), ...this.endedExports(entityId), ...this.roadFiles(entityId), ...this.endedRoad(entityId), ...this.parcelFiles(entityId)];
   }
 
   /** Every company that has such a file: an agent by its work, as a container makes one. */
   agentIds(): string[] {
     const ids = new Set<string>();
-    for (const c of this.exports?.all() ?? []) if (c.agent?.entityId) ids.add(c.agent.entityId);
+    for (const c of this.exports?.all() ?? []) {
+      if (c.agent?.entityId) ids.add(c.agent.entityId);
+      for (const a of c.formerAgents ?? []) ids.add(a.entityId);
+    }
     for (const id of this.freight?.agentIds() ?? []) ids.add(id);
     for (const p of this.parcels?.list() ?? []) if (p.border?.clearance?.byEntityId) ids.add(p.border.clearance.byEntityId);
     return [...ids];
@@ -40,6 +43,18 @@ export class AgentFilesService {
 
   private exportFiles(entityId: string): AgentFile[] {
     return (this.exports?.clearedBy(entityId) ?? []).filter((x) => x.consignment.agent?.appointedAt).map((x) => exportFileOf(x.consignment));
+  }
+
+  /** 2026-12-12 — the exports whose appointment the exporter ended: on this agent's record still, as ended. */
+  private endedExports(entityId: string): AgentFile[] {
+    return (this.exports?.all() ?? []).flatMap((c) =>
+      (c.formerAgents ?? []).filter((a) => a.entityId === entityId).map((a) => endedFileOf({ kind: 'export', appointedAt: a.appointedAt, port: c.loadingPort, mode: c.mode ?? 'sea' })),
+    );
+  }
+
+  /** 2026-12-12 — the sides of road loads whose appointment the shipper ended: as ended, or cleared where its own act did. */
+  private endedRoad(entityId: string): AgentFile[] {
+    return (this.freight?.endedAppointmentsOf(entityId) ?? []).map((a) => endedFileOf({ kind: 'road', appointedAt: a.appointedAt, port: a.border, mode: 'road', cleared: a.cleared }));
   }
 
   private roadFiles(entityId: string): AgentFile[] {

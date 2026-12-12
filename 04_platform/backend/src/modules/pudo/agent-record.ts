@@ -83,6 +83,12 @@ export interface AgentRecord {
   /** Appointed, not yet finished. Not a failure and not a success yet. */
   inFlight: number;
   /**
+   * 2026-12-12 — appointments the trader ended before the file cleared. Kept on the record of the agent it was given to: a
+   * trader's change of mind is not the agent's failure, and a file that silently left the record would let an agent's
+   * appointed count be shaped by whoever ends appointments. Counted, never timed, never subtracted from anything.
+   */
+  ended: number;
+  /**
    * THE FOREKNOWLEDGE FIGURE: containers where the list GREW after the importer had begun supplying it.
    *
    * Counted always, thin record or not, because it is a count of things that happened rather than an
@@ -218,6 +224,8 @@ export interface AgentFile {
   cleared: boolean;
   /** Still open: not cleared and not finished another way (a road load delivered without a release, a parcel given up). */
   inFlight: boolean;
+  /** 2026-12-12 — the trader ended this appointment before the file cleared: counted on the agent's record, never timed. */
+  ended?: boolean;
   holds: Array<{ kind: string; disputed: boolean }>;
 }
 
@@ -241,6 +249,23 @@ export function importFileOf(c: ImportConsignment): AgentFile {
     inFlight: !cleared,
     holds: (c.customsHolds ?? []).map((h) => ({ kind: h.kind, disputed: (h.accounts ?? []).some((a) => a.stance === 'disputed') })),
   };
+}
+
+/**
+ * 2026-12-12 — AN APPOINTMENT THE TRADER ENDED, as a file of the agent it was given to. Its papers and times are left out: the
+ * list it kept may since be the next agent's, and a time cut short by somebody else's decision is nobody's time. It cleared
+ * only where its own act did (a road load's release by this agent); otherwise it is counted as ended, and nothing else.
+ */
+export function endedFileOf(input: { kind: AgentFileKind; appointedAt: string; port: string; mode: string; cleared?: boolean }): AgentFile {
+  const cleared = Boolean(input.cleared);
+  return { kind: input.kind, appointedAt: input.appointedAt, port: input.port || 'unknown', mode: input.mode, cleared, inFlight: false, ...(cleared ? {} : { ended: true }), holds: [] };
+}
+
+/** An import's ended appointments for this agent (`formerAgents`), as files of its record. */
+function endedImportsOf(consignments: ImportConsignment[], entityId: string): AgentFile[] {
+  return consignments.flatMap((c) =>
+    (c.formerAgents ?? []).filter((a) => a.agentEntityId === entityId).map((a) => endedFileOf({ kind: 'import', appointedAt: a.appointedAt, port: c.destPort, mode: modeOf(c) })),
+  );
 }
 
 /** The shape of an export this file reads (export.types.ts), kept narrow so the record stays a pure function. */
@@ -336,7 +361,7 @@ export function parcelFileOf(input: { decidedAt: string; airport: string; outcom
  */
 export function agentRecordOf(consignments: ImportConsignment[], entityId: string, _now: number = Date.now(), others: AgentFile[] = []): AgentRecord {
   const imports = consignments.filter((c) => c.agentEntityId === entityId && c.appointedAt).map(importFileOf);
-  return agentRecordFrom([...imports, ...others]);
+  return agentRecordFrom([...imports, ...endedImportsOf(consignments, entityId), ...others]);
 }
 
 /** The record from its files, by the four rules. */
@@ -350,6 +375,7 @@ export function agentRecordFrom(files: AgentFile[]): AgentRecord {
   let quoted = 0;
   let cleared = 0;
   let inFlight = 0;
+  let ended = 0;
   let listedLate = 0;
   let latePapers = 0;
   const listTimes: number[] = [];
@@ -371,6 +397,7 @@ export function agentRecordFrom(files: AgentFile[]): AgentRecord {
     if (c.quotedAt) quoted += 1;
     if (didClear) cleared += 1;
     if (c.inFlight) inFlight += 1;
+    if (c.ended) ended += 1;
     slice(ports, c.port || 'unknown', { listed: didList, cleared: didClear });
     slice(modes, c.mode, { listed: didList, cleared: didClear });
     slice(kinds, c.kind, { listed: didList, cleared: didClear });
@@ -434,6 +461,7 @@ export function agentRecordFrom(files: AgentFile[]): AgentRecord {
     quoted,
     cleared,
     inFlight,
+    ended,
     listedLate,
     latePapers,
     listHours: thin ? null : median(listTimes),
@@ -457,4 +485,9 @@ export function agentRecordFrom(files: AgentFile[]): AgentRecord {
 /** Has this company ever been appointed to clear anything? What makes them an agent at all. */
 export function isClearingAgent(consignments: ImportConsignment[], entityId: string): boolean {
   return consignments.some((c) => c.agentEntityId === entityId && c.appointedAt);
+}
+
+/** 2026-12-12 — was it ever appointed on an import, ended since or not: what keeps a record once its last appointment ends. */
+export function wasClearingAgent(consignments: ImportConsignment[], entityId: string): boolean {
+  return isClearingAgent(consignments, entityId) || consignments.some((c) => (c.formerAgents ?? []).some((a) => a.agentEntityId === entityId));
 }

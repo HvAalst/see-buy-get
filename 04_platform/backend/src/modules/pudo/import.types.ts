@@ -500,6 +500,13 @@ export class ImportFeeStamp {
 }
 
 /** The fee an ended appointment quoted: its quotation stays between the two of them. */
+/** 2026-12-12 — an appointment the importer ended: kept so the file stays on that agent's record (agent-record.ts). */
+export class ImportFormerAgent {
+  @ApiProperty() agentEntityId: string;
+  @ApiProperty() appointedAt: string;
+  @ApiProperty() endedAt: string;
+}
+
 export class ImportFormerFee {
   @ApiProperty() agentEntityId: string;
   @ApiProperty() quoteId: string;
@@ -599,6 +606,8 @@ export class ImportConsignment {
   /** The agent's quotation for clearing this container, once they have named a price. */
   @ApiPropertyOptional({ type: ImportFeeStamp }) fee?: ImportFeeStamp;
   @ApiPropertyOptional({ type: [ImportFormerFee] }) formerFees?: ImportFormerFee[];
+  /** 2026-12-12 — the appointments ended on this container, for the record of each agent; never shown on the file itself. */
+  @ApiPropertyOptional({ type: [ImportFormerAgent] }) formerAgents?: ImportFormerAgent[];
   /** The road leg, once a person has minted it. Stored as id AND code: the id is what the freight
    *  machinery answers to, the code is what a human reads on a screen beside this container. */
   @ApiPropertyOptional() roadFreightId?: string;
@@ -893,6 +902,8 @@ export class ClearanceRecord {
   @ApiProperty() quoted: number;
   @ApiProperty() cleared: number;
   @ApiProperty() inFlight: number;
+  /** 2026-12-12 — appointments the trader ended before the file cleared: counted, never timed, never a failure. */
+  @ApiProperty() ended: number;
   /** Containers where the list GREW after the importer had begun supplying — the two-week story, counted. */
   @ApiProperty() listedLate: number;
   @ApiProperty() latePapers: number;

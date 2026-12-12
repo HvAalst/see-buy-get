@@ -120,6 +120,16 @@ export function countryNameIn(code: string, locale: string): string {
   }
 }
 
+/**
+ * 2026-12-12 — a port, an airport or a road border as a record names it, in the reader's language: a road border with no
+ * post of its own comes as two country codes ("KE–UG") and is said by the two countries' names ("Kenya–Uganda"); a port,
+ * an airport or a border post ("Mombasa", "ADD", "Moyale") is its own name already.
+ */
+export function placeSaid(key: string, locale: string): string {
+  const border = /^([A-Z]{2})–([A-Z]{2})$/.exec(key);
+  return border ? `${countryNameIn(border[1]!, locale)}–${countryNameIn(border[2]!, locale)}` : key;
+}
+
 /** The countries a sign-up is in, each once, upper case, empties left out. */
 export function countriesOf(countries: ReadonlyArray<string | null | undefined>): string[] {
   return [...new Set(countries.map((c) => (c ?? '').trim().toUpperCase()).filter((c) => /^[A-Z]{2}$/.test(c)))];

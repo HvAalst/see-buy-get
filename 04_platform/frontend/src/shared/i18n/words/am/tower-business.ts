@@ -436,6 +436,8 @@ export const words: Record<string, string> = {
   "tower.imports.recordHolds": "በፋይሎችዎ ላይ የተመዘገቡ የጉምሩክ እገዳዎች፦ {holds} ({disputed} ነጋዴው የተቃወማቸው)። ከላይ በየትኛውም ቦታ በእርስዎ ላይ አልተቆጠሩም።",
   "tower.imports.recordDeclareHours": "ሰነዶቹ ከተሟሉ በኋላ ብዙውን ጊዜ በ{h, plural, one {# ሰዓት} other {# ሰዓታት}} ውስጥ ዲክላራሲዮን ያቀርባሉ።",
   "tower.imports.recordKind": "{kind}፦ የተመደቡባቸው {appointed}፣ የተጠናቀቁ {cleared}",
+  "tower.imports.recordMeasured": "የተለካው፣ በገቢ፣ በወጪ፣ በድንበር ላይ ባሉ የመንገድ ጭነቶች እና በጥቅሎች ላይ፦ ይህ ወኪል አንድ ጭነት የሚያስፈልገውን ሰነዶች ምን ያህል በፍጥነት እንደተናገረ፣ ያ ዝርዝር ከዚያ በኋላ እንደጨመረ፣ የቀረቡ ሰነዶች መልስ ለማግኘት ምን ያህል እንደጠበቁ፣ እና ሰነዶቹ ከተሟሉ በኋላ ለማሳወቅ ምን ያህል ጊዜ እንደወሰደ። የመንገድ ጭነቶች እና ጥቅሎች ይቆጠራሉ፣ ጊዜያቸው ግን አይለካም። ያልተለካው፦ የማሳወቂያ ትክክለኛነት፣ ቀረጥ፣ ወይም በቆጣሪው ላይ የሆነ ማንኛውም ነገር — ወኪልን በድንበር ላይ ባለው ጊዜ መመዘን ጉቦ የሚከፍለውን ማስተዋወቅ ይሆናል፣ ንጹሕ የጉምሩክ መዝገብም የሕግ ተገዢነት ማስረጃ አይደለም። ዕቀባዎች መንግሥት ያደረገው ነው፤ ለብቻቸው ይታያሉ፣ ከላይ ካሉት አሃዞችም ፈጽሞ አይቀነሱም።",
+  "tower.imports.recordEnded": "ነጋዴው ከማስተላለፉ በፊት ያቋረጣቸው ምደባዎች፦ {n} (የነጋዴው ምርጫ እንጂ ውድቀት አይደለም)",
   "tower.imports.recordKindName.import": "ገቢ ንግዶች",
   "tower.imports.recordKindName.export": "ወጪ ንግዶች",
   "tower.imports.recordKindName.road": "በድንበር ላይ የመንገድ ጭነቶች",

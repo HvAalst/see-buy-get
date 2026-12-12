@@ -436,6 +436,8 @@ export const words: Record<string, string> = {
   "tower.imports.recordHolds": "Vizuizi vya forodha vilivyorekodiwa kwenye faili zako: {holds} ({disputed} vimepingwa na mfanyabiashara). Havihesabiwi dhidi yako popote hapo juu.",
   "tower.imports.recordDeclareHours": "Karatasi zikishakamilika, kwa kawaida unatoa tamko ndani ya {h, plural, one {saa #} other {saa #}}.",
   "tower.imports.recordKind": "{kind}: umeteuliwa {appointed}, zimeshughulikiwa {cleared}",
+  "tower.imports.recordMeasured": "Kilichopimwa, kwa uagizaji, usafirishaji, mizigo ya barabarani mpakani na vifurushi: jinsi wakala huyu alivyosema haraka karatasi ambazo mzigo ungehitaji, kama orodha hiyo iliongezeka baadaye, muda ambao karatasi zilizoletwa zilisubiri jibu, na muda uliochukuliwa kuwasilisha tamko baada ya karatasi kukamilika. Mizigo ya barabarani na vifurushi huhesabiwa, kamwe haipimwi kwa muda. Kisichopimwa: usahihi wa matamko, ushuru, au chochote kilichotokea kaunta — kumpima wakala kwa muda wa mpakani kungetangaza anayetoa rushwa, na rekodi safi ya forodha si ushahidi wa kufuata sheria. Mizigo iliyozuiliwa ni kitendo cha serikali: inaonyeshwa kando na haitolewi kamwe kwenye takwimu zilizo juu.",
+  "tower.imports.recordEnded": "Uteuzi uliositishwa na mfanyabiashara kabla ya kupitisha: {n} (uamuzi wa mfanyabiashara, si kushindwa)",
   "tower.imports.recordKindName.import": "Uagizaji",
   "tower.imports.recordKindName.export": "Mauzo ya nje",
   "tower.imports.recordKindName.road": "Mizigo ya barabarani mpakani",

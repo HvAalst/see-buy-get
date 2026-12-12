@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n';
 import { needsKeeping, noteMark } from '../../shared/keptPapers';
+import { neverKept } from '../../shared/readcache';
 import { releaseWords } from './screens/LoadsScreen';
 
 /*
@@ -30,5 +31,10 @@ describe('a load released by customs, on the driver’s card', () => {
     expect(needsKeeping(kept, noteMark({ status: 'in_transit' }))).toBe(false);
     expect(needsKeeping(kept, released)).toBe(true);
     expect(needsKeeping({ ...kept, status: released }, released)).toBe(false);
+  });
+
+  it('keeps the list of loads on the phone with the release on it, so a cold start with no signal at the border still shows it', () => {
+    // The read cache keeps every read of the driver's loads; one taken out of it would show an empty list at the border.
+    expect(neverKept('/v1/sbg/fleet/drivers/did%3Asbg%3Adriver-1/claims')).toBe(false);
   });
 });

@@ -132,6 +132,8 @@ describe('a clearing agent on a road load across a border, over the wire', () =>
 
     // Ended: the agent reads the load no more, and is told.
     await http().post(at('/agent/end')).set(bearer(sender.token)).send({ side: 'export', reason: 'Changed forwarder' }).expect(201);
+    // …and the load stays on its record, as an appointment the sender ended: not in flight, not a failure.
+    expect((await http().get(`/v1/sbg/entities/${exportAgent.entityId}/clearance-record`).set(bearer(exportAgent.token)).expect(200)).body.record).toMatchObject({ appointed: 1, ended: 1, inFlight: 0, cleared: 0 });
     expect((await http().get(at('/clearing')).set(bearer(exportAgent.token))).status).toBe(404);
     expect((await desk(exportAgent)).body.rows.some((r: { id: string }) => r.id === id)).toBe(false);
     expect((await http().post(at('/agent/end')).set(bearer(sender.token)).send({ side: 'export' })).status).toBe(400);

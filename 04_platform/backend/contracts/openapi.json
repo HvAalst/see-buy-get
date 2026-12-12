@@ -74603,6 +74603,25 @@
           "endedAt"
         ]
       },
+      "ImportFormerAgent": {
+        "type": "object",
+        "properties": {
+          "agentEntityId": {
+            "type": "string"
+          },
+          "appointedAt": {
+            "type": "string"
+          },
+          "endedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "agentEntityId",
+          "appointedAt",
+          "endedAt"
+        ]
+      },
       "ImportConsignment": {
         "type": "object",
         "properties": {
@@ -74776,6 +74795,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ImportFormerFee"
+            }
+          },
+          "formerAgents": {
+            "description": "2026-12-12 — the appointments ended on this container, for the record of each agent; never shown on the file itself.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportFormerAgent"
             }
           },
           "roadFreightId": {
@@ -76839,6 +76865,10 @@
           "inFlight": {
             "type": "number"
           },
+          "ended": {
+            "type": "number",
+            "description": "2026-12-12 — appointments the trader ended before the file cleared: counted, never timed, never a failure."
+          },
           "listedLate": {
             "type": "number",
             "description": "Containers where the list GREW after the importer had begun supplying — the two-week story, counted."
@@ -76900,6 +76930,7 @@
           "quoted",
           "cleared",
           "inFlight",
+          "ended",
           "listedLate",
           "latePapers",
           "thin",

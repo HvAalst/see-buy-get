@@ -209,10 +209,34 @@ export class FreightClearingService {
     return out;
   }
 
-  /** Every company appointed on a side of a road load now: an agent by its work (agent-files.service.ts). */
+  /**
+   * 2026-12-12 — the appointments on a side of a road load the shipper ENDED for this company, for its record: each with the
+   * border, and whether its own act cleared that side before the end (the release it recorded on the side the load enters;
+   * on the side it leaves, its own declaration and the load gone).
+   */
+  endedAppointmentsOf(entityId: string): Array<{ side: ClearingSide; appointedAt: string; border: string; cleared: boolean }> {
+    const out: Array<{ side: ClearingSide; appointedAt: string; border: string; cleared: boolean }> = [];
+    for (const r of this.records.values()) {
+      const mine = (r.former ?? []).filter((a) => a.entityId === entityId);
+      const f = mine.length ? this.dispatch?.findFreight(r.freightId) : undefined;
+      const crossing = f ? crossingCountries(f) : undefined;
+      if (!f || !crossing) continue;
+      const border = this.manifests?.pairOf(f) ? 'Moyale' : `${crossing.from}–${crossing.to}`;
+      for (const a of mine) {
+        const cleared = a.side === 'import' ? r.release?.entityId === entityId : Boolean(standing(a.steps, 'declared') && f.pickedUpAt);
+        out.push({ side: a.side, appointedAt: a.appointedAt, border, cleared });
+      }
+    }
+    return out;
+  }
+
+  /** Every company appointed on a side of a road load, now or before: an agent by its work (agent-files.service.ts). */
   agentIds(): string[] {
     const ids = new Set<string>();
-    for (const r of this.records.values()) for (const s of CLEARING_SIDES) if (r.agents[s]) ids.add(r.agents[s]!.entityId);
+    for (const r of this.records.values()) {
+      for (const s of CLEARING_SIDES) if (r.agents[s]) ids.add(r.agents[s]!.entityId);
+      for (const a of r.former ?? []) ids.add(a.entityId);
+    }
     return [...ids];
   }
 

@@ -492,6 +492,8 @@ export const enTowerBusiness = {
   'tower.imports.recordHolds': 'Customs holds recorded on your files: {holds} ({disputed} disputed by the trader). Not counted against you anywhere above.',
   'tower.imports.recordDeclareHours': 'Once the papers are complete, you usually declare within {h, plural, one {# hour} other {# hours}}.',
   'tower.imports.recordKind': '{kind}: appointed {appointed}, cleared {cleared}',
+  'tower.imports.recordMeasured': 'Measured, over imports, exports, road loads at a border and parcels: how quickly this agent said what papers a consignment would need, whether that list grew afterwards, how long supplied papers waited on them, and how long it took to declare once the papers were complete. Road loads and parcels are counted, never timed. Not measured: filing accuracy, duty, or anything that happened at the counter — scoring an agent on time at a border would advertise whoever pays bribes, and a clean customs record is not evidence of compliance. Holds are what the state did, shown apart and never subtracted from the figures above.',
+  'tower.imports.recordEnded': 'Appointments the trader ended before clearing: {n} (the trader’s choice, not a failure)',
   'tower.imports.recordKindName.import': 'Imports',
   'tower.imports.recordKindName.export': 'Exports',
   'tower.imports.recordKindName.road': 'Road loads at a border',

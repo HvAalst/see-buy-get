@@ -6,6 +6,8 @@ import { Listing } from '../../../shared/ui/Listing';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import type { BusinessClient } from '../api';
 import { deskGroups, type DeskRow, type DeskView } from '../clearing';
+import { ClearanceRecordPanel } from '../../tower/screens/ClearanceRecordPanel';
+import type { ClearanceRecordView } from '../../tower/imports';
 
 /**
  * 2026-12-11 — THE CLEARING DESK (the clearing-agent plan, part 1; the owner, D3: "one desk; the three sections stay as views of
@@ -13,9 +15,10 @@ import { deskGroups, type DeskRow, type DeskView } from '../clearing';
  * country it was named for — grouped by whose move it is, the agent's own first and the longest-waiting at the top. One tap opens
  * the file where the act is done (the owner's rule: fewer taps). Nothing here is a score: "since" says how long it has waited.
  */
-export function DeskScreen({ client, onOpen }: { client: BusinessClient | null; onOpen: (row: DeskRow) => void }) {
+export function DeskScreen({ client, onOpen, recordOf }: { client: BusinessClient | null; onOpen: (row: DeskRow) => void; recordOf?: string }) {
   const [view, setView] = useState<DeskView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [mine, setMine] = useState<{ record: ClearanceRecordView; measured?: string } | null>(null);
   const load = useCallback(async () => {
     if (!client) return;
     const r = await client.clearing.desk();
@@ -24,7 +27,17 @@ export function DeskScreen({ client, onOpen }: { client: BusinessClient | null; 
     setView(r.data ?? null);
   }, [client]);
   useEffect(() => void load(), [load]);
-  return <DeskPanel view={view} error={error} onOpen={onOpen} />;
+  // 2026-12-12 — a company with no Imports section (appointed only on road loads) reads its own record here, below its desk.
+  useEffect(() => {
+    if (!client || !recordOf) return;
+    void client.api.clearanceRecord(recordOf).then((r) => setMine(r.error ? null : (r.data as unknown as { record: ClearanceRecordView; measured?: string })));
+  }, [client, recordOf]);
+  return (
+    <>
+      <DeskPanel view={view} error={error} onOpen={onOpen} />
+      {mine ? <ClearanceRecordPanel mine={mine} /> : null}
+    </>
+  );
 }
 
 const GROUP: Record<DeskRow['waiting'], MessageKey> = {

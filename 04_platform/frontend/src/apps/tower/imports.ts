@@ -381,6 +381,8 @@ export interface ClearanceRecordView {
   appointed: number;
   /** The files that keep a list of papers (imports and exports): what `listed` is out of. */
   listable?: number;
+  /** 2026-12-12 — appointments the trader ended before clearing: counted, never a failure. */
+  ended?: number;
   listed: number;
   quoted: number;
   cleared: number;

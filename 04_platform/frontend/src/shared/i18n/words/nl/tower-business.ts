@@ -436,6 +436,8 @@ export const words: Record<string, string> = {
   "tower.imports.recordHolds": "Douane-aanhoudingen op je dossiers vastgelegd: {holds} ({disputed} betwist door de handelaar). Hierboven nergens tegen je meegeteld.",
   "tower.imports.recordDeclareHours": "Zodra de papieren compleet zijn, doe je meestal binnen {h, plural, one {# uur} other {# uur}} aangifte.",
   "tower.imports.recordKind": "{kind}: aangewezen {appointed}, afgehandeld {cleared}",
+  "tower.imports.recordMeasured": "Gemeten, over import, export, wegladingen aan een grens en pakketten: hoe snel deze douane-expediteur zei welke papieren een zending nodig zou hebben, of die lijst daarna groeide, hoe lang aangeleverde papieren op een antwoord wachtten, en hoe lang het duurde om aan te geven zodra de papieren compleet waren. Wegladingen en pakketten worden geteld, nooit getimed. Niet gemeten: de juistheid van aangiften, invoerrechten, of wat er aan de balie gebeurde — een expediteur beoordelen op tijd aan een grens zou reclame maken voor wie steekpenningen betaalt, en een schoon douanedossier is geen bewijs van naleving. Tegenhoudingen zijn wat de overheid deed: apart getoond en nooit afgetrokken van de cijfers hierboven.",
+  "tower.imports.recordEnded": "Aanwijzingen die de handelaar beëindigde vóór de inklaring: {n} (de keuze van de handelaar, geen mislukking)",
   "tower.imports.recordKindName.import": "Importen",
   "tower.imports.recordKindName.export": "Exporten",
   "tower.imports.recordKindName.road": "Wegladingen aan een grens",

@@ -259,6 +259,7 @@ export function App() {
           ) : section === 'desk' ? (
             <DeskScreen
               client={client}
+              recordOf={sections.includes('imports') ? undefined : business.entityId}
               onOpen={(r) => (r.kind === 'import' || r.kind === 'export' ? setAsked({ section: r.kind === 'import' ? 'imports' : 'exports', record: { id: r.id, seq: ++asks.current } }) : r.kind === 'freight' ? setClearing(r.id) : r.kind === 'mandate' ? openPanel('authorisations') : actions.go('clearing'))}
             />
           ) : section === 'clearing' ? (

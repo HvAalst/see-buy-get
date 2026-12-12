@@ -60,7 +60,7 @@ import { handOf } from './hub-floor-shown';
 import { airlineOfPrefix, airportCountry, airRegimeOf, awbDigits, awbProblem, checkAirWaybill, damageNoticeDays, formatAwb } from '../../foundation/carriage-law/air';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
-import { AgentRecord, agentRecordOf, isClearingAgent, type AgentFile } from './agent-record';
+import { AgentRecord, agentRecordOf, isClearingAgent, wasClearingAgent, type AgentFile } from './agent-record';
 import { containerType, heightUnstated, outOfGauge } from './container-type';
 import { CARGO_NATURES, DANGEROUS_GOODS_NATURES, type CargoNature } from './cargo.types';
 import { refused } from './notice-words/refuse';
@@ -353,6 +353,8 @@ export class ImportService {
       delete consignment.fee;
     }
     const former = consignment.agentEntityId;
+    // 2026-12-12 — the file stays on the record of the agent it was given to, as ended (agent-record.ts).
+    if (consignment.appointedAt) consignment.formerAgents = [...(consignment.formerAgents ?? []), { agentEntityId: former, appointedAt: consignment.appointedAt, endedAt: at }];
     Object.assign(consignment, { status: 'open' });
     delete consignment.agentEntityId;
     delete consignment.appointedAt;
@@ -1590,7 +1592,7 @@ export class ImportService {
    * gives it a record at all. Kept apart from `isAgent`, which opens the Imports section only for a company with an import.
    */
   hasRecord(entityId: string): boolean {
-    return this.isAgent(entityId) || Boolean(this.agentFiles?.agentIds().includes(entityId));
+    return wasClearingAgent([...this.imports.values()], entityId) || Boolean(this.agentFiles?.agentIds().includes(entityId));
   }
 
   /** 2026-12-12 (part 8) — where an agent's other files are read from: AgentFilesService hands itself in once. */
