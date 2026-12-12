@@ -127,7 +127,8 @@ export class BusinessView {
    * 2026-12-11 — where it has been appointed as clearing agent, whatever it said it does: its app then shows Imports or Exports,
    * so an agent appointed without the activity can read the papers and act (the clearing-agent plan, part 0).
    */
-  @ApiPropertyOptional({ enum: ['imports', 'exports'], isArray: true }) appointedOn?: Array<'imports' | 'exports'>;
+  // 2026-12-12 — 'freight': a road load across a border (part 7); it opens the Clearing desk alone, the sender's load staying the sender's.
+  @ApiPropertyOptional({ enum: ['imports', 'exports', 'freight'], isArray: true }) appointedOn?: Array<'imports' | 'exports' | 'freight'>;
   @ApiProperty() registrationNo: string;
   @ApiPropertyOptional() taxNo?: string;
   /** The sender's address on its consignment notes. */

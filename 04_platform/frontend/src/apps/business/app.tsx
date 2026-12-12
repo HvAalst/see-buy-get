@@ -32,6 +32,7 @@ import { ContractsScreen } from './screens/ContractsScreen';
 import { InboundScreen } from './screens/InboundScreen';
 import { ClearingScreen } from './screens/ClearingScreen';
 import { DeskScreen } from './screens/DeskScreen';
+import { FreightClearingDetail } from './screens/FreightClearing';
 import { ExportsScreen } from './screens/ExportsScreen';
 import { ParcelsScreen } from './screens/ParcelsScreen';
 import '../../shared/screens.css';
@@ -108,12 +109,15 @@ export function App() {
   const [loadSaid, setLoadSaid] = useState<string | null>(null);
   const asks = useRef(0);
   const openPanel = (id: DetailsPanel['id']) => setPanel({ id, seq: ++asks.current });
+  // 2026-12-12 — a road load this business clears at a border (part 7): over whatever is open, from the desk or a notice.
+  const [clearing, setClearing] = useState<string | null>(null);
   useEffect(() => {
     const offs = [
       onLaunch('load', (l) => setAsked({ section: 'loads', load: { ...l, seq: ++asks.current } })),
       onLaunch('run', (r) => setAsked({ section: 'runs', run: { ...r, seq: ++asks.current } })),
       onLaunch('export', (id) => setAsked({ section: 'exports', record: { id, seq: ++asks.current } })),
       onLaunch('import', (id) => setAsked({ section: 'imports', record: { id, seq: ++asks.current } })),
+      onLaunch('clear', (id) => setClearing(id)),
       // 2026-11-02 — the bell's welcome: the guide to getting the most out of the app, kept in the menu, on one tap.
       onLaunch('guide', () => setGuide(true)),
     ];
@@ -255,7 +259,7 @@ export function App() {
           ) : section === 'desk' ? (
             <DeskScreen
               client={client}
-              onOpen={(r) => (r.kind === 'import' || r.kind === 'export' ? setAsked({ section: r.kind === 'import' ? 'imports' : 'exports', record: { id: r.id, seq: ++asks.current } }) : (r.kind === 'mandate' ? openPanel('authorisations') : actions.go('clearing')))}
+              onOpen={(r) => (r.kind === 'import' || r.kind === 'export' ? setAsked({ section: r.kind === 'import' ? 'imports' : 'exports', record: { id: r.id, seq: ++asks.current } }) : r.kind === 'freight' ? setClearing(r.id) : r.kind === 'mandate' ? openPanel('authorisations') : actions.go('clearing'))}
             />
           ) : section === 'clearing' ? (
             <ClearingScreen business={business} client={client} />
@@ -271,6 +275,7 @@ export function App() {
             <HomeScreen business={business} actions={actions} client={client} />
           )}
         </main>
+        {clearing && open ? <FreightClearingDetail freightId={clearing} client={client} act={mayAct(business.you.role)} onClose={() => setClearing(null)} /> : null}
       </div>
 
       {wide ? null : (

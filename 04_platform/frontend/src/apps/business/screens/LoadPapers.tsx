@@ -8,7 +8,7 @@ import { CountrySelect, useCountryAtlas } from '../../tower/screens/CountrySelec
 import { CurrencySelect } from '../../tower/screens/CurrencySelect';
 import { ConsolePick } from '../../tower/ConsolePick';
 import { businessConfig, type BusinessClient, type BusinessView, type PostedLoad } from '../api';
-import { EMPTY_LINE, EXPORT_REASONS, invoiceBody, invoiceForm, invoiceGaps, invoiceTotals, labelsLine, money, type BorderManifestStatus, type CommercialInvoiceView, type InvoiceForm, type InvoiceGap, type InvoiceLineForm, type PackageLabels } from '../papers';
+import { EMPTY_LINE, EXPORT_REASONS, manifestKeysOf, manifestRefsBody, invoiceBody, invoiceForm, invoiceGaps, invoiceTotals, labelsLine, money, type BorderManifestStatus, type CommercialInvoiceView, type InvoiceForm, type InvoiceGap, type InvoiceLineForm, type PackageLabels } from '../papers';
 import { manifestGapWords } from '../../../shared/manifestGaps';
 
 const atlasApi = { countryCatalogue: () => publicRequest(businessConfig(), '/v1/sbg/country-catalogue') };
@@ -140,7 +140,7 @@ export function LoadPapers({ row, client, business, act }: { row: PostedLoad; cl
       </div>
 
       {/* 2026-11-10 — between Kenya and Ethiopia: the border manifest at Moyale, and the customs numbers it carries. */}
-      <ManifestPanel client={client} row={row} act={act} print={print} />
+      <ManifestPanel client={client} freightId={row.freightId} act={act} print={print} />
 
       {writing && invoice ? (
         <InvoiceEditor
@@ -169,9 +169,10 @@ export function LoadPapers({ row, client, business, act }: { row: PostedLoad; cl
 
 /**
  * 2026-11-10 — THE BORDER MANIFEST AT MOYALE (Kenya–Ethiopia only): what it still lacks and whose that is, the customs numbers
- * the business or its clearing agent was given, and the page itself. Nothing is drawn for a load elsewhere.
+ * the business or its clearing agent was given, and the page itself. Nothing is drawn for a load elsewhere. 2026-12-12 — a clearing
+ * agent on the load opens it too (part 7), and fills in its own side's numbers and no other.
  */
-function ManifestPanel({ client, row, act, print }: { client: BusinessClient | null; row: PostedLoad; act: boolean; print: (title: string, page: () => Promise<{ data?: string | null; error?: unknown }>) => void }) {
+export function ManifestPanel({ client, freightId, act, print }: { client: BusinessClient | null; freightId: string; act: boolean; print: (title: string, page: () => Promise<{ data?: string | null; error?: unknown }>) => void }) {
   const t = useT();
   const [m, setM] = useState<BorderManifestStatus | null>(null);
   const [form, setForm] = useState<{ exportEntry: string; importDeclaration: string; etimsInvoice: string } | null>(null);
@@ -180,9 +181,9 @@ function ManifestPanel({ client, row, act, print }: { client: BusinessClient | n
   const [busy, setBusy] = useState(false);
   const read = useCallback(async () => {
     if (!client) return;
-    const r = await client.borderManifest(row.freightId);
+    const r = await client.borderManifest(freightId);
     setM(r.error ? null : (r.data ?? null));
-  }, [client, row.freightId]);
+  }, [client, freightId]);
   useEffect(() => {
     setForm(null);
     setSaid('');
@@ -190,13 +191,14 @@ function ManifestPanel({ client, row, act, print }: { client: BusinessClient | n
   }, [read]);
   if (!m?.required) return null;
   const fromKenya = m.pair === 'KE>ET';
+  const keys = manifestKeysOf(m);
   const f = form ?? { exportEntry: m.references?.exportEntry?.number ?? '', importDeclaration: m.references?.importDeclaration?.number ?? '', etimsInvoice: m.references?.etimsInvoice?.number ?? '' };
   const patch = (p: Partial<typeof f>) => setForm({ ...f, ...p });
   const save = async () => {
     if (!client) return;
     setBusy(true);
     setError(null);
-    const r = await client.setManifestReferences(row.freightId, { exportEntry: f.exportEntry.trim(), importDeclaration: f.importDeclaration.trim(), ...(fromKenya ? { etimsInvoice: f.etimsInvoice.trim() } : {}) });
+    const r = await client.setManifestReferences(freightId, manifestRefsBody(f, keys));
     setBusy(false);
     if (r.error) return setError(refusalSentence(r.error));
     setForm(null);
@@ -221,35 +223,39 @@ function ManifestPanel({ client, row, act, print }: { client: BusinessClient | n
         </span>
         <span class="crow__tail">
           {!m.withheld ? (
-            <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={!client} onClick={() => print(t('business.manifest.title'), () => client!.borderManifestPage(row.freightId))}>
+            <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={!client} onClick={() => print(t('business.manifest.title'), () => client!.borderManifestPage(freightId))}>
               {t('business.manifest.open')}
             </button>
           ) : null}
         </span>
       </div>
-      {act && m.mayWrite ? (
+      {act && keys.length ? (
         <div class="crow">
           <span class="crow__body">
             <div class="grid2">
+              {keys.includes('exportEntry') ? (
               <div class="field">
-                <label class="field__label" for={`man-exp-${row.freightId}`}>
+                <label class="field__label" for={`man-exp-${freightId}`}>
                   <Abbreviated text={t(fromKenya ? 'business.manifest.exportFromKE' : 'business.manifest.exportFromET')} />
                 </label>
-                <input id={`man-exp-${row.freightId}`} class="input input--mono" maxLength={40} value={f.exportEntry} onInput={(e) => patch({ exportEntry: e.currentTarget.value })} spellcheck={false} />
+                <input id={`man-exp-${freightId}`} class="input input--mono" maxLength={40} value={f.exportEntry} onInput={(e) => patch({ exportEntry: e.currentTarget.value })} spellcheck={false} />
               </div>
+              ) : null}
+              {keys.includes('importDeclaration') ? (
               <div class="field">
-                <label class="field__label" for={`man-imp-${row.freightId}`}>
+                <label class="field__label" for={`man-imp-${freightId}`}>
                   <Abbreviated text={t(fromKenya ? 'business.manifest.importIntoET' : 'business.manifest.importIntoKE')} />
                 </label>
-                <input id={`man-imp-${row.freightId}`} class="input input--mono" maxLength={40} value={f.importDeclaration} onInput={(e) => patch({ importDeclaration: e.currentTarget.value })} spellcheck={false} />
+                <input id={`man-imp-${freightId}`} class="input input--mono" maxLength={40} value={f.importDeclaration} onInput={(e) => patch({ importDeclaration: e.currentTarget.value })} spellcheck={false} />
               </div>
+              ) : null}
             </div>
-            {fromKenya ? (
+            {keys.includes('etimsInvoice') ? (
               <div class="field" style="margin-top:8px">
-                <label class="field__label" for={`man-etims-${row.freightId}`}>
+                <label class="field__label" for={`man-etims-${freightId}`}>
                   <Abbreviated text={t('business.manifest.etims')} />
                 </label>
-                <input id={`man-etims-${row.freightId}`} class="input input--mono" maxLength={40} value={f.etimsInvoice} onInput={(e) => patch({ etimsInvoice: e.currentTarget.value })} spellcheck={false} />
+                <input id={`man-etims-${freightId}`} class="input input--mono" maxLength={40} value={f.etimsInvoice} onInput={(e) => patch({ etimsInvoice: e.currentTarget.value })} spellcheck={false} />
               </div>
             ) : null}
             <span class="crow__sub">{t('business.manifest.refsHint')}</span>

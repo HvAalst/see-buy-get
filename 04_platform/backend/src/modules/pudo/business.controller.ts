@@ -3,6 +3,7 @@ import { BusinessHookService } from './business-hooks.service';
 import { BorderRouteService } from './border-route.service';
 import { ImportService } from './import.service';
 import { ExportService } from './export.service';
+import { FreightClearingService } from './freight-clearing.service';
 import { BusinessClientService } from './business-client.service';
 import { BusinessClient } from './business-client.types';
 import { ShipperCodesService, clientCoder } from './shipper-codes.service';
@@ -44,6 +45,8 @@ export class BusinessController {
     // 2026-12-11 — where it is appointed as clearing agent: its app shows Imports or Exports whatever it said it does.
     @Optional() private readonly imports?: ImportService,
     @Optional() private readonly exports?: ExportService,
+    // 2026-12-12 — a road load across a border it is appointed on (the clearing-agent plan, part 7).
+    @Optional() private readonly freightClearing?: FreightClearingService,
   ) {}
 
   /**
@@ -54,7 +57,11 @@ export class BusinessController {
     const id = acting.entity.entityId;
     const view = this.businesses.view(id, acting.member.personDid!);
     const clears = this.borders?.clearsFor(id).map((c) => c.country) ?? [];
-    const appointedOn = [...(this.imports?.isAgent(id) ? (['imports'] as const) : []), ...(this.exports?.isAgent(id) ? (['exports'] as const) : [])];
+    const appointedOn = [
+      ...(this.imports?.isAgent(id) ? (['imports'] as const) : []),
+      ...(this.exports?.isAgent(id) ? (['exports'] as const) : []),
+      ...(this.freightClearing?.isAgent(id) ? (['freight'] as const) : []),
+    ];
     return { ...view, ...(clears.length ? { clearsIn: clears } : {}), ...(appointedOn.length ? { appointedOn } : {}) };
   }
 

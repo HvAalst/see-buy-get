@@ -48,6 +48,8 @@ export interface LaunchIntent {
   /** 2026-11-02 — an export (`?export=<id>`) or an import (`?import=<id>`), opened under the Business app's Exports or Imports. */
   export?: string;
   import?: string;
+  /** 2026-12-12 — a road load an agent clears at a border (`?clear=<freightId>`), opened from its Clearing desk in the Business app (part 7). */
+  clear?: string;
   /** 2026-11-12 — a driver's saved trip (`?trip=<id>`): its bell opens its loads on the way (the Driver app's). */
   trip?: string;
   /**
@@ -124,7 +126,7 @@ export function intentOf(href: string): LaunchIntent | null {
   const named = p.get('share_files')?.trim();
   const files = named && /^[a-z0-9]{1,40}$/i.test(named) ? named : /\/share-target\/?$/.test(u.pathname) ? SHARE_LOST : undefined;
   // What a notice points at: a record's own id, and nothing a hand-made address could slip past it.
-  const id = (k: 'chat' | 'parcel' | 'offer' | 'load' | 'run' | 'booking' | 'export' | 'import' | 'trip' | 'hub' | 'vehicle') => {
+  const id = (k: 'chat' | 'parcel' | 'offer' | 'load' | 'run' | 'booking' | 'export' | 'import' | 'clear' | 'trip' | 'hub' | 'vehicle') => {
     const v = p.get(k)?.trim();
     return v && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/.test(v) ? v : undefined;
   };
@@ -140,12 +142,13 @@ export function intentOf(href: string): LaunchIntent | null {
   const run: RunAsked | undefined = runId ? { run: runId, ...(booking ? { booking } : {}) } : undefined;
   const exported = id('export');
   const imported = id('import');
+  const clear = id('clear');
   const guide = p.get('guide') === '1' ? '1' : undefined;
   const trip = id('trip');
   const settings = SETTINGS_PAGES.find((v) => v === p.get('settings'));
   const hub = id('hub');
   const vehicle = id('vehicle');
-  if (!go && !shared && !files && !chat && !parcel && !offer && !load && !run && !exported && !imported && !guide && !trip && !settings && !hub && !vehicle) return null;
+  if (!go && !shared && !files && !chat && !parcel && !offer && !load && !run && !exported && !imported && !clear && !guide && !trip && !settings && !hub && !vehicle) return null;
   return {
     ...(go ? { go } : {}),
     ...(shared ? { share: shared } : {}),
@@ -157,6 +160,7 @@ export function intentOf(href: string): LaunchIntent | null {
     ...(run ? { run } : {}),
     ...(exported ? { export: exported } : {}),
     ...(imported ? { import: imported } : {}),
+    ...(clear ? { clear } : {}),
     ...(guide ? { guide } : {}),
     ...(trip ? { trip } : {}),
     ...(settings ? { settings } : {}),
@@ -171,7 +175,7 @@ export function withoutIntent(href: string): string {
   // `about` is a load's part only beside a load: the front page's contact form reads an `about` of its own.
   if (u.searchParams.has('load')) u.searchParams.delete('about');
   if (u.searchParams.has('run')) u.searchParams.delete('booking');
-  for (const k of ['go', 'share', 'title', 'text', 'url', 'share_title', 'share_text', 'share_url', 'share_files', 'chat', 'parcel', 'offer', 'load', 'run', 'export', 'import', 'guide', 'trip', 'settings', 'hub', 'vehicle']) u.searchParams.delete(k);
+  for (const k of ['go', 'share', 'title', 'text', 'url', 'share_title', 'share_text', 'share_url', 'share_files', 'chat', 'parcel', 'offer', 'load', 'run', 'export', 'import', 'clear', 'guide', 'trip', 'settings', 'hub', 'vehicle']) u.searchParams.delete(k);
   const q = u.searchParams.toString();
   return `${u.pathname}${q ? `?${q}` : ''}${u.hash}`;
 }
@@ -188,6 +192,7 @@ export interface LaunchKinds {
   run: RunAsked;
   export: string;
   import: string;
+  clear: string;
   guide: string;
   trip: string;
   settings: SettingsPage;
@@ -201,8 +206,8 @@ type Listener<K extends Kind> = (value: LaunchKinds[K]) => void;
  * Each kind waits for its own listener (the share helper's catch, 2026-11-02): a share made to a closed app arrives
  * before anybody listens, and must reach the share sheet when it mounts — not whichever listener came first.
  */
-const listeners: { [K in Kind]: Set<Listener<K>> } = { go: new Set(), share: new Set(), files: new Set(), chat: new Set(), parcel: new Set(), offer: new Set(), load: new Set(), run: new Set(), export: new Set(), import: new Set(), guide: new Set(), trip: new Set(), settings: new Set(), hub: new Set(), vehicle: new Set() };
-const pending: { [K in Kind]: Array<LaunchKinds[K]> } = { go: [], share: [], files: [], chat: [], parcel: [], offer: [], load: [], run: [], export: [], import: [], guide: [], trip: [], settings: [], hub: [], vehicle: [] };
+const listeners: { [K in Kind]: Set<Listener<K>> } = { go: new Set(), share: new Set(), files: new Set(), chat: new Set(), parcel: new Set(), offer: new Set(), load: new Set(), run: new Set(), export: new Set(), import: new Set(), clear: new Set(), guide: new Set(), trip: new Set(), settings: new Set(), hub: new Set(), vehicle: new Set() };
+const pending: { [K in Kind]: Array<LaunchKinds[K]> } = { go: [], share: [], files: [], chat: [], parcel: [], offer: [], load: [], run: [], export: [], import: [], clear: [], guide: [], trip: [], settings: [], hub: [], vehicle: [] };
 let started = false;
 
 function deliverKind<K extends Kind>(kind: K, value: LaunchKinds[K] | undefined): void {
@@ -225,6 +230,7 @@ function deliver(intent: LaunchIntent | null): void {
   deliverKind('run', intent.run);
   deliverKind('export', intent.export);
   deliverKind('import', intent.import);
+  deliverKind('clear', intent.clear);
   deliverKind('guide', intent.guide);
   deliverKind('trip', intent.trip);
   deliverKind('settings', intent.settings);
@@ -277,7 +283,7 @@ export function onLaunch<K extends Kind>(kind: K, listener: Listener<K>): () => 
  */
 // 2026-12-09 — a hub before its screen: `?go=network&hub=<id>` opens the hub's card, which opens the screen it is on.
 // 2026-12-09 — and a vehicle before its screen: `?go=vehicles&vehicle=<id>` opens its upkeep sheet in the Fleet app (w4-console 1).
-const LINK_KINDS = ['chat', 'parcel', 'offer', 'load', 'run', 'export', 'import', 'guide', 'trip', 'settings', 'hub', 'vehicle', 'go'] as const;
+const LINK_KINDS = ['chat', 'parcel', 'offer', 'load', 'run', 'export', 'import', 'clear', 'guide', 'trip', 'settings', 'hub', 'vehicle', 'go'] as const;
 export type LinkKind = (typeof LINK_KINDS)[number];
 
 /**

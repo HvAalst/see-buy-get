@@ -22,6 +22,7 @@ import type { LoadPassageView } from './load-passage.types';
 import { DriverService } from './driver.service';
 import { ImportService } from './import.service';
 import { ExportService } from './export.service';
+import { FreightClearingService } from './freight-clearing.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { freightBand } from './heavy-cargo';
 import { incotermEntry } from '../../foundation/incoterms/catalogue';
@@ -83,6 +84,8 @@ export class ConsignmentNoteService implements OnModuleInit {
     @Optional() private readonly telemetry?: TelemetryService,
     // 2026-12-11 — the leg to the port prints its export's latest customs step (the clearing-agent plan, part 4).
     @Optional() private readonly exportsFor?: ExportService,
+    // 2026-12-12 — the clearing agents the shipper appointed on a load across a border read it as parties (part 7).
+    @Optional() private readonly clearing?: FreightClearingService,
   ) {}
 
   onModuleInit(): void {
@@ -130,7 +133,14 @@ export class ConsignmentNoteService implements OnModuleInit {
     if (fleet && fleet === did) return true;
     // The fleet the sender contracted with answers for the order, whoever carried it: it reads the note.
     if (f.contract?.fleetDid && f.contract.fleetDid === did) return true;
+    // 2026-12-12 — a clearing agent the shipper appointed on it, for either side of the border (part 7).
+    if (this.isAgent(f, did)) return true;
     return false;
+  }
+
+  /** 2026-12-12 — a clearing agent on the load now: it reads the load and its invoice, and gives its side's customs numbers. */
+  isAgent(f: Freight, did: string): boolean {
+    return Boolean(this.clearing?.isAgentDid(f.freightId, did));
   }
 
   /**
@@ -204,6 +214,9 @@ export class ConsignmentNoteService implements OnModuleInit {
     // 2026-12-11 — the clearing-agent plan, part 4: a leg from an import prints the furthest customs step its agent recorded.
     const customsStep = f.externalOrderId ? (this.imports.customsLineOnNote(f.externalOrderId) ?? this.exportsFor?.customsLineOnNote(f.externalOrderId)) : undefined;
     if (customsStep) instructions.push(customsStep);
+    // 2026-12-12 — a road load across a border: its release by customs, once its agent recorded it (part 7).
+    const released = this.clearing?.noteLine(f.freightId);
+    if (released) instructions.push(released);
     // 2026-11-23 — Romania's UIT and Bulgaria's UTN, where the goods are taken over or delivered there, or why none is needed.
     instructions.push(...fiscalNoteLines(f.fiscalCodes, when, f.fiscalIndemnity, f.fiscalWordAwaited));
     // 2026-11-30 — and where SeeBuyGet had that country's rule set aside when the load was accepted, said so.

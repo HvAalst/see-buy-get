@@ -177,6 +177,8 @@ export class ShippingPapersController {
   private readsInvoice(f: Freight, actor: IntrospectionResult | undefined): boolean {
     if (actor?.role === 'operator') return true;
     if (actor?.did && this.notes.isShipper(f, actor.did)) return true;
+    // 2026-12-12 — its clearing agents declare the goods from it (part 7).
+    if (actor?.did && this.notes.isAgent(f, actor.did)) return true;
     return carrierReadsInvoice(f, actor?.did);
   }
 

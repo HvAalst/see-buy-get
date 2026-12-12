@@ -139,14 +139,14 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'electronic-note', apps: ['business', 'agent', 'driver', 'fleet', 'vendor'], group: 'freight', site: true, steps: 6, notes: ['why', 'note'] },
   { id: 'business-bell', apps: ['business'], group: 'daily', steps: 4, notes: ['note', 'rare', 'note'] },
   // 2026-12-11 — the clearing agent's desk (the clearing-agent plan, part 1): one list, what waits on it first; the bells on every hand-off.
-  { id: 'business-clearing-desk', apps: ['business', 'console'], group: 'daily', steps: 8, notes: ['why', 'note'] },
+  { id: 'business-clearing-desk', apps: ['business', 'console'], group: 'daily', steps: 9, notes: ['why', 'note'] },
   { id: 'business-clearing-authorisation', apps: ['business', 'console'], group: 'daily', steps: 4, notes: ['why', 'note'] },
   { id: 'business-clearing-licence', apps: ['business', 'console'], group: 'daily', steps: 4, notes: ['why', 'careful'] },
   // 2026-11-02 — the bell in every phone app: a notice about something opens it in one tap.
   { id: 'notices-bell', apps: ['agent', 'mdp', 'fleet', 'driver', 'vendor', 'send'], group: 'daily', steps: 6, notes: ['careful', 'note', 'note'] },
   // A business's parcels (the user, 2026-10-29: "Billed to the business"; "A prepaid balance").
   { id: 'business-parcels', apps: ['business'], group: 'daily', steps: 4, notes: ['why', 'note', 'note', 'note', 'note', 'note'] },
-  { id: 'business-loads', apps: ['business'], group: 'freight', steps: 7, notes: ['why', 'note', 'note', 'note', 'note', 'note', 'note', 'note', 'note', 'note', 'note', 'note', 'note', 'note'] },
+  { id: 'business-loads', apps: ['business'], group: 'freight', steps: 8, notes: ['why', 'note', 'note', 'note', 'note', 'note', 'note', 'note', 'note', 'note', 'note', 'note', 'note', 'note'] },
   // Coming in (inbound, reading A): what suppliers send to the business's own places, never its price.
   { id: 'business-coming-in', apps: ['business'], group: 'freight', steps: 5, notes: ['note', 'note', 'why'] },
   // Exports to the port (the user, 2026-10-27): the road and the papers, never the sea.

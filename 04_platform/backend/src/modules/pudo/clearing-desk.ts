@@ -16,7 +16,7 @@ import type { AbroadParcelRow } from './border-parcels.controller';
  * never added up into anybody's record.
  */
 
-export const DESK_KINDS = ['import', 'export', 'parcel', 'country', 'mandate'] as const;
+export const DESK_KINDS = ['import', 'export', 'parcel', 'country', 'mandate', 'freight'] as const;
 export type DeskKind = (typeof DESK_KINDS)[number];
 
 /** Whose move it is. Customs' own doing is apart, as holds are (agent-record.ts): never counted against anybody. */
@@ -129,6 +129,33 @@ export function exportDeskRow(c: ExportConsignment, fee: Quote | undefined, expo
   if (!released && !c.ladenFreightId) return { ...base, waiting: 'them', step: 'to_port', since: latest(fee.agreedAt, entry?.suppliedAt) };
   if (!released) return { ...base, waiting: 'customs', step: 'awaiting_release', since: latest(fee.agreedAt, entry?.suppliedAt) };
   return { ...base, waiting: 'them', step: 'to_port', since: latest(fee.agreedAt, entry?.suppliedAt, released.at) };
+}
+
+/**
+ * 2026-12-12 — ONE ROAD LOAD ACROSS A BORDER, from its agent's side (part 7). The import side: its declaration first where the
+ * Moyale manifest asks it, then customs' release, which the agent records; the export side: its own numbers, then the load is on
+ * its way. Released, delivered or called off, it is done.
+ */
+export function freightDeskRow(input: {
+  freight: { freightId: string; code: string; description: string; status: string; pickupCountry?: string; destCountry?: string; pickedUpAt?: string; deliveredAt?: string; createdAt?: string };
+  sides: Array<'export' | 'import'>;
+  appointedAt: string;
+  release?: { at: string };
+  shipperName: string;
+  references: { exportEntry?: { at: string }; importDeclaration?: { at: string } };
+  manifest: boolean;
+}): DeskRow {
+  const f = input.freight;
+  const importSide = input.sides.includes('import');
+  const base = { kind: 'freight' as const, id: f.freightId, code: f.code, title: f.description, party: input.shipperName, country: (importSide ? f.destCountry : f.pickupCountry) ?? '' };
+  if (input.release) return { ...base, waiting: 'done', step: 'released', since: input.release.at };
+  if (f.status === 'delivered' || f.status === 'cancelled') return { ...base, waiting: 'done', step: 'released', since: latest(f.deliveredAt, input.appointedAt) };
+  if (importSide) {
+    if (input.manifest && !input.references.importDeclaration) return { ...base, waiting: 'you', step: 'declare', since: input.appointedAt };
+    return { ...base, waiting: 'customs', step: 'awaiting_release', since: latest(input.appointedAt, input.references.importDeclaration?.at) };
+  }
+  if (input.manifest && !input.references.exportEntry) return { ...base, waiting: 'you', step: 'give_entry', since: input.appointedAt };
+  return { ...base, waiting: 'them', step: 'on_the_way', since: latest(input.appointedAt, input.references.exportEntry?.at, f.pickedUpAt) };
 }
 
 /** One parcel into a country the agent clears in. */

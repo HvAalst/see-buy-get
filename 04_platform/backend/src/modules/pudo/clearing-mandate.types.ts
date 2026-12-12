@@ -39,7 +39,7 @@ export interface ClearingMandate {
   representation: Representation;
   scope: MandateScope;
   /** The one file a 'file' authorisation is for. */
-  file?: { kind: 'import' | 'export'; id: string; code: string };
+  file?: { kind: 'import' | 'export' | 'freight'; id: string; code: string };
   countries: string[];
   validFrom: string;
   /** The last day it is valid, YYYY-MM-DD. */

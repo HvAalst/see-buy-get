@@ -15,6 +15,9 @@ export type DeskRow = DeskView['rows'][number];
 export type MandateView = components['schemas']['MandateView'];
 export type MandateAsk = components['schemas']['MandateAsk'];
 export type Authorise = components['schemas']['AuthoriseDto'];
+/** 2026-12-12 — who clears a road load across a border, as its reader sees it (the clearing-agent plan, part 7). */
+export type FreightClearingView = components['schemas']['FreightClearingView'];
+export type FreightBorderRelease = components['schemas']['FreightBorderRelease'];
 
 /** 2026-12-11 — a clearing agent's licence, checked against the authority's list (the clearing-agent plan, part 3). */
 export type LicenceList = components['schemas']['ClearingLicenceList'];

@@ -30,6 +30,7 @@ const onRoad = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { w
 import { NoteFile, NoteLinksPanel } from './LoadNote';
 import { LoadClaimPanel } from './LoadClaim';
 import { LoadPapers } from './LoadPapers';
+import { FreightAgentsPanel } from './FreightClearing';
 import { LoadSeals } from './LoadSeals';
 import { LoadRefusal } from './LoadRefusal';
 import { LoadPaidAnswer } from './LoadPaidAnswer';
@@ -695,6 +696,8 @@ export function LoadDetail({ row, start, business, client, act, onClose, onChang
                 {/* Box 18 at taking over, and this business's answer (CMR Art. 8(2)). */}
                 <LoadReservations row={row} client={client} act={act} onChanged={onChanged} />
                 {stage !== 'cancelled' ? <LoadPapers row={row} client={client} business={business} act={act} /> : null}
+                {/* 2026-12-12 — across a customs border: a clearing agent for each side (the clearing-agent plan, part 7). */}
+                {stage !== 'cancelled' ? <FreightAgentsPanel freightId={row.freightId} client={client} business={business} act={act} /> : null}
                 {/* Round 15 — the seals on the load: written before pickup, and what became of each after. */}
                 {stage !== 'cancelled' ? <LoadSeals row={row} client={client} act={act} /> : null}
 

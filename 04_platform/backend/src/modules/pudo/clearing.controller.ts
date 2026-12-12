@@ -12,7 +12,7 @@ import { BusinessService, type ActingMember } from './business.service';
 import { ParcelService } from './parcel.service';
 import { ImportService } from './import.service';
 import { ExportService } from './export.service';
-import { DeskView, countryDeskRow, deskOf, exportDeskRow, importDeskRow, mandateDeskRow, parcelDeskRow } from './clearing-desk';
+import { DeskView, countryDeskRow, deskOf, exportDeskRow, importDeskRow, mandateDeskRow, parcelDeskRow, freightDeskRow } from './clearing-desk';
 import { ClearingMandateService } from './clearing-mandate.service';
 import { CosignMandateDto, EndMandateDto, MandateAsk, MandateCheck, MandateList, MandateView, NewMandateDto } from './clearing-mandate.types';
 import { Public } from '../../foundation/auth/public.decorator';
@@ -20,6 +20,7 @@ import { ClearingLicenceService } from './clearing-licence.service';
 import { CheckLicenceDto, ClearingLicenceList, ClearingLicenceStaffList, ClearingLicenceView, DeclareLicenceDto, SuspendLicenceDto } from './clearing-licence.types';
 import { staffOf } from './staff-of';
 import { ClearingReportService } from './clearing-report.service';
+import { FreightClearingService } from './freight-clearing.service';
 import { AnswerPaymentReportDto, NewPaymentReportDto, NotePaymentReportDto, PaymentReportList, PaymentReportStaffList, PaymentReportStaffRow, PaymentReportView } from './clearing-report.types';
 import { RoutingService } from './routing.service';
 import { refused } from './notice-words/refuse';
@@ -66,6 +67,8 @@ export class ClearingController {
     @Optional() private readonly licences?: ClearingLicenceService,
     // 2026-12-11 — a payment asked for without a receipt, reported privately (the clearing-agent plan, part 6).
     @Optional() private readonly reports?: ClearingReportService,
+    // 2026-12-12 — the road loads it clears at a border (the clearing-agent plan, part 7).
+    @Optional() private readonly freightClearing?: FreightClearingService,
   ) {}
 
   @Roles('business')
@@ -270,6 +273,7 @@ export class ClearingController {
         ...(this.mandates?.awaitingAcceptance(entityId, now) ?? []).map((m) => mandateDeskRow(m, this.mandates!.nameOf(m.traderEntityId))),
         ...(this.imports?.clearedBy(entityId) ?? []).map((f) => importDeskRow(f.consignment, f.fee, f.importerName)),
         ...(this.exports?.clearedBy(entityId) ?? []).map((f) => exportDeskRow(f.consignment, f.fee, f.exporterName)),
+        ...(this.freightClearing?.clearedBy(entityId) ?? []).map((c) => freightDeskRow(c)),
         ...this.parcels.abroadInto(accepted).map((p) => parcelDeskRow(abroadRow(p), p.border?.arrived?.at ?? p.border?.handed?.at ?? '')),
       ],
       now,

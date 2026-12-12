@@ -62,6 +62,21 @@
 > before anything is kept; store `clearing-report-files`); `evidence` is in the reporter's own view only, and the file is
 > served by `GET business/me/clearing/reports/:id/file` (the reporting company) and `GET clearing/reports/:id/file`
 > (staff of the country, `payment-report` source); anybody else gets NOT_FOUND.
+> 2026-12-12: part 7 is built — road freight across a border (D7, lawyer L88). `FreightClearingService`
+> (`freight-clearing`, one record per load) keeps one agent per SIDE: `export` clears in the pickup country, `import` in
+> the delivery country (`crossingCountries`, so nothing inside the EU); one company may hold both. Only the shipper
+> appoints and ends (`POST dispatch/freight/:id/agent`, `/agent/end`), each appointment checked as an import's — the
+> company exists and is not the shipper, the side is free, `assertMayClear` for that side's country, `assertKept`, and
+> `forAppointment` with mandate file kind `freight` — before anything is written; an ended agent stays in `former`. An
+> agent is a PARTY to the load (`ConsignmentNoteService.isParty` → `isAgent`): it reads the load, its commercial invoice
+> and its Moyale manifest; on the manifest it gives only `SIDE_REFERENCES[side]` (`mayWriteKeys` on the status; any
+> other key refused `notYourSide`; the frozen copy's reason names the agent). The import side's agent records the
+> release (`POST …/border-release`: number, optional post; the same number again is answered as it was, another
+> CONFLICT; on the Moyale pair the import declaration first). It notifies the shipper and the driver (`loadLink …
+> road`) and prints in box 13 with the agent's name; it gates nothing — a driver's passage is a fact, never refused. The
+> desk gets kind `freight` (`freightDeskRow`); the agent's notice opens `?clear=<freightId>`, the Business app's
+> `FreightClearingDetail` over any section; `appointedOn` gains `freight`, which shows the desk and nothing of the
+> sender's. Staff read (`GET …/clearing`, support) and act at none of the doors.
 > Reasoned with the user 2026-09-16; the reasoning is agreed.
 > Scope: every path that touches a freight claim, a border, a clearing agent, or a price at the counter.
 > The defect of §3 (claim standing without the agreed term) was closed by CL1 on 2026-09-16.

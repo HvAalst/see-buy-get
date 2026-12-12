@@ -12,7 +12,7 @@ import { readDeviceKey, saveDeviceKey } from '../../shared/account/pin';
 import { secretBody } from '../../shared/account/unlock';
 import { createAgentApi, createNotificationsApi, createOperatorApi, createSeededClient, makeConfig, publicRequest, type AgentApi, type NotificationsApi, type OperatorApi, type Result, type SbgConfig, type SeededAppClient } from '../../lib/sbg';
 import { inboundApi, type InboundApi } from './inbound';
-import { clearingApi, type ClearingApi } from './clearing';
+import { clearingApi, type ClearingApi, type Authorise, type FreightBorderRelease, type FreightClearingView } from './clearing';
 import { exportsApi, type ExportsApi } from './exports';
 import type { QuoteView } from '../../shared/quote';
 import type { AddressFormat, AddressParts } from '../../shared/account/address';
@@ -116,7 +116,7 @@ export interface BusinessView {
   /** 2026-11-19 — the arrival countries it is named to clear customs in for parcels abroad (step 4). */
   clearsIn?: string[];
   /** 2026-12-11 — where it has been appointed as clearing agent, whatever it said it does: Imports or Exports then show. */
-  appointedOn?: Array<'imports' | 'exports'>;
+  appointedOn?: Array<'imports' | 'exports' | 'freight'>;
   registrationNo: string;
   taxNo?: string;
   /** The sender's address on its consignment notes. */
@@ -492,6 +492,11 @@ export interface BusinessClient {
   borderManifest(freightId: string): Promise<Result<BorderManifestStatus>>;
   setManifestReferences(freightId: string, body: { exportEntry?: string; importDeclaration?: string; etimsInvoice?: string }): Promise<Result<unknown>>;
   borderManifestPage(freightId: string): Promise<Result<string>>;
+  /** 2026-12-12 — who clears a road load across a border: read by its readers; appointed and ended by its sender; released by the import side's agent (part 7). */
+  freightClearing(freightId: string): Promise<Result<FreightClearingView>>;
+  appointFreightAgent(freightId: string, body: { side: 'export' | 'import'; agentEntityId: string; authorise?: Authorise }): Promise<Result<FreightClearingView>>;
+  endFreightAgent(freightId: string, body: { side: 'export' | 'import'; reason?: string }): Promise<Result<FreightClearingView>>;
+  recordBorderRelease(freightId: string, body: { reference: string; place?: string }): Promise<Result<FreightBorderRelease>>;
   /** Round 15 — a load's seals: read by everybody in the business; written and taken off by a member who may act, before pickup. */
   seals(freightId: string): Promise<Result<SealsView>>;
   writeSeal(freightId: string, body: Record<string, unknown>): Promise<Result<SealView>>;
@@ -576,6 +581,10 @@ export function createBusinessClient(): BusinessClient {
     borderManifest: (freightId) => call((c) => c.GET(`/v1/sbg/dispatch/freight/${encodeURIComponent(freightId)}/border-manifest` as never, {} as never) as never),
     setManifestReferences: (freightId, body) => call((c) => c.POST(`/v1/sbg/dispatch/freight/${encodeURIComponent(freightId)}/border-manifest/references` as never, { body } as never) as never),
     borderManifestPage: (freightId) => call((c) => c.GET(`/v1/sbg/dispatch/freight/${encodeURIComponent(freightId)}/border-manifest.html` as never, { parseAs: 'text' } as never) as never),
+    freightClearing: (freightId) => call((c) => c.GET(`/v1/sbg/dispatch/freight/${encodeURIComponent(freightId)}/clearing` as never, {} as never) as never),
+    appointFreightAgent: (freightId, body) => call((c) => c.POST(`/v1/sbg/dispatch/freight/${encodeURIComponent(freightId)}/agent` as never, { body } as never) as never),
+    endFreightAgent: (freightId, body) => call((c) => c.POST(`/v1/sbg/dispatch/freight/${encodeURIComponent(freightId)}/agent/end` as never, { body } as never) as never),
+    recordBorderRelease: (freightId, body) => call((c) => c.POST(`/v1/sbg/dispatch/freight/${encodeURIComponent(freightId)}/border-release` as never, { body } as never) as never),
     seals: (freightId) => call((c) => c.GET(`/v1/sbg/dispatch/freight/${encodeURIComponent(freightId)}/seals` as never, {} as never) as never),
     writeSeal: (freightId, body) => call((c) => c.POST(`/v1/sbg/dispatch/freight/${encodeURIComponent(freightId)}/seals` as never, { body } as never) as never),
     removeSeal: (freightId, sealId) => call((c) => c.DELETE(`/v1/sbg/dispatch/freight/${encodeURIComponent(freightId)}/seals/${encodeURIComponent(sealId)}` as never, {} as never) as never),

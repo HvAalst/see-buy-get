@@ -30,7 +30,7 @@ export interface MandateTerms {
 
 /** The file an appointment is made on: its country decides what the authorisation must cover. */
 export interface MandateFile {
-  kind: 'import' | 'export';
+  kind: 'import' | 'export' | 'freight';
   id: string;
   code: string;
   country: string;

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, Optional, Param, Post, UseGuards } from '@nestjs/common';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles, SignedIn } from '../../foundation/auth/scopes.decorator';
@@ -9,6 +9,7 @@ import { BusinessService } from './business.service';
 import { carrierReadsInvoice } from './commercial-invoice.service';
 import { ConsignmentNoteService } from './consignment-note.service';
 import type { Freight } from './dispatch.types';
+import { FreightClearingService } from './freight-clearing.service';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 
@@ -29,6 +30,8 @@ export class BorderManifestController {
     private readonly manifests: BorderManifestService,
     private readonly notes: ConsignmentNoteService,
     private readonly businesses: BusinessService,
+    // 2026-12-12 — the clearing agents on the load give their side's numbers (part 7).
+    @Optional() private readonly clearing?: FreightClearingService,
   ) {}
 
   /** Whether the load needs one, what it still lacks and whose that is, its customs numbers and its frozen copies. */
@@ -36,7 +39,8 @@ export class BorderManifestController {
   @Get('dispatch/freight/:id/border-manifest')
   status(@Param('id') id: string, @Actor() actor: IntrospectionResult): BorderManifestStatus {
     const f = this.notes.requireReader(id, actor);
-    return this.manifests.status(f, { mayWrite: this.mayWrite(f, actor), withheld: !this.reads(f, actor) });
+    const keys = this.writableKeys(f, actor);
+    return this.manifests.status(f, { mayWrite: keys.length > 0, mayWriteKeys: keys, withheld: !this.reads(f, actor) });
   }
 
   /** The copies frozen so far, each with its fingerprint. */
@@ -72,23 +76,34 @@ export class BorderManifestController {
     if (actor?.role !== 'business') throw refused('FORBIDDEN', SHIPPER_ONLY);
     const f = this.notes.requireReader(id, actor);
     const acting = this.businesses.requireMember(actor);
-    if (!this.notes.isShipper(f, acting.entity.did) || !this.businesses.mayAct(acting)) throw refused('FORBIDDEN', SHIPPER_ONLY);
-    return this.manifests.setReferences(f, `${acting.member.name}, for ${acting.entity.name}`, dto);
+    if (!this.businesses.mayAct(acting)) throw refused('FORBIDDEN', SHIPPER_ONLY);
+    if (this.notes.isShipper(f, acting.entity.did)) return this.manifests.setReferences(f, `${acting.member.name}, for ${acting.entity.name}`, dto);
+    // 2026-12-12 — a clearing agent on the load gives its own side's numbers, and only those (part 7).
+    const own = this.clearing?.referenceKeysOf(f.freightId, acting.entity.entityId) ?? [];
+    if (!own.length) throw refused('FORBIDDEN', SHIPPER_ONLY);
+    const other = (['exportEntry', 'importDeclaration', 'etimsInvoice'] as const).find((k) => dto[k] !== undefined && !own.includes(k));
+    if (other) throw refused('FORBIDDEN', said('refuse.borderManifestDoor.notYourSide'), { field: other });
+    return this.manifests.setReferences(f, `${acting.member.name}, for ${acting.entity.name}`, dto, Date.now(), { agent: true });
   }
 
   private reads(f: Freight, actor: IntrospectionResult | undefined): boolean {
     if (actor?.role === 'operator') return true;
     if (actor?.did && this.notes.isShipper(f, actor.did)) return true;
+    // 2026-12-12 — its clearing agents read it in full: they declare from it (part 7).
+    if (actor?.did && this.notes.isAgent(f, actor.did)) return true;
     return carrierReadsInvoice(f, actor?.did);
   }
 
-  private mayWrite(f: Freight, actor: IntrospectionResult | undefined): boolean {
-    if (actor?.role !== 'business') return false;
+  /** The numbers the reader may give now: all for the sender, its own side's for an agent, none for anybody else. */
+  private writableKeys(f: Freight, actor: IntrospectionResult | undefined): Array<'exportEntry' | 'importDeclaration' | 'etimsInvoice'> {
+    if (actor?.role !== 'business' || f.status === 'delivered' || f.status === 'cancelled') return [];
     try {
       const acting = this.businesses.requireMember(actor);
-      return this.businesses.mayAct(acting) && this.notes.isShipper(f, acting.entity.did) && f.status !== 'delivered' && f.status !== 'cancelled';
+      if (!this.businesses.mayAct(acting)) return [];
+      if (this.notes.isShipper(f, acting.entity.did)) return ['exportEntry', 'importDeclaration', 'etimsInvoice'];
+      return this.clearing?.referenceKeysOf(f.freightId, acting.entity.entityId) ?? [];
     } catch {
-      return false;
+      return [];
     }
   }
 }

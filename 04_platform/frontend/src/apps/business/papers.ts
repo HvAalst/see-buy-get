@@ -215,5 +215,21 @@ export interface BorderManifestStatus {
   versions: number;
   fingerprint?: string;
   mayWrite: boolean;
+  /** 2026-12-12 — which numbers this reader gives: all three for the sender, its own side's for a clearing agent (part 7). */
+  mayWriteKeys?: ManifestKey[];
   withheld?: boolean;
+}
+
+export type ManifestKey = 'exportEntry' | 'importDeclaration' | 'etimsInvoice';
+
+/** The numbers this reader gives on the manifest, in the form's order: none unless it may write; the eTIMS number only leaving Kenya. */
+export function manifestKeysOf(m: Pick<BorderManifestStatus, 'mayWrite' | 'mayWriteKeys' | 'pair'>): ManifestKey[] {
+  if (!m.mayWrite) return [];
+  const mine = m.mayWriteKeys ?? (['exportEntry', 'importDeclaration', 'etimsInvoice'] as ManifestKey[]);
+  return (['exportEntry', 'importDeclaration', 'etimsInvoice'] as ManifestKey[]).filter((k) => mine.includes(k) && (k !== 'etimsInvoice' || m.pair === 'KE>ET'));
+}
+
+/** What is sent: the reader's own numbers, trimmed — an emptied one sent empty, which takes it off; nobody else's. */
+export function manifestRefsBody(form: Record<ManifestKey, string>, keys: ManifestKey[]): Partial<Record<ManifestKey, string>> {
+  return Object.fromEntries(keys.map((k) => [k, form[k].trim()]));
 }

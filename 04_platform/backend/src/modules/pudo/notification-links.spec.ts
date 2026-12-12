@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { exportLink, importLink, loadLink, runLink } from './notification.types';
+import { clearLink, exportLink, importLink, loadLink, runLink } from './notification.types';
 
 /*
  * 2026-11-02 — WHERE A NOTICE OPENS, in one tap (the owner: "we must reduce the tapping, so that's why it should open").
@@ -14,7 +14,7 @@ describe('a notice’s link names its record', () => {
     expect(runLink('dep_1', 'bk_1')).toBe('/?run=dep_1&booking=bk_1');
     expect(exportLink('exp_1')).toBe('/?export=exp_1');
     expect(importLink('imp_1')).toBe('/?import=imp_1');
-    for (const l of [loadLink('a'), runLink('a', 'b'), exportLink('a'), importLink('a')]) expect(l).toMatch(/^\/\?[a-z]+=[^/]+$/);
+    for (const l of [loadLink('a'), runLink('a', 'b'), exportLink('a'), importLink('a'), clearLink('a')]) expect(l).toMatch(/^\/\?[a-z]+=[^/]+$/);
   });
 
   it('an id that could break the address is written safely', () => {

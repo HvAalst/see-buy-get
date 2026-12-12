@@ -14,7 +14,7 @@ export type Section = 'home' | 'desk' | 'loads' | 'runs' | 'parcels' | 'contract
  * teaches somebody that the app is empty. Imports for anybody whose goods or clients come through a border: the
  * importer, the clearing agent, and the expeditor who handles both for clients.
  */
-export function sectionsFor(activities: BusinessActivity[], clears = false, appointedOn: ReadonlyArray<'imports' | 'exports'> = []): Section[] {
+export function sectionsFor(activities: BusinessActivity[], clears = false, appointedOn: ReadonlyArray<'imports' | 'exports' | 'freight'> = []): Section[] {
   const has = (a: BusinessActivity) => activities.includes(a);
   // 2026-12-11 — appointed as clearing agent on an import or an export, whatever it said it does: it must be able to read the
   // papers and act (the clearing-agent plan, part 0), as a business named to clear parcels already could.
@@ -68,7 +68,7 @@ const NAV_GROUPS: NavGroup[] = [
   { key: 'company', label: 'business.group.company', sections: ['people', 'details'] },
 ];
 
-export function navGroupsFor(activities: BusinessActivity[], clears = false, appointedOn: ReadonlyArray<'imports' | 'exports'> = []): NavGroup[] {
+export function navGroupsFor(activities: BusinessActivity[], clears = false, appointedOn: ReadonlyArray<'imports' | 'exports' | 'freight'> = []): NavGroup[] {
   const shown = sectionsFor(activities, clears, appointedOn);
   return NAV_GROUPS.map((g) => ({ ...g, sections: g.sections.filter((s) => shown.includes(s)) })).filter((g) => g.sections.length > 0);
 }

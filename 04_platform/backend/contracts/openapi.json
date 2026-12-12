@@ -42844,6 +42844,159 @@
         ]
       }
     },
+    "/v1/sbg/dispatch/freight/{id}/clearing": {
+      "get": {
+        "operationId": "FreightClearing.view",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreightClearingView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "FreightClearing"
+        ]
+      }
+    },
+    "/v1/sbg/dispatch/freight/{id}/agent": {
+      "post": {
+        "operationId": "FreightClearing.appoint",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FreightAppointAgentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreightClearingView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Appoint an agent for one side — the shipper's decision alone.",
+        "tags": [
+          "FreightClearing"
+        ]
+      }
+    },
+    "/v1/sbg/dispatch/freight/{id}/agent/end": {
+      "post": {
+        "operationId": "FreightClearing.end",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FreightEndAgentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreightClearingView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "End it: at once, and the agent is told.",
+        "tags": [
+          "FreightClearing"
+        ]
+      }
+    },
+    "/v1/sbg/dispatch/freight/{id}/border-release": {
+      "post": {
+        "operationId": "FreightClearing.release",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FreightReleaseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreightBorderRelease"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The release by customs, recorded by the import side's agent.",
+        "tags": [
+          "FreightClearing"
+        ]
+      }
+    },
     "/v1/sbg/flag-cases/{caseId}/bags": {
       "get": {
         "operationId": "FlagCase.caseBags",
@@ -68074,7 +68227,8 @@
               "export",
               "parcel",
               "country",
-              "mandate"
+              "mandate",
+              "freight"
             ]
           },
           "id": {
@@ -103872,7 +104026,8 @@
               "type": "string",
               "enum": [
                 "imports",
-                "exports"
+                "exports",
+                "freight"
               ]
             }
           },
@@ -105040,6 +105195,18 @@
             "type": "boolean",
             "description": "Whether the reader may give the references: the business that posted the load, a member who may act."
           },
+          "mayWriteKeys": {
+            "type": "array",
+            "description": "2026-12-12 — which numbers the reader may give: all three for the sender, its own side's for a clearing agent (part 7).",
+            "items": {
+              "type": "string",
+              "enum": [
+                "exportEntry",
+                "importDeclaration",
+                "etimsInvoice"
+              ]
+            }
+          },
           "withheld": {
             "type": "boolean",
             "description": "Not this reader's to read in full (a carrier before pickup): told only whether it is complete."
@@ -105095,6 +105262,202 @@
             "pattern": "^[A-Za-z0-9/\\-. ]*$"
           }
         }
+      },
+      "FreightAgentShown": {
+        "type": "object",
+        "properties": {
+          "side": {
+            "enum": [
+              "export",
+              "import"
+            ],
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "appointedAt": {
+            "type": "string"
+          },
+          "licenceWaived": {
+            "$ref": "#/components/schemas/LicenceWaived"
+          }
+        },
+        "required": [
+          "side",
+          "entityId",
+          "name",
+          "country",
+          "appointedAt"
+        ]
+      },
+      "FreightBorderRelease": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "description": "The release's own number, as customs gave it."
+          },
+          "place": {
+            "type": "string",
+            "description": "Where: the border post, or the inland station for goods carried in bond."
+          },
+          "at": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string",
+            "description": "The agent's company."
+          },
+          "by": {
+            "type": "string",
+            "description": "Who of its people recorded it — read by the agent's own company and staff alone."
+          }
+        },
+        "required": [
+          "reference",
+          "at",
+          "entityId"
+        ]
+      },
+      "FreightClearingView": {
+        "type": "object",
+        "properties": {
+          "freightId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "crosses": {
+            "type": "boolean",
+            "description": "False where the load crosses no customs border (within one country, or between two EU countries): nothing else is said."
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "goods": {
+            "type": "string"
+          },
+          "shipperName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FreightAgentShown"
+            }
+          },
+          "release": {
+            "$ref": "#/components/schemas/FreightBorderRelease"
+          },
+          "mayAppoint": {
+            "type": "boolean",
+            "description": "The reader is the shipper, by a member who may act: it appoints and ends."
+          },
+          "yourSides": {
+            "type": "array",
+            "description": "The sides the reader's company is the agent for on this load.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "export",
+                "import"
+              ]
+            }
+          },
+          "mayRelease": {
+            "type": "boolean",
+            "description": "The import-side agent, while the load is not delivered and nothing is released yet."
+          },
+          "manifest": {
+            "type": "boolean",
+            "description": "Between Kenya and Ethiopia: the Moyale manifest carries the customs numbers."
+          },
+          "formerAgents": {
+            "type": "number",
+            "description": "How many appointments ended, for the shipper."
+          }
+        },
+        "required": [
+          "freightId",
+          "code",
+          "crosses",
+          "agents",
+          "mayAppoint",
+          "yourSides",
+          "mayRelease",
+          "manifest"
+        ]
+      },
+      "FreightAppointAgentDto": {
+        "type": "object",
+        "properties": {
+          "side": {
+            "enum": [
+              "export",
+              "import"
+            ],
+            "type": "string"
+          },
+          "agentEntityId": {
+            "type": "string"
+          },
+          "authorise": {
+            "$ref": "#/components/schemas/AuthoriseDto"
+          }
+        },
+        "required": [
+          "side",
+          "agentEntityId"
+        ]
+      },
+      "FreightEndAgentDto": {
+        "type": "object",
+        "properties": {
+          "side": {
+            "enum": [
+              "export",
+              "import"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "side"
+        ]
+      },
+      "FreightReleaseDto": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "place": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "reference"
+        ]
       },
       "BagOfferDto": {
         "type": "object",

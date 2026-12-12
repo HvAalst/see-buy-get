@@ -94,6 +94,8 @@ export class BorderManifestStatus {
   @ApiPropertyOptional() fingerprint?: string;
   /** Whether the reader may give the references: the business that posted the load, a member who may act. */
   @ApiProperty() mayWrite!: boolean;
+  /** 2026-12-12 — which numbers the reader may give: all three for the sender, its own side's for a clearing agent (part 7). */
+  @ApiPropertyOptional({ enum: ['exportEntry', 'importDeclaration', 'etimsInvoice'], isArray: true }) mayWriteKeys?: Array<'exportEntry' | 'importDeclaration' | 'etimsInvoice'>;
   /** Not this reader's to read in full (a carrier before pickup): told only whether it is complete. */
   @ApiPropertyOptional() withheld?: boolean;
 }

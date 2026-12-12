@@ -151,7 +151,7 @@ export class BorderManifestService {
     return said('refuse.load.manifestIncomplete', { from: countryShown(countryName(f.pickupCountry), f.pickupCountry ?? ''), to: countryShown(countryName(f.destCountry), f.destCountry ?? ''), gaps: listOf(holding.map((g) => (g as ManifestGap & { said?: Said }).said ?? g.words), '; ') });
   }
 
-  status(f: Freight, opts: { mayWrite: boolean; withheld?: boolean; now?: number }): BorderManifestStatus {
+  status(f: Freight, opts: { mayWrite: boolean; mayWriteKeys?: Array<'exportEntry' | 'importDeclaration' | 'etimsInvoice'>; withheld?: boolean; now?: number }): BorderManifestStatus {
     const pair = this.pairOf(f);
     if (!pair) return { required: false, complete: true, missing: [], versions: 0, mayWrite: false };
     const facts = this.facts?.(f.freightId)?.facts;
@@ -170,6 +170,7 @@ export class BorderManifestService {
       versions: versions.length,
       ...(versions.length ? { fingerprint: versions[versions.length - 1].fingerprint } : {}),
       mayWrite: opts.mayWrite,
+      ...(opts.mayWrite && opts.mayWriteKeys ? { mayWriteKeys: opts.mayWriteKeys } : {}),
     };
   }
 
@@ -177,7 +178,7 @@ export class BorderManifestService {
    * The shipper or its clearing agent gives the numbers its customs systems issued. Given after the goods were taken over,
    * a new copy is frozen with them; the copies before stay as they were.
    */
-  setReferences(f: Freight, by: string, input: { exportEntry?: string; importDeclaration?: string; etimsInvoice?: string }, now: number = Date.now()): ManifestReferences {
+  setReferences(f: Freight, by: string, input: { exportEntry?: string; importDeclaration?: string; etimsInvoice?: string }, now: number = Date.now(), opts: { agent?: boolean } = {}): ManifestReferences {
     const pair = this.pairOf(f);
     if (!pair) throw refused('NOT_IN_THIS_COUNTRY', said('refuse.borderManifest.onlyALoadBetweenKenya'));
     if (f.status === 'delivered' || f.status === 'cancelled') throw refused('INVALID_STATE', said('refuse.borderManifest.loadIsItsManifestIs', { code: f.code, status: codeSaid('freight', f.status) }));
@@ -194,7 +195,7 @@ export class BorderManifestService {
       changed.push(key);
     }
     this.refs.set(f.freightId, next);
-    if (changed.length && f.pickedUpAt) this.freeze(f.freightId, 'Customs numbers added by the sender', now);
+    if (changed.length && f.pickedUpAt) this.freeze(f.freightId, opts.agent ? 'Customs numbers added by the sender’s clearing agent' : 'Customs numbers added by the sender', now);
     return next;
   }
 

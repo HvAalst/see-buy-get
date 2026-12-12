@@ -350,6 +350,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/dispatch/freight/:id/border-manifest': 'support',
   'GET sbg/dispatch/freight/:id/border-manifest/versions': 'support',
   'GET sbg/dispatch/freight/:id/border-manifest.html': 'support',
+  // 2026-12-12 — who clears a road load across a border (the clearing-agent plan, part 7).
+  'GET sbg/dispatch/freight/:id/clearing': 'support',
   'GET sbg/dispatch/freight/:id/commercial-invoice.html': 'support',
   'GET sbg/dispatch/freight/:id/consignment-note': 'support',
   'GET sbg/dispatch/freight/:id/consignment-note.html': 'support',
@@ -999,6 +1001,9 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/dispatch/freight/:id/claim': 'support',
   'POST sbg/dispatch/freight/:id/commercial-invoice': 'none',
   'POST sbg/dispatch/freight/:id/border-manifest/references': 'none',
+  'POST sbg/dispatch/freight/:id/agent': 'none',
+  'POST sbg/dispatch/freight/:id/agent/end': 'none',
+  'POST sbg/dispatch/freight/:id/border-release': 'none',
   'POST sbg/dispatch/freight/:id/commercial-invoice/own-paper': 'none',
   'POST sbg/dispatch/freight/:id/deliver': 'support',
   'POST sbg/dispatch/freight/:id/delivery-failed': 'support',

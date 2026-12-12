@@ -466,6 +466,10 @@ export function runLink(departureId: string, bookingId?: string): string {
 export function exportLink(exportId: string): string {
   return `/?export=${encodeURIComponent(exportId)}`;
 }
+/** 2026-12-12 — a road load an agent clears at the border (part 7): opened on its Clearing desk, never under Loads, which are the sender's. */
+export function clearLink(freightId: string): string {
+  return `/?clear=${encodeURIComponent(freightId)}`;
+}
 export function importLink(importId: string): string {
   return `/?import=${encodeURIComponent(importId)}`;
 }
