@@ -214,9 +214,9 @@ export class ConsignmentNoteService implements OnModuleInit {
     // 2026-12-11 — the clearing-agent plan, part 4: a leg from an import prints the furthest customs step its agent recorded.
     const customsStep = f.externalOrderId ? (this.imports.customsLineOnNote(f.externalOrderId) ?? this.exportsFor?.customsLineOnNote(f.externalOrderId)) : undefined;
     if (customsStep) instructions.push(customsStep);
-    // 2026-12-12 — a road load across a border: its release by customs, once its agent recorded it (part 7).
-    const released = this.clearing?.noteLine(f.freightId);
-    if (released) instructions.push(released);
+    // 2026-12-12 — a road load across a border: each side's declaration and furthest step at any border (W1), then its release by
+    // customs, once its agent recorded it (part 7).
+    instructions.push(...(this.clearing?.noteLines(f) ?? []));
     // 2026-11-23 — Romania's UIT and Bulgaria's UTN, where the goods are taken over or delivered there, or why none is needed.
     instructions.push(...fiscalNoteLines(f.fiscalCodes, when, f.fiscalIndemnity, f.fiscalWordAwaited));
     // 2026-11-30 — and where SeeBuyGet had that country's rule set aside when the load was accepted, said so.

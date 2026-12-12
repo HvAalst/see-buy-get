@@ -377,7 +377,10 @@ export function holdDisputed(hold: CustomsHoldView): boolean {
  * view of it are one object, so neither can drift from the other.
  */
 export interface ClearanceRecordView {
+  /** Every file: containers, exports, road loads at a border, parcels (2026-12-12, part 8). */
   appointed: number;
+  /** The files that keep a list of papers (imports and exports): what `listed` is out of. */
+  listable?: number;
   listed: number;
   quoted: number;
   cleared: number;
@@ -387,8 +390,12 @@ export interface ClearanceRecordView {
   listHours?: number | null;
   checkHours?: number | null;
   quoteHours?: number | null;
+  /** 2026-12-12 — usual hours from the papers complete to the declaration: the agent's own desk. */
+  declareHours?: number | null;
   thin: boolean;
   ratesNeed: number;
+  /** 2026-12-12 — by kind of work: import, export, road, parcel. */
+  kinds?: Array<{ key: string; appointed: number; listed: number; cleared: number }>;
   ports: Array<{ key: string; appointed: number; listed: number; cleared: number }>;
   /** What they have been SEEN clearing, by mode — beside what they say they clear. */
   modes: Array<{ key: string; appointed: number; listed: number; cleared: number }>;

@@ -6,6 +6,7 @@ import { PersistentMap } from '../../foundation/store/persistent-map';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { ImportService } from './import.service';
 import { ExportService } from './export.service';
+import { FreightClearingService } from './freight-clearing.service';
 import { NotificationService } from './notification.service';
 import { refused } from './notice-words/refuse';
 import { noticeOf, said } from './notice-words/say';
@@ -62,6 +63,7 @@ export class ClearingReportService {
     @Optional() private readonly imports?: ImportService,
     @Optional() private readonly exports?: ExportService,
     @Optional() private readonly notifications?: NotificationService,
+    @Optional() private readonly freight?: FreightClearingService,
   ) {}
 
   /** Make one — refused before anything is kept where the reporter is not a party to the file, or the facts do not hold. */
@@ -204,6 +206,7 @@ export class ClearingReportService {
   }
 
   private fileOf(kind: ReportFileKind, id: string): ReportFile | undefined {
+    if (kind === 'freight') return this.freight?.reportFileOf(id);
     return kind === 'import' ? this.imports?.reportFileOf(id) : this.exports?.reportFileOf(id);
   }
 

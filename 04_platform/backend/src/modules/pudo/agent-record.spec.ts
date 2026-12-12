@@ -1,4 +1,4 @@
-import { agentRecordOf, isClearingAgent, AGENT_MEASURED } from './agent-record';
+import { agentRecordOf, isClearingAgent, AGENT_MEASURED, exportFileOf, parcelFileOf, roadFileOf, type ExportForRecord } from './agent-record';
 import { AGENT_MIN_CONTAINERS } from './pudo.config';
 import { ImportConsignment } from './import.types';
 
@@ -241,5 +241,82 @@ describe('a clearing agent’s record', () => {
       expect(r.thin).toBe(true);
       expect(r.listHours).toBeNull();
     });
+  });
+});
+
+/**
+ * 2026-12-12 — PART 8: THE RECORD COVERS ALL THE WORK. Exports, road loads at a border and parcels count with the containers, by
+ * kind, mode and port, under the same four rules — and only what the agent controls is timed.
+ */
+describe('the agent’s record over all its work (part 8)', () => {
+  const exportOf = (over: Partial<ExportForRecord> = {}): ExportForRecord => ({
+    agent: { entityId: AGENT, appointedAt: at(0) },
+    loadingPort: 'Mombasa',
+    papers: [
+      { key: 'invoice', addedAt: at(1), suppliedAt: at(5), acceptedAt: at(7) },
+      { key: 'export_entry', addedAt: at(1), suppliedAt: at(10), acceptedAt: at(10), reference: 'KE-E-1' },
+    ],
+    fee: { quotedAt: at(2) },
+    ...over,
+  });
+
+  it('turns an export into a file: the entry is the declaration, not a paper the exporter owed; cleared once released or loaded', () => {
+    const f = exportFileOf(exportOf());
+    expect(f).toMatchObject({ kind: 'export', port: 'Mombasa', mode: 'sea', papersCompleteAt: at(7), declaredAt: at(10), quotedAt: at(2), cleared: false, inFlight: true });
+    expect(f.papers).toHaveLength(1);
+    expect(exportFileOf(exportOf({ steps: [{ key: 'released' }] })).cleared).toBe(true);
+    expect(exportFileOf(exportOf({ steps: [{ key: 'released', withdrawn: {} }] })).cleared).toBe(false);
+    expect(exportFileOf(exportOf({ loaded: { at: at(20) }, mode: 'air', loadingPort: 'JKIA' }))).toMatchObject({ cleared: true, mode: 'air', port: 'JKIA' });
+    // A paper sent back is an answer, as on an import.
+    expect(exportFileOf(exportOf({ papers: [{ key: 'invoice', suppliedAt: at(5), refusedAt: at(6) }] })).papers![0].answeredAt).toBe(at(6));
+  });
+
+  it('clears the side a road load leaves only once it is declared AND the load has left with it — the declaration alone is not the goods gone', () => {
+    const declaredOnly = roadFileOf({ side: 'export', appointedAt: at(0), border: 'KE–UG', declaredAt: at(2), released: false, pickedUp: false, closed: false });
+    expect(declaredOnly).toMatchObject({ cleared: false, inFlight: true });
+    const gone = roadFileOf({ side: 'export', appointedAt: at(0), border: 'KE–UG', declaredAt: at(2), released: false, pickedUp: true, closed: false });
+    expect(gone).toMatchObject({ cleared: true, inFlight: false });
+    // Picked up with no declaration recorded is not cleared either: nothing says customs saw it.
+    expect(roadFileOf({ side: 'export', appointedAt: at(0), border: 'KE–UG', released: false, pickedUp: true, closed: false }).cleared).toBe(false);
+  });
+
+  it('counts a road side and a parcel, never times them, and keeps them out of what a list is out of', () => {
+    const road = roadFileOf({ side: 'import', appointedAt: at(0), border: 'Moyale', quotedAt: at(30), declaredAt: at(3), released: true, pickedUp: true, closed: false });
+    const roadOut = roadFileOf({ side: 'export', appointedAt: at(0), border: 'KE–UG', released: false, pickedUp: false, closed: true });
+    const parcel = parcelFileOf({ decidedAt: at(4), airport: 'ADD', outcome: 'held', paid: false, givenUp: false });
+    const r = agentRecordOf([container()], AGENT, undefined, [road, roadOut, parcel]);
+    expect(r).toMatchObject({ appointed: 4, listable: 1, quoted: 1, cleared: 1, inFlight: 2 });
+    expect(r.kinds.map((k) => [k.key, k.appointed, k.cleared])).toEqual([
+      ['road', 2, 1],
+      ['import', 1, 0],
+      ['parcel', 1, 0],
+    ]);
+    expect(r.modes.map((m) => m.key).sort()).toEqual(['air', 'road', 'sea']);
+    expect(r.ports.map((p) => p.key).sort()).toEqual(['ADD', 'KE–UG', 'Mombasa', 'Moyale']);
+    // A parcel held for duty is customs' doing: not a hold the agent is weighed against, and never a time.
+    expect(r.holds.recorded).toBe(0);
+  });
+
+  it('times the declaration from the papers complete — the agent’s own desk — and only once the record is not thin', () => {
+    const files = Array.from({ length: AGENT_MIN_CONTAINERS }, (_, i) => exportFileOf(exportOf({ papers: [{ key: 'invoice', addedAt: at(1), suppliedAt: at(2), acceptedAt: at(4) }, { key: 'export_entry', suppliedAt: at(4 + (i + 1) * 2), acceptedAt: at(20), reference: `E-${i}` }] })));
+    const r = agentRecordOf([], AGENT, undefined, files);
+    expect(r.thin).toBe(false);
+    // Declared 2, 4, 6 … hours after the last paper was accepted: the lower middle.
+    expect(r.declareHours).toBe((Math.floor((AGENT_MIN_CONTAINERS - 1) / 2) + 1) * 2);
+    // A declaration lodged before the papers were complete is not a time anybody waited.
+    const early = agentRecordOf([], AGENT, undefined, files.map((f) => ({ ...f, declaredAt: at(0) })));
+    expect(early.declareHours).toBeNull();
+  });
+
+  it('stays thin on files that carry no times: a hundred parcels make no container’s time typical', () => {
+    const parcels = Array.from({ length: 100 }, () => parcelFileOf({ decidedAt: at(1), airport: 'ADD', outcome: 'released', paid: false, givenUp: false }));
+    const r = agentRecordOf([container({ required: [{ key: 'x', title: 'X', addedAt: at(1), addedBy: 'a', suppliedAt: at(2), acceptedAt: at(3) } as never] })], AGENT, undefined, parcels);
+    expect(r).toMatchObject({ appointed: 101, listable: 1, cleared: 100, thin: true, checkHours: null, declareHours: null });
+  });
+
+  it('says what is measured over all the work, and still that border time is not', () => {
+    expect(AGENT_MEASURED).toMatch(/exports, road loads at a border and parcels/);
+    expect(AGENT_MEASURED).toMatch(/declare once the papers were complete/);
+    expect(AGENT_MEASURED).toMatch(/counted, never timed/);
   });
 });

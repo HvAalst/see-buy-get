@@ -8,7 +8,7 @@ import { uploadHint } from '../../../shared/upload';
 import { PaperSheet, paperOfBlob, usePaper } from '../../../shared/ui';
 import { ConsolePick } from '../../tower/ConsolePick';
 import { CurrencySelect } from '../../tower/screens/CurrencySelect';
-import type { ClearingApi, NewPaymentReport, PaymentReportView } from '../clearing';
+import type { ClearingApi, NewPaymentReport, PaymentReportView, ReportFileKind } from '../clearing';
 
 /*
  * 2026-12-11 — "I WAS ASKED FOR A PAYMENT WITH NO RECEIPT" (the clearing-agent plan, part 6; D6). Either party to a clearance
@@ -32,7 +32,7 @@ export function todayIso(now = new Date()): string {
 }
 
 /** What the form sends: the amount and currency only when both are given, the words trimmed. Undefined while it cannot be sent. */
-export function reportBody(fileKind: 'import' | 'export', fileId: string, f: ReportForm): NewPaymentReport | undefined {
+export function reportBody(fileKind: ReportFileKind, fileId: string, f: ReportForm): NewPaymentReport | undefined {
   const words = f.words.trim();
   if (!words || !/^\d{4}-\d{2}-\d{2}$/.test(f.askedOn)) return undefined;
   const amount = Number(f.amount.replace(',', '.'));
@@ -70,7 +70,7 @@ export interface PaymentReportsProps {
   clearing: ClearingApi;
   /** For the currency list. */
   api: unknown;
-  fileKind: 'import' | 'export';
+  fileKind: ReportFileKind;
   fileId: string;
   /** A party to the file, signed in as its company. Others never see this part. */
   canReport: boolean;

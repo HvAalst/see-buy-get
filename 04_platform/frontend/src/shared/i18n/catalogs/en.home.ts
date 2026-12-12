@@ -68,8 +68,8 @@ export const enHome = {
      sentence. A container is what this system happens to record; it is not what agents clear. */
   'home.profile.clearsTitle': 'What we have seen them clear',
   'home.profile.clearsAppointed': 'Consignments they were appointed on: {n}',
-  'home.profile.clearsListed': 'Consignments they published a list of needed papers for: {n}',
-  'home.profile.clearsCleared': 'Consignments that got on the road: {n}',
+  'home.profile.clearsListed': 'Lists of needed papers published: {n} of {of} (imports and exports keep one)',
+  'home.profile.clearsCleared': 'Consignments cleared: {n}',
   'home.profile.clearsRunning': 'Still in hand: {n}',
   'home.profile.clearsLateTitle': 'On {n} of them, the list of papers grew after documents had started arriving',
   'home.profile.clearsLateBody':
@@ -80,8 +80,15 @@ export const enHome = {
   'home.profile.clearsListHours': 'Usually says what papers are needed within {h, plural, one {# hour} other {# hours}} of being appointed.',
   'home.profile.clearsCheckHours': 'A paper you send usually waits {h, plural, one {# hour} other {# hours}} for them to accept or query it.',
   'home.profile.clearsQuoteHours': 'Usually names their fee within {h, plural, one {# hour} other {# hours}}.',
+  'home.profile.clearsDeclareHours': 'Once the papers are complete, usually declares to customs within {h, plural, one {# hour} other {# hours}}.',
+  'home.profile.clearsKinds': 'By kind of work',
+  'home.profile.clearsKind': '{kind} — appointed {appointed}, cleared {cleared}',
+  'home.profile.kind.import': 'Imports',
+  'home.profile.kind.export': 'Exports',
+  'home.profile.kind.road': 'Road loads at a border',
+  'home.profile.kind.parcel': 'Parcels at an airport',
   'home.profile.clearsPorts': 'By port',
-  'home.profile.clearsPort': '{port} — appointed {appointed}, on the road {cleared}',
+  'home.profile.clearsPort': '{port} — appointed {appointed}, cleared {cleared}',
   /* What the STATE did. Its own heading, and a sentence that says it is not theirs. */
   'home.profile.holdsTitle': 'What customs did',
   'home.profile.holdsNote':
@@ -100,7 +107,7 @@ export const enHome = {
   'home.profile.offerPlaces': 'Ports and borders they name: {places}',
   'home.profile.offerSaid': 'Said on {on}, by {who}',
   'home.profile.offerModes': 'What we have actually seen them clear',
-  'home.profile.offerMode': '{mode} — appointed {appointed}, on the road {cleared}',
+  'home.profile.offerMode': '{mode} — appointed {appointed}, cleared {cleared}',
   'home.profile.mode.sea': 'Sea',
   'home.profile.mode.air': 'Air',
   'home.profile.mode.road': 'Road',

@@ -66,6 +66,14 @@ export function keptPaper(owner: string, ref: string, store: Store | null = loca
   }
 }
 
+/**
+ * 2026-12-12 — what a kept consignment note is marked with: the load's status, and its release by customs once recorded, so a
+ * release recorded on the road fetches the note again (box 13 says it) while there is signal.
+ */
+export function noteMark(c: { status?: string; borderRelease?: { reference: string } }): string | undefined {
+  return c.borderRelease ? `${c.status ?? ''}~released:${c.borderRelease.reference}` : c.status;
+}
+
 /** Whether a load's note should be fetched and kept now: none kept, its status changed, or kept too long ago. */
 export function needsKeeping(kept: KeptPaper | null, status: string | undefined, now: number = Date.now()): boolean {
   if (!kept) return true;

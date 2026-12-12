@@ -1959,6 +1959,14 @@ export class DeskNumber {
   @ApiProperty() phone!: string;
 }
 
+/** 2026-12-12 — the release by customs as the driver's card says it. */
+export class ClaimBorderRelease {
+  @ApiProperty() reference: string;
+  @ApiPropertyOptional() place?: string;
+  @ApiProperty() at: string;
+  @ApiProperty() agent: string;
+}
+
 export class Claimable {
   kind: ClaimableKind;
   /** 2026-11-13 — delivered only with the code the sender gave whoever receives it (a load paid first, part 3b). */
@@ -1982,6 +1990,8 @@ export class Claimable {
   invoiceToShow?: boolean;
   /** 2026-11-10 — between Kenya and Ethiopia: what its border manifest still lacks before pickup (in words), and from pickup on that it is the driver's to show. */
   borderManifest?: { missing: Array<{ key: string; who: 'shipper' | 'carrier'; words: string }>; toShow: boolean };
+  /** 2026-12-12 — a road load across a border: customs released it, as its clearing agent recorded it (part 7's W3). Its number, where, when, and the agent's company — never who of its people. */
+  @ApiPropertyOptional({ type: ClaimBorderRelease }) borderRelease?: ClaimBorderRelease;
   /** 2026-11-11 — a bag sent to another hub because the one it went to is down; the extra leg paid where it was on board. */
   redirected?: { fromName: string; toName: string; paidExtra: boolean; extraKm?: number };
   /** 2026-11-12 — a whole bag for a far hub: carried this leg to its next stop, passed on unopened there (step 5). */

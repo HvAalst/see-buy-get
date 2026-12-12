@@ -132,9 +132,9 @@ export function exportDeskRow(c: ExportConsignment, fee: Quote | undefined, expo
 }
 
 /**
- * 2026-12-12 — ONE ROAD LOAD ACROSS A BORDER, from its agent's side (part 7). The import side: its declaration first where the
- * Moyale manifest asks it, then customs' release, which the agent records; the export side: its own numbers, then the load is on
- * its way. Released, delivered or called off, it is done.
+ * 2026-12-12 — ONE ROAD LOAD ACROSS A BORDER, from its agent's side (part 7). The import side: its declaration first — on the
+ * Moyale manifest there, recorded as a step at any other border (part 7's W1) — then customs' release, which the agent records; the
+ * export side: its own entry, then the load is on its way. Released, delivered or called off, it is done.
  */
 export function freightDeskRow(input: {
   freight: { freightId: string; code: string; description: string; status: string; pickupCountry?: string; destCountry?: string; pickedUpAt?: string; deliveredAt?: string; createdAt?: string };
@@ -142,8 +142,8 @@ export function freightDeskRow(input: {
   appointedAt: string;
   release?: { at: string };
   shipperName: string;
-  references: { exportEntry?: { at: string }; importDeclaration?: { at: string } };
-  manifest: boolean;
+  /** Each side's declaration, wherever it was given: the manifest or the agent's step. */
+  declared: { export?: { at: string }; import?: { at: string } };
 }): DeskRow {
   const f = input.freight;
   const importSide = input.sides.includes('import');
@@ -151,11 +151,11 @@ export function freightDeskRow(input: {
   if (input.release) return { ...base, waiting: 'done', step: 'released', since: input.release.at };
   if (f.status === 'delivered' || f.status === 'cancelled') return { ...base, waiting: 'done', step: 'released', since: latest(f.deliveredAt, input.appointedAt) };
   if (importSide) {
-    if (input.manifest && !input.references.importDeclaration) return { ...base, waiting: 'you', step: 'declare', since: input.appointedAt };
-    return { ...base, waiting: 'customs', step: 'awaiting_release', since: latest(input.appointedAt, input.references.importDeclaration?.at) };
+    if (!input.declared.import) return { ...base, waiting: 'you', step: 'declare', since: input.appointedAt };
+    return { ...base, waiting: 'customs', step: 'awaiting_release', since: latest(input.appointedAt, input.declared.import.at) };
   }
-  if (input.manifest && !input.references.exportEntry) return { ...base, waiting: 'you', step: 'give_entry', since: input.appointedAt };
-  return { ...base, waiting: 'them', step: 'on_the_way', since: latest(input.appointedAt, input.references.exportEntry?.at, f.pickedUpAt) };
+  if (!input.declared.export) return { ...base, waiting: 'you', step: 'give_entry', since: input.appointedAt };
+  return { ...base, waiting: 'them', step: 'on_the_way', since: latest(input.appointedAt, input.declared.export.at, f.pickedUpAt) };
 }
 
 /** One parcel into a country the agent clears in. */

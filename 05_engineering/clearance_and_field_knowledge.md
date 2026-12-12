@@ -77,6 +77,22 @@
 > desk gets kind `freight` (`freightDeskRow`); the agent's notice opens `?clear=<freightId>`, the Business app's
 > `FreightClearingDetail` over any section; `appointedOn` gains `freight`, which shows the desk and nothing of the
 > sender's. Staff read (`GET …/clearing`, support) and act at none of the doors.
+> 2026-12-12: part 7's weaknesses and part 8 (lawyer L89). A side keeps `steps` (`FREIGHT_STEPS`: declared, assessed,
+> duty_paid, through `clearance-steps`) and a `fees` stamp; `declaredOf(f, side)` is the manifest number at Moyale,
+> else the standing `declared` step (its number upper-cased), and the release on every border waits for the import
+> side's (`declareStepFirst`). At Moyale a `declared` step is refused (`declareOnManifest`). Only that side's agent
+> records, withdraws and quotes (`requireSideAgent` → `onlySideAgent`, FORBIDDEN); the quotation's subject is
+> `clearing` `<freightId>@<side>@<agent>@<appointedAt>`, its payer the shipper's company, and only the shipper agrees
+> (`/clearing/fee/agree`). `view.sides` shows the shipper and staff both sides, an agent its own. Payment reports take
+> file kind `freight`, id `<freightId>:<side>`, filed under that side's country. Box 13 takes `noteLines(f)`. Driver
+> claims carry `borderRelease` (`releaseForDriver`); the phone keeps the note again on `noteMark` (status + release).
+> Part 8: `agentRecordFrom(files)` over `AgentFile`s — imports, `exportFileOf` (the export entry is the declaration,
+> not a paper the exporter gives), `roadFileOf` (import side cleared = released; export side = declared and picked up)
+> and `parcelFileOf` (cleared = released or held and paid; `ParcelBorder.clearance.byEntityId`), read by
+> `AgentFilesService`. `listable` (files that keep a papers list) sets `thin`; `declareHours` is the median from
+> papers complete to declared, a negative interval dropped; road loads and parcels are counted, never timed; `kinds`
+> slices by kind. `ImportService.isAgent` stays imports-only (it opens the Imports section); `hasRecord` is any work,
+> for the record, the public page and the directory.
 > Reasoned with the user 2026-09-16; the reasoning is agreed.
 > Scope: every path that touches a freight claim, a border, a clearing agent, or a price at the counter.
 > The defect of §3 (claim standing without the agreed term) was closed by CL1 on 2026-09-16.

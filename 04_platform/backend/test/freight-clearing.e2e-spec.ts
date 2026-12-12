@@ -3,6 +3,10 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { DispatchService } from '../src/modules/pudo/dispatch.service';
+import { DriverService } from '../src/modules/pudo/driver.service';
+import { FleetService } from '../src/modules/pudo/fleet.service';
+import { VehicleService } from '../src/modules/pudo/vehicle.service';
+import { declared } from './declared';
 import { AGREED } from './agreed';
 import { keepsConduct, licensed } from './licensed';
 
@@ -131,6 +135,90 @@ describe('a clearing agent on a road load across a border, over the wire', () =>
     expect((await http().get(at('/clearing')).set(bearer(exportAgent.token))).status).toBe(404);
     expect((await desk(exportAgent)).body.rows.some((r: { id: string }) => r.id === id)).toBe(false);
     expect((await http().post(at('/agent/end')).set(bearer(sender.token)).send({ side: 'export' })).status).toBe(400);
+  });
+
+  /*
+   * 2026-12-12 — OFF MOYALE, AS ON AN IMPORT (part 7's weaknesses W1, W2; part 8). Nairobi to Kampala has no shared manifest:
+   * each side's agent records its own declaration, duty assessed and duty paid; the release waits for the import declaration;
+   * its fee goes line by line and the sender agrees; a payment asked for with no receipt is reported on the side's own file;
+   * box 13 prints each side's number; and the load counts in the agent's record, counted, never timed.
+   */
+  it('lets each side’s agent declare, quote and be reported on a road load with no shared manifest, and counts it in its record', async () => {
+    const sender = await aBusiness('Busia Grains', ['shipper']);
+    const exportAgent = await aBusiness('Malaba Clearing', ['clearing_agent']);
+    const importAgent = await aBusiness('Kampala Customs', ['clearing_agent']);
+    for (const a of [exportAgent, importAgent]) {
+      licensed(app, a.entityId);
+      keepsConduct(app, a.entityId);
+    }
+    const id = (await http().post('/v1/sbg/dispatch/freight').set(bearer(sender.token)).send({ description: 'Maize, 200 bags', pickupLocation: { lat: 0.46, lng: 34.11 }, pickupLabel: 'Busia store', destLabel: 'Kampala depot', destLocation: { lat: 0.31, lng: 32.58 }, weightKg: 10000, packaging: 'bagged', pickupCountry: 'KE', destCountry: 'UG' }).expect(201)).body.freightId as string;
+    const at = (p = '') => `/v1/sbg/dispatch/freight/${id}${p}`;
+    await http().post(at('/agent')).set(bearer(sender.token)).send({ side: 'export', agentEntityId: exportAgent.entityId, authorise }).expect(201);
+    await http().post(at('/agent')).set(bearer(sender.token)).send({ side: 'import', agentEntityId: importAgent.entityId, authorise }).expect(201);
+
+    // Each reads its own side only; the sender both.
+    const mine = (await http().get(at('/clearing')).set(bearer(importAgent.token)).expect(200)).body;
+    expect(mine).toMatchObject({ manifest: false });
+    expect(mine.sides.map((s: { side: string }) => s.side)).toEqual(['import']);
+    expect(mine.sides[0]).toMatchObject({ mayRecord: true, reportFileId: `${id}:import` });
+    expect((await http().get(at('/clearing')).set(bearer(sender.token)).expect(200)).body.sides.map((s: { side: string }) => s.side)).toEqual(['export', 'import']);
+
+    // The release waits for the declaration; the declaration is the side's own agent's step, with its entry number.
+    expect((await http().post(at('/border-release')).set(bearer(importAgent.token)).send({ reference: 'UG-REL-1' }).expect(400)).body.detail).toMatch(/Record the import declaration with its entry number first/);
+    expect((await http().post(at('/clearing/steps')).set(bearer(exportAgent.token)).send({ side: 'import', key: 'declared', reference: 'UG-X' }).expect(403)).body.detail).toMatch(/Only the clearing agent for the import side/);
+    expect((await http().post(at('/clearing/steps')).set(bearer(sender.token)).send({ side: 'import', key: 'declared', reference: 'UG-X' })).status).toBe(403);
+    expect((await http().post(at('/clearing/steps')).set(bearer(operator)).send({ side: 'import', key: 'declared', reference: 'UG-X' })).status).toBe(403);
+    await http().post(at('/clearing/steps')).set(bearer(exportAgent.token)).send({ side: 'export', key: 'declared', reference: 'ke-ex-5' }).expect(201);
+    await http().post(at('/clearing/steps')).set(bearer(importAgent.token)).send({ side: 'import', key: 'declared', reference: 'ug-d-11' }).expect(201);
+    await http().post(at('/clearing/steps')).set(bearer(importAgent.token)).send({ side: 'import', key: 'assessed' }).expect(201);
+    const side = (await http().get(at('/clearing')).set(bearer(sender.token)).expect(200)).body.sides.find((s: { side: string }) => s.side === 'import');
+    expect(side.declared).toMatchObject({ from: 'step' });
+    expect(side.clearance.entries.map((e: { kind: string }) => e.kind)).toEqual(expect.arrayContaining(['declared', 'assessed']));
+
+    // The fee, line by line, from the side's agent; the sender agrees; the agent cannot agree its own.
+    expect((await http().post(at('/clearing/fee/agree')).set(bearer(sender.token)).send({ side: 'import' }).expect(400)).body.detail).toMatch(/No fee is quoted for the import side/);
+    const quoted = await http().post(at('/clearing/fee')).set(bearer(importAgent.token)).send({ side: 'import', lines: [{ kind: 'agent_fee', amount: 150000 }, { kind: 'duty_tax', label: 'Import duty', amount: 900000 }], currency: 'UGX' }).expect(201);
+    expect(quoted.body.sides.find((s: { side: string }) => s.side === 'import').fee).toMatchObject({ amount: 1050000, currency: 'UGX', status: 'open', issuer: { entityId: importAgent.entityId }, payer: { entityId: sender.entityId } });
+    expect((await http().get(at('/clearing')).set(bearer(sender.token)).expect(200)).body.sides.find((s: { side: string }) => s.side === 'import').mayAgree).toBe(true);
+    expect((await http().get(at('/clearing')).set(bearer(importAgent.token)).expect(200)).body.sides.find((s: { side: string }) => s.side === 'import').mayAgree).toBe(false);
+    expect((await http().post(at('/clearing/fee/agree')).set(bearer(importAgent.token)).send({ side: 'import' })).status).toBe(403);
+    const agreed = (await http().post(at('/clearing/fee/agree')).set(bearer(sender.token)).send({ side: 'import' }).expect(201)).body;
+    expect(agreed.sides.find((s: { side: string }) => s.side === 'import').fee.agreedAt).toBeTruthy();
+
+    // A payment asked for with no receipt: reported on the side's own file, by the sender; another business cannot.
+    const report = { fileKind: 'freight', fileId: `${id}:import`, about: 'official', askedOn: new Date().toISOString().slice(0, 10), amount: 50000, currency: 'UGX', words: 'Asked at the gate for a fee with no receipt' };
+    const made = (await http().post('/v1/sbg/business/me/clearing/reports').set(bearer(sender.token)).send(report).expect(201)).body;
+    expect(made).toMatchObject({ fileKind: 'freight', fileId: `${id}:import` });
+    const other = await aBusiness('Other Grains', ['shipper']);
+    expect((await http().post('/v1/sbg/business/me/clearing/reports').set(bearer(other.token)).send(report)).status).toBeGreaterThanOrEqual(400);
+
+    // The driver on the road with it: its card says nothing of a release until the agent records one, then says it (W3).
+    const drivers = app.get(DriverService);
+    const driver = drivers.register({ displayName: 'Wekesa', fullName: 'Wekesa Driver', nationalId: `ID-MB-${digits()}`, mobile: `+2547${digits()}7`, licenceClasses: ['truck'], licenceNumber: `L-${digits()}`, licenceExpiresAt: new Date(Date.now() + 365 * 86_400_000).toISOString(), criminalRecordClear: true });
+    drivers.submitKyc(driver.did, { idCopyRef: 'i', licenceCopyRef: 'l' });
+    drivers.decideKyc(driver.did, true);
+    app.get(FleetService).couple(driver.did, app.get(VehicleService).register({ plate: `KDM ${digits().slice(0, 3)}M`, vehicleClass: 'truck', truckSubtype: 'box', capacityKg: 12_000, ownerName: 'X', baseFee: 0.5, pricePerKm: 0.1 } as never).vehicleId);
+    declared(app, 'driver', driver.did);
+    const driverToken = (await http().post('/v1/auth/token').send({ role: 'driver', did: driver.did, type: 'client_credentials' }).expect(201)).body.access_token as string;
+    const store = (app.get(DispatchService) as unknown as { freights: { get(id: string): Record<string, unknown>; set(id: string, f: Record<string, unknown>): void } }).freights;
+    store.set(id, { ...store.get(id), status: 'in_transit', claimedBy: driver.did, pickedUpAt: new Date().toISOString() });
+    const card = async () => (await http().get(`/v1/sbg/fleet/drivers/${encodeURIComponent(driver.did)}/claims`).set(bearer(driverToken)).expect(200)).body.claims.find((c: { ref: string }) => c.ref === id);
+    expect((await card()).borderRelease).toBeUndefined();
+
+    // Released, box 13 prints each side's number and who recorded it, and the release.
+    await http().post(at('/border-release')).set(bearer(importAgent.token)).send({ reference: 'ug-rel-1', place: 'Malaba' }).expect(201);
+    expect((await card()).borderRelease).toMatchObject({ reference: 'UG-REL-1', place: 'Malaba', agent: importAgent.name });
+    const note = (await http().get(at('/consignment-note.html')).set(bearer(sender.token)).expect(200)).text;
+    expect(note).toContain(`Export entry KE-EX-5`);
+    expect(note).toContain(`Import declaration UG-D-11`);
+    expect(note).toContain(`(recorded by ${importAgent.name}, clearing agent)`);
+    expect(note).toContain('release UG-REL-1');
+
+    // Its record counts the road load as cleared, apart from imports, and times nothing of it.
+    const record = (await http().get(`/v1/sbg/entities/${importAgent.entityId}/clearance-record`).set(bearer(importAgent.token)).expect(200)).body.record;
+    expect(record).toMatchObject({ appointed: 1, listable: 0, cleared: 1 });
+    expect(record.kinds).toEqual([expect.objectContaining({ key: 'road', appointed: 1, cleared: 1 })]);
+    expect(record.declareHours ?? null).toBeNull();
   });
 
   it('names nobody on a load that crosses no customs border, and nobody on a load delivered', async () => {

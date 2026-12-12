@@ -60,7 +60,7 @@ import { handOf } from './hub-floor-shown';
 import { airlineOfPrefix, airportCountry, airRegimeOf, awbDigits, awbProblem, checkAirWaybill, damageNoticeDays, formatAwb } from '../../foundation/carriage-law/air';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
-import { AgentRecord, agentRecordOf, isClearingAgent } from './agent-record';
+import { AgentRecord, agentRecordOf, isClearingAgent, type AgentFile } from './agent-record';
 import { containerType, heightUnstated, outOfGauge } from './container-type';
 import { CARGO_NATURES, DANGEROUS_GOODS_NATURES, type CargoNature } from './cargo.types';
 import { refused } from './notice-words/refuse';
@@ -105,6 +105,8 @@ import { customsNoteLine, dutyReceiptOf, recordStep as recordClearanceStep, time
 @Injectable()
 export class ImportService {
   private readonly imports = new PersistentMap<string, ImportConsignment>('import-consignments');
+  /** 2026-12-12 (part 8) — an agent's other work — exports, road loads, parcels — handed in by AgentFilesService. */
+  private agentFiles?: { filesOf(entityId: string): AgentFile[]; agentIds(): string[] };
 
   /** 2026-11-01 — the countries this record touches, for staff separated by country; null when there is no such record. */
   countriesOf(importId: string): string[] | null {
@@ -1575,12 +1577,25 @@ export class ImportService {
    * disagree with them.
    */
   agentRecord(entityId: string, now = Date.now()): AgentRecord {
-    return agentRecordOf([...this.imports.values()], entityId, now);
+    return agentRecordOf([...this.imports.values()], entityId, now, this.agentFiles?.filesOf(entityId) ?? []);
   }
 
-  /** Has this company ever been appointed to clear a container? What makes them an agent at all. */
+  /** Has this company ever been appointed to clear a container? What opens its Imports section. */
   isAgent(entityId: string): boolean {
     return isClearingAgent([...this.imports.values()], entityId);
+  }
+
+  /**
+   * 2026-12-12 (part 8) — has it cleared anything through us: a container, an export, a road load at a border, a parcel? What
+   * gives it a record at all. Kept apart from `isAgent`, which opens the Imports section only for a company with an import.
+   */
+  hasRecord(entityId: string): boolean {
+    return this.isAgent(entityId) || Boolean(this.agentFiles?.agentIds().includes(entityId));
+  }
+
+  /** 2026-12-12 (part 8) — where an agent's other files are read from: AgentFilesService hands itself in once. */
+  useAgentFiles(source: { filesOf(entityId: string): AgentFile[]; agentIds(): string[] }): void {
+    this.agentFiles = source;
   }
 
   /* ------------------------------------- what kind of box, and what is in it -- */
@@ -1820,7 +1835,7 @@ export class ImportService {
     // consignment — the directory's own rule (DirectoryService.kindsOfCompany). 2026-12-11: the activity was missing here, so an
     // agent whose papers were checked but who had not yet filled in an offer was in the in-app pickers and not on the public page.
     const byActivity = this.entities.list().filter((e) => e.kind === 'business' && (e.business?.activities ?? []).includes('clearing_agent')).map((e) => e.entityId);
-    const candidates = new Set<string>([...byActivity, ...this.offers.keys(), ...all.filter((c) => c.agentEntityId && c.appointedAt).map((c) => c.agentEntityId!)]);
+    const candidates = new Set<string>([...byActivity, ...this.offers.keys(), ...all.filter((c) => c.agentEntityId && c.appointedAt).map((c) => c.agentEntityId!), ...(this.agentFiles?.agentIds() ?? [])]);
 
     const rows = [...candidates].flatMap((entityId) => {
       let entity;
@@ -1834,7 +1849,7 @@ export class ImportService {
       if (!listedPublicly(entity)) return [];
 
       const offer = this.offers.get(entityId);
-      const record = agentRecordOf(all, entityId);
+      const record = agentRecordOf(all, entityId, undefined, this.agentFiles?.filesOf(entityId) ?? []);
 
       // A specialism matches what they SAY. The record cannot answer it: our modes are how goods
       // arrived, not what the goods were, and 'sea' tells nobody whether they handle livestock.

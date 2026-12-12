@@ -183,7 +183,7 @@ export function ProfileScreen({ state }: ProfileScreenProps) {
 
           <ul class="bullets">
             <li>{t('home.profile.clearsAppointed', { n: p.clears.appointed })}</li>
-            <li>{t('home.profile.clearsListed', { n: p.clears.listed })}</li>
+            <li>{t('home.profile.clearsListed', { n: p.clears.listed, of: p.clears.listable ?? p.clears.appointed })}</li>
             <li>{t('home.profile.clearsCleared', { n: p.clears.cleared })}</li>
             {p.clears.inFlight > 0 ? <li>{t('home.profile.clearsRunning', { n: p.clears.inFlight })}</li> : null}
           </ul>
@@ -209,8 +209,21 @@ export function ProfileScreen({ state }: ProfileScreenProps) {
               {p.clears.listHours != null ? <li>{t('home.profile.clearsListHours', { h: p.clears.listHours })}</li> : null}
               {p.clears.checkHours != null ? <li>{t('home.profile.clearsCheckHours', { h: p.clears.checkHours })}</li> : null}
               {p.clears.quoteHours != null ? <li>{t('home.profile.clearsQuoteHours', { h: p.clears.quoteHours })}</li> : null}
+              {p.clears.declareHours != null ? <li>{t('home.profile.clearsDeclareHours', { h: p.clears.declareHours })}</li> : null}
             </ul>
           )}
+
+          {/* 2026-12-12 (part 8) — by kind of work: imports, exports, road loads at a border, parcels at an airport. */}
+          {(p.clears.kinds ?? []).some((k) => k.key !== 'import') ? (
+            <>
+              <h3 class="t-label">{t('home.profile.clearsKinds')}</h3>
+              <ul class="bullets">
+                {(p.clears.kinds ?? []).map((k) => (
+                  <li key={k.key}>{t('home.profile.clearsKind', { kind: t(`home.profile.kind.${k.key}` as never), appointed: k.appointed, cleared: k.cleared })}</li>
+                ))}
+              </ul>
+            </>
+          ) : null}
 
           {/* Per port, because the papers a border asks for are that border's rather than the country's. */}
           {p.clears.ports.length > 0 ? (

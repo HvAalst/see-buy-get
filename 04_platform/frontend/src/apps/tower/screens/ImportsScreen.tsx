@@ -66,7 +66,7 @@ import type { TowerActions, TowerState } from '../useTowerApp';
 import { RailNotePanel, type RailNoteCheck, type RailwayRow } from './RailNotePanel';
 import { ImportByRail } from './ImportByRail';
 import { ImportByAir, type AirAgencyRow } from './ImportByAir';
-import type { Translate } from '../../../shared/i18n';
+import type { MessageKey, Translate } from '../../../shared/i18n';
 import { JourneyStrip, ModeFilter, modesPresent, type JourneyLeg, type LegMode } from './JourneyStrip';
 import { FblPanel, FiataDirectoryHint, fileAsDataUrl } from './FblPanel';
 import { saidError, type SbgError } from '../../../lib/sbg';
@@ -427,8 +427,14 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
           <p class="cons__caveat">{mine.measured}</p>
           <ul class="twr-checklist">
             <li>{t('tower.imports.recordAppointed', { n: mine.record.appointed })}</li>
-            <li>{t('tower.imports.recordListed', { n: mine.record.listed })}</li>
+            <li>{t('tower.imports.recordListed', { n: mine.record.listed, of: mine.record.listable ?? mine.record.appointed })}</li>
             <li>{t('tower.imports.recordCleared', { n: mine.record.cleared })}</li>
+            {/* 2026-12-12 (part 8) — by kind of work, where there is more than containers. */}
+            {(mine.record.kinds ?? []).some((k) => k.key !== 'import')
+              ? (mine.record.kinds ?? []).map((k) => (
+                  <li key={k.key}>{t('tower.imports.recordKind', { kind: t(`tower.imports.recordKindName.${k.key}` as MessageKey), appointed: k.appointed, cleared: k.cleared })}</li>
+                ))
+              : null}
             {mine.record.listedLate > 0 ? (
               <li>
                 <span class="ctag ctag--warn">{t('tower.imports.recordLate', { n: mine.record.listedLate, papers: mine.record.latePapers })}</span>
@@ -442,6 +448,7 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
               <>
                 {mine.record.listHours != null ? <li>{t('tower.imports.recordListHours', { h: mine.record.listHours })}</li> : null}
                 {mine.record.checkHours != null ? <li>{t('tower.imports.recordCheckHours', { h: mine.record.checkHours })}</li> : null}
+                {mine.record.declareHours != null ? <li>{t('tower.imports.recordDeclareHours', { h: mine.record.declareHours })}</li> : null}
               </>
             )}
             {/* Counted, labelled, and not subtracted from anything above it. */}

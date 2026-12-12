@@ -112,7 +112,7 @@ export class ClearingController {
     const { acting, p } = this.clearing(actor, parcelId);
     const b = p.border!;
     const payee = dto.outcome === 'held' ? this.borders.payeeIn(b.to) : undefined;
-    return abroadRow(this.parcels.recordClearance(p.parcelId, { country: b.to, name: byName(acting) }, dto, Date.now(), { due: dueOf(p, this), ...(payee ? { payee } : {}) }));
+    return abroadRow(this.parcels.recordClearance(p.parcelId, { country: b.to, name: byName(acting), entityId: acting.entity.entityId }, dto, Date.now(), { due: dueOf(p, this), ...(payee ? { payee } : {}) }));
   }
 
   /** A held parcel's duty paid, and customs released it. */

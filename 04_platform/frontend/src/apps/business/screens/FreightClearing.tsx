@@ -13,12 +13,14 @@ import type { BusinessClient, BusinessView } from '../api';
 import type { Authorise, FreightClearingView } from '../clearing';
 import { AuthoriseStep } from './MandateParts';
 import { ManifestPanel } from './LoadPapers';
+import { FreightSides } from './FreightSides';
 
 /*
  * 2026-12-12 — WHO CLEARS A ROAD LOAD ACROSS A BORDER (the clearing-agent plan, part 7; D7). The shipper appoints an agent for
  * each side of the border — the side it leaves and the side it enters — chosen from the agents' directory and authorised in
  * the same act, as on an export. The agent opens the load from its Clearing desk or its notice: it gives its side's numbers on
  * the Moyale manifest, and the import side's agent records the release by customs, which the shipper and the driver hear of.
+ * 2026-12-12 — and each side's clearance, fee and payment reports, as on an import (FreightSides.tsx).
  */
 
 export const SIDES = ['export', 'import'] as const;
@@ -150,6 +152,8 @@ export function FreightAgentsPanel({ freightId, client, business, act }: { freig
         </div>
       ) : null}
       {v.release ? <Released release={v.release} /> : null}
+      {/* 2026-12-12 (W1, W2) — each side's clearance, fee and payment reports, as on an import. */}
+      <FreightSides v={v} client={client} act={act} shipper onChanged={read} />
       {mayChange ? <FiataDirectoryHint /> : null}
       <ParticipantPicker
         open={picking !== null}
@@ -237,6 +241,7 @@ export function FreightClearingDetail({ freightId, client, act, onClose }: { fre
           </ul>
           {v.manifest ? <ManifestPanel client={client} freightId={freightId} act={act} print={print} /> : null}
           {v.release ? <Released release={v.release} /> : null}
+          {client ? <FreightSides v={v} client={client} act={act} shipper={!v.yourSides.length} onChanged={read} /> : null}
           {v.mayRelease && act ? (
             <div class="crows" style="margin-top:12px">
               <div class="crow">

@@ -42997,6 +42997,169 @@
         ]
       }
     },
+    "/v1/sbg/dispatch/freight/{id}/clearing/steps": {
+      "post": {
+        "operationId": "FreightClearing.recordStep",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FreightStepDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreightClearingView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "FreightClearing"
+        ]
+      }
+    },
+    "/v1/sbg/dispatch/freight/{id}/clearing/steps/withdraw": {
+      "post": {
+        "operationId": "FreightClearing.withdrawStep",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FreightWithdrawStepDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreightClearingView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A step recorded wrongly, taken back with why: it stays, marked.",
+        "tags": [
+          "FreightClearing"
+        ]
+      }
+    },
+    "/v1/sbg/dispatch/freight/{id}/clearing/fee": {
+      "post": {
+        "operationId": "FreightClearing.quoteFee",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FreightFeeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreightClearingView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "That side's agent quotes its fee to the shipper: a quotation, never a payment through us.",
+        "tags": [
+          "FreightClearing"
+        ]
+      }
+    },
+    "/v1/sbg/dispatch/freight/{id}/clearing/fee/agree": {
+      "post": {
+        "operationId": "FreightClearing.agreeFee",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FreightFeeAgreeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreightClearingView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The shipper agrees to a side's fee. Nothing moves — agreeing is not paying.",
+        "tags": [
+          "FreightClearing"
+        ]
+      }
+    },
     "/v1/sbg/flag-cases/{caseId}/bags": {
       "get": {
         "operationId": "FlagCase.caseBags",
@@ -61809,7 +61972,8 @@
               "import",
               "freight",
               "booking",
-              "export"
+              "export",
+              "clearing"
             ],
             "type": "string"
           },
@@ -68937,7 +69101,8 @@
           "fileKind": {
             "enum": [
               "import",
-              "export"
+              "export",
+              "freight"
             ],
             "type": "string"
           },
@@ -69047,7 +69212,8 @@
           "fileKind": {
             "enum": [
               "import",
-              "export"
+              "export",
+              "freight"
             ],
             "type": "string"
           },
@@ -69188,7 +69354,8 @@
           "fileKind": {
             "enum": [
               "import",
-              "export"
+              "export",
+              "freight"
             ],
             "type": "string"
           },
@@ -76653,7 +76820,12 @@
         "type": "object",
         "properties": {
           "appointed": {
-            "type": "number"
+            "type": "number",
+            "description": "Every file: containers, exports, road loads at a border, parcels (2026-12-12, part 8)."
+          },
+          "listable": {
+            "type": "number",
+            "description": "The files that keep a papers list at all (imports and exports): what `listed` is out of."
           },
           "listed": {
             "type": "number"
@@ -76686,6 +76858,11 @@
             "type": "number",
             "nullable": true
           },
+          "declareHours": {
+            "type": "number",
+            "nullable": true,
+            "description": "2026-12-12 (part 8) — median hours from the papers complete to the declaration: the agent's own desk."
+          },
           "thin": {
             "type": "boolean"
           },
@@ -76705,12 +76882,20 @@
               "$ref": "#/components/schemas/ClearancePortSlice"
             }
           },
+          "kinds": {
+            "description": "2026-12-12 (part 8) — by kind of work: import, export, road, parcel.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClearancePortSlice"
+            }
+          },
           "holds": {
             "$ref": "#/components/schemas/ClearanceHolds"
           }
         },
         "required": [
           "appointed",
+          "listable",
           "listed",
           "quoted",
           "cleared",
@@ -76721,6 +76906,7 @@
           "ratesNeed",
           "ports",
           "modes",
+          "kinds",
           "holds"
         ]
       },
@@ -84652,6 +84838,9 @@
                 "type": "string"
               },
               "by": {
+                "type": "string"
+              },
+              "byEntityId": {
                 "type": "string"
               },
               "amount": {
@@ -105326,6 +105515,79 @@
           "entityId"
         ]
       },
+      "FreightDeclared": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "from": {
+            "enum": [
+              "manifest",
+              "step"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference",
+          "at",
+          "from"
+        ]
+      },
+      "FreightSideShown": {
+        "type": "object",
+        "properties": {
+          "side": {
+            "enum": [
+              "export",
+              "import"
+            ],
+            "type": "string"
+          },
+          "declared": {
+            "$ref": "#/components/schemas/FreightDeclared"
+          },
+          "clearance": {
+            "description": "The side's clearance as a timeline, as on an import: the declaration (the manifest's number at Moyale), the agent's steps,\ntaken-back ones marked, and on the import side the release. Nothing timed or scored.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClearanceTimeline"
+              }
+            ]
+          },
+          "fee": {
+            "description": "The fee its agent quoted, with its lines and receipts.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Quote"
+              }
+            ]
+          },
+          "mayRecord": {
+            "type": "boolean",
+            "description": "The reader is this side's agent, by a member who may act, and the load is still open: it records steps and quotes."
+          },
+          "mayAgree": {
+            "type": "boolean",
+            "description": "The reader is the shipper, by a member who may act, and a fee is quoted and not yet agreed."
+          },
+          "reportFileId": {
+            "type": "string",
+            "description": "The payment-report file of this side: what the reports panel is opened on."
+          }
+        },
+        "required": [
+          "side",
+          "clearance",
+          "mayRecord",
+          "mayAgree",
+          "reportFileId"
+        ]
+      },
       "FreightClearingView": {
         "type": "object",
         "properties": {
@@ -105389,6 +105651,13 @@
           "formerAgents": {
             "type": "number",
             "description": "How many appointments ended, for the shipper."
+          },
+          "sides": {
+            "description": "2026-12-12 — each side's declaration, steps and fee: for the shipper, that side's agent and staff.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FreightSideShown"
+            }
           }
         },
         "required": [
@@ -105399,7 +105668,8 @@
           "mayAppoint",
           "yourSides",
           "mayRelease",
-          "manifest"
+          "manifest",
+          "sides"
         ]
       },
       "FreightAppointAgentDto": {
@@ -105457,6 +105727,117 @@
         },
         "required": [
           "reference"
+        ]
+      },
+      "FreightStepDto": {
+        "type": "object",
+        "properties": {
+          "side": {
+            "enum": [
+              "export",
+              "import"
+            ],
+            "type": "string"
+          },
+          "key": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "at": {
+            "type": "string",
+            "description": "When it happened; now where absent.",
+            "maxLength": 40
+          },
+          "reference": {
+            "type": "string",
+            "description": "The entry number, required on the declaration.",
+            "maxLength": 60
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "side",
+          "key"
+        ]
+      },
+      "FreightWithdrawStepDto": {
+        "type": "object",
+        "properties": {
+          "side": {
+            "enum": [
+              "export",
+              "import"
+            ],
+            "type": "string"
+          },
+          "key": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "side",
+          "key"
+        ]
+      },
+      "FreightFeeDto": {
+        "type": "object",
+        "properties": {
+          "side": {
+            "enum": [
+              "export",
+              "import"
+            ],
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 0.01
+          },
+          "lines": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuoteLineDto"
+            }
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "side"
+        ]
+      },
+      "FreightFeeAgreeDto": {
+        "type": "object",
+        "properties": {
+          "side": {
+            "enum": [
+              "export",
+              "import"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "side"
         ]
       },
       "BagOfferDto": {

@@ -13,7 +13,7 @@ import type { CheckResultView, CheckSheetView } from './screens/VehicleCheck';
 import type { BreakdownView, HandOverWaitingView, TakeOverView, TakenOverView } from './screens/Breakdown';
 import type { IconName } from '../../shared/ui/Icon';
 import type { HeldByAuthorityView } from '../../shared/heldByAuthority';
-import { forgetPapers, invoicePaperRef, keepPaper, keptPaper, manifestPaperRef, needsKeeping } from '../../shared/keptPapers';
+import { forgetPapers, invoicePaperRef, keepPaper, keptPaper, manifestPaperRef, needsKeeping, noteMark } from '../../shared/keptPapers';
 import type { CustodyCapView } from '../../shared/custodyCap';
 import { choosePin, createDriverClient, driverConfig, driverSession, isMintSourced, isSignInRequired, narrow, purgeDriverTokens, requestPhoneCode, verifyPhoneCode, type DriverClient } from './api';
 import { adoptDidFromUrl, clearDid, forgetTrips, keepTrips, keptTrips, markNearPending, nearPending, saveDid, saveNearEarn, saveRadius, saveRoute, savedNearEarn, savedRadius, savedRoute } from './storage';
@@ -434,11 +434,11 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
       const manifests = mine.filter((c) => c.borderManifest?.toShow);
       forgetPapers(did, [...mine.map((c) => c.ref), ...invoices.map((c) => invoicePaperRef(c.ref)), ...manifests.map((c) => manifestPaperRef(c.ref))]);
       for (const c of mine) {
-        if (!needsKeeping(keptPaper(did, c.ref), c.status)) continue;
+        if (!needsKeeping(keptPaper(did, c.ref), noteMark(c))) continue;
         const r = await client.api.freightNote(c.ref);
         if (r.error) return; // no signal now: the copies there are stay as they are
         const doc = (r as { data?: unknown }).data;
-        keepPaper(did, c.ref, typeof doc === 'string' ? doc : String(doc ?? ''), c.status);
+        keepPaper(did, c.ref, typeof doc === 'string' ? doc : String(doc ?? ''), noteMark(c));
       }
       for (const c of invoices) {
         const ref = invoicePaperRef(c.ref);

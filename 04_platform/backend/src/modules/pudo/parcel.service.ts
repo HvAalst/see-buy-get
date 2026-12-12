@@ -217,6 +217,11 @@ function peerSendPriceOf(quote: ShipmentQuote): Partial<Parcel> {
 }
 
 /** 2026-11-19 — whether a parcel abroad clears where it is said to: at its arrival warehouse, or in its arrival country (step 4). */
+/** 2026-12-12 — the clearing agent's company, where an agent recorded customs' decision (part 8). */
+function agentOf(hub: { mdpId: string; name: string } | { country: string; name: string; entityId?: string }): { byEntityId?: string } {
+  return 'entityId' in hub && hub.entityId ? { byEntityId: hub.entityId } : {};
+}
+
 function clearsHere(b: NonNullable<Parcel['border']>, where: { mdpId: string; name: string } | { country: string; name: string }): boolean {
   return 'mdpId' in where ? b.arrival.mdpId === where.mdpId : b.to === where.country;
 }
@@ -3407,7 +3412,7 @@ export class ParcelService implements OnApplicationBootstrap {
   recordClearance(
     parcelId: string,
     // 2026-11-19 — the warehouse hub, or the clearing agent of its arrival country (step 4): who says what customs decided.
-    hub: { mdpId: string; name: string } | { country: string; name: string },
+    hub: { mdpId: string; name: string } | { country: string; name: string; entityId?: string },
     input: { outcome: 'released' | 'held'; amount?: number; reference?: string },
     now: number = Date.now(),
     // 2026-11-19 — step 3: what the receiver owes us, worked out by the controller (the arrival company prices the last leg), and
@@ -3428,11 +3433,11 @@ export class ParcelService implements OnApplicationBootstrap {
       if (!reference || reference.length < 3) throw refused('FIELD_REQUIRED', said('refuse.parcel.customsReferenceForItIsNeeded'), { field: 'reference' });
       const currency = currencyForJurisdiction(b.to);
       const payBy = new Date(now + BORDER_HOLD_DAYS * 86_400_000).toISOString();
-      b.clearance = { outcome: 'held', at, by: hub.name, amount, currency, reference, ...(owed.payee ? { payee: owed.payee } : {}), payBy };
+      b.clearance = { outcome: 'held', at, by: hub.name, ...agentOf(hub), amount, currency, reference, ...(owed.payee ? { payee: owed.payee } : {}), payBy };
       const toPay = { amount: moneyShown(`${amount.toFixed(2)} ${currency}`, amount, currency), day: dayShown(payBy.slice(0, 10), payBy.slice(0, 10)), reference };
       note = owed.payee ? said('scanNote.heldByCustomsTo', { ...toPay, payee: owed.payee }) : said('scanNote.heldByCustoms', toPay);
     } else {
-      b.clearance = { outcome: 'released', at, by: hub.name, ...(reference ? { reference } : {}) };
+      b.clearance = { outcome: 'released', at, by: hub.name, ...agentOf(hub), ...(reference ? { reference } : {}) };
       note = reference ? said('scanNote.releasedByCustomsRef', { reference }) : said('scanNote.releasedByCustoms');
     }
     // Paid when it is collected (D12, D18), the one way a parcel is paid at its shop: the float asked before the code, the cash
@@ -3570,6 +3575,11 @@ export class ParcelService implements OnApplicationBootstrap {
       const b = p.border;
       return Boolean(b && countries.includes(b.to) && b.handed && (!b.arrived || inCustoms(p)));
     });
+  }
+
+  /** 2026-12-12 — the parcels whose customs decision this clearing agent's company recorded: what its record counts (part 8). */
+  clearedByAgent(entityId: string): Parcel[] {
+    return this.list().filter((p) => p.border?.clearance?.byEntityId === entityId);
   }
 
   /** 2026-11-18 — the parcels abroad a hub has to act on (step 2c): to hand to a carrier, coming from one, under customs control. */

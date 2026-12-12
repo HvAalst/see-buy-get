@@ -27,6 +27,11 @@ export type LicenceAsked = LicenceList['asked'][number];
 /** 2026-12-11 — a payment asked for without a receipt, reported privately (the clearing-agent plan, part 6). */
 export type PaymentReportView = components['schemas']['PaymentReportView'];
 export type NewPaymentReport = components['schemas']['NewPaymentReportDto'];
+/** An import, an export, or (2026-12-12) one side of a road load at a border: `<freightId>:<side>`. */
+export type ReportFileKind = NewPaymentReport['fileKind'];
+/** 2026-12-12 — one side of a road load at a border, as the server sends it (part 7's W1, W2). */
+export type FreightSide = FreightClearingView['sides'][number];
+export type FreightFeeBody = components['schemas']['FreightFeeDto'];
 
 type Result<T> = { data?: T; error?: SbgError | null };
 
@@ -44,7 +49,7 @@ export interface ClearingApi {
   endMandate(mandateId: string, reason?: string): Promise<Result<MandateView>>;
   licences(): Promise<Result<LicenceList>>;
   declareLicence(body: { country: string; number: string; validUntil?: string }): Promise<Result<LicenceView>>;
-  reports(fileKind: 'import' | 'export', fileId: string): Promise<Result<{ items: PaymentReportView[] }>>;
+  reports(fileKind: ReportFileKind, fileId: string): Promise<Result<{ items: PaymentReportView[] }>>;
   makeReport(body: NewPaymentReport): Promise<Result<PaymentReportView>>;
   answerReport(reportId: string, body: { words: string; reference?: string }): Promise<Result<PaymentReportView>>;
   withdrawReport(reportId: string): Promise<Result<PaymentReportView>>;

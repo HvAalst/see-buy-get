@@ -70,8 +70,10 @@ export interface AgentHolds {
 }
 
 export interface AgentRecord {
-  /** Containers this company was appointed on. The denominator for everything else. */
+  /** Files this company was appointed on — containers, exports, road loads, parcels (part 8). */
   appointed: number;
+  /** 2026-12-12 — of those, the files that keep a papers list at all (imports and exports): `listed`'s denominator. */
+  listable: number;
   /** Of those, how many they published a required list for at all. */
   listed: number;
   /** …and named a fee for. */
@@ -96,6 +98,11 @@ export interface AgentRecord {
   checkHours: number | null;
   /** Median hours from appointment to a fee being quoted. Null while thin. */
   quoteHours: number | null;
+  /**
+   * 2026-12-12 (part 8) — median hours from the papers complete to the declaration lodged: the agent's own desk, nothing of the
+   * state's. Null while thin.
+   */
+  declareHours: number | null;
   /** True when there are too few containers for a typical time. The counts are still real. */
   thin: boolean;
   /** How many containers a typical time would need, so a screen can say so without the config. */
@@ -111,6 +118,8 @@ export interface AgentRecord {
    * mean that work never came through us. See RECORD_SAYS.
    */
   modes: AgentPortSlice[];
+  /** 2026-12-12 (part 8) — by kind of work: import, export, road (one side of a load at a border), parcel. */
+  kinds: AgentPortSlice[];
   /** §6's other half: what the state controlled. Never folded into the figures above. */
   holds: AgentHolds;
 }
@@ -122,8 +131,9 @@ export interface AgentRecord {
  * which is the one thing it deliberately says nothing about.
  */
 export const AGENT_MEASURED =
-  'Measured: how quickly this agent said what papers a consignment would need, whether that list grew ' +
-  'afterwards, and how long supplied papers waited on them. Not measured: filing accuracy, duty, or ' +
+  'Measured, over imports, exports, road loads at a border and parcels: how quickly this agent said what papers ' +
+  'a consignment would need, whether that list grew afterwards, how long supplied papers waited on them, and how long ' +
+  'it took to declare once the papers were complete. Road loads and parcels are counted, never timed. Not measured: filing accuracy, duty, or ' +
   'anything that happened at the counter — scoring an agent on time at a border would advertise whoever ' +
   'pays bribes, and a clean customs record is not evidence of compliance. Holds are what the state did, ' +
   'shown apart and never subtracted from the figures above.';
@@ -176,18 +186,166 @@ function slice(into: Map<string, AgentPortSlice>, key: string, add: { listed: bo
 const byAppointed = (a: AgentPortSlice, b: AgentPortSlice) => b.appointed - a.appointed || b.cleared - a.cleared || a.key.localeCompare(b.key);
 
 /**
- * Build one agent's record from the containers they were appointed on.
+ * 2026-12-12 — THE RECORD COVERS ALL THE WORK (the clearing-agent plan, part 8). An agent clears imports, exports, parcels at an
+ * airport and road loads at a border; until now its record counted containers alone, so an agent whose work is exports looked
+ * idle. Every file is turned into one shape and counted by the same four rules, by kind, by mode and by port.
+ *
+ * What a file carries is only what the AGENT controls: the papers it asked for (foreknowledge — the list complete the first
+ * time), how long a supplied paper waited on it (time to answer), and how long it took to declare once the papers were complete.
+ * Never border time: from declared to released is the state's, and a road load's release, a parcel's decision and a hold are
+ * COUNTED, never timed. No blended score.
+ */
+export const AGENT_FILE_KINDS = ['import', 'export', 'road', 'parcel'] as const;
+export type AgentFileKind = (typeof AGENT_FILE_KINDS)[number];
+
+export interface AgentFile {
+  kind: AgentFileKind;
+  appointedAt: string;
+  /** The port, airport or border it was cleared at: the label the file carries. */
+  port: string;
+  /** sea, air, road, rail. */
+  mode: string;
+  /**
+   * The papers the agent listed, where the file has such a list (imports and exports). Absent on a road load and a parcel:
+   * nothing there is listed, so neither counts in `listed` nor in a list's times.
+   */
+  papers?: Array<{ addedAt?: string; suppliedAt?: string; answeredAt?: string }>;
+  quotedAt?: string;
+  /** The last paper accepted, where every required one is. */
+  papersCompleteAt?: string;
+  /** The declaration lodged (its own date, as the agent says it). */
+  declaredAt?: string;
+  cleared: boolean;
+  /** Still open: not cleared and not finished another way (a road load delivered without a release, a parcel given up). */
+  inFlight: boolean;
+  holds: Array<{ kind: string; disputed: boolean }>;
+}
+
+/** An import consignment as a file of its agent's record. */
+export function importFileOf(c: ImportConsignment): AgentFile {
+  const papers = c.required ?? [];
+  const complete = papers.length > 0 && papers.every((r) => r.acceptedAt && !r.rejectedAt);
+  const declared = (c.steps ?? []).find((s) => s.key === 'declared' && !s.withdrawn);
+  const cleared = Boolean(c.roadMintedAt);
+  return {
+    kind: 'import',
+    appointedAt: c.appointedAt!,
+    port: c.destPort || 'unknown',
+    mode: modeOf(c),
+    // Rejecting counts as answering: a paper sent back with a reason is the agent doing its job.
+    papers: papers.map((p) => ({ addedAt: p.addedAt, suppliedAt: p.suppliedAt, answeredAt: p.acceptedAt ?? p.rejectedAt })),
+    ...(c.fee?.quotedAt ? { quotedAt: c.fee.quotedAt } : {}),
+    ...(complete ? { papersCompleteAt: papers.map((r) => r.acceptedAt!).sort().pop() } : {}),
+    ...(declared ? { declaredAt: declared.at } : {}),
+    cleared,
+    inFlight: !cleared,
+    holds: (c.customsHolds ?? []).map((h) => ({ kind: h.kind, disputed: (h.accounts ?? []).some((a) => a.stance === 'disputed') })),
+  };
+}
+
+/** The shape of an export this file reads (export.types.ts), kept narrow so the record stays a pure function. */
+export interface ExportForRecord {
+  agent?: { entityId: string; appointedAt: string };
+  loadingPort?: string;
+  mode?: string;
+  papers: Array<{ key: string; optional?: boolean; addedAt?: string; suppliedAt?: string; acceptedAt?: string; refusedAt?: string; reference?: string }>;
+  fee?: { quotedAt: string };
+  steps?: Array<{ key: string; withdrawn?: unknown }>;
+  loaded?: unknown;
+  customsHolds?: Array<{ kind: string; accounts?: Array<{ stance?: string }> }>;
+}
+
+/**
+ * An export as a file of its agent's record. The export entry is the declaration (export.service.ts, clearanceOf), so it is not
+ * one of the papers the exporter was asked for; cleared is released for export, or loaded on board.
+ */
+export function exportFileOf(c: ExportForRecord): AgentFile {
+  const theirs = c.papers.filter((p) => p.key !== 'export_entry');
+  const owed = theirs.filter((p) => !p.optional || p.suppliedAt);
+  const complete = owed.length > 0 && owed.every((p) => p.acceptedAt && !p.refusedAt);
+  const entry = c.papers.find((p) => p.key === 'export_entry' && p.reference && p.acceptedAt && p.suppliedAt);
+  const cleared = Boolean((c.steps ?? []).some((s) => s.key === 'released' && !s.withdrawn) || c.loaded);
+  return {
+    kind: 'export',
+    appointedAt: c.agent!.appointedAt,
+    port: c.loadingPort || 'unknown',
+    mode: c.mode ?? 'sea',
+    papers: theirs.map((p) => ({ addedAt: p.addedAt, suppliedAt: p.suppliedAt, answeredAt: p.acceptedAt ?? p.refusedAt })),
+    ...(c.fee?.quotedAt ? { quotedAt: c.fee.quotedAt } : {}),
+    ...(complete ? { papersCompleteAt: owed.map((p) => p.acceptedAt!).sort().pop() } : {}),
+    ...(entry ? { declaredAt: entry.suppliedAt } : {}),
+    cleared,
+    inFlight: !cleared,
+    holds: (c.customsHolds ?? []).map((h) => ({ kind: h.kind, disputed: (h.accounts ?? []).some((a) => a.stance === 'disputed') })),
+  };
+}
+
+/**
+ * One side of a road load across a border, as a file of that side's agent. There is no papers list: the load's own papers are
+ * the shipper's. Cleared: on the side it enters, the release recorded; on the side it leaves, its entry given and the load on its
+ * way. Delivered or called off without that, it is finished and not cleared. Counted, never timed.
+ */
+export function roadFileOf(input: {
+  side: 'export' | 'import';
+  appointedAt: string;
+  border: string;
+  quotedAt?: string;
+  declaredAt?: string;
+  released: boolean;
+  pickedUp: boolean;
+  closed: boolean;
+}): AgentFile {
+  const cleared = input.side === 'import' ? input.released : Boolean(input.declaredAt && input.pickedUp);
+  return {
+    kind: 'road',
+    appointedAt: input.appointedAt,
+    port: input.border,
+    mode: 'road',
+    ...(input.quotedAt ? { quotedAt: input.quotedAt } : {}),
+    ...(input.declaredAt ? { declaredAt: input.declaredAt } : {}),
+    cleared,
+    inFlight: !cleared && !input.closed,
+    holds: [],
+  };
+}
+
+/**
+ * A parcel at an arrival airport whose customs decision the agent recorded. Nothing is listed or quoted on it (its fee is the
+ * arrival country's, D12). Cleared: released, or held and its duty paid. Counted, never timed: the decision is customs'.
+ */
+export function parcelFileOf(input: { decidedAt: string; airport: string; outcome: 'released' | 'held'; paid: boolean; givenUp: boolean }): AgentFile {
+  const cleared = input.outcome === 'released' || input.paid;
+  return {
+    kind: 'parcel',
+    appointedAt: input.decidedAt,
+    port: input.airport,
+    mode: 'air',
+    cleared,
+    inFlight: !cleared && !input.givenUp,
+    holds: [],
+  };
+}
+
+/**
+ * Build one agent's record from the containers they were appointed on — and (part 8) every other file of its work.
  *
  * THE AGENT IS DERIVED, EXACTLY AS THE HANDLE AND THE PRESENCE LEVEL ARE. There is no clearing-agent
  * registration, no capability flag and no licence with a date — CL2's first draft had that and it was
  * wrong, because being a clearing agent is not a status we award, it is work somebody was appointed to
  * do. A company that has been appointed on a container is an agent, and the evidence is the container.
  */
-export function agentRecordOf(consignments: ImportConsignment[], entityId: string, _now: number = Date.now()): AgentRecord {
-  const mine = consignments.filter((c) => c.agentEntityId === entityId && c.appointedAt);
+export function agentRecordOf(consignments: ImportConsignment[], entityId: string, _now: number = Date.now(), others: AgentFile[] = []): AgentRecord {
+  const imports = consignments.filter((c) => c.agentEntityId === entityId && c.appointedAt).map(importFileOf);
+  return agentRecordFrom([...imports, ...others]);
+}
+
+/** The record from its files, by the four rules. */
+export function agentRecordFrom(files: AgentFile[]): AgentRecord {
   const ports = new Map<string, AgentPortSlice>();
   const modes = new Map<string, AgentPortSlice>();
+  const kinds = new Map<string, AgentPortSlice>();
 
+  let listable = 0;
   let listed = 0;
   let quoted = 0;
   let cleared = 0;
@@ -197,23 +355,25 @@ export function agentRecordOf(consignments: ImportConsignment[], entityId: strin
   const listTimes: number[] = [];
   const checkTimes: number[] = [];
   const quoteTimes: number[] = [];
+  const declareTimes: number[] = [];
 
   let holdContainers = 0;
   let holdsRecorded = 0;
   let holdsDisputed = 0;
   const holdKinds = new Map<string, number>();
 
-  for (const c of mine) {
-    const papers = c.required ?? [];
+  for (const c of files) {
+    const papers = c.papers ?? [];
+    if (c.papers) listable += 1;
     const didList = papers.length > 0;
-    const didQuote = Boolean(c.fee?.quotedAt);
-    const didClear = Boolean(c.roadMintedAt);
+    const didClear = c.cleared;
     if (didList) listed += 1;
-    if (didQuote) quoted += 1;
+    if (c.quotedAt) quoted += 1;
     if (didClear) cleared += 1;
-    else inFlight += 1;
-    slice(ports, c.destPort || 'unknown', { listed: didList, cleared: didClear });
-    slice(modes, modeOf(c), { listed: didList, cleared: didClear });
+    if (c.inFlight) inFlight += 1;
+    slice(ports, c.port || 'unknown', { listed: didList, cleared: didClear });
+    slice(modes, c.mode, { listed: didList, cleared: didClear });
+    slice(kinds, c.kind, { listed: didList, cleared: didClear });
 
     // How long until they said what they would need. The first paper is the one that matters: an importer
     // can start work on a list of one, and cannot start at all on a list of none.
@@ -221,16 +381,24 @@ export function agentRecordOf(consignments: ImportConsignment[], entityId: strin
     const toList = hoursBetween(c.appointedAt, firstAdded);
     if (toList != null) listTimes.push(toList);
 
-    const toQuote = hoursBetween(c.appointedAt, c.fee?.quotedAt);
-    if (toQuote != null) quoteTimes.push(toQuote);
+    // Only where a list is kept: a road load's fee is counted, its time is not one the list figures share.
+    if (c.papers) {
+      const toQuote = hoursBetween(c.appointedAt, c.quotedAt);
+      if (toQuote != null) quoteTimes.push(toQuote);
+    }
 
     // What a supplied paper waited on THEM. Rejecting counts as answering: a paper sent back with a
     // reason is the agent doing their job, and treating only acceptance as an answer would push an agent
     // towards accepting a paper they should have queried.
     for (const p of papers) {
-      const answered = hoursBetween(p.suppliedAt, p.acceptedAt ?? p.rejectedAt);
+      const answered = hoursBetween(p.suppliedAt, p.answeredAt);
       if (answered != null) checkTimes.push(answered);
     }
+
+    // Part 8 — from the papers complete to the declaration: the agent's own desk, before the state is involved at all. A
+    // declaration lodged before the last paper was accepted is not a time anybody waited, so it is not one.
+    const toDeclare = hoursBetween(c.papersCompleteAt, c.declaredAt);
+    if (toDeclare != null) declareTimes.push(toDeclare);
 
     /*
      * THE LIST THAT GREW AFTERWARDS — the manager's chair remembered at the counter.
@@ -249,18 +417,19 @@ export function agentRecordOf(consignments: ImportConsignment[], entityId: strin
       }
     }
 
-    const holds = c.customsHolds ?? [];
-    if (holds.length) holdContainers += 1;
-    for (const h of holds) {
+    if (c.holds.length) holdContainers += 1;
+    for (const h of c.holds) {
       holdsRecorded += 1;
-      if ((h.accounts ?? []).some((a) => a.stance === 'disputed')) holdsDisputed += 1;
+      if (h.disputed) holdsDisputed += 1;
       holdKinds.set(h.kind, (holdKinds.get(h.kind) ?? 0) + 1);
     }
   }
 
-  const thin = mine.length < AGENT_MIN_CONTAINERS;
+  // Thin counts the files that carry times at all: a hundred parcels do not make three containers' times typical.
+  const thin = listable < AGENT_MIN_CONTAINERS;
   return {
-    appointed: mine.length,
+    appointed: files.length,
+    listable,
     listed,
     quoted,
     cleared,
@@ -270,10 +439,12 @@ export function agentRecordOf(consignments: ImportConsignment[], entityId: strin
     listHours: thin ? null : median(listTimes),
     checkHours: thin ? null : median(checkTimes),
     quoteHours: thin ? null : median(quoteTimes),
+    declareHours: thin ? null : median(declareTimes),
     thin,
     ratesNeed: AGENT_MIN_CONTAINERS,
     ports: [...ports.values()].sort(byAppointed),
     modes: [...modes.values()].sort(byAppointed),
+    kinds: [...kinds.values()].sort(byAppointed),
     holds: {
       containers: holdContainers,
       recorded: holdsRecorded,

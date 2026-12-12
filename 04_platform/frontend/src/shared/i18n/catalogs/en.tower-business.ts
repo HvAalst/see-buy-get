@@ -481,15 +481,21 @@ export const enTowerBusiness = {
   'tower.imports.recordTitle': 'Your clearance record',
   'tower.imports.recordMine':
     'This is exactly what a shipper sees about you on your public page — the same fields, at the same moment, with nothing you cannot read and nothing you can take down. That is the condition that makes publishing a bad figure fair.',
-  'tower.imports.recordAppointed': 'Containers you were appointed on: {n}',
-  'tower.imports.recordListed': 'Containers you published a list of needed papers for: {n}',
-  'tower.imports.recordCleared': 'Containers that got on the road: {n}',
-  'tower.imports.recordLate': 'On {n, plural, one {# container} other {# containers}} the list grew after papers had started arriving ({papers, plural, one {# paper} other {# papers}})',
-  'tower.imports.recordNoLate': 'On every container so far, your list was complete before papers started arriving.',
-  'tower.imports.recordThin': 'Too few containers to state a usual time — a usual time needs at least {n}.',
+  'tower.imports.recordAppointed': 'Files you were appointed on — containers, exports, road loads at a border, parcels: {n}',
+  'tower.imports.recordListed': 'Lists of needed papers you published: {n} of {of} (imports and exports keep one)',
+  'tower.imports.recordCleared': 'Cleared: {n}',
+  'tower.imports.recordLate': 'On {n, plural, one {# file} other {# files}} the list grew after papers had started arriving ({papers, plural, one {# paper} other {# papers}})',
+  'tower.imports.recordNoLate': 'On every file so far, your list was complete before papers started arriving.',
+  'tower.imports.recordThin': 'Too few imports and exports to state a usual time — a usual time needs at least {n}.',
   'tower.imports.recordListHours': 'You usually say what is needed within {h, plural, one {# hour} other {# hours}} of being appointed.',
   'tower.imports.recordCheckHours': 'A supplied paper usually waits {h, plural, one {# hour} other {# hours}} for you to accept or query it.',
-  'tower.imports.recordHolds': 'Customs holds recorded on your containers: {holds} ({disputed} disputed by the importer). Not counted against you anywhere above.',
+  'tower.imports.recordHolds': 'Customs holds recorded on your files: {holds} ({disputed} disputed by the trader). Not counted against you anywhere above.',
+  'tower.imports.recordDeclareHours': 'Once the papers are complete, you usually declare within {h, plural, one {# hour} other {# hours}}.',
+  'tower.imports.recordKind': '{kind}: appointed {appointed}, cleared {cleared}',
+  'tower.imports.recordKindName.import': 'Imports',
+  'tower.imports.recordKindName.export': 'Exports',
+  'tower.imports.recordKindName.road': 'Road loads at a border',
+  'tower.imports.recordKindName.parcel': 'Parcels at an airport',
   /* CL7 — what kind of box, and what is in it. The box's facts are DERIVED from its code; the goods are
      DECLARED, because no code distinguishes a tank of edible oil from a tank of gas oil and reading it out
      of a description would be us classifying goods — the line this epic keeps around duty. */

@@ -352,6 +352,8 @@ export interface Claimable {
   throughTo?: string;
   /** 2026-11-10 — between Kenya and Ethiopia: what the border manifest lacks before pickup, and from pickup on that it is to show. */
   borderManifest?: { missing: Array<{ key: string; who: 'shipper' | 'carrier'; words: string }>; toShow: boolean };
+  /** 2026-12-12 — a road load across a border released by customs, as its clearing agent recorded it: the number, where, when, the agent's company. */
+  borderRelease?: { reference: string; place?: string; at: string; agent: string };
   /** Round 38 — a seal its pickup country's company requires, not written yet: why, in words. Not to be taken over yet. */
   sealMissing?: string;
   /** Round 40 — its container or closed body is looked over at seven points, each photographed, before it is taken over. */

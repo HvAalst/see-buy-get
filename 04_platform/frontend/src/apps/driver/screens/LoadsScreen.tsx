@@ -7,7 +7,7 @@ import { LoadFinderContext, useLoadFinder, type LoadFinder } from '../../../shar
 import { InstructionsBlock } from '../../../shared/InstructionsBlock';
 import { LoadWorkSummary } from '../../../shared/load-work/LoadWorkSummary';
 import { hasInstructions } from '../../../shared/instructions';
-import { useT } from '../../../shared/i18n';
+import { readerLocale, useT, type Translate } from '../../../shared/i18n';
 import { canLoadBag, capacitySubLine, cash, claimControl, isFull, loadSignalSaid, loadsSummary, usedPercent } from '../logic';
 import { vehicleWord } from '../vehicle-words';
 import { RunSection } from './RunSection';
@@ -23,7 +23,7 @@ import { heldLine } from '../../../shared/tamper';
 import { utcMoment } from '../../../shared/refusal';
 import { ShopClosedSheet, shopChoiceLine, type ShopClosedTarget } from './ShopClosedSheet';
 import { LooseParcels } from './LooseParcels';
-import { invoicePaperRef, keepPaper, keptPaper, manifestPaperRef } from '../../../shared/keptPapers';
+import { invoicePaperRef, keepPaper, keptPaper, manifestPaperRef, noteMark } from '../../../shared/keptPapers';
 import { manifestGapWords } from '../../../shared/manifestGaps';
 import { BagReportSheet } from '../../../shared/BagSealFields';
 import { receiptBody } from '../../../shared/bagSeal';
@@ -41,6 +41,12 @@ import { MolliePay } from './MolliePay';
 export interface LoadsScreenProps {
   state: DriverState;
   actions: DriverActions;
+}
+
+/** 2026-12-12 (part 7's W3) — the release by customs as the load's card says it, with the clearing agent's company. */
+export function releaseWords(r: NonNullable<Claimable['borderRelease']>, t: Translate): string {
+  const date = new Date(r.at).toLocaleDateString(readerLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
+  return r.place ? t('driver.loads.releasedAt', { place: r.place, date, reference: r.reference, agent: r.agent }) : t('driver.loads.released', { date, reference: r.reference, agent: r.agent });
 }
 
 export function LoadsScreen({ state, actions }: LoadsScreenProps) {
@@ -160,6 +166,8 @@ export function LoadsScreen({ state, actions }: LoadsScreenProps) {
                   {/* No papers, no loading: said on the card, before the drive to the gate. */}
                   {c.invoiceMissing ? <span class="load__warn">{t('driver.loads.invoiceMissingShort')}</span> : null}
                   {c.borderManifest?.missing.length ? <span class="load__warn">{t('driver.manifest.missingShort')}</span> : null}
+                  {/* 2026-12-12 (part 7's W3) — released by customs at the border: on the card, so the driver goes on; box 13 of the kept note says it too. */}
+                  {c.borderRelease ? <span class="load__meta" role="status">{releaseWords(c.borderRelease, t)}</span> : null}
                   {/* 2026-11-11 — its hub is down: where it goes now, and that the extra leg is paid. */}
                   {c.throughTo ? <span class="load__meta">{t('driver.loads.wholeBag', { final: c.throughTo })}</span> : null}
                   {c.redirected ? <span class="load__warn">{t('driver.loads.redirected', { from: c.redirected.fromName, to: c.redirected.toName })}{c.redirected.paidExtra ? ` ${c.redirected.extraKm ? t('driver.loads.redirectedKm', { km: c.redirected.extraKm }) : t('driver.loads.redirectedPaid')}` : ''}</span> : null}
@@ -260,7 +268,7 @@ export function LoadsScreen({ state, actions }: LoadsScreenProps) {
                   ) : null}
                   {/* FP2 — the consignment note travels with the load; the driver can show it at any gate. */}
                   <div class="load__nav">
-                    <DocumentButton label={t('common.cmr.open')} title={t('common.cmr.title')} fetch={() => actions.freightNote(c.ref)} kept={state.driver?.did ? { get: () => keptPaper(state.driver!.did, c.ref), put: (html) => keepPaper(state.driver!.did, c.ref, html, c.status) } : undefined} />
+                    <DocumentButton label={t('common.cmr.open')} title={t('common.cmr.title')} fetch={() => actions.freightNote(c.ref)} kept={state.driver?.did ? { get: () => keptPaper(state.driver!.did, c.ref), put: (html) => keepPaper(state.driver!.did, c.ref, html, noteMark(c)) } : undefined} />
                     {/* Round 38 — across a border, from pickup on: the invoice the officer asks for, kept on the phone with the note. */}
                     {c.invoiceToShow ? (
                       <DocumentButton label={t('driver.invoice.open')} title={t('driver.invoice.title')} fetch={() => actions.freightInvoice(c.ref)} kept={state.driver?.did ? { get: () => keptPaper(state.driver!.did, invoicePaperRef(c.ref)), put: (html) => keepPaper(state.driver!.did, invoicePaperRef(c.ref), html, c.status) } : undefined} />

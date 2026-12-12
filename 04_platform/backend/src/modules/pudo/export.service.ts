@@ -1568,6 +1568,11 @@ export class ExportService {
   }
 
   /** 2026-12-11 — the exports a company clears now, as their agent: what its Clearing desk reads (the clearing-agent plan, part 1). */
+  /** 2026-12-12 — every export, as an agent's record reads them (agent-files.service.ts). */
+  all(): ExportConsignment[] {
+    return [...this.exports.values()];
+  }
+
   clearedBy(entityId: string): Array<{ consignment: ExportConsignment; fee?: Quote; exporterName: string }> {
     return [...this.exports.values()].filter((c) => c.agent?.entityId === entityId).map((c) => ({ consignment: c, fee: this.feeOf(c), exporterName: this.nameOf(c.exporterEntityId) }));
   }

@@ -1335,6 +1335,8 @@ export const words: Record<string, string> = {
   "driver.loads.invoiceMissingTitle": "Ankara ya biashara haijatiwa sahihi",
   "driver.loads.invoiceMissingDetail": "Bidhaa hizi zinavuka mpaka, na mtumaji wa mzigo hajatia sahihi ankara yake wala kusema kwamba ankara yake mwenyewe inasafiri pamoja nazo. Huwezi kuzipokea hadi afanye hivyo: muulize mtumaji wa mzigo.",
   "driver.manifest.missingShort": "Manifesti ya mpakani haijakamilika",
+  "driver.loads.released": "Umeachiliwa na forodha tarehe {date}: kibali {reference} ({agent})",
+  "driver.loads.releasedAt": "Umeachiliwa na forodha huko {place} tarehe {date}: kibali {reference} ({agent})",
   "driver.manifest.missingTitle": "Manifesti ya mpakani haijakamilika",
   "driver.manifest.open": "Manifesti ya mpakani",
   "driver.manifest.title": "Manifesti ya mpakani — Moyale",

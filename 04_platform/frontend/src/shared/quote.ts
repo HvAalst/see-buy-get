@@ -53,7 +53,7 @@ export interface QuoteLineView {
 
 export interface QuoteView {
   quoteId: string;
-  subject: { kind: 'import' | 'freight' | 'booking' | 'export'; id: string; code?: string };
+  subject: { kind: 'import' | 'freight' | 'booking' | 'export' | 'clearing'; id: string; code?: string };
   issuer: QuoteParty;
   payer: QuoteParty;
   amount: number;

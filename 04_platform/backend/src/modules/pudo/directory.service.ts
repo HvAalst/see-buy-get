@@ -106,7 +106,7 @@ export class DirectoryService {
     const kinds: DirectoryKind[] = [];
     if (acts.includes('expeditor')) kinds.push('forwarder');
     // By its activity, by having been appointed, or by having said what it clears — the agent finder's own rule.
-    if (acts.includes('clearing_agent') || this.imports.isAgent(e.entityId) || this.imports.offerOf(e.entityId)) kinds.push('clearing_agent');
+    if (acts.includes('clearing_agent') || this.imports.hasRecord(e.entityId) || this.imports.offerOf(e.entityId)) kinds.push('clearing_agent');
     if (acts.includes('depot')) kinds.push('depot');
     return kinds;
   }
@@ -243,7 +243,7 @@ export class DirectoryService {
     if (!handle) return undefined;
     const listing = this.listings.get(e.entityId);
     const offer = kinds.includes('clearing_agent') ? this.imports.offerOf(e.entityId) : undefined;
-    const record = kinds.includes('clearing_agent') && this.imports.isAgent(e.entityId) ? this.imports.agentRecord(e.entityId) : undefined;
+    const record = kinds.includes('clearing_agent') && this.imports.hasRecord(e.entityId) ? this.imports.agentRecord(e.entityId) : undefined;
     const arranged = kinds.includes('forwarder') ? this.dispatch.postedDeliveredCount(e.did) : 0;
     const card = this.contacts.of(e.entityId);
     const contact: DirectoryContact = {

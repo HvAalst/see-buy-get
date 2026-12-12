@@ -2,6 +2,7 @@
 import { ClearingMandateService } from './clearing-mandate.service';
 import { ClearingLicenceService } from './clearing-licence.service';
 import { ClearingConductService } from './clearing-conduct.service';
+import { FreightClearingService } from './freight-clearing.service';
 import { listPage } from './query';
 import { TelemetryService } from './telemetry.service';
 import { countryNear } from './geo-gazetteer';
@@ -527,6 +528,8 @@ export class SbgController {
     @Optional() private readonly licences?: ClearingLicenceService,
     // 2026-12-11 — the code of conduct, agreed when an agent publishes what it clears (part 6).
     @Optional() private readonly conduct?: ClearingConductService,
+    // 2026-12-12 — a road load's release by customs, on the driver's card (part 7's W3); road loads in an agent's record (part 8).
+    @Optional() private readonly freightClearing?: FreightClearingService,
   ) {}
 
   /** 2026-12-11 (part 6) — where a company stands with the code of conduct; nothing where it cannot be read. */
@@ -6972,7 +6975,7 @@ export class SbgController {
      * So no capability flag, no onboarding, and nothing to keep in step. A company with no appointments
      * gets no section at all rather than a row of zeroes, which would read as a bad record.
      */
-    const clears = company && this.imports.isAgent(company.entityId) ? this.imports.agentRecord(company.entityId) : undefined;
+    const clears = company && this.imports.hasRecord(company.entityId) ? this.imports.agentRecord(company.entityId) : undefined;
     // WHAT THEY SAY THEY CLEAR, which is theirs and not ours. Shown even when the record is empty: an
     // agent who advertises air freight and has never been appointed through us is exactly the case the
     // finder exists for, and a page that hid the claim would leave them undiscoverable.
@@ -11476,7 +11479,12 @@ export class SbgController {
     this.assertDriverReader(did, actor);
     // 2026-11-06 — and the parcels handed to them loose over a counter, each with its shop (closed or not): point 6.
     const loose = this.shopChoices?.looseFor(this.drivers.get(did).badgeId) ?? [];
-    return { remainingCapacityKg: this.dispatch.remainingCapacity(did), remainingTotes: this.dispatch.remainingTotes(did), claims: this.dispatch.claimsFor(did), ...(loose.length ? { loose } : {}) };
+    // 2026-12-12 (part 7's W3) — a load released by customs at the border says so on its card: the driver goes on.
+    const claims = this.dispatch.claimsFor(did).map((c) => {
+      const released = c.kind === 'freight' ? this.freightClearing?.releaseForDriver(c.ref) : undefined;
+      return released ? { ...c, borderRelease: released } : c;
+    });
+    return { remainingCapacityKg: this.dispatch.remainingCapacity(did), remainingTotes: this.dispatch.remainingTotes(did), claims, ...(loose.length ? { loose } : {}) };
   }
 
   /** A driver's JOBS + EARNINGS register (R5): the dedicated-freight hauls they claimed, server-side searched /

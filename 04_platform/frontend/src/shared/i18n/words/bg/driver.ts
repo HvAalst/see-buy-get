@@ -1335,6 +1335,8 @@ export const words: Record<string, string> = {
   "driver.loads.invoiceMissingTitle": "Търговската фактура не е подписана",
   "driver.loads.invoiceMissingDetail": "Тези стоки преминават граница, а товародателят не е подписал фактурата си и не е казал, че собствената му пътува с тях. Не можете да ги поемете, докато не го направи: питайте товародателя.",
   "driver.manifest.missingShort": "Граничният манифест не е пълен",
+  "driver.loads.released": "Освободено от митницата на {date}: освобождаване {reference} ({agent})",
+  "driver.loads.releasedAt": "Освободено от митницата на {place} на {date}: освобождаване {reference} ({agent})",
   "driver.manifest.missingTitle": "Граничният манифест не е пълен",
   "driver.manifest.open": "Граничен манифест",
   "driver.manifest.title": "Граничен манифест — Moyale",

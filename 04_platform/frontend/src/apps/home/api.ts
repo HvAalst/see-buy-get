@@ -470,6 +470,8 @@ export interface ProfileView {
    */
   clears?: {
     appointed: number;
+    /** 2026-12-12 — the files that keep a list of papers (imports and exports). */
+    listable?: number;
     listed: number;
     quoted: number;
     cleared: number;
@@ -480,8 +482,12 @@ export interface ProfileView {
     listHours?: number | null;
     checkHours?: number | null;
     quoteHours?: number | null;
+    /** 2026-12-12 — usual hours from the papers complete to the declaration. */
+    declareHours?: number | null;
     thin: boolean;
     ratesNeed: number;
+    /** 2026-12-12 — by kind of work: import, export, road, parcel. */
+    kinds?: Array<{ key: string; appointed: number; listed: number; cleared: number }>;
     ports: Array<{ key: string; appointed: number; listed: number; cleared: number }>;
     /** What they have been SEEN clearing, by mode — beside what they say they clear. */
     modes: Array<{ key: string; appointed: number; listed: number; cleared: number }>;

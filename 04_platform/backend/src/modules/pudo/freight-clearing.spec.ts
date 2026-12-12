@@ -9,6 +9,7 @@ import type { DispatchService } from './dispatch.service';
 import type { Freight } from './dispatch.types';
 import { FreightClearingService, SIDE_REFERENCES } from './freight-clearing.service';
 import type { NotificationService } from './notification.service';
+import { QuoteService } from './quote.service';
 
 /*
  * 2026-12-12 — A CLEARING AGENT ON A ROAD LOAD ACROSS A BORDER (the clearing-agent plan, part 7, D7: "appointed by the shipper,
@@ -37,7 +38,7 @@ describe('a clearing agent on a road load across a border', () => {
       ...o,
     }) as Freight;
 
-  const setup = () => {
+  const setup = (quotes?: QuoteService) => {
     const entities = {
       find: (id: string) => companies.find((c) => c.entityId === id),
       byDid: (did: string) => companies.find((c) => c.did === did),
@@ -74,8 +75,12 @@ describe('a clearing agent on a road load across a border', () => {
     } as unknown as NotificationService;
     const loads = new Map<string, Freight>();
     const dispatch = { findFreight: (id: string) => loads.get(id) } as unknown as DispatchService;
-    const svc = new FreightClearingService(entities, dispatch, manifests, licences, conduct, mandates, notifications);
+    const svc = new FreightClearingService(entities, dispatch, manifests, licences, conduct, mandates, notifications, quotes);
     return { svc, refs, files, told, loads };
+  };
+  const setupWithQuotes = () => {
+    const quotes = new QuoteService();
+    return { ...setup(quotes), quotes };
   };
 
   it('appoints one agent per side, each for its own country, under a freight authorisation, and tells the agent', () => {
@@ -173,10 +178,11 @@ describe('a clearing agent on a road load across a border', () => {
     expect(svc.noteLine('frt-1')).toBe('Released by customs at Moyale, release R-1, 2026-12-12 (recorded by Addis Customs Plc, clearing agent)');
   });
 
-  it('records a release off the Moyale pair without a manifest, and refuses one on a load delivered', () => {
+  it('records a release off the Moyale pair once declared, without a manifest, and refuses one on a load delivered', () => {
     const { svc } = setup();
     const ug = load({ freightId: 'frt-2', code: 'FRT-2', pickupCountry: 'KE', destCountry: 'UG' });
     svc.appoint(ug, 'shipper-1', { side: 'import', agentEntityId: 'agent-et' }, 'W', undefined, NOW);
+    svc.recordStep(ug, 'agent-et', 'import', { key: 'declared', reference: 'UG-D-1' }, 'Abebe', NOW);
     expect(svc.release(ug, 'agent-et', { reference: 'JUBA-7' }, 'Abebe', NOW).reference).toBe('JUBA-7');
     const done = load({ freightId: 'frt-3', code: 'FRT-3' });
     svc.appoint(done, 'shipper-1', { side: 'import', agentEntityId: 'agent-et' }, 'W', undefined, NOW);
@@ -217,5 +223,129 @@ describe('a clearing agent on a road load across a border', () => {
     svc.release(f, 'agent-et', { reference: 'R-1' }, 'Abebe', NOW + 60_000);
     expect(rowOf('agent-et')).toMatchObject({ waiting: 'done', step: 'released', since: '2026-12-12T09:01:00.000Z' });
     expect(svc.clearedBy('shipper-1')).toEqual([]);
+  });
+
+  /* ----------------------------------------------- 2026-12-12: part 7's weaknesses W1–W3 -- */
+
+  it('W1 — off the Moyale pair, the import side declares as a step first; the release waits for it, and box 13 prints both', () => {
+    const { svc, told, loads } = setup();
+    const ug = load({ freightId: 'frt-2', code: 'FRT-2', pickupCountry: 'KE', destCountry: 'UG' });
+    loads.set('frt-2', ug);
+    svc.appoint(ug, 'shipper-1', { side: 'export', agentEntityId: 'agent-ke' }, 'W', undefined, NOW);
+    svc.appoint(ug, 'shipper-1', { side: 'import', agentEntityId: 'agent-et' }, 'W', undefined, NOW);
+    expect(() => svc.release(ug, 'agent-et', { reference: 'UG-R-1' }, 'Abebe', NOW)).toThrow(/Record the import declaration with its entry number first/);
+    // Only that side's agent records its steps; the declaration needs its number.
+    expect(() => svc.recordStep(ug, 'agent-ke', 'import', { key: 'declared', reference: 'X' }, 'Otieno', NOW)).toThrow(/Only the clearing agent for the import side of FRT-2/);
+    expect(() => svc.recordStep(ug, 'agent-et', 'import', { key: 'declared' }, 'Abebe', NOW)).toThrow(/entry number/);
+    expect(() => svc.recordStep(ug, 'agent-et', 'import', { key: 'released' }, 'Abebe', NOW)).toThrow(/not one of the steps/);
+    const before = told.length;
+    svc.recordStep(ug, 'agent-et', 'import', { key: 'declared', reference: 'UG-D-4', at: '2026-12-12T07:00:00.000Z' }, 'Abebe', NOW);
+    svc.recordStep(ug, 'agent-et', 'import', { key: 'duty_paid', at: '2026-12-12T08:00:00.000Z' }, 'Abebe', NOW);
+    svc.recordStep(ug, 'agent-ke', 'export', { key: 'declared', reference: 'KE-E-2', at: '2026-12-11T15:00:00.000Z' }, 'Otieno', NOW);
+    expect(told.slice(before).map((t) => [t.did, t.link])).toEqual([
+      ['did:sbg:entity:shipper-1', '/?clear=frt-2'],
+      ['did:sbg:entity:shipper-1', '/?clear=frt-2'],
+      ['did:sbg:entity:shipper-1', '/?clear=frt-2'],
+    ]);
+    expect(svc.declaredOf(ug, 'import')).toEqual({ reference: 'UG-D-4', at: '2026-12-12T07:00:00.000Z', from: 'step' });
+    // On the desk: its entry given, the export side's agent waits on the load, the import side's on customs.
+    expect(freightDeskRow(svc.clearedBy('agent-ke')[0])).toMatchObject({ waiting: 'them', step: 'on_the_way' });
+    expect(freightDeskRow(svc.clearedBy('agent-et')[0])).toMatchObject({ waiting: 'customs', step: 'awaiting_release' });
+    svc.release(ug, 'agent-et', { reference: 'UG-R-1', place: 'Malaba' }, 'Abebe', NOW);
+    expect(svc.noteLines(ug)).toEqual([
+      'Export entry KE-E-2, 11 Dec 2026 (recorded by Moyale Clearing Ltd, clearing agent)',
+      'Import declaration UG-D-4, 12 Dec 2026; duty paid 12 Dec 2026 (recorded by Addis Customs Plc, clearing agent)',
+      'Released by customs at Malaba, release UG-R-1, 2026-12-12 (recorded by Addis Customs Plc, clearing agent)',
+    ]);
+  });
+
+  it('W1 — on the Moyale pair the declaration is the manifest’s number: recorded as a step it is refused, the other steps are not', () => {
+    const { svc, refs } = setup();
+    const f = load();
+    svc.appoint(f, 'shipper-1', { side: 'import', agentEntityId: 'agent-et' }, 'W', undefined, NOW);
+    expect(() => svc.recordStep(f, 'agent-et', 'import', { key: 'declared', reference: 'D' }, 'Abebe', NOW)).toThrow(/number on the border manifest/);
+    expect(svc.recordStep(f, 'agent-et', 'import', { key: 'assessed' }, 'Abebe', NOW).key).toBe('assessed');
+    refs.set('frt-1', { importDeclaration: { number: 'ET-D-9', by: 'Abebe', at: '2026-12-12T08:00:00.000Z' } });
+    expect(svc.declaredOf(f, 'import')).toMatchObject({ reference: 'ET-D-9', from: 'manifest' });
+    expect(svc.noteLines(f)[0]).toBe('Import declaration ET-D-9, 12 Dec 2026; duty assessed 12 Dec 2026 (on the border manifest)');
+  });
+
+  it('W1 — a step taken back stays, marked; an ended agent takes its steps and fee with it, and the next starts its own', () => {
+    const { svc, quotes } = setupWithQuotes();
+    const ug = load({ freightId: 'frt-2', code: 'FRT-2', pickupCountry: 'KE', destCountry: 'UG' });
+    svc.appoint(ug, 'shipper-1', { side: 'import', agentEntityId: 'agent-et' }, 'W', undefined, NOW);
+    svc.recordStep(ug, 'agent-et', 'import', { key: 'declared', reference: 'UG-D-4' }, 'Abebe', NOW);
+    expect(() => svc.withdrawStep(ug, 'agent-et', 'import', 'declared', '  ', 'Abebe', NOW)).toThrow(/Say why/);
+    svc.withdrawStep(ug, 'agent-et', 'import', 'declared', 'wrong entry', 'Abebe', NOW);
+    expect(svc.declaredOf(ug, 'import')).toBeUndefined();
+    expect(svc.recordOf('frt-2')!.steps!.import).toHaveLength(1);
+    expect(svc.view(ug, { entityId: 'shipper-1', shipper: true, mayAct: true }).sides.find((s) => s.side === 'import')!.clearance.entries.map((e) => [e.kind, Boolean(e.withdrawn)])).toEqual([['declared', true]]);
+    svc.recordStep(ug, 'agent-et', 'import', { key: 'declared', reference: 'UG-D-5' }, 'Abebe', NOW);
+    svc.quoteFee(ug, 'agent-et', 'import', { amount: 300, currency: 'USD' }, 'Abebe', NOW);
+    const former = svc.end(ug, { side: 'import' }, 'W', NOW + 1);
+    expect(former.steps).toHaveLength(2);
+    expect(former.feeQuoteId).toBeDefined();
+    expect(quotes.get(former.feeQuoteId!).amount).toBe(300);
+    expect(svc.recordOf('frt-2')!.steps!.import).toBeUndefined();
+    expect(svc.declaredOf(ug, 'import')).toBeUndefined();
+  });
+
+  it('W2 — the side’s agent quotes its fee line by line; the shipper agrees; a receipt is told to the other party', () => {
+    const { svc, told, loads } = setupWithQuotes();
+    const f = load();
+    loads.set('frt-1', f);
+    svc.appoint(f, 'shipper-1', { side: 'import', agentEntityId: 'agent-et' }, 'W', undefined, NOW);
+    expect(() => svc.quoteFee(f, 'agent-ke', 'import', { amount: 10 }, 'O', NOW)).toThrow(/Only the clearing agent for the import side/);
+    expect(() => svc.quoteFee(f, 'agent-et', 'import', { amount: 10, currency: 'XQZ' }, 'A', NOW)).toThrow();
+    const q = svc.quoteFee(f, 'agent-et', 'import', { lines: [{ kind: 'agent_fee', amount: 200 }, { kind: 'duty_tax', amount: 1300 }] }, 'Abebe', NOW);
+    expect(q).toMatchObject({ amount: 1500, currency: 'ETB', subject: { kind: 'clearing', code: 'FRT-1' }, payer: { entityId: 'shipper-1' }, issuer: { entityId: 'agent-et' } });
+    expect(told[told.length - 1]).toMatchObject({ did: 'did:sbg:entity:shipper-1', tag: expect.stringContaining('fee:import') });
+    const shipperView = svc.view(f, { entityId: 'shipper-1', shipper: true, mayAct: true });
+    expect(shipperView.sides.find((s) => s.side === 'import')).toMatchObject({ mayAgree: true, mayRecord: false, reportFileId: 'frt-1:import', fee: { amount: 1500 } });
+    expect(svc.view(f, { entityId: 'agent-et', shipper: false, mayAct: true }).sides.map((s) => [s.side, s.mayRecord])).toEqual([['import', true]]);
+    // The carrier reads the load, not the fee.
+    expect(svc.view(f, { shipper: false, mayAct: false }).sides).toEqual([]);
+    expect(() => svc.agreeFee(f, 'export', { name: 'W', entityId: 'shipper-1' }, NOW)).toThrow(/No fee is quoted for the export side/);
+    expect(svc.agreeFee(f, 'import', { name: 'W', entityId: 'shipper-1' }, NOW).agreedAt).toBeDefined();
+    expect(told[told.length - 1]).toMatchObject({ did: 'did:sbg:entity:agent-et', tag: 'freight-clearing:frt-1:fee-agreed:import' });
+    svc.tellReceipt(q.subject.id, q.quoteId, 'agent-et');
+    expect(told[told.length - 1]).toMatchObject({ did: 'did:sbg:entity:shipper-1', tag: 'freight-clearing:frt-1:receipt:import' });
+  });
+
+  it('W2 — a side of the load is a payment report’s file: the shipper, that side’s agent, that side’s country', () => {
+    const { svc, loads } = setup();
+    const f = load();
+    loads.set('frt-1', f);
+    svc.appoint(f, 'shipper-1', { side: 'export', agentEntityId: 'agent-ke' }, 'W', undefined, NOW);
+    expect(svc.reportFileOf('frt-1:export')).toEqual({ code: 'FRT-1', country: 'KE', traderEntityId: 'shipper-1', agentEntityId: 'agent-ke', link: '/?clear=frt-1' });
+    expect(svc.reportFileOf('frt-1:import')).toEqual({ code: 'FRT-1', country: 'ET', traderEntityId: 'shipper-1', link: '/?clear=frt-1' });
+    expect(svc.reportFileOf('frt-1')).toBeUndefined();
+    expect(svc.reportFileOf('frt-1:middle')).toBeUndefined();
+    expect(svc.reportFileOf('frt-9:export')).toBeUndefined();
+  });
+
+  it('W3 — the release on the driver’s card names the agent’s company, never who of its people', () => {
+    const { svc, refs } = setup();
+    const f = load();
+    svc.appoint(f, 'shipper-1', { side: 'import', agentEntityId: 'agent-et' }, 'W', undefined, NOW);
+    expect(svc.releaseForDriver('frt-1')).toBeUndefined();
+    refs.set('frt-1', { importDeclaration: { number: 'D', by: 'A', at: '2026-12-12T08:00:00.000Z' } });
+    svc.release(f, 'agent-et', { reference: 'R-1', place: 'Moyale' }, 'Abebe', NOW);
+    expect(svc.releaseForDriver('frt-1')).toEqual({ reference: 'R-1', place: 'Moyale', at: '2026-12-12T09:00:00.000Z', agent: 'Addis Customs Plc' });
+  });
+
+  it('part 8 — the sides a company is appointed on, with their border, for its record', () => {
+    const { svc, loads } = setup();
+    const f = load();
+    const ug = load({ freightId: 'frt-2', code: 'FRT-2', pickupCountry: 'KE', destCountry: 'UG' });
+    loads.set('frt-1', f);
+    loads.set('frt-2', ug);
+    svc.appoint(f, 'shipper-1', { side: 'import', agentEntityId: 'agent-et' }, 'W', undefined, NOW);
+    svc.appoint(ug, 'shipper-1', { side: 'import', agentEntityId: 'agent-et' }, 'W', undefined, NOW);
+    expect(svc.appointmentsOf('agent-et').map((a) => [a.freight.freightId, a.side, a.border])).toEqual([
+      ['frt-1', 'import', 'Moyale'],
+      ['frt-2', 'import', 'KE–UG'],
+    ]);
+    expect(svc.agentIds()).toEqual(['agent-et']);
   });
 });

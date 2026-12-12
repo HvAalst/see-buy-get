@@ -1335,6 +1335,8 @@ export const words: Record<string, string> = {
   "driver.loads.invoiceMissingTitle": "የንግድ ደረሰኙ አልተፈረመም",
   "driver.loads.invoiceMissingDetail": "እነዚህ ዕቃዎች ድንበር ይሻገራሉ፣ ጭነት ላኪውም ደረሰኙን አልፈረመም ወይም የራሱ ከእነሱ ጋር እንደሚጓዝ አልተናገረም። እስኪያደርግ ድረስ መረከብ አይችሉም፦ ጭነት ላኪውን ይጠይቁ።",
   "driver.manifest.missingShort": "የድንበር ማኒፌስት አልተሟላም",
+  "driver.loads.released": "{date} በጉምሩክ ተለቋል፦ የመልቀቂያ ቁጥር {reference} ({agent})",
+  "driver.loads.releasedAt": "{date} በ{place} በጉምሩክ ተለቋል፦ የመልቀቂያ ቁጥር {reference} ({agent})",
   "driver.manifest.missingTitle": "የድንበር ማኒፌስቱ አልተሟላም",
   "driver.manifest.open": "የድንበር ማኒፌስት",
   "driver.manifest.title": "የድንበር ማኒፌስት — Moyale",

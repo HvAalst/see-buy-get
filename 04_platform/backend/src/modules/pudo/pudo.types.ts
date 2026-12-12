@@ -1686,6 +1686,8 @@ export class ParcelBorder {
     outcome: 'released' | 'held';
     at: string;
     by: string;
+    /** 2026-12-12 — the clearing agent's company, where its agent recorded it (not the warehouse): what its record counts (part 8). */
+    byEntityId?: string;
     amount?: number;
     currency?: string;
     reference?: string;

@@ -1004,6 +1004,11 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/dispatch/freight/:id/agent': 'none',
   'POST sbg/dispatch/freight/:id/agent/end': 'none',
   'POST sbg/dispatch/freight/:id/border-release': 'none',
+  // 2026-12-12 (part 7's W1, W2) — each side's steps and fee: the agent's and the shipper's acts, never staff's.
+  'POST sbg/dispatch/freight/:id/clearing/steps': 'none',
+  'POST sbg/dispatch/freight/:id/clearing/steps/withdraw': 'none',
+  'POST sbg/dispatch/freight/:id/clearing/fee': 'none',
+  'POST sbg/dispatch/freight/:id/clearing/fee/agree': 'none',
   'POST sbg/dispatch/freight/:id/commercial-invoice/own-paper': 'none',
   'POST sbg/dispatch/freight/:id/deliver': 'support',
   'POST sbg/dispatch/freight/:id/delivery-failed': 'support',

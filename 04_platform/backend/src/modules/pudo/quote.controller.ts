@@ -19,6 +19,7 @@ import { said } from './notice-words/say';
 import { importReaderOf, quoteShown } from './import-shown';
 import { ImportService } from './import.service';
 import { ExportService } from './export.service';
+import { FreightClearingService } from './freight-clearing.service';
 
 /**
  * QUOTATIONS FOR ANYONE — the figure one party asked another to pay, the proforma, and open or paid as a party
@@ -39,6 +40,7 @@ export class QuoteController {
     private readonly entities: EntityService,
     @Optional() private readonly imports?: ImportService,
     @Optional() private readonly exports?: ExportService,
+    @Optional() private readonly freightClearing?: FreightClearingService,
   ) {}
 
   @SignedIn()
@@ -91,6 +93,7 @@ export class QuoteController {
     // 2026-12-11 (R1) — the other side of a clearing fee hears of it, as it hears every other step on the file.
     if (q.subject.kind === 'import') this.imports?.tellReceipt(q.subject.id, q.quoteId, who.entityId);
     if (q.subject.kind === 'export') this.exports?.tellReceipt(q.subject.id, q.quoteId, who.entityId);
+    if (q.subject.kind === 'clearing') this.freightClearing?.tellReceipt(q.subject.id, q.quoteId, who.entityId);
     return this.shown(q, actor);
   }
 

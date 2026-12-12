@@ -1123,6 +1123,8 @@ export const enDriver = {
   'driver.loads.wholeBag': 'A whole bag for {final}: hand it to the hub it is addressed to, closed — it is passed on from there.',
   'driver.loads.redirectedKm': 'The extra {km} km are paid, as the network’s cost.',
   'driver.manifest.missingShort': 'Border manifest not complete',
+  'driver.loads.released': 'Released by customs on {date}: release {reference} ({agent})',
+  'driver.loads.releasedAt': 'Released by customs at {place} on {date}: release {reference} ({agent})',
   'driver.manifest.missingTitle': 'The border manifest is not complete',
   'driver.manifest.open': 'Border manifest',
   'driver.manifest.title': 'Border manifest — Moyale',

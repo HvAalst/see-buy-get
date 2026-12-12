@@ -13,9 +13,10 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
  *
  * What it is about: `import` an agent's fee for clearing a container · `freight` the carrier's price for a load a
  * business posted · `booking` the carrier's price for space a business booked on a run · `export` an agent's fee for
- * clearing an export (2026-10-28), one quotation per appointment.
+ * clearing an export (2026-10-28), one quotation per appointment · `clearing` an agent's fee for clearing one side of a
+ * road load across a border (2026-12-12, freight-clearing.service.ts), one quotation per side and appointment.
  */
-export const QUOTE_SUBJECTS = ['import', 'freight', 'booking', 'export'] as const;
+export const QUOTE_SUBJECTS = ['import', 'freight', 'booking', 'export', 'clearing'] as const;
 export type QuoteSubjectKind = (typeof QUOTE_SUBJECTS)[number];
 
 export const QUOTE_STATUSES = ['open', 'paid'] as const;

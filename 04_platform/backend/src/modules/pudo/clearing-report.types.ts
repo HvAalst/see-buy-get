@@ -6,8 +6,11 @@ import { IsBoolean, IsIn, IsNumber, IsOptional, IsString, Matches, MaxLength, Mi
  * seen by staff only"). See clearing-report.service.ts.
  */
 
-/** The file it happened on: an import or an export, each with its trader and its clearing agent. */
-export const REPORT_FILE_KINDS = ['import', 'export'] as const;
+/**
+ * The file it happened on: an import or an export, each with its trader and its clearing agent — or (2026-12-12, part 7's W2) one
+ * side of a road load across a border, `<freightId>:<side>`, with its shipper and that side's agent.
+ */
+export const REPORT_FILE_KINDS = ['import', 'export', 'freight'] as const;
 export type ReportFileKind = (typeof REPORT_FILE_KINDS)[number];
 
 /**

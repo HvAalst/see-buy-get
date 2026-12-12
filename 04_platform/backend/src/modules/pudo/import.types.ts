@@ -885,7 +885,10 @@ export class ClearancePortSlice {
  * be one; `holds` is the state's own share, recorded and labelled, never blended in.
  */
 export class ClearanceRecord {
+  /** Every file: containers, exports, road loads at a border, parcels (2026-12-12, part 8). */
   @ApiProperty() appointed: number;
+  /** The files that keep a papers list at all (imports and exports): what `listed` is out of. */
+  @ApiProperty() listable: number;
   @ApiProperty() listed: number;
   @ApiProperty() quoted: number;
   @ApiProperty() cleared: number;
@@ -896,6 +899,8 @@ export class ClearanceRecord {
   @ApiPropertyOptional() listHours?: number | null;
   @ApiPropertyOptional() checkHours?: number | null;
   @ApiPropertyOptional() quoteHours?: number | null;
+  /** 2026-12-12 (part 8) — median hours from the papers complete to the declaration: the agent's own desk. */
+  @ApiPropertyOptional() declareHours?: number | null;
   @ApiProperty() thin: boolean;
   @ApiProperty() ratesNeed: number;
   @ApiProperty({ type: [ClearancePortSlice] }) ports: ClearancePortSlice[];
@@ -907,6 +912,8 @@ export class ClearanceRecord {
    * See `recordSays` for the sentence that has to travel with an empty one.
    */
   @ApiProperty({ type: [ClearancePortSlice] }) modes: ClearancePortSlice[];
+  /** 2026-12-12 (part 8) — by kind of work: import, export, road, parcel. */
+  @ApiProperty({ type: [ClearancePortSlice] }) kinds: ClearancePortSlice[];
   @ApiProperty({ type: ClearanceHolds }) holds: ClearanceHolds;
 }
 

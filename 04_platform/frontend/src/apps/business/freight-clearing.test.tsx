@@ -3,11 +3,12 @@ import { readFileSync } from 'node:fs';
 import { renderToString } from 'preact-render-to-string';
 import { t } from '../../shared/i18n';
 import { intentOf, withoutIntent } from '../../shared/launch';
-import type { DeskRow } from './clearing';
+import type { DeskRow, FreightClearingView } from './clearing';
 import { sectionsFor } from './logic';
 import { manifestKeysOf, manifestRefsBody } from './papers';
 import { DeskPanel } from './screens/DeskScreen';
 import { releaseBody, releaseLine, sideCountry } from './screens/FreightClearing';
+import { FreightSides, freightStepKeys } from './screens/FreightSides';
 
 /*
  * 2026-12-12 — A CLEARING AGENT ON A ROAD LOAD ACROSS A BORDER (the clearing-agent plan, part 7, D7). The sender appoints one for
@@ -80,5 +81,69 @@ describe('a clearing agent on a road load across a border', () => {
     expect(app).toMatch(/<FreightClearingDetail freightId=\{clearing\}/);
     const loads = readFileSync(new URL('./screens/LoadsScreen.tsx', import.meta.url), 'utf8');
     expect(loads).toMatch(/<FreightAgentsPanel freightId=\{row\.freightId\}/);
+  });
+});
+
+/*
+ * 2026-12-12 — EACH SIDE AS ON AN IMPORT (part 7's weaknesses W1, W2). On any border the agent records its own side's
+ * declaration, duty assessed and duty paid; at Moyale the manifest carries the declaration. Its fee goes line by line, the sender
+ * agrees, and a payment asked for with no receipt is reported on the side's own file.
+ */
+describe('each side of a road load at a border, as on an import', () => {
+  const timeline = { entries: [] };
+  const view = (over: Partial<FreightClearingView> = {}): FreightClearingView => ({
+    freightId: 'frt-1',
+    code: 'FRT-1',
+    crosses: true,
+    from: 'KE',
+    to: 'TZ',
+    agents: [{ side: 'import', entityId: 'ag-1', name: 'Namanga Clearing', appointedAt: '2026-12-12T08:00:00.000Z' } as never],
+    mayAppoint: true,
+    yourSides: [],
+    mayRelease: false,
+    manifest: false,
+    sides: [{ side: 'import', clearance: timeline, mayRecord: false, mayAgree: false, reportFileId: 'frt-1:import' }],
+    ...over,
+  });
+  const client = { api: {}, clearing: {} } as never;
+  const shown = (v: FreightClearingView, act = true, shipper = true) =>
+    renderToString(<FreightSides v={v} client={client} act={act} shipper={shipper} onChanged={async () => {}} />);
+
+  it('lets the agent record the declaration itself, except where the Moyale manifest carries it', () => {
+    expect(freightStepKeys(false)).toEqual(['declared', 'assessed', 'duty_paid']);
+    expect(freightStepKeys(true)).toEqual(['assessed', 'duty_paid']);
+  });
+
+  it('shows nothing where the reader may read no side', () => {
+    expect(shown(view({ sides: [] }))).toBe('');
+  });
+
+  it('shows the sender the side, that no fee is quoted yet by its agent, and where to report a payment asked for', () => {
+    const html = shown(view());
+    expect(html).toContain(t('business.clearance.title'));
+    expect(html).toContain(t('business.clearance.ledeTrader'));
+    expect(html).toContain(t('business.exports.fee.none', { name: 'Namanga Clearing' }));
+    expect(html).toContain(t('business.report.title'));
+    expect(html).not.toContain(t('business.freightAgents.stepsLede'));
+  });
+
+  it('asks the sender to agree to a quoted fee only when it may, and says when it was agreed', () => {
+    const fee = { quoteId: 'q-1', status: 'open', currency: 'TZS', amount: 150000, lines: [], subject: { kind: 'clearing', id: 'x' }, issuer: { name: 'Namanga Clearing' }, payer: { name: 'Sidamo Coffee' }, history: [], createdAt: '2026-12-12T08:30:00.000Z' } as never;
+    const open = shown(view({ sides: [{ side: 'import', clearance: timeline, fee, mayRecord: false, mayAgree: true, reportFileId: 'frt-1:import' }] }));
+    expect(open).toContain(t('business.exports.fee.agree'));
+    const viewer = shown(view({ sides: [{ side: 'import', clearance: timeline, fee, mayRecord: false, mayAgree: true, reportFileId: 'frt-1:import' }] }), false);
+    expect(viewer).not.toContain(t('business.exports.fee.agree'));
+    expect(viewer).toContain(t('business.exports.fee.notAgreed'));
+  });
+
+  it('gives the agent its steps and its fee form, and at Moyale says the declaration goes on the manifest', () => {
+    const asAgent = { side: 'import' as const, clearance: timeline, mayRecord: true, mayAgree: false, reportFileId: 'frt-1:import' };
+    const html = shown(view({ yourSides: ['import'], sides: [asAgent] }), true, false);
+    expect(html).toContain(t('business.freightAgents.stepsLede'));
+    expect(html).toContain(t('business.freightAgents.fee.noneAgent'));
+    expect(html).toContain(t('business.freightAgents.fee.hint'));
+    expect(html).not.toContain(t('business.freightAgents.declareOnManifest'));
+    const moyale = shown(view({ from: 'KE', to: 'ET', manifest: true, yourSides: ['import'], sides: [asAgent] }), true, false);
+    expect(moyale).toContain(t('business.freightAgents.declareOnManifest'));
   });
 });
