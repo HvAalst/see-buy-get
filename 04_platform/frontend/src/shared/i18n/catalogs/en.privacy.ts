@@ -37,4 +37,8 @@ export const enPrivacy = {
   'pages.cookies.metaTitle': 'Cookies at SeeBuyGet — none set, and what is kept on your phone',
   'pages.cookies.metaDescription': 'SeeBuyGet sets no cookies and runs no tracking. What its apps keep in your browser instead, why, what stays after signing out, and how to remove it.',
   'pages.cookies.title': 'Cookies',
+  // 2026-12-11 — the code of conduct for clearing agents (/conduct/; the clearing-agent plan, part 6).
+  'pages.conduct.metaTitle': 'Code of conduct for clearing agents on SeeBuyGet',
+  'pages.conduct.metaDescription': 'What a clearing agent listed on SeeBuyGet agrees to for its company: acting for the trader, money only against an official receipt, declaring truly, and how a payment asked for without a receipt is reported.',
+  'pages.conduct.title': 'Code of conduct for clearing agents',
 };

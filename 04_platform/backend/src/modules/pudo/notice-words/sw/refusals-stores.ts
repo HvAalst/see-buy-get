@@ -189,6 +189,7 @@ export const SW_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.quote.aReceiptedLineStays': 'Gharama yenye risiti yake hubaki kwenye nukuu: badilisha kiasi chake ikibidi, usiiondoe kamwe',
   'refuse.quote.noSuchLine': 'Hakuna mstari kama huo kwenye nukuu hii',
   'refuse.quote.aReceiptNeedsANumber': 'Toa namba ya risiti, faili lake, au vyote viwili',
+  'refuse.quote.receiptAmountAboveZero': 'Toa kiasi kilicho kwenye risiti, zaidi ya sifuri',
   'refuse.quote.noReceiptFileOnThisLine': 'Hakuna faili la risiti kwenye mstari huu',
   'refuse.rating.onlyADeliveredParcelCan': 'Ni kifurushi kilichowasilishwa pekee kinaweza kupimwa',
   'refuse.rating.starsMustBe15': 'Nyota lazima ziwe 1–5',

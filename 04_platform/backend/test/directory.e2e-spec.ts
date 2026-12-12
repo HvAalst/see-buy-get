@@ -8,7 +8,7 @@ import { ImportService } from '../src/modules/pudo/import.service';
 import { DispatchService } from '../src/modules/pudo/dispatch.service';
 import { DirectoryService } from '../src/modules/pudo/directory.service';
 import { AGREED } from './agreed';
-import { licensed } from './licensed';
+import { keepsConduct, licensed } from './licensed';
 
 /**
  * THE DIRECTORY (the user, 2026-10-30: "a directory much similar to that of fiata.org but in our own style"). Read by
@@ -111,6 +111,9 @@ describe('the directory, over the wire', () => {
     const inApps = (await http().get('/v1/sbg/directory/choose?kind=clearing_agent').set(bearer(shipper.token)).expect(200)).body.items.find((i: { name: string }) => i.name === acacia.name);
     expect(inApps.licence).toMatchObject({ country: 'KE', authority: 'Kenya Revenue Authority', state: 'not_checked' });
     licensed(app, acacia.entityId);
+    // 2026-12-11 — the clearing-agent plan, part 6: and only once it agreed to the code of conduct in force for its country.
+    expect((await ours()).map((e) => e.name)).toEqual([depot.name, zebra.name]);
+    keepsConduct(app, acacia.entityId);
     expect((await ours()).find((e) => e.name === acacia.name)!.licence).toMatchObject({ country: 'KE', authority: 'Kenya Revenue Authority', state: 'checked', number: 'TEST-KE-0001' });
 
     // Read without an account; alphabetical; nobody unchecked, nobody who does none of the listed work.
@@ -175,6 +178,7 @@ describe('the directory, over the wire', () => {
     expect((await ours()).find((e) => e.name === acacia.name)).toMatchObject({ says: { clears: ['vehicles'], places: ['Mombasa'] }, words: 'Vehicles at Mombasa, ten years.', seen: { appointed: 1, cleared: 0 } });
     const second = (await http().post('/v1/sbg/imports').set(bearer(importer.token)).send({ goodsDescription: 'Tyres', originCountry: 'CN', destCountry: 'KE', destPort: 'Mombasa' }).expect(201)).body;
     licensed(app, depot.entityId);
+    keepsConduct(app, depot.entityId);
     await http().post(`/v1/sbg/imports/${second.importId}/appoint`).set(bearer(importer.token)).send({ agentEntityId: depot.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
     expect((await ours()).find((e) => e.name === depot.name)).toMatchObject({ kinds: ['clearing_agent', 'depot'], seen: { appointed: 1, cleared: 0 } });
 
@@ -316,6 +320,7 @@ describe('the directory, over the wire', () => {
     // The id is what an appointment names.
     const made = (await http().post('/v1/sbg/imports').set(bearer(asker.token)).send({ goodsDescription: 'Avocados, chilled', originCountry: 'TZ', destCountry: 'KE', destPort: 'Mombasa' }).expect(201)).body;
     licensed(app, agents.items.find((i) => i.name === offerOnly.name)!.id);
+    keepsConduct(app, agents.items.find((i) => i.name === offerOnly.name)!.id);
     await http().post(`/v1/sbg/imports/${made.importId}/appoint`).set(bearer(asker.token)).send({ agentEntityId: agents.items.find((i) => i.name === offerOnly.name)!.id, authorise: { representation: 'direct', declare: true } }).expect(201);
 
     // A haulier, found and asked. Its bell says who asks, where to read who it is, and what to do — nothing is agreed.
@@ -442,6 +447,8 @@ describe('the directory, over the wire', () => {
     await checked(dar);
     // Tanzania lets only a licensed agent clear: found by strangers once its licence is checked (part 3, D4).
     licensed(app, dar.entityId);
+    // 2026-12-11 — and agreed to the code of conduct in force for its country (part 6).
+    keepsConduct(app, dar.entityId);
     app.get(ImportService).setOffer(dar.entityId, { specialisms: ['perishables'], places: ['Dar es Salaam'], words: 'Fish and fruit through the port, since 2011.' }, 'Neema');
     const search = async (query: string) => (await http().get(`/v1/sbg/directory/search?${query}`).expect(200)).body as { entries: Array<{ name: string; country: string; kinds: string[] }>; total: number; basis: string };
     const ours = (r: { entries: Array<{ name: string }> }) => r.entries.map((e) => e.name).filter((n) => n.endsWith(tag));

@@ -10488,6 +10488,209 @@
         ]
       }
     },
+    "/v1/sbg/business/me/clearing/reports": {
+      "post": {
+        "operationId": "Clearing.makeReport",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPaymentReportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentReportView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Clearing"
+        ]
+      },
+      "get": {
+        "operationId": "Clearing.myReports",
+        "parameters": [
+          {
+            "name": "fileKind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentReportList"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The reports the company made and those about it — `?fileId=` one file's. Never another company's.",
+        "tags": [
+          "Clearing"
+        ]
+      }
+    },
+    "/v1/sbg/business/me/clearing/reports/{reportId}/answer": {
+      "post": {
+        "operationId": "Clearing.answerReport",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerPaymentReportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentReportView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The company a report is about answers it: once, beside it, with something checkable where it has one.",
+        "tags": [
+          "Clearing"
+        ]
+      }
+    },
+    "/v1/sbg/business/me/clearing/reports/{reportId}/withdraw": {
+      "post": {
+        "operationId": "Clearing.withdrawReport",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentReportView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The company that made it takes it back: it stays on record as taken back.",
+        "tags": [
+          "Clearing"
+        ]
+      }
+    },
+    "/v1/sbg/clearing/reports": {
+      "get": {
+        "operationId": "Clearing.staffReports",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentReportStaffList"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every report, those nobody on staff has noted yet first: each row for staff of the country the goods are cleared in.",
+        "tags": [
+          "Clearing"
+        ]
+      }
+    },
+    "/v1/sbg/clearing/reports/{reportId}/note": {
+      "post": {
+        "operationId": "Clearing.noteReport",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotePaymentReportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentReportStaffRow"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A note of what staff did with it — kept with who wrote it, read by staff alone.",
+        "tags": [
+          "Clearing"
+        ]
+      }
+    },
     "/v1/sbg/trailers": {
       "get": {
         "operationId": "Trailer.list",
@@ -61438,6 +61641,10 @@
             "type": "string",
             "description": "The receipt's own number — the customs or port payment slip."
           },
+          "amount": {
+            "type": "number",
+            "description": "2026-12-11 (R2) — the amount printed on the receipt, where whoever gave it said so: shown beside the line's own amount\nonly where the two differ. Never compared for anybody: a receipt for less than quoted is for the two parties to read."
+          },
           "fileName": {
             "type": "string"
           },
@@ -68512,6 +68719,357 @@
         "required": [
           "source",
           "reason"
+        ]
+      },
+      "NewPaymentReportDto": {
+        "type": "object",
+        "properties": {
+          "fileKind": {
+            "enum": [
+              "import",
+              "export"
+            ],
+            "type": "string"
+          },
+          "about": {
+            "enum": [
+              "other_party",
+              "official",
+              "someone_else"
+            ],
+            "type": "string"
+          },
+          "fileId": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "askedOn": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 0.01
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{3}$"
+          },
+          "paid": {
+            "type": "boolean"
+          },
+          "words": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "fileKind",
+          "about",
+          "fileId",
+          "askedOn",
+          "words"
+        ]
+      },
+      "PaymentReportAnswer": {
+        "type": "object",
+        "properties": {
+          "words": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "description": "A receipt's number, a payment's reference: what can be checked."
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "description": "Which of its people answered — for the two companies and staff; never on anything public (nothing here is)."
+          }
+        },
+        "required": [
+          "words",
+          "at",
+          "by"
+        ]
+      },
+      "PaymentReportView": {
+        "type": "object",
+        "properties": {
+          "reportId": {
+            "type": "string"
+          },
+          "fileKind": {
+            "enum": [
+              "import",
+              "export"
+            ],
+            "type": "string"
+          },
+          "fileId": {
+            "type": "string"
+          },
+          "fileCode": {
+            "type": "string"
+          },
+          "about": {
+            "enum": [
+              "other_party",
+              "official",
+              "someone_else"
+            ],
+            "type": "string"
+          },
+          "reporterSide": {
+            "enum": [
+              "trader",
+              "agent"
+            ],
+            "type": "string"
+          },
+          "askedOn": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "paid": {
+            "type": "boolean"
+          },
+          "words": {
+            "type": "string"
+          },
+          "madeAt": {
+            "type": "string"
+          },
+          "madeBy": {
+            "type": "string",
+            "description": "Who of the reporting company made it — said to that company alone."
+          },
+          "answer": {
+            "$ref": "#/components/schemas/PaymentReportAnswer"
+          },
+          "withdrawnAt": {
+            "type": "string"
+          },
+          "mine": {
+            "type": "boolean"
+          },
+          "answerable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "reportId",
+          "fileKind",
+          "fileId",
+          "fileCode",
+          "about",
+          "reporterSide",
+          "askedOn",
+          "words",
+          "madeAt",
+          "mine",
+          "answerable"
+        ]
+      },
+      "PaymentReportList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentReportView"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "AnswerPaymentReportDto": {
+        "type": "object",
+        "properties": {
+          "words": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "words"
+        ]
+      },
+      "PaymentReportNote": {
+        "type": "object",
+        "properties": {
+          "words": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "words",
+          "at",
+          "by"
+        ]
+      },
+      "PaymentReportStaffRow": {
+        "type": "object",
+        "properties": {
+          "reportId": {
+            "type": "string"
+          },
+          "fileKind": {
+            "enum": [
+              "import",
+              "export"
+            ],
+            "type": "string"
+          },
+          "fileId": {
+            "type": "string"
+          },
+          "fileCode": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string",
+            "description": "The country the goods are cleared in: whose staff read it."
+          },
+          "reporterEntityId": {
+            "type": "string"
+          },
+          "reporterSide": {
+            "enum": [
+              "trader",
+              "agent"
+            ],
+            "type": "string"
+          },
+          "about": {
+            "enum": [
+              "other_party",
+              "official",
+              "someone_else"
+            ],
+            "type": "string"
+          },
+          "aboutEntityId": {
+            "type": "string",
+            "description": "The company it is about, where it is the other party to the file."
+          },
+          "askedOn": {
+            "type": "string",
+            "description": "The day it was asked for, as the reporter says."
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "paid": {
+            "type": "boolean",
+            "description": "Whether it was paid in the end, as the reporter says."
+          },
+          "words": {
+            "type": "string",
+            "description": "What happened, in the reporter's own words."
+          },
+          "madeAt": {
+            "type": "string"
+          },
+          "madeBy": {
+            "type": "string"
+          },
+          "answer": {
+            "$ref": "#/components/schemas/PaymentReportAnswer"
+          },
+          "withdrawnAt": {
+            "type": "string",
+            "description": "Taken back by the one who made it: it then waits on nobody, and stays on record as taken back."
+          },
+          "withdrawnBy": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentReportNote"
+            }
+          },
+          "reporterName": {
+            "type": "string"
+          },
+          "aboutName": {
+            "type": "string"
+          },
+          "open": {
+            "type": "boolean",
+            "description": "Neither answered, nor taken back, nor noted by staff yet."
+          }
+        },
+        "required": [
+          "reportId",
+          "fileKind",
+          "fileId",
+          "fileCode",
+          "country",
+          "reporterEntityId",
+          "reporterSide",
+          "about",
+          "askedOn",
+          "words",
+          "madeAt",
+          "madeBy",
+          "reporterName",
+          "open"
+        ]
+      },
+      "PaymentReportStaffList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentReportStaffRow"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "NotePaymentReportDto": {
+        "type": "object",
+        "properties": {
+          "words": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "words"
         ]
       },
       "TrailerDto": {
@@ -75964,6 +76522,83 @@
           "saidAt"
         ]
       },
+      "AgreementDocument": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "`terms`, or `terms@KE` for a country's own: what the agreement names it by."
+          },
+          "kind": {
+            "enum": [
+              "terms",
+              "privacy",
+              "cookies",
+              "conduct"
+            ],
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number",
+            "description": "The version to read and agree to."
+          },
+          "publishedAt": {
+            "type": "string"
+          },
+          "since": {
+            "type": "number",
+            "description": "Somebody who agreed to this version or a later one is not asked again."
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "title",
+          "number",
+          "publishedAt",
+          "since",
+          "path"
+        ]
+      },
+      "ConductStanding": {
+        "type": "object",
+        "properties": {
+          "documents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgreementDocument"
+            }
+          },
+          "needed": {
+            "type": "boolean"
+          },
+          "agreedAt": {
+            "type": "string"
+          },
+          "agreedBy": {
+            "type": "string"
+          },
+          "agreed": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "documents",
+          "needed"
+        ]
+      },
       "ClearanceRecordResponse": {
         "type": "object",
         "properties": {
@@ -75983,6 +76618,14 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/ClearanceOffer"
+              }
+            ]
+          },
+          "conduct": {
+            "description": "2026-12-11 (part 6) — the code of conduct: agreed when it publishes what it clears, asked again when a version asks it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConductStanding"
               }
             ]
           }
@@ -77361,6 +78004,14 @@
           },
           "by": {
             "type": "string"
+          },
+          "conduct": {
+            "description": "2026-12-11 (part 6) — the versions of the code of conduct shown and agreed to, where the company must agree.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgreementDto"
+              }
+            ]
           }
         },
         "required": [
@@ -110745,6 +111396,11 @@
             "type": "string",
             "maxLength": 80
           },
+          "amount": {
+            "type": "number",
+            "description": "2026-12-11 (R2) — the amount printed on the receipt, in the quotation's currency.",
+            "minimum": 0.01
+          },
           "dataUrl": {
             "type": "string"
           },
@@ -117806,52 +118462,6 @@
           "profile"
         ]
       },
-      "AgreementDocument": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "description": "`terms`, or `terms@KE` for a country's own: what the agreement names it by."
-          },
-          "kind": {
-            "enum": [
-              "terms",
-              "privacy",
-              "cookies"
-            ],
-            "type": "string"
-          },
-          "country": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "number": {
-            "type": "number",
-            "description": "The version to read and agree to."
-          },
-          "publishedAt": {
-            "type": "string"
-          },
-          "since": {
-            "type": "number",
-            "description": "Somebody who agreed to this version or a later one is not asked again."
-          },
-          "path": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "key",
-          "kind",
-          "title",
-          "number",
-          "publishedAt",
-          "since",
-          "path"
-        ]
-      },
       "AgreementSet": {
         "type": "object",
         "properties": {
@@ -117880,7 +118490,8 @@
             "enum": [
               "terms",
               "privacy",
-              "cookies"
+              "cookies",
+              "conduct"
             ],
             "type": "string"
           },
@@ -118004,7 +118615,8 @@
             "enum": [
               "terms",
               "privacy",
-              "cookies"
+              "cookies",
+              "conduct"
             ],
             "type": "string"
           },

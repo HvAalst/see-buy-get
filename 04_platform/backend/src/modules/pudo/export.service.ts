@@ -2089,6 +2089,21 @@ ${d.missing.length ? `<p class="missing">Still missing: ${esc(d.missing.join('; 
 
   /* ----------------------------------------------------------------- inside -- */
 
+  /** 2026-12-11 (R1) — a receipt given on the clearing fee: the other side of the export hears it (see ImportService.tellReceipt). */
+  tellReceipt(exportId: string, quoteId: string, byEntityId: string | undefined): void {
+    const c = this.exports.get(exportId);
+    if (!c || !byEntityId || c.fee?.quoteId !== quoteId || !c.agent) return;
+    const to = byEntityId === c.exporterEntityId ? c.agent.entityId : byEntityId === c.agent.entityId ? c.exporterEntityId : undefined;
+    if (!to) return;
+    this.tell(c, noticeOf(said('importDesk.receipt.title', { code: c.code }), said('importDesk.receipt.body', { name: this.nameOf(byEntityId), code: c.code })), to, 'receipt');
+  }
+
+  /** 2026-12-11 (part 6) — an export's two parties, its code and the country it is cleared in, as a payment report reads them. */
+  reportFileOf(exportId: string): { code: string; country: string; traderEntityId: string; agentEntityId?: string; link: string } | undefined {
+    const c = this.exports.get(exportId);
+    return c ? { code: c.code, country: c.originCountry, traderEntityId: c.exporterEntityId, ...(c.agent?.entityId ? { agentEntityId: c.agent.entityId } : {}), link: exportLink(c.exportId) } : undefined;
+  }
+
   /** Into the bell — the exporter's, or (named) its agent's — as a load's trouble is. */
   private tell(c: ExportConsignment, told: ReturnType<typeof noticeOf>, toEntityId: string = c.exporterEntityId, act?: string): void {
     let did: string | undefined;

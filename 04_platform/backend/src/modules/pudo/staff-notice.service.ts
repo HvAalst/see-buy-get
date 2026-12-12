@@ -15,6 +15,7 @@ import { AccountMoveService } from './account-move.service';
 import { AgentService } from './agent.service';
 import { BusinessService } from './business.service';
 import { ClearingLicenceService } from './clearing-licence.service';
+import { ClearingReportService } from './clearing-report.service';
 import { CorridorService } from './corridor.service';
 import { DispatchService } from './dispatch.service';
 import { DriverService } from './driver.service';
@@ -217,6 +218,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     @Optional() countryTerms?: CountryTermsService,
     // 2026-12-11 — clearing licences waiting on a check (the clearing-agent plan, part 3).
     @Optional() licences?: ClearingLicenceService,
+    // 2026-12-11 — payments asked without a receipt, reported (the clearing-agent plan, part 6).
+    @Optional() paymentReports?: ClearingReportService,
   ) {
     const reads: NoticeReads = {
       cases,
@@ -258,6 +261,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
           : undefined,
       businesses,
       licences,
+      paymentReports,
       gs1,
       moves,
       idDisputes,

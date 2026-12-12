@@ -1,4 +1,4 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { StaffCountryRegistry, countriesPaying } from '../../foundation/auth/staff-country.registry';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { OperatorAccountService } from '../../foundation/entity/operator-account.service';
@@ -22,6 +22,7 @@ import { ToteService } from './tote.service';
 import { FlagCaseService } from './flag-case.service';
 import { NoteArchiveService } from './note-archive.service';
 import { CompanyPaperReportService } from '../../foundation/entity/company-paper-reports.service';
+import { ClearingReportService } from './clearing-report.service';
 
 /**
  * 2026-11-01 — WHICH COUNTRIES EACH KIND OF RECORD TOUCHES, answered by the service that keeps it, for staff separated by
@@ -54,6 +55,7 @@ export class StaffCountryResolvers implements OnModuleInit {
     private readonly flagCases: FlagCaseService,
     private readonly paperReports: CompanyPaperReportService,
     private readonly notes: NoteArchiveService,
+    @Optional() private readonly paymentReports?: ClearingReportService,
   ) {}
 
   onModuleInit(): void {
@@ -102,6 +104,8 @@ export class StaffCountryResolvers implements OnModuleInit {
     r.register('flag-subject', (subject) => this.flagSubjectCountries(subject));
     r.register('flag-case', (caseId) => this.flagSubjectCountries(this.flagCases.get(caseId).subject) ?? []);
     r.register('paper-report', (caseId) => this.entityCountries(this.paperReports.entityOf(caseId)));
+    // 2026-12-11 — a payment report: the country the goods are cleared in (the clearing-agent plan, part 6).
+    r.register('payment-report', (reportId) => this.paymentReports?.countriesOf(reportId) ?? null);
     // 2026-12-06 — a shop or a hub by its DID, either one (the owner: "fix as recommended", the fifth): where numbers typed at
     // it are counted. Null when it is neither.
     r.register('counter', (did) => {

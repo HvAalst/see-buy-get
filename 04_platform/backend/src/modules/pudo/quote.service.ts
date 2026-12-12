@@ -178,15 +178,19 @@ export class QuoteService {
    * paid or not (a receipt usually comes after the paying). A second one adds to the first: a number given later keeps
    * the file given before. Never required: a line without one says so beside it (D5).
    */
-  attachReceipt(quoteId: string, lineId: string, actor: QuoteActor, input: { reference?: string; dataUrl?: string; fileName?: string }, now = Date.now()): Quote {
+  attachReceipt(quoteId: string, lineId: string, actor: QuoteActor, input: { reference?: string; dataUrl?: string; fileName?: string; amount?: number }, now = Date.now()): Quote {
     const q = this.get(quoteId);
     if (!this.sideOf(q, actor)) throw refused('NOT_FOUND', said('refuse.quote.noSuchQuotation'));
     const line = (q.lines ?? []).find((l) => l.lineId === lineId);
     if (!line) throw refused('NOT_FOUND', said('refuse.quote.noSuchLine'));
     const reference = input.reference?.trim().slice(0, 80) || undefined;
-    if (!reference && !input.dataUrl) throw refused('FIELD_REQUIRED', said('refuse.quote.aReceiptNeedsANumber'), { field: 'reference' });
-    const at = new Date(now).toISOString();
     const before = line.receipt;
+    // 2026-12-11 (R2) — the amount on the receipt. Alone it only adds to a receipt already given: it is not one by itself.
+    if (input.amount != null && !(Number.isFinite(input.amount) && input.amount > 0)) throw refused('VALIDATION_FAILED', said('refuse.quote.receiptAmountAboveZero'), { field: 'amount' });
+    const amount = input.amount != null ? Math.round(input.amount * 100) / 100 : undefined;
+    const hadOne = Boolean(before?.reference || before?.fingerprint);
+    if (!reference && !input.dataUrl && !(amount != null && hadOne)) throw refused('FIELD_REQUIRED', said('refuse.quote.aReceiptNeedsANumber'), { field: 'reference' });
+    const at = new Date(now).toISOString();
     let file: { fileName: string; contentType: string; size: number; fingerprint: string } | undefined;
     if (input.dataUrl) {
       const { contentType, bytes } = decodeDocument(input.dataUrl, MAX_DOCUMENT_BYTES);
@@ -197,8 +201,9 @@ export class QuoteService {
       file = { fileName: before.fileName, contentType: before.contentType, size: before.size, fingerprint: before.fingerprint };
     }
     const number = reference ?? before?.reference;
-    line.receipt = { ...(number ? { reference: number } : {}), ...(file ?? {}), ...signedAs('addedBy', actor.name, actor.byStaff), addedAt: at };
-    q.history.push({ at, ...signedAs('by', actor.name, actor.byStaff), what: 'receipt', note: `${line.label ?? line.kind}: ${reference ?? file?.fileName ?? ''}` });
+    const printed = amount ?? before?.amount;
+    line.receipt = { ...(number ? { reference: number } : {}), ...(printed != null ? { amount: printed } : {}), ...(file ?? {}), ...signedAs('addedBy', actor.name, actor.byStaff), addedAt: at };
+    q.history.push({ at, ...signedAs('by', actor.name, actor.byStaff), what: 'receipt', note: `${line.label ?? line.kind}: ${reference ?? file?.fileName ?? before?.reference ?? ''}${amount != null ? ` (${q.currency} ${amount})` : ''}` });
     this.quotes.set(q.quoteId, q);
     return q;
   }

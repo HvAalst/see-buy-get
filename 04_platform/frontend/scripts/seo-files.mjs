@@ -112,11 +112,12 @@ writeFileSync(
     `- [Terms of use](${abs('/terms/')}): the agreement every sign-up makes — who you agree with, your account, what SeeBuyGet does and does not do, and how the terms change`,
     `- [Your data at SeeBuyGet](${abs('/privacy/')}): what is kept, how it is protected, who sees it, which other companies handle it, how long it is kept and what you can do`,
     `- [Cookies](${abs('/cookies/')}): SeeBuyGet sets none; what its apps keep in your browser instead`,
+    `- [Code of conduct for clearing agents](${abs('/conduct/')}): what a clearing agent listed on SeeBuyGet agrees to — acting for the trader, money only against an official receipt, declaring truly — and how a payment asked for without a receipt is reported`,
     `- [Help](${abs('/help/')}): how each app works, signing in, codes and PINs — one page per article — and how to write to us`,
     `- [Everything above as plain text](${abs('/llms-full.txt')}): these pages and every help article`,
     // 2026-11-18 — the same pages in Kiswahili, Dutch and Amharic, where the build made them.
     // 2026-12-10 — every language from the one list (site-languages.mjs), named in English: the typed line had left Bulgarian out.
-    ...(found.some((p) => languageOf(p) !== 'en') ? [`- The same pages in ${languagesSaid(PAGE_LOCALES.map((l) => `[${languageName(l)}](${abs(`/${l}/`)})`))}; the terms, the data notice and the cookie statement are in English only`] : []),
+    ...(found.some((p) => languageOf(p) !== 'en') ? [`- The same pages in ${languagesSaid(PAGE_LOCALES.map((l) => `[${languageName(l)}](${abs(`/${l}/`)})`))}; the terms, the data notice, the cookie statement and the code of conduct are in English only`] : []),
     // 2026-11-18 — each town with a small parcel's lowest prices from there, as its page shows them (llms-lines.mjs).
     ...(towns.length ? ['', '## Towns with parcel shops', ...towns.map((p) => townLine(townName(p), abs(p), townPrices(p)))] : []),
     '',
@@ -172,6 +173,7 @@ const wanted = [
   ['/terms/', ARTICLE],
   ['/privacy/', ARTICLE],
   ['/cookies/', ARTICLE],
+  ['/conduct/', ARTICLE],
   ...found.filter((p) => /^\/help\/[a-z0-9-]+\/$/.test(p) && p !== '/help/contact/').map((p) => [p, HELP_ARTICLE]),
 ];
 for (const [p, pick] of wanted) {

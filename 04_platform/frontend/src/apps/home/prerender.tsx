@@ -200,7 +200,7 @@ export async function prerender(data: { url: string }): Promise<{
             L(ABOUT_PATH),
             L(DIRECTORY_PATH),
             ...AUDIENCES.map((a) => L(forPath(a.who))),
-            ...(locale === 'en' ? [NOTICES.terms.path, NOTICES.privacy.path, NOTICES.cookies.path, ...PAGE_LOCALES.map((l) => pathIn(l, '/'))] : []),
+            ...(locale === 'en' ? [NOTICES.terms.path, NOTICES.privacy.path, NOTICES.cookies.path, NOTICES.conduct.path, ...PAGE_LOCALES.map((l) => pathIn(l, '/'))] : []),
           ]),
         }
       : {}),

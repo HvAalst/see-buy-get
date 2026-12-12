@@ -207,9 +207,9 @@ describe('agreeing to the terms, over the wire', () => {
     expect((await refused(http().get('/v1/sbg/documents/privacy?country=KE')))[0]).toBe(404);
     expect((await refused(http().get('/v1/sbg/documents/terms?country=XX')))[0]).toBe(400);
 
-    // Staff read it as a line of its own, beside the general ones.
+    // Staff read it as a line of its own, beside the general ones — the clearing agents' code of conduct among them (2026-12-11, part 6).
     const lines = (await must(http().get('/v1/sbg/documents').set(bearer(amina)), 200)).items as Array<{ key: string; country?: string; current?: { number: number }; system?: unknown }>;
-    expect(lines.map((l) => l.key)).toEqual(['terms', 'privacy', 'cookies', 'terms@KE']);
+    expect(lines.map((l) => l.key)).toEqual(['terms', 'privacy', 'cookies', 'conduct', 'terms@KE']);
     // The system's text beside the general lines published since (privacy was only declined), never beside a country's own.
     expect(lines.filter((l) => l.system).map((l) => l.key)).toEqual(['terms', 'cookies']);
 

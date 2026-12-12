@@ -25,4 +25,7 @@ export const words: Record<string, string> = {
   "pages.cookies.metaTitle": "ኩኪዎች በSeeBuyGet — አንድም አይቀመጥም፣ እና በስልክዎ ላይ የሚቀመጠው",
   "pages.cookies.metaDescription": "SeeBuyGet ምንም ኩኪ አያስቀምጥም፤ ምንም ዓይነት ክትትልም አያካሂድም። በምትኩ መተግበሪያዎቹ በአሳሽዎ ውስጥ የሚያስቀምጡት ምን እንደሆነ፣ ለምን፣ ከወጡ በኋላ የሚቀረው ምን እንደሆነ፣ እና እንዴት እንደሚያስወግዱት።",
   "pages.cookies.title": "ኩኪዎች",
+  "pages.conduct.metaTitle": "በSeeBuyGet ላይ ለጉምሩክ አስተላላፊዎች የሥነ ምግባር ደንብ",
+  "pages.conduct.metaDescription": "በSeeBuyGet ላይ የተዘረዘረ የጉምሩክ አስተላላፊ ለድርጅቱ የሚስማማበት፦ ለነጋዴው መሥራት፣ ገንዘብ በይፋዊ ደረሰኝ ብቻ፣ በእውነት ማሳወቅ፣ እና ያለ ደረሰኝ የተጠየቀ ክፍያ እንዴት እንደሚገለጽ።",
+  "pages.conduct.title": "ለጉምሩክ አስተላላፊዎች የሥነ ምግባር ደንብ",
 };

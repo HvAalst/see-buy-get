@@ -92,7 +92,10 @@ describe('the terms of use, your data, and cookies', () => {
       delete (globalThis as { __SBG_PRERENDER__?: unknown }).__SBG_PRERENDER__;
     }
     const foot = renderToString(<PublicShell>{null}</PublicShell>);
-    for (const which of NOTICE_KINDS) expect(foot, which).toContain(`href="${NOTICES[which].path}"`);
+    // The three every sign-up agrees to. The code of conduct (2026-12-11, part 6) is a clearing agent's, opened from where it
+    // agrees to it and from the directory's machine-readable lines, not from every page's foot.
+    for (const which of NOTICE_KINDS.filter((k) => k !== 'conduct')) expect(foot, which).toContain(`href="${NOTICES[which].path}"`);
+    expect(foot).not.toContain('href="/conduct/"');
   });
 
   it('starts every new server with first versions that claim nothing the system does not do', () => {

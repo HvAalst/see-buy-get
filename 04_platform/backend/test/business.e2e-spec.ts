@@ -567,7 +567,16 @@ describe('a customer’s business, over the wire', () => {
       .expect(201);
     const biz = created.body.token.access_token;
     const entityId = created.body.business.entityId;
-    await http().post(`/v1/sbg/entities/${entityId}/clearance-offer`).set(bearer(biz)).send({ specialisms: ['sea_container'], places: ['Djibouti'] }).expect(201);
+    // 2026-12-11 — the clearing-agent plan, part 6: what it clears is published once the company agreed to the code of conduct.
+    const refusedOffer = await http().post(`/v1/sbg/entities/${entityId}/clearance-offer`).set(bearer(biz)).send({ specialisms: ['sea_container'], places: ['Djibouti'] }).expect(400);
+    expect(refusedOffer.body).toMatchObject({ code: 'AGREEMENT_REQUIRED', params: { field: 'conduct' } });
+    const standing = (await http().get(`/v1/sbg/entities/${entityId}/clearance-record`).set(bearer(biz)).expect(200)).body.conduct;
+    expect(standing).toMatchObject({ needed: true, documents: [expect.objectContaining({ key: 'conduct', kind: 'conduct', path: '/conduct/' })] });
+    const versions = Object.fromEntries((standing.documents as Array<{ key: string; number: number }>).map((d) => [d.key, d.number]));
+    await http().post(`/v1/sbg/entities/${entityId}/clearance-offer`).set(bearer(biz)).send({ specialisms: ['sea_container'], places: ['Djibouti'], conduct: { versions } }).expect(201);
+    expect((await http().get(`/v1/sbg/entities/${entityId}/clearance-record`).set(bearer(biz)).expect(200)).body.conduct).toMatchObject({ needed: false, agreed: versions, agreedAt: expect.any(String) });
+    // The code is public: anybody reads what an agent agreed to.
+    expect((await http().get('/v1/sbg/documents/conduct').expect(200)).body).toMatchObject({ key: 'conduct', title: 'Code of conduct for clearing agents' });
 
     const findable = async () => (await http().get('/v1/sbg/agents/find').query({ country: 'ET' }).expect(200)).body.items.some((a: { entityId: string }) => a.entityId === entityId);
     // Unchecked, it advertises to nobody: a name is only its own claim until somebody has looked. Not in the finder, and

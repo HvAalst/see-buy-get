@@ -539,6 +539,9 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/clearing/licences/:entityId/:country/check': 'vetting',
   'POST sbg/clearing/licences/:entityId/:country/suspend': 'vetting',
   'POST sbg/clearing/licences/:entityId/:country/lift': 'vetting',
+  // 2026-12-11 — payments asked without a receipt, reported privately (the clearing-agent plan, part 6; D6: staff only).
+  'GET sbg/clearing/reports': 'vetting',
+  'POST sbg/clearing/reports/:reportId/note': 'vetting',
   'GET sbg/imports/:importId': 'support',
   'GET sbg/imports/:importId/box/photos/:mediaId': 'support',
   'GET sbg/imports/:importId/documents/:documentId/file': 'support',
@@ -1348,6 +1351,11 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/border-arrivals/:country/readdress': 'admin',
   // 2026-11-19 — a clearing agent's own side (parcels across a border, step 4): its business's own sign-in, not staff
   'GET sbg/business/me/clearing/desk': 'none',
+  // 2026-12-11 — the company's own reports, and its answer to one about it (part 6): never staff's door
+  'GET sbg/business/me/clearing/reports': 'none',
+  'POST sbg/business/me/clearing/reports': 'none',
+  'POST sbg/business/me/clearing/reports/:reportId/answer': 'none',
+  'POST sbg/business/me/clearing/reports/:reportId/withdraw': 'none',
   'GET sbg/business/me/clearing-licences': 'none',
   'POST sbg/business/me/clearing-licences': 'none',
   // 2026-12-11 — the authorisation between a trader and its clearing agent (the clearing-agent plan, part 2): the companies' own; its check by fingerprint is public

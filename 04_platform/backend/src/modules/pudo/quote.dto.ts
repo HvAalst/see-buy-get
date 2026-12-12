@@ -13,6 +13,8 @@ export class QuoteLineDto {
 /** 2026-12-11 — the official receipt for one line: its number, its file (PDF, PNG or JPEG as a data URL), or both. */
 export class QuoteReceiptDto {
   @IsOptional() @IsString() @MaxLength(80) reference?: string;
+  /** 2026-12-11 (R2) — the amount printed on the receipt, in the quotation's currency. */
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0.01) amount?: number;
   @IsOptional() @IsString() dataUrl?: string;
   @IsOptional() @IsString() @MaxLength(120) fileName?: string;
 }

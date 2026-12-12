@@ -76,6 +76,9 @@ const enQuote = {
   'quote.lines.title': 'Line by line',
   'quote.lines.split': 'The agent’s own fee {fee} · paid out for you {out}',
   'quote.lines.noReceipt': 'No receipt',
+  'quote.lines.receiptSays': 'Receipt says {amount}',
+  'quote.lines.receiptAmount': 'Amount on the receipt',
+  'quote.lines.wasOneFigure': 'This quotation was sent as one figure, so it opens here as your own fee. If it held duty or other costs you pay out, put each on a line of its own.',
   'quote.lines.receiptGiven': 'Receipt given',
   'quote.lines.receiptRef': 'receipt {ref}',
   'quote.lines.addReceipt': 'Add its receipt',
@@ -233,6 +236,7 @@ export const en = {
   'agreement.about.terms': 'What SeeBuyGet does and does not do, and what each side can expect',
   'agreement.about.privacy': 'What is kept about you, who sees it, and for how long',
   'agreement.about.cookies': 'What is kept in your browser: SeeBuyGet sets no cookies',
+  'agreement.about.conduct': 'What a clearing agent agrees to for its company: acting for the trader, money only against an official receipt',
   // A country's own, on top of the general text (the user, 2026-10-25: "general terms of use, global, and specific").
   'agreement.aboutCountry': 'What {country} adds, on top of the general text',
   'agreement.check.lede': 'Signing up in {country} means agreeing to these too. What you have not agreed to yet is marked new.',

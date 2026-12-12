@@ -493,6 +493,9 @@ export function createOperatorApi(sbg: SbgClient) {
     clearingMandates: (entityId: string) => sbg.request((c) => c.GET('/v1/sbg/clearing/mandates/{entityId}', { params: { path: { entityId } } })),
     /** 2026-12-11 — clearing licences, checked against the authority's list by two of staff (the clearing-agent plan, part 3). */
     clearingLicences: () => sbg.request((c) => c.GET('/v1/sbg/clearing/licences')),
+    // 2026-12-11 — payments asked without a receipt, reported privately (the clearing-agent plan, part 6): staff read and note.
+    clearingReports: () => sbg.request((c) => c.GET('/v1/sbg/clearing/reports')),
+    noteClearingReport: (reportId: string, body: { words: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/clearing/reports/{reportId}/note', { params: { path: { reportId } }, body })),
     clearingLicencesOf: (entityId: string) => sbg.request((c) => c.GET('/v1/sbg/clearing/licences/{entityId}', { params: { path: { entityId } } })),
     checkClearingLicence: (entityId: string, country: string, body: { outcome: 'matches' | 'not_found'; source: string; note?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/clearing/licences/{entityId}/{country}/check', { params: { path: { entityId, country } }, body })),
@@ -792,7 +795,7 @@ export function createOperatorApi(sbg: SbgClient) {
       sbg.request((c) => c.POST(`/v1/sbg/quotes/${encodeURIComponent(quoteId)}/proforma` as never, { body } as never) as never),
     proformaFile: (quoteId: string) => sbg.request((c) => c.GET(`/v1/sbg/quotes/${encodeURIComponent(quoteId)}/proforma` as never, { parseAs: 'blob' } as never) as never),
     /** 2026-12-11 — the official receipt for one line of an itemised quotation (part 5): its number, its file, or both. */
-    attachReceipt: (quoteId: string, lineId: string, body: { reference?: string; dataUrl?: string; fileName?: string }) =>
+    attachReceipt: (quoteId: string, lineId: string, body: { reference?: string; dataUrl?: string; fileName?: string; amount?: number }) =>
       sbg.request((c) => c.POST(`/v1/sbg/quotes/${encodeURIComponent(quoteId)}/lines/${encodeURIComponent(lineId)}/receipt` as never, { body } as never) as never),
     receiptFile: (quoteId: string, lineId: string) =>
       sbg.request((c) => c.GET(`/v1/sbg/quotes/${encodeURIComponent(quoteId)}/lines/${encodeURIComponent(lineId)}/receipt` as never, { parseAs: 'blob' } as never) as never),
@@ -1040,7 +1043,7 @@ export function createOperatorApi(sbg: SbgClient) {
      * livestock at Mombasa, and waiting to observe it would leave them undiscoverable until after they
      * had already been hired for it.
      */
-    setClearanceOffer: (entityId: string, body: { specialisms: string[]; places?: string[]; words?: string; by?: string }) =>
+    setClearanceOffer: (entityId: string, body: { specialisms: string[]; places?: string[]; words?: string; by?: string; conduct?: { versions: Record<string, number> } }) =>
       sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/clearance-offer', { params: { path: { entityId } }, body: body as never })),
     /* ---- CL3: scarcity, derived. The same public series both the console and a fleet office read. ---- */
 

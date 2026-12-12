@@ -12,7 +12,7 @@ import { DocumentsScreen, type DocEntry, type DocumentKind, type DocVersion } fr
  * so. Terms and notices now says it beside that version, shows the difference, and starts a new version from it, written
  * by one member of staff and published by a different one. A draft kept in the browser is never dropped unasked.
  */
-const TITLES: Record<DocumentKind, string> = { terms: 'Terms of use', privacy: 'Your data at SeeBuyGet', cookies: 'Cookies' };
+const TITLES: Record<DocumentKind, string> = { terms: 'Terms of use', privacy: 'Your data at SeeBuyGet', cookies: 'Cookies', conduct: 'Code of conduct for clearing agents' };
 const IN_FORCE = 'Opening words.\n\n## Who you agree with\n\n- An old promise.';
 const SYSTEM = { title: 'Terms of use', body: 'Opening words.\n\n## Who you agree with\n\n- A new promise.', since: '2026-12-08T05:00:00.000Z' };
 

@@ -25,4 +25,7 @@ export const words: Record<string, string> = {
   "pages.cookies.metaTitle": "Cookies bij SeeBuyGet — geen geplaatst, en wat er op je telefoon wordt bewaard",
   "pages.cookies.metaDescription": "SeeBuyGet plaatst geen cookies en gebruikt geen tracking. Wat de apps in plaats daarvan in je browser bewaren, waarom, wat er blijft staan na het uitloggen en hoe je het verwijdert.",
   "pages.cookies.title": "Cookies",
+  "pages.conduct.metaTitle": "Gedragscode voor douane-expediteurs op SeeBuyGet",
+  "pages.conduct.metaDescription": "Waar een douane-expediteur op SeeBuyGet zich voor zijn bedrijf aan houdt: handelen voor de handelaar, geld alleen tegen een officieel ontvangstbewijs, naar waarheid aangeven, en hoe je een betaling meldt die zonder ontvangstbewijs werd gevraagd.",
+  "pages.conduct.title": "Gedragscode voor douane-expediteurs",
 };

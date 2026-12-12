@@ -63,6 +63,11 @@ export type QuoteLineKind = (typeof QUOTE_LINE_KINDS)[number];
 export class QuoteReceipt {
   /** The receipt's own number — the customs or port payment slip. */
   @ApiPropertyOptional() reference?: string;
+  /**
+   * 2026-12-11 (R2) — the amount printed on the receipt, where whoever gave it said so: shown beside the line's own amount
+   * only where the two differ. Never compared for anybody: a receipt for less than quoted is for the two parties to read.
+   */
+  @ApiPropertyOptional() amount?: number;
   @ApiPropertyOptional() fileName?: string;
   @ApiPropertyOptional() contentType?: string;
   @ApiPropertyOptional() size?: number;

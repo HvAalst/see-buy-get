@@ -16,7 +16,7 @@ import { ExportInvoice } from './ExportInvoice';
 import { CurrencySelect } from '../../tower/screens/CurrencySelect';
 import { QuotePanel } from '../../tower/screens/QuotePanel';
 import { FeeLinesForm } from '../../tower/screens/FeeLines';
-import { draftLinesOf, linesBlocker, linesBody, type FeeLineDraft } from '../../../shared/quote';
+import { draftLinesOf, linesBlocker, linesBody, wasOneFigure, type FeeLineDraft } from '../../../shared/quote';
 import { SitePicker } from '../../tower/screens/SitePicker';
 import type { BusinessClient, BusinessView } from '../api';
 import { ASKED_PAPERS, boxLine, boxTag, dayWords, freeDaysOf, fromUtcInput, paperKindFor, timingLine, timingTag, utcWords, type ExportDetail, type ExportPaperGroup, type ExportPaperKey, type ExportRow } from '../exports';
@@ -33,6 +33,7 @@ import { PaperPicker, type PaperReady } from './PaperPicker';
 import { AuthoriseStep, FileClearingLines } from './MandateParts';
 import { ClearanceLines, EXPORT_STEP_KEYS, StepActs } from './ClearanceParts';
 import { CustomsHolds } from '../../tower/screens/CustomsHolds';
+import { PaymentReports } from './ReportParts';
 
 /** The country atlas for the pickers, read as the business's sign-up reads it (2026-11-02). */
 const atlasApi = { countryCatalogue: () => publicRequest(businessConfig(), '/v1/sbg/country-catalogue') };
@@ -984,7 +985,7 @@ export function ExportPanel({ exportId, business, client, works, onChanged, init
             ) : null}
             {asAgent && (!d.fee || (d.fee.status === 'open' && requoting)) ? (
               <>
-                <FeeLinesForm lines={fee.lines ?? draftLinesOf(d.fee)} onChange={(lines) => setFee({ ...fee, lines })} currency={fee.currency || d.fee?.currency} />
+                <FeeLinesForm lines={fee.lines ?? draftLinesOf(d.fee)} onChange={(lines) => setFee({ ...fee, lines })} currency={fee.currency || d.fee?.currency} oneFigure={wasOneFigure(d.fee)} />
                 <div class="biz-two">
                   <CurrencySelect api={client.api as never} value={fee.currency} onChange={(currency) => setFee({ ...fee, currency })} label={t('business.exports.fee.currency')} near={[c.originCountry, c.destCountry]} />
                 </div>
@@ -1121,6 +1122,24 @@ export function ExportPanel({ exportId, business, client, works, onChanged, init
             record={(body) => client.exports.recordHold(c.exportId, body)}
             answer={(holdId, body) => client.exports.answerHold(c.exportId, holdId, body)}
             release={(holdId) => client.exports.releaseHold(c.exportId, holdId)}
+          />
+        </section>
+      ) : null}
+
+      {/* 2026-12-11 (part 6) — a payment asked for with no receipt, reported privately; the exporter and its agent only. */}
+      {mine || asAgent ? (
+        <section class="cons__panel">
+          <div class="cons__panelhead">
+            <span class="cons__panelt">{t('business.report.title')}</span>
+          </div>
+          <PaymentReports
+            clearing={client.clearing}
+            api={client.api}
+            fileKind="export"
+            fileId={c.exportId}
+            canReport
+            otherParty={Boolean(d.agent) || asAgent}
+            {...(d.fee?.currency ? { currency: d.fee.currency } : {})}
           />
         </section>
       ) : null}

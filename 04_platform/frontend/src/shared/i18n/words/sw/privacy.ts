@@ -25,4 +25,7 @@ export const words: Record<string, string> = {
   "pages.cookies.metaTitle": "Vidakuzi katika SeeBuyGet — hakuna kinachowekwa, na kinachohifadhiwa kwenye simu yako",
   "pages.cookies.metaDescription": "SeeBuyGet haiweki vidakuzi vyovyote na haifanyi ufuatiliaji wowote. Badala yake, kile ambacho programu zake huhifadhi kwenye kivinjari chako, kwa nini, kinachobaki baada ya kutoka, na jinsi ya kukiondoa.",
   "pages.cookies.title": "Vidakuzi",
+  "pages.conduct.metaTitle": "Kanuni za maadili kwa mawakala wa forodha kwenye SeeBuyGet",
+  "pages.conduct.metaDescription": "Kile ambacho wakala wa forodha aliyeorodheshwa kwenye SeeBuyGet anakubali kwa kampuni yake: kumtumikia mfanyabiashara, pesa tu kwa risiti rasmi, kutangaza kwa ukweli, na jinsi ya kuripoti malipo yaliyoombwa bila risiti.",
+  "pages.conduct.title": "Kanuni za maadili kwa mawakala wa forodha",
 };

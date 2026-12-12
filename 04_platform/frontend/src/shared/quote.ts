@@ -32,6 +32,8 @@ export type QuoteLineKind = (typeof QUOTE_LINE_KINDS)[number];
 /** The official receipt for one line: its number, its file, or both. */
 export interface QuoteReceiptView {
   reference?: string;
+  /** 2026-12-11 (R2) — the amount printed on the receipt, where whoever gave it said so. */
+  amount?: number;
   fileName?: string;
   contentType?: string;
   size?: number;
@@ -124,6 +126,28 @@ export interface FeeLineDraft {
 export function draftLinesOf(q: Pick<QuoteView, 'amount' | 'lines'> | null | undefined): FeeLineDraft[] {
   if (q?.lines?.length) return q.lines.map((l) => ({ lineId: l.lineId, kind: l.kind, label: l.label ?? '', amount: String(l.amount), ...(l.receipt ? { receipted: true } : {}) }));
   return [{ kind: 'agent_fee', label: '', amount: q ? String(q.amount) : '' }];
+}
+
+/**
+ * 2026-12-11 (R4) — A QUOTATION GIVEN AS ONE FIGURE, opened in the line form: it opens as the agent's own fee, which is wrong
+ * where the figure held duty or other costs paid out. Said beside the form, so the agent splits it before sending.
+ */
+export function wasOneFigure(q: Pick<QuoteView, 'lines'> | null | undefined): boolean {
+  return Boolean(q) && !q!.lines?.length;
+}
+
+/** 2026-12-11 (R2) — the receipt's own amount, where it was given and differs from the line's. Nothing where the two agree. */
+export function receiptDiffers(l: Pick<QuoteLineView, 'amount' | 'receipt'>): number | null {
+  const printed = l.receipt?.amount;
+  return printed != null && Math.round(printed * 100) !== Math.round(l.amount * 100) ? printed : null;
+}
+
+/**
+ * 2026-12-11 (R3) — "NO RECEIPT" ONLY ONCE THE QUOTATION IS PAID. Before the paying there is nothing to have a receipt for, and
+ * the words read as a reproach. Still never a refusal (D5).
+ */
+export function saysNoReceipt(q: Pick<QuoteView, 'status'>, l: Pick<QuoteLineView, 'kind' | 'receipt'>): boolean {
+  return q.status === 'paid' && isDisbursement(l.kind) && !l.receipt;
 }
 
 /** Why the lines cannot be sent yet, or null: every line a real amount, and "another cost" named. */

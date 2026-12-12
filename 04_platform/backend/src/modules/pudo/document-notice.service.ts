@@ -74,6 +74,21 @@ export class DocumentNoticeService {
     return [...dids].filter(Boolean);
   }
 
+  /**
+   * 2026-12-11 — A VERSION OF THE CODE OF CONDUCT (the clearing-agent plan, part 6) concerns the clearing agents alone: those
+   * that agreed to it, and — for a country's own text — those of them registered there. An agent that never agreed is asked
+   * when it publishes what it clears; nobody else has anything to read in it.
+   */
+  conductRecipients(country?: string): string[] {
+    const code = country ? (catalogueEntry(country)?.code ?? country) : undefined;
+    const dids = new Set<string>();
+    for (const id of this.agreements?.companiesThatAgreed('conduct') ?? []) {
+      const e = this.entities.find(id);
+      if (e?.did && (!code || e.jurisdiction === code)) dids.add(e.did);
+    }
+    return [...dids];
+  }
+
   /** Tell everybody a published version concerns. Returns how many were told. */
   async tellPublished(version: DocumentVersion, occasion?: PublishOccasion): Promise<number> {
     if (version.status !== 'published' || !version.number) return 0;
@@ -88,14 +103,15 @@ export class DocumentNoticeService {
       : version.number === 1
         ? said('documentNotice.first.title', { named })
         : said('documentNotice.newVersion.title', { named });
-    const asked = said(version.askAgain ? 'documentNotice.asked.agree' : 'documentNotice.asked.read');
+    const conduct = version.kind === 'conduct';
+    const asked = said(version.askAgain ? (conduct ? 'documentNotice.asked.agreeConduct' : 'documentNotice.asked.agree') : 'documentNotice.asked.read');
     const bodySaid = established
       ? said('documentNotice.established.body', { company: established, where: whereSaid, ask: said(version.askAgain ? 'documentNotice.established.askAgree' : 'documentNotice.established.askRead') })
       : said('documentNotice.changed.body', { note: version.changeNote.replace(/\s*$/, ''), dot: /[.!?]$/.test(version.changeNote.trim()) ? '' : '.', asked });
     const notice = noticeOf(titleSaid, bodySaid);
     const key = documentKey(version.kind, version.country);
     let told = 0;
-    for (const did of this.recipients(version.country)) {
+    for (const did of conduct ? this.conductRecipients(version.country) : this.recipients(version.country)) {
       try {
         // One per line on a phone: a newer version replaces an older one's notice there; the inbox keeps them all.
         await this.notifications.notify(did, {

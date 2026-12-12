@@ -18,6 +18,8 @@ import { Public } from '../../foundation/auth/public.decorator';
 import { ClearingLicenceService } from './clearing-licence.service';
 import { CheckLicenceDto, ClearingLicenceList, ClearingLicenceStaffList, ClearingLicenceView, DeclareLicenceDto, SuspendLicenceDto } from './clearing-licence.types';
 import { staffOf } from './staff-of';
+import { ClearingReportService } from './clearing-report.service';
+import { AnswerPaymentReportDto, NewPaymentReportDto, NotePaymentReportDto, PaymentReportList, PaymentReportStaffList, PaymentReportStaffRow, PaymentReportView } from './clearing-report.types';
 import { RoutingService } from './routing.service';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
@@ -61,6 +63,8 @@ export class ClearingController {
     @Optional() private readonly mandates?: ClearingMandateService,
     // 2026-12-11 — a clearing agent's licence, checked against the authority's list (the clearing-agent plan, part 3).
     @Optional() private readonly licences?: ClearingLicenceService,
+    // 2026-12-11 — a payment asked for without a receipt, reported privately (the clearing-agent plan, part 6).
+    @Optional() private readonly reports?: ClearingReportService,
   ) {}
 
   @Roles('business')
@@ -278,6 +282,63 @@ export class ClearingController {
     const p = this.parcels.get(String(parcelId).trim().toUpperCase());
     if (!p.border || !this.borders.clearsIn(acting.entity.entityId, p.border.to)) throw refused('FORBIDDEN', said('refuse.clearingDoor.doesNotClearCustomsFor', { name: acting.entity.name, parcelId: p.parcelId }));
     return { acting, p };
+  }
+
+  /* --------------------------------- a payment asked without a receipt (part 6) -- */
+
+  /**
+   * 2026-12-11 — REPORT IT, PRIVATELY (the clearing-agent plan, part 6; D6): a trader or its clearing agent, on the file it
+   * happened on. Staff of the country read it; the other party to the file answers beside it where it is about them.
+   */
+  @Roles('business')
+  @Post('business/me/clearing/reports')
+  makeReport(@Body() dto: NewPaymentReportDto, @Actor() actor: IntrospectionResult): PaymentReportView {
+    const acting = this.own(actor);
+    const r = this.reportService().make(dto, { entityId: acting.entity.entityId, name: acting.member.name });
+    return this.reportService().viewOf(r, acting.entity.entityId);
+  }
+
+  /** The reports the company made and those about it — `?fileId=` one file's. Never another company's. */
+  @Roles('business')
+  @Get('business/me/clearing/reports')
+  myReports(@Actor() actor: IntrospectionResult, @Query('fileKind') fileKind?: string, @Query('fileId') fileId?: string): PaymentReportList {
+    return { items: this.reportService().viewsFor(this.own(actor).entity.entityId, { fileKind, fileId }) };
+  }
+
+  /** The company a report is about answers it: once, beside it, with something checkable where it has one. */
+  @Roles('business')
+  @Post('business/me/clearing/reports/:reportId/answer')
+  answerReport(@Param('reportId') reportId: string, @Body() dto: AnswerPaymentReportDto, @Actor() actor: IntrospectionResult): PaymentReportView {
+    const acting = this.own(actor);
+    return this.reportService().viewOf(this.reportService().answer(reportId, dto, { entityId: acting.entity.entityId, name: acting.member.name }), acting.entity.entityId);
+  }
+
+  /** The company that made it takes it back: it stays on record as taken back. */
+  @Roles('business')
+  @Post('business/me/clearing/reports/:reportId/withdraw')
+  withdrawReport(@Param('reportId') reportId: string, @Actor() actor: IntrospectionResult): PaymentReportView {
+    const acting = this.own(actor);
+    return this.reportService().viewOf(this.reportService().withdraw(reportId, { entityId: acting.entity.entityId, name: acting.member.name }), acting.entity.entityId);
+  }
+
+  /** Every report, those nobody on staff has noted yet first: each row for staff of the country the goods are cleared in. */
+  @Roles('operator')
+  @Get('clearing/reports')
+  staffReports(): PaymentReportStaffList {
+    return { items: this.reportService().staffList() };
+  }
+
+  /** A note of what staff did with it — kept with who wrote it, read by staff alone. */
+  @Roles('operator')
+  @Post('clearing/reports/:reportId/note')
+  noteReport(@Param('reportId') reportId: string, @Body() dto: NotePaymentReportDto, @Actor() actor: IntrospectionResult): PaymentReportStaffRow {
+    this.reportService().note(reportId, dto.words, staffOf(actor, dto.by));
+    return this.reportService().staffList().find((r) => r.reportId === reportId)!;
+  }
+
+  private reportService(): ClearingReportService {
+    if (!this.reports) throw refused('NOT_FOUND', said('refuse.report.noSuchReport'));
+    return this.reports;
   }
 
   private own(actor: IntrospectionResult): ActingMember {

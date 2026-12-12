@@ -9,7 +9,7 @@ import { QUOTE_LINE_KINDS, linesTotal, type FeeLineDraft, type QuoteLineKind } f
  * own names are built in. The figure is the lines' sum, never typed apart. A line that carries its receipt stays: no
  * "Remove" for it. One component, so the import and the export ask it alike.
  */
-export function FeeLinesForm({ lines, onChange, currency }: { lines: FeeLineDraft[]; onChange: (lines: FeeLineDraft[]) => void; currency?: string }) {
+export function FeeLinesForm({ lines, onChange, currency, oneFigure }: { lines: FeeLineDraft[]; onChange: (lines: FeeLineDraft[]) => void; currency?: string; oneFigure?: boolean }) {
   const t = useT();
   const set = (i: number, patch: Partial<FeeLineDraft>) => onChange(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
   const total = linesTotal(lines);
@@ -17,6 +17,8 @@ export function FeeLinesForm({ lines, onChange, currency }: { lines: FeeLineDraf
     <div>
       <h3 class="cons__sub">{t('quote.lines.formTitle')}</h3>
       <p class="chint">{t('quote.lines.hint')}</p>
+      {/* 2026-12-11 (R4) — a quotation sent as one figure opens as the agent's own fee: said, so duty in it is split out. */}
+      {oneFigure ? <p class="chint">{t('quote.lines.wasOneFigure')}</p> : null}
       {lines.map((l, i) => (
         <div class="twr-knobs__row" key={l.lineId ?? `new-${i}`}>
           <div class="twr-knob">

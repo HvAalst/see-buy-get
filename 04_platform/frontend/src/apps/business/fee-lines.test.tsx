@@ -36,7 +36,7 @@ describe('a quotation, line by line', () => {
   });
 
   it('shows the split, each line, its receipt — and "No receipt" beside a cost paid out without one, never beside the agent’s own fee', () => {
-    const html = renderToString(<QuotePanel quote={quote()} api={null} canChange={false} onChanged={() => undefined} />);
+    const html = renderToString(<QuotePanel quote={quote({ status: 'paid' })} api={null} canChange={false} onChanged={() => undefined} />);
     expect(html).toContain('Line by line');
     expect(html).toMatch(/The agent’s own fee 150 KES · paid out for you 1,235 KES/);
     expect(html).toContain('Duty and taxes');
@@ -48,6 +48,23 @@ describe('a quotation, line by line', () => {
     expect(html.match(/>No receipt</g)).toHaveLength(1);
     // A reader who is not a party is offered nothing.
     expect(html).not.toContain('Add its receipt');
+  });
+
+  // 2026-12-11 (R3) — before the quotation is paid there is nothing to have a receipt for: "No receipt" would read as a reproach.
+  it('says "No receipt" only once the quotation is paid', () => {
+    const open = renderToString(<QuotePanel quote={quote()} api={null} canChange={false} onChanged={() => undefined} />);
+    expect(open).not.toContain('No receipt');
+    expect(open).toContain('Receipt given');
+  });
+
+  // 2026-12-11 (R2) — the amount printed on a receipt, said beside the line only where it is not the line's own.
+  it('says what the receipt says only where it differs from the line', () => {
+    const differs = quote();
+    differs.lines![1] = { ...differs.lines![1], receipt: { ...differs.lines![1].receipt!, amount: 1180 } };
+    expect(renderToString(<QuotePanel quote={differs} api={null} canChange={false} onChanged={() => undefined} />)).toMatch(/Receipt says 1,180 KES/);
+    const same = quote();
+    same.lines![1] = { ...same.lines![1], receipt: { ...same.lines![1].receipt!, amount: 1200 } };
+    expect(renderToString(<QuotePanel quote={same} api={null} canChange={false} onChanged={() => undefined} />)).not.toContain('Receipt says');
   });
 
   it('offers a party a receipt on each cost paid out, never on the agent’s own fee', () => {
@@ -77,6 +94,13 @@ describe('a quotation, line by line', () => {
     expect(html).toContain('Add a line');
     // One line alone has nothing to remove.
     expect(renderToString(<FeeLinesForm lines={[lines[0]]} onChange={() => undefined} />)).not.toContain('>Remove<');
+  });
+
+  // 2026-12-11 (R4) — a quotation sent as one figure opens as the agent's own fee: said, so duty in it is put on a line of its own.
+  it('says so when a quotation of one figure opens line by line', () => {
+    const one = [{ kind: 'agent_fee' as const, label: '', amount: '900' }];
+    expect(renderToString(<FeeLinesForm lines={one} onChange={() => undefined} oneFigure />)).toContain('was sent as one figure');
+    expect(renderToString(<FeeLinesForm lines={one} onChange={() => undefined} />)).not.toContain('was sent as one figure');
   });
 });
 

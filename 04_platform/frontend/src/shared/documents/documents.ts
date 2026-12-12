@@ -10,7 +10,8 @@ import type { Result, SbgClient } from '../../lib/sbg';
  * be the general terms of use, global, and specific terms of use"): somebody in a country with documents of its own
  * agrees to those as well as the general ones. Each is a LINE, named by its key: `terms`, or `terms@KE` for Kenya's.
  */
-export type DocumentKind = 'terms' | 'privacy' | 'cookies';
+/** 2026-12-11 — 'conduct': the code a clearing agent agrees to for its company (part 6); not one every sign-up agrees to. */
+export type DocumentKind = 'terms' | 'privacy' | 'cookies' | 'conduct';
 export const DOCUMENT_KINDS: readonly DocumentKind[] = ['terms', 'privacy', 'cookies'];
 
 /** A published version, as anybody reads it. */

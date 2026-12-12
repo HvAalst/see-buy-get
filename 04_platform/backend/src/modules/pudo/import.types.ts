@@ -7,6 +7,7 @@ import { ImportByRail, ImportByRailView, LEG_MODES, type LegMode } from './rail-
 import { FblView, HeldFbl } from './fbl-note.types';
 import { ImportAir, ImportAirView } from './air-release.types';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { AgreementDocument } from '../../foundation/documents/documents.types';
 import type { CompanyDocument } from '../../foundation/entity/company-documents.service';
 import { BOX_ENDINGS, CONDITION_STANCES, FREE_DAY_KINDS, INTERCHANGE_SIDES } from './container-box';
 import { ContactCardView } from './depot.types';
@@ -954,6 +955,19 @@ export class AgentFinderResponse {
   @ApiProperty() basis: string;
 }
 
+/**
+ * 2026-12-11 — WHERE A CLEARING AGENT STANDS WITH THE CODE OF CONDUCT (the clearing-agent plan, part 6): the code's lines for
+ * its country, whether it must agree (again) before it is listed where traders look, and its last agreement — who of its
+ * people agreed, for the company itself and staff alone.
+ */
+export class ConductStanding {
+  @ApiProperty({ type: [AgreementDocument] }) documents: AgreementDocument[];
+  @ApiProperty() needed: boolean;
+  @ApiPropertyOptional() agreedAt?: string;
+  @ApiPropertyOptional() agreedBy?: string;
+  @ApiPropertyOptional({ type: 'object', additionalProperties: { type: 'integer' } }) agreed?: Record<string, number>;
+}
+
 /** The record, and the sentence that has to travel with it. */
 export class ClearanceRecordResponse {
   @ApiProperty({ type: ClearanceRecord }) record: ClearanceRecord;
@@ -969,6 +983,8 @@ export class ClearanceRecordResponse {
    * with it.
    */
   @ApiPropertyOptional({ type: ClearanceOffer }) offer?: ClearanceOffer;
+  /** 2026-12-11 (part 6) — the code of conduct: agreed when it publishes what it clears, asked again when a version asks it. */
+  @ApiPropertyOptional({ type: ConductStanding }) conduct?: ConductStanding;
 }
 
 /** What agents have been asked for at one port, most asked first. Never stated as a requirement. */

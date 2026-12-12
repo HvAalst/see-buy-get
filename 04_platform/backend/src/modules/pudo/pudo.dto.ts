@@ -1088,6 +1088,8 @@ export class ClearanceOfferDto {
   @IsOptional() @IsArray() @IsString({ each: true }) places?: string[];
   @IsOptional() @IsString() @MaxLength(600) words?: string;
   @IsOptional() @IsString() by?: string;
+  /** 2026-12-11 (part 6) — the versions of the code of conduct shown and agreed to, where the company must agree. */
+  @IsOptional() @ValidateNested() @Type(() => AgreementDto) conduct?: AgreementDto;
 }
 
 /** What an importer is looking for. Every field optional: no filter at all is a real question. */

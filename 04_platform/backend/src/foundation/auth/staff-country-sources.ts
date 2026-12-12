@@ -46,6 +46,8 @@ export const RECORD_KINDS = [
   'consignment-note',
   // 2026-12-06 — a shop or a hub by its DID, either one: where numbers typed at it are counted (id-miss-counters.ts).
   'counter',
+  // 2026-12-11 — a payment asked without a receipt, reported: the country the goods are cleared in (the clearing-agent plan, part 6).
+  'payment-report',
 ] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 
@@ -173,6 +175,9 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'POST sbg/clearing/licences/:entityId/:country/check': { country: 'param', name: 'country' },
   'POST sbg/clearing/licences/:entityId/:country/suspend': { country: 'param', name: 'country' },
   'POST sbg/clearing/licences/:entityId/:country/lift': { country: 'param', name: 'country' },
+  // 2026-12-11 — payment reports: each row, and each note, for staff of the country the goods are cleared in (part 6).
+  'GET sbg/clearing/reports': list({ at: 'items', row: { field: 'country' } }),
+  'POST sbg/clearing/reports/:reportId/note': record('payment-report', 'reportId'),
   'GET sbg/businesses': list({ at: 'items', row: { field: 'country' } }),
   'GET sbg/vendors': list({ row: { field: 'country' } }),
   'GET sbg/entities': list({ row: { field: 'jurisdiction' } }),

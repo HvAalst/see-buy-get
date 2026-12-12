@@ -4,7 +4,7 @@ import { useT } from '../../../shared/i18n';
 import { paperForUpload } from '../../../shared/media';
 import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
 import { refusalWords, uploadHint } from '../../../shared/upload';
-import { isDisbursement, lineSplit, quoteFigure, quoteWho, type QuoteLineView, type QuoteView } from '../../../shared/quote';
+import { isDisbursement, lineSplit, quoteFigure, quoteWho, receiptDiffers, saysNoReceipt, type QuoteLineView, type QuoteView } from '../../../shared/quote';
 import { ctag } from '../../../shared/ui/ctag';
 import type { MessageKey } from '../../../shared/i18n';
 import { ConsoleFold } from '../ConsoleFold';
@@ -15,7 +15,7 @@ type Api = {
   attachProforma: (quoteId: string, body: { dataUrl: string; fileName?: string }) => Promise<{ data?: unknown; error?: SbgError | null }>;
   proformaFile: (quoteId: string) => Promise<{ data?: unknown; error?: unknown }>;
   setQuoteStatus: (quoteId: string, body: { status: 'open' | 'paid'; reference?: string }) => Promise<{ data?: unknown; error?: SbgError | null }>;
-  attachReceipt: (quoteId: string, lineId: string, body: { reference?: string; dataUrl?: string; fileName?: string }) => Promise<{ data?: unknown; error?: SbgError | null }>;
+  attachReceipt: (quoteId: string, lineId: string, body: { reference?: string; dataUrl?: string; fileName?: string; amount?: number }) => Promise<{ data?: unknown; error?: SbgError | null }>;
   receiptFile: (quoteId: string, lineId: string) => Promise<{ data?: unknown; error?: unknown }>;
 };
 
@@ -38,6 +38,8 @@ export function QuotePanel({ quote, api, canChange, onChanged }: { quote: QuoteV
   const [receiptFor, setReceiptFor] = useState<string | null>(null);
   const [receiptRef, setReceiptRef] = useState('');
   const [receiptFile, setReceiptFile] = useState<{ dataUrl: string; fileName: string } | null>(null);
+  // 2026-12-11 (R2) — the amount printed on the receipt, optional.
+  const [receiptAmount, setReceiptAmount] = useState('');
 
   const act = async (fn: () => Promise<{ error?: SbgError | null }>) => {
     setBusy(true);
@@ -82,11 +84,13 @@ export function QuotePanel({ quote, api, canChange, onChanged }: { quote: QuoteV
 
   const keepReceipt = async (lineId: string) => {
     if (!api) return;
-    const ok = await act(() => api.attachReceipt(quote.quoteId, lineId, { ...(receiptRef.trim() ? { reference: receiptRef.trim() } : {}), ...(receiptFile ?? {}) }));
+    const amount = Number(receiptAmount) > 0 ? Math.round(Number(receiptAmount) * 100) / 100 : undefined;
+    const ok = await act(() => api.attachReceipt(quote.quoteId, lineId, { ...(receiptRef.trim() ? { reference: receiptRef.trim() } : {}), ...(receiptFile ?? {}), ...(amount != null ? { amount } : {}) }));
     if (ok) {
       setReceiptFor(null);
       setReceiptRef('');
       setReceiptFile(null);
+      setReceiptAmount('');
     }
   };
 
@@ -109,8 +113,9 @@ export function QuotePanel({ quote, api, canChange, onChanged }: { quote: QuoteV
         <span class="crow__top">
           <span class="crow__name">{l.label ? `${t(`quote.kind.${l.kind}` as MessageKey)}: ${l.label}` : t(`quote.kind.${l.kind}` as MessageKey)}</span>
           <b>{quoteFigure({ amount: l.amount, currency: quote.currency })}</b>
-          {isDisbursement(l.kind) && !l.receipt ? <span class={ctag('warn')}>{t('quote.lines.noReceipt')}</span> : null}
+          {saysNoReceipt(quote, l) ? <span class={ctag('warn')}>{t('quote.lines.noReceipt')}</span> : null}
           {l.receipt ? <span class={ctag('ok')}>{t('quote.lines.receiptGiven')}</span> : null}
+          {receiptDiffers(l) != null ? <span class={ctag('warn')}>{t('quote.lines.receiptSays', { amount: quoteFigure({ amount: receiptDiffers(l)!, currency: quote.currency }) })}</span> : null}
         </span>
         {l.receipt ? (
           <span class="crow__sub">
@@ -128,7 +133,7 @@ export function QuotePanel({ quote, api, canChange, onChanged }: { quote: QuoteV
         ) : null}
         {canChange && isDisbursement(l.kind) && receiptFor !== l.lineId ? (
           <span>
-            <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => { setReceiptFor(l.lineId); setReceiptRef(''); setReceiptFile(null); }}>
+            <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => { setReceiptFor(l.lineId); setReceiptRef(''); setReceiptFile(null); setReceiptAmount(''); }}>
               {t(l.receipt ? 'quote.lines.changeReceipt' : 'quote.lines.addReceipt')}
             </button>
           </span>
@@ -136,6 +141,7 @@ export function QuotePanel({ quote, api, canChange, onChanged }: { quote: QuoteV
         {canChange && receiptFor === l.lineId ? (
           <span class="twr-panelend">
             <input class="cinput cinput--sm" maxLength={80} placeholder={t('quote.lines.receiptNumber')} value={receiptRef} onInput={(e) => setReceiptRef((e.target as HTMLInputElement).value)} />
+            <input class="cinput cinput--sm" type="number" min={0} step="0.01" aria-label={t('quote.lines.receiptAmount')} placeholder={t('quote.lines.receiptAmount')} value={receiptAmount} onInput={(e) => setReceiptAmount((e.target as HTMLInputElement).value)} />
             <label class="cbtn cbtn--ghost cbtn--sm twr-quote__file">
               {receiptFile ? receiptFile.fileName : t('quote.lines.receiptFile')}
               <input
@@ -150,7 +156,7 @@ export function QuotePanel({ quote, api, canChange, onChanged }: { quote: QuoteV
                 }}
               />
             </label>
-            <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy || !api || (!receiptRef.trim() && !receiptFile)} onClick={() => void keepReceipt(l.lineId)}>
+            <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy || !api || (!receiptRef.trim() && !receiptFile && !(l.receipt && Number(receiptAmount) > 0))} onClick={() => void keepReceipt(l.lineId)}>
               {t('quote.lines.saveReceipt')}
             </button>
             <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => setReceiptFor(null)}>

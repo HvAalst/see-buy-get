@@ -21,6 +21,10 @@ export type LicenceList = components['schemas']['ClearingLicenceList'];
 export type LicenceView = LicenceList['items'][number];
 export type LicenceAsked = LicenceList['asked'][number];
 
+/** 2026-12-11 — a payment asked for without a receipt, reported privately (the clearing-agent plan, part 6). */
+export type PaymentReportView = components['schemas']['PaymentReportView'];
+export type NewPaymentReport = components['schemas']['NewPaymentReportDto'];
+
 type Result<T> = { data?: T; error?: SbgError | null };
 
 export interface ClearingApi {
@@ -37,6 +41,10 @@ export interface ClearingApi {
   endMandate(mandateId: string, reason?: string): Promise<Result<MandateView>>;
   licences(): Promise<Result<LicenceList>>;
   declareLicence(body: { country: string; number: string; validUntil?: string }): Promise<Result<LicenceView>>;
+  reports(fileKind: 'import' | 'export', fileId: string): Promise<Result<{ items: PaymentReportView[] }>>;
+  makeReport(body: NewPaymentReport): Promise<Result<PaymentReportView>>;
+  answerReport(reportId: string, body: { words: string; reference?: string }): Promise<Result<PaymentReportView>>;
+  withdrawReport(reportId: string): Promise<Result<PaymentReportView>>;
 }
 
 export function clearingApi(sbg: SbgClient): ClearingApi {
@@ -56,6 +64,10 @@ export function clearingApi(sbg: SbgClient): ClearingApi {
     endMandate: (mandateId, reason) => call((c) => c.POST(`/v1/sbg/business/me/mandates/${id(mandateId)}/end` as never, { body: reason ? { reason } : {} } as never) as never),
     licences: () => call((c) => c.GET('/v1/sbg/business/me/clearing-licences' as never, {} as never) as never),
     declareLicence: (body) => call((c) => c.POST('/v1/sbg/business/me/clearing-licences' as never, { body } as never) as never),
+    reports: (fileKind, fileId) => call((c) => c.GET('/v1/sbg/business/me/clearing/reports' as never, { params: { query: { fileKind, fileId } } } as never) as never),
+    makeReport: (body) => call((c) => c.POST('/v1/sbg/business/me/clearing/reports' as never, { body } as never) as never),
+    answerReport: (reportId, body) => call((c) => c.POST(`/v1/sbg/business/me/clearing/reports/${id(reportId)}/answer` as never, { body } as never) as never),
+    withdrawReport: (reportId) => call((c) => c.POST(`/v1/sbg/business/me/clearing/reports/${id(reportId)}/withdraw` as never, {} as never) as never),
   };
 }
 

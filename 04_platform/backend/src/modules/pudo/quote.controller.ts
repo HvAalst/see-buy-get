@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Param, Post, Res, StreamableFile, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, Optional, Param, Post, Res, StreamableFile, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
@@ -17,6 +17,8 @@ import { QuoteProformaDto, QuoteReceiptDto, QuoteStatusDto, RecordCarrierQuoteDt
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 import { importReaderOf, quoteShown } from './import-shown';
+import { ImportService } from './import.service';
+import { ExportService } from './export.service';
 
 /**
  * QUOTATIONS FOR ANYONE — the figure one party asked another to pay, the proforma, and open or paid as a party
@@ -35,6 +37,8 @@ export class QuoteController {
     private readonly drivers: DriverService,
     private readonly managers: FleetManagerService,
     private readonly entities: EntityService,
+    @Optional() private readonly imports?: ImportService,
+    @Optional() private readonly exports?: ExportService,
   ) {}
 
   @SignedIn()
@@ -82,7 +86,12 @@ export class QuoteController {
   @SignedIn()
   @Post('quotes/:quoteId/lines/:lineId/receipt')
   attachReceipt(@Param('quoteId') quoteId: string, @Param('lineId') lineId: string, @Body() dto: QuoteReceiptDto, @Actor() actor: IntrospectionResult): Quote {
-    return this.shown(this.quotes.attachReceipt(quoteId, lineId, actorOf(actor), { reference: dto.reference, dataUrl: dto.dataUrl, fileName: dto.fileName }), actor);
+    const who = actorOf(actor);
+    const q = this.quotes.attachReceipt(quoteId, lineId, who, { reference: dto.reference, dataUrl: dto.dataUrl, fileName: dto.fileName, amount: dto.amount });
+    // 2026-12-11 (R1) — the other side of a clearing fee hears of it, as it hears every other step on the file.
+    if (q.subject.kind === 'import') this.imports?.tellReceipt(q.subject.id, q.quoteId, who.entityId);
+    if (q.subject.kind === 'export') this.exports?.tellReceipt(q.subject.id, q.quoteId, who.entityId);
+    return this.shown(q, actor);
   }
 
   @SignedIn()

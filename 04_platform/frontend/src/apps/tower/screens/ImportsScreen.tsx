@@ -14,7 +14,7 @@ import { ConsolePick } from '../ConsolePick';
 import { PaperFile, PaperFiles } from './PaperFile';
 import { PaperHelp } from './PaperHelp';
 import { QuotePanel } from './QuotePanel';
-import { draftLinesOf, linesBody, quoteWho } from '../../../shared/quote';
+import { draftLinesOf, linesBody, quoteWho, wasOneFigure } from '../../../shared/quote';
 import { FeeLinesForm } from './FeeLines';
 import { CustomsHolds } from './CustomsHolds';
 import { CurrencySelect } from './CurrencySelect';
@@ -71,6 +71,8 @@ import { JourneyStrip, ModeFilter, modesPresent, type JourneyLeg, type LegMode }
 import { FblPanel, FiataDirectoryHint, fileAsDataUrl } from './FblPanel';
 import { saidError, type SbgError } from '../../../lib/sbg';
 import { AuthoriseStep, FileClearingLines } from '../../business/screens/MandateParts';
+import { ConductAgree, conductVersions, type ConductStanding } from '../../business/screens/ConductParts';
+import { PaymentReports } from '../../business/screens/ReportParts';
 import { ClearanceLines, StepActs, entryKey } from '../../business/screens/ClearanceParts';
 import type { ClearingApi } from '../../business/clearing';
 
@@ -177,7 +179,9 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
   const [feeForm, setFeeForm] = useState<FeeQuoteForm>({ ...EMPTY_FEE_FORM });
   const [roadForm, setRoadForm] = useState<RoadLegForm>({ ...EMPTY_ROAD_FORM });
   /** This company's own clearance record — null until read, absent for one that clears nothing. */
-  const [mine, setMine] = useState<{ record: ClearanceRecordView; measured: string; handle?: string; offer?: { specialisms: string[]; places: string[]; words?: string } } | null>(null);
+  const [mine, setMine] = useState<{ record: ClearanceRecordView; measured: string; handle?: string; offer?: { specialisms: string[]; places: string[]; words?: string }; conduct?: ConductStanding } | null>(null);
+  /** 2026-12-11 (part 6) — the code of conduct ticked, where the company must agree before what it clears is published. */
+  const [conductTick, setConductTick] = useState(false);
   /** Their own advertisement, loaded from their page so the form starts where their claim already is. */
   const [offerForm, setOfferForm] = useState<{ specialisms: string[]; places: string; words: string }>({ specialisms: [], places: '', words: '' });
   /** What kind of box, and what is in it. One form for three acts, because they are one conversation. */
@@ -225,7 +229,7 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
       const mineR = await client.api.clearanceRecord(entityId);
       const got = mineR.error
         ? null
-        : (mineR.data as unknown as { record: ClearanceRecordView; measured: string; handle?: string; offer?: { specialisms: string[]; places: string[]; words?: string } });
+        : (mineR.data as unknown as { record: ClearanceRecordView; measured: string; handle?: string; offer?: { specialisms: string[]; places: string[]; words?: string }; conduct?: ConductStanding });
       setMine(got);
       // Their advertisement comes back WITH their record — one read, one source. A form loaded from
       // somewhere other than the object a shipper reads is a form that can silently disagree with it.
@@ -598,12 +602,16 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
                     </label>
                   </div>
 
+                  {/* 2026-12-11 — the code of conduct, agreed for the company before what it clears is published (part 6). */}
+                  {mine?.conduct ? <ConductAgree standing={mine.conduct} ticked={conductTick} onTick={setConductTick} /> : null}
+
                   <div class="twr-panelend">
                     {offerForm.specialisms.length === 0 ? <span class="chint">{t('tower.imports.offerNeedOne')}</span> : null}
+                    {mine?.conduct?.needed && !conductTick ? <span class="chint">{t('business.conduct.needTick')}</span> : null}
                     <button
                       type="button"
                       class="cbtn cbtn--primary"
-                      disabled={offerForm.specialisms.length === 0 || busy === 'offer'}
+                      disabled={offerForm.specialisms.length === 0 || busy === 'offer' || Boolean(mine?.conduct?.needed && !conductTick)}
                       onClick={() =>
                         run(
                           'offer',
@@ -616,9 +624,13 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
                                 .filter(Boolean),
                               ...(offerForm.words.trim() ? { words: offerForm.words.trim() } : {}),
                               ...(who ? { by: who } : {}),
+                              ...(mine?.conduct?.needed && conductTick ? { conduct: { versions: conductVersions(mine.conduct) } } : {}),
                             }),
                           t('tower.imports.offerSaved'),
-                          close,
+                          () => {
+                            setConductTick(false);
+                            close();
+                          },
                         )
                       }
                     >
@@ -1130,7 +1142,7 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
             {detail.youAre === 'agent' && detail.feeState !== 'paid' ? (
               <>
                 {/* 2026-12-11 (part 5) — line by line: the agent's own fee apart from what it pays out for the importer. */}
-                <FeeLinesForm lines={feeForm.lines ?? draftLinesOf(detail.fee)} onChange={(lines) => setFeeForm({ ...feeForm, lines })} currency={feeForm.currency || detail.fee?.currency} />
+                <FeeLinesForm lines={feeForm.lines ?? draftLinesOf(detail.fee)} onChange={(lines) => setFeeForm({ ...feeForm, lines })} currency={feeForm.currency || detail.fee?.currency} oneFigure={wasOneFigure(detail.fee)} />
                 <div class="twr-knobs__row">
                   <div class="twr-knob">
                     <CurrencySelect api={client ? (client.api as never) : null} value={feeForm.currency || detail.fee?.currency || ''} onChange={(currency) => setFeeForm({ ...feeForm, currency })} label={t('tower.imports.f.currency')} near={[detail.destCountry]} />
@@ -2032,6 +2044,21 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
               release={(holdId) => client!.api.releaseCustomsHold(detail.importId, holdId, { ...(who ? { by: who } : {}) })}
             />
           </ConsoleFold>
+
+          {/* ---- 2026-12-11 (part 6): a payment asked for with no receipt, reported privately; the parties only ---- */}
+          {clearing && isCompany && detail.youAre !== 'onlooker' ? (
+            <ConsoleFold title={t('business.report.title')} hint={t('business.report.hint')}>
+              <PaymentReports
+                clearing={clearing}
+                api={client?.api}
+                fileKind="import"
+                fileId={detail.importId}
+                canReport
+                otherParty={Boolean(detail.agentEntityId) || detail.youAre === 'agent'}
+                {...(detail.fee?.currency ? { currency: detail.fee.currency } : {})}
+              />
+            </ConsoleFold>
+          ) : null}
 
           {/* ---- set once: who may read these papers, and who clears them ---- */}
           {detail.youAre === 'importer' ? (

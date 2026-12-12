@@ -15,6 +15,7 @@ import { SiteService } from './site.service';
 import { HandleDirectory } from './handle-directory.service';
 import { NotificationService } from './notification.service';
 import { ClearingLicenceService } from './clearing-licence.service';
+import { ClearingConductService } from './clearing-conduct.service';
 import type { FleetManager } from './fleet.types';
 import { DIRECTORY_KINDS, type ContractAskView, type DirectoryChoiceView, type DirectorySearchView, type DirectoryContact, type DirectoryCountry, type DirectoryCountryView, type DirectoryEntry, type DirectoryIndex, type DirectoryKind, type DirectoryListingView } from './directory.types';
 import { refused } from './notice-words/refuse';
@@ -95,6 +96,8 @@ export class DirectoryService {
     @Optional() private readonly notifications?: NotificationService,
     // 2026-12-11 — a clearing agent's licence, checked where the country asks it (the clearing-agent plan, part 3; D4).
     @Optional() private readonly licences?: ClearingLicenceService,
+    // 2026-12-11 — the code of conduct (part 6): on the public pages, a clearing agent only while it agreed to the one in force.
+    @Optional() private readonly conduct?: ClearingConductService,
   ) {}
 
   /** What a company does that the directory lists: its activities, and being appointed to clear. */
@@ -128,7 +131,9 @@ export class DirectoryService {
     const out: Array<{ id: string; entry: DirectoryEntry }> = [];
     for (const e of this.entities.list()) {
       if (e.kind !== 'business' || !listedPublicly(e) || !e.jurisdiction) continue;
-      const kinds = this.kindsOfCompany(e).filter((k) => inApps || k !== 'clearing_agent' || !this.licences || this.licences.listedPublicly(e.entityId, e.jurisdiction));
+      const kinds = this.kindsOfCompany(e).filter(
+        (k) => inApps || k !== 'clearing_agent' || ((!this.licences || this.licences.listedPublicly(e.entityId, e.jurisdiction)) && (!this.conduct || this.conduct.kept(e.entityId))),
+      );
       if (!kinds.length || this.listings.get(e.entityId)?.hidden) continue;
       const entry = this.companyEntry(e, kinds);
       if (entry) out.push({ id: e.entityId, entry });

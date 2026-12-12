@@ -85,6 +85,8 @@ export interface NoticeReads {
   businesses?: { checksWaiting(): Array<{ entityId: string; country: string; state: 'asked' | 'checking'; first?: First }> };
   /** 2026-12-11 — clearing licences recorded and not yet checked, or checked once and waiting for a different member of staff. */
   licences?: { checksWaiting(): Array<{ licenceId: string; country: string; state: 'declared' | 'checking'; first?: First }> };
+  /** 2026-12-11 — payments asked without a receipt, reported and not yet noted by staff (the clearing-agent plan, part 6). */
+  paymentReports?: { staffWaiting(): Array<{ reportId: string; country: string }> };
   gs1?: { staffWaiting(): Array<{ disputeId: string; state: 'open' | 'proposed'; first?: First }> };
   moves?: { staffWaiting(now?: number): Array<{ moveId: string; state: 'asked' | 'checked'; first?: First }> };
   idDisputes?: { staffWaiting(now?: number): Array<{ disputeId: string; second: boolean; first?: First }> };
@@ -277,6 +279,17 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
       group: 'businesses',
       screen: 'businesses',
       read: () => licences.checksWaiting().map((l) => (l.state === 'checking' ? { id: `licence:${l.licenceId}:checking`, country: l.country, group: 'second' as const, notFor: not(l.first) } : { id: `licence:${l.licenceId}:declared`, country: l.country })),
+    });
+  }
+  if (r.paymentReports) {
+    const reports = r.paymentReports;
+    add({
+      key: 'payment-reports',
+      route: 'GET sbg/clearing/reports',
+      at: 'items',
+      group: 'businesses',
+      screen: 'businesses',
+      read: () => reports.staffWaiting().map((p) => ({ id: `payreport:${p.reportId}`, country: p.country })),
     });
   }
   if (r.gs1) {

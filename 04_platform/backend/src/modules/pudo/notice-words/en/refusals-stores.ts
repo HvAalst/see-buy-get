@@ -191,6 +191,7 @@ export const EN_REFUSALS_STORES = {
   'refuse.quote.aReceiptedLineStays': 'A cost that carries its receipt stays on the quotation: change its amount if it must change, never take it off',
   'refuse.quote.noSuchLine': 'There is no such line on this quotation',
   'refuse.quote.aReceiptNeedsANumber': 'Give the receipt’s number, its file, or both',
+  'refuse.quote.receiptAmountAboveZero': 'Give the amount on the receipt, more than nothing',
   'refuse.quote.noReceiptFileOnThisLine': 'No receipt file on this line',
   'refuse.rating.onlyADeliveredParcelCan': 'Only a delivered parcel can be rated',
   'refuse.rating.starsMustBe15': 'Stars must be 1–5',

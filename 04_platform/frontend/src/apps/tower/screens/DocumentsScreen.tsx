@@ -25,8 +25,9 @@ import { ctag } from '../../../shared/ui/ctag';
  * then each country's own, which everybody there agrees to as well — written here like any other version, its first
  * one included. Everybody a published version concerns is told in their app (the user: "a notification in the bell").
  */
-export type DocumentKind = 'terms' | 'privacy' | 'cookies';
-const KINDS: readonly DocumentKind[] = ['terms', 'privacy', 'cookies'];
+export type DocumentKind = 'terms' | 'privacy' | 'cookies' | 'conduct';
+/** 2026-12-11 — the clearing agents' code of conduct is written, proposed and published here like the others (part 6). */
+const KINDS: readonly DocumentKind[] = ['terms', 'privacy', 'cookies', 'conduct'];
 
 export interface DocVersion {
   versionId: string;

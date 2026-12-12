@@ -4,12 +4,17 @@ import type { IntrospectionResult } from '../auth/auth.types';
 import { SHOP_STAFF_KEY_PREFIX } from '../auth/at-the-counter';
 import { catalogueEntry } from '../countries/catalogue';
 import { DocumentsService } from './documents.service';
-import type { AgreementDocument, DocumentKind, MyAgreement } from './documents.types';
+import { SIGN_UP_KINDS, type AgreementDocument, type DocumentKind, type MyAgreement } from './documents.types';
 import { refused } from '../../modules/pudo/notice-words/refuse';
 import { countryName, said, type Said } from '../../modules/pudo/notice-words/say';
 
 /** How each is named in a refusal: "Read and agree to … first". */
-const AGREE_WORDS: Record<DocumentKind, Said> = { terms: said('refuse.agreement.word.terms'), privacy: said('refuse.agreement.word.privacy'), cookies: said('refuse.agreement.word.cookies') };
+const AGREE_WORDS: Record<DocumentKind, Said> = {
+  terms: said('refuse.agreement.word.terms'),
+  privacy: said('refuse.agreement.word.privacy'),
+  cookies: said('refuse.agreement.word.cookies'),
+  conduct: said('refuse.agreement.word.conduct'),
+};
 const wordsFor = (doc: AgreementDocument): Said => {
   if (!doc.country) return AGREE_WORDS[doc.kind];
   const entry = catalogueEntry(doc.country);
@@ -25,6 +30,8 @@ export interface Agreement {
   numbers: AgreedNumbers;
   via: string;
   country?: string;
+  /** 2026-12-11 — who agreed, where they agreed for a company (part 6: a clearing agent's code of conduct). */
+  by?: string;
 }
 
 /** Everything one person or account agreed to, oldest first. Kept as long as the account: it is the record. */
@@ -73,18 +80,18 @@ export class AgreementService {
    * version newer than the one shown is fine (it asked nothing new); one older than a version that asks again is not:
    * what changed since must be read.
    */
-  require(input: { versions?: Record<string, number> } | undefined, country?: string): AgreedNumbers {
-    const set = this.documents.agreementSet(country);
+  require(input: { versions?: Record<string, number> } | undefined, country?: string, kinds: readonly DocumentKind[] = SIGN_UP_KINDS, field = 'agreement'): AgreedNumbers {
+    const set = this.documents.agreementSet(country, kinds);
     const versions = input?.versions;
-    if (!versions || typeof versions !== 'object') throw refused('AGREEMENT_REQUIRED', said('refuse.agreement.readAndAgreeToThe'), { field: 'agreement' });
+    if (!versions || typeof versions !== 'object') throw refused('AGREEMENT_REQUIRED', kinds === SIGN_UP_KINDS ? said('refuse.agreement.readAndAgreeToThe') : said('refuse.agreement.readAndAgreeToFirst', { words: wordsFor(set[0]) }), { field });
     const numbers: AgreedNumbers = {};
     for (const doc of set) {
       const n = versions[doc.key];
       if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > doc.number) {
-        throw refused('AGREEMENT_REQUIRED', said('refuse.agreement.readAndAgreeToFirst', { words: wordsFor(doc) }), { field: 'agreement', key: doc.key });
+        throw refused('AGREEMENT_REQUIRED', said('refuse.agreement.readAndAgreeToFirst', { words: wordsFor(doc) }), { field, key: doc.key });
       }
       if (n < doc.since) {
-        throw refused('AGREEMENT_REQUIRED', said('refuse.agreement.aNewVersionOfWasPublished', { words: wordsFor(doc) }), { field: 'agreement', key: doc.key, changed: true });
+        throw refused('AGREEMENT_REQUIRED', said('refuse.agreement.aNewVersionOfWasPublished', { words: wordsFor(doc) }), { field, key: doc.key, changed: true });
       }
       numbers[doc.key] = n;
     }
@@ -92,9 +99,9 @@ export class AgreementService {
   }
 
   /** Keep an agreement against who made it. `numbers` must have come through `require`. */
-  record(subject: string, numbers: AgreedNumbers, via: string, country?: string, now = Date.now()): Agreement {
+  record(subject: string, numbers: AgreedNumbers, via: string, country?: string, now = Date.now(), by?: string): Agreement {
     const code = catalogueEntry(country)?.code;
-    const agreement: Agreement = { at: new Date(now).toISOString(), numbers, via, ...(code ? { country: code } : {}) };
+    const agreement: Agreement = { at: new Date(now).toISOString(), numbers, via, ...(code ? { country: code } : {}), ...(by?.trim() ? { by: by.trim().slice(0, 120) } : {}) };
     const record = this.records.get(subject) ?? { subject, agreements: [] };
     this.records.set(subject, { ...record, agreements: [...record.agreements, agreement] });
     return agreement;
@@ -179,6 +186,19 @@ export class AgreementService {
       if (n) counts[n] = (counts[n] ?? 0) + 1;
     }
     return counts;
+  }
+
+  /**
+   * 2026-12-11 — THE COMPANIES THAT AGREED TO A LINE (part 6: the code of conduct, kept under `company:<entityId>`): those a
+   * new version of it is told to. Never a person or an account: those agree to what a sign-up agrees to.
+   */
+  companiesThatAgreed(kind: DocumentKind): string[] {
+    const out: string[] = [];
+    for (const record of this.records.values()) {
+      if (!record.subject.startsWith('company:')) continue;
+      if (record.agreements.some((a) => Object.keys(a.numbers).some((key) => key === kind || key.startsWith(`${kind}@`)))) out.push(record.subject.slice('company:'.length));
+    }
+    return out;
   }
 
   /** The people whose last agreement was for this country's documents — those a country's own update is told to. */

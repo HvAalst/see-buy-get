@@ -157,6 +157,7 @@ export const SW_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.agreement.word.terms': 'masharti ya matumizi',
   'refuse.agreement.word.privacy': 'kinachotokea kwa data yako',
   'refuse.agreement.word.cookies': 'taarifa ya vidakuzi',
+  'refuse.agreement.word.conduct': 'kanuni za maadili kwa mawakala wa forodha',
   'refuse.agreement.wordForCountry': '{word} ya {country}',
   'refuse.agreement.readAndAgreeToFirst': 'Soma na ukubali kwanza {words}',
   'refuse.agreement.aNewVersionOfWasPublished': 'Toleo jipya la {words} lilichapishwa ulipokuwa unasoma: lisome na ulikubali',

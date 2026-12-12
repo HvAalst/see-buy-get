@@ -6,13 +6,15 @@ import type { HelpRole } from './help';
  * optimization"). Built into HTML at build time, one address each, every word in the catalog (en.pages.ts).
  */
 export type Audience = 'shops' | 'drivers' | 'fleets' | 'hubs' | 'stores' | 'business';
-export type Notice = 'terms' | 'privacy' | 'cookies';
+export type Notice = 'terms' | 'privacy' | 'cookies' | 'conduct';
 export type InfoPage = { kind: 'about' } | { kind: 'for'; who: Audience } | { kind: 'notice'; which: Notice };
 
 export const ABOUT_PATH = '/about/';
 export const TERMS_PATH = '/terms/';
 export const PRIVACY_PATH = '/privacy/';
 export const COOKIES_PATH = '/cookies/';
+/** 2026-12-11 — the code of conduct a clearing agent agrees to before it is listed (the clearing-agent plan, part 6). */
+export const CONDUCT_PATH = '/conduct/';
 export const forPath = (who: Audience) => `/for/${who}/`;
 
 export interface AudienceSpec {
@@ -48,15 +50,16 @@ export const NOTICES: Record<Notice, { path: string }> = {
   terms: { path: TERMS_PATH },
   privacy: { path: PRIVACY_PATH },
   cookies: { path: COOKIES_PATH },
+  conduct: { path: CONDUCT_PATH },
 };
 
-/** pages.<terms|privacy|cookies>.<part>, typed. */
+/** pages.<terms|privacy|cookies|conduct>.<part>, typed. */
 export const noticeKey = (which: Notice, part: string) => `pages.${which}.${part}` as MessageKey;
 
 /** Which page an address is, or null. */
 export function infoPageOf(path: string): InfoPage | null {
   if (/^\/about\/?$/.test(path)) return { kind: 'about' };
-  const notice = /^\/(terms|privacy|cookies)\/?$/.exec(path)?.[1];
+  const notice = /^\/(terms|privacy|cookies|conduct)\/?$/.exec(path)?.[1];
   if (notice) return { kind: 'notice', which: notice as Notice };
   const who = /^\/for\/([a-z]+)\/?$/.exec(path)?.[1];
   return who && AUDIENCES.some((a) => a.who === who) ? { kind: 'for', who: who as Audience } : null;

@@ -1390,6 +1390,22 @@ describe('an import consignment, its papers, and the agent who clears them', () 
       // Nobody else heard any of it.
       expect(rung.filter((r) => r.did === didOf(rivalId))).toEqual([]);
     });
+
+    // 2026-12-11 (part 5's R1) — a receipt given on the fee is told to the other side, as every other step on the file is.
+    it('rings the other side when a receipt is given on the fee — never a stranger, never for another quotation', () => {
+      const one = register();
+      imports.appoint(one.importId, agentId, importerId, 'Hans');
+      const quoteId = imports.quoteFee(one.importId, agentId, 4500, undefined, 'Selam').fee!.quoteId;
+      imports.tellReceipt(one.importId, quoteId, agentId);
+      expect(titlesTo(importerId)).toContain(`${one.code}: a receipt given`);
+      expect(titlesTo(agentId)).not.toContain(`${one.code}: a receipt given`);
+      imports.tellReceipt(one.importId, quoteId, importerId);
+      expect(titlesTo(agentId)).toContain(`${one.code}: a receipt given`);
+      const before = rung.length;
+      imports.tellReceipt(one.importId, quoteId, rivalId);
+      imports.tellReceipt(one.importId, 'quo_other', agentId);
+      expect(rung.length).toBe(before);
+    });
   });
 
 });

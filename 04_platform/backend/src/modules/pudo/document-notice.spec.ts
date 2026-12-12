@@ -134,3 +134,50 @@ describe('a published version is told in the bell of everybody it concerns', () 
     expect(told(notifications, 'did:shop:ug')[0].title).toBe('New: Terms of use for Uganda');
   });
 });
+
+/** 2026-12-11 — the code of conduct (the clearing-agent plan, part 6): told to the clearing agents that agreed to it, nobody else. */
+describe('a new version of the code of conduct', () => {
+  const settle = async () => {
+    for (let i = 0; i < 30; i++) await new Promise((r) => setImmediate(r));
+  };
+  it('rings the agents that agreed to it — a country’s own, those of that country — and asks them to agree again to stay listed', async () => {
+    const documents = new DocumentsService();
+    documents.seed();
+    const agreements = new AgreementService(documents);
+    const notifications = new NotificationService(new OutboxPushSender());
+    const companies: Record<string, { did: string; kind: string; jurisdiction: string }> = {
+      ent_ke: { did: 'did:biz:agent-ke', kind: 'business', jurisdiction: 'KE' },
+      ent_ug: { did: 'did:biz:agent-ug', kind: 'business', jurisdiction: 'UG' },
+      ent_shop: { did: 'did:biz:never', kind: 'business', jurisdiction: 'KE' },
+    };
+    const none = { list: () => [] } as never;
+    new DocumentNoticeService(
+      documents,
+      notifications,
+      none,
+      none,
+      none,
+      none,
+      none,
+      { everyone: () => [{ personDid: 'did:person:wanjiru' }] } as never,
+      { list: () => Object.values(companies), find: (id: string) => companies[id] } as never,
+      agreements,
+    );
+    agreements.record('company:ent_ke', { conduct: 1 }, 'app:business', 'KE', Date.now(), 'Owner');
+    agreements.record('company:ent_ug', { conduct: 1 }, 'app:business', 'UG', Date.now(), 'Owner');
+    const amina = { name: 'Amina', key: 'operator:amina' };
+    const brian = { name: 'Brian', key: 'operator:brian' };
+    documents.publish(documents.propose('conduct', { title: 'Code of conduct for clearing agents', body: 'Something new asked.', changeNote: 'A new rule on receipts', askAgain: true }, amina).versionId, brian);
+    await settle();
+    const told = (did: string) => notifications.inboxFor(did).filter((n) => n.kind === 'terms_updated');
+    expect(told('did:biz:agent-ke')).toHaveLength(1);
+    expect(told('did:biz:agent-ke')[0].body).toContain('What you clear, to stay listed');
+    expect(told('did:biz:agent-ug')).toHaveLength(1);
+    expect(told('did:biz:never')).toHaveLength(0);
+    expect(told('did:person:wanjiru')).toHaveLength(0);
+    documents.publish(documents.propose('conduct', { title: 'Code of conduct for clearing agents — Kenya', body: 'FEAFFA’s code applies as well.', changeNote: 'Kenya’s own', askAgain: true, country: 'KE' }, amina).versionId, brian);
+    await settle();
+    expect(told('did:biz:agent-ke')).toHaveLength(2);
+    expect(told('did:biz:agent-ug')).toHaveLength(1);
+  });
+});

@@ -157,6 +157,7 @@ export const NL_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.agreement.word.terms': 'de gebruiksvoorwaarden',
   'refuse.agreement.word.privacy': 'wat er met je gegevens gebeurt',
   'refuse.agreement.word.cookies': 'de cookieverklaring',
+  'refuse.agreement.word.conduct': 'de gedragscode voor douane-expediteurs',
   'refuse.agreement.wordForCountry': '{word} voor {country}',
   'refuse.agreement.readAndAgreeToFirst': 'Lees eerst {words} en ga ermee akkoord',
   'refuse.agreement.aNewVersionOfWasPublished': 'Terwijl je las, is een nieuwe versie van {words} gepubliceerd: lees die en ga ermee akkoord',

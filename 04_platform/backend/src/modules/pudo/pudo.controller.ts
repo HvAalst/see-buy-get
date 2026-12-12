@@ -1,6 +1,7 @@
 ﻿import { TerminalSlotChangeDto } from './air-terminal.types';
 import { ClearingMandateService } from './clearing-mandate.service';
 import { ClearingLicenceService } from './clearing-licence.service';
+import { ClearingConductService } from './clearing-conduct.service';
 import { listPage } from './query';
 import { TelemetryService } from './telemetry.service';
 import { countryNear } from './geo-gazetteer';
@@ -524,7 +525,18 @@ export class SbgController {
     @Optional() private readonly mandates?: ClearingMandateService,
     // 2026-12-11 — where its country asks it, a stranger finds an agent only once its licence is checked (part 3, D4).
     @Optional() private readonly licences?: ClearingLicenceService,
+    // 2026-12-11 — the code of conduct, agreed when an agent publishes what it clears (part 6).
+    @Optional() private readonly conduct?: ClearingConductService,
   ) {}
+
+  /** 2026-12-11 (part 6) — where a company stands with the code of conduct; nothing where it cannot be read. */
+  private conductOf(entityId: string) {
+    try {
+      return this.conduct?.standing(entityId);
+    } catch {
+      return undefined;
+    }
+  }
 
   /** The manifests, where this module holds them. A method, not a getter: the route audits walk every member. */
   private manifests(): VehicleManifestService {
@@ -2231,7 +2243,8 @@ export class SbgController {
     // 2026-12-08 — the company reads who of its own people wrote it, never a name of staff (import-shown.ts).
     const offer = this.imports.offerOf(me);
     const shown = offer ? offerShown(offer, this.entryReader(actor, me)) : undefined;
-    return { record: this.imports.agentRecord(me), measured: AGENT_MEASURED, ...(handle ? { handle } : {}), ...(shown ? { offer: shown } : {}) };
+    const conduct = this.conductOf(me);
+    return { record: this.imports.agentRecord(me), measured: AGENT_MEASURED, ...(handle ? { handle } : {}), ...(shown ? { offer: shown } : {}), ...(conduct ? { conduct } : {}) };
   }
 
   /**
@@ -2794,8 +2807,12 @@ export class SbgController {
   @Post('entities/:entityId/clearance-offer')
   setClearanceOffer(@Param('entityId') entityId: string, @Body() dto: ClearanceOfferDto, @Actor() actor: IntrospectionResult): ClearanceOffer {
     const company = this.companyActs(actor, entityId);
+    // 2026-12-11 (part 6) — the code of conduct, agreed for the company where it must: refused before anything is written.
+    const agreed = this.conduct?.requireFor(company, dto.conduct);
+    const hand = this.importHand(actor, dto.by);
     // 2026-12-08 — the name on it is staff's alone where staff wrote it: the company reads "SeeBuyGet staff" (import-shown.ts).
-    const offer = this.imports.setOffer(company, { specialisms: dto.specialisms, places: dto.places, words: dto.words }, this.importHand(actor, dto.by));
+    const offer = this.imports.setOffer(company, { specialisms: dto.specialisms, places: dto.places, words: dto.words }, hand);
+    if (agreed) this.conduct!.record(company, agreed, typeof hand === 'string' ? hand : hand.name);
     return offerShown(offer, this.entryReader(actor, company));
   }
 
@@ -2821,7 +2838,9 @@ export class SbgController {
       .findAgents({ specialism: q.specialism, place: q.place, country: q.country })
       .filter((r) => !this.directory?.tookItselfOff(r.entityId))
       // 2026-12-11 — D4: where its country enforces a licence, only an agent whose licence two of our staff checked and that runs.
-      .filter((r) => !this.licences || this.licences.listedPublicly(r.entityId, r.country));
+      .filter((r) => !this.licences || this.licences.listedPublicly(r.entityId, r.country))
+      // 2026-12-11 — part 6: only an agent that agreed to the code of conduct in force for its country.
+      .filter((r) => !this.conduct || this.conduct.kept(r.entityId));
     return {
       // A directory that says "go and ring them" and prints no number is half a directory. The card is the
       // agent's own entry, written and published by them, and it is the SAME card the yard finder shows.

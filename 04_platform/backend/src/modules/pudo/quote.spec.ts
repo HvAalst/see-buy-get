@@ -169,3 +169,32 @@ describe('an itemised quotation', () => {
     expect(one.lines).toBeUndefined();
   });
 });
+
+/** 2026-12-11 (R2) — the amount printed on a line's receipt: kept beside the line's own, never compared for anybody. */
+describe('the amount on a receipt', () => {
+  const agent = { name: 'Wanjiru Clearing', entityId: 'ent_agent' };
+  const importer = { name: 'Yukel Trading', entityId: 'ent_importer' };
+  const dutyLine = () => {
+    const svc = new QuoteService();
+    const q = svc.quote({ subject: { kind: 'import', id: 'imp_1@ent_agent@2026-12-01', code: 'IMP-001' }, issuer: agent, payer: importer, lines: [{ kind: 'agent_fee', amount: 100 }, { kind: 'duty_tax', amount: 1200 }], currency: 'KES' }, 'Wanjiru');
+    return { svc, q, duty: q.lines![1].lineId };
+  };
+
+  it('keeps the amount given with a number or a file, and a later number keeps it', () => {
+    const { svc, q, duty } = dutyLine();
+    svc.attachReceipt(q.quoteId, duty, agent, { reference: 'KRA-1', amount: 1150.456 });
+    expect(svc.get(q.quoteId).lines![1].receipt).toMatchObject({ reference: 'KRA-1', amount: 1150.46 });
+    svc.attachReceipt(q.quoteId, duty, importer, { reference: 'KRA-1B' });
+    expect(svc.get(q.quoteId).lines![1].receipt).toMatchObject({ reference: 'KRA-1B', amount: 1150.46 });
+    expect(svc.get(q.quoteId).history.at(-2)!.note).toBe('duty_tax: KRA-1 (KES 1150.46)');
+  });
+
+  it('takes an amount alone only for a receipt already given, and never nothing or less', () => {
+    const { svc, q, duty } = dutyLine();
+    expect(() => svc.attachReceipt(q.quoteId, duty, agent, { amount: 1200 })).toThrow(/number, its file, or both/);
+    expect(() => svc.attachReceipt(q.quoteId, duty, agent, { reference: 'KRA-2', amount: 0 })).toThrow(/more than nothing/);
+    svc.attachReceipt(q.quoteId, duty, agent, { reference: 'KRA-2' });
+    svc.attachReceipt(q.quoteId, duty, importer, { amount: 1199 });
+    expect(svc.get(q.quoteId).lines![1].receipt).toMatchObject({ reference: 'KRA-2', amount: 1199 });
+  });
+});

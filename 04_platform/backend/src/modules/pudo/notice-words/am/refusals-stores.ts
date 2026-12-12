@@ -189,6 +189,7 @@ export const AM_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.quote.aReceiptedLineStays': 'ደረሰኙ የተያያዘበት ወጪ በዋጋ ቅናሹ ላይ ይቆያል፦ ካስፈለገ መጠኑን ይቀይሩ፣ ግን በጭራሽ አያስወግዱት',
   'refuse.quote.noSuchLine': 'በዚህ የዋጋ ቅናሽ ላይ እንደዚህ ያለ መስመር የለም',
   'refuse.quote.aReceiptNeedsANumber': 'የደረሰኙን ቁጥር፣ ፋይሉን ወይም ሁለቱንም ይስጡ',
+  'refuse.quote.receiptAmountAboveZero': 'በደረሰኙ ላይ ያለውን መጠን ይስጡ፣ ከዜሮ በላይ',
   'refuse.quote.noReceiptFileOnThisLine': 'በዚህ መስመር ላይ የደረሰኝ ፋይል የለም',
   'refuse.rating.onlyADeliveredParcelCan': 'ደረጃ ሊሰጠው የሚችለው የደረሰ ጥቅል ብቻ ነው',
   'refuse.rating.starsMustBe15': 'ኮከቦች ከ1–5 መሆን አለባቸው',

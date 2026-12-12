@@ -21,6 +21,8 @@ const EVERY: Required<NoticeReads> = {
   hubs: { papersQueue: none },
   businesses: { checksWaiting: none },
   licences: { checksWaiting: none },
+  // 2026-12-11 — payments asked without a receipt, reported (the clearing-agent plan, part 6).
+  paymentReports: { staffWaiting: none },
   gs1: { staffWaiting: none },
   moves: { staffWaiting: none },
   idDisputes: { staffWaiting: none },

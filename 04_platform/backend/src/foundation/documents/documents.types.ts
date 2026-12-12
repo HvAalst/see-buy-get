@@ -20,12 +20,19 @@ import { IsBoolean, IsObject, IsOptional, IsString, MaxLength, MinLength, Valida
  * text alone. A line is named by its KEY: `terms` for the general terms of use, `terms@KE` for Kenya's own.
  */
 
-/** The documents a sign-up agrees to: the terms of use, what happens to their data (use and keeping), and cookies. */
-export const DOCUMENT_KINDS = ['terms', 'privacy', 'cookies'] as const;
+/**
+ * The documents staff write and publish: the three a sign-up agrees to — the terms of use, what happens to their data (use
+ * and keeping), and cookies — and (2026-12-11, the clearing-agent plan, part 6) the code of conduct a clearing agent agrees
+ * to when it publishes what it clears. Written, published and kept exactly as the other three, by two people.
+ */
+export const DOCUMENT_KINDS = ['terms', 'privacy', 'cookies', 'conduct'] as const;
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 
+/** What every sign-up agrees to. The code of conduct is not among them: only a clearing agent agrees to it, as a company. */
+export const SIGN_UP_KINDS: readonly DocumentKind[] = ['terms', 'privacy', 'cookies'];
+
 /** Where each is read on the public site. */
-export const DOCUMENT_PATHS: Record<DocumentKind, string> = { terms: '/terms/', privacy: '/privacy/', cookies: '/cookies/' };
+export const DOCUMENT_PATHS: Record<DocumentKind, string> = { terms: '/terms/', privacy: '/privacy/', cookies: '/cookies/', conduct: '/conduct/' };
 
 /** A line's key: `terms`, or `terms@KE` for Kenya's own. */
 export function documentKey(kind: DocumentKind, country?: string): string {

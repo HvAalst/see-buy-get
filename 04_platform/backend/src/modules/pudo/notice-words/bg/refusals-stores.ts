@@ -189,6 +189,7 @@ export const BG_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.quote.aReceiptedLineStays': 'Разход с квитанция остава в офертата: променете сумата му, ако се налага, но никога не го премахвайте',
   'refuse.quote.noSuchLine': 'В тази оферта няма такъв ред',
   'refuse.quote.aReceiptNeedsANumber': 'Посочете номера на квитанцията, файла ѝ или и двете',
+  'refuse.quote.receiptAmountAboveZero': 'Посочете сумата в квитанцията, повече от нула',
   'refuse.quote.noReceiptFileOnThisLine': 'Няма файл на квитанция към този ред',
   'refuse.rating.onlyADeliveredParcelCan': 'Може да се оцени само доставена пратка',
   'refuse.rating.starsMustBe15': 'Звездите трябва да са 1–5',

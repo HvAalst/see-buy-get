@@ -189,6 +189,7 @@ export const NL_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.quote.aReceiptedLineStays': 'Kosten met hun bon blijven op de offerte staan: pas het bedrag aan als het moet, maar haal ze er nooit af',
   'refuse.quote.noSuchLine': 'Deze offerte heeft zo’n regel niet',
   'refuse.quote.aReceiptNeedsANumber': 'Geef het nummer van de bon, het bestand ervan, of allebei',
+  'refuse.quote.receiptAmountAboveZero': 'Geef het bedrag op de bon, meer dan nul',
   'refuse.quote.noReceiptFileOnThisLine': 'Geen bestand van een bon bij deze regel',
   'refuse.rating.onlyADeliveredParcelCan': 'Alleen een bezorgd pakket kan worden beoordeeld',
   'refuse.rating.starsMustBe15': 'Sterren moeten 1–5 zijn',

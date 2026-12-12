@@ -15,6 +15,7 @@ import type { SbgError } from '../../../lib/sbg';
 import type { components } from '../../../lib/sbg';
 import { MandateLines } from '../../business/screens/MandateParts';
 import { LicencesWaitingPanel, StaffLicences } from './ClearingLicencesPanel';
+import { PaymentReportsPanel } from './PaymentReportsPanel';
 import type { MandateView } from '../../business/clearing';
 type DeskView = components['schemas']['DeskView'];
 
@@ -72,6 +73,9 @@ export function BusinessesScreen({ state, actions }: { state: TowerState; action
 
       {/* 2026-12-11 — clearing licences waiting on a check against the authority's list (the clearing-agent plan, part 3). */}
       <LicencesWaitingPanel client={actions.client()} rev={licenceRev} onOpen={(entityId) => setOpen(rows?.find((r) => r.entityId === entityId) ?? null)} />
+
+      {/* 2026-12-11 — payments asked for with no receipt, reported on a clearance file (the clearing-agent plan, part 6). */}
+      <PaymentReportsPanel client={actions.client()} onOpen={(entityId) => setOpen(rows?.find((r) => r.entityId === entityId) ?? null)} />
 
       {/* Round 18 — a GS1 prefix two businesses say is theirs: shown while there is one to read. */}
       <Gs1DisputesPanel state={state} actions={actions} />

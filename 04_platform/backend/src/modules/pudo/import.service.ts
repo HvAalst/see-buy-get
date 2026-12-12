@@ -2446,6 +2446,23 @@ export class ImportService {
     void this.notifications?.notify(did, { kind: 'freight_problem', ...told, link: importLink(c.importId), tag: `import:${c.importId}:${act}`, data: { importId: c.importId } }).catch(() => undefined);
   }
 
+  /**
+   * 2026-12-11 (R1) — A RECEIPT GIVEN ON THE CLEARING FEE: the other side of the file hears it, as it hears every other
+   * step. Nothing where the quotation is not this file's fee, or the one who gave it is not one of the two companies.
+   */
+  tellReceipt(importId: string, quoteId: string, byEntityId: string | undefined): void {
+    const c = this.imports.get(importId);
+    if (!c || !byEntityId || c.fee?.quoteId !== quoteId) return;
+    if (byEntityId !== c.importerEntityId && byEntityId !== c.agentEntityId) return;
+    this.ring(c, this.otherSide(c, byEntityId), noticeOf(said('importDesk.receipt.title', { code: c.code }), said('importDesk.receipt.body', { name: this.partyName(byEntityId), code: c.code })), 'receipt');
+  }
+
+  /** 2026-12-11 (part 6) — an import's two parties, its code and the country it is cleared in, as a payment report reads them. */
+  reportFileOf(importId: string): { code: string; country: string; traderEntityId: string; agentEntityId?: string; link: string } | undefined {
+    const c = this.imports.get(importId);
+    return c ? { code: c.code, country: c.destCountry, traderEntityId: c.importerEntityId, ...(c.agentEntityId ? { agentEntityId: c.agentEntityId } : {}), link: importLink(c.importId) } : undefined;
+  }
+
   /** The party that did not act: the agent when the importer did, and the other way round. */
   private otherSide(c: ImportConsignment, actorEntityId: string): string | undefined {
     return actorEntityId === c.importerEntityId ? c.agentEntityId : c.importerEntityId;

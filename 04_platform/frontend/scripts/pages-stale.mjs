@@ -95,7 +95,7 @@ async function main() {
   // Where it runs: a country opened (or closed) since the build. The built list holds only open ones, so it is read as is.
   const countries = await get('/v1/sbg/countries');
   if (front && openKey(front.openCountries) !== openKey(countries)) reasons.push('the countries SeeBuyGet runs in changed');
-  for (const which of ['terms', 'privacy', 'cookies']) {
+  for (const which of ['terms', 'privacy', 'cookies', 'conduct']) {
     const live = await get(`/v1/sbg/documents/${which}`).catch(() => null);
     const was = front?.documents?.[which]?.number ?? null;
     if ((live?.number ?? null) !== was) reasons.push(`the ${which} page was built with version ${was ?? 'none'}; ${live?.number ?? 'none'} is published`);

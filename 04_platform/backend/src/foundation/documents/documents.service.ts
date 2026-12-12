@@ -7,6 +7,7 @@ import { catalogueEntry } from '../countries/catalogue';
 import { DOCUMENT_SEEDS } from './documents.seed';
 import {
   DOCUMENT_KINDS,
+  SIGN_UP_KINDS,
   documentKey,
   documentPath,
   type AgreementDocument,
@@ -271,9 +272,10 @@ export class DocumentsService implements OnApplicationBootstrap {
    * everybody to agree again. Somebody who agreed to that or later is not asked again; a change that asked nothing new
    * of people leaves them where they were.
    */
-  agreementSet(country?: string): AgreementDocument[] {
+  agreementSet(country?: string, kinds: readonly DocumentKind[] = SIGN_UP_KINDS): AgreementDocument[] {
     const code = catalogueEntry(country)?.code;
-    const lines: Array<{ kind: DocumentKind; country?: string }> = [...DOCUMENT_KINDS.map((kind) => ({ kind })), ...(code ? DOCUMENT_KINDS.map((kind) => ({ kind, country: code })) : [])];
+    // 2026-12-11 — a sign-up's three by default; the code of conduct (part 6) is asked of a clearing agent alone, by `kinds`.
+    const lines: Array<{ kind: DocumentKind; country?: string }> = [...kinds.map((kind) => ({ kind })), ...(code ? kinds.map((kind) => ({ kind, country: code })) : [])];
     const set: AgreementDocument[] = [];
     for (const line of lines) {
       const published = this.publishedOf(line.kind, line.country);

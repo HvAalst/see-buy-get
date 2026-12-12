@@ -43,6 +43,17 @@
 > records "on board its flight" through the same `recordLoaded` (no box clock); the export desk shows `awaiting_release`
 > only once the load to the port is posted (`ladenFreightId`), else the exporter's `to_port`; the hold-kind refusal says
 > "the goods".
+> 2026-12-11: part 6 is built — conduct and integrity (D6, lawyer L86). A `conduct` document kind (versioned, proposed by
+> one member of staff and published by another, general or per country — FEAFFA's code where staff write it) is agreed
+> for the COMPANY (`company:<entityId>`, `ClearingConductService`) in the offer form; `SIGN_UP_KINDS` keeps it out of
+> sign-up. Until the company has agreed the version in force, `agents/find` and the directory leave it out (none
+> published = nothing asked); a new version asking again re-asks by bell. A trader or its agent may report a payment
+> asked for without a receipt on a file (`ClearingReportService`, `clearing-payment-reports`): about the other party, an
+> official or someone else; the other party is told and answers once, beside it; the reporter may withdraw; staff of the
+> clearing country read it (`GET clearing/reports`, `payment-report` country source) and keep notes. Never public, never
+> on the file, never scored; the reporting member's name stays with the reporting company. Part 5's weaknesses: a
+> receipt added rings the other side; a receipt may carry its own amount, shown beside the line only where it differs;
+> "No receipt" is said only once the quotation is paid; a one-figure quotation opened line by line says so.
 > Reasoned with the user 2026-09-16; the reasoning is agreed.
 > Scope: every path that touches a freight claim, a border, a clearing agent, or a price at the counter.
 > The defect of §3 (claim standing without the agreed term) was closed by CL1 on 2026-09-16.
