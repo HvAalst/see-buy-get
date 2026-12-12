@@ -38,6 +38,19 @@ export class PaymentReportNote {
 }
 
 /** One report, as kept. */
+/**
+ * 2026-12-12 (part 6's W3) — A FILE WITH THE REPORT: a photo of the demand, a message, a handwritten note. Kept as handed over,
+ * fingerprinted, and opened by the company that made the report and staff of the country alone — never by the company it is
+ * about, because a photo can say who reported it.
+ */
+export class ReportEvidence {
+  @ApiProperty() fileName: string;
+  @ApiProperty() contentType: string;
+  @ApiProperty() size: number;
+  /** sha256 of the bytes. Never called `hash`: the response mask strips that name at every depth. */
+  @ApiProperty() fingerprint: string;
+}
+
 export class PaymentReport {
   @ApiProperty() reportId: string;
   @ApiProperty({ enum: REPORT_FILE_KINDS }) fileKind: ReportFileKind;
@@ -56,6 +69,7 @@ export class PaymentReport {
   @ApiPropertyOptional() currency?: string;
   /** Whether it was paid in the end, as the reporter says. */
   @ApiPropertyOptional() paid?: boolean;
+  @ApiPropertyOptional({ type: ReportEvidence }) evidence?: ReportEvidence;
   /** What happened, in the reporter's own words. */
   @ApiProperty() words: string;
   @ApiProperty() madeAt: string;
@@ -86,6 +100,8 @@ export class PaymentReportView {
   @ApiProperty() madeAt: string;
   /** Who of the reporting company made it — said to that company alone. */
   @ApiPropertyOptional() madeBy?: string;
+  /** 2026-12-12 (W3) — its file, to the company that made it alone. */
+  @ApiPropertyOptional({ type: ReportEvidence }) evidence?: ReportEvidence;
   @ApiPropertyOptional({ type: PaymentReportAnswer }) answer?: PaymentReportAnswer;
   @ApiPropertyOptional() withdrawnAt?: string;
   @ApiProperty() mine: boolean;
@@ -117,6 +133,9 @@ export class NewPaymentReportDto {
   @IsOptional() @IsString() @Matches(/^[A-Za-z]{3}$/) currency?: string;
   @IsOptional() @IsBoolean() paid?: boolean;
   @IsString() @MinLength(1) @MaxLength(1000) words!: string;
+  /** 2026-12-12 (W3) — a file with it, as a data URL: a photo, a PDF. */
+  @IsOptional() @IsString() dataUrl?: string;
+  @IsOptional() @IsString() @MaxLength(120) fileName?: string;
 }
 
 export class AnswerPaymentReportDto {

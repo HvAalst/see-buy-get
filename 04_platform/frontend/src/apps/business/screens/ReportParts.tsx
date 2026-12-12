@@ -2,7 +2,10 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 import { readerLocale, useT } from '../../../shared/i18n';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { ctag } from '../../../shared/ui/ctag';
-import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import { refusalSentence, uploadFailureSentence } from '../../../shared/ui/ErrorNote';
+import { paperForUpload } from '../../../shared/media';
+import { uploadHint } from '../../../shared/upload';
+import { PaperSheet, paperOfBlob, usePaper } from '../../../shared/ui';
 import { ConsolePick } from '../../tower/ConsolePick';
 import { CurrencySelect } from '../../tower/screens/CurrencySelect';
 import type { ClearingApi, NewPaymentReport, PaymentReportView } from '../clearing';
@@ -13,6 +16,9 @@ import type { ClearingApi, NewPaymentReport, PaymentReportView } from '../cleari
  * is about the other party, that party is told and answers ONCE, beside it (both sides heard). It is never public, it never
  * changes the file, the quotation or anybody's standing, and the one who made it may take it back. Said before the form,
  * because a reader who thinks it is a complaints box or a rating will use it as one.
+ *
+ * 2026-12-12 (W3) — a file may go with it: a photo of a message, a note of the demand. Only the company that made the report
+ * and staff of the country open it; the party it is about reads the words, never the file.
  */
 
 export const REPORT_ABOUT = ['other_party', 'official', 'someone_else'] as const;
@@ -42,6 +48,11 @@ export function reportBody(fileKind: 'import' | 'export', fileId: string, f: Rep
     ...(hasAmount ? { amount: Math.round(amount * 100) / 100, currency: f.currency } : {}),
     ...(f.paid === '' ? {} : { paid: f.paid === 'yes' }),
   };
+}
+
+/** 2026-12-12 (W3) — the report as sent: its file beside it where one was picked, nothing of a file where none was. */
+export function reportToSend(body: NewPaymentReport, file: { dataUrl: string; fileName: string } | null): NewPaymentReport {
+  return file ? { ...body, dataUrl: file.dataUrl, fileName: file.fileName } : body;
 }
 
 export interface ReportForm {
@@ -77,6 +88,9 @@ export function PaymentReports(p: PaymentReportsProps) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<ReportForm>(() => blank(p.otherParty, p.currency));
   const [answers, setAnswers] = useState<Record<string, { words: string; reference: string }>>({});
+  const [file, setFile] = useState<{ dataUrl: string; fileName: string } | null>(null);
+  // The file opens in the slide-up, as every paper in the app does (the owner: "the print function in slide up").
+  const paperSheet = usePaper();
 
   const read = useCallback(async () => {
     const r = await p.clearing.reports(p.fileKind, p.fileId);
@@ -96,6 +110,23 @@ export function PaymentReports(p: PaymentReportsProps) {
     after?.();
     await read();
   };
+
+  /** The file, checked here before it is kept for sending: a photo made smaller to fit, anything else refused with why. */
+  const pickFile = async (picked: File) => {
+    setError(null);
+    try {
+      setFile({ dataUrl: await paperForUpload(picked), fileName: picked.name });
+    } catch (e) {
+      setError(uploadFailureSentence(e));
+    }
+  };
+
+  const openFile = (reportId: string, name: string) =>
+    paperSheet.show(name, async () => {
+      const r = await p.clearing.reportFile(reportId);
+      if (r.error || !r.data) return { error: t('business.report.fileGone') };
+      return { paper: await paperOfBlob(r.data) };
+    });
 
   if (!p.canReport) return null;
   const body = reportBody(p.fileKind, p.fileId, form);
@@ -124,6 +155,13 @@ export function PaymentReports(p: PaymentReportsProps) {
                 {r.mine && r.madeBy ? ` · ${r.madeBy}` : ''}
               </div>
               <div>“{r.words}”</div>
+              {r.mine && r.evidence ? (
+                <div class="twr-panelend">
+                  <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => openFile(r.reportId, r.evidence!.fileName)}>
+                    {t('business.report.openFile', { name: r.evidence.fileName })}
+                  </button>
+                </div>
+              ) : null}
               {r.answer ? (
                 <div class="chint">
                   {t('business.report.theAnswer')} — “{r.answer.words}”{r.answer.reference ? ` · ${t('business.report.reference', { reference: r.answer.reference })}` : ''}
@@ -206,7 +244,38 @@ export function PaymentReports(p: PaymentReportsProps) {
             <textarea class="cinput" rows={3} maxLength={1000} value={form.words} onInput={(e) => setForm({ ...form, words: e.currentTarget.value })} />
           </label>
           <div class="twr-panelend">
-            <button type="button" class="cbtn cbtn--ghost" disabled={busy} onClick={() => setOpen(false)}>
+            <label class="cbtn cbtn--ghost cbtn--sm twr-quote__file">
+              {file ? file.fileName : t('business.report.f.file')}
+              <input
+                type="file"
+                data-upload="document"
+                accept="application/pdf,image/png,image/jpeg,image/webp,image/heic,image/heif"
+                disabled={busy}
+                onChange={(e) => {
+                  const picked = (e.target as HTMLInputElement).files?.[0];
+                  if (picked) void pickFile(picked);
+                  (e.target as HTMLInputElement).value = '';
+                }}
+              />
+            </label>
+            {file ? (
+              <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => setFile(null)}>
+                {t('business.report.dropFile')}
+              </button>
+            ) : null}
+          </div>
+          <p class="chint">{uploadHint('document')}</p>
+          <p class="chint">{t('business.report.fileNote')}</p>
+          <div class="twr-panelend">
+            <button
+              type="button"
+              class="cbtn cbtn--ghost"
+              disabled={busy}
+              onClick={() => {
+                setFile(null);
+                setOpen(false);
+              }}
+            >
               {t('business.report.cancel')}
             </button>
             <button
@@ -216,9 +285,10 @@ export function PaymentReports(p: PaymentReportsProps) {
               onClick={() =>
                 body &&
                 void act(
-                  () => p.clearing.makeReport(body),
+                  () => p.clearing.makeReport(reportToSend(body, file)),
                   () => {
                     setForm(blank(p.otherParty, p.currency));
+                    setFile(null);
                     setOpen(false);
                   },
                 )
@@ -235,6 +305,7 @@ export function PaymentReports(p: PaymentReportsProps) {
           </button>
         </div>
       )}
+      <PaperSheet state={paperSheet} look="console" />
     </>
   );
 }

@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Optional, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, Optional, Param, Post, Query, Res, StreamableFile, UseGuards } from '@nestjs/common';
+import type { Response } from 'express';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
@@ -298,6 +299,16 @@ export class ClearingController {
     return this.reportService().viewOf(r, acting.entity.entityId);
   }
 
+  /** 2026-12-12 (W3) — the file the company handed over with its report. Only to the company that made it. */
+  @Roles('business')
+  @Get('business/me/clearing/reports/:reportId/file')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  myReportFile(@Param('reportId') reportId: string, @Actor() actor: IntrospectionResult, @Res({ passthrough: true }) res: Response): StreamableFile {
+    const acting = this.own(actor);
+    return fileOut(this.reportService().evidenceOf(reportId, acting.entity.entityId, false), res);
+  }
+
   /** The reports the company made and those about it — `?fileId=` one file's. Never another company's. */
   @Roles('business')
   @Get('business/me/clearing/reports')
@@ -336,6 +347,15 @@ export class ClearingController {
     return this.reportService().staffList().find((r) => r.reportId === reportId)!;
   }
 
+  /** 2026-12-12 (W3) — a report's file, as staff of its country read it. */
+  @Roles('operator')
+  @Get('clearing/reports/:reportId/file')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  staffReportFile(@Param('reportId') reportId: string, @Res({ passthrough: true }) res: Response): StreamableFile {
+    return fileOut(this.reportService().evidenceOf(reportId, undefined, true), res);
+  }
+
   private reportService(): ClearingReportService {
     if (!this.reports) throw refused('NOT_FOUND', said('refuse.report.noSuchReport'));
     return this.reports;
@@ -350,4 +370,11 @@ export class ClearingController {
 /** Who recorded it: the clearing agent, and which of its people. */
 function byName(acting: ActingMember): string {
   return `${acting.entity.name} (${acting.member.name})`;
+}
+
+/** A kept file, sent as it was handed over, with its fingerprint said beside it. */
+function fileOut(file: { bytes: Buffer; contentType: string; fileName: string; fingerprint: string }, res: Response): StreamableFile {
+  res.setHeader('X-Fingerprint', file.fingerprint);
+  res.setHeader('Access-Control-Expose-Headers', 'X-Fingerprint');
+  return new StreamableFile(file.bytes, { type: file.contentType, disposition: `inline; filename="${file.fileName.replace(/"/g, '')}"` });
 }

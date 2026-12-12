@@ -243,6 +243,8 @@ export const EN_REFUSALS_IMPORTS = {
   'refuse.report.sayTheCurrency': 'Give the currency of the amount',
   'refuse.report.sayWhatHappened': 'Say what happened, in your own words',
   'refuse.report.noSuchReport': 'There is no such report',
+  'refuse.conduct.notAgreed': '{agent} has not agreed to the code of conduct for clearing agents now in force, so it cannot be appointed yet',
+  'refuse.report.noFile': 'This report carries no file',
   'refuse.report.onlyTheOneItIsAbout': 'Only the company the report is about answers it',
   'refuse.report.takenBack': 'This report was taken back',
   'refuse.report.answeredAlready': 'This report was answered already: one answer each',

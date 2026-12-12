@@ -12,7 +12,7 @@ import { SiteService } from '../src/modules/pudo/site.service';
 import { NotificationService } from '../src/modules/pudo/notification.service';
 import { OutboxPushSender } from '../src/modules/pudo/push-sender';
 import { AGREED } from './agreed';
-import { licensed } from './licensed';
+import { keepsConduct, licensed } from './licensed';
 
 /**
  * B1 — A CUSTOMER'S BUSINESS, OVER THE WIRE: as the guards, the route roles and the live membership check see it.
@@ -248,6 +248,11 @@ describe('a customer’s business, over the wire', () => {
     await http().post(`/v1/sbg/dispatch/freight/${posted.body.freightId}/quote`).set(bearer(agent)).send({ amount: 1 }).expect(404);
     const imp = await http().post('/v1/sbg/imports').set(bearer(biz)).send({ goodsDescription: 'Roaster', originCountry: 'NL', destCountry: 'ET', destPort: 'Modjo dry port' }).expect(201);
     licensed(app, agentMade.body.business.entityId);
+    // 2026-12-12 (part 6's W2) — licensed, but its company has not agreed to the code of conduct: not appointed yet, nothing written.
+    const unagreed = await http().post(`/v1/sbg/imports/${imp.body.importId}/appoint`).set(bearer(biz)).send({ agentEntityId: agentMade.body.business.entityId, authorise: { representation: 'direct', declare: true } }).expect(400);
+    expect(unagreed.body).toMatchObject({ code: 'INVALID_STATE', params: { field: 'agentEntityId' } });
+    expect((await http().get(`/v1/sbg/imports/${imp.body.importId}`).set(bearer(biz)).expect(200)).body.agentEntityId).toBeUndefined();
+    keepsConduct(app, agentMade.body.business.entityId);
     await http().post(`/v1/sbg/imports/${imp.body.importId}/appoint`).set(bearer(biz)).send({ agentEntityId: agentMade.body.business.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
     const quoted = await http().post(`/v1/sbg/imports/${imp.body.importId}/fee`).set(bearer(agent)).send({ amount: 4500, reference: 'PF-114' }).expect(201);
     expect(quoted.body.fee).toMatchObject({ amount: 4500, currency: 'ETB', reference: 'PF-114', status: 'open' });
@@ -261,6 +266,24 @@ describe('a customer’s business, over the wire', () => {
     // The old way, where staff recorded money arriving on our books, is gone.
     await http().post(`/v1/sbg/imports/${imp.body.importId}/fee/receipt`).set(bearer(setupKey)).send({ reference: 'X' }).expect(404);
 
+    // 2026-12-12 (part 6's W3) — a payment report may carry a file: the company that reported and staff open it; the agent it
+    // is about reads the words and never the file.
+    const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+    const reported = await http()
+      .post('/v1/sbg/business/me/clearing/reports')
+      .set(bearer(biz))
+      .send({ fileKind: 'import', fileId: imp.body.importId, about: 'other_party', askedOn: yesterday, words: 'Asked for cash at the gate, no receipt.', dataUrl: pdf(`${tag}-rep`), fileName: 'gate.pdf' })
+      .expect(201);
+    expect(reported.body.evidence).toMatchObject({ fileName: 'gate.pdf', contentType: 'application/pdf' });
+    const reportFile = `/v1/sbg/business/me/clearing/reports/${reported.body.reportId}/file`;
+    const ownFile = await http().get(reportFile).set(bearer(biz)).expect(200);
+    expect(ownFile.headers['x-fingerprint']).toBe(reported.body.evidence.fingerprint);
+    expect(ownFile.headers['cache-control']).toMatch(/no-store/);
+    await http().get(reportFile).set(bearer(agent)).expect(404);
+    const theirs = (await http().get('/v1/sbg/business/me/clearing/reports').query({ fileKind: 'import', fileId: imp.body.importId }).set(bearer(agent)).expect(200)).body.items;
+    expect(theirs[0].evidence).toBeUndefined();
+    await http().get(`/v1/sbg/clearing/reports/${reported.body.reportId}/file`).set(bearer(setupKey)).expect(200);
+
     // 2026-12-11 — the clearing-agent plan, part 0: a company appointed without saying it clears is told where it is appointed,
     // so its app shows Imports and it can read the papers and act.
     const otherOwner = await aPerson();
@@ -269,6 +292,7 @@ describe('a customer’s business, over the wire', () => {
     expect((await http().get('/v1/sbg/business/me').set(bearer(otherToken)).expect(200)).body.appointedOn).toBeUndefined();
     const imp2 = await http().post('/v1/sbg/imports').set(bearer(biz)).send({ goodsDescription: 'Grinder', originCountry: 'NL', destCountry: 'ET', destPort: 'Modjo dry port' }).expect(201);
     licensed(app, other.business.entityId);
+    keepsConduct(app, other.business.entityId);
     await http().post(`/v1/sbg/imports/${imp2.body.importId}/appoint`).set(bearer(biz)).send({ agentEntityId: other.business.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
     expect((await http().get('/v1/sbg/business/me').set(bearer(otherToken)).expect(200)).body.appointedOn).toEqual(['imports']);
 
@@ -343,6 +367,7 @@ describe('a customer’s business, over the wire', () => {
     const staffHand = { name: STAFF, byStaff: true as const };
     // 2026-12-11 — an appointment now runs under the importer's signed authorisation (the clearing-agent plan, part 2): its owner signs it first.
     licensed(app, agentId);
+    keepsConduct(app, agentId);
     app.get(ClearingMandateService).create(importerId, agentId, { representation: 'direct', declare: true }, { name: 'Importer owner', owner: true }, Date.now(), { kind: 'import', id: imp.importId, code: imp.code, country: imp.destCountry });
     const appointed = imports.appoint(imp.importId, agentId, importerId, staffHand);
     expect(appointed.grants[0]).toMatchObject({ grantedBy: STAFF, grantedByStaff: true });
@@ -664,6 +689,8 @@ describe('a customer’s business, over the wire', () => {
     const licenceRow = (await http().get('/v1/sbg/agents/find').query({ country: 'ET' }).expect(200)).body.items.find((a: { entityId: string }) => a.entityId === entityId);
     expect(licenceRow.licence).toMatchObject({ country: 'ET', authority: 'Ethiopian Customs Commission', number: `ECC-${tag}`, validUntil: until, state: 'checked' });
     expect(JSON.stringify(licenceRow)).not.toMatch(staffNames);
+    // 2026-12-12 (part 6's W1) — and the day its company agreed to the code of conduct, a fact beside the licence.
+    expect(licenceRow.conductAgreed).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     const ownLicences = (await http().get('/v1/sbg/business/me/clearing-licences').set(bearer(biz)).expect(200)).body;
     expect(JSON.stringify(ownLicences.items)).not.toMatch(staffNames);
     expect((await http().get(`/v1/sbg/clearing/licences/${entityId}`).set(bearer(brian)).expect(200)).body.items[0].checks.map((c: { by: string }) => c.by)).toEqual([`amina ${tag}`, `brian ${tag}`]);

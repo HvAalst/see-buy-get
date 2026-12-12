@@ -12,7 +12,7 @@ import { NotificationService } from '../src/modules/pudo/notification.service';
 import { VehicleService } from '../src/modules/pudo/vehicle.service';
 import { AGREED } from './agreed';
 import { declared } from './declared';
-import { licensed } from './licensed';
+import { keepsConduct, licensed } from './licensed';
 
 /**
  * LIVE ANIMALS BY AIR, AND A LANDING THAT MAY WAIT FOR MONDAY (the user, 2026-10-30: "build 1 and 2"). Heifers landing at
@@ -83,6 +83,7 @@ describe('live animals by air, and a landing that may wait — over the wire', (
     const made = (await http().post('/v1/sbg/imports').set(bearer(imp.token)).send({ goodsDescription: 'Dairy heifers, 20 head', originCountry: 'NL', destCountry: 'KE', destPort: 'JKIA', mode: 'air' }).expect(201)).body;
     const path = `/v1/sbg/imports/${made.importId}`;
     licensed(app, agent.entityId);
+    keepsConduct(app, agent.entityId);
     await http().post(`${path}/appoint`).set(bearer(imp.token)).send({ agentEntityId: agent.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
     const lands = day(Date.now() + 5 * 24 * H);
     const air = (body: object, token = imp.token) => http().post(`${path}/air`).set(bearer(token)).send(body);
@@ -182,6 +183,7 @@ describe('live animals by air, and a landing that may wait — over the wire', (
     const made = (await http().post('/v1/sbg/imports').set(bearer(imp.token)).send({ goodsDescription: 'Mobile phones, 12 cartons', originCountry: 'NL', destCountry: 'KE', destPort: 'JKIA', mode: 'air' }).expect(201)).body;
     const path = `/v1/sbg/imports/${made.importId}`;
     licensed(app, agent.entityId);
+    keepsConduct(app, agent.entityId);
     await http().post(`${path}/appoint`).set(bearer(imp.token)).send({ agentEntityId: agent.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
     // The next Saturday, at least a day off.
     let sat = Date.now() + 24 * H;

@@ -496,6 +496,9 @@ export function createOperatorApi(sbg: SbgClient) {
     // 2026-12-11 — payments asked without a receipt, reported privately (the clearing-agent plan, part 6): staff read and note.
     clearingReports: () => sbg.request((c) => c.GET('/v1/sbg/clearing/reports')),
     noteClearingReport: (reportId: string, body: { words: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/clearing/reports/{reportId}/note', { params: { path: { reportId } }, body })),
+    /** 2026-12-12 (W3) — the file a report carries, for staff of the country. */
+    clearingReportFile: (reportId: string) =>
+      sbg.request((c) => c.GET(`/v1/sbg/clearing/reports/${encodeURIComponent(reportId)}/file` as never, { parseAs: 'blob' } as never) as never),
     clearingLicencesOf: (entityId: string) => sbg.request((c) => c.GET('/v1/sbg/clearing/licences/{entityId}', { params: { path: { entityId } } })),
     checkClearingLicence: (entityId: string, country: string, body: { outcome: 'matches' | 'not_found'; source: string; note?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/clearing/licences/{entityId}/{country}/check', { params: { path: { entityId, country } }, body })),

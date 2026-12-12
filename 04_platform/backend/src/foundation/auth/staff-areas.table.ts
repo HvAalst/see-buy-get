@@ -652,6 +652,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/quotes/:quoteId': 'none',
   'GET sbg/quotes/:quoteId/proforma': 'none',
   'GET sbg/quotes/:quoteId/lines/:lineId/receipt': 'none',
+  'GET sbg/business/me/clearing/reports/:reportId/file': 'none',
+  'GET sbg/clearing/reports/:reportId/file': 'vetting',
   'GET sbg/reputation/review': 'vetting',
   'GET sbg/route-constraints': 'any',
   'GET sbg/risk-register': 'admin',

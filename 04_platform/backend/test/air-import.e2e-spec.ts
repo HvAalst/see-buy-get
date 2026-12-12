@@ -13,7 +13,7 @@ import { NotificationService } from '../src/modules/pudo/notification.service';
 import { VehicleService } from '../src/modules/pudo/vehicle.service';
 import { AGREED } from './agreed';
 import { declared } from './declared';
-import { licensed } from './licensed';
+import { keepsConduct, licensed } from './licensed';
 import { ClearingLicenceService } from '../src/modules/pudo/clearing-licence.service';
 import { ConsignmentNoteService } from '../src/modules/pudo/consignment-note.service';
 
@@ -97,6 +97,7 @@ describe('an import by air, over the wire', () => {
     expect(unlicensed.body).toMatchObject({ code: 'INVALID_STATE', params: { field: 'agentEntityId' } });
     expect(unlicensed.body.detail).toMatch(/Pwani Clearing.* has recorded no licence from Kenya Revenue Authority, so it cannot be appointed to clear in Kenya/);
     licensed(app, agent.entityId);
+    keepsConduct(app, agent.entityId);
     await http().post(`${path}/appoint`).set(bearer(imp.token)).send({ agentEntityId: agent.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
 
     // The agencies Kenya lists, each with what it looks at: the importer or its agent chooses.
@@ -233,6 +234,7 @@ describe('an import by air, over the wire', () => {
     const made = (await http().post('/v1/sbg/imports').set(bearer(imp.token)).send({ goodsDescription: 'Apples, 60 cartons', originCountry: 'ZA', destCountry: 'KE', destPort: 'JKIA', mode: 'air' }).expect(201)).body;
     const path = `/v1/sbg/imports/${made.importId}`;
     licensed(app, agent.entityId);
+    keepsConduct(app, agent.entityId);
     // 2026-12-11 — part 3's weaknesses: appointed where the rule is set to warn only and the licence is not checked, the import
     // keeps it and says it; taking the agent off takes the mark with it. The gate's own answer is the licence spec's.
     const waived = { country: 'KE', authority: 'Kenya Revenue Authority', state: 'none' as const, at: '2026-12-11T09:00:00.000Z' };

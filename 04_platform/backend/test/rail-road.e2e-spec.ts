@@ -12,7 +12,7 @@ import { NotificationService } from '../src/modules/pudo/notification.service';
 import { VehicleService } from '../src/modules/pudo/vehicle.service';
 import { AGREED } from './agreed';
 import { declared } from './declared';
-import { licensed } from './licensed';
+import { keepsConduct, licensed } from './licensed';
 
 /**
  * WHERE ROAD MEETS RAIL (the user, 2026-10-28: "I want to reduce mistakes and delays (south africa is struggling) for road
@@ -138,6 +138,7 @@ describe('where road meets rail, over the wire', () => {
     const made = (await http().post('/v1/sbg/imports').set(bearer(imp.token)).send({ goodsDescription: 'Spare parts', originCountry: 'CN', destCountry: 'KE', destPort: 'Nairobi', containerType: '22G1', containerNo: 'MSCU1234566' }).expect(201)).body;
     const path = `/v1/sbg/imports/${made.importId}`;
     licensed(app, agent.entityId);
+    keepsConduct(app, agent.entityId);
     await http().post(`${path}/appoint`).set(bearer(imp.token)).send({ agentEntityId: agent.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
 
     expect((await http().post(`${path}/by-rail`).set(bearer(operator)).send({ terminalSiteId: icd })).status).toBe(403);

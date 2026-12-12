@@ -241,6 +241,8 @@ export const AM_REFUSALS_IMPORTS: Record<keyof typeof EN_REFUSALS_IMPORTS, strin
   'refuse.report.sayTheCurrency': 'የመጠኑን ገንዘብ ዓይነት ይስጡ',
   'refuse.report.sayWhatHappened': 'የሆነውን በራስዎ ቃላት ይናገሩ',
   'refuse.report.noSuchReport': 'እንደዚህ ያለ ሪፖርት የለም',
+  'refuse.conduct.notAgreed': '{agent} አሁን በሥራ ላይ ያለውን የጉምሩክ አስተላላፊዎች የሥነ ምግባር ደንብ ገና አልተቀበለም፤ ስለዚህ ገና ሊሾም አይችልም',
+  'refuse.report.noFile': 'ይህ ሪፖርት ፋይል የለውም',
   'refuse.report.onlyTheOneItIsAbout': 'ሪፖርቱ የሚመለከተው ኩባንያ ብቻ ይመልሰዋል',
   'refuse.report.takenBack': 'ይህ ሪፖርት ተመልሷል',
   'refuse.report.answeredAlready': 'ይህ ሪፖርት አስቀድሞ ምላሽ አግኝቷል፦ ለእያንዳንዱ አንድ ምላሽ',

@@ -1,6 +1,7 @@
 import { slotOf, slotWords } from './air-terminal.types';
 import { ClearingMandateService, type MandateSigner, type MandateTerms } from './clearing-mandate.service';
 import { ClearingLicenceService } from './clearing-licence.service';
+import { ClearingConductService } from './clearing-conduct.service';
 import type { MandateView } from './clearing-mandate.types';
 import { Injectable, Optional } from '@nestjs/common';
 import { catalogueEntry, isCatalogued, isKnownCurrency } from '../../foundation/countries/catalogue';
@@ -139,6 +140,8 @@ export class ImportService {
     @Optional() private readonly mandates?: ClearingMandateService,
     // 2026-12-11 — where the country asks it, a new appointment needs the agent's licence checked (the clearing-agent plan, part 3).
     @Optional() private readonly licences?: ClearingLicenceService,
+    // 2026-12-12 — a new appointment needs the agent's company to have agreed to the code of conduct in force (part 6's W2).
+    @Optional() private readonly conduct?: ClearingConductService,
   ) {
     // 2026-11-01 — collected from the airline's shed: what was counted and noted, and the importer told its airline's deadline.
     this.events?.subscribe<{ freightId: string }>(GlosEvent.Pudo.FreightPickedUp, (e) => this.airCollected(e.payload.freightId, Date.now()));
@@ -264,6 +267,8 @@ export class ImportService {
     // 2026-12-11 — D1: where the country of entry asks it, only an agent whose licence two of our staff checked against the
     // authority's list, running and not suspended. A file under way stays open when it lapses: only this, a new appointment.
     const waived = this.licences?.assertMayClear(agent.entityId, consignment.destCountry, now);
+    // 2026-12-12 (part 6's W2) — and only an agent whose company agreed to the code of conduct in force.
+    this.conduct?.assertKept(agent.entityId);
     // 2026-12-11 — D2: an appointment runs under the importer's signed authorisation, signed here in the same act where none
     // covers this agent and country yet. Refused before anything is written.
     const mandate = this.mandates?.forAppointment(consignment.importerEntityId, agent.entityId, { kind: 'import', id: consignment.importId, code: consignment.code, country: consignment.destCountry }, authorise?.terms, authorise?.signer, now);

@@ -6,6 +6,8 @@ import { countryChoices, countryNamer } from '../countryChoices';
 import type { HomeActions, HomeState } from '../useHomeApp';
 import { SendSearch, agentsSaid } from './SendSearch';
 import { licenceSaid, type LicenceShown } from '../../../shared/licence';
+import { CONDUCT_PATH } from '../pages';
+import { keepLanguage } from '../sitePaths';
 
 /**
  * FINDING A CLEARING AGENT — the market dynamic a page-per-participant could not supply on its own.
@@ -151,6 +153,12 @@ export function AgentsScreen({ state, actions }: { state: HomeState; actions: Ho
                       </p>
                       {/* 2026-12-11 — its licence: what was checked, against which list, when — never a badge (part 3). */}
                       {a.licence ? <p class="agents__seen">{licenceWords(a.licence)}</p> : null}
+                      {/* 2026-12-12 — that it agreed to the code, and when: a fact with the code a tap away, never a badge (part 6, W1). */}
+                      {a.conductAgreed ? (
+                        <p class="agents__seen">
+                          <a href={keepLanguage(CONDUCT_PATH)}>{t('home.agents.conduct', { date: new Date(a.conductAgreed).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) })}</a>
+                        </p>
+                      ) : null}
 
                       {a.handle ? (
                         <Button variant="link" full={false} onClick={() => void actions.openProfile(a.handle!)}>

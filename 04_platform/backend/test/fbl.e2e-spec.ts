@@ -3,7 +3,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { AGREED } from './agreed';
-import { licensed } from './licensed';
+import { keepsConduct, licensed } from './licensed';
 
 /**
  * THE FORWARDER'S BILL, HELD AND EXPLAINED — never issued (the user, 2026-10-28: "if we optimize for FBL, we must know and
@@ -91,6 +91,7 @@ describe('a forwarder’s FIATA bill, over the wire', () => {
 
     // Appointed, the agent gives the electronic bill by its number; the paper one is kept as it was.
     licensed(app, agent.entityId);
+    keepsConduct(app, agent.entityId);
     await http().post(`${path}/agent`).set(bearer(x.token)).send({ agentEntityId: agent.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
     expect((await http().post(`${path}/fbl`).set(bearer(agent.token)).send({ ...bill, documentId: copy })).status).toBe(400);
     const electronic = (await http().post(`${path}/fbl`).set(bearer(agent.token)).send({ ...bill, documentId: undefined, electronic: true, printed: ALL, containerNo: 'MSCU 123456-6', packages: 790, grossWeightKg: 3900 }).expect(201)).body;
@@ -120,6 +121,7 @@ describe('a forwarder’s FIATA bill, over the wire', () => {
     const made = (await http().post('/v1/sbg/imports').set(bearer(imp.token)).send({ goodsDescription: 'Coffee roaster', originCountry: 'NL', destCountry: 'ET', destPort: 'Modjo dry port', dischargePort: 'Djibouti', containerType: '22G1', containerNo: 'MSCU1234566' }).expect(201)).body;
     const path = `/v1/sbg/imports/${made.importId}`;
     licensed(app, agent.entityId);
+    keepsConduct(app, agent.entityId);
     await http().post(`${path}/appoint`).set(bearer(imp.token)).send({ agentEntityId: agent.entityId, authorise: { representation: 'direct', declare: true } }).expect(201);
     const bill = { form: 'fbl', number: 'NL-RTM-88', issuer: { name: 'Rotterdam Forwarding BV', country: 'NL' }, issuedOn: today, electronic: true, seaLeg: true, printed: ALL, containerNo: 'MSCU1234566', portOfDischarge: 'Djibouti' };
     expect((await http().post(`${path}/fbl`).set(bearer(operator)).send(bill)).status).toBe(403);

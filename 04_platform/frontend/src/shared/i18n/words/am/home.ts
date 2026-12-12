@@ -107,6 +107,7 @@ export const words: Record<string, string> = {
   "home.agents.licence.checked": "ከ{authority} የተሰጠ ፈቃድ {number}፣ እስከ {until} የሚጸና፦ በ{date} በSeeBuyGet ሠራተኞች በዝርዝሩ ላይ ተረጋግጧል",
   "home.agents.licence.eori": "የEORI ቁጥር {number}፦ በ{date} በSeeBuyGet ሠራተኞች በአውሮፓ ኮሚሽን የEORI ማረጋገጫ ላይ ተረጋግጧል",
   "home.agents.licence.notChecked": "ከ{authority} የተሰጠ ፈቃድ፦ በSeeBuyGet አልተረጋገጠም",
+  "home.agents.conduct": "የጉምሩክ አስተላላፊዎችን የሥነ ምግባር ደንብ በ{date} ተቀብሏል",
   "home.agents.licence.expired": "ከ{authority} የተሰጠው ፈቃድ ጊዜው በ{until} አልፏል",
   "home.agents.licence.suspended": "ፈቃዱ በ{authority} ታግዷል",
   "home.agents.seenNothing": "በዚህ ኔትወርክ ላይ እስካሁን ምንም ሥራቸውን አላየንም",

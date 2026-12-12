@@ -15,6 +15,7 @@ import { refused } from './notice-words/refuse';
 import { countryName, listOf, noticeOf, said, type Said } from './notice-words/say';
 import { NotificationService } from './notification.service';
 import { ClearingLicenceService } from './clearing-licence.service';
+import { ClearingConductService } from './clearing-conduct.service';
 import {
   type BookedRoute,
   type RoadBookedRoute,
@@ -123,6 +124,8 @@ export class BorderRouteService {
     @Optional() private readonly notifications?: NotificationService,
     // 2026-12-11 — where the arrival country asks it, the agent named has its licence checked (the clearing-agent plan, part 3).
     @Optional() private readonly licences?: ClearingLicenceService,
+    // 2026-12-12 — a new appointment needs the agent's company to have agreed to the code of conduct in force (part 6's W2).
+    @Optional() private readonly conduct?: ClearingConductService,
   ) {}
 
   /** 2026-11-23 — a route between two EU countries goes by road: no airport, no customs warehouse, nobody clearing (P3-1). */
@@ -517,6 +520,8 @@ export class BorderRouteService {
       if (!agent || !this.agentsIn(country).some((o) => o.id === agent.entityId)) throw refused('NOT_FOUND', said('refuse.borderRoute.noClearingAgentByThat', { country }), { field: 'entityId' });
       // 2026-12-11 — D1: only an agent whose licence there two of our staff checked, running and not suspended.
       const waived = this.licences?.assertMayClear(agent.entityId, country, now);
+      // 2026-12-12 (part 6's W2) — and only an agent whose company agreed to the code of conduct in force.
+      this.conduct?.assertKept(agent.entityId);
       // Named again: the earlier acceptance was for whoever was named then.
       clearer = { kind: 'agent', entityId: agent.entityId, name: agent.name, by, at: new Date(now).toISOString(), ...(waived ? { licenceWaived: waived } : {}) };
     }

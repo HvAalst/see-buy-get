@@ -241,6 +241,8 @@ export const SW_REFUSALS_IMPORTS: Record<keyof typeof EN_REFUSALS_IMPORTS, strin
   'refuse.report.sayTheCurrency': 'Toa sarafu ya kiasi hicho',
   'refuse.report.sayWhatHappened': 'Sema kilichotokea, kwa maneno yako mwenyewe',
   'refuse.report.noSuchReport': 'Hakuna ripoti kama hiyo',
+  'refuse.conduct.notAgreed': '{agent} bado haijakubali kanuni za maadili kwa mawakala wa forodha zinazotumika sasa, kwa hiyo bado haiwezi kuteuliwa',
+  'refuse.report.noFile': 'Ripoti hii haina faili',
   'refuse.report.onlyTheOneItIsAbout': 'Kampuni inayohusika na ripoti pekee ndiyo inayoijibu',
   'refuse.report.takenBack': 'Ripoti hii ilifutwa na aliyeitoa',
   'refuse.report.answeredAlready': 'Ripoti hii imeshajibiwa: jibu moja kwa kila upande',

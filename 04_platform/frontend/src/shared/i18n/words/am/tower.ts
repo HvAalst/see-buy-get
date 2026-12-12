@@ -2135,6 +2135,8 @@ export const words: Record<string, string> = {
   "tower.payReports.paidNo": "አልተከፈለም",
   "tower.payReports.answer": "የ{name} መልስ",
   "tower.payReports.noted": "በ{who} በ{date} ተመዝግቧል",
+  "tower.payReports.openFile": "ፋይሉን ይክፈቱ፦ {name}",
+  "tower.payReports.fileGone": "ፋይሉ ሊከፈት አልቻለም። እንደገና ይሞክሩ።",
   "tower.payReports.notePlaceholder": "ያደረጉት",
   "tower.payReports.note": "ማስታወሻውን ያስቀምጡ",
   "tower.payReports.none": "የቀረበ ክፍያ ሪፖርት የለም።",

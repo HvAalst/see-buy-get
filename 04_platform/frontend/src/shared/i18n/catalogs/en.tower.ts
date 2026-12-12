@@ -2355,6 +2355,8 @@ export const enTowerQueues = {
   'tower.payReports.paidNo': 'not paid',
   'tower.payReports.answer': 'Answer from {name}',
   'tower.payReports.noted': 'Noted by {who} on {date}',
+  'tower.payReports.openFile': 'Open the file: {name}',
+  'tower.payReports.fileGone': 'The file could not be opened. Try again.',
   'tower.payReports.notePlaceholder': 'What you did',
   'tower.payReports.note': 'Keep the note',
   'tower.payReports.none': 'No payments reported.',

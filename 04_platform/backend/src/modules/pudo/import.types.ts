@@ -933,6 +933,8 @@ export class AgentCard {
   @ApiProperty() thin: boolean;
   /** 2026-12-11 — its licence in its own country, where that country asks one: what was checked, when, against which list (part 3). */
   @ApiPropertyOptional({ type: LicenceShown }) licence?: LicenceShown;
+  /** 2026-12-12 (part 6's W1) — when its company agreed to the code of conduct for clearing agents in force; a fact, no badge. */
+  @ApiPropertyOptional() conductAgreed?: string;
   /**
    * HOW TO REACH THEM — their own entry, published by them and never verified by us.
    *

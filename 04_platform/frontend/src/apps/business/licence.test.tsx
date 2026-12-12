@@ -114,6 +114,9 @@ describe('a clearing agent’s licence', () => {
     expect(finder).toMatch(/\{a\.licence \? <p class="agents__seen">\{licenceWords\(a\.licence\)\}<\/p> : null\}/);
     expect(directory).toMatch(/licenceSaid\(l,/);
     expect(directory).toMatch(/\{e\.licence \? <p class="land__p">\{licenceLine\(e\.licence, t\)\}<\/p> : null\}/);
+    // 2026-12-12 (part 6's W1) — and the day the company agreed to the code, linked to the code in the reader's language.
+    expect(finder).toMatch(/\{a\.conductAgreed \? \(\s*<p class="agents__seen">\s*<a href=\{keepLanguage\(CONDUCT_PATH\)\}>\{t\('home\.agents\.conduct'/);
+    expect(directory).toMatch(/\{e\.conductAgreed \? \(\s*<p class="land__p">\s*<a class="land__link" href=\{keepLanguage\(CONDUCT_PATH\)\}>\s*\{t\('directory\.conduct'/);
   });
 
   it('warns before its last day, and shows a renewal beside the one that keeps running until the renewal is checked', () => {

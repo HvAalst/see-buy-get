@@ -61,6 +61,8 @@ export class DirectoryEntry {
   @ApiPropertyOptional({ type: DirectorySays }) says?: DirectorySays;
   /** 2026-12-11 — a clearing agent's licence in its own country, where that country asks one: what was checked, when, against which list. */
   @ApiPropertyOptional({ type: LicenceShown }) licence?: LicenceShown;
+  /** 2026-12-12 (part 6's W1) — a clearing agent's company agreed to the code of conduct in force on this day; a fact, no badge. */
+  @ApiPropertyOptional() conductAgreed?: string;
   @ApiProperty({ type: DirectorySeen }) seen: DirectorySeen;
   @ApiProperty({ type: [DirectoryCheck] }) checks: DirectoryCheck[];
   @ApiPropertyOptional({ type: DirectoryContact }) contact?: DirectoryContact;

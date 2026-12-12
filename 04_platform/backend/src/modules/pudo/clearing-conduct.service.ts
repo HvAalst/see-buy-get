@@ -3,6 +3,8 @@ import { AgreementService, type AgreedNumbers } from '../../foundation/documents
 import { DocumentsService } from '../../foundation/documents/documents.service';
 import { EntityService } from '../../foundation/entity/entity.service';
 import type { ConductStanding } from './import.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** The one document a clearing agent agrees to as a company. */
 const CONDUCT = ['conduct'] as const;
@@ -50,6 +52,30 @@ export class ClearingConductService {
       // No code published at all (a server before its first start): nothing to have agreed to, nobody held back by it.
       return true;
     }
+  }
+
+  /**
+   * 2026-12-12 (part 6's W1) — THE DAY IT AGREED, said where traders look (the finder, the directory): a fact with its day and
+   * nothing more — no badge. Only while what it agreed is the version in force; nothing where no code is published.
+   */
+  agreedOn(entityId: string): string | undefined {
+    try {
+      const s = this.standing(entityId);
+      return !s.needed && s.agreedAt ? s.agreedAt : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /**
+   * 2026-12-12 (part 6's W2) — A NEW APPOINTMENT NEEDS THE CODE AGREED, as it needs a checked licence: being left out of the
+   * finder was not enough, because a trader who knows an agent appoints it by name. Files under way go on (the fleet-stop
+   * pattern); only this, a new appointment, is refused — before anything is written.
+   */
+  assertKept(entityId: string): void {
+    if (this.kept(entityId)) return;
+    const name = this.entities.find(entityId)?.name ?? entityId;
+    throw refused('INVALID_STATE', said('refuse.conduct.notAgreed', { agent: name }), { field: 'agentEntityId' });
   }
 
   /**

@@ -241,6 +241,8 @@ export const BG_REFUSALS_IMPORTS: Record<keyof typeof EN_REFUSALS_IMPORTS, strin
   'refuse.report.sayTheCurrency': 'Посочете валутата на сумата',
   'refuse.report.sayWhatHappened': 'Опишете какво се случи със свои думи',
   'refuse.report.noSuchReport': 'Няма такъв сигнал',
+  'refuse.conduct.notAgreed': '{agent} все още не е приел действащия етичен кодекс за митнически агенти, затова още не може да бъде определен',
+  'refuse.report.noFile': 'Към този сигнал няма файл',
   'refuse.report.onlyTheOneItIsAbout': 'Само фирмата, за която е сигналът, отговаря на него',
   'refuse.report.takenBack': 'Този сигнал е оттеглен',
   'refuse.report.answeredAlready': 'На този сигнал вече е отговорено: по един отговор от всяка страна',

@@ -2135,6 +2135,8 @@ export const words: Record<string, string> = {
   "tower.payReports.paidNo": "hayakulipwa",
   "tower.payReports.answer": "Jibu la {name}",
   "tower.payReports.noted": "Imeandikwa na {who} tarehe {date}",
+  "tower.payReports.openFile": "Fungua faili: {name}",
+  "tower.payReports.fileGone": "Faili haikuweza kufunguliwa. Jaribu tena.",
   "tower.payReports.notePlaceholder": "Ulichofanya",
   "tower.payReports.note": "Hifadhi maandishi",
   "tower.payReports.none": "Hakuna malipo yaliyoripotiwa.",

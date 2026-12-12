@@ -1,4 +1,5 @@
-import { ClearingReportService } from './clearing-report.service';
+import { createHash } from 'crypto';
+import { ClearingReportService, evidenceReader } from './clearing-report.service';
 
 /**
  * 2026-12-11 — "I WAS ASKED FOR A PAYMENT WITH NO RECEIPT", REPORTED PRIVATELY (the clearing-agent plan, part 6; D6: seen by
@@ -67,6 +68,30 @@ describe('a payment asked for without a receipt, reported', () => {
     expect(() => svc.make({ ...report, about: 'official', words: '   ' }, trader, T0)).toThrow(/Say what happened/);
     // Without an amount, none is asked for its currency either.
     expect(svc.make({ fileKind: 'import', fileId: 'imp_2', about: 'official', askedOn: '2026-12-10', words: 'Asked, I refused.' }, trader, T0).amount).toBeUndefined();
+  });
+
+  it('keeps a file with it, opened by the company that reported and by staff — never by the company it is about (W3)', () => {
+    const { svc } = build();
+    const bytes = Buffer.from('%PDF-1.4\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF');
+    const dataUrl = `data:application/pdf;base64,${bytes.toString('base64')}`;
+    const r = svc.make({ ...report, about: 'other_party', dataUrl, fileName: 'message.pdf' }, trader, T0);
+    expect(r.evidence).toEqual({ fileName: 'message.pdf', contentType: 'application/pdf', size: bytes.length, fingerprint: createHash('sha256').update(bytes).digest('hex') });
+    // The reporter sees it named on its own report; the agent it is about reads the words, never the file.
+    expect(svc.viewsFor('ent_trader')[0].evidence).toMatchObject({ fileName: 'message.pdf' });
+    expect(svc.viewsFor('ent_agent')[0].evidence).toBeUndefined();
+    expect(svc.evidenceOf(r.reportId, 'ent_trader', false).bytes.equals(bytes)).toBe(true);
+    expect(svc.evidenceOf(r.reportId, undefined, true).fileName).toBe('message.pdf');
+    expect(() => svc.evidenceOf(r.reportId, 'ent_agent', false)).toThrow(/no such report/i);
+    expect(() => svc.evidenceOf(r.reportId, 'ent_other', false)).toThrow(/no such report/i);
+    expect(evidenceReader({ reporterEntityId: 'ent_trader' } as never, undefined, false)).toBe(false);
+    // A report with no file says so; a file that is not what it claims refuses the whole report, and nothing is kept.
+    const plain = svc.make({ ...report, about: 'official' }, trader, T0);
+    expect(() => svc.evidenceOf(plain.reportId, 'ent_trader', false)).toThrow(/carries no file/);
+    const before = svc.viewsFor('ent_trader').length;
+    expect(() => svc.make({ ...report, about: 'official', dataUrl: `data:application/pdf;base64,${Buffer.from('not a pdf').toString('base64')}` }, trader, T0)).toThrow();
+    expect(svc.viewsFor('ent_trader')).toHaveLength(before);
+    // A file sent with no name is named after the file's code.
+    expect(svc.make({ ...report, about: 'official', dataUrl }, trader, T0).evidence?.fileName).toBe('report-IMP-001');
   });
 
   it('is taken back by the one who made it alone, and then waits on nobody; staff notes and countries follow it', () => {

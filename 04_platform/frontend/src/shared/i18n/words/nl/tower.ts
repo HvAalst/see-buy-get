@@ -2135,6 +2135,8 @@ export const words: Record<string, string> = {
   "tower.payReports.paidNo": "niet betaald",
   "tower.payReports.answer": "Antwoord van {name}",
   "tower.payReports.noted": "Genoteerd door {who} op {date}",
+  "tower.payReports.openFile": "Open het bestand: {name}",
+  "tower.payReports.fileGone": "Het bestand kon niet worden geopend. Probeer het opnieuw.",
   "tower.payReports.notePlaceholder": "Wat je deed",
   "tower.payReports.note": "Notitie bewaren",
   "tower.payReports.none": "Geen betalingen gemeld.",

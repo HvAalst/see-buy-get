@@ -65,6 +65,7 @@ export const words: Record<string, string> = {
   "directory.licence.checked": "Лиценз {number} от {authority}, валиден до {until}: проверен в списъка му на {date} от служители на SeeBuyGet",
   "directory.licence.eori": "EORI номер {number}: проверен в проверката на EORI на Европейската комисия на {date} от служители на SeeBuyGet",
   "directory.licence.notChecked": "Лиценз от {authority}: не е проверен от SeeBuyGet",
+  "directory.conduct": "Прие етичния кодекс за митнически агенти на {date}",
   "directory.licence.expired": "Лицензът от {authority} е изтекъл на {until}",
   "directory.licence.suspended": "Лицензът е спрян от {authority}",
   "directory.checksNone": "Още няма назовани документи.",

@@ -7,6 +7,7 @@ import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { countryNameIn } from '../../../shared/documents/documents';
 import type { SbgError, components } from '../../../lib/sbg';
 import type { TowerActions } from '../useTowerApp';
+import { tabAtTheTap } from '../../../shared/openPage';
 
 /*
  * 2026-12-11 — PAYMENTS ASKED FOR WITH NO RECEIPT, AS STAFF READ THEM (the clearing-agent plan, part 6; D6). A trader or its
@@ -36,6 +37,19 @@ export function PaymentReportsPanel({ client, onOpen }: { client: Client; onOpen
   useEffect(() => void load(), [load]);
   if (!client || !rows) return null;
   const open = rows.filter((r) => r.open);
+
+  /** 2026-12-12 (W3) — the report's file, opened in a tab taken at the tap (Safari refuses one opened after the wait). */
+  const openFile = async (r: Row) => {
+    setError(null);
+    const tab = tabAtTheTap();
+    try {
+      const got = await (client.api.clearingReportFile(r.reportId) as unknown as Result<Blob>);
+      if (got.error || !got.data) return setError(t('tower.payReports.fileGone'));
+      tab.show(got.data);
+    } finally {
+      tab.cancel();
+    }
+  };
 
   const note = async (r: Row) => {
     const words = notes[r.reportId]?.trim();
@@ -88,6 +102,13 @@ export function PaymentReportsPanel({ client, onOpen }: { client: Client; onOpen
                     {` · ${r.madeBy}`}
                   </div>
                   <div>“{r.words}”</div>
+                  {r.evidence ? (
+                    <div class="twr-panelend">
+                      <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => void openFile(r)}>
+                        {t('tower.payReports.openFile', { name: r.evidence.fileName })}
+                      </button>
+                    </div>
+                  ) : null}
                   {r.answer ? (
                     <div class="chint">
                       {t('tower.payReports.answer', { name: r.aboutName ?? '' })} — “{r.answer.words}”{r.answer.reference ? ` · ${r.answer.reference}` : ''}

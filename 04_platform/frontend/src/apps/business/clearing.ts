@@ -45,6 +45,8 @@ export interface ClearingApi {
   makeReport(body: NewPaymentReport): Promise<Result<PaymentReportView>>;
   answerReport(reportId: string, body: { words: string; reference?: string }): Promise<Result<PaymentReportView>>;
   withdrawReport(reportId: string): Promise<Result<PaymentReportView>>;
+  /** 2026-12-12 (W3) — a report's file, for the company that made the report alone. */
+  reportFile(reportId: string): Promise<Result<Blob>>;
 }
 
 export function clearingApi(sbg: SbgClient): ClearingApi {
@@ -68,6 +70,7 @@ export function clearingApi(sbg: SbgClient): ClearingApi {
     makeReport: (body) => call((c) => c.POST('/v1/sbg/business/me/clearing/reports' as never, { body } as never) as never),
     answerReport: (reportId, body) => call((c) => c.POST(`/v1/sbg/business/me/clearing/reports/${id(reportId)}/answer` as never, { body } as never) as never),
     withdrawReport: (reportId) => call((c) => c.POST(`/v1/sbg/business/me/clearing/reports/${id(reportId)}/withdraw` as never, {} as never) as never),
+    reportFile: (reportId) => call((c) => c.GET(`/v1/sbg/business/me/clearing/reports/${id(reportId)}/file` as never, { parseAs: 'blob' } as never) as never),
   };
 }
 

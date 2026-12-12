@@ -49,6 +49,8 @@ export interface DirectoryEntry {
   contact?: { phone?: string; email?: string; website?: string; address?: string; hours?: string };
   /** 2026-12-11 — a clearing agent's licence in its own country, where that country asks one (part 3). */
   licence?: import('../../shared/licence').LicenceShown;
+  /** 2026-12-12 — when a clearing agent agreed to the code of conduct now in force; absent when it has not. */
+  conductAgreed?: string;
 }
 
 export interface DirectoryCountryView {

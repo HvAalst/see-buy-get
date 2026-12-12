@@ -10556,6 +10556,30 @@
         ]
       }
     },
+    "/v1/sbg/business/me/clearing/reports/{reportId}/file": {
+      "get": {
+        "operationId": "Clearing.myReportFile",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-12 (W3) — the file the company handed over with its report. Only to the company that made it.",
+        "tags": [
+          "Clearing"
+        ]
+      }
+    },
     "/v1/sbg/business/me/clearing/reports/{reportId}/answer": {
       "post": {
         "operationId": "Clearing.answerReport",
@@ -10686,6 +10710,30 @@
           }
         },
         "summary": "A note of what staff did with it — kept with who wrote it, read by staff alone.",
+        "tags": [
+          "Clearing"
+        ]
+      }
+    },
+    "/v1/sbg/clearing/reports/{reportId}/file": {
+      "get": {
+        "operationId": "Clearing.staffReportFile",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-12 (W3) — a report's file, as staff of its country read it.",
         "tags": [
           "Clearing"
         ]
@@ -58126,6 +58174,10 @@
               }
             ]
           },
+          "conductAgreed": {
+            "type": "string",
+            "description": "2026-12-12 (part 6's W1) — a clearing agent's company agreed to the code of conduct in force on this day; a fact, no badge."
+          },
           "seen": {
             "$ref": "#/components/schemas/DirectorySeen"
           },
@@ -58220,6 +58272,10 @@
                 "$ref": "#/components/schemas/LicenceShown"
               }
             ]
+          },
+          "conductAgreed": {
+            "type": "string",
+            "description": "2026-12-12 (part 6's W1) — a clearing agent's company agreed to the code of conduct in force on this day; a fact, no badge."
           },
           "seen": {
             "$ref": "#/components/schemas/DirectorySeen"
@@ -68762,6 +68818,14 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 1000
+          },
+          "dataUrl": {
+            "type": "string",
+            "description": "2026-12-12 (W3) — a file with it, as a data URL: a photo, a PDF."
+          },
+          "fileName": {
+            "type": "string",
+            "maxLength": 120
           }
         },
         "required": [
@@ -68770,6 +68834,30 @@
           "fileId",
           "askedOn",
           "words"
+        ]
+      },
+      "ReportEvidence": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "size": {
+            "type": "number"
+          },
+          "fingerprint": {
+            "type": "string",
+            "description": "sha256 of the bytes. Never called `hash`: the response mask strips that name at every depth."
+          }
+        },
+        "required": [
+          "fileName",
+          "contentType",
+          "size",
+          "fingerprint"
         ]
       },
       "PaymentReportAnswer": {
@@ -68851,6 +68939,14 @@
           "madeBy": {
             "type": "string",
             "description": "Who of the reporting company made it — said to that company alone."
+          },
+          "evidence": {
+            "description": "2026-12-12 (W3) — its file, to the company that made it alone.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportEvidence"
+              }
+            ]
           },
           "answer": {
             "$ref": "#/components/schemas/PaymentReportAnswer"
@@ -68987,6 +69083,9 @@
           "paid": {
             "type": "boolean",
             "description": "Whether it was paid in the end, as the reporter says."
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/ReportEvidence"
           },
           "words": {
             "type": "string",
@@ -78060,6 +78159,10 @@
                 "$ref": "#/components/schemas/LicenceShown"
               }
             ]
+          },
+          "conductAgreed": {
+            "type": "string",
+            "description": "2026-12-12 (part 6's W1) — when its company agreed to the code of conduct for clearing agents in force; a fact, no badge."
           },
           "contact": {
             "description": "HOW TO REACH THEM — their own entry, published by them and never verified by us.\n\nThe finder's whole purpose is that the next step is a telephone call, and it first shipped without a\ntelephone number. The same card the yard finder and the public page show: one per company.",

@@ -115,6 +115,8 @@ describe('the directory, over the wire', () => {
     expect((await ours()).map((e) => e.name)).toEqual([depot.name, zebra.name]);
     keepsConduct(app, acacia.entityId);
     expect((await ours()).find((e) => e.name === acacia.name)!.licence).toMatchObject({ country: 'KE', authority: 'Kenya Revenue Authority', state: 'checked', number: 'TEST-KE-0001' });
+    // 2026-12-12 (part 6's W1) — the day it agreed to the code is said on its entry; no badge.
+    expect(((await ours()).find((e) => e.name === acacia.name) as { conductAgreed?: string }).conductAgreed).toMatch(/^\d{4}-\d{2}-\d{2}T/);
 
     // Read without an account; alphabetical; nobody unchecked, nobody who does none of the listed work.
     const listed = await ours();

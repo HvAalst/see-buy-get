@@ -54,6 +54,14 @@
 > on the file, never scored; the reporting member's name stays with the reporting company. Part 5's weaknesses: a
 > receipt added rings the other side; a receipt may carry its own amount, shown beside the line only where it differs;
 > "No receipt" is said only once the quotation is paid; a one-figure quotation opened line by line says so.
+> 2026-12-12: part 6's weaknesses. `ClearingConductService.assertKept` is asked at every door that makes a NEW
+> appointment (import appoint, export `appointAgent`, `BorderRouteService.setClearer` for a named agent), after the
+> licence and before anything is written (`INVALID_STATE`, field `agentEntityId`); files under way go on. `agreedOn`
+> gives the day only while the agreed version is the one in force: `conductAgreed` on `agents/find` rows and directory
+> entries, shown as a fact linked to /conduct/. A report may carry one document (`dataUrl`, decoded and fingerprinted
+> before anything is kept; store `clearing-report-files`); `evidence` is in the reporter's own view only, and the file is
+> served by `GET business/me/clearing/reports/:id/file` (the reporting company) and `GET clearing/reports/:id/file`
+> (staff of the country, `payment-report` source); anybody else gets NOT_FOUND.
 > Reasoned with the user 2026-09-16; the reasoning is agreed.
 > Scope: every path that touches a freight claim, a border, a clearing agent, or a price at the counter.
 > The defect of §3 (claim standing without the agreed term) was closed by CL1 on 2026-09-16.

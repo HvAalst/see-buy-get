@@ -65,6 +65,7 @@ export const words: Record<string, string> = {
   "directory.licence.checked": "ከ{authority} የተሰጠ ፈቃድ {number}፣ እስከ {until} የሚጸና፦ በ{date} በSeeBuyGet ሠራተኞች በዝርዝሩ ላይ ተረጋግጧል",
   "directory.licence.eori": "የEORI ቁጥር {number}፦ በ{date} በSeeBuyGet ሠራተኞች በአውሮፓ ኮሚሽን የEORI ማረጋገጫ ላይ ተረጋግጧል",
   "directory.licence.notChecked": "ከ{authority} የተሰጠ ፈቃድ፦ በSeeBuyGet አልተረጋገጠም",
+  "directory.conduct": "የጉምሩክ አስተላላፊዎችን የሥነ ምግባር ደንብ በ{date} ተቀብሏል",
   "directory.licence.expired": "ከ{authority} የተሰጠው ፈቃድ ጊዜው በ{until} አልፏል",
   "directory.licence.suspended": "ፈቃዱ በ{authority} ታግዷል",
   "directory.checksNone": "እስካሁን ምንም ሰነድ አልተጠቀሰም።",

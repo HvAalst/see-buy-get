@@ -107,6 +107,7 @@ export const words: Record<string, string> = {
   "home.agents.licence.checked": "Leseni {number} kutoka {authority}, halali hadi {until}: imehakikiwa dhidi ya orodha yake tarehe {date} na wafanyakazi wa SeeBuyGet",
   "home.agents.licence.eori": "Namba ya EORI {number}: imehakikiwa kwenye uhakiki wa EORI wa Tume ya Ulaya tarehe {date} na wafanyakazi wa SeeBuyGet",
   "home.agents.licence.notChecked": "Leseni kutoka {authority}: haijahakikiwa na SeeBuyGet",
+  "home.agents.conduct": "Ilikubali kanuni za maadili kwa mawakala wa forodha tarehe {date}",
   "home.agents.licence.expired": "Muda wa leseni kutoka {authority} ulikwisha tarehe {until}",
   "home.agents.licence.suspended": "Leseni imesimamishwa na {authority}",
   "home.agents.seenNothing": "Bado hatujaona kazi yao yoyote kwenye mtandao huu",

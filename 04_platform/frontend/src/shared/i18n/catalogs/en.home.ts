@@ -131,6 +131,7 @@ export const enHome = {
   'home.agents.licence.checked': 'Licence {number} from {authority}, valid until {until}: checked against its list on {date} by SeeBuyGet staff',
   'home.agents.licence.eori': 'EORI number {number}: checked in the European Commission’s EORI check on {date} by SeeBuyGet staff',
   'home.agents.licence.notChecked': 'Licence from {authority}: not checked by SeeBuyGet',
+  'home.agents.conduct': 'Agreed to the code of conduct for clearing agents on {date}',
   'home.agents.licence.expired': 'Licence from {authority} ran out on {until}',
   'home.agents.licence.suspended': 'Licence suspended by {authority}',
   'home.agents.seenNothing': 'We have seen no work for them on this network yet',

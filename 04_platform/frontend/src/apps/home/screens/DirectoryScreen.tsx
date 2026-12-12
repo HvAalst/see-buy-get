@@ -6,7 +6,7 @@ import { keepLanguage } from '../sitePaths';
 import { licenceSaid, type LicenceShown } from '../../../shared/licence';
 import { enDirectory } from '../../../shared/i18n/catalogs/en.directory';
 import { countryNameIn } from '../../../shared/documents/documents';
-import { forPath } from '../pages';
+import { CONDUCT_PATH, forPath } from '../pages';
 import {
   DIRECTORY_KINDS,
   DIRECTORY_PATH,
@@ -413,6 +413,14 @@ function Firm({ e, country }: { e: DirectoryEntry; country?: string }) {
         <h3 class="dir__h3">{t('directory.checksTitle')}</h3>
         {/* 2026-12-11 — a clearing agent's licence: what was checked, against which list, when (the clearing-agent plan, part 3). */}
         {e.licence ? <p class="land__p">{licenceLine(e.licence, t)}</p> : null}
+        {/* 2026-12-12 — that it agreed to the code, and when: a fact with the code a tap away, never a badge (part 6, W1). */}
+        {e.conductAgreed ? (
+          <p class="land__p">
+            <a class="land__link" href={keepLanguage(CONDUCT_PATH)}>
+              {t('directory.conduct', { date: formatDate(e.conductAgreed) })}
+            </a>
+          </p>
+        ) : null}
         {e.checks.length ? (
           <ul class="dir__list">
             {e.checks.map((k) => (

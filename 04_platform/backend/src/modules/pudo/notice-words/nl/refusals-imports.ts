@@ -241,6 +241,8 @@ export const NL_REFUSALS_IMPORTS: Record<keyof typeof EN_REFUSALS_IMPORTS, strin
   'refuse.report.sayTheCurrency': 'Geef de munteenheid van het bedrag',
   'refuse.report.sayWhatHappened': 'Zeg in je eigen woorden wat er gebeurde',
   'refuse.report.noSuchReport': 'Deze melding bestaat niet',
+  'refuse.conduct.notAgreed': '{agent} is nog niet akkoord gegaan met de gedragscode voor douane-expediteurs die nu geldt, en kan dus nog niet worden aangewezen',
+  'refuse.report.noFile': 'Bij deze melding zit geen bestand',
   'refuse.report.onlyTheOneItIsAbout': 'Alleen het bedrijf waarover de melding gaat, beantwoordt haar',
   'refuse.report.takenBack': 'Deze melding is ingetrokken',
   'refuse.report.answeredAlready': 'Deze melding is al beantwoord: één antwoord per partij',

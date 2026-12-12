@@ -53,6 +53,26 @@ describe('the code of conduct for clearing agents', () => {
     expect(agreements.personsIn('KE')).toEqual([]);
   });
 
+  it('says the day it agreed only while that is the code in force, and refuses a new appointment until then (W1, W2)', () => {
+    const { conduct, publish } = build();
+    expect(conduct.agreedOn('ent_ke')).toBeUndefined();
+    expect(() => conduct.assertKept('ent_ke')).toThrow(/has not agreed to the code of conduct/);
+    try {
+      conduct.assertKept('ent_ke');
+    } catch (e) {
+      expect(e).toMatchObject({ code: 'INVALID_STATE', params: { field: 'agentEntityId' } });
+    }
+    conduct.record('ent_ke', conduct.requireFor('ent_ke', { versions: { conduct: 1 } })!, 'Owner', Date.UTC(2026, 11, 11));
+    expect(conduct.agreedOn('ent_ke')).toBe('2026-12-11T00:00:00.000Z');
+    expect(() => conduct.assertKept('ent_ke')).not.toThrow();
+    // A version that asks again: the day is no longer said, and a new appointment waits for the new agreement.
+    publish({ body: 'A new duty.', askAgain: true });
+    expect(conduct.agreedOn('ent_ke')).toBeUndefined();
+    expect(() => conduct.assertKept('ent_ke')).toThrow(/has not agreed/);
+    // Another company is untouched by this one's agreement.
+    expect(conduct.agreedOn('ent_nl')).toBeUndefined();
+  });
+
   it('asks again where a version since asks it, and where the agent’s country publishes a text of its own — no other country', () => {
     const { conduct, publish } = build();
     for (const id of ['ent_ke', 'ent_nl']) conduct.record(id, conduct.requireFor(id, { versions: { conduct: 1 } })!, 'Owner');

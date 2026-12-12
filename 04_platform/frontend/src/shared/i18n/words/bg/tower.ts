@@ -2135,6 +2135,8 @@ export const words: Record<string, string> = {
   "tower.payReports.paidNo": "неплатено",
   "tower.payReports.answer": "Отговор от {name}",
   "tower.payReports.noted": "Записано от {who} на {date}",
+  "tower.payReports.openFile": "Отворете файла: {name}",
+  "tower.payReports.fileGone": "Файлът не можа да бъде отворен. Опитайте отново.",
   "tower.payReports.notePlaceholder": "Какво направихте",
   "tower.payReports.note": "Запазете бележката",
   "tower.payReports.none": "Няма съобщени плащания.",

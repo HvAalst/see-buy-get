@@ -2848,6 +2848,7 @@ export class SbgController {
         ...r,
         ...(this.handleOf(r.entityId) ? { handle: this.handleOf(r.entityId) } : {}),
         ...(this.licences?.shown(r.entityId, r.country) ? { licence: this.licences.shown(r.entityId, r.country) } : {}),
+        ...(this.conduct?.agreedOn(r.entityId) ? { conductAgreed: this.conduct.agreedOn(r.entityId) } : {}),
         ...(this.contacts.of(r.entityId) ? { contact: { ...this.contacts.of(r.entityId)!, basis: CONTACT_BASIS } } : {}),
       })),
       total: rows.length,

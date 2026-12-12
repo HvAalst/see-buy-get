@@ -1,5 +1,7 @@
 import { Injectable, Optional } from '@nestjs/common';
-import { randomBytes } from 'crypto';
+import { createHash, randomBytes } from 'crypto';
+import { decodeDocument } from '../../foundation/media/decode-document';
+import { MAX_DOCUMENT_BYTES } from '../../foundation/entity/company-documents.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { ImportService } from './import.service';
@@ -52,6 +54,8 @@ export interface ReportHand {
 @Injectable()
 export class ClearingReportService {
   private readonly reports = new PersistentMap<string, PaymentReport>('clearing-payment-reports');
+  /** 2026-12-12 (W3) — each report's file, by report id, as base64. */
+  private readonly files = new PersistentMap<string, string>('clearing-report-files');
 
   constructor(
     private readonly entities: EntityService,
@@ -62,7 +66,7 @@ export class ClearingReportService {
 
   /** Make one — refused before anything is kept where the reporter is not a party to the file, or the facts do not hold. */
   make(
-    input: { fileKind: ReportFileKind; fileId: string; about: ReportAbout; askedOn: string; amount?: number; currency?: string; paid?: boolean; words: string },
+    input: { fileKind: ReportFileKind; fileId: string; about: ReportAbout; askedOn: string; amount?: number; currency?: string; paid?: boolean; words: string; dataUrl?: string; fileName?: string },
     by: ReportHand,
     now = Date.now(),
   ): PaymentReport {
@@ -82,6 +86,8 @@ export class ClearingReportService {
     if (input.amount != null && !/^[A-Z]{3}$/.test(currency ?? '')) throw refused('FIELD_REQUIRED', said('refuse.report.sayTheCurrency'), { field: 'currency' });
     const words = input.words?.trim().slice(0, 1000);
     if (!words) throw refused('FIELD_REQUIRED', said('refuse.report.sayWhatHappened'), { field: 'words' });
+    // 2026-12-12 (W3) — its file, read and checked before anything is kept: a file that is not one refuses the whole report.
+    const decoded = input.dataUrl ? decodeDocument(input.dataUrl, MAX_DOCUMENT_BYTES) : undefined;
     const report: PaymentReport = {
       reportId: `rep_${randomBytes(8).toString('hex')}`,
       fileKind: input.fileKind,
@@ -95,10 +101,21 @@ export class ClearingReportService {
       askedOn: askedOn!,
       ...(input.amount != null ? { amount: Math.round(input.amount * 100) / 100, currency } : {}),
       ...(input.paid != null ? { paid: input.paid } : {}),
+      ...(decoded
+        ? {
+            evidence: {
+              fileName: (input.fileName?.trim() || `report-${file.code}`).slice(0, 120),
+              contentType: decoded.contentType,
+              size: decoded.bytes.length,
+              fingerprint: createHash('sha256').update(decoded.bytes).digest('hex'),
+            },
+          }
+        : {}),
       words,
       madeAt: new Date(now).toISOString(),
       madeBy: by.name.trim().slice(0, 120),
     };
+    if (decoded) this.files.set(report.reportId, decoded.bytes.toString('base64'));
     this.reports.set(report.reportId, report);
     if (report.aboutEntityId) {
       this.ring(report.aboutEntityId, file, noticeOf(said('clearingReport.made.title', { code: file.code }), said('clearingReport.made.body', { name: this.nameOf(by.entityId), code: file.code })), `${report.reportId}:made`);
@@ -172,6 +189,15 @@ export class ClearingReportService {
   }
 
   /** The country a report's staff work in: the one the goods are cleared in. Null where there is no such report. */
+  /** 2026-12-12 (W3) — the report's file: to the company that made it, or to staff (`byStaff`); NOT_FOUND to anybody else. */
+  evidenceOf(reportId: string, entityId: string | undefined, byStaff: boolean): { bytes: Buffer; contentType: string; fileName: string; fingerprint: string } {
+    const r = this.reports.get(reportId);
+    const raw = this.files.get(reportId);
+    if (!r || !evidenceReader(r, entityId, byStaff)) throw refused('NOT_FOUND', said('refuse.report.noSuchReport'));
+    if (!r.evidence || !raw) throw refused('NOT_FOUND', said('refuse.report.noFile'));
+    return { bytes: Buffer.from(raw, 'base64'), contentType: r.evidence.contentType, fileName: r.evidence.fileName, fingerprint: r.evidence.fingerprint };
+  }
+
   countriesOf(reportId: string): string[] | null {
     const r = this.reports.get(reportId);
     return r ? [r.country] : null;
@@ -198,6 +224,11 @@ function sideOf(file: ReportFile, entityId: string): ReportSide | undefined {
   return undefined;
 }
 
+/** 2026-12-12 (W3) — a report's file, for the company that made it, or (`byStaff`) staff of its country. Never the company it is about. */
+export function evidenceReader(r: PaymentReport, entityId: string | undefined, byStaff: boolean): boolean {
+  return byStaff || (entityId != null && r.reporterEntityId === entityId);
+}
+
 /** Waiting on staff: not taken back, not answered, and no note kept of it yet. */
 function isOpen(r: PaymentReport): boolean {
   return !r.withdrawnAt && !r.notes?.length;
@@ -218,6 +249,7 @@ function viewOf(r: PaymentReport, entityId: string): PaymentReportView {
     words: r.words,
     madeAt: r.madeAt,
     ...(mine ? { madeBy: r.madeBy } : {}),
+    ...(mine && r.evidence ? { evidence: r.evidence } : {}),
     ...(r.answer ? { answer: r.answer } : {}),
     ...(r.withdrawnAt ? { withdrawnAt: r.withdrawnAt } : {}),
     mine,

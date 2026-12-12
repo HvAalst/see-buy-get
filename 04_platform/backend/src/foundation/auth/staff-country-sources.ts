@@ -178,6 +178,7 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   // 2026-12-11 — payment reports: each row, and each note, for staff of the country the goods are cleared in (part 6).
   'GET sbg/clearing/reports': list({ at: 'items', row: { field: 'country' } }),
   'POST sbg/clearing/reports/:reportId/note': record('payment-report', 'reportId'),
+  'GET sbg/clearing/reports/:reportId/file': record('payment-report', 'reportId'),
   'GET sbg/businesses': list({ at: 'items', row: { field: 'country' } }),
   'GET sbg/vendors': list({ row: { field: 'country' } }),
   'GET sbg/entities': list({ row: { field: 'jurisdiction' } }),

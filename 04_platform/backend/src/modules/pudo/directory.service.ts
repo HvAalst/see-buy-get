@@ -256,6 +256,8 @@ export class DirectoryService {
     const says = offer && (offer.specialisms.length || offer.places.length) ? { clears: [...offer.specialisms], places: [...offer.places] } : undefined;
     // What was checked of its licence in its own country, against which list and when — never by whom (part 3).
     const licence = kinds.includes('clearing_agent') ? this.licences?.shown(e.entityId, e.jurisdiction) : undefined;
+    // 2026-12-12 (part 6's W1) — and the day its company agreed to the code of conduct in force.
+    const conductAgreed = kinds.includes('clearing_agent') ? this.conduct?.agreedOn(e.entityId) : undefined;
     return {
       handle,
       name: e.name,
@@ -265,6 +267,7 @@ export class DirectoryService {
       ...(listing?.words ? { words: listing.words } : offer?.words ? { words: offer.words } : {}),
       ...(says ? { says } : {}),
       ...(licence ? { licence } : {}),
+      ...(conductAgreed ? { conductAgreed } : {}),
       seen: { ...(record ? { appointed: record.appointed, cleared: record.cleared } : {}), ...(arranged ? { arranged } : {}) },
       checks: this.documents
         .list(e.entityId)

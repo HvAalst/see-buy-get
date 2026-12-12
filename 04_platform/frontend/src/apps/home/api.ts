@@ -549,6 +549,8 @@ export interface AgentCard {
   thin: boolean;
   /** 2026-12-11 — its licence in its own country, where that country asks one: what was checked, when, against which list. */
   licence?: import('../../shared/licence').LicenceShown;
+  /** 2026-12-12 — when the company agreed to the code of conduct now in force; absent when it has not. */
+  conductAgreed?: string;
 }
 
 /**

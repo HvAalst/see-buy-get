@@ -75,6 +75,7 @@ export const enDirectory = {
   'directory.licence.checked': 'Licence {number} from {authority}, valid until {until}: checked against its list on {date} by SeeBuyGet staff',
   'directory.licence.eori': 'EORI number {number}: checked in the European Commission’s EORI check on {date} by SeeBuyGet staff',
   'directory.licence.notChecked': 'Licence from {authority}: not checked by SeeBuyGet',
+  'directory.conduct': 'Agreed to the code of conduct for clearing agents on {date}',
   'directory.licence.expired': 'Licence from {authority} ran out on {until}',
   'directory.licence.suspended': 'Licence suspended by {authority}',
   'directory.checksNone': 'No papers named yet.',

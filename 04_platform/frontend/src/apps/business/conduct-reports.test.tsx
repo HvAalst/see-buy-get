@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'preact-render-to-string';
 import { ConductAgree, conductVersions, type ConductStanding } from './screens/ConductParts';
-import { reportBody, todayIso, type ReportForm } from './screens/ReportParts';
+import { reportBody, reportToSend, todayIso, type ReportForm } from './screens/ReportParts';
 
 /*
  * 2026-12-11 — THE CLEARING AGENT'S CONDUCT (the clearing-agent plan, part 6, D6). The code of conduct is agreed for the company
@@ -58,6 +58,14 @@ describe('a payment asked for without a receipt, reported', () => {
     expect(reportBody('import', 'imp_1', form({ amount: '500' }))).toBeUndefined();
     expect(reportBody('import', 'imp_1', form({ amount: 'abc', currency: 'KES' }))).toBeUndefined();
     expect(reportBody('import', 'imp_1', form({ amount: '0', currency: 'KES' }))).toBeUndefined();
+  });
+
+  it('sends the file picked beside the report, and nothing of a file where none was (W3)', () => {
+    const body = reportBody('import', 'imp_1', { about: 'official', askedOn: '2026-12-10', amount: '', currency: '', paid: '', words: 'Asked at the gate.' })!;
+    expect(reportToSend(body, { dataUrl: 'data:application/pdf;base64,JVBERi0=', fileName: 'gate.pdf' })).toEqual({ ...body, dataUrl: 'data:application/pdf;base64,JVBERi0=', fileName: 'gate.pdf' });
+    const plain = reportToSend(body, null);
+    expect(plain).toEqual(body);
+    expect('dataUrl' in plain).toBe(false);
   });
 
   it('opens the day on today, in the reader’s own day', () => {

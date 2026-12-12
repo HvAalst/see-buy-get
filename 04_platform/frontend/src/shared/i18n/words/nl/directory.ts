@@ -65,6 +65,7 @@ export const words: Record<string, string> = {
   "directory.licence.checked": "Vergunning {number} van {authority}, geldig tot {until}: op {date} door medewerkers van SeeBuyGet op haar lijst gecontroleerd",
   "directory.licence.eori": "EORI-nummer {number}: op {date} door medewerkers van SeeBuyGet in de EORI-controle van de Europese Commissie gecontroleerd",
   "directory.licence.notChecked": "Vergunning van {authority}: niet door SeeBuyGet gecontroleerd",
+  "directory.conduct": "Ging op {date} akkoord met de gedragscode voor douane-expediteurs",
   "directory.licence.expired": "Vergunning van {authority} verlopen op {until}",
   "directory.licence.suspended": "Vergunning geschorst door {authority}",
   "directory.checksNone": "Nog geen papieren genoemd.",
