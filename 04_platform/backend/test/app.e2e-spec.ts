@@ -792,6 +792,13 @@ describe('GLOS backend (e2e)', () => {
     const collectionCode = order.body.parcel.collectionCode as string;
     expect(order.body.label.svg).toContain('<svg');
 
+    // 2026-12-13 — ITS WAY, STOP BY STOP, to whoever holds the code: booked and not yet taken in, the route as it would be planned
+    // now, said as such, its first shop next.
+    const before = (await request(http).get(`/v1/sbg/track/${order.body.parcel.trackingKey}`).expect(200)).body.way;
+    expect(before).toMatchObject({ kept: false, moving: false });
+    expect(before.stops[0]).toMatchObject({ kind: 'shop', state: 'next' });
+    expect(before.stops.slice(1).every((s: { state: string }) => s.state === 'later')).toBe(true);
+
     // Field flow.
     await request(http).post(`/v1/sbg/parcels/${parcelId}/intake`).set(auth).send({ agentDid: origin }).expect(201);
     await request(http).post('/v1/sbg/parcels/handover').set(auth).send({ agentDid: origin, driverBadgeId: driver.body.badgeId, parcelIds: [parcelId] }).expect(201);
@@ -808,6 +815,12 @@ describe('GLOS backend (e2e)', () => {
     expect(route.againstPromise).toMatchObject({ promisedAt: kept.pickupReadyAt, onTime: expect.any(Boolean), routeKept: expect.any(Boolean) });
     const trackKey = order.body.parcel.trackingKey as string;
     expect((await request(http).get(`/v1/sbg/track/${trackKey}`).expect(200)).body.plannedRoute.pickupReadyAt).toBe(kept.pickupReadyAt);
+    // 2026-12-13 — and its way as KEPT, stop by stop: every stop it went through passed, the receiver's shop where it is now.
+    const way = (await request(http).get(`/v1/sbg/track/${trackKey}`).expect(200)).body.way;
+    expect(way).toMatchObject({ kept: true, moving: false });
+    expect(way.stops).toHaveLength(kept.hops.length);
+    expect(way.stops[0]).toMatchObject({ kind: 'shop', state: 'passed' });
+    expect(way.stops[way.stops.length - 1]).toMatchObject({ kind: 'shop', state: 'here' });
     // Staff read each lane against its plans: every parcel counted is on time or late, and this one is among them.
     const lanes = (await request(http).get('/v1/sbg/network/plan-vs-actual').set(auth).expect(200)).body.lanes as Array<{ arrived: number; late: number; onTime: number; routeKnown: number }>;
     expect(lanes.reduce((n, l) => n + l.arrived, 0)).toBeGreaterThanOrEqual(1);

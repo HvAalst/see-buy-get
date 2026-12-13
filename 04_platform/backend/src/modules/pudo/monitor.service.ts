@@ -22,6 +22,7 @@ export interface ParcelWay {
   offPlan: Array<{ at: string; kind: 'decision' | 'arrival' | 'system'; where: string; planned?: string; took: string; reason: string; note?: string; by?: string }>;
 }
 import { HELD_BY_WORDS } from './load-detention.types';
+import { wayKindOf, wayStateOf } from './parcel-way';
 import { VendorService } from './vendor.service';
 import { MdpService } from './mdp.service';
 import { FleetService } from './fleet.service';
@@ -460,7 +461,8 @@ export class MonitorService {
     const byName = (by: string): string | undefined => (by === 'system' ? undefined : (this.agents.find(by)?.shopName ?? by));
     return {
       way: {
-        stops: plan.hops.map((h, i) => ({ label: h.label, kind: h.type === 'mdp' ? 'hub' : h.type === 'dock' ? 'dock' : 'shop', state: i < at ? 'passed' : i === at ? 'here' : i === at + 1 ? 'next' : 'later' })),
+        // One rule with the way its sender and receiver read (parcel-way.ts); staff read it standing: the stop last reached is where it is.
+        stops: plan.hops.map((h, i) => ({ label: h.label, kind: wayKindOf(h.type), state: wayStateOf(i, at, false) })),
         promisedAt: plan.pickupReadyAt,
         ...(plan.expectedAt ? { expectedAt: plan.expectedAt } : {}),
         ...(plan.heading ? { heading: { to: plan.heading.label, reason: plan.heading.reason, ...(plan.heading.note ? { note: plan.heading.note } : {}) } } : {}),

@@ -171,8 +171,27 @@ export function isFreightTrack(v: AnyTrackView): v is FreightTrackView {
   return (v as FreightTrackView).kind === 'freight';
 }
 
+/** 2026-12-13 — a stop on a parcel's way, as the server says it (parcel-way.ts). A store's own dispatch comes with no name. */
+export interface WayStop {
+  label: string;
+  kind: 'shop' | 'hub' | 'dock';
+  state: 'passed' | 'here' | 'next' | 'later';
+}
+
+/** 2026-12-13 — a parcel's way, stop by stop: kept when it was taken in, or before that the route as planned now. */
+export interface PublicWay {
+  stops: WayStop[];
+  kept: boolean;
+  /** On the road now, to the stop marked next. */
+  moving: boolean;
+  /** Sent another way on purpose: where it is going now. */
+  headingTo?: string;
+}
+
 export interface TrackView {
   kind?: 'parcel';
+  /** 2026-12-13 — its way, stop by stop. */
+  way?: PublicWay;
   ref: string;
   status: ParcelStatus;
   size: ParcelSize;
@@ -308,6 +327,8 @@ export interface BookingPayView {
 }
 
 export interface ConsumerParcelView {
+  /** 2026-12-13 — its way, stop by stop, as on its tracking page. */
+  way?: PublicWay;
   /** 2026-11-21 — to its sender: paid online when booked (5a), and its label to print at home, until it is handed in. */
   paidOnline?: { at: string; amount: number; currency: string; test: boolean };
   label?: string;

@@ -264,6 +264,11 @@ describe('a parcel is kept by the account, over the wire', () => {
     expect(opened.store).toEqual({ vendorId: store, name: expect.stringMatching(/^Follow Store /), rated: false });
     const tracked = (await http().get(`/v1/sbg/track/${encodeURIComponent(opened.trackingKey)}`).expect(200)).body;
     expect(tracked.store).toEqual({ vendorId: store, name: opened.store.name });
+    // 2026-12-13 — ITS WAY, STOP BY STOP, the same in the receiver's own app as on its tracking page (parcel-way.ts): not taken in
+    // yet, the route as it would be planned now, said as such, its first shop next.
+    expect(opened.way).toMatchObject({ kept: false, moving: false });
+    expect(opened.way.stops[0]).toMatchObject({ kind: 'shop', state: 'next' });
+    expect(tracked.way).toEqual(opened.way);
     expect(JSON.stringify(tracked)).not.toContain(EARLY.slice(-6));
     const held = app.get(ParcelService).get(first);
     const before = held.status;

@@ -1,6 +1,7 @@
 // PUDO Light domain (Compendium Ch 12–19). The emerging-market Tier 1/2 on-ramp. Reuses the GLOS
 // backbone (DID, vault, wallet, ledger, events) but models its own light parcel/agent/corridor flow.
 
+import type { PublicWay } from './parcel-way';
 import type { HubDown, ToteRedirect } from './hub-down.types';
 import type { ScaleStanding, SiteEquipment, SiteLimits, SiteTools } from './site-tools';
 import { CargoClass, CargoNature, Equipment } from './cargo.types';
@@ -1800,6 +1801,8 @@ export interface AbroadParcelView {
 }
 
 export interface ConsumerParcelView {
+  /** 2026-12-13 — its way, stop by stop (parcel-way.ts): the plan kept when it was taken in, or before that the route as planned now. */
+  way?: PublicWay;
   /** 2026-11-21 — to its sender: paid online when booked (5a), and its label, to print at home or show at the shop. */
   paidOnline?: { at: string; amount: number; currency: string; test: boolean };
   label?: string;

@@ -29,6 +29,7 @@ import { DriverService, idUnseen } from './driver.service';
 import { SecurityDeclarationService } from './security-declaration.service';
 import { RiskRegisterService } from './risk-register.service';
 import { Agent, Birthplace, HandoverManifest, ConsumerParcelView, RunningLate, CustodyKind, CustodyLeg, DisputeDecision, DisputeOrigin, DisputeOutcomeView, Parcel, ParcelDirection, ParcelWeightFound, ParcelScan, ParcelSize, ParcelStatus, PaymentMode, PaidOnline, PhygitalLabel, ShippingPolicy, LOSABLE_STATUSES, isCollectable, JourneyPlan, CustomsDeclaration, ParcelBorder, inCustoms, abroadAsideAt } from './pudo.types';
+import type { PublicWay } from './parcel-way';
 import { foundNoteOf, scanNoteOf, scanShown, type ScanShown } from './load-shown';
 import { currencyForJurisdiction } from '../../foundation/money/currency';
 import { BORDER_HOLD_DAYS } from './pudo.config';
@@ -1566,6 +1567,8 @@ export class ParcelService implements OnApplicationBootstrap {
       // 2026-11-15 — who has it now, named as we contract with them (plan R1): to its sender and its receiver alike.
       ...this.nowWithOf(p),
       ...(runningLate(p) ? { runningLate: runningLate(p) } : {}),
+      // 2026-12-13 — its way, stop by stop: the shops and hubs, passed, here, next (parcel-way.ts). To its sender and its receiver alike.
+      ...(this.wayFor(p) ? { way: this.wayFor(p) } : {}),
       // 2026-11-19 — a parcel abroad: where it stands at customs, and what is paid and to whom (step 3).
       ...(p.border ? { abroad: abroadViewOf(p) } : {}),
       // The receiver's OWN photos + free-text reason are theirs alone — the sender's sent-twin sees the
@@ -5243,6 +5246,18 @@ export class ParcelService implements OnApplicationBootstrap {
     if (!leg || leg.holderKind === 'receiver') return {};
     const nowWith = this.holderNames?.(leg, p);
     return nowWith ? { nowWith } : {};
+  }
+
+  /** 2026-12-13 — its way, stop by stop, to the people it is for (JourneyPlanService registers it: it plans, and is above this). */
+  private wayView?: (parcel: Parcel) => PublicWay | undefined;
+
+  registerWayView(fn: (parcel: Parcel) => PublicWay | undefined): void {
+    this.wayView = fn;
+  }
+
+  /** Its way, as its sender and its receiver read it — on the public tracking page and in their own app alike. */
+  wayFor(parcel: Parcel): PublicWay | undefined {
+    return this.wayView?.(parcel);
   }
 
   /** 2026-11-06 — a buyer's parcel says the choice of shop open for it (ShopChoiceService registers it: it is above this). */

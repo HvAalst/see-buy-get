@@ -6,11 +6,13 @@ import type { IconName } from '../../shared/ui/Icon';
  * key shows, in order — the same the front page listed before — each with an icon of its own, so where the parcel is never
  * rests on a colour. Pure, so the list drawn in the finished page and the animation fetched near it are the same stops.
  */
-export const JOURNEY_STOPS = ['booked', 'atShop', 'onBus', 'atHub', 'onShelf', 'collected'] as const;
+// 2026-12-13 — the drive from the hub to the receiver's shop is a stop of its own, as it is a leg of its own on every route (the
+// owner: "We miss the last road leg"); and a longer journey passes more than one hub (said at the hub).
+export const JOURNEY_STOPS = ['booked', 'atShop', 'onBus', 'atHub', 'toShop', 'onShelf', 'collected'] as const;
 export type JourneyStop = (typeof JOURNEY_STOPS)[number];
 
-/** Each stop's own picture: the phone it is booked on, the shop, the bus, the hub's sorting grid, the shelf's box, the person collecting. */
-export const STOP_ICON: Record<JourneyStop, IconName> = { booked: 'phone', atShop: 'home', onBus: 'truck', atHub: 'grid', onShelf: 'box', collected: 'person' };
+/** Each stop's own picture: the phone it is booked on, the shop, the bus, the hub's sorting grid, the road on to the shop, the shelf's box, the person collecting. */
+export const STOP_ICON: Record<JourneyStop, IconName> = { booked: 'phone', atShop: 'home', onBus: 'truck', atHub: 'grid', toShop: 'route', onShelf: 'box', collected: 'person' };
 
 /** The stop a key moves to from `at`: the next with Down or Right, the one before with Up or Left, the ends with Home and End. Null for any other key. */
 export function stopByKey(at: number, key: string, count: number = JOURNEY_STOPS.length): number | null {

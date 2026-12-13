@@ -6328,8 +6328,11 @@ export class SbgController {
     // 2026-11-05 — the store it came from, with a way to its public record: the merchant-reputation design always said the
     // record is reached from a tracking key too, and not only from a widget a store may choose not to install.
     const store = this.merchants.storeOf(parcel);
+    // 2026-12-13 — its way, stop by stop, as its sender and its receiver read it (parcel-way.ts): which shops and hubs, passed,
+    // here, next. The same the signed-in parcel says.
+    const way = this.parcels.wayFor(parcel);
     // Left out of the answer when there is none (undefined is not sent), as plannedRoute is.
-    return { ...t, did: parcel.did, plannedRoute, store };
+    return { ...t, did: parcel.did, plannedRoute, store, ...(way ? { way } : {}) };
   }
 
   /**

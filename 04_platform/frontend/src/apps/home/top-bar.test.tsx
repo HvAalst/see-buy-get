@@ -20,7 +20,7 @@ import { keptOffer, mayOfferInstall, spendOffer } from '../../shared/installOffe
  *    real address; a tap inside the sheet keeps it, a tap beside it closes it with nothing opened.
  *  - The language's short code opens the five languages, each in its own name, each the address of this page in it; on a
  *    screen of the front door's app, the screen stays and its words change.
- *  - One parcel's journey: six stops, played once, then the visitor's to tap, drag or step with the keys — and still where
+ *  - One parcel's journey: seven stops, played once, then the visitor's to tap, drag or step with the keys — and still where
  *    the phone asks for less motion.
  */
 let host: HTMLElement;
@@ -409,10 +409,10 @@ describe('one parcel’s journey', () => {
   const still = (reduce: boolean) => vi.stubGlobal('matchMedia', (q: string) => ({ matches: reduce && /reduce/.test(q), media: q, addEventListener() {}, removeEventListener() {} }));
   const current = () => host.querySelector('.jr__stop[aria-current="step"] .jr__name')?.textContent;
 
-  it('is the parcel’s own six stops, each with a word and an icon of its own', () => {
-    expect(JOURNEY_STOPS).toEqual(['booked', 'atShop', 'onBus', 'atHub', 'onShelf', 'collected']);
-    expect(new Set(Object.values(STOP_ICON)).size).toBe(6);
-    expect([stopByKey(0, 'ArrowDown'), stopByKey(5, 'ArrowRight'), stopByKey(3, 'ArrowUp'), stopByKey(0, 'ArrowLeft'), stopByKey(2, 'Home'), stopByKey(2, 'End'), stopByKey(2, 'a')]).toEqual([1, 5, 2, 0, 0, 5, null]);
+  it('is the parcel’s own seven stops, each with a word and an icon of its own — the road from the hub to the shop one of them', () => {
+    expect(JOURNEY_STOPS).toEqual(['booked', 'atShop', 'onBus', 'atHub', 'toShop', 'onShelf', 'collected']);
+    expect(new Set(Object.values(STOP_ICON)).size).toBe(7);
+    expect([stopByKey(0, 'ArrowDown'), stopByKey(6, 'ArrowRight'), stopByKey(3, 'ArrowUp'), stopByKey(0, 'ArrowLeft'), stopByKey(2, 'Home'), stopByKey(2, 'End'), stopByKey(2, 'a')]).toEqual([1, 6, 2, 0, 0, 6, null]);
     expect([stopNearest(0, [10, 60, 110]), stopNearest(80, [10, 60, 110]), stopNearest(500, [10, 60, 110])]).toEqual([0, 1, 2]);
   });
 
@@ -423,7 +423,7 @@ describe('one parcel’s journey', () => {
     await draw(<ParcelJourney />);
     expect(seen).not.toHaveBeenCalled();
     expect(host.querySelector('.jr--still')).not.toBeNull();
-    expect([...host.querySelectorAll('.jr__stop .jr__name')].map((n) => n.textContent)).toEqual(['Booked', 'At the shop', 'On the bus', 'At the hub', 'On the shelf', 'Collected']);
+    expect([...host.querySelectorAll('.jr__stop .jr__name')].map((n) => n.textContent)).toEqual(['Booked', 'At the shop', 'On the bus', 'At the hub', 'On the way to the shop', 'On the shelf', 'Collected']);
     expect(current()).toBe('Booked');
     await tap(withText(host, '.jr__stop', 'At the hub'));
     expect(current()).toBe('At the hub');
@@ -434,7 +434,9 @@ describe('one parcel’s journey', () => {
     expect(detail.querySelector('.jr__who')!.textContent).toBe(t('front.journey.who.atHub'));
     // Never colour alone: the stops passed carry a tick, and the route behind is marked done.
     expect(host.querySelectorAll('.jr__item--done').length).toBe(3);
-    expect(host.querySelectorAll('.jr__item--ahead').length).toBe(2);
+    expect(host.querySelectorAll('.jr__item--ahead').length).toBe(3);
+    // A longer journey passes more than one hub: said at the hub.
+    expect(t('front.journey.who.atHub')).toMatch(/more than one hub/);
     // Told to a screen reader once the visitor moved it.
     expect(host.querySelector('[aria-live="polite"]')!.textContent).toBe(`${t('front.ladder.atHub')}. ${t('front.ladder.atHubBody')} ${t('front.journey.who.atHub')}`);
     expect(host.querySelector('.jr__again')).toBeNull();
@@ -494,7 +496,7 @@ describe('one parcel’s journey', () => {
         const at = by(kind);
         await at('pointerdown', rows[1].querySelector('.jr__name')!, 74);
         await at('pointermove', route, 224);
-        expect(current()).toBe('On the shelf');
+        expect(current()).toBe('On the way to the shop');
         await at('pointerup', route, 224);
         await at('pointerdown', rows[4].querySelector('.jr__dot')!, 224);
         await at('pointermove', route, 24);
@@ -542,7 +544,7 @@ describe('one parcel’s journey', () => {
     await act(async () => shown([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver));
     await act(async () => void vi.advanceTimersByTime(STOP_MS));
     expect(current()).toBe('At the shop');
-    await act(async () => void vi.advanceTimersByTime(STOP_MS * 4));
+    await act(async () => void vi.advanceTimersByTime(STOP_MS * 5));
     expect(current()).toBe('Collected');
     // While it plays itself it does not talk; it said nothing.
     expect(host.querySelector('[aria-live="polite"]')!.textContent).toBe('');

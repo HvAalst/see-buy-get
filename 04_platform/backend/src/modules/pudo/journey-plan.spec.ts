@@ -132,6 +132,7 @@ describe('the plan is kept as the parcel is taken in — once', () => {
         kept.push(id);
         return true;
       },
+      registerWayView: () => undefined,
     };
     let calls = 0;
     const routing = {

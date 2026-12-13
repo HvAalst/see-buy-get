@@ -109,13 +109,13 @@ describe('the front page', () => {
     expect(sign.match(/class="fr__join"/g)).toHaveLength(ROLES.length);
   });
 
-  it('carries the journey’s six stops as words in the finished page, before the animation is fetched', () => {
+  it('carries the journey’s seven stops as words in the finished page, before the animation is fetched', () => {
     const html = page();
     expect(at0(html, 'class="fr__tiles"')).toBeLessThan(at0(html, 'id="fr-journey"'));
     expect(at0(html, 'id="fr-journey"')).toBeLessThan(at0(html, 'id="earn"'));
     const list = (html.match(/<ol class="fr__stops">([\s\S]*?)<\/ol>/) ?? ['', ''])[1];
     const stops = [...list.matchAll(/<b>([^<]+)<\/b>/g)].map((m) => m[1]);
-    expect(stops).toEqual(['Booked', 'At the shop', 'On the bus', 'At the hub', 'On the shelf', 'Collected']);
+    expect(stops).toEqual(['Booked', 'At the shop', 'On the bus', 'At the hub', 'On the way to the shop', 'On the shelf', 'Collected']);
     expect(html).toContain(t('front.journey.sub'));
     // How to move it is said by the journey itself, once it can be moved: the plain list cannot be.
     expect(html).not.toContain(t('front.journey.tap'));

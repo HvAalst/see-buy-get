@@ -236,7 +236,7 @@ export const words: Record<string, string> = {
   "help.follow-shop-order.summary": "We sturen je geen sms over een pakket. Meld je aan met het telefoonnummer dat je aan de webwinkel hebt gegeven, en het pakket staat in je account.",
   "help.follow-shop-order.step1": "Tik op de pagina van de webwinkel, zodra je de bezorgprijs hebt, op “Meld je aan om het te volgen”. Het opent de Send-app in een nieuw tabblad; je afrekenen blijft waar het is.",
   "help.follow-shop-order.step2": "Typ je telefoonnummer — hetzelfde dat je aan de webwinkel geeft — dan de code die we je sturen, en kies een PIN van 5 cijfers. De eerste keer voeg je ook een herstel-e-mailadres toe.",
-  "help.follow-shop-order.step3": "Open Mijn pakketten. Als de webwinkel je pakket heeft verstuurd, staat het daar: waar het nu is, wanneer het klaar is, en de code om bij de balie te laten zien.",
+  "help.follow-shop-order.step3": "Open Mijn pakketten. Als de webwinkel je pakket heeft verstuurd, staat het daar: waar het nu is, langs welke winkels en hubs het gaat, wanneer het klaar is, en de code om bij de balie te laten zien.",
   "help.follow-shop-order.note1": "Het maakt niet uit wat eerst komt. Meld je aan voordat de webwinkel het verstuurt en het verschijnt als ze dat doen; meld je daarna aan en het wacht er al.",
   "help.follow-shop-order.note2": "Niets te zien? Controleer welk nummer de webwinkel van je heeft. Een pakket dat naar een ander nummer is gestuurd, staat in het account op dat nummer, niet in het jouwe.",
   "help.follow-shop-order.note3": "Voor een webwinkel: de uitnodiging is onderdeel van de verzendwidget en verschijnt vanzelf onder de prijs. Het werkt omdat je zending het mobiele nummer van de koper meedraagt.",

@@ -4,6 +4,7 @@ import { frontDoorUrl } from '../../../shared/frontDoor';
 import { freightTrackSummary, ladderFor, ladderIndex, lateLine, mapsHref, showCollectCard, statusPresentation, stepTime, trackSummary } from '../logic';
 import { isFreightTrack } from '../types';
 import { FreightTrack } from './FreightTrack';
+import { WayCard } from './WayCard';
 import type { SendActions, SendState } from '../useSendApp';
 
 export interface TrackScreenProps {
@@ -155,6 +156,9 @@ export function TrackScreen({ state, actions }: TrackScreenProps) {
               })}
             </ol>
           </Card>
+
+          {/* 2026-12-13 — the shops and hubs it goes through, stop by stop (WayCard). */}
+          {res.way ? <WayCard way={res.way} /> : null}
 
           {/* 2026-11-05 — the store it came from, a tap from its public record: how it ships, as we measured it. The record
               was always to be reached from a tracking key too, not only from a widget the store may choose not to show. */}

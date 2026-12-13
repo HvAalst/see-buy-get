@@ -5,6 +5,7 @@ import { ParcelService, planVsActual } from './parcel.service';
 import { reachesIntoArchive } from '../../foundation/store/persistent-map';
 import type { JourneyPlan, Parcel } from './pudo.types';
 import { RoutingService, type RouteEnd } from './routing.service';
+import { publicWayOf, type PublicWay } from './parcel-way';
 
 /** One lane, as the plan said and as it went: how many arrived, how many by the time promised, how late the late ones were. */
 export interface PlanLane {
@@ -94,6 +95,8 @@ export class JourneyPlanService implements OnModuleInit {
     this.events.subscribe<{ parcelId: string }>(GlosEvent.Pudo.ParcelTakenInAtHub, (e) => {
       this.freeze(e.payload.parcelId);
     });
+    // 2026-12-13 — its way, stop by stop, to the people it is for (parcel-way.ts): the signed-in parcel reads it from here.
+    this.parcels.registerWayView((p) => this.wayOf(p));
   }
 
   /**
@@ -114,11 +117,8 @@ export class JourneyPlanService implements OnModuleInit {
       const fromHub = parcel.handInMdpId ? this.routing.hubEnd(parcel.handInMdpId) : undefined;
       const from = fromHub ?? dock;
       const takenIn = from ? NaN : parcel.acceptedAt ? Date.parse(parcel.acceptedAt) : NaN;
-      // 2026-11-18 — a parcel abroad goes by the route it was booked on: its departure hub, then its arrival airport's warehouse (step 2b).
-      const via = parcel.border ? { departureMdpId: parcel.border.departure.mdpId, arrivalMdpId: parcel.border.arrival.mdpId } : undefined;
-      // 2026-11-23 — a parcel on a road route goes by its central hub (step 3c).
-      const central = parcel.roadRoute?.hubMdpId;
-      const j = this.routing.planJourney({ ...(from ? { from } : { originAgentDid: parcel.committedNodeDid ?? parcel.originAgentDid }), destAgentDid: parcel.destAgentDid, ...(takenIn < now ? { startAt: takenIn } : {}), ...(via ? { via } : {}), ...(central && !via ? { central } : {}) });
+      // Abroad by the route it was booked on, on a road route by its central hub (routeOf).
+      const j = this.routing.planJourney({ ...this.routeOf(parcel, from), ...(takenIn < now ? { startAt: takenIn } : {}) });
       const plan: JourneyPlan = {
         hops: j.hops.map((h) => ({ type: h.type, id: h.id, label: h.label, zone: h.zone })),
         mdpRouted: j.mdpRouted,
@@ -141,6 +141,37 @@ export class JourneyPlanService implements OnModuleInit {
     } catch (err) {
       // A route that cannot be planned is not a reason to refuse a parcel already in a shopkeeper's hands.
       this.logger.warn(`no plan kept for ${parcelId}: ${(err as Error).message}`);
+      return undefined;
+    }
+  }
+
+  /**
+   * Where a journey of this parcel starts and how it goes: from a hub it was handed in at (or the dock it is bagged on), else
+   * from its shop; by the route across a border it was booked on (step 2b), or by a road route's central hub (step 3c). The
+   * plan kept at the take-in and the way shown before it are planned alike.
+   */
+  private routeOf(parcel: Parcel, from?: RouteEnd): Parameters<RoutingService['planJourney']>[0] {
+    // 2026-11-18 — a parcel abroad goes by the route it was booked on: its departure hub, then its arrival airport's warehouse (step 2b).
+    const via = parcel.border ? { departureMdpId: parcel.border.departure.mdpId, arrivalMdpId: parcel.border.arrival.mdpId } : undefined;
+    // 2026-11-23 — a parcel on a road route goes by its central hub (step 3c).
+    const central = parcel.roadRoute?.hubMdpId;
+    return { ...(from ? { from } : { originAgentDid: parcel.committedNodeDid ?? parcel.originAgentDid }), destAgentDid: parcel.destAgentDid!, ...(via ? { via } : {}), ...(central && !via ? { central } : {}) };
+  }
+
+  /**
+   * 2026-12-13 — ITS WAY, STOP BY STOP, as its sender and its receiver read it (parcel-way.ts): the plan kept when it was taken
+   * in; before that, the route as it would be planned now, said as such. Nothing where no route can be planned, or nothing tells
+   * where it starts (a store's order not yet bagged at its dock).
+   */
+  wayOf(parcel: Parcel): PublicWay | undefined {
+    if (parcel.plan) return publicWayOf({ hops: parcel.plan.hops, status: parcel.status, kept: true, at: parcel.plan.at, heading: parcel.plan.heading?.label });
+    const fromHub = parcel.handInMdpId ? this.routing.hubEnd(parcel.handInMdpId) : undefined;
+    if (!parcel.destAgentDid || (!fromHub && !(parcel.committedNodeDid ?? parcel.originAgentDid))) return undefined;
+    try {
+      const j = this.routing.planJourney(this.routeOf(parcel, fromHub));
+      return publicWayOf({ hops: j.hops, status: parcel.status, kept: false });
+    } catch {
+      // Not yet plannable (no hub or corridor reaches there now): the status says where it is.
       return undefined;
     }
   }

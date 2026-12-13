@@ -236,7 +236,7 @@ export const words: Record<string, string> = {
   "help.follow-shop-order.summary": "Hatukutumii ujumbe mfupi kuhusu kifurushi. Jisajili kwa nambari ya simu uliyoitoa kwa duka la mtandaoni, na kifurushi huonekana kwenye akaunti yako.",
   "help.follow-shop-order.step1": "Kwenye ukurasa wa duka la mtandaoni, ukishapata bei ya ufikishaji, gusa “Jisajili ili ukifuatilie”. Hufungua programu ya Send kwenye kichupo kipya; ukurasa wako wa malipo hubaki ulipo.",
   "help.follow-shop-order.step2": "Andika nambari yako ya simu — ileile unayoitoa kwa duka la mtandaoni — kisha msimbo tunaokutumia, na uchague PIN ya tarakimu 5. Mara ya kwanza, unaongeza pia barua pepe ya kurejesha akaunti.",
-  "help.follow-shop-order.step3": "Fungua Vifurushi vyangu. Duka la mtandaoni likishatuma kifurushi chako kiko hapo: kilipo sasa, kitakapokuwa tayari, na nambari ya siri ya kuonyesha kwenye kaunta.",
+  "help.follow-shop-order.step3": "Fungua Vifurushi vyangu. Duka la mtandaoni likishatuma kifurushi chako kiko hapo: kilipo sasa, maduka na vituo vya kupanga kinavyopitia, kitakapokuwa tayari, na nambari ya siri ya kuonyesha kwenye kaunta.",
   "help.follow-shop-order.note1": "Haijalishi kipi kinatangulia. Jisajili kabla duka la mtandaoni halijakituma na kitaonekana watakapokituma; jisajili baadaye na kitakuwa tayari kinasubiri.",
   "help.follow-shop-order.note2": "Hakuna kitu hapo? Kagua duka la mtandaoni lina nambari ipi yako. Kifurushi kilichotumwa kwa nambari nyingine kiko kwenye akaunti ya nambari hiyo, si kwenye yako.",
   "help.follow-shop-order.note3": "Kwa duka la mtandaoni: mwaliko ni sehemu ya wijeti ya usafirishaji na huonekana chini ya bei yenyewe. Hufanya kazi kwa sababu kifurushi chako kinabeba nambari ya simu ya mkononi ya mnunuzi.",

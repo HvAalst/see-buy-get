@@ -24,6 +24,7 @@ import { disputeOutcomeWords, isOffLadder, ladderFor, ladderIndex, lateLine, par
 import { MERCHANT_TAGS, POSITIVE_TAGS, type MerchantTag } from '../../../lib/sbg/personas/consumer';
 import type { ConsumerParcelView, FreightShipmentView, ParcelStatus } from '../types';
 import type { SendActions, SendState } from '../useSendApp';
+import { WayCard } from './WayCard';
 
 /** The day and the hour a hidden code shows again, as somebody would say it: "Fri, 14:05". */
 const codeShowsAt = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' });
@@ -630,6 +631,9 @@ function ParcelDetail({ parcel, state, actions, client }: { parcel: ConsumerParc
           </ol>
         </Card>
       )}
+
+      {/* 2026-12-13 — the shops and hubs it goes through, stop by stop, as on its tracking page (WayCard). */}
+      {!off && parcel.way ? <WayCard way={parcel.way} /> : null}
 
       {parcel.trackingKey ? <p class="hint">{t('send.parcels.shareCode', { key: parcel.trackingKey })}</p> : null}
 
