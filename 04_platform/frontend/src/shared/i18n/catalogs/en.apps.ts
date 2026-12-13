@@ -15,6 +15,7 @@ import { enUpkeep } from './en.upkeep';
 import { enMdp } from './en.mdp';
 import { enVendor } from './en.vendor';
 import { enHome } from './en.home';
+import { enProfile } from './en.profile';
 import { enBusiness } from './en.business';
 import { enPartner } from './en.partner';
 import { enSend } from './en.send';
@@ -40,6 +41,7 @@ export const enApps = {
   ...enMdp,
   ...enVendor,
   ...enHome,
+  ...enProfile,
   ...enBusiness,
   ...enPartner,
   ...enSend,

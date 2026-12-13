@@ -102,6 +102,11 @@
 > server's. `placeSaid` says a code pair border ("KE–UG") by country names. A company with no Imports section reads its own
 > record under its Clearing desk (`ClearanceRecordPanel`, `DeskScreen recordOf`). The driver's loads read was already kept
 > by the read cache (shared/readcache.ts); a test guards it.
+> 2026-12-13: the side a load or an export leaves is cleared, once its appointment ended, by the declaration its agent made
+> while appointed, picked up or not: kept on the ended appointment as `declaredAt` the moment it ends (an export: its
+> export entry given; a road side: its own declared step, or at Moyale the manifest number written after it was appointed),
+> so a later agent's number never stands for it. The public profile's English (`en.profile.ts`) comes with ProfileScreen,
+> not in the front page's first download; its translations stay in words/<locale>/home.ts.
 > Reasoned with the user 2026-09-16; the reasoning is agreed.
 > Scope: every path that touches a freight claim, a border, a clearing agent, or a price at the counter.
 > The defect of §3 (claim standing without the agreed term) was closed by CL1 on 2026-09-16.

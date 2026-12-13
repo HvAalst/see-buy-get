@@ -356,4 +356,29 @@ describe('a clearing agent on a road load across a border', () => {
     expect(svc.appointmentsOf('agent-et')).toEqual([]);
     expect(svc.agentIds()).toEqual(['agent-et']);
   });
+
+  it('2026-12-13 — an ended export side counts as cleared once its agent had declared it, picked up or not, and never on another agent’s number', () => {
+    const { svc, loads, refs } = setup();
+    const f = load();
+    const ug = load({ freightId: 'frt-2', code: 'FRT-2', pickupCountry: 'KE', destCountry: 'UG' });
+    loads.set('frt-1', f);
+    loads.set('frt-2', ug);
+    // Any other border: its own declared step, dated before it was appointed here or not — and the load still at its pickup.
+    svc.appoint(ug, 'shipper-1', { side: 'export', agentEntityId: 'agent-ke' }, 'W', undefined, NOW);
+    svc.recordStep(ug, 'agent-ke', 'export', { key: 'declared', reference: 'KE-E-9', at: '2026-12-11T15:00:00.000Z' }, 'Otieno', NOW);
+    expect(ug.pickedUpAt).toBeUndefined();
+    expect(svc.end(ug, { side: 'export' }, 'W', NOW + 1).declaredAt).toBe('2026-12-11T15:00:00.000Z');
+    // At Moyale: a number on the manifest from before this appointment is not its declaration; one written after it is.
+    refs.set('frt-1', { exportEntry: { number: 'E-OLD', by: 'O', at: '2026-12-12T08:00:00.000Z' } });
+    svc.appoint(f, 'shipper-1', { side: 'export', agentEntityId: 'agent-ke' }, 'W', undefined, NOW);
+    expect(svc.end(f, { side: 'export' }, 'W', NOW + 2).declaredAt).toBeUndefined();
+    svc.appoint(f, 'shipper-1', { side: 'export', agentEntityId: 'agent-ke' }, 'W', undefined, NOW + 3);
+    refs.set('frt-1', { exportEntry: { number: 'E-NEW', by: 'O', at: '2026-12-12T09:30:00.000Z' } });
+    svc.end(f, { side: 'export' }, 'W', NOW + 4);
+    expect(svc.endedAppointmentsOf('agent-ke').map((a) => [a.border, a.cleared])).toEqual([
+      ['KE–UG', true],
+      ['Moyale', false],
+      ['Moyale', true],
+    ]);
+  });
 });

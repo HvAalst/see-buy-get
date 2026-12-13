@@ -215,6 +215,8 @@ export class ExportFormerAgent extends ExportAgent {
   @ApiPropertyOptional() reason?: string;
   /** The fee it quoted while appointed, if it did: the quotation stays between the two of them. */
   @ApiPropertyOptional() feeQuoteId?: string;
+  /** 2026-12-13 — when it had given the export entry, kept as the appointment ended: its declaration counts on its record. */
+  @ApiPropertyOptional() declaredAt?: string;
 }
 
 /** The appointed agent's fee: which quotation it is, whose, and when it was first quoted. One per appointment. */

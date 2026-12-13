@@ -86,6 +86,19 @@ describe('the front door’s own words', () => {
     expect(first.filter((f) => wordsIn(f, 'help') > 0 && !fetchFirst.includes(f))).toEqual([]);
   });
 
+  it('a profile’s words come with the profile screen, never in the first download (2026-12-13)', () => {
+    // The first download stood at 162.3 KiB of its 164: words only a profile shows are carried by its screen alone.
+    const first = reached('apps/home/main.tsx', false);
+    expect(first).not.toContain('apps/home/screens/ProfileScreen.tsx');
+    const asks = (f: string) => /from\s*['"][^'"]*\/en\.profile['"]/.test(readFileSync(join(SRC, f), 'utf8'));
+    expect(first.filter(asks)).toEqual([]);
+    expect(first.filter((f) => wordsIn(f, 'home\\.profile') > 0)).toEqual([]);
+    expect(Object.keys(enHome).filter((k) => k.startsWith('home.profile.'))).toEqual([]);
+    // The screen adds them as its file loads, before it draws a word.
+    expect(asks('apps/home/screens/ProfileScreen.tsx')).toBe(true);
+    expect(readFileSync(join(SRC, 'apps/home/screens/ProfileScreen.tsx'), 'utf8')).toMatch(/\naddEnglish\(enProfile\);/);
+  });
+
   it('never fetches the help about working in an app: the public site holds getting in and getting started only', () => {
     // The user, 2026-10-23: "Just the info to get started should be enough, and the operational issues could live in the
     // apps". Each other app asks for en.help-app.ts in its english.ts; nothing the front door reaches may.

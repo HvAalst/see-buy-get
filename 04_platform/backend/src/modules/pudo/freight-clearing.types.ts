@@ -44,6 +44,8 @@ export class FreightFormerAgent extends FreightAgent {
   /** Its fee's quotation, kept on its record. */
   @ApiPropertyOptional() feeQuoteId?: string;
   @ApiPropertyOptional() feeQuotedAt?: string;
+  /** 2026-12-13 — when its side was declared while it was appointed (its step, or at Moyale its number on the manifest). */
+  @ApiPropertyOptional() declaredAt?: string;
 }
 
 /** The goods released by the customs of the country they enter, as the import-side agent records it. */

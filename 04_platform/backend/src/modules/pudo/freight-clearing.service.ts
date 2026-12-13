@@ -223,7 +223,8 @@ export class FreightClearingService {
       if (!f || !crossing) continue;
       const border = this.manifests?.pairOf(f) ? 'Moyale' : `${crossing.from}–${crossing.to}`;
       for (const a of mine) {
-        const cleared = a.side === 'import' ? r.release?.entityId === entityId : Boolean(standing(a.steps, 'declared') && f.pickedUpAt);
+        // The side it enters is cleared by the release; the side it leaves by its declaration — its own act, done whether or not the load then left.
+        const cleared = a.side === 'import' ? r.release?.entityId === entityId : Boolean(a.declaredAt || standing(a.steps, 'declared'));
         out.push({ side: a.side, appointedAt: a.appointedAt, border, cleared });
       }
     }
@@ -343,6 +344,9 @@ export class FreightClearingService {
     // Its steps and its fee go with it onto its record: the next agent starts its own (the declaration it lodged stays customs').
     const steps = r.steps?.[input.side];
     const fee = r.fees?.[input.side];
+    // 2026-12-13 — its declaration, if it made one while appointed: at Moyale the manifest's number, which a later agent may write over.
+    const declared = this.declaredOf(f, input.side);
+    const declaredAt = declared && (declared.from === 'step' || declared.at >= sitting.appointedAt) ? declared.at : undefined;
     const former: FreightFormerAgent = {
       ...sitting,
       endedAt: new Date(now).toISOString(),
@@ -350,6 +354,7 @@ export class FreightClearingService {
       ...(why ? { reason: why.slice(0, 200) } : {}),
       ...(steps?.length ? { steps } : {}),
       ...(fee ? { feeQuoteId: fee.quoteId, feeQuotedAt: fee.quotedAt } : {}),
+      ...(declaredAt ? { declaredAt } : {}),
     };
     const agents = { ...r.agents };
     delete agents[input.side];

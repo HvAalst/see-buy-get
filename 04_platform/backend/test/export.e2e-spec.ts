@@ -390,7 +390,9 @@ describe('an export to the port, over the wire', () => {
     // Ended: at once, kept on the record, the agent told — and it reads nothing more.
     const ended = (await http().post(`${path}/agent/end`).set(bearer(x.token)).send({ reason: 'Cleared by our own office' }).expect(201)).body;
     expect(ended.agent).toBeUndefined();
-    expect(ended.consignment.formerAgents).toEqual([expect.objectContaining({ entityId: agent.entityId, reason: 'Cleared by our own office' })]);
+    expect(ended.consignment.formerAgents).toEqual([expect.objectContaining({ entityId: agent.entityId, reason: 'Cleared by our own office', declaredAt: expect.any(String) })]);
+    // 2026-12-13 — it had given the export entry: on its record the export counts as cleared, not as ended.
+    expect((await http().get(`/v1/sbg/entities/${agent.entityId}/clearance-record`).set(bearer(agent.token)).expect(200)).body.record).toMatchObject({ appointed: 1, cleared: 1, ended: 0, inFlight: 0 });
     expect(bell(agent.entityId)).toContain(`${made.code}: your appointment ended`);
     expect((await http().get(path).set(bearer(agent.token))).status).toBe(404);
     expect((await http().get(`${path}/papers/commercial_invoice/file`).set(bearer(agent.token))).status).toBe(404);
@@ -469,6 +471,9 @@ describe('an export to the port, over the wire', () => {
     expect(ended.consignment.fee).toBeUndefined();
     expect(ended.feeState).toBe('none');
     expect(ended.consignment.formerAgents[0]).toMatchObject({ entityId: agent.entityId, feeQuoteId: quoteId });
+    // 2026-12-13 — no export entry given: on its record an appointment the exporter ended, never in flight.
+    expect(ended.consignment.formerAgents[0].declaredAt).toBeUndefined();
+    expect((await http().get(`/v1/sbg/entities/${agent.entityId}/clearance-record`).set(bearer(agent.token)).expect(200)).body.record).toMatchObject({ appointed: 1, cleared: 0, ended: 1, inFlight: 0 });
     const next = await anExporter(['clearing_agent'], 'Kilindini Clearing');
     licensed(app, next.entityId);
     keepsConduct(app, next.entityId);

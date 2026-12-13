@@ -45,10 +45,10 @@ export class AgentFilesService {
     return (this.exports?.clearedBy(entityId) ?? []).filter((x) => x.consignment.agent?.appointedAt).map((x) => exportFileOf(x.consignment));
   }
 
-  /** 2026-12-12 — the exports whose appointment the exporter ended: on this agent's record still, as ended. */
+  /** 2026-12-12 — the exports whose appointment the exporter ended: on this agent's record still, as ended, or cleared where it had given the export entry. */
   private endedExports(entityId: string): AgentFile[] {
     return (this.exports?.all() ?? []).flatMap((c) =>
-      (c.formerAgents ?? []).filter((a) => a.entityId === entityId).map((a) => endedFileOf({ kind: 'export', appointedAt: a.appointedAt, port: c.loadingPort, mode: c.mode ?? 'sea' })),
+      (c.formerAgents ?? []).filter((a) => a.entityId === entityId).map((a) => endedFileOf({ kind: 'export', appointedAt: a.appointedAt, port: c.loadingPort, mode: c.mode ?? 'sea', cleared: Boolean(a.declaredAt) })),
     );
   }
 

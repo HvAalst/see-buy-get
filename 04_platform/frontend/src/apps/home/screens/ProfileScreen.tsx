@@ -2,9 +2,13 @@ import { CallButton, Card, Note, OpenInMaps, Pill, ReadAloud, SkeletonCards } fr
 import { dayName, HUB_WEEK, openNowLine } from '../../../shared/hubReach';
 import { visitSpans } from '../../../shared/visitHours';
 import type { ProfileView } from '../api';
-import { useT, readerLocale } from '../../../shared/i18n';
+import { addEnglish, useT, readerLocale } from '../../../shared/i18n';
+import { enProfile } from '../../../shared/i18n/catalogs/en.profile';
 import type { HomeActions, HomeState } from '../useHomeApp';
 import { placeSaid } from '../../../shared/documents/documents';
+
+// 2026-12-13 — a profile's own words come with this screen, never in the front page's first download (en.profile.ts).
+addEnglish(enProfile);
 
 export interface ProfileScreenProps {
   state: HomeState;

@@ -1615,7 +1615,9 @@ export class ExportService {
     if (!c.agent) throw refused('INVALID_STATE', said('refuse.export.noClearingAgentIsAppointed', { code: c.code }));
     const why = reason?.trim();
     const feeQuoteId = c.fee && c.fee.agentEntityId === c.agent.entityId ? c.fee.quoteId : undefined;
-    const former = { ...c.agent, endedAt: new Date(now).toISOString(), endedBy: by, ...(why ? { reason: why.slice(0, 200) } : {}), ...(feeQuoteId ? { feeQuoteId } : {}) };
+    // 2026-12-13 — the export entry it gave while appointed, kept with it: a later agent's entry can never take its place.
+    const entry = c.papers.find((p) => p.key === 'export_entry' && p.reference && p.suppliedAt && !p.refusedAt && p.suppliedAt >= c.agent!.appointedAt);
+    const former = { ...c.agent, endedAt: new Date(now).toISOString(), endedBy: by, ...(why ? { reason: why.slice(0, 200) } : {}), ...(feeQuoteId ? { feeQuoteId } : {}), ...(entry?.suppliedAt ? { declaredAt: entry.suppliedAt } : {}) };
     c.formerAgents = [...(c.formerAgents ?? []), former];
     delete c.agent;
     // Its quotation stays between the two of them, kept on the former appointment; the next agent quotes its own.

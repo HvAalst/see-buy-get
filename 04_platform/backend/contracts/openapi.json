@@ -59245,6 +59245,10 @@
           "feeQuoteId": {
             "type": "string",
             "description": "The fee it quoted while appointed, if it did: the quotation stays between the two of them."
+          },
+          "declaredAt": {
+            "type": "string",
+            "description": "2026-12-13 — when it had given the export entry, kept as the appointment ended: its declaration counts on its record."
           }
         },
         "required": [
