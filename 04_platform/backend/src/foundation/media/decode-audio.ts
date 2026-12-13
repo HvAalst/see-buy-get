@@ -6,9 +6,13 @@
 
 import { refused } from '../../modules/pudo/notice-words/refuse';
 import { said } from '../../modules/pudo/notice-words/say';
+import { splitDataUrl } from './data-url';
 
-/** A data URL whose type may carry parameters — a browser recording arrives as `audio/webm;codecs=opus`. */
-const AUDIO_DATA_URL_RE = /^data:(audio\/[a-z0-9.+-]+)(?:;[a-z0-9=._+-]+)*;base64,([A-Za-z0-9+/=]+)$/i;
+/**
+ * Everything before the comma of a data URL whose type may carry parameters — a browser recording arrives as
+ * `audio/webm;codecs=opus`. The bytes after it are never matched by a pattern (data-url.ts says why).
+ */
+const AUDIO_HEAD_RE = /^data:(audio\/[a-z0-9.+-]+)(?:;[a-z0-9=._+-]+)*;base64$/i;
 
 /** What a phone's recorder actually produces: WebM/Opus (Chrome, Android), Ogg (Firefox), MP4/AAC (iOS), MP3. */
 export const AUDIO_CONTENT_TYPES = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg'] as const;
@@ -30,13 +34,13 @@ export function audioSignatureMatches(contentType: string, b: Buffer): boolean {
 
 /** Decode a `data:audio/<type>[;params];base64,<…>` URL into validated bytes, or throw. `maxBytes` is the caller's. */
 export function decodeAudio(dataUrl: string, maxBytes: number): { contentType: AudioContentType; bytes: Buffer } {
-  const m = AUDIO_DATA_URL_RE.exec((dataUrl ?? '').trim());
+  const m = splitDataUrl(dataUrl, AUDIO_HEAD_RE);
   if (!m) throw refused('INVALID_INPUT', said('refuse.decodeAudio.expectedABase64AudioRecording'));
-  const contentType = m[1].toLowerCase();
+  const contentType = m.type.toLowerCase();
   if (!AUDIO_CONTENT_TYPES.includes(contentType as AudioContentType)) {
     throw refused('UNSUPPORTED_MEDIA', said('refuse.decodeAudio.unsupportedRecordingTypeUseWebm', { contentType }), { contentType, accepts: [...AUDIO_CONTENT_TYPES] });
   }
-  const bytes = Buffer.from(m[2], 'base64');
+  const bytes = Buffer.from(m.body, 'base64');
   if (bytes.length === 0) throw refused('INVALID_INPUT', said('refuse.decodeAudio.theRecordingIsEmpty'));
   if (bytes.length > maxBytes) throw refused('MEDIA_TOO_LARGE', said('refuse.decodeAudio.thatRecordingIsTooLong'), { bytes: bytes.length, maxBytes });
   if (!audioSignatureMatches(contentType, bytes)) throw refused('UNSUPPORTED_MEDIA', said('refuse.decodeAudio.thatIsNotAReal'), { contentType, accepts: [...AUDIO_CONTENT_TYPES] });

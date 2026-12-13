@@ -7,8 +7,10 @@
 
 import { refused } from '../../modules/pudo/notice-words/refuse';
 import { said } from '../../modules/pudo/notice-words/say';
+import { splitDataUrl } from './data-url';
 
-const DATA_URL_RE = /^data:([a-z]+\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/i;
+/** Everything before the comma. The bytes after it are never matched by a pattern (data-url.ts says why). */
+const IMAGE_HEAD_RE = /^data:([a-z]+\/[a-z0-9.+-]+);base64$/i;
 
 /** Only real raster image types — no SVG (it can carry script), no arbitrary bytes. */
 export const IMAGE_CONTENT_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
@@ -36,13 +38,13 @@ export function signatureMatches(contentType: string, b: Buffer): boolean {
  * them. The caller that knows the ceiling states it.
  */
 export function decodeImage(dataUrl: string, maxBytes: number): { contentType: ImageContentType; bytes: Buffer } {
-  const m = DATA_URL_RE.exec((dataUrl ?? '').trim());
+  const m = splitDataUrl(dataUrl, IMAGE_HEAD_RE);
   if (!m) throw refused('INVALID_INPUT', said('refuse.decodeImage.expectedABase64ImageData'));
-  const contentType = m[1].toLowerCase();
+  const contentType = m.type.toLowerCase();
   if (!IMAGE_CONTENT_TYPES.includes(contentType as ImageContentType)) {
     throw refused('UNSUPPORTED_MEDIA', said('refuse.decodeImage.unsupportedImageTypeUseJpeg', { contentType }), { contentType, accepts: [...IMAGE_CONTENT_TYPES] });
   }
-  const bytes = Buffer.from(m[2], 'base64');
+  const bytes = Buffer.from(m.body, 'base64');
   if (bytes.length === 0) throw refused('INVALID_INPUT', said('refuse.decodeImage.theImageIsEmpty'));
   if (bytes.length > maxBytes) {
     // The size and the most, in params (2026-11-02): an app says both in words — "This photo is 2 MB; the most is 500 KB" —

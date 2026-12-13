@@ -29,7 +29,6 @@ const SWEEP_MS = Number(process.env.GLOS_MEDIA_SWEEP_MS ?? 60 * 60 * 1000); // h
 // An upload that never reaches a lifecycle event (abandoned capture) is reaped after this grace so
 // orphans cannot accumulate forever — long enough that a slow form is never caught mid-fill.
 const ORPHAN_GRACE_MS = Number(process.env.GLOS_MEDIA_ORPHAN_GRACE_MS ?? 48 * 60 * 60 * 1000);
-const DATA_URL_RE = /^data:([a-z]+\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/i;
 
 /**
  * MediaService (S26) — real image upload + retention. Bytes go to a BlobStore; the core keeps a MediaRef

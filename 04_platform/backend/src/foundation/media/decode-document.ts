@@ -6,8 +6,10 @@
 
 import { refused } from '../../modules/pudo/notice-words/refuse';
 import { said } from '../../modules/pudo/notice-words/say';
+import { splitDataUrl } from './data-url';
 
-const DOCUMENT_DATA_URL_RE = /^data:(application\/pdf|image\/png|image\/jpeg)(?:;[a-z0-9=._+-]+)*;base64,([A-Za-z0-9+/=]+)$/i;
+/** Everything before the comma. The megabytes after it are never matched by a pattern (data-url.ts says why). */
+const DOCUMENT_HEAD_RE = /^data:(application\/pdf|image\/png|image\/jpeg)(?:;[a-z0-9=._+-]+)*;base64$/i;
 
 /** What a registry, a regulator or an insurer actually issues, and what a phone photographs one as. */
 export const DOCUMENT_CONTENT_TYPES = ['application/pdf', 'image/png', 'image/jpeg'] as const;
@@ -24,10 +26,10 @@ export function documentSignatureMatches(contentType: string, b: Buffer): boolea
 
 /** Decode a `data:<type>;base64,<…>` URL into validated bytes, or throw. `maxBytes` is the caller's. */
 export function decodeDocument(dataUrl: string, maxBytes: number): { contentType: DocumentContentType; bytes: Buffer } {
-  const m = DOCUMENT_DATA_URL_RE.exec((dataUrl ?? '').trim());
+  const m = splitDataUrl(dataUrl, DOCUMENT_HEAD_RE);
   if (!m) throw refused('UNSUPPORTED_MEDIA', said('refuse.decodeDocument.uploadAPdfPngOr'), { accepts: [...DOCUMENT_CONTENT_TYPES] });
-  const contentType = m[1].toLowerCase() as DocumentContentType;
-  const bytes = Buffer.from(m[2], 'base64');
+  const contentType = m.type.toLowerCase() as DocumentContentType;
+  const bytes = Buffer.from(m.body, 'base64');
   if (bytes.length === 0) throw refused('INVALID_INPUT', said('refuse.decodeDocument.theDocumentIsEmpty'));
   if (bytes.length > maxBytes) throw refused('MEDIA_TOO_LARGE', said('refuse.decodeDocument.thatDocumentIsLargerThan', { mb: Math.round(maxBytes / 1024 / 1024) }), { bytes: bytes.length, maxBytes });
   if (!documentSignatureMatches(contentType, bytes)) throw refused('UNSUPPORTED_MEDIA', said('refuse.decodeDocument.thatFileIsNotReally'), { contentType, accepts: [...DOCUMENT_CONTENT_TYPES] });
