@@ -321,6 +321,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'site-tools', apps: ['agent', 'mdp'], group: 'start', steps: 6, notes: ['note', 'careful'] },
   { id: 'trading-licence-renewal', apps: ['agent'], group: 'account', steps: 4, notes: ['careful', 'note'] },
   { id: 'shop-records', apps: ['agent'], group: 'daily', steps: 5 },
+  // 2026-12-13 — posters and guides from SeeBuyGet, in the Shop app (the staff library, step 3).
+  { id: 'shop-materials', apps: ['agent'], group: 'daily', steps: 3, notes: ['note', 'note'] },
   { id: 'freight-from-the-counter', apps: ['agent'], group: 'freight', steps: 4, notes: ['careful', 'careful', 'note'] },
   { id: 'space-and-lots', apps: ['agent'], group: 'freight', steps: 6, notes: ['careful', 'note'] },
   { id: 'pay-by-phone-at-the-counter', apps: ['agent'], group: 'daily', steps: 5, notes: ['note', 'careful', 'note'] },

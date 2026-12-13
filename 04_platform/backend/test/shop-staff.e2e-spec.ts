@@ -308,6 +308,8 @@ describe('the people at a shop’s counter, over the wire', () => {
         'POST sbg/parcels/:id/refuse',
         // 2026-12-13 — the shop's hand-over sheets, with each driver's answer, and its own answer to a short one (round C, item 8)
         'GET sbg/agents/:did/handovers', 'POST sbg/agents/:did/handovers/:manifestId/answer',
+        // 2026-12-13 — the posters and hand-outs SeeBuyGet approved for shops: read and opened at the counter too
+        'GET sbg/agents/:did/materials', 'GET sbg/agents/:did/materials/:fileId/content',
         'POST sbg/parcels/handover', 'POST sbg/parcels/handover/manifest', 'POST sbg/parcels/:id/rate', 'POST sbg/drivers/:did/rate', 'POST sbg/parcels/book-freight',
         // 2026-12-04 — who a badge is: the driver's photo, name and plate, read with their pass where it is scanned
         'POST sbg/fleet/badges/read',

@@ -22,6 +22,7 @@ export const UPLOAD_LIMITS = {
   photoThumb: 64 * 1024,
   helpPicture: 150 * 1024,
   document: 8 * 1024 * 1024,
+  staffFile: 20 * 1024 * 1024,
   evidence: 6 * 1024 * 1024,
   voice: 900_000,
   workbook: 1_000_000,

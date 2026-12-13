@@ -4658,6 +4658,1036 @@
         ]
       }
     },
+    "/v1/sbg/staff-files/shared/{token}": {
+      "get": {
+        "operationId": "StaffFiles.shared",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "StaffFiles"
+        ]
+      }
+    },
+    "/v1/sbg/staff-files/shelves": {
+      "get": {
+        "operationId": "StaffFiles.shelves",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffShelvesView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StaffFiles"
+        ]
+      }
+    },
+    "/v1/sbg/staff-files": {
+      "get": {
+        "operationId": "StaffFiles.list",
+        "parameters": [
+          {
+            "name": "country",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "folder",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subfolderId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "show",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffFileList"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StaffFiles"
+        ]
+      }
+    },
+    "/v1/sbg/staff-files/{country}/changes": {
+      "get": {
+        "operationId": "StaffFiles.changes",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffFileChangeList"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StaffFiles"
+        ]
+      }
+    },
+    "/v1/sbg/staff-files/{country}/files": {
+      "post": {
+        "operationId": "StaffFiles.add",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddStaffFileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffFileRow"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StaffFiles"
+        ]
+      }
+    },
+    "/v1/sbg/staff-files/{country}/files/{fileId}": {
+      "get": {
+        "operationId": "StaffFiles.detail",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffFileDetail"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StaffFiles"
+        ]
+      },
+      "post": {
+        "operationId": "StaffFiles.edit",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditStaffFileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffFileRow"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StaffFiles"
+        ]
+      }
+    },
+    "/v1/sbg/staff-files/{country}/files/{fileId}/content": {
+      "get": {
+        "operationId": "StaffFiles.content",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "StaffFiles"
+        ]
+      }
+    },
+    "/v1/sbg/staff-files/{country}/files/{fileId}/versions": {
+      "post": {
+        "operationId": "StaffFiles.replace",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceStaffFileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffFileRow"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StaffFiles"
+        ]
+      }
+    },
+    "/v1/sbg/staff-files/{country}/files/{fileId}/remove": {
+      "post": {
+        "operationId": "StaffFiles.remove",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileStaffDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffFileRow"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StaffFiles"
+        ]
+      }
+    },
+    "/v1/sbg/staff-files/{country}/files/{fileId}/restore": {
+      "post": {
+        "operationId": "StaffFiles.restore",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileStaffDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffFileRow"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StaffFiles"
+        ]
+      }
+    },
+    "/v1/sbg/staff-files/{country}/files/{fileId}/delete-now": {
+      "post": {
+        "operationId": "StaffFiles.deleteNow",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhyStaffFileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "StaffFiles"
+        ]
+      }
+    },
+    "/v1/sbg/staff-files/{country}/files/{fileId}/outside/ask": {
+      "post": {
+        "operationId": "StaffFiles.askOutside",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskOutsideDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffFileRow"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StaffFiles"
+        ]
+      }
+    },
+    "/v1/sbg/staff-files/{country}/files/{fileId}/outside/approve": {
+      "post": {
+        "operationId": "StaffFiles.approveOutside",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileStaffDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffFileRow"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StaffFiles"
+        ]
+      }
+    },
+    "/v1/sbg/staff-files/{country}/files/{fileId}/outside/decline": {
+      "post": {
+        "operationId": "StaffFiles.declineOutside",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhyStaffFileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffFileRow"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StaffFiles"
+        ]
+      }
+    },
+    "/v1/sbg/staff-files/{country}/files/{fileId}/outside/stop": {
+      "post": {
+        "operationId": "StaffFiles.stopOutside",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhyStaffFileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffFileRow"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StaffFiles"
+        ]
+      }
+    },
+    "/v1/sbg/staff-files/{country}/files/{fileId}/links": {
+      "post": {
+        "operationId": "StaffFiles.makeLink",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileStaffDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffFileLinkMade"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StaffFiles"
+        ]
+      }
+    },
+    "/v1/sbg/staff-files/{country}/files/{fileId}/links/{linkId}/stop": {
+      "post": {
+        "operationId": "StaffFiles.stopLink",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "linkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileStaffDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffFileLinkRow"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StaffFiles"
+        ]
+      }
+    },
+    "/v1/sbg/staff-files/{country}/subfolders": {
+      "post": {
+        "operationId": "StaffFiles.makeSubfolder",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubfolderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffSubfolderView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StaffFiles"
+        ]
+      }
+    },
+    "/v1/sbg/staff-files/{country}/subfolders/{subfolderId}": {
+      "post": {
+        "operationId": "StaffFiles.renameSubfolder",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subfolderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameSubfolderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffSubfolderView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StaffFiles"
+        ]
+      },
+      "delete": {
+        "operationId": "StaffFiles.removeSubfolder",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subfolderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "by",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "StaffFiles"
+        ]
+      }
+    },
+    "/v1/sbg/agents/{did}/materials": {
+      "get": {
+        "operationId": "StaffFiles.materials",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopMaterialList"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StaffFiles"
+        ]
+      }
+    },
+    "/v1/sbg/agents/{did}/materials/{fileId}/content": {
+      "get": {
+        "operationId": "StaffFiles.material",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "StaffFiles"
+        ]
+      }
+    },
     "/v1/sbg/business/me/parcels/account": {
       "get": {
         "operationId": "BusinessParcel.account",
@@ -57148,6 +58178,898 @@
             "type": "string"
           }
         }
+      },
+      "StaffFolderCount": {
+        "type": "object",
+        "properties": {
+          "folder": {
+            "enum": [
+              "marketing",
+              "training",
+              "forms",
+              "operations",
+              "company"
+            ],
+            "type": "string"
+          },
+          "files": {
+            "type": "number"
+          },
+          "adminOnly": {
+            "type": "boolean",
+            "description": "For the administration role alone."
+          }
+        },
+        "required": [
+          "folder",
+          "files",
+          "adminOnly"
+        ]
+      },
+      "StaffSubfolderView": {
+        "type": "object",
+        "properties": {
+          "folder": {
+            "enum": [
+              "marketing",
+              "training",
+              "forms",
+              "operations",
+              "company"
+            ],
+            "type": "string"
+          },
+          "subfolderId": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "parentId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "files": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "folder",
+          "subfolderId",
+          "country",
+          "name",
+          "files"
+        ]
+      },
+      "StaffShelfView": {
+        "type": "object",
+        "properties": {
+          "folders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffFolderCount"
+            }
+          },
+          "subfolders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffSubfolderView"
+            }
+          },
+          "country": {
+            "type": "string"
+          },
+          "usedBytes": {
+            "type": "number"
+          },
+          "quotaBytes": {
+            "type": "number"
+          },
+          "mayWrite": {
+            "type": "boolean",
+            "description": "Whether the reader may add and change files on this shelf."
+          },
+          "waiting": {
+            "type": "number",
+            "description": "Files waiting for a second member of staff to approve them for outside."
+          },
+          "inBin": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "folders",
+          "subfolders",
+          "country",
+          "usedBytes",
+          "quotaBytes",
+          "mayWrite",
+          "waiting",
+          "inBin"
+        ]
+      },
+      "StaffShelvesView": {
+        "type": "object",
+        "properties": {
+          "shelves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffShelfView"
+            }
+          },
+          "fileBytes": {
+            "type": "number",
+            "description": "The most one file may be, in bytes."
+          },
+          "binDays": {
+            "type": "number"
+          },
+          "linkDays": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "shelves",
+          "fileBytes",
+          "binDays",
+          "linkDays"
+        ]
+      },
+      "StaffFileVersionView": {
+        "type": "object",
+        "properties": {
+          "n": {
+            "type": "number"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "number"
+          },
+          "originalName": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "n",
+          "contentType",
+          "bytes",
+          "at",
+          "by"
+        ]
+      },
+      "StaffFileSharedView": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "shops": {
+            "type": "boolean"
+          },
+          "askedBy": {
+            "type": "string"
+          },
+          "approvedBy": {
+            "type": "string"
+          },
+          "approvedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "shops",
+          "askedBy",
+          "approvedBy",
+          "approvedAt"
+        ]
+      },
+      "StaffFileAskView": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "shops": {
+            "type": "boolean"
+          },
+          "askedBy": {
+            "type": "string"
+          },
+          "askedAt": {
+            "type": "string"
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "Whether the reader asked it: the one who asked is not the one who approves."
+          }
+        },
+        "required": [
+          "version",
+          "shops",
+          "askedBy",
+          "askedAt",
+          "mine"
+        ]
+      },
+      "StaffFileRow": {
+        "type": "object",
+        "properties": {
+          "folder": {
+            "enum": [
+              "marketing",
+              "training",
+              "forms",
+              "operations",
+              "company"
+            ],
+            "type": "string"
+          },
+          "language": {
+            "enum": [
+              "en",
+              "sw",
+              "am",
+              "nl",
+              "bg",
+              "other",
+              "none"
+            ],
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "poster",
+              "flyer",
+              "guide",
+              "form",
+              "picture",
+              "report",
+              "other"
+            ],
+            "type": "string"
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffFileVersionView"
+            }
+          },
+          "shared": {
+            "$ref": "#/components/schemas/StaffFileSharedView"
+          },
+          "ask": {
+            "$ref": "#/components/schemas/StaffFileAskView"
+          },
+          "fileId": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "subfolderId": {
+            "type": "string"
+          },
+          "path": {
+            "description": "The folders inside the folder it is in, outermost first.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "title": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number",
+            "description": "The current version."
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "number"
+          },
+          "fileName": {
+            "type": "string",
+            "description": "The name it is downloaded under, made from its title, language and version."
+          },
+          "addedAt": {
+            "type": "string"
+          },
+          "addedBy": {
+            "type": "string"
+          },
+          "changedAt": {
+            "type": "string"
+          },
+          "removedAt": {
+            "type": "string",
+            "description": "In the bin: when it was removed, by whom, and the day it is gone for good."
+          },
+          "removedBy": {
+            "type": "string"
+          },
+          "goesAt": {
+            "type": "string"
+          },
+          "links": {
+            "type": "number",
+            "description": "Links to it that still open."
+          }
+        },
+        "required": [
+          "folder",
+          "language",
+          "kind",
+          "versions",
+          "fileId",
+          "country",
+          "path",
+          "title",
+          "version",
+          "contentType",
+          "bytes",
+          "fileName",
+          "addedAt",
+          "addedBy",
+          "changedAt",
+          "links"
+        ]
+      },
+      "StaffFileList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffFileRow"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "offset": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "offset",
+          "limit"
+        ]
+      },
+      "StaffFileChangeView": {
+        "type": "object",
+        "properties": {
+          "folder": {
+            "enum": [
+              "marketing",
+              "training",
+              "forms",
+              "operations",
+              "company"
+            ],
+            "type": "string"
+          },
+          "changeId": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "fileId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "act": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "declined",
+              "asked",
+              "added",
+              "removed",
+              "stopped",
+              "replaced",
+              "moved",
+              "edited",
+              "restored",
+              "deleted",
+              "deleted_now",
+              "version_dropped",
+              "link_made",
+              "link_stopped",
+              "folder_made",
+              "folder_renamed",
+              "folder_removed"
+            ]
+          },
+          "by": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "folder",
+          "changeId",
+          "country",
+          "title",
+          "act",
+          "by",
+          "at"
+        ]
+      },
+      "StaffFileChangeList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffFileChangeView"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "offset": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "offset",
+          "limit"
+        ]
+      },
+      "AddStaffFileDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "folder": {
+            "enum": [
+              "marketing",
+              "training",
+              "forms",
+              "operations",
+              "company"
+            ],
+            "type": "string"
+          },
+          "subfolderId": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "language": {
+            "enum": [
+              "en",
+              "sw",
+              "am",
+              "nl",
+              "bg",
+              "other",
+              "none"
+            ],
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "poster",
+              "flyer",
+              "guide",
+              "form",
+              "picture",
+              "report",
+              "other"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "originalName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "dataUrl": {
+            "type": "string",
+            "description": "The file, as `data:<type>;base64,…`: a PDF, a PNG or a JPEG."
+          },
+          "noPersonalData": {
+            "type": "boolean",
+            "description": "The one adding it says there is no personal data in it."
+          }
+        },
+        "required": [
+          "folder",
+          "language",
+          "kind",
+          "title",
+          "dataUrl",
+          "noPersonalData"
+        ]
+      },
+      "StaffFileLinkRow": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "enum": [
+              "ready",
+              "expired",
+              "stopped",
+              "not_shared"
+            ],
+            "type": "string"
+          },
+          "linkId": {
+            "type": "string"
+          },
+          "madeBy": {
+            "type": "string"
+          },
+          "madeAt": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "opened": {
+            "type": "number"
+          },
+          "lastOpenedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "linkId",
+          "madeBy",
+          "madeAt",
+          "expiresAt",
+          "opened"
+        ]
+      },
+      "StaffFileDetail": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "$ref": "#/components/schemas/StaffFileRow"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffFileChangeView"
+            }
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffFileLinkRow"
+            }
+          }
+        },
+        "required": [
+          "file",
+          "changes",
+          "links"
+        ]
+      },
+      "EditStaffFileDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "language": {
+            "enum": [
+              "en",
+              "sw",
+              "am",
+              "nl",
+              "bg",
+              "other",
+              "none"
+            ],
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "poster",
+              "flyer",
+              "guide",
+              "form",
+              "picture",
+              "report",
+              "other"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "folder": {
+            "description": "Moved to another folder of the same shelf; with `subfolderId` empty, to the folder itself.",
+            "enum": [
+              "marketing",
+              "training",
+              "forms",
+              "operations",
+              "company"
+            ],
+            "type": "string"
+          },
+          "subfolderId": {
+            "type": "string",
+            "maxLength": 40
+          }
+        }
+      },
+      "ReplaceStaffFileDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "originalName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "dataUrl": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string",
+            "description": "What changed, in a few words: kept with the version.",
+            "maxLength": 300
+          },
+          "noPersonalData": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "dataUrl",
+          "why",
+          "noPersonalData"
+        ]
+      },
+      "FileStaffDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        }
+      },
+      "WhyStaffFileDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "why": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "why"
+        ]
+      },
+      "AskOutsideDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "shops": {
+            "type": "boolean",
+            "description": "Also show it to the shops of this country in the Shop app (Marketing and Training only)."
+          }
+        }
+      },
+      "StaffFileLinkMade": {
+        "type": "object",
+        "properties": {
+          "link": {
+            "$ref": "#/components/schemas/StaffFileLinkRow"
+          },
+          "url": {
+            "type": "string",
+            "description": "The whole address, where the server knows its public address; else `path` goes after the server's own. Said ONCE."
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "link",
+          "path"
+        ]
+      },
+      "SubfolderDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "folder": {
+            "enum": [
+              "marketing",
+              "training",
+              "forms",
+              "operations",
+              "company"
+            ],
+            "type": "string"
+          },
+          "parentId": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "folder",
+          "name"
+        ]
+      },
+      "RenameSubfolderDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "ShopMaterial": {
+        "type": "object",
+        "properties": {
+          "folder": {
+            "enum": [
+              "marketing",
+              "training",
+              "forms",
+              "operations",
+              "company"
+            ],
+            "type": "string"
+          },
+          "language": {
+            "enum": [
+              "en",
+              "sw",
+              "am",
+              "nl",
+              "bg",
+              "other",
+              "none"
+            ],
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "poster",
+              "flyer",
+              "guide",
+              "form",
+              "picture",
+              "report",
+              "other"
+            ],
+            "type": "string"
+          },
+          "fileId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "number"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "description": "When the version shown was approved."
+          }
+        },
+        "required": [
+          "folder",
+          "language",
+          "kind",
+          "fileId",
+          "title",
+          "contentType",
+          "bytes",
+          "fileName",
+          "at"
+        ]
+      },
+      "ShopMaterialList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopMaterial"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
       },
       "ParcelAccountCompany": {
         "type": "object",
@@ -120424,7 +122346,8 @@
               "risks",
               "network",
               "presence",
-              "documents"
+              "documents",
+              "files"
             ]
           }
         },

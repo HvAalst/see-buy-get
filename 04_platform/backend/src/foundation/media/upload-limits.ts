@@ -20,6 +20,8 @@ export const UPLOAD_LIMITS = {
   helpPicture: 150 * 1024,
   /** A company's paper: a registration certificate, a licence, a policy, a proforma — a PDF or a photo of one. */
   document: 8 * 1024 * 1024,
+  /** A file for the staff library: a poster or a hand-out ready for the printer, a form, a guide (staff-files.service.ts). */
+  staffFile: 20 * 1024 * 1024,
   /** What shows a paper is wrong: a screenshot, a photograph, a scan at most. */
   evidence: 6 * 1024 * 1024,
   /** A voice message in a conversation: about two minutes at a phone's bitrate. */

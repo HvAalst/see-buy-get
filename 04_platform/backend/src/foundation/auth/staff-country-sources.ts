@@ -240,6 +240,10 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'POST sbg/national-rules/:country/:rule/confirm': { country: 'param', name: 'country' },
   'POST sbg/national-rules/:country/:rule/enforce': { country: 'param', name: 'country' },
   'POST sbg/national-rules/:country/:rule/number': { country: 'param', name: 'country' },
+  // 2026-12-13 — the staff library: each file and each shelf says its country (`*`, every country's, is everybody's to read);
+  // the service keeps the lists to the reader's countries before it counts and pages them, and this keeps them again.
+  'GET sbg/staff-files': list({ at: 'items', row: { field: 'country' } }),
+  'GET sbg/staff-files/shelves': list({ at: 'shelves', row: { field: 'country' } }),
   'GET sbg/code-routes': list({ at: 'countries', row: { field: 'country' } }),
   'POST sbg/code-routes/:country/order': { country: 'param', name: 'country' },
   'POST sbg/code-routes/:country/routes/:route': { country: 'param', name: 'country' },
@@ -327,6 +331,9 @@ export const COUNTRY_RULES: ReadonlyArray<readonly [RegExp, CountrySource]> = [
   [/^[A-Z]+ sbg\/consignment-notes\/:docId(\/|$)/, record('consignment-note', 'docId')],
   // a country named in the path
   [/^[A-Z]+ sbg\/presence\/:jurisdiction(\/|$)/, { country: 'param', name: 'jurisdiction' }],
+  // 2026-12-13 — a shelf of the staff library, named in the path: a country's, or every country's (`*`), which every member
+  // of staff reads and only staff who work in every country keep (refused inside: staff-files.service.ts).
+  [/^[A-Z]+ sbg\/staff-files\/:country(\/|$)/, { country: 'param', name: 'country' }],
   // families not yet split by country
   [
     /^[A-Z]+ sbg\/(ops|market|pricing|corridors|consignment-notes|conversations|documents|field-observations|fiscal-invoices|flag-cases|paper-reports|gs1-disputes|totes|departures|consignments|media|carriers|route-constraints|risk-register|routing|directory|scan|evidence|flags|declarations|boxes)(\/|$)/,

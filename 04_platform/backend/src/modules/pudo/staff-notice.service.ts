@@ -16,6 +16,7 @@ import { AgentService } from './agent.service';
 import { BusinessService } from './business.service';
 import { ClearingLicenceService } from './clearing-licence.service';
 import { ClearingReportService } from './clearing-report.service';
+import { StaffFilesService } from './staff-files.service';
 import { CorridorService } from './corridor.service';
 import { DispatchService } from './dispatch.service';
 import { DriverService } from './driver.service';
@@ -91,6 +92,7 @@ const SCREEN_WORDS: Record<NoticeScreen, NoticeKey> = {
   network: 'staffNotice.screen.network',
   presence: 'staffNotice.screen.presence',
   documents: 'staffNotice.screen.documents',
+  files: 'staffNotice.screen.files',
 };
 
 /** What an urgent notice is called, by its group. */
@@ -220,6 +222,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     @Optional() licences?: ClearingLicenceService,
     // 2026-12-11 — payments asked without a receipt, reported (the clearing-agent plan, part 6).
     @Optional() paymentReports?: ClearingReportService,
+    // 2026-12-13 — files of the staff library waiting for a second member of staff before they are shared outside.
+    @Optional() files?: StaffFilesService,
   ) {
     const reads: NoticeReads = {
       cases,
@@ -248,6 +252,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       hubs: hubs ? { papersQueue: () => hubs.papersQueue().map((m) => ({ mdpId: m.mdpId, country: hubs.countryOf(m) })) } : undefined,
       // 2026-12-09 — the hubs staff stopped, each with since when it has held a bag more than a day (w-stop 1).
       hubStops: hubs ? { hubStops: (now: number) => hubs.hubStops(now) } : undefined,
+      files: files ? { waitingForSecond: () => files.waitingForSecond() } : undefined,
       // 2026-12-10 (w6-hub round 3) — approved shops and hubs whose changed address waits for staff to look; (round 5) with when one
       // of us asked for its own pin and when it dropped one, so a pin dropped after an ask is told once.
       addressChanges:

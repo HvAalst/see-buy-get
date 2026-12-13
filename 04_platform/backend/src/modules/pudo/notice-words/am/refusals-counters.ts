@@ -148,6 +148,8 @@ export const AM_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.mediaDoor.thisMediaIsNotYours': 'ይህን ሚዲያ ማየት አይፈቀድልዎትም',
   'refuse.media.anOwnerIsRequiredTo': 'ሚዲያ ለመጫን ባለቤት ያስፈልጋል',
   'refuse.media.noSuchMedia': 'እንደዚህ ያለ ሚዲያ የለም',
+  'refuse.materials.noSuchFile': 'ይህ ፋይል ከእንግዲህ አይቀርብም። ያለውን ለማየት ዝርዝሩን እንደገና ይክፈቱ።',
+  'refuse.fileLink.noLongerOpens': 'ይህ ማስፈንጠሪያ ከእንግዲህ አይከፈትም። የላከልዎትን ሰው አዲስ እንዲልክልዎ ይጠይቁ።',
   'refuse.media.thisMediaHasPassedIts': 'ይህ ሚዲያ የማቆያ ጊዜውን አልፎ ተወግዷል',
   'refuse.media.mediaBytesAreUnavailable': 'የሚዲያው ይዘት አይገኝም',
   'refuse.media.weDoNotHoldThat': 'ያንን ፎቶ አልያዝንም። ከዚህ ጋር እንዲላክ እንደገና ያንሱት፦ እርስዎ ያነሱት፣ የዚህ ብቻ ፎቶ።',

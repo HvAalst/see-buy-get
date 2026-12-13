@@ -150,6 +150,8 @@ export const EN_REFUSALS_COUNTERS = {
   'refuse.mediaDoor.thisMediaIsNotYours': 'This media is not yours to view',
   'refuse.media.anOwnerIsRequiredTo': 'An owner is required to upload media',
   'refuse.media.noSuchMedia': 'No such media',
+  'refuse.materials.noSuchFile': 'This file is no longer offered. Open the list again to see what is.',
+  'refuse.fileLink.noLongerOpens': 'This link no longer opens. Ask whoever sent it to you for a new one.',
   'refuse.media.thisMediaHasPassedIts': 'This media has passed its retention window and was removed',
   'refuse.media.mediaBytesAreUnavailable': 'Media bytes are unavailable',
   'refuse.media.weDoNotHoldThat': 'We do not hold that photo. Take it again, so it is sent with this: a photo you took, of this and nothing else.',

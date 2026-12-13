@@ -113,6 +113,11 @@ export interface NoticeReads {
    * who wrote it. Not one a company of ours not yet switched on holds: that is published by the switch-on, and told there.
    */
   documents?: { waitingForSecond(): Array<{ versionId: string; country?: string; writer: First }> };
+  /**
+   * 2026-12-13 — files of the staff library asked to be shared outside, waiting for a second member of staff: each with its
+   * shelf (a country, or `*` for every country's) and who asked.
+   */
+  files?: { waitingForSecond(): Array<{ fileId: string; country: string; version: number; asker: First }> };
   /** 2026-12-09 — the hubs staff stopped (w-stop 1): each with since when it has held a bag more than a day, where it has. */
   hubStops?: { hubStops(now: number): Array<{ mdpId: string; country: string; stoppedByStaff: { at: string; bagsWaiting?: number }; heldLongSince?: string; oldestHeldSince?: string }> };
   /** 2026-12-10 (w6-hub round 3) — approved shops and hubs whose changed address staff have not looked at yet, each where it is. */
@@ -390,6 +395,20 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
       group: 'second',
       screen: 'documents',
       read: () => documents.waitingForSecond().map((d) => ({ id: `document:${d.versionId}`, ...(d.country ? { country: d.country } : {}), notFor: not(d.writer) })),
+    });
+  }
+  // 2026-12-13 — A FILE OF THE STAFF LIBRARY asked to be shared outside (a link, the Shop app) waits for a second member of
+  // staff: told at once to the working staff of its country, never to the one who asked, opening Files in one tap. A file of
+  // every country's shelf names no country here, so it is told to staff who work in every country — the ones who keep it.
+  if (r.files) {
+    const files = r.files;
+    add({
+      key: 'files',
+      route: 'GET sbg/staff-files',
+      at: 'items',
+      group: 'second',
+      screen: 'files',
+      read: () => files.waitingForSecond().map((f) => ({ id: `file:${f.fileId}:v${f.version}`, ...(f.country !== '*' ? { country: f.country } : {}), notFor: not(f.asker) })),
     });
   }
   return out;

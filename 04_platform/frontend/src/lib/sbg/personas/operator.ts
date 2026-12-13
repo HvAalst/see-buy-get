@@ -1232,6 +1232,39 @@ export function createOperatorApi(sbg: SbgClient) {
     enforceNationalRule: (country: string, rule: string, body: { reason: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/national-rules/{country}/{rule}/enforce', { params: { path: { country, rule } }, body })),
     setNationalRuleNumber: (country: string, rule: string, body: { key: string; value: number; reason: string; source: string; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/national-rules/{country}/{rule}/number', { params: { path: { country, rule } }, body })),
+    /**
+     * 2026-12-13 — the staff library: files per country, in folders (the owner: "a folder structure in the console for staff
+     * per country"). A shelf is a country, or every country (`*`). A file goes outside only once a second member of staff
+     * approved it.
+     */
+    fileShelves: () => sbg.request((c) => c.GET('/v1/sbg/staff-files/shelves', {})),
+    staffFiles: (ask: { country: string; folder?: string; subfolderId?: string; q?: string; language?: string; kind?: string; show?: string; offset?: number; limit?: number }) =>
+      sbg.request((c) => c.GET('/v1/sbg/staff-files', { params: { query: ask } } as never)),
+    staffFile: (country: string, fileId: string) => sbg.request((c) => c.GET('/v1/sbg/staff-files/{country}/files/{fileId}', { params: { path: { country, fileId } } })),
+    staffFileContent: (country: string, fileId: string, version?: number) =>
+      sbg.request<Blob>((c) => c.GET('/v1/sbg/staff-files/{country}/files/{fileId}/content', { params: { path: { country, fileId }, query: version ? { version: String(version) } : {} }, parseAs: 'blob' } as never)),
+    addStaffFile: (country: string, body: { folder: string; subfolderId?: string; title: string; language: string; kind: string; note?: string; dataUrl: string; originalName?: string; noPersonalData: boolean; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/staff-files/{country}/files', { params: { path: { country } }, body: body as never })),
+    replaceStaffFile: (country: string, fileId: string, body: { dataUrl: string; originalName?: string; why: string; noPersonalData: boolean; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/staff-files/{country}/files/{fileId}/versions', { params: { path: { country, fileId } }, body: body as never })),
+    editStaffFile: (country: string, fileId: string, body: { title?: string; language?: string; kind?: string; note?: string; folder?: string; subfolderId?: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/staff-files/{country}/files/{fileId}', { params: { path: { country, fileId } }, body: body as never })),
+    /** `remove` puts it in the bin, `restore` takes it out; `delete-now` (administration, with why) cannot be undone. */
+    staffFileAct: (country: string, fileId: string, act: 'remove' | 'restore' | 'delete-now' | 'outside/ask' | 'outside/approve' | 'outside/decline' | 'outside/stop', body: { why?: string; shops?: boolean; by?: string }) =>
+      sbg.request((c) => c.POST(`/v1/sbg/staff-files/${encodeURIComponent(country)}/files/${encodeURIComponent(fileId)}/${act}` as never, { body } as never) as never),
+    /** A link to the version shared outside. Its address is said once, here, and never again. */
+    makeStaffFileLink: (country: string, fileId: string, body: { by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/staff-files/{country}/files/{fileId}/links', { params: { path: { country, fileId } }, body })),
+    stopStaffFileLink: (country: string, fileId: string, linkId: string, body: { by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/staff-files/{country}/files/{fileId}/links/{linkId}/stop', { params: { path: { country, fileId, linkId } }, body })),
+    makeFileFolder: (country: string, body: { folder: string; parentId?: string; name: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/staff-files/{country}/subfolders', { params: { path: { country } }, body: body as never })),
+    renameFileFolder: (country: string, subfolderId: string, body: { name: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/staff-files/{country}/subfolders/{subfolderId}', { params: { path: { country, subfolderId } }, body })),
+    removeFileFolder: (country: string, subfolderId: string, by?: string) =>
+      sbg.request((c) => c.DELETE('/v1/sbg/staff-files/{country}/subfolders/{subfolderId}', { params: { path: { country, subfolderId }, query: by ? { by } : {} } } as never)),
+    staffFileChanges: (country: string, ask: { q?: string; offset?: number; limit?: number }) =>
+      sbg.request((c) => c.GET('/v1/sbg/staff-files/{country}/changes', { params: { path: { country }, query: ask } } as never)),
     codeRoutes: () => sbg.request((c) => c.GET('/v1/sbg/code-routes', {})),
     setCodeRouteOrder: (country: string, body: { order: Array<'africastalking' | 'twilio'>; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/code-routes/{country}/order', { params: { path: { country } }, body })),
     setCodeRoute: (country: string, route: string, body: { on: boolean; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/code-routes/{country}/routes/{route}', { params: { path: { country, route } }, body })),

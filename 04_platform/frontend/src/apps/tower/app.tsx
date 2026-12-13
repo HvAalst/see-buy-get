@@ -16,6 +16,7 @@ import { PresenceScreen } from './screens/PresenceScreen';
 import { ConnectionsScreen } from './screens/ConnectionsScreen';
 import { CodeRoutesScreen } from './screens/CodeRoutesScreen';
 import { RegulationsScreen } from './screens/RegulationsScreen';
+import { FilesScreen } from './screens/FilesScreen';
 import { AbroadScreen } from './screens/AbroadScreen';
 import { StaffReadsScreen } from './screens/StaffReadsScreen';
 import { DocumentsScreen } from './screens/DocumentsScreen';
@@ -187,7 +188,7 @@ export function App() {
      * company administrator saw on signing in. COMPANY moved out, because their own record is theirs to
      * keep — an operator picks a company from a list, an administrator IS one.
      */
-    ...(isOperator ? (['network', 'pilot', 'stores', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'reports', 'support', 'corridors', 'presence', 'pictures', 'borders', 'abroad', 'movers', 'rates', 'connections', 'codes', 'rules', 'staffreads', 'risks', 'messages', 'documents', 'languages'] as Screen[]) : []),
+    ...(isOperator ? (['network', 'pilot', 'stores', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'reports', 'support', 'corridors', 'presence', 'pictures', 'borders', 'abroad', 'movers', 'rates', 'connections', 'codes', 'rules', 'files', 'staffreads', 'risks', 'messages', 'documents', 'languages'] as Screen[]) : []),
     // 2026-11-09 — staff always: the first company is created there (it was offered only once two existed, so on a
     // server with the group alone nobody could create one — the owner: "'the companies' doesn't have the option").
     ...(offersCompanies(isOperator, state.entities?.length ?? 0) ? (['companies'] as Screen[]) : []),
@@ -352,6 +353,8 @@ export function App() {
             <CodeRoutesScreen state={state} actions={actions} />
           ) : state.screen === 'rules' ? (
             <RegulationsScreen state={state} actions={actions} />
+          ) : state.screen === 'files' ? (
+            <FilesScreen state={state} actions={actions} />
           ) : state.screen === 'staffreads' ? (
             <StaffReadsScreen state={state} actions={actions} />
           ) : state.screen === 'documents' ? (

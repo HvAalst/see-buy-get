@@ -315,6 +315,7 @@ export const AM_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'staffNotice.screen.network': 'የኔትወርክ ሠራተኞች',
   'staffNotice.screen.presence': 'የምንሠራባቸው ቦታዎች',
   'staffNotice.screen.documents': 'ውሎችና ማሳወቂያዎች',
+  'staffNotice.screen.files': 'ፋይሎች',
   'staffNotice.line': '{screen}፦ {count}',
   'staffNotice.held.title': '{count, plural, one {ማንም ያልወሰደው አንድ አስቸኳይ ጉዳይ} other {ማንም ያልወሰዳቸው # አስቸኳይ ጉዳዮች}}',
   'staffNotice.held.body': 'በመነካካት ፕሮቶኮል የተያዙ ዕቃዎች፣ የተቋረጠ የቅዝቃዜ ሰንሰለት፣ ማንም ሊያስረዳው የማይችል አውቶቡስ፣ ወይም በባለሥልጣን የተያዘ ጭነት። ጉዳዮችን ከፍተው ይውሰዱት፦ በ{minutes} ደቂቃ ውስጥ ማንም ካልከፈተው የሚመለከታቸው ሁሉ ይነገራቸዋል፣ ኢሜይልም ይላክላቸዋል።',

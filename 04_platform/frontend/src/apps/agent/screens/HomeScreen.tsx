@@ -13,6 +13,7 @@ import { PhotoField } from './PhotoField';
 // 2026-11-03 — the shop's ID and trading licence: a photo, or a photo or PDF from the phone (the shared field).
 import { PhotoField as PaperField } from '../../../shared/ui/PhotoField';
 import { PeopleSheet } from './PeopleSheet';
+import { MaterialsSheet } from './MaterialsSheet';
 import { SiteToolsSheet } from '../../../shared/site-tools/SiteToolsSheet';
 import type { AgentActions, AgentState, Screen } from '../useAgentApp';
 import type { GeoPoint } from '../../../shared/geo';
@@ -67,7 +68,7 @@ const DAYS: Array<{ key: Weekday; labelKey: MessageKey }> = [
   { key: 'sat', labelKey: 'agent.hours.day.sat' },
 ];
 
-type SheetKind = 'topup' | 'price' | 'close' | 'photo' | 'location' | 'address' | 'hours' | 'name' | 'people' | 'tools' | null;
+type SheetKind = 'topup' | 'price' | 'close' | 'photo' | 'location' | 'address' | 'hours' | 'name' | 'people' | 'tools' | 'materials' | null;
 
 /**
  * The PUDO's operational cockpit (My shop). Action-first: shop identity + status at the top, the wallet the
@@ -298,6 +299,15 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
         </div>
       </Card>}
 
+      {/* 2026-12-13 — posters and guides SeeBuyGet approved for the shops of this country: the owner's and the counter's alike. */}
+      {sbg && agent ? (
+        <Card>
+          <div class="rows">
+            <SettingRow icon="printer" title={t('agent.materials.row')} sub={t('agent.materials.rowSub')} onClick={() => setSheet('materials')} />
+          </div>
+        </Card>
+      ) : null}
+
       {/* Help, "stop showing me this" and sign out moved to the account menu in the bar — they belong
           to the person, not to this screen. Read aloud stays: it reads out what is on THIS screen. */}
       <InviteRow app="agent" />
@@ -314,6 +324,7 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
       <HoursSheet open={sheet === 'hours'} onClose={() => setSheet(null)} state={state} actions={actions} />
       <NameSheet open={sheet === 'name'} onClose={() => setSheet(null)} state={state} actions={actions} />
       <PeopleSheet open={sheet === 'people'} onClose={() => setSheet(null)} api={actions.people} />
+      {sbg && agent ? <MaterialsSheet open={sheet === 'materials'} onClose={() => setSheet(null)} sbg={sbg} did={agent.did} /> : null}
       {actions.tools ? <SiteToolsSheet open={sheet === 'tools'} onClose={() => setSheet(null)} load={actions.tools.load} save={actions.tools.save} upload={actions.tools.upload} /> : null}
 
       <Sheet open={sheet === 'close'} onClose={() => setSheet(null)} title={t('agent.home.closeSheetTitle')}>

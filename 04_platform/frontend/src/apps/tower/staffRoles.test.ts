@@ -10,7 +10,9 @@ const SCREENS = Object.keys(SCREEN_META) as Screen[];
 describe('a member of staff is offered the screens of their roles (round 38)', () => {
   it('names a role for every screen but the few that are everybody’s', () => {
     // A new screen must be given its role here, or it is offered to every role — this says which ones are on purpose.
-    expect(SCREENS.filter((s) => !SCREEN_ROLES[s]).sort()).toEqual(['depots', 'market', 'network', 'settings']);
+    // Files (2026-12-13) is every working role's on purpose: any member of staff of a country adds to its shelf, and the
+    // folder that is administration's alone is kept on the server.
+    expect(SCREENS.filter((s) => !SCREEN_ROLES[s]).sort()).toEqual(['depots', 'files', 'market', 'network', 'settings']);
     for (const s of Object.keys(SCREEN_ROLES)) expect(SCREENS).toContain(s);
   });
 

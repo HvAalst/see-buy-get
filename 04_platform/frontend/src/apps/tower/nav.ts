@@ -47,7 +47,7 @@ export const NAV_GROUPS: NavGroup[] = [
     screens: ['messages', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'risks', 'imports', 'reports', 'support'],
   },
   { key: 'money', labelKey: 'tower.group.money', icon: 'wallet', screens: ['money'] },
-  { key: 'setup', labelKey: 'tower.group.setup', icon: 'edit', screens: ['settings', 'companies', 'company', 'rates', 'zones', 'zoneprices', 'hubdensity', 'corridors', 'borders', 'abroad', 'presence', 'documents', 'languages', 'pictures', 'connections', 'codes', 'rules', 'staffreads'] },
+  { key: 'setup', labelKey: 'tower.group.setup', icon: 'edit', screens: ['settings', 'companies', 'company', 'rates', 'zones', 'zoneprices', 'hubdensity', 'corridors', 'borders', 'abroad', 'presence', 'documents', 'languages', 'pictures', 'connections', 'codes', 'rules', 'files', 'staffreads'] },
 ];
 
 /**
@@ -95,6 +95,8 @@ export const SCREEN_META: Record<Screen, { labelKey: MessageKey; icon: IconName 
   codes: { labelKey: 'tower.nav.codes', icon: 'key' },
   // 2026-11-30 — each country's own regulations: enforced, warn only or on hold (the owner: "On Hold … via the country staff console").
   rules: { labelKey: 'tower.nav.rules', icon: 'scale' },
+  // 2026-12-13 — the staff library: files per country, in folders (the owner: "store these files in the marketing folder").
+  files: { labelKey: 'tower.nav.files', icon: 'box' },
   abroad: { labelKey: 'tower.nav.abroad', icon: 'globe' },
   staffreads: { labelKey: 'tower.nav.staffreads', icon: 'lock' },
   // 2026-10-25 — the terms of use, the data notice and the cookie statement: every version, published by two.

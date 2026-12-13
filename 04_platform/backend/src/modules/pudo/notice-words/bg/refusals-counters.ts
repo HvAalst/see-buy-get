@@ -148,6 +148,8 @@ export const BG_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.mediaDoor.thisMediaIsNotYours': 'Нямате право да разглеждате този медиен файл',
   'refuse.media.anOwnerIsRequiredTo': 'За качване на медия е нужен собственик',
   'refuse.media.noSuchMedia': 'Няма такъв медиен файл',
+  'refuse.materials.noSuchFile': 'Този файл вече не се предлага. Отворете списъка отново, за да видите какво има.',
+  'refuse.fileLink.noLongerOpens': 'Тази връзка вече не се отваря. Помолете изпратилия я за нова.',
   'refuse.media.thisMediaHasPassedIts': 'Срокът за съхранение на този медиен файл е изтекъл и той е премахнат',
   'refuse.media.mediaBytesAreUnavailable': 'Данните на медийния файл не са налични',
   'refuse.media.weDoNotHoldThat': 'Нямаме тази снимка. Снимайте отново, за да бъде изпратена с това: снимка, направена от Вас, на това и на нищо друго.',

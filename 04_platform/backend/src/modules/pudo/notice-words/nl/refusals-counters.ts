@@ -148,6 +148,8 @@ export const NL_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.mediaDoor.thisMediaIsNotYours': 'Deze media zijn niet van jou om te bekijken',
   'refuse.media.anOwnerIsRequiredTo': 'Er is een eigenaar nodig om media te uploaden',
   'refuse.media.noSuchMedia': 'Zulke media bestaan niet',
+  'refuse.materials.noSuchFile': 'Dit bestand wordt niet meer aangeboden. Open de lijst opnieuw om te zien wat er is.',
+  'refuse.fileLink.noLongerOpens': 'Deze link werkt niet meer. Vraag degene die hem stuurde om een nieuwe.',
   'refuse.media.thisMediaHasPassedIts': 'Deze media hebben hun bewaartermijn overschreden en zijn verwijderd',
   'refuse.media.mediaBytesAreUnavailable': 'De gegevens van deze media zijn niet beschikbaar',
   'refuse.media.weDoNotHoldThat': 'We hebben die foto niet. Neem hem opnieuw, zodat hij hiermee wordt verstuurd: een foto die je zelf nam, van dit en niets anders.',

@@ -386,6 +386,11 @@ export function createAgentApi(sbg: SbgClient) {
     answerHandOver: (did: string, manifestId: string, text: string) =>
       sbg.request((c) => c.POST('/v1/sbg/agents/{did}/handovers/{manifestId}/answer', { params: { path: { did, manifestId } }, body: { text } })),
 
+    /** 2026-12-13 — the posters and guides staff approved for the shops of this country (the staff library, step 3). */
+    materials: (did: string) => sbg.request((c) => c.GET('/v1/sbg/agents/{did}/materials', { params: { path: { did } } })),
+    materialFile: (did: string, fileId: string) =>
+      sbg.request<Blob>((c) => c.GET('/v1/sbg/agents/{did}/materials/{fileId}/content', { params: { path: { did, fileId } }, parseAs: 'blob' } as never)),
+
     handover: (
       agentDid: string,
       driverBadgeId: string,

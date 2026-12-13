@@ -148,6 +148,8 @@ export const SW_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.mediaDoor.thisMediaIsNotYours': 'Faili hii si yako kutazama',
   'refuse.media.anOwnerIsRequiredTo': 'Mmiliki anahitajika ili kupakia faili',
   'refuse.media.noSuchMedia': 'Hakuna faili kama hiyo',
+  'refuse.materials.noSuchFile': 'Faili hii haitolewi tena. Fungua orodha tena ili kuona kilichopo.',
+  'refuse.fileLink.noLongerOpens': 'Kiungo hiki hakifunguki tena. Mwombe aliyekutumia akupe kipya.',
   'refuse.media.thisMediaHasPassedIts': 'Faili hii imepita muda wake wa kuhifadhiwa na iliondolewa',
   'refuse.media.mediaBytesAreUnavailable': 'Maudhui ya faili hayapatikani',
   'refuse.media.weDoNotHoldThat': 'Hatuna picha hiyo. Ipige tena, ili itumwe pamoja na hili: picha uliyopiga mwenyewe, ya hiki na si kingine.',

@@ -1071,6 +1071,31 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Since 9 December 2026. What staff did for a company before then keeps its mark: the company reads that staff did it, never who; you read who.",
       "Tried anyway, the step is refused and says who does it, in the reader’s language. Nothing is written."
     ]
+  },
+  // 2026-12-13 — the staff library (the owner: "a folder structure in the console for staff per country").
+  {
+    id: "console-files",
+    apps: [
+      "console"
+    ],
+    title: "Files: what staff keep per country, and what goes outside",
+    summary: "Setup, then Files. Every country has a shelf, and there is one for every country. Each shelf has the same five folders: Marketing, Training, Forms, Operations, and Company and legal. A file is a PDF, a PNG or a JPEG of at most 20 MB. It goes outside, by a link or in the Shop app, only once a second member of staff approved it.",
+    steps: [
+      "To add a file: open the shelf and the folder, press Add a file, choose the file, give it a title a colleague would look for, say its kind and its language, tick that there is no personal data in it, and press Add the file.",
+      "To keep a folder tidy: press New folder inside one of the five. Folders go two deep. Only an empty folder is removed.",
+      "To put a newer file in the place of an older one: open Details, choose the new file under A new version, say what changed, and press Add as the new version. The ten newest versions are kept, and each can still be opened.",
+      "To share a file outside: open Details and press Ask a colleague to approve. For a file in Marketing or Training, tick the box first if shops should see it in their app. A second member of staff opens Files, then Waiting for approval, and approves it or says why not.",
+      "To pass an approved file on: open Details and press Make a link. Copy the address at once: it is shown one time. The link opens the approved version for 30 days, for anybody who has it. Send the link in a message, never the file itself.",
+      "To stop sharing: open Details and press Stop sharing, with why. It stops at once: the links open nothing and shops no longer see the file.",
+      "To remove a file: open Details and press Put in the bin. It stays in the bin for 30 days and can be put back. Administration can delete a file at once, with why, when it should never have been here."
+    ],
+    notes: [
+      "No personal data in the library: no ID, no list of customers, no sign-up papers of a company. Those have their own protected places. A file with personal data added by mistake is deleted at once by administration.",
+      "You see the shelves of the countries you work in, and the shelf of every country. The shelf of every country is kept by staff who work in every country; everybody else reads it.",
+      "Company and legal is for administration only, and nothing in it is ever shared outside.",
+      "The one who asked does not approve. When a newer version is added to a shared file, outside keeps getting the approved version until a colleague approves the new one.",
+      "History shows who added, changed, shared and removed what on a shelf. A shelf holds about 1,000 MB; files in the bin count until they are gone."
+    ]
   }
 ];
 

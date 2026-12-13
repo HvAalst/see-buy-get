@@ -96,10 +96,10 @@ describe('the word files', () => {
     const SAME_WORDS: Record<string, string[]> = {
       nl: [
         'account', 'agent', 'amber', 'badge', 'band', 'bank', 'bus', 'claim', 'code', 'contact', 'container', 'containers', 'contract', 'cookies',
-        'corridor', 'corridors', 'd', 'dashboard', 'diesel', 'dispatch', 'filters', 'frame', 'gps', 'handshake', 'help', 'hub', 'hubs', 'id',
-        'import', 'in', 'indigo', 'intact', 'lane', 'lanes', 'later', 'live', 'min', 'mobile', 'model', 'money', 'ok', 'open', 'order', 'orders',
-        'pallet', 'pallets', 'partner', 'partners', 'per', 'percentage', 'post', 'postcode', 'recent', 'route', 'routes', 'spam', 'stand-in',
-        'status', 'stop', 'support', 'test', 'tracking', 'transit', 'type', 'via', 'violet', 'volume', 'was', 'website', 'week', 'zone', 'zones',
+        'corridor', 'corridors', 'd', 'dashboard', 'diesel', 'dispatch', 'filters', 'flyer', 'frame', 'gps', 'handshake', 'help', 'hub', 'hubs', 'id',
+        'import', 'in', 'indigo', 'intact', 'lane', 'lanes', 'later', 'live', 'marketing', 'min', 'mobile', 'model', 'money', 'ok', 'open', 'order', 'orders',
+        'pallet', 'pallets', 'partner', 'partners', 'per', 'percentage', 'post', 'postcode', 'poster', 'recent', 'route', 'routes', 'spam', 'stand-in',
+        'status', 'stop', 'support', 'test', 'tracking', 'training', 'transit', 'type', 'via', 'violet', 'volume', 'was', 'website', 'week', 'zone', 'zones',
       ],
       sw: ['ethiopia', 'float', 'vat'],
       am: ['vat'],

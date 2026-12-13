@@ -114,6 +114,9 @@ const STAYS_ENGLISH: Record<string, string> = {
   'modules/pudo/documents.controller.ts': 'writing the legal documents: staff’s own',
   'modules/pudo/partner-checks.service.ts': 'checking a partner: staff’s own',
   'modules/pudo/trail-anchor.service.ts': 'the auditor’s address: staff’s own',
+  // The staff library on the console (2026-12-13). Its three doors that are not staff's say a phrase: held to it below.
+  'modules/pudo/staff-files.service.ts': 'the staff library: staff’s own',
+  'modules/pudo/staff-files.controller.ts': 'the staff library: staff’s own',
   'foundation/funding/mpesa-funding-rail.adapter.ts': 'answers to M-Pesa’s own servers',
   'foundation/funding/sandbox-funding-rail.adapter.ts': 'answers to a payment provider’s servers',
   'foundation/payouts/mpesa-payout-rail.adapter.ts': 'answers to M-Pesa’s own servers',
@@ -155,6 +158,26 @@ describe('every refusal a person meets', () => {
 
   it('keeps no exception for a file that is gone', () => {
     expect(Object.keys(STAYS_ENGLISH).filter((f) => !files.includes(f))).toEqual([]);
+  });
+
+  /*
+   * 2026-12-13 — THE STAFF LIBRARY HAS THREE DOORS THAT ARE NOT STAFF'S: the link somebody outside was sent, and what a shop is
+   * shown (its list, and one file of it). Its files are on the list above for what staff are told; whoever is not staff is told
+   * in a phrase all the same, and nothing else in those files is said to them.
+   */
+  it('says a phrase at the staff library’s doors that are not staff’s', () => {
+    const service = readFileSync(join(SRC, 'modules/pudo/staff-files.service.ts'), 'utf8');
+    const controller = readFileSync(join(SRC, 'modules/pudo/staff-files.controller.ts'), 'utf8');
+    // The link: one answer for every link that opens nothing, and no plain refusal inside the door that opens it.
+    const openLink = service.slice(service.indexOf('  openLink('), service.indexOf('  /** Files waiting for a second member of staff'));
+    expect(openLink.match(/throw refused\('LINK_EXPIRED', said\('refuse\.fileLink\.noLongerOpens'\)\)/g)).toHaveLength(2);
+    expect(openLink).not.toContain('new GlosError(');
+    // The shop: everything after the heading of its part of the controller.
+    const forAShop = controller.slice(controller.indexOf('for a shop --'));
+    expect(forAShop.length).toBeGreaterThan(500);
+    expect(forAShop).toContain("throw refused('NOT_FOUND', said('refuse.materials.noSuchFile'))");
+    expect(forAShop).toContain("throw refused('FORBIDDEN', said('refuse.controller.thisShopIsNotYoursTo'))");
+    expect(forAShop).not.toContain('new GlosError(');
   });
 
   /*

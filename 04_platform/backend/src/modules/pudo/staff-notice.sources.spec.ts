@@ -35,6 +35,7 @@ const EVERY: Required<NoticeReads> = {
   presence: { staffWaiting: none },
   hubStops: { hubStops: none },
   documents: { waitingForSecond: none },
+  files: { waitingForSecond: none },
   addressChanges: { waiting: none },
 };
 
@@ -51,7 +52,8 @@ describe('staff notice sources', () => {
       expect(`${s.route}: ${s.route.startsWith('GET sbg/')}`).toBe(`${s.route}: true`);
       // 2026-12-09 — or, where only some who read the list may decide it, the door it is decided at (C2): that door's role.
       const decides = s.decidedAt ?? s.route;
-      expect(`${decides}: ${(WORKING_ROLES as readonly string[]).includes(STAFF_AREAS[decides] ?? '')}`).toBe(`${decides}: true`);
+      // 2026-12-13 — or of every working role (`any`: the staff library's files waiting for a second person).
+      expect(`${decides}: ${[...WORKING_ROLES, 'any'].includes(STAFF_AREAS[decides] ?? '')}`).toBe(`${decides}: true`);
       if (!s.decidedAt) continue;
       // …a staff door that decides, whose role also reads the list it is shown on.
       expect(`${s.decidedAt}: ${/^(POST|PUT|PATCH|DELETE) sbg\//.test(s.decidedAt)} ${['any', STAFF_AREAS[s.decidedAt]].includes(STAFF_AREAS[s.route] ?? '')}`).toBe(`${s.decidedAt}: true true`);
@@ -82,6 +84,17 @@ describe('staff notice sources', () => {
       const places = declared.list.map((r) => r.at ?? '');
       expect(`${s.route}: ${places.includes(s.at ?? '') || places.includes('*')}`).toBe(`${s.route}: true`);
     }
+  });
+
+  it('a file of the staff library waiting for a second person: told on Files, never to the one who asked; every country’s names no country', () => {
+    const asker = { name: 'Hana T.', key: 'staff:hana' };
+    const source = staffNoticeSources({ files: { waitingForSecond: () => [{ fileId: 'sf_1', country: 'ET', version: 2, asker }, { fileId: 'sf_2', country: '*', version: 1, asker }] } }).find((x) => x.key === 'files')!;
+    expect([source.route, source.at, source.decidedAt, source.group, source.screen]).toEqual(['GET sbg/staff-files', 'items', undefined, 'second', 'files']);
+    // Each version asked is a thing of its own: a newer version asked again is told again.
+    expect(source.read(0)).toEqual([
+      { id: 'file:sf_1:v2', country: 'ET', notFor: [asker] },
+      { id: 'file:sf_2:v1', notFor: [asker] },
+    ]);
   });
 
   it('every screen the console counts as waiting has a source, and each source opens one of the console’s screens', () => {
