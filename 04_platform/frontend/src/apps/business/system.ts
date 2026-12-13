@@ -58,6 +58,8 @@ const EVENT_WORDS: Record<string, MessageKey> = {
   'parcel.lost': 'business.system.event.parcelLost',
   // 2026-11-06 — said before it is late: its plan made again expects it an hour or more after the time promised.
   'parcel.delayed': 'business.system.event.parcelDelayed',
+  // 2026-12-13 — refused at the shop it was booked at, with why: the booking stays open.
+  'parcel.refused': 'business.system.event.parcelRefused',
   test: 'business.system.event.test',
 };
 

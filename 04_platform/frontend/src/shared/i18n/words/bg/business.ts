@@ -1660,6 +1660,7 @@ export const words: Record<string, string> = {
   "business.system.event.parcelCalledOff": "Отменена пратка",
   "business.system.event.parcelLost": "Пратка, обявена за изгубена",
   "business.system.event.parcelDelayed": "Пратка, която ще закъснее",
+  "business.system.event.parcelRefused": "Пратка, отказана в магазина",
   "business.system.event.test": "Тест",
   "business.system.msg.arrived": "Стигна {when}.",
   "business.system.msg.sending": "Изпраща се.",

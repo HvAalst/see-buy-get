@@ -14,6 +14,7 @@ import { PaperCaseView } from '../../foundation/entity/company-paper-reports.ser
 import { HUMAN_OFF_PLAN_REASONS, type HumanOffPlanReason } from './route-plan.types';
 import { CODE_WAYS, CodeWay } from '../../foundation/sms/code-routes.types';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsEmail, IsDefined, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength, ValidateIf, ValidateNested } from 'class-validator';
+import { COUNTER_REFUSAL_REASONS, type CounterRefusalReason } from './pudo.types';
 import { INCOTERM_CODES } from '../../foundation/incoterms/catalogue';
 import { INTEREST_KINDS, MAX_INTEREST_MESSAGE } from '../../foundation/interest/interest.service';
 import { CLAIM_KINDS, DELAY_PLACES, GIVE_BACK_REASONS, RATE_BASES, RUN_CANCEL_REASONS, SETTLE_METHODS, SETTLE_WHEN, type DelayPlace, type GiveBackReason, type RunCancelReason } from './departure.types';
@@ -363,6 +364,8 @@ export class AcceptParcelDto {
   @IsOptional() @IsString() agentDid?: string; // operator-override only; normal actors are pinned to their token
   /** How long this take-in took at the counter, by the app's own clock, in seconds — for the pilot's numbers. */
   @IsOptional() @IsNumber() @Min(0) @Max(86_400) takeInSeconds?: number;
+  /** 2026-12-13 — how the sticker's code reached the app: read by the camera, or typed by hand (the pilot's numbers). */
+  @IsOptional() @IsIn(['scanned', 'typed']) entry?: 'scanned' | 'typed';
   /** 2026-11-20 — the payment by phone asked for this parcel at this counter, paid (4b): where the counter takes no cash. */
   @IsOptional() @IsString() @Matches(/^hp_[A-Za-z0-9_-]{6,40}$/) paymentId?: string;
   @IsString() parcelId!: string;
@@ -465,6 +468,13 @@ export class PickupDto {
   @IsOptional() @IsString() agentDid?: string; // operator-override only; normal actors are pinned to their token
   @IsString() otp!: string;
   @IsOptional() @IsString() deliveredPhotoRef?: string;
+}
+
+/** 2026-12-13 — a booked parcel refused at the counter it is booked for: why, from the list, a photo, and for "other" a few words. */
+export class RefuseAtCounterDto {
+  @IsIn(COUNTER_REFUSAL_REASONS) reason!: CounterRefusalReason;
+  @IsString() @MaxLength(200) photoRef!: string;
+  @IsOptional() @IsString() @MaxLength(200) note?: string;
 }
 
 export class VoidDto {
@@ -1748,16 +1758,19 @@ export class IntakeDto {
   @IsOptional() @IsString() agentDid?: string; // operator-override only; normal actors are pinned to their token
   /** How long this take-in took at the counter, by the app's own clock, in seconds — for the pilot's numbers. */
   @IsOptional() @IsNumber() @Min(0) @Max(86_400) takeInSeconds?: number;
+  /** 2026-12-13 — how the sticker's code reached the app: read by the camera, or typed by hand (the pilot's numbers). */
+  @IsOptional() @IsIn(['scanned', 'typed']) entry?: 'scanned' | 'typed';
   /** Round 13 — for a parcel crossing a border: the shop saw its commercial invoice's copies in the pouch. */
   @IsOptional() @IsBoolean() papersInPouch?: boolean;
   /** PG2 — required when the scanned parcel is a person's pre-minted peer send (walk-up parity: the
-   *  drop-off photo is the fraud defence, taken at the counter). Ignored for a vendor inbound. */
+   *  drop-off photo is the fraud defence, taken at the counter). 2026-12-13 — kept for a store's order too, where given. */
   @IsOptional() @IsString() dropoffPhotoRef?: string;
   /** Round 23 — when the shop or hub did it, by its phone's clock: a step kept on the phone with no signal. */
   @IsOptional() @IsDateString() observedAt?: string;
   /**
    * 2026-11-13 — a person's send weighed at this counter (site tools, T2): on a scale that counts, its weight sets the price and the
-   * cash taken; on one that does not, it is a guide and changes nothing.
+   * cash taken; on one that does not, it is a guide and changes nothing. 2026-12-13 — a store's order: a difference from what the store
+   * said is kept with it and the store told; its price does not change.
    */
   @IsOptional() @IsNumber() @Min(0.01) @Max(1000) weighedKg?: number;
 }

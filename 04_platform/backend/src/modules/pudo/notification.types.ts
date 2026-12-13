@@ -58,6 +58,7 @@ export const NOTIFICATION_KINDS = [
   'parcel_on_way',
   // 2026-12-13 — a parcel taken in at a shop: its sender told once, the shop and the code (proof of hand-in).
   'parcel_taken_in',
+  'parcel_refused',
   // 2026-12-13 — a shop's bag on a driver's vehicle: the shop told, for its own record of what left.
   'bag_left',
   // 2026-11-19 — a parcel abroad at customs: released, held with what to pay and to whom, paid, or not paid in time (step 3).

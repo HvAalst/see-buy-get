@@ -1,5 +1,5 @@
-import { Button, CodeCard, labelGot, Note, PaperSheet, ReadAloud, Sheet, usePaper } from '../../../shared/ui';
-import { money } from '../logic';
+import { Button, CodeCard, labelGot, Note, PaperSheet, QrBlock, ReadAloud, Sheet, usePaper } from '../../../shared/ui';
+import { money, receiptUrl } from '../logic';
 import { useT, readerLocale } from '../../../shared/i18n';
 import type { AgentActions, AgentState, TakenIn } from '../useAgentApp';
 
@@ -42,7 +42,15 @@ export function TakenInLabel({ label, onThermal, busy }: { label: TakenIn; onThe
           <p class="hint">{t('agent.accept.abroad.papersHint')}</p>
         </>
       ) : null}
-      {label.trackingKey ? <p class="hint" style="margin-top:8px">{t('agent.accept.trackingKey', { key: label.trackingKey })}</p> : null}
+      {/* 2026-12-13 — the sender's receipt: their phone's camera on this opens the parcel's tracking, no app and no text message
+          (texts carry only codes). The same code is on the label. */}
+      {label.trackingKey ? (
+        <>
+          <QrBlock value={receiptUrl(label.trackingKey)} size={160} caption={label.trackingKey} label={t('agent.accept.receiptQrLabel', { key: label.trackingKey })} />
+          <p class="hint">{t('agent.accept.receiptHint')}</p>
+          <p class="hint" style="margin-top:8px">{t('agent.accept.trackingKey', { key: label.trackingKey })}</p>
+        </>
+      ) : null}
       {label.releaseCode ? (
         <>
           <CodeCard label={t('agent.accept.pickupCodeLabel')} code={label.releaseCode} />

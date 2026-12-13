@@ -15,7 +15,15 @@ export interface PilotWeekRow {
   sha256?: string;
   handshake: { handed: number; missed: number; rate?: number };
   loss: { lost: number; damaged: number; takenIn: number; rate?: number };
-  takeIn: { timed: number; medianSeconds?: number; p90Seconds?: number };
+  takeIn: {
+    timed: number;
+    medianSeconds?: number;
+    p90Seconds?: number;
+    /** 2026-12-13 — of the take-ins that said how their sticker was read, how many were typed by hand. */
+    entries?: number;
+    typed?: number;
+    typedShops?: { agentDid: string; shopName: string; entries: number; typed: number }[];
+  };
   retention?: { pilotWeek: number; original: number; active: number; rate?: number };
 }
 
@@ -35,6 +43,9 @@ export interface PilotBoardView {
   weeks: PilotWeekRow[];
   targets: PilotTargets;
 }
+
+/** A shop is named for typing once it has taken in this many with a third or more typed (backend TYPED_SHOP_MIN). */
+export const TYPED_SHOP_MIN = 5;
 
 /** How a number stands against its target: on it, near the line, past it — or not measured that week. */
 export type Standing = 'ok' | 'warn' | 'danger' | 'none';

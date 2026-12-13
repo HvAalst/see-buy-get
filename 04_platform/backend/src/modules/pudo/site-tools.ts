@@ -207,3 +207,8 @@ function stampDayShown(until: string) {
 export function shopCardTools(v: { limits: SiteLimits }): { maxParcelKg: number; takesPallets: boolean; weighs: boolean; printsLabels: boolean } {
   return { maxParcelKg: v.limits.maxKg, takesPallets: v.limits.pallets, weighs: v.limits.weighs, printsLabels: v.limits.printsLabels };
 }
+
+/** The difference that is a difference: more than 200 g, and more than a twentieth of what was said (weight-check.service.ts). */
+export function weightDiffers(saidKg: number, foundKg: number): boolean {
+  return Math.abs(foundKg - saidKg) > Math.max(0.2, saidKg * 0.05);
+}

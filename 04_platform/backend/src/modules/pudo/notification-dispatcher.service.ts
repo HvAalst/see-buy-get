@@ -32,7 +32,7 @@ import { paperDay, paperLapsesAt } from './papers';
 import { VEHICLE_CLASSES } from './fleet.config';
 import type { NoticeKey } from './notice-words/catalog';
 import { COLLECTED_AT_SHOP_REASON, THE_COURIER } from './notice-words/system-words';
-import { GeoPoint, type Parcel } from './pudo.types';
+import { GeoPoint, type CounterRefusalReason, type Parcel } from './pudo.types';
 import { loadLink, runLink, type NotificationKind } from './notification.types';
 import type { SiteNameRefusedTold, SitePinAskedTold, SiteStopTold } from './site-stop';
 import { clockPlaceOf, type HubClockLostTold } from './hub-clock';
@@ -447,6 +447,16 @@ function wordsFor(missing: string[]): string {
  * freshly-posted freight), and the PUDO AGENT ("a bus with your parcels is inbound" on arrival, and — at
  * GENESIS — "a parcel is coming in" so the DROP-OFF shop expects a minted vendor order / peer-send).
  */
+/** 2026-12-13 — why a shop refused a booked parcel, as its sender reads it ("other" says the shop's own words). */
+const REFUSED_WHY: Record<Exclude<CounterRefusalReason, 'other'>, Parameters<typeof said>[0]> = {
+  forbidden_goods: 'dispatch2.refusedWhy.forbidden_goods',
+  poorly_packed: 'dispatch2.refusedWhy.poorly_packed',
+  damaged: 'dispatch2.refusedWhy.damaged',
+  too_big: 'dispatch2.refusedWhy.too_big',
+  no_papers: 'dispatch2.refusedWhy.no_papers',
+  label_unreadable: 'dispatch2.refusedWhy.label_unreadable',
+};
+
 @Injectable()
 export class NotificationDispatcher implements OnModuleInit, OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(NotificationDispatcher.name);
@@ -611,6 +621,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     this.events.subscribe<{ parcelId: string }>(GlosEvent.Pudo.ParcelHandedToBus, (e) => this.onParcelOnItsWay(e.payload.parcelId));
     // 2026-12-13 — taken in at a shop: its sender told, the shop and the code, as a receipt of hand-in.
     this.events.subscribe<{ parcelId: string; agentDid: string }>(GlosEvent.Pudo.ParcelAccepted, (e) => this.onTakenIn(e.payload.parcelId, e.payload.agentDid));
+    this.events.subscribe<{ parcelId: string; agentDid: string; reason: CounterRefusalReason; note?: string }>(GlosEvent.Pudo.ParcelRefusedAtCounter, (e) => this.onRefusedAtCounter(e.payload));
     // 2026-11-19 — a parcel abroad at customs: its receiver and its sender told what was decided and what they pay (step 3).
     this.events.subscribe<{ parcelId: string; step: 'released' | 'held' | 'paid' | 'lapsed' | 'someone_else' | 'given_up' }>(GlosEvent.Pudo.ParcelCustomsDecided, (e) => this.onCustomsDecided(e.payload.parcelId, e.payload.step));
     // 2026-11-15 — a load's delivery code made: its named receiver is given it, in the Send app or by email (plan R2).
@@ -2738,6 +2749,33 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
    * it with an account is told once which shop took it in and its tracking code: the notice, dated, is their proof of hand-in.
    * In the bell, never a text. A store's order is the store's to know (its hook), not its buyer's.
    */
+  /**
+   * 2026-12-13 — a booked parcel refused at the counter: its sender told by the shop's name why, and that the booking stays open
+   * (put right and handed in again, or cancelled in the Send app); a store by its callback, `parcel.refused`.
+   */
+  private async onRefusedAtCounter(p: { parcelId: string; agentDid: string; reason: CounterRefusalReason; note?: string }): Promise<void> {
+    try {
+      const parcel = this.parcels.get(p.parcelId);
+      const shop = this.shopName(p.agentDid);
+      if (parcel.vendorId) {
+        this.vendors.notify(parcel.vendorId, 'parcel.refused', { parcelId: parcel.parcelId, externalOrderId: parcel.externalOrderId, status: parcel.status, reason: p.reason, ...(p.note ? { note: p.note } : {}), ...(shop ? { shop } : {}) });
+        return;
+      }
+      const sender = accountFor(this.parcels.senderOf(parcel), this.persons);
+      if (!sender || !shop) return;
+      const why = p.reason === 'other' ? said('dispatch2.refusedWhy.other', { note: p.note ?? '' }) : said(REFUSED_WHY[p.reason]);
+      await this.notifications.notify(sender.personDid, {
+        kind: 'parcel_refused',
+        ...noticeOf(said('dispatch2.refused.title', { shop }), said('dispatch2.refused.body', { why })),
+        link: `/?parcel=${parcel.parcelId}`,
+        tag: `refused:${parcel.parcelId}`,
+        data: { parcelId: parcel.parcelId, reason: p.reason },
+      });
+    } catch (err) {
+      this.logger.warn(`refused-at-counter notify failed for ${p.parcelId}: ${(err as Error).message}`);
+    }
+  }
+
   private async onTakenIn(parcelId: string, agentDid: string): Promise<void> {
     try {
       const parcel = this.parcels.get(parcelId);

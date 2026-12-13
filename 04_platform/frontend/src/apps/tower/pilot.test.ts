@@ -1,10 +1,19 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n';
-import { handshakeStanding, lossStanding, pct, retentionStanding, seconds, takeInStanding, type PilotTargets } from './pilot';
+import { handshakeStanding, lossStanding, pct, retentionStanding, seconds, takeInStanding, TYPED_SHOP_MIN, type PilotTargets } from './pilot';
 
 const TG: PilotTargets = { handshake: 0.95, handshakeWarn: 0.92, loss: 0.01, lossWarn: 0.015, takeInSeconds: 30, takeInWarnSeconds: 45, retention: 0.8, retentionAtWeek: 8 };
 
 describe('the pilot, against the compendium’s targets', () => {
+  it('names a shop for typing stickers at the count the server names it at, and shows both on the board', () => {
+    const server = readFileSync('../backend/src/modules/pudo/pilot.types.ts', 'utf8');
+    expect(server).toContain(`export const TYPED_SHOP_MIN = ${TYPED_SHOP_MIN};`);
+    const screen = readFileSync('src/apps/tower/screens/PilotScreen.tsx', 'utf8');
+    expect(screen).toContain("t('tower.pilot.typedSub'");
+    expect(screen).toContain('w.takeIn.typedShops');
+  });
+
   it('reads the handshake rate: on target from 95%, a warning from 92%', () => {
     expect([0.97, 0.95, 0.93, 0.92, 0.9, undefined].map((r) => handshakeStanding(r, TG))).toEqual(['ok', 'ok', 'warn', 'warn', 'danger', 'none']);
   });

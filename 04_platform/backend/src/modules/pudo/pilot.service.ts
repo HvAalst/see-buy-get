@@ -1,8 +1,9 @@
-import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy, Optional } from '@nestjs/common';
 import { createHash } from 'crypto';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { ParcelService } from './parcel.service';
-import { HandoverRecord, PILOT_TARGETS, PilotBoard, PilotWeek, TAKE_IN_MAX_S, TakeInRecord } from './pilot.types';
+import { HandoverRecord, PILOT_TARGETS, PilotBoard, PilotTypedShop, PilotWeek, TAKE_IN_MAX_S, TakeInRecord, TYPED_SHOP_MIN, TYPED_SHOP_SHARE, TYPED_SHOPS_SHOWN } from './pilot.types';
+import { AgentService } from './agent.service';
 import { Parcel } from './pudo.types';
 import type { PudoFlag } from './monitor.service';
 
@@ -61,7 +62,10 @@ export class PilotService implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly weeks = new PersistentMap<string, PilotWeek>('pilot-weeks');
   private timer?: NodeJS.Timeout;
 
-  constructor(private readonly parcels: ParcelService) {}
+  constructor(
+    private readonly parcels: ParcelService,
+    @Optional() private readonly agents?: AgentService,
+  ) {}
 
   onApplicationBootstrap(): void {
     this.timer = setInterval(() => {
@@ -89,10 +93,14 @@ export class PilotService implements OnApplicationBootstrap, OnModuleDestroy {
    * (a take-in that waited for a signal is sent again with the same time), and only a plausible one: nothing, or longer
    * than TAKE_IN_MAX_S, is an interrupted take-in, not a slow one.
    */
-  noteTakeIn(parcelId: string, agentDid: string, seconds: unknown, now: number = Date.now()): void {
-    const s = Number(seconds);
-    if (!Number.isFinite(s) || s <= 0 || s > TAKE_IN_MAX_S || this.takeIns.get(parcelId)) return;
-    this.takeIns.set(parcelId, { parcelId, agentDid, at: new Date(now).toISOString(), seconds: Math.round(s * 10) / 10 });
+  noteTakeIn(parcelId: string, agentDid: string, seconds: unknown, now: number = Date.now(), entry?: unknown): void {
+    if (this.takeIns.get(parcelId)) return;
+    const s = seconds == null ? NaN : Number(seconds);
+    const timed = Number.isFinite(s) && s > 0 && s <= TAKE_IN_MAX_S;
+    // 2026-12-13 — and how its sticker was read, as the app said: kept even where it was not timed.
+    const how = entry === 'scanned' || entry === 'typed' ? entry : undefined;
+    if (!timed && !how) return;
+    this.takeIns.set(parcelId, { parcelId, agentDid, at: new Date(now).toISOString(), ...(timed ? { seconds: Math.round(s * 10) / 10 } : {}), ...(how ? { entry: how } : {}) });
   }
 
   /** The week still running (so far), every frozen week newest first, and the compendium's targets. */
@@ -204,10 +212,12 @@ export class PilotService implements OnApplicationBootstrap, OnModuleDestroy {
       if (p.dispute && within(p.dispute.raisedAt)) damaged += 1;
     }
 
-    const times = [...this.takeIns.values()]
-      .filter((r) => within(r.at))
+    const week_ = [...this.takeIns.values()].filter((r) => within(r.at));
+    const times = week_
       .map((r) => r.seconds)
+      .filter((s): s is number => typeof s === 'number')
       .sort((a, b) => a - b);
+    const read = this.howRead(week_);
 
     const week: PilotWeek = {
       week: weekName(from),
@@ -216,12 +226,34 @@ export class PilotService implements OnApplicationBootstrap, OnModuleDestroy {
       frozen,
       handshake: { handed, missed, ...(ratio(handed, handed + missed) !== undefined ? { rate: ratio(handed, handed + missed) } : {}) },
       loss: { lost, damaged, takenIn, ...(ratio(lost + damaged, takenIn) !== undefined ? { rate: ratio(lost + damaged, takenIn) } : {}) },
-      takeIn: { timed: times.length, ...(times.length ? { medianSeconds: quantile(times, 0.5), p90Seconds: quantile(times, 0.9) } : {}) },
+      takeIn: { timed: times.length, ...(times.length ? { medianSeconds: quantile(times, 0.5), p90Seconds: quantile(times, 0.9) } : {}), ...read },
       ...this.retention(parcels, from, to),
     };
     if (!frozen) return week;
     const frozenAt = new Date(now).toISOString();
     return { ...week, frozenAt, sha256: createHash('sha256').update(JSON.stringify(week)).digest('hex') };
+  }
+
+  /**
+   * 2026-12-13 — HOW THE WEEK'S STICKERS WERE READ (the counter reviewed by common practice): how many the app said, how many of
+   * them were typed by hand, and the few shops typing the most, to be followed up. Absent where no app said.
+   */
+  private howRead(records: TakeInRecord[]): { entries?: number; typed?: number; typedShops?: PilotTypedShop[] } {
+    const said = records.filter((r) => r.entry);
+    if (!said.length) return {};
+    const byShop = new Map<string, { entries: number; typed: number }>();
+    for (const r of said) {
+      const s = byShop.get(r.agentDid) ?? { entries: 0, typed: 0 };
+      s.entries += 1;
+      if (r.entry === 'typed') s.typed += 1;
+      byShop.set(r.agentDid, s);
+    }
+    const typedShops = [...byShop.entries()]
+      .filter(([, s]) => s.entries >= TYPED_SHOP_MIN && s.typed / s.entries >= TYPED_SHOP_SHARE)
+      .sort((a, b) => b[1].typed / b[1].entries - a[1].typed / a[1].entries || b[1].typed - a[1].typed || a[0].localeCompare(b[0]))
+      .slice(0, TYPED_SHOPS_SHOWN)
+      .map(([agentDid, s]) => ({ agentDid, shopName: this.agents?.find(agentDid)?.shopName ?? agentDid, entries: s.entries, typed: s.typed }));
+    return { entries: said.length, typed: said.filter((r) => r.entry === 'typed').length, ...(typedShops.length ? { typedShops } : {}) };
   }
 
   /** Of the shops that worked a counter in the pilot's first week, how many worked one in this week. */

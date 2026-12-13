@@ -95,6 +95,43 @@ describe('a hand-over the vehicle could not take whole, as the app runs it', () 
   });
 });
 
+/*
+ * 2026-12-13 — A BOOKED PARCEL REFUSED AT THE COUNTER: why and the photo sent for the parcel on the take-in, and the take-in
+ * cleared for the next one; refused by the server, the form stays as it was.
+ */
+describe('a booked parcel refused at the counter, as the app runs it', () => {
+  const booked = { data: { parcelId: 'PUD-RF1', kind: 'peer_send', status: 'Created', intakeReady: true, size: 'S', weightKg: 1, fragile: false, destZone: 'Z', cashDue: 0, currency: 'KES', weighs: false } };
+  it('sends why and the photo for the parcel on the take-in, then clears it for the next one', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    const server = standInServer(openShop({ takeInTerms: { data: terms({}) }, intakePreview: booked, refuseAtCounter: { data: { parcelId: 'PUD-RF1', reason: 'other', refusedAt: '2026-12-13T10:00:00Z' } } }));
+    const app = await runShopApp(server);
+    await app.act((a) => a.go('accept'));
+    await app.act((a) => a.setAccept({ parcelId: 'pud-rf1' }));
+    await wait(2_000);
+    expect(app.state.preMintState).toBe('ready');
+    let done = false;
+    await app.act(async (a) => void (done = await a.refuseAtCounter('other', 'media_1', 'smells of fuel')));
+    expect(done).toBe(true);
+    expect(server.called('refuseAtCounter')).toEqual([['PUD-RF1', { reason: 'other', photoRef: 'media_1', note: 'smells of fuel' }]]);
+    expect([app.state.preMint, app.state.preMintState, app.state.accept.parcelId]).toEqual([null, 'idle', '']);
+    await app.stop();
+  });
+
+  it('refused by the server: the parcel stays on the take-in, and nothing is said to be done', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    const server = standInServer(openShop({ takeInTerms: { data: terms({}) }, intakePreview: booked, refuseAtCounter: { error: { code: 'INVALID_STATE', status: 400, title: 'x', retryable: false } as never } }));
+    const app = await runShopApp(server);
+    await app.act((a) => a.go('accept'));
+    await app.act((a) => a.setAccept({ parcelId: 'pud-rf1' }));
+    await wait(2_000);
+    let done = true;
+    await app.act(async (a) => void (done = await a.refuseAtCounter('damaged', 'media_1')));
+    expect(done).toBe(false);
+    expect(app.state.preMint?.parcelId).toBe('PUD-RF1');
+    await app.stop();
+  });
+});
+
 describe('a payment by phone at the counter, as the app runs it', () => {
   it('asks the sender’s phone for the parcel on the sticker, then reads it every three seconds until it is paid', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
@@ -292,18 +329,23 @@ describe('freight booked at the counter', () => {
 });
 
 describe('a booking made in the Send app, taken in at the counter', () => {
-  async function takeIn(kind: 'peer_send' | 'store_order') {
+  async function takeIn(kind: 'peer_send' | 'vendor_order', more: Record<string, unknown> = {}, weighed = '', scanned = false) {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const server = standInServer(
       openShop({
-        intakePreview: { data: { parcelId: 'PUD-AB12CD', kind, cashDue: 300, currency: 'KES', destShopName: 'Mama Shop' } },
+        intakePreview: { data: { parcelId: 'PUD-AB12CD', kind, cashDue: 300, currency: 'KES', destShopName: 'Mama Shop', ...more } },
         intake: { data: { label: { svg: '<svg>label</svg>' }, trackingKey: 'TK-1' } },
       }),
     );
     const app = await runShopApp(server);
     await app.act((a) => a.setAccept({ parcelId: 'PUD-AB12CD' }));
+    if (scanned) await app.act((a) => a.stickerByCamera());
     await wait(350);
     expect(app.state.preMintState).toBe('ready');
+    if (weighed) {
+      await app.act((a) => a.setIntakeWeighed(weighed));
+      await wait(350);
+    }
     await app.act((a) => a.setIntakePhoto('photo_1'));
     await app.act((a) => a.submitIntake());
     return { server, app };
@@ -317,11 +359,39 @@ describe('a booking made in the Send app, taken in at the counter', () => {
     await app.stop();
   });
 
-  it('a store’s order, paid already, came with its label: none is made here', async () => {
-    const { server, app } = await takeIn('store_order');
-    expect(server.called('intake')[0].slice(0, 2)).toEqual(['PUD-AB12CD', undefined]);
-    expect(app.state.intakeDone).toMatchObject({ parcelId: 'PUD-AB12CD', kind: 'store_order' });
+  it('a store’s order, paid already, came with its label: none is made here; 2026-12-13 — photographed as it is handed in', async () => {
+    const { server, app } = await takeIn('vendor_order');
+    expect(server.called('intake')[0].slice(0, 2)).toEqual(['PUD-AB12CD', 'photo_1']);
+    expect(server.called('intake')[0][4]).toBeUndefined();
+    expect(app.state.intakeDone).toMatchObject({ parcelId: 'PUD-AB12CD', kind: 'vendor_order' });
     expect(app.state.intakeDone).not.toHaveProperty('label');
+    await app.stop();
+  });
+
+  it('2026-12-13: a store’s order weighed on a scale that counts sends its weight with the take-in, and waits on no price', async () => {
+    const { server, app } = await takeIn('vendor_order', { weighs: true, weightKg: 2 }, '3,6');
+    expect(server.called('intake')).toHaveLength(1);
+    expect(server.called('intake')[0][4]).toBe(3.6);
+    await app.stop();
+  });
+
+  it('2026-12-13: says how the sticker was read, typed into the box or by the camera, for the pilot board', async () => {
+    const typed = await takeIn('peer_send');
+    expect(typed.server.called('intake')[0][5]).toBe('typed');
+    await typed.app.stop();
+    const scanned = await takeIn('peer_send', {}, '', true);
+    expect(scanned.server.called('intake')[0][5]).toBe('scanned');
+    await scanned.app.stop();
+  });
+
+  it('2026-12-13: a store’s order with no photo is not taken in', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const server = standInServer(openShop({ intakePreview: { data: { parcelId: 'PUD-AB12CD', kind: 'vendor_order', cashDue: 0, currency: 'KES' } } }));
+    const app = await runShopApp(server);
+    await app.act((a) => a.setAccept({ parcelId: 'PUD-AB12CD' }));
+    await wait(350);
+    await app.act((a) => a.submitIntake());
+    expect(server.called('intake')).toEqual([]);
     await app.stop();
   });
 

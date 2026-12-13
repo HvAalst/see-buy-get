@@ -3,15 +3,13 @@ import { MdpService } from './mdp.service';
 import { NotificationService } from './notification.service';
 import { ParcelService } from './parcel.service';
 import type { ParcelWeightFound } from './pudo.types';
-import { scaleCounts } from './site-tools';
+import { scaleCounts, weightDiffers } from './site-tools';
 import { VendorService } from './vendor.service';
 import { noticeOf, said } from './notice-words/say';
 import { refused } from './notice-words/refuse';
 
 /** The difference that is a difference: more than 200 g, and more than a twentieth of what was said. */
-export function weightDiffers(saidKg: number, foundKg: number): boolean {
-  return Math.abs(foundKg - saidKg) > Math.max(0.2, saidKg * 0.05);
-}
+export { weightDiffers } from './site-tools';
 
 export interface WeightCheckView {
   parcelId: string;
@@ -35,7 +33,10 @@ export class WeightCheckService {
     private readonly mdps: MdpService,
     private readonly vendors: VendorService,
     @Optional() private readonly notifications?: NotificationService,
-  ) {}
+  ) {
+    // 2026-12-13 — a store's order weighed at the counter it is handed in at, unlike what the store said: the store told, as from a hub.
+    this.parcels.onWeightFoundAtCounter((parcelId, found) => this.tellSender(parcelId, found));
+  }
 
   atHub(mdpId: string, parcelId: string, kg: number, now: number = Date.now()): WeightCheckView {
     const hub = this.mdps.require(mdpId);

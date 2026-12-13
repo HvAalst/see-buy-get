@@ -1423,6 +1423,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/parcels/:id/lost': 'support',
   'POST sbg/parcels/:id/pickup': 'support',
   'POST sbg/parcels/:id/rate': 'support',
+  'POST sbg/parcels/:id/refuse': 'none',
   'POST sbg/parcels/:id/reissue-release': 'support',
   'POST sbg/parcels/:id/settle': 'none',
   'POST sbg/parcels/:id/shelve': 'support',

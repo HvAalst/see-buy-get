@@ -12,6 +12,7 @@ const MESSAGES: Array<[string, MessageKey]> = [
   ['parcel.late', 'vendor.store.cbInfo.ev.late'],
   ['parcel.lost · parcel.found', 'vendor.store.cbInfo.ev.lost'],
   ['parcel.unclaimed', 'vendor.store.cbInfo.ev.unclaimed'],
+  ['parcel.refused', 'vendor.store.cbInfo.ev.refused'],
   ['hub_arrival.received · hub_arrival.missed', 'vendor.store.cbInfo.ev.hub'],
   ['load.taken · load.picked_up · load.delivered', 'vendor.store.cbInfo.ev.load'],
   ['load.delivery_failed · load.refusal_decided', 'vendor.store.cbInfo.ev.loadDoor'],

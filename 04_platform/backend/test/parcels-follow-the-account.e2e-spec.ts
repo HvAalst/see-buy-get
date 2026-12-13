@@ -318,4 +318,32 @@ describe('a parcel is kept by the account, over the wire', () => {
     Object.assign(app.get(ParcelService).get(taken.parcelId), { status: 'At_PUDO' });
     expect((await http().post(`/v1/sbg/identity/parcels/${taken.parcelId}/cancel`).set(bearer(token)).expect(400)).body.detail).toMatch(/handed in already \(At_PUDO\): the shop that took it in can call it off/);
   });
+  /* 2026-12-13 — the counter reviewed by common practice: a booking refused at the counter it is booked at, over the wire. */
+  it('a booking refused at its counter over the wire: by that shop only, with why and a photo; its sender told by the shop’s name, the booking open', async () => {
+    const origin = await aShop('North RF', 'NorthTown');
+    const other = await aShop('Other RF', 'NorthTown');
+    const token = await signUp(`+2547${digits()}4`);
+    const person = app.get(PersonService).requireByDid(await idOf(token));
+    const booked = app.get(ParcelService).createConsumerSend({ senderPersonDid: person.personDid, senderPhoneHash: person.phoneHash, receiverMobile: `+2547${digits()}6`, originAgentDid: origin, destAgentDid: origin, dimensionsCm: { l: 10, w: 10, h: 10 }, weightKg: 1, quote: app.get(RoutingService).quoteShipment(origin, origin) }).parcel;
+    const signIn = async (did: string) => bearer((await http().post('/v1/auth/token').send({ role: 'agent', did }).expect(201)).body.access_token as string);
+    const shop = await signIn(origin);
+    const otherShop = await signIn(other);
+    const refuse = (who: Record<string, string>, body: Record<string, unknown>) => http().post(`/v1/sbg/parcels/${booked.parcelId}/refuse`).set(who).send(body);
+    // Not another shop's to refuse, nor staff's, nor for a reason off the list, nor without a photo.
+    const elsewhere = await refuse(otherShop, { reason: 'poorly_packed', photoRef: await photoOver(app.getHttpServer(), otherShop) });
+    expect([elsewhere.status >= 400, elsewhere.body.code]).toEqual([true, 'WRONG_PUDO']);
+    await refuse(operator, { reason: 'poorly_packed', photoRef: 'x' }).expect(403);
+    await refuse(shop, { reason: 'too_cheap', photoRef: await photoOver(app.getHttpServer(), shop) }).expect(400);
+    await refuse(shop, { reason: 'poorly_packed' }).expect(400);
+    expect(app.get(ParcelService).get(booked.parcelId).counterRefusals).toBeUndefined();
+    // Refused by its shop: kept, still a booking, and its sender told why.
+    const done = (await refuse(shop, { reason: 'poorly_packed', photoRef: await photoOver(app.getHttpServer(), shop) }).expect(201)).body;
+    expect(done).toMatchObject({ parcelId: booked.parcelId, reason: 'poorly_packed', refusedAt: expect.any(String) });
+    expect(app.get(ParcelService).get(booked.parcelId)).toMatchObject({ status: 'Created', counterRefusals: [expect.objectContaining({ agentDid: origin, reason: 'poorly_packed' })] });
+    await new Promise((r) => setTimeout(r, 50));
+    const bell = ((await http().get('/v1/sbg/notifications/inbox').set(bearer(token)).expect(200)).body.items as Array<{ kind: string; title: string; body: string }>).filter((n) => n.kind === 'parcel_refused');
+    expect(bell).toHaveLength(1);
+    expect(bell[0].title).toBe('North RF could not take your parcel in');
+    expect(bell[0].body).toBe('It is not packed well enough to travel. Your booking stays open: put it right and hand it in again, or cancel the booking in the Send app.');
+  });
 });

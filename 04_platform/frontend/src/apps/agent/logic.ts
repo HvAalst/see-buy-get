@@ -1162,3 +1162,21 @@ export function bookedWithNoSignal(
 export function walkUpOffered(preMintState: 'idle' | 'loading' | 'ready' | 'error', setAside: boolean): boolean {
   return (preMintState === 'idle' || preMintState === 'error') && !setAside;
 }
+
+/**
+ * 2026-12-13 — the link a sender's receipt opens: the Send app's public tracking for that code, on this site. A phone camera
+ * reads it with no app; nothing in it but the tracking code, which is on the label too.
+ */
+export function receiptUrl(trackingKey: string, origin: string = typeof location !== 'undefined' ? location.origin : ''): string {
+  return `${origin}/send/?track=${encodeURIComponent(trackingKey.trim())}`;
+}
+
+/**
+ * 2026-12-13 — a store's order weighed at a counter whose scale counts: the weight sent with the take-in, where a difference from
+ * what the store said is kept and the store told. Its price does not change (the owner, 2026-11-13), so nothing waits on a price.
+ */
+export function storeWeighed(pm: { kind: string; weighs?: boolean }, typed: string): number | undefined {
+  if (pm.kind !== 'vendor_order' || !pm.weighs) return undefined;
+  const kg = Math.round(Number(String(typed ?? '').replace(',', '.')) * 100) / 100;
+  return kg > 0 && kg <= 1000 ? kg : undefined;
+}

@@ -35,6 +35,8 @@ const PARCEL_TOPICS: ReadonlyArray<[string, BusinessParcelEvent]> = [
   [GlosEvent.Pudo.ParcelLost, 'parcel.lost'],
   // 2026-11-06 — its plan made again expects it an hour or more after the time it was promised: said before that time comes.
   [GlosEvent.Pudo.ParcelExpectedLate, 'parcel.delayed'],
+  // 2026-12-13 — refused at the counter it was booked at, with why: the booking stays open.
+  [GlosEvent.Pudo.ParcelRefusedAtCounter, 'parcel.refused'],
 ];
 
 const TOPICS: ReadonlyArray<[string, BusinessHookEvent, (p: Record<string, unknown>) => string | undefined]> = [

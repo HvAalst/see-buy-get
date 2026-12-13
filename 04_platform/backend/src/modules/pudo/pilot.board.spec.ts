@@ -31,6 +31,26 @@ describe('the pilot’s numbers, counted', () => {
     expect(pilot.board(MON + 10_000).thisWeek.takeIn).toEqual({ timed: 2, medianSeconds: 20, p90Seconds: 30 });
   });
 
+  /* 2026-12-13 — the counter reviewed by common practice: a sticker typed by hand is counted, and a shop typing most is followed up. */
+  it('counts how each sticker was read, as the app said, and names the few shops typing the most by hand', () => {
+    const named = new PilotService({ list: () => parcels, archivedSummary: <T>(_what: string, fold: (old: Parcel[]) => T) => fold([]) } as unknown as ParcelService, { find: (did: string) => ({ shopName: `Shop ${did}` }) } as never);
+    for (const k of ['handovers', 'takeIns', 'weeks'] as const) (named as unknown as Record<string, Map<string, unknown>>)[k] = new Map();
+    let n = 0;
+    const takeIn = (shop: string, entry: unknown, seconds: unknown = 20) => named.noteTakeIn(`T${++n}`, shop, seconds, MON + n * 1_000, entry);
+    // did:a typed 4 of 6: named. did:b typed 1 of 6: not. did:c typed all 3, too few to judge. did:d's app said nothing.
+    for (const e of ['typed', 'typed', 'typed', 'typed', 'scanned', 'scanned']) takeIn('did:a', e);
+    for (const e of ['typed', 'scanned', 'scanned', 'scanned', 'scanned', 'scanned']) takeIn('did:b', e);
+    for (let i = 0; i < 3; i++) takeIn('did:c', 'typed');
+    takeIn('did:d', undefined);
+    takeIn('did:d', 'by guesswork');
+    // Not timed, but how it was read is kept all the same.
+    takeIn('did:b', 'scanned', null);
+    const week = named.board(MON + 100_000).thisWeek.takeIn;
+    expect(week).toMatchObject({ timed: 17, entries: 16, typed: 8, typedShops: [{ agentDid: 'did:a', shopName: 'Shop did:a', entries: 6, typed: 4 }] });
+    // A week in which no app said: nothing said of it.
+    expect(pilot.board(MON + 100_000).thisWeek.takeIn).toEqual({ timed: 0 });
+  });
+
   it('counts the handshake as the share of the parcels due onto a bus that were scanned onto it', () => {
     pilot.noteHandover('did:a', { manifestId: 'm1', expected: ['A', 'B', 'C', 'D'], handed: ['A', 'B', 'C'], missed: ['D'] }, MON + 1_000);
     pilot.noteHandover('did:a', { manifestId: 'm2', expected: [], handed: [], missed: [] }, MON + 2_000);

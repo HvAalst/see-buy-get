@@ -53,6 +53,7 @@ import {
   voidableParcels,
   bookedWithNoSignal,
   walkUpOffered,
+  storeWeighed,
   type AcceptForm,
 } from './logic';
 import type { AgentView, Benchmark, CorridorRow, GateView, NetworkPoint, ParcelView } from './types';
@@ -766,5 +767,16 @@ describe('walkUpOffered — the walk-up form at the take-in', () => {
   it('never shows for a booked parcel set aside with no signal', () => {
     expect(walkUpOffered('error', true)).toBe(false);
     expect(walkUpOffered('idle', true)).toBe(false);
+  });
+});
+
+describe('storeWeighed — a store’s order weighed at the counter', () => {
+  it('sends a weight only for a store’s order on a scale that counts, as typed', () => {
+    expect(storeWeighed({ kind: 'vendor_order', weighs: true }, '3,6')).toBe(3.6);
+    expect(storeWeighed({ kind: 'vendor_order', weighs: true }, '')).toBeUndefined();
+    expect(storeWeighed({ kind: 'vendor_order', weighs: true }, '0')).toBeUndefined();
+    expect(storeWeighed({ kind: 'vendor_order', weighs: true }, '2000')).toBeUndefined();
+    expect(storeWeighed({ kind: 'vendor_order', weighs: false }, '3')).toBeUndefined();
+    expect(storeWeighed({ kind: 'peer_send', weighs: true }, '3')).toBeUndefined();
   });
 });

@@ -7,12 +7,13 @@ import { Button, Card, CheckGate, ErrorNote, Listing, Explainer, GlanceNumber, I
 import { useConnectivity } from '../../../shared/connectivity';
 import { agentConfig } from '../api';
 import { useT, type Translate, readerLocale } from '../../../shared/i18n';
-import { BODY_HINTS, NATURES, bookedWithNoSignal, walkUpOffered, abroadBlock, abroadRouteFor, acceptMissing, freightStepMissing, money, parcelStatusWord, pointDistance, selectablePoints, sizeMeta, takeInTermsNotice, phonePayBlock, termsBlock, termsNeedTelling, weighedFor } from '../logic';
+import { BODY_HINTS, NATURES, bookedWithNoSignal, walkUpOffered, storeWeighed, abroadBlock, abroadRouteFor, acceptMissing, freightStepMissing, money, parcelStatusWord, pointDistance, selectablePoints, sizeMeta, takeInTermsNotice, phonePayBlock, termsBlock, termsNeedTelling, weighedFor } from '../logic';
 import { FreightBooking } from './FreightBooking';
 import type { AbroadRoute, NetworkPoint, TakeInTerms } from '../types';
 import type { AgentActions, AgentState, TakenInPlace } from '../useAgentApp';
 import { PhotoField } from './PhotoField';
 import { TakenInLabel } from './TakenInLabel';
+import { RefuseAtCounterSheet } from './RefuseAtCounterSheet';
 import { PhonePayCard } from './PhonePayCard';
 
 export interface AcceptScreenProps {
@@ -79,6 +80,8 @@ export function AcceptScreen({ state, actions }: AcceptScreenProps) {
   const closedHere = terms?.promise === 'none' ? terms : pm?.terms?.promise === 'none' ? pm.terms : null;
   // Round 13 — which parcel's papers the counter saw in the pouch: a tick belongs to one parcel, never the next one scanned.
   const [papersSeen, setPapersSeen] = useState<string | null>(null);
+  // 2026-12-13 — a booked parcel refused here, with why and a photo (RefuseAtCounterSheet).
+  const [refusing, setRefusing] = useState(false);
   const booked = pm && (pm.kind === 'peer_send' || pm.kind === 'vendor_order');
   // The walk-up form applies to a FRESH sticker (idle) or when a preview blipped (error, so a plain
   // walk-up is never blocked by a network hiccup). While a code is resolving, neither shows.
@@ -120,6 +123,7 @@ export function AcceptScreen({ state, actions }: AcceptScreenProps) {
           label={t('agent.accept.scanLabel')}
           value={f.parcelId}
           onValue={(v) => actions.setAccept({ parcelId: v })}
+          onScan={() => actions.stickerByCamera()}
           expect="parcel"
           placeholder={t('agent.scanPlaceholder')}
           upper
@@ -179,12 +183,15 @@ export function AcceptScreen({ state, actions }: AcceptScreenProps) {
           ) : null}
 
           {/* 2026-11-13 — weighed here, on a scale that counts: the price follows its weight (site tools, T2). */}
-          {pm.kind === 'peer_send' && pm.weighs ? (
+          {/* 2026-12-13 — a store's order too: a weight unlike the store's is kept and the store told; its price stays. */}
+          {(pm.kind === 'peer_send' || pm.kind === 'vendor_order') && pm.weighs ? (
             <Card label={t('agent.accept.weighLabel')}>
               <WeightInput id="intake-weighed" value={state.intakeWeighed} onInput={(kg) => actions.setIntakeWeighed(kg)} />
               {/* 2026-12-07 — refused at this weight: why, in the server's words, not a wait for a price that is not coming (the third
                   review of W5). */}
-              {state.intakeWeighError ? (
+              {pm.kind === 'vendor_order' ? (
+                <p class="hint">{t(storeWeighed(pm, state.intakeWeighed) == null ? 'agent.accept.weighStoreHint' : 'agent.accept.weighStoreKept')}</p>
+              ) : state.intakeWeighError ? (
                 <ErrorNote error={state.intakeWeighError} asSaid />
               ) : weighedFor(pm, state.intakeWeighed) === null ? (
                 <p class="hint">{t('agent.accept.weighWait')}</p>
@@ -192,7 +199,8 @@ export function AcceptScreen({ state, actions }: AcceptScreenProps) {
             </Card>
           ) : null}
 
-          {pm.kind === 'peer_send' ? (
+          {/* 2026-12-13 — a store's order photographed as it is handed in too (the counter reviewed by common practice). */}
+          {booked ? (
             <Card label={t('agent.accept.proofPhoto')}>
               <PhotoField id="intake-photo" value={state.intakePhotoRef} label={t('agent.accept.takePhoto')} upload={(file) => actions.uploadPhoto('dropoff', file)} onCapture={actions.setIntakePhoto} />
               <p class="card__note">{t('agent.accept.photoNote')}</p>
@@ -202,13 +210,29 @@ export function AcceptScreen({ state, actions }: AcceptScreenProps) {
           <div class="scr__cta">
             <Button
               onClick={() => void actions.submitIntake(papersSeen === pm.parcelId)}
-              disabled={(pm.kind === 'peer_send' && !state.intakePhotoRef) || pm.terms?.promise === 'none' || (pm.papers ? papersSeen !== pm.parcelId : false) || weighedFor(pm, state.intakeWeighed) === null}
+              disabled={(booked && !state.intakePhotoRef) || pm.terms?.promise === 'none' || (pm.papers ? papersSeen !== pm.parcelId : false) || weighedFor(pm, state.intakeWeighed) === null}
               busy={state.busy === 'intake'}
             >
               {pm.kind === 'peer_send' && !pm.paidOnline ? t('agent.accept.collectAndTakeIn', { amount: money(pm.cashDue, pm.currency) }) : t('agent.accept.takeIn')}
             </Button>
-            {pm.kind === 'peer_send' && !state.intakePhotoRef ? <p class="hint" style="margin-top:8px">{t('agent.accept.photoFirst')}</p> : null}
+            {booked && !state.intakePhotoRef ? <p class="hint" style="margin-top:8px">{t('agent.accept.photoFirst')}</p> : null}
             {pm.papers && papersSeen !== pm.parcelId ? <p class="hint" style="margin-top:8px">{t('agent.accept.papersFirst')}</p> : null}
+            {pm.status === 'Created' && booked ? (
+              <>
+                <Button variant="link" onClick={() => setRefusing(true)}>
+                  {t('agent.refuse.open')}
+                </Button>
+                <RefuseAtCounterSheet
+                  key={pm.parcelId}
+                  open={refusing}
+                  parcelId={pm.parcelId}
+                  busy={state.busy === 'refuse'}
+                  upload={(file) => actions.uploadPhoto('dropoff', file)}
+                  onRefuse={(reason, photoRef, note) => void actions.refuseAtCounter(reason, photoRef, note).then((done) => done && setRefusing(false))}
+                  onClose={() => setRefusing(false)}
+                />
+              </>
+            ) : null}
           </div>
 
           <div class="scr__foot">

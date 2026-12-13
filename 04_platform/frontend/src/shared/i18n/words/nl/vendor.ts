@@ -291,6 +291,7 @@ export const words: Record<string, string> = {
   "vendor.store.cbInfo.ev.delayed": "wordt een uur of meer na de beloofde tijd verwacht, zijn plan opnieuw gemaakt — gezegd voordat die tijd komt.",
   "vendor.store.cbInfo.ev.lost": "na een zoektocht als verloren opgegeven — of weer gevonden.",
   "vendor.store.cbInfo.ev.unclaimed": "niet op tijd opgehaald.",
+  "vendor.store.cbInfo.ev.refused": "geweigerd bij de winkel waar het geboekt was, met de reden: de bestelling blijft open om opnieuw af te geven.",
   "vendor.store.cbInfo.ev.hub": "een hub heeft aangenomen wat je ernaartoe bracht — wat er kwam en wat niet — of zegt dat het niet is gekomen.",
   "vendor.store.cbInfo.ev.load": "een bestelling verstuurd als vracht: een vervoerder nam hem aan, nam de goederen over, bezorgde ze.",
   "vendor.store.cbInfo.ev.loadDoor": "de chauffeur kon het niet overdragen — en, geweigerd aan de deur, wat jij besliste of de 48 uur deden: de lading waarop de goederen terugging.",

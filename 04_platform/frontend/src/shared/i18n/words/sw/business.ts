@@ -1660,6 +1660,7 @@ export const words: Record<string, string> = {
   "business.system.event.parcelCalledOff": "Kifurushi kimesitishwa",
   "business.system.event.parcelLost": "Kifurushi kimetangazwa kupotea",
   "business.system.event.parcelDelayed": "Kifurushi kitakachochelewa",
+  "business.system.event.parcelRefused": "Kifurushi kilichokataliwa dukani",
   "business.system.event.test": "Majaribio",
   "business.system.msg.arrived": "Umefika {when}.",
   "business.system.msg.sending": "Unatumwa.",

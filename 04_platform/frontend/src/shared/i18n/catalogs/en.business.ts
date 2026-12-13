@@ -1730,6 +1730,7 @@ export const enBusiness = {
   'business.system.event.parcelCalledOff': 'A parcel called off',
   'business.system.event.parcelLost': 'A parcel declared lost',
   'business.system.event.parcelDelayed': 'A parcel that will be late',
+  'business.system.event.parcelRefused': 'A parcel refused at the shop',
   'business.system.event.test': 'A test',
   'business.system.msg.arrived': 'Arrived {when}.',
   'business.system.msg.sending': 'Being sent.',

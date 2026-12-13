@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { useT, readerLocale } from '../../../shared/i18n';
-import { handshakeStanding, lossStanding, pct, retentionStanding, seconds, takeInStanding, type PilotBoardView, type PilotWeekRow, type Standing } from '../pilot';
+import { handshakeStanding, lossStanding, pct, retentionStanding, seconds, takeInStanding, TYPED_SHOP_MIN, type PilotBoardView, type PilotWeekRow, type Standing } from '../pilot';
 import type { TowerActions } from '../useTowerApp';
 
 const TAG: Record<Standing, string> = { ok: 'ctag ctag--ok', warn: 'ctag ctag--warn', danger: 'ctag ctag--danger', none: 'ctag' };
@@ -92,6 +92,12 @@ export function PilotScreen({ actions }: { actions: TowerActions }) {
                     <span class="ctbl__lbl">{t('tower.pilot.col.takeIn')}</span>
                     <span class={TAG[takeInStanding(w.takeIn.medianSeconds, tg)]}>{seconds(w.takeIn.medianSeconds, t)}</span>
                     <div class="ctbl__sub">{w.takeIn.timed ? t('tower.pilot.takeInSub', { n: w.takeIn.timed, p90: seconds(w.takeIn.p90Seconds, t) }) : t('tower.pilot.notTimed')}</div>
+                    {w.takeIn.entries ? <div class="ctbl__sub">{t('tower.pilot.typedSub', { typed: w.takeIn.typed ?? 0, entries: w.takeIn.entries })}</div> : null}
+                    {w.takeIn.typedShops?.length ? (
+                      <div class="ctbl__sub">
+                        {t('tower.pilot.typedShopsLabel')}: {w.takeIn.typedShops.map((s) => t('tower.pilot.typedShop', { shop: s.shopName, typed: s.typed, entries: s.entries })).join(' · ')}
+                      </div>
+                    ) : null}
                   </td>
                   <td>
                     <span class="ctbl__lbl">{t('tower.pilot.col.retention')}</span>
@@ -116,6 +122,7 @@ export function PilotScreen({ actions }: { actions: TowerActions }) {
             <li>{t('tower.pilot.how.handshake', { target: pct(tg.handshake), warn: pct(tg.handshakeWarn) })}</li>
             <li>{t('tower.pilot.how.loss', { target: pct(tg.loss), warn: pct(tg.lossWarn) })}</li>
             <li>{t('tower.pilot.how.takeIn', { target: tg.takeInSeconds, warn: tg.takeInWarnSeconds })}</li>
+            <li>{t('tower.pilot.how.typed', { min: TYPED_SHOP_MIN })}</li>
             <li>{t('tower.pilot.how.retention', { target: pct(tg.retention), week: tg.retentionAtWeek })}</li>
             <li>{t('tower.pilot.how.frozen')}</li>
           </ul>

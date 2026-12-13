@@ -1,4 +1,4 @@
-import { assertSiteTakes, scaleCounts } from './site-tools';
+import { assertSiteTakes, scaleCounts, weightDiffers } from './site-tools';
 import { formerlyOf } from './former-names';
 import { Injectable, Logger, OnApplicationBootstrap, Optional } from '@nestjs/common';
 import { GlosError } from '../../foundation/http/glos-error';
@@ -28,7 +28,7 @@ import { capSaid, standingOf, unseenStanding, type CustodyStanding } from './cus
 import { DriverService, idUnseen } from './driver.service';
 import { SecurityDeclarationService } from './security-declaration.service';
 import { RiskRegisterService } from './risk-register.service';
-import { Agent, Birthplace, HandoverManifest, ConsumerParcelView, RunningLate, CustodyKind, CustodyLeg, DisputeDecision, DisputeOrigin, DisputeOutcomeView, Parcel, ParcelDirection, ParcelWeightFound, ParcelScan, ParcelSize, ParcelStatus, PaymentMode, PaidOnline, PhygitalLabel, ShippingPolicy, LOSABLE_STATUSES, isCollectable, JourneyPlan, CustomsDeclaration, ParcelBorder, inCustoms, abroadAsideAt } from './pudo.types';
+import { Agent, Birthplace, HandoverManifest, ConsumerParcelView, RunningLate, CustodyKind, CustodyLeg, DisputeDecision, DisputeOrigin, DisputeOutcomeView, Parcel, ParcelDirection, ParcelWeightFound, ParcelScan, ParcelSize, ParcelStatus, PaymentMode, PaidOnline, PhygitalLabel, ShippingPolicy, LOSABLE_STATUSES, isCollectable, JourneyPlan, CustomsDeclaration, ParcelBorder, inCustoms, abroadAsideAt, COUNTER_REFUSAL_REASONS, type CounterRefusalReason } from './pudo.types';
 import type { PublicWay } from './parcel-way';
 import { foundNoteOf, scanNoteOf, scanShown, type ScanShown } from './load-shown';
 import { currencyForJurisdiction } from '../../foundation/money/currency';
@@ -3141,6 +3141,30 @@ export class ParcelService implements OnApplicationBootstrap {
     return this.cancel(parcelId, 'sender', 'called off by its sender');
   }
 
+  /**
+   * 2026-12-13 — A BOOKED PARCEL REFUSED AT THE COUNTER (the counter reviewed by common practice). The shop it is booked to be
+   * handed in at says why, from a list, with a photo of what it saw; "other" says it in a few words. Kept on the parcel; its
+   * sender told (NotificationDispatcher), a store by its callback. Nothing is called off and no money moves: put right, it is
+   * handed in again, or its sender cancels the booking. Every refusal is checked before anything is written.
+   */
+  refuseAtCounter(parcelId: string, agentDid: string, input: { reason: string; photoRef?: string; note?: string }, now: number = Date.now()): { parcelId: string; refusedAt: string; reason: CounterRefusalReason } {
+    const parcel = this.require(parcelId);
+    if (parcel.originAgentDid !== agentDid) throw refused('WRONG_PUDO', said('refuse.controller.thisParcelIsBookedForDrop'));
+    if (parcel.status !== 'Created') throw refused('INVALID_STATE', said('refuse.parcel.refuseOnlyBeforeTakeIn', { status: codeSaid('parcel', parcel.status) }));
+    const reason = COUNTER_REFUSAL_REASONS.find((r) => r === input.reason);
+    if (!reason) throw refused('INVALID_INPUT', said('refuse.parcel.refuseReasonUnknown'), { field: 'reason' });
+    const note = (input.note ?? '').trim().replace(/\s+/g, ' ').slice(0, 200) || undefined;
+    if (reason === 'other' && !note) throw refused('FIELD_REQUIRED', said('refuse.parcel.refuseNoteNeeded'), { field: 'note' });
+    if (!input.photoRef) throw refused('PHOTO_REQUIRED', said('refuse.parcel.refusePhotoNeeded'), { field: 'photoRef' });
+    this.media.requireHeld(input.photoRef, agentDid, { type: 'parcel', id: parcel.parcelId }, 'photoRef');
+    this.media.adopt(input.photoRef, agentDid, { type: 'parcel', id: parcel.parcelId }, 'dropoff');
+    const refusedAt = new Date(now).toISOString();
+    parcel.counterRefusals = [...(parcel.counterRefusals ?? []), { at: refusedAt, agentDid, reason, ...(note ? { note } : {}), photoRef: input.photoRef }].slice(-20);
+    this.persist(parcel);
+    void this.events.publish(GlosEvent.Pudo.ParcelRefusedAtCounter, { parcelId: parcel.parcelId, agentDid, reason, ...(note ? { note } : {}) }, { source: 'pudo' }).catch(() => undefined);
+    return { parcelId: parcel.parcelId, refusedAt, reason };
+  }
+
   /** 2026-11-21 — what gives a booking paid online back to the account that paid when it is called off (BookingPayService). */
   private onlineCalledOff?: (parcel: Parcel, why: string) => void;
   onCalledOffPaidOnline(fn: (parcel: Parcel, why: string) => void): void {
@@ -3172,7 +3196,7 @@ export class ParcelService implements OnApplicationBootstrap {
   }
 
   /** Origin PUDO scans the vendor's parcel in (Created → At_PUDO). Pre-paid: labour fee, no gate. */
-  intakeInbound(parcelId: string, agentDid: string, papersInPouch = false, observedAt?: string): Parcel {
+  intakeInbound(parcelId: string, agentDid: string, papersInPouch = false, observedAt?: string, proof: { photoRef?: string; weighedKg?: number } = {}): Parcel {
     const parcel = this.require(parcelId);
     if (parcel.direction !== 'inbound') throw refused('NOT_INBOUND', said('refuse.parcel.notAnInboundParcel'));
     if (parcel.status !== 'Created') throw refused('INVALID_STATE', said('refuse.parcel.parcelIsStatusExpectedCreated', { status: codeSaid('parcel', parcel.status) }));
@@ -3185,6 +3209,13 @@ export class ParcelService implements OnApplicationBootstrap {
     if (parcel.customs && !papersInPouch) {
       throw refused('FIELD_REQUIRED', said('refuse.parcel.thisParcelCrossesABorderLook'), { field: 'papersInPouch' });
     }
+    // 2026-12-13 — the counter's photo of it as it was handed in (the counter reviewed by common practice): the shop's own, checked
+    // before anything is written. Optional here, so a take-in kept on a phone with no signal by an older app still lands.
+    if (proof.photoRef) this.media.requireHeld(proof.photoRef, agentDid, { type: 'parcel', id: parcel.parcelId }, 'dropoffPhotoRef');
+    // …and on a scale that counts, its weight: a difference from what the store said is kept with it and the store told, as a hub
+    // does (WeightCheckService). Nothing is re-priced after the fact (the owner, 2026-11-13).
+    const counter = this.agents.get(agentDid);
+    const weighedKg = proof.weighedKg != null && Number.isFinite(proof.weighedKg) && proof.weighedKg > 0 && proof.weighedKg <= 1000 && scaleCounts(counter.tools, this.agents.countryOf(counter), Date.now()) ? Math.round(proof.weighedKg * 100) / 100 : undefined;
     // 2026-11-05 — a store's order handed in at the shop its buyer collects from: its shelf slot before anything is
     // written, and on the shelf at once below. Such orders were already made (nothing refused them) and sat At_PUDO for
     // ever: no bus goes from a shop to itself.
@@ -3200,6 +3231,15 @@ export class ParcelService implements OnApplicationBootstrap {
     parcel.acceptedAt = step.at;
     this.handTo(parcel, 'shop', agentDid, said('custodyNote.handedInAtCounter'), step);
     this.scan(parcel, 'At_PUDO', agentDid, said('scanNote.inboundIntake'), step);
+    if (proof.photoRef) this.media.adopt(proof.photoRef, agentDid, { type: 'parcel', id: parcel.parcelId }, 'dropoff');
+    if (weighedKg != null) {
+      parcel.weighed = { kg: weighedKg, at: step.at, by: agentDid, siteName: counter.shopName };
+      if (weightDiffers(parcel.weightKg, weighedKg)) {
+        parcel.weightFound = { kg: weighedKg, at: step.at, by: agentDid, siteName: counter.shopName, saidKg: parcel.weightKg };
+        this.weightFoundAtCounter?.(parcel.parcelId, parcel.weightFound);
+      }
+      this.persist(parcel);
+    }
     const pay = this.takeInPayOf(agentDid, parcel);
     parcel.intakeLabour = pay;
     this.gate.payLabour(agentDid, pay, parcelId, 'parcel', parcel.sellerEntityId, 'take_in');
@@ -5343,6 +5383,12 @@ export class ParcelService implements OnApplicationBootstrap {
   }
 
   /** Re-store the (in-place-mutated) parcel so the snapshot store flushes it to disk. */
+  /** 2026-12-13 — what tells a store its order weighed at the counter unlike what it said (WeightCheckService registers it). */
+  private weightFoundAtCounter?: (parcelId: string, found: ParcelWeightFound) => void;
+  onWeightFoundAtCounter(fn: (parcelId: string, found: ParcelWeightFound) => void): void {
+    this.weightFoundAtCounter = fn;
+  }
+
   /** 2026-11-13 — a weight found later at a hub, unlike what was said (weight-check.service.ts): kept with the parcel. */
   recordWeightFound(parcelId: string, found: ParcelWeightFound): Parcel {
     const parcel = this.require(parcelId);

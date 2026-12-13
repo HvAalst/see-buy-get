@@ -4529,6 +4529,34 @@ describe('PUDO Light', () => {
       expect(parcels.get(heavy.parcelId).status).toBe('Created');
     });
 
+    /* 2026-12-13 — the counter reviewed by common practice: a booked parcel refused at its counter, with why and a photo. */
+    it('a booking refused at the counter it is booked at: kept with why and a photo, never by another shop, never once taken in, and it stays open', async () => {
+      const shop = onboardAgent('RF Shop', 'NorthTown', 50);
+      const other = onboardAgent('RF Other', 'NorthTown', 50);
+      const dest = onboardAgent('RF Dest', 'SouthTown', 50);
+      corridors.addCorridor({ name: 'RF N-S', originZone: 'NorthTown', destZone: 'SouthTown' });
+      const booked = parcels.createConsumerSend({ senderPersonDid: 'did:person:rf1', senderPhoneHash: 'h-rf1', receiverMobile: '+254700600092', originAgentDid: shop.did, destAgentDid: dest.did, dimensionsCm: { l: 10, w: 10, h: 10 }, weightKg: 1, quote: routing.quoteShipment(shop.did, dest.did) }).parcel;
+      const said: string[] = [];
+      events.subscribe(GlosEvent.Pudo.ParcelRefusedAtCounter, (e) => void said.push(JSON.stringify(e.payload)));
+      // Each refusal before anything is written.
+      expect(() => parcels.refuseAtCounter(booked.parcelId, other.did, { reason: 'poorly_packed', photoRef: photoBy(other.did) })).toThrow(/booked/i);
+      expect(() => parcels.refuseAtCounter(booked.parcelId, shop.did, { reason: 'too_cheap', photoRef: photoBy(shop.did) })).toThrow(/Choose why it is refused from the list/);
+      expect(() => parcels.refuseAtCounter(booked.parcelId, shop.did, { reason: 'other', note: '   ', photoRef: photoBy(shop.did) })).toThrow(/Say in a few words why it is refused/);
+      expect(() => parcels.refuseAtCounter(booked.parcelId, shop.did, { reason: 'damaged' })).toThrow(/Take a photo of the parcel as it is first/);
+      expect(() => parcels.refuseAtCounter(booked.parcelId, shop.did, { reason: 'damaged', photoRef: photoBy(other.did) })).toThrow();
+      expect(parcels.get(booked.parcelId).counterRefusals).toBeUndefined();
+      // Refused: kept, said, and still a booking to be handed in.
+      const done = parcels.refuseAtCounter(booked.parcelId, shop.did, { reason: 'other', note: '  smells   of  fuel ', photoRef: photoBy(shop.did) });
+      expect(done).toMatchObject({ parcelId: booked.parcelId, reason: 'other' });
+      expect(parcels.get(booked.parcelId)).toMatchObject({ status: 'Created', counterRefusals: [{ agentDid: shop.did, reason: 'other', note: 'smells of fuel', photoRef: expect.any(String) }] });
+      await new Promise((r) => setTimeout(r, 20));
+      expect(said).toEqual([JSON.stringify({ parcelId: booked.parcelId, agentDid: shop.did, reason: 'other', note: 'smells of fuel' })]);
+      // Put right and handed in: once taken in, it is no longer refused at the counter.
+      parcels.intakeConsumerSend(booked.parcelId, shop.did, photoBy(shop.did));
+      expect(() => parcels.refuseAtCounter(booked.parcelId, shop.did, { reason: 'damaged', photoRef: photoBy(shop.did) })).toThrow(/Only a parcel not taken in yet can be refused at the counter/);
+      expect(parcels.get(booked.parcelId).counterRefusals).toHaveLength(1);
+    });
+
     /* 2026-11-21 — the payments plan, 5c: a booking called off by its sender before it is handed in; paid online, given back. */
     it('a booking called off by its sender before it is handed in: ended, its place given back; paid online, the money asked back — never once handed in, never by anybody else', () => {
       const shop = onboardAgent('CX Shop', 'NorthTown', 50);
@@ -4635,6 +4663,38 @@ describe('PUDO Light', () => {
       // Not on a hub's floor: weigh it there.
       parcels.get(order.parcelId).status = 'On_Bus';
       expect(() => checks.atHub(hub.mdpId, order.parcelId, 5)).toThrow(/not at a hub/);
+    });
+
+    /* 2026-12-13 — the counter reviewed by common practice: a store's order photographed and weighed as it is handed in. */
+    it('a store’s order handed in at a counter whose scale counts: its photo kept; a weight unlike the store’s recorded and the store told, its price unchanged; a guide scale keeps nothing', () => {
+      const until = new Date(Date.now() + 200 * 86_400_000).toISOString().slice(0, 10);
+      const shop = onboardAgent('WS Scale', 'NorthTown', 50);
+      const guide = onboardAgent('WS Guide', 'NorthTown', 50);
+      agents.setTools(shop.did, { equipment: ['HTR'], scale: { maxKg: 30, approved: true, stampedUntil: until, certificateRef: photoBy(shop.did) }, labelPrinter: false, cctv: false }, 'test');
+      agents.setTools(guide.did, { equipment: ['HTR'], scale: { maxKg: 30, approved: false }, labelPrinter: false, cctv: false }, 'test');
+      const vendor = vendors.register({ name: 'WS Store', callbackUrl: 'https://ws.example/hook', secret: 'whsec' });
+      vendors.topUp(vendor.vendorId, 100);
+      const told: Array<{ to: string; kind: string; title: string }> = [];
+      new WeightCheckService(parcels, mdps, vendors, { notify: async (to: string, n: { kind: string; title: string }) => void told.push({ to, ...n }) } as never);
+      const order = (at: string, ref: string) => parcels.createInbound({ vendorId: vendor.vendorId, externalOrderId: ref, originAgentDid: at, destAgentDid: at, buyerMobile: '+254700600012', size: 'S', weightKg: 2, contentPhotoRef: photoOf(vendor.vendorId), items: [{ name: 'Soap', qty: 1 }], shippingPolicy: vendor.shippingPolicy, quote: routing.quoteShipment(at, at, 'S') } as never).parcel;
+
+      // Another shop's photo is refused before anything is written.
+      const first = order(shop.did, 'WS-1');
+      expect(() => parcels.intakeInbound(first.parcelId, shop.did, false, undefined, { photoRef: photoBy(guide.did), weighedKg: 3.6 })).toThrow();
+      expect(parcels.get(first.parcelId).status).toBe('Created');
+      // Weighed heavier than the store said: kept, the store told, and the price as it was billed.
+      const cost = parcels.get(first.parcelId).shipmentCost;
+      const taken = parcels.intakeInbound(first.parcelId, shop.did, false, undefined, { photoRef: photoBy(shop.did), weighedKg: 3.6 });
+      expect(taken).toMatchObject({ status: 'Ready_For_Pickup', shipmentCost: cost, weighed: { kg: 3.6, by: shop.did, siteName: 'WS Scale' }, weightFound: { kg: 3.6, saidKg: 2, by: shop.did, siteName: 'WS Scale' } });
+      expect(told).toEqual([expect.objectContaining({ to: vendor.did, kind: 'parcel_weight', title: 'A parcel you sent weighs more than you said' })]);
+      // Within a difference of scales: weighed, nothing found.
+      const second = order(shop.did, 'WS-2');
+      expect(parcels.intakeInbound(second.parcelId, shop.did, false, undefined, { weighedKg: 2.05 }).weightFound).toBeUndefined();
+      // A guide scale: a guide, nothing kept.
+      const third = order(guide.did, 'WS-3');
+      const atGuide = parcels.intakeInbound(third.parcelId, guide.did, false, undefined, { weighedKg: 9 });
+      expect([atGuide.weighed, atGuide.weightFound]).toEqual([undefined, undefined]);
+      expect(told).toHaveLength(1);
     });
   });
 

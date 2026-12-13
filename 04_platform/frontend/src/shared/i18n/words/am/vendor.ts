@@ -291,6 +291,7 @@ export const words: Record<string, string> = {
   "vendor.store.cbInfo.ev.delayed": "ከተገባለት ሰዓት አንድ ሰዓት ወይም ከዚያ በላይ በኋላ ይጠበቃል፣ ዕቅዱ እንደገና ተሠርቷል — ያ ሰዓት ከመድረሱ በፊት ይነገራል።",
   "vendor.store.cbInfo.ev.lost": "ከፍለጋ በኋላ እንደጠፋ ተገልጿል — ወይም እንደገና ተገኝቷል።",
   "vendor.store.cbInfo.ev.unclaimed": "በጊዜው አልተወሰደም።",
+  "vendor.store.cbInfo.ev.refused": "በተያዘበት ሱቅ ተመልሷል፣ ከምክንያቱ ጋር፦ ትዕዛዙ እንደገና ለማስረከብ ክፍት ሆኖ ይቆያል።",
   "vendor.store.cbInfo.ev.hub": "ማዕከል ያመጡትን ተቀብሏል — የመጣውና ያልመጣው — ወይም አልመጣም ይላል።",
   "vendor.store.cbInfo.ev.load": "በጭነት የተላከ ትዕዛዝ፦ አጓጓዥ ወስዶታል፣ ዕቃዎቹን ተረክቧል፣ አድርሷቸዋል።",
   "vendor.store.cbInfo.ev.loadDoor": "አሽከርካሪው ማስረከብ አልቻለም — እና፣ በበር ላይ ተከልክሎ፣ እርስዎ የወሰኑት ወይም 48 ሰዓቱ ያደረገው፦ ዕቃዎቹ የተመለሱበት ጭነት።",

@@ -690,7 +690,7 @@ export interface ParcelWeighed {
 export interface ParcelWeightFound {
   kg: number;
   at: string;
-  /** The hub whose scale it was. */
+  /** The hub whose scale it was, or (2026-12-13) the shop a store's order was handed in at. */
   by: string;
   siteName: string;
   /** What the sender said it weighed. */
@@ -1966,6 +1966,22 @@ export class ParcelZonePrice {
   plannedCost?: number;
 }
 
+/**
+ * 2026-12-13 — WHY A SHOP REFUSED A BOOKED PARCEL AT ITS COUNTER (the counter reviewed by common practice: a refusal is recorded
+ * with a photo, and its sender told why). The booking stays open: put right, it is handed in again, or its sender calls it off.
+ */
+export const COUNTER_REFUSAL_REASONS = ['forbidden_goods', 'poorly_packed', 'damaged', 'too_big', 'no_papers', 'label_unreadable', 'other'] as const;
+export type CounterRefusalReason = (typeof COUNTER_REFUSAL_REASONS)[number];
+export interface CounterRefusal {
+  at: string;
+  agentDid: string;
+  reason: CounterRefusalReason;
+  /** In a few words, the shop's own: required for "other". */
+  note?: string;
+  /** What the counter saw, photographed. */
+  photoRef: string;
+}
+
 export class Parcel {
   parcelId: string; // pre-printed QR sticker id (the human handle; reusable across shipments)
   // DT — the shipment's stable GLOS identity: a real DID minted at creation (the digital twin's id, distinct
@@ -2242,6 +2258,8 @@ export class Parcel {
   paidByPhone?: { paymentId: string; amount: number; currency: string; test: boolean; partnerEntityId: string };
   /** 2026-11-21 — a Send-app booking paid online when booked (the payments plan, 5a): by iDEAL through Mollie into our own company's account. Held as the sender's until it is handed in (5b). */
   paidOnline?: PaidOnline;
+  /** 2026-12-13 — each time the shop it is booked at refused it at its counter before taking it in: why, and a photo. */
+  counterRefusals?: CounterRefusal[];
   disputeReason?: string;
   disputePhotoRef?: string;
   // S23 — the buyer's own delivered-state proof + app-filed dispute, kept ALONGSIDE the agent's

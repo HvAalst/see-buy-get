@@ -338,6 +338,7 @@ export const enVendor = {
   'vendor.store.cbInfo.ev.delayed': 'expected an hour or more after the time it was promised, its plan made again — said before that time comes.',
   'vendor.store.cbInfo.ev.lost': 'declared lost after a search — or found again.',
   'vendor.store.cbInfo.ev.unclaimed': 'not collected in time.',
+  'vendor.store.cbInfo.ev.refused': 'refused at the shop it was booked at, with why: the order stays open to be handed in again.',
   'vendor.store.cbInfo.ev.hub': 'a hub took in what you brought it — what came and what did not — or says it did not come.',
   'vendor.store.cbInfo.ev.load': 'an order sent as freight: a carrier took it, took the goods over, delivered them.',
   'vendor.store.cbInfo.ev.loadDoor': 'the driver could not hand it over — and, refused at the door, what you decided or the 48 hours did: the load the goods went back on.',

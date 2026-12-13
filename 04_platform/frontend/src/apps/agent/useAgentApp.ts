@@ -2,6 +2,7 @@ import { unsentPapersOf } from '../../shared/papers';
 import { slotName } from '../../shared/shelfSlot';
 import { workBody } from '../../shared/loadWork';
 import type { OffPlanReason } from './screens/OffPlanSheet';
+import type { CounterRefusalReason } from './screens/RefuseAtCounterSheet';
 import type { InstructionsView } from '../../shared/instructions';
 import { onLaunch, type RunAsked } from '../../shared/launch';
 import { bookingNamed, openLinked, openLinkedLoad } from '../../shared/linkedLoad';
@@ -39,7 +40,7 @@ import { signal } from '../../shared/feedback';
 import { downloadZpl, triggerDownload } from '../../shared/download';
 import { topUpTermsOf, type TopUpTerms } from '../../shared/topup-fee';
 import type { CustodyCapView } from '../../shared/custodyCap';
-import { bagIsClosed, bodyHintValue, bookFreightMissing, claimSentWords, dangerousGoodsValue, isDangerousNature, busScan, EMPTY_ACCEPT, type BusList, excludedBodiesValue, handoverRoute, incotermValue, money, otpValid, packagingValue, parseBudget, parseDims, plannedPickupIso, putAwayList, termsBlock, weighedFor, type AcceptForm, type DimsForm, abroadRouteFor, abroadBlock, abroadExtras, type AbroadForm } from './logic';
+import { bagIsClosed, bodyHintValue, bookFreightMissing, claimSentWords, dangerousGoodsValue, isDangerousNature, busScan, EMPTY_ACCEPT, type BusList, excludedBodiesValue, handoverRoute, incotermValue, money, otpValid, packagingValue, parseBudget, parseDims, plannedPickupIso, putAwayList, termsBlock, weighedFor, storeWeighed, type AcceptForm, type DimsForm, abroadRouteFor, abroadBlock, abroadExtras, type AbroadForm } from './logic';
 import { labelGot, type PaperGot } from '../../shared/ui/PaperSheet';
 import type { GeoPoint } from '../../shared/geo';
 import { peopleApi } from './people';
@@ -1317,13 +1318,23 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
    */
   const takeInStarted = useRef<number | null>(null);
   const takeInSeconds = (): number | undefined => (takeInStarted.current ? Math.round((Date.now() - takeInStarted.current) / 100) / 10 : undefined);
+  // 2026-12-13 — how the sticker was read, for the pilot's numbers: a code typed into the box is 'typed', one the camera
+  // read is 'scanned' (the camera's read comes through setAccept first, then stickerByCamera). A wedge scanner types.
+  const stickerEntry = useRef<'scanned' | 'typed' | null>(null);
+  const stickerByCamera = useCallback(() => {
+    stickerEntry.current = 'scanned';
+  }, []);
   const setAccept = useCallback((p: Partial<AcceptForm>) => {
     takeInStarted.current ??= Date.now();
+    if (p.parcelId !== undefined) stickerEntry.current = p.parcelId ? 'typed' : null;
     setState((s) => ({ ...s, accept: { ...s.accept, ...p } }));
   }, []);
   const acceptEmpty = JSON.stringify(state.accept) === JSON.stringify(EMPTY_ACCEPT);
   useEffect(() => {
-    if (acceptEmpty) takeInStarted.current = null;
+    if (acceptEmpty) {
+      takeInStarted.current = null;
+      stickerEntry.current = null;
+    }
   }, [acceptEmpty]);
 
   /* --- walk-up intake: measure + destination picker (Map | Address) --- */
@@ -1958,6 +1969,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
         fragile: f.fragile || undefined,
         natureCode: f.natureCode,
         takeInSeconds: takeInSeconds(),
+        ...(stickerEntry.current ? { entry: stickerEntry.current } : {}),
         // Cash at this counter is OUR cash. Where no cash of ours may cross it, the take-in books nothing of
         // ours — the carrier prices and collects its own work — so it is not sent as a cash take-in.
         ...(terms && !terms.cashAccepted ? { paymentMode: 'prepaid' as const } : {}),
@@ -2453,12 +2465,13 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     const pm = stateRef.current.preMint;
     const photo = stateRef.current.intakePhotoRef;
     // Only ever act on a SETTLED preview — never a stale one still on screen during a re-scan's fetch.
-    if (!pm || stateRef.current.preMintState !== 'ready' || (pm.kind === 'peer_send' && !photo) || (pm.papers && !papersInPouch)) return;
+    // 2026-12-13 — a store's order is photographed as it is handed in too.
+    if (!pm || stateRef.current.preMintState !== 'ready' || (pm.kind !== 'walk_up' && !photo) || (pm.papers && !papersInPouch)) return;
     // 2026-11-13 — weighed here: only once the cash shown is the price at that weight (the preview caught up with the scale).
     const weighed = weighedFor(pm, stateRef.current.intakeWeighed);
     if (weighed === null) return;
     await run('intake', async () => {
-      const r = await client.api.intake(pm.parcelId, pm.kind === 'peer_send' ? photo : undefined, takeInSeconds(), pm.papers ? papersInPouch : undefined, weighed);
+      const r = await client.api.intake(pm.parcelId, photo || undefined, takeInSeconds(), pm.papers ? papersInPouch : undefined, pm.kind === 'vendor_order' ? storeWeighed(pm, stateRef.current.intakeWeighed) : weighed, stickerEntry.current ?? undefined);
       if (r.error) return fail(r.error);
       buzz();
       previewEpoch.current++; // the form reset below must not race a stale preview into the cleared state
@@ -2488,6 +2501,30 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       await refresh();
     });
   }, [client, did, run, fail, pushToast, refresh]);
+
+  /**
+   * 2026-12-13 — the booked parcel on the take-in refused here, with why and a photo (RefuseAtCounterSheet): its sender is told,
+   * the booking stays open, and the take-in is cleared for the next parcel. True once refused.
+   */
+  const refuseAtCounter = useCallback(
+    async (reason: CounterRefusalReason, photoRef: string, note?: string): Promise<boolean> => {
+      if (!client || !did) return false;
+      const pm = stateRef.current.preMint;
+      if (!pm || stateRef.current.preMintState !== 'ready' || !photoRef) return false;
+      let refusedHere = false;
+      await run('refuse', async () => {
+        const r = await client.api.refuseAtCounter(pm.parcelId, { reason, photoRef, ...(note ? { note } : {}) });
+        if (r.error) return fail(r.error);
+        buzz();
+        refusedHere = true;
+        previewEpoch.current++; // the form reset below must not race a stale preview into the cleared state
+        setState((s) => ({ ...s, accept: { ...EMPTY_ACCEPT }, intakePhotoRef: '', intakeWeighed: '', intakeWeighError: null, preMint: null, preMintState: 'idle', preMintError: null }));
+        pushToast({ tone: 'ok', icon: 'check', title: t('agent.refuse.toastTitle'), detail: t('agent.refuse.toastDetail') });
+      });
+      return refusedHere;
+    },
+    [client, did, run, fail, pushToast],
+  );
 
   const dismissIntakeDone = useCallback(() => setState((s) => ({ ...s, intakeDone: null })), []);
 
@@ -3231,6 +3268,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       loadEarnings,
       exportLedger,
       setAccept,
+      stickerByCamera,
       setDims,
       deriveSize,
       setAddress,
@@ -3316,6 +3354,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       setIntakeWeighed,
       retryPreview,
       submitIntake,
+      refuseAtCounter,
       dismissIntakeDone,
       submitHandover,
       submitOffPlanHandover,

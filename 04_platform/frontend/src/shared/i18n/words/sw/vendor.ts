@@ -291,6 +291,7 @@ export const words: Record<string, string> = {
   "vendor.store.cbInfo.ev.delayed": "kinatarajiwa saa moja au zaidi baada ya muda ulioahidiwa, mpango wake ukifanywa upya — kinasemwa kabla muda huo haujafika.",
   "vendor.store.cbInfo.ev.lost": "kimetangazwa kupotea baada ya kutafutwa — au kimepatikana tena.",
   "vendor.store.cbInfo.ev.unclaimed": "hakikuchukuliwa kwa wakati.",
+  "vendor.store.cbInfo.ev.refused": "kimekataliwa kwenye duka kilipowekewa nafasi, pamoja na sababu: oda inabaki wazi ili ikabidhiwe tena.",
   "vendor.store.cbInfo.ev.hub": "kituo kimepokea ulichokiletea — kilichofika na kisichofika — au kinasema hakikufika.",
   "vendor.store.cbInfo.ev.load": "oda iliyotumwa kama mzigo: msafirishaji ameichukua, amepokea bidhaa, amezifikisha.",
   "vendor.store.cbInfo.ev.loadDoor": "dereva hakuweza kuikabidhi — na, ikikataliwa mlangoni, kile ulichoamua au kilichoamuliwa baada ya saa 48 kupita: mzigo ambao bidhaa zilirudishwa nao.",

@@ -1660,6 +1660,7 @@ export const words: Record<string, string> = {
   "business.system.event.parcelCalledOff": "ጥቅል ተሰርዟል",
   "business.system.event.parcelLost": "ጥቅል እንደጠፋ ተገልጿል",
   "business.system.event.parcelDelayed": "የሚዘገይ ጥቅል",
+  "business.system.event.parcelRefused": "በሱቁ የተመለሰ ጥቅል",
   "business.system.event.test": "ሙከራ",
   "business.system.msg.arrived": "{when} ደርሷል።",
   "business.system.msg.sending": "በመላክ ላይ።",

@@ -38,8 +38,16 @@ export interface TakeInRecord {
   parcelId: string;
   agentDid: string;
   at: string;
-  seconds: number;
+  /** Absent where the app did not time it (2026-12-13: kept for how its sticker was read alone). */
+  seconds?: number;
+  /** 2026-12-13 — how the sticker's code reached the app: read by the camera, or typed by hand. */
+  entry?: 'scanned' | 'typed';
 }
+
+/** 2026-12-13 — a shop is named among those typing by hand from this many take-ins in a week, a third or more typed; five at most. */
+export const TYPED_SHOP_MIN = 5;
+export const TYPED_SHOP_SHARE = 1 / 3;
+export const TYPED_SHOPS_SHOWN = 5;
 
 export class PilotHandshake {
   @ApiProperty({ description: 'Parcels scanned onto a bus at a counter handover.' }) handed: number;
@@ -54,10 +62,21 @@ export class PilotLoss {
   @ApiPropertyOptional({ description: '(lost + damaged) ÷ taken in; absent when nothing was taken in.' }) rate?: number;
 }
 
+/** 2026-12-13 — a shop that typed many of its stickers by hand this week: followed up (a camera, a torn label, a habit). */
+export class PilotTypedShop {
+  @ApiProperty() agentDid: string;
+  @ApiProperty() shopName: string;
+  @ApiProperty({ description: 'Its take-ins whose sticker was read or typed.' }) entries: number;
+  @ApiProperty({ description: 'Of those, typed by hand.' }) typed: number;
+}
+
 export class PilotTakeIn {
   @ApiProperty({ description: 'Take-ins timed at the counter this week.' }) timed: number;
   @ApiPropertyOptional({ description: 'Their median, in seconds.' }) medianSeconds?: number;
   @ApiPropertyOptional({ description: 'The slowest one in ten, in seconds.' }) p90Seconds?: number;
+  @ApiPropertyOptional({ description: '2026-12-13 — take-ins whose sticker the app said was read by the camera or typed.' }) entries?: number;
+  @ApiPropertyOptional({ description: '2026-12-13 — of those, typed by hand.' }) typed?: number;
+  @ApiPropertyOptional({ type: [PilotTypedShop], description: '2026-12-13 — the shops that typed the most by hand this week: at least 5 take-ins, a third or more typed; five at most.' }) typedShops?: PilotTypedShop[];
 }
 
 export class PilotRetention {

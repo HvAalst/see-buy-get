@@ -22655,6 +22655,40 @@
         ]
       }
     },
+    "/v1/sbg/parcels/{id}/refuse": {
+      "post": {
+        "operationId": "Sbg.refuseAtCounter",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefuseAtCounterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-13 — a booked parcel refused at the counter it is booked for: why, with a photo; its sender is told and the booking\nstays open. The shop itself, at its counter: staff do not refuse a parcel they cannot see.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/parcels": {
       "get": {
         "operationId": "Sbg.listParcels",
@@ -84111,6 +84145,14 @@
             "minimum": 0,
             "maximum": 86400
           },
+          "entry": {
+            "description": "2026-12-13 — how the sticker's code reached the app: read by the camera, or typed by hand (the pilot's numbers).",
+            "enum": [
+              "scanned",
+              "typed"
+            ],
+            "type": "string"
+          },
           "paymentId": {
             "type": "string",
             "description": "2026-11-20 — the payment by phone asked for this parcel at this counter, paid (4b): where the counter takes no cash.",
@@ -85532,6 +85574,13 @@
               }
             ]
           },
+          "counterRefusals": {
+            "description": "2026-12-13 — each time the shop it is booked at refused it at its counter before taking it in: why, and a photo.",
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
           "disputeReason": {
             "type": "string"
           },
@@ -86581,6 +86630,35 @@
         },
         "required": [
           "voidedPhotoRef"
+        ]
+      },
+      "RefuseAtCounterDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "enum": [
+              "forbidden_goods",
+              "poorly_packed",
+              "damaged",
+              "too_big",
+              "no_papers",
+              "label_unreadable",
+              "other"
+            ],
+            "type": "string"
+          },
+          "photoRef": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "reason",
+          "photoRef"
         ]
       },
       "CancelParcelDto": {
@@ -88166,13 +88244,21 @@
             "minimum": 0,
             "maximum": 86400
           },
+          "entry": {
+            "description": "2026-12-13 — how the sticker's code reached the app: read by the camera, or typed by hand (the pilot's numbers).",
+            "enum": [
+              "scanned",
+              "typed"
+            ],
+            "type": "string"
+          },
           "papersInPouch": {
             "type": "boolean",
             "description": "Round 13 — for a parcel crossing a border: the shop saw its commercial invoice's copies in the pouch."
           },
           "dropoffPhotoRef": {
             "type": "string",
-            "description": "PG2 — required when the scanned parcel is a person's pre-minted peer send (walk-up parity: the\n drop-off photo is the fraud defence, taken at the counter). Ignored for a vendor inbound."
+            "description": "PG2 — required when the scanned parcel is a person's pre-minted peer send (walk-up parity: the\n drop-off photo is the fraud defence, taken at the counter). 2026-12-13 — kept for a store's order too, where given."
           },
           "observedAt": {
             "type": "string",
@@ -88180,7 +88266,7 @@
           },
           "weighedKg": {
             "type": "number",
-            "description": "2026-11-13 — a person's send weighed at this counter (site tools, T2): on a scale that counts, its weight sets the price and the\ncash taken; on one that does not, it is a guide and changes nothing.",
+            "description": "2026-11-13 — a person's send weighed at this counter (site tools, T2): on a scale that counts, its weight sets the price and the\ncash taken; on one that does not, it is a guide and changes nothing. 2026-12-13 — a store's order: a difference from what the store\nsaid is kept with it and the store told; its price does not change.",
             "minimum": 0.01,
             "maximum": 1000
           }
@@ -106501,6 +106587,31 @@
           "takenIn"
         ]
       },
+      "PilotTypedShop": {
+        "type": "object",
+        "properties": {
+          "agentDid": {
+            "type": "string"
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "entries": {
+            "type": "number",
+            "description": "Its take-ins whose sticker was read or typed."
+          },
+          "typed": {
+            "type": "number",
+            "description": "Of those, typed by hand."
+          }
+        },
+        "required": [
+          "agentDid",
+          "shopName",
+          "entries",
+          "typed"
+        ]
+      },
       "PilotTakeIn": {
         "type": "object",
         "properties": {
@@ -106515,6 +106626,21 @@
           "p90Seconds": {
             "type": "number",
             "description": "The slowest one in ten, in seconds."
+          },
+          "entries": {
+            "type": "number",
+            "description": "2026-12-13 — take-ins whose sticker the app said was read by the camera or typed."
+          },
+          "typed": {
+            "type": "number",
+            "description": "2026-12-13 — of those, typed by hand."
+          },
+          "typedShops": {
+            "description": "2026-12-13 — the shops that typed the most by hand this week: at least 5 take-ins, a third or more typed; five at most.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PilotTypedShop"
+            }
           }
         },
         "required": [

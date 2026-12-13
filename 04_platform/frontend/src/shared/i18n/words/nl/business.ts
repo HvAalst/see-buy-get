@@ -1660,6 +1660,7 @@ export const words: Record<string, string> = {
   "business.system.event.parcelCalledOff": "Een pakket geannuleerd",
   "business.system.event.parcelLost": "Een pakket verloren verklaard",
   "business.system.event.parcelDelayed": "Een pakket dat te laat komt",
+  "business.system.event.parcelRefused": "Een pakket geweigerd bij de winkel",
   "business.system.event.test": "Een test",
   "business.system.msg.arrived": "Aangekomen {when}.",
   "business.system.msg.sending": "Wordt verstuurd.",

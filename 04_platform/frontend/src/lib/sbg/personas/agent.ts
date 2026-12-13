@@ -185,6 +185,8 @@ export function createAgentApi(sbg: SbgClient) {
       natureCode?: 'GEN' | 'FOD' | 'FOP' | 'HAZ-CHEM' | 'HAZ-DUST' | 'HAZ-BIO' | 'HAZ-FLAM' | 'FRG' | 'ODR' | 'HUM';
       /** How long it took at the counter, by this app's clock — for the pilot's numbers. */
       takeInSeconds?: number;
+      /** 2026-12-13 — how the sticker was read: by the camera, or typed. */
+      entry?: 'scanned' | 'typed';
       /** 2026-11-20 — the payment by phone asked for this parcel here, paid (a partner's country, 4b). */
       paymentId?: string;
       /** 2026-11-18 — to a shop in another country, on a route that is on: its declaration (step 2b). */
@@ -352,8 +354,8 @@ export function createAgentApi(sbg: SbgClient) {
 
     /** PG4 — take a PRE-MINTED parcel in: a peer send (collect the locked price in cash + proof photo)
      *  or a store order (prepaid, no photo). One scan surface; the parcel's record decides. */
-    intake: (id: string, dropoffPhotoRef?: string, takeInSeconds?: number, papersInPouch?: boolean, weighedKg?: number) =>
-      sbg.request((c) => c.POST('/v1/sbg/parcels/{id}/intake', { params: { path: { id } }, body: { ...(dropoffPhotoRef ? { dropoffPhotoRef } : {}), ...(takeInSeconds ? { takeInSeconds } : {}), ...(papersInPouch ? { papersInPouch } : {}), ...(weighedKg ? { weighedKg } : {}), observedAt: new Date().toISOString() } })),
+    intake: (id: string, dropoffPhotoRef?: string, takeInSeconds?: number, papersInPouch?: boolean, weighedKg?: number, entry?: 'scanned' | 'typed') =>
+      sbg.request((c) => c.POST('/v1/sbg/parcels/{id}/intake', { params: { path: { id } }, body: { ...(dropoffPhotoRef ? { dropoffPhotoRef } : {}), ...(takeInSeconds ? { takeInSeconds } : {}), ...(papersInPouch ? { papersInPouch } : {}), ...(weighedKg ? { weighedKg } : {}), ...(entry ? { entry } : {}), observedAt: new Date().toISOString() } })),
 
     /**
      * Hand selected parcels to the scanned driver badge (the bus moment). The server runs the S25
@@ -530,6 +532,10 @@ export function createAgentApi(sbg: SbgClient) {
       ),
 
     /** Reverse logistics: undo a drop-off within the 5-minute window with a torn-label photo → refund. */
+    /** 2026-12-13 — a booked parcel refused at this counter: why, a photo, and for "other" a few words; its sender is told. */
+    refuseAtCounter: (parcelId: string, body: { reason: 'forbidden_goods' | 'poorly_packed' | 'damaged' | 'too_big' | 'no_papers' | 'label_unreadable' | 'other'; photoRef: string; note?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/parcels/{id}/refuse', { params: { path: { id: parcelId } }, body })),
+
     voidParcel: (parcelId: string, agentDid: string, voidedPhotoRef: string) =>
       sbg.request((c) => c.POST('/v1/sbg/parcels/{id}/void', { params: { path: { id: parcelId } }, body: { agentDid, voidedPhotoRef } })),
 
