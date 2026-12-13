@@ -22583,6 +22583,149 @@
         ]
       }
     },
+    "/v1/sbg/handed-loose/mine": {
+      "get": {
+        "operationId": "Sbg.myHandOverSheets",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterHandOversView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-13 — a driver's own hand-over sheets of the last day: those to answer, and those answered.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/handed-loose/{manifestId}/answer": {
+      "post": {
+        "operationId": "Sbg.answerHandOverSheet",
+        "parameters": [
+          {
+            "name": "manifestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandOverSheetAnswerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterHandOverView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The driver's answer: all of the sheet's parcels are with them, or these are not. Theirs only; answered once.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/agents/{did}/handovers": {
+      "get": {
+        "operationId": "Sbg.shopHandOverSheets",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterHandOversView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-13 — a shop's hand-over sheets of the last week, with each driver's answer and its own.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/agents/{did}/handovers/{manifestId}/answer": {
+      "post": {
+        "operationId": "Sbg.answerShopHandOver",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "manifestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandOverShopAnswerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterHandOverView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The shop's one answer to a sheet its driver said was short, kept beside the driver's: its own act, never staff's.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/parcels/{id}/arrive": {
       "post": {
         "operationId": "Sbg.arrive",
@@ -86705,6 +86848,115 @@
           "parcelIds"
         ]
       },
+      "CounterHandOverAnswer": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "description": "Who at the counter answered, where a counter's person did."
+          }
+        },
+        "required": [
+          "at",
+          "text"
+        ]
+      },
+      "CounterHandOverView": {
+        "type": "object",
+        "properties": {
+          "manifestId": {
+            "type": "string"
+          },
+          "agentDid": {
+            "type": "string"
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "driverBadgeId": {
+            "type": "string"
+          },
+          "driverDid": {
+            "type": "string",
+            "description": "A driver of ours, who is asked; absent for a bus driver on a corridor's list."
+          },
+          "driverName": {
+            "type": "string"
+          },
+          "parcels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "at": {
+            "type": "string"
+          },
+          "answeredAt": {
+            "type": "string",
+            "description": "When the driver answered."
+          },
+          "missing": {
+            "description": "The parcels the driver said are not with them; absent when they said all are.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "shopAnswer": {
+            "$ref": "#/components/schemas/CounterHandOverAnswer"
+          }
+        },
+        "required": [
+          "manifestId",
+          "agentDid",
+          "shopName",
+          "driverBadgeId",
+          "parcels",
+          "at"
+        ]
+      },
+      "CounterHandOversView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CounterHandOverView"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "HandOverSheetAnswerDto": {
+        "type": "object",
+        "properties": {
+          "missing": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "HandOverShopAnswerDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
       "ArriveDto": {
         "type": "object",
         "properties": {
@@ -106647,6 +106899,31 @@
           "active"
         ]
       },
+      "PilotShortShop": {
+        "type": "object",
+        "properties": {
+          "agentDid": {
+            "type": "string"
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "sheets": {
+            "type": "number",
+            "description": "Its sheets a driver said were short."
+          },
+          "parcels": {
+            "type": "number",
+            "description": "Parcels said not with the driver."
+          }
+        },
+        "required": [
+          "agentDid",
+          "shopName",
+          "sheets",
+          "parcels"
+        ]
+      },
       "PilotHandshake": {
         "type": "object",
         "properties": {
@@ -106661,6 +106938,25 @@
           "rate": {
             "type": "number",
             "description": "handed ÷ (handed + missed); absent when no parcel was due."
+          },
+          "driverAsked": {
+            "type": "number",
+            "description": "2026-12-13 — hand-overs to a driver of ours, each asked to confirm its sheet."
+          },
+          "driverConfirmed": {
+            "type": "number",
+            "description": "2026-12-13 — of those, answered: every parcel with the driver."
+          },
+          "driverSaidMissing": {
+            "type": "number",
+            "description": "2026-12-13 — parcels drivers said were not with them, on the sheets they answered."
+          },
+          "shortShops": {
+            "description": "2026-12-13 — the shops whose drivers said a sheet was short this week; five at most.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PilotShortShop"
+            }
           }
         },
         "required": [

@@ -57,6 +57,29 @@ describe('the pilot’s numbers, counted', () => {
     expect(pilot.board(MON + 10_000).thisWeek.handshake).toEqual({ handed: 3, missed: 1, rate: 0.75 });
   });
 
+  /* 2026-12-13 — the counter, round C, item 8: each driver of ours asked to confirm a hand-over's sheet, and what they answered. */
+  it('counts the drivers asked to confirm a sheet, those who confirmed it, the parcels said missing, and names the shops', () => {
+    const named = new PilotService({ list: () => parcels, archivedSummary: <T>(_what: string, fold: (old: Parcel[]) => T) => fold([]) } as unknown as ParcelService, { find: (did: string) => ({ shopName: `Shop ${did}` }) } as never);
+    for (const k of ['handovers', 'takeIns', 'weeks'] as const) (named as unknown as Record<string, Map<string, unknown>>)[k] = new Map();
+    named.noteHandover('did:a', { manifestId: 'm1', expected: ['A', 'B'], handed: ['A', 'B'], missed: [], driverDid: 'did:amos' }, MON + 1_000);
+    named.noteHandover('did:b', { manifestId: 'm2', expected: ['C', 'D', 'E'], handed: ['C', 'D', 'E'], missed: [], driverDid: 'did:juma' }, MON + 2_000);
+    named.noteHandover('did:a', { manifestId: 'm3', expected: ['F'], handed: ['F'], missed: [], driverDid: 'did:amos' }, MON + 3_000);
+    // A bus driver with no app: not asked, so not counted as asked.
+    named.noteHandover('did:c', { manifestId: 'm4', expected: ['G'], handed: ['G'], missed: [] }, MON + 4_000);
+    named.noteDriverAnswer('m1', 0, MON + 5_000);
+    named.noteDriverAnswer('m2', 2, MON + 6_000);
+    // The first answer is the one kept.
+    named.noteDriverAnswer('m2', 0, MON + 7_000);
+    named.noteDriverAnswer('nobody', 3, MON + 7_000);
+    expect(named.board(MON + 100_000).thisWeek.handshake).toEqual({
+      handed: 7, missed: 0, rate: 1,
+      driverAsked: 3, driverConfirmed: 1, driverSaidMissing: 2,
+      shortShops: [{ agentDid: 'did:b', shopName: 'Shop did:b', sheets: 1, parcels: 2 }],
+    });
+    // A week with nobody asked says nothing of answers.
+    expect(pilot.board(MON + 100_000).thisWeek.handshake).toEqual({ handed: 0, missed: 0 });
+  });
+
   it('does not count a parcel that turned up as lost, and counts each problem reported as damaged', () => {
     const shop = 'did:shop:a';
     const taken = (id: string): Parcel => ({ parcelId: id, originAgentDid: shop, scans: [scan('CREATED', shop, 1)] }) as unknown as Parcel;

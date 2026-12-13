@@ -61,6 +61,9 @@ export const NOTIFICATION_KINDS = [
   'parcel_refused',
   // 2026-12-13 — a shop's bag on a driver's vehicle: the shop told, for its own record of what left.
   'bag_left',
+  // 2026-12-13 — loose parcels a shop handed to a driver of ours: the driver asked to confirm them; a short answer told the shop.
+  'handed_loose',
+  'handover_short',
   // 2026-11-19 — a parcel abroad at customs: released, held with what to pay and to whom, paid, or not paid in time (step 3).
   'parcel_customs',
   // 2026-11-15 — a load is coming to its named receiver: the delivery code is on it in their Send app (plan R2).

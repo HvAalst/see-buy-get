@@ -13,7 +13,16 @@ export interface PilotWeekRow {
   frozen: boolean;
   frozenAt?: string;
   sha256?: string;
-  handshake: { handed: number; missed: number; rate?: number };
+  handshake: {
+    handed: number;
+    missed: number;
+    rate?: number;
+    /** 2026-12-13 — the drivers of ours asked to confirm a hand-over's sheet, those who confirmed it, the parcels said missing, and the shops. */
+    driverAsked?: number;
+    driverConfirmed?: number;
+    driverSaidMissing?: number;
+    shortShops?: { agentDid: string; shopName: string; sheets: number; parcels: number }[];
+  };
   loss: { lost: number; damaged: number; takenIn: number; rate?: number };
   takeIn: {
     timed: number;

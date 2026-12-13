@@ -306,6 +306,8 @@ describe('the people at a shop’s counter, over the wire', () => {
         'POST sbg/parcels/:id/pickup', 'POST sbg/parcels/collect', 'POST sbg/parcels/:id/collect-confirm', 'POST sbg/parcels/:id/void', 'POST sbg/parcels/:id/dispute',
         // 2026-12-13 — a booked parcel refused at the counter, with why and a photo (the counter, round B)
         'POST sbg/parcels/:id/refuse',
+        // 2026-12-13 — the shop's hand-over sheets, with each driver's answer, and its own answer to a short one (round C, item 8)
+        'GET sbg/agents/:did/handovers', 'POST sbg/agents/:did/handovers/:manifestId/answer',
         'POST sbg/parcels/handover', 'POST sbg/parcels/handover/manifest', 'POST sbg/parcels/:id/rate', 'POST sbg/drivers/:did/rate', 'POST sbg/parcels/book-freight',
         // 2026-12-04 — who a badge is: the driver's photo, name and plate, read with their pass where it is scanned
         'POST sbg/fleet/badges/read',

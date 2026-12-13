@@ -11,6 +11,8 @@ import type { ArchiveApiState } from '../../../shared/archive/useArchive';
 import type { DestinationApiState } from '../../../shared/archive/useDestination';
 import { TaxInvoicesCard } from '../../../shared/TaxInvoicesCard';
 import type { FiscalApi } from '../../../lib/sbg/personas/fiscal';
+import type { SbgClient } from '../../../lib/sbg';
+import { HandOversView } from './HandOversView';
 
 export interface RecordsScreenProps {
   state: AgentState;
@@ -24,18 +26,25 @@ export interface RecordsScreenOuterProps extends RecordsScreenProps {
   destination: DestinationApiState;
   /** Its tax invoices (KRA eTIMS, Kenya only): none anywhere else, and then nothing is shown. */
   fiscal?: FiscalApi | null;
+  /** 2026-12-13 — the shop's hand-over sheets: its client and its own DID; absent while signed out. */
+  handOvers?: { sbg: SbgClient; did: string } | null;
+  /** Asked for by the shop's notice (`?go=handovers`): the view opened on its sheets. */
+  handOversAsk?: number | null;
 }
 
-type View = 'parcels' | 'earnings' | 'notes';
+type View = 'parcels' | 'earnings' | 'notes' | 'handovers';
 
 /**
  * The shop's records: a Parcels | Earnings toggle over two registers — the parcels it handled and the money
  * it earned — each searchable / filterable / paged / exportable, the persona-appropriate mirror of the
  * vendor's registers (an agent looks things up and exports; the vendor's bulk multi-select is not surfaced).
  */
-export function RecordsScreen({ state, actions, archive, destination, fiscal }: RecordsScreenOuterProps) {
+export function RecordsScreen({ state, actions, archive, destination, fiscal, handOvers, handOversAsk }: RecordsScreenOuterProps) {
   const t = useT();
-  const [view, setView] = useState<View>('parcels');
+  const [view, setView] = useState<View>(handOversAsk && handOvers ? 'handovers' : 'parcels');
+  useEffect(() => {
+    if (handOversAsk && handOvers) setView('handovers');
+  }, [handOversAsk]);
 
   useEffect(() => {
     if (view === 'parcels' && state.parcelHistState === 'idle') actions.loadHistory();
@@ -57,9 +66,14 @@ export function RecordsScreen({ state, actions, archive, destination, fiscal }: 
         <button type="button" aria-pressed={view === 'notes'} class={`seg__btn${view === 'notes' ? ' seg__btn--on' : ''}`} onClick={() => setView('notes')}>
           {t('agent.records.notes')}
         </button>
+        {handOvers ? (
+          <button type="button" aria-pressed={view === 'handovers'} class={`seg__btn${view === 'handovers' ? ' seg__btn--on' : ''}`} onClick={() => setView('handovers')}>
+            {t('agent.records.handovers')}
+          </button>
+        ) : null}
       </div>
 
-      {view === 'notes' ? <ArchiveSection archive={archive} destination={destination} /> : view === 'parcels' ? <ParcelHistory state={state} actions={actions} /> : <Earnings state={state} actions={actions} />}
+      {view === 'handovers' && handOvers ? <HandOversView sbg={handOvers.sbg} did={handOvers.did} /> : view === 'notes' ? <ArchiveSection archive={archive} destination={destination} /> : view === 'parcels' ? <ParcelHistory state={state} actions={actions} /> : <Earnings state={state} actions={actions} />}
       {/* What the shop bought from the network, as KRA has it: what it claims its VAT back with. */}
       {view === 'earnings' && fiscal ? <TaxInvoicesCard load={fiscal.myFiscalInvoices} page={fiscal.fiscalInvoicePage} taxNumber={{ load: fiscal.myTaxNumber, save: fiscal.setMyTaxNumber }} /> : null}
     </div>

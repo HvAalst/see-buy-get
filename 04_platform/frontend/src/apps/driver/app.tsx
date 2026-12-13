@@ -18,6 +18,7 @@ import { EndShiftSheet } from './screens/EndShiftSheet';
 import { CoverSheet, coverRowSub, keepsOwnCover } from './screens/DriverCoverCard';
 import { BadgePhotoSheet, badgePhotoRowSub } from './screens/BadgePhotoSheet';
 import { LoadOutsSheet } from './screens/LoadOutsSheet';
+import { HandedLooseSheet } from './screens/HandedLooseSheet';
 import { HandOverSheet } from './screens/Breakdown';
 import { driverNoticeAct, homeAgainFor } from './notices';
 import { useDriverApp, type DriverActions, type DriverState, type Screen } from './useDriverApp';
@@ -62,6 +63,8 @@ export function App() {
   const [badgePhotoOpen, setBadgePhotoOpen] = useState(false);
   // 2026-12-08 — a hub's load-out list of the bags it loaded onto their vehicle, to confirm (`?go=load-out`, its notice: one tap).
   const [loadOutsOpen, setLoadOutsOpen] = useState(false);
+  // 2026-12-13 — the loose parcels a shop handed them, to confirm (round C, item 8).
+  const [handedLooseOpen, setHandedLooseOpen] = useState(false);
   // 2026-12-09 — the office moved their loads to another driver: its notice (`?go=hand-over`) opens "Hand my loads over" to read
   // that driver's badge as they meet, in one tap, wherever they are.
   const [handOverOpen, setHandOverOpen] = useState(false);
@@ -87,6 +90,7 @@ export function App() {
     other: (key) => {
       if (key === 'badge-photo') return setBadgePhotoOpen(true);
       if (key === 'load-out') return setLoadOutsOpen(true);
+      if (key === 'handed-loose') return setHandedLooseOpen(true);
       if (key === 'hand-over') return setHandOverOpen(true);
       // 2026-12-09 — their fleet closed its account: its notice opens "Your fleet", where another fleet's offer, or riding for
       // themselves where they may, is (one tap).
@@ -210,6 +214,7 @@ export function App() {
       {coverOpen ? <CoverSheet state={state} actions={actions} sbg={sbg} onClose={() => setCoverOpen(false)} withStatus /> : null}
       {badgePhotoOpen ? <BadgePhotoSheet state={state} actions={actions} onClose={() => setBadgePhotoOpen(false)} /> : null}
       {loadOutsOpen ? <LoadOutsSheet sbg={sbg} onClose={() => setLoadOutsOpen(false)} /> : null}
+      {handedLooseOpen ? <HandedLooseSheet sbg={sbg} onClose={() => setHandedLooseOpen(false)} /> : null}
       {handOverOpen ? <HandOverSheet open actions={actions} onClose={() => setHandOverOpen(false)} badge={badgeToShow(state.session, state.driver?.badgeId)} /> : null}
       <Toasts state={state} actions={actions} />
       {/* What they agreed to, asked again when a version since asks it, or first when somebody else signed them up (2026-10-25). */}

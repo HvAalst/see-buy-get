@@ -257,7 +257,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'shop-stopped', apps: ['agent'], group: 'wrong', steps: 3, notes: ['note', 'careful'] },
   { id: 'hub-stopped', apps: ['mdp'], group: 'wrong', steps: 3, notes: ['note', 'careful'] },
   // 2026-12-08 — the driver's side of a hub's load-out list: opened from the bell, counted, confirmed (a part 5 follow-up).
-  { id: 'driver-load-out', apps: ['driver'], group: 'daily', steps: 4, notes: ['careful', 'note'] },
+  { id: 'driver-load-out', apps: ['driver'], group: 'daily', steps: 4, notes: ['careful', 'note', 'note'] },
   { id: 'sort-or-hand-out', apps: ['mdp'], group: 'start', steps: 6, notes: ['note', 'note'] },
   { id: 'zones-you-serve', apps: ['mdp'], group: 'start', steps: 4, notes: ['note'] },
   { id: 'hub-sort-fee', apps: ['mdp'], group: 'daily', steps: 4, notes: ['note', 'note'] },
@@ -312,7 +312,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'hand-out-a-parcel', apps: ['agent'], group: 'daily', steps: 7, notes: ['careful', 'note', 'note'] },
   // 2026-12-06 — note 4: no badge photo under a driver's badge: their ID compared, and the number on it checked.
   // 2026-12-13 — note 6: a bus driver's printed card, scanned or its badge and code typed; never the badge alone.
-  { id: 'bus-and-bags', apps: ['agent'], group: 'daily', steps: 8, notes: ['note', 'careful', 'note', 'careful', 'note', 'note'] },
+  { id: 'bus-and-bags', apps: ['agent'], group: 'daily', steps: 8, notes: ['note', 'careful', 'note', 'careful', 'note', 'note', 'note'] },
   { id: 'undo-a-drop-off', apps: ['agent'], group: 'wrong', steps: 3, notes: ['careful'] },
   { id: 'close-the-shop-for-now', apps: ['agent'], group: 'daily', steps: 3, notes: ['note'] },
   { id: 'wallet-and-earnings', apps: ['agent'], group: 'daily', steps: 5, notes: ['note', 'note'] },

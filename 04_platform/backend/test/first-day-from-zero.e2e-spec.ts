@@ -539,6 +539,27 @@ describe('the first day of a new installation, as it would be live', () => {
     expect(list).toMatchObject({ destZone: 'Westlands', driverDid: amos.did, parcels: [expect.objectContaining({ parcelId: 'QR-FIRST-0001', size: 'M', destZone: 'Westlands' })] });
     const handed = await must(http().post('/v1/sbg/parcels/handover').set(bearer(mamaSarah.token)).send({ agentDid: mamaSarah.did, driverBadgeId: await passOf(amos), parcelIds: ['QR-FIRST-0001'] }));
     expect(handed).toMatchObject({ driverDid: amos.did, handed: ['QR-FIRST-0001'], rejected: [], shortShipped: false });
+    // 2026-12-13 — THE SHEET OF THE HAND-OVER (the counter, round C, item 8): kept, and Amos asked on his bell to confirm it.
+    const inbox = async (token: string) => (await must(http().get('/v1/sbg/notifications/inbox').set(bearer(token)), 200)).items as Array<{ kind: string; title: string; body: string; link?: string }>;
+    expect((await inbox(amos.token)).find((n) => n.kind === 'handed_loose')).toMatchObject({ title: 'Mama Sarah Shop handed you parcels', body: 'Parcels on the list: 1. Check they are all with you, and say so in one tap.', link: '/?go=handed-loose' });
+    const mine = (await must(http().get('/v1/sbg/handed-loose/mine').set(bearer(amos.token)), 200)).items as Array<{ manifestId: string; parcels: string[]; shopName: string }>;
+    expect(mine[0]).toMatchObject({ manifestId: handed.manifestId, parcels: ['QR-FIRST-0001'], shopName: 'Mama Sarah Shop' });
+    // Only his: the shop cannot answer for him, and a parcel not on the sheet is refused before anything is kept.
+    expect((await http().post(`/v1/sbg/handed-loose/${handed.manifestId}/answer`).set(bearer(mamaSarah.token)).send({})).status).toBe(403);
+    const stranger = await http().post(`/v1/sbg/handed-loose/${handed.manifestId}/answer`).set(bearer(amos.token)).send({ missing: ['QR-NOT-ON-IT'] });
+    expect([stranger.status, stranger.body.detail]).toEqual([400, 'Parcel QR-NOT-ON-IT is not on this hand-over list']);
+    // He says it is with him: the sheet says so, once; a second answer changes nothing.
+    expect(await must(http().post(`/v1/sbg/handed-loose/${handed.manifestId}/answer`).set(bearer(amos.token)).send({}))).toMatchObject({ answeredAt: expect.any(String) });
+    const again = await must(http().post(`/v1/sbg/handed-loose/${handed.manifestId}/answer`).set(bearer(amos.token)).send({ missing: ['QR-FIRST-0001'] }));
+    expect(again.missing).toBeUndefined();
+    // The shop reads its sheet with his answer; with nothing missing, there is nothing for it to answer, and its bell is quiet.
+    const sheets = (await must(http().get(`/v1/sbg/agents/${mamaSarah.did}/handovers`).set(bearer(mamaSarah.token)), 200)).items as Array<{ manifestId: string; answeredAt?: string; missing?: string[] }>;
+    expect(sheets.find((s) => s.manifestId === handed.manifestId)).toMatchObject({ answeredAt: expect.any(String) });
+    const nothing = await http().post(`/v1/sbg/agents/${mamaSarah.did}/handovers/${handed.manifestId}/answer`).set(bearer(mamaSarah.token)).send({ text: 'It left with him' });
+    expect([nothing.status, nothing.body.detail]).toEqual([400, 'The driver said every parcel on this list is with them: there is nothing to answer']);
+    expect((await inbox(mamaSarah.token)).some((n) => n.kind === 'handover_short')).toBe(false);
+    // Another shop does not read Mama Sarah's sheets.
+    expect((await http().get(`/v1/sbg/agents/${mamaSarah.did}/handovers`).set(bearer(riverside.token))).status).toBe(403);
     expect(await must(http().post('/v1/sbg/parcels/QR-FIRST-0001/arrive').set(bearer(riverside.token)).send({ destAgentDid: riverside.did }))).toMatchObject({ status: 'Ready_For_Pickup', binSlot: expect.any(String) });
 
     // The shop holding it never learns the code: what it reads back carries none. Looked for as a number of its own:

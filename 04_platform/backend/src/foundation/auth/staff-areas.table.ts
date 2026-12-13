@@ -63,6 +63,12 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/mdps/:id/load-outs': 'support',
   'POST sbg/mdps/:id/load-outs': 'none',
   'GET sbg/load-outs/mine': 'none',
+  // 2026-12-13 — a driver's own hand-over sheets, and their answer (round C, item 8).
+  'GET sbg/handed-loose/mine': 'none',
+  'POST sbg/handed-loose/:manifestId/answer': 'none',
+  // 2026-12-13 — a shop's hand-over sheets, read by support as its other lists are; its answer is its own act.
+  'GET sbg/agents/:did/handovers': 'support',
+  'POST sbg/agents/:did/handovers/:manifestId/answer': 'none',
   'POST sbg/load-outs/:loadOutId/confirm': 'none',
   // 2026-12-08 — hub plan part 6: support reads what needs attention at a hub; its people say a short or extra parcel is seen to.
   'GET sbg/mdps/:id/attention': 'support',

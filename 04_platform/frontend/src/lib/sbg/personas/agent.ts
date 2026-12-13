@@ -380,6 +380,12 @@ export function createAgentApi(sbg: SbgClient) {
     checkBadgeId: (driverBadgeId: string, idNumber: string, foreignDocument: boolean) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/badges/check-id', { body: { driverBadgeId, idNumber, ...(foreignDocument ? { foreignDocument: true } : {}) } })),
 
+    /** 2026-12-13 — the shop's hand-over sheets of the last week, with each driver's answer (the counter, round C, item 8). */
+    handOvers: (did: string) => sbg.request((c) => c.GET('/v1/sbg/agents/{did}/handovers', { params: { path: { did } } })),
+    /** …and its one answer to a sheet its driver said was short. */
+    answerHandOver: (did: string, manifestId: string, text: string) =>
+      sbg.request((c) => c.POST('/v1/sbg/agents/{did}/handovers/{manifestId}/answer', { params: { path: { did, manifestId } }, body: { text } })),
+
     handover: (
       agentDid: string,
       driverBadgeId: string,

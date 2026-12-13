@@ -82,6 +82,14 @@ export function PilotScreen({ actions }: { actions: TowerActions }) {
                     <span class="ctbl__lbl">{t('tower.pilot.col.handshake')}</span>
                     <span class={TAG[handshakeStanding(w.handshake.rate, tg)]}>{pct(w.handshake.rate)}</span>
                     <div class="ctbl__sub">{t('tower.pilot.handshakeSub', { handed: w.handshake.handed, missed: w.handshake.missed })}</div>
+                    {w.handshake.driverAsked ? (
+                      <div class="ctbl__sub">{t('tower.pilot.driverSub', { confirmed: w.handshake.driverConfirmed ?? 0, asked: w.handshake.driverAsked, missing: w.handshake.driverSaidMissing ?? 0 })}</div>
+                    ) : null}
+                    {w.handshake.shortShops?.length ? (
+                      <div class="ctbl__sub">
+                        {t('tower.pilot.shortShopsLabel')}: {w.handshake.shortShops.map((s) => t('tower.pilot.shortShop', { shop: s.shopName, parcels: s.parcels, sheets: s.sheets })).join(' · ')}
+                      </div>
+                    ) : null}
                   </td>
                   <td>
                     <span class="ctbl__lbl">{t('tower.pilot.col.loss')}</span>
@@ -123,6 +131,7 @@ export function PilotScreen({ actions }: { actions: TowerActions }) {
             <li>{t('tower.pilot.how.loss', { target: pct(tg.loss), warn: pct(tg.lossWarn) })}</li>
             <li>{t('tower.pilot.how.takeIn', { target: tg.takeInSeconds, warn: tg.takeInWarnSeconds })}</li>
             <li>{t('tower.pilot.how.typed', { min: TYPED_SHOP_MIN })}</li>
+            <li>{t('tower.pilot.how.driverAnswers')}</li>
             <li>{t('tower.pilot.how.retention', { target: pct(tg.retention), week: tg.retentionAtWeek })}</li>
             <li>{t('tower.pilot.how.frozen')}</li>
           </ul>

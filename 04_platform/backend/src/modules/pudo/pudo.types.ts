@@ -949,6 +949,39 @@ export class DriverLoadOutsView {
   items: HubLoadOutView[];
 }
 
+/** 2026-12-13 — the shop's one answer to a hand-over its driver said was short, kept beside the driver's (both sides heard). */
+export class CounterHandOverAnswer {
+  at!: string;
+  text!: string;
+  /** Who at the counter answered, where a counter's person did. */
+  by?: string;
+}
+
+/**
+ * 2026-12-13 — THE SHEET OF A HAND-OVER AT THE COUNTER (CounterHandOverService): the loose parcels a shop handed to one driver,
+ * and the driver's answer on their phone — all with them, or the ones that are not. A bus driver with no app is not asked.
+ */
+export class CounterHandOverView {
+  manifestId!: string;
+  agentDid!: string;
+  shopName!: string;
+  driverBadgeId!: string;
+  /** A driver of ours, who is asked; absent for a bus driver on a corridor's list. */
+  driverDid?: string;
+  driverName?: string;
+  parcels!: string[];
+  at!: string;
+  /** When the driver answered. */
+  answeredAt?: string;
+  /** The parcels the driver said are not with them; absent when they said all are. */
+  missing?: string[];
+  shopAnswer?: CounterHandOverAnswer;
+}
+
+export class CounterHandOversView {
+  items!: CounterHandOverView[];
+}
+
 /**
  * 2026-12-08 — ONE ROW OF A HUB'S "NEEDS ATTENTION" LIST (hub plan part 6): what it is, since when, and the act that clears it.
  *  - held: a parcel or bag held under the tamper protocol — kept apart; SeeBuyGet operations release it (D12), act `apart`.

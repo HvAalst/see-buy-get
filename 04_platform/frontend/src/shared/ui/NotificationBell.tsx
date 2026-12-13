@@ -50,6 +50,9 @@ const KIND_ICON: Record<string, IconName> = {
   // 2026-12-08 — a stop's cut-off in half an hour, or a bag that leaves on a coded seal only; a hub's load-out list to confirm.
   hub_cut_off: 'clock',
   load_out: 'truck',
+  // 2026-12-13 — loose parcels a shop handed a driver, to confirm; the shop told when the driver says some are not with them.
+  handed_loose: 'truck',
+  handover_short: 'warning',
   hub_fees: 'wallet',
   trip: 'truck',
   // 2026-11-05 — pre-drop-off: the time left on a booking's place at its shop; a shop asked to make room.

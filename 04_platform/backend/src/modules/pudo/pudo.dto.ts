@@ -419,6 +419,16 @@ export class HandoverManifestDto {
   @IsString() driverBadgeId!: string;
 }
 
+/** 2026-12-13 — the driver's answer to a hand-over sheet: the parcels not with them; none, or nothing sent, is all with them. */
+export class HandOverSheetAnswerDto {
+  @IsOptional() @IsArray() @ArrayMaxSize(500) @IsString({ each: true }) missing?: string[];
+}
+
+/** 2026-12-13 — the shop's one answer to a sheet its driver said was short. */
+export class HandOverShopAnswerDto {
+  @IsOptional() @IsString() @MaxLength(300) text?: string;
+}
+
 export class HandoverDto {
   @IsOptional() @IsString() agentDid?: string; // operator-override only; normal actors are pinned to their token
   /** 2026-11-06 — why parcels whose plan goes another way are handed onto this bus all the same (movement unification). */

@@ -31,6 +31,10 @@ export interface HandoverRecord {
   expected: number;
   handed: number;
   missed: number;
+  /** 2026-12-13 — a driver of ours took it, so was asked to confirm the sheet; their answer: when, and how many they said were not with them. */
+  driverAsked?: boolean;
+  driverAnsweredAt?: string;
+  driverMissing?: number;
 }
 
 /** One take-in, timed at the counter. Kept beside the parcel, never on it. */
@@ -53,6 +57,18 @@ export class PilotHandshake {
   @ApiProperty({ description: 'Parcels scanned onto a bus at a counter handover.' }) handed: number;
   @ApiProperty({ description: 'Parcels due onto a bus and left behind, whatever the reason.' }) missed: number;
   @ApiPropertyOptional({ description: 'handed ÷ (handed + missed); absent when no parcel was due.' }) rate?: number;
+  @ApiPropertyOptional({ description: '2026-12-13 — hand-overs to a driver of ours, each asked to confirm its sheet.' }) driverAsked?: number;
+  @ApiPropertyOptional({ description: '2026-12-13 — of those, answered: every parcel with the driver.' }) driverConfirmed?: number;
+  @ApiPropertyOptional({ description: '2026-12-13 — parcels drivers said were not with them, on the sheets they answered.' }) driverSaidMissing?: number;
+  @ApiPropertyOptional({ type: () => [PilotShortShop], description: '2026-12-13 — the shops whose drivers said a sheet was short this week; five at most.' }) shortShops?: PilotShortShop[];
+}
+
+/** 2026-12-13 — a shop whose drivers said a hand-over sheet was short this week: followed up with the shop and the driver. */
+export class PilotShortShop {
+  @ApiProperty() agentDid: string;
+  @ApiProperty() shopName: string;
+  @ApiProperty({ description: 'Its sheets a driver said were short.' }) sheets: number;
+  @ApiProperty({ description: 'Parcels said not with the driver.' }) parcels: number;
 }
 
 export class PilotLoss {

@@ -47,7 +47,7 @@ const LAUNCH = screensOf<Screen>({ home: true, accept: true, handover: true, bag
 
 export function App() {
   const t = useT();
-  const { state, actions, notifications , sbg } = useAgentApp();
+  const { state, actions, notifications , sbg, did } = useAgentApp();
   // The person behind this account — their photo, PIN, address and page. The menu is ABSENT where the
   // sign-in is not a person at all (a store's shared secret), rather than opening onto a refusal.
   // One of the shop's people at the counter has no account here to show: the shop's is the owner's (staff.ts).
@@ -83,6 +83,8 @@ export function App() {
   const [nameAsk, setNameAsk] = useState<number | null>(null);
   // 2026-12-09 (w6-hub round 2) — its pin, asked for by the notice sent when it sent its papers from its address (`?go=pin`).
   const [pinAsk, setPinAsk] = useState<number | null>(null);
+  // 2026-12-13 — its hand-over sheets, asked for by the notice that a driver said one was short (`?go=handovers`): Records, in one tap.
+  const [handOversAsk, setHandOversAsk] = useState<number | null>(null);
   const nav = useScreenNav<Screen>({
     screen: state.screen,
     home: 'home',
@@ -91,6 +93,11 @@ export function App() {
     go: actions.go,
     launch: LAUNCH,
     other: (key) => {
+      if (key === 'handovers') {
+        actions.go('records');
+        setHandOversAsk(Date.now());
+        return;
+      }
       if (key !== 'people' && key !== 'name' && key !== 'pin') return;
       actions.go('home');
       if (key === 'pin') setPinAsk(Date.now());
@@ -170,7 +177,7 @@ export function App() {
         <ConnectivityNote stale={state.stale} />
         <OutboxNote />
         <NavScreen nav={nav}>
-          <ScreenRouter screen={state.screen} state={state} actions={actions} archive={archive} destination={destination} fiscal={fiscal} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={() => setPeopleAsk(null)} nameAsk={nameAsk} onNameShown={() => setNameAsk(null)} pinAsk={pinAsk} onPinShown={() => setPinAsk(null)} />
+          <ScreenRouter screen={state.screen} state={state} actions={actions} archive={archive} destination={destination} fiscal={fiscal} sbg={sbg} did={did} handOversAsk={handOversAsk} peopleAsk={peopleAsk} onPeopleShown={() => setPeopleAsk(null)} nameAsk={nameAsk} onNameShown={() => setNameAsk(null)} pinAsk={pinAsk} onPinShown={() => setPinAsk(null)} />
         </NavScreen>
       </main>
 
@@ -192,7 +199,7 @@ export function App() {
   );
 }
 
-function ScreenRouter({ screen, state, actions, archive, destination, fiscal, sbg, peopleAsk, onPeopleShown, nameAsk, onNameShown, pinAsk, onPinShown }: { screen: Screen; state: AgentState; actions: AgentActions; archive: ArchiveApiState; destination: DestinationApiState; fiscal: FiscalApi | null; sbg: SbgClient | null; peopleAsk: number | null; onPeopleShown: () => void; nameAsk: number | null; onNameShown: () => void; pinAsk: number | null; onPinShown: () => void }) {
+function ScreenRouter({ screen, state, actions, archive, destination, fiscal, sbg, did, handOversAsk, peopleAsk, onPeopleShown, nameAsk, onNameShown, pinAsk, onPinShown }: { screen: Screen; state: AgentState; actions: AgentActions; archive: ArchiveApiState; destination: DestinationApiState; fiscal: FiscalApi | null; sbg: SbgClient | null; did: string | null; handOversAsk: number | null; peopleAsk: number | null; onPeopleShown: () => void; nameAsk: number | null; onNameShown: () => void; pinAsk: number | null; onPinShown: () => void }) {
   // A notification or an old link can point one of the shop's people at an owner's screen: the counter is shown instead.
   if (state.staff && ownerOnlyScreen(screen)) return <HomeScreen state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={onPeopleShown} nameAsk={nameAsk} onNameShown={onNameShown} pinAsk={pinAsk} onPinShown={onPinShown} />;
   switch (screen) {
@@ -218,7 +225,7 @@ function ScreenRouter({ screen, state, actions, archive, destination, fiscal, sb
     case 'consignments':
       return <ConsignmentsScreen state={state} actions={actions} />;
     case 'records':
-      return <RecordsScreen state={state} actions={actions} archive={archive} destination={destination} fiscal={fiscal} />;
+      return <RecordsScreen state={state} actions={actions} archive={archive} destination={destination} fiscal={fiscal} handOvers={sbg && did ? { sbg, did } : null} handOversAsk={handOversAsk} />;
     case 'shelf':
       return <ShelfScreen state={state} actions={actions} />;
     case 'freight':

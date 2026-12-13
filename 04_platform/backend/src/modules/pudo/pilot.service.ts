@@ -83,9 +83,16 @@ export class PilotService implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   /** A counter handover: the parcels its manifest expected, the ones scanned onto the bus, the ones left behind. */
-  noteHandover(agentDid: string, result: { manifestId: string; expected: string[]; handed: string[]; missed: string[] }, now: number = Date.now()): void {
+  noteHandover(agentDid: string, result: { manifestId: string; expected: string[]; handed: string[]; missed: string[]; driverDid?: string }, now: number = Date.now()): void {
     if (!result.expected.length && !result.handed.length) return;
-    this.handovers.set(result.manifestId, { at: new Date(now).toISOString(), agentDid, expected: result.expected.length, handed: result.handed.length, missed: result.missed.length });
+    this.handovers.set(result.manifestId, { at: new Date(now).toISOString(), agentDid, expected: result.expected.length, handed: result.handed.length, missed: result.missed.length, ...(result.driverDid && result.handed.length ? { driverAsked: true } : {}) });
+  }
+
+  /** 2026-12-13 — the driver's answer to a hand-over's sheet: how many of its parcels they said were not with them. Once. */
+  noteDriverAnswer(manifestId: string, missing: number, now: number = Date.now()): void {
+    const h = this.handovers.get(manifestId);
+    if (!h || h.driverAnsweredAt) return;
+    this.handovers.set(manifestId, { ...h, driverAnsweredAt: new Date(now).toISOString(), driverMissing: Math.max(0, missing) });
   }
 
   /**
@@ -195,11 +202,30 @@ export class PilotService implements OnApplicationBootstrap, OnModuleDestroy {
 
     let handed = 0;
     let missed = 0;
+    // 2026-12-13 — the drivers' answers to the week's sheets, counted by the week the hand-over was in.
+    let driverAsked = 0;
+    let driverConfirmed = 0;
+    let driverSaidMissing = 0;
+    const short = new Map<string, { sheets: number; parcels: number }>();
     for (const h of this.handovers.values()) {
       if (!within(h.at)) continue;
       handed += h.handed;
       missed += h.missed;
+      if (h.driverAsked) driverAsked += 1;
+      if (h.driverAnsweredAt && !h.driverMissing) driverConfirmed += 1;
+      if (h.driverMissing) {
+        driverSaidMissing += h.driverMissing;
+        const s = short.get(h.agentDid) ?? { sheets: 0, parcels: 0 };
+        s.sheets += 1;
+        s.parcels += h.driverMissing;
+        short.set(h.agentDid, s);
+      }
     }
+    const shortShops = [...short.entries()]
+      .sort((a, b) => b[1].parcels - a[1].parcels || b[1].sheets - a[1].sheets || a[0].localeCompare(b[0]))
+      .slice(0, TYPED_SHOPS_SHOWN)
+      .map(([agentDid, s]) => ({ agentDid, shopName: this.agents?.find(agentDid)?.shopName ?? agentDid, ...s }));
+    const answers = driverAsked ? { driverAsked, driverConfirmed, driverSaidMissing, ...(shortShops.length ? { shortShops } : {}) } : {};
 
     let takenIn = 0;
     let lost = 0;
@@ -224,7 +250,7 @@ export class PilotService implements OnApplicationBootstrap, OnModuleDestroy {
       from: new Date(from).toISOString(),
       to: new Date(frozen ? to : from + WEEK).toISOString(),
       frozen,
-      handshake: { handed, missed, ...(ratio(handed, handed + missed) !== undefined ? { rate: ratio(handed, handed + missed) } : {}) },
+      handshake: { handed, missed, ...(ratio(handed, handed + missed) !== undefined ? { rate: ratio(handed, handed + missed) } : {}), ...answers },
       loss: { lost, damaged, takenIn, ...(ratio(lost + damaged, takenIn) !== undefined ? { rate: ratio(lost + damaged, takenIn) } : {}) },
       takeIn: { timed: times.length, ...(times.length ? { medianSeconds: quantile(times, 0.5), p90Seconds: quantile(times, 0.9) } : {}), ...read },
       ...this.retention(parcels, from, to),
