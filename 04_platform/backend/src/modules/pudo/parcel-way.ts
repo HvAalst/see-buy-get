@@ -15,7 +15,8 @@ export type WayStopKind = 'shop' | 'hub' | 'dock';
 export type WayStopState = 'passed' | 'here' | 'next' | 'later';
 
 export interface PublicWay {
-  stops: Array<{ label: string; kind: WayStopKind; state: WayStopState }>;
+  /** A hub's `town`: the town it stands in, said with its name (the owner, 2026-12-13: "Hubs by name and town"). */
+  stops: Array<{ label: string; kind: WayStopKind; state: WayStopState; town?: string }>;
   /** Kept when it was taken in (true); before that, the route as it would be planned now (false). */
   kept: boolean;
   /** On the road now, to the stop marked next. */
@@ -45,7 +46,9 @@ const ON_ITS_WAY: readonly ParcelStatus[] = ['Created', 'At_PUDO', 'On_Bus', 'At
 const AT_THE_END: readonly ParcelStatus[] = ['Ready_For_Pickup', 'Unclaimed', 'Delivered'];
 
 export function publicWayOf(input: {
-  hops: ReadonlyArray<{ type: 'pudo' | 'mdp' | 'dock'; label: string }>;
+  hops: ReadonlyArray<{ type: 'pudo' | 'mdp' | 'dock'; id?: string; label: string }>;
+  /** The town a hub stands in, by its id. */
+  townOf?: (mdpId: string) => string | undefined;
   status: ParcelStatus;
   kept: boolean;
   /** The stop it last reached, as the kept plan says. */
@@ -58,7 +61,10 @@ export function publicWayOf(input: {
   const at = AT_THE_END.includes(input.status) ? last : input.status === 'Created' ? -1 : Math.min(Math.max(input.at ?? 0, 0), last);
   const moving = input.status === 'On_Bus' && at < last;
   return {
-    stops: input.hops.map((h, i) => ({ label: h.type === 'dock' ? '' : h.label, kind: wayKindOf(h.type), state: wayStateOf(i, at, moving) })),
+    stops: input.hops.map((h, i) => {
+      const town = h.type === 'mdp' && h.id ? input.townOf?.(h.id) : undefined;
+      return { label: h.type === 'dock' ? '' : h.label, kind: wayKindOf(h.type), state: wayStateOf(i, at, moving), ...(town ? { town } : {}) };
+    }),
     kept: input.kept,
     moving,
     ...(input.heading && !AT_THE_END.includes(input.status) ? { headingTo: input.heading } : {}),

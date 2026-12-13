@@ -515,6 +515,7 @@ export const enSend = {
   'send.track.way.kept': 'Its stops, as planned when it was taken in. If a hub is full or closed it may go another way, and you see it here.',
   'send.track.way.planned': 'The stops it would go through if it were handed in now. They are fixed when the shop takes it in.',
   'send.track.way.hub': '{name} · sorting hub',
+  'send.track.way.hubIn': '{name} · sorting hub, {town}',
   'send.track.way.dock': 'The store’s dispatch',
   'send.track.way.passed': 'Passed',
   'send.track.way.here': 'Here now',

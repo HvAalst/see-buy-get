@@ -1123,6 +1123,15 @@ export class RoutingService {
    * READING B — WHERE A JOURNEY HANDED IN AT THIS HUB STARTS: the hub itself, in the first zone it serves, in its own
    * country. A hub that may not work (not approved, its country not open) starts nothing.
    */
+  /**
+   * 2026-12-13 — THE TOWN A HUB STANDS IN, as the people a parcel is for read its way (the owner: "Hubs by name and town"): the
+   * first zone it serves, the town or area it gave when it signed up. Not the hop's own zone, which may be the town of the shop
+   * the hub serves. Nothing for a hub no longer known, or that names no zone.
+   */
+  hubTown(mdpId: string): string | undefined {
+    return this.mdps.find(mdpId)?.zones[0]?.trim() || undefined;
+  }
+
   hubEnd(mdpId: string): RouteEnd {
     const hub = this.mdps.working(mdpId);
     if (!hub.zones.length) throw refused('INVALID_STATE', said('refuse.routing.servesNoZoneYetSo', { name: hub.name }));

@@ -435,6 +435,7 @@ export const words: Record<string, string> = {
   "send.track.way.kept": "ሲቀበል እንደታቀደው ማቆሚያዎቹ። ማዕከል ከሞላ ወይም ከተዘጋ በሌላ መንገድ ሊሄድ ይችላል፤ እዚህ ያዩታል።",
   "send.track.way.planned": "አሁን ቢረከብ የሚያልፍባቸው ማቆሚያዎች። ሱቁ ሲቀበለው ይወሰናሉ።",
   "send.track.way.hub": "{name} · የመለያ ማዕከል",
+  "send.track.way.hubIn": "{name} · የመለያ ማዕከል፣ {town}",
   "send.track.way.dock": "የመደብሩ መላኪያ",
   "send.track.way.passed": "አልፏል",
   "send.track.way.here": "አሁን እዚህ ነው",

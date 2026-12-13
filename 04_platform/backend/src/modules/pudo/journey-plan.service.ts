@@ -164,12 +164,14 @@ export class JourneyPlanService implements OnModuleInit {
    * where it starts (a store's order not yet bagged at its dock).
    */
   wayOf(parcel: Parcel): PublicWay | undefined {
-    if (parcel.plan) return publicWayOf({ hops: parcel.plan.hops, status: parcel.status, kept: true, at: parcel.plan.at, heading: parcel.plan.heading?.label });
+    // A hub said by its name and the town it stands in, read now (a hub that moved is said where it stands).
+    const townOf = (mdpId: string) => this.routing.hubTown(mdpId);
+    if (parcel.plan) return publicWayOf({ hops: parcel.plan.hops, status: parcel.status, kept: true, at: parcel.plan.at, heading: parcel.plan.heading?.label, townOf });
     const fromHub = parcel.handInMdpId ? this.routing.hubEnd(parcel.handInMdpId) : undefined;
     if (!parcel.destAgentDid || (!fromHub && !(parcel.committedNodeDid ?? parcel.originAgentDid))) return undefined;
     try {
       const j = this.routing.planJourney(this.routeOf(parcel, fromHub));
-      return publicWayOf({ hops: j.hops, status: parcel.status, kept: false });
+      return publicWayOf({ hops: j.hops, status: parcel.status, kept: false, townOf });
     } catch {
       // Not yet plannable (no hub or corridor reaches there now): the status says where it is.
       return undefined;

@@ -933,11 +933,16 @@ describe('GLOS backend (e2e)', () => {
 
     // Two inbound parcels, intaken at the origin.
     const ids: string[] = [];
+    const keys: string[] = [];
     for (let i = 0; i < 2; i += 1) {
       const order = await request(http).post('/v1/sbg/inbound/orders').set(hubShop).send({ vendorId: vendor.body.vendorId, originPudoDid: origin, destPudoDid: dest, buyerMobile: `+25470${i}`, size: 'M', contentPhotoRef: await contentPhotoOver(http, hubShop) }).expect(201);
       const pid = order.body.parcel.parcelId as string;
+      // 2026-12-13 — before it is taken in, the way as it would be planned now: its hub already said with its town.
+      const planned = (await request(http).get(`/v1/sbg/track/${order.body.parcel.trackingKey}`).expect(200)).body.way;
+      expect(planned).toMatchObject({ kept: false, stops: [{ kind: 'shop' }, { kind: 'hub', label: 'East Sort Hub', town: 'EastTown' }, { kind: 'shop' }] });
       await request(http).post(`/v1/sbg/parcels/${pid}/intake`).set(auth).send({ agentDid: origin }).expect(201);
       ids.push(pid);
+      keys.push(order.body.parcel.trackingKey as string);
     }
 
     // The journey plan routes through the hub.
@@ -975,6 +980,14 @@ describe('GLOS backend (e2e)', () => {
     // The destination bag carries both parcels.
     const destBag = await request(http).get(`/v1/sbg/totes/${s0.body.toteCode}`).set(auth).expect(200);
     expect(destBag.body.parcels).toHaveLength(2);
+
+    // 2026-12-13 — ITS WAY, to whoever holds the code: the hub said by its name and the town it stands in (the owner: "Hubs by
+    // name and town"), the shops by their names alone.
+    const way = (await request(http).get(`/v1/sbg/track/${keys[0]}`).expect(200)).body.way;
+    expect(way.stops.map((s: { kind: string }) => s.kind)).toEqual(['shop', 'hub', 'shop']);
+    expect(way.stops[1]).toMatchObject({ kind: 'hub', label: 'East Sort Hub', town: 'EastTown' });
+    expect(way.stops[0].town).toBeUndefined();
+    expect(way.stops[2].town).toBeUndefined();
   });
 
   it('PUDO fleet: onboard a bike courier + vehicle → couple → bike rejects fragile/over-weight at handover', async () => {

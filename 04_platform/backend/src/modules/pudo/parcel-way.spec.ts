@@ -48,4 +48,20 @@ describe('a parcel’s way, stop by stop', () => {
     expect(publicWayOf({ hops: hops.slice(0, 1), status: 'At_PUDO', kept: true, at: 0 })).toBeUndefined();
     for (const status of ['Disputed', 'Voided', 'Returned', 'Lost'] as const) expect(publicWayOf({ hops, status, kept: true, at: 1 })).toBeUndefined();
   });
+
+  it('says a hub by its name and the town it stands in, a shop by its name alone', () => {
+    const withIds = [
+      { type: 'pudo' as const, id: 'shop-1', label: 'Duka Moja' },
+      { type: 'mdp' as const, id: 'hub-1', label: 'Rift Sorting Ltd' },
+      { type: 'mdp' as const, id: 'hub-gone', label: 'Kisumu Hub' },
+      { type: 'pudo' as const, id: 'shop-2', label: 'Mfano Mini-Market' },
+    ];
+    const asked: string[] = [];
+    const townOf = (id: string) => (asked.push(id), id === 'hub-1' ? 'Nakuru' : undefined);
+    const w = publicWayOf({ hops: withIds, status: 'At_MDP', kept: true, at: 1, townOf });
+    expect(w?.stops.map((s) => s.town)).toEqual([undefined, 'Nakuru', undefined, undefined]);
+    expect(w?.stops[1]).toEqual({ label: 'Rift Sorting Ltd', kind: 'hub', state: 'here', town: 'Nakuru' });
+    // Only hubs are asked: a shop is said by its name, as it stands on the network's map.
+    expect(asked).toEqual(['hub-1', 'hub-gone']);
+  });
 });

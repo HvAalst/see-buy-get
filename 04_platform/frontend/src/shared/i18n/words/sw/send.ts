@@ -435,6 +435,7 @@ export const words: Record<string, string> = {
   "send.track.way.kept": "Vituo vyake, kama vilivyopangwa kilipopokelewa. Kituo cha kupanga kikijaa au kikifungwa, kinaweza kupita njia nyingine, na utaona hapa.",
   "send.track.way.planned": "Vituo ambavyo kingepitia kama kingekabidhiwa sasa. Huwekwa duka linapokipokea.",
   "send.track.way.hub": "{name} · kituo cha kupanga",
+  "send.track.way.hubIn": "{name} · kituo cha kupanga, {town}",
   "send.track.way.dock": "Sehemu ya kutuma ya duka",
   "send.track.way.passed": "Kimepita",
   "send.track.way.here": "Kipo hapa sasa",

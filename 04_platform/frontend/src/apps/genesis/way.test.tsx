@@ -48,6 +48,14 @@ describe('a parcel’s way, as its sender and its receiver read it', () => {
     expect(rungs(html)[0][0]).toBe(t('send.track.way.dock'));
   });
 
+  it('a hub by its name and the town it stands in, the town not said twice', () => {
+    const html = renderToString(
+      <WayCard way={{ kept: true, moving: false, stops: [{ label: 'A', kind: 'shop', state: 'passed' }, { label: 'Rift Sorting Ltd', kind: 'hub', state: 'here', town: 'Nakuru' }, { label: 'Kisumu Hub', kind: 'hub', state: 'next', town: 'Kisumu' }, { label: 'B', kind: 'shop', state: 'later' }] }} />,
+    );
+    expect(rungs(html).map((r) => r[0])).toEqual(['A', t('send.track.way.hubIn', { name: 'Rift Sorting Ltd', town: 'Nakuru' }), t('send.track.way.hub', { name: 'Kisumu Hub' }), 'B']);
+    expect(t('send.track.way.hubIn', { name: 'Rift Sorting Ltd', town: 'Nakuru' })).toContain('Nakuru');
+  });
+
   it('sent another way: says where it is going now', () => {
     expect(renderToString(<WayCard way={{ ...onTheRoad, headingTo: 'Kericho' }} />)).toContain(t('send.track.way.heading', { to: 'Kericho' }));
   });

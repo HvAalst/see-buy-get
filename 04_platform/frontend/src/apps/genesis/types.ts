@@ -176,6 +176,8 @@ export interface WayStop {
   label: string;
   kind: 'shop' | 'hub' | 'dock';
   state: 'passed' | 'here' | 'next' | 'later';
+  /** A hub's town, said with its name (the owner, 2026-12-13: "Hubs by name and town"). */
+  town?: string;
 }
 
 /** 2026-12-13 — a parcel's way, stop by stop: kept when it was taken in, or before that the route as planned now. */

@@ -5,6 +5,12 @@ import type { PublicWay, WayStop } from '../types';
 /** Each kind of stop's own picture, as the front page's journey draws it: the shop, the hub's sorting grid, the store's box. */
 const KIND_ICON = { shop: 'home', hub: 'grid', dock: 'box' } as const;
 
+/** A hub's town, unless its name says it already ("Nakuru Hub" in Nakuru is not said "…, Nakuru" twice). */
+export function hubTownSaid(s: WayStop): string | undefined {
+  const town = s.town?.trim();
+  return town && !s.label.toLocaleLowerCase().includes(town.toLocaleLowerCase()) ? town : undefined;
+}
+
 /**
  * 2026-12-13 — THE WAY IT GOES, STOP BY STOP (the owner: "when a parcel is minted, it will calculate and list the route it is
  * going to take … Build both"). The shops and hubs a parcel goes through, as the server says them (parcel-way.ts) — the same on
@@ -14,7 +20,13 @@ const KIND_ICON = { shop: 'home', hub: 'grid', dock: 'box' } as const;
  */
 export function WayCard({ way }: { way: PublicWay }) {
   const t = useT();
-  const nameOf = (s: WayStop) => (s.kind === 'dock' ? t('send.track.way.dock') : s.kind === 'hub' ? t('send.track.way.hub', { name: s.label }) : s.label);
+  const nameOf = (s: WayStop) => {
+    if (s.kind === 'dock') return t('send.track.way.dock');
+    if (s.kind === 'shop') return s.label;
+    // A hub by its name and the town it stands in: its business name alone tells a reader nothing of where the parcel is.
+    const town = hubTownSaid(s);
+    return town ? t('send.track.way.hubIn', { name: s.label, town }) : t('send.track.way.hub', { name: s.label });
+  };
   const saidOf = (s: WayStop) =>
     s.state === 'passed' ? t('send.track.way.passed') : s.state === 'here' ? t('send.track.way.here') : s.state === 'next' ? t(way.moving ? 'send.track.way.coming' : 'send.track.way.next') : '';
   return (

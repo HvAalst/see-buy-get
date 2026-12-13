@@ -435,6 +435,7 @@ export const words: Record<string, string> = {
   "send.track.way.kept": "Спирките ѝ, както бяха планирани при приемането. Ако хъб е пълен или затворен, може да мине по друг път и ще го видите тук.",
   "send.track.way.planned": "Спирките, през които би минала, ако бъде предадена сега. Определят се, когато магазинът я приеме.",
   "send.track.way.hub": "{name} · сортировъчен хъб",
+  "send.track.way.hubIn": "{name} · сортировъчен хъб, {town}",
   "send.track.way.dock": "Изпращането на магазина",
   "send.track.way.passed": "Премината",
   "send.track.way.here": "Тук е сега",
