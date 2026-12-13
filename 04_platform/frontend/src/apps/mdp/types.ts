@@ -18,6 +18,8 @@ export interface MdpView {
   did: string;
   name: string;
   zones: string[];
+  /** 2026-12-13 — the town it stands in, said with its name on a parcel's way; absent on a record from before (its first zone then). */
+  town?: string;
   /** 2026-11-08 — the zone its pin lies in, on its country's map in force; absent where the country keeps none yet. */
   priceZone?: { code: string; name: string; group: string; groupName: string; version: number };
   /** 2026-11-09 — the GS1 location number SeeBuyGet gave this hub, under its own prefix; absent until given. */

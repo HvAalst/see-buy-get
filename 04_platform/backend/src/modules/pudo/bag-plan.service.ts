@@ -38,6 +38,11 @@ export class BagPlanService {
     mdps.registerNextHop((parcel) => this.nextHopFor(parcel).key);
     // 2026-11-05 — PRE-DROP-OFF: a parcel taken in is told the bag already filling for its next stop, else a shelf slot.
     parcels.registerShopBag((agentDid, parcel) => this.openBagFor(agentDid, parcel));
+    // 2026-12-13 — the bag at the shop a parcel is in, still at the shop: a loose hand-over never takes it out of its bag.
+    parcels.registerBagHolding(
+      (agentDid, parcelId) =>
+        this.totes.atLocation(agentDid).find((t) => (t.status === 'filling' || t.status === 'available' || t.status === 'claimed') && t.parcels.includes(parcelId))?.code,
+    );
   }
 
   /** The bag already filling at this shop for where this parcel goes next, if there is one. */

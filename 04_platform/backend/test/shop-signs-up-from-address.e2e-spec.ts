@@ -318,6 +318,17 @@ describe('a shop that signs itself up from its typed address', () => {
       await http().post(`${at}/address-seen`).set(staff).send({ by: 'Amina Otieno' }).expect(201);
       expect(((await http().get('/v1/sbg/address-changes').set(staff).expect(200)).body.items as Array<{ id: string }>).some((c) => c.id === mine.mdpId)).toBe(false);
       expect((await http().get(`${at}/staff-history`).set(staff).expect(200)).body.items[0]).toMatchObject({ act: 'addressSeen', by: 'Amina Otieno', address: 'Nakuru' });
+
+      // 2026-12-13 — the town it stands in, changed with its address by its own route: said with its name on a parcel's way, so its
+      // staff look at it as at an address, said with its town before and now. Cleared, it is refused with nothing written.
+      const town0 = moved.town as string;
+      expect(town0).toBeTruthy();
+      const empty = await http().post(`${at}/address`).set(hub).send({ physicalAddress: 'Nakuru', town: '  ' });
+      expect([empty.status, empty.body.params?.field]).toEqual([400, 'town']);
+      const retowned = (await http().post(`${at}/address`).set(hub).send({ physicalAddress: 'Nakuru', town: ' Nakuru  Town ' }).expect(201)).body;
+      expect(retowned.town).toBe('Nakuru Town');
+      const townChange = ((await http().get('/v1/sbg/address-changes').set(staff).expect(200)).body.items as Array<{ id: string; from?: string; to?: string }>).find((c) => c.id === mine.mdpId);
+      expect(townChange).toMatchObject({ from: `Nakuru · ${town0}`, to: 'Nakuru · Nakuru Town' });
     });
   });
 });

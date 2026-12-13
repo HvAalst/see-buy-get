@@ -25,6 +25,8 @@ export class AddressChanged {
   pinAskedAt?: string;
   /** 2026-12-10 (w6-hub round 4) — when it dropped its own pin, since this change: asking again is refused. */
   pinnedAt?: string;
+  /** 2026-12-13 — a hub's town changed too: its place is said with its town, before (`from`) and now. */
+  withTown?: boolean;
 }
 
 /** A map pin. Named (not an inline literal) so it is one reusable schema in the contract. */
@@ -716,6 +718,13 @@ export class Mdp {
    *  one country. Absent on pre-entity records; read it through MdpService.entityIdOf(). */
   entityId?: string;
   zones: string[]; // the delivery zones this hub serves (last-mile reach)
+  /**
+   * 2026-12-13 — THE TOWN IT STANDS IN, part of its address as a site's is: said with its name on the way a sender and a receiver
+   * read ("Rift Sorting Ltd · sorting hub, Nakuru"). Set at sign-up from the town it gave, changed with its address from the Hub
+   * app — never from the zones it serves, which say where it delivers, not where it stands. Absent on earlier records: read it
+   * through RoutingService.hubTown, which falls back to the first zone it gave.
+   */
+  town?: string;
   location: GeoPoint;
   /**
    * 2026-12-09 (w6-hub round 2) — WHO PLACED IT, as a shop's (Agent.locatedBy): `address` where a hub signed up with no map or no

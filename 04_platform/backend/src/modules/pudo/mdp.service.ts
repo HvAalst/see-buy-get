@@ -211,6 +211,12 @@ type CatchmentLookups = {
   everyHubForPoint?: (country: string, point: GeoPoint, now: number) => string[];
 };
 
+/** 2026-12-13 — a town as a hub gives it: trimmed, its spaces single, at most 60 characters; nothing for an empty one. */
+export function townWord(raw: string | undefined): string | undefined {
+  const town = raw?.trim().replace(/\s+/g, ' ');
+  return town ? town.slice(0, 60) : undefined;
+}
+
 @Injectable()
 export class MdpService {
   // Durable: onboarded MDP sort-hubs (a signed-up participant type).
@@ -457,7 +463,7 @@ export class MdpService {
    * registered it themselves, and so approved it, by name — or `'joining'`, a hub that signed itself up and is vetted
    * from its papers before it works. Asked of every caller, so that no new way in can skip it by leaving it out.
    */
-  register(input: { name: string; zones: string[]; country?: string; location?: { lat: number; lng: number }; contactPhone?: string; address?: string; pricePerParcel?: number; bagPlaces?: number; sortPerDay?: number; inviteCode?: string }, vouched: { approvedBy: string } | 'joining', placed: PlacedFrom = {}): Mdp {
+  register(input: { name: string; zones: string[]; town?: string; country?: string; location?: { lat: number; lng: number }; contactPhone?: string; address?: string; pricePerParcel?: number; bagPlaces?: number; sortPerDay?: number; inviteCode?: string }, vouched: { approvedBy: string } | 'joining', placed: PlacedFrom = {}): Mdp {
     if (!input.zones?.length) throw refused('ZONES_REQUIRED', said('refuse.mdp.zonesRequired'));
     // 2026-12-09 (w6-hub round 2) — WHERE IT STANDS: its own pin, or — a hub signing itself up with no map or no position — where its
     // typed address places it, as the address search at the door found it (`placed`; never a stand-in point). An address no search
@@ -487,6 +493,8 @@ export class MdpService {
     const did = this.dids.generate(`mdp:${input.name}`, { role: 'pudo-mdp' }).id;
     const now = new Date().toISOString();
     this.core.upsert({ did, tier: 2, status: vouched === 'joining' ? 'pending' : 'active', capabilities: ['pudo-mdp'], metadata: { zones: input.zones } });
+    // 2026-12-13 — the town it stands in: as it said, else the town or area it gave first (the sign-up form's one place word).
+    const town = townWord(input.town) ?? townWord(input.zones[0]);
     const mdp: Mdp = {
       mdpId: `mdp_${randomBytes(5).toString('hex')}`,
       did,
@@ -494,6 +502,7 @@ export class MdpService {
       country, // where the hub stands — a leg into a hub in another country is a border crossing
       ...(entity ? { entityId: entity.entityId } : {}), // the sister that contracts this hub, where one exists
       zones: input.zones,
+      ...(town ? { town } : {}),
       location: { lat: location.lat, lng: location.lng },
       locatedBy: input.location ? 'pin' : 'address',
       ...(addressPlace ? { addressPlace: { lat: addressPlace.lat, lng: addressPlace.lng }, addressFoundTo: placed.addressFoundTo ?? 'town' } : {}),
@@ -588,20 +597,33 @@ export class MdpService {
    * address placed it moves there, and one with its own pin keeps it. An approved hub keeps working, and its country's staff are
    * told to look, after the fact (the common practice of re-checking a vetted address when it changes) — a shop's change the same.
    */
-  setAddress(mdpId: string, address: string, placed: PlacedFrom = {}, now: number = Date.now()): Mdp {
+  setAddress(mdpId: string, address: string, placed: PlacedFrom = {}, now: number = Date.now(), town?: string): Mdp {
     const mdp = this.require(mdpId);
     const typed = address?.trim();
     if (!typed) throw refused('ADDRESS_REQUIRED', said('refuse.agent.addressRequired'), { field: 'address' });
+    // 2026-12-13 — its town, changed with its address: said, or kept as it was. An empty town is refused, as an empty address is.
+    const newTown = town === undefined ? undefined : townWord(town);
+    if (town !== undefined && !newTown) throw refused('INVALID_INPUT', said('refuse.mdp.townRequired'), { field: 'town' });
     if (!placed.placedFromAddress) throw refused('NOT_FOUND', said('refuse.mdp.addressNotPlaced', { address: typed }), { field: 'address' });
     const place = placed.placedFromAddress;
     const before = mdp.address;
+    const townBefore = mdp.town;
+    const townMoved = newTown !== undefined && newTown !== townBefore;
     mdp.address = typed;
+    if (newTown) mdp.town = newTown;
     mdp.addressPlace = { lat: place.lat, lng: place.lng };
     mdp.addressFoundTo = placed.addressFoundTo ?? 'town';
     if (mdp.locatedBy === 'address') mdp.location = { lat: place.lat, lng: place.lng };
-    if (this.isApproved(mdp) && before !== typed) {
-      mdp.addressChanged = addressChangedFrom(mdp.addressChanged, before, now);
-      this.staffSteps.note(mdpId, { act: 'addressChanged', address: typed, ...(before ? { previous: before } : {}) }, now);
+    if (this.isApproved(mdp) && (before !== typed || townMoved)) {
+      // Its town is part of where it stands: a changed town is looked at as a changed address is, and said with it, before and now.
+      const waiting = mdp.addressChanged;
+      const withTown = townMoved || Boolean(waiting?.withTown);
+      const placeOf = (a: string | undefined, t: string | undefined) => (a && withTown && t ? `${a} · ${t}` : a);
+      // The place one of us last saw: from a change still waiting, said with its town from the moment the town is part of it.
+      const seen = waiting ? (townMoved && !waiting.withTown ? placeOf(waiting.from, townBefore) : waiting.from) : placeOf(before, townBefore);
+      mdp.addressChanged = { ...addressChangedFrom(undefined, seen, now), ...(withTown ? { withTown: true } : {}) };
+      const previous = placeOf(before, townBefore);
+      this.staffSteps.note(mdpId, { act: 'addressChanged', address: placeOf(typed, mdp.town)!, ...(previous ? { previous } : {}) }, now);
     }
     this.mdps.set(mdp.mdpId, mdp);
     return mdp;

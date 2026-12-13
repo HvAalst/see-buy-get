@@ -24845,7 +24845,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SiteAddressDto"
+                "$ref": "#/components/schemas/HubAddressDto"
               }
             }
           }
@@ -71905,6 +71905,10 @@
           "pinnedAt": {
             "type": "string",
             "description": "2026-12-10 (w6-hub round 4) — when it dropped its own pin, since this change: asking again is refused."
+          },
+          "withTown": {
+            "type": "boolean",
+            "description": "2026-12-13 — a hub's town changed too: its place is said with its town, before (`from`) and now."
           }
         },
         "required": [
@@ -83052,6 +83056,9 @@
               "type": "string"
             }
           },
+          "town": {
+            "type": "string"
+          },
           "location": {
             "$ref": "#/components/schemas/GeoPoint"
           },
@@ -87684,6 +87691,22 @@
           "name"
         ]
       },
+      "HubAddressDto": {
+        "type": "object",
+        "properties": {
+          "physicalAddress": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "town": {
+            "type": "string",
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "physicalAddress"
+        ]
+      },
       "AddressSeenDto": {
         "type": "object",
         "properties": {
@@ -88809,6 +88832,11 @@
             "items": {
               "type": "string"
             }
+          },
+          "town": {
+            "type": "string",
+            "description": "2026-12-13 — the town it stands in; the first zone it serves when not said.",
+            "maxLength": 60
           },
           "country": {
             "type": "string",

@@ -927,7 +927,8 @@ describe('GLOS backend (e2e)', () => {
     await fund(`/v1/sbg/vendors/${vendor.body.vendorId}/top-up`, 50, hubShop, auth); // prepay the daughter co
 
     // An MDP hub that last-mile-serves the destination zone.
-    const hub = await request(http).post('/v1/sbg/mdps').set(auth).send({ name: 'East Sort Hub', zones: ['EastTown'], location: { lat: -1.25, lng: 36.95 } }).expect(201);
+    // 2026-12-13 — standing in a town of its own, apart from the zone it serves: its town is what a parcel's way says.
+    const hub = await request(http).post('/v1/sbg/mdps').set(auth).send({ name: 'East Sort Hub', zones: ['EastTown'], town: 'Eastville', location: { lat: -1.25, lng: 36.95 } }).expect(201);
     declared(app, 'hub', hub.body.did);
     const hubId = hub.body.mdpId as string;
 
@@ -939,7 +940,7 @@ describe('GLOS backend (e2e)', () => {
       const pid = order.body.parcel.parcelId as string;
       // 2026-12-13 — before it is taken in, the way as it would be planned now: its hub already said with its town.
       const planned = (await request(http).get(`/v1/sbg/track/${order.body.parcel.trackingKey}`).expect(200)).body.way;
-      expect(planned).toMatchObject({ kept: false, stops: [{ kind: 'shop' }, { kind: 'hub', label: 'East Sort Hub', town: 'EastTown' }, { kind: 'shop' }] });
+      expect(planned).toMatchObject({ kept: false, stops: [{ kind: 'shop' }, { kind: 'hub', label: 'East Sort Hub', town: 'Eastville' }, { kind: 'shop' }] });
       await request(http).post(`/v1/sbg/parcels/${pid}/intake`).set(auth).send({ agentDid: origin }).expect(201);
       ids.push(pid);
       keys.push(order.body.parcel.trackingKey as string);
@@ -985,7 +986,7 @@ describe('GLOS backend (e2e)', () => {
     // name and town"), the shops by their names alone.
     const way = (await request(http).get(`/v1/sbg/track/${keys[0]}`).expect(200)).body.way;
     expect(way.stops.map((s: { kind: string }) => s.kind)).toEqual(['shop', 'hub', 'shop']);
-    expect(way.stops[1]).toMatchObject({ kind: 'hub', label: 'East Sort Hub', town: 'EastTown' });
+    expect(way.stops[1]).toMatchObject({ kind: 'hub', label: 'East Sort Hub', town: 'Eastville' });
     expect(way.stops[0].town).toBeUndefined();
     expect(way.stops[2].town).toBeUndefined();
   });

@@ -1125,11 +1125,12 @@ export class RoutingService {
    */
   /**
    * 2026-12-13 — THE TOWN A HUB STANDS IN, as the people a parcel is for read its way (the owner: "Hubs by name and town"): the
-   * first zone it serves, the town or area it gave when it signed up. Not the hop's own zone, which may be the town of the shop
-   * the hub serves. Nothing for a hub no longer known, or that names no zone.
+   * town it keeps on its record (its address's town, changed with its address), or on a record from before that, the first zone it
+   * gave at sign-up. Not the hop's own zone, which may be the town of the shop the hub serves. Nothing for a hub no longer known.
    */
   hubTown(mdpId: string): string | undefined {
-    return this.mdps.find(mdpId)?.zones[0]?.trim() || undefined;
+    const hub = this.mdps.find(mdpId);
+    return hub?.town?.trim() || hub?.zones[0]?.trim() || undefined;
   }
 
   hubEnd(mdpId: string): RouteEnd {

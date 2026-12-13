@@ -129,6 +129,8 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, 
           {hub.locatedBy === 'address' ? <Note tone="info" icon="pin" title={t('mdp.pin.fromAddress')} /> : null}
           {/* 2026-12-10 (w6-hub round 3) — the address it typed, changed here by its owner and placed again as at sign-up. */}
           {hub.address ? <p class="card__note">{t('mdp.address.now', { address: hub.address })}</p> : null}
+          {/* 2026-12-13 — the town it stands in: what senders and receivers read with its name on a parcel's way. */}
+          {hubTownOf(hub) ? <p class="card__note">{t('mdp.address.townNow', { town: hubTownOf(hub)! })}</p> : null}
           {state.staff ? null : (
             <div class="btnrow">
               <Button variant="link" full={false} onClick={() => setPinOpen(true)}>
@@ -253,6 +255,11 @@ export function HubPinSheet({ open, onClose, state, actions }: { open: boolean; 
   );
 }
 
+/** 2026-12-13 — the town a hub stands in, as the server reads it (RoutingService.hubTown): its own, else the first zone it gave. */
+export function hubTownOf(hub: { town?: string; zones?: string[] } | null | undefined): string | undefined {
+  return hub?.town?.trim() || hub?.zones?.[0]?.trim() || undefined;
+}
+
 /**
  * 2026-12-10 (w6-hub round 3) — THE HUB'S ADDRESS, changed (as a shop changes its own): placed again by the same address search as at
  * sign-up. An address no search finds is refused, and the sheet stays open with the server's sentence, to type it fuller. A hub with
@@ -262,20 +269,30 @@ export function HubAddressSheet({ open, onClose, state, actions }: { open: boole
   const t = useT();
   const hub = state.hub;
   const [draft, setDraft] = useState('');
+  // 2026-12-13 — the town it stands in, beside its address: said with its name on a parcel's way.
+  const [townDraft, setTownDraft] = useState('');
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (open) {
       setDraft(hub?.address ?? '');
+      setTownDraft(hubTownOf(hub) ?? '');
       setFailed(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   const typed = draft.trim();
+  const town = townDraft.trim().replace(/\s+/g, ' ');
+  const townMoved = town !== (hubTownOf(hub) ?? '');
   return (
     <Sheet open={open} onClose={onClose} title={t('mdp.address.title')}>
       <div class="field">
         <label class="field__label" for="hub-address">{t('mdp.address.label')}</label>
         <input id="hub-address" class="input" value={draft} onInput={(e) => setDraft(e.currentTarget.value)} autocomplete="street-address" />
+      </div>
+      <div class="field">
+        <label class="field__label" for="hub-town">{t('mdp.address.town')}</label>
+        <input id="hub-town" class="input" maxLength={60} value={townDraft} onInput={(e) => setTownDraft(e.currentTarget.value)} autocomplete="address-level2" />
+        <p class="hint">{t('mdp.address.townHint', { name: hub?.name ?? '' })}</p>
       </div>
       <p class="hint">{t(hub?.locatedBy === 'address' ? 'mdp.address.hintFromAddress' : 'mdp.address.hintPinned')}</p>
       {hub?.vetting?.state === 'approved' ? <p class="hint">{t('mdp.address.looked')}</p> : null}
@@ -284,10 +301,11 @@ export function HubAddressSheet({ open, onClose, state, actions }: { open: boole
       <div class="scr__cta">
         <Button
           chevron={false}
-          disabled={!typed || typed === (hub?.address ?? '')}
+          disabled={!typed || (townMoved && !town) || (typed === (hub?.address ?? '') && !townMoved)}
           busy={state.busy === 'address'}
           onClick={async () => {
-            if (await actions.setHubAddress(typed)) onClose();
+            // Its town sent only when changed: an unchanged one is kept as it is.
+            if (await actions.setHubAddress(typed, ...(townMoved ? [town] : []))) onClose();
             else setFailed(true);
           }}
         >

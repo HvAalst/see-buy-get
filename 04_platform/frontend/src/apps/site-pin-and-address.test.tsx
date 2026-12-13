@@ -153,6 +153,30 @@ describe('the hub changes its address', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  // 2026-12-13 — the town it stands in, beside its address: shown as it is, sent only when changed, never saved empty.
+  it('its town beside its address: starts from the town it gave, is sent only when changed, and an empty town saves nothing', async () => {
+    const setHubAddress = vi.fn(async () => true);
+    const onClose = vi.fn();
+    const state = { hub: { mdpId: 'mdp_1', name: 'Ghala', zones: ['Westlands', 'Kilimani'], address: 'Moi Avenue, Nairobi', locatedBy: 'pin', vetting: { state: 'approved' } }, busy: null, error: null, staff: null } as never;
+    await act(async () => render(<HubAddressSheet open onClose={onClose} state={state} actions={{ setHubAddress }} />, host));
+    const townField = () => host.ownerDocument.querySelector('#hub-town') as HTMLInputElement;
+    const typeTown = async (value: string) =>
+      act(async () => {
+        townField().value = value;
+        townField().dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    // A record from before the town was kept: its first zone, as the server reads it.
+    expect(townField().value).toBe('Westlands');
+    expect(host.ownerDocument.body.textContent).toContain(t('mdp.address.townHint', { name: 'Ghala' }));
+    await typeTown('   ');
+    expect(save().disabled).toBe(true);
+    await typeTown('  Nairobi   CBD ');
+    expect(save().disabled).toBe(false);
+    await tap(save());
+    expect(setHubAddress).toHaveBeenCalledWith('Moi Avenue, Nairobi', 'Nairobi CBD');
+    expect(onClose).toHaveBeenCalled();
+  });
+
   it('refused, says why where it was typed and stays open; a hub still joining is not told of staff looking', async () => {
     const setHubAddress = vi.fn(async () => false);
     const onClose = vi.fn();

@@ -1622,13 +1622,13 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
    * sign-up, or says no place was found for it (said on the sheet, which stays open to type it fuller). Its counter follows. True once saved.
    */
   const setHubAddress = useCallback(
-    async (physicalAddress: string) => {
+    async (physicalAddress: string, town?: string) => {
       if (!client) return false;
       const hub = stateRef.current.hub;
       if (!hub) return false;
       let saved = false;
       await run('address', async () => {
-        const r = await client.api.setAddress(hub.mdpId, physicalAddress);
+        const r = await client.api.setAddress(hub.mdpId, physicalAddress, town);
         if (r.error) return fail(r.error);
         saved = true;
         pushToast({ tone: 'ok', icon: 'check', title: t('mdp.toast.addressSaved') });

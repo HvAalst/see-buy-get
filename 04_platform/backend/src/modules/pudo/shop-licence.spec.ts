@@ -582,6 +582,27 @@ describe('a shop’s trading licence', () => {
           expect([kept.locatedBy, kept.location, kept.addressPlace]).toEqual(['pin', { lat: -0.31, lng: 36.07 }, { lat: -0.2833, lng: 36.0667 }]);
         });
 
+        // 2026-12-13 — the town it stands in, said with its name on a parcel's way: changed with its address, looked at as the address is.
+        it('changes its town with its address: an empty town refused with nothing written; on an approved hub, staff look at it with the address', () => {
+          const hub = mdps.register(hubForm({ zones: ['Westlands'] }), 'joining', { placedFromAddress: { lat: -1.2833, lng: 36.8233 }, addressFoundTo: 'street' });
+          expect(mdps.require(hub.mdpId).town).toBe('Westlands');
+          const at = { placedFromAddress: { lat: -0.3031, lng: 36.08 }, addressFoundTo: 'town' as const };
+          const before = JSON.stringify(mdps.require(hub.mdpId));
+          expect(codeOf(() => mdps.setAddress(hub.mdpId, 'Kenyatta Avenue', at, Date.now(), '   '))).toBe('INVALID_INPUT');
+          expect(JSON.stringify(mdps.require(hub.mdpId))).toBe(before);
+          // Not sent: kept as it was.
+          expect(mdps.setAddress(hub.mdpId, 'Kenyatta Avenue', at).town).toBe('Westlands');
+          mdps.require(hub.mdpId).vetting = { state: 'approved' } as never;
+          // The same address, another town: looked at as a changed address, said with its town.
+          const moved = mdps.setAddress(hub.mdpId, 'Kenyatta Avenue', at, Date.parse('2026-12-13T09:00:00Z'), ' Nakuru ');
+          expect(moved.town).toBe('Nakuru');
+          expect(moved.addressChanged).toEqual({ from: 'Kenyatta Avenue · Westlands', at: '2026-12-13T09:00:00.000Z', withTown: true });
+          expect(mdps.staffHistory(hub.mdpId)[0]).toEqual({ act: 'addressChanged', at: '2026-12-13T09:00:00.000Z', address: 'Kenyatta Avenue · Nakuru', previous: 'Kenyatta Avenue · Westlands' });
+          // Its town said again as it is: nothing more for staff.
+          mdps.addressSeen(hub.mdpId, 'Amina Otieno');
+          expect(mdps.setAddress(hub.mdpId, 'Kenyatta Avenue', at, Date.now(), 'Nakuru').addressChanged).toBeUndefined();
+        });
+
         it('an approved hub’s change waits for staff, its counter carrying the new address; seen, it waits no more', () => {
           const hub = mdps.register(hubForm(), 'joining', { placedFromAddress: { lat: -1.2833, lng: 36.8233 }, addressFoundTo: 'street' });
           mdps.submitPapers(hub.mdpId, papers);

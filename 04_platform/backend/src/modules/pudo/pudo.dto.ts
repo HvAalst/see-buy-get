@@ -127,6 +127,11 @@ export class SiteAddressDto {
   @IsString() @MaxLength(200) physicalAddress!: string;
 }
 
+/** 2026-12-13 — a hub's new address, with the town it stands in (said with its name on a parcel's way): kept as it was if not sent. */
+export class HubAddressDto extends SiteAddressDto {
+  @IsOptional() @IsString() @MaxLength(60) town?: string;
+}
+
 /** 2026-12-10 (w6-hub round 3) — a member of staff looked at a place's changed address: by their own sign-in (on a laptop, the typed name). */
 export class AddressSeenDto {
   @IsOptional() @IsString() @MaxLength(120) by?: string;
@@ -2003,6 +2008,8 @@ export class DisputeDto {
 export class RegisterMdpDto {
   @IsString() name!: string;
   @IsArray() @ArrayMinSize(1) @IsString({ each: true }) zones!: string[];
+  /** 2026-12-13 — the town it stands in; the first zone it serves when not said. */
+  @IsOptional() @IsString() @MaxLength(60) town?: string;
   /** The country the hub stands in. A hub may serve zones across a border; it stands in one country. */
   @IsOptional() @IsString() country?: string;
   @ValidateNested() @Type(() => GeoDto) location!: GeoDto;

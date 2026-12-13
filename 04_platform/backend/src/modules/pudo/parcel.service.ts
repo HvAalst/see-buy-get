@@ -2111,6 +2111,10 @@ export class ParcelService implements OnApplicationBootstrap {
       // Round 35 — held under the tamper protocol: set apart, and not on the bus until operations releases it.
       if (parcel.held) { rejected.push({ parcelId, reason: 'held' }); continue; }
       if (parcel.status !== 'At_PUDO') { rejected.push({ parcelId, reason: `status_${parcel.status}` }); continue; }
+      // 2026-12-13 — IN A BAG AT THIS SHOP (filling, sealed or claimed by a driver): it leaves in its bag, never loose — or the bag's
+      // list and the vehicle's would both claim it, and the bag would arrive short against its seal. Asked of the shop's bags, as
+      // filling a bag asks (the parcel's own note of its bag can be out of date); its own note where no bags are registered.
+      if (this.bagHolding ? this.bagHolding(input.agentDid, parcelId) : parcel.toteId) { rejected.push({ parcelId, reason: 'in_a_bag' }); continue; }
       // 2026-11-06 — ITS NEXT STEP BY ITS PLAN (movement unification). A bus to an area takes a parcel to a shop there, never
       // through a hub: one whose plan says another way goes onto it only with the counter's reason, kept on the parcel.
       const offPlan = this.routeKeeper?.offPlan(parcel, corridorDestZone, { loose: true });
@@ -5265,6 +5269,13 @@ export class ParcelService implements OnApplicationBootstrap {
 
   registerShopChoiceView(fn: (parcelId: string) => ConsumerParcelView['shopChoice']): void {
     this.shopChoiceView = fn;
+  }
+
+  /** 2026-12-13 — the bag at this shop holding this parcel, filling, sealed or claimed (BagPlanService registers it). */
+  private bagHolding?: (agentDid: string, parcelId: string) => string | undefined;
+
+  registerBagHolding(fn: (agentDid: string, parcelId: string) => string | undefined): void {
+    this.bagHolding = fn;
   }
 
   /** 2026-11-05 — the bag at a shop already filling for where this parcel goes next (BagPlanService registers it). */

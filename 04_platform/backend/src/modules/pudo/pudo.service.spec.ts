@@ -1531,6 +1531,17 @@ describe('PUDO Light', () => {
     expect(flag()).toBeUndefined();
   });
 
+  it('a hub’s town on a parcel’s way: the town it stands in, said at sign-up or after; on an earlier record, the first zone it gave (2026-12-13)', () => {
+    const said = mdps.register({ name: 'Rift Sorting Ltd', zones: ['Nakuru West', 'Naivasha'], town: '  Nakuru  ', location: { lat: -0.3, lng: 36.08 } }, { approvedBy: 'staff' });
+    expect([said.town, routing.hubTown(said.mdpId)]).toEqual(['Nakuru', 'Nakuru']);
+    const unsaid = mdps.register({ name: 'Lake Sort', zones: [' Kisumu '], location: { lat: -0.1, lng: 34.75 } }, { approvedBy: 'staff' });
+    expect(routing.hubTown(unsaid.mdpId)).toBe('Kisumu');
+    // A record from before the town was kept: its first zone, never a zone it merely serves after it.
+    delete mdps.require(said.mdpId).town;
+    expect(routing.hubTown(said.mdpId)).toBe('Nakuru West');
+    expect(routing.hubTown('mdp_gone')).toBeUndefined();
+  });
+
   it('flags bags on a HUB’s floor no driver has come for in six hours too — and lists them on its case to offer (2026-11-06)', () => {
     const hub = mdps.register({ name: 'Flag Bag Hub', zones: ['NorthTown'], location: { lat: -1.2, lng: 36.8 } }, { approvedBy: 'staff' });
     const dest = onboardAgent('Flag Hub Dest', 'SouthTown', 50);
@@ -2702,6 +2713,22 @@ describe('PUDO Light', () => {
       gate.topUp(counter.did, 50);
       return agents.get(counter.did);
     };
+
+    it('2026-12-13 — a parcel in a bag at the shop leaves in its bag, never loose: the hand-over leaves it in its bag, said why', () => {
+      const { S, shop, take, rider } = world('IB');
+      take('IB-A');
+      const bag = mdps.openShopBag(shop.did, S);
+      mdps.fillShopBag(bag.code, shop.did, 'IB-A');
+      const d = rider();
+      const h = parcels.handover({ agentDid: shop.did, driverBadgeId: d.badgeId!, parcelIds: ['IB-A'], acknowledgeShortShip: true, shortShipReason: 'test' });
+      expect(h.handed).toEqual([]);
+      expect(h.rejected).toEqual([{ parcelId: 'IB-A', reason: 'in_a_bag' }]);
+      expect(parcels.get('IB-A').status).toBe('At_PUDO');
+      // Sealed, it is still in its bag: refused all the same.
+      mdps.sealShopBag(bag.code, shop.did, { closure: closedBy(shop.did) });
+      expect(parcels.handover({ agentDid: shop.did, driverBadgeId: d.badgeId!, parcelIds: ['IB-A'], acknowledgeShortShip: true, shortShipReason: 'test' }).rejected).toEqual([{ parcelId: 'IB-A', reason: 'in_a_bag' }]);
+      expect(totes.requireByCode(bag.code).parcels).toContain('IB-A');
+    });
 
     it('2026-12-09 — a sort whose write fails puts nothing in a bag, books no sort pay and counts nothing; sorted again, paid once', () => {
       const { S, shop, hub, take, toHub } = world('W4');
