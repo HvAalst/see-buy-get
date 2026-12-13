@@ -794,6 +794,8 @@ export function operationalParcelView(p: Parcel, holding?: { amount: number; cur
 }
 
 interface AcceptInput {
+  /** 2026-12-13 — the counter asked the sender: nothing in it is on the list of goods we never carry (checked at the door). */
+  nothingForbidden?: boolean;
   /** 2026-11-20 — the payment by phone asked for this parcel at this counter (4b). */
   paymentId?: string;
   /** 2026-11-08 — a walk-up to another shop priced from its country's price card (the controller works it out), and the price the counter showed. */
@@ -1908,6 +1910,7 @@ export class ParcelService implements OnApplicationBootstrap {
     const parcel: Parcel = {
       parcelId: input.parcelId,
       did: this.mintShipmentDid(input.parcelId, 'outbound'), // DT — the twin's stable GLOS identity, minted at creation
+      ...(input.nothingForbidden ? { forbiddenWord: { at: new Date().toISOString(), by: 'counter' as const } } : {}),
       direction: 'outbound',
       size,
       dimensionsCm: input.dimensionsCm,
@@ -2874,7 +2877,7 @@ export class ParcelService implements OnApplicationBootstrap {
    * collects it at the drop-off scan, so the label issues immediately (it is the sender's drop-off
    * credential, not a payment receipt).
    */
-  createConsumerSend(input: { senderPersonDid: string; senderPhoneHash: string; receiverMobile: string; originAgentDid: string; destAgentDid: string; dimensionsCm: { l: number; w: number; h: number }; weightKg: number; fragile?: boolean; natureCode?: CargoNature; quote: ShipmentQuote; noGoodsWithOwnRules?: boolean }): { parcel: Parcel; code: PhygitalLabel } {
+  createConsumerSend(input: { senderPersonDid: string; senderPhoneHash: string; receiverMobile: string; originAgentDid: string; destAgentDid: string; dimensionsCm: { l: number; w: number; h: number }; weightKg: number; fragile?: boolean; natureCode?: CargoNature; quote: ShipmentQuote; noGoodsWithOwnRules?: boolean; nothingForbidden?: boolean }): { parcel: Parcel; code: PhygitalLabel } {
     const origin = this.agents.get(input.originAgentDid);
     const dest = this.agents.get(input.destAgentDid);
     // 2026-11-05 — drop-off and collection at the one shop is a same-shop parcel (it was refused): priced as one stop by
@@ -2917,6 +2920,7 @@ export class ParcelService implements OnApplicationBootstrap {
     const parcel: Parcel = {
       parcelId,
       did: this.mintShipmentDid(parcelId, 'outbound'), // DT — the twin's stable GLOS identity, minted at creation
+      ...(input.nothingForbidden ? { forbiddenWord: { at: new Date().toISOString(), by: 'sender' as const } } : {}),
       direction: 'outbound',
       size,
       dimensionsCm: input.dimensionsCm,

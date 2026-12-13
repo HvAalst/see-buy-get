@@ -84,6 +84,8 @@ export interface SendState {
   receiverMobile: string;
   /** 2026-11-23 — to another EU country: the sender's word that it holds no alcohol, tobacco, medicines or weapons (step 3b). */
   noGoodsWithOwnRules: boolean;
+  /** 2026-12-13 — the sender’s word: nothing in it is on the list of goods we never carry (shared/ui/ForbiddenGoods). */
+  nothingForbidden: boolean;
   mintBusy: boolean;
   mintError: SbgError | null;
   minted: MintResult | null;
@@ -193,6 +195,7 @@ const INITIAL: SendState = {
   nearMe: false,
   receiverMobile: '',
   noGoodsWithOwnRules: false,
+  nothingForbidden: false,
   mintBusy: false,
   mintError: null,
   minted: null,
@@ -789,6 +792,7 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
         nearMe: false,
         receiverMobile: '',
         noGoodsWithOwnRules: false,
+        nothingForbidden: false,
         mintBusy: false,
         mintError: null,
         minted: null,
@@ -828,6 +832,7 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
   const toBook = useCallback(() => setState((s) => ({ ...s, step: 'book', mintError: null })), []);
   /** 2026-11-23 — the sender's word on what a parcel to another EU country holds (step 3b). */
   const setGoodsWord = useCallback((said: boolean) => setState((s) => ({ ...s, noGoodsWithOwnRules: said })), []);
+  const setNothingForbidden = useCallback((said: boolean) => setState((s) => ({ ...s, nothingForbidden: said })), []);
 
   /** The mint: the SAME genesis the vendor console gets, from the sender's own phone. On success the
    *  wizard lands on the label (their drop-off credential) and My Parcels refreshes underneath. */
@@ -837,6 +842,8 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
     const parsed = parseDims(dims);
     const receiver = cleanPhone(receiverMobile);
     if (!client || !parsed || !fromDid || !toDid || !phoneReady(receiver)) return;
+    // 2026-12-13 — as the button: never booked without the sender’s word that nothing in it is on the list of goods we never carry.
+    if (!stateRef.current.nothingForbidden) return;
     // Snapshot the drop-off shop name NOW: the done screen must name the shop the parcel was actually
     // minted at, even if the user back-navigates and re-picks a different shop while this is in flight.
     const fromName = points.find((p) => p.did === fromDid)?.shopName ?? null;
@@ -856,6 +863,8 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
       expectedTotal,
       // 2026-11-23 — to another EU country on its road route: the sender's word (step 3b).
       ...goodsWordBody(quote, stateRef.current.noGoodsWithOwnRules),
+      // 2026-12-13 — the sender’s word: nothing in it is on the list of goods we never carry.
+      nothingForbidden: stateRef.current.nothingForbidden,
     });
     if (epoch !== mintEpoch.current) return; // the booking was abandoned (back / start again) — don't teleport
     if (r.error) {
@@ -1467,6 +1476,7 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
       pickReceiverContact,
       toBook,
       setGoodsWord,
+      setNothingForbidden,
       submitMint,
       // identity
       setAuthPhone,

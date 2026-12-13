@@ -1943,6 +1943,8 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     const dims = parseDims(f.dims);
     // A dedicated (P4+) load can't ride the bus — the server refuses it, so don't even send it.
     if (!dims || !f.destPudoDid || stateRef.current.acceptDerived?.dedicated) return;
+    // 2026-12-13 — as the button: never taken in without the counter having asked about the goods we never carry.
+    if (!f.nothingForbidden) return;
     // P3 — the same gate the button shows: no take-in on terms nobody has been shown (or told).
     const terms = stateRef.current.takeInTerms;
     if (termsBlock(terms, stateRef.current.takeInTermsState, stateRef.current.termsTold, t)) return;
@@ -1968,6 +1970,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
         dropoffPhotoRef: f.photoRef,
         fragile: f.fragile || undefined,
         natureCode: f.natureCode,
+        nothingForbidden: f.nothingForbidden,
         takeInSeconds: takeInSeconds(),
         ...(stickerEntry.current ? { entry: stickerEntry.current } : {}),
         // Cash at this counter is OUR cash. Where no cash of ours may cross it, the take-in books nothing of

@@ -29,6 +29,8 @@ export const AM_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.containerBox.noOpenSpellOnTo': 'ያንን የሚመዘገብበት የ{containerNo} ክፍት የጊዜ ክፍል የለም',
   'refuse.corridor.aLineRunsFromOne': 'መስመር ከአንድ ዞን ወደ ሌላ ዞን ይሄዳል — ሁለቱንም ጫፎች ይሰይሙ',
   'refuse.corridor.bothEndsAreTheSame': 'ሁለቱም ጫፎች አንድ ዞን ናቸው — መስመር ዞኖችን ለሚያቋርጥ ጥቅል ብቻ ነው የሚያገለግለው',
+  'refuse.corridor.busCardWhy': 'ካርዱ ለምን እንደገና እንደሚሰጥ ይናገሩ፦ ጠፍቷል፣ ወይም ኮዱ በሌላ ሰው ታይቷል',
+  'refuse.corridor.busBadgeTaken': 'ባጅ {badge} አስቀድሞ በአውቶቡስ ሾፌሮች ዝርዝር ላይ አለ፦ ሌላ ባጅ ይስጡ፣ ወይም ባዶ ይተዉት እና አንዱ ይሠራል',
   'refuse.corridor.hasNotBeenPublishedYet': '{name} ገና አልታተመም — ከመክፈት ይልቅ ያትሙት',
   'refuse.corridor.corridorNotFound': 'መስመር አልተገኘም፦ {corridorId}',
   'refuse.corridor.hasNotBeenPublishedBy': '{name} በአውታረ መረቡ ገና አልታተመም — በእሱ ላይ ምንም መሥራት አይችልም',

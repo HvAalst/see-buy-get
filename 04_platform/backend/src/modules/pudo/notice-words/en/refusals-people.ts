@@ -170,6 +170,9 @@ export const EN_REFUSALS_PEOPLE = {
   'refuse.fleet.passNeeded': 'A driver’s badge number on its own hands over nothing. Ask the driver to open “Show my badge” in their app, and scan that, or type the code under it.',
   'refuse.fleet.passWrong': 'That is not the code on the driver’s phone for this shift. Ask them to open “Show my badge” again, and scan it from there.',
   'refuse.fleet.passScanOnly': 'You have typed too many wrong badge codes in the last day, so a driver’s code typed by you is not taken for now. Ask the driver to open “Show my badge” again, and scan its QR code.',
+  'refuse.fleet.busCardNeeded': 'A bus driver’s badge number on its own hands over nothing. Scan the QR code on their card, or type the badge with the six-digit code printed under it',
+  'refuse.fleet.busCardWrong': 'That is not the code on this bus driver’s card. Scan the QR code on the card, or type the code printed under the badge again',
+  'refuse.fleet.busCardScanOnly': 'You have typed too many wrong badge codes in the last day, so a code typed by you is not taken for now. Scan the QR code on the bus driver’s card',
   // 2026-12-04 — said to a driver taking over loads at the roadside, who typed them (the second review of 12-04).
   'refuse.fleet.passScanOnlyTaker': 'You have tried too many wrong badge codes in the last day, so a driver’s code is not taken from your phone by typing for now. Scan the QR code under “Show my badge” on their phone.',
   // 2026-12-04 — why a bag cannot be loaded onto a driver: said to the driver themselves, or to the counter (the second review of 12-04).

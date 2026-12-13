@@ -50,6 +50,7 @@ import {
   freightStatusPresentation,
   freightWithdrawnLine,
   freightTrackSummary,
+  bookWaitsFor,
 } from './logic';
 import type { ConsumerParcelView, FreightTrackView, NetworkPoint, QuoteView, TrackView } from './types';
 import { isFreightTrack } from './types';
@@ -631,5 +632,17 @@ describe('the ladder of a same-shop parcel', () => {
     expect(ladderIndex('Voided', l)).toBe(-1);
     // The whole journey's ladder reads as it did.
     expect(ladderIndex('On_Bus')).toBe(LADDER.indexOf('On_Bus'));
+  });
+});
+
+describe('what "Book it" waits for (2026-12-13)', () => {
+  const s = { receiverMobile: '+254 700 123 456', quote: null, noGoodsWithOwnRules: false, nothingForbidden: true };
+  it('the number first, then the word on goods we never carry, then (to another EU country) the word on goods with their own rules', () => {
+    expect(bookWaitsFor({ ...s, receiverMobile: '0700' })).toEqual({ ready: false, hint: 'send.book.enterNumber' });
+    expect(bookWaitsFor({ ...s, nothingForbidden: false })).toEqual({ ready: false, hint: 'send.book.sayNothingForbidden' });
+    // The EU word has its own tick beside it: not ready, and the number is not asked for again.
+    expect(bookWaitsFor({ ...s, quote: { withinUnion: true } })).toEqual({ ready: false, hint: null });
+    expect(bookWaitsFor({ ...s, quote: { withinUnion: true }, noGoodsWithOwnRules: true })).toEqual({ ready: true, hint: null });
+    expect(bookWaitsFor(s)).toEqual({ ready: true, hint: null });
   });
 });

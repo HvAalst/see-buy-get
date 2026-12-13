@@ -62,7 +62,7 @@ describe('its declaration', () => {
   });
 
   it('comes after the parcel’s own photo, and only for a parcel abroad', () => {
-    const ready = { ...EMPTY_ACCEPT, parcelId: 'PUD-1', dims: { l: '30', w: '20', h: '10', kg: '2' }, destPudoDid: 'addis', photoRef: 'm-drop' };
+    const ready = { ...EMPTY_ACCEPT, parcelId: 'PUD-1', dims: { l: '30', w: '20', h: '10', kg: '2' }, destPudoDid: 'addis', photoRef: 'm-drop', nothingForbidden: true };
     expect(acceptMissing(ready, t)).toBeNull();
     expect(acceptMissing(ready, t, true)).toBe(t('agent.logic.acceptAbroadContents'));
     expect(acceptMissing({ ...ready, photoRef: '' }, t, true)).toBe(t('agent.logic.acceptPhoto'));

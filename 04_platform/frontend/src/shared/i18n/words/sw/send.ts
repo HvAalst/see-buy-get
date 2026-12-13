@@ -389,6 +389,7 @@ export const words: Record<string, string> = {
   "send.book.size": "Ukubwa",
   "send.book.makeLabel": "Weka",
   "send.book.enterNumber": "Weka nambari ya mpokeaji kwanza.",
+  "send.book.sayNothingForbidden": "Weka alama kwamba hakuna kilichomo kwenye orodha ya bidhaa ambazo hatubebi kamwe.",
   "send.book.backToPrice": "Rudi kwenye bei",
   "send.book.thePrice": "bei",
   "send.book.theShop": "duka",

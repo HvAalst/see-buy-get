@@ -1136,6 +1136,13 @@ export function createOperatorApi(sbg: SbgClient) {
     setCorridorStatus: (corridorId: string, status: 'active' | 'blocked') =>
       sbg.request((c) => c.POST('/v1/sbg/corridors/{id}/status', { params: { path: { id: corridorId } }, body: { status } as never })),
 
+    /** 2026-12-13 — the bus drivers on the routes' lists, with their cards (staff print them), and one added to a route. */
+    busDrivers: () => sbg.request((c) => c.GET('/v1/sbg/drivers', {})),
+    addBusDriver: (body: { name: string; corridorId: string }) => sbg.request((c) => c.POST('/v1/sbg/drivers', { body: body as never })),
+    /** 2026-12-13 — a bus driver's card given again (lost, or its code seen): the old one stops at once. */
+    busDriverNewCard: (badgeId: string, reason: string) =>
+      sbg.request((c) => c.POST('/v1/sbg/drivers/{badgeId}/new-card', { params: { path: { badgeId } }, body: { reason } as never })),
+
     /** F2 — publish a fleet's proposed line. Nothing routes on it until this is pressed. */
     publishCorridor: (corridorId: string) => sbg.request((c) => c.POST('/v1/sbg/corridors/{id}/publish', { params: { path: { id: corridorId } } })),
 

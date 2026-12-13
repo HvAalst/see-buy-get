@@ -29,6 +29,8 @@ export const BG_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.containerBox.noOpenSpellOnTo': 'Няма отворен период за {containerNo}, към който да се запише това',
   'refuse.corridor.aLineRunsFromOne': 'Линията върви от една зона към друга — посочете и двата края',
   'refuse.corridor.bothEndsAreTheSame': 'И двата края са една и съща зона — линия се използва само за пратка, която пресича зони',
+  'refuse.corridor.busCardWhy': 'Кажете защо картата се дава отново: изгубена или кодът ѝ е видян от някой друг',
+  'refuse.corridor.busBadgeTaken': 'Значка {badge} вече е в списъка на шофьорите на автобуси: дайте друга значка или я оставете празна и ще бъде създадена',
   'refuse.corridor.hasNotBeenPublishedYet': '{name} още не е публикувана — публикувайте я, вместо да я отваряте',
   'refuse.corridor.corridorNotFound': 'Коридорът не е намерен: {corridorId}',
   'refuse.corridor.hasNotBeenPublishedBy': '{name} още не е публикувана от мрежата — нищо не може да върви по нея',

@@ -116,6 +116,7 @@ export const words: Record<string, string> = {
   "agent.logic.acceptMeasure": "Pima kifurushi: urefu, upana, kimo na uzito.",
   "agent.logic.acceptPickDest": "Chagua kinakoenda.",
   "agent.logic.acceptPhoto": "Piga picha ya ushahidi.",
+  "agent.logic.acceptForbidden": "Muulize mtumaji kuhusu bidhaa ambazo hatubebi kamwe, kisha weka alama.",
   "agent.logic.acceptAbroadContents": "Andika kilichomo ndani.",
   "agent.logic.acceptAbroadItems": "Hesabu vitu vilivyomo.",
   "agent.logic.acceptAbroadValue": "Andika thamani na sarafu yake, kutoka kwenye ankara.",

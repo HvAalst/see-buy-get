@@ -92,7 +92,7 @@ describe('a person’s own door, paid first by mobile money, over the wire', () 
     const sender = await aPerson(senderPhone);
     const receiver = await aPerson(receiverPhone);
     const id = `DOOR-${digits()}`;
-    await http().post('/v1/sbg/parcels/accept').set(shop.owner).send({ agentDid: shop.did, parcelId: id, size: 'S', destZone: 'FarTown', senderMobile: senderPhone, receiverMobile: receiverPhone, dropoffPhotoRef: await shopPhotoOver(app.getHttpServer(), shop.did) }).expect(201);
+    await http().post('/v1/sbg/parcels/accept').set(shop.owner).send({ agentDid: shop.did, parcelId: id, size: 'S', destZone: 'FarTown', nothingForbidden: true, senderMobile: senderPhone, receiverMobile: receiverPhone, dropoffPhotoRef: await shopPhotoOver(app.getHttpServer(), shop.did) }).expect(201);
     Object.assign(app.get(ParcelService).get(id), { status: 'At_MDP', atMdpId: hub.mdpId });
     const done = (await http().post(`/v1/sbg/parcels/${id}/withdraw`).set(operator).send({ reason: 'The sender asked, by phone', by: 'Achieng' }).expect(201)).body;
     return { sender, senderPhone, personDid: app.get(PersonService).findByPhone(senderPhone)!.personDid, receiver, backId: done.returnParcelId, hubId: hub.mdpId, shop };

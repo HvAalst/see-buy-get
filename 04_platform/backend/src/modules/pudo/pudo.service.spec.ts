@@ -2175,13 +2175,34 @@ describe('PUDO Light', () => {
     // The store is handed its order back, and learns nothing about whether its buyer has an account with us.
     expect(JSON.stringify(order)).not.toContain(buyer.personDid);
     const sender = enrollPerson('+254700500078');
-    const sent: any = identity.createParcel({ receiverMobile: '+254700500077', originPudoDid: origin.did, destPudoDid: dest.did, dimensionsCm: { l: 30, w: 20, h: 10 }, weightKg: 1.6 } as never, asConsumer(sender.personDid));
+    const sent: any = identity.createParcel({ nothingForbidden: true, receiverMobile: '+254700500077', originPudoDid: origin.did, destPudoDid: dest.did, dimensionsCm: { l: 30, w: 20, h: 10 }, weightKg: 1.6 } as never, asConsumer(sender.personDid));
     expect(parcels.receiverOf(parcels.get(sent.parcel.parcelId)).owner).toBe(buyer.personDid);
     // The record the drop-off shop will work with names the receiver by nothing but the number the sender typed.
     expect(JSON.stringify(parcels.get(sent.parcel.parcelId))).not.toContain(buyer.personDid);
     // Both are in the buyer's home, asked as the account — and neither by the number alone.
     expect(parcels.partyTo(buyer).received.map((v) => v.parcelId).sort()).toEqual([order.parcel.parcelId, sent.parcel.parcelId].sort());
     expect(parcels.partyTo(buyer.phoneHash).received).toEqual([]);
+  });
+
+  it('2026-12-13: a parcel made by a person only with the word that nothing in it is on the list of goods we never carry: the sender’s in the Send app, the counter’s at a walk-up, refused before anything is written', () => {
+    const origin = onboardAgent('NF O', 'NorthTown', 50);
+    const dest = onboardAgent('NF D', 'NorthTown', 50);
+    const sender = enrollPerson('+254700500091');
+    const booking = { receiverMobile: '+254700500092', originPudoDid: origin.did, destPudoDid: dest.did, dimensionsCm: { l: 30, w: 20, h: 10 }, weightKg: 1.6 };
+    expect(() => identity.createParcel(booking as never, asConsumer(sender.personDid))).toThrow(/nothing in it is on the list of goods we never carry/);
+    expect(() => identity.createParcel({ ...booking, nothingForbidden: false } as never, asConsumer(sender.personDid))).toThrow(/goods we never carry/);
+    expect(parcels.partyTo(sender).sent).toEqual([]);
+    const sent: any = identity.createParcel({ ...booking, nothingForbidden: true } as never, asConsumer(sender.personDid));
+    expect(parcels.get(sent.parcel.parcelId).forbiddenWord).toEqual({ by: 'sender', at: expect.any(String) });
+    // The counter is told the sender said so, beside the booking it takes in.
+    expect(controller.intakePreview(sent.parcel.parcelId, { role: 'agent', did: origin.did } as never)).toMatchObject({ senderSaidNothingForbidden: true });
+    // A walk-up: the counter asks the sender and ticks it.
+    const walkUp = { parcelId: 'QR-NF-1', dimensionsCm: { l: 30, w: 20, h: 10 }, weightKg: 1.6, destZone: origin.zone, destPudoDid: origin.did, senderMobile: '+254700600011', receiverMobile: '+254700600012', dropoffPhotoRef: photoBy(origin.did) };
+    const asShop = { role: 'agent', did: origin.did } as never;
+    expect(() => controller.accept(walkUp as never, asShop)).toThrow(/goods we never carry/);
+    expect(() => parcels.get('QR-NF-1')).toThrow();
+    const taken = controller.accept({ ...walkUp, nothingForbidden: true } as never, asShop) as unknown as { parcelId: string };
+    expect(parcels.get(taken.parcelId).forbiddenWord).toEqual({ by: 'counter', at: expect.any(String) });
   });
 
   it('PG1: a signed-in sender mints in-app — DID, locked price, journey twin, and a code to show at the shop (its label once paid, P4-e)', async () => {
@@ -2191,7 +2212,7 @@ describe('PUDO Light', () => {
     const origin = onboardAgent('PG1 O', 'NorthTown', 50);
     const dest = onboardAgent('PG1 D', 'NorthTown', 50);
     const sender = enrollPerson('+254700500001');
-    const res: any = identity.createParcel({ receiverMobile: '+254700500002', originPudoDid: origin.did, destPudoDid: dest.did, dimensionsCm: { l: 30, w: 20, h: 10 }, weightKg: 1.6 } as never, asConsumer(sender.personDid));
+    const res: any = identity.createParcel({ nothingForbidden: true, receiverMobile: '+254700500002', originPudoDid: origin.did, destPudoDid: dest.did, dimensionsCm: { l: 30, w: 20, h: 10 }, weightKg: 1.6 } as never, asConsumer(sender.personDid));
     // The response is the sender's authenticated twin VIEW — never the raw parcel.
     expect(res.parcel.relation).toBe('sent');
     expect(res.parcel.did).toMatch(/^did:glos:/);
@@ -2236,7 +2257,7 @@ describe('PUDO Light', () => {
     vendors.topUp(vendor.vendorId, 200);
     const vendorRes: any = controller.createInbound({ vendorId: vendor.vendorId, originPudoDid: origin.did, destPudoDid: dest.did, buyerMobile: '+254700500004', dimensionsCm: { l: 30, w: 20, h: 10 }, weightKg: 1.6, routeMode: 'locked', contentPhotoRef: photoOf(vendor.vendorId) } as never, { role: 'genesis', did: vendor.did } as never);
     const sender = enrollPerson('+254700500003');
-    const mine: any = identity.createParcel({ receiverMobile: '+254700500004', originPudoDid: origin.did, destPudoDid: dest.did, dimensionsCm: { l: 30, w: 20, h: 10 }, weightKg: 1.6 } as never, asConsumer(sender.personDid));
+    const mine: any = identity.createParcel({ nothingForbidden: true, receiverMobile: '+254700500004', originPudoDid: origin.did, destPudoDid: dest.did, dimensionsCm: { l: 30, w: 20, h: 10 }, weightKg: 1.6 } as never, asConsumer(sender.personDid));
     const a: any = parcels.get(mine.parcel.parcelId);
     const b: any = vendorRes.parcel;
     // Identity artefacts exist on both (but differ per shipment).
@@ -2257,7 +2278,7 @@ describe('PUDO Light', () => {
     const origin = onboardAgent('PGT O', 'NorthTown', 50);
     const dest = onboardAgent('PGT D', 'NorthTown', 50);
     const sender = enrollPerson('+254700540001');
-    const res: any = identity.createParcel({ receiverMobile: '+254700540002', originPudoDid: origin.did, destPudoDid: dest.did, dimensionsCm: { l: 21, w: 10, h: 0.5 }, weightKg: 0.02 } as never, asConsumer(sender.personDid));
+    const res: any = identity.createParcel({ nothingForbidden: true, receiverMobile: '+254700540002', originPudoDid: origin.did, destPudoDid: dest.did, dimensionsCm: { l: 21, w: 10, h: 0.5 }, weightKg: 0.02 } as never, asConsumer(sender.personDid));
     expect(res.parcel.did).toMatch(/^did:glos:/);
     expect(res.parcel.size).toBe('S');
   });
@@ -4366,7 +4387,7 @@ describe('PUDO Light', () => {
 
   describe('same-shop collection', () => {
     const counter = (id: string, shop: { did: string; zone: string }) =>
-      ({ parcelId: id, dimensionsCm: { l: 30, w: 20, h: 10 }, weightKg: 1.6, destZone: shop.zone, destPudoDid: shop.did, senderMobile: '+254700600001', receiverMobile: '+254700600002', dropoffPhotoRef: photoBy(shop.did) }) as never;
+      ({ nothingForbidden: true, parcelId: id, dimensionsCm: { l: 30, w: 20, h: 10 }, weightKg: 1.6, destZone: shop.zone, destPudoDid: shop.did, senderMobile: '+254700600001', receiverMobile: '+254700600002', dropoffPhotoRef: photoBy(shop.did) }) as never;
     const asShop = (did: string) => ({ role: 'agent', did }) as never;
 
     it('is shelved at the counter the moment it is taken in, priced as one stop: the shop’s fee once, no transport', () => {
@@ -4858,7 +4879,7 @@ describe('PUDO Light', () => {
       const shown = routing.quoteShipment(from.did, to.did, classifySize({ ...dims, kg: 2 }), measuredFactor({ ...dims, kg: 2 }), { kg: 2, near: W });
       const sender = enrollPerson('+254700552010');
       const send = (near?: { lat: number; lng: number }) =>
-        identity.createParcel({ receiverMobile: '+254700552011', originPudoDid: from.did, destPudoDid: to.did, dimensionsCm: dims, weightKg: 2, expectedTotal: shown.locked.gross, ...(near ? { near } : {}) } as never, asConsumer(sender.personDid));
+        identity.createParcel({ nothingForbidden: true, receiverMobile: '+254700552011', originPudoDid: from.did, destPudoDid: to.did, dimensionsCm: dims, weightKg: 2, expectedTotal: shown.locked.gross, ...(near ? { near } : {}) } as never, asConsumer(sender.personDid));
       // Without "near me" the cheaper bicycle prices it: not the figure the sender agreed to.
       expect(() => send()).toThrow(/price is now/);
       const booked = send(W) as unknown as { parcel: { parcelId: string }; price: { total: number; currency?: string } };
@@ -4872,7 +4893,7 @@ describe('PUDO Light', () => {
     const origin = onboardAgent('PG1H O', 'NorthTown', 50);
     const dest = onboardAgent('PG1H D', 'NorthTown', 50);
     const sender = enrollPerson('+254700500005');
-    expect(() => identity.createParcel({ receiverMobile: '+254700500006', originPudoDid: origin.did, destPudoDid: dest.did, dimensionsCm: { l: 120, w: 100, h: 100 }, weightKg: 300 } as never, asConsumer(sender.personDid))).toThrow(/dedicated freight/);
+    expect(() => identity.createParcel({ nothingForbidden: true, receiverMobile: '+254700500006', originPudoDid: origin.did, destPudoDid: dest.did, dimensionsCm: { l: 120, w: 100, h: 100 }, weightKg: 300 } as never, asConsumer(sender.personDid))).toThrow(/dedicated freight/);
     // No orphaned freight was minted for either party.
     expect(dispatch.freightsFor(hashPhone('+254700500006')!)).toHaveLength(0);
     const home: any = identity.myParcels(asConsumer(sender.personDid));
@@ -4886,7 +4907,7 @@ describe('PUDO Light', () => {
     const origin = onboardAgent(`${tag} O`, 'NorthTown', 50);
     const dest = onboardAgent(`${tag} D`, 'NorthTown', 50);
     const sender = enrollPerson(`+2547006${phoneSeq}001`);
-    const res: any = identity.createParcel({ receiverMobile: `+2547006${phoneSeq}002`, originPudoDid: origin.did, destPudoDid: dest.did, dimensionsCm: { l: 30, w: 20, h: 10 }, weightKg: 1.6 } as never, asConsumer(sender.personDid));
+    const res: any = identity.createParcel({ nothingForbidden: true, receiverMobile: `+2547006${phoneSeq}002`, originPudoDid: origin.did, destPudoDid: dest.did, dimensionsCm: { l: 30, w: 20, h: 10 }, weightKg: 1.6 } as never, asConsumer(sender.personDid));
     return { origin, dest, sender, parcelId: res.parcel.parcelId as string, due: res.price.total as number };
   };
 
@@ -4928,7 +4949,7 @@ describe('PUDO Light', () => {
     const brokeOrigin = onboardAgent('PG2B O', 'NorthTown', 0);
     const dest = onboardAgent('PG2B D', 'NorthTown', 50);
     const sender = enrollPerson('+254700620001');
-    const res: any = identity.createParcel({ receiverMobile: '+254700620002', originPudoDid: brokeOrigin.did, destPudoDid: dest.did, dimensionsCm: { l: 30, w: 20, h: 10 }, weightKg: 1.6 } as never, asConsumer(sender.personDid));
+    const res: any = identity.createParcel({ nothingForbidden: true, receiverMobile: '+254700620002', originPudoDid: brokeOrigin.did, destPudoDid: dest.did, dimensionsCm: { l: 30, w: 20, h: 10 }, weightKg: 1.6 } as never, asConsumer(sender.personDid));
     expect(() => controller.intake(res.parcel.parcelId, { dropoffPhotoRef: photoBy(brokeOrigin.did) } as never, { role: 'agent', did: brokeOrigin.did } as never)).toThrow(/Insufficient funds/);
   });
 
@@ -5034,14 +5055,14 @@ describe('PUDO Light', () => {
     // A stale/incorrect consented total is rejected with the fresh price in the error params.
     let thrown: any;
     try {
-      identity.createParcel({ receiverMobile: '+254700530002', originPudoDid: origin.did, destPudoDid: dest.did, dimensionsCm: { l: 30, w: 20, h: 10 }, weightKg: 1.6, expectedTotal: 999999 } as never, asConsumer(s1.personDid));
+      identity.createParcel({ nothingForbidden: true, receiverMobile: '+254700530002', originPudoDid: origin.did, destPudoDid: dest.did, dimensionsCm: { l: 30, w: 20, h: 10 }, weightKg: 1.6, expectedTotal: 999999 } as never, asConsumer(s1.personDid));
     } catch (e) {
       thrown = e;
     }
     expect(thrown?.code).toBe('PRICE_CHANGED');
     expect(thrown?.params?.newTotal).toBeGreaterThan(0);
     // The correct locked total (the same route quotes the same price) mints normally.
-    const good: any = identity.createParcel({ receiverMobile: '+254700530004', originPudoDid: origin.did, destPudoDid: dest.did, dimensionsCm: { l: 30, w: 20, h: 10 }, weightKg: 1.6, expectedTotal: thrown.params.newTotal } as never, asConsumer(s2.personDid));
+    const good: any = identity.createParcel({ nothingForbidden: true, receiverMobile: '+254700530004', originPudoDid: origin.did, destPudoDid: dest.did, dimensionsCm: { l: 30, w: 20, h: 10 }, weightKg: 1.6, expectedTotal: thrown.params.newTotal } as never, asConsumer(s2.personDid));
     expect(good.parcel.did).toMatch(/^did:glos:/);
     expect(good.price.total).toBe(thrown.params.newTotal);
   });
@@ -5067,12 +5088,12 @@ describe('PUDO Light', () => {
     const origin = onboardAgent('PG1S', 'NorthTown', 50);
     const dest = onboardAgent('PG1S D', 'NorthTown', 50);
     const sender = enrollPerson('+254700500007');
-    const here: any = identity.createParcel({ receiverMobile: '+254700500008', originPudoDid: origin.did, destPudoDid: origin.did, dimensionsCm: { l: 10, w: 10, h: 5 }, weightKg: 0.5 } as never, asConsumer(sender.personDid));
+    const here: any = identity.createParcel({ nothingForbidden: true, receiverMobile: '+254700500008', originPudoDid: origin.did, destPudoDid: origin.did, dimensionsCm: { l: 10, w: 10, h: 5 }, weightKg: 0.5 } as never, asConsumer(sender.personDid));
     expect(here.parcel.sameShop).toBe(true);
     expect(here.price.transport).toBe(0);
     expect(here.journey.hops).toEqual([origin.shopName]);
     // A typo'd receiver number would orphan the parcel from every home — the phone join IS the delivery contract.
-    expect(() => identity.createParcel({ receiverMobile: 'abc', originPudoDid: origin.did, destPudoDid: dest.did, dimensionsCm: { l: 10, w: 10, h: 5 }, weightKg: 0.5 } as never, asConsumer(sender.personDid))).toThrow(/valid receiver phone/);
+    expect(() => identity.createParcel({ nothingForbidden: true, receiverMobile: 'abc', originPudoDid: origin.did, destPudoDid: dest.did, dimensionsCm: { l: 10, w: 10, h: 5 }, weightKg: 0.5 } as never, asConsumer(sender.personDid))).toThrow(/valid receiver phone/);
     const home: any = identity.myParcels(asConsumer(sender.personDid));
     expect(home.sent.map((x: { parcelId: string }) => x.parcelId)).toEqual([here.parcel.parcelId]);
   });
@@ -9186,7 +9207,9 @@ describe('PUDO Light', () => {
       // A bus driver on staff's corridor list: their name, said as on the list; no picture.
       const corridor = corridors.forZones('NorthTown', 'SouthTown')!;
       const bus = corridors.addDriver({ driverDid: 'did:glos:pass-bus-read', name: 'Bus Read', corridorId: corridor.corridorId });
-      expect(read(bus.badgeId)).toEqual({ badgeId: bus.badgeId, name: 'Bus Read', corridor: true });
+      // 2026-12-13 — read on their card: the badge with its code (round C); the badge alone is refused, as a fleet driver's.
+      expect(read(`${bus.badgeId}-${bus.cardCode}`)).toEqual({ badgeId: bus.badgeId, name: 'Bus Read', corridor: true });
+      expect(() => read(bus.badgeId)).toThrow(/six-digit code printed under it/);
       expect(() => read('NOBODY-123456')).toThrow(/Unknown driver badge/);
     });
 
@@ -9241,7 +9264,7 @@ describe('PUDO Light', () => {
       drivers.get(d.did).status = 'ACTIVE';
       const corridor = corridors.forZones('NorthTown', 'SouthTown')!;
       const bus = corridors.addDriver({ driverDid: 'did:glos:pass-bus-check', name: 'Bus Check', corridorId: corridor.corridorId });
-      expect(() => check(bus.badgeId, 'BUS-1')).toThrow(/keeps no ID number of a bus driver on a route’s list/);
+      expect(() => check(`${bus.badgeId}-${bus.cardCode}`, 'BUS-1')).toThrow(/keeps no ID number of a bus driver on a route’s list/);
       expect(() => check('NOBODY-123456', 'X-1')).toThrow(/Unknown driver badge/);
 
       // Working in the Netherlands: the card's own number. A BSN is refused before it is compared; a card from another country
@@ -9533,12 +9556,41 @@ describe('PUDO Light', () => {
       expect(given).toHaveLength(1);
     });
 
-    it('still takes a bus driver on staff’s corridor list as shown — and that list is staff’s to read', () => {
+    it('2026-12-13: takes a bus driver on staff’s corridor list on their card — the badge with its code, or its QR code; never the badge alone, never a wrong code; a new card stops the old one', () => {
       const origin = onboardAgent('Pass Bus Counter', 'NorthTown', 50);
       const corridor = corridors.forZones('NorthTown', 'SouthTown') ?? corridors.addCorridor({ name: 'pass bus', originZone: 'NorthTown', destZone: 'SouthTown' });
       const bus = corridors.addDriver({ driverDid: 'did:glos:pass-bus', name: 'Bus', corridorId: corridor.corridorId });
       parcels.accept({ agentDid: origin.did, parcelId: 'PASS-BUS', size: 'S', destZone: 'SouthTown', senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(origin.did) });
-      expect(handTo(origin, bus.badgeId, 'PASS-BUS').handed).toEqual(['PASS-BUS']);
+      expect(() => handTo(origin, bus.badgeId, 'PASS-BUS')).toThrow(/six-digit code printed under it/);
+      const wrong = String((Number(bus.cardCode) + 123_457) % 1_000_000).padStart(6, '0');
+      expect(() => handTo(origin, `${bus.badgeId}-${wrong}`, 'PASS-BUS')).toThrow(/not the code on this bus driver’s card/);
+      expect(parcels.get('PASS-BUS').status).toBe('At_PUDO');
+      expect(handTo(origin, bus.cardQr!, 'PASS-BUS').handed).toEqual(['PASS-BUS']);
+      expect(parcels.get('PASS-BUS').driverBadgeId).toBe(bus.badgeId);
+      // Added from the console with no account of ours: the server names them; a badge already on the list is refused, the
+      // card in that driver's hand left working (never written over).
+      const named = corridors.addDriver({ name: 'Console Bus', corridorId: corridor.corridorId });
+      expect(named.driverDid).toMatch(/^did:glos:bus-[0-9a-f]{12}$/);
+      expect(() => corridors.addDriver({ name: 'Copy', corridorId: corridor.corridorId, badgeId: bus.badgeId.toLowerCase() })).toThrow(/already on the list of bus drivers/);
+      expect(corridors.driverByBadge(bus.badgeId)?.name).toBe('Bus');
+      // A new card: why is asked first; then the old code stops at once and the new one is taken.
+      expect(() => corridors.newCard(bus.badgeId, ' ')).toThrow(/Say why the card is given again/);
+      const renewed = corridors.newCard(bus.badgeId, 'Lost on the bus', 'Staff One');
+      // A card of its own: its QR code's secret is new, so a photo of the old card's QR code is no use.
+      expect(renewed.cardSecret).not.toBe(bus.cardSecret);
+      expect(renewed.cardQr).not.toBe(bus.cardQr);
+      expect(corridors.driverByBadge(bus.badgeId)?.cardHistory).toEqual([{ at: expect.any(String), by: 'Staff One', why: 'Lost on the bus' }]);
+      parcels.accept({ agentDid: origin.did, parcelId: 'PASS-BUS2', size: 'S', destZone: 'SouthTown', senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(origin.did) });
+      if (renewed.cardCode !== bus.cardCode) expect(() => handTo(origin, `${bus.badgeId}-${bus.cardCode}`, 'PASS-BUS2')).toThrow(/not the code on this bus driver’s card/);
+      expect(handTo(origin, `${renewed.badgeId}-${renewed.cardCode}`, 'PASS-BUS2').handed).toEqual(['PASS-BUS2']);
+      // A counter that typed ten different wrong codes today takes the card's QR code only; the card itself never locks.
+      const locked = onboardAgent('Pass Bus Lock Counter', 'NorthTown', 50);
+      parcels.accept({ agentDid: locked.did, parcelId: 'PASS-BUS3', size: 'S', destZone: 'SouthTown', senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(locked.did) });
+      const shifted = (shift: number[]) => renewed.cardCode!.split('').map((c, i) => String((Number(c) + shift[i]) % 10)).join('');
+      const wrongs = [...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => shifted([k, k, k, k, k, k])), shifted([1, 1, 1, 2, 2, 2])];
+      for (const w of wrongs) expect(() => handTo(locked, `${renewed.badgeId}-${w}`, 'PASS-BUS3')).toThrow(/not the code on this bus driver’s card/);
+      expect(() => handTo(locked, `${renewed.badgeId}-${renewed.cardCode}`, 'PASS-BUS3')).toThrow(/Scan the QR code on the bus driver’s card/);
+      expect(handTo(locked, renewed.cardQr!, 'PASS-BUS3').handed).toEqual(['PASS-BUS3']);
       // Something that is no badge at all is refused where it is used, as before.
       parcels.accept({ agentDid: origin.did, parcelId: 'PASS-NONE', size: 'S', destZone: 'SouthTown', senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(origin.did) });
       expect(() => handTo(origin, 'NOBODY-123456', 'PASS-NONE')).toThrow(/Unknown driver badge/);
@@ -17226,7 +17278,7 @@ describe('PUDO Light', () => {
       const east = shopAt('ZP East', { lat: -1.25, lng: 36.75 });
       cardInForce();
       const asShop = { active: true, role: 'agent', did: west.did } as never;
-      const dto = { agentDid: west.did, parcelId: 'QR-ZP-1', destPudoDid: east.did, destZone: 'MidTown', dimensionsCm: { l: 30, w: 20, h: 10 }, weightKg: 2, senderMobile: '+254700000001', receiverMobile: '+254700000002', dropoffPhotoRef: photoBy(west.did) };
+      const dto = { nothingForbidden: true, agentDid: west.did, parcelId: 'QR-ZP-1', destPudoDid: east.did, destZone: 'MidTown', dimensionsCm: { l: 30, w: 20, h: 10 }, weightKg: 2, senderMobile: '+254700000001', receiverMobile: '+254700000002', dropoffPhotoRef: photoBy(west.did) };
       expect(() => controller.accept({ ...dto, expectedTotal: 1 } as never, asShop)).toThrow(/The price is now/);
       expect(parcels.list().some((x) => x.parcelId === 'QR-ZP-1')).toBe(false);
       const before = agents.balance(west.did)!;
@@ -17243,7 +17295,7 @@ describe('PUDO Light', () => {
       const west = shopAt('ZP West', { lat: -1.25, lng: 36.65 }, 500);
       const east = shopAt('ZP East', { lat: -1.25, lng: 36.75 });
       const before = agents.balance(west.did)!;
-      const taken = controller.accept({ agentDid: west.did, parcelId: 'QR-ZP-2', destPudoDid: east.did, destZone: 'MidTown', size: 'M', senderMobile: '+254700000001', receiverMobile: '+254700000002', dropoffPhotoRef: photoBy(west.did) } as never, { active: true, role: 'agent', did: west.did } as never) as unknown as { zonePrice?: unknown; shipmentCost?: number };
+      const taken = controller.accept({ nothingForbidden: true, agentDid: west.did, parcelId: 'QR-ZP-2', destPudoDid: east.did, destZone: 'MidTown', size: 'M', senderMobile: '+254700000001', receiverMobile: '+254700000002', dropoffPhotoRef: photoBy(west.did) } as never, { active: true, role: 'agent', did: west.did } as never) as unknown as { zonePrice?: unknown; shipmentCost?: number };
       expect(taken.zonePrice).toBeUndefined();
       expect(taken.shipmentCost).toBeUndefined();
       expect(agents.balance(west.did)!).toBeCloseTo(before - WHOLESALE, 2);
@@ -17476,7 +17528,7 @@ it('a parcel priced from the card keeps what carrying it was planned to cost —
       expect(() => routing.quoteShipment(east.did, west.did, 'M', undefined, { kg: 2 })).toThrow(/We do not collect in East yet/);
       expect(() => controller.quote(west.did, east.did)).toThrow(/We do not deliver in East yet/);
       const asShop = { active: true, role: 'agent', did: west.did } as never;
-      expect(() => controller.accept({ agentDid: west.did, parcelId: 'QR-NS-1', destPudoDid: east.did, destZone: 'MidTown', size: 'M', senderMobile: '+254700000001', receiverMobile: '+254700000002', dropoffPhotoRef: photoBy(west.did) } as never, asShop)).toThrow(/We do not deliver in East yet/);
+      expect(() => controller.accept({ nothingForbidden: true, agentDid: west.did, parcelId: 'QR-NS-1', destPudoDid: east.did, destZone: 'MidTown', size: 'M', senderMobile: '+254700000001', receiverMobile: '+254700000002', dropoffPhotoRef: photoBy(west.did) } as never, asShop)).toThrow(/We do not deliver in East yet/);
       expect(parcels.list().some((p) => p.parcelId === 'QR-NS-1')).toBe(false);
       // A journey re-planned for a parcel already on its way is never refused: it must come back.
       expect(routing.quoteShipment(east.did, west.did, 'M', undefined, { kg: 2, replan: true }).totalKm).toBeGreaterThan(0);
@@ -17677,7 +17729,7 @@ it('a parcel priced from the card keeps what carrying it was planned to cost —
       priceCards.ready('sbg-ke', A);
       priceCards.approve('sbg-ke', 2, undefined, B);
       const asShop = { active: true, role: 'agent', did: west.did } as never;
-      const dto = { agentDid: west.did, destPudoDid: east.did, destZone: 'MidTown', dimensionsCm: { l: 30, w: 20, h: 10 }, weightKg: 2, senderMobile: '+254700000001', receiverMobile: '+254700000002' };
+      const dto = { nothingForbidden: true, agentDid: west.did, destPudoDid: east.did, destZone: 'MidTown', dimensionsCm: { l: 30, w: 20, h: 10 }, weightKg: 2, senderMobile: '+254700000001', receiverMobile: '+254700000002' };
       // Taken in an hour ago with no signal, the counter's own price said (wrongly, here): it happened — it is taken in, at
       // the first card's price.
       const hourAgo = new Date(Date.now() - 3_600_000).toISOString();

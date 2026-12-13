@@ -2260,6 +2260,8 @@ export class Parcel {
   paidOnline?: PaidOnline;
   /** 2026-12-13 — each time the shop it is booked at refused it at its counter before taking it in: why, and a photo. */
   counterRefusals?: CounterRefusal[];
+  /** 2026-12-13 — the word that nothing in it is on the list of goods we never carry (forbidden-goods.ts): given by its sender in the Send app, or by the counter that asked them at a walk-up. */
+  forbiddenWord?: { at: string; by: 'sender' | 'counter' };
   disputeReason?: string;
   disputePhotoRef?: string;
   // S23 — the buyer's own delivered-state proof + app-filed dispute, kept ALONGSIDE the agent's
@@ -2482,6 +2484,13 @@ export class Corridor {
   note?: string;
 }
 
+/** 2026-12-13 — a bus driver's card given again: when, by whom on staff, and why. */
+export class BusCardGiven {
+  at!: string;
+  by?: string;
+  why!: string;
+}
+
 export class Driver {
   driverDid: string;
   badgeId: string;
@@ -2489,6 +2498,19 @@ export class Driver {
   corridorId: string;
   vehicleType: 'bus' | 'truck';
   capacityKg: number;
+  /**
+   * 2026-12-13 — THE BUS DRIVER'S CARD (the counter reviewed by common practice, round C): a bus driver on staff's list has no app,
+   * so staff print them a card with their badge, a six-digit code and a QR code. A counter is shown the card: scanned, or the
+   * badge and its code typed. The badge alone is refused, as a fleet driver's is. Read only by staff, who print it.
+   */
+  cardCode?: string;
+  /** What the card's QR code carries after the code, so a scan is told from a typed one (a counter that typed too many). */
+  cardSecret?: string;
+  /** The card's QR code: the badge and code, and the secret after them. */
+  cardQr?: string;
+  cardIssuedAt?: string;
+  /** Each card given again: when, by whom on staff, and why (lost, seen by somebody else). */
+  cardHistory?: BusCardGiven[];
 }
 
 /** The fields an address in a country has, for the form that asks them (2026-10-30): never anybody's address. */

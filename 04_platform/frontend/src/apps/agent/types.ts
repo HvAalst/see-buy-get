@@ -361,6 +361,8 @@ export interface ClassifyView {
 export interface IntakePreview {
   parcelId: string;
   kind: 'peer_send' | 'vendor_order' | 'walk_up';
+  /** 2026-12-13 — its sender said in the Send app that nothing in it is on the list of goods we never carry. */
+  senderSaidNothingForbidden?: boolean;
   status: ParcelStatus;
   intakeReady: boolean;
   size: ParcelSize;

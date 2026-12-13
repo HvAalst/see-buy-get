@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PersistentMap } from '../../foundation/store/persistent-map';
-import { randomBytes } from 'crypto';
+import { randomBytes, randomInt } from 'crypto';
+import { freshStickerCode, SECRET_LENGTH } from './sticker-proof';
 import { BUS_MAX_KG } from './pudo.config';
 import { Corridor, Driver } from './pudo.types';
 import { refused } from './notice-words/refuse';
@@ -23,7 +24,8 @@ export class CorridorService {
   // Durable: corridors are drawn from the operator console now, not only by seed scripts, and a route that
   // vanished on restart would silently stop every cross-zone take-in it was serving.
   private readonly corridors = new PersistentMap<string, Corridor>('pudo-corridors');
-  private readonly drivers = new Map<string, Driver>(); // keyed by badgeId
+  // 2026-12-13 — durable, as the corridors are: the list of who may be handed other people's goods vanished on every restart.
+  private readonly drivers = new PersistentMap<string, Driver>('pudo-corridor-drivers'); // keyed by badgeId
 
   /** Bus-vs-truck heuristic (M3 light). */
   chooseVehicle(totalWeightKg: number): 'bus' | 'truck' {
@@ -153,20 +155,42 @@ export class CorridorService {
     return corridor;
   }
 
-  addDriver(input: { driverDid: string; name: string; corridorId: string; vehicleType?: 'bus' | 'truck'; capacityKg?: number; badgeId?: string }): Driver {
+  addDriver(input: { driverDid?: string; name: string; corridorId: string; vehicleType?: 'bus' | 'truck'; capacityKg?: number; badgeId?: string }): Driver {
     this.requireCorridor(input.corridorId);
+    // 2026-12-13 — a badge already on the list is refused, never written over: the card in that driver's hand would stop.
+    const given = input.badgeId?.trim().toUpperCase();
+    if (given && this.drivers.get(given)) throw refused('CONFLICT', said('refuse.corridor.busBadgeTaken', { badge: given }), { field: 'badgeId' });
     const driver: Driver = {
-      driverDid: input.driverDid,
+      driverDid: input.driverDid?.trim() || `did:glos:bus-${randomBytes(6).toString('hex')}`,
       // 2026-12-04 — in capitals, as every counter sends a badge (the second review of 12-04: one added in small letters was
       // never found again).
-      badgeId: input.badgeId?.trim().toUpperCase() || `BADGE-${randomBytes(4).toString('hex').toUpperCase()}`,
+      badgeId: given || `BADGE-${randomBytes(4).toString('hex').toUpperCase()}`,
       name: input.name,
       corridorId: input.corridorId,
       vehicleType: input.vehicleType ?? 'bus',
       capacityKg: input.capacityKg ?? 800,
+      ...freshCard(),
+      cardIssuedAt: new Date().toISOString(),
     };
+    driver.cardQr = cardQrOf(driver);
     this.drivers.set(driver.badgeId, driver);
     return driver;
+  }
+
+  /**
+   * 2026-12-13 — A NEW CARD FOR A BUS DRIVER: lost, or its code seen by somebody else. The old code and QR code stop at once; staff
+   * print the new card. Why is kept with who did it. Refused, before anything changes, without why or for a badge not on the list.
+   */
+  newCard(badgeId: string, why: string | undefined, by?: string): Driver {
+    const reason = why?.trim();
+    if (!reason) throw refused('REASON_REQUIRED', said('refuse.corridor.busCardWhy'));
+    const driver = this.driverByBadge(badgeId);
+    if (!driver) throw refused('NOT_FOUND', said('refuse.parcel.unknownDriverBadgeNotARegistered'), { field: 'badgeId' });
+    const at = new Date().toISOString();
+    const next: Driver = { ...driver, ...freshCard(), cardIssuedAt: at, cardHistory: [...(driver.cardHistory ?? []), { at, ...(by ? { by } : {}), why: reason.slice(0, 200) }].slice(-20) };
+    next.cardQr = cardQrOf(next);
+    this.drivers.set(next.badgeId, next);
+    return next;
   }
 
   /** Validate a scanned driver badge against the whitelist (handover step 2.1). */
@@ -190,4 +214,14 @@ export class CorridorService {
       );
     }
   }
+}
+
+/** 2026-12-13 — a bus driver's card: a six-digit code to type after the badge, and a secret its QR code carries after that. */
+function freshCard(): { cardCode: string; cardSecret: string } {
+  return { cardCode: String(randomInt(0, 1_000_000)).padStart(6, '0'), cardSecret: freshStickerCode(SECRET_LENGTH) };
+}
+
+/** What the card's QR code holds: the badge and its code, as a counter types them, and the secret after them (as a fleet pass's). */
+export function cardQrOf(driver: Pick<Driver, 'badgeId' | 'cardCode' | 'cardSecret'>): string | undefined {
+  return driver.cardCode && driver.cardSecret ? `${driver.badgeId}-${driver.cardCode}:${driver.cardSecret}` : undefined;
 }

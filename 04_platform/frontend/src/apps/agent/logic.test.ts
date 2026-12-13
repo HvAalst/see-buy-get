@@ -237,12 +237,13 @@ describe('destinationZones', () => {
 
 describe('acceptMissing', () => {
   const dims = { l: '30', w: '20', h: '10', kg: '1.6' };
-  it('walks the redesigned counter flow in order: sticker → measure → destination → photo', () => {
+  it('walks the redesigned counter flow in order: sticker → measure → destination → photo → the goods we never carry', () => {
     expect(acceptMissing(EMPTY_ACCEPT, t)).toContain('sticker');
     expect(acceptMissing({ ...EMPTY_ACCEPT, parcelId: 'P-1' }, t)).toContain('Measure');
     expect(acceptMissing({ ...EMPTY_ACCEPT, parcelId: 'P-1', dims }, t)).toContain('going');
     expect(acceptMissing({ ...EMPTY_ACCEPT, parcelId: 'P-1', dims, destPudoDid: 'did:agent:b', destZone: 'Z-B' }, t)).toContain('photo');
-    expect(acceptMissing({ ...EMPTY_ACCEPT, parcelId: 'P-1', dims, destPudoDid: 'did:agent:b', destZone: 'Z-B', photoRef: 'p.jpg' }, t)).toBeNull();
+    expect(acceptMissing({ ...EMPTY_ACCEPT, parcelId: 'P-1', dims, destPudoDid: 'did:agent:b', destZone: 'Z-B', photoRef: 'p.jpg' }, t)).toBe(t('agent.logic.acceptForbidden'));
+    expect(acceptMissing({ ...EMPTY_ACCEPT, parcelId: 'P-1', dims, destPudoDid: 'did:agent:b', destZone: 'Z-B', photoRef: 'p.jpg', nothingForbidden: true }, t)).toBeNull();
   });
 
   it('an incomplete or sub-1mm measurement still blocks', () => {

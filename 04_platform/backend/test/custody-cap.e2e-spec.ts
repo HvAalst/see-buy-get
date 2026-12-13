@@ -54,7 +54,7 @@ describe('the custody cap for the new and the informal, over the wire', () => {
     return { did, owner };
   }
   const take = async (shop: string, as: Record<string, string>) =>
-    http().post('/v1/sbg/parcels/accept').set(as).send({ agentDid: shop, parcelId: `CAP-${digits()}`, size: 'S', destZone: 'FarTown', senderMobile: '+254700', receiverMobile: '+254711', dropoffPhotoRef: await shopPhotoOver(app.getHttpServer(), shop) });
+    http().post('/v1/sbg/parcels/accept').set(as).send({ agentDid: shop, parcelId: `CAP-${digits()}`, size: 'S', destZone: 'FarTown', nothingForbidden: true, senderMobile: '+254700', receiverMobile: '+254711', dropoffPhotoRef: await shopPhotoOver(app.getHttpServer(), shop) });
 
   it('each country’s company sets it; a new shop at its limit takes nothing more in, and grows with each parcel handed on', async () => {
     const kenya = app.get(EntityService).forJurisdiction('KE')!;

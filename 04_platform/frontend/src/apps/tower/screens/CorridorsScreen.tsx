@@ -3,6 +3,7 @@ import { ConsolePick } from '../ConsolePick';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { corridorBlocker, corridorViews, zoneOptions } from '../corridors';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { BusDriversPanel } from './BusDriversPanel';
 
 /**
  * The corridors: the routes this network runs buses on.
@@ -142,6 +143,9 @@ export function CorridorsScreen({ state, actions }: { state: TowerState; actions
           </Listing>
         )}
       </section>
+
+      {/* 2026-12-13 — the bus drivers on these routes, each handed parcels on a card printed here (round C). */}
+      <BusDriversPanel state={state} actions={actions} />
 
       <section class="cons__panel twr-corridornew">
         <div class="cons__panelhead">

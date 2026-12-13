@@ -116,6 +116,7 @@ export const words: Record<string, string> = {
   "agent.logic.acceptMeasure": "ጥቅሉን ይለኩ፦ ርዝመት፣ ስፋት፣ ቁመትና ክብደት።",
   "agent.logic.acceptPickDest": "የሚሄድበትን ቦታ ይምረጡ።",
   "agent.logic.acceptPhoto": "የማረጋገጫ ፎቶ ያንሱ።",
+  "agent.logic.acceptForbidden": "ላኪውን ፈጽሞ ስለማንይዛቸው ዕቃዎች ይጠይቁ፣ ከዚያ ምልክት ያድርጉ።",
   "agent.logic.acceptAbroadContents": "ውስጡ ያለውን ይጻፉ።",
   "agent.logic.acceptAbroadItems": "ውስጡ ያሉትን ዕቃዎች ይቁጠሩ።",
   "agent.logic.acceptAbroadValue": "ዋጋውንና ገንዘቡን ከደረሰኙ ይጻፉ።",

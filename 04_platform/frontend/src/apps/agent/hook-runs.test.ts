@@ -234,13 +234,18 @@ describe('a payment by phone at the counter, as the app runs it', () => {
     await app.act((a) => a.setDims({ l: '30', w: '20', h: '10', kg: '2' }));
     await app.act((a) => a.setAccept({ parcelId: 'PUD-AB12CD', destPudoDid: OTHER }));
     await app.act((a) => a.askPhonePayment('0700000123'));
+    // 2026-12-13 — not taken in until the counter has asked the sender about the goods we never carry.
+    await app.act((a) => a.submitAccept());
+    expect(server.called('accept')).toHaveLength(0);
+    await app.act((a) => a.setAccept({ nothingForbidden: true }));
     await app.act((a) => a.submitAccept());
     expect(server.called('accept')).toHaveLength(1);
+    expect(server.called('accept')[0][0]).toMatchObject({ nothingForbidden: true });
     expect(server.called('accept')[0][0]).not.toHaveProperty('paymentId');
 
     server.answers.askPhonePayment = { data: payment('paid', askedAt) };
     await app.act((a) => a.setDims({ l: '30', w: '20', h: '10', kg: '2' }));
-    await app.act((a) => a.setAccept({ parcelId: 'PUD-AB12CD', destPudoDid: OTHER }));
+    await app.act((a) => a.setAccept({ parcelId: 'PUD-AB12CD', destPudoDid: OTHER, nothingForbidden: true }));
     await app.act((a) => a.askPhonePayment('0700000123'));
     await app.act((a) => a.submitAccept());
     expect(server.called('accept')).toHaveLength(2);

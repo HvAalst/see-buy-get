@@ -78,7 +78,7 @@ describe('a person’s parcel withdrawn at a hub, over the wire', () => {
     const sender = await aPerson(senderPhone);
     const receiver = await aPerson(receiverPhone);
     const id = `DUKA-${digits()}`;
-    await http().post('/v1/sbg/parcels/accept').set(shop.owner).send({ agentDid: shop.did, parcelId: id, size: 'S', destZone: 'FarTown', senderMobile: senderPhone, receiverMobile: receiverPhone, dropoffPhotoRef: await shopPhotoOver(app.getHttpServer(), shop.did) }).expect(201);
+    await http().post('/v1/sbg/parcels/accept').set(shop.owner).send({ agentDid: shop.did, parcelId: id, size: 'S', destZone: 'FarTown', nothingForbidden: true, senderMobile: senderPhone, receiverMobile: receiverPhone, dropoffPhotoRef: await shopPhotoOver(app.getHttpServer(), shop.did) }).expect(201);
     // 2026-11-15 — who has it now, by name, to its receiver as to its sender (plan R1).
     expect((await http().get(`/v1/sbg/identity/parcels/${id}`).set(receiver).expect(200)).body.nowWith).toMatchObject({ kind: 'shop', name: shop.name });
     // On the road to its shop: its receiver is told once, however often it is handed on (R1: the bell at the moments that matter).

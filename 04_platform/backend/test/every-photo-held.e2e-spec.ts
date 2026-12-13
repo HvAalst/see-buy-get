@@ -42,7 +42,7 @@ describe('every evidence photo is one we hold, over the wire', () => {
   };
   /** A walk-up taken in at the north shop, for the south one. */
   const take = (parcelId: string, dropoffPhotoRef: string) =>
-    http().post('/v1/sbg/parcels/accept').set(northShop).send({ agentDid: origin, parcelId, size: 'S', destZone: south, destPudoDid: dest, senderMobile: '+254700000011', receiverMobile: '+254700000012', dropoffPhotoRef });
+    http().post('/v1/sbg/parcels/accept').set(northShop).send({ agentDid: origin, parcelId, size: 'S', destZone: south, destPudoDid: dest, nothingForbidden: true, senderMobile: '+254700000011', receiverMobile: '+254700000012', dropoffPhotoRef });
   const status = async (parcelId: string) => (await http().get(`/v1/sbg/parcels/${parcelId}`).set(staff)).body.status as string | undefined;
   const refusedForThePhoto = (r: { body: { code?: string; detail?: string } }) => expect(r.body).toMatchObject({ code: 'PHOTO_REQUIRED', detail: expect.stringMatching(/^We do not hold that photo/) });
 
@@ -59,7 +59,7 @@ describe('every evidence photo is one we hold, over the wire', () => {
     dest = await onboard(`Ph South ${tag}`, south);
     elsewhere = await onboard(`Ph Else ${tag}`, north);
     const corridor = await http().post('/v1/sbg/corridors').set(staff).send({ name: `PhN-PhS ${tag}`, originZone: north, destZone: south }).expect(201);
-    badge = (await http().post('/v1/sbg/drivers').set(staff).send({ driverDid: `did:glos:phbus-${tag}`, name: 'John', corridorId: corridor.body.corridorId }).expect(201)).body.badgeId;
+    badge = (await http().post('/v1/sbg/drivers').set(staff).send({ driverDid: `did:glos:phbus-${tag}`, name: 'John', corridorId: corridor.body.corridorId }).expect(201)).body.cardQr; // the card's QR code, scanned at the counter (round C)
   });
 
   afterAll(async () => {

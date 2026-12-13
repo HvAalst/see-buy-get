@@ -31,6 +31,8 @@ export const EN_REFUSALS_CARRIERS = {
   'refuse.containerBox.noOpenSpellOnTo': 'No open spell on {containerNo} to record that against',
   'refuse.corridor.aLineRunsFromOne': 'A line runs from one zone to another — name both ends',
   'refuse.corridor.bothEndsAreTheSame': 'Both ends are the same zone — a line is only ever used for a parcel crossing zones',
+  'refuse.corridor.busCardWhy': 'Say why the card is given again: lost, or its code seen by somebody else',
+  'refuse.corridor.busBadgeTaken': 'Badge {badge} is already on the list of bus drivers: give another badge, or leave it empty and one is made',
   'refuse.corridor.hasNotBeenPublishedYet': '{name} has not been published yet — publish it rather than opening it',
   'refuse.corridor.corridorNotFound': 'Corridor not found: {corridorId}',
   'refuse.corridor.hasNotBeenPublishedBy': '{name} has not been published by the network yet — nothing can run on it',

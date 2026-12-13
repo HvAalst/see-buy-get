@@ -204,12 +204,12 @@ describe('a bag closed on our own seal, and received by it, over the wire', () =
     // Round 39 — a bus on a corridor rated high: a bag closed with only a photograph does not go onto it (nor anything at night).
     const line = (await http().post('/v1/sbg/corridors').set(operator).send({ name: `Risky line ${Date.now()}`, originZone: 'RiskA', destZone: 'RiskB' }).expect(201)).body;
     const bus = `BUS-R${String(Date.now()).slice(-6)}`;
-    await http().post('/v1/sbg/drivers').set(operator).send({ driverDid: `did:glos:bus-${bus}`, name: 'Risky bus', corridorId: line.corridorId, badgeId: bus }).expect(201);
+    const busCard = (await http().post('/v1/sbg/drivers').set(operator).send({ driverDid: `did:glos:bus-${bus}`, name: 'Risky bus', corridorId: line.corridorId, badgeId: bus }).expect(201)).body as { cardCode: string };
     const busCorridor = app.get(CorridorService).driverByBadge(bus)?.corridorId as string;
     expect(busCorridor).toBe(line.corridorId);
     const rateCorridor = (level: string) => http().post('/v1/sbg/risk-register/rate').set(operator).send({ subject: 'corridor', id: busCorridor, threat: 'unrest', level, by: 'Halima at operations' }).expect(201);
     await rateCorridor('high');
-    const onHigh = (await http().post(`/v1/sbg/totes/${sorted.toteCode}/load`).set(hubToken).send({ driverBadgeId: bus }).expect(409)).body;
+    const onHigh = (await http().post(`/v1/sbg/totes/${sorted.toteCode}/load`).set(hubToken).send({ driverBadgeId: `${bus}-${busCard.cardCode}` }).expect(409)).body;
     expect(onHigh.code).toMatch(/^(RISK_SEAL_REQUIRED|RISK_NIGHT)$/);
     expect(onHigh.detail).toMatch(/is rated high for unrest: (a bag travels on it only on a coded seal, and this one was closed with a photograph|nothing goes onto it between 19:00 and 06:00)/);
     await rateCorridor('low');

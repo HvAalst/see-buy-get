@@ -256,11 +256,11 @@ describe('the tamper protocol, over the wire', () => {
     expect(plan.groups.flatMap((g) => g.parcelIds)).toEqual([two.parcelId]);
     const corridor = (await http().post('/v1/sbg/corridors').set(operator).send({ name: `TmpNorth → TmpSouth ${tag}`, originZone: `TmpNorth${tag}`, destZone: `TmpSouth${tag}` }).expect(201)).body;
     const bus = (await http().post('/v1/sbg/drivers').set(operator).send({ driverDid: `did:glos:tmpbus${tag}`, name: 'Odhiambo', corridorId: corridor.corridorId }).expect(201)).body;
-    const manifest = (await http().post('/v1/sbg/parcels/handover/manifest').set(north.token).send({ driverBadgeId: bus.badgeId }).expect(201)).body as { parcels: Array<{ parcelId: string }> };
+    const manifest = (await http().post('/v1/sbg/parcels/handover/manifest').set(north.token).send({ driverBadgeId: `${bus.badgeId}-${bus.cardCode}` }).expect(201)).body as { parcels: Array<{ parcelId: string }> };
     // 2026-11-06 — and not the one beside it either: its plan goes through the hub, so it is not due loose onto a bus
     // (movement unification). The one set apart is still refused at the counter by what it is — held — below.
     expect(manifest.parcels.map((p) => p.parcelId)).toEqual([]);
-    const handed = (await http().post('/v1/sbg/parcels/handover').set(north.token).send({ driverBadgeId: bus.badgeId, parcelIds: [one.parcelId], acknowledgeShortShip: true, shortShipReason: 'Next bus' }).expect(201)).body;
+    const handed = (await http().post('/v1/sbg/parcels/handover').set(north.token).send({ driverBadgeId: `${bus.badgeId}-${bus.cardCode}`, parcelIds: [one.parcelId], acknowledgeShortShip: true, shortShipReason: 'Next bus' }).expect(201)).body;
     expect(handed.rejected).toEqual([{ parcelId: one.parcelId, reason: 'held' }]);
     expect(handed.handed).toEqual([]);
     // Every other act that would move it refuses too, by reading the parcel itself.
@@ -285,7 +285,7 @@ describe('the tamper protocol, over the wire', () => {
     await http().post(`/v1/sbg/totes/${bag}/fill`).set(hubToken).send({ parcelId: one.parcelId }).expect(201);
     await http().post(`/v1/sbg/totes/${bag}/close`).set(hubToken).send({ photoRef: await photo(hubToken, 'seal') }).expect(201);
     for (const [code, at] of [[bag, hubToken], [shopBag, north.token]] as const) {
-      await http().post(`/v1/sbg/totes/${code}/load`).set(at).send({ driverBadgeId: bus.badgeId }).expect(201);
+      await http().post(`/v1/sbg/totes/${code}/load`).set(at).send({ driverBadgeId: `${bus.badgeId}-${bus.cardCode}` }).expect(201);
       await http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(hubToken).send({ code, bagQr: qrOf(code), receipt: { photoRef: await photo(hubToken, 'seal'), asClosed: true } }).expect(201);
     }
 
@@ -341,7 +341,7 @@ describe('the tamper protocol, over the wire', () => {
     const sortedTwo = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(hubToken).send({ parcelId: two.parcelId }).expect(201)).body;
     // A bag moves whole: a held parcel inside it — held here without the take-out a report makes — and it does not move.
     app.get(ParcelService).hold(two.parcelId, { since: new Date().toISOString(), finding: 'wrap_cut', stage: 'hub', exceptionId: 'tmp_direct', where: 'at the hub' }, 'test');
-    expect((await http().post(`/v1/sbg/totes/${sortedTwo.toteCode}/load`).set(hubToken).send({ driverBadgeId: bus.badgeId }).expect(409)).body.code).toBe('UNIT_HELD');
+    expect((await http().post(`/v1/sbg/totes/${sortedTwo.toteCode}/load`).set(hubToken).send({ driverBadgeId: `${bus.badgeId}-${bus.cardCode}` }).expect(409)).body.code).toBe('UNIT_HELD');
     // Refused before anything is written: the bag is where it was, still filling, with the parcel in it.
     expect((await http().get(`/v1/sbg/totes/${sortedTwo.toteCode}`).set(operator).expect(200)).body).toMatchObject({ status: 'filling', parcels: expect.arrayContaining([two.parcelId]) });
   });

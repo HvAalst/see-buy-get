@@ -178,7 +178,7 @@ describe('a country in test mode, over the wire', () => {
     const refused = await http()
       .post('/v1/sbg/parcels/accept')
       .set(bearer(shop.token))
-      .send({ agentDid: shop.did, parcelId, size: 'S', destZone: 'Lilongwe', senderMobile: TESTER, receiverMobile: STRANGER, paymentMode: 'prepaid', dropoffPhotoRef });
+      .send({ agentDid: shop.did, parcelId, size: 'S', destZone: 'Lilongwe', nothingForbidden: true, senderMobile: TESTER, receiverMobile: STRANGER, paymentMode: 'prepaid', dropoffPhotoRef });
     expect([refused.status, refused.body.code]).toEqual([403, 'NOT_A_TESTER']);
     expect(refused.body.message).toMatch(/sending to this number/);
     expect((await http().get(`/v1/sbg/parcels/${parcelId}`).set(bearer(shop.token))).status).toBe(404);

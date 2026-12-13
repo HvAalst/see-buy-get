@@ -248,9 +248,13 @@ describe('booking it', () => {
     await app.act((a) => a.setReceiver('+254 700 000 001'));
     await app.act((a) => a.toBook());
     server.clear();
+    // 2026-12-13 — not booked until the sender says nothing in it is on the list of goods we never carry.
+    await app.act((a) => a.submitMint());
+    expect(server.called('createParcel')).toEqual([]);
+    await app.act((a) => a.setNothingForbidden(true));
     await app.act((a) => a.submitMint());
     expect(server.called('createParcel')).toEqual([
-      [{ receiverMobile: '+254700000001', originPudoDid: SHOP_A.did, destPudoDid: SHOP_B.did, dimensionsCm: { l: 30, w: 20, h: 10 }, weightKg: 2.5, near: SHOP_A.location, expectedTotal: 450 }],
+      [{ receiverMobile: '+254700000001', originPudoDid: SHOP_A.did, destPudoDid: SHOP_B.did, dimensionsCm: { l: 30, w: 20, h: 10 }, weightKg: 2.5, near: SHOP_A.location, expectedTotal: 450, nothingForbidden: true }],
     ]);
     expect(app.state.step).toBe('done');
     expect(app.state.minted?.parcel.parcelId).toBe('PUD-77');
@@ -265,6 +269,7 @@ describe('booking it', () => {
     await toQuote(app);
     await app.act((a) => a.setReceiver('+254700000001'));
     await app.act((a) => a.toBook());
+    await app.act((a) => a.setNothingForbidden(true));
     doors.answers['GET /v1/sbg/quote'] = { data: quoteOf(480) };
     doors.clear();
     await app.act((a) => a.submitMint());
@@ -282,6 +287,7 @@ describe('booking it', () => {
     await toQuote(app);
     await app.act((a) => a.setReceiver('+254700000001'));
     await app.act((a) => a.toBook());
+    await app.act((a) => a.setNothingForbidden(true));
     await app.act((a) => void a.submitMint());
     expect(app.state.mintBusy).toBe(true);
     await app.act((a) => a.backTo('quote'));
@@ -297,6 +303,7 @@ describe('booking it', () => {
     await toQuote(app);
     await app.act((a) => a.setReceiver('+254700000001'));
     await app.act((a) => a.toBook());
+    await app.act((a) => a.setNothingForbidden(true));
     await app.act((a) => a.submitMint());
     expect(app.state.minted).not.toBeNull();
     await app.act((a) => a.signOut());

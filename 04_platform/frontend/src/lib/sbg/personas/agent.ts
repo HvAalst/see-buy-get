@@ -187,6 +187,8 @@ export function createAgentApi(sbg: SbgClient) {
       takeInSeconds?: number;
       /** 2026-12-13 — how the sticker was read: by the camera, or typed. */
       entry?: 'scanned' | 'typed';
+      /** 2026-12-13 — the counter asked the sender: nothing in it is on the list of goods we never carry. */
+      nothingForbidden: boolean;
       /** 2026-11-20 — the payment by phone asked for this parcel here, paid (a partner's country, 4b). */
       paymentId?: string;
       /** 2026-11-18 — to a shop in another country, on a route that is on: its declaration (step 2b). */

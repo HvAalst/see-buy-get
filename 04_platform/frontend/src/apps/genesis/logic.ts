@@ -441,6 +441,17 @@ export function phoneReady(phone: string): boolean {
   return cleanPhone(phone).replace(/\D/g, '').length >= 9;
 }
 
+/**
+ * 2026-12-13 — what "Book it" still waits for: the receiver's number, the word that nothing in it is on the list of goods we
+ * never carry, and to another EU country the word on goods with rules of their own (said beside its own tick). The hint names
+ * only what is said nowhere else on the screen.
+ */
+export function bookWaitsFor(s: { receiverMobile: string; quote: { withinUnion?: unknown } | null | undefined; noGoodsWithOwnRules: boolean; nothingForbidden: boolean }): { ready: boolean; hint: MessageKey | null } {
+  if (!phoneReady(cleanPhone(s.receiverMobile))) return { ready: false, hint: 'send.book.enterNumber' };
+  if (!s.nothingForbidden) return { ready: false, hint: 'send.book.sayNothingForbidden' };
+  return { ready: !goodsWordMissing(s.quote, s.noGoodsWithOwnRules), hint: null };
+}
+
 /** The PIN/OTP is ready once exactly `length` digits are present. */
 export function codeReady(code: string, length = 4): boolean {
   return new RegExp(`^\\d{${length}}$`).test(code ?? '');

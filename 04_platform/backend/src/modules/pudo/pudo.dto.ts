@@ -321,7 +321,8 @@ export class CorridorDto {
 }
 
 export class DriverDto {
-  @IsString() driverDid!: string;
+  // 2026-12-13 — optional: a bus driver added from the console has no account of ours; the server names them (did:glos:bus-…).
+  @IsOptional() @IsString() driverDid?: string;
   @IsString() name!: string;
   @IsString() corridorId!: string;
   @IsOptional() @IsIn(['bus', 'truck']) vehicleType?: 'bus' | 'truck';
@@ -359,6 +360,8 @@ export class AbroadDeclarationDto {
 }
 
 export class AcceptParcelDto {
+  /** 2026-12-13 — the word that nothing in it is on the list of goods we never carry (forbidden-goods.ts): required, refused without. */
+  @IsOptional() @IsBoolean() nothingForbidden?: boolean;
   /** 2026-11-08 — the price the counter showed the sender, where its country's price card priced it: refused if it has moved. */
   @IsOptional() @IsNumber() @Min(0) expectedTotal?: number;
   @IsOptional() @IsString() agentDid?: string; // operator-override only; normal actors are pinned to their token
@@ -1748,6 +1751,8 @@ export class ConsumerSendDto {
   /** Priced from the carriers near here, as the quote was when "near me" was asked for (2026-10-25) — so the price
    *  checked at the mint is the one the sender was shown. */
   @IsOptional() @ValidateNested() @Type(() => GeoDto) near?: GeoDto;
+  /** 2026-12-13 — the word that nothing in it is on the list of goods we never carry (forbidden-goods.ts): required, refused without. */
+  @IsOptional() @IsBoolean() nothingForbidden?: boolean;
   /** 2026-11-23 — to another EU country on its road route, which has no customs and so no list of contents (BG-2, step 3b): true
    *  says it holds no alcohol, tobacco, medicines or weapons. Required there, and refused without; not asked anywhere else. */
   @IsOptional() @IsBoolean() noGoodsWithOwnRules?: boolean;

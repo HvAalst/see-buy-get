@@ -399,7 +399,7 @@ describe('dimensional weight', () => {
       const shown = controller.quote(from.did, to.did, undefined, '30', '20', '10', '1.6') as unknown as { locked: { gross: number } };
       const sender = persons.enroll('+254700900004', true).person;
       expect(() =>
-        identity.createParcel({
+        identity.createParcel({ nothingForbidden: true,
           receiverMobile: '+254700900005', originPudoDid: from.did, destPudoDid: to.did,
           dimensionsCm: { l: box.l, w: box.w, h: box.h }, weightKg: box.kg, expectedTotal: shown.locked.gross,
         } as never, { role: 'consumer', did: sender.personDid } as never),
@@ -408,7 +408,7 @@ describe('dimensional weight', () => {
       const bandPriced = controller.quote(from.did, to.did, 'S') as unknown as { locked: { gross: number } };
       expect(bandPriced.locked.gross).not.toBe(shown.locked.gross);
       expect(() =>
-        identity.createParcel({
+        identity.createParcel({ nothingForbidden: true,
           receiverMobile: '+254700900006', originPudoDid: from.did, destPudoDid: to.did,
           dimensionsCm: { l: box.l, w: box.w, h: box.h }, weightKg: box.kg, expectedTotal: bandPriced.locked.gross,
         } as never, { role: 'consumer', did: sender.personDid } as never),

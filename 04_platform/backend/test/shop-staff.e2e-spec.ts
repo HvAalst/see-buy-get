@@ -67,7 +67,7 @@ describe('the people at a shop’s counter, over the wire', () => {
 
   const take = async (shop: string, as: Record<string, string>) => {
     const parcelId = `KAUNTA-${digits()}`;
-    return http().post('/v1/sbg/parcels/accept').set(as).send({ agentDid: shop, parcelId, size: 'S', destZone: 'FarTown', senderMobile: '+254700', receiverMobile: '+254711', dropoffPhotoRef: await shopPhotoOver(app.getHttpServer(), shop) }).then((r) => ({ r, parcelId }));
+    return http().post('/v1/sbg/parcels/accept').set(as).send({ agentDid: shop, parcelId, size: 'S', destZone: 'FarTown', nothingForbidden: true, senderMobile: '+254700', receiverMobile: '+254711', dropoffPhotoRef: await shopPhotoOver(app.getHttpServer(), shop) }).then((r) => ({ r, parcelId }));
   };
 
   it('is added by the owner, says yes from its own sign-in, works the counter under its own name — and is out at once', async () => {

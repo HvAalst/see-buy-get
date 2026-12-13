@@ -738,6 +738,18 @@ export const en = {
   // picture, as the tab bar has; the longer name stays the button's title. Back and Help are common.back and guide.link.
   'common.bar.label': 'Help and more',
   'common.union.title': 'To another EU country',
+  'common.forbidden.title': 'Goods we never carry',
+  'common.forbidden.lede': 'Not in any parcel, to any place:',
+  'common.forbidden.explosives': 'Weapons, ammunition, explosives and fireworks',
+  'common.forbidden.flammable': 'Gas bottles, fuel, and other things that burn or explode: paint thinner, matches, lighters',
+  'common.forbidden.poison': 'Poisons, acids, bleach and anything radioactive',
+  'common.forbidden.drugs': 'Drugs and narcotics',
+  'common.forbidden.animals': 'Live animals',
+  'common.forbidden.money': 'Banknotes and coins, gold and precious stones',
+  'common.forbidden.fake': 'Fake brand goods, and anything the country it goes to forbids',
+  'common.forbidden.none': 'Nothing in it is on this list',
+  'common.forbidden.asked': 'Asked: the sender says nothing in it is on this list',
+  'common.forbidden.said': 'Its sender said nothing in it is on the list of goods we never carry. If you see otherwise, refuse it.',
   'common.union.body': 'From {from} to {to} there are no customs: no invoice and no declaration.',
   'common.union.none': 'It holds no alcohol, tobacco, medicines or weapons. These do not go to another country with us.',
   // 2026-11-23 — the codes Romania and Bulgaria follow goods by (shared/fiscal-codes.ts).

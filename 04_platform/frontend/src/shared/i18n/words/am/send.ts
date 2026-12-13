@@ -389,6 +389,7 @@ export const words: Record<string, string> = {
   "send.book.size": "መጠን",
   "send.book.makeLabel": "ይያዙ",
   "send.book.enterNumber": "መጀመሪያ የተቀባዩን ቁጥር ያስገቡ።",
+  "send.book.sayNothingForbidden": "በውስጡ ፈጽሞ ከማንይዛቸው ዕቃዎች ዝርዝር ያለ ምንም ነገር እንደሌለ ምልክት ያድርጉ።",
   "send.book.backToPrice": "ወደ ዋጋው ይመለሱ",
   "send.book.thePrice": "ዋጋው",
   "send.book.theShop": "ሱቁ",

@@ -65,6 +65,7 @@ export const AM_REFUSALS_PARCELS: Record<keyof typeof EN_REFUSALS_PARCELS, strin
   'refuse.parcel.onlyABookingMadeInThe': 'እዚህ የሚሰረዘው በSend መተግበሪያ የተደረገ ቦታ ማስያዝ ብቻ ነው',
   'refuse.parcel.itIsCancelledAlready': 'አስቀድሞ ተሰርዟል',
   'refuse.parcel.refuseOnlyBeforeTakeIn': 'በቆጣሪው ሊመለስ የሚችለው ገና ያልተቀበለ ጥቅል ብቻ ነው። ይህ {status} ነው',
+  'refuse.parcel.nothingForbiddenNeeded': 'እሽግ የሚቀበለው ላኪው በውስጡ ፈጽሞ ከማንይዛቸው ዕቃዎች ዝርዝር ያለ ምንም ነገር የለም ሲል ብቻ ነው። ይህን እንዳለ ምልክት ያድርጉ',
   'refuse.parcel.refuseReasonUnknown': 'ለምን እንደሚመለስ ከዝርዝሩ ይምረጡ',
   'refuse.parcel.refuseNoteNeeded': 'ለምን እንደሚመለስ በጥቂት ቃላት ይናገሩ',
   'refuse.parcel.refusePhotoNeeded': 'መጀመሪያ የጥቅሉን ፎቶ እንዳለ ያንሱ',

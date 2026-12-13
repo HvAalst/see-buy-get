@@ -1,6 +1,7 @@
 import { AskToOpen } from '../../../shared/opening/AskToOpen';
 import { slotName } from '../../../shared/shelfSlot';
 import { Abbreviated } from '../../../shared/ui/Abbr';
+import { ForbiddenGoods } from '../../../shared/ui/ForbiddenGoods';
 import { GoodsWord } from '../../../shared/ui/GoodsWord';
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, CheckGate, ErrorNote, Listing, Explainer, GlanceNumber, Icon, NeedsSignalNote, Note, OptionPicker, OsmCredit, Pill, PlaceMap, ReadAloud, ScanField, Sheet, PhoneField, WeightInput } from '../../../shared/ui';
@@ -175,6 +176,7 @@ export function AcceptScreen({ state, actions }: AcceptScreenProps) {
           </Card>
 
           {/* Round 13 — a store's parcel crossing a border goes with its papers: the shop looks for them before taking it in. */}
+          {pm.senderSaidNothingForbidden ? <Note tone="info" icon="check" title={t('common.forbidden.title')} detail={t('common.forbidden.said')} /> : null}
           {pm.papers ? (
             <Card label={t('agent.accept.papersLabel')}>
               <p class="card__note">{t('agent.accept.papersNote', { crossing: pm.papers.crossing })}</p>
@@ -352,6 +354,8 @@ export function AcceptScreen({ state, actions }: AcceptScreenProps) {
         <PhotoField id="accept-photo" value={f.photoRef} label={t('agent.accept.takePhoto')} upload={(file) => actions.uploadPhoto('dropoff', file)} onCapture={(ref) => actions.setAccept({ photoRef: ref })} />
         <p class="card__note">{t('agent.accept.photoNote')}</p>
       </Card>
+
+      <ForbiddenGoods asker="counter" said={f.nothingForbidden} onChange={(nothingForbidden) => actions.setAccept({ nothingForbidden })} />
 
       {abroad && !road ? <AbroadCard route={abroad} state={state} actions={actions} /> : null}
       {road && state.agent?.country ? <GoodsWord passage={{ fromCountry: state.agent.country, toCountry: road.to }} said={f.noGoodsWithOwnRules} onChange={(noGoodsWithOwnRules) => actions.setAccept({ noGoodsWithOwnRules })} /> : null}

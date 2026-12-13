@@ -67,6 +67,7 @@ export const EN_REFUSALS_PARCELS = {
   'refuse.parcel.onlyABookingMadeInThe': 'Only a booking made in the Send app is called off here',
   'refuse.parcel.itIsCancelledAlready': 'It is cancelled already',
   'refuse.parcel.refuseOnlyBeforeTakeIn': 'Only a parcel not taken in yet can be refused at the counter. This one is {status}',
+  'refuse.parcel.nothingForbiddenNeeded': 'A parcel is taken only once its sender says nothing in it is on the list of goods we never carry. Tick that they said so',
   'refuse.parcel.refuseReasonUnknown': 'Choose why it is refused from the list',
   'refuse.parcel.refuseNoteNeeded': 'Say in a few words why it is refused',
   'refuse.parcel.refusePhotoNeeded': 'Take a photo of the parcel as it is first',

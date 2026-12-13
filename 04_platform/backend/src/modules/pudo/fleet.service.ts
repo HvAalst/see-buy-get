@@ -35,7 +35,7 @@ export function withTrailer(v: Vehicle, t: HitchedTrailer | undefined): Vehicle 
     towing: t,
   };
 }
-import { GeoPoint } from './pudo.types';
+import { Driver as BusDriver, GeoPoint } from './pudo.types';
 import { haversineKm } from './geo';
 import { handedAt } from './observed-at';
 import { codeSaid } from './notice-words/codes';
@@ -990,11 +990,16 @@ export class FleetService {
     if (this.drivers.byBadge(typed)) {
       throw refused('DRIVER_PASS_NEEDED', said('refuse.fleet.passNeeded'));
     }
+    // 2026-12-13 — a bus driver's badge on its own, as a fleet driver's: their card's code after it, or its QR code (round C).
+    if (this.corridors.driverByBadge(typed)) throw refused('DRIVER_PASS_NEEDED', said('refuse.fleet.busCardNeeded'));
     const cut = typed.lastIndexOf('-');
     const badge = cut > 0 ? typed.slice(0, cut) : '';
     const code = typed.slice(cut + 1);
     const driver = badge ? this.drivers.byBadge(badge) : undefined;
-    if (!driver) return typed;
+    if (!driver) {
+      const bus = badge ? this.corridors.driverByBadge(badge) : undefined;
+      return bus ? this.busCardShown(bus, code, shown, at, now) : typed;
+    }
     // 2026-12-04 — a driver's badge with something other than six digits after it is their pass mistyped: refused as a
     // wrong code, never taken on as a badge nobody has (the review of 12-04: a bag was loaded onto it), and not counted —
     // no code of theirs was tried.
@@ -1082,6 +1087,24 @@ export class FleetService {
   private typedTooMany(atDid: string, now: number): boolean {
     const day = this.wrongPassesAt.get(atDid);
     return Boolean(day && now - Date.parse(day.since) < COUNTER_WRONG_DAY_MS && day.count >= COUNTER_WRONG_PASSES);
+  }
+
+  /**
+   * 2026-12-13 — A BUS DRIVER'S CARD SHOWN AT A COUNTER (the counter reviewed by common practice, round C): the badge and the
+   * card's six-digit code, typed, or the card's QR code scanned. A wrong code is refused and counted against whoever typed it, as a
+   * fleet pass's is; a counter that typed too many today takes only the card's QR code. The card itself never locks — a bus driver
+   * has no phone of ours to show a new one on — and staff give a new card when it is lost or its code seen (CorridorService.newCard).
+   */
+  private busCardShown(bus: BusDriver, code: string, shown: string, at: PassTypedAt | undefined, now: number): string {
+    const { secret } = stickerParts(shown);
+    const scanned = Boolean(secret && bus.cardSecret && secret.length === bus.cardSecret.length && timingSafeEqual(Buffer.from(secret), Buffer.from(bus.cardSecret)));
+    const counted = at?.by ?? at?.did;
+    if (counted && !scanned && this.typedTooMany(counted, now)) throw refused('CODE_LOCKED', said('refuse.fleet.busCardScanOnly'), { field: 'driverBadgeId' });
+    const sixDigits = /^\d{6}$/.test(code);
+    if (sixDigits && bus.cardCode && timingSafeEqual(Buffer.from(code), Buffer.from(bus.cardCode))) return bus.badgeId;
+    // A slip of one digit, or two swapped, is refused and counted nowhere, as a fleet pass's; the same wrong code again, once.
+    if (sixDigits && counted && !(bus.cardCode && slipOf(bus.cardCode, code)) && !this.countedAlready(`${counted}|${bus.badgeId}|${code}`, now)) this.countTypedWrong(counted, now, at);
+    throw refused('DRIVER_PASS_WRONG', said('refuse.fleet.busCardWrong'));
   }
 
   /**

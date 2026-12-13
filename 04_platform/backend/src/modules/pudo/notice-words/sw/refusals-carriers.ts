@@ -29,6 +29,8 @@ export const SW_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.containerBox.noOpenSpellOnTo': 'Hakuna kipindi kilicho wazi cha {containerNo} cha kurekodi hilo juu yake',
   'refuse.corridor.aLineRunsFromOne': 'Njia hutoka kanda moja hadi nyingine — taja ncha zote mbili',
   'refuse.corridor.bothEndsAreTheSame': 'Ncha zote mbili ni kanda moja — njia hutumika tu kwa kifurushi kinachovuka kanda',
+  'refuse.corridor.busCardWhy': 'Sema kwa nini kadi inatolewa tena: imepotea, au msimbo wake umeonekana na mtu mwingine',
+  'refuse.corridor.busBadgeTaken': 'Beji {badge} tayari iko kwenye orodha ya madereva wa basi: toa beji nyingine, au iache tupu na moja itatengenezwa',
   'refuse.corridor.hasNotBeenPublishedYet': '{name} haijachapishwa bado — ichapishe badala ya kuifungua',
   'refuse.corridor.corridorNotFound': 'Njia haijapatikana: {corridorId}',
   'refuse.corridor.hasNotBeenPublishedBy': '{name} haijachapishwa na mtandao bado — hakuna kinachoweza kupita juu yake',

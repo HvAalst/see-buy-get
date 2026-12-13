@@ -522,7 +522,7 @@ describe('the first day of a new installation, as it would be live', () => {
     const sent = texts.length;
     const taken = await must(
       // Timed at the counter by the shop's app: the pilot's take-in time (step 12).
-      http().post('/v1/sbg/parcels/accept').set(bearer(mamaSarah.token)).send({ agentDid: mamaSarah.did, parcelId: 'QR-FIRST-0001', size: 'M', destZone: 'Westlands', senderMobile: sender, receiverMobile: receiver, dropoffPhotoRef: await photoOver(app.getHttpServer(), bearer(mamaSarah.token)), takeInSeconds: 24 }),
+      http().post('/v1/sbg/parcels/accept').set(bearer(mamaSarah.token)).send({ agentDid: mamaSarah.did, parcelId: 'QR-FIRST-0001', size: 'M', destZone: 'Westlands', nothingForbidden: true, senderMobile: sender, receiverMobile: receiver, dropoffPhotoRef: await photoOver(app.getHttpServer(), bearer(mamaSarah.token)), takeInSeconds: 24 }),
     );
     expect(taken).toMatchObject({ parcelId: 'QR-FIRST-0001', originZone: 'Nairobi CBD', destZone: 'Westlands', collectingEntityId: kenya, takeInPromise: 'ours' });
     // The code that will release it is given to the SENDER, at the counter, and to nobody else.
@@ -594,7 +594,7 @@ describe('the first day of a new installation, as it would be live', () => {
   /** A parcel from Mama Sarah's counter to Riverside's shelf, carried by Amos. Returns the code the SENDER was given. */
   const toRiverside = async (parcelId: string, sender: string, receiver: string): Promise<{ code: string; slot: string }> => {
     const taken = await must(
-      http().post('/v1/sbg/parcels/accept').set(bearer(mamaSarah.token)).send({ agentDid: mamaSarah.did, parcelId, size: 'M', destZone: 'Westlands', senderMobile: sender, receiverMobile: receiver, dropoffPhotoRef: await photoOver(app.getHttpServer(), bearer(mamaSarah.token)) }),
+      http().post('/v1/sbg/parcels/accept').set(bearer(mamaSarah.token)).send({ agentDid: mamaSarah.did, parcelId, size: 'M', destZone: 'Westlands', nothingForbidden: true, senderMobile: sender, receiverMobile: receiver, dropoffPhotoRef: await photoOver(app.getHttpServer(), bearer(mamaSarah.token)) }),
     );
     await must(http().post('/v1/sbg/parcels/handover').set(bearer(mamaSarah.token)).send({ agentDid: mamaSarah.did, driverBadgeId: await passOf(amos), parcelIds: [parcelId] }));
     const arrived = await must(http().post(`/v1/sbg/parcels/${parcelId}/arrive`).set(bearer(riverside.token)).send({ destAgentDid: riverside.did }));

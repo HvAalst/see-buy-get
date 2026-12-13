@@ -465,6 +465,7 @@ export const enSend = {
   'send.book.size': 'Size',
   'send.book.makeLabel': 'Book it',
   'send.book.enterNumber': 'Enter the receiver’s number first.',
+  'send.book.sayNothingForbidden': 'Tick that nothing in it is on the list of goods we never carry.',
   'send.book.backToPrice': 'Go back to the price',
   'send.book.thePrice': 'the price',
   'send.book.theShop': 'the shop',

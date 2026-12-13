@@ -65,6 +65,7 @@ export const NL_REFUSALS_PARCELS: Record<keyof typeof EN_REFUSALS_PARCELS, strin
   'refuse.parcel.onlyABookingMadeInThe': 'Alleen een boeking uit de Send-app wordt hier geannuleerd',
   'refuse.parcel.itIsCancelledAlready': 'Het is al geannuleerd',
   'refuse.parcel.refuseOnlyBeforeTakeIn': 'Alleen een pakket dat nog niet is aangenomen kan aan de balie worden geweigerd. Dit is {status}',
+  'refuse.parcel.nothingForbiddenNeeded': 'Een pakket wordt pas aangenomen als de afzender zegt dat er niets in zit van de lijst van goederen die we nooit vervoeren. Vink aan dat dit gezegd is',
   'refuse.parcel.refuseReasonUnknown': 'Kies uit de lijst waarom het wordt geweigerd',
   'refuse.parcel.refuseNoteNeeded': 'Zeg in een paar woorden waarom het wordt geweigerd',
   'refuse.parcel.refusePhotoNeeded': 'Maak eerst een foto van het pakket zoals het is',

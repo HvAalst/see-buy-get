@@ -5,10 +5,11 @@ import { Button, Card, Checklist, ErrorNote, Icon, Listing, Note, OsmCredit, Pla
 import { useT, readerLocale } from '../../../shared/i18n';
 import { fromPlaceWords } from '../../../shared/placewords';
 import type { GeoPoint } from '../../../shared/geo';
-import { carriersLine, cleanPhone, coverLine, dimsBlocker, journeyLine, lockedPrice, mintChecklist, mintTaxLine, money, phoneReady, pointDistance, pointLine, quoteSummary, goodsWordMissing, reputationLine, selectablePoints, servingSince, sizeMeta, taxLine, type Translate } from '../logic';
+import { bookWaitsFor, carriersLine, coverLine, dimsBlocker, journeyLine, lockedPrice, mintChecklist, mintTaxLine, money, pointDistance, pointLine, quoteSummary, reputationLine, selectablePoints, servingSince, sizeMeta, taxLine, type Translate } from '../logic';
 import type { NetworkPoint } from '../types';
 import type { SendActions, SendState } from '../useSendApp';
 import { SizePriceNote } from '../../../shared/SizePriceNote';
+import { ForbiddenGoods } from '../../../shared/ui/ForbiddenGoods';
 import { GoodsWord } from '../../../shared/ui/GoodsWord';
 import { frontDoorUrl } from '../../../shared/frontDoor';
 
@@ -550,7 +551,7 @@ function BookStep({ state, actions }: SendScreenProps) {
   const from = state.points.find((p) => p.did === state.fromDid);
   const to = state.points.find((p) => p.did === state.toDid);
   // 2026-11-23 — to another EU country: the sender's word on what it holds, before the label (step 3b).
-  const ready = phoneReady(cleanPhone(state.receiverMobile)) && !goodsWordMissing(q, state.noGoodsWithOwnRules);
+  const { ready, hint } = bookWaitsFor({ receiverMobile: state.receiverMobile, quote: q, noGoodsWithOwnRules: state.noGoodsWithOwnRules, nothingForbidden: state.nothingForbidden });
 
   return (
     <div class="scr">
@@ -595,6 +596,7 @@ function BookStep({ state, actions }: SendScreenProps) {
         {q && taxLine(q, t) ? <p class="card__note">{taxLine(q, t)}</p> : null}
       </Card>
 
+      <ForbiddenGoods said={state.nothingForbidden} onChange={actions.setNothingForbidden} />
       {q?.withinUnion ? <GoodsWord passage={q.withinUnion} said={state.noGoodsWithOwnRules} onChange={actions.setGoodsWord} /> : null}
       {/* 2026-11-23 — how it goes: one price, the route's drivers, its central hub (the plan, step 3d). */}
       {q?.withinUnion ? (
@@ -611,7 +613,7 @@ function BookStep({ state, actions }: SendScreenProps) {
         <Button busy={state.mintBusy} disabled={!ready} onClick={() => void actions.submitMint()}>
           {t('send.book.makeLabel')}
         </Button>
-        {!ready ? <p class="hint" style="margin-top:8px">{t('send.book.enterNumber')}</p> : null}
+        {hint ? <p class="hint" style="margin-top:8px">{t(hint)}</p> : null}
       </div>
 
       <div class="scr__foot">

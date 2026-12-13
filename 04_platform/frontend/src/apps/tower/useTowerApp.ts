@@ -31,6 +31,7 @@ import type { RiskLevel, RiskRegisterView, RiskSubject, RiskThreat } from './ris
 import type { SupportInbox, SupportStatus } from './messages';
 import { triggerDownloadBlob } from '../../shared/download';
 import { EMPTY_CORRIDOR_FORM, corridorName, type CorridorForm, type CorridorRow, type CouplingRow } from './corridors';
+import { EMPTY_BUS_DRIVER_FORM, type BusDriverForm, type BusDriverRow } from './busDrivers';
 import type { DisputeReportRow, ReportRow } from './reports';
 import { EMPTY_COUNTRY_FORM, newCountryCode, overridesOf, takesGoods, testersOnlyToSend, type CatalogueCountry, type InterestCountry, type NewCountryForm, type PresenceLevel, type PresenceProposalRow, type PresenceRow } from './presence';
 import type { ExpiringItem } from './company';
@@ -215,6 +216,13 @@ export interface TowerState {
   /** Every shift running now — read only to say how many are on a corridor before it is closed. */
   couplings: CouplingRow[] | null;
   corridorForm: CorridorForm;
+  /** 2026-12-13 — the bus drivers on the routes' lists, with their cards. Null while unread. */
+  busDrivers: BusDriverRow[] | null;
+  /** The list could not be read: said in its own panel, never over the routes beside it. */
+  busDriversError: string | null;
+  /** Not this member of staff's to see (the list is vetting's): the panel is not shown at all. */
+  busDriversShut: boolean;
+  busDriverForm: BusDriverForm;
   /* ---- the illustration library ---- */
   help: HelpOption[] | null;
   helpTopic: string;
@@ -410,6 +418,10 @@ export interface TowerActions {
   setCorridorStatus(corridorId: string, status: 'active' | 'blocked'): Promise<void>;
   /** F2 — make a fleet's proposed line real. */
   publishCorridor(corridorId: string): Promise<void>;
+  /** 2026-12-13 — a bus driver added to a route's list, and their card given again. */
+  setBusDriverForm(patch: Partial<BusDriverForm>): void;
+  addBusDriver(): Promise<void>;
+  newBusCard(badgeId: string, reason: string): Promise<boolean>;
   /** CV4 — the bytes of a voice message a party put in a shared report, or null. */
   disputeVoice(reportId: string, voiceId: string): Promise<Blob | null>;
   refresh(): Promise<void>;
@@ -689,6 +701,10 @@ const INITIAL: TowerState = {
   corridors: null,
   couplings: null,
   corridorForm: { ...EMPTY_CORRIDOR_FORM },
+  busDrivers: null,
+  busDriversError: null,
+  busDriversShut: false,
+  busDriverForm: { ...EMPTY_BUS_DRIVER_FORM },
   queueError: null,
   lookup: null,
   reissued: null,
@@ -1107,11 +1123,12 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
 
   const loadCorridors = useCallback(async (client: TowerClient) => {
     setState((s) => ({ ...s, loading: true }));
-    const [corridors, couplings, agents, hubs] = await Promise.all([
+    const [corridors, couplings, agents, hubs, busDrivers] = await Promise.all([
       client.api.corridors(),
       client.api.couplings(),
       client.api.agents(),
       client.api.hubs(),
+      client.api.busDrivers(),
     ]);
     setState((s) => ({
       ...s,
@@ -1122,6 +1139,11 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       // emptying a list somebody is typing beside.
       agents: agents.error ? s.agents : (narrow<AgentRow[]>(agents.data) ?? []),
       hubs: hubs.error ? s.hubs : (narrow<HubRow[]>(hubs.data) ?? []),
+      // 2026-12-13 — the bus drivers are vetting's: a member of staff who may see the routes but not who drives them is shown
+      // the routes, without the panel; a list that could not be read says so in its own panel, not over the routes.
+      busDrivers: busDrivers.error ? s.busDrivers : (narrow<BusDriverRow[]>(busDrivers.data) ?? []),
+      busDriversShut: busDrivers.error?.status === 403,
+      busDriversError: busDrivers.error && busDrivers.error.status !== 403 ? refusalSentence(busDrivers.error) : null,
       queueError: corridors.error ? refusalSentence(corridors.error) : null,
       readAt: Date.now(),
     }));
@@ -1839,6 +1861,36 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         }
         setState((s) => ({ ...s, busyId: null, corridorForm: { ...EMPTY_CORRIDOR_FORM }, done: t('tower.corridors.drawn') }));
         await loadCorridors(client);
+      },
+      setBusDriverForm: (patch: Partial<BusDriverForm>) => setState((s) => ({ ...s, busDriverForm: { ...s.busDriverForm, ...patch }, queueError: null })),
+      /** 2026-12-13 — a bus driver on a route's list: their card is made with them, to print from the list. */
+      addBusDriver: async () => {
+        const client = clientRef.current;
+        if (!client) return;
+        const form = stateRef.current.busDriverForm;
+        if (!form.name.trim() || !form.corridorId) return;
+        setState((s) => ({ ...s, busyId: 'busdriver', queueError: null, done: null }));
+        const { error } = await client.api.addBusDriver({ name: form.name.trim(), corridorId: form.corridorId });
+        if (error) {
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
+          return;
+        }
+        setState((s) => ({ ...s, busyId: null, busDriverForm: { ...EMPTY_BUS_DRIVER_FORM }, done: t('tower.busDrivers.added') }));
+        await loadCorridors(client);
+      },
+      /** 2026-12-13 — a new card: the old code and QR code stop at once; staff print the new one. */
+      newBusCard: async (badgeId: string, reason: string) => {
+        const client = clientRef.current;
+        if (!client || !reason.trim()) return false;
+        setState((s) => ({ ...s, busyId: `card:${badgeId}`, queueError: null, done: null }));
+        const { error } = await client.api.busDriverNewCard(badgeId, reason.trim());
+        if (error) {
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
+          return false;
+        }
+        setState((s) => ({ ...s, busyId: null, done: t('tower.busDrivers.newCardDone') }));
+        await loadCorridors(client);
+        return true;
       },
       /** Close a corridor or reopen it. Closing stops every cross-zone take-in it was serving. */
       setCorridorStatus: async (corridorId: string, status: 'active' | 'blocked') => {

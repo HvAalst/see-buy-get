@@ -129,7 +129,7 @@ describe('a shop’s trading licence — over the wire', () => {
       http()
         .post('/v1/sbg/parcels/accept')
         .set(shop.token)
-        .send({ agentDid: shop.did, parcelId: `LIC-${digits()}`, size: 'S', destZone: 'Elsewhere', senderMobile: '+254700000601', receiverMobile: '+254700000602', dropoffPhotoRef: await shopPhotoOver(app.getHttpServer(), shop.did) });
+        .send({ agentDid: shop.did, parcelId: `LIC-${digits()}`, size: 'S', destZone: 'Elsewhere', nothingForbidden: true, senderMobile: '+254700000601', receiverMobile: '+254700000602', dropoffPhotoRef: await shopPhotoOver(app.getHttpServer(), shop.did) });
 
     // Time passes: it ran to a day more than fourteen days gone. (A date in the past cannot be typed, so it is written here.)
     const record = app.get(AgentService).get(shop.did);

@@ -722,8 +722,8 @@ describe('GLOS backend (e2e)', () => {
     // Screen 1 Accept → Screen 2 Handover → arrive → Screen 3 Pickup (OTP).
     // The release code is minted at intake and held by the sender from that moment — never handed back on
     // arrival, because the shop that releases a parcel must never learn its secret (see parcel-release-secret).
-    const accepted = await request(http).post('/v1/sbg/parcels/accept').set(auth).send({ agentDid: origin, parcelId: 'E2E-QR-1', size: 'M', destZone: 'SouthTown', senderMobile: '+254700', receiverMobile: '+254711', dropoffPhotoRef: await shopPhotoOver(app.getHttpServer(), origin) }).expect(201);
-    await request(http).post('/v1/sbg/parcels/handover').set(auth).send({ agentDid: origin, driverBadgeId: driver.body.badgeId, parcelIds: ['E2E-QR-1'] }).expect(201);
+    const accepted = await request(http).post('/v1/sbg/parcels/accept').set(auth).send({ agentDid: origin, parcelId: 'E2E-QR-1', size: 'M', destZone: 'SouthTown', nothingForbidden: true, senderMobile: '+254700', receiverMobile: '+254711', dropoffPhotoRef: await shopPhotoOver(app.getHttpServer(), origin) }).expect(201);
+    await request(http).post('/v1/sbg/parcels/handover').set(auth).send({ agentDid: origin, driverBadgeId: `${driver.body.badgeId}-${driver.body.cardCode}`, parcelIds: ['E2E-QR-1'] }).expect(201);
     const arrival = await request(http).post('/v1/sbg/parcels/E2E-QR-1/arrive').set(auth).send({ destAgentDid: dest }).expect(201);
     expect(arrival.body.otp).toBeUndefined();
     const delivered = await request(http).post('/v1/sbg/parcels/E2E-QR-1/pickup').set(auth).send({ agentDid: dest, otp: accepted.body.otp, deliveredPhotoRef: await shopPhotoOver(app.getHttpServer(), dest) }).expect(201);
@@ -801,7 +801,7 @@ describe('GLOS backend (e2e)', () => {
 
     // Field flow.
     await request(http).post(`/v1/sbg/parcels/${parcelId}/intake`).set(auth).send({ agentDid: origin }).expect(201);
-    await request(http).post('/v1/sbg/parcels/handover').set(auth).send({ agentDid: origin, driverBadgeId: driver.body.badgeId, parcelIds: [parcelId] }).expect(201);
+    await request(http).post('/v1/sbg/parcels/handover').set(auth).send({ agentDid: origin, driverBadgeId: `${driver.body.badgeId}-${driver.body.cardCode}`, parcelIds: [parcelId] }).expect(201);
     const shelf = await request(http).post(`/v1/sbg/parcels/${parcelId}/shelve`).set(auth).send({ agentDid: dest }).expect(201);
     expect(shelf.body.binSlot).toMatch(/^[A-Za-z]+-[1-9]$/);
 
@@ -868,7 +868,7 @@ describe('GLOS backend (e2e)', () => {
     const shipThrough = async (body: Record<string, unknown>) => {
       const o = (await request(http).post('/v1/sbg/inbound/orders').set(acme).send({ vendorId: vendor.body.vendorId, originPudoDid: origin, destPudoDid: dest, size: 'M', contentPhotoRef: await contentPhotoOver(http, acme), ...body }).expect(201)).body;
       await request(http).post(`/v1/sbg/parcels/${o.parcel.parcelId}/intake`).set(auth).send({ agentDid: origin }).expect(201);
-      await request(http).post('/v1/sbg/parcels/handover').set(auth).send({ agentDid: origin, driverBadgeId: driver.body.badgeId, parcelIds: [o.parcel.parcelId] }).expect(201);
+      await request(http).post('/v1/sbg/parcels/handover').set(auth).send({ agentDid: origin, driverBadgeId: `${driver.body.badgeId}-${driver.body.cardCode}`, parcelIds: [o.parcel.parcelId] }).expect(201);
       await request(http).post(`/v1/sbg/parcels/${o.parcel.parcelId}/shelve`).set(auth).send({ agentDid: dest }).expect(201);
       await new Promise((r) => setTimeout(r, 50));
       return { id: o.parcel.parcelId as string, code: o.parcel.collectionCode as string };
@@ -1021,7 +1021,7 @@ describe('GLOS backend (e2e)', () => {
 
     // Three parcels; only the small non-fragile one may ride the bike.
     for (const p of [{ id: `OK-${u}`, size: 'S' }, { id: `FR-${u}`, size: 'S', fragile: true }, { id: `HV-${u}`, size: 'HEAVY' }]) {
-      await request(http).post('/v1/sbg/parcels/accept').set(auth).send({ agentDid: origin, parcelId: p.id, size: p.size, destZone: 'SouthTown', senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: await shopPhotoOver(app.getHttpServer(), origin), fragile: p.fragile }).expect(201);
+      await request(http).post('/v1/sbg/parcels/accept').set(auth).send({ agentDid: origin, parcelId: p.id, size: p.size, destZone: 'SouthTown', nothingForbidden: true, senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: await shopPhotoOver(app.getHttpServer(), origin), fragile: p.fragile }).expect(201);
     }
     // The badge NUMBER hands over nothing (user, 2026-10-15: only drivers can do what drivers can do)…
     const parcelIds = [`OK-${u}`, `FR-${u}`, `HV-${u}`];
@@ -1077,7 +1077,7 @@ describe('GLOS backend (e2e)', () => {
     const bag = await request(http).post(`/v1/sbg/agents/${origin}/totes`).set(asShop).expect(201);
     await request(http).post(`/v1/sbg/totes/${bag.body.code}/assign`).set(asShop).send({ destinationNodeId: hub.body.mdpId, destinationLabel: 'Hub' }).expect(201);
     for (const id of [`P1-${u}`, `P2-${u}`]) {
-      await request(http).post('/v1/sbg/parcels/accept').set(auth).send({ agentDid: origin, parcelId: id, size: 'M', destZone: 'SouthTown', senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: await shopPhotoOver(app.getHttpServer(), origin) }).expect(201);
+      await request(http).post('/v1/sbg/parcels/accept').set(auth).send({ agentDid: origin, parcelId: id, size: 'M', destZone: 'SouthTown', nothingForbidden: true, senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: await shopPhotoOver(app.getHttpServer(), origin) }).expect(201);
       await request(http).post(`/v1/sbg/totes/${bag.body.code}/fill`).set(asShop).send({ parcelId: id }).expect(201);
     }
     await request(http).post(`/v1/sbg/totes/${bag.body.code}/release`).set(auth).expect(403);

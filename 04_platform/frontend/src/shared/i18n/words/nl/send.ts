@@ -389,6 +389,7 @@ export const words: Record<string, string> = {
   "send.book.size": "Formaat",
   "send.book.makeLabel": "Boeken",
   "send.book.enterNumber": "Vul eerst het nummer van de ontvanger in.",
+  "send.book.sayNothingForbidden": "Vink aan dat er niets in zit van de lijst van goederen die we nooit vervoeren.",
   "send.book.backToPrice": "Terug naar de prijs",
   "send.book.thePrice": "de prijs",
   "send.book.theShop": "de winkel",

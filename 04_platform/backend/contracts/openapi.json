@@ -22254,6 +22254,47 @@
         ]
       }
     },
+    "/v1/sbg/drivers/{badgeId}/new-card": {
+      "post": {
+        "operationId": "Sbg.busDriverNewCard",
+        "parameters": [
+          {
+            "name": "badgeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BadgePhotoReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Driver"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-13 — A BUS DRIVER'S CARD GIVEN AGAIN (the counter reviewed by common practice, round C): lost, or its code seen by\nsomebody else. The old code and QR code stop at once; staff print the new card from the console's list of routes. Why is kept\nwith who on staff did it — their own sign-in on a live server (staff-of.ts).",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/parcels/accept": {
       "post": {
         "operationId": "Sbg.accept",
@@ -84007,9 +84048,26 @@
           }
         },
         "required": [
-          "driverDid",
           "name",
           "corridorId"
+        ]
+      },
+      "BusCardGiven": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "why"
         ]
       },
       "Driver": {
@@ -84036,6 +84094,28 @@
           },
           "capacityKg": {
             "type": "number"
+          },
+          "cardCode": {
+            "type": "string",
+            "description": "2026-12-13 — THE BUS DRIVER'S CARD (the counter reviewed by common practice, round C): a bus driver on staff's list has no app,\nso staff print them a card with their badge, a six-digit code and a QR code. A counter is shown the card: scanned, or the\nbadge and its code typed. The badge alone is refused, as a fleet driver's is. Read only by staff, who print it."
+          },
+          "cardSecret": {
+            "type": "string",
+            "description": "What the card's QR code carries after the code, so a scan is told from a typed one (a counter that typed too many)."
+          },
+          "cardQr": {
+            "type": "string",
+            "description": "The card's QR code: the badge and code, and the secret after them."
+          },
+          "cardIssuedAt": {
+            "type": "string"
+          },
+          "cardHistory": {
+            "description": "Each card given again: when, by whom on staff, and why (lost, seen by somebody else).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusCardGiven"
+            }
           }
         },
         "required": [
@@ -84046,6 +84126,18 @@
           "vehicleType",
           "capacityKg"
         ]
+      },
+      "BadgePhotoReasonDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "by": {
+            "type": "string"
+          }
+        }
       },
       "DimensionsDto": {
         "type": "object",
@@ -84132,6 +84224,10 @@
       "AcceptParcelDto": {
         "type": "object",
         "properties": {
+          "nothingForbidden": {
+            "type": "boolean",
+            "description": "2026-12-13 — the word that nothing in it is on the list of goods we never carry (forbidden-goods.ts): required, refused without."
+          },
           "expectedTotal": {
             "type": "number",
             "description": "2026-11-08 — the price the counter showed the sender, where its country's price card priced it: refused if it has moved.",
@@ -85580,6 +85676,25 @@
             "items": {
               "type": "object"
             }
+          },
+          "forbiddenWord": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "by": {
+                "enum": [
+                  "sender",
+                  "counter"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "at",
+              "by"
+            ]
           },
           "disputeReason": {
             "type": "string"
@@ -95468,18 +95583,6 @@
           "accepted"
         ]
       },
-      "BadgePhotoReasonDto": {
-        "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string",
-            "maxLength": 500
-          },
-          "by": {
-            "type": "string"
-          }
-        }
-      },
       "RenewedIdDto": {
         "type": "object",
         "properties": {
@@ -100734,6 +100837,10 @@
                 "$ref": "#/components/schemas/GeoDto"
               }
             ]
+          },
+          "nothingForbidden": {
+            "type": "boolean",
+            "description": "2026-12-13 — the word that nothing in it is on the list of goods we never carry (forbidden-goods.ts): required, refused without."
           },
           "noGoodsWithOwnRules": {
             "type": "boolean",

@@ -335,6 +335,8 @@ export const COUNTRY_RULES: ReadonlyArray<readonly [RegExp, CountrySource]> = [
   [/^[A-Z]+ sbg\/dispatch\/(board|posted|find-load|offers|proposals|publish-ready)(\/|$)/, every(NOT_YET)],
   [/^POST sbg\/dispatch\/freight$/, every(NOT_YET)],
   [/^GET sbg\/(vehicles|drivers)$/, every(NOT_YET)],
+  // 2026-12-13 — a bus driver's card given again: the list of bus drivers it is on is not yet split by country either.
+  [/^POST sbg\/drivers\/:badgeId\/new-card$/, every(NOT_YET)],
   // making a record from the console: the country it will be in is in the body, not yet read here
   [/^POST sbg\/(agents|mdps|entities|imports|depots|vehicles|drivers|drivers\/onboard|fleet\/managers)$/, every(NOT_YET)],
   [/^[A-Z]+ sbg\/(parcels\/(accept|book-freight|collect|handover|handover\/manifest))$/, every(NOT_YET)],

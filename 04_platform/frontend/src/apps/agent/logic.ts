@@ -439,6 +439,8 @@ export interface AcceptForm {
   fiscalAsk: FiscalCountry[] | null;
   fiscal: FiscalForm;
   noGoodsWithOwnRules: boolean;
+  /** 2026-12-13 — the counter asked the sender: nothing in it is on the list of goods we never carry (shared/ui/ForbiddenGoods). */
+  nothingForbidden: boolean;
   /** How the counter is picking the destination: on a map, or by typing an area. */
   destMode: 'map' | 'address';
   destPudoDid: string;
@@ -625,6 +627,7 @@ export const EMPTY_ACCEPT: AcceptForm = {
   fiscalAsk: null,
   fiscal: {},
   noGoodsWithOwnRules: false,
+  nothingForbidden: false,
   destMode: 'map',
   destPudoDid: '',
   destZone: '',
@@ -724,6 +727,8 @@ export function acceptMissing(f: AcceptForm, t: Translate, abroad = false): stri
   if (!parseDims(f.dims)) return t('agent.logic.acceptMeasure');
   if (!f.destPudoDid) return t('agent.logic.acceptPickDest');
   if (!f.photoRef) return t('agent.logic.acceptPhoto');
+  // 2026-12-13 — asked of the sender after the photo: nothing in it is on the list of goods we never carry.
+  if (!f.nothingForbidden) return t('agent.logic.acceptForbidden');
   // 2026-11-18 — a parcel abroad: its declaration, after the parcel's own photo (step 2b).
   return abroad ? abroadMissing(f.abroad, t) : null;
 }

@@ -779,3 +779,64 @@ describe('the console’s sign-in, refused', () => {
     expect(src).not.toMatch(/signInError: [^,\n]*\.detail/);
   });
 });
+
+describe('the bus drivers on the routes, run (2026-12-13)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)));
+  });
+  afterEach(() => {
+    clearCreds();
+    vi.unstubAllGlobals();
+  });
+  const ROUTE = { corridorId: 'cor_1', name: 'Nairobi – Nakuru', status: 'active' };
+  const BUS = { driverDid: 'did:glos:bus-1', badgeId: 'BADGE-1', name: 'Juma', corridorId: 'cor_1', vehicleType: 'bus', capacityKg: 800, cardCode: '482913', cardQr: 'BADGE-1-482913:abc' };
+
+  it('a driver added sends only their name and route, the form emptied and the list read again', async () => {
+    let listed: unknown[] = [];
+    const server = standInServer({
+      corridors: { data: [ROUTE] },
+      busDrivers: () => ({ data: listed }),
+      addBusDriver: () => {
+        listed = [BUS];
+        return { data: BUS };
+      },
+    });
+    const app = await runTowerApp(server);
+    await app.act((a) => a.go('corridors'));
+    await settle();
+    expect(app.state.busDrivers).toEqual([]);
+    await app.act((a) => a.setBusDriverForm({ name: '  Juma ', corridorId: 'cor_1' }));
+    await app.act((a) => a.addBusDriver());
+    expect(server.called('addBusDriver')[0]).toEqual([{ name: 'Juma', corridorId: 'cor_1' }]);
+    expect(app.state.busDriverForm).toEqual({ name: '', corridorId: '' });
+    expect(app.state.done).toBe(t('tower.busDrivers.added'));
+    expect(app.state.busDrivers).toEqual([BUS]);
+    await app.stop();
+  });
+
+  it('a new card asks why first; given, it sends why and says the old card stops', async () => {
+    const server = standInServer({ corridors: { data: [ROUTE] }, busDrivers: { data: [BUS] }, busDriverNewCard: { data: { ...BUS, cardCode: '111222' } } });
+    const app = await runTowerApp(server);
+    await app.act((a) => a.go('corridors'));
+    await settle();
+    expect(await app.act((a) => a.newBusCard('BADGE-1', '   '))).toBe(false);
+    expect(server.called('busDriverNewCard')).toHaveLength(0);
+    expect(await app.act((a) => a.newBusCard('BADGE-1', ' lost on the bus '))).toBe(true);
+    expect(server.called('busDriverNewCard')[0]).toEqual(['BADGE-1', 'lost on the bus']);
+    expect(app.state.done).toBe(t('tower.busDrivers.newCardDone'));
+    await app.stop();
+  });
+
+  it('staff who may see the routes but not who drives them: the routes shown, no refusal over them, the panel shut', async () => {
+    const forbidden: SbgError = { code: 'FORBIDDEN', status: 403, title: 'FORBIDDEN', detail: '', retryable: false };
+    const server = standInServer({ corridors: { data: [ROUTE] }, busDrivers: { error: forbidden } });
+    const app = await runTowerApp(server, { roles: ['support'] });
+    await app.act((a) => a.go('corridors'));
+    await settle();
+    expect(app.state.corridors).toEqual([ROUTE]);
+    expect(app.state.queueError).toBeNull();
+    expect(app.state.busDriversShut).toBe(true);
+    expect(app.state.busDriversError).toBeNull();
+    await app.stop();
+  });
+});

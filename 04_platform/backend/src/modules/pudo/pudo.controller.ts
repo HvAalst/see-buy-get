@@ -283,6 +283,7 @@ import { RoadMapLinkDto, RoadMapMinKmDto, RoadMapRoleDto, RoadMapView } from './
 import type { PriceCardTerms, PriceCardsView, ZonePrice } from './price-card.types';
 import type { ZoneSetupView, ZoneShapesView } from './zone-map.types';
 import { countryName as countryShown, said, type Said } from './notice-words/say';
+import { requireNothingForbidden } from './forbidden-goods';
 import { refused } from './notice-words/refuse';
 import { screenOf, type AskedIn } from './reader-language.service';
 import { codeSaid } from './notice-words/codes';
@@ -4582,6 +4583,17 @@ export class SbgController {
     return this.corridors.addDriver(dto);
   }
 
+  /**
+   * 2026-12-13 — A BUS DRIVER'S CARD GIVEN AGAIN (the counter reviewed by common practice, round C): lost, or its code seen by
+   * somebody else. The old code and QR code stop at once; staff print the new card from the console's list of routes. Why is kept
+   * with who on staff did it — their own sign-in on a live server (staff-of.ts).
+   */
+  @Roles('operator')
+  @Post('drivers/:badgeId/new-card')
+  busDriverNewCard(@Param('badgeId') badgeId: string, @Body() dto: BadgePhotoReasonDto, @Actor() actor: IntrospectionResult) {
+    return this.corridors.newCard(badgeId, dto.reason, namedStaff(actor, dto.by, said('refuse.controller.badgePhotoNamed')));
+  }
+
   // Staff's list, as adding to it is. It was read by any sign-in "because the apps work with corridors" — no app reads
   // it — and a badge on it is what a counter hands parcels to (corridor-authority.spec.ts).
   @Roles('operator')
@@ -4600,6 +4612,8 @@ export class SbgController {
   @Post('parcels/accept')
   @AtTheCounter()
   accept(@Body() dto: AcceptParcelDto, @Actor() actor: IntrospectionResult) {
+    // 2026-12-13 — the counter asked the sender: nothing in it is on the list of goods we never carry. Refused first.
+    requireNothingForbidden(dto.nothingForbidden);
     const agentDid = actingDid(actor, dto.agentDid);
     // 2026-11-05 — collected at this same shop: priced by its route, one stop (the shop's fee once, no transport), as a
     // Send parcel is — the counter collects that price in cash.
@@ -6707,6 +6721,8 @@ export class SbgController {
       // P3 — said in the same breath as the price: whose promise, who answers, and this parcel's own cover.
       ...(parcel.originAgentDid ? { terms: this.parcels.intakeTermsFor(parcel) } : {}),
       // Round 13 — a store's parcel crossing a border carries its papers: the shop looks for them before taking it in.
+      // 2026-12-13 — its sender said in the Send app that nothing in it is on the list of goods we never carry.
+      ...(parcel.forbiddenWord?.by === 'sender' ? { senderSaidNothingForbidden: true } : {}),
       ...(parcel.direction === 'inbound' && parcel.customs ? { papers: { copies: INVOICE_COPIES, crossing: parcel.customs.crossings.map((c) => `${c.fromCountry}→${c.toCountry}`).join(', ') } } : {}),
     };
   }

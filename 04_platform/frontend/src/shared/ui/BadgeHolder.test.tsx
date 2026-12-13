@@ -366,7 +366,8 @@ describe('the number on the driver’s card, checked where no badge photo is sho
     const notesOf = (id: string) => ARTICLE_SPECS.find((a) => a.id === id)?.notes;
     expect(notesOf('hub-floor-round')).toEqual(['note', 'note', 'note', 'careful']);
     // 2026-12-13 — the fifth: what stayed at the counter after a hand-over, each with why.
-    expect(notesOf('bus-and-bags')).toEqual(['note', 'careful', 'note', 'careful', 'note']);
+    // 2026-12-13 — the sixth: a bus driver's printed card, scanned or its badge and code typed.
+    expect(notesOf('bus-and-bags')).toEqual(['note', 'careful', 'note', 'careful', 'note', 'note']);
     // 2026-12-06 — the fourth: stopped by SeeBuyGet staff while they look into a badge (the owner: "fix all as recommended").
     expect(notesOf('badge-photo')).toEqual(['careful', 'why', 'note', 'note']);
     const said = [{ lang: 'en', help: enHelpApp as Record<string, string>, button: t('common.badgeHolder.idCheck') }];

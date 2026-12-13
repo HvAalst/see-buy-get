@@ -389,6 +389,7 @@ export const words: Record<string, string> = {
   "send.book.size": "Размер",
   "send.book.makeLabel": "Резервирай",
   "send.book.enterNumber": "Първо въведете номера на получателя.",
+  "send.book.sayNothingForbidden": "Отбележете, че в нея няма нищо от списъка със стоки, които никога не превозваме.",
   "send.book.backToPrice": "Върни се към цената",
   "send.book.thePrice": "цената",
   "send.book.theShop": "магазина",

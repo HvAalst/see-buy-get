@@ -73,7 +73,7 @@ describe('parcels across a border, on the console', () => {
     // Another shop's is not its to read.
     await http().get(`/v1/sbg/agents/${abroad}/abroad`).set(own).expect(403);
     // Refused at the door, before the parcel or its photo is looked at.
-    const r = await http().post('/v1/sbg/parcels/accept').set(bearer(staff)).send({ agentDid: shop, parcelId: 'PUD-ABROAD-E2E', size: 'M', destZone: 'x', destPudoDid: abroad, senderMobile: '+254700111', receiverMobile: '+251900111', dropoffPhotoRef: 'none' });
+    const r = await http().post('/v1/sbg/parcels/accept').set(bearer(staff)).send({ agentDid: shop, parcelId: 'PUD-ABROAD-E2E', size: 'M', destZone: 'x', destPudoDid: abroad, nothingForbidden: true, senderMobile: '+254700111', receiverMobile: '+251900111', dropoffPhotoRef: 'none' });
     expect(r.status).toBe(400);
     expect(r.body.detail).toMatch(/are not sent from .* yet: no route between them is on/);
   });

@@ -34,7 +34,7 @@ describe('a custody step carries the moment it was done', () => {
   it('on every step a shop’s counter queues: take-in, intake, the bus, arrival, a bag filled and sealed', async () => {
     const agent = createAgentApi(sbg);
     const steps = [
-      () => agent.accept({ agentDid: 'did:a', parcelId: 'P1', destZone: 'Z', senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: 'm1' }),
+      () => agent.accept({ agentDid: 'did:a', parcelId: 'P1', destZone: 'Z', nothingForbidden: true, senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: 'm1' }),
       () => agent.intake('P1', 'm1'),
       () => agent.handover('did:a', 'DRV-1-123456', ['P1']),
       () => agent.arrive('P1', 'did:a'),
@@ -49,7 +49,7 @@ describe('a custody step carries the moment it was done', () => {
 
   it('keeps what the step said beside it', async () => {
     const agent = createAgentApi(sbg);
-    expect((await stampOf(() => agent.accept({ agentDid: 'did:a', parcelId: 'P1', destZone: 'Z', senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: 'm1' }))).body).toMatchObject({ parcelId: 'P1', dropoffPhotoRef: 'm1' });
+    expect((await stampOf(() => agent.accept({ agentDid: 'did:a', parcelId: 'P1', destZone: 'Z', nothingForbidden: true, senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: 'm1' }))).body).toMatchObject({ parcelId: 'P1', dropoffPhotoRef: 'm1' });
     expect((await stampOf(() => agent.sealBag('did:a', 'BAG-1', { acknowledgeShortShip: true, shortShipReason: 'next bag' }))).body).toMatchObject({ acknowledgeShortShip: true, shortShipReason: 'next bag' });
   });
 

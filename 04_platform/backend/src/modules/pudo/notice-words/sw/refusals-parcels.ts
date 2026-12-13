@@ -65,6 +65,7 @@ export const SW_REFUSALS_PARCELS: Record<keyof typeof EN_REFUSALS_PARCELS, strin
   'refuse.parcel.onlyABookingMadeInThe': 'Ni oda iliyowekwa kwenye programu ya Send tu inayoghairiwa hapa',
   'refuse.parcel.itIsCancelledAlready': 'Tayari imeghairiwa',
   'refuse.parcel.refuseOnlyBeforeTakeIn': 'Ni kifurushi ambacho bado hakijapokelewa pekee kinachoweza kukataliwa kaunta. Hiki ni {status}',
+  'refuse.parcel.nothingForbiddenNeeded': 'Kifurushi kinapokelewa tu mtumaji wake akisema hakuna kilichomo kwenye orodha ya bidhaa ambazo hatubebi kamwe. Weka alama kwamba amesema hivyo',
   'refuse.parcel.refuseReasonUnknown': 'Chagua kwenye orodha sababu ya kukikataa',
   'refuse.parcel.refuseNoteNeeded': 'Eleza kwa maneno machache kwa nini kinakataliwa',
   'refuse.parcel.refusePhotoNeeded': 'Piga kwanza picha ya kifurushi kama kilivyo',

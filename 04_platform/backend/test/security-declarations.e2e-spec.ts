@@ -70,7 +70,7 @@ describe('the yearly security declaration — over the wire', () => {
     expect(first.lines.length).toBeGreaterThanOrEqual(4);
 
     // Nothing new taken in — said with where it is signed.
-    const walkUp = (id: string) => ({ agentDid: shop.did, parcelId: id, size: 'S', destZone: 'Elsewhere', senderMobile: '+254700000501', receiverMobile: '+254700000502' });
+    const walkUp = (id: string) => ({ agentDid: shop.did, parcelId: id, size: 'S', destZone: 'Elsewhere', nothingForbidden: true, senderMobile: '+254700000501', receiverMobile: '+254700000502' });
     const refused = await http().post('/v1/sbg/parcels/accept').set(shop.token).send({ ...walkUp(`DECL-${digits()}`), dropoffPhotoRef: await shopPhotoOver(app.getHttpServer(), shop.did) }).expect(409);
     expect(refused.body).toMatchObject({ code: 'DECLARATION_REQUIRED' });
     expect(refused.body.detail).toBe('Mama Neema has not signed its security declaration: nothing new is taken on until it has. It is signed in the Shop app, on the home screen.');

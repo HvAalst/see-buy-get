@@ -1048,6 +1048,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/dispatch/publish-ready': 'support',
   'POST sbg/disputes/:parcelId/resolve': 'support',
   'POST sbg/drivers': 'vetting',
+  'POST sbg/drivers/:badgeId/new-card': 'vetting',
   'POST sbg/drivers/:did/fleet-offers/:offerId/accept': 'none',
   'POST sbg/drivers/:did/fleet-offers/:offerId/decline': 'none',
   'POST sbg/drivers/:did/leave-fleet': 'none',

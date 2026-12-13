@@ -116,6 +116,7 @@ export const words: Record<string, string> = {
   "agent.logic.acceptMeasure": "Meet het pakket: lengte, breedte, hoogte en gewicht.",
   "agent.logic.acceptPickDest": "Kies waar het naartoe gaat.",
   "agent.logic.acceptPhoto": "Maak de bewijsfoto.",
+  "agent.logic.acceptForbidden": "Vraag de afzender naar de goederen die we nooit vervoeren, en vink het aan.",
   "agent.logic.acceptAbroadContents": "Schrijf op wat erin zit.",
   "agent.logic.acceptAbroadItems": "Tel de artikelen erin.",
   "agent.logic.acceptAbroadValue": "Schrijf de waarde en de munt van de factuur op.",

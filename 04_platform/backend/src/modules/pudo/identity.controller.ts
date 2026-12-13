@@ -16,6 +16,7 @@ import { Public } from '../../foundation/auth/public.decorator';
 import { Roles, Scopes, SignedIn } from '../../foundation/auth/scopes.decorator';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
+import { requireNothingForbidden } from './forbidden-goods';
 import { refused } from './notice-words/refuse';
 import { number, said, type Said } from './notice-words/say';
 import { hashPhone, isPlausiblePhone } from '../../foundation/identity/phone';
@@ -365,6 +366,8 @@ export class IdentityController {
   @Post('parcels')
   createParcel(@Body() dto: ConsumerSendDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     const person = this.persons.requireByDid(actor.did!);
+    // 2026-12-13 — the sender's word that nothing in it is on the list of goods we never carry. Refused first.
+    requireNothingForbidden(dto.nothingForbidden);
     if (!isPlausiblePhone(dto.receiverMobile)) throw refused('PHONE_INVALID', said('refuse.identity.receiverPhoneInvalid'));
     // 2026-11-05 — the one shop for drop-off and collection is a same-shop parcel (it was refused): one stop, priced below.
     const dims: [number, number, number] = [dto.dimensionsCm.l, dto.dimensionsCm.w, dto.dimensionsCm.h];
@@ -400,6 +403,7 @@ export class IdentityController {
       quote,
       // 2026-11-23 — to another EU country on its road route: the sender's word on what it holds (step 3b).
       noGoodsWithOwnRules: dto.noGoodsWithOwnRules,
+      nothingForbidden: true,
     });
     // Field-picked response (S25): the sender's authenticated twin view + their drop-off credential + the
     // locked price + the planned journey — never the raw Parcel (it carries the counterparty's number).

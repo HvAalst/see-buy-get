@@ -151,6 +151,7 @@ export const enAgent = {
   'agent.logic.acceptMeasure': 'Measure the parcel: length, width, height and weight.',
   'agent.logic.acceptPickDest': 'Pick where it is going.',
   'agent.logic.acceptPhoto': 'Take the proof photo.',
+  'agent.logic.acceptForbidden': 'Ask the sender about the goods we never carry, and tick it.',
   'agent.logic.acceptAbroadContents': 'Write what is inside.',
   'agent.logic.acceptAbroadItems': 'Count the items inside.',
   'agent.logic.acceptAbroadValue': 'Write the value and its money, from the invoice.',

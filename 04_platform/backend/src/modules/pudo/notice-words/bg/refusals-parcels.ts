@@ -65,6 +65,7 @@ export const BG_REFUSALS_PARCELS: Record<keyof typeof EN_REFUSALS_PARCELS, strin
   'refuse.parcel.onlyABookingMadeInThe': 'Тук се отменя само резервация, направена в приложението Send',
   'refuse.parcel.itIsCancelledAlready': 'Вече е отменена',
   'refuse.parcel.refuseOnlyBeforeTakeIn': 'Само пратка, която още не е приета, може да бъде отказана на гишето. Тази е {status}',
+  'refuse.parcel.nothingForbiddenNeeded': 'Пратка се приема едва когато подателят ѝ каже, че в нея няма нищо от списъка със стоки, които никога не превозваме. Отбележете, че го е казал',
   'refuse.parcel.refuseReasonUnknown': 'Изберете от списъка защо се отказва',
   'refuse.parcel.refuseNoteNeeded': 'Кажете с няколко думи защо се отказва',
   'refuse.parcel.refusePhotoNeeded': 'Първо снимайте пратката такава, каквато е',

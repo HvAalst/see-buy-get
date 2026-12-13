@@ -140,7 +140,7 @@ describe('a shop or a hub stopped by SeeBuyGet staff — over the wire', () => {
     http()
       .post('/v1/sbg/parcels/accept')
       .set(shop.token)
-      .send({ agentDid: shop.did, parcelId: `STP-${digits()}`, size: 'S', destZone: 'Elsewhere', senderMobile: '+254700000601', receiverMobile: '+254700000602', dropoffPhotoRef: await shopPhotoOver(app.getHttpServer(), shop.did) });
+      .send({ agentDid: shop.did, parcelId: `STP-${digits()}`, size: 'S', destZone: 'Elsewhere', nothingForbidden: true, senderMobile: '+254700000601', receiverMobile: '+254700000602', dropoffPhotoRef: await shopPhotoOver(app.getHttpServer(), shop.did) });
 
   it('staff alone stop a shop, with why and their name: still ACTIVE, it reads why — never who; no walk-up and no new booking names it; the way back the same', async () => {
     const shop = await aShop(`Stop Duka ${tag}`, `StopShopZ${tag}`);

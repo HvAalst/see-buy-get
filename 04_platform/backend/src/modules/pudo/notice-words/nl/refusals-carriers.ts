@@ -29,6 +29,8 @@ export const NL_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.containerBox.noOpenSpellOnTo': 'Er is geen open periode op {containerNo} om dat bij vast te leggen',
   'refuse.corridor.aLineRunsFromOne': 'Een lijn loopt van de ene zone naar de andere — noem beide uiteinden',
   'refuse.corridor.bothEndsAreTheSame': 'Beide uiteinden zijn dezelfde zone — een lijn wordt alleen gebruikt voor een pakket dat zones oversteekt',
+  'refuse.corridor.busCardWhy': 'Zeg waarom de kaart opnieuw wordt gegeven: kwijt, of de code door iemand anders gezien',
+  'refuse.corridor.busBadgeTaken': 'Badge {badge} staat al op de lijst van buschauffeurs: geef een andere badge, of laat het leeg en er wordt er een gemaakt',
   'refuse.corridor.hasNotBeenPublishedYet': '{name} is nog niet gepubliceerd — publiceer hem in plaats van hem te openen',
   'refuse.corridor.corridorNotFound': 'Corridor niet gevonden: {corridorId}',
   'refuse.corridor.hasNotBeenPublishedBy': '{name} is nog niet door het netwerk gepubliceerd — er kan niets op rijden',
