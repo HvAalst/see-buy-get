@@ -50,7 +50,7 @@ jobs:
           mkdir -p map work
           for c in $COUNTRIES; do
             n="$(basename "$c")"
-            curl -fsSL --retry 3 -o "work/$n.osm.pbf" "https://download.geofabrik.de/$c-latest.osm.pbf"
+            curl -fsSL --retry 5 --retry-delay 60 --retry-all-errors -o "work/$n.osm.pbf" "https://download.geofabrik.de/$c-latest.osm.pbf"
             osmium tags-filter "work/$n.osm.pbf" w/highway w/route=ferry r/type=restriction n/barrier -o "work/$n-roads.osm.pbf" --overwrite
             rm "work/$n.osm.pbf"
           done
