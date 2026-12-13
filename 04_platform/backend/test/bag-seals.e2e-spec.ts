@@ -128,6 +128,10 @@ describe('a bag closed on our own seal, and received by it, over the wire', () =
     expect(madeUp).toMatchObject({ code: 'INVALID_INPUT', detail: expect.stringMatching(/Unknown driver badge/) });
     expect((await http().get(`/v1/sbg/totes/${shopBag}`).set(operator).expect(200)).body).toMatchObject({ status: 'available' });
     await http().post(`/v1/sbg/totes/${shopBag}/load`).set(north.token).send({ driverBadgeId: busOne }).expect(201);
+    // 2026-12-13 — the shop it left told, once, for its own record of what went.
+    await new Promise((r) => setTimeout(r, 50));
+    const northBell = (await http().get('/v1/sbg/notifications/inbox').set(north.token).expect(200)).body.items as Array<{ kind: string; title: string; body: string }>;
+    expect(northBell.filter((n) => n.kind === 'bag_left')).toEqual([expect.objectContaining({ title: expect.stringContaining(shopBag), body: expect.stringMatching(/went with the driver/) })]);
 
     // AT THE HUB: read off the seal, photographed as it arrived, before it opens. A number not the one it was closed with
     // and nothing happens; as it was closed must be said; not as closed is reported first.

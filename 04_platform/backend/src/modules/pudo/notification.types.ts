@@ -54,8 +54,12 @@ export const NOTIFICATION_KINDS = [
   'note_expiring',
   'test',
   'parcel_ready',
-  // 2026-11-15 — a parcel on the road to its shop: its receiver told once (plan R1).
+  // 2026-11-15 — a parcel on the road to its shop: its receiver told once (plan R1). 2026-12-13 — its sender too, once it leaves.
   'parcel_on_way',
+  // 2026-12-13 — a parcel taken in at a shop: its sender told once, the shop and the code (proof of hand-in).
+  'parcel_taken_in',
+  // 2026-12-13 — a shop's bag on a driver's vehicle: the shop told, for its own record of what left.
+  'bag_left',
   // 2026-11-19 — a parcel abroad at customs: released, held with what to pay and to whom, paid, or not paid in time (step 3).
   'parcel_customs',
   // 2026-11-15 — a load is coming to its named receiver: the delivery code is on it in their Send app (plan R2).

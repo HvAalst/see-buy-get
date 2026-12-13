@@ -51,6 +51,8 @@ import {
   voidCountdownLabel,
   voidRemainingMs,
   voidableParcels,
+  bookedWithNoSignal,
+  walkUpOffered,
   type AcceptForm,
 } from './logic';
 import type { AgentView, Benchmark, CorridorRow, GateView, NetworkPoint, ParcelView } from './types';
@@ -731,5 +733,38 @@ describe('what the shop is told the moment its claim is sent (2026-12-01)', () =
     expect(t('agent.freight.claimToastReport')).toMatch(/^The damage claim report was made/);
     expect(t('agent.freight.claimToastReport')).toContain('Nobody of the network decides it');
     expect(t('agent.freight.claimReportLine', { kind: 'x', when: 'y' })).toContain(t('agent.freight.claimToastReport').slice(4));
+  });
+});
+
+describe('bookedWithNoSignal — a booked parcel at the counter while the network is down', () => {
+  const down = { state: 'error' as const, error: { status: 0 } };
+  const expected = [{ parcelId: 'SBG-ABC123' }, { parcelId: 'SBG-XYZ789' }];
+  it('is true only when the look-up failed for no signal and the parcel is on today\'s expected list', () => {
+    expect(bookedWithNoSignal(down, expected, 'SBG-ABC123')).toBe(true);
+    expect(bookedWithNoSignal(down, expected, ' sbg-abc123 ')).toBe(true);
+  });
+  it('is false for a parcel not expected, an empty id, or no list kept', () => {
+    expect(bookedWithNoSignal(down, expected, 'SBG-NOTHERE')).toBe(false);
+    expect(bookedWithNoSignal(down, expected, '  ')).toBe(false);
+    expect(bookedWithNoSignal(down, undefined, 'SBG-ABC123')).toBe(false);
+  });
+  it('is false when the server answered (a refusal is said as it is) or nothing was asked yet', () => {
+    expect(bookedWithNoSignal({ state: 'error', error: { status: 404 } }, expected, 'SBG-ABC123')).toBe(false);
+    expect(bookedWithNoSignal({ state: 'idle', error: null }, expected, 'SBG-ABC123')).toBe(false);
+    expect(bookedWithNoSignal({ state: 'ready', error: null }, expected, 'SBG-ABC123')).toBe(false);
+    expect(bookedWithNoSignal({ state: 'loading', error: null }, expected, 'SBG-ABC123')).toBe(false);
+  });
+});
+
+describe('walkUpOffered — the walk-up form at the take-in', () => {
+  it('shows for a fresh sticker or a look-up that blipped, never while it resolves or once it is read', () => {
+    expect(walkUpOffered('idle', false)).toBe(true);
+    expect(walkUpOffered('error', false)).toBe(true);
+    expect(walkUpOffered('loading', false)).toBe(false);
+    expect(walkUpOffered('ready', false)).toBe(false);
+  });
+  it('never shows for a booked parcel set aside with no signal', () => {
+    expect(walkUpOffered('error', true)).toBe(false);
+    expect(walkUpOffered('idle', true)).toBe(false);
   });
 });

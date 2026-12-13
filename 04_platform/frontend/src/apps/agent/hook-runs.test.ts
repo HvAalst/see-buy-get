@@ -34,6 +34,67 @@ afterEach(() => {
   localStorage.clear();
 });
 
+/*
+ * 2026-12-13 — WHAT STAYED AT THE COUNTER, AND WHY: the parcels the driver's vehicle could not take are kept on the hand-over screen
+ * with the server's reason for each, after any question about parcels going another way; read, the counter goes home.
+ */
+describe('a hand-over the vehicle could not take whole, as the app runs it', () => {
+  const handed = (rejected: Array<{ parcelId: string; reason: string; planned?: string }>) =>
+    standInServer(openShop({ handover: { data: { manifestId: 'man_1', driverBadgeId: 'DRV-1', vehicle: 'bus', handed: ['PUD-1'], rejected, expected: [], missed: [], shortShipped: false } } }));
+  const handOver = async (server: ReturnType<typeof standInServer>) => {
+    const app = await runShopApp(server);
+    await app.act((a) => a.go('handover'));
+    await app.act((a) => a.setHandover({ badge: 'drv-1' }));
+    for (const id of ['PUD-1', 'PUD-2', 'PUD-3']) await app.act((a) => a.toggleHandover(id));
+    await app.act((a) => a.submitHandover());
+    return app;
+  };
+
+  it('keeps each parcel left with its reason on the screen; read, it goes home', async () => {
+    const app = await handOver(handed([{ parcelId: 'PUD-2', reason: 'vehicle_full' }, { parcelId: 'PUD-3', reason: 'in_a_bag' }]));
+    expect(app.state.handover.left).toEqual([{ parcelId: 'PUD-2', reason: 'vehicle_full' }, { parcelId: 'PUD-3', reason: 'in_a_bag' }]);
+    expect(app.state.screen).toBe('handover');
+    await app.act((a) => a.closeLeftHandover());
+    expect([app.state.screen, app.state.handover.left]).toEqual(['home', []]);
+    await app.stop();
+  });
+
+  it('asks first about one going another way, then says what stayed when it is kept for its own way', async () => {
+    const app = await handOver(handed([{ parcelId: 'PUD-2', reason: 'off_plan', planned: 'Nakuru Hub' }, { parcelId: 'PUD-3', reason: 'fragile_not_allowed_on_vehicle' }]));
+    expect(app.state.handover.offPlan).toEqual([{ parcelId: 'PUD-2', planned: 'Nakuru Hub' }]);
+    expect(app.state.handover.left).toEqual([{ parcelId: 'PUD-3', reason: 'fragile_not_allowed_on_vehicle' }]);
+    await app.act((a) => a.keepOffPlanHandover());
+    expect([app.state.handover.offPlan, app.state.handover.left]).toEqual([[], [{ parcelId: 'PUD-3', reason: 'fragile_not_allowed_on_vehicle' }]]);
+    await app.stop();
+  });
+
+  it('sent another way with a reason: what the vehicle still could not take joins what stayed before', async () => {
+    let calls = 0;
+    const server = standInServer(
+      openShop({
+        handover: () => {
+          calls += 1;
+          return calls === 1
+            ? { data: { manifestId: 'man_1', driverBadgeId: 'DRV-1', vehicle: 'bus', handed: ['PUD-1'], rejected: [{ parcelId: 'PUD-2', reason: 'off_plan', planned: 'Nakuru Hub' }, { parcelId: 'PUD-3', reason: 'vehicle_full' }], expected: [], missed: [], shortShipped: false } }
+            : { data: { manifestId: 'man_1', driverBadgeId: 'DRV-1', vehicle: 'bus', handed: [], rejected: [{ parcelId: 'PUD-2', reason: 'over_20kg_for_vehicle' }], expected: [], missed: [], shortShipped: false } };
+        },
+      }),
+    );
+    const app = await handOver(server);
+    await app.act((a) => a.submitOffPlanHandover('no_transport'));
+    expect(calls).toBe(2);
+    expect(app.state.handover.left).toEqual([{ parcelId: 'PUD-3', reason: 'vehicle_full' }, { parcelId: 'PUD-2', reason: 'over_20kg_for_vehicle' }]);
+    expect(app.state.screen).toBe('handover');
+    await app.stop();
+  });
+
+  it('everything taken: home at once, nothing left to say', async () => {
+    const app = await handOver(handed([]));
+    expect([app.state.screen, app.state.handover.left]).toEqual(['home', []]);
+    await app.stop();
+  });
+});
+
 describe('a payment by phone at the counter, as the app runs it', () => {
   it('asks the sender’s phone for the parcel on the sticker, then reads it every three seconds until it is paid', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });

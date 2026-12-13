@@ -7,7 +7,7 @@ import { Button, Card, CheckGate, ErrorNote, Listing, Explainer, GlanceNumber, I
 import { useConnectivity } from '../../../shared/connectivity';
 import { agentConfig } from '../api';
 import { useT, type Translate, readerLocale } from '../../../shared/i18n';
-import { BODY_HINTS, NATURES, abroadBlock, abroadRouteFor, acceptMissing, freightStepMissing, money, parcelStatusWord, pointDistance, selectablePoints, sizeMeta, takeInTermsNotice, phonePayBlock, termsBlock, termsNeedTelling, weighedFor } from '../logic';
+import { BODY_HINTS, NATURES, bookedWithNoSignal, walkUpOffered, abroadBlock, abroadRouteFor, acceptMissing, freightStepMissing, money, parcelStatusWord, pointDistance, selectablePoints, sizeMeta, takeInTermsNotice, phonePayBlock, termsBlock, termsNeedTelling, weighedFor } from '../logic';
 import { FreightBooking } from './FreightBooking';
 import type { AbroadRoute, NetworkPoint, TakeInTerms } from '../types';
 import type { AgentActions, AgentState, TakenInPlace } from '../useAgentApp';
@@ -82,7 +82,9 @@ export function AcceptScreen({ state, actions }: AcceptScreenProps) {
   const booked = pm && (pm.kind === 'peer_send' || pm.kind === 'vendor_order');
   // The walk-up form applies to a FRESH sticker (idle) or when a preview blipped (error, so a plain
   // walk-up is never blocked by a network hiccup). While a code is resolving, neither shows.
-  const walkUp = state.preMintState === 'idle' || state.preMintState === 'error';
+  // 2026-12-13 — booked to be handed in here and no signal to read it: set aside, never the walk-up form (logic.bookedWithNoSignal).
+  const setAside = bookedWithNoSignal({ state: state.preMintState, error: state.preMintError }, state.shelf?.expected, state.accept.parcelId);
+  const walkUp = walkUpOffered(state.preMintState, setAside);
 
   // Booked (the take-in is cleared) or no longer too big: the next walk-up starts at the take-in again.
   useEffect(() => {
@@ -125,7 +127,8 @@ export function AcceptScreen({ state, actions }: AcceptScreenProps) {
         {state.preMintState === 'loading' ? <p class="card__note">{t('agent.accept.checking')}</p> : null}
       </Card>
 
-      {state.preMintState === 'error' && state.preMintError ? <ErrorNote error={state.preMintError} onRetry={actions.retryPreview} /> : null}
+      {state.preMintState === 'error' && state.preMintError && !setAside ? <ErrorNote error={state.preMintError} onRetry={actions.retryPreview} /> : null}
+      {setAside ? <Note tone="warn" icon="offline" title={t('agent.accept.bookedNoSignal')} detail={t('agent.accept.bookedNoSignalDetail')} /> : null}
 
       {pm && !booked ? (
         <Note tone="warn" icon="warning" title={t('agent.accept.inUseTitle')} detail={t('agent.accept.inUseDetail', { status: parcelStatusWord(pm.status, t).toLowerCase() })} />

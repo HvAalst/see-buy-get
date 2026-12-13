@@ -2119,6 +2119,9 @@ export class ParcelService implements OnApplicationBootstrap {
       // through a hub: one whose plan says another way goes onto it only with the counter's reason, kept on the parcel.
       const offPlan = this.routeKeeper?.offPlan(parcel, corridorDestZone, { loose: true });
       if (offPlan && !input.offPlan) { rejected.push({ parcelId, reason: 'off_plan', planned: offPlan.label }); continue; }
+      // 2026-12-13 — WITH NO PLAN (none could be made when it was taken in), by its area, as the list of what is due onto this bus
+      // reads it: a parcel for another area goes only with the counter's reason, as one whose plan goes another way does.
+      if (!this.routeKeeper?.nextStop(parcel) && parcel.destZone !== corridorDestZone && !input.offPlan) { rejected.push({ parcelId, reason: 'off_plan', planned: parcel.destZone }); continue; }
       const nature: CargoNature = parcel.natureCode ?? 'GEN';
       // S30 cargo compatibility (applies to ANY driver — it is parcel-vs-parcel, not vehicle-specific): this
       // parcel must be able to share the vehicle with everything already loaded. A strictly INCOMPATIBLE pair

@@ -32,7 +32,7 @@ import { paperDay, paperLapsesAt } from './papers';
 import { VEHICLE_CLASSES } from './fleet.config';
 import type { NoticeKey } from './notice-words/catalog';
 import { COLLECTED_AT_SHOP_REASON, THE_COURIER } from './notice-words/system-words';
-import { GeoPoint } from './pudo.types';
+import { GeoPoint, type Parcel } from './pudo.types';
 import { loadLink, runLink, type NotificationKind } from './notification.types';
 import type { SiteNameRefusedTold, SitePinAskedTold, SiteStopTold } from './site-stop';
 import { clockPlaceOf, type HubClockLostTold } from './hub-clock';
@@ -609,6 +609,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     );
     // 2026-11-15 — on the road to its shop: its receiver is told once (plan R1: the bell only at the moments that matter).
     this.events.subscribe<{ parcelId: string }>(GlosEvent.Pudo.ParcelHandedToBus, (e) => this.onParcelOnItsWay(e.payload.parcelId));
+    // 2026-12-13 — taken in at a shop: its sender told, the shop and the code, as a receipt of hand-in.
+    this.events.subscribe<{ parcelId: string; agentDid: string }>(GlosEvent.Pudo.ParcelAccepted, (e) => this.onTakenIn(e.payload.parcelId, e.payload.agentDid));
     // 2026-11-19 — a parcel abroad at customs: its receiver and its sender told what was decided and what they pay (step 3).
     this.events.subscribe<{ parcelId: string; step: 'released' | 'held' | 'paid' | 'lapsed' | 'someone_else' | 'given_up' }>(GlosEvent.Pudo.ParcelCustomsDecided, (e) => this.onCustomsDecided(e.payload.parcelId, e.payload.step));
     // 2026-11-15 — a load's delivery code made: its named receiver is given it, in the Send app or by email (plan R2).
@@ -643,7 +645,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     // road they are driving down now.
     this.events.subscribe<{ driverDid: string; location: GeoPoint }>(GlosEvent.Pudo.DriverMoved, (e) => this.onDriverMoved(e.payload));
     // Rule 3 (PUDO agent) — a bag went onto a bus bound for a PUDO; tell that shop its parcels are inbound.
-    this.events.subscribe<{ destinationNodeId?: string; parcels?: number; code?: string }>(GlosEvent.Pudo.BagLoaded, (e) =>
+    this.events.subscribe<{ destinationNodeId?: string; parcels?: number; code?: string; fromId?: string }>(GlosEvent.Pudo.BagLoaded, (e) =>
       this.onBagLoaded(e.payload),
     );
     // Rule 4 (PUDO agent, at GENESIS) — a parcel was minted + PAID; tell its DROP-OFF PUDO to expect it.
@@ -2731,11 +2733,40 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     }
   }
 
+  /**
+   * 2026-12-13 — TAKEN IN, TOLD TO ITS SENDER (reviewing the counter by common practice: a receipt of posting). A person who sent
+   * it with an account is told once which shop took it in and its tracking code: the notice, dated, is their proof of hand-in.
+   * In the bell, never a text. A store's order is the store's to know (its hook), not its buyer's.
+   */
+  private async onTakenIn(parcelId: string, agentDid: string): Promise<void> {
+    try {
+      const parcel = this.parcels.get(parcelId);
+      if (parcel.vendorId) return;
+      const sender = accountFor(this.parcels.senderOf(parcel), this.persons);
+      if (!sender) return;
+      const told = this.notifications.inboxFor(sender.personDid, 500).some((n) => n.kind === 'parcel_taken_in' && (n.data as { parcelId?: string } | undefined)?.parcelId === parcelId);
+      if (told) return;
+      const shop = this.shopName(agentDid);
+      if (!shop) return;
+      await this.notifications.notify(sender.personDid, {
+        kind: 'parcel_taken_in',
+        ...noticeOf(said('dispatch2.parcelTakenIn.title'), said('dispatch2.parcelTakenIn.body', { shop, code: parcel.trackingKey ?? parcelId })),
+        link: `/?parcel=${parcelId}`,
+        tag: `taken-in:${parcelId}`,
+        data: { parcelId },
+      });
+    } catch (err) {
+      this.logger.warn(`taken-in notify failed for ${parcelId}: ${(err as Error).message}`);
+    }
+  }
+
   private async onParcelOnItsWay(parcelId: string): Promise<void> {
     try {
       if (this.doors?.goesToADoor(parcelId)) return;
       const parcel = this.parcels.get(parcelId);
       if (parcel.status === 'Ready_For_Pickup' || parcel.status === 'Delivered') return;
+      // 2026-12-13 — its sender told too, once, that it left the shop it was handed in at (a store's order is the store's to know).
+      await this.tellSenderItLeft(parcel);
       const person = accountFor(this.parcels.receiverOf(parcel), this.persons);
       if (!person) return;
       const told = this.notifications.inboxFor(person.personDid, 500).some((n) => n.kind === 'parcel_on_way' && (n.data as { parcelId?: string } | undefined)?.parcelId === parcelId);
@@ -3576,6 +3607,22 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
   }
 
   /** Best-effort human label for a PUDO — its shop name, else undefined (caller falls back to the zone). */
+  /** 2026-12-13 — a shop's bag on a driver's vehicle: the shop told, once a bag, with how many went. */
+  private async tellShopBagLeft(payload: { parcels?: number; code?: string; fromId?: string }): Promise<void> {
+    try {
+      if (!payload.fromId || !payload.code || !this.shop(payload.fromId)) return;
+      await this.notifications.notify(payload.fromId, {
+        kind: 'bag_left',
+        ...noticeOf(said('dispatch2.bagLeft.title', { code: payload.code }), said('dispatch2.bagLeft.body', { n: payload.parcels ?? 0 })),
+        link: '/',
+        tag: `bag-left:${payload.code}`,
+        data: { code: payload.code },
+      });
+    } catch (err) {
+      this.logger.warn(`bag-left notify failed: ${(err as Error).message}`);
+    }
+  }
+
   private shopName(agentDid?: string): string | undefined {
     return this.shop(agentDid)?.shopName;
   }
@@ -3920,7 +3967,28 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
    * AGENT (the final pickup point), tell the shop its parcels are inbound. A bag bound for an MDP hub is
    * a re-sort leg, not "your parcels are coming", so agents.get throws for a non-agent node and we skip.
    */
-  private async onBagLoaded(payload: { destinationNodeId?: string; parcels?: number; code?: string }): Promise<void> {
+  /** 2026-12-13 — the sender of a parcel that just left its first place, told once: the shop it left, else that it is on its way. */
+  private async tellSenderItLeft(parcel: Parcel): Promise<void> {
+    if (parcel.vendorId) return;
+    const sender = accountFor(this.parcels.senderOf(parcel), this.persons);
+    const receiver = accountFor(this.parcels.receiverOf(parcel), this.persons);
+    if (!sender || sender.personDid === receiver?.personDid) return;
+    const told = this.notifications.inboxFor(sender.personDid, 500).some((n) => n.kind === 'parcel_on_way' && (n.data as { parcelId?: string } | undefined)?.parcelId === parcel.parcelId);
+    if (told) return;
+    const from = this.shopName(parcel.originAgentDid);
+    const where = this.shopName(parcel.destAgentDid) ?? parcel.destZone ?? said('dispatch2.yourPickupPoint');
+    await this.notifications.notify(sender.personDid, {
+      kind: 'parcel_on_way',
+      ...noticeOf(from ? said('dispatch2.parcelLeft.title', { shop: from }) : said('dispatch2.parcelOnWay.title'), said('dispatch2.parcelOnWay.body', { where })),
+      link: `/?parcel=${parcel.parcelId}`,
+      tag: `left:${parcel.parcelId}`,
+      data: { parcelId: parcel.parcelId },
+    });
+  }
+
+  private async onBagLoaded(payload: { destinationNodeId?: string; parcels?: number; code?: string; fromId?: string }): Promise<void> {
+    // 2026-12-13 — the shop it left told, for its own record of what went (a bag loaded at a hub tells no shop).
+    await this.tellShopBagLeft(payload);
     try {
       const dest = payload.destinationNodeId;
       if (!dest) return;

@@ -85,6 +85,15 @@ describe('a person’s parcel withdrawn at a hub, over the wire', () => {
     for (let i = 0; i < 2; i++) await app.get(EventBus).publish(GlosEvent.Pudo.ParcelHandedToBus, { parcelId: id }, { source: 'test' });
     await new Promise((r) => setTimeout(r, 50));
     expect((await inbox(receiver)).filter((n) => n.kind === 'parcel_on_way')).toHaveLength(1);
+    // 2026-12-13 — its sender told when the shop took it in (the shop and its code: a receipt of hand-in), and once that it
+    // left that shop; the receiver is told neither of the hand-in.
+    const senderBell = await inbox(sender);
+    const takenIn = senderBell.filter((n) => n.kind === 'parcel_taken_in');
+    expect(takenIn).toHaveLength(1);
+    expect(takenIn[0].body).toContain(shop.name);
+    expect(takenIn[0].body).toContain(app.get(ParcelService).get(id).trackingKey!);
+    expect(senderBell.filter((n) => n.kind === 'parcel_on_way').map((n) => n.title)).toEqual([expect.stringContaining(shop.name)]);
+    expect((await inbox(receiver)).some((n) => n.kind === 'parcel_taken_in')).toBe(false);
     // At the hub now (the road there is any parcel's).
     Object.assign(app.get(ParcelService).get(id), { status: 'At_MDP', atMdpId: hub.mdpId });
 

@@ -2714,6 +2714,21 @@ describe('PUDO Light', () => {
       return agents.get(counter.did);
     };
 
+    it('2026-12-13 — a parcel with no plan goes onto a bus to another area only with the counter’s reason, as one whose plan goes another way', () => {
+      const { shop, take, rider } = world('NP');
+      take('NP-A');
+      // None could be planned when it was taken in: its area is all that says where it goes.
+      delete parcels.get('NP-A').plan;
+      parcels.get('NP-A').destZone = 'NP Elsewhere';
+      const d = rider();
+      const h = parcels.handover({ agentDid: shop.did, driverBadgeId: d.badgeId!, parcelIds: ['NP-A'] });
+      expect(h.rejected).toEqual([{ parcelId: 'NP-A', reason: 'off_plan', planned: 'NP Elsewhere' }]);
+      expect(parcels.get('NP-A').status).toBe('At_PUDO');
+      // Said why: it goes.
+      const sent = parcels.handover({ agentDid: shop.did, driverBadgeId: d.badgeId!, parcelIds: ['NP-A'], offPlan: { reason: 'no_transport' } });
+      expect(sent.handed).toEqual(['NP-A']);
+    });
+
     it('2026-12-13 — a parcel in a bag at the shop leaves in its bag, never loose: the hand-over leaves it in its bag, said why', () => {
       const { S, shop, take, rider } = world('IB');
       take('IB-A');

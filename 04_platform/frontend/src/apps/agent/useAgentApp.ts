@@ -387,7 +387,7 @@ export interface AgentState {
    * The bus at the counter: the driver's pass, then the bus's list from the server, and the parcels scanned onto it
    * (`selected`, in the order they were scanned). `missed` is the server's answer when some on the list were not.
    */
-  handover: { badge: string; selected: string[]; missed: string[]; list: BusList | null; listState: 'idle' | 'loading' | 'ready'; scan: string; lastScanned: string | null; offPlan: Array<{ parcelId: string; planned: string }> };
+  handover: { badge: string; selected: string[]; missed: string[]; list: BusList | null; listState: 'idle' | 'loading' | 'ready'; scan: string; lastScanned: string | null; offPlan: Array<{ parcelId: string; planned: string }>; left: Array<{ parcelId: string; reason: string }> };
   release: { stickerId: string; parcel: ParcelView | null; otp: string; stars: number; photoRef: string };
   collect: { code: string; found: CollectView | null; disputing: boolean; reason: string; photoRef: string; handPhotoRef: string; nameChecked: boolean };
   /** `putAway`: a bag was just received, and these are the slots its parcels go in — shown until the shop says they are in. */
@@ -402,7 +402,7 @@ export interface AgentState {
   driverRating: { driverDid: string; profile: ReputationProfileView | null } | null;
 }
 
-const EMPTY_HANDOVER = { badge: '', selected: [] as string[], missed: [] as string[], list: null as BusList | null, listState: 'idle' as 'idle' | 'loading' | 'ready', scan: '', lastScanned: null as string | null, offPlan: [] as Array<{ parcelId: string; planned: string }> };
+const EMPTY_HANDOVER = { badge: '', selected: [] as string[], missed: [] as string[], list: null as BusList | null, listState: 'idle' as 'idle' | 'loading' | 'ready', scan: '', lastScanned: null as string | null, offPlan: [] as Array<{ parcelId: string; planned: string }>, left: [] as Array<{ parcelId: string; reason: string }> };
 const EMPTY_RELEASE = { stickerId: '', parcel: null, otp: '', stars: 0, photoRef: '' };
 const EMPTY_COLLECT = { code: '', found: null, disputing: false, reason: '', photoRef: '', handPhotoRef: '', nameChecked: false };
 
@@ -2806,7 +2806,9 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       const capped = v?.rejected?.filter((x) => x.reason === 'custody_cap').length ?? 0;
       // 2026-11-06 — left at the counter because their plan goes another way: the shop is asked, the driver still here.
       const offPlan = (v?.rejected ?? []).filter((x) => x.reason === 'off_plan').map((x) => ({ parcelId: x.parcelId, planned: x.planned ?? '' }));
-      setState((s) => (offPlan.length ? { ...s, handover: { ...EMPTY_HANDOVER, badge: f.badge, list: s.handover.list, offPlan } } : { ...s, handover: { ...EMPTY_HANDOVER }, screen: 'home' }));
+      // 2026-12-13 — and each one the vehicle could not take, named with why: said on the screen, not only counted.
+      const stayed = (v?.rejected ?? []).filter((x) => x.reason !== 'off_plan').map((x) => ({ parcelId: x.parcelId, reason: x.reason }));
+      setState((s) => (offPlan.length || stayed.length ? { ...s, handover: { ...EMPTY_HANDOVER, badge: f.badge, list: s.handover.list, offPlan, left: stayed } } : { ...s, handover: { ...EMPTY_HANDOVER }, screen: 'home' }));
       pushToast({
         tone: left ? 'warn' : 'ok',
         icon: 'truck',
@@ -2839,7 +2841,9 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
         }
         buzz();
         const v = narrow<HandoverView>(r.data);
-        setState((s) => ({ ...s, handover: { ...EMPTY_HANDOVER }, screen: 'home' }));
+        // 2026-12-13 — what the vehicle could not take of these joins what stayed before: said, then home.
+        const left = [...f.left, ...(v?.rejected ?? []).map((x) => ({ parcelId: x.parcelId, reason: x.reason }))];
+        setState((s) => (left.length ? { ...s, handover: { ...EMPTY_HANDOVER, left } } : { ...s, handover: { ...EMPTY_HANDOVER }, screen: 'home' }));
         pushToast({ tone: 'ok', icon: 'truck', title: t('agent.toast.onBusTitle', { count: v?.handed?.length ?? f.offPlan.length }), detail: t('agent.offPlan.sentDetail') });
         await refresh();
       });
@@ -2849,6 +2853,11 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
 
   /** …or kept at the counter for their own way. */
   const keepOffPlanHandover = useCallback(() => {
+    setState((s) => (s.handover.left.length ? { ...s, handover: { ...EMPTY_HANDOVER, left: s.handover.left } } : { ...s, handover: { ...EMPTY_HANDOVER }, screen: 'home' }));
+  }, []);
+
+  /** 2026-12-13 — what stayed at the counter, read: home. */
+  const closeLeftHandover = useCallback(() => {
     setState((s) => ({ ...s, handover: { ...EMPTY_HANDOVER }, screen: 'home' }));
   }, []);
 
@@ -3311,6 +3320,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       submitHandover,
       submitOffPlanHandover,
       keepOffPlanHandover,
+      closeLeftHandover,
       loadBagPlan,
       openBag,
       addToBag,

@@ -2596,7 +2596,7 @@ export class MdpService {
       // server so a phone that reloads finds it (a part 5 follow-up). A driver loading it themselves is not the hub's list.
       if (offHubFloor && !take && fleet) this.hubLoaded?.(leftHub, loaded, Date.now());
       afterKept(() => {
-        void this.events.publish(GlosEvent.Pudo.BagLoaded, { toteId: loaded.toteId, code: loaded.code, driverBadgeId, destinationNodeId: loaded.destinationNodeId, parcels: loaded.parcels.length }, { source: 'pudo' }).catch(() => undefined);
+        void this.events.publish(GlosEvent.Pudo.BagLoaded, { toteId: loaded.toteId, code: loaded.code, driverBadgeId, destinationNodeId: loaded.destinationNodeId, parcels: loaded.parcels.length, fromId: leftHub }, { source: 'pudo' }).catch(() => undefined);
         // 2026-11-02 — a bag collected off a hub's floor frees its place: bags held for room there go on (their own acts).
         if (offHubFloor) this.letWaitingGo(Date.now(), leftHub);
       });

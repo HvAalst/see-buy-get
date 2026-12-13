@@ -1138,3 +1138,27 @@ export function weighedFor(pm: { kind: string; weighs?: boolean; weighedKg?: num
 export function claimSentWords(claim: { decision?: string } | undefined): 'agent.freight.claimToastReport' | 'agent.freight.claimToastDetail' {
   return claim?.decision === 'report_only' ? 'agent.freight.claimToastReport' : 'agent.freight.claimToastDetail';
 }
+
+/**
+ * 2026-12-13 — BOOKED TO BE HANDED IN HERE, AND NO SIGNAL TO READ THE BOOKING (the counter reviewed by common practice: a parcel
+ * that cannot be checked is set aside until it can). The booking could not be read for want of signal, and the code is one of
+ * those booked to be handed in at this shop (its list, kept on the phone): it is never taken in as a walk-up — that take-in would
+ * be refused once the signal is back, as a parcel that exists already, and a booking's cash due is not known without its booking.
+ */
+export function bookedWithNoSignal(
+  preview: { state: 'idle' | 'loading' | 'ready' | 'error'; error: { status: number } | null },
+  expected: ReadonlyArray<{ parcelId: string }> | undefined,
+  parcelId: string,
+): boolean {
+  if (preview.state !== 'error' || preview.error?.status !== 0) return false;
+  const id = parcelId.trim().toUpperCase();
+  return Boolean(id) && Boolean(expected?.some((e) => e.parcelId.trim().toUpperCase() === id));
+}
+
+/**
+ * 2026-12-13 — the walk-up form shows for a fresh sticker (idle) or when the look-up blipped (error), so a plain walk-up is never
+ * blocked by a network hiccup; but never for a parcel set aside as booked with no signal (bookedWithNoSignal), which waits for it.
+ */
+export function walkUpOffered(preMintState: 'idle' | 'loading' | 'ready' | 'error', setAside: boolean): boolean {
+  return (preMintState === 'idle' || preMintState === 'error') && !setAside;
+}
