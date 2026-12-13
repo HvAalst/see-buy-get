@@ -1,0 +1,152 @@
+// Builds go-live.html (repo root): the checklist before the first real people. Lawyer questions from legal.html, the
+// walk-through steps from progress.html, the rest written here. Item ids are stable: the page keeps ticks by id, so
+// never rename one. Run from anywhere: node 05_engineering/go-live/build.cjs
+const fs = require('fs');
+const path = require('path');
+const G = path.join(__dirname, '..', '..') + path.sep;
+const legal = fs.readFileSync(G + 'legal.html', 'utf8');
+const legalData = JSON.parse(legal.match(/<script[^>]*id="data"[^>]*>([\s\S]*?)<\/script>/)[1]);
+/** The lawyer's questions marked “before the first test” and still open. */
+const law = (Array.isArray(legalData) ? legalData : legalData.questions).filter((q) => q.when === 'before-test' && q.status === 'open');
+const progress = fs.readFileSync(G + 'progress.html', 'utf8');
+
+/** The numbered steps of a progress.html entry, between “Your steps” and “Checked”. */
+function stepsOf(title) {
+  const at = progress.indexOf("t: '" + title);
+  if (at < 0) throw new Error('no entry: ' + title);
+  const dAt = progress.indexOf(', d: ', at);
+  const refAt = progress.indexOf(', ref: ', dAt);
+  const d = [...progress.slice(dAt, refAt).matchAll(/'((?:[^'\\]|\\.)*)'/g)].map((m) => m[1]).join('').replace(/\\'/g, "'");
+  const from = d.indexOf('Your steps');
+  const to = d.indexOf('Checked', from);
+  if (from < 0 || to < 0) throw new Error('no steps in: ' + title);
+  return d.slice(d.indexOf(':', from) + 1, to).split(/\(\d+\)\s/).map((s) => s.trim()).filter(Boolean);
+}
+
+const SHORT = {
+  L01: 'Are we a party to the contract of carriage when we bill the shipper?',
+  L02: 'How far a seller of carriage answers for loss by law, above all to a consumer',
+  L08: 'What we say about other people’s papers: could somebody rely on it against us?',
+  L09: 'Keeping and showing copies of FIATA forms and of other parties’ documents',
+  L16: 'Kenyan personal data kept in Frankfurt; registering with Kenya’s Data Commissioner',
+  L18: 'How long to keep the log of who looked at whose identity',
+  L19: 'The terms of use, the privacy notice and the cookies notice, general and per country',
+  L21: 'Tax on our fees: what each company must charge and show, and from when',
+  L34: 'A truck sent before the release: who pays the waiting; a countdown we show that is wrong',
+  L50: 'A price resting on a counter scale stamped by the county inspector; a stamp run out',
+  L53: 'Which providers of sign-in codes the data notice must name, and in what role',
+  L81: 'A hub’s owner seeing each of their people’s daily counts',
+  L82: 'A sort centre recording the parcels not found in a bag',
+  L83: 'Forgetting a closed fleet’s payout details while it is still owed money',
+  L84: 'An importer’s written authorisation of its clearing agent',
+  L85: 'Clearing agents’ licence numbers, recorded and checked',
+  L86: 'The clearing agents’ code of conduct',
+  L88: 'A clearing agent on each side of a border for a road load',
+  L89: 'A clearing agent’s public record of its work',
+  L90: 'The list of goods we never carry, and the sender’s tick',
+  L91: 'A bus driver on a printed card, with no photo or ID number checked',
+  L92: 'The driver’s tap on a hand-over list as a receipt; keeping it 30 days',
+};
+const FIRST = new Set(['L01', 'L02', 'L16', 'L19', 'L21']);
+// A question newly marked “before the first test” needs its short title here first.
+for (const q of law) if (!SHORT[q.id]) throw new Error('no short title for ' + q.id + ': add it to SHORT');
+
+const groups = [
+  {
+    id: 'done', kind: 'done', short: 'Done', title: 'Already done',
+    lede: 'Checked on 13 December 2026, each with how I know. GO-LIVE.md still shows its boxes unticked, but the site answering and releasing proves its steps 1 to 8 and the release in step 9.',
+    items: [
+      { id: 'd-live', title: 'The server runs as live at seebuyget.com', evidence: '`https://seebuyget.com/v1/health` answered “ok” on 13 December 2026, after the Deploy run of c1a771a1 succeeded.' },
+      { id: 'd-deploy', title: 'Every push is tested, then released, one release at a time', evidence: 'Today’s three releases (6e83e34d, c1a771a1, d39a0630): each Deploy run succeeded, and the health check answered after each.' },
+      { id: 'd-firstday', title: 'The first day, from an empty server, is rehearsed before every release', evidence: 'The test `first-day-from-zero` starts the app empty, as production, and walks it from the first staff account to a parcel collected and the books balanced; it passed today (13 steps).' },
+      { id: 'd-choices', title: 'Your choices for the first test are built', why: 'Returns are not in the first test (you, 12 October 2026); disputes and the chaos shelf are; damage is reported, not judged.', evidence: 'progress.html, the rows of 12 October 2026, shipped.' },
+      { id: 'd-counter', title: 'The counter, rounds A to C: all twelve recommendations, live', evidence: 'e1d8ecbf and 4a9c99d1 (round A), 2667aceb (round B), 6e83e34d and c1a771a1 (round C), each released and answering.' },
+      { id: 'd-testmode', title: 'A country can be opened to listed testers only', why: 'Built: Presence › the country › Test list, and “Testers only”. This is what makes a closed pilot possible (the steps are under “Kenya and the pilot”).', evidence: 'progress.html, the test mode rows (T1 to T6).' },
+      { id: 'd-roads', title: 'The weekly road map no longer fails on one dropped connection', evidence: 'd39a0630: each country’s download is tried again, up to five times, a minute apart.' },
+    ],
+  },
+  {
+    id: 'server', kind: 'tick', short: 'Server, texts, email', title: 'Yours: the server, texts and email',
+    lede: 'Only you can do these: they need the server, your accounts with providers, or your password manager. I cannot see from here whether they are done (I never read the server’s settings file), so tick each as you go.',
+    items: [
+      { id: 'y-env', need: 'needed', where: 'GO-LIVE.md, step 9', title: 'Keep the server’s settings in your password manager',
+        why: 'The file holds the keys that unlock the stored data; they can never be made again.',
+        steps: ['Copy it to your computer: `scp root@138.68.77.250:/opt/seebuyget/.env seebuyget.env`', 'Put it in your password manager.', 'Delete the copy on your computer.'] },
+      { id: 'y-staff1', need: 'needed', where: 'ops.seebuyget.com', title: 'The first staff account, with two-step sign-in',
+        steps: ['Open ops.seebuyget.com → “Who is signing in”: Setup key → enter `GLOS_CLIENT_SECRET` from the settings file.', 'Give your name and email. The account is made with every role; its first password is shown once: into the password manager.', 'Sign out, choose Network staff, sign in with it. The first time, scan the QR code with an authenticator app and enter its six-digit code.', 'Change the password in Settings.'] },
+      { id: 'y-mail', need: 'needed', where: 'ZeptoMail · the domain · the server', title: 'Email through ZeptoMail',
+        why: 'Signing up with a PIN confirms a recovery email by a mailed code, and a second member of staff joins by an emailed link.',
+        steps: ['Set up ZeptoMail for seebuyget.com.', 'On the domain: add ZeptoMail to the SPF record (today it lists only MijnDomein’s servers) and add its DKIM key. Without them, DMARC holds the mail back.', 'Put the ZeptoMail key in `/opt/seebuyget/.env`, then on the server: `cd /opt/seebuyget && docker compose up -d`.', 'Console › Connections says whether mail leaves.'] },
+      { id: 'y-texts', need: 'needed', where: 'Twilio · the console · the server', title: 'Texts through Twilio, for Kenya',
+        why: 'Until texts go out, nobody can sign up (unless the review code is on). Kenya’s sender name takes about four weeks to register, so start that first.',
+        steps: ['The Twilio account, registered from the Netherlands (Twilio’s route for Kenya).', 'Kenya’s sender name first: Twilio Console › Messaging › sender ID registration › Kenya. Name SeeBuyGet; use: one-time sign-in codes only; website seebuyget.com; the company’s certificate of incorporation. Safaricom delivers nothing until it is done.', 'A messaging service with SeeBuyGet as its sender, SMS Pumping Protection on, and a usage alert on the account.', 'Geo permissions in Twilio: Kenya and the Netherlands, nothing else.', 'In `/opt/seebuyget/.env`: `TWILIO_ACCOUNT_SID`, `TWILIO_API_KEY_SID` and `TWILIO_API_KEY_SECRET` (or `TWILIO_AUTH_TOKEN`), `TWILIO_MESSAGING_SERVICE_SID`; then `docker compose up -d`.', 'Console › Connections says texts leave; ask a code for your own number.', 'While Kenya’s name is registered, Dutch numbers already work: test real texts there.'] },
+      { id: 'y-staff2', need: 'needed', where: 'the console', title: 'A second member of staff',
+        why: 'Switching a country on, publishing a notice and approving staff take two different people. Needs email first.',
+        steps: ['In the console, ask for your colleague; the setup key approves it.', 'They choose a password from the emailed link and set up their authenticator app at the first sign-in.'] },
+      { id: 'y-privacy', need: 'needed', where: 'the console · Terms and notices', title: 'The privacy page’s facts, and its new sentences published',
+        why: 'Real people’s data comes in with the first sign-up (GDPR, and Kenya’s Data Protection Act). Goes with the lawyer’s L16, L19 and L53.',
+        steps: ['Send me the legal company responsible for the data: its name, address, and a contact for data questions. With those I write the rest.', 'Console › Terms and notices: each document that says “Differs from the system’s text” → “Start a new version from it”.', 'A different member of staff publishes it.'] },
+      { id: 'y-lock', need: 'recommended', where: 'GO-LIVE.md, step 10 · about ten minutes', title: 'Lock the server down',
+        steps: ['DigitalOcean › Networking › Firewalls, on the Droplet: port 22 from everywhere; ports 80 and 443 only from Cloudflare’s ranges (cloudflare.com/ips); everything outbound.', 'Cloudflare Zero Trust › Access › Applications: a self-hosted application for ops.seebuyget.com, with a policy listing the staff’s email addresses (free up to 50 people).', 'An uptime check on `https://seebuyget.com/v1/health` (DigitalOcean Monitoring or Cloudflare).'] },
+      { id: 'y-dns', need: 'recommended', where: 'Cloudflare · MijnDomein', title: 'DNSSEC, CAA records and a security contact',
+        steps: ['Switch DNSSEC on in Cloudflare and add its DS record at MijnDomein.', 'Add CAA records.', 'Choose an address for security.txt, where researchers report a flaw (nothing at seebuyget.com receives mail yet).'] },
+    ],
+  },
+  {
+    id: 'country', kind: 'tick', short: 'Kenya and the pilot', title: 'Yours: Kenya and the pilot',
+    lede: 'The pilot I recommend: Kenya, a handful of shops, one hub and a few drivers you know, with Kenya open to listed testers only. Everything else can go on while it runs.',
+    items: [
+      { id: 'k-company', need: 'needed', where: 'the console', title: 'Kenya’s company: its details, bank account, papers and administrator',
+        why: 'Senders, shops and drivers in Kenya contract with it, and its money is what parcels are priced in. Only its own administrator sets where and when it receives visitors.',
+        steps: ['The company’s details and its papers.', 'A bank account in Kenyan shillings.', 'Its own administrator, who sets the office’s address and hours.'] },
+      { id: 'k-figures', need: 'needed', where: 'Console › Setup › Rates & tax', title: 'Your real figures for Kenya',
+        why: 'Until a figure is typed, each step pays the figure the system started from, at the scale of a dollar.',
+        steps: ['Console › Setup › Rates & tax → choose Kenya’s company.', 'Under “What a parcel costs and what each step pays”, fill the eight boxes (type 0 for a step it pays nothing for).', 'Before Save, the panel says what one counter parcel brings in and what its steps pay out, and warns when they pay out more.'] },
+      { id: 'k-open', need: 'needed', where: 'Console › Where we operate · Presence', title: 'Kenya open to sign-ups, with testers only',
+        steps: ['Where we operate: check that Kenya takes sign-ups (a change there is approved by a second member of staff).', 'Presence › Kenya › Change › Test list: add each tester’s number with +254, their name and what they test → Add to the test list.', 'Add everybody BEFORE the next step: anybody signed up there who is not on the list stops working there until it opens.', 'Tick “Testers only” → Save. The row then says “Testers only · N testers”.'] },
+      { id: 'k-people', need: 'needed', where: 'the apps · Console › Joining the network', title: 'The pilot’s people: a handful of shops, one hub, a few drivers',
+        why: 'People you know, who will tell you what goes wrong.',
+        steps: ['Each signs up in their own app with the number on the test list.', 'Staff approve their papers under “Joining the network” (a fleet takes two members of staff).', 'Agree a day, and a way for them to reach you.'] },
+      { id: 'k-swahili', need: 'recommended', where: 'progress.html', title: 'Swahili read by a speaker',
+        why: 'The Swahili words were written by Claude and not yet read by a speaker; a Kenyan pilot reads them. The list is on progress.html (“The shelf’s colour words…”), and each release has a “Words to check” page.' },
+    ],
+  },
+  {
+    id: 'law', kind: 'law', short: 'The lawyer', title: 'The lawyer: before the first test',
+    lede: 'The 22 questions legal.html marks “before the first test” and still open. Tap the box to move each one from Not sent, to Sent, to Answered; once answered, mark it in legal.html too. Each says what the product does meanwhile. Send these five first, because every sign-up touches them: L01, L02, L16, L19 and L21.',
+    items: law.map((q) => ({ id: q.id, need: 'needed', title: SHORT[q.id], area: q.area, nations: q.nations, q: q.q, moment: q.moment, case: q.case, meanwhile: q.meanwhile, first: FIRST.has(q.id) }))
+      .sort((a, b) => Number(b.first) - Number(a.first) || a.id.localeCompare(b.id)),
+  },
+  {
+    id: 'walk', kind: 'tick', short: 'Walk-through', title: 'Walk through it once, on the live server',
+    lede: 'The tests prove the server can do the day; walking it proves a person can. Do each round once on your phone before the testers come. The steps are the ones on progress.html.',
+    items: [
+      ['w-a', 'The counter, round A: proof of hand-in, what stayed and why, a booked parcel with no signal'],
+      ['w-b', 'The counter, round B: the sender’s receipt, a booked parcel refused with why, store orders photographed and weighed, scanned or typed'],
+      ['w-c1', 'The counter, round C part 1: goods we never carry, said before booking and at the counter; bus drivers on a printed card'],
+      ['w-c2', 'The counter, round C part 2: the driver confirms the loose parcels a shop handed them; the shop answers a short list'],
+    ].map(([id, t]) => ({ id, who: 'walk', need: 'needed', title: t.replace(/^The counter, /, 'The counter, ').replace(/: .*/, ''), why: t.replace(/^[^:]*: /, '').replace(/^./, (c) => c.toUpperCase()), steps: stepsOf(t) })),
+  },
+  {
+    id: 'later', kind: 'tick', short: 'Can wait', title: 'Not needed for the first test',
+    lede: 'Yours, but none of these stands in the pilot’s way.',
+    items: [
+      { id: 'l-weight', need: 'later', title: 'Decide: is a store billed when its order weighs more than booked?', why: 'Today the difference is kept and the store told, never re-priced (your rule of 13 November 2026).' },
+      { id: 'l-roads', need: 'later', where: 'progress.html, “The road engine on a server of its own”', title: 'Road distances: the road engine on its own Droplet', why: 'Until then, distances are estimated, as now. The 13 steps are on progress.html.' },
+      { id: 'l-gs1', need: 'later', where: 'GS1', title: 'SeeBuyGet’s own GS1 company prefix', why: 'Location numbers for hubs and collection points; the steps are on progress.html.' },
+      { id: 'l-nl', need: 'later', where: 'Console › Presence', title: 'The Netherlands into test mode, and the Netherlands–Bulgaria route', why: 'Both on progress.html, for after the Kenyan pilot.' },
+      { id: 'l-car', need: 'later', where: 'Google Play · Firebase', title: 'Messages in the car: a Play developer account and a Firebase project' },
+      { id: 'l-review', need: 'later', where: 'GO-LIVE.md, step 9', title: 'The review code, only if you want testers in before Kenya’s sender name is registered', why: 'New accounts sign up with 000000, shown on the screen, until the day you give. Anyone can then sign up with any number, so only together with “Testers only”.' },
+      { id: 'l-speed', need: 'later', title: 'The front page’s speed: fewer fonts?', why: '3.7 seconds to its main content on a slow phone, against 2.5; most of the weight is six font files. Fewer fonts changes how the headings look: your call.' },
+      { id: 'l-search', need: 'later', where: 'Bing · Search Console · Cloudflare', title: 'The site registered with the search engines' },
+    ],
+  },
+];
+
+const tpl = fs.readFileSync(__dirname + '/go-live.template.html', 'utf8');
+const json = JSON.stringify({ groups }).replace(/</g, '\\u003c');
+if (!tpl.includes('/*DATA*/')) throw new Error('no placeholder');
+fs.writeFileSync(G + 'go-live.html', tpl.replace('/*DATA*/', () => json).replace(/\n/g, '\r\n'));
+const n = groups.reduce((a, g) => a + g.items.length, 0);
+console.log('ok', n, 'items;', groups.map((g) => g.id + ' ' + g.items.length).join(', '));
+console.log('walk steps:', groups.find((g) => g.id === 'walk').items.map((i) => i.steps.length).join(' '));

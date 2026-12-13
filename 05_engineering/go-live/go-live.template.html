@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SBG · Before the first real people</title>
+<meta name="claude:search" content="A checklist of what stands between SeeBuyGet and its first test with real people: what is already done, the arrangements only the owner can make, the questions for the lawyer, and the walk-through on the live server. Each item can be ticked, given a note, and filtered; the lawyer's questions can be copied as text. It looks like a project tracker or a launch checklist." />
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f7f7f5; --panel: #ffffff; --ink: #17181c; --muted: #6b6f76; --line: #e3e3df;
+    --accent: #4c46e0; --need: #a33a3a; --rec: #b4690e; --later: #3f6ea8; --done: #1c7c54; --sent: #7a4fa3;
+    --shadow: 0 1px 2px rgba(20,20,25,.06), 0 8px 24px rgba(20,20,25,.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121317; --panel: #1a1c21; --ink: #eceef2; --muted: #9aa0aa; --line: #2a2d34;
+      --accent: #8f8bff; --need: #e07a7a; --rec: #e0a44a; --later: #7fb0e8; --done: #5cc08c; --sent: #b98fdc;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #121317; --panel: #1a1c21; --ink: #eceef2; --muted: #9aa0aa; --line: #2a2d34;
+    --accent: #8f8bff; --need: #e07a7a; --rec: #e0a44a; --later: #7fb0e8; --done: #5cc08c; --sent: #b98fdc;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  [hidden] { display: none !important; }
+  html { scroll-padding-top: 72px; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 40px 16px 96px; }
+  h1 { font-size: 30px; line-height: 1.1; letter-spacing: -.01em; margin: 0; text-wrap: balance; }
+  .sub { color: var(--muted); font-size: 15px; max-width: 72ch; margin: 10px 0 0; }
+  .stamp { color: var(--muted); font-size: 13px; margin-top: 6px; }
+
+  .verdict { margin: 24px 0 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 20px; display: grid; gap: 16px; }
+  .verdict .say { font-size: 20px; font-weight: 650; margin: 0; text-wrap: balance; }
+  .verdict .say .mark { font-weight: 700; }
+  .meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px 20px; }
+  .meter .lab { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+  .meter .lab b { font-variant-numeric: tabular-nums; }
+  .track { height: 10px; border-radius: 99px; background: var(--line); margin-top: 6px; overflow: hidden; }
+  .fill { height: 100%; background: var(--done); border-radius: 99px; transition: width .25s; }
+  .meter.main .track { height: 14px; }
+  @media (prefers-reduced-motion: reduce) { .fill { transition: none; } }
+
+  .nav { display: flex; gap: 6px; overflow-x: auto; margin: 18px 0 0; padding-bottom: 4px; }
+  .nav a { flex: none; font-size: 14px; color: var(--accent); text-decoration: none; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0 4px; align-items: center; }
+  .bar .lab { color: var(--muted); font-size: 13px; margin-right: 4px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+  .chip[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 650; box-shadow: inset 0 0 0 1px var(--accent); }
+  .chip .n { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .search { min-height: 40px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 16px; flex: 1 1 200px; max-width: 320px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  h2 { font-size: 21px; margin: 44px 0 4px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  h2 .count { font-size: 14px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .lede { color: var(--muted); font-size: 14.5px; margin: 0 0 12px; max-width: 72ch; }
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
+  .btn { min-height: 40px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+  .btn.primary { border-color: var(--accent); color: var(--accent); font-weight: 650; }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 14px 16px; margin: 10px 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; align-items: start; }
+  .card.is-done { opacity: .72; }
+  .card.is-done .title { text-decoration: line-through; text-decoration-thickness: 1px; }
+  .tick { width: 44px; height: 44px; border-radius: 10px; border: 2px solid var(--muted); background: transparent; color: var(--done); font-size: 22px; font-weight: 700; cursor: pointer; display: grid; place-items: center; }
+  .tick[aria-checked="true"] { border-color: var(--done); background: color-mix(in srgb, var(--done) 14%, transparent); }
+  .tick.fixed { cursor: default; border-style: dashed; border-color: var(--done); }
+  .law { min-height: 44px; min-width: 44px; padding: 4px 10px; border-radius: 10px; border: 2px solid var(--muted); background: transparent; color: var(--ink); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; line-height: 1.15; text-align: center; }
+  .law[data-s="sent"] { border-color: var(--sent); color: var(--sent); border-style: dashed; }
+  .law[data-s="answered"] { border-color: var(--done); color: var(--done); }
+  .head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .title { font-weight: 650; font-size: 16.5px; margin: 0; text-wrap: pretty; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 0; }
+  .tag { font-size: 12.5px; padding: 2px 9px; border-radius: 999px; border: 1px solid currentColor; }
+  .tag.needed { color: var(--need); } .tag.recommended { color: var(--rec); } .tag.later { color: var(--later); }
+  .tag.state-done { color: var(--done); } .tag.state-sent { color: var(--sent); } .tag.muted { color: var(--muted); }
+  .why { color: var(--muted); font-size: 14.5px; margin: 6px 0 0; max-width: 78ch; }
+  details { margin-top: 6px; font-size: 14.5px; }
+  summary { cursor: pointer; color: var(--accent); min-height: 32px; display: flex; align-items: center; }
+  ol.steps { margin: 6px 0 0; padding-inline-start: 1.4em; display: grid; gap: 6px; }
+  dl { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 6px 16px; margin: 8px 0 0; }
+  dt { color: var(--muted); } dd { margin: 0; }
+  @media (max-width: 640px) { dl { grid-template-columns: 1fr; } dt { margin-top: 6px; } }
+  .note { margin-top: 10px; display: grid; gap: 4px; }
+  .note label { font-size: 13px; color: var(--muted); }
+  .note textarea { font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); min-height: 44px; resize: vertical; }
+  code { font-size: 13.5px; overflow-wrap: anywhere; background: color-mix(in srgb, var(--line) 60%, transparent); padding: 1px 5px; border-radius: 5px; }
+  .empty { color: var(--muted); font-size: 14.5px; padding: 8px 2px; }
+  .copybox { width: 100%; min-height: 160px; font: 13px/1.45 ui-monospace, Consolas, monospace; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .msg { font-size: 14px; color: var(--done); min-height: 1.4em; }
+  .foot { color: var(--muted); font-size: 14px; margin-top: 48px; max-width: 72ch; }
+  dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--ink); padding: 20px; max-width: min(92vw, 460px); }
+  dialog::backdrop { background: rgba(0,0,0,.35); }
+  dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Before the first real people</h1>
+  <p class="sub">What stands between SeeBuyGet and its first test with real people: what is already done, what only you can arrange, the questions for the lawyer, and one walk through the live server. Tick each item as it is done; your ticks and notes stay in this browser.</p>
+  <p class="stamp">Kept with the code (go-live.html), brought together 13 December 2026 from progress.html, legal.html and GO-LIVE.md. The recommendation: a closed pilot in Kenya, with a handful of shops, one hub and a few drivers you know, behind “Testers only”.</p>
+
+  <section class="verdict" aria-live="polite">
+    <p class="say" id="say"></p>
+    <div class="meters" id="meters"></div>
+  </section>
+
+  <nav class="nav" aria-label="Sections" id="nav"></nav>
+
+  <div class="bar" role="group" aria-label="Show">
+    <span class="lab">Show</span>
+    <span id="chips"></span>
+    <input class="search" id="find" type="search" placeholder="Find a word…" aria-label="Find a word" />
+  </div>
+
+  <div id="groups"></div>
+
+  <p class="foot">Nothing here is sent anywhere: the ticks, the lawyer’s states and the notes are kept in this browser only, so another phone or computer starts unticked. The page itself is rebuilt from progress.html and legal.html when they change; what you ticked stays, item by item. <button class="btn" id="reset" type="button">Clear my ticks and notes</button></p>
+</div>
+
+<dialog id="ask">
+  <p id="askText" style="margin:0"></p>
+  <div class="row"><button class="btn" id="askNo" type="button">Keep them</button><button class="btn primary" id="askYes" type="button">Clear</button></div>
+</dialog>
+
+<script type="application/json" id="data">/*DATA*/</script>
+<script>
+{
+  const D = JSON.parse(document.getElementById('data').textContent);
+  const KEY = 'sbg-go-live-v1';
+  let S = { ticks: {}, law: {}, notes: {} };
+  try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  // A few words in `backticks` are shown as code; everything else is plain text.
+  const rich = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+
+  const NEED = { needed: 'Needed first', recommended: 'Recommended', later: 'Can wait' };
+  const LAW = { open: 'Not sent', sent: 'Sent', answered: 'Answered' };
+  const LAWNEXT = { open: 'sent', sent: 'answered', answered: 'open' };
+
+  const items = D.groups.flatMap((g) => g.items.map((it) => Object.assign({ group: g.id, kind: g.kind }, it)));
+  const lawOf = (it) => S.law[it.id] || 'open';
+  const isDone = (it) => it.kind === 'done' || (it.kind === 'law' ? lawOf(it) === 'answered' : !!S.ticks[it.id]);
+
+  const OPEN = new Set();
+  let filter = 'all';
+  let word = '';
+  const FILTERS = [
+    ['todo', 'Still to do', (it) => !isDone(it)],
+    ['needed', 'Needed first', (it) => it.need === 'needed' && !isDone(it)],
+    ['yours', 'Yours', (it) => it.kind === 'tick' && it.who !== 'walk'],
+    ['law', 'The lawyer', (it) => it.kind === 'law'],
+    ['walk', 'Walk-through', (it) => it.who === 'walk'],
+    ['done', 'Done', (it) => isDone(it)],
+    ['all', 'Everything', () => true],
+  ];
+  const matches = (it) => {
+    if (!word) return true;
+    const hay = [it.id, it.title, it.why, it.where, (it.steps || []).join(' '), it.case, it.meanwhile, it.moment, (it.nations || []).join(' '), S.notes[it.id]].join(' ').toLowerCase();
+    return hay.includes(word);
+  };
+
+  function verdict() {
+    const needed = items.filter((it) => it.need === 'needed');
+    const left = needed.filter((it) => !isDone(it));
+    const by = (k) => left.filter((it) => (k === 'law' ? it.kind === 'law' : k === 'walk' ? it.who === 'walk' : it.kind === 'tick' && it.who !== 'walk')).length;
+    const say = document.getElementById('say');
+    if (!left.length) say.innerHTML = '<span class="mark">✓ Ready</span> for the closed pilot: every item needed first is done.';
+    else {
+      const parts = [['law', 'for the lawyer'], ['yours', 'yours to arrange'], ['walk', 'to walk through']].map(([k, w]) => [by(k), w]).filter(([n]) => n).map(([n, w]) => `${n} ${w}`);
+      say.innerHTML = `<span class="mark">Not yet.</span> ${left.length} of ${needed.length} items needed first are still open: ${esc(parts.join(', '))}.`;
+    }
+    const meter = (label, list, main) => {
+      const d = list.filter(isDone).length;
+      const pct = list.length ? Math.round((d / list.length) * 100) : 100;
+      return `<div class="meter${main ? ' main' : ''}"><div class="lab"><span>${esc(label)}</span><b>${d} of ${list.length}</b></div><div class="track" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="${list.length}" aria-valuenow="${d}"><div class="fill" style="width:${pct}%"></div></div></div>`;
+    };
+    document.getElementById('meters').innerHTML = [
+      meter('Needed first, all together', needed, true),
+      ...D.groups.filter((g) => g.kind !== 'done').map((g) => meter(g.short, items.filter((it) => it.group === g.id), false)),
+    ].join('');
+  }
+
+  function chips() {
+    document.getElementById('chips').innerHTML = FILTERS.map(([k, label, f]) => `<button type="button" class="chip" data-f="${k}" aria-pressed="${filter === k}">${esc(label)} <span class="n">${items.filter(f).length}</span></button>`).join(' ');
+  }
+
+  function card(it) {
+    const done = isDone(it);
+    let control;
+    if (it.kind === 'done') control = `<span class="tick fixed" aria-label="Done">✓</span>`;
+    else if (it.kind === 'law') { const s = lawOf(it); control = `<button type="button" class="law" data-law="${esc(it.id)}" data-s="${s}" aria-label="${esc(it.id)}: ${LAW[s]}. Tap for ${LAW[LAWNEXT[s]]}">${s === 'answered' ? '✓<br>' : ''}${LAW[s]}</button>`; }
+    else control = `<button type="button" class="tick" role="checkbox" data-tick="${esc(it.id)}" aria-checked="${done}" aria-label="Done: ${esc(it.title)}">${done ? '✓' : ''}</button>`;
+    const tags = [];
+    if (it.kind !== 'done' && it.need) tags.push(`<span class="tag ${it.need}">${NEED[it.need]}</span>`);
+    if (it.kind === 'law') { const s = lawOf(it); tags.push(`<span class="tag ${s === 'answered' ? 'state-done' : s === 'sent' ? 'state-sent' : 'muted'}">${s === 'answered' ? '✓ ' : ''}${LAW[s]}</span>`); if (it.area) tags.push(`<span class="tag muted">${esc(it.area)}</span>`); (it.nations || []).forEach((n) => tags.push(`<span class="tag muted">${esc(n)}</span>`)); }
+    else if (it.kind === 'tick' && done) tags.push('<span class="tag state-done">✓ Done</span>');
+    if (it.where) tags.push(`<span class="tag muted">${esc(it.where)}</span>`);
+    const more = [];
+    if (it.steps && it.steps.length) more.push(`<ol class="steps">${it.steps.map((s) => `<li>${rich(s)}</li>`).join('')}</ol>`);
+    if (it.kind === 'law') more.push(`<dl>${[['The question', it.q], ['When it comes up', it.moment], ['A case', it.case], ['Meanwhile', it.meanwhile]].filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`);
+    if (it.evidence) more.push(`<p class="why" style="margin-top:8px">How I know: ${rich(it.evidence)}</p>`);
+    if (it.kind !== 'done') more.push(`<div class="note"><label for="note-${esc(it.id)}">Your note</label><textarea id="note-${esc(it.id)}" data-note="${esc(it.id)}" rows="1" placeholder="Who, when, what was said…">${esc(S.notes[it.id] || '')}</textarea></div>`);
+    const open = it.kind === 'law' ? 'The question in full' : it.kind === 'done' ? 'Details' : 'How';
+    return `<article class="card${done && it.kind !== 'done' ? ' is-done' : ''}" id="item-${esc(it.id)}">
+      <div>${control}</div>
+      <div>
+        <div class="head"><p class="title">${it.kind === 'law' ? `<span style="color:var(--muted);font-weight:500">${esc(it.id)}</span> ` : ''}${esc(it.title)}</p></div>
+        <div class="tags">${tags.join('')}</div>
+        ${it.why ? `<p class="why">${rich(it.why)}</p>` : ''}
+        ${more.length ? `<details data-id="${esc(it.id)}"${OPEN.has(it.id) ? ' open' : ''}><summary>${open}</summary>${more.join('')}</details>` : ''}
+      </div>
+    </article>`;
+  }
+
+  function render() {
+    const f = FILTERS.find(([k]) => k === filter)[2];
+    document.getElementById('groups').innerHTML = D.groups.map((g) => {
+      const all = items.filter((it) => it.group === g.id);
+      const shown = all.filter((it) => f(it) && matches(it));
+      const d = all.filter(isDone).length;
+      if (!shown.length && (filter !== 'all' || word)) return '';
+      const tools = g.kind === 'law' ? `<div class="tools"><button type="button" class="btn primary" id="copyLaw">Copy the questions not yet answered</button><span class="msg" id="copyMsg" role="status"></span></div><textarea class="copybox" id="copyBox" hidden readonly aria-label="The questions, as text"></textarea>` : '';
+      return `<section id="${g.id}"><h2>${esc(g.title)} <span class="count">${g.kind === 'done' ? `${all.length} items` : `${d} of ${all.length} done`}</span></h2><p class="lede">${rich(g.lede)}</p>${tools}${shown.length ? shown.map(card).join('') : `<p class="empty">${all.length ? 'Nothing here under this filter.' : 'Nothing here.'}</p>`}</section>`;
+    }).join('') || '<p class="empty">Nothing matches. Choose “Everything”, or clear the word.</p>';
+    document.getElementById('nav').innerHTML = D.groups.map((g) => `<a href="#${g.id}">${esc(g.short)}</a>`).join('');
+    chips();
+    verdict();
+  }
+
+  function lawText() {
+    const open = items.filter((it) => it.kind === 'law' && lawOf(it) !== 'answered');
+    return 'SeeBuyGet: legal questions to answer before the first test with real people (' + open.length + ')\n\n' + open.map((it) => `${it.id} (${it.area}; ${(it.nations || []).join(', ')})\n${it.q}\nWhen it comes up: ${it.moment}\nA case: ${it.case}\nWhat the product does meanwhile: ${it.meanwhile}`).join('\n\n');
+  }
+
+  document.addEventListener('click', async (e) => {
+    const t = e.target.closest('button');
+    if (!t) return;
+    if (t.dataset.f) { filter = t.dataset.f; render(); return; }
+    if (t.dataset.tick) { S.ticks[t.dataset.tick] = !S.ticks[t.dataset.tick]; save(); render(); document.querySelector(`[data-tick="${CSS.escape(t.dataset.tick)}"]`)?.focus(); return; }
+    if (t.dataset.law) { const id = t.dataset.law; S.law[id] = LAWNEXT[lawOf({ id })]; save(); render(); document.querySelector(`[data-law="${CSS.escape(id)}"]`)?.focus(); return; }
+    if (t.id === 'copyLaw') {
+      const text = lawText();
+      const msg = document.getElementById('copyMsg');
+      try { await navigator.clipboard.writeText(text); msg.textContent = 'Copied: paste it into your email to the lawyer.'; }
+      catch (err) { const box = document.getElementById('copyBox'); box.hidden = false; box.value = text; box.focus(); box.select(); msg.textContent = 'This browser did not let the page copy: the text is selected below, copy it from there.'; }
+      return;
+    }
+    if (t.id === 'reset') { const d = document.getElementById('ask'); document.getElementById('askText').textContent = 'Clear every tick, every lawyer’s state and every note on this page, in this browser?'; d.showModal ? d.showModal() : d.setAttribute('open', ''); return; }
+    if (t.id === 'askNo') { document.getElementById('ask').close(); return; }
+    if (t.id === 'askYes') { S = { ticks: {}, law: {}, notes: {} }; save(); document.getElementById('ask').close(); render(); return; }
+  });
+  document.addEventListener('input', (e) => {
+    const n = e.target.dataset && e.target.dataset.note;
+    if (n !== undefined) { if (e.target.value.trim()) S.notes[n] = e.target.value; else delete S.notes[n]; save(); return; }
+    if (e.target.id === 'find') { word = e.target.value.trim().toLowerCase(); render(); }
+  });
+  document.addEventListener('toggle', (e) => { const id = e.target.dataset && e.target.dataset.id; if (id) e.target.open ? OPEN.add(id) : OPEN.delete(id); }, true);
+  // Re-rendering on search would drop the search box's focus; it sits outside the rendered part, so it keeps it.
+  render();
+}
+</script>
+</body>
+</html>
