@@ -59596,6 +59596,10 @@
           "version": {
             "type": "number"
           },
+          "pages": {
+            "type": "number",
+            "description": "The lesson's pages, read first."
+          },
           "scenes": {
             "type": "number"
           },
@@ -59641,6 +59645,7 @@
           "summary",
           "minutes",
           "version",
+          "pages",
           "scenes",
           "questions",
           "passPercent",
@@ -59659,6 +59664,45 @@
         },
         "required": [
           "items"
+        ]
+      },
+      "TrainingPageView": {
+        "type": "object",
+        "properties": {
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "remember": {
+            "type": "string"
+          },
+          "help": {
+            "type": "string"
+          },
+          "picture": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "icon",
+          "title",
+          "body",
+          "remember"
         ]
       },
       "TrainingChoiceView": {
@@ -59720,6 +59764,13 @@
           "module": {
             "$ref": "#/components/schemas/TrainingModuleRow"
           },
+          "pages": {
+            "description": "Shown once the version written is released (or to whoever checks it): what waits is not read by anybody else.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainingPageView"
+            }
+          },
           "scenes": {
             "type": "array",
             "items": {
@@ -59729,6 +59780,7 @@
         },
         "required": [
           "module",
+          "pages",
           "scenes"
         ]
       },
@@ -60192,6 +60244,9 @@
           "released": {
             "type": "number"
           },
+          "pages": {
+            "type": "number"
+          },
           "scenes": {
             "type": "number"
           },
@@ -60217,6 +60272,7 @@
           "title",
           "minutes",
           "version",
+          "pages",
           "scenes",
           "questions",
           "draw",
@@ -60305,6 +60361,12 @@
             ],
             "type": "string"
           },
+          "pages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainingPageView"
+            }
+          },
           "scenes": {
             "type": "array",
             "items": {
@@ -60324,6 +60386,7 @@
         "required": [
           "module",
           "lang",
+          "pages",
           "scenes",
           "questions",
           "summary"

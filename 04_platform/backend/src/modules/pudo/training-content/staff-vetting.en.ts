@@ -10,6 +10,90 @@ import type { TrainingWords } from '../training.types';
 export const en: TrainingWords = {
   title: 'Vetting: letting people in, and reading their papers',
   summary: 'Shops, hubs, drivers and fleets joining the network; badge photos and identity (ID) cards; moving an account for somebody locked out; two people who say one ID number is theirs; a Dutch citizen service number (BSN) never asked for, read or kept; and stopping a place, with why. For staff who hold vetting.',
+  pages: {
+    join: {
+      title: 'Letting a shop, a hub or a driver in',
+      body: 'Read each applicant’s papers before you decide. A shop goes live only on its exact place: until it drops its own pin in its Shop app, its row says “Placed from its address” and “Let them in” stays switched off. You can still refuse it meanwhile.',
+      steps: [
+        'Open “Joining the network”, under “Waiting on you”, and read the papers on the row.',
+        'To let a shop in, press “Let them in”, type under “Trading licence valid until, as you read it” the last day written on the licence, and press “Let them in” again.',
+        'To refuse, press “Refuse”, say what was wrong and what to send instead, and press “Refuse and tell them”. The applicant is shown your words.',
+      ],
+      remember: 'What you record is what you read yourself; what an applicant typed is only their claim.',
+    },
+    papers: {
+      title: 'Papers: approved by a second, struck by two',
+      body: 'A fleet’s papers that one of us put on record are approved by a different one: whoever put them on record sees no “Approve its papers” button. A report that a company’s paper is false changes nothing by itself: the paper keeps counting, and the company is told what was said, never who, and has seven days to answer.',
+      steps: [
+        'Under “Reported papers”, read “What was said”, open what was attached, and read what the company answered.',
+        'To dismiss the report, write why under “Or dismiss the report: why” and press “Dismiss the report”. One of us may do this.',
+        'To strike the paper, once the company has answered or its seven days are up, write under “Why this paper should be struck” and press “Propose to strike the paper”. A different member of staff presses “Approve: strike the paper”.',
+      ],
+      remember: 'Reporting a paper changes nothing until two of us strike it; one of us may dismiss the report.',
+    },
+    badge: {
+      title: 'Badge photos: read the number off the card',
+      body: 'Every counter shows the badge photo before it hands a driver anything, so a new face is first compared with the driver’s ID card. The number you type is the check: read off the card in the photo, it shows the card is the driver’s; copied from the driver’s record, it shows nothing.',
+      steps: [
+        'Under “Badge photos”, open “What was sent: the new face, then the ID”, and look that the face is the face on the card.',
+        'Type the number under “The ID number, as you read it on the photo”, and press “Same face: accept”.',
+        'The same face, but a number that differs because the card was renewed: press “The card was renewed”, then “Read the renewed card’s number”. A second, different member of staff reads it off the photo and presses “Record the new number”.',
+        'Not the same person, or the card cannot be read: press “Not the same person”, write why, and press “Send it back”.',
+      ],
+      remember: 'The card in the photo is the evidence; the driver’s record is only what it is checked against.',
+    },
+    notme: {
+      title: '“This is not me”: call before you decide',
+      body: 'A driver who presses “This is not me” takes their photo off every counter at once; counters then see only the name and plate, and ask for the ID card. A courier with no fleet is called on their own phone. A fleet’s driver is called through their fleet office, never directly: SeeBuyGet contracts the fleet.',
+      steps: [
+        'Press “Call the driver” for a courier, or “Call their office” for a fleet’s driver, then “Call now”. The number is never shown, and the call is recorded against your account.',
+        'Press “It is them: put it back” or “Take it off”, write why, and press “Put the photo back” or “Take the photo off”. Your words are how the driver and their office hear from us.',
+        'If a badge may be in somebody else’s hands, press “Give the badge a new code”, write why, and press “Give a new code”. The code and quick response (QR) code on the driver’s phone stop working at once; the driver opens “Show my badge” again.',
+      ],
+      remember: 'Hear the driver before a face goes back on every counter.',
+    },
+    moves: {
+      title: 'Account moves: two of us, and the record first',
+      body: 'Somebody locked out asks for their account to be moved to a new number. No whole phone number is ever shown: they tell you both numbers, and you compare the last three digits with the screen. The holder was told in their app and by email when it was asked, and can stop it by signing in with their PIN.',
+      steps: [
+        'Open “Account moves” and the request by the reference the person gives you. Read the account it names, and check who is asking.',
+        'Write what you checked and how, and press “I checked who is asking”. A different member of staff presses “Approve: move the account”.',
+        'The screen says the PIN was used after the request: never approve. Refuse, with a reason that says what the person can do next.',
+        'The number they gave names no account: refuse, and never say whether that number has an account.',
+      ],
+      remember: 'Trust what the screen records over what a caller tells you.',
+    },
+    disputes: {
+      title: 'ID disputes: the card decides',
+      body: 'Two people say one national ID number is theirs. The ID can go only to somebody whose card you read as carrying the number. When both cards carry it and the photographs cannot show which is genuine, it stays with its holder; the other person can bring the card itself on a day the country’s office receives visitors.',
+      steps: [
+        'Under “ID disputes”, read the number on each card in the close-ups, type it under that person, and press “Check this number”.',
+        'Ask for new photographs only when one is blurred, has glare on the card, or has no reference in it: press “Ask them to take the photographs again”.',
+        'Choose whose it is, write what you checked and the reason the other person will read, and press “Propose this”. A different member of staff approves.',
+      ],
+      remember: 'Never move an ID on a feeling: when you cannot tell, leave it with the holder and say so in your reason.',
+    },
+    bsn: {
+      title: 'Never a Dutch citizen service number (BSN)',
+      body: 'In the Netherlands a company may use the BSN only where a law asks for it, and none asks for it here. A Dutch ID number is the card’s or passport’s own: nine letters and digits, starting with two letters. A number shaped like a BSN is refused, and nothing is compared or kept.',
+      steps: [
+        'Reading a Dutch card or passport, type its own number, never the BSN.',
+        'A photo of a Dutch ID where the BSN can be read: send it back, and ask for it to be covered, for example with the government’s free KopieID app, and sent again.',
+        'Write a BSN nowhere: not in a reason, a note or a message, not even to point it out.',
+      ],
+      remember: 'The only number we hold from a Dutch ID is the card’s own.',
+    },
+    stop: {
+      title: 'Stopping a place: only new work is refused',
+      body: 'A shop or hub you stop stays approved: it takes no new work, and what it already holds goes on, so its shelf is still handed out and collected. The place reads your reason on its home screen and in the bell; your name is kept in its “History”, which only staff read. Drivers and the public read nothing of why.',
+      steps: [
+        'On the shop’s row or the hub’s card, press “Stop this shop” or “Stop this hub”, write why, and press “Stop the shop” or “Stop the hub”.',
+        'To lift it, press “Let it work again”, write why, and press “Lift the stop”.',
+        'A shop is told 30 days before its trading licence runs out; 14 days after it lapses, no new parcel can start there. When the renewed licence comes in, open it under “Papers”, type the last day under “Valid until”, and press “Record the date”.',
+      ],
+      remember: 'Stopping a place shuts the door to new work; everything already inside still goes out.',
+    },
+  },
   scenes: {
     move: {
       situation: 'Under Account moves, a colleague already pressed “I checked who is asking” and wrote that the last three digits of both phone numbers match. You open it to approve. The screen says the account’s personal identification number (PIN) was used after the request was made.',

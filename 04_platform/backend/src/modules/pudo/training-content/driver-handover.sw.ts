@@ -4,6 +4,91 @@ import type { TrainingWords } from '../training.types';
 export const sw: TrainingWords = {
   title: 'Kuchukua na kukabidhi vifurushi, mifuko na mizigo',
   summary: 'Duka au kituo kinachokukabidhi kitu kinafanya hivyo kwa beji yako, na kinahesabiwa. Unachokabidhi wewe kinakwenda kwa msimbo wa mpokeaji. Jua la kufanya idadi ikipungua, mfuko ukiwa umekatwa, mpokeaji akiwa hana msimbo, bidhaa zikiwa zimeharibika, au kukiwa hakuna mtandao.',
+  pages: {
+    badge: {
+      title: 'Beji yako ni yako peke yako',
+      body: 'Duka au kituo kinakukabidhi vifurushi na mifuko kwa beji yako: wanaichanganua, au wanaandika msimbo ulio chini yake. Msimbo huo ni mpya kila zamu, kwa hiyo nambari ya beji yako peke yake haikabidhi chochote. Chochote wanachokabidhi kwa beji yako kiko kwenye rekodi yako, yeyote anayekibeba.',
+      steps: [
+        'Ukiwa kaunta, gusa “Onyesha beji yangu” na uionyeshe wewe mwenyewe.',
+        'Usimtumie mtu yeyote picha ya beji yako, au msimbo wake, kamwe, hata mwenzako.',
+        'Fungua “Picha ya beji” kwenye menyu na uangalie kwamba ni wewe. Si wewe: gusa “Huyu si mimi” mara moja, kisha “Ndiyo, iondoe”.',
+      ],
+      remember: 'Kaunta inakulinganisha na picha iliyo kando ya beji yako, na haimkabidhi mtu mwingine chochote.',
+    },
+    count: {
+      title: 'Hesabu kabla ya kuthibitisha',
+      body: 'Kituo kinachokupakia mifuko kinatuma orodha ya upakiaji, na duka linalokukabidhi vifurushi visivyo kwenye mfuko linatuma taarifa. Zote mbili zinaingia kwenye kengele yako. Unachothibitisha kinasema kila kitu kiko nawe, na kikishathibitishwa kinabaki kimethibitishwa.',
+      steps: [
+        'Hesabu kilicho ndani ya gari lako ukilinganisha na orodha au taarifa.',
+        'Orodha ya kituo, vyote vipo: gusa “Thibitisha: hiki ndicho nilichochukua”. Si sawa: sema hivyo kituoni kabla ya kuondoka, na usiithibitishe.',
+        'Vifurushi visivyo kwenye mfuko, vyote vipo: gusa “Vyote viko nami”.',
+        'Baadhi vinakosekana: gusa “Baadhi haviko nami”, weka tiki kwenye kila kimoja kisicho nawe, na uguse “Tuma visivyo nami”. Duka linaambiwa, na linajibu kile lilichokipata.',
+      ],
+      remember: 'Thibitisha kilicho ndani ya gari lako tu, na sema kinachopungua kabla ya kuondoka.',
+    },
+    bags: {
+      title: 'Mifuko: soma lakiri, ripoti kisicho sawa',
+      body: 'Mfuko ambao duka au kituo kilikupakia kwa beji yako haupokelewi popote hadi usome lakiri yake na uupige picha. Usomaji wako unaonyesha mfuko kama ulivyouchukua. Mfuko uliokatwa, au usio kama ulivyofungwa, haufunguliwi kamwe wala haufungwi kwa utepe: unaripotiwa pale ulipo.',
+      steps: [
+        'Chini ya “Mizigo yangu”, gusa “Soma lakiri yake”, soma nambari kwenye lakiri na upige picha mfuko.',
+        'Umekatwa au si sawa: gusa “Kuna kitu kisicho sawa na mfuko huu”, upige picha kama ulivyo, na utume ripoti. Mfuko unazuiliwa na kitengo cha uendeshaji cha SeeBuyGet kinaarifiwa.',
+        'Duka lake limefungwa ulipofika: gusa “Duka limefungwa ulipofika?”, chagua hadi maduka matatu chini ya “Maduka karibu nalo yenye nafasi”, na uguse “Waulize wanunuzi”.',
+        'Hakuna duka lililo karibu lenye nafasi: baki na mfuko na upige simu kwa uendeshaji.',
+      ],
+      remember: 'Yeyote anayepokea mfuko anasoma lakiri yake tena kabla ya kuufungua, kwa hiyo ulichokikuta lazima kiwe kwenye rekodi kabla haujatoka mikononi mwako.',
+    },
+    pickup: {
+      title: 'Kuchukua mzigo, na ukiwa njiani',
+      body: 'Wakati wa kuchukua, kasoro iliyopo tayari kwenye bidhaa inaingia kwenye hati ya mzigo kama pingamizi lako: hati hiyo basi inaonyesha zilikuwa hivyo kabla hujazichukua. Hadi bidhaa ziwe kwenye gari lako, unaweza kurudisha mzigo. Njiani, mzigo uliozuiliwa na polisi au forodha unasemwa kwenye programu mara moja.',
+      steps: [
+        'Gunia lililochanika au idadi pungufu: andika hilo chini ya “Kuna kasoro yoyote kwenye bidhaa ulivyokabidhiwa? (si lazima)” kabla ya kugusa “Thibitisha uchukuaji”.',
+        'Huwezi kuubeba: fungua mzigo, gusa “Siwezi kubeba mzigo huu”, na useme kwa nini. Unarudi sokoni, na sababu yako iko kwenye rekodi.',
+        'Umezuiliwa: gusa “Umezuiliwa na polisi au forodha?”, sema nani anauzuia, kisha “Sema — uendeshaji unaarifiwa”. Uendeshaji, mtumaji wa mzigo na ofisi yako wanaarifiwa.',
+        'Ukiendelea na safari, gusa “Tumeachiliwa — tunaendelea”.',
+      ],
+      remember: 'Sema kwenye programu jambo linapotokea: pingamizi wakati wa kuchukua, kurudisha mzigo pamoja na sababu yake, kuzuiliwa njiani.',
+    },
+    door: {
+      title: 'Mlangoni: msimbo, hakuna mtu, kukataliwa',
+      body: 'Mzigo ambao mtumaji alilipia kwanza unakabidhiwa kwa msimbo wake wa kufikisha tu. Bila msimbo, au mtumaji kusema umefika, haukufikishwa na hulipwi kwa mzigo huo. Usipoweza kufikisha, bidhaa zinabaki nawe na mtumaji anaambiwa kwenye programu yake. SeeBuyGet haimtumii mpokeaji ujumbe mfupi kamwe.',
+      steps: [
+        'Omba msimbo na uuandike chini ya “Msimbo wa kufikisha”. Pale programu inapoonyesha jina, hakikisha ni mtu aliye mbele yako.',
+        'Hakuna msimbo: gusa “Sikuweza kufikisha”, chagua “Hawana msimbo wa kufikisha”, subiri kidogo, kisha jaribu tena.',
+        'Hakuna mtu: gusa “Sikuweza kufikisha”, sema kilichotokea, na uguse “Rekodi jaribio lililoshindikana”.',
+        'Zimekataliwa: baki na bidhaa. Ndani ya saa 48 mtumaji anasema zinakwenda wapi: zirudishwe, mahali pengine, au aziache. Unaziendeleza kama mzigo mpya ambao mtumaji analipia; bila jibu, zinarudi pale zilipochukuliwa.',
+      ],
+      remember: 'Kabidhi kwa msimbo, na baki na usichoweza kufikisha hadi mtumaji aseme kinakwenda wapi.',
+    },
+    damage: {
+      title: 'Uharibifu unaripotiwa, hauamuliwi',
+      body: 'Mlangoni hakuna anayeamua uharibifu ni kosa la nani, na hakuna anayelipa: si wewe, si mpokeaji, si SeeBuyGet. Unaandika tu kile mpokeaji alichokikuta, pamoja na picha. Kinaingia kwenye hati ya mzigo kando ya jina la mpokeaji, ufikishaji bado unasimama, na mtumaji anaambiwa.',
+      steps: [
+        'Hesabu vifurushi pamoja na mpokeaji ukilinganisha na hati.',
+        'Weka tiki kwenye “Mpokeaji amekuta kitu si kama hati inavyosema”, andika tu kilichokutwa, na uongeze picha ya kilichoharibika.',
+        'Tatizo lililoripotiwa baadaye liko chini ya “Mizigo yangu”, kwenye “Matatizo yaliyoripotiwa”. Jibu mara moja: ulichoona wakati wa kuchukua na mlangoni, pamoja na picha yako mwenyewe kama unayo. Jibu lako linaonyeshwa kando ya ripoti.',
+      ],
+      remember: 'Andika kilichokutwa, kamwe si nani wa kulaumiwa, na usitoe pesa taslimu.',
+    },
+    paid: {
+      title: 'Mzigo ambao mtumaji wa mzigo anakulipa moja kwa moja',
+      body: 'Baadhi ya mizigo inasema mtumaji wa mzigo anakulipa moja kwa moja, kwa bei iliyokubaliwa. Kwa mizigo hiyo, SeeBuyGet haikulipi chochote: mtumaji wa mzigo ndiye anayekulipa. Ujumbe wa malipo kwenye simu ya mtu mwingine unaweza kughushiwa.',
+      steps: [
+        'Angalia kwenye simu yako mwenyewe kwamba pesa zimeingia.',
+        'Mtumaji wa mzigo akishakulipa, weka tiki kwenye “Mtumaji wa mzigo amenilipa …” unapokabidhi bidhaa.',
+        'Hujalipwa mlangoni: wewe unaamua kama ukabidhi. Baadaye, sema “Nimelipwa”, au “Bado haijalipwa” chini ya Mapato.',
+      ],
+      remember: 'Amini simu yako mwenyewe, kamwe si skrini ya mtumaji wa mzigo.',
+    },
+    signal: {
+      title: 'Hakuna mtandao',
+      body: 'Duka au kituo hakikukabidhi chochote wakati hakuna mtandao: beji yako lazima ikaguliwe wakati huo huo. Bado unaweza kuchukua mfuko mwenyewe kwa kuchanganua msimbo wake wa QR ukiwa kando ya mfuko: unasubiri kwenye simu yako, bado haujathibitishwa, na unatumwa kukiwa na mtandao. Nambari iliyoandikwa pamoja na msimbo wake wa uthibitisho inahitaji mtandao.',
+      steps: [
+        'Washa mahali pa simu yako, na usimame karibu na mfuko.',
+        'Changanua msimbo wake wa QR, soma lakiri yake na upige picha mfuko.',
+      ],
+      remember: 'Anza zamu yako mahali penye mtandao: kuimaliza, na usomaji wa lakiri, vinaweza kusubiri kwenye simu yako.',
+    },
+  },
   scenes: {
     badge: {
       situation: 'Mwenzako wa gari lingine anajitolea kukuchukulia mifuko yako kwenye duka la upande mwingine wa mji. Anakuomba umtumie picha ya skrini ya beji yako.',

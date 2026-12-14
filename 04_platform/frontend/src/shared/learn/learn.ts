@@ -11,13 +11,15 @@ export type LessonRow = components['schemas']['TrainingModuleRow'];
 export type LessonView = components['schemas']['TrainingModuleView'];
 export type LessonScene = components['schemas']['TrainingSceneView'];
 export type LessonTest = components['schemas']['TrainingTestView'];
+export type LessonPage = components['schemas']['TrainingPageView'];
 export type LessonResult = components['schemas']['TrainingResult'];
 
-export type LessonPart = 'practice' | 'scenes' | 'test';
+export type LessonPart = 'read' | 'practice' | 'scenes' | 'test';
 
 /** Which parts of a lesson were walked through on this phone, by whom, and of which version. Never sent anywhere. */
 export interface LessonProgress {
   v: number;
+  read?: true;
   practice?: true;
   scenes?: true;
 }
@@ -49,7 +51,7 @@ export function progressOf(who: string, row: Pick<LessonRow, 'id' | 'version'>):
 }
 
 /** A part walked through, kept on this phone. A phone that keeps nothing only forgets which part came next. */
-export function markPart(who: string, row: Pick<LessonRow, 'id' | 'version'>, part: 'practice' | 'scenes'): LessonProgress {
+export function markPart(who: string, row: Pick<LessonRow, 'id' | 'version'>, part: 'read' | 'practice' | 'scenes'): LessonProgress {
   const all = readAll(who);
   const next: LessonProgress = { ...progressOf(who, row), [part]: true };
   try {
@@ -65,11 +67,40 @@ export function practiceHere(row: Pick<LessonRow, 'practice'>, app: string): str
   return row.practice && row.practice.app === app ? row.practice.lesson : null;
 }
 
-/** The part to do next: the practice round first where this app has it, then the situations, then the test. */
-export function nextPart(row: Pick<LessonRow, 'practice' | 'scenes'>, progress: LessonProgress, app: string): LessonPart {
+/**
+ * The part to do next: the lesson's pages first (2026-12-14, the owner: "the actual training material is missing which we
+ * need before the test"), then the practice round where this app has it, then the situations, then the test.
+ */
+export function nextPart(row: Pick<LessonRow, 'practice' | 'scenes' | 'pages'>, progress: LessonProgress, app: string): LessonPart {
+  if (row.pages > 0 && !progress.read) return 'read';
   if (practiceHere(row, app) && !progress.practice) return 'practice';
   if (row.scenes > 0 && !progress.scenes) return 'scenes';
   return 'test';
+}
+
+/**
+ * Whether the test may be started yet: not before the lesson's pages were read on this phone, the first time. Who passed
+ * it once, or is asked again, may go straight to it.
+ */
+export function testWaitsForPages(row: Pick<LessonRow, 'pages' | 'state'>, progress: LessonProgress): boolean {
+  return row.pages > 0 && !progress.read && row.state === 'new';
+}
+
+/**
+ * A step of a page in pieces: what is said, and the app's own names of buttons and screens (written in “…”), which are drawn
+ * as the buttons they are; Bulgarian writes them „…“. A step without them is one piece.
+ */
+export function stepPieces(step: string): Array<{ text: string; button?: true }> {
+  const pieces: Array<{ text: string; button?: true }> = [];
+  const re = /“([^”]+)”|„([^“]+)“/g;
+  let from = 0;
+  for (let m = re.exec(step); m; m = re.exec(step)) {
+    if (m.index > from) pieces.push({ text: step.slice(from, m.index) });
+    pieces.push({ text: m[1] ?? m[2], button: true });
+    from = m.index + m[0].length;
+  }
+  if (from < step.length) pieces.push({ text: step.slice(from) });
+  return pieces;
 }
 
 /** A lesson's mark, in words and with a tone: never the tone alone. */

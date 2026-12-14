@@ -8,6 +8,96 @@ import type { TrainingWords } from '../training.types';
 export const en: TrainingWords = {
   title: 'Taking in a booked parcel',
   summary: 'A sender booked a parcel in the Send app and brings it to your counter. Read the booking, take what is due, photograph the parcel, take it in, and know what to do when something is not right.',
+  pages: {
+    scan: {
+      title: 'Scan first: one parcel, one sticker',
+      body: 'A sender who booked in the Send app brings the parcel to your counter. Scan its label or sticker first, or type its number: the booking fills in by itself, with where the parcel goes, its size and what is due. Each parcel has its own label for good, and its own price.',
+      steps: [
+        'Tap “Take in” at the bottom of the screen.',
+        'Scan the parcel’s label or sticker, or type its number into the box.',
+        'Read what fills in: where the parcel goes, its size, and the money.',
+        'The app says “This sticker is already in use”? That sticker belongs to another parcel. This parcel needs a fresh sticker.',
+        'Two boxes are two parcels. Take in the booked box, and the other as a new parcel, with its own fresh sticker and its own price.',
+      ],
+      remember: 'Never work out a price or a place yourself: the booking already knows them.',
+    },
+    signal: {
+      title: 'No signal: set a booked parcel aside',
+      body: 'Without signal the app cannot read a booking, or what is due on it. If the parcel is on your list of parcels booked to be handed in here, the app says “Booked to be handed in here: set it aside”. Taken in as a walk-up, it would become a second parcel at another price, and the booking would never move.',
+      steps: [
+        'Keep the parcel aside, in a safe place.',
+        'Tell the sender it is not taken in yet.',
+        'When the signal is back, scan it again: the booking fills in, and you take it in as usual.',
+        'Do not send the sender to another shop: the parcel is booked to your shop, and another shop cannot take it in.',
+      ],
+      remember: 'A booked parcel waits for the signal; it is never made into a walk-up.',
+    },
+    pay: {
+      title: 'The price on the screen',
+      body: 'A cash booking shows “Collect in cash” and an amount. That price was locked when the sender booked: it does not change at the counter, whatever the sender says or offers. Your float is charged the full amount, so anything less you take comes out of your own pocket.',
+      steps: [
+        '“Collect in cash”: take that amount, or do not take the parcel in.',
+        '“Paid online when booked”: the sender paid already. Take nothing.',
+        '“Prepaid by the store”: the store paid already. Take nothing.',
+        '“Awaiting the store’s payment”: do not take it in yet. The store pays for the shipment first.',
+      ],
+      remember: 'The amount on the screen is the price; nobody bargains it down at the counter.',
+    },
+    weigh: {
+      title: 'When your scale counts',
+      body: 'If your shop has a scale that counts for the price, the booking asks for the parcel’s weight. The price then follows the weight on your scale, and the app shows the weight booked beside the weight weighed. Any weight other than what your scale shows is a false record, kept under your shop’s name.',
+      steps: [
+        'Weigh the parcel on your scale.',
+        'Type what the scale shows at “Weighed on your scale, in kg”.',
+        'Wait for the new amount, and collect the amount the screen then shows.',
+        'A store’s order keeps its price: the weight you type is kept with the parcel, and the store is told.',
+      ],
+      remember: 'Type what the scale shows, even when the price goes up.',
+    },
+    look: {
+      title: 'Look at the parcel before you take it in',
+      body: 'The booking may show that the sender said nothing inside is on the list of goods we never carry. That list: weapons, things that burn or explode such as fuel or spirits, poisons, drugs, live animals, money or gold, and fake brand goods. To another country, also no alcohol, tobacco or medicines.',
+      steps: [
+        'Look at the whole parcel: the wrapping, the corners, and anything you can see through a tear.',
+        'Never open a parcel, and never take anything out of it. A parcel that is not right is refused and given back.',
+      ],
+      remember: 'If your eyes and the sender’s tick do not agree, believe your eyes.',
+    },
+    papers: {
+      title: 'A store’s parcel that crosses a border',
+      body: 'A store’s parcel that crosses a border shows “Customs papers”. It travels with copies of its commercial invoice, printed by the store, in the pouch on the outside. Without them the parcel is held at the border. Your tick is your word that you saw the papers there yourself.',
+      steps: [
+        'Look in the pouch on the outside of the parcel.',
+        'The copies are there: tick that they are in the pouch.',
+        'The pouch is empty: do not tick, and do not take the parcel in. Ask the store to print its papers first.',
+        'If you refuse it for this, choose “Its papers are missing”, so the store knows what to put right.',
+      ],
+      remember: 'A tick means you looked and saw: no papers, no tick.',
+    },
+    refuse: {
+      title: 'Refuse it, and say why',
+      body: 'A parcel with goods that may not be sent, a leak, poor packing or missing papers is refused, not taken in. A leak damages the parcels beside it. The sender, or the store, is told why. The booking stays open: nothing is paid back or charged, and once it is put right the parcel can be handed in again.',
+      steps: [
+        'Tap “Refuse it” under the booking.',
+        'Choose the reason that fits, such as “Goods that may not be sent”, “Damaged or leaking” or “Its papers are missing”.',
+        'Photograph the parcel as it is, then tap “Refuse it, and tell the sender”.',
+        'Give the parcel back to the person who brought it.',
+      ],
+      remember: 'A refusal gives the parcel back with a reason; the booking waits for it to come back right.',
+    },
+    takein: {
+      title: 'Photo, cash, then take it in',
+      body: 'The proof photo shows the parcel as it was when you took it, if anything is disputed later. The amount due leaves your float the moment you take the parcel in, so the cash comes first. Then the app names the bag or the shelf slot for the parcel: that is where the next person looks for it.',
+      steps: [
+        'Tap “Take the proof photo” and photograph the parcel on your counter.',
+        'Take the cash, and hold it in your hand.',
+        'Tap the button “Collect … and take it in”, which names the amount. When there is nothing to take, it says “Take it in”.',
+        'If the app shows a label, tap “Open and print the label” and stick the label on the parcel.',
+        'Put the parcel in the bag or the shelf slot the app names.',
+      ],
+      remember: 'Photo first, cash in your hand, then the button.',
+    },
+  },
   scenes: {
     price: {
       situation: 'The booking fills in and shows an amount to collect in cash. The sender says a friend paid less last week and offers you the lower amount.',
@@ -210,11 +300,11 @@ export const en: TrainingWords = {
       why: 'The slot or the bag named is where the next person looks for it. A parcel somewhere else costs a search while a driver waits.',
     },
     seen: {
-      ask: 'The booking shows that the sender said nothing forbidden is inside. You can see a carton of cigarettes through the wrapping. What do you do?',
+      ask: 'The booking shows that the sender said nothing forbidden is inside. You can see a box of fireworks through the wrapping. What do you do?',
       options: {
         refuse: 'Refuse it and choose “Goods that may not be sent”.',
         trust: 'Take it in: the sender gave their word.',
-        take: 'Take the carton out and take in the rest.',
+        take: 'Take the box out and take in the rest.',
       },
       why: 'What you see counts for more than the sender’s tick. A parcel is never opened at the counter: it is refused and given back.',
     },

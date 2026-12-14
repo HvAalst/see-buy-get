@@ -8,6 +8,7 @@ import { feeAskLines, money } from '../logic';
 import type { MdpActions, MdpState } from '../useMdpApp';
 import { PeopleSheet } from '../../agent/screens/PeopleSheet';
 import { LearnCard } from '../../../shared/learn/LearnCard';
+import { addPictureGroup } from '../../../shared/learn/pictures';
 import { HUB_PEOPLE_WORDS, HUB_PEOPLE_WORDS_SUPERVISOR } from '../staffWords';
 import { handOnFloor, hubRoleWords, runsTheFloor } from '../people';
 import { PeopleCountsCard } from './PeopleCountsCard';
@@ -24,6 +25,9 @@ import { HubCutOffsCard } from './HubCutOffsCard';
 import { WallScreensCard } from './WallScreensCard';
 import { PEOPLE_LIVE } from '../hubLive';
 import { SiteNameSheet } from '../../../shared/SiteNameSheet';
+
+// This app's lesson pictures, and no other app's (shared/learn/pictures.tsx says why).
+addPictureGroup('hub', () => import('../../../shared/learn/pictures/hub'));
 
 export interface SettingsScreenProps {
   state: MdpState;

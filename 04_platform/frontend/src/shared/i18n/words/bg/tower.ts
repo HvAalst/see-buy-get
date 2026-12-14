@@ -4739,6 +4739,8 @@ export const words: Record<string, string> = {
   "tower.training.check.timed": "Всеки въпрос има {seconds} секунди.",
   "tower.training.check.read": "Прочети го",
   "tower.training.check.language": "Език",
+  "tower.training.check.pages": "Урокът, страница по страница",
+  "tower.training.check.remember": "Запомнете: {remember}",
   "tower.training.check.scenes": "Ситуации",
   "tower.training.check.questions": "Въпроси на теста",
   "tower.training.check.best": "Изборът, който трябва да се направи",

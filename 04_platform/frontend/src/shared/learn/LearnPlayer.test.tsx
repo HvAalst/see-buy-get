@@ -23,6 +23,7 @@ const ROW: LessonRow = {
   summary: 'From the number to the label.',
   minutes: 8,
   version: 2,
+  pages: 0,
   scenes: 2,
   questions: 2,
   passPercent: 80,
@@ -33,6 +34,7 @@ const ROW: LessonRow = {
 
 const VIEW: LessonView = {
   module: ROW,
+  pages: [],
   scenes: [
     {
       id: 'heavier',
@@ -197,6 +199,48 @@ describe('Learn, tapped through', () => {
     expect(stand.sent).toHaveLength(2);
   });
 
+  // 2026-12-14 — the owner: "the actual training material is missing which we need before the test". Learn, try, be tested.
+  it('starts with the lesson, page by page: what to know, the steps with the app’s buttons drawn as buttons, and what to remember', async () => {
+    const read: LessonRow = { ...ROW, id: 'driver.handover', audience: 'driver', title: 'Handing over', practice: undefined, pages: 2 };
+    const view: LessonView = {
+      ...VIEW,
+      module: read,
+      pages: [
+        { id: 'badge', icon: 'badge', title: 'The badge is the person', body: 'A bag goes to the person in the badge photo.', steps: ['Tap “Read the card”.', 'Look at the photo.'], remember: 'Not the person, no hand-over.', help: 'road-route-and-badge' },
+        { id: 'seal', icon: 'lock', title: 'Read the seal', body: 'Every bag is closed with a numbered seal.', remember: 'Read the number before you open anything.' },
+      ],
+    };
+    const stand = standIn({ rows: [read], view });
+    const helped: string[] = [];
+    await draw(stand, { app: 'driver', onHelp: (id) => void helped.push(id) });
+    await tap(host.querySelector('button.train__mod'));
+    await settle();
+    expect([...host.querySelectorAll('.train__part .train__modt')].map((p) => p.textContent)).toEqual([t('learn.part.read'), t('learn.part.scenes'), t('learn.part.test')]);
+    expect(text()).toContain(t('learn.part.readSub', { n: 2 }));
+    // The test waits for the lesson the first time: no way to it but through the pages.
+    expect(button(t('learn.start.test'))).toBeUndefined();
+    await tap(button(t('learn.start.read')));
+    expect(text()).toContain(t('learn.page.of', { at: 1, total: 2 }));
+    expect(text()).toContain('The badge is the person');
+    expect(text()).toContain('A bag goes to the person in the badge photo.');
+    expect([...host.querySelectorAll('.train__btn')].map((b) => b.textContent)).toEqual(['Read the card']);
+    expect(text()).toContain(t('learn.page.remember'));
+    expect(host.querySelector('.train__rule')?.textContent).toBe('Not the person, no hand-over.');
+    await tap(button(t('learn.scene.help')));
+    expect(helped).toEqual(['road-route-and-badge']);
+    await tap(button(t('learn.page.next')));
+    expect(text()).toContain(t('learn.page.of', { at: 2, total: 2 }));
+    expect(host.querySelector('.train__btn')).toBeNull();
+    await tap(button(t('learn.test.back')));
+    expect(text()).toContain('The badge is the person');
+    await tap(button(t('learn.page.next')));
+    // Read through: on to the situations in one tap, and the lesson is marked read on this phone.
+    await tap(button(t('learn.page.toScenes')));
+    expect(text()).toContain('The parcel is heavier than it was booked.');
+    expect(JSON.parse(localStorage.getItem('sbg-learn:shop:1') ?? '{}')['driver.handover']).toMatchObject({ read: true });
+    expect(stand.sent).toEqual(['modules', 'module driver.handover']);
+  });
+
   it('starts at the situations in an app that does not have the round, and names no practice there', async () => {
     const stand = standIn();
     await draw(stand, { app: 'tower' });
@@ -309,7 +353,7 @@ describe('Learn, tapped through', () => {
   it('runs a staff test against a clock, and sends the answers so far by itself when the time is up', async () => {
     const staff: LessonRow = { ...ROW, id: 'staff.everyone', audience: 'staff', title: 'For everyone', scenes: 0, practice: undefined, seconds: 60, required: true };
     const timedOut = { module: staff, passed: false, right: 0, of: 2, percent: 0, timedOut: true, wrong: [] } as unknown as LessonResult;
-    const stand = standIn({ rows: [staff], view: { module: staff, scenes: [] }, test: { ...TEST, secondsEach: 30 } as LessonTest, results: [timedOut] });
+    const stand = standIn({ rows: [staff], view: { module: staff, pages: [], scenes: [] }, test: { ...TEST, secondsEach: 30 } as LessonTest, results: [timedOut] });
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] });
     await draw(stand, { app: 'tower', ask: { module: 'staff.everyone', at: 3 } });
     // Timed: said before it starts, with how long.
@@ -332,7 +376,7 @@ describe('Learn, tapped through', () => {
 
   it('offers no test while a lesson waits to be checked, and says why', async () => {
     const waiting: LessonRow = { ...ROW, open: false, checking: true, scenes: 0, practice: undefined };
-    const stand = standIn({ rows: [waiting], view: { module: waiting, scenes: [] } });
+    const stand = standIn({ rows: [waiting], view: { module: waiting, pages: [], scenes: [] } });
     await draw(stand, { ask: { module: 'shop.take-in', at: 4 } });
     expect(text()).toContain(t('learn.state.checking'));
     expect(text()).toContain(t('learn.closed'));

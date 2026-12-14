@@ -18,6 +18,10 @@ import type { PapersReport } from '../types';
 import { OpensSoonNote } from '../../../shared/opening/OpensSoonNote';
 import type { FleetActions, FleetState, OwnPaperKind, OwnPapers } from '../useFleetApp';
 import { LearnCard } from '../../../shared/learn/LearnCard';
+import { addPictureGroup } from '../../../shared/learn/pictures';
+
+// This app's lesson pictures, and no other app's (shared/learn/pictures.tsx says why).
+addPictureGroup('fleet', () => import('../../../shared/learn/pictures/fleet'));
 
 export interface DashboardScreenProps {
   state: FleetState;

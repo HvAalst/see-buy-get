@@ -4,6 +4,96 @@ import type { TrainingWords } from '../training.types';
 export const sw: TrainingWords = {
   title: 'Kupokea kifurushi kilichowekwa nafasi',
   summary: 'Mtumaji ameweka nafasi ya kifurushi kwenye programu ya Send na anakileta kwenye kaunta yako. Soma nafasi iliyowekwa, chukua kinachodaiwa, piga picha kifurushi, kipokee, na ujue la kufanya jambo lisipokuwa sawa.',
+  pages: {
+    scan: {
+      title: 'Changanua kwanza: kifurushi kimoja, stika moja',
+      body: 'Mtumaji aliyeweka nafasi kwenye programu ya Send analeta kifurushi kwenye kaunta yako. Changanua lebo au stika yake kwanza, au andika nambari yake: nafasi iliyowekwa inajijaza yenyewe, pamoja na kifurushi kinakokwenda, ukubwa wake na kinachodaiwa. Kila kifurushi kina lebo yake milele, na bei yake.',
+      steps: [
+        'Gusa “Pokea” chini ya skrini.',
+        'Changanua lebo au stika ya kifurushi, au andika nambari yake kwenye kisanduku.',
+        'Soma kinachojijaza: kifurushi kinakokwenda, ukubwa wake, na pesa.',
+        'Programu inasema “Stika hii tayari inatumika”? Stika hiyo ni ya kifurushi kingine. Kifurushi hiki kinahitaji stika mpya.',
+        'Masanduku mawili ni vifurushi viwili. Pokea sanduku lililowekwa nafasi, na lingine kama kifurushi kipya, chenye stika yake mpya na bei yake.',
+      ],
+      remember: 'Usikokotoe bei au mahali wewe mwenyewe kamwe: nafasi iliyowekwa tayari inavijua.',
+    },
+    signal: {
+      title: 'Hakuna mtandao: weka kando kifurushi kilichowekwa nafasi',
+      body: 'Bila mtandao programu haiwezi kusoma nafasi iliyowekwa, wala kinachodaiwa juu yake. Kama kifurushi kiko kwenye orodha yako ya vifurushi vilivyowekwa nafasi ya kukabidhiwa hapa, programu inasema “Kimewekwa nafasi ya kukabidhiwa hapa: kiweke kando”. Kikipokelewa kama cha mteja wa papo hapo, kingekuwa kifurushi cha pili kwa bei nyingine, na nafasi iliyowekwa isingesogea kamwe.',
+      steps: [
+        'Kiweke kifurushi kando, mahali salama.',
+        'Mwambie mtumaji kwamba bado hakijapokelewa.',
+        'Mtandao ukirudi, kichanganue tena: nafasi iliyowekwa inajijaza, na unakipokea kama kawaida.',
+        'Usimtume mtumaji kwenye duka lingine: kifurushi kimewekwa nafasi kwa duka lako, na duka lingine haliwezi kukipokea.',
+      ],
+      remember: 'Kifurushi kilichowekwa nafasi kinasubiri mtandao; hakigeuzwi kamwe kuwa cha mteja wa papo hapo.',
+    },
+    pay: {
+      title: 'Bei iliyo kwenye skrini',
+      body: 'Nafasi iliyowekwa ya kulipwa taslimu inaonyesha “Chukua pesa taslimu” na kiasi. Bei hiyo ilifungwa mtumaji alipoweka nafasi: haibadiliki kaunta, hata mtumaji aseme nini au akupe nini. Float yako inakatwa kiasi kamili, kwa hiyo chochote kidogo zaidi unachochukua kinatoka mfukoni mwako mwenyewe.',
+      steps: [
+        '“Chukua pesa taslimu”: chukua kiasi hicho, au usipokee kifurushi.',
+        '“Kimelipwa mtandaoni wakati wa kuweka nafasi”: mtumaji ameshalipa. Usichukue chochote.',
+        '“Kimelipiwa mapema na duka la mtandaoni”: duka la mtandaoni limeshalipa. Usichukue chochote.',
+        '“Tunasubiri malipo ya duka la mtandaoni”: usikipokee bado. Duka la mtandaoni linalipia usafirishaji kwanza.',
+      ],
+      remember: 'Kiasi kilicho kwenye skrini ndiyo bei; hakuna anayeipunguza kwa kubishana kaunta.',
+    },
+    weigh: {
+      title: 'Mizani yako inapohesabika',
+      body: 'Kama duka lako lina mizani inayohesabika kwa bei, nafasi iliyowekwa inaomba uzito wa kifurushi. Bei basi inafuata uzito kwenye mizani yako, na programu inaonyesha uzito uliowekwa kando ya uzito uliopimwa. Uzito wowote tofauti na unaoonyeshwa na mizani yako ni rekodi ya uongo, inayohifadhiwa chini ya jina la duka lako.',
+      steps: [
+        'Pima kifurushi kwenye mizani yako.',
+        'Andika kinachoonyeshwa na mizani kwenye “Uzito kwenye mizani yako, kwa kilo”.',
+        'Subiri kiasi kipya, na uchukue kiasi ambacho skrini inaonyesha wakati huo.',
+        'Oda ya duka la mtandaoni inabaki na bei yake: uzito unaoandika unahifadhiwa pamoja na kifurushi, na duka la mtandaoni linaambiwa.',
+      ],
+      remember: 'Andika kinachoonyeshwa na mizani, hata bei ikipanda.',
+    },
+    look: {
+      title: 'Kiangalie kifurushi kabla ya kukipokea',
+      body: 'Nafasi iliyowekwa inaweza kuonyesha kwamba mtumaji alisema hakuna chochote ndani kilicho kwenye orodha ya bidhaa ambazo hatubebi kamwe. Orodha hiyo: silaha, vitu vinavyowaka au kulipuka kama mafuta au pombe kali, sumu, dawa za kulevya, wanyama hai, pesa au dhahabu, na bidhaa bandia za chapa. Kwenda nchi nyingine, pia hakuna pombe, tumbaku wala dawa.',
+      steps: [
+        'Angalia kifurushi kizima: kifungashio, pembe, na chochote unachoweza kuona kupitia mahali palipochanika.',
+        'Usifungue kifurushi kamwe, wala usitoe chochote ndani yake. Kifurushi kisicho sawa kinakataliwa na kurudishwa.',
+      ],
+      remember: 'Macho yako na tiki ya mtumaji visipokubaliana, amini macho yako.',
+    },
+    papers: {
+      title: 'Kifurushi cha duka la mtandaoni kinachovuka mpaka',
+      body: 'Kifurushi cha duka la mtandaoni kinachovuka mpaka kinaonyesha “Hati za forodha”. Kinasafiri na nakala za ankara yake ya kibiashara, zilizochapishwa na duka la mtandaoni, ndani ya kifuko kilicho nje. Bila hizo kifurushi kinazuiliwa mpakani. Tiki yako ni neno lako kwamba uliziona hati hizo hapo wewe mwenyewe.',
+      steps: [
+        'Angalia ndani ya kifuko kilicho nje ya kifurushi.',
+        'Nakala zipo: weka tiki kwamba ziko ndani ya kifuko.',
+        'Kifuko ni kitupu: usiweke tiki, na usipokee kifurushi. Liombe duka la mtandaoni lichapishe hati zake kwanza.',
+        'Ukikikataa kwa sababu hii, chagua “Nyaraka zake hazipo”, ili duka la mtandaoni lijue cha kurekebisha.',
+      ],
+      remember: 'Tiki maana yake uliangalia na ukaona: hakuna hati, hakuna tiki.',
+    },
+    refuse: {
+      title: 'Kikatae, na useme kwa nini',
+      body: 'Kifurushi chenye bidhaa zisizoruhusiwa kutumwa, kinachovuja, kilichofungwa vibaya au kisicho na hati zake kinakataliwa, hakipokelewi. Kinachovuja kinaharibu vifurushi vilivyo kando yake. Mtumaji, au duka la mtandaoni, anaambiwa sababu. Nafasi iliyowekwa inabaki wazi: hakuna pesa inayorudishwa wala kutozwa, na kikisharekebishwa kifurushi kinaweza kukabidhiwa tena.',
+      steps: [
+        'Gusa “Kikatae” chini ya nafasi iliyowekwa.',
+        'Chagua sababu inayofaa, kama “Bidhaa zisizoruhusiwa kutumwa”, “Imeharibika au inavuja” au “Nyaraka zake hazipo”.',
+        'Piga picha kifurushi kama kilivyo, kisha gusa “Kikatae, na umwambie mtumaji”.',
+        'Mrudishie kifurushi mtu aliyekileta.',
+      ],
+      remember: 'Kukataa kunarudisha kifurushi pamoja na sababu; nafasi iliyowekwa inasubiri kirudi kikiwa sawa.',
+    },
+    takein: {
+      title: 'Picha, pesa taslimu, kisha kipokee',
+      body: 'Picha ya ushahidi inaonyesha kifurushi kama kilivyokuwa ulipokipokea, iwapo kutakuwa na ubishi baadaye. Kiasi kinachodaiwa kinatoka kwenye float yako mara tu unapopokea kifurushi, kwa hiyo pesa taslimu zinatangulia. Kisha programu inataja mfuko au nafasi ya rafu ya kifurushi: hapo ndipo mtu anayefuata atakapokitafuta.',
+      steps: [
+        'Gusa “Piga picha ya ushahidi” na upige picha kifurushi kilicho kwenye kaunta yako.',
+        'Chukua pesa taslimu, na uzishike mkononi mwako.',
+        'Gusa kitufe “Chukua … kisha ukipokee”, kinachotaja kiasi. Pasipo cha kuchukua, kinasema “Kipokee”.',
+        'Programu ikionyesha lebo, gusa “Fungua na uchapishe lebo” na ubandike lebo kwenye kifurushi.',
+        'Weka kifurushi kwenye mfuko au nafasi ya rafu ambayo programu inataja.',
+      ],
+      remember: 'Picha kwanza, pesa taslimu mkononi, kisha kitufe.',
+    },
+  },
   scenes: {
     price: {
       situation: 'Nafasi iliyowekwa inajijaza na inaonyesha kiasi cha kuchukua taslimu. Mtumaji anasema rafiki yake alilipa bei ya chini zaidi wiki iliyopita, na anakupa kiasi hicho cha chini.',
@@ -206,11 +296,11 @@ export const sw: TrainingWords = {
       why: 'Nafasi au mfuko uliotajwa ndipo mtu anayefuata atakapokitafuta. Kifurushi kilicho mahali pengine kinalazimu kutafutwa huku dereva akisubiri.',
     },
     seen: {
-      ask: 'Nafasi iliyowekwa inaonyesha kwamba mtumaji alisema hakuna kilichokatazwa ndani. Unaona katoni ya sigara kupitia kifungashio. Unafanya nini?',
+      ask: 'Nafasi iliyowekwa inaonyesha kwamba mtumaji alisema hakuna kilichokatazwa ndani. Unaona sanduku la fataki kupitia kifungashio. Unafanya nini?',
       options: {
         refuse: 'Kikatae na uchague “Bidhaa zisizoruhusiwa kutumwa”.',
         trust: 'Kipokee: mtumaji alitoa neno lake.',
-        take: 'Toa katoni hiyo, kisha upokee kilichobaki.',
+        take: 'Toa sanduku hilo, kisha upokee kilichobaki.',
       },
       why: 'Unachokiona kina uzito zaidi kuliko tiki ya mtumaji. Kifurushi hakifunguliwi kamwe kaunta: kinakataliwa na kurudishwa.',
     },

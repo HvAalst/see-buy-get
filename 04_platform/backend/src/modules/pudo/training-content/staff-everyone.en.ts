@@ -8,6 +8,89 @@ import type { TrainingWords } from '../training.types';
 export const en: TrainingWords = {
   title: 'Working at SeeBuyGet: the rules everybody keeps',
   summary: 'Personal data, decisions that take two people, never acting for a company, hearing both sides, and what we never promise. For every member of staff, in every country, once a year.',
+  pages: {
+    record: {
+      title: 'A company keeps its own record',
+      body: 'A shop, hub, fleet or store keeps its own record: its payout number, opening hours and people are changed by the company itself, signed in. Staff read that record and help the company back into its own account. We never change it for them, however urgent the call or however sure the caller sounds.',
+      steps: [
+        'Somebody cannot sign in: help them back into their own account.',
+        'Tell them where in their own app they make the change.',
+        'Never make the change yourself because they asked, whether by phone, email or chat.',
+      ],
+      remember: 'We help a company in; we never act for it.',
+    },
+    two: {
+      title: 'Two people means two people who looked',
+      body: 'Some decisions take two: one member of staff asks, a different one approves. The one who asked is always refused as the second. The second person is a second look, not a second click: read what you approve as if nobody had checked it before you.',
+      steps: [
+        'Asked to approve? Open the thing itself and read all of it.',
+        'Approve only what you found right yourself; otherwise decline it, with why.',
+        'Never lend your sign-in, and never use a colleague’s. Somebody locked out is helped back into their own sign-in by an administrator.',
+      ],
+      remember: 'Every record says who did it, so one person keeps one sign-in.',
+    },
+    reads: {
+      title: 'Personal data: only for the case in front of you',
+      body: 'Open a person’s record only for the case you are working on. Every record opened by its name or number is kept under “What staff opened”, with who, when and how often. You work in the countries on your account: a record of another country is not refused, it is not shown at all, as if it did not exist.',
+      steps: [
+        'Look up a phone number, a shop or a parcel only when your case needs it.',
+        'Never pass a person’s details to anybody they did not give them to.',
+        'Need a record from another country? Ask a colleague who works in that country.',
+      ],
+      remember: 'Every look-up carries your name, so look up only what the case needs.',
+    },
+    papers: {
+      title: 'Identity papers and the Dutch BSN',
+      body: 'Identity papers and a company’s sign-up papers reach us only through the sign-up’s own upload, sent by the person themselves: that is where they are protected. A Dutch citizen service number (BSN) is never asked for, read, shown or kept, even when it is offered. Papers do not belong in an inbox, a chat or a case note.',
+      steps: [
+        'Offered a paper by email or chat? Ask them to send it through their sign-up’s own upload.',
+        'Delete the email or the message that carried it.',
+        'Never write a BSN into a note, and never save a paper anywhere else.',
+      ],
+      remember: 'Papers go through the upload made for them, and a BSN goes nowhere.',
+    },
+    files: {
+      title: 'Files, and sharing outside',
+      body: 'Files holds posters, guides and forms for each country, and nothing with personal data: no ID, no list of customers, no sign-up papers. A file goes outside only after a second member of staff approved it, and then by a link. A link opens the approved version and can be stopped; an attachment can never be taken back.',
+      steps: [
+        'Open the file and tap “Ask a colleague to approve”.',
+        'A different member of staff reads it and chooses “Approve for outside” or “Do not approve”.',
+        'Once it is approved, tap “Make a link”, copy the address, and pass it on in a message.',
+        '“Stop sharing” stops it at once: its links open nothing.',
+      ],
+      remember: 'Outside by link after a second look, never as an attachment.',
+    },
+    damage: {
+      title: 'Damage is reported, both sides are heard',
+      body: 'A complaint or a reported problem is recorded, not judged by you. Before anything is decided, the other side gives its one answer, shown beside the first. A claim pays only where the company that carried the goods stated cover; with no cover, the customer gets a damage claim report to take to their own insurer.',
+      steps: [
+        'Record the report, with its photos.',
+        'Ask the other side for its one answer, and show the two side by side.',
+        'Say plainly whether cover was stated. Never promise money nobody owes.',
+      ],
+      remember: 'Record it, hear both sides, and promise payment only where cover was stated.',
+    },
+    promises: {
+      title: 'What we never do',
+      body: 'A text carries a sign-in code and nothing else: nobody is texted about a parcel, because texts that name parcels are what fraud looks like. A price is fixed once it is shown and accepted, and never re-priced afterwards, in either direction. We give quotations and settle our own carriage; we never make a business’s payments for it.',
+      steps: [
+        'Asked to text somebody about a parcel: explain that they are told in the app’s notices, and text nothing.',
+        'Asked for money back because a price fell later: the price agreed stands.',
+        'Asked to pay a supplier for a business: we quote, and settle only what we ourselves owe.',
+      ],
+      remember: 'Codes by text, prices that stand, and nobody else’s payments.',
+    },
+    decide: {
+      title: 'Hard choices, and stopping a fleet',
+      body: 'A choice that cannot be undone is made now, with its reason, or not at all: nothing is left pending for whoever opens the screen next. Stopping a fleet is such a choice. It takes why, under your name, and refuses only new work; what the fleet already took on is finished, and there is a way back.',
+      steps: [
+        'On the fleet, tap “Stop this fleet”, write “Why the fleet is stopped”, then tap “Stop the fleet”.',
+        'Its office is shown your words, its drivers are told, and your name is kept in its staff history.',
+        'To lift it: tap “Let it work again”, write “Why it may work again”, then tap “Lift the stop”.',
+      ],
+      remember: 'A decision carries its reason and your name, and is taken now or not at all.',
+    },
+  },
   scenes: {
     payout: {
       situation: 'A shop owner calls. They cannot sign in, a payout is due tomorrow, and they ask you to change the shop’s payout number to a new one for them, “just this once”.',

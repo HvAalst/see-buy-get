@@ -4204,6 +4204,8 @@ export const enTowerPrices = {
   'tower.training.check.timed': 'Each question has {seconds} seconds.',
   'tower.training.check.read': 'Read it',
   'tower.training.check.language': 'Language',
+  'tower.training.check.pages': 'The lesson, page by page',
+  'tower.training.check.remember': 'Remember: {remember}',
   'tower.training.check.scenes': 'Situations',
   'tower.training.check.questions': 'Questions of the test',
   'tower.training.check.best': 'The choice to make',

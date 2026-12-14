@@ -4674,6 +4674,79 @@ a.btn {
   justify-content: space-between;
   gap: 12px;
 }
+/* 2026-12-14 — the lesson, page by page: what to know, the steps with the app's buttons drawn as buttons, one line to keep. */
+.train__page {
+  display: grid;
+  gap: 8px;
+}
+.train__pageh {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--navy);
+}
+.train__pageicon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--navy);
+}
+.train__steps {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 24px;
+  font-size: 16px;
+}
+.train__step {
+  line-height: 1.7;
+}
+.train__btn {
+  display: inline-block;
+  margin: 0 2px;
+  padding: 0 8px;
+  border: 2px solid var(--navy);
+  border-radius: var(--r-ctl);
+  color: var(--navy);
+  font-weight: 700;
+  line-height: 1.5;
+}
+/* A picture on a page: the app's own screen, with example data, that shows and does nothing. */
+.train__pic {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin: 4px 0;
+  pointer-events: none;
+  user-select: none;
+}
+.train__screen {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  max-width: 340px;
+  padding: 12px;
+  border: 2px solid var(--bd);
+  border-radius: 20px;
+  background: var(--bg);
+}
+.train__piccap {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--tx2);
+}
+/* An app's picture in the console: its own looks, in a shadow root. */
+.train__apart {
+  display: block;
+}
 .train__result {
   display: flex;
   align-items: center;

@@ -4,6 +4,91 @@ import type { TrainingWords } from '../training.types';
 export const nl: TrainingWords = {
   title: 'Pakketten, zakken en ladingen aannemen en overdragen',
   summary: 'Wat een winkel of hub je meegeeft, gaat op je badge en wordt geteld. Wat jij overdraagt, gaat op de code van de ontvanger. Weet wat je doet als er te weinig is, een zak is opengesneden, een ontvanger geen code heeft, goederen beschadigd zijn of er geen signaal is.',
+  pages: {
+    badge: {
+      title: 'Je badge is van jou alleen',
+      body: 'Een winkel of hub geeft je pakketten en zakken mee op je badge: ze scannen hem, of typen de code eronder. Die code is elke dienst nieuw, dus met alleen je badgenummer wordt niets meegegeven. Wat ze op je badge meegeven, staat op jouw naam, wie het ook vervoert.',
+      steps: [
+        'Tik aan de balie op “Mijn badge tonen” en houd hem zelf omhoog.',
+        'Stuur nooit een foto van je badge, of de code, naar iemand, ook niet naar een collega.',
+        'Open “Pasfoto” in het menu en kijk of jij het bent. Ben jij het niet: tik meteen op “Dit ben ik niet”, en dan op “Ja, haal hem weg”.',
+      ],
+      remember: 'De balie vergelijkt jou met de foto naast je badge, en geeft niets mee aan iemand anders.',
+    },
+    count: {
+      title: 'Tel voordat je bevestigt',
+      body: 'Een hub die zakken op je laadt, stuurt een laadlijst, en een winkel die je losse pakketten meegeeft, stuurt een melding. Beide komen in je bel. Wat je bevestigt, zegt dat alles bij je is, en eenmaal bevestigd blijft het bevestigd.',
+      steps: [
+        'Tel wat in je voertuig ligt tegen de lijst of de melding.',
+        'De lijst van een hub, alles is er: tik op “Bevestigen: dit heb ik meegenomen”. Klopt het niet: zeg het bij de hub voordat je wegrijdt, en bevestig niet.',
+        'Losse pakketten, alles is er: tik op “Ze zijn er allemaal”.',
+        'Er ontbreken er een paar: tik op “Sommige zijn er niet”, vink elk pakket aan dat niet bij je is, en tik op “Stuur de ontbrekende”. De winkel hoort het, en antwoordt wat er is gevonden.',
+      ],
+      remember: 'Bevestig alleen wat in je voertuig ligt, en zeg wat er ontbreekt voordat je vertrekt.',
+    },
+    bags: {
+      title: 'Zakken: lees het zegel, meld wat niet klopt',
+      body: 'Een zak die een winkel of hub op je badge heeft geladen, is nergens ontvangen totdat je het zegel leest en hem fotografeert. Jouw lezing laat de zak zien zoals je hem nam. Een zak die is opengesneden, of niet is zoals hij werd gesloten, wordt nooit geopend en nooit dichtgeplakt: hij wordt gemeld waar hij is.',
+      steps: [
+        'Tik onder “Mijn ladingen” op “Zegel lezen”, lees het nummer van het zegel af en fotografeer de zak.',
+        'Opengesneden of niet in orde: tik op “Er klopt iets niet met deze zak”, fotografeer hem zoals hij is, en stuur de melding. De zak wordt vastgehouden en SeeBuyGet operations wordt ingelicht.',
+        'De winkel was dicht toen je kwam: tik op “Winkel dicht toen je kwam?”, kies tot drie winkels onder “Winkels in de buurt met ruimte”, en tik op “Vraag het de kopers”.',
+        'Heeft geen winkel in de buurt ruimte: houd de zak bij je en bel operations.',
+      ],
+      remember: 'Wie een zak ontvangt, leest het zegel opnieuw voordat die hem openmaakt, dus wat jij vond, moet vastliggen voordat hij uit je handen gaat.',
+    },
+    pickup: {
+      title: 'Een lading nemen, en onderweg',
+      body: 'Wat er bij het ophalen al mis is met de goederen, komt op de vrachtbrief als jouw voorbehoud: de vrachtbrief laat dan zien dat ze al zo waren voordat je ze nam. Zolang de goederen niet in je voertuig zijn, kun je een lading teruggeven. Onderweg meld je een lading die politie of douane vasthoudt meteen in de app.',
+      steps: [
+        'Een gescheurde zak of te weinig stuks: schrijf het onder “Is er iets mis met de goederen zoals ze zijn overgedragen? (optioneel)” voordat je op “Ophalen bevestigen” tikt.',
+        'Kun je de lading niet nemen: open de lading, tik op “Ik kan deze lading niet aannemen”, en zeg waarom. Ze gaat terug naar de markt, met je reden in het dossier.',
+        'Vastgehouden: tik op “Vastgehouden door politie of douane?”, zeg wie de lading vasthoudt, en dan “Melden — operations wordt ingelicht”. Operations, de verlader en je kantoor worden ingelicht.',
+        'Rij je verder, tik dan op “Vrijgelaten — we rijden door”.',
+      ],
+      remember: 'Meld het in de app terwijl het gebeurt: een voorbehoud bij het ophalen, een teruggave met de reden, een aanhouding onderweg.',
+    },
+    door: {
+      title: 'Aan de deur: de code, niemand thuis, geweigerd',
+      body: 'Een lading die de afzender vooraf heeft betaald, geef je alleen af tegen de afleveringscode. Zonder de code, of zonder dat de afzender zegt dat het is aangekomen, is het niet afgeleverd en word je er niet voor betaald. Kun je niet afleveren, dan blijven de goederen bij jou en hoort de afzender het in de eigen app. SeeBuyGet stuurt een ontvanger nooit een sms.',
+      steps: [
+        'Vraag om de code en typ die onder “Afleveringscode”. Toont de app een naam, kijk dan of dat de persoon voor je is.',
+        'Geen code: tik op “Ik kon niet afleveren”, kies “Ze hebben de afleveringscode niet”, wacht even, en probeer het opnieuw.',
+        'Niemand thuis: tik op “Ik kon niet afleveren”, zeg wat er gebeurde, en tik op “De mislukte poging vastleggen”.',
+        'Geweigerd: houd de goederen bij je. Binnen 48 uur zegt de afzender waar ze heen gaan: terug, een andere plek, of opgegeven. Je vervoert ze verder als een nieuwe lading die de afzender betaalt; komt er geen antwoord, dan gaan ze terug naar waar ze werden opgehaald.',
+      ],
+      remember: 'Geef af tegen de code, en houd wat je niet kon afleveren bij je totdat de afzender zegt waar het heen gaat.',
+    },
+    damage: {
+      title: 'Schade wordt gemeld, niet beoordeeld',
+      body: 'Aan de deur beslist niemand wiens schuld schade is, en niemand betaalt: jij niet, de ontvanger niet, SeeBuyGet niet. Je schrijft alleen op wat de ontvanger vond, met een foto. Het komt op de vrachtbrief naast de naam van de ontvanger, de aflevering blijft staan, en de afzender wordt ingelicht.',
+      steps: [
+        'Tel de colli samen met de ontvanger tegen de vrachtbrief.',
+        'Vink “De ontvanger vond iets dat niet is zoals de vrachtbrief zegt” aan, schrijf alleen op wat er werd gevonden, en voeg een foto toe van wat beschadigd is.',
+        'Een probleem dat later wordt gemeld, staat onder “Mijn ladingen”, in “Gemelde problemen”. Antwoord één keer: wat je zag bij het ophalen en aan de deur, met een eigen foto als je die hebt. Je antwoord wordt naast de melding getoond.',
+      ],
+      remember: 'Schrijf op wat er werd gevonden, nooit wie de schuld heeft, en geef geen contant geld.',
+    },
+    paid: {
+      title: 'Een lading waarvoor de verlader je rechtstreeks betaalt',
+      body: 'Bij sommige ladingen staat dat de verlader je rechtstreeks betaalt, tegen de afgesproken prijs. Daarvoor betaalt SeeBuyGet je niets: de verlader betaalt je. Een betaalbericht op de telefoon van iemand anders kan vals zijn.',
+      steps: [
+        'Kijk op je eigen telefoon of het geld is binnengekomen.',
+        'Heeft de verlader je betaald, vink dan “De verlader heeft me … betaald” aan als je de goederen overdraagt.',
+        'Niet betaald aan de deur: jij beslist of je ze overdraagt. Zeg later onder Inkomsten “Ik ben betaald” of “Nog niet betaald”.',
+      ],
+      remember: 'Geloof je eigen telefoon, nooit het scherm van de verlader.',
+    },
+    signal: {
+      title: 'Geen signaal',
+      body: 'Een winkel of hub geeft je niets mee zolang er geen signaal is: je badge moet op dat moment worden gecontroleerd. Je kunt nog wel zelf een zak meenemen door bij de zak de QR-code te scannen: die wacht op je telefoon, nog niet bevestigd, en gaat zodra er signaal is. Een getypt nummer met controlecode heeft signaal nodig.',
+      steps: [
+        'Zet de locatie van je telefoon aan, en ga bij de zak staan.',
+        'Scan de QR-code, lees het zegel en fotografeer de zak.',
+      ],
+      remember: 'Begin je dienst waar signaal is: het einde ervan, en een zegellezing, kunnen op je telefoon wachten.',
+    },
+  },
   scenes: {
     badge: {
       situation: 'Een collega met een ander voertuig biedt aan je zakken op te halen bij een winkel aan de andere kant van de stad. Je collega vraagt je een foto van je badgescherm te sturen.',

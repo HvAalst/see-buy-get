@@ -35,6 +35,7 @@ import {
   type TrainingMoreTime,
   type TrainingMoreTimeView,
   type TrainingOutsideRow,
+  type TrainingPageView,
   type TrainingQuestionCount,
   type TrainingRecord,
   type TrainingRelease,
@@ -131,8 +132,12 @@ export class TrainingService {
   moduleFor(learner: Learner, moduleId: string, lang: TrainingLang | undefined, now: number = Date.now()): TrainingModuleView {
     const mod = this.shown(moduleId, learner);
     const { words } = wordsOf(mod, lang);
+    // A changed version waiting to be checked is shown by its title alone: its pages and situations are read by its checker
+    // first, never by the people it is for.
+    if (!this.current(mod.def) && !learner.checker) return { module: this.rowFor(mod, learner, lang, now), pages: [], scenes: [] };
     return {
       module: this.rowFor(mod, learner, lang, now),
+      pages: pagesOf(mod, words),
       scenes: mod.def.scenes.map((s) => ({
         id: s.id,
         situation: words.scenes[s.id].situation,
@@ -310,7 +315,7 @@ export class TrainingService {
       options: p.options.map((o) => ({ id: o, say: words.questions[p.id].options[o], right: o === p.right })),
       why: words.questions[p.id].why,
     }));
-    return { module: { ...this.checkRow(mod), title: words.title }, lang: spoken, summary: words.summary, scenes, questions };
+    return { module: { ...this.checkRow(mod), title: words.title }, lang: spoken, summary: words.summary, pages: pagesOf(mod, words), scenes, questions };
   }
 
   /** Released: read and found right by an administrator. The version written now opens for whom it is for. */
@@ -571,6 +576,7 @@ export class TrainingService {
       version: def.version,
       lang: spoken,
       ...(def.practice ? { practice: { ...def.practice } } : {}),
+      pages: def.pages.length,
       scenes: def.scenes.length,
       questions: def.draw,
       passPercent: def.passPercent,
@@ -601,6 +607,7 @@ export class TrainingService {
       state,
       langs: [...def.langs],
       ...(def.practice ? { practice: { ...def.practice } } : {}),
+      pages: def.pages.length,
       scenes: def.scenes.length,
       questions: def.pool.length,
       draw: def.draw,
@@ -653,6 +660,14 @@ function recordId(learner: string, moduleId: string): string {
 }
 
 /** A module's words in the language asked for, where it is written in it; else its English. Never half and half. */
+/** A lesson's pages in the words given. */
+function pagesOf(mod: TrainingModule, words: TrainingWords): TrainingPageView[] {
+  return mod.def.pages.map((p) => {
+    const w = words.pages[p.id];
+    return { id: p.id, icon: p.icon, title: w.title, body: w.body, ...(w.steps?.length ? { steps: [...w.steps] } : {}), remember: w.remember, ...(p.help ? { help: p.help } : {}), ...(p.picture ? { picture: p.picture } : {}) };
+  });
+}
+
 export function wordsOf(mod: TrainingModule, lang: TrainingLang | undefined): { lang: TrainingLang; words: TrainingWords } {
   const asked = lang && TRAINING_LANGS.includes(lang) && mod.def.langs.includes(lang) ? mod.words[lang] : undefined;
   return asked ? { lang: lang as TrainingLang, words: asked } : { lang: 'en', words: mod.words.en };

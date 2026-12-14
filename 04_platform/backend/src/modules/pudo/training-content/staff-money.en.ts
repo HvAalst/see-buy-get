@@ -11,6 +11,80 @@ import type { TrainingWords } from '../training.types';
 export const en: TrainingWords = {
   title: 'Money: payouts, money coming in, and the books',
   summary: 'Paying people what they are owed, to where they said; crediting only what a provider confirms; money nobody can put a name to; a closed fleet’s last payment; and what we never pay. For staff who hold money.',
+  pages: {
+    run: {
+      title: 'Payouts: a run raises them, a second sends them',
+      body: 'Every morning a run raises the day’s payouts on the company’s own clock, and the staff who hold money are emailed. A run only raises: each payout is sent by somebody other than whoever raised it, and nothing leaves before. A payee whom the cash held cannot cover is left out of the run whole, with the reason, and is still owed.',
+      steps: [
+        'Open “Money” and choose the company. Read the top first: “Cash held”, “Owed to everybody” and “Cover (held − owed)”.',
+        'Read what the run raised, and whom it skipped and why. “Run today’s payouts” raises a run by hand.',
+        'Read each payout, then press “Approve and send”: it goes to its rail.',
+      ],
+      remember: 'Nothing leaves without a second person, and never more than the cash held covers.',
+    },
+    rail: {
+      title: '“With the rail”: only its answer changes the books',
+      body: 'A payout sent says “With the rail” until the rail answers. By M-Pesa, the answer marks it paid or failed by itself, and a failed payout stays owed for the next run. It can be marked failed by hand only once the rail has said something or a day has gone by: a guess could pay the same money twice.',
+      steps: [
+        'Paid by hand: press “The rail paid it” and give the rail’s own reference, such as the M-Pesa receipt. A payee’s word is not a reference.',
+        'Refused by the rail: press “The rail refused it”.',
+        'A paid payout that comes back: press “It came back”. It is kept as its own entry beside the first, which stays as it was.',
+      ],
+      remember: 'Wait for the rail: never mark, fail or pay a payout on a guess, and never from the office cash.',
+    },
+    number: {
+      title: 'A payout number is the payee’s own',
+      body: 'A payee says where they are paid in their own Settings, proved by a code texted to that number. Staff see it masked on each payout and can change none: a number staff could change is one any caller could change. After a change nothing is paid for 24 hours, and the number replaced is texted that it was replaced.',
+      steps: [
+        'A payee asks you to put in a new number: tell them it is theirs to set, in their app’s Settings, with the code texted to it.',
+        'A payee asks why nothing came after a change: explain the 24 hours, and that the next run after them pays the number they set.',
+      ],
+      remember: 'The 24 hours protect the payee: a change that was not theirs can be stopped in time.',
+    },
+    country: {
+      title: 'Each country pays its own way',
+      body: 'How payees are paid is each country’s own setting: nobody chooses or sees a provider, and a payee gives only their own number or account. A country that cannot pay out yet says so plainly, and never pays through another country’s rail. A change of what a step pays counts for every step done from then on.',
+      remember: 'Work is paid at the figure that stood on the day it was done.',
+    },
+    topup: {
+      title: 'Money coming in: only what a provider confirms',
+      body: 'A shop asking to top up moves nothing. Its balance moves when a payment provider confirms the payment, at the amount the provider confirms, whatever was asked. A request, a screenshot or a call is a claim; a provider reference, which anybody can look up afterwards, is what confirms a payment.',
+      steps: [
+        'Under “Money coming in”, find the top-up by the reference it quotes, and find the payment on the provider’s statement.',
+        'Press “Confirm from a statement”, type the “Provider reference”, and under “What actually arrived” the amount on the statement.',
+      ],
+      remember: 'Credit what arrived, not what was asked: the books must match the statement.',
+    },
+    unnamed: {
+      title: 'Money nobody can put a name to',
+      body: 'A payment that quoted no reference, or one nobody waits on, is recorded and deliberately not posted: we do not know whose book it belongs in, and a guess in the books is worse than a hole in them. It arrived once, so it can be credited only once.',
+      steps: [
+        'Under “Money we cannot put a name to”, ring whoever it may be from, and check who sent it, and when, against the statement.',
+        'Only then press “Say whose this is” and choose the shop. Your name is recorded against it.',
+        'M-Pesa’s notice of a paybill payment proves only where it came from. Under “Paybill payments M-Pesa has not confirmed”, look for each on the M-Pesa statement: press “On the statement — credit it”, or “Not on the statement — refuse” with why.',
+      ],
+      remember: 'Check first, then credit once; never on a guess.',
+    },
+    closed: {
+      title: 'A closed fleet, and a partner’s figures',
+      body: 'The morning run never pays a fleet whose account closed: what it is owed waits for its final settlement, paid once, to the destination on record. With no destination on record, or in a country that does not pay out yet, the settlement is refused and the money stays held.',
+      steps: [
+        'Under the payouts, press “Show them” on the line counting closed fleets. Press “Propose final settlement”, write under “Why it should be paid now”, and press “Propose it”.',
+        'A different member of staff who holds money presses “Approve and pay”. Either of you may press “Decline”, with why.',
+        'On a partner company’s “Company record”, “Checks on the figures” stops no step and holds no payout: it tells you where to look. Press “Looked at”, with what you found.',
+      ],
+      remember: 'A closed fleet is paid once, by two of us, and only to where its record says.',
+    },
+    never: {
+      title: 'What we never pay: a price between two businesses',
+      body: 'SeeBuyGet makes no payments between businesses. A price between a business and its carrier is a quotation: agreed on SeeBuyGet, settled between them. We keep the quotation and whether it is paid; open or paid is said by one of the two parties, signed in as themselves, never by staff.',
+      steps: [
+        'A business asks you to pay its carrier and bill it later: explain that it pays the carrier itself, at the price agreed.',
+        'Once it has paid, the business confirms it on the quotation, with the payment’s reference if it has one.',
+      ],
+      remember: 'We keep the record of a price between businesses; we never move its money.',
+    },
+  },
   scenes: {
     number: {
       situation: 'A courier in Kenya calls. They changed their M-Pesa number in Settings yesterday, today’s payout did not come, and they ask you to send it to the new number now.',

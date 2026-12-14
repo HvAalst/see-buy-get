@@ -5,6 +5,8 @@ import { LOCALE_ENDONYMS, type Locale } from '../../../shared/i18n/locales';
 import { countryNameIn } from '../../../shared/documents/documents';
 import { frontDoorUrl } from '../../../shared/frontDoor';
 import { LearnPlayer } from '../../../shared/learn/LearnPlayer';
+import { stepPieces, type LessonPage } from '../../../shared/learn/learn';
+import { LessonPicture, addPictureGroup } from '../../../shared/learn/pictures';
 import { Icon, ServerListing, Sheet, useServerListing } from '../../../shared/ui';
 import { ctag } from '../../../shared/ui/ctag';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
@@ -13,6 +15,13 @@ import { printHandout } from '../handout';
 import { holds, rolesOf, rolesWords } from '../staffRoles';
 import { AUDIENCE_SAID, CHECK_SAID, EVERY, TIME_DAYS, boardCountries, cellSaid, owedCells, practiceLink, trainingViews, waitingFirst, wrongPercent, type BoardStaffRow, type BoardView, type CheckItem, type CheckRow, type CheckView, type TrainingView } from '../training';
 import type { TowerActions, TowerState } from '../useTowerApp';
+
+// To check reads every lesson, so the console shows every group; the staff lessons' are the console's alone.
+addPictureGroup('shop', () => import('../../../shared/learn/pictures/shop'));
+addPictureGroup('hub', () => import('../../../shared/learn/pictures/hub'));
+addPictureGroup('driver', () => import('../../../shared/learn/pictures/driver'));
+addPictureGroup('fleet', () => import('../../../shared/learn/pictures/fleet'));
+addPictureGroup('staff', () => import('../../../shared/learn/pictures/staff'));
 
 type Client = NonNullable<ReturnType<TowerActions['client']>>;
 type Answer<T> = { data?: T; error?: SbgError | null };
@@ -402,6 +411,12 @@ function CheckSheet({ client, moduleId, by, onClose, onChanged }: { client: Clie
             </p>
           ) : null}
 
+          {view.pages.length ? (
+            <>
+              <h3 class="cons__panelt">{t('tower.training.check.pages')}</h3>
+              <Pages pages={view.pages} />
+            </>
+          ) : null}
           <h3 class="cons__panelt">{t('tower.training.check.scenes')}</h3>
           <Items items={view.scenes} mark={t('tower.training.check.best')} whyKey="tower.training.check.rule" />
           <h3 class="cons__panelt">{t('tower.training.check.questions')}</h3>
@@ -459,6 +474,40 @@ function CheckSheet({ client, moduleId, by, onClose, onChanged }: { client: Clie
 }
 
 /** Situations or questions, each with its choices; the one to make says so in words beside a tick. */
+/** The lesson's pages as its checker reads them: each with its picture, its steps (the app's buttons as buttons) and its rule. */
+function Pages({ pages }: { pages: LessonPage[] }) {
+  const t = useT();
+  return (
+    <ol class="twr-checklist">
+      {pages.map((page) => (
+        <li key={page.id}>
+          <b>{page.title}</b>
+          {page.picture ? <LessonPicture id={page.picture} apart={!page.picture.startsWith('staff.')} /> : null}
+          <p class="chint">{page.body}</p>
+          {page.steps?.length ? (
+            <ol class="train__steps">
+              {page.steps.map((step, n) => (
+                <li class="train__step" key={n}>
+                  {stepPieces(step).map((piece, k) =>
+                    piece.button ? (
+                      <span class="train__btn" key={k}>
+                        {piece.text}
+                      </span>
+                    ) : (
+                      piece.text
+                    ),
+                  )}
+                </li>
+              ))}
+            </ol>
+          ) : null}
+          <span class="chint">{t('tower.training.check.remember', { remember: page.remember })}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function Items({ items, mark, whyKey }: { items: CheckItem[]; mark: string; whyKey: 'tower.training.check.rule' | 'tower.training.check.why' }) {
   const t = useT();
   return (

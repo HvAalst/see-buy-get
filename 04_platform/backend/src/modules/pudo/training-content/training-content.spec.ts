@@ -12,6 +12,12 @@ describe('the training modules as written', () => {
   const texts = (w: TrainingWords): Array<[string, string]> => [
     ['title', w.title],
     ['summary', w.summary],
+    ...Object.entries(w.pages).flatMap(([p, page]): Array<[string, string]> => [
+      [`page ${p} title`, page.title],
+      [`page ${p} body`, page.body],
+      [`page ${p} remember`, page.remember],
+      ...(page.steps ?? []).map((step, n): [string, string] => [`page ${p} step ${n + 1}`, step]),
+    ]),
     ...Object.entries(w.scenes).flatMap(([s, scene]): Array<[string, string]> => [
       [`scene ${s} situation`, scene.situation],
       [`scene ${s} rule`, scene.rule],
@@ -74,6 +80,9 @@ describe('the training modules as written', () => {
         expect(words).toBeDefined();
         expect(Object.keys(words!.scenes)).toEqual(mod.def.scenes.map((s) => s.id).sort((a, b) => Object.keys(mod.words.en.scenes).indexOf(a) - Object.keys(mod.words.en.scenes).indexOf(b)));
         expect(Object.keys(words!.questions).sort()).toEqual(mod.def.pool.map((q) => q.id).sort());
+        // The lesson's pages, in the order read, each with as many steps as in English.
+        expect(Object.keys(words!.pages)).toEqual(mod.def.pages.map((p) => p.id));
+        for (const p of mod.def.pages) expect(`${mod.def.id} ${lang} ${p.id} steps: ${(words!.pages[p.id].steps ?? []).length}`).toBe(`${mod.def.id} ${lang} ${p.id} steps: ${(mod.words.en.pages[p.id].steps ?? []).length}`);
         for (const s of mod.def.scenes) expect(Object.keys(words!.scenes[s.id].options).sort()).toEqual([...s.options].sort());
         for (const q of mod.def.pool) expect(Object.keys(words!.questions[q.id].options).sort()).toEqual([...q.options].sort());
         for (const [where, text] of texts(words!)) {
@@ -104,6 +113,42 @@ describe('the training modules as written', () => {
         expect([...def.langs].sort()).toEqual([...TRAINING_LANGS].sort());
         expect(def.secondsEach).toBeUndefined();
         expect(def.staffRole).toBeUndefined();
+      }
+    });
+  });
+
+  // 2026-12-14 — the owner: "the actual training material is missing which we need before the test". Every lesson is taught
+  // before it is tested: pages first, each with an icon of the app's, and a help article and a picture only where they exist.
+  it('every lesson teaches before it tests: pages, each with the app’s own icon, help and picture', () => {
+    const front = join(__dirname, '..', '..', '..', '..', '..', 'frontend', 'src');
+    const articles = readFileSync(join(front, 'shared', 'guide', 'articles.ts'), 'utf8');
+    const icons = new Set(
+      [readFileSync(join(front, 'shared', 'ui', 'Icon.tsx'), 'utf8').split('export type IconName =')[1], readFileSync(join(front, 'lib', 'sbg', 'errors.ts'), 'utf8').split('export type ErrorIconName =')[1]]
+        .map((union) => union.replace(/\/\/[^\n]*/g, '').split(';')[0])
+        .join(' ')
+        .match(/'[a-zA-Z]+'/g)!
+        .map((q) => q.slice(1, -1)),
+    );
+    const pictures = (group: string): string => {
+      for (const ext of ['tsx', 'ts']) {
+        try {
+          return readFileSync(join(front, 'shared', 'learn', 'pictures', `${group}.${ext}`), 'utf8');
+        } catch {
+          /* the other one */
+        }
+      }
+      return '';
+    };
+    each(({ def }) => {
+      expect(`${def.id}: ${def.pages.length >= 4}`).toBe(`${def.id}: true`);
+      expect(new Set(def.pages.map((p) => p.id)).size).toBe(def.pages.length);
+      for (const p of def.pages) {
+        expect(`${def.id} ${p.id} icon ${p.icon}: ${icons.has(p.icon)}`).toBe(`${def.id} ${p.id} icon ${p.icon}: true`);
+        if (p.help) expect(`${p.help}: ${articles.includes(`id: '${p.help}'`)}`).toBe(`${p.help}: true`);
+        if (p.picture) {
+          const [group, name] = p.picture.split('.');
+          expect(`${p.picture}: ${new RegExp(`^  ${name}: `, 'm').test(pictures(group))}`).toBe(`${p.picture}: true`);
+        }
       }
     });
   });

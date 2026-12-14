@@ -4,6 +4,92 @@ import type { TrainingWords } from '../training.types';
 export const nl: TrainingWords = {
   title: 'Zakken ontvangen en versturen op de vloer',
   summary: 'Een zak komt binnen op zijn zegel en een zak gaat weg met een chauffeur. Lees het zegel voordat je iets openmaakt, houd vast wat niet is zoals het werd gesloten, geef een zak alleen aan de persoon van wie de badge is, en weet wat wacht op de douane, op een chauffeur of op signaal.',
+  pages: {
+    seal: {
+      title: 'Er komt een zak binnen: lees eerst het zegel',
+      body: 'Lees het nummer van het zegel af voordat je een zak openmaakt. De app toont je dat nummer nooit, dus jouw lezing telt. Een verkeerd nummer wordt geweigerd, en het scherm telt de verkeerde lezingen. Bij het derde verkeerde nummer op rij wordt de zak vastgehouden en SeeBuyGet operations ingelicht.',
+      steps: [
+        'Tik op “Zak afleveren”, scan of typ de code van de zak, en tik op “Bekijk deze zak”.',
+        'Lees het nummer van het zegel zelf af, en fotografeer de zak zoals hij aankwam, met het zegel in beeld.',
+        'Geweigerd? Lees het nog eens, langzaam. Nog steeds niet hetzelfde: tik op “Nog steeds niet hetzelfde? Meld het”, en maak de zak niet open.',
+        'De zak is “Zoals hij is gesloten”: tik op “Leeg deze zak”.',
+      ],
+      remember: 'Lees het zegel voordat je de zak openmaakt, en probeer nooit nummers uit om te zien welk wordt geaccepteerd.',
+    },
+    held: {
+      title: 'Niet zoals hij werd gesloten: houd hem vast en meld het',
+      body: 'Niemand maakt een zak open die is doorgesneden, geopend of een verbroken zegel heeft, en niemand sorteert een pakket met een doorgesneden verpakking. Elk wordt gefotografeerd zoals het is en vastgehouden, en SeeBuyGet operations wordt meteen ingelicht. Alleen SeeBuyGet operations kan vrijgeven wat wordt vastgehouden: jij niet, en de eigenaar van de hub ook niet.',
+      steps: [
+        'Een zak: tik op “Doorgesneden, geopend of het zegel verbroken”, fotografeer hem voordat er iets wordt aangeraakt, en meld het.',
+        'Een pakket, tijdens het sorteren: tik op “Verpakking doorgesneden of geopend? Meld het”, fotografeer het zoals het is, en tik op “Meld het — houd het pakket vast”.',
+        'Houd het dicht en zet het apart. Het gaat in geen zak, op geen bus en naar niemand totdat operations het vrijgeeft.',
+      ],
+      remember: 'Wat jij openmaakt, dichtplakt of sorteert, is niet meer te onderscheiden van wat je vond: meld dus eerst en raak niets aan.',
+    },
+    through: {
+      title: 'Zakken voor verderop, zakken uit het buitenland, en wat leeg teruggaat',
+      body: 'Een hele zak voor een hub verderop wordt op zijn zegel ontvangen en ongeopend doorgegeven. Een zak uit een ander land wordt op naam overgenomen, door iemand van de hub zelf, ingelogd onder de eigen naam. De eigen inlog van de hub wordt daarvoor geweigerd.',
+      steps: [
+        'Iedereen op de vloer logt in met “Ik werk hier op de vloer”.',
+        'Een zak uit een ander land: scan in “Zak afleveren” de pas op de telefoon van de chauffeur onder “De pas van de chauffeur”, en lees daarna het zegel zoals bij elke zak.',
+        'Pallets, rolcontainers of zakken van een webwinkel onder “Binnenkomend”: tel ze na het uitladen bij je deur uit aan wie ze bracht, en tik op “Uitgeteld”.',
+      ],
+      remember: 'Een zak voor verderop blijft dicht, een zak uit het buitenland neem je over onder je eigen naam, en wat leeg is, gaat terug met wie het bracht.',
+    },
+    sort: {
+      title: 'Pakketten sorteren, en een pakket wegen',
+      body: 'Het scherm zegt waar elk pakket heen gaat: een zak, of het schap van je balie. Een melding “Niet gepland om hier te komen” vraagt verder niets van je: de pakketten worden vanaf hier verder gepland, en operations kan het zien. Op een weegschaal die meetelt, wordt een gewicht dat afwijkt van dat van de afzender bij het pakket bewaard, en de afzender wordt ingelicht.',
+      steps: [
+        'Tik na het leegmaken van een zak op “Begin met sorteren”, of open “Pakketten sorteren”.',
+        'Scan de sticker van elk pakket, en leg het waar het scherm zegt.',
+        'Om er een te wegen: tik op “Een pakket wegen”, scan het, geef het gewicht in kg, en tik op “Wegen”.',
+      ],
+      remember: 'Sorteer zoals het scherm zegt. Een gewicht dat je vindt, wordt bewaard en de afzender ingelicht, maar het pakket wordt niet opnieuw geprijsd en stopt niet.',
+    },
+    customs: {
+      title: 'Pakketten uit het buitenland wachten op de douane',
+      body: 'Een pakket dat uit het buitenland aankomt, gaat op het douaneschap, onder “Wacht op de douane”. Het wordt niet gesorteerd totdat de douane het laat gaan. Je zegt precies wat de douane besloot, zoals op de kennisgeving staat.',
+      steps: [
+        'Als het aankomt, tik je ernaast op “Ontvangen van de vervoerder”, en leg je het op het douaneschap.',
+        'De douane laat het gaan: tik op “Vrijgegeven door de douane”. Daarna wordt het gesorteerd zoals elk pakket.',
+        'De douane houdt het vast: tik op “Aangehouden door de douane”, vul “Wat de douane vraagt te betalen” en “Kenmerk van de douane, zoals op hun bericht” in, en tik op “Aanhouding opslaan”.',
+        'Is het betaald: tik op “Betaald: de douane gaf het vrij”.',
+      ],
+      remember: 'Een pakket dat de douane vasthoudt, blijft op het schap totdat betaald is wat de douane vraagt.',
+    },
+    door: {
+      title: 'Een pakket apart gezet voor een deur',
+      body: 'Sommige pakketten gaan als lading naar een deur. Het scherm Sorteren toont ze onder “Gaat naar een deur: apart gezet voor zijn chauffeur”, met de code van de lading. De code van de lading kennen is niet genoeg: het pakket gaat alleen naar de chauffeur die die lading nam, en de kaart toont geen knop totdat een chauffeur de lading heeft genomen.',
+      steps: [
+        'Houd het pakket apart, buiten elke zak.',
+        'Zegt de kaart dat een chauffeur de lading heeft genomen, scan dan diens pas onder “De pas van de chauffeur”.',
+        'Tik op “Draag het over”.',
+      ],
+      remember: 'Zolang geen chauffeur de lading heeft genomen, blijft het pakket bij jou.',
+    },
+    load: {
+      title: 'Een zak op een chauffeur laden: controleer de persoon',
+      body: 'Een badge die scant, is niet genoeg. Eronder toont het scherm een foto, een naam en een kenteken: laad alleen voor de persoon op de foto, nooit voor een collega, wat er ook aan de telefoon werd gezegd. Zonder foto laat de ID-kaart of het paspoort zien wie het is.',
+      steps: [
+        'Tik in “Een zak doorsturen” op de zak, en scan dan de badge op de telefoon van de chauffeur onder “Badge van de chauffeur”.',
+        'Vergelijk de foto met de persoon voor je. Is die het niet: laad niets.',
+        'Geen foto: vergelijk het gezicht en de naam op de ID-kaart of het paspoort, typ het nummer en tik op “Controleer het nummer”. Je hoort alleen of het het nummer is dat SeeBuyGet heeft.',
+        'Een zak die zegt dat hij wacht op ruimte bij de hub waar hij naartoe gaat, blijft op je vloer: hij wordt vanzelf aan chauffeurs aangeboden, en je bel laat het je weten.',
+      ],
+      remember: 'Niet de persoon op de foto, of twijfel je: geef niets mee.',
+    },
+    signal: {
+      title: 'Geen signaal op de vloer',
+      body: 'De Hub-app bewaart een sorteertabel op de telefoon. Zonder signaal ga je daarmee door met pakketten sorteren en zakken ontvangen, en wat je deed, wordt gecontroleerd als het signaal terug is. Een zak op een chauffeur laden is anders: de badge wordt gecontroleerd terwijl het gebeurt, dus dat wordt nooit op de telefoon bewaard en nooit op papier gedaan.',
+      steps: [
+        'Open de Hub-app minstens één keer per dag met signaal, zodat de tabel vers is.',
+        'Sorteer en ontvang zoals op elke dag.',
+        'Is het signaal terug, doe dan wat onder “Te verplaatsen” staat en tik op “Gedaan”.',
+        'Laad daarna de wachtende zakken met “Een zak doorsturen”.',
+      ],
+      remember: 'Zonder signaal sorteer je door, en laat je de chauffeur op signaal wachten voordat een zak vertrekt.',
+    },
+  },
   scenes: {
     seal: {
       situation: 'In “Zak afleveren” typ je het nummer dat je van het zegel van een zak afleest. De app zegt dat het niet het nummer is waarmee de zak werd gesloten.',

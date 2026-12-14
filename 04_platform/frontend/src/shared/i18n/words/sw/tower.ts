@@ -4739,6 +4739,8 @@ export const words: Record<string, string> = {
   "tower.training.check.timed": "Kila swali lina sekunde {seconds}.",
   "tower.training.check.read": "Lisome",
   "tower.training.check.language": "Lugha",
+  "tower.training.check.pages": "Somo, ukurasa kwa ukurasa",
+  "tower.training.check.remember": "Kumbuka: {remember}",
   "tower.training.check.scenes": "Matukio",
   "tower.training.check.questions": "Maswali ya jaribio",
   "tower.training.check.best": "Chaguo la kufanya",

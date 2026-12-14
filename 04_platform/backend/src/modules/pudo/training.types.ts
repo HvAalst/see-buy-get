@@ -33,6 +33,22 @@ export type TrainingAudience = (typeof TRAINING_AUDIENCES)[number];
 /** Of staff: everybody, or whoever holds a role. */
 export type TrainingStaffRole = 'everyone' | StaffRole;
 
+/**
+ * 2026-12-14 — A PAGE OF THE LESSON, read before its situations and its test (the owner, on the first lessons released:
+ * "it goes straight to the situations and the test. That means that the actual training material is missing which we need
+ * before the test"). Learn, then try, then be tested: a page says what to know, the steps with the app's own button names,
+ * and one line to remember; its help article says more. Its words are in the module's words, in each of its languages.
+ */
+export interface TrainingPageDef {
+  id: string;
+  /** The app's own icon for it (shared/ui/Icon.tsx). */
+  icon: string;
+  /** The help article that says more, where there is one. */
+  help?: string;
+  /** A picture of the screen it is about, drawn by the app from its own parts in the reader's language (shared/learn/pictures). */
+  picture?: string;
+}
+
 export interface TrainingSceneDef {
   id: string;
   /** The choices, in the order they are written; they are shown in this order, as a scene is read, not guessed. */
@@ -64,6 +80,8 @@ export interface TrainingModuleDef {
   minutes: number;
   /** The practice round on the real screens: which app's, and which lesson of it. */
   practice?: { app: 'agent' | 'mdp' | 'driver' | 'fleet' | 'tower'; lesson: string };
+  /** The lesson itself, page by page: read first, before the situations and the test. */
+  pages: readonly TrainingPageDef[];
   scenes: readonly TrainingSceneDef[];
   pool: readonly TrainingQuestionDef[];
   /** How many questions one test asks, out of the pool. */
@@ -72,6 +90,16 @@ export interface TrainingModuleDef {
   /** Staff: seconds for each question; the test's own time is this by the questions asked. */
   secondsEach?: number;
   langs: readonly TrainingLang[];
+}
+
+export interface TrainingPageWords {
+  title: string;
+  /** What to know, in a few short sentences. */
+  body: string;
+  /** What to do, in order, each naming the app's buttons as the app says them (“…”). */
+  steps?: readonly string[];
+  /** The one line to keep. */
+  remember: string;
 }
 
 export interface TrainingSceneWords {
@@ -90,6 +118,7 @@ export interface TrainingQuestionWords {
 export interface TrainingWords {
   title: string;
   summary: string;
+  pages: Record<string, TrainingPageWords>;
   scenes: Record<string, TrainingSceneWords>;
   questions: Record<string, TrainingQuestionWords>;
 }
@@ -238,6 +267,8 @@ export class TrainingModuleRow {
   /** The language the words are in: the reader's, where the module is written in it. */
   @ApiProperty({ enum: TRAINING_LANGS }) lang!: TrainingLang;
   @ApiPropertyOptional({ type: TrainingPractice }) practice?: TrainingPractice;
+  /** The lesson's pages, read first. */
+  pages!: number;
   scenes!: number;
   questions!: number;
   passPercent!: number;
@@ -270,6 +301,18 @@ export class TrainingChoiceView {
   then!: string;
 }
 
+/** A page of the lesson, in the reader's language. */
+export class TrainingPageView {
+  id!: string;
+  icon!: string;
+  title!: string;
+  body!: string;
+  @ApiPropertyOptional({ type: [String] }) steps?: string[];
+  remember!: string;
+  help?: string;
+  picture?: string;
+}
+
 export class TrainingSceneView {
   id!: string;
   situation!: string;
@@ -281,6 +324,8 @@ export class TrainingSceneView {
 
 export class TrainingModuleView {
   @ApiProperty({ type: TrainingModuleRow }) module!: TrainingModuleRow;
+  /** Shown once the version written is released (or to whoever checks it): what waits is not read by anybody else. */
+  @ApiProperty({ type: [TrainingPageView] }) pages!: TrainingPageView[];
   @ApiProperty({ type: [TrainingSceneView] }) scenes!: TrainingSceneView[];
 }
 
@@ -418,6 +463,7 @@ export class TrainingCheckRow {
   @ApiProperty({ enum: TRAINING_CHECK_STATES }) state!: TrainingCheckState;
   @ApiProperty({ type: [String] }) langs!: string[];
   @ApiPropertyOptional({ type: TrainingPractice }) practice?: TrainingPractice;
+  pages!: number;
   scenes!: number;
   questions!: number;
   draw!: number;
@@ -453,6 +499,7 @@ export class TrainingCheckView {
   @ApiProperty({ type: TrainingCheckRow }) module!: TrainingCheckRow;
   @ApiProperty({ enum: TRAINING_LANGS }) lang!: TrainingLang;
   summary!: string;
+  @ApiProperty({ type: [TrainingPageView] }) pages!: TrainingPageView[];
   @ApiProperty({ type: [TrainingCheckItem] }) scenes!: TrainingCheckItem[];
   @ApiProperty({ type: [TrainingCheckItem] }) questions!: TrainingCheckItem[];
 }

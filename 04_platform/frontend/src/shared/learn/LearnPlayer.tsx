@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { narrow, type SbgError, type TrainingApi } from '../../lib/sbg';
 import { formatDate, useT, type Translate } from '../i18n';
-import { Button, ErrorNote, Icon, Note, Pill } from '../ui';
+import { Button, ErrorNote, Icon, Note, Pill, type IconName } from '../ui';
+import { LessonPicture } from './pictures';
 import {
   clockSaid,
   lessonMark,
@@ -11,6 +12,8 @@ import {
   practiceHere,
   practiceHref,
   progressOf,
+  stepPieces,
+  testWaitsForPages,
   type LessonPart,
   type LessonProgress,
   type LessonResult,
@@ -58,6 +61,7 @@ export interface LearnPlayerProps {
 type At =
   | { at: 'list' }
   | { at: 'lesson'; view: LessonView }
+  | { at: 'read'; view: LessonView; i: number }
   | { at: 'scenes'; view: LessonView; i: number; chosen: string | null }
   | { at: 'test'; view: LessonView; test: LessonTest; i: number; answers: Record<string, string>; endsAt: number | null }
   | { at: 'result'; view: LessonView; result: LessonResult };
@@ -241,7 +245,9 @@ export function LearnPlayer({ api, who, app, facts, ask, onHelp }: LearnPlayerPr
     const kept = progress ?? progressOf(who, row);
     const lesson = practiceHere(row, app);
     const next: LessonPart = nextPart(row, kept, app);
+    const waits = testWaitsForPages(row, kept);
     const parts: Array<{ part: LessonPart; title: string; sub: string; done: boolean }> = [
+      ...(row.pages ? [{ part: 'read' as const, title: t('learn.part.read'), sub: t('learn.part.readSub', { n: row.pages }), done: Boolean(kept.read) }] : []),
       ...(lesson ? [{ part: 'practice' as const, title: t('learn.part.practice'), sub: t('learn.part.practiceSub'), done: Boolean(kept.practice) }] : []),
       ...(row.scenes ? [{ part: 'scenes' as const, title: t('learn.part.scenes'), sub: t('learn.part.scenesSub', { n: row.scenes }), done: Boolean(kept.scenes) }] : []),
       {
@@ -253,10 +259,11 @@ export function LearnPlayer({ api, who, app, facts, ask, onHelp }: LearnPlayerPr
     ];
     const go = (part: LessonPart) => {
       if (part === 'practice' && lesson) return void globalThis.location?.assign(practiceHref(lesson, row.id, facts));
+      if (part === 'read') return setAt({ at: 'read', view: at.view, i: 0 });
       if (part === 'scenes') return setAt({ at: 'scenes', view: at.view, i: 0, chosen: null });
       return void startTest(at.view);
     };
-    const start: Record<LessonPart, string> = { practice: t('learn.start.practice'), scenes: t('learn.start.scenes'), test: t('learn.start.test') };
+    const start: Record<LessonPart, string> = { read: t('learn.start.read'), practice: t('learn.start.practice'), scenes: t('learn.start.scenes'), test: t('learn.start.test') };
     return (
       <div class="train">
         {back}
@@ -289,7 +296,7 @@ export function LearnPlayer({ api, who, app, facts, ask, onHelp }: LearnPlayerPr
                   </span>
                 ) : null}
               </span>
-              {p.part !== next && (p.part !== 'test' || row.open) ? (
+              {p.part !== next && (p.part !== 'test' || (row.open && !waits)) ? (
                 <Button variant="link" onClick={() => go(p.part)} disabled={busy}>
                   {start[p.part]}
                 </Button>
@@ -307,6 +314,79 @@ export function LearnPlayer({ api, who, app, facts, ask, onHelp }: LearnPlayerPr
             </Button>
           </>
         )}
+      </div>
+    );
+  }
+
+  /* ------------------------------------------------------------------------------------- the lesson, page by page -- */
+
+  if (at.at === 'read') {
+    const page = at.view.pages[at.i];
+    const last = at.i === at.view.pages.length - 1;
+    const onward = () => {
+      if (!last) return setAt({ ...at, i: at.i + 1 });
+      const kept = markPart(who, row, 'read');
+      setProgress(kept);
+      // Read through: on to what comes next, in one tap where that is the situations on this same sheet.
+      if (nextPart(row, kept, app) === 'scenes') return setAt({ at: 'scenes', view: at.view, i: 0, chosen: null });
+      setAt({ at: 'lesson', view: at.view });
+    };
+    return (
+      <div class="train">
+        {back}
+        <p class="train__where">
+          <b class="train__stepof">{t('learn.page.of', { at: at.i + 1, total: at.view.pages.length })}</b>
+          <span class="train__mods">{row.title}</span>
+        </p>
+        <div class="train__page">
+          <h3 class="train__pageh">
+            <span class="train__pageicon" aria-hidden="true">
+              <Icon name={page.icon as IconName} size={26} />
+            </span>
+            {page.title}
+          </h3>
+          {page.picture ? <LessonPicture id={page.picture} /> : null}
+          <p class="train__text">{page.body}</p>
+          {page.steps?.length ? (
+            <>
+              <p class="train__label">{t('learn.page.steps')}</p>
+              <ol class="train__steps">
+                {page.steps.map((step, n) => (
+                  <li class="train__step" key={n}>
+                    {stepPieces(step).map((piece, k) =>
+                      piece.button ? (
+                        <span class="train__btn" key={k}>
+                          {piece.text}
+                        </span>
+                      ) : (
+                        piece.text
+                      ),
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </>
+          ) : null}
+          <p class="train__label">{t('learn.page.remember')}</p>
+          <p class="train__rule">{page.remember}</p>
+          {page.help && onHelp ? (
+            <Button variant="link" onClick={() => onHelp(page.help!)}>
+              {t('learn.scene.help')}
+            </Button>
+          ) : null}
+        </div>
+        <div class="train__nav">
+          {at.i > 0 ? (
+            <Button variant="outline" full={false} chevron={false} onClick={() => setAt({ ...at, i: at.i - 1 })}>
+              {t('learn.test.back')}
+            </Button>
+          ) : (
+            <span />
+          )}
+          <Button full={false} onClick={onward}>
+            {t(last ? (nextPart(row, { ...(progress ?? progressOf(who, row)), read: true }, app) === 'scenes' ? 'learn.page.toScenes' : 'learn.page.done') : 'learn.page.next')}
+          </Button>
+        </div>
       </div>
     );
   }

@@ -4,6 +4,96 @@ import type { TrainingWords } from '../training.types';
 export const nl: TrainingWords = {
   title: 'Een geboekt pakket aannemen',
   summary: 'Een afzender heeft een pakket geboekt in de Send-app en brengt het naar je balie. Lees de boeking, ontvang wat er te betalen is, fotografeer het pakket, neem het aan, en weet wat je doet als er iets niet klopt.',
+  pages: {
+    scan: {
+      title: 'Eerst scannen: één pakket, één sticker',
+      body: 'Een afzender die in de Send-app heeft geboekt, brengt het pakket naar je balie. Scan eerst het label of de sticker, of typ het nummer: de boeking vult zichzelf in, met waar het pakket naartoe gaat, zijn formaat en wat er te betalen is. Elk pakket heeft voorgoed een eigen label, en een eigen prijs.',
+      steps: [
+        'Tik onderaan het scherm op “Aannemen”.',
+        'Scan het label of de sticker van het pakket, of typ het nummer in het vak.',
+        'Lees wat er wordt ingevuld: waar het pakket naartoe gaat, zijn formaat, en het geld.',
+        'Zegt de app “Deze sticker is al in gebruik”? Die sticker hoort bij een ander pakket. Dit pakket heeft een nieuwe sticker nodig.',
+        'Twee dozen zijn twee pakketten. Neem de geboekte doos aan, en de andere als een nieuw pakket, met een eigen nieuwe sticker en een eigen prijs.',
+      ],
+      remember: 'Reken nooit zelf een prijs of een plek uit: de boeking kent ze al.',
+    },
+    signal: {
+      title: 'Geen signaal: zet een geboekt pakket apart',
+      body: 'Zonder signaal kan de app een boeking niet lezen, en ook niet wat erop te betalen is. Staat het pakket op je lijst van pakketten die geboekt zijn om hier te worden afgegeven, dan zegt de app “Geboekt om hier af te geven: zet het apart”. Aangenomen als pakket zonder boeking zou het een tweede pakket worden, tegen een andere prijs, en de boeking zou nooit in beweging komen.',
+      steps: [
+        'Zet het pakket apart, op een veilige plek.',
+        'Zeg de afzender dat het nog niet is aangenomen.',
+        'Is het signaal terug, scan het dan opnieuw: de boeking vult zichzelf in, en je neemt het aan zoals altijd.',
+        'Stuur de afzender niet naar een andere winkel: het pakket is geboekt bij jouw winkel, en een andere winkel kan het niet aannemen.',
+      ],
+      remember: 'Een geboekt pakket wacht op signaal; het wordt nooit een pakket zonder boeking.',
+    },
+    pay: {
+      title: 'De prijs op het scherm',
+      body: 'Een contante boeking toont “Contant ontvangen” en een bedrag. Die prijs lag vast toen de afzender boekte: die verandert niet aan de balie, wat de afzender ook zegt of biedt. Het volle bedrag gaat van je tegoed af, dus wat je minder ontvangt, betaal je uit eigen zak.',
+      steps: [
+        '“Contant ontvangen”: ontvang dat bedrag, of neem het pakket niet aan.',
+        '“Online betaald bij het boeken”: de afzender heeft al betaald. Ontvang niets.',
+        '“Vooraf betaald door de webwinkel”: de webwinkel heeft al betaald. Ontvang niets.',
+        '“Wachten op de betaling van de webwinkel”: neem het nog niet aan. De webwinkel betaalt eerst de zending.',
+      ],
+      remember: 'Het bedrag op het scherm is de prijs; aan de balie onderhandelt niemand het omlaag.',
+    },
+    weigh: {
+      title: 'Als je weegschaal meetelt',
+      body: 'Heeft je winkel een weegschaal die meetelt voor de prijs, dan vraagt de boeking om het gewicht van het pakket. De prijs volgt dan het gewicht op je weegschaal, en de app toont het geboekte gewicht naast het gewogen gewicht. Elk ander gewicht dan wat je weegschaal aangeeft, is een valse opgave, bewaard onder de naam van je winkel.',
+      steps: [
+        'Weeg het pakket op je weegschaal.',
+        'Typ wat de weegschaal aangeeft bij “Gewogen op je weegschaal, in kg”.',
+        'Wacht op het nieuwe bedrag, en ontvang het bedrag dat het scherm dan toont.',
+        'Een bestelling van een webwinkel houdt haar prijs: het gewicht dat je typt, wordt bij het pakket bewaard, en de webwinkel wordt ingelicht.',
+      ],
+      remember: 'Typ wat de weegschaal aangeeft, ook als de prijs omhooggaat.',
+    },
+    look: {
+      title: 'Bekijk het pakket voordat je het aanneemt',
+      body: 'De boeking kan laten zien dat de afzender zei dat er niets in zit van de lijst van goederen die we nooit vervoeren. Die lijst: wapens, dingen die branden of ontploffen zoals brandstof of sterkedrank, gif, drugs, levende dieren, geld of goud, en namaak van merkartikelen. Naar een ander land ook geen alcohol, tabak of medicijnen.',
+      steps: [
+        'Bekijk het hele pakket: de verpakking, de hoeken, en alles wat je door een scheur kunt zien.',
+        'Maak nooit een pakket open, en haal er nooit iets uit. Een pakket dat niet in orde is, wordt geweigerd en teruggegeven.',
+      ],
+      remember: 'Zijn je ogen en het vinkje van de afzender het niet eens, geloof dan je ogen.',
+    },
+    papers: {
+      title: 'Een pakket van een webwinkel dat een grens over gaat',
+      body: 'Een pakket van een webwinkel dat een grens over gaat, toont “Douanepapieren”. Het reist met exemplaren van zijn handelsfactuur, afgedrukt door de webwinkel, in de documentenhoes aan de buitenkant. Zonder die papieren wordt het pakket aan de grens vastgehouden. Je vinkje is jouw woord dat je de papieren daar zelf hebt gezien.',
+      steps: [
+        'Kijk in de documentenhoes aan de buitenkant van het pakket.',
+        'De exemplaren zitten erin: vink aan dat ze in de hoes zitten.',
+        'De hoes is leeg: vink niets aan, en neem het pakket niet aan. Vraag de webwinkel eerst de papieren af te drukken.',
+        'Weiger je het hierom, kies dan “De papieren ontbreken”, zodat de webwinkel weet wat er rechtgezet moet worden.',
+      ],
+      remember: 'Een vinkje betekent dat je hebt gekeken en gezien: geen papieren, geen vinkje.',
+    },
+    refuse: {
+      title: 'Weiger het, en zeg waarom',
+      body: 'Een pakket met goederen die niet verstuurd mogen worden, een lek, slechte verpakking of ontbrekende papieren wordt geweigerd, niet aangenomen. Een lek beschadigt de pakketten ernaast. De afzender, of de webwinkel, hoort waarom. De boeking blijft open: er wordt niets terugbetaald of gerekend, en is het rechtgezet, dan kan het pakket opnieuw worden afgegeven.',
+      steps: [
+        'Tik onder de boeking op “Weiger het”.',
+        'Kies de reden die past, zoals “Iets wat niet verstuurd mag worden”, “Beschadigd of lekt” of “De papieren ontbreken”.',
+        'Fotografeer het pakket zoals het is, en tik dan op “Weiger het, en laat het de afzender weten”.',
+        'Geef het pakket terug aan de persoon die het bracht.',
+      ],
+      remember: 'Een weigering geeft het pakket terug met een reden; de boeking wacht totdat het in orde terugkomt.',
+    },
+    takein: {
+      title: 'Foto, geld, dan aannemen',
+      body: 'De bewijsfoto laat het pakket zien zoals het was toen je het aannam, als er later iets wordt betwist. Het bedrag gaat van je tegoed af op het moment dat je het pakket aanneemt, dus het geld komt eerst. Daarna noemt de app de zak of het vak op het schap voor het pakket: daar zoekt de volgende het.',
+      steps: [
+        'Tik op “Maak de bewijsfoto” en fotografeer het pakket op je balie.',
+        'Ontvang het geld, en houd het in je hand.',
+        'Tik op de knop “Ontvang … en neem het aan”, die het bedrag noemt. Is er niets te ontvangen, dan staat er “Aannemen”.',
+        'Toont de app een label, tik dan op “Open en druk het label af” en plak het label op het pakket.',
+        'Leg het pakket in de zak of het vak op het schap dat de app noemt.',
+      ],
+      remember: 'Eerst de foto, het geld in je hand, dan de knop.',
+    },
+  },
   scenes: {
     price: {
       situation: 'De boeking vult zichzelf in en toont een bedrag om contant te ontvangen. De afzender zegt dat een vriend vorige week minder betaalde en biedt je het lagere bedrag aan.',
@@ -206,11 +296,11 @@ export const nl: TrainingWords = {
       why: 'Het genoemde vak of de genoemde zak is waar de volgende het zoekt. Een pakket dat ergens anders ligt, kost zoekwerk terwijl een chauffeur wacht.',
     },
     seen: {
-      ask: 'De boeking laat zien dat de afzender zei dat er niets verbodens in zit. Door de verpakking heen zie je een slof sigaretten. Wat doe je?',
+      ask: 'De boeking laat zien dat de afzender zei dat er niets verbodens in zit. Door de verpakking heen zie je een doos vuurwerk. Wat doe je?',
       options: {
         refuse: 'Weiger het en kies “Iets wat niet verstuurd mag worden”.',
         trust: 'Neem het aan: de afzender heeft zijn woord gegeven.',
-        take: 'Haal de slof eruit en neem de rest aan.',
+        take: 'Haal de doos eruit en neem de rest aan.',
       },
       why: 'Wat je ziet, telt zwaarder dan het vinkje van de afzender. Een pakket wordt aan de balie nooit opengemaakt: het wordt geweigerd en teruggegeven.',
     },

@@ -60,9 +60,13 @@ import { IdPhotoCard } from './IdPhotoCard';
 import { CarrierPlaceCard } from './CarrierPlaceCard';
 import { DriverCoverCard } from './DriverCoverCard';
 import { LearnCard } from '../../../shared/learn/LearnCard';
+import { addPictureGroup } from '../../../shared/learn/pictures';
 import { DeclarationCard } from '../../../shared/DeclarationCard';
 import type { SbgClient } from '../../../lib/sbg';
 import type { DriverActions, DriverState } from '../useDriverApp';
+
+// This app's lesson pictures, and no other app's (shared/learn/pictures.tsx says why).
+addPictureGroup('driver', () => import('../../../shared/learn/pictures/driver'));
 
 export interface HomeScreenProps {
   state: DriverState;

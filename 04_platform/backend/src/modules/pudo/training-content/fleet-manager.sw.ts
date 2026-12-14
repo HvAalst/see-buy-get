@@ -4,6 +4,89 @@ import type { TrainingWords } from '../training.types';
 export const sw: TrainingWords = {
   title: 'Kuendesha ofisi ya kampuni ya magari: madereva, magari na hati',
   summary: 'Madereva na magari yako yanafanya kazi kwa tarehe na stika unazorekodi. Rekodi hati kutokana na kile ulichosoma tu, endeleza kazi wafanyakazi wanaposimamisha kazi mpya, mweke mtu mwingine kwenye safari kabla dereva hajaondoka, mwache dereva aliyechoka apumzike, na upige simu kabla ya kubahatisha.',
+  pages: {
+    papers: {
+      title: 'Tarehe za hati zinazima na kuwasha kazi',
+      body: 'Bima, ukaguzi na leseni ya udereva kila kimoja kina tarehe ya kuisha. Ikishapita, gari au dereva huyo hachukui chochote kipya, kwenye gari lolote, na zamu inayoendelea juu yake inamalizwa, dereva akiambiwa kwa nini. Hati isiyo na tarehe haizimi chochote, na hakuna kinachoifuatilia kwa niaba yako pia.',
+      steps: [
+        'Chini ya Magari, rekodi tarehe za gari kwa “Hati” iliyo chini yake, kama unavyozisoma kwenye hati.',
+        'Leseni iliyohuishwa iliyotumwa kutoka programu ya Driver: chini ya Madereva, gusa “Soma kadi”, na uandike tarehe ya kuisha unayoisoma kwenye picha wewe mwenyewe.',
+        'Tarehe inayotofautiana na yake inaonyeshwa kabla ya kuhifadhiwa. Huwezi kuikubali: “Haikukubaliwa”, pamoja na sababu kwa sentensi ambayo dereva anaonyeshwa.',
+        'Tarehe mpya inahesabika mara tu inaporekodiwa.',
+      ],
+      remember: 'Tarehe ipo ili ichukue nafasi ya neno la dereva mwenyewe: andika tu kile ulichosoma wewe mwenyewe.',
+    },
+    drivers: {
+      title: 'Madereva wanaoondoka, na safari walizokuwa nazo',
+      body: 'Dereva anayebeba mojawapo ya mizigo yako, au aliye kwenye mojawapo ya safari zako, hawezi kuondolewa hadi mzigo ufikishwe au urudishwe na mtu mwingine awe kwenye safari. Dereva anaweza pia kuondoka mwenyewe, kutoka programu yake mwenyewe, pale ambapo hakuna chako mikononi mwake. Safari ambayo bado haijaondoka haimzuii.',
+      steps: [
+        'Dereva anakuambia ataondoka: chini ya Safari za ratiba, kwenye safari yake, gusa “Isitishe”, sema hakuna dereva, na umweke dereva mwingine juu yake. Kila nafasi iliyohifadhiwa inabaki.',
+        'Kumwondoa dereva: chini ya Madereva, gusa “Mwondoe kwenye kampuni” kando ya jina lake, na uchague sababu.',
+        'Kengele yako inakuambia dereva anapoondoka, pamoja na safari zako zozote ambazo sasa hazina dereva.',
+      ],
+      remember: 'Mweke mtu mwingine kwenye safari za dereva kabla hajaondoka, si baadaye.',
+    },
+    codes: {
+      title: 'Beji, picha za beji na stika za magari',
+      body: 'Kaunta zinaonyesha picha mpya ya beji pale tu SeeBuyGet imeilinganisha na kitambulisho cha dereva. Misimbo mitano isiyo sahihi ikijaribiwa kwa beji, beji inapewa msimbo mpya mara moja, na kengele yako inasema ni ya nani na wapi. Stika ya gari iliyoanzisha zamu ambayo hukutarajia huenda ilipigwa picha.',
+      steps: [
+        'Tuma picha ya beji kwa “Picha ya beji” chini ya dereva, kwenye Madereva. Hadi ilinganishwe, kaunta zinaonyesha picha ya awali.',
+        'Kengele yako inakuambia kuhusu misimbo isiyo sahihi, au zamu iliyoanzishwa kwa stika ambayo hukutarajia: mpigie dereva simu kwanza.',
+        'Bado hukutarajia: chini ya gari, gusa “QR”, kisha “Tengeneza stika mpya”, na ubandike mpya juu ya ile ya zamani. Ya zamani inaacha kufanya kazi mara moja.',
+        '“Limeuzwa au limeachwa” ni kwa gari ambalo huna tena tu, na kamwe si wakati zamu inaendelea juu yake.',
+      ],
+      remember: 'Msimbo au kuanza ambako hukutarajia: mpigie dereva simu kabla ya kubadilisha chochote.',
+    },
+    shifts: {
+      title: 'Zamu, kikomo cha saa 13 na kupumzika',
+      body: 'Unachagua gari la dereva chini ya Zamu, na anaambiwa; dereva anaanza zamu mwenyewe, kwa PIN yake mwenyewe. Baada ya saa 13 kazini dereva hachukui chochote kipya, na Ugawaji wa mizigo haumpi chochote. Baada ya siku ya kazi ya saa nne au zaidi, zamu inayofuata inasubiri saa 9 za kupumzika.',
+      steps: [
+        'Dereva aliyepita kikomo anawekewa alama kwenye skrini ya Kampuni na chini ya Zamu, na kengele yako inakuambia.',
+        'Mwombe afikishe kilicho garini, amalize zamu na apumzike.',
+        'Mpe dereva mwingine aliye zamuni mzigo mpya, kutoka Ugawaji wa mizigo.',
+      ],
+      remember: 'Zamu mpya inayoanzishwa mapema mno inakataliwa, kwa hiyo mpe mtu mwingine kazi na umwache dereva aliyechoka apumzike.',
+    },
+    dispatch: {
+      title: 'Ugawaji wa mizigo, na oda kwa washirika wako',
+      body: 'Kutoka Ugawaji wa mizigo unampa dereva aliye zamuni mzigo, ukiona soko kama dereva huyo angeliona: huwezi kamwe kumpa kile ambacho asingeweza kukubali mwenyewe. Mzigo uliowekwa kwa bei ya kukubaliana hauwezi kupewa dereva; dereva anaweza kumtumia mtumaji wa mzigo bei kutoka kwenye ubao wake mwenyewe.',
+      steps: [
+        'Chini ya Ugawaji wa mizigo, au “Tafuta mzigo” kando ya dereva: chagua dereva, soma soko kwa ajili yake, na uguse “Mpe …”.',
+        'Oda ambayo malori yako mwenyewe hayawezi kuichukua: ifungue na uguse “Itoe kwa washirika wako”. Washirika wako wote wanaulizwa kwa wakati mmoja, na wa kwanza kuichukua ndiye anayeibeba.',
+        'Ambayo hakuna mshirika anayeichukua: “Iweke kwenye ubao wa wazi”.',
+      ],
+      remember: 'Wewe unabaki msafirishaji ambaye mtumaji wako wa mzigo aliagiza kutoka kwake, yeyote anayebeba bidhaa.',
+    },
+    money: {
+      title: 'Pesa: zilizoandikwa, zilizolipwa, na washirika',
+      body: 'Chini ya Mapato, “Zimeandikwa kama unazodai” maana yake mtandao umeandika kiasi unachoudai. “Zimelipwa” maana yake njia ya malipo imethibitisha kwamba pesa zimetoka. Bei kati yako na mshirika, au msafirishaji kutoka ubao wa wazi, ni yako kukubaliana na kulipa: SeeBuyGet haishughulikii.',
+      steps: [
+        'Kwenye skrini ya Kampuni, fungua kadi “Mapato”.',
+        'Soma “Pesa ziko wapi”: zilizoandikwa, zilizo njiani, na zilizolipwa.',
+      ],
+      remember: 'Zilizoandikwa na zilizolipwa si kitu kimoja: zilizolipwa pekee ndizo zinamaanisha pesa zimetoka.',
+    },
+    still: {
+      title: 'Gari lililosimama tuli, au simu iliyonyamaza',
+      body: 'Kadi “Yaliyosimama tuli au kimya” kwenye skrini ya Kampuni inaorodhesha magari yaliyo zamuni yanayosimama tuli mahali yasipo na sababu ya kusimama, au ambayo simu zake hazijasema chochote kwa muda mrefu kuliko ulioweka. Simu iliyozimwa au isiyo na mtandao haisemi chochote pia, kwa hiyo kimya si ushahidi kwamba kuna tatizo.',
+      steps: [
+        'Mpigie dereva simu.',
+        'Sema ilikuwaje: “Kila kitu kiko sawa”, “Hakuna jibu” au “Kuna tatizo”, pamoja na tatizo ni nini.',
+        'Kuweka baada ya dakika ngapi uambiwe, gusa “Badilisha”.',
+      ],
+      remember: 'Kesi inaisha yenyewe simu inaposikika tena, lakini simu yako ya kumpigia dereva pekee ndiyo inakuambia mapema kama kuna tatizo.',
+    },
+    stopped: {
+      title: 'Wafanyakazi wa SeeBuyGet wanaposimamisha kampuni yako',
+      body: 'Wafanyakazi wanaweza kusimamisha kampuni yako kuchukua kazi mpya: safari mpya, oda mpya na mizigo mipya. Kilicho njiani kinamalizwa: zamu zinaendelea, mizigo iliyo garini inafikishwa, safari zilizokwisha uzwa zinaondoka na kilichohifadhiwa. Unasoma maneno ya wafanyakazi kwenye kengele na kwenye skrini ya mwanzo, lakini si nani aliyeisimamisha.',
+      steps: [
+        'Waambie madereva wako waache simu zao zikiwa zimewashwa, wafikishe wanachobeba, na wachukue mzigo au mfuko wowote waliokwisha kukubali.',
+        'Kuwajibu wafanyakazi, iandikie SeeBuyGet kutoka kwenye msaada.',
+        'Oda za washirika zilizoondolewa wakati ulikuwa umesimamishwa hazirudi zenyewe: kampuni iliyozitoa inaweza kuzitoa tena.',
+      ],
+      remember: 'Endelea kufikisha: kilicho kipya pekee ndicho kinasubiri hadi wafanyakazi waruhusu kampuni yako kufanya kazi tena.',
+    },
+  },
   scenes: {
     licence: {
       situation: 'Leseni ya udereva ya dereva iliisha muda jana. Anasema kadi iliyohuishwa iko nyumbani, na anakuomba uandike tarehe ya mwaka mmoja mbele ili aweze kufanya kazi leo.',

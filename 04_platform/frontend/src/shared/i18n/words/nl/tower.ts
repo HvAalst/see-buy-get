@@ -4739,6 +4739,8 @@ export const words: Record<string, string> = {
   "tower.training.check.timed": "Elke vraag krijgt {seconds} seconden.",
   "tower.training.check.read": "Lees hem",
   "tower.training.check.language": "Taal",
+  "tower.training.check.pages": "De les, pagina voor pagina",
+  "tower.training.check.remember": "Onthoud: {remember}",
   "tower.training.check.scenes": "Situaties",
   "tower.training.check.questions": "Vragen van de toets",
   "tower.training.check.best": "De keuze die je moet maken",

@@ -9,12 +9,97 @@ import type { TrainingWords } from '../training.types';
 export const en: TrainingWords = {
   title: 'How to turn on a country',
   summary: 'The levels a country moves through, what must be ready before each, why two people switch a country on, and what lowering one leaves behind. For administration.',
+  pages: {
+    ladder: {
+      title: 'The five levels of a country',
+      body: 'On “Where we operate” a country moves up five levels: Observed, Taking sign-ups, Matching only, Local partner, Established. At Taking sign-ups people sign up and have their papers checked, but nothing moves and nothing is priced. Goods are taken in from Matching only; charging, float, claims and tax come only with Established.',
+      steps: [
+        'Read a country’s row: its “Standing”, what goods taken in there are, and what it “May” do.',
+        'Tap “Change” on the row to see what each standing would allow or stop, before choosing one.',
+      ],
+      remember: 'Know the order by heart: a country moves up only when it has what the next level asks for.',
+    },
+    rate: {
+      title: 'A rate for the country’s money first',
+      body: 'The network cannot switch on a country it cannot price in. Until the rate book holds an exchange rate for the country’s money, the country shows “no exchange rate yet” and switching it on is refused, when a person decides rather than at the first price. Taking sign-ups prices nothing, so it needs no rate yet.',
+      steps: [
+        'Under “Switch a country on”, choose the country from the list: its money is shown once it is chosen.',
+        'It says “no exchange rate yet”: have a rate for that money put on the rate book first.',
+        'Then propose the country again.',
+      ],
+      remember: 'No rate on the book, no country switched on.',
+    },
+    company: {
+      title: 'Established follows from a company of ours',
+      body: 'Established is what a registered company of ours means, so it is never simply chosen. The company starts as a draft that can do nothing. Its record holds its legal form and registration, who may sign and who owns it, its tax registrations, bank accounts, licences and insurance, each with its paper. Local partner asks the same of a partner company.',
+      steps: [
+        'On “The companies”, under “Create a company”, choose what it is and its country, give its name, and tap “Create the draft”.',
+        'Fill in its “Company record”, and put each paper on record.',
+        'Until the record is complete and every paper verified, proposing Established answers “No company of ours is ready here yet”.',
+      ],
+      remember: 'Established is earned by a complete record with verified papers; nobody types it.',
+    },
+    papers: {
+      title: 'A paper counts once a second person verified it',
+      body: 'Each paper put on a company record is fingerprinted, then waits for a second person. Whoever put it on record can never verify it. The fingerprint only shows that the file was not changed afterwards; whether it is the right paper, in date and for this company, is what the second person’s look decides.',
+      steps: [
+        'Put the paper on record with “Put it on record”.',
+        'Ask a colleague to open it and tap “Verify”, or “Reject” with why.',
+        'On your own upload the console says “You put this on record — a different person must verify it.”',
+      ],
+      remember: 'One person puts a paper on record; a different person verifies it.',
+    },
+    two: {
+      title: 'Two people raise a country',
+      body: 'A change that gives a country anything is a proposal: one named person proposes it with the reason, and a different named person approves it, or declines it with a reason. Until then nothing behaves differently anywhere. A proposal nobody decides expires after seven days, and that is recorded too. A sign-in that names nobody is never the second person.',
+      steps: [
+        'A new country: under “Switch a country on”. One already listed: “Change” on its row. Choose the standing, write “Why”, and tap “Propose it”.',
+        'It waits under “Waiting for a second person”. Tell a colleague it is there.',
+        'The colleague reads it and taps “Approve”, or “Decline” with “Why not?”.',
+        'Your own proposal shows “You proposed this — a different person must approve it.” Leave it waiting.',
+      ],
+      remember: 'Your own proposal is never yours to approve: leave it for a colleague.',
+    },
+    after: {
+      title: 'After approval: texts, terms and national rules',
+      body: 'From the approval, sign-in codes are texted to numbers in the country, but Twilio refuses them until the country is switched on in the Twilio console too. A country sets its own terms, office address and hours, and takes nothing from another. A rule of its own law is kept under “Regulations”: enforced, warn only, or on hold.',
+      steps: [
+        'Switch the country on in the Twilio console, under SMS Geo Permissions: nobody can do that for you.',
+        'Write the country’s own terms under “Terms and notices”; the company sets its visitors’ address and hours in its own Settings.',
+        'A regulator suspends a rule: under “Regulations”, tap “Put on hold”, with why, where the change can be read, and a review day.',
+        'A second administrator taps “Confirm” within three days, or the rule is enforced again by itself; after its review day it is enforced again unless it is set again.',
+      ],
+      remember: 'A country stands on its own settings, and Twilio needs its own switch.',
+    },
+    lapse: {
+      title: 'When a licence or policy lapses',
+      body: 'A licence or a policy records what it supports. The day it lapses, what it supported is switched off by itself, whatever the country’s level says, and the record names the paper that did it: lapsed claims insurance takes the cover there to zero. It comes back once the renewed paper and its new date are on the record.',
+      steps: [
+        'The company’s administrators are emailed 60, 30, 14, 7 and 1 days ahead: renew before the date.',
+        'Lapsed: tell whoever asks the truth, that a paper lapsed. It is not a fault.',
+        'While staff keep the record, the renewed paper is put on record, verified by a second person, and its new date entered.',
+        'A company that keeps its own record renews it itself, with “Change, with its paper”.',
+      ],
+      remember: 'The way back from a lapse is the renewed paper, never a switch turned on by hand.',
+    },
+    lower: {
+      title: 'Lowering a country',
+      body: 'Lowering refuses new work, the safe direction, so one person does it at once, with the reason, and it is recorded: a regulator’s letter or a lapsed licence never waits for a second signature. Before it is saved, “What this leaves behind” lays out parcels on shelves and on their way, open and claimed loads, money owed, and who is registered there.',
+      steps: [
+        'Tap “Change” on the country’s row and choose the lower standing.',
+        'Write “Why”.',
+        'Read “What this leaves behind”, then tap “Move it”.',
+        'Shops there refuse new goods from that moment. Parcels on shelves stay collectable, what is owed stays owed, and everybody registered there is told what stops for them.',
+      ],
+      remember: 'Lower alone and at once, but only after reading what it leaves behind.',
+    },
+  },
   scenes: {
     rate: {
       situation: 'You want to open a new country at “Matching only”. On “Where we operate” the country shows “no exchange rate yet”, and proposing it is refused.',
       options: {
         book: {
-          say: 'Put an exchange rate for the country’s money on the rate book (“Rates & tax”), then propose the country again.',
+          say: 'Have an exchange rate for the country’s money put on the rate book, then propose the country again.',
           then: 'With a rate on the book every price in that country can be worked out. The proposal is taken and waits for a second person.',
         },
         key: {

@@ -11,6 +11,85 @@ import type { TrainingWords } from '../training.types';
 export const en: TrainingWords = {
   title: 'Support: parcels, loads and cases',
   summary: 'A driver’s pay held for a problem reported, and the protocol that decides it; damage that is reported, never judged; goods refused at the door; cases, messages and what we never ask for; and parcels nobody wants. For staff who hold support.',
+  pages: {
+    hold: {
+      title: 'A driver’s pay held: the protocol decides',
+      body: 'When a person paid first for a load, its driver is paid 24 hours after delivery. A problem reported in those hours keeps the pay held until the protocol is applied: three questions answered from the record, the same for everybody. The most that can go back to the person who paid is the carriage price.',
+      steps: [
+        'Under “Damage claims”, open “Payment held: a problem reported”. Read the report and, beside it, the driver’s one answer: what they saw when they took it over and at the door.',
+        'Read “The protocol”: handed over with the delivery code? The same problem noted at the door? The same problem noted when the driver took it over?',
+        'Press “Apply the protocol”, which names what it gives: the driver paid, or the carriage price back. Staff are reminded after a day; after three days its answer applies by itself.',
+        'Only where the record itself is wrong: press “The record is wrong here”, write why, and press “Ask a second member of staff”. Both sides are shown your reason.',
+      ],
+      remember: 'The outcome reaches everybody in their own app, with the protocol’s step that decided it, never as a text.',
+    },
+    damage: {
+      title: 'Damage is reported, not judged',
+      body: 'A damaged parcel ends in a damage claim report: the record of who held it and when, with the photographs, for the claimant to give their own insurer. Staff decide nothing on it. Goods are paid for only by a company that stated cover, and none has yet; only then does a claim wait for staff to decide.',
+      steps: [
+        'Under “Damage claims”, every report made is listed, and you can download one.',
+        'Goods found broken later, inside a box that arrived whole: the receiver adds a dated note beside the report, which itself does not change. The note says it is outside SeeBuyGet’s jurisdiction, and the sender is told.',
+      ],
+      remember: 'Never promise money for the goods themselves: nobody in the network owes it unless a company stated cover.',
+    },
+    refused: {
+      title: 'Goods refused at the door: the sender decides',
+      body: 'Refused goods stay the sender’s goods. The driver records the refusal with the reason and keeps the goods; the sender says where they go and pays for that leg, which the same driver carries as a new load. With no answer in 48 hours they go back to where they were picked up, at the sender’s cost, and the sender is told before.',
+      steps: [
+        'A driver calls from the door: tell them to record the refusal with the reason, and to keep the goods until the sender says.',
+        'The sender asks you: the load shows by when to choose, back to where they were picked up, to another place, or to give them up.',
+      ],
+      remember: 'Where refused goods go is the sender’s choice and the sender’s cost, never ours.',
+    },
+    cases: {
+      title: 'Cases: take it, write it down, close it with why',
+      body: 'Every automatic flag is a case. One nobody takes in time is escalated; one whose flag goes away closes itself. “Held by police or customs” is critical: a driver stopped on the road with a load is called first, and the case clears itself once they say they were let go.',
+      steps: [
+        'Open “Cases” and the case, and press “Take it”: it is yours. “Let it go” hands it back.',
+        'Do the work, then write under “What you did or found” and press “Add the note”.',
+        'To close it, press “Close with a reason”, write “What was done”, choose when to “Look again”, within a week, and press “Close the case”. If the flag is still there then, a following case opens.',
+      ],
+      remember: 'A case shows who took it and what they did, so take it first and write it down.',
+    },
+    messages: {
+      title: 'Messages: answered by email, no secret asked',
+      body: 'Messages holds what people wrote from the help’s “Write to us”, and you answer by email, under your name, in plain words. Never ask for a PIN, a code or a password: whoever has those could be anybody. Nobody is texted about a parcel, a load or its outcome; our texts carry codes, and the rest goes to the app’s bell.',
+      steps: [
+        'Open “Messages” and a message, and read “What they wrote”. Somebody who wrote more than once: it says how many more are open.',
+        'Write under “Your answer, by email to …” and press “Send the answer”. When nothing more is needed, press “Close it”.',
+        'Somebody locked out: point them to “Help” on the sign-in screen, then “Trouble signing in?”. The way back is a recovery email, or an account move that two of us check.',
+      ],
+      remember: 'The way back into an account is the app’s own, and nothing secret ever leaves the person’s hands.',
+    },
+    records: {
+      title: 'What is never erased: messages, hazards, the trail',
+      body: 'Conversations are never edited or deleted, so they can be shown if two people disagree. A road hazard a driver says is gone keeps warning every driver until one of us clears it, with a reason, and clearing keeps your name. The trail shows whether a record still says what was anchored.',
+      steps: [
+        'Under “Reported messages”, act on the person, not the message: what matters is a pattern across several reporters.',
+        'Under “Road hazards”, sure it is gone: press “Clear this”, write under “Why is it being cleared?”, and press “Clear it”. Not sure: press “Keep it”.',
+        'On “Find a parcel”, under “The trail”: “Intact” means as anchored. “Changed since it was anchored” means somebody changed it afterwards: tell the person responsible for the systems at once.',
+      ],
+      remember: 'A change after the fact is never routine: report it, and never put it right yourself.',
+    },
+    company: {
+      title: 'What a company does is its own',
+      body: 'Staff read a company’s work and answer for the network. What a company does is its own, done while signed in as that company: staff are refused there, and the console shows no button for it. A carrier’s reservations on a load are answered by the sender, signed in as the sender; you read them.',
+      steps: [
+        'A company asks you to do something of its own: tell them where it is in their own app.',
+        'If they cannot get in, help them sign in first.',
+      ],
+      remember: 'Read, explain and help a company in; never act for it.',
+    },
+    disposal: {
+      title: 'Parcels nobody wants: name the rule',
+      body: 'Awaiting disposal lists parcels the receiver gave up and the sender is not paying to recover, still on a shop’s shelf. What happens to them is local law: the goods were never ours to give away. Closing one pays the shop for the slot it held, and hands the slot back.',
+      steps: [
+        'Open “Awaiting disposal”: oldest first, each with its shop, its declared worth and what is owed to the shop.',
+        'Press “Close it”, write under “Under what rule?” the local rule you are applying, and press “Close it” again. Or press “Leave it”.',
+      ],
+      remember: 'Your reason is kept for ever, so write a rule somebody can answer for years from now.',
+    },
+  },
   scenes: {
     hold: {
       situation: 'A person paid first for a load to their door. Within 24 hours they report it damaged, with a photo. The record says it was handed over with the delivery code, and nothing was noted at the door. They call you, upset, and ask for their money back.',

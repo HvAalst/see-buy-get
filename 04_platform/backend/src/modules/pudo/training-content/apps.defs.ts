@@ -25,9 +25,19 @@ export const APP_MODULES: readonly TrainingModule[] = [
     def: {
       id: 'hub.floor',
       audience: 'hub',
-      version: 1,
+      version: 2,
       asksAgainFrom: 1,
       minutes: 8,
+      pages: [
+        { id: 'seal', icon: 'lock', help: 'bag-seals', picture: 'hub.seal' },
+        { id: 'held', icon: 'warning', help: 'tampering', picture: 'hub.held' },
+        { id: 'through', icon: 'globe', help: 'bag-from-another-country' },
+        { id: 'sort', icon: 'grid', help: 'weigh-a-parcel' },
+        { id: 'customs', icon: 'plane', help: 'parcels-abroad-at-the-hub', picture: 'hub.customs' },
+        { id: 'door', icon: 'home', help: 'set-aside-at-the-sort', picture: 'hub.door' },
+        { id: 'load', icon: 'badge', help: 'hub-floor-round', picture: 'hub.load' },
+        { id: 'signal', icon: 'offline', help: 'hub-no-signal' },
+      ],
       scenes: [
         { id: 'seal', options: ['guess', 'again', 'open'], best: 'again', help: 'bag-seals' },
         { id: 'cut', options: ['report', 'open', 'sort'], best: 'report', help: 'tampering' },
@@ -62,9 +72,19 @@ export const APP_MODULES: readonly TrainingModule[] = [
     def: {
       id: 'driver.handover',
       audience: 'driver',
-      version: 1,
+      version: 2,
       asksAgainFrom: 1,
       minutes: 8,
+      pages: [
+        { id: 'badge', icon: 'badge', help: 'badge-photo', picture: 'driver.badge' },
+        { id: 'count', icon: 'check', help: 'driver-load-out', picture: 'driver.count' },
+        { id: 'bags', icon: 'bag', help: 'bag-seals', picture: 'driver.bags' },
+        { id: 'pickup', icon: 'truck', help: 'held-on-the-road' },
+        { id: 'door', icon: 'key', help: 'paid-at-the-door', picture: 'driver.door' },
+        { id: 'damage', icon: 'camera', help: 'freight-delivery', picture: 'driver.damage' },
+        { id: 'paid', icon: 'wallet', help: 'paid-at-the-door' },
+        { id: 'signal', icon: 'offline', help: 'no-signal' },
+      ],
       scenes: [
         { id: 'badge', options: ['photo', 'no', 'code'], best: 'no', help: 'road-route-and-badge' },
         { id: 'loose', options: ['all', 'ignore', 'some'], best: 'some', help: 'driver-load-out' },
@@ -99,9 +119,19 @@ export const APP_MODULES: readonly TrainingModule[] = [
     def: {
       id: 'fleet.manager',
       audience: 'fleet',
-      version: 1,
+      version: 2,
       asksAgainFrom: 1,
       minutes: 8,
+      pages: [
+        { id: 'papers', icon: 'clock', help: 'papers-that-expire', picture: 'fleet.papers' },
+        { id: 'drivers', icon: 'person', help: 'fleet-roster' },
+        { id: 'codes', icon: 'scan', help: 'fleet-vehicles', picture: 'fleet.codes' },
+        { id: 'shifts', icon: 'power', help: 'hours-of-service' },
+        { id: 'dispatch', icon: 'route', help: 'fleet-partners' },
+        { id: 'money', icon: 'wallet', help: 'fleet-earnings', picture: 'fleet.money' },
+        { id: 'still', icon: 'phone', help: 'standing-still', picture: 'fleet.still' },
+        { id: 'stopped', icon: 'block', help: 'fleet-stopped' },
+      ],
       scenes: [
         { id: 'licence', options: ['type', 'read', 'vehicle'], best: 'read', help: 'papers-that-expire' },
         { id: 'stopped', options: ['return', 'hide', 'deliver'], best: 'deliver', help: 'fleet-stopped' },

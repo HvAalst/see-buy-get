@@ -4,6 +4,89 @@ import type { TrainingWords } from '../training.types';
 export const nl: TrainingWords = {
   title: 'Het kantoor van de vervoerder: chauffeurs, voertuigen en papieren',
   summary: 'Je chauffeurs en voertuigen werken op de datums en de stickers die jij vastlegt. Leg een papier alleen vast op basis van wat je leest, houd het werk gaande als medewerkers nieuw werk stilzetten, zet iemand anders op een rit voordat een chauffeur vertrekt, laat een vermoeide chauffeur rusten, en bel voordat je gaat gissen.',
+  pages: {
+    papers: {
+      title: 'Datums op papieren zetten werk uit en aan',
+      body: 'Verzekering, keuring en het rijbewijs van een chauffeur hebben elk een vervaldatum. Is die voorbij, dan neemt dat voertuig of die chauffeur niets nieuws meer aan, in geen enkel voertuig, en een dienst die erop loopt, wordt beëindigd, waarbij de chauffeur hoort waarom. Een papier zonder datum zet niets uit, en er houdt ook niets het voor je in de gaten.',
+      steps: [
+        'Leg onder Voertuigen de datums van een voertuig vast met “Papieren” eronder, zoals je ze op het papier leest.',
+        'Een vernieuwd rijbewijs gestuurd vanuit de Driver-app: tik onder Chauffeurs op “Lees de kaart”, en typ de vervaldatum die je zelf op de foto leest.',
+        'Een datum die afwijkt van die van de chauffeur, wordt aangewezen voordat hij wordt opgeslagen. Kun je hem niet accepteren: “Niet geaccepteerd”, met een reden in een zin die de chauffeur te zien krijgt.',
+        'De nieuwe datum telt op het moment dat hij is vastgelegd.',
+      ],
+      remember: 'De datum is er om het woord van de chauffeur te vervangen: typ alleen wat je zelf leest.',
+    },
+    drivers: {
+      title: 'Chauffeurs die vertrekken, en de ritten waarop ze stonden',
+      body: 'Een chauffeur die een van je ladingen vervoert, of op een van je ritten staat, kan er pas af als de lading is afgeleverd of teruggegeven en iemand anders op de rit staat. Een chauffeur kan ook zelf vertrekken, vanuit de eigen app, zodra er niets van jou meer in diens handen is. Een rit die nog niet is vertrokken, houdt niemand vast.',
+      steps: [
+        'Een chauffeur zegt je te vertrekken: tik onder Ritten, bij diens rit, op “Afgelasten”, zeg dat er geen chauffeur is, en zet er een andere chauffeur op. Elke boeking blijft.',
+        'Een chauffeur van je vervoerder halen: tik onder Chauffeurs op “Van vervoerder halen” naast de naam, en kies waarom.',
+        'Je bel meldt het als een chauffeur vertrekt, met elke rit van jou die nu geen chauffeur heeft.',
+      ],
+      remember: 'Zet iemand anders op de ritten van een chauffeur voordat die vertrekt, niet erna.',
+    },
+    codes: {
+      title: 'Badges, pasfoto’s en stickers van voertuigen',
+      body: 'Balies tonen een nieuwe pasfoto pas zodra SeeBuyGet hem met het ID van de chauffeur heeft vergeleken. Vijf verkeerde codes die met een badge worden geprobeerd, geven hem meteen een nieuwe code, en je bel zegt van wie en waar. Een sticker van een voertuig waarmee een dienst begon die je niet verwachtte, kan zijn gefotografeerd.',
+      steps: [
+        'Stuur een pasfoto met “Pasfoto” onder de chauffeur, in Chauffeurs. Tot hij is vergeleken, tonen balies de vorige foto.',
+        'Je bel meldt verkeerde codes, of een dienst die begon met een sticker die je niet verwachtte: bel eerst de chauffeur.',
+        'Nog steeds niet verwacht: tik onder het voertuig op “QR”, dan op “Nieuwe sticker maken”, en plak de nieuwe over de oude. De oude werkt meteen niet meer.',
+        '“Verkocht of gesloopt” is alleen voor een voertuig dat je niet meer hebt, en nooit zolang er een dienst op loopt.',
+      ],
+      remember: 'Een code of een begin dat je niet verwachtte: bel de chauffeur voordat je iets verandert.',
+    },
+    shifts: {
+      title: 'Diensten, de grens van 13 uur en rust',
+      body: 'Jij kiest het voertuig van een chauffeur onder Diensten, en de chauffeur krijgt bericht; de chauffeur begint de dienst zelf, met de eigen pincode. Na 13 uur in dienst neemt een chauffeur niets nieuws meer aan, en Dispatch zet niets meer op die chauffeur. Na een werkdag van vier uur of meer wacht de volgende dienst op 9 uur rust.',
+      steps: [
+        'Een chauffeur over de grens wordt gemarkeerd op het scherm Vervoerder en onder Diensten, en je bel meldt het.',
+        'Vraag de chauffeur af te leveren wat aan boord is, de dienst te beëindigen en te rusten.',
+        'Zet een nieuwe lading vanuit Dispatch op een andere chauffeur in dienst.',
+      ],
+      remember: 'Een nieuwe dienst die te vroeg begint, wordt geweigerd: geef het werk dus aan iemand anders en laat de vermoeide chauffeur rusten.',
+    },
+    dispatch: {
+      title: 'Dispatch, en orders voor je partners',
+      body: 'Vanuit Dispatch zet je een lading op een chauffeur in dienst, en zie je de markt zoals die chauffeur hem zou zien: je kunt nooit iets op een chauffeur zetten wat die zelf niet had kunnen nemen. Een lading die is geplaatst voor een af te spreken prijs, kan niet op een chauffeur worden gezet; de chauffeur kan de verlader vanaf het eigen bord een prijs sturen.',
+      steps: [
+        'Onder Dispatch, of met “Een lading zoeken” naast een chauffeur: kies de chauffeur, lees de markt voor die chauffeur, en tik op “Op … zetten”.',
+        'Een order die je eigen vrachtwagens niet kunnen nemen: open hem en tik op “Bied het aan je partners aan”. Al je partners worden tegelijk gevraagd, en de eerste die hem neemt, vervoert hem.',
+        'Wat geen partner neemt: “Zet het op de open vrachtenbeurs”.',
+      ],
+      remember: 'Jij blijft de vervoerder bij wie je verlader bestelde, wie de goederen ook vervoert.',
+    },
+    money: {
+      title: 'Geld: geboekt, uitbetaald, en partners',
+      body: 'Onder Inkomsten betekent “Geboekt als aan jou verschuldigd” dat het netwerk heeft opgeschreven wat het je verschuldigd is. “Uitbetaald” betekent dat een betaalrail heeft bevestigd dat het geld is vertrokken. De prijs tussen jou en een partner, of een vervoerder van de open vrachtenbeurs, spreek je zelf af en betaal je zelf: SeeBuyGet regelt die niet.',
+      steps: [
+        'Open op het scherm Vervoerder de kaart “Inkomsten”.',
+        'Lees “Waar het geld is”: geboekt, onderweg, en uitbetaald.',
+      ],
+      remember: 'Geboekt en uitbetaald zijn niet hetzelfde: alleen uitbetaald betekent dat het geld is vertrokken.',
+    },
+    still: {
+      title: 'Een voertuig dat stilstaat, of een telefoon die stil is',
+      body: 'De kaart “Stilstaand of stil” op het scherm Vervoerder noemt voertuigen in een dienst die stilstaan waar ze geen reden voor hebben, of waarvan de telefoon langer niets heeft laten horen dan je hebt ingesteld. Een telefoon die uit staat of geen signaal heeft, zegt ook niets, dus stilte is geen bewijs dat er iets mis is.',
+      steps: [
+        'Bel de chauffeur.',
+        'Zeg hoe het was: “Alles goed”, “Geen antwoord” of “Er is iets mis”, met wat er mis is.',
+        'Om in te stellen na hoeveel minuten je het hoort, tik je op “Wijzigen”.',
+      ],
+      remember: 'Een melding sluit vanzelf als de telefoon weer iets laat horen, maar alleen jouw telefoontje zegt je vroeg dat er iets mis is.',
+    },
+    stopped: {
+      title: 'Als medewerkers van SeeBuyGet je vervoerder stilzetten',
+      body: 'Medewerkers kunnen je vervoerder stilzetten voor nieuw werk: nieuwe ritten, nieuwe orders en nieuwe ladingen. Wat onderweg is, wordt afgemaakt: diensten gaan door, ladingen aan boord worden afgeleverd, ritten die al zijn verkocht vertrekken met wat er is geboekt. Je leest de woorden van de medewerkers in de bel en op het startscherm, maar niet wie heeft stilgezet.',
+      steps: [
+        'Zeg je chauffeurs hun telefoon aan te laten, af te leveren wat ze vervoeren, en elke lading of zak op te halen die ze al hadden genomen.',
+        'Om medewerkers te antwoorden, schrijf je SeeBuyGet vanuit de help.',
+        'Orders van partners die werden teruggenomen terwijl je vervoerder stilgezet was, komen niet vanzelf terug: de vervoerder die ze aanbood, kan ze opnieuw aanbieden.',
+      ],
+      remember: 'Blijf afleveren: alleen wat nieuw is, wacht totdat medewerkers je vervoerder weer laten werken.',
+    },
+  },
   scenes: {
     licence: {
       situation: 'Het rijbewijs van een chauffeur is gisteren verlopen. De chauffeur zegt dat de vernieuwde kaart thuis ligt, en vraagt je een datum een jaar vooruit te typen om vandaag te kunnen werken.',

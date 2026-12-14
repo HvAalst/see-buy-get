@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { clockSaid, lessonHref, lessonMark, markPart, nextPart, openQuestions, practiceHere, practiceHref, progressOf, secondsLeft } from './learn';
+import { clockSaid, lessonHref, lessonMark, markPart, nextPart, openQuestions, practiceHere, practiceHref, progressOf, secondsLeft, stepPieces, testWaitsForPages } from './learn';
 import { MemoryStorage } from './practice-boot';
 
 /*
@@ -8,7 +8,7 @@ import { MemoryStorage } from './practice-boot';
  */
 
 const g = globalThis as unknown as Record<string, unknown>;
-const TAKE_IN = { id: 'shop.take-in', version: 3, scenes: 4, practice: { app: 'agent', lesson: 'take-in' } };
+const TAKE_IN = { id: 'shop.take-in', version: 3, pages: 0, scenes: 4, practice: { app: 'agent', lesson: 'take-in' } };
 
 describe('a lesson', () => {
   const was = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
@@ -28,7 +28,39 @@ describe('a lesson', () => {
     expect(nextPart(TAKE_IN, { v: 3, practice: true }, 'agent')).toBe('scenes');
     expect(nextPart(TAKE_IN, { v: 3, practice: true, scenes: true }, 'agent')).toBe('test');
     // No round and no situations: the test at once.
-    expect(nextPart({ scenes: 0 }, { v: 1 }, 'agent')).toBe('test');
+    expect(nextPart({ pages: 0, scenes: 0 }, { v: 1 }, 'agent')).toBe('test');
+  });
+
+  // 2026-12-14 — the owner: "the actual training material is missing which we need before the test".
+  it('starts with its pages, before the practice round, the situations and the test', () => {
+    const read = { ...TAKE_IN, pages: 6 };
+    expect(nextPart(read, { v: 3 }, 'agent')).toBe('read');
+    expect(nextPart(read, { v: 3 }, 'driver')).toBe('read');
+    expect(nextPart(read, { v: 3, read: true }, 'agent')).toBe('practice');
+    expect(nextPart(read, { v: 3, read: true }, 'driver')).toBe('scenes');
+    // Read on this phone is kept, per person, until the lesson changes.
+    expect(markPart('shop:1', read, 'read')).toEqual({ v: 3, read: true });
+    expect(progressOf('shop:1', read)).toEqual({ v: 3, read: true });
+    expect(progressOf('shop:2', read)).toEqual({ v: 3 });
+    expect(progressOf('shop:1', { ...read, version: 4 })).toEqual({ v: 4 });
+  });
+
+  it('opens its test only once its pages were read, the first time; a pass or a lesson asked again goes straight to it', () => {
+    const read = { pages: 6, state: 'new' as const };
+    expect(testWaitsForPages(read, { v: 1 })).toBe(true);
+    expect(testWaitsForPages(read, { v: 1, read: true })).toBe(false);
+    expect(testWaitsForPages({ ...read, state: 'again' }, { v: 1 })).toBe(false);
+    expect(testWaitsForPages({ ...read, state: 'passed' }, { v: 1 })).toBe(false);
+    expect(testWaitsForPages({ ...read, pages: 0 }, { v: 1 })).toBe(false);
+  });
+
+  it('draws the app’s names of buttons in a step as buttons, and says the rest as it is', () => {
+    expect(stepPieces('Tap “Scan the seal” and read the number.')).toEqual([{ text: 'Tap ' }, { text: 'Scan the seal', button: true }, { text: ' and read the number.' }]);
+    expect(stepPieces('“Receive” then “Hand it over”')).toEqual([{ text: 'Receive', button: true }, { text: ' then ' }, { text: 'Hand it over', button: true }]);
+    expect(stepPieces('Докоснете „Приеми“ и претеглете.')).toEqual([{ text: 'Докоснете ' }, { text: 'Приеми', button: true }, { text: ' и претеглете.' }]);
+    expect(stepPieces('Nothing to tap.')).toEqual([{ text: 'Nothing to tap.' }]);
+    // A quote opened and never closed is words, not a button.
+    expect(stepPieces('Tap “Scan')).toEqual([{ text: 'Tap “Scan' }]);
   });
 
   it('keeps which parts were walked through on this phone, per person, and forgets them at a new version', () => {

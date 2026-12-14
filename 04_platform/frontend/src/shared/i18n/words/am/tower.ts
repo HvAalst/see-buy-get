@@ -4739,6 +4739,8 @@ export const words: Record<string, string> = {
   "tower.training.check.timed": "እያንዳንዱ ጥያቄ {seconds} ሰከንድ አለው።",
   "tower.training.check.read": "ያንብቡት",
   "tower.training.check.language": "ቋንቋ",
+  "tower.training.check.pages": "ትምህርቱ፣ ገጽ በገጽ",
+  "tower.training.check.remember": "ያስታውሱ፦ {remember}",
   "tower.training.check.scenes": "ሁኔታዎች",
   "tower.training.check.questions": "የፈተናው ጥያቄዎች",
   "tower.training.check.best": "መደረግ ያለበት ምርጫ",

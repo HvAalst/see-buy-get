@@ -10,6 +10,89 @@ import type { TrainingWords } from '../training.types';
 export const en: TrainingWords = {
   title: 'Running the fleet office: drivers, vehicles and papers',
   summary: 'Your drivers and vehicles work on the dates and the stickers you record. Record a paper only from what you read, keep work moving when staff stop new work, put somebody else on a run before a driver leaves, let a tired driver rest, and call before you guess.',
+  pages: {
+    papers: {
+      title: 'Paper dates switch work off and on',
+      body: 'Insurance, inspection and a driver’s licence each carry an expiry date. Once it passes, that vehicle or driver takes on nothing new, in any vehicle, and a shift under way on it is ended, with the driver told why. A paper with no date switches nothing off, and nothing watches it for you either.',
+      steps: [
+        'Under Vehicles, record a vehicle’s dates with “Papers” under it, as you read them on the paper.',
+        'A renewed licence sent from the Driver app: under Drivers, tap “Read the card”, and type the expiry date you read on the photo yourself.',
+        'A date that differs from theirs is pointed out before it is saved. Cannot accept it: “Not accepted”, with a reason in a sentence the driver is shown.',
+        'The new date counts the moment it is recorded.',
+      ],
+      remember: 'The date is there to replace the driver’s own word: type only what you read yourself.',
+    },
+    drivers: {
+      title: 'Drivers leaving, and the runs they were on',
+      body: 'A driver carrying one of your loads, or on one of your runs, cannot be taken off until the load is delivered or handed back and somebody else is on the run. A driver may also leave by themselves, from their own app, once nothing of yours is in their hands. A run that has not left yet does not hold them.',
+      steps: [
+        'A driver tells you they will leave: under Runs, on their run, tap “Call it off”, say there is no driver, and put another driver on it. Every booking stays.',
+        'Taking a driver off: under Drivers, tap “Take off fleet” beside their name, and choose why.',
+        'Your bell tells you when a driver leaves, with any of your runs that now has no driver.',
+      ],
+      remember: 'Put somebody else on a driver’s runs before they go, not after.',
+    },
+    codes: {
+      title: 'Badges, badge photos and vehicle stickers',
+      body: 'Counters show a new badge photo only once SeeBuyGet has compared it with the driver’s ID. Five wrong codes tried with a badge give it a new code at once, and your bell says whose and where. A vehicle’s sticker that started a shift you did not expect may have been photographed.',
+      steps: [
+        'Send a badge photo with “Badge photo” under the driver, in Drivers. Until it is compared, counters show the photo from before.',
+        'Your bell tells you of wrong codes, or of a shift started by a sticker you did not expect: call the driver first.',
+        'Still not expected: under the vehicle, tap “QR”, then “Make a new sticker”, and stick the new one over the old. The old one stops working at once.',
+        '“Sold or scrapped” is only for a vehicle you no longer have, and never while a shift runs on it.',
+      ],
+      remember: 'A code or a start you did not expect: call the driver before you change anything.',
+    },
+    shifts: {
+      title: 'Shifts, the 13-hour limit and rest',
+      body: 'You choose a driver’s vehicle under Shifts, and they are told; the driver starts the shift themselves, with their own PIN. After 13 hours on duty a driver takes nothing new, and Dispatch puts nothing on them. After a working day of four hours or more, the next shift waits for 9 hours of rest.',
+      steps: [
+        'A driver over the limit is marked on the Fleet screen and under Shifts, and your bell tells you.',
+        'Ask them to deliver what is aboard, end the shift and rest.',
+        'Put a new load on another driver on shift, from Dispatch.',
+      ],
+      remember: 'A new shift started too soon is refused, so give the work to somebody else and let the tired driver rest.',
+    },
+    dispatch: {
+      title: 'Dispatch, and orders for your partners',
+      body: 'From Dispatch you put a load on a driver on shift, seeing the market as that driver would: you can never put on them what they could not have claimed. A load posted for a price to be agreed cannot be put on a driver; the driver can send the shipper a price from their own board.',
+      steps: [
+        'Under Dispatch, or “Find a load” beside a driver: choose the driver, read the market for them, and tap “Put on …”.',
+        'An order your own trucks cannot take: open it and tap “Offer it to your partners”. All your partners are asked at once, and the first to take it carries it.',
+        'What no partner takes: “Put it on the open board”.',
+      ],
+      remember: 'You stay the carrier your shipper ordered from, whoever carries the goods.',
+    },
+    money: {
+      title: 'Money: booked, paid out, and partners',
+      body: 'Under Earnings, “Booked as owed to you” means the network has written down what it owes you. “Paid out” means a payment rail confirmed the money left. The price between you and a partner, or a carrier from the open board, is yours to agree and pay: SeeBuyGet does not handle it.',
+      steps: [
+        'On the Fleet screen, open the card “Earnings”.',
+        'Read “Where the money is”: booked, on its way, and paid out.',
+      ],
+      remember: 'Booked and paid out are not the same thing: only paid out means the money has left.',
+    },
+    still: {
+      title: 'A vehicle standing still, or a phone gone silent',
+      body: 'The card “Standing still or silent” on the Fleet screen lists vehicles on a shift that stand still where they have no reason to, or whose phone has said nothing for longer than you set. A phone that is off or out of signal says nothing too, so silence is not proof that something is wrong.',
+      steps: [
+        'Call the driver.',
+        'Say how it was: “All well”, “No answer” or “Something is wrong”, with what is wrong.',
+        'To set after how many minutes you are told, tap “Change”.',
+      ],
+      remember: 'A case ends by itself when the phone is heard again, but only your call tells you early when something is wrong.',
+    },
+    stopped: {
+      title: 'When SeeBuyGet staff stop your fleet',
+      body: 'Staff can stop your fleet from taking new work: new runs, new orders and new loads. What is under way is finished: shifts go on, loads aboard are delivered, runs already sold leave with what was booked. You read the staff’s words on the bell and the home screen, but not who stopped it.',
+      steps: [
+        'Tell your drivers to keep their phones on, deliver what they carry, and collect any load or bag they had already claimed.',
+        'To answer staff, write to SeeBuyGet from the help.',
+        'Partners’ orders taken back while you were stopped do not come back by themselves: the fleet that offered them can offer them again.',
+      ],
+      remember: 'Keep delivering: only what is new waits until staff let your fleet work again.',
+    },
+  },
   scenes: {
     licence: {
       situation: 'A driver’s licence ran out yesterday. They say the renewed card is at home, and ask you to type a date a year ahead so that they can work today.',

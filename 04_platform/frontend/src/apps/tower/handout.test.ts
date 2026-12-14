@@ -11,6 +11,9 @@ const VIEW = {
   lang: 'sw',
   summary: 'Kupokea kifurushi <kilichowekwa>.',
   module: { id: 'shop.take-in', title: 'Kupokea kifurushi', version: 3 },
+  pages: [
+    { id: 'booked', icon: 'parcel', title: 'Kifurushi kilichowekwa', body: 'Bei iko kwenye <skrini>.', steps: ['Gusa “Pokea” kisha pima.'], remember: 'Bei ya skrini ndiyo bei.', picture: 'shop.booked' },
+  ],
   scenes: [
     {
       id: 'price',
@@ -39,6 +42,16 @@ describe('a lesson’s hand-out', () => {
     // The tick stands beside the choice in words, never a colour alone.
     expect(html).toMatch(/&#10003;<\/span> <b>Bei ya skrini\.<\/b>/);
     expect(html).toContain('v3 · Kiswahili');
+  });
+
+  // 2026-12-14 — the lesson itself comes first, page by page; the app's button names stay quoted, and in bold.
+  it('carries the lesson page by page before the situations, with what to do and what to remember', () => {
+    const html = handoutHtml(VIEW);
+    expect(html).toContain('<h2>Kifurushi kilichowekwa</h2>');
+    expect(html).toContain('Bei iko kwenye &lt;skrini&gt;.');
+    expect(html).toContain('<li>Gusa “<b>Pokea</b>” kisha pima.</li>');
+    expect(html).toContain('<p class="rule">Bei ya skrini ndiyo bei.</p>');
+    expect(html.indexOf('Kifurushi kilichowekwa')).toBeLessThan(html.indexOf('Mteja anataka bei nyingine.'));
   });
 
   it('never carries the test, and turns nothing written into markup', () => {

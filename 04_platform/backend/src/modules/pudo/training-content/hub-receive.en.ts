@@ -10,6 +10,92 @@ import type { TrainingWords } from '../training.types';
 export const en: TrainingWords = {
   title: 'Receiving and sending bags on the floor',
   summary: 'A bag comes in on its seal and a bag goes out to a driver. Read the seal before you open anything, hold what is not as it was closed, hand a bag only to the person whose badge it is, and know what waits for customs, for a driver or for signal.',
+  pages: {
+    seal: {
+      title: 'A bag comes in: read its seal first',
+      body: 'Before you open a bag, read the number off its seal. The app never shows you that number, so your reading is what counts. A wrong number is refused, and the screen counts the wrong readings. At the third wrong number in a row, the bag is held and SeeBuyGet operations is told.',
+      steps: [
+        'Tap “Drop a bag”, scan or type the bag’s code, and tap “Look at this bag”.',
+        'Read the number off the seal itself, and photograph the bag as it arrived, its seal in view.',
+        'Refused? Read it again, slowly. Still not the same: tap “Still not the same? Report it”, and do not open the bag.',
+        'The bag is “As it was closed”: tap “Empty this bag”.',
+      ],
+      remember: 'Read the seal before you open the bag, and never try numbers to see which one is taken.',
+    },
+    held: {
+      title: 'Not as it was closed: hold it and report it',
+      body: 'Nobody opens a bag that is cut, opened or has a broken seal, and nobody sorts a parcel with cut packaging. Each is photographed as it is and held, and SeeBuyGet operations is told at once. Only SeeBuyGet operations can release what is held: not you, and not the hub’s owner.',
+      steps: [
+        'A bag: tap “Cut, opened or the seal broken”, photograph it before anything is touched, and report it.',
+        'A parcel, while sorting: tap “Packaging cut or opened? Report it”, photograph it as it is, and tap “Report it — hold the parcel”.',
+        'Keep it closed and set it apart. It goes into no bag, onto no bus and to nobody until operations releases it.',
+      ],
+      remember: 'What you open, tape or sort can no longer be told apart from what you found, so report first and touch nothing.',
+    },
+    through: {
+      title: 'Bags for further on, bags from abroad, and empties',
+      body: 'A whole bag for a hub further on is received on its seal and passed on unopened. A bag from another country is taken over by name, by one of the hub’s own people signed in under their own name. The hub’s own sign-in is refused for it.',
+      steps: [
+        'Each person on the floor signs in with “I work on the floor here”.',
+        'A bag from another country: in “Drop a bag”, scan the pass on the driver’s phone under “The driver’s pass”, then read its seal as for any bag.',
+        'A store’s pallets, cages or sacks under “Coming in”: once they are unloaded, count them out at your door to whoever brought them, and tap “Counted out”.',
+      ],
+      remember: 'A bag for further on stays closed, a bag from abroad is taken under your own name, and empties go back with whoever brought them.',
+    },
+    sort: {
+      title: 'Sorting parcels, and weighing one',
+      body: 'The screen says where each parcel goes: a bag, or your counter’s shelf. A note “Not planned to come here” asks nothing more of you: the parcels are planned on from here, and operations can see it. On a scale that counts, a weight unlike the sender’s is kept with the parcel, and the sender is told.',
+      steps: [
+        'After emptying a bag, tap “Start sorting”, or open “Sort parcels”.',
+        'Scan each parcel’s sticker, and put it where the screen says.',
+        'To weigh one: tap “Weigh a parcel”, scan it, give its weight in kg, and tap “Weigh it”.',
+      ],
+      remember: 'Sort as the screen says; a weight you find is kept and the sender told, but the parcel is not priced again and does not stop.',
+    },
+    customs: {
+      title: 'Parcels from abroad wait for customs',
+      body: 'A parcel that arrives from abroad goes on the customs shelf, under “Waiting for customs”. It is not sorted until customs lets it go. You say exactly what customs decided, as written on its notice.',
+      steps: [
+        'When it arrives, tap “Received from the carrier” beside it, and put it on the customs shelf.',
+        'Customs lets it go: tap “Released by customs”. It is then sorted as any parcel.',
+        'Customs holds it: tap “Held by customs”, give “What customs asks to be paid” and “Customs’ reference, as on their notice”, and tap “Save the hold”.',
+        'Once it is paid: tap “Paid: customs released it”.',
+      ],
+      remember: 'A parcel customs holds stays on the shelf until what customs asks is paid.',
+    },
+    door: {
+      title: 'A parcel set aside for a door',
+      body: 'Some parcels go to a door as a load. The Sort screen shows them under “Going to a door: set aside for its driver”, with the load code. Knowing the load code is not enough: the parcel goes only to the driver who took that load, and the card shows no button until a driver has taken it.',
+      steps: [
+        'Keep the parcel aside, out of every bag.',
+        'When the card says a driver has taken the load, scan that driver’s pass under “The driver’s pass”.',
+        'Tap “Hand it over”.',
+      ],
+      remember: 'While no driver has taken the load, the parcel stays with you.',
+    },
+    load: {
+      title: 'Loading a bag onto a driver: check the person',
+      body: 'A badge that scans is not enough. Under it the screen shows a photo, a name and a plate: load only for the person in the photo, never for a colleague of theirs, whatever was said on the phone. With no photo, their ID card or passport shows who they are.',
+      steps: [
+        'In “Load a bag onward”, tap the bag, then scan the badge on the driver’s phone under “Driver badge”.',
+        'Compare the photo with the person in front of you. Not them: load nothing.',
+        'No photo: compare the face and the name on their ID card or passport, type its number and tap “Check the number”. You are told only whether it is the number SeeBuyGet has.',
+        'A bag that says it waits for room at the hub it goes to stays on your floor: it is offered to drivers by itself, and your bell tells you.',
+      ],
+      remember: 'Not the person in the photo, or in doubt: hand nothing over.',
+    },
+    signal: {
+      title: 'No signal on the floor',
+      body: 'The Hub app keeps a sort table on the phone. With no signal you go on sorting parcels and receiving bags from it, and what you did is checked when the signal is back. Loading a bag onto a driver is different: the badge is checked as it happens, so it is never kept on the phone and never done on paper.',
+      steps: [
+        'Open the Hub app with signal at least once a day, so that its table is fresh.',
+        'Sort and receive as on any day.',
+        'When the signal is back, make any “Moves to make” and tap “Done”.',
+        'Then load the waiting bags with “Load a bag onward”.',
+      ],
+      remember: 'With no signal, keep sorting, and let the driver wait for the signal before a bag leaves.',
+    },
+  },
   scenes: {
     seal: {
       situation: 'In “Drop a bag” you type the number you read off a bag’s seal. The app says it is not the number the bag was closed with.',

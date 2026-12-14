@@ -10,6 +10,91 @@ import type { TrainingWords } from '../training.types';
 export const en: TrainingWords = {
   title: 'Taking and handing over parcels, bags and loads',
   summary: 'What a shop or hub hands you goes by your badge and is counted. What you hand over goes by the receiver’s code. Know what to do when a count is short, a bag is cut, a receiver has no code, goods are damaged, or there is no signal.',
+  pages: {
+    badge: {
+      title: 'Your badge is yours alone',
+      body: 'A shop or hub hands you parcels and bags by your badge: they scan it, or type the code under it. That code is new each shift, so your badge number alone hands over nothing. Whatever they hand over against your badge is on your record, whoever carries it.',
+      steps: [
+        'At the counter, tap “Show my badge” and hold it up yourself.',
+        'Never send a photo of your badge, or its code, to anybody, a colleague included.',
+        'Open “Badge photo” in the menu and look that it is you. Not you: tap “This is not me” at once, then “Yes, take it off”.',
+      ],
+      remember: 'The counter compares you with the photo beside your badge, and hands nothing to anybody else.',
+    },
+    count: {
+      title: 'Count before you confirm',
+      body: 'A hub that loads bags onto you sends a load-out list, and a shop that hands you loose parcels sends a notice. Both come into your bell. What you confirm says all of it is with you, and once confirmed it stays confirmed.',
+      steps: [
+        'Count what is in your vehicle against the list or the notice.',
+        'A hub’s list, all there: tap “Confirm: this is what I took”. Not right: say so at the hub before you drive off, and do not confirm it.',
+        'Loose parcels, all there: tap “All of them are with me”.',
+        'Some missing: tap “Some are not with me”, tick each one that is not with you, and tap “Send the ones not with me”. The shop is told, and answers what it found.',
+      ],
+      remember: 'Confirm only what is in your vehicle, and say what is short before you leave.',
+    },
+    bags: {
+      title: 'Bags: read the seal, report what is wrong',
+      body: 'A bag a shop or hub loaded onto you by your badge is received nowhere until you read its seal and photograph it. Your reading shows the bag as you took it. A bag that is cut, or not as it was closed, is never opened and never taped: it is reported where it is.',
+      steps: [
+        'Under “My loads”, tap “Read its seal”, read the number off the seal and photograph the bag.',
+        'Cut or not right: tap “Something is not right with this bag”, photograph it as it is, and send the report. The bag is held and SeeBuyGet operations is told.',
+        'Its shop shut when you came: tap “Shop shut when you came?”, pick up to three shops under “Shops near it with room”, and tap “Ask the buyers”.',
+        'No shop near it has room: keep the bag with you and call operations.',
+      ],
+      remember: 'Whoever receives a bag reads its seal again before opening it, so what you found must be on record before it leaves your hands.',
+    },
+    pickup: {
+      title: 'Taking a load, and on the road',
+      body: 'At pickup, what is already wrong with the goods goes on the consignment note as your reservation: the note then shows they were like that before you took them. Until the goods are on your vehicle, you can hand a load back. On the road, a load held by police or customs is said in the app at once.',
+      steps: [
+        'A torn sack or a short count: write it under “Anything wrong with the goods as handed over? (optional)” before you tap “Confirm pickup”.',
+        'You cannot take it: open the load, tap “I cannot take this load”, and say why. It goes back on the market, with your reason on the record.',
+        'Held: tap “Held by police or customs?”, say who holds it, then “Say it — operations is told”. Operations, the shipper and your office are told.',
+        'When you drive on, tap “Let go — we drive on”.',
+      ],
+      remember: 'Say it in the app as it happens: a reservation at pickup, a hand-back with its reason, a hold on the road.',
+    },
+    door: {
+      title: 'At the door: the code, nobody there, refused',
+      body: 'A load the sender paid first is handed over only against its delivery code. Without the code, or the sender saying it arrived, it is not delivered and you are not paid for it. When you cannot deliver, the goods stay with you and the sender is told in their app. SeeBuyGet never texts a receiver.',
+      steps: [
+        'Ask for the code and type it under “Delivery code”. Where the app shows a name, check it is the person in front of you.',
+        'No code: tap “I could not deliver”, choose “They do not have the delivery code”, wait a moment, then try again.',
+        'Nobody there: tap “I could not deliver”, say what happened, and tap “Record the failed attempt”.',
+        'Refused: keep the goods. Within 48 hours the sender says where they go: back, another place, or given up. You carry them on as a new load the sender pays for; with no answer, they go back to where they were picked up.',
+      ],
+      remember: 'Hand over against the code, and keep what you could not deliver until the sender says where it goes.',
+    },
+    damage: {
+      title: 'Damage is reported, not judged',
+      body: 'At the door nobody decides whose fault damage is, and nobody pays: not you, not the receiver, not SeeBuyGet. You write down only what the receiver found, with a photo. It goes on the consignment note beside the receiver’s name, the delivery still stands, and the sender is told.',
+      steps: [
+        'Count the packages with the receiver against the note.',
+        'Tick “The receiver found something not as the note says”, write only what was found, and add a photo of what is damaged.',
+        'A problem reported later is under “My loads”, in “Problems reported”. Answer once: what you saw at pickup and at the door, with a photo of your own if you have one. Your answer is shown beside the report.',
+      ],
+      remember: 'Write what was found, never who is to blame, and hand over no cash.',
+    },
+    paid: {
+      title: 'A load the shipper pays you for directly',
+      body: 'Some loads say that the shipper pays you directly, at the price agreed. For those, SeeBuyGet pays you nothing: the shipper pays you. A payment message on somebody else’s phone can be faked.',
+      steps: [
+        'Look on your own phone that the money came.',
+        'Once the shipper has paid you, tick “The shipper paid me …” as you hand the goods over.',
+        'Not paid at the door: you decide whether to hand it over. Later, say “I was paid”, or “Not paid yet” under Earnings.',
+      ],
+      remember: 'Believe your own phone, never the shipper’s screen.',
+    },
+    signal: {
+      title: 'No signal',
+      body: 'A shop or hub hands you nothing while there is no signal: your badge must be checked as it happens. You can still take a bag yourself by scanning its QR code at the bag: it waits on your phone, not yet confirmed, and goes when there is signal. A number typed with its check code needs signal.',
+      steps: [
+        'Turn your phone’s location on, and stand by the bag.',
+        'Scan its QR code, read its seal and photograph the bag.',
+      ],
+      remember: 'Start your shift where there is signal: ending it, and a seal reading, can wait on your phone.',
+    },
+  },
   scenes: {
     badge: {
       situation: 'A colleague on another vehicle offers to collect your bags at a shop across town. They ask you to send them a photo of your badge screen.',

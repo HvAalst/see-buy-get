@@ -18,6 +18,7 @@ describe('training', () => {
   const wordsFor = (def: TrainingModuleDef, tag = ''): TrainingWords => ({
     title: `${tag}title of ${def.id}`,
     summary: `${tag}summary of ${def.id}`,
+    pages: Object.fromEntries(def.pages.map((p) => [p.id, { title: `${tag}page ${p.id}`, body: `${tag}body ${p.id}`, steps: [`${tag}tap “Go” on ${p.id}`], remember: `${tag}remember ${p.id}` }])),
     scenes: Object.fromEntries(def.scenes.map((s) => [s.id, { situation: `${tag}situation ${s.id}`, options: Object.fromEntries(s.options.map((o) => [o, { say: `${tag}say ${o}`, then: `${tag}then ${o}` }])), rule: `${tag}rule ${s.id}` }])),
     questions: Object.fromEntries(def.pool.map((q) => [q.id, { ask: `${tag}ask ${q.id}`, options: Object.fromEntries(q.options.map((o) => [o, `${tag}choice ${q.id}.${o}`])), why: `${tag}why ${q.id}` }])),
   });
@@ -28,6 +29,10 @@ describe('training', () => {
       version: 1,
       asksAgainFrom: 1,
       minutes: 5,
+      pages: [
+        { id: 'p1', icon: 'parcel', help: 'take-in-a-booked-parcel', picture: 'shop.booked' },
+        { id: 'p2', icon: 'scale' },
+      ],
       scenes: [{ id: 's1', options: ['x', 'y'], best: 'y', help: 'take-in-a-booked-parcel' }],
       pool: pool(8),
       draw: 5,
@@ -125,7 +130,7 @@ describe('training', () => {
     it('a row says what the module asks: the practice round, the scenes, the questions of one test, the pass mark', () => {
       training.release('shop.one', 'The owner', NOW);
       const [row] = training.modulesFor(kilima, undefined, NOW).items;
-      expect(row).toMatchObject({ id: 'shop.one', audience: 'shop', title: 'title of shop.one', minutes: 5, version: 1, lang: 'en', practice: { app: 'agent', lesson: 'take-in' }, scenes: 1, questions: 5, passPercent: 80, state: 'new', open: true });
+      expect(row).toMatchObject({ id: 'shop.one', audience: 'shop', title: 'title of shop.one', minutes: 5, version: 1, lang: 'en', practice: { app: 'agent', lesson: 'take-in' }, pages: 2, scenes: 1, questions: 5, passPercent: 80, state: 'new', open: true });
       expect(row.seconds).toBeUndefined();
       expect(row.required).toBeUndefined();
       expect(row.checking).toBeUndefined();
@@ -271,7 +276,12 @@ describe('training', () => {
       expect(refusal(() => training.answer(atKilima, 'shop.one', open.attemptId, answersFor(open), undefined, NOW + DAY)).code).toBe('NOT_FOUND');
       expect(training.checkList().items.find((m) => m.id === 'shop.one')).toMatchObject({ state: 'changed', version: 2, released: 1 });
 
+      // What waits is read by its checker first: the people it is for see its title, never its new pages or situations.
+      expect(training.moduleFor(kilima, 'shop.one', undefined, NOW + DAY)).toMatchObject({ module: { checking: true }, pages: [], scenes: [] });
+      expect(training.checkOne('shop.one', undefined).pages).toHaveLength(2);
+
       training.release('shop.one', 'The owner', NOW + 2 * DAY);
+      expect(training.moduleFor(kilima, 'shop.one', undefined, NOW + 2 * DAY).pages).toHaveLength(2);
       expect(training.modulesFor(kilima, undefined, NOW + 2 * DAY).items[0]).toMatchObject({ open: true, state: 'passed' });
       expect(training.modulesFor(kilima, undefined, NOW + 2 * DAY).items[0].checking).toBeUndefined();
     });
@@ -341,6 +351,12 @@ describe('training', () => {
       expect(read).toMatchObject({ lang: 'nl', summary: 'nl:summary of shop.one', module: { title: 'nl:title of shop.one', questions: 8, draw: 5, langs: ['en', 'nl'], practice: { app: 'agent', lesson: 'take-in' } } });
       expect(read.scenes[0]).toEqual({ id: 's1', ask: 'nl:situation s1', options: [{ id: 'x', say: 'nl:say x', then: 'nl:then x', right: false }, { id: 'y', say: 'nl:say y', then: 'nl:then y', right: true }], why: 'nl:rule s1' });
       expect(read.questions).toHaveLength(8);
+      // The lesson's pages come first, in the language read, with the picture and help the page has.
+      expect(read.pages).toEqual([
+        { id: 'p1', icon: 'parcel', title: 'nl:page p1', body: 'nl:body p1', steps: ['nl:tap “Go” on p1'], remember: 'nl:remember p1', help: 'take-in-a-booked-parcel', picture: 'shop.booked' },
+        { id: 'p2', icon: 'scale', title: 'nl:page p2', body: 'nl:body p2', steps: ['nl:tap “Go” on p2'], remember: 'nl:remember p2' },
+      ]);
+      expect(read.module.pages).toBe(2);
       expect(read.questions[0].options.map((o) => o.right)).toEqual([false, true, false]);
       expect(refusal(() => training.checkOne('no.such', undefined)).code).toBe('NOT_FOUND');
     });

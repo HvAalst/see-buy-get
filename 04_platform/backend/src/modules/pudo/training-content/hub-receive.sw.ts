@@ -4,6 +4,92 @@ import type { TrainingWords } from '../training.types';
 export const sw: TrainingWords = {
   title: 'Kupokea na kutuma mifuko sakafuni',
   summary: 'Mfuko unaingia kwa lakiri yake na mfuko unatoka kwenda kwa dereva. Soma lakiri kabla ya kufungua chochote, zuia kisicho kama kilivyofungwa, kabidhi mfuko kwa mtu ambaye beji ni yake tu, na ujue kinachosubiri forodha, dereva au mtandao.',
+  pages: {
+    seal: {
+      title: 'Mfuko unaingia: soma lakiri yake kwanza',
+      body: 'Kabla ya kufungua mfuko, soma nambari kwenye lakiri yake. Programu haikuonyeshi nambari hiyo kamwe, kwa hiyo usomaji wako ndio unaohesabika. Nambari isiyo sahihi inakataliwa, na skrini inahesabu usomaji usio sahihi. Kwenye nambari ya tatu isiyo sahihi mfululizo, mfuko unazuiliwa na kitengo cha uendeshaji cha SeeBuyGet kinaarifiwa.',
+      steps: [
+        'Gusa “Shusha mfuko”, changanua au andika msimbo wa mfuko, na uguse “Angalia mfuko huu”.',
+        'Soma nambari kwenye lakiri yenyewe, na upige picha mfuko kama ulivyowasili, lakiri yake ikionekana.',
+        'Imekataliwa? Isome tena, polepole. Bado si sawa: gusa “Bado si sawa? Ripoti”, na usifungue mfuko.',
+        'Mfuko uko “Kama ulivyofungwa”: gusa “Toa vilivyomo kwenye mfuko huu”.',
+      ],
+      remember: 'Soma lakiri kabla ya kufungua mfuko, na usijaribu nambari kamwe ili uone ipi inakubaliwa.',
+    },
+    held: {
+      title: 'Si kama ulivyofungwa: kizuie na uripoti',
+      body: 'Hakuna anayefungua mfuko uliokatwa, uliofunguliwa au wenye lakiri iliyovunjika, na hakuna anayepanga kifurushi chenye kifungashio kilichokatwa. Kila kimoja kinapigwa picha kama kilivyo na kuzuiliwa, na kitengo cha uendeshaji cha SeeBuyGet kinaarifiwa mara moja. Kitengo cha uendeshaji cha SeeBuyGet pekee ndicho kinachoweza kuachilia kilichozuiliwa: si wewe, wala mmiliki wa kituo.',
+      steps: [
+        'Mfuko: gusa “Umekatwa, umefunguliwa au lakiri imevunjika”, upige picha kabla ya kugusa chochote, na uripoti.',
+        'Kifurushi, ukiwa unapanga: gusa “Kifungashio kimekatwa au kufunguliwa? Kiripoti”, kipige picha kama kilivyo, na uguse “Kiripoti — kizuie kifurushi”.',
+        'Kiache kikiwa kimefungwa na ukiweke kando. Hakiingii kwenye mfuko wowote, hakipakiwi kwenye basi lolote wala hakipewi mtu yeyote hadi uendeshaji ukiachilie.',
+      ],
+      remember: 'Ulichofungua, kufunga kwa utepe au kupanga hakiwezi tena kutofautishwa na ulichokikuta, kwa hiyo ripoti kwanza na usiguse chochote.',
+    },
+    through: {
+      title: 'Mifuko ya kwenda mbele zaidi, mifuko kutoka nje ya nchi, na vibebeo vitupu',
+      body: 'Mfuko mzima wa kituo kilicho mbele zaidi unapokelewa kwa lakiri yake na kupitishwa mbele bila kufunguliwa. Mfuko kutoka nchi nyingine unapokelewa kwa jina, na mmoja wa watu wa kituo wenyewe aliyeingia kwa jina lake mwenyewe. Kuingia kwa kituo chenyewe kunakataliwa kwa mfuko huo.',
+      steps: [
+        'Kila mtu sakafuni anaingia kwa “Ninafanya kazi sakafuni hapa”.',
+        'Mfuko kutoka nchi nyingine: kwenye “Shusha mfuko”, changanua pasi iliyo kwenye simu ya dereva chini ya “Pasi ya dereva”, kisha soma lakiri yake kama kwa mfuko mwingine wowote.',
+        'Paleti, vizimba au magunia ya duka la mtandaoni chini ya “Zinazowasili”: vikishashushwa, vihesabu mlangoni kwako ukimpa yeyote aliyevileta, na uguse “Vimehesabiwa”.',
+      ],
+      remember: 'Mfuko wa kwenda mbele zaidi unabaki umefungwa, mfuko kutoka nje ya nchi unapokelewa kwa jina lako mwenyewe, na vibebeo vitupu vinarudi na yeyote aliyevileta.',
+    },
+    sort: {
+      title: 'Kupanga vifurushi, na kupima kimoja',
+      body: 'Skrini inasema kila kifurushi kinakwenda wapi: kwenye mfuko, au kwenye rafu ya kaunta yako. Ujumbe “Hakikupangwa kuja hapa” haukuombi zaidi: vifurushi vinapangiwa safari kuanzia hapa, na uendeshaji unaweza kuona hilo. Kwenye mizani inayohesabika, uzito usiolingana na wa mtumaji unahifadhiwa pamoja na kifurushi, na mtumaji anaambiwa.',
+      steps: [
+        'Baada ya kutoa vilivyomo kwenye mfuko, gusa “Anza kupanga”, au fungua “Panga vifurushi”.',
+        'Changanua stika ya kila kifurushi, na ukiweke pale skrini inaposema.',
+        'Kupima kimoja: gusa “Pima kifurushi”, kichanganue, andika uzito wake kwa kg, na uguse “Kipime”.',
+      ],
+      remember: 'Panga kama skrini inavyosema; uzito unaoupata unahifadhiwa na mtumaji anaambiwa, lakini kifurushi hakiwekewi bei upya na hakisimamishwi.',
+    },
+    customs: {
+      title: 'Vifurushi kutoka nje ya nchi vinasubiri forodha',
+      body: 'Kifurushi kinachowasili kutoka nje ya nchi kinawekwa kwenye rafu ya forodha, chini ya “Vinasubiri forodha”. Hakipangwi hadi forodha ikiachilie. Unasema hasa kile forodha iliamua, kama kilivyoandikwa kwenye taarifa yake.',
+      steps: [
+        'Kikiwasili, gusa “Kimepokelewa kutoka kwa msafirishaji” kando yake, na ukiweke kwenye rafu ya forodha.',
+        'Forodha ikikiachilia: gusa “Kimeachiliwa na forodha”. Kisha kinapangwa kama kifurushi chochote.',
+        'Forodha ikikizuia: gusa “Kimezuiliwa na forodha”, jaza “Kiasi forodha inachodai kilipwe” na “Kumbukumbu ya forodha, kama ilivyo kwenye taarifa yao”, na uguse “Hifadhi uzuiaji”.',
+        'Kikishalipwa: gusa “Imelipwa: forodha imeiachilia”.',
+      ],
+      remember: 'Kifurushi kilichozuiliwa na forodha kinabaki kwenye rafu hadi kinachodaiwa na forodha kilipwe.',
+    },
+    door: {
+      title: 'Kifurushi kilichowekwa kando kwa ajili ya mlango',
+      body: 'Baadhi ya vifurushi vinakwenda mlangoni kama mzigo. Skrini ya Panga inavionyesha chini ya “Kinaenda mlangoni: kiweke kando kwa ajili ya dereva wake”, pamoja na msimbo wa mzigo. Kujua msimbo wa mzigo hakutoshi: kifurushi kinakwenda kwa dereva aliyechukua mzigo huo tu, na kadi haionyeshi kitufe chochote hadi dereva auchukue.',
+      steps: [
+        'Kiweke kifurushi kando, nje ya kila mfuko.',
+        'Kadi ikisema dereva amechukua mzigo, changanua pasi ya dereva huyo chini ya “Pasi ya dereva”.',
+        'Gusa “Kikabidhi”.',
+      ],
+      remember: 'Wakati hakuna dereva aliyechukua mzigo, kifurushi kinabaki nawe.',
+    },
+    load: {
+      title: 'Kupakia mfuko kwa dereva: mkague mtu',
+      body: 'Beji inayochanganulika haitoshi. Chini yake skrini inaonyesha picha, jina na namba ya gari: pakia kwa ajili ya mtu aliye kwenye picha tu, kamwe si kwa mwenzake, hata kama kilisemwa nini kwenye simu. Pasipo picha, kitambulisho au pasipoti yake inaonyesha yeye ni nani.',
+      steps: [
+        'Kwenye “Pakia mfuko uendelee mbele”, gusa mfuko, kisha changanua beji iliyo kwenye simu ya dereva chini ya “Beji ya dereva”.',
+        'Linganisha picha na mtu aliye mbele yako. Si yeye: usipakie chochote.',
+        'Hakuna picha: linganisha uso na jina kwenye kitambulisho au pasipoti yake, andika nambari yake na uguse “Kagua namba”. Unaambiwa tu kama ni nambari ambayo SeeBuyGet inayo.',
+        'Mfuko unaosema unasubiri nafasi kwenye kituo unakokwenda unabaki sakafuni kwako: unatolewa kwa madereva wenyewe, na kengele yako inakuambia.',
+      ],
+      remember: 'Si mtu aliye kwenye picha, au una shaka: usikabidhi chochote.',
+    },
+    signal: {
+      title: 'Hakuna mtandao sakafuni',
+      body: 'Programu ya Hub inahifadhi jedwali la kupanga kwenye simu. Bila mtandao unaendelea kupanga vifurushi na kupokea mifuko kutoka kwenye jedwali hilo, na ulichofanya kinakaguliwa mtandao ukirudi. Kupakia mfuko kwa dereva ni tofauti: beji inakaguliwa wakati huo huo, kwa hiyo hakuhifadhiwi kwenye simu kamwe wala hakufanywi kwenye karatasi.',
+      steps: [
+        'Fungua programu ya Hub ukiwa na mtandao angalau mara moja kwa siku, ili jedwali lake liwe jipya.',
+        'Panga na pokea kama siku nyingine yoyote.',
+        'Mtandao ukirudi, fanya “Mahamisho ya kufanya” yoyote na uguse “Nimemaliza”.',
+        'Kisha pakia mifuko inayosubiri kwa “Pakia mfuko uendelee mbele”.',
+      ],
+      remember: 'Bila mtandao, endelea kupanga, na mwache dereva asubiri mtandao kabla mfuko haujaondoka.',
+    },
+  },
   scenes: {
     seal: {
       situation: 'Kwenye “Shusha mfuko” unaandika nambari unayoisoma kwenye lakiri ya mfuko. Programu inasema si nambari ambayo mfuko ulifungwa nayo.',

@@ -15,6 +15,7 @@ import { PhotoField as PaperField } from '../../../shared/ui/PhotoField';
 import { PeopleSheet } from './PeopleSheet';
 import { MaterialsSheet } from './MaterialsSheet';
 import { LearnSheet } from '../../../shared/learn/LearnSheet';
+import { addPictureGroup } from '../../../shared/learn/pictures';
 import { onLaunch } from '../../../shared/launch';
 import type { LessonAsk } from '../../../shared/learn/LearnPlayer';
 import { SiteToolsSheet } from '../../../shared/site-tools/SiteToolsSheet';
@@ -26,6 +27,9 @@ import { DeclarationCard } from '../../../shared/DeclarationCard';
 import type { SbgClient } from '../../../lib/sbg';
 import { ComingInCard } from './ComingInCard';
 import { SiteNameSheet } from '../../../shared/SiteNameSheet';
+
+// This app's lesson pictures, and no other app's (shared/learn/pictures.tsx says why).
+addPictureGroup('shop', () => import('../../../shared/learn/pictures/shop'));
 
 export interface HomeScreenProps {
   state: AgentState;
