@@ -6,6 +6,7 @@ export const words: Record<string, string> = {
   "agent.people.rowSub": "ካውንተሩ ላይ የሚሠራው ማን እንደሆነና ማን ምን እንዳደረገ",
   "agent.people.title": "በካውንተር የሚሠሩ ሰዎች",
   "agent.people.lede": "አንድን ሰው በስልክ ቁጥሩ ያክሉ። እሱ በራሱ የSeeBuyGet መግቢያ አዎ ይላል፣ ከዚያም እዚህ በቁጥሩና በPIN ይገባል፤ የሚያደርገውም ሁሉ በስሙ ይመዘገባል። ገንዘብ፣ ዋጋዎች፣ የሥራ ሰዓቶችና ሰዎች በእርስዎ እጅ ይቆያሉ።",
+  "agent.people.trained": "የሰለጠኑበት፦ {lessons}",
   "agent.people.none": "እስካሁን ከእርስዎ በቀር በካውንተሩ የሚሠራ ማንም የለም።",
   "agent.people.state.invited": "ተጨምሯል · እስካሁን አዎ አላለም",
   "agent.people.state.working": "በካውንተሩ ይሠራል · በ{ends} የሚያልቅ ቁጥር",

@@ -6,6 +6,7 @@ import { hashPhone, isPlausiblePhone, normalizePhone } from '../../foundation/id
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { AgentService } from './agent.service';
 import { TrainingService } from './training.service';
+import type { TrainingLang } from './training.types';
 import { LiveService } from './live.service';
 import { MdpService } from './mdp.service';
 import { PersonService } from './person.service';
@@ -95,13 +96,20 @@ export class ShopStaffService {
     this.mdps.registerPeople((hubDid) => this.live(hubDid).filter((m) => m.kind === 'hub' && m.joinedAt).length);
   }
 
-  /** The shop's people, and who is invited. The owner's. */
-  list(shopDid: string): ShopStaffView[] {
+  /**
+   * The shop's people, and who is invited. The owner's. 2026-12-14 — with the lessons each working person passed here
+   * ("Trained"), titled in the reader's language.
+   */
+  list(shopDid: string, lang?: TrainingLang): ShopStaffView[] {
     return this.peopleAt
       .of(shopDid)
       .filter((m) => m.shopDid === shopDid)
       .sort((a, b) => stateRank(stateOf(a)) - stateRank(stateOf(b)) || a.invitedAt.localeCompare(b.invitedAt))
-      .map(viewOf);
+      .map((m) => {
+        const view = viewOf(m);
+        const trained = view.state === 'working' ? (this.training?.passedOf(`${STAFF_KEY_PREFIX}${m.memberId}`, lang) ?? []) : [];
+        return trained.length ? { ...view, trained } : view;
+      });
   }
 
   /**

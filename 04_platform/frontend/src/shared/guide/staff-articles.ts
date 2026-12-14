@@ -1111,6 +1111,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "To see who passed (administrators): open Who passed. Staff are listed by name against each staff lesson, with the day a lesson is to be passed by. Search by name; the list goes by page.",
       "To check a lesson (administrators who work in every country): open To check and press Read it. Every situation and every question is shown with its answer marked, in each language the lesson is written in. For a lesson with a practice round, press Try its practice round to walk through it in the app it is for.",
       "To release it: press Release version. From then on it is offered to the people it is for. To take it back: press Take it away, with why.",
+      "To print a lesson’s hand-out: in To check, press Read it, choose the language, then Print the hand-out. One sheet opens with each situation, the choice to make and the rule, never the test. Choose “Save as PDF” in the print window and add the file under Files, in the folder Training, for staff or shops to print. If the browser opens no window, the sheet is saved as a file instead.",
       "To give a member of staff more time (administrators): open Who passed and press Give more time beside their name. Choose the lesson, how many days from today (3, 7, 14 or 30) and write why. They are told on their bell, and who gave it and why stays beside the lesson. You cannot give yourself more time."
     ],
     notes: [

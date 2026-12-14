@@ -4768,4 +4768,7 @@ export const words: Record<string, string> = {
   "tower.training.gate.title": "Sommige van je schermen wachten op een les.",
   "tower.training.gate.detail": "Slaag ervoor onder Training en ze gaan open: {lessons}. Een beheerder kan je meer tijd geven, met de reden.",
   "tower.training.gate.open": "Training openen",
+  "tower.training.handout.print": "Het hand-out-blad afdrukken",
+  "tower.training.handout.hint": "Eén blad in de taal die hierboven gekozen is: elke situatie met de keuze om te maken en de regel, nooit de toets. Om het te bewaren kies je bij het afdrukken “Opslaan als pdf” en zet je het bestand onder Bestanden, in de map Training.",
+  "tower.training.handout.saved": "Deze browser opende geen nieuw venster, dus het blad is als bestand opgeslagen. Open het en druk het van daaruit af.",
 };

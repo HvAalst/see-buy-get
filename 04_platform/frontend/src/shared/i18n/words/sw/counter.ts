@@ -6,6 +6,7 @@ export const words: Record<string, string> = {
   "agent.people.rowSub": "Nani anafanya kazi kwenye kaunta, na nani alifanya nini",
   "agent.people.title": "Watu wa kaunta",
   "agent.people.lede": "Ongeza mtu kwa nambari yake ya simu. Anakubali akiwa ameingia kwenye SeeBuyGet yeye mwenyewe, kisha anaingia hapa kwa nambari yake na PIN, na anachofanya huhifadhiwa kwa jina lake. Pesa, bei, saa za kufungua na watu hubaki kwako.",
+  "agent.people.trained": "Amefunzwa: {lessons}",
   "agent.people.none": "Hakuna mwingine ila wewe anayefanya kazi kwenye kaunta bado.",
   "agent.people.state.invited": "Ameongezwa · bado hajakubali",
   "agent.people.state.working": "Anafanya kazi kwenye kaunta · nambari inayoishia {ends}",

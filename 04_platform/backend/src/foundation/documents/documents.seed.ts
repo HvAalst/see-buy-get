@@ -140,7 +140,7 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, { title: string; body: string;
       '- Some SeeBuyGet staff actions take two people, one asking and a different one approving: creating a staff account, moving an account to another number, and publishing a new version of this page among them.',
       '- A conversation in a SeeBuyGet app can be read by its two parties and nobody else, SeeBuyGet staff included, unless one of them reports or shares a message.',
       '- A fleet, a business or an online store sees its own drivers, loads or orders in SeeBuyGet, and can have them sent on to systems of its own.',
-      '- You see your own lessons and results in your SeeBuyGet app. Of the people at shops, sort hubs and fleets, and of drivers, SeeBuyGet staff see only how many passed a lesson in a country and at how many places, not who.',
+      '- You see your own lessons and results in your SeeBuyGet app. Of the people at shops, sort hubs and fleets, and of drivers, SeeBuyGet staff see only how many passed a lesson in a country and at how many places, not who. The owner of a shop or sort hub, and a hub’s supervisors, see which lessons each of their own people passed there.',
       '',
       '## Other companies that handle it',
       '',

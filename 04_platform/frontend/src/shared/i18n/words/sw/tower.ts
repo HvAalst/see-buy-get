@@ -4768,4 +4768,7 @@ export const words: Record<string, string> = {
   "tower.training.gate.title": "Baadhi ya skrini zako zinasubiri somo.",
   "tower.training.gate.detail": "Faulu chini ya Mafunzo na zitafunguka: {lessons}. Msimamizi anaweza kukupa muda zaidi, pamoja na sababu.",
   "tower.training.gate.open": "Fungua Mafunzo",
+  "tower.training.handout.print": "Chapisha karatasi ya somo",
+  "tower.training.handout.hint": "Karatasi moja kwa lugha iliyochaguliwa hapo juu: kila hali pamoja na uamuzi wa kufanya na kanuni, kamwe si mtihani. Ili kuihifadhi, chagua “Hifadhi kama PDF” unapochapisha, kisha weka faili chini ya Faili, kwenye folda ya Mafunzo.",
+  "tower.training.handout.saved": "Kivinjari hiki hakikufungua dirisha jipya, kwa hiyo karatasi imehifadhiwa kama faili. Ifungue na uichapishe kutoka hapo.",
 };

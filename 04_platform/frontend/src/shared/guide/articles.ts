@@ -98,7 +98,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   // 2026-12-10 — note 10: who earns what, moved here from the front page's board (the owner: "'Who earns what' [removed]").
   { id: 'sign-up', apps: ['home', 'agent', 'mdp', 'driver', 'fleet', 'vendor'], group: 'start', site: true, steps: 6, notes: ['note', 'note', 'note', 'note', 'note', 'careful', 'note', 'why', 'rare', 'note'] },
   { id: 'shop-sign-in', apps: ['agent', 'mdp'], group: 'start', site: true, steps: 7, notes: ['note'] },
-  { id: 'people-at-work', apps: ['agent', 'mdp'], group: 'start', steps: 4, notes: ['careful', 'note'] },
+  { id: 'people-at-work', apps: ['agent', 'mdp'], group: 'start', steps: 4, notes: ['careful', 'note', 'note'] },
   { id: 'risk-register', apps: ['agent', 'mdp', 'console'], group: 'daily', steps: 3, notes: ['note'] },
   { id: 'security-declaration', apps: ['agent', 'mdp', 'fleet', 'driver', 'console'], group: 'start', steps: 3, notes: ['note'] },
   { id: 'new-partner-limit', apps: ['agent', 'driver', 'console'], group: 'daily', steps: 4, notes: ['why'] },

@@ -115490,6 +115490,21 @@
           "names"
         ]
       },
+      "ShopStaffTrained": {
+        "type": "object",
+        "properties": {
+          "moduleId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "moduleId",
+          "title"
+        ]
+      },
       "ShopStaffView": {
         "type": "object",
         "properties": {
@@ -115528,6 +115543,13 @@
               "clerk"
             ],
             "type": "string"
+          },
+          "trained": {
+            "description": "2026-12-14 — the lessons they passed here whose pass counts now, titled in the reader's language (\"Trained\"). Working people only.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopStaffTrained"
+            }
           }
         },
         "required": [

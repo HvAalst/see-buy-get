@@ -6,6 +6,7 @@ export const words: Record<string, string> = {
   "agent.people.rowSub": "Wie de balie bemant en wie wat deed",
   "agent.people.title": "Mensen aan de balie",
   "agent.people.lede": "Voeg iemand toe met zijn of haar telefoonnummer. Die zegt ja vanuit de eigen SeeBuyGet-login en logt hier daarna in met nummer en PIN. Wat iemand doet, wordt onder de eigen naam bewaard. Geld, prijzen, openingstijden en mensen blijven bij jou.",
+  "agent.people.trained": "Opgeleid: {lessons}",
   "agent.people.none": "Behalve jij werkt er nog niemand aan de balie.",
   "agent.people.state.invited": "Toegevoegd · heeft nog geen ja gezegd",
   "agent.people.state.working": "Werkt aan de balie · nummer eindigt op {ends}",

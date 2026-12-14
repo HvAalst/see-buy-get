@@ -18,6 +18,8 @@ export interface StaffRow {
   removedAt?: string;
   /** 2026-12-08 — one of a hub's people: their role on its floor (hub plan part 7, D6). A shop's have none. */
   role?: 'supervisor' | 'clerk';
+  /** 2026-12-14 — the lessons they passed here whose pass counts now, titled in the app's language. Working people only. */
+  trained?: Array<{ moduleId: string; title: string }>;
 }
 
 export interface CounterActRow {
@@ -31,6 +33,11 @@ export interface CounterActRow {
 /** The line under a person: where they stand, and the number they were added by (its last three digits). */
 export function staffLine(row: Pick<StaffRow, 'state' | 'phoneEnds'>, t: Translate, prefix = 'agent.people.state'): string {
   return t(`${prefix}.${row.state}` as MessageKey, { ends: row.phoneEnds });
+}
+
+/** "Trained" and the lessons, where a working person passed one here; nothing where they passed none. */
+export function trainedLine(row: Pick<StaffRow, 'trained'>, t: Translate): string | null {
+  return row.trained?.length ? t('agent.people.trained', { lessons: row.trained.map((l) => l.title).join(', ') }) : null;
 }
 
 /** Whether the owner can still take this person out: invited or working. */

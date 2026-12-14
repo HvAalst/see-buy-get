@@ -47,7 +47,7 @@ function countsStandIn(view: PeopleCountsView) {
 }
 
 const ROWS: StaffRow[] = [
-  { memberId: 'ssm_1', name: 'Wanjiru', phoneEnds: '111', state: 'working', invitedAt: '2026-12-01T08:00:00Z', role: 'clerk' },
+  { memberId: 'ssm_1', name: 'Wanjiru', phoneEnds: '111', state: 'working', invitedAt: '2026-12-01T08:00:00Z', role: 'clerk', trained: [{ moduleId: 'hub.floor', title: 'Receiving and sending bags on the floor' }] },
   { memberId: 'ssm_2', name: 'Otieno', phoneEnds: '222', state: 'working', invitedAt: '2026-12-01T08:00:00Z', role: 'supervisor' },
 ];
 
@@ -224,6 +224,9 @@ describe('a hub’s people: roles, switching person and who did how much', () =>
     const body = document.body;
     expect(body.textContent).toContain(t('mdp.people.role.supervisor'));
     expect(body.textContent).toContain(t('mdp.people.roleClerkDetail'));
+    // 2026-12-14 — the lessons a person passed here, in words beside a tick; nothing for one who passed none.
+    expect(body.textContent).toContain(t('agent.people.trained', { lessons: 'Receiving and sending bags on the floor' }));
+    expect(body.textContent?.split(t('agent.people.trained', { lessons: '' }).trim()).length).toBe(2);
     await tap(withText(body, 'button', t('mdp.people.makeSupervisor')));
     expect(done).toEqual(['role ssm_1 supervisor']);
     await tap(withText(body, 'button', t('mdp.people.makeClerk')));

@@ -9,6 +9,7 @@ import { Icon, ServerListing, Sheet, useServerListing } from '../../../shared/ui
 import { ctag } from '../../../shared/ui/ctag';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { ConsolePick } from '../ConsolePick';
+import { printHandout } from '../handout';
 import { holds, rolesOf, rolesWords } from '../staffRoles';
 import { AUDIENCE_SAID, CHECK_SAID, EVERY, TIME_DAYS, boardCountries, cellSaid, owedCells, practiceLink, trainingViews, waitingFirst, wrongPercent, type BoardStaffRow, type BoardView, type CheckItem, type CheckRow, type CheckView, type TrainingView } from '../training';
 import type { TowerActions, TowerState } from '../useTowerApp';
@@ -328,6 +329,8 @@ function CheckSheet({ client, moduleId, by, onClose, onChanged }: { client: Clie
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [why, setWhy] = useState<string | null>(null);
+  // Slice 2, part 2 — the hand-out went to a file because the browser opened no window.
+  const [savedInstead, setSavedInstead] = useState(false);
   const named = by ? { by } : {};
 
   const load = useCallback(async () => {
@@ -384,6 +387,18 @@ function CheckSheet({ client, moduleId, by, onClose, onChanged }: { client: Clie
                 {t('tower.training.check.practice')}
               </a>{' '}
               {t('tower.training.check.practiceHint')}
+            </p>
+          ) : null}
+
+          <p class="chint">
+            <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setSavedInstead(!printHandout(view))}>
+              {t('tower.training.handout.print')}
+            </button>{' '}
+            {t('tower.training.handout.hint')}
+          </p>
+          {savedInstead ? (
+            <p class="chint" role="status">
+              {t('tower.training.handout.saved')}
             </p>
           ) : null}
 

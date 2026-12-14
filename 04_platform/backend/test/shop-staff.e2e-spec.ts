@@ -133,6 +133,12 @@ describe('the people at a shop’s counter, over the wire', () => {
 
     // Taken out: their session ends on its next request, and they cannot open another; what they took and passed of a
     // lesson at this shop goes with them (2026-12-14, training slice 2).
+    // “Trained” beside them on the owner's sheet: the lessons they passed here, in the sheet's language; only while working.
+    const passed = jest.spyOn(app.get(TrainingService), 'passedOf').mockReturnValue([{ moduleId: 'shop.take-in', title: 'Kupokea kifurushi' }]);
+    const sheet = (await http().get('/v1/sbg/shop/staff').set(shop.owner).set('x-sbg-lang', 'sw').expect(200)).body as Array<{ memberId: string; trained?: unknown }>;
+    expect(sheet.find((m) => m.memberId === added.memberId)?.trained).toEqual([{ moduleId: 'shop.take-in', title: 'Kupokea kifurushi' }]);
+    expect(passed).toHaveBeenCalledWith(`shopstaff:${added.memberId}`, 'sw');
+    passed.mockRestore();
     const forgot = jest.spyOn(app.get(TrainingService), 'forget');
     expect((await http().post(`/v1/sbg/shop/staff/${added.memberId}/remove`).set(shop.owner).expect(201)).body.state).toBe('removed');
     expect(forgot).toHaveBeenCalledWith(`shopstaff:${added.memberId}`);

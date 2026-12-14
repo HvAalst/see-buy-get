@@ -4768,4 +4768,7 @@ export const words: Record<string, string> = {
   "tower.training.gate.title": "አንዳንድ ገጾችዎ አንድ ትምህርት ይጠብቃሉ።",
   "tower.training.gate.detail": "በስልጠና ስር ያልፉት፤ ገጾቹም ይከፈታሉ፦ {lessons}። አስተዳዳሪ ከምክንያቱ ጋር ተጨማሪ ጊዜ ሊሰጥዎ ይችላል።",
   "tower.training.gate.open": "ስልጠናን ክፈት",
+  "tower.training.handout.print": "የትምህርቱን ወረቀት አትም",
+  "tower.training.handout.hint": "ከላይ በተመረጠው ቋንቋ አንድ ወረቀት፦ እያንዳንዱ ሁኔታ ከሚደረገው ምርጫና ከደንቡ ጋር፤ ፈተናው ፈጽሞ አይካተትም። ለማስቀመጥ ሲያትሙ “እንደ PDF አስቀምጥ”ን ይምረጡ፤ ከዚያ ፋይሉን በፋይሎች ስር በስልጠና አቃፊ ውስጥ ያስገቡ።",
+  "tower.training.handout.saved": "ይህ አሳሽ አዲስ መስኮት አልከፈተም፤ ስለዚህ ወረቀቱ እንደ ፋይል ተቀምጧል። ይክፈቱትና ከዚያ ያትሙት።",
 };

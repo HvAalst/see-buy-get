@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n';
-import { actLine, canRemove, peopleApi, staffLine } from './people';
+import { actLine, canRemove, peopleApi, staffLine, trainedLine } from './people';
 
 describe('the people at the counter', () => {
   it('says where each person stands, by the number they were added by', () => {
@@ -8,6 +8,13 @@ describe('the people at the counter', () => {
     expect(staffLine({ state: 'invited', phoneEnds: '678' }, t)).toBe('Added · has not said yes yet');
     expect(canRemove({ state: 'working' })).toBe(true);
     expect(canRemove({ state: 'removed' })).toBe(false);
+  });
+
+  it('says “Trained” with the lessons a person passed here, and nothing where they passed none (2026-12-14)', () => {
+    expect(trainedLine({ trained: [{ moduleId: 'shop.take-in', title: 'Taking in a booked parcel' }, { moduleId: 'shop.hand-out', title: 'Handing out' }] }, t)).toBe(t('agent.people.trained', { lessons: 'Taking in a booked parcel, Handing out' }));
+    expect(t('agent.people.trained', { lessons: 'X' })).toContain('X');
+    expect(trainedLine({ trained: [] }, t)).toBeNull();
+    expect(trainedLine({}, t)).toBeNull();
   });
 
   it('says who did what at the counter: a person by name, the shop’s own sign-in as the owner', () => {

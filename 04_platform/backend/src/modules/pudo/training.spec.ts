@@ -469,6 +469,32 @@ describe('training', () => {
     });
   });
 
+  describe('“Trained” on a place’s people sheet', () => {
+    it('lists the lessons a person passed whose pass counts now, in the reader’s language; never a staff lesson, a failed test or one asked again', () => {
+      expect(training.passedOf(atKilima.key, undefined, NOW)).toEqual([]);
+      training.release('shop.one', 'The owner', NOW);
+      training.release('staff.everyone', 'The owner', NOW);
+      // A test failed is not a pass.
+      const failed = training.start(atKilima, 'shop.one', undefined, NOW);
+      training.answer(atKilima, 'shop.one', failed.attemptId, answersFor(failed, 5), undefined, NOW);
+      expect(training.passedOf(atKilima.key, undefined, NOW)).toEqual([]);
+      pass(atKilima, 'shop.one');
+      expect(training.passedOf(atKilima.key, undefined, NOW)).toEqual([{ moduleId: 'shop.one', title: 'title of shop.one' }]);
+      expect(training.passedOf(atKilima.key, 'nl', NOW)).toEqual([{ moduleId: 'shop.one', title: 'nl:title of shop.one' }]);
+      // A language it is not written in: its English, never half and half.
+      expect(training.passedOf(atKilima.key, 'am', NOW)[0].title).toBe('title of shop.one');
+      // Only their own: the shop's, and the person next to them, are their own rows.
+      expect(training.passedOf(kilima.key, undefined, NOW)).toEqual([]);
+      // A staff lesson is never shown on a place's sheet.
+      pass(owner, 'staff.everyone');
+      expect(training.passedOf(owner.key, undefined, NOW)).toEqual([]);
+      // Changed so that the old pass no longer counts: not trained until passed again.
+      training.useModules([made({ id: 'shop.one', practice: { app: 'agent', lesson: 'take-in' }, version: 2, asksAgainFrom: 2 }, ['nl']), everyone(), forMoney()]);
+      training.release('shop.one', 'The owner', NOW);
+      expect(training.passedOf(atKilima.key, undefined, NOW)).toEqual([]);
+    });
+  });
+
   describe('a role’s screens, and more time', () => {
     const DAY_MS = 86_400_000;
     /** A sign-in of a named member of staff, as the guard reads it. */

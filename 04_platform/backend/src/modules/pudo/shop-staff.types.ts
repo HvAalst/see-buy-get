@@ -65,6 +65,14 @@ export class ShopStaffView {
   @ApiPropertyOptional() removedAt?: string;
   /** 2026-12-08 — one of a hub's people: their role on its floor (hub plan part 7, D6). Absent on a shop's. */
   @ApiPropertyOptional({ enum: HUB_ROLES }) role?: HubRole;
+  /** 2026-12-14 — the lessons they passed here whose pass counts now, titled in the reader's language ("Trained"). Working people only. */
+  @ApiPropertyOptional({ type: () => [ShopStaffTrained] }) trained?: ShopStaffTrained[];
+}
+
+/** One lesson a person at a counter or on a floor passed. */
+export class ShopStaffTrained {
+  @ApiProperty() moduleId: string;
+  @ApiProperty() title: string;
 }
 
 /** A shop a person was added to, as they see it from their own sign-in. */

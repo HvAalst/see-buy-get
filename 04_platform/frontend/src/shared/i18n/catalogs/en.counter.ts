@@ -9,6 +9,7 @@ export const enCounter = {
   'agent.people.rowSub': 'Who works the counter, and who did what',
   'agent.people.title': 'People at the counter',
   'agent.people.lede': 'Add a person by their phone number. They say yes from their own SeeBuyGet sign-in, then sign in here with their number and PIN, and what they do is kept under their name. Money, prices, hours and people stay with you.',
+  'agent.people.trained': 'Trained: {lessons}',
   'agent.people.none': 'Nobody but you works the counter yet.',
   'agent.people.state.invited': 'Added · has not said yes yet',
   'agent.people.state.working': 'Works the counter · number ending {ends}',

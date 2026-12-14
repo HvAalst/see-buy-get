@@ -15,6 +15,7 @@ export const enHelpApp = {
   'help.people-at-work.step4': 'Take somebody out and they are signed out at once, wherever they are signed in.',
   'help.people-at-work.note1': 'A person’s PIN is theirs: never ask for it, and never share the owner’s password with the people who work for you.',
   'help.people-at-work.note2': 'Wrong badge codes are counted per sign-in: after ten in a day, that sign-in can only scan badges for a while. Each person who signs in as themselves has their own count. The shop’s or hub’s own sign-in has one count for everybody who shares it; when it runs out, the owner’s bell says so, and the notice opens People at the counter or People on the floor in one tap, to add the people who work there.',
+  'help.people-at-work.note3': 'Beside each person, “Trained” names the lessons they passed here (Learn, on the home screen). Take somebody out and their lesson results are deleted with it.',
   // risk-register
   'help.risk-register.title': 'Corridors and hubs rated high risk',
   'help.risk-register.summary': 'SeeBuyGet rates every corridor and hub low, medium or high for pilferage, hijacking, unrest and roadblock extortion, and looks at each rating again every quarter. Where something is rated high, parcels move only in bags closed on a coded seal, and nothing moves at night.',

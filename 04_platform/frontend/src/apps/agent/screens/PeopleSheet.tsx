@@ -3,7 +3,7 @@ import { Button, Choice, ErrorNote, Icon, Listing, Note, Sheet, PhoneField } fro
 import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import type { SbgError } from '../../../lib/sbg';
 import { useLiveTick } from '../../../shared/useLiveTick';
-import { actLine, canRemove, staffLine, type CounterActRow, type PeopleApi, type StaffRow } from '../people';
+import { actLine, canRemove, staffLine, trainedLine, type CounterActRow, type PeopleApi, type StaffRow } from '../people';
 
 type Role = 'supervisor' | 'clerk';
 
@@ -183,6 +183,12 @@ export function PeopleSheet({
                       <span class="row__body">
                         <span class="row__t">{r.name}</span>
                         <span class="row__s">{roleLine(r)}</span>
+                        {/* 2026-12-14 — the lessons they passed here, in words beside a tick: never the tick alone. */}
+                        {trainedLine(r, t) ? (
+                          <span class="row__s">
+                            <Icon name="check" size={14} /> {trainedLine(r, t)}
+                          </span>
+                        ) : null}
                       </span>
                       {mayRemove(r) ? (
                         <span class="row__end">

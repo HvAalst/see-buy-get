@@ -1,4 +1,6 @@
-import { Body, CallHandler, Controller, ExecutionContext, Get, Injectable, NestInterceptor, Optional, Param, Post } from '@nestjs/common';
+import { Body, CallHandler, Controller, ExecutionContext, Get, Injectable, NestInterceptor, Optional, Param, Post, Req } from '@nestjs/common';
+import { langOf, type AskedIn } from './reader-language.service';
+import { TRAINING_LANGS, type TrainingLang } from './training.types';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 import { AtTheCounter } from '../../foundation/auth/at-the-counter';
@@ -73,8 +75,8 @@ export class ShopStaffController {
 
   @Roles('agent')
   @Get('shop/staff')
-  list(@Actor() actor: IntrospectionResult): ShopStaffView[] {
-    return this.staff.list(ownerShopOf(actor));
+  list(@Actor() actor: IntrospectionResult, @Req() req: AskedIn): ShopStaffView[] {
+    return this.staff.list(ownerShopOf(actor), trainingLangOf(req));
   }
 
   @Roles('agent')
@@ -103,8 +105,8 @@ export class ShopStaffController {
   @Roles('mdp')
   @Get('hub/staff')
   @AtTheCounter()
-  hubList(@Actor() actor: IntrospectionResult): ShopStaffView[] {
-    return this.staff.list(this.peopleHubOf(actor).hubDid);
+  hubList(@Actor() actor: IntrospectionResult, @Req() req: AskedIn): ShopStaffView[] {
+    return this.staff.list(this.peopleHubOf(actor).hubDid, trainingLangOf(req));
   }
 
   @Roles('mdp')
@@ -304,4 +306,10 @@ function byPin(actor: IntrospectionResult | undefined): string {
     throw refused('FORBIDDEN', said('refuse.shopStaffDoor.atACounterSignIn'));
   }
   return personOf(actor);
+}
+
+/** The language the people sheet is read in, where a lesson may be written in it (training.types.ts); else none (English). */
+function trainingLangOf(req: AskedIn): TrainingLang | undefined {
+  const lang = langOf(req);
+  return lang && (TRAINING_LANGS as readonly string[]).includes(lang) ? (lang as TrainingLang) : undefined;
 }

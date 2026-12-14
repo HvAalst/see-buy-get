@@ -6,6 +6,7 @@ export const words: Record<string, string> = {
   "agent.people.rowSub": "Кой работи на гишето и кой какво е направил",
   "agent.people.title": "Хора на гишето",
   "agent.people.lede": "Добавете човек по телефонния му номер. Той се съгласява от собствения си вход в SeeBuyGet, после влиза тук с номера и ПИН си, а онова, което върши, се записва на негово име. Парите, цените, работното време и хората остават при Вас.",
+  "agent.people.trained": "Обучен: {lessons}",
   "agent.people.none": "Засега само Вие работите на гишето.",
   "agent.people.state.invited": "Добавен · още не е отговорил",
   "agent.people.state.working": "Работи на гишето · номер, завършващ на {ends}",

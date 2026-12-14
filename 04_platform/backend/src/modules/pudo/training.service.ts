@@ -115,6 +115,18 @@ export class TrainingService {
     return { items: this.modules.filter((m) => this.shownTo(m.def, learner)).map((m) => this.rowFor(m, learner, lang, now)) };
   }
 
+  /**
+   * 2026-12-14 (slice 2, part 2) — "TRAINED" BESIDE A PERSON ON THEIR PLACE'S PEOPLE SHEET: the lessons whose pass counts for
+   * them now (released, passed at a version still asked), titled in the reader's language. The place's own record of its own
+   * people (a company keeps its own record): staff see these only as counts.
+   */
+  passedOf(learnerKey: string, lang: TrainingLang | undefined, now: number = Date.now()): Array<{ moduleId: string; title: string }> {
+    return this.modules
+      .filter((m) => m.def.audience !== 'staff' && this.released(m.def))
+      .filter((m) => this.stateOf(m.def, this.records.get(recordId(learnerKey, m.def.id)), now) === 'passed')
+      .map((m) => ({ moduleId: m.def.id, title: wordsOf(m, lang).words.title }));
+  }
+
   /** One module with its scenes, in the reader's language. */
   moduleFor(learner: Learner, moduleId: string, lang: TrainingLang | undefined, now: number = Date.now()): TrainingModuleView {
     const mod = this.shown(moduleId, learner);
