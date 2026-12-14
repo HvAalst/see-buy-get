@@ -244,6 +244,21 @@ export const EN_DISPATCHER_B = {
   'dispatch2.parcelUnclaimed.body': 'It is still at {where} and still yours. Holding now costs {rate} a day — tell us what you want to do.',
   'dispatch2.codeReissued.title': 'The pickup code has changed',
   'dispatch2.codeReissued.body': 'Open the app for the new code — the parcel is at {where}.',
+  // 2026-12-14 — silence has an end: the receiver warned, then told (tellReceiverNoAnswer)
+  'dispatch2.noAnswerSoon.title': 'Your parcel has waited a long time',
+  'dispatch2.noAnswerSoon.body': 'It is still at {where} and still yours. If we hear nothing from you within {days} days, SeeBuyGet staff decide what happens to it, under the law of the country. Collect it, or tell us what you want.',
+  'dispatch2.noAnswer.title': 'SeeBuyGet staff now decide about your parcel',
+  'dispatch2.noAnswer.body': 'We did not hear from you about your parcel at {where}. Until staff decide, it is still at the shop and still yours: collect it with your code, or tell us what you want.',
+  // 2026-12-14 — the shop told about a parcel nobody collects (tellShopUncollected)
+  'dispatch2.shopUnclaimed.title': 'Parcel {parcel} is past its free days',
+  'dispatch2.shopUnclaimed.body': 'Nobody has collected it yet. Keep it in its slot: its receiver’s code still opens it. From now on your shop is paid for each day it waits, for up to {days} days.',
+  'dispatch2.shopGaveUp.title': 'The receiver gave up parcel {parcel}',
+  'dispatch2.shopGaveUp.body': 'Keep it in its slot. SeeBuyGet staff decide what happens to it under the rules of your country, and your shop is paid for the days it held it.',
+  'dispatch2.shopNoAnswer.title': 'Nobody answered about parcel {parcel}',
+  'dispatch2.shopNoAnswer.body': 'Its receiver has not answered for {days} days past its free time. Keep it in its slot: SeeBuyGet staff decide what happens to it under the rules of your country, and your shop is paid for the days it held it. Its receiver’s code still opens it.',
+  'dispatch2.shopClosedByStaff.title': 'SeeBuyGet staff closed parcel {parcel}',
+  'dispatch2.shopClosedByStaff.body': 'Nobody collected it. Your shop was paid {amount} for the days it held it, and the app no longer keeps a slot for it.',
+  'dispatch2.shopClosedByStaff.bodyNothing': 'Nobody collected it. The app no longer keeps a slot for it.',
 
   // A parcel abroad at customs (onCustomsDecided)
   'dispatch2.customs.theirShop': 'their shop',

@@ -1853,7 +1853,7 @@ export const words: Record<string, string> = {
   "business.parcels.topUp": "Зареди",
   "business.parcels.topUpAmount": "Сума ({currency})",
   "business.parcels.topUpPhone": "Телефон, който плаща",
-  "business.parcels.topUpPhoneHint": "Изпраща му се заявка за одобрение. Оставете празно, за да платите с пейбил и референция.",
+  "business.parcels.topUpPhoneHint": "Изпраща му се заявка за плащане за одобрение. Оставете празно, за да платите вместо това с референция.",
   "business.parcels.topUpAsk": "Поискай плащане",
   "business.parcels.asked": "Поискано. Салдото расте, щом плащането бъде потвърдено.",
   "business.parcels.bookShow": "Покажи книгата",

@@ -3,7 +3,8 @@ import type { SbgClient } from '../../lib/sbg';
 import { AgreementGate } from '../../shared/documents/Agreement';
 import { useRegisterSW } from 'virtual:pwa-register/preact';
 import { ConnectivityNote, BottomNav, Button, Checklist, FeedbackFlash, Icon, NotificationBell, OutboxNote, Pill, Sheet, TopBar, type NavItem } from '../../shared/ui';
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { onLaunch } from '../../shared/launch';
 import { createFiscalApi, type FiscalApi } from '../../lib/sbg/personas/fiscal';
 import { AccountMenu } from '../../shared/account/AccountMenu';
 import { ChangePasswordSheet } from '../../shared/account/ChangePasswordSheet';
@@ -24,7 +25,7 @@ import { useArchive, type ArchiveApiState } from '../../shared/archive/useArchiv
 import { useDestination, type DestinationApiState } from '../../shared/archive/useDestination';
 import { ReceiveBagScreen } from './screens/ReceiveBagScreen';
 import { ReleaseScreen } from './screens/ReleaseScreen';
-import { ShelfScreen } from './screens/ShelfScreen';
+import { ShelfScreen, openInHandOut } from './screens/ShelfScreen';
 import { SignInScreen } from './screens/SignInScreen';
 import { VoidScreen } from './screens/VoidScreen';
 import { TamperScreen } from './screens/TamperScreen';
@@ -85,6 +86,9 @@ export function App() {
   const [pinAsk, setPinAsk] = useState<number | null>(null);
   // 2026-12-13 — its hand-over sheets, asked for by the notice that a driver said one was short (`?go=handovers`): Records, in one tap.
   const [handOversAsk, setHandOversAsk] = useState<number | null>(null);
+  // 2026-12-14 — a parcel a notice names (`?parcel=`: past its free days, given up, on the staff list, closed by staff), opened
+  // in Hand out and found by its code, as a place on the shelf opens it — once the shop is signed in. One tap, nothing typed.
+  const [parcelAsk, setParcelAsk] = useState<string | null>(null);
   const nav = useScreenNav<Screen>({
     screen: state.screen,
     home: 'home',
@@ -105,6 +109,13 @@ export function App() {
       else setPeopleAsk(Date.now());
     },
   });
+  // The parcel a notice names (parcelAsk above), opened once signed in. Kept after useScreenNav: nothing may return before it.
+  useEffect(() => onLaunch('parcel', (id) => setParcelAsk(id)), []);
+  useEffect(() => {
+    if (state.phase !== 'ready' || !parcelAsk) return;
+    setParcelAsk(null);
+    openInHandOut(actions, parcelAsk);
+  }, [state.phase, parcelAsk]);
 
   if (state.phase === 'outdated') return <UpdateGate />;
   if (state.phase === 'boot') return <Boot />;

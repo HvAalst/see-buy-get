@@ -649,6 +649,15 @@ export const HOLDING_FEE_PER_DAY = 0.1;
  */
 export const HOLDING_FEE_MAX_DAYS = 14;
 /**
+ * 2026-12-14 — SILENCE HAS AN END (the owner: "fix weaknesses as recommended"). A parcel whose receiver never answers stayed
+ * "Not collected" for ever. When its holding stops — the days cap above, counted from when its meter started — it goes to
+ * the staff list "Awaiting disposal" as a given-up parcel does, marked "no answer". It stays the receiver's: nothing is sold
+ * or destroyed here, and their code still opens it (the owner: "the goods are the buyer's, so nobody else can abandon
+ * them"). The receiver is told on their bell this long before, and at the moment itself.
+ */
+export const NO_ANSWER_AFTER_DAYS = HOLDING_FEE_MAX_DAYS;
+export const NO_ANSWER_WARN_H = 72;
+/**
  * How much longer a receiver who answers gets — and how many of those are free.
  *
  * THE FIRST ONE IS FREE, deliberately. The common answer to a final notice is no answer, and silence

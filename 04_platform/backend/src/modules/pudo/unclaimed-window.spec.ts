@@ -35,6 +35,8 @@ import {
   FREE_EXTENSIONS,
   HOLDING_FEE_MAX_DAYS,
   HOLDING_FEE_PER_DAY,
+  NO_ANSWER_AFTER_DAYS,
+  NO_ANSWER_WARN_H,
   PICKUP_FEE,
   RELEASE_FEE,
   SHELVING_FEE,
@@ -62,6 +64,7 @@ import { LedgerService } from '../../foundation/ledger/ledger.service';
 import { InMemoryLedgerAdapter } from '../../foundation/ledger/in-memory-ledger.adapter';
 import { LEDGER_ADAPTER } from '../../foundation/ledger/ledger.types';
 import { EventBus } from '../../foundation/events/event-bus.service';
+import { GlosEvent } from '../../foundation/events/glos-events';
 import { contentPhotos } from '../../../test/content-photo';
 import { sayWhyFor } from '../../foundation/http/problem.filter';
 import { scanNoteOf } from './load-shown';
@@ -91,6 +94,10 @@ describe('the collection window closing', () => {
   let gate: WalletGateService;
   let entities: EntityService;
   let fx: FxService;
+  let events: EventBus;
+  let monitor: MonitorService;
+  let books: BooksService;
+  const moduleBooks = () => books;
 
   /** Round 30 — a store's real photo of the contents, as the order door requires: one we hold, its own. */
   let photoOf: (vendorId: string) => string;
@@ -126,6 +133,9 @@ describe('the collection window closing', () => {
     returns = moduleRef.get(ReturnService);
     unclaimed = moduleRef.get(UnclaimedService);
     gate = moduleRef.get(WalletGateService);
+    events = moduleRef.get(EventBus);
+    monitor = moduleRef.get(MonitorService);
+    books = moduleRef.get(BooksService);
   });
 
   const DAY = 86_400_000;
@@ -705,6 +715,128 @@ describe('the collection window closing', () => {
       parcels.get(parcel.parcelId).scans.push({ at: new Date().toISOString(), status: 'Ready_For_Pickup', by: 'did:x', note: 'an older note' });
       const last = parcels.vendorOrderView(store.vendorId, parcel.parcelId, sw).scans!.pop()!;
       expect(last.note).toBe('an older note');
+    });
+  });
+
+  /*
+   * 2026-12-14 — THE WEAKNESSES OF A PARCEL NOBODY COLLECTS (the owner: "fix weaknesses as recommended"): silence has an end, the
+   * shop is paid the days its free answer used to drop, a bought window's days are not dropped either, the shop is told, and
+   * "I never ordered this" reaches a person.
+   */
+  describe('a parcel nobody collects, its weaknesses put right', () => {
+    const settle = () => new Promise((r) => setImmediate(r));
+    const heard = (type: string) => {
+      const got: unknown[] = [];
+      events.subscribe(type, (e) => {
+        got.push(e.payload);
+      });
+      return got;
+    };
+    const ke = () => entities.requireForJurisdiction('KE').entityId;
+    const lapsedReadyAt = () => new Date(Date.now() - (UNCOLLECTED_H + 2) * 3_600_000).toISOString();
+
+    it('silence has an end: at the holding cap with no answer it goes on the staff list as "no answer" — warned first, each once, still theirs', () => {
+      const { parcel, to } = stranded();
+      const start = Date.parse(parcels.get(parcel.parcelId).unclaimedAt!);
+      const cap = start + NO_ANSWER_AFTER_DAYS * DAY;
+      expect(unclaimed.endSilence(cap - NO_ANSWER_WARN_H * 3_600_000 - 60_000)).toEqual({ warned: [], ended: [] });
+      const warnAt = cap - NO_ANSWER_WARN_H * 3_600_000 + 60_000;
+      expect(unclaimed.endSilence(warnAt).warned.map((p) => p.parcelId)).toEqual([parcel.parcelId]);
+      expect(unclaimed.endSilence(warnAt + 60_000).warned).toHaveLength(0);
+      expect(unclaimed.endSilence(cap + 60_000).ended.map((p) => p.parcelId)).toEqual([parcel.parcelId]);
+      expect(unclaimed.endSilence(cap + 120_000).ended).toHaveLength(0);
+
+      const after = parcels.get(parcel.parcelId);
+      expect(after.noAnswerAt).toBeTruthy();
+      expect(after.relinquishedAt).toBeUndefined(); // never "given up": only its receiver can say that
+      expect(after.status).toBe('Unclaimed');
+      expect(after.scans.some((s) => s.noteSaid?.key === 'scanNote.noAnswerStaff')).toBe(true);
+      expect(unclaimed.awaitingDisposal(cap + 120_000).find((r) => r.parcelId === parcel.parcelId)).toMatchObject({ why: 'no_answer' });
+      // Still theirs: the code opens it, and the receiver's own app says so.
+      expect(parcels.collect(parcel.collectionCode!, to.did).parcel.parcelId).toBe(parcel.parcelId);
+      expect(parcels.consumerParcel(parcel.parcelId, parcel.receiverPhoneHash!).noAnswerAt).toBe(after.noAnswerAt);
+      // An answer after it gives them a new window, and the next silence is its own.
+      unclaimed.respond(parcel.parcelId, 'coming');
+      expect(parcels.get(parcel.parcelId)).toMatchObject({ noAnswerAt: undefined, noAnswerWarnedAt: undefined, status: 'Ready_For_Pickup' });
+    });
+
+    it('a no-answer parcel closed by staff pays the shop the days it held it, as a given-up one does, and tells the shop', async () => {
+      const told = heard(GlosEvent.Pudo.ParcelWrittenOff);
+      const { parcel, to } = stranded();
+      parcels.get(parcel.parcelId).unclaimedAt = daysAgo(NO_ANSWER_AFTER_DAYS);
+      unclaimed.endSilence();
+      const owed = unclaimed.owed(parcel.parcelId);
+      expect(owed).toBeGreaterThan(0);
+      const before = agents.balance(to.did)!;
+      const { paidToShop } = unclaimed.writeOff(parcel.parcelId, 'ops', 'held under KE rules');
+      expect(paidToShop).toBeCloseTo(owed, 2);
+      expect(agents.balance(to.did)!).toBeCloseTo(before + owed, 2);
+      expect(moduleBooks().balances(ke()).balanced).toBe(true);
+      await settle();
+      expect(told).toEqual([{ parcelId: parcel.parcelId, agentDid: to.did, paidToShop, currency: 'KES' }]);
+    });
+
+    it('passes by a parcel whose receiver said "I never ordered this", one given up, and one at a closed shop', () => {
+      const notMine = stranded();
+      unclaimed.respond(notMine.parcel.parcelId, 'not-mine');
+      const closed = stranded();
+      agents.find(closed.to.did)!.openState = 'closed';
+      for (const x of [notMine, closed]) parcels.get(x.parcel.parcelId).unclaimedAt = daysAgo(NO_ANSWER_AFTER_DAYS + 1);
+      const { warned, ended } = unclaimed.endSilence();
+      const ids = [...warned, ...ended].map((p) => p.parcelId);
+      expect(ids).not.toContain(notMine.parcel.parcelId);
+      expect(ids).not.toContain(closed.parcel.parcelId);
+    });
+
+    it('the shop is told once when its receiver gives the parcel up', async () => {
+      const told = heard(GlosEvent.Pudo.ParcelGivenUp);
+      const { parcel, to } = stranded();
+      unclaimed.respond(parcel.parcelId, 'relinquish');
+      unclaimed.respond(parcel.parcelId, 'relinquish');
+      await settle();
+      expect(told).toEqual([{ parcelId: parcel.parcelId, agentDid: to.did }]);
+    });
+
+    it('"I am coming", free the first time: the shop is paid the days counted so far, the receiver owes nothing, and the books balance', () => {
+      const { parcel, to } = stranded();
+      parcels.get(parcel.parcelId).unclaimedAt = daysAgo(3);
+      const owed = unclaimed.owed(parcel.parcelId);
+      expect(owed).toBeGreaterThan(0);
+      const before = agents.balance(to.did)!;
+      unclaimed.respond(parcel.parcelId, 'coming');
+      expect(agents.balance(to.did)!).toBeCloseTo(before + owed, 2);
+      expect(unclaimed.owed(parcel.parcelId)).toBe(0);
+      expect(moduleBooks().balances(ke()).balanced).toBe(true);
+      // The next window's meter starts from nothing: what was settled for the last is not taken off its days.
+      parcels.get(parcel.parcelId).readyAt = lapsedReadyAt();
+      unclaimed.sweep();
+      const again = parcels.get(parcel.parcelId);
+      expect(again.status).toBe('Unclaimed');
+      expect(again.holdingSettled).toBeUndefined();
+      expect(unclaimed.owed(parcel.parcelId, Date.parse(again.unclaimedAt!) + 2 * DAY - 60_000)).toBeCloseTo(2 * again.holdingFeePerDay!, 2);
+    });
+
+    it('more time BOUGHT keeps its meter running into the next lapse: the bought days are not dropped', () => {
+      const { parcel } = stranded();
+      unclaimed.extend(parcel.parcelId); // the free one
+      parcels.get(parcel.parcelId).readyAt = lapsedReadyAt();
+      unclaimed.sweep();
+      unclaimed.extend(parcel.parcelId); // bought: its meter starts now
+      const started = parcels.get(parcel.parcelId).unclaimedAt;
+      expect(started).toBeTruthy();
+      parcels.get(parcel.parcelId).readyAt = lapsedReadyAt();
+      unclaimed.sweep();
+      expect(parcels.get(parcel.parcelId).status).toBe('Unclaimed');
+      expect(parcels.get(parcel.parcelId).unclaimedAt).toBe(started);
+    });
+
+    it('"I never ordered this" opens a case for staff while the parcel waits, and it goes once the parcel does', () => {
+      const { parcel, to } = stranded();
+      unclaimed.respond(parcel.parcelId, 'not-mine', 'never bought this');
+      const flag = monitor.flags().find((f) => f.type === 'Not_Ordered' && f.subject === parcel.parcelId);
+      expect(flag?.detail).toMatch(/^receiver says they never ordered it · vendor order · at W Dest \d+$/);
+      parcels.collectConfirm(parcel.parcelId, to.did, parcel.collectionCode!);
+      expect(monitor.flags().find((f) => f.type === 'Not_Ordered' && f.subject === parcel.parcelId)).toBeUndefined();
     });
   });
 });

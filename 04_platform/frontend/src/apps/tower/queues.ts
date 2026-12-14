@@ -147,6 +147,8 @@ export interface DisposalRow {
   currency?: string;
   /** What `declaredValue` is in: the parcel's own money, where it was sold — another, for a parcel from abroad. */
   valueCurrency?: string;
+  /** 2026-12-14 — why it is on the list: its receiver gave it up, or never answered before its holding stopped. */
+  why?: 'given_up' | 'no_answer';
 }
 
 /** A fortnight of shelf: past this, a real slot in a real shop has been dead for a long time. */
@@ -242,11 +244,14 @@ export function shelfSlots(row: ApprovalRow): number {
   return (row.shelf?.rows ?? 0) * (row.shelf?.cols ?? 0);
 }
 
-/** The documents attached, or an honest nothing. A decision on no documents is a different decision. */
+/**
+ * The documents attached, or an honest nothing. A decision on no documents is a different decision. 2026-12-14 — in the order the
+ * row shows them, as a hub's (hubPapersOf): the trading licence, the owner's ID, then the photos of the shop's front.
+ */
 export function documentsOf(row: ApprovalRow): string[] {
   const k = row.kyc;
   if (!k) return [];
-  return [k.idCopyRef, k.tradingLicenceRef, ...(k.shopPhotoRefs ?? [])].filter((x): x is string => Boolean(x));
+  return [k.tradingLicenceRef, k.idCopyRef, ...(k.shopPhotoRefs ?? [])].filter((x): x is string => Boolean(x));
 }
 
 /* --------------------------------------------------------------------- money -- */

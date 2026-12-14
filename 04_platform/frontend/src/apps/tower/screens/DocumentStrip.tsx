@@ -26,15 +26,24 @@ export function DocumentStrip({
   actions,
   titleKey,
   emptyKey,
+  load,
 }: {
   refs: string[];
   state: TowerState;
   actions: TowerActions;
   titleKey: MessageKey;
   emptyKey: MessageKey;
+  /**
+   * 2026-12-14 — where the bytes come from, when not the general media door: a joining shop's papers come through the shop's own
+   * door, which only staff who check papers in its country pass (`shopPaperBlob`). Since the same day every picture staff decide on
+   * comes through its own record's door — a hub's, a driver's or rider's, a fleet's papers, an ID dispute's photos, a claim's
+   * evidence — and an ID photo never opens for staff through the general one.
+   */
+  load?: (mediaId: string, variant: 'full' | 'thumb') => Promise<{ data?: unknown; error?: unknown }>;
 }) {
   const t = useT();
   const client = actions.client();
+  const fetchBytes = (mediaId: string, variant: 'full' | 'thumb') => (load ? load(mediaId, variant) : client!.api.mediaBlob(mediaId, variant));
   /*
    * WHICH OF THEM ARE ACTUALLY THERE.
    *
@@ -86,7 +95,7 @@ export function DocumentStrip({
                 if (!client) return;
                 const tab = tabAtTheTap();
                 try {
-                  const r = await client.api.mediaBlob(mediaId);
+                  const r = await fetchBytes(mediaId, 'full');
                   const blob = r.error ? null : (r.data as unknown as Blob | null);
                   // Opened, never downloaded: this is somebody's document, and the retention clock owns the copy.
                   if (blob) tab.show(blob);
@@ -100,7 +109,7 @@ export function DocumentStrip({
               {client ? (
                 <AuthImage
                   mediaId={mediaId}
-                  load={(id) => client.api.mediaBlob(id, 'thumb') as Promise<{ data: Blob | null; error: unknown }>}
+                  load={(id) => fetchBytes(id, 'thumb') as Promise<{ data: Blob | null; error: unknown }>}
                   alt={t('tower.claims.evidenceAlt', { n: i + 1 })}
                   class="twr-evidence__img"
                   onFailed={noteMissing}

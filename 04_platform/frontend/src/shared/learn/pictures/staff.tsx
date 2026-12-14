@@ -33,7 +33,7 @@ const country = (code: string) => countryNameIn(code, getLocale());
 const KES = (n: number) => cash(n, 'KES');
 
 /** A photograph staff open, as its frame: what it shows is the person's own, never drawn here. */
-function Shot({ icon }: { icon: 'person' | 'badge' }) {
+function Shot({ icon }: { icon: 'person' | 'badge' | 'home' }) {
   return (
     <button type="button" class="cons__shot" onClick={nothing}>
       <Icon name={icon} size={82} />
@@ -187,7 +187,7 @@ function PaperVerify() {
 
 /* ---------------------------------------------------------------------------------------------------- vetting -- */
 
-/** "Letting a shop in": the shop's row, "Let them in" pressed, the licence's last day typed as read (QueuesScreen, ApprovalRowView). */
+/** "Letting a shop in": the shop's row with the papers it sent, "Let them in" pressed, the licence's last day typed as read (QueuesScreen, ApprovalRowView). */
 function LetIn() {
   const t = useT();
   return (
@@ -219,9 +219,11 @@ function LetIn() {
           </button>
         </div>
         <div>
-          <p class="chint">{t('tower.approvals.licencePhoto')}</p>
+          <p class="chint">{t('tower.approvals.whatTheySent')}</p>
           <div class="cons__shots">
             <Shot icon="badge" />
+            <Shot icon="person" />
+            <Shot icon="home" />
           </div>
         </div>
         <label class="cfield">

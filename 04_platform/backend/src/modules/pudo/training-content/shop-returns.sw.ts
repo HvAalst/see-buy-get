@@ -28,7 +28,7 @@ export const sw: TrainingWords = {
     },
     word: {
       title: 'Neno kutoka kwako',
-      body: 'Mtandao unamkumbusha mpokeaji mara moja. Baada ya hapo ni wewe. Kando ya kila kifurushi chini ya “Vinasubiri kuchukuliwa” kuna “Ujumbe”: unamwandikia mteja ndani ya SeeBuyGet. Unamfikia tu mteja aliyeingia kwenye programu ya SeeBuyGet kwa nambari ya simu aliyoitoa; kama hakuna wa kufikiwa, programu inasema hivyo.',
+      body: 'Mtandao unamkumbusha mpokeaji mara moja ndani ya siku za bure, unamwambia muda wa bure unapoisha, na unamwambia tena kabla kifurushi hakijaenda kwa wafanyakazi wa SeeBuyGet. Katikati ya hapo ni wewe. Kando ya kila kifurushi chini ya “Vinasubiri kuchukuliwa” kuna “Ujumbe”: unamwandikia mteja ndani ya SeeBuyGet. Unamfikia tu mteja aliyeingia kwenye programu ya SeeBuyGet kwa nambari ya simu aliyoitoa; kama hakuna wa kufikiwa, programu inasema hivyo.',
       steps: [
         'Tafuta kifurushi chini ya “Vinasubiri kuchukuliwa”: kilichosubiri muda mrefu zaidi kiko juu.',
         'Gusa “Ujumbe” kando yake, na useme unafungua lini, au kwamba kimekaa hapa kwa muda.',
@@ -40,16 +40,16 @@ export const sw: TrainingWords = {
       title: 'Mpokeaji anachoweza kujibu',
       body: 'Muda wa bure ukiisha, mpokeaji anapata taarifa kwenye programu yake ya SeeBuyGet: “Muda wako wa kuchukua umeisha”. Inamwambia kwamba kifurushi bado ni chake, inasema kukihifadhi kumegharimu kiasi gani hadi sasa, na inampa majibu manne.',
       steps: [
-        '“Ninakuja — nishikilie”: siku tatu zaidi, bure mara ya kwanza. Mara ya pili, siku hizo zinalipwa kwenye kaunta yako.',
+        '“Ninakuja — nishikilie”: siku tatu zaidi, bure mara ya kwanza. Mara ya pili, siku hizo zinalipwa kwenye kaunta yako. Kwa njia yoyote ile, duka lako linalipwa kwa siku za ziada zilizohesabiwa hadi hapo.',
         '“Mtu mwingine atakichukua”: mpokeaji anamtaja mtu na kumpa msimbo unaoanza na COL-. Msimbo huo unakifungua kifurushi, na msimbo wa mpokeaji mwenyewe pia.',
-        '“Sikitaki”: mpokeaji anakiacha kifurushi. Kinabaki mahali pake hadi wafanyakazi wa SeeBuyGet wakifunge.',
-        '“Sikuwahi kuagiza hiki”: hilo linaandikwa kwenye rekodi ya kifurushi. Kifurushi hakijaachwa, na kinabaki mahali pake.',
+        '“Sikitaki”: mpokeaji anakiacha kifurushi. Kinabaki mahali pake hadi wafanyakazi wa SeeBuyGet wakifunge, na kengele yako inakuambia.',
+        '“Sikuwahi kuagiza hiki”: wafanyakazi wa SeeBuyGet wanaambiwa, na wanalichunguza. Kifurushi hakijaachwa, na kinabaki mahali pake.',
       ],
       remember: 'Mpokeaji ajibu nini, kifurushi kinabaki mahali pake hadi kichukuliwe au wafanyakazi wakifunge.',
     },
     giveup: {
       title: 'Hakuna mwingine anayeweza kukiacha',
-      body: 'Bidhaa ni mali ya mtu zilizokusudiwa. Ni mtu huyo tu anayeweza kuziacha, kwenye programu yake mwenyewe: si mtumaji, si duka la mtandaoni, na si wewe. Kifurushi kilichoachwa kinaingia kwenye orodha ambayo wafanyakazi wa SeeBuyGet wanaishughulikia. Wanakifunga kwa kufuata sheria za nchi yako, na duka lako linalipwa kwa siku lilizokihifadhi. Kisha nafasi yake inakuwa wazi.',
+      body: 'Bidhaa ni mali ya mtu zilizokusudiwa. Ni mtu huyo tu anayeweza kuziacha, kwenye programu yake mwenyewe: si mtumaji, si duka la mtandaoni, na si wewe. Kifurushi kilichoachwa kinaingia kwenye orodha ambayo wafanyakazi wa SeeBuyGet wanaishughulikia, na pia kifurushi ambacho mpokeaji wake hajajibu kwa siku 14 baada ya muda wa bure. Wanakifunga kwa kufuata sheria za nchi yako, na duka lako linalipwa kwa siku lilizokihifadhi. Kisha nafasi yake inakuwa wazi. Kengele yako inakuambia katika kila hatua, na kila taarifa inafungua kifurushi.',
       steps: [
         'Acha kifurushi mahali pake hadi kitoke kwenye “Vinasubiri kuchukuliwa”.',
         'Usikiuze kamwe, usikifungue, usikitupe wala usimkabidhi mtu yeyote bila msimbo.',
@@ -114,7 +114,7 @@ export const sw: TrainingWords = {
       options: {
         keep: {
           say: 'Kiache mahali pake. Kinatoka tu kwa msimbo wake, au wafanyakazi wa SeeBuyGet wakikifunga.',
-          then: 'Bidhaa zinabaki salama kwa mwenyewe. Mpokeaji akikiacha, wafanyakazi wanakifunga kwa kufuata sheria za nchi yako na kulilipa duka lako kwa siku lilizokihifadhi.',
+          then: 'Bidhaa zinabaki salama kwa mwenyewe. Mpokeaji akikiacha, au asipojibu kamwe, kinaenda kwa wafanyakazi wa SeeBuyGet. Wafanyakazi wanakifunga kwa kufuata sheria za nchi yako na kulilipa duka lako kwa siku lilizokihifadhi.',
         },
         sell: {
           say: 'Kiuze, na ubaki na pesa kwa ajili ya nafasi.',
@@ -271,7 +271,7 @@ export const sw: TrainingWords = {
         bin: 'Sasa ni chako: kiuze au kitupe.',
         sender: 'Unakirudisha kwa mtumaji wake wewe mwenyewe, kama kifurushi kipya kwa gharama yako.',
       },
-      why: 'Kifurushi kilichoachwa kinaingia kwenye orodha ya wafanyakazi wa SeeBuyGet. Wanakifunga kwa kufuata sheria za nchi yako na kulilipa duka lako kwa siku lilizokihifadhi.',
+      why: 'Kifurushi kilichoachwa kinaingia kwenye orodha ya wafanyakazi wa SeeBuyGet. Wanakifunga kwa kufuata sheria za nchi yako na kulilipa duka lako kwa siku lilizokihifadhi. Kengele yako inakuambia kinapoachwa, na wafanyakazi wanapokifunga.',
     },
     notmine: {
       ask: 'Mpokeaji alijibu “Sikuwahi kuagiza hiki”. Unafanya nini na kifurushi?',
@@ -280,7 +280,16 @@ export const sw: TrainingWords = {
         throw: 'Kitupe: hakuna anayekitaka.',
         give: 'Mpe yeyote atakayekuja kwanza na kukiomba, kwa kuwa hakuna anayekidai.',
       },
-      why: '“Sikuwahi kuagiza hiki” kinaandikwa kwenye rekodi ya kifurushi. Si sawa na kukiacha: kifurushi kinabaki kilipo.',
+      why: '“Sikuwahi kuagiza hiki” kinaandikwa kwenye rekodi ya kifurushi, na wafanyakazi wa SeeBuyGet wanaambiwa. Si sawa na kukiacha: kifurushi kinabaki kilipo.',
+    },
+    silence: {
+      ask: 'Mpokeaji hajibu kamwe kuhusu kifurushi ambacho muda wake wa bure umepita. Nini kinatokea baada ya siku 14?',
+      options: {
+        staff: 'Kinaenda kwa wafanyakazi wa SeeBuyGet waamue, na kinabaki mahali pake hadi wakifunge.',
+        shop: 'Kinakuwa mali ya duka lako, kukiuza au kukiweka.',
+        wait: 'Hakuna chochote: kinasubiri kwenye rafu yako kwa muda wowote unaohitajika, hata kama ni wiki au miezi mingapi.',
+      },
+      why: 'Ukimya una mwisho: siku 14 baada ya muda wa bure kinaingia kwenye orodha ya wafanyakazi, na bado ni mali ya mpokeaji wake. Kengele yako inakuambia, na duka lako linalipwa kwa siku lilizokihifadhi.',
     },
     closed: {
       ask: 'Unafunga kwa “Funga kwa sasa” kwa siku mbili. Nini kinatokea kwa siku za bure za vifurushi vilivyo kwenye rafu yako?',

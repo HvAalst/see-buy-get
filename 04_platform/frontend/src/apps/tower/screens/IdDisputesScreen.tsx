@@ -366,6 +366,8 @@ function Party({
 }) {
   const t = useT();
   const party: DisputeParty = row[side];
+  const client = actions.client();
+  const photoOf = (mediaId: string, variant: 'full' | 'thumb') => (client ? client.api.idDisputePhotoBlob(row.disputeId, mediaId, variant) : Promise.resolve({ data: null, error: 'offline' }));
   const [number, setNumber] = useState('');
   const [foreign, setForeign] = useState(false);
   const [retake, setRetake] = useState('');
@@ -388,8 +390,9 @@ function Party({
         <Fact k={t('tower.ids.fact.sent')} v={party.sentAt ? when(party.sentAt) : t('tower.ids.sentNothing')} hint={party.retakeWhy ? t('tower.ids.retakeAsked', { why: party.retakeWhy }) : undefined} />
         <Fact k={t('tower.ids.fact.card')} v={cardWords(party, t)} />
       </dl>
-      <DocumentStrip refs={photoRefs(party)} state={state} actions={actions} titleKey="tower.ids.photos" emptyKey={side === 'claimant' ? 'tower.ids.noPhotos' : 'tower.ids.noPhotosHolder'} />
-      {side === 'holder' && party.onRecord?.length ? <DocumentStrip refs={party.onRecord} state={state} actions={actions} titleKey="tower.ids.onRecord" emptyKey="tower.ids.noPhotos" /> : null}
+      {/* 2026-12-14 — through the dispute's own door: an ID photo never opens for staff through the general media door. */}
+      <DocumentStrip refs={photoRefs(party)} state={state} actions={actions} load={photoOf} titleKey="tower.ids.photos" emptyKey={side === 'claimant' ? 'tower.ids.noPhotos' : 'tower.ids.noPhotosHolder'} />
+      {side === 'holder' && party.onRecord?.length ? <DocumentStrip refs={party.onRecord} state={state} actions={actions} load={photoOf} titleKey="tower.ids.onRecord" emptyKey="tower.ids.noPhotos" /> : null}
 
       {canRead ? (
         <>

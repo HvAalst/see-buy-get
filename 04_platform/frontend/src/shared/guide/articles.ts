@@ -261,6 +261,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'sort-or-hand-out', apps: ['mdp'], group: 'start', steps: 6, notes: ['note', 'note'] },
   { id: 'zones-you-serve', apps: ['mdp'], group: 'start', steps: 4, notes: ['note'] },
   { id: 'hub-sort-fee', apps: ['mdp'], group: 'daily', steps: 4, notes: ['note', 'note'] },
+  // 2026-12-14 — what the hub was paid, this week and last, in Hub settings: read from its company's books (its owner's).
+  { id: 'hub-what-you-were-paid', apps: ['mdp'], group: 'daily', steps: 4, notes: ['note', 'note'] },
   { id: 'bag-from-another-country', apps: ['mdp'], group: 'daily', steps: 7, notes: ['careful', 'note'] },
   { id: 'parcels-abroad-at-the-hub', apps: ['mdp'], group: 'daily', steps: 6, notes: ['note', 'note'] },
   { id: 'new-tote', apps: ['mdp'], group: 'daily', steps: 5, notes: ['note', 'note'] },
@@ -309,13 +311,14 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'store-your-developer', apps: ['vendor'], group: 'account', steps: 6, notes: ['careful'] },
   { id: 'take-in-a-parcel', apps: ['agent'], group: 'daily', steps: 7, notes: ['note', 'note', 'note', 'careful', 'rare', 'note', 'careful'] },
   { id: 'take-in-a-booked-parcel', apps: ['agent'], group: 'daily', steps: 5, notes: ['note', 'note', 'careful', 'careful', 'note', 'note'] },
-  { id: 'hand-out-a-parcel', apps: ['agent'], group: 'daily', steps: 7, notes: ['careful', 'note', 'note'] },
+  // 2026-12-14 — note 4: a parcel nobody collects, told on the shop's bell at each step, each notice opening the parcel.
+  { id: 'hand-out-a-parcel', apps: ['agent'], group: 'daily', steps: 7, notes: ['careful', 'note', 'note', 'note'] },
   // 2026-12-06 — note 4: no badge photo under a driver's badge: their ID compared, and the number on it checked.
   // 2026-12-13 — note 6: a bus driver's printed card, scanned or its badge and code typed; never the badge alone.
   { id: 'bus-and-bags', apps: ['agent'], group: 'daily', steps: 8, notes: ['note', 'careful', 'note', 'careful', 'note', 'note', 'note'] },
   { id: 'undo-a-drop-off', apps: ['agent'], group: 'wrong', steps: 3, notes: ['careful'] },
   { id: 'close-the-shop-for-now', apps: ['agent'], group: 'daily', steps: 3, notes: ['note'] },
-  { id: 'wallet-and-earnings', apps: ['agent'], group: 'daily', steps: 5, notes: ['note', 'note'] },
+  { id: 'wallet-and-earnings', apps: ['agent'], group: 'daily', steps: 5, notes: ['note', 'note', 'note'] },
   { id: 'your-price', apps: ['agent'], group: 'daily', steps: 3, notes: ['careful', 'note'] },
   { id: 'shop-place-hours-photo', apps: ['agent'], group: 'start', steps: 4, notes: ['note', 'note', 'note', 'note', 'note'] },
   { id: 'site-tools', apps: ['agent', 'mdp'], group: 'start', steps: 6, notes: ['note', 'careful'] },
@@ -361,7 +364,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'your-seebuyget-apps', apps: ['agent', 'mdp', 'vendor'], group: 'account', steps: 4, notes: ['note'] },
   { id: 'send-a-parcel', apps: ['send'], group: 'start', steps: 6, notes: ['note', 'note', 'note', 'note', 'note', 'careful'] },
   { id: 'after-you-booked', apps: ['send'], group: 'daily', steps: 5, notes: ['note', 'note', 'note'] },
-  { id: 'collect-a-parcel', apps: ['send'], group: 'daily', steps: 5, notes: ['note', 'note', 'rare'] },
+  // 2026-12-14 — note 4: given up, or no answer for 14 days past the free time: staff decide; still theirs until then.
+  { id: 'collect-a-parcel', apps: ['send'], group: 'daily', steps: 5, notes: ['note', 'note', 'rare', 'note'] },
   { id: 'post-a-load-as-a-person', apps: ['send'], group: 'freight', steps: 7, notes: ['note', 'note', 'note', 'note'] },
   { id: 'weight-found-at-a-hub', apps: ['send', 'vendor'], group: 'wrong', steps: 3, notes: ['note', 'note'] },
   { id: 'sign-in-codes', apps: ['send', 'driver', 'fleet', 'business', 'partner', 'agent', 'mdp', 'vendor', 'home'], group: 'start', site: true, steps: 5, notes: ['careful', 'note', 'rare'] },

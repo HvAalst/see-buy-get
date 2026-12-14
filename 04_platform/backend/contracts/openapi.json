@@ -10621,6 +10621,111 @@
         ]
       }
     },
+    "/v1/sbg/mdps/{id}/earnings": {
+      "get": {
+        "operationId": "HubSpace.earnings",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubEarningsView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-14 — WHAT THE HUB WAS PAID (the owner's rule: a hub is paid its own fee, at the custody event): this week and last,\nSunday to Saturday, for its sorting, its bags passed on and its receiving, each with how many and how much — read from its\ncompany's books, where each was booked as the work was done. Its owner's alone, as its fee is: not its people, not staff (who\nread the company's books). Where a partner pays the hub instead, nothing is booked here (`ours` false).",
+        "tags": [
+          "HubSpace"
+        ]
+      }
+    },
+    "/v1/sbg/mdps/{id}/earnings/lines": {
+      "get": {
+        "operationId": "HubSpace.earningsLines",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "sort",
+                "pass_on",
+                "receiving"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "week",
+            "required": false,
+            "in": "query",
+            "description": "This week where absent.",
+            "schema": {
+              "enum": [
+                "this",
+                "last"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "1–50; 20 where absent.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubEarnedLinesView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The list behind one line of it: one kind of work in this week or last, newest first, a page at a time.",
+        "tags": [
+          "HubSpace"
+        ]
+      }
+    },
     "/v1/sbg/mdps/{id}/load-outs": {
       "get": {
         "operationId": "HubSpace.loadOutsOf",
@@ -22112,6 +22217,44 @@
           }
         },
         "summary": "Operator KYC review queue — agents awaiting a decision.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/agents/{did}/papers/{mediaId}": {
+      "get": {
+        "operationId": "Sbg.shopPaper",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "One paper a shop sent, while it waits for staff to decide: its trading licence, its owner's ID or a photo of its front (or its\nthumbnail via ?variant=thumb). For staff who check papers, in the shop's country. Any other picture, and any paper once staff\nhave decided, is not found.",
         "tags": [
           "Sbg"
         ]
@@ -55487,6 +55630,234 @@
         ]
       }
     },
+    "/v1/sbg/mdps/{id}/papers/{mediaId}": {
+      "get": {
+        "operationId": "StaffPapers.hubPaper",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "One paper a hub sent (its licence, the responsible person's ID, a photo of its premises), while it waits for staff.",
+        "tags": [
+          "StaffPapers"
+        ]
+      }
+    },
+    "/v1/sbg/fleet/drivers/{did}/papers/{mediaId}": {
+      "get": {
+        "operationId": "StaffPapers.driverPaper",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "One picture of a driver waiting for staff: the licence and ID sent for vetting or with an ask to ride for themselves, a rider's\nphoto of their ID, a new badge photo and the ID it is compared with.",
+        "tags": [
+          "StaffPapers"
+        ]
+      }
+    },
+    "/v1/sbg/fleet/managers/{did}/papers/{mediaId}": {
+      "get": {
+        "operationId": "StaffPapers.fleetPaper",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "One paper of a fleet waiting for staff: its registration, operator's licence, owner's ID or proof of address.",
+        "tags": [
+          "StaffPapers"
+        ]
+      }
+    },
+    "/v1/sbg/id-disputes/{disputeId}/photos/{mediaId}": {
+      "get": {
+        "operationId": "StaffPapers.idDisputePhoto",
+        "parameters": [
+          {
+            "name": "disputeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "One photograph of an ID dispute (a side's face, the front or back of a card, or what the holder sent when registering), while it is not over.",
+        "tags": [
+          "StaffPapers"
+        ]
+      }
+    },
+    "/v1/sbg/disputes/{parcelId}/evidence/{mediaId}": {
+      "get": {
+        "operationId": "StaffPapers.disputeEvidence",
+        "parameters": [
+          {
+            "name": "parcelId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "One photograph a parcel's dispute is decided on, while it waits for staff.",
+        "tags": [
+          "StaffPapers"
+        ]
+      }
+    },
+    "/v1/sbg/freight-claims/{id}/evidence/{mediaId}": {
+      "get": {
+        "operationId": "StaffPapers.freightClaimEvidence",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "One photograph a load's claim is decided on, while it waits for staff.",
+        "tags": [
+          "StaffPapers"
+        ]
+      }
+    },
     "/v1/sbg/support/messages": {
       "post": {
         "operationId": "Support.write",
@@ -71226,6 +71597,165 @@
           "detail",
           "onlyYours",
           "people"
+        ]
+      },
+      "HubEarnedKindTotal": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "sort",
+              "pass_on",
+              "receiving"
+            ]
+          },
+          "count": {
+            "type": "number",
+            "description": "How many pieces of this work were paid: parcels sorted, bags passed on, arrivals received."
+          },
+          "amount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "count",
+          "amount"
+        ]
+      },
+      "HubEarnedWeek": {
+        "type": "object",
+        "properties": {
+          "week": {
+            "type": "string",
+            "enum": [
+              "this",
+              "last"
+            ]
+          },
+          "from": {
+            "type": "string",
+            "description": "Its Sunday, YYYY-MM-DD (UTC)."
+          },
+          "to": {
+            "type": "string",
+            "description": "Its Saturday, YYYY-MM-DD (UTC)."
+          },
+          "total": {
+            "type": "number"
+          },
+          "kinds": {
+            "description": "Every kind, in the same order, with nothing paid as zero.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HubEarnedKindTotal"
+            }
+          }
+        },
+        "required": [
+          "week",
+          "from",
+          "to",
+          "total",
+          "kinds"
+        ]
+      },
+      "HubEarningsView": {
+        "type": "object",
+        "properties": {
+          "mdpId": {
+            "type": "string"
+          },
+          "ours": {
+            "type": "boolean",
+            "description": "A company of ours contracts this hub and books its pay. False where a partner pays it instead (or nobody yet): no weeks."
+          },
+          "currency": {
+            "type": "string"
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HubEarnedWeek"
+            }
+          }
+        },
+        "required": [
+          "mdpId",
+          "ours",
+          "currency",
+          "weeks"
+        ]
+      },
+      "HubEarnedLine": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "sort",
+              "pass_on",
+              "receiving"
+            ]
+          },
+          "reference": {
+            "type": "string",
+            "description": "What the work was on: a parcel (sorting), a bag (passed on), a store’s arrival (receiving)."
+          },
+          "amount": {
+            "type": "number",
+            "description": "What was booked as owed to the hub for it, in the hub’s money."
+          }
+        },
+        "required": [
+          "at",
+          "kind",
+          "reference",
+          "amount"
+        ]
+      },
+      "HubEarnedLinesView": {
+        "type": "object",
+        "properties": {
+          "week": {
+            "type": "string",
+            "enum": [
+              "this",
+              "last"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "sort",
+              "pass_on",
+              "receiving"
+            ]
+          },
+          "currency": {
+            "type": "string"
+          },
+          "items": {
+            "description": "Newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HubEarnedLine"
+            }
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "week",
+          "kind",
+          "currency",
+          "items",
+          "total"
         ]
       },
       "HubLoadOutBag": {
@@ -89315,6 +89845,14 @@
           "relinquishedAt": {
             "type": "string",
             "description": "When the RECEIVER gave up their claim to the goods.\n\nOnly the receiver can set this: sender owns the shipment, receiver owns the goods, so the receiver\nis the only party with anything to relinquish. It does not make the box disappear — there is a real\nparcel in a real shop — and it is not 'Voided', which would say the shipment never happened when it\nhappened all the way. It moves the parcel into the disposal queue, and only once no store still has\na funded claim to bring it home."
+          },
+          "noAnswerAt": {
+            "type": "string",
+            "description": "2026-12-14 — NOBODY ANSWERED (silence has an end): its holding reached its cap (NO_ANSWER_AFTER_DAYS) with no answer from\nits receiver, so it went to the staff list \"Awaiting disposal\" as a given-up parcel does, marked \"no answer\" — never as\ngiven up, which only the receiver can say. It is still theirs and still opens with their code. Cleared by more time."
+          },
+          "noAnswerWarnedAt": {
+            "type": "string",
+            "description": "…and when the receiver was told, before that, that it was coming: once a window. Cleared by more time."
           },
           "handedToBusAt": {
             "type": "string"
@@ -109729,7 +110267,8 @@
               "Bags_Waiting",
               "Cargo_After_Shift",
               "Shop_Found_Shut",
-              "Hub_Down_Unconfirmed"
+              "Hub_Down_Unconfirmed",
+              "Not_Ordered"
             ]
           },
           "subject": {
@@ -109835,7 +110374,8 @@
               "Bags_Waiting",
               "Cargo_After_Shift",
               "Shop_Found_Shut",
-              "Hub_Down_Unconfirmed"
+              "Hub_Down_Unconfirmed",
+              "Not_Ordered"
             ]
           },
           "severity": {
@@ -109933,7 +110473,8 @@
               "Bags_Waiting",
               "Cargo_After_Shift",
               "Shop_Found_Shut",
-              "Hub_Down_Unconfirmed"
+              "Hub_Down_Unconfirmed",
+              "Not_Ordered"
             ],
             "type": "string"
           },

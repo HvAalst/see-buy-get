@@ -396,6 +396,29 @@ export class MediaService implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   /**
+   * 2026-12-14 — A PHOTOGRAPH OF SOMEBODY'S IDENTITY DOCUMENT: an ID card or passport sent as a paper (`kyc_id`), or a face
+   * held beside one (`id_check`). Staff never open these through the general media door; each is read only through the door
+   * of the record it was sent with (a shop's, a hub's, a driver's, a fleet's papers; an ID dispute's photos), by staff who
+   * check papers in that record's country, while it waits for their decision.
+   */
+  static isIdDocument(ref: Pick<MediaRef, 'kind'>): boolean {
+    return ref.kind === 'kyc_id' || ref.kind === 'id_check';
+  }
+
+  /**
+   * 2026-12-14 — A PAPER SENT WITH AN APPLICATION STAFF REFUSED, DELETED AT THE REFUSAL (data minimisation): the licence, the
+   * photos of the premises, a company's registration or proof of address, as the ID photo already was. Nothing was decided on
+   * them and the applicant sends a fresh set; what stays is the reason and who refused. Account papers only — never a
+   * profile photo, never anything held as evidence — so this cannot become a way to delete anything else.
+   */
+  dropRefusedPaper(mediaId: string | undefined): void {
+    if (!mediaId) return;
+    const ref = this.refs.get(mediaId);
+    if (!ref || ref.retentionClass !== 'account-doc' || ref.kind === 'avatar') return;
+    this.purge(ref);
+  }
+
+  /**
    * A PHOTOGRAPH OF A DRIVER'S ID OR LICENCE, DELETED THE MOMENT STAFF HAVE DECIDED ON IT — approved or refused (the
    * owner, 2026-10-30: "delete the image after it has been checked and confirmed or a refusal"). What was checked stays
    * on the driver's record — the licence number, its classes and expiry, who checked it and when; the picture does not.

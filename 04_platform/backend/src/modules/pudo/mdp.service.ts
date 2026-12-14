@@ -675,26 +675,41 @@ export class MdpService {
     const mdp = this.require(mdpId);
     if (mdp.vetting?.state !== 'pending') throw refused('INVALID_STATE', said('refuse.mdp.noPapersWaiting', { hub: mdp.name }));
     const at = now.toISOString();
-    // The responsible person's ID photo goes with the decision, either way (the owner, 2026-11-01: "People's ID photos only" — as a driver's since 2026-10-30); the licence and the photos of
-    // the premises are the hub's record and are kept.
+    // The responsible person's ID photo goes with the decision, either way (the owner, 2026-11-01: "People's ID photos only" — as a driver's since 2026-10-30); approved, the licence and the
+    // photos of the premises are the hub's record and are kept.
     // 2026-12-09 (w6-hub round 2) — A HUB GOES LIVE ON ITS EXACT PLACE, as a shop does (AgentService.decideKyc): drivers are sent to it.
     // A hub placed from its address is approved once it drops its own pin — asked before anything is written. Refusing is never held.
     if (approve && mdp.locatedBy === 'address') throw refused('APPROVAL_BLOCKED', said('refuse.mdp.approveNeedsPin'), { field: 'location' });
+    // 2026-12-14 — a refusal's reason is asked before anything is deleted (it deleted the ID photo first, then refused for want of one).
+    const why = approve ? undefined : reason?.trim();
+    if (!approve && !why) throw refused('REASON_REQUIRED', said('refuse.mdp.refusalSaysWhy'));
     this.media?.dropCheckedPaper(mdp.vetting.papers?.idCopyRef);
     if (approve) {
       const papers = mdp.vetting.papers ? { ...mdp.vetting.papers, idCopyRef: undefined, idPhotoDeletedAt: at } : undefined;
       mdp.vetting = { state: 'approved', ...(papers ? { papers } : {}), approvedAt: at, approvedBy: by };
       this.core.upsert({ did: mdp.did, tier: 2, status: 'active', capabilities: ['pudo-mdp'], metadata: { zones: mdp.zones, by } });
     } else {
-      const why = reason?.trim();
-      if (!why) throw refused('REASON_REQUIRED', said('refuse.mdp.refusalSaysWhy'));
-      mdp.vetting = { state: 'draft', refusal: { reason: why, at, by } };
+      // 2026-12-14 — refused, the licence and the photos of the premises are deleted too (data minimisation): nothing was decided on
+      // them and the hub sends a fresh set. What stays is the reason and who refused.
+      for (const ref of [mdp.vetting.papers?.licenceRef, ...(mdp.vetting.papers?.photoRefs ?? [])]) this.media?.dropRefusedPaper(ref);
+      mdp.vetting = { state: 'draft', refusal: { reason: why!, at, by } };
     }
     this.mdps.set(mdp.mdpId, mdp);
     void this.events
       .publish(GlosEvent.Pudo.HubPapersDecided, { did: mdp.did, mdpId: mdp.mdpId, name: mdp.name, approved: approve, ...(approve ? {} : { reason: mdp.vetting.refusal?.reason }) }, { source: 'pudo' })
       .catch(() => undefined);
     return mdp;
+  }
+
+  /**
+   * 2026-12-14 — THE PAPERS A HUB SENT, WHILE THEY WAIT FOR STAFF: its trading licence, the responsible person's ID and the photos
+   * of its premises, in the order its row shows them. Nothing once staff have decided — as a shop's (AgentService.papersAwaitingDecision).
+   */
+  papersAwaitingDecision(mdpId: string): string[] {
+    const mdp = this.require(mdpId);
+    const p = mdp.vetting?.state === 'pending' ? mdp.vetting.papers : undefined;
+    if (!p) return [];
+    return [p.licenceRef, p.idCopyRef, ...(p.photoRefs ?? [])].filter((x): x is string => Boolean(x));
   }
 
   /** Hubs whose papers wait for a member of staff, the oldest first. */

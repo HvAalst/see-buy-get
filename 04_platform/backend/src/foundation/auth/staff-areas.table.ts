@@ -75,6 +75,9 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/mdps/:id/attention/seen': 'none',
   // 2026-12-08 — hub plan part 7: who did how much on a hub's floor is the hub's own record of its people — never staff's.
   'GET sbg/mdps/:id/people-counts': 'none',
+  // 2026-12-14 — what a hub was paid, read by its owner from its company's books: staff read those books in the console.
+  'GET sbg/mdps/:id/earnings': 'none',
+  'GET sbg/mdps/:id/earnings/lines': 'none',
   // 2026-11-09 — the zones a hub serves: read by staff, changed by the hub alone.
   'GET sbg/mdps/:id/zones-served': 'support',
   'GET sbg/mdps/:id/road': 'support',
@@ -205,6 +208,16 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/agents/:did/counter-prices': 'support',
   'GET sbg/agents/:did/abroad': 'support',
   'GET sbg/agents/kyc-queue': 'vetting',
+  // 2026-12-14 — one paper a joining shop sent (its licence, its owner's ID, its front), read on its row before staff decide.
+  'GET sbg/agents/:did/papers/:mediaId': 'vetting',
+  // 2026-12-14 — and each other picture staff decide on, through the door of its own record (staff-papers.controller.ts): a hub's,
+  // a driver's or rider's and a fleet's papers, an ID dispute's photos — for staff who check papers; a claim's evidence — for support.
+  'GET sbg/mdps/:id/papers/:mediaId': 'vetting',
+  'GET sbg/fleet/drivers/:did/papers/:mediaId': 'vetting',
+  'GET sbg/fleet/managers/:did/papers/:mediaId': 'vetting',
+  'GET sbg/id-disputes/:disputeId/photos/:mediaId': 'vetting',
+  'GET sbg/disputes/:parcelId/evidence/:mediaId': 'support',
+  'GET sbg/freight-claims/:id/evidence/:mediaId': 'support',
   'GET sbg/agents/unfinished': 'vetting',
   'GET sbg/border-rules': 'any',
   'GET sbg/border-waits': 'any',

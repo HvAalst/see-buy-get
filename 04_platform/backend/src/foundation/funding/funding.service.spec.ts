@@ -443,6 +443,20 @@ describe('the payment hub, as the funding service sees it', () => {
     expect(request).toMatchObject({ provider: 'mollie', reference: 'NLREF234', railRef: 'tr_9', link: 'https://www.mollie.com/checkout/x', currency: 'EUR' });
     expect(funding.needsPhone('EUR')).toBe(false);
     expect(funding.needsPhone('KES')).toBe(true);
+    // 2026-12-14 — per payer, by the money it is kept in: a euro payer is asked no phone, a shilling one is; one we hold
+    // no money for has no answer (its top-up is refused anyway), and the sheet keeps asking as before.
+    expect(funding.payerNeedsPhone('person', 'did:person:anna')).toBe(false);
+    funding.register('agent', {
+      resolve: (did) => {
+        if (did === 'did:shop:none') throw new Error('no money held here');
+        return { entityId: 'sbg-ke', currency: 'KES', label: 'Shop' };
+      },
+      credit: () => ({ entryId: 'je_a' }),
+      reverse: () => ({ entryId: 'je_ar' }),
+    });
+    expect(funding.payerNeedsPhone('agent', 'did:shop:ke')).toBe(true);
+    expect(funding.payerNeedsPhone('agent', 'did:shop:none')).toBeNull();
+    expect(funding.payerNeedsPhone('vendor', 'did:store:unregistered')).toBeNull();
     // Mollie's word is credited at once: it is not a paybill notice to be asked about.
     const r = funding.receive({ provider: 'mollie', providerRef: 'tr_9', reference: 'NLREF234', amount: 42.5, currency: 'EUR', uncorroborated: true });
     expect(r.held).toBeUndefined();

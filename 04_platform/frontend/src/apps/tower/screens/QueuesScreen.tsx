@@ -78,8 +78,21 @@ import type { TowerActions, TowerState } from '../useTowerApp';
 /* ------------------------------------------------------------------ evidence -- */
 
 /** The claim's own words for the same strip. Two callers, one implementation. */
-function ClaimEvidence({ refs, state, actions }: { refs: string[]; state: TowerState; actions: TowerActions }) {
-  return <DocumentStrip refs={refs} state={state} actions={actions} titleKey="tower.claims.evidenceTitle" emptyKey="tower.claims.evidenceNone" />;
+function ClaimEvidence({ refs, state, actions, claim }: { refs: string[]; state: TowerState; actions: TowerActions; claim: { parcelId: string } | { freightId: string } }) {
+  // 2026-12-14 — through the claim's own door: staff who work the claims, in the parcel's or the load's country, while it waits.
+  const client = actions.client();
+  const load = (mediaId: string, variant: 'full' | 'thumb') =>
+    !client ? Promise.resolve({ data: null, error: 'offline' }) : 'parcelId' in claim ? client.api.disputeEvidenceBlob(claim.parcelId, mediaId, variant) : client.api.freightClaimEvidenceBlob(claim.freightId, mediaId, variant);
+  return <DocumentStrip refs={refs} state={state} actions={actions} load={load} titleKey="tower.claims.evidenceTitle" emptyKey="tower.claims.evidenceNone" />;
+}
+
+/**
+ * 2026-12-14 — the bytes of a picture through the door of the record it was sent with (an ID photo never opens for staff through the
+ * general one): `open` names the door; offline, nothing.
+ */
+function throughDoor(actions: TowerActions, open: (api: NonNullable<ReturnType<TowerActions['client']>>['api'], mediaId: string, variant: 'full' | 'thumb') => Promise<{ data?: unknown; error?: unknown }>) {
+  const client = actions.client();
+  return (mediaId: string, variant: 'full' | 'thumb') => (client ? open(client.api, mediaId, variant) : Promise.resolve({ data: null, error: 'offline' }));
 }
 
 /* -------------------------------------------------------------------- claims -- */
@@ -283,7 +296,7 @@ function ClaimRowView({ row, now, state, actions }: { row: ClaimRow; now: number
         <tr class="is-open ctbl__editor">
           <td colSpan={5}>
             {/* The evidence FIRST, above the form: look, then decide. */}
-            <ClaimEvidence refs={row.evidence ?? []} state={state} actions={actions} />
+            <ClaimEvidence refs={row.evidence ?? []} state={state} actions={actions} claim={{ parcelId: row.parcelId }} />
             <ClaimForm
               id={row.parcelId}
               cap={row}
@@ -344,7 +357,7 @@ function FreightClaimRowView({ row, now, state, actions }: { row: FreightClaimRo
       {open ? (
         <tr class="is-open ctbl__editor">
           <td colSpan={5}>
-            <ClaimEvidence refs={row.evidence ?? []} state={state} actions={actions} />
+            <ClaimEvidence refs={row.evidence ?? []} state={state} actions={actions} claim={{ freightId: row.freightId }} />
             <ClaimForm
               id={row.code}
               cap={row}
@@ -507,7 +520,11 @@ function DisposalRowView({ row, state, actions }: { row: DisposalRow; state: Tow
   return (
     <>
       <tr class={open ? 'is-open' : undefined}>
-        <td class="ctbl__strong">{row.parcelId}</td>
+        <td class="ctbl__strong">
+          {row.parcelId}
+          {/* 2026-12-14 — why it is here, in words: given up by its receiver, or no answer from them (never "given up"). */}
+          {row.why ? <div><span class="ctag ctag--info">{t(row.why === 'no_answer' ? 'tower.disposal.why.no_answer' : 'tower.disposal.why.given_up')}</span></div> : null}
+        </td>
         {/* A NAME, not the DID this column used to print — the operator reads it to know whose shelf this is
             and who is owed. Where the server cannot name one, it says so rather than showing the key. */}
         <td class="ctbl__strong"><span class="ctbl__lbl">{t('tower.disposal.col.where')}</span>{row.shopName ?? t('tower.disposal.unknownShop')}</td>
@@ -691,7 +708,7 @@ function DriverApplicationsPanel({ state, actions }: { state: TowerState; action
   );
 }
 
-function DriverApplicationRow({ row, state, actions, kept }: { row: DriverApplication; state: TowerState; actions: TowerActions; kept: Kept }) {
+export function DriverApplicationRow({ row, state, actions, kept }: { row: DriverApplication; state: TowerState; actions: TowerActions; kept: Kept }) {
   const t = useT();
   const busy = state.busyId === row.did;
   const [why, setWhy] = useKept<string | null>(kept, `why:${row.did}`, null);
@@ -751,7 +768,7 @@ function DriverApplicationRow({ row, state, actions, kept }: { row: DriverApplic
         <td colSpan={4}>
           {/* The papers themselves, open on the row rather than behind a tap: this decision should not be
               possible to take without having looked, and a click to reveal is a click people skip. */}
-          <DocumentStrip refs={refs} state={state} actions={actions} emptyKey="tower.drivers.nothingToSee" titleKey="tower.drivers.whatTheySent" />
+          <DocumentStrip refs={refs} state={state} actions={actions} load={throughDoor(actions, (api, id, v) => api.driverPaperBlob(row.did, id, v))} emptyKey="tower.drivers.nothingToSee" titleKey="tower.drivers.whatTheySent" />
           {why != null ? (
             <>
               <label class="cfield">
@@ -831,7 +848,7 @@ function RiderIdsPanel({ state, actions }: { state: TowerState; actions: TowerAc
   );
 }
 
-function RiderIdRowView({ row, state, actions, kept }: { row: RiderIdRow; state: TowerState; actions: TowerActions; kept: Kept }) {
+export function RiderIdRowView({ row, state, actions, kept }: { row: RiderIdRow; state: TowerState; actions: TowerActions; kept: Kept }) {
   const t = useT();
   const busy = state.busyId === row.did;
   const [why, setWhy] = useKept<string | null>(kept, `why:${row.did}`, null);
@@ -856,7 +873,7 @@ function RiderIdRowView({ row, state, actions, kept }: { row: RiderIdRow; state:
       </tr>
       <tr class="ctbl__editor">
         <td colSpan={3}>
-          <DocumentStrip refs={[row.idCheck.photoRef]} state={state} actions={actions} emptyKey="tower.riderIds.nothingToSee" titleKey="tower.riderIds.whatTheySent" />
+          <DocumentStrip refs={[row.idCheck.photoRef]} state={state} actions={actions} load={throughDoor(actions, (api, id, v) => api.driverPaperBlob(row.did, id, v))} emptyKey="tower.riderIds.nothingToSee" titleKey="tower.riderIds.whatTheySent" />
           {why != null ? (
             <>
               <label class="cfield">
@@ -1820,7 +1837,7 @@ function BadgeDisputeRowView({ row, state, actions, kept }: { row: BadgeDisputeR
       </tr>
       <tr class="ctbl__editor">
         <td colSpan={3}>
-          <DocumentStrip refs={[row.disputed.photoRef]} state={state} actions={actions} emptyKey="tower.badgePhotos.nothingToSee" titleKey="tower.badgePhotos.disputedPhoto" />
+          <DocumentStrip refs={[row.disputed.photoRef]} state={state} actions={actions} load={throughDoor(actions, (api, id, v) => api.driverPaperBlob(row.did, id, v))} emptyKey="tower.badgePhotos.nothingToSee" titleKey="tower.badgePhotos.disputedPhoto" />
           {/* Look, call, then decide: the call is how one of us finds out whose face it is. */}
           <BadgeCall row={row} actions={actions} />
           <BadgeHistory did={row.did} actions={actions} />
@@ -2199,8 +2216,8 @@ function BadgePhotoRowView({ row, state, actions, kept }: { row: BadgePhotoRow; 
       </tr>
       <tr class="ctbl__editor">
         <td colSpan={3}>
-          <DocumentStrip refs={[row.sent.photoRef, row.sent.idPhotoRef]} state={state} actions={actions} emptyKey="tower.badgePhotos.nothingToSee" titleKey="tower.badgePhotos.whatWasSent" />
-          {row.currentPhotoRef ? <DocumentStrip refs={[row.currentPhotoRef]} state={state} actions={actions} emptyKey="tower.badgePhotos.nothingToSee" titleKey="tower.badgePhotos.shownNow" /> : null}
+          <DocumentStrip refs={[row.sent.photoRef, row.sent.idPhotoRef]} state={state} actions={actions} load={throughDoor(actions, (api, id, v) => api.driverPaperBlob(row.did, id, v))} emptyKey="tower.badgePhotos.nothingToSee" titleKey="tower.badgePhotos.whatWasSent" />
+          {row.currentPhotoRef ? <DocumentStrip refs={[row.currentPhotoRef]} state={state} actions={actions} load={throughDoor(actions, (api, id, v) => api.driverPaperBlob(row.did, id, v))} emptyKey="tower.badgePhotos.nothingToSee" titleKey="tower.badgePhotos.shownNow" /> : null}
           <BadgeHistory did={row.did} actions={actions} />
           <label class="cfield">
             <span class="cfield__label">{t('tower.badgePhotos.idNumberLabel')}</span>
@@ -2402,7 +2419,7 @@ export function HubApplicationRow({ row, state, actions, kept }: { row: HubAppli
       </tr>
       <tr class="ctbl__editor">
         <td colSpan={4}>
-          <DocumentStrip refs={hubPapersOf(row)} state={state} actions={actions} emptyKey="tower.hubs.nothingToSee" titleKey="tower.hubs.whatTheySent" />
+          <DocumentStrip refs={hubPapersOf(row)} state={state} actions={actions} load={throughDoor(actions, (api, id, v) => api.hubPaperBlob(row.mdpId, id, v))} emptyKey="tower.hubs.nothingToSee" titleKey="tower.hubs.whatTheySent" />
           {places ? <TwoPlacesMap pin={places.pin} address={places.address} townOnly={places.townOnly} /> : null}
           {why != null ? (
             <>
@@ -2618,6 +2635,9 @@ export function ApprovalRowView({ row, state, actions, kept }: { row: ApprovalRo
   // same, AgentService.decideKyc). Said before staff press, with the control held, as the Shop app holds its papers' send.
   const needsPin = placedFromAddress(row);
   const places = twoPlacesOf(row);
+  // 2026-12-14 — its papers come through the shop's own door: staff who check papers, in the shop's country, while they wait.
+  const client = actions.client();
+  const paperOf = (mediaId: string, variant: 'full' | 'thumb') => (client ? client.api.shopPaperBlob(row.did, mediaId, variant) : Promise.resolve({ data: null, error: 'offline' }));
 
   return (
     <>
@@ -2652,10 +2672,19 @@ export function ApprovalRowView({ row, state, actions, kept }: { row: ApprovalRo
         {needsPin ? <p class="chint">{t('tower.approvals.needsPin')}</p> : null}
       </td>
     </tr>
+    {/* 2026-12-14 — EVERY PAPER IT SENT, ON THE ROW, as a hub's are (the owner: "fix weaknesses as recommended"): the owner's ID and
+        the shop's front were counted under "Documents" and never shown, and the ID photo was deleted unseen, while the help told the
+        shop staff see them. Open before anybody presses, because this is what the decision is taken on. */}
+    <tr class="ctbl__editor">
+      <td colSpan={5}>
+        <DocumentStrip refs={docs} state={state} actions={actions} load={paperOf} titleKey="tower.approvals.whatTheySent" emptyKey="tower.hubs.nothingToSee" />
+      </td>
+    </tr>
     {until != null ? (
       <tr class="is-open ctbl__editor">
         <td colSpan={5}>
-          <DocumentStrip refs={row.kyc?.tradingLicenceRef ? [row.kyc.tradingLicenceRef] : []} state={state} actions={actions} titleKey="tower.approvals.licencePhoto" emptyKey="tower.approvals.noLicencePhoto" />
+          {/* The licence is on the row above; a row without one is said here, where its date would be typed. */}
+          {row.kyc?.tradingLicenceRef ? null : <DocumentStrip refs={[]} state={state} actions={actions} titleKey="tower.approvals.whatTheySent" emptyKey="tower.approvals.noLicencePhoto" />}
           {/* 2026-12-09 (w6-hub round 2) — its own pin beside where its address places it, before staff let it in. */}
           {places ? <TwoPlacesMap pin={places.pin} address={places.address} townOnly={places.townOnly} /> : null}
           <label class="cfield">

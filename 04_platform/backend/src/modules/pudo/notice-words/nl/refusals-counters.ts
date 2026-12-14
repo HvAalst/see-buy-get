@@ -230,7 +230,7 @@ export const NL_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.unclaimed.thatParcelIsNoLonger': 'Dat pakket wacht niet meer — het is al opgehaald of gesloten',
   'refuse.unclaimed.thatParcelIsNoLonger2': 'Dat pakket wacht niet meer',
   'refuse.unclaimed.nameThePersonWhoWill': 'Noem de persoon die het komt ophalen',
-  'refuse.unclaimed.onlyAParcelWhoseOwner': 'Alleen een pakket waarvan de eigenaar zijn aanspraak heeft opgegeven, kan op deze manier worden gesloten',
+  'refuse.unclaimed.onlyAParcelWhoseOwner': 'Alleen een pakket waarvan de eigenaar zijn aanspraak heeft opgegeven of nooit heeft geantwoord, kan op deze manier worden gesloten',
   'refuse.unclaimed.theSenderStillHasAn': 'De afzender heeft nog een open aanbod om dit naar huis te brengen',
   'refuse.zoneMap.hasNoPublishedZoneMap': '{name} heeft geen gepubliceerde zonekaart {version}',
   'refuse.zoneMap.aDraftIsOpenPublish': 'Er staat een concept open: publiceer het of gooi het weg voor je nieuwe gebieden binnenhaalt',

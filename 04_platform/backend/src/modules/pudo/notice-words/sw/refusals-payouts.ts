@@ -3,7 +3,7 @@ import type { EN_REFUSALS_PAYOUTS } from '../en/refusals-payouts';
 export const SW_REFUSALS_PAYOUTS: Record<keyof typeof EN_REFUSALS_PAYOUTS, string> = {
   'refuse.payoutNumber.byHand': 'Nchini {country} malipo hufanywa kwa mkono: hakuna namba ya malipo ya kuweka.',
   'refuse.payoutNumber.paidToBank': 'Nchini {country} unalipwa kwenye akaunti yako ya benki: weka hiyo badala ya namba.',
-  'refuse.payoutNumber.notKenyan': 'Si namba ya simu ya Kenya ambayo M-Pesa inaweza kulipa. Iandike kama 07XX XXX XXX au 01XX XXX XXX.',
+  'refuse.payoutNumber.notKenyan': 'Si namba ya simu ya Kenya inayoweza kulipwa kwa pesa kwa simu. Iandike kama 07XX XXX XXX au 01XX XXX XXX.',
   'refuse.payoutNumber.notMobileIn': 'Si namba ya simu ya {country}: iandike pamoja na msimbo wa nchi, {dial}…',
   'refuse.payoutNumber.alreadyNumber': 'Hiyo tayari ni namba yako ya malipo.',
   'refuse.payoutNumber.cannotText': 'Misimbo haiwezi kutumwa kwa SMS kutoka seva hii bado, kwa hiyo namba ya malipo haiwezi kuthibitishwa.',

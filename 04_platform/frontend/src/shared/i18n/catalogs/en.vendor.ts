@@ -456,16 +456,16 @@ export const enVendor = {
   'vendor.topup.waitBody': 'Nothing has been added yet. When the payment provider confirms it, the amount they confirm goes into your balance.',
   // 2026-11-01 — paid, and being checked with M-Pesa before it is credited.
   'vendor.topup.checking': 'Your payment of {amount} has arrived',
-  'vendor.topup.checkingBody': 'M-Pesa reference {ref}. We check every paybill payment with M-Pesa before it is added to your balance — usually a few minutes. There is nothing more to do.',
+  'vendor.topup.checkingBody': 'Payment reference {ref}. We check every payment with the service it was paid through before it is added to your balance — usually a few minutes. There is nothing more to do.',
   'vendor.topup.check': 'Check again',
 
   /* STK push — the shop app's twin. A prompt on a phone is the main path and the paybill is the fallback,
      so each line here has a counterpart above it and the screen shows whichever actually happened. */
   'vendor.topup.phone': 'Phone to send the payment request to',
-  'vendor.topup.phoneHint': 'We will try to send an M-Pesa request to this number. If it does not arrive, you can still pay with the reference.',
+  'vendor.topup.phoneHint': 'We will try to send a request to pay to this phone. If it does not arrive, you can still pay with the reference.',
   'vendor.topup.askPush': 'Send a request for {amount}',
   'vendor.topup.pushTitle': 'Check your phone',
-  'vendor.topup.pushNote': 'We asked M-Pesa for {amount}',
+  'vendor.topup.pushNote': 'A request to pay {amount} was sent to your phone',
   'vendor.topup.referenceAlso': 'If the prompt does not arrive, quote this',
   'vendor.topup.refused': 'The last request was not paid',
   // The twin of agent.home.topUpLands — a store prepays a balance rather than running a float.

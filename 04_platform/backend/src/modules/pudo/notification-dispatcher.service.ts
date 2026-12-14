@@ -7,7 +7,7 @@ import { ITEM_WORDS, type VehicleDefectDecided, type VehicleDefectReported, type
 import { CAUSE_WORDS, type HandoverClosedUnconfirmed, type HandoverConfirmedByPhone,type HandoverUnconfirmed,type VehicleBreakdownResolved, type VehicleBrokeDown, type VehicleLoadsHandedOver } from './vehicle-breakdown.service';
 import type { DeliveryTiming, PlanLeftWhy, ReceivingExceptionKind } from './dispatch.types';
 import { exceptionsInWords } from './receiving';
-import { UNCOLLECTED_H } from './pudo.config';
+import { NO_ANSWER_AFTER_DAYS, NO_ANSWER_WARN_H, UNCOLLECTED_H } from './pudo.config';
 import { runningLate } from './parcel.service';
 import { appUrl } from '../../foundation/mail/mail.templates';
 import { MailService } from '../../foundation/mail/mail.service';
@@ -667,6 +667,11 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     this.events.subscribe<{ parcelId: string; originAgentDid?: string }>(GlosEvent.Pudo.ParcelMinted, (e) => this.onMinted(e.payload));
     // 2026-11-05 — PRE-DROP-OFF: a booking went to another shop because this one had no place left — ask it to make room.
     this.events.subscribe<{ agentDid: string; reason: 'shelf' | 'cap' }>(GlosEvent.Pudo.BookingTurnedAway, (e) => this.onBookingTurnedAway(e.payload));
+    // 2026-12-14 — a parcel nobody collects: its shop told when its receiver gives it up, and when staff close it.
+    this.events.subscribe<{ parcelId: string; agentDid: string }>(GlosEvent.Pudo.ParcelGivenUp, (e) => this.tellShopUncollected(e.payload.parcelId, 'given_up'));
+    this.events.subscribe<{ parcelId: string; agentDid: string; paidToShop: number; currency: string }>(GlosEvent.Pudo.ParcelWrittenOff, (e) =>
+      this.tellShopUncollected(e.payload.parcelId, 'closed', { amount: e.payload.paidToShop, currency: e.payload.currency }),
+    );
     // 2026-11-06 — a booking moved to another drop-off shop by its booker: the new shop expects it, as at a booking.
     this.events.subscribe<{ parcelId: string; originAgentDid?: string }>(GlosEvent.Pudo.DropOffMoved, (e) => this.onMinted(e.payload));
     // Rule 5 (driver) — a dedicated-freight load was posted; ping active drivers near its pickup (same
@@ -2951,6 +2956,10 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       if (this.doors?.goesToADoor(parcel.parcelId)) continue;
       // "Bring your collection code" to somebody who is not being shown it is a reminder they cannot act on: it waits.
       if (this.parcels.codeHeldUntil(parcel, now)) continue;
+      // 2026-12-14 — its shop is closed for now: "come and collect it" would send them to a shut door, and its free days
+      // are not running. Not stamped, so it waits; the notice that the shop is open again is the reminder, where it is
+      // still due then (ShopChoiceService.onShopOpened stamps it).
+      if (parcel.destAgentDid && this.agents.find(parcel.destAgentDid)?.openState === 'closed') continue;
       const person = accountFor(this.parcels.receiverOf(parcel), this.persons);
       // Stamped even when there is nobody to tell, so a receiver who signs up next week is not greeted by
       // a reminder about a parcel that has been waiting a fortnight.
@@ -3543,8 +3552,83 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     for (const parcel of this.unclaimed.sweep(now)) {
       closed += 1;
       await this.finalNotice(parcel.parcelId);
+      // 2026-12-14 — its shop is told too: it holds the box, and is paid by the day from now.
+      await this.tellShopUncollected(parcel.parcelId, 'past_free');
+    }
+    // 2026-12-14 — SILENCE HAS AN END: warned before its holding stops, and at that moment on the staff list (endSilence).
+    // A hand-built spec's stand-in for the service has no such step.
+    const silence = typeof this.unclaimed.endSilence === 'function' ? this.unclaimed.endSilence(now) : { warned: [], ended: [] };
+    for (const parcel of silence.warned) await this.tellReceiverNoAnswer(parcel.parcelId, 'soon');
+    for (const parcel of silence.ended) {
+      await this.tellReceiverNoAnswer(parcel.parcelId, 'now');
+      await this.tellShopUncollected(parcel.parcelId, 'no_answer');
     }
     return { reminded, closed };
+  }
+
+  /**
+   * 2026-12-14 — THE SHOP IS TOLD (the owner: "fix weaknesses as recommended"). A parcel on its shelf that nobody collects
+   * changed hands four times without a word to the shop holding the box: its free days passed, its receiver gave it up, its
+   * holding stopped with no answer, staff closed it. Each is said on the shop's bell, once, in its language — never a text
+   * message — and opens the parcel in one tap (the owner: "a notice with a place opens there in one tap").
+   *
+   * What staff closing it says is the fact only: nothing in the system says what the shop does with the box itself then (the
+   * staff flow writes the rule they applied, free text, and hands the slot back), so the notice does not invent it.
+   */
+  private async tellShopUncollected(parcelId: string, why: 'past_free' | 'given_up' | 'no_answer' | 'closed', paid?: { amount: number; currency: string }): Promise<void> {
+    try {
+      const parcel = this.parcels.get(parcelId);
+      const did = parcel.destAgentDid;
+      if (!did || !this.shop(did)) return;
+      const words =
+        why === 'past_free'
+          ? noticeOf(said('dispatch2.shopUnclaimed.title', { parcel: parcelId }), said('dispatch2.shopUnclaimed.body', { days: NO_ANSWER_AFTER_DAYS }))
+          : why === 'given_up'
+            ? noticeOf(said('dispatch2.shopGaveUp.title', { parcel: parcelId }), said('dispatch2.shopGaveUp.body'))
+            : why === 'no_answer'
+              ? noticeOf(said('dispatch2.shopNoAnswer.title', { parcel: parcelId }), said('dispatch2.shopNoAnswer.body', { days: NO_ANSWER_AFTER_DAYS }))
+              : noticeOf(
+                  said('dispatch2.shopClosedByStaff.title', { parcel: parcelId }),
+                  paid && paid.amount > 0
+                    ? said('dispatch2.shopClosedByStaff.body', { amount: money(`${paid.currency} ${paid.amount.toFixed(2)}`, paid.amount, paid.currency) })
+                    : said('dispatch2.shopClosedByStaff.bodyNothing'),
+                );
+      await this.notifications.notify(did, {
+        kind: 'shelf_uncollected',
+        ...words,
+        // The parcel itself, found in Hand out as a scanned code finds it (the Shop app's `?parcel=`).
+        link: `/?parcel=${encodeURIComponent(parcelId)}`,
+        tag: `shelf-uncollected:${why}:${parcelId}`,
+        data: { parcelId, why },
+      });
+    } catch (err) {
+      this.logger.warn(`shop uncollected notice (${why}) failed for ${parcelId}: ${(err as Error).message}`);
+    }
+  }
+
+  /**
+   * 2026-12-14 — SILENCE HAS AN END, SAID TO THE RECEIVER FIRST: NO_ANSWER_WARN_H before their parcel's holding stops, that it
+   * goes to SeeBuyGet staff then if they say nothing; and at the moment, that it has. Both say it is still theirs and how to
+   * keep it. On their bell, never a text message. Once each a window (UnclaimedService.endSilence stamps them).
+   */
+  private async tellReceiverNoAnswer(parcelId: string, when: 'soon' | 'now'): Promise<void> {
+    try {
+      const parcel = this.parcels.get(parcelId);
+      const person = accountFor(this.parcels.receiverOf(parcel), this.persons);
+      if (!person) return;
+      const where = this.shopName(parcel.destAgentDid) ?? parcel.destZone ?? said('dispatch2.yourPickupPoint');
+      await this.notifications.notify(person.personDid, {
+        kind: 'parcel_ready',
+        ...(when === 'soon'
+          ? noticeOf(said('dispatch2.noAnswerSoon.title'), said('dispatch2.noAnswerSoon.body', { where, days: Math.round(NO_ANSWER_WARN_H / 24) }))
+          : noticeOf(said('dispatch2.noAnswer.title'), said('dispatch2.noAnswer.body', { where }))),
+        link: `/?parcel=${parcelId}`,
+        tag: `parcel-no-answer:${when}:${parcelId}`,
+        data: { parcelId },
+      });
+    } catch (err) {
+      this.logger.warn(`no-answer notice (${when}) failed for ${parcelId}: ${(err as Error).message}`);
+    }
   }
 
   /**

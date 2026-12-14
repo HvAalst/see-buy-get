@@ -11,6 +11,8 @@ export interface GlanceNumberProps {
   percent?: number;
   /** One line of plain language under the bar. No jargon, no abbreviations. */
   sub?: string;
+  /** 2026-12-14 — a second line under it, where the figure has a second fact beside it (a shop's credit line beside its balance). */
+  also?: string;
   /** Turns the bar red once it is genuinely full. */
   alert?: boolean;
   aside?: ComponentChildren;
@@ -21,7 +23,7 @@ export interface GlanceNumberProps {
  * often one-handed in a moving vehicle: one figure, one bar, one sentence. Anything else
  * that wants to be here belongs on a card below.
  */
-export function GlanceNumber({ label, value, unit, percent, sub, alert, aside }: GlanceNumberProps) {
+export function GlanceNumber({ label, value, unit, percent, sub, also, alert, aside }: GlanceNumberProps) {
   const pct = percent === undefined ? undefined : Math.max(0, Math.min(100, percent));
 
   return (
@@ -47,6 +49,7 @@ export function GlanceNumber({ label, value, unit, percent, sub, alert, aside }:
         </div>
       )}
       {sub ? <p class="glance__sub">{sub}</p> : null}
+      {also ? <p class="glance__sub glance__also">{also}</p> : null}
     </section>
   );
 }

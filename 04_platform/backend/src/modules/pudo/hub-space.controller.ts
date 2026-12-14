@@ -1,6 +1,8 @@
-import { Body, Controller, Get, Param, Post, Put, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Optional, Param, Post, Put, Query, Req } from '@nestjs/common';
 import { ApiQuery } from '@nestjs/swagger';
 import { sayWhyFor } from '../../foundation/http/problem.filter';
+import { BooksService } from '../../foundation/books/books.service';
+import { earnedKindOf, hubEarnedPage, hubEarnings, HubEarnedLinesView, HubEarningsView, weekNameOf, type EarningHub } from './hub-earnings';
 import { hubMay } from './hub-people';
 import { ShopStaffService } from './shop-staff.service';
 import { HubPeopleCountsView } from './shop-staff.types';
@@ -34,6 +36,8 @@ export class HubSpaceController {
     private readonly attentionLists: HubAttentionService,
     // 2026-12-08 — its people and their roles (hub plan part 7): who may set the cut-offs, and who did how much.
     private readonly people: ShopStaffService,
+    // 2026-12-14 — its company's books: what the hub was paid, read where it was booked.
+    @Optional() private readonly books?: BooksService,
   ) {}
 
   /** What its floor holds now: bags waiting to be sorted and going out, of its places; parcels sorted today, of its day's. */
@@ -199,6 +203,41 @@ export class HubSpaceController {
   }
 
   /**
+   * 2026-12-14 — WHAT THE HUB WAS PAID (the owner's rule: a hub is paid its own fee, at the custody event): this week and last,
+   * Sunday to Saturday, for its sorting, its bags passed on and its receiving, each with how many and how much — read from its
+   * company's books, where each was booked as the work was done. Its owner's alone, as its fee is: not its people, not staff (who
+   * read the company's books). Where a partner pays the hub instead, nothing is booked here (`ours` false).
+   */
+  @Roles('mdp')
+  @Get('mdps/:id/earnings')
+  earnings(@Param('id') id: string, @Actor() actor: IntrospectionResult): HubEarningsView {
+    return hubEarnings(this.books, id, this.earningHub(id, actor));
+  }
+
+  /** The list behind one line of it: one kind of work in this week or last, newest first, a page at a time. */
+  @Roles('mdp')
+  @Get('mdps/:id/earnings/lines')
+  @ApiQuery({ name: 'week', required: false, enum: ['this', 'last'], description: 'This week where absent.' })
+  @ApiQuery({ name: 'kind', required: true, enum: ['sort', 'pass_on', 'receiving'] })
+  @ApiQuery({ name: 'offset', required: false })
+  @ApiQuery({ name: 'limit', required: false, description: '1–50; 20 where absent.' })
+  earningsLines(
+    @Param('id') id: string,
+    @Actor() actor: IntrospectionResult,
+    @Query('kind') kind?: string,
+    @Query('week') week?: string,
+    @Query('offset') offset?: string,
+    @Query('limit') limit?: string,
+  ): HubEarnedLinesView {
+    const hub = this.earningHub(id, actor);
+    const which = earnedKindOf(kind);
+    if (!which) throw refused('VALIDATION_FAILED', said('refuse.mdp.earningsKind'), { field: 'kind' });
+    const from = Math.max(0, Math.floor(Number(offset) || 0));
+    const size = Math.min(50, Math.max(1, Math.floor(Number(limit) || 20)));
+    return hubEarnedPage(this.books, hub, weekNameOf(week), which, from, size);
+  }
+
+  /**
    * 2026-12-08 — ITS LOAD-OUT LISTS (hub plan part 5): the bags just loaded onto one vehicle, each by the load the hub already makes,
    * finished as a list — vehicle, driver, bags, seals, parcels, time — that the driver confirms on their phone and the hub prints.
    * Read by the hub, its people and staff; finished by the hub's own people only.
@@ -258,6 +297,19 @@ export class HubSpaceController {
   attentionSeen(@Param('id') id: string, @Body() dto: AttentionSeenDto, @Actor() actor: IntrospectionResult, @Req() req?: { headers?: Record<string, unknown> }): HubAttentionView {
     this.floorOnly(id, actor, 'refuse.mdp.attentionStaff');
     return this.attentionLists.seeTo(id, dto.checkInId, dto.parcelId, actor?.actorName?.trim() || this.mdps.require(id).name, sayWhyFor(req));
+  }
+
+  /**
+   * The hub's owner, reading what the hub was paid: staff and its people refused by name, everything asked before anything is read.
+   * The hub as the books are read for it — none where no company of ours contracts it.
+   */
+  private earningHub(id: string, actor: IntrospectionResult): EarningHub | undefined {
+    const hub = this.mdps.require(id); // 404 if unknown
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.mdp.earningsStaff'));
+    if (!actor?.did || actor.did !== hub.did) throw refused('FORBIDDEN', said('refuse.hubSpaceDoor.onlyTheHubCanDo'));
+    if (!hubMay(this.people.hubHandOf(actor), 'readEarnings')) throw refused('FORBIDDEN', said('refuse.mdp.earningsOwner'));
+    const entityId = this.mdps.entityIdOrNone(hub);
+    return entityId ? { mdpId: hub.mdpId, entityId, currency: this.mdps.currencyOf(hub) } : undefined;
   }
 
   /** This hub's own sign-in (its owner or one of its people), or network staff. */

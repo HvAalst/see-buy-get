@@ -35,7 +35,7 @@ export const en: TrainingWords = {
     },
     word: {
       title: 'A word from you',
-      body: 'The network reminds a receiver once. After that it is you. Beside each parcel under “Waiting to be collected” is “Message”: it writes to the customer inside SeeBuyGet. It reaches only a customer who signed in to the SeeBuyGet app with the phone number they gave; if there is nobody to reach, the app says so.',
+      body: 'The network reminds a receiver once in the free days, tells them when the free time runs out, and tells them again before the parcel goes to SeeBuyGet staff. In between, it is you. Beside each parcel under “Waiting to be collected” is “Message”: it writes to the customer inside SeeBuyGet. It reaches only a customer who signed in to the SeeBuyGet app with the phone number they gave; if there is nobody to reach, the app says so.',
       steps: [
         'Find the parcel under “Waiting to be collected”: the one that has waited longest is first.',
         'Tap “Message” beside it, and say when you are open, or that it has been here a while.',
@@ -47,16 +47,16 @@ export const en: TrainingWords = {
       title: 'What the receiver can answer',
       body: 'When the free time runs out, the receiver gets a notice in their SeeBuyGet app: “Your collection time has run out”. It tells them the parcel is still theirs, says what holding it costs so far, and offers four answers.',
       steps: [
-        '“I am coming — hold it for me”: three more days, free the first time. A second time, those days are paid at your counter.',
+        '“I am coming — hold it for me”: three more days, free the first time. A second time, those days are paid at your counter. Either way your shop is paid for the extra days counted so far.',
         '“Someone else will collect it”: the receiver names a person and gives them a code that starts with COL-. That code opens the parcel, and so does the receiver’s own.',
-        '“I do not want it”: the receiver gives the parcel up. It stays in its slot until SeeBuyGet staff close it.',
-        '“I never ordered this”: it is written on the parcel’s record. The parcel is not given up, and stays in its slot.',
+        '“I do not want it”: the receiver gives the parcel up. It stays in its slot until SeeBuyGet staff close it, and your bell tells you.',
+        '“I never ordered this”: SeeBuyGet staff are told, and look into it. The parcel is not given up, and stays in its slot.',
       ],
       remember: 'Whatever the receiver answers, the parcel stays in its slot until it is collected or staff close it.',
     },
     giveup: {
       title: 'Nobody else can give it up',
-      body: 'The goods belong to the person they are for. Only that person can give them up, in their own app: not the sender, not the store, and not you. A parcel given up goes on a list that SeeBuyGet staff work through. They close it under the rules of your country, and your shop is paid for the days it held the parcel. Its slot is then free.',
+      body: 'The goods belong to the person they are for. Only that person can give them up, in their own app: not the sender, not the store, and not you. A parcel given up goes on a list that SeeBuyGet staff work through, and so does one whose receiver has not answered for 14 days past the free time. They close it under the rules of your country, and your shop is paid for the days it held the parcel. Its slot is then free. Your bell tells you at each step, and each notice opens the parcel.',
       steps: [
         'Keep the parcel in its slot until it leaves “Waiting to be collected”.',
         'Never sell it, open it, throw it away or hand it to anybody without a code.',
@@ -121,7 +121,7 @@ export const en: TrainingWords = {
       options: {
         keep: {
           say: 'Keep it in its slot. It leaves only with its code, or when SeeBuyGet staff close it.',
-          then: 'The goods stay safe for their owner. If the receiver gives it up, staff close it under your country’s rules and pay your shop for the days it held it.',
+          then: 'The goods stay safe for their owner. If the receiver gives it up, or never answers, it goes to SeeBuyGet staff, who close it under your country’s rules and pay your shop for the days it held it.',
         },
         sell: {
           say: 'Sell it, and keep the money for the slot.',
@@ -278,7 +278,7 @@ export const en: TrainingWords = {
         bin: 'It is yours now: sell it or throw it away.',
         sender: 'You send it back to its sender yourself, as a new parcel at your own cost.',
       },
-      why: 'A parcel given up goes on a list for SeeBuyGet staff. They close it under your country’s rules and pay your shop for the days it held it.',
+      why: 'A parcel given up goes on a list for SeeBuyGet staff. They close it under your country’s rules and pay your shop for the days it held it. Your bell tells you when it is given up, and when staff close it.',
     },
     notmine: {
       ask: 'The receiver answered “I never ordered this”. What do you do with the parcel?',
@@ -287,7 +287,16 @@ export const en: TrainingWords = {
         throw: 'Throw it away: nobody wants it.',
         give: 'Give it to whoever comes first and asks for it, since nobody claims it.',
       },
-      why: '“I never ordered this” is written on the parcel’s record. It is not the same as giving it up: the parcel stays where it is.',
+      why: '“I never ordered this” is written on the parcel’s record, and SeeBuyGet staff are told. It is not the same as giving it up: the parcel stays where it is.',
+    },
+    silence: {
+      ask: 'A receiver never answers about a parcel past its free time. What happens after 14 days?',
+      options: {
+        staff: 'It goes to SeeBuyGet staff to decide, and stays in its slot until they close it.',
+        shop: 'It becomes your shop’s, to sell or to keep.',
+        wait: 'Nothing at all: it waits on your shelf for as long as it takes, however many weeks or months that is.',
+      },
+      why: 'Silence has an end: 14 days past the free time it goes on the staff list, still its receiver’s. Your bell tells you, and your shop is paid for the days it held it.',
     },
     closed: {
       ask: 'You close with “Close for now” for two days. What happens to the free days of the parcels on your shelf?',

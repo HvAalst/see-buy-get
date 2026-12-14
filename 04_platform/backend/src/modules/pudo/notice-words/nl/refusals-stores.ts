@@ -6,7 +6,7 @@ export const NL_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.fundingDoor.thisTokenDoesNotSay': 'Dit token zegt niet welk bedrijf het beheert',
   'refuse.fundingDoor.notAvailable': 'Niet beschikbaar',
   'refuse.mollieFundingRail.payingOnlineIsNotSet': 'Online betalen is hier nog niet ingesteld',
-  'refuse.mollieFundingRail.mollieDidNotOpenThe': 'Mollie heeft de betaling niet geopend: probeer het zo nog eens',
+  'refuse.mollieFundingRail.mollieDidNotOpenThe': 'De betaaldienst heeft de betaling niet geopend: probeer het zo nog eens',
   'refuse.mollieFundingRail.aMollieNoticeNamesIts': 'Een melding van Mollie noemt de betaling waar ze over gaat',
   'refuse.mollieFundingRail.noMollieAccountOfOurs': 'Hier is geen Mollie-account van ons ingesteld',
   'refuse.interest.noSuchCountry': 'Dat land bestaat niet: {country}',

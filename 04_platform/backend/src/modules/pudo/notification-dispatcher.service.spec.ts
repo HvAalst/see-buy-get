@@ -21,6 +21,8 @@ interface HarnessOpts {
   signups?: Record<string, { status: AgentStatus; shopName?: string; kyc?: { idCopyRef?: string; tradingLicenceRef?: string; shopPhotoRefs?: string[] }; kycRejection?: { reason: string; at: string }; signupNudgedFor?: string }>;
   /** What the window-closing half of the shelf sweep found, so the final-notice cases can name it. */
   unclaimedSweep?: () => Array<{ parcelId: string }>;
+  /** 2026-12-14 — what the silence step found: parcels whose receiver is warned, and those gone to the staff list. */
+  endSilence?: () => { warned: Array<{ parcelId: string }>; ended: Array<{ parcelId: string }> };
   // rule 1 + rule 4 (senderMobile picks the peer-send vs vendor copy)
   parcel?: { receiverPhoneHash?: string; senderPhoneHash?: string; vendorId?: string; binSlot?: string; destAgentDid?: string; destZone?: string; senderMobile?: string } | null;
   personByHash?: Record<string, { personDid: string }>;
@@ -138,7 +140,7 @@ function harness(opts: HarnessOpts) {
 
   // The window-closing half of the shelf sweep, stubbed: these cases are about who gets TOLD what, and a
   // real UnclaimedService would drag a shelf, a wallet and a return book into every one of them.
-  const unclaimed = { sweep: () => (opts.unclaimedSweep ? opts.unclaimedSweep() : []) } as unknown as UnclaimedService;
+  const unclaimed = { sweep: () => (opts.unclaimedSweep ? opts.unclaimedSweep() : []), ...(opts.endSilence ? { endSilence: opts.endSilence } : {}) } as unknown as UnclaimedService;
   const vendors = {
     notify: (...call: unknown[]) => {
       opts.vendorCalls?.push(call);
@@ -848,6 +850,62 @@ describe('NotificationDispatcher — the uncollected reminder', () => {
     // every time somebody fumbled a collection code.
     const { dispatcher } = harness({ onShelf: [shelved({ readyAt: undefined })], personByHash: receiver, agents: shop });
     expect(await dispatcher.remindUncollected()).toBe(0);
+  });
+
+  it('2026-12-14 — passes a parcel at a closed shop by, unstamped: its free days are not running, and the door is shut', async () => {
+    const waiting = shelved();
+    const { dispatcher, notifications } = harness({ onShelf: [waiting], personByHash: receiver, agents: shop, signups: { 'did:glos:shop': { status: 'ACTIVE', openState: 'closed' } as never } });
+    expect(await dispatcher.remindUncollected()).toBe(0);
+    expect(notifications.inboxFor('did:glos:person-r')).toHaveLength(0);
+    // Not stamped: once the shop is open again, the reminder is still to come (or the notice that it opened is it).
+    expect((waiting as { uncollectedRemindedAt?: string }).uncollectedRemindedAt).toBeUndefined();
+  });
+});
+
+/*
+ * 2026-12-14 — A PARCEL NOBODY COLLECTS, TOLD TO THE SHOP HOLDING IT AND TO ITS RECEIVER (the owner: "fix weaknesses as
+ * recommended"). On the bell, once each, opening the parcel in one tap; never a text message.
+ */
+describe('NotificationDispatcher — a parcel nobody collects: the shop and the receiver are told', () => {
+  const rx = { 'hash-rx': { personDid: 'did:person:rx' } };
+  const shop = { 'did:agent:9': { shopName: "Mama Sarah's" } };
+  const onShelf = { parcelId: 'PUD-1', receiverPhoneHash: 'hash-rx', destAgentDid: 'did:agent:9', destZone: 'Westlands' };
+
+  it('tells the shop when a parcel on its shelf passes its free days, opening the parcel', async () => {
+    const { notifications, dispatcher } = harness({ parcel: onShelf, personByHash: rx, agents: shop, unclaimedSweep: () => [{ parcelId: 'PUD-1' }] });
+    await dispatcher.sweepShelf();
+    const told = notifications.inboxFor('did:agent:9');
+    expect(told).toEqual([expect.objectContaining({ kind: 'shelf_uncollected', title: 'Parcel PUD-1 is past its free days', link: '/?parcel=PUD-1', data: { parcelId: 'PUD-1', why: 'past_free' } })]);
+    expect(told[0].body).toContain('for up to 14 days');
+  });
+
+  it('tells the shop when its receiver gives the parcel up, and when staff close it — with what it was paid, or the fact alone', async () => {
+    const { events, notifications } = harness({ parcel: onShelf, personByHash: rx, agents: shop });
+    await events.publish(GlosEvent.Pudo.ParcelGivenUp, { parcelId: 'PUD-1', agentDid: 'did:agent:9' });
+    await events.publish(GlosEvent.Pudo.ParcelWrittenOff, { parcelId: 'PUD-1', agentDid: 'did:agent:9', paidToShop: 1.4, currency: 'KES' });
+    await events.publish(GlosEvent.Pudo.ParcelWrittenOff, { parcelId: 'PUD-1', agentDid: 'did:agent:9', paidToShop: 0, currency: 'KES' });
+    const told = notifications.inboxFor('did:agent:9');
+    expect(told.map((n) => n.title)).toEqual(expect.arrayContaining(['The receiver gave up parcel PUD-1', 'SeeBuyGet staff closed parcel PUD-1']));
+    expect(told.every((n) => n.kind === 'shelf_uncollected' && n.link === '/?parcel=PUD-1')).toBe(true);
+    expect(told.find((n) => n.title.startsWith('The receiver'))!.body).toMatch(/^Keep it in its slot\. SeeBuyGet staff decide/);
+    const closed = told.filter((n) => n.title.startsWith('SeeBuyGet staff')).map((n) => n.body);
+    expect(closed).toEqual(expect.arrayContaining(['Nobody collected it. Your shop was paid KES 1.40 for the days it held it, and the app no longer keeps a slot for it.', 'Nobody collected it. The app no longer keeps a slot for it.']));
+    // The receiver hears none of the shop's notices.
+    expect(notifications.inboxFor('did:person:rx')).toHaveLength(0);
+  });
+
+  it('silence has an end: the receiver warned before, told at the moment, and the shop told it is on the staff list', async () => {
+    const warned = harness({ parcel: onShelf, personByHash: rx, agents: shop, endSilence: () => ({ warned: [{ parcelId: 'PUD-1' }], ended: [] }) });
+    await warned.dispatcher.sweepShelf();
+    expect(warned.notifications.inboxFor('did:person:rx')).toEqual([expect.objectContaining({ kind: 'parcel_ready', title: 'Your parcel has waited a long time', link: '/?parcel=PUD-1' })]);
+    expect(warned.notifications.inboxFor('did:person:rx')[0].body).toContain("still at Mama Sarah's and still yours. If we hear nothing from you within 3 days");
+    expect(warned.notifications.inboxFor('did:agent:9')).toHaveLength(0);
+
+    const ended = harness({ parcel: onShelf, personByHash: rx, agents: shop, endSilence: () => ({ warned: [], ended: [{ parcelId: 'PUD-1' }] }) });
+    await ended.dispatcher.sweepShelf();
+    expect(ended.notifications.inboxFor('did:person:rx')).toEqual([expect.objectContaining({ title: 'SeeBuyGet staff now decide about your parcel', link: '/?parcel=PUD-1' })]);
+    expect(ended.notifications.inboxFor('did:person:rx')[0].body).toContain('still yours: collect it with your code');
+    expect(ended.notifications.inboxFor('did:agent:9')).toEqual([expect.objectContaining({ kind: 'shelf_uncollected', title: 'Nobody answered about parcel PUD-1', link: '/?parcel=PUD-1' })]);
   });
 });
 

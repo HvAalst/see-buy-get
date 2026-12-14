@@ -230,6 +230,16 @@ export class FleetManagerService {
     });
   }
 
+  /**
+   * 2026-12-14 — THE PAPERS OF A FLEET WAITING FOR STAFF: its registration, its operator's licence, its owner's ID and its proof of
+   * address, as its row shows them. Nothing once staff have decided — as a shop's (AgentService.papersAwaitingDecision).
+   */
+  papersAwaitingDecision(did: string): string[] {
+    const m = this.require(did);
+    if (m.status !== 'KYC_PENDING' || !m.kyc) return [];
+    return [m.kyc.businessRegCertRef, m.kyc.operatorLicenceRef, m.kyc.ownerIdRef, m.kyc.proofOfAddressRef].filter((x): x is string => Boolean(x));
+  }
+
   /** Did this reader put the fleet's papers on record? Then they are not the one to approve them. */
   papersEnteredBy(m: Pick<FleetManager, 'did' | 'kyc'>, reader: Signer): boolean {
     if (!m.kyc?.enteredBy) return false;
@@ -252,6 +262,9 @@ export class FleetManagerService {
       if (why) m.kycRejection = { reason: why, at: new Date().toISOString(), ...(by ? { by } : {}) };
       // The owner's ID photo goes with the decision (the owner, 2026-11-01: "People's ID photos only" — as a driver's since 2026-10-30).
       this.media?.dropCheckedPaper(m.kyc?.ownerIdRef);
+      // 2026-12-14 — and so do the company's papers sent with it (data minimisation): nothing was decided on them, and a fresh set
+      // is put on record. What stays is the reason and who refused.
+      for (const ref of [m.kyc?.businessRegCertRef, m.kyc?.operatorLicenceRef, m.kyc?.proofOfAddressRef]) this.media?.dropRefusedPaper(ref);
       m.kyc = undefined;
       this.enteredKeys.delete(did);
       return this.transition(m, 'DRAFT');

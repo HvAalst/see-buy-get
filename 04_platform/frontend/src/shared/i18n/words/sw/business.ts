@@ -1853,7 +1853,7 @@ export const words: Record<string, string> = {
   "business.parcels.topUp": "Ongeza salio",
   "business.parcels.topUpAmount": "Kiasi ({currency})",
   "business.parcels.topUpPhone": "Simu inayolipa",
-  "business.parcels.topUpPhoneHint": "Hutumiwa ombi la kuidhinisha. Iache patupu ili ulipe kwa paybill ukitumia rejea.",
+  "business.parcels.topUpPhoneHint": "Hutumiwa ombi la kulipa ili ulidhinishe. Iache patupu ili ulipe kwa rejea badala yake.",
   "business.parcels.topUpAsk": "Omba kulipa",
   "business.parcels.asked": "Umeomba. Salio huongezeka pindi malipo yanapothibitishwa.",
   "business.parcels.bookShow": "Onyesha daftari",

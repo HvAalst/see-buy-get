@@ -18,12 +18,14 @@ export type HubHand = 'owner' | HubRole;
 /**
  * The acts that are a role's: what a supervisor does beside a clerk, and what only the owner does. 2026-12-09 — `pairWall`: pair and
  * take off the hub's wall screens (weakness A2), the owner's and a supervisor's. 2026-12-10 — `setClock` and `setWallHour`: the
- * clock the hub keeps, and the hour its wall screens take a new version — the hub's settings, its owner's alone.
+ * clock the hub keeps, and the hour its wall screens take a new version — the hub's settings, its owner's alone. 2026-12-14 —
+ * `readEarnings`: what the hub was paid, its owner's alone, as its fee is (the lesson says so: "the fee and the hub's money stay
+ * with the owner").
  */
-export type HubAct = 'setCutOffs' | 'managePeople' | 'readAllCounts' | 'setRoles' | 'pairWall' | 'readFloorLog' | 'setClock' | 'setWallHour';
+export type HubAct = 'setCutOffs' | 'managePeople' | 'readAllCounts' | 'setRoles' | 'pairWall' | 'readFloorLog' | 'setClock' | 'setWallHour' | 'readEarnings';
 
 /** The acts only the owner does. */
-const OWNER_ONLY: ReadonlySet<HubAct> = new Set<HubAct>(['setRoles', 'setClock', 'setWallHour']);
+const OWNER_ONLY: ReadonlySet<HubAct> = new Set<HubAct>(['setRoles', 'setClock', 'setWallHour', 'readEarnings']);
 
 /** Whether this hand may do this act. A clerk receives, sorts and loads, and reads their own counts — none of these. */
 export function hubMay(hand: HubHand | undefined, act: HubAct): boolean {

@@ -555,7 +555,7 @@ function FilterSheet({ open, onClose, query, points, onApply, onClearAll }: { op
  * with a request waiting it shows the reference and the rail's own words, because there is nothing else
  * to do; with none it asks for an amount.
  */
-function TopUpSheet({ open, onClose, state, actions }: { open: boolean; onClose: () => void; state: VendorState; actions: VendorActions }) {
+export function TopUpSheet({ open, onClose, state, actions }: { open: boolean; onClose: () => void; state: VendorState; actions: VendorActions }) {
   const t = useT();
   const [amount, setAmount] = useState('100');
   const [phone, setPhone] = useState('');
@@ -612,15 +612,18 @@ function TopUpSheet({ open, onClose, state, actions }: { open: boolean; onClose:
       <TopUpCostNote terms={state.topUpTerms} amount={value} risesBy={t('vendor.topup.lands')} />
       {/* The number that will ring, typed rather than read off the store's record — the line that pays is
           often the owner's own, and a PIN prompt on a handset nobody offered is worse than no prompt. */}
-      <div class="field">
-        <label class="field__label" for="vtopup-phone">
-          {t('vendor.topup.phone')}
-        </label>
-        <PhoneField id="vtopup-phone" value={phone} onInput={(v) => setPhone(v)} />
-        <p class="hint">{t('vendor.topup.phoneHint')}</p>
-      </div>
-      <Button chevron={false} busy={state.busy === 'topup'} disabled={!(value > 0)} onClick={() => void actions.topUp(value, phone.trim() || undefined)}>
-        {value > 0 ? t(phone.trim() ? 'vendor.topup.askPush' : 'vendor.topup.ask', { amount: money(value, state.vendor?.currency) }) : t('vendor.topup.addMoney')}
+      {/* 2026-12-14 — only where the money is paid from a phone: a payment page asks no number. */}
+      {state.topUpNeedsPhone ? (
+        <div class="field">
+          <label class="field__label" for="vtopup-phone">
+            {t('vendor.topup.phone')}
+          </label>
+          <PhoneField id="vtopup-phone" value={phone} onInput={(v) => setPhone(v)} />
+          <p class="hint">{t('vendor.topup.phoneHint')}</p>
+        </div>
+      ) : null}
+      <Button chevron={false} busy={state.busy === 'topup'} disabled={!(value > 0)} onClick={() => void actions.topUp(value, (state.topUpNeedsPhone && phone.trim()) || undefined)}>
+        {value > 0 ? t(state.topUpNeedsPhone && phone.trim() ? 'vendor.topup.askPush' : 'vendor.topup.ask', { amount: money(value, state.vendor?.currency) }) : t('vendor.topup.addMoney')}
       </Button>
       <Button variant="link" onClick={onClose}>
         {t('vendor.topup.notNow')}

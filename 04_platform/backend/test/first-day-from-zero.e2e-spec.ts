@@ -325,7 +325,9 @@ describe('the first day of a new installation, as it would be live', () => {
       // Staff find it in their queue, with pictures they can open.
       const queued = (await must(http().get('/v1/sbg/agents/kyc-queue').set(bearer(amina)), 200)).find((a: { did: string }) => a.did === shop.did);
       expect(queued.kyc).toMatchObject({ idCopyRef, tradingLicenceRef, shopPhotoRefs: [shopFront] });
-      await must(http().get(`/v1/sbg/media/${idCopyRef}`).set(bearer(amina)), 200);
+      // 2026-12-14 — through the shop's own door: an ID photo never opens for staff through the general one.
+      await must(http().get(`/v1/sbg/agents/${shop.did}/papers/${idCopyRef}`).set(bearer(amina)), 200);
+      await must(http().get(`/v1/sbg/media/${idCopyRef}`).set(bearer(amina)), 404);
       // Sent once: a second sending is refused, not queued twice — and it is told THAT, whatever it sends this time.
       for (const again of [{ idCopyRef, tradingLicenceRef, shopPhotoRefs: [shopFront] }, { idCopyRef: 'id.jpg', tradingLicenceRef: 'licence.jpg', shopPhotoRefs: ['shop-front.jpg'] }]) {
         const second = await http().post(`${own}/submit-kyc`).set(bearer(shop.token)).send(again);

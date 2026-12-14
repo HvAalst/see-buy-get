@@ -45,7 +45,7 @@ export const SW_REFUSALS_PAYMENTS: Record<keyof typeof EN_REFUSALS_PAYMENTS, str
   'refuse.loadPay.loadIs': 'Hali ya mzigo: {status}',
   'refuse.loadPay.alreadyWaiting': 'Malipo ya mzigo huu tayari yanasubiri: yalipe, au subiri hadi muda wake uishe',
   'refuse.loadPay.priceNotOpen': 'Bei hiyo haipatikani tena',
-  'refuse.loadPay.givePhone': 'Weka nambari ambayo M-Pesa inapaswa kuiomba, pamoja na msimbo wa nchi',
+  'refuse.loadPay.givePhone': 'Weka nambari ya simu utakayolipa nayo, pamoja na msimbo wa nchi',
   'refuse.loadPay.noneWaiting': 'Hakuna malipo ya mzigo yanayomsubiri mtu huyu',
 
   'refuse.directPay.notDirect': 'SeeBuyGet humlipa msafirishaji wa mzigo huu: hakuna cha kulipwa na mtumaji hapa',
@@ -66,7 +66,7 @@ export const SW_REFUSALS_PAYMENTS: Record<keyof typeof EN_REFUSALS_PAYMENTS, str
   'refuse.bookingPay.notEur': 'Kulipa mtandaoni ni kwa euro pekee: lipa dukani',
   'refuse.bookingPay.noAccount': 'Kulipa mtandaoni bado hakujawekwa: lipa dukani',
   'refuse.bookingPay.sendAppOnly': 'Ni uhifadhi uliofanywa kwenye programu ya Send pekee ndio hulipwa mtandaoni',
-  'refuse.bookingPay.noPaymentGiven': 'Mollie haikurudisha malipo',
-  'refuse.bookingPay.didNotAnswerAsExpected': 'Mollie haikujibu kama ilivyotarajiwa: {why}',
-  'refuse.bookingPay.couldNotBeReached': 'Mollie haikupatikana: jaribu tena baada ya muda mfupi',
+  'refuse.bookingPay.noPaymentGiven': 'Huduma ya malipo haikurudisha malipo',
+  'refuse.bookingPay.didNotAnswerAsExpected': 'Huduma ya malipo haikujibu kama ilivyotarajiwa: {why}',
+  'refuse.bookingPay.couldNotBeReached': 'Huduma ya malipo haikupatikana: jaribu tena baada ya muda mfupi',
 };

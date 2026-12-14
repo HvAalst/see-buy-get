@@ -12,6 +12,7 @@ import { addPictureGroup } from '../../../shared/learn/pictures';
 import { HUB_PEOPLE_WORDS, HUB_PEOPLE_WORDS_SUPERVISOR } from '../staffWords';
 import { handOnFloor, hubRoleWords, runsTheFloor } from '../people';
 import { PeopleCountsCard } from './PeopleCountsCard';
+import { HubPaidCard } from './HubPaidCard';
 import type { SbgClient } from '../../../lib/sbg';
 import { HubReachCard } from './HubReachCard';
 import { CarriersCard } from './CarriersCard';
@@ -199,6 +200,8 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, 
         </div>
       </Card>
       )}
+      {/* 2026-12-14 — what the hub was paid, this week and last, read from its company's books: its owner's, as its fee is. */}
+      {state.staff ? null : <HubPaidCard sbg={sbg ?? null} mdpId={hub?.mdpId} />}
 
       <PriceSheet open={priceOpen} onClose={() => setPriceOpen(false)} state={state} actions={actions} />
       {state.staff ? null : <HubPinSheet open={pinOpen} onClose={() => setPinOpen(false)} state={state} actions={actions} />}

@@ -354,6 +354,8 @@ function ParcelDetail({ parcel, state, actions, client }: { parcel: ConsumerParc
           {parcel.receiverResponse ? (
             <Note tone="info" icon="check" title={t('send.notice.answered')} detail={t(`send.notice.choice.${parcel.receiverResponse.choice}` as 'send.notice.choice.coming')} />
           ) : null}
+          {/* 2026-12-14 — silence has an end: no answer before its holding stopped, so staff decide now. Still theirs till then. */}
+          {parcel.noAnswerAt && !parcel.relinquishedAt ? <Note tone="warn" icon="info" title={t('send.notice.noAnswerTitle')} detail={t('send.notice.noAnswerDetail')} /> : null}
 
           {!parcel.relinquishedAt ? (
             <div class="stack">

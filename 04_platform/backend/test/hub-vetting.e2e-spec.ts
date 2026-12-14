@@ -110,6 +110,9 @@ describe('a hub is vetted before it works, over the wire', () => {
     const decide = (body: Record<string, unknown>) => http().post(`/v1/sbg/mdps/${own.mdpId}/papers-decision`).set(operator).send(body);
     expect((await decide({ approve: false }).expect(400)).body.code).toBe('REASON_REQUIRED');
     expect((await decide({ approve: false, reason: 'The licence is out of date' }).expect(201)).body.vetting).toMatchObject({ state: 'draft', refusal: { reason: 'The licence is out of date' } });
+    // 2026-12-14 — refused, every paper it sent is deleted, not only the ID photo: nothing was decided on them (data minimisation).
+    for (const ref of [papers.licenceRef, ...papers.photoRefs]) await http().get(`/v1/sbg/media/${ref}`).set(operator).expect(404);
+    for (const ref of [papers.licenceRef, ...papers.photoRefs]) await http().get(`/v1/sbg/media/${ref}`).set(hub).expect(404);
     await new Promise((r) => setImmediate(r));
     expect(app.get(NotificationService).inboxFor(signed.did)[0]).toMatchObject({ kind: 'papers_checked', title: `${name}: your papers were not accepted`, body: expect.stringContaining('The licence is out of date') });
     expect((await http().get('/v1/sbg/hub-papers').set(operator).expect(200)).body.some((r: { mdpId: string }) => r.mdpId === own.mdpId)).toBe(false);

@@ -91,6 +91,7 @@ export const AM_LINES: Record<keyof typeof EN_LINES, string> = {
   'scanNote.proxyNamed': '{name} በተቀባዩ ስም እንዲወስድ ተሰይሟል',
   'scanNote.gaveUpSenderMay': 'ተቀባዩ ይገባኛል ጥያቄያቸውን ትተዋል · ላኪው አሁንም መልሶ ሊወስደው ይችላል',
   'scanNote.gaveUpDisposal': 'ተቀባዩ ይገባኛል ጥያቄያቸውን ትተዋል · መወገድን ይጠብቃል',
+  'scanNote.noAnswerStaff': 'ከነጻ ጊዜው በኋላ ለ{days} ቀናት ከተቀባዩ መልስ የለም · የSeeBuyGet ሠራተኞች ይወስናሉ',
   'scanNote.inboundOrder': 'ገቢ · ትዕዛዝ {order}',
   'lines.byCompanyAdministrator': 'የድርጅትዎ አስተዳዳሪ',
   'scanNote.peerSendCreated': 'በአንድ ሰው የተላከ · በ{shop} የሚሰጥ',

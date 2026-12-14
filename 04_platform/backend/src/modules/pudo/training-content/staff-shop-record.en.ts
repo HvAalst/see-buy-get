@@ -35,14 +35,15 @@ export const en: TrainingWords = {
       remember: 'A shop’s clean record is its owner’s declaration. The console keeps the tick, never a certificate.',
     },
     row: {
-      title: 'What the row shows you, and what it does not',
-      body: 'Under “Documents”, the row counts what the shop attached: its owner’s ID, its trading licence and a photo of its front, so a full set reads “3 attached”. Press “Let them in”, and the licence is shown under “The trading licence they sent”. It is the one paper this row shows you.',
+      title: 'What the row shows you',
+      body: 'Under “Documents”, the row counts what the shop attached: its trading licence, its owner’s ID and a photo of its front, so a full set reads “3 attached”. Under it, the row shows all of them, in that order: tap one to see it full size. Only staff who check papers in the shop’s country see them, and only until one of us decides.',
       steps: [
         'Read the licence number on the photo against the number after “licence” in “Kit”.',
-        'No photo, only “No photograph of the licence is stored.”: refuse, and ask for one. A date cannot be read from nothing.',
+        'Look that the second photo is an ID card you can read, and the third the front of a shop. A Dutch ID where the citizen service number (BSN) can be read: refuse, and ask for it to be covered and sent again.',
+        'No licence photo, only “No photograph of the licence is stored.” once you press “Let them in”: refuse, and ask for one. A date cannot be read from nothing.',
         'Type the last day written on it under “Trading licence valid until, as you read it”. A day already past is not taken: the console says “That date has already passed — a renewed licence runs into the future.”',
       ],
-      remember: 'On this row you read the licence: its number and its last day, as written on it.',
+      remember: 'On this row you read all three papers, and from the licence its number and its last day, as written on it.',
     },
     blocked: {
       title: 'When the console says “Cannot approve”',
@@ -59,10 +60,10 @@ export const en: TrainingWords = {
       body: 'Let in, the shop is told in its Shop app. The photo of its owner’s ID is deleted at once. Its trading licence and the photo of its front are kept as the shop’s record, with the licence’s last day and who recorded it. Where its country’s company holds a float, the shop pays into it before its first parcel.',
       steps: [
         'A shop let in that has not paid into its float shows under “Started signing up and stopped” as “Approved, never funded its float”.',
-        'Refused, the shop reads your reason in its Shop app. Its papers are cleared, its owner’s ID photo is deleted, and it sends all three again.',
+        'Refused, the shop reads your reason in its Shop app. All three photos are deleted, its owner’s ID, its licence and its front, and it sends all three again.',
         'Until then it shows under “Started signing up and stopped” as “We refused it — waiting on new documents”, with your reason after “We said:”.',
       ],
-      remember: 'An owner’s ID photo goes the moment you decide; the licence and the shop’s photo stay as its record.',
+      remember: 'An owner’s ID photo goes the moment you decide; the licence and the shop’s photo stay as its record only once it is let in.',
     },
     drivers: {
       title: 'Drivers: the record check is a tick of yours',
@@ -267,7 +268,7 @@ export const en: TrainingWords = {
         year: 'A year after the shop closes its account with the network.',
         never: 'Never: it stays with the shop’s record.',
       },
-      why: 'It is deleted with your decision, either way. The trading licence and the photo of the shop’s front are what is kept.',
+      why: 'It is deleted with your decision, either way. Once you let the shop in, the trading licence and the photo of its front are what is kept; refused, they are deleted too.',
     },
     kept: {
       ask: 'You let a shop in. What stays on its record of the papers it sent?',

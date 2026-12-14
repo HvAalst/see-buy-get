@@ -460,6 +460,9 @@ export class AgentService {
       agent.kycRejection = { reason: why, at: new Date().toISOString(), ...(by ? { by } : {}) };
       // The owner's ID photo goes with the decision (the owner, 2026-11-01: "People's ID photos only" — as a driver's since 2026-10-30); they send their papers again.
       this.media.dropCheckedPaper(agent.kyc?.idCopyRef);
+      // 2026-12-14 — and so do the licence and the photos of its front (data minimisation): nothing was decided on them, they are
+      // dropped from the record, and kept nowhere. A licence already on the shop's record, from an earlier approval, stays.
+      for (const ref of [agent.kyc?.tradingLicenceRef, ...(agent.kyc?.shopPhotoRefs ?? [])]) if (ref && ref !== agent.licence?.copyRef) this.media.dropRefusedPaper(ref);
       agent.kyc = undefined;
       const rejected = this.transition(agent, 'DRAFT');
       void this.events
@@ -504,6 +507,17 @@ export class AgentService {
   /** Agents awaiting a KYC decision (the operator review queue). */
   kycQueue(): Agent[] {
     return [...this.agents.values()].filter((a) => a.status === 'KYC_PENDING');
+  }
+
+  /**
+   * 2026-12-14 — THE PAPERS A SHOP SENT, WHILE THEY WAIT FOR STAFF: its trading licence, its owner's ID and the photos of its
+   * front, in that order, as a hub's papers are shown. Staff who check papers read them on the shop's row before they decide
+   * (the help tells the shop they do). Nothing once they have decided: the owner's ID photo is deleted with the decision.
+   */
+  papersAwaitingDecision(did: string): string[] {
+    const agent = this.require(did);
+    if (agent.status !== 'KYC_PENDING' || !agent.kyc) return [];
+    return [agent.kyc.tradingLicenceRef, agent.kyc.idCopyRef, ...(agent.kyc.shopPhotoRefs ?? [])].filter((x): x is string => Boolean(x));
   }
 
   /**
@@ -883,6 +897,19 @@ export class AgentService {
     const entityId = this.entityIdOrNone(agent);
     if (!entityId) return 0;
     return this.books.balance(entityId, ACCOUNT_CODES.RECEIVABLE_AGENT, undefined, did) || 0;
+  }
+
+  /**
+   * 2026-12-14 — THE SHOP'S CREDIT LINE, as its owner reads it beside the balance: the most it may scan on credit
+   * (TRADE_CREDIT_PARCELS at its company's price per parcel, the limit the wallet gate keeps) and what of it is left now.
+   * NULL where we hold no money for the shop, as its balance is: no money rail, no credit line.
+   */
+  creditLine(did: string): { limit: number; left: number } | null {
+    const agent = this.agents.get(did);
+    if (!agent || !this.entityIdOrNone(agent)) return null;
+    const limit = creditLimitOf(this.amountsOf(did));
+    const left = Math.max(0, Math.round((limit - this.creditOwed(did)) * 100) / 100);
+    return { limit, left };
   }
 
   balance(did: string): number | null {

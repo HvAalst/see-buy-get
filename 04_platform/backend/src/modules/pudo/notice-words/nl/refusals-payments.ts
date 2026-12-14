@@ -45,7 +45,7 @@ export const NL_REFUSALS_PAYMENTS: Record<keyof typeof EN_REFUSALS_PAYMENTS, str
   'refuse.loadPay.loadIs': 'De lading is {status}',
   'refuse.loadPay.alreadyWaiting': 'Een betaling voor deze lading wacht al: betaal die, of wacht tot de tijd verstreken is',
   'refuse.loadPay.priceNotOpen': 'Die prijs staat niet meer open',
-  'refuse.loadPay.givePhone': 'Geef het nummer waar M-Pesa naar moet vragen, met landcode',
+  'refuse.loadPay.givePhone': 'Geef het nummer van de telefoon waarmee je betaalt, met landcode',
   'refuse.loadPay.noneWaiting': 'Er wacht geen ladingbetaling op deze persoon',
 
   'refuse.directPay.notDirect': 'SeeBuyGet betaalt de vervoerder voor deze lading: de afzender hoeft hier niets te betalen',
@@ -66,7 +66,7 @@ export const NL_REFUSALS_PAYMENTS: Record<keyof typeof EN_REFUSALS_PAYMENTS, str
   'refuse.bookingPay.notEur': 'Online betalen kan alleen in euro’s: betaal in de winkel',
   'refuse.bookingPay.noAccount': 'Online betalen is nog niet ingesteld: betaal in de winkel',
   'refuse.bookingPay.sendAppOnly': 'Alleen een boeking die in de Send-app is gemaakt, wordt online betaald',
-  'refuse.bookingPay.noPaymentGiven': 'Mollie heeft geen betaling teruggegeven',
-  'refuse.bookingPay.didNotAnswerAsExpected': 'Mollie antwoordde niet zoals verwacht: {why}',
-  'refuse.bookingPay.couldNotBeReached': 'Mollie was niet bereikbaar: probeer het zo nog eens',
+  'refuse.bookingPay.noPaymentGiven': 'De betaaldienst heeft geen betaling teruggegeven',
+  'refuse.bookingPay.didNotAnswerAsExpected': 'De betaaldienst antwoordde niet zoals verwacht: {why}',
+  'refuse.bookingPay.couldNotBeReached': 'De betaaldienst was niet bereikbaar: probeer het zo nog eens',
 };

@@ -3,7 +3,7 @@ import type { EN_REFUSALS_PAYOUTS } from '../en/refusals-payouts';
 export const BG_REFUSALS_PAYOUTS: Record<keyof typeof EN_REFUSALS_PAYOUTS, string> = {
   'refuse.payoutNumber.byHand': 'В {country} изплащанията се правят на ръка: няма номер за изплащане, който да зададете.',
   'refuse.payoutNumber.paidToBank': 'В {country} получавате плащанията си по банковата си сметка: задайте нея вместо номер.',
-  'refuse.payoutNumber.notKenyan': 'Не е кенийски мобилен номер, на който M-Pesa може да плати. Запишете го като 07XX XXX XXX или 01XX XXX XXX.',
+  'refuse.payoutNumber.notKenyan': 'Не е кенийски мобилен номер, на който може да се плати с мобилни пари. Запишете го като 07XX XXX XXX или 01XX XXX XXX.',
   'refuse.payoutNumber.notMobileIn': 'Не е мобилен номер в {country}: запишете го с кода на държавата, {dial}…',
   'refuse.payoutNumber.alreadyNumber': 'Това вече е вашият номер за изплащане.',
   'refuse.payoutNumber.cannotText': 'От този сървър все още не могат да се изпращат кодове по SMS, затова номерът за изплащане не може да бъде потвърден.',

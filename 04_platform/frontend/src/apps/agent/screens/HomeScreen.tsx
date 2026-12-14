@@ -198,22 +198,7 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
         </div>
       </Card>
 
-      {/* The money the day runs on — or, where we hold none for this shop, that fact. NULL is not an empty
-          float: showing 0.00 and a Top up button there invites a top-up the network would have to refuse. */}
-      {staff ? null : agent && agent.balance === null ? (
-        <GlanceNumber label={t('agent.home.noFloat')} value="—" sub={t('agent.home.noFloatSub')} />
-      ) : (
-        <GlanceNumber
-          label={t('agent.home.walletLabel')}
-          value={money(agent?.balance, agent?.currency)}
-          sub={agent ? t('agent.home.chargePer', { price: money(agent.pricePerParcel, agent.currency) }) : undefined}
-          aside={
-            <Button variant="link" full={false} onClick={() => setSheet('topup')}>
-              {t('agent.home.topUp')}
-            </Button>
-          }
-        />
-      )}
+      <ShopMoney agent={agent} staff={staff} onTopUp={() => setSheet('topup')} />
 
       {/* Live health: shelf occupancy + rating. */}
       <div class="healthstrip">
@@ -369,6 +354,33 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
   );
 }
 
+/**
+ * The money the day runs on — or, where we hold none for this shop, that fact. NULL is not an empty float: showing 0.00 and a
+ * Top up button there invites a top-up the network would have to refuse. The owner's alone: one of the shop's people at the
+ * counter (`staff`) is shown nothing of it.
+ *
+ * 2026-12-14 — and under it, its credit line: what is left of it now and the limit, in the same money as the balance. Nothing
+ * where the server says none (no money held here) or predates it.
+ */
+export function ShopMoney({ agent, staff, onTopUp }: { agent: AgentView | null; staff: unknown; onTopUp: () => void }) {
+  const t = useT();
+  if (staff) return null;
+  if (agent && agent.balance === null) return <GlanceNumber label={t('agent.home.noFloat')} value="—" sub={t('agent.home.noFloatSub')} />;
+  return (
+    <GlanceNumber
+      label={t('agent.home.walletLabel')}
+      value={money(agent?.balance, agent?.currency)}
+      sub={agent ? t('agent.home.chargePer', { price: money(agent.pricePerParcel, agent.currency) }) : undefined}
+      also={agent?.credit ? t('agent.home.creditLeft', { left: money(agent.credit.left, agent.currency), limit: money(agent.credit.limit, agent.currency) }) : undefined}
+      aside={
+        <Button variant="link" full={false} onClick={onTopUp}>
+          {t('agent.home.topUp')}
+        </Button>
+      }
+    />
+  );
+}
+
 function SettingRow({ icon, title, sub, onClick }: { icon: IconName; title: string; sub: string; onClick: () => void }) {
   return (
     <button type="button" class="row" onClick={onClick}>
@@ -393,7 +405,7 @@ function SettingRow({ icon, title, sub, onClick }: { icon: IconName; title: stri
  * So the sheet has two faces. With a request waiting, it shows the reference and the rail's own words and
  * offers nothing else, because there is nothing else to do. With none, it asks for an amount.
  */
-function TopUpSheet({ open, onClose, state, actions }: { open: boolean; onClose: () => void; state: AgentState; actions: AgentActions }) {
+export function TopUpSheet({ open, onClose, state, actions }: { open: boolean; onClose: () => void; state: AgentState; actions: AgentActions }) {
   const t = useT();
   const [amount, setAmount] = useState('50');
   const [phone, setPhone] = useState('');
@@ -474,21 +486,24 @@ function TopUpSheet({ open, onClose, state, actions }: { open: boolean; onClose:
        * whose owner did not ask for it is the one thing worse than no prompt at all. Optional, because
        * the paybill has to keep working for everybody who has no phone to hand.
        */}
-      <div class="field">
-        <label class="field__label" for="topup-phone">
-          {t('agent.home.topUpPhone')}
-        </label>
-        <PhoneField id="topup-phone" value={phone} onInput={(v) => setPhone(v)} />
-        <p class="hint">{t('agent.home.topUpPhoneHint')}</p>
-      </div>
+      {/* 2026-12-14 — only where the money is paid from a phone: a payment page asks no number. */}
+      {state.topUpNeedsPhone ? (
+        <div class="field">
+          <label class="field__label" for="topup-phone">
+            {t('agent.home.topUpPhone')}
+          </label>
+          <PhoneField id="topup-phone" value={phone} onInput={(v) => setPhone(v)} />
+          <p class="hint">{t('agent.home.topUpPhoneHint')}</p>
+        </div>
+      ) : null}
       <NeedsSignalNote title={t('agent.home.topUpNeedsSignalTitle')} detail={t('agent.home.topUpNeedsSignalDetail')} />
       <Button
         chevron={false}
         busy={state.busy === 'topup'}
         disabled={!(value > 0) || !online}
-        onClick={() => void actions.topUp(value, phone.trim() || undefined)}
+        onClick={() => void actions.topUp(value, (state.topUpNeedsPhone && phone.trim()) || undefined)}
       >
-        {value > 0 ? t(phone.trim() ? 'agent.home.askAmountPush' : 'agent.home.askAmount', { amount: money(value, currency) }) : t('agent.home.addMoney')}
+        {value > 0 ? t(state.topUpNeedsPhone && phone.trim() ? 'agent.home.askAmountPush' : 'agent.home.askAmount', { amount: money(value, currency) }) : t('agent.home.addMoney')}
       </Button>
       <Button variant="link" onClick={onClose}>
         {t('agent.home.notNow')}

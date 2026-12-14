@@ -47,7 +47,7 @@ export const EN_REFUSALS_PAYMENTS = {
   'refuse.loadPay.loadIs': 'The load is {status}',
   'refuse.loadPay.alreadyWaiting': 'A payment for this load is already waiting: pay it, or wait until its time runs out',
   'refuse.loadPay.priceNotOpen': 'That price is no longer open',
-  'refuse.loadPay.givePhone': 'Give the number M-Pesa should ask, with its country code',
+  'refuse.loadPay.givePhone': 'Give the number of the phone you pay from, with its country code',
   'refuse.loadPay.noneWaiting': 'No load payment is waiting for this person',
 
   'refuse.directPay.notDirect': 'SeeBuyGet pays the carrier for this load: there is nothing for the shipper to pay here',
@@ -68,7 +68,7 @@ export const EN_REFUSALS_PAYMENTS = {
   'refuse.bookingPay.notEur': 'Paying online is in euros only: pay at the shop',
   'refuse.bookingPay.noAccount': 'Paying online is not set up yet: pay at the shop',
   'refuse.bookingPay.sendAppOnly': 'Only a booking made in the Send app is paid online',
-  'refuse.bookingPay.noPaymentGiven': 'Mollie did not give back a payment',
-  'refuse.bookingPay.didNotAnswerAsExpected': 'Mollie did not answer as expected: {why}',
-  'refuse.bookingPay.couldNotBeReached': 'Mollie could not be reached: try again in a moment',
+  'refuse.bookingPay.noPaymentGiven': 'The payment service did not give back a payment',
+  'refuse.bookingPay.didNotAnswerAsExpected': 'The payment service did not answer as expected: {why}',
+  'refuse.bookingPay.couldNotBeReached': 'The payment service could not be reached: try again in a moment',
 } as const;

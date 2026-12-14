@@ -61,7 +61,7 @@ export const nl: TrainingWords = {
     },
     credit: {
       title: 'Onder nul, en een vergrendelde balie',
-      body: 'Een leeg tegoed stuurt een betalende klant niet meteen weg. Je winkel kan contante pakketten blijven aannemen op krediet, tot een grens die SeeBuyGet stelt. Je tegoed staat dan onder nul: dat is wat je winkel verschuldigd is. De volgende opwaardering betaalt dat eerst terug, en alleen wat overblijft, komt op je tegoed.',
+      body: 'Een leeg tegoed stuurt een betalende klant niet meteen weg. Je winkel kan contante pakketten blijven aannemen op krediet, tot een grens die SeeBuyGet stelt. Je tegoed staat dan onder nul: dat is wat je winkel verschuldigd is. De volgende opwaardering betaalt dat eerst terug, en alleen wat overblijft, komt op je tegoed. “Mijn winkel” toont de grens onder je tegoed, met wat er nu nog van over is: “Krediet over: … van …”.',
       steps: [
         'Is het krediet op, dan zegt “Mijn winkel” “Account vergrendeld” en “Waardeer je portemonnee op om weer pakketten aan te nemen.”',
         'Bij “Neem een pakket aan” staat dan “Waardeer eerst je portemonnee op”, en er kan niets nieuws worden aangenomen.',

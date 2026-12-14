@@ -157,7 +157,7 @@ export const enHelp = {
   'help.shop-papers.note1': 'Only SeeBuyGet staff see these photographs.',
   'help.shop-papers.note2': 'Each paper is taken or chosen in the app by you. Papers cannot be sent for you by anybody else.',
   // 2026-11-01 — a person's ID photo is deleted the moment staff decide.
-  'help.shop-papers.note3': 'The photo of your ID is deleted the moment SeeBuyGet staff approve or refuse your shop. The trading licence and the photo of your shop are kept: they are the shop’s record.',
+  'help.shop-papers.note3': 'The photo of your ID is deleted the moment SeeBuyGet staff approve or refuse your shop. Once your shop is approved, the trading licence and the photo of your shop are kept: they are the shop’s record. If it is refused, they are deleted too, and you send all three again.',
   'help.shop-papers.note4': 'Sent your papers while your shop still stands where its address placed it? A notice asks you to drop its own pin: tap it and the map opens. To change your shop’s address, open Shop settings › Your address: the new address is found on the map again, and one the map cannot find is refused, to type fuller.',
   // hub-papers
   'help.hub-papers.title': 'Send your hub’s papers for approval',
@@ -169,7 +169,7 @@ export const enHelp = {
   'help.hub-papers.step5': 'When the hub is approved you are told, and the floor opens: drop a bag, sort, bags out.',
   'help.hub-papers.note1': 'Only SeeBuyGet staff see these photographs.',
   'help.hub-papers.note2': 'The owner sends them, signed in as the hub. The people who work its floor cannot send them, and nobody can send them for you.',
-  'help.hub-papers.note3': 'The photo of the ID is deleted the moment SeeBuyGet staff approve or refuse the hub. The trading licence and the photo of the premises are kept: they are the hub’s record.',
+  'help.hub-papers.note3': 'The photo of the ID is deleted the moment SeeBuyGet staff approve or refuse the hub. Once the hub is approved, the trading licence and the photo of the premises are kept: they are the hub’s record. If it is refused, they are deleted too, and the hub sends them all again.',
   'help.hub-papers.note4': 'A hub that signed up with no map or no position stands where its address placed it, and is approved once it drops its own pin: open Hub settings › Where your hub is › Drop the hub’s own pin. The notice sent when you send your papers opens it in one tap.',
   'help.id-number-netherlands.title': 'Your ID number in the Netherlands: never your BSN',
   'help.id-number-netherlands.summary': 'Where SeeBuyGet asks a Dutch driver, shop owner or fleet owner for an ID number, it is the number of the ID card or passport, never the citizen service number (BSN). And a photo of your ID never shows your BSN.',

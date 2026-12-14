@@ -122,6 +122,11 @@ describe('who the door lets in', () => {
     expect(door(route)).toMatchObject({ open: false, roles: ['mdp'] });
   });
 
+  /** 2026-12-14 — what a hub was paid: its owner's alone; staff and its people are refused by name inside (hub-space.controller.ts). */
+  it.each(['GET sbg/mdps/:id/earnings', 'GET sbg/mdps/:id/earnings/lines'])('%s is for a hub', (route) => {
+    expect(door(route)).toMatchObject({ open: false, roles: ['mdp'] });
+  });
+
   /**
    * 2026-12-09 — a hub's wall screens (weakness A2): paired, listed and taken off by its owner and supervisors — staff pass the role
    * check and are refused by name inside (wall-screen.controller.ts); the board read by a paired screen, the guard letting that

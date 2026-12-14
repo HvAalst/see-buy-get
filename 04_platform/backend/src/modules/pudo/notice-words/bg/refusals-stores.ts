@@ -6,7 +6,7 @@ export const BG_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.fundingDoor.thisTokenDoesNotSay': 'Този токен не посочва коя фирма администрира',
   'refuse.fundingDoor.notAvailable': 'Не е достъпно',
   'refuse.mollieFundingRail.payingOnlineIsNotSet': 'Плащането онлайн още не е настроено тук',
-  'refuse.mollieFundingRail.mollieDidNotOpenThe': 'Mollie не отвори плащането: опитайте отново след малко',
+  'refuse.mollieFundingRail.mollieDidNotOpenThe': 'Платежната услуга не отвори плащането: опитайте отново след малко',
   'refuse.mollieFundingRail.aMollieNoticeNamesIts': 'Известието от Mollie назовава своето плащане',
   'refuse.mollieFundingRail.noMollieAccountOfOurs': 'Тук не е настроен наш акаунт в Mollie',
   'refuse.interest.noSuchCountry': 'Няма такава държава: {country}',

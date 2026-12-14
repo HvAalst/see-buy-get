@@ -277,7 +277,18 @@ function FleetRow({ row, state, actions }: { row: FleetSetupRow; state: TowerSta
           {step === 'approve' || step === 'colleague' ? (
             <>
               {/* Open on the row: approving a fleet without having looked at its licence is a rubber stamp. */}
-              <DocumentStrip refs={papersOf(row)} state={state} actions={actions} emptyKey="tower.fleets.nothingToSee" titleKey="tower.fleets.onRecord" />
+              {/* 2026-12-14 — through the fleet's own door: staff who check papers, in its country, while they wait for a decision. */}
+              <DocumentStrip
+                refs={papersOf(row)}
+                state={state}
+                actions={actions}
+                load={(mediaId, variant) => {
+                  const client = actions.client();
+                  return client ? client.api.fleetPaperBlob(row.did, mediaId, variant) : Promise.resolve({ data: null, error: 'offline' });
+                }}
+                emptyKey="tower.fleets.nothingToSee"
+                titleKey="tower.fleets.onRecord"
+              />
               <p class="chint">
                 {/* Papers the fleet sent itself were entered by nobody here: one of us looks, and that is the second person. */}
                 {row.signedUpAt && !row.papers?.enteredBy

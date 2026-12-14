@@ -142,7 +142,7 @@ export const NL_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.seebuygetPaysTheCarrierFor2': 'SeeBuyGet betaalt de vervoerder voor deze lading — er is geen betaling tussen jou en de afzender om over te spreken',
   'refuse.dispatch.itWasSaidPaidAlready': 'Er is al gezegd dat hij betaald is.',
   'refuse.dispatch.thisLoadIsSayIt': 'Deze lading is {status}: zeg dat hij niet is betaald zodra hij is afgeleverd',
-  'refuse.dispatch.giveTheReferenceTheDriver': 'Geef de referentie die de chauffeur kan controleren: een M-Pesa-code, een bankreferentie, of wanneer en aan wie je contant geld gaf',
+  'refuse.dispatch.giveTheReferenceTheDriver': 'Geef de referentie die de chauffeur kan controleren: een code van mobiel geld, een bankreferentie, of wanneer en aan wie je contant geld gaf',
   'refuse.dispatch.sayWhyYouCannotTake': 'Zeg waarom je deze lading niet kunt nemen — de afzender en je kantoor worden ingelicht',
   'refuse.dispatch.thisLoadIsOnAnother': 'Deze lading ligt bij een andere chauffeur',
   'refuse.dispatch.sayWhyTheLoadIs': 'Zeg waarom de lading wordt ingetrokken',

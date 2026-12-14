@@ -60,7 +60,7 @@ describe('a person’s load paid first, by the way of its country’s money', ()
 
   it('in shillings: the number is asked, refused without it, and rung', async () => {
     const { svc, opened } = world('KES', true);
-    await expect(svc.pay('did:person:anna', 'frt_1', { proposalId: 'prp_1' })).rejects.toThrow(/Give the number M-Pesa should ask/);
+    await expect(svc.pay('did:person:anna', 'frt_1', { proposalId: 'prp_1' })).rejects.toThrow(/Give the number of the phone you pay from/);
     expect(opened).toHaveLength(0);
     const view = await svc.pay('did:person:anna', 'frt_1', { proposalId: 'prp_1', phone: '+254711000111' });
     expect(view).toMatchObject({ phoneMasked: expect.stringContaining('254'), pushed: true });

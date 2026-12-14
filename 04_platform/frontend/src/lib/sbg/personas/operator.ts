@@ -585,6 +585,32 @@ export function createOperatorApi(sbg: SbgClient) {
     mediaBlob: (mediaId: string, variant?: 'full' | 'thumb') =>
       sbg.request((c) => c.GET('/v1/sbg/media/{id}', { params: { path: { id: mediaId }, query: variant ? { variant } : {} }, parseAs: 'blob' } as never)),
 
+    /**
+     * 2026-12-14 — one paper a joining shop sent (its licence, its owner's ID, its front), for its row in "Joining the network".
+     * Through the shop's own door: staff who check papers, in the shop's country, and only while the papers wait for a decision.
+     */
+    shopPaperBlob: (did: string, mediaId: string, variant?: 'full' | 'thumb') =>
+      sbg.request((c) => c.GET('/v1/sbg/agents/{did}/papers/{mediaId}', { params: { path: { did, mediaId }, query: variant ? { variant } : {} }, parseAs: 'blob' } as never)),
+
+    /*
+     * 2026-12-14 — EACH OTHER PICTURE STAFF DECIDE ON, THROUGH ITS OWN RECORD'S DOOR, as a shop's papers: an ID photo never opens for
+     * staff through the general media door. Papers (a hub's, a driver's or rider's, a fleet's) and an ID dispute's photos: staff who
+     * check papers, in the record's country. A claim's evidence: staff who work the claims, in the parcel's or the load's country.
+     * Each only while it waits for a decision.
+     */
+    hubPaperBlob: (mdpId: string, mediaId: string, variant?: 'full' | 'thumb') =>
+      sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/papers/{mediaId}', { params: { path: { id: mdpId, mediaId }, query: variant ? { variant } : {} }, parseAs: 'blob' } as never)),
+    driverPaperBlob: (did: string, mediaId: string, variant?: 'full' | 'thumb') =>
+      sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/{did}/papers/{mediaId}', { params: { path: { did, mediaId }, query: variant ? { variant } : {} }, parseAs: 'blob' } as never)),
+    fleetPaperBlob: (did: string, mediaId: string, variant?: 'full' | 'thumb') =>
+      sbg.request((c) => c.GET('/v1/sbg/fleet/managers/{did}/papers/{mediaId}', { params: { path: { did, mediaId }, query: variant ? { variant } : {} }, parseAs: 'blob' } as never)),
+    idDisputePhotoBlob: (disputeId: string, mediaId: string, variant?: 'full' | 'thumb') =>
+      sbg.request((c) => c.GET('/v1/sbg/id-disputes/{disputeId}/photos/{mediaId}', { params: { path: { disputeId, mediaId }, query: variant ? { variant } : {} }, parseAs: 'blob' } as never)),
+    disputeEvidenceBlob: (parcelId: string, mediaId: string, variant?: 'full' | 'thumb') =>
+      sbg.request((c) => c.GET('/v1/sbg/disputes/{parcelId}/evidence/{mediaId}', { params: { path: { parcelId, mediaId }, query: variant ? { variant } : {} }, parseAs: 'blob' } as never)),
+    freightClaimEvidenceBlob: (freightId: string, mediaId: string, variant?: 'full' | 'thumb') =>
+      sbg.request((c) => c.GET('/v1/sbg/freight-claims/{id}/evidence/{mediaId}', { params: { path: { id: freightId, mediaId }, query: variant ? { variant } : {} }, parseAs: 'blob' } as never)),
+
     verifyCompanyDocument: (entityId: string, documentId: string, by?: string) =>
       sbg.request((c) =>
         c.POST('/v1/sbg/entities/{entityId}/documents/{documentId}/verify', { params: { path: { entityId, documentId } }, body: { ...(by ? { by } : {}) } }),

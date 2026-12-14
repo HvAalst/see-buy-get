@@ -70,6 +70,10 @@ export class MediaController {
   fetch(@Param('id') id: string, @Query('variant') variant: string | undefined, @Actor() actor: IntrospectionResult): StreamableFile {
     const ref = this.media.get(id);
     if (!ref) throw refused('NOT_FOUND', said('refuse.mediaDoor.noSuchMedia'));
+    // 2026-12-14 — AN IDENTITY DOCUMENT IS NEVER OPENED BY STAFF HERE (least privilege): only through the door of the record it was
+    // sent with, by staff who check papers in that record's country, while it waits for them (MediaService.isIdDocument). Answered
+    // as one that does not exist, as another country's paper is.
+    if (this.isOperator(actor) && MediaService.isIdDocument(ref)) throw refused('NOT_FOUND', said('refuse.mediaDoor.noSuchMedia'));
     // A non-operator caller must present a verified DID; actingDid throws (403) for a self-asserted token.
     if (!this.media.viewableBy(ref, this.isOperator(actor) ? ref.ownerDid : actingDid(actor), this.isOperator(actor), actor?.personDid)) {
       throw refused('FORBIDDEN', said('refuse.mediaDoor.thisMediaIsNotYours'));

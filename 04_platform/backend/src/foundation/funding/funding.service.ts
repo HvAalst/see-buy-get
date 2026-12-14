@@ -55,6 +55,19 @@ export class FundingService {
     return this.rail.needsPhone?.(currency) ?? true;
   }
 
+  /**
+   * 2026-12-14 — whether THIS payer's top-up asks for a phone: the rail its own money goes through says. A shop
+   * or store paying in euros is sent to a payment page and never asked a number it would type for nothing.
+   * NULL where we hold no money for it (its top-up is refused anyway): the sheet then keeps asking, as before.
+   */
+  payerNeedsPhone(kind: FundingPayerKind, did: string, purpose: FundingPurpose = 'float'): boolean | null {
+    try {
+      return this.needsPhone(this.payerFor(kind).resolve(did, purpose).currency);
+    } catch {
+      return null;
+    }
+  }
+
   /** 2026-11-26 — the provider a payment in this money goes through: never said to a user, read where it decides what follows. */
   providerFor(currency: string): string {
     return this.rail.providerFor?.(currency) ?? this.rail.provider;

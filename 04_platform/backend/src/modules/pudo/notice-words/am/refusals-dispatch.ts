@@ -142,7 +142,7 @@ export const AM_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.seebuygetPaysTheCarrierFor2': 'SeeBuyGet ለዚህ ጭነት አጓጓዡን ይከፍላል — በእርስዎ እና በላኪው መካከል የሚባል ክፍያ የለም',
   'refuse.dispatch.itWasSaidPaidAlready': 'አስቀድሞ እንደተከፈለ ተነግሯል።',
   'refuse.dispatch.thisLoadIsSayIt': 'ይህ ጭነት {status} ነው፦ ከደረሰ በኋላ አልተከፈለም ይበሉ',
-  'refuse.dispatch.giveTheReferenceTheDriver': 'አሽከርካሪው ሊያረጋግጠው የሚችለውን ማጣቀሻ ይስጡ፦ የM-Pesa ኮድ፣ የባንክ ማጣቀሻ፣ ወይም ጥሬ ገንዘቡን መቼ እና ለማን እንደሰጡ',
+  'refuse.dispatch.giveTheReferenceTheDriver': 'አሽከርካሪው ሊያረጋግጠው የሚችለውን ማጣቀሻ ይስጡ፦ የሞባይል ገንዘብ ኮድ፣ የባንክ ማጣቀሻ፣ ወይም ጥሬ ገንዘቡን መቼ እና ለማን እንደሰጡ',
   'refuse.dispatch.sayWhyYouCannotTake': 'ይህን ጭነት ለምን መውሰድ እንደማይችሉ ይግለጹ — ላኪው እና ቢሮዎ ይነገራቸዋል',
   'refuse.dispatch.thisLoadIsOnAnother': 'ይህ ጭነት በሌላ አሽከርካሪ ላይ ነው',
   'refuse.dispatch.sayWhyTheLoadIs': 'ጭነቱ ለምን እንደተነሳ ይግለጹ',

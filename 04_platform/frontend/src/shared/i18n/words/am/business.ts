@@ -1853,7 +1853,7 @@ export const words: Record<string, string> = {
   "business.parcels.topUp": "ሂሳብ ይሙሉ",
   "business.parcels.topUpAmount": "መጠን ({currency})",
   "business.parcels.topUpPhone": "የሚከፍለው ስልክ",
-  "business.parcels.topUpPhoneHint": "የሚያጸድቀው ጥያቄ ይላክለታል። በፔይቢልና በማጣቀሻ ለመክፈል ባዶ ይተዉት።",
+  "business.parcels.topUpPhoneHint": "የሚያጸድቀው የክፍያ ጥያቄ ይላክለታል። በምትኩ በማጣቀሻ ለመክፈል ባዶ ይተዉት።",
   "business.parcels.topUpAsk": "ክፍያ ይጠይቁ",
   "business.parcels.asked": "ተጠይቋል። ክፍያው ሲረጋገጥ ቀሪ ሂሳቡ ይጨምራል።",
   "business.parcels.bookShow": "የሂሳብ መዝገቡን ያሳዩ",

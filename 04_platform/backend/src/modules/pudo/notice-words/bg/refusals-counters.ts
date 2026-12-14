@@ -230,7 +230,7 @@ export const BG_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.unclaimed.thatParcelIsNoLonger': 'Тази пратка вече не чака — вече е взета или приключена',
   'refuse.unclaimed.thatParcelIsNoLonger2': 'Тази пратка вече не чака',
   'refuse.unclaimed.nameThePersonWhoWill': 'Посочете човека, който ще я вземе',
-  'refuse.unclaimed.onlyAParcelWhoseOwner': 'По този начин може да се приключи само пратка, чийто собственик се е отказал от претенцията си',
+  'refuse.unclaimed.onlyAParcelWhoseOwner': 'По този начин може да се приключи само пратка, чийто собственик се е отказал от претенцията си или никога не е отговорил',
   'refuse.unclaimed.theSenderStillHasAn': 'Подателят все още има открито предложение да я върне у дома',
   'refuse.zoneMap.hasNoPublishedZoneMap': '{name} няма публикувана карта на зоните {version}',
   'refuse.zoneMap.aDraftIsOpenPublish': 'Има отворена чернова: публикувайте я или я изхвърлете, преди да въведете нови райони',

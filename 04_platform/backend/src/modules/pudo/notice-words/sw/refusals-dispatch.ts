@@ -142,7 +142,7 @@ export const SW_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.seebuygetPaysTheCarrierFor2': 'SeeBuyGet inamlipa msafirishaji kwa mzigo huu — hakuna malipo kati yako na mtumaji ya kusemea',
   'refuse.dispatch.itWasSaidPaidAlready': 'Ilishasemwa kuwa imelipwa.',
   'refuse.dispatch.thisLoadIsSayIt': 'Hali ya mzigo huu: {status}; sema kuwa haukulipwa baada ya kufikishwa',
-  'refuse.dispatch.giveTheReferenceTheDriver': 'Andika kumbukumbu ambayo dereva anaweza kuikagua: msimbo wa M-Pesa, kumbukumbu ya benki, au lini na kwa nani ulikabidhi pesa taslimu',
+  'refuse.dispatch.giveTheReferenceTheDriver': 'Andika kumbukumbu ambayo dereva anaweza kuikagua: msimbo wa pesa kwa simu, kumbukumbu ya benki, au lini na kwa nani ulikabidhi pesa taslimu',
   'refuse.dispatch.sayWhyYouCannotTake': 'Eleza kwa nini huwezi kuchukua mzigo huu — mtumaji na ofisi yako wanaambiwa',
   'refuse.dispatch.thisLoadIsOnAnother': 'Mzigo huu uko kwa dereva mwingine',
   'refuse.dispatch.sayWhyTheLoadIs': 'Eleza kwa nini mzigo unaondolewa',

@@ -378,6 +378,11 @@
   color: var(--tx2);
 }
 
+/* 2026-12-14 — a second fact under the first (a shop's credit line under its price per parcel): close to it, one block. */
+.glance__sub.glance__also {
+  margin-top: 4px;
+}
+
 /* ------------------------------------------------------------ SwipeDeck -- */
 
 .deck {

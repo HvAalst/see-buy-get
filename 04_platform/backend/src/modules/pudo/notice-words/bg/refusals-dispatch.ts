@@ -142,7 +142,7 @@ export const BG_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.seebuygetPaysTheCarrierFor2': 'SeeBuyGet плаща на превозвача за този товар — между Вас и изпращача няма плащане, за което да се говори',
   'refuse.dispatch.itWasSaidPaidAlready': 'Вече е казано, че е платено.',
   'refuse.dispatch.thisLoadIsSayIt': 'Състоянието на този товар е: {status}; кажете, че не е платен, след като бъде доставен',
-  'refuse.dispatch.giveTheReferenceTheDriver': 'Посочете референция, която шофьорът може да провери: код от M-Pesa, банкова референция или кога и на кого сте предали парите в брой',
+  'refuse.dispatch.giveTheReferenceTheDriver': 'Посочете референция, която шофьорът може да провери: код от мобилни пари, банкова референция или кога и на кого сте предали парите в брой',
   'refuse.dispatch.sayWhyYouCannotTake': 'Посочете защо не можете да поемете този товар — изпращачът и Вашият офис се уведомяват',
   'refuse.dispatch.thisLoadIsOnAnother': 'Този товар е при друг шофьор',
   'refuse.dispatch.sayWhyTheLoadIs': 'Посочете защо товарът се оттегля',

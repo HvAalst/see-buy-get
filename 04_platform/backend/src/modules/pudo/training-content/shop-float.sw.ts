@@ -61,7 +61,7 @@ export const sw: TrainingWords = {
     },
     credit: {
       title: 'Chini ya sifuri, na kaunta iliyofungwa',
-      body: 'Salio tupu halimfukuzi mara moja mteja anayelipa. Duka lako linaweza kuendelea kupokea vifurushi vya pesa taslimu kwa mkopo, hadi kikomo kinachowekwa na SeeBuyGet. Salio basi linasoma chini ya sifuri: hilo ndilo deni la duka lako. Salio litakaloongezwa linalofuata linalipa deni hilo kwanza, na kinachobaki tu ndicho kinachoongezwa kwenye salio lako.',
+      body: 'Salio tupu halimfukuzi mara moja mteja anayelipa. Duka lako linaweza kuendelea kupokea vifurushi vya pesa taslimu kwa mkopo, hadi kikomo kinachowekwa na SeeBuyGet. Salio basi linasoma chini ya sifuri: hilo ndilo deni la duka lako. Salio litakaloongezwa linalofuata linalipa deni hilo kwanza, na kinachobaki tu ndicho kinachoongezwa kwenye salio lako. “Duka langu” linaonyesha kikomo chini ya salio lako, pamoja na kilichobaki sasa: “Mkopo uliobaki: … kati ya …”.',
       steps: [
         'Mkopo ukiisha, “Duka langu” linasema “Akaunti imefungwa” na “Ongeza salio kwenye pochi yako ili uanze kupokea vifurushi tena.”',
         '“Pokea kifurushi” basi kinasema “Ongeza salio kwenye pochi yako kwanza”, na hakuna kipya kinachoweza kupokelewa.',

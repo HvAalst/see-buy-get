@@ -146,7 +146,7 @@ export const EN_REFUSALS_DISPATCH = {
   'refuse.dispatch.seebuygetPaysTheCarrierFor2': 'SeeBuyGet pays the carrier for this load — there is no payment between you and the shipper to speak of',
   'refuse.dispatch.itWasSaidPaidAlready': 'It was said paid already.',
   'refuse.dispatch.thisLoadIsSayIt': 'This load is {status}: say it was not paid once it is delivered',
-  'refuse.dispatch.giveTheReferenceTheDriver': 'Give the reference the driver can check: an M-Pesa code, a bank reference, or when and to whom you handed cash',
+  'refuse.dispatch.giveTheReferenceTheDriver': 'Give the reference the driver can check: a mobile money code, a bank reference, or when and to whom you handed cash',
   'refuse.dispatch.sayWhyYouCannotTake': 'Say why you cannot take this load — the sender and your office are told',
   'refuse.dispatch.thisLoadIsOnAnother': 'This load is on another driver',
   'refuse.dispatch.sayWhyTheLoadIs': 'Say why the load is withdrawn',

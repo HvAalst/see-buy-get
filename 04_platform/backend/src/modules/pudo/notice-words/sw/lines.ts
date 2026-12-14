@@ -91,6 +91,7 @@ export const SW_LINES: Record<keyof typeof EN_LINES, string> = {
   'scanNote.proxyNamed': '{name} ametajwa kukichukua kwa niaba ya mpokeaji',
   'scanNote.gaveUpSenderMay': 'mpokeaji ameacha dai lake · mtumaji bado anaweza kukirudisha',
   'scanNote.gaveUpDisposal': 'mpokeaji ameacha dai lake · kinasubiri kuondolewa',
+  'scanNote.noAnswerStaff': 'hakuna jibu kutoka kwa mpokeaji kwa siku {days} baada ya muda wa bure · wafanyakazi wa SeeBuyGet wataamua',
   'scanNote.inboundOrder': 'kinaingia · agizo {order}',
   'lines.byCompanyAdministrator': 'Msimamizi wa kampuni yako',
   'scanNote.peerSendCreated': 'kimetumwa na mtu · kukabidhiwa kwenye {shop}',

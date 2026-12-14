@@ -4128,6 +4128,21 @@ export class SbgController {
   }
 
   /**
+   * One paper a shop sent, while it waits for staff to decide: its trading licence, its owner's ID or a photo of its front (or its
+   * thumbnail via ?variant=thumb). For staff who check papers, in the shop's country. Any other picture, and any paper once staff
+   * have decided, is not found.
+   */
+  @Roles('operator')
+  @Get('agents/:did/papers/:mediaId')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  shopPaper(@Param('did') did: string, @Param('mediaId') mediaId: string, @Query('variant') variant: string | undefined): StreamableFile {
+    if (!this.agents.papersAwaitingDecision(did).includes(mediaId)) throw refused('NOT_FOUND', said('refuse.media.noSuchMedia'));
+    const { bytes, contentType } = this.media.blob(mediaId, variant === 'thumb' ? 'thumb' : 'full');
+    return new StreamableFile(bytes, { type: contentType });
+  }
+
+  /**
    * Shops that started joining and stopped.
    *
    * Deliberately NOT part of the KYC queue: nothing here is waiting on a decision by us, so it does not
@@ -4354,7 +4369,8 @@ export class SbgController {
     // 2026-12-09 (w2-shop) — and what it has still to set itself, with the least its hours and shelf are held to: the home screen
     // lists them before its papers could be refused for them (shop-set-up.ts, the same rule submitKyc keeps).
     // 2026-12-09 — and the name it was known by, within 90 days of a rename (P3): the shop sees what its customers see beside its name.
-    return { ...this.shopFor(a, actor), locatedBy: locatedByOf(a), setUpLeft: setUpLeftOf(a), setUpLeast: SET_UP_LEAST, balance: this.agents.balance(did), ...this.shopMoney(did), rating: this.ratings.agentRating(did), licenceStanding: this.agents.licenceStandingOf(did), ...(priceZone ? { priceZone } : {}), ...this.glnOf('shop', did), ...formerlyOf(a), ...renameStanding(a) };
+    // 2026-12-14 — and beside the balance, its credit line: the limit and what is left of it (null where the balance is).
+    return { ...this.shopFor(a, actor), locatedBy: locatedByOf(a), setUpLeft: setUpLeftOf(a), setUpLeast: SET_UP_LEAST, balance: this.agents.balance(did), credit: this.agents.creditLine(did), ...this.shopMoney(did), rating: this.ratings.agentRating(did), licenceStanding: this.agents.licenceStandingOf(did), ...(priceZone ? { priceZone } : {}), ...this.glnOf('shop', did), ...formerlyOf(a), ...renameStanding(a) };
   }
 
   /** 2026-11-09 — the GLN SeeBuyGet gave one of its places, where it has one: `{ gln }` or nothing. */
@@ -4460,6 +4476,8 @@ export class SbgController {
       open: this.funding.openFor(did),
       items: this.funding.list({ payerDid: did }).slice(0, 10),
       terms: this.entities.topUpFeeFor(this.agents.entityIdOf(this.agents.get(did)), 0),
+      // 2026-12-14 — whether the sheet asks for a phone: false where the money goes through a payment page.
+      needsPhone: this.funding.payerNeedsPhone('agent', did),
     };
   }
 
@@ -6309,6 +6327,8 @@ export class SbgController {
       open: this.funding.openFor(id),
       items: this.funding.list({ payerDid: id }).slice(0, 10),
       terms: this.entities.topUpFeeFor(this.vendors.entityIdOf(this.vendors.get(id)), 0),
+      // 2026-12-14 — whether the sheet asks for a phone: false where the money goes through a payment page.
+      needsPhone: this.funding.payerNeedsPhone('vendor', id),
     };
   }
 
@@ -7215,7 +7235,8 @@ export class SbgController {
         // so every case rendered as "no cover — an award here is a goodwill decision" whether or not the
         // shipment was covered, and the only way to find out was to type an award and be refused.
         ...awardCapOf(p),
-        evidence: [p.contentPhotoRef, p.dropoffPhotoRef, p.buyerPodPhotoRef, p.buyerDisputePhotoRef, p.disputePhotoRef].filter(Boolean),
+        // 2026-12-14 — one list, read by this row and by the dispute's own door (GET sbg/disputes/:parcelId/evidence/:mediaId).
+        evidence: ParcelService.disputeEvidenceOf(p),
       })),
     };
   }

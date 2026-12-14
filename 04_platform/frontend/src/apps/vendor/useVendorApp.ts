@@ -198,6 +198,8 @@ export interface VendorState {
   /** What this sister charges to prepay, so the sheet can say it before an amount is committed to.
    *  Null where nobody decided a fee — the default, and then no sentence is shown at all. */
   topUpTerms: TopUpTerms | null;
+  /** 2026-12-14 — whether the top-up sheet asks for a phone: false where the money goes through a payment page. True until read. */
+  topUpNeedsPhone: boolean;
   orders: OrderRow[];
   /** The damage claim reports on this store's orders, newest first. Read with the orders. */
   damageReports: DamageReportRow[];
@@ -276,6 +278,7 @@ const INITIAL: VendorState = {
   vendor: null,
   funding: null,
   topUpTerms: null,
+  topUpNeedsPhone: true,
   orders: [],
   damageReports: [],
   ordersTotal: 0,
@@ -486,6 +489,7 @@ export function useVendorApp() {
         // Kept from the last good read on a failure: a fee that blinks out when one request fails would
         // leave the sheet quietly promising a free top-up it cannot honour.
         topUpTerms: fundingR.error ? s.topUpTerms : topUpTermsOf(narrow<{ terms?: unknown }>(fundingR.data)?.terms),
+        topUpNeedsPhone: fundingR.error ? s.topUpNeedsPhone : narrow<{ needsPhone?: boolean | null }>(fundingR.data)?.needsPhone !== false,
         error: null,
         stale: false,
         refreshing: false,

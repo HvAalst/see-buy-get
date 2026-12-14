@@ -244,6 +244,8 @@ export interface AgentState {
   /** What this sister charges to put money in, so the sheet can say it BEFORE the shop commits to an
    *  amount. Null where nobody decided a fee, which is the default and shows no sentence at all. */
   topUpTerms: TopUpTerms | null;
+  /** 2026-12-14 — whether the top-up sheet asks for a phone: false where the money goes through a payment page. True until read. */
+  topUpNeedsPhone: boolean;
   /** Round 38 — where this shop stands under its company's custody cap. Null until read; `capped` false when none applies. */
   custodyCap: CustodyCapView | null;
   /** Parcels waiting at this shop for the bus (loaded when the handover screen opens). */
@@ -414,6 +416,7 @@ const INITIAL: AgentState = {
   gate: null,
   funding: null,
   topUpTerms: null,
+  topUpNeedsPhone: true,
   custodyCap: null,
   shopParcels: [],
   shopParcelsState: 'idle',
@@ -652,7 +655,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       // The shop's money is the owner's: a member of staff at the counter does not read it (and would be refused).
       const fundingR = readStaff(did) ? null : await client.api.funding(did);
       if (superseded()) return;
-      const fundingState = !fundingR || fundingR.error ? null : narrow<{ open: FundingView | null; terms?: unknown }>(fundingR.data);
+      const fundingState = !fundingR || fundingR.error ? null : narrow<{ open: FundingView | null; terms?: unknown; needsPhone?: boolean | null }>(fundingR.data);
       const funding = fundingState?.open ?? null;
       // The TERMS ride along with it: what a top-up costs has to be on the sheet before an amount is
       // committed to, not in the register afterwards. Kept from the last good read on a failure, because
@@ -670,6 +673,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
         gate,
         funding,
         topUpTerms: topUpTerms === undefined ? s.topUpTerms : topUpTerms,
+        topUpNeedsPhone: fundingState ? fundingState.needsPhone !== false : s.topUpNeedsPhone,
         custodyCap: custodyCap === undefined ? s.custodyCap : custodyCap,
         error: null,
         stale: false,

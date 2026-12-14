@@ -33,7 +33,7 @@ import { AGENT_ONLINE_H, CARGO_AFTER_SHIFT_MIN, CONNECTIVITY_LOSS_H, GHOST_BUS_H
 import { hoursAtHub, overDwell, waitedLongForDriver, waitingForDriverSince } from './hub-attention';
 
 export interface PudoFlag {
-  type: 'Stagnant_Inventory' | 'Ghost_Bus' | 'Stuck_At_MDP' | 'Uncollected' | 'Never_Dropped_Off' | 'Connectivity_Loss' | 'Blocked_Corridor' | 'Buyer_Dispute' | 'Short_Shipped' | 'Temp_Breach' | 'Not_Seen' | 'Pilot_Off_Target' | 'Tamper_Hold' | 'Held_By_Authority' | 'Bags_Waiting' | 'Cargo_After_Shift' | 'Shop_Found_Shut' | 'Hub_Down_Unconfirmed';
+  type: 'Stagnant_Inventory' | 'Ghost_Bus' | 'Stuck_At_MDP' | 'Uncollected' | 'Never_Dropped_Off' | 'Connectivity_Loss' | 'Blocked_Corridor' | 'Buyer_Dispute' | 'Short_Shipped' | 'Temp_Breach' | 'Not_Seen' | 'Pilot_Off_Target' | 'Tamper_Hold' | 'Held_By_Authority' | 'Bags_Waiting' | 'Cargo_After_Shift' | 'Shop_Found_Shut' | 'Hub_Down_Unconfirmed' | 'Not_Ordered';
   subject: string;
   detail: string;
   ageHours?: number;
@@ -162,6 +162,14 @@ export class MonitorService {
     // the sender's own parcel list, so this flag is the ops-side catch-all a buyer dispute routes to.
     for (const p of this.parcels.list({ status: 'Disputed' })) {
       flags.push({ type: 'Buyer_Dispute', subject: p.parcelId, detail: `${p.vendorId ? 'vendor order' : 'peer send'} · ${p.buyerDisputeReason ?? p.disputeReason ?? 'disputed'}` });
+    }
+    // 2026-12-14 — "I NEVER ORDERED THIS" (the owner: "fix weaknesses as recommended"): the receiver's answer was only a note on
+    // the parcel, and nobody was told. It is a claim against whoever sent it, so a person looks, as at a buyer's dispute: a case
+    // while the parcel waits on its shelf, which closes itself once it is collected, sent back or closed by staff.
+    for (const p of [...this.parcels.list({ status: 'Ready_For_Pickup' }), ...this.parcels.list({ status: 'Unclaimed' })]) {
+      if (p.receiverResponse?.choice !== 'not-mine') continue;
+      const shop = p.destAgentDid ? this.agents.find(p.destAgentDid)?.shopName : undefined;
+      flags.push({ type: 'Not_Ordered', subject: p.parcelId, detail: `receiver says they never ordered it · ${p.vendorId ? 'vendor order' : 'peer send'}${shop ? ` · at ${shop}` : ''}`, ageHours: Math.round(hoursSince(p.receiverResponse.at)) });
     }
     // S33b: a cold-chain freight whose temperature left the safe band in transit — the chain is broken, the
     // cargo suspect. Surfaced while it is still moving so an operator can act (reroute, alert the shipper).

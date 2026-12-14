@@ -17,7 +17,8 @@ export const SHOP_FLOAT: TrainingModule = {
   def: {
     id: 'shop.float',
     audience: 'shop',
-    version: 1,
+    // 2026-12-14 — version 2: "My shop" shows the credit line under the balance, and the credit page says where it is seen.
+    version: 2,
     asksAgainFrom: 1,
     minutes: 8,
     pages: [

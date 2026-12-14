@@ -8,7 +8,7 @@ export const EN_REFUSALS_STORES = {
   'refuse.fundingDoor.thisTokenDoesNotSay': 'This token does not say which company it administers',
   'refuse.fundingDoor.notAvailable': 'Not available',
   'refuse.mollieFundingRail.payingOnlineIsNotSet': 'Paying online is not set up here yet',
-  'refuse.mollieFundingRail.mollieDidNotOpenThe': 'Mollie did not open the payment: try again in a moment',
+  'refuse.mollieFundingRail.mollieDidNotOpenThe': 'The payment service did not open the payment: try again in a moment',
   'refuse.mollieFundingRail.aMollieNoticeNamesIts': 'A Mollie notice names its payment',
   'refuse.mollieFundingRail.noMollieAccountOfOurs': 'No Mollie account of ours is set up here',
   'refuse.interest.noSuchCountry': 'No such country: {country}',

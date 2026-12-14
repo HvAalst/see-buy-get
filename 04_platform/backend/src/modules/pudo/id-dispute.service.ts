@@ -581,6 +581,17 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
+   * 2026-12-14 — THE PICTURES STAFF ARE SHOWN ON ONE DISPUTE, for its own door: each side's photographs and what the holder sent
+   * when they registered, exactly as `one` shows them. Nothing once the dispute is over.
+   */
+  photosForStaff(disputeId: string, now: number = Date.now()): string[] {
+    const d = this.require(disputeId, now);
+    if (!ALIVE.includes(d.state)) return [];
+    const row = this.row(d, undefined, true);
+    return [row.claimant, row.holder].flatMap((p) => [p.face, p.front, p.back, ...(p.onRecord ?? [])]).filter((x): x is string => Boolean(x));
+  }
+
+  /**
    * 2026-12-05 — the disputes waiting on staff, for staff notices (the same test as the list's): ready to decide, an
    * appointment whose day has come, or a proposal waiting for a different member of staff (`first`, who proposed it, and
    * is not told of it).

@@ -1289,6 +1289,26 @@ export class DriverService {
     return driver;
   }
 
+  /**
+   * 2026-12-14 — THE PICTURES OF A DRIVER WAITING FOR A DECISION BY STAFF, each as the row it waits on shows it: the licence and ID
+   * sent for vetting (or with an ask to ride for themselves), a rider's photo of their ID, a new badge photo with the ID it is
+   * compared with (and the one it would replace), and a badge photo the driver said is not them. Nothing once staff have decided — each is deleted with that decision — as a shop's (AgentService.papersAwaitingDecision).
+   */
+  papersAwaitingDecision(did: string): string[] {
+    const d = this.require(did);
+    return [
+      ...(d.status === 'KYC_PENDING' ? [d.kyc?.licenceCopyRef, d.kyc?.idCopyRef] : []),
+      d.courierAsk?.licenceCopyRef,
+      d.courierAsk?.idCopyRef,
+      d.idCheck && !d.idCheck.seenAt ? d.idCheck.photoRef : undefined,
+      d.portraitSent?.photoRef,
+      d.portraitSent?.idPhotoRef,
+      // …beside it, the badge photo counters show now, which it would replace; and one the driver said is not them, until staff decide.
+      d.portraitSent ? d.portrait?.photoRef : undefined,
+      d.portraitDisputed?.photoRef,
+    ].filter((x): x is string => Boolean(x));
+  }
+
   /** Waiting on staff: papers sent for vetting, and drivers in no fleet asking to ride for themselves on something heavy. */
   kycQueue(): FleetDriver[] {
     return [...this.drivers.values()].filter((d) => d.status === 'KYC_PENDING' || Boolean(d.courierAsk));

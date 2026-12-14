@@ -1942,7 +1942,7 @@ export const enBusiness = {
   'business.parcels.topUp': 'Top up',
   'business.parcels.topUpAmount': 'Amount ({currency})',
   'business.parcels.topUpPhone': 'Phone that pays',
-  'business.parcels.topUpPhoneHint': 'It is sent a prompt to approve. Leave it empty to pay by paybill with a reference.',
+  'business.parcels.topUpPhoneHint': 'A request to pay is sent to it, to approve. Leave it empty to pay with a reference instead.',
   'business.parcels.topUpAsk': 'Ask to pay in',
   'business.parcels.asked': 'Asked. The balance grows once the payment is confirmed.',
   'business.parcels.bookShow': 'Show the book',

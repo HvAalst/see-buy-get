@@ -115,6 +115,15 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   // registrations and papers waiting on staff
   'GET sbg/agents': list({ row: { field: 'country' } }),
   'GET sbg/agents/kyc-queue': list({ row: { field: 'country' } }),
+  // 2026-12-14 — one paper a joining shop sent, an ID photo among them: staff of the shop's own country, as its row in the queue.
+  'GET sbg/agents/:did/papers/:mediaId': record('agent', 'did'),
+  // 2026-12-14 — and each other picture staff decide on, through its own record's door (staff-papers.controller.ts): that record's country.
+  'GET sbg/mdps/:id/papers/:mediaId': record('mdp', 'id'),
+  'GET sbg/fleet/drivers/:did/papers/:mediaId': record('driver', 'did'),
+  'GET sbg/fleet/managers/:did/papers/:mediaId': record('fleet', 'did'),
+  'GET sbg/id-disputes/:disputeId/photos/:mediaId': record('id-dispute', 'disputeId'),
+  'GET sbg/disputes/:parcelId/evidence/:mediaId': record('parcel', 'parcelId'),
+  'GET sbg/freight-claims/:id/evidence/:mediaId': record('freight', 'id'),
   'GET sbg/agents/unfinished': list({ at: 'items', row: { of: 'agent', id: 'did' } }),
   'GET sbg/mdps': list({ row: { field: 'country' } }),
   'GET sbg/gs1/ours': network('SeeBuyGet’s own GS1 prefix: one licence, the same in every country'),

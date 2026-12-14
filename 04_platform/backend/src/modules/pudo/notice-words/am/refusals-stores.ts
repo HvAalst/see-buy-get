@@ -6,7 +6,7 @@ export const AM_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.fundingDoor.thisTokenDoesNotSay': 'ይህ ቶከን የትኛውን ድርጅት እንደሚያስተዳድር አይናገርም',
   'refuse.fundingDoor.notAvailable': 'አይገኝም',
   'refuse.mollieFundingRail.payingOnlineIsNotSet': 'በመስመር ላይ መክፈል እዚህ ገና አልተዘጋጀም',
-  'refuse.mollieFundingRail.mollieDidNotOpenThe': 'Mollie ክፍያውን አልከፈተም፦ ከጥቂት ጊዜ በኋላ እንደገና ይሞክሩ',
+  'refuse.mollieFundingRail.mollieDidNotOpenThe': 'የክፍያ አገልግሎቱ ክፍያውን አልከፈተም፦ ከጥቂት ጊዜ በኋላ እንደገና ይሞክሩ',
   'refuse.mollieFundingRail.aMollieNoticeNamesIts': 'የMollie ማሳወቂያ ክፍያውን በስሙ ይጠራል',
   'refuse.mollieFundingRail.noMollieAccountOfOurs': 'የእኛ የMollie ሂሳብ እዚህ አልተዘጋጀም',
   'refuse.interest.noSuchCountry': 'እንደዚህ ያለ አገር የለም፦ {country}',

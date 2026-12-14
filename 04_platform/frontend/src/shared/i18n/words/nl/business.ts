@@ -1853,7 +1853,7 @@ export const words: Record<string, string> = {
   "business.parcels.topUp": "Opwaarderen",
   "business.parcels.topUpAmount": "Bedrag ({currency})",
   "business.parcels.topUpPhone": "Telefoon die betaalt",
-  "business.parcels.topUpPhoneHint": "Die krijgt een verzoek om goed te keuren. Laat leeg om per paybill met een kenmerk te betalen.",
+  "business.parcels.topUpPhoneHint": "Die krijgt een betaalverzoek om goed te keuren. Laat leeg om in plaats daarvan met een kenmerk te betalen.",
   "business.parcels.topUpAsk": "Inleg aanvragen",
   "business.parcels.asked": "Aangevraagd. Het tegoed groeit zodra de betaling is bevestigd.",
   "business.parcels.bookShow": "Het kasboek tonen",

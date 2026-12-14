@@ -115,8 +115,14 @@ describe('two people say one national ID is theirs, over the wire', () => {
     expect(JSON.stringify(row)).not.toContain(nationalId);
     expect(JSON.stringify(row)).not.toContain(phone);
     expect(JSON.stringify(row)).not.toContain(holder.phone);
-    const picture = await http().get(`/v1/sbg/media/${row.claimant.face}`).set(bearer(amina)).expect(200);
+    // 2026-12-14 — through the dispute's own door, never the general one (an ID photo opens for staff only by its record's door).
+    const picture = await http().get(`/v1/sbg/id-disputes/${disputeId}/photos/${row.claimant.face}`).set(bearer(amina)).expect(200);
     expect(picture.headers['content-type']).toMatch(/^image\/png/);
+    expect(picture.headers['cache-control']).toBe('private, no-store');
+    await http().get(`/v1/sbg/id-disputes/${disputeId}/photos/${row.holder.back}`).set(bearer(amina)).query({ variant: 'thumb' }).expect(200);
+    await http().get(`/v1/sbg/media/${row.claimant.face}`).set(bearer(amina)).expect(404);
+    // Only the pictures of this dispute: a media id it does not show is one that does not exist.
+    await http().get(`/v1/sbg/id-disputes/${disputeId}/photos/med_000000000000000000000000`).set(bearer(amina)).expect(404);
     // Not the other person, and not even the one who is in it: these are staff's to look at, for one decision.
     await http().get(`/v1/sbg/media/${row.claimant.face}`).set(bearer(holder.token)).expect(403);
     await http().get(`/v1/sbg/media/${row.holder.face}`).set(bearer(holder.token)).expect(403);

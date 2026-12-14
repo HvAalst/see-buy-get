@@ -1940,6 +1940,8 @@ export interface ConsumerParcelView {
   collectProxy?: { name: string; code?: string };
   /** They gave up their claim. The parcel is still on a shelf; this says they are no longer coming. */
   relinquishedAt?: string;
+  /** 2026-12-14 — they did not answer before its holding stopped: SeeBuyGet staff now decide; it is still theirs until then. */
+  noAnswerAt?: string;
   /**
    * A person's parcel turned round at a hub (2026-10-27): what the counter takes in cash as it is collected — the way back.
    * The receiver's — on such a parcel, its sender.
@@ -2404,6 +2406,14 @@ export class Parcel {
    * a funded claim to bring it home.
    */
   relinquishedAt?: string;
+  /**
+   * 2026-12-14 — NOBODY ANSWERED (silence has an end): its holding reached its cap (NO_ANSWER_AFTER_DAYS) with no answer from
+   * its receiver, so it went to the staff list "Awaiting disposal" as a given-up parcel does, marked "no answer" — never as
+   * given up, which only the receiver can say. It is still theirs and still opens with their code. Cleared by more time.
+   */
+  noAnswerAt?: string;
+  /** …and when the receiver was told, before that, that it was coming: once a window. Cleared by more time. */
+  noAnswerWarnedAt?: string;
   handedToBusAt?: string;
   deliveredAt?: string;
   /** Where it came into being. Absent on pre-slice records — read it through `birthplaceOf`. */

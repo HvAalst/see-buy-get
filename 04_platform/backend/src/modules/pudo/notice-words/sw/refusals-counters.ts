@@ -230,7 +230,7 @@ export const SW_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.unclaimed.thatParcelIsNoLonger': 'Kifurushi hicho hakisubiri tena — kimeshachukuliwa au kufungwa',
   'refuse.unclaimed.thatParcelIsNoLonger2': 'Kifurushi hicho hakisubiri tena',
   'refuse.unclaimed.nameThePersonWhoWill': 'Taja mtu atakayekichukua',
-  'refuse.unclaimed.onlyAParcelWhoseOwner': 'Ni kifurushi ambacho mmiliki wake ameacha dai lake tu kinachoweza kufungwa kwa njia hii',
+  'refuse.unclaimed.onlyAParcelWhoseOwner': 'Ni kifurushi ambacho mmiliki wake ameacha dai lake, au hajawahi kujibu, tu kinachoweza kufungwa kwa njia hii',
   'refuse.unclaimed.theSenderStillHasAn': 'Mtumaji bado ana ofa wazi ya kukirudisha nyumbani',
   'refuse.zoneMap.hasNoPublishedZoneMap': '{name} haina ramani ya kanda iliyochapishwa {version}',
   'refuse.zoneMap.aDraftIsOpenPublish': 'Rasimu iko wazi: ichapishe au itupe kabla ya kuleta maeneo mapya',

@@ -55,7 +55,7 @@ import { overDwell } from './hub-attention';
 import { offPlanSaid } from './route-plan.types';
 import { byMoney, detoursOf } from './journey-plan.service';
 import { classifySize, MAX_WORK_RADIUS_KM, measuredFactor, OTP_MAX_ATTEMPTS, PICKUP_FEE, RELEASE_FEE, SHELVING_FEE, TOTE_LOAD_FEE, TRADE_CREDIT_LIMIT, TRADE_CREDIT_PARCELS, WHOLESALE } from './pudo.config';
-import { AMOUNT_KEYS, DEFAULT_AMOUNTS } from './amounts';
+import { AMOUNT_KEYS, creditLimitOf, DEFAULT_AMOUNTS } from './amounts';
 import { ACCOUNT_CODES } from '../../foundation/books/books.types';
 import { CargoService } from './cargo.service';
 import { SbgController } from './pudo.controller';
@@ -888,6 +888,39 @@ describe('PUDO Light', () => {
     expect(agents.creditOwed(a.did)).toBe(0);
     expect(agents.balance(a.did)).toBeCloseTo(10, 2);
     expect(books.balances(entities.requireForJurisdiction('KE').entityId)).toEqual({ balanced: true, drift: 0 });
+  });
+
+  /* 2026-12-14 — the shop's own record carries its credit line beside the balance: the limit, and what of it is left now. */
+  it('the shop’s own record says its credit limit and what is left of it, in its money — and nothing where we hold no money for it', () => {
+    const a = onboardAgent('Credit Shop', 'NorthTown', 1.6); // one cash parcel of its own money
+    const asShop = { active: true, role: 'agent', did: a.did } as never;
+    const own = () => controller.getAgent(a.did, asShop) as { balance: number | null; credit: { limit: number; left: number } | null; currency: string };
+    const limit = creditLimitOf(agents.amountsOf(a.did));
+    expect(limit).toBeGreaterThan(0);
+    // Nothing drawn yet: the whole line is left, said in the money of the shop's company, as the balance is.
+    expect(own().credit).toEqual({ limit, left: limit });
+    expect(own().currency).toBe(gate.canTransact(a.did).currency);
+    // The float runs out, and the next parcels are scanned on credit: what is left falls by what they cost, as the wallet gate says.
+    const scan = (id: string) => parcels.accept({ agentDid: a.did, parcelId: id, size: 'S', destZone: 'Z', senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(a.did) });
+    scan('QR-CL1');
+    scan('QR-CL2');
+    scan('QR-CL3');
+    const owed = agents.creditOwed(a.did);
+    expect(owed).toBeGreaterThan(0);
+    expect(own().credit).toEqual({ limit, left: Math.round((limit - owed) * 100) / 100 });
+    expect(own().credit!.left).toBe(gate.canTransact(a.did).credit.available);
+    // A top-up clears the debt first: the whole line is left again.
+    gate.topUp(a.did, owed + 5);
+    expect(own().credit).toEqual({ limit, left: limit });
+    // A shop where we hold no money has no balance and no credit line — null, never a zero one.
+    const companyOf = agents.entityIdOrNone.bind(agents);
+    const none = jest.spyOn(agents, 'entityIdOrNone').mockImplementation((s) => (s.did === a.did ? undefined : companyOf(s)));
+    try {
+      expect(own().balance).toBeNull();
+      expect(own().credit).toBeNull();
+    } finally {
+      none.mockRestore();
+    }
   });
 
   /* 2026-11-20 — the payments plan, P4-a: "the payment comes before the label". */

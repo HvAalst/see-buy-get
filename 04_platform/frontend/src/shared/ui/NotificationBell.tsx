@@ -58,6 +58,8 @@ const KIND_ICON: Record<string, IconName> = {
   // 2026-11-05 — pre-drop-off: the time left on a booking's place at its shop; a shop asked to make room.
   drop_off_hold: 'clock',
   shelf_full: 'box',
+  // 2026-12-14 — a parcel on the shop's shelf nobody collects: past its free days, given up, no answer, closed by staff.
+  shelf_uncollected: 'box',
   // 2026-11-06 — a shop's corner for closed bags has filled.
   bag_room: 'bag',
   // 2026-11-15 — a store's developer made a live key, or changed where order updates go.

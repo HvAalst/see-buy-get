@@ -4561,6 +4561,20 @@ export class DispatchService {
     return receiverDid && f.claim?.raisedBy === receiverDid ? 'receiver' : 'sender';
   }
 
+  /** A load's evidence as its claim's row shows it: the securement, the inspection, the delivery and its exceptions, the claim's own, and what was filed to it. */
+  private claimEvidenceOf(f: Freight): string[] {
+    return [f.loadSafety?.securementPhotoRef, ...(f.inspection?.points.map((p) => p.photoRef) ?? []), f.proofOfDelivery?.photoRef, ...(f.proofOfDelivery?.exceptions?.flatMap((x) => x.photoRefs ?? []) ?? []), f.claim?.photoRef, ...this.media.linkedTo({ type: 'freight', id: f.freightId }, 'filed')].filter((x): x is string => Boolean(x));
+  }
+
+  /**
+   * 2026-12-14 — THE EVIDENCE OF A LOAD'S CLAIM WHILE IT WAITS FOR STAFF, for the claim's own door: exactly what its row shows, and
+   * nothing once it is decided (or for a load with no claim open), as a joining shop's papers are served only while they wait.
+   */
+  openClaimEvidence(freightId: string): string[] {
+    const f = this.freights.get(freightId);
+    return f?.claim?.state === 'open' ? this.claimEvidenceOf(f) : [];
+  }
+
   /** The claims waiting on a person, oldest first — the one somebody has waited longest for needs answering most. */
   openFreightClaims(): Freight[] {
     return [...this.freights.values()].filter((f) => f.claim?.state === 'open').sort((a, b) => (a.claim?.raisedAt ?? '').localeCompare(b.claim?.raisedAt ?? ''));
@@ -4638,7 +4652,7 @@ export class DispatchService {
       capBasis: cover > 0 ? 'free-limit' : 'none',
       // …and, 2026-11-02, the photos either side FILED to the load from a conversation (damage, a paper, proof), each kept
       // with its own fingerprint (filed-photo.types.ts) — read here because a claim is where staff read a load's evidence.
-      evidence: [f.loadSafety?.securementPhotoRef, ...(f.inspection?.points.map((p) => p.photoRef) ?? []), f.proofOfDelivery?.photoRef, ...(f.proofOfDelivery?.exceptions?.flatMap((x) => x.photoRefs ?? []) ?? []), c.photoRef, ...this.media.linkedTo({ type: 'freight', id: f.freightId }, 'filed')].filter((x): x is string => Boolean(x)),
+      evidence: this.claimEvidenceOf(f),
       attempts: f.deliveryAttempts?.length ?? 0,
       ...(f.proofOfDelivery ? { receiverName: f.proofOfDelivery.receiverName } : {}),
     };

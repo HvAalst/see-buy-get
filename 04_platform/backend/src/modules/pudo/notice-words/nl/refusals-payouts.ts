@@ -3,7 +3,7 @@ import type { EN_REFUSALS_PAYOUTS } from '../en/refusals-payouts';
 export const NL_REFUSALS_PAYOUTS: Record<keyof typeof EN_REFUSALS_PAYOUTS, string> = {
   'refuse.payoutNumber.byHand': 'In {country} worden uitbetalingen met de hand gedaan: er is geen uitbetalingsnummer om in te stellen.',
   'refuse.payoutNumber.paidToBank': 'In {country} word je betaald op je bankrekening: stel die in, in plaats van een nummer.',
-  'refuse.payoutNumber.notKenyan': 'Geen Keniaans mobiel nummer waar M-Pesa naar kan betalen. Schrijf het als 07XX XXX XXX of 01XX XXX XXX.',
+  'refuse.payoutNumber.notKenyan': 'Geen Keniaans mobiel nummer waar mobiel geld naartoe kan. Schrijf het als 07XX XXX XXX of 01XX XXX XXX.',
   'refuse.payoutNumber.notMobileIn': 'Geen mobiel nummer in {country}: schrijf het met de landcode, {dial}…',
   'refuse.payoutNumber.alreadyNumber': 'Dat is al je uitbetalingsnummer.',
   'refuse.payoutNumber.cannotText': 'Codes kunnen nog niet vanaf deze server per sms worden verstuurd, dus een uitbetalingsnummer kan niet worden bevestigd.',

@@ -71,8 +71,8 @@ export const sw: TrainingWords = {
       title: 'Unapata ada yako lini, na unaiona wapi',
       body: 'Ada yako inapatikana pale pale kazi inapofanyika: kifurushi kinapopangwa, ndani ya mfuko wake au kwenye rafu ya kaunta yako mwenyewe; mfuko mzima unapopokelewa kwa lakiri yake na kupitishwa; vipimo vinapohesabiwa kuingia mlangoni kwako. Haisubiri kitu kingine, hata mpokeaji kuchukua kifurushi.',
       steps: [
-        'Kwenye “Zinazowasili”, kinachowasili ulichopokea kinasema “Umelipwa kwa kupokea”, pamoja na kiasi.',
-        'Pale kampuni mshirika inapoingia mkataba na kulipia mtandao katika nchi yako, skrini ya mwanzo ya mmiliki inaonyesha “Deni la mshirika kwako”, hatua kwa hatua.',
+        'Kwenye “Mipangilio ya kituo”, kadi ya “Ulicholipwa” inaonyesha wiki hii na wiki iliyopita, Jumapili hadi Jumamosi: kupanga, mifuko iliyopitishwa na kupokea, ngapi na kiasi gani. Gusa mstari kuona kila kimoja. Kwenye “Zinazowasili”, kinachowasili ulichopokea pia kinasema “Umelipwa kwa kupokea”, pamoja na kiasi.',
+        'Pale kampuni mshirika inapoingia mkataba na kulipia mtandao katika nchi yako, kadi hiyo haionyeshwi: skrini ya mwanzo ya mmiliki inaonyesha “Deni la mshirika kwako” badala yake, hatua kwa hatua.',
         'Pale nchi yako inapolipa kwa nambari au akaunti ya benki, sema ipi kwenye Mipangilio, kwenye safu ya “Nambari ya malipo yako” au “Akaunti ya benki ya malipo”.',
       ],
       remember: 'Ada yako inapatikana kazi inapofanyika: kupanga, mfuko kupitishwa, kuhesabu mlangoni kwako.',

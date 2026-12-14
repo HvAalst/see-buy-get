@@ -6,7 +6,7 @@ export const SW_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.fundingDoor.thisTokenDoesNotSay': 'Tokeni hii haisemi inasimamia kampuni gani',
   'refuse.fundingDoor.notAvailable': 'Haipatikani',
   'refuse.mollieFundingRail.payingOnlineIsNotSet': 'Kulipa mtandaoni bado hakujawekwa hapa',
-  'refuse.mollieFundingRail.mollieDidNotOpenThe': 'Mollie haikufungua malipo: jaribu tena baada ya muda mfupi',
+  'refuse.mollieFundingRail.mollieDidNotOpenThe': 'Huduma ya malipo haikufungua malipo: jaribu tena baada ya muda mfupi',
   'refuse.mollieFundingRail.aMollieNoticeNamesIts': 'Taarifa ya Mollie hutaja malipo yake',
   'refuse.mollieFundingRail.noMollieAccountOfOurs': 'Hakuna akaunti yetu ya Mollie iliyowekwa hapa',
   'refuse.interest.noSuchCountry': 'Hakuna nchi kama hiyo: {country}',

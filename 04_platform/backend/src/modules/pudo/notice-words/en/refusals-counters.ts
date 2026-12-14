@@ -232,7 +232,7 @@ export const EN_REFUSALS_COUNTERS = {
   'refuse.unclaimed.thatParcelIsNoLonger': 'That parcel is no longer waiting — it has already been collected or closed',
   'refuse.unclaimed.thatParcelIsNoLonger2': 'That parcel is no longer waiting',
   'refuse.unclaimed.nameThePersonWhoWill': 'Name the person who will collect it',
-  'refuse.unclaimed.onlyAParcelWhoseOwner': 'Only a parcel whose owner has given up their claim can be closed this way',
+  'refuse.unclaimed.onlyAParcelWhoseOwner': 'Only a parcel whose owner has given up their claim, or never answered, can be closed this way',
   'refuse.unclaimed.theSenderStillHasAn': 'The sender still has an open offer to bring this home',
   'refuse.zoneMap.hasNoPublishedZoneMap': '{name} has no published zone map {version}',
   'refuse.zoneMap.aDraftIsOpenPublish': 'A draft is open: publish it or throw it away before bringing in new areas',

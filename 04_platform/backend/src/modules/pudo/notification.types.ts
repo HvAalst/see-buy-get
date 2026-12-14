@@ -139,6 +139,11 @@ export const NOTIFICATION_KINDS = [
   'drop_off_hold',
   /** 2026-11-05 — to a shop, that bookings are going elsewhere because its shelf has no place left: make room. */
   'shelf_full',
+  /**
+   * 2026-12-14 — to a shop, about a parcel on its shelf nobody collects: past its free days, given up by its receiver, on the
+   * staff list for want of an answer, or closed by staff. Each opens the parcel in one tap.
+   */
+  'shelf_uncollected',
   /** 2026-11-06 — to a shop, that its corner for closed bags has just filled: the next closed bag stands where it works. */
   'bag_room',
   /** 2026-11-15 — to a store's owner: their developer made a live key, or changed or removed where order updates go. */

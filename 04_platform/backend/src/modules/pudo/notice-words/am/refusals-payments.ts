@@ -45,7 +45,7 @@ export const AM_REFUSALS_PAYMENTS: Record<keyof typeof EN_REFUSALS_PAYMENTS, str
   'refuse.loadPay.loadIs': 'ጭነቱ {status} ነው',
   'refuse.loadPay.alreadyWaiting': 'ለዚህ ጭነት ክፍያ ቀደም ብሎ ይጠብቃል፦ ይክፈሉት ወይም ጊዜው እስኪያልቅ ይጠብቁ',
   'refuse.loadPay.priceNotOpen': 'ያ ዋጋ ከአሁን በኋላ ክፍት አይደለም',
-  'refuse.loadPay.givePhone': 'M-Pesa ሊጠይቀው የሚገባውን ቁጥር ከአገር ኮድ ጋር ያስገቡ',
+  'refuse.loadPay.givePhone': 'የሚከፍሉበትን ስልክ ቁጥር ከአገር ኮድ ጋር ያስገቡ',
   'refuse.loadPay.noneWaiting': 'ለዚህ ሰው የሚጠብቅ የጭነት ክፍያ የለም',
 
   'refuse.directPay.notDirect': 'SeeBuyGet ለዚህ ጭነት አጓጓዡን ይከፍላል፦ እዚህ ላኪው የሚከፍለው ነገር የለም',
@@ -66,7 +66,7 @@ export const AM_REFUSALS_PAYMENTS: Record<keyof typeof EN_REFUSALS_PAYMENTS, str
   'refuse.bookingPay.notEur': 'በመስመር ላይ መክፈል በዩሮ ብቻ ነው፦ በሱቁ ይክፈሉ',
   'refuse.bookingPay.noAccount': 'በመስመር ላይ መክፈል ገና አልተዘጋጀም፦ በሱቁ ይክፈሉ',
   'refuse.bookingPay.sendAppOnly': 'በመስመር ላይ የሚከፈለው በSend መተግበሪያ የተደረገ ቦታ ማስያዝ ብቻ ነው',
-  'refuse.bookingPay.noPaymentGiven': 'Mollie ክፍያ አልመለሰም',
-  'refuse.bookingPay.didNotAnswerAsExpected': 'Mollie እንደተጠበቀው አልመለሰም፦ {why}',
-  'refuse.bookingPay.couldNotBeReached': 'Mollieን ማግኘት አልተቻለም፦ ከትንሽ ቆይታ በኋላ እንደገና ይሞክሩ',
+  'refuse.bookingPay.noPaymentGiven': 'የክፍያ አገልግሎቱ ክፍያ አልመለሰም',
+  'refuse.bookingPay.didNotAnswerAsExpected': 'የክፍያ አገልግሎቱ እንደተጠበቀው አልመለሰም፦ {why}',
+  'refuse.bookingPay.couldNotBeReached': 'የክፍያ አገልግሎቱን ማግኘት አልተቻለም፦ ከትንሽ ቆይታ በኋላ እንደገና ይሞክሩ',
 };

@@ -2070,7 +2070,7 @@ export const enTowerQueues = {
 
   // ---- awaiting disposal ----
   'tower.disposal.title': 'Awaiting disposal',
-  'tower.disposal.lede': 'Parcels the receiver gave up and the sender is not paying to recover. Oldest first: each one is a real box in a real shop, in a slot that shop cannot use.',
+  'tower.disposal.lede': 'Parcels the receiver gave up, or never answered about for 14 days past their free time. They are still the receiver’s. Oldest first: each one is a real box in a real shop, in a slot that shop cannot use.',
   'tower.disposal.caveatLead': 'What happens to them is local law, not a setting.',
   'tower.disposal.caveat': 'This network does not model a disposal rule it does not know. It shows you the list and what closing one costs, and you apply the rule your jurisdiction actually has.',
   'tower.disposal.count': '{n} waiting',
@@ -2083,6 +2083,8 @@ export const enTowerQueues = {
   'tower.disposal.col.held': 'Held',
   'tower.disposal.unknownShop': 'unknown shop',
   'tower.disposal.longHeld': 'A long time',
+  'tower.disposal.why.given_up': 'Given up',
+  'tower.disposal.why.no_answer': 'No answer',
   'tower.disposal.close': 'Close it',
   'tower.disposal.closeTitle': 'Close {parcel} under your local rules',
   'tower.disposal.closeBody': 'This pays the shop {amount} for the slot it has been holding and hands the slot back. The network absorbs that — nobody else is going to, and a shortfall settling quietly on a shopkeeper who did the work is the one thing this network refuses everywhere else.',
@@ -2257,7 +2259,8 @@ export const enTowerQueues = {
   /* The licence copy, shown where an operator types a new expiry date. */
   'tower.papers.licenceProof': 'The licence they sent. Check the date on it before typing one.',
   'tower.papers.licenceNoProof': 'No image of this licence is stored, so the date below cannot be checked against anything. Recording it puts them back on the road on your word alone.',
-  'tower.approvals.licencePhoto': 'The trading licence they sent',
+  /* 2026-12-14 — every paper a joining shop sent, on its row, as a hub's are: the owner's ID and the shop's front were counted and never shown. */
+  'tower.approvals.whatTheySent': 'What they sent — the trading licence first, then the owner’s ID, then the front of the shop. Tap one to see it full size. The ID photo is deleted when you decide, either way.',
   'tower.approvals.noLicencePhoto': 'No photograph of the licence is stored. Refuse, and ask for one: its date cannot be read from nothing.',
   'tower.approvals.licenceUntil': 'Trading licence valid until, as you read it',
   'tower.approvals.licenceHint': 'The last day, as written on the licence. The shop is told thirty days before it runs out; fourteen days after, no new parcel can start there until the renewed one is recorded.',
@@ -3086,6 +3089,8 @@ export const enTowerNetwork = {
   'tower.network.stopCollect': 'Stop collections',
   'tower.network.flag.Hub_Down_Unconfirmed': 'A hub down that never confirmed it opens',
   'tower.cases.kind.Hub_Down_Unconfirmed': 'A hub down past the time it gave, never confirming it opens: nothing is sent to it',
+  'tower.network.flag.Not_Ordered': 'Receiver says they never ordered it',
+  'tower.cases.kind.Not_Ordered': 'A receiver says they never ordered the parcel waiting for them: a claim against its sender',
   'tower.runPay.title': 'How runs are paid',
   'tower.roadMap.title': 'Road map of hubs',
   'tower.plan.via': 'via {hubs}',

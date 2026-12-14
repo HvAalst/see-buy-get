@@ -5,11 +5,13 @@ import { AgentService } from './agent.service';
 import { ShelfService } from './shelf.service';
 import { ReturnService } from './return.service';
 import { WalletGateService } from './wallet-gate.service';
-import { EXTENSION_H, FREE_EXTENSIONS, UNCOLLECTED_H } from './pudo.config';
+import { EXTENSION_H, FREE_EXTENSIONS, NO_ANSWER_AFTER_DAYS, NO_ANSWER_WARN_H, UNCOLLECTED_H } from './pudo.config';
 import { Parcel, ReceiverIntent, isCollectable } from './pudo.types';
 import { BusinessDoorService } from './business-door.service';
 import { refused } from './notice-words/refuse';
 import { money, said } from './notice-words/say';
+import { EventBus } from '../../foundation/events/event-bus.service';
+import { GlosEvent } from '../../foundation/events/glos-events';
 
 /** A day's rate as the trail has always written it ("KES 50.00"), and its amount, so each language writes it its own way. */
 function rateShown(r: { currency: string; perDay: number }) {
@@ -26,7 +28,10 @@ export interface DisposalRow {
    * screen is a bug, and the screen cannot resolve a name it was never sent, so the server does.
    */
   shopName?: string;
+  /** When it came onto the list: given up by its receiver, or its holding stopped with no answer from them. */
   relinquishedAt: string;
+  /** 2026-12-14 — why it is on the list: its receiver gave it up, or never answered (silence has an end). */
+  why: 'given_up' | 'no_answer';
   heldDays: number;
   declaredValue?: number;
   owedToShop: number;
@@ -65,6 +70,8 @@ export class UnclaimedService {
     @Optional() private readonly agents?: AgentService,
     // A business's parcel whose last leg to its door is looking for a driver (2026-10-29): not waiting for its receiver.
     @Optional() private readonly doors?: BusinessDoorService,
+    // 2026-12-14 — the shop told when its receiver gives a parcel up, and when staff close one (NotificationDispatcher).
+    @Optional() private readonly events?: EventBus,
   ) {}
 
   /**
@@ -94,6 +101,44 @@ export class UnclaimedService {
       moved.push(this.parcels.markUnclaimed(parcel.parcelId, now));
     }
     return moved;
+  }
+
+  /**
+   * 2026-12-14 — SILENCE HAS AN END (the owner: "fix weaknesses as recommended"). A parcel whose receiver never answered stayed
+   * 'Unclaimed' for ever. Its holding stops at NO_ANSWER_AFTER_DAYS, counted from when its meter started; at that moment it goes
+   * to the staff list "Awaiting disposal" as a given-up parcel does, marked "no answer" (`noAnswerAt`) — never "given up",
+   * which only its receiver can say. NO_ANSWER_WARN_H before, its receiver is warned. Each once a window: more time clears both.
+   *
+   * Nothing moves: it is still the receiver's, still on the shelf, and their code still opens it (the owner: "the goods are
+   * the buyer's, so nobody else can abandon them"). Staff decide on the list, as for a given-up parcel; the shop is paid for
+   * the days it held it when they close it, as for a given-up one (writeOff). What the law of each country allows them to do
+   * with it is a legal question, already noted.
+   *
+   * Passed by, as the window's own sweep passes them by: a parcel whose receiver said "I never ordered this" (that answer is
+   * a claim against its sender, and disposal is the last thing it may come to), one already given up, one at a closed shop
+   * (its meter is moved on by the time it was closed when it opens), and one whose receiver is not being shown the code.
+   */
+  endSilence(now: number = Date.now()): { warned: Parcel[]; ended: Parcel[] } {
+    const warned: Parcel[] = [];
+    const ended: Parcel[] = [];
+    for (const parcel of this.parcels.list({ status: 'Unclaimed' })) {
+      if (parcel.relinquishedAt || parcel.noAnswerAt || !parcel.unclaimedAt) continue;
+      if (parcel.receiverResponse?.choice === 'not-mine') continue;
+      if (parcel.destAgentDid && this.agents?.find(parcel.destAgentDid)?.openState === 'closed') continue;
+      if (this.parcels.codeHeldUntil(parcel, now)) continue;
+      const endsAt = Date.parse(parcel.unclaimedAt) + NO_ANSWER_AFTER_DAYS * 86_400_000;
+      if (!Number.isFinite(endsAt)) continue;
+      if (now >= endsAt) {
+        parcel.noAnswerAt = new Date(now).toISOString();
+        this.parcels.annotate(parcel.parcelId, 'network', said('scanNote.noAnswerStaff', { days: NO_ANSWER_AFTER_DAYS }));
+        ended.push(parcel);
+      } else if (now >= endsAt - NO_ANSWER_WARN_H * 3_600_000 && !parcel.noAnswerWarnedAt) {
+        parcel.noAnswerWarnedAt = new Date(now).toISOString();
+        this.parcels.notePlan(parcel);
+        warned.push(parcel);
+      }
+    }
+    return { warned, ended };
   }
 
   /**
@@ -137,6 +182,8 @@ export class UnclaimedService {
         // NOT a kind of abandonment, and the one answer after which disposal is the last thing we may
         // do. It is a claim against whoever sent it, so the parcel stays exactly where it is and any
         // open return offer stays open — the store may well still want it back, now more than before.
+        // 2026-12-14 — and somebody looks: staff are told by the case it opens on the console's Cases (MonitorService's
+        // Not_Ordered flag, read from this answer while the parcel waits), as a receiver's dispute is. Before, only the note.
         this.parcels.annotate(parcelId, 'receiver', said('scanNote.receiverDidNotOrder'));
         return { parcel, outcome: 'raised-with-sender' };
     }
@@ -159,7 +206,10 @@ export class UnclaimedService {
     const free = (parcel.extensionsUsed ?? 0) < FREE_EXTENSIONS;
     // Anything already owed is settled to the shop as the window closes, so a second window starts its
     // meter at zero instead of quietly compounding what the first one ran up.
-    if (!free) this.settleToShop(parcel, now);
+    // 2026-12-14 — FREE OR NOT (the owner: "shops are at minimum paid the fee they set"). The free time forgives the
+    // RECEIVER the days counted so far; the shop held the slot for them all the same, and it is paid for them as it is
+    // for a given-up parcel's days — by the network. Before, the free answer cleared the meter and the shop lost them.
+    this.settleToShop(parcel, now);
     const days = Math.round(EXTENSION_H / 24);
     return this.parcels.reopenCollection(
       parcelId,
@@ -218,6 +268,7 @@ export class UnclaimedService {
     if (!isCollectable(parcel.status)) throw refused('INVALID_STATE', said('refuse.unclaimed.thatParcelIsNoLonger2'));
     // Giving up early still ends the free window: the shop is holding a slot for goods nobody wants.
     if (parcel.status === 'Ready_For_Pickup') this.parcels.markUnclaimed(parcelId, now);
+    const first = !parcel.relinquishedAt;
     parcel.relinquishedAt = new Date(now).toISOString();
     const claimed = this.hasOpenOffer(parcelId);
     this.parcels.annotate(
@@ -225,6 +276,11 @@ export class UnclaimedService {
       'receiver',
       claimed ? said('scanNote.gaveUpSenderMay') : said('scanNote.gaveUpDisposal'),
     );
+    // 2026-12-14 — the shop holding it is told, once: it keeps the box until staff decide, and is paid for the days. Not
+    // again where it is on the staff list already for want of an answer: the shop was told that, and nothing changed for it.
+    if (first && !parcel.noAnswerAt && parcel.destAgentDid) {
+      void this.events?.publish(GlosEvent.Pudo.ParcelGivenUp, { parcelId, agentDid: parcel.destAgentDid }, { source: 'pudo' }).catch(() => undefined);
+    }
     return parcel;
   }
 
@@ -239,15 +295,18 @@ export class UnclaimedService {
   awaitingDisposal(now: number = Date.now()): DisposalRow[] {
     return this.parcels
       .list({ status: 'Unclaimed' })
-      .filter((p) => p.relinquishedAt && !this.hasOpenOffer(p.parcelId))
+      // 2026-12-14 — …and one whose holding stopped with no answer from its receiver, as a given-up one (endSilence).
+      .filter((p) => (p.relinquishedAt || p.noAnswerAt) && !this.hasOpenOffer(p.parcelId))
       .map((p) => {
         const holding = this.parcels.holdingOwed(p, now);
+        const since = (p.relinquishedAt ?? p.noAnswerAt)!;
         return {
           parcelId: p.parcelId,
           agentDid: p.destAgentDid,
           ...(p.destAgentDid && this.agents?.find(p.destAgentDid)?.shopName ? { shopName: this.agents.find(p.destAgentDid)!.shopName } : {}),
-          relinquishedAt: p.relinquishedAt!,
-          heldDays: Math.max(0, Math.floor((now - new Date(p.unclaimedAt ?? p.relinquishedAt!).getTime()) / 86_400_000)),
+          relinquishedAt: since,
+          why: p.relinquishedAt ? ('given_up' as const) : ('no_answer' as const),
+          heldDays: Math.max(0, Math.floor((now - new Date(p.unclaimedAt ?? since).getTime()) / 86_400_000)),
           declaredValue: p.declaredValue,
           owedToShop: holding.amount,
           currency: holding.currency,
@@ -267,7 +326,8 @@ export class UnclaimedService {
    */
   writeOff(parcelId: string, by: string, reason?: string, now: number = Date.now()): { parcelId: string; paidToShop: number; currency: string } {
     const parcel = this.parcels.get(parcelId);
-    if (!parcel.relinquishedAt) {
+    // 2026-12-14 — given up by its receiver, or on the list because they never answered (endSilence).
+    if (!parcel.relinquishedAt && !parcel.noAnswerAt) {
       throw refused('INVALID_STATE', said('refuse.unclaimed.onlyAParcelWhoseOwner'));
     }
     if (this.hasOpenOffer(parcelId)) {
@@ -278,7 +338,12 @@ export class UnclaimedService {
     // exactly as it does on the return path, which was the point of all of this.
     this.parcels.cancel(parcelId, by, reason?.trim() || 'disposed under local rules');
     // Said with its money, as the queue said it before the button was pressed.
-    return { parcelId, paidToShop, currency: this.parcels.holdingOwed(parcel, now).currency };
+    const currency = this.parcels.holdingOwed(parcel, now).currency;
+    // 2026-12-14 — the shop holding it is told, once (a closed parcel cannot be closed again), with what it was paid.
+    if (parcel.destAgentDid) {
+      void this.events?.publish(GlosEvent.Pudo.ParcelWrittenOff, { parcelId, agentDid: parcel.destAgentDid, paidToShop, currency }, { source: 'pudo' }).catch(() => undefined);
+    }
+    return { parcelId, paidToShop, currency };
   }
 
   /**

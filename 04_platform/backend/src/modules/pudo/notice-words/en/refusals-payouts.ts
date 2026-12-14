@@ -5,7 +5,7 @@
 export const EN_REFUSALS_PAYOUTS = {
   'refuse.payoutNumber.byHand': 'In {country} payouts are made by hand: there is no payout number to set.',
   'refuse.payoutNumber.paidToBank': 'In {country} you are paid to your bank account: set that instead of a number.',
-  'refuse.payoutNumber.notKenyan': 'Not a Kenyan mobile number M-Pesa can pay. Write it as 07XX XXX XXX or 01XX XXX XXX.',
+  'refuse.payoutNumber.notKenyan': 'Not a Kenyan mobile number that mobile money can pay. Write it as 07XX XXX XXX or 01XX XXX XXX.',
   'refuse.payoutNumber.notMobileIn': 'Not a mobile number in {country}: write it with its country code, {dial}…',
   'refuse.payoutNumber.alreadyNumber': 'That is already your payout number.',
   'refuse.payoutNumber.cannotText': 'Codes cannot be texted from this server yet, so a payout number cannot be confirmed.',

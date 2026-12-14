@@ -108,6 +108,11 @@ export interface AgentView {
   /** Merged in by the controller alongside the record. NULL where we hold no money for this shop at all —
    *  a different fact from an empty float, and never to be shown as 0.00. */
   balance: number | null;
+  /**
+   * 2026-12-14 — its credit line, in the same money as the balance: the most it may scan on credit and what of it is left now.
+   * NULL where the balance is; absent from a server that predates it. The owner's to read, as the balance is.
+   */
+  credit?: { limit: number; left: number } | null;
   /** The money the shop's float and its price per parcel are in: its company's. Merged in by the controller. */
   currency?: string;
   /** What one parcel costs this shop's float, in that money. */

@@ -66,7 +66,7 @@ export const en: TrainingWords = {
     },
     credit: {
       title: 'Below zero, and a locked counter',
-      body: 'An empty balance does not turn a paying customer away at once. Your shop can go on taking in cash parcels on credit, up to a limit SeeBuyGet sets. The balance then reads below zero: that is what your shop owes. The next top-up pays that back first, and only what is left is added to your balance.',
+      body: 'An empty balance does not turn a paying customer away at once. Your shop can go on taking in cash parcels on credit, up to a limit SeeBuyGet sets. The balance then reads below zero: that is what your shop owes. The next top-up pays that back first, and only what is left is added to your balance. “My shop” shows the limit under your balance, with what is left of it now: “Credit left: … of …”.',
       steps: [
         'At the end of the credit, “My shop” says “Account locked” and “Top up your wallet to start accepting parcels again.”',
         '“Take in a parcel” then says “Top up your wallet first”, and nothing new can be taken in.',

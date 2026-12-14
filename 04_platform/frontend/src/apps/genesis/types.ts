@@ -390,6 +390,8 @@ export interface ConsumerParcelView {
   shopChoice?: { closed: string; picks: Array<{ did: string; name: string; formerly?: string; km: number }>; inBag: boolean; chosen?: string; settled?: { did: string; name: string } };
   collectProxy?: { name: string; code?: string };
   relinquishedAt?: string;
+  /** 2026-12-14 — nobody answered before its holding stopped: SeeBuyGet staff decide now; it is still theirs until they do. */
+  noAnswerAt?: string;
   /**
    * Withdrawn at a hub (the user, 2026-10-27: "Back to its shop, sender pays"): on the parcel taking the goods back to their
    * sender, the one it takes back and what they pay in cash at the counter as they collect it; on the one withdrawn, the

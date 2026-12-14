@@ -14,7 +14,9 @@ export const SHOP_RETURNS: TrainingModule = {
   def: {
     id: 'shop.returns',
     audience: 'shop',
-    version: 1,
+    // 2 (2026-12-14): the shop told on its bell, silence ending on the staff list, the free answer paying the shop,
+    // "I never ordered this" told to staff.
+    version: 2,
     asksAgainFrom: 1,
     minutes: 8,
     pages: [
@@ -45,6 +47,8 @@ export const SHOP_RETURNS: TrainingModule = {
       { id: 'giveup', options: ['receiver', 'store', 'shop'], right: 'receiver' },
       { id: 'queue', options: ['staff', 'bin', 'sender'], right: 'staff' },
       { id: 'notmine', options: ['stays', 'throw', 'give'], right: 'stays' },
+      // 2026-12-14 — silence has an end: 14 days past the free time, the staff list.
+      { id: 'silence', options: ['shop', 'staff', 'wait'], right: 'staff' },
       { id: 'closed', options: ['stop', 'run', 'end'], right: 'stop' },
       { id: 'proxycode', options: ['col', 'id', 'nothing'], right: 'col' },
       { id: 'wayback', options: ['cash', 'free', 'float'], right: 'cash' },

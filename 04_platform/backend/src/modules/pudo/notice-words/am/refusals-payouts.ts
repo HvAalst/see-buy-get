@@ -3,7 +3,7 @@ import type { EN_REFUSALS_PAYOUTS } from '../en/refusals-payouts';
 export const AM_REFUSALS_PAYOUTS: Record<keyof typeof EN_REFUSALS_PAYOUTS, string> = {
   'refuse.payoutNumber.byHand': 'በ{country} ክፍያዎች በእጅ ይደረጋሉ፤ የሚቀመጥ የክፍያ ቁጥር የለም።',
   'refuse.payoutNumber.paidToBank': 'በ{country} ክፍያ የሚደረግልዎት በባንክ ሂሳብዎ ነው፤ ከቁጥር ይልቅ እሱን ያስቀምጡ።',
-  'refuse.payoutNumber.notKenyan': 'M-Pesa ሊከፍልበት የሚችል የኬንያ ሞባይል ቁጥር አይደለም። እንደ 07XX XXX XXX ወይም 01XX XXX XXX ይጻፉት።',
+  'refuse.payoutNumber.notKenyan': 'በሞባይል ገንዘብ ሊከፈልበት የሚችል የኬንያ ሞባይል ቁጥር አይደለም። እንደ 07XX XXX XXX ወይም 01XX XXX XXX ይጻፉት።',
   'refuse.payoutNumber.notMobileIn': 'በ{country} ያለ ሞባይል ቁጥር አይደለም፤ ከሀገሩ ኮድ ጋር ይጻፉት፣ {dial}…',
   'refuse.payoutNumber.alreadyNumber': 'ይህ አስቀድሞ የክፍያ ቁጥርዎ ነው።',
   'refuse.payoutNumber.cannotText': 'ኮዶች ከዚህ አገልጋይ በኤስኤምኤስ መላክ ገና አይቻልም፤ ስለዚህ የክፍያ ቁጥር ሊረጋገጥ አይችልም።',

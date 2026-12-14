@@ -230,7 +230,7 @@ export const AM_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.unclaimed.thatParcelIsNoLonger': 'ያ ጥቅል ከዚህ በኋላ አይጠብቅም — ቀድሞውኑ ተወስዷል ወይም ተዘግቷል',
   'refuse.unclaimed.thatParcelIsNoLonger2': 'ያ ጥቅል ከዚህ በኋላ አይጠብቅም',
   'refuse.unclaimed.nameThePersonWhoWill': 'የሚወስደውን ሰው ስም ይጥቀሱ',
-  'refuse.unclaimed.onlyAParcelWhoseOwner': 'በዚህ መንገድ ሊዘጋ የሚችለው ባለቤቱ መብቱን የተወ ጥቅል ብቻ ነው',
+  'refuse.unclaimed.onlyAParcelWhoseOwner': 'በዚህ መንገድ ሊዘጋ የሚችለው ባለቤቱ መብቱን የተወ ወይም ፈጽሞ መልስ ያልሰጠበት ጥቅል ብቻ ነው',
   'refuse.unclaimed.theSenderStillHasAn': 'ላኪው ይህን ወደ ቤት ለመመለስ አሁንም ክፍት ቅናሽ አለው',
   'refuse.zoneMap.hasNoPublishedZoneMap': '{name} የታተመ የዞን ካርታ {version} የለውም',
   'refuse.zoneMap.aDraftIsOpenPublish': 'ረቂቅ ክፍት ነው፦ አዳዲስ አካባቢዎችን ከማምጣትዎ በፊት ያትሙት ወይም ይጣሉት',

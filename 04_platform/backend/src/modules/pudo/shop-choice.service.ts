@@ -12,6 +12,7 @@ import type { Parcel, ParcelStatus, Tote } from './pudo.types';
 import { ToteService } from './tote.service';
 import { refused } from './notice-words/refuse';
 import { formerlyOf } from './former-names';
+import { UNCOLLECTED_REMINDER_H } from './pudo.config';
 
 /** A shop near a closed one a parcel could go to instead, and how far it is from the closed one. */
 export interface ShopNear {
@@ -217,6 +218,13 @@ export class ShopChoiceService {
       for (const p of this.parcels.list().filter((x) => x.destAgentDid === did && ON_THE_SHELF.includes(x.status))) {
         const given = this.parcels.giveClosedTimeBack(p.parcelId, since, now);
         if (given <= 0) continue;
+        // 2026-12-14 — the reminder to collect waited while it was closed (remindUncollected passes a closed shop by): where
+        // it is still due now, this notice is it — it says the parcel is waiting there — so the sweep does not send a second.
+        const back = this.parcels.get(p.parcelId);
+        if (back.status === 'Ready_For_Pickup' && !back.uncollectedRemindedAt && back.readyAt && now - Date.parse(back.readyAt) >= UNCOLLECTED_REMINDER_H * 3_600_000) {
+          back.uncollectedRemindedAt = new Date(now).toISOString();
+          this.parcels.notePlan(back);
+        }
         this.tellBuyers(p.parcelId, {
           kind: 'parcel_shop_open',
           ...noticeOf(said('shopChoice.opened.title', { name: shop.shopName }), said('shopChoice.opened.body', { name: shop.shopName, time: durationOf(given) })),

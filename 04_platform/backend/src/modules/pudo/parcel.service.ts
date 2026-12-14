@@ -1600,6 +1600,8 @@ export class ParcelService implements OnApplicationBootstrap {
             extensionsUsed: p.extensionsUsed,
             receiverResponse: p.receiverResponse,
             relinquishedAt: p.relinquishedAt,
+            // 2026-12-14 — nobody answered before its holding stopped: staff decide now, and it is still theirs till then.
+            ...(p.noAnswerAt ? { noAnswerAt: p.noAnswerAt } : {}),
             ...(p.collectProxy ? { collectProxy: { name: p.collectProxy.name, ...(heldUntil ? {} : { code: p.collectProxy.code }) } } : {}),
             // It was sent to a number this account has moved off, and reached it because the number is still its own.
             // The sender does not know: the receiver is the one who can tell them.
@@ -3276,9 +3278,12 @@ export class ParcelService implements OnApplicationBootstrap {
     const parcel = this.require(parcelId);
     if (parcel.status !== 'Ready_For_Pickup') throw refused('INVALID_STATE', said('refuse.parcel.parcelIsStatusExpectedReadyFor', { status: codeSaid('parcel', parcel.status) }));
     parcel.status = 'Unclaimed';
-    parcel.unclaimedAt = new Date(at).toISOString();
+    // 2026-12-14 — a meter already running (more time BOUGHT, reopenCollection) runs on: re-stamping it here dropped the
+    // days of the bought window from what the shop is paid. Otherwise it starts now.
+    const running = Boolean(parcel.unclaimedAt);
+    parcel.unclaimedAt = parcel.unclaimedAt ?? new Date(at).toISOString();
     // The daily rate is fixed at the moment it starts to run: what is owed for these days does not move afterwards.
-    parcel.holdingFeePerDay = this.holdingRateNow(parcel).perDay;
+    if (!running || parcel.holdingFeePerDay == null) parcel.holdingFeePerDay = this.holdingRateNow(parcel).perDay;
     this.scan(parcel, 'Unclaimed', parcel.destAgentDid ?? 'network', said('scanNote.windowClosed'));
     return parcel;
   }
@@ -3303,7 +3308,13 @@ export class ParcelService implements OnApplicationBootstrap {
     // More time bought today is bought at today's rate; time given free owes nothing at any rate.
     parcel.holdingFeePerDay = chargeable ? this.holdingRateNow(parcel).perDay : undefined;
     parcel.extensionsUsed = (parcel.extensionsUsed ?? 0) + 1;
+    // 2026-12-14 — what the shop was owed up to now is settled before this is called (UnclaimedService.extend), so the
+    // meter starts again from nothing: what was settled for the window before is not taken off the next one's days.
+    parcel.holdingSettled = undefined;
     parcel.uncollectedRemindedAt = undefined; // a new window earns a new reminder
+    // …and a new window is not silence: a later "no answer" is the next window's own, told again before it comes.
+    parcel.noAnswerAt = undefined;
+    parcel.noAnswerWarnedAt = undefined;
     this.scan(parcel, 'Ready_For_Pickup', 'receiver', note);
     return parcel;
   }
@@ -4074,6 +4085,20 @@ export class ParcelService implements OnApplicationBootstrap {
    *  somebody has waited longest for is the one that most needs an answer. */
   openDisputes(): Parcel[] {
     return this.list({ status: 'Disputed' }).sort((a, b) => (a.dispute?.raisedAt ?? '').localeCompare(b.dispute?.raisedAt ?? ''));
+  }
+
+  /** 2026-12-14 — the photographs a dispute is decided on, as its row in staff's queue shows them. */
+  static disputeEvidenceOf(p: Parcel): string[] {
+    return [p.contentPhotoRef, p.dropoffPhotoRef, p.buyerPodPhotoRef, p.buyerDisputePhotoRef, p.disputePhotoRef].filter((x): x is string => Boolean(x));
+  }
+
+  /**
+   * 2026-12-14 — …for the dispute's own door, while it waits for staff: nothing once it is decided, as a joining shop's papers are
+   * served only while they wait.
+   */
+  openDisputeEvidence(parcelId: string): string[] {
+    const p = this.get(parcelId);
+    return p.status === 'Disputed' ? ParcelService.disputeEvidenceOf(p) : [];
   }
 
   /**

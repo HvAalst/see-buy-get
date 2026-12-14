@@ -217,6 +217,8 @@ export const enAgent = {
   // Home / My shop.
   'agent.home.walletLabel': 'Money in your wallet',
   'agent.home.chargePer': 'You charge {price} per parcel',
+  // 2026-12-14 — the shop's credit line under its balance: what is left now, of the most it may scan on credit. The owner's only.
+  'agent.home.creditLeft': 'Credit left: {left} of {limit}',
   'agent.home.ratingNewOne': '{count} rating so far',
   'agent.home.ratingNewMany': '{count} ratings so far',
   'agent.home.ratingRated': 'rated {avg} by {count}',
@@ -366,8 +368,9 @@ export const enAgent = {
   'agent.home.topUpWaitBody': 'Nothing has been added yet. When the payment provider confirms it, the amount they confirm goes into your wallet.',
   // 2026-11-01 — paid, and being checked with M-Pesa before it is credited.
   'agent.home.topUpChecking': 'Your payment of {amount} has arrived',
-  'agent.home.topUpCheckingRow': 'Being checked with M-Pesa — then it goes into your wallet',
-  'agent.home.topUpCheckingBody': 'M-Pesa reference {ref}. We check every paybill payment with M-Pesa before it goes into your wallet — usually a few minutes. There is nothing more to do.',
+  // 2026-12-14 — no payment service is named: which one carries the money is the country's (the owner's rule).
+  'agent.home.topUpCheckingRow': 'Being checked — then it goes into your wallet',
+  'agent.home.topUpCheckingBody': 'Payment reference {ref}. We check every payment with the service it was paid through before it goes into your wallet — usually a few minutes. There is nothing more to do.',
   'agent.home.topUpCheck': 'Check again',
 
   /* STK PUSH, the main way to pay (decided 2026-09-22) — we ask M-Pesa to make a phone ring, and the
@@ -378,10 +381,10 @@ export const enAgent = {
   // file, and a PIN request on a handset nobody offered is worse than no prompt at all.
   // True whichever rail this deployment is on: where no provider is configured nothing can be pushed, and
   // a hint that promised a prompt would be a small lie told to somebody standing at a till waiting for one.
-  'agent.home.topUpPhoneHint': 'We will try to send an M-Pesa request to this number. If it does not arrive, you can still pay with the reference.',
+  'agent.home.topUpPhoneHint': 'We will try to send a request to pay to this phone. If it does not arrive, you can still pay with the reference.',
   'agent.home.askAmountPush': 'Send a request for {amount}',
   'agent.home.topUpPushTitle': 'Check your phone',
-  'agent.home.topUpPushNote': 'We asked M-Pesa for {amount}',
+  'agent.home.topUpPushNote': 'A request to pay {amount} was sent to your phone',
   // The reference is still shown when a prompt went out, in smaller words: the prompt can time out, and
   // then the paybill is the way through. Hiding it would leave them with nothing.
   'agent.home.topUpReferenceAlso': 'If the prompt does not arrive, quote this',
@@ -1447,7 +1450,7 @@ export const enAgent = {
   'agent.accept.lateNext': 'Done. {n, plural, one {# more is} other {# more are}} ready',
   'agent.accept.lateDone': 'Done',
   'agent.home.topUpNeedsSignalTitle': 'Topping up needs a signal',
-  'agent.home.topUpNeedsSignalDetail': 'The money is asked of M-Pesa through SeeBuyGet, so it waits for a signal. Nothing is taken from anybody until then.',
+  'agent.home.topUpNeedsSignalDetail': 'The request to pay goes out through SeeBuyGet, so it waits for a signal. Nothing is taken from anybody until then.',
   'agent.signin.deviceTitle': 'Confirm this phone',
   'agent.signin.deviceLede': 'This phone has not signed in to the shop before. A code went to the shop’s number ending {sentTo}.',
   'agent.signin.deviceCode': 'The 6-digit code from the text message',

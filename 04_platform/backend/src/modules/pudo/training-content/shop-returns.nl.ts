@@ -28,7 +28,7 @@ export const nl: TrainingWords = {
     },
     word: {
       title: 'Een berichtje van jou',
-      body: 'Het netwerk herinnert een ontvanger één keer. Daarna ben jij het. Naast elk pakket onder “Wacht om te worden opgehaald” staat “Bericht”: daarmee schrijf je de klant binnen SeeBuyGet. Het bereikt alleen een klant die met het opgegeven telefoonnummer is ingelogd in de SeeBuyGet-app; is er niemand te bereiken, dan zegt de app dat.',
+      body: 'Het netwerk herinnert een ontvanger één keer in de gratis dagen, zegt het wanneer de gratis tijd voorbij is, en zegt het nog eens voordat het pakket naar medewerkers van SeeBuyGet gaat. Daartussen ben jij het. Naast elk pakket onder “Wacht om te worden opgehaald” staat “Bericht”: daarmee schrijf je de klant binnen SeeBuyGet. Het bereikt alleen een klant die met het opgegeven telefoonnummer is ingelogd in de SeeBuyGet-app; is er niemand te bereiken, dan zegt de app dat.',
       steps: [
         'Zoek het pakket onder “Wacht om te worden opgehaald”: wat het langst wacht, staat bovenaan.',
         'Tik ernaast op “Bericht”, en zeg wanneer je open bent, of dat het hier al een tijdje ligt.',
@@ -40,16 +40,16 @@ export const nl: TrainingWords = {
       title: 'Wat de ontvanger kan antwoorden',
       body: 'Is de gratis tijd voorbij, dan krijgt de ontvanger een melding in de SeeBuyGet-app: “Je afhaaltijd is verlopen”. Daarin staat dat het pakket nog van de ontvanger is, wat het bewaren tot nu toe kost, en vier antwoorden.',
       steps: [
-        '“Ik kom eraan — bewaar het voor mij”: drie dagen erbij, de eerste keer gratis. Een tweede keer worden die dagen aan je balie betaald.',
+        '“Ik kom eraan — bewaar het voor mij”: drie dagen erbij, de eerste keer gratis. Een tweede keer worden die dagen aan je balie betaald. Hoe dan ook krijgt je winkel betaald voor de extra dagen die tot dan zijn geteld.',
         '“Iemand anders haalt het op”: de ontvanger noemt iemand en geeft die een code die begint met COL-. Die code opent het pakket, en de eigen code van de ontvanger ook.',
-        '“Ik wil het niet”: de ontvanger doet afstand van het pakket. Het blijft op zijn plek tot medewerkers van SeeBuyGet het afsluiten.',
-        '“Dit heb ik nooit besteld”: dat wordt in het dossier van het pakket gezet. Er is geen afstand gedaan, en het pakket blijft op zijn plek.',
+        '“Ik wil het niet”: de ontvanger doet afstand van het pakket. Het blijft op zijn plek tot medewerkers van SeeBuyGet het afsluiten, en je bel zegt het je.',
+        '“Dit heb ik nooit besteld”: medewerkers van SeeBuyGet horen het, en zoeken het uit. Er is geen afstand gedaan, en het pakket blijft op zijn plek.',
       ],
       remember: 'Wat de ontvanger ook antwoordt, het pakket blijft op zijn plek tot het is opgehaald of de medewerkers het afsluiten.',
     },
     giveup: {
       title: 'Niemand anders kan er afstand van doen',
-      body: 'De goederen zijn van degene voor wie ze bedoeld zijn. Alleen die persoon kan er afstand van doen, in de eigen app: niet de afzender, niet de webwinkel, en niet jij. Een pakket waarvan afstand is gedaan, komt op een lijst die medewerkers van SeeBuyGet afwerken. Zij sluiten het af volgens de regels van je land, en je winkel wordt betaald voor de dagen dat het pakket er lag. Daarna is de plek vrij.',
+      body: 'De goederen zijn van degene voor wie ze bedoeld zijn. Alleen die persoon kan er afstand van doen, in de eigen app: niet de afzender, niet de webwinkel, en niet jij. Een pakket waarvan afstand is gedaan, komt op een lijst die medewerkers van SeeBuyGet afwerken, en een pakket waarvan de ontvanger 14 dagen na de gratis tijd niet heeft geantwoord ook. Zij sluiten het af volgens de regels van je land, en je winkel wordt betaald voor de dagen dat het pakket er lag. Daarna is de plek vrij. Je bel zegt het bij elke stap, en elke melding opent het pakket.',
       steps: [
         'Laat het pakket op zijn plek tot het uit “Wacht om te worden opgehaald” verdwijnt.',
         'Verkoop het nooit, open het nooit, gooi het nooit weg en geef het aan niemand zonder code.',
@@ -114,7 +114,7 @@ export const nl: TrainingWords = {
       options: {
         keep: {
           say: 'Laat het op zijn plek. Het gaat alleen weg met zijn code, of als medewerkers van SeeBuyGet het afsluiten.',
-          then: 'De goederen blijven veilig voor hun eigenaar. Doet de ontvanger er afstand van, dan sluiten de medewerkers het af volgens de regels van je land, en betalen ze je winkel voor de dagen dat het er lag.',
+          then: 'De goederen blijven veilig voor hun eigenaar. Doet de ontvanger er afstand van, of antwoordt hij nooit, dan gaat het naar medewerkers van SeeBuyGet. Zij sluiten het af volgens de regels van je land, en betalen je winkel voor de dagen dat het er lag.',
         },
         sell: {
           say: 'Verkoop het, en houd het geld voor de plek.',
@@ -271,7 +271,7 @@ export const nl: TrainingWords = {
         bin: 'Het is nu van jou: verkoop het of gooi het weg.',
         sender: 'Je stuurt het zelf terug naar de afzender, als nieuw pakket op je eigen kosten.',
       },
-      why: 'Een pakket waarvan afstand is gedaan, komt op een lijst voor medewerkers van SeeBuyGet. Zij sluiten het af volgens de regels van je land, en betalen je winkel voor de dagen dat het er lag.',
+      why: 'Een pakket waarvan afstand is gedaan, komt op een lijst voor medewerkers van SeeBuyGet. Zij sluiten het af volgens de regels van je land, en betalen je winkel voor de dagen dat het er lag. Je bel zegt het wanneer er afstand van is gedaan, en wanneer de medewerkers het afsluiten.',
     },
     notmine: {
       ask: 'De ontvanger antwoordde “Dit heb ik nooit besteld”. Wat doe je met het pakket?',
@@ -280,7 +280,16 @@ export const nl: TrainingWords = {
         throw: 'Gooi het weg: niemand wil het.',
         give: 'Geef het aan wie het eerst komt en erom vraagt, want niemand eist het op.',
       },
-      why: '“Dit heb ik nooit besteld” wordt in het dossier van het pakket gezet. Dat is iets anders dan afstand doen: het pakket blijft waar het is.',
+      why: '“Dit heb ik nooit besteld” wordt in het dossier van het pakket gezet, en medewerkers van SeeBuyGet horen het. Dat is iets anders dan afstand doen: het pakket blijft waar het is.',
+    },
+    silence: {
+      ask: 'Een ontvanger antwoordt nooit over een pakket waarvan de gratis tijd voorbij is. Wat gebeurt er na 14 dagen?',
+      options: {
+        staff: 'Het gaat naar medewerkers van SeeBuyGet om te beslissen, en blijft op zijn plek tot zij het afsluiten.',
+        shop: 'Het wordt van je winkel, om te verkopen of te houden.',
+        wait: 'Helemaal niets: het wacht op je schap zo lang als het duurt, hoeveel weken of maanden dat ook zijn.',
+      },
+      why: 'Stilte heeft een einde: 14 dagen na de gratis tijd komt het op de lijst van de medewerkers, en het blijft van de ontvanger. Je bel zegt het je, en je winkel krijgt betaald voor de dagen dat hij het bewaarde.',
     },
     closed: {
       ask: 'Je sluit twee dagen met “Tijdelijk sluiten”. Wat gebeurt er met de gratis dagen van de pakketten op je schap?',

@@ -45,7 +45,7 @@ export const BG_REFUSALS_PAYMENTS: Record<keyof typeof EN_REFUSALS_PAYMENTS, str
   'refuse.loadPay.loadIs': 'Състоянието на товара е: {status}',
   'refuse.loadPay.alreadyWaiting': 'Плащане за този товар вече чака: платете го или изчакайте времето му да изтече',
   'refuse.loadPay.priceNotOpen': 'Тази цена вече не е отворена',
-  'refuse.loadPay.givePhone': 'Въведете номера, който M-Pesa да потърси, с кода на държавата',
+  'refuse.loadPay.givePhone': 'Въведете номера на телефона, от който плащате, с кода на държавата',
   'refuse.loadPay.noneWaiting': 'За този човек не чака плащане за товар',
 
   'refuse.directPay.notDirect': 'SeeBuyGet плаща на превозвача за този товар: тук подателят няма какво да плаща',
@@ -66,7 +66,7 @@ export const BG_REFUSALS_PAYMENTS: Record<keyof typeof EN_REFUSALS_PAYMENTS, str
   'refuse.bookingPay.notEur': 'Плащането онлайн е само в евро: платете в магазина',
   'refuse.bookingPay.noAccount': 'Плащането онлайн още не е настроено: платете в магазина',
   'refuse.bookingPay.sendAppOnly': 'Онлайн се плаща само резервация, направена в приложението Send',
-  'refuse.bookingPay.noPaymentGiven': 'Mollie не върна плащане',
-  'refuse.bookingPay.didNotAnswerAsExpected': 'Mollie не отговори според очакванията: {why}',
-  'refuse.bookingPay.couldNotBeReached': 'Mollie не можа да бъде достигната: опитайте отново след малко',
+  'refuse.bookingPay.noPaymentGiven': 'Платежната услуга не върна плащане',
+  'refuse.bookingPay.didNotAnswerAsExpected': 'Платежната услуга не отговори според очакванията: {why}',
+  'refuse.bookingPay.couldNotBeReached': 'Платежната услуга не можа да бъде достигната: опитайте отново след малко',
 };
