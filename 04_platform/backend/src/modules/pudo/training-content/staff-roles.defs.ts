@@ -1,4 +1,5 @@
 import type { TrainingModule } from '../training.types';
+import { STAFF_SHOP_RECORD } from './staff-shop-record.def';
 import { en as staffMoneyEn } from './staff-money.en';
 import { en as staffSupportEn } from './staff-support.en';
 import { en as staffVettingEn } from './staff-vetting.en';
@@ -58,6 +59,8 @@ export const STAFF_ROLE_MODULES: readonly TrainingModule[] = [
     },
     words: { en: staffVettingEn },
   },
+  // Letting a shop in, deeper: after staff.vetting, so the vetting screens still open on staff.vetting alone (the gate finds the first).
+  STAFF_SHOP_RECORD,
   {
     def: {
       id: 'staff.money',

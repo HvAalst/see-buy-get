@@ -443,3 +443,27 @@ describe('loading a vehicle by one badge, bag after bag', () => {
     expect(server.called('finishLoadOut')).toEqual([[HUB_ID, ['BAG-8', 'BAG-9']]]);
   });
 });
+
+// 2026-12-14 (found writing the lesson on a hub's fees): a sort fee within the ceiling is the hub's at once even when its
+// pass-on fee waits for staff, and the app said only "Sent for approval".
+describe('a hub sets its fees', () => {
+  const lastToast = () => app!.state.toasts[app!.state.toasts.length - 1];
+  it('says what it charges now, what waits for staff, or both', async () => {
+    const server = standInServer(openHub());
+    app = await runHubApp(server);
+    server.answers.setPrice = { data: hubRecord({ pricePerParcel: 40 }) };
+    await app.act((a) => a.setPrice(40, 30));
+    expect(lastToast()).toMatchObject({ title: t('mdp.toast.feeUpdatedTitle') });
+    expect(lastToast()?.detail).not.toContain(t('mdp.toast.feeAskedDetail'));
+
+    server.answers.setPrice = { data: hubRecord({ pricePerParcel: 40, feeAsked: { passOnFee: 90, at: '2026-12-14T10:00:00.000Z' } }) };
+    await app.act((a) => a.setPrice(40, 90));
+    expect(lastToast()).toMatchObject({ title: t('mdp.toast.feeUpdatedTitle'), tone: 'info' });
+    expect(lastToast()?.detail).toContain('40');
+    expect(lastToast()?.detail).not.toBe(t('mdp.toast.feeAskedDetail'));
+
+    server.answers.setPrice = { data: hubRecord({ feeAsked: { pricePerParcel: 90, at: '2026-12-14T10:00:00.000Z' } }) };
+    await app.act((a) => a.setPrice(90));
+    expect(lastToast()).toMatchObject({ title: t('mdp.toast.feeAskedTitle'), detail: t('mdp.toast.feeAskedDetail') });
+  });
+});

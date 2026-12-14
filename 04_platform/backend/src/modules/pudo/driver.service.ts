@@ -486,9 +486,6 @@ export class DriverService {
    */
   decideKyc(did: string, approve: boolean, by?: string, reason?: string, criminalRecordClear?: boolean): FleetDriver {
     const driver = this.require(did);
-    // The record check, recorded by the staff member doing the vetting. One-way on purpose: this clears a
-    // driver, it never un-clears one, and taking somebody off the road is `suspend` with its own trail.
-    if (criminalRecordClear) driver.criminalRecordClear = true;
     if (driver.status !== 'KYC_PENDING') throw refused('INVALID_STATE', said('refuse.driver.notKycPending', { status: codeSaid('driver', driver.status) }));
     if (!approve) {
       const why = reason?.trim();
@@ -505,8 +502,12 @@ export class DriverService {
     }
     driver.kycRejection = undefined;
     if (!driver.kyc) throw refused('KYC_INCOMPLETE', said('refuse.driver.approveKycMissing'));
-    if (!driver.criminalRecordClear) throw refused('APPROVAL_BLOCKED', said('refuse.driver.approveCriminalRecord'));
+    if (!driver.criminalRecordClear && !criminalRecordClear) throw refused('APPROVAL_BLOCKED', said('refuse.driver.approveCriminalRecord'));
     if (this.isExpired(driver.licence.expiresAt)) throw refused('APPROVAL_BLOCKED', said('refuse.driver.approveLicenceExpired'));
+    // The record check, recorded by the staff member doing the vetting, and kept only now, as the driver is let in
+    // (2026-12-14: it was kept before anything was checked, so a refusal, or a decision refused, still marked it clear).
+    // One-way on purpose: this clears a driver, it never un-clears one; taking somebody off the road is a stop, with its own trail.
+    if (criminalRecordClear) driver.criminalRecordClear = true;
     this.core.upsert({ did, vaultRef: driver.vaultRef, tier: 2, status: 'active', capabilities: ['pudo-driver'], metadata: { by } });
     this.activate(driver, by ?? 'vetting');
     // Approved: what was checked stays (the licence's number, classes and expiry are on `driver.licence`) and the two

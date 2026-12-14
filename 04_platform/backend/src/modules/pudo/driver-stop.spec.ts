@@ -146,6 +146,28 @@ describe('a driver stopped by staff, and let drive again', () => {
   }
   const inbox = (did: string) => notifications.inboxFor(did).filter((n) => n.kind === 'driver_pass');
 
+  // 2026-12-14 (found writing the lesson on letting people in): the record check was kept before anything was checked.
+  it('2026-12-14: keeps the record check only as the driver is let in — never on a refusal, never for a driver not waiting', () => {
+    seq += 1;
+    const d = drivers.register({ displayName: `Driver ${seq}`, fullName: `D ${seq}`, nationalId: `ID-ST-${seq}`, mobile: `+2547560${String(seq).padStart(5, '0')}`, licenceClasses: ['truck'], licenceNumber: `L-ST-${seq}`, licenceExpiresAt: new Date(Date.now() + 365 * 86_400_000).toISOString() } as never);
+    expect(drivers.get(d.did).criminalRecordClear).toBeFalsy();
+    // Not waiting for a decision: refused, and nothing kept.
+    expect(refusal(() => drivers.decideKyc(d.did, true, 'Vetting', undefined, true)).code).toBe('INVALID_STATE');
+    expect(drivers.get(d.did).criminalRecordClear).toBeFalsy();
+    drivers.submitKyc(d.did, { idCopyRef: 'i', licenceCopyRef: 'l' });
+    // Refused, with the box ticked all the same: the record is not kept as clear.
+    drivers.decideKyc(d.did, false, 'Vetting', 'The licence photo cannot be read.', true);
+    expect(drivers.get(d.did).criminalRecordClear).toBeFalsy();
+    // Let in without the tick: refused, and nothing kept.
+    drivers.submitKyc(d.did, { idCopyRef: 'i2', licenceCopyRef: 'l2' });
+    expect(refusal(() => drivers.decideKyc(d.did, true, 'Vetting')).code).toBe('APPROVAL_BLOCKED');
+    expect(drivers.get(d.did).criminalRecordClear).toBeFalsy();
+    // Let in with it: kept.
+    drivers.decideKyc(d.did, true, 'Vetting', undefined, true);
+    expect(drivers.get(d.did)).toMatchObject({ criminalRecordClear: true });
+    expect(drivers.get(d.did).status).not.toBe('KYC_PENDING');
+  });
+
   it('needs a reason, and refuses a closed account or a driver stopped already, keeping nothing when it refuses', () => {
     const d = aDriver(aFleet());
     expect(refusal(() => drivers.stopDriver(d.did, '   ', 'Brian'))).toMatchObject({ code: 'REASON_REQUIRED', message: expect.stringMatching(/Say why the driver is stopped: the driver and their office are shown your words/) });

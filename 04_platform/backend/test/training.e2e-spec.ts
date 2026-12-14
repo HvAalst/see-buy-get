@@ -109,15 +109,15 @@ describe('training, over the wire', () => {
     // Ethiopia's own administrator waits like everybody. Whoever checks the lessons is shown the staff ones, marked as waiting.
     expect(await lessons(dawit)).toEqual([]);
     await http().post('/v1/sbg/training/modules/staff.everyone/tests').set(bearer(dawit)).send({}).expect(404);
-    expect((await lessons(first)).map((m) => [m.id, m.checking, m.open])).toEqual([['staff.everyone', true, true], ['staff.country', true, true], ['staff.vetting', true, true], ['staff.money', true, true], ['staff.support', true, true]]);
+    expect((await lessons(first)).map((m) => [m.id, m.checking, m.open])).toEqual([['staff.everyone', true, true], ['staff.country', true, true], ['staff.vetting', true, true], ['staff.shop-record', true, true], ['staff.money', true, true], ['staff.support', true, true]]);
 
     const list = (await http().get('/v1/sbg/training/check').set(bearer(first)).expect(200)).body.items as Array<{ id: string; state: string; langs: string[]; practice?: { app: string; lesson: string } }>;
-    expect(list.map((m) => [m.id, m.state])).toEqual([['shop.take-in', 'to_check'], ['staff.everyone', 'to_check'], ['staff.country', 'to_check'], ['staff.vetting', 'to_check'], ['staff.money', 'to_check'], ['staff.support', 'to_check'], ['hub.floor', 'to_check'], ['driver.handover', 'to_check'], ['fleet.manager', 'to_check']]);
+    expect(list.map((m) => [m.id, m.state])).toEqual([['shop.take-in', 'to_check'], ['staff.everyone', 'to_check'], ['staff.country', 'to_check'], ['staff.vetting', 'to_check'], ['staff.shop-record', 'to_check'], ['staff.money', 'to_check'], ['staff.support', 'to_check'], ['hub.floor', 'to_check'], ['driver.handover', 'to_check'], ['fleet.manager', 'to_check'], ['hub.fees', 'to_check'], ['shop.returns', 'to_check'], ['shop.float', 'to_check']]);
     expect(list[0]).toMatchObject({ langs: ['en', 'nl', 'sw', 'am', 'bg'], practice: { app: 'agent', lesson: 'take-in' } });
     // The staff lessons are written in English and in nothing else.
-    expect(list.slice(1, 6).map((m) => m.langs)).toEqual(list.slice(1, 6).map(() => ['en']));
+    expect(list.slice(1, 7).map((m) => m.langs)).toEqual(list.slice(1, 7).map(() => ['en']));
     // The Hub, Driver and Fleet lessons are in the five languages of the apps, and have no practice round yet (slice 2, part 3).
-    expect(list.slice(6).map((m) => [m.langs, m.practice])).toEqual(list.slice(6).map(() => [['en', 'nl', 'sw', 'am', 'bg'], undefined]));
+    expect(list.slice(7).map((m) => [m.langs, m.practice])).toEqual(list.slice(7).map(() => [['en', 'nl', 'sw', 'am', 'bg'], undefined]));
 
     // A lesson is the same in every country: a country's own administrator does not release it, and support reads no check.
     const scoped = await http().get('/v1/sbg/training/check').set(bearer(dawit));

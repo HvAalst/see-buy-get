@@ -30,6 +30,8 @@ import { SiteNameSheet } from '../../../shared/SiteNameSheet';
 
 // This app's lesson pictures, and no other app's (shared/learn/pictures.tsx says why).
 addPictureGroup('shop', () => import('../../../shared/learn/pictures/shop'));
+addPictureGroup('returns', () => import('../../../shared/learn/pictures/returns'));
+addPictureGroup('float', () => import('../../../shared/learn/pictures/float'));
 
 export interface HomeScreenProps {
   state: AgentState;

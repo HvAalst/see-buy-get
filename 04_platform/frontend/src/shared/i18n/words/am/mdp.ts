@@ -476,6 +476,7 @@ export const words: Record<string, string> = {
   "mdp.toast.feeUpdatedDetail": "አሁን በአንድ ጥቅል {price} ያስከፍላሉ።",
   "mdp.toast.feeAskedTitle": "ለማጽደቅ ተልኳል",
   "mdp.toast.feeAskedDetail": "ከአገርዎ ጣሪያ በላይ ነው፦ የSeeBuyGet ሠራተኞች መጀመሪያ ያጸድቁታል። ሲያጸድቁ ደወልዎ ያሳውቅዎታል።",
+  "mdp.toast.feePassOnAskedDetail": "አሁን በአንድ ጥቅል {price} ያስከፍላሉ። ሳይከፈት ለሚተላለፍ ከረጢት ክፍያዎ ከአገርዎ ጣሪያ በላይ ነው፦ የSeeBuyGet ሠራተኞች መጀመሪያ ያጸድቁታል። ሲያጸድቁ ደወልዎ ያሳውቅዎታል።",
   "mdp.arrivals.title": "እየመጡ ያሉ",
   "mdp.arrivals.lede": "መደብሮች ጥቅሎቻቸውን በጅምላ ወደዚህ ያመጣሉ፣ በያዙት ቀን። በበሩ የመጣውን ይቁጠሩ፣ ከዚያ እያንዳንዱን ጥቅል ይቃኙ፦ ከዚያ ቅኝት ጀምሮ ለመለየት የእርስዎ ነው።",
   "mdp.arrivals.now": "ዛሬ በበሩ ላይ",

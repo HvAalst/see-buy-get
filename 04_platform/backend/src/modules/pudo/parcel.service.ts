@@ -3712,7 +3712,7 @@ export class ParcelService implements OnApplicationBootstrap {
    * A burned code opens nothing: the counter learns at the lookup that this parcel needs a reissue,
    * rather than being walked to the confirm step only to be refused there.
    */
-  collect(collectionCode: string, agentDid: string): { parcel: Parcel; binSlot?: string; holdingOwed?: number; currency?: string; checkName?: string } {
+  collect(collectionCode: string, agentDid: string): { parcel: Parcel; binSlot?: string; holdingOwed?: number; currency?: string; checkName?: string; payAtCollection?: { amount: number; currency: string } } {
     const parcel = [...this.parcels.values()].find(
       (p) => (p.collectionCode === collectionCode || p.collectProxy?.code === collectionCode) && p.destAgentDid === agentDid && isCollectable(p.status),
     );
@@ -3728,7 +3728,16 @@ export class ParcelService implements OnApplicationBootstrap {
     const holding = this.holdingOwed(parcel);
     // 2026-11-15 — the code was emailed: the counter is told whose name to check before it hands it over (plan R3).
     const checkName = parcel.codeEmailedAt && parcel.receiverName && parcel.collectionCode === collectionCode ? parcel.receiverName : undefined;
-    return { parcel, binSlot: parcel.binSlot, ...(holding.amount > 0 ? { holdingOwed: holding.amount, currency: holding.currency } : {}), ...(checkName ? { checkName } : {}) };
+    // 2026-12-14 — and what is paid here as it is collected (its way back, or clearance and the last leg), as the 4-digit
+    // release says it: before, a parcel collected by a code was handed over without it being asked.
+    const due = parcel.payAtCollection && !parcel.payAtCollection.paidAt ? parcel.payAtCollection : undefined;
+    return {
+      parcel,
+      binSlot: parcel.binSlot,
+      ...(holding.amount > 0 ? { holdingOwed: holding.amount, currency: holding.currency } : {}),
+      ...(checkName ? { checkName } : {}),
+      ...(due ? { payAtCollection: { amount: due.amount, currency: due.currency } } : {}),
+    };
   }
 
   /**
@@ -3751,6 +3760,15 @@ export class ParcelService implements OnApplicationBootstrap {
     // counter, so a collection it records must carry evidence the receiver can dispute. Refused before a code is counted.
     if (this.isSameShop(parcel) && !deliveredPhotoRef) throw refused('PHOTO_REQUIRED', said('refuse.parcel.takenInHereAndCollectedHere'));
     if (deliveredPhotoRef) this.media.requireHeld(deliveredPhotoRef, agentDid, { type: 'parcel', id: parcelId }, 'deliveredPhotoRef');
+    // 2026-12-14 — MONEY TAKEN AT COLLECTION, whichever code opens it (found writing the lesson on returns): as pickup() asks it,
+    // the float and its credit must cover it, asked before the code is looked at so a short float never costs a try.
+    const due = parcel.payAtCollection && !parcel.payAtCollection.paidAt ? parcel.payAtCollection : undefined;
+    if (due) {
+      const float = this.gate.canTransact(agentDid);
+      if (!float.moneyOk || float.balance - due.amount < -float.credit.limit - 1e-9) {
+        throw refused('WALLET_INSUFFICIENT', said('refuse.parcel.topUpFirstAmountCurrencyIs', { amount: numberShown(due.amount.toFixed(2), due.amount, 2), currency: due.currency }));
+      }
+    }
     const supplied = (collectionCode || '').trim();
     // EITHER code opens it: the receiver's own, or the one held by somebody they named. Nominating a
     // neighbour to collect does not stop you collecting it yourself, and the shop still learns neither.
@@ -3775,6 +3793,11 @@ export class ParcelService implements OnApplicationBootstrap {
     // that the debt is gone, which is what stops the network paying the shop for it a second time.
     const holdingPaid = this.holdingOwed(parcel).amount;
     if (holdingPaid > 0) parcel.holdingSettled = (parcel.holdingSettled ?? 0) + holdingPaid;
+    if (due) {
+      this.gate.chargeShipping(agentDid, due.amount, parcelId, due.tax, due.provision);
+      parcel.payAtCollection = { ...due, paidAt: new Date().toISOString() };
+      parcel.paidStatus = 'ParcelPaid';
+    }
 
     parcel.status = 'Delivered';
     parcel.deliveredAt = new Date().toISOString();

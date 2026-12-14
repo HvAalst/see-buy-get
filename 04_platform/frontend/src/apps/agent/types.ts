@@ -444,6 +444,8 @@ export interface HandoverView {
 export interface CollectView {
   parcel: ParcelView;
   binSlot?: string;
+  /** 2026-12-14 — paid here as it is collected (its way back, or clearance and the last leg): taken before the hand-over. */
+  payAtCollection?: { amount: number; currency: string };
   /** 2026-11-15 — the code was emailed to the buyer: check the name on their ID before handing it over (plan R3). */
   checkName?: string;
   /**

@@ -242,6 +242,102 @@ function LetIn() {
   );
 }
 
+/** "Six things every shop must meet": a shop's row, its own answers in "Kit", its record declared at the end (QueuesScreen, ApprovalRowView). */
+function ShopKit() {
+  const t = useT();
+  const kit = [
+    t('tower.approvals.android', { version: 12 }),
+    t('tower.approvals.powerYes'),
+    t('tower.approvals.hours', { from: '07:00', to: '19:00' }),
+    t('tower.approvals.licence', { licence: 'TL-04417' }),
+    t('tower.approvals.recordDeclared'),
+  ].join(' · ');
+  return (
+    <Screen>
+      <section class="cons__panel">
+        <div class="cons__panelhead">
+          <span class="cons__panelt">{t('tower.approvals.title')}</span>
+          <span class="ctbl__sub">{t('tower.approvals.count', { n: 1 })}</span>
+        </div>
+        <div>
+          <div class="ctbl__strong">{SHOP}</div>
+          <div class="ctbl__sub">Kibera</div>
+        </div>
+        <dl class="cons__facts">
+          <div class="cons__fact">
+            <dt class="cons__factk">{t('tower.approvals.col.shelf')}</dt>
+            <dd class="cons__factv">{t('tower.approvals.slots', { n: 20 })}</dd>
+          </div>
+          <div class="cons__fact">
+            <dt class="cons__factk">{t('tower.approvals.col.kit')}</dt>
+            <dd class="cons__factv">{kit}</dd>
+          </div>
+          <div class="cons__fact">
+            <dt class="cons__factk">{t('tower.approvals.col.docs')}</dt>
+            <dd class="cons__factv">{t('tower.approvals.nDocs', { n: 3 })}</dd>
+          </div>
+        </dl>
+        <div class="twr-panelend">
+          <button type="button" class="cbtn cbtn--primary cbtn--sm" onClick={nothing}>
+            {t('tower.approvals.approve')}
+          </button>
+          <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={nothing}>
+            {t('tower.approvals.refuse')}
+          </button>
+        </div>
+      </section>
+    </Screen>
+  );
+}
+
+/** "Drivers: the record check is a tick of yours": a courier's row, not cleared, "Let them in" held until the tick (QueuesScreen, DriverApplicationRow). */
+function DriverTick() {
+  const t = useT();
+  return (
+    <Screen>
+      <section class="cons__panel">
+        <div class="cons__panelhead">
+          <span class="cons__panelt">{t('tower.drivers.title')}</span>
+          <span class="ctbl__sub">{t('tower.drivers.count', { n: 1 })}</span>
+        </div>
+        <div>
+          <div class="ctbl__strong">{DRIVER}</div>
+          <div class="ctbl__sub">{`heavy · KE · ${t('tower.drivers.recordNotClear')}`}</div>
+        </div>
+        <dl class="cons__facts">
+          <div class="cons__fact">
+            <dt class="cons__factk">{t('tower.drivers.col.licence')}</dt>
+            <dd class="cons__factv">DL-558213 · 2029-03-31</dd>
+          </div>
+          <div class="cons__fact">
+            <dt class="cons__factk">{t('tower.drivers.col.papers')}</dt>
+            <dd class="cons__factv">{t('tower.drivers.sent', { date: '2026-12-13' })}</dd>
+          </div>
+        </dl>
+        <div>
+          <p class="chint">{t('tower.drivers.whatTheySent')}</p>
+          <div class="cons__shots">
+            <Shot icon="badge" />
+            <Shot icon="badge" />
+          </div>
+        </div>
+        <label class="cfield cfield--check">
+          <input type="checkbox" checked={false} onChange={nothing} />
+          <span>{t('tower.drivers.recordCleared')}</span>
+        </label>
+        <div class="twr-panelend">
+          <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled onClick={nothing}>
+            {t('tower.approvals.approve')}
+          </button>
+          <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={nothing}>
+            {t('tower.approvals.refuse')}
+          </button>
+        </div>
+      </section>
+    </Screen>
+  );
+}
+
 /** "Badge photos": the new face and the ID sent, the number typed as read on the card (QueuesScreen, BadgePhotoRowView). */
 function BadgePhoto() {
   const t = useT();
@@ -418,6 +514,8 @@ export const PICTURES: PictureSet = {
   proposal: () => <Proposal />,
   paperVerify: () => <PaperVerify />,
   letIn: () => <LetIn />,
+  shopKit: () => <ShopKit />,
+  driverTick: () => <DriverTick />,
   badgePhoto: () => <BadgePhoto />,
   payouts: () => <Payouts />,
   withTheRail: () => <WithTheRail />,

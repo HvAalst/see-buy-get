@@ -1,7 +1,8 @@
 import { addEnglish, getLocale, t, wordsOf } from '../../i18n';
 import { enMdp } from '../../i18n/catalogs/en.mdp';
 import { BagReceiptFields } from '../../BagSealFields';
-import { Button, Card, Icon } from '../../ui';
+import { cash } from '../../money';
+import { Button, Card, Icon, Pill } from '../../ui';
 import type { Uploaded } from '../../upload';
 import { Screen, type PictureSet } from '../pictures';
 
@@ -21,6 +22,9 @@ const PLATE = 'KDA 123B';
 const PASS = 'DRV-7CFC59B2-482913';
 const PARCEL = 'SBG-4K7Q2M';
 const LOAD = 'LD-7K4Q';
+/** Example sums for the fee pictures, in an example hub's money. */
+const KES = (n: number) => cash(n, 'KES');
+const STORE = 'Duka Bora';
 
 /** A picture does nothing: a tap here is never asked for. */
 const nothing = () => undefined;
@@ -64,6 +68,25 @@ function badgeHolder() {
         <span class="badgeholder__ask">{t('common.badgeHolder.check')}</span>
       </span>
     </div>
+  );
+}
+
+/** Hub settings, the card "Your sort fee" (SettingsScreen): the fee for a parcel, for a bag passed on, and a fee that waits. */
+function feeCard(waits?: number) {
+  return (
+    <Card title={t('mdp.home.yourFee')} aside={<b class="mono">{KES(50)}</b>}>
+      <p class="card__note">{t('mdp.home.feeNote')}</p>
+      <p class="card__note">{t('mdp.home.passOnFee', { fee: KES(30) })}</p>
+      {waits ? <p class="card__note">{t('mdp.home.feeWaiting', { fee: KES(waits) })}</p> : null}
+      <div class="btnrow">
+        <Button variant="link" full={false} onClick={nothing}>
+          {t('mdp.home.feesNear')}
+        </Button>
+        <Button variant="link" full={false} onClick={nothing}>
+          {t('mdp.home.changeFee')}
+        </Button>
+      </div>
+    </Card>
   );
 }
 
@@ -146,6 +169,54 @@ export const PICTURES: PictureSet = {
         {badgeHolder()}
       </Card>
       <Button onClick={nothing}>{t('mdp.load.loadOnto', { code: BAG })}</Button>
+    </Screen>
+  ),
+  /** "Hub settings", its card "Your sort fee": the owner's alone, with "Fees near you" and "Change my fee" (SettingsScreen). */
+  fee: () => (
+    <Screen>
+      <p class="scr__title">{t('mdp.settings.title')}</p>
+      {feeCard()}
+    </Screen>
+  ),
+  /** "Change my fee": the ceiling said, the fee for a parcel and for a bag passed on, save or keep (SettingsScreen's PriceSheet). */
+  feeSheet: () => (
+    <Screen>
+      <Card title={t('mdp.home.feeSheetTitle')}>
+        <p class="t-body">{t('mdp.home.feeSheetBody')}</p>
+        <p class="hint">{t('mdp.home.feeCeiling', { sort: KES(60), passOn: KES(45) })}</p>
+        <div class="field">
+          <span class="field__label">{t('mdp.home.feeSheetLabelIn', { currency: 'KES' })}</span>
+          <input class="input" value="50.00" readOnly tabIndex={-1} />
+        </div>
+        <div class="field">
+          <span class="field__label">{t('mdp.home.passOnLabelIn', { currency: 'KES' })}</span>
+          <input class="input" value="30.00" readOnly tabIndex={-1} />
+          <p class="hint">{t('mdp.home.passOnHint')}</p>
+        </div>
+        <Button chevron={false} onClick={nothing}>
+          {t('mdp.home.feeSheetSave')}
+        </Button>
+        <Button variant="link" onClick={nothing}>
+          {t('mdp.home.feeSheetKeep')}
+        </Button>
+      </Card>
+    </Screen>
+  ),
+  /** The same card while a fee above the country's ceiling waits for SeeBuyGet staff: paid the fee as it was until then. */
+  feeWaits: () => <Screen>{feeCard(80)}</Screen>,
+  /** "Coming in": what the hub charges to take each unit in, and an arrival counted in at the door, with what it was paid (ArrivalsScreen, ArrivalScreen). */
+  receiving: () => (
+    <Screen>
+      <p class="scr__title">{t('mdp.arrivals.title')}</p>
+      <Card title={t('mdp.bulk.title')} aside={<Pill tone="ok">{t('mdp.bulk.taking')}</Pill>}>
+        <p class="card__note">{t('mdp.bulk.fees', { fees: t('mdp.bulk.feeEach.pallet', { price: KES(200) }) })}</p>
+        <Button variant="link" full={false} onClick={nothing}>
+          {t('mdp.bulk.change')}
+        </Button>
+      </Card>
+      <Card title={STORE}>
+        <p class="card__note">{t('mdp.arrival.feePaid', { amount: KES(2400), units: t('mdp.arrivals.units.pallet', { n: 12 }) })}</p>
+      </Card>
     </Screen>
   ),
 };

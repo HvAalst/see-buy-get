@@ -1581,11 +1581,14 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
         if (r.error) return fail(r.error);
         buzz();
         // 2026-11-12 — the owner's D3: above the country's ceiling, the fee waits for staff rather than being its own at once.
-        const asked = (r.data as { feeAsked?: unknown } | undefined)?.feeAsked;
+        const asked = (r.data as { feeAsked?: { pricePerParcel?: number } } | undefined)?.feeAsked;
+        // 2026-12-14 — the sort fee within the ceiling is the hub's at once even when its pass-on fee waits: say both.
         pushToast(
-          asked
-            ? { tone: 'info', icon: 'wallet', title: t('mdp.toast.feeAskedTitle'), detail: t('mdp.toast.feeAskedDetail') }
-            : { tone: 'ok', icon: 'wallet', title: t('mdp.toast.feeUpdatedTitle'), detail: t('mdp.toast.feeUpdatedDetail', { price: money(price, hub.currency) }) },
+          asked && asked.pricePerParcel === undefined
+            ? { tone: 'info', icon: 'wallet', title: t('mdp.toast.feeUpdatedTitle'), detail: t('mdp.toast.feePassOnAskedDetail', { price: money(price, hub.currency) }) }
+            : asked
+              ? { tone: 'info', icon: 'wallet', title: t('mdp.toast.feeAskedTitle'), detail: t('mdp.toast.feeAskedDetail') }
+              : { tone: 'ok', icon: 'wallet', title: t('mdp.toast.feeUpdatedTitle'), detail: t('mdp.toast.feeUpdatedDetail', { price: money(price, hub.currency) }) },
         );
         await refresh();
         if (stateRef.current.screen === 'rates') await loadRates();

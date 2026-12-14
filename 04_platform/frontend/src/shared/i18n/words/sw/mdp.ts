@@ -476,6 +476,7 @@ export const words: Record<string, string> = {
   "mdp.toast.feeUpdatedDetail": "Sasa unatoza {price} kwa kila kifurushi.",
   "mdp.toast.feeAskedTitle": "Imetumwa kuidhinishwa",
   "mdp.toast.feeAskedDetail": "Iko juu ya kiwango cha juu cha nchi yako: wafanyakazi wa SeeBuyGet huidhinisha kwanza. Kengele yako itakujulisha watakapofanya hivyo.",
+  "mdp.toast.feePassOnAskedDetail": "Sasa unatoza {price} kwa kila kifurushi. Ada yako kwa mfuko unaopitishwa bila kufunguliwa iko juu ya kiwango cha juu cha nchi yako: wafanyakazi wa SeeBuyGet huidhinisha kwanza. Kengele yako itakujulisha watakapofanya hivyo.",
   "mdp.arrivals.title": "Zinazowasili",
   "mdp.arrivals.lede": "Maduka ya mtandaoni yanaleta vifurushi vyao hapa kwa wingi, siku waliyosajili. Hesabu kilichofika mlangoni, kisha changanua kila kifurushi kuingia: tangu kuchanganuliwa huko ni chako kukipanga.",
   "mdp.arrivals.now": "Mlangoni leo",

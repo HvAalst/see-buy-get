@@ -510,6 +510,8 @@ export const enMdp = {
   'mdp.toast.feeUpdatedDetail': 'You now charge {price} per parcel.',
   'mdp.toast.feeAskedTitle': 'Sent for approval',
   'mdp.toast.feeAskedDetail': 'It is above your country’s ceiling: SeeBuyGet staff approve it first. Your bell tells you when they have.',
+  // 2026-12-14 — the sort fee taken at once, the pass-on fee waiting: both said.
+  'mdp.toast.feePassOnAskedDetail': 'You now charge {price} per parcel. Your fee for a bag passed on unopened is above your country’s ceiling: SeeBuyGet staff approve it first. Your bell tells you when they have.',
 
   // Reading B — COMING IN: stores' parcels brought in bulk, counted at the door and scanned in.
   'mdp.arrivals.title': 'Coming in',

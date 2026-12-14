@@ -47,9 +47,18 @@ export function CollectBody({ state, actions }: CollectScreenProps) {
             />
           </Card>
 
-          {/* Money owed BEFORE the hand-over button, never after it. This shop has already been paid for
-              holding the slot; what it is collecting here is the network's money, and the amount is the
-              same figure the customer's own app showed them — one arithmetic, one number, no argument. */}
+          {/* Money owed BEFORE the hand-over button, never after it. The holding fee is taken in cash and kept by
+              the shop (ParcelService.collectConfirm posts nothing); the amount is the same figure the customer's own
+              app showed them — one arithmetic, one number, no argument. */}
+          {/* 2026-12-14 — paid here as it is collected, whichever code opens it (as the 4-digit release says it). */}
+          {found.payAtCollection ? (
+            <Note
+              tone="warn"
+              icon="wallet"
+              title={t(found.parcel.crossedFrom ? 'agent.release.abroadTitle' : 'agent.release.wayBackTitle', { amount: money(found.payAtCollection.amount, found.payAtCollection.currency) })}
+              detail={t(found.parcel.crossedFrom ? 'agent.release.abroadDetail' : 'agent.release.wayBackDetail')}
+            />
+          ) : null}
           {found.holdingOwed ? (
             <Note
               tone="warn"

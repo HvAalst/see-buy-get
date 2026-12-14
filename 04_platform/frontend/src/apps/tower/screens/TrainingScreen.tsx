@@ -18,6 +18,8 @@ import type { TowerActions, TowerState } from '../useTowerApp';
 
 // To check reads every lesson, so the console shows every group; the staff lessons' are the console's alone.
 addPictureGroup('shop', () => import('../../../shared/learn/pictures/shop'));
+addPictureGroup('returns', () => import('../../../shared/learn/pictures/returns'));
+addPictureGroup('float', () => import('../../../shared/learn/pictures/float'));
 addPictureGroup('hub', () => import('../../../shared/learn/pictures/hub'));
 addPictureGroup('driver', () => import('../../../shared/learn/pictures/driver'));
 addPictureGroup('fleet', () => import('../../../shared/learn/pictures/fleet'));

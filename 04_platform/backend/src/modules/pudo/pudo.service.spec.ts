@@ -17025,6 +17025,29 @@ describe('PUDO Light', () => {
         expect(books.balances(KE())).toEqual({ balanced: true, drift: 0 });
       });
 
+      // 2026-12-14 — found writing the lesson on returns: collected by a code (somebody the sender named), it was handed over unpaid.
+      it('collected by somebody named, with their code: the way back asked at the lookup and charged as by the 4-digit code', () => {
+        const { origin, id, callOffs } = personAtHub('PWN');
+        const back = parcels.get(callOffs.withdraw(id, 'Staff Ann', 'the sender asked').returnParcelId!);
+        back.status = 'Ready_For_Pickup';
+        back.atMdpId = undefined;
+        back.readyAt = new Date().toISOString();
+        back.collectProxy = { name: 'Mama Njeri', code: 'COL-PWN00001', nominatedAt: new Date().toISOString() } as never;
+        const due = back.payAtCollection!.amount;
+        expect(parcels.collect('COL-PWN00001', origin.did)).toMatchObject({ payAtCollection: { amount: due, currency: 'KES' } });
+        // A float and its credit that cannot cover it: refused before the code is looked at.
+        gate.reverseTopUp(origin.did, floatOf(origin.did), 'drain-PWN');
+        const limit = gate.canTransact(origin.did).credit.limit;
+        gate.chargeShipping(origin.did, limit, 'drain-credit-PWN');
+        expect(() => parcels.collectConfirm(back.parcelId, origin.did, 'COL-PWN00001')).toThrow(/^Top up first: /);
+        expect(parcels.get(back.parcelId)).toMatchObject({ status: 'Ready_For_Pickup' });
+        gate.topUp(origin.did, limit + due);
+        const handed = parcels.collectConfirm(back.parcelId, origin.did, 'COL-PWN00001');
+        expect(handed).toMatchObject({ status: 'Delivered', paidStatus: 'ParcelPaid', payAtCollection: expect.objectContaining({ amount: due, paidAt: expect.any(String) }) });
+        expect(gate.entries({ did: origin.did, type: 'FEE' }).filter((e) => e.reference === back.parcelId)).toEqual([expect.objectContaining({ sign: '-', amount: due })]);
+        expect(books.balances(KE())).toEqual({ balanced: true, drift: 0 });
+      });
+
       it('sorted already: out of its bag, the floor told — its old label answers with the new one, which is sorted back toward its shop', () => {
         const { origin, hub, id, sorted, callOffs } = personAtHub('PWS', { sort: true });
         expect(totes.requireByCode(sorted!.toteCode).parcels).toContain(id);

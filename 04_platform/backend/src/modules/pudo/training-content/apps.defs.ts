@@ -1,4 +1,7 @@
 import type { TrainingModule } from '../training.types';
+import { HUB_FEES } from './hub-fees.def';
+import { SHOP_FLOAT } from './shop-float.def';
+import { SHOP_RETURNS } from './shop-returns.def';
 import { am as driverHandoverAm } from './driver-handover.am';
 import { bg as driverHandoverBg } from './driver-handover.bg';
 import { en as driverHandoverEn } from './driver-handover.en';
@@ -162,4 +165,8 @@ export const APP_MODULES: readonly TrainingModule[] = [
     },
     words: { en: fleetManagerEn, nl: fleetManagerNl, sw: fleetManagerSw, am: fleetManagerAm, bg: fleetManagerBg },
   },
+  // 2026-12-14 — the lessons not yet written after slice 2: the hub's fees, a parcel nobody collects or going back, the shop's money.
+  HUB_FEES,
+  SHOP_RETURNS,
+  SHOP_FLOAT,
 ];

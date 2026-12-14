@@ -96,10 +96,10 @@ describe('the pictures on a lesson’s pages', () => {
   it('each app adds its own pictures and no other app’s; the console adds them all', () => {
     const added = (file: string) => [...readFileSync(`src/${file}`, 'utf8').matchAll(/addPictureGroup\('([a-z]+)'/g)].map((m) => m[1]).sort();
     expect(readFileSync('src/shared/learn/pictures.tsx', 'utf8')).not.toMatch(/import\('\.\/pictures\//);
-    expect(added('apps/agent/screens/HomeScreen.tsx')).toEqual(['shop']);
+    expect(added('apps/agent/screens/HomeScreen.tsx')).toEqual(['float', 'returns', 'shop']);
     expect(added('apps/driver/screens/HomeScreen.tsx')).toEqual(['driver']);
     expect(added('apps/fleet/screens/DashboardScreen.tsx')).toEqual(['fleet']);
     expect(added('apps/mdp/screens/SettingsScreen.tsx')).toEqual(['hub']);
-    expect(added('apps/tower/screens/TrainingScreen.tsx')).toEqual(['driver', 'fleet', 'hub', 'shop', 'staff']);
+    expect(added('apps/tower/screens/TrainingScreen.tsx')).toEqual(['driver', 'fleet', 'float', 'hub', 'returns', 'shop', 'staff']);
   });
 });

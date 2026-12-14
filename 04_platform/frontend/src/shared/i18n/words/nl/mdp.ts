@@ -476,6 +476,7 @@ export const words: Record<string, string> = {
   "mdp.toast.feeUpdatedDetail": "Je rekent nu {price} per pakket.",
   "mdp.toast.feeAskedTitle": "Ter goedkeuring verstuurd",
   "mdp.toast.feeAskedDetail": "Het ligt boven het plafond van je land: SeeBuyGet keurt het eerst goed. Je bel laat het weten zodra dat gebeurd is.",
+  "mdp.toast.feePassOnAskedDetail": "Je rekent nu {price} per pakket. Je tarief voor een ongeopend doorgegeven zak ligt boven het plafond van je land: SeeBuyGet keurt het eerst goed. Je bel laat het weten zodra dat gebeurd is.",
   "mdp.arrivals.title": "Binnenkomend",
   "mdp.arrivals.lede": "Webwinkels brengen hier hun pakketten in bulk, op een dag die ze hebben geboekt. Tel wat er aan de deur kwam en scan dan elk pakket in: vanaf die scan is het aan jou om te sorteren.",
   "mdp.arrivals.now": "Vandaag aan de deur",
