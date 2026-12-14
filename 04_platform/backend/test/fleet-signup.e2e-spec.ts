@@ -131,13 +131,15 @@ describe('a fleet signs itself up, and staff check it, over the wire', () => {
     expect(refusedMail?.text).toContain('The operator’s licence in the photo ran out in March');
     expect(refusedMail?.text).toContain('?join=fleet');
 
-    // Only its own person sends them again — the paper that was wrong, and the owner's ID, which was deleted with the
-    // refusal (the owner, 2026-11-01: people's ID photos go at the decision); the other two are this fleet's already.
-    // Somebody else's photograph is still not one of them, and the ID sent the first time is gone.
+    // Only its own person sends them again — all four, as the app asks: since 2026-12-14 a refusal deletes every paper
+    // sent (data minimisation), not only the owner's ID (the owner, 2026-11-01: people's ID photos go at the decision).
+    // Somebody else's photograph is still not one of them, and none of the papers sent the first time comes back.
     await sendAgain(stranger.auth, await fourPapers(stranger.auth)).expect(404);
-    expect((await sendAgain(owner.auth, { ...papers, operatorLicenceRef: await photo(stranger.auth, 'kyc_licence') })).body.code).toBe('PHOTO_REQUIRED');
-    expect((await sendAgain(owner.auth, { ...papers, operatorLicenceRef: await photo(owner.auth, 'kyc_licence') })).body.code).toBe('PHOTO_REQUIRED');
-    const second = { ...papers, operatorLicenceRef: await photo(owner.auth, 'kyc_licence'), ownerIdRef: await photo(owner.auth, 'kyc_id') };
+    const fresh = await fourPapers(owner.auth);
+    expect((await sendAgain(owner.auth, { ...fresh, operatorLicenceRef: await photo(stranger.auth, 'kyc_licence') })).body.code).toBe('PHOTO_REQUIRED');
+    expect((await sendAgain(owner.auth, { ...fresh, ownerIdRef: papers.ownerIdRef })).body.code).toBe('PHOTO_REQUIRED');
+    expect((await sendAgain(owner.auth, { ...fresh, businessRegCertRef: papers.businessRegCertRef })).body.code).toBe('PHOTO_REQUIRED');
+    const second = fresh;
     expect((await sendAgain(owner.auth, second).expect(201)).body).toMatchObject({ status: 'KYC_PENDING', papersSentAt: expect.any(String) });
     expect((await row()).papers).toMatchObject(second);
     expect((await mine(owner.auth))[0].refused).toBeUndefined();
