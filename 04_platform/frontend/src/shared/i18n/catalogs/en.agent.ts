@@ -602,6 +602,8 @@ export const enAgent = {
   'agent.accept.ready': 'Everything is filled in. Tap confirm and accept.',
   'agent.accept.takenInTitle': 'Parcel taken in',
   'agent.accept.doneCash': 'Cash collected: {amount}. The sender\'s label is already on the parcel.',
+  // 2026-12-14 — with a label made at the counter (a person's booking paid here), only the cash: its label is printed now.
+  'agent.accept.doneCashOnly': 'Cash collected: {amount}.',
   'agent.accept.donePrepaid': 'Prepaid store order — nothing to collect.',
   'agent.accept.doneTravels': 'It travels to {shop}. It will appear in your handover list for the next bus.',
   'agent.accept.doneAnother': 'Done — take in another',
@@ -1520,4 +1522,20 @@ export const enAgent = {
   'agent.papers.waitHours': 'Set your opening hours first: your papers can be sent once they are set.',
   'agent.papers.waitShelf': 'Set up your shelf first: your papers can be sent once it is set.',
   'agent.papers.waitBoth': 'Set your opening hours and your shelf first: your papers can be sent once both are set.',
+  // 2026-12-14 — Learn: the shop's lessons (screens/LearnSheet.tsx), and the practice round of “Taking in a booked parcel” on the
+  // real screens (apps/agent/learn): the example shop's names, and each step as the strip over the app says it.
+  'agent.learn.rowSub': 'Short lessons, with practice on these screens',
+  'agent.learn.world.shop': 'Example shop',
+  'agent.learn.world.destShop': 'Example shop in another town',
+  'agent.learn.world.otherShop': 'This parcel is booked for drop-off at another shop',
+  'agent.learn.world.label': 'Example label',
+  'agent.learn.world.labelNot': 'For practice only. Not a real parcel.',
+  'agent.learn.takeIn.open': 'Tap “{tab}” at the bottom of the screen.',
+  'agent.learn.takeIn.number': 'A customer brings a parcel they booked in the Send app, and shows its number: {number}. Type it into the box.',
+  'agent.learn.takeIn.read': 'Read the screen: where the parcel is going, its size, and the money to collect. The price was fixed when it was booked. You do not change it.',
+  'agent.learn.takeIn.photo': 'Take the proof photo: the parcel as the customer hands it to you. For this practice any photo will do. It is not kept.',
+  'agent.learn.takeIn.collect': 'Take the money from the customer first. Then tap the button that names the amount.',
+  'agent.learn.takeIn.label': 'Taken in. With a real parcel you now open the label, print it and stick it on a flat side of the parcel. Look at the example label, then close the sheet.',
+  'agent.learn.takeIn.other': 'The next customer shows the number {number}. Type it into the box.',
+  'agent.learn.takeIn.otherRead': 'This parcel was booked for another shop, so it cannot be taken in here. Take no money. The customer brings it to the shop named in their booking.',
 };

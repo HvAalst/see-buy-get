@@ -352,4 +352,13 @@ export const BG_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.wallScreen.hour': 'Изберете час от 00:00 до 23:00 или го оставете на екраните.',
   'refuse.bagTags.tooMany': 'Печатайте най-много {most} етикета наведнъж.',
   'refuse.bagTags.none': 'Изберете чувалите, чиито етикети да отпечатате.',
+  'refuse.training.noSuchModule': 'Този обучителен модул не съществува или не Ви се предлага.',
+  'refuse.training.notOpen': 'Този модул се обновява. Ще се отвори отново, след като новата версия бъде проверена.',
+  'refuse.training.noSuchTest': 'Този тест вече не е отворен. Започнете теста отново.',
+  'refuse.training.releasedAlready': 'Тази версия вече е пусната.',
+  'refuse.training.notReleased': 'Този модул не е пуснат, така че няма какво да се оттегли.',
+  'refuse.training.whyTakenAway': 'Напишете защо модулът се оттегля, за да знае следващият читател.',
+  'refuse.training.ownSignIn': 'За това е нужен Вашият собствен служебен вход: записът за обучение се води на името на човек, а общият ключ не назовава никого.',
+  'refuse.training.whichCountry': 'Кажете за коя държава е таблото.',
+  'refuse.training.allCountries': 'Всички държави заедно са за служители, които работят във всяка държава. Изберете една от Вашите държави.',
 };

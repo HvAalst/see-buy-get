@@ -345,6 +345,8 @@ describe('the people at a shop’s counter, over the wire', () => {
         'POST sbg/parcels/:id/tamper',
         // round 36 — a bag closed for the road on its coded seal, and one found tampered with: held
         'POST sbg/totes/:code/close', 'POST sbg/totes/:code/tamper',
+        // 2026-12-14 — training: a person at the counter learns under their own name, their record kept with the place
+        'GET sbg/training/modules', 'GET sbg/training/modules/:moduleId', 'POST sbg/training/modules/:moduleId/tests', 'POST sbg/training/modules/:moduleId/tests/:attemptId/answers',
         // a hub's floor, worked by its own people (the ISO 28000 check: "a hub's own people by name")
         'POST sbg/mdps/:id/drop-bag', 'POST sbg/mdps/:id/sort', 'POST sbg/mdps/:id/totes', 'GET sbg/totes', 'POST sbg/mdps/:id/parcels/:parcelId/tamper', 'POST sbg/mdps/:id/parcels/:parcelId/weight',
         // 2026-11-18 — parcels abroad at a hub: handed to the route's carrier, received from it, customs' decision (step 2c)

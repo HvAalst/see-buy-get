@@ -4452,3 +4452,324 @@ a.btn {
   font-variant-numeric: tabular-nums;
   color: var(--navy);
 }
+
+/*
+ * 2026-12-14 — LEARN (shared/learn/LearnPlayer.tsx): the lessons inside an app, drawn alike in every app that has them. A
+ * lesson's mark is a pill that says it in words; a part done says so beside a tick; the choice taken is the one with the
+ * heavier edge and a filled bar down its side (its state is also in aria-pressed), never a colour alone.
+ */
+.train {
+  display: grid;
+  gap: 12px;
+}
+.train__lede {
+  margin: 0;
+  font-size: 16px;
+  color: var(--tx2);
+}
+.train__list {
+  display: grid;
+  gap: 8px;
+}
+.train__mod {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 12px 14px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-card);
+  background: var(--card);
+  color: var(--tx);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.train__modbody {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.train__modt {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.train__mods {
+  margin: 0;
+  font-size: 14px;
+  color: var(--tx2);
+}
+.train__modend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  color: var(--tx2);
+}
+.train__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  justify-self: start;
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--blue-dark);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.train__h {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--navy);
+}
+.train__where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 0;
+}
+.train__stepof {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--navy);
+}
+.train__clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 2px solid var(--navy);
+  border-radius: var(--r-ctl);
+  color: var(--navy);
+  font-size: 15px;
+  font-weight: 800;
+}
+.train__parts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.train__part {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.train__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--navy);
+  border-radius: 50%;
+  color: var(--navy);
+  font-size: 16px;
+  font-weight: 800;
+}
+.train__partbody {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.train__done {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ok);
+}
+.train__ask {
+  margin: 0;
+  padding: 14px;
+  border-radius: var(--r-card);
+  background: var(--panel);
+  color: var(--navy);
+  font-size: 17px;
+  font-weight: 600;
+}
+.train__label {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--tx2);
+}
+.train__choices {
+  display: grid;
+  gap: 8px;
+}
+.train__choice {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 12px 14px;
+  border: 2px solid var(--bd);
+  border-left-width: 8px;
+  border-radius: var(--r-ctl);
+  background: var(--card);
+  color: var(--tx);
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+.train__choice[aria-pressed='true'] {
+  border-color: var(--navy);
+  font-weight: 700;
+}
+.train__choice:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.train__then {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border: 2px solid var(--navy);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.train__verdict {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--navy);
+}
+.train__text {
+  margin: 0;
+  font-size: 16px;
+}
+.train__rule {
+  margin: 0;
+  padding-left: 12px;
+  border-left: 4px solid var(--navy);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--navy);
+}
+.train__nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.train__result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--navy);
+}
+.train__wrongs {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.train__wrong {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+
+/*
+ * 2026-12-14 — THE STRIP OVER A PRACTICE ROUND (shared/learn/PracticeCoach.tsx). It stands above the app and above any sheet
+ * (below only the camera and the flash of a scan), with the dashed edge every example in the apps has. While it shows, the
+ * app's own top starts under it: the strip writes its height, and the top inset every bar and screen already respects grows
+ * by it, so nothing of the app is covered. A full-height sheet ends under it too.
+ */
+.practice {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 80;
+  display: grid;
+  gap: 6px;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) calc(14px + var(--sa-r)) 10px calc(14px + var(--sa-l));
+  border-bottom: 3px dashed var(--navy);
+  background: var(--panel);
+  color: var(--navy);
+}
+.practice--blocked {
+  position: static;
+  margin: 24px 16px;
+  border: 3px dashed var(--navy);
+  border-radius: var(--r-card);
+}
+.practice__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.practice__tag {
+  padding: 1px 8px;
+  border: 2px dashed var(--navy);
+  border-radius: var(--r-ctl);
+  font-size: 13px;
+  font-weight: 800;
+}
+.practice__stepof {
+  flex: 1 1 auto;
+  font-size: 14px;
+  font-weight: 700;
+}
+.practice__stop {
+  min-height: 36px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--blue-dark);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.practice__say {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.practice__note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--tx2);
+}
+html.practice-on {
+  --sa-t: var(--practice-h, 0px);
+}
+html.practice-on .sheet--full {
+  height: calc(var(--vvh, 100dvh) - var(--practice-h, 0px));
+}
+/* A tall sheet stops below the practice strip, so the strip never covers what the sheet says first. */
+html.practice-on .sheet:not(.sheet--full) {
+  max-height: min(calc(var(--vvh, 100dvh) * 0.88), calc(var(--vvh, 100dvh) - var(--practice-h, 0px) - 8px));
+}

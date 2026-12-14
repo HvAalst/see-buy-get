@@ -184,4 +184,32 @@ describe('where a notice points', () => {
     expect(vehicles).toEqual(['veh_9']);
     expect(went).toEqual([]);
   });
+
+  // 2026-12-14 — where a practice round comes back to: `?lesson=<module>` opens the app's Learn at that lesson, and
+  // `&practised=1` says its practice round was just walked through (shared/learn/learn.ts writes both).
+  it('reads a lesson and whether its practice round was just done, keeps it until Learn is there, and takes both off the address', () => {
+    expect(intentOf('/agent/?lesson=shop.take-in&practised=1')).toEqual({ lesson: { module: 'shop.take-in', practised: true } });
+    expect(intentOf('/agent/?lesson=shop.take-in')).toEqual({ lesson: { module: 'shop.take-in' } });
+    // Only `1` says practised, and it says nothing without a lesson.
+    expect(intentOf('/agent/?lesson=shop.take-in&practised=yes')).toEqual({ lesson: { module: 'shop.take-in' } });
+    expect(intentOf('/agent/?practised=1')).toBeNull();
+    expect(intentOf('/agent/?lesson=%3Cscript%3E')).toBeNull();
+    expect(withoutIntent('https://x.test/agent/?lesson=shop.take-in&practised=1&invite=abc')).toBe('/agent/?invite=abc');
+    // A practice round itself is not a place inside the app: its address is left as it is.
+    expect(intentOf('/agent/?practice=take-in&of=shop.take-in&country=KE')).toBeNull();
+
+    const replaced = page('https://x.test/agent/?lesson=shop.take-in&practised=1');
+    // The shop's home screen is drawn after the app has read who is signed in: the lesson waited for it.
+    const asked: Array<{ module: string; practised?: boolean }> = [];
+    onLaunch('lesson', (l) => asked.push(l));
+    expect(asked).toEqual([{ module: 'shop.take-in', practised: true }]);
+    expect(replaced).toEqual(['/agent/']);
+    // Read once: a second listener is not handed the same lesson again.
+    const again: unknown[] = [];
+    onLaunch('lesson', (l) => again.push(l));
+    expect(again).toEqual([]);
+    expect(linkLeadsTo('/agent/?lesson=shop.take-in')).toBe('lesson');
+    expect(followLink('/agent/?lesson=shop.hand-out')).toBe(true);
+    expect(asked[asked.length - 1]).toEqual({ module: 'shop.hand-out' });
+  });
 });

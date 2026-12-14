@@ -5688,6 +5688,372 @@
         ]
       }
     },
+    "/v1/sbg/training/modules": {
+      "get": {
+        "operationId": "Training.modules",
+        "parameters": [
+          {
+            "name": "x-sbg-lang",
+            "in": "header",
+            "description": "The language the app speaks (en, sw, nl, am, bg): a module is said in it, where it is written in it; anything else is English.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainingModuleList"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/v1/sbg/training/modules/{moduleId}": {
+      "get": {
+        "operationId": "Training.module",
+        "parameters": [
+          {
+            "name": "moduleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-sbg-lang",
+            "in": "header",
+            "description": "The language the app speaks (en, sw, nl, am, bg): a module is said in it, where it is written in it; anything else is English.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainingModuleView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One module, with its scenes.",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/v1/sbg/training/modules/{moduleId}/tests": {
+      "post": {
+        "operationId": "Training.startTest",
+        "parameters": [
+          {
+            "name": "moduleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-sbg-lang",
+            "in": "header",
+            "description": "The language the app speaks (en, sw, nl, am, bg): a module is said in it, where it is written in it; anything else is English.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainingTestView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A test started: its questions, without their answers. Starting another puts this one away.",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/v1/sbg/training/modules/{moduleId}/tests/{attemptId}/answers": {
+      "post": {
+        "operationId": "Training.answerTest",
+        "parameters": [
+          {
+            "name": "moduleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "attemptId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-sbg-lang",
+            "in": "header",
+            "description": "The language the app speaks (en, sw, nl, am, bg): a module is said in it, where it is written in it; anything else is English.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrainingAnswersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainingResult"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A test answered: marked, and kept on this person's record.",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/v1/sbg/training/board": {
+      "get": {
+        "operationId": "Training.board",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainingBoard"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/v1/sbg/training/check": {
+      "get": {
+        "operationId": "Training.checkList",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainingCheckList"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every module, with where its check stands.",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/v1/sbg/training/check/{moduleId}": {
+      "get": {
+        "operationId": "Training.checkOne",
+        "parameters": [
+          {
+            "name": "moduleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainingCheckView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A module as its checker reads it: every word of it, with the answers, in one of its languages.",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/v1/sbg/training/check/{moduleId}/release": {
+      "post": {
+        "operationId": "Training.release",
+        "parameters": [
+          {
+            "name": "moduleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrainingStaffDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainingCheckRow"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Released: the version written now opens for whom it is for. Under the checker's own name.",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/v1/sbg/training/check/{moduleId}/withdraw": {
+      "post": {
+        "operationId": "Training.withdraw",
+        "parameters": [
+          {
+            "name": "moduleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrainingWhyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainingCheckRow"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Taken away, with why, until it is released again.",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
     "/v1/sbg/business/me/parcels/account": {
       "get": {
         "operationId": "BusinessParcel.account",
@@ -59069,6 +59435,838 @@
         },
         "required": [
           "items"
+        ]
+      },
+      "TrainingPractice": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "type": "string"
+          },
+          "lesson": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "app",
+          "lesson"
+        ]
+      },
+      "TrainingPassView": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "right": {
+            "type": "number"
+          },
+          "of": {
+            "type": "number"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "right",
+          "of",
+          "at"
+        ]
+      },
+      "TrainingModuleRow": {
+        "type": "object",
+        "properties": {
+          "audience": {
+            "enum": [
+              "shop",
+              "hub",
+              "driver",
+              "fleet",
+              "staff"
+            ],
+            "type": "string"
+          },
+          "lang": {
+            "description": "The language the words are in: the reader's, where the module is written in it.",
+            "enum": [
+              "en",
+              "nl",
+              "sw",
+              "am",
+              "bg"
+            ],
+            "type": "string"
+          },
+          "practice": {
+            "$ref": "#/components/schemas/TrainingPractice"
+          },
+          "state": {
+            "description": "`new`: not passed yet; `passed`; `again`: passed once, and asked again (it changed, or a year went by).",
+            "enum": [
+              "new",
+              "passed",
+              "again"
+            ],
+            "type": "string"
+          },
+          "pass": {
+            "$ref": "#/components/schemas/TrainingPassView"
+          },
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "minutes": {
+            "type": "number"
+          },
+          "version": {
+            "type": "number"
+          },
+          "scenes": {
+            "type": "number"
+          },
+          "questions": {
+            "type": "number"
+          },
+          "passPercent": {
+            "type": "number"
+          },
+          "seconds": {
+            "type": "number",
+            "description": "A timed test: seconds for all of it."
+          },
+          "open": {
+            "type": "boolean",
+            "description": "Whether it can be taken now: false while a changed version waits to be checked."
+          },
+          "checking": {
+            "type": "boolean",
+            "description": "Only an administrator is shown it yet: it waits to be checked."
+          },
+          "required": {
+            "type": "boolean",
+            "description": "Staff: this reader is asked to pass it, by `dueBy`."
+          },
+          "dueBy": {
+            "type": "string"
+          },
+          "overdue": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "audience",
+          "lang",
+          "state",
+          "id",
+          "title",
+          "summary",
+          "minutes",
+          "version",
+          "scenes",
+          "questions",
+          "passPercent",
+          "open"
+        ]
+      },
+      "TrainingModuleList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainingModuleRow"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "TrainingChoiceView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "say": {
+            "type": "string"
+          },
+          "then": {
+            "type": "string",
+            "description": "What happens next, once it is chosen."
+          }
+        },
+        "required": [
+          "id",
+          "say",
+          "then"
+        ]
+      },
+      "TrainingSceneView": {
+        "type": "object",
+        "properties": {
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainingChoiceView"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "situation": {
+            "type": "string"
+          },
+          "best": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "help": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "options",
+          "id",
+          "situation",
+          "best",
+          "rule"
+        ]
+      },
+      "TrainingModuleView": {
+        "type": "object",
+        "properties": {
+          "module": {
+            "$ref": "#/components/schemas/TrainingModuleRow"
+          },
+          "scenes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainingSceneView"
+            }
+          }
+        },
+        "required": [
+          "module",
+          "scenes"
+        ]
+      },
+      "TrainingAskedOption": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "say": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "say"
+        ]
+      },
+      "TrainingAsked": {
+        "type": "object",
+        "properties": {
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainingAskedOption"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "ask": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "options",
+          "id",
+          "ask"
+        ]
+      },
+      "TrainingTestView": {
+        "type": "object",
+        "properties": {
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainingAsked"
+            }
+          },
+          "attemptId": {
+            "type": "string"
+          },
+          "moduleId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "passPercent": {
+            "type": "number"
+          },
+          "secondsEach": {
+            "type": "number",
+            "description": "A timed test: seconds for each question, and when the whole test ends."
+          },
+          "deadline": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "questions",
+          "attemptId",
+          "moduleId",
+          "version",
+          "passPercent"
+        ]
+      },
+      "TrainingAnswersDto": {
+        "type": "object",
+        "properties": {
+          "answers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The choice made for each question asked, by the question's id. A question left open is left out."
+          }
+        },
+        "required": [
+          "answers"
+        ]
+      },
+      "TrainingWrong": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ask": {
+            "type": "string"
+          },
+          "chosen": {
+            "type": "string",
+            "description": "What was chosen, in words; nothing where the question was left open."
+          },
+          "right": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "ask",
+          "right",
+          "why"
+        ]
+      },
+      "TrainingResult": {
+        "type": "object",
+        "properties": {
+          "wrong": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainingWrong"
+            }
+          },
+          "module": {
+            "$ref": "#/components/schemas/TrainingModuleRow"
+          },
+          "right": {
+            "type": "number"
+          },
+          "of": {
+            "type": "number"
+          },
+          "percent": {
+            "type": "number"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "timedOut": {
+            "type": "boolean",
+            "description": "The clock ran out before the answers came."
+          }
+        },
+        "required": [
+          "wrong",
+          "module",
+          "right",
+          "of",
+          "percent",
+          "passed"
+        ]
+      },
+      "TrainingModuleHead": {
+        "type": "object",
+        "properties": {
+          "audience": {
+            "enum": [
+              "shop",
+              "hub",
+              "driver",
+              "fleet",
+              "staff"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "staffRole": {
+            "type": "string",
+            "description": "Staff modules: `everyone`, or the role it is required of."
+          }
+        },
+        "required": [
+          "audience",
+          "id",
+          "title"
+        ]
+      },
+      "TrainingCell": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "enum": [
+              "new",
+              "passed",
+              "again"
+            ],
+            "type": "string"
+          },
+          "pass": {
+            "$ref": "#/components/schemas/TrainingPassView"
+          },
+          "moduleId": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "dueBy": {
+            "type": "string"
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "tests": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "state",
+          "moduleId",
+          "required",
+          "tests"
+        ]
+      },
+      "TrainingStaffRow": {
+        "type": "object",
+        "properties": {
+          "modules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainingCell"
+            }
+          },
+          "name": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "modules",
+          "name",
+          "roles"
+        ]
+      },
+      "TrainingOutsideRow": {
+        "type": "object",
+        "properties": {
+          "audience": {
+            "enum": [
+              "shop",
+              "hub",
+              "driver",
+              "fleet",
+              "staff"
+            ],
+            "type": "string"
+          },
+          "moduleId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "people": {
+            "type": "number",
+            "description": "People who passed it and whose pass counts, in this country."
+          },
+          "places": {
+            "type": "number",
+            "description": "Places (shops, hubs) with at least one such person."
+          },
+          "tests": {
+            "type": "number",
+            "description": "Tests taken, passed or not."
+          }
+        },
+        "required": [
+          "audience",
+          "moduleId",
+          "title",
+          "people",
+          "places",
+          "tests"
+        ]
+      },
+      "TrainingHardQuestion": {
+        "type": "object",
+        "properties": {
+          "moduleId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "questionId": {
+            "type": "string"
+          },
+          "ask": {
+            "type": "string"
+          },
+          "asked": {
+            "type": "number"
+          },
+          "wrong": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "moduleId",
+          "title",
+          "questionId",
+          "ask",
+          "asked",
+          "wrong"
+        ]
+      },
+      "TrainingBoard": {
+        "type": "object",
+        "properties": {
+          "staffModules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainingModuleHead"
+            }
+          },
+          "staff": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainingStaffRow"
+            }
+          },
+          "outside": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainingOutsideRow"
+            }
+          },
+          "hard": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainingHardQuestion"
+            }
+          },
+          "country": {
+            "type": "string"
+          },
+          "staffTotal": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "staffModules",
+          "staff",
+          "outside",
+          "hard",
+          "country",
+          "staffTotal"
+        ]
+      },
+      "TrainingReleaseLine": {
+        "type": "object",
+        "properties": {
+          "what": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "by": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "what",
+          "version",
+          "by",
+          "at"
+        ]
+      },
+      "TrainingCheckRow": {
+        "type": "object",
+        "properties": {
+          "audience": {
+            "enum": [
+              "shop",
+              "hub",
+              "driver",
+              "fleet",
+              "staff"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "description": "`to_check`: never released; `released`; `changed`: a newer version waits; `withdrawn`.",
+            "enum": [
+              "to_check",
+              "released",
+              "changed",
+              "withdrawn"
+            ],
+            "type": "string"
+          },
+          "langs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "practice": {
+            "$ref": "#/components/schemas/TrainingPractice"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainingReleaseLine"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "staffRole": {
+            "type": "string"
+          },
+          "minutes": {
+            "type": "number"
+          },
+          "version": {
+            "type": "number",
+            "description": "The version written now, and the one released (where one was)."
+          },
+          "released": {
+            "type": "number"
+          },
+          "scenes": {
+            "type": "number"
+          },
+          "questions": {
+            "type": "number"
+          },
+          "draw": {
+            "type": "number"
+          },
+          "passPercent": {
+            "type": "number"
+          },
+          "secondsEach": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "audience",
+          "state",
+          "langs",
+          "history",
+          "id",
+          "title",
+          "minutes",
+          "version",
+          "scenes",
+          "questions",
+          "draw",
+          "passPercent"
+        ]
+      },
+      "TrainingCheckList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainingCheckRow"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "TrainingCheckOption": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "say": {
+            "type": "string"
+          },
+          "then": {
+            "type": "string",
+            "description": "A scene's choice: what happens next."
+          },
+          "right": {
+            "type": "boolean",
+            "description": "The right answer of a question; the choice common practice makes in a scene."
+          }
+        },
+        "required": [
+          "id",
+          "say",
+          "right"
+        ]
+      },
+      "TrainingCheckItem": {
+        "type": "object",
+        "properties": {
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainingCheckOption"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "ask": {
+            "type": "string",
+            "description": "A scene's situation, or a question as it is asked."
+          },
+          "why": {
+            "type": "string",
+            "description": "A scene's rule, or why a question's answer is right."
+          }
+        },
+        "required": [
+          "options",
+          "id",
+          "ask",
+          "why"
+        ]
+      },
+      "TrainingCheckView": {
+        "type": "object",
+        "properties": {
+          "module": {
+            "$ref": "#/components/schemas/TrainingCheckRow"
+          },
+          "lang": {
+            "enum": [
+              "en",
+              "nl",
+              "sw",
+              "am",
+              "bg"
+            ],
+            "type": "string"
+          },
+          "scenes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainingCheckItem"
+            }
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainingCheckItem"
+            }
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "module",
+          "lang",
+          "scenes",
+          "questions",
+          "summary"
+        ]
+      },
+      "TrainingStaffDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "description": "On a laptop the typed name stands in for a sign-in.",
+            "maxLength": 80
+          }
+        }
+      },
+      "TrainingWhyDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "description": "On a laptop the typed name stands in for a sign-in.",
+            "maxLength": 80
+          },
+          "why": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "why"
         ]
       },
       "ParcelAccountCompany": {

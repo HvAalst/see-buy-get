@@ -352,4 +352,13 @@ export const SW_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.wallScreen.hour': 'Chagua saa kuanzia 00:00 hadi 23:00, au acha skrini zenyewe zichague.',
   'refuse.bagTags.tooMany': 'Chapisha lebo zisizozidi {most} kwa wakati mmoja.',
   'refuse.bagTags.none': 'Chagua mifuko ambayo lebo zake utachapisha.',
+  'refuse.training.noSuchModule': 'Moduli hii ya mafunzo haipo, au haitolewi kwako.',
+  'refuse.training.notOpen': 'Moduli hii inasasishwa. Itafunguliwa tena toleo jipya likishakaguliwa.',
+  'refuse.training.noSuchTest': 'Jaribio hili halipo wazi tena. Anza jaribio upya.',
+  'refuse.training.releasedAlready': 'Toleo hili tayari limetolewa.',
+  'refuse.training.notReleased': 'Moduli hii haijatolewa, kwa hiyo hakuna cha kuondoa.',
+  'refuse.training.whyTakenAway': 'Andika kwa nini moduli inaondolewa, ili msomaji anayefuata ajue.',
+  'refuse.training.ownSignIn': 'Hili linahitaji kuingia kwako mwenyewe kama mfanyakazi: rekodi ya mafunzo huwekwa kwa jina la mtu, na ufunguo wa pamoja hautaji mtu yeyote.',
+  'refuse.training.whichCountry': 'Sema ubao ni wa nchi gani.',
+  'refuse.training.allCountries': 'Nchi zote kwa pamoja ni kwa wafanyakazi wanaofanya kazi katika kila nchi. Chagua mojawapo ya nchi zako mwenyewe.',
 };

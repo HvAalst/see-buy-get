@@ -357,4 +357,14 @@ export const EN_REFUSALS_COUNTERS = {
   'refuse.wallScreen.hour': 'Choose an hour from 00:00 to 23:00, or leave it to the screens.',
   'refuse.bagTags.tooMany': 'Print at most {most} tags at once.',
   'refuse.bagTags.none': 'Choose the bags whose tags to print.',
+  // 2026-12-14 — training: what a person is told at its doors (training.service.ts).
+  'refuse.training.noSuchModule': 'This training module does not exist, or is not offered to you.',
+  'refuse.training.notOpen': 'This module is being updated. It opens again once the new version has been checked.',
+  'refuse.training.noSuchTest': 'This test is no longer open. Start the test again.',
+  'refuse.training.releasedAlready': 'This version is released already.',
+  'refuse.training.notReleased': 'This module is not released, so there is nothing to take away.',
+  'refuse.training.whyTakenAway': 'Write why the module is taken away, so the next reader knows.',
+  'refuse.training.ownSignIn': 'This needs your own staff sign-in: a training record is kept under a person’s name, and the shared key names nobody.',
+  'refuse.training.whichCountry': 'Say which country the board is for.',
+  'refuse.training.allCountries': 'Every country together is for staff who work in every country. Choose one of your own countries.',
 } as const;

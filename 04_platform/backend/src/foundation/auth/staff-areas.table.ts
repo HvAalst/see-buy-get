@@ -258,6 +258,17 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/staff-files/:country/subfolders': 'any',
   'POST sbg/staff-files/:country/subfolders/:subfolderId': 'any',
   'DELETE sbg/staff-files/:country/subfolders/:subfolderId': 'any',
+  // 2026-12-14 — training: a person’s own modules and tests are their own (every role, a proofreader included); the board
+  // of who passed what, and the check each module passes before it is released, are administration’s.
+  'GET sbg/training/modules': 'self',
+  'GET sbg/training/modules/:moduleId': 'self',
+  'POST sbg/training/modules/:moduleId/tests': 'self',
+  'POST sbg/training/modules/:moduleId/tests/:attemptId/answers': 'self',
+  'GET sbg/training/board': 'admin',
+  'GET sbg/training/check': 'admin',
+  'GET sbg/training/check/:moduleId': 'admin',
+  'POST sbg/training/check/:moduleId/release': 'admin',
+  'POST sbg/training/check/:moduleId/withdraw': 'admin',
   // What a shop is shown of it (posters and hand-outs approved for shops): read by support as the shop's other lists are.
   'GET sbg/agents/:did/materials': 'support',
   'GET sbg/agents/:did/materials/:fileId/content': 'support',

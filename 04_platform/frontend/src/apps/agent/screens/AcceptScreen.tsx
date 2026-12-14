@@ -403,7 +403,8 @@ export function AcceptScreen({ state, actions }: AcceptScreenProps) {
           <>
             <p class="t-body">
               {state.intakeDone.kind === 'peer_send' && state.intakeDone.cashDue > 0
-                ? t('agent.accept.doneCash', { amount: money(state.intakeDone.cashDue, state.intakeDone.currency) })
+                ? // 2026-12-14 — its label is made now (below): the sentence about the sender's own label is for a parcel that came with one.
+                  t(cashSaid(state.intakeDone), { amount: money(state.intakeDone.cashDue, state.intakeDone.currency) })
                 : t('agent.accept.donePrepaid')}
             </p>
             {state.intakeDone.destShopName ? <p class="hint">{t('agent.accept.doneTravels', { shop: state.intakeDone.destShopName })}</p> : null}
@@ -616,6 +617,12 @@ function OtherShops({ state, actions }: { state: AgentState; actions: AgentActio
 }
 
 /** 2026-11-05 — PRE-DROP-OFF: where a parcel just taken in goes (the owner: "the open bag for its next stop, or a shelf slot"). */
+/**
+ * 2026-12-14 — what the taken-in sheet says of the cash: a parcel whose label is made now (shown below it) is not one whose
+ * sender's label is already on it, so that sentence is for a parcel that came with its own.
+ */
+export const cashSaid = (done: { label?: unknown }): 'agent.accept.doneCashOnly' | 'agent.accept.doneCash' => (done.label ? 'agent.accept.doneCashOnly' : 'agent.accept.doneCash');
+
 export function PlaceNote({ place }: { place?: TakenInPlace }) {
   const t = useT();
   if (!place) return null;

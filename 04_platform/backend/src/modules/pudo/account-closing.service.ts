@@ -17,6 +17,7 @@ import { BusinessService } from './business.service';
 import { PartnerMemberService } from './partner-member.service';
 import { noticeOf, said } from './notice-words/say';
 import { ReaderLanguageService, addresseeOf } from './reader-language.service';
+import { TrainingService } from './training.service';
 import { refused } from './notice-words/refuse';
 
 /** Four years without a sign-in, and the owner is told the account can be closed (the user, 2026-10-22). */
@@ -96,6 +97,8 @@ export class AccountClosingService implements OnApplicationBootstrap, OnModuleDe
     @Optional() private readonly partnerMembers?: PartnerMemberService,
     // 2026-11-27 — the language the person reads their app in: its last email in it, then forgotten with the account.
     @Optional() private readonly readers?: ReaderLanguageService,
+    // 2026-12-14 — the lessons it took and passed: kept with the account, and gone with it.
+    @Optional() private readonly training?: TrainingService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -231,7 +234,10 @@ export class AccountClosingService implements OnApplicationBootstrap, OnModuleDe
       else if (role.role === 'fleet_manager') this.fleets.forgetOwner(did);
       else if (role.role === 'vendor') this.vendors.forgetOwner(did);
       this.payoutNumbers.forget(did);
+      this.training?.forget(did);
     }
+    // A fleet's office learns under the person's own name.
+    this.training?.forget(personDid);
     this.parcels.forgetPerson(phoneHash, personDid, address);
     this.businesses.forgetPerson(personDid, phoneHash, now);
     // 2026-11-20 — and every place it held in a partner's app (the payments plan, 3c).

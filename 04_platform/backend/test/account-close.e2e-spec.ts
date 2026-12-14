@@ -5,6 +5,7 @@ import { AppModule } from '../src/app.module';
 import { PersonService } from '../src/modules/pudo/person.service';
 import { AgentService } from '../src/modules/pudo/agent.service';
 import { AccountClosingService } from '../src/modules/pudo/account-closing.service';
+import { TrainingService } from '../src/modules/pudo/training.service';
 import { NotificationService } from '../src/modules/pudo/notification.service';
 import { OutboxMailSender } from '../src/foundation/mail/outbox-mail.sender';
 import { IdentityVault } from '../src/foundation/data-firewall/identity-vault.service';
@@ -119,9 +120,29 @@ describe('closing an account — over the wire', () => {
     const personVault = persons.findByDid(a.personDid)!.vaultRef as string;
     expect(app.get(IdentityVault).exists(vaultRef)).toBe(true);
 
+    // 2026-12-14 — a lesson's results are kept with the account (training.service.ts): the shop took a test, and one of the
+    // people at its counter took one too, kept with the shop.
+    const training = app.get(TrainingService);
+    training.release('shop.take-in', 'a member of staff');
+    const tested = (key: string) => {
+      const learner = { key, audience: 'shop' as const, place: a.did, country: 'KE' };
+      training.answer(learner, 'shop.take-in', training.start(learner, 'shop.take-in', undefined).attemptId, {}, undefined);
+    };
+    tested(a.did);
+    tested(`shopstaff:${a.did}:1`);
+    // What the owner took under their own person (as a fleet's manager does, by `personDid`) is theirs, and goes with them.
+    const own = { key: a.personDid, audience: 'shop' as const, place: `did:glos:elsewhere-${a.personDid}` };
+    training.answer(own, 'shop.take-in', training.start(own, 'shop.take-in', undefined).attemptId, {}, undefined);
+    const everywhere = () => training.board('*').outside.find((o) => o.moduleId === 'shop.take-in')!.tests;
+    const everywhereBefore = everywhere();
+    const testsOf = () => training.board('KE').outside.find((o) => o.moduleId === 'shop.take-in')!.tests;
+    const testsBefore = testsOf();
+    expect(testsBefore).toBeGreaterThanOrEqual(2);
+
     // The wrong PIN changes nothing.
     await http().post('/v1/sbg/account/close').set(a.owner).send({ pin: '97531' }).expect(403);
     expect(persons.findByDid(a.personDid)!.closedAt).toBeUndefined();
+    expect(testsOf()).toBe(testsBefore);
 
     const closed = await http().post('/v1/sbg/account/close').set(a.owner).send({ pin: PIN }).expect(201);
     expect(closed.body.closedAt).toEqual(expect.any(String));
@@ -143,6 +164,11 @@ describe('closing an account — over the wire', () => {
     expect(app.get(IdentityVault).exists(vaultRef)).toBe(false);
     await http().get(`/v1/sbg/media/${a.idCopy}`).set(staff).expect(404);
     expect(app.get(DidService).resolve(a.did)?.controller).toBe(`closed:${a.did}`);
+    // What the shop and the people at its counter took and passed of a lesson went with the account: nothing is left to forget.
+    expect(testsOf()).toBe(testsBefore - 2);
+    expect(everywhere()).toBe(everywhereBefore - 3);
+    expect(training.forget(a.did)).toBe(0);
+    expect(training.forget(a.personDid)).toBe(0);
     // Off the map, and never offered for a new parcel.
     const points = (await http().get('/v1/sbg/network/points').expect(200)).body as Array<{ did: string }>;
     expect(points.find((p) => p.did === a.did)).toBeUndefined();

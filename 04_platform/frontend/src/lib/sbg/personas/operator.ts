@@ -1237,6 +1237,14 @@ export function createOperatorApi(sbg: SbgClient) {
      * per country"). A shelf is a country, or every country (`*`). A file goes outside only once a second member of staff
      * approved it.
      */
+    // 2026-12-14 — training: who passed, per country (staff by name; the people in the apps counted, never named), and every
+    // lesson read whole before it is released to anybody. A member of staff's own lessons are the shared calls (personas/training.ts).
+    trainingBoard: (country: string, ask: { q?: string; offset?: number; limit?: number } = {}) =>
+      sbg.request((c) => c.GET('/v1/sbg/training/board', { params: { query: { country, ...ask } } } as never)),
+    trainingCheck: () => sbg.request((c) => c.GET('/v1/sbg/training/check', {})),
+    trainingCheckOne: (moduleId: string, lang: string) => sbg.request((c) => c.GET('/v1/sbg/training/check/{moduleId}', { params: { path: { moduleId }, query: { lang } } } as never)),
+    trainingRelease: (moduleId: string, body: { by?: string }) => sbg.request((c) => c.POST('/v1/sbg/training/check/{moduleId}/release', { params: { path: { moduleId } }, body })),
+    trainingWithdraw: (moduleId: string, body: { why: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/training/check/{moduleId}/withdraw', { params: { path: { moduleId } }, body })),
     fileShelves: () => sbg.request((c) => c.GET('/v1/sbg/staff-files/shelves', {})),
     staffFiles: (ask: { country: string; folder?: string; subfolderId?: string; q?: string; language?: string; kind?: string; show?: string; offset?: number; limit?: number }) =>
       sbg.request((c) => c.GET('/v1/sbg/staff-files', { params: { query: ask } } as never)),

@@ -72,6 +72,17 @@ export interface LaunchIntent {
    * at the meeting opens the broken-down vehicle's upkeep sheet, where the hand-over is, in one tap (w4-console 1).
    */
   vehicle?: string;
+  /**
+   * 2026-12-14 — A LESSON (`?lesson=<moduleId>`, with `&practised=1` when its practice round was just walked through): the app's
+   * Learn opens at that lesson. A practice round, which is the app opened with `?practice=…`, goes back to the app this way.
+   */
+  lesson?: LessonAsked;
+}
+
+/** A lesson a link names, and whether its practice round was just done. */
+export interface LessonAsked {
+  module: string;
+  practised?: boolean;
 }
 
 /** 2026-11-26 — the pages of Settings a link may open. Anything else is no page: Settings is not opened. */
@@ -126,7 +137,7 @@ export function intentOf(href: string): LaunchIntent | null {
   const named = p.get('share_files')?.trim();
   const files = named && /^[a-z0-9]{1,40}$/i.test(named) ? named : /\/share-target\/?$/.test(u.pathname) ? SHARE_LOST : undefined;
   // What a notice points at: a record's own id, and nothing a hand-made address could slip past it.
-  const id = (k: 'chat' | 'parcel' | 'offer' | 'load' | 'run' | 'booking' | 'export' | 'import' | 'clear' | 'trip' | 'hub' | 'vehicle') => {
+  const id = (k: 'chat' | 'parcel' | 'offer' | 'load' | 'run' | 'booking' | 'export' | 'import' | 'clear' | 'trip' | 'hub' | 'vehicle' | 'lesson') => {
     const v = p.get(k)?.trim();
     return v && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/.test(v) ? v : undefined;
   };
@@ -148,7 +159,9 @@ export function intentOf(href: string): LaunchIntent | null {
   const settings = SETTINGS_PAGES.find((v) => v === p.get('settings'));
   const hub = id('hub');
   const vehicle = id('vehicle');
-  if (!go && !shared && !files && !chat && !parcel && !offer && !load && !run && !exported && !imported && !clear && !guide && !trip && !settings && !hub && !vehicle) return null;
+  const lessonId = id('lesson');
+  const lesson: LessonAsked | undefined = lessonId ? { module: lessonId, ...(p.get('practised') === '1' ? { practised: true } : {}) } : undefined;
+  if (!go && !shared && !files && !chat && !parcel && !offer && !load && !run && !exported && !imported && !clear && !guide && !trip && !settings && !hub && !vehicle && !lesson) return null;
   return {
     ...(go ? { go } : {}),
     ...(shared ? { share: shared } : {}),
@@ -166,6 +179,7 @@ export function intentOf(href: string): LaunchIntent | null {
     ...(settings ? { settings } : {}),
     ...(hub ? { hub } : {}),
     ...(vehicle ? { vehicle } : {}),
+    ...(lesson ? { lesson } : {}),
   };
 }
 
@@ -175,7 +189,8 @@ export function withoutIntent(href: string): string {
   // `about` is a load's part only beside a load: the front page's contact form reads an `about` of its own.
   if (u.searchParams.has('load')) u.searchParams.delete('about');
   if (u.searchParams.has('run')) u.searchParams.delete('booking');
-  for (const k of ['go', 'share', 'title', 'text', 'url', 'share_title', 'share_text', 'share_url', 'share_files', 'chat', 'parcel', 'offer', 'load', 'run', 'export', 'import', 'clear', 'guide', 'trip', 'settings', 'hub', 'vehicle']) u.searchParams.delete(k);
+  if (u.searchParams.has('lesson')) u.searchParams.delete('practised');
+  for (const k of ['go', 'share', 'title', 'text', 'url', 'share_title', 'share_text', 'share_url', 'share_files', 'chat', 'parcel', 'offer', 'load', 'run', 'export', 'import', 'clear', 'guide', 'trip', 'settings', 'hub', 'vehicle', 'lesson']) u.searchParams.delete(k);
   const q = u.searchParams.toString();
   return `${u.pathname}${q ? `?${q}` : ''}${u.hash}`;
 }
@@ -198,6 +213,7 @@ export interface LaunchKinds {
   settings: SettingsPage;
   hub: string;
   vehicle: string;
+  lesson: LessonAsked;
 }
 type Kind = keyof LaunchKinds;
 type Listener<K extends Kind> = (value: LaunchKinds[K]) => void;
@@ -206,8 +222,8 @@ type Listener<K extends Kind> = (value: LaunchKinds[K]) => void;
  * Each kind waits for its own listener (the share helper's catch, 2026-11-02): a share made to a closed app arrives
  * before anybody listens, and must reach the share sheet when it mounts — not whichever listener came first.
  */
-const listeners: { [K in Kind]: Set<Listener<K>> } = { go: new Set(), share: new Set(), files: new Set(), chat: new Set(), parcel: new Set(), offer: new Set(), load: new Set(), run: new Set(), export: new Set(), import: new Set(), clear: new Set(), guide: new Set(), trip: new Set(), settings: new Set(), hub: new Set(), vehicle: new Set() };
-const pending: { [K in Kind]: Array<LaunchKinds[K]> } = { go: [], share: [], files: [], chat: [], parcel: [], offer: [], load: [], run: [], export: [], import: [], clear: [], guide: [], trip: [], settings: [], hub: [], vehicle: [] };
+const listeners: { [K in Kind]: Set<Listener<K>> } = { go: new Set(), share: new Set(), files: new Set(), chat: new Set(), parcel: new Set(), offer: new Set(), load: new Set(), run: new Set(), export: new Set(), import: new Set(), clear: new Set(), guide: new Set(), trip: new Set(), settings: new Set(), hub: new Set(), vehicle: new Set(), lesson: new Set() };
+const pending: { [K in Kind]: Array<LaunchKinds[K]> } = { go: [], share: [], files: [], chat: [], parcel: [], offer: [], load: [], run: [], export: [], import: [], clear: [], guide: [], trip: [], settings: [], hub: [], vehicle: [], lesson: [] };
 let started = false;
 
 function deliverKind<K extends Kind>(kind: K, value: LaunchKinds[K] | undefined): void {
@@ -236,6 +252,7 @@ function deliver(intent: LaunchIntent | null): void {
   deliverKind('settings', intent.settings);
   deliverKind('hub', intent.hub);
   deliverKind('vehicle', intent.vehicle);
+  deliverKind('lesson', intent.lesson);
 }
 
 /** Read the address the app was opened at, and the launch queue, once per page. */
@@ -283,7 +300,7 @@ export function onLaunch<K extends Kind>(kind: K, listener: Listener<K>): () => 
  */
 // 2026-12-09 — a hub before its screen: `?go=network&hub=<id>` opens the hub's card, which opens the screen it is on.
 // 2026-12-09 — and a vehicle before its screen: `?go=vehicles&vehicle=<id>` opens its upkeep sheet in the Fleet app (w4-console 1).
-const LINK_KINDS = ['chat', 'parcel', 'offer', 'load', 'run', 'export', 'import', 'clear', 'guide', 'trip', 'settings', 'hub', 'vehicle', 'go'] as const;
+const LINK_KINDS = ['chat', 'parcel', 'offer', 'load', 'run', 'export', 'import', 'clear', 'guide', 'trip', 'settings', 'hub', 'vehicle', 'lesson', 'go'] as const;
 export type LinkKind = (typeof LINK_KINDS)[number];
 
 /**

@@ -14,6 +14,9 @@ import { PhotoField } from './PhotoField';
 import { PhotoField as PaperField } from '../../../shared/ui/PhotoField';
 import { PeopleSheet } from './PeopleSheet';
 import { MaterialsSheet } from './MaterialsSheet';
+import { LearnSheet } from './LearnSheet';
+import { onLaunch } from '../../../shared/launch';
+import type { LessonAsk } from '../../../shared/learn/LearnPlayer';
 import { SiteToolsSheet } from '../../../shared/site-tools/SiteToolsSheet';
 import type { AgentActions, AgentState, Screen } from '../useAgentApp';
 import type { GeoPoint } from '../../../shared/geo';
@@ -68,7 +71,7 @@ const DAYS: Array<{ key: Weekday; labelKey: MessageKey }> = [
   { key: 'sat', labelKey: 'agent.hours.day.sat' },
 ];
 
-type SheetKind = 'topup' | 'price' | 'close' | 'photo' | 'location' | 'address' | 'hours' | 'name' | 'people' | 'tools' | 'materials' | null;
+type SheetKind = 'topup' | 'price' | 'close' | 'photo' | 'location' | 'address' | 'hours' | 'name' | 'people' | 'tools' | 'materials' | 'learn' | null;
 
 /**
  * The PUDO's operational cockpit (My shop). Action-first: shop identity + status at the top, the wallet the
@@ -80,6 +83,16 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
   const t = useT();
   const [sheet, setSheet] = useState<SheetKind>(null);
   const agent = state.agent;
+  // 2026-12-14 — a lesson asked for by a link (`?lesson=<id>`: a practice round coming back, or a notice): Learn opens at it.
+  const [lessonAsk, setLessonAsk] = useState<LessonAsk | null>(null);
+  useEffect(
+    () =>
+      onLaunch('lesson', (asked) => {
+        setLessonAsk({ ...asked, at: Date.now() });
+        setSheet('learn');
+      }),
+    [],
+  );
   const gate = gateNotice(agent, state.gate, t);
   // Papers first, money after: a shop that is not approved yet is not told to top up to take a parcel in.
   const step = papersStep(agent);
@@ -304,6 +317,8 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
         <Card>
           <div class="rows">
             <SettingRow icon="printer" title={t('agent.materials.row')} sub={t('agent.materials.rowSub')} onClick={() => setSheet('materials')} />
+            {/* 2026-12-14 — lessons on the counter's work, with practice on these same screens: theirs to take or to leave. */}
+            <SettingRow icon="star" title={t('learn.title')} sub={t('agent.learn.rowSub')} onClick={() => setSheet('learn')} />
           </div>
         </Card>
       ) : null}
@@ -325,6 +340,7 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
       <NameSheet open={sheet === 'name'} onClose={() => setSheet(null)} state={state} actions={actions} />
       <PeopleSheet open={sheet === 'people'} onClose={() => setSheet(null)} api={actions.people} />
       {sbg && agent ? <MaterialsSheet open={sheet === 'materials'} onClose={() => setSheet(null)} sbg={sbg} did={agent.did} /> : null}
+      {sbg && agent ? <LearnSheet open={sheet === 'learn'} onClose={() => setSheet(null)} sbg={sbg} who={staff?.memberId ?? agent.did} country={agent.country} currency={agent.currency} ask={lessonAsk} /> : null}
       {actions.tools ? <SiteToolsSheet open={sheet === 'tools'} onClose={() => setSheet(null)} load={actions.tools.load} save={actions.tools.save} upload={actions.tools.upload} /> : null}
 
       <Sheet open={sheet === 'close'} onClose={() => setSheet(null)} title={t('agent.home.closeSheetTitle')}>

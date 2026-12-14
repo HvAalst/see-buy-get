@@ -1,0 +1,406 @@
+import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
+import { createTrainingApi, type SbgError } from '../../../lib/sbg';
+import { formatDate, useLocale, useT } from '../../../shared/i18n';
+import { LOCALE_ENDONYMS, type Locale } from '../../../shared/i18n/locales';
+import { countryNameIn } from '../../../shared/documents/documents';
+import { frontDoorUrl } from '../../../shared/frontDoor';
+import { LearnPlayer } from '../../../shared/learn/LearnPlayer';
+import { Icon, ServerListing, Sheet, useServerListing } from '../../../shared/ui';
+import { ctag } from '../../../shared/ui/ctag';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import { ConsolePick } from '../ConsolePick';
+import { holds, rolesOf, rolesWords } from '../staffRoles';
+import { AUDIENCE_SAID, CHECK_SAID, EVERY, boardCountries, cellSaid, practiceLink, trainingViews, waitingFirst, wrongPercent, type BoardStaffRow, type BoardView, type CheckItem, type CheckRow, type CheckView, type TrainingView } from '../training';
+import type { TowerActions, TowerState } from '../useTowerApp';
+
+type Client = NonNullable<ReturnType<TowerActions['client']>>;
+type Answer<T> = { data?: T; error?: SbgError | null };
+type Showing = TrainingView;
+
+/**
+ * 2026-12-14 — TRAINING (the owner: "It should be interactive, visual and they should (voluntary for non staff) take a test per
+ * module"; "training language English first always"; "I can check each of the modules").
+ *
+ * Three things, the first for every member of staff, the other two for administrators:
+ * - MY TRAINING: the staff lessons, taken here, in English, each test against the clock.
+ * - WHO PASSED, per country: every member of staff against every staff lesson, searched and by page; the people in the apps
+ *   counted and never named; and the questions most often answered wrong, which say what to write or to build more plainly.
+ * - TO CHECK: every lesson read whole, with its answers, in each language it is written in, before anybody is offered it;
+ *   released by an administrator who works in every country (a lesson is the same in each), and taken away again with why.
+ */
+export function TrainingScreen({ state, actions }: { state: TowerState; actions: TowerActions }) {
+  const t = useT();
+  const client = actions.client();
+  const who = state.who?.name;
+  const admin = state.who?.mode !== 'operator' || holds(state.who.roles, 'admin');
+  const [show, setShow] = useState<Showing>('mine');
+  const api = useMemo(() => (client ? createTrainingApi(client.client.sbg) : null), [client]);
+  // To check is an administrator's who works in every country: a lesson is the same in each (training.ts `trainingViews`).
+  const views: Showing[] = trainingViews(admin, state.who?.countries);
+  const names: Record<Showing, string> = { mine: t('tower.training.view.mine'), board: t('tower.training.view.board'), check: t('tower.training.view.check') };
+
+  return (
+    <>
+      <header class="cons__head">
+        <h1 class="cons__title">{t('tower.training.title')}</h1>
+        <p class="cons__lede">{t('tower.training.lede')}</p>
+      </header>
+      {views.length > 1 ? (
+        <nav class="twr-sisters" aria-label={t('tower.training.title')}>
+          {views.map((v) => (
+            <button type="button" key={v} class={`twr-sister${v === show ? ' twr-sister--on' : ''}`} aria-pressed={v === show} onClick={() => setShow(v)}>
+              <span class="twr-sister__n">{names[v]}</span>
+            </button>
+          ))}
+        </nav>
+      ) : null}
+      {!client || !api ? (
+        <p class="cons__empty">{t('tower.imports.loading')}</p>
+      ) : show === 'mine' ? (
+        <section class="cons__panel">
+          <LearnPlayer api={api} who={`staff:${who ?? ''}`} app="tower" />
+        </section>
+      ) : show === 'board' ? (
+        <Board client={client} countries={state.who?.countries} picked={state.picked} />
+      ) : (
+        <Check client={client} by={who} />
+      )}
+    </>
+  );
+}
+
+/* ---------------------------------------------------------------------------------------------- who passed -- */
+
+function Board({ client, countries, picked }: { client: Client; countries: string[] | undefined; picked: string | null }) {
+  const t = useT();
+  const locale = useLocale();
+  const choices = boardCountries(countries, picked);
+  const [country, setCountry] = useState(choices[0]);
+  const [view, setView] = useState<BoardView | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const nameOf = (code: string) => (code === EVERY ? t('tower.training.board.every') : countryNameIn(code, locale));
+
+  const list = useServerListing<BoardStaffRow>(
+    async (ask) => {
+      const r = (await client.api.trainingBoard(country, { ...(ask.q ? { q: ask.q } : {}), limit: ask.limit, offset: ask.offset })) as unknown as Answer<BoardView>;
+      if (r.error || !r.data) {
+        setError(r.error ? refusalSentence(r.error) : null);
+        return null;
+      }
+      setError(null);
+      setView(r.data);
+      return { items: r.data.staff, total: r.data.staffTotal };
+    },
+    [country],
+  );
+
+  return (
+    <>
+      {choices.length > 1 ? (
+        <nav class="twr-sisters" aria-label={t('tower.training.board.country')}>
+          {choices.map((c) => (
+            <button type="button" key={c} class={`twr-sister${c === country ? ' twr-sister--on' : ''}`} aria-pressed={c === country} onClick={() => setCountry(c)}>
+              <span class="twr-sister__n">{nameOf(c)}</span>
+            </button>
+          ))}
+        </nav>
+      ) : null}
+      {error ? (
+        <p class="cerr" role="alert">
+          {error}
+        </p>
+      ) : null}
+
+      <section class="cons__panel">
+        <div class="cons__panelhead">
+          <span class="cons__panelt">
+            {t('tower.training.board.staff')} · {nameOf(country)}
+          </span>
+        </div>
+        <p class="chint">{t('tower.training.board.staffHint')}</p>
+        <ServerListing list={list} loading={<p class="cons__empty">{t('tower.imports.loading')}</p>} empty={<p class="cons__empty">{t('tower.training.board.none')}</p>}>
+          {(rows) => (
+            <>
+              <table class="ctbl ctbl--stack">
+                <thead>
+                  <tr>
+                    <th>{t('tower.training.board.name')}</th>
+                    {(view?.staffModules ?? []).map((m) => (
+                      <th key={m.id}>{m.title}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.name}>
+                      <td>
+                        <div class="ctbl__strong">{row.name}</div>
+                        <div class="ctbl__sub">{rolesWords(rolesOf(row.roles), t)}</div>
+                      </td>
+                      {(view?.staffModules ?? []).map((m) => {
+                        const cell = row.modules.find((c) => c.moduleId === m.id);
+                        if (!cell) return <td key={m.id} />;
+                        const said = cellSaid(cell);
+                        return (
+                          <td key={m.id}>
+                            <span class="ctbl__lbl">{m.title}</span>
+                            <span class={ctag(said.tone)}>{t(said.key, said.date ? { date: formatDate(said.date) } : undefined)}</span>
+                            {cell.tests ? <span class="chint"> {t('tower.training.cell.tests', { n: cell.tests })}</span> : null}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
+        </ServerListing>
+      </section>
+
+      <section class="cons__panel">
+        <div class="cons__panelhead">
+          <span class="cons__panelt">{t('tower.training.board.outside')}</span>
+        </div>
+        <p class="chint">{t('tower.training.board.outsideHint')}</p>
+        {view && !view.outside.length ? <p class="cons__empty">{t('tower.training.board.outsideNone')}</p> : null}
+        <ul class="twr-checklist">
+          {(view?.outside ?? []).map((o) => (
+            <li key={o.moduleId}>
+              <b>{o.title}</b> ({t(AUDIENCE_SAID[o.audience])}): {t('tower.training.board.people', { n: o.people })} · {t('tower.training.board.places', { n: o.places })} · {t('tower.training.board.tests', { n: o.tests })}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section class="cons__panel">
+        <div class="cons__panelhead">
+          <span class="cons__panelt">{t('tower.training.board.hard')}</span>
+        </div>
+        <p class="chint">{t('tower.training.board.hardHint')}</p>
+        {view && !view.hard.length ? <p class="cons__empty">{t('tower.training.board.hardNone')}</p> : null}
+        <ul class="twr-checklist">
+          {(view?.hard ?? []).map((q) => (
+            <li key={`${q.moduleId}|${q.questionId}`}>
+              <b>{q.title}</b>: {q.ask} <span class="chint">{t('tower.training.board.hardLine', { wrong: q.wrong, asked: q.asked, percent: wrongPercent(q) })}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------------------------------------ to check -- */
+
+function Check({ client, by }: { client: Client; by: string | undefined }) {
+  const t = useT();
+  const [rows, setRows] = useState<CheckRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const r = (await client.api.trainingCheck()) as unknown as Answer<{ items: CheckRow[] }>;
+    if (r.error || !r.data) return setError(r.error ? refusalSentence(r.error) : null);
+    setError(null);
+    setRows(waitingFirst(r.data.items));
+  }, [client]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  return (
+    <section class="cons__panel">
+      <div class="cons__panelhead">
+        <span class="cons__panelt">{t('tower.training.view.check')}</span>
+      </div>
+      <p class="chint">{t('tower.training.check.hint')}</p>
+      {error ? (
+        <p class="cerr" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {rows === null && !error ? <p class="cons__empty">{t('tower.imports.loading')}</p> : null}
+      <ul class="twr-checklist">
+        {(rows ?? []).map((row) => (
+          <li key={row.id}>
+            <b>{row.title}</b> <span class={ctag(CHECK_SAID[row.state].tone)}>{t(CHECK_SAID[row.state].key)}</span>{' '}
+            <span class="chint">
+              {t(AUDIENCE_SAID[row.audience])} · {t('tower.training.check.version', { version: row.version })}
+              {row.released && row.released !== row.version ? ` · ${t('tower.training.check.releasedVersion', { version: row.released })}` : ''} · {row.langs.map((l) => LOCALE_ENDONYMS[l as Locale] ?? l).join(', ')}
+            </span>{' '}
+            <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setOpen(row.id)}>
+              {t('tower.training.check.read')}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {open ? (
+        <CheckSheet
+          client={client}
+          moduleId={open}
+          by={by}
+          onClose={() => setOpen(null)}
+          onChanged={() => {
+            void load();
+          }}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+/** One lesson as its checker reads it: every word, the answers marked in words, in each language it is written in. */
+function CheckSheet({ client, moduleId, by, onClose, onChanged }: { client: Client; moduleId: string; by: string | undefined; onClose: () => void; onChanged: () => void }) {
+  const t = useT();
+  const [lang, setLang] = useState('en');
+  const [view, setView] = useState<CheckView | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [why, setWhy] = useState<string | null>(null);
+  const named = by ? { by } : {};
+
+  const load = useCallback(async () => {
+    const r = (await client.api.trainingCheckOne(moduleId, lang)) as unknown as Answer<CheckView>;
+    if (r.error || !r.data) return setError(r.error ? refusalSentence(r.error) : null);
+    setError(null);
+    setView(r.data);
+  }, [client, moduleId, lang]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const act = async (call: () => Promise<unknown>) => {
+    setBusy(true);
+    const r = (await call()) as Answer<CheckRow>;
+    setBusy(false);
+    if (r.error) return setError(refusalSentence(r.error));
+    setError(null);
+    setWhy(null);
+    onChanged();
+    void load();
+  };
+
+  const row = view?.module;
+  const practice = row ? practiceLink(row, frontDoorUrl()) : null;
+  const waits = row ? row.state !== 'released' : false;
+
+  return (
+    <Sheet open onClose={onClose} title={row?.title ?? t('tower.training.view.check')}>
+      {error ? (
+        <p class="cerr" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {!view || !row ? (
+        error ? null : (
+          <p class="cons__empty">{t('tower.imports.loading')}</p>
+        )
+      ) : (
+        <>
+          <p class="chint">
+            <span class={ctag(CHECK_SAID[row.state].tone)}>{t(CHECK_SAID[row.state].key)}</span> {t(AUDIENCE_SAID[row.audience])} · {t('tower.training.check.version', { version: row.version })} ·{' '}
+            {t('tower.training.check.test', { draw: row.draw, pool: row.questions, percent: row.passPercent })}
+            {row.secondsEach ? ` ${t('tower.training.check.timed', { seconds: row.secondsEach })}` : ''}
+          </p>
+          <p class="chint">{view.summary}</p>
+          {row.langs.length > 1 ? (
+            <ConsolePick label={t('tower.training.check.language')} value={lang} onChange={setLang} options={row.langs.map((l) => ({ value: l, label: LOCALE_ENDONYMS[l as Locale] ?? l }))} />
+          ) : null}
+          {practice ? (
+            <p class="chint">
+              <a class="cbtn cbtn--ghost cbtn--sm" href={practice} target="_blank" rel="noopener">
+                {t('tower.training.check.practice')}
+              </a>{' '}
+              {t('tower.training.check.practiceHint')}
+            </p>
+          ) : null}
+
+          <h3 class="cons__panelt">{t('tower.training.check.scenes')}</h3>
+          <Items items={view.scenes} mark={t('tower.training.check.best')} whyKey="tower.training.check.rule" />
+          <h3 class="cons__panelt">{t('tower.training.check.questions')}</h3>
+          <Items items={view.questions} mark={t('tower.training.check.right')} whyKey="tower.training.check.why" />
+
+          <h3 class="cons__panelt">{t('tower.training.check.history')}</h3>
+          {row.history.length ? (
+            <ul class="twr-checklist">
+              {row.history.map((h, i) => (
+                <li key={i}>
+                  {h.what === 'withdrawn'
+                    ? t('tower.training.check.h.withdrawn', { date: formatDate(h.at), by: h.by, why: h.why ?? '' })
+                    : t('tower.training.check.h.released', { date: formatDate(h.at), by: h.by, version: h.version })}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p class="chint">{t('tower.training.check.h.none')}</p>
+          )}
+
+          {why === null ? (
+            <div class="twr-panelend">
+              {waits ? (
+                <button type="button" class="cbtn cbtn--primary" disabled={busy} onClick={() => void act(() => client.api.trainingRelease(moduleId, named))}>
+                  {t('tower.training.check.release', { version: row.version })}
+                </button>
+              ) : null}
+              {row.state === 'released' || row.state === 'changed' ? (
+                <button type="button" class="cbtn cbtn--ghost" disabled={busy} onClick={() => setWhy('')}>
+                  {t('tower.training.check.withdraw')}
+                </button>
+              ) : null}
+            </div>
+          ) : (
+            <>
+              <label class="cfield">
+                <span class="cfield__label">{t('tower.training.check.withdrawWhy')}</span>
+                <input class="cinput" maxLength={300} value={why} onInput={(e) => setWhy((e.target as HTMLInputElement).value)} />
+              </label>
+              <p class="chint">{t('tower.training.check.withdrawHint')}</p>
+              <div class="twr-panelend">
+                <button type="button" class="cbtn cbtn--ghost" disabled={busy} onClick={() => setWhy(null)}>
+                  {t('common.cancel')}
+                </button>
+                <button type="button" class="cbtn cbtn--primary" disabled={busy || !why.trim()} onClick={() => void act(() => client.api.trainingWithdraw(moduleId, { why: why.trim(), ...named }))}>
+                  {t('tower.training.check.withdraw')}
+                </button>
+              </div>
+            </>
+          )}
+        </>
+      )}
+    </Sheet>
+  );
+}
+
+/** Situations or questions, each with its choices; the one to make says so in words beside a tick. */
+function Items({ items, mark, whyKey }: { items: CheckItem[]; mark: string; whyKey: 'tower.training.check.rule' | 'tower.training.check.why' }) {
+  const t = useT();
+  return (
+    <ol class="twr-checklist">
+      {items.map((item) => (
+        <li key={item.id}>
+          <b>{item.ask}</b>
+          <ul class="twr-checklist">
+            {item.options.map((o) => (
+              <li key={o.id}>
+                {o.say}
+                {o.right ? (
+                  <>
+                    {' '}
+                    <span class={ctag('ok')}>
+                      <Icon name="check" size={14} /> {mark}
+                    </span>
+                  </>
+                ) : null}
+                {o.then ? <span class="chint"> {t('tower.training.check.then', { then: o.then })}</span> : null}
+              </li>
+            ))}
+          </ul>
+          <span class="chint">{t(whyKey, { why: item.why })}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}

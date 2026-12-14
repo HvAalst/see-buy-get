@@ -352,4 +352,13 @@ export const AM_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.wallScreen.hour': 'ከ00:00 እስከ 23:00 ያለ ሰዓት ይምረጡ፤ ወይም ለስክሪኖቹ ይተዉት።',
   'refuse.bagTags.tooMany': 'በአንድ ጊዜ ከ{most} የማይበልጡ መለያዎችን ያትሙ።',
   'refuse.bagTags.none': 'መለያቸውን የሚያትሙላቸውን ከረጢቶች ይምረጡ።',
+  'refuse.training.noSuchModule': 'ይህ የሥልጠና ሞጁል የለም፣ ወይም ለእርስዎ አይቀርብም።',
+  'refuse.training.notOpen': 'ይህ ሞጁል እየተሻሻለ ነው። አዲሱ እትም ከተፈተሸ በኋላ እንደገና ይከፈታል።',
+  'refuse.training.noSuchTest': 'ይህ ፈተና ከእንግዲህ ክፍት አይደለም። ፈተናውን እንደገና ይጀምሩ።',
+  'refuse.training.releasedAlready': 'ይህ እትም አስቀድሞ ተለቋል።',
+  'refuse.training.notReleased': 'ይህ ሞጁል አልተለቀቀም፣ ስለዚህ የሚነሳ ነገር የለም።',
+  'refuse.training.whyTakenAway': 'ቀጣዩ አንባቢ እንዲያውቅ ሞጁሉ ለምን እንደሚነሳ ይጻፉ።',
+  'refuse.training.ownSignIn': 'ይህ የራስዎን የሠራተኛ መግቢያ ይፈልጋል፦ የሥልጠና መዝገብ በሰው ስም ይያዛል፣ የጋራ ቁልፉም ማንንም አይጠራም።',
+  'refuse.training.whichCountry': 'ሰሌዳው ለየትኛው አገር እንደሆነ ይናገሩ።',
+  'refuse.training.allCountries': 'ሁሉም አገሮች በአንድ ላይ በሁሉም አገር ለሚሠሩ ሠራተኞች ነው። ከራስዎ አገሮች አንዱን ይምረጡ።',
 } as const;

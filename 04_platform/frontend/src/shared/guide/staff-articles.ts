@@ -1096,6 +1096,30 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "The one who asked does not approve. When a newer version is added to a shared file, outside keeps getting the approved version until a colleague approves the new one.",
       "History shows who added, changed, shared and removed what on a shelf. A shelf holds about 1,000 MB; files in the bin count until they are gone."
     ]
+  },
+  // 2026-12-14 — training (the owner: "training language English first always"; "I can check each of the modules").
+  {
+    id: "console-training",
+    apps: [
+      "console"
+    ],
+    title: "Training: your own lessons, who passed, and checking a lesson before it is released",
+    summary: "Setup, then Training. Every member of staff takes the staff lessons here, in English, each with a test against the clock. Administrators also see who passed, per country. An administrator who works in every country reads every lesson before it is offered to anybody.",
+    steps: [
+      "To take a lesson: open My training and press the lesson. Go to the situations, choose what you would do in each, and read what happens next and the rule. Then press Start the test. The clock starts at once and cannot be stopped. Press Send my answers before it runs out.",
+      "After the test you see whether you passed, and every wrong answer is explained. A test not passed can be taken again; the questions are drawn again.",
+      "To see who passed (administrators): open Who passed. Staff are listed by name against each staff lesson, with the day a lesson is to be passed by. Search by name; the list goes by page.",
+      "To check a lesson (administrators who work in every country): open To check and press Read it. Every situation and every question is shown with its answer marked, in each language the lesson is written in. For a lesson with a practice round, press Try its practice round to walk through it in the app it is for.",
+      "To release it: press Release version. From then on it is offered to the people it is for. To take it back: press Take it away, with why."
+    ],
+    notes: [
+      "A lesson required of you shows the day it is to be passed by: 14 days after it was released, or after your account was made. The lesson for all staff is asked again every year.",
+      "People outside SeeBuyGet (a shop’s own people, for one) are counted per lesson and never named: how many passed, and at how many places.",
+      "Questions most often answered wrong are listed under Who passed, once a question was asked five times. They show what to write more clearly, or which screen to make plainer.",
+      "When a lesson is changed, its new version waits under To check. People keep the released version until the new one is released.",
+      "A lesson is the same in every country. That is why To check is shown only to an administrator who works in every country; an administrator of one country sees My training and Who passed.",
+      "A practice round runs the real app on example parcels: nothing is saved or sent, and the real sign-in on the device is not used."
+    ]
   }
 ];
 

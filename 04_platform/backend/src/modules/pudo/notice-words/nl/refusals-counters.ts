@@ -351,4 +351,13 @@ export const NL_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.wallScreen.hour': 'Kies een uur van 00:00 tot 23:00, of laat het aan de schermen over.',
   'refuse.bagTags.tooMany': 'Druk hoogstens {most} labels tegelijk af.',
   'refuse.bagTags.none': 'Kies de zakken waarvan je de labels wilt afdrukken.',
+  'refuse.training.noSuchModule': 'Deze trainingsmodule bestaat niet of wordt jou niet aangeboden.',
+  'refuse.training.notOpen': 'Deze module wordt bijgewerkt. Hij gaat weer open zodra de nieuwe versie is nagekeken.',
+  'refuse.training.noSuchTest': 'Deze toets staat niet meer open. Begin de toets opnieuw.',
+  'refuse.training.releasedAlready': 'Deze versie is al vrijgegeven.',
+  'refuse.training.notReleased': 'Deze module is niet vrijgegeven, dus er valt niets in te trekken.',
+  'refuse.training.whyTakenAway': 'Schrijf waarom de module wordt ingetrokken, zodat de volgende lezer het weet.',
+  'refuse.training.ownSignIn': 'Hiervoor is je eigen medewerkersaanmelding nodig: wat iemand heeft geleerd, staat op naam van een persoon, en de gedeelde sleutel noemt niemand.',
+  'refuse.training.whichCountry': 'Zeg voor welk land het overzicht is.',
+  'refuse.training.allCountries': 'Alle landen samen is voor medewerkers die in elk land werken. Kies een van je eigen landen.',
 };

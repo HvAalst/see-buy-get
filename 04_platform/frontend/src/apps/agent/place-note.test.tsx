@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'preact-render-to-string';
 import { t } from '../../shared/i18n';
-import { PlaceNote } from './screens/AcceptScreen';
+import { PlaceNote, cashSaid } from './screens/AcceptScreen';
 import { placeOf } from './useAgentApp';
 
 /*
@@ -27,5 +27,18 @@ describe('where a parcel just taken in goes', () => {
     expect(placeOf({})).toBeUndefined();
     expect(placeOf(null)).toBeUndefined();
     expect(renderToString(<PlaceNote place={undefined} />)).toBe('');
+  });
+});
+
+/*
+ * 2026-12-14 — found walking the practice round: the taken-in sheet said "The sender's label is already on the parcel" above
+ * the label it asks the shop to print now.
+ */
+describe('what the taken-in sheet says of the cash', () => {
+  it('says the sender\u2019s label is on the parcel only where no label is made here', () => {
+    expect(cashSaid({ label: { svg: '<svg></svg>' } })).toBe('agent.accept.doneCashOnly');
+    expect(cashSaid({})).toBe('agent.accept.doneCash');
+    expect(cashSaid({ label: undefined })).toBe('agent.accept.doneCash');
+    expect(t('agent.accept.doneCashOnly', { amount: 'KES 350.00' })).not.toContain(t('agent.accept.doneCash', { amount: '' }).replace(/^.*?\.\s*/, ''));
   });
 });

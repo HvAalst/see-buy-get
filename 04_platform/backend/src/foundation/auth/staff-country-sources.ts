@@ -244,6 +244,17 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   // the service keeps the lists to the reader's countries before it counts and pages them, and this keeps them again.
   'GET sbg/staff-files': list({ at: 'items', row: { field: 'country' } }),
   'GET sbg/staff-files/shelves': list({ at: 'shelves', row: { field: 'country' } }),
+  // 2026-12-14 — training: a person’s own modules and tests; the board names the country it is for; a module is the same
+  // in every country, so reading it through and releasing it is for staff who work in every country.
+  'GET sbg/training/modules': network('your own training'),
+  'GET sbg/training/modules/:moduleId': network('your own training'),
+  'POST sbg/training/modules/:moduleId/tests': network('your own training'),
+  'POST sbg/training/modules/:moduleId/tests/:attemptId/answers': network('your own training'),
+  'GET sbg/training/board': { country: 'query', name: 'country' },
+  'GET sbg/training/check': every('a training module is the same in every country'),
+  'GET sbg/training/check/:moduleId': every('a training module is the same in every country'),
+  'POST sbg/training/check/:moduleId/release': every('a training module is the same in every country'),
+  'POST sbg/training/check/:moduleId/withdraw': every('a training module is the same in every country'),
   'GET sbg/code-routes': list({ at: 'countries', row: { field: 'country' } }),
   'POST sbg/code-routes/:country/order': { country: 'param', name: 'country' },
   'POST sbg/code-routes/:country/routes/:route': { country: 'param', name: 'country' },

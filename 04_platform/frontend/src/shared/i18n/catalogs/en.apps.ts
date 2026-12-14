@@ -30,6 +30,7 @@ import { enAnotherWay } from './en.another-way';
 import { enDirectory } from './en.directory';
 import { enSiteTools } from './en.site-tools';
 import { enNowWith } from './en.now-with';
+import { enLearn } from './en.learn';
 
 export const enApps = {
   ...enAgent,
@@ -56,4 +57,6 @@ export const enApps = {
   ...enDirectory,
   // 2026-11-15 — who has it now (plan R1), said by the Send, Business and Shop apps alike.
   ...enNowWith,
+  // 2026-12-14 — the words around a lesson (shared/learn), said by every app that has lessons.
+  ...enLearn,
 };
