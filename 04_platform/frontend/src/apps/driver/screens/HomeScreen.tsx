@@ -59,6 +59,7 @@ import { saidRoute } from './RouteSet';
 import { IdPhotoCard } from './IdPhotoCard';
 import { CarrierPlaceCard } from './CarrierPlaceCard';
 import { DriverCoverCard } from './DriverCoverCard';
+import { LearnCard } from '../../../shared/learn/LearnCard';
 import { DeclarationCard } from '../../../shared/DeclarationCard';
 import type { SbgClient } from '../../../lib/sbg';
 import type { DriverActions, DriverState } from '../useDriverApp';
@@ -306,6 +307,8 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
       <CarrierPlaceCard state={state} actions={actions} sbg={sbg ?? null} />
       {/* Their own insurance cover: what opens loads whose sender asks for cover (2026-10-28). */}
       <DriverCoverCard state={state} actions={actions} sbg={sbg ?? null} />
+      {/* 2026-12-14 — the driver's lessons, off shift: never in the way of a run (training, slice 2). */}
+      <LearnCard sbg={sbg ?? null} who={state.driver?.did} app="driver" />
       {/* 2026-11-12 — their saved trips, like an alarm (the owner: "much like an alarm"); 2026-12-03 — one list with their routes. */}
       <RoutesList state={state} actions={actions} onShift={false} />
       {/* 2026-11-23 — the road route's load, for a driver of the fleet that runs it: seen here, taken on shift (step 3c). */}

@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'preact/hooks';
-import { createTrainingApi, type SbgClient } from '../../../lib/sbg';
-import { useT } from '../../../shared/i18n';
-import { LearnPlayer, type LessonAsk } from '../../../shared/learn/LearnPlayer';
-import { LessonHelp } from '../../../shared/learn/LessonHelp';
-import { Sheet } from '../../../shared/ui';
+import { createTrainingApi, type SbgClient } from '../../lib/sbg';
+import { useT } from '../i18n';
+import { LearnPlayer, type LessonAsk } from './LearnPlayer';
+import { LessonHelp } from './LessonHelp';
+import { Sheet } from '../ui';
 
 /**
  * 2026-12-14 — LEARN, IN THE SHOP APP (the owner: "It should be interactive, visual and they should (voluntary for non staff)
@@ -11,15 +11,18 @@ import { Sheet } from '../../../shared/ui';
  * themselves. A lesson's practice round opens this same app on example parcels (apps/agent/learn); its situations and its
  * test are in this sheet. Nothing is asked of a shop: a lesson is theirs to take or to leave, and passing one gives the
  * mark "Trained". Read when the sheet is opened, never at the start of the app.
+ *
+ * 2026-12-14 (slice 2, part 3) — the same sheet in the Hub, Driver and Fleet apps (`app`): the server offers each the lessons
+ * of the app it is signed in to. Only the Shop app has a practice round yet; the others go from the situations to the test.
  */
-export function LearnSheet({ open, onClose, sbg, who, country, currency, ask }: { open: boolean; onClose: () => void; sbg: SbgClient; who: string; country?: string; currency?: string; ask: LessonAsk | null }) {
+export function LearnSheet({ open, onClose, sbg, who, app = 'agent', country, currency, ask = null }: { open: boolean; onClose: () => void; sbg: SbgClient; who: string; app?: string; country?: string; currency?: string; ask?: LessonAsk | null }) {
   const t = useT();
   const api = useMemo(() => createTrainingApi(sbg), [sbg]);
   const [help, setHelp] = useState<string | null>(null);
   return (
     <>
       <Sheet open={open} onClose={onClose} title={t('learn.title')}>
-        {open ? <LearnPlayer api={api} who={who} app="agent" facts={{ country, currency }} ask={ask} onHelp={setHelp} /> : null}
+        {open ? <LearnPlayer api={api} who={who} app={app} facts={{ country, currency }} ask={ask} onHelp={setHelp} /> : null}
       </Sheet>
       <LessonHelp article={help} onClose={() => setHelp(null)} />
     </>

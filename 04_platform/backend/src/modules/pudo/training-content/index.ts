@@ -1,4 +1,5 @@
 import type { TrainingModule } from '../training.types';
+import { APP_MODULES } from './apps.defs';
 import { am as shopTakeInAm } from './shop-take-in.am';
 import { bg as shopTakeInBg } from './shop-take-in.bg';
 import { en as shopTakeInEn } from './shop-take-in.en';
@@ -135,4 +136,5 @@ export const TRAINING_MODULES: readonly TrainingModule[] = [
   },
   // The working roles' own lessons (vetting, money, support): staff-roles.defs.ts.
   ...STAFF_ROLE_MODULES,
+  ...APP_MODULES,
 ];

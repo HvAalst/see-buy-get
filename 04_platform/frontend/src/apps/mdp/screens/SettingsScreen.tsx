@@ -7,6 +7,7 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { feeAskLines, money } from '../logic';
 import type { MdpActions, MdpState } from '../useMdpApp';
 import { PeopleSheet } from '../../agent/screens/PeopleSheet';
+import { LearnCard } from '../../../shared/learn/LearnCard';
 import { HUB_PEOPLE_WORDS, HUB_PEOPLE_WORDS_SUPERVISOR } from '../staffWords';
 import { handOnFloor, hubRoleWords, runsTheFloor } from '../people';
 import { PeopleCountsCard } from './PeopleCountsCard';
@@ -172,6 +173,8 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, 
       {runs ? <WallScreensCard sbg={sbg ?? null} owner={!state.staff} /> : null}
       {/* 2026-12-08 — who did how much on the floor (hub plan part 7, D8): everybody's for the owner and supervisors, a clerk's own. */}
       <PeopleCountsCard sbg={sbg ?? null} mdpId={hub?.mdpId} />
+      {/* 2026-12-14 — the hub's lessons, for its owner and each person on its floor as themselves (training, slice 2). */}
+      <LearnCard sbg={sbg ?? null} who={state.staff?.memberId ?? hub?.mdpId} app="mdp" />
       {state.staff ? null : (
       <Card title={t('mdp.home.yourFee')} aside={<b class="mono">{money(hub?.pricePerParcel, hub?.currency)}</b>}>
         <p class="card__note">{t('mdp.home.feeNote')}</p>

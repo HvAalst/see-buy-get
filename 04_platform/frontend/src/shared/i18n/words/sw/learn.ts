@@ -2,6 +2,8 @@
 // (shared/i18n/index.ts); a country's own review is laid over it, and this stays as written. Generated: edit the review, not this.
 export const words: Record<string, string> = {
   "learn.title": "Jifunze",
+  "learn.rowSub": "Masomo mafupi kuhusu kazi yako hapa, kila moja na mtihani. Ni hiari yako; ukifaulu unapata alama “Umefunzwa”.",
+  "learn.open": "Fungua masomo",
   "learn.lede": "Masomo mafupi kuhusu kazi unayofanya kwenye programu hii. Somo lina kipindi cha mazoezi kwenye skrini halisi pale inapowezekana, kisha linauliza ungefanya nini jambo linapoenda vibaya, na linaisha kwa jaribio fupi.",
   "learn.none": "Bado hakuna masomo kwa ajili yako hapa.",
   "learn.minutes": "Takriban {n, plural, one {dakika #} other {dakika #}}",

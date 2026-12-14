@@ -2,6 +2,8 @@
 // (shared/i18n/index.ts); a country's own review is laid over it, and this stays as written. Generated: edit the review, not this.
 export const words: Record<string, string> = {
   "learn.title": "Leren",
+  "learn.rowSub": "Korte lessen over je werk hier, elk met een toets. Aan jou om te doen of te laten; slaag je, dan krijg je het merk “Opgeleid”.",
+  "learn.open": "De lessen openen",
   "learn.lede": "Korte lessen over het werk dat je in deze app doet. Een les heeft, waar dat kan, een oefenronde op de echte schermen, vraagt daarna wat je zou doen als er iets misgaat, en eindigt met een korte toets.",
   "learn.none": "Er zijn hier nog geen lessen voor je.",
   "learn.minutes": "Ongeveer {n, plural, one {# minuut} other {# minuten}}",

@@ -1,4 +1,5 @@
 import { addEnglish, helpWordsAlso, wordsOf, helpWordsOf } from '../../shared/i18n';
+import { enLearn } from '../../shared/i18n/catalogs/en.learn';
 import { enMdp } from '../../shared/i18n/catalogs/en.mdp';
 import { enAbbr } from '../../shared/i18n/catalogs/en.abbr';
 import { enCounter } from '../../shared/i18n/catalogs/en.counter';
@@ -12,9 +13,9 @@ import { enSiteTools } from '../../shared/i18n/catalogs/en.site-tools';
  * stays light on a slow connection (the user, 2026-10-23). The help's words come when its Help opens, the articles
  * about working in this app with them (en.help-app.ts), not on the public site.
  */
-addEnglish({ ...enMdp, ...enCounter, ...enSiteHours, ...enAbbr, ...enSiteTools });
+addEnglish({ ...enMdp, ...enCounter, ...enSiteHours, ...enAbbr, ...enSiteTools, ...enLearn });
 helpWordsAlso(() => import('../../shared/i18n/catalogs/en.help-app').then((m) => m.enHelpApp));
 
 // 2026-11-03 — the same catalogues in the other languages, fetched only when one is chosen (shared/i18n/index.ts).
-wordsOf('mdp', 'abbr', 'counter', 'site-hours', 'site-tools');
+wordsOf('mdp', 'abbr', 'counter', 'site-hours', 'site-tools', 'learn');
 helpWordsOf('help-app');

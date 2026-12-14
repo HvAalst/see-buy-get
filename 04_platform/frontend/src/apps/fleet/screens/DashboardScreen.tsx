@@ -17,6 +17,7 @@ import { vehicleWord } from '../../driver/vehicle-words';
 import type { PapersReport } from '../types';
 import { OpensSoonNote } from '../../../shared/opening/OpensSoonNote';
 import type { FleetActions, FleetState, OwnPaperKind, OwnPapers } from '../useFleetApp';
+import { LearnCard } from '../../../shared/learn/LearnCard';
 
 export interface DashboardScreenProps {
   state: FleetState;
@@ -111,6 +112,8 @@ export function DashboardScreen({ state, actions, sbg }: DashboardScreenProps) {
 
       {/* Round 11 — its own transport system, told of its work: whether it is set up, and whether messages are arriving. */}
       <SystemCard sbg={sbg ?? null} did={state.manager?.did} onOpen={() => actions.go('system')} />
+      {/* 2026-12-14 — the fleet office's lessons, for each manager as themselves (training, slice 2). */}
+      <LearnCard sbg={sbg ?? null} who={state.manager?.did} app="fleet" />
       {/* Its place in SeeBuyGet's public logistics directory as a haulier, its own line and the contact it shows (2026-10-30). */}
       <DirectoryCard sbg={sbg ?? null} did={state.manager?.did} />
 

@@ -7,6 +7,8 @@
  */
 export const enLearn = {
   'learn.title': 'Learn',
+  'learn.rowSub': 'Short lessons on your work here, each with a test. Yours to take or to leave; passing one gives you the mark “Trained”.',
+  'learn.open': 'Open the lessons',
   'learn.lede': 'Short lessons on the work you do in this app. A lesson has a practice round on the real screens where it can, then asks what you would do when something goes wrong, and ends with a short test.',
   'learn.none': 'There are no lessons for you here yet.',
   'learn.minutes': 'About {n, plural, one {# minute} other {# minutes}}',

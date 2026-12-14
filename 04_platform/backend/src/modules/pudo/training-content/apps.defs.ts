@@ -1,0 +1,135 @@
+import type { TrainingModule } from '../training.types';
+import { am as driverHandoverAm } from './driver-handover.am';
+import { bg as driverHandoverBg } from './driver-handover.bg';
+import { en as driverHandoverEn } from './driver-handover.en';
+import { nl as driverHandoverNl } from './driver-handover.nl';
+import { sw as driverHandoverSw } from './driver-handover.sw';
+import { am as fleetManagerAm } from './fleet-manager.am';
+import { bg as fleetManagerBg } from './fleet-manager.bg';
+import { en as fleetManagerEn } from './fleet-manager.en';
+import { nl as fleetManagerNl } from './fleet-manager.nl';
+import { sw as fleetManagerSw } from './fleet-manager.sw';
+import { am as hubFloorAm } from './hub-receive.am';
+import { bg as hubFloorBg } from './hub-receive.bg';
+import { en as hubFloorEn } from './hub-receive.en';
+import { nl as hubFloorNl } from './hub-receive.nl';
+import { sw as hubFloorSw } from './hub-receive.sw';
+
+/**
+ * 2026-12-14 — THE PARTNER APPS' FIRST MODULES: the Hub app (a hub's people on the floor), the Driver app and the Fleet app
+ * (the fleet office). Shaped as `shop.take-in` in index.ts; in five languages; their practice rounds on the real screens
+ * follow. A module's id is never renamed: people's records are kept under it.
+ */
+export const APP_MODULES: readonly TrainingModule[] = [
+  {
+    def: {
+      id: 'hub.floor',
+      audience: 'hub',
+      version: 1,
+      asksAgainFrom: 1,
+      minutes: 8,
+      scenes: [
+        { id: 'seal', options: ['guess', 'again', 'open'], best: 'again', help: 'bag-seals' },
+        { id: 'cut', options: ['report', 'open', 'sort'], best: 'report', help: 'tampering' },
+        { id: 'badge', options: ['plate', 'lend', 'photo'], best: 'photo', help: 'hub-floor-round' },
+        { id: 'abroad', options: ['release', 'hold', 'sort'], best: 'hold', help: 'parcels-abroad-at-the-hub' },
+        { id: 'door', options: ['hand', 'bag', 'wait'], best: 'wait', help: 'set-aside-at-the-sort' },
+        { id: 'signal', options: ['wait', 'kept', 'paper'], best: 'wait', help: 'hub-no-signal' },
+      ],
+      pool: [
+        { id: 'seal', options: ['seal', 'screen', 'tag'], right: 'seal' },
+        { id: 'third', options: ['held', 'opened', 'driver'], right: 'held' },
+        { id: 'held', options: ['ops', 'owner', 'you'], right: 'ops' },
+        { id: 'cutparcel', options: ['tape', 'report', 'open'], right: 'report' },
+        { id: 'badge', options: ['plate', 'trust', 'compare'], right: 'compare' },
+        { id: 'nophoto', options: ['load', 'id', 'call'], right: 'id' },
+        { id: 'weigh', options: ['price', 'told', 'stop'], right: 'told' },
+        { id: 'whole', options: ['empty', 'hold', 'pass'], right: 'pass' },
+        { id: 'foreign', options: ['person', 'hub', 'driver'], right: 'person' },
+        { id: 'customs', options: ['bag', 'shelf', 'carrier'], right: 'shelf' },
+        { id: 'nosignal', options: ['sort', 'load', 'nothing'], right: 'sort' },
+        { id: 'notplanned', options: ['back', 'report', 'sort'], right: 'sort' },
+        { id: 'empties', options: ['keep', 'back', 'driver'], right: 'back' },
+        { id: 'waits', options: ['load', 'empty', 'keep'], right: 'keep' },
+      ],
+      draw: 8,
+      passPercent: 80,
+      langs: ['en', 'nl', 'sw', 'am', 'bg'],
+    },
+    words: { en: hubFloorEn, nl: hubFloorNl, sw: hubFloorSw, am: hubFloorAm, bg: hubFloorBg },
+  },
+  {
+    def: {
+      id: 'driver.handover',
+      audience: 'driver',
+      version: 1,
+      asksAgainFrom: 1,
+      minutes: 8,
+      scenes: [
+        { id: 'badge', options: ['photo', 'no', 'code'], best: 'no', help: 'road-route-and-badge' },
+        { id: 'loose', options: ['all', 'ignore', 'some'], best: 'some', help: 'driver-load-out' },
+        { id: 'cut', options: ['report', 'tape', 'check'], best: 'report', help: 'bag-seals' },
+        { id: 'door', options: ['hand', 'nocode', 'later'], best: 'nocode', help: 'paid-at-the-door' },
+        { id: 'damage', options: ['pay', 'judge', 'note'], best: 'note', help: 'freight-delivery' },
+        { id: 'signal', options: ['scan', 'badge', 'typed'], best: 'scan', help: 'no-signal' },
+      ],
+      pool: [
+        { id: 'badgecode', options: ['number', 'badge', 'plate'], right: 'badge' },
+        { id: 'photo', options: ['wait', 'id', 'notme'], right: 'notme' },
+        { id: 'loadout', options: ['say', 'confirm', 'drive'], right: 'say' },
+        { id: 'carried', options: ['records', 'pay', 'received'], right: 'received' },
+        { id: 'closed', options: ['leave', 'find', 'home'], right: 'find' },
+        { id: 'text', options: ['sms', 'leave', 'app'], right: 'app' },
+        { id: 'refused', options: ['keep', 'leave', 'hub'], right: 'keep' },
+        { id: 'reservation', options: ['later', 'note', 'fix'], right: 'note' },
+        { id: 'held', options: ['office', 'drive', 'say'], right: 'say' },
+        { id: 'nosignal', options: ['end', 'start', 'seal'], right: 'start' },
+        { id: 'shipper', options: ['sbg', 'receiver', 'shipper'], right: 'shipper' },
+        { id: 'payphone', options: ['theirs', 'own', 'photo'], right: 'own' },
+        { id: 'handback', options: ['handback', 'silent', 'friend'], right: 'handback' },
+        { id: 'answer', options: ['call', 'once', 'nothing'], right: 'once' },
+      ],
+      draw: 8,
+      passPercent: 80,
+      langs: ['en', 'nl', 'sw', 'am', 'bg'],
+    },
+    words: { en: driverHandoverEn, nl: driverHandoverNl, sw: driverHandoverSw, am: driverHandoverAm, bg: driverHandoverBg },
+  },
+  {
+    def: {
+      id: 'fleet.manager',
+      audience: 'fleet',
+      version: 1,
+      asksAgainFrom: 1,
+      minutes: 8,
+      scenes: [
+        { id: 'licence', options: ['type', 'read', 'vehicle'], best: 'read', help: 'papers-that-expire' },
+        { id: 'stopped', options: ['return', 'hide', 'deliver'], best: 'deliver', help: 'fleet-stopped' },
+        { id: 'leave', options: ['replace', 'hold', 'wait'], best: 'replace', help: 'fleet-roster' },
+        { id: 'dispatch', options: ['put', 'start', 'rest'], best: 'rest', help: 'hours-of-service' },
+        { id: 'sticker', options: ['nothing', 'renew', 'scrap'], best: 'renew', help: 'fleet-vehicles' },
+        { id: 'still', options: ['call', 'assume', 'ignore'], best: 'call', help: 'standing-still' },
+      ],
+      pool: [
+        { id: 'nodate', options: ['off', 'staff', 'nothing'], right: 'nothing' },
+        { id: 'lapse', options: ['goes', 'ended', 'warn'], right: 'ended' },
+        { id: 'card', options: ['yours', 'theirs', 'silent'], right: 'yours' },
+        { id: 'stopnew', options: ['all', 'new', 'nothing'], right: 'new' },
+        { id: 'who', options: ['bell', 'yes', 'no'], right: 'no' },
+        { id: 'orders', options: ['gone', 'back', 'kept'], right: 'gone' },
+        { id: 'shift', options: ['office', 'driver', 'either'], right: 'driver' },
+        { id: 'takeoff', options: ['now', 'after', 'office'], right: 'after' },
+        { id: 'badgephoto', options: ['sent', 'driver', 'checked'], right: 'checked' },
+        { id: 'wrongcodes', options: ['call', 'new', 'stop'], right: 'call' },
+        { id: 'partner', options: ['cheapest', 'first', 'you'], right: 'first' },
+        { id: 'price', options: ['sbg', 'shipper', 'you'], right: 'you' },
+        { id: 'assign', options: ['yes', 'no', 'office'], right: 'no' },
+        { id: 'booked', options: ['same', 'bank', 'differ'], right: 'differ' },
+      ],
+      draw: 8,
+      passPercent: 80,
+      langs: ['en', 'nl', 'sw', 'am', 'bg'],
+    },
+    words: { en: fleetManagerEn, nl: fleetManagerNl, sw: fleetManagerSw, am: fleetManagerAm, bg: fleetManagerBg },
+  },
+];

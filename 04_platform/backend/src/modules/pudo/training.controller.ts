@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Param, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Header, Optional, Param, Post, Query, Req } from '@nestjs/common';
 import { ApiHeader } from '@nestjs/swagger';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { AtTheCounter, staffKeyOf } from '../../foundation/auth/at-the-counter';
@@ -9,6 +9,9 @@ import { holdsEvery } from '../../foundation/auth/staff-countries';
 import { OperatorAccountService } from '../../foundation/entity/operator-account.service';
 import { isSandbox } from '../../foundation/runtime/sandbox';
 import { AgentService } from './agent.service';
+import { DriverService } from './driver.service';
+import { FleetManagerService } from './fleet-manager.service';
+import { MdpService } from './mdp.service';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 import { LANG_HEADER, langOf, type AskedIn } from './reader-language.service';
@@ -56,6 +59,10 @@ export class TrainingController {
     private readonly training: TrainingService,
     private readonly agents: AgentService,
     private readonly accounts: OperatorAccountService,
+    // 2026-12-14 (slice 2, part 3) — the country a hub, a driver or a fleet learns in, so a country's board counts them.
+    @Optional() private readonly hubs?: MdpService,
+    @Optional() private readonly drivers?: DriverService,
+    @Optional() private readonly fleets?: FleetManagerService,
   ) {}
 
   /* ------------------------------------------------------------- a person's -- */
@@ -179,8 +186,21 @@ export class TrainingController {
       const shop = this.agents.find(did);
       return { key: staffKeyOf(actor) ?? did, audience: 'shop', place: did, ...(shop ? { country: this.agents.countryOf(shop) } : {}) };
     }
-    if (actor.role === 'mdp') return { key: staffKeyOf(actor) ?? did, audience: 'hub', place: did };
-    if (actor.role === 'driver') return { key: did, audience: 'driver', place: did };
-    return { key: actor.personDid ?? did, audience: 'fleet', place: did };
+    if (actor.role === 'mdp') {
+      const hub = this.hubs?.byDid(did);
+      return { key: staffKeyOf(actor) ?? did, audience: 'hub', place: did, ...countryOr(() => (hub ? this.hubs!.countryOf(hub) : undefined)) };
+    }
+    if (actor.role === 'driver') return { key: did, audience: 'driver', place: did, ...countryOr(() => this.drivers?.countryOfWork(did)) };
+    return { key: actor.personDid ?? did, audience: 'fleet', place: did, ...countryOr(() => this.fleets?.get(did).jurisdiction) };
+  }
+}
+
+/** A learner's country where it can be read; none where it cannot (a record gone, a country never set): counted only in every country's board. */
+function countryOr(read: () => string | undefined): { country?: string } {
+  try {
+    const country = read();
+    return country && /^[A-Z]{2}$/.test(country) ? { country } : {};
+  } catch {
+    return {};
   }
 }

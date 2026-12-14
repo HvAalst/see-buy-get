@@ -14,7 +14,7 @@ import { PhotoField } from './PhotoField';
 import { PhotoField as PaperField } from '../../../shared/ui/PhotoField';
 import { PeopleSheet } from './PeopleSheet';
 import { MaterialsSheet } from './MaterialsSheet';
-import { LearnSheet } from './LearnSheet';
+import { LearnSheet } from '../../../shared/learn/LearnSheet';
 import { onLaunch } from '../../../shared/launch';
 import type { LessonAsk } from '../../../shared/learn/LearnPlayer';
 import { SiteToolsSheet } from '../../../shared/site-tools/SiteToolsSheet';

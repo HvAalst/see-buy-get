@@ -1,4 +1,5 @@
 import { addEnglish, helpWordsAlso, wordsOf, helpWordsOf } from '../../shared/i18n';
+import { enLearn } from '../../shared/i18n/catalogs/en.learn';
 import { enFleet } from '../../shared/i18n/catalogs/en.fleet';
 import { enAbbr } from '../../shared/i18n/catalogs/en.abbr';
 import { enVehicles } from '../../shared/i18n/catalogs/en.vehicles';
@@ -12,9 +13,9 @@ import { enDirectoryCard } from '../../shared/i18n/catalogs/en.directory-card';
  * download stays light on a slow connection (the user, 2026-10-23). The help's words come when its Help opens, the
  * articles about working in this app with them (en.help-app.ts), not on the public site.
  */
-addEnglish({ ...enFleet, ...enVehicles, ...enGoods, ...enUpkeep, ...enAbbr, ...enDirectoryCard });
+addEnglish({ ...enFleet, ...enVehicles, ...enGoods, ...enUpkeep, ...enAbbr, ...enDirectoryCard, ...enLearn });
 helpWordsAlso(() => import('../../shared/i18n/catalogs/en.help-app').then((m) => m.enHelpApp));
 
 // 2026-11-03 — the same catalogues in the other languages, fetched only when one is chosen (shared/i18n/index.ts).
-wordsOf('fleet', 'site-hours', 'abbr', 'vehicles', 'energy', 'equipment', 'trailers', 'goods', 'upkeep', 'directory-card');
+wordsOf('fleet', 'site-hours', 'abbr', 'vehicles', 'energy', 'equipment', 'trailers', 'goods', 'upkeep', 'directory-card', 'learn');
 helpWordsOf('help-app');

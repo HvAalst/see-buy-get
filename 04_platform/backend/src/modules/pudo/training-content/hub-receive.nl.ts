@@ -1,0 +1,245 @@
+import type { TrainingWords } from '../training.types';
+
+/** The Hub app, module 1, in Dutch: a translation of hub-receive.en.ts, key for key. */
+export const nl: TrainingWords = {
+  title: 'Zakken ontvangen en versturen op de vloer',
+  summary: 'Een zak komt binnen op zijn zegel en een zak gaat weg met een chauffeur. Lees het zegel voordat je iets openmaakt, houd vast wat niet is zoals het werd gesloten, geef een zak alleen aan de persoon van wie de badge is, en weet wat wacht op de douane, op een chauffeur of op signaal.',
+  scenes: {
+    seal: {
+      situation: 'In “Zak afleveren” typ je het nummer dat je van het zegel van een zak afleest. De app zegt dat het niet het nummer is waarmee de zak werd gesloten.',
+      options: {
+        guess: {
+          say: 'Typ andere nummers die erop lijken, totdat er een wordt geaccepteerd.',
+          then: 'Elk verkeerd nummer wordt geteld, en het scherm zegt hoeveel tot nu toe. Bij het derde verkeerde nummer op rij wordt de zak vastgehouden en SeeBuyGet operations ingelicht.',
+        },
+        again: {
+          say: 'Lees het nog eens, langzaam, van het zegel zelf af. Nog steeds niet hetzelfde: tik op “Nog steeds niet hetzelfde? Meld het”, en maak de zak niet open.',
+          then: 'Een leesfout is meteen rechtgezet. Een zegel dat echt een ander nummer heeft, wordt gemeld met een foto, de zak wordt vastgehouden en SeeBuyGet operations wordt ingelicht.',
+        },
+        open: {
+          say: 'Maak de zak open en tel de pakketten. Zijn ze er allemaal, dan doet het zegel er niet toe.',
+          then: 'Zodra je hem openmaakt, kan niemand meer zeggen wat erin zat toen hij werd gesloten. Voor wat er later ontbreekt, moet jouw hub zich verantwoorden.',
+        },
+      },
+      rule: 'Lees het zegel voordat je een zak openmaakt. Een nummer dat niet het nummer is waarmee hij werd gesloten, lees je opnieuw en meld je daarna, maar je maakt hem nooit open.',
+    },
+    cut: {
+      situation: 'Bij een zak die de bus heeft gebracht, is de rits doorgesneden. Het zegel zit er nog aan.',
+      options: {
+        report: {
+          say: 'Tik op “Doorgesneden, geopend of het zegel verbroken”, fotografeer de zak zoals hij is, meld het en laat hem dicht liggen waar hij ligt.',
+          then: 'De zak wordt vastgehouden en SeeBuyGet operations wordt meteen ingelicht. Hij wordt ontvangen zodra operations heeft gekeken en hem heeft vrijgegeven.',
+        },
+        open: {
+          say: 'Maak hem open om te zien wat er ontbreekt, en meld het daarna.',
+          then: 'De foto toont nu een zak die jij hebt geopend, niet de zak zoals hij aankwam. Wat er werd gevonden, is niet meer te onderscheiden van wat jij hebt gedaan.',
+        },
+        sort: {
+          say: 'Maak hem leeg en sorteer de pakketten zoals altijd. Zeg het de chauffeur de volgende keer.',
+          then: 'Pakketten die misschien zijn geopend, reizen door naar hun ontvangers, en niemand is ingelicht. Er is niets vastgehouden, dus er valt niets te onderzoeken.',
+        },
+      },
+      rule: 'Een zak die niet is zoals hij werd gesloten, wordt vastgehouden, gefotografeerd en gemeld. Niemand maakt hem open totdat SeeBuyGet operations heeft gekeken.',
+    },
+    badge: {
+      situation: 'In “Een zak doorsturen” scan je de badge op de telefoon van een chauffeur. De foto en de naam onder de badge zijn van iemand anders. De chauffeur zegt dat de badge van een collega is, die heeft gezegd de zak op te halen.',
+      options: {
+        plate: {
+          say: 'Laad hem: het getoonde kenteken is van het voertuig dat buiten staat.',
+          then: 'De zak komt op naam van de collega, terwijl iemand die je niet hebt gecontroleerd ermee wegrijdt. Komt hij niet aan, dan wijst het dossier naar de verkeerde persoon, en jouw hub heeft hem geladen.',
+        },
+        lend: {
+          say: 'Laad hem: de collega zei aan de telefoon dat het goed is.',
+          then: 'Een woord aan de telefoon is geen controle. De zak vertrekt op de badge van een ander, en jouw hub heeft hem geladen.',
+        },
+        photo: {
+          say: 'Laad niets. Vraag de collega van wie de badge is om te komen, of vraag de chauffeur voor je om de eigen badge te openen.',
+          then: 'De zak wacht op je vloer totdat de juiste persoon voor je staat. Er is niets vertrokken onder de verkeerde naam.',
+        },
+      },
+      rule: 'Laad een zak alleen voor de persoon op de pasfoto. Is het die persoon niet, dan geef je niets mee.',
+    },
+    abroad: {
+      situation: 'Een pakket uit het buitenland ligt op het douaneschap onder “Wacht op de douane”. Volgens de kennisgeving van de douane wordt het vastgehouden totdat er een bedrag is betaald.',
+      options: {
+        release: {
+          say: 'Tik op “Vrijgegeven door de douane”, zodat het niet op het schap blijft liggen.',
+          then: 'Het pakket wordt doorgesorteerd zoals elk pakket, terwijl de douane het nog vasthoudt. Het verlaat je hub tegen het besluit van de douane in, op naam van je hub.',
+        },
+        hold: {
+          say: 'Tik op “Aangehouden door de douane”, typ wat de douane wil laten betalen en de referentie zoals op de kennisgeving, en tik op “Aanhouding opslaan”.',
+          then: 'Het blijft op het douaneschap. Het scherm zegt wat er betaald moet worden, de referentie, en wie vóór wanneer betaalt. Is het betaald, dan “Betaald: de douane gaf het vrij”.',
+        },
+        sort: {
+          say: 'Sorteer het door: de ontvanger kan de douane betalen bij het ophalen.',
+          then: 'Een pakket dat de douane vasthoudt, is niet aan jou om door te sturen. Het blijft hier totdat betaald is wat de douane vraagt.',
+        },
+      },
+      rule: 'Een pakket uit het buitenland wacht op het douaneschap. Zeg precies wat de douane heeft besloten, zoals op de kennisgeving.',
+    },
+    door: {
+      situation: 'Het scherm Sorteren toont een pakket onder “Gaat naar een deur: apart gezet voor zijn chauffeur”. Een chauffeur komt binnen en vraagt erom met de code van de lading. De kaart zegt dat nog geen chauffeur de lading heeft genomen.',
+      options: {
+        hand: {
+          say: 'Geef het mee: de chauffeur kent de code van de lading.',
+          then: 'De kaart toont geen knop totdat een chauffeur de lading heeft genomen. Met de hand meegegeven vertrekt het zonder dat ergens staat wie het heeft.',
+        },
+        bag: {
+          say: 'Sorteer het in de zak voor dat gebied, zodat het niet in de weg ligt.',
+          then: 'Het gaat naar een winkel in plaats van naar de deur waarvoor het bedoeld was. De lading wacht op een pakket dat hier niet meer is.',
+        },
+        wait: {
+          say: 'Zet het apart. Heeft een chauffeur de lading genomen, scan dan diens pas onder “De pas van de chauffeur” en tik op “Draag het over”.',
+          then: 'Het pakket gaat alleen naar de chauffeur die de lading nam, en het dossier zegt wie het heeft.',
+        },
+      },
+      rule: 'Een pakket dat apart is gezet voor een deur, gaat alleen naar de chauffeur die de lading nam, gescand met diens pas.',
+    },
+    signal: {
+      situation: 'Er is geen signaal op de vloer. Een chauffeur komt een volle zak halen en heeft haast.',
+      options: {
+        wait: {
+          say: 'Zeg de chauffeur dat de zak wordt geladen als het signaal terug is. Ga door met sorteren en ontvangen, vanuit de tabel op de telefoon.',
+          then: '“Een zak doorsturen” heeft signaal nodig: de badge van de chauffeur wordt gecontroleerd terwijl je het doet. De zak vertrekt met zijn dossier zodra er signaal is.',
+        },
+        kept: {
+          say: 'Laad hem toch: de telefoon bewaart het en stuurt het later.',
+          then: 'Een zak die een hub op de badge van een chauffeur laadt, wordt nooit op de telefoon bewaard: de badge moet op dat moment worden gecontroleerd. De app zegt dat er signaal nodig is.',
+        },
+        paper: {
+          say: 'Schrijf de code van de zak en het badgenummer op papier en laat de chauffeur hem meenemen.',
+          then: 'De zak vertrekt zonder dossier en met een badge die niemand heeft gecontroleerd. Volgens het dossier ligt hij nog op je vloer.',
+        },
+      },
+      rule: 'Sorteren en ontvangen gaan door zonder signaal. Een zak aan een chauffeur meegeven wacht op signaal.',
+    },
+  },
+  questions: {
+    seal: {
+      ask: 'Je ontvangt een zak. Waar lees je het zegelnummer af?',
+      options: {
+        seal: 'Van het zegel zelf.',
+        screen: 'Van het scherm van de zak in de Hub-app, dat het zegelnummer toont waarmee hij werd gesloten.',
+        tag: 'Van het label van de zak, onder de QR-code.',
+      },
+      why: 'Het nummer wordt je nooit getoond: wat jij van het zegel afleest, telt.',
+    },
+    third: {
+      ask: 'Wat gebeurt er bij het derde verkeerde zegelnummer op rij?',
+      options: {
+        held: 'De zak wordt vastgehouden en SeeBuyGet operations ingelicht.',
+        opened: 'De zak mag dan worden geopend, zodat de pakketten een voor een kunnen worden geteld.',
+        driver: 'De chauffeur die hem bracht, neemt hem weer mee.',
+      },
+      why: 'Drie verkeerde lezingen op rij zijn geen vergissing meer. De zak wordt vastgehouden totdat operations heeft gekeken.',
+    },
+    held: {
+      ask: 'Een zak bij je hub wordt na een melding vastgehouden. Wie kan hem vrijgeven?',
+      options: {
+        ops: 'Het team van SeeBuyGet operations.',
+        owner: 'De eigenaar van de hub, vanuit “Instellingen van de hub”, zodra de zak is gefotografeerd.',
+        you: 'Jij, zodra je hem hebt gefotografeerd.',
+      },
+      why: 'Een vastgehouden zak of pakket wordt apart gehouden en aan niemand meegegeven. Alleen SeeBuyGet operations geeft het vrij.',
+    },
+    cutparcel: {
+      ask: 'Tijdens het sorteren vind je een pakket met een doorgesneden verpakking. Wat doe je?',
+      options: {
+        tape: 'Plak het dicht met tape en sorteer het in zijn zak.',
+        report: 'Tik op “Verpakking doorgesneden of geopend? Meld het”, en fotografeer het zoals het is.',
+        open: 'Maak het open om te zien wat er ontbreekt, en sorteer het daarna.',
+      },
+      why: 'Het wordt hier vastgehouden: in geen zak gesorteerd, op geen bus geladen, en SeeBuyGet operations wordt meteen ingelicht.',
+    },
+    badge: {
+      ask: 'Je scant de badge van een chauffeur. Het scherm toont een foto, een naam en een kenteken. Wat doe je?',
+      options: {
+        plate: 'Controleer of het kenteken past bij het voertuig buiten, en laad hem.',
+        trust: 'Laad hem: een badge die scant, is genoeg.',
+        compare: 'Laad hem alleen voor de persoon op de foto.',
+      },
+      why: 'De foto is er zodat je de zak aan die persoon geeft en aan niemand anders.',
+    },
+    nophoto: {
+      ask: 'Er staat geen pasfoto onder de badge van een chauffeur. Wat doe je?',
+      options: {
+        load: 'Laad hem: de code klopte, en een badge zonder foto is nog steeds een badge.',
+        id: 'Vergelijk de ID-kaart of het paspoort met de persoon, typ het nummer en tik op “Controleer het nummer”.',
+        call: 'Bel het kantoor van de vervoerder en vraag hoe de chauffeur eruitziet.',
+      },
+      why: 'Vergelijk het gezicht en de naam op het identiteitsbewijs, en typ dan het nummer: je hoort alleen of het het nummer is dat SeeBuyGet heeft. Bij twijfel geef je niets mee.',
+    },
+    weigh: {
+      ask: 'Op een weegschaal die meetelt, weegt een pakket meer dan de afzender opgaf. Wat gebeurt er na “Wegen”?',
+      options: {
+        price: 'Het pakket wordt opnieuw geprijsd, en de afzender betaalt het verschil voordat het verder gaat.',
+        told: 'Het gewicht wordt bij het pakket bewaard, en de afzender wordt ingelicht.',
+        stop: 'Het pakket blijft bij de hub totdat de afzender betaalt.',
+      },
+      why: 'Het gewicht wordt bij het pakket bewaard en de afzender wordt ingelicht. Is het hetzelfde, dan wordt er niets bewaard.',
+    },
+    whole: {
+      ask: 'Er komt een hele zak binnen voor een hub verderop. Wat doe je ermee?',
+      options: {
+        empty: 'Maak hem leeg en sorteer de pakketten in je eigen zakken.',
+        hold: 'Houd hem op je vloer totdat die hub er bij naam om vraagt.',
+        pass: 'Ontvang hem op zijn zegel en geef hem ongeopend door.',
+      },
+      why: 'Een hele zak voor een hub verderop wordt hier niet leeggemaakt: hij wordt op zijn zegel ontvangen en zoals hij is aan chauffeurs aangeboden.',
+    },
+    foreign: {
+      ask: 'Er komt een zak uit een ander land aan. Wie neemt hem over bij je hub?',
+      options: {
+        person: 'Iemand van de hub zelf, ingelogd onder de eigen naam.',
+        hub: 'Iedereen die is ingelogd met de eigen inlog van de hub.',
+        driver: 'Niemand: de chauffeur scant hem alleen in.',
+      },
+      why: 'Zo’n zak wordt aan beide kanten op naam overgedragen. De eigen inlog van de hub wordt geweigerd.',
+    },
+    customs: {
+      ask: 'Een pakket uit het buitenland staat op “Wacht op de douane”. Waar blijft het?',
+      options: {
+        bag: 'In de zak voor de volgende stop, zodat het klaar is om te gaan op het moment dat de douane het toelaat.',
+        shelf: 'Op het douaneschap, totdat de douane het laat gaan.',
+        carrier: 'Bij de vervoerder die het bracht.',
+      },
+      why: 'Vrijgegeven door de douane wordt het gesorteerd zoals elk pakket. Aangehouden blijft het op het schap totdat betaald is wat de douane vraagt.',
+    },
+    nosignal: {
+      ask: 'Er is geen signaal bij de hub. Wat kun je nog doen?',
+      options: {
+        sort: 'Pakketten sorteren en zakken ontvangen, vanuit de tabel op de telefoon.',
+        load: 'Zakken op chauffeurs laden; de telefoon stuurt het later.',
+        nothing: 'Niets: alles wacht op signaal.',
+      },
+      why: 'Wat je hebt gedaan, wordt gecontroleerd als het signaal terug is. Een zak op een chauffeur laden heeft, zoals altijd, signaal nodig.',
+    },
+    notplanned: {
+      ask: 'Je maakt een zak leeg en een melding zegt “Niet gepland om hier te komen”. Wat doe je?',
+      options: {
+        back: 'Doe de pakketten terug in de zak en geef hem aan de chauffeur.',
+        report: 'Meld ze als doorgesneden of geopend, zodat ze worden vastgehouden totdat iemand het uitlegt.',
+        sort: 'Sorteer ze zoals het scherm zegt.',
+      },
+      why: 'Vanaf hier worden ze verder gepland, en operations kan het zien. Meer hoef je niet te doen.',
+    },
+    empties: {
+      ask: 'Een webwinkel bracht zijn pakketten op pallets. Ze zijn uitgeladen. Wat gebeurt er met de lege pallets?',
+      options: {
+        keep: 'Ze blijven bij de hub voor de volgende aankomst.',
+        back: 'Tel ze bij je deur uit aan wie ze bracht, en tik op “Uitgeteld”.',
+        driver: 'Ze gaan terug met de volgende chauffeur die richting de webwinkel gaat, zodat die ze later krijgt.',
+      },
+      why: 'Lege pallets gaan terug met wie ze bracht, bij hetzelfde bezoek. Verder wordt er niets van bijgehouden.',
+    },
+    waits: {
+      ask: 'Een gesloten zak zegt dat hij hier wacht op ruimte bij de hub waar hij naartoe gaat. Wat doe je?',
+      options: {
+        load: 'Laad hem toch op de volgende chauffeur.',
+        empty: 'Maak hem leeg en sorteer de pakketten in een andere zak.',
+        keep: 'Houd hem op je vloer.',
+      },
+      why: 'Hij wordt vanzelf aan chauffeurs aangeboden als er ruimte is, en je bel laat het je weten. Anders zou een chauffeur aankomen bij een hub zonder ruimte.',
+    },
+  },
+};

@@ -6,6 +6,7 @@ import { applyBodyLimits } from '../src/body-limits';
 import { readProviderEventsRaw } from '../src/foundation/mail/provider-events.raw';
 import { LANG_HEADER } from '../src/modules/pudo/reader-language.service';
 import { staffOnboardsShop } from './staff-onboards-a-shop';
+import { AGREED } from './agreed';
 
 /**
  * TRAINING, OVER THE WIRE (the owner, 2026-12-14: "I can check each of the modules"; "training language English first always
@@ -111,10 +112,12 @@ describe('training, over the wire', () => {
     expect((await lessons(first)).map((m) => [m.id, m.checking, m.open])).toEqual([['staff.everyone', true, true], ['staff.country', true, true], ['staff.vetting', true, true], ['staff.money', true, true], ['staff.support', true, true]]);
 
     const list = (await http().get('/v1/sbg/training/check').set(bearer(first)).expect(200)).body.items as Array<{ id: string; state: string; langs: string[]; practice?: { app: string; lesson: string } }>;
-    expect(list.map((m) => [m.id, m.state])).toEqual([['shop.take-in', 'to_check'], ['staff.everyone', 'to_check'], ['staff.country', 'to_check'], ['staff.vetting', 'to_check'], ['staff.money', 'to_check'], ['staff.support', 'to_check']]);
+    expect(list.map((m) => [m.id, m.state])).toEqual([['shop.take-in', 'to_check'], ['staff.everyone', 'to_check'], ['staff.country', 'to_check'], ['staff.vetting', 'to_check'], ['staff.money', 'to_check'], ['staff.support', 'to_check'], ['hub.floor', 'to_check'], ['driver.handover', 'to_check'], ['fleet.manager', 'to_check']]);
     expect(list[0]).toMatchObject({ langs: ['en', 'nl', 'sw', 'am', 'bg'], practice: { app: 'agent', lesson: 'take-in' } });
     // The staff lessons are written in English and in nothing else.
-    expect(list.slice(1).map((m) => m.langs)).toEqual(list.slice(1).map(() => ['en']));
+    expect(list.slice(1, 6).map((m) => m.langs)).toEqual(list.slice(1, 6).map(() => ['en']));
+    // The Hub, Driver and Fleet lessons are in the five languages of the apps, and have no practice round yet (slice 2, part 3).
+    expect(list.slice(6).map((m) => [m.langs, m.practice])).toEqual(list.slice(6).map(() => [['en', 'nl', 'sw', 'am', 'bg'], undefined]));
 
     // A lesson is the same in every country: a country's own administrator does not release it, and support reads no check.
     const scoped = await http().get('/v1/sbg/training/check').set(bearer(dawit));
@@ -285,5 +288,36 @@ describe('training, over the wire', () => {
     expect(given.modules.find((m: { moduleId: string }) => m.moduleId === 'staff.vetting').gates).toBeUndefined();
     await door(tesfa).expect(200);
     expect((await lessons(tesfa)).find((m) => m.id === 'staff.vetting')).toMatchObject({ moreTime: { why: `back from leave ${tag}` } });
+  }, 90_000);
+
+  // 2026-12-14 (slice 2, part 3) — the Driver app's lesson is offered to a driver signed in to it, in the language they read, once
+  // released; a shop is never offered it, and the driver is never offered the shop's.
+  it('a driver is offered the Driver app\'s lesson in their own language once released, and a shop is not (slice 2, part 3)', async () => {
+    const digits = () => String(Math.floor(Math.random() * 9_000_000) + 1_000_000);
+    const PIN = '48261';
+    const operator = (await http().post('/v1/auth/token').send({ role: 'operator', type: 'client_credentials' }).expect(201)).body.access_token as string;
+    const phone = `+2547${digits()}1`;
+    await http().post('/v1/sbg/drivers/onboard').set(bearer(operator)).send({ displayName: 'Achieng', fullName: 'Achieng Rider', nationalId: `ID-TRN-${digits()}`, mobile: phone, licenceClasses: ['bike'], jurisdiction: 'KE' }).expect(201);
+    const asked = await http().post('/v1/sbg/auth/phone/request').send({ phone }).expect(201);
+    await http().post('/v1/sbg/auth/phone/verify').send({ phone, code: asked.body.code }).expect(201);
+    const email = `trn${digits()}@example.com`;
+    const mailed = await http().post('/v1/sbg/identity/email/request').send({ email }).expect(201);
+    const enrolled = await http().post('/v1/sbg/identity/enroll').send({ ...AGREED, phone, pin: PIN, email, emailCode: mailed.body.code }).expect(201);
+    const driver = (await http().post('/v1/sbg/drivers/session').send({ phone, pin: PIN, device: enrolled.body.device }).expect(201)).body.token.access_token as string;
+
+    // Waiting under To check, it is offered to nobody.
+    expect((await lessons(driver)).map((m) => m.id)).not.toContain('driver.handover');
+    await http().post('/v1/sbg/training/check/driver.handover/release').set(bearer(first)).send({}).expect(201);
+    const offered = await lessons(driver, 'sw');
+    expect(offered.map((m) => m.id)).toEqual(['driver.handover']);
+    expect(offered[0]).toMatchObject({ title: 'Kuchukua na kukabidhi vifurushi, mifuko na mizigo' });
+    expect(offered[0].practice).toBeUndefined();
+    // Its test is put by the server, as a shop's is; a shop is never offered it, nor the driver the shop's.
+    const test = (await http().post('/v1/sbg/training/modules/driver.handover/tests').set(bearer(driver)).set(LANG_HEADER, 'sw').send({}).expect(201)).body as TestView;
+    expect(test.questions.length).toBeGreaterThan(0);
+    expect(JSON.stringify(test)).not.toMatch(/"right"/);
+    expect((await lessons(addis.token)).map((m) => m.id)).not.toContain('driver.handover');
+    await http().post('/v1/sbg/training/modules/driver.handover/tests').set(bearer(addis.token)).send({}).expect(404);
+    await http().post('/v1/sbg/training/modules/shop.take-in/tests').set(bearer(driver)).send({}).expect(404);
   }, 90_000);
 });
