@@ -6,6 +6,7 @@ import { nl as shopTakeInNl } from './shop-take-in.nl';
 import { sw as shopTakeInSw } from './shop-take-in.sw';
 import { en as staffCountryEn } from './staff-country.en';
 import { en as staffEveryoneEn } from './staff-everyone.en';
+import { STAFF_ROLE_MODULES } from './staff-roles.defs';
 
 /**
  * 2026-12-14 — THE MODULES THERE ARE (training.types.ts says what a module is). One entry each: what it asks, of whom, and
@@ -132,4 +133,6 @@ export const TRAINING_MODULES: readonly TrainingModule[] = [
     },
     words: { en: staffCountryEn },
   },
+  // The working roles' own lessons (vetting, money, support): staff-roles.defs.ts.
+  ...STAFF_ROLE_MODULES,
 ];

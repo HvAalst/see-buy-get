@@ -1,0 +1,243 @@
+import type { TrainingWords } from '../training.types';
+
+/**
+ * 2026-12-14 — STAFF, MONEY: PAYOUTS AND THE BOOKS. In English only. Required of whoever holds the money role before its
+ * screens open. Its source is the console's own help (staff-articles.ts: Money, A partner company's money, What a parcel costs)
+ * and words (en.tower.ts: Money coming in, Money we cannot put a name to, Paybill payments M-Pesa has not confirmed), the
+ * payout number's help, and the owner's standing rules (money only on an observed event, payout differs per country, the payment
+ * hub chooses by country, quotations never payments, who pays for a load). A change of those screens changes this in the same
+ * commit.
+ */
+export const en: TrainingWords = {
+  title: 'Money: payouts, money coming in, and the books',
+  summary: 'Paying people what they are owed, to where they said; crediting only what a provider confirms; money nobody can put a name to; a closed fleet’s last payment; and what we never pay. For staff who hold money.',
+  scenes: {
+    number: {
+      situation: 'A courier in Kenya calls. They changed their M-Pesa number in Settings yesterday, today’s payout did not come, and they ask you to send it to the new number now.',
+      options: {
+        type: {
+          say: 'Find where their payout number is kept and put the new one in for them, so the run picks it up.',
+          then: 'There is no such place for you, and rightly: a payout number is the payee’s own, proved by a code texted to it. A number staff could change is a number any caller could have changed.',
+        },
+        wait: {
+          say: 'Explain that after a change nothing is paid for 24 hours, and that the next run pays the number they set.',
+          then: 'The pause is their protection: the old number was texted that it was replaced, so a change that was not theirs could be stopped in time. The next run pays them.',
+        },
+        outside: {
+          say: 'Send the money to the new number yourself, outside the console, and mark the payout paid.',
+          then: 'Money left for a number in the one day the pause exists for. If the change was not the courier’s, the money is gone, and your name is on the payout.',
+        },
+      },
+      rule: 'A payout goes only where the payee said, proved with a code. After a change nothing is paid for 24 hours, and the old number is told.',
+    },
+    topup: {
+      situation: 'A shop asked to top up 5,000 shillings. Its owner sends you a screenshot of a message saying they paid 5,000. On the statement, the payment with the shop’s reference is for 500.',
+      options: {
+        asked: {
+          say: 'Confirm it at 5,000: the screenshot shows what they paid.',
+          then: 'The books now hold 4,500 shillings that never arrived, credited on a picture the shop made itself. “Cash held” on the Money screen is now a claim, not cash.',
+        },
+        arrived: {
+          say: 'Press “Confirm from a statement”, give the provider reference, and 500 under “What actually arrived”.',
+          then: 'The shop’s balance moves by 500, with the 5,000 it asked for kept beside it. The books match the statement, and the shop sees what arrived.',
+        },
+        wait: {
+          say: 'Leave it waiting until the shop pays the rest.',
+          then: '500 shillings did arrive and are not credited. The shop is short of float for money it paid, and the books and the statement disagree.',
+        },
+      },
+      rule: 'Money is created only by a confirmed payment, at the amount the provider confirms. A request, a screenshot or a call moves nothing.',
+    },
+    unnamed: {
+      situation: 'Under “Money we cannot put a name to” there is a payment of 2,000 shillings that quoted no reference. One shop is waiting for a top-up of about that amount.',
+      options: {
+        ring: {
+          say: 'Ring that shop, check who sent it and when against the statement, and only then press “Say whose this is”.',
+          then: 'The payment is credited once, to the shop it came from, with your name against it.',
+        },
+        guess: {
+          say: 'Credit it to the waiting shop now: it is almost certainly theirs.',
+          then: 'If it was another shop’s, one shop has money that is not its own and the other is short. The payment arrived once, so it can be credited only once.',
+        },
+        leave: {
+          say: 'Leave it: nobody quoted a reference, so it is not ours to sort out.',
+          then: 'The shop that paid has no float for money it sent, and the payment waits with no name on it.',
+        },
+      },
+      rule: 'Money nobody can put a name to is recorded and not posted. It is credited once, to whoever sent it, after you checked; never on a guess.',
+    },
+    rail: {
+      situation: 'A payout has said “With the rail” for two hours. The driver calls: nothing arrived. M-Pesa has not answered yet.',
+      options: {
+        cash: {
+          say: 'Pay the driver from the office cash, and mark the payout paid.',
+          then: '“Mark it paid” asks for the M-Pesa receipt, which this payment does not have. Cash handed over outside the books is money nobody can find later.',
+        },
+        fail: {
+          say: 'Press “The rail refused it”, so that the next run pays them again.',
+          then: 'Refused: a payout is failed by hand only once the rail has said something, or a day has gone by. A guess here could pay the same money twice.',
+        },
+        wait: {
+          say: 'Tell the driver it is with M-Pesa, and that its answer marks it paid or failed by itself.',
+          then: 'M-Pesa answers, and the payout is marked by the answer. If it failed, the money is still owed, and the next run pays it.',
+        },
+      },
+      rule: 'Only the rail’s answer changes the books. A payment whose answer has not come stays in flight: never failed on a guess, never paid twice.',
+    },
+    between: {
+      situation: 'A business that posts loads on SeeBuyGet calls. The carrier of one of its loads wants paying today. The business asks you to pay the carrier and add it to its next invoice.',
+      options: {
+        pay: {
+          say: 'Pay the carrier from the company’s cash, and bill the business later.',
+          then: 'The network paid a driver for a load nobody bills us for. Money left that nobody owes us back, and we became the business’s payer.',
+        },
+        mark: {
+          say: 'Mark the quotation paid for the business, so the carrier sees it is settled.',
+          then: 'Open or paid is confirmed by name by one of the two parties, never by staff. You said money moved between two companies that you never saw move.',
+        },
+        quote: {
+          say: 'Explain that the load is settled between them at the price agreed on SeeBuyGet. We keep the quotation and whether it is paid; we pay nothing.',
+          then: 'The business pays its carrier itself and says so on the quotation. Our books hold only what is ours.',
+        },
+      },
+      rule: 'We never make payments between businesses. A price between two outside parties is a quotation: agreed on SeeBuyGet, settled between them.',
+    },
+  },
+  questions: {
+    second: {
+      ask: 'The morning run raised today’s payouts. What sends one to its rail?',
+      options: {
+        run: 'The run itself, the next morning.',
+        payee: 'The payee, by accepting it in their app before noon.',
+        other: 'A member of staff who holds money, reading it and pressing “Approve and send”.',
+      },
+      why: 'A run only raises payouts. Each is approved by a member of staff other than the one who raised it, and nothing leaves before.',
+    },
+    skipped: {
+      ask: 'A run says it skipped a payee “the cover cannot carry”. What does that mean?',
+      options: {
+        part: 'They are paid what the cash allows today, and the rest when the next run finds cash for it.',
+        cash: 'The company does not hold cash enough to pay them today.',
+        never: 'They are owed nothing, and are skipped for good.',
+      },
+      why: 'You cannot pay out cash you do not hold. A payee is skipped whole, never paid in part, and the run says who and why; what they are owed stays owed.',
+    },
+    pause: {
+      ask: 'A payee changed their payout number. When is the next payout sent?',
+      options: {
+        now: 'At once, to the new number.',
+        staff: 'When a member of staff has confirmed the new number by calling it.',
+        day: 'Not for 24 hours after the change.',
+      },
+      why: 'The number they replaced is texted that it was replaced. If the change was not theirs, the day is when it can be stopped.',
+    },
+    asked: {
+      ask: 'A shop asks to top up its float. What changes in the books?',
+      options: {
+        nothing: 'Nothing, until a payment provider confirms the payment.',
+        credit: 'Its balance, at once, by the amount it asked for.',
+        half: 'Its balance, by the amount asked, taken back if nothing arrives within a day.',
+      },
+      why: 'Asking is not paying. The balance moves when the provider confirms, at the amount the provider confirms.',
+    },
+    statement: {
+      ask: 'You confirm a top-up by hand. What must you give?',
+      options: {
+        shot: 'The screenshot of the payment that the shop sent you.',
+        ref: 'The provider reference, and what actually arrived.',
+        name: 'The name of the person at the shop who says they paid.',
+      },
+      why: 'The reference is something somebody can look up afterwards. That is what makes it a confirmed payment rather than a claim.',
+    },
+    unposted: {
+      ask: 'Why is money nobody can put a name to not posted to anybody’s book?',
+      options: {
+        tax: 'It cannot be posted until its tax invoice has been sent.',
+        guess: 'We do not know whose book it belongs in.',
+        fee: 'It is kept apart as the provider’s fee until the month closes.',
+      },
+      why: 'A guess in the books is worse than a hole in them. It is credited once somebody has checked whose it is.',
+    },
+    paybill: {
+      ask: 'A paybill payment is listed as one M-Pesa has not confirmed. What do you do?',
+      options: {
+        credit: 'Credit it: M-Pesa’s notice says where it came from.',
+        look: 'Look for it on the M-Pesa statement. Credit it if it is there; refuse it, with why, if not.',
+        shop: 'Ask the shop whether it paid, and credit it if they say they did.',
+      },
+      why: 'M-Pesa’s notice proves only where a payment came from. The statement is what shows it arrived.',
+    },
+    byhand: {
+      ask: 'You record by hand that the rail paid a payout. What do you give with it?',
+      options: {
+        word: 'The payee’s word that the money arrived.',
+        nothing: 'Nothing more: your name is recorded with it.',
+        ref: 'The rail’s own reference for it, such as the M-Pesa receipt.',
+      },
+      why: 'This console is never a place where money is declared paid on somebody’s word. A reference can be looked up.',
+    },
+    back: {
+      ask: 'A payout that was paid comes back from the rail. How is it recorded?',
+      options: {
+        own: 'As its own entry, “It came back”, beside the first.',
+        undo: 'The first entry is deleted, as if it had never been paid.',
+        zero: 'The amount of the first entry is set to nothing.',
+      },
+      why: 'The money did leave and did come back. Books that show neither cannot be checked against a statement that shows both.',
+    },
+    closed: {
+      ask: 'A fleet closed its account and is still owed money. How is it paid?',
+      options: {
+        run: 'By the morning run, as before it closed.',
+        two: 'One of us proposes a final settlement, a different one approves, and it is paid once, to the destination on record.',
+        owner: 'To whichever account the fleet’s owner names when they call.',
+      },
+      why: 'The morning run never pays a closed fleet: what it is owed waits for its final settlement. The one who proposed it can never approve it.',
+    },
+    nodest: {
+      ask: 'A closed fleet has no payout destination on record. What happens to its final settlement?',
+      options: {
+        held: 'It is refused, and the money stays held.',
+        cash: 'It is paid in cash at the country’s office.',
+        other: 'It is sent through the rail of another country where the fleet once worked.',
+      },
+      why: 'Money goes only to a destination on record. Without one, nothing leaves.',
+    },
+    nocountry: {
+      ask: 'A country has no working way to pay out yet. What does the system do?',
+      options: {
+        mpesa: 'It pays by M-Pesa, as in Kenya.',
+        choose: 'It asks each payee which provider they would like.',
+        plain: 'It says so plainly, and never sends the money through another country’s rail.',
+      },
+      why: 'How payees are paid is a country’s own setting. Where a country has none, that is said, not hidden.',
+    },
+    provider: {
+      ask: 'A shop asks you which payment provider it should choose for its payouts. What do you answer?',
+      options: {
+        none: 'There is none to choose: the country decides how it pays. The shop gives only its own number or account.',
+        mpesa: 'M-Pesa, in every country.',
+        cheapest: 'Whichever provider charges the least that month.',
+      },
+      why: 'The payment hub chooses by country, without the user noticing. People are told when and how much, never which provider.',
+    },
+    rate: {
+      ask: 'What a step pays changed this morning. At what figure is yesterday’s work paid?',
+      options: {
+        today: 'Today’s figure.',
+        higher: 'Whichever of the two is higher, for the payee.',
+        then: 'Yesterday’s figure.',
+      },
+      why: 'A change counts for every step done from then on. Nothing is re-priced after the fact, in either direction.',
+    },
+    checks: {
+      ask: '“Checks on the figures” flags something on a partner company. What happens to what it pays and is paid?',
+      options: {
+        held: 'Its payouts are held until a member of staff has looked.',
+        nothing: 'Nothing by itself: a check tells staff where to look.',
+        cut: 'Its payouts are lowered by the amount the check flagged.',
+      },
+      why: 'A check stops no step and holds no payout. Press “Looked at”, with what you found.',
+    },
+  },
+};

@@ -1,3 +1,5 @@
+import type { IntrospectionResult } from '../../foundation/auth/auth.types';
+import { staffGateHolds } from '../../foundation/auth/staff-gate';
 import type { OperatorAccountService } from '../../foundation/entity/operator-account.service';
 import { TrainingService, checksLessons, wordsOf } from './training.service';
 import { TRAINING_DUE_DAYS, TRAINING_GRACE_SECONDS, type Learner, type TrainingModule, type TrainingModuleDef, type TrainingWords } from './training.types';
@@ -464,6 +466,140 @@ describe('training', () => {
       expect(training.forget(abeba.key)).toBe(0);
       expect(refusal(() => training.answer(abeba, 'shop.one', open.attemptId, answersFor(open), undefined, NOW)).code).toBe('NOT_FOUND');
       expect(training.answer(kilima, 'shop.one', kept.attemptId, answersFor(kept), undefined, NOW).passed).toBe(true);
+    });
+  });
+
+  describe('a role’s screens, and more time', () => {
+    const DAY_MS = 86_400_000;
+    /** A sign-in of a named member of staff, as the guard reads it. */
+    const signIn = (who: string, roles: string[], countries: string[] = ['*']) => ({ active: true, role: 'operator', revocationKey: `operator:${who}`, staffRoles: roles, staffCountries: countries }) as unknown as IntrospectionResult;
+    const wanjiru = signIn('op_wanjiru', ['money'], ['KE']);
+    const wanjiruLearner: Learner = { key: 'operator:op_wanjiru', audience: 'staff', name: 'Wanjiru K.', roles: ['money'], countries: ['KE'], since: '2026-12-10T00:00:00.000Z' };
+    const ownerBy = { name: 'The owner', key: 'operator:op_owner' };
+    const told: Array<{ to: string; kind: string; title: string; body: string; link?: string }> = [];
+    const notifications = {
+      notify: async (to: string, p: { kind: string; title: string; body: string; link?: string }) => {
+        told.push({ to, kind: p.kind, title: p.title, body: p.body, link: p.link });
+        return {};
+      },
+    };
+    const departed: Array<{ key: string; revokedAt: string }> = [];
+    const withBell = { ...accounts, list: accounts.list, departed: () => departed } as unknown as OperatorAccountService;
+    beforeEach(() => {
+      told.length = 0;
+      departed.length = 0;
+      training = new TrainingService(withBell, notifications as never);
+      training.useModules([shopModule(), everyone(), forMoney()]);
+    });
+
+    it('a money door waits for the money lesson once it is released, and opens once it is passed', () => {
+      // Not released: nothing to pass, every door as it was.
+      expect(training.gateFor(wanjiru, 'money', NOW)).toBeNull();
+      training.release('staff.money', 'The owner', NOW);
+      expect(training.gateFor(wanjiru, 'money', NOW)).toEqual({ moduleId: 'staff.money', title: 'title of staff.money', minutes: 5 });
+      // The guard asks through the gate the service set up.
+      expect(staffGateHolds(wanjiru, 'money', NOW)).toMatchObject({ moduleId: 'staff.money' });
+      // Not a gated door; a role without a lesson; somebody who does not hold the role; the shared key, which names nobody.
+      expect(staffGateHolds(wanjiru, 'support', NOW)).toBeNull();
+      expect(training.gateFor(signIn('op_v', ['vetting']), 'vetting', NOW)).toBeNull();
+      expect(training.gateFor(signIn('op_hana', ['support']), 'money', NOW)).toBeNull();
+      expect(training.gateFor({ active: true, role: 'operator', staffRoles: ['money'] } as unknown as IntrospectionResult, 'money', NOW)).toBeNull();
+      // The lesson is always theirs to take: the way back.
+      expect(training.modulesFor(wanjiruLearner, undefined, NOW).items.find((m) => m.id === 'staff.money')).toMatchObject({ open: true, required: true, gates: true });
+      pass(wanjiruLearner, 'staff.money');
+      expect(training.gateFor(wanjiru, 'money', NOW)).toBeNull();
+    });
+
+    it('support’s and administration’s screens never wait for their lesson: asked by a date, closed by none', () => {
+      training.useModules([shopModule(), everyone(), forMoney(), made({ id: 'staff.support', audience: 'staff', staffRole: 'support', secondsEach: 60 })]);
+      training.release('staff.support', 'The owner', NOW);
+      training.release('staff.everyone', 'The owner', NOW);
+      const hana = signIn('op_hana', ['support', 'admin']);
+      const hanaLearner: Learner = { key: 'operator:op_hana', audience: 'staff', name: 'Hana T.', roles: ['support', 'admin'], countries: ['*'], since: '2026-11-01T00:00:00.000Z' };
+      // Long past the 14 days, and not passed: asked, late, and still nothing closed.
+      const later = NOW + 60 * DAY_MS;
+      expect(training.modulesFor(hanaLearner, undefined, later).items.find((m) => m.id === 'staff.support')).toMatchObject({ required: true, overdue: true });
+      expect(training.modulesFor(hanaLearner, undefined, later).items.find((m) => m.id === 'staff.support')?.gates).toBeUndefined();
+      expect(staffGateHolds(hana, 'support', later)).toBeNull();
+      expect(staffGateHolds(hana, 'admin', later)).toBeNull();
+      expect(training.gateFor(hana, 'support', later)).toBeNull();
+    });
+
+    it('a changed lesson waiting to be checked closes nothing; released, a pass of the one before has its days, then the door waits', () => {
+      training.release('staff.money', 'The owner', NOW);
+      pass(wanjiruLearner, 'staff.money');
+      training.useModules([shopModule(), everyone(), made({ id: 'staff.money', audience: 'staff', staffRole: 'money', secondsEach: 60, version: 2, asksAgainFrom: 2 })]);
+      expect(training.gateFor(wanjiru, 'money', NOW + DAY_MS)).toBeNull();
+      training.release('staff.money', 'The owner', NOW + DAY_MS);
+      expect(training.gateFor(wanjiru, 'money', NOW + 2 * DAY_MS)).toBeNull();
+      expect(training.gateFor(wanjiru, 'money', NOW + (TRAINING_DUE_DAYS + 2) * DAY_MS)).toMatchObject({ moduleId: 'staff.money' });
+    });
+
+    it('more time is given by another administrator, with why, from one to thirty days, and opens the door until then', () => {
+      training.release('staff.money', 'The owner', NOW);
+      training.release('staff.everyone', 'The owner', NOW);
+      const row = training.giveTime('op_wanjiru', 'staff.money', 7, 'on leave until Monday', ownerBy, NOW);
+      const cell = row.modules.find((m) => m.moduleId === 'staff.money')!;
+      expect(cell).toMatchObject({ moreTime: { why: 'on leave until Monday', by: 'The owner' } });
+      expect(cell.gates).toBeUndefined();
+      expect(row.operatorId).toBe('op_wanjiru');
+      expect(training.gateFor(wanjiru, 'money', NOW + 6 * DAY_MS)).toBeNull();
+      expect(training.gateFor(wanjiru, 'money', NOW + 7 * DAY_MS + 1)).toMatchObject({ moduleId: 'staff.money' });
+      // They are told on their bell, with why.
+      expect(told).toEqual([expect.objectContaining({ to: 'operator:op_wanjiru', kind: 'training_due', link: '/?go=training' })]);
+      expect(told[0].body).toContain('on leave until Monday');
+      // A lesson required of support and administration is due then at the latest, never earlier.
+      const later = training.giveTime('op_hana', 'staff.everyone', 30, 'a long course', ownerBy, NOW);
+      expect(later.modules.find((m) => m.moduleId === 'staff.everyone')!.dueBy).toBe(new Date(NOW + 30 * DAY_MS).toISOString());
+
+      const code = (fn: () => unknown) => {
+        try {
+          fn();
+        } catch (e) {
+          return (e as { code?: string }).code;
+        }
+        return 'given';
+      };
+      expect(code(() => training.giveTime('op_owner', 'staff.money', 7, 'mine', ownerBy, NOW))).toBe('FORBIDDEN');
+      expect(code(() => training.giveTime('op_hana', 'staff.money', 7, 'not hers', ownerBy, NOW))).toBe('CONFLICT');
+      expect(code(() => training.giveTime('op_wanjiru', 'staff.money', 0, 'none', ownerBy, NOW))).toBe('BAD_REQUEST');
+      expect(code(() => training.giveTime('op_wanjiru', 'staff.money', 31, 'a month', ownerBy, NOW))).toBe('BAD_REQUEST');
+      expect(code(() => training.giveTime('op_wanjiru', 'staff.money', 7, '   ', ownerBy, NOW))).toBe('BAD_REQUEST');
+      expect(code(() => training.giveTime('op_nobody', 'staff.money', 7, 'who', ownerBy, NOW))).toBe('NOT_FOUND');
+      expect(code(() => training.giveTime('op_wanjiru', 'shop.one', 7, 'a shop lesson', ownerBy, NOW))).toBe('NOT_FOUND');
+    });
+
+    it('reminds each member of staff once when a lesson is asked, once before its day and once after it, never twice', async () => {
+      training.release('staff.everyone', 'The owner', NOW);
+      training.release('staff.money', 'The owner', NOW);
+      // Asked: everyone of all three; the money lesson of the two who hold money, as screens that wait for it.
+      expect(await training.remind(NOW)).toBe(5);
+      expect(told.filter((t) => t.title === 'A lesson opens your screens: title of staff.money').map((t) => t.to).sort()).toEqual(['operator:op_owner', 'operator:op_wanjiru']);
+      expect(told.every((t) => t.kind === 'training_due' && t.link === '/?go=training')).toBe(true);
+      expect(await training.remind(NOW + 3_600_000)).toBe(0);
+      // Three days before its day: the lesson for everyone again; the screens waiting are not said twice.
+      told.length = 0;
+      expect(await training.remind(NOW + (TRAINING_DUE_DAYS - 2) * DAY_MS)).toBe(3);
+      expect(told.every((t) => t.title.startsWith('A lesson is due soon'))).toBe(true);
+      told.length = 0;
+      expect(await training.remind(NOW + (TRAINING_DUE_DAYS + 1) * DAY_MS)).toBe(3);
+      expect(told.every((t) => t.title.startsWith('A lesson’s day has passed'))).toBe(true);
+      // Passed: never reminded again.
+      told.length = 0;
+      pass(hana, 'staff.everyone', NOW + (TRAINING_DUE_DAYS + 1) * DAY_MS);
+      expect(await training.remind(NOW + (TRAINING_DUE_DAYS + 2) * DAY_MS)).toBe(0);
+    });
+
+    it('what a member of staff who left took and passed is deleted a year after they left, not before', () => {
+      training.release('staff.everyone', 'The owner', NOW);
+      const gone: Learner = { key: 'operator:op_gone', audience: 'staff', roles: ['support'], since: '2026-01-01T00:00:00.000Z' };
+      const recent: Learner = { key: 'operator:op_recent', audience: 'staff', roles: ['support'], since: '2026-01-01T00:00:00.000Z' };
+      pass(gone, 'staff.everyone');
+      pass(recent, 'staff.everyone');
+      departed.push({ key: gone.key, revokedAt: new Date(NOW - 366 * DAY_MS).toISOString() }, { key: recent.key, revokedAt: new Date(NOW - 100 * DAY_MS).toISOString() });
+      expect(training.forgetDeparted(NOW)).toBe(1);
+      expect(training.forget(gone.key)).toBe(0);
+      expect(training.forget(recent.key)).toBe(1);
     });
   });
 });

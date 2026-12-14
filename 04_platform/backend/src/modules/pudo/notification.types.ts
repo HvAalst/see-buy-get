@@ -415,6 +415,8 @@ export const NOTIFICATION_KINDS = [
    * in the morning; counts only, never whose.
    */
   'staff_waiting',
+  /** 2026-12-14 — a lesson asked of a member of staff: asked, due soon, past its day, a role's screens waiting for it, more time given. */
+  'training_due',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

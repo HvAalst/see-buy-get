@@ -5,6 +5,7 @@ import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { hashPhone, isPlausiblePhone, normalizePhone } from '../../foundation/identity/phone';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { AgentService } from './agent.service';
+import { TrainingService } from './training.service';
 import { LiveService } from './live.service';
 import { MdpService } from './mdp.service';
 import { PersonService } from './person.service';
@@ -86,6 +87,8 @@ export class ShopStaffService {
     private readonly mdps: MdpService,
     // 2026-12-09 — somebody taken out of a hub: their live views there closed at once (weakness A2).
     @Optional() private readonly liveView?: LiveService,
+    // 2026-12-14 — somebody taken out of a shop or a hub: what they took and passed of a lesson there goes with them.
+    @Optional() private readonly training?: TrainingService,
   ) {
     // 2026-12-08 — a hub's level counts its people (hub plan part 3): those working or asked, as its limit counts them.
     // A hub's people for its level (hub plan part 3): those working its floor — an invitation not yet taken up is nobody yet.
@@ -182,6 +185,7 @@ export class ShopStaffService {
       // 2026-12-09 — and every live view open under their name at the hub is told and closed now (weakness A2): their phone
       // reads who it is, is refused, and signs out — not at its next read.
       if (member.kind === 'hub') this.liveView?.dropMember(shopDid, member.memberId);
+      this.training?.forget(`${STAFF_KEY_PREFIX}${member.memberId}`);
     }
     return viewOf(member);
   }

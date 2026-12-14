@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsObject, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsIn, IsInt, IsObject, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import type { StaffRole } from '../../foundation/auth/staff-roles';
 
 /**
@@ -165,6 +165,23 @@ export interface TrainingRecord {
   lastWrong: string[];
 }
 
+/**
+ * 2026-12-14 — MORE TIME, GIVEN BY AN ADMINISTRATOR WITH WHY (the owner: "an administrator can give more time with why"): one
+ * member of staff, one lesson, until a day. Never given to oneself. A role's screens stay open until then (staff-gate.ts),
+ * and a lesson required of them is due then at the latest.
+ */
+export interface TrainingMoreTime {
+  /** `<learner>|<moduleId>` */
+  id: string;
+  learner: string;
+  moduleId: string;
+  until: string;
+  why: string;
+  by: string;
+  byKey?: string;
+  at: string;
+}
+
 export interface TrainingRelease {
   moduleId: string;
   /** The version released; the module is open while this is the version written. */
@@ -204,6 +221,13 @@ export class TrainingPractice {
   lesson!: string;
 }
 
+export class TrainingMoreTimeView {
+  until!: string;
+  why!: string;
+  by!: string;
+  at!: string;
+}
+
 export class TrainingModuleRow {
   id!: string;
   @ApiProperty({ enum: TRAINING_AUDIENCES }) audience!: TrainingAudience;
@@ -230,6 +254,9 @@ export class TrainingModuleRow {
   required?: boolean;
   dueBy?: string;
   overdue?: boolean;
+  /** Staff: the screens of their role stay closed until it is passed (staff-gate.ts). */
+  gates?: boolean;
+  @ApiPropertyOptional({ type: TrainingMoreTimeView }) moreTime?: TrainingMoreTimeView;
 }
 
 export class TrainingModuleList {
@@ -314,12 +341,19 @@ export class TrainingCell {
   dueBy?: string;
   overdue?: boolean;
   tests!: number;
+  /** The screens of this role are closed to them now, until it is passed or more time is given. */
+  gates?: boolean;
+  @ApiPropertyOptional({ type: TrainingMoreTimeView }) moreTime?: TrainingMoreTimeView;
 }
 
 export class TrainingStaffRow {
+  /** Whom more time is given to. */
+  operatorId!: string;
   name!: string;
   roles!: string[];
   @ApiProperty({ type: [TrainingCell] }) modules!: TrainingCell[];
+  /** The row of whoever asks: no more time is offered on it. */
+  own?: boolean;
 }
 
 export class TrainingOutsideRow {
@@ -426,6 +460,13 @@ export class TrainingCheckView {
 export class TrainingStaffDto {
   /** On a laptop the typed name stands in for a sign-in. */
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(80) by?: string;
+}
+
+/** More time for one member of staff and one lesson: how many days from today, and why. */
+export class TrainingTimeDto extends TrainingStaffDto {
+  @IsString() @MaxLength(60) moduleId!: string;
+  @IsInt() @Min(1) @Max(30) days!: number;
+  @IsString() @MaxLength(300) why!: string;
 }
 
 export class TrainingWhyDto extends TrainingStaffDto {

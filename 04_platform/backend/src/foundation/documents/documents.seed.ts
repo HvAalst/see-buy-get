@@ -179,7 +179,7 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, { title: string; body: string;
       '- The key and the Firebase token for “Messages in the car” are kept until it is turned off, or until its phone stops being one the PIN works on.',
       '- Parcels and conversations have no deletion date: SeeBuyGet keeps them, as other people’s records too. An account is kept until its owner closes it, which they can once it has gone four years without a sign-in; its personal details are then removed, and parcels and hand-overs keep “closed account” where the person was.',
       '- Which versions of these documents you agreed to, and when, is kept as long as the account; so are the notices in your app.',
-      '- A lesson’s results are kept as long as the account of the shop, sort hub, driver or fleet they belong to, those of a person at a counter with that shop’s or hub’s, and they are deleted when its owner closes the account.',
+      '- A lesson’s results are kept as long as the account of the shop, sort hub, driver or fleet they belong to, those of a person at a counter with that shop’s or hub’s; they are deleted when its owner closes the account, and a person’s own when they are taken out of the shop or hub.',
       '- A deleted record can remain in a backup of the SeeBuyGet database until that backup is replaced by a newer one.',
       '',
       '## What you can do',

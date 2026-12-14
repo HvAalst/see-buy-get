@@ -345,4 +345,13 @@ export const AM_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'staffNotice.hubStop.waitedHours': '{hours, plural, one {# ሰዓት} other {# ሰዓታት}}',
   'staffNotice.hubStop.waitedDays': '{days, plural, one {# ቀን} other {# ቀናት}}',
   'staffNotice.morning.withStops': '{where}። {stops}',
+  'training.asked.title': 'ትምህርት ይጠበቅብዎታል፦ {lesson}',
+  'training.soon.title': 'የትምህርት ቀን ቀርቧል፦ {lesson}',
+  'training.asked.body': 'በ{days, plural, one {# ቀን} other {# ቀናት}} ውስጥ ይለፉት። በኮንሶሉ ውስጥ ሥልጠናን ይክፈቱ፦ {minutes} ደቂቃ ያህል ይወስዳል።',
+  'training.overdue.title': 'የትምህርት ቀን አልፏል፦ {lesson}',
+  'training.overdue.body': 'በኮንሶሉ ውስጥ ሥልጠናን ከፍተው ይለፉት፣ ወይም አስተዳዳሪን ተጨማሪ ጊዜ ይጠይቁ።',
+  'training.gates.title': 'ትምህርት ገጾችዎን ይከፍታል፦ {lesson}',
+  'training.gates.body': 'እስኪያልፉት ድረስ የዚህ ሚና ገጾች ዝግ ሆነው ይቆያሉ። በኮንሶሉ ውስጥ ሥልጠናን ይክፈቱ፦ {minutes} ደቂቃ ያህል ይወስዳል። አስተዳዳሪ ምክንያቱን ገልጾ ተጨማሪ ጊዜ ሊሰጥዎ ይችላል።',
+  'training.moreTime.title': 'ለትምህርት ተጨማሪ ጊዜ፦ {lesson}',
+  'training.moreTime.body': 'ለማለፍ {days, plural, one {ተጨማሪ # ቀን} other {ተጨማሪ # ቀናት}} አለዎት። ምክንያት፦ {why}',
 };

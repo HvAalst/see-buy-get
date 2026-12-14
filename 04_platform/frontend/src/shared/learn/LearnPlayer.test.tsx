@@ -160,6 +160,28 @@ describe('Learn, tapped through', () => {
     expect(text()).not.toContain(t('learn.none'));
   });
 
+  it('says when a staff lesson keeps the screens of one’s role closed, and when an administrator gave more time, with why (slice 2)', async () => {
+    const gated: LessonRow = { ...ROW, id: 'staff.vetting', audience: 'staff', title: 'Vetting', practice: undefined, required: true, dueBy: '2026-12-01T00:00:00Z', overdue: true, gates: true };
+    const given: LessonRow = { ...ROW, id: 'staff.money', audience: 'staff', title: 'Money', practice: undefined, required: true, dueBy: '2026-12-30T00:00:00Z', moreTime: { until: '2026-12-30T00:00:00Z', why: 'On leave last week', by: 'Ops One', at: '2026-12-14T00:00:00Z' } };
+    const stand = standIn({ rows: [gated, given], view: { ...VIEW, module: gated } });
+    await draw(stand, { app: 'tower' });
+    const rows = [...host.querySelectorAll('button.train__mod')];
+    // The closed screens are said in place of the day it was due: it is what stops the work.
+    expect(rows[0].textContent).toContain(t('learn.gates'));
+    expect(rows[0].textContent).not.toContain(t('learn.overdue', { date: '' }).trim().slice(0, 8));
+    await tap(rows[0]);
+    await settle();
+    expect(text()).toContain(t('learn.gatesWhy'));
+
+    const more = standIn({ rows: [given], view: { ...VIEW, module: given } });
+    await act(async () => render(null, host));
+    await draw(more, { app: 'tower' });
+    await tap(host.querySelector('button.train__mod'));
+    await settle();
+    expect(text()).toContain(t('learn.moreTimeWhy', { by: 'Ops One', why: 'On leave last week' }));
+    expect(text()).not.toContain(t('learn.gatesWhy'));
+  });
+
   it('opens a lesson at its practice round where this app has it: the app’s own address, as a round, with the country and the money', async () => {
     const stand = standIn();
     await draw(stand);

@@ -361,4 +361,10 @@ export const AM_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.training.ownSignIn': 'ይህ የራስዎን የሠራተኛ መግቢያ ይፈልጋል፦ የሥልጠና መዝገብ በሰው ስም ይያዛል፣ የጋራ ቁልፉም ማንንም አይጠራም።',
   'refuse.training.whichCountry': 'ሰሌዳው ለየትኛው አገር እንደሆነ ይናገሩ።',
   'refuse.training.allCountries': 'ሁሉም አገሮች በአንድ ላይ በሁሉም አገር ለሚሠሩ ሠራተኞች ነው። ከራስዎ አገሮች አንዱን ይምረጡ።',
+  'refuse.training.passFirst': 'እነዚህ ገጾች የሚከፈቱት «{lesson}» የሚለውን ትምህርት ካለፉ በኋላ ነው። በኮንሶሉ ውስጥ ሥልጠናን ይክፈቱ፦ {minutes} ደቂቃ ያህል ይወስዳል። አስተዳዳሪ ምክንያቱን ገልጾ ተጨማሪ ጊዜ ሊሰጥዎ ይችላል።',
+  'refuse.training.noSuchStaff': 'እንደዚህ ያለ ሠራተኛ የለም።',
+  'refuse.training.notYourOwn': 'ተጨማሪ ጊዜ የሚሰጠው በሌላ አስተዳዳሪ ነው፤ በራስዎ በፍጹም አይደለም።',
+  'refuse.training.notAsked': 'ይህ ትምህርት ከዚህ ሠራተኛ አይጠየቅም።',
+  'refuse.training.howLong': 'ከ1 እስከ 30 ቀናት ይስጡ።',
+  'refuse.training.whyMoreTime': 'ቀጣዩ አንባቢ እንዲያውቅ ተጨማሪ ጊዜ ለምን እንደተሰጠ ይጻፉ።',
 } as const;

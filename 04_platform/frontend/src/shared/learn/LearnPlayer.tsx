@@ -80,7 +80,8 @@ function Mark({ row }: { row: LessonRow }) {
 /** What stands under a lesson's name: how long it takes, and what is asked of this reader. */
 function standing(row: LessonRow, t: Translate): string {
   const parts = [t('learn.minutes', { n: row.minutes })];
-  if (row.required && row.state !== 'passed' && row.dueBy) parts.push(t(row.overdue ? 'learn.overdue' : 'learn.dueBy', { date: formatDate(row.dueBy) }));
+  if (row.gates) parts.push(t('learn.gates'));
+  else if (row.required && row.state !== 'passed' && row.dueBy) parts.push(t(row.overdue ? 'learn.overdue' : 'learn.dueBy', { date: formatDate(row.dueBy) }));
   else if (row.required) parts.push(t('learn.required'));
   return parts.join(' · ');
 }
@@ -267,6 +268,9 @@ export function LearnPlayer({ api, who, app, facts, ask, onHelp }: LearnPlayerPr
         <p class="train__lede">{row.summary}</p>
         {row.pass && row.state === 'passed' ? <p class="train__mods">{t('learn.passedOn', { date: formatDate(row.pass.at), right: row.pass.right, of: row.pass.of })}</p> : null}
         {row.state === 'again' ? <Note tone="warn" icon="refresh" title={t('learn.state.again')} detail={t('learn.againWhy')} /> : null}
+        {/* 2026-12-14 (slice 2) — a staff role's screens wait for this lesson; or an administrator gave more time, with why. */}
+        {row.gates ? <Note tone="warn" icon="lock" title={t('learn.gates')} detail={t('learn.gatesWhy')} /> : null}
+        {row.moreTime && !row.gates && row.state !== 'passed' ? <Note tone="info" icon="clock" title={t('learn.moreTime', { date: formatDate(row.moreTime.until) })} detail={t('learn.moreTimeWhy', { by: row.moreTime.by, why: row.moreTime.why })} /> : null}
         {row.checking ? <Note tone="info" icon="clock" title={t('learn.state.checking')} detail={t('learn.checkingNote')} /> : null}
         {notes}
         <ol class="train__parts">

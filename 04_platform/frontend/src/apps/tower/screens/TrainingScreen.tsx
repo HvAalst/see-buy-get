@@ -10,7 +10,7 @@ import { ctag } from '../../../shared/ui/ctag';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { ConsolePick } from '../ConsolePick';
 import { holds, rolesOf, rolesWords } from '../staffRoles';
-import { AUDIENCE_SAID, CHECK_SAID, EVERY, boardCountries, cellSaid, practiceLink, trainingViews, waitingFirst, wrongPercent, type BoardStaffRow, type BoardView, type CheckItem, type CheckRow, type CheckView, type TrainingView } from '../training';
+import { AUDIENCE_SAID, CHECK_SAID, EVERY, TIME_DAYS, boardCountries, cellSaid, owedCells, practiceLink, trainingViews, waitingFirst, wrongPercent, type BoardStaffRow, type BoardView, type CheckItem, type CheckRow, type CheckView, type TrainingView } from '../training';
 import type { TowerActions, TowerState } from '../useTowerApp';
 
 type Client = NonNullable<ReturnType<TowerActions['client']>>;
@@ -61,7 +61,7 @@ export function TrainingScreen({ state, actions }: { state: TowerState; actions:
           <LearnPlayer api={api} who={`staff:${who ?? ''}`} app="tower" />
         </section>
       ) : show === 'board' ? (
-        <Board client={client} countries={state.who?.countries} picked={state.picked} />
+        <Board client={client} countries={state.who?.countries} picked={state.picked} by={who} />
       ) : (
         <Check client={client} by={who} />
       )}
@@ -71,13 +71,15 @@ export function TrainingScreen({ state, actions }: { state: TowerState; actions:
 
 /* ---------------------------------------------------------------------------------------------- who passed -- */
 
-function Board({ client, countries, picked }: { client: Client; countries: string[] | undefined; picked: string | null }) {
+function Board({ client, countries, picked, by }: { client: Client; countries: string[] | undefined; picked: string | null; by: string | undefined }) {
   const t = useT();
   const locale = useLocale();
   const choices = boardCountries(countries, picked);
   const [country, setCountry] = useState(choices[0]);
   const [view, setView] = useState<BoardView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Slice 2 — more time for one member of staff: the row it is given on.
+  const [giving, setGiving] = useState<BoardStaffRow | null>(null);
   const nameOf = (code: string) => (code === EVERY ? t('tower.training.board.every') : countryNameIn(code, locale));
 
   const list = useServerListing<BoardStaffRow>(
@@ -132,10 +134,15 @@ function Board({ client, countries, picked }: { client: Client; countries: strin
                 </thead>
                 <tbody>
                   {rows.map((row) => (
-                    <tr key={row.name}>
+                    <tr key={row.operatorId}>
                       <td>
                         <div class="ctbl__strong">{row.name}</div>
                         <div class="ctbl__sub">{rolesWords(rolesOf(row.roles), t)}</div>
+                        {owedCells(row).length ? (
+                          <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setGiving(row)}>
+                            {t('tower.training.time.give')}
+                          </button>
+                        ) : null}
                       </td>
                       {(view?.staffModules ?? []).map((m) => {
                         const cell = row.modules.find((c) => c.moduleId === m.id);
@@ -146,6 +153,7 @@ function Board({ client, countries, picked }: { client: Client; countries: strin
                             <span class="ctbl__lbl">{m.title}</span>
                             <span class={ctag(said.tone)}>{t(said.key, said.date ? { date: formatDate(said.date) } : undefined)}</span>
                             {cell.tests ? <span class="chint"> {t('tower.training.cell.tests', { n: cell.tests })}</span> : null}
+                            {cell.moreTime ? <div class="chint">{t('tower.training.cell.moreTime', { date: formatDate(cell.moreTime.until), why: cell.moreTime.why, by: cell.moreTime.by })}</div> : null}
                           </td>
                         );
                       })}
@@ -157,6 +165,19 @@ function Board({ client, countries, picked }: { client: Client; countries: strin
           )}
         </ServerListing>
       </section>
+      {giving ? (
+        <TimeSheet
+          client={client}
+          row={giving}
+          titleOf={(id) => view?.staffModules.find((m) => m.id === id)?.title ?? id}
+          by={by}
+          onClose={() => setGiving(null)}
+          onGiven={() => {
+            setGiving(null);
+            list.reload();
+          }}
+        />
+      ) : null}
 
       <section class="cons__panel">
         <div class="cons__panelhead">
@@ -188,6 +209,54 @@ function Board({ client, countries, picked }: { client: Client; countries: strin
         </ul>
       </section>
     </>
+  );
+}
+
+/**
+ * Slice 2 — MORE TIME, given by an administrator to one member of staff for one lesson asked of them, with why: from today,
+ * so many days. Their role's screens open again until then, and they are told on their bell. The lesson is picked from
+ * those they have not passed; never on one's own row (training.ts `owedCells`).
+ */
+function TimeSheet({ client, row, titleOf, by, onClose, onGiven }: { client: Client; row: BoardStaffRow; titleOf: (moduleId: string) => string; by: string | undefined; onClose: () => void; onGiven: () => void }) {
+  const t = useT();
+  const owed = owedCells(row);
+  const [moduleId, setModuleId] = useState(owed[0]?.moduleId ?? '');
+  const [days, setDays] = useState('7');
+  const [why, setWhy] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const give = async () => {
+    setBusy(true);
+    const r = (await client.api.trainingGiveTime(row.operatorId, { moduleId, days: Number(days), why: why.trim(), ...(by ? { by } : {}) })) as Answer<BoardStaffRow>;
+    setBusy(false);
+    if (r.error) return setError(refusalSentence(r.error));
+    onGiven();
+  };
+
+  return (
+    <Sheet open onClose={onClose} title={t('tower.training.time.title', { name: row.name })}>
+      {error ? (
+        <p class="cerr" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <ConsolePick label={t('tower.training.time.lesson')} value={moduleId} onChange={setModuleId} options={owed.map((c) => ({ value: c.moduleId, label: titleOf(c.moduleId) }))} />
+      <ConsolePick label={t('tower.training.time.days')} value={days} onChange={setDays} options={TIME_DAYS.map((n) => ({ value: String(n), label: t('tower.training.time.daysN', { n }) }))} />
+      <label class="cfield">
+        <span class="cfield__label">{t('tower.training.time.why')}</span>
+        <input class="cinput" maxLength={300} value={why} onInput={(e) => setWhy((e.target as HTMLInputElement).value)} />
+      </label>
+      <p class="chint">{t('tower.training.time.hint')}</p>
+      <div class="twr-panelend">
+        <button type="button" class="cbtn cbtn--ghost" disabled={busy} onClick={onClose}>
+          {t('common.cancel')}
+        </button>
+        <button type="button" class="cbtn cbtn--primary" disabled={busy || !moduleId || !why.trim()} onClick={() => void give()}>
+          {t('tower.training.time.give')}
+        </button>
+      </div>
+    </Sheet>
   );
 }
 

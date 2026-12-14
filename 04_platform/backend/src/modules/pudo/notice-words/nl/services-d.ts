@@ -345,4 +345,13 @@ export const NL_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'staffNotice.hubStop.waitedHours': '{hours, plural, one {# uur} other {# uur}}',
   'staffNotice.hubStop.waitedDays': '{days, plural, one {# dag} other {# dagen}}',
   'staffNotice.morning.withStops': '{where}. {stops}',
+  'training.asked.title': 'Er wordt een les van je gevraagd: {lesson}',
+  'training.soon.title': 'Een les moet binnenkort gehaald zijn: {lesson}',
+  'training.asked.body': 'Haal hem binnen {days, plural, one {# dag} other {# dagen}}. Open Opleiding in de console: het duurt ongeveer {minutes} minuten.',
+  'training.overdue.title': 'De dag van een les is voorbij: {lesson}',
+  'training.overdue.body': 'Open Opleiding in de console en haal hem, of vraag een beheerder om meer tijd.',
+  'training.gates.title': 'Een les opent je schermen: {lesson}',
+  'training.gates.body': 'De schermen van deze rol blijven dicht tot je hem haalt. Open Opleiding in de console: het duurt ongeveer {minutes} minuten. Een beheerder kan je meer tijd geven, met de reden erbij.',
+  'training.moreTime.title': 'Meer tijd voor een les: {lesson}',
+  'training.moreTime.body': 'Je hebt {days, plural, one {# dag} other {# dagen}} extra om hem te halen. Waarom: {why}',
 };

@@ -13,6 +13,7 @@ export type BoardHard = components['schemas']['TrainingHardQuestion'];
 export type CheckRow = components['schemas']['TrainingCheckRow'];
 export type CheckView = components['schemas']['TrainingCheckView'];
 export type CheckItem = components['schemas']['TrainingCheckItem'];
+export type MyLessonRow = components['schemas']['TrainingModuleRow'];
 
 /** Every country at once, as the server reads it. */
 export const EVERY = '*';
@@ -51,13 +52,38 @@ export function trainingViews(admin: boolean, countries: readonly string[] | und
 }
 
 /** What one cell of the board says: where a member of staff stands in one lesson. Words and a tone, never the tone alone. */
-export function cellSaid(cell: Pick<BoardCell, 'state' | 'required' | 'pass' | 'dueBy' | 'overdue'>): { key: MessageKey; tone: CtagTone; date?: string } {
+export function cellSaid(cell: Pick<BoardCell, 'state' | 'required' | 'pass' | 'dueBy' | 'overdue' | 'gates'>): { key: MessageKey; tone: CtagTone; date?: string } {
   if (cell.state === 'passed' && cell.pass) return { key: 'tower.training.cell.passed', tone: 'ok', date: cell.pass.at };
+  // A role's screens (vetting, money) wait for this lesson: said first, because it is what stops their work.
+  if (cell.gates) return { key: 'tower.training.cell.gates', tone: 'danger' };
   if (cell.required && cell.overdue && cell.dueBy) return { key: 'tower.training.cell.overdue', tone: 'danger', date: cell.dueBy };
   if (cell.state === 'again') return { key: 'tower.training.cell.again', tone: 'warn', ...(cell.dueBy ? { date: cell.dueBy } : {}) };
   if (cell.required && cell.dueBy) return { key: 'tower.training.cell.due', tone: 'warn', date: cell.dueBy };
   return { key: 'tower.training.cell.open', tone: 'quiet' };
 }
+
+/**
+ * 2026-12-14 (slice 2) — the lessons an administrator may give a member of staff more time for: asked of them and not passed.
+ * Never on their own row (the server refuses it too).
+ */
+export function owedCells(row: Pick<BoardStaffRow, 'modules' | 'own'>): BoardCell[] {
+  if (row.own) return [];
+  return row.modules.filter((c) => c.required && c.state !== 'passed');
+}
+
+/**
+ * The roles whose console screens stay closed until their lesson is passed (the server's `GATED_AREAS`, staff-gate.ts). The
+ * console asks about the lessons only of somebody who holds one.
+ */
+export const GATED_ROLES = ['vetting', 'money'] as const;
+
+/** The titles of one's own lessons that keep screens closed now. */
+export function gatedLessons(rows: readonly Pick<MyLessonRow, 'title' | 'gates'>[]): string[] {
+  return rows.filter((r) => r.gates).map((r) => r.title);
+}
+
+/** How many days of more time can be given: from today, one to thirty (the server's limit). */
+export const TIME_DAYS: readonly number[] = [3, 7, 14, 30];
 
 /** Where a lesson's check stands, as a tag. */
 export const CHECK_SAID: Record<CheckRow['state'], { key: MessageKey; tone: CtagTone }> = {

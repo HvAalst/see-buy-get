@@ -33,6 +33,8 @@ describe('training, over the wire', () => {
   let hana = '';
   let dawit = '';
   let wanjiru = '';
+  let selam = '';
+  let tesfa = '';
   let addis = { did: '', token: '' };
   let nairobi = { did: '', token: '' };
 
@@ -60,6 +62,8 @@ describe('training, over the wire', () => {
     hana = await join(person('hana', ['ET'], ['support']), second);
     dawit = await join(person('dawit', ['ET'], ['support', 'admin']), second);
     wanjiru = await join(person('wanjiru', ['KE'], ['support', 'admin']), second);
+    selam = await join(person('selam', ['ET'], ['vetting']), second);
+    tesfa = await join(person('tesfa', ['ET'], ['vetting']), second);
 
     const staff = bearer(setupKey);
     const shopOf = async (country: string, name: string) => {
@@ -104,13 +108,13 @@ describe('training, over the wire', () => {
     // Ethiopia's own administrator waits like everybody. Whoever checks the lessons is shown the staff ones, marked as waiting.
     expect(await lessons(dawit)).toEqual([]);
     await http().post('/v1/sbg/training/modules/staff.everyone/tests').set(bearer(dawit)).send({}).expect(404);
-    expect((await lessons(first)).map((m) => [m.id, m.checking, m.open])).toEqual([['staff.everyone', true, true], ['staff.country', true, true]]);
+    expect((await lessons(first)).map((m) => [m.id, m.checking, m.open])).toEqual([['staff.everyone', true, true], ['staff.country', true, true], ['staff.vetting', true, true], ['staff.money', true, true], ['staff.support', true, true]]);
 
     const list = (await http().get('/v1/sbg/training/check').set(bearer(first)).expect(200)).body.items as Array<{ id: string; state: string; langs: string[]; practice?: { app: string; lesson: string } }>;
-    expect(list.map((m) => [m.id, m.state])).toEqual([['shop.take-in', 'to_check'], ['staff.everyone', 'to_check'], ['staff.country', 'to_check']]);
+    expect(list.map((m) => [m.id, m.state])).toEqual([['shop.take-in', 'to_check'], ['staff.everyone', 'to_check'], ['staff.country', 'to_check'], ['staff.vetting', 'to_check'], ['staff.money', 'to_check'], ['staff.support', 'to_check']]);
     expect(list[0]).toMatchObject({ langs: ['en', 'nl', 'sw', 'am', 'bg'], practice: { app: 'agent', lesson: 'take-in' } });
     // The staff lessons are written in English and in nothing else.
-    expect(list.slice(1).map((m) => m.langs)).toEqual([['en'], ['en']]);
+    expect(list.slice(1).map((m) => m.langs)).toEqual(list.slice(1).map(() => ['en']));
 
     // A lesson is the same in every country: a country's own administrator does not release it, and support reads no check.
     const scoped = await http().get('/v1/sbg/training/check').set(bearer(dawit));
@@ -240,4 +244,46 @@ describe('training, over the wire', () => {
     await http().post('/v1/sbg/training/check/shop.take-in/release').set(bearer(first)).send({}).expect(201);
     expect((await lessons(addis.token))[0]).toMatchObject({ id: 'shop.take-in', state: 'passed' });
   }, 60_000);
+
+  it('a vetting door opens once its lesson is passed, or an administrator of that country gave more time with why (slice 2)', async () => {
+    const door = (token: string) => http().get('/v1/sbg/account-moves').set(bearer(token));
+    // Before the lesson is released, nothing is closed.
+    await door(selam).expect(200);
+    await http().post('/v1/sbg/training/check/staff.vetting/release').set(bearer(first)).send({}).expect(201);
+
+    // Released: the role's doors wait for it, saying which lesson and how long it takes; the lesson says so too.
+    const shut = await door(selam);
+    expect([shut.status, shut.body.code, shut.body.params]).toEqual([403, 'FORBIDDEN', { reason: 'training', moduleId: 'staff.vetting' }]);
+    expect(shut.body.detail).toContain('Training');
+    expect((await lessons(selam)).find((m) => m.id === 'staff.vetting')).toMatchObject({ required: true, gates: true, state: 'new' });
+    await door(tesfa).expect(403);
+    // A door of another role (support's) is not closed by it: hana holds no vetting.
+    await http().get('/v1/sbg/training/modules').set(bearer(hana)).expect(200);
+
+    // Passed: open at once.
+    const test = await start(selam, 'staff.vetting');
+    expect((await send(selam, 'staff.vetting', test.attemptId, await answersTo('staff.vetting', test)).expect(201)).body).toMatchObject({ passed: true });
+    await door(selam).expect(200);
+
+    // More time: given by Ethiopia's administration, to somebody else, one to thirty days, with why.
+    const board = (await http().get('/v1/sbg/training/board').query({ country: 'ET' }).set(bearer(dawit)).expect(200)).body as { staff: Array<{ operatorId: string; name: string; own?: boolean; modules: Array<{ moduleId: string; gates?: boolean }> }> };
+    const row = board.staff.find((r) => r.name === `tesfa ${tag}`)!;
+    expect(row.modules.find((m) => m.moduleId === 'staff.vetting')).toMatchObject({ gates: true });
+    const own = board.staff.find((r) => r.name === `dawit ${tag}`)!;
+    expect(own.own).toBe(true);
+    expect(row.own).toBeUndefined();
+    const give = (token: string, operatorId: string, body: Record<string, unknown>) => http().post(`/v1/sbg/training/staff/${operatorId}/time`).set(bearer(token)).send(body);
+    await give(dawit, own.operatorId, { moduleId: 'staff.everyone', days: 7, why: 'my own' }).expect(403);
+    await give(dawit, row.operatorId, { moduleId: 'staff.vetting', days: 31, why: 'too long' }).expect(400);
+    await give(dawit, row.operatorId, { moduleId: 'staff.vetting', days: 7, why: '  ' }).expect(400);
+    await give(dawit, row.operatorId, { moduleId: 'staff.country', days: 7, why: 'not released' }).expect(404);
+    // Support gives nobody time, and Kenya's administration does not reach an Ethiopian.
+    await give(hana, row.operatorId, { moduleId: 'staff.vetting', days: 7, why: 'not mine' }).expect(403);
+    await give(wanjiru, row.operatorId, { moduleId: 'staff.vetting', days: 7, why: 'not my country' }).expect(404);
+    const given = (await give(dawit, row.operatorId, { moduleId: 'staff.vetting', days: 7, why: `back from leave ${tag}` }).expect(201)).body;
+    expect(given.modules.find((m: { moduleId: string }) => m.moduleId === 'staff.vetting')).toMatchObject({ moreTime: { why: `back from leave ${tag}`, by: `dawit ${tag}` } });
+    expect(given.modules.find((m: { moduleId: string }) => m.moduleId === 'staff.vetting').gates).toBeUndefined();
+    await door(tesfa).expect(200);
+    expect((await lessons(tesfa)).find((m) => m.id === 'staff.vetting')).toMatchObject({ moreTime: { why: `back from leave ${tag}` } });
+  }, 90_000);
 });

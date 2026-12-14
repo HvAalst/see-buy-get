@@ -358,4 +358,13 @@ export const EN_SERVICES_D = {
   'staffNotice.hubStop.waitedHours': '{hours, plural, one {# hour} other {# hours}}',
   'staffNotice.hubStop.waitedDays': '{days, plural, one {# day} other {# days}}',
   'staffNotice.morning.withStops': '{where}. {stops}',
+  'training.asked.title': 'A lesson is asked of you: {lesson}',
+  'training.soon.title': 'A lesson is due soon: {lesson}',
+  'training.asked.body': 'Pass it within {days, plural, one {# day} other {# days}}. Open Training in the console: it takes about {minutes} minutes.',
+  'training.overdue.title': 'A lesson’s day has passed: {lesson}',
+  'training.overdue.body': 'Open Training in the console and pass it, or ask an administrator for more time.',
+  'training.gates.title': 'A lesson opens your screens: {lesson}',
+  'training.gates.body': 'The screens of this role stay closed until you pass it. Open Training in the console: it takes about {minutes} minutes. An administrator can give you more time, with why.',
+  'training.moreTime.title': 'More time for a lesson: {lesson}',
+  'training.moreTime.body': 'You have {days, plural, one {# more day} other {# more days}} to pass it. Why: {why}',
 } as const;

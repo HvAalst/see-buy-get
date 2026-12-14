@@ -255,6 +255,8 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'GET sbg/training/check/:moduleId': every('a training module is the same in every country'),
   'POST sbg/training/check/:moduleId/release': every('a training module is the same in every country'),
   'POST sbg/training/check/:moduleId/withdraw': every('a training module is the same in every country'),
+  // 2026-12-14 — more time for a member of staff: an administrator of a country they work in.
+  'POST sbg/training/staff/:operatorId/time': record('operator', 'operatorId'),
   'GET sbg/code-routes': list({ at: 'countries', row: { field: 'country' } }),
   'POST sbg/code-routes/:country/order': { country: 'param', name: 'country' },
   'POST sbg/code-routes/:country/routes/:route': { country: 'param', name: 'country' },

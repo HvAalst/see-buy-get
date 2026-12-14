@@ -361,4 +361,10 @@ export const BG_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.training.ownSignIn': 'За това е нужен Вашият собствен служебен вход: записът за обучение се води на името на човек, а общият ключ не назовава никого.',
   'refuse.training.whichCountry': 'Кажете за коя държава е таблото.',
   'refuse.training.allCountries': 'Всички държави заедно са за служители, които работят във всяка държава. Изберете една от Вашите държави.',
+  'refuse.training.passFirst': 'Тези екрани се отварят, след като преминете урока „{lesson}“. Отворете Обучение в конзолата: отнема около {minutes} минути. Администратор може да Ви даде повече време, като посочи защо.',
+  'refuse.training.noSuchStaff': 'Няма такъв служител.',
+  'refuse.training.notYourOwn': 'Повече време дава друг администратор, никога Вие самите.',
+  'refuse.training.notAsked': 'Този урок не се изисква от този служител.',
+  'refuse.training.howLong': 'Дайте от 1 до 30 дни.',
+  'refuse.training.whyMoreTime': 'Напишете защо се дава повече време, за да знае следващият читател.',
 };

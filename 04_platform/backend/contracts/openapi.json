@@ -6054,6 +6054,47 @@
         ]
       }
     },
+    "/v1/sbg/training/staff/{operatorId}/time": {
+      "post": {
+        "operationId": "Training.giveTime",
+        "parameters": [
+          {
+            "name": "operatorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrainingTimeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainingStaffRow"
+                }
+              }
+            }
+          }
+        },
+        "summary": "More time for one member of staff and one lesson asked of them, so many days from today, with why. Never to oneself.",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
     "/v1/sbg/business/me/parcels/account": {
       "get": {
         "operationId": "BusinessParcel.account",
@@ -59475,6 +59516,29 @@
           "at"
         ]
       },
+      "TrainingMoreTimeView": {
+        "type": "object",
+        "properties": {
+          "until": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "until",
+          "why",
+          "by",
+          "at"
+        ]
+      },
       "TrainingModuleRow": {
         "type": "object",
         "properties": {
@@ -59513,6 +59577,9 @@
           },
           "pass": {
             "$ref": "#/components/schemas/TrainingPassView"
+          },
+          "moreTime": {
+            "$ref": "#/components/schemas/TrainingMoreTimeView"
           },
           "id": {
             "type": "string"
@@ -59559,6 +59626,10 @@
           },
           "overdue": {
             "type": "boolean"
+          },
+          "gates": {
+            "type": "boolean",
+            "description": "Staff: the screens of their role stay closed until it is passed (staff-gate.ts)."
           }
         },
         "required": [
@@ -59859,6 +59930,9 @@
           "pass": {
             "$ref": "#/components/schemas/TrainingPassView"
           },
+          "moreTime": {
+            "$ref": "#/components/schemas/TrainingMoreTimeView"
+          },
           "moduleId": {
             "type": "string"
           },
@@ -59873,6 +59947,10 @@
           },
           "tests": {
             "type": "number"
+          },
+          "gates": {
+            "type": "boolean",
+            "description": "The screens of this role are closed to them now, until it is passed or more time is given."
           }
         },
         "required": [
@@ -59891,6 +59969,10 @@
               "$ref": "#/components/schemas/TrainingCell"
             }
           },
+          "operatorId": {
+            "type": "string",
+            "description": "Whom more time is given to."
+          },
           "name": {
             "type": "string"
           },
@@ -59899,10 +59981,15 @@
             "items": {
               "type": "string"
             }
+          },
+          "own": {
+            "type": "boolean",
+            "description": "The row of whoever asks: no more time is offered on it."
           }
         },
         "required": [
           "modules",
+          "operatorId",
           "name",
           "roles"
         ]
@@ -60266,6 +60353,34 @@
           }
         },
         "required": [
+          "why"
+        ]
+      },
+      "TrainingTimeDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "description": "On a laptop the typed name stands in for a sign-in.",
+            "maxLength": 80
+          },
+          "moduleId": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "days": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "why": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "moduleId",
+          "days",
           "why"
         ]
       },

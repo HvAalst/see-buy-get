@@ -18,6 +18,7 @@ import { CodeRoutesScreen } from './screens/CodeRoutesScreen';
 import { RegulationsScreen } from './screens/RegulationsScreen';
 import { FilesScreen } from './screens/FilesScreen';
 import { TrainingScreen } from './screens/TrainingScreen';
+import { TrainingGateNudge } from './TrainingGate';
 import { AbroadScreen } from './screens/AbroadScreen';
 import { StaffReadsScreen } from './screens/StaffReadsScreen';
 import { DocumentsScreen } from './screens/DocumentsScreen';
@@ -339,6 +340,8 @@ export function App() {
               </button>
             </p>
           ) : null}
+          {/* 2026-12-14 — a lesson that keeps some of one's screens closed (vetting, money) is said on every screen. */}
+          <TrainingGateNudge state={state} actions={actions} />
           {/* 2026-12-09 — every screen reads again when a country is picked (C1): drawn anew under the country now picked. */}
           <ReadAgainOnPick picked={state.picked}>
           {state.screen === 'settings' ? (

@@ -367,4 +367,10 @@ export const EN_REFUSALS_COUNTERS = {
   'refuse.training.ownSignIn': 'This needs your own staff sign-in: a training record is kept under a person’s name, and the shared key names nobody.',
   'refuse.training.whichCountry': 'Say which country the board is for.',
   'refuse.training.allCountries': 'Every country together is for staff who work in every country. Choose one of your own countries.',
+  'refuse.training.passFirst': 'These screens open once you pass the lesson “{lesson}”. Open Training in the console: it takes about {minutes} minutes. An administrator can give you more time, with why.',
+  'refuse.training.noSuchStaff': 'There is no such member of staff.',
+  'refuse.training.notYourOwn': 'More time is given by another administrator, never by yourself.',
+  'refuse.training.notAsked': 'This lesson is not asked of this member of staff.',
+  'refuse.training.howLong': 'Give from 1 to 30 days.',
+  'refuse.training.whyMoreTime': 'Write why more time is given, so the next reader knows.',
 } as const;

@@ -269,6 +269,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/training/check/:moduleId': 'admin',
   'POST sbg/training/check/:moduleId/release': 'admin',
   'POST sbg/training/check/:moduleId/withdraw': 'admin',
+  'POST sbg/training/staff/:operatorId/time': 'admin',
   // What a shop is shown of it (posters and hand-outs approved for shops): read by support as the shop's other lists are.
   'GET sbg/agents/:did/materials': 'support',
   'GET sbg/agents/:did/materials/:fileId/content': 'support',

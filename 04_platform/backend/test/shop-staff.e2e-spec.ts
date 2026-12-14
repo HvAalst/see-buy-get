@@ -10,6 +10,7 @@ import { COUNTER_ACTS } from '../src/modules/pudo/shop-staff.service';
 import { declared } from './declared';
 import { AGREED } from './agreed';
 import { staffOnboardsShop } from './staff-onboards-a-shop';
+import { TrainingService } from '../src/modules/pudo/training.service';
 
 /**
  * THE PEOPLE AT A SHOP'S COUNTER, over the wire (the user, 2026-10-18: "who is at the counter" → staff sign in with their
@@ -130,8 +131,12 @@ describe('the people at a shop’s counter, over the wire', () => {
     const parcel = (await http().get(`/v1/sbg/parcels/${theirs.parcelId}`).set(operator).expect(200)).body;
     expect(JSON.stringify(parcel)).not.toContain('Wanjiru');
 
-    // Taken out: their session ends on its next request, and they cannot open another.
+    // Taken out: their session ends on its next request, and they cannot open another; what they took and passed of a
+    // lesson at this shop goes with them (2026-12-14, training slice 2).
+    const forgot = jest.spyOn(app.get(TrainingService), 'forget');
     expect((await http().post(`/v1/sbg/shop/staff/${added.memberId}/remove`).set(shop.owner).expect(201)).body.state).toBe('removed');
+    expect(forgot).toHaveBeenCalledWith(`shopstaff:${added.memberId}`);
+    forgot.mockRestore();
     await http().get(`/v1/sbg/agents/${shop.did}`).set(staff).expect(401);
     await http().post(`/v1/sbg/shops/${shop.did}/staff-session`).set(person).expect(403);
 

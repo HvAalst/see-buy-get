@@ -1245,6 +1245,9 @@ export function createOperatorApi(sbg: SbgClient) {
     trainingCheckOne: (moduleId: string, lang: string) => sbg.request((c) => c.GET('/v1/sbg/training/check/{moduleId}', { params: { path: { moduleId }, query: { lang } } } as never)),
     trainingRelease: (moduleId: string, body: { by?: string }) => sbg.request((c) => c.POST('/v1/sbg/training/check/{moduleId}/release', { params: { path: { moduleId } }, body })),
     trainingWithdraw: (moduleId: string, body: { why: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/training/check/{moduleId}/withdraw', { params: { path: { moduleId } }, body })),
+    // 2026-12-14 (slice 2) — more time for one member of staff and one lesson asked of them, with why (never to oneself).
+    trainingGiveTime: (operatorId: string, body: { moduleId: string; days: number; why: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/training/staff/{operatorId}/time', { params: { path: { operatorId } }, body })),
     fileShelves: () => sbg.request((c) => c.GET('/v1/sbg/staff-files/shelves', {})),
     staffFiles: (ask: { country: string; folder?: string; subfolderId?: string; q?: string; language?: string; kind?: string; show?: string; offset?: number; limit?: number }) =>
       sbg.request((c) => c.GET('/v1/sbg/staff-files', { params: { query: ask } } as never)),

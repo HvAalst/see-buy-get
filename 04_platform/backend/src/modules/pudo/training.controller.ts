@@ -25,6 +25,8 @@ import {
   TrainingModuleView,
   TrainingResult,
   TrainingStaffDto,
+  TrainingStaffRow,
+  TrainingTimeDto,
   TrainingTestView,
   TrainingWhyDto,
   type Learner,
@@ -108,7 +110,7 @@ export class TrainingController {
     // and lets it through for everybody (staff-country.interceptor.ts), so the door itself keeps it to staff who work in
     // every country: a country’s own administrator reads the staff and the counts of their own countries, one at a time.
     if (code === '*' && !holdsEvery(actor?.staffCountries)) throw refused('FORBIDDEN', said('refuse.training.allCountries'));
-    return this.training.board(code, { ...(q ? { q } : {}), offset: numberOf(offset), limit: numberOf(limit) });
+    return this.training.board(code, { ...(q ? { q } : {}), offset: numberOf(offset), limit: numberOf(limit), ...(actor?.revocationKey ? { me: actor.revocationKey } : {}) });
   }
 
   /** Every module, with where its check stands. */
@@ -137,6 +139,14 @@ export class TrainingController {
   @Post('check/:moduleId/withdraw')
   withdraw(@Param('moduleId') moduleId: string, @Body() dto: TrainingWhyDto, @Actor() actor: IntrospectionResult): TrainingCheckRow {
     return this.training.withdraw(moduleId, namedStaff(actor, dto.by, said('refuse.training.ownSignIn')), dto.why);
+  }
+
+  /** More time for one member of staff and one lesson asked of them, so many days from today, with why. Never to oneself. */
+  @Roles('operator')
+  @Post('staff/:operatorId/time')
+  giveTime(@Param('operatorId') operatorId: string, @Body() dto: TrainingTimeDto, @Actor() actor: IntrospectionResult): TrainingStaffRow {
+    const by = namedStaff(actor, dto.by, said('refuse.training.ownSignIn'));
+    return this.training.giveTime(operatorId, dto.moduleId, dto.days, dto.why, { name: by, ...(actor?.revocationKey ? { key: actor.revocationKey } : {}) });
   }
 
   /* ------------------------------------------------------------------ inside -- */

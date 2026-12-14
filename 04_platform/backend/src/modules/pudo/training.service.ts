@@ -1,11 +1,15 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { randomBytes } from 'crypto';
+import type { IntrospectionResult } from '../../foundation/auth/auth.types';
+import type { StaffArea } from '../../foundation/auth/staff-areas.table';
 import { holdsEvery } from '../../foundation/auth/staff-countries';
+import { GATED_AREAS, useStaffGate, type GateHeld } from '../../foundation/auth/staff-gate';
 import { staffMay } from '../../foundation/auth/staff-roles';
 import { operatorKey, OperatorAccountService } from '../../foundation/entity/operator-account.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { refused } from './notice-words/refuse';
-import { said } from './notice-words/say';
+import { noticeOf, said } from './notice-words/say';
+import { NotificationService } from './notification.service';
 import { TRAINING_MODULES } from './training-content';
 import {
   TRAINING_ASKED_AT_LEAST,
@@ -28,6 +32,8 @@ import {
   type TrainingModuleList,
   type TrainingModuleRow,
   type TrainingModuleView,
+  type TrainingMoreTime,
+  type TrainingMoreTimeView,
   type TrainingOutsideRow,
   type TrainingQuestionCount,
   type TrainingRecord,
@@ -41,6 +47,12 @@ import {
 } from './training.types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** A reminder before a required lesson's day: this many days before it. */
+export const TRAINING_REMIND_BEFORE_DAYS = 3;
+/** What a member of staff took and passed is kept this long after their sign-in was taken away, then deleted. */
+export const TRAINING_KEPT_AFTER_LEAVING_DAYS = 365;
+/** Where a reminder opens the console. */
+const TRAINING_LINK = '/?go=training';
 const iso = (ms: number): string => new Date(ms).toISOString();
 
 /** How the board's staff list is asked for: searched by name, a page at a time. */
@@ -48,6 +60,8 @@ export interface BoardAsk {
   q?: string;
   offset?: number;
   limit?: number;
+  /** Who asks (their sign-in key): their own row says so, and is offered no more time (an administrator gives none to themselves). */
+  me?: string;
 }
 
 /**
@@ -74,10 +88,20 @@ export class TrainingService {
   private readonly releases = new PersistentMap<string, TrainingRelease>('training-releases');
   private readonly counts = new PersistentMap<string, TrainingQuestionCount>('training-question-counts');
   private readonly countsFor = this.counts.indexBy('module', (c) => c.moduleId);
+  /** More time given to one member of staff for one lesson, with why (giveTime). */
+  private readonly moreTime = new PersistentMap<string, TrainingMoreTime>('training-more-time');
+  /** Which reminders went: one per lesson, person, due day and stage, never twice. */
+  private readonly reminded = new PersistentMap<string, { id: string; at: string }>('training-reminded');
   /** The modules there are: the written ones; a test puts its own in their place. */
   private modules: readonly TrainingModule[] = TRAINING_MODULES;
 
-  constructor(@Optional() private readonly accounts?: OperatorAccountService) {}
+  constructor(
+    @Optional() private readonly accounts?: OperatorAccountService,
+    @Optional() private readonly notifications?: NotificationService,
+  ) {
+    // A role's screens open once its lesson is passed: the one global guard asks here (staff-gate.ts).
+    useStaffGate((auth, area, now) => this.gateFor(auth, area, now));
+  }
 
   /** For a test: other modules than the written ones. */
   useModules(modules: readonly TrainingModule[]): void {
@@ -197,6 +221,8 @@ export class TrainingService {
     }
     // A test started and never sent has no record yet.
     for (const [id, attempt] of [...this.attempts.entries()]) if (attempt.learner === learnerKey) this.attempts.delete(id);
+    for (const [id, more] of [...this.moreTime.entries()]) if (more.learner === learnerKey) this.moreTime.delete(id);
+    for (const id of [...this.reminded.keys()]) if (id.startsWith(`${learnerKey}|`)) this.reminded.delete(id);
     return gone;
   }
 
@@ -213,10 +239,7 @@ export class TrainingService {
       .sort((a, b) => a.name.localeCompare(b.name));
     const offset = Math.max(0, Math.floor(ask.offset ?? 0));
     const limit = Math.min(100, Math.max(1, Math.floor(ask.limit ?? 50)));
-    const staff: TrainingStaffRow[] = people.slice(offset, offset + limit).map((a) => {
-      const learner: Learner = { key: operatorKey(a.operatorId), audience: 'staff', name: a.name, roles: a.roles, countries: a.countries, since: a.createdAt };
-      return { name: a.name, roles: [...a.roles], modules: staffModules.map((m) => this.cellFor(m.def, learner, now)) };
-    });
+    const staff: TrainingStaffRow[] = people.slice(offset, offset + limit).map((a) => this.staffRow(a, staffModules, now, ask.me));
 
     const outside: TrainingOutsideRow[] = this.modules
       .filter((m) => m.def.audience !== 'staff' && this.released(m.def))
@@ -320,7 +343,124 @@ export class TrainingService {
       .map((c) => ({ moduleId: c.moduleId, dueBy: c.dueBy!, overdue: Boolean(c.overdue) }));
   }
 
+  /* ---------------------------------------------------------------- the gate -- */
+
+  /**
+   * THE GATE (staff-gate.ts): the lesson a named member of staff owes before a door of this role opens, or null. Only the
+   * gated roles (vetting, money), only a lesson released at the version written now (a changed one waiting to be checked
+   * closes nothing), and never what more time keeps open.
+   */
+  gateFor(auth: IntrospectionResult, area: StaffArea, now: number = Date.now()): GateHeld | null {
+    const key = auth.revocationKey;
+    if (!key || !key.startsWith('operator:')) return null;
+    const mod = this.modules.find((m) => m.def.audience === 'staff' && m.def.staffRole === area);
+    if (!mod) return null;
+    const account = this.accounts?.list(now).find((a) => operatorKey(a.operatorId) === key);
+    const learner: Learner = { key, audience: 'staff', roles: auth.staffRoles ?? [], ...(account ? { since: account.createdAt } : {}) };
+    return this.gates(mod.def, learner, now) ? { moduleId: mod.def.id, title: mod.words.en.title, minutes: mod.def.minutes } : null;
+  }
+
+  /**
+   * MORE TIME, BY AN ADMINISTRATOR, WITH WHY: one member of staff, one lesson asked of them, so many days from today (one to
+   * thirty). Never to oneself. The person is told on their bell.
+   */
+  giveTime(operatorId: string, moduleId: string, days: number, why: string, by: { name: string; key?: string }, now: number = Date.now()): TrainingStaffRow {
+    const account = this.accounts?.list(now).find((a) => a.operatorId === operatorId);
+    if (!account) throw refused('NOT_FOUND', said('refuse.training.noSuchStaff'));
+    const key = operatorKey(account.operatorId);
+    if (by.key === key) throw refused('FORBIDDEN', said('refuse.training.notYourOwn'));
+    const mod = this.modules.find((m) => m.def.id === moduleId && m.def.audience === 'staff' && this.released(m.def));
+    if (!mod) throw refused('NOT_FOUND', said('refuse.training.noSuchModule'));
+    const learner = staffLearner(account);
+    if (!this.requiredOf(mod.def, learner)) throw refused('CONFLICT', said('refuse.training.notAsked'));
+    const n = Math.floor(Number(days));
+    if (!Number.isFinite(n) || n < 1 || n > 30) throw refused('BAD_REQUEST', said('refuse.training.howLong'));
+    const reason = String(why ?? '').trim();
+    if (!reason) throw refused('BAD_REQUEST', said('refuse.training.whyMoreTime'));
+    const id = recordId(key, mod.def.id);
+    this.moreTime.set(id, { id, learner: key, moduleId: mod.def.id, until: iso(now + n * DAY_MS), why: reason, by: by.name, ...(by.key ? { byKey: by.key } : {}), at: iso(now) });
+    void this.notifications
+      ?.notify(key, { kind: 'training_due', ...noticeOf(said('training.moreTime.title', { lesson: mod.words.en.title }), said('training.moreTime.body', { days: n, why: reason })), link: TRAINING_LINK, tag: `training:${mod.def.id}` }, { replaces: true })
+      .catch(() => undefined);
+    return this.staffRow(account, this.modules.filter((m) => m.def.audience === 'staff' && this.released(m.def)), now);
+  }
+
+  /**
+   * REMINDERS ON THE BELL, for each member of staff and each lesson asked of them and not passed: once when it is asked
+   * (or, for a role whose screens wait for it, that they wait), once a few days before its day, once when the day passed.
+   * Each goes once for its day: more time, or a lesson asked again, makes a new day and so new reminders. Answers how many.
+   */
+  async remind(now: number = Date.now()): Promise<number> {
+    if (!this.notifications || !this.accounts) return 0;
+    const open = this.modules.filter((m) => m.def.audience === 'staff' && this.current(m.def));
+    let told = 0;
+    for (const account of this.accounts.list(now)) {
+      const learner = staffLearner(account);
+      for (const m of open) {
+        const cell = this.cellFor(m.def, learner, now);
+        if (!cell.required || cell.state === 'passed' || !cell.dueBy) continue;
+        const stage = cell.gates ? 'gates' : cell.overdue ? 'overdue' : Date.parse(cell.dueBy) - now <= TRAINING_REMIND_BEFORE_DAYS * DAY_MS ? 'soon' : 'asked';
+        const id = `${learner.key}|${m.def.id}|${cell.dueBy}|${stage}`;
+        if (this.reminded.has(id)) continue;
+        this.reminded.set(id, { id, at: iso(now) });
+        const lesson = m.words.en.title;
+        const days = Math.max(1, Math.ceil((Date.parse(cell.dueBy) - now) / DAY_MS));
+        const [title, body] =
+          stage === 'gates'
+            ? [said('training.gates.title', { lesson }), said('training.gates.body', { minutes: m.def.minutes })]
+            : stage === 'overdue'
+              ? [said('training.overdue.title', { lesson }), said('training.overdue.body')]
+              : [said(stage === 'soon' ? 'training.soon.title' : 'training.asked.title', { lesson }), said('training.asked.body', { days, minutes: m.def.minutes })];
+        await this.notifications
+          .notify(learner.key, { kind: 'training_due', ...noticeOf(title, body), link: TRAINING_LINK, tag: `training:${m.def.id}` }, { replaces: true })
+          .catch(() => undefined);
+        told += 1;
+      }
+    }
+    return told;
+  }
+
+  /**
+   * WHO LEFT: a member of staff whose sign-in was taken away a year ago has what they took and passed deleted (kept that long
+   * as the record that they were trained while they worked). Reminders older than that are let go too. Answers how many.
+   */
+  forgetDeparted(now: number = Date.now()): number {
+    let gone = 0;
+    for (const d of this.accounts?.departed() ?? []) {
+      if (now - Date.parse(d.revokedAt) >= TRAINING_KEPT_AFTER_LEAVING_DAYS * DAY_MS) gone += this.forget(d.key);
+    }
+    for (const [id, r] of [...this.reminded.entries()]) if (now - Date.parse(r.at) > TRAINING_KEPT_AFTER_LEAVING_DAYS * DAY_MS) this.reminded.delete(id);
+    return gone;
+  }
+
   /* ------------------------------------------------------------------ inside -- */
+
+  /** Whether this lesson keeps the screens of its role closed to this person now (staff-gate.ts). */
+  private gates(def: TrainingModuleDef, learner: Learner, now: number): boolean {
+    if (def.audience !== 'staff' || !def.staffRole || !GATED_AREAS.includes(def.staffRole as StaffArea)) return false;
+    if (!this.requiredOf(def, learner) || !this.current(def)) return false;
+    const record = this.records.get(recordId(learner.key, def.id));
+    const state = this.stateOf(def, record, now);
+    if (state === 'passed' || this.moreTimeOf(learner.key, def.id, now)) return false;
+    // A pass that stopped counting (a changed lesson, a year gone): the days every required lesson is given, to pass it again.
+    if (state === 'again') {
+      const due = this.dueBy(def, learner, record);
+      return !due || now > Date.parse(due);
+    }
+    return true;
+  }
+
+  /** More time still running for this person and lesson. */
+  private moreTimeOf(learnerKey: string, moduleId: string, now: number): TrainingMoreTimeView | undefined {
+    const more = this.moreTime.get(recordId(learnerKey, moduleId));
+    return more && now < Date.parse(more.until) ? { until: more.until, why: more.why, by: more.by, at: more.at } : undefined;
+  }
+
+  /** One member of staff on the board: their name, roles, and where they stand in each staff lesson. */
+  private staffRow(a: { operatorId: string; name: string; roles: readonly string[]; countries: readonly string[]; createdAt: string }, staffModules: readonly TrainingModule[], now: number, me?: string): TrainingStaffRow {
+    const learner = staffLearner(a);
+    return { operatorId: a.operatorId, name: a.name, roles: [...a.roles], modules: staffModules.map((m) => this.cellFor(m.def, learner, now)), ...(me && learner.key === me ? { own: true } : {}) };
+  }
 
   /** Released, and not taken away: at whichever version. */
   private released(def: TrainingModuleDef): boolean {
@@ -389,7 +529,10 @@ export class TrainingService {
     const record = this.records.get(recordId(learner.key, def.id));
     const state = this.stateOf(def, record, now);
     const required = this.requiredOf(def, learner);
-    const dueBy = required && state !== 'passed' ? this.dueBy(def, learner, record) : undefined;
+    const more = this.moreTimeOf(learner.key, def.id, now);
+    let dueBy = required && state !== 'passed' ? this.dueBy(def, learner, record) : undefined;
+    // More time given moves the day on, never back.
+    if (dueBy && more && Date.parse(more.until) > Date.parse(dueBy)) dueBy = more.until;
     return {
       moduleId: def.id,
       state,
@@ -397,6 +540,8 @@ export class TrainingService {
       ...(record?.pass ? { pass: { ...record.pass } } : {}),
       ...(dueBy ? { dueBy, overdue: now > Date.parse(dueBy) } : {}),
       tests: record?.tests ?? 0,
+      ...(this.gates(def, learner, now) ? { gates: true } : {}),
+      ...(more && state !== 'passed' ? { moreTime: more } : {}),
     };
   }
 
@@ -424,6 +569,8 @@ export class TrainingService {
       ...(current ? {} : { checking: true }),
       // Nothing is due of a module nobody can take yet.
       ...(cell.required && current ? { required: true, ...(cell.dueBy ? { dueBy: cell.dueBy, overdue: cell.overdue } : {}) } : {}),
+      ...(cell.gates ? { gates: true } : {}),
+      ...(cell.moreTime && current ? { moreTime: cell.moreTime } : {}),
     };
   }
 
@@ -482,6 +629,11 @@ export class TrainingService {
  */
 export function checksLessons(roles: readonly string[] | undefined, countries: readonly string[] | undefined): boolean {
   return staffMay(roles, 'admin') && holdsEvery(countries);
+}
+
+/** A member of staff as a learner: their own account, roles, countries and the day they joined. */
+function staffLearner(a: { operatorId: string; name: string; roles: readonly string[]; countries: readonly string[]; createdAt: string }): Learner {
+  return { key: operatorKey(a.operatorId), audience: 'staff', name: a.name, roles: a.roles, countries: a.countries, since: a.createdAt };
 }
 
 function recordId(learner: string, moduleId: string): string {

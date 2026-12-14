@@ -345,4 +345,13 @@ export const BG_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'staffNotice.hubStop.waitedHours': '{hours, plural, one {# час} other {# часа}}',
   'staffNotice.hubStop.waitedDays': '{days, plural, one {# ден} other {# дни}}',
   'staffNotice.morning.withStops': '{where}. {stops}',
+  'training.asked.title': 'От Вас се изисква урок: {lesson}',
+  'training.soon.title': 'Срокът на урок наближава: {lesson}',
+  'training.asked.body': 'Преминете го до {days, plural, one {# ден} other {# дни}}. Отворете Обучение в конзолата: отнема около {minutes} минути.',
+  'training.overdue.title': 'Срокът на урок мина: {lesson}',
+  'training.overdue.body': 'Отворете Обучение в конзолата и го преминете или поискайте от администратор повече време.',
+  'training.gates.title': 'Урок отваря Вашите екрани: {lesson}',
+  'training.gates.body': 'Екраните на тази роля остават затворени, докато не го преминете. Отворете Обучение в конзолата: отнема около {minutes} минути. Администратор може да Ви даде повече време, като посочи защо.',
+  'training.moreTime.title': 'Повече време за урок: {lesson}',
+  'training.moreTime.body': 'Имате още {days, plural, one {# ден} other {# дни}}, за да го преминете. Защо: {why}',
 };

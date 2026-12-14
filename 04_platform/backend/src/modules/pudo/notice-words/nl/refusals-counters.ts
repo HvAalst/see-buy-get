@@ -360,4 +360,10 @@ export const NL_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.training.ownSignIn': 'Hiervoor is je eigen medewerkersaanmelding nodig: wat iemand heeft geleerd, staat op naam van een persoon, en de gedeelde sleutel noemt niemand.',
   'refuse.training.whichCountry': 'Zeg voor welk land het overzicht is.',
   'refuse.training.allCountries': 'Alle landen samen is voor medewerkers die in elk land werken. Kies een van je eigen landen.',
+  'refuse.training.passFirst': 'Deze schermen gaan open zodra je de les “{lesson}” hebt gehaald. Open Opleiding in de console: het duurt ongeveer {minutes} minuten. Een beheerder kan je meer tijd geven, met de reden erbij.',
+  'refuse.training.noSuchStaff': 'Deze medewerker bestaat niet.',
+  'refuse.training.notYourOwn': 'Meer tijd geeft een andere beheerder, nooit jijzelf.',
+  'refuse.training.notAsked': 'Deze les wordt niet van deze medewerker gevraagd.',
+  'refuse.training.howLong': 'Geef 1 tot 30 dagen.',
+  'refuse.training.whyMoreTime': 'Schrijf waarom er meer tijd wordt gegeven, zodat de volgende lezer het weet.',
 };

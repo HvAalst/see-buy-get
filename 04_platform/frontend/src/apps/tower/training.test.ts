@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AUDIENCE_SAID, CHECK_SAID, EVERY, boardCountries, cellSaid, everywhere, practiceLink, trainingViews, waitingFirst, wrongPercent, type CheckRow } from './training';
+import { AUDIENCE_SAID, CHECK_SAID, EVERY, GATED_ROLES, TIME_DAYS, boardCountries, cellSaid, everywhere, gatedLessons, owedCells, practiceLink, trainingViews, waitingFirst, wrongPercent, type BoardCell, type CheckRow } from './training';
 import { lessonAsked } from '../../shared/learn/practice-boot';
 
 /*
@@ -94,5 +94,27 @@ describe('the lessons to check', () => {
     expect(practiceLink(row('x', 'to_check', { app: '../tower', lesson: 'take-in' }), 'https://seebuyget.com/')).toBeNull();
     expect(practiceLink(row('x', 'to_check', { app: 'agent', lesson: 'take-in&go=wallet' }), 'https://seebuyget.com/')).toBeNull();
     expect(practiceLink(row('a b&c', 'to_check', { app: 'agent', lesson: 'take-in' }), '/')).toBe('/agent/?practice=take-in&of=a%20b%26c&from=console');
+  });
+});
+
+describe('a role’s screens, and more time (slice 2)', () => {
+  const cell = (over: Partial<BoardCell>): BoardCell => ({ moduleId: 'staff.vetting', state: 'new', required: true, tests: 0, ...over }) as BoardCell;
+
+  it('says first that a lesson keeps screens closed, in words, and passed still wins', () => {
+    expect(cellSaid(cell({ gates: true, overdue: true, dueBy: '2026-12-01T00:00:00.000Z' }))).toEqual({ key: 'tower.training.cell.gates', tone: 'danger' });
+    expect(cellSaid(cell({ state: 'passed', pass: { at: '2026-12-02T00:00:00.000Z', right: 9, of: 10, version: 1 } as BoardCell['pass'] })).key).toBe('tower.training.cell.passed');
+  });
+
+  it('offers more time only for lessons asked and not passed, and never on one’s own row', () => {
+    const modules = [cell({ moduleId: 'a' }), cell({ moduleId: 'b', state: 'passed' }), cell({ moduleId: 'c', required: false }), cell({ moduleId: 'd', state: 'again' })];
+    expect(owedCells({ modules }).map((c) => c.moduleId)).toEqual(['a', 'd']);
+    expect(owedCells({ modules, own: true })).toEqual([]);
+    // From one to thirty days, as the server takes them.
+    expect(TIME_DAYS.every((n) => n >= 1 && n <= 30)).toBe(true);
+  });
+
+  it('names the lessons that keep one’s own screens closed, for the roles that wait for one', () => {
+    expect(gatedLessons([{ title: 'Vetting', gates: true }, { title: 'Money' }, { title: 'Support', gates: false }])).toEqual(['Vetting']);
+    expect([...GATED_ROLES]).toEqual(['vetting', 'money']);
   });
 });

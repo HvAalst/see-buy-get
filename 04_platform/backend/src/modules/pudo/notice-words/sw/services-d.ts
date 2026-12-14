@@ -345,4 +345,13 @@ export const SW_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'staffNotice.hubStop.waitedHours': '{hours, plural, one {saa #} other {saa #}}',
   'staffNotice.hubStop.waitedDays': '{days, plural, one {siku #} other {siku #}}',
   'staffNotice.morning.withStops': '{where}. {stops}',
+  'training.asked.title': 'Unatakiwa kusoma somo: {lesson}',
+  'training.soon.title': 'Somo linahitajika hivi karibuni: {lesson}',
+  'training.asked.body': 'Lifaulu ndani ya {days, plural, one {siku #} other {siku #}}. Fungua Mafunzo kwenye konsoli: inachukua takriban dakika {minutes}.',
+  'training.overdue.title': 'Siku ya somo imepita: {lesson}',
+  'training.overdue.body': 'Fungua Mafunzo kwenye konsoli na ulifaulu, au umwombe msimamizi muda zaidi.',
+  'training.gates.title': 'Somo linafungua skrini zako: {lesson}',
+  'training.gates.body': 'Skrini za jukumu hili zinabaki zimefungwa hadi ulifaulu. Fungua Mafunzo kwenye konsoli: inachukua takriban dakika {minutes}. Msimamizi anaweza kukupa muda zaidi, akieleza sababu.',
+  'training.moreTime.title': 'Muda zaidi kwa somo: {lesson}',
+  'training.moreTime.body': 'Una {days, plural, one {siku # zaidi} other {siku # zaidi}} kulifaulu. Sababu: {why}',
 };

@@ -9,6 +9,7 @@ import { staffNetworkAllows } from './staff-network';
 import { SETUP_KEY_KEY, isStaffAccount, setupKeyOutsideSandbox } from './setup-key';
 import { STAFF_OUTSIDE_SANDBOX_KEY } from './engine-surface';
 import { staffAreaOf, staffMay, staffRefusal } from './staff-roles';
+import { staffGateHolds } from './staff-gate';
 import { DEVELOPER_ONLY, FOR_THE_DEVELOPER_KEY, isStoreDeveloper } from './for-the-developer';
 import { AT_THE_COUNTER_KEY, OWNER_ONLY, isShopStaff } from './at-the-counter';
 import { FOR_THE_WALL_KEY, WALL_ONLY, isWallScreen } from './for-the-wall';
@@ -106,6 +107,10 @@ export class AuthGuard implements CanActivate {
     if (isStaffAccount(auth)) {
       const area = staffAreaOf(context);
       if (!staffMay(auth.staffRoles, area)) throw new ForbiddenException(staffRefusal(area));
+      // 2026-12-14 — and a vetting or money door opens once its role's lesson is passed (staff-gate.ts). Said with the lesson
+      // and the way back: Training is a door of their own, always open, and an administrator can give more time.
+      const owed = staffGateHolds(auth, area);
+      if (owed) throw refused('FORBIDDEN', said('refuse.training.passFirst', { lesson: owed.title, minutes: owed.minutes }), { reason: 'training', moduleId: owed.moduleId });
     }
 
     // The engine's unwritten routes: past the marks above, open — to staff anywhere else, to a sign-in on a laptop.

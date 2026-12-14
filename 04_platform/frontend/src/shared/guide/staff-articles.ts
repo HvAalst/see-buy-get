@@ -1110,7 +1110,8 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "After the test you see whether you passed, and every wrong answer is explained. A test not passed can be taken again; the questions are drawn again.",
       "To see who passed (administrators): open Who passed. Staff are listed by name against each staff lesson, with the day a lesson is to be passed by. Search by name; the list goes by page.",
       "To check a lesson (administrators who work in every country): open To check and press Read it. Every situation and every question is shown with its answer marked, in each language the lesson is written in. For a lesson with a practice round, press Try its practice round to walk through it in the app it is for.",
-      "To release it: press Release version. From then on it is offered to the people it is for. To take it back: press Take it away, with why."
+      "To release it: press Release version. From then on it is offered to the people it is for. To take it back: press Take it away, with why.",
+      "To give a member of staff more time (administrators): open Who passed and press Give more time beside their name. Choose the lesson, how many days from today (3, 7, 14 or 30) and write why. They are told on their bell, and who gave it and why stays beside the lesson. You cannot give yourself more time."
     ],
     notes: [
       "A lesson required of you shows the day it is to be passed by: 14 days after it was released, or after your account was made. The lesson for all staff is asked again every year.",
@@ -1118,7 +1119,11 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Questions most often answered wrong are listed under Who passed, once a question was asked five times. They show what to write more clearly, or which screen to make plainer.",
       "When a lesson is changed, its new version waits under To check. People keep the released version until the new one is released.",
       "A lesson is the same in every country. That is why To check is shown only to an administrator who works in every country; an administrator of one country sees My training and Who passed.",
-      "A practice round runs the real app on example parcels: nothing is saved or sent, and the real sign-in on the device is not used."
+      "A practice round runs the real app on example parcels: nothing is saved or sent, and the real sign-in on the device is not used.",
+      "Vetting and money: the screens of these roles open once you pass the role’s own lesson. Until then they answer that they wait for it, and every screen of the console says which lesson, with Open Training. More time from an administrator opens them again until its day.",
+      "The lesson for all staff, and those for support and administration, are asked within 14 days, and nothing is closed meanwhile.",
+      "Reminders come on the bell: when a lesson is asked of you, a few days before its day, and when the day has passed. Each comes once.",
+      "When a member of staff leaves, their results are kept for a year and then deleted. A shop’s counter person who is removed has their results deleted at once."
     ]
   }
 ];

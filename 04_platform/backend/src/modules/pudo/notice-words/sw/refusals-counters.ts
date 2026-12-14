@@ -361,4 +361,10 @@ export const SW_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.training.ownSignIn': 'Hili linahitaji kuingia kwako mwenyewe kama mfanyakazi: rekodi ya mafunzo huwekwa kwa jina la mtu, na ufunguo wa pamoja hautaji mtu yeyote.',
   'refuse.training.whichCountry': 'Sema ubao ni wa nchi gani.',
   'refuse.training.allCountries': 'Nchi zote kwa pamoja ni kwa wafanyakazi wanaofanya kazi katika kila nchi. Chagua mojawapo ya nchi zako mwenyewe.',
+  'refuse.training.passFirst': 'Skrini hizi zinafunguka ukishafaulu somo “{lesson}”. Fungua Mafunzo kwenye konsoli: inachukua takriban dakika {minutes}. Msimamizi anaweza kukupa muda zaidi, akieleza sababu.',
+  'refuse.training.noSuchStaff': 'Hakuna mfanyakazi kama huyo.',
+  'refuse.training.notYourOwn': 'Muda zaidi hutolewa na msimamizi mwingine, kamwe si wewe mwenyewe.',
+  'refuse.training.notAsked': 'Somo hili halitakiwi kwa mfanyakazi huyu.',
+  'refuse.training.howLong': 'Toa siku kuanzia 1 hadi 30.',
+  'refuse.training.whyMoreTime': 'Andika kwa nini muda zaidi unatolewa, ili msomaji anayefuata ajue.',
 };

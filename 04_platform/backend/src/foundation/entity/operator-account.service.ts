@@ -436,6 +436,11 @@ export class OperatorAccountService {
     });
   }
 
+  /** 2026-12-14 — members of staff whose sign-in was taken away, and since when: what is kept of them is deleted in time (training). */
+  departed(): Array<{ key: string; revokedAt: string }> {
+    return [...this.accounts.values()].filter((a) => a.revokedAt).map((a) => ({ key: operatorKey(a.operatorId), revokedAt: a.revokedAt! }));
+  }
+
   /** Every staff account still able to sign in, oldest first. Never a salt, a hash or a secret. */
   list(now: number = Date.now()): OperatorAccountView[] {
     // Not `.map(viewOf)`: that hands the row's position to the view as its clock, and a reset that lapsed a week ago
