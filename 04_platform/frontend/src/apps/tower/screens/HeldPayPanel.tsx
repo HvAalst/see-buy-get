@@ -4,7 +4,7 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { formatDate, formatMoney, useT, type MessageKey } from '../../../shared/i18n';
 import { frontDoorUrl } from '../../../shared/frontDoor';
 import type { TowerActions, TowerState } from '../useTowerApp';
-import { DocumentStrip } from './DocumentStrip';
+import { DocumentStrip, throughDoor } from './DocumentStrip';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import type { SbgError } from '../../../lib/sbg';
 
@@ -97,6 +97,8 @@ export function HeldRow({ row, state, actions, onChanged }: { row: HoldRow; stat
       {t(key)} <span class={ctag(v ? 'ok' : 'warn')}>{yes(v)}</span>
     </li>
   );
+  // 2026-12-15 — the photos through the held load’s own door: support, in the load’s country, while it waits on them.
+  const photoOf = throughDoor(actions, (api, id, v) => api.heldPayPhotoBlob(row.freightId, id, v));
   const f = row.reading.facts;
   const step = row.reading.step;
   return (
@@ -116,22 +118,22 @@ export function HeldRow({ row, state, actions, onChanged }: { row: HoldRow; stat
         <div>
           <p class="cfield__label">{t('tower.hold.atPickup')}</p>
           <p class="chint">{row.pickupNote ? `“${row.pickupNote}”` : t('tower.hold.nothingNoted')}</p>
-          <DocumentStrip refs={row.pickupPhotoRef ? [row.pickupPhotoRef] : []} state={state} actions={actions} titleKey="tower.hold.photos" emptyKey="tower.hold.noPhoto" />
+          <DocumentStrip refs={row.pickupPhotoRef ? [row.pickupPhotoRef] : []} state={state} actions={actions} load={photoOf} titleKey="tower.hold.photos" emptyKey="tower.hold.noPhoto" />
         </div>
         <div>
           <p class="cfield__label">{t('tower.hold.atDoor')}</p>
           <p class="chint">{row.doorNotes.length ? row.doorNotes.join(', ') : t('tower.hold.nothingNoted')}</p>
-          <DocumentStrip refs={row.doorPhotoRef ? [row.doorPhotoRef] : []} state={state} actions={actions} titleKey="tower.hold.photos" emptyKey="tower.hold.noPhoto" />
+          <DocumentStrip refs={row.doorPhotoRef ? [row.doorPhotoRef] : []} state={state} actions={actions} load={photoOf} titleKey="tower.hold.photos" emptyKey="tower.hold.noPhoto" />
         </div>
         <div>
           <p class="cfield__label">{t('tower.hold.reported', { kind: t(KIND_WORDS[row.problem.kind] ?? 'tower.hold.kindDamaged') })}</p>
           <p class="chint">“{row.problem.description}”</p>
-          <DocumentStrip refs={row.problem.photoRef ? [row.problem.photoRef] : []} state={state} actions={actions} titleKey="tower.hold.photos" emptyKey="tower.hold.noPhoto" />
+          <DocumentStrip refs={row.problem.photoRef ? [row.problem.photoRef] : []} state={state} actions={actions} load={photoOf} titleKey="tower.hold.photos" emptyKey="tower.hold.noPhoto" />
         </div>
         <div>
           <p class="cfield__label">{t('tower.hold.driverSays')}</p>
           <p class="chint">{row.answer ? `“${row.answer.words}”` : t('tower.hold.noAnswer')}</p>
-          {row.answer?.photoRefs.length ? <DocumentStrip refs={row.answer.photoRefs} state={state} actions={actions} titleKey="tower.hold.photos" emptyKey="tower.hold.noPhoto" /> : null}
+          {row.answer?.photoRefs.length ? <DocumentStrip refs={row.answer.photoRefs} state={state} actions={actions} load={photoOf} titleKey="tower.hold.photos" emptyKey="tower.hold.noPhoto" /> : null}
         </div>
       </div>
 

@@ -177,6 +177,7 @@ export const NL_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.companyDocuments.thisDocumentIs': 'Dit document is {status}',
   'refuse.companyDocuments.thisPaperIsNothingToStrike': 'Dit stuk is {status}: er valt niets door te halen',
   'refuse.companyDocuments.thisWasAPhotoOf': 'Dit was een foto van iemands identiteitsbewijs. Hij is verwijderd toen hij werd gecontroleerd, op {on}; de controle blijft bewaard.',
+  'refuse.companyDocuments.thisPaperWasSentWith': 'Dit stuk is meegestuurd met een aanvraag die SeeBuyGet-medewerkers hebben geweigerd. Het is bij de weigering verwijderd, op {on}; de reden blijft bewaard.',
   'refuse.companyPaperReports.thisPaperIsItDoesNot': 'Dit stuk is {status}: het telt niet mee en er valt niets te melden',
   'refuse.companyPaperReports.sayWhatIsWrongWithItCategories': 'Zeg wat er mis mee is: {categories}',
   'refuse.companyPaperReports.theCompanyHasUntilToAnswer': 'Het bedrijf heeft tot {until} om te antwoorden. Over het doorhalen wordt besloten zodra het heeft geantwoord, of zodra die dag voorbij is. Een melding afwijzen wacht niet',

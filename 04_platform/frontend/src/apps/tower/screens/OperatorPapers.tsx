@@ -3,7 +3,7 @@ import { Icon, Listing } from '../../../shared/ui';
 import { formatDate, useT, type Translate } from '../../../shared/i18n';
 import { paperDay, paperKindLabel, paperLine, papersToShow, type PaperView } from '../../../shared/papers';
 import { ConsoleDetail } from '../ConsoleDetail';
-import { DocumentStrip } from './DocumentStrip';
+import { DocumentStrip, throughDoor } from './DocumentStrip';
 import { CardPhoto, Fig } from './PapersScreen';
 import { operatorWaiting, type CarrierKind, type CarrierPaperRow, type SentPaper } from '../papers';
 import type { TowerActions, TowerState } from '../useTowerApp';
@@ -174,7 +174,7 @@ function OperatorSheet({ row, state, actions }: { row: CarrierPaperRow; state: T
  * Without one: what is on record and where it came from. Recording a date with no document stays possible
  * — somebody may have the paper in their hand — but it is the smaller control, and it says so.
  */
-function PaperSection({ row, kind, state, actions }: { row: CarrierPaperRow; kind: CarrierKind; state: TowerState; actions: TowerActions }) {
+export function PaperSection({ row, kind, state, actions }: { row: CarrierPaperRow; kind: CarrierKind; state: TowerState; actions: TowerActions }) {
   const t = useT();
   const sent = row.sent?.[kind];
   const [mode, setMode] = useState<'view' | 'record' | 'refuse'>('view');
@@ -184,6 +184,8 @@ function PaperSection({ row, kind, state, actions }: { row: CarrierPaperRow; kin
   const copy = row.copies?.[kind];
   const label = paperKindLabel(kind, t);
   const readFrom = !paper?.expiresAt ? null : copy ? t('tower.carrierPapers.readFromSent') : t('tower.carrierPapers.readFromWord');
+  // 2026-12-15 — through the fleet's own door: staff who check papers, in its country; one sent while it waits, a copy while on record.
+  const photoOf = throughDoor(actions, (api, id, v) => api.carrierPaperBlob(row.did, id, v));
 
   return (
     <section class="cons__panel">
@@ -197,7 +199,7 @@ function PaperSection({ row, kind, state, actions }: { row: CarrierPaperRow; kin
             {t('tower.carrierPapers.sentRead', { date: formatDate(sent.sentAt), expires: paperDay(sent.expiresAt) })}
             {sent.reference ? ` ${t('tower.carrierPapers.sentNumber', { number: sent.reference })}` : ''}
           </p>
-          <CardPhoto mediaId={sent.copyRef} name={row.companyName} actions={actions} />
+          <CardPhoto mediaId={sent.copyRef} name={row.companyName} actions={actions} load={photoOf} />
           {mode === 'refuse' ? (
             <RefusePaperForm row={row} kind={kind} state={state} actions={actions} onCancel={() => setMode('view')} />
           ) : (
@@ -213,7 +215,7 @@ function PaperSection({ row, kind, state, actions }: { row: CarrierPaperRow; kin
             <Fig label={t('tower.papers.runsOut')}>{paper?.expiresAt ? paperDay(paper.expiresAt.slice(0, 10)) : t('tower.carrierPapers.noDate')}</Fig>
             {readFrom ? <Fig label={t('tower.papers.readFrom')}>{readFrom}</Fig> : null}
           </div>
-          {copy ? <DocumentStrip refs={[copy]} state={state} actions={actions} titleKey="tower.carrierPapers.readFromPhoto" emptyKey="tower.carrierPapers.noProof" /> : null}
+          {copy ? <DocumentStrip refs={[copy]} state={state} actions={actions} load={photoOf} titleKey="tower.carrierPapers.readFromPhoto" emptyKey="tower.carrierPapers.noProof" /> : null}
           {refused ? (
             <p class="cons__caveat">
               <Icon name="info" size={16} />

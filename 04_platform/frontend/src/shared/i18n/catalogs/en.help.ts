@@ -284,7 +284,7 @@ export const enHelp = {
   // 2026-11-02 — the papers come straight after signing up, by camera or from the phone; the start screen keeps them for later.
   'help.business-check.step1': 'Signing up, straight after the business is saved: its registration certificate, then the ID of the person speaking for it — each by “Take a photo” or “Choose a photo or PDF” — then “Ask SeeBuyGet to check us”. Each of them can wait.',
   'help.business-check.step2': 'Left for later? The start screen keeps “SeeBuyGet’s check”: the same two buttons for each paper, then “Ask SeeBuyGet to check us”.',
-  'help.business-check.step3': 'Refused? The business reads the reason in its app and by email, puts it right, and asks again.',
+  'help.business-check.step3': 'Refused? The business reads the reason in its app and by email, puts it right, sends both papers again, and asks again.',
   // The procedures of the electronic consignment note (e-CMR Protocol, Art. 5(1)(a)–(f)), as the system does them today.
   'help.electronic-note.title': 'How the electronic consignment note works',
   'help.electronic-note.summary': 'Every load carries its consignment note electronically. Using it, the sender, the carrier and the receiver agree to these procedures: how it is made out and handed over, how it stays as signed, who reads it, how delivery is confirmed, how it is added to, and how it is replaced by paper.',
@@ -320,8 +320,9 @@ export const enHelp = {
   'help.electronic-note.cmrReceived': 'Goods received',
   'help.electronic-note.cmrReceivedValue': 'Wanjiru K. · Tue 09:41 · 2 pallets, none short',
   'help.business-check.note1': 'Changing the business’s name or registration number puts it back to not checked: those are what was checked.',
-  // 2026-11-01 — a person's ID is deleted the moment staff verify or refuse it; the company's papers are kept.
-  'help.business-check.note2': 'The ID of the person speaking for the business is deleted the moment staff verify or refuse it. The registration certificate is kept: it is the business’s record.',
+  // 2026-11-01 — a person's ID is deleted the moment staff verify or refuse it. 2026-12-15 — a refused business keeps none
+  // of the papers it sent to be checked; an approved one keeps its registration certificate.
+  'help.business-check.note2': 'The ID of the person speaking for the business is deleted the moment staff verify or refuse it. If SeeBuyGet refuses the business, every paper sent to be checked is deleted too, the registration certificate with it; the reason, who refused and when are kept, and both papers are sent again. Once the business is approved, its registration certificate is kept: it is the business’s record.',
   'help.business-check.note3': '“Take a photo” opens the phone’s own camera: lay the paper flat, in good light, with all four corners in view. A photo is made smaller on the phone before it is sent; a PDF can be up to 8 MB. At a desk, both buttons open the computer’s files.',
   // parcel-problem
   // 2026-11-15 — connecting a webshop to SeeBuyGet, for the store's developer (the Store app's "Send to my developer").

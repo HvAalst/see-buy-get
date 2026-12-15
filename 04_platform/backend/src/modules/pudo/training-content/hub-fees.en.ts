@@ -77,7 +77,7 @@ export const en: TrainingWords = {
       title: 'When you earn your fee, and where you see it',
       body: 'Your fee is earned the moment the work is done: a parcel when it is sorted, into its bag or onto your own counter’s shelf; a whole bag when it is received on its seal and passed on; units when they are counted in at your door. It waits for nothing else, not even for the receiver to collect the parcel.',
       steps: [
-        'In “Hub settings”, the card “What you were paid” shows this week and last, Sunday to Saturday: sorting, bags passed on and receiving, how many and how much. Tap a line to see each one. In “Coming in”, an arrival you took in also says “Paid to you for receiving”, with the sum.',
+        'In “Hub settings”, the card “What you earned and were paid” shows this week and last, Sunday to Saturday: sorting, bags passed on and receiving, how many and how much. Tap a line to see each one. In “Coming in”, an arrival you took in also says “Paid to you for receiving”, with the sum.',
         'Where a partner company contracts and pays for the network in your country, that card is not shown: the owner’s home screen shows “What the partner owes you” instead, step by step.',
         'Where your country pays to a number or a bank account, say which under Settings, on the row “Payout number” or “Payout bank account”.',
       ],

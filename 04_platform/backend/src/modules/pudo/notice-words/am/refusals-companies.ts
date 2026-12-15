@@ -177,6 +177,7 @@ export const AM_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.companyDocuments.thisDocumentIs': 'ይህ ሰነድ {status}',
   'refuse.companyDocuments.thisPaperIsNothingToStrike': 'ይህ ወረቀት {status}፦ የሚሰረዝ ነገር የለም',
   'refuse.companyDocuments.thisWasAPhotoOf': 'ይህ የአንድ ሰው መታወቂያ ፎቶ ነበር። በ{on} ሲፈተሽ ተሰርዟል፤ ፍተሻው ተጠብቋል።',
+  'refuse.companyDocuments.thisPaperWasSentWith': 'ይህ ወረቀት የSeeBuyGet ሠራተኞች ውድቅ ካደረጉት ማመልከቻ ጋር የተላከ ነበር። ውድቅ በተደረገበት ጊዜ በ{on} ተሰርዟል፤ ምክንያቱ ተጠብቋል።',
   'refuse.companyPaperReports.thisPaperIsItDoesNot': 'ይህ ወረቀት {status}፦ ተቀባይነት የለውም፣ ሪፖርት የሚደረግም ነገር የለም',
   'refuse.companyPaperReports.sayWhatIsWrongWithItCategories': 'ምን ችግር እንዳለበት ይናገሩ፦ {categories}',
   'refuse.companyPaperReports.theCompanyHasUntilToAnswer': 'ኩባንያው እስከ {until} ድረስ ለመመለስ ጊዜ አለው። መሰረዙ የሚወሰነው ከመለሰ በኋላ ወይም ያ ቀን ካለፈ በኋላ ነው። ሪፖርትን ውድቅ ማድረግ አይጠብቅም',

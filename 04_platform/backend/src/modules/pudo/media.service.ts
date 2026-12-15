@@ -402,7 +402,24 @@ export class MediaService implements OnApplicationBootstrap, OnModuleDestroy {
    * check papers in that record's country, while it waits for their decision.
    */
   static isIdDocument(ref: Pick<MediaRef, 'kind'>): boolean {
-    return ref.kind === 'kyc_id' || ref.kind === 'id_check';
+    // 2026-12-15 — and a driver's own driving licence (`driving_licence`), which in many countries is a personal ID.
+    return ref.kind === 'kyc_id' || ref.kind === 'id_check' || ref.kind === 'driving_licence';
+  }
+
+  /**
+   * 2026-12-15 — A LICENCE PHOTO SENT AS A DRIVER'S OWN DRIVING LICENCE, filed as one: where the papers are put on record without
+   * being adopted (a fleet's office or the driver sending the heavy-registry papers), a photo uploaded as a licence is re-filed as
+   * a driving licence, so it is counted with the ID photos (isIdDocument). It only ever narrows who may open it — the same bin,
+   * one more door shut — and only a licence photo not attached to anybody else changes, so nothing else can be relabelled here.
+   */
+  fileAsDrivingLicence(mediaId: string | undefined, driverDid: string): void {
+    if (!mediaId) return;
+    const ref = this.refs.get(mediaId);
+    if (!ref || ref.kind !== 'kyc_licence') return;
+    if (ref.link && !(ref.link.type === 'driver' && ref.link.id === driverDid)) return;
+    ref.kind = 'driving_licence';
+    ref.retentionClass = KIND_RETENTION.driving_licence;
+    this.refs.set(mediaId, ref);
   }
 
   /**
@@ -428,7 +445,7 @@ export class MediaService implements OnApplicationBootstrap, OnModuleDestroy {
   dropCheckedPaper(mediaId: string | undefined): void {
     if (!mediaId) return;
     const ref = this.refs.get(mediaId);
-    if (!ref || (ref.kind !== 'kyc_id' && ref.kind !== 'kyc_licence')) return;
+    if (!ref || (ref.kind !== 'kyc_id' && ref.kind !== 'kyc_licence' && ref.kind !== 'driving_licence')) return;
     if (ref.retentionClass === 'shipment-proof' || ref.retentionClass === 'dispute-evidence') return;
     this.purge(ref);
   }

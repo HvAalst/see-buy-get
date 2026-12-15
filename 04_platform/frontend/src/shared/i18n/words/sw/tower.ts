@@ -1600,6 +1600,7 @@ export const words: Record<string, string> = {
   "tower.company.doc.rejectReason": "Kwa nini?",
   "tower.company.doc.open": "Fungua",
   "tower.company.doc.deleted": "Picha ya ID ya mtu — ilifutwa ilipokaguliwa, tarehe {date}",
+  "tower.company.doc.deletedRefused": "Ilitumwa pamoja na ombi lililokataliwa — ilifutwa lilipokataliwa, tarehe {date}",
   "tower.company.doc.ownUpload": "Wewe ndiye uliyeweka hii kwenye rekodi — mtu mwingine lazima aithibitishe.",
   "tower.company.doc.needName": "Ingia kwa jina lako ili kuthibitisha.",
   "tower.company.doc.notAwaiting": "Haisubiri kuthibitishwa.",

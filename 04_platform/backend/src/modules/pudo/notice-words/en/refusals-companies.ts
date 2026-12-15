@@ -179,6 +179,7 @@ export const EN_REFUSALS_COMPANIES = {
   'refuse.companyDocuments.thisDocumentIs': 'This document is {status}',
   'refuse.companyDocuments.thisPaperIsNothingToStrike': 'This paper is {status}: there is nothing to strike',
   'refuse.companyDocuments.thisWasAPhotoOf': 'This was a photo of a person\'s ID. It was deleted when it was checked, on {on}; the check is kept.',
+  'refuse.companyDocuments.thisPaperWasSentWith': 'This paper was sent with an application SeeBuyGet staff refused. It was deleted at the refusal, on {on}; the reason is kept.',
   'refuse.companyPaperReports.thisPaperIsItDoesNot': 'This paper is {status}: it does not count, and there is nothing to report',
   'refuse.companyPaperReports.sayWhatIsWrongWithItCategories': 'Say what is wrong with it: {categories}',
   'refuse.companyPaperReports.theCompanyHasUntilToAnswer': 'The company has until {until} to answer. A strike is decided once it has answered, or once that day has passed. Dismissing a report does not wait',

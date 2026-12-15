@@ -160,6 +160,13 @@ describe('D12: a hub’s fee per handling unit, charged to the store that booked
     const books = app.get(BooksService);
     expect(-books.balance(ke, ACCOUNT_CODES.PAYABLE_PROVIDER, undefined, hub.mdpId)).toBe(150 + 60 + 150);
     expect(books.balances(ke)).toEqual({ balanced: true, drift: 0 });
+    // 2026-12-15 — ITS OWNER'S PAY CARD reads the same: receiving in units over deliveries (1 + 3 + 1 units in 3), each delivery's
+    // units read from its arrival; and what is still owed is the payable on the books, nothing paid out yet.
+    const earned = (await http().get(`/v1/sbg/mdps/${hub.mdpId}/earnings`).set(asHub).expect(200)).body;
+    expect(earned.weeks[0].kinds.find((k: { kind: string }) => k.kind === 'receiving')).toEqual({ kind: 'receiving', count: 3, amount: 360, units: 5 });
+    expect(earned.pay).toEqual({ stillOwed: 360, onItsWay: 0, runsAt: '06:00' });
+    const received = (await http().get(`/v1/sbg/mdps/${hub.mdpId}/earnings/lines`).query({ kind: 'receiving' }).set(asHub).expect(200)).body;
+    expect(Object.fromEntries(received.items.map((l: { reference: string; units: number }) => [l.reference, l.units]))).toEqual({ [a.arrivalId]: 1, [b.arrivalId]: 3, [c.arrivalId]: 1 });
     // The store's register says what it was: receiving at the hub, and what came back.
     const rows = (await http().get(`/v1/sbg/vendors/${made.vendorId}/ledger`).set(store).expect(200)).body;
     const notes = JSON.stringify(rows);

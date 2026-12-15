@@ -655,7 +655,7 @@ function Clearance({ state, actions }: HomeScreenProps) {
           <p class="t-body">{t('driver.clearance.sheetBody')}</p>
           <BsnCoverNote country={driver.workCountry} />
           <PhotoField id="kyc-id" value={idCopy} label={t('driver.clearance.idPhoto')} upload={(file) => actions.uploadPhoto('kyc_id', file)} onCapture={setIdCopy} />
-          <PhotoField id="kyc-licence" value={licenceCopy} label={t('driver.clearance.licencePhoto')} upload={(file) => actions.uploadPhoto('kyc_licence', file)} onCapture={setLicenceCopy} />
+          <PhotoField id="kyc-licence" value={licenceCopy} label={t('driver.clearance.licencePhoto')} upload={(file) => actions.uploadPhoto('driving_licence', file)} onCapture={setLicenceCopy} />
           <Button
             chevron={false}
             disabled={!idCopy || !licenceCopy}
@@ -721,7 +721,7 @@ function LicenceRenewal({ state, actions, needed, reader }: HomeScreenProps & { 
       {open ? (
         <Sheet open onClose={() => setOpen(false)} title={t('driver.licence.send')}>
           <p class="t-body">{t(words.sheetBody)}</p>
-          <PhotoField id="licence-photo" value={photo} label={t('driver.licence.photo')} upload={(file) => actions.uploadPhoto('kyc_licence', file)} onCapture={setPhoto} />
+          <PhotoField id="licence-photo" value={photo} label={t('driver.licence.photo')} upload={(file) => actions.uploadPhoto('driving_licence', file)} onCapture={setPhoto} />
           <label class="field">
             <span class="field__label">{t('driver.licence.expires')}</span>
             <input class="input" type="date" min={isoDay(new Date(Date.now() + 86_400_000))} value={expiresAt} onInput={(e) => setExpiresAt((e.target as HTMLInputElement).value)} />

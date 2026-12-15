@@ -218,6 +218,19 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/id-disputes/:disputeId/photos/:mediaId': 'vetting',
   'GET sbg/disputes/:parcelId/evidence/:mediaId': 'support',
   'GET sbg/freight-claims/:id/evidence/:mediaId': 'support',
+  // 2026-12-15 — the console's other pictures, each through its own record's door (staff-pictures.controller.ts), for the role that
+  // decides on it: a courier's renewed licence or policy, a badge photo, a shop's licence, a fleet's own papers, a GS1 dispute's
+  // licences — staff who check papers; a held payment's photos and a disputed road hazard's — support, who decide the hold and
+  // clear the hazard; an observation's evidence — admin, who alone take it off (POST field-observations/:id/remove-evidence).
+  'GET sbg/fleet/drivers/:did/licence-renewal/:mediaId': 'vetting',
+  'GET sbg/fleet/drivers/:did/cover/:mediaId': 'vetting',
+  'GET sbg/fleet/drivers/:did/portrait/:mediaId': 'vetting',
+  'GET sbg/agents/:did/licence/:mediaId': 'vetting',
+  'GET sbg/fleet/managers/:did/carrier-papers/:mediaId': 'vetting',
+  'GET sbg/gs1-disputes/:disputeId/licences/:mediaId': 'vetting',
+  'GET sbg/holds/:freightId/photos/:mediaId': 'support',
+  'GET sbg/route-constraints/:id/photos/:mediaId': 'support',
+  'GET sbg/field-observations/:observationId/evidence/:mediaId': 'admin',
   'GET sbg/agents/unfinished': 'vetting',
   'GET sbg/border-rules': 'any',
   'GET sbg/border-waits': 'any',

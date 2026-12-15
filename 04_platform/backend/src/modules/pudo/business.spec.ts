@@ -262,7 +262,64 @@ describe('a customer’s business', () => {
       const view = businesses.view(entityId, owner.personDid);
       expect(view.check).toMatchObject({ state: 'refused', reason: 'The certificate is for a different company' });
       expect(outbox.recent(owner.email).filter((m) => m.template === 'business-checked')).toHaveLength(1);
+      // Its papers went with the refusal (2026-12-15): it sends both anew, then asks again.
+      expect(view.check.missing).toEqual(['certificate_of_incorporation', 'representative_id']);
+      expect(() => businesses.askForCheck(actingAs(owner.personDid, entityId))).toThrow(/registration certificate/);
+      papers(entityId);
       expect(businesses.askForCheck(actingAs(owner.personDid, entityId)).business?.verification.state).toBe('asked');
+    });
+
+    it('deletes every paper it sent at a refusal, keeping the reason, who refused and when (2026-12-15)', () => {
+      const { owner, entityId } = asked();
+      // A certificate replaced before anybody decided, then the one that replaced it verified: every version was sent with it.
+      const first = documents.list(entityId).find((d) => d.kind === 'certificate_of_incorporation')!;
+      const again = pdfDataUrl(`${entityId}:certificate:again`);
+      const second = documents.upload({ entityId, kind: 'certificate_of_incorporation', title: 'certificate', dataUrl: again, by: 'Abebe Kebede' });
+      for (const d of documents.list(entityId)) if (d.status === 'awaiting_verification') documents.verify(entityId, d.documentId, 'Amina Staff');
+      expect(documents.get(entityId, second.documentId).status).toBe('verified');
+      // Approved once: refused by the second member of staff.
+      businesses.approve(entityId, { name: 'Amina Staff', key: 'operator:amina' });
+      const done = businesses.refuse(entityId, { name: 'Brian Staff' }, 'The certificate is for a different company');
+      expect(done.business?.verification).toMatchObject({ state: 'refused', refusedBy: 'Brian Staff', reason: 'The certificate is for a different company' });
+      expect(Date.parse(done.business!.verification.refusedAt!)).not.toBeNaN();
+      const sent = documents.list(entityId);
+      expect(sent).toHaveLength(3);
+      for (const d of sent) {
+        expect(d.fileDeletedAt).toBeDefined();
+        expect(d.status).toBe('superseded');
+        expect(() => documents.file(entityId, d.documentId)).toThrow(/deleted/);
+      }
+      expect(() => documents.file(entityId, first.documentId)).toThrow(/sent with an application SeeBuyGet staff refused/);
+      expect(businesses.staffRow(entityId)).toMatchObject({ state: 'refused', refusedBy: 'Brian Staff', reason: 'The certificate is for a different company', missing: ['certificate_of_incorporation', 'representative_id'] });
+      // The very same certificate may be sent again: nothing of it is on record any more.
+      expect(documents.upload({ entityId, kind: 'certificate_of_incorporation', title: 'certificate', dataUrl: again, by: 'Abebe Kebede' }).status).toBe('awaiting_verification');
+      expect(businesses.view(entityId, owner.personDid).check.missing).toEqual(['representative_id']);
+    });
+
+    it('keeps its papers at an approval, and a refusal after a later re-check keeps what that approval rested on', () => {
+      const { owner, entityId } = asked();
+      verifyPapers(entityId);
+      businesses.approve(entityId, { name: 'Amina Staff', key: 'operator:amina' });
+      businesses.approve(entityId, { name: 'Brian Staff', key: 'operator:brian' });
+      const cert = documents.list(entityId).find((d) => d.kind === 'certificate_of_incorporation')!;
+      const id = documents.list(entityId).find((d) => d.kind === 'representative_id')!;
+      // Approved: the certificate is kept, its file with it; the ID's file went when it was checked (2026-11-01).
+      expect(documents.get(entityId, cert.documentId)).toMatchObject({ status: 'verified' });
+      expect(documents.get(entityId, cert.documentId).fileDeletedAt).toBeUndefined();
+      expect(documents.file(entityId, cert.documentId).intact).toBe(true);
+      expect(documents.get(entityId, id.documentId)).toMatchObject({ status: 'verified' });
+      // A new name puts it back to unchecked; it sends a new ID with the re-check, and is refused.
+      const acting = actingAs(owner.personDid, entityId);
+      businesses.update(acting, { name: `Renamed Trading ${(seq += 1)}` });
+      const newId = documents.upload({ entityId, kind: 'representative_id', title: 'id', dataUrl: pdfDataUrl(`${entityId}:id:new`), by: 'Abebe Kebede' });
+      businesses.askForCheck(actingAs(owner.personDid, entityId));
+      businesses.refuse(entityId, { name: 'Amina Staff' }, 'The new name is not on the certificate');
+      // What the earlier approval rested on stays as it was; what was sent with the refused one is gone.
+      expect(documents.get(entityId, cert.documentId)).toMatchObject({ status: 'verified' });
+      expect(documents.file(entityId, cert.documentId).intact).toBe(true);
+      expect(documents.get(entityId, newId.documentId)).toMatchObject({ status: 'superseded' });
+      expect(documents.get(entityId, newId.documentId).fileDeletedAt).toBeDefined();
+      expect(businesses.view(entityId, owner.personDid).check.missing).toEqual(['representative_id']);
     });
 
     it('goes back to unchecked when the name or registration number changes — those are what was checked', () => {

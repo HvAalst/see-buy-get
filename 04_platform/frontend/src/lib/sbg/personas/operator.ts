@@ -611,6 +611,31 @@ export function createOperatorApi(sbg: SbgClient) {
     freightClaimEvidenceBlob: (freightId: string, mediaId: string, variant?: 'full' | 'thumb') =>
       sbg.request((c) => c.GET('/v1/sbg/freight-claims/{id}/evidence/{mediaId}', { params: { path: { id: freightId, mediaId }, query: variant ? { variant } : {} }, parseAs: 'blob' } as never)),
 
+    /*
+     * 2026-12-15 — THE CONSOLE'S OTHER PICTURES, EACH THROUGH ITS OWN RECORD'S DOOR (staff-pictures.controller.ts), never the general
+     * media door. For staff who check papers: a courier's renewed driving licence and policy while they wait, a driver's badge photo
+     * shown now, a shop's licence, a fleet's own papers, a GS1 dispute's licences while it waits. For support: a held payment's photos
+     * and a disputed hazard's, while they wait. For admin: an observation's evidence, while it keeps it. Each in the record's country.
+     */
+    licenceRenewalBlob: (did: string, mediaId: string, variant?: 'full' | 'thumb') =>
+      sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/{did}/licence-renewal/{mediaId}', { params: { path: { did, mediaId }, query: variant ? { variant } : {} }, parseAs: 'blob' } as never)),
+    courierCoverBlob: (did: string, mediaId: string, variant?: 'full' | 'thumb') =>
+      sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/{did}/cover/{mediaId}', { params: { path: { did, mediaId }, query: variant ? { variant } : {} }, parseAs: 'blob' } as never)),
+    portraitBlob: (did: string, mediaId: string, variant?: 'full' | 'thumb') =>
+      sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/{did}/portrait/{mediaId}', { params: { path: { did, mediaId }, query: variant ? { variant } : {} }, parseAs: 'blob' } as never)),
+    shopLicenceBlob: (did: string, mediaId: string, variant?: 'full' | 'thumb') =>
+      sbg.request((c) => c.GET('/v1/sbg/agents/{did}/licence/{mediaId}', { params: { path: { did, mediaId }, query: variant ? { variant } : {} }, parseAs: 'blob' } as never)),
+    carrierPaperBlob: (did: string, mediaId: string, variant?: 'full' | 'thumb') =>
+      sbg.request((c) => c.GET('/v1/sbg/fleet/managers/{did}/carrier-papers/{mediaId}', { params: { path: { did, mediaId }, query: variant ? { variant } : {} }, parseAs: 'blob' } as never)),
+    heldPayPhotoBlob: (freightId: string, mediaId: string, variant?: 'full' | 'thumb') =>
+      sbg.request((c) => c.GET('/v1/sbg/holds/{freightId}/photos/{mediaId}', { params: { path: { freightId, mediaId }, query: variant ? { variant } : {} }, parseAs: 'blob' } as never)),
+    hazardPhotoBlob: (constraintId: string, mediaId: string, variant?: 'full' | 'thumb') =>
+      sbg.request((c) => c.GET('/v1/sbg/route-constraints/{id}/photos/{mediaId}', { params: { path: { id: constraintId, mediaId }, query: variant ? { variant } : {} }, parseAs: 'blob' } as never)),
+    gs1LicenceBlob: (disputeId: string, mediaId: string, variant?: 'full' | 'thumb') =>
+      sbg.request((c) => c.GET('/v1/sbg/gs1-disputes/{disputeId}/licences/{mediaId}', { params: { path: { disputeId, mediaId }, query: variant ? { variant } : {} }, parseAs: 'blob' } as never)),
+    fieldEvidenceBlob: (observationId: string, mediaId: string, variant?: 'full' | 'thumb') =>
+      sbg.request((c) => c.GET('/v1/sbg/field-observations/{observationId}/evidence/{mediaId}', { params: { path: { observationId, mediaId }, query: variant ? { variant } : {} }, parseAs: 'blob' } as never)),
+
     verifyCompanyDocument: (entityId: string, documentId: string, by?: string) =>
       sbg.request((c) =>
         c.POST('/v1/sbg/entities/{entityId}/documents/{documentId}/verify', { params: { path: { entityId, documentId } }, body: { ...(by ? { by } : {}) } }),

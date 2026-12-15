@@ -4,6 +4,18 @@ import { useT, type MessageKey } from '../../../shared/i18n';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { tabAtTheTap } from '../../../shared/openPage';
 
+/** The console's signed-in API, as a door to a picture is asked through. */
+type TowerApi = NonNullable<ReturnType<TowerActions['client']>>['api'];
+
+/**
+ * 2026-12-15 — the bytes of a picture through the door of the record it belongs to (staff-papers and staff-pictures controllers),
+ * never the general media door: `open` names the door; offline, nothing. For a `load` prop, or a `CardPhoto`'s.
+ */
+export function throughDoor(actions: TowerActions, open: (api: TowerApi, mediaId: string, variant: 'full' | 'thumb') => Promise<{ data?: unknown; error?: unknown }>) {
+  const client = actions.client();
+  return (mediaId: string, variant: 'full' | 'thumb') => (client ? open(client.api, mediaId, variant) : Promise.resolve({ data: null, error: 'offline' }));
+}
+
 /**
  * THE DOCUMENTS THEMSELVES, shown where the decision is taken.
  *

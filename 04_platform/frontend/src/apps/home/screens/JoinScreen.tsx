@@ -667,7 +667,7 @@ function DriverPapersStep({ state, actions }: JoinScreenProps) {
       </Card>
       <Card label={t('home.join.driverPapers.licence')}>
         <p class="t-label">{t('home.join.driverPapers.licence')}</p>
-        <PhotoField id="driver-licence" value={f.driverPapers.licenceCopyRef} label={t('home.fleet.papers.take')} upload={(file) => actions.uploadFleetPaper('kyc_licence', file)} onCapture={(mediaId) => set('licenceCopyRef', mediaId)} />
+        <PhotoField id="driver-licence" value={f.driverPapers.licenceCopyRef} label={t('home.fleet.papers.take')} upload={(file) => actions.uploadFleetPaper('driving_licence', file)} onCapture={(mediaId) => set('licenceCopyRef', mediaId)} />
       </Card>
       <div class="scr__cta">
         <Button onClick={() => void actions.sendDriverPapers()} disabled={Boolean(blocker)} busy={state.busy === 'submit'}>

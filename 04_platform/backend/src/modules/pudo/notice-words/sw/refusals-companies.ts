@@ -177,6 +177,7 @@ export const SW_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.companyDocuments.thisDocumentIs': 'Hati hii ina hali: {status}',
   'refuse.companyDocuments.thisPaperIsNothingToStrike': 'Hati hii ina hali: {status} — hakuna cha kuondoa',
   'refuse.companyDocuments.thisWasAPhotoOf': 'Hii ilikuwa picha ya kitambulisho cha mtu. Ilifutwa ilipokaguliwa, tarehe {on}; ukaguzi umehifadhiwa.',
+  'refuse.companyDocuments.thisPaperWasSentWith': 'Hati hii ilitumwa pamoja na ombi ambalo wafanyakazi wa SeeBuyGet walikataa. Ilifutwa lilipokataliwa, tarehe {on}; sababu imehifadhiwa.',
   'refuse.companyPaperReports.thisPaperIsItDoesNot': 'Hati hii ina hali: {status} — haihesabiwi, na hakuna cha kuripoti',
   'refuse.companyPaperReports.sayWhatIsWrongWithItCategories': 'Eleza kasoro iliyopo: {categories}',
   'refuse.companyPaperReports.theCompanyHasUntilToAnswer': 'Kampuni ina hadi {until} kujibu. Uondoaji huamuliwa ikishajibu, au siku hiyo ikishapita. Kutupilia mbali ripoti hakusubiri',

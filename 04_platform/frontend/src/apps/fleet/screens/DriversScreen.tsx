@@ -359,7 +359,7 @@ export function DriversScreen({ state, actions }: DriversScreenProps) {
           id="kyc-licence"
           value={state.kyc.licenceCopyRef}
           label={t('fleet.kyc.licenceLabel')}
-          upload={(file) => actions.uploadPhoto('kyc_licence', file)}
+          upload={(file) => actions.uploadPhoto('driving_licence', file)}
           onCapture={(ref) => actions.setKyc({ licenceCopyRef: ref })}
         />
         {/* Said out loud so a manager knows it is safe to skip, and knows what it is FOR — a photo asked

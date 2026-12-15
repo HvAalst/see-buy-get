@@ -224,6 +224,26 @@ export class CompanyDocumentService {
     this.documents.set(old.documentId, old);
   }
 
+  /**
+   * 2026-12-15 — A PAPER SENT WITH AN APPLICATION STAFF REFUSED, DELETED AT THE REFUSAL (data minimisation, as a shop's,
+   * a hub's, a driver's and a fleet's papers are since 2026-12-14). Its file goes, and it stands for nothing any more: set
+   * aside as `superseded` with nothing after it, as `retire` does, so the applicant is asked for it anew and may send the
+   * very same file again. One staff turned down on its own keeps its own reason. The line that it was sent stays — its
+   * kind, fingerprint, who sent it and when — and the reason, and who refused, stay on what was refused. Never a paper a
+   * company put on record itself (`declared`), nor one two of us struck: those are not an applicant's.
+   */
+  dropRefused(entityId: string, documentId: string, now = Date.now()): CompanyDocument {
+    const document = this.require(entityId, documentId);
+    if (document.status === 'declared' || document.status === 'struck') return document;
+    if (document.status === 'awaiting_verification' || document.status === 'verified') Object.assign(document, { supersededFrom: document.status, status: 'superseded' });
+    if (!document.fileDeletedAt) {
+      this.files.delete(document.documentId);
+      document.fileDeletedAt = new Date(now).toISOString();
+    }
+    this.documents.set(document.documentId, document);
+    return document;
+  }
+
   /** Every version of every paper a company has, current ones first. */
   list(entityId: string): CompanyDocument[] {
     this.entities.get(entityId);
@@ -285,7 +305,11 @@ export class CompanyDocumentService {
   /** The bytes, with whether they still match the fingerprint they were kept under. */
   file(entityId: string, documentId: string): { contentType: string; bytes: Buffer; fingerprint: string; intact: boolean; title: string } {
     const document = this.require(entityId, documentId);
-    if (document.fileDeletedAt) throw refused('NOT_FOUND', said('refuse.companyDocuments.thisWasAPhotoOf', { on: day(document.fileDeletedAt.slice(0, 10), document.fileDeletedAt.slice(0, 10)) }));
+    if (document.fileDeletedAt) {
+      const on = day(document.fileDeletedAt.slice(0, 10), document.fileDeletedAt.slice(0, 10));
+      // A person's ID goes at any decision; any other paper only with an application staff refused (2026-12-15).
+      throw refused('NOT_FOUND', PERSONAL_ID_PAPERS.has(document.kind) ? said('refuse.companyDocuments.thisWasAPhotoOf', { on }) : said('refuse.companyDocuments.thisPaperWasSentWith', { on }));
+    }
     const bytes = Buffer.from(this.files.get(document.documentId) ?? '', 'base64');
     return { contentType: document.contentType, bytes, fingerprint: document.fingerprint, intact: this.intact(document), title: document.title };
   }

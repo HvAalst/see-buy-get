@@ -473,6 +473,8 @@ export class DriverService {
       this.noteBadgePhoto(did, { act: 'withPapers' });
     }
     driver.kyc ={ idCopyRef: documents.idCopyRef, licenceCopyRef: documents.licenceCopyRef, submittedAt: new Date().toISOString() } as DriverKyc;
+    // 2026-12-15 — the licence sent is this driver's own driving licence: filed as one, whoever uploaded it (them or their office).
+    this.media?.fileAsDrivingLicence(documents.licenceCopyRef, did);
     driver.status = 'KYC_PENDING';
     return driver;
   }
@@ -540,7 +542,8 @@ export class DriverService {
   sendSignupPapers(did: string, ownerDid: string, papers: { idCopyRef: string; licenceCopyRef: string }): FleetDriver {
     const link = { type: 'driver' as const, id: did };
     this.media?.adopt(papers.idCopyRef, ownerDid, link, 'kyc_id');
-    this.media?.adopt(papers.licenceCopyRef, ownerDid, link, 'kyc_licence');
+    // 2026-12-15 — a driving licence, filed as one: counted with the ID photos (MediaService.isIdDocument).
+    this.media?.adopt(papers.licenceCopyRef, ownerDid, link, 'driving_licence');
     const driver = this.submitKyc(did, papers);
     this.drivers.set(did, driver);
     return driver;
@@ -630,7 +633,7 @@ export class DriverService {
     if (!this.media) throw refused('INVALID_STATE', said('refuse.driver.photosNotKeptLicence'));
     // Only the courier's OWN fresh photograph: adopt() refuses another actor's media and anything already
     // attached elsewhere, so this cannot relabel somebody else's picture as a licence.
-    if (!this.media.adopt(input.copyRef, did, { type: 'driver', id: did }, 'kyc_licence')) {
+    if (!this.media.adopt(input.copyRef, did, { type: 'driver', id: did }, 'driving_licence')) {
       throw refused('PHOTO_REQUIRED', said('refuse.driver.photoNotAttached'));
     }
     // A second send replaces the first. The earlier photograph was never accepted, so nothing rests on it.
@@ -1327,7 +1330,7 @@ export class DriverService {
     if (!ask.idCopyRef || !ask.licenceCopyRef) throw refused('KYC_INCOMPLETE', said('refuse.driver.sendPhotos'));
     if (ask.idCopyRef === ask.licenceCopyRef) throw refused('KYC_INCOMPLETE', said('refuse.driver.twoPhotos'));
     const link = { type: 'driver' as const, id: did };
-    if (!this.media.adopt(ask.idCopyRef, did, link, 'kyc_id') || !this.media.adopt(ask.licenceCopyRef, did, link, 'kyc_licence')) {
+    if (!this.media.adopt(ask.idCopyRef, did, link, 'kyc_id') || !this.media.adopt(ask.licenceCopyRef, did, link, 'driving_licence')) {
       throw refused('PHOTO_REQUIRED', said('refuse.driver.aPhotoNotAttached'));
     }
     driver.courierAsk = { ...ask, askedAt: new Date(now).toISOString() };

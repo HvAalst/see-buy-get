@@ -55858,6 +55858,348 @@
         ]
       }
     },
+    "/v1/sbg/fleet/drivers/{did}/licence-renewal/{mediaId}": {
+      "get": {
+        "operationId": "StaffPictures.licenceRenewalPhoto",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "A COURIER'S RENEWED DRIVING LICENCE, sent from the Driver app and waiting for staff to read the date off it (the console's Papers\nscreen). Only that photograph, and only while it waits: recorded or refused, it is deleted and nothing is served.",
+        "tags": [
+          "StaffPictures"
+        ]
+      }
+    },
+    "/v1/sbg/fleet/drivers/{did}/cover/{mediaId}": {
+      "get": {
+        "operationId": "StaffPictures.coverPhoto",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "A courier's own insurance policy, sent and waiting for staff to read it. Recorded or refused, nothing is served.",
+        "tags": [
+          "StaffPictures"
+        ]
+      }
+    },
+    "/v1/sbg/fleet/drivers/{did}/portrait/{mediaId}": {
+      "get": {
+        "operationId": "StaffPictures.portraitPhoto",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "THE BADGE PHOTO COUNTERS SHOW NOW, of one driver (a lasting record): for staff who take one off by the badge number, and the face on\nthe Papers screen. Only the photo shown today: one taken off, or replaced, is not served.",
+        "tags": [
+          "StaffPictures"
+        ]
+      }
+    },
+    "/v1/sbg/agents/{did}/licence/{mediaId}": {
+      "get": {
+        "operationId": "StaffPictures.shopLicencePhoto",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "A SHOP'S TRADING LICENCE: a renewed one it sent, while it waits for staff; and the photograph the date on record was read from (a\nlasting record), while it is the one on record.",
+        "tags": [
+          "StaffPictures"
+        ]
+      }
+    },
+    "/v1/sbg/fleet/managers/{did}/carrier-papers/{mediaId}": {
+      "get": {
+        "operationId": "StaffPictures.carrierPaperPhoto",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "A FLEET OPERATOR'S OWN PAPERS — its operator's licence and its carrier's insurance: one it sent, while it waits for staff; and the\ncopy a date on record was read from (a lasting record), while it is the one on record.",
+        "tags": [
+          "StaffPictures"
+        ]
+      }
+    },
+    "/v1/sbg/holds/{freightId}/photos/{mediaId}": {
+      "get": {
+        "operationId": "StaffPictures.heldPayPhoto",
+        "parameters": [
+          {
+            "name": "freightId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "THE PHOTOS OF A LOAD WHOSE PAY IS HELD, a problem reported: at pickup, at the door, with the report, with the driver's answer. For\nstaff who work the claims (support), only while it waits on them: decided, nothing is served.",
+        "tags": [
+          "StaffPictures"
+        ]
+      }
+    },
+    "/v1/sbg/route-constraints/{id}/photos/{mediaId}": {
+      "get": {
+        "operationId": "StaffPictures.hazardPhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "THE PHOTOS DRIVERS TOOK OF A ROAD HAZARD somebody says is gone (or a border said to be closed), while it waits for staff to clear it\n— support, who clear it. Cleared, nothing is served here.",
+        "tags": [
+          "StaffPictures"
+        ]
+      }
+    },
+    "/v1/sbg/gs1-disputes/{disputeId}/licences/{mediaId}": {
+      "get": {
+        "operationId": "StaffPictures.gs1LicencePhoto",
+        "parameters": [
+          {
+            "name": "disputeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "THE GS1 LICENCES the businesses in a prefix dispute sent (and those they sent before), while it waits for staff to decide.",
+        "tags": [
+          "StaffPictures"
+        ]
+      }
+    },
+    "/v1/sbg/field-observations/{observationId}/evidence/{mediaId}": {
+      "get": {
+        "operationId": "StaffPictures.fieldEvidencePhoto",
+        "parameters": [
+          {
+            "name": "observationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "THE PHOTOGRAPH OF AN OFFICIAL DOCUMENT an observation from the field was evidenced with (a lasting record), while the observation\nkeeps it — for staff who keep or take that evidence off (admin). Taken off, nothing is served.",
+        "tags": [
+          "StaffPictures"
+        ]
+      }
+    },
     "/v1/sbg/support/messages": {
       "post": {
         "operationId": "Support.write",
@@ -71612,10 +71954,14 @@
           },
           "count": {
             "type": "number",
-            "description": "How many pieces of this work were paid: parcels sorted, bags passed on, arrivals received."
+            "description": "How many pieces of this work were paid: parcels sorted, bags passed on, store deliveries received."
           },
           "amount": {
             "type": "number"
+          },
+          "units": {
+            "type": "number",
+            "description": "Receiving only: the units counted in over those deliveries. Absent where one delivery’s units are not known."
           }
         },
         "required": [
@@ -71661,6 +72007,63 @@
           "kinds"
         ]
       },
+      "HubLastPayout": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "description": "In the hub’s money."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "submitted",
+              "settled",
+              "failed",
+              "reversed"
+            ],
+            "description": "requested: being prepared; submitted: sent; settled: paid in; failed: did not go (still owed); reversed: came back (owed again)."
+          },
+          "at": {
+            "type": "string",
+            "description": "When it reached that state."
+          },
+          "reference": {
+            "type": "string",
+            "description": "The payment’s own reference from the way it was paid (an M-Pesa receipt), once it has one."
+          }
+        },
+        "required": [
+          "amount",
+          "status",
+          "at"
+        ]
+      },
+      "HubPayStanding": {
+        "type": "object",
+        "properties": {
+          "stillOwed": {
+            "type": "number",
+            "description": "The hub’s outstanding payable on its company’s books now, in its money."
+          },
+          "onItsWay": {
+            "type": "number",
+            "description": "Of that, what is in payments raised or sent and not yet landed."
+          },
+          "lastPayout": {
+            "$ref": "#/components/schemas/HubLastPayout"
+          },
+          "runsAt": {
+            "type": "string",
+            "description": "HH:MM on the clock of the hub’s country: when the daily payment run is raised, to be sent once staff check it."
+          }
+        },
+        "required": [
+          "stillOwed",
+          "onItsWay"
+        ]
+      },
       "HubEarningsView": {
         "type": "object",
         "properties": {
@@ -71679,6 +72082,14 @@
             "items": {
               "$ref": "#/components/schemas/HubEarnedWeek"
             }
+          },
+          "pay": {
+            "description": "Where a company of ours pays the hub: what is still owed and the last payment. Absent where a partner pays it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HubPayStanding"
+              }
+            ]
           }
         },
         "required": [
@@ -71709,6 +72120,10 @@
           "amount": {
             "type": "number",
             "description": "What was booked as owed to the hub for it, in the hub’s money."
+          },
+          "units": {
+            "type": "number",
+            "description": "Receiving only: the units the hub was paid for on this delivery, from the arrival record."
           }
         },
         "required": [
@@ -107562,6 +107977,7 @@
               "registration",
               "kyc_id",
               "kyc_licence",
+              "driving_licence",
               "kyc_insurance",
               "kyc_registration",
               "kyc_address",

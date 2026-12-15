@@ -201,7 +201,7 @@ function RideAloneCard({
 }: {
   terms: RideAloneTerms;
   busy: boolean;
-  upload: (kind: 'kyc_id' | 'kyc_licence', file: File) => Promise<Uploaded>;
+  upload: (kind: 'kyc_id' | 'driving_licence', file: File) => Promise<Uploaded>;
   onSubmit: (form: RideAloneForm) => void;
 }) {
   const t = useT();
@@ -276,7 +276,7 @@ function RideAloneCard({
             <Note tone="info" icon="badge" title={t('driver.alone.checkTitle')} detail={t('driver.alone.checkDetail')} />
             <BsnCoverNote country={form.country} />
             <PhotoField id="alone-id" value={form.idCopyRef ?? ''} label={t('driver.alone.idPhoto')} upload={(file) => upload('kyc_id', file)} onCapture={(ref) => setForm({ ...form, idCopyRef: ref })} />
-            <PhotoField id="alone-licence" value={form.licenceCopyRef ?? ''} label={t('driver.alone.licencePhoto')} upload={(file) => upload('kyc_licence', file)} onCapture={(ref) => setForm({ ...form, licenceCopyRef: ref })} />
+            <PhotoField id="alone-licence" value={form.licenceCopyRef ?? ''} label={t('driver.alone.licencePhoto')} upload={(file) => upload('driving_licence', file)} onCapture={(ref) => setForm({ ...form, licenceCopyRef: ref })} />
           </>
         ) : null}
         <Button chevron={false} disabled={missing !== null} busy={busy} onClick={() => onSubmit(form)}>

@@ -207,6 +207,10 @@ describe('a hub’s arrivals, on the hub’s own clock', () => {
       expect(billed[1]?.slice(2, 5)).toEqual([120, 0, 16]);
       expect(paid[0]).toEqual(['mdp_1', 200, a.arrivalId, 'ke', 'ke', 'KE']);
       expect(door.fee).toEqual({ perUnit: 100, currency: 'KES', paid: 200, paidUnits: 2 });
+      // 2026-12-15 — the units it was paid for, as "What you were paid" reads them: this hub's own arrival only.
+      expect(svc.paidUnits('mdp_1', a.arrivalId)).toBe(2);
+      expect(svc.paidUnits('mdp_other', a.arrivalId)).toBeUndefined();
+      expect(svc.paidUnits('mdp_1', 'arr_nothing')).toBeUndefined();
     });
 
     it('refuses a booking its balance cannot carry before anything is written — and writes nothing where the kind is free', () => {

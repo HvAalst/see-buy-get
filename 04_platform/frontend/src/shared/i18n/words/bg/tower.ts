@@ -1600,6 +1600,7 @@ export const words: Record<string, string> = {
   "tower.company.doc.rejectReason": "Защо не?",
   "tower.company.doc.open": "Отвори",
   "tower.company.doc.deleted": "Снимка на лична карта на човек — изтрита при проверката, на {date}",
+  "tower.company.doc.deletedRefused": "Изпратен със заявление, което беше отказано — изтрит при отказа, на {date}",
   "tower.company.doc.ownUpload": "Вие записахте това — друг човек трябва да го провери.",
   "tower.company.doc.needName": "Влезте с името си, за да проверите.",
   "tower.company.doc.notAwaiting": "Не чака проверка.",

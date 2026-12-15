@@ -14092,7 +14092,8 @@ describe('PUDO Light', () => {
     // Sent, it waits beside the licence and switches nothing on: the courier's reading is not the record.
     drivers.sendLicenceRenewal(c.did, { copyRef: first.mediaId, expiresAt: '2030-05-31', number: 'L-CARD-2' });
     expect(drivers.canOperate(c.did)).toBe(false);
-    expect(media.get(first.mediaId)).toMatchObject({ kind: 'kyc_licence', link: { type: 'driver', id: c.did } });
+    // 2026-12-15 — filed as a driving licence, whatever it was uploaded as: counted with the ID photos.
+    expect(media.get(first.mediaId)).toMatchObject({ kind: 'driving_licence', link: { type: 'driver', id: c.did } });
     expect(rowOf()).toMatchObject({ classes: ['bike'], renewal: { copyRef: first.mediaId, expiresAt: '2030-05-31', number: 'L-CARD-2' } });
     // …and it goes to the top of the list, because that courier is now waiting on us.
     expect(report.networkReport().couriers[0].did).toBe(c.did);

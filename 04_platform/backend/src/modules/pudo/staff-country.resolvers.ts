@@ -23,6 +23,8 @@ import { FlagCaseService } from './flag-case.service';
 import { NoteArchiveService } from './note-archive.service';
 import { CompanyPaperReportService } from '../../foundation/entity/company-paper-reports.service';
 import { ClearingReportService } from './clearing-report.service';
+import { Gs1DisputeService } from './gs1-dispute.service';
+import { FieldObservationService } from './field-observation.service';
 
 /**
  * 2026-11-01 — WHICH COUNTRIES EACH KIND OF RECORD TOUCHES, answered by the service that keeps it, for staff separated by
@@ -56,6 +58,8 @@ export class StaffCountryResolvers implements OnModuleInit {
     private readonly paperReports: CompanyPaperReportService,
     private readonly notes: NoteArchiveService,
     @Optional() private readonly paymentReports?: ClearingReportService,
+    @Optional() private readonly gs1Disputes?: Gs1DisputeService,
+    @Optional() private readonly observations?: FieldObservationService,
   ) {}
 
   onModuleInit(): void {
@@ -106,6 +110,15 @@ export class StaffCountryResolvers implements OnModuleInit {
     r.register('paper-report', (caseId) => this.entityCountries(this.paperReports.entityOf(caseId)));
     // 2026-12-11 — a payment report: the country the goods are cleared in (the clearing-agent plan, part 6).
     r.register('payment-report', (reportId) => this.paymentReports?.countriesOf(reportId) ?? null);
+    // 2026-12-15 — a GS1 prefix dispute: the countries of the businesses in it; an observation from the field: where it was made.
+    r.register('gs1-dispute', (disputeId) => {
+      const d = this.gs1Disputes?.list().find((x) => x.disputeId === disputeId);
+      return d ? [d.claimant, ...d.holders].flatMap((p) => this.entityCountries(p.entityId)) : null;
+    });
+    r.register('field-observation', (observationId) => {
+      const o = this.observations?.list().find((x) => x.observationId === observationId);
+      return o ? some(o.country) : null;
+    });
     // 2026-12-06 — a shop or a hub by its DID, either one (the owner: "fix as recommended", the fifth): where numbers typed at
     // it are counted. Null when it is neither.
     r.register('counter', (did) => {

@@ -12,6 +12,11 @@ import { money } from '../logic';
  *
  * Its owner's alone, as its fee is (the server refuses everybody else). Not shown where a partner pays the hub instead: there
  * "What the partner owes you" on the home screen says it, and the two never hold the same money.
+ *
+ * 2026-12-15 — first, as a payee's statement has it: what is still owed to the hub now (its payable on the books, with what of it
+ * is on its way) and its last payment, with its state, day and reference; and when payments are prepared. Receiving is said in
+ * units and store deliveries, and each delivery in the list with its units. Every figure is the server's, from the books, the
+ * payouts and the arrivals: nothing is worked out here.
  */
 
 export type EarnedKind = 'sort' | 'pass_on' | 'receiving';
@@ -22,7 +27,19 @@ export interface EarnedWeek {
   from: string;
   to: string;
   total: number;
-  kinds: Array<{ kind: EarnedKind; count: number; amount: number }>;
+  /** Receiving: `units` counted in over `count` deliveries, where every delivery's units are known. */
+  kinds: Array<{ kind: EarnedKind; count: number; amount: number; units?: number }>;
+}
+
+export type PayoutState = 'requested' | 'submitted' | 'settled' | 'failed' | 'reversed';
+
+/** 2026-12-15 — what is still owed to the hub and its last payment, as the server read them from the books and the payouts. */
+export interface HubPayStanding {
+  stillOwed: number;
+  onItsWay: number;
+  lastPayout?: { amount: number; status: PayoutState; at: string; reference?: string };
+  /** HH:MM on the hub's country's clock: when the daily payment run is raised. */
+  runsAt?: string;
 }
 
 export interface HubEarningsView {
@@ -30,6 +47,7 @@ export interface HubEarningsView {
   ours: boolean;
   currency: string;
   weeks: EarnedWeek[];
+  pay?: HubPayStanding;
 }
 
 export interface EarnedLine {
@@ -37,6 +55,8 @@ export interface EarnedLine {
   kind: EarnedKind;
   reference: string;
   amount: number;
+  /** Receiving: the units counted in on that delivery. */
+  units?: number;
 }
 
 export interface EarnedLinesView {
@@ -53,6 +73,60 @@ const COUNT_WORDS: Record<EarnedKind, MessageKey> = { sort: 'mdp.paid.count.sort
 /** A day the server wrote as YYYY-MM-DD (UTC), in the reader's words: "Sun 13 Dec". */
 const dayWords = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(readerLocale(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 const when = (at: string) => new Date(at).toLocaleString(readerLocale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+/** The day a payment moved, on the reader's own clock: "Tue 15 Dec". */
+export const payDay = (at: string) => new Date(at).toLocaleDateString(readerLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
+/** A time of day the server wrote as HH:MM, in the reader's way of writing it: "06:00", "6:00 AM". */
+export const clockWords = (hhmm: string) => {
+  const [h, m] = hhmm.split(':').map(Number);
+  return new Date(Date.UTC(2000, 0, 1, h || 0, m || 0)).toLocaleTimeString(readerLocale(), { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
+};
+
+const PAYOUT_WORDS: Record<PayoutState, MessageKey> = {
+  requested: 'mdp.paid.lastState.requested',
+  submitted: 'mdp.paid.lastState.submitted',
+  settled: 'mdp.paid.lastState.settled',
+  failed: 'mdp.paid.lastState.failed',
+  reversed: 'mdp.paid.lastState.reversed',
+};
+
+/** A line's count: receiving in units and deliveries where the units are known ("12 units in 3 deliveries"), else how many. */
+export function countWords(k: { kind: EarnedKind; count: number; units?: number }, t: Translate): string {
+  return k.kind === 'receiving' && k.units !== undefined ? t('mdp.paid.count.receivingUnits', { units: k.units, count: k.count }) : t(COUNT_WORDS[k.kind], { count: k.count });
+}
+
+/** What is still owed to the hub and its last payment — each figure as the server read it, nothing worked out here. */
+export function PayStanding({ pay, currency }: { pay: HubPayStanding; currency: string }) {
+  const t = useT();
+  const last = pay.lastPayout;
+  return (
+    <>
+      <div class="rows" role="list">
+        <div class="row row--static" role="listitem">
+          <span class="row__body">
+            <span class="row__t">{t('mdp.paid.owed')}</span>
+            {pay.onItsWay > 0 ? <span class="row__s">{t('mdp.paid.onItsWay', { amount: money(pay.onItsWay, currency) })}</span> : null}
+          </span>
+          <span class="row__end">
+            <b class="mono">{money(pay.stillOwed, currency)}</b>
+          </span>
+        </div>
+        <div class="row row--static" role="listitem">
+          <span class="row__body">
+            <span class="row__t">{t('mdp.paid.lastPayment')}</span>
+            <span class="row__s">{last ? t(PAYOUT_WORDS[last.status], { date: payDay(last.at) }) : t('mdp.paid.lastNone')}</span>
+            {last?.reference ? <span class="row__s mono">{t('mdp.paid.reference', { ref: last.reference })}</span> : null}
+          </span>
+          {last ? (
+            <span class="row__end">
+              <b class="mono">{money(last.amount, currency)}</b>
+            </span>
+          ) : null}
+        </div>
+      </div>
+      {pay.runsAt ? <p class="hint">{t('mdp.paid.runsAt', { time: clockWords(pay.runsAt) })}</p> : null}
+    </>
+  );
+}
 
 /** A week's heading: "This week: Sun 13 Dec to Sat 19 Dec". */
 export function weekHeading(w: Pick<EarnedWeek, 'week' | 'from' | 'to'>, t: Translate): string {
@@ -86,6 +160,7 @@ export function HubPaidCard({ sbg, mdpId }: { sbg: SbgClient | null; mdpId: stri
     <>
       <Card title={t('mdp.paid.title')}>
         <p class="card__note">{t('mdp.paid.lede')}</p>
+        {view.pay ? <PayStanding pay={view.pay} currency={view.currency} /> : null}
         {view.weeks.map((w) => {
           const paid = w.kinds.filter((k) => k.count > 0);
           return (
@@ -101,7 +176,7 @@ export function HubPaidCard({ sbg, mdpId }: { sbg: SbgClient | null; mdpId: stri
                         <button type="button" class="row" onClick={() => setOpen({ week: w, kind: k.kind })}>
                           <span class="row__body">
                             <span class="row__t">{t(KIND_WORDS[k.kind])}</span>
-                            <span class="row__s">{t(COUNT_WORDS[k.kind], { count: k.count })}</span>
+                            <span class="row__s">{countWords(k, t)}</span>
                           </span>
                           <span class="row__end">
                             <b class="mono">{money(k.amount, view.currency)}</b>
@@ -174,6 +249,7 @@ export function PaidListSheet({ title, heading, read, onClose }: { title: string
             <span class="row__body">
               <span class="row__t mono">{l.reference}</span>
               <span class="row__s">{when(l.at)}</span>
+              {l.units !== undefined ? <span class="row__s">{t('mdp.paid.units', { count: l.units })}</span> : null}
             </span>
             <span class="row__end">
               <b class="mono">{money(l.amount, currency)}</b>

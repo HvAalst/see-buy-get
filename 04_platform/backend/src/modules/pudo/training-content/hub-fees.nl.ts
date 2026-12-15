@@ -71,7 +71,7 @@ export const nl: TrainingWords = {
       title: 'Wanneer je je vergoeding verdient, en waar je dat ziet',
       body: 'Je verdient je vergoeding op het moment dat het werk gedaan is: een pakket als het gesorteerd is, in zijn zak of op het schap van je eigen balie; een hele zak als hij op zijn zegel is ontvangen en doorgegeven; eenheden als ze aan je deur zijn meegeteld. Het wacht nergens anders op, ook niet tot de ontvanger het pakket ophaalt.',
       steps: [
-        'In “Instellingen van de hub” toont de kaart “Wat je betaald kreeg” deze week en vorige week, van zondag tot zaterdag: sorteren, doorgegeven zakken en ontvangen, hoeveel en hoeveel geld. Tik op een regel om ze een voor een te zien. In “Binnenkomend” zegt een aankomst die je hebt aangenomen ook “Aan jou betaald voor het ontvangen”, met het bedrag.',
+        'In “Instellingen van de hub” toont de kaart “Wat je verdiende en betaald kreeg” deze week en vorige week, van zondag tot zaterdag: sorteren, doorgegeven zakken en ontvangen, hoeveel en hoeveel geld. Tik op een regel om ze een voor een te zien. In “Binnenkomend” zegt een aankomst die je hebt aangenomen ook “Aan jou betaald voor het ontvangen”, met het bedrag.',
         'Waar in je land een partnerbedrijf het netwerk contracteert en betaalt, staat die kaart er niet: het startscherm van de eigenaar toont dan “Wat de partner je schuldig is”, stap voor stap.',
         'Waar je land uitbetaalt naar een nummer of een bankrekening, zeg je welk in je instellingen, op de regel “Uitbetalingsnummer” of “Bankrekening voor uitbetalingen”.',
       ],

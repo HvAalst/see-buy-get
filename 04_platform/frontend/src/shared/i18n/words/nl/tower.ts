@@ -1600,6 +1600,7 @@ export const words: Record<string, string> = {
   "tower.company.doc.rejectReason": "Waarom niet?",
   "tower.company.doc.open": "Openen",
   "tower.company.doc.deleted": "Een foto van iemands ID — verwijderd toen het was gecontroleerd, op {date}",
+  "tower.company.doc.deletedRefused": "Meegestuurd met een aanvraag die is geweigerd — verwijderd bij de weigering, op {date}",
   "tower.company.doc.ownUpload": "Jij hebt dit vastgelegd — een andere persoon moet het verifiëren.",
   "tower.company.doc.needName": "Log in met je naam om te verifiëren.",
   "tower.company.doc.notAwaiting": "Wacht niet op verificatie.",

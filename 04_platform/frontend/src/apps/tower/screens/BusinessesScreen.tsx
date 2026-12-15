@@ -270,7 +270,7 @@ function BusinessDetail({ row, state, actions, onClose, onLicence }: { row: Busi
                     <span class="cdoc__acts">
                       {/* A photo of a person's ID is deleted when it is checked (2026-11-01): said, not offered. */}
                       {doc.fileDeletedAt ? (
-                        <span class="chint">{t('tower.company.doc.deleted', { date: doc.fileDeletedAt.slice(0, 10) })}</span>
+                        <span class="chint">{t(doc.kind === 'representative_id' ? 'tower.company.doc.deleted' : 'tower.company.doc.deletedRefused', { date: doc.fileDeletedAt.slice(0, 10) })}</span>
                       ) : (
                         <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => void openFile(doc)}>
                           {t('tower.imports.paper.open')}

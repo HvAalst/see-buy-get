@@ -2,7 +2,10 @@ import { Body, Controller, Get, Optional, Param, Post, Put, Query, Req } from '@
 import { ApiQuery } from '@nestjs/swagger';
 import { sayWhyFor } from '../../foundation/http/problem.filter';
 import { BooksService } from '../../foundation/books/books.service';
-import { earnedKindOf, hubEarnedPage, hubEarnings, HubEarnedLinesView, HubEarningsView, weekNameOf, type EarningHub } from './hub-earnings';
+import { PayoutService } from '../../foundation/payouts/payout.service';
+import { clockOf, earnedKindOf, hubEarnedPage, hubEarnings, HubEarnedLinesView, HubEarningsView, hubPayStanding, weekNameOf, type EarningHub } from './hub-earnings';
+import { HubArrivalService } from './hub-arrival.service';
+import { MORNING_RUN_AT_MIN } from './morning-payout.run';
 import { hubMay } from './hub-people';
 import { ShopStaffService } from './shop-staff.service';
 import { HubPeopleCountsView } from './shop-staff.types';
@@ -38,6 +41,9 @@ export class HubSpaceController {
     private readonly people: ShopStaffService,
     // 2026-12-14 — its company's books: what the hub was paid, read where it was booked.
     @Optional() private readonly books?: BooksService,
+    // 2026-12-15 — what was paid out to it and is still owed (the payouts), and the units its receiving was paid for (its arrivals).
+    @Optional() private readonly payouts?: PayoutService,
+    @Optional() private readonly arrivals?: HubArrivalService,
   ) {}
 
   /** What its floor holds now: bags waiting to be sorted and going out, of its places; parcels sorted today, of its day's. */
@@ -211,7 +217,11 @@ export class HubSpaceController {
   @Roles('mdp')
   @Get('mdps/:id/earnings')
   earnings(@Param('id') id: string, @Actor() actor: IntrospectionResult): HubEarningsView {
-    return hubEarnings(this.books, id, this.earningHub(id, actor));
+    const hub = this.earningHub(id, actor);
+    const view = hubEarnings(this.books, id, hub);
+    // 2026-12-15 — what is still owed and the last payment, where a company of ours pays it; with when the morning run is raised.
+    const pay = view.ours ? hubPayStanding(this.payouts, hub, clockOf(MORNING_RUN_AT_MIN)) : undefined;
+    return pay ? { ...view, pay } : view;
   }
 
   /** The list behind one line of it: one kind of work in this week or last, newest first, a page at a time. */
@@ -309,7 +319,9 @@ export class HubSpaceController {
     if (!actor?.did || actor.did !== hub.did) throw refused('FORBIDDEN', said('refuse.hubSpaceDoor.onlyTheHubCanDo'));
     if (!hubMay(this.people.hubHandOf(actor), 'readEarnings')) throw refused('FORBIDDEN', said('refuse.mdp.earningsOwner'));
     const entityId = this.mdps.entityIdOrNone(hub);
-    return entityId ? { mdpId: hub.mdpId, entityId, currency: this.mdps.currencyOf(hub) } : undefined;
+    if (!entityId) return undefined;
+    const arrivals = this.arrivals;
+    return { mdpId: hub.mdpId, entityId, currency: this.mdps.currencyOf(hub), ...(arrivals ? { unitsPaidOn: (arrivalId: string) => arrivals.paidUnits(hub.mdpId, arrivalId) } : {}) };
   }
 
   /** This hub's own sign-in (its owner or one of its people), or network staff. */

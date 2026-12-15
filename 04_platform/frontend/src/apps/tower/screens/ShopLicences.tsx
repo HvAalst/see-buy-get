@@ -3,7 +3,7 @@ import { Icon, Listing } from '../../../shared/ui';
 import { formatDate, useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { paperDay, renewalBlocker } from '../../../shared/papers';
 import { ConsoleDetail } from '../ConsoleDetail';
-import { DocumentStrip } from './DocumentStrip';
+import { DocumentStrip, throughDoor } from './DocumentStrip';
 import { SiteStopLine } from './SiteStopStaff';
 import { ctag } from '../../../shared/ui/ctag';
 import { CardPhoto, Fig } from './PapersScreen';
@@ -99,13 +99,15 @@ export function ShopLicencesPanel({ rows, state, actions }: { rows: ShopLicenceR
  * record the date YOU read, or send it back with the reason the shop is shown. Without one: what is on record, the photograph
  * it was read from, and the way to put a date on it from that photograph.
  */
-function ShopLicenceSheet({ row, state, actions }: { row: ShopLicenceRow; state: TowerState; actions: TowerActions }) {
+export function ShopLicenceSheet({ row, state, actions }: { row: ShopLicenceRow; state: TowerState; actions: TowerActions }) {
   const t = useT();
   const [mode, setMode] = useState<'view' | 'record' | 'refuse'>('view');
   useEffect(() => setMode('view'), [row.did, row.renewal?.copyRef]);
   const sent = row.renewal;
   const onRecord = row.licence;
   const readFrom = onRecord?.copyRef ?? row.joiningCopyRef;
+  // 2026-12-15 — through the shop's own door: staff who check papers, in its country; a renewal while it waits, the photo on record.
+  const photoOf = throughDoor(actions, (api, id, v) => api.shopLicenceBlob(row.did, id, v));
   return (
     <>
       <div class="twr-person">
@@ -123,7 +125,7 @@ function ShopLicenceSheet({ row, state, actions }: { row: ShopLicenceRow; state:
         {sent ? (
           <>
             <p class="cons__lede">{t('tower.shopLicences.sentRead', { date: formatDate(sent.sentAt), expires: paperDay(sent.expiresAt) })}</p>
-            <CardPhoto mediaId={sent.copyRef} name={row.shopName} actions={actions} />
+            <CardPhoto mediaId={sent.copyRef} name={row.shopName} actions={actions} load={photoOf} />
             {mode === 'refuse' ? (
               <RefuseShopLicence row={row} state={state} actions={actions} onCancel={() => setMode('view')} />
             ) : (
@@ -138,7 +140,7 @@ function ShopLicenceSheet({ row, state, actions }: { row: ShopLicenceRow; state:
               {row.standing.stopsOn ? <Fig label={t('tower.shopLicences.stopsOn')}>{paperDay(row.standing.stopsOn)}</Fig> : null}
               {onRecord?.recordedAt ? <Fig label={t('tower.papers.readFrom')}>{t('tower.shopLicences.recordedBy', { who: onRecord.recordedBy ?? '—', date: formatDate(onRecord.recordedAt) })}</Fig> : null}
             </div>
-            {readFrom ? <DocumentStrip refs={[readFrom]} state={state} actions={actions} titleKey="tower.shopLicences.photoOnRecord" emptyKey="tower.shopLicences.noPhoto" /> : null}
+            {readFrom ? <DocumentStrip refs={[readFrom]} state={state} actions={actions} load={photoOf} titleKey="tower.shopLicences.photoOnRecord" emptyKey="tower.shopLicences.noPhoto" /> : null}
             {row.renewalRefusal ? (
               <p class="cons__caveat">
                 <Icon name="info" size={16} />

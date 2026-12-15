@@ -66,6 +66,11 @@ export class BusinessService {
   private readonly members = new PersistentMap<string, BusinessMember>('business-members');
   /** Which of its people posted each load (business.types.ts says why this is here and not on the load). */
   private readonly posters = new PersistentMap<string, LoadPoster>('business-load-posters');
+  /**
+   * 2026-12-15 — the papers each approval of a business rested on, by document id: what a later refusal keeps (as a shop's
+   * licence already accepted is kept). Every other paper sent to be checked is deleted at a refusal.
+   */
+  private readonly approvedPapers = new PersistentMap<string, string[]>('business-approved-papers');
   /** Whoever has to hear that somebody is no longer in a business. Registered, not injected: they depend on this. */
   private readonly whenGone: Array<(businessDid: string, personDid: string) => void> = [];
 
@@ -485,6 +490,9 @@ export class BusinessService {
     }
     if (v.firstById === staff.key) throw refused('CONFLICT', said('refuse.business.aSecondMemberOfStaff'));
     const done = this.setCheck(entityId, { ...v, state: 'verified', verifiedBy: staff.name, verifiedAt: now }, { name: staff.name, byStaff: true });
+    // What this approval rested on, so that a refusal after a later re-check keeps it (2026-12-15).
+    const rested = PAPERS_TO_BE_CHECKED.flatMap((kind) => this.currentPaper(entityId, kind, 'verified')?.documentId ?? []);
+    this.approvedPapers.set(entityId, [...new Set([...(this.approvedPapers.get(entityId) ?? []), ...rested])]);
     // Its public address, from the name two people just checked. The sweep would issue the same one later; issuing it
     // here means the email the owners are about to read can point at a page that already exists.
     this.handles.issue({ kind: 'company', id: done.entityId, name: done.name, country: done.jurisdiction });
@@ -492,14 +500,26 @@ export class BusinessService {
     return done;
   }
 
-  /** A member of staff refuses, always with a reason the business can act on. It may ask again once it has. */
+  /**
+   * A member of staff refuses, always with a reason the business can act on. It may ask again once it has.
+   *
+   * 2026-12-15 — EVERY PAPER IT SENT TO BE CHECKED IS DELETED AT THE REFUSAL (data minimisation, as a refused shop's, hub's,
+   * driver's and fleet's are since 2026-12-14): the registration certificate and the ID, every version sent, so it sends
+   * both anew. What stays is the reason, who refused and when, here; and the line that each paper was sent. A paper an
+   * earlier approval rested on (a re-check after a change of name) is kept, as a shop's licence already accepted is.
+   */
   refuse(entityId: string, staff: { name: string }, reason: string): Entity {
     const entity = this.business(entityId);
     const why = reason?.trim();
     if (!why) throw refused('FIELD_REQUIRED', said('refuse.business.sayWhyABusinessCannot'), { field: 'reason' });
     const v = entity.business!.verification;
     if (v.state !== 'asked' && v.state !== 'checking') throw refused('INVALID_STATE', said('refuse.business.isNotWaitingToBe', { name: entity.name }));
-    const done = this.setCheck(entityId, { state: 'refused', askedAt: v.askedAt, askedBy: v.askedBy, refusedBy: staff.name, refusedAt: new Date().toISOString(), reason: why }, { name: staff.name, byStaff: true });
+    const refusedAt = new Date();
+    const done = this.setCheck(entityId, { state: 'refused', askedAt: v.askedAt, askedBy: v.askedBy, refusedBy: staff.name, refusedAt: refusedAt.toISOString(), reason: why }, { name: staff.name, byStaff: true });
+    const kept = new Set(this.approvedPapers.get(entityId) ?? []);
+    for (const d of this.documents.list(entityId)) {
+      if ((PAPERS_TO_BE_CHECKED as readonly string[]).includes(d.kind) && !kept.has(d.documentId)) this.documents.dropRefused(entityId, d.documentId, refusedAt.getTime());
+    }
     this.tellOwners(done, 'refused');
     return done;
   }

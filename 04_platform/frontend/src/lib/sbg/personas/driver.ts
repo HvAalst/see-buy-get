@@ -92,7 +92,7 @@ export function createDriverApi(sbg: SbgClient) {
       sbg.request((c) => c.POST('/v1/sbg/vehicles/{id}/energy', { params: { path: { id: vehicleId } }, body: { energy: energy as never } })),
 
     /**
-     * FP4 — a driver sends the renewed licence: the photo (an uploaded `kyc_licence` media id) and the date
+     * FP4 — a driver sends the renewed licence: the photo (an uploaded `driving_licence` media id) and the date
      * they read off it. It goes to their fleet's office, or — a courier without a fleet — to network staff,
      * and switches nothing on until whoever that is has read the card.
      */

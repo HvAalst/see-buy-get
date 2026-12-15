@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { Icon, refusalSentence } from '../../../shared/ui';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { mapsSearchUrl } from '../../../shared/maps';
-import { DocumentStrip } from './DocumentStrip';
+import { DocumentStrip, throughDoor } from './DocumentStrip';
 import {
   CLEAR_REASON_MAX,
   canClear,
@@ -198,7 +198,7 @@ function HazardRow({ row, now, state, actions }: { row: ConstraintView; now: num
  * bridge from this morning beats one of a clear road from March, and nothing else on this screen carried
  * that.
  */
-function Accounts({ row, state, actions }: { row: ConstraintView; state: TowerState; actions: TowerActions }) {
+export function Accounts({ row, state, actions }: { row: ConstraintView; state: TowerState; actions: TowerActions }) {
   const t = useT();
   const accounts = row.accounts ?? [];
   if (!accounts.length) {
@@ -230,6 +230,8 @@ function Accounts({ row, state, actions }: { row: ConstraintView; state: TowerSt
                   refs={[a.photoRef].filter((x): x is string => Boolean(x))}
                   state={state}
                   actions={actions}
+                  // 2026-12-15 — through the hazard's own door: support, who clear it, while it waits on them.
+                  load={throughDoor(actions, (api, id, v) => api.hazardPhotoBlob(row.constraintId, id, v))}
                   titleKey="tower.hazards.photoTitle"
                   emptyKey="tower.hazards.photoNone"
                 />

@@ -15,7 +15,8 @@ export const HUB_FEES: TrainingModule = {
   def: {
     id: 'hub.fees',
     audience: 'hub',
-    version: 1,
+    // 2026-12-15 — version 2: the pay card is "What you earned and were paid", with what is still owed and the last payment.
+    version: 2,
     asksAgainFrom: 1,
     minutes: 8,
     pages: [

@@ -4,6 +4,7 @@ import { paperDay } from '../../../shared/papers';
 import { ConsolePick } from '../ConsolePick';
 import { CurrencySelect } from './CurrencySelect';
 import { CardPhoto } from './PapersScreen';
+import { throughDoor } from './DocumentStrip';
 import { COVER_KINDS, type CourierPaperRow, type CoverKind } from '../papers';
 import type { TowerActions, TowerState } from '../useTowerApp';
 
@@ -42,7 +43,8 @@ export function CourierCover({ row, state, actions }: { row: CourierPaperRow; st
       {sent ? (
         <>
           <p class="cons__lede">{t('tower.courierCover.sentRead', { date: formatDate(sent.sentAt), expires: paperDay(sent.expiresAt), policy: sent.reference ?? '—' })}</p>
-          <CardPhoto mediaId={sent.copyRef} name={row.displayName} actions={actions} />
+          {/* 2026-12-15 — through the courier's own door: staff who check papers, in their country, while the policy waits. */}
+          <CardPhoto mediaId={sent.copyRef} name={row.displayName} actions={actions} load={throughDoor(actions, (api, id, v) => api.courierCoverBlob(row.did, id, v))} />
           {mode === 'refuse' ? (
             <div class="twr-clear">
               <label class="cfield">

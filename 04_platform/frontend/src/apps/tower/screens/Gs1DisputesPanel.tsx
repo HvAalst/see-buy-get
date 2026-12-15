@@ -4,7 +4,7 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { formatDate, useT } from '../../../shared/i18n';
 import { GS1_STATE, gs1Step, gs1Waiting, licenceRefs, mayApprove, sideWords, type Gs1DisputeRow, type Gs1PartyRow, type Gs1Side } from '../gs1Disputes';
 import type { TowerActions, TowerState } from '../useTowerApp';
-import { DocumentStrip } from './DocumentStrip';
+import { DocumentStrip, throughDoor } from './DocumentStrip';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import type { SbgError } from '../../../lib/sbg';
 
@@ -45,6 +45,8 @@ function Dispute({ row, state, actions, onChanged }: { row: Gs1DisputeRow; state
   const [error, setError] = useState<string | null>(null);
   const day = (iso: string) => formatDate(iso, { day: 'numeric', month: 'long', year: 'numeric' });
   const tag = GS1_STATE[row.state];
+  const waiting = row.state === 'open' || row.state === 'proposed';
+  const licenceOf = throughDoor(actions, (api, id, v) => api.gs1LicenceBlob(row.disputeId, id, v));
   const act = async (key: string, fn: () => Promise<{ error?: SbgError | null }>) => {
     setBusy(key);
     setError(null);
@@ -70,7 +72,8 @@ function Dispute({ row, state, actions, onChanged }: { row: Gs1DisputeRow; state
         </span>
       </p>
       {p.note ? <p class="chint">“{p.note}”</p> : null}
-      <DocumentStrip refs={licenceRefs(p)} state={state} actions={actions} titleKey="tower.gs1.licences" emptyKey="tower.gs1.noLicence" />
+      {/* 2026-12-15 — through the dispute's own door, while it waits for staff: decided or withdrawn, its licences are not opened again. */}
+      {waiting ? <DocumentStrip refs={licenceRefs(p)} state={state} actions={actions} load={licenceOf} titleKey="tower.gs1.licences" emptyKey="tower.gs1.noLicence" /> : null}
     </div>
   );
   return (

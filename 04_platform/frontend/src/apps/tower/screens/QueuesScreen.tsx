@@ -2081,7 +2081,7 @@ function BadgeHistory({ did, actions }: { did: string; actions: TowerActions }) 
  * is not right. The photo counters show now is opened beside the reason, which the driver and their office are shown; deleted,
  * counters see the name and plate only until a new photo has been compared with the driver's ID.
  */
-function BadgeTakeOff({ state, actions, kept }: { state: TowerState; actions: TowerActions; kept: Kept }) {
+export function BadgeTakeOff({ state, actions, kept }: { state: TowerState; actions: TowerActions; kept: Kept }) {
   const t = useT();
   const [badge, setBadge] = useKept<string>(kept, 'badge-find', '');
   const [found, setFound] = useState<BadgeFoundRow[] | null>(null);
@@ -2139,7 +2139,8 @@ function BadgeTakeOff({ state, actions, kept }: { state: TowerState; actions: To
           <div class="ctbl__sub">{[one.badgeId, one.fleetName, one.country ? countryNameOf(one.country, state.catalogue) : ''].filter(Boolean).join(' · ')}</div>
           {one.portrait ? (
             <>
-              <DocumentStrip refs={[one.portrait.photoRef]} state={state} actions={actions} emptyKey="tower.badgePhotos.nothingToSee" titleKey="tower.badgePhotos.shownNow" />
+              {/* 2026-12-15 — the badge photo shown now, through the driver's own door: staff who check papers, in their country. */}
+              <DocumentStrip refs={[one.portrait.photoRef]} state={state} actions={actions} load={throughDoor(actions, (api, id, v) => api.portraitBlob(one.did, id, v))} emptyKey="tower.badgePhotos.nothingToSee" titleKey="tower.badgePhotos.shownNow" />
               {one.portrait.upheld ? <p class="chint">{t('tower.badgePhotos.foundKept', { reason: one.portrait.upheld.reason })}</p> : null}
             </>
           ) : one.disputed ? (

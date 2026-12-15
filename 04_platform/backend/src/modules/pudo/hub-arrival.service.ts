@@ -278,6 +278,15 @@ export class HubArrivalService {
   }
 
   /**
+   * 2026-12-15 — the units this hub was paid for at its door on one of its own arrivals (`fee.paid`, written with its receiving
+   * entry): what "What you were paid" counts receiving in. None for another hub's arrival, or one it was not paid for.
+   */
+  paidUnits(mdpId: string, arrivalId: string): number | undefined {
+    const a = this.arrivals.get(arrivalId);
+    return a && a.mdpId === mdpId ? a.fee?.paid?.units : undefined;
+  }
+
+  /**
    * AT THE HUB'S DOOR: the units that came, counted, by whom, with a line of their words. Then each parcel is scanned off.
    * 2026-12-08 — `by` on every act of the floor: the hub's own person by name, or SeeBuyGet staff standing in, marked as staff
    * (FloorHand), so the hub's copy leaves a staff name out (hub-floor-shown.ts; the staff-names sweep).

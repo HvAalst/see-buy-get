@@ -6,7 +6,7 @@ import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
 import './english';
 import { money } from './logic';
-import { HubPaidCard, weekHeading, type EarnedLine, type HubEarningsView } from './screens/HubPaidCard';
+import { clockWords, HubPaidCard, payDay, weekHeading, type EarnedLine, type HubEarningsView } from './screens/HubPaidCard';
 
 /*
  * 2026-12-14 — WHAT THE HUB WAS PAID, TAPPED THROUGH (the owner's rule: a hub is paid its own fee, at the custody event). In Hub
@@ -28,7 +28,7 @@ const WEEKS: HubEarningsView = {
       kinds: [
         { kind: 'sort', count: 3, amount: 95.6 },
         { kind: 'pass_on', count: 1, amount: 30 },
-        { kind: 'receiving', count: 1, amount: 120 },
+        { kind: 'receiving', count: 3, amount: 120, units: 12 },
       ],
     },
     {
@@ -43,12 +43,20 @@ const WEEKS: HubEarningsView = {
       ],
     },
   ],
+  // 2026-12-15 — what is still owed and the last payment, as the server read them from the books and the payouts.
+  pay: { stillOwed: 310.5, onItsWay: 0, lastPayout: { amount: 200, status: 'settled', at: '2026-12-14T07:05:00Z', reference: 'RCPT-77' }, runsAt: '06:00' },
 };
 
 const LINES: EarnedLine[] = [
   { at: '2026-12-15T08:00:00Z', kind: 'sort', reference: 'PCL-5', amount: 0.1 },
   { at: '2026-12-14T08:00:00Z', kind: 'sort', reference: 'PCL-4', amount: 45.5 },
   { at: '2026-12-13T00:00:00Z', kind: 'sort', reference: 'PCL-3', amount: 50 },
+];
+
+/** Three store deliveries, each with the units counted in on it. */
+const RECEIVED: EarnedLine[] = [
+  { at: '2026-12-15T10:00:00Z', kind: 'receiving', reference: 'ARR-3', amount: 30, units: 3 },
+  { at: '2026-12-15T09:00:00Z', kind: 'receiving', reference: 'ARR-2', amount: 50, units: 5 },
 ];
 
 /** A stand-in server: the weeks, the list two at a time, and everything else "not here"; every read written down. */
@@ -62,7 +70,8 @@ function standIn(weeks: HubEarningsView = WEEKS) {
       if (path === '/v1/sbg/mdps/{id}/earnings') return ok(weeks);
       if (path === '/v1/sbg/mdps/{id}/earnings/lines') {
         const from = Number(q.offset);
-        return ok({ week: q.week, kind: q.kind, currency: 'KES', items: LINES.slice(from, from + 2), total: LINES.length });
+        const lines = q.kind === 'receiving' ? RECEIVED : LINES;
+        return ok({ week: q.week, kind: q.kind, currency: 'KES', items: lines.slice(from, from + 2), total: lines.length });
       }
       return { data: undefined, error: { code: 'NOT_FOUND', title: 'Not here', detail: 'Not here', status: 404 }, response: new Response(null, { status: 404 }) };
     },
@@ -103,12 +112,67 @@ describe('what the hub was paid, in Hub settings', () => {
     expect(text).toContain(weekHeading(WEEKS.weeks[1], t));
     expect(text).toContain(t('mdp.paid.count.sort', { count: 3 }));
     expect(text).toContain(t('mdp.paid.count.pass_on', { count: 1 }));
-    expect(text).toContain(t('mdp.paid.count.receiving', { count: 1 }));
+    // Receiving in units and store deliveries, never deliveries alone where the units are known.
+    expect(text).toContain(t('mdp.paid.count.receivingUnits', { units: 12, count: 3 }));
+    expect(text).toContain('12 units in 3 store deliveries');
+    expect(text).not.toContain(t('mdp.paid.count.receiving', { count: 3 }));
     expect(text).toContain(money(95.6, 'KES'));
     expect(text).toContain(money(120, 'KES'));
     expect(text).toContain(t('mdp.paid.weekTotal', { amount: money(245.6, 'KES') }));
     // Last week paid nothing: said so, with no line for a kind of work not done.
     expect(text).toContain(t('mdp.paid.noneWeek'));
+    // What is still owed now, and the last payment: its amount, its state and day, its reference; and when payments are prepared.
+    expect(text).toContain(t('mdp.paid.owed'));
+    expect(text).toContain(money(310.5, 'KES'));
+    expect(text).toContain(t('mdp.paid.lastPayment'));
+    expect(text).toContain(money(200, 'KES'));
+    expect(text).toContain(t('mdp.paid.lastState.settled', { date: payDay('2026-12-14T07:05:00Z') }));
+    expect(text).toContain(t('mdp.paid.reference', { ref: 'RCPT-77' }));
+    expect(text).toContain(t('mdp.paid.runsAt', { time: clockWords('06:00') }));
+    // Nothing on its way: no line saying so.
+    expect(text).not.toContain(t('mdp.paid.onItsWay', { amount: money(0, 'KES') }));
+  });
+
+  it('a payment on its way is said inside what is owed; one that did not go says it is still owed; none yet says so', async () => {
+    const at = '2026-12-16T07:00:00Z';
+    const cases: Array<[NonNullable<HubEarningsView['pay']>, string[], string[]]> = [
+      [
+        { stillOwed: 95.5, onItsWay: 95, lastPayout: { amount: 95, status: 'submitted', at, reference: 'RCPT-1' }, runsAt: '06:00' },
+        [t('mdp.paid.onItsWay', { amount: money(95, 'KES') }), t('mdp.paid.lastState.submitted', { date: payDay(at) }), money(95.5, 'KES')],
+        [],
+      ],
+      [
+        { stillOwed: 30.5, onItsWay: 0, lastPayout: { amount: 30, status: 'failed', at } },
+        [t('mdp.paid.lastState.failed', { date: payDay(at) }), money(30.5, 'KES'), money(30, 'KES')],
+        [t('mdp.paid.reference', { ref: '' }).trim(), t('mdp.paid.runsAt', { time: clockWords('06:00') })],
+      ],
+      [{ stillOwed: 12, onItsWay: 0, lastPayout: { amount: 12, status: 'requested', at } }, [t('mdp.paid.lastState.requested', { date: payDay(at) })], []],
+      [{ stillOwed: 12, onItsWay: 0, lastPayout: { amount: 12, status: 'reversed', at } }, [t('mdp.paid.lastState.reversed', { date: payDay(at) })], []],
+      [{ stillOwed: 0, onItsWay: 0 }, [t('mdp.paid.lastNone'), money(0, 'KES')], [t('mdp.paid.lastState.settled', { date: payDay(at) })]],
+    ];
+    for (const [pay, said, unsaid] of cases) {
+      const { sbg } = standIn({ ...WEEKS, pay });
+      await act(async () => render(<HubPaidCard sbg={sbg} mdpId="MDP-1" />, host));
+      await settle();
+      const text = host.textContent ?? '';
+      for (const s of said) expect(text).toContain(s);
+      for (const s of unsaid) expect(text).not.toContain(s);
+      await act(async () => render(null, host));
+    }
+  });
+
+  it('the receiving line opens each store delivery with the units counted in on it', async () => {
+    const { sbg, asked } = standIn();
+    await act(async () => render(<HubPaidCard sbg={sbg} mdpId="MDP-1" />, host));
+    await settle();
+    await tap([...host.querySelectorAll('button.row')].find((b) => b.querySelector('.row__t')?.textContent === t('mdp.paid.kind.receiving')));
+    await settle();
+    expect(asked).toContain('/v1/sbg/mdps/{id}/earnings/lines?week=this&kind=receiving&offset=0');
+    const rows = [...document.body.querySelectorAll('.row--static')].filter((r) => r.textContent?.includes('ARR-'));
+    expect(rows.map((r) => r.querySelector('.row__t')?.textContent)).toEqual(['ARR-3', 'ARR-2']);
+    expect(rows[0].textContent).toContain(t('mdp.paid.units', { count: 3 }));
+    expect(rows[1].textContent).toContain(t('mdp.paid.units', { count: 5 }));
+    expect(rows[1].textContent).toContain('5 units counted in');
   });
 
   it('a line opens the list behind it, newest first, and “Show more” reads on', async () => {
@@ -142,6 +206,9 @@ describe('what the hub was paid, in Hub settings', () => {
       await act(async () => render(<SettingsScreen state={as(role)} actions={actions} sbg={people.sbg} />, host));
       await settle();
       expect(host.textContent).not.toContain(t('mdp.paid.title'));
+      // Nor what is owed to the hub, nor its last payment.
+      expect(host.textContent).not.toContain(t('mdp.paid.owed'));
+      expect(host.textContent).not.toContain(t('mdp.paid.lastPayment'));
       await act(async () => render(null, host));
     }
     expect(people.asked.filter((p) => p.includes('/earnings'))).toEqual([]);

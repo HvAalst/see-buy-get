@@ -116,10 +116,11 @@ export function HomeScreen({ business, actions, client }: { business: BusinessVi
       <section class={`cons__panel biz-check biz-check--${step}`}>
         <div class="cons__panelhead">
           <span class="cons__panelt">{t('business.home.checkTitle')}</span>
-          <span class={ctag(step === 'done' ? 'ok' : step === 'refused' ? 'warn' : step === 'waiting' ? 'info' : 'quiet')}>{t(CHECK_LABEL[business.check.state])}</span>
+          <span class={ctag(step === 'done' ? 'ok' : business.check.state === 'refused' ? 'warn' : step === 'waiting' ? 'info' : 'quiet')}>{t(CHECK_LABEL[business.check.state])}</span>
         </div>
         <p class="cons__lede">{t(STEP_TEXT[step])}</p>
-        {step === 'refused' && business.check.reason ? (
+        {/* 2026-12-15 — a refusal deletes the papers it was sent with, so the step is "papers" again: the reason stays in view. */}
+        {business.check.state === 'refused' && business.check.reason ? (
           <p class="cons__caveat">
             <Icon name="warning" size={16} />
             <span>{t('business.home.refusedBecause', { reason: business.check.reason })}</span>

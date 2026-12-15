@@ -12,7 +12,9 @@ export type MediaKind =
   | 'trailer'
   | 'registration'
   | 'kyc_id'
-  | 'kyc_licence'
+  | 'kyc_licence' // a shop's trading licence, a fleet's operator's licence, a site's tool certificate — a company's, never a person's
+  // 2026-12-15 — a driver's own driving licence: a personal ID in many countries, so staff open it only through its record's door.
+  | 'driving_licence'
   | 'kyc_insurance' // a carrier's goods-in-transit / liability certificate — not a licence, and not filed as one
   | 'shop'
   | 'avatar'

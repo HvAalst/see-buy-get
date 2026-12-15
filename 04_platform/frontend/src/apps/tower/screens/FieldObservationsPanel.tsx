@@ -143,7 +143,8 @@ export function FieldObservationsPanel({ actions, isOperator, catalogue }: { act
                         key={`${o.evidenceMediaId}-${big === o.evidenceMediaId ? 'full' : 'thumb'}`}
                         mediaId={o.evidenceMediaId}
                         alt={t('tower.observations.photoAlt', { subject: o.subject })}
-                        load={(id) => client.api.mediaBlob(id, big === o.evidenceMediaId ? 'full' : 'thumb') as never}
+                        // 2026-12-15 — through the observation's own door: admin, in its country, while it keeps the photograph.
+                        load={(id) => client.api.fieldEvidenceBlob(o.observationId, id, big === o.evidenceMediaId ? 'full' : 'thumb') as never}
                       />
                     </button>
                     </span>

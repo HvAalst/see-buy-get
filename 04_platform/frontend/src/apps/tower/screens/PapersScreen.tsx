@@ -5,7 +5,7 @@ import { formatDate, useT, type MessageKey, type Translate, readerLocale } from 
 import type { components } from '../../../lib/sbg/schema';
 import { ConsoleDetail } from '../ConsoleDetail';
 import { initials } from '../ConsoleMenu';
-import { DocumentStrip } from './DocumentStrip';
+import { DocumentStrip, throughDoor } from './DocumentStrip';
 import { TransitPanel } from './TransitPanel';
 import { OperatorPapersPanel } from './OperatorPapers';
 import { PlateClaimsPanel } from './PlateClaimsPanel';
@@ -254,8 +254,10 @@ function daysWord(p: { state: string; daysLeft?: number } | undefined, t: Transl
  * A person's face: their badge portrait when they have one, their initials when they do not — or when the
  * portrait cannot be produced, which is said by the initials coming back rather than by a broken tile.
  */
-function Face({ name, mediaId, actions, large }: { name: string; mediaId?: string; actions: TowerActions; large?: boolean }) {
+export function Face({ name, did, mediaId, actions, large }: { name: string; did: string; mediaId?: string; actions: TowerActions; large?: boolean }) {
   const client = actions.client();
+  // 2026-12-15 — the badge photo counters show now, through the driver's own door: staff who check papers, in their country.
+  const portraitOf = throughDoor(actions, (api, id, v) => api.portraitBlob(did, id, v));
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [mediaId]);
   const cls = `cface${large ? ' cface--lg' : ''}`;
@@ -264,7 +266,7 @@ function Face({ name, mediaId, actions, large }: { name: string; mediaId?: strin
       <span class={cls} aria-hidden="true">
         <AuthImage
           mediaId={mediaId}
-          load={(id) => client.api.mediaBlob(id, 'thumb') as Promise<{ data: Blob | null; error: unknown }>}
+          load={(id) => portraitOf(id, 'thumb') as Promise<{ data: Blob | null; error: unknown }>}
           alt=""
           class="cface__img"
           onFailed={() => setFailed(true)}
@@ -285,7 +287,18 @@ function Face({ name, mediaId, actions, large }: { name: string; mediaId?: strin
  * opens the photograph at its own size, never downloaded: it is somebody's licence, and the retention
  * clock owns the only copy.
  */
-export function CardPhoto({ mediaId, name, actions }: { mediaId: string; name: string; actions: TowerActions }) {
+export function CardPhoto({
+  mediaId,
+  name,
+  actions,
+  load,
+}: {
+  mediaId: string;
+  name: string;
+  actions: TowerActions;
+  /** 2026-12-15 — the door of the record the card was sent with (`throughDoor`): never the general media door, so always named. */
+  load: (mediaId: string, variant: 'full' | 'thumb') => Promise<{ data?: unknown; error?: unknown }>;
+}) {
   const t = useT();
   const client = actions.client();
   const [gone, setGone] = useState(false);
@@ -308,7 +321,7 @@ export function CardPhoto({ mediaId, name, actions }: { mediaId: string; name: s
       onClick={async () => {
         const tab = tabAtTheTap();
         try {
-          const r = await client.api.mediaBlob(mediaId);
+          const r = await load(mediaId, 'full');
           const blob = r.error ? null : (r.data as unknown as Blob | null);
           if (blob) tab.show(blob);
         } finally {
@@ -318,7 +331,7 @@ export function CardPhoto({ mediaId, name, actions }: { mediaId: string; name: s
     >
       <AuthImage
         mediaId={mediaId}
-        load={(id) => client.api.mediaBlob(id) as Promise<{ data: Blob | null; error: unknown }>}
+        load={(id) => load(id, 'full') as Promise<{ data: Blob | null; error: unknown }>}
         alt={t('tower.papers.cardAlt', { name })}
         class="twr-cardphoto__img"
         onFailed={() => setGone(true)}
@@ -339,7 +352,7 @@ function CourierRow({ row, on, actions }: { row: CourierPaperRow; on: boolean; a
   const rides = classWords(row.classes, t);
   return (
     <button type="button" class={`crow${on ? ' crow--on' : ''}`} aria-expanded={on} onClick={() => actions.open(on ? null : row.did)}>
-      <Face name={row.displayName} mediaId={row.portraitRef} actions={actions} />
+      <Face name={row.displayName} did={row.did} mediaId={row.portraitRef} actions={actions} />
       <span class="crow__body">
         <span class="crow__top">
           <span class="crow__name">{row.displayName}</span>
@@ -383,7 +396,7 @@ function CourierSheet({ row, state, actions, countryName }: { row: CourierPaperR
   return (
     <>
       <div class="twr-person">
-        <Face name={row.displayName} mediaId={row.portraitRef} actions={actions} large />
+        <Face name={row.displayName} did={row.did} mediaId={row.portraitRef} actions={actions} large />
         <div class="twr-person__body">
           <p class="twr-person__name">{row.displayName}</p>
           <p class="twr-person__sub">{[row.badgeId ? t('tower.papers.badge', { id: row.badgeId }) : '', rides, countryName(row.jurisdiction)].filter(Boolean).join(' · ')}</p>
@@ -454,7 +467,7 @@ function CourierSheet({ row, state, actions, countryName }: { row: CourierPaperR
  * date with no card stays possible — somebody may have the courier in front of them — but it is the
  * smaller control, and it says in the warning colour what it is doing.
  */
-function LicenceSection({ row, state, actions }: { row: CourierPaperRow; state: TowerState; actions: TowerActions }) {
+export function LicenceSection({ row, state, actions }: { row: CourierPaperRow; state: TowerState; actions: TowerActions }) {
   const t = useT();
   const [mode, setMode] = useState<'view' | 'record' | 'refuse'>('view');
   useEffect(() => setMode('view'), [row.did, row.renewal?.copyRef]);
@@ -464,6 +477,10 @@ function LicenceSection({ row, state, actions }: { row: CourierPaperRow; state: 
   const provenance = onRecord.recordedAt
     ? t(onRecord.copyRef ? 'tower.papers.readFromCard' : 'tower.papers.readFromWord', { who: onRecord.recordedBy ?? '—', date: formatDate(onRecord.recordedAt) })
     : t('tower.papers.readFromUnknown');
+  // 2026-12-15 — a driving licence is a personal ID in many countries: never the general media door. The renewed card through the
+  // renewal's own door, while it waits; the card they were vetted on through their papers' door, while those wait.
+  const cardOf = throughDoor(actions, (api, id, v) => api.licenceRenewalBlob(row.did, id, v));
+  const vettedOf = throughDoor(actions, (api, id, v) => api.driverPaperBlob(row.did, id, v));
 
   return (
     <section class="cons__panel">
@@ -480,7 +497,7 @@ function LicenceSection({ row, state, actions }: { row: CourierPaperRow; state: 
             {t('tower.papers.cardRead', { date: formatDate(card.sentAt), expires: paperDay(card.expiresAt) })}
             {card.number ? ` ${t('tower.papers.cardNumber', { number: card.number })}` : ''}
           </p>
-          <CardPhoto mediaId={card.copyRef} name={row.displayName} actions={actions} />
+          <CardPhoto mediaId={card.copyRef} name={row.displayName} actions={actions} load={cardOf} />
           {mode === 'refuse' ? (
             <RefuseForm row={row} state={state} actions={actions} onCancel={() => setMode('view')} />
           ) : (
@@ -497,7 +514,7 @@ function LicenceSection({ row, state, actions }: { row: CourierPaperRow; state: 
             {onRecord.expiresAt ? <Fig label={t('tower.papers.readFrom')}>{provenance}</Fig> : null}
           </div>
           {onRecord.copyRef ? (
-            <DocumentStrip refs={[onRecord.copyRef]} state={state} actions={actions} titleKey="tower.papers.readFromPhoto" emptyKey="tower.papers.licenceNoProof" />
+            <DocumentStrip refs={[onRecord.copyRef]} state={state} actions={actions} load={cardOf} titleKey="tower.papers.readFromPhoto" emptyKey="tower.papers.licenceNoProof" />
           ) : null}
           {row.renewalRefusal ? (
             <p class="cons__caveat">
@@ -512,7 +529,7 @@ function LicenceSection({ row, state, actions }: { row: CourierPaperRow; state: 
           {/* Heavy registry only: the card they were vetted on. Useful to compare a face or a number with,
               and labelled for what it is — it shows the date at vetting, never a renewal. */}
           {row.documents?.licenceCopyRef ? (
-            <DocumentStrip refs={[row.documents.licenceCopyRef]} state={state} actions={actions} titleKey="tower.papers.vetted" emptyKey="tower.papers.licenceNoProof" />
+            <DocumentStrip refs={[row.documents.licenceCopyRef]} state={state} actions={actions} load={vettedOf} titleKey="tower.papers.vetted" emptyKey="tower.papers.licenceNoProof" />
           ) : row.documents?.photosDeletedAt ? (
             // Checked, and the photographs deleted at the decision (the owner, 2026-10-30): said, never looked for.
             <p class="chint">

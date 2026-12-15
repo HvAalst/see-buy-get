@@ -177,6 +177,7 @@ export const BG_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.companyDocuments.thisDocumentIs': 'Състоянието на този документ е: {status}',
   'refuse.companyDocuments.thisPaperIsNothingToStrike': 'Състоянието на този документ е: {status} — няма какво да се зачертава',
   'refuse.companyDocuments.thisWasAPhotoOf': 'Това беше снимка на личен документ за самоличност. Изтрита е при проверката, на {on}; проверката се пази.',
+  'refuse.companyDocuments.thisPaperWasSentWith': 'Този документ беше изпратен със заявление, което служителите на SeeBuyGet отказаха. Изтрит е при отказа, на {on}; причината се пази.',
   'refuse.companyPaperReports.thisPaperIsItDoesNot': 'Състоянието на този документ е: {status} — не се зачита и няма за какво да се подава сигнал',
   'refuse.companyPaperReports.sayWhatIsWrongWithItCategories': 'Кажете какво не е наред: {categories}',
   'refuse.companyPaperReports.theCompanyHasUntilToAnswer': 'Фирмата има време до {until}, за да отговори. Зачеркването се решава, след като е отговорила или след като този ден мине. Отхвърлянето на сигнал не чака',

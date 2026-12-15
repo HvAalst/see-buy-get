@@ -652,7 +652,8 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Everything in this list is still warning every driver. A dispute changes nothing on its own.",
       "Clearing is not deleting: the record keeps your name and reason, and a driver who meets the hazard again reports it afresh.",
       "A border reported closed is a country decision: the row says “Switch it off under Presence” — the Where we operate screen, for staff who hold administration.",
-      "Reported before accounts were kept, only the note and the counts are there: ring the fleet before clearing it."
+      "Reported before accounts were kept, only the note and the counts are there: ring the fleet before clearing it.",
+      "The drivers’ photographs open only for staff who hold support, and only while the hazard waits here: once it is cleared, they are not opened from here again. A road keeps no country yet, so this list and its photographs are for staff who work in every country. Each look is kept under What staff opened."
     ]
   },
   {
@@ -940,7 +941,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "A renewed card: with the new number typed above as you read it on the photo, press “The card was renewed”, then “Read the renewed card’s number”. A second, different member of staff opens the same driver, reads the number on the photo, types it and presses “Record the new number”: the same number is then recorded in place of the old one, and the old card’s number is no longer kept. Then accept the photo with it. If the second reading differs, read the card again; if you are sure, press “Put my reading in its place”, and somebody else reads it too.",
       "Not the same person, or the ID cannot be read: press “Not the same person”, write under “Why not: whoever sent it is shown this” what was wrong and what to send instead, and press “Send it back”.",
       "Said not to be them: a driver who presses “This is not me” under the photo counters show takes it off every counter at once. They are listed under the badge photos with that photo and the day. Call before you decide: under the photo, press “Call the driver” for a courier, or “Call their office” for a fleet’s driver, then “Call now”: your phone or computer dials the number, which is never shown. On a computer with no app for calls nothing opens: open the console on your phone and call from there. Then press “It is them: put it back” or “Take it off”, write why, and press “Put the photo back” or “Take the photo off”. The driver and their office are shown your words.",
-      "Take a badge photo off at any time, when a counter, a fleet office or a driver tells us the face on a badge is not right: under “Take a badge photo off”, type the badge number and press “Find”. The photo counters show opens. Write why under “Why it is taken off” and press “Take the photo off”.",
+      "Take a badge photo off at any time, when a counter, a fleet office or a driver tells us the face on a badge is not right: under “Take a badge photo off”, type the badge number and press “Find”. The photo counters show opens, for staff who check papers in the driver’s country, while it is the photo shown; each look is kept under What staff opened. Write why under “Why it is taken off” and press “Take the photo off”.",
       "Before you decide, press “History” under a driver: what was done to their badge photo, newest first, with when, by whom and why. It is read again each time you open it.",
       "ID numbers that were not theirs: a driver is listed when counters with no badge photo typed an ID number that is not the one they signed up with three times in a day. The row says how many, since when, and where each was typed: a shop or hub by its name, or SeeBuyGet staff. Look into it: call the shop or hub, and the driver or their office: in the row, press “Call the driver” for a courier, or “Call their office” for a fleet’s driver, then “Call now”, as under a photo said not to be them. Open “History”. Then press “Looked into”, write under “What you found or did”, and press “Take it off the list”.",
       "If the badge may be in somebody else’s hands, stop it while you look: press “Give the badge a new code”, write under “Why the badge gets a new code”, and press “Give a new code”. The code and QR code on the driver’s phone stop working at once; the driver opens “Show my badge” again for the new ones. The row then says when, and by whom, so nobody gives it another without knowing.",
@@ -1019,7 +1020,8 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     ],
     notes: [
       "Two readings of one licence that disagree — the shop’s and yours — are pointed out before you save.",
-      "Each plate is decided in the country of the vehicle."
+      "Each plate is decided in the country of the vehicle.",
+      "A shop’s licence photo opens only for staff who check papers in the shop’s country: a renewed one while it waits for you, the one its date was read from while it is on record. A fleet’s own papers open the same way, in the fleet’s country. Each look is kept under What staff opened."
     ]
   },
   {
@@ -1138,7 +1140,7 @@ export const STAFF_LINES: Record<string, { steps?: string[]; notes?: string[] }>
   },
   "parcel-problem": {
     steps: [
-      "Operator console, Damage claims: every damage claim report made is listed there, and staff can download one; they decide nothing on a report. A claim waits there to be decided only where the company that carried the parcel has stated cover. Above them, “Payment held: a problem reported” lists loads a person paid first with a problem reported within 24 hours of delivery: apply the protocol with one tap, or say “The record is wrong here” with a reason and ask a second member of staff.",
+      "Operator console, Damage claims: every damage claim report made is listed there, and staff can download one; they decide nothing on a report. A claim waits there to be decided only where the company that carried the parcel has stated cover. Above them, “Payment held: a problem reported” lists loads a person paid first with a problem reported within 24 hours of delivery: apply the protocol with one tap, or say “The record is wrong here” with a reason and ask a second member of staff. Its photographs open only for staff who work the claims in the load’s country, and only while it waits.",
       "A report downloaded from the console is sealed in English. Where the console is set to another language, the page in the file carries a column in that language beside the English, marked as outside the report; report.json holds the English alone, so the fingerprint is the same whichever language a copy was taken in."
     ]
   },
@@ -1170,7 +1172,7 @@ export const STAFF_LINES: Record<string, { steps?: string[]; notes?: string[] }>
   },
   "papers-that-expire": {
     steps: [
-      "Operator console, Papers: couriers without a fleet are a list of people. A card somebody sent comes first; open it and the photo is shown at a readable size beside the date field. Record the date you read — a date that differs from theirs is pointed out before it is saved — or refuse the card with a reason the courier is shown. The same sheet gives their name and phone from the identity vault, one recorded look at a time. Vehicles no fleet owns are recorded here too, and the screen runs the six-hourly check by hand and shows when it last ran."
+      "Operator console, Papers: couriers without a fleet are a list of people. A card somebody sent comes first; open it and the photo is shown at a readable size beside the date field. Record the date you read — a date that differs from theirs is pointed out before it is saved — or refuse the card with a reason the courier is shown. A driving licence is an ID in many countries: the card, and a policy a courier sent, open only for staff who check papers in the courier’s country, and only until you record it or refuse it: then the card is deleted, and the policy is no longer opened here. The same sheet gives their name and phone from the identity vault, one recorded look at a time. Vehicles no fleet owns are recorded here too, and the screen runs the six-hourly check by hand and shows when it last ran."
     ]
   }
 };

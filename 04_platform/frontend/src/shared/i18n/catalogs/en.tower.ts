@@ -1733,6 +1733,8 @@ export const enTowerCompanies = {
   'tower.company.doc.open': 'Open',
   // A photo of a person's ID, deleted when staff decided on it (2026-11-01): the check is kept, the photo is not.
   'tower.company.doc.deleted': 'A photo of a person’s ID — deleted when it was checked, on {date}',
+  // 2026-12-15 — any other paper sent with an application staff refused: deleted at the refusal; the reason is kept.
+  'tower.company.doc.deletedRefused': 'Sent with an application that was refused — deleted at the refusal, on {date}',
   'tower.company.doc.ownUpload': 'You put this on record — a different person must verify it.',
   'tower.company.doc.needName': 'Sign in with your name to verify.',
   'tower.company.doc.notAwaiting': 'Not waiting for verification.',

@@ -1600,6 +1600,7 @@ export const words: Record<string, string> = {
   "tower.company.doc.rejectReason": "ለምን አይሆንም?",
   "tower.company.doc.open": "ይክፈቱ",
   "tower.company.doc.deleted": "የአንድ ሰው መታወቂያ (ID) ፎቶ — በተፈተሸበት ጊዜ በ{date} ተሰርዟል",
+  "tower.company.doc.deletedRefused": "ውድቅ ከተደረገ ማመልከቻ ጋር የተላከ — ውድቅ በተደረገበት ጊዜ በ{date} ተሰርዟል",
   "tower.company.doc.ownUpload": "ይህን በመዝገብ ላይ ያስቀመጡት እርስዎ ነዎት — ሌላ ሰው ማረጋገጥ አለበት።",
   "tower.company.doc.needName": "ለማረጋገጥ በስምዎ ይግቡ።",
   "tower.company.doc.notAwaiting": "ለማረጋገጫ አይጠብቅም።",

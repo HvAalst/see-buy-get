@@ -48,6 +48,10 @@ export const RECORD_KINDS = [
   'counter',
   // 2026-12-11 — a payment asked without a receipt, reported: the country the goods are cleared in (the clearing-agent plan, part 6).
   'payment-report',
+  // 2026-12-15 — a GS1 prefix dispute (the countries of the businesses in it), and an observation from the field (the country it
+  // was made in): the records two of the console's picture doors are about (staff-pictures.controller.ts).
+  'gs1-dispute',
+  'field-observation',
 ] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 
@@ -124,6 +128,19 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'GET sbg/id-disputes/:disputeId/photos/:mediaId': record('id-dispute', 'disputeId'),
   'GET sbg/disputes/:parcelId/evidence/:mediaId': record('parcel', 'parcelId'),
   'GET sbg/freight-claims/:id/evidence/:mediaId': record('freight', 'id'),
+  // 2026-12-15 — the console's other pictures, each in its own record's country (staff-pictures.controller.ts): a courier's renewed
+  // licence, policy and badge photo — the driver's; a shop's licence — the shop's; a fleet's papers — the fleet's; a held payment's
+  // photos — the load's; a GS1 dispute's licences — its businesses'; an observation's evidence — where it was made.
+  'GET sbg/fleet/drivers/:did/licence-renewal/:mediaId': record('driver', 'did'),
+  'GET sbg/fleet/drivers/:did/cover/:mediaId': record('driver', 'did'),
+  'GET sbg/fleet/drivers/:did/portrait/:mediaId': record('driver', 'did'),
+  'GET sbg/agents/:did/licence/:mediaId': record('agent', 'did'),
+  'GET sbg/fleet/managers/:did/carrier-papers/:mediaId': record('fleet', 'did'),
+  'GET sbg/holds/:freightId/photos/:mediaId': record('freight', 'freightId'),
+  'GET sbg/gs1-disputes/:disputeId/licences/:mediaId': record('gs1-dispute', 'disputeId'),
+  'GET sbg/field-observations/:observationId/evidence/:mediaId': record('field-observation', 'observationId'),
+  // …and a road hazard's: a place on a map, with no country kept on it yet, as the list of disputed hazards it is shown on.
+  'GET sbg/route-constraints/:id/photos/:mediaId': every('a road hazard is a place on a map: no country is kept on it yet'),
   'GET sbg/agents/unfinished': list({ at: 'items', row: { of: 'agent', id: 'did' } }),
   'GET sbg/mdps': list({ row: { field: 'country' } }),
   'GET sbg/gs1/ours': network('SeeBuyGet’s own GS1 prefix: one licence, the same in every country'),

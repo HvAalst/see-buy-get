@@ -15,7 +15,14 @@ export const MEDIA_KINDS = [
   'trailer', // coupled trailer photo
   'registration', // vehicle registration papers
   'kyc_id', // account KYC — id document
-  'kyc_licence', // account KYC — trading/driving licence
+  'kyc_licence', // account KYC — a trading, operator's or tool licence (a company's or a site's, never a person's)
+  /**
+   * 2026-12-15 — A DRIVER'S (OR A COURIER'S) OWN DRIVING LICENCE. Its own kind, apart from a trading licence, because in many
+   * countries a driving licence is a personal identity document: it carries a face, a name, a date of birth and a number. So it
+   * is counted with the ID photos (MediaService.isIdDocument): staff never open it through the general media door, only through
+   * the door of the record it was sent with, in that record's country, while it waits for their decision.
+   */
+  'driving_licence',
   /**
    * A carrier's goods-in-transit or liability INSURANCE certificate. Its own kind rather than a licence,
    * because it is not one — and a staff member opening "the licence" to check a policy number is exactly
@@ -170,6 +177,7 @@ export const KIND_RETENTION: Record<MediaKind, RetentionClass> = {
   registration: 'vehicle-asset',
   kyc_id: 'account-doc',
   kyc_licence: 'account-doc',
+  driving_licence: 'account-doc',
   kyc_insurance: 'account-doc',
   kyc_registration: 'account-doc',
   kyc_address: 'account-doc',

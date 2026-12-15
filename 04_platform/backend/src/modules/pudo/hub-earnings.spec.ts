@@ -3,7 +3,8 @@ import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { BooksService } from '../../foundation/books/books.service';
 import { ACCOUNT_CODES } from '../../foundation/books/books.types';
 import { GlosError } from '../../foundation/http/glos-error';
-import { hubEarnings, weekStartOf } from './hub-earnings';
+import { PayoutService } from '../../foundation/payouts/payout.service';
+import { hubEarnedPage, hubEarnings, hubPayStanding, weekStartOf } from './hub-earnings';
 import { hubMay } from './hub-people';
 import { HubSpaceController } from './hub-space.controller';
 import { WalletGateService } from './wallet-gate.service';
@@ -97,6 +98,69 @@ describe('what a hub was paid, read from its company’s books', () => {
   it('a hub no company of ours contracts — a partner pays it — has none of it here', () => {
     const { books } = aWorld();
     expect(hubEarnings(books, HUB.mdpId, undefined, NOW)).toEqual({ mdpId: HUB.mdpId, ours: false, currency: '', weeks: [] });
+    // Nor a pay standing: what a partner owes is on its own ledger.
+    expect(hubPayStanding({ owedTo: () => 99, list: () => [] }, undefined)).toBeUndefined();
+  });
+
+  it('receiving is said in units and deliveries: the units read from each arrival the line references', () => {
+    const { books, gate } = aWorld();
+    at('2026-12-14T10:00:00Z', () => gate.receivingLabour(HUB.mdpId, 40, 'ARR-1', KE, undefined, 'KE'));
+    at('2026-12-15T10:00:00Z', () => gate.receivingLabour(HUB.mdpId, 50, 'ARR-2', KE, undefined, 'KE'));
+    at('2026-12-15T11:00:00Z', () => gate.receivingLabour(HUB.mdpId, 30, 'ARR-3', KE, undefined, 'KE'));
+    const counted: Record<string, number> = { 'ARR-1': 4, 'ARR-2': 5, 'ARR-3': 3 };
+    const hub = { mdpId: HUB.mdpId, entityId: KE, currency: 'KES', unitsPaidOn: (id: string) => counted[id] };
+    expect(hubEarnings(books, HUB.mdpId, hub, NOW).weeks[0].kinds[2]).toEqual({ kind: 'receiving', count: 3, amount: 120, units: 12 });
+    // The list behind it: each delivery with its own units, newest first.
+    expect(hubEarnedPage(books, hub, 'this', 'receiving', 0, 20, NOW).items.map((l) => [l.reference, l.units])).toEqual([
+      ['ARR-3', 3],
+      ['ARR-2', 5],
+      ['ARR-1', 4],
+    ]);
+    // Sorting has no units, and a week with no receiving counts none.
+    expect(hubEarnings(books, HUB.mdpId, hub, NOW).weeks[0].kinds[0]).toEqual({ kind: 'sort', count: 0, amount: 0 });
+    expect(hubEarnings(books, HUB.mdpId, hub, NOW).weeks[1].kinds[2]).toEqual({ kind: 'receiving', count: 0, amount: 0, units: 0 });
+    // One delivery whose units are not known: no total that leaves it out — the deliveries are still counted.
+    delete counted['ARR-2'];
+    expect(hubEarnings(books, HUB.mdpId, hub, NOW).weeks[0].kinds[2]).toEqual({ kind: 'receiving', count: 3, amount: 120 });
+  });
+
+  it('what is still owed is the books’ payable after each payout; the last payment carries its state, date and reference', () => {
+    const { books, gate } = aWorld();
+    const entities = { get: () => ({ entityId: KE, currency: 'KES', jurisdiction: 'KE' }) };
+    const rail = { submit: () => ({ taken: true as const, providerRef: 'RCPT-1' }) };
+    const payouts = new PayoutService(books, entities as never, rail, null);
+    const hub = { mdpId: HUB.mdpId, entityId: KE, currency: 'KES' };
+    const owedOnBooks = () => -books.balance(KE, ACCOUNT_CODES.PAYABLE_PROVIDER, 'KES', HUB.mdpId);
+    // Cash held by the company, so a run may pay out.
+    books.post({ entityId: KE, kind: 'top-up', ref: 'funding', lines: [{ code: ACCOUNT_CODES.CASH_CUSTODY, amount: 1000 }, { code: ACCOUNT_CODES.DEPOSIT_AGENT, counterparty: 'did:glos:shop', amount: -1000 }] });
+    at('2026-12-14T08:00:00Z', () => gate.sortLabour(HUB.mdpId, 50, 'PCL-1', KE, undefined, 'KE'));
+    at('2026-12-14T09:00:00Z', () => gate.receivingLabour(HUB.mdpId, 45.5, 'ARR-1', KE, undefined, 'KE'));
+    // Another payee's payout never shows as the hub's.
+    at('2026-12-14T09:30:00Z', () => gate.sortLabour('mdp_other', 70, 'PCL-9', KE, undefined, 'KE'));
+
+    // Nothing paid out yet: all of it owed, no last payment — and when the run is raised, as given.
+    expect(hubPayStanding(payouts, hub, '06:00')).toEqual({ stillOwed: 95.5, onItsWay: 0, runsAt: '06:00' });
+
+    // The morning run raises it: M-Pesa pays whole shillings, so 95 is on its way and all 95.5 still owed until it lands.
+    const run = payouts.runFor(KE, Date.parse('2026-12-15T03:00:00Z'));
+    const raised = run.raised.find((p) => p.payeeDid === HUB.mdpId)!;
+    expect(raised.amount).toBe(95);
+    expect(hubPayStanding(payouts, hub)).toEqual({ stillOwed: 95.5, onItsWay: 95, lastPayout: { amount: 95, status: 'requested', at: '2026-12-15T03:00:00.000Z' } });
+    payouts.submit(raised.payoutId, Date.parse('2026-12-15T07:00:00Z'), { name: 'Money staff' });
+    expect(hubPayStanding(payouts, hub)?.lastPayout).toEqual({ amount: 95, status: 'submitted', at: '2026-12-15T07:00:00.000Z', reference: 'RCPT-1' });
+    // It landed: the books move, and what is owed is what the books hold — the half shilling left for the next run.
+    payouts.settle(raised.payoutId, undefined, Date.parse('2026-12-15T07:05:00Z'));
+    const paid = hubPayStanding(payouts, hub)!;
+    expect(paid).toEqual({ stillOwed: 0.5, onItsWay: 0, lastPayout: { amount: 95, status: 'settled', at: '2026-12-15T07:05:00.000Z', reference: 'RCPT-1' } });
+    expect(paid.stillOwed).toBe(owedOnBooks());
+
+    // More work, then a payout that did not go: still owed, all of it, and said as failed.
+    at('2026-12-15T10:00:00Z', () => gate.sortLabour(HUB.mdpId, 30, 'PCL-2', KE, undefined, 'KE'));
+    const next = payouts.runFor(KE, Date.parse('2026-12-16T03:00:00Z')).raised.find((p) => p.payeeDid === HUB.mdpId)!;
+    payouts.fail(next.payoutId, 'number not registered', Date.parse('2026-12-16T07:00:00Z'));
+    const failed = hubPayStanding(payouts, hub)!;
+    expect(failed).toEqual({ stillOwed: 30.5, onItsWay: 0, lastPayout: { amount: 30, status: 'failed', at: '2026-12-16T07:00:00.000Z' } });
+    expect(failed.stillOwed).toBe(owedOnBooks());
   });
 });
 
@@ -128,9 +192,17 @@ describe('the door: its owner’s alone', () => {
     at('2026-12-14T08:00:00Z', () => gate.sortLabour(HUB.mdpId, 50, 'PCL-3', KE, undefined, 'KE'));
     at('2026-12-14T09:00:00Z', () => gate.sortLabour(HUB.mdpId, 40, 'PCL-4', KE, undefined, 'KE'));
     jest.setSystemTime(NOW);
-    const controller = new HubSpaceController(mdps as never, {} as never, {} as never, people as never, books);
+    at('2026-12-14T10:00:00Z', () => gate.receivingLabour(HUB.mdpId, 60, 'ARR-7', KE, undefined, 'KE'));
+    jest.setSystemTime(NOW);
+    const payouts = new PayoutService(books, { get: () => ({ currency: 'KES', jurisdiction: 'KE' }) } as never, { submit: () => ({ taken: true as const }) }, null);
+    const arrivals = { paidUnits: (mdpId: string, arrivalId: string) => (mdpId === HUB.mdpId && arrivalId === 'ARR-7' ? 6 : undefined) };
+    const controller = new HubSpaceController(mdps as never, {} as never, {} as never, people as never, books, payouts, arrivals as never);
     const owner: IntrospectionResult = { active: true, role: 'mdp', did: HUB.did };
-    expect(controller.earnings(HUB.mdpId, owner).weeks[0].kinds[0]).toEqual({ kind: 'sort', count: 2, amount: 90 });
+    const view = controller.earnings(HUB.mdpId, owner);
+    expect(view.weeks[0].kinds[0]).toEqual({ kind: 'sort', count: 2, amount: 90 });
+    // Receiving in units from the hub's own arrivals; what is still owed from the books, and when the morning run is raised.
+    expect(view.weeks[0].kinds[2]).toEqual({ kind: 'receiving', count: 1, amount: 60, units: 6 });
+    expect(view.pay).toEqual({ stillOwed: 150, onItsWay: 0, runsAt: '06:00' });
     const page = controller.earningsLines(HUB.mdpId, owner, 'sort', 'this', '1', '1');
     expect(page).toEqual({ week: 'this', kind: 'sort', currency: 'KES', total: 2, items: [{ at: '2026-12-14T08:00:00.000Z', kind: 'sort', reference: 'PCL-3', amount: 50 }] });
     expect(refusal(() => controller.earningsLines(HUB.mdpId, owner, 'lunch'))).toBe('VALIDATION_FAILED');
