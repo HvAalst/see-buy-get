@@ -109,7 +109,9 @@ describe('a fleet signs itself up, and staff check it, over the wire', () => {
     const row = async () => ((await http().get('/v1/sbg/fleet/managers/setting-up').set(operator).expect(200)).body.items as Array<Record<string, unknown>>).find((r) => r.did === signed.did)!;
     expect(await row()).toMatchObject({ companyName: body.companyName, jurisdiction: 'KE', status: 'KYC_PENDING', signedUpAt: expect.any(String), papers: { ...papers, enteredByMe: false } });
     expect(((await row()).papers as Record<string, unknown>).enteredBy).toBeUndefined();
-    await http().get(`/v1/sbg/media/${papers.operatorLicenceRef}`).set(operator).expect(200);
+    // 2026-12-15 — the licence opens for staff through the fleet's own door while it waits, never through the general media door.
+    await http().get(`/v1/sbg/fleet/managers/${signed.did}/papers/${papers.operatorLicenceRef}`).set(operator).expect(200);
+    await http().get(`/v1/sbg/media/${papers.operatorLicenceRef}`).set(operator).expect(404);
 
     // The Fleet app names it to its person, and does not open it yet.
     const listed = (await http().post('/v1/sbg/fleet/managers/mine').send({ phone: owner.phone, pin: '48261', device: owner.device }).expect(201)).body.fleets;

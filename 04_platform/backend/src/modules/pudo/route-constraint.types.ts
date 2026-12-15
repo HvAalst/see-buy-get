@@ -123,6 +123,13 @@ export interface RouteConstraint {
   accounts: ConstraintAccount[];
   reportedBy: string;
   reportedAt: string;
+  /**
+   * 2026-12-15 — THE COUNTRY OF THE DRIVER WHO FIRST REPORTED IT (their fleet's, else their own), kept as it is reported: whose
+   * staff clear it and open its photographs (staff-country-sources.ts, `route-constraint`). Never shown to drivers. Absent for a
+   * hazard kept before it was, or by a driver whose country is not known: then it is for staff who work in every country only.
+   * Production starts from zero, so nothing is filled in afterwards.
+   */
+  country?: string;
   /** Driver DIDs who passed it later and agreed. One vote each, and never the reporter's own. */
   confirmedBy: string[];
   /** Driver DIDs who say it is not there. Recorded, and deliberately NOT enough to clear it. */

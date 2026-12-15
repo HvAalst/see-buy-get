@@ -8,6 +8,7 @@ import { countryNameOf, type CatalogueCountry } from '../presence';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { FieldObservationsPanel } from './FieldObservationsPanel';
 import { ConsolePick } from '../ConsolePick';
+import { holds } from '../staffRoles';
 
 /**
  * CA6 — THE RULES OF CROSSING A BORDER.
@@ -186,7 +187,7 @@ export function BordersScreen({ state, actions }: { state: TowerState; actions: 
 
       {/* CL5 — the rules above are ours; this is what people were actually asked for. Kept apart on
           purpose: merging them would assert a requirement on the strength of one driver's afternoon. */}
-      <FieldObservationsPanel actions={actions} isOperator={state.who?.mode === 'operator'} catalogue={catalogue} />
+      <FieldObservationsPanel actions={actions} isOperator={state.who?.mode === 'operator'} opensEvidence={state.who?.mode === 'operator' && holds(state.who.roles, 'admin')} catalogue={catalogue} />
 
       <section class="cons__panel twr-corridornew">
         <div class="cons__panelhead">

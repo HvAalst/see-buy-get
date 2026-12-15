@@ -60,7 +60,7 @@ export class RouteConstraintService {
    * three drivers reporting the same bridge should make the network more sure of one bridge, not draw
    * three bridges on the map.
    */
-  report(input: { kind: ConstraintKind; at: GeoPoint; value?: number; note?: string; photoRef?: string; by: string; observedAt?: string }, now: number = Date.now()): ConstraintView {
+  report(input: { kind: ConstraintKind; at: GeoPoint; value?: number; note?: string; photoRef?: string; by: string; observedAt?: string; country?: string }, now: number = Date.now()): ConstraintView {
     // Dated when it was seen, not when the phone found a signal (observed-at.ts).
     const seen = whenSeen(input.observedAt, now);
     const effect = CONSTRAINT_EFFECT[input.kind];
@@ -102,6 +102,9 @@ export class RouteConstraintService {
       ...(input.note?.trim() ? { note: input.note.trim() } : {}),
       reportedBy: input.by,
       reportedAt: new Date(seen.at).toISOString(),
+      // 2026-12-15 — the reporting driver's country, as it is first reported: whose staff clear it. A later sighting folded into it
+      // changes nothing, and none is kept where the controller knows none (DriverService.homeCountryOf).
+      ...(input.country?.trim() ? { country: input.country.trim().toUpperCase() } : {}),
       confirmedBy: [],
       refutedBy: [],
       accounts: [],

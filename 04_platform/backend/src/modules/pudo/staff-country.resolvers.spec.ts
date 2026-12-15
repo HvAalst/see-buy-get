@@ -58,3 +58,54 @@ describe('a counter, by its DID, read as a country', () => {
     expect(counter('did:glos:nobody')).toBeNull();
   });
 });
+
+/*
+ * 2026-12-15 — A ROAD HAZARD AND GOODS HELD FOR TAMPERING, READ AS A COUNTRY (least privilege for their photographs). A hazard: the
+ * country of the driver who first reported it, none where none was kept (then only staff who work in every country reach it). A
+ * unit held for tampering, by how people say it: a parcel's countries, a bag's, a load's; a name nothing was held under is no record.
+ */
+describe('a road hazard and goods held for tampering, read as a country', () => {
+  const kindsOf = () => {
+    const kinds = new Map<string, (id: string) => string[] | null>();
+    const registry = { register: (kind: string, fn: (id: string) => string[] | null) => void kinds.set(kind, fn) };
+    const none = {} as never;
+    const shops = [{ did: 'did:glos:shop-tz', country: 'TZ' }];
+    const hubs = [{ mdpId: 'mdp_ke', did: 'did:glos:hub-ke', country: 'KE' }];
+    const agents = { find: (did: string) => shops.find((s) => s.did === did), list: () => shops };
+    const mdps = { list: () => hubs, byDid: (did: string) => hubs.find((m) => m.did === did), find: (id: string) => hubs.find((m) => m.mdpId === id) };
+    const parcels = { get: (id: string) => (id === 'p_1' ? { originAgentDid: 'did:glos:shop-tz' } : (() => { throw new Error('no parcel'); })()) };
+    const dispatch = { requireFreightPublic: () => ({ pickupCountry: 'UG', destCountry: 'RW' }) };
+    const totes = { requireById: () => ({ code: 'BAG-7' }), byCodeMaybe: (code: string) => (code === 'BAG-7' ? { locationId: 'mdp_ke' } : undefined) };
+    const held: Record<string, { type: string; id: string }> = { 'p_1': { type: 'parcel', id: 'p_1' }, 'BAG-7': { type: 'bag', id: 'tote_7' }, 'LD-1': { type: 'load', id: 'frt_1' } };
+    const tamper = { unitByRef: (ref: string) => held[ref] ?? null };
+    const hazards: Record<string, { country?: string }> = { rc_ke: { country: 'KE' }, rc_old: {} };
+    const constraints = { get: (id: string) => hazards[id] ?? (() => { throw new Error('no hazard'); })() };
+    const trailOf: Record<string, { kind: string; id: string }> = { p_1: { kind: 'parcel', id: 'p_1' }, '(00) 3 1234567 000000001 8': { kind: 'load', id: 'frt_1' }, 'bag-7': { kind: 'bag', id: 'BAG-7' } };
+    const trails = { unitOf: (ref: string) => trailOf[ref] ?? null };
+    new StaffCountryResolvers(registry as never, agents as never, mdps as never, none, none, none, none, parcels as never, dispatch as never, none, none, none, none, none, none, none, none, none, none, totes as never, none, none, none, undefined, undefined, undefined, tamper as never, constraints as never, trails as never).onModuleInit();
+    return kinds;
+  };
+
+  it('a hazard: the reporting driver’s country; one kept with none answers none', () => {
+    const hazard = kindsOf().get('route-constraint')!;
+    expect(hazard('rc_ke')).toEqual(['KE']);
+    expect(hazard('rc_old')).toEqual([]);
+    expect(() => hazard('rc_nobody')).toThrow(); // the registry reads a getter that throws as no such record
+  });
+
+  it('a unit held for tampering: the parcel’s, the bag’s or the load’s countries — and a name nothing was held under is no record', () => {
+    const unit = kindsOf().get('tamper-unit')!;
+    expect(unit('p_1')).toEqual(['TZ']);
+    expect(unit('BAG-7')).toEqual(['KE']);
+    expect(unit('LD-1')).toEqual(['UG', 'RW']);
+    expect(unit('NOTHING')).toBeNull();
+  });
+
+  it('a unit’s trail, by any name it is asked by: the parcel’s, the bag’s or the load’s countries — and a name of nothing is no record', () => {
+    const trail = kindsOf().get('trail-unit')!;
+    expect(trail('p_1')).toEqual(['TZ']);
+    expect(trail('bag-7')).toEqual(['KE']);
+    expect(trail('(00) 3 1234567 000000001 8')).toEqual(['UG', 'RW']);
+    expect(trail('NOTHING')).toBeNull();
+  });
+});

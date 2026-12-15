@@ -39,19 +39,37 @@ export class TrailService {
 
   /** A load by its code or id, a bag by its code, or a parcel by its number. */
   of(ref: string): TrailView {
-    const key = ref.trim();
+    const unit = this.find(ref);
+    if (!unit) throw refused('NOT_FOUND', said('refuse.trail.noLoadBagParcelOr'));
+    const chain = this.ledger.check();
+    if (unit.kind === 'load') return { ref: unit.load.code, kind: 'load', steps: byTime(this.ofLoad(unit.load)), ...(chain ? { chain } : {}) };
+    if (unit.kind === 'bag') return { ref: unit.bag.code, kind: 'bag', steps: byTime(this.ofBag(unit.bag.toteId)), ...(chain ? { chain } : {}) };
+    return { ref: unit.parcel.parcelId, kind: 'parcel', steps: byTime(this.ofParcel(unit.parcel)), ...(chain ? { chain } : {}) };
+  }
+
+  /**
+   * 2026-12-15 — the load, bag or parcel a trail is asked for, by any name people say it by — or null. The country staff read
+   * a trail in is that unit's (StaffCountryResolvers, the record kind trail-unit): the same lookup, so the two never differ.
+   */
+  unitOf(ref: string): { kind: 'load' | 'bag' | 'parcel'; id: string } | null {
+    const unit = this.find(ref);
+    if (!unit) return null;
+    return unit.kind === 'load' ? { kind: 'load', id: unit.load.freightId } : unit.kind === 'bag' ? { kind: 'bag', id: unit.bag.code } : { kind: 'parcel', id: unit.parcel.parcelId };
+  }
+
+  private find(ref: string): { kind: 'load'; load: Freight } | { kind: 'bag'; bag: { code: string; toteId: string } } | { kind: 'parcel'; parcel: Parcel } | null {
+    const key = String(ref ?? '').trim();
+    if (!key) return null;
     // An SSCC as read off a label — with its spaces, or with the (00) in front that a GS1-128 scan carries.
     const sscc = ssccFromScan(key);
     const viaSscc = sscc ? this.codes.freightOfSscc(sscc) : undefined;
     const f = this.dispatch.freightByCode(key) ?? this.freightById(key) ?? (viaSscc ? this.freightById(viaSscc) : undefined);
-    const chain = this.ledger.check();
-    if (f) return { ref: f.code, kind: 'load', steps: byTime(this.ofLoad(f)), ...(chain ? { chain } : {}) };
+    if (f) return { kind: 'load', load: f };
     const tote = this.totes.byCodeMaybe(key.toUpperCase());
-    if (tote) return { ref: tote.code, kind: 'bag', steps: byTime(this.ofBag(tote.toteId)), ...(chain ? { chain } : {}) };
+    if (tote) return { kind: 'bag', bag: tote };
     const storeParcel = sscc ? this.codes.parcelOfSscc(sscc) : undefined;
     const parcel = this.parcelById(key) ?? (storeParcel ? this.parcelById(storeParcel) : undefined);
-    if (parcel) return { ref: parcel.parcelId, kind: 'parcel', steps: byTime(this.ofParcel(parcel)), ...(chain ? { chain } : {}) };
-    throw refused('NOT_FOUND', said('refuse.trail.noLoadBagParcelOr'));
+    return parcel ? { kind: 'parcel', parcel } : null;
   }
 
   private ofLoad(f: Freight): TrailStep[] {

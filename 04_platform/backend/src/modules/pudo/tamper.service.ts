@@ -362,6 +362,25 @@ export class TamperService implements OnModuleInit {
   }
 
   /**
+   * 2026-12-15 — THE PHOTOGRAPHS OF A UNIT'S EXCEPTIONS, for staff's own door to them (StaffPicturesController.tamperPhoto): every
+   * photograph reported on the unit, while it is held and after it is released. A release judges nothing and the exception stays on
+   * the unit's record (fingerprinted, anchored, on box 18 of the note), so its photographs stay what a claim, an insurer or the police
+   * are answered from afterwards — as incident evidence is kept with its record (ISO 28000; TAPA) — for as long as their bin keeps
+   * them (shipment proof; the dispute clock once a claim is made). Nothing under that name: none.
+   */
+  photosOfUnit(ref: string): string[] {
+    const unit = this.unitByRef(ref);
+    return unit ? this.forUnit(unit.type, unit.id).flatMap((e) => e.photoRefs) : [];
+  }
+
+  /** 2026-12-15 — the unit held under a name people say (a parcel's number, a bag's or a load's code), or null: for its country. */
+  unitByRef(ref: string): { type: TamperUnitType; id: string } | null {
+    const key = String(ref ?? '').trim();
+    const e = key ? [...this.log.values()].find((x) => x.unit.ref === key) : undefined;
+    return e ? { type: e.unit.type, id: e.unit.id } : null;
+  }
+
+  /**
    * RELEASED BY OPERATIONS, with what was found and done. The case closes under the same words; every exception still
    * open on the unit keeps the release beside its fingerprinted body; the unit may move again.
    */

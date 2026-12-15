@@ -231,6 +231,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/holds/:freightId/photos/:mediaId': 'support',
   'GET sbg/route-constraints/:id/photos/:mediaId': 'support',
   'GET sbg/field-observations/:observationId/evidence/:mediaId': 'admin',
+  // …and the photographs of goods held for tampering (a cut wrap, a broken seal): support, who read the unit and release it.
+  'GET sbg/ops/tamper/:ref/photos/:mediaId': 'support',
   'GET sbg/agents/unfinished': 'vetting',
   'GET sbg/border-rules': 'any',
   'GET sbg/border-waits': 'any',

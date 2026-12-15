@@ -3,7 +3,7 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import { findingWords, heldLine, heldWhen, releaseBlocker, type TamperUnit } from '../../../shared/tamper';
 import type { TowerActions, TowerState } from '../useTowerApp';
-import { DocumentStrip } from './DocumentStrip';
+import { DocumentStrip, throughDoor } from './DocumentStrip';
 import { TrailPanel } from './TrailPanel';
 
 const BY_KEY: Record<'driver' | 'shop' | 'hub', MessageKey> = {
@@ -79,7 +79,8 @@ export function TamperPanel({ subject, live, state, actions, onReleased }: { sub
             ) : null}
             {e.note ? <p class="chint">“{e.note}”</p> : null}
             <p class="chint"><Abbreviated text={e.ssccs.length ? t('tower.tamper.ssccs', { codes: e.ssccs.join(', ') }) : t('tower.tamper.noSscc')} /></p>
-            <DocumentStrip refs={e.photoRefs} state={state} actions={actions} titleKey="tower.tamper.photos" emptyKey="tower.tamper.noPhotos" />
+            {/* 2026-12-15 — through the held unit's own door: support, in its country, while its record keeps them. */}
+            <DocumentStrip refs={e.photoRefs} state={state} actions={actions} load={throughDoor(actions, (api, id, v) => api.tamperPhotoBlob(unit.ref, id, v))} titleKey="tower.tamper.photos" emptyKey="tower.tamper.noPhotos" />
             <p class="ctbl__sub mono">{t('tower.tamper.fingerprint', { hash: e.fingerprint.slice(0, 16) })}</p>
             {e.release ? <p class="chint">{t('tower.tamper.released', { by: e.release.by, when: heldWhen(e.release.at), reason: e.release.reason })}</p> : null}
           </div>

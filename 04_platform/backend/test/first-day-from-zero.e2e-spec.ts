@@ -452,7 +452,9 @@ describe('the first day of a new installation, as it would be live', () => {
     const self = await http().post(`${own}/kyc-decision`).set(bearer(amina)).send({ approve: true });
     expect([self.status, self.body.detail]).toEqual([403, 'You put these papers on record — a different person must approve them']);
     // The pictures open for the colleague who has to look at them.
-    await must(http().get(`/v1/sbg/media/${papers.operatorLicenceRef}`).set(bearer(brian)), 200);
+    // 2026-12-15 — through the fleet's own door while they wait, never through the general media door.
+    await must(http().get(`/v1/sbg/fleet/managers/${fleetDid}/papers/${papers.operatorLicenceRef}`).set(bearer(brian)), 200);
+    await must(http().get(`/v1/sbg/media/${papers.operatorLicenceRef}`).set(bearer(brian)), 404);
 
     // A refusal says why, and sends it back to be put right.
     const silent = await http().post(`${own}/kyc-decision`).set(bearer(brian)).send({ approve: false });

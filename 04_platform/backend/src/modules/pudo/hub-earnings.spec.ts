@@ -162,6 +162,39 @@ describe('what a hub was paid, read from its company’s books', () => {
     expect(failed).toEqual({ stillOwed: 30.5, onItsWay: 0, lastPayout: { amount: 30, status: 'failed', at: '2026-12-16T07:00:00.000Z' } });
     expect(failed.stillOwed).toBe(owedOnBooks());
   });
+
+  it('a run that passed the hub by says why while it is owed; a number set since is said as ready; a run that paid it clears it', () => {
+    const { books, gate } = aWorld();
+    const entities = { get: () => ({ entityId: KE, currency: 'KES', jurisdiction: 'KE' }) };
+    const payouts = new PayoutService(books, entities as never, { submit: () => ({ taken: true as const }) }, null);
+    // The hub's payout number, as its Settings keeps it: none at first.
+    let number: { numberId: string; masked: string } | undefined;
+    payouts.registerDestinations({ of: () => number ?? { reason: 'no payout number yet', code: 'no_number' }, full: () => undefined });
+    const hub = { mdpId: HUB.mdpId, entityId: KE, currency: 'KES' };
+    books.post({ entityId: KE, kind: 'top-up', ref: 'funding', lines: [{ code: ACCOUNT_CODES.CASH_CUSTODY, amount: 1000 }, { code: ACCOUNT_CODES.DEPOSIT_AGENT, counterparty: 'did:glos:shop', amount: -1000 }] });
+    at('2026-12-14T08:00:00Z', () => gate.sortLabour(HUB.mdpId, 50, 'PCL-1', KE, undefined, 'KE'));
+
+    // No run yet: nothing to say.
+    expect(hubPayStanding(payouts, hub, '06:00', NOW)?.passedBy).toBeUndefined();
+    // The morning run passes it by: no payout number yet — said with the run's time, and nothing ready.
+    payouts.runFor(KE, Date.parse('2026-12-15T03:00:00Z'));
+    expect(hubPayStanding(payouts, hub, '06:00', NOW)).toEqual({ stillOwed: 50, onItsWay: 0, passedBy: { reason: 'no_number', at: '2026-12-15T03:00:00.000Z' }, runsAt: '06:00' });
+    // The hub sets its number: the same reason, now said as ready — the next run pays it.
+    number = { numberId: 'pn_1', masked: '254712***678' };
+    expect(hubPayStanding(payouts, hub, '06:00', NOW)?.passedBy).toEqual({ reason: 'no_number', at: '2026-12-15T03:00:00.000Z', numberReady: true });
+    // The next run raises it: passed by no more.
+    payouts.runFor(KE, Date.parse('2026-12-16T03:00:00Z'));
+    const paid = hubPayStanding(payouts, hub, '06:00', NOW)!;
+    expect(paid.passedBy).toBeUndefined();
+    expect(paid.onItsWay).toBe(50);
+  });
+
+  it('nothing is said while nothing is owed, whatever the last run said', () => {
+    const outcome = { entityId: KE, payeeDid: HUB.mdpId, at: '2026-12-15T03:00:00.000Z', day: '2026-12-15', outcome: 'passed' as const, reason: 'below_minimum' as const };
+    const hub = { mdpId: HUB.mdpId, entityId: KE, currency: 'KES' };
+    expect(hubPayStanding({ owedTo: () => 0, list: () => [], lastRunFor: () => outcome }, hub)?.passedBy).toBeUndefined();
+    expect(hubPayStanding({ owedTo: () => 0.5, list: () => [], lastRunFor: () => outcome }, hub)?.passedBy).toEqual({ reason: 'below_minimum', at: '2026-12-15T03:00:00.000Z' });
+  });
 });
 
 describe('the door: its owner’s alone', () => {

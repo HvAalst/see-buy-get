@@ -624,6 +624,7 @@ export const enTower = {
   'tower.observations.open': 'Show the photograph larger',
   'tower.observations.photoAlt': 'The paper asked for: {subject}',
   'tower.observations.consent': '{who} agreed on {when} that the numbers were blacked out (notice v{version})',
+  'tower.observations.adminOnlyPhoto': 'A photograph is kept with this. Only an administrator opens it.',
   'tower.observations.remove': 'Take the photograph back',
   'tower.observations.removeKeeps': 'The observation stays — it was first-hand and still is. Only the picture goes, and your reason is kept beside it.',
   'tower.observations.why': 'Why',

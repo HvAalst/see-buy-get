@@ -5,7 +5,9 @@ import { AppModule } from '../src/app.module';
 import { MediaService } from '../src/modules/pudo/media.service';
 import { FleetManagerService } from '../src/modules/pudo/fleet-manager.service';
 import { RouteConstraintService } from '../src/modules/pudo/route-constraint.service';
+import { MEDIA_KINDS } from '../src/modules/pudo/media.types';
 import { AGREED } from './agreed';
+import { declared } from './declared';
 import { staffOnboardsShop } from './staff-onboards-a-shop';
 
 /**
@@ -15,6 +17,9 @@ import { staffOnboardsShop } from './staff-onboards-a-shop';
  * courier's renewed licence and policy, a driver's badge photo, a shop's licence, a fleet's own papers and a disputed hazard's photos
  * each open for the role that decides on them, in the record's country, only while it waits (or, for a lasting record, while it is
  * the record's own) — each look kept in "What staff opened".
+ *
+ * Later the same day: the photographs of goods held for tampering through the held unit's own door; a hazard kept with the country
+ * of the driver who reported it; and the general media door shut to staff for every kind of picture, its owner still opening it.
  */
 describe('the console’s pictures through their own record’s door, over the wire', () => {
   let app: INestApplication;
@@ -35,6 +40,7 @@ describe('the console’s pictures through their own record’s door, over the w
   let vera: Record<string, string>;
   let zola: Record<string, string>;
   let sam: Record<string, string>;
+  let zack: Record<string, string>;
   let stella: Record<string, string>;
   let wendy: Record<string, string>;
 
@@ -62,6 +68,7 @@ describe('the console’s pictures through their own record’s door, over the w
     vera = await join(person('vera', ['vetting'], ['KE']), second);
     zola = await join(person('zola', ['vetting'], ['ZM']), second);
     sam = await join(person('sam', ['support'], ['KE']), second);
+    zack = await join(person('zack', ['support'], ['ZM']), second);
     stella = await join(person('stella', ['support'], ['*']), second);
     wendy = await join(person('wendy', ['vetting'], ['*']), second);
   });
@@ -261,11 +268,93 @@ describe('the console’s pictures through their own record’s door, over the w
 
     for (const ref of [there, gone]) isPrivatePicture(await door(stella, ref).expect(200));
     expect((await door(wendy, there).expect(403)).body.detail).toMatch(/support/);
-    // A road keeps no country yet: as the list it is shown on, only staff who work in every country reach it.
-    expect((await door(sam, there)).status).toBeGreaterThanOrEqual(403);
+    // Kept with no country (reported here without one, as a hazard kept before the country was): only staff who work in every
+    // country reach it, as the list it is shown on.
+    await door(sam, there).expect(404);
+    expect(((await http().get('/v1/sbg/route-constraints/disputed').set(sam).expect(200)).body.items as Array<{ constraintId: string }>).map((c) => c.constraintId)).not.toContain(reported.constraintId);
     await door(stella, `${there}x`).expect(404);
     expect(await lookOf(`stella ${tag}`, `${reported.constraintId} · ${there}`)).toBeDefined();
     constraints.clear(reported.constraintId, 'Stella', 'Two drivers say it was rebuilt, with photographs.');
     await door(stella, there).expect(404);
+  });
+
+  it('a hazard a driver reports keeps the driver’s country: listed, its photographs opened and cleared by support of that country only', async () => {
+    const media = app.get(MediaService);
+    const constraints = app.get(RouteConstraintService);
+    const peer = await aCourier('kyc_id', 'driving_licence');
+    await http().post(`/v1/sbg/fleet/drivers/${peer.did}/kyc-decision`).set(vera).send({ approve: true, criminalRecordClear: true }).expect(201);
+    const driver = bearer((await http().post('/v1/sbg/drivers/session').send({ phone: peer.phone, pin: '48261', device: peer.device }).expect(201)).body.token.access_token as string);
+    const there = await photo(driver, 'hazard');
+    const reported = (await http().post('/v1/sbg/route-constraints').set(driver).send({ kind: 'LOW_BRIDGE', at: { lat: -0.5 - Math.random(), lng: 36.1 + Math.random() }, value: 4.1, photoRef: there }).expect(201)).body as { constraintId: string };
+    // Kept with the reporting driver's country, never shown on the hazard itself.
+    expect(constraints.get(reported.constraintId).country).toBe('KE');
+    expect(reported).not.toHaveProperty('country');
+    const gone = media.upload({ ownerDid: `did:glos:drv-c-${tag}`, kind: 'hazard', dataUrl: png('no-bridge') }).mediaId;
+    constraints.refute(reported.constraintId, `did:glos:drv-c-${tag}`, 'It was rebuilt', gone);
+    const door = (who: Record<string, string>, ref: string) => http().get(`/v1/sbg/route-constraints/${reported.constraintId}/photos/${ref}`).set(who);
+    const listed = async (who: Record<string, string>) => ((await http().get('/v1/sbg/route-constraints/disputed').set(who).expect(200)).body.items as Array<{ constraintId: string }>).map((c) => c.constraintId);
+
+    for (const ref of [there, gone]) isPrivatePicture(await door(sam, ref).expect(200));
+    await door(stella, there).expect(200);
+    expect((await door(zack, there).expect(404)).body.detail).toBe('Not found');
+    expect((await door(vera, there).expect(403)).body.detail).toMatch(/support/);
+    expect(await listed(sam)).toContain(reported.constraintId);
+    expect(await listed(zack)).not.toContain(reported.constraintId);
+    expect((await lookOf(`sam ${tag}`, `${reported.constraintId} · ${there}`, 'KE'))?.countries).toEqual(['KE']);
+    // Cleared by support of its country; another country's is told there is no such hazard.
+    const clear = (who: Record<string, string>) => http().post(`/v1/sbg/route-constraints/${reported.constraintId}/clear`).set(who).send({ reason: 'Two drivers say it was rebuilt, with photographs.' });
+    await clear(zack).expect(404);
+    await clear(sam).expect(201);
+    await door(sam, there).expect(404);
+  });
+
+  it('goods held for tampering: their photographs through the unit’s own door — support of its country, held and after it is released', async () => {
+    const hub = (await http().post('/v1/sbg/mdps').set(setupKey).send({ name: `Picha Hub ${tag}`, zones: [`PicHub${tag}`], location: { lat: -1.25, lng: 36.9 }, country: 'KE' }).expect(201)).body as { mdpId: string; did: string };
+    declared(app, 'hub', hub.did);
+    const hubToken = bearer((await http().post('/v1/auth/token').send({ role: 'mdp', did: hub.did }).expect(201)).body.access_token as string);
+    const code = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/totes`).set(hubToken).expect(201)).body.code as string;
+    await http().post(`/v1/sbg/totes/${code}/assign`).set(hubToken).send({ destinationNodeId: hub.mdpId, destinationLabel: 'Picha Hub' }).expect(201);
+    const cut = await photo(hubToken, 'tamper');
+    await http().post(`/v1/sbg/totes/${code}/tamper`).set(hubToken).send({ finding: 'wrap_cut', photoRefs: [cut], note: 'Bag slit along the side' }).expect(201);
+    const notOnIt = await photo(hubToken, 'tamper');
+    const door = (who: Record<string, string>, ref: string, unit = code) => http().get(`/v1/sbg/ops/tamper/${encodeURIComponent(unit)}/photos/${ref}`).set(who);
+
+    // Support of the bag's country, and support who work everywhere; another country's is told there is no such thing.
+    isPrivatePicture(await door(sam, cut).expect(200));
+    await door(stella, cut).expect(200);
+    expect((await door(zack, cut).expect(404)).body.detail).toBe('Not found');
+    expect((await door(vera, cut).expect(403)).body.detail).toMatch(/support/);
+    await door(hubToken, cut).expect(403);
+    // Only the unit's own photographs, and only under a unit that was held.
+    await door(sam, notOnIt).expect(404);
+    await door(stella, cut, `NO-SUCH-${tag}`).expect(404);
+    expect((await lookOf(`sam ${tag}`, `${code} · ${cut}`, 'KE'))?.countries).toEqual(['KE']);
+    // The unit itself, as the console opens it: its country's support.
+    expect((await http().get(`/v1/sbg/ops/tamper/${code}`).set(sam).expect(200)).body.exceptions[0].photoRefs).toEqual([cut]);
+    await http().get(`/v1/sbg/ops/tamper/${code}`).set(zack).expect(404);
+    // …and its trail, shown under the case: the same country's support.
+    expect((await http().get(`/v1/sbg/ops/trail/${encodeURIComponent(code)}`).set(sam).expect(200)).body.ref).toEqual(expect.any(String));
+    await http().get(`/v1/sbg/ops/trail/${encodeURIComponent(code)}`).set(zack).expect(404);
+    // Never through the general door for staff; the hub that took it still opens its own.
+    await http().get(`/v1/sbg/media/${cut}`).set(first).expect(404);
+    await http().get(`/v1/sbg/media/${cut}`).set(setupKey).expect(404);
+    await http().get(`/v1/sbg/media/${cut}`).set(hubToken).expect(200);
+
+    // Released by its country's support: a release judges nothing, the exception stays on the bag's record (a lasting record),
+    // and its photographs with it, for the claim that may follow.
+    await http().post(`/v1/sbg/ops/tamper/${code}/release`).set(zack).send({ reason: 'Resealed with our tape, weight matches' }).expect(404);
+    await http().post(`/v1/sbg/ops/tamper/${code}/release`).set(sam).send({ reason: 'Resealed with our tape, weight matches' }).expect(201);
+    await door(sam, cut).expect(200);
+    await door(zack, cut).expect(404);
+    await door(sam, notOnIt).expect(404);
+  });
+
+  it('the general media door opens no picture of any kind to staff — not to those who work everywhere, not to the setup key; its owner still opens their own', async () => {
+    const peer = await aCourier();
+    for (const kind of MEDIA_KINDS) {
+      const mine = await photo(peer.auth, kind);
+      for (const who of [first, stella, wendy, setupKey]) expect([kind, (await http().get(`/v1/sbg/media/${mine}`).set(who)).status]).toEqual([kind, 404]);
+      expect([kind, (await http().get(`/v1/sbg/media/${mine}`).set(peer.auth)).status]).toEqual([kind, 200]);
+    }
   });
 });

@@ -8,6 +8,7 @@ import { FleetManagerService } from './fleet-manager.service';
 import { Gs1DisputeService } from './gs1-dispute.service';
 import { MediaService } from './media.service';
 import { RouteConstraintService } from './route-constraint.service';
+import { TamperService } from './tamper.service';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 
@@ -27,7 +28,9 @@ const named = (...refs: Array<string | undefined | null>): string[] => refs.filt
  *  - FOR A DECISION — a renewed licence or policy sent, a held payment's photos, a disputed hazard's, a GS1 dispute's licences: only
  *    while the decision waits. Once staff have decided, nothing is served.
  *  - A LASTING RECORD — the badge photo counters show now, the licence a shop's or a fleet's date was read from, an observation's
- *    evidence: while it is still the record's own. Replaced, taken off or removed, it is not served.
+ *    evidence, the photographs of goods held for tampering: while it is still the record's own. Replaced, taken off or removed, it
+ *    is not served.
+ * Since the same day the general media door opens no picture to staff at all (MediaController.fetch): each opens from its record.
  */
 @Controller('sbg')
 export class StaffPicturesController {
@@ -40,6 +43,7 @@ export class StaffPicturesController {
     private readonly constraints: RouteConstraintService,
     private readonly gs1: Gs1DisputeService,
     private readonly observations: FieldObservationService,
+    private readonly tamper: TamperService,
   ) {}
 
   /** One of the pictures named, if it is among `shown`; otherwise a picture that does not exist. */
@@ -124,7 +128,8 @@ export class StaffPicturesController {
 
   /**
    * THE PHOTOS DRIVERS TOOK OF A ROAD HAZARD somebody says is gone (or a border said to be closed), while it waits for staff to clear it
-   * — support, who clear it. Cleared, nothing is served here.
+   * — support, who clear it, in the country of the driver who first reported it (RouteConstraint.country). Cleared, nothing is
+   * served here.
    */
   @Roles('operator')
   @Get('route-constraints/:id/photos/:mediaId')
@@ -158,5 +163,19 @@ export class StaffPicturesController {
   fieldEvidencePhoto(@Param('observationId') observationId: string, @Param('mediaId') mediaId: string, @Query('variant') variant: string | undefined): StreamableFile {
     const row = this.observations.list().find((o) => o.observationId === observationId);
     return this.serve(named(row?.evidenceMediaId), mediaId, variant);
+  }
+
+  /**
+   * 2026-12-15 — THE PHOTOGRAPHS OF GOODS HELD FOR TAMPERING (a cut wrap, a broken seal, a seal not as written), of one parcel, bag
+   * or load by how people say it — for staff who read the unit and release it (support), in the country of the parcel, the bag or
+   * the load. While it is held, and after: a release judges nothing and the exception stays as a lasting record, so its photographs
+   * are served while the unit's record keeps them (TamperService.photosOfUnit).
+   */
+  @Roles('operator')
+  @Get('ops/tamper/:ref/photos/:mediaId')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  tamperPhoto(@Param('ref') ref: string, @Param('mediaId') mediaId: string, @Query('variant') variant: string | undefined): StreamableFile {
+    return this.serve(this.tamper.photosOfUnit(ref), mediaId, variant);
   }
 }

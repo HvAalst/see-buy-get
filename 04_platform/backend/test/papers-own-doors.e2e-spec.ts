@@ -96,10 +96,10 @@ describe('papers through their own record’s door, read by staff who check pape
     expect((await paper(sam, papers.idCopyRef).expect(403)).body.detail).toMatch(/vetting/);
     await paper(hub, papers.idCopyRef).expect(403);
     await paper(vera, notSent).expect(404);
-    // The general door: the ID photo never, not even to staff who work everywhere; a licence as before.
+    // The general door: no picture to staff, not even to those who work everywhere — 2026-12-15, the licence no more either.
     await http().get(`/v1/sbg/media/${papers.idCopyRef}`).set(first).expect(404);
     await http().get(`/v1/sbg/media/${papers.idCopyRef}`).set(setupKey).expect(404);
-    await http().get(`/v1/sbg/media/${papers.licenceRef}`).set(first).expect(200);
+    await http().get(`/v1/sbg/media/${papers.licenceRef}`).set(first).expect(404);
     // …and the hub itself still opens what it took.
     await http().get(`/v1/sbg/media/${papers.idCopyRef}`).set(hub).expect(200);
     expect((await lookOf(`vera ${tag}`, `${mdpId} · ${papers.idCopyRef}`))?.countries).toEqual(['KE']);

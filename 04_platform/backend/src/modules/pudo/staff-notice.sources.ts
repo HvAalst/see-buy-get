@@ -366,7 +366,8 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
   }
   if (r.constraints) {
     const constraints = r.constraints;
-    add({ key: 'hazards', route: 'GET sbg/route-constraints/disputed', group: 'hazards', screen: 'hazards', read: () => constraints.disputed().map((c) => ({ id: `hazard:${c.constraintId}` })) });
+    // 2026-12-15 — told to support of the country of the driver who reported it, as the list now shows it (none kept: every country only).
+    add({ key: 'hazards', route: 'GET sbg/route-constraints/disputed', at: 'items', group: 'hazards', screen: 'hazards', read: () => constraints.disputed().map((c) => ({ id: `hazard:${c.constraintId}`, recordId: c.constraintId })) });
   }
   if (r.risks) {
     const risks = r.risks;

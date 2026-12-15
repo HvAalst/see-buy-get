@@ -546,6 +546,7 @@ export const words: Record<string, string> = {
   "tower.observations.open": "De foto groter tonen",
   "tower.observations.photoAlt": "Het papier waarom werd gevraagd: {subject}",
   "tower.observations.consent": "{who} stemde op {when} in met het zwart maken van de nummers (verklaring v{version})",
+  "tower.observations.adminOnlyPhoto": "Hierbij is een foto bewaard. Alleen een beheerder opent die.",
   "tower.observations.remove": "De foto terugnemen",
   "tower.observations.removeKeeps": "De waarneming blijft — ze was uit eerste hand en is het nog steeds. Alleen de foto gaat weg, en je reden wordt ernaast bewaard.",
   "tower.observations.why": "Waarom",

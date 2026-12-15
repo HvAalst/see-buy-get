@@ -15,6 +15,7 @@ describe('StaffPicturesController — each picture through its own record, while
   let disputes: Array<Record<string, unknown>> = [];
   let observations: Array<Record<string, unknown>> = [];
   let hazards: Array<Record<string, unknown>> = [];
+  let tampered: Record<string, string[]> = {};
   const controller = new StaffPicturesController(
     media as never,
     {} as never,
@@ -24,6 +25,7 @@ describe('StaffPicturesController — each picture through its own record, while
     { disputed: () => hazards } as never,
     { list: () => disputes } as never,
     { list: () => observations } as never,
+    { photosOfUnit: (ref: string) => tampered[ref] ?? [] } as never,
   );
   const opens = (fn: () => unknown) => {
     fn();
@@ -82,6 +84,14 @@ describe('StaffPicturesController — each picture through its own record, while
     expect(refuses(() => controller.hazardPhoto('rc_1', 'med_gone', undefined))).toBe(true);
   });
 
+  it('a unit held for tampering: the photographs of its own exceptions, and nothing else', () => {
+    tampered = { 'TT-1': ['med_cut', 'med_seal'], 'TT-2': ['med_other'] };
+    for (const ref of ['med_cut', 'med_seal']) expect(opens(() => controller.tamperPhoto('TT-1', ref, 'thumb'))).toBe(true);
+    expect(refuses(() => controller.tamperPhoto('TT-1', 'med_other', undefined))).toBe(true);
+    expect(refuses(() => controller.tamperPhoto('TT-9', 'med_cut', undefined))).toBe(true);
+    expect(refuses(() => controller.tamperPhoto('TT-1', '', undefined))).toBe(true);
+  });
+
   it('every door is declared with the role that decides it and the country of its record', () => {
     const doors: Array<[string, string, unknown]> = [
       ['GET sbg/fleet/drivers/:did/licence-renewal/:mediaId', 'vetting', { record: 'driver', param: 'did' }],
@@ -92,12 +102,18 @@ describe('StaffPicturesController — each picture through its own record, while
       ['GET sbg/gs1-disputes/:disputeId/licences/:mediaId', 'vetting', { record: 'gs1-dispute', param: 'disputeId' }],
       ['GET sbg/holds/:freightId/photos/:mediaId', 'support', { record: 'freight', param: 'freightId' }],
       ['GET sbg/field-observations/:observationId/evidence/:mediaId', 'admin', { record: 'field-observation', param: 'observationId' }],
+      // 2026-12-15 — a hazard, in the country of the driver who first reported it; goods held for tampering, in the unit's.
+      ['GET sbg/route-constraints/:id/photos/:mediaId', 'support', { record: 'route-constraint', param: 'id' }],
+      ['GET sbg/ops/tamper/:ref/photos/:mediaId', 'support', { record: 'tamper-unit', param: 'ref' }],
     ];
     for (const [door, role, source] of doors) {
       expect([door, STAFF_AREAS[door]]).toEqual([door, role]);
       expect([door, countrySourceOf(door)]).toEqual([door, source]);
     }
-    expect(STAFF_AREAS['GET sbg/route-constraints/:id/photos/:mediaId']).toBe('support');
-    expect(countrySourceOf('GET sbg/route-constraints/:id/photos/:mediaId')).toHaveProperty('every');
+    // …and the screens they are opened from, kept to the same countries: the disputed hazards, and the unit held for tampering.
+    expect(countrySourceOf('GET sbg/route-constraints/disputed')).toEqual({ list: [{ at: 'items', row: { of: 'route-constraint', id: 'constraintId' } }] });
+    expect(countrySourceOf('POST sbg/route-constraints/:id/clear')).toEqual({ record: 'route-constraint', param: 'id' });
+    expect(countrySourceOf('GET sbg/ops/tamper/:ref')).toEqual({ record: 'tamper-unit', param: 'ref' });
+    expect(countrySourceOf('POST sbg/ops/tamper/:ref/release')).toEqual({ record: 'tamper-unit', param: 'ref' });
   });
 });

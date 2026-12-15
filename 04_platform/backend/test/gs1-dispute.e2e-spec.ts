@@ -113,7 +113,10 @@ describe('a GS1 prefix disputed, over the wire', () => {
     await http().post(`/v1/sbg/business/me/gs1/disputes/${opened.disputeId}/licence`).set(bearer(acme)).send({ licenceRef: await licence(acme) }).expect(200);
     await http().post(`/v1/sbg/business/me/gs1/disputes/${opened.disputeId}/licence`).set(bearer(sub)).send({ licenceRef: await licence(sub), note: 'Licensed through the parent' }).expect(200);
     expect((await row(amina)).mayDecide).toBe(true);
-    await http().get(`/v1/sbg/media/${genuineLicence}`).set(bearer(amina)).expect(200);
+    // 2026-12-15 — through the dispute's own door while it waits, never through the general media door.
+    await http().get(`/v1/sbg/gs1-disputes/${opened.disputeId}/licences/${genuineLicence}`).set(bearer(amina)).expect(200);
+    await http().get(`/v1/sbg/media/${genuineLicence}`).set(bearer(amina)).expect(404);
+    await http().get(`/v1/sbg/media/${genuineLicence}`).set(bearer(genuine)).expect(200);
     expect((await http().get(`/v1/sbg/media/${genuineLicence}`).set(bearer(acme))).status).toBeGreaterThanOrEqual(403);
 
     // One says whose it is; that one cannot approve; another does.

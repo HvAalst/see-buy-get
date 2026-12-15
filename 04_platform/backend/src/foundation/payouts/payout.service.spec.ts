@@ -325,6 +325,59 @@ describe('paying providers', () => {
       expect(held()).toBe(1000);
     });
 
+    it('keeps how the latest run went for each payee: passed by with why and when, then raised — one each, replaced', () => {
+      const kept = new Map<string, { numberId: string; masked: string; heldUntil?: number }>();
+      payouts.registerDestinations({
+        of: (payeeId, _way, now) => {
+          const n = kept.get(payeeId);
+          if (!n) return { reason: 'no payout number yet', code: 'no_number' };
+          if (n.heldUntil && n.heldUntil > now) return { reason: 'changed', code: 'number_new', until: new Date(n.heldUntil).toISOString() };
+          return { numberId: n.numberId, masked: n.masked };
+        },
+        full: () => undefined,
+      });
+      const day1 = Date.parse('2030-01-01T03:00:00.000Z');
+      const day2 = Date.parse('2030-01-02T03:00:00.000Z');
+      const day3 = Date.parse('2030-01-03T03:00:00.000Z');
+      fund(25);
+      owe('did:glos:courier-a', 40);
+      owe('did:glos:courier-b', 30);
+      owe('did:glos:courier-c', 20);
+      kept.set('did:glos:courier-b', { numberId: 'pn_b1', masked: '254712***678', heldUntil: day1 + 86_400_000 });
+      kept.set('did:glos:courier-c', { numberId: 'pn_c1', masked: '254711***111' });
+      expect(payouts.lastRunFor(ke(), 'did:glos:courier-a')).toBeUndefined();
+
+      payouts.runFor(ke(), day1);
+      expect(payouts.lastRunFor(ke(), 'did:glos:courier-a')).toEqual({ entityId: ke(), payeeDid: 'did:glos:courier-a', at: '2030-01-01T03:00:00.000Z', day: '2030-01-01', way: 'mpesa', outcome: 'passed', reason: 'no_number' });
+      expect(payouts.lastRunFor(ke(), 'did:glos:courier-b')).toMatchObject({ outcome: 'passed', reason: 'number_new', until: '2030-01-02T03:00:00.000Z' });
+      expect(payouts.lastRunFor(ke(), 'did:glos:courier-c')).toMatchObject({ outcome: 'raised', day: '2030-01-01' });
+      // Another company's run is its own: nothing kept for this payee there.
+      expect(payouts.lastRunFor('ent_elsewhere', 'did:glos:courier-a')).toBeUndefined();
+
+      // The next day: a's number is set, but the 25 held is not enough for 40, so a is passed by for the cash. c's payment is still
+      // on its way: not passed by, its raised run stands.
+      kept.set('did:glos:courier-a', { numberId: 'pn_a1', masked: '254700***000' });
+      payouts.runFor(ke(), day2);
+      expect(payouts.lastRunFor(ke(), 'did:glos:courier-a')).toMatchObject({ outcome: 'passed', reason: 'cash_short', at: '2030-01-02T03:00:00.000Z' });
+      expect(payouts.lastRunFor(ke(), 'did:glos:courier-a')?.until).toBeUndefined();
+      expect(payouts.lastRunFor(ke(), 'did:glos:courier-c')).toMatchObject({ outcome: 'raised', day: '2030-01-01' });
+
+      // Money in, and the third run raises a: passed by no more.
+      fund(100);
+      payouts.runFor(ke(), day3);
+      expect(payouts.lastRunFor(ke(), 'did:glos:courier-a')).toEqual({ entityId: ke(), payeeDid: 'did:glos:courier-a', at: '2030-01-03T03:00:00.000Z', day: '2030-01-03', way: 'mpesa', outcome: 'raised' });
+      // Less than a shilling owed is said as such.
+      owe('did:glos:courier-d', 0.4);
+      payouts.runFor(ke(), day3 + 3_600_000);
+      expect(payouts.lastRunFor(ke(), 'did:glos:courier-d')).toMatchObject({ outcome: 'passed', reason: 'below_minimum' });
+
+      // A closed account: its runs go with it, and no one else's.
+      expect(payouts.forgetRunOutcomes('did:glos:courier-a')).toBe(1);
+      expect(payouts.lastRunFor(ke(), 'did:glos:courier-a')).toBeUndefined();
+      expect(payouts.lastRunFor(ke(), 'did:glos:courier-c')).toMatchObject({ outcome: 'raised' });
+      expect(payouts.forgetRunOutcomes('did:glos:courier-a')).toBe(0);
+    });
+
     it('never sends a payout to a number other than the one it was raised to, nor to one paused after a change', () => {
       fund(1000);
       owe('did:glos:courier-b', 30);

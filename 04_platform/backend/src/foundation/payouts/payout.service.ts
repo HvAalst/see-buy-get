@@ -7,7 +7,7 @@ import { BooksService } from '../books/books.service';
 import { ACCOUNT_CODES } from '../books/books.types';
 import { EntityService } from '../entity/entity.service';
 import { sameSigner, type Signer } from '../entity/same-person';
-import { IN_FLIGHT, PAYOUT_RAIL, Payout, PayoutRail, PayoutStatus, RailOutcome } from './payout.types';
+import { IN_FLIGHT, PAYOUT_RAIL, Payout, PayoutRail, PayoutStatus, RailOutcome, type PassedByReason, type PayeeRunOutcome } from './payout.types';
 import { isSandbox } from '../runtime/sandbox';
 import { MPESA_PAYOUT_RAIL, type B2cResult, type MpesaPayoutRail } from './mpesa-payout-rail.adapter';
 import { isRefusal, payoutWayOf, type PayoutDestination, type PayoutDestinationRefusal, type PayoutDestinations, type PayoutWay } from './payout-ways';
@@ -50,6 +50,8 @@ export const dayOf = (at: number): string => new Date(at).toISOString().slice(0,
 @Injectable()
 export class PayoutService {
   private readonly payouts = new PersistentMap<string, Payout>('payouts');
+  /** 2026-12-15 — how the latest run went for each payee of each company (`entityId|payeeDid`): raised, or passed by and why. */
+  private readonly runOutcomes = new PersistentMap<string, PayeeRunOutcome>('payout-run-outcomes');
   private payeeGate: PayeeGate | null = null;
   /** Who keeps payees' numbers: the payout numbers payees set, and the number a person paid from (2026-10-27). */
   private readonly destinations: PayoutDestinations[] = [];
@@ -114,6 +116,14 @@ export class PayoutService {
     // What is actually in the account right now. Read ONCE for the whole run and drawn down as it is
     // committed, so a run cannot promise the same shilling to three different people.
     let available = this.books.coverage(entityId, currency).held;
+    // 2026-12-15 — how this run went for each payee, kept for its own app: raised, or passed by with why (one per payee, replaced).
+    const at = new Date(now).toISOString();
+    const keep = (payeeDid: string, outcome: Pick<PayeeRunOutcome, 'outcome' | 'reason' | 'until'>) =>
+      this.runOutcomes.set(`${entityId}|${payeeDid}`, { entityId, payeeDid, at, day, way, ...outcome });
+    const pass = (payeeDid: string, reason: string, code: PassedByReason, until?: string) => {
+      skipped.push({ payeeDid, reason });
+      keep(payeeDid, { outcome: 'passed', reason: code, ...(until ? { until } : {}) });
+    };
 
     // What providers earned, then what people are owed back from loads to their door they paid for first (2026-10-27).
     const owing = (code: typeof ACCOUNT_CODES.PAYABLE_PROVIDER | typeof ACCOUNT_CODES.PAYABLE_PERSON) => this.books.outstanding(entityId, code, currency).map((o) => ({ ...o, code }));
@@ -121,16 +131,17 @@ export class PayoutService {
       // M-Pesa pays whole shillings: the cents stay owed, to the next run, rather than be rounded away or up.
       const amount = way === 'mpesa' ? Math.floor(owed) : owed;
       if (amount < 1 && way === 'mpesa') {
-        skipped.push({ payeeDid: counterparty, reason: 'less than one shilling owed' });
+        pass(counterparty, 'less than one shilling owed', 'below_minimum');
         continue;
       }
       // Asked first: a payee who may not be paid out is not short of cash or already paid — they are owed,
       // and the run says so by name rather than raising a payment that must never be submitted.
       const barred = this.payeeGate?.(counterparty);
       if (barred) {
-        skipped.push({ payeeDid: counterparty, reason: barred });
+        pass(counterparty, barred, 'not_paid_out');
         continue;
       }
+      // Paid today, or a payment on its way: not passed by — the run that raised that payment keeps how it went.
       if (this.paidToday(entityId, counterparty, day)) {
         skipped.push({ payeeDid: counterparty, reason: 'already settled today' });
         continue;
@@ -145,13 +156,13 @@ export class PayoutService {
       // less than a day ago, is owed — and the run says why it is not paid today.
       const destination = way === 'mpesa' ? this.destinationOf(counterparty, way, now) : undefined;
       if (destination && isRefusal(destination)) {
-        skipped.push({ payeeDid: counterparty, reason: destination.reason });
+        pass(counterparty, destination.reason, destination.code ?? 'other', destination.until);
         continue;
       }
       if (amount > available) {
         // Stated, not silently trimmed. A part-payment nobody asked for is worse than a clear "not today":
         // it looks like the amount was wrong rather than like the money was short.
-        skipped.push({ payeeDid: counterparty, reason: 'not enough cash held to cover it' });
+        pass(counterparty, 'not enough cash held to cover it', 'cash_short');
         continue;
       }
       const payout: Payout = {
@@ -171,8 +182,23 @@ export class PayoutService {
       this.payouts.set(payout.payoutId, payout);
       available = Math.round((available - amount) * 100) / 100;
       raised.push(payout);
+      keep(counterparty, { outcome: 'raised' });
     }
     return { day, raised, skipped };
+  }
+
+  /** 2026-12-15 — how the latest run went for this payee of this company: raised, or passed by with why and when. None before any. */
+  lastRunFor(entityId: string, payeeDid: string): PayeeRunOutcome | undefined {
+    return this.runOutcomes.get(`${entityId}|${payeeDid}`);
+  }
+
+  /** 2026-12-15 — a closed account: how the runs went for it, under every company that paid it, goes with it. Returns how many went. */
+  forgetRunOutcomes(payeeDid: string): number {
+    let gone = 0;
+    for (const key of [...this.runOutcomes.keys()]) {
+      if (key.endsWith(`|${payeeDid}`) && this.runOutcomes.delete(key)) gone += 1;
+    }
+    return gone;
   }
 
   /**

@@ -42008,7 +42008,7 @@
             "description": ""
           }
         },
-        "summary": "Stream one image's bytes (or its thumbnail via ?variant=thumb). Owner-or-operator only.",
+        "summary": "Stream one image's bytes (or its thumbnail via ?variant=thumb). Its owner only (and a hazard photo posted, any peer): never staff.",
         "tags": [
           "Media"
         ]
@@ -56118,7 +56118,7 @@
             "description": ""
           }
         },
-        "summary": "THE PHOTOS DRIVERS TOOK OF A ROAD HAZARD somebody says is gone (or a border said to be closed), while it waits for staff to clear it\n— support, who clear it. Cleared, nothing is served here.",
+        "summary": "THE PHOTOS DRIVERS TOOK OF A ROAD HAZARD somebody says is gone (or a border said to be closed), while it waits for staff to clear it\n— support, who clear it, in the country of the driver who first reported it (RouteConstraint.country). Cleared, nothing is\nserved here.",
         "tags": [
           "StaffPictures"
         ]
@@ -56195,6 +56195,44 @@
           }
         },
         "summary": "THE PHOTOGRAPH OF AN OFFICIAL DOCUMENT an observation from the field was evidenced with (a lasting record), while the observation\nkeeps it — for staff who keep or take that evidence off (admin). Taken off, nothing is served.",
+        "tags": [
+          "StaffPictures"
+        ]
+      }
+    },
+    "/v1/sbg/ops/tamper/{ref}/photos/{mediaId}": {
+      "get": {
+        "operationId": "StaffPictures.tamperPhoto",
+        "parameters": [
+          {
+            "name": "ref",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-15 — THE PHOTOGRAPHS OF GOODS HELD FOR TAMPERING (a cut wrap, a broken seal, a seal not as written), of one parcel, bag\nor load by how people say it — for staff who read the unit and release it (support), in the country of the parcel, the bag or\nthe load. While it is held, and after: a release judges nothing and the exception stays as a lasting record, so its photographs\nare served while the unit's record keeps them (TamperService.photosOfUnit).",
         "tags": [
           "StaffPictures"
         ]
@@ -72040,6 +72078,39 @@
           "at"
         ]
       },
+      "HubPassedBy": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "below_minimum",
+              "not_paid_out",
+              "no_number",
+              "number_new",
+              "cash_short",
+              "other"
+            ],
+            "description": "below_minimum: less than can be sent yet; not_paid_out: the hub may not be paid out now; no_number: no payout number yet; number_new: the payout number was changed and is paused; cash_short: not covered this run; other: another reason."
+          },
+          "at": {
+            "type": "string",
+            "description": "When that run was raised."
+          },
+          "until": {
+            "type": "string",
+            "description": "number_new only: when payments to the changed number start."
+          },
+          "numberReady": {
+            "type": "boolean",
+            "description": "no_number or number_new only: the hub’s payout number is ready now, so the next run pays it. Absent otherwise."
+          }
+        },
+        "required": [
+          "reason",
+          "at"
+        ]
+      },
       "HubPayStanding": {
         "type": "object",
         "properties": {
@@ -72053,6 +72124,14 @@
           },
           "lastPayout": {
             "$ref": "#/components/schemas/HubLastPayout"
+          },
+          "passedBy": {
+            "description": "Only while something is owed and the latest payment run passed the hub by: why. Absent once a run raised its payment.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HubPassedBy"
+              }
+            ]
           },
           "runsAt": {
             "type": "string",

@@ -40,7 +40,18 @@ export interface FieldObservationRow {
  * days that will come: a country's answer changing, and somebody photographing a number they meant to
  * cover. The observation was first-hand and still is; only the picture goes.
  */
-export function FieldObservationsPanel({ actions, isOperator, catalogue }: { actions: TowerActions; isOperator: boolean; catalogue: CatalogueCountry[] }) {
+export function FieldObservationsPanel({
+  actions,
+  isOperator,
+  opensEvidence,
+  catalogue,
+}: {
+  actions: TowerActions;
+  isOperator: boolean;
+  /** 2026-12-15 — whether whoever is signed in opens an observation's photograph, and takes it back: staff who hold administration. */
+  opensEvidence: boolean;
+  catalogue: CatalogueCountry[];
+}) {
   const t = useT();
   const client = actions.client();
   const [rows, setRows] = useState<FieldObservationRow[] | null>(null);
@@ -134,7 +145,10 @@ export function FieldObservationsPanel({ actions, isOperator, catalogue }: { act
                 <span class="chint">{t('tower.observations.by', { who: o.byName })}</span>
                 {o.note ? <span class="chint">{o.note}</span> : null}
 
-                {o.tier === 'evidenced' && o.evidenceMediaId && client ? (
+                {/* 2026-12-15 — the photograph opens only for an administrator (its own door): anybody else is told so in words,
+                    never shown an empty picture that looks like a slow connection or a photograph that is gone. */}
+                {o.tier === 'evidenced' && o.evidenceMediaId && !opensEvidence ? <span class="chint">{t('tower.observations.adminOnlyPhoto')}</span> : null}
+                {o.tier === 'evidenced' && o.evidenceMediaId && client && opensEvidence ? (
                   <>
                     {/* Thumbnail until somebody asks for the full frame, the rule every photo here follows. */}
                     <span class="cons__shots">
@@ -154,7 +168,7 @@ export function FieldObservationsPanel({ actions, isOperator, catalogue }: { act
                   </>
                 ) : null}
               </span>
-              {isOperator && o.tier === 'evidenced' ? (
+              {isOperator && opensEvidence && o.tier === 'evidenced' ? (
                 <span class="crow__tail">
                   <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setRemoving(o)}>
                     {t('tower.observations.remove')}

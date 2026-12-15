@@ -11,14 +11,15 @@ import { said } from './notice-words/say';
 
 /**
  * Media (S26) — real image upload, gated retrieval and a per-owner library. The bytes never touch the
- * JSON core; they live in a BlobStore keyed by a MediaRef. Access is owner-or-operator: every media a
+ * JSON core; they live in a BlobStore keyed by a MediaRef. Access is the owner's (staff since 2026-12-15 only through each
+ * record's own door — see fetch): every media a
  * counterparty is allowed to see (e.g. the receiver's own PoD) was uploaded by that same party, so the
  * owner check covers it without MediaService ever reaching into ParcelService. Cache-Control is private +
  * no-store because a delivery photo can hold faces, addresses and IDs.
  *
  * Ownership binds to the VERIFIED token DID (actingDid), never the self-asserted `sub` an audit label
  * would accept: a bare client_credentials token cannot claim to own — or read/delete — another user's
- * media. Operators (maximally trusted, client-secret gated) are the one exception, allowed through by role.
+ * media. Operators keep their audit label to upload and list on behalf; they read no bytes here.
  */
 @Controller('sbg/media')
 export class MediaController {
@@ -61,7 +62,7 @@ export class MediaController {
     return this.media.listForOwner(this.owner(actor));
   }
 
-  /** Stream one image's bytes (or its thumbnail via ?variant=thumb). Owner-or-operator only. */
+  /** Stream one image's bytes (or its thumbnail via ?variant=thumb). Its owner only (and a hazard photo posted, any peer): never staff. */
   @SignedIn()
   @Get(':id')
   @Header('Cache-Control', 'private, no-store')
@@ -70,12 +71,16 @@ export class MediaController {
   fetch(@Param('id') id: string, @Query('variant') variant: string | undefined, @Actor() actor: IntrospectionResult): StreamableFile {
     const ref = this.media.get(id);
     if (!ref) throw refused('NOT_FOUND', said('refuse.mediaDoor.noSuchMedia'));
-    // 2026-12-14 — AN IDENTITY DOCUMENT IS NEVER OPENED BY STAFF HERE (least privilege): only through the door of the record it was
-    // sent with, by staff who check papers in that record's country, while it waits for them (MediaService.isIdDocument). Answered
-    // as one that does not exist, as another country's paper is.
-    if (this.isOperator(actor) && MediaService.isIdDocument(ref)) throw refused('NOT_FOUND', said('refuse.mediaDoor.noSuchMedia'));
-    // A non-operator caller must present a verified DID; actingDid throws (403) for a self-asserted token.
-    if (!this.media.viewableBy(ref, this.isOperator(actor) ? ref.ownerDid : actingDid(actor), this.isOperator(actor), actor?.personDid)) {
+    // 2026-12-14 — AN IDENTITY DOCUMENT WAS NEVER OPENED BY STAFF HERE (MediaService.isIdDocument). 2026-12-15 — AND NOW NO PICTURE IS
+    // (least privilege): every paper and every piece of evidence the console shows — a licence, a policy, a company paper, premises,
+    // a claim's or a held payment's photos, a hazard's, a GS1 licence, an observation's evidence, goods held for tampering — opens
+    // only through the door of its own record, for the role that decides on it, in that record's country, and each look is kept
+    // (staff-papers and staff-pictures controllers). No console screen asks this door any more, so it is shut to every member of
+    // staff, those who work in every country and the setup key included, whatever the kind: a kind added later is shut too, not
+    // open by default. Answered as one that does not exist, as another country's paper is. Its owner still opens their own.
+    if (this.isOperator(actor)) throw refused('NOT_FOUND', said('refuse.mediaDoor.noSuchMedia'));
+    // The caller must present a verified DID; actingDid throws (403) for a self-asserted token.
+    if (!this.media.viewableBy(ref, actingDid(actor), false, actor?.personDid)) {
       throw refused('FORBIDDEN', said('refuse.mediaDoor.thisMediaIsNotYours'));
     }
     const { bytes, contentType } = this.media.blob(id, variant === 'thumb' ? 'thumb' : 'full');

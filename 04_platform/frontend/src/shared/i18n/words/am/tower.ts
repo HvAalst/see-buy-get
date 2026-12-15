@@ -546,6 +546,7 @@ export const words: Record<string, string> = {
   "tower.observations.open": "ፎቶውን ትልቅ አድርገው ያሳዩ",
   "tower.observations.photoAlt": "የተጠየቀው ወረቀት፦ {subject}",
   "tower.observations.consent": "{who} በ{when} ቁጥሮቹ እንዲሸፈኑ ተስማምቷል (ማሳወቂያ v{version})",
+  "tower.observations.adminOnlyPhoto": "ከዚህ ጋር ፎቶ ተቀምጧል። የሚከፍተው አስተዳዳሪ ብቻ ነው።",
   "tower.observations.remove": "ፎቶውን መልሰው ይውሰዱ",
   "tower.observations.removeKeeps": "ምልከታው ይቆያል — ከራስ ዓይን ነበር አሁንም ነው። የሚሄደው ምስሉ ብቻ ነው፣ ምክንያትዎም ከእሱ አጠገብ ይቀመጣል።",
   "tower.observations.why": "ለምን",

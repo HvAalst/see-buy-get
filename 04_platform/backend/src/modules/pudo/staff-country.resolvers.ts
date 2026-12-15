@@ -25,6 +25,9 @@ import { CompanyPaperReportService } from '../../foundation/entity/company-paper
 import { ClearingReportService } from './clearing-report.service';
 import { Gs1DisputeService } from './gs1-dispute.service';
 import { FieldObservationService } from './field-observation.service';
+import { TamperService } from './tamper.service';
+import { RouteConstraintService } from './route-constraint.service';
+import { TrailService } from './trail.service';
 
 /**
  * 2026-11-01 — WHICH COUNTRIES EACH KIND OF RECORD TOUCHES, answered by the service that keeps it, for staff separated by
@@ -60,6 +63,9 @@ export class StaffCountryResolvers implements OnModuleInit {
     @Optional() private readonly paymentReports?: ClearingReportService,
     @Optional() private readonly gs1Disputes?: Gs1DisputeService,
     @Optional() private readonly observations?: FieldObservationService,
+    @Optional() private readonly tamper?: TamperService,
+    @Optional() private readonly constraints?: RouteConstraintService,
+    @Optional() private readonly trails?: TrailService,
   ) {}
 
   onModuleInit(): void {
@@ -73,14 +79,8 @@ export class StaffCountryResolvers implements OnModuleInit {
     r.register('fleet', (did) => this.fleetCountries(did));
     r.register('driver', (did) => this.driverCountries(did));
     r.register('entity', (id) => some(this.entities.get(id).jurisdiction));
-    r.register('parcel', (id) => {
-      const p = this.parcels.get(id);
-      return [...this.placeCountries(p.originAgentDid), ...this.placeCountries(p.destAgentDid), ...this.placeCountries(p.committedNodeDid), ...this.vendorCountries(p.vendorId)];
-    });
-    r.register('freight', (id) => {
-      const f = this.dispatch.requireFreightPublic(id);
-      return [...some(f.pickupCountry), ...some(f.destCountry), ...some(f.bondCountry), ...this.entityCountries(f.driverPayee?.entityId)];
-    });
+    r.register('parcel', (id) => this.parcelCountries(id));
+    r.register('freight', (id) => this.freightCountries(id));
     r.register('import', (id) => this.imports.countriesOf(id));
     r.register('export', (id) => this.exports.countriesOf(id));
     r.register('vehicle', (id) => {
@@ -119,6 +119,22 @@ export class StaffCountryResolvers implements OnModuleInit {
       const o = this.observations?.list().find((x) => x.observationId === observationId);
       return o ? some(o.country) : null;
     });
+    // 2026-12-15 — a unit held for tampering, by how people say it: the countries of the parcel, the bag or the load it is.
+    r.register('tamper-unit', (ref) => {
+      const unit = this.tamper?.unitByRef(ref);
+      if (!unit) return null;
+      return unit.type === 'parcel' ? this.parcelCountries(unit.id) : unit.type === 'load' ? this.freightCountries(unit.id) : (this.toteCountries(this.totes.requireById(unit.id).code) ?? []);
+    });
+    // 2026-12-15 — a road hazard: the country of the driver who first reported it. One kept with none answers none ([]), which
+    // only a colleague who works in every country reaches; nothing is filled in afterwards (production starts from zero).
+    // 2026-12-15 — a unit's trail, by any name it is asked by (a load's code, its SSCC, a bag's code, a parcel's number): the
+    // countries of that load, bag or parcel — so support in that country reads the trail under a tamper case or a support ticket.
+    r.register('trail-unit', (ref) => {
+      const unit = this.trails?.unitOf(ref);
+      if (!unit) return null;
+      return unit.kind === 'load' ? this.freightCountries(unit.id) : unit.kind === 'bag' ? (this.toteCountries(unit.id) ?? []) : this.parcelCountries(unit.id);
+    });
+    r.register('route-constraint', (id) => (this.constraints ? some(this.constraints.get(id).country) : null));
     // 2026-12-06 — a shop or a hub by its DID, either one (the owner: "fix as recommended", the fifth): where numbers typed at
     // it are counted. Null when it is neither.
     r.register('counter', (did) => {
@@ -134,6 +150,18 @@ export class StaffCountryResolvers implements OnModuleInit {
       const f = this.dispatch.requireFreightPublic(note.freightId);
       return [...some(f.pickupCountry), ...some(f.destCountry), ...some(f.bondCountry)];
     });
+  }
+
+  /** A parcel's countries: the shops and hub at its ends and on its way, and its store's. */
+  private parcelCountries(id: string): string[] {
+    const p = this.parcels.get(id);
+    return [...this.placeCountries(p.originAgentDid), ...this.placeCountries(p.destAgentDid), ...this.placeCountries(p.committedNodeDid), ...this.vendorCountries(p.vendorId)];
+  }
+
+  /** A load's countries: where it is picked up, delivered and bonded, and its carrier's company's. */
+  private freightCountries(id: string): string[] {
+    const f = this.dispatch.requireFreightPublic(id);
+    return [...some(f.pickupCountry), ...some(f.destCountry), ...some(f.bondCountry), ...this.entityCountries(f.driverPayee?.entityId)];
   }
 
   /** A bag's countries: where it stands (a hub or a shop), and where it is bound. */

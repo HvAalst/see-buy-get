@@ -12,6 +12,7 @@ import { ShopLicenceSheet } from './screens/ShopLicences';
 import { CourierCover } from './screens/CourierCover';
 import { Face, LicenceSection } from './screens/PapersScreen';
 import { BadgeTakeOff } from './screens/QueuesScreen';
+import { TamperPanel } from './screens/TamperPanel';
 import type { CarrierPaperRow, CourierPaperRow, ShopLicenceRow } from './papers';
 import type { TowerActions, TowerState } from './useTowerApp';
 
@@ -109,9 +110,47 @@ describe('the console’s pictures, each through its own record’s door', () =>
   it('an observation’s evidence comes through the observation’s door', async () => {
     const items = [{ observationId: 'fob_1', subject: 'Driver’s licence asked', place: 'Namanga', happenedOn: '2026-12-01', byName: 'Amina', country: 'KE', tier: 'evidenced', evidenceMediaId: 'med_ev', recordedAt: '2026-12-02T08:00:00.000Z' }];
     const { actions, doors, mediaBlob } = aConsole({ fieldObservations: async () => ({ data: { items }, error: undefined }) });
-    await show(<FieldObservationsPanel actions={actions} isOperator catalogue={[]} />);
+    await show(<FieldObservationsPanel actions={actions} isOperator opensEvidence catalogue={[]} />);
     await settle();
     expect(doors.fieldEvidenceBlob.mock.calls).toEqual([['fob_1', 'med_ev', 'thumb']]);
+    expect(host.textContent).not.toContain('Only an administrator opens it');
+    expect(mediaBlob).not.toHaveBeenCalled();
+  });
+
+  it('staff who are not administrators are told in words that only an administrator opens an observation’s photograph — no empty picture, no door asked', async () => {
+    const items = [
+      { observationId: 'fob_1', subject: 'Driver’s licence asked', place: 'Namanga', happenedOn: '2026-12-01', byName: 'Amina', country: 'KE', tier: 'evidenced', evidenceMediaId: 'med_ev', recordedAt: '2026-12-02T08:00:00.000Z' },
+      { observationId: 'fob_2', subject: 'Nothing asked', place: 'Busia', happenedOn: '2026-12-01', byName: 'Juma', country: 'KE', tier: 'told', recordedAt: '2026-12-02T08:00:00.000Z' },
+    ];
+    const { actions, doors, mediaBlob } = aConsole({ fieldObservations: async () => ({ data: { items }, error: undefined }) });
+    await show(<FieldObservationsPanel actions={actions} isOperator opensEvidence={false} catalogue={[]} />);
+    await settle();
+    expect(host.textContent?.split('Only an administrator opens it').length).toBe(2);
+    expect(host.querySelector('img')).toBeNull();
+    expect(host.textContent).not.toContain('Take the photograph back');
+    expect(doors.fieldEvidenceBlob).toBeUndefined();
+    expect(mediaBlob).not.toHaveBeenCalled();
+  });
+
+  it('the photographs of goods held for tampering come through the held unit’s door, never the general one', async () => {
+    const unit = {
+      unitType: 'bag', unitId: 'tote_1', ref: 'BAG-7',
+      held: { since: '2026-12-14T08:00:00.000Z', finding: 'wrap_cut', stage: 'hub', exceptionId: 'tmp_2', where: 'at Kisumu hub' },
+      exceptions: [
+        { exceptionId: 'tmp_2', ssccs: [], finding: 'wrap_cut', stage: 'hub', at: '2026-12-14T08:00:00.000Z', byAs: 'hub', byName: 'Otieno', where: 'at Kisumu hub', photoRefs: ['med_cut'], fingerprint: 'a'.repeat(64) },
+        { exceptionId: 'tmp_1', ssccs: [], finding: 'seal_broken', stage: 'counter', at: '2026-12-13T08:00:00.000Z', byAs: 'shop', byName: 'Wanjiru', where: 'at Duka', photoRefs: ['med_seal', 'med_seal_2'], fingerprint: 'b'.repeat(64), release: { at: '2026-12-13T09:00:00.000Z', by: 'Halima', reason: 'Resealed with our tape at the counter' } },
+      ],
+    };
+    const { actions: base, doors, mediaBlob } = aConsole();
+    const tamperUnit = vi.fn(async () => unit);
+    const actions = new Proxy({} as Record<string, unknown>, { get: (_t, key: string) => (key === 'tamperUnit' ? tamperUnit : (base as unknown as Record<string, unknown>)[key]) }) as unknown as TowerActions;
+    await show(<TamperPanel subject="BAG-7" live state={{ ...tower, caseBusy: null } as unknown as TowerState} actions={actions} onReleased={() => undefined} />);
+    expect(tamperUnit).toHaveBeenCalledWith('BAG-7');
+    expect(doors.tamperPhotoBlob.mock.calls).toEqual([
+      ['BAG-7', 'med_cut', 'thumb'],
+      ['BAG-7', 'med_seal', 'thumb'],
+      ['BAG-7', 'med_seal_2', 'thumb'],
+    ]);
     expect(mediaBlob).not.toHaveBeenCalled();
   });
 

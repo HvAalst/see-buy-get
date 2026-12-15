@@ -302,14 +302,15 @@ export class PayoutNumberService implements OnModuleInit {
 
   /** Where the payout run pays this payee, or why it cannot today. Asked only for a country that pays by M-Pesa. */
   destinationOf(payeeId: string, way: PayoutWay, now: number = Date.now()): PayoutDestination | PayoutDestinationRefusal {
-    // The phrase rides beside the reason unseen (not enumerable): what is compared or returned stays { reason }.
-    const why = (reason: string, phrase: Said): PayoutDestinationRefusal => Object.defineProperty({ reason }, 'reasonSaid', { value: phrase, enumerable: false });
+    // The phrase and the code ride beside the reason unseen (not enumerable): what is compared or returned stays { reason }.
+    const why = (reason: string, phrase: Said, code?: PayoutDestinationRefusal['code'], until?: string): PayoutDestinationRefusal =>
+      Object.defineProperties({ reason }, { reasonSaid: { value: phrase, enumerable: false }, code: { value: code, enumerable: false }, until: { value: until, enumerable: false } });
     if (way !== 'mpesa') return why('this country pays by hand', said('refuse.payoutWhy.paysByHand'));
     const record = this.numbers.get(payeeId);
-    if (!record) return why('no payout number yet: the payee sets it in Settings', said('refuse.payoutWhy.noNumberYet'));
+    if (!record) return why('no payout number yet: the payee sets it in Settings', said('refuse.payoutWhy.noNumberYet'), 'no_number');
     if (record.heldUntil && Date.parse(record.heldUntil) > now) {
       const before = record.heldUntil.slice(0, 16).replace('T', ' ');
-      return why(`the payout number was changed: nothing is paid to it before ${before} UTC`, said('refuse.payoutWhy.numberChanged', { before }));
+      return why(`the payout number was changed: nothing is paid to it before ${before} UTC`, said('refuse.payoutWhy.numberChanged', { before }), 'number_new', record.heldUntil);
     }
     return { numberId: record.numberId, masked: maskMsisdn(record.msisdn) };
   }

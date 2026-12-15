@@ -574,16 +574,12 @@ export function createOperatorApi(sbg: SbgClient) {
     companyDocumentFile: (entityId: string, documentId: string) =>
       sbg.request((c) => c.GET('/v1/sbg/entities/{entityId}/documents/{documentId}/file', { params: { path: { entityId, documentId } }, parseAs: 'blob' })),
 
-    /**
-     * The bytes of one media, for `AuthImage`. The console needs this to show CLAIM EVIDENCE.
-     *
-     * The route is owner-or-operator gated and sends `Cache-Control: private, no-store`, which is why a
-     * bare `<img src>` cannot load it: the browser sends no bearer. The photographs belong to the claimant,
-     * never to the operator — staff read them because deciding a claim on evidence they cannot see is not
-     * deciding, and for no other reason.
+    /*
+     * 2026-12-15 — NO GENERAL MEDIA LOADER HERE. The general media door (`GET /v1/sbg/media/{id}`) opens no picture to staff any
+     * more, whatever its kind: every picture the console shows comes through the door of its own record, below, for the role that
+     * decides on it, in that record's country. Its bytes still come with `Cache-Control: private, no-store`, which is why a bare
+     * `<img src>` cannot load them: the browser sends no bearer, so `AuthImage` is handed one of these loaders.
      */
-    mediaBlob: (mediaId: string, variant?: 'full' | 'thumb') =>
-      sbg.request((c) => c.GET('/v1/sbg/media/{id}', { params: { path: { id: mediaId }, query: variant ? { variant } : {} }, parseAs: 'blob' } as never)),
 
     /**
      * 2026-12-14 — one paper a joining shop sent (its licence, its owner's ID, its front), for its row in "Joining the network".
@@ -635,6 +631,9 @@ export function createOperatorApi(sbg: SbgClient) {
       sbg.request((c) => c.GET('/v1/sbg/gs1-disputes/{disputeId}/licences/{mediaId}', { params: { path: { disputeId, mediaId }, query: variant ? { variant } : {} }, parseAs: 'blob' } as never)),
     fieldEvidenceBlob: (observationId: string, mediaId: string, variant?: 'full' | 'thumb') =>
       sbg.request((c) => c.GET('/v1/sbg/field-observations/{observationId}/evidence/{mediaId}', { params: { path: { observationId, mediaId }, query: variant ? { variant } : {} }, parseAs: 'blob' } as never)),
+    /** 2026-12-15 — the photographs of goods held for tampering, by the unit's name (a parcel's number, a bag's or a load's code): support, in its country. */
+    tamperPhotoBlob: (ref: string, mediaId: string, variant?: 'full' | 'thumb') =>
+      sbg.request((c) => c.GET('/v1/sbg/ops/tamper/{ref}/photos/{mediaId}', { params: { path: { ref, mediaId }, query: variant ? { variant } : {} }, parseAs: 'blob' } as never)),
 
     verifyCompanyDocument: (entityId: string, documentId: string, by?: string) =>
       sbg.request((c) =>

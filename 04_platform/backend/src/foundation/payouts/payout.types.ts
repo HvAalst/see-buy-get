@@ -84,6 +84,39 @@ export class Payout {
   reversalEntryId?: string;
 }
 
+/**
+ * 2026-12-15 — WHY A RUN PASSED A PAYEE BY, as a code the payee's app says in its own words:
+ *   below_minimum — less than the way can send (M-Pesa: one shilling); it waits until it adds up;
+ *   not_paid_out  — the payee may not be paid out now (the payee gate: its country, a closed account);
+ *   no_number     — no payout number of its own yet;
+ *   number_new    — its payout number was changed, and nothing is paid to it until the pause ends (`until`);
+ *   cash_short    — the company did not hold enough to cover it this run;
+ *   other         — another source's refusal of where it goes.
+ */
+export const PASSED_BY_REASONS = ['below_minimum', 'not_paid_out', 'no_number', 'number_new', 'cash_short', 'other'] as const;
+export type PassedByReason = (typeof PASSED_BY_REASONS)[number];
+
+/**
+ * 2026-12-15 — HOW THE LATEST RUN WENT FOR ONE PAYEE: a payment raised, or passed by with why — and when. One per payee of a company,
+ * each run's replacing the last; no history (the payouts are the history of what was paid). A run that found a payment already
+ * made today or still on its way leaves it as it was: the run that raised that payment said how it went.
+ */
+export interface PayeeRunOutcome {
+  entityId: string;
+  payeeDid: string;
+  /** When the run was raised. */
+  at: string;
+  /** The run's settlement day, YYYY-MM-DD. */
+  day: string;
+  outcome: 'raised' | 'passed';
+  /** Passed by only: why. */
+  reason?: PassedByReason;
+  /** number_new only: when payments to the changed number start, ISO. */
+  until?: string;
+  /** The way of the company's country, so whether the payee's number is ready now can be asked of the same way. */
+  way?: PayoutWay;
+}
+
 /** What a rail is asked to do. Deliberately tiny: everything else is our side of the boundary. */
 export interface PayoutInstruction {
   payoutId: string;

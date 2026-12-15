@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
-import { t } from '../../shared/i18n';
+import { readerLocale, t } from '../../shared/i18n';
+import { onLaunch, resetLaunchForTests } from '../../shared/launch';
 import { tap, withText } from '../../shared/taps';
 import './english';
 import { money } from './logic';
@@ -197,8 +198,56 @@ describe('what the hub was paid, in Hub settings', () => {
     expect(withText(sheet, 'button', t('mdp.paid.more'))).toBeUndefined();
   });
 
+  it('a morning run that passed the hub by says why; no payout number yet opens Settings on the payout number in one tap', async () => {
+    resetLaunchForTests();
+    const opened: string[] = [];
+    const stop = onLaunch('settings', (page) => opened.push(page));
+    const at = '2026-12-16T03:00:00Z';
+    const owed = (passedBy: NonNullable<HubEarningsView['pay']>['passedBy'], stillOwed = 50) => standIn({ ...WEEKS, pay: { stillOwed, onItsWay: 0, passedBy, runsAt: '06:00' } });
+    const title = t('mdp.paid.passedBy.title', { date: payDay(at) });
+
+    // No payout number yet: why, in plain words, and the one tap to where it is set.
+    const none = owed({ reason: 'no_number', at });
+    await act(async () => render(<HubPaidCard sbg={none.sbg} mdpId="MDP-1" />, host));
+    await settle();
+    expect(host.textContent).toContain(title);
+    expect(host.textContent).toContain(t('mdp.paid.passedBy.no_number'));
+    expect(host.textContent).toContain('You have no payout number yet');
+    await tap(withText(host, 'button', t('mdp.paid.passedBy.setNumber')));
+    expect(opened).toEqual(['payout']);
+    await act(async () => render(null, host));
+
+    // Set since: said as ready, with nothing to tap.
+    const ready = owed({ reason: 'no_number', at, numberReady: true });
+    await act(async () => render(<HubPaidCard sbg={ready.sbg} mdpId="MDP-1" />, host));
+    await settle();
+    expect(host.textContent).toContain(t('mdp.paid.passedBy.ready'));
+    expect(host.textContent).not.toContain(t('mdp.paid.passedBy.no_number'));
+    expect(withText(host, 'button', t('mdp.paid.passedBy.setNumber'))).toBeUndefined();
+    await act(async () => render(null, host));
+
+    // Every other reason: said, with no button — nothing for the hub to do.
+    for (const reason of ['below_minimum', 'not_paid_out', 'number_new', 'cash_short', 'other'] as const) {
+      const one = owed({ reason, at, ...(reason === 'number_new' ? { until: '2026-12-17T03:00:00Z' } : {}) });
+      await act(async () => render(<HubPaidCard sbg={one.sbg} mdpId="MDP-1" />, host));
+      await settle();
+      expect(host.textContent).toContain(title);
+      expect(host.textContent).toContain(t(`mdp.paid.passedBy.${reason}`, { until: new Date('2026-12-17T03:00:00Z').toLocaleString(readerLocale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }));
+      expect(withText(host, 'button', t('mdp.paid.passedBy.setNumber'))).toBeUndefined();
+      await act(async () => render(null, host));
+    }
+
+    // Nothing owed: nothing said, whatever the run said.
+    const paidUp = owed({ reason: 'cash_short', at }, 0);
+    await act(async () => render(<HubPaidCard sbg={paidUp.sbg} mdpId="MDP-1" />, host));
+    await settle();
+    expect(host.textContent).not.toContain(title);
+    stop();
+    resetLaunchForTests();
+  });
+
   it('its people never see the card, nor ask for it; a hub a partner pays has none of it here', async () => {
-    const people = standIn();
+    const people = standIn({ ...WEEKS, pay: { stillOwed: 50, onItsWay: 0, passedBy: { reason: 'no_number', at: '2026-12-16T03:00:00Z' } } });
     const actions = new Proxy({}, { get: () => () => undefined }) as never;
     const { SettingsScreen } = await import('./screens/SettingsScreen');
     const as = (role: 'clerk' | 'supervisor') => ({ phase: 'ready', hub: { mdpId: 'MDP-1', did: 'did:hub:1', name: 'Kisumu Hub', zones: [] }, staff: { shopDid: 'did:hub:1', shopName: 'Kisumu Hub', name: 'Otieno', memberId: 'ssm_2', role } }) as never;
@@ -209,6 +258,9 @@ describe('what the hub was paid, in Hub settings', () => {
       // Nor what is owed to the hub, nor its last payment.
       expect(host.textContent).not.toContain(t('mdp.paid.owed'));
       expect(host.textContent).not.toContain(t('mdp.paid.lastPayment'));
+      // Nor why a payment passed the hub by, nor the button to set its payout number.
+      expect(host.textContent).not.toContain(t('mdp.paid.passedBy.title', { date: payDay('2026-12-16T03:00:00Z') }));
+      expect(withText(host, 'button', t('mdp.paid.passedBy.setNumber'))).toBeUndefined();
       await act(async () => render(null, host));
     }
     expect(people.asked.filter((p) => p.includes('/earnings'))).toEqual([]);

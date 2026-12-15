@@ -10396,7 +10396,9 @@ export class SbgController {
   @Roles('driver')
   @Post('route-constraints')
   reportConstraint(@Body() dto: ReportConstraintDto, @Actor() actor: IntrospectionResult): ConstraintView {
-    return this.constraints.report({ kind: dto.kind, at: dto.at, value: dto.value, note: dto.note, photoRef: dto.photoRef, by: this.driverOnTheRoad(actor), observedAt: dto.observedAt });
+    const by = this.driverOnTheRoad(actor);
+    // 2026-12-15 — kept with the reporting driver's country (their fleet's, else their own): whose staff clear it. None where unknown.
+    return this.constraints.report({ kind: dto.kind, at: dto.at, value: dto.value, note: dto.note, photoRef: dto.photoRef, by, observedAt: dto.observedAt, country: this.drivers.homeCountryOf(by) });
   }
 
   /** A later passer-by agrees it is there. One vote each, and never the original reporter's own. */

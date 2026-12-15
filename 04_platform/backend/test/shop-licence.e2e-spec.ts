@@ -93,7 +93,9 @@ describe('a shop’s trading licence — over the wire', () => {
     expect((await send(shop.token, shop.licencePhoto).expect(400)).body).toMatchObject({ code: 'PHOTO_REQUIRED' });
     expect((await send(shop.token, renewed).expect(201)).body).toMatchObject({ licenceRenewal: { copyRef: renewed, expiresAt: '2100-06-30' }, licenceStanding: { renewalSent: true } });
     // Staff can open what was sent, and it waits first on their list.
-    await http().get(`/v1/sbg/media/${renewed}`).set(staff).expect(200);
+    // 2026-12-15 — through the shop's own door while it waits, never through the general media door.
+    await http().get(`/v1/sbg/agents/${shop.did}/licence/${renewed}`).set(staff).expect(200);
+    await http().get(`/v1/sbg/media/${renewed}`).set(staff).expect(404);
     const list = (await http().get('/v1/sbg/fleet/papers').set(staff).expect(200)).body.shops as Array<{ did: string }>;
     expect(list[0]).toMatchObject({ did: shop.did, renewal: { copyRef: renewed } });
 

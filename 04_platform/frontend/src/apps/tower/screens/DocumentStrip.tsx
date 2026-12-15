@@ -55,7 +55,9 @@ export function DocumentStrip({
 }) {
   const t = useT();
   const client = actions.client();
-  const fetchBytes = (mediaId: string, variant: 'full' | 'thumb') => (load ? load(mediaId, variant) : client!.api.mediaBlob(mediaId, variant));
+  // 2026-12-15 — and since then the general media door opens no picture to staff at all, so there is nothing to fall back on: a
+  // strip given no door (one with nothing to show) asks for nothing, and a picture without its record's door shows as missing.
+  const fetchBytes = (mediaId: string, variant: 'full' | 'thumb') => (load ? load(mediaId, variant) : Promise.resolve({ data: null, error: 'no door' }));
   /*
    * WHICH OF THEM ARE ACTUALLY THERE.
    *

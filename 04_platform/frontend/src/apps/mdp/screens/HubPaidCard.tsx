@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { createMdpApi, narrow, type SbgClient, type SbgError } from '../../../lib/sbg';
 import { readerLocale, useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { Button, Card, ErrorNote, Icon, Note, Sheet } from '../../../shared/ui';
+import { followLink } from '../../../shared/launch';
 import { money } from '../logic';
 
 /**
@@ -38,8 +39,23 @@ export interface HubPayStanding {
   stillOwed: number;
   onItsWay: number;
   lastPayout?: { amount: number; status: PayoutState; at: string; reference?: string };
+  /** 2026-12-15 — only while something is owed and the latest payment run passed the hub by: why, and when. */
+  passedBy?: PassedBy;
   /** HH:MM on the hub's country's clock: when the daily payment run is raised. */
   runsAt?: string;
+}
+
+/** Why a payment run passed a payee by (backend payout.types.ts, PASSED_BY_REASONS). */
+export type PassedByReason = 'below_minimum' | 'not_paid_out' | 'no_number' | 'number_new' | 'cash_short' | 'other';
+
+export interface PassedBy {
+  reason: PassedByReason;
+  /** When that run was raised. */
+  at: string;
+  /** number_new: when payments to the changed number start. */
+  until?: string;
+  /** no_number or number_new: the payout number is ready now, so the next run pays the hub. */
+  numberReady?: boolean;
 }
 
 export interface HubEarningsView {
@@ -94,6 +110,36 @@ export function countWords(k: { kind: EarnedKind; count: number; units?: number 
   return k.kind === 'receiving' && k.units !== undefined ? t('mdp.paid.count.receivingUnits', { units: k.units, count: k.count }) : t(COUNT_WORDS[k.kind], { count: k.count });
 }
 
+const PASSED_BY_WORDS: Record<PassedByReason, MessageKey> = {
+  below_minimum: 'mdp.paid.passedBy.below_minimum',
+  not_paid_out: 'mdp.paid.passedBy.not_paid_out',
+  no_number: 'mdp.paid.passedBy.no_number',
+  number_new: 'mdp.paid.passedBy.number_new',
+  cash_short: 'mdp.paid.passedBy.cash_short',
+  other: 'mdp.paid.passedBy.other',
+};
+
+/**
+ * 2026-12-15 — WHY THE MORNING'S PAYMENTS PASSED THE HUB BY, while something is owed: the run's own reason, in plain words. Where
+ * there is a next step it is one tap (the owner's rule: a notice with a place opens there): no payout number yet opens Settings on
+ * the payout number. A number set or ready since says the next payments include the hub, with nothing to tap.
+ */
+export function PassedByNote({ passedBy }: { passedBy: PassedBy }) {
+  const t = useT();
+  const aboutNumber = passedBy.reason === 'no_number' || passedBy.reason === 'number_new';
+  const detail = aboutNumber && passedBy.numberReady ? t('mdp.paid.passedBy.ready') : t(PASSED_BY_WORDS[passedBy.reason] ?? 'mdp.paid.passedBy.other', { until: passedBy.until ? when(passedBy.until) : '' });
+  return (
+    <>
+      <Note tone="warn" icon="info" title={t('mdp.paid.passedBy.title', { date: payDay(passedBy.at) })} detail={detail} />
+      {passedBy.reason === 'no_number' && !passedBy.numberReady ? (
+        <Button variant="outline" full={false} chevron={false} onClick={() => void followLink('/?settings=payout')}>
+          {t('mdp.paid.passedBy.setNumber')}
+        </Button>
+      ) : null}
+    </>
+  );
+}
+
 /** What is still owed to the hub and its last payment — each figure as the server read it, nothing worked out here. */
 export function PayStanding({ pay, currency }: { pay: HubPayStanding; currency: string }) {
   const t = useT();
@@ -123,6 +169,7 @@ export function PayStanding({ pay, currency }: { pay: HubPayStanding; currency: 
           ) : null}
         </div>
       </div>
+      {pay.passedBy && pay.stillOwed > 0 ? <PassedByNote passedBy={pay.passedBy} /> : null}
       {pay.runsAt ? <p class="hint">{t('mdp.paid.runsAt', { time: clockWords(pay.runsAt) })}</p> : null}
     </>
   );

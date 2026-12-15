@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ACCOUNT_CODES, type AccountCode, type JournalEntry } from '../../foundation/books/books.types';
-import { IN_FLIGHT, type Payout, type PayoutStatus } from '../../foundation/payouts/payout.types';
+import { IN_FLIGHT, PASSED_BY_REASONS, type PassedByReason, type PayeeRunOutcome, type Payout, type PayoutStatus } from '../../foundation/payouts/payout.types';
+import { isRefusal, type PayoutDestination, type PayoutDestinationRefusal, type PayoutWay } from '../../foundation/payouts/payout-ways';
 
 /**
  * 2026-12-14 — WHAT A HUB WAS PAID (the owner's rule: "a hub is paid its own fee", the fee it declares, at the custody event).
@@ -68,6 +69,10 @@ export interface EarningHub {
 export interface PayoutsReader {
   owedTo(entityId: string, payeeDid: string, currency?: string): number;
   list(filter: { entityId?: string; payeeDid?: string }): Payout[];
+  /** How the latest run went for this payee (PayoutService.lastRunFor). */
+  lastRunFor?(entityId: string, payeeDid: string): PayeeRunOutcome | undefined;
+  /** Where the payee is paid in this way now, or why not (PayoutService.destinationFor). */
+  destinationFor?(payeeDid: string, way: PayoutWay, now?: number): PayoutDestination | PayoutDestinationRefusal | undefined;
 }
 
 /** One piece of work the hub was paid for, as booked. */
@@ -98,11 +103,26 @@ export class HubLastPayout {
   @ApiPropertyOptional({ description: 'The payment’s own reference from the way it was paid (an M-Pesa receipt), once it has one.' }) reference?: string;
 }
 
+/** 2026-12-15 — the latest payment run passed the hub by: why, and when — said by the Hub app in its own words. */
+export class HubPassedBy {
+  @ApiProperty({
+    enum: PASSED_BY_REASONS,
+    description:
+      'below_minimum: less than can be sent yet; not_paid_out: the hub may not be paid out now; no_number: no payout number yet; number_new: the payout number was changed and is paused; cash_short: not covered this run; other: another reason.',
+  })
+  reason: PassedByReason;
+  @ApiProperty({ description: 'When that run was raised.' }) at: string;
+  @ApiPropertyOptional({ description: 'number_new only: when payments to the changed number start.' }) until?: string;
+  @ApiPropertyOptional({ description: 'no_number or number_new only: the hub’s payout number is ready now, so the next run pays it. Absent otherwise.' }) numberReady?: boolean;
+}
+
 /** What is owed to the hub now and what was last paid out: from the books and the payouts. */
 export class HubPayStanding {
   @ApiProperty({ description: 'The hub’s outstanding payable on its company’s books now, in its money.' }) stillOwed: number;
   @ApiProperty({ description: 'Of that, what is in payments raised or sent and not yet landed.' }) onItsWay: number;
   @ApiPropertyOptional({ type: HubLastPayout }) lastPayout?: HubLastPayout;
+  @ApiPropertyOptional({ type: HubPassedBy, description: 'Only while something is owed and the latest payment run passed the hub by: why. Absent once a run raised its payment.' })
+  passedBy?: HubPassedBy;
   @ApiPropertyOptional({ description: 'HH:MM on the clock of the hub’s country: when the daily payment run is raised, to be sent once staff check it.' }) runsAt?: string;
 }
 
@@ -186,18 +206,35 @@ const payoutAt = (p: Payout): string =>
  * figure), what of it is in payments on their way, and the newest payout of its earnings with its state. None where no company of
  * ours pays the hub — a partner's ledger holds that, and the card is not shown.
  */
-export function hubPayStanding(payouts: PayoutsReader | undefined, hub: EarningHub | undefined, runsAt?: string): HubPayStanding | undefined {
+export function hubPayStanding(payouts: PayoutsReader | undefined, hub: EarningHub | undefined, runsAt?: string, now: number = Date.now()): HubPayStanding | undefined {
   if (!payouts || !hub) return undefined;
   // Its earnings only, in its money: newest first, as the payouts list them.
   const mine = payouts.list({ entityId: hub.entityId, payeeDid: hub.mdpId }).filter((p) => p.currency === hub.currency && p.owed !== ACCOUNT_CODES.PAYABLE_PERSON);
   const onItsWay = mine.filter((p) => IN_FLIGHT.includes(p.status)).reduce((s, p) => s + Math.round(p.amount * 100), 0) / 100;
   const last = mine[0];
+  const stillOwed = payouts.owedTo(hub.entityId, hub.mdpId, hub.currency);
+  const passedBy = stillOwed > 0 ? passedByOf(payouts, hub, now) : undefined;
   return {
-    stillOwed: payouts.owedTo(hub.entityId, hub.mdpId, hub.currency),
+    stillOwed,
     onItsWay,
     ...(last ? { lastPayout: { amount: last.amount, status: last.status, at: payoutAt(last), ...(last.providerRef ? { reference: last.providerRef } : {}) } } : {}),
+    ...(passedBy ? { passedBy } : {}),
     ...(runsAt ? { runsAt } : {}),
   };
+}
+
+/**
+ * 2026-12-15 — WHY THE LATEST RUN PASSED THE HUB BY, while something is owed: the run's own reason, kept per payee. Where the reason
+ * was its payout number (none yet, or changed and paused), whether the number is ready NOW is asked of the same way — so a hub that
+ * has since set it is told the next run pays it, not sent to set it again. None where the latest run raised its payment.
+ */
+function passedByOf(payouts: PayoutsReader, hub: EarningHub, now: number): HubPassedBy | undefined {
+  const run = payouts.lastRunFor?.(hub.entityId, hub.mdpId);
+  if (!run || run.outcome !== 'passed' || !run.reason) return undefined;
+  const aboutNumber = run.reason === 'no_number' || run.reason === 'number_new';
+  const current = aboutNumber && run.way ? payouts.destinationFor?.(hub.mdpId, run.way, now) : undefined;
+  const numberReady = Boolean(current && !isRefusal(current));
+  return { reason: run.reason, at: run.at, ...(run.until ? { until: run.until } : {}), ...(numberReady ? { numberReady } : {}) };
 }
 
 /** Minutes after midnight as HH:MM. */

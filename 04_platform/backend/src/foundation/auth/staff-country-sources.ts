@@ -52,6 +52,12 @@ export const RECORD_KINDS = [
   // was made in): the records two of the console's picture doors are about (staff-pictures.controller.ts).
   'gs1-dispute',
   'field-observation',
+  // 2026-12-15 — a unit held for tampering, by how people say it (a parcel's number, a bag's or a load's code): the countries of
+  // the parcel, the bag or the load. And a road hazard: the country of the driver who first reported it (none kept before then).
+  'tamper-unit',
+  'route-constraint',
+  // 2026-12-15 — a unit's trail, by any name it is asked by: the countries of the load, the bag or the parcel.
+  'trail-unit',
 ] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 
@@ -139,8 +145,18 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'GET sbg/holds/:freightId/photos/:mediaId': record('freight', 'freightId'),
   'GET sbg/gs1-disputes/:disputeId/licences/:mediaId': record('gs1-dispute', 'disputeId'),
   'GET sbg/field-observations/:observationId/evidence/:mediaId': record('field-observation', 'observationId'),
-  // …and a road hazard's: a place on a map, with no country kept on it yet, as the list of disputed hazards it is shown on.
-  'GET sbg/route-constraints/:id/photos/:mediaId': every('a road hazard is a place on a map: no country is kept on it yet'),
+  // …and a road hazard's: the country of the driver who first reported it, as the list of disputed hazards it is shown on and
+  // clearing it. Production starts from zero, so nothing is filled in afterwards: a hazard kept before the country was (none
+  // reported in production) answers no country, which only staff who work in every country reach.
+  'GET sbg/route-constraints/:id/photos/:mediaId': record('route-constraint', 'id'),
+  'GET sbg/route-constraints/disputed': list({ at: 'items', row: { of: 'route-constraint', id: 'constraintId' } }),
+  'POST sbg/route-constraints/:id/clear': record('route-constraint', 'id'),
+  // …and a unit held for tampering — read, its photographs opened, released — in the country of the parcel, the bag or the load.
+  'GET sbg/ops/tamper/:ref': record('tamper-unit', 'ref'),
+  'GET sbg/ops/tamper/:ref/photos/:mediaId': record('tamper-unit', 'ref'),
+  'POST sbg/ops/tamper/:ref/release': record('tamper-unit', 'ref'),
+  // …and a unit's trail, read under a tamper case or a support ticket, in the country of the load, the bag or the parcel.
+  'GET sbg/ops/trail/:ref': record('trail-unit', 'ref'),
   'GET sbg/agents/unfinished': list({ at: 'items', row: { of: 'agent', id: 'did' } }),
   'GET sbg/mdps': list({ row: { field: 'country' } }),
   'GET sbg/gs1/ours': network('SeeBuyGet’s own GS1 prefix: one licence, the same in every country'),

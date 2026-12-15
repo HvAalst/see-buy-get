@@ -38,6 +38,10 @@ export interface PayoutDestinationRefusal {
   reason: string;
   /** The same reason as a phrase, said in the reader's language where the reason is our own English (never returned by a controller). */
   reasonSaid?: Said;
+  /** 2026-12-15 — which of these it is, for the payee's own app (never returned by a controller): none set yet, or changed and paused. */
+  code?: 'no_number' | 'number_new';
+  /** number_new: when the pause ends, ISO. */
+  until?: string;
 }
 
 /**

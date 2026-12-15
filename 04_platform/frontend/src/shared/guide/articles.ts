@@ -263,7 +263,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'hub-sort-fee', apps: ['mdp'], group: 'daily', steps: 4, notes: ['note', 'note'] },
   // 2026-12-14 — what the hub was paid, this week and last, in Hub settings: read from its company's books (its owner's).
   // 2026-12-15 — steps 5 and 6: what is still owed now and the last payment; receiving in units (step 3).
-  { id: 'hub-what-you-were-paid', apps: ['mdp'], group: 'daily', steps: 6, notes: ['note', 'note'] },
+  // 2026-12-15 — step 7: why a morning's payments passed the hub by, and the one tap to set its payout number.
+  { id: 'hub-what-you-were-paid', apps: ['mdp'], group: 'daily', steps: 7, notes: ['note', 'note'] },
   { id: 'bag-from-another-country', apps: ['mdp'], group: 'daily', steps: 7, notes: ['careful', 'note'] },
   { id: 'parcels-abroad-at-the-hub', apps: ['mdp'], group: 'daily', steps: 6, notes: ['note', 'note'] },
   { id: 'new-tote', apps: ['mdp'], group: 'daily', steps: 5, notes: ['note', 'note'] },

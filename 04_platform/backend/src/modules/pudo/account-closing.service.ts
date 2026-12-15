@@ -18,6 +18,7 @@ import { PartnerMemberService } from './partner-member.service';
 import { noticeOf, said } from './notice-words/say';
 import { ReaderLanguageService, addresseeOf } from './reader-language.service';
 import { TrainingService } from './training.service';
+import { PayoutService } from '../../foundation/payouts/payout.service';
 import { refused } from './notice-words/refuse';
 
 /** Four years without a sign-in, and the owner is told the account can be closed (the user, 2026-10-22). */
@@ -99,6 +100,8 @@ export class AccountClosingService implements OnApplicationBootstrap, OnModuleDe
     @Optional() private readonly readers?: ReaderLanguageService,
     // 2026-12-14 — the lessons it took and passed: kept with the account, and gone with it.
     @Optional() private readonly training?: TrainingService,
+    // 2026-12-15 — how each payment run went for the account: gone with it.
+    @Optional() private readonly payouts?: PayoutService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -234,6 +237,7 @@ export class AccountClosingService implements OnApplicationBootstrap, OnModuleDe
       else if (role.role === 'fleet_manager') this.fleets.forgetOwner(did);
       else if (role.role === 'vendor') this.vendors.forgetOwner(did);
       this.payoutNumbers.forget(did);
+      this.payouts?.forgetRunOutcomes(did);
       this.training?.forget(did);
     }
     // A fleet's office learns under the person's own name.

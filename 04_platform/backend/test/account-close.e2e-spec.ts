@@ -6,6 +6,7 @@ import { PersonService } from '../src/modules/pudo/person.service';
 import { AgentService } from '../src/modules/pudo/agent.service';
 import { AccountClosingService } from '../src/modules/pudo/account-closing.service';
 import { TrainingService } from '../src/modules/pudo/training.service';
+import { PayoutService } from '../src/foundation/payouts/payout.service';
 import { NotificationService } from '../src/modules/pudo/notification.service';
 import { OutboxMailSender } from '../src/foundation/mail/outbox-mail.sender';
 import { IdentityVault } from '../src/foundation/data-firewall/identity-vault.service';
@@ -139,6 +140,12 @@ describe('closing an account — over the wire', () => {
     const testsBefore = testsOf();
     expect(testsBefore).toBeGreaterThanOrEqual(2);
 
+    // 2026-12-15 — how a payment run went for the shop (payout.service.ts `runOutcomes`), as the morning run keeps it.
+    const payouts = app.get(PayoutService);
+    const runs = (payouts as unknown as { runOutcomes: { set(k: string, v: object): void } }).runOutcomes;
+    runs.set(`ent_ke|${a.did}`, { entityId: 'ent_ke', payeeDid: a.did, at: new Date().toISOString(), day: '2030-01-01', way: 'mpesa', outcome: 'passed', reason: 'no_number' });
+    expect(payouts.lastRunFor('ent_ke', a.did)).toMatchObject({ outcome: 'passed' });
+
     // The wrong PIN changes nothing.
     await http().post('/v1/sbg/account/close').set(a.owner).send({ pin: '97531' }).expect(403);
     expect(persons.findByDid(a.personDid)!.closedAt).toBeUndefined();
@@ -169,6 +176,8 @@ describe('closing an account — over the wire', () => {
     expect(everywhere()).toBe(everywhereBefore - 3);
     expect(training.forget(a.did)).toBe(0);
     expect(training.forget(a.personDid)).toBe(0);
+    // How the payment runs went for it went too.
+    expect(payouts.lastRunFor('ent_ke', a.did)).toBeUndefined();
     // Off the map, and never offered for a new parcel.
     const points = (await http().get('/v1/sbg/network/points').expect(200)).body as Array<{ did: string }>;
     expect(points.find((p) => p.did === a.did)).toBeUndefined();

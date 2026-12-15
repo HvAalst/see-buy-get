@@ -546,6 +546,7 @@ export const words: Record<string, string> = {
   "tower.observations.open": "Onyesha picha kubwa zaidi",
   "tower.observations.photoAlt": "Hati iliyoombwa: {subject}",
   "tower.observations.consent": "{who} alikubali {when} kwamba nambari zilifichwa (taarifa v{version})",
+  "tower.observations.adminOnlyPhoto": "Picha imehifadhiwa pamoja na hili. Ni msimamizi pekee anayeifungua.",
   "tower.observations.remove": "Ondoa picha",
   "tower.observations.removeKeeps": "Ushuhuda unabaki — ulikuwa wa moja kwa moja na bado ndivyo ulivyo. Ni picha tu inayoondoka, na sababu yako inahifadhiwa kando yake.",
   "tower.observations.why": "Kwa nini",

@@ -653,7 +653,8 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Clearing is not deleting: the record keeps your name and reason, and a driver who meets the hazard again reports it afresh.",
       "A border reported closed is a country decision: the row says “Switch it off under Presence” — the Where we operate screen, for staff who hold administration.",
       "Reported before accounts were kept, only the note and the counts are there: ring the fleet before clearing it.",
-      "The drivers’ photographs open only for staff who hold support, and only while the hazard waits here: once it is cleared, they are not opened from here again. A road keeps no country yet, so this list and its photographs are for staff who work in every country. Each look is kept under What staff opened."
+      "The drivers’ photographs open only for staff who hold support, and only while the hazard waits here: once it is cleared, they are not opened from here again. Each look is kept under What staff opened.",
+      "A hazard keeps the country of the driver who first reported it (their fleet’s, or its company’s where the fleet has none, or their own): it is listed, its photographs open and it is cleared only by staff who work in that country. One whose country is not known is for staff who work in every country."
     ]
   },
   {
@@ -901,7 +902,8 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     notes: [
       "The list shows the most pressing only: pick a kind to see all of it.",
       "A case that closed by itself, with nothing anybody did on it, is kept for 30 days; one somebody worked on is kept.",
-      "Every step on a case is listed with who did it."
+      "Every step on a case is listed with who did it.",
+      "Goods held for tampering: the parcel, bag or load, what was found, its photographs and its trail open for staff who hold support in its country, who may also release it. The photographs stay with it after it is released, because a claim may follow; each look is kept under What staff opened."
     ]
   },
   {

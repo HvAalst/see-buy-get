@@ -353,12 +353,24 @@ export class DriverService {
     const managerDid = vehicleManagerDid ?? this.drivers.get(driverDid)?.managerDid;
     if (managerDid) {
       try {
-        return this.managers.get(managerDid).jurisdiction ?? NETWORK_JURISDICTION;
+        // 2026-12-15 — a fleet's own country, else its company's (as staff see it: StaffCountryResolvers.fleetCountries),
+        // and only then the network's.
+        const fleet = this.managers.get(managerDid);
+        return fleet.jurisdiction ?? this.companyCountryOf(fleet.entityId) ?? NETWORK_JURISDICTION;
       } catch {
         return undefined;
       }
     }
     return this.drivers.get(driverDid)?.jurisdiction;
+  }
+
+  private companyCountryOf(entityId: string | undefined): string | undefined {
+    if (!entityId) return undefined;
+    try {
+      return this.entities.get(entityId).jurisdiction;
+    } catch {
+      return undefined;
+    }
   }
 
   /** Whether the network contracts this driver directly (an independent courier) or through a fleet — and a driver between fleets is neither. */

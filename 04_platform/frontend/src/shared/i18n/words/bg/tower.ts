@@ -546,6 +546,7 @@ export const words: Record<string, string> = {
   "tower.observations.open": "Покажи снимката по-голяма",
   "tower.observations.photoAlt": "Поисканият документ: {subject}",
   "tower.observations.consent": "{who} се съгласи на {when} номерата да бъдат зачернени (известие v{version})",
+  "tower.observations.adminOnlyPhoto": "Към това е запазена снимка. Само администратор я отваря.",
   "tower.observations.remove": "Върни снимката",
   "tower.observations.removeKeeps": "Наблюдението остава — то беше от първа ръка и си остава. Само снимката отпада, а Вашата причина се пази до нея.",
   "tower.observations.why": "Защо",
