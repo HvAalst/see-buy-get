@@ -11,6 +11,8 @@ import { VehicleService } from '../src/modules/pudo/vehicle.service';
 import { aBus } from './a-bus';
 import { STICKER_ALPHABET } from '../src/modules/pudo/sticker-proof';
 import { staffOnboardsShop } from './staff-onboards-a-shop';
+import { ruleBookOf, useCountryRuleBook } from '../src/modules/pudo/country-checklist';
+import { CountryChecklistService } from '../src/modules/pudo/country-checklist.service';
 
 /** 2026-12-05 — a wrong check code with every character moved on by `k`: never a slip of the right one, another for each `k`. */
 const shiftedCheck = (right: string, k: number) => [...right].map((c) => STICKER_ALPHABET[(STICKER_ALPHABET.indexOf(c) + k) % STICKER_ALPHABET.length]).join('');
@@ -1456,9 +1458,16 @@ describe('GLOS backend (e2e)', () => {
     const row = queue.find((d) => d.did === van.did)!;
     expect(row.courierAsk).toMatchObject({ plate: `KVAN ${u}`, idCopyRef: ask.idCopyRef });
     const decide = `/v1/sbg/fleet/drivers/${van.did}/kyc-decision`;
-    // Not without staff's own record check — the fleet's word was for the fleet's driver.
-    expect((await request(http).post(decide).set(operator).send({ approve: true, by: 'Amina' })).body.code).toBe('APPROVAL_BLOCKED');
-    const approved = (await request(http).post(decide).set(operator).send({ approve: true, by: 'Amina', criminalRecordClear: true }).expect(201)).body;
+    // Where Kenya's law asks a driver's record (E5, the country's tick list): not without staff's own record check — the fleet's word
+    // was for the fleet's driver. The server's own book again after, for whatever runs next.
+    useCountryRuleBook(ruleBookOf({ KE: { criminal_record: { asked: ['driver'] } } as never }));
+    let approved: Record<string, unknown>;
+    try {
+      expect((await request(http).post(decide).set(operator).send({ approve: true, by: 'Amina' })).body.code).toBe('APPROVAL_BLOCKED');
+      approved = (await request(http).post(decide).set(operator).send({ approve: true, by: 'Amina', criminalRecordClear: true }).expect(201)).body;
+    } finally {
+      useCountryRuleBook(app.get(CountryChecklistService));
+    }
     expect(approved).toMatchObject({ did: van.did, jurisdiction: 'KE', status: 'ACTIVE' });
     expect(approved.courierAsk).toBeUndefined();
     const me = (await request(http).get(`/v1/sbg/fleet/drivers/${van.did}`).set(asVan).expect(200)).body;
