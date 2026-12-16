@@ -44,7 +44,9 @@ jobs:
     # A real Postgres for the store's own tests (src/**/*.postgres.spec.ts); everything else runs without one.
     services:
       postgres:
-        image: postgres:16-alpine
+        # 2026-12-16 — the same official image, from the copy of Docker Hub's library on Amazon's public registry: twice in a
+        # row the runner could not pull it from Docker Hub (its limit on anonymous pulls from shared runners), and nothing ran.
+        image: public.ecr.aws/docker/library/postgres:16-alpine
         env:
           POSTGRES_USER: glos
           POSTGRES_PASSWORD: glos-test
