@@ -114,6 +114,8 @@ export function LearnPlayer({ api, who, app, facts, ask, onHelp }: LearnPlayerPr
       if (r.error) return setError(r.error);
       setError(null);
       const view = narrow<LessonView>(r.data);
+      // An answer without its lesson (a server of another version, a lesson withdrawn meanwhile): stay on the list.
+      if (!view?.module) return;
       const kept = practised ? markPart(who, view.module, 'practice') : progressOf(who, view.module);
       setProgress(kept);
       // Back from the practice round: straight on to the situations, the next part.
