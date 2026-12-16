@@ -15,6 +15,7 @@ import { BadgePhotoSheet, badgePhotoLine, stoppedLine } from './BadgePhotoSheet'
 import { BsnCoverNote, IdNumberNote } from '../../../shared/ui/IdNumberNote';
 import { criminalRecordAsked } from '../../../shared/criminalRecordAsked';
 import { useFiscalAsked } from '../../../shared/fiscalAsked';
+import { RecordCheckCard } from './RecordCheckCard';
 
 export interface DriversScreenProps {
   state: FleetState;
@@ -100,6 +101,11 @@ export function DriversScreen({ state, actions }: DriversScreenProps) {
           </Listing>
         </Card>
       ) : null}
+
+      {/* 2026-12-16 (E12, the owner: "as per recommendation") — WHERE THE COUNTRY'S LAW CAME TO ASK A DRIVER'S CRIMINAL RECORD AFTER THEY
+          JOINED, this office checks its own drivers' and ticks each here, as it did at registration. The notice opens this screen; the
+          drivers keep driving meanwhile. Nothing is here when nobody's check is missing. */}
+      <RecordCheckCard drivers={state.drivers} busy={state.busy} check={actions.checkRecord} />
 
       {/* CV3 — only what a driver CHOSE to share, and only while they drive for this fleet. Read, never write. */}
       <Card title={t('fleet.chat.title')}>
@@ -286,6 +292,7 @@ export function DriversScreen({ state, actions }: DriversScreenProps) {
                       </span>
                     ))}
                     {d.licenceRenewal ? <span class="row__s row__s--warn">{t('fleet.card.sentRow', { date: formatDate(d.licenceRenewal.sentAt) })}</span> : null}
+                    {d.recordMissing ? <span class="row__s row__s--warn">{t('fleet.record.row')}</span> : null}
                     {/* 2026-12-06 — stopped by SeeBuyGet staff, with their words, and how to answer (the owner: "fix all as recommended"). */}
                     {(() => {
                       const stopped = stoppedLine(d, t);

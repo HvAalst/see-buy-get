@@ -4,7 +4,7 @@ import { Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { EntityPicker } from './EntityPicker';
 import { amount } from '../queues';
-import { FUNDING_ACTIONS, payoutActionsFor, fundingLine, fundingTone, heldLine, morningRunLine, needsReceipt, payoutHow, payoutTone, payoutWho, waitsForRail, type FundingAction, type FundingRow, type HeldRow, type UnmatchedRow } from '../settlement';
+import { FUNDING_ACTIONS, payoutActionsFor, payoutCancelledLine, fundingLine, fundingTone, heldLine, morningRunLine, needsReceipt, payoutHow, payoutTone, payoutWho, waitsForRail, type FundingAction, type FundingRow, type HeldRow, type UnmatchedRow } from '../settlement';
 import { ConsoleDetail } from '../ConsoleDetail';
 import { TaxInvoicesPanel } from './TaxInvoicesPanel';
 import { SiteStopLine } from './SiteStopStaff';
@@ -146,6 +146,8 @@ export function MoneyScreen({ state, actions }: { state: TowerState; actions: To
                     <span class="ctbl__lbl">{t('tower.money.col.state')}</span>
                     <span class={ctag(payoutTone(row.status))}>{t(`tower.money.state.${row.status}` as never)}</span>
                     {payoutWho(row, t) ? <span class="ctbl__sub" style="display:block">{payoutWho(row, t)}</span> : null}
+                    {/* 2026-12-16 — cancelled before it was sent: who stopped it, never read as a failure. */}
+                    {payoutCancelledLine(row, t) ? <span class="ctbl__sub" style="display:block">{payoutCancelledLine(row, t)}</span> : null}
                     {row.railNote ? <span class="ctbl__sub ctbl__sub--warn" style="display:block">{row.railNote}</span> : null}
                   </td>
                   <td class="ctbl__mono">

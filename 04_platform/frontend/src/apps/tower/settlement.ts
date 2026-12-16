@@ -33,6 +33,8 @@ export interface PayoutRow {
   /** What the rail left unsaid: no answer, a queue that timed out, a result not taken at its word. */
   railNote?: string;
   submittedAt?: string;
+  /** 2026-12-16 — cancelled: stopped before it was sent, by the shop (its own take-out), SeeBuyGet staff, or three morning runs. */
+  cancelledBy?: 'shop' | 'staff' | 'runs';
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -115,6 +117,8 @@ export const PAYOUT_ACTIONS: Record<string, Array<{ action: PayoutAction; labelK
   settled: [{ action: 'reverse', labelKey: 'tower.money.act.reverse', tone: 'danger', reasonKey: 'tower.money.reason.reversed' }],
   failed: [],
   reversed: [],
+  // 2026-12-16 — stopped before it was sent: nothing went, so nothing is left to do with it.
+  cancelled: [],
 };
 
 /**
@@ -127,12 +131,28 @@ export function payoutActionsFor(row: { status: string; owed?: string }): Array<
   return steps;
 }
 
-/** The colour a state is read in. Nothing is green until the money has actually left. */
+/**
+ * The colour a state is read in. Nothing is green until the money has actually left. 2026-12-16 — a cancelled payout is quiet, never
+ * a warning: it was stopped before it was sent, which is no failure.
+ */
 export function payoutTone(status: string): 'ok' | 'warn' | 'info' | 'quiet' {
   if (status === 'settled') return 'ok';
+  if (status === 'cancelled') return 'quiet';
   if (status === 'failed' || status === 'reversed') return 'warn';
   if (status === 'submitted') return 'info';
   return 'quiet';
+}
+
+const CANCELLED_BY: Record<NonNullable<PayoutRow['cancelledBy']>, MessageKey> = {
+  shop: 'tower.money.cancelledBy.shop',
+  staff: 'tower.money.cancelledBy.staff',
+  runs: 'tower.money.cancelledBy.runs',
+};
+
+/** 2026-12-16 — under a cancelled payout: who stopped it before it was sent, in the reader's words. Nothing for any other state. */
+export function payoutCancelledLine(row: Pick<PayoutRow, 'status' | 'cancelledBy'>, t: Translate): string | null {
+  if (row.status !== 'cancelled') return null;
+  return t(CANCELLED_BY[row.cancelledBy ?? 'staff'] ?? 'tower.money.cancelledBy.staff');
 }
 
 export interface RunResult {

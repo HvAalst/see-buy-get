@@ -1,6 +1,6 @@
 import { AgentService } from './agent.service';
 import { fullDaysOf, isOpenAt, meetsHoursRule, nextOpenAt } from './hours';
-import { closedDaysOf, closureCalledOff, closurePlanned, closureShortened, closureSpan, closuresKept, uncoveredMs, type ShopClosure } from './shop-closure';
+import { closedDaysOf, closureCalledOff, closureDaysByYear, closurePlanned, closureShortened, closureSpan, closuresForgotten, closuresKept, closureYear, uncoveredMs, type ShopClosure } from './shop-closure';
 import { ParcelService } from './parcel.service';
 import { ShopHoursService, shopHoursWatch } from './shop-hours.service';
 import { setUpLeftOf } from './shop-set-up';
@@ -106,11 +106,11 @@ describe('a closure a shop plans (E6)', () => {
     expect(plan(NOW + 13 * DAY, NOW + 13 * DAY).shortNotice).toBe(true);
   });
 
-  it('is refused, nothing kept: in the past, ending before it starts, longer than 28 days, more than a year ahead, a reason too long, not a day', () => {
+  it('is refused, nothing kept: in the past, ending before it starts, longer than 21 days, more than a year ahead, a reason too long, not a day', () => {
     expect(errorOf(() => plan(NOW - DAY, NOW + DAY))?.text).toBe('A closure starts today or later.');
     expect(errorOf(() => plan(NOW + 5 * DAY, NOW + 4 * DAY))?.text).toBe('The last day closed cannot come before the first.');
-    expect(errorOf(() => plan(NOW + 20 * DAY, NOW + 47 * DAY))).toBeUndefined();
-    expect(errorOf(() => plan(NOW + 20 * DAY, NOW + 48 * DAY))?.text).toBe('A closure lasts 28 days at most. To close for longer, write to SeeBuyGet from the help.');
+    expect(errorOf(() => plan(NOW + 20 * DAY, NOW + 40 * DAY))).toBeUndefined();
+    expect(errorOf(() => plan(NOW + 20 * DAY, NOW + 41 * DAY))?.text).toBe('A closure lasts 21 days at most. To close for longer, write to SeeBuyGet from the help.');
     expect(errorOf(() => plan(NOW + 366 * DAY, NOW + 367 * DAY))?.text).toBe('A closure can be planned up to 365 days ahead.');
     expect(errorOf(() => plan(NOW + 20 * DAY, NOW + 21 * DAY, [], 'x'.repeat(201)))?.code).toBe('INVALID_INPUT');
     expect(errorOf(() => closurePlanned([], { from: '2026-02-30', to: '2026-03-01' }, NOW))?.text).toBe('Choose the day from the calendar.');
@@ -123,6 +123,45 @@ describe('a closure a shop plans (E6)', () => {
     expect(errorOf(() => plan(NOW + 32 * DAY, NOW + 35 * DAY, [first]))).toBeUndefined();
     // One called off frees its days.
     expect(errorOf(() => plan(NOW + 25 * DAY, NOW + 35 * DAY, [closureCalledOff(first, NOW)]))).toBeUndefined();
+  });
+
+  it('2026-12-16 (E11) — closures fewer than 7 open days apart are one stretch: 21 closed days in it at most', () => {
+    const first = plan(NOW + 20 * DAY, NOW + 30 * DAY); // 11 days
+    // Two open days between, then 11 more: 22 days closed in one stretch.
+    expect(errorOf(() => plan(NOW + 33 * DAY, NOW + 43 * DAY, [first]))?.text).toBe('Closures with fewer than 7 open days between them count as one: with this one you would be closed 22 days in a row, and 21 is the most. Plan it later, or shorter.');
+    expect(errorOf(() => plan(NOW + 33 * DAY, NOW + 42 * DAY, [first]))).toBeUndefined();
+    // Six open days between: still one stretch. A full week open between: a new one.
+    expect(errorOf(() => plan(NOW + 37 * DAY, NOW + 47 * DAY, [first]))?.code).toBe('INVALID_INPUT');
+    expect(errorOf(() => plan(NOW + 38 * DAY, NOW + 48 * DAY, [first]))).toBeUndefined();
+    // Before it counts too; one called off before it started counts nothing.
+    expect(errorOf(() => plan(NOW + 8 * DAY, NOW + 18 * DAY, [first]))?.code).toBe('INVALID_INPUT');
+    expect(errorOf(() => plan(NOW + 8 * DAY, NOW + 18 * DAY, [closureCalledOff(first, NOW)]))).toBeUndefined();
+  });
+
+  it('2026-12-16 (E11) — 42 days a calendar year at most, a closure across New Year counted in each year; what is left is said', () => {
+    const feb = closurePlanned([], { from: '2027-02-01', to: '2027-02-21' }, NOW);
+    const apr = closurePlanned([feb], { from: '2027-04-01', to: '2027-04-21' }, NOW);
+    expect(closureYear('2027', [feb, apr])).toEqual({ year: '2027', closedDays: 42, left: 0, most: 42 });
+    const e = errorOf(() => closurePlanned([feb, apr], { from: '2027-06-01', to: '2027-06-01' }, NOW));
+    expect([e?.code, e?.text]).toEqual(['INVALID_INPUT', 'A shop is closed 42 days a year at most. 2027 has no closed day left.']);
+    // Called off before it started, its days are free again.
+    expect(errorOf(() => closurePlanned([feb, closureCalledOff(apr, NOW)], { from: '2027-06-01', to: '2027-06-10' }, NOW))).toBeUndefined();
+    // Across New Year: 30 and 31 December in 2026, 1 and 2 January in 2027.
+    expect(closureDaysByYear({ from: '2026-12-30', to: '2027-01-02' })).toEqual({ '2026': 2, '2027': 2 });
+    expect(errorOf(() => closurePlanned([], { from: '2026-12-30', to: '2027-01-02' }, NOW, { '2026': 40 }))).toBeUndefined();
+    expect(errorOf(() => closurePlanned([], { from: '2026-12-29', to: '2027-01-02' }, NOW, { '2026': 40 }))?.text).toBe('A shop is closed 42 days a year at most. 2026 has 2 closed days left.');
+  });
+
+  it('2026-12-16 (E11) — a closure forgotten after 90 days leaves its days counted for its year; a year over is forgotten too', () => {
+    const svc = agentService();
+    const shop = shopIn(svc);
+    svc.planClosure(shop.did, { from: ymd(NOW), to: ymd(NOW + DAY), reason: 'Ill' }, NOW);
+    expect(svc.forgetOldClosures(NOW + 93 * DAY)).toBe(1);
+    expect([svc.get(shop.did).closures, svc.get(shop.did).closureDaysTaken]).toEqual([undefined, { '2026': 2 }]);
+    // Planning again within the year counts them.
+    expect(closuresForgotten(undefined, { '2026': 2 }, NOW + 93 * DAY)).toEqual({ kept: [], taken: { '2026': 2 } });
+    svc.forgetOldClosures(Date.parse('2028-01-02T00:00:00Z'));
+    expect(svc.get(shop.did).closureDaysTaken).toBeUndefined();
   });
 
   it('is shortened only, never before today once started; called off before it starts closes nothing, during it ends now', () => {
@@ -208,6 +247,8 @@ describe('who is told (E6)', () => {
     const given: Array<[string, number, number]> = [];
     const parcelStub = {
       list: () => parcels,
+      registerOnPlan: () => undefined,
+      noteClosureTold: (p: Parcel, id: string) => void (p.closureToldFor = [...(p.closureToldFor ?? []), id]),
       receiverOf: (p: Parcel) => ({ hash: p.receiverPhoneHash }),
       giveClosedTimeBack: (id: string, since: number, at: number) => {
         given.push([id, since, at]);
@@ -250,14 +291,38 @@ describe('who is told (E6)', () => {
       { parcelId: 'w3', destAgentDid: 'did:glos:another', status: 'On_Bus', receiverPhoneHash: 'h-juma', plan: due('2027-01-05T10:00:00Z') },
       { parcelId: 'w4', destAgentDid: shop.did, status: 'Collected', receiverPhoneHash: 'h-zawadi', plan: due('2027-01-05T10:00:00Z') },
     ] as Parcel[];
-    const parcelStub = { list: () => parcels, receiverOf: (p: Parcel) => ({ hash: p.receiverPhoneHash }), giveClosedTimeBack: () => 0 };
+    let onPlan: ((p: Parcel) => void) | undefined;
+    const parcelStub = {
+      list: () => parcels,
+      registerOnPlan: (fn: (p: Parcel) => void) => void (onPlan = fn),
+      noteClosureTold: (p: Parcel, id: string) => void (p.closureToldFor = [...(p.closureToldFor ?? []), id]),
+      receiverOf: (p: Parcel) => ({ hash: p.receiverPhoneHash }),
+      giveClosedTimeBack: () => 0,
+    };
     const persons = { findByDid: () => undefined, findByHash: (h: string) => ({ personDid: `did:person:${h}` }) };
     const bell: Array<{ to: string; title: string; body: string; link?: string }> = [];
     const notifications = { notify: async (to: string, n: { title: string; body: string; link?: string }) => (bell.push({ to, title: n.title, body: n.body, link: n.link }), {}) };
     const mails: Array<{ template: string; to: string; params: Record<string, unknown> }> = [];
     const mail = { send: async (template: string, to: { address: string }, params: Record<string, unknown>) => (mails.push({ template, to: to.address, params }), undefined) };
     new ShopHoursService(agents, parcelStub as never, persons as never, notifications as never, mail as never);
+    // A parcel on its way with no plan date yet: nobody can say it is due while the shop is closed.
+    const later = { parcelId: 'w5', destAgentDid: shop.did, status: 'At_PUDO', receiverPhoneHash: 'h-imani' } as Parcel;
+    parcels.push(later);
     const c = agents.planClosure(shop.did, { from: '2027-01-04', to: '2027-01-06' }, NOW);
+    // 2026-12-16 — its plan, made later, says a day it is closed: its receiver told then, once per closure; w1, told already, not again.
+    expect(bell.map((b) => b.link)).toEqual(['/?parcel=w1']);
+    later.plan = due('2027-01-05T12:00:00Z');
+    onPlan!(later);
+    onPlan!(later);
+    onPlan!(parcels[0]);
+    expect(bell.map((b) => [b.to, b.link, b.title])).toEqual([
+      ['did:person:h-baraka', '/?parcel=w1', `${shop.shopName} is closed from 4 Jan 2027 to 6 Jan 2027`],
+      ['did:person:h-imani', '/?parcel=w5', `${shop.shopName} is closed from 4 Jan 2027 to 6 Jan 2027`],
+    ]);
+    expect(later.closureToldFor).toEqual([c.closureId]);
+    bell.splice(1);
+    mails.splice(1);
+    parcels.splice(parcels.indexOf(later), 1);
     expect(bell.map((b) => [b.to, b.link])).toEqual([['did:person:h-baraka', '/?parcel=w1']]);
     expect(bell[0].body).toBe(`Your parcel is due at ${shop.shopName} while it is closed, from 4 Jan 2027 to 6 Jan 2027. If it gets there while the shop is closed, it is taken to an open shop near it instead, and you are told where to collect it.`);
     expect(mails).toEqual([{ template: 'shop-closed-dates', to: 'baraka@example.com', params: expect.objectContaining({ shop: shop.shopName, from: '2027-01-04', to: '2027-01-06', onTheWay: true }) }]);
@@ -322,7 +387,9 @@ describe('who is told (E6)', () => {
     const rows = shopHoursWatch(agents, NOW + 1000);
     expect(rows.map((r) => r.did)).toEqual([low.did, away.did]);
     expect(rows.map((r) => r.did)).not.toContain(draft.did);
-    expect(rows[0]).toEqual({ did: low.did, shopName: low.shopName, country: 'NL', fullDays: 1, leastDays: 5, leastDayHours: 8, closures: [] });
+    expect(rows[0]).toEqual({ did: low.did, shopName: low.shopName, country: 'NL', fullDays: 1, leastDays: 5, leastDayHours: 8, closures: [], year: { year: '2026', closedDays: 0, left: 42, most: 42 } });
+    // 2026-12-16 (E11) — with its closed days this year: 15 and 16 December (the January closure is next year's).
+    expect(rows[1].year).toEqual({ year: '2026', closedDays: 2, left: 40, most: 42 });
     expect(rows[1].closures.map((c) => [c.from, c.to, c.reason, c.shortNotice, c.now])).toEqual([
       [ymd(NOW), ymd(NOW + DAY), 'Ill', true, true],
       [ymd(NOW + 20 * DAY), ymd(NOW + 22 * DAY), undefined, undefined, undefined],

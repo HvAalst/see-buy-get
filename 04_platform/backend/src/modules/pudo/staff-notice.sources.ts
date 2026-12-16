@@ -67,7 +67,7 @@ export interface NoticeReads {
     openFreightClaims(): Array<{ freightId: string }>;
     holdQueue(): Array<{ freightId: string; country?: string; pendingOverride?: { by: string; byKey?: string; at: string } }>;
   };
-  unclaimed?: { awaitingDisposal(now?: number): Array<{ parcelId: string; closableFrom?: string; box?: { where: string } }> };
+  unclaimed?: { awaitingDisposal(now?: number): Array<{ parcelId: string; closableFrom?: string; box?: { where: string; waitingLong?: boolean } }> };
   agents?: { kycQueue(): Array<{ did: string; country?: string }> };
   drivers?: {
     kycQueue(): Array<{ did: string }>;
@@ -113,6 +113,11 @@ export interface NoticeReads {
   /** 2026-12-15 — a country's tick list: answers waiting for a second member of staff, each with who gave it (country-checklist.service.ts). */
   checklists?: { staffWaiting(): Array<{ id: string; country: string; first: First }> };
   /**
+   * 2026-12-16 — the countries taking parcels with no rule for goods nobody collects in force (switched on before the rule was asked,
+   * and kept running): their administrators are told until it is ticked and confirmed (country-checklist.service.ts).
+   */
+  unclaimedRule?: { missing(): string[] };
+  /**
    * 2026-12-09 — new versions of the Terms, the data page or cookies waiting for a second person to publish them (C2), each with
    * who wrote it. Not one a company of ours not yet switched on holds: that is published by the switch-on, and told there.
    */
@@ -128,6 +133,8 @@ export interface NoticeReads {
   addressChanges?: { waiting(): Array<{ kind: 'shop' | 'hub'; id: string; country: string; at: string; pinAskedAt?: string; pinnedAt?: string }> };
   /** 2026-12-15 — shops whose hours are below a shop's least, and the closures shops planned (E6), each where it is. */
   shopHours?: { watch(now: number): Array<{ did: string; country: string; fullDays?: number; closures: Array<{ closureId: string }> }> };
+  /** 2026-12-16 — shops, hubs and couriers whose criminal-record declaration or check is missing more than 30 days, each where it is. */
+  records?: { overdue(now: number): Array<{ kind: string; id: string; country: string }> };
 }
 
 /** The sources, from what this server has. */
@@ -170,7 +177,17 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
     // box reports itself once it is at its hub AND its days after notice are over: before that nobody can do anything with it. From
     // then it is in the morning's notice every day until staff record what was done with it.
     const boxReady = (p: { closableFrom?: string; box?: { where: string } }, now: number) => !p.box || (p.box.where === 'hub' && (!p.closableFrom || Date.parse(p.closableFrom) <= now));
-    add({ key: 'disposal', route: 'GET sbg/ops/disposal-queue', group: 'disposal', screen: 'disposal', read: (now) => unclaimed.awaitingDisposal(now).filter((p) => boxReady(p, now)).map((p) => ({ id: `disposal:${p.parcelId}` })) });
+    // 2026-12-16 — and a closed box still at its shop a week after staff closed it, with no driver collecting a bag there for its hub
+    // (closed-box.service.ts BOX_WAITS_LONG_DAYS): the operations desk's aged-item exception — told once, then in the morning's notice
+    // each day it still waits, until a driver takes it. Read in the same pass as the boxes that are ready: one read of the list.
+    add({
+      key: 'disposal',
+      route: 'GET sbg/ops/disposal-queue',
+      group: 'disposal',
+      screen: 'disposal',
+      read: (now) =>
+        unclaimed.awaitingDisposal(now).flatMap((p) => (boxReady(p, now) ? [{ id: `disposal:${p.parcelId}` }] : p.box?.waitingLong && p.box.where !== 'hub' ? [{ id: `boxwaiting:${p.parcelId}` }] : [])),
+    });
   }
 
   // Joining the network: a shop's papers, a driver's, a fleet's steps, a hub's papers, a light courier's ID, a badge photo —
@@ -255,6 +272,21 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
   // 2026-12-15 — A SHOP'S HOURS BELOW A SHOP'S LEAST, AND EACH CLOSURE A SHOP PLANNED (E6): told to its country's staff who vet places,
   // hourly with the rest of Joining the network — each once: hours by the number of full days they have (other hours still below are
   // told again), a closure by its own id. Never closed by itself: staff look, and call where they need to.
+  // 2026-12-16 — A DECLARATION MISSING MORE THAN 30 DAYS (E5): a shop's or a hub's owner asked and reminded, or a courier's check listed,
+  // and still nothing — told to its country's staff who vet places, hourly with the rest of Joining the network, once each. By the
+  // common practice of a compliance request: asked, reminded once, then escalated to a person. Never stopped by it.
+  if (r.records) {
+    const records = r.records;
+    add({
+      key: 'record-declarations',
+      route: 'GET sbg/record-declarations/missing',
+      at: 'items',
+      group: 'joining',
+      screen: 'approvals',
+      read: (now) => records.overdue(now).map((x) => ({ id: `record:${x.kind}:${x.id}`, country: x.country })),
+    });
+  }
+
   if (r.shopHours) {
     const shopHours = r.shopHours;
     add({
@@ -424,6 +456,22 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
       group: 'second',
       screen: 'presence',
       read: () => checklists.staffWaiting().map((w) => ({ id: `checklist:${w.id}`, country: w.country, opens: w.country, notFor: not(w.first) })),
+    });
+  }
+  // 2026-12-16 — A COUNTRY TAKING PARCELS WITH NO RULE FOR GOODS NOBODY COLLECTS (E8; grandfathered: it keeps running, and no country is
+  // switched on without one from now): told to the administrators of that country who may tick it — when it is new, then in the
+  // morning's notice while it is missing — opening that country's tick list on Where we operate in one tap. Ticked and confirmed, it
+  // is gone.
+  if (r.unclaimedRule) {
+    const rule = r.unclaimedRule;
+    add({
+      key: 'unclaimedRule',
+      route: 'GET sbg/country-checklists',
+      at: 'items',
+      decidedAt: 'POST sbg/country-checklists/:country/:item/tick',
+      group: 'countryrules',
+      screen: 'presence',
+      read: () => rule.missing().map((country) => ({ id: `unclaimedrule:${country}`, country, opens: country })),
     });
   }
   // 2026-12-09 — A NEW VERSION OF THE TERMS waiting for a second person (C2; settled by common practice): told at once to the staff

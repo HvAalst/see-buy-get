@@ -73,6 +73,12 @@ export interface ClosedBoxWhere {
   after: string;
   /** The driver carrying it, by the name they go by. */
   driverName?: string;
+  /**
+   * 2026-12-16 — still at its shop BOX_WAITS_LONG_DAYS days after staff closed it, and no driver collects a bag there for its hub now
+   * (closed-box.service.ts): staff are told (the "Awaiting disposal" notice) to find one going there. Or with its driver
+   * BOX_WITH_DRIVER_LONG_DAYS days and not scanned in at its hub: staff are told to chase the hand-in with the driver.
+   */
+  waitingLong?: boolean;
 }
 
 /**

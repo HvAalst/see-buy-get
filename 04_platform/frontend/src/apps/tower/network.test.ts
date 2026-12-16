@@ -291,7 +291,7 @@ describe('a parcel’s step and a load’s state, in words', () => {
     const network = readFileSync('src/apps/tower/screens/NetworkScreen.tsx', 'utf8');
     for (const screen of [support, network]) expect(screen).not.toMatch(/status\)?\.replace\(\/_\/g/);
     expect(support).toContain('{loadStatusWord(load.status, t)}');
-    expect(support).toContain('{parcelStatusWord(String(s.status), t)}');
+    expect(support).toContain('{parcelStatusWord(String(s.status), t, s.dealtWith)}');
     expect(network).toContain('{parcelStatusWord(row.status, t)}');
   });
 });

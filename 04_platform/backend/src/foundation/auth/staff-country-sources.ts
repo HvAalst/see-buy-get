@@ -58,6 +58,8 @@ export const RECORD_KINDS = [
   'route-constraint',
   // 2026-12-15 — a unit's trail, by any name it is asked by: the countries of the load, the bag or the parcel.
   'trail-unit',
+  // 2026-12-16 — a return a buyer asked for: its parcel's country (the shop it was collected at), as the list of returns shows it.
+  'buyer-return',
 ] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 
@@ -156,6 +158,8 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'GET sbg/ops/tamper/:ref/photos/:mediaId': record('tamper-unit', 'ref'),
   // 2026-12-15 — returns buyers asked for: each row in its parcel's country (the shop it was collected at).
   'GET sbg/buyer-returns': list({ at: 'items', row: { field: 'country' } }),
+  // 2026-12-16 — …and the photos a buyer added to one, opened from that return alone: in the same country as its row.
+  'GET sbg/buyer-returns/:returnId/photos/:mediaId': record('buyer-return', 'returnId'),
   'POST sbg/ops/tamper/:ref/release': record('tamper-unit', 'ref'),
   // …and a unit's trail, read under a tamper case or a support ticket, in the country of the load, the bag or the parcel.
   'GET sbg/ops/trail/:ref': record('trail-unit', 'ref'),

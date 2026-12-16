@@ -6,6 +6,7 @@ export const BG_CODES: Record<keyof typeof EN_CODES, string> = {
   'code.payout.settled': 'приключено',
   'code.payout.failed': 'неуспешно',
   'code.payout.reversed': 'върнато',
+  'code.payout.cancelled': 'отменено',
   'code.funding.awaiting': 'в очакване',
   'code.funding.confirmed': 'потвърдено',
   'code.funding.failed': 'неуспешно',

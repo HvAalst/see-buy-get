@@ -162,6 +162,17 @@ describe('the row and the sheet', () => {
     }
   });
 
+  it('2026-12-16 — one put back by staff shows their reason as they wrote it, under a label in the shop’s words; no other reason is said', async () => {
+    const back = view({ latest: { takeOutId: 'tko_1', amount: 1500, currency: 'KES', askedAt: '2026-12-15T07:00:00Z', state: 'back', backWhy: 'put_back', putBackWhy: 'Your number keeps changing' } });
+    await act(async () => render(<TakeOutSheet open onClose={() => undefined} view={back} busy={false} onAsk={vi.fn()} />, host));
+    expect(document.body.textContent).toContain(t('agent.takeOut.latestBackPutBack'));
+    expect(document.body.textContent).toContain(t('agent.takeOut.putBackWhy', { why: 'Your number keeps changing' }));
+    // A reason on any other ending is not staff's to show: only a put-back says one.
+    const failed = view({ latest: { takeOutId: 'tko_1', amount: 1500, currency: 'KES', askedAt: '2026-12-15T07:00:00Z', state: 'back', backWhy: 'failed', putBackWhy: 'not for the shop' } });
+    await act(async () => render(<TakeOutSheet open onClose={() => undefined} view={failed} busy={false} onAsk={vi.fn()} />, host));
+    expect(document.body.textContent).not.toContain('not for the shop');
+  });
+
   it('one that came back says why, and in the shop’s words', async () => {
     const back = view({ latest: { takeOutId: 'tko_1', amount: 1500, currency: 'KES', askedAt: '2026-12-15T07:00:00Z', state: 'back', backWhy: 'refused' } });
     await act(async () => render(<TakeOutSheet open onClose={() => undefined} view={back} busy={false} onAsk={vi.fn()} />, host));

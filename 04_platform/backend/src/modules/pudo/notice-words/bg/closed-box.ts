@@ -15,4 +15,9 @@ export const BG_CLOSED_BOX: Record<keyof typeof EN_CLOSED_BOX, string> = {
   'scanNote.closedBoxToDriver': 'затворена кутия, предадена от {shop} на шофьор {driver}, за {hub}',
   'scanNote.closedBoxAtHub': 'затворена кутия, приета в {hub} · пази се до разпореждане',
   'scanNote.closedBoxDone': 'какво е направено с кутията по закона на {country}: {after} · записано от служители на SeeBuyGet',
+  'closedBox.driver.title': 'Затворена кутия за {hub}',
+  'closedBox.driver.body': '{shop} има затворена кутия {parcel} за {hub}, където носите чувал. Поискайте я, когато вземате чувала: магазинът сканира пропуска ви, за да ви я предаде.',
+  'closedBox.hub.title': '{count, plural, one {Затворена кутия пътува към вас} other {# затворени кутии пътуват към вас}}',
+  'closedBox.hub.body': '{driver} носи {parcels} от {shop}, затворени от служители на SeeBuyGet. Сканирайте всяка при приемане от шофьора в „Затворени кутии“ на Остави чувал и я пазете отделно от сортирането.',
+  'refuse.closedBox.endShiftWithBox': '{count, plural, one {Все още носите затворена кутия {parcels} за {hub}. Занесете я там и я сканирайте при приемане, преди да приключите смяната си.} other {Все още носите # затворени кутии ({parcels}) за {hub}. Занесете ги там и ги сканирайте при приемане, преди да приключите смяната си.}}',
 };

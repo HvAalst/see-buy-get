@@ -16,6 +16,7 @@ const dayOf = (iso: string) => new Date(iso).toLocaleDateString(readerLocale(), 
  * a criminal record, whose country asks it now (backend GET sbg/record-declarations/missing, in the reader's countries, a page at a
  * time). A shop's or a hub's owner is asked in their own app and declares it there: staff read whether they were asked, and when.
  * A driver's record is checked by vetting staff themselves, as at joining — "Record checked" says the one who did, in two taps.
+ * 2026-12-16 (E12) — only a driver riding for themselves is listed: a fleet's driver is checked by their own office in the Fleet app.
  * Nobody is stopped by this list (re-screening practice: an existing licensee is asked, never stopped by the change itself).
  */
 export function MissingDeclarationsPanel({ client }: { client: Client }) {
@@ -68,7 +69,9 @@ export function MissingDeclarationsPanel({ client }: { client: Client }) {
                   {[
                     countryNameIn(r.country, readerLocale() ?? 'en'),
                     r.kind === 'driver' ? t('tower.recordMissing.driverHow') : r.askedAt ? t('tower.recordMissing.asked', { date: dayOf(r.askedAt) }) : t('tower.recordMissing.notAskedYet'),
-                  ].join(' · ')}
+                    // 2026-12-16 — a courier's check: since when it is on this list (more than 30 days, staff are told).
+                    r.kind === 'driver' && r.missingSince ? t('tower.recordMissing.since', { date: dayOf(r.missingSince) }) : '',
+                  ].filter(Boolean).join(' · ')}
                 </div>
                 {r.kind === 'driver' ? (
                   confirming === r.id ? (

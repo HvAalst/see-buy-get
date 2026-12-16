@@ -210,7 +210,7 @@ export function App() {
       />
 
       <FleetSheet open={fleetOpen} onClose={() => setFleetOpen(false)} state={state} actions={actions} sbg={sbg} />
-      {onShift && state.vehicle ? <EndShiftSheet open={endOpen} onClose={() => setEndOpen(false)} state={state} actions={actions} /> : null}
+      {onShift && state.vehicle ? <EndShiftSheet open={endOpen} onClose={() => setEndOpen(false)} state={state} actions={actions} sbg={sbg} /> : null}
       {coverOpen ? <CoverSheet state={state} actions={actions} sbg={sbg} onClose={() => setCoverOpen(false)} withStatus /> : null}
       {badgePhotoOpen ? <BadgePhotoSheet state={state} actions={actions} onClose={() => setBadgePhotoOpen(false)} /> : null}
       {loadOutsOpen ? <LoadOutsSheet sbg={sbg} onClose={() => setLoadOutsOpen(false)} /> : null}

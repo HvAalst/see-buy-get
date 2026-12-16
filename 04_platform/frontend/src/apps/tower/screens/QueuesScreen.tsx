@@ -532,6 +532,8 @@ function DisposalRowView({ row, state, actions }: { row: DisposalRow; state: Tow
           {row.kept ? <div><span class="ctag ctag--quiet">{t('tower.disposal.keptTag')}</span></div> : null}
           {/* 2026-12-16 — closed, and its box on its way to the hub or kept there (E8): where it is, in words. */}
           {row.box ? <div><span class="ctag ctag--info">{t('tower.disposal.box.tag')}</span></div> : null}
+          {/* 2026-12-16 — a week at its shop with no driver for its hub (the staff notice): said in words, as what to do. */}
+          {row.box?.waitingLong ? <div><span class="ctag ctag--warn">{boxWaitingLong(row, t)}</span></div> : null}
           {/* Its country's rule for goods nobody collects (E8), or that there is none yet, said before Close is opened. */}
           {row.country ? (
             <div class="ctbl__sub">
@@ -565,6 +567,20 @@ function DisposalRowView({ row, state, actions }: { row: DisposalRow; state: Tow
       ) : null}
     </>
   );
+}
+
+/**
+ * 2026-12-16 — a closed box waiting too long: a week at its shop with no driver for its hub (days since it was closed, and what to
+ * do), or two days with its driver and not at its hub (days since the shop handed it over, and with whom).
+ */
+export function boxWaitingLong(row: DisposalRow, t: Translate, now: number = Date.now()): string {
+  const box = row.box!;
+  if (box.where === 'driver') {
+    const days = Math.max(0, Math.floor((now - Date.parse(box.since)) / 86_400_000));
+    return t('tower.disposal.box.driverLong', { days, driver: box.driverName ?? t('tower.disposal.box.aDriver'), hub: box.hubName });
+  }
+  const days = Math.max(0, Math.floor((now - Date.parse(box.closedAt)) / 86_400_000));
+  return t('tower.disposal.box.noDriver', { days, hub: box.hubName });
 }
 
 /** 2026-12-16 — where a closed box is now (E8): at its shop, with the driver the shop handed it to, or kept at its hub. */
@@ -2701,6 +2717,8 @@ function ShopHoursWatchRowView({ row, state }: { row: ShopHoursWatchRow; state: 
         ) : (
           <div>{t('tower.shopHours.noClosure')}</div>
         )}
+        {/* 2026-12-16 (E11) — its closed days this year, of the 42 a year allows: said in words, never by colour alone. */}
+        {row.year ? <div class={row.year.left === 0 ? 'ctbl__strong' : undefined}>{t('tower.shopHours.year', { year: row.year.year, used: row.year.closedDays, most: row.year.most })}</div> : null}
       </td>
     </tr>
   );

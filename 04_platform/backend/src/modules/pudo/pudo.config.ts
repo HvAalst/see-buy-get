@@ -543,7 +543,20 @@ export const MIN_DAY_HOURS = 8;
  * days ahead (an empty diary is no plan). An ended or cancelled closure is kept CLOSURE_KEPT_DAYS days, then forgotten with its reason.
  */
 export const CLOSURE_NOTICE_DAYS = 14;
-export const CLOSURE_MAX_DAYS = 28;
+/** 2026-12-16 — at most 21 days in a row (the owner, E11: "a maximum of 21 days stringed"; it was 28). */
+export const CLOSURE_MAX_DAYS = 21;
+/**
+ * 2026-12-16 — AT MOST 42 DAYS CLOSED IN A CALENDAR YEAR (the owner, E11: "most 6 weeks"), counted by the closures' own days — the
+ * shop's calendar — so a closure across New Year counts its days in each year. "Close for now" is a moment closed, not planned: not
+ * counted.
+ */
+export const CLOSURE_YEAR_DAYS = 42;
+/**
+ * 2026-12-16 — closures with fewer than this many open days between them are one stretch for CLOSURE_MAX_DAYS: by the common practice
+ * of leave rules that join absences broken by a short return (a long closure is not split by opening a day or two between), a stretch
+ * ends only after a full week open.
+ */
+export const CLOSURE_APART_DAYS = 7;
 export const CLOSURE_AHEAD_DAYS = 365;
 export const CLOSURE_KEPT_DAYS = 90;
 export const CLOSURE_REASON_MAX = 200;

@@ -137,7 +137,10 @@ export class CounterReturnDone {
   label?: unknown;
 }
 
-/** What a member of staff reads of a return (support), in the parcel's country. No photo, no reason words beyond the record. */
+/**
+ * What a member of staff reads of a return (support), in the parcel's country. 2026-12-16 — with the buyer's photos still kept, each
+ * opened only through support's door to this return's own (GET sbg/buyer-returns/:returnId/photos/:mediaId), every look noted.
+ */
 export class StaffReturnRow {
   returnId!: string;
   parcelId!: string;
@@ -148,6 +151,7 @@ export class StaffReturnRow {
   askedAt!: string;
   reason!: string;
   photoCount!: number;
+  photoRefs!: string[];
   decidedAt?: string;
   declineReason?: string;
   codeUntil?: string;

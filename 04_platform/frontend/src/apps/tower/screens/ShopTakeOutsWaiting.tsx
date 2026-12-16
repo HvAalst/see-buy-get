@@ -155,6 +155,8 @@ export function ShopTakeOutsWaiting({ entityId, api, again }: { entityId: string
                       <button type="button" class="cbtn cbtn--sm cbtn--ghost" onClick={() => setPutting(null)}>
                         {t('common.back')}
                       </button>
+                      {/* 2026-12-16 — the reason is shown to the shop as written, on that take-out in its app. */}
+                      <span class="ctbl__sub" style="display:block">{t('tower.money.takeOuts.reasonShown')}</span>
                     </span>
                   ) : (
                     <button

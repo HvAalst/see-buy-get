@@ -16,6 +16,7 @@ describe('StaffPicturesController — each picture through its own record, while
   let observations: Array<Record<string, unknown>> = [];
   let hazards: Array<Record<string, unknown>> = [];
   let tampered: Record<string, string[]> = {};
+  let returned: Record<string, string[]> = {};
   const controller = new StaffPicturesController(
     media as never,
     {} as never,
@@ -26,6 +27,7 @@ describe('StaffPicturesController — each picture through its own record, while
     { list: () => disputes } as never,
     { list: () => observations } as never,
     { photosOfUnit: (ref: string) => tampered[ref] ?? [] } as never,
+    { staffPhotos: (id: string) => returned[id] ?? [] } as never,
   );
   const opens = (fn: () => unknown) => {
     fn();
@@ -92,6 +94,14 @@ describe('StaffPicturesController — each picture through its own record, while
     expect(refuses(() => controller.tamperPhoto('TT-1', '', undefined))).toBe(true);
   });
 
+  it('a return a buyer asked for: the photos the buyer added to it, and nothing else', () => {
+    returned = { brt_1: ['med_zip', 'med_box'], brt_2: ['med_other'] };
+    for (const ref of ['med_zip', 'med_box']) expect(opens(() => controller.buyerReturnPhoto('brt_1', ref, 'thumb'))).toBe(true);
+    expect(refuses(() => controller.buyerReturnPhoto('brt_1', 'med_other', undefined))).toBe(true);
+    expect(refuses(() => controller.buyerReturnPhoto('brt_9', 'med_zip', undefined))).toBe(true);
+    expect(refuses(() => controller.buyerReturnPhoto('brt_1', '', undefined))).toBe(true);
+  });
+
   it('every door is declared with the role that decides it and the country of its record', () => {
     const doors: Array<[string, string, unknown]> = [
       ['GET sbg/fleet/drivers/:did/licence-renewal/:mediaId', 'vetting', { record: 'driver', param: 'did' }],
@@ -105,6 +115,8 @@ describe('StaffPicturesController — each picture through its own record, while
       // 2026-12-15 — a hazard, in the country of the driver who first reported it; goods held for tampering, in the unit's.
       ['GET sbg/route-constraints/:id/photos/:mediaId', 'support', { record: 'route-constraint', param: 'id' }],
       ['GET sbg/ops/tamper/:ref/photos/:mediaId', 'support', { record: 'tamper-unit', param: 'ref' }],
+      // 2026-12-16 — a buyer's photos of a return, in the country of its parcel, as the list of returns shows its row.
+      ['GET sbg/buyer-returns/:returnId/photos/:mediaId', 'support', { record: 'buyer-return', param: 'returnId' }],
     ];
     for (const [door, role, source] of doors) {
       expect([door, STAFF_AREAS[door]]).toEqual([door, role]);

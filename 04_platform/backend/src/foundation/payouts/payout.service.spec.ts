@@ -253,6 +253,22 @@ describe('paying providers', () => {
       payouts.fail(p.payoutId, 'wrong number');
       expect(payouts.runFor(ke()).raised).toHaveLength(1);
     });
+
+    it('one stopped before it was sent is cancelled, never failed — still owed, and raised again by the next run (2026-12-16)', () => {
+      fund(1000);
+      owe('did:glos:courier-a', 40);
+      const [p] = payouts.runFor(ke()).raised;
+      const stopped = payouts.failByHand(p.payoutId, 'not this one');
+      expect(stopped).toMatchObject({ status: 'cancelled', cancelledBy: 'staff', cancelReason: 'not this one' });
+      expect(stopped.failedAt).toBeUndefined();
+      expect(stopped.failureReason).toBeUndefined();
+      expect(owedTo('did:glos:courier-a')).toBe(40);
+      expect(payouts.forPayee('did:glos:courier-a')).toMatchObject({ settled: 0, inFlight: 0 });
+      // Nothing more to do with it: not sent, not settled, not failed again.
+      expect(() => payouts.submit(p.payoutId)).toThrow();
+      expect(() => payouts.fail(p.payoutId, 'again')).toThrow(/cancelled/);
+      expect(payouts.runFor(ke()).raised).toHaveLength(1);
+    });
   });
 
   describe('when it goes and comes back', () => {

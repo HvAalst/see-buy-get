@@ -130,6 +130,12 @@ describe('the people at a shop’s counter, over the wire', () => {
       expect.objectContaining({ act: 'opened the shop', by: 'Wanjiru', staff: true }),
       expect.objectContaining({ act: 'took a parcel in', ref: theirs.parcelId, by: 'Wanjiru', staff: true }),
     ]);
+    // 2026-12-16 — and in the language the app asks in: what was done said in Kiswahili, the names and numbers as they are.
+    const inSwahili = (await http().get('/v1/sbg/shop/counter-log').set(shop.owner).set('x-sbg-lang', 'sw').expect(200)).body;
+    expect(inSwahili.slice(0, 2)).toEqual([
+      expect.objectContaining({ act: 'alipokea kifurushi', ref: own.parcelId, by: 'the owner', staff: false }),
+      expect.objectContaining({ act: 'alifungua duka', by: 'Wanjiru', staff: true }),
+    ]);
     const parcel = (await http().get(`/v1/sbg/parcels/${theirs.parcelId}`).set(operator).expect(200)).body;
     expect(JSON.stringify(parcel)).not.toContain('Wanjiru');
 

@@ -326,11 +326,30 @@ export class BuyerReturnService {
         askedAt: r.askedAt,
         reason: r.reason,
         photoCount: r.photoRefs.length,
+        // 2026-12-16 — the photos still kept, opened through support's own door to them (StaffPicturesController.buyerReturnPhoto).
+        photoRefs: this.staffPhotos(r.returnId),
         ...(r.decidedAt ? { decidedAt: r.decidedAt } : {}),
         ...(r.declineReason ? { declineReason: r.declineReason } : {}),
         ...(r.codeUntil && r.state === 'accepted' ? { codeUntil: r.codeUntil } : {}),
         ...(r.returnParcelId ? { returnParcelId: r.returnParcelId, handedInAt: r.handedInAt } : {}),
       }));
+  }
+
+  /**
+   * 2026-12-16 — THE BUYER'S PHOTOS OF A RETURN, for support's own door to them (StaffPicturesController.buyerReturnPhoto): the photos
+   * the buyer added when asking, while they are kept (deleted 90 days after the return was asked for, with the parcel's other proof).
+   * A lasting record of what the buyer said, as a claim's evidence is: support answer the buyer or the store from it, whatever the
+   * store decided, and decide nothing on it. Only this return's own; none for a return that does not exist.
+   */
+  staffPhotos(returnId: string): string[] {
+    const r = this.returns.get(String(returnId ?? '').trim());
+    return r ? r.photoRefs.filter((ref) => Boolean(this.media.get(ref))) : [];
+  }
+
+  /** 2026-12-16 — the country a return is read in by staff (its parcel's), or null where there is no such return. */
+  countryOf(returnId: string): string | null {
+    const r = this.returns.get(String(returnId ?? '').trim());
+    return r ? r.country : null;
   }
 
   /** For the tests and the store API: one return as kept. */

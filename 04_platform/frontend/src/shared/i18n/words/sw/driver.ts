@@ -367,6 +367,7 @@ export const words: Record<string, string> = {
   "driver.home.endSheetTitle": "Umalize zamu yako?",
   "driver.home.endBody": "{plate} inarudi kwa kampuni ya magari. Hutapewa kazi nyingine yoyote leo.",
   "driver.home.end1": "Chochote kilichopakiwa tayari kinabaki kuwa kazi yako",
+  "driver.home.endBoxAboard": "{count, plural, one {Bado una kisanduku kilichofungwa: kipeleke {hub} na kichanganuliwe kabla ya kumaliza zamu yako.} other {Bado una visanduku # vilivyofungwa: vipeleke {hub} na vichanganuliwe kabla ya kumaliza zamu yako.}}",
   "driver.home.end2": "Unaweza kuanza zamu mpya wakati wowote",
   "driver.home.end2Rest": "Baada ya siku ya kazi unapumzika: zamu yako inayofuata inaweza kuanza baada ya {rest, plural, one {saa #} other {saa #}} kuanzia sasa",
   "driver.home.endConfirm": "Ndiyo, maliza zamu yangu",

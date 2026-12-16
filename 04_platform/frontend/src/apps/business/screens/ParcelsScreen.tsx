@@ -30,7 +30,7 @@ import {
   shopChoices,
   STAGE_TONE,
   STAGE_WORD,
-  stepWord,
+  stepSaid,
   type BusinessParcel,
   type BusinessParcelDetail,
   type DockView,
@@ -1116,7 +1116,7 @@ function ParcelOpened({ api, row, works, busy, act }: { api: ReturnType<typeof p
             <div class="crow" key={`${s.at}:${s.status}`}>
               <span class="crow__body">
                 <span class="crow__top">
-                  <span class="crow__name">{t(stepWord(s.status))}</span>
+                  <span class="crow__name">{stepSaid(s, t)}</span>
                 </span>
                 <span class="crow__sub">{[when(s.at), s.note].filter(Boolean).join(' · ')}</span>
               </span>

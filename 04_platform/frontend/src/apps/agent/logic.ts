@@ -1034,8 +1034,21 @@ export function voidCountdownLabel(ms: number, t: Translate): string {
 
 /* --------------------------------------------------------------- registers (R4) -- */
 
-/** The word the SHOP reads for a parcel's status in its history register. */
-export function parcelStatusWord(status: ParcelStatus, t: Translate): string {
+/** 2026-12-16 — what was done with a closed box at its end, in words. */
+const DEALT_AFTER: Record<string, MessageKey> = {
+  kept: 'agent.status.after.kept',
+  charity: 'agent.status.after.charity',
+  destroyed: 'agent.status.after.destroyed',
+  sold: 'agent.status.after.sold',
+};
+
+/**
+ * The word the SHOP reads for a parcel's status in its history register. 2026-12-16 — `dealtWith`: a closed box dealt with under its
+ * country's rule says so, with what was done, never "Cancelled" (its status stays Voided on the server).
+ */
+export function parcelStatusWord(status: ParcelStatus, t: Translate, dealtWith?: string): string {
+  const after = status === 'Voided' && dealtWith ? DEALT_AFTER[dealtWith] : undefined;
+  if (after) return t('agent.status.dealtWith', { after: t(after) });
   switch (status) {
     case 'Created':
       return t('agent.status.created');

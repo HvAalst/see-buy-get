@@ -6,6 +6,7 @@ export const AM_CODES: Record<keyof typeof EN_CODES, string> = {
   'code.payout.settled': 'የተጠናቀቀ',
   'code.payout.failed': 'የከሸፈ',
   'code.payout.reversed': 'የተመለሰ',
+  'code.payout.cancelled': 'የተሰረዘ',
   'code.funding.awaiting': 'በመጠባበቅ ላይ ያለ',
   'code.funding.confirmed': 'የተረጋገጠ',
   'code.funding.failed': 'የከሸፈ',

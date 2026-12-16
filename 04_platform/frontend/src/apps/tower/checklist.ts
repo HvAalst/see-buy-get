@@ -81,6 +81,11 @@ export interface ChecklistSummary {
   done: number;
   total: number;
   waiting: number;
+  /**
+   * 2026-12-16 — its rule for goods nobody collects is in force. No country is switched on for parcels before it is (the server
+   * refuses it, and so does levelBlocker); one taking them already without it is shown so on its row.
+   */
+  unclaimed?: boolean;
 }
 
 export const ITEM_LABEL: Record<ChecklistItem, MessageKey> = {

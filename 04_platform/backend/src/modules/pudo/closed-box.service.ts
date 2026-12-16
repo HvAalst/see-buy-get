@@ -1,16 +1,21 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Injectable, OnApplicationBootstrap, OnModuleDestroy, Optional } from '@nestjs/common';
+import { EventBus } from '../../foundation/events/event-bus.service';
+import { GlosEvent } from '../../foundation/events/glos-events';
+import { PersistentMap } from '../../foundation/store/persistent-map';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { AgentService } from './agent.service';
 import type { ClosedBoxDoneView, DriverClosedBoxesView, HubClosedBoxesView, HubClosedBoxView, ShopClosedBoxesView, ShopClosedBoxHandedView } from './closed-box.types';
 import { DriverService } from './driver.service';
+import { clockAt, clocksOfCountry } from './fleet-clock';
 import { FleetService } from './fleet.service';
 import { handOf, type FloorHand } from './hub-floor-shown';
 import { MdpService } from './mdp.service';
 import { refused } from './notice-words/refuse';
-import { countryName, day, said } from './notice-words/say';
+import { andList, countryName, day, listOf, noticeOf, said } from './notice-words/say';
+import { NotificationService } from './notification.service';
 import type { NoticeKey } from './notice-words/catalog';
 import { closedBoxOpen, custodianOf, parcelCurrency, ParcelService } from './parcel.service';
-import type { Parcel } from './pudo.types';
+import type { Parcel, Tote } from './pudo.types';
 import { ToteService } from './tote.service';
 import { UnclaimedService, type DisposalRow } from './unclaimed.service';
 
@@ -31,8 +36,30 @@ import { UnclaimedService, type DisposalRow } from './unclaimed.service';
  *   could be closed at all (UnclaimedService.closableFrom); they are asked again here, as every path that does the act asks them.
  * - NOTHING HERE SELLS, GIVES AWAY OR DESTROYS ANYTHING. The goods stay their owner's; this only moves custody, and records the end.
  */
+/**
+ * 2026-12-16 — A WEEK AT ITS SHOP WITH NO DRIVER FOR ITS HUB, and staff are told to find one (the "Awaiting disposal" notice). The
+ * carriers' practice for an item a parcel shop holds for collection: it is collected on the shop's next scheduled pickup, and one not
+ * collected within a weekly cycle is an exception the depot's operations desk chases (an aged-item report). Seven days is one cycle
+ * of the least often served shop's weekly round, counted from the day staff closed it, when it began to wait for a driver.
+ */
+export const BOX_WAITS_LONG_DAYS = 7;
+
+/**
+ * 2026-12-16 — TWO DAYS WITH ITS DRIVER AND NOT AT ITS HUB, and staff are told the same way. In courier practice an item collected for
+ * a depot is handed in on the same run or the next day's (a trunk hand-over is same- or next-day); one still with the driver after
+ * that is a missed hand-in the operations desk chases with the driver. Counted from when the shop handed it over.
+ */
+export const BOX_WITH_DRIVER_LONG_DAYS = 2;
+
+/** 2026-12-16 — how often the drivers who collect a bag where a box waits are looked for, beside the moments a bag is claimed. */
+const TELL_EVERY_MS = 10 * 60_000;
+
 @Injectable()
-export class ClosedBoxService {
+export class ClosedBoxService implements OnApplicationBootstrap, OnModuleDestroy {
+  /** 2026-12-16 — the day (on its shop's clock) each driver was last told of each box: once a box a day, at most. */
+  private readonly told = new PersistentMap<string, string>('closed-box-told');
+  private timer?: ReturnType<typeof setInterval>;
+
   constructor(
     private readonly parcels: ParcelService,
     private readonly agents: AgentService,
@@ -41,9 +68,109 @@ export class ClosedBoxService {
     private readonly fleet: FleetService,
     private readonly drivers: DriverService,
     @Optional() unclaimed?: UnclaimedService,
+    // 2026-12-16 — the bells: the driver collecting a bag where a box waits, the hub a box is on its way to.
+    @Optional() private readonly events?: EventBus,
+    @Optional() private readonly notifications?: NotificationService,
   ) {
     // The console's "Awaiting disposal" shows each box until staff record what was done with it, and where it is.
     unclaimed?.registerBoxRows((now) => this.rows(now));
+  }
+
+  /**
+   * 2026-12-16 — THE DRIVER IS TOLD WHEN A BOX WAITS WHERE THEY COLLECT A BAG FOR ITS HUB: the moment they claim the bag, the moment staff
+   * close a box at a shop where they already have one, and — for a bag that came to them another way (taken on ahead, taken over on
+   * the road) — at the next look, every few minutes. At most once a day for each box (on its shop's clock), opening their loads.
+   */
+  onApplicationBootstrap(): void {
+    this.events?.subscribe<{ driverDid?: string; kind?: string; ref?: string }>(GlosEvent.Pudo.LoadClaimed, (e) => {
+      if (e.payload.kind === 'tote' && e.payload.driverDid && e.payload.ref) this.tellOfBag(e.payload.driverDid, e.payload.ref);
+    });
+    this.events?.subscribe<{ parcelId?: string; toHub?: string }>(GlosEvent.Pudo.ParcelWrittenOff, (e) => {
+      if (e.payload.toHub && e.payload.parcelId) this.tellDrivers(this.parcels.closedBoxes().filter((p) => p.parcelId === e.payload.parcelId));
+    });
+    this.timer = setInterval(() => {
+      try {
+        this.tellDrivers();
+      } catch {
+        /* told at the next look */
+      }
+    }, TELL_EVERY_MS);
+    this.timer.unref?.();
+  }
+
+  onModuleDestroy(): void {
+    if (this.timer) clearInterval(this.timer);
+  }
+
+  /** The boxes waiting at shops (all of them, or these), told to each driver who collects a bag there for the box's hub. How many told. */
+  tellDrivers(boxes?: Parcel[], now: number = Date.now()): number {
+    let told = 0;
+    if (!boxes) {
+      boxes = this.parcels.closedBoxes();
+      // The whole look: who was told of a box no longer waiting is kept no longer.
+      const open = new Set(boxes.map((p) => p.parcelId));
+      for (const key of [...this.told.keys()]) if (!open.has(key.split('|')[0])) this.told.delete(key);
+    }
+    for (const p of boxes) {
+      const shopDid = this.holder(p, 'shop');
+      if (!shopDid) continue;
+      for (const driverDid of this.collectingAt(shopDid, p.disposal!.toHub!.mdpId)) if (this.tellOne(p, shopDid, driverDid, now)) told += 1;
+    }
+    return told;
+  }
+
+  /** A bag just claimed: the boxes at its shop for its hub, told to the driver who claimed it. */
+  private tellOfBag(driverDid: string, code: string, now: number = Date.now()): void {
+    const bag = this.totes.byCodeMaybe(code);
+    if (!bag || bag.status !== 'claimed' || bag.claimedBy !== driverDid) return;
+    const hub = hubOfBag(bag);
+    if (!hub) return;
+    for (const p of this.parcels.closedBoxes(hub)) if (this.holder(p, 'shop') === bag.locationId) this.tellOne(p, bag.locationId, driverDid, now);
+  }
+
+  /** The drivers who have claimed a bag standing at this shop for this hub, and have not collected it yet. */
+  private collectingAt(shopDid: string, mdpId: string): string[] {
+    const who = this.totes
+      .atLocation(shopDid)
+      .filter((t) => t.status === 'claimed' && t.claimedBy && hubOfBag(t) === mdpId)
+      .map((t) => t.claimedBy!);
+    return [...new Set(who)];
+  }
+
+  /** One driver told of one box — unless told of it today already. True when told. */
+  private tellOne(p: Parcel, shopDid: string, driverDid: string, now: number): boolean {
+    if (!this.notifications) return false;
+    const shop = this.agents.find(shopDid);
+    const today = clockAt(now, clocksOfCountry(shop ? this.agents.countryOf(shop) : undefined, now)[0] ?? 'UTC').day;
+    const key = `${p.parcelId}|${driverDid}`;
+    if (this.told.get(key) === today) return false;
+    this.told.set(key, today);
+    const hub = p.disposal!.toHub!.hubName;
+    void this.notifications
+      .notify(driverDid, {
+        kind: 'closed_box',
+        ...noticeOf(said('closedBox.driver.title', { hub }), said('closedBox.driver.body', { shop: shop?.shopName ?? '', parcel: p.parcelId, hub })),
+        // "My loads", where the box is listed to collect, with the shop and its hub.
+        link: '/?go=loads',
+        tag: `closed-box:${p.parcelId}:${today}`,
+        data: { parcelId: p.parcelId },
+      })
+      .catch(() => undefined);
+    return true;
+  }
+
+  /**
+   * 2026-12-16 — NO SHIFT ENDED BY ITS DRIVER WITH A CLOSED BOX ABOARD: the box must reach its hub, scanned in, before the driver goes
+   * home — the courier's end-of-day close-out, where every item handed to them is delivered or handed back in before the route is
+   * closed. Refused in words, nothing written; the driver's door asks it first (SbgController.endSession).
+   */
+  assertNoneAboard(driverDid: string): void {
+    const aboard = this.parcels.closedBoxes().filter((p) => this.holder(p, 'driver') === driverDid);
+    if (!aboard.length) return;
+    const hubs = [...new Set(aboard.map((p) => p.disposal!.toHub!.hubName))];
+    throw refused('INVALID_STATE', said('refuse.closedBox.endShiftWithBox', { count: aboard.length, parcels: listOf(aboard.map((p) => p.parcelId)), hub: andList(hubs) }), {
+      parcelIds: aboard.map((p) => p.parcelId),
+    });
   }
 
   /** The closed boxes at this shop, waiting for the next driver going to their hub. */
@@ -81,7 +208,30 @@ export class ClosedBoxService {
       const note = said('scanNote.closedBoxToDriver', { shop: shop.shopName, driver: driverName ?? driver.badgeId, hub: p.disposal!.toHub!.hubName });
       this.parcels.moveClosedBox(p.parcelId, { kind: 'driver', id: driver.driverDid }, driver.badgeId, note, now);
     }
+    this.tellHubs(boxes, shop.shopName, driverName ?? driver.badgeId);
     return { handed: boxes.map((p) => p.parcelId), hubName: boxes[0].disposal!.toHub!.hubName, ...(driverName ? { driverName } : {}) };
+  }
+
+  /**
+   * 2026-12-16 — THE HUB IS TOLD A BOX IS ON ITS WAY, as the shop hands it to the driver: which, from which shop, with whom — opening
+   * "Drop a bag", where its card lists the boxes coming and scans them in. One notice a hand-over, for each hub it went to.
+   */
+  private tellHubs(boxes: Parcel[], shopName: string, driver: string): void {
+    if (!this.notifications) return;
+    for (const mdpId of new Set(boxes.map((p) => p.disposal!.toHub!.mdpId))) {
+      const hub = this.mdps.find(mdpId);
+      if (!hub?.did) continue;
+      const mine = boxes.filter((p) => p.disposal!.toHub!.mdpId === mdpId);
+      void this.notifications
+        .notify(hub.did, {
+          kind: 'closed_box',
+          ...noticeOf(said('closedBox.hub.title', { count: mine.length }), said('closedBox.hub.body', { driver, parcels: andList(mine.map((p) => p.parcelId)), shop: shopName })),
+          link: '/?go=drop',
+          tag: `closed-box:${mdpId}:${mine[0].parcelId}`,
+          data: { parcelIds: mine.map((p) => p.parcelId) },
+        })
+        .catch(() => undefined);
+    }
   }
 
   /** The driver's own: boxes to collect at a shop where they take a bag to the box's hub, and the boxes with them. */
@@ -182,9 +332,22 @@ export class ClosedBoxService {
         ...(country ? { country } : {}),
         rule: { keptDays: rule.keptDays, notice: rule.notice, after: rule.after, shopDoes: rule.shopDoes } as DisposalRow['rule'],
         closableFrom: new Date(this.closableFrom(p, rule.keptDays)).toISOString(),
-        box: { where, hubName: p.disposal!.toHub!.hubName, since: this.since(p), closedAt: p.disposal!.at, after: rule.after, ...(driverName ? { driverName } : {}) },
+        box: { where, hubName: p.disposal!.toHub!.hubName, since: this.since(p), closedAt: p.disposal!.at, after: rule.after, ...(driverName ? { driverName } : {}), ...(this.waitsLong(p, where, now) ? { waitingLong: true } : {}) },
       };
     });
+  }
+
+  /**
+   * 2026-12-16 — still at its shop BOX_WAITS_LONG_DAYS after staff closed it, and no driver collecting a bag there for its hub now: told
+   * to staff (staff-notice.sources.ts, "Awaiting disposal"), who find a driver going there. One who has claimed a bag there will take it.
+   */
+  private waitsLong(p: Parcel, where: 'shop' | 'driver' | 'hub', now: number): boolean {
+    // With its driver: handed over BOX_WITH_DRIVER_LONG_DAYS ago or more, and not scanned in at its hub yet.
+    if (where === 'driver') return now - Date.parse(this.since(p)) >= BOX_WITH_DRIVER_LONG_DAYS * 86_400_000;
+    if (where !== 'shop') return false;
+    const shopDid = this.holder(p, 'shop');
+    if (!shopDid || now - Date.parse(p.disposal!.at) < BOX_WAITS_LONG_DAYS * 86_400_000) return false;
+    return this.collectingAt(shopDid, p.disposal!.toHub!.mdpId).length === 0;
   }
 
   /** A box staff closed that goes to a hub and is not dealt with yet — or a refusal saying it is not one. */
@@ -227,4 +390,9 @@ export class ClosedBoxService {
     const notice = Date.parse(p.unclaimedAt ?? p.relinquishedAt ?? p.noAnswerAt ?? '');
     return (Number.isFinite(notice) ? notice : 0) + keptDays * 86_400_000;
   }
+}
+
+/** The hub a bag goes to, as the driver's list reads it (forDriver): the hub it is addressed through, else its next stop. */
+function hubOfBag(t: Pick<Tote, 'toHubId' | 'destinationNodeId'>): string | undefined {
+  return t.toHubId ?? t.destinationNodeId;
 }

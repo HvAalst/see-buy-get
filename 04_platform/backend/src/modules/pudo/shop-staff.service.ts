@@ -11,14 +11,17 @@ import { LiveService } from './live.service';
 import { MdpService } from './mdp.service';
 import { PersonService } from './person.service';
 import { CounterAct, HubPeopleCountsView, HubPersonCounts, HubRole, isShopStaff, MAX_SHOP_STAFF, ShopInvitationView, ShopStaffMember, ShopStaffSession, ShopStaffState, ShopStaffView, STAFF_KEY_PREFIX } from './shop-staff.types';
-import { refused } from './notice-words/refuse';
-import { said } from './notice-words/say';
+import { inEnglish, refused, type SayWhy } from './notice-words/refuse';
+import { said, sayEnglish } from './notice-words/say';
+import type { NoticeKey } from './notice-words/catalog';
 import { HUB_MOST_PEOPLE } from './hub-level';
 import { COUNTED, dayAndHour, detailAt, hubMay, OWNER_KEY, readsFloorLine, tallyDay, utcDaysAround, type HubHand } from './hub-people';
 
 /** 2026-12-08 — one act as the floor's record keeps it: since hub plan part 7 also what is counted of it (hub-people.ts). */
 type LoggedAct = CounterAct & {
   shopDid: string;
+  /** 2026-12-16 — what was done, as its phrase: said to each reader in their language. A line kept before has its English alone. */
+  actKey?: NoticeKey;
   /** The route handler that did it, the hub person's place (absent: the place's own sign-in), the parcels it moved, the bay. */
   handler?: string;
   memberId?: string;
@@ -29,43 +32,47 @@ type LoggedAct = CounterAct & {
 /** How much of the counter's history the owner reads at once, newest first. */
 const LOG_LIMIT = 300;
 
-/** The words for each counter act the log keeps, by the route handler that does it — or, where the body says which, by what it says. */
-export const COUNTER_ACTS: Readonly<Record<string, string | ((body: Record<string, unknown>) => string)>> = {
-  accept: 'took a parcel in',
+/**
+ * The words for each counter act the log keeps, by the route handler that does it — or, where the body says which, by what it says.
+ * 2026-12-16 — as phrases (notice-words values-counters.ts `counterAct.*`): kept with each line, and said to its reader in their own
+ * language when they read it; its English kept beside it, word for word what the line said before.
+ */
+export const COUNTER_ACTS: Readonly<Record<string, NoticeKey | ((body: Record<string, unknown>) => NoticeKey)>> = {
+  accept: 'counterAct.tookIn',
   // 2026-11-20 — a walk-up paid by phone in a partner's country (4b): the prompt asked of the sender's phone.
-  askPhonePayment: 'asked a sender to pay by phone',
-  intake: 'took a parcel in',
-  arrive: 'received a parcel off the bus',
-  shelve: 'shelved a parcel',
-  pickup: 'handed a parcel to its receiver',
-  collectConfirm: 'handed a parcel to its receiver',
-  voidParcel: 'voided a take-in',
-  dispute: 'recorded a dispute',
-  handover: 'handed parcels to the bus',
-  receiveBag: 'received a bag',
-  fillShopBag: 'filled a bag',
-  sealShopBag: 'sealed a bag',
-  bookFreight: 'booked a load',
-  setAvailability: (body) => (body.open === true ? 'opened the shop' : 'closed the shop'),
+  askPhonePayment: 'counterAct.askPhonePayment',
+  intake: 'counterAct.tookIn',
+  arrive: 'counterAct.arrive',
+  shelve: 'counterAct.shelve',
+  pickup: 'counterAct.handedToReceiver',
+  collectConfirm: 'counterAct.handedToReceiver',
+  voidParcel: 'counterAct.voidParcel',
+  dispute: 'counterAct.dispute',
+  handover: 'counterAct.handover',
+  receiveBag: 'counterAct.receiveBag',
+  fillShopBag: 'counterAct.fillShopBag',
+  sealShopBag: 'counterAct.sealShopBag',
+  bookFreight: 'counterAct.bookFreight',
+  setAvailability: (body) => (body.open === true ? 'counterAct.opened' : 'counterAct.closed'),
   // At a hub's floor (the ISO 28000 check: "a hub's own people by name"), and the bag steps both places share.
-  sortParcel: 'sorted a parcel',
-  dropBag: 'received a bag off the road',
-  registerTote: 'added a new tote',
-  fillTote: 'put a parcel in a bag',
-  loadBag: 'loaded a bag onto a vehicle',
-  close: 'closed a bag',
-  reportAtHub: 'reported a parcel not as it was',
-  reportOnBag: 'reported a bag not as it was closed',
+  sortParcel: 'counterAct.sortParcel',
+  dropBag: 'counterAct.dropBag',
+  registerTote: 'counterAct.registerTote',
+  fillTote: 'counterAct.fillTote',
+  loadBag: 'counterAct.loadBag',
+  close: 'counterAct.close',
+  reportAtHub: 'counterAct.reportAtHub',
+  reportOnBag: 'counterAct.reportOnBag',
   // Reading B — a store's parcels handed in at the hub's door in bulk: counted, scanned off, finished.
-  receiveArrival: 'took a store’s parcels in at the door',
-  scanArrival: 'scanned a store’s parcel in',
-  finishArrival: 'finished taking a store’s parcels in',
-  missedArrival: 'said a store’s arrival did not come',
+  receiveArrival: 'counterAct.receiveArrival',
+  scanArrival: 'counterAct.scanArrival',
+  finishArrival: 'counterAct.finishArrival',
+  missedArrival: 'counterAct.missedArrival',
   // 2026-10-29 — a business’s parcel handed, by pass, to the driver taking it to the business’s own door.
-  handToDoorDriver: 'handed a parcel to the driver taking it to its door',
+  handToDoorDriver: 'counterAct.handToDoorDriver',
   // 2026-12-16 — a box staff closed, going to the hub (E8): scanned out to the driver for the hub, and in at the hub.
-  handClosedBox: 'handed a closed box to the driver for the hub',
-  takeInClosedBox: 'took a closed box in, kept for disposal',
+  handClosedBox: 'counterAct.handClosedBox',
+  takeInClosedBox: 'counterAct.takeInClosedBox',
 };
 
 /**
@@ -73,8 +80,8 @@ export const COUNTER_ACTS: Readonly<Record<string, string | ((body: Record<strin
  * and was paid, or that taken back. Written by the service that does them, with the person's name — the people's routes are not
  * watched by the counter log, whose words (COUNTER_ACTS) are only those of the routes it watches.
  */
-const PEOPLE_ACTS: Readonly<Record<string, string | ((body: Record<string, unknown>) => string)>> = {
-  hubSeesEarnings: (body) => (body.see === true ? 'let a supervisor see what the hub earned and was paid' : 'took back a supervisor’s view of what the hub earned and was paid'),
+const PEOPLE_ACTS: Readonly<Record<string, NoticeKey | ((body: Record<string, unknown>) => NoticeKey)>> = {
+  hubSeesEarnings: (body) => (body.see === true ? 'counterAct.seesEarningsOn' : 'counterAct.seesEarningsOff'),
 };
 
 /**
@@ -291,7 +298,9 @@ export class ShopStaffService {
   note(actor: IntrospectionResult | undefined, handler: string, ref: string | undefined, body: Record<string, unknown> = {}, now: number = Date.now(), answer?: unknown): void {
     const words = COUNTER_ACTS[handler] ?? PEOPLE_ACTS[handler];
     if (!words || (actor?.role !== 'agent' && actor?.role !== 'mdp') || !actor.did) return;
-    const act = typeof words === 'function' ? words(body) : words;
+    // 2026-12-16 — the phrase kept, and its English beside it: what a line kept before this, and a reader with no words for it, read.
+    const actKey = typeof words === 'function' ? words(body) : words;
+    const act = sayEnglish(said(actKey));
     const staff = isShopStaff(actor);
     const id = `ca_${now.toString(36)}_${randomBytes(4).toString('hex')}`;
     const counted = actor.role === 'mdp' ? COUNTED[handler] : undefined;
@@ -301,6 +310,7 @@ export class ShopStaffService {
       shopDid: actor.did,
       at: new Date(now).toISOString(),
       act,
+      actKey,
       ...(ref ? { ref } : {}),
       by: staff ? (actor.actorName ?? 'a member of staff') : 'the owner',
       staff,
@@ -368,11 +378,11 @@ export class ShopStaffService {
    * supervisor the lines of its people who are clerks now (readsFloorLine); a clerk is refused by name. The people's counts are
    * not changed by this: what they say waits on the lawyer (L81) before a real hub with several people.
    */
-  floorLog(actor: IntrospectionResult | undefined): CounterAct[] {
+  floorLog(actor: IntrospectionResult | undefined, say: SayWhy = inEnglish): CounterAct[] {
     const hand = this.hubHandOf(actor);
     if (!hand || !hubMay(hand, 'readFloorLog')) throw refused('FORBIDDEN', said('refuse.shopStaffDoor.floorLogOwnerOrSupervisor'));
     const hubDid = actor!.did!;
-    if (hand === 'owner') return this.counterLog(hubDid);
+    if (hand === 'owner') return this.counterLog(hubDid, say);
     const whose = (a: LoggedAct): HubHand | 'unknown' => {
       if (!a.staff) return 'owner';
       const member = a.memberId ? this.members.get(a.memberId) : undefined;
@@ -383,17 +393,17 @@ export class ShopStaffService {
       .filter((a) => a.shopDid === hubDid && readsFloorLine(hand, whose(a)))
       .sort((a, b) => b.at.localeCompare(a.at))
       .slice(0, LOG_LIMIT)
-      .map((a): CounterAct => ({ at: a.at, act: a.act, ...(a.ref ? { ref: a.ref } : {}), by: a.by, staff: a.staff }));
+      .map((a) => lineOf(a, say));
   }
 
   /** Who did what at the counter, newest first. The owner's. */
-  counterLog(shopDid: string): CounterAct[] {
+  counterLog(shopDid: string, say: SayWhy = inEnglish): CounterAct[] {
     return this.logAt
       .of(shopDid)
       .filter((a) => a.shopDid === shopDid)
       .sort((a, b) => b.at.localeCompare(a.at))
       .slice(0, LOG_LIMIT)
-      .map((a): CounterAct => ({ at: a.at, act: a.act, ...(a.ref ? { ref: a.ref } : {}), by: a.by, staff: a.staff }));
+      .map((a) => lineOf(a, say));
   }
 
   private live(shopDid: string): ShopStaffMember[] {
@@ -423,6 +433,11 @@ export class ShopStaffService {
       return 'A shop';
     }
   }
+}
+
+/** 2026-12-16 — one line of who did what, as its reader reads it: what was done in their language where it was kept as a phrase. */
+function lineOf(a: LoggedAct, say: SayWhy): CounterAct {
+  return { at: a.at, act: a.actKey ? say(said(a.actKey)) : a.act, ...(a.ref ? { ref: a.ref } : {}), by: a.by, staff: a.staff };
 }
 
 /** A hub or shop person's place, from the key their own sign-in is revoked by; nothing for the place's own sign-in. */

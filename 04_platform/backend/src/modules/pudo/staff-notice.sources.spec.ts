@@ -39,8 +39,12 @@ const EVERY: Required<NoticeReads> = {
   addressChanges: { waiting: none },
   // 2026-12-15 — shops below a shop's least hours, and the closures shops planned (E6).
   shopHours: { watch: none },
+  // 2026-12-16 — declarations of a criminal record missing more than 30 days (E5).
+  records: { overdue: none },
   // 2026-12-15 — a country's tick list waiting for a second person (E8).
   checklists: { staffWaiting: none },
+  // 2026-12-16 — countries taking parcels with no rule for goods nobody collects in force.
+  unclaimedRule: { missing: none },
 };
 
 describe('staff notice sources', () => {
@@ -143,6 +147,18 @@ describe('staff notice sources', () => {
       { id: 'closure:did:s2:clo_b', country: 'NL' },
     ]);
     expect(STAFF_AREAS[source.route]).toBe('vetting');
+  });
+
+  it('a country taking parcels with no rule for goods nobody collects: told to its administrators, opening its tick list in one tap', () => {
+    const source = staffNoticeSources({ unclaimedRule: { missing: () => ['TZ', 'UG'] } }).find((x) => x.key === 'unclaimedRule')!;
+    expect([source.route, source.at, source.decidedAt, source.group, source.screen]).toEqual(['GET sbg/country-checklists', 'items', 'POST sbg/country-checklists/:country/:item/tick', 'countryrules', 'presence']);
+    expect(source.read(0)).toEqual([
+      { id: 'unclaimedrule:TZ', country: 'TZ', opens: 'TZ' },
+      { id: 'unclaimedrule:UG', country: 'UG', opens: 'UG' },
+    ]);
+    // Decided by those who tick a country's tick list: its administrators, in that country.
+    expect(STAFF_AREAS[source.decidedAt!]).toBe('admin');
+    expect(countrySourceOf(source.decidedAt!)).toEqual({ country: 'param', name: 'country' });
   });
 
   it('a new badge photo is a new thing to look at, though the driver is the same', () => {

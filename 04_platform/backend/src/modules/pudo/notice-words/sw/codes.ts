@@ -6,6 +6,7 @@ export const SW_CODES: Record<keyof typeof EN_CODES, string> = {
   'code.payout.settled': 'imekamilika',
   'code.payout.failed': 'imeshindwa',
   'code.payout.reversed': 'imerudishwa nyuma',
+  'code.payout.cancelled': 'imeghairiwa',
   'code.funding.awaiting': 'inasubiri',
   'code.funding.confirmed': 'imethibitishwa',
   'code.funding.failed': 'imeshindwa',

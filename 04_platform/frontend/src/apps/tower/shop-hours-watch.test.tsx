@@ -14,7 +14,7 @@ import type { TowerState } from './useTowerApp';
  */
 const ROWS: ShopHoursWatchRow[] = [
   { did: 'did:glos:low', shopName: 'Duka Fupi', country: 'KE', fullDays: 3, leastDays: 5, leastDayHours: 8, closures: [] },
-  { did: 'did:glos:away', shopName: 'Duka Likizo', country: 'KE', leastDays: 5, leastDayHours: 8, closures: [{ closureId: 'clo_1', from: '2026-12-15', to: '2026-12-17', reason: 'A burial', plannedAt: '2026-12-14T08:00:00.000Z', shortNotice: true, now: true }] },
+  { did: 'did:glos:away', shopName: 'Duka Likizo', country: 'KE', leastDays: 5, leastDayHours: 8, closures: [{ closureId: 'clo_1', from: '2026-12-15', to: '2026-12-17', reason: 'A burial', plannedAt: '2026-12-14T08:00:00.000Z', shortNotice: true, now: true }], year: { year: '2026', closedDays: 38, left: 4, most: 42 } },
 ];
 
 describe('shop hours and closures, on Joining the network', () => {
@@ -50,5 +50,7 @@ describe('shop hours and closures, on Joining the network', () => {
     expect(rows[1].textContent).toContain(t('tower.shopHours.closedNow'));
     expect(rows[1].textContent).toContain(t('tower.shopHours.shortNotice'));
     expect(rows[1].textContent).toContain(t('tower.shopHours.reason', { reason: 'A burial' }));
+    // 2026-12-16 (E11) — its closed days this year, of the 42 a year allows.
+    expect(rows[1].textContent).toContain(t('tower.shopHours.year', { year: '2026', used: 38, most: 42 }));
   });
 });

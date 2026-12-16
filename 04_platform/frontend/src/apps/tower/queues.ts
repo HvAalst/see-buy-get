@@ -162,7 +162,16 @@ export interface DisposalRow {
    * 2026-12-16 — closed under a rule that sends the box to the hub (E8): where it is now — still at its shop, with the driver the shop
    * handed it to, or kept at the hub — since when, and what the rule says is done with it then. Recorded as done once the hub has it.
    */
-  box?: { where: 'shop' | 'driver' | 'hub'; hubName: string; since: string; closedAt: string; after: string; driverName?: string };
+  box?: {
+    where: 'shop' | 'driver' | 'hub';
+    hubName: string;
+    since: string;
+    closedAt: string;
+    after: string;
+    driverName?: string;
+    /** 2026-12-16 — still at its shop a week after it was closed, with no driver collecting a bag there for its hub: staff find one. */
+    waitingLong?: boolean;
+  };
 }
 
 /** Whether a row may be closed now: never before its days after notice under its country's rule are over. */
@@ -250,6 +259,8 @@ export interface ShopHoursWatchRow {
   leastDays: number;
   leastDayHours: number;
   closures: Array<{ closureId: string; from: string; to: string; reason?: string; plannedAt: string; shortNotice?: boolean; now?: boolean }>;
+  /** 2026-12-16 (E11) — its planned closed days this calendar year (on its own country's clock), of the most a year allows. */
+  year?: { year: string; closedDays: number; left: number; most: number };
 }
 
 /** 2026-12-09 (w6-hub round 2) - a pin of its own and an address's place, both known: what the row's map draws, else nothing. */

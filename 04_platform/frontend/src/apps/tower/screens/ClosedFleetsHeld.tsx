@@ -25,7 +25,8 @@ export interface FinalSettlementRow {
   declinedAt?: string;
   declineReason?: string;
   payoutId?: string;
-  payoutStatus?: 'requested' | 'submitted' | 'settled' | 'failed' | 'reversed';
+  /** 2026-12-16 — `cancelled`: stopped by staff before it was sent; it may be proposed again. */
+  payoutStatus?: 'requested' | 'submitted' | 'settled' | 'failed' | 'reversed' | 'cancelled';
 }
 
 /** One closed fleet still owed: what, in its own currency, since when it closed, and its latest final settlement. */
@@ -41,13 +42,14 @@ export interface ClosedFleetHeldRow {
 
 /**
  * WHAT THE READER MAY DO NEXT ON A ROW — one honest step. `colleague`: the reader proposed it, so somebody else approves it; no
- * button the server would refuse. A payment refused by the rail, or one that came back, may be proposed again.
+ * button the server would refuse. A payment refused by the rail, one that came back, or one cancelled before it was sent may be
+ * proposed again.
  */
 export type SettlementStep = 'propose' | 'approve' | 'colleague' | 'onItsWay';
 export function settlementStep(s?: FinalSettlementRow): SettlementStep {
   if (!s || s.status === 'declined') return 'propose';
   if (s.status === 'proposed') return s.mine ? 'colleague' : 'approve';
-  return s.payoutStatus === 'failed' || s.payoutStatus === 'reversed' || s.payoutStatus === 'settled' ? 'propose' : 'onItsWay';
+  return s.payoutStatus === 'failed' || s.payoutStatus === 'reversed' || s.payoutStatus === 'settled' || s.payoutStatus === 'cancelled' ? 'propose' : 'onItsWay';
 }
 
 /** The line under a fleet saying where its final settlement stands, or nothing. */

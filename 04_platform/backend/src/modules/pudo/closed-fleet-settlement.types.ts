@@ -57,9 +57,9 @@ export class FinalSettlementShown {
   declinedAt?: string;
   declineReason?: string;
   payoutId?: string;
-  /** Where its payout stands, once there is one. */
-  @ApiPropertyOptional({ enum: ['requested', 'submitted', 'settled', 'failed', 'reversed'] })
-  payoutStatus?: 'requested' | 'submitted' | 'settled' | 'failed' | 'reversed';
+  /** Where its payout stands, once there is one. `cancelled` (2026-12-16): stopped by staff before it was sent; proposed again. */
+  @ApiPropertyOptional({ enum: ['requested', 'submitted', 'settled', 'failed', 'reversed', 'cancelled'] })
+  payoutStatus?: 'requested' | 'submitted' | 'settled' | 'failed' | 'reversed' | 'cancelled';
 }
 
 /** One closed fleet with money held: what the console's line counts, and its list shows. */

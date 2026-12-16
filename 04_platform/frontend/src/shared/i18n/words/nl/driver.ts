@@ -367,6 +367,7 @@ export const words: Record<string, string> = {
   "driver.home.endSheetTitle": "Je dienst beëindigen?",
   "driver.home.endBody": "{plate} gaat terug naar de vervoerder. Je krijgt vandaag geen werk meer aangeboden.",
   "driver.home.end1": "Alles wat al aan boord is blijft jouw klus",
+  "driver.home.endBoxAboard": "{count, plural, one {Je hebt nog een afgesloten doos bij je: breng hem naar {hub} en laat hem inscannen voordat je je dienst beëindigt.} other {Je hebt nog # afgesloten dozen bij je: breng ze naar {hub} en laat ze inscannen voordat je je dienst beëindigt.}}",
   "driver.home.end2": "Je kunt op elk moment een nieuwe dienst beginnen",
   "driver.home.end2Rest": "Na een werkdag rust je: je volgende dienst kan over {rest, plural, one {# uur} other {# uur}} beginnen",
   "driver.home.endConfirm": "Ja, mijn dienst beëindigen",

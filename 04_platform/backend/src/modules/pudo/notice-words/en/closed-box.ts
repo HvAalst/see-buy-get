@@ -17,4 +17,10 @@ export const EN_CLOSED_BOX = {
   'scanNote.closedBoxToDriver': 'closed box handed by {shop} to driver {driver}, for {hub}',
   'scanNote.closedBoxAtHub': 'closed box taken in at {hub} · kept for disposal',
   'scanNote.closedBoxDone': 'what was done with the box under the law of {country}: {after} · recorded by SeeBuyGet staff',
+  // 2026-12-16 — the bells of a closed box: the driver collecting a bag where one waits, the hub it is on its way to; and a shift not ended with one aboard,
+  'closedBox.driver.title': 'A closed box to take to {hub}',
+  'closedBox.driver.body': '{shop} has closed box {parcel} for {hub}, where you are taking a bag. Ask for it when you collect the bag: the shop scans your pass to hand it to you.',
+  'closedBox.hub.title': '{count, plural, one {A closed box is on its way to you} other {# closed boxes are on their way to you}}',
+  'closedBox.hub.body': '{driver} has {parcels} from {shop}, closed by SeeBuyGet staff. Scan each in from the driver under “Closed boxes” on Drop a bag, and keep it apart from the sort.',
+  'refuse.closedBox.endShiftWithBox': '{count, plural, one {You still carry closed box {parcels} for {hub}. Take it there and have it scanned in before you end your shift.} other {You still carry # closed boxes ({parcels}) for {hub}. Take them there and have them scanned in before you end your shift.}}',
 } as const;

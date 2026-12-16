@@ -783,8 +783,17 @@ export class MdpService {
     mdp.criminalRecordDeclared = true;
     mdp.recordDeclaredAt = new Date(now).toISOString();
     delete mdp.recordAskedAt;
+    delete mdp.recordRemindedAt;
     this.mdps.set(mdpId, mdp);
     return mdp;
+  }
+
+  /** 2026-12-16 — RecordDeclarationService reminded its owner, once, 14 days after the ask. */
+  noteRecordReminded(mdpId: string, now: number = Date.now()): void {
+    const mdp = this.mdps.get(mdpId);
+    if (!mdp) return;
+    mdp.recordRemindedAt = new Date(now).toISOString();
+    this.mdps.set(mdpId, mdp);
   }
 
   /** RecordDeclarationService asked its owner for it: once, kept so it is not asked again. */

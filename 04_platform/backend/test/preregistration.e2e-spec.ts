@@ -169,6 +169,14 @@ describe('signing up before a country opens, over the wire', () => {
     expect([early.status, early.body.code]).toEqual([400, 'INVALID_STATE']);
     expect(early.body.message).toMatch(/no exchange rate for ZMW/);
     await must(http().post('/v1/sbg/fx').set(bearer(amina)).send({ currency: 'ZMW', perBase: 26.4, source: 'the rehearsal' }));
+    // 2026-12-16 — and no parcel moves before the country's rule for goods nobody collects is in force: ticked by one, confirmed by
+    // a second. Asked first, refused before anything is proposed.
+    const unruled = await http().post('/v1/sbg/presence/ZM').set(bearer(amina)).send({ level: 'matched', note: 'Launch day' });
+    expect([unruled.status, unruled.body.code]).toEqual([400, 'INVALID_STATE']);
+    expect(unruled.body.message).toMatch(/no rule in force yet for goods nobody collects/);
+    expect(((await must(http().get('/v1/sbg/presence/proposals').set(bearer(brian)), 200)).items as Array<{ jurisdiction: string; status: string }>).some((p) => p.jurisdiction === 'ZM' && p.status === 'pending')).toBe(false);
+    await must(http().post('/v1/sbg/country-checklists/ZM/unclaimed_goods/tick').set(bearer(amina)).send({ value: { keptDays: 30, notice: 'app', after: 'charity', shopDoes: 'to_hub' }, source: 'The law of the country, as the lawyer read it (rehearsal)' }));
+    await must(http().post('/v1/sbg/country-checklists/ZM/unclaimed_goods/confirm').set(bearer(brian)).send({}));
 
     await must(http().post('/v1/sbg/presence/ZM').set(bearer(amina)).send({ level: 'matched', note: 'Launch day' }));
     const proposal = ((await must(http().get('/v1/sbg/presence/proposals').set(bearer(brian)), 200)).items as Array<{ proposalId: string; jurisdiction: string; status: string }>).find(

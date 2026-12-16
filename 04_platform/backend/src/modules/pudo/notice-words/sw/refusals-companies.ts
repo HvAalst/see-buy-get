@@ -248,4 +248,10 @@ export const SW_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.record.ownerOnly': 'Ni mmiliki tu, kwa kuingia kwake mwenyewe, anayetoa tamko hili',
   'recordDeclaration.title': 'Tamko lako la kutokuwa na rekodi ya uhalifu',
   'recordDeclaration.body': 'Sheria ya nchi yako sasa inakuomba hili. Fungua programu na uweke alama kwenye tamko: kazi yako inaendelea kama kawaida.',
+  'recordDeclaration.reminder.title': 'Kikumbusho: tamko lako la kutokuwa na rekodi ya uhalifu',
+  'recordDeclaration.reminder.body': 'Sheria ya nchi yako inakuomba hili, na bado halijatolewa. Fungua programu na uweke alama kwenye tamko: kazi yako inaendelea kama kawaida.',
+  'recordDeclaration.fleet.title': '{count, plural, one {Dereva # wako anahitaji} other {Madereva # wako wanahitaji}} ukaguzi wa rekodi',
+  'recordDeclaration.fleet.body': 'Sheria ya nchi yako sasa inataka rekodi ya uhalifu ya dereva ikaguliwe. Ikague kwa kila dereva aliyeorodheshwa chini ya Madereva, kisha weka alama hapo: wanaendelea kuendesha wakati huo.',
+  'recordDeclaration.fleetReminder.title': 'Kikumbusho: {count, plural, one {dereva # wako bado anahitaji} other {madereva # wako bado wanahitaji}} ukaguzi wa rekodi',
+  'refuse.record.fleetTicks': 'Dereva huyu anaendesha kwa kampuni ya magari: ofisi ya kampuni hiyo hukagua rekodi yake na kuweka alama kwenye programu ya Fleet.',
 };

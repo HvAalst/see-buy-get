@@ -50,4 +50,14 @@ export class ShopHoursWatchRow {
   leastDayHours!: number;
   /** Its closures still to come or going on, soonest first. */
   closures!: ShopClosureRow[];
+  /** 2026-12-16 (E11) — its planned closed days this calendar year, on its own country's clock, of the most a year allows. */
+  year!: ShopClosureYear;
+}
+
+/** 2026-12-16 (E11) — a shop's planned closed days in one calendar year (YYYY), of the most a year allows. */
+export class ShopClosureYear {
+  year!: string;
+  closedDays!: number;
+  left!: number;
+  most!: number;
 }

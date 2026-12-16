@@ -7,7 +7,7 @@ import { BooksService } from '../books/books.service';
 import { ACCOUNT_CODES } from '../books/books.types';
 import { EntityService } from '../entity/entity.service';
 import { sameSigner, type Signer } from '../entity/same-person';
-import { IN_FLIGHT, PAYOUT_RAIL, Payout, PayoutRail, PayoutStatus, RailOutcome, type PassedByReason, type PayeeRunOutcome, type TakeOutTurn, type TakeOutWatch } from './payout.types';
+import { IN_FLIGHT, PAYOUT_RAIL, Payout, PayoutRail, PayoutStatus, RailOutcome, type PassedByReason, type PayoutCancelledBy, type PayeeRunOutcome, type TakeOutTurn, type TakeOutWatch } from './payout.types';
 import { isSandbox } from '../runtime/sandbox';
 import { MPESA_PAYOUT_RAIL, type B2cResult, type MpesaPayoutRail } from './mpesa-payout-rail.adapter';
 import { isRefusal, payoutWayOf, type PayoutDestination, type PayoutDestinationRefusal, type PayoutDestinations, type PayoutWay } from './payout-ways';
@@ -125,20 +125,27 @@ export class PayoutService {
   }
 
   /**
-   * 2026-12-16 (G-2, G-3) — A SHOP'S TAKE-OUT RAISED BUT NOT YET SENT, WITHDRAWN: the payout ends as not sent (`failed`, with why), and
-   * the money goes back into the shop's balance at once. Only while it is raised: once handed to the rail it may land, and is left to
-   * the rail's answer. Told to nobody from here: the take-out side writes the row and tells the shop.
+   * 2026-12-16 (G-2, G-3) — A SHOP'S TAKE-OUT RAISED BUT NOT YET SENT, WITHDRAWN: the payout ends as `cancelled` — by the shop, by
+   * staff or after three runs, with why — never `failed`: nothing was sent. The money goes back into the shop's balance at once. Only
+   * while it is raised: once handed to the rail it may land, and is left to the rail's answer. Told to nobody from here: the take-out
+   * side writes the row and tells the shop.
    */
-  withdrawTakeOut(payoutId: string, reason: string, now: number = Date.now()): { entryId: string; amount: number } {
+  withdrawTakeOut(payoutId: string, by: PayoutCancelledBy, reason: string, now: number = Date.now()): { entryId: string; amount: number } {
     const payout = this.require(payoutId);
     if (payout.owed !== ACCOUNT_CODES.PAYABLE_AGENT) throw refused('INVALID_STATE', said('refuse.takeOut.notWaiting'));
     if (payout.status !== 'requested') throw refused('CONFLICT', said('refuse.takeOut.alreadySent'));
     const entryId = this.putBack(payout, 'payable');
-    payout.status = 'failed';
-    payout.failedAt = new Date(now).toISOString();
-    payout.failureReason = reason;
+    this.markCancelled(payout, by, reason, now);
     this.save(payout);
     return { entryId, amount: payout.amount };
+  }
+
+  /** 2026-12-16 — stopped before it was sent: cancelled, by whom and why. Never a failure, and never a payment on its way. */
+  private markCancelled(payout: Payout, by: PayoutCancelledBy, reason: string, now: number): void {
+    payout.status = 'cancelled';
+    payout.cancelledAt = new Date(now).toISOString();
+    payout.cancelledBy = by;
+    payout.cancelReason = reason;
   }
 
   /**
@@ -390,14 +397,17 @@ export class PayoutService {
     }
     if (result.paid) {
       if (payout.status === 'settled' || payout.status === 'reversed') return payout;
-      const wasFailed = payout.status === 'failed';
+      // 2026-12-16 — a cancelled one was never sent, so M-Pesa cannot have paid it; were it said to have, the money left all the
+      // same, and is booked as a failed one paid after all is (a book that hides money gone cannot be reconciled).
+      const wasCancelled = payout.status === 'cancelled';
+      const wasFailed = payout.status === 'failed' || wasCancelled;
       // 2026-12-15 (E2) — a shop's take-out put back into its balance when it failed, paid after all: it leaves the balance again
       // (the shop may have spent it meanwhile, and then owes it — said to the shop), so that it is paid once, not twice.
       const takenAgain = wasFailed && payout.owed === ACCOUNT_CODES.PAYABLE_AGENT ? this.takeOutAgain(payout) : undefined;
       payout.status = 'submitted';
       const settled = this.settleWhole(payout.payoutId, result.receipt, now, takenAgain);
       if (wasFailed) {
-        settled.railNote = 'Paid by M-Pesa after it was marked failed. If it was raised again since, check it was not paid twice.';
+        settled.railNote = `Paid by M-Pesa after it was marked ${wasCancelled ? 'cancelled' : 'failed'}. If it was raised again since, check it was not paid twice.`;
         this.save(settled);
       } else if (settled.railNote) {
         delete settled.railNote;
@@ -487,6 +497,9 @@ export class PayoutService {
   /**
    * It did not go. The payable stands, untouched, because the money is still owed — save a shop's take-out (2026-12-15, E2): that
    * was the shop's own ask, and goes back into its balance at once, the books first.
+   *
+   * 2026-12-16 — one still only raised, stopped by staff before any rail had it (a shop's take-out refused on the Money screen), is
+   * CANCELLED, not failed: nothing was sent. Only one handed to a rail can fail.
    */
   fail(payoutId: string, reason: string, now: number = Date.now()): Payout {
     const payout = this.require(payoutId);
@@ -494,9 +507,13 @@ export class PayoutService {
       throw refused('INVALID_STATE', said('refuse.payout.failOnItsWay', { status: codeSaid('payout', payout.status) }));
     }
     const back = payout.owed === ACCOUNT_CODES.PAYABLE_AGENT ? this.putBack(payout, 'payable') : undefined;
-    payout.status = 'failed';
-    payout.failedAt = new Date(now).toISOString();
-    payout.failureReason = reason;
+    if (payout.status === 'requested') {
+      this.markCancelled(payout, 'staff', reason, now);
+    } else {
+      payout.status = 'failed';
+      payout.failedAt = new Date(now).toISOString();
+      payout.failureReason = reason;
+    }
     const saved = this.save(payout);
     if (back) this.tellTakeOut({ payout: saved, turn: 'back', entryId: back });
     return saved;

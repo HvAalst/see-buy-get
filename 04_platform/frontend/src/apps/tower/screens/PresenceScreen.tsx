@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { ConsolePick } from '../ConsolePick';
@@ -192,9 +192,22 @@ function WhoIsWaiting({ state }: { state: TowerState }) {
   );
 }
 
-export function PresenceScreen({ state, actions }: { state: TowerState; actions: TowerActions }) {
+/**
+ * `askedCountry` (2026-12-16, round 3 N2): a country a notice asked for (`?checklist=`, openFromLink.ts), its row already opened by the
+ * console. The list is paged, so it is searched for the country by its name — the row shown wherever it stood, the page scrolled to
+ * it — then `onAskedCountrySeen` forgets it; the search stays in the box, for the person to clear.
+ */
+export function PresenceScreen({ state, actions, askedCountry, onAskedCountrySeen }: { state: TowerState; actions: TowerActions; askedCountry?: string | null; onAskedCountrySeen?: () => void }) {
   const t = useT();
   const rows = state.presence ? presenceRows(state.presence) : null;
+  const listRef = useRef<HTMLElement>(null);
+  const loaded = rows !== null;
+  useEffect(() => {
+    if (!askedCountry || !loaded) return;
+    setTimeout(() => listRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }), 0);
+    onAskedCountrySeen?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askedCountry, loaded]);
   const decided = (state.proposals ?? []).filter((p) => p.status !== 'pending').slice(0, 5);
   // 2026-12-15 — how far each country's tick list is (E8), said beside the country; read again with the list.
   const client = actions.client();
@@ -240,7 +253,7 @@ export function PresenceScreen({ state, actions }: { state: TowerState; actions:
       <Waiting state={state} actions={actions} />
       <WhoIsWaiting state={state} />
 
-      <section class="cons__panel">
+      <section class="cons__panel" ref={listRef}>
         <div class="cons__panelhead">
           <span class="cons__panelt">{rows === null ? t('tower.queues.loading') : t('tower.presence.count', { n: rows.length })}</span>
           <span class="twr-panelend">
@@ -255,7 +268,12 @@ export function PresenceScreen({ state, actions }: { state: TowerState; actions:
         {rows === null ? (
           <p class="cons__empty">{t('tower.queues.loading')}</p>
         ) : (
-          <Listing rows={rows} words={(row) => [row.jurisdiction, countryNameOf(row.jurisdiction, state.catalogue), row.level, t(LEVEL_LABEL[row.level]), row.note, row.setBy]}>
+          <Listing
+            rows={rows}
+            words={(row) => [row.jurisdiction, countryNameOf(row.jurisdiction, state.catalogue), row.level, t(LEVEL_LABEL[row.level]), row.note, row.setBy]}
+            // The country a notice asked for, by its name as the row says it: its code alone is found inside other words.
+            asked={askedCountry ? countryNameOf(askedCountry, state.catalogue) : null}
+          >
             {(shown) => (
           <table class="ctbl ctbl--stack">
             <thead>
@@ -448,6 +466,8 @@ function RecordCountry({ state, actions }: { state: TowerState; actions: TowerAc
           options={PRESENCE_LEVELS.map((option) => ({ value: option, label: t(LEVEL_LABEL[option]) }))}
           hint={form.level === 'coming' ? t('tower.presence.comingHint') : undefined}
         />
+        {/* 2026-12-16 — why it starts at Coming: no parcel moves before the country's rule for goods nobody collects is in force. */}
+        <p class="chint">{t('tower.presence.newCountryRule')}</p>
         <label class="cfield">
           <span class="cfield__label">{t('tower.presence.f.note')}</span>
           <input class="cinput" value={form.note} onInput={(e) => actions.setCountryForm({ note: e.currentTarget.value })} />
@@ -504,6 +524,18 @@ function PresenceRowView({ row, state, actions, tick }: { row: PresenceRow; stat
               {tick.waiting ? ` · ${t('tower.checklist.tagWaiting', { n: tick.waiting })}` : ''}
             </div>
           ) : null}
+          {/* 2026-12-16 — taking parcels with no rule for goods nobody collects (switched on before it was asked): it keeps running, and
+              says so in words, with its tick list one tap away. */}
+          {tick && tick.unclaimed === false && row.capabilities.takeIn ? (
+            <div class="chint" style="margin-top:4px">
+              <Icon name="warning" size={16} /> {t('tower.presence.noUnclaimedRule')}
+              {open ? null : (
+                <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => actions.open(row.jurisdiction)}>
+                  {t('tower.presence.openTickList')}
+                </button>
+              )}
+            </div>
+          ) : null}
         </td>
         <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.presence.col.promise')}</span>{t(PROMISE_LABEL[promise])}</td>
         <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.presence.col.may')}</span>
@@ -538,7 +570,7 @@ function PresenceRowView({ row, state, actions, tick }: { row: PresenceRow; stat
       {open ? (
         <tr class="is-open ctbl__editor">
           <td colSpan={6}>
-            <PresenceEditor row={row} state={state} actions={actions} />
+            <PresenceEditor row={row} state={state} actions={actions} unclaimedRule={tick?.unclaimed} />
           </td>
         </tr>
       ) : null}
@@ -554,11 +586,11 @@ function PresenceRowView({ row, state, actions, tick }: { row: PresenceRow; stat
  * never be the thing that conjures a Merchant of Record, a float and a claims provision. A move that GIVES the
  * country something is proposed for a second person; a move that takes something away is applied now.
  */
-function PresenceEditor({ row, state, actions }: { row: PresenceRow; state: TowerState; actions: TowerActions }) {
+function PresenceEditor({ row, state, actions, unclaimedRule }: { row: PresenceRow; state: TowerState; actions: TowerActions; /** 2026-12-16 — its rule for goods nobody collects is in force (undefined: not read yet). */ unclaimedRule?: boolean }) {
   const t = useT();
   const form = state.presenceForm;
   const level = (form.level || row.level) as PresenceLevel;
-  const blocker = levelBlocker(row, level);
+  const blocker = levelBlocker(row, level, unclaimedRule);
   const { gained, lost } = levelEffect(row, level);
   const busy = state.busyId === row.jurisdiction;
   // 2026-11-13 — TEST MODE: the box as ticked (or as the country stands), and what saving would send for it.
@@ -576,7 +608,7 @@ function PresenceEditor({ row, state, actions }: { row: PresenceRow; state: Towe
         value={level}
         onChange={(v) => actions.setPresenceForm({ level: v as PresenceLevel })}
         options={PRESENCE_LEVELS.map((option) => {
-          const why = levelBlocker(row, option);
+          const why = levelBlocker(row, option, unclaimedRule);
           return { value: option, label: t(LEVEL_LABEL[option]), ...(why ? { disabled: true, sub: t(why) } : {}) };
         })}
         hint={blocker ? t(blocker) : level === 'coming' && row.level !== 'coming' ? t('tower.presence.comingHint') : undefined}

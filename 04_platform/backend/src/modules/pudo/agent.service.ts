@@ -25,7 +25,7 @@ import { Geocoder, GEOCODER, type PlacedFrom } from './geocoder';
 import { countryOfSite, requireCountryCode } from './country';
 import { MediaService } from './media.service';
 import { fullDaysOf, meetsHoursRule } from './hours';
-import { closureAt, closureCalledOff, closureOverlapping, closurePlanned, closureShortened, closuresKept, daySaid, lastDayOf, liveClosure, type ShopClosure } from './shop-closure';
+import { closureAt, closureCalledOff, closureOverlapping, closurePlanned, closureShortened, closuresForgotten, closuresKept, daySaid, lastDayOf, liveClosure, type ShopClosure } from './shop-closure';
 import { locatedByOf } from './shop-set-up';
 import { Agent, AgentRequirements, AgentStatus, GeoPoint, KycDocuments, ShelfConfig, SiteToolsView, WeeklyHours } from './pudo.types';
 import { Equipment } from './cargo.types';
@@ -727,9 +727,12 @@ export class AgentService {
   planClosure(did: string, input: { from?: unknown; to?: unknown; reason?: unknown }, now: number = Date.now()): ShopClosure {
     const agent = this.require(did);
     if (!APPROVED.includes(agent.status)) throw refused('INVALID_STATE', said('refuse.closure.notApprovedYet'));
-    const kept = closuresKept(agent.closures, now);
-    const closure = closurePlanned(kept, input, now);
+    // 2026-12-16 (E11) — with the days of the closures forgotten, so the year's limit counts them (shop-closure.ts closuresForgotten).
+    const { kept, taken } = closuresForgotten(agent.closures, agent.closureDaysTaken, now);
+    const closure = closurePlanned(kept, input, now, taken);
     agent.closures = [...kept, closure].sort((x, y) => x.from.localeCompare(y.from));
+    if (taken) agent.closureDaysTaken = taken;
+    else delete agent.closureDaysTaken;
     this.agents.set(did, agent);
     this.closureTold(did, closure, 'planned');
     return closure;
@@ -765,16 +768,22 @@ export class AgentService {
     this.agents.set(did, agent);
   }
 
-  /** A closure over or called off CLOSURE_KEPT_DAYS ago is forgotten, its reason with it (Your data). Answers how many were. */
+  /**
+   * A closure over or called off CLOSURE_KEPT_DAYS ago is forgotten, its reason with it (Your data). Answers how many were. 2026-12-16
+   * (E11) — its closed days stay counted for their year (closureDaysTaken), and a year over is forgotten too.
+   */
   forgetOldClosures(now: number = Date.now()): number {
     let gone = 0;
     for (const agent of this.agents.values()) {
-      if (!agent.closures?.length) continue;
-      const kept = closuresKept(agent.closures, now);
-      if (kept.length === agent.closures.length) continue;
-      gone += agent.closures.length - kept.length;
+      if (!agent.closures?.length && !agent.closureDaysTaken) continue;
+      const { kept, taken } = closuresForgotten(agent.closures, agent.closureDaysTaken, now);
+      const sameTaken = JSON.stringify(taken ?? null) === JSON.stringify(agent.closureDaysTaken ?? null);
+      if (kept.length === (agent.closures?.length ?? 0) && sameTaken) continue;
+      gone += (agent.closures?.length ?? 0) - kept.length;
       if (kept.length) agent.closures = kept;
       else delete agent.closures;
+      if (taken) agent.closureDaysTaken = taken;
+      else delete agent.closureDaysTaken;
       this.agents.set(agent.did, agent);
     }
     return gone;
@@ -820,8 +829,17 @@ export class AgentService {
     agent.requirements = { ...agent.requirements, criminalRecordClear: true };
     agent.recordDeclaredAt = new Date(now).toISOString();
     delete agent.recordAskedAt;
+    delete agent.recordRemindedAt;
     this.agents.set(did, agent);
     return agent;
+  }
+
+  /** 2026-12-16 — RecordDeclarationService reminded its owner, once, 14 days after the ask. */
+  noteRecordReminded(did: string, now: number = Date.now()): void {
+    const agent = this.agents.get(did);
+    if (!agent) return;
+    agent.recordRemindedAt = new Date(now).toISOString();
+    this.agents.set(did, agent);
   }
 
   /** RecordDeclarationService asked its owner for it: once, kept so it is not asked again. */

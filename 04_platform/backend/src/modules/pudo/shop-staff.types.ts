@@ -121,7 +121,7 @@ export class HubMeView {
 /** One act at the counter, and who did it. Kept for the shop's owner only — never on the parcel, which other shops read. */
 export class CounterAct {
   @ApiProperty() at: string;
-  @ApiProperty({ description: 'What was done: took a parcel in, handed one over, …' }) act: string;
+  @ApiProperty({ description: 'What was done: took a parcel in, handed one over, … — in the language the app asks in (x-sbg-lang), else English.' }) act: string;
   @ApiPropertyOptional({ description: 'The parcel, bag or load it was about.' }) ref?: string;
   @ApiProperty({ description: 'Who: the person’s name, or "the owner" for the shop’s own sign-in.' }) by: string;
   @ApiProperty() staff: boolean;

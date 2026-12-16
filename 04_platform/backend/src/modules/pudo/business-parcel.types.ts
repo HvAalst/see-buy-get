@@ -355,6 +355,8 @@ export class ParcelStep {
   @ApiProperty() at!: string;
   @ApiProperty() status!: string;
   @ApiPropertyOptional() note?: string;
+  /** 2026-12-16 — a closed box dealt with under its country's rule: what was done, so the step never reads as called off. */
+  @ApiPropertyOptional({ enum: ['kept', 'charity', 'destroyed', 'sold'] }) dealtWith?: string;
 }
 
 /** One parcel, opened: the row, and what it was charged and where it has been. */

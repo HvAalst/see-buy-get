@@ -268,6 +268,22 @@ describe('CA3 + CA7 — a real company before Established or Partnered', () => {
   });
 });
 
+describe('2026-12-16 — no parcels move before the country’s rule for goods nobody collects is in force', () => {
+  it('refuses a switch-on without it, and leaves a country already taking parcels, a lowering and an unknown answer alone', () => {
+    const closed = row({ level: 'observed', capabilities: { ...LEVEL_DEFAULTS.observed } });
+    expect(levelBlocker(closed, 'matched', false)).toBe('tower.presence.needsUnclaimedRule');
+    expect(levelBlocker(row({ level: 'coming', capabilities: { ...LEVEL_DEFAULTS.coming } }), 'matched', false)).toBe('tower.presence.needsUnclaimedRule');
+    expect(levelBlocker(closed, 'matched', true)).toBeNull();
+    // Not read yet: the server says it.
+    expect(levelBlocker(closed, 'matched')).toBeNull();
+    // Signing up only moves no parcel.
+    expect(levelBlocker(closed, 'coming', false)).toBeNull();
+    // Already taking parcels (grandfathered): its own level and a lowering stay open.
+    expect(levelBlocker(row(), 'matched', false)).toBeNull();
+    expect(levelBlocker(row(), 'observed', false)).toBeNull();
+  });
+});
+
 describe('CA2 — two people switch a country on', () => {
   it('never lets the proposer approve their own change, however they spell their name', () => {
     expect(approvalBlocker(proposal(), 'Amina')).toBe('tower.presence.ownProposal');

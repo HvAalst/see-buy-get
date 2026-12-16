@@ -92,13 +92,15 @@ export class HubEarnedKindTotal {
   @ApiPropertyOptional({ description: 'Receiving only: the units counted in over those deliveries. Absent where one delivery’s units are not known.' }) units?: number;
 }
 
-const PAYOUT_STATES: readonly PayoutStatus[] = ['requested', 'submitted', 'settled', 'failed', 'reversed'];
+/** 2026-12-16 — a payout cancelled before it was sent is no payment: never the hub's last one (hubPayStanding skips it). */
+type HubPayoutStatus = Exclude<PayoutStatus, 'cancelled'>;
+const PAYOUT_STATES: readonly HubPayoutStatus[] = ['requested', 'submitted', 'settled', 'failed', 'reversed'];
 
 /** The last payment to the hub, as the payout record holds it. */
 export class HubLastPayout {
   @ApiProperty({ description: 'In the hub’s money.' }) amount: number;
   @ApiProperty({ enum: PAYOUT_STATES, description: 'requested: being prepared; submitted: sent; settled: paid in; failed: did not go (still owed); reversed: came back (owed again).' })
-  status: PayoutStatus;
+  status: HubPayoutStatus;
   @ApiProperty({ description: 'When it reached that state.' }) at: string;
   @ApiPropertyOptional({ description: 'The payment’s own reference from the way it was paid (an M-Pesa receipt), once it has one.' }) reference?: string;
 }
@@ -211,7 +213,8 @@ export function hubPayStanding(payouts: PayoutsReader | undefined, hub: EarningH
   // Its earnings only, in its money: newest first, as the payouts list them.
   const mine = payouts.list({ entityId: hub.entityId, payeeDid: hub.mdpId }).filter((p) => p.currency === hub.currency && p.owed !== ACCOUNT_CODES.PAYABLE_PERSON);
   const onItsWay = mine.filter((p) => IN_FLIGHT.includes(p.status)).reduce((s, p) => s + Math.round(p.amount * 100), 0) / 100;
-  const last = mine[0];
+  // The newest that is a payment: one cancelled before it was sent never went, and what it was for is still owed.
+  const last = mine.find((p): p is Payout & { status: HubPayoutStatus } => p.status !== 'cancelled');
   const stillOwed = payouts.owedTo(hub.entityId, hub.mdpId, hub.currency);
   const passedBy = stillOwed > 0 ? passedByOf(payouts, hub, now) : undefined;
   return {

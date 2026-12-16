@@ -1,5 +1,5 @@
 import { randomBytes } from 'crypto';
-import { CLOSURE_AHEAD_DAYS, CLOSURE_KEPT_DAYS, CLOSURE_MAX_DAYS, CLOSURE_NOTICE_DAYS, CLOSURE_REASON_MAX } from './pudo.config';
+import { CLOSURE_AHEAD_DAYS, CLOSURE_APART_DAYS, CLOSURE_KEPT_DAYS, CLOSURE_MAX_DAYS, CLOSURE_NOTICE_DAYS, CLOSURE_REASON_MAX, CLOSURE_YEAR_DAYS } from './pudo.config';
 import { refused } from './notice-words/refuse';
 import { day, said, type SayValue } from './notice-words/say';
 
@@ -16,6 +16,12 @@ import { day, said, type SayValue } from './notice-words/say';
  * CLOSURE_NOTICE_DAYS ahead and lasts CLOSURE_MAX_DAYS at most. A shop that must close sooner (illness, an emergency) still closes: its
  * closure is taken, marked short notice, and its country's vetting staff are told. It never runs on into another: two closures that
  * touch are one long one, and are refused as that.
+ *
+ * 2026-12-16 — A YEAR'S CLOSURES (the owner, E11: "most 6 weeks with a maximum of 21 days stringed"): CLOSURE_MAX_DAYS in a row at most,
+ * and closures with fewer than CLOSURE_APART_DAYS open days between them count as one stretch for it (the common practice of leave
+ * rules: a long absence is not split by coming back a day or two); CLOSURE_YEAR_DAYS days a calendar year at most, counted on the
+ * closures' own days (the shop's calendar), a closure across New Year in each of its years. The days of a closure forgotten after
+ * CLOSURE_KEPT_DAYS stay counted for their year (`taken`, Agent.closureDaysTaken). "Close for now" is not a planned closure: not counted.
  */
 export interface ShopClosure {
   closureId: string;
@@ -139,6 +145,49 @@ export function daySaid(ymd: string): SayValue {
   return day(`${d.getUTCDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()]} ${d.getUTCFullYear()}`, ymd);
 }
 
+/** The days of a closure as it stands, by calendar year (YYYY → days): nothing where it was called off before it started. */
+export function closureDaysByYear(c: Pick<ShopClosure, 'from' | 'to' | 'cancelledAt' | 'endedAt'>): Record<string, number> {
+  const s = closureSpan(c as ShopClosure);
+  if (!s) return {};
+  const out: Record<string, number> = {};
+  for (let t = s.start; t < s.end; t += DAY_MS) {
+    const year = dayOfMs(t).slice(0, 4);
+    out[year] = (out[year] ?? 0) + 1;
+  }
+  return out;
+}
+
+/** Days closed in a calendar year: the closures kept, and the days of those already forgotten (`taken`). */
+export function closedDaysIn(year: string, closures: readonly ShopClosure[] | undefined, taken?: Readonly<Record<string, number>>): number {
+  return (closures ?? []).reduce((sum, c) => sum + (closureDaysByYear(c)[year] ?? 0), taken?.[year] ?? 0);
+}
+
+/** A year's closed days as the shop and staff read them: how many used, how many left, of how many. */
+export function closureYear(year: string, closures: readonly ShopClosure[] | undefined, taken?: Readonly<Record<string, number>>): { year: string; closedDays: number; left: number; most: number } {
+  const closedDays = closedDaysIn(year, closures, taken);
+  return { year, closedDays, left: Math.max(0, CLOSURE_YEAR_DAYS - closedDays), most: CLOSURE_YEAR_DAYS };
+}
+
+/**
+ * The closed days of the stretch a closure is part of: it, and every closure with fewer than CLOSURE_APART_DAYS open days between it
+ * and the next, on either side (closures called off before they started are none).
+ */
+export function stretchDays(closures: readonly ShopClosure[], c: ShopClosure): number {
+  const spans = closures
+    .map((x) => ({ x, s: closureSpan(x) }))
+    .filter((v): v is { x: ShopClosure; s: { start: number; end: number } } => Boolean(v.s))
+    .sort((a, b) => a.s.start - b.s.start);
+  const i = spans.findIndex((v) => v.x.closureId === c.closureId);
+  if (i < 0) return 0;
+  const days = (v: { s: { start: number; end: number } }) => Math.round((dayStart(dayOfMs(v.s.end - 1)) - dayStart(dayOfMs(v.s.start))) / DAY_MS) + 1;
+  // Open days between two closures: the whole days after the one's last day and before the other's first.
+  const apart = (a: { s: { end: number } }, b: { s: { start: number } }) => Math.round((dayStart(dayOfMs(b.s.start)) - dayStart(dayOfMs(a.s.end - 1))) / DAY_MS) - 1;
+  let total = days(spans[i]);
+  for (let k = i; k > 0 && apart(spans[k - 1], spans[k]) < CLOSURE_APART_DAYS; k--) total += days(spans[k - 1]);
+  for (let k = i; k < spans.length - 1 && apart(spans[k], spans[k + 1]) < CLOSURE_APART_DAYS; k++) total += days(spans[k + 1]);
+  return total;
+}
+
 function dayAsked(v: unknown, field: string): string {
   const ymd = typeof v === 'string' ? v.trim().slice(0, 10) : '';
   if (!Number.isFinite(dayStart(ymd))) throw refused('INVALID_INPUT', said('refuse.closure.notADay'), { field });
@@ -149,8 +198,10 @@ function dayAsked(v: unknown, field: string): string {
  * A NEW CLOSURE, checked before anything is written: its days are real, it starts today or later, it ends on or after it starts, it
  * lasts CLOSURE_MAX_DAYS at most, it starts within CLOSURE_AHEAD_DAYS, and it neither overlaps nor touches a closure still to come.
  * Planned sooner than CLOSURE_NOTICE_DAYS before its first day, it is taken and marked short notice.
+ * 2026-12-16 (E11) — and, with the closures kept and the days of those forgotten (`taken`): its stretch is CLOSURE_MAX_DAYS closed days
+ * at most, and no calendar year it touches goes over CLOSURE_YEAR_DAYS — refused saying how many days that year has left.
  */
-export function closurePlanned(existing: readonly ShopClosure[] | undefined, input: { from?: unknown; to?: unknown; reason?: unknown }, now: number): ShopClosure {
+export function closurePlanned(existing: readonly ShopClosure[] | undefined, input: { from?: unknown; to?: unknown; reason?: unknown }, now: number, taken?: Readonly<Record<string, number>>): ShopClosure {
   const from = dayAsked(input.from, 'from');
   const to = dayAsked(input.to, 'to');
   const today = dayStart(dayOfMs(now));
@@ -168,7 +219,7 @@ export function closurePlanned(existing: readonly ShopClosure[] | undefined, inp
     dayStart(to) + 2 * DAY_MS,
   );
   if (near) throw refused('INVALID_STATE', said('refuse.closure.overlaps', { from: daySaid(near.from), to: daySaid(lastDayOf(near)) }), { closureId: near.closureId });
-  return {
+  const closure: ShopClosure = {
     closureId: `clo_${randomBytes(6).toString('hex')}`,
     from,
     to,
@@ -176,6 +227,16 @@ export function closurePlanned(existing: readonly ShopClosure[] | undefined, inp
     plannedAt: new Date(now).toISOString(),
     ...(start < today + CLOSURE_NOTICE_DAYS * DAY_MS ? { shortNotice: true } : {}),
   };
+  // 2026-12-16 (E11) — closures a short week apart are one stretch: CLOSURE_MAX_DAYS closed days in it at most.
+  const all = [...(existing ?? []), closure];
+  const stretch = stretchDays(all, closure);
+  if (stretch > CLOSURE_MAX_DAYS) throw refused('INVALID_INPUT', said('refuse.closure.stretchTooLong', { max: CLOSURE_MAX_DAYS, apart: CLOSURE_APART_DAYS, days: stretch }), { field: 'to' });
+  // …and CLOSURE_YEAR_DAYS a calendar year, each year it touches: what that year has left is said.
+  for (const [year, days] of Object.entries(closureDaysByYear(closure)).sort(([a], [b]) => a.localeCompare(b))) {
+    const used = closedDaysIn(year, existing, taken);
+    if (used + days > CLOSURE_YEAR_DAYS) throw refused('INVALID_INPUT', said('refuse.closure.yearFull', { max: CLOSURE_YEAR_DAYS, year, left: Math.max(0, CLOSURE_YEAR_DAYS - used) }), { field: 'to', year, left: Math.max(0, CLOSURE_YEAR_DAYS - used) });
+  }
+  return closure;
 }
 
 /** The closure of this id that is still to come or going on, or a refusal that says there is none. */
@@ -202,6 +263,24 @@ export function closureCalledOff(c: ShopClosure, now: number): ShopClosure {
   const s = closureSpan(c);
   const at = new Date(now).toISOString();
   return s && s.start <= now ? { ...c, endedAt: at } : { ...c, cancelledAt: at };
+}
+
+/**
+ * 2026-12-16 (E11) — THE CLOSURES KEPT, AND THE DAYS OF THOSE FORGOTTEN, BY YEAR: a closure forgotten after CLOSURE_KEPT_DAYS leaves its
+ * closed days counted for its year (its days only: never its reason), so a year's limit holds after the closure itself is deleted. A
+ * year over is forgotten too: kept from the year before the one `now` is in (a shop ahead of UTC is in its new year sooner).
+ */
+export function closuresForgotten(closures: readonly ShopClosure[] | undefined, taken: Readonly<Record<string, number>> | undefined, now: number): { kept: ShopClosure[]; taken?: Record<string, number> } {
+  const kept = closuresKept(closures, now);
+  const keptIds = new Set(kept.map((c) => c.closureId));
+  const out: Record<string, number> = { ...(taken ?? {}) };
+  for (const c of closures ?? []) {
+    if (keptIds.has(c.closureId)) continue;
+    for (const [year, days] of Object.entries(closureDaysByYear(c))) out[year] = (out[year] ?? 0) + days;
+  }
+  const oldest = String(new Date(now).getUTCFullYear() - 1);
+  for (const year of Object.keys(out)) if (year < oldest || !(out[year] > 0)) delete out[year];
+  return { kept, ...(Object.keys(out).length ? { taken: out } : {}) };
 }
 
 /** What is kept: every closure not over, and those over or called off within CLOSURE_KEPT_DAYS — with their reasons. */

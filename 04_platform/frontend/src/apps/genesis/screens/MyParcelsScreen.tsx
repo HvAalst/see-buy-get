@@ -113,11 +113,11 @@ function ParcelGroup({ title, items, actions }: { title: string; items: Consumer
   const t = useT();
   return (
     <Card title={title}>
-      <Listing rows={items} words={(p) => [p.parcelId, parcelRowLine(p, t), statusPresentation(p.status, t).word]}>
+      <Listing rows={items} words={(p) => [p.parcelId, parcelRowLine(p, t), statusPresentation(p.status, t, p.dealtWith).word]}>
         {(shown) => (
       <div class="rows">
         {shown.map((p) => {
-          const pres = statusPresentation(p.status, t);
+          const pres = statusPresentation(p.status, t, p.dealtWith);
           return (
             <button key={p.parcelId} type="button" class="row" onClick={() => void actions.openParcel(p.parcelId)}>
               <span class="row__ic">
@@ -186,7 +186,7 @@ function FreightGroup({ items }: { items: FreightShipmentView[] }) {
 
 function ParcelDetail({ parcel, state, actions, client }: { parcel: ConsumerParcelView; state: SendState; actions: SendActions; client: SbgClient | null }) {
   const t = useT();
-  const pres = statusPresentation(parcel.status, t);
+  const pres = statusPresentation(parcel.status, t, parcel.dealtWith);
   // On its way to their own door, paid first (2026-10-27): said as that, not as a parcel going back to a shop.
   const toDoor = Boolean(parcel.door && (parcel.door.state === 'posted' || parcel.door.state === 'taken'));
   const ladder = ladderFor(parcel.sameShop);

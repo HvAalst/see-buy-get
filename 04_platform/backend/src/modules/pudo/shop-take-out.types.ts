@@ -111,7 +111,7 @@ export class ShopTakeOutLimitsDto {
 }
 
 export class ShopTakeOutPutBackDto {
-  /** Why it is put back, for the record: the shop is told it is back, not this. */
+  /** Why it is put back: kept for the record, and shown to the shop as written, on that take-out in its app (2026-12-16). */
   @ApiProperty()
   @IsString()
   @MinLength(3)
@@ -159,7 +159,7 @@ export interface ShopTakeOutRecord {
   backWhy?: TakeOutBackWhy;
   /** 2026-12-16 (G-3) — the morning runs that passed it by, each its day: back into the balance on the third. */
   passedDays?: string[];
-  /** 2026-12-16 (G-3) — put back by staff: by whom, and why (for the record; the shop is told it is back). */
+  /** 2026-12-16 (G-3) — put back by staff: by whom (for the record, never shown to the shop), and why (shown to the shop as written). */
   putBackBy?: TakeOutHand;
   putBackWhy?: string;
 }
@@ -193,6 +193,8 @@ export class ShopTakeOutRow {
   @ApiPropertyOptional() paidAt?: string;
   @ApiPropertyOptional() backAt?: string;
   @ApiPropertyOptional({ enum: TAKE_OUT_BACK_WHYS }) backWhy?: TakeOutBackWhy;
+  /** 2026-12-16 — put back by SeeBuyGet staff (`put_back`): their reason, as they wrote it. The shop's app says it under a label in its own language. */
+  @ApiPropertyOptional() putBackWhy?: string;
   /** 2026-12-16 (G-2) — the shop may still cancel it: asked or raised, not yet sent. */
   @ApiPropertyOptional() cancellable?: boolean;
   /** 2026-12-16 (G-3) — asked, and the latest morning run passed it by: why. */

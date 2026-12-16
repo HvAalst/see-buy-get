@@ -177,6 +177,8 @@ export const NOTIFICATION_KINDS = [
   'place_gln',
   /** 2026-11-05 — parcels taken on ahead: to the shop, who takes them; to the driver, that the bag is theirs (or went to everyone). */
   'pickup_ahead',
+  /** 2026-12-16 — a closed box (E8): to a driver, one waits where they collect a bag for its hub; to a hub, one is on its way to it. */
+  'closed_box',
   'message',
   /**
    * Joining stopped short, and the applicant is the one who can finish it.
@@ -427,7 +429,9 @@ export const NOTIFICATION_KINDS = [
   'shop_hours',
   /**
    * 2026-12-16 — the owner of a shop or a hub let in before its country asked a criminal record, asked once for their declaration now
-   * (E5; RecordDeclarationService). It opens the app's home, where the declaration is (`?go=home`). Never stopped for it.
+   * (E5; RecordDeclarationService). It opens the app's home, where the declaration is (`?go=home`). Never stopped for it. 2026-12-16 —
+   * reminded once 14 days later; and a fleet office told its drivers' record checks are its own to tick (E12), opening Drivers
+   * (`?go=drivers`).
    */
   'record_declaration',
   /**

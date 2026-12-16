@@ -77,18 +77,18 @@ export function TrackScreen({ state, actions }: TrackScreenProps) {
       {res && offLadder ? (
         <Note
           tone="danger"
-          icon={statusPresentation(res.status, t).icon}
-          title={statusPresentation(res.status, t).word}
+          icon={statusPresentation(res.status, t, res.dealtWith).icon}
+          title={statusPresentation(res.status, t, res.dealtWith).word}
           detail={t('send.track.offDetail', { dest: res.destination })}
         />
       ) : null}
 
       {res && !offLadder ? (
         <>
-          <section class={`now now--${statusPresentation(res.status, t).tone}`} aria-live="polite">
-            <Icon name={statusPresentation(res.status, t).icon} size={34} class="now__ic" />
+          <section class={`now now--${statusPresentation(res.status, t, res.dealtWith).tone}`} aria-live="polite">
+            <Icon name={statusPresentation(res.status, t, res.dealtWith).icon} size={34} class="now__ic" />
             <span class="now__body">
-              <span class="now__word">{statusPresentation(res.status, t).word}</span>
+              <span class="now__word">{statusPresentation(res.status, t, res.dealtWith).word}</span>
               <span class="now__sub">
                 {res.status === 'Ready_For_Pickup'
                   ? t('send.track.collectAt', { dest: res.destination })

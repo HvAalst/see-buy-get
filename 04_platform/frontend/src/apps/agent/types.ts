@@ -144,6 +144,8 @@ export interface AgentView {
   setUpLeast?: { days?: number; dayHours?: number; hours?: number; slots: number };
   /** 2026-12-15 (E6) — the closures it planned: still to come, going on, and those over or called off within 90 days. */
   closures?: ShopClosureView[];
+  /** 2026-12-16 (E11) — the closed days of closures the server already forgot, by calendar year: still counted for that year. */
+  closureDaysTaken?: Record<string, number>;
 }
 
 /** 2026-12-15 (E6) — a closure the shop planned: whole days (its first and last, YYYY-MM-DD), and why, in its own words. */
@@ -542,6 +544,8 @@ export interface AgentParcelRow {
   size: ParcelSize;
   trackingKey?: string;
   createdAt: string;
+  /** 2026-12-16 — a closed box dealt with under its country's rule: what was done (kept, charity, destroyed, sold). */
+  dealtWith?: string;
 }
 
 /** One row of the shop's earnings ledger. */

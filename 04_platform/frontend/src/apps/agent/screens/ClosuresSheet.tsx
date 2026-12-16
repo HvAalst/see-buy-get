@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Note, Sheet } from '../../../shared/ui';
 import { formatDate, useT, type Translate } from '../../../shared/i18n';
-import { closureAsk, closureDaysSaid, closuresAhead, closureStanding, CLOSURE_MAX_DAYS, CLOSURE_NOTICE_DAYS, CLOSURE_REASON_MAX, shortNotice, todayYmd, ymdPlus } from '../../../shared/shopHours';
+import { closureAskSaid, closureDaysSaid, closuresAhead, closureStanding, closureYear, CLOSURE_APART_DAYS, CLOSURE_MAX_DAYS, CLOSURE_NOTICE_DAYS, CLOSURE_REASON_MAX, CLOSURE_YEAR_DAYS, shortNotice, thisYear, todayYmd, ymdPlus } from '../../../shared/shopHours';
 import type { AgentActions, AgentState } from '../useAgentApp';
 import type { AgentView, ShopClosureView } from '../types';
 
@@ -13,6 +13,10 @@ import type { AgentView, ShopClosureView } from '../types';
  * sooner is taken all the same and marked, and SeeBuyGet staff are told. What it does is said before it is planned: no new parcel is sent
  * here on those days, the receivers of the parcels on its shelf are told the days, and their free days do not run while it is closed.
  * A closure is shortened or called off from here; never lengthened (a longer one is planned again).
+ *
+ * 2026-12-16 (the owner, E11: "most 6 weeks with a maximum of 21 days stringed") — the year's limit and the stretch's are said before a
+ * closure is planned, with the closed days this year has left (the shop's own year, on its phone's clock); a closure that would go over
+ * either is held back here with what is left, as the server refuses it.
  */
 
 const APPROVED: ReadonlyArray<AgentView['status']> = ['APPROVED_UNFUNDED', 'ACTIVE', 'LOCKED'];
@@ -49,13 +53,18 @@ export function ClosuresSheet({ open, onClose, state, actions }: { open: boolean
   const busy = state.busy === 'closure';
   const ahead = closuresAhead(agent?.closures);
   const approved = Boolean(agent && APPROVED.includes(agent.status));
-  const ask = closureAsk({ from, to, reason });
+  const kept = { closures: agent?.closures, taken: agent?.closureDaysTaken };
+  const said = closureAskSaid({ from, to, reason }, Date.now(), kept);
+  const ask = said?.ask ?? null;
   const late = !ask && shortNotice(from);
+  const year = closureYear(thisYear(), agent?.closures, agent?.closureDaysTaken);
 
   return (
     <Sheet open={open} onClose={onClose} title={t('agent.closures.title')}>
       <p class="hint">{t('agent.closures.lede', { notice: CLOSURE_NOTICE_DAYS, max: CLOSURE_MAX_DAYS })}</p>
       <p class="hint">{t('agent.closures.what')}</p>
+      <p class="hint">{t('agent.closures.limits', { most: CLOSURE_YEAR_DAYS, max: CLOSURE_MAX_DAYS, apart: CLOSURE_APART_DAYS })}</p>
+      {approved ? <p class="t-body">{t('agent.closures.year', { year: year.year, used: year.used, most: year.most, left: year.left })}</p> : null}
 
       {ahead.length ? (
         <div class="rows" role="list" aria-label={t('agent.closures.planned')}>
@@ -103,7 +112,7 @@ export function ClosuresSheet({ open, onClose, state, actions }: { open: boolean
             <textarea id="closure-reason" class="input" rows={2} maxLength={CLOSURE_REASON_MAX} value={reason} onInput={(e) => setReason(e.currentTarget.value)} />
             <p class="hint" style="margin-top:8px">{t('agent.closures.reasonHint')}</p>
           </div>
-          {ask ? <Note tone="warn" icon="warning" title={t(`agent.closures.ask.${ask}`, { max: CLOSURE_MAX_DAYS, chars: CLOSURE_REASON_MAX })} /> : null}
+          {said ? <Note tone="warn" icon="warning" title={t(`agent.closures.ask.${said.ask}`, { max: CLOSURE_MAX_DAYS, chars: CLOSURE_REASON_MAX, days: said.days ?? 0, apart: CLOSURE_APART_DAYS, year: said.year ?? '', left: said.left ?? 0, most: CLOSURE_YEAR_DAYS })} /> : null}
           {late ? <Note tone="warn" icon="clock" title={t('agent.closures.shortNoticeTitle', { notice: CLOSURE_NOTICE_DAYS })} detail={t('agent.closures.shortNoticeBody')} /> : null}
           <Button
             chevron={false}

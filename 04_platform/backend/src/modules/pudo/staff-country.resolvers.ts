@@ -28,6 +28,7 @@ import { FieldObservationService } from './field-observation.service';
 import { TamperService } from './tamper.service';
 import { RouteConstraintService } from './route-constraint.service';
 import { TrailService } from './trail.service';
+import { BuyerReturnService } from './buyer-return.service';
 
 /**
  * 2026-11-01 — WHICH COUNTRIES EACH KIND OF RECORD TOUCHES, answered by the service that keeps it, for staff separated by
@@ -66,6 +67,7 @@ export class StaffCountryResolvers implements OnModuleInit {
     @Optional() private readonly tamper?: TamperService,
     @Optional() private readonly constraints?: RouteConstraintService,
     @Optional() private readonly trails?: TrailService,
+    @Optional() private readonly buyerReturns?: BuyerReturnService,
   ) {}
 
   onModuleInit(): void {
@@ -135,6 +137,11 @@ export class StaffCountryResolvers implements OnModuleInit {
       return unit.kind === 'load' ? this.freightCountries(unit.id) : unit.kind === 'bag' ? (this.toteCountries(unit.id) ?? []) : this.parcelCountries(unit.id);
     });
     r.register('route-constraint', (id) => (this.constraints ? some(this.constraints.get(id).country) : null));
+    // 2026-12-16 — a return a buyer asked for: its parcel's country, kept on it when asked (the shop it was collected at).
+    r.register('buyer-return', (id) => {
+      const country = this.buyerReturns?.countryOf(id);
+      return country ? some(country) : null;
+    });
     // 2026-12-06 — a shop or a hub by its DID, either one (the owner: "fix as recommended", the fifth): where numbers typed at
     // it are counted. Null when it is neither.
     r.register('counter', (did) => {

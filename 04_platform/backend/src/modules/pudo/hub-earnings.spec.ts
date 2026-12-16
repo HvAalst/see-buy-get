@@ -157,10 +157,16 @@ describe('what a hub was paid, read from its company’s books', () => {
     // More work, then a payout that did not go: still owed, all of it, and said as failed.
     at('2026-12-15T10:00:00Z', () => gate.sortLabour(HUB.mdpId, 30, 'PCL-2', KE, undefined, 'KE'));
     const next = payouts.runFor(KE, Date.parse('2026-12-16T03:00:00Z')).raised.find((p) => p.payeeDid === HUB.mdpId)!;
+    payouts.submit(next.payoutId, Date.parse('2026-12-16T06:00:00Z'), { name: 'Money staff' });
     payouts.fail(next.payoutId, 'number not registered', Date.parse('2026-12-16T07:00:00Z'));
     const failed = hubPayStanding(payouts, hub)!;
-    expect(failed).toEqual({ stillOwed: 30.5, onItsWay: 0, lastPayout: { amount: 30, status: 'failed', at: '2026-12-16T07:00:00.000Z' } });
+    expect(failed).toEqual({ stillOwed: 30.5, onItsWay: 0, lastPayout: { amount: 30, status: 'failed', at: '2026-12-16T07:00:00.000Z', reference: 'RCPT-1' } });
     expect(failed.stillOwed).toBe(owedOnBooks());
+
+    // 2026-12-16 — one stopped by staff before it was sent is cancelled: no payment, so never the hub's last one; still owed.
+    const again = payouts.runFor(KE, Date.parse('2026-12-17T03:00:00Z')).raised.find((p) => p.payeeDid === HUB.mdpId)!;
+    expect(payouts.fail(again.payoutId, 'raised in error', Date.parse('2026-12-17T04:00:00Z')).status).toBe('cancelled');
+    expect(hubPayStanding(payouts, hub)).toEqual(failed);
   });
 
   it('a run that passed the hub by says why while it is owed; a number set since is said as ready; a run that paid it clears it', () => {

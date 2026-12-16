@@ -21,6 +21,8 @@ export interface StaffReturnRow {
   askedAt: string;
   reason: string;
   photoCount: number;
+  /** 2026-12-16 — the buyer's photos still kept, each opened through support's own door to this return (operator `buyerReturnPhotoBlob`). */
+  photoRefs?: string[];
   decidedAt?: string;
   declineReason?: string;
   codeUntil?: string;

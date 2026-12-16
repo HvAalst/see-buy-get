@@ -637,6 +637,9 @@ export function createOperatorApi(sbg: SbgClient) {
     /** 2026-12-15 — the photographs of goods held for tampering, by the unit's name (a parcel's number, a bag's or a load's code): support, in its country. */
     tamperPhotoBlob: (ref: string, mediaId: string, variant?: 'full' | 'thumb') =>
       sbg.request((c) => c.GET('/v1/sbg/ops/tamper/{ref}/photos/{mediaId}', { params: { path: { ref, mediaId }, query: variant ? { variant } : {} }, parseAs: 'blob' } as never)),
+    /** 2026-12-16 — the photos a buyer added to a return they asked for, by the return: support, in its parcel's country. */
+    buyerReturnPhotoBlob: (returnId: string, mediaId: string, variant?: 'full' | 'thumb') =>
+      sbg.request((c) => c.GET('/v1/sbg/buyer-returns/{returnId}/photos/{mediaId}', { params: { path: { returnId, mediaId }, query: variant ? { variant } : {} }, parseAs: 'blob' } as never)),
 
     verifyCompanyDocument: (entityId: string, documentId: string, by?: string) =>
       sbg.request((c) =>

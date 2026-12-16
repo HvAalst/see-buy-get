@@ -127,7 +127,7 @@ export function overridesOf(row: PresenceRow): Partial<Record<PresenceCapability
  * that creates a Merchant of Record, a float and a claims provision that do not exist, so the screen
  * refuses to offer it rather than letting somebody press it and read a 400.
  */
-export function levelBlocker(row: PresenceRow, level: PresenceLevel): MessageKey | null {
+export function levelBlocker(row: PresenceRow, level: PresenceLevel, unclaimedRule?: boolean): MessageKey | null {
   // COMING is for a country that has not opened (2026-10-25) — the server refuses it too. Stopping new work is observed.
   if (level === 'coming' && row.level !== 'coming' && (row.capabilities.takeIn || row.openedAt)) return 'tower.presence.comingAfterOpen';
   // CA3 — a company of ours still in draft may be proposed up to Established once its record is READY; the
@@ -135,6 +135,9 @@ export function levelBlocker(row: PresenceRow, level: PresenceLevel): MessageKey
   if (level === 'established' && !row.hasEntity && !(row.companies ?? []).some((c) => c.kind === 'sister' && c.ready)) return 'tower.presence.needsCompany';
   // CA7 — Partnered means a recorded partner: active, or a draft whose record is ready.
   if (level === 'partnered' && !(row.companies ?? []).some((c) => c.kind === 'partner' && (c.status === 'active' || c.ready))) return 'tower.presence.needsPartner';
+  // 2026-12-16 — no parcels move in a country before its rule for goods nobody collects is in force (its tick list): switching one on
+  // is refused until then — the server refuses it too. `unclaimedRule` unknown (the tick lists not read yet): left to the server.
+  if (unclaimedRule === false && LEVEL_DEFAULTS[level].takeIn && !row.capabilities.takeIn) return 'tower.presence.needsUnclaimedRule';
   return null;
 }
 
@@ -183,7 +186,12 @@ export interface NewCountryForm {
   testersOnly?: boolean;
 }
 
-export const EMPTY_COUNTRY_FORM: NewCountryForm = { jurisdiction: '', level: 'matched', note: '' };
+/**
+ * 2026-12-16 — a new country starts where nothing moves: taking sign-ups (Coming). No country is switched on for parcels before its
+ * rule for goods nobody collects is in force, and that is ticked on its tick list once its row exists — so a higher level picked here
+ * for a country without it is refused by the server, in its own words.
+ */
+export const EMPTY_COUNTRY_FORM: NewCountryForm = { jurisdiction: '', level: 'coming', note: '' };
 
 /** CA1 — one country from the catalogue: what the network knows of it, and whether it can price in its money. */
 export interface CatalogueCountry {

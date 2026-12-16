@@ -192,6 +192,9 @@ export interface PublicWay {
   headingTo?: string;
 }
 
+/** 2026-12-16 — what was done with a closed box at its end, under its country's rule (the server's ParcelScan dealtWith). */
+export type DealtWith = 'kept' | 'charity' | 'destroyed' | 'sold';
+
 export interface TrackView {
   kind?: 'parcel';
   /** 2026-12-13 — its way, stop by stop. */
@@ -212,6 +215,8 @@ export interface TrackView {
   store?: { vendorId: string; name: string };
   /** 2026-11-05 — handed in and collected at the one shop: no bus, no hub. */
   sameShop?: boolean;
+  /** 2026-12-16 — a closed box dealt with under its country's rule: what was done, said in place of "Cancelled". */
+  dealtWith?: DealtWith;
 }
 
 /** A parcel running late — the server's one rule, behind the notice, this page and the list alike. */
@@ -358,7 +363,9 @@ export interface ConsumerParcelView {
   store?: { vendorId: string; name: string; rated: boolean };
   createdAt: string;
   updatedAt: string;
-  timeline: Array<{ at: string; status: ParcelStatus | 'CREATED'; note?: string }>;
+  timeline: Array<{ at: string; status: ParcelStatus | 'CREATED'; note?: string; dealtWith?: DealtWith }>;
+  /** 2026-12-16 — a closed box dealt with under its country's rule: what was done, said in place of "Cancelled". */
+  dealtWith?: DealtWith;
   /** Present while it is running late (see RunningLate). */
   runningLate?: RunningLate;
   /** The in-app collection token (S22) — only on the single-parcel detail, for the receiver, when ready. */

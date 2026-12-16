@@ -88,6 +88,9 @@ describe('a company of ours switched on where people already work', () => {
   it('2 · somebody asks about Zambia; it opens with no company of ours behind the money, and they are told we will write again', async () => {
     await must(http().post('/v1/sbg/countries/ZM/interest').send({ kind: 'carrier', email: MWILA, message: 'Two lorries, Lusaka to Ndola' }));
     await must(http().post('/v1/sbg/fx').set(bearer(amina)).send({ currency: 'ZMW', perBase: 26.4, source: 'the rehearsal' }));
+    // 2026-12-16 — no parcel moves before Zambia's rule for goods nobody collects is in force: ticked by one, confirmed by the other.
+    await must(http().post('/v1/sbg/country-checklists/ZM/unclaimed_goods/tick').set(bearer(amina)).send({ value: { keptDays: 30, notice: 'app', after: 'charity', shopDoes: 'to_hub' }, source: 'The law of the country, as the lawyer read it (rehearsal)' }));
+    await must(http().post('/v1/sbg/country-checklists/ZM/unclaimed_goods/confirm').set(bearer(brian)).send({}));
     await raise('matched');
     const [open] = mailsTo(MWILA, 'country-open');
     expect(JSON.stringify(open)).toContain('When a company is established there, that changes and we will write again.');
@@ -175,7 +178,8 @@ describe('a company of ours switched on where people already work', () => {
         .set(bearer(mutale))
         .send({ contactName: 'Front desk', phone: '+260211100200', deskPhone: '+260211100300', address: '1 Cairo Road, Lusaka', visitDays: ['mon', 'tue', 'wed', 'thu', 'fri'], visitFrom: '09:00', visitTo: '16:00', visitorsPerHour: 6 }),
     );
-    expect((await missing()).filter((k) => k.startsWith('checklist:'))).toEqual(['checklist:unclaimed_goods', 'checklist:criminal_record']);
+    // Its rule for goods nobody collects has been in force since it opened (2026-12-16); whose criminal record its law asks has not.
+    expect((await missing()).filter((k) => k.startsWith('checklist:'))).toEqual(['checklist:criminal_record']);
     // 2026-12-15 (E8) — Zambia's tick list: what its law says of goods nobody collects, and whose criminal record it asks.
     // Ticked by one of staff with where the law is written, confirmed by the other; the one who ticked cannot confirm it.
     const law = { source: 'The law of the country, as the lawyer read it (rehearsal)' };

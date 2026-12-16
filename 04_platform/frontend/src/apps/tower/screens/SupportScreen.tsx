@@ -107,7 +107,7 @@ export function SupportScreen({ state, actions }: { state: TowerState; actions: 
             <div class="cons__panelhead">
               <span class="cons__panelt">{p.parcelId}</span>
               <span class="ctbl__sub">
-                <span class="ctag ctag--info">{parcelStatusWord(String(p.status), t)}</span> {p.size ?? '—'} · {p.origin ?? '—'} → {p.destination ?? '—'}
+                <span class="ctag ctag--info">{parcelStatusWord(String(p.status), t, p.scans?.[p.scans.length - 1]?.dealtWith)}</span> {p.size ?? '—'} · {p.origin ?? '—'} → {p.destination ?? '—'}
                 {/* WHOSE PROMISE. An operator answering the phone about a parcel has to know whether this
                     is ours to answer for or a carrier's — it decides what they may offer the person on
                     the line. Absent on parcels taken in before the question was asked. */}
@@ -174,7 +174,7 @@ export function SupportScreen({ state, actions }: { state: TowerState; actions: 
                 <tbody>
                   {(p.scans ?? []).map((s, i) => (
                     <tr key={`${s.at}-${i}`}>
-                      <td class="ctbl__strong">{parcelStatusWord(String(s.status), t)}</td>
+                      <td class="ctbl__strong">{parcelStatusWord(String(s.status), t, s.dealtWith)}</td>
                       <td class="ctbl__sub">{s.note || '—'}</td>
                       <td class="ctbl__sub">
                         {new Date(s.at).toLocaleString(readerLocale())}
@@ -218,7 +218,7 @@ export function SupportScreen({ state, actions }: { state: TowerState; actions: 
         </>
       )}
       {/* 2026-12-15 — returns buyers asked for, where each stands: its parcel opens in the lookup above with one tap. */}
-      <BuyerReturnsPanel client={actions.client()} onOpen={(id) => void actions.lookupParcel(id)} />
+      <BuyerReturnsPanel client={actions.client()} onOpen={(id) => void actions.lookupParcel(id)} state={state} actions={actions} />
     </>
   );
 }

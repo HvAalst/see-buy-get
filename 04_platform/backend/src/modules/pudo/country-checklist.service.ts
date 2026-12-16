@@ -148,16 +148,29 @@ export class CountryChecklistService implements CountryRuleBook, OnModuleDestroy
     return { country: c, items, done, total: items.length, complete: done === items.length };
   }
 
-  /** How far each of these countries is: what a console row says beside the country. */
-  summaries(countries: string[]): Array<{ country: string; done: number; total: number; waiting: number }> {
+  /**
+   * How far each of these countries is: what a console row says beside the country. 2026-12-16 — and whether its rule for goods
+   * nobody collects is in force (`unclaimed`): no country is switched on for parcels before it is, and one already taking them
+   * without it is shown so on Where we operate.
+   */
+  summaries(countries: string[]): Array<{ country: string; done: number; total: number; waiting: number; unclaimed: boolean }> {
     const all = new Set([...countries.map((c) => c.trim().toUpperCase()), ...[...this.entries.values()].map((e) => e.country)]);
     return [...all]
       .filter((c) => catalogueEntry(c))
       .sort()
       .map((country) => {
         const es = CHECKLIST_ITEMS.map((item) => this.entries.get(keyOf(country, item)));
-        return { country, done: es.filter((e) => e?.current).length, total: CHECKLIST_ITEMS.length, waiting: es.filter((e) => e?.pending).length };
+        return { country, done: es.filter((e) => e?.current).length, total: CHECKLIST_ITEMS.length, waiting: es.filter((e) => e?.pending).length, unclaimed: Boolean(this.answerOf(country, 'unclaimed_goods')) };
       });
+  }
+
+  /**
+   * 2026-12-16 — THE COUNTRIES TAKING PARCELS WITH NO RULE FOR GOODS NOBODY COLLECTS IN FORCE, of those given (the ones whose standing
+   * lets goods be taken in): switched on before the rule was asked (grandfathered — they keep running), each told to its administrators
+   * until the rule is ticked and confirmed (staff-notice.sources.ts, `unclaimedRule`).
+   */
+  withoutUnclaimedRule(takingGoods: string[]): string[] {
+    return [...new Set(takingGoods.map((c) => c.trim().toUpperCase()))].filter((c) => catalogueEntry(c) && !this.answerOf(c, 'unclaimed_goods')).sort();
   }
 
   /** The answers waiting for a second person, each with who gave it: told to staff of that country (staff notices), not to them. */

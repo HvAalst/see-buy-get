@@ -4,7 +4,7 @@ import { EntityService } from '../../foundation/entity/entity.service';
 import { sameSigner } from '../../foundation/entity/same-person';
 import { PayoutService } from '../../foundation/payouts/payout.service';
 import { WAY_LIMITS, isRefusal, payoutWayOf } from '../../foundation/payouts/payout-ways';
-import type { TakeOutTurn } from '../../foundation/payouts/payout.types';
+import type { PayoutCancelledBy, TakeOutTurn } from '../../foundation/payouts/payout.types';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { ACCOUNT_CODES } from '../../foundation/books/books.types';
 import { PersistentMap, allOrNothing } from '../../foundation/store/persistent-map';
@@ -345,7 +345,7 @@ export class ShopTakeOutService implements OnModuleInit {
     const at = new Date(now).toISOString();
     const amount = allOrNothing(() => {
       const back = payout
-        ? this.payouts.withdrawTakeOut(payout.payoutId, BACK_REASON[why], now)
+        ? this.payouts.withdrawTakeOut(payout.payoutId, CANCELLED_BY[why], why === 'put_back' && extra.putBackWhy ? `${BACK_REASON[why]}: ${extra.putBackWhy}` : BACK_REASON[why], now)
         : { entryId: this.payouts.takeOutBack({ entityId: record.entityId, payeeDid: record.did, amount: record.amount, currency: record.currency, ref: record.takeOutId }), amount: record.amount };
       this.gate.takeOutRow(record.did, '+', back.amount, record.takeOutId, back.entryId);
       this.takeOuts.set(record.takeOutId, { ...record, ...extra, state: 'back', backAt: at, backWhy: why, ...(payout ? { payoutId: payout.payoutId } : {}) });
@@ -431,6 +431,8 @@ export class ShopTakeOutService implements OnModuleInit {
       ...(last.paidAt ? { paidAt: last.paidAt } : {}),
       ...(last.backAt ? { backAt: last.backAt } : {}),
       ...(last.backWhy ? { backWhy: last.backWhy } : {}),
+      // 2026-12-16 — put back by staff: their reason, as they wrote it, for the shop to read in its own app.
+      ...(last.backWhy === 'put_back' && last.putBackWhy ? { putBackWhy: last.putBackWhy } : {}),
       // 2026-12-16 (G-2) — the shop may cancel it while it is asked or raised, not yet sent.
       ...(last.state === 'asked' && (!payout || payout.status === 'requested') ? { cancellable: true } : {}),
       ...(passedBy ? { passedBy } : {}),
@@ -455,7 +457,8 @@ export class ShopTakeOutService implements OnModuleInit {
     const at = new Date().toISOString();
     if (turn === 'back') {
       if (entryId) this.gate.takeOutRow(payout.payeeDid, '+', payout.amount, record?.takeOutId ?? payout.payoutId, entryId);
-      const why: ShopTakeOutRecord['backWhy'] = payout.status === 'reversed' ? 'reversed' : payout.submittedAt ? 'failed' : 'refused';
+      // Stopped by staff before it was sent (cancelled), failed on its way, or bounced after it was paid.
+      const why: ShopTakeOutRecord['backWhy'] = payout.status === 'reversed' ? 'reversed' : payout.status === 'cancelled' || !payout.submittedAt ? 'refused' : 'failed';
       if (record) this.takeOuts.set(record.takeOutId, { ...record, state: 'back', payoutId: payout.payoutId, backAt: at, backWhy: why });
       this.tell(payout.payeeDid, payout.amount, payout.currency, why === 'refused' ? 'refused' : 'back', payout.payoutId);
       return;
@@ -472,7 +475,11 @@ export class ShopTakeOutService implements OnModuleInit {
   private passed(told: Extract<TakeOutTurn, { turn: 'passed' }>): void {
     const record = this.of(told.payeeDid).find((t) => t.state === 'asked' && t.entityId === told.entityId);
     if (!record) return;
-    const days = [...new Set([...(record.passedDays ?? []), told.day])];
+    // 2026-12-16 — counted on the shop's own days, on its country's clock (as once a day is), never the run's UTC day: two runs on
+    // one day of the shop's are one, wherever midnight falls in UTC.
+    const shop = this.agents.find(record.did);
+    const day = shop ? this.dayOf(shop, Date.parse(told.at)).day : told.day;
+    const days = [...new Set([...(record.passedDays ?? []), day])];
     if (days.length < TAKE_OUT_PASSED_RUNS) {
       this.takeOuts.set(record.takeOutId, { ...record, passedDays: days });
       return;
@@ -480,7 +487,10 @@ export class ShopTakeOutService implements OnModuleInit {
     this.giveBack({ ...record, passedDays: days }, 'passed_by', Date.parse(told.at));
   }
 
-  /** On the shop's bell, one tap from its balance on "My shop". Never a text: texts carry only codes. */
+  /**
+   * On the shop's bell, one tap to its take-out sheet on "My shop" (`?go=takeout`, 2026-12-16), where what became of it — and, put
+   * back by staff, why — is said. Never a text: texts carry only codes.
+   */
   private tell(did: string, amount: number, currency: string, what: 'paid' | 'back' | 'refused' | 'paidAfterBack' | 'cancelled' | 'passed_by' | 'put_back', payoutId: string, to?: string): void {
     const sum = money(`${amount.toFixed(2)} ${currency}`, amount, currency);
     const words =
@@ -496,7 +506,7 @@ export class ShopTakeOutService implements OnModuleInit {
                 ? noticeOf(said('takeOut.putBack.title'), said('takeOut.back.body', { amount: sum }))
                 : noticeOf(said(what === 'refused' ? 'takeOut.refused.title' : 'takeOut.back.title'), said('takeOut.back.body', { amount: sum }));
     void this.notices
-      ?.notify(did, { kind: 'money_in', ...words, link: '/?go=home', tag: `take-out:${payoutId}:${what}`, data: { payoutId } })
+      ?.notify(did, { kind: 'money_in', ...words, link: '/?go=takeout', tag: `take-out:${payoutId}:${what}`, data: { payoutId } })
       .catch((err: Error) => this.logger.warn(`take-out notice failed for ${did}: ${err.message}`));
   }
 
@@ -514,12 +524,18 @@ export class ShopTakeOutService implements OnModuleInit {
   }
 }
 
-/** Why a payout raised for a take-out was withdrawn, as the Money screen reads it under the payout (staff's own words: English). */
+/**
+ * Why a payout raised for a take-out was withdrawn, kept on the cancelled payout for the record (English, as rail notes are); the console
+ * says who stopped it in its reader's own words from `cancelledBy`.
+ */
 const BACK_REASON: Record<'cancelled' | 'passed_by' | 'put_back', string> = {
   cancelled: 'Cancelled by the shop before it was sent',
   passed_by: 'Not raised on three morning runs: put back into the shop’s balance',
   put_back: 'Put back into the shop’s balance by SeeBuyGet staff',
 };
+
+/** 2026-12-16 — who stopped the payout raised for it: the shop, three morning runs, or SeeBuyGet staff. */
+const CANCELLED_BY: Record<'cancelled' | 'passed_by' | 'put_back', PayoutCancelledBy> = { cancelled: 'shop', passed_by: 'runs', put_back: 'staff' };
 
 /** A hand as kept on the record: its name, its account and its side — nothing of how the reader reads it. */
 function handKept(h: TakeOutHand): TakeOutHand {

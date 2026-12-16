@@ -260,8 +260,21 @@ export interface StatusPresentation {
   tone: 'ok' | 'info' | 'danger';
 }
 
-/** Plain words for every state — grade-3 reading level, no logistics jargon. */
-export function statusPresentation(status: ParcelStatus, t: Translate): StatusPresentation {
+/** 2026-12-16 — what was done with a closed box at its end, in words. */
+const DEALT_AFTER: Record<string, MessageKey> = {
+  kept: 'send.status.after.kept',
+  charity: 'send.status.after.charity',
+  destroyed: 'send.status.after.destroyed',
+  sold: 'send.status.after.sold',
+};
+
+/**
+ * Plain words for every state — grade-3 reading level, no logistics jargon. 2026-12-16 — `dealtWith`: a closed box dealt with under its
+ * country's rule says so, with what was done, never "Cancelled" (its status stays Voided on the server).
+ */
+export function statusPresentation(status: ParcelStatus, t: Translate, dealtWith?: string): StatusPresentation {
+  const after = status === 'Voided' && dealtWith ? DEALT_AFTER[dealtWith] : undefined;
+  if (after) return { word: t('send.status.dealtWith', { after: t(after) }), icon: 'check', tone: 'info' };
   switch (status) {
     case 'Created':
       return { word: t('send.status.created'), icon: 'edit', tone: 'info' };
@@ -351,7 +364,7 @@ export function freightTrackSummary(view: FreightTrackView, t: Translate, locale
 }
 
 export function trackSummary(view: TrackView, t: Translate): string {
-  const status = statusPresentation(view.status, t).word.toLowerCase();
+  const status = statusPresentation(view.status, t, view.dealtWith).word.toLowerCase();
   const atDest = view.status === 'Ready_For_Pickup' || view.status === 'Unclaimed' || view.status === 'Delivered';
   const said = atDest ? t('send.logic.trackAt', { ref: view.ref, status, dest: view.destination }) : t('send.logic.trackPlain', { ref: view.ref, status });
   // Read aloud as it is shown: a parcel running late says so, in the same words as the note on the page.

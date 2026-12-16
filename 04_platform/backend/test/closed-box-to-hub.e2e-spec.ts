@@ -142,6 +142,11 @@ describe('a closed box handed to the next driver for the hub (E8)', () => {
     // Staff cannot record an end before the hub has it.
     expect((await http().post(`/v1/sbg/parcels/${id}/disposed`).set(operator).send({})).status).toBeGreaterThanOrEqual(400);
 
+    // 2026-12-16 — the driver cannot end their shift with the box aboard: refused in words, the shift still on.
+    const stillAboard = await http().post(`/v1/sbg/fleet/drivers/${d.did}/end-session`).set(driverToken).send({});
+    expect(stillAboard.status).toBe(400);
+    expect(JSON.stringify(stillAboard.body)).toContain(`You still carry closed box ${id} for CBX Sort ${tag}`);
+
     // The hub scans it in and keeps it, apart from the sort.
     const atHub = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/closed-boxes/take-in`).set(hubToken).send({ code: id }).expect(201)).body;
     expect(atHub.kept.map((b: { parcelId: string }) => b.parcelId)).toEqual([id]);
@@ -165,6 +170,10 @@ describe('a closed box handed to the next driver for the hub (E8)', () => {
     const trail = app.get(TrailService).of(id).steps.filter((s) => s.kind === 'scan');
     expect(trail).toHaveLength(parcels.get(id).scans.filter((s) => s.status !== 'CREATED').length);
     expect(trail.slice(-4).every((s) => s.state === 'intact')).toBe(true);
+    // 2026-12-16 — its last step says what was done, so no screen reads the end as "Voided".
+    expect(trail[trail.length - 1]).toMatchObject({ dealtWith: 'charity' });
+    // The hub has it: the driver ends their shift.
+    await http().post(`/v1/sbg/fleet/drivers/${d.did}/end-session`).set(driverToken).send({}).expect(201);
     // The chain: the shop, the driver, the hub.
     expect((parcels.get(id).custody ?? []).slice(-3).map((l) => l.holderKind)).toEqual(['shop', 'driver', 'hub']);
   });

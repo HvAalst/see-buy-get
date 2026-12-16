@@ -156,3 +156,25 @@ To decide now:
 **Recommendation.** A per-day keeping fee per box set by the country's company, the same as the shop's holding figure, paid out of the company's margin from the day the hub takes it in until staff record the end; capped at the rule's days.
 
 **Decided 2026-12-16 (the owner):** "a waiting box at a hub is not paid for. but it should report for action to be triggered." **Built:** the hub is paid nothing for keeping a closed box. Once the box is at its hub and its days after notice are over, it reports itself to the staff who deal with disposal (staff notice "Awaiting disposal": at once when their console is closed, then in their morning notice every day) until they record what was done with it. Before those days are over it reports nothing, since nobody can act on it yet. The Hub app shows, under each kept box, the day staff are asked from, and from that day that they are asked each morning.
+
+## E11. How long a shop may be closed in a year
+
+**The case (found 16 December 2026).** A closure lasts at most 28 days, and closures may not touch, but a shop could plan one 28-day closure after another with a few open days between, and be closed most of the year while still counted as a shop of the network.
+
+**Decided 2026-12-16 (the owner: "most 6 weeks with a maximum of 21 days stringed").** A shop's planned closures add up to at most 6 weeks (42 days) in a calendar year, and at most 21 days in a row. **Built 16 December 2026.** Closures with fewer than 7 open days between them count as one stretch for the 21 days (the common practice of leave rules: a long absence is not split by opening a day or two). A closure that would pass either limit is refused, saying how many days that year has left; the Shop app shows the days taken and left this year. Closures already forgotten after their keeping time still count for their year.
+
+## E12. A driver's record check where a country comes to ask it after the driver joined
+
+**The case (found 16 December 2026).** When a country's tick list turns the criminal record on, the drivers already riding are listed as missing for staff, who must check each one; the fleet office that ticked the check when it added its driver cannot tick it again.
+
+**Decided 2026-12-16 (the owner: "as per recommendation").** A fleet office ticks the check for its own drivers in the Fleet app, as at registration; staff check the couriers who ride for themselves. **Built 16 December 2026.** The Fleet app lists its drivers whose check is missing and its office ticks each, told once on its bell and reminded once after 14 days; staff are refused for a fleet's driver, and their list keeps the couriers who ride for themselves. Still open: a fleet driver's check missing after 30 days does not yet reach staff (in the next weaknesses).
+
+## E13. A driver ending a shift with bags still aboard
+
+**Today (16 December 2026).** A driver cannot end a shift with a closed box aboard (built with E8): they take it to its hub first, and staff may end the shift for them. Bags are not checked: a driver may end a shift with bags of parcels still aboard, and nothing tells the hub, the shop or staff that the bags will spend the night in a vehicle.
+
+**To decide.** Does ending a shift with bags aboard (a) stay allowed, as today; (b) stay allowed but the driver says why (a run over several days, a breakdown, the hub closed) and the bags' next place is told; or (c) is refused, as for a closed box, unless the bags belong to a run over several days?
+
+**Why common practice does not settle it.** Parcel carriers with depots bring every bag back to the depot at the end of the day, so a van is empty overnight. Long-distance road carriers keep the load aboard overnight as a matter of course. SeeBuyGet has both, often with the same drivers and their own vehicles, and the choice decides how strict the network is with independent drivers. It is also an insurance matter: what cover holds for goods kept overnight in a private vehicle.
+
+**Recommendation.** (b): ending a shift with bags aboard asks one tap for the reason (a run over several days, a breakdown, the hub closed, other). The reason and the bags go on each parcel's trail, and the next shop or hub is told. A bag on a local run still aboard the next morning goes on the console's list for staff.

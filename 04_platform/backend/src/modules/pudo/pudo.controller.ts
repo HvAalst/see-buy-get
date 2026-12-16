@@ -112,7 +112,7 @@ import { StoreActivityService } from './store-activity.service';
 import { actingDid, actingTenant, auditActor, auditHand } from '../../foundation/auth/acting';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { namedStaff, staffOf } from './staff-of';
-import { criminalRecordAsked } from './country-checklist';
+import { criminalRecordAsked, unclaimedRuleOf } from './country-checklist';
 import { ClosedFleetSettlementService } from './closed-fleet-settlement.service';
 import { ClosedFleetsHeld, FinalSettlementApproveDto, FinalSettlementDeclineDto, FinalSettlementProposeDto, FinalSettlementShown } from './closed-fleet-settlement.types';
 import { COUNTRY_PICKED_HEADER, pickedScope } from '../../foundation/auth/staff-country.interceptor';
@@ -258,6 +258,7 @@ import type { DriverPassport } from './fleet.types';
 import { phoneAtHandover } from './handover-position';
 import { AddressSearchService, GEOCODER, Geocoder, placedFrom } from './geocoder';
 import { CounterLogInterceptor } from './shop-staff.controller';
+import { ClosedBoxService } from './closed-box.service';
 import { AtTheCounter, staffKeyOf } from '../../foundation/auth/at-the-counter';
 import { badgePicture } from './badge-picture';
 import { PilotService } from './pilot.service';
@@ -538,6 +539,8 @@ export class SbgController {
     @Optional() private readonly freightClearing?: FreightClearingService,
     // 2026-12-13 — the sheet of each hand-over at the counter, answered by the driver (the counter, round C, item 8).
     @Optional() private readonly handOverSheets?: CounterHandOverService,
+    // 2026-12-16 — a shift is not ended by its driver with a closed box aboard, as a box must reach its hub (closed-box.service.ts).
+    @Optional() private readonly closedBoxes?: ClosedBoxService,
   ) {}
 
   /** 2026-12-11 (part 6) — where a company stands with the code of conduct; nothing where it cannot be read. */
@@ -1341,6 +1344,22 @@ export class SbgController {
   }
 
   /**
+   * 2026-12-16 — NO PARCELS MOVE IN A COUNTRY BEFORE ITS RULE FOR GOODS NOBODY COLLECTS IS IN FORCE (E8; helper K, round 3). A change
+   * that would let goods be taken in where they are not now — any level that grants it, or an override that does — is refused while
+   * the country's tick list has no confirmed answer for unclaimed goods: the day a parcel is not collected, somebody must know how long
+   * it is kept, how its owner is told and what is done after. Asked when it is proposed and again when it is approved, as the rate is.
+   * A country already taking goods keeps running (grandfathered, as a new licensing condition commonly applies to new grants and not to
+   * operations already lawful): Where we operate shows its rule is missing, and its administrators are told (staff-notice.sources.ts).
+   */
+  private requireUnclaimedRuleToSwitchOn(jurisdiction: string, level: string, overrides?: Partial<Record<PresenceCapability, boolean>>): void {
+    const code = jurisdiction.trim().toUpperCase();
+    const country = catalogueEntry(code);
+    if (!country || !LEVEL_DEFAULTS[level as PresenceLevel]) return;
+    const switchingOn = !this.presence.can(code, 'takeIn') && capabilitiesOf(level as PresenceLevel, overrides).takeIn;
+    if (switchingOn && !unclaimedRuleOf(code)) throw refused('INVALID_STATE', said('refuse.controller.noUnclaimedRuleYet', { country: countryShown(country.name, country.code) }));
+  }
+
+  /**
    * CA9 — what lowering or closing a country would leave behind, read BEFORE anybody presses it: parcels on shelves
    * there and whose promise they were taken in under, loads starting or ending there, what our companies still owe
    * suppliers there, and who is registered there. Operator-only.
@@ -1392,6 +1411,7 @@ export class SbgController {
     // Established or Partnered — whether the company is ready. Only then is a draft company switched on.
     const proposal = this.presence.assertApprovable(proposalId, by, undefined, who.key);
     this.requirePriceableSwitchOn(proposal.jurisdiction, proposal.level);
+    this.requireUnclaimedRuleToSwitchOn(proposal.jurisdiction, proposal.level, proposal.overrides);
     const company = this.requireReadyCompanyFor(proposal.jurisdiction, proposal.level);
     /*
      * THE COUNTRY'S TERMS NAMING THE COMPANY, published by this approval (the user, 2026-10-25: "staff publish that
@@ -1502,6 +1522,7 @@ export class SbgController {
   @Post('presence/:jurisdiction')
   setPresence(@Param('jurisdiction') jurisdiction: string, @Body() dto: PresenceDto, @Actor() actor: IntrospectionResult) {
     this.requirePriceableSwitchOn(jurisdiction, dto.level);
+    this.requireUnclaimedRuleToSwitchOn(jurisdiction, dto.level, dto.overrides as Partial<Record<PresenceCapability, boolean>> | undefined);
     this.requireReadyCompanyFor(jurisdiction, dto.level);
     // CA2 — a change that raises the country becomes a proposal for a second person; a lowering is applied now — and
     // the people it lowers it for are told.
@@ -8903,7 +8924,8 @@ export class SbgController {
     }
     return this.drivers
       .list({ managerDid: actingTenant(actor) })
-      .map((d) => ({ ...this.driverFor(d, actor), rateReach: this.dispatch.rateReachFor(d.did), papers: driverPapers(d), offRoad: this.paperLinesOf(d, req) }));
+      // 2026-12-16 (E12) — a fleet's driver whose record check their country now asks and nobody ticked: the office's to tick, here.
+      .map((d) => ({ ...this.driverFor(d, actor), rateReach: this.dispatch.rateReachFor(d.did), papers: driverPapers(d), offRoad: this.paperLinesOf(d, req), ...(d.managerDid && this.drivers.recordMissing(d) ? { recordMissing: true } : {}) }));
   }
 
   @Roles('operator')
@@ -10202,6 +10224,10 @@ export class SbgController {
   @Post('fleet/drivers/:did/end-session')
   endSession(@Param('did') did: string, @Body() dto: EndSessionDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     this.assertDriverActs(did, actor);
+    // 2026-12-16 — NOT WITH A CLOSED BOX ABOARD (E8): the driver takes it to its hub and has it scanned in first, refused in words before
+    // anything ends. Staff standing in may still end it — the dispatcher's close-out with an exception — and the box stays with the driver,
+    // on the console's Awaiting disposal as with them; a stop by staff or a lapsed paper ends a shift by its own door, never held up.
+    if (actor?.role !== 'operator') this.closedBoxes?.assertNoneAboard(did);
     const vehicleId = this.fleet.activeForDriver(did)?.vehicleId;
     // Round 24 — ended when the driver ended it, by their phone. Staff standing in end it now: the end is what the rest owed
     // is counted from, and only the driver's own phone says when they stopped.

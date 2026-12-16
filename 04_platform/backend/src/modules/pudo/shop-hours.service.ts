@@ -10,7 +10,8 @@ import { ParcelService } from './parcel.service';
 import { PersonService } from './person.service';
 import { MIN_DAY_HOURS, MIN_OPEN_DAYS } from './pudo.config';
 import type { Agent, Parcel, ParcelStatus } from './pudo.types';
-import { closureLive, closureSpan, daySaid, lastDayOf, type ShopClosure } from './shop-closure';
+import { clockAt, clocksOfCountry } from './fleet-clock';
+import { closureAt, closureLive, closureSpan, closureYear, daySaid, lastDayOf, type ShopClosure } from './shop-closure';
 import type { ShopHoursWatchRow } from './shop-hours.types';
 
 const DAY_MS = 86_400_000;
@@ -52,7 +53,10 @@ export function shopHoursWatch(agents: Pick<AgentService, 'list' | 'hoursShort' 
           return { closureId: c.closureId, from: c.from, to: lastDayOf(c), ...(c.reason ? { reason: c.reason } : {}), plannedAt: c.plannedAt, ...(c.shortNotice ? { shortNotice: true } : {}), ...(s.start <= now ? { now: true } : {}) };
         });
       if (!short.has(a.did) && !closures.length) return undefined;
-      return { did: a.did, shopName: a.shopName, country: agents.countryOf(a), ...(short.has(a.did) ? { fullDays: fullDaysOf(a.openingHours) } : {}), leastDays: MIN_OPEN_DAYS, leastDayHours: MIN_DAY_HOURS, closures };
+      const country = agents.countryOf(a);
+      // 2026-12-16 (E11) — its closed days this year, the year read on its own country's clock (as a shop's day is, shop-take-out).
+      const year = clockAt(now, clocksOfCountry(country, now)[0] ?? 'UTC').day.slice(0, 4);
+      return { did: a.did, shopName: a.shopName, country, ...(short.has(a.did) ? { fullDays: fullDaysOf(a.openingHours) } : {}), leastDays: MIN_OPEN_DAYS, leastDayHours: MIN_DAY_HOURS, closures, year: closureYear(year, a.closures, a.closureDaysTaken) };
     })
     .filter((r): r is ShopHoursWatchRow => Boolean(r))
     .sort((x, y) => Number(x.fullDays === undefined) - Number(y.fullDays === undefined) || (x.closures[0]?.from ?? '').localeCompare(y.closures[0]?.from ?? '') || x.shopName.localeCompare(y.shopName));
@@ -82,6 +86,41 @@ export class ShopHoursService {
     @Optional() private readonly mail?: MailService,
   ) {
     agents.registerOnClosure((did, closure, how, before) => this.tellShelf(did, closure, how, before));
+    // 2026-12-16 — a parcel on its way whose plan comes to say a date its shop is closed on: its receiver told, once per closure.
+    parcels.registerOnPlan((p) => this.tellPlanned(p));
+  }
+
+  /**
+   * 2026-12-16 — A PLAN MADE, OR MADE AGAIN, FOR A PARCEL ON ITS WAY, SAYING A DATE ITS SHOP WILL BE CLOSED ON: its receiver is told, as
+   * the receivers of parcels on their way are told when the closure is planned (a parcel with no plan date then was not) — by bell and
+   * email, never a text — once per closure, whichever told first. Answers whether they were told.
+   */
+  tellPlanned(p: Parcel, now: number = Date.now()): boolean {
+    if (!p.destAgentDid || !ON_THE_WAY.includes(p.status)) return false;
+    const due = dueAt(p);
+    if (due === undefined) return false;
+    const shop = this.agents.find(p.destAgentDid);
+    const closure = shop ? closureAt(shop.closures, due) : undefined;
+    if (!shop || !closure || !closureLive(closure, now) || p.closureToldFor?.includes(closure.closureId)) return false;
+    const from = closure.from;
+    const to = lastDayOf(closure);
+    this.parcels.noteClosureTold(p, closure.closureId);
+    this.tellReceiver(p, shop.shopName, said('shopHours.closure.title', { shop: shop.shopName, from: daySaid(from), to: daySaid(to) }), said('shopHours.closureOnWay.body', { shop: shop.shopName, from: daySaid(from), to: daySaid(to) }), { from, to, onTheWay: true });
+    return true;
+  }
+
+  /** One receiver told of a closure on their bell (their parcel opens in one tap) and by email where a store gave an address. */
+  private tellReceiver(p: Parcel, shop: string, title: Said, body: Said, mail: { from?: string; to?: string; calledOff?: boolean; onTheWay?: boolean }): boolean {
+    const person = this.receiverOf(p);
+    if (person) {
+      void this.notifications.notify(person, { kind: 'parcel_shop_closure', ...noticeOf(title, body), link: `/?parcel=${p.parcelId}`, tag: `shop-closure:${p.parcelId}`, data: { parcelId: p.parcelId } }).catch(() => undefined);
+    }
+    if (this.mail && p.buyerEmail?.trim()) {
+      void this.mail
+        .send('shop-closed-dates', { address: p.buyerEmail, ...(p.buyerLang ? { lang: p.buyerLang } : {}) }, { shop, ...mail, openUrl: `${appUrl('send')}?parcel=${encodeURIComponent(p.parcelId)}` })
+        .catch(() => undefined);
+    }
+    return Boolean(person);
   }
 
   /** The parcels on a shop's shelf now. */
@@ -129,6 +168,8 @@ export class ShopHoursService {
     const mailed = new Set<string>();
     let told = 0;
     for (const { p, onTheWay } of [...shelf, ...coming]) {
+      // 2026-12-16 — told of this closure on its way: a plan made again later inside it says nothing more (tellPlanned).
+      if (onTheWay && !calledOff) this.parcels.noteClosureTold(p, closure.closureId);
       const person = this.receiverOf(p);
       if (person && !people.has(person)) {
         people.add(person);

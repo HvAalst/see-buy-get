@@ -1,6 +1,7 @@
 import { Controller, Get, Header, Param, Query, StreamableFile } from '@nestjs/common';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { AgentService } from './agent.service';
+import { BuyerReturnService } from './buyer-return.service';
 import { DispatchService } from './dispatch.service';
 import { DriverService } from './driver.service';
 import { FieldObservationService } from './field-observation.service';
@@ -28,8 +29,8 @@ const named = (...refs: Array<string | undefined | null>): string[] => refs.filt
  *  - FOR A DECISION — a renewed licence or policy sent, a held payment's photos, a disputed hazard's, a GS1 dispute's licences: only
  *    while the decision waits. Once staff have decided, nothing is served.
  *  - A LASTING RECORD — the badge photo counters show now, the licence a shop's or a fleet's date was read from, an observation's
- *    evidence, the photographs of goods held for tampering: while it is still the record's own. Replaced, taken off or removed, it
- *    is not served.
+ *    evidence, the photographs of goods held for tampering, a buyer's photos of a return they asked for: while it is still the
+ *    record's own. Replaced, taken off, removed or deleted with its proof, it is not served.
  * Since the same day the general media door opens no picture to staff at all (MediaController.fetch): each opens from its record.
  */
 @Controller('sbg')
@@ -44,6 +45,7 @@ export class StaffPicturesController {
     private readonly gs1: Gs1DisputeService,
     private readonly observations: FieldObservationService,
     private readonly tamper: TamperService,
+    private readonly buyerReturns: BuyerReturnService,
   ) {}
 
   /** One of the pictures named, if it is among `shown`; otherwise a picture that does not exist. */
@@ -177,5 +179,18 @@ export class StaffPicturesController {
   @Header('X-Content-Type-Options', 'nosniff')
   tamperPhoto(@Param('ref') ref: string, @Param('mediaId') mediaId: string, @Query('variant') variant: string | undefined): StreamableFile {
     return this.serve(this.tamper.photosOfUnit(ref), mediaId, variant);
+  }
+
+  /**
+   * 2026-12-16 — THE PHOTOS A BUYER ADDED TO A RETURN THEY ASKED FOR, of one return — for staff who answer the buyer and the store about
+   * it (support), in the parcel's country. A lasting record of what the buyer said: served while the return keeps them (deleted 90
+   * days after it was asked for), whatever the store decided (BuyerReturnService.staffPhotos). Staff decide nothing on them.
+   */
+  @Roles('operator')
+  @Get('buyer-returns/:returnId/photos/:mediaId')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  buyerReturnPhoto(@Param('returnId') returnId: string, @Param('mediaId') mediaId: string, @Query('variant') variant: string | undefined): StreamableFile {
+    return this.serve(this.buyerReturns.staffPhotos(returnId), mediaId, variant);
   }
 }

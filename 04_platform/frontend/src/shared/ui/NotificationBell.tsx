@@ -74,6 +74,7 @@ const KIND_ICON: Record<string, IconName> = {
   // 2026-11-06 — a hub told which parcels can no longer be ready in time: sort them first.
   sort_first: 'clock',
   pickup_ahead: 'truck',
+  closed_box: 'box',
   message: 'send',
   test: 'bell',
   // FP4 — papers and their dates. Without these a licence about to stop somebody working arrived under the

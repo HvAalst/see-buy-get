@@ -10,6 +10,8 @@ export const AM_SHOP_HOURS: Record<keyof typeof EN_SHOP_HOURS, string> = {
   'refuse.closure.tooFarAhead': 'መዘጋት እስከ {days} ቀናት አስቀድሞ ሊታቀድ ይችላል።',
   'refuse.closure.reasonTooLong': 'ምክንያቱን በ{max} ፊደሎች ወይም ባነሰ ይናገሩ።',
   'refuse.closure.overlaps': 'ከ{from} እስከ {to} ለመዝጋት አስቀድመው አቅደዋል፤ ሌላ መዘጋት ከእሱ ጋር ሊደራረብ ወይም በቀጥታ ሊከተለው አይችልም። በምትኩ ያንን መዘጋት ይቀይሩ።',
+  'refuse.closure.stretchTooLong': 'መካከላቸው ከ{apart} ያነሱ ክፍት ቀናት ያሉባቸው መዘጋቶች እንደ አንድ ይቆጠራሉ፤ በዚህኛው በተከታታይ {days} ቀናት ዝግ ይሆናሉ፣ ከፍተኛው ደግሞ {max} ነው። በኋላ ወይም ባነሱ ቀናት ያቅዱት።',
+  'refuse.closure.yearFull': 'አንድ ሱቅ በዓመት ቢበዛ {max} ቀናት ይዘጋል። በ{year} {left, plural, =0 {የቀረ ዝግ ቀን የለም} one {# ዝግ ቀን ቀርቷል} other {# ዝግ ቀናት ቀርተዋል}}።',
   'refuse.closure.notLive': 'ይህ መዘጋት አልፏል ወይም ተሰርዟል፤ የሚቀየር ነገር የለም።',
   'refuse.closure.onlyShorter': 'መዘጋትን ማሳጠር ብቻ ይቻላል። ለረዘመ ጊዜ ለመዝጋት ይህንን ሰርዘው የሚፈልጉትን መዘጋት ያቅዱ።',
   'refuse.closure.notApprovedYet': 'ሱቅዎ ገና አልጸደቀም፤ የሚዘጋ ነገር የለም።',

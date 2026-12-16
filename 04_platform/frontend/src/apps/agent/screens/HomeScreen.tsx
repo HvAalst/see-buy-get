@@ -54,6 +54,9 @@ export interface HomeScreenProps {
   /** 2026-12-15 (E6) — its hours, asked for by the notice that they are below a shop's least (`?go=hours`): opened once. */
   hoursAsk?: number | null;
   onHoursShown?: () => void;
+  /** 2026-12-16 — its take-out, asked for by the notices of what became of one (`?go=takeout`): the sheet opened once. */
+  takeOutAsk?: number | null;
+  onTakeOutShown?: () => void;
 }
 
 /** The counter jobs, in field-frequency order. Each is one row — one task per screen. */
@@ -92,7 +95,7 @@ type SheetKind = 'topup' | 'takeout' | 'price' | 'close' | 'photo' | 'location' 
  * each edited in its own slide-up sheet. Backed entirely by what the shop already exposes; the heavier
  * dashboard sections (staff, payouts, forecasts) are deliberately out of scope.
  */
-export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, nameAsk, onNameShown, pinAsk, onPinShown, hoursAsk, onHoursShown }: HomeScreenProps) {
+export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, nameAsk, onNameShown, pinAsk, onPinShown, hoursAsk, onHoursShown, takeOutAsk, onTakeOutShown }: HomeScreenProps) {
   const t = useT();
   const [sheet, setSheet] = useState<SheetKind>(null);
   const agent = state.agent;
@@ -147,6 +150,15 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
     onHoursShown?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hoursAsk]);
+
+  // 2026-12-16 — a notice of what became of its take-out (paid, back, put back with why): the take-out sheet here, in one tap, where
+  // it is said. The owner's, as the take-out row is.
+  useEffect(() => {
+    if (takeOutAsk == null) return;
+    if (!staff) setSheet('takeout');
+    onTakeOutShown?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [takeOutAsk]);
 
   // Refresh the shelf occupancy each time the cockpit is shown (Home re-mounts on navigation), so a bag just
   // received or a pickup just handed over shows the new free-slot count — not a stale first-mount snapshot.

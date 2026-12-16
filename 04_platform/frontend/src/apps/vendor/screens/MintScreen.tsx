@@ -1,16 +1,14 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useState } from 'preact/hooks';
 import { Button, Card, Checklist, Choice, CodeCard, ErrorNote, Icon, Info, Listing, Note, PlaceMap, Pill, ReadAloud, ShopDetailSheet, PhoneField, WeightInput } from '../../../shared/ui';
-import { formatDate, useT, type Translate, readerLocale } from '../../../shared/i18n';
-import { closureDaysSaid, closuresAhead } from '../../../shared/shopHours';
+import { useT, readerLocale } from '../../../shared/i18n';
 import { distanceLabel, haversineKm } from '../../../shared/geo';
 import { PhotoField } from './PhotoField';
 import { PapersCard } from './PapersCard';
-import { PointRow, ShopPicker, shopFacts } from './ShopPicker';
+import { closedSaid, PointRow, ShopPicker, shopFacts } from './ShopPicker';
 import { GoodsWord } from '../../../shared/ui/GoodsWord';
 import { papersGaps } from '../papers';
 import { chargeOf, dimsComplete, feeLines, handoffLine, mintDangerous, money, originRows, priceCards } from '../logic';
-import type { NetworkPoint } from '../types';
 import { HUB_ORIGIN, hoursLine, receivingHours, receivingWords, type HubOptionView } from '../hubs';
 import type { VendorActions, VendorState } from '../useVendorApp';
 import { SizePriceNote } from '../../../shared/SizePriceNote';
@@ -381,11 +379,7 @@ function HubRow({ hub, onPick }: { hub: HubOptionView; onPick: () => void }) {
 
 /* ----------------------------------------------------------------- origin -- */
 
-/** 2026-12-15 (E6) — the next days a drop-off shop planned to be closed, as the store reads them: whole days, never why. */
-function closedSaid(point: Pick<NetworkPoint, 'closures'>, t: Translate): string | null {
-  const next = closuresAhead(point.closures)[0];
-  return next ? t('vendor.mint.originClosed', closureDaysSaid(next, (iso) => formatDate(iso, { day: 'numeric', month: 'short' }))) : null;
-}
+// 2026-12-15 (E6) — the next days a drop-off shop planned to be closed: closedSaid, shared with the shop picker (ShopPicker.tsx).
 
 function OriginStep({ state, actions }: MintScreenProps) {
   const t = useT();

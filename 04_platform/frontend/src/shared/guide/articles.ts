@@ -111,7 +111,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'fleet-sign-in', apps: ['fleet'], group: 'start', site: true, steps: 5, notes: ['careful', 'why', 'note'] },
   // 2026-12-09 — and a code SeeBuyGet staff replaced: told with why, the code the fleet's alone (w2-fleet 2).
   { id: 'fleet-code', apps: ['fleet', 'console'], group: 'start', steps: 3, notes: ['note', 'note', 'note'] },
-  { id: 'fleet-roster', apps: ['fleet'], group: 'start', steps: 4, notes: ['note', 'note', 'why', 'note', 'note', 'note', 'note', 'note'] },
+  { id: 'fleet-roster', apps: ['fleet'], group: 'start', steps: 4, notes: ['note', 'note', 'why', 'note', 'note', 'note', 'note', 'note', 'note'] },
   // 2026-12-05 — a driver's badge photo any time, shown at counters once staff compared it with the driver's ID.
   { id: 'fleet-badge-photo', apps: ['fleet'], group: 'start', steps: 5, notes: ['note', 'why', 'note'] },
   // 2026-12-07 — a fleet SeeBuyGet staff stopped: what stops, what goes on, and how the way back is heard (W5).
@@ -326,7 +326,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'your-price', apps: ['agent'], group: 'daily', steps: 3, notes: ['careful', 'note'] },
   { id: 'shop-place-hours-photo', apps: ['agent'], group: 'start', steps: 4, notes: ['note', 'note', 'note', 'note', 'note'] },
   // 2026-12-15 (E6) — a holiday planned ahead, never shorter hours: its days, who is told, and that no shop is closed by itself.
-  { id: 'shop-closures', apps: ['agent'], group: 'daily', steps: 4, notes: ['note', 'note', 'note', 'careful'] },
+  { id: 'shop-closures', apps: ['agent'], group: 'daily', steps: 4, notes: ['note', 'note', 'note', 'careful', 'note'] },
   { id: 'site-tools', apps: ['agent', 'mdp'], group: 'start', steps: 6, notes: ['note', 'careful'] },
   { id: 'trading-licence-renewal', apps: ['agent'], group: 'account', steps: 4, notes: ['careful', 'note'] },
   { id: 'shop-records', apps: ['agent'], group: 'daily', steps: 5 },

@@ -34,6 +34,8 @@ export function driverShown(d: FleetDriver): FleetDriver {
     ...(d.idCheckRefusal ? { idCheckRefusal: unnamed(d.idCheckRefusal, 'by') } : {}),
     ...(d.kyc ? { kyc: unnamed(d.kyc, 'checkedBy') } : {}),
     ...(d.kycRejection ? { kycRejection: unnamed(d.kycRejection, 'by') } : {}),
+    // 2026-12-16 — who checked their record after they joined: their own office's name stays; a member of staff's never does.
+    ...(d.recordCheckedBy ? { recordCheckedBy: d.recordCheckedBy.byRole === 'office' ? d.recordCheckedBy : unnamed(d.recordCheckedBy, 'by') } : {}),
     ...(cover ? { cover } : {}),
   };
 }

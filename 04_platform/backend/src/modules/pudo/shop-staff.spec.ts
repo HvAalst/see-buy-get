@@ -4,7 +4,9 @@ import { HubArrivalController } from './hub-arrival.controller';
 import { BusinessDoorController } from './business-door.controller';
 import { SbgController } from './pudo.controller';
 import { CounterLogInterceptor } from './shop-staff.controller';
+import { ClosedBoxController } from './closed-box.controller';
 import { COUNTER_ACTS } from './shop-staff.service';
+import { NOTICE_LANGS, said, sayIn } from './notice-words/say';
 import { TamperController } from './tamper.controller';
 import { isShopStaff, STAFF_KEY_PREFIX } from './shop-staff.types';
 
@@ -15,10 +17,20 @@ import { isShopStaff, STAFF_KEY_PREFIX } from './shop-staff.types';
  */
 describe('the counter’s own record of who did what', () => {
   it('names only handlers the watched controllers have, and watches each of them', () => {
-    const watched = [SbgController, BagClosureController, TamperController, HubArrivalController, BusinessDoorController];
+    const watched = [SbgController, BagClosureController, TamperController, HubArrivalController, BusinessDoorController, ClosedBoxController];
     const has = (name: string) => watched.some((c) => typeof (c.prototype as unknown as Record<string, unknown>)[name] === 'function');
     expect(Object.keys(COUNTER_ACTS).filter((name) => !has(name))).toEqual([]);
     for (const c of watched) expect(Reflect.getMetadata(INTERCEPTORS_METADATA, c)).toContain(CounterLogInterceptor);
+  });
+
+  it('2026-12-16 — says every act in each of the five languages, never the English in another', () => {
+    const keys = new Set(Object.values(COUNTER_ACTS).flatMap((w) => (typeof w === 'function' ? [w({ open: true }), w({ open: false })] : [w])));
+    expect(keys.size).toBeGreaterThan(25);
+    for (const key of keys) {
+      const english = sayIn('en', said(key));
+      expect([key, english]).toEqual([key, expect.stringMatching(/\w/)]);
+      for (const lang of NOTICE_LANGS.filter((l) => l !== 'en')) expect([key, lang, sayIn(lang, said(key)) === english]).toEqual([key, lang, false]);
+    }
   });
 
   it('tells a member of staff from the shop’s own sign-in by the key their session is revoked by', () => {

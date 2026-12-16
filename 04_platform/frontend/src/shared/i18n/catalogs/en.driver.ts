@@ -440,6 +440,7 @@ export const enDriver = {
   'driver.home.endSheetTitle': 'End your shift?',
   'driver.home.endBody': '{plate} goes back to the fleet. You will not be offered any more work today.',
   'driver.home.end1': 'Anything already on board stays your job',
+  'driver.home.endBoxAboard': '{count, plural, one {A closed box is still with you: take it to {hub} and have it scanned in before you end your shift.} other {# closed boxes are still with you: take them to {hub} and have them scanned in before you end your shift.}}',
   'driver.home.end2': 'You can start a new shift any time',
   'driver.home.end2Rest': 'After a working day you rest: your next shift can start {rest, plural, one {# hour} other {# hours}} from now',
   'driver.home.endConfirm': 'Yes, end my shift',

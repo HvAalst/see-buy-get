@@ -5,6 +5,7 @@ import { AppModule } from '../src/app.module';
 import { MediaService } from '../src/modules/pudo/media.service';
 import { FleetManagerService } from '../src/modules/pudo/fleet-manager.service';
 import { RouteConstraintService } from '../src/modules/pudo/route-constraint.service';
+import { BuyerReturnService } from '../src/modules/pudo/buyer-return.service';
 import { MEDIA_KINDS } from '../src/modules/pudo/media.types';
 import { AGREED } from './agreed';
 import { declared } from './declared';
@@ -356,5 +357,37 @@ describe('the console’s pictures through their own record’s door, over the w
       for (const who of [first, stella, wendy, setupKey]) expect([kind, (await http().get(`/v1/sbg/media/${mine}`).set(who)).status]).toEqual([kind, 404]);
       expect([kind, (await http().get(`/v1/sbg/media/${mine}`).set(peer.auth)).status]).toEqual([kind, 200]);
     }
+  });
+
+  it('a buyer’s photos of a return they asked for: through the return’s own door — support of its parcel’s country', async () => {
+    // The return as BuyerReturnService keeps it (its whole road is test/buyer-return.e2e-spec.ts): a Kenyan parcel's, with the
+    // buyer's own photo; and one more photo of the buyer's that is not on it.
+    const media = app.get(MediaService);
+    const buyerDid = `did:person:brt-${tag}`;
+    const zip = media.upload({ ownerDid: buyerDid, kind: 'pod', dataUrl: png('zip') }).mediaId;
+    const notOnIt = media.upload({ ownerDid: buyerDid, kind: 'pod', dataUrl: png('other') }).mediaId;
+    const returnId = `brt_doors_${tag}`;
+    const kept = (app.get(BuyerReturnService) as unknown as { returns: { set(id: string, r: unknown): void } }).returns;
+    kept.set(returnId, { returnId, parcelId: `PUD-BRT${tag}`, vendorId: `v_${tag}`, country: 'KE', buyerPersonDid: buyerDid, buyerPhoneHash: 'h', reason: 'The zip is broken', photoRefs: [zip], fromAgentDid: 'did:agent:none', paidBy: 'vendor', askedAt: new Date().toISOString(), windowEndsAt: new Date(Date.now() + 86_400_000).toISOString(), state: 'asked' });
+    const door = (who: Record<string, string>, ref: string, id = returnId) => http().get(`/v1/sbg/buyer-returns/${id}/photos/${ref}`).set(who);
+
+    // Support of the parcel's country, and support who work everywhere; another country's is told there is no such thing; a vetter
+    // is not support.
+    isPrivatePicture(await door(sam, zip).expect(200));
+    await door(stella, zip).expect(200);
+    expect((await door(zack, zip).expect(404)).body.detail).toBe('Not found');
+    expect((await door(vera, zip).expect(403)).body.detail).toMatch(/support/);
+    // Only the return's own photos, and only under a return that exists.
+    await door(sam, notOnIt).expect(404);
+    await door(stella, zip, `brt_none_${tag}`).expect(404);
+    // Each look kept, with the return's country.
+    expect((await lookOf(`sam ${tag}`, `${returnId} · ${zip}`, 'KE'))?.countries).toEqual(['KE']);
+    // The list support opens it from names the photo, for its country's support alone.
+    const rowOf = async (who: Record<string, string>) => ((await http().get('/v1/sbg/buyer-returns').set(who).expect(200)).body.items as Array<{ returnId: string; photoRefs: string[] }>).find((r) => r.returnId === returnId);
+    expect((await rowOf(sam))?.photoRefs).toEqual([zip]);
+    expect(await rowOf(zack)).toBeUndefined();
+    // Never through the general door for staff.
+    await http().get(`/v1/sbg/media/${zip}`).set(stella).expect(404);
+    await http().get(`/v1/sbg/media/${zip}`).set(setupKey).expect(404);
   });
 });

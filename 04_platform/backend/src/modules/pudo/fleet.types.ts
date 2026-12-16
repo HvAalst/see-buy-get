@@ -929,8 +929,19 @@ export class FleetDriver {
    *  driver = "we looked and said no", which is a different state from "never sent anything". */
   kycRejection?: { reason: string; at: string; by?: string };
   criminalRecordClear: boolean;
-  /** 2026-12-16 — the member of staff who checked their record after they were let in (the country turned it on later), and when. */
-  recordCheckedBy?: { by: string; at: string };
+  /**
+   * 2026-12-16 — who checked their record after they were let in (the country turned it on later), and when: a member of staff (a
+   * courier riding for themselves), or their fleet office (E12) — whose side is kept with the name, so a staff name never reaches the
+   * driver or their office (driverShown).
+   */
+  recordCheckedBy?: { by?: string; at: string; byRole?: 'office' | 'staff' };
+  /**
+   * 2026-12-16 — their record check missing since the country turned it on (RecordDeclarationService): for a fleet's driver, when their
+   * office was asked on its bell (`recordAskedAt`) and reminded once 14 days later (`recordRemindedAt`); for a courier riding for
+   * themselves, since when it is on vetting staff's list. Gone once it is checked.
+   */
+  recordAskedAt?: string;
+  recordRemindedAt?: string;
   homeZone?: string;
   status: DriverStatus;
   /**

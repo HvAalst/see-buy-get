@@ -8,6 +8,7 @@ import type { Agent } from './pudo.types';
  * asked, and listed for vetting staff, never stopped by the change itself; and nothing is kept where the law asks nothing.
  */
 const NOW = Date.parse('2026-12-16T09:00:00Z');
+const DAY = 86_400_000;
 let seq = 0;
 function shopIn(svc: AgentService, over: Partial<Agent> = {}): Agent {
   seq += 1;
@@ -28,7 +29,8 @@ function shopIn(svc: AgentService, over: Partial<Agent> = {}): Agent {
 }
 const agentService = () => new AgentService(...(Array.from({ length: 10 }, () => ({})) as unknown as ConstructorParameters<typeof AgentService>));
 
-function setUp() {
+type Drv = { did: string; displayName: string; managerDid?: string; clear?: boolean; recordAskedAt?: string; recordRemindedAt?: string };
+function setUp(ds: Drv[] = [{ did: 'did:glos:drv1', displayName: 'Baraka' }]) {
   const agents = agentService();
   const hubs = [{ mdpId: 'mdp_1', did: 'did:glos:hub1', name: 'Sort One', country: 'KE' }];
   const mdps = {
@@ -36,9 +38,16 @@ function setUp() {
     recordMissing: (m: { recordAskedAt?: string; declared?: boolean }) => !m.declared,
     countryOf: (m: { country: string }) => m.country,
     noteRecordAsked: (id: string, now: number) => Object.assign(hubs.find((h) => h.mdpId === id)!, { recordAskedAt: new Date(now).toISOString() }),
+    noteRecordReminded: (id: string, now: number) => Object.assign(hubs.find((h) => h.mdpId === id)!, { recordRemindedAt: new Date(now).toISOString() }),
     require: (id: string) => hubs.find((h) => h.mdpId === id)!,
   };
-  const drivers = { list: () => [{ did: 'did:glos:drv1', displayName: 'Baraka' }], recordMissing: () => true, homeCountryOf: () => 'KE' };
+  const drivers = {
+    list: () => ds,
+    recordMissing: (d: Drv) => !d.clear,
+    homeCountryOf: () => 'KE',
+    noteRecordAsked: (did: string, now: number) => Object.assign(ds.find((d) => d.did === did)!, { recordAskedAt: new Date(now).toISOString() }),
+    noteRecordReminded: (did: string, now: number) => Object.assign(ds.find((d) => d.did === did)!, { recordRemindedAt: new Date(now).toISOString() }),
+  };
   const bell: Array<{ to: string; kind: string; title: string; body: string; link?: string }> = [];
   const notifications = { notify: async (to: string, n: { kind: string; title: string; body: string; link?: string }) => (bell.push({ to, kind: n.kind, title: n.title, body: n.body, link: n.link }), {}) };
   const svc = new RecordDeclarationService(agents, mdps as never, drivers as never, notifications as never);
@@ -87,6 +96,51 @@ describe('a declaration missing (E5)', () => {
     expect(svc.shopMissing(shop.did)).toBe(false);
     expect(agents.get(shop.did).recordDeclaredAt).toBe(new Date(NOW + 1000).toISOString());
     expect(svc.missing().map((r) => r.id)).not.toContain(shop.did);
+  });
+
+  it('2026-12-16 — whoever was asked and is silent is reminded once, 14 days after; missing over 30 days, staff are told', () => {
+    useCountryRuleBook(ruleBookOf({ KE: { criminal_record: { asked: ['shop', 'hub', 'driver'] } } as never }));
+    const { agents, svc, bell } = setUp();
+    const shop = shopIn(agents);
+    expect(svc.ask(NOW)).toBe(2);
+    expect(svc.ask(NOW + 13 * DAY)).toBe(0);
+    expect(svc.ask(NOW + 14 * DAY)).toBe(2);
+    expect(bell.slice(2).map((b) => [b.to, b.title, b.link])).toEqual([
+      [shop.did, 'Reminder: your declaration of a clean criminal record', '/?go=home'],
+      ['did:glos:hub1', 'Reminder: your declaration of a clean criminal record', '/?go=home'],
+    ]);
+    expect(svc.ask(NOW + 20 * DAY)).toBe(0);
+    // The shop, the hub and the courier listed since the first sweep: told to staff once it is more than 30 days.
+    expect(svc.overdue(NOW + 30 * DAY)).toEqual([]);
+    expect(svc.overdue(NOW + 31 * DAY).map((r) => [r.kind, r.id])).toEqual([['shop', shop.did], ['hub', 'mdp_1'], ['driver', 'did:glos:drv1']]);
+    agents.declareRecord(shop.did, NOW + 31 * DAY);
+    expect(agents.get(shop.did).recordRemindedAt).toBeUndefined();
+    expect(svc.overdue(NOW + 31 * DAY).map((r) => r.kind)).toEqual(['hub', 'driver']);
+  });
+
+  it('2026-12-16 (E12) — a fleet’s drivers are its office’s to check: off staff’s list, the office told once and reminded once', () => {
+    useCountryRuleBook(ruleBookOf({ KE: { criminal_record: { asked: ['driver'] } } as never }));
+    const ds: Drv[] = [
+      { did: 'did:glos:c1', displayName: 'Courier' },
+      { did: 'did:glos:f1', displayName: 'Fleet One', managerDid: 'did:glos:fleet1' },
+      { did: 'did:glos:f2', displayName: 'Fleet Two', managerDid: 'did:glos:fleet1' },
+      { did: 'did:glos:f3', displayName: 'Fleet Three', managerDid: 'did:glos:fleet1', clear: true },
+    ];
+    const { svc, bell } = setUp(ds);
+    expect(svc.missing().filter((r) => r.kind === 'driver').map((r) => r.id)).toEqual(['did:glos:c1']);
+    expect(svc.fleetDriverMissing(ds[1] as never)).toBe(true);
+    expect(svc.fleetDriverMissing(ds[0] as never)).toBe(false);
+    expect(svc.fleetDriverMissing(ds[3] as never)).toBe(false);
+    // (The stub's hub is asked too: one notice for it, one for the fleet's office.)
+    const office = () => bell.filter((b) => b.to === 'did:glos:fleet1');
+    expect(svc.ask(NOW)).toBe(2);
+    expect(office().map((b) => [b.to, b.kind, b.title, b.link])).toEqual([['did:glos:fleet1', 'record_declaration', '2 of your drivers need a record check', '/?go=drivers']]);
+    expect(svc.missing().find((r) => r.id === 'did:glos:c1')?.missingSince).toBe(new Date(NOW).toISOString());
+    expect(svc.ask(NOW + DAY)).toBe(0);
+    ds[1].clear = true;
+    expect(svc.ask(NOW + 14 * DAY)).toBe(2);
+    expect(office()[1].title).toBe('Reminder: 1 of your drivers still needs a record check');
+    expect(svc.ask(NOW + 15 * DAY)).toBe(0);
   });
 
   it('a hub’s own counter is the hub’s: never asked as a shop', () => {

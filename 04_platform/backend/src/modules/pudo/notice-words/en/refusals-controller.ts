@@ -8,6 +8,7 @@ export const EN_REFUSALS_CONTROLLER = {
   'refuse.controller.noSuchCompany': 'No such company: {entityId}',
   'refuse.controller.notACountryInCatalogue': '{country} is not a country in the catalogue',
   'refuse.controller.noExchangeRateYet': 'There is no exchange rate for {currency} yet — put one on the rate book before switching {country} on',
+  'refuse.controller.noUnclaimedRuleYet': '{country} has no rule in force yet for goods nobody collects — tick it on the country’s tick list under Where we operate, and have a second member of staff confirm it, before parcels move there',
   'refuse.controller.companyNotReadyToSwitchOn': '{name} is not ready to be switched on. Still missing: {missing}',
   'refuse.controller.entityNotSwitchedOnStaffEnter': '{name} is not switched on yet. Until it is, SeeBuyGet staff enter its record; put your papers on record, and they are verified before the country is switched on',
   'refuse.controller.entitySwitchedOnKeepsRecord': '{name} is switched on and keeps its own record: its administrators change it. Staff act on a report of one of its papers, and two of you decide',

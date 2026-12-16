@@ -13,6 +13,11 @@ export class MissingDeclarationRow {
   country!: string;
   /** When its owner was asked for it in their app (a shop or a hub): absent until the next sweep asks. */
   askedAt?: string;
+  /**
+   * 2026-12-16 — since when it is missing: its owner asked (a shop or a hub), or (a courier) listed for staff. One missing more than
+   * 30 days is told to vetting staff. Absent until the next sweep.
+   */
+  missingSince?: string;
 }
 
 /** What a shop's or a hub's owner reads in their app: whether their country asks a declaration they have not made. */

@@ -367,6 +367,7 @@ export const words: Record<string, string> = {
   "driver.home.endSheetTitle": "ፈረቃዎን ይጨርሱ?",
   "driver.home.endBody": "{plate} ወደ የተሽከርካሪ ድርጅቱ ይመለሳል። ዛሬ ተጨማሪ ሥራ አይቀርብልዎትም።",
   "driver.home.end1": "አስቀድሞ በተሽከርካሪዎ ላይ ያለ ማንኛውም ሥራዎ ሆኖ ይቆያል",
+  "driver.home.endBoxAboard": "{count, plural, one {የተዘጋ ሳጥን አሁንም ከእርስዎ ጋር ነው፦ ፈረቃዎን ከመጨረስዎ በፊት ወደ {hub} ወስደው ያስቃኙት።} other {# የተዘጉ ሳጥኖች አሁንም ከእርስዎ ጋር ናቸው፦ ፈረቃዎን ከመጨረስዎ በፊት ወደ {hub} ወስደው ያስቃኟቸው።}}",
   "driver.home.end2": "በማንኛውም ጊዜ አዲስ ፈረቃ መጀመር ይችላሉ",
   "driver.home.end2Rest": "ከሥራ ቀን በኋላ ያርፋሉ፦ ቀጣዩ ፈረቃዎ ከአሁን በኋላ በ{rest, plural, one {# ሰዓት} other {# ሰዓታት}} ሊጀምር ይችላል",
   "driver.home.endConfirm": "አዎ፣ ፈረቃዬን ይጨርሱ",

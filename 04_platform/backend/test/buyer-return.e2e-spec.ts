@@ -136,10 +136,18 @@ describe('a return a buyer asks for, over the wire', () => {
     expect(terms.current.price).toBeUndefined();
     const code = terms.current.code as string;
 
-    // Support sees it and where it stands, in its country; never the photos.
+    // Support sees it and where it stands, in its country; 2026-12-16 — and the buyer's photos, through that return's own door only.
     const staffRow = (await http().get('/v1/sbg/buyer-returns').set(operator).expect(200)).body.items.find((r: { returnId: string }) => r.returnId === asked.returnId);
-    expect(staffRow).toMatchObject({ country: 'KE', state: 'accepted', photoCount: 1 });
-    expect(staffRow.photoRefs).toBeUndefined();
+    expect(staffRow).toMatchObject({ country: 'KE', state: 'accepted', photoCount: 1, photoRefs: [photo] });
+    const staffDoor = (returnId: string, ref: string) => http().get(`/v1/sbg/buyer-returns/${returnId}/photos/${ref}`).set(operator);
+    const shown = await staffDoor(asked.returnId, photo).expect(200);
+    expect(shown.headers['cache-control']).toBe('private, no-store');
+    const notOnIt = await photoOver(app.getHttpServer(), buyer.token, 'pod');
+    await staffDoor(asked.returnId, notOnIt).expect(404);
+    await staffDoor(`brt_none_${tag}`, photo).expect(404);
+    // The store's own door is not staff's, nor staff's the store's.
+    await http().get(`${list}/${asked.returnId}/photos/${photo}`).set(operator).expect(403);
+    await http().get(`/v1/sbg/buyer-returns/${asked.returnId}/photos/${photo}`).set(store.token).expect(403);
     // 2026-12-16 — a page at a time and searched, as every list; by its state; a state that is none refused before anything is read.
     const paged = (await http().get('/v1/sbg/buyer-returns').query({ q: asked.returnId, limit: '1', offset: '0' }).set(operator).expect(200)).body;
     expect(paged.items.map((r: { returnId: string }) => r.returnId)).toEqual([asked.returnId]);

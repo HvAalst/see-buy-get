@@ -94,6 +94,9 @@ export function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   // 2026-12-09 — the hub a notice asked for (`?hub=`, w-stop 1): the network screen opens its card, then forgets it.
   const [askedHub, setAskedHub] = useState<string | null>(null);
+  // 2026-12-16 (round 3, N2) — the country a notice asked for (`?checklist=`): Where we operate is paged, so its list is searched for
+  // the country and its row opened, wherever the row stood; then forgotten.
+  const [askedCountry, setAskedCountry] = useState<string | null>(null);
   // Opened by the link a new member of staff was emailed: they choose their password before anything else is shown.
   const [welcome, setWelcome] = useState<string | null>(() => welcomeTokenFrom(typeof location === 'undefined' ? '' : location.hash));
   const [welcomed, setWelcomed] = useState<string | null>(null);
@@ -221,7 +224,10 @@ export function App() {
   // 2026-12-09 — and a notice about one hub opens its card on that screen (openFromLink.ts).
   useOpenHubFromLink(available, actions.go, setAskedHub);
   // 2026-12-16 — and a notice about one country's tick list opens that country's row on Where we operate (openFromLink.ts).
-  useOpenChecklistFromLink(available, actions.go, actions.open);
+  useOpenChecklistFromLink(available, actions.go, (country) => {
+    actions.open(country);
+    setAskedCountry(country);
+  });
   // A member of staff's own notices: what waits on them, told even when the console is closed. Nobody else has any.
   const notices = actions.notices();
   const groups = groupsFor(available);
@@ -352,7 +358,7 @@ export function App() {
             // Round 38 — never a screen of refusals: a member of staff who lands outside their roles is told whose it is.
             <p class="cons__empty">{t('tower.roles.notYours')}</p>
           ) : state.screen === 'presence' ? (
-            <PresenceScreen state={state} actions={actions} />
+            <PresenceScreen state={state} actions={actions} askedCountry={askedCountry} onAskedCountrySeen={() => setAskedCountry(null)} />
           ) : state.screen === 'connections' ? (
             <ConnectionsScreen state={state} actions={actions} />
           ) : state.screen === 'codes' ? (

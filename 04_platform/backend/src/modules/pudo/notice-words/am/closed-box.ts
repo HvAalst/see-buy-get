@@ -15,4 +15,9 @@ export const AM_CLOSED_BOX: Record<keyof typeof EN_CLOSED_BOX, string> = {
   'scanNote.closedBoxToDriver': 'የተዘጋ ሳጥን በ{shop} ለአሽከርካሪ {driver} ተሰጥቷል፣ ለ{hub}',
   'scanNote.closedBoxAtHub': 'የተዘጋ ሳጥን በ{hub} ተቀብሏል · እስኪወገድ ድረስ ይቀመጣል',
   'scanNote.closedBoxDone': 'በ{country} ሕግ መሠረት በሳጥኑ የተደረገው፦ {after} · በSeeBuyGet ሠራተኞች ተመዝግቧል',
+  'closedBox.driver.title': 'ወደ {hub} የሚወሰድ የተዘጋ ሳጥን',
+  'closedBox.driver.body': '{shop} ለ{hub} የተዘጋ ሳጥን {parcel} አለው፤ ከረጢት የሚወስዱት ወደዚያ ነው። ከረጢቱን ሲወስዱ ይጠይቁት፦ ሱቁ እንዲሰጥዎ ፓስዎን ይቃኛል።',
+  'closedBox.hub.title': '{count, plural, one {የተዘጋ ሳጥን ወደ እርስዎ በመንገድ ላይ ነው} other {# የተዘጉ ሳጥኖች ወደ እርስዎ በመንገድ ላይ ናቸው}}',
+  'closedBox.hub.body': '{driver} ከ{shop} {parcels} ይዟል፤ በSeeBuyGet ሠራተኞች የተዘጉ ናቸው። በ“ከረጢት ይጣሉ” ላይ “የተዘጉ ሳጥኖች” ስር እያንዳንዱን ከአሽከርካሪው ተቀብለው ይቃኙ፣ ከመደርደርም ለብቻው ያስቀምጡ።',
+  'refuse.closedBox.endShiftWithBox': '{count, plural, one {ለ{hub} የተዘጋ ሳጥን {parcels} አሁንም ይዘዋል። ፈረቃዎን ከመጨረስዎ በፊት ወደዚያ ወስደው ያስቃኙት።} other {ለ{hub} # የተዘጉ ሳጥኖች ({parcels}) አሁንም ይዘዋል። ፈረቃዎን ከመጨረስዎ በፊት ወደዚያ ወስደው ያስቃኟቸው።}}',
 };

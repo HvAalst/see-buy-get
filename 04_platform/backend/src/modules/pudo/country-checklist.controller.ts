@@ -65,7 +65,7 @@ export class CountryChecklistController {
   /** Every country recorded under Where we operate, and how far its tick list is. */
   @Roles('operator')
   @Get()
-  list(): { items: Array<{ country: string; done: number; total: number; waiting: number }> } {
+  list(): { items: Array<{ country: string; done: number; total: number; waiting: number; unclaimed: boolean }> } {
     return { items: this.checklists.summaries(this.presence.list().map((p) => p.jurisdiction)) };
   }
 

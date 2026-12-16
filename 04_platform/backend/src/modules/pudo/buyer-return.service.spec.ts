@@ -79,10 +79,12 @@ function world(policy: Record<string, unknown> = {}, balance = 1000) {
     require: jest.fn(() => held),
     markRedeemed: jest.fn(),
   };
-  const media = { requireHeld: jest.fn(), adopt: jest.fn(), anchorParcelTerminal: jest.fn(), mayAdopt: jest.fn(() => true) };
+  // The photos still kept (2026-12-16: support's door serves only those); a test deletes one by taking it off this list.
+  const kept = new Set<string>(['m1', 'm2', 'm3']);
+  const media = { requireHeld: jest.fn(), adopt: jest.fn(), anchorParcelTerminal: jest.fn(), mayAdopt: jest.fn(() => true), get: (id: string) => (kept.has(id) ? { mediaId: id } : undefined) };
   const notifications = { notify: jest.fn(() => Promise.resolve()) };
   const service = new BuyerReturnService(parcels as never, vendors as never, agents as never, routing as never, quotes as never, media as never, notifications as never);
-  return { service, parcel, parcels, vendors, shops, routing, quotes, media, notifications, setBalance: (n: number) => (wallet = n) };
+  return { service, parcel, parcels, vendors, shops, routing, quotes, media, kept, notifications, setBalance: (n: number) => (wallet = n) };
 }
 
 const askAt = COLLECTED + 3 * DAY;
@@ -242,11 +244,19 @@ describe('a return a buyer asks for', () => {
     });
   });
 
-  it('staff read each row with its country, the photos counted, never shown', () => {
-    const { service } = world();
-    service.ask('PUD-ORIG1', BUYER, { reason: 'Wrong colour', photoRefs: ['m1', 'm2'] }, askAt);
+  it('staff read each row with its country and the buyer’s photos still kept — those of that return alone, for their own door', () => {
+    const { service, kept } = world();
+    const asked = service.ask('PUD-ORIG1', BUYER, { reason: 'Wrong colour', photoRefs: ['m1', 'm2'] }, askAt);
     const [row] = service.forStaff(askAt);
-    expect(row).toMatchObject({ country: 'KE', storeName: 'Duka Store', state: 'asked', photoCount: 2 });
-    expect(row).not.toHaveProperty('photoRefs');
+    expect(row).toMatchObject({ country: 'KE', storeName: 'Duka Store', state: 'asked', photoCount: 2, photoRefs: ['m1', 'm2'] });
+    // 2026-12-16 — support's door serves this return's own photos, and nothing for a return that does not exist.
+    expect(service.staffPhotos(asked.returnId)).toEqual(['m1', 'm2']);
+    expect(service.staffPhotos('brt_nope')).toEqual([]);
+    expect(service.countryOf(asked.returnId)).toBe('KE');
+    expect(service.countryOf('brt_nope')).toBeNull();
+    // A photo deleted with its proof (90 days after the ask) is neither listed nor served; the count still says what the buyer sent.
+    kept.delete('m2');
+    expect(service.staffPhotos(asked.returnId)).toEqual(['m1']);
+    expect(service.forStaff(askAt)[0]).toMatchObject({ photoCount: 2, photoRefs: ['m1'] });
   });
 });

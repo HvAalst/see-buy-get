@@ -6,7 +6,7 @@ import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
-import { closureAsk, closureStanding, fullDaysOf, meetsShopHours, shortNotice, todayYmd, ymdPlus } from '../../shared/shopHours';
+import { closureAsk, closureAskSaid, closureDaysByYear, closureStanding, closureYear, fullDaysOf, meetsShopHours, shortNotice, thisYear, todayYmd, ymdPlus } from '../../shared/shopHours';
 import { ClosuresSheet, closuresRowSub } from './screens/ClosuresSheet';
 import type { AgentState } from './useAgentApp';
 import type { AgentView, ShopClosureView } from './types';
@@ -37,16 +37,33 @@ describe('a shop’s least hours, as the app says them', () => {
 });
 
 describe('a closure, before it is sent', () => {
-  it('is whole days from today, its last on or after its first, 28 days at most; fewer than 14 days ahead is short notice', () => {
+  it('is whole days from today, its last on or after its first, 21 days at most; fewer than 14 days ahead is short notice', () => {
     expect(closureAsk({ from: '2026-12-29', to: '2027-01-04' }, NOW)).toBeNull();
     expect(closureAsk({ from: '2026-12-14', to: '2026-12-16' }, NOW)).toBe('past');
     expect(closureAsk({ from: '2026-12-20', to: '2026-12-19' }, NOW)).toBe('order');
-    expect(closureAsk({ from: '2026-12-20', to: '2027-01-17' }, NOW)).toBe('long');
-    expect(closureAsk({ from: '2026-12-20', to: '2027-01-16' }, NOW)).toBeNull();
+    expect(closureAsk({ from: '2026-12-20', to: '2027-01-10' }, NOW)).toBe('long');
+    expect(closureAsk({ from: '2026-12-20', to: '2027-01-09' }, NOW)).toBeNull();
     expect(closureAsk({ from: '', to: '2026-12-20' }, NOW)).toBe('day');
     expect(closureAsk({ from: '2026-12-20', to: '2026-12-21', reason: 'x'.repeat(201) }, NOW)).toBe('reason');
     expect(shortNotice('2026-12-28', NOW)).toBe(true);
     expect(shortNotice('2026-12-29', NOW)).toBe(false);
+  });
+
+  it('2026-12-16 (E11) — 42 days a calendar year, a closure across New Year in each year; fewer than 7 open days apart is one stretch of 21', () => {
+    expect(closureDaysByYear({ from: '2026-12-30', to: '2027-01-02' })).toEqual({ '2026': 2, '2027': 2 });
+    const feb = { from: '2027-02-01', to: '2027-02-21' };
+    const apr = { from: '2027-04-01', to: '2027-04-21' };
+    expect(closureYear('2027', [feb, apr])).toEqual({ year: '2027', used: 42, left: 0, most: 42 });
+    expect(closureAskSaid({ from: '2027-06-01', to: '2027-06-01' }, NOW, { closures: [feb, apr] })).toEqual({ ask: 'year', year: '2027', left: 0 });
+    // What the server already forgot still counts for its year.
+    expect(closureAskSaid({ from: '2026-12-29', to: '2027-01-02' }, NOW, { closures: [], taken: { '2026': 40 } })).toEqual({ ask: 'year', year: '2026', left: 2 });
+    expect(closureAsk({ from: '2026-12-30', to: '2027-01-02' }, NOW, { closures: [], taken: { '2026': 40 } })).toBeNull();
+    // 11 days, two open days, 11 more: 22 in one stretch; a full week open between, two stretches.
+    const jan = { from: '2027-01-04', to: '2027-01-14' };
+    expect(closureAskSaid({ from: '2027-01-17', to: '2027-01-27' }, NOW, { closures: [jan] })).toEqual({ ask: 'stretch', days: 22 });
+    expect(closureAsk({ from: '2027-01-22', to: '2027-02-01' }, NOW, { closures: [jan] })).toBeNull();
+    // One called off before it started counts nothing.
+    expect(closureAsk({ from: '2027-01-17', to: '2027-01-27' }, NOW, { closures: [{ ...jan, cancelledAt: '2026-12-15T09:00:00Z' }] })).toBeNull();
   });
 
   it('stands as coming, going on, over or called off — called off during it, it ended then', () => {
@@ -129,6 +146,20 @@ describe('Closed for some days, tapped', () => {
     expect(actions.callOffClosure).not.toHaveBeenCalled();
     await tap(withText(document.body, 'button', t('agent.closures.callOffYes')));
     expect(actions.callOffClosure).toHaveBeenCalledWith('clo_1');
+  });
+
+  it('2026-12-16 (E11) — says the closed days this year has left, and holds back a closure over the year’s 42, saying what is left', async () => {
+    const year = thisYear();
+    const next = String(Number(year) + 1);
+    const actions = await mount(shop({ closureDaysTaken: { [year]: 42, [next]: 42 } }));
+    expect(text()).toContain(t('agent.closures.limits', { most: 42, max: 21, apart: 7 }));
+    expect(text()).toContain(t('agent.closures.year', { year, used: 42, most: 42, left: 0 }));
+    const said = closureAskSaid({ from: ymdPlus(todayYmd(), 14), to: ymdPlus(todayYmd(), 14) }, Date.now(), { closures: [], taken: { [year]: 42, [next]: 42 } })!;
+    expect(text()).toContain(t('agent.closures.ask.year', { year: said.year!, left: 0, most: 42 }));
+    const plan = withText(document.body, 'button', t('agent.closures.plan')) as HTMLButtonElement;
+    expect(plan.disabled).toBe(true);
+    await tap(plan);
+    expect(actions.planClosure).not.toHaveBeenCalled();
   });
 
   it('the settings row says the next closure, or that none is planned', () => {

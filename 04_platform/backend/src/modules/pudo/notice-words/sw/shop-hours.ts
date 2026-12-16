@@ -10,6 +10,8 @@ export const SW_SHOP_HOURS: Record<keyof typeof EN_SHOP_HOURS, string> = {
   'refuse.closure.tooFarAhead': 'Kufungwa kunaweza kupangwa hadi siku {days} mbele.',
   'refuse.closure.reasonTooLong': 'Sema sababu kwa herufi {max} au chache.',
   'refuse.closure.overlaps': 'Tayari umepanga kufunga kuanzia {from} hadi {to}: kufungwa kwingine hakuwezi kuingiliana nako wala kufuata moja kwa moja. Badilisha kufungwa huko badala yake.',
+  'refuse.closure.stretchTooLong': 'Kufungwa kukiwa na chini ya siku {apart} za kufungua katikati huhesabiwa kama kumoja: kwa huku ungefungwa siku {days} mfululizo, na {max} ndizo nyingi zaidi. Panga baadaye, au kwa siku chache zaidi.',
+  'refuse.closure.yearFull': 'Duka hufungwa siku {max} kwa mwaka zaidi. Mwaka {year} {left, plural, =0 {hauna siku ya kufungwa iliyobaki} one {una siku # ya kufungwa iliyobaki} other {una siku # za kufungwa zilizobaki}}.',
   'refuse.closure.notLive': 'Kufungwa huku kumekwisha au kumeghairiwa: hakuna cha kubadilisha.',
   'refuse.closure.onlyShorter': 'Kufungwa kunaweza kufupishwa tu. Ili kufunga kwa muda mrefu zaidi, ghairi huku na upange kufungwa unakohitaji.',
   'refuse.closure.notApprovedYet': 'Duka lako bado halijaidhinishwa: hakuna cha kufunga.',

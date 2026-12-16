@@ -4,6 +4,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { ruleBookOf, useCountryRuleBook } from '../src/modules/pudo/country-checklist';
 import { CountryChecklistService } from '../src/modules/pudo/country-checklist.service';
+import { FleetManagerService } from '../src/modules/pudo/fleet-manager.service';
 import { RecordDeclarationService } from '../src/modules/pudo/record-declaration.service';
 import { declared } from './declared';
 import { staffOnboardsShop } from './staff-onboards-a-shop';
@@ -78,6 +79,60 @@ describe('a declaration missing, over the wire', () => {
 
     expect((await http().post(door).set(owner).send({ declare: true }).expect(201)).body).toEqual({ missing: false });
     expect((await http().get('/v1/sbg/record-declarations/missing').query({ q: did }).set(operator).expect(200)).body.items).toEqual([]);
+    useCountryRuleBook(ruleBookOf({}));
+  });
+
+  /** A fleet, approved, and its office signed in. */
+  async function aFleet(): Promise<{ did: string; office: Record<string, string> }> {
+    const managers = app.get(FleetManagerService);
+    const n = digits();
+    const m = managers.register({
+      companyName: `Rekodi Haulage ${n}`, contactPhone: `+2548${n}6`, contactEmail: `rekodi-${n}@example.com`, ownerFullName: 'O O', ownerNationalId: `MGR-REC-${n}`, location: { lat: -1.2, lng: 36.8 },
+      requirements: { businessRegistrationNo: `BRN-REC-${n}`, transportOperatorLicence: `TOL-REC-${n}`, taxId: `TAX-REC-${n}` },
+    });
+    managers.submitKyc(m.did, { businessRegCertRef: 'reg.pdf', operatorLicenceRef: 'lic.pdf', ownerIdRef: 'id.pdf', proofOfAddressRef: 'addr.pdf' });
+    managers.decideKyc(m.did, true);
+    managers.recordBond(m.did);
+    return { did: m.did, office: bearer((await http().post('/v1/auth/token').send({ role: 'fleet_manager', did: m.did, tenant: m.did, type: 'client_credentials' }).expect(201)).body.access_token) };
+  }
+
+  /** A rider on a bicycle (let in at once): in a fleet, or a courier on their own in Kenya. */
+  async function aRider(fleetDid?: string): Promise<{ did: string; token: Record<string, string> }> {
+    const n = digits();
+    const r = await http().post('/v1/sbg/drivers/onboard').set(operator).send({ displayName: `Rekodi ${n}`, fullName: `Rekodi Rider ${n}`, nationalId: `ID-REC-${n}`, mobile: `+2547${n}8`, licenceClasses: ['bike'], ...(fleetDid ? { managerDid: fleetDid } : { jurisdiction: 'KE' }) });
+    expect({ status: r.status, refused: r.status === 201 ? undefined : r.body }).toEqual({ status: 201, refused: undefined });
+    return { did: r.body.did as string, token: bearer((await http().post('/v1/auth/token').send({ role: 'driver', did: r.body.did, type: 'client_credentials' }).expect(201)).body.access_token) };
+  }
+
+  it('2026-12-16 (E12) — a fleet’s driver is ticked by its own office in the Fleet app; staff tick only a courier’s; neither the other’s', async () => {
+    useCountryRuleBook(ruleBookOf({}));
+    const fleet = await aFleet();
+    const other = await aFleet();
+    const rider = await aRider(fleet.did);
+    const courier = await aRider();
+    useCountryRuleBook(ruleBookOf({ KE: { criminal_record: { asked: ['driver'] } } as never }));
+
+    // The office reads it on its drivers; staff's list keeps the courier only.
+    const pool = async () => ((await http().get('/v1/sbg/fleet/drivers').set(fleet.office).expect(200)).body as Array<{ did: string; recordMissing?: boolean }>).find((d) => d.did === rider.did);
+    expect((await pool())?.recordMissing).toBe(true);
+    expect((await http().get('/v1/sbg/record-declarations/missing').query({ q: rider.did }).set(operator).expect(200)).body.items).toEqual([]);
+    expect((await http().get('/v1/sbg/record-declarations/missing').query({ q: courier.did }).set(operator).expect(200)).body.items).toEqual([expect.objectContaining({ kind: 'driver', id: courier.did })]);
+
+    // Each refused the other's, before anything is written; a driver never ticks their own; another office never.
+    const tick = (did: string, who: Record<string, string>) => http().post(`/v1/sbg/fleet/drivers/${did}/record-checked`).set(who).send({});
+    expect((await tick(rider.did, operator).expect(403)).body.detail).toMatch(/fleet office checks their record/);
+    await tick(courier.did, fleet.office).expect(403);
+    await tick(rider.did, other.office).expect(403);
+    await tick(rider.did, rider.token).expect(403);
+    expect((await pool())?.recordMissing).toBe(true);
+
+    await tick(rider.did, fleet.office).expect(201);
+    expect((await pool())?.recordMissing).toBeUndefined();
+    await tick(courier.did, operator).expect(201);
+    expect((await http().get('/v1/sbg/record-declarations/missing').query({ q: courier.did }).set(operator).expect(200)).body.items).toEqual([]);
+    // The courier reads that it was checked, never by which member of staff.
+    const own = (await http().get(`/v1/sbg/fleet/drivers/${courier.did}`).set(courier.token).expect(200)).body;
+    expect(own.recordCheckedBy).toEqual({ at: expect.any(String), byRole: 'staff' });
     useCountryRuleBook(ruleBookOf({}));
   });
 });

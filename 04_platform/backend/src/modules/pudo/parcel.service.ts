@@ -521,6 +521,8 @@ export interface AgentParcelRow {
   size: ParcelSize;
   trackingKey?: string;
   createdAt: string;
+  /** 2026-12-16 — a closed box dealt with under its country's rule: what was done, said in place of "Voided". */
+  dealtWith?: ParcelScan['dealtWith'];
 }
 
 /* ------------------------------------------------ birthplace, custody, ownership (the parcel's own facts) */
@@ -650,7 +652,7 @@ export function agentParcelRole(p: Parcel, agentDid: string): 'origin' | 'dest' 
 }
 
 export function agentParcelRowOf(p: Parcel, agentDid: string): AgentParcelRow {
-  return { parcelId: p.parcelId, did: p.did, status: p.status, role: agentParcelRole(p, agentDid), originZone: p.originZone, destZone: p.destZone, size: p.size, trackingKey: p.trackingKey, createdAt: p.acceptedAt };
+  return { parcelId: p.parcelId, did: p.did, status: p.status, role: agentParcelRole(p, agentDid), originZone: p.originZone, destZone: p.destZone, size: p.size, trackingKey: p.trackingKey, createdAt: p.acceptedAt, ...(dealtWithOf(p) ? { dealtWith: dealtWithOf(p) } : {}) };
 }
 
 /** Filter + search + sort a shop's parcels for its history register (PURE — the owner scope + the
@@ -930,6 +932,11 @@ export function parcelDoneAt(p: Parcel): number | undefined {
   if (p.payAtCollection && !p.payAtCollection.paidAt) return undefined;
   const at = Date.parse(p.deliveredAt ?? p.scans?.[p.scans.length - 1]?.at ?? p.acceptedAt);
   return Number.isFinite(at) ? at : undefined;
+}
+
+/** 2026-12-16 — what was done with a closed box at its end, under its country's rule (its last step's), or nothing. */
+export function dealtWithOf(p: Pick<Parcel, 'status' | 'scans'>): ParcelScan['dealtWith'] | undefined {
+  return p.status === 'Voided' ? p.scans?.[p.scans.length - 1]?.dealtWith : undefined;
 }
 
 /**
@@ -1584,7 +1591,9 @@ export class ParcelService implements OnApplicationBootstrap {
       createdAt: p.acceptedAt,
       updatedAt: p.scans.length ? p.scans[p.scans.length - 1].at : p.acceptedAt,
       // 2026-12-09 — each step's note in the reader's language (C2), as the shop's and the store's timelines say it.
-      timeline: p.scans.map((s) => ({ at: s.at, status: s.status, note: scanNoteOf(s, say) })),
+      timeline: p.scans.map((s) => ({ at: s.at, status: s.status, note: scanNoteOf(s, say), ...(s.dealtWith ? { dealtWith: s.dealtWith } : {}) })),
+      // 2026-12-16 — a closed box dealt with under its country's rule: said so, in place of "Voided".
+      ...(dealtWithOf(p) ? { dealtWith: dealtWithOf(p) } : {}),
       // 2026-11-15 — who has it now, named as we contract with them (plan R1): to its sender and its receiver alike.
       ...this.nowWithOf(p),
       ...(runningLate(p) ? { runningLate: runningLate(p) } : {}),
@@ -3040,6 +3049,8 @@ export class ParcelService implements OnApplicationBootstrap {
     runningLate?: RunningLate;
     /** 2026-11-05 — handed in and collected at the one shop: no bus, no hub on its way. */
     sameShop?: boolean;
+    /** 2026-12-16 — a closed box dealt with under its country's rule: what was done (kept, charity, destroyed, sold), said in place of "Voided". */
+    dealtWith?: ParcelScan['dealtWith'];
   } {
     const parcel = this.parcelByTracking.one(trackingKey) ?? this.parcelByTracking.older(trackingKey, 1).records[0];
     if (!parcel) throw refused('NOT_FOUND', said('refuse.parcel.noParcelForThatTrackingKey'));
@@ -3064,6 +3075,7 @@ export class ParcelService implements OnApplicationBootstrap {
       // promise is the page telling somebody nothing.
       ...(runningLate(parcel) ? { runningLate: runningLate(parcel) } : {}),
       ...(this.isSameShop(parcel) ? { sameShop: true } : {}),
+      ...(dealtWithOf(parcel) ? { dealtWith: dealtWithOf(parcel) } : {}),
     };
   }
 
@@ -4462,7 +4474,33 @@ export class ParcelService implements OnApplicationBootstrap {
     if (!parcel || parcel.plan) return false;
     parcel.plan = plan;
     this.parcels.set(parcelId, parcel);
+    this.planKept(parcel);
     return true;
+  }
+
+  /**
+   * 2026-12-16 — TOLD OF EACH PLAN KEPT OR CHANGED (ShopHoursService registers it: a parcel on its way whose plan comes to say a date its
+   * shop will be closed on has its receiver told, once per closure). After the write; a listener that fails never undoes it.
+   */
+  private onPlan?: (parcel: Parcel) => void;
+
+  registerOnPlan(fn: (parcel: Parcel) => void): void {
+    this.onPlan = fn;
+  }
+
+  private planKept(parcel: Parcel): void {
+    try {
+      this.onPlan?.(parcel);
+    } catch (err) {
+      this.logger.warn(`after the plan of ${parcel.parcelId} was kept: ${(err as Error).message}`);
+    }
+  }
+
+  /** 2026-12-16 — its receiver was told of this closure of its shop while it was on its way: once per closure (ShopHoursService). */
+  noteClosureTold(parcel: Parcel, closureId: string): void {
+    if (parcel.closureToldFor?.includes(closureId)) return;
+    parcel.closureToldFor = [...(parcel.closureToldFor ?? []), closureId];
+    this.persist(parcel);
   }
 
   list(filter: { status?: Parcel['status']; agentDid?: string; vendorId?: string } = {}): Parcel[] {
@@ -4921,6 +4959,10 @@ export class ParcelService implements OnApplicationBootstrap {
     const open = (parcel.custody ?? []).find((l) => !l.to);
     if (open) open.to = step.at;
     this.scan(parcel, parcel.status, by, note, step);
+    // 2026-12-16 — the end has its own words wherever the trail is read: "Dealt with under the country's rule (what was done)", never
+    // "Voided" (the status value stays Voided: every list and rule that reads it is left as it was).
+    parcel.scans[parcel.scans.length - 1].dealtWith = parcel.disposal.done.after as ParcelScan['dealtWith'];
+    this.persist(parcel);
     return parcel;
   }
 
@@ -5339,6 +5381,7 @@ export class ParcelService implements OnApplicationBootstrap {
 
   notePlan(parcel: Parcel): void {
     this.persist(parcel);
+    this.planKept(parcel);
   }
 
   /**

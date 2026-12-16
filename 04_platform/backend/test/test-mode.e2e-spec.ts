@@ -100,6 +100,9 @@ describe('a country in test mode, over the wire', () => {
     // Testers only needs goods to move: on a country taking sign-ups only, there is nothing to test.
     const early = await http().post('/v1/sbg/presence/MW').set(bearer(amina)).send({ level: 'coming', testersOnly: true });
     expect([early.status, early.body.code]).toEqual([400, 'INVALID_STATE']);
+    // 2026-12-16 — no parcel moves, testers' included, before Malawi's rule for goods nobody collects is in force.
+    await must(http().post('/v1/sbg/country-checklists/MW/unclaimed_goods/tick').set(bearer(amina)).send({ value: { keptDays: 30, notice: 'app', after: 'charity', shopDoes: 'to_hub' }, source: 'The law of the country, as the lawyer read it (rehearsal)' }));
+    await must(http().post('/v1/sbg/country-checklists/MW/unclaimed_goods/confirm').set(bearer(brian)).send({}));
     await must(http().post('/v1/sbg/presence/MW').set(bearer(amina)).send({ level: 'matched', testersOnly: true, note: 'Testing with our first shop' }));
     const proposal = await pending();
     expect(proposal.testersOnly).toBe(true);

@@ -17,6 +17,7 @@ import { Roles } from '../../foundation/auth/scopes.decorator';
 import { COUNTER_ACTS, ShopStaffService } from './shop-staff.service';
 import { CounterAct, HUB_ROLES, HubMeView, HubSeesEarningsDto, type HubRole, ShopInvitationView, ShopStaffSession, ShopStaffView, STAFF_KEY_PREFIX } from './shop-staff.types';
 import { refused } from './notice-words/refuse';
+import { sayWhyFor } from '../../foundation/http/problem.filter';
 
 export class ShopStaffInviteDto {
   @ApiProperty({ description: 'The number they sign in with.' })
@@ -94,8 +95,9 @@ export class ShopStaffController {
   /** Who did what at the counter, newest first: the owner's own record, never on a parcel. */
   @Roles('agent')
   @Get('shop/counter-log')
-  counterLog(@Actor() actor: IntrospectionResult): CounterAct[] {
-    return this.staff.counterLog(ownerShopOf(actor));
+  counterLog(@Actor() actor: IntrospectionResult, @Req() req?: AskedIn): CounterAct[] {
+    // 2026-12-16 — each act said in the language the app asks in (its x-sbg-lang).
+    return this.staff.counterLog(ownerShopOf(actor), sayWhyFor(req));
   }
 
   /**
@@ -174,9 +176,9 @@ export class ShopStaffController {
   @Roles('mdp')
   @Get('hub/floor-log')
   @AtTheCounter()
-  floorLog(@Actor() actor: IntrospectionResult): CounterAct[] {
+  floorLog(@Actor() actor: IntrospectionResult, @Req() req?: AskedIn): CounterAct[] {
     ownerHubOf(actor); // SeeBuyGet staff, and any sign-in not a hub's, refused by name
-    return this.staff.floorLog(actor);
+    return this.staff.floorLog(actor, sayWhyFor(req));
   }
 
   /** The shops — and hubs — I was added to, from my own sign-in, by phone and PIN. */

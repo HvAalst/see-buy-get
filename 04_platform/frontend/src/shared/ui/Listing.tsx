@@ -36,9 +36,17 @@ export interface ListingState<T> {
  * have a search functionality"). For a list the screen already holds: nothing is asked of the server. The page goes
  * back to the first when the words change, and to the last there is when the list gets shorter under it.
  */
-export function useListing<T>(rows: readonly T[], words: (row: T) => ReadonlyArray<string | number | null | undefined>, pageSize: number = LISTING_PAGE, searchFrom: number = LISTING_SEARCH_FROM): ListingState<T> {
-  const [typed, setTypedRaw] = useState('');
+export function useListing<T>(rows: readonly T[], words: (row: T) => ReadonlyArray<string | number | null | undefined>, pageSize: number = LISTING_PAGE, searchFrom: number = LISTING_SEARCH_FROM, searchAsked?: string | null): ListingState<T> {
+  const [typed, setTypedRaw] = useState(() => searchAsked?.trim() ?? '');
   const [offset, setOffset] = useState(0);
+  // 2026-12-16 — words asked from outside (a link naming one row): put in the search box as if typed, the first page shown. Each time
+  // they change to words; nothing asked leaves what the person typed as it is.
+  useEffect(() => {
+    const next = searchAsked?.trim();
+    if (!next) return;
+    setTypedRaw(next);
+    setOffset(0);
+  }, [searchAsked]);
   const searchable = rows.length >= searchFrom;
   const asked = searchable ? typed : '';
   // `words` is left out of what this depends on: a function written in the screen, new at each draw, the same question.
@@ -73,6 +81,11 @@ export interface ListingProps<T> {
   searchFrom?: number;
   /** What the search box says it searches; "Search the list…" in the reader's language when left out. */
   placeholder?: string;
+  /**
+   * 2026-12-16 — words to search for, asked by something outside the list (a notice's link to one row on a later page): put in the
+   * search box as if typed, whenever they change to words. Left out, or null, the search is the person's alone.
+   */
+  asked?: string | null;
 }
 
 /**
@@ -81,9 +94,9 @@ export interface ListingProps<T> {
  *
  *   <Listing rows={vehicles} words={(v) => [v.plate, v.vehicleClass]}>{(shown) => shown.map((v) => <Row … />)}</Listing>
  */
-export function Listing<T>({ rows, words, children, pageSize, searchFrom, placeholder }: ListingProps<T>) {
+export function Listing<T>({ rows, words, children, pageSize, searchFrom, placeholder, asked }: ListingProps<T>) {
   const t = useT();
-  const list = useListing(rows, words, pageSize, searchFrom);
+  const list = useListing(rows, words, pageSize, searchFrom, asked);
   return (
     <>
       {list.searchable ? <SearchInput value={list.typed} onInput={list.setTyped} placeholder={placeholder ?? t('common.searchOptions')} label={placeholder ?? t('common.searchOptions')} /> : null}

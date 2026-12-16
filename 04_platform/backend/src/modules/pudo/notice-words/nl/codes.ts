@@ -6,6 +6,7 @@ export const NL_CODES: Record<keyof typeof EN_CODES, string> = {
   'code.payout.settled': 'afgerond',
   'code.payout.failed': 'mislukt',
   'code.payout.reversed': 'teruggedraaid',
+  'code.payout.cancelled': 'geannuleerd',
   'code.funding.awaiting': 'wachtend',
   'code.funding.confirmed': 'bevestigd',
   'code.funding.failed': 'mislukt',

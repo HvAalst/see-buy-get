@@ -185,8 +185,9 @@ export function App({ onWallScreen }: { onWallScreen?: () => void } = {}) {
     other: (key) => {
       if (key !== 'people' && key !== 'name' && key !== 'pin' && key !== 'clock') return;
       actions.go('settings');
+      // 2026-12-16 (round 3, N1) — one chain, one sheet: `pin` fell through to the people sheet too, two sheets opened by one tap.
       if (key === 'pin') setPinAsk(Date.now());
-      if (key === 'clock') setClockAsk(Date.now());
+      else if (key === 'clock') setClockAsk(Date.now());
       else if (key === 'name') setNameAsk(Date.now());
       else setPeopleAsk(Date.now());
     },

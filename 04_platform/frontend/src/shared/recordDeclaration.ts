@@ -19,6 +19,8 @@ export interface MissingDeclarationRow {
   name: string;
   country: string;
   askedAt?: string;
+  /** 2026-12-16 — since when it is missing: its owner asked, or (a courier riding for themselves) listed for staff. */
+  missingSince?: string;
 }
 
 function pathOf(who: RecordOwner): string {
@@ -40,7 +42,10 @@ export function missingDeclarations(sbg: SbgClient) {
   return sbg.request<{ items: MissingDeclarationRow[] }>((c) => c.GET('/v1/sbg/record-declarations/missing' as never, {} as never) as never);
 }
 
-/** Vetting staff checked a driver's record themselves. */
+/**
+ * A driver's record checked: by vetting staff for a courier riding for themselves, and — 2026-12-16 (E12) — by a fleet's own office for
+ * its own driver, from the Fleet app, at the same door. Each is refused the other's.
+ */
 export function recordChecked(sbg: SbgClient, did: string) {
   return sbg.request<{ ok: boolean }>((c) => c.POST(`/v1/sbg/fleet/drivers/${encodeURIComponent(did)}/record-checked` as never, { body: {} } as never) as never);
 }

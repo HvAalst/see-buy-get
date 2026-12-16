@@ -6,7 +6,7 @@ import { RoutingService } from './routing.service';
 import { CorridorService } from './corridor.service';
 import { ShelfService } from './shelf.service';
 import { VendorService } from './vendor.service';
-import { ParcelService, custodianOf, parcelDoneAt } from './parcel.service';
+import { ParcelService, custodianOf, dealtWithOf, parcelDoneAt } from './parcel.service';
 import { ToteService } from './tote.service';
 import { VehicleService } from './vehicle.service';
 import { DriverService } from './driver.service';
@@ -31,7 +31,8 @@ import { GazetteerGeocoder, GEOCODER } from './geocoder';
 import { HeuristicRouter, ROUTER } from './router';
 import { ReturnService } from './return.service';
 import { UnclaimedService } from './unclaimed.service';
-import { ClosedBoxService } from './closed-box.service';
+import { BOX_WAITS_LONG_DAYS, BOX_WITH_DRIVER_LONG_DAYS, ClosedBoxService } from './closed-box.service';
+import { NotificationService } from './notification.service';
 import { UNCOLLECTED_H } from './pudo.config';
 import { DigitalTwinService } from '../m7/digital-twin.service';
 import { TrackingService } from '../m4/tracking.service';
@@ -79,8 +80,12 @@ describe('a box staff closed, going to the hub (E8)', () => {
   let fleet: FleetService;
   let totes: ToteService;
   let photoOf: (vendorId: string) => string;
+  /** Every bell rung, as the push spine would send it. */
+  const notify = jest.fn(async (..._args: unknown[]) => ({}));
+  const bells = (kind = 'closed_box') => notify.mock.calls.filter((c) => (c[1] as { kind?: string }).kind === kind) as unknown as Array<[string, { link: string; title: string; body: string; tag: string }]>;
 
   beforeEach(async () => {
+    notify.mockClear();
     const moduleRef = await Test.createTestingModule({
       providers: [
         AgentService, WalletGateService, CorridorService, ParcelService, MonitorService, RatingService,
@@ -95,6 +100,7 @@ describe('a box staff closed, going to the hub (E8)', () => {
         { provide: LEDGER_ADAPTER, useClass: InMemoryLedgerAdapter },
         GazetteerGeocoder, { provide: GEOCODER, useExisting: GazetteerGeocoder },
         HeuristicRouter, { provide: ROUTER, useExisting: HeuristicRouter },
+        { provide: NotificationService, useValue: { notify } },
       ],
     }).compile();
     photoOf = contentPhotos(moduleRef);
@@ -253,6 +259,9 @@ describe('a box staff closed, going to the hub (E8)', () => {
     expect(custodianOf(p)).toBeUndefined();
     expect(p.scans[p.scans.length - 1].note).toContain('given to charity');
     expect(p.status).toBe('Voided');
+    // 2026-12-16 — the trail's last step says what was done, so no screen reads it as "Voided".
+    expect(p.scans[p.scans.length - 1].dealtWith).toBe('charity');
+    expect(dealtWithOf(p)).toBe('charity');
     expect(boxes.atHub(hub.mdpId).kept).toEqual([]);
     expect(unclaimed.awaitingDisposal().map((r) => r.parcelId)).not.toContain(parcel.parcelId);
     expect(() => boxes.dispose(parcel.parcelId, 'ops')).toThrow(/recorded already/);
@@ -298,5 +307,108 @@ describe('a box staff closed, going to the hub (E8)', () => {
     // Recorded: it reports no more.
     boxes.dispose(parcel.parcelId, 'ops', undefined, from);
     expect(reported(from)).not.toContain(`disposal:${parcel.parcelId}`);
+  });
+
+  /** A bag standing at `shopDid`, claimed by driver 1 for `hubId`: what the shop's floor holds for that driver to collect. */
+  function bagWaitingAt(shopDid: string, hubId: string) {
+    jest.spyOn(totes, 'atLocation').mockImplementation((loc: string) =>
+      loc === shopDid ? [{ code: 'BAG-1', status: 'claimed', claimedBy: 'did:driver:1', destinationNodeId: hubId, locationId: shopDid, parcels: [] } as unknown as Tote] : [],
+    );
+  }
+
+  it('2026-12-16: the driver collecting a bag for its hub at its shop is told of the box — once a day, opening their loads', () => {
+    const { parcel, to } = givenUp();
+    const hub = kisumuHub();
+    unclaimed.writeOff(parcel.parcelId, 'ops', 'under KE rules');
+    // No driver collecting there: nobody is told.
+    jest.spyOn(totes, 'atLocation').mockImplementation(() => []);
+    expect(boxes.tellDrivers()).toBe(0);
+    // A bag there for another hub: still nobody.
+    bagWaitingAt(to.did, 'another-hub');
+    expect(boxes.tellDrivers()).toBe(0);
+    bagWaitingAt(to.did, hub.mdpId);
+    expect(boxes.tellDrivers()).toBe(1);
+    expect(bells()).toEqual([['did:driver:1', expect.objectContaining({ link: '/?go=loads', title: 'A closed box to take to Kisumu Sort' })]]);
+    expect(bells()[0][1].body).toContain(parcel.parcelId);
+    // The next look the same day tells nobody again; the next day, once more.
+    expect(boxes.tellDrivers()).toBe(0);
+    expect(boxes.tellDrivers(undefined, Date.now() + DAY)).toBe(1);
+    expect(bells()).toHaveLength(2);
+  });
+
+  it('2026-12-16: the hub is told when the shop hands its box to a driver, opening "Drop a bag"', () => {
+    const { parcel, to } = givenUp();
+    const hub = kisumuHub();
+    unclaimed.writeOff(parcel.parcelId, 'ops', 'under KE rules');
+    driverGoingTo(hub.mdpId);
+    // A refused hand-over rings nothing.
+    expect(() => boxes.handToDriver(to.did, 'NOBODY', [parcel.parcelId])).toThrow();
+    expect(bells()).toEqual([]);
+    boxes.handToDriver(to.did, 'DRV-1', [parcel.parcelId]);
+    expect(bells()).toEqual([[hub.did, expect.objectContaining({ link: '/?go=drop', title: 'A closed box is on its way to you' })]]);
+    expect(bells()[0][1].body).toContain(parcel.parcelId);
+    expect(bells()[0][1].body).toContain(to.shopName);
+  });
+
+  it('2026-12-16: a driver cannot end their shift with a closed box aboard — refused in words until the hub scans it in', () => {
+    const { parcel, to } = givenUp();
+    const hub = kisumuHub();
+    unclaimed.writeOff(parcel.parcelId, 'ops', 'under KE rules');
+    // At its shop: nobody carries it.
+    expect(() => boxes.assertNoneAboard('did:driver:1')).not.toThrow();
+    driverGoingTo(hub.mdpId);
+    boxes.handToDriver(to.did, 'DRV-1', [parcel.parcelId]);
+    expect(() => boxes.assertNoneAboard('did:driver:1')).toThrow(new RegExp(`You still carry closed box ${parcel.parcelId} for Kisumu Sort`));
+    // Another driver is not held by it.
+    expect(() => boxes.assertNoneAboard('did:driver:2')).not.toThrow();
+    boxes.takeIn(hub.mdpId, parcel.parcelId, 'floor');
+    expect(() => boxes.assertNoneAboard('did:driver:1')).not.toThrow();
+  });
+
+  it(`2026-12-16: a box at its shop ${BOX_WAITS_LONG_DAYS} days with no driver for its hub is told to staff under "Awaiting disposal"`, () => {
+    const { parcel, to } = givenUp();
+    const hub = kisumuHub();
+    unclaimed.writeOff(parcel.parcelId, 'ops', 'under KE rules');
+    const disposal = staffNoticeSources({ unclaimed }).find((s) => s.key === 'disposal')!;
+    const reported = () => disposal.read(Date.now()).map((r) => r.id);
+    const row = () => unclaimed.awaitingDisposal().find((r) => r.parcelId === parcel.parcelId)?.box;
+    jest.spyOn(totes, 'atLocation').mockImplementation(() => []);
+    // A day short of the week: not yet.
+    parcels.get(parcel.parcelId).disposal!.at = daysAgo(BOX_WAITS_LONG_DAYS - 1);
+    expect(row()?.waitingLong).toBeUndefined();
+    expect(reported()).not.toContain(`boxwaiting:${parcel.parcelId}`);
+    // A week: told.
+    parcels.get(parcel.parcelId).disposal!.at = daysAgo(BOX_WAITS_LONG_DAYS);
+    expect(row()?.waitingLong).toBe(true);
+    expect(reported()).toContain(`boxwaiting:${parcel.parcelId}`);
+    // A driver collecting a bag there for its hub: it will go; nothing to chase.
+    bagWaitingAt(to.did, hub.mdpId);
+    expect(row()?.waitingLong).toBeUndefined();
+    expect(reported()).not.toContain(`boxwaiting:${parcel.parcelId}`);
+  });
+
+  it(`2026-12-16: a box with its driver ${BOX_WITH_DRIVER_LONG_DAYS} days and not at its hub is told to staff the same way — never once the hub has it`, () => {
+    const { parcel, to } = givenUp();
+    const hub = kisumuHub();
+    unclaimed.writeOff(parcel.parcelId, 'ops', 'under KE rules');
+    const disposal = staffNoticeSources({ unclaimed }).find((s) => s.key === 'disposal')!;
+    const reported = (now: number) => disposal.read(now).map((r) => r.id);
+    const row = (now: number) => unclaimed.awaitingDisposal(now).find((r) => r.parcelId === parcel.parcelId)?.box;
+    driverGoingTo(hub.mdpId);
+    const handedAt = Date.now();
+    boxes.handToDriver(to.did, 'DRV-1', [parcel.parcelId], handedAt);
+    // A day with the driver: on its way, nothing to chase.
+    const soon = handedAt + (BOX_WITH_DRIVER_LONG_DAYS - 1) * DAY;
+    expect(row(soon)).toMatchObject({ where: 'driver' });
+    expect(row(soon)?.waitingLong).toBeUndefined();
+    expect(reported(soon)).not.toContain(`boxwaiting:${parcel.parcelId}`);
+    // Two days: told.
+    const late = handedAt + BOX_WITH_DRIVER_LONG_DAYS * DAY;
+    expect(row(late)?.waitingLong).toBe(true);
+    expect(reported(late)).toContain(`boxwaiting:${parcel.parcelId}`);
+    // The hub scans it in: nothing more to chase about the driver.
+    boxes.takeIn(hub.mdpId, parcel.parcelId, 'floor');
+    expect(row(late)?.waitingLong).toBeUndefined();
+    expect(reported(late)).not.toContain(`boxwaiting:${parcel.parcelId}`);
   });
 });

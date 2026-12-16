@@ -248,4 +248,10 @@ export const AM_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.record.ownerOnly': 'ይህን መግለጫ የሚሰጠው ባለቤቱ ብቻ ነው፣ በራሱ መግቢያ',
   'recordDeclaration.title': 'የወንጀል መዝገብ እንደሌለዎት የሚገልጹበት መግለጫ',
   'recordDeclaration.body': 'የአገርዎ ሕግ አሁን ይህን ከእርስዎ ይጠይቃል። መተግበሪያውን ይክፈቱና መግለጫውን ምልክት ያድርጉ፦ ሥራዎ እንደቀድሞው ይቀጥላል።',
+  'recordDeclaration.reminder.title': 'ማስታወሻ፦ የወንጀል መዝገብ እንደሌለዎት የሚገልጹበት መግለጫ',
+  'recordDeclaration.reminder.body': 'የአገርዎ ሕግ ይህን ከእርስዎ ይጠይቃል፣ አሁንም አልተሰጠም። መተግበሪያውን ይክፈቱና መግለጫውን ምልክት ያድርጉ፦ ሥራዎ እንደቀድሞው ይቀጥላል።',
+  'recordDeclaration.fleet.title': '{count, plural, one {ከአሽከርካሪዎችዎ # የመዝገብ ማጣራት ያስፈልገዋል} other {ከአሽከርካሪዎችዎ # የመዝገብ ማጣራት ያስፈልጋቸዋል}}',
+  'recordDeclaration.fleet.body': 'የአገርዎ ሕግ አሁን የአሽከርካሪ የወንጀል መዝገብ እንዲጣራ ይጠይቃል። በአሽከርካሪዎች ስር ለተዘረዘረ ለእያንዳንዱ አሽከርካሪ ያጣሩትና እዚያው ምልክት ያድርጉ፦ እስከዚያው ማሽከርከራቸውን ይቀጥላሉ።',
+  'recordDeclaration.fleetReminder.title': 'ማስታወሻ፦ {count, plural, one {ከአሽከርካሪዎችዎ # አሁንም የመዝገብ ማጣራት ያስፈልገዋል} other {ከአሽከርካሪዎችዎ # አሁንም የመዝገብ ማጣራት ያስፈልጋቸዋል}}',
+  'refuse.record.fleetTicks': 'ይህ አሽከርካሪ ለአንድ የተሽከርካሪ ድርጅት ያሽከረክራል፦ የድርጅቱ ቢሮ መዝገባቸውን አጣርቶ በFleet መተግበሪያ ምልክት ያደርጋል።',
 };

@@ -20,7 +20,7 @@ import type { StaffArea } from '../../foundation/auth/staff-areas.table';
  * card in one tap — never with the hourly notice; then (w2-hub 1) reminded once a day while a bag still waits: in the morning's
  * notice for somebody who gets it, else on its own, STAFF_REMIND_H hours after the last.
  */
-export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops'] as const;
+export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules'] as const;
 export type StaffNoticeGroup = (typeof STAFF_NOTICE_GROUPS)[number];
 
 /** Told at once, in this order. */

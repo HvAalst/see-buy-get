@@ -122,7 +122,7 @@ export interface BusinessParcelDetail extends BusinessParcel {
   taxLabel?: string;
   declaredValue?: number;
   coverLimit?: number;
-  steps: Array<{ at: string; status: string; note?: string }>;
+  steps: Array<{ at: string; status: string; note?: string; dealtWith?: string }>;
 }
 
 export interface ParcelSent {
@@ -446,6 +446,23 @@ export const STAGE_TONE: Record<ParcelStage, 'ok' | 'warn' | 'info' | 'quiet'> =
   called_off: 'quiet',
   problem: 'warn',
 };
+
+const DEALT_AFTER: Record<string, MessageKey> = {
+  kept: 'business.parcels.step.after.kept',
+  charity: 'business.parcels.step.after.charity',
+  destroyed: 'business.parcels.step.after.destroyed',
+  sold: 'business.parcels.step.after.sold',
+};
+
+/**
+ * 2026-12-16 — a step said in full: a closed box dealt with under its country's rule says what was done ("Dealt with under the
+ * country's rule (given to charity)"), never "Called off"; every other step is its word.
+ */
+export function stepSaid(step: { status: string; dealtWith?: string }, t: Translate): string {
+  const after = step.status === 'Voided' && step.dealtWith && Object.prototype.hasOwnProperty.call(DEALT_AFTER, step.dealtWith) ? DEALT_AFTER[step.dealtWith] : undefined;
+  if (after) return t('business.parcels.step.dealtWith', { after: t(after) });
+  return t(stepWord(step.status));
+}
 
 /** A step of a parcel's journey, in the sender's words. */
 export function stepWord(status: string): MessageKey {

@@ -9,6 +9,7 @@ export const EN_CODES = {
   'code.payout.settled': 'settled',
   'code.payout.failed': 'failed',
   'code.payout.reversed': 'reversed',
+  'code.payout.cancelled': 'cancelled',
 
   'code.funding.awaiting': 'awaiting',
   'code.funding.confirmed': 'confirmed',

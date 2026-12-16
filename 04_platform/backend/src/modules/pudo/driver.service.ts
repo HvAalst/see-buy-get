@@ -1664,14 +1664,35 @@ export class DriverService {
     return driver.status === 'ACTIVE' && this.recordAsked(driver) && !driver.criminalRecordClear;
   }
 
-  /** Vetting staff checked it now, by their own tick: only where the country asks it — anywhere else nothing is kept. */
-  recordChecked(did: string, by: string, now: number = Date.now()): FleetDriver {
+  /**
+   * Checked now, by a tick: vetting staff's for a courier riding for themselves, their fleet office's for a fleet's driver (E12, as at
+   * registration; the door says who may) — only where the country asks it: anywhere else nothing is kept.
+   */
+  recordChecked(did: string, by: string, now: number = Date.now(), byRole: 'office' | 'staff' = 'staff'): FleetDriver {
     const driver = this.require(did);
     if (!this.recordAsked(driver)) throw refused('INVALID_STATE', said('refuse.record.notAsked'));
     driver.criminalRecordClear = true;
-    driver.recordCheckedBy = { by, at: new Date(now).toISOString() };
+    driver.recordCheckedBy = { by, at: new Date(now).toISOString(), byRole };
+    delete driver.recordAskedAt;
+    delete driver.recordRemindedAt;
     this.drivers.set(did, driver);
     return driver;
+  }
+
+  /** 2026-12-16 — RecordDeclarationService: their office asked (a fleet's driver), or their check listed for staff (a courier), now. */
+  noteRecordAsked(did: string, now: number = Date.now()): void {
+    const driver = this.drivers.get(did);
+    if (!driver) return;
+    driver.recordAskedAt = new Date(now).toISOString();
+    this.drivers.set(did, driver);
+  }
+
+  /** 2026-12-16 — RecordDeclarationService: their office reminded once, 14 days after it was asked. */
+  noteRecordReminded(did: string, now: number = Date.now()): void {
+    const driver = this.drivers.get(did);
+    if (!driver) return;
+    driver.recordRemindedAt = new Date(now).toISOString();
+    this.drivers.set(did, driver);
   }
 
   /** Staff’s own check, recorded when they approve an ask: one way, as at vetting — and only where they ticked it (2026-12-15). */

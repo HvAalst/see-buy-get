@@ -27,6 +27,8 @@ export interface ShopTakeOutRow {
   paidAt?: string;
   backAt?: string;
   backWhy?: 'refused' | 'failed' | 'reversed' | 'cancelled' | 'passed_by' | 'put_back';
+  /** 2026-12-16 — put back by SeeBuyGet staff: their reason, as they wrote it (said under a label in the shop's own language). */
+  putBackWhy?: string;
   /** 2026-12-16 (G-2) — the shop may still cancel it: asked or raised, not yet sent. */
   cancellable?: boolean;
   /** 2026-12-16 (G-3) — the latest morning run passed it by: why. */

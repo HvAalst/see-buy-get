@@ -193,7 +193,10 @@ describe('the staff entrance', () => {
     it('two colleagues with the same name are two people: either can second the other, and neither their own', async () => {
       const sam = async (n: number) => (await http().post('/v1/sbg/operators').set(bearer(setupKey)).send({ email: `sam${n}-${tag}@sbg.test`, name: `Sam ${tag}` }).expect(201)).body as { email: string; temporaryPassword: string };
       const [first, second] = [await signIn(await sam(1)), await signIn(await sam(2))];
-      // A country nobody switched on: raising it is a change that needs a second person.
+      // A country nobody switched on: raising it is a change that needs a second person — once its rule for goods nobody collects
+      // is in force (2026-12-16), ticked by one and confirmed by the other.
+      await http().post('/v1/sbg/country-checklists/LV/unclaimed_goods/tick').set(bearer(first)).send({ value: { keptDays: 30, notice: 'app', after: 'charity', shopDoes: 'to_hub' }, source: 'The law of the country, as the lawyer read it (rehearsal)' }).expect(201);
+      await http().post('/v1/sbg/country-checklists/LV/unclaimed_goods/confirm').set(bearer(second)).send({}).expect(201);
       const asked = (await http().post('/v1/sbg/presence/LV').set(bearer(first)).send({ level: 'matched', note: 'Riga partners ready' }).expect(201)).body;
       expect(asked.proposal).toMatchObject({ jurisdiction: 'LV', status: 'pending', proposedBy: `Sam ${tag}` });
       const id = asked.proposal.proposalId as string;

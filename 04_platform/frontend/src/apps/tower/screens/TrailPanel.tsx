@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import { narrow } from '../../../lib/sbg';
 import type { TowerActions } from '../useTowerApp';
+import { parcelStatusWord } from '../network';
 
 const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -12,7 +13,7 @@ type StepState = 'intact' | 'altered' | 'not_anchored';
 interface TrailView {
   ref: string;
   kind: 'load' | 'bag' | 'parcel';
-  steps: Array<{ kind: StepKind; at: string; state: StepState; detail?: string; txId?: string }>;
+  steps: Array<{ kind: StepKind; at: string; state: StepState; detail?: string; txId?: string; dealtWith?: string }>;
   chain?: { anchors: number; whole: boolean; brokenAt?: number; reason?: string };
 }
 
@@ -87,7 +88,8 @@ export function TrailPanel({ unitRef, actions }: { unitRef: string; actions: Tow
                 <span class="crow__top">
                   <span class="crow__name">
                     {t(KIND[s.kind])}
-                    {s.detail ? ` · ${s.detail.replace(/_/g, ' ')}` : ''}
+                    {/* 2026-12-16 — a parcel's step in words, and the end of a closed box as what was done under its country's rule. */}
+                    {s.detail ? ` · ${s.kind === 'scan' ? parcelStatusWord(s.detail, t, s.dealtWith) : s.detail.replace(/_/g, ' ')}` : ''}
                   </span>
                   <span class={ctag(STATE[s.state].tone)}>{t(STATE[s.state].key)}</span>
                 </span>

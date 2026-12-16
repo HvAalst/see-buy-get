@@ -127,6 +127,11 @@ export interface DriverRow {
    * shift starts and no counter hands them anything until staff let them drive again. Who of staff did it is never sent here.
    */
   stoppedByStaff?: { reason: string; at: string };
+  /**
+   * 2026-12-16 (E12) — their country's law now asks a driver's criminal record, and nobody ticked theirs: this office's to check and
+   * tick ("Record checked"), as at registration. They keep driving meanwhile.
+   */
+  recordMissing?: boolean;
   managerDid?: string;
   /**
    * What this driver's VEHICLE RATE is costing them in work, today.

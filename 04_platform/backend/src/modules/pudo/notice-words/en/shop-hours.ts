@@ -13,6 +13,8 @@ export const EN_SHOP_HOURS = {
   'refuse.closure.tooFarAhead': 'A closure can be planned up to {days} days ahead.',
   'refuse.closure.reasonTooLong': 'Say why in {max} characters or fewer.',
   'refuse.closure.overlaps': 'You already planned to be closed from {from} to {to}: a closure cannot overlap it or follow straight on from it. Change that closure instead.',
+  'refuse.closure.stretchTooLong': 'Closures with fewer than {apart} open days between them count as one: with this one you would be closed {days} days in a row, and {max} is the most. Plan it later, or shorter.',
+  'refuse.closure.yearFull': 'A shop is closed {max} days a year at most. {year} has {left, plural, =0 {no closed day left} one {# closed day left} other {# closed days left}}.',
   'refuse.closure.notLive': 'This closure is over or was called off: there is nothing left to change.',
   'refuse.closure.onlyShorter': 'A closure can only be made shorter. To close for longer, call this one off and plan the closure you need.',
   'refuse.closure.notApprovedYet': 'Your shop is not approved yet: there is nothing to close.',

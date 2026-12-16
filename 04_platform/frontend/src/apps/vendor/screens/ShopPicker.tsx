@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { Button, Card, Icon, Listing, OsmCredit, PlaceMap, Pill, ShopDetailSheet } from '../../../shared/ui';
-import { useT, type Translate } from '../../../shared/i18n';
+import { formatDate, useT, type Translate } from '../../../shared/i18n';
+import { closureDaysSaid, closuresAhead } from '../../../shared/shopHours';
 import { fromPlaceWords } from '../../../shared/placewords';
 import { distanceLabel, haversineKm, type GeoPoint } from '../../../shared/geo';
 import { money } from '../logic';
@@ -120,7 +121,7 @@ export function ShopPicker({ points: all, findPlace, onPick, placeLabel, placeHo
         {(shown) => (
           <div class="rows" role="list">
             {shown.map((p) => (
-              <PointRow key={p.did} point={p} sub={near && p.location ? distanceLabel(haversineKm(near, p.location)) : undefined} onPick={() => onPick(p.did)} />
+              <PointRow key={p.did} point={p} sub={[near && p.location ? distanceLabel(haversineKm(near, p.location)) : undefined, closedSaid(p, t)].filter(Boolean).join(' · ') || undefined} onPick={() => onPick(p.did)} />
             ))}
           </div>
         )}
@@ -149,12 +150,24 @@ export function ShopPicker({ points: all, findPlace, onPick, placeLabel, placeHo
   );
 }
 
-/** The detail lines a shop preview shows: price to handle, distance, open state, free slots, rating. */
+/**
+ * 2026-12-15 (E6) — the next days a shop planned to be closed, as the store reads them: whole days, never why. Nothing where none is
+ * planned. 2026-12-16 (round 3, N3) — said in the picker too, beside a shop about to close, which stays choosable: a shop closed within
+ * the day is not offered at all (the server's `takesNew`); one closing later is, with its days, for the store to choose another.
+ */
+export function closedSaid(point: Pick<NetworkPoint, 'closures'>, t: Translate, now: number = Date.now()): string | null {
+  const next = closuresAhead(point.closures, now)[0];
+  return next ? t('vendor.mint.originClosed', closureDaysSaid(next, (iso) => formatDate(iso, { day: 'numeric', month: 'short' }))) : null;
+}
+
+/** The detail lines a shop preview shows: price to handle, distance, open state, the days it will be closed, free slots, rating. */
 export function shopFacts(shop: NetworkPoint, away: string | null, t: Translate): string[] {
+  const closed = closedSaid(shop, t);
   return [
     t('vendor.shop.handleTheParcel', { price: money(shop.pricePerParcel, shop.currency) }),
     away ? t('vendor.shop.away', { dist: away }) : t('vendor.zone', { zone: shop.zone }),
     shop.openState === 'open' ? t('vendor.shop.openNow') : t('vendor.shop.closedNow'),
+    ...(closed ? [closed] : []),
     ...(shop.freeSlots != null ? [shop.freeSlots === 1 ? t('vendor.shop.slotOne', { count: shop.freeSlots }) : t('vendor.shop.slotMany', { count: shop.freeSlots })] : []),
     ...(shop.rating?.count ? [t('vendor.shop.rated', { avg: shop.rating.average.toFixed(1), count: shop.rating.count })] : []),
   ];

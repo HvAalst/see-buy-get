@@ -24,6 +24,8 @@ export class TrailStep {
   /** What it was, in a word: the note copy's moment, the exception's finding. */
   @ApiPropertyOptional() detail?: string;
   @ApiPropertyOptional() txId?: string;
+  /** 2026-12-16 — a parcel's step that ended a closed box under its country's rule: what was done, said in place of its status. */
+  @ApiPropertyOptional({ enum: ['kept', 'charity', 'destroyed', 'sold'] }) dealtWith?: string;
 }
 
 /** The chain as a whole: every anchor walked. */

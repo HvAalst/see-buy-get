@@ -250,4 +250,10 @@ export const EN_REFUSALS_COMPANIES = {
   'refuse.record.ownerOnly': 'Only the owner, from their own sign-in, makes this declaration',
   'recordDeclaration.title': 'Your declaration of a clean criminal record',
   'recordDeclaration.body': 'The law of your country now asks this of you. Open the app and tick the declaration: your work goes on as before.',
+  'recordDeclaration.reminder.title': 'Reminder: your declaration of a clean criminal record',
+  'recordDeclaration.reminder.body': 'The law of your country asks this of you, and it is still missing. Open the app and tick the declaration: your work goes on as before.',
+  'recordDeclaration.fleet.title': '{count, plural, one {# of your drivers needs} other {# of your drivers need}} a record check',
+  'recordDeclaration.fleet.body': 'The law of your country now asks that a driver’s criminal record is checked. Check it for each driver listed under Drivers, then tick it there: they keep driving meanwhile.',
+  'recordDeclaration.fleetReminder.title': 'Reminder: {count, plural, one {# of your drivers still needs} other {# of your drivers still need}} a record check',
+  'refuse.record.fleetTicks': 'This driver drives for a fleet: their fleet office checks their record and ticks it in the Fleet app.',
 } as const;

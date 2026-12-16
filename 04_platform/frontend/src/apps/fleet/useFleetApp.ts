@@ -44,6 +44,7 @@ export function stopChanged(before: Pick<DashboardView, 'stopped'> | null | unde
 import type { PaperView } from '../../shared/papers';
 import type { GiveBackReason } from '../../shared/giveBack';
 import { duplicateField, type DuplicateField } from '../../shared/duplicate';
+import { recordChecked } from '../../shared/recordDeclaration';
 import type { RunCancelReason } from '../../shared/runCancel';
 
 /** An offer of a place this fleet made: the number it typed (its last digits), and what became of it. */
@@ -1153,6 +1154,28 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
     [client, run, pushToast, refresh],
   );
 
+  /**
+   * 2026-12-16 (E12) — THIS OFFICE CHECKED ONE OF ITS DRIVERS' CRIMINAL RECORD, where their country's law came to ask it after they joined:
+   * ticked as at registration, kept with the office's name. Answers the refusal where there is one.
+   */
+  const checkRecord = useCallback(
+    async (did: string, name: string): Promise<SbgError | null> => {
+      if (!client) return null;
+      let refused: SbgError | null = null;
+      await run('record:' + did, async () => {
+        const r = await recordChecked(client.client.sbg, did);
+        if (r.error) {
+          refused = r.error as SbgError;
+          return;
+        }
+        pushToast({ tone: 'ok', icon: 'check', title: t('fleet.record.toast', { name }) });
+        await refresh();
+      });
+      return refused;
+    },
+    [client, run, pushToast, refresh],
+  );
+
   const renewLicence = useCallback(
     async (did: string, body: { number?: string; expiresAt: string }): Promise<SbgError | null> => {
       if (!client || !body.expiresAt) return null;
@@ -1655,6 +1678,7 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
       rosterInstead,
       renewLicence,
       recordPassport,
+      checkRecord,
       refuseLicence,
       loadDriverCard,
       couple,

@@ -306,7 +306,8 @@ export interface ParcelView {
   contentPhotoRef?: string;
   dropoffPhotoRef?: string;
   deliveredPhotoRef?: string;
-  scans?: Array<{ at: string; status: string; note?: string; receivedAt?: string }>;
+  /** 2026-12-16 — `dealtWith`: the step that ended a closed box under its country's rule, with what was done. */
+  scans?: Array<{ at: string; status: string; note?: string; receivedAt?: string; dealtWith?: string }>;
   /** Withdrawn at a hub (2026-10-27): the parcel taking it back to its sender — or, on that one, the one it takes back. */
   returnParcelId?: string;
   returnOf?: string;

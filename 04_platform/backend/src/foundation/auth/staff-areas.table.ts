@@ -244,6 +244,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   // 2026-12-15 — a return a buyer asks for (buyer-return.controller.ts): support reads them, each in its parcel's country; the
   // buyer asks, the store answers and the counter takes it in, each from its own sign-in — never staff.
   'GET sbg/buyer-returns': 'support',
+  // 2026-12-16 — …and the photos a buyer added to one: support, who read the return, through the return's own door only.
+  'GET sbg/buyer-returns/:returnId/photos/:mediaId': 'support',
   'GET sbg/identity/parcels/:id/return': 'none',
   'POST sbg/identity/parcels/:id/return': 'none',
   'GET sbg/vendors/:id/return-requests': 'none',
@@ -974,7 +976,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/agents/:did/closures/:closureId/call-off': 'none',
   'POST sbg/agents/:did/kyc-decision': 'vetting',
   // 2026-12-16 — a declaration missing (E5): vetting staff read every one, and tick a driver's record they checked; a shop's and a
-  // hub's owner read and make their own — never staff in their name.
+  // hub's owner read and make their own — never staff in their name. 2026-12-16 (E12) — staff tick a courier's record only: a fleet's
+  // driver is ticked by their own office at the same door, and refused to staff.
   'GET sbg/record-declarations/missing': 'vetting',
   'POST sbg/fleet/drivers/:did/record-checked': 'vetting',
   'GET sbg/agents/:did/record-declaration': 'none',

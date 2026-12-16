@@ -177,8 +177,10 @@ export class Agent {
   /**
    * 2026-12-16 — ITS OWNER'S CRIMINAL RECORD, DECLARED AFTER IT WAS LET IN (E5): when its country's tick list turned the record on later,
    * its owner was asked for it once (`recordAskedAt`) and declared it (`recordDeclaredAt`; requirements.criminalRecordClear).
+   * 2026-12-16 — and reminded once, 14 days after the ask (`recordRemindedAt`).
    */
   recordAskedAt?: string;
+  recordRemindedAt?: string;
   recordDeclaredAt?: string;
   /** 2026-11-09 — its hub sorts only now: the counter stays closed until the hub chooses "Sort and hand out" again. */
   counterStopped?: boolean;
@@ -189,6 +191,11 @@ export class Agent {
    * one over or called off is kept CLOSURE_KEPT_DAYS, then forgotten. Absent: it never planned one.
    */
   closures?: ShopClosure[];
+  /**
+   * 2026-12-16 (E11) — THE CLOSED DAYS OF THE CLOSURES ALREADY FORGOTTEN, by calendar year (YYYY → days): a year's limit of closed days
+   * holds after a closure is deleted. Days only, never why; a year over is forgotten too (shop-closure.ts closuresForgotten).
+   */
+  closureDaysTaken?: Record<string, number>;
   /**
    * 2026-12-15 — ITS HOURS FELL BELOW A SHOP'S LEAST and it was told (E6: never closed by itself): the hours it was told about, so it
    * is told once for them, and again only for other hours still below. Gone once its hours meet the rule.
@@ -780,8 +787,9 @@ export class Mdp {
    * it of a hub (country-checklist.ts criminalRecordAsked). Absent everywhere else: nobody is given the mark.
    */
   criminalRecordDeclared?: boolean;
-  /** 2026-12-16 — its owner asked for that declaration after it was let in (the country turned the record on later), and when declared. */
+  /** 2026-12-16 — its owner asked for that declaration after it was let in (the country turned the record on later), reminded once 14 days later, and when declared. */
   recordAskedAt?: string;
+  recordRemindedAt?: string;
   recordDeclaredAt?: string;
   /**
    * 2026-11-02 — HOW MANY BAGS CAN STAND ON ITS FLOOR AT ONCE (the owner: "shouldn't a hub also declare its space?"): bags
@@ -1864,6 +1872,12 @@ export class ParcelScan {
   anchorTxId?: string;
   /** Round 23 — when SeeBuyGet heard of this step, where later than `at`: done with no signal, dated by the phone. */
   receivedAt?: string;
+  /**
+   * 2026-12-16 — THE END OF A CLOSED BOX (E8, closed-box.service.ts dispose): what staff recorded was done with it under its country's
+   * rule — kept, charity, destroyed or sold. Its status stays `Voided`; every app says this step "Dealt with under the country's rule
+   * (what was done)" in place of the status's word.
+   */
+  dealtWith?: 'kept' | 'charity' | 'destroyed' | 'sold';
 }
 
 /**
@@ -1928,7 +1942,9 @@ export interface ConsumerParcelView {
   dropOff?: { did: string; shopName: string; price: number; currency?: string };
   createdAt: string;
   updatedAt: string; // last movement (for newest-first ordering)
-  timeline: Array<{ at: string; status: ParcelStatus | 'CREATED'; note?: string }>;
+  /** 2026-12-16 — a closed box's end: what was done under its country's rule (ParcelScan dealtWith), said in place of the status. */
+  dealtWith?: ParcelScan['dealtWith'];
+  timeline: Array<{ at: string; status: ParcelStatus | 'CREATED'; note?: string; dealtWith?: ParcelScan['dealtWith'] }>;
   // S23 — the receiver's OWN evidence + reason (relation==='received' only; never shown to the sender).
   podPhotoRef?: string; // their delivered-state photo, if they took one
   disputePhotoRef?: string; // their dispute-evidence photo, if they disputed
@@ -2409,6 +2425,13 @@ export class Parcel {
    */
   @ApiHideProperty()
   closedGiven?: Array<{ from: string; to: string }>;
+  /**
+   * 2026-12-16 — THE CLOSURES OF ITS SHOP ITS RECEIVER WAS TOLD OF while it was on its way, due there while closed (ShopHoursService):
+   * told once per closure, whether when the closure was planned or when its plan came to say a date inside it. The server's own
+   * bookkeeping, never sent to anybody.
+   */
+  @ApiHideProperty()
+  closureToldFor?: string[];
   /** When the receiver was reminded it was still waiting. Set once — see the dispatcher for why one
    *  reminder and not a series — and set even when there was nobody to tell, so somebody who signs up
    *  later is not greeted by a nudge about a parcel that has been sitting a fortnight. */

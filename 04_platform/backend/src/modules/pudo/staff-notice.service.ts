@@ -39,6 +39,7 @@ import { RenewedIdService } from './renewed-id.service';
 import { RISK_THREATS, RiskRegisterService } from './risk-register.service';
 import { RouteConstraintService } from './route-constraint.service';
 import { staffNoticeSources, type NoticeReads, type SourceRow, type StaffNoticeSource } from './staff-notice.sources';
+import { RecordDeclarationService } from './record-declaration.service';
 import {
   ESCALATE_AFTER_MIN,
   MORNING_HOUR,
@@ -228,6 +229,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     @Optional() files?: StaffFilesService,
     // 2026-12-15 — answers on a country's tick list waiting for a second member of staff.
     @Optional() checklists?: CountryChecklistService,
+    // 2026-12-16 — declarations of a criminal record missing more than 30 days.
+    @Optional() records?: RecordDeclarationService,
   ) {
     const reads: NoticeReads = {
       cases,
@@ -270,6 +273,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
           : undefined,
       // 2026-12-15 — shops below a shop's least hours, and the closures shops planned (E6): the rows of their list.
       shopHours: agents ? { watch: (now: number) => shopHoursWatch(agents, now) } : undefined,
+      records: records ? { overdue: (now: number) => records.overdue(now) } : undefined,
       businesses,
       licences,
       paymentReports,
@@ -296,6 +300,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       staff,
       presence,
       checklists: checklists ? { staffWaiting: () => checklists.staffWaiting() } : undefined,
+      // 2026-12-16 — the countries whose standing lets goods be taken in, with no rule for goods nobody collects in force.
+      unclaimedRule: checklists && presence ? { missing: () => checklists.withoutUnclaimedRule(presence.list().filter((p) => p.capabilities.takeIn).map((p) => p.jurisdiction)) } : undefined,
       // 2026-12-09 — new versions of the Terms waiting for a second person (C2); not one a company not yet switched on holds.
       documents: documents
         ? { waitingForSecond: () => documents.waitingForSecond().filter(({ version }) => !countryTerms?.heldFor(version)).map(({ version, writer }) => ({ versionId: version.versionId, ...(version.country ? { country: version.country } : {}), writer })) }

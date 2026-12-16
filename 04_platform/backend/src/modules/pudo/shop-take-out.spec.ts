@@ -321,7 +321,7 @@ describe('a shop takes out what it earned', () => {
       expect(agents.balance(a.did)).toBe(2000);
       expect(takeOuts.view(a.did, NOW).latest?.state).toBe('paid');
       const told = notifications.inboxFor(a.did).find((n) => n.title === 'The money you took out was paid')!;
-      expect(told.link).toBe('/?go=home');
+      expect(told.link).toBe('/?go=takeout');
       expect(told.body).toContain('254712***678');
     });
 
@@ -335,7 +335,10 @@ describe('a shop takes out what it earned', () => {
       expect(books.outstanding(ke(), ACCOUNT_CODES.PAYABLE_AGENT, 'KES').find((o) => o.counterparty === a.did)).toBeUndefined();
       expect(rows(a.did).map((r) => `${r.sign}${r.amount}`).sort()).toEqual(['+3000', '-3000']);
       expect(takeOuts.view(a.did, NOW).latest).toMatchObject({ state: 'back', backWhy: 'refused' });
-      expect(notifications.inboxFor(a.did).some((n) => n.title === 'The money you took out was not sent' && n.link === '/?go=home')).toBe(true);
+      // Refused before it was sent: cancelled by staff, not failed (2026-12-16).
+      expect(payouts.get(raised.payoutId)).toMatchObject({ status: 'cancelled', cancelledBy: 'staff', cancelReason: 'Refused by staff' });
+      expect(() => payouts.failByHand(raised.payoutId, 'again', NOW)).toThrow(/cancelled/);
+      expect(notifications.inboxFor(a.did).some((n) => n.title === 'The money you took out was not sent' && n.link === '/?go=takeout')).toBe(true);
       // One that came back was no withdrawal: the shop may ask again the same day.
       expect(takeOuts.view(a.did, NOW).standing).toBe('ready');
     });
@@ -380,7 +383,7 @@ describe('a shop takes out what it earned', () => {
       expect(rows(a.did).map((r) => `${r.sign}${r.amount}`).sort()).toEqual(['+3000', '-3000']);
       expect(after.latest).toMatchObject({ state: 'back', backWhy: 'cancelled' });
       expect(after.latest?.cancellable).toBeUndefined();
-      expect(notifications.inboxFor(a.did).some((n) => n.title === 'You cancelled the money you took out' && n.link === '/?go=home')).toBe(true);
+      expect(notifications.inboxFor(a.did).some((n) => n.title === 'You cancelled the money you took out' && n.link === '/?go=takeout')).toBe(true);
       // Nothing was raised for it, and nothing will be: the next run has nothing of it to raise.
       expect(payouts.runFor(ke(), NOW, run).raised.find((p) => p.payeeDid === a.did)).toBeUndefined();
       // A cancelled one was no withdrawal: the shop may ask again the same day. Cancelled twice: refused, nothing moves.
@@ -397,7 +400,10 @@ describe('a shop takes out what it earned', () => {
       takeOuts.cancel(a.did, asked.latest!.takeOutId, NOW);
       await flush();
       expect(agents.balance(a.did)).toBe(5000);
-      expect(payouts.get(raised.payoutId)).toMatchObject({ status: 'failed', failureReason: expect.stringMatching(/Cancelled by the shop/) });
+      // Cancelled, never failed: nothing was sent (2026-12-16). Not a payment on its way, nor one made.
+      expect(payouts.get(raised.payoutId)).toMatchObject({ status: 'cancelled', cancelledBy: 'shop', cancelReason: expect.stringMatching(/Cancelled by the shop/) });
+      expect(payouts.get(raised.payoutId).failedAt).toBeUndefined();
+      expect(payouts.forPayee(a.did)).toMatchObject({ settled: 0, inFlight: 0 });
       expect(() => payouts.submit(raised.payoutId, NOW, amina)).toThrow();
       expect(agents.balance(a.did)).toBe(5000);
       // One bell, not two: the withdrawal tells nobody of its own.
@@ -436,7 +442,37 @@ describe('a shop takes out what it earned', () => {
       expect(rows(a.did).map((r) => `${r.sign}${r.amount}`).sort()).toEqual(['+3000', '-3000']);
       const told = notifications.inboxFor(a.did).find((n) => n.title === 'The money you took out is back in your balance')!;
       expect(told.body).toMatch(/3 mornings/);
-      expect(told.link).toBe('/?go=home');
+      expect(told.link).toBe('/?go=takeout');
+    });
+
+    it('counts the runs that passed it by on the shop’s own days, not UTC days (2026-12-16)', async () => {
+      const a = await ready();
+      takeOuts.ask(a.did, 3000, NOW);
+      fresh.add(a.did);
+      // 01:30 and 06:00 in Nairobi on the 16th: one day of the shop's, though the first is still the 15th in UTC.
+      payouts.runFor(ke(), Date.parse('2026-12-15T22:30:00Z'), run);
+      payouts.runFor(ke(), Date.parse('2026-12-16T03:00:00Z'), run);
+      expect(takeOuts.of(a.did)[0].passedDays).toEqual(['2026-12-16']);
+      expect(takeOuts.view(a.did, Date.parse('2026-12-16T03:00:00Z')).latest?.passedBy?.runs).toBe(1);
+      // 06:00 on the 17th and 06:00 on the 18th: the third of its days, and it goes back.
+      payouts.runFor(ke(), Date.parse('2026-12-17T03:00:00Z'), run);
+      expect(agents.balance(a.did)).toBe(2000);
+      payouts.runFor(ke(), Date.parse('2026-12-18T03:00:00Z'), run);
+      await flush();
+      expect(agents.balance(a.did)).toBe(5000);
+      expect(takeOuts.of(a.did)[0]).toMatchObject({ state: 'back', backWhy: 'passed_by' });
+    });
+
+    it('a raised take-out put back by staff is cancelled by staff, with their reason kept (2026-12-16)', async () => {
+      const a = await ready();
+      takeOuts.ask(a.did, 3000, NOW);
+      const raised = payouts.runFor(ke(), NOW, run).raised.find((p) => p.payeeDid === a.did)!;
+      const waiting = takeOuts.waitingFor(ke()).find((w) => w.did === a.did)!;
+      expect(waiting.payment).toBe('raised');
+      takeOuts.putBack(ke(), waiting.takeOutId, 'Shop asked us by phone', { ...amina, byStaff: true }, NOW);
+      expect(payouts.get(raised.payoutId)).toMatchObject({ status: 'cancelled', cancelledBy: 'staff', cancelReason: expect.stringMatching(/Shop asked us by phone/) });
+      expect(takeOuts.view(a.did, NOW).latest).toMatchObject({ state: 'back', backWhy: 'put_back', putBackWhy: 'Shop asked us by phone' });
+      expect(agents.balance(a.did)).toBe(5000);
     });
 
     it('staff who keep the money read those waiting and put one back with why, by one person; never one sent (G-3)', async () => {
@@ -455,6 +491,10 @@ describe('a shop takes out what it earned', () => {
       expect(agents.balance(a.did)).toBe(5000);
       expect(takeOuts.of(a.did)[0]).toMatchObject({ state: 'back', backWhy: 'put_back', putBackWhy: 'Number keeps changing', putBackBy: { name: 'Amina Otieno' } });
       expect(notifications.inboxFor(a.did).some((n) => n.title === 'SeeBuyGet put the money you took out back')).toBe(true);
+      // 2026-12-16 — the shop reads why, as staff wrote it, on that take-out; never who did it.
+      const shown = takeOuts.view(a.did, NOW).latest!;
+      expect(shown).toMatchObject({ backWhy: 'put_back', putBackWhy: 'Number keeps changing' });
+      expect(JSON.stringify(shown)).not.toContain('Amina');
       // One sent is left to the rail's answer.
       const b = shop();
       await topUp(b.did, 5000);

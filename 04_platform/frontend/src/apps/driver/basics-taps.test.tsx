@@ -166,7 +166,7 @@ describe('“End your shift?”, the frame’s', () => {
   it('is opened by the green status in the bar on every screen, and is the frame’s alone', () => {
     const app = read('app.tsx');
     expect(app).toContain('<button type="button" class="pillbtn" data-end-shift aria-label={t(\'driver.shift.endAria\')} onClick={() => setEndOpen(true)}>');
-    expect(app).toContain('{onShift && state.vehicle ? <EndShiftSheet open={endOpen} onClose={() => setEndOpen(false)} state={state} actions={actions} /> : null}');
+    expect(app).toContain('{onShift && state.vehicle ? <EndShiftSheet open={endOpen} onClose={() => setEndOpen(false)} state={state} actions={actions} sbg={sbg} /> : null}');
     // Off duty there is no shift to end: the status is only said.
     expect(app).toMatch(/\) : \(\n\s+<Pill tone="idle" dot>\n\s+\{t\('driver\.offDuty'\)\}/);
     expect(app.split('onEndShift={onEndShift}').length).toBe(3);

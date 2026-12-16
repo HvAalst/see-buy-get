@@ -260,7 +260,21 @@ const LOAD_STATUS_WORDS: Record<string, MessageKey> = {
 
 const own = (words: Record<string, MessageKey>, code: string): MessageKey | undefined => (Object.prototype.hasOwnProperty.call(words, code) ? words[code] : undefined);
 
-export function parcelStatusWord(status: string, t: Translate): string {
+/** 2026-12-16 — what was done with a closed box at its end, in words. */
+const DEALT_AFTER: Record<string, MessageKey> = {
+  kept: 'tower.parcelStatus.after.kept',
+  charity: 'tower.parcelStatus.after.charity',
+  destroyed: 'tower.parcelStatus.after.destroyed',
+  sold: 'tower.parcelStatus.after.sold',
+};
+
+/**
+ * A parcel's step in words. 2026-12-16 — `dealtWith`: a closed box dealt with under its country's rule says so, with what was done, in
+ * place of "Called off" (its status stays Voided).
+ */
+export function parcelStatusWord(status: string, t: Translate, dealtWith?: string): string {
+  const after = String(status) === 'Voided' && dealtWith ? own(DEALT_AFTER, dealtWith) : undefined;
+  if (after) return t('tower.parcelStatus.dealtWith', { after: t(after) });
   const key = own(PARCEL_STATUS_WORDS, String(status));
   return key ? t(key) : String(status).replace(/_/g, ' ');
 }

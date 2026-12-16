@@ -10,6 +10,8 @@ export const NL_SHOP_HOURS: Record<keyof typeof EN_SHOP_HOURS, string> = {
   'refuse.closure.tooFarAhead': 'Een sluiting kun je tot {days} dagen vooruit plannen.',
   'refuse.closure.reasonTooLong': 'Zeg waarom in hoogstens {max} tekens.',
   'refuse.closure.overlaps': 'Je hebt al gepland dicht te zijn van {from} tot {to}: een sluiting mag daar niet mee overlappen of er direct op volgen. Wijzig die sluiting liever.',
+  'refuse.closure.stretchTooLong': 'Sluitingen met minder dan {apart} open dagen ertussen tellen als één: met deze ben je {days} dagen achter elkaar dicht, en {max} is het meeste. Plan haar later of korter.',
+  'refuse.closure.yearFull': 'Een winkel is hoogstens {max} dagen per jaar gesloten. In {year} {left, plural, =0 {is er geen gesloten dag meer over} one {is er nog # gesloten dag over} other {zijn er nog # gesloten dagen over}}.',
   'refuse.closure.notLive': 'Deze sluiting is voorbij of afgezegd: er is niets meer te wijzigen.',
   'refuse.closure.onlyShorter': 'Een sluiting kan alleen korter worden. Wil je langer dicht, zeg deze dan af en plan de sluiting die je nodig hebt.',
   'refuse.closure.notApprovedYet': 'Je winkel is nog niet goedgekeurd: er is niets te sluiten.',

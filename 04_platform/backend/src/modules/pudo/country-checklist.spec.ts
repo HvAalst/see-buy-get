@@ -93,7 +93,17 @@ describe('a country’s tick list', () => {
   it('staff of the country are told of an answer waiting, never the one who gave it', () => {
     list.tick('KE', 'criminal_record', { value: { asked: ['hub'] }, ...law }, amina, NOW);
     expect(list.staffWaiting()).toEqual([expect.objectContaining({ country: 'KE', first: amina })]);
-    expect(list.summaries(['KE', 'UG'])).toEqual([{ country: 'KE', done: 0, total: 2, waiting: 1 }, { country: 'UG', done: 0, total: 2, waiting: 0 }]);
+    expect(list.summaries(['KE', 'UG'])).toEqual([{ country: 'KE', done: 0, total: 2, waiting: 1, unclaimed: false }, { country: 'UG', done: 0, total: 2, waiting: 0, unclaimed: false }]);
+  });
+
+  it('a country taking parcels with no rule for goods nobody collects is named until its rule is in force — waiting is not in force', () => {
+    expect(list.withoutUnclaimedRule(['ug', 'KE', 'KE', 'XX'])).toEqual(['KE', 'UG']);
+    list.tick('KE', 'unclaimed_goods', { value: rule, ...law }, amina, NOW);
+    expect(list.withoutUnclaimedRule(['UG', 'KE'])).toEqual(['KE', 'UG']);
+    expect(list.summaries(['KE']).find((x) => x.country === 'KE')).toMatchObject({ unclaimed: false, waiting: 1 });
+    list.confirm('KE', 'unclaimed_goods', boris, NOW + 1000);
+    expect(list.withoutUnclaimedRule(['UG', 'KE'])).toEqual(['UG']);
+    expect(list.summaries(['KE']).find((x) => x.country === 'KE')).toMatchObject({ unclaimed: true, done: 1 });
   });
 
   it('a hand-built rule book, for specs that need a country’s rules without the service', () => {

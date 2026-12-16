@@ -4889,7 +4889,7 @@
             "description": ""
           }
         },
-        "summary": "Vetting staff checked a driver's record themselves, as at approval: kept with who ticked it, only where the country asks it.",
+        "summary": "A driver's record checked, as at approval: kept with who ticked it, only where the country asks it. 2026-12-16 (E12, the owner: \"as\nper recommendation\") — a fleet's driver by their own fleet office, from its Fleet app, as at registration; a driver with no fleet\noffice (a courier riding for themselves) by vetting staff. Each is refused the other's, before anything is written.",
         "tags": [
           "RecordDeclaration"
         ]
@@ -57809,6 +57809,44 @@
         ]
       }
     },
+    "/v1/sbg/buyer-returns/{returnId}/photos/{mediaId}": {
+      "get": {
+        "operationId": "StaffPictures.buyerReturnPhoto",
+        "parameters": [
+          {
+            "name": "returnId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-16 — THE PHOTOS A BUYER ADDED TO A RETURN THEY ASKED FOR, of one return — for staff who answer the buyer and the store about\nit (support), in the parcel's country. A lasting record of what the buyer said: served while the return keeps them (deleted 90\ndays after it was asked for), whatever the store decided (BuyerReturnService.staffPhotos). Staff decide nothing on them.",
+        "tags": [
+          "StaffPictures"
+        ]
+      }
+    },
     "/v1/sbg/support/messages": {
       "post": {
         "operationId": "Support.write",
@@ -64294,6 +64332,16 @@
           },
           "note": {
             "type": "string"
+          },
+          "dealtWith": {
+            "type": "string",
+            "description": "2026-12-16 — a closed box dealt with under its country's rule: what was done, so the step never reads as called off.",
+            "enum": [
+              "kept",
+              "charity",
+              "destroyed",
+              "sold"
+            ]
           }
         },
         "required": [
@@ -74647,8 +74695,8 @@
               "carrier",
               "seen",
               "load",
-              "hand",
               "apart",
+              "hand",
               "print",
               "wait"
             ]
@@ -78732,7 +78780,10 @@
           },
           "recordAskedAt": {
             "type": "string",
-            "description": "2026-12-16 — ITS OWNER'S CRIMINAL RECORD, DECLARED AFTER IT WAS LET IN (E5): when its country's tick list turned the record on later,\nits owner was asked for it once (`recordAskedAt`) and declared it (`recordDeclaredAt`; requirements.criminalRecordClear)."
+            "description": "2026-12-16 — ITS OWNER'S CRIMINAL RECORD, DECLARED AFTER IT WAS LET IN (E5): when its country's tick list turned the record on later,\nits owner was asked for it once (`recordAskedAt`) and declared it (`recordDeclaredAt`; requirements.criminalRecordClear).\n2026-12-16 — and reminded once, 14 days after the ask (`recordRemindedAt`)."
+          },
+          "recordRemindedAt": {
+            "type": "string"
           },
           "recordDeclaredAt": {
             "type": "string"
@@ -78749,6 +78800,13 @@
             "items": {
               "type": "object"
             }
+          },
+          "closureDaysTaken": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "2026-12-16 (E11) — THE CLOSED DAYS OF THE CLOSURES ALREADY FORGOTTEN, by calendar year (YYYY → days): a year's limit of closed days\nholds after a closure is deleted. Days only, never why; a year over is forgotten too (shop-closure.ts closuresForgotten)."
           },
           "hoursShortToldFor": {
             "type": "string",
@@ -85381,6 +85439,14 @@
               }
             ]
           },
+          "cancelledBy": {
+            "enum": [
+              "shop",
+              "staff",
+              "runs"
+            ],
+            "type": "string"
+          },
           "payoutId": {
             "type": "string"
           },
@@ -85404,7 +85470,8 @@
               "submitted",
               "settled",
               "failed",
-              "reversed"
+              "reversed",
+              "cancelled"
             ],
             "type": "string"
           },
@@ -85457,6 +85524,13 @@
             "type": "string"
           },
           "reversedAt": {
+            "type": "string"
+          },
+          "cancelledAt": {
+            "type": "string",
+            "description": "2026-12-16 — stopped before it was sent: when, by whom (said in the console's words), and the reason kept for the record."
+          },
+          "cancelReason": {
             "type": "string"
           },
           "providerRef": {
@@ -85525,13 +85599,14 @@
             "type": "string"
           },
           "payoutStatus": {
-            "description": "Where its payout stands, once there is one.",
+            "description": "Where its payout stands, once there is one. `cancelled` (2026-12-16): stopped by staff before it was sent; proposed again.",
             "enum": [
               "requested",
               "submitted",
               "settled",
               "failed",
-              "reversed"
+              "reversed",
+              "cancelled"
             ],
             "type": "string"
           },
@@ -89809,7 +89884,10 @@
           },
           "recordAskedAt": {
             "type": "string",
-            "description": "2026-12-16 — its owner asked for that declaration after it was let in (the country turned the record on later), and when declared."
+            "description": "2026-12-16 — its owner asked for that declaration after it was let in (the country turned the record on later), reminded once 14 days later, and when declared."
+          },
+          "recordRemindedAt": {
+            "type": "string"
           },
           "recordDeclaredAt": {
             "type": "string"
@@ -90098,7 +90176,10 @@
           },
           "recordAskedAt": {
             "type": "string",
-            "description": "2026-12-16 — ITS OWNER'S CRIMINAL RECORD, DECLARED AFTER IT WAS LET IN (E5): when its country's tick list turned the record on later,\nits owner was asked for it once (`recordAskedAt`) and declared it (`recordDeclaredAt`; requirements.criminalRecordClear)."
+            "description": "2026-12-16 — ITS OWNER'S CRIMINAL RECORD, DECLARED AFTER IT WAS LET IN (E5): when its country's tick list turned the record on later,\nits owner was asked for it once (`recordAskedAt`) and declared it (`recordDeclaredAt`; requirements.criminalRecordClear).\n2026-12-16 — and reminded once, 14 days after the ask (`recordRemindedAt`)."
+          },
+          "recordRemindedAt": {
+            "type": "string"
           },
           "recordDeclaredAt": {
             "type": "string"
@@ -90115,6 +90196,13 @@
             "items": {
               "type": "object"
             }
+          },
+          "closureDaysTaken": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "2026-12-16 (E11) — THE CLOSED DAYS OF THE CLOSURES ALREADY FORGOTTEN, by calendar year (YYYY → days): a year's limit of closed days\nholds after a closure is deleted. Days only, never why; a year over is forgotten too (shop-closure.ts closuresForgotten)."
           },
           "hoursShortToldFor": {
             "type": "string",
@@ -91875,6 +91963,16 @@
           "receivedAt": {
             "type": "string",
             "description": "Round 23 — when SeeBuyGet heard of this step, where later than `at`: done with no signal, dated by the phone."
+          },
+          "dealtWith": {
+            "type": "string",
+            "description": "2026-12-16 — THE END OF A CLOSED BOX (E8, closed-box.service.ts dispose): what staff recorded was done with it under its country's\nrule — kept, charity, destroyed or sold. Its status stays `Voided`; every app says this step \"Dealt with under the country's rule\n(what was done)\" in place of the status's word.",
+            "enum": [
+              "destroyed",
+              "sold",
+              "kept",
+              "charity"
+            ]
           }
         },
         "required": [
@@ -100705,12 +100803,25 @@
               },
               "at": {
                 "type": "string"
+              },
+              "byRole": {
+                "enum": [
+                  "staff",
+                  "office"
+                ],
+                "type": "string"
               }
             },
             "required": [
-              "by",
               "at"
             ]
+          },
+          "recordAskedAt": {
+            "type": "string",
+            "description": "2026-12-16 — their record check missing since the country turned it on (RecordDeclarationService): for a fleet's driver, when their\noffice was asked on its bell (`recordAskedAt`) and reminded once 14 days later (`recordRemindedAt`); for a courier riding for\nthemselves, since when it is on vetting staff's list. Gone once it is checked."
+          },
+          "recordRemindedAt": {
+            "type": "string"
           },
           "homeZone": {
             "type": "string"
@@ -117328,6 +117439,10 @@
             ],
             "type": "string"
           },
+          "putBackWhy": {
+            "type": "string",
+            "description": "2026-12-16 — put back by SeeBuyGet staff (`put_back`): their reason, as they wrote it. The shop's app says it under a label in its own language."
+          },
           "cancellable": {
             "type": "boolean",
             "description": "2026-12-16 (G-2) — the shop may still cancel it: asked or raised, not yet sent."
@@ -117476,7 +117591,7 @@
         "properties": {
           "reason": {
             "type": "string",
-            "description": "Why it is put back, for the record: the shop is told it is back, not this.",
+            "description": "Why it is put back: kept for the record, and shown to the shop as written, on that take-out in its app (2026-12-16).",
             "minLength": 3,
             "maxLength": 300
           }
@@ -119620,7 +119735,7 @@
           },
           "act": {
             "type": "string",
-            "description": "What was done: took a parcel in, handed one over, …"
+            "description": "What was done: took a parcel in, handed one over, … — in the language the app asks in (x-sbg-lang), else English."
           },
           "ref": {
             "type": "string",
@@ -126488,6 +126603,16 @@
           },
           "txId": {
             "type": "string"
+          },
+          "dealtWith": {
+            "type": "string",
+            "description": "2026-12-16 — a parcel's step that ended a closed box under its country's rule: what was done, said in place of its status.",
+            "enum": [
+              "kept",
+              "charity",
+              "destroyed",
+              "sold"
+            ]
           },
           "at": {
             "type": "string"

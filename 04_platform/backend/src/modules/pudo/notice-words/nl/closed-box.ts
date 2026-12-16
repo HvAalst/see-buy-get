@@ -15,4 +15,9 @@ export const NL_CLOSED_BOX: Record<keyof typeof EN_CLOSED_BOX, string> = {
   'scanNote.closedBoxToDriver': 'afgesloten doos door {shop} meegegeven aan chauffeur {driver}, voor {hub}',
   'scanNote.closedBoxAtHub': 'afgesloten doos ingenomen bij {hub} · bewaard tot de afhandeling',
   'scanNote.closedBoxDone': 'wat er met de doos gedaan is volgens de wet van {country}: {after} · vastgelegd door medewerkers van SeeBuyGet',
+  'closedBox.driver.title': 'Een afgesloten doos om naar {hub} te brengen',
+  'closedBox.driver.body': '{shop} heeft afgesloten doos {parcel} voor {hub}, waar jij een zak naartoe brengt. Vraag erom als je de zak ophaalt: de winkel scant je pas om hem aan je mee te geven.',
+  'closedBox.hub.title': '{count, plural, one {Er is een afgesloten doos onderweg naar je} other {Er zijn # afgesloten dozen onderweg naar je}}',
+  'closedBox.hub.body': '{driver} heeft {parcels} van {shop}, afgesloten door medewerkers van SeeBuyGet. Scan elke doos in bij de chauffeur onder “Afgesloten dozen” bij Zak afleveren, en houd hem apart van de sortering.',
+  'refuse.closedBox.endShiftWithBox': '{count, plural, one {Je hebt nog afgesloten doos {parcels} voor {hub} bij je. Breng hem daarheen en laat hem inscannen voordat je je dienst beëindigt.} other {Je hebt nog # afgesloten dozen ({parcels}) voor {hub} bij je. Breng ze daarheen en laat ze inscannen voordat je je dienst beëindigt.}}',
 };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FUNDING_ACTIONS, MORNING_RUN, PAYOUT_ACTIONS, payoutActionsFor, fundingLine, fundingTone, heldLine, morningRunLine, needsReceipt, payoutHow, payoutTone, payoutWho, runSummary, waitsForRail } from './settlement';
+import { FUNDING_ACTIONS, MORNING_RUN, PAYOUT_ACTIONS, payoutActionsFor, payoutCancelledLine, fundingLine, fundingTone, heldLine, morningRunLine, needsReceipt, payoutHow, payoutTone, payoutWho, runSummary, waitsForRail } from './settlement';
 
 /**
  * Paying people.
@@ -25,6 +25,8 @@ describe('the one honest next step', () => {
     expect(PAYOUT_ACTIONS.settled.map((a) => a.action)).toEqual(['reverse']);
     expect(PAYOUT_ACTIONS.failed).toEqual([]);
     expect(PAYOUT_ACTIONS.reversed).toEqual([]);
+    // 2026-12-16 — stopped before it was sent: nothing went, nothing to do.
+    expect(PAYOUT_ACTIONS.cancelled).toEqual([]);
   });
 
   it('offers NOTHING against a state it has never heard of', () => {
@@ -48,6 +50,14 @@ describe('the one honest next step', () => {
     expect(payoutTone('failed')).toBe('warn');
     expect(payoutTone('reversed')).toBe('warn');
     expect(payoutTone('something_new')).toBe('quiet');
+  });
+
+  it('2026-12-16 — never reads a payout cancelled before it was sent as a failure, and says who stopped it', () => {
+    expect(payoutTone('cancelled')).toBe('quiet');
+    expect(payoutCancelledLine({ status: 'cancelled', cancelledBy: 'shop' }, t)).toBe('tower.money.cancelledBy.shop');
+    expect(payoutCancelledLine({ status: 'cancelled', cancelledBy: 'runs' }, t)).toBe('tower.money.cancelledBy.runs');
+    expect(payoutCancelledLine({ status: 'cancelled', cancelledBy: 'staff' }, t)).toBe('tower.money.cancelledBy.staff');
+    expect(payoutCancelledLine({ status: 'failed' }, t)).toBeNull();
   });
 });
 

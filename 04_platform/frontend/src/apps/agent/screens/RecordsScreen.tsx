@@ -169,7 +169,7 @@ function HistRow({ p }: { p: AgentParcelRow }) {
       <span class="row__body">
         <span class="row__t mono-t">{p.parcelId}</span>
         <span class="row__s">{`${parcelRoleWord(p.role, t)} · ${p.originZone} → ${p.destZone} · ${p.size}`}</span>
-        <span class="row__meta">{`${parcelStatusWord(p.status, t)} · ${new Date(p.createdAt).toLocaleDateString(readerLocale())}`}</span>
+        <span class="row__meta">{`${parcelStatusWord(p.status, t, p.dealtWith)} · ${new Date(p.createdAt).toLocaleDateString(readerLocale())}`}</span>
       </span>
     </div>
   );

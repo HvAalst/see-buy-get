@@ -19,8 +19,17 @@ import { PAYOUT_WAYS, PayoutDestination, type PayoutWay } from './payout-ways';
  * A PAYOUT HAS A LIFECYCLE. requested → submitted → settled, with failed as an ending from either and
  * reversed for the settled payment that bounces afterwards. Every step is stamped, because "when did we
  * pay you" is the first question anybody asks and an updated-at field cannot answer it.
+ *
+ * 2026-12-16 — CANCELLED is the ending of a payout stopped while it was only raised, before any rail had it: a shop's take-out the
+ * shop cancelled, one staff put back or refused, one passed by on three runs. Nothing was sent, so nothing failed — the common
+ * practice of payment providers, where a payout stopped before it is sent is "canceled" and only one the bank or rail could not
+ * deliver is "failed". A cancelled payout is never counted as a failure, and is never a payment made or on its way.
  */
-export type PayoutStatus = 'requested' | 'submitted' | 'settled' | 'failed' | 'reversed';
+export type PayoutStatus = 'requested' | 'submitted' | 'settled' | 'failed' | 'reversed' | 'cancelled';
+
+/** 2026-12-16 — who stopped a payout before it was sent: the shop (its own take-out), SeeBuyGet staff, or three morning runs. */
+export const PAYOUT_CANCELLED_BY = ['shop', 'staff', 'runs'] as const;
+export type PayoutCancelledBy = (typeof PAYOUT_CANCELLED_BY)[number];
 
 /** The statuses that mean money may still be on its way — one of these open bars a second payout. */
 export const IN_FLIGHT: PayoutStatus[] = ['requested', 'submitted'];
@@ -69,6 +78,11 @@ export class Payout {
   settledAt?: string;
   failedAt?: string;
   reversedAt?: string;
+  /** 2026-12-16 — stopped before it was sent: when, by whom (said in the console's words), and the reason kept for the record. */
+  cancelledAt?: string;
+  @ApiPropertyOptional({ enum: PAYOUT_CANCELLED_BY })
+  cancelledBy?: PayoutCancelledBy;
+  cancelReason?: string;
   /** The rail's own reference. The thing you quote when somebody says they were not paid. */
   providerRef?: string;
   /** Our id for the request to a live rail (M-Pesa's OriginatorConversationID): present once it was sent through one. */

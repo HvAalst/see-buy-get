@@ -248,4 +248,10 @@ export const NL_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.record.ownerOnly': 'Alleen de eigenaar, met de eigen aanmelding, legt deze verklaring af',
   'recordDeclaration.title': 'Je verklaring dat je geen strafblad hebt',
   'recordDeclaration.body': 'De wet van je land vraagt dit nu van je. Open de app en vink de verklaring aan: je werk gaat gewoon door.',
+  'recordDeclaration.reminder.title': 'Herinnering: je verklaring dat je geen strafblad hebt',
+  'recordDeclaration.reminder.body': 'De wet van je land vraagt dit van je, en het ontbreekt nog. Open de app en vink de verklaring aan: je werk gaat gewoon door.',
+  'recordDeclaration.fleet.title': '{count, plural, one {# van je chauffeurs heeft} other {# van je chauffeurs hebben}} een controle van het strafblad nodig',
+  'recordDeclaration.fleet.body': 'De wet van je land vraagt nu dat het strafblad van een chauffeur wordt gecontroleerd. Controleer het voor elke chauffeur onder Chauffeurs en vink het daar aan: zij blijven intussen rijden.',
+  'recordDeclaration.fleetReminder.title': 'Herinnering: {count, plural, one {# van je chauffeurs heeft} other {# van je chauffeurs hebben}} nog een controle van het strafblad nodig',
+  'refuse.record.fleetTicks': 'Deze chauffeur rijdt voor een vervoerder: het kantoor van die vervoerder controleert het strafblad en vinkt het aan in de Fleet-app.',
 };

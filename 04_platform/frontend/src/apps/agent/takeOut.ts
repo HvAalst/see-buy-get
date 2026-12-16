@@ -101,7 +101,12 @@ const BACK_WORDS: Record<NonNullable<ShopTakeOutRow['backWhy']>, MessageKey> = {
   put_back: 'agent.takeOut.latestBackPutBack',
 };
 
-/** Why the last one came back into the balance, in a line. */
+/**
+ * Why the last one came back into the balance, in a line — and, 2026-12-16, put back by SeeBuyGet staff, their reason as they wrote
+ * it, under a label in the shop's own language.
+ */
 export function takeOutBackWhy(row: ShopTakeOutRow, t: Translate): string {
-  return t(BACK_WORDS[row.backWhy ?? 'failed'] ?? 'agent.takeOut.latestBackFailed');
+  const why = t(BACK_WORDS[row.backWhy ?? 'failed'] ?? 'agent.takeOut.latestBackFailed');
+  const theirs = row.backWhy === 'put_back' ? row.putBackWhy?.trim() : undefined;
+  return theirs ? `${why} ${t('agent.takeOut.putBackWhy', { why: theirs })}` : why;
 }
