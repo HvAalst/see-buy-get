@@ -2189,4 +2189,10 @@ export const words: Record<string, string> = {
   "common.manifest.gap.vehicle_country": "Mahali ambapo gari limesajiliwa, kama ilivyo kwenye hati zake (ofisi ya kampuni ya magari)",
   "common.manifest.gap.yellow_card": "Yellow Card ya COMESA (kadi ya manjano) ya gari, isiyokwisha muda, kwenye hati zake (ofisi ya kampuni ya magari)",
   "common.manifest.gap.passport": "Pasipoti ya dereva, isiyokwisha muda, iliyorekodiwa na ofisi ya kampuni ya magari au mtandao",
+  "common.recordDeclaration.title": "Tamko lako la kutokuwa na rekodi ya uhalifu",
+  "common.recordDeclaration.why": "Sheria ya nchi yako sasa inaomba hili kwa kila duka na kituo, hata yale yanayofanya kazi tayari.",
+  "common.recordDeclaration.goesOn": "Kazi yako inaendelea kama kawaida: weka alama kwenye mstari na uutume.",
+  "common.recordDeclaration.tick": "Sina rekodi ya uhalifu, na SeeBuyGet inaweza kuikagua.",
+  "common.recordDeclaration.send": "Tuma tamko langu",
+  "common.recordDeclaration.thanks": "Asante: tamko lako linahifadhiwa pamoja na nyaraka zako.",
 };

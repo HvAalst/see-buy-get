@@ -1,0 +1,141 @@
+// @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render } from 'preact';
+import { act } from 'preact/test-utils';
+import { t } from '../../shared/i18n';
+import { tap, withText } from '../../shared/taps';
+import { closureAsk, closureStanding, fullDaysOf, meetsShopHours, shortNotice, todayYmd, ymdPlus } from '../../shared/shopHours';
+import { ClosuresSheet, closuresRowSub } from './screens/ClosuresSheet';
+import type { AgentState } from './useAgentApp';
+import type { AgentView, ShopClosureView } from './types';
+
+/*
+ * 2026-12-15 — A SHOP'S HOURS AND THE DAYS IT PLANS TO BE CLOSED, in the Shop app (the owner, E6: "8 working hours for 5 days is also
+ * common but it should not drop below it. Better practice would also be to plan vacation period in advance. never close
+ * automatically."). The least is said as the server holds it; a closure is planned, shortened and called off from Shop settings, its
+ * days said before it is sent, a short-notice one said as such.
+ */
+const day = { open: '08:00', close: '18:00' };
+const NOW = Date.parse('2026-12-15T09:00:00Z');
+
+describe('a shop’s least hours, as the app says them', () => {
+  it('counts only the days of 8 hours or more: a short day never makes up for a missing one', () => {
+    expect(fullDaysOf({ mon: day, tue: day, wed: day, thu: day, fri: { open: '08:00', close: '16:00' } })).toBe(5);
+    expect(meetsShopHours({ mon: day, tue: day, wed: day, thu: day, fri: { open: '08:00', close: '15:59' }, sat: { open: '09:00', close: '13:00' } })).toBe(false);
+    expect(meetsShopHours({ mon: { open: '06:00', close: '22:00' } })).toBe(false);
+  });
+
+  it('the hours sheet says the least and how many such days, and an approved shop cannot save hours below it', () => {
+    const src = readFileSync(join(__dirname, 'screens', 'HomeScreen.tsx'), 'utf8').replace(/\r\n/g, '\n');
+    expect(src).toContain("t('agent.hours.rule', { days: least.days, hours: least.dayHours })");
+    expect(src).toContain('disabled={held && !meets}');
+    // A refusal keeps the sheet open, to put it right.
+    expect(src).toContain('if (await actions.saveHours(draft as Record<string, { open: string; close: string } | null>)) onClose();');
+  });
+});
+
+describe('a closure, before it is sent', () => {
+  it('is whole days from today, its last on or after its first, 28 days at most; fewer than 14 days ahead is short notice', () => {
+    expect(closureAsk({ from: '2026-12-29', to: '2027-01-04' }, NOW)).toBeNull();
+    expect(closureAsk({ from: '2026-12-14', to: '2026-12-16' }, NOW)).toBe('past');
+    expect(closureAsk({ from: '2026-12-20', to: '2026-12-19' }, NOW)).toBe('order');
+    expect(closureAsk({ from: '2026-12-20', to: '2027-01-17' }, NOW)).toBe('long');
+    expect(closureAsk({ from: '2026-12-20', to: '2027-01-16' }, NOW)).toBeNull();
+    expect(closureAsk({ from: '', to: '2026-12-20' }, NOW)).toBe('day');
+    expect(closureAsk({ from: '2026-12-20', to: '2026-12-21', reason: 'x'.repeat(201) }, NOW)).toBe('reason');
+    expect(shortNotice('2026-12-28', NOW)).toBe(true);
+    expect(shortNotice('2026-12-29', NOW)).toBe(false);
+  });
+
+  it('stands as coming, going on, over or called off — called off during it, it ended then', () => {
+    expect(closureStanding({ from: '2026-12-20', to: '2026-12-22' }, NOW)).toBe('coming');
+    expect(closureStanding({ from: '2026-12-14', to: '2026-12-16' }, NOW)).toBe('now');
+    expect(closureStanding({ from: '2026-12-10', to: '2026-12-14' }, NOW)).toBe('over');
+    expect(closureStanding({ from: '2026-12-20', to: '2026-12-22', cancelledAt: '2026-12-15T09:00:00Z' }, NOW)).toBe('calledOff');
+    expect(closureStanding({ from: '2026-12-14', to: '2026-12-16', endedAt: '2026-12-15T08:00:00Z' }, NOW)).toBe('over');
+  });
+});
+
+describe('Closed for some days, tapped', () => {
+  let host: HTMLElement;
+  afterEach(async () => {
+    await act(async () => render(null, host));
+    host.remove();
+  });
+
+  const shop = (over: Partial<AgentView> = {}): AgentView => ({ agentId: 'ag_1', did: 'did:glos:agent:1', shopName: 'Mama Njeri', zone: 'Z-A', openState: 'open', pricePerParcel: 1.5, status: 'ACTIVE', balance: 10, ...over });
+  const mount = async (agent: AgentView) => {
+    const actions = { planClosure: vi.fn(async () => true), shortenClosure: vi.fn(async () => true), callOffClosure: vi.fn(async () => true) };
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    await act(async () => render(<ClosuresSheet open onClose={() => undefined} state={{ agent, busy: null } as unknown as AgentState} actions={actions} />, host));
+    return actions;
+  };
+  const text = () => document.body.textContent ?? '';
+
+  it('a shop not approved yet is told it plans its closures here once approved, and is offered no form', async () => {
+    await mount(shop({ status: 'DRAFT' }));
+    expect(text()).toContain(t('agent.closures.notYet'));
+    expect(withText(document.body, 'button', t('agent.closures.plan'))).toBeUndefined();
+  });
+
+  it('plans one 14 days ahead by default — not short notice — and sends its days and why', async () => {
+    const actions = await mount(shop());
+    expect(text()).toContain(t('agent.closures.none'));
+    expect(text()).not.toContain(t('agent.closures.shortNoticeTitle', { notice: 14 }));
+    const reason = document.getElementById('closure-reason') as HTMLTextAreaElement;
+    await act(async () => {
+      reason.value = '  Family holiday ';
+      reason.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await tap(withText(document.body, 'button', t('agent.closures.plan')));
+    const start = ymdPlus(todayYmd(), 14);
+    expect(actions.planClosure).toHaveBeenCalledWith({ from: start, to: start, reason: 'Family holiday' });
+  });
+
+  it('a first day sooner than 14 days ahead is said to be short notice, and staff told; a last day before the first holds the plan', async () => {
+    await mount(shop());
+    const from = document.getElementById('closure-from') as HTMLInputElement;
+    await act(async () => {
+      from.value = todayYmd();
+      from.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(text()).toContain(t('agent.closures.shortNoticeTitle', { notice: 14 }));
+    expect(text()).toContain(t('agent.closures.shortNoticeBody'));
+    const to = document.getElementById('closure-to') as HTMLInputElement;
+    await act(async () => {
+      from.value = ymdPlus(todayYmd(), 20);
+      from.dispatchEvent(new Event('input', { bubbles: true }));
+      to.value = ymdPlus(todayYmd(), 19);
+      to.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(text()).toContain(t('agent.closures.ask.order'));
+    expect((withText(document.body, 'button', t('agent.closures.plan')) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('one planned is listed with its days, short notice and why; made shorter, or called off after asking once more', async () => {
+    const c: ShopClosureView = { closureId: 'clo_1', from: ymdPlus(todayYmd(), 3), to: ymdPlus(todayYmd(), 6), reason: 'A burial', plannedAt: new Date().toISOString(), shortNotice: true };
+    const actions = await mount(shop({ closures: [c, { closureId: 'clo_old', from: '2020-01-01', to: '2020-01-02', plannedAt: '2019-12-01T00:00:00Z' }] }));
+    expect(document.querySelectorAll('.closure')).toHaveLength(1);
+    expect(text()).toContain(t('agent.closures.shortNotice'));
+    expect(text()).toContain(t('agent.closures.yourReason', { reason: 'A burial' }));
+    await tap(withText(document.body, 'button', t('agent.closures.shorten')));
+    await tap(withText(document.body, 'button', t('agent.closures.saveShorter')));
+    expect(actions.shortenClosure).toHaveBeenCalledWith('clo_1', ymdPlus(todayYmd(), 5));
+    await tap(withText(document.body, 'button', t('agent.closures.callOff')));
+    expect(text()).toContain(t('agent.closures.callOffAhead'));
+    expect(actions.callOffClosure).not.toHaveBeenCalled();
+    await tap(withText(document.body, 'button', t('agent.closures.callOffYes')));
+    expect(actions.callOffClosure).toHaveBeenCalledWith('clo_1');
+  });
+
+  it('the settings row says the next closure, or that none is planned', () => {
+    expect(closuresRowSub(null, t)).toBe(t('agent.closures.rowNone'));
+    const now = closuresRowSub({ closures: [{ closureId: 'c', from: '2026-12-14', to: '2026-12-16', plannedAt: '' } as ShopClosureView] }, t, NOW);
+    expect(now).not.toBe(t('agent.closures.rowNone'));
+    expect(now).toContain('2026');
+    expect(closuresRowSub({ closures: [{ closureId: 'c', from: '2026-12-10', to: '2026-12-12', plannedAt: '' } as ShopClosureView] }, t, NOW)).toBe(t('agent.closures.rowNone'));
+  });
+});

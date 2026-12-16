@@ -75,7 +75,7 @@ export const words: Record<string, string> = {
   "learn.result.again": "Направи теста отново",
   "learn.result.done": "Обратно към уроците",
   "learn.practice.tag": "Упражнение",
-  "learn.practice.nothingSaved": "Примерни пратки. Нищо не се запазва и не се изпраща.",
+  "learn.practice.nothingSaved": "Само примери. Нищо не се запазва и не се изпраща.",
   "learn.practice.step": "Стъпка {at} от {total}",
   "learn.practice.stop": "Спри упражнението",
   "learn.practice.didIt": "Направих това",
@@ -85,4 +85,5 @@ export const words: Record<string, string> = {
   "learn.practice.notPart": "Това не е част от упражнението. Нищо не беше запазено.",
   "learn.practice.cannot": "Упражнението не може да се отвори в този браузър. Нищо не беше променено.",
   "learn.practice.back": "Обратно към приложението",
+  "learn.practice.outside": "Това води извън упражнението, затова не е част от него. Продължете със стъпката.",
 };

@@ -51,15 +51,16 @@ const ROWS: StaffRow[] = [
   { memberId: 'ssm_2', name: 'Otieno', phoneEnds: '222', state: 'working', invitedAt: '2026-12-01T08:00:00Z', role: 'supervisor' },
 ];
 
-function peopleStandIn() {
+function peopleStandIn(rows: StaffRow[] = ROWS) {
   const done: string[] = [];
   const ok = <T,>(data: T) => Promise.resolve({ data, error: null, status: 200 }) as never;
   const api: PeopleApi = {
-    list: () => ok(ROWS),
+    list: () => ok(rows),
     add: (_phone, name, role) => (done.push(`add ${name} ${role ?? 'none'}`), ok(ROWS[0])),
     remove: (memberId) => (done.push(`remove ${memberId}`), ok(ROWS[0])),
     log: () => (done.push('log'), ok([])),
     setRole: (memberId, role) => (done.push(`role ${memberId} ${role}`), ok(ROWS[0])),
+    setSeesEarnings: (memberId, see) => (done.push(`sees ${memberId} ${see}`), ok(ROWS[1])),
   };
   return { api, done };
 }
@@ -241,6 +242,28 @@ describe('a hub’s people: roles, switching person and who did how much', () =>
     expect(withText(body, 'button', t('agent.people.logCta'))).toBeDefined();
   });
 
+  it('its owner lets a working supervisor see the hub’s pay, and takes it back; never a clerk, never somebody not yet working (E9, 2026-12-15)', async () => {
+    const rows: StaffRow[] = [
+      ROWS[0],
+      ROWS[1],
+      { memberId: 'ssm_3', name: 'Achieng', phoneEnds: '333', state: 'working', invitedAt: '2026-12-01T08:00:00Z', role: 'supervisor', seesEarnings: true },
+      { memberId: 'ssm_4', name: 'Baraka', phoneEnds: '444', state: 'invited', invitedAt: '2026-12-01T08:00:00Z', role: 'supervisor' },
+    ];
+    const { api, done } = peopleStandIn(rows);
+    await act(async () => render(<PeopleSheet open onClose={() => undefined} api={api} words={HUB_PEOPLE_WORDS} statePrefix="mdp.people.state" roles={{ as: 'owner', said: hubRoleWords(t) }} />, host));
+    await settle();
+    const body = document.body;
+    // Off by default: one "let see" — Otieno's; Achieng already sees it, said in words on her line, with the way to take it back.
+    const lets = [...body.querySelectorAll('button')].filter((b) => (b.textContent ?? '').trim() === t('mdp.people.letSeeEarnings'));
+    expect(lets).toHaveLength(1);
+    expect(body.textContent).toContain(t('mdp.people.seesEarnings'));
+    expect(body.textContent?.split(t('mdp.people.seesEarnings')).length).toBe(2);
+    await tap(lets[0]);
+    expect(done).toEqual(['sees ssm_2 true']);
+    await tap(withText(body, 'button', t('mdp.people.stopSeeEarnings')));
+    expect(done).toEqual(['sees ssm_2 true', 'sees ssm_3 false']);
+  });
+
   it('a supervisor adds clerks and takes out clerks only: no role to choose, no role to change; “Who did what” is the clerks’ lines', async () => {
     const { api, done } = peopleStandIn();
     await act(async () => render(<PeopleSheet open onClose={() => undefined} api={api} words={HUB_PEOPLE_WORDS_SUPERVISOR} statePrefix="mdp.people.state" roles={{ as: 'supervisor', said: hubRoleWords(t) }} />, host));
@@ -250,6 +273,8 @@ describe('a hub’s people: roles, switching person and who did how much', () =>
     expect(body.querySelector('.choice__chips')).toBeNull();
     expect(withText(body, 'button', t('mdp.people.makeSupervisor'))).toBeUndefined();
     expect(withText(body, 'button', t('mdp.people.makeClerk'))).toBeUndefined();
+    // 2026-12-15 — nor who sees the hub's pay: its owner's alone (E9).
+    expect(withText(body, 'button', t('mdp.people.letSeeEarnings'))).toBeUndefined();
     expect(withText(body, 'button', t('agent.people.logCta'))).toBeDefined();
     // One "Take out": on the clerk's line, not on the supervisor's.
     const outs = [...body.querySelectorAll('button')].filter((b) => (b.textContent ?? '').trim() === t('agent.people.remove'));

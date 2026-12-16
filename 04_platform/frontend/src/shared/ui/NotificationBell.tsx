@@ -60,10 +60,15 @@ const KIND_ICON: Record<string, IconName> = {
   shelf_full: 'box',
   // 2026-12-14 — a parcel on the shop's shelf nobody collects: past its free days, given up, no answer, closed by staff.
   shelf_uncollected: 'box',
+  // 2026-12-15 — a parcel of a store's nobody collects, offered back to it (E7).
+  return_offered: 'repeat',
   // 2026-11-06 — a shop's corner for closed bags has filled.
   bag_room: 'bag',
   // 2026-11-15 — a store's developer made a live key, or changed where order updates go.
   store_connection: 'key',
+  // 2026-12-15 — a return a buyer asks for: asked (to the store), answered or taken in at a shop (to the buyer).
+  return_asked: 'repeat',
+  return_answered: 'repeat',
   // 2026-11-16 — an email sent for somebody came back: a load's receiver, a store's buyer.
   mail_bounced: 'warning',
   // 2026-11-06 — a hub told which parcels can no longer be ready in time: sort them first.
@@ -88,6 +93,10 @@ const KIND_ICON: Record<string, IconName> = {
   site_pin: 'pin',
   // 2026-12-10 — the hub's owner's chosen clock is no longer one its country keeps: choose the hub's clock again (`?go=clock`).
   hub_clock: 'clock',
+  // 2026-12-15 (E6) — a shop's hours below a shop's least: to the shop, opening its hours (`?go=hours`). Never closed by itself.
+  shop_hours: 'clock',
+  // 2026-12-15 (E6) — the shop holding a receiver's parcel planned to be closed some days, changed them, called it off, or opened again.
+  parcel_shop_closure: 'clock',
   // 2026-12-09 — SeeBuyGet staff took one vehicle out of service, or put it back (w2-fleet 1): to its fleet's office and its driver.
   // Not `vehicle_service` below: that is a service due.
   vehicle_order: 'block',

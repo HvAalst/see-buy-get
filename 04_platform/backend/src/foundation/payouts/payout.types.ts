@@ -40,10 +40,11 @@ export class Payout {
   way?: PayoutWay;
   /**
    * WHAT IS PAID: a provider's earnings (`payable.provider`), or what a person is owed back from a load to their door they
-   * paid for first (`payable.person`, 2026-10-27). Absent on payouts raised before there were two: a provider's.
+   * paid for first (`payable.person`, 2026-10-27), or what a shop asked to take out of its balance (`payable.agent`, 2026-12-15 —
+   * a refused or failed one goes back into its balance). Absent on payouts raised before there were two: a provider's.
    */
-  @ApiPropertyOptional({ enum: ['payable.provider', 'payable.person'] })
-  owed?: 'payable.provider' | 'payable.person';
+  @ApiPropertyOptional({ enum: ['payable.provider', 'payable.person', 'payable.agent'] })
+  owed?: 'payable.provider' | 'payable.person' | 'payable.agent';
   /** Where it goes, where the way needs a number of the payee's: the masked number it was raised to, and which one. */
   @ApiPropertyOptional({ type: PayoutDestination })
   destination?: PayoutDestination;
@@ -116,6 +117,20 @@ export interface PayeeRunOutcome {
   /** The way of the company's country, so whether the payee's number is ready now can be asked of the same way. */
   way?: PayoutWay;
 }
+
+/**
+ * 2026-12-15 (E2) — WHAT BECAME OF A SHOP'S TAKE-OUT, told to whoever registered to hear it (ShopTakeOutService), once its books
+ * have moved: `back` — refused by staff, failed or bounced, and put back into the shop's balance by `entryId`; `paid` — the rail
+ * says it landed; `paidAfterBack` — it landed after it had been put back, so it was taken out of the balance again by `entryId`.
+ */
+export type TakeOutTurn =
+  | { payout: Payout; turn: 'back' | 'paid' | 'paidAfterBack'; entryId?: string }
+  /**
+   * 2026-12-16 (G-3) — `passed`: the morning run passed a shop's take-out by, nothing raised (cash short, its number paused…): why,
+   * the run's day and when it was raised. The take-out side counts the runs, and puts it back after three.
+   */
+  | { turn: 'passed'; entityId: string; payeeDid: string; reason: PassedByReason; day: string; at: string; until?: string };
+export type TakeOutWatch = (told: TakeOutTurn) => void;
 
 /** What a rail is asked to do. Deliberately tiny: everything else is our side of the boundary. */
 export interface PayoutInstruction {

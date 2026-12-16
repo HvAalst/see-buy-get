@@ -10,6 +10,11 @@
  *   written to the phone: no parcel waiting to be sent, no photograph, no remembered answer.
  * - THE SERVER. Every call the app makes to SeeBuyGet is answered here, by the lesson's own example world. None leaves the
  *   phone. A call the lesson has no answer for is refused in words (a write) or answered with nothing (a read), never sent on.
+ * - WHERE THE PHONE IS (2026-12-15). Never read, and never made up: a screen that asks is told no position is available
+ *   (`noPosition`). Example vehicles and places in a lesson's world are the world's, not the phone's.
+ * - A LINK OUT OF THE ROUND (2026-12-16). A link to another page or app — a link tapped, a window opened, a notice's link this app
+ *   has no place for — would open the real thing, outside the round: it is not followed, and the coach says it is not part of this
+ *   practice (`stayInRound`, `tellOutside`). A link to one of the app's own screens opens it in the round, as on any day.
  *
  * FAILS CLOSED. This is the first thing the app's entry file imports, so it has happened before any other part of the app
  * exists. Where a browser will not let its storage be stood in for, the round does not start: `safe` is false, the app's
@@ -30,8 +35,13 @@ export interface PracticeCall {
 export interface PracticeAnswer {
   status?: number;
   data?: unknown;
-  /** A refusal, as the server writes one: the app shows `detail` as it shows the server's own. */
-  refuse?: { status: number; code: string; detail: string };
+  /** A refusal, as the server writes one: the app shows `detail` as it shows the server's own, and reads `params` as its own. */
+  refuse?: { status: number; code: string; detail: string; params?: Record<string, unknown> };
+  /**
+   * 2026-12-15 — a file in place of JSON: an example picture (a driver's licence card, drawn, that says it is an example), read
+   * by the app as it reads the server's bytes. Only a picture: nothing that runs.
+   */
+  raw?: { type: 'image/svg+xml'; body: string };
 }
 
 /** A lesson's example world: what the server would have said. Nothing for a call it does not know. */
@@ -116,8 +126,8 @@ function json(status: number, body: unknown, type = 'application/json'): Respons
   return new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'content-type': type } });
 }
 
-function refusal(status: number, code: string, detail: string): Response {
-  return json(status, { type: 'about:blank', title: detail, status, code, detail, retryable: false }, 'application/problem+json');
+function refusal(status: number, code: string, detail: string, params?: Record<string, unknown>): Response {
+  return json(status, { type: 'about:blank', title: detail, status, code, detail, retryable: false, ...(params ? { params } : {}) }, 'application/problem+json');
 }
 
 async function bodyOf(input: RequestInfo | URL, init: RequestInit | undefined): Promise<unknown> {
@@ -153,7 +163,8 @@ export function practiceFetch(run: PracticeRun, world: Promise<PracticeLesson | 
     const answer = lesson.answer(call);
     run.calls.push(call);
     queueMicrotask(() => told.forEach((fn) => fn()));
-    if (answer?.refuse) return refusal(answer.refuse.status, answer.refuse.code, answer.refuse.detail);
+    if (answer?.refuse) return refusal(answer.refuse.status, answer.refuse.code, answer.refuse.detail, answer.refuse.params);
+    if (answer?.raw) return new Response(answer.raw.body, { status: answer.status ?? 200, headers: { 'content-type': answer.raw.type } });
     if (answer) return json(answer.status ?? 200, answer.data === undefined ? null : answer.data);
     // Not part of the lesson: a read is answered with nothing, as a quiet server; a write is refused in words.
     if (method === 'GET') return json(200, null);
@@ -165,6 +176,35 @@ function standIn(name: 'localStorage' | 'sessionStorage', store: Storage): boole
   try {
     Object.defineProperty(globalThis, name, { value: store, configurable: true, writable: false });
     return (globalThis as unknown as Record<string, unknown>)[name] === store;
+  } catch {
+    return false;
+  }
+}
+
+/** What a screen that asks for the phone's position is told in a round: none is available (the GeolocationPositionError's). */
+export const NO_POSITION = { code: 2, message: 'Not available in a practice round', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 } as const;
+
+/**
+ * 2026-12-15 — THE PHONE'S POSITION IS NOT READ IN A ROUND, AND NONE IS MADE UP (the owner's rule: never a pretend position, not
+ * even for practice). A screen that asks where the phone is is told, as a phone with no fix tells it, that no position is
+ * available: it says so in its own words, and goes on without one. The real position is never read, and no other is given.
+ * Where the browser will not let this be stood in for, the screen asks the phone as on any day: its own position, never a
+ * made-up one.
+ */
+export function noPosition(): boolean {
+  const nav = (globalThis as { navigator?: object }).navigator;
+  if (!nav) return true;
+  const none: Geolocation = {
+    getCurrentPosition: (_ok, failed) => void setTimeout(() => failed?.(NO_POSITION as unknown as GeolocationPositionError), 0),
+    watchPosition: (_ok, failed) => {
+      setTimeout(() => failed?.(NO_POSITION as unknown as GeolocationPositionError), 0);
+      return 0;
+    },
+    clearWatch: () => undefined,
+  };
+  try {
+    Object.defineProperty(nav, 'geolocation', { value: none, configurable: true });
+    return (nav as { geolocation?: Geolocation }).geolocation === none;
   } catch {
     return false;
   }
@@ -208,12 +248,92 @@ export function startPractice(setUp: PracticeSetUp): PracticeRun | null {
   globalThis.fetch = practiceFetch(run, world, real, told);
   const swapped = standIn('localStorage', local) && standIn('sessionStorage', session);
   if (!swapped) return run;
+  noPosition();
+  stayInRound();
   setUp.seed(local, session, asked);
   run.safe = true;
   return run;
 }
 
+/* ------------------------------------------------------------------------------- links out of the round -- */
+
+const outsideHeard = new Set<(href: string) => void>();
+let inside: ((href: string) => boolean) | null = null;
+
+/** The coach hears of each link the round did not follow. Returns how to stop hearing. */
+export function onOutside(fn: (href: string) => void): () => void {
+  outsideHeard.add(fn);
+  return () => void outsideHeard.delete(fn);
+}
+
+/** A link the round did not follow: the coach says it is not part of this practice. */
+export function tellOutside(href: string): void {
+  outsideHeard.forEach((fn) => fn(href));
+}
+
+/** How a link to one of the app's own screens is opened inside the page (shared/launch.ts registers its followLink). */
+export function registerInside(fn: (href: string) => boolean): void {
+  inside = fn;
+}
+
+/**
+ * Whether following this address would leave the round: another scheme (a call, an email, another app), another site, or another
+ * page of this one (another app of SeeBuyGet, a help page). The app's own page — the same path, whatever its query — does not; nor a
+ * file the page made itself (`blob:`, `data:`).
+ */
+export function leavesRound(href: string, here: string = globalThis.location?.href ?? 'https://app.invalid/'): boolean {
+  let u: URL;
+  let at: URL;
+  try {
+    at = new URL(here);
+    u = new URL(href, at);
+  } catch {
+    return true;
+  }
+  if (u.protocol === 'blob:' || u.protocol === 'data:') return false;
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return true;
+  return u.origin !== at.origin || u.pathname !== at.pathname;
+}
+
+/**
+ * IN A ROUND, NOTHING OPENS THE REAL THING. A link tapped that leaves the round, or a window opened on an address, is not followed
+ * and the coach says so; a link to the app's own page with something to open (`/?go=…`, `/?settings=…`) is opened inside the page,
+ * as a notice's link is, rather than loading the page again without the round. A window opened empty (a label to print, written by
+ * the app itself) opens as ever.
+ */
+export function stayInRound(): void {
+  const doc = globalThis.document;
+  doc?.addEventListener(
+    'click',
+    (e) => {
+      if (e.defaultPrevented || e.button !== 0) return;
+      const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+      if (!a) return;
+      const href = a.getAttribute('href') ?? '';
+      if (!href || href.startsWith('#')) return;
+      if (leavesRound(href)) {
+        e.preventDefault();
+        tellOutside(href);
+        return;
+      }
+      const u = new URL(href, globalThis.location?.href ?? 'https://app.invalid/');
+      if (!u.search) return;
+      e.preventDefault();
+      if (!inside?.(href)) tellOutside(href);
+    },
+    true,
+  );
+  const real = typeof globalThis.open === 'function' ? globalThis.open.bind(globalThis) : null;
+  globalThis.open = ((url?: string | URL, ...rest: unknown[]) => {
+    const href = url === undefined ? '' : String(url);
+    if (!href || href === 'about:blank' || href.startsWith('blob:')) return real ? (real as (...a: unknown[]) => Window | null)(url, ...rest) : null;
+    tellOutside(href);
+    return null;
+  }) as typeof globalThis.open;
+}
+
 /** For the tests: forget the round, as a page that was closed. The stand-ins are the test's own to take away. */
 export function forgetPractice(): void {
   current = null;
+  outsideHeard.clear();
 }

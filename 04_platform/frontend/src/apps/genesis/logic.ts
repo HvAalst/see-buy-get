@@ -7,7 +7,8 @@
 import { distanceLabel, haversineKm, type GeoPoint } from '../../shared/geo';
 import type { IconName } from '../../shared/ui/Icon';
 import { PIN_LENGTH, pinGuessable } from '../../shared/account/pin';
-import { formatMoney, type MessageKey } from '../../shared/i18n';
+import { formatDate, formatMoney, type MessageKey } from '../../shared/i18n';
+import { closureDaysSaid, closuresAhead } from '../../shared/shopHours';
 import type { ConsumerParcelView, NetworkPoint, ParcelSize, ParcelStatus, PersonRole, QuoteView, RunningLate, TrackView, FreightTrackView } from './types';
 
 /**
@@ -123,8 +124,19 @@ export function pointDistance(p: NetworkPoint, near: GeoPoint | null | undefined
   return distanceLabel(haversineKm(near, p.location));
 }
 
+/**
+ * 2026-12-15 (E6) — the next days a shop planned to be closed, as a sender reads them (whole days, never why): to hand a parcel in or
+ * collect one, choose another day or another shop. Nothing where none is planned.
+ */
+export function closedDaysLine(p: Pick<NetworkPoint, 'closures'>, t: Translate, now: number = Date.now()): string | null {
+  const next = closuresAhead(p.closures, now)[0];
+  return next ? t('send.point.closedDays', closureDaysSaid(next, (iso) => formatDate(iso, { day: 'numeric', month: 'short' }))) : null;
+}
+
 export function pointLine(p: NetworkPoint, t: Translate): string {
   const bits = [t('send.zone', { zone: p.zone })];
+  const closed = closedDaysLine(p, t);
+  if (closed) bits.push(closed);
   if (p.landmark) bits.push(p.landmark);
   bits.push(t('send.logic.handling', { price: money(p.pricePerParcel, p.currency) }));
   // REP1 — only a RELIABLE average on the compact row: not an unrated shop, and not a lone review (isNew).

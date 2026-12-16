@@ -96,6 +96,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Something urgent that nobody it is for has opened 30 minutes after it was told goes to everybody it is for who is on duty, or to everybody it is for when nobody is, and by email too, quiet hours or not. Opened means its screen was in front of somebody it is for.",
       "Something urgent that nobody on staff can open, because nobody holds the role or works in the country: the staff who hold administration are told, and by email, so that they can give somebody the role or the country.",
       "Taken or decided, a thing leaves its list, and nobody is told of it again. When nothing of a notice still waits, the notice is marked read.",
+      "A tick list waiting for a second member of staff opens that country’s tick list under Where we operate, in one tap, when it is the only one waiting; when several countries wait, the notice opens Where we operate.",
       "Notices come while your browser runs: Chrome and Edge keep running in the background after their windows close, unless that is turned off in their settings.",
       "The number on the installed console’s icon is the number of notices unread in your bell."
     ]
@@ -193,7 +194,9 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "A change counts for every step done from then on. It does not re-price what has happened: a parcel that is cancelled is refunded what its shop was charged, and a parcel already past its free collection time keeps the daily holding rate it started at.",
       "The price of a parcel is also the float a shop needs to take the next one in, and a shop’s credit line is twenty parcels at that price. Change the price and both follow; there is no second figure to keep in step.",
       "Whose list counts is the company of whoever does the step. A parcel shelved in another country is paid for at that country’s figure, in that country’s money.",
-      "A hub and a shop each set their own fee, and it is what senders are charged. A hub is paid its own fee for each parcel it sorts — the sorting figure here is only where a new hub starts. A shop is paid at least its own fee for each parcel it takes in or shelves, and these figures where they come to more. Staff change neither fee."
+      "A hub and a shop each set their own fee, and it is what senders are charged. A hub is paid its own fee for each parcel it sorts — the sorting figure here is only where a new hub starts. A shop is paid at least its own fee for each parcel it takes in or shelves, and these figures where they come to more. Staff change neither fee.",
+      "A hub’s own fees are capped at a multiple of the hub figures here, set under “Hub fees” and starting at 1.5: its fee for a parcel sorted, for a bag passed on, and for each pallet, carton, roll cage and sack a store brings it, each against its own figure. A fee within it is the hub’s at once. A fee above it waits under “Waiting for approval”, each line saying what the hub charges now, what it asked and the ceiling: press “Approve”, or “Refuse” and say why. The hub is told either way, and keeps its fee as it was until then. A store’s delivery already booked keeps the fee it was booked at.",
+      "The pass-on fee of every hub a parcel goes through on its way is in the price its sender pays, and is held at the figure it was sold at: the hub is paid that, whatever it charges by the time the bag passes."
     ]
   },
   {
@@ -349,6 +352,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     steps: [
       "Where we operate: the sending country stands at Established. That means a company of ours is registered there and sells. A route is not sold from a country that does not.",
       "Where we operate: the receiving country stands at Matching only or higher. If it does not, propose its standing; a second member of staff approves it. Testers only keeps a country to the numbers on its test list while you test.",
+      "Where we operate, the country’s Change: its tick list before switching on. The rule of its law for goods nobody collects (days kept after notice, how notice is given, what is done after, and what a shop does with a box staff closed), and whose criminal record its law asks: shop owners, hub owners, drivers, or nobody. An administrator of the country ticks each with where the law can be read; a second member of staff confirms. Until both are in force its company is not ready, and the country is not raised to Established or Local partner.",
       "The companies: open the company that answers at the receiving end. Our own company there has its documents verified by a second member of staff. Where a local partner answers instead, the country stands at Local partner, and the partner’s contract is signed.",
       "Courier registration: ask the lawyer whether we, and whoever carries for us, must register as a courier in each of the two countries, and register where the answer is yes.",
       "Parcel reporting: ask the lawyer what the EU’s rules on parcel delivery ask us to report, and to whom, in each of the two countries.",
@@ -663,16 +667,18 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "console"
     ],
     title: "Awaiting disposal: parcels nobody wants",
-    summary: "Parcels the receiver gave up and the sender is not paying to recover, still on a shop’s shelf. What happens to them is local law: the screen shows the list and what closing one costs, and you apply the rule.",
+    summary: "Parcels the receiver gave up, or never answered about, still on a shop’s shelf. What happens to them is the law of the shop’s country, as its tick list under Where we operate says: the screen shows the list, that rule, and what closing one costs.",
     steps: [
       "Open Awaiting disposal, under Waiting on you. Only staff who hold support see it. Oldest first.",
-      "Each row: the parcel, the shop it is at, its declared worth, what is owed to the shop, and how long it has been held.",
-      "Press “Close it”. Closing pays the shop for the slot it has been holding, and hands the slot back.",
-      "Write under “Under what rule?” the local rule you are applying, and press “Close it” again. Or press “Leave it”."
+      "Each row: the parcel, the shop it is at, its declared worth, what is owed to the shop, how long it has been held, and its country’s rule for goods nobody collects, or that there is none in force yet.",
+      "Press “Close it”. Closing pays the shop for the slot it has been holding. Under a rule, the shop’s notice says what to do with the box: give it to the next driver for the hub, or keep it aside until staff collect it; and a parcel cannot be closed before its days after notice are over. With no rule in force, the box stays in its slot, its owner’s code still opens it, and it comes back to this list, marked “Kept on its shelf”, once the rule is in force.",
+      "Write under “Under what rule?” the local rule you are applying, and press “Close it” again. Or press “Leave it”.",
+      "A box closed under a rule that sends it to the hub stays on this list, marked “Closed · going to the hub”, with where it is: at the shop, with a driver, or kept at the hub. Once the hub has it and the rule’s days are over, do what the rule says, then press “Record what was done”, add a note if you have one, and press “Record as done”. Who and when are kept with the parcel."
     ],
     notes: [
       "The reason is kept for ever: somebody may have to answer for the parcel years from now.",
-      "The network pays the shop for the slot."
+      "The network pays the shop for the slot.",
+      "Where the country’s rule is in force, the store that sent a parcel nobody collected is offered, on its bell, to have it brought home for what the journey and the shelf cost."
     ]
   },
   {
@@ -878,6 +884,9 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     ],
     notes: [
       "A shop asking to top up moves nothing: its balance changes only when the provider confirms the payment, at the amount it confirms.",
+      "A shop taking out what it earned is tagged “A shop takes out what it earned”: the morning run raises it like any payout, and it is approved with “Approve and send”. Before that, “Refuse” puts it straight back into the shop’s balance, and the shop is told. Whether a company’s shops may take money out is set on Rates, under “Shops take out what they earned”: proposed by one administrator, approved by another, switched off by one at once.",
+      "Under “Shops’ take-outs waiting to be paid”: each take-out a shop asked that is not yet paid, where it stands, and why a morning run passed it by. One passed by on three mornings goes back into the shop’s balance by itself, and the shop is told. “Put back” returns one now: give why, and press “Put back into the balance”; one person is enough. One already sent is left to the rail’s answer. Until it is sent, the shop may also cancel it itself.",
+      "The least and the most one take-out may be are set on Rates, in the same fold, under “The least and the most per take-out”: they start at what one payment of the country’s way carries (M-Pesa: 10 to 150,000 shillings), and are changed as switching on is, proposed by one administrator and approved by another.",
       "Money that cannot be matched is recorded and deliberately not posted: a guess in the books is worse than a hole in them.",
       "The morning run never pays a fleet whose account closed: what it is owed is held for its final settlement. The one who proposed it can never approve it, and a second approval does nothing. With no payout destination on record, or in a country that does not pay out yet, it is refused and the money stays held. The fleet’s staff history keeps who proposed it, who approved or declined it, and why; the fleet is told in its bell and by email, without a staff name. You see only the closed fleets of your own countries.",
       "“The network’s own ledger” lists every fee, top-up and payout recorded; “Show all …” shows them all.",
@@ -917,13 +926,16 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Open Joining the network, under Waiting on you. Only staff who hold vetting see it. The number beside it counts what waits for you.",
       "Shops: each row gives the shop, its shelf, its kit and the documents attached, and shows them under it: the trading licence first, then the owner’s ID, then the front of the shop. Tap one to see it full size, and read them. Only staff who check papers in the shop’s country see them, and the ID photo is deleted when you decide, either way; refused, the licence and the front are deleted too. Press “Let them in”, type under “Trading licence valid until, as you read it” the last day written on the licence, and press “Let them in” again. A row that says “Placed from its address” cannot be let in yet: its button stays switched off, and the row says the shop drops its own pin first, in its Shop app. You can still refuse it.",
       "To refuse, press “Refuse”, say under “Why are you refusing this application?” what was wrong and what to send instead, and press “Refuse and tell them”. The shop is shown your words.",
-      "Driver applications: new couriers, and drivers in no fleet asking to ride for themselves. Read the licence and papers. Where it is asked, tick “I have cleared the criminal-record check”; then let them in, or refuse with a reason. Both photos are deleted when you decide, either way.",
+      "Driver applications: new couriers, and drivers in no fleet asking to ride for themselves. Read the licence and papers. Where the law of the driver’s country asks it (its tick list under Where we operate), tick “I have cleared the criminal-record check”; elsewhere no box is shown; then let them in, or refuse with a reason. Both photos are deleted when you decide, either way.",
+      "Declarations missing: shops, hubs and drivers let in before their country’s law asked a criminal record, whose tick list asks it now. Nobody is stopped by it. A shop’s or a hub’s owner is asked on their bell, and declares it on their app’s home screen with one tick; the row says when they were asked, and goes once they have. A driver’s record is checked by you, as at joining: press “I checked their record”, then “Yes, record checked”; your name is kept on the driver. Where a country’s law asks no criminal record of drivers, nothing about it is kept at all.",
       "Hub applications: hubs that signed themselves up and sent their papers: the licence, the ID of the person who answers for the hub, and the premises. Let one in, or refuse it with a reason. Until it is approved, it sorts nothing and nothing is routed to it. The ID photo is deleted when you decide; refused, every paper it sent is deleted.",
       "Every picture on this screen, a rider’s ID photo and a badge photo included, opens only for staff who check papers in its country, and only while it waits for a decision. Each look is kept under What staff opened. A picture that will not open says so in words: it may have been decided already.",
-      "Addresses changed: approved shops and hubs that typed a new address. Each keeps working while it waits here. Read the address before and now, and the map with its own pin beside where the new address places it; where the two are far apart, call the place and ask which is right, or press “Ask for a pin”: the place is sent a notice in its own language that opens its map in one tap, and the row says when you asked. Asking again waits a day: before then, the console says when it was last asked. Once it has dropped its own pin since the change, the row says so and there is nothing to ask; when it drops it after you asked, staff of its country who vet places are told at the next hourly notice. Press “Looked at”: it goes off the list, and the place’s “History” says when, and by whom."
+      "Addresses changed: approved shops and hubs that typed a new address. Each keeps working while it waits here. Read the address before and now, and the map with its own pin beside where the new address places it; where the two are far apart, call the place and ask which is right, or press “Ask for a pin”: the place is sent a notice in its own language that opens its map in one tap, and the row says when you asked. Asking again waits a day: before then, the console says when it was last asked. Once it has dropped its own pin since the change, the row says so and there is nothing to ask; when it drops it after you asked, staff of its country who vet places are told at the next hourly notice. Press “Looked at”: it goes off the list, and the place’s “History” says when, and by whom.",
+      "Shop hours and closures: a shop is open at least 5 days a week, at least 8 hours on each of them, to join and to stay. A shop’s row in the queue says whether its hours meet that. Below the queue, “Shop hours and closures” lists every approved shop whose hours fell below it, and every closure a shop planned that is still to come or going on: its days, when it was planned, “short notice” where it was planned fewer than 14 days ahead, and why in the shop’s own words where it gave a reason. Nothing there is a hold: the shop keeps working and is never closed by itself. A shop below the hours was told on its bell, with its hours a tap away; call it if it stays there. Staff of the shop’s country who vet places are told of each at the next hourly notice."
     ],
     notes: [
       "Riders’ ID photos, badge photos and fleets are on this screen too; their own help says how to decide them.",
+      "A closure is the shop’s own: whole days, planned from its Shop app, 28 days at most, shortened or called off there. While it is closed no new parcel names it, the receivers of the parcels on its shelf, and of those on their way that are due there while it is closed, are told the days by notice and email (never by text), and their free days do not run; the days are given back when it opens again, once, even where a closure and “Close for now” overlap. No driver is offered or given its bags to collect while it is closed. Senders see the days, never why. A closure is deleted 90 days after it ended.",
       "The queues are searched and paged: a reason or a date you started typing stays while you search or turn the page.",
       "A shop is told 30 days before its licence runs out; 14 days after it lapses, no new parcel can start there until a renewed one is recorded."
     ]
@@ -1130,6 +1142,28 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "The lesson for all staff, and those for support and administration, are asked within 14 days, and nothing is closed meanwhile.",
       "Reminders come on the bell: when a lesson is asked of you, a few days before its day, and when the day has passed. Each comes once.",
       "When a member of staff leaves, their results are kept for a year and then deleted. A shop’s counter person who is removed has their results deleted at once."
+    ]
+  },
+  // 2026-12-15 — returns buyers asked for (BuyerReturnsPanel.tsx): read by support, decided by the store.
+  {
+    id: "console-buyer-returns",
+    apps: [
+      "console"
+    ],
+    title: "Returns buyers asked for: what support sees",
+    summary: "The buyer of a store’s parcel can ask the store to take it back, within the days the store set (14 where it set none). The store decides; support sees where each return stands, in its parcel’s country, to answer the buyer or the store. Nothing here is decided by staff, and no refund passes through SeeBuyGet.",
+    steps: [
+      "Open Find a parcel. Under Returns buyers asked for, twenty at a time, searched by any word of the row (a parcel, a store, a country): each return shows its store, the parcel’s country, the day it was asked, who pays the way back, how many photos the buyer added, and the buyer’s own words.",
+      "Its state says where it is: waiting for the store; accepted, the buyer taking it to the shop they collected at; declined, with the store’s reason; handed in, with the parcel it travels back as; or lapsed.",
+      "Press Open beside a parcel to look it up above: the parcel the buyer collected, or the one carrying it back. Its trail shows who held it, and when.",
+      "A buyer asks why nothing happens: a return waits up to 14 days for the store’s answer, then lapses, and the buyer may ask again while the store’s days last. An accepted return’s code is good for 14 days, at that one shop."
+    ],
+    notes: [
+      "The buyer’s photos are the buyer’s and the store’s: support sees how many there are, never the photos.",
+      "A store that pays is refused its yes while its balance is short, and is billed only when the buyer hands the parcel in. Short again by then? The shop is refused, the store told on its bell, and the buyer comes back with the same code.",
+      "A return across a border is refused for now: the returned-goods declaration it needs is not written by any counter yet.",
+      "How many wait for their store, beside the title, counts those in your countries alone, whichever page you are on.",
+      "An order the store did not hand in at a shop comes back to a shop the store chooses when it accepts, from its own shop list and map."
     ]
   }
 ];

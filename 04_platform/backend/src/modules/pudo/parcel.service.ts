@@ -183,6 +183,7 @@ function peerSendPriceOf(quote: ShipmentQuote): Partial<Parcel> {
     lockedPerKm: quote.perKm.min,
     nodeFees: quote.nodeFees,
     stopFees: stopFeesOf(quote),
+    ...passOnFeesOf(quote),
     ...zoneStampOf(quote),
     transportCost: chosen.transport,
     platformFee: Math.round((chosen.total - chosen.base) * 100) / 100,
@@ -246,6 +247,11 @@ function abroadViewOf(p: Parcel): NonNullable<ConsumerParcelView['abroad']> {
 
 function stopFeesOf(quote: ShipmentQuote): NonNullable<Parcel['stopFees']> {
   return quote.nodes.map((n) => ({ type: n.type, id: n.id, fee: n.nativeFee, currency: n.currency }));
+}
+
+/** 2026-12-15 — each hub on the way at its own pass-on fee as the parcel is sold, and the parcel's share of it in the price (E4). */
+function passOnFeesOf(quote: ShipmentQuote): Pick<Parcel, 'passOnFees'> {
+  return quote.passOn?.length ? { passOnFees: quote.passOn.map((p) => ({ id: p.id, perBag: p.perBag, share: p.nativeFee, currency: p.currency })) } : {};
 }
 
 /** Products as a human string: "Ankara shirt ×2, Kitenge scarf". */
@@ -672,6 +678,7 @@ import { inEnglish, refused, whyOf, type SayWhy } from './notice-words/refuse';
 import { codeSaid } from './notice-words/codes';
 import { noticeLangOf, said, sayEnglish, day as dayShown, at as momentShown, clock as clockShown, money as moneyShown, countryName as countryShown, number as numberShown, listOf as listOfShown, type Said, type SayValue } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
+import { uncoveredMs } from './shop-closure';
 
 /**
  * 2026-12-09 — a note written on a step as it is first made (a parcel's first step): its English, and its phrase kept beside it so
@@ -916,11 +923,21 @@ const UNFINISHED_CUSTODY: ReadonlyArray<ParcelStatus> = ['On_Bus', 'Lost', 'Disp
  */
 export function parcelDoneAt(p: Parcel): number | undefined {
   if (p.status !== 'Delivered' && p.status !== 'Voided') return undefined;
+  // 2026-12-16 — a box staff closed, still on its way to its hub or kept there: in the network's hands, so not done (E8).
+  if (closedBoxOpen(p)) return undefined;
   if (p.dispute || p.lost || p.held || p.disputeReason || p.buyerDisputeReason) return undefined;
   if (p.status === 'Delivered' && p.paidStatus === 'unpaid') return undefined;
   if (p.payAtCollection && !p.payAtCollection.paidAt) return undefined;
   const at = Date.parse(p.deliveredAt ?? p.scans?.[p.scans.length - 1]?.at ?? p.acceptedAt);
   return Number.isFinite(at) ? at : undefined;
+}
+
+/**
+ * 2026-12-16 — A BOX STAFF CLOSED UNDER A RULE THAT SENDS IT TO THE HUB, not yet dealt with (E8, closed-box.service.ts): at its shop,
+ * with a driver, or kept at the hub until staff record what was done with it.
+ */
+export function closedBoxOpen(p: Pick<Parcel, 'status' | 'disposal'>): boolean {
+  return p.status === 'Voided' && Boolean(p.disposal?.toHub) && !p.disposal?.done;
 }
 
 /**
@@ -953,6 +970,8 @@ export class ParcelService implements OnApplicationBootstrap {
   // returned there stays 'Returned' and filed under the hub for good, so the hub's list of everything ever returned grows with every
   // one; this holds only those still waiting for their load's driver (waitingForLoad).
   private readonly parcelsWaitingForLoad = this.parcels.indexBy('waitingForLoad', (p) => (waitsForLoad(p) ? p.atMdpId : undefined));
+  // 2026-12-16 — the boxes staff closed that go to a hub, not yet dealt with (E8): under '*' all of them, and under their hub.
+  private readonly parcelsClosedBox = this.parcels.indexBy('closedBox', (p) => (closedBoxOpen(p) ? ['*', p.disposal!.toHub!.mdpId] : undefined));
   // 2026-11-29 — what a parcel's history is read by once the old ones are archived (step 3): the numbers it is addressed
   // from and to, its buyer's email, and who carried it. Declared before the rule: an archived parcel is found under these.
   private readonly parcelsOfPhone = this.parcels.indexBy('phone', (p) => [p.senderPhoneHash, p.receiverPhoneHash]);
@@ -2397,6 +2416,7 @@ export class ParcelService implements OnApplicationBootstrap {
       lockedPerKm: quote.perKm.min,
       nodeFees: quote.nodeFees,
       stopFees: stopFeesOf(quote),
+      ...passOnFeesOf(quote),
       ...zoneStampOf(quote),
       transportCost: chosen.transport,
       platformFee: Math.round((chosen.total - chosen.base) * 100) / 100,
@@ -2797,6 +2817,7 @@ export class ParcelService implements OnApplicationBootstrap {
       lockedPerKm: quote.perKm.min,
       nodeFees: quote.nodeFees,
       stopFees: stopFeesOf(quote),
+      ...passOnFeesOf(quote),
       ...zoneStampOf(quote),
       transportCost: chosen.transport,
       platformFee,
@@ -4560,6 +4581,27 @@ export class ParcelService implements OnApplicationBootstrap {
     return agentParcelsToCsv(filterAgentParcels(this.history({ agentDid }), agentDid, q), agentDid);
   }
 
+  /**
+   * 2026-12-15 — A RETURN A BUYER ASKED FOR, JUST MADE AT THE COUNTER THEY BROUGHT IT TO (buyer-return.service.ts), before the
+   * counter takes it in. The store pays for it, so it was made as the store's own parcel — but it was never at the store: the goods
+   * are in the buyer's hands until the shop takes them, so that is where it was born and who held it first. Nothing is charged at a
+   * checkout for it (`buyerCharge`: no checkout sold it). Named as the return of the parcel collected, and of the request accepted.
+   * A parcel the buyer pays for was booked as theirs (createConsumerSend), born in their hands already: it is only named.
+   */
+  markBuyerReturn(parcelId: string, input: { personDid: string; returnOf: string; returnId: string }): Parcel {
+    const p = this.require(parcelId);
+    if (p.status !== 'Created') throw refused('INVALID_STATE', said('refuse.parcel.parcelIsStatusExpectedCreated', { status: codeSaid('parcel', p.status) }));
+    if (p.vendorId) {
+      const at = p.acceptedAt ?? new Date().toISOString();
+      p.birthplace = { kind: 'hand', atId: input.personDid, label: 'the buyer', at };
+      p.custody = [{ holderId: input.personDid, holderKind: 'sender', from: at, ...noteLine(said('custodyNote.buyerReturnPacked', { parcel: input.returnOf })) }];
+      p.buyerCharge = undefined;
+    }
+    p.buyerReturnOf = { parcelId: input.returnOf, returnId: input.returnId };
+    this.persist(p);
+    return p;
+  }
+
   // --- internals ---
 
   /**
@@ -4780,6 +4822,7 @@ export class ParcelService implements OnApplicationBootstrap {
       lockedPerKm: quote.perKm.min,
       nodeFees: quote.nodeFees,
       stopFees: stopFeesOf(quote),
+      ...passOnFeesOf(quote),
       ...zoneStampOf(quote),
       transportCost: chosen.transport,
       platformFee: Math.round((chosen.total - chosen.base) * 100) / 100,
@@ -4848,6 +4891,36 @@ export class ParcelService implements OnApplicationBootstrap {
     if (parcel.status !== 'Returned' || !parcel.returnLoad) throw refused('INVALID_STATE', said('refuse.parcel.parcelIdIsNotGoingToA', { parcelId }));
     this.handTo(parcel, to.kind, to.id, note, { at });
     this.persist(parcel);
+    return parcel;
+  }
+
+  /**
+   * 2026-12-16 — A BOX STAFF CLOSED, ON ITS WAY TO THE HUB (E8, `shopDoes: 'to_hub'`; closed-box.service.ts): handed on by the shop to
+   * a driver, then by the driver to the hub, as any hand-over is — its custody chain and its trail both written, so custody is never
+   * broken. Custody only: it stays closed. Only such a box, not yet dealt with; the service refuses everything else in words first.
+   */
+  moveClosedBox(parcelId: string, to: { kind: CustodyKind; id: string }, by: string, note: Said, now: number = Date.now()): Parcel {
+    const parcel = this.require(parcelId);
+    if (parcel.status !== 'Voided' || !parcel.disposal?.toHub || parcel.disposal.done) throw refused('INVALID_STATE', said('refuse.closedBox.notGoingToAHub', { parcel: parcelId }));
+    const step = this.stepAt(parcel, new Date(now).toISOString());
+    this.handTo(parcel, to.kind, to.id, note, step);
+    this.scan(parcel, parcel.status, by, note, step);
+    return parcel;
+  }
+
+  /** 2026-12-16 — the boxes staff closed that go to a hub and are not dealt with yet: all of them, or those for one hub. */
+  closedBoxes(mdpId?: string): Parcel[] {
+    return this.parcelsClosedBox.of(mdpId ?? '*').filter((p) => closedBoxOpen(p) && (!mdpId || p.disposal!.toHub!.mdpId === mdpId));
+  }
+
+  /** 2026-12-16 — …and at the end, what staff did with it under the rule: nobody of the network holds it any more. */
+  endClosedBox(parcelId: string, by: string, note: Said, now: number = Date.now()): Parcel {
+    const parcel = this.require(parcelId);
+    if (parcel.status !== 'Voided' || !parcel.disposal?.toHub || !parcel.disposal.done) throw refused('INVALID_STATE', said('refuse.closedBox.notGoingToAHub', { parcel: parcelId }));
+    const step = this.stepAt(parcel, new Date(now).toISOString());
+    const open = (parcel.custody ?? []).find((l) => !l.to);
+    if (open) open.to = step.at;
+    this.scan(parcel, parcel.status, by, note, step);
     return parcel;
   }
 
@@ -5191,6 +5264,7 @@ export class ParcelService implements OnApplicationBootstrap {
       lockedPerKm: quote.perKm.min,
       nodeFees: quote.nodeFees,
       stopFees: stopFeesOf(quote),
+      ...passOnFeesOf(quote),
       ...zoneStampOf(quote),
       transportCost: chosen.transport,
       platformFee: round(chosen.total - chosen.base),
@@ -5220,7 +5294,8 @@ export class ParcelService implements OnApplicationBootstrap {
     const country = this.agents.countryOf(this.agents.get(shop.did));
     return this.agents
       .list()
-      .filter((a) => a.did !== shop.did && this.agents.takesNew(a) && a.openState === 'open' && !this.agents.isResting(a.did) && !this.agents.notOpenYet(a) && this.agents.countryOf(a) === country)
+      // 2026-12-15 — nor one closed by its own plan in the next day (E6).
+      .filter((a) => a.did !== shop.did && this.agents.takesNew(a) && a.openState === 'open' && !this.agents.closedSoon(a, now) && !this.agents.isResting(a.did) && !this.agents.notOpenYet(a) && this.agents.countryOf(a) === country)
       .filter((a) => this.shelf.available(a.did, now) > 0)
       .filter((a) => {
         const s = this.shopStanding(a.did);
@@ -5281,8 +5356,13 @@ export class ParcelService implements OnApplicationBootstrap {
     const field = parcel.status === 'Ready_For_Pickup' ? 'readyAt' : parcel.status === 'Unclaimed' ? 'unclaimedAt' : undefined;
     const from = field ? parcel[field] : undefined;
     if (!field || !from) return 0;
-    const given = now - Math.max(closedSince, Date.parse(from));
+    const start = Math.max(closedSince, Date.parse(from));
+    if (now <= start) return 0;
+    // 2026-12-16 — ONE SPAN GIVEN BACK ONCE: "Close for now" said during a closure the shop planned (or the other way round) covers
+    // some moments twice; only those not given back before are given now (giveDaysBack and onShopOpened both come here).
+    const given = uncoveredMs(start, now, parcel.closedGiven ?? []);
     if (given <= 0) return 0;
+    parcel.closedGiven = [...(parcel.closedGiven ?? []), { from: new Date(start).toISOString(), to: new Date(now).toISOString() }];
     parcel[field] = new Date(Date.parse(from) + given).toISOString();
     const hours = Math.round(given / 360_000) / 10;
     this.scan(parcel, parcel.status, 'network', said('scanNote.shopClosedAdded', { hours }));

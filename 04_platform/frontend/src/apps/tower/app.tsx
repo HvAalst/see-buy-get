@@ -1,7 +1,7 @@
 import { HelpLink } from '../../shared/guide/HelpLink';
 import { consoleArticles } from '../../shared/guide/staff-articles';
 import { useEffect, useState } from 'preact/hooks';
-import { useOpenFromLink, useOpenHubFromLink } from './openFromLink';
+import { useOpenChecklistFromLink, useOpenFromLink, useOpenHubFromLink } from './openFromLink';
 import { BrandMark, NotificationBell } from '../../shared/ui';
 import { useT } from '../../shared/i18n';
 import { countryNameOf } from './presence';
@@ -220,6 +220,8 @@ export function App() {
   useOpenFromLink(available, actions.go);
   // 2026-12-09 — and a notice about one hub opens its card on that screen (openFromLink.ts).
   useOpenHubFromLink(available, actions.go, setAskedHub);
+  // 2026-12-16 — and a notice about one country's tick list opens that country's row on Where we operate (openFromLink.ts).
+  useOpenChecklistFromLink(available, actions.go, actions.open);
   // A member of staff's own notices: what waits on them, told even when the console is closed. Nobody else has any.
   const notices = actions.notices();
   const groups = groupsFor(available);

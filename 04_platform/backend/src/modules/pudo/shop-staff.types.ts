@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsBoolean } from 'class-validator';
 import { SHOP_STAFF_KEY_PREFIX } from '../../foundation/auth/at-the-counter';
 
 // Who a staff sign-in is, and what it is told at the owner's doors, live beside the guard that refuses them.
@@ -50,6 +51,8 @@ export interface ShopStaffMember {
   declinedAt?: string;
   removedAt?: string;
   removedBy?: string;
+  /** 2026-12-15 — a hub's supervisor its owner let see what the hub earned and was paid, since when (E9). Absent: not let in. */
+  seesEarnings?: { at: string };
 }
 
 export type ShopStaffState = 'invited' | 'working' | 'declined' | 'removed';
@@ -67,6 +70,13 @@ export class ShopStaffView {
   @ApiPropertyOptional({ enum: HUB_ROLES }) role?: HubRole;
   /** 2026-12-14 — the lessons they passed here whose pass counts now, titled in the reader's language ("Trained"). Working people only. */
   @ApiPropertyOptional({ type: () => [ShopStaffTrained] }) trained?: ShopStaffTrained[];
+  /** 2026-12-15 — a hub's supervisor its owner let see what the hub earned and was paid (E9). Absent: not let in. */
+  @ApiPropertyOptional() seesEarnings?: boolean;
+}
+
+/** 2026-12-15 — the hub's owner lets a supervisor see what the hub earned and was paid, or takes that back (E9). */
+export class HubSeesEarningsDto {
+  @ApiProperty() @IsBoolean() see!: boolean;
 }
 
 /** One lesson a person at a counter or on a floor passed. */

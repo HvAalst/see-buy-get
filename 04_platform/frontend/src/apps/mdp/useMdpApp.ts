@@ -1811,7 +1811,9 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
           const { bulk: _was, ...rest } = s.arrivals ?? { arrivals: [] };
           return { ...s, arrivals: { ...rest, ...(bulk ? { bulk } : {}) } };
         });
-        pushToast({ tone: 'ok', icon: 'check', title: t(bulk ? 'mdp.bulk.saved' : 'mdp.bulk.stopped') });
+        // 2026-12-15 — a receiving fee above the ceiling waits for staff (E3): said as a sort fee's wait is said.
+        const waits = Boolean(body.fees && bulk?.asked && Object.keys(bulk.asked).length);
+        pushToast(waits ? { tone: 'info', icon: 'wallet', title: t('mdp.toast.feeAskedTitle'), detail: t('mdp.toast.feeAskedDetail') } : { tone: 'ok', icon: 'check', title: t(bulk ? 'mdp.bulk.saved' : 'mdp.bulk.stopped') });
       });
       return { error };
     },

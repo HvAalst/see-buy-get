@@ -14,6 +14,8 @@ import { duplicateField, isIdentityDocument, type DuplicateField } from '../../.
 import { IdDisputeOpen } from '../../../shared/account/IdDisputeOpen';
 import { BsnCoverNote, IdNumberNote } from '../../../shared/ui/IdNumberNote';
 import { bsnRefused } from '../../../shared/idNumbers';
+import { criminalRecordAsked } from '../../../shared/criminalRecordAsked';
+import { useFiscalAsked } from '../../../shared/fiscalAsked';
 import { recoveryApi } from '../../../shared/account/recovery';
 import { geocode, homeConfig, myAgreement, zoneAt } from '../api';
 import { AskToOpen, type AskKind } from '../../../shared/opening/AskToOpen';
@@ -755,6 +757,8 @@ function FleetDone({ state, actions }: JoinScreenProps) {
 
 function AboutStep({ state, actions }: JoinScreenProps) {
   const t = useT();
+  // 2026-12-15 — whose criminal record the law of each country asks (E5), read from the server before the ticks are drawn.
+  useFiscalAsked();
   const role = state.role!;
   const f = state.form;
   const blocker = stepBlocker(role, 'about', f, t);
@@ -866,10 +870,13 @@ function AboutStep({ state, actions }: JoinScreenProps) {
             </div>
             <p class="card__note">{t('home.join.shop.hoursHint')}</p>
           </div>
-          <label class="checkline" style="margin-top:12px">
-            <input id="shop-record" type="checkbox" checked={f.recordClear} onChange={(e) => actions.setForm({ recordClear: e.currentTarget.checked })} />
-            <span>{t('home.join.shop.record')}</span>
-          </label>
+          {/* 2026-12-15 — only where the law of the shop's country asks it (E5): elsewhere a shop owner is never asked. */}
+          {criminalRecordAsked(f.country, 'shop') ? (
+            <label class="checkline" style="margin-top:12px">
+              <input id="shop-record" type="checkbox" checked={f.recordClear} onChange={(e) => actions.setForm({ recordClear: e.currentTarget.checked })} />
+              <span>{t('home.join.shop.record')}</span>
+            </label>
+          ) : null}
         </Card>
       ) : null}
 
@@ -892,6 +899,13 @@ function AboutStep({ state, actions }: JoinScreenProps) {
             <input id="hub-per-day" class="input" type="number" inputMode="numeric" min="1" step="1" value={f.sortPerDay} onInput={(e) => actions.setForm({ sortPerDay: e.currentTarget.value })} />
             <p class="card__note">{t('home.join.hub.perDayHint')}</p>
           </div>
+          {/* 2026-12-15 — a hub owner's clean record, declared where the law of the hub's country asks it (E5). */}
+          {criminalRecordAsked(f.country, 'hub') ? (
+            <label class="checkline" style="margin-top:12px">
+              <input id="hub-record" type="checkbox" checked={f.recordClear} onChange={(e) => actions.setForm({ recordClear: e.currentTarget.checked })} />
+              <span>{t('home.join.shop.record')}</span>
+            </label>
+          ) : null}
         </Card>
       ) : null}
 

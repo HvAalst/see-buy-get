@@ -10,6 +10,8 @@ export const BG_SERVICES_A: Record<keyof typeof EN_SERVICES_A, string> = {
   'mdp.fees.both': 'такса за сортиране от {sort} и такса за препращане от {passOn}',
   'mdp.fees.sort': 'такса за сортиране от {sort}',
   'mdp.fees.passOn': 'такса за препращане от {passOn}',
+  'mdp.fees.receiving': 'такса за приемане от {fee} за {unit}',
+  'mdp.fees.also': '{before}, и {next}',
   'mdp.feesApproved.title': 'Вашите такси са одобрени',
   'mdp.feesApproved.body': 'SeeBuyGet одобри {what}: това получавате от сега нататък.',
   'mdp.feesRefused.title': 'Вашите такси не са одобрени',

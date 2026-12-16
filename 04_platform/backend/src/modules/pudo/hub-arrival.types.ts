@@ -153,6 +153,13 @@ export class HubBulkView {
   @ApiPropertyOptional() feeCurrency?: string;
   /** Read by a store: one unit of each kind as the store pays for it, in its own money. */
   @ApiPropertyOptional({ type: HubUnitPrices }) receiving?: HubUnitPrices;
+  /**
+   * 2026-12-15 — read by the hub itself (E3): the most it may charge for one unit of each kind at once, in its own money — its
+   * country's list figure for the kind times the same multiple as its other fees. Above it a fee waits for SeeBuyGet staff.
+   */
+  @ApiPropertyOptional({ type: HubUnitFees }) ceiling?: HubUnitFees;
+  /** 2026-12-15 — read by the hub itself (E3): the fees it asked above the ceiling, waiting for staff. Absent: none waits. */
+  @ApiPropertyOptional({ type: HubUnitFees }) asked?: HubUnitFees;
 }
 
 /** A hub a store may hand this parcel in at, priced from there — the price the mint will charge — or why not. */

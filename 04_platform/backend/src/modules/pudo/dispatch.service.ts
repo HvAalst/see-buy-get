@@ -1150,7 +1150,7 @@ export class DispatchService {
     // back above the floor, freight returns. Cold-start safe (belowFloor never fires for a new/thinly-rated driver).
     const freightBarred = belowFloor(this.ratings.driverRating(driverDid));
 
-    const matches = this.availableLoads()
+    const matches = this.availableLoads(now)
       .filter((load) => !(freightBarred && load.kind === 'freight'))
       .map((load) => ({ load, detour: this.router.detourKm(route.from, load.pickupLocation, route.to), minutesAway: this.minutes(route.from, load.pickupLocation) }))
       .filter(({ load, detour, minutesAway }) => detour <= DISPATCH_MAX_DETOUR_KM && minutesAway <= DISPATCH_MAX_PICKUP_MIN && this.vehicleCanCarry(vehicle, load, remaining, remainingTotes) && !this.roadRefusal(driverDid, load) && this.borderRefusals(vehicle, driverDid, load).length === 0 && !this.bondRefusal(driverDid, load) && !this.coverRefusalFor(driverDid, load, now) && !this.railRefusalFor(load) && !this.securedRefusalFor(driverDid, load, vehicle) && !this.coldRefusal(driverDid, load.kind, load.ref))
@@ -1274,7 +1274,7 @@ export class DispatchService {
     const radius = Math.min(Math.max(radiusKm || DEFAULT_WORK_RADIUS_KM, 1), MAX_WORK_RADIUS_KM);
 
     const out: Offer[] = [];
-    const matches = this.availableLoads()
+    const matches = this.availableLoads(now)
       .filter((load) => !(freightBarred && load.kind === 'freight'))
       .filter((load) => this.vehicleCanCarry(vehicle, load, remaining, remainingTotes) && !this.roadRefusal(driverDid, load) && !this.coverRefusalFor(driverDid, load, now) && !this.railRefusalFor(load) && !this.securedRefusalFor(driverDid, load, vehicle) && !this.coldRefusal(driverDid, load.kind, load.ref))
       .map((load) => ({ load, km: this.router.roadKm(from, load.pickupLocation) }))
@@ -1328,7 +1328,7 @@ export class DispatchService {
     const freightBarred = belowFloor(this.ratings.driverRating(driverDid));
     const floor = this.nudgeFloorFor(driverDid);
 
-    const candidates = this.availableLoads()
+    const candidates = this.availableLoads(now)
       .filter((load) => !(freightBarred && load.kind === 'freight'))
       .filter((load) => this.vehicleCanCarry(vehicle, load, remaining, remainingTotes) && !this.roadRefusal(driverDid, load) && !this.coverRefusalFor(driverDid, load, now) && !this.railRefusalFor(load) && !this.securedRefusalFor(driverDid, load, vehicle) && !this.coldRefusal(driverDid, load.kind, load.ref))
       .map((load) => ({ load, km: this.router.roadKm(point, load.pickupLocation) }))
@@ -1437,7 +1437,7 @@ export class DispatchService {
   private bagOfferable(driverDid: string, code: string, now: number): { load: Claimable; vehicle: NonNullable<ReturnType<FleetService['vehicleForDriver']>>; at: GeoPoint; profile: ReturnType<DispatchService['pricingProfile']> } | null {
     const vehicle = this.fleet.vehicleForDriver(driverDid);
     if (!vehicle || !this.fleet.acceptingWork(driverDid, now) || this.fleet.overHours(driverDid, now)) return null;
-    const load = this.availableLoads().find((l) => l.kind === 'tote' && l.ref === code);
+    const load = this.availableLoads(now).find((l) => l.kind === 'tote' && l.ref === code);
     if (!load) return null;
     if (!this.vehicleCanCarry(vehicle, load, this.remainingCapacity(driverDid), this.remainingTotes(driverDid))) return null;
     if (this.roadRefusal(driverDid, load) || this.coverRefusalFor(driverDid, load, now) || this.railRefusalFor(load) || this.securedRefusalFor(driverDid, load, vehicle) || this.coldRefusal(driverDid, load.kind, load.ref)) return null;
@@ -1592,6 +1592,8 @@ export class DispatchService {
     if (offer.kind === 'tote') {
       const at = this.totes.byCodeMaybe(offer.ref)?.locationId;
       if (at && this.atHubDown(at)) throw refused('INVALID_STATE', said('refuse.dispatch.hubIsDown', { hub: this.mdps.find(at)?.name ?? 'Its hub' }));
+      // 2026-12-16 — the shop it stands at closed since the offer was made (E6): not reserved; offered again once it opens.
+      if (at && this.atShopClosed(at, now)) throw refused('INVALID_STATE', said('refuse.dispatch.shopClosedNow', { shop: this.agents.find(at)?.shopName ?? at }));
     }
     // 2026-11-23 — a bag for another EU country: only the road route fleet's drivers carry it (step 3c), asked again here.
     if (offer.kind === 'tote') {
@@ -3652,6 +3654,7 @@ export class DispatchService {
     const tote = this.totes.requireByCode(code);
     if (tote.status !== 'available') return said('pickupAhead.refused.reason.status', { status: said(`bag.status.${tote.status}` as NoticeKey) });
     if (this.atHubDown(tote.locationId)) return said('pickupAhead.refused.reason.hubDown');
+    if (this.atShopClosed(tote.locationId, now)) return said('pickupAhead.refused.reason.shopClosed');
     if (tote.weightKg > this.remainingCapacity(driverDid)) return said('pickupAhead.refused.reason.tooHeavy', { kg: tote.weightKg });
     if (this.remainingTotes(driverDid) < bagPlacesOf(tote.capacityUnits)) return said('pickupAhead.refused.reason.noPlace');
     const need = this.loadRequirements('tote', code);
@@ -5634,13 +5637,16 @@ export class DispatchService {
 
   // --- internals ---
 
-  private availableLoads(): Claimable[] {
+  private availableLoads(now: number = Date.now()): Claimable[] {
     // 2026-11-02 — never a bag held for room at the hub it goes to: it is offered to nobody until it goes on by itself.
     const totes = this.totes
       .list({ status: 'available' })
       .filter((t) => !t.waitsForRoom)
       // 2026-11-11 — never a bag standing at a hub that is down: nobody is there to hand it over.
       .filter((t) => !this.atHubDown(t.locationId))
+      // 2026-12-16 — nor one standing at a shop that is closed now, by "Close for now" or a closure it planned (E6): nobody is
+      // there to hand it over. Offered again the moment it opens, by the same sweeps.
+      .filter((t) => !this.atShopClosed(t.locationId, now))
       .map((t) => this.wrapTote(t.code))
       .filter((c): c is Claimable => c != null);
     // 'available' loads, PLUS a scheduled load the shipper lets drivers reserve ahead of its date (early claim).
@@ -5666,6 +5672,11 @@ export class DispatchService {
   private atHubDown(locationId: string): boolean {
     const hub = this.mdps.find(locationId);
     return Boolean(hub && this.mdps.isDown(hub) && !hub.down?.collectable);
+  }
+
+  /** 2026-12-16 — a shop closed at that moment, whichever way (AgentService.closedNow, the one answer): nobody hands a bag over there. */
+  private atShopClosed(locationId: string | undefined, at: number): boolean {
+    return Boolean(locationId && this.agents.closedNow(locationId, at));
   }
 
   private wrapTote(code: string, holder?: string): Claimable | null {
@@ -5998,7 +6009,7 @@ export class DispatchService {
     const routes = new Map<string, { from: string; to: string; hubName: string; bags: Array<{ code: string; at: string; atId: string; location: { lat: number; lng: number }; parcels: number; weightKg: number; fillPct: number }>; weightKg: number }>();
     if (fleet) {
       for (const t of this.totes.list({ status: 'available' })) {
-        if (t.waitsForRoom || this.atHubDown(t.locationId)) continue;
+        if (t.waitsForRoom || this.atHubDown(t.locationId) || this.atShopClosed(t.locationId, Date.now())) continue;
         const road = this.roadRouteOfBag(t.code);
         if (!road || road === 'none' || road.fleetDid !== fleet) continue;
         const key = `${road.from}>${road.to}`;

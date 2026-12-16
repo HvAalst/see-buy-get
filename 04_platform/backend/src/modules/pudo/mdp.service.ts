@@ -133,8 +133,11 @@ import { HubDrop, HubFloorBook, spaceProblem, THROUGH_DAYS, THROUGH_DAYS_FULL, w
 import { BAG_CAPACITY_UNITS, SIZE_UNITS } from './pudo.config';
 import { DOORS_MAX, DOORS_MIN, HUB_MOST_PEOPLE, bagPlacesOf, capacityOf, hubLevelOf } from './hub-level';
 import { at as momentAt, clock, countryName, money, noticeOf, said, type Said, type SayValue } from './notice-words/say';
+import { HUB_UNIT_KINDS, type HubUnitKind } from './hub-arrival.types';
+import { RECEIVING_AMOUNT_KEYS } from './amount-keys';
 import type { NoticeKey } from './notice-words/catalog';
 import { refused } from './notice-words/refuse';
+import { criminalRecordAsked } from './country-checklist';
 import { codeSaid } from './notice-words/codes';
 import { nameRefusedBack, renameChecked, renamedTo } from './former-names';
 import { addressChangedFrom, assertPinAskable, heldByStopMs, HubStopRow, SiteStopBook, STOP_HELD_TELL_H, stoppedAt, stopWhy, type SitePinAskedTold, type SiteStaffStep, type SiteStopShown } from './site-stop';
@@ -341,6 +344,42 @@ export class MdpService {
     this.peopleOf = fn;
   }
 
+  /**
+   * 2026-12-15 — A HUB'S RECEIVING FEES, KEPT WHERE ITS BULK WORD IS (E3; HubArrivalService registers itself, as the people do): what
+   * it charges per kind of unit now, and the fees staff approved, put in force there. Without it no receiving fee is approved here.
+   */
+  private receiving?: { now: (mdpId: string) => Partial<Record<HubUnitKind, number>> | undefined; apply: (mdpId: string, fees: Partial<Record<HubUnitKind, number>>) => void };
+
+  registerReceiving(fns: { now: (mdpId: string) => Partial<Record<HubUnitKind, number>> | undefined; apply: (mdpId: string, fees: Partial<Record<HubUnitKind, number>>) => void }): void {
+    this.receiving = fns;
+  }
+
+  /** 2026-12-15 — what this hub charges to take in one unit of each kind now (E3); nothing where it takes no bulk or charges nothing. */
+  receivingFeesOf(mdpId: string): Partial<Record<HubUnitKind, number>> | undefined {
+    return this.receiving?.now(mdpId);
+  }
+
+  /**
+   * 2026-12-15 — RECEIVING FEES ASKED ABOVE THE CEILING (E3): kept on the hub with any sort or pass-on fee it asked, waiting for staff
+   * in the same queue — or, `asked` empty, no receiving fee waits any more. A new ask clears the last refusal, as setPrice's does.
+   */
+  askReceiving(mdpId: string, asked: Partial<Record<HubUnitKind, number>> | undefined, now: number = Date.now()): void {
+    const mdp = this.require(mdpId);
+    const some = asked && Object.keys(asked).length ? asked : undefined;
+    const rest = mdp.feeAsked ? { ...mdp.feeAsked } : undefined;
+    if (rest) delete rest.receiving;
+    const stillAsked = rest && (rest.pricePerParcel !== undefined || rest.passOnFee !== undefined);
+    if (some) {
+      // The same fees asked again (its hours changed, say): still waiting since they were first asked.
+      const same = JSON.stringify(mdp.feeAsked?.receiving ?? {}) === JSON.stringify(some);
+      mdp.feeAsked = { ...(stillAsked ? rest : {}), receiving: { ...some }, at: same && mdp.feeAsked ? mdp.feeAsked.at : new Date(now).toISOString() };
+      if (!same) delete mdp.feeRefused;
+    } else if (stillAsked) mdp.feeAsked = rest;
+    else if (mdp.feeAsked) delete mdp.feeAsked;
+    else return;
+    this.mdps.set(mdp.mdpId, mdp);
+  }
+
   /** 2026-11-03 — why a bag cannot go beside the cold loads on a driver's vehicle (DispatchService.coldRefusal). */
   private coldOf?: (driverDid: string, bagCode: string) => Said | undefined;
 
@@ -463,7 +502,7 @@ export class MdpService {
    * registered it themselves, and so approved it, by name — or `'joining'`, a hub that signed itself up and is vetted
    * from its papers before it works. Asked of every caller, so that no new way in can skip it by leaving it out.
    */
-  register(input: { name: string; zones: string[]; town?: string; country?: string; location?: { lat: number; lng: number }; contactPhone?: string; address?: string; pricePerParcel?: number; bagPlaces?: number; sortPerDay?: number; inviteCode?: string }, vouched: { approvedBy: string } | 'joining', placed: PlacedFrom = {}): Mdp {
+  register(input: { name: string; zones: string[]; town?: string; country?: string; location?: { lat: number; lng: number }; contactPhone?: string; address?: string; pricePerParcel?: number; bagPlaces?: number; sortPerDay?: number; inviteCode?: string; criminalRecordClear?: boolean }, vouched: { approvedBy: string } | 'joining', placed: PlacedFrom = {}): Mdp {
     if (!input.zones?.length) throw refused('ZONES_REQUIRED', said('refuse.mdp.zonesRequired'));
     // 2026-12-09 (w6-hub round 2) — WHERE IT STANDS: its own pin, or — a hub signing itself up with no map or no position — where its
     // typed address places it, as the address search at the door found it (`placed`; never a stand-in point). An address no search
@@ -485,6 +524,12 @@ export class MdpService {
     if (!this.presence.can(country, 'signUp')) throw refused('FORBIDDEN', said('refuse.mdp.signUpsClosed', { country }));
     // 2026-11-13 — test mode: only a listed number signs a hub up.
     this.presence.requireTester(country, input.contactPhone, said('refuse.presence.what.signingAHubUp'));
+    // 2026-12-15 — A CLEAN CRIMINAL RECORD, DECLARED BY ITS OWNER, only where its country's law asks it of a hub (E5; one function,
+    // country-checklist.ts) — as a shop's owner declares. Staff registering a hub say the owner declared it. Refused before anything is written.
+    const recordAsked = criminalRecordAsked(country, 'hub');
+    if (recordAsked && input.criminalRecordClear !== true) {
+      throw refused('REQUIREMENTS_NOT_MET', said('refuse.checklist.hubRecordNotDeclared', { country: countryName(catalogueEntry(country)?.name ?? country, country) }), { field: 'criminalRecordClear' });
+    }
     const entity = this.entities.forJurisdiction(country);
     // Real DID (S2) — an MDP worker is a first-class actor and their token binds to this, not to a
     // synthetic mdp_<hex> id. A pseudonymous operational profile makes it OperationalStore-resolvable
@@ -515,6 +560,7 @@ export class MdpService {
       pricePerParcel: input.pricePerParcel ?? this.entities.amountsFor(entity?.entityId ?? this.partners?.ratesEntityAt(country)).mdpSortFee,
       createdAt: now,
       vetting: vouched === 'joining' ? { state: 'draft' } : { state: 'approved', approvedAt: now, approvedBy: vouched.approvedBy },
+      ...(recordAsked ? { criminalRecordDeclared: true } : {}),
       ...(saysSpace ? { bagPlaces: input.bagPlaces, sortPerDay: input.sortPerDay, spaceSaidAt: now } : {}),
       // 2026-11-12 — signed up through a hub-list row's invitation (D2): its code, as the link carried it.
       ...(typeof input.inviteCode === 'string' && INVITE_CODE.test(input.inviteCode.trim().toUpperCase()) ? { inviteCode: input.inviteCode.trim().toUpperCase() } : {}),
@@ -723,6 +769,33 @@ export class MdpService {
   }
 
   /**
+   * 2026-12-16 — A DECLARATION MISSING (E5): an approved hub whose country's law asks its owner's criminal record, and whose owner never
+   * declared it (the country's tick list turned it on after the hub was let in). Never stopped for it: its owner is asked in the Hub app.
+   */
+  recordMissing(mdp: Mdp): boolean {
+    return this.isApproved(mdp) && criminalRecordAsked(this.countryOf(mdp), 'hub') && !mdp.criminalRecordDeclared;
+  }
+
+  /** Its owner declares it now, from the Hub app: only where its country asks it — anywhere else nothing is kept. */
+  declareRecord(mdpId: string, now: number = Date.now()): Mdp {
+    const mdp = this.require(mdpId);
+    if (!criminalRecordAsked(this.countryOf(mdp), 'hub')) throw refused('INVALID_STATE', said('refuse.record.notAsked'));
+    mdp.criminalRecordDeclared = true;
+    mdp.recordDeclaredAt = new Date(now).toISOString();
+    delete mdp.recordAskedAt;
+    this.mdps.set(mdpId, mdp);
+    return mdp;
+  }
+
+  /** RecordDeclarationService asked its owner for it: once, kept so it is not asked again. */
+  noteRecordAsked(mdpId: string, now: number = Date.now()): void {
+    const mdp = this.mdps.get(mdpId);
+    if (!mdp) return;
+    mdp.recordAskedAt = new Date(now).toISOString();
+    this.mdps.set(mdpId, mdp);
+  }
+
+  /**
    * The hub sets its own sort fee: public (nearby hubs compete on it), what senders are charged for each parcel it sorts,
    * and what it is paid for each (the user, 2026-10-26: "Its own fee"). Parcels already sold keep the fee they were sold
    * at. Written at once — it is money.
@@ -743,10 +816,13 @@ export class MdpService {
       if (pass <= ceiling.passOn) mdp.passOnFee = pass;
       else asked.passOnFee = pass;
     }
+    // 2026-12-15 — receiving fees asked from the hub's bulk word (E3) keep waiting: this is its sort and pass-on fees only.
+    const receiving = mdp.feeAsked?.receiving;
     if (asked.pricePerParcel !== undefined || asked.passOnFee !== undefined) {
-      mdp.feeAsked = { ...asked, at: new Date(now).toISOString() };
+      mdp.feeAsked = { ...asked, ...(receiving ? { receiving } : {}), at: new Date(now).toISOString() };
       delete mdp.feeRefused;
-    } else delete mdp.feeAsked;
+    } else if (receiving) mdp.feeAsked = { receiving, at: mdp.feeAsked!.at };
+    else delete mdp.feeAsked;
     this.mdps.set(mdp.mdpId, mdp);
     return mdp;
   }
@@ -767,13 +843,16 @@ export class MdpService {
   /**
    * 2026-11-12 — THE CEILING ON A HUB'S FEES (the owner's D3): its country's list figures times its company's multiple.
    */
-  feeCeilingOf(mdp: Mdp): { sort: number; passOn: number; multiple: number; listSort: number; listPassOn: number } {
+  feeCeilingOf(mdp: Mdp): { sort: number; passOn: number; multiple: number; listSort: number; listPassOn: number; receiving: Record<HubUnitKind, number>; listReceiving: Record<HubUnitKind, number> } {
     const entityId = this.entityIdOrNone(mdp);
     // 2026-11-20 — no company of ours here: the partner's own list, where a partner contracts and pays (3a).
     const list = this.entities.amountsFor(entityId ?? this.partners?.ratesEntityAt(this.countryOf(mdp)));
     const multiple = this.entities.hubFeeCeilingFor(entityId);
     const round2 = (n: number) => Math.round(n * 100) / 100;
-    return { sort: round2(list.mdpSortFee * multiple), passOn: round2(list.mdpPassOnFee * multiple), multiple, listSort: list.mdpSortFee, listPassOn: list.mdpPassOnFee };
+    // 2026-12-15 — and for each kind of unit it takes in from a store (E3): the same multiple of the list's figure for that kind.
+    const listReceiving = Object.fromEntries(HUB_UNIT_KINDS.map((k) => [k, list[RECEIVING_AMOUNT_KEYS[k]]])) as Record<HubUnitKind, number>;
+    const receiving = Object.fromEntries(HUB_UNIT_KINDS.map((k) => [k, round2(listReceiving[k] * multiple)])) as Record<HubUnitKind, number>;
+    return { sort: round2(list.mdpSortFee * multiple), passOn: round2(list.mdpPassOnFee * multiple), multiple, listSort: list.mdpSortFee, listPassOn: list.mdpPassOnFee, receiving, listReceiving };
   }
 
   /** Hubs that asked for fees above the ceiling, waiting for staff, the oldest first. */
@@ -790,16 +869,19 @@ export class MdpService {
     const asked = mdp.feeAsked;
     if (!asked) throw refused('INVALID_STATE', said('refuse.mdp.noFeeAsk', { hub: mdp.name }));
     if (!approve && !reason?.trim()) throw refused('FIELD_REQUIRED', said('refuse.mdp.sayWhy'), { field: 'reason' });
+    // 2026-12-15 — receiving fees asked (E3) go in force where the hub keeps its bulk word; refused, they stay as they were.
+    const receivingAsked = asked.receiving && Object.keys(asked.receiving).length ? (asked.receiving as Partial<Record<HubUnitKind, number>>) : undefined;
     if (approve) {
       if (asked.pricePerParcel !== undefined) mdp.pricePerParcel = asked.pricePerParcel;
       if (asked.passOnFee !== undefined) mdp.passOnFee = asked.passOnFee;
+      if (receivingAsked) this.receiving?.apply(mdpId, receivingAsked);
     } else mdp.feeRefused = { by, reason: reason!.trim(), at: new Date(now).toISOString() };
     delete mdp.feeAsked;
     this.mdps.set(mdpId, mdp);
     if (this.notifications) {
       // 2026-11-27 — each fee a sum in the hub's own currency, written the reader's way (the English as before).
       const fee = (n: number) => money(String(n), n, this.currencyOf(mdp));
-      const what =
+      const hubFees: Said | '' =
         asked.pricePerParcel !== undefined && asked.passOnFee !== undefined
           ? said('mdp.fees.both', { sort: fee(asked.pricePerParcel), passOn: fee(asked.passOnFee) })
           : asked.pricePerParcel !== undefined
@@ -807,6 +889,12 @@ export class MdpService {
             : asked.passOnFee !== undefined
               ? said('mdp.fees.passOn', { passOn: fee(asked.passOnFee) })
               : '';
+      // 2026-12-15 — and each receiving fee asked, per kind of unit, after them (E3): "…, and a receiving fee of KES 200.00 for 1 pallet".
+      const parts: Said[] = [
+        ...(hubFees ? [hubFees] : []),
+        ...HUB_UNIT_KINDS.filter((k) => receivingAsked?.[k] !== undefined).map((k) => said('mdp.fees.receiving', { fee: fee(receivingAsked![k]!), unit: said(`hubArrival.unit.${k}`, { n: 1 }) })),
+      ];
+      const what: Said | '' = parts.reduce<Said | ''>((before, next) => (before ? said('mdp.fees.also', { before, next }) : next), '');
       void this.notifications
         .notify(mdp.did, {
           kind: 'hub_fees',
@@ -825,6 +913,27 @@ export class MdpService {
   /** 2026-11-12 — what a whole bag passed on unopened pays this hub (D5): its own fee, else its country's list figure. */
   passOnFeeOf(mdp: Mdp): number {
     return mdp.passOnFee ?? this.entities.amountsFor(this.entityIdOrNone(mdp)).mdpPassOnFee;
+  }
+
+  /**
+   * 2026-12-15 — WHAT A WHOLE BAG PASSED ON UNOPENED PAYS THIS HUB (E4; the owner: "per recommendation"): its fee as the bag's parcels
+   * were sold — held, as its sort fee is (sortPayOf). Its parcels were sold with its fee for a bag in their price (Parcel.passOnFees);
+   * where they were sold at different fees — it changed its fee between their sales — each counts for the part of the bag it takes.
+   * A parcel sold without this hub's fee (before fees were held, sent another way since, or the hub's money changed) counts at its
+   * fee now. An empty bag: its fee now.
+   */
+  passOnPayOf(mdp: Mdp, parcels: Array<Pick<Parcel, 'passOnFees' | 'size'>>): number {
+    const now = this.passOnFeeOf(mdp);
+    const currency = this.currencyOf(mdp);
+    let units = 0;
+    let sum = 0;
+    for (const p of parcels) {
+      const held = p.passOnFees?.find((f) => f.id === mdp.mdpId && f.currency === currency);
+      const u = SIZE_UNITS[p.size] ?? 1;
+      units += u;
+      sum += u * (held ? held.perBag : now);
+    }
+    return units > 0 ? Math.round((sum / units) * 100) / 100 : now;
   }
 
   sortPayOf(mdp: Mdp, parcel: Pick<Parcel, 'stopFees'>): number {
@@ -2752,7 +2861,15 @@ export class MdpService {
       }
     }
     const tote = this.totes.passOn(before.code, mdp.mdpId, next?.mdpId ?? finalId, next?.name ?? before.throughToName ?? finalId, now);
-    const fee = this.passOnFeeOf(mdp);
+    // 2026-12-15 — at its fee as the bag's parcels were sold, held as the sort fee is (E4).
+    const sold = before.parcels.flatMap((id) => {
+      try {
+        return [this.parcels.get(id)];
+      } catch {
+        return []; // a parcel the bag lists and the store does not
+      }
+    });
+    const fee = this.passOnPayOf(mdp, sold);
     if (fee > 0) this.gate.passOnLabour(mdp.mdpId, fee, tote.code, this.entityIdOrNone(mdp), this.countryOf(mdp), before.parcels.map((id) => this.parcels.sellerOfOrNone(id)));
     afterKept(() => void this.events.publish(GlosEvent.Pudo.BagPassedOn, { mdpId: mdp.mdpId, code: tote.code, next: tote.destinationNodeId, final: finalId, parcels: tote.parcels.length }, { source: 'pudo' }).catch(() => undefined));
     return { mdpId: mdp.mdpId, emptied: [], passedOn: { code: tote.code, next: next?.name ?? finalId, final: final?.name ?? before.throughToName ?? finalId } };

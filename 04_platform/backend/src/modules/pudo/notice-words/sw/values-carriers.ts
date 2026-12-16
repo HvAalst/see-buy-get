@@ -24,7 +24,7 @@ export const SW_VALUES_CARRIERS: Record<keyof typeof EN_VALUES_CARRIERS, string>
   'refuse.loadSeal.photo.officialPaper': 'Piga picha ya karatasi rasmi',
   // What a shop or a counter still lacks (agent.service.ts).
   'refuse.agent.unmet.slots': 'rafu lazima iwe na nafasi zisizopungua {n} (safu mlalo × safu wima)',
-  'refuse.agent.unmet.hours': 'lazima ifunguliwe kwa wastani wa saa zisizopungua {n} kwa siku',
+  'refuse.agent.unmet.hours': 'lazima ifunguliwe angalau siku {days} kwa wiki, angalau saa {hours} kila moja ya siku hizo',
   'refuse.agent.unmet.android': 'kifaa lazima kiwe Android {n} au zaidi',
   'refuse.agent.unmet.power': 'chanzo cha umeme kinachotegemewa kinahitajika',
   'refuse.agent.unmet.licence': 'leseni halali ya biashara inahitajika',

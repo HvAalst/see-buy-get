@@ -9,6 +9,7 @@ import { DriverService } from './driver.service';
 import type { Vehicle } from './fleet.types';
 import { Router, ROUTER } from './router';
 import { isOpenAt, nextOpenAt } from './hours';
+import { daySaid, lastDayOf } from './shop-closure';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { BAG_CAPACITY_UNITS, BORDER_DWELL_H, BORDER_ROUTE_LEG_H, chargedByOf, chargedByOnList, type ChargedBy, classifySize, DISPATCH_BUFFER_H, HANDOVER_BUFFER_H, measuredFactor, NEAR_CARRIER_KM, NETWORK_JURISDICTION, SIZE_LANE, SIZE_TRANSPORT_FACTOR, SIZE_WEIGHT_KG, taxOn, VEHICLE_SPEED_KMH, withPlatformFee } from './pudo.config';
 import { EntityService } from '../../foundation/entity/entity.service';
@@ -155,6 +156,25 @@ export interface QuoteNode {
   purchased?: boolean;
 }
 
+/**
+ * 2026-12-15 — A HUB ON THE WAY THAT PASSES THE PARCEL'S BAG ON UNOPENED, AND ITS SHARE OF THE FEE IN THE PRICE (E4; the owner:
+ * "per recommendation" — the pass-on fees on a parcel's route are in its price, paid by the sender, and held at the price sold, as
+ * the sort fee is). `perBag` is the hub's own fee for a whole bag, in its own money, as the parcel is sold — what it is paid when the
+ * bag passes (MdpService.passOnPayOf). `nativeFee` is the parcel's share of it: the part of a bag it takes, as its share of each
+ * leg's bag-loading pay is worked out. `fee` is that share in the quote's money, and is in `nodeFees`.
+ */
+export interface QuotePassOn {
+  id: string;
+  label: string;
+  entityId: string;
+  country: string;
+  currency: string;
+  perBag: number;
+  nativeFee: number;
+  fee: number;
+  purchased?: boolean;
+}
+
 /** The rates a quote was converted at, and how long the resulting price is good for. Shared with the
  *  parcel, so what was quoted and what was minted can be compared line for line. */
 export type QuoteFx = ParcelFx;
@@ -165,6 +185,8 @@ export interface ShipmentQuote {
   /** 2026-11-08 — where the country's price card priced it: what the card's price was made of. Absent: priced by the route. */
   zone?: ZonePrice;
   nodes: QuoteNode[]; // each stop + its open-data fee (the tail)
+  /** 2026-12-15 — the hubs on the way that pass its bag on unopened, each with its share of the pass-on fee (E4). Absent: none. */
+  passOn?: QuotePassOn[];
   legs: Array<{ from: string; to: string; km: number }>; // per-leg distance (the tail)
   /** The sister companies that perform this journey. One today; on a cross-border route the second is
    *  what one sister will owe the other, which is the whole reason a leg has to name its performer. */
@@ -448,6 +470,7 @@ export class RoutingService {
     this.doorFor(originAgentDid, destAgentDid);
     if (size === 'HEAVY') throw refused('CARGO_REQUIRES_DEDICATED', said('refuse.routing.aRouteAcrossABorder'));
     const plan = this.planJourney({ originAgentDid, destAgentDid, weightKg: SIZE_WEIGHT_KG[size], siteKg: carriers.kg, via: { departureMdpId: route.departure.mdpId, arrivalMdpId: route.arrival.mdpId } });
+    this.refuseClosedOnArrival(plan, carriers);
     const origin = this.agents.get(originAgentDid);
     const sellerId = this.agents.entityIdOrNone(origin);
     if (!sellerId) throw refused('FORBIDDEN', said('refuse.routing.nobodyOfOursCanSell', { shopName: origin.shopName }));
@@ -560,6 +583,7 @@ export class RoutingService {
     const plan = originAgentDid
       ? this.planJourney({ originAgentDid, destAgentDid, weightKg: SIZE_WEIGHT_KG[size], siteKg: carriers.kg, central: route.hubMdpId })
       : this.planJourney({ from: (start as { end: RouteEnd }).end, destAgentDid, weightKg: SIZE_WEIGHT_KG[size], siteKg: carriers.kg, central: route.hubMdpId });
+    this.refuseClosedOnArrival(plan, carriers);
     // 2026-11-24 — a zone either end does not serve is refused by name, as on any journey (part 9: the road quote skipped it).
     // 2026-12-07 — for a NEW parcel only, as on any journey: one already sold and re-planned (a drop-off moved, a return, a
     // call-off) is never refused for a zone marked not served since (the third review of W5).
@@ -647,7 +671,18 @@ export class RoutingService {
     this.presence.require(this.agents.countryOf(this.agents.get(destAgentDid)), 'takeIn');
   }
 
+  /**
+   * 2026-12-15 — A NEW PARCEL WOULD ARRIVE WHILE ITS SHOP IS CLOSED by the shop's own plan (E6): refused with the closure's days — they are
+   * public — so the sender chooses another shop. Never for a parcel already sold (`replan`, `booked`): it is planned on past the closure.
+   */
+  private refuseClosedOnArrival(plan: { destNode: { shopName: string }; closedOnArrival?: { from: string; to: string } }, carriers: QuoteCarriers): void {
+    const closed = plan.closedOnArrival;
+    if (!closed || carriers.replan || carriers.booked) return;
+    throw refused('FORBIDDEN', said('refuse.closure.closedOnArrival', { shop: plan.destNode.shopName, from: daySaid(closed.from), to: daySaid(closed.to) }), { reason: 'shop_closed', from: closed.from, to: closed.to });
+  }
+
   private quoteJourney(plan: ReturnType<RoutingService['planJourney']>, size: ParcelSize, sellerEntityId?: string, measured?: number, carriers: QuoteCarriers = {}): ShipmentQuote {
+    this.refuseClosedOnArrival(plan, carriers);
     // Each stop names the sister that will be owed its fee. Today they are all the same company, so the
     // quote reads as one entity's cost stack — but the fee is owed to a shop by a specific sister, and
     // writing that down now is what makes a cross-border route expressible later without a re-quote.
@@ -668,9 +703,37 @@ export class RoutingService {
       if (h.type === 'mdp') this.presence.require(h.country ?? NETWORK_JURISDICTION, 'merchantOfRecord');
       if (h.type === 'pudo') this.presence.require(h.country ?? NETWORK_JURISDICTION, 'takeIn');
     }
-    // D3 — priced on the route without the road map's stops: a hub on the way is paid by the network, never added to the price.
+    // D3 — priced on the route without the road map's stops: the road's kilometres as without them.
     const priced = { hops: plan.priceHops ?? plan.hops, legs: plan.priceLegs ?? plan.legs };
-    const sites = priced.hops.filter((h): h is typeof h & { type: 'pudo' | 'mdp' } => h.type !== 'dock').map((h) => {
+    // 2026-12-16 (G-1) — WHAT EACH ROAD-MAP STOP DOES WITH THE PARCEL, AS IT IS SOLD. A stop on the way opens the parcel's bag and
+    // sorts it, unless the last hub that opened it has a whole bag for the parcel's far hub (MdpService.throughBinsOf): then every
+    // stop after it passes that bag on unopened. So a stop passed whole is priced at its pass-on share (below), and a stop that sorts
+    // at its own sort fee, held as every priced stop's is (Parcel.stopFees) and paid at that figure when it sorts it (sortPayOf) —
+    // the common practice of pricing a consignment by the handling it is planned to get, each handler paid the rate it was sold at.
+    const pricedIds = new Set(priced.hops.map((h) => h.id));
+    const planHubs = plan.hops.filter((h) => h.type === 'mdp');
+    const farHub = planHubs[planHubs.length - 1]?.id;
+    const passesWhole = new Set<string>();
+    const sortsOnWay = new Set<string>();
+    const binsAt = new Map<string, boolean>();
+    const wholeFrom = (opener: string): boolean => {
+      if (!binsAt.has(opener)) binsAt.set(opener, Boolean(farHub && this.mdps.throughBinsOf(opener, carriers.at ?? Date.now()).some((b) => b.mdpId === farHub)));
+      return binsAt.get(opener)!;
+    };
+    let opener = planHubs[0]?.id;
+    for (const h of planHubs.slice(1, -1)) {
+      const whole = Boolean(opener && wholeFrom(opener));
+      if (!pricedIds.has(h.id)) (whole ? passesWhole : sortsOnWay).add(h.id);
+      if (!whole) opener = h.id;
+    }
+    // The stops that sort, in the stack in their place on the route: after the priced stops before them on the plan.
+    const placeOf = (id: string) => plan.hops.findIndex((x) => x.id === id);
+    const stackHops = priced.hops.filter((h) => h.type !== 'dock');
+    for (const s of plan.hops.filter((h) => sortsOnWay.has(h.id))) {
+      const after = stackHops.findIndex((p) => placeOf(p.id) > placeOf(s.id));
+      stackHops.splice(after < 0 ? stackHops.length : after, 0, s);
+    }
+    const sites = stackHops.filter((h): h is typeof h & { type: 'pudo' | 'mdp' } => h.type !== 'dock').map((h) => {
       const isHub = h.type === 'mdp';
       const site = isHub ? this.mdps.require(h.id) : this.agents.get(h.id);
       const own = isHub ? this.mdps.entityIdOf(this.mdps.require(h.id)) : this.agents.entityIdOrNone(this.agents.get(h.id));
@@ -758,7 +821,29 @@ export class RoutingService {
         ...(n.purchased ? { purchased: true } : {}),
       };
     });
-    const nodeFees = Math.round(nodes.reduce((sum, n) => sum + n.fee, 0) * 100) / 100;
+    // 2026-12-15 — THE HUBS ON THE WAY, IN THE PRICE (E4; the owner: "per recommendation"). The road map's stops between its first hub
+    // and its last were left out of the price and carried by the network (D3). A bag passes them unopened, and each is paid its own fee
+    // for the bag: that fee is the sender's now, as the sort fee is — the parcel's share of a bag of it, as its share of each leg's
+    // bag-loading pay is worked out (below) — and held at the fee each hub had when it was sold (Parcel.passOnFees).
+    // 2026-12-16 (G-1) — only the stops a whole bag passes, as the parcel is sold (passesWhole, above): a stop that sorts it is a
+    // stop in the stack, at its sort fee.
+    const r2 = (n: number) => Math.round(n * 100) / 100;
+    const bagShare = Math.min(factor, BAG_CAPACITY_UNITS) / BAG_CAPACITY_UNITS;
+    const passOn: QuotePassOn[] = plan.hops
+      .filter((h) => h.type === 'mdp' && passesWhole.has(h.id))
+      .map((h) => {
+        const hub = this.mdps.require(h.id);
+        const own = this.mdps.entityIdOrNone(hub);
+        const money = own ? this.currencyOf(own) : this.priceableCurrencyOf(h.country);
+        if (money !== currency) {
+          const rate = this.fx.quoteRate(money, currency);
+          used.set(`${rate.from}>${rate.to}`, rate);
+        }
+        const perBag = r2(this.mdps.passOnFeeOf(hub));
+        const share = r2(perBag * bagShare);
+        return { id: h.id, label: h.label, entityId: own ?? sellerId, country: h.country, currency: money, perBag, nativeFee: share, fee: this.fx.convertForQuote(share, money, currency), ...(own ? {} : { purchased: true }) };
+      });
+    const nodeFees = r2(nodes.reduce((sum, n) => sum + n.fee, 0) + passOn.reduce((sum, p) => sum + p.fee, 0));
     // 2026-11-08 — ZONE PRICES (step 3). Where the selling company's country has a price card in force and the whole journey
     // stays in that country, the card prices it, and the two shops' own fees are added as before; the hubs are paid their own
     // fees out of it. Anywhere else — no card, a border crossed, a pin in no zone — the route prices it as it always has.
@@ -775,7 +860,7 @@ export class RoutingService {
     // foreign stops and what the sisters will settle them at. Computed HERE, where both numbers exist,
     // rather than re-derived later from a rate — and stamped on the parcel so billing can book it as the
     // buffer it is instead of as margin.
-    const buffer = Math.round(nodes.reduce((sum, n) => sum + (n.currency === currency ? 0 : n.fee - this.fx.convert(n.nativeFee, n.currency, currency)), 0) * 100) / 100;
+    const buffer = Math.round([...nodes, ...passOn].reduce((sum, n) => sum + (n.currency === currency ? 0 : n.fee - this.fx.convert(n.nativeFee, n.currency, currency)), 0) * 100) / 100;
     // The rate may be old — that is a fact about the world and it is reported. What was PROMISED is only
     // good for the window: a price stated in converted money cannot be honoured indefinitely, and the
     // mint re-quotes against this before it commits anybody.
@@ -794,7 +879,7 @@ export class RoutingService {
     // cheapest carrier that can take it, the hubs' own fees on the way, and its share of each leg's bag-loading pay — the
     // pay no price covered before, which a card now has to.
     const plannedCostOf = (): number => {
-      const hubFees = nodes.filter((n) => n.type === 'mdp').reduce((sum, n) => sum + n.fee, 0);
+      const hubFees = nodes.filter((n) => n.type === 'mdp').reduce((sum, n) => sum + n.fee, 0) + passOn.reduce((sum, p) => sum + p.fee, 0);
       const loading = priced.legs.length * this.entities.amountsFor(sellerId).toteLoadFee * (Math.min(factor, BAG_CAPACITY_UNITS) / BAG_CAPACITY_UNITS);
       return Math.round((transport(min) + hubFees + loading) * 100) / 100;
     };
@@ -819,7 +904,7 @@ export class RoutingService {
     // 2026-12-01 — under a price list the line is said in the list's figures; else by the network's own density.
     const chargedBy = zoned ? chargedByOnList(zoned.price, carriers.kg) : measured != null ? chargedByOf(measured, carriers.kg, carriers.dims) : undefined;
     return {
-      hops: plan.hops, nodes, legs, entityIds, sellerEntityId: sellerId, currency, fx, crossesBorder: crossings.length > 0, crossings,
+      hops: plan.hops, nodes, ...(passOn.length ? { passOn } : {}), legs, entityIds, sellerEntityId: sellerId, currency, fx, crossesBorder: crossings.length > 0, crossings,
       ...(unionPassageOn(plan.hops) ? { withinUnion: unionPassageOn(plan.hops) } : {}),
       totalKm, nodeFees, size, transportFactor: factor, factorBasis: measured != null ? 'measured' : 'band', ...(chargedBy ? { chargedBy } : {}), perKm, platformFeePct: feePct, rates: stack, tax: taxRule, insurance,
       flexible: leg(max), locked: leg(min),
@@ -901,7 +986,8 @@ export class RoutingService {
   assignFirstMileNode(input: { location?: { lat: number; lng: number }; zone?: string }): NodePick {
     const candidates = this.agents
       .list()
-      .filter((a) => this.agents.takesNew(a) && a.openState === 'open' && this.shelf.hasSpace(a.did) && (!input.zone || a.zone === input.zone));
+      // 2026-12-15 — nor one closed by its own plan in the next day (E6): a parcel committed there could not be handed in.
+      .filter((a) => this.agents.takesNew(a) && a.openState === 'open' && !this.agents.closedSoon(a) && this.shelf.hasSpace(a.did) && (!input.zone || a.zone === input.zone));
     if (!candidates.length) throw refused('NO_CAPACITY_AVAILABLE', said('refuse.routing.noOpenPudoWithFree'));
 
     const ranked = input.location
@@ -1003,8 +1089,11 @@ export class RoutingService {
     // A one-stop journey (same-shop collection) has no leg: it is ready the moment it is taken in, when the shop is open.
     const arrivalDate = legs.length ? new Date(legs[legs.length - 1].arriveAt) : new Date(input.startAt ?? Date.now());
     // ETA-vs-opening-hours: the customer can only collect when the destination PUDO is open.
-    const pickupReadyAt = nextOpenAt(dest.openingHours, arrivalDate);
-    const arrivesWhileOpen = isOpenAt(dest.openingHours, arrivalDate);
+    // 2026-12-15 — and not on a day it planned to be closed (E6): ready the first day it opens after, and the closure said, so a quote
+    // for a NEW parcel is refused with its days (refuseClosedOnArrival) while a parcel already sold is planned on past it.
+    const pickupReadyAt = nextOpenAt(dest.openingHours, arrivalDate, dest.closures);
+    const arrivesWhileOpen = isOpenAt(dest.openingHours, arrivalDate, dest.closures);
+    const closed = this.agents.closureAtTime(dest, arrivalDate.getTime());
     const totalHours = Math.round(((arrivalDate.getTime() - Date.now()) / 3_600_000) * 10) / 10;
 
     return {
@@ -1026,6 +1115,7 @@ export class RoutingService {
       transitArrivalAt: arrivalDate.toISOString(),
       pickupReadyAt: pickupReadyAt.toISOString(),
       arrivesWhileOpen,
+      ...(closed ? { closedOnArrival: { from: closed.from, to: lastDayOf(closed) } } : {}),
       totalHours,
     };
   }

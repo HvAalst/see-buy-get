@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asksFor, startingListFigure, type HubFeeAsk } from './screens/HubFeesFold';
+import { asksFor, receivingAsks, startingListFigure, type HubFeeAsk } from './screens/HubFeesFold';
 
 const ask = (mdpId: string, country: string, at: string): HubFeeAsk => ({ mdpId, name: mdpId, country, currency: 'KES', pricePerParcel: 30, passOnFee: 30, asked: { pricePerParcel: 60, at }, ceiling: { sort: 45, passOn: 45, multiple: 1.5 } });
 
@@ -19,5 +19,24 @@ describe('a hub list figure still the network’s starting number (the owner’s
     expect(startingListFigure([row('mdpSortFee', 30, true), row('mdpPassOnFee', 0.3, false)])).toEqual({ amount: 30 });
     expect(startingListFigure([row('mdpSortFee', 30, true), row('mdpPassOnFee', 25, true), row('wholesale', 1.6, false)])).toBeNull();
     expect(startingListFigure(undefined)).toBeNull();
+    // 2026-12-15 — and while a figure for a kind of unit received is still the network's (E3).
+    expect(startingListFigure([row('mdpSortFee', 30, true), row('mdpPassOnFee', 25, true), row('mdpReceivePallet', 3, false)])).toEqual({ amount: 30 });
+    expect(startingListFigure([row('mdpSortFee', 30, true), row('mdpPassOnFee', 25, true), row('mdpReceivePallet', 300, true)])).toBeNull();
+  });
+});
+
+describe('receiving fees asked above the ceiling, per kind of unit (E3, 2026-12-15)', () => {
+  it('lists each kind asked, in a store’s order, with what it charges now (none where it is free) and its ceiling', () => {
+    const a: HubFeeAsk = {
+      ...ask('h', 'KE', '2026-12-15T08:00:00Z'),
+      receiving: { pallet: 200 },
+      asked: { receiving: { sack: 90, pallet: 400 }, at: '2026-12-15T08:00:00Z' },
+      ceiling: { sort: 45, passOn: 45, multiple: 1.5, receiving: { pallet: 300, carton: 30, cage: 200, sack: 60 } },
+    };
+    expect(receivingAsks(a)).toEqual([
+      { kind: 'pallet', now: 200, asked: 400, ceiling: 300 },
+      { kind: 'sack', now: undefined, asked: 90, ceiling: 60 },
+    ]);
+    expect(receivingAsks(ask('h', 'KE', '2026-12-15T08:00:00Z'))).toEqual([]);
   });
 });

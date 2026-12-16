@@ -10,6 +10,8 @@ export const EN_SERVICES_A = {
   'mdp.fees.both': 'a sort fee of {sort} and a pass-on fee of {passOn}',
   'mdp.fees.sort': 'a sort fee of {sort}',
   'mdp.fees.passOn': 'a pass-on fee of {passOn}',
+  'mdp.fees.receiving': 'a receiving fee of {fee} for {unit}',
+  'mdp.fees.also': '{before}, and {next}',
   'mdp.feesApproved.title': 'Your fees are approved',
   'mdp.feesApproved.body': 'SeeBuyGet approved {what}: it is what you are paid from now.',
   'mdp.feesRefused.title': 'Your fees were not approved',

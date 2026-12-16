@@ -38,3 +38,21 @@ export function useOpenHubFromLink<S extends string>(offered: readonly S[], go: 
     });
   }, [reaches]);
 }
+
+/**
+ * 2026-12-16 — A NOTICE ABOUT ONE COUNTRY'S TICK LIST OPENS IT (an answer on it waits for a second person): the link
+ * `?go=presence&checklist=<country>` opens Where we operate with that country's row open, its tick list in it — one tap from the
+ * bell, or from the notice on the computer. Only for somebody offered that screen; anybody else is left where they are.
+ */
+export function useOpenChecklistFromLink<S extends string>(offered: readonly S[], go: (screen: S) => void, open: (country: string) => void): void {
+  const latest = useRef({ go, open });
+  latest.current = { go, open };
+  const reaches = offered.includes('presence' as S);
+  useEffect(() => {
+    if (!reaches) return undefined;
+    return onLaunch('checklist', (country) => {
+      latest.current.go('presence' as S);
+      latest.current.open(country);
+    });
+  }, [reaches]);
+}

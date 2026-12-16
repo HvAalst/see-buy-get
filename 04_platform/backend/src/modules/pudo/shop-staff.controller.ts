@@ -15,7 +15,7 @@ import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { COUNTER_ACTS, ShopStaffService } from './shop-staff.service';
-import { CounterAct, HUB_ROLES, HubMeView, type HubRole, ShopInvitationView, ShopStaffSession, ShopStaffView, STAFF_KEY_PREFIX } from './shop-staff.types';
+import { CounterAct, HUB_ROLES, HubMeView, HubSeesEarningsDto, type HubRole, ShopInvitationView, ShopStaffSession, ShopStaffView, STAFF_KEY_PREFIX } from './shop-staff.types';
 import { refused } from './notice-words/refuse';
 
 export class ShopStaffInviteDto {
@@ -130,6 +130,16 @@ export class ShopStaffController {
   @Post('hub/staff/:memberId/role')
   hubRole(@Param('memberId') memberId: string, @Body() dto: HubRoleDto, @Actor() actor: IntrospectionResult): ShopStaffView {
     return this.staff.setRole(ownerHubOf(actor), memberId, dto.role);
+  }
+
+  /**
+   * 2026-12-15 — a supervisor let in to "What you earned and were paid", or that taken back (E9): the hub's owner alone — its people
+   * never reach a route without `@AtTheCounter`, SeeBuyGet staff are refused by name. Kept in "Who did what" by the service.
+   */
+  @Roles('mdp')
+  @Post('hub/staff/:memberId/earnings')
+  hubSeesEarnings(@Param('memberId') memberId: string, @Body() dto: HubSeesEarningsDto, @Actor() actor: IntrospectionResult): ShopStaffView {
+    return this.staff.setSeesEarnings(ownerHubOf(actor), memberId, dto.see, actor);
   }
 
   /**

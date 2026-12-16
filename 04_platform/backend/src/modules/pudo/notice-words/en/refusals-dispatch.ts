@@ -210,4 +210,5 @@ export const EN_REFUSALS_DISPATCH = {
   'refuse.dispatch.youAnsweredOnThatYouPaid': 'You answered on {day} that you paid ({reference}): one answer is kept, as one "not paid" is.',
   'refuse.dispatch.goodsOnYourVehicle': 'The goods are on your vehicle — a load that has been taken over is delivered, or the sender is asked to turn it back',
   'refuse.dispatch.loadIsHeld': 'This load is held: {finding} ({where}, {date} {time} UTC). Keep it closed and where it is: operations has been told and releases it.',
+  'refuse.dispatch.shopClosedNow': '{shop} is closed now: its bags wait there until it opens again',
 } as const;

@@ -14,8 +14,10 @@ export const STAFF_SHOP_RECORD: TrainingModule = {
     id: 'staff.shop-record',
     audience: 'staff',
     staffRole: 'vetting',
-    version: 1,
-    asksAgainFrom: 1,
+    // 2 (2026-12-15): a criminal record asked only where the country's law asks it, of shops, hubs and drivers apart (E5).
+    // Asked again: what a row shows, and when a driver may be let in without a tick, changed.
+    version: 2,
+    asksAgainFrom: 2,
     minutes: 12,
     pages: [
       { id: 'six', icon: 'check', help: 'sign-up', picture: 'staff.shopKit' },

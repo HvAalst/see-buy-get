@@ -11,7 +11,8 @@ import { describe, expect, it } from 'vitest';
  * side, or an app that stops handing it on, fails here.
  */
 // 2026-12-08 — and a hub's load-out list, which its own service sends to the driver (hub plan part 5).
-const server = ['notification-dispatcher.service.ts', 'hub-load-out.service.ts'].map((f) => readFileSync(`../backend/src/modules/pudo/${f}`, 'utf8')).join(' ');
+// 2026-12-15 (E6) — and a shop's hours below a shop's least, which ShopHoursService sends to the shop.
+const server = ['notification-dispatcher.service.ts', 'hub-load-out.service.ts', 'shop-hours.service.ts'].map((f) => readFileSync(`../backend/src/modules/pudo/${f}`, 'utf8')).join(' ');
 const source = (...path: string[]) => readFileSync(join(__dirname, ...path), 'utf8').replace(/\r\n/g, '\n');
 
 /** The body of an app's `other: (key) => { … }`, to its own closing brace. */
@@ -44,6 +45,7 @@ const SHEETS = [
   { app: 'agent', key: 'pin', opens: 'setPinAsk(' },
   { app: 'mdp', key: 'pin', opens: 'setPinAsk(' },
   { app: 'mdp', key: 'clock', opens: 'setClockAsk(' },
+  { app: 'agent', key: 'hours', opens: 'setHoursAsk(' },
 ];
 
 describe('a notice’s link to a sheet', () => {

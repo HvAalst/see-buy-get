@@ -18,6 +18,13 @@ export type PayoutWay = (typeof PAYOUT_WAYS)[number];
 
 const BY_COUNTRY: Readonly<Record<string, PayoutWay>> = { KE: 'mpesa' };
 
+/**
+ * 2026-12-16 (G-4) — THE LEAST AND THE MOST ONE PAYMENT OF A WAY CARRIES, in its own money: the bounds a company's own figures for a
+ * shop's take-out are set within, and its starting figures. M-Pesa B2C (Daraja): at least KES 10 and at most KES 150,000 a payment —
+ * Safaricom's published B2C transaction limits, not kept anywhere else in this repository. A way paid by hand has none of its own.
+ */
+export const WAY_LIMITS: Readonly<Partial<Record<PayoutWay, { least: number; most: number }>>> = { mpesa: { least: 10, most: 150_000 } };
+
 /** The way payees in this country are paid. */
 export function payoutWayOf(country?: string): PayoutWay {
   return BY_COUNTRY[(country ?? '').toUpperCase()] ?? 'by_hand';

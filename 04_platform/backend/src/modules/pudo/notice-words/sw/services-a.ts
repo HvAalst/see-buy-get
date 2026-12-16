@@ -10,6 +10,8 @@ export const SW_SERVICES_A: Record<keyof typeof EN_SERVICES_A, string> = {
   'mdp.fees.both': 'ada ya kupanga ya {sort} na ada ya kupitisha ya {passOn}',
   'mdp.fees.sort': 'ada ya kupanga ya {sort}',
   'mdp.fees.passOn': 'ada ya kupitisha ya {passOn}',
+  'mdp.fees.receiving': 'ada ya kupokea ya {fee} kwa {unit}',
+  'mdp.fees.also': '{before}, na {next}',
   'mdp.feesApproved.title': 'Ada zako zimeidhinishwa',
   'mdp.feesApproved.body': 'SeeBuyGet imeidhinisha {what}: ndicho utakacholipwa kuanzia sasa.',
   'mdp.feesRefused.title': 'Ada zako hazikuidhinishwa',

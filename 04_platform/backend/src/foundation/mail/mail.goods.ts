@@ -31,6 +31,11 @@ export interface GoodsMailParams {
   'damage-report': { number: string; parcelId: string; orderNumber?: string; store: string; insurer: string; reportedAt: string; by: 'receiver' | 'shop'; problem: string; from: string; to: string; url: string; until: string };
   'load-delivery-code': { code: string; load: string; from: string; name?: string; openUrl: string };
   'ready-for-collection': { shop: string; address?: string; collectBy: string; openUrl?: string; code?: string; name?: string; reissued?: boolean };
+  /**
+   * 2026-12-15 — the shop holding a buyer's parcel planned a closure (E6; ShopHoursService): its days, and that the free days to collect
+   * do not run while it is closed. Sent again with the new days when the shop shortens it, and once more when it calls it off.
+   */
+  'shop-closed-dates': { shop: string; from?: string; to?: string; calledOff?: boolean; onTheWay?: boolean; openUrl?: string };
 }
 
 const WOULD_BE: Record<string, NoticeKey> = {
@@ -451,6 +456,31 @@ export const GOODS_MAILS: MailTemplates<keyof GoodsMailParams> = {
             ]),
       ],
       reason: w.say('mail.ready-for-collection.reason'),
+    }),
+  },
+  'shop-closed-dates': {
+    title: 'The collection shop closes for some days (buyer)',
+    sentWhen: 'The shop holding a buyer’s parcel — or the one it is on its way to, due there while it is closed — plans a closure, changes it or calls it off, to the email the buyer gave the store.',
+    wired: true,
+    // The closure is days away, or under way: a day late is still news.
+    sendLater: 24,
+    sample: { shop: 'Mama Sarah Shop', from: '2026-12-24', to: '2026-12-27' },
+    phrased: true,
+    build: (p, w) => ({
+      subject: p.calledOff ? w.say('mail.shop-closed-dates.subjectCalledOff', { shop: p.shop }) : w.say('mail.shop-closed-dates.subject', { shop: p.shop, from: w.date(p.from ?? ''), to: w.date(p.to ?? '') }),
+      // 2026-12-16 — a parcel still on its way there, due while it is closed: said as that, not as one waiting on the shelf.
+      preheader: w.say(p.onTheWay ? 'mail.shop-closed-dates.preheaderOnWay' : 'mail.shop-closed-dates.preheader'),
+      blocks: [
+        { kind: 'heading', text: p.calledOff ? w.say(p.onTheWay ? 'mail.shop-closed-dates.headingCalledOffOnWay' : 'mail.shop-closed-dates.headingCalledOff') : w.say(p.onTheWay ? 'mail.shop-closed-dates.headingOnWay' : 'mail.shop-closed-dates.heading') },
+        ...(p.calledOff
+          ? [{ kind: 'facts' as const, rows: [[w.say('mail.shop-closed-dates.factWhere'), p.shop]] as Array<[string, string]> }, { kind: 'paragraph' as const, text: w.say(p.onTheWay ? 'mail.shop-closed-dates.calledOffOnWay' : 'mail.shop-closed-dates.calledOff') }]
+          : [
+              { kind: 'facts' as const, rows: [[w.say('mail.shop-closed-dates.factWhere'), p.shop], [w.say('mail.shop-closed-dates.factClosed'), w.say('mail.shop-closed-dates.closedDays', { from: w.date(p.from ?? ''), to: w.date(p.to ?? '') })]] as Array<[string, string]> },
+              { kind: 'paragraph' as const, text: w.say(p.onTheWay ? 'mail.shop-closed-dates.onTheWay' : 'mail.shop-closed-dates.freeDays') },
+            ]),
+        { kind: 'button' as const, label: w.say('mail.shop-closed-dates.button'), href: p.openUrl ?? appUrl('send') },
+      ],
+      reason: w.say(p.onTheWay ? 'mail.shop-closed-dates.reasonOnWay' : 'mail.shop-closed-dates.reason'),
     }),
   },
 };

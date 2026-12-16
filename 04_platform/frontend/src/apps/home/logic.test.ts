@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n'; // English is the base catalog, so the real `t` yields the English literals
+import { setCriminalRecordAsked } from '../../shared/criminalRecordAsked';
 import {
   fixVerdict,
   joinPins,
@@ -129,8 +130,19 @@ describe('stepBlocker', () => {
     expect(stepBlocker(shop, 'about', { ...filled(), androidVersion: 'older' }, t)).toBe(t('home.block.androidOld'));
     expect(stepBlocker(shop, 'about', { ...filled(), reliablePower: 'no' }, t)).toBe(t('home.block.powerNo'));
     expect(stepBlocker(shop, 'about', { ...filled(), tradingLicence: ' ' }, t)).toBe(t('home.block.tradingLicence'));
-    expect(stepBlocker(shop, 'about', { ...filled(), openFrom: '09:00', openTo: '18:00' }, t)).toBe(t('home.block.hours'));
-    expect(stepBlocker(shop, 'about', { ...filled(), recordClear: false }, t)).toBe(t('home.block.record'));
+    // 2026-12-15 (E6) — at least 8 hours a day (the sign-up's hours are every day's): 7 hours 59 minutes is not enough, 8 is.
+    expect(stepBlocker(shop, 'about', { ...filled(), openFrom: '09:00', openTo: '16:59' }, t)).toBe(t('home.block.hours'));
+    expect(stepBlocker(shop, 'about', { ...filled(), openFrom: '09:00', openTo: '17:00' }, t)).toBeNull();
+    // 2026-12-15 (E5) — a clean record only where the law of the shop's country asks it of a shop: nowhere by default.
+    expect(stepBlocker(shop, 'about', { ...filled(), recordClear: false }, t)).toBeNull();
+    setCriminalRecordAsked([{ country: 'KE', who: ['shop'] }]);
+    try {
+      expect(stepBlocker(shop, 'about', { ...filled(), recordClear: false }, t)).toBe(t('home.block.record'));
+      // Another country's law is its own.
+      expect(stepBlocker(shop, 'about', { ...filled({ country: 'UG' }), recordClear: false }, t)).toBeNull();
+    } finally {
+      setCriminalRecordAsked([]);
+    }
     // Only a shop is asked: a driver's form is not held to a shop's requirements.
     expect(stepBlocker(role('driver'), 'about', { ...filled(), androidVersion: '', vehicleClass: 'bike', vehiclePlate: 'KMA 1', vehicleEnergy: 'pedal' }, t)).toBeNull();
     // The country comes first on this step: it decides which company contracts them, and it narrows the
@@ -152,6 +164,24 @@ describe('stepBlocker', () => {
   it('a driver must say what they drive; a hub needs no personal ID', () => {
     expect(stepBlocker(role('driver'), 'about', { ...filled(), licenceClasses: [] }, t)).toContain('what you drive');
     expect(stepBlocker(role('mdp'), 'about', { ...filled(), fullName: '', nationalId: '' }, t)).toBeNull();
+  });
+
+  it('a hub owner declares a clean record only where the law of the hub’s country asks it of a hub (E5)', () => {
+    const hub = role('mdp');
+    const body = (f: ReturnType<typeof filled>) => (signupBody(hub, f, 'x') as { profile: { mdp: Record<string, unknown> } }).profile.mdp;
+    expect(stepBlocker(hub, 'about', filled({ recordClear: false }), t)).toBeNull();
+    expect(body(filled())).not.toHaveProperty('criminalRecordClear');
+    // A shop's law is a shop's: a hub is not asked what the law asks of a shop.
+    setCriminalRecordAsked([{ country: 'KE', who: ['shop', 'driver'] }]);
+    try {
+      expect(stepBlocker(hub, 'about', filled({ recordClear: false }), t)).toBeNull();
+      setCriminalRecordAsked([{ country: 'KE', who: ['hub'] }]);
+      expect(stepBlocker(hub, 'about', filled({ recordClear: false }), t)).toBe(t('home.block.recordHub'));
+      expect(stepBlocker(hub, 'about', filled(), t)).toBeNull();
+      expect(body(filled())).toMatchObject({ criminalRecordClear: true });
+    } finally {
+      setCriminalRecordAsked([]);
+    }
   });
 
   /*
@@ -340,7 +370,14 @@ describe('signupBody', () => {
     expect(Object.keys(a.openingHours as object)).toHaveLength(7);
     expect((a.openingHours as Record<string, unknown>).sun).toEqual({ open: '07:30', close: '19:00' });
     // The applicant's own answers — never filled in for them.
-    expect(a.requirements).toEqual({ androidVersion: 13, reliablePower: true, tradingLicence: 'TL-2026-0042', criminalRecordClear: true });
+    // 2026-12-15 (E5) — the declared record only where the law of the shop's country asks it.
+    expect(a.requirements).toEqual({ androidVersion: 13, reliablePower: true, tradingLicence: 'TL-2026-0042' });
+    setCriminalRecordAsked([{ country: 'KE', who: ['shop'] }]);
+    try {
+      expect((signupBody(role('pudo'), filled(), 'x') as { profile: { agent: { requirements: unknown } } }).profile.agent.requirements).toMatchObject({ criminalRecordClear: true });
+    } finally {
+      setCriminalRecordAsked([]);
+    }
     expect(a.country).toBe('KE'); // which company contracts this shop — never inferred from the pin
   });
 

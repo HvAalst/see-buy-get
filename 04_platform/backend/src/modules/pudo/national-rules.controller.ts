@@ -9,6 +9,8 @@ import { NationalRuleService, type NationalRuleView } from '../../foundation/nat
 import { ruleNumber, ruleState } from '../../foundation/national-rules/national-rules';
 import { FISCAL_COUNTRIES, FISCAL_RULE_OF, FISCAL_RULES } from './fiscal-codes';
 import { noBsnCountries } from './id-numbers';
+import { COUNTRY_CATALOGUE } from '../../foundation/countries/catalogue';
+import { criminalRecordCountries, type RecordWho } from './country-checklist';
 import { staffOf } from './staff-of';
 
 export class RuleHoldDto {
@@ -66,7 +68,7 @@ export class NationalRulesController {
   // before sign-in decides anything (shared/fiscal-codes.ts).
   @Public()
   @Get('asked')
-  asked(): { fiscalCodes: Array<{ country: string; kind: string; state: 'enforced' | 'warn'; days: number; weightKg?: number; valueRon?: number }>; noBsn: string[] } {
+  asked(): { fiscalCodes: Array<{ country: string; kind: string; state: 'enforced' | 'warn'; days: number; weightKg?: number; valueRon?: number }>; noBsn: string[]; criminalRecord: Array<{ country: string; who: RecordWho[] }> } {
     const now = Date.now();
     return {
       fiscalCodes: FISCAL_COUNTRIES.flatMap((c) => {
@@ -78,6 +80,9 @@ export class NationalRulesController {
       // 2026-12-05 — where an ID number is never the citizen service number, and an ID photo is sent with it covered: every
       // screen that asks for an ID number or an ID photo says so there (shared/idNumbers.ts), from this list alone.
       noBsn: noBsnCountries(now),
+      // 2026-12-15 — where a country's law asks a criminal record, and of whom (shop, hub, driver; E5): a sign-up form asks for the
+      // declaration, and a console offers its box, only there (shared/criminalRecordAsked.ts). Nowhere else is it asked.
+      criminalRecord: criminalRecordCountries(COUNTRY_CATALOGUE.map((c) => c.code)),
     };
   }
 

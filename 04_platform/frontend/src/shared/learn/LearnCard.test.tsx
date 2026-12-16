@@ -69,4 +69,16 @@ describe('the Learn card in the Hub, Driver and Fleet apps', () => {
     expect(asked).toEqual(['/v1/sbg/training/modules']);
     expect(document.body.textContent).toContain(t('learn.none'));
   });
+
+  it('opens by itself when a practice round comes back to its lesson, with no tap', async () => {
+    asked = [];
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    await act(async () => {
+      render(<LearnCard sbg={sbg} who="did:sbg:mdp:1" app="mdp" country="KE" currency="KES" ask={{ module: 'hub.floor', practised: true, at: 1 }} />, host!);
+    });
+    await settle();
+    // The list, then the lesson the round was of, opened at once.
+    expect(asked).toEqual(['/v1/sbg/training/modules', '/v1/sbg/training/modules/{moduleId}']);
+  });
 });

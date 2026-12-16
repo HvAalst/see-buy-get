@@ -168,6 +168,23 @@ describe('where a notice points', () => {
     expect(went).toEqual([]);
   });
 
+  // 2026-12-16 — a staff notice of one country's tick list (`?go=presence&checklist=<country>`) opens that country's tick list.
+  it('reads one country’s tick list beside its screen, by its two letters; the tick list is followed before the screen', () => {
+    expect(intentOf('/?go=presence&checklist=ke')).toEqual({ go: 'presence', checklist: 'KE' });
+    expect(intentOf('/?checklist=%3Cscript%3E')).toBeNull();
+    expect(intentOf('/?checklist=KEN')).toBeNull();
+    expect(withoutIntent('https://x.test/?go=presence&checklist=KE')).toBe('/');
+    const went: string[] = [];
+    onLaunch('go', (k) => went.push(k));
+    expect(linkLeadsTo('/?go=presence&checklist=KE')).toBe('go');
+    const lists: string[] = [];
+    onLaunch('checklist', (c) => lists.push(c));
+    expect(linkLeadsTo('/?go=presence&checklist=KE')).toBe('checklist');
+    expect(followLink('/?go=presence&checklist=KE')).toBe(true);
+    expect(lists).toEqual(['KE']);
+    expect(went).toEqual([]);
+  });
+
   // 2026-12-09 — w4-console 1: an office hand-over not confirmed at the meeting (`?go=vehicles&vehicle=<id>`) opens that vehicle's upkeep.
   it('reads one vehicle beside its screen, by its own id; the vehicle is followed before the screen, where something here opens vehicles', () => {
     expect(intentOf('/?go=vehicles&vehicle=veh_9')).toEqual({ go: 'vehicles', vehicle: 'veh_9' });

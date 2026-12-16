@@ -16,6 +16,7 @@ import { PhotoField } from './PhotoField';
 import { TakenInLabel } from './TakenInLabel';
 import { RefuseAtCounterSheet } from './RefuseAtCounterSheet';
 import { PhonePayCard } from './PhonePayCard';
+import { BuyerReturnCounter } from './BuyerReturnCounter';
 
 export interface AcceptScreenProps {
   state: AgentState;
@@ -133,6 +134,8 @@ export function AcceptScreen({ state, actions }: AcceptScreenProps) {
       </Card>
 
       {state.preMintState === 'error' && state.preMintError && !setAside ? <ErrorNote error={state.preMintError} onRetry={actions.retryPreview} /> : null}
+      {/* 2026-12-15 — a return a buyer brings with a code from their app: offered while no sticker is being taken in. */}
+      {f.parcelId ? null : <BuyerReturnCounter did={state.agent?.did} api={actions.buyerReturns} upload={(file) => actions.uploadPhoto('dropoff', file)} />}
       {setAside ? <Note tone="warn" icon="offline" title={t('agent.accept.bookedNoSignal')} detail={t('agent.accept.bookedNoSignalDetail')} /> : null}
 
       {pm && !booked ? (

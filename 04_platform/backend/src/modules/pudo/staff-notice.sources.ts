@@ -30,6 +30,8 @@ export interface SourceRow {
   count?: number;
   /** 2026-12-09 — since when the oldest of it has waited, where a notice of it says how long (w2-hub 1). */
   since?: string;
+  /** 2026-12-16 — the country whose row of the screen a notice of it opens in one tap (WaitingItem.opens). */
+  opens?: string;
 }
 
 export interface StaffNoticeSource {
@@ -65,7 +67,7 @@ export interface NoticeReads {
     openFreightClaims(): Array<{ freightId: string }>;
     holdQueue(): Array<{ freightId: string; country?: string; pendingOverride?: { by: string; byKey?: string; at: string } }>;
   };
-  unclaimed?: { awaitingDisposal(now?: number): Array<{ parcelId: string }> };
+  unclaimed?: { awaitingDisposal(now?: number): Array<{ parcelId: string; closableFrom?: string; box?: { where: string } }> };
   agents?: { kycQueue(): Array<{ did: string; country?: string }> };
   drivers?: {
     kycQueue(): Array<{ did: string }>;
@@ -108,6 +110,8 @@ export interface NoticeReads {
   };
   staff?: { staffWaiting(now?: number): Array<{ proposalId: string; countries: string[]; first: First; about?: First }> };
   presence?: { staffWaiting(now?: number): Array<{ proposalId: string; jurisdiction: string; first: First }> };
+  /** 2026-12-15 — a country's tick list: answers waiting for a second member of staff, each with who gave it (country-checklist.service.ts). */
+  checklists?: { staffWaiting(): Array<{ id: string; country: string; first: First }> };
   /**
    * 2026-12-09 — new versions of the Terms, the data page or cookies waiting for a second person to publish them (C2), each with
    * who wrote it. Not one a company of ours not yet switched on holds: that is published by the switch-on, and told there.
@@ -122,6 +126,8 @@ export interface NoticeReads {
   hubStops?: { hubStops(now: number): Array<{ mdpId: string; country: string; stoppedByStaff: { at: string; bagsWaiting?: number }; heldLongSince?: string; oldestHeldSince?: string }> };
   /** 2026-12-10 (w6-hub round 3) — approved shops and hubs whose changed address staff have not looked at yet, each where it is. */
   addressChanges?: { waiting(): Array<{ kind: 'shop' | 'hub'; id: string; country: string; at: string; pinAskedAt?: string; pinnedAt?: string }> };
+  /** 2026-12-15 — shops whose hours are below a shop's least, and the closures shops planned (E6), each where it is. */
+  shopHours?: { watch(now: number): Array<{ did: string; country: string; fullDays?: number; closures: Array<{ closureId: string }> }> };
 }
 
 /** The sources, from what this server has. */
@@ -160,7 +166,11 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
   }
   if (r.unclaimed) {
     const unclaimed = r.unclaimed;
-    add({ key: 'disposal', route: 'GET sbg/ops/disposal-queue', group: 'disposal', screen: 'disposal', read: (now) => unclaimed.awaitingDisposal(now).map((p) => ({ id: `disposal:${p.parcelId}` })) });
+    // 2026-12-16 (E10, the owner: "a waiting box at a hub is not paid for, but it should report for action to be triggered") — a closed
+    // box reports itself once it is at its hub AND its days after notice are over: before that nobody can do anything with it. From
+    // then it is in the morning's notice every day until staff record what was done with it.
+    const boxReady = (p: { closableFrom?: string; box?: { where: string } }, now: number) => !p.box || (p.box.where === 'hub' && (!p.closableFrom || Date.parse(p.closableFrom) <= now));
+    add({ key: 'disposal', route: 'GET sbg/ops/disposal-queue', group: 'disposal', screen: 'disposal', read: (now) => unclaimed.awaitingDisposal(now).filter((p) => boxReady(p, now)).map((p) => ({ id: `disposal:${p.parcelId}` })) });
   }
 
   // Joining the network: a shop's papers, a driver's, a fleet's steps, a hub's papers, a light courier's ID, a badge photo —
@@ -239,6 +249,25 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
       group: 'joining',
       screen: 'approvals',
       read: () => changes.waiting().map((c) => ({ id: `address:${c.kind}:${c.id}:${c.at}${c.pinAskedAt && c.pinnedAt ? ':pinned' : ''}`, country: c.country })),
+    });
+  }
+
+  // 2026-12-15 — A SHOP'S HOURS BELOW A SHOP'S LEAST, AND EACH CLOSURE A SHOP PLANNED (E6): told to its country's staff who vet places,
+  // hourly with the rest of Joining the network — each once: hours by the number of full days they have (other hours still below are
+  // told again), a closure by its own id. Never closed by itself: staff look, and call where they need to.
+  if (r.shopHours) {
+    const shopHours = r.shopHours;
+    add({
+      key: 'shop-hours',
+      route: 'GET sbg/shop-hours-watch',
+      at: 'items',
+      group: 'joining',
+      screen: 'approvals',
+      read: (now) =>
+        shopHours.watch(now).flatMap((w) => [
+          ...(w.fullDays !== undefined ? [{ id: `hours:${w.did}:${w.fullDays}`, country: w.country }] : []),
+          ...w.closures.map((c) => ({ id: `closure:${w.did}:${c.closureId}`, country: w.country })),
+        ]),
     });
   }
 
@@ -382,6 +411,20 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
   if (r.presence) {
     const presence = r.presence;
     add({ key: 'presence', route: 'GET sbg/presence/proposals', at: '*', group: 'second', screen: 'presence', read: (now) => presence.staffWaiting(now).map((p) => ({ id: `presence:${p.proposalId}`, country: p.jurisdiction, notFor: not(p.first) })) });
+  }
+  // 2026-12-15 — an answer on a country's tick list, waiting for a second member of staff: told to the administrators of that
+  // country who may confirm it, never to its giver, opening Where we operate in one tap. 2026-12-16 — on that country's tick list.
+  if (r.checklists) {
+    const checklists = r.checklists;
+    add({
+      key: 'checklists',
+      route: 'GET sbg/country-checklists',
+      at: 'items',
+      decidedAt: 'POST sbg/country-checklists/:country/:item/confirm',
+      group: 'second',
+      screen: 'presence',
+      read: () => checklists.staffWaiting().map((w) => ({ id: `checklist:${w.id}`, country: w.country, opens: w.country, notFor: not(w.first) })),
+    });
   }
   // 2026-12-09 — A NEW VERSION OF THE TERMS waiting for a second person (C2; settled by common practice): told at once to the staff
   // who may publish it — the publish door's role and countries — never to its writer, opening Terms and notices in one tap. Once

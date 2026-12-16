@@ -65,7 +65,7 @@ export function createVendorApi(sbg: SbgClient) {
         emailCodeToBuyers?: boolean;
         location?: { lat: number; lng: number };
         address?: string;
-        shippingPolicy?: { mode?: 'full' | 'capped'; freeOverSubtotal?: number; buyerContributionCap?: number; maxTransportSpend?: number; insurer?: { name: string; email: string } | null };
+        shippingPolicy?: { mode?: 'full' | 'capped'; freeOverSubtotal?: number; buyerContributionCap?: number; maxTransportSpend?: number; insurer?: { name: string; email: string } | null; returnsPaidBy?: 'vendor' | 'buyer'; returnWindowDays?: number };
       },
     ) => sbg.request((c) => c.PATCH('/v1/sbg/vendors/{id}', { params: { path: { id: vendorId } }, body: patch })),
 

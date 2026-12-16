@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n';
 import { weekForm } from '../fleet/sites';
 import { readFileSync } from 'node:fs';
-import { arrivalGroups, arrivalsAtTheDoor, bulkBody, canSayMissed, floorWho, hubArrivalWord, loadLine, onIt, replaceArrival, stillToScan, unitsOf, type HubArrival } from './arrivals';
+import { arrivalGroups, arrivalsAtTheDoor, bulkBody, canSayMissed, feeCeilingHint, feeEach, feesWaiting, floorWho, hubArrivalWord, loadLine, onIt, replaceArrival, stillToScan, unitsOf, type HubArrival } from './arrivals';
+import { money } from './logic';
 
 const parcel = (parcelId: string, extra: Partial<HubArrival['parcels'][number]> = {}) => ({ parcelId, destination: 'Riverside', scanned: false, ...extra });
 
@@ -106,5 +107,19 @@ describe('coming in: a store’s parcels brought to the hub in bulk (reading B)'
     expect(src).toMatch(/who: floorWho\(a\.received, t\)/);
     expect(src).toMatch(/who: floorWho\(a\.emptiesBack, t\)/);
     expect(src).not.toMatch(/\.by \}\)/);
+  });
+});
+
+describe('a receiving fee above the ceiling, on the bulk card and its sheet (E3, 2026-12-15)', () => {
+  it('says each kind waiting for staff in a store’s order, and the ceiling under each box — nothing where there is none', () => {
+    expect(feesWaiting({ asked: { sack: 90, pallet: 400 }, feeCurrency: 'KES' }, undefined, t)).toEqual([
+      t('mdp.bulk.feeWaiting', { fee: feeEach('pallet', 400, 'KES', t) }),
+      t('mdp.bulk.feeWaiting', { fee: feeEach('sack', 90, 'KES', t) }),
+    ]);
+    expect(feesWaiting({ feeCurrency: 'KES' }, 'KES', t)).toEqual([]);
+    expect(feesWaiting(undefined, 'KES', t)).toEqual([]);
+    expect(feeCeilingHint({ pallet: 300 }, 'pallet', 'KES', t)).toBe(t('mdp.bulk.feeCeiling', { fee: money(300, 'KES') }));
+    expect(feeCeilingHint({ pallet: 300 }, 'carton', 'KES', t)).toBeNull();
+    expect(feeCeilingHint(undefined, 'pallet', 'KES', t)).toBeNull();
   });
 });

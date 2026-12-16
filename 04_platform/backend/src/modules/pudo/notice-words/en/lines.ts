@@ -98,6 +98,7 @@ export const EN_LINES = {
   'scanNote.gaveUpSenderMay': 'receiver gave up their claim · the sender may still bring it home',
   'scanNote.gaveUpDisposal': 'receiver gave up their claim · awaiting disposal',
   'scanNote.noAnswerStaff': 'no answer from the receiver for {days} days past the free time · for SeeBuyGet staff to decide',
+  'scanNote.keptNoRule': 'closed by SeeBuyGet staff with no rule yet for goods nobody collects in this country · kept on its shelf, still its owner’s',
   'scanNote.inboundOrder': 'inbound · order {order}',
   'scanNote.peerSendCreated': 'peer send · drop off at {shop}',
 

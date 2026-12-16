@@ -1,0 +1,479 @@
+import { Test } from '@nestjs/testing';
+import { AgentService } from './agent.service';
+import { MdpService } from './mdp.service';
+import { BagClosureService } from './bag-closure.service';
+import { RoutingService } from './routing.service';
+import { CorridorService } from './corridor.service';
+import { ShelfService } from './shelf.service';
+import { VendorService } from './vendor.service';
+import { ParcelService } from './parcel.service';
+import { ToteService } from './tote.service';
+import { VehicleService } from './vehicle.service';
+import { DriverService } from './driver.service';
+import { FleetService } from './fleet.service';
+import { DispatchService } from './dispatch.service';
+import { RouteConstraintService } from './route-constraint.service';
+import { WalletGateService } from './wallet-gate.service';
+import { CargoService } from './cargo.service';
+import { MediaService } from './media.service';
+import { MarketPulseStore } from './market-pulse.store';
+import { MarketPulseService } from './market-pulse.service';
+import { RatingService } from './rating.service';
+import { MonitorService } from './monitor.service';
+import { GraduationService } from './graduation.service';
+import { VendorCallbackService } from './vendor-callback.service';
+import { ConsignmentService } from './consignment.service';
+import { BagPlanService } from './bag-plan.service';
+import { ForthcomingService } from './forthcoming.service';
+import { DockService } from './dock.service';
+import { FleetManagerService } from './fleet-manager.service';
+import { FundingPayerRegistrar } from './funding-payers';
+import { NotificationService } from './notification.service';
+import { OutboxPushSender } from './push-sender';
+import { PUSH_SENDER } from './notification.types';
+import { GazetteerGeocoder, GEOCODER } from './geocoder';
+import { HeuristicRouter, ROUTER } from './router';
+import { ShopTakeOutService } from './shop-take-out.service';
+import { DigitalTwinService } from '../m7/digital-twin.service';
+import { TrackingService } from '../m4/tracking.service';
+import { TrackingContextService } from '../m4/tracking-context.service';
+import { NormalizationService } from '../m4/normalization.service';
+import { ConnectorRegistry, MobileSdkConnector, RestCarrierConnector } from '../m4/connectors/connectors';
+import { WalletService } from '../m1/wallet/wallet.service';
+import { DidService } from '../../foundation/did/did.service';
+import { EntityService } from '../../foundation/entity/entity.service';
+import { PresenceService } from '../../foundation/presence/presence.service';
+import { BooksService } from '../../foundation/books/books.service';
+import { ACCOUNT_CODES } from '../../foundation/books/books.types';
+import { FxService } from '../../foundation/money/fx.service';
+import { IdentityVault } from '../../foundation/data-firewall/identity-vault.service';
+import { OperationalStore } from '../../foundation/data-firewall/operational-store.service';
+import { FieldEncryption } from '../../foundation/data-firewall/field-encryption.service';
+import { LedgerService } from '../../foundation/ledger/ledger.service';
+import { InMemoryLedgerAdapter } from '../../foundation/ledger/in-memory-ledger.adapter';
+import { LEDGER_ADAPTER } from '../../foundation/ledger/ledger.types';
+import { EventBus } from '../../foundation/events/event-bus.service';
+import { FundingService } from '../../foundation/funding/funding.service';
+import { SandboxFundingRail } from '../../foundation/funding/sandbox-funding-rail.adapter';
+import { FUNDING_RAIL } from '../../foundation/funding/funding.types';
+import { PayoutService } from '../../foundation/payouts/payout.service';
+import { SandboxPayoutRail } from '../../foundation/payouts/sandbox-rail.adapter';
+import { PAYOUT_RAIL } from '../../foundation/payouts/payout.types';
+
+/**
+ * 2026-12-15 (E2) — A SHOP TAKES OUT WHAT IT EARNED.
+ *
+ * The country's setting: off until two administrators switch it on, off again by one at once, and never on where the country
+ * has no way to pay a shop's own number. The shop's ask: what stands above zero, never the credit, once a day, to its own
+ * confirmed number — the amount out of its balance at once, paid by the same run and staff check as every payout, and back in
+ * its balance, said on its bell, when staff refuse it, the payment fails or it bounces.
+ */
+describe('a shop takes out what it earned', () => {
+  let agents: AgentService;
+  let gate: WalletGateService;
+  let books: BooksService;
+  let entities: EntityService;
+  let funding: FundingService;
+  let rail: SandboxFundingRail;
+  let notifications: NotificationService;
+  let payouts: PayoutService;
+  let takeOuts: ShopTakeOutService;
+  /** Payees with a confirmed number; a payee in `fresh` changed theirs less than a day ago. */
+  let numbers: Set<string>;
+  let fresh: Set<string>;
+
+  beforeEach(async () => {
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        AgentService, WalletGateService, CorridorService, ParcelService, MonitorService, RatingService,
+        GraduationService, VendorService, VendorCallbackService, ShelfService, RoutingService, MdpService, BagClosureService,
+        BagPlanService, ForthcomingService, DockService, ToteService, ConsignmentService, VehicleService,
+        DriverService, FleetService, DispatchService, RouteConstraintService, MarketPulseStore, MarketPulseService, FleetManagerService,
+        MediaService, CargoService, DigitalTwinService, TrackingService, TrackingContextService, NormalizationService,
+        ConnectorRegistry, RestCarrierConnector, MobileSdkConnector,
+        WalletService, DidService, IdentityVault, OperationalStore, FieldEncryption, LedgerService, EventBus,
+        EntityService, PresenceService, BooksService, FxService,
+        FundingService, FundingPayerRegistrar, NotificationService, OutboxPushSender, { provide: PUSH_SENDER, useExisting: OutboxPushSender }, SandboxFundingRail, { provide: FUNDING_RAIL, useExisting: SandboxFundingRail },
+        PayoutService, SandboxPayoutRail, { provide: PAYOUT_RAIL, useExisting: SandboxPayoutRail },
+        ShopTakeOutService,
+        { provide: LEDGER_ADAPTER, useClass: InMemoryLedgerAdapter },
+        GazetteerGeocoder, { provide: GEOCODER, useExisting: GazetteerGeocoder },
+        HeuristicRouter, { provide: ROUTER, useExisting: HeuristicRouter },
+      ],
+    }).compile();
+    entities = moduleRef.get(EntityService);
+    entities.seed();
+    moduleRef.get(FxService).seed();
+    books = moduleRef.get(BooksService);
+    books.reset();
+    agents = moduleRef.get(AgentService);
+    gate = moduleRef.get(WalletGateService);
+    funding = moduleRef.get(FundingService);
+    rail = moduleRef.get(SandboxFundingRail);
+    notifications = moduleRef.get(NotificationService);
+    payouts = moduleRef.get(PayoutService);
+    takeOuts = moduleRef.get(ShopTakeOutService);
+    moduleRef.get(FundingPayerRegistrar).onModuleInit();
+    takeOuts.onModuleInit();
+    numbers = new Set();
+    fresh = new Set();
+    // Who keeps payees' numbers (PayoutNumberService at boot): a confirmed number, or one changed less than a day ago.
+    payouts.registerDestinations({
+      of: (payeeId) =>
+        fresh.has(payeeId)
+          ? { reason: 'changed less than a day ago', code: 'number_new', until: '2026-12-16T07:00:00.000Z' }
+          : numbers.has(payeeId)
+            ? { numberId: `num-${payeeId}`, masked: '254712***678' }
+            : undefined,
+      full: () => undefined,
+    });
+  });
+
+  let seq = 0;
+  const ke = () => entities.requireForJurisdiction('KE').entityId;
+  /** 10:00 in Nairobi on 15 December. */
+  const NOW = Date.parse('2026-12-15T07:00:00Z');
+  const LATER_TODAY = Date.parse('2026-12-15T18:00:00Z'); // 21:00 in Nairobi: the same day
+  const TOMORROW = Date.parse('2026-12-15T21:30:00Z'); // 00:30 in Nairobi on the 16th: a new day there, not yet in UTC
+  const amina = { name: 'Amina Otieno', key: 'staff:amina' };
+  const brian = { name: 'Brian Kamau', key: 'staff:brian' };
+  const run = { name: 'SeeBuyGet morning run' };
+  const flush = () => new Promise((r) => setImmediate(r));
+
+  function shop() {
+    seq += 1;
+    const a = agents.register({
+      shopName: `Duka ${seq}`, zone: 'nairobi-west', location: { lat: -1.2, lng: 36.8 }, landmark: 'by the market',
+      openingHours: { mon: { open: '08:00', close: '18:00' }, tue: { open: '08:00', close: '18:00' }, wed: { open: '08:00', close: '18:00' }, thu: { open: '08:00', close: '18:00' }, fri: { open: '08:00', close: '18:00' }, sat: null, sun: null },
+      shelf: { rows: 3, cols: 3 }, fullName: `Owner ${seq}`, nationalId: `ID-${seq}`,
+      mobile: `+25472${seq}`, deviceImei: `IMEI-T${seq}`,
+      requirements: { androidVersion: 13, reliablePower: true, tradingLicence: `TL-${seq}`, criminalRecordClear: true },
+    });
+    agents.submitKyc(a.did, { idCopyRef: 'id.jpg', tradingLicenceRef: 'licence.pdf', shopPhotoRefs: ['shop.jpg'] });
+    agents.decideKyc(a.did, true, undefined, undefined, '2099-12-31');
+    return agents.get(a.did);
+  }
+
+  async function topUp(did: string, amount: number) {
+    const request = await funding.open({ payerKind: 'agent', payerDid: did, amount });
+    const { headers, body } = rail.simulate({ providerRef: `MPX${(seq += 1)}`, reference: request.reference, amount, currency: 'KES', fee: 0 });
+    await funding.confirm(await rail.verify(headers, body));
+  }
+
+  /** Switched on for Kenya, by two. */
+  function switchedOn() {
+    takeOuts.setSwitch(ke(), true, { ...amina, byStaff: true }, NOW);
+    takeOuts.approve(ke(), { ...brian, byStaff: true }, NOW);
+  }
+
+  /** A Kenyan shop with 5,000 shillings, a confirmed number, the setting on. */
+  async function ready(amount = 5000) {
+    switchedOn();
+    const a = shop();
+    await topUp(a.did, amount);
+    numbers.add(a.did);
+    return a;
+  }
+
+  /** Raised by the morning run and approved by a member of staff: handed to the rail. */
+  function raisedAndApproved(did: string) {
+    const raised = payouts.runFor(ke(), NOW, run).raised.find((p) => p.payeeDid === did)!;
+    expect(raised.owed).toBe(ACCOUNT_CODES.PAYABLE_AGENT);
+    return payouts.submit(raised.payoutId, NOW, amina);
+  }
+
+  const rows = (did: string) => gate.entries({ did, type: 'TAKE_OUT' });
+
+  describe("the country's setting", () => {
+    it('is off until a second administrator approves the first one’s proposal', async () => {
+      const a = shop();
+      await topUp(a.did, 5000);
+      numbers.add(a.did);
+      const proposed = takeOuts.setSwitch(ke(), true, { ...amina, byStaff: true }, NOW);
+      expect(proposed).toMatchObject({ on: false, waitingBy: 'Amina Otieno', waitingMine: true });
+      expect(takeOuts.view(a.did, NOW).standing).toBe('off');
+      expect(() => takeOuts.approve(ke(), { ...amina, byStaff: true }, NOW)).toThrow(/someone else|another|second|different/i);
+      const approved = takeOuts.approve(ke(), { ...brian, byStaff: true }, NOW);
+      expect(approved.on).toBe(true);
+      expect(approved.history.map((h) => h.act)).toEqual(['approved', 'proposed']);
+      expect(takeOuts.view(a.did, NOW)).toMatchObject({ standing: 'ready', available: 5000, whole: true, to: '254712***678' });
+    });
+
+    it('is switched off by one person, at once', () => {
+      switchedOn();
+      const off = takeOuts.setSwitch(ke(), false, { ...amina, byStaff: true }, NOW);
+      expect(off.on).toBe(false);
+      expect(off.history[0].act).toBe('off');
+    });
+
+    it('cannot be switched on where the country has no way to pay a shop’s own number', () => {
+      expect(() => takeOuts.setSwitch('sbg-et', true, { ...amina, byStaff: true }, NOW)).toThrow();
+      expect(takeOuts.settingView('sbg-et', { ...amina, byStaff: true }).canSwitchOn).toBe(false);
+    });
+
+    it('has a least and a most per take-out, M-Pesa’s own to start, changed by the same two people within them (G-4)', async () => {
+      const a = await ready(200_000);
+      expect(takeOuts.settingView(ke(), { ...amina, byStaff: true })).toMatchObject({ least: 10, most: 150_000, wayLeast: 10, wayMost: 150_000, currency: 'KES' });
+      expect(takeOuts.view(a.did, NOW)).toMatchObject({ least: 10, most: 150_000 });
+      expect(() => takeOuts.ask(a.did, 9, NOW)).toThrow(/at least 10/);
+      expect(() => takeOuts.ask(a.did, 150_001, NOW)).toThrow(/at most 150,?000/);
+      expect(agents.balance(a.did)).toBe(200_000);
+      // Outside M-Pesa's own, the least above the most, or nothing changed: refused before anything is written.
+      expect(() => takeOuts.proposeLimits(ke(), 5, 1000, { ...amina, byStaff: true }, NOW)).toThrow(/from 10/);
+      expect(() => takeOuts.proposeLimits(ke(), 100, 200_000, { ...amina, byStaff: true }, NOW)).toThrow();
+      expect(() => takeOuts.proposeLimits(ke(), 500, 100, { ...amina, byStaff: true }, NOW)).toThrow(/cannot be more/);
+      expect(() => takeOuts.proposeLimits(ke(), 10, 150_000, { ...amina, byStaff: true }, NOW)).toThrow(/already/);
+      const proposed = takeOuts.proposeLimits(ke(), 100, 50_000, { ...amina, byStaff: true }, NOW);
+      expect(proposed).toMatchObject({ least: 10, most: 150_000, limitsWaitingLeast: 100, limitsWaitingMost: 50_000, limitsWaitingMine: true });
+      expect(() => takeOuts.approveLimits(ke(), { ...amina, byStaff: true }, NOW)).toThrow(/second person/);
+      const approved = takeOuts.approveLimits(ke(), { ...brian, byStaff: true }, NOW);
+      expect(approved).toMatchObject({ least: 100, most: 50_000 });
+      expect(approved.limitsWaitingLeast).toBeUndefined();
+      expect(approved.history[0]).toMatchObject({ act: 'limits_approved', least: 100, most: 50_000 });
+      expect(() => takeOuts.ask(a.did, 99, NOW)).toThrow(/at least 100/);
+      expect(() => takeOuts.ask(a.did, 50_001, NOW)).toThrow(/at most 50,?000/);
+      expect(takeOuts.ask(a.did, 50_000, NOW).latest?.amount).toBe(50_000);
+      // Switched off and on again, the figures stay; a change declined by one person leaves them as they were.
+      takeOuts.setSwitch(ke(), false, { ...amina, byStaff: true }, NOW);
+      expect(takeOuts.limitsOf(ke())).toEqual({ least: 100, most: 50_000 });
+      takeOuts.proposeLimits(ke(), 20, 1000, { ...brian, byStaff: true }, NOW);
+      expect(takeOuts.declineLimits(ke(), { ...amina, byStaff: true }, NOW)).toMatchObject({ least: 100, most: 50_000 });
+    });
+
+    it('says a shop with less above zero than the least has nothing to take out yet (G-4)', async () => {
+      const a = await ready(5);
+      expect(takeOuts.view(a.did, NOW)).toMatchObject({ standing: 'below_least', available: 5, least: 10 });
+      expect(() => takeOuts.ask(a.did, 5, NOW)).toThrow(/at least 10/);
+      expect(agents.balance(a.did)).toBe(5);
+    });
+
+    it('shows a company’s own administrator “staff” where staff did it, never the name', () => {
+      takeOuts.setSwitch(ke(), true, { ...amina, byStaff: true }, NOW);
+      const read = takeOuts.settingView(ke(), { name: 'Wanjiru', key: 'acct:w', company: true } as never);
+      expect(read.waitingBy).toBeUndefined();
+      expect(read.waitingByStaff).toBe(true);
+      expect(JSON.stringify(read)).not.toContain('Amina');
+    });
+  });
+
+  describe('asking', () => {
+    it('refuses before anything moves where the setting is off', async () => {
+      const a = shop();
+      await topUp(a.did, 5000);
+      numbers.add(a.did);
+      expect(() => takeOuts.ask(a.did, 1000, NOW)).toThrow();
+      expect(agents.balance(a.did)).toBe(5000);
+      expect(rows(a.did)).toHaveLength(0);
+    });
+
+    it('refuses a shop without a confirmed number, and one whose number changed less than a day ago', async () => {
+      switchedOn();
+      const a = shop();
+      await topUp(a.did, 5000);
+      expect(takeOuts.view(a.did, NOW).standing).toBe('no_number');
+      expect(() => takeOuts.ask(a.did, 1000, NOW)).toThrow();
+      fresh.add(a.did);
+      expect(takeOuts.view(a.did, NOW)).toMatchObject({ standing: 'number_new', until: '2026-12-16T07:00:00.000Z' });
+      expect(agents.balance(a.did)).toBe(5000);
+    });
+
+    it('takes the amount out of the balance at once, never more than stands above zero, and in whole shillings', async () => {
+      const a = await ready();
+      expect(() => takeOuts.ask(a.did, 5001, NOW)).toThrow();
+      expect(() => takeOuts.ask(a.did, 100.5, NOW)).toThrow();
+      expect(() => takeOuts.ask(a.did, 0, NOW)).toThrow();
+      expect(agents.balance(a.did)).toBe(5000);
+      const after = takeOuts.ask(a.did, 3000, NOW);
+      expect(agents.balance(a.did)).toBe(2000);
+      expect(after).toMatchObject({ standing: 'waiting', latest: { amount: 3000, state: 'asked' } });
+      // In the books as owed to the shop, to be paid; in its register as taken out, with the entry that moved it.
+      expect(books.outstanding(ke(), ACCOUNT_CODES.PAYABLE_AGENT, 'KES').find((o) => o.counterparty === a.did)?.amount).toBe(3000);
+      expect(rows(a.did)).toEqual([expect.objectContaining({ sign: '-', amount: 3000 })]);
+      expect(rows(a.did)[0].entryId).toBeTruthy();
+    });
+
+    it('never takes out the credit: a shop below zero has nothing to take out', async () => {
+      const a = await ready(100);
+      takeOuts.ask(a.did, 100, NOW);
+      expect(agents.balance(a.did)).toBe(0);
+      expect(() => takeOuts.ask(a.did, 1, NOW)).toThrow();
+    });
+
+    it('once a day on the shop’s own clock, the next day from its midnight', async () => {
+      const a = await ready();
+      takeOuts.ask(a.did, 1000, NOW);
+      const p = raisedAndApproved(a.did);
+      payouts.settle(p.payoutId, 'MPX-1', NOW);
+      expect(takeOuts.view(a.did, LATER_TODAY)).toMatchObject({ standing: 'asked_today', until: '2026-12-15T21:00:00.000Z' });
+      expect(() => takeOuts.ask(a.did, 1000, LATER_TODAY)).toThrow();
+      expect(takeOuts.view(a.did, TOMORROW).standing).toBe('ready');
+    });
+  });
+
+  describe('what becomes of it', () => {
+    it('is paid by the morning run and a member of staff, and said on the shop’s bell, one tap from its balance', async () => {
+      const a = await ready();
+      takeOuts.ask(a.did, 3000, NOW);
+      const p = raisedAndApproved(a.did);
+      expect(takeOuts.view(a.did, NOW).latest?.state).toBe('on_its_way');
+      payouts.settle(p.payoutId, 'MPX-1', NOW);
+      await flush();
+      expect(agents.balance(a.did)).toBe(2000);
+      expect(takeOuts.view(a.did, NOW).latest?.state).toBe('paid');
+      const told = notifications.inboxFor(a.did).find((n) => n.title === 'The money you took out was paid')!;
+      expect(told.link).toBe('/?go=home');
+      expect(told.body).toContain('254712***678');
+    });
+
+    it('a refusal by staff puts it back in the balance at once, with its register row', async () => {
+      const a = await ready();
+      takeOuts.ask(a.did, 3000, NOW);
+      const raised = payouts.runFor(ke(), NOW, run).raised.find((p) => p.payeeDid === a.did)!;
+      payouts.failByHand(raised.payoutId, 'Refused by staff', NOW);
+      await flush();
+      expect(agents.balance(a.did)).toBe(5000);
+      expect(books.outstanding(ke(), ACCOUNT_CODES.PAYABLE_AGENT, 'KES').find((o) => o.counterparty === a.did)).toBeUndefined();
+      expect(rows(a.did).map((r) => `${r.sign}${r.amount}`).sort()).toEqual(['+3000', '-3000']);
+      expect(takeOuts.view(a.did, NOW).latest).toMatchObject({ state: 'back', backWhy: 'refused' });
+      expect(notifications.inboxFor(a.did).some((n) => n.title === 'The money you took out was not sent' && n.link === '/?go=home')).toBe(true);
+      // One that came back was no withdrawal: the shop may ask again the same day.
+      expect(takeOuts.view(a.did, NOW).standing).toBe('ready');
+    });
+
+    it('a failed payment puts it back; paid after all, it leaves the balance again — paid once, not twice', async () => {
+      const a = await ready();
+      takeOuts.ask(a.did, 3000, NOW);
+      const p = raisedAndApproved(a.did);
+      payouts.fromRail({ payoutId: p.payoutId, paid: false, reason: 'The number is not registered' }, NOW);
+      await flush();
+      expect(agents.balance(a.did)).toBe(5000);
+      expect(takeOuts.view(a.did, NOW).latest).toMatchObject({ state: 'back', backWhy: 'failed' });
+      payouts.fromRail({ payoutId: p.payoutId, paid: true, receipt: 'MPX-LATE' }, NOW);
+      await flush();
+      expect(agents.balance(a.did)).toBe(2000);
+      expect(takeOuts.view(a.did, NOW).latest?.state).toBe('paid');
+      expect(rows(a.did).reduce((sum, r) => sum + (r.sign === '+' ? r.amount : -r.amount), 0)).toBe(-3000);
+      expect(books.balance(ke(), ACCOUNT_CODES.PAYABLE_AGENT)).toBe(0);
+    });
+
+    it('a payment that bounced after it was paid comes back into the balance', async () => {
+      const a = await ready();
+      takeOuts.ask(a.did, 3000, NOW);
+      const p = raisedAndApproved(a.did);
+      payouts.settle(p.payoutId, 'MPX-1', NOW);
+      const heldBefore = books.balance(ke(), ACCOUNT_CODES.CASH_CUSTODY);
+      payouts.reverse(p.payoutId, 'Recalled by the bank', NOW);
+      await flush();
+      expect(agents.balance(a.did)).toBe(5000);
+      expect(books.balance(ke(), ACCOUNT_CODES.CASH_CUSTODY)).toBe(heldBefore + 3000);
+      expect(takeOuts.view(a.did, NOW).latest).toMatchObject({ state: 'back', backWhy: 'reversed' });
+    });
+
+    it('the shop cancels it while it is only asked: back in its balance at once, with its register row and on its bell (G-2)', async () => {
+      const a = await ready();
+      const asked = takeOuts.ask(a.did, 3000, NOW);
+      expect(asked.latest).toMatchObject({ state: 'asked', cancellable: true });
+      const after = takeOuts.cancel(a.did, asked.latest!.takeOutId, NOW);
+      await flush();
+      expect(agents.balance(a.did)).toBe(5000);
+      expect(books.outstanding(ke(), ACCOUNT_CODES.PAYABLE_AGENT, 'KES').find((o) => o.counterparty === a.did)).toBeUndefined();
+      expect(rows(a.did).map((r) => `${r.sign}${r.amount}`).sort()).toEqual(['+3000', '-3000']);
+      expect(after.latest).toMatchObject({ state: 'back', backWhy: 'cancelled' });
+      expect(after.latest?.cancellable).toBeUndefined();
+      expect(notifications.inboxFor(a.did).some((n) => n.title === 'You cancelled the money you took out' && n.link === '/?go=home')).toBe(true);
+      // Nothing was raised for it, and nothing will be: the next run has nothing of it to raise.
+      expect(payouts.runFor(ke(), NOW, run).raised.find((p) => p.payeeDid === a.did)).toBeUndefined();
+      // A cancelled one was no withdrawal: the shop may ask again the same day. Cancelled twice: refused, nothing moves.
+      expect(after.standing).toBe('ready');
+      expect(() => takeOuts.cancel(a.did, asked.latest!.takeOutId, NOW)).toThrow(/already back/);
+      expect(agents.balance(a.did)).toBe(5000);
+    });
+
+    it('the shop cancels it once raised and not yet sent: the payout is withdrawn and cannot be approved after (G-2)', async () => {
+      const a = await ready();
+      const asked = takeOuts.ask(a.did, 3000, NOW);
+      const raised = payouts.runFor(ke(), NOW, run).raised.find((p) => p.payeeDid === a.did)!;
+      expect(takeOuts.view(a.did, NOW).latest).toMatchObject({ state: 'asked', cancellable: true });
+      takeOuts.cancel(a.did, asked.latest!.takeOutId, NOW);
+      await flush();
+      expect(agents.balance(a.did)).toBe(5000);
+      expect(payouts.get(raised.payoutId)).toMatchObject({ status: 'failed', failureReason: expect.stringMatching(/Cancelled by the shop/) });
+      expect(() => payouts.submit(raised.payoutId, NOW, amina)).toThrow();
+      expect(agents.balance(a.did)).toBe(5000);
+      // One bell, not two: the withdrawal tells nobody of its own.
+      expect(notifications.inboxFor(a.did).filter((n) => /took out/.test(n.title))).toHaveLength(1);
+    });
+
+    it('once sent, it cannot be cancelled: refused, and nothing moves (G-2)', async () => {
+      const a = await ready();
+      const asked = takeOuts.ask(a.did, 3000, NOW);
+      raisedAndApproved(a.did);
+      expect(takeOuts.view(a.did, NOW).latest?.cancellable).toBeUndefined();
+      expect(() => takeOuts.cancel(a.did, asked.latest!.takeOutId, NOW)).toThrow(/already been sent/);
+      expect(agents.balance(a.did)).toBe(2000);
+      expect(() => takeOuts.cancel(a.did, 'tko_nobody', NOW)).toThrow(/not found/);
+    });
+
+    it('a run that cannot raise it says why; passed by on three runs, it goes back into the balance by itself (G-3)', async () => {
+      const a = await ready();
+      takeOuts.ask(a.did, 3000, NOW);
+      // Its number changed after it asked: paused, so each morning's run passes it by.
+      fresh.add(a.did);
+      const DAY = 86_400_000;
+      payouts.runFor(ke(), NOW, run);
+      expect(takeOuts.view(a.did, NOW).latest).toMatchObject({ state: 'asked', passedBy: { reason: 'number_new', runs: 1, backAfter: 3, until: '2026-12-16T07:00:00.000Z' } });
+      // A second run the same day counts once.
+      payouts.runFor(ke(), NOW + 60_000, run);
+      expect(takeOuts.view(a.did, NOW).latest?.passedBy?.runs).toBe(1);
+      payouts.runFor(ke(), NOW + DAY, run);
+      expect(takeOuts.view(a.did, NOW + DAY).latest?.passedBy?.runs).toBe(2);
+      expect(agents.balance(a.did)).toBe(2000);
+      payouts.runFor(ke(), NOW + 2 * DAY, run);
+      await flush();
+      expect(agents.balance(a.did)).toBe(5000);
+      expect(books.outstanding(ke(), ACCOUNT_CODES.PAYABLE_AGENT, 'KES').find((o) => o.counterparty === a.did)).toBeUndefined();
+      expect(takeOuts.view(a.did, NOW + 2 * DAY).latest).toMatchObject({ state: 'back', backWhy: 'passed_by' });
+      expect(rows(a.did).map((r) => `${r.sign}${r.amount}`).sort()).toEqual(['+3000', '-3000']);
+      const told = notifications.inboxFor(a.did).find((n) => n.title === 'The money you took out is back in your balance')!;
+      expect(told.body).toMatch(/3 mornings/);
+      expect(told.link).toBe('/?go=home');
+    });
+
+    it('staff who keep the money read those waiting and put one back with why, by one person; never one sent (G-3)', async () => {
+      const a = await ready();
+      takeOuts.ask(a.did, 3000, NOW);
+      fresh.add(a.did);
+      payouts.runFor(ke(), NOW, run);
+      const waiting = takeOuts.waitingFor(ke()).find((w) => w.did === a.did)!;
+      expect(waiting).toMatchObject({ amount: 3000, payment: 'not_raised', passedBy: { reason: 'number_new', runs: 1 } });
+      expect(() => takeOuts.putBack(ke(), waiting.takeOutId, ' ', { ...amina, byStaff: true }, NOW)).toThrow();
+      expect(() => takeOuts.putBack('sbg-et', waiting.takeOutId, 'Number keeps changing', { ...amina, byStaff: true }, NOW)).toThrow(/not found/);
+      expect(agents.balance(a.did)).toBe(2000);
+      const left = takeOuts.putBack(ke(), waiting.takeOutId, 'Number keeps changing', { ...amina, byStaff: true }, NOW);
+      await flush();
+      expect(left.find((w) => w.did === a.did)).toBeUndefined();
+      expect(agents.balance(a.did)).toBe(5000);
+      expect(takeOuts.of(a.did)[0]).toMatchObject({ state: 'back', backWhy: 'put_back', putBackWhy: 'Number keeps changing', putBackBy: { name: 'Amina Otieno' } });
+      expect(notifications.inboxFor(a.did).some((n) => n.title === 'SeeBuyGet put the money you took out back')).toBe(true);
+      // One sent is left to the rail's answer.
+      const b = shop();
+      await topUp(b.did, 5000);
+      numbers.add(b.did);
+      takeOuts.ask(b.did, 1000, NOW);
+      raisedAndApproved(b.did);
+      const sent = takeOuts.waitingFor(ke()).find((w) => w.did === b.did)!;
+      expect(sent.payment).toBe('sent');
+      expect(() => takeOuts.putBack(ke(), sent.takeOutId, 'Changed our mind', { ...amina, byStaff: true }, NOW)).toThrow(/already been sent/);
+      expect(agents.balance(b.did)).toBe(4000);
+    });
+
+    it('switching it off stops new asks, never one already asked', async () => {
+      const a = await ready();
+      takeOuts.ask(a.did, 3000, NOW);
+      takeOuts.setSwitch(ke(), false, { ...amina, byStaff: true }, NOW);
+      const raised = payouts.runFor(ke(), NOW, run).raised.find((p) => p.payeeDid === a.did);
+      expect(raised?.amount).toBe(3000);
+      expect(takeOuts.view(a.did, TOMORROW).standing).toBe('off');
+    });
+  });
+});

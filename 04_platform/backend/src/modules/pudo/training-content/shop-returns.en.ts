@@ -4,8 +4,12 @@ import type { TrainingWords } from '../training.types';
  * 2026-12-14 — THE SHOP APP, MODULE 2: A PARCEL NOBODY COLLECTS, AND A PARCEL GOING BACK. What it says is what the app and
  * the server do (unclaimed.service.ts, pudo.config.ts UNCOLLECTED_H / HOLDING_FEE_*, parcel.service.ts collect, pickup and
  * turnRoundForSender, the shared RefusalCard; the help articles "Hand out a parcel", "Message a shop or a customer", "Close
- * the shop for now" and "Answer the prices for freight you posted"). The return a buyer asks for is not built, and the offer
- * to a store to bring an uncollected parcel home is not switched on: neither is taught. A change of any of these changes
+ * the shop for now" and "Answer the prices for freight you posted"). The return a buyer asks for is not taught. 2026-12-15 —
+ * what a shop does with a box staff closed is its country's rule for goods nobody collects (country-checklist.ts, E8), said in
+ * staff's notice: kept in its slot while no rule is in force, else to the next driver for the hub, or kept aside for staff.
+ * 2026-12-16 — a box for the hub is listed on “Hand to the bus” and scanned out to the driver taking a bag there (closed-box.service.ts).
+ * The offer to a store to bring an uncollected parcel home is switched on in a country with that rule, and asks nothing of
+ * the shop, so it is not taught. A change of any of these changes
  * this in the same commit, and raises the version. Names of buttons and notes are the app's own words.
  */
 export const en: TrainingWords = {
@@ -56,11 +60,12 @@ export const en: TrainingWords = {
     },
     giveup: {
       title: 'Nobody else can give it up',
-      body: 'The goods belong to the person they are for. Only that person can give them up, in their own app: not the sender, not the store, and not you. A parcel given up goes on a list that SeeBuyGet staff work through, and so does one whose receiver has not answered for 14 days past the free time. They close it under the rules of your country, and your shop is paid for the days it held the parcel. Its slot is then free. Your bell tells you at each step, and each notice opens the parcel.',
+      body: 'The goods belong to the person they are for. Only that person can give them up, in their own app: not the sender, not the store, and not you. A parcel given up goes on a list that SeeBuyGet staff work through, and so does one whose receiver has not answered for 14 days past the free time. They close it under the rules of your country, and your shop is paid for the days it held the parcel. Their notice then says what to do with the box: where your country’s rule for such goods is not yet in SeeBuyGet, keep it in its slot, still its owner’s; where it is, give it to the next driver who takes a bag to the hub, scanned out to them on “Hand to the bus”, or keep it aside until staff collect it. Your bell tells you at each step, and each notice opens where you do it.',
       steps: [
         'Keep the parcel in its slot until it leaves “Waiting to be collected”.',
         'Never sell it, open it, throw it away or hand it to anybody without a code.',
         'Somebody at your counter says they do not want their parcel? Once its free time has run out, they answer the notice in their own SeeBuyGet app, under My parcels.',
+        'When staff close it, do with the box what their notice says, and nothing else.',
       ],
       remember: 'Only its owner can give a parcel up, and only SeeBuyGet staff close it.',
     },
@@ -278,7 +283,7 @@ export const en: TrainingWords = {
         bin: 'It is yours now: sell it or throw it away.',
         sender: 'You send it back to its sender yourself, as a new parcel at your own cost.',
       },
-      why: 'A parcel given up goes on a list for SeeBuyGet staff. They close it under your country’s rules and pay your shop for the days it held it. Your bell tells you when it is given up, and when staff close it.',
+      why: 'A parcel given up goes on a list for SeeBuyGet staff. They close it under your country’s rules and pay your shop for the days it held it. Your bell tells you when it is given up, and when staff close it. Their notice says what to do with the box.',
     },
     notmine: {
       ask: 'The receiver answered “I never ordered this”. What do you do with the parcel?',

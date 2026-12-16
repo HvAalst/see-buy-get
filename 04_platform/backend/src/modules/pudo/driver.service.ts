@@ -28,6 +28,7 @@ import { NETWORK_CURRENCY, NETWORK_JURISDICTION } from './pudo.config';
 import { catalogueEntry, isKnownCurrency } from '../../foundation/countries/catalogue';
 import { codeSaid } from './notice-words/codes';
 import { refuseBsn, refuseBsnOnPassport } from './id-numbers';
+import { criminalRecordAsked } from './country-checklist';
 import { IdMissCounters } from './id-miss-counters';
 
 interface RegisterDriverInput {
@@ -398,9 +399,14 @@ export class DriverService {
     // 2026-11-13 — test mode: only a listed number signs a driver up — a fleet's driver where their fleet stands.
     // The country they work in: their fleet's, else their own (countryOfWork, before there is a record to ask).
     let country: string | undefined = jurisdiction;
+    // 2026-12-16 — the country whose law says whether a driver's criminal record is asked: where they work, read as recordAsked reads it
+    // once there is a record (homeCountryOf) — their fleet's own, else its company's, else the network's.
+    let recordCountry: string | undefined = jurisdiction;
     if (input.managerDid) {
       try {
-        country = this.managers.get(input.managerDid).jurisdiction ?? country;
+        const fleet = this.managers.get(input.managerDid);
+        country = fleet.jurisdiction ?? country;
+        recordCountry = fleet.jurisdiction ?? this.companyCountryOf(fleet.entityId) ?? NETWORK_JURISDICTION;
       } catch {
         // an unknown fleet is refused below, as before
       }
@@ -458,7 +464,9 @@ export class DriverService {
       displayName: input.displayName,
       registry,
       licence: { number: input.licenceNumber ?? 'n/a', classes: input.licenceClasses, expiresAt: input.licenceExpiresAt },
-      criminalRecordClear: input.criminalRecordClear ?? false,
+      // 2026-12-16 — a fleet's tick that its driver's record is clear is kept only where the country's law asks a driver's record (E5,
+      // the country's tick list): anywhere else it is not asked, so it is not kept (data minimisation).
+      criminalRecordClear: criminalRecordAsked(recordCountry, 'driver') ? (input.criminalRecordClear ?? false) : false,
       homeZone: input.homeZone,
       status: 'DRAFT',
       createdAt: now,
@@ -516,12 +524,15 @@ export class DriverService {
     }
     driver.kycRejection = undefined;
     if (!driver.kyc) throw refused('KYC_INCOMPLETE', said('refuse.driver.approveKycMissing'));
-    if (!driver.criminalRecordClear && !criminalRecordClear) throw refused('APPROVAL_BLOCKED', said('refuse.driver.approveCriminalRecord'));
+    // 2026-12-15 — only where the driver's country's law asks it of a driver (E5; one function, country-checklist.ts).
+    const recordAsked = this.recordAsked(driver);
+    if (recordAsked && !driver.criminalRecordClear && !criminalRecordClear) throw refused('APPROVAL_BLOCKED', said('refuse.driver.approveCriminalRecord'));
     if (this.isExpired(driver.licence.expiresAt)) throw refused('APPROVAL_BLOCKED', said('refuse.driver.approveLicenceExpired'));
     // The record check, recorded by the staff member doing the vetting, and kept only now, as the driver is let in
     // (2026-12-14: it was kept before anything was checked, so a refusal, or a decision refused, still marked it clear).
     // One-way on purpose: this clears a driver, it never un-clears one; taking somebody off the road is a stop, with its own trail.
-    if (criminalRecordClear) driver.criminalRecordClear = true;
+    // 2026-12-15 (E5) — and only where the law of the driver's country asks it: elsewhere nothing of a record is kept.
+    if (criminalRecordClear && recordAsked) driver.criminalRecordClear = true;
     this.core.upsert({ did, vaultRef: driver.vaultRef, tier: 2, status: 'active', capabilities: ['pudo-driver'], metadata: { by } });
     this.activate(driver, by ?? 'vetting');
     // Approved: what was checked stays (the licence's number, classes and expiry are on `driver.licence`) and the two
@@ -1637,10 +1648,36 @@ export class DriverService {
     return driver;
   }
 
-  /** Staff’s own check, recorded when they approve an ask: one way, as at vetting. */
-  recordCourierCheck(did: string, papers: { at: string; by?: string }, now: number = Date.now()): FleetDriver {
+  /**
+   * 2026-12-15 — WHETHER THIS DRIVER'S COUNTRY ASKS A CRIMINAL RECORD OF A DRIVER (E5; one function, country-checklist.ts): the
+   * country of an ask to ride for themselves, else where they work — their fleet's, else their own as a courier. Off by default.
+   */
+  recordAsked(driver: Pick<FleetDriver, 'did' | 'courierAsk'>): boolean {
+    return criminalRecordAsked(driver.courierAsk?.country ?? this.homeCountryOf(driver.did), 'driver');
+  }
+
+  /**
+   * 2026-12-16 — A RECORD NOT CHECKED (E5): an active driver whose country's law asks a driver's criminal record, and whose record nobody
+   * checked (the country's tick list turned it on after they were let in). Never stopped for it: vetting staff read it on their queue.
+   */
+  recordMissing(driver: FleetDriver): boolean {
+    return driver.status === 'ACTIVE' && this.recordAsked(driver) && !driver.criminalRecordClear;
+  }
+
+  /** Vetting staff checked it now, by their own tick: only where the country asks it — anywhere else nothing is kept. */
+  recordChecked(did: string, by: string, now: number = Date.now()): FleetDriver {
     const driver = this.require(did);
+    if (!this.recordAsked(driver)) throw refused('INVALID_STATE', said('refuse.record.notAsked'));
     driver.criminalRecordClear = true;
+    driver.recordCheckedBy = { by, at: new Date(now).toISOString() };
+    this.drivers.set(did, driver);
+    return driver;
+  }
+
+  /** Staff’s own check, recorded when they approve an ask: one way, as at vetting — and only where they ticked it (2026-12-15). */
+  recordCourierCheck(did: string, papers: { at: string; by?: string }, now: number = Date.now(), cleared = true): FleetDriver {
+    const driver = this.require(did);
+    if (cleared) driver.criminalRecordClear = true;
     // What was checked, and when; the photographs themselves go when the ask closes (closeCourierAsk).
     const at = new Date(now).toISOString();
     driver.kyc = { submittedAt: papers.at, checkedAt: at, ...(papers.by ? { checkedBy: papers.by } : {}), photosDeletedAt: at };

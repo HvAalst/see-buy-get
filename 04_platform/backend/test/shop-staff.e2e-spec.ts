@@ -103,6 +103,8 @@ describe('the people at a shop’s counter, over the wire', () => {
       ['get', `/v1/sbg/agents/${shop.did}/ledger`, undefined],
       ['get', `/v1/sbg/agents/${shop.did}/parcels/export`, undefined],
       ['post', `/v1/sbg/agents/${shop.did}/hours`, { openingHours: {} }],
+      // 2026-12-15 (E6) — and the days it plans to be closed: the owner's, as its hours are.
+      ['post', `/v1/sbg/agents/${shop.did}/closures`, { from: '2099-01-01', to: '2099-01-02' }],
       ['patch', `/v1/sbg/agents/${shop.did}/pricing`, { pricePerParcel: 1 }],
       // 2026-12-09 — and its name (P3): the owner's alone.
       ['post', `/v1/sbg/agents/${shop.did}/name`, { shopName: 'Named By Staff' }],
@@ -303,7 +305,7 @@ describe('the people at a shop’s counter, over the wire', () => {
           if (Reflect.getMetadata(AT_THE_COUNTER_KEY, h) !== true) continue;
           marked.push(`${VERB[Reflect.getMetadata(METHOD_METADATA, h) as number]} ${base}/${String(Reflect.getMetadata(PATH_METADATA, h))}`);
           // The controllers whose acts the counter's own record keeps (CounterLogInterceptor).
-          if (['SbgController', 'BagClosureController', 'TamperController', 'HubArrivalController', 'BusinessDoorController'].includes(type.name)) handlers.add(name);
+          if (['SbgController', 'BagClosureController', 'TamperController', 'HubArrivalController', 'BusinessDoorController', 'ClosedBoxController'].includes(type.name)) handlers.add(name);
         }
       }
     }
@@ -392,6 +394,9 @@ describe('the people at a shop’s counter, over the wire', () => {
         'PUT sbg/mdps/:id/cut-offs', 'GET sbg/hub/staff', 'POST sbg/hub/staff', 'POST sbg/hub/staff/:memberId/remove', 'GET sbg/mdps/:id/people-counts',
         // 2026-12-09 — the owner's answer H4: a supervisor reads the clerks' lines of "Who did what" (a clerk is refused by name inside)
         'GET sbg/hub/floor-log',
+        // 2026-12-15 — E9: what the hub earned and was paid, read by a supervisor its owner let in (a clerk, and a supervisor not let in,
+        // refused by name inside)
+        'GET sbg/mdps/:id/earnings', 'GET sbg/mdps/:id/earnings/lines',
         // 2026-11-09 — the zones a hub serves: its floor people read them.
         'GET sbg/mdps/:id/zones-served',
         'GET sbg/mdps/:id/road',
@@ -405,6 +410,11 @@ describe('the people at a shop’s counter, over the wire', () => {
         'GET sbg/mdps/:id/transfers',
         // 2026-10-29 — a business’s parcel on the shelf for its own door: handed to its last leg’s driver by their pass
         'GET sbg/agents/:did/door-handovers', 'POST sbg/agents/:did/door-handovers/:parcelId',
+        // 2026-12-15 — a return a buyer asked for and the store accepted: read from its code and taken in at the counter
+        'GET sbg/agents/:did/buyer-returns/:code', 'POST sbg/agents/:did/buyer-returns/:code/take-in',
+        // 2026-12-16 — a box staff closed, going to the hub (E8): handed by the shop's counter to the driver for the hub, by their
+        // pass, and scanned in by the hub's floor people — counter work, as every hand-over to or from a driver is
+        'GET sbg/agents/:did/closed-boxes', 'POST sbg/agents/:did/closed-boxes/hand', 'GET sbg/mdps/:id/closed-boxes', 'POST sbg/mdps/:id/closed-boxes/take-in',
         // photographs, a parcel's damage report, a word with the receiver, the shop's inbox
         'POST sbg/media//', 'POST sbg/media/paper', 'GET sbg/media/:id',
         'GET sbg/parcels/:id/damage-report', 'GET sbg/parcels/:id/damage-report/file', 'GET sbg/parcels/:id/damage-report/links', 'POST sbg/parcels/:id/damage-report/links',

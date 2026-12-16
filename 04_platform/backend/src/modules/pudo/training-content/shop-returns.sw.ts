@@ -49,11 +49,12 @@ export const sw: TrainingWords = {
     },
     giveup: {
       title: 'Hakuna mwingine anayeweza kukiacha',
-      body: 'Bidhaa ni mali ya mtu zilizokusudiwa. Ni mtu huyo tu anayeweza kuziacha, kwenye programu yake mwenyewe: si mtumaji, si duka la mtandaoni, na si wewe. Kifurushi kilichoachwa kinaingia kwenye orodha ambayo wafanyakazi wa SeeBuyGet wanaishughulikia, na pia kifurushi ambacho mpokeaji wake hajajibu kwa siku 14 baada ya muda wa bure. Wanakifunga kwa kufuata sheria za nchi yako, na duka lako linalipwa kwa siku lilizokihifadhi. Kisha nafasi yake inakuwa wazi. Kengele yako inakuambia katika kila hatua, na kila taarifa inafungua kifurushi.',
+      body: 'Bidhaa ni mali ya mtu zilizokusudiwa. Ni mtu huyo tu anayeweza kuziacha, kwenye programu yake mwenyewe: si mtumaji, si duka la mtandaoni, na si wewe. Kifurushi kilichoachwa kinaingia kwenye orodha ambayo wafanyakazi wa SeeBuyGet wanaishughulikia, na pia kifurushi ambacho mpokeaji wake hajajibu kwa siku 14 baada ya muda wa bure. Wanakifunga kwa kufuata sheria za nchi yako, na duka lako linalipwa kwa siku lilizokihifadhi. Kisha taarifa yao inasema la kufanya na sanduku: kama kanuni ya nchi yako kwa bidhaa kama hizo bado haiko kwenye SeeBuyGet, kiache mahali pake, bado ni mali ya mwenyewe; kama iko, kimpe dereva anayefuata anayepeleka mfuko kwenye kituo, ukikichanganua kwake kwenye “Kabidhi kwa basi”, au kiweke kando hadi wafanyakazi wakichukue. Kengele yako inakuambia katika kila hatua, na kila taarifa inafungua mahali unapolifanya.',
       steps: [
         'Acha kifurushi mahali pake hadi kitoke kwenye “Vinasubiri kuchukuliwa”.',
         'Usikiuze kamwe, usikifungue, usikitupe wala usimkabidhi mtu yeyote bila msimbo.',
         'Mtu kwenye kaunta yako anasema hakitaki kifurushi chake? Muda wake wa bure ukishaisha, anajibu taarifa kwenye programu yake mwenyewe ya SeeBuyGet, chini ya Vifurushi vyangu.',
+        'Wafanyakazi wanapokifunga, fanya na sanduku kile taarifa yao inasema, na si kingine.',
       ],
       remember: 'Ni mwenyewe tu anayeweza kukiacha kifurushi, na ni wafanyakazi wa SeeBuyGet tu wanaokifunga.',
     },
@@ -271,7 +272,7 @@ export const sw: TrainingWords = {
         bin: 'Sasa ni chako: kiuze au kitupe.',
         sender: 'Unakirudisha kwa mtumaji wake wewe mwenyewe, kama kifurushi kipya kwa gharama yako.',
       },
-      why: 'Kifurushi kilichoachwa kinaingia kwenye orodha ya wafanyakazi wa SeeBuyGet. Wanakifunga kwa kufuata sheria za nchi yako na kulilipa duka lako kwa siku lilizokihifadhi. Kengele yako inakuambia kinapoachwa, na wafanyakazi wanapokifunga.',
+      why: 'Kifurushi kilichoachwa kinaingia kwenye orodha ya wafanyakazi wa SeeBuyGet. Wanakifunga kwa kufuata sheria za nchi yako na kulilipa duka lako kwa siku lilizokihifadhi. Kengele yako inakuambia kinapoachwa, na wafanyakazi wanapokifunga. Taarifa yao inasema la kufanya na sanduku.',
     },
     notmine: {
       ask: 'Mpokeaji alijibu “Sikuwahi kuagiza hiki”. Unafanya nini na kifurushi?',

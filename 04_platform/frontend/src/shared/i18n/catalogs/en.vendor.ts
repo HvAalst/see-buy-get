@@ -956,4 +956,5 @@ export const enVendor = {
   'vendor.hub.missing': '{n, plural, one {# parcel was} other {# parcels were}} not there: still with you, book again.',
   'vendor.hub.withdraw': 'Withdraw',
   'vendor.hub.withdrawn': 'Withdrawn: its parcels are free to book again.',
+  'vendor.mint.originClosed': 'Closed {from} to {to}',
 };

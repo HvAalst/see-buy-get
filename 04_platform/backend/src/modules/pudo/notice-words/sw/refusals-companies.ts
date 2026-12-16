@@ -234,4 +234,18 @@ export const SW_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.upload.tooLargeSize': 'Hiki ni kikubwa mno kutuma hapa ({size} MB).',
   'refuse.upload.tooLargeMost': 'Hiki ni kikubwa mno kutuma hapa: kiwango cha juu ni {most} MB.',
   'refuse.upload.tooLargeSizeMost': 'Hiki ni kikubwa mno kutuma hapa ({size} MB): kiwango cha juu ni {most} MB.',
+  // 2026-12-15 — a country's tick list (country-checklist.service.ts), and what its answers refuse.
+  'refuse.checklist.sayWhereTheLawIs': 'Sema sheria inaweza kusomwa wapi: kiungo, au sheria na kifungu chake',
+  'refuse.checklist.nothingWaitsToBeConfirmed': 'Hakuna kwenye mstari huu kinachosubiri kuthibitishwa',
+  'refuse.checklist.aSecondPersonConfirms': 'Mfanyakazi wa pili, tofauti, ndiye anayethibitisha — si yule aliyeweka alama',
+  'refuse.checklist.sayWhyYouDecline': 'Sema kwa nini, kwa maneno machache: inahifadhiwa pamoja na orodha ya kuweka alama',
+  'refuse.checklist.notACountry': '{country} si nchi iliyo kwenye orodha',
+  'refuse.checklist.noSuchItem': 'Hakuna mstari kama huo kwenye orodha ya kuweka alama ya nchi',
+  'refuse.checklist.answerEveryPart': 'Jibu kila sehemu ya mstari, kila moja kwa mojawapo ya chaguo zake',
+  'refuse.checklist.hubRecordNotDeclared': 'Sheria ya {country} inamtaka mmiliki wa hub atangaze kwamba hana rekodi ya uhalifu: weka alama “Sina rekodi ya uhalifu, na SeeBuyGet inaweza kuihakiki.”',
+  'refuse.checklist.keptDaysNotOver': 'Sheria ya {country} huhifadhi bidhaa ambazo hakuna anayechukua kwa siku {days} baada ya taarifa: kifurushi hiki kinaweza kufungwa kuanzia {day}',
+  'refuse.record.notAsked': 'Sheria ya nchi hii haiulizi rekodi ya uhalifu hapa: hakuna cha kutangaza',
+  'refuse.record.ownerOnly': 'Ni mmiliki tu, kwa kuingia kwake mwenyewe, anayetoa tamko hili',
+  'recordDeclaration.title': 'Tamko lako la kutokuwa na rekodi ya uhalifu',
+  'recordDeclaration.body': 'Sheria ya nchi yako sasa inakuomba hili. Fungua programu na uweke alama kwenye tamko: kazi yako inaendelea kama kawaida.',
 };

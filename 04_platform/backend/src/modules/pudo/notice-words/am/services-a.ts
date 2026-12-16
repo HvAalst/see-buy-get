@@ -10,6 +10,8 @@ export const AM_SERVICES_A: Record<keyof typeof EN_SERVICES_A, string> = {
   'mdp.fees.both': 'የ{sort} የመለያ ክፍያ እና የ{passOn} የማስተላለፊያ ክፍያ',
   'mdp.fees.sort': 'የ{sort} የመለያ ክፍያ',
   'mdp.fees.passOn': 'የ{passOn} የማስተላለፊያ ክፍያ',
+  'mdp.fees.receiving': 'ለ{unit} የ{fee} የመቀበያ ክፍያ',
+  'mdp.fees.also': '{before}፣ እና {next}',
   'mdp.feesApproved.title': 'ክፍያዎችዎ ጸድቀዋል',
   'mdp.feesApproved.body': 'SeeBuyGet {what} አጽድቋል፤ ከአሁን ጀምሮ የሚከፈልዎት ይህ ነው።',
   'mdp.feesRefused.title': 'ክፍያዎችዎ አልጸደቁም',

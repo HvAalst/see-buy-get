@@ -259,6 +259,18 @@ export const EN_DISPATCHER_B = {
   'dispatch2.shopClosedByStaff.title': 'SeeBuyGet staff closed parcel {parcel}',
   'dispatch2.shopClosedByStaff.body': 'Nobody collected it. Your shop was paid {amount} for the days it held it, and the app no longer keeps a slot for it.',
   'dispatch2.shopClosedByStaff.bodyNothing': 'Nobody collected it. The app no longer keeps a slot for it.',
+  'dispatch2.shopClosedByStaff.kept': 'Nobody collected it. Keep the box in its slot: your country has no rule in SeeBuyGet yet for goods nobody collects, so nothing is done with it, and its owner’s code still opens it.',
+  'dispatch2.shopClosedByStaff.keptPaid': 'Nobody collected it. Your shop was paid {amount} for the days it held it. Keep the box in its slot: your country has no rule in SeeBuyGet yet for goods nobody collects, so nothing is done with it, and its owner’s code still opens it.',
+  'dispatch2.shopClosedByStaff.ruled': 'Nobody collected it. {todo} Under the law of {country} it is then {after}.',
+  'dispatch2.shopClosedByStaff.ruledPaid': 'Nobody collected it. Your shop was paid {amount} for the days it held it. {todo} Under the law of {country} it is then {after}.',
+  'dispatch2.shopClosedByStaff.todo.toHubNamed': 'Give the box, with its label on, to the next driver who takes a bag to {hub}, and scan it out to them: this notice opens where you do.',
+  'dispatch2.shopClosedByStaff.todo.keep': 'Keep the box aside, off your shelf, until SeeBuyGet staff collect it.',
+  'dispatch2.shopClosedByStaff.after.kept': 'kept by SeeBuyGet',
+  'dispatch2.shopClosedByStaff.after.charity': 'given to charity',
+  'dispatch2.shopClosedByStaff.after.destroyed': 'destroyed',
+  'dispatch2.shopClosedByStaff.after.sold': 'sold',
+  'dispatch2.returnOffered.title': 'Parcel {parcel} was not collected: bring it home?',
+  'dispatch2.returnOffered.body': 'Nobody collected it. You can have it brought back to the shop it was handed in at for {total}, the journey and the shelf together. Say yes or no under Orders by {until}.',
 
   // A parcel abroad at customs (onCustomsDecided)
   'dispatch2.customs.theirShop': 'their shop',

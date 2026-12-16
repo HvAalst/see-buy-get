@@ -728,4 +728,5 @@ export const words: Record<string, string> = {
   "send.cancel.yes": "Да, отмени я",
   "send.cancel.keep": "Запази резервацията",
   "send.road.how": "Как пратка отива до друга държава от ЕС",
+  "send.point.closedDays": "Затворено от {from} до {to}",
 };

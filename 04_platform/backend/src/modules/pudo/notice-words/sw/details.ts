@@ -63,4 +63,5 @@ export const SW_DETAILS: Record<keyof typeof EN_DETAILS, string> = {
   'declaration.refused.fleet.outdated': 'Kundi lako la magari halijasaini maneno mapya ya tamko lake la usalama: hakuna kinachochukuliwa kipya hadi lisaini. Linasainiwa katika {where}, kwenye skrini ya mwanzo',
   'declaration.where.driver': 'programu ya Driver',
   'declaration.where.fleet': 'programu ya Fleet',
+  'pickupAhead.refused.reason.shopClosed': 'Duka lake limefungwa sasa',
 };

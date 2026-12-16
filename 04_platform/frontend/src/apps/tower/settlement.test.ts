@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FUNDING_ACTIONS, MORNING_RUN, PAYOUT_ACTIONS, fundingLine, fundingTone, heldLine, morningRunLine, needsReceipt, payoutHow, payoutTone, payoutWho, runSummary, waitsForRail } from './settlement';
+import { FUNDING_ACTIONS, MORNING_RUN, PAYOUT_ACTIONS, payoutActionsFor, fundingLine, fundingTone, heldLine, morningRunLine, needsReceipt, payoutHow, payoutTone, payoutWho, runSummary, waitsForRail } from './settlement';
 
 /**
  * Paying people.
@@ -183,5 +183,23 @@ describe('the morning run, over the payouts', () => {
     expect(morningRunLine({ at: '06:00', lastRanOn: '2026-10-28' }, t)).toBe('tower.money.morning.ran(at=06:00,day=2026-10-28)');
     expect(morningRunLine({ at: '06:00', lastRanOn: null }, t)).toBe('tower.money.morning.notYet(at=06:00)');
     expect(morningRunLine(null, t)).toBeNull();
+  });
+});
+
+/*
+ * 2026-12-15 (E2) — A SHOP'S TAKE-OUT, still only raised by the morning run, may also be refused by staff before it is handed over:
+ * the shop asked for it itself, and a refusal puts it back into its balance. Any other payout keeps its one step forward.
+ */
+describe('a shop’s take-out on the Money screen', () => {
+  it('raised: approved as every payout is, or refused with why', () => {
+    const steps = payoutActionsFor({ status: 'requested', owed: 'payable.agent' });
+    expect(steps.map((a) => a.action)).toEqual(['submit', 'fail']);
+    expect(steps[1]).toMatchObject({ labelKey: 'tower.money.act.refuseTakeOut', tone: 'danger', reasonKey: 'tower.money.reason.refusedTakeOut' });
+  });
+  it('every other payout, and a take-out already handed over, keeps the table’s steps', () => {
+    expect(payoutActionsFor({ status: 'requested' }).map((a) => a.action)).toEqual(['submit']);
+    expect(payoutActionsFor({ status: 'requested', owed: 'payable.person' }).map((a) => a.action)).toEqual(['submit']);
+    expect(payoutActionsFor({ status: 'submitted', owed: 'payable.agent' }).map((a) => a.action)).toEqual(['settle', 'fail']);
+    expect(payoutActionsFor({ status: 'held_by_the_bank', owed: 'payable.agent' })).toEqual([]);
   });
 });

@@ -48,6 +48,9 @@ import { EN_VALUES_MORE } from './en/values-more';
 import { EN_LINES } from './en/lines';
 import { EN_SITE_STOP } from './en/site-stop';
 import { EN_STAFF_ORDERS } from './en/staff-orders';
+import { EN_BUYER_RETURNS } from './en/buyer-returns';
+import { EN_SHOP_HOURS } from './en/shop-hours';
+import { EN_CLOSED_BOX } from './en/closed-box';
 import { SW_BELL } from './sw/bell';
 import { SW_DISPATCHER_A } from './sw/dispatcher-a';
 import { SW_DISPATCHER_B } from './sw/dispatcher-b';
@@ -94,6 +97,9 @@ import { SW_VALUES_MORE } from './sw/values-more';
 import { SW_LINES } from './sw/lines';
 import { SW_SITE_STOP } from './sw/site-stop';
 import { SW_STAFF_ORDERS } from './sw/staff-orders';
+import { SW_BUYER_RETURNS } from './sw/buyer-returns';
+import { SW_SHOP_HOURS } from './sw/shop-hours';
+import { SW_CLOSED_BOX } from './sw/closed-box';
 import { NL_BELL } from './nl/bell';
 import { NL_DISPATCHER_A } from './nl/dispatcher-a';
 import { NL_DISPATCHER_B } from './nl/dispatcher-b';
@@ -140,6 +146,9 @@ import { NL_VALUES_MORE } from './nl/values-more';
 import { NL_LINES } from './nl/lines';
 import { NL_SITE_STOP } from './nl/site-stop';
 import { NL_STAFF_ORDERS } from './nl/staff-orders';
+import { NL_BUYER_RETURNS } from './nl/buyer-returns';
+import { NL_SHOP_HOURS } from './nl/shop-hours';
+import { NL_CLOSED_BOX } from './nl/closed-box';
 import { AM_BELL } from './am/bell';
 import { AM_DISPATCHER_A } from './am/dispatcher-a';
 import { AM_DISPATCHER_B } from './am/dispatcher-b';
@@ -186,6 +195,9 @@ import { AM_VALUES_MORE } from './am/values-more';
 import { AM_LINES } from './am/lines';
 import { AM_SITE_STOP } from './am/site-stop';
 import { AM_STAFF_ORDERS } from './am/staff-orders';
+import { AM_BUYER_RETURNS } from './am/buyer-returns';
+import { AM_SHOP_HOURS } from './am/shop-hours';
+import { AM_CLOSED_BOX } from './am/closed-box';
 import { BG_BELL } from './bg/bell';
 import { BG_DISPATCHER_A } from './bg/dispatcher-a';
 import { BG_DISPATCHER_B } from './bg/dispatcher-b';
@@ -232,6 +244,9 @@ import { BG_VALUES_MORE } from './bg/values-more';
 import { BG_LINES } from './bg/lines';
 import { BG_SITE_STOP } from './bg/site-stop';
 import { BG_STAFF_ORDERS } from './bg/staff-orders';
+import { BG_BUYER_RETURNS } from './bg/buyer-returns';
+import { BG_SHOP_HOURS } from './bg/shop-hours';
+import { BG_CLOSED_BOX } from './bg/closed-box';
 
 /** Each part's English, by its file: a key is in one part only. */
 export const NOTICE_AREAS = {
@@ -281,6 +296,9 @@ export const NOTICE_AREAS = {
   'lines': EN_LINES,
   'site-stop': EN_SITE_STOP,
   'staff-orders': EN_STAFF_ORDERS,
+  'buyer-returns': EN_BUYER_RETURNS,
+  'shop-hours': EN_SHOP_HOURS,
+  'closed-box': EN_CLOSED_BOX,
 } as const;
 
 export const NOTICE_EN = {
@@ -330,6 +348,9 @@ export const NOTICE_EN = {
   ...EN_LINES,
   ...EN_SITE_STOP,
   ...EN_STAFF_ORDERS,
+  ...EN_BUYER_RETURNS,
+  ...EN_SHOP_HOURS,
+  ...EN_CLOSED_BOX,
 } as const;
 
 export type NoticeKey = keyof typeof NOTICE_EN;
@@ -383,6 +404,9 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'lines': SW_LINES,
     'site-stop': SW_SITE_STOP,
     'staff-orders': SW_STAFF_ORDERS,
+    'buyer-returns': SW_BUYER_RETURNS,
+    'shop-hours': SW_SHOP_HOURS,
+    'closed-box': SW_CLOSED_BOX,
   },
   nl: {
     'bell': NL_BELL,
@@ -431,6 +455,9 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'lines': NL_LINES,
     'site-stop': NL_SITE_STOP,
     'staff-orders': NL_STAFF_ORDERS,
+    'buyer-returns': NL_BUYER_RETURNS,
+    'shop-hours': NL_SHOP_HOURS,
+    'closed-box': NL_CLOSED_BOX,
   },
   am: {
     'bell': AM_BELL,
@@ -479,6 +506,9 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'lines': AM_LINES,
     'site-stop': AM_SITE_STOP,
     'staff-orders': AM_STAFF_ORDERS,
+    'buyer-returns': AM_BUYER_RETURNS,
+    'shop-hours': AM_SHOP_HOURS,
+    'closed-box': AM_CLOSED_BOX,
   },
   bg: {
     'bell': BG_BELL,
@@ -527,6 +557,9 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'lines': BG_LINES,
     'site-stop': BG_SITE_STOP,
     'staff-orders': BG_STAFF_ORDERS,
+    'buyer-returns': BG_BUYER_RETURNS,
+    'shop-hours': BG_SHOP_HOURS,
+    'closed-box': BG_CLOSED_BOX,
   },
 };
 

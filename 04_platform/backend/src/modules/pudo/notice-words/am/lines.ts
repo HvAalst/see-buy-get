@@ -92,6 +92,7 @@ export const AM_LINES: Record<keyof typeof EN_LINES, string> = {
   'scanNote.gaveUpSenderMay': 'ተቀባዩ ይገባኛል ጥያቄያቸውን ትተዋል · ላኪው አሁንም መልሶ ሊወስደው ይችላል',
   'scanNote.gaveUpDisposal': 'ተቀባዩ ይገባኛል ጥያቄያቸውን ትተዋል · መወገድን ይጠብቃል',
   'scanNote.noAnswerStaff': 'ከነጻ ጊዜው በኋላ ለ{days} ቀናት ከተቀባዩ መልስ የለም · የSeeBuyGet ሠራተኞች ይወስናሉ',
+  'scanNote.keptNoRule': 'በዚህ አገር ማንም ለማይወስዳቸው ዕቃዎች ደንብ ሳይኖር በSeeBuyGet ሠራተኞች ተዘግቷል · በመደርደሪያው ላይ ይቆያል፣ አሁንም የባለቤቱ ነው',
   'scanNote.inboundOrder': 'ገቢ · ትዕዛዝ {order}',
   'lines.byCompanyAdministrator': 'የድርጅትዎ አስተዳዳሪ',
   'scanNote.peerSendCreated': 'በአንድ ሰው የተላከ · በ{shop} የሚሰጥ',

@@ -7,7 +7,7 @@ import { BooksService } from '../books/books.service';
 import { ACCOUNT_CODES } from '../books/books.types';
 import { EntityService } from '../entity/entity.service';
 import { sameSigner, type Signer } from '../entity/same-person';
-import { IN_FLIGHT, PAYOUT_RAIL, Payout, PayoutRail, PayoutStatus, RailOutcome, type PassedByReason, type PayeeRunOutcome } from './payout.types';
+import { IN_FLIGHT, PAYOUT_RAIL, Payout, PayoutRail, PayoutStatus, RailOutcome, type PassedByReason, type PayeeRunOutcome, type TakeOutTurn, type TakeOutWatch } from './payout.types';
 import { isSandbox } from '../runtime/sandbox';
 import { MPESA_PAYOUT_RAIL, type B2cResult, type MpesaPayoutRail } from './mpesa-payout-rail.adapter';
 import { isRefusal, payoutWayOf, type PayoutDestination, type PayoutDestinationRefusal, type PayoutDestinations, type PayoutWay } from './payout-ways';
@@ -69,6 +69,78 @@ export class PayoutService {
     this.destinations.push(destinations);
   }
 
+  /** 2026-12-15 (E2) — who hears what became of a shop's take-out, once its books have moved (ShopTakeOutService). Registered at boot. */
+  private readonly takeOutWatches: TakeOutWatch[] = [];
+  registerTakeOutWatch(watch: TakeOutWatch): void {
+    this.takeOutWatches.push(watch);
+  }
+
+  /** Told after the books moved: a watcher that throws never undoes a payment that happened. */
+  private tellTakeOut(told: TakeOutTurn): void {
+    for (const watch of this.takeOutWatches) {
+      try {
+        watch(told);
+      } catch {
+        /* the books stand; the telling is best effort */
+      }
+    }
+  }
+
+  /**
+   * 2026-12-15 (E2) — A SHOP'S TAKE-OUT THAT DID NOT GO, BACK INTO ITS BALANCE: refused by staff, refused by the rail, failed or —
+   * after it settled — bounced. Unlike a provider's earnings, which stay owed for the next run, a take-out was the shop's own ask:
+   * the money is its balance again at once, to spend or to ask for again (the common practice of a wallet withdrawal that fails).
+   */
+  private putBack(payout: Payout, from: 'payable' | 'custody'): string {
+    return this.books.post({
+      entityId: payout.entityId,
+      kind: from === 'payable' ? 'shop-take-out-back' : 'shop-take-out-reversal',
+      ref: payout.payoutId,
+      currency: payout.currency,
+      lines: [
+        from === 'payable' ? { code: ACCOUNT_CODES.PAYABLE_AGENT, counterparty: payout.payeeDid, amount: payout.amount } : { code: ACCOUNT_CODES.CASH_CUSTODY, amount: payout.amount },
+        { code: ACCOUNT_CODES.DEPOSIT_AGENT, counterparty: payout.payeeDid, amount: -payout.amount },
+      ],
+    }).entryId;
+  }
+
+  /**
+   * 2026-12-16 (G-2, G-3) — A SHOP'S TAKE-OUT NOT YET RAISED, BACK INTO ITS BALANCE: cancelled by the shop, passed by on three runs, or
+   * put back by staff (ShopTakeOutService.giveBack). Refused, before anything is written, where the shop is not waiting for that much.
+   * The take-out side writes the register row and tells the shop: nothing is told from here.
+   */
+  takeOutBack(input: { entityId: string; payeeDid: string; amount: number; currency: string; ref: string }): string {
+    const waiting = this.books.outstanding(input.entityId, ACCOUNT_CODES.PAYABLE_AGENT, input.currency).find((o) => o.counterparty === input.payeeDid)?.amount ?? 0;
+    if (!(input.amount > 0) || waiting + 1e-9 < input.amount) throw refused('CONFLICT', said('refuse.takeOut.notWaiting'));
+    return this.books.post({
+      entityId: input.entityId,
+      kind: 'shop-take-out-back',
+      ref: input.ref,
+      currency: input.currency,
+      lines: [
+        { code: ACCOUNT_CODES.PAYABLE_AGENT, counterparty: input.payeeDid, amount: input.amount },
+        { code: ACCOUNT_CODES.DEPOSIT_AGENT, counterparty: input.payeeDid, amount: -input.amount },
+      ],
+    }).entryId;
+  }
+
+  /**
+   * 2026-12-16 (G-2, G-3) — A SHOP'S TAKE-OUT RAISED BUT NOT YET SENT, WITHDRAWN: the payout ends as not sent (`failed`, with why), and
+   * the money goes back into the shop's balance at once. Only while it is raised: once handed to the rail it may land, and is left to
+   * the rail's answer. Told to nobody from here: the take-out side writes the row and tells the shop.
+   */
+  withdrawTakeOut(payoutId: string, reason: string, now: number = Date.now()): { entryId: string; amount: number } {
+    const payout = this.require(payoutId);
+    if (payout.owed !== ACCOUNT_CODES.PAYABLE_AGENT) throw refused('INVALID_STATE', said('refuse.takeOut.notWaiting'));
+    if (payout.status !== 'requested') throw refused('CONFLICT', said('refuse.takeOut.alreadySent'));
+    const entryId = this.putBack(payout, 'payable');
+    payout.status = 'failed';
+    payout.failedAt = new Date(now).toISOString();
+    payout.failureReason = reason;
+    this.save(payout);
+    return { entryId, amount: payout.amount };
+  }
+
   /**
    * Where this payee is paid, from whichever source keeps its number. A number one source keeps wins over another source's
    * refusal (a person owed back what their door load did not use has no payout number, and needs none); only where none has
@@ -120,25 +192,28 @@ export class PayoutService {
     const at = new Date(now).toISOString();
     const keep = (payeeDid: string, outcome: Pick<PayeeRunOutcome, 'outcome' | 'reason' | 'until'>) =>
       this.runOutcomes.set(`${entityId}|${payeeDid}`, { entityId, payeeDid, at, day, way, ...outcome });
-    const pass = (payeeDid: string, reason: string, code: PassedByReason, until?: string) => {
+    // 2026-12-16 (G-3) — a shop's take-out passed by is told to the take-out side, which counts the runs (ShopTakeOutService).
+    const pass = (payeeDid: string, reason: string, code: PassedByReason, until?: string, owedAs?: string) => {
       skipped.push({ payeeDid, reason });
       keep(payeeDid, { outcome: 'passed', reason: code, ...(until ? { until } : {}) });
+      if (owedAs === ACCOUNT_CODES.PAYABLE_AGENT) this.tellTakeOut({ turn: 'passed', entityId, payeeDid, reason: code, day, at, ...(until ? { until } : {}) });
     };
 
-    // What providers earned, then what people are owed back from loads to their door they paid for first (2026-10-27).
-    const owing = (code: typeof ACCOUNT_CODES.PAYABLE_PROVIDER | typeof ACCOUNT_CODES.PAYABLE_PERSON) => this.books.outstanding(entityId, code, currency).map((o) => ({ ...o, code }));
-    for (const { counterparty, amount: owed, code } of [...owing(ACCOUNT_CODES.PAYABLE_PROVIDER), ...owing(ACCOUNT_CODES.PAYABLE_PERSON)]) {
+    // What providers earned, then what people are owed back from loads to their door they paid for first (2026-10-27), then what
+    // shops asked to take out of their balance (2026-12-15, E2).
+    const owing = (code: typeof ACCOUNT_CODES.PAYABLE_PROVIDER | typeof ACCOUNT_CODES.PAYABLE_PERSON | typeof ACCOUNT_CODES.PAYABLE_AGENT) => this.books.outstanding(entityId, code, currency).map((o) => ({ ...o, code }));
+    for (const { counterparty, amount: owed, code } of [...owing(ACCOUNT_CODES.PAYABLE_PROVIDER), ...owing(ACCOUNT_CODES.PAYABLE_PERSON), ...owing(ACCOUNT_CODES.PAYABLE_AGENT)]) {
       // M-Pesa pays whole shillings: the cents stay owed, to the next run, rather than be rounded away or up.
       const amount = way === 'mpesa' ? Math.floor(owed) : owed;
       if (amount < 1 && way === 'mpesa') {
-        pass(counterparty, 'less than one shilling owed', 'below_minimum');
+        pass(counterparty, 'less than one shilling owed', 'below_minimum', undefined, code);
         continue;
       }
       // Asked first: a payee who may not be paid out is not short of cash or already paid — they are owed,
       // and the run says so by name rather than raising a payment that must never be submitted.
       const barred = this.payeeGate?.(counterparty);
       if (barred) {
-        pass(counterparty, barred, 'not_paid_out');
+        pass(counterparty, barred, 'not_paid_out', undefined, code);
         continue;
       }
       // Paid today, or a payment on its way: not passed by — the run that raised that payment keeps how it went.
@@ -156,13 +231,13 @@ export class PayoutService {
       // less than a day ago, is owed — and the run says why it is not paid today.
       const destination = way === 'mpesa' ? this.destinationOf(counterparty, way, now) : undefined;
       if (destination && isRefusal(destination)) {
-        pass(counterparty, destination.reason, destination.code ?? 'other', destination.until);
+        pass(counterparty, destination.reason, destination.code ?? 'other', destination.until, code);
         continue;
       }
       if (amount > available) {
         // Stated, not silently trimmed. A part-payment nobody asked for is worse than a clear "not today":
         // it looks like the amount was wrong rather than like the money was short.
-        pass(counterparty, 'not enough cash held to cover it', 'cash_short');
+        pass(counterparty, 'not enough cash held to cover it', 'cash_short', undefined, code);
         continue;
       }
       const payout: Payout = {
@@ -172,7 +247,7 @@ export class PayoutService {
         amount,
         currency,
         status: 'requested',
-        ...(code === ACCOUNT_CODES.PAYABLE_PERSON ? { owed: code } : {}),
+        ...(code !== ACCOUNT_CODES.PAYABLE_PROVIDER ? { owed: code } : {}),
         way,
         ...(destination ? { destination } : {}),
         day,
@@ -316,8 +391,11 @@ export class PayoutService {
     if (result.paid) {
       if (payout.status === 'settled' || payout.status === 'reversed') return payout;
       const wasFailed = payout.status === 'failed';
+      // 2026-12-15 (E2) — a shop's take-out put back into its balance when it failed, paid after all: it leaves the balance again
+      // (the shop may have spent it meanwhile, and then owes it — said to the shop), so that it is paid once, not twice.
+      const takenAgain = wasFailed && payout.owed === ACCOUNT_CODES.PAYABLE_AGENT ? this.takeOutAgain(payout) : undefined;
       payout.status = 'submitted';
-      const settled = this.settle(payout.payoutId, result.receipt, now);
+      const settled = this.settleWhole(payout.payoutId, result.receipt, now, takenAgain);
       if (wasFailed) {
         settled.railNote = 'Paid by M-Pesa after it was marked failed. If it was raised again since, check it was not paid twice.';
         this.save(settled);
@@ -363,14 +441,19 @@ export class PayoutService {
    * paying somebody actually is. Nothing before this point touched either.
    */
   settle(payoutId: string, providerRef?: string, now: number = Date.now()): Payout {
+    return this.settleWhole(payoutId, providerRef, now);
+  }
+
+  /** `takenAgain`: the entry that took a put-back take-out out of the shop's balance again, as it was paid after all. */
+  private settleWhole(payoutId: string, providerRef: string | undefined, now: number, takenAgain?: string): Payout {
     const payout = this.require(payoutId);
     if (payout.status === 'settled') return payout; // a rail that confirms twice has not paid twice
     if (payout.status !== 'submitted') throw refused('INVALID_STATE', said('refuse.payout.settleSubmitted', { status: codeSaid('payout', payout.status) }));
-    // The payable it was raised against: a provider's earnings, or what a person is owed back.
+    // The payable it was raised against: a provider's earnings, what a person is owed back, or what a shop asked to take out.
     const owed = payout.owed ?? ACCOUNT_CODES.PAYABLE_PROVIDER;
     const entry = this.books.post({
       entityId: payout.entityId,
-      kind: owed === ACCOUNT_CODES.PAYABLE_PERSON ? 'person-refund' : 'provider-settlement',
+      kind: owed === ACCOUNT_CODES.PAYABLE_PERSON ? 'person-refund' : owed === ACCOUNT_CODES.PAYABLE_AGENT ? 'shop-take-out' : 'provider-settlement',
       ref: payout.payoutId,
       currency: payout.currency,
       lines: [
@@ -382,19 +465,41 @@ export class PayoutService {
     payout.settledAt = new Date(now).toISOString();
     payout.entryId = entry.entryId;
     if (providerRef) payout.providerRef = providerRef;
-    return this.save(payout);
+    const saved = this.save(payout);
+    if (owed === ACCOUNT_CODES.PAYABLE_AGENT) this.tellTakeOut(takenAgain ? { payout: saved, turn: 'paidAfterBack', entryId: takenAgain } : { payout: saved, turn: 'paid' });
+    return saved;
   }
 
-  /** It did not go. The payable stands, untouched, because the money is still owed. */
+  /** A put-back take-out paid after all: out of the shop's balance again, into what it is waiting to be paid — then settled. */
+  private takeOutAgain(payout: Payout): string {
+    return this.books.post({
+      entityId: payout.entityId,
+      kind: 'shop-take-out-again',
+      ref: payout.payoutId,
+      currency: payout.currency,
+      lines: [
+        { code: ACCOUNT_CODES.DEPOSIT_AGENT, counterparty: payout.payeeDid, amount: payout.amount },
+        { code: ACCOUNT_CODES.PAYABLE_AGENT, counterparty: payout.payeeDid, amount: -payout.amount },
+      ],
+    }).entryId;
+  }
+
+  /**
+   * It did not go. The payable stands, untouched, because the money is still owed — save a shop's take-out (2026-12-15, E2): that
+   * was the shop's own ask, and goes back into its balance at once, the books first.
+   */
   fail(payoutId: string, reason: string, now: number = Date.now()): Payout {
     const payout = this.require(payoutId);
     if (payout.status !== 'requested' && payout.status !== 'submitted') {
       throw refused('INVALID_STATE', said('refuse.payout.failOnItsWay', { status: codeSaid('payout', payout.status) }));
     }
+    const back = payout.owed === ACCOUNT_CODES.PAYABLE_AGENT ? this.putBack(payout, 'payable') : undefined;
     payout.status = 'failed';
     payout.failedAt = new Date(now).toISOString();
     payout.failureReason = reason;
-    return this.save(payout);
+    const saved = this.save(payout);
+    if (back) this.tellTakeOut({ payout: saved, turn: 'back', entryId: back });
+    return saved;
   }
 
   /**
@@ -408,6 +513,17 @@ export class PayoutService {
     const payout = this.require(payoutId);
     if (payout.status !== 'settled') throw refused('INVALID_STATE', said('refuse.payout.reverseSettled', { status: codeSaid('payout', payout.status) }));
     const owed = payout.owed ?? ACCOUNT_CODES.PAYABLE_PROVIDER;
+    // 2026-12-15 (E2) — a shop's take-out that came back goes straight back into its balance: the cash came back, and is its again.
+    if (owed === ACCOUNT_CODES.PAYABLE_AGENT) {
+      const back = this.putBack(payout, 'custody');
+      payout.status = 'reversed';
+      payout.reversedAt = new Date(now).toISOString();
+      payout.reversalEntryId = back;
+      payout.failureReason = reason;
+      const saved = this.save(payout);
+      this.tellTakeOut({ payout: saved, turn: 'back', entryId: back });
+      return saved;
+    }
     const entry = this.books.post({
       entityId: payout.entityId,
       kind: owed === ACCOUNT_CODES.PAYABLE_PERSON ? 'person-refund-reversal' : 'provider-settlement-reversal',

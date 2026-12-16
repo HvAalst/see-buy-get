@@ -6,7 +6,7 @@ import { t } from '../i18n';
 import { tap } from '../taps';
 import '../../apps/agent/english';
 import { CLOSE_WAIT_MS, PracticeBlocked, PracticeCoach, stepAfter, type PracticeStep } from './PracticeCoach';
-import type { PracticeCall, PracticeRun } from './practice-boot';
+import { tellOutside, type PracticeCall, type PracticeRun } from './practice-boot';
 
 /*
  * 2026-12-14 — THE STRIP OVER A PRACTICE ROUND, TAPPED THROUGH. It moves on by itself when the app did what a step asks,
@@ -104,6 +104,16 @@ describe('the strip over a practice round', () => {
     expect(went).toEqual([]);
     await act(async () => tap(button(t('learn.practice.goOn'))!));
     expect(went).toEqual([`${window.location.pathname}?lesson=shop.take-in&practised=1`]);
+  });
+
+  it('says, in words, that a link to another page or app is not part of this practice — and stops saying it as the round moves on', async () => {
+    const { run, did } = round();
+    await draw(run);
+    expect(text()).not.toContain(t('learn.practice.outside'));
+    await act(async () => tellOutside('https://elsewhere.test/'));
+    expect(text()).toContain(t('learn.practice.outside'));
+    await act(async () => did('GET', '/v1/look'));
+    expect(text()).not.toContain(t('learn.practice.outside'));
   });
 
   it('can be stopped at any step: back to the lesson, not marked as practised', async () => {

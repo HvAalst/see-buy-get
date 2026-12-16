@@ -855,4 +855,5 @@ export const words: Record<string, string> = {
   "vendor.log.secretMade": "አዲስ የፊርማ ሚስጥር ፈጠረ",
   "vendor.log.devInvited": "{name}ን እንደ ገንቢ ጋበዘ",
   "vendor.log.devRemoved": "{name}ን ከገንቢነት አስወጣ",
+  "vendor.mint.originClosed": "ከ{from} እስከ {to} ዝግ",
 };

@@ -32,15 +32,17 @@ import { paperDay, paperLapsesAt } from './papers';
 import { VEHICLE_CLASSES } from './fleet.config';
 import type { NoticeKey } from './notice-words/catalog';
 import { COLLECTED_AT_SHOP_REASON, THE_COURIER } from './notice-words/system-words';
-import { GeoPoint, type CounterRefusalReason, type Parcel } from './pudo.types';
+import { GeoPoint, type CounterRefusalReason, type Parcel, type ReturnOffer } from './pudo.types';
 import { loadLink, runLink, type NotificationKind } from './notification.types';
 import type { SiteNameRefusedTold, SitePinAskedTold, SiteStopTold } from './site-stop';
 import { clockPlaceOf, type HubClockLostTold } from './hub-clock';
 import type { VehicleServiceOrderTold } from './vehicle.service';
 import type { FleetCodeRotatedTold } from './fleet.types';
 import { officeSaid } from './office-said';
-import { at, day, money, noticeOf, number, said } from './notice-words/say';
+import { at, countryName, day, money, noticeOf, number, said } from './notice-words/say';
 import type { Said, SayValue } from './notice-words/say';
+import { type UnclaimedGoodsRule } from './country-checklist';
+import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { slotSaid } from './shelf-slot';
 /** 2026-11-24 — a UIT or UTN running out, as FiscalCodeSweeper publishes it (DispatchService.fiscalCodesToTell). */
 type FiscalCodeExpiring = ReturnType<DispatchService['fiscalCodesToTell']>[number];
@@ -669,8 +671,9 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     this.events.subscribe<{ agentDid: string; reason: 'shelf' | 'cap' }>(GlosEvent.Pudo.BookingTurnedAway, (e) => this.onBookingTurnedAway(e.payload));
     // 2026-12-14 — a parcel nobody collects: its shop told when its receiver gives it up, and when staff close it.
     this.events.subscribe<{ parcelId: string; agentDid: string }>(GlosEvent.Pudo.ParcelGivenUp, (e) => this.tellShopUncollected(e.payload.parcelId, 'given_up'));
-    this.events.subscribe<{ parcelId: string; agentDid: string; paidToShop: number; currency: string }>(GlosEvent.Pudo.ParcelWrittenOff, (e) =>
-      this.tellShopUncollected(e.payload.parcelId, 'closed', { amount: e.payload.paidToShop, currency: e.payload.currency }),
+    // 2026-12-15 — and what it does with the box: keep it where there is no rule for unclaimed goods yet, else as the rule says (E8).
+    this.events.subscribe<{ parcelId: string; agentDid: string; paidToShop: number; currency: string; kept?: boolean; rule?: UnclaimedGoodsRule; country?: string; toHub?: string }>(GlosEvent.Pudo.ParcelWrittenOff, (e) =>
+      this.tellShopUncollected(e.payload.parcelId, 'closed', { amount: e.payload.paidToShop, currency: e.payload.currency }, e.payload.kept === undefined ? undefined : { kept: e.payload.kept, rule: e.payload.rule, country: e.payload.country, toHub: e.payload.toHub }),
     );
     // 2026-11-06 — a booking moved to another drop-off shop by its booker: the new shop expects it, as at a booking.
     this.events.subscribe<{ parcelId: string; originAgentDid?: string }>(GlosEvent.Pudo.DropOffMoved, (e) => this.onMinted(e.payload));
@@ -2959,7 +2962,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       // 2026-12-14 — its shop is closed for now: "come and collect it" would send them to a shut door, and its free days
       // are not running. Not stamped, so it waits; the notice that the shop is open again is the reminder, where it is
       // still due then (ShopChoiceService.onShopOpened stamps it).
-      if (parcel.destAgentDid && this.agents.find(parcel.destAgentDid)?.openState === 'closed') continue;
+      // 2026-12-15 — or a closure it planned covers this moment (E6): told when it is over, with the days added (ShopHoursService).
+      if (parcel.destAgentDid && (this.agents.closedNow?.(parcel.destAgentDid, now) ?? this.agents.find(parcel.destAgentDid)?.openState === 'closed')) continue;
       const person = accountFor(this.parcels.receiverOf(parcel), this.persons);
       // Stamped even when there is nobody to tell, so a receiver who signs up next week is not greeted by
       // a reminder about a parcel that has been waiting a fortnight.
@@ -3563,7 +3567,35 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       await this.tellReceiverNoAnswer(parcel.parcelId, 'now');
       await this.tellShopUncollected(parcel.parcelId, 'no_answer');
     }
+    // 2026-12-15 — RETURN OFFERS TO STORES, SWITCHED ON PER COUNTRY (E7): last, so a store is asked only of a parcel the network has
+    // admitted nobody is coming for. Each store told once, on its bell. A hand-built spec's stand-in has no such step.
+    const offered = typeof this.unclaimed.offerReturns === 'function' ? this.unclaimed.offerReturns(now) : [];
+    for (const offer of offered) await this.tellStoreReturnOffered(offer);
     return { reminded, closed };
+  }
+
+  /**
+   * 2026-12-15 — A STORE IS OFFERED A PARCEL OF ITS BACK (E7): what the journey home and the shelf cost together, and by when it
+   * answers. On its bell (a business's own store, on the business's), opening its Orders, where the offer waits — never a text.
+   */
+  private async tellStoreReturnOffered(offer: ReturnOffer): Promise<void> {
+    try {
+      const vendor = this.vendors.get(offer.vendorId);
+      const total = Math.round((offer.returnCost + (offer.holdingCost ?? 0)) * 100) / 100;
+      const until = offer.expiresAt.slice(0, 10);
+      await this.notifications.notify(vendor.business?.did ?? vendor.did, {
+        kind: 'return_offered',
+        ...noticeOf(
+          said('dispatch2.returnOffered.title', { parcel: offer.parcelId }),
+          said('dispatch2.returnOffered.body', { total: money(`${offer.currency} ${total.toFixed(2)}`, total, offer.currency), until: day(until, until) }),
+        ),
+        link: '/',
+        tag: `return-offered:${offer.offerId}`,
+        data: { parcelId: offer.parcelId, offerId: offer.offerId },
+      });
+    } catch (err) {
+      this.logger.warn(`return offer notice failed for ${offer.parcelId}: ${(err as Error).message}`);
+    }
   }
 
   /**
@@ -3572,14 +3604,31 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
    * holding stopped with no answer, staff closed it. Each is said on the shop's bell, once, in its language — never a text
    * message — and opens the parcel in one tap (the owner: "a notice with a place opens there in one tap").
    *
-   * What staff closing it says is the fact only: nothing in the system says what the shop does with the box itself then (the
-   * staff flow writes the rule they applied, free text, and hands the slot back), so the notice does not invent it.
+   * 2026-12-15 — STAFF CLOSING IT SAYS WHAT THE SHOP DOES WITH THE BOX (E8): where its country has no rule for unclaimed goods
+   * confirmed on its tick list, keep it in its slot — nothing was closed physically, and its owner's code still opens it; under a
+   * rule, what the rule says (give it to the next driver for the hub, or keep it aside until staff collect it) and what the law
+   * does with it then.
    */
-  private async tellShopUncollected(parcelId: string, why: 'past_free' | 'given_up' | 'no_answer' | 'closed', paid?: { amount: number; currency: string }): Promise<void> {
+  private async tellShopUncollected(
+    parcelId: string,
+    why: 'past_free' | 'given_up' | 'no_answer' | 'closed',
+    paid?: { amount: number; currency: string },
+    closed?: { kept: boolean; rule?: UnclaimedGoodsRule; country?: string; toHub?: string },
+  ): Promise<void> {
     try {
       const parcel = this.parcels.get(parcelId);
       const did = parcel.destAgentDid;
       if (!did || !this.shop(did)) return;
+      const amount = paid && paid.amount > 0 ? money(`${paid.currency} ${paid.amount.toFixed(2)}`, paid.amount, paid.currency) : undefined;
+      const closedBody = () => {
+        if (!closed) return amount ? said('dispatch2.shopClosedByStaff.body', { amount }) : said('dispatch2.shopClosedByStaff.bodyNothing');
+        if (closed.kept || !closed.rule) return amount ? said('dispatch2.shopClosedByStaff.keptPaid', { amount }) : said('dispatch2.shopClosedByStaff.kept');
+        // 2026-12-16 — to the hub by name, found on the shop's Hand over screen; under `to_hub` with no hub serving its area, kept aside.
+        const todo = closed.toHub ? said('dispatch2.shopClosedByStaff.todo.toHubNamed', { hub: closed.toHub }) : said('dispatch2.shopClosedByStaff.todo.keep');
+        const after = said(`dispatch2.shopClosedByStaff.after.${closed.rule.after}` as NoticeKey);
+        const country = countryName(catalogueEntry(closed.country)?.name ?? closed.country ?? '', closed.country ?? '');
+        return amount ? said('dispatch2.shopClosedByStaff.ruledPaid', { amount, todo, after, country }) : said('dispatch2.shopClosedByStaff.ruled', { todo, after, country });
+      };
       const words =
         why === 'past_free'
           ? noticeOf(said('dispatch2.shopUnclaimed.title', { parcel: parcelId }), said('dispatch2.shopUnclaimed.body', { days: NO_ANSWER_AFTER_DAYS }))
@@ -3587,17 +3636,13 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
             ? noticeOf(said('dispatch2.shopGaveUp.title', { parcel: parcelId }), said('dispatch2.shopGaveUp.body'))
             : why === 'no_answer'
               ? noticeOf(said('dispatch2.shopNoAnswer.title', { parcel: parcelId }), said('dispatch2.shopNoAnswer.body', { days: NO_ANSWER_AFTER_DAYS }))
-              : noticeOf(
-                  said('dispatch2.shopClosedByStaff.title', { parcel: parcelId }),
-                  paid && paid.amount > 0
-                    ? said('dispatch2.shopClosedByStaff.body', { amount: money(`${paid.currency} ${paid.amount.toFixed(2)}`, paid.amount, paid.currency) })
-                    : said('dispatch2.shopClosedByStaff.bodyNothing'),
-                );
+              : noticeOf(said('dispatch2.shopClosedByStaff.title', { parcel: parcelId }), closedBody());
       await this.notifications.notify(did, {
         kind: 'shelf_uncollected',
         ...words,
         // The parcel itself, found in Hand out as a scanned code finds it (the Shop app's `?parcel=`).
-        link: `/?parcel=${encodeURIComponent(parcelId)}`,
+        // 2026-12-16 — a box going to the hub opens where the shop hands it to the driver: its Hand over screen.
+        link: closed?.toHub ? '/?go=handover' : `/?parcel=${encodeURIComponent(parcelId)}`,
         tag: `shelf-uncollected:${why}:${parcelId}`,
         data: { parcelId, why },
       });

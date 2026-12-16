@@ -24,7 +24,7 @@ export const AM_VALUES_CARRIERS: Record<keyof typeof EN_VALUES_CARRIERS, string>
   'refuse.loadSeal.photo.officialPaper': 'ኦፊሴላዊውን ወረቀት ፎቶ ያንሱ',
   // What a shop or a counter still lacks (agent.service.ts).
   'refuse.agent.unmet.slots': 'መደርደሪያው ቢያንስ {n} ክፍሎች (ረድፍ × አምድ) ሊኖሩት ይገባል',
-  'refuse.agent.unmet.hours': 'በአማካይ በቀን ቢያንስ {n} ሰዓት መክፈት አለበት',
+  'refuse.agent.unmet.hours': 'በሳምንት ቢያንስ {days} ቀናት፣ በእያንዳንዳቸውም ቢያንስ {hours} ሰዓት መክፈት አለበት',
   'refuse.agent.unmet.android': 'መሣሪያው Android {n} እና በላይ መሆን አለበት',
   'refuse.agent.unmet.power': 'የሚተማመኑበት የኃይል ምንጭ ያስፈልጋል',
   'refuse.agent.unmet.licence': 'ትክክለኛ የንግድ ፈቃድ ያስፈልጋል',

@@ -1,6 +1,6 @@
 import { haversineKm } from './geo';
-import { averageOpenHours } from './hours';
-import { MIN_OPEN_HOURS, MIN_SLOTS } from './pudo.config';
+import { meetsHoursRule } from './hours';
+import { MIN_DAY_HOURS, MIN_OPEN_DAYS, MIN_SLOTS } from './pudo.config';
 import type { Agent, GeoPoint } from './pudo.types';
 
 /**
@@ -10,7 +10,8 @@ import type { Agent, GeoPoint } from './pudo.types';
  *
  *  - `pin`   — it stands where its address places it until it drops its own pin (a geocoded place is approximate until the
  *              place itself confirms it). Shown, never refused: the address found a real place, or the shop was not made.
- *  - `hours` — open fewer than MIN_OPEN_HOURS on an average open day: its papers wait for it (AgentService.submitKyc).
+ *  - `hours` — open fewer than MIN_OPEN_DAYS days of at least MIN_DAY_HOURS hours a week (2026-12-15, E6): its papers wait for it
+ *              (AgentService.submitKyc).
  *  - `shelf` — fewer than MIN_SLOTS slots: its papers wait for it too.
  *
  * Pure: the rule the papers are held to and the list the Shop app shows are one function, so the two never disagree.
@@ -30,7 +31,7 @@ export function locatedByOf(a: Pick<Agent, 'locatedBy'>): 'pin' | 'address' {
 export function setUpLeftOf(a: Pick<Agent, 'locatedBy' | 'openingHours' | 'shelf'>): SetUpItem[] {
   const left: SetUpItem[] = [];
   if (locatedByOf(a) !== 'pin') left.push('pin');
-  if (averageOpenHours(a.openingHours ?? {}) < MIN_OPEN_HOURS) left.push('hours');
+  if (!meetsHoursRule(a.openingHours)) left.push('hours');
   if ((a.shelf?.rows ?? 0) * (a.shelf?.cols ?? 0) < MIN_SLOTS) left.push('shelf');
   return left;
 }
@@ -64,5 +65,5 @@ export function pinApartOf(pinned: boolean, a: { location?: GeoPoint; addressPla
   return { addressFoundTo: a.addressFoundTo === 'street' ? 'street' : 'town', ...(km === undefined ? {} : { pinFromAddressKm: km }) };
 }
 
-/** The least a shop's hours and shelf are held to, for a screen to say beside the items. */
-export const SET_UP_LEAST = { hours: MIN_OPEN_HOURS, slots: MIN_SLOTS } as const;
+/** The least a shop's hours (days a week, hours on each — 2026-12-15, E6) and its shelf are held to, for a screen to say beside the items. */
+export const SET_UP_LEAST = { days: MIN_OPEN_DAYS, dayHours: MIN_DAY_HOURS, slots: MIN_SLOTS } as const;

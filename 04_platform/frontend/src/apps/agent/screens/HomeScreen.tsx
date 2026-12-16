@@ -24,9 +24,13 @@ import type { GeoPoint } from '../../../shared/geo';
 import type { AgentView, Weekday, WeeklyHours } from '../types';
 import { useConnectivity } from '../../../shared/connectivity';
 import { DeclarationCard } from '../../../shared/DeclarationCard';
+import { RecordDeclarationCard } from '../../../shared/RecordDeclarationCard';
 import type { SbgClient } from '../../../lib/sbg';
 import { ComingInCard } from './ComingInCard';
+import { TakeOutRow, TakeOutSheet } from './TakeOutSheet';
 import { SiteNameSheet } from '../../../shared/SiteNameSheet';
+import { fullDaysOf, meetsShopHours, SHOP_LEAST_DAYS, SHOP_LEAST_DAY_HOURS } from '../../../shared/shopHours';
+import { ClosuresSheet, closuresRowSub } from './ClosuresSheet';
 
 // This app's lesson pictures, and no other app's (shared/learn/pictures.tsx says why).
 addPictureGroup('shop', () => import('../../../shared/learn/pictures/shop'));
@@ -47,6 +51,9 @@ export interface HomeScreenProps {
   /** 2026-12-09 (w6-hub round 2) — its pin, asked for by the notice sent with its papers from its address (`?go=pin`): opened once. */
   pinAsk?: number | null;
   onPinShown?: () => void;
+  /** 2026-12-15 (E6) — its hours, asked for by the notice that they are below a shop's least (`?go=hours`): opened once. */
+  hoursAsk?: number | null;
+  onHoursShown?: () => void;
 }
 
 /** The counter jobs, in field-frequency order. Each is one row — one task per screen. */
@@ -77,7 +84,7 @@ const DAYS: Array<{ key: Weekday; labelKey: MessageKey }> = [
   { key: 'sat', labelKey: 'agent.hours.day.sat' },
 ];
 
-type SheetKind = 'topup' | 'price' | 'close' | 'photo' | 'location' | 'address' | 'hours' | 'name' | 'people' | 'tools' | 'materials' | 'learn' | null;
+type SheetKind = 'topup' | 'takeout' | 'price' | 'close' | 'photo' | 'location' | 'address' | 'hours' | 'closures' | 'name' | 'people' | 'tools' | 'materials' | 'learn' | null;
 
 /**
  * The PUDO's operational cockpit (My shop). Action-first: shop identity + status at the top, the wallet the
@@ -85,7 +92,7 @@ type SheetKind = 'topup' | 'price' | 'close' | 'photo' | 'location' | 'address' 
  * each edited in its own slide-up sheet. Backed entirely by what the shop already exposes; the heavier
  * dashboard sections (staff, payouts, forecasts) are deliberately out of scope.
  */
-export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, nameAsk, onNameShown, pinAsk, onPinShown }: HomeScreenProps) {
+export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, nameAsk, onNameShown, pinAsk, onPinShown, hoursAsk, onHoursShown }: HomeScreenProps) {
   const t = useT();
   const [sheet, setSheet] = useState<SheetKind>(null);
   const agent = state.agent;
@@ -133,6 +140,14 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pinAsk]);
 
+  // 2026-12-15 (E6) — its hours below a shop's least: the notice opens its hours here, in one tap. The owner's, as the hours row is.
+  useEffect(() => {
+    if (hoursAsk == null) return;
+    if (!staff) setSheet('hours');
+    onHoursShown?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hoursAsk]);
+
   // Refresh the shelf occupancy each time the cockpit is shown (Home re-mounts on navigation), so a bag just
   // received or a pickup just handed over shows the new free-slot count — not a stale first-mount snapshot.
   useEffect(() => {
@@ -159,6 +174,8 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
       {state.error ? <ErrorNote error={state.error} onRetry={actions.refresh} /> : null}
       {/* Round 39 — the security declaration, while it asks for their hand: at joining, and every year. */}
       {state.staff ? null : <DeclarationCard sbg={sbg ?? null} />}
+      {/* 2026-12-16 — the criminal record its country asks since it was let in: the owner's one tick, its work going on meanwhile. */}
+      {state.staff || !agent ? null : <RecordDeclarationCard sbg={sbg ?? null} who={{ kind: 'shop', did: agent.did }} />}
       {/* Round 40 — the trading licence, from thirty days before it runs out: the owner's to renew, never the counter's. */}
       {state.staff ? null : <Licence state={state} actions={actions} />}
 
@@ -199,6 +216,8 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
       </Card>
 
       <ShopMoney agent={agent} staff={staff} onTopUp={() => setSheet('topup')} />
+      {/* 2026-12-15 (E2) — take money out of the balance, where the shop's company lets it: one tap from the balance. */}
+      <TakeOutRow view={state.takeOut} staff={staff} onOpen={() => setSheet('takeout')} />
 
       {/* Live health: shelf occupancy + rating. */}
       <div class="healthstrip">
@@ -295,6 +314,8 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
           {/* 2026-12-09 — the shop's name, its own to change (P3); the old one still finds it for 90 days. Not a hub's counter: it carries the hub's name. */}
           {agent && !agent.hubCounterOf ? <SettingRow icon="home" title={t('agent.name.row')} sub={agent.shopName} onClick={() => setSheet('name')} /> : null}
           <SettingRow icon="clock" title={t('agent.home.hoursRow')} sub={t('agent.home.hoursSub')} onClick={() => setSheet('hours')} />
+          {/* 2026-12-15 (E6) — a holiday is planned here, ahead, rather than by shorter hours: whole days, its own to change or call off. */}
+          <SettingRow icon="moon" title={t('agent.closures.row')} sub={closuresRowSub(agent, t)} onClick={() => setSheet('closures')} />
           <SettingRow icon="scale" title={t('agent.home.changePrice')} sub={t('agent.home.priceSub', { price: money(agent?.pricePerParcel, agent?.currency) })} onClick={() => setSheet('price')} />
           <SettingRow icon="grid" title={t('agent.home.shelfLink')} sub={t('agent.home.shelfSub')} onClick={() => actions.go('shelf')} />
           <SettingRow icon="person" title={t('agent.people.row')} sub={t('agent.people.rowSub')} onClick={() => setSheet('people')} />
@@ -323,11 +344,13 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
       </div>
 
       <TopUpSheet open={sheet === 'topup'} onClose={() => setSheet(null)} state={state} actions={actions} />
+      {!staff ? <TakeOutSheet open={sheet === 'takeout'} onClose={() => setSheet(null)} view={state.takeOut} busy={state.busy === 'takeout'} onAsk={actions.askTakeOut} onCancel={actions.cancelTakeOut} /> : null}
       <PriceSheet open={sheet === 'price'} onClose={() => setSheet(null)} state={state} actions={actions} />
       <PhotoSheet open={sheet === 'photo'} onClose={() => setSheet(null)} state={state} actions={actions} />
       <LocationSheet open={sheet === 'location'} onClose={() => setSheet(null)} state={state} actions={actions} />
       <AddressSheet open={sheet === 'address'} onClose={() => setSheet(null)} state={state} actions={actions} />
-      <HoursSheet open={sheet === 'hours'} onClose={() => setSheet(null)} state={state} actions={actions} />
+      <HoursSheet open={sheet === 'hours'} onClose={() => setSheet(null)} state={state} actions={actions} onClosures={() => setSheet('closures')} />
+      <ClosuresSheet open={sheet === 'closures'} onClose={() => setSheet(null)} state={state} actions={actions} />
       <NameSheet open={sheet === 'name'} onClose={() => setSheet(null)} state={state} actions={actions} />
       <PeopleSheet open={sheet === 'people'} onClose={() => setSheet(null)} api={actions.people} />
       {sbg && agent ? <MaterialsSheet open={sheet === 'materials'} onClose={() => setSheet(null)} sbg={sbg} did={agent.did} /> : null}
@@ -709,7 +732,10 @@ export function NameSheet({ open, onClose, state, actions }: { open: boolean; on
   );
 }
 
-function HoursSheet({ open, onClose, state, actions }: { open: boolean; onClose: () => void; state: AgentState; actions: AgentActions }) {
+/** Approved: hours below a shop's least are refused (E6) — before, any hours are kept, and the papers wait for them. */
+const HELD_TO_HOURS: ReadonlyArray<AgentView['status']> = ['APPROVED_UNFUNDED', 'ACTIVE', 'LOCKED'];
+
+function HoursSheet({ open, onClose, state, actions, onClosures }: { open: boolean; onClose: () => void; state: AgentState; actions: AgentActions; onClosures: () => void }) {
   const t = useT();
   const agent = state.agent;
   const [draft, setDraft] = useState<WeeklyHours>({});
@@ -720,10 +746,16 @@ function HoursSheet({ open, onClose, state, actions }: { open: boolean; onClose:
   }, [open]);
 
   const setDay = (day: Weekday, value: { open: string; close: string } | null) => setDraft((d) => ({ ...d, [day]: value }));
+  // 2026-12-15 (E6) — the least, as the server holds it, and how many days of these hours meet it: said as the shop sets them.
+  const least = { days: agent?.setUpLeast?.days ?? SHOP_LEAST_DAYS, dayHours: agent?.setUpLeast?.dayHours ?? SHOP_LEAST_DAY_HOURS };
+  const full = fullDaysOf(draft, least.dayHours);
+  const meets = meetsShopHours(draft, least);
+  const held = Boolean(agent && HELD_TO_HOURS.includes(agent.status));
 
   return (
     <Sheet open={open} onClose={onClose} title={t('agent.hours.title')}>
       <p class="hint">{t('agent.hours.hint')}</p>
+      <p class="hint">{t('agent.hours.rule', { days: least.days, hours: least.dayHours })}</p>
       <div class="hours">
         {DAYS.map(({ key, labelKey }) => {
           const day = draft[key];
@@ -746,13 +778,24 @@ function HoursSheet({ open, onClose, state, actions }: { open: boolean; onClose:
           );
         })}
       </div>
+      {meets ? (
+        <Note tone="info" icon="check" title={t('agent.hours.meets', { has: full, hours: least.dayHours })} />
+      ) : (
+        <Note tone="warn" icon="clock" title={t('agent.hours.below', { has: full, hours: least.dayHours, more: least.days - full })} detail={t(held ? 'agent.hours.belowHeld' : 'agent.hours.belowNew')} />
+      )}
+      {held && !meets ? (
+        <Button variant="outline" onClick={onClosures}>
+          {t('agent.closures.row')}
+        </Button>
+      ) : null}
       <div class="scr__cta">
         <Button
           chevron={false}
           busy={state.busy === 'hours'}
+          disabled={held && !meets}
           onClick={async () => {
-            await actions.saveHours(draft as Record<string, { open: string; close: string } | null>);
-            onClose();
+            // A refusal is said by the app as the server says it, and the sheet stays open to put it right.
+            if (await actions.saveHours(draft as Record<string, { open: string; close: string } | null>)) onClose();
           }}
         >
           {t('agent.hours.save')}
@@ -950,10 +993,10 @@ const SET_UP_ROW: Record<SetUpItem, { icon: IconName; titleKey: MessageKey }> = 
 };
 
 /** One row an item, each opening where it is set; said beside it, what it is held to (or, for the pin, where the shop stands now). */
-function SetUpRows({ items, least, onOpen }: { items: SetUpItem[]; least?: { hours: number; slots: number }; onOpen: (item: SetUpItem) => void }) {
+function SetUpRows({ items, least, onOpen }: { items: SetUpItem[]; least?: AgentView['setUpLeast']; onOpen: (item: SetUpItem) => void }) {
   const t = useT();
   const sub = (item: SetUpItem) =>
-    item === 'pin' ? t('agent.setUp.pinSub') : item === 'hours' ? t('agent.setUp.hoursSub', { n: least?.hours ?? 10 }) : t('agent.setUp.shelfSub', { n: least?.slots ?? MIN_SHELF_SLOTS });
+    item === 'pin' ? t('agent.setUp.pinSub') : item === 'hours' ? t('agent.setUp.hoursSub', { days: least?.days ?? SHOP_LEAST_DAYS, hours: least?.dayHours ?? SHOP_LEAST_DAY_HOURS }) : t('agent.setUp.shelfSub', { n: least?.slots ?? MIN_SHELF_SLOTS });
   return (
     <div class="rows" role="list">
       {items.map((item) => (

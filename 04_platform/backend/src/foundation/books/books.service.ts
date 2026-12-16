@@ -233,6 +233,8 @@ export class BooksService {
       // A person's prepayment for one load, and what it did not use: theirs, waiting (2026-10-27).
       ACCOUNT_CODES.DEPOSIT_PERSON,
       ACCOUNT_CODES.PAYABLE_PERSON,
+      // 2026-12-15 (E2) — what a shop asked to take out of its balance: still its money, waiting to be paid.
+      ACCOUNT_CODES.PAYABLE_AGENT,
     ];
     const mine = [...this.accounts.values()].filter((a) => a.entityId === entityId && a.currency === ccy);
     const sumMinor = (pick: (code: AccountCode) => boolean) => mine.filter((a) => pick(a.code)).reduce((s, a) => s + this.balanceMinorOf(a.accountId), 0);

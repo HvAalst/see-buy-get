@@ -1,0 +1,171 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { render } from 'preact';
+import { act } from 'preact/test-utils';
+import { t } from '../../shared/i18n';
+import './english';
+import { TakeOutRow, TakeOutSheet } from './screens/TakeOutSheet';
+import { takeOutAmountProblem, takeOutFill, takeOutLine, takeOutPassedBy, takeOutShown } from './takeOut';
+import { agentLedgerTypeWord, money } from './logic';
+import type { ShopTakeOutView } from '../../lib/sbg/personas/agent';
+
+/*
+ * 2026-12-15 (E2) — A SHOP TAKES OUT WHAT IT EARNED. Under the balance on "My shop", one row where taking money out is the
+ * shop's to do: how much it may take out today and to which number, or what it waits for. One tap opens the sheet, filled with
+ * all that may be taken out; the button names the amount. Never shown to one of the shop's people at the counter, and nothing
+ * at all where its company has not switched it on.
+ */
+const view = (over: Partial<ShopTakeOutView> = {}): ShopTakeOutView => ({
+  standing: 'ready',
+  available: 2000,
+  currency: 'KES',
+  whole: true,
+  to: '254712***678',
+  ...over,
+});
+const when = (iso: string) => `at ${iso}`;
+
+describe('what "My shop" says about taking money out', () => {
+  it('says nothing where its company has not switched it on, or its country has no way to pay a shop’s number', () => {
+    expect(takeOutShown(view({ standing: 'off' }))).toBe(false);
+    expect(takeOutShown(view({ standing: 'no_way' }))).toBe(false);
+    expect(takeOutShown(view({ standing: 'no_float' }))).toBe(false);
+    expect(takeOutShown(null)).toBe(false);
+    // …save a take-out of its own still on its way after it was switched off.
+    expect(takeOutShown(view({ standing: 'off', latest: { takeOutId: 'tko_1', amount: 500, currency: 'KES', askedAt: '2026-12-15T07:00:00Z', state: 'asked' } }))).toBe(true);
+  });
+
+  it('says how much may go today and where; then what it waits for', () => {
+    expect(takeOutLine(view(), t, when)).toBe(t('agent.takeOut.rowReady', { amount: money(2000, 'KES'), number: '254712***678' }));
+    expect(takeOutLine(view({ standing: 'no_number', to: undefined }), t, when)).toBe(t('agent.takeOut.rowNoNumber'));
+    expect(takeOutLine(view({ standing: 'number_new', until: '2026-12-16T07:00:00Z' }), t, when)).toBe(t('agent.takeOut.rowNumberNew', { date: 'at 2026-12-16T07:00:00Z' }));
+    expect(takeOutLine(view({ standing: 'held' }), t, when)).toBe(t('agent.takeOut.rowHeld'));
+    expect(takeOutLine(view({ standing: 'nothing', available: 0 }), t, when)).toBe(t('agent.takeOut.rowNothing'));
+    // One already asked is said first, whatever else stands.
+    const asked = view({ standing: 'waiting', latest: { takeOutId: 'tko_1', amount: 1500, currency: 'KES', askedAt: '2026-12-15T07:00:00Z', state: 'asked' } });
+    expect(takeOutLine(asked, t, when)).toBe(t('agent.takeOut.rowAsked', { amount: money(1500, 'KES') }));
+    const paid = view({ standing: 'asked_today', until: '2026-12-15T21:00:00Z', latest: { takeOutId: 'tko_1', amount: 1500, currency: 'KES', askedAt: '2026-12-15T07:00:00Z', state: 'paid', to: '254712***678' } });
+    expect(takeOutLine(paid, t, when)).toBe(t('agent.takeOut.rowPaid', { amount: money(1500, 'KES'), number: '254712***678' }));
+  });
+
+  it('refuses before asking: more than is available, or cents where only whole amounts are paid', () => {
+    expect(takeOutAmountProblem(2000, view(), t)).toBeNull();
+    expect(takeOutAmountProblem(2001, view(), t)).toBe(t('agent.takeOut.tooMuch', { amount: money(2000, 'KES') }));
+    expect(takeOutAmountProblem(10.5, view(), t)).toBe(t('agent.takeOut.wholeOnly'));
+    expect(takeOutAmountProblem(10.5, view({ whole: false }), t)).toBeNull();
+  });
+
+  it('2026-12-16 (G-4) — refuses below the least and above the most at a time, and fills the box up to the most', () => {
+    const limited = view({ available: 200_000, least: 10, most: 150_000 });
+    expect(takeOutAmountProblem(9, limited, t)).toBe(t('agent.takeOut.tooLittle', { amount: money(10, 'KES') }));
+    expect(takeOutAmountProblem(150_001, limited, t)).toBe(t('agent.takeOut.aboveMost', { amount: money(150_000, 'KES') }));
+    expect(takeOutAmountProblem(150_000, limited, t)).toBeNull();
+    expect(takeOutFill(limited)).toBe(150_000);
+    expect(takeOutFill(view({ least: 10, most: 150_000 }))).toBe(2000);
+    // Less above zero than the least: said with the least, nothing to fill.
+    const below = view({ standing: 'below_least', available: 5, least: 10, most: 150_000 });
+    expect(takeOutLine(below, t, when)).toBe(t('agent.takeOut.rowBelowLeast', { amount: money(10, 'KES') }));
+    expect(takeOutFill(below)).toBe(0);
+  });
+
+  it('2026-12-16 (G-3) — one the morning run passed by says so on the row, and why and how many mornings are left in the sheet', () => {
+    const passed = view({ standing: 'waiting', latest: { takeOutId: 'tko_1', amount: 1500, currency: 'KES', askedAt: '2026-12-15T07:00:00Z', state: 'asked', cancellable: true, passedBy: { reason: 'number_new', at: '2026-12-16T03:00:00Z', until: '2026-12-16T07:00:00Z', runs: 1, backAfter: 3 } } });
+    expect(takeOutLine(passed, t, when)).toBe(t('agent.takeOut.rowPassedBy', { amount: money(1500, 'KES') }));
+    const why = takeOutPassedBy(passed.latest!.passedBy!, t, when);
+    expect(why.detail).toBe(t('agent.takeOut.passedBy.number_new', { until: 'at 2026-12-16T07:00:00Z' }));
+    expect(why.back).toBe(t('agent.takeOut.passedBy.back', { count: 2 }));
+    expect(why.back).toMatch(/2 more mornings/);
+    expect(takeOutPassedBy({ ...passed.latest!.passedBy!, reason: 'cash_short', runs: 2 }, t, when).back).toMatch(/next morning’s payments/);
+  });
+
+  it('names its register line', () => {
+    expect(agentLedgerTypeWord('TAKE_OUT', t)).toBe('Taken out');
+  });
+});
+
+describe('the row and the sheet', () => {
+  let host: HTMLElement;
+  beforeEach(() => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+  });
+  afterEach(async () => {
+    await act(async () => render(null, host));
+    host.remove();
+    document.body.innerHTML = '';
+  });
+
+  it('the owner sees the row and opens the sheet in one tap; a person at the counter sees nothing', async () => {
+    const open = vi.fn();
+    await act(async () => render(<TakeOutRow view={view()} staff={null} onOpen={open} />, host));
+    expect(host.textContent).toContain(t('agent.takeOut.row'));
+    host.querySelector('button')!.click();
+    expect(open).toHaveBeenCalledTimes(1);
+    await act(async () => render(<TakeOutRow view={view()} staff={{ name: 'Wanjiru', key: 'k1' }} onOpen={open} />, host));
+    expect(host.textContent).toBe('');
+  });
+
+  it('the sheet is filled with all that may be taken out, and its button names the amount and asks it', async () => {
+    const ask = vi.fn(async () => true);
+    const close = vi.fn();
+    await act(async () => render(<TakeOutSheet open onClose={close} view={view()} busy={false} onAsk={ask} />, host));
+    const box = document.getElementById('takeout') as HTMLInputElement;
+    expect(box.value).toBe('2000');
+    const button = [...document.querySelectorAll('button')].find((b) => b.textContent === t('agent.takeOut.button', { amount: money(2000, 'KES') }))!;
+    expect(button).toBeTruthy();
+    await act(async () => button.click());
+    expect(ask).toHaveBeenCalledWith(2000);
+    expect(close).toHaveBeenCalled();
+  });
+
+  it('with no payout number: says so, and offers Settings instead of an amount', async () => {
+    await act(async () => render(<TakeOutSheet open onClose={() => undefined} view={view({ standing: 'no_number', to: undefined })} busy={false} onAsk={vi.fn()} />, host));
+    expect(document.getElementById('takeout')).toBeNull();
+    expect(document.body.textContent).toContain(t('agent.takeOut.setNumber'));
+  });
+
+  it('2026-12-16 (G-2) — one still asked or raised has a cancel button that puts it back; one sent has none', async () => {
+    const cancel = vi.fn(async () => true);
+    const close = vi.fn();
+    const asked = view({ standing: 'waiting', latest: { takeOutId: 'tko_9', amount: 1500, currency: 'KES', askedAt: '2026-12-15T07:00:00Z', state: 'asked', cancellable: true } });
+    await act(async () => render(<TakeOutSheet open onClose={close} view={asked} busy={false} onAsk={vi.fn()} onCancel={cancel} />, host));
+    const button = [...document.querySelectorAll('button')].find((b) => b.textContent === t('agent.takeOut.cancel', { amount: money(1500, 'KES') }))!;
+    expect(button).toBeTruthy();
+    await act(async () => button.click());
+    expect(cancel).toHaveBeenCalledWith('tko_9');
+    expect(close).toHaveBeenCalled();
+    const sent = view({ standing: 'waiting', latest: { takeOutId: 'tko_9', amount: 1500, currency: 'KES', askedAt: '2026-12-15T07:00:00Z', state: 'on_its_way', to: '254712***678' } });
+    await act(async () => render(<TakeOutSheet open onClose={close} view={sent} busy={false} onAsk={vi.fn()} onCancel={cancel} />, host));
+    expect(document.body.textContent).not.toContain(t('agent.takeOut.cancel', { amount: money(1500, 'KES') }));
+  });
+
+  it('2026-12-16 (G-4) — the sheet says the least and the most, and refuses outside them before asking', async () => {
+    const ask = vi.fn(async () => true);
+    await act(async () => render(<TakeOutSheet open onClose={() => undefined} view={view({ least: 100, most: 1000 })} busy={false} onAsk={ask} />, host));
+    expect(document.body.textContent).toContain(t('agent.takeOut.limits', { least: money(100, 'KES'), most: money(1000, 'KES') }));
+    const box = document.getElementById('takeout') as HTMLInputElement;
+    expect(box.value).toBe('1000');
+    await act(async () => {
+      box.value = '50';
+      box.dispatchEvent(new Event('input'));
+    });
+    expect(document.body.textContent).toContain(t('agent.takeOut.tooLittle', { amount: money(100, 'KES') }));
+    const button = [...document.querySelectorAll('button')].find((b) => b.textContent === t('agent.takeOut.button', { amount: money(50, 'KES') }))!;
+    expect(button.disabled).toBe(true);
+  });
+
+  it('one cancelled, passed by, or put back by staff says so in the shop’s words', async () => {
+    for (const [backWhy, key] of [['cancelled', 'agent.takeOut.latestBackCancelled'], ['passed_by', 'agent.takeOut.latestBackPassedBy'], ['put_back', 'agent.takeOut.latestBackPutBack']] as const) {
+      const back = view({ latest: { takeOutId: 'tko_1', amount: 1500, currency: 'KES', askedAt: '2026-12-15T07:00:00Z', state: 'back', backWhy } });
+      await act(async () => render(<TakeOutSheet open onClose={() => undefined} view={back} busy={false} onAsk={vi.fn()} />, host));
+      expect(document.body.textContent).toContain(t(key));
+    }
+  });
+
+  it('one that came back says why, and in the shop’s words', async () => {
+    const back = view({ latest: { takeOutId: 'tko_1', amount: 1500, currency: 'KES', askedAt: '2026-12-15T07:00:00Z', state: 'back', backWhy: 'refused' } });
+    await act(async () => render(<TakeOutSheet open onClose={() => undefined} view={back} busy={false} onAsk={vi.fn()} />, host));
+    expect(document.body.textContent).toContain(t('agent.takeOut.latestBack', { amount: money(1500, 'KES') }));
+    expect(document.body.textContent).toContain(t('agent.takeOut.latestBackRefused'));
+  });
+});

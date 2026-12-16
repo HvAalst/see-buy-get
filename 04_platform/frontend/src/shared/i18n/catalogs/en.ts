@@ -2430,6 +2430,12 @@ export const en = {
   'sharedIn.photos.unreadable': 'This photo could not be read, so it cannot be filed.',
   'sharedIn.photos.held.title': 'The photos you shared wait here for an hour',
   'sharedIn.photos.held.detail': 'Sign in, say what they are, and choose the chat about their load or parcel.',
+  'common.recordDeclaration.title': 'Your declaration of a clean criminal record',
+  'common.recordDeclaration.why': 'The law of your country now asks this of every shop and hub, also of those already working.',
+  'common.recordDeclaration.goesOn': 'Your work goes on as before: tick the line and send it.',
+  'common.recordDeclaration.tick': 'I have no criminal record, and SeeBuyGet may check it.',
+  'common.recordDeclaration.send': 'Send my declaration',
+  'common.recordDeclaration.thanks': 'Thank you: your declaration is kept with your papers.',
 };
 
 /** Every key there is — each app's own, and the console's, which only the apps that show them load at run time. */

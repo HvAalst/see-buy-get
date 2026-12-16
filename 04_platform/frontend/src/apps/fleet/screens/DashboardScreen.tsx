@@ -18,6 +18,7 @@ import type { PapersReport } from '../types';
 import { OpensSoonNote } from '../../../shared/opening/OpensSoonNote';
 import type { FleetActions, FleetState, OwnPaperKind, OwnPapers } from '../useFleetApp';
 import { LearnCard } from '../../../shared/learn/LearnCard';
+import type { LessonAsk } from '../../../shared/learn/LearnPlayer';
 import { addPictureGroup } from '../../../shared/learn/pictures';
 
 // This app's lesson pictures, and no other app's (shared/learn/pictures.tsx says why).
@@ -27,6 +28,8 @@ export interface DashboardScreenProps {
   state: FleetState;
   actions: FleetActions;
   sbg?: SbgClient | null;
+  /** 2026-12-15 — a lesson asked for by a link (a practice round coming back): Learn opens at it. */
+  lessonAsk?: LessonAsk | null;
 }
 
 /**
@@ -39,7 +42,7 @@ export function FleetStoppedNote({ stop }: { stop: { reason: string; at: string 
 }
 
 /** The live fleet: counts, GPS positions, working hours and cargo in motion. */
-export function DashboardScreen({ state, actions, sbg }: DashboardScreenProps) {
+export function DashboardScreen({ state, actions, sbg, lessonAsk = null }: DashboardScreenProps) {
   const t = useT();
   const [bigMap, setBigMap] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
@@ -117,7 +120,8 @@ export function DashboardScreen({ state, actions, sbg }: DashboardScreenProps) {
       {/* Round 11 — its own transport system, told of its work: whether it is set up, and whether messages are arriving. */}
       <SystemCard sbg={sbg ?? null} did={state.manager?.did} onOpen={() => actions.go('system')} />
       {/* 2026-12-14 — the fleet office's lessons, for each manager as themselves (training, slice 2). */}
-      <LearnCard sbg={sbg ?? null} who={state.manager?.did} app="fleet" />
+      {/* 2026-12-15 — with its practice round on these same screens, in the fleet's country and money. */}
+      <LearnCard sbg={sbg ?? null} who={state.manager?.did} app="fleet" country={state.dashboard?.country} currency={state.dashboard?.currency} ask={lessonAsk} />
       {/* Its place in SeeBuyGet's public logistics directory as a haulier, its own line and the contact it shows (2026-10-30). */}
       <DirectoryCard sbg={sbg ?? null} did={state.manager?.did} />
 

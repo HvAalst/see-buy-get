@@ -8,6 +8,7 @@ import { feeAskLines, money } from '../logic';
 import type { MdpActions, MdpState } from '../useMdpApp';
 import { PeopleSheet } from '../../agent/screens/PeopleSheet';
 import { LearnCard } from '../../../shared/learn/LearnCard';
+import type { LessonAsk } from '../../../shared/learn/LearnPlayer';
 import { addPictureGroup } from '../../../shared/learn/pictures';
 import { HUB_PEOPLE_WORDS, HUB_PEOPLE_WORDS_SUPERVISOR } from '../staffWords';
 import { handOnFloor, hubRoleWords, runsTheFloor } from '../people';
@@ -46,6 +47,8 @@ export interface SettingsScreenProps {
   /** 2026-12-10 — its clock, asked for by the notice that the clock its owner chose is no longer its country's (`?go=clock`). */
   clockAsk?: number | null;
   onClockShown?: () => void;
+  /** 2026-12-15 — a lesson asked for by a link (a practice round coming back): Learn opens at it. */
+  lessonAsk?: LessonAsk | null;
 }
 
 /**
@@ -54,7 +57,7 @@ export interface SettingsScreenProps {
  * it serves, its place on the road, its hours, its carriers, its people and its fee. Each card reads what it shows when this
  * screen opens — not every time the floor is looked at. Its people read them; its owner changes them.
  */
-export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, nameAsk, onNameShown, pinAsk, onPinShown, clockAsk, onClockShown }: SettingsScreenProps) {
+export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, nameAsk, onNameShown, pinAsk, onPinShown, clockAsk, onClockShown, lessonAsk = null }: SettingsScreenProps) {
   const t = useT();
   const [priceOpen, setPriceOpen] = useState(false);
   const [nameOpen, setNameOpen] = useState(false);
@@ -179,7 +182,8 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, 
       {/* 2026-12-08 — who did how much on the floor (hub plan part 7, D8): everybody's for the owner and supervisors, a clerk's own. */}
       <PeopleCountsCard sbg={sbg ?? null} mdpId={hub?.mdpId} />
       {/* 2026-12-14 — the hub's lessons, for its owner and each person on its floor as themselves (training, slice 2). */}
-      <LearnCard sbg={sbg ?? null} who={state.staff?.memberId ?? hub?.mdpId} app="mdp" />
+      {/* 2026-12-15 — with its practice rounds on these same screens, in the hub's country and money. */}
+      <LearnCard sbg={sbg ?? null} who={state.staff?.memberId ?? hub?.mdpId} app="mdp" country={hub?.country} currency={hub?.currency} ask={lessonAsk} />
       {state.staff ? null : (
       <Card title={t('mdp.home.yourFee')} aside={<b class="mono">{money(hub?.pricePerParcel, hub?.currency)}</b>}>
         <p class="card__note">{t('mdp.home.feeNote')}</p>
@@ -201,7 +205,8 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, 
       </Card>
       )}
       {/* 2026-12-14 — what the hub was paid, this week and last, read from its company's books: its owner's, as its fee is. */}
-      {state.staff ? null : <HubPaidCard sbg={sbg ?? null} mdpId={hub?.mdpId} />}
+      {/* 2026-12-15 — and a supervisor's its owner let see it (E9): the server says whether; a clerk is never asked. */}
+      {!state.staff || state.staff.role === 'supervisor' ? <HubPaidCard sbg={sbg ?? null} mdpId={hub?.mdpId} supervisor={Boolean(state.staff)} /> : null}
 
       <PriceSheet open={priceOpen} onClose={() => setPriceOpen(false)} state={state} actions={actions} />
       {state.staff ? null : <HubPinSheet open={pinOpen} onClose={() => setPinOpen(false)} state={state} actions={actions} />}

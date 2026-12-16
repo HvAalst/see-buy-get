@@ -28,7 +28,7 @@ import { isOfflineNow } from '../../shared/connectivity';
 import { priceFromRow, type CounterPriceRow } from './counterPrice';
 import { sealTries, type SealTries, type TamperUnit, type UnitHold } from '../../shared/tamper';
 import type { BagClosedWith } from '../../shared/bagSeal';
-import { t } from '../../shared/i18n'; // plain t(): toasts/notes are built at action time in the shop's active locale
+import { t, type MessageKey } from '../../shared/i18n'; // plain t(): toasts/notes are built at action time in the shop's active locale
 import { errorSentence, refusalSentence, type BadgeIdCheck, type BadgeRead, type LiveTagRead } from '../../shared/ui';
 import { stickerProof, stickerScanned } from '../../shared/sticker';
 import { goodsWordAsked } from '../../shared/ui/GoodsWord';
@@ -40,10 +40,12 @@ import { signal } from '../../shared/feedback';
 import { downloadZpl, triggerDownload } from '../../shared/download';
 import { topUpTermsOf, type TopUpTerms } from '../../shared/topup-fee';
 import type { CustodyCapView } from '../../shared/custodyCap';
+import type { ShopTakeOutView } from '../../lib/sbg/personas/agent';
 import { bagIsClosed, bodyHintValue, bookFreightMissing, claimSentWords, dangerousGoodsValue, isDangerousNature, busScan, EMPTY_ACCEPT, type BusList, excludedBodiesValue, handoverRoute, incotermValue, money, otpValid, packagingValue, parseBudget, parseDims, plannedPickupIso, putAwayList, termsBlock, weighedFor, storeWeighed, type AcceptForm, type DimsForm, abroadRouteFor, abroadBlock, abroadExtras, type AbroadForm } from './logic';
 import { labelGot, type PaperGot } from '../../shared/ui/PaperSheet';
 import type { GeoPoint } from '../../shared/geo';
 import { peopleApi } from './people';
+import { createBuyerReturnsApi } from '../../lib/sbg/personas/buyer-returns';
 import { clearStaff, ownerOnlyScreen, readStaff, saveStaff, type StaffAtCounter, type StaffSession } from './staff';
 import { setOutboxActor } from '../../shared/outbox';
 import type { NotPaidView, PaidAnswerView, PaidDirectView } from '../../shared/paidDirect';
@@ -212,7 +214,7 @@ export function histApiQuery(q: HistQuery) {
 
 export interface EarnQuery {
   q: string;
-  type: '' | 'TOP_UP' | 'FEE' | 'LABOR_PAYOUT' | 'REFUND';
+  type: '' | 'TOP_UP' | 'FEE' | 'LABOR_PAYOUT' | 'REFUND' | 'TAKE_OUT';
   direction: '' | 'in' | 'out';
   from: string;
   to: string;
@@ -248,6 +250,11 @@ export interface AgentState {
   topUpNeedsPhone: boolean;
   /** Round 38 — where this shop stands under its company's custody cap. Null until read; `capped` false when none applies. */
   custodyCap: CustodyCapView | null;
+  /**
+   * 2026-12-15 (E2) — whether the shop may take money out of its balance now, how much, and its latest take-out. Null until read,
+   * and for a member of staff at the counter: the shop's money is the owner's.
+   */
+  takeOut: ShopTakeOutView | null;
   /** Parcels waiting at this shop for the bus (loaded when the handover screen opens). */
   shopParcels: ParcelView[];
   shopParcelsState: 'idle' | 'loading' | 'ready' | 'error';
@@ -418,6 +425,7 @@ const INITIAL: AgentState = {
   topUpTerms: null,
   topUpNeedsPhone: true,
   custodyCap: null,
+  takeOut: null,
   shopParcels: [],
   shopParcelsState: 'idle',
   bagPlan: { groups: [], bags: [] },
@@ -665,6 +673,10 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       const capR = await client.api.custodyCap();
       if (superseded()) return;
       const custodyCap = capR.error ? undefined : narrow<CustodyCapView>(capR.data) ?? null;
+      // 2026-12-15 (E2) — whether it may take money out: a soft read, the owner's only, kept from the last good one on a failure.
+      const takeOutR = readStaff(did) ? null : await client.api.takeOut(did);
+      if (superseded()) return;
+      const takeOut = !takeOutR ? null : takeOutR.error ? undefined : narrow<ShopTakeOutView>(takeOutR.data) ?? null;
 
       setState((s) => ({
         ...s,
@@ -675,6 +687,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
         topUpTerms: topUpTerms === undefined ? s.topUpTerms : topUpTerms,
         topUpNeedsPhone: fundingState ? fundingState.needsPhone !== false : s.topUpNeedsPhone,
         custodyCap: custodyCap === undefined ? s.custodyCap : custodyCap,
+        takeOut: takeOut === undefined ? s.takeOut : takeOut,
         error: null,
         stale: false,
         refreshing: false,
@@ -860,6 +873,9 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
         : undefined,
     [client],
   );
+
+  /** 2026-12-15 — a return a buyer brings, read from its code and taken in at this counter (BuyerReturnCounter.tsx). */
+  const buyerReturns = useMemo(() => (client ? createBuyerReturnsApi(client.client.sbg) : undefined), [client]);
 
   /** After a password change: the server signed every session out and handed this device a fresh sign-in. */
   const adoptToken = useCallback(
@@ -1802,18 +1818,53 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     [client, did, run, fail, pushToast, refresh],
   );
 
-  /** Save the weekly opening schedule. */
+  /** Save the weekly opening schedule. Answers whether it was kept: hours below a shop's least are refused once approved (E6). */
   const saveHours = useCallback(
     async (openingHours: Record<string, { open: string; close: string } | null>) => {
-      if (!client || !did) return;
+      if (!client || !did) return false;
+      let saved = false;
       await run('hours', async () => {
         const r = await client.api.setHours(did, openingHours);
         if (r.error) return fail(r.error);
+        saved = true;
         await refresh();
         pushToast({ tone: 'ok', icon: 'check', title: t('agent.toast.hoursSaved') });
       });
+      return saved;
     },
     [client, did, run, fail, pushToast, refresh],
+  );
+
+  /**
+   * 2026-12-15 (E6) — A CLOSURE THE SHOP PLANS, shortens or calls off (Shop settings › Closed for some days). Each answers whether it
+   * was done; a refusal is said as the server says it, and the sheet stays where it was.
+   */
+  const closureAct = useCallback(
+    async (act: () => Promise<{ error?: unknown }>, toast: MessageKey) => {
+      if (!client || !did) return false;
+      let done = false;
+      await run('closure', async () => {
+        const r = await act();
+        if (r.error) return fail(r.error as SbgError);
+        done = true;
+        await refresh();
+        pushToast({ tone: 'ok', icon: 'check', title: t(toast) });
+      });
+      return done;
+    },
+    [client, did, run, fail, pushToast, refresh],
+  );
+  const planClosure = useCallback(
+    (body: { from: string; to: string; reason?: string }) => closureAct(() => client!.api.planClosure(did!, body), 'agent.closures.toastPlanned'),
+    [client, did, closureAct],
+  );
+  const shortenClosure = useCallback(
+    (closureId: string, to: string) => closureAct(() => client!.api.shortenClosure(did!, closureId, to), 'agent.closures.toastShortened'),
+    [client, did, closureAct],
+  );
+  const callOffClosure = useCallback(
+    (closureId: string) => closureAct(() => client!.api.callOffClosure(did!, closureId), 'agent.closures.toastCalledOff'),
+    [client, did, closureAct],
   );
 
   /** 2026-11-04 — the papers this shop uploaded and has not sent (logic.ts unsentPapersOf): its sign-up's, kept 48 hours. */
@@ -1906,6 +1957,50 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       });
     },
     [client, did, run, fail, pushToast],
+  );
+
+  /**
+   * 2026-12-15 (E2) — TAKE MONEY OUT of the balance, to the shop's own payout number. It leaves the balance at once; SeeBuyGet staff
+   * approve it with the morning's payouts, and the bell says when it was paid — or that it came back. True when it was asked.
+   */
+  const askTakeOut = useCallback(
+    async (amount: number): Promise<boolean> => {
+      if (!client || !did || !(amount > 0)) return false;
+      let asked = false;
+      await run('takeout', async () => {
+        const r = await client.api.askTakeOut(did, amount);
+        if (r.error) return fail(r.error);
+        buzz();
+        asked = true;
+        setState((s) => ({ ...s, takeOut: narrow<ShopTakeOutView>(r.data) ?? s.takeOut }));
+        await refresh();
+        pushToast({ tone: 'ok', icon: 'wallet', title: t('agent.toast.takeOutAsked'), detail: t('agent.toast.takeOutAskedDetail') });
+      });
+      return asked;
+    },
+    [client, did, run, fail, pushToast, refresh],
+  );
+
+  /**
+   * 2026-12-16 (G-2) — CANCEL A TAKE-OUT still asked or raised, not yet sent: the money is back in the balance at once, and the bell
+   * says so. True when it was cancelled.
+   */
+  const cancelTakeOut = useCallback(
+    async (takeOutId: string): Promise<boolean> => {
+      if (!client || !did || !takeOutId) return false;
+      let done = false;
+      await run('takeout', async () => {
+        const r = await client.api.cancelTakeOut(did, takeOutId);
+        if (r.error) return fail(r.error);
+        buzz();
+        done = true;
+        setState((s) => ({ ...s, takeOut: narrow<ShopTakeOutView>(r.data) ?? s.takeOut }));
+        await refresh();
+        pushToast({ tone: 'ok', icon: 'wallet', title: t('agent.toast.takeOutCancelled'), detail: t('agent.toast.takeOutCancelledDetail') });
+      });
+      return done;
+    },
+    [client, did, run, fail, pushToast, refresh],
   );
 
   const setOpen = useCallback(
@@ -3262,6 +3357,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       shopDevices,
       myApps,
       people,
+      buyerReturns,
       tools,
       signOut,
       adoptToken,
@@ -3303,6 +3399,8 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       lookBag,
       reportBag,
       topUp,
+      askTakeOut,
+      cancelTakeOut,
       setOpen,
       setPrice,
       loadShelf,
@@ -3313,6 +3411,9 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       setShopAddress,
       renameShop,
       saveHours,
+      planClosure,
+      shortenClosure,
+      callOffClosure,
       sendPapers,
       uploadPaper,
       unsentPapers,

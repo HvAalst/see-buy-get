@@ -250,7 +250,7 @@ describe('two people say one national ID is theirs, over the wire', () => {
     const aShop = async (nationalId: string) =>
       (
         await staffOnboardsShop(() => http(), bearer(setupKey), {
-            shopName: `Duka ${tag} ${(seq += 1)}`, zone: 'NorthTown', location: { lat: -1.2, lng: 36.8 }, landmark: 'blue gate', openingHours: { mon: { open: '08:00', close: '18:00' } }, shelf: { rows: 3, cols: 3 },
+            shopName: `Duka ${tag} ${(seq += 1)}`, zone: 'NorthTown', location: { lat: -1.2, lng: 36.8 }, landmark: 'blue gate', openingHours: { mon: { open: '08:00', close: '18:00' }, tue: { open: '08:00', close: '18:00' }, wed: { open: '08:00', close: '18:00' }, thu: { open: '08:00', close: '18:00' }, fri: { open: '08:00', close: '18:00' } }, shelf: { rows: 3, cols: 3 },
             fullName: 'Shop Keeper', nationalId, mobile: aNumber(), deviceImei: `IMEI-${tag}-${seq}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true },
           })
       ).body as { did: string; shopName: string };

@@ -93,6 +93,11 @@ export interface QuotedPoint {
  */
 export interface QuoteBreakdown {
   nodes: Array<{ type: 'pudo' | 'mdp'; label: string; country: string; fee: number; nativeFee: number; currency: string }>;
+  /**
+   * 2026-12-15 — the hubs on the way that pass the parcel's bag on unopened (E4): each one's own fee for a whole bag, and the parcel's
+   * share of it in the price. `nodeFees` is the stops' fees and these shares together. Absent: none on the way.
+   */
+  passOn?: Array<{ label: string; country: string; perBag: number; fee: number; nativeFee: number; currency: string }>;
   nodeFees: number;
   transport: number;
   platformFeePct: number;
@@ -341,6 +346,7 @@ export class ShippingApiService {
         ? {
             breakdown: {
               nodes: quote.nodes.map((n) => ({ type: n.type, label: n.label, country: n.country, fee: n.fee, nativeFee: n.nativeFee, currency: n.currency })),
+              ...(quote.passOn?.length ? { passOn: quote.passOn.map((p) => ({ label: p.label, country: p.country, perBag: p.perBag, fee: p.fee, nativeFee: p.nativeFee, currency: p.currency })) } : {}),
               nodeFees: quote.nodeFees,
               transport: quote.flexible.transport,
               platformFeePct: quote.platformFeePct,

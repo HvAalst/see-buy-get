@@ -64,6 +64,13 @@ export function policyLine(p: ShippingPolicy, t: Translate, currency?: string): 
   return t('vendor.logic.policyCapped', { cap: money(p.buyerContributionCap, currency), free: money(p.freeOverSubtotal, currency) });
 }
 
+/** 2026-12-15 — returns a buyer asks for, in a sentence: for how many days after collection, and at whose cost; or none. */
+export function returnsLine(p: Pick<ShippingPolicy, 'returnsPaidBy' | 'returnWindowDays'>, t: Translate): string {
+  const days = p.returnWindowDays ?? 14;
+  if (days === 0) return t('returns.policy.lineNone');
+  return t(p.returnsPaidBy === 'buyer' ? 'returns.policy.lineBuyer' : 'returns.policy.lineStore', { count: days });
+}
+
 /** The insurer on the policy, in a sentence — or that there is none, and what that means. */
 export function insurerLine(p: Pick<ShippingPolicy, 'insurer'>, t: Translate): string {
   return p.insurer ? t('vendor.logic.insurer', { name: p.insurer.name, email: p.insurer.email }) : t('vendor.logic.noInsurer');

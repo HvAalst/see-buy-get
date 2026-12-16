@@ -206,4 +206,5 @@ export const SW_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.youAnsweredOnThatYouPaid': 'Ulijibu {day} kwamba ulilipa ({reference}): jibu moja huhifadhiwa, kama “haukulipwa” moja huhifadhiwa.',
   'refuse.dispatch.goodsOnYourVehicle': 'Bidhaa ziko kwenye gari lako — mzigo uliokwisha kuchukuliwa hufikishwa, au mtumaji anaombwa auurudishe',
   'refuse.dispatch.loadIsHeld': 'Mzigo huu umeshikiliwa: {finding} ({where}, {date} {time} UTC). Uweke umefungwa na hapo ulipo: uendeshaji umeambiwa na utauachilia.',
+  'refuse.dispatch.shopClosedNow': '{shop} limefungwa sasa: mifuko yake inasubiri hapo hadi lifunguliwe tena',
 };

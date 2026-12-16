@@ -83,6 +83,8 @@ export function createDriverApi(sbg: SbgClient) {
     handedLoose: () => sbg.request((c) => c.GET('/v1/sbg/handed-loose/mine')),
     /** …and their answer: all with them (`missing` empty), or the ones that are not. Theirs alone, once. */
     answerHandedLoose: (manifestId: string, missing: string[]) => sbg.request((c) => c.POST('/v1/sbg/handed-loose/{manifestId}/answer', { params: { path: { manifestId } }, body: { missing } })),
+    /** 2026-12-16 — closed boxes for a hub: to collect where they take a bag to it, and those with them (E8). */
+    closedBoxes: () => sbg.request((c) => c.GET('/v1/sbg/closed-boxes/mine')),
     rideAlone: (did: string, body: { country: string; vehicleClass: string; plate: string; truckSubtype?: string; energy?: string; idCopyRef?: string; licenceCopyRef?: string }) =>
       // Cast: the generated body narrows `energy` to a closed union the form feeds as a checked string; the server checks it again.
       sbg.request((c) => c.POST('/v1/sbg/drivers/{did}/ride-alone', { params: { path: { did } }, body: body as never })),

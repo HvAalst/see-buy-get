@@ -12,6 +12,7 @@ import { TransferFields } from './TransferFields';
 import { EMPTY_TRANSFER, crossesBorder, transferBody, type TransferForm } from '../transfer';
 import type { SbgClient } from '../../../lib/sbg';
 import { CheckInCard } from './CheckInCard';
+import { ClosedBoxesCard } from './ClosedBoxesCard';
 
 export interface DropScreenProps {
   state: MdpState;
@@ -159,6 +160,9 @@ export function DropScreen({ state, actions, sbg }: DropScreenProps) {
           <Checklist items={[t('mdp.drop.item1'), t('mdp.drop.item2'), t('mdp.drop.item3')]} />
         </Card>
       )}
+
+      {/* 2026-12-16 — boxes staff closed, scanned in from their driver and kept for disposal, off the sort (E8). */}
+      <ClosedBoxesCard sbg={sbg ?? null} mdpId={state.hub?.mdpId ?? null} />
 
       <div class="scr__foot">
         <ReadAloud

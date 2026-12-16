@@ -2,6 +2,8 @@ import { useState } from 'preact/hooks';
 import { slotName } from '../../../shared/shelfSlot';
 import { OffPlanSheet } from './OffPlanSheet';
 import { LeftAtCounterSheet } from './LeftAtCounterSheet';
+import { ClosedBoxesCard } from './ClosedBoxesCard';
+import type { SbgClient } from '../../../lib/sbg';
 import { BadgeHolder, Button, Card, ErrorNote, Icon, Listing, Note, Pill, ReadAloud, ScanField, Sheet } from '../../../shared/ui';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import { handoverSummary } from '../logic';
@@ -10,6 +12,9 @@ import type { AgentActions, AgentState } from '../useAgentApp';
 export interface HandoverScreenProps {
   state: AgentState;
   actions: AgentActions;
+  /** 2026-12-16 — for the closed boxes this shop hands to the next driver for their hub (E8): read with the same pass. */
+  sbg?: SbgClient | null;
+  did?: string | null;
 }
 
 /** Preset reasons a parcel is knowingly left behind — tappable, so no typing is needed to short-ship. The
@@ -29,7 +34,7 @@ const SHORT_SHIP_REASONS: Array<{ value: string; labelKey: MessageKey }> = [
  * S25 completeness gate: the server refuses a short load and names the parcels on the list not scanned
  * (`state.handover.missed`). They light up as "Waiting": scan them on, or leave them behind with a reason.
  */
-export function HandoverScreen({ state, actions }: HandoverScreenProps) {
+export function HandoverScreen({ state, actions, sbg = null, did = null }: HandoverScreenProps) {
   const t = useT();
   const f = state.handover;
   const list = f.list;
@@ -162,6 +167,9 @@ export function HandoverScreen({ state, actions }: HandoverScreenProps) {
           ) : null}
         </div>
       ) : null}
+
+      {/* 2026-12-16 — boxes staff closed, handed to the driver taking a bag to their hub, by the pass in the field above (E8). */}
+      <ClosedBoxesCard sbg={sbg} did={did ?? state.agent?.did ?? null} badge={f.badge} />
 
       <div class="scr__foot">
         <ReadAloud text={() => handoverSummary(list?.parcels.length ?? 0, f.selected.length, f.missed.length, t)} label={t('agent.readAloud')} />

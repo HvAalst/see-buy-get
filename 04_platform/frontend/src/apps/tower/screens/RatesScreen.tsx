@@ -8,6 +8,7 @@ import { ConsoleFold } from '../ConsoleFold';
 import { quoteWho } from '../../../shared/quote';
 import { HubFeesFold } from './HubFeesFold';
 import { HubBagsFold } from './HubBagsFold';
+import { ShopTakeOutFold } from './ShopTakeOutFold';
 import { adminAddedLine, adminGoneLine, adminsHint, amountsFold, changesHint, impactHint, topUpFeeHint } from '../folds';
 import {
   AMOUNT_HINT,
@@ -154,6 +155,7 @@ export function RatesScreen({ state, actions }: { state: TowerState; actions: To
 
           <Amounts pricing={pricing} state={state} actions={actions} />
           <TopUpFee pricing={pricing} state={state} actions={actions} />
+          <ShopTakeOutFold entityId={pricing.entityId} editable={pricing.editable} actions={actions} />
           <CarrierPapers pricing={pricing} state={state} actions={actions} />
           <SealRules pricing={pricing} state={state} actions={actions} />
           <RunPay pricing={pricing} state={state} actions={actions} />

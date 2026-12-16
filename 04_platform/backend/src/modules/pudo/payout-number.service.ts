@@ -30,6 +30,7 @@ import { NotificationService } from './notification.service';
 import { at, countryName, noticeOf, said, type Said } from './notice-words/say';
 import { refused } from './notice-words/refuse';
 import { ReaderLanguageService, addresseeOf } from './reader-language.service';
+import { ShopTakeOutService } from './shop-take-out.service';
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
@@ -80,6 +81,8 @@ export class PayoutNumberService implements OnModuleInit {
     @Optional() private readonly mail?: MailService,
     // 2026-11-27 — the email beside the notice in the language the person reads their app in.
     @Optional() private readonly readers?: ReaderLanguageService,
+    // 2026-12-15 (E2) — where its country's company lets shops take money out, a shop sets its own payout number.
+    @Optional() private readonly takeOuts?: ShopTakeOutService,
   ) {}
 
   /** Where a partner pays a hand in this country: its bank account in the European Union, its phone elsewhere — by the country alone. */
@@ -402,6 +405,9 @@ export class PayoutNumberService implements OnModuleInit {
       const shop = this.agents.get(actor.did);
       const country = this.agents.countryOf(shop);
       if (this.wayOf(country) === 'partner') return { payeeId: shop.did, country };
+      // 2026-12-15 (E2) — where its company switched on taking money out (and its country pays to a number of its own), the shop
+      // takes out what it earned to its own number, set here as every payee's is. Elsewhere it stays as it was: paid into its float.
+      if (this.takeOuts?.takesOut(shop)) return { payeeId: shop.did, country };
       return { notPayee: 'This account is not paid out: a shop is paid into its float.', country };
     }
     return { notPayee: 'This account is not paid out: a shop is paid into its float.', country: NETWORK_JURISDICTION };

@@ -154,6 +154,8 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   // …and a unit held for tampering — read, its photographs opened, released — in the country of the parcel, the bag or the load.
   'GET sbg/ops/tamper/:ref': record('tamper-unit', 'ref'),
   'GET sbg/ops/tamper/:ref/photos/:mediaId': record('tamper-unit', 'ref'),
+  // 2026-12-15 — returns buyers asked for: each row in its parcel's country (the shop it was collected at).
+  'GET sbg/buyer-returns': list({ at: 'items', row: { field: 'country' } }),
   'POST sbg/ops/tamper/:ref/release': record('tamper-unit', 'ref'),
   // …and a unit's trail, read under a tamper case or a support ticket, in the country of the load, the bag or the parcel.
   'GET sbg/ops/trail/:ref': record('trail-unit', 'ref'),
@@ -165,6 +167,11 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'GET sbg/hub-stops': list({ at: 'items', row: { field: 'country' } }),
   // 2026-12-10 (w6-hub round 3) — the approved shops and hubs whose changed address waits for staff: each where it is.
   'GET sbg/address-changes': list({ at: 'items', row: { field: 'country' } }),
+  // 2026-12-15 — shops below a shop's least hours, and the closures shops planned (E6): each where it is.
+  'GET sbg/shop-hours-watch': list({ at: 'items', row: { field: 'country' } }),
+  // 2026-12-16 — the shops, hubs and drivers whose declaration is missing (E5): each where it is; a driver's record checked, by its DID.
+  'GET sbg/record-declarations/missing': list({ at: 'items', row: { field: 'country' } }),
+  'POST sbg/fleet/drivers/:did/record-checked': record('driver', 'did'),
   // 2026-12-09 — the closed fleets with money held: each in its own country; a final settlement is the fleet’s, by its DID.
   'GET sbg/closed-fleets/held': list({ at: 'items', row: { field: 'country' } }),
   'POST sbg/closed-fleets/:did/final-settlement': record('fleet', 'did'),
@@ -282,6 +289,12 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'POST sbg/national-rules/:country/:rule/confirm': { country: 'param', name: 'country' },
   'POST sbg/national-rules/:country/:rule/enforce': { country: 'param', name: 'country' },
   'POST sbg/national-rules/:country/:rule/number': { country: 'param', name: 'country' },
+  // 2026-12-15 — a country's tick list: a list by the country on each row, one country's and a change by the country in the path.
+  'GET sbg/country-checklists': list({ at: 'items', row: { field: 'country' } }),
+  'GET sbg/country-checklists/:country': { country: 'param', name: 'country' },
+  'POST sbg/country-checklists/:country/:item/tick': { country: 'param', name: 'country' },
+  'POST sbg/country-checklists/:country/:item/confirm': { country: 'param', name: 'country' },
+  'POST sbg/country-checklists/:country/:item/decline': { country: 'param', name: 'country' },
   // 2026-12-13 — the staff library: each file and each shelf says its country (`*`, every country's, is everybody's to read);
   // the service keeps the lists to the reader's countries before it counts and pages them, and this keeps them again.
   'GET sbg/staff-files': list({ at: 'items', row: { field: 'country' } }),

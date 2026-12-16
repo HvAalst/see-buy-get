@@ -306,6 +306,8 @@ export const BG_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.shelf.itStaysASlotFor': '{holds}. Остава място за няколко малки пратки, докато бъдат взети',
   'refuse.shopStaff.aHubCanHavePeopleOn': 'На своето ниво този хъб може да добави {most} души на площта си. Първо махнете някого или посочете в настройките на хъба, че сортира повече пратки на ден или има повече врати.',
   'refuse.shopStaff.supervisorAddsClerks': 'Бригадирът добавя работници. Собственикът на хъба прави някого бригадир.',
+  'refuse.shopStaff.earningsNotWorking': '{name} още не е казал да. Щом работи в хъба, можете да му позволите да вижда какво е спечелил и получил хъбът.',
+  'refuse.shopStaff.earningsSupervisorsOnly': '{name} е работник. Само на бригадир може да се позволи да вижда какво е спечелил и получил хъбът: първо го направете бригадир.',
   'refuse.shopStaff.supervisorTakesOutClerks': 'Бригадирът маха работници. Само собственикът на хъба маха бригадир.',
   'refuse.shopStaff.countsDay': 'Изберете ден до днес, записан като година-месец-ден',
   'refuse.shopStaffDoor.ownerOrSupervisor': 'Собственикът на хъба или бригадир добавя и маха хората на площта му.',

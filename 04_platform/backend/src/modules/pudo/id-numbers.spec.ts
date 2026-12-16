@@ -257,7 +257,7 @@ describe('a Dutch ID number is never the citizen service number', () => {
     const shop = (over: Record<string, unknown>) =>
       agents.register({
         shopName: 'Winkel Noord', zone: 'Amsterdam', country: 'NL', location: { lat: 52.37, lng: 4.9 }, landmark: 'bij de brug',
-        openingHours: { mon: { open: '08:00', close: '18:00' } }, shelf: { rows: 3, cols: 3 }, fullName: 'Sanne Bakker', mobile: phone('NL'), deviceImei: `IMEI-NL-${seq}`,
+        openingHours: { mon: { open: '08:00', close: '18:00' }, tue: { open: '08:00', close: '18:00' }, wed: { open: '08:00', close: '18:00' }, thu: { open: '08:00', close: '18:00' }, fri: { open: '08:00', close: '18:00' } }, shelf: { rows: 3, cols: 3 }, fullName: 'Sanne Bakker', mobile: phone('NL'), deviceImei: `IMEI-NL-${seq}`,
         requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'KVK-1', criminalRecordClear: true }, ...over,
       } as never);
     const fleet = (over: Record<string, unknown>) => {

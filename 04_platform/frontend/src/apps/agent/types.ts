@@ -137,8 +137,29 @@ export interface AgentView {
   physicalAddress?: string;
   /** 2026-12-09 (w2-shop) — what it has still to set itself, in the order the home screen lists them (shop-set-up.ts on the server). */
   setUpLeft?: Array<'pin' | 'hours' | 'shelf'>;
-  /** The least its hours (a day, on average, on the days it opens) and its shelf (slots) are held to. */
-  setUpLeast?: { hours: number; slots: number };
+  /**
+   * The least its hours and its shelf are held to: 2026-12-15 (E6) — open at least `days` days a week, at least `dayHours` hours on each,
+   * and `slots` shelf slots. A server that predates it said `hours` (an average over the days it opened).
+   */
+  setUpLeast?: { days?: number; dayHours?: number; hours?: number; slots: number };
+  /** 2026-12-15 (E6) — the closures it planned: still to come, going on, and those over or called off within 90 days. */
+  closures?: ShopClosureView[];
+}
+
+/** 2026-12-15 (E6) — a closure the shop planned: whole days (its first and last, YYYY-MM-DD), and why, in its own words. */
+export interface ShopClosureView {
+  closureId: string;
+  from: string;
+  to: string;
+  reason?: string;
+  plannedAt: string;
+  /** Planned fewer than 14 days before its first day: taken all the same, and SeeBuyGet staff told. */
+  shortNotice?: boolean;
+  changedAt?: string;
+  /** Called off before it started: it closed nothing. */
+  cancelledAt?: string;
+  /** Called off during it: the shop opened again then. */
+  endedAt?: string;
 }
 
 /**

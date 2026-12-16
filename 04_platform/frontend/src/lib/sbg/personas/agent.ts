@@ -2,6 +2,50 @@ import type { SbgClient } from '../client';
 import { createMediaApi } from './media';
 import { createFiscalApi } from './fiscal';
 
+/**
+ * 2026-12-15 (E2) — whether this shop may take money out of its balance now, how much, to which number, and its latest take-out.
+ * `standing` says why not, in the order a shop would put it right (backend shop-take-out.types.ts).
+ */
+export type TakeOutStanding = 'off' | 'no_way' | 'no_float' | 'held' | 'no_number' | 'number_new' | 'waiting' | 'asked_today' | 'nothing' | 'below_least' | 'ready';
+/** 2026-12-16 (G-3) — why the latest morning run passed a take-out by (backend payout.types.ts PASSED_BY_REASONS). */
+export type TakeOutPassedByReason = 'below_minimum' | 'not_paid_out' | 'no_number' | 'number_new' | 'cash_short' | 'other';
+export interface ShopTakeOutPassedBy {
+  reason: TakeOutPassedByReason;
+  at: string;
+  until?: string;
+  /** How many morning runs have passed it by, and on how many it goes back into the balance by itself. */
+  runs: number;
+  backAfter: number;
+}
+export interface ShopTakeOutRow {
+  takeOutId: string;
+  amount: number;
+  currency: string;
+  askedAt: string;
+  state: 'asked' | 'on_its_way' | 'paid' | 'back';
+  to?: string;
+  paidAt?: string;
+  backAt?: string;
+  backWhy?: 'refused' | 'failed' | 'reversed' | 'cancelled' | 'passed_by' | 'put_back';
+  /** 2026-12-16 (G-2) — the shop may still cancel it: asked or raised, not yet sent. */
+  cancellable?: boolean;
+  /** 2026-12-16 (G-3) — the latest morning run passed it by: why. */
+  passedBy?: ShopTakeOutPassedBy;
+}
+export interface ShopTakeOutView {
+  standing: TakeOutStanding;
+  available: number;
+  currency: string;
+  /** Whole units only: M-Pesa pays whole shillings. */
+  whole: boolean;
+  to?: string;
+  until?: string;
+  latest?: ShopTakeOutRow;
+  /** 2026-12-16 (G-4) — the least and the most one take-out may be, where its country pays a shop's own number. */
+  least?: number;
+  most?: number;
+}
+
 /** The agent parcel-history register query (all optional). */
 export interface AgentParcelsQuery {
   q?: string;
@@ -17,7 +61,7 @@ export interface AgentParcelsQuery {
 /** The agent earnings-ledger register query (all optional). */
 export interface AgentLedgerQuery {
   q?: string;
-  type?: 'TOP_UP' | 'FEE' | 'LABOR_PAYOUT' | 'REFUND';
+  type?: 'TOP_UP' | 'FEE' | 'LABOR_PAYOUT' | 'REFUND' | 'TAKE_OUT';
   direction?: 'in' | 'out';
   from?: string;
   to?: string;
@@ -71,6 +115,17 @@ export function createAgentApi(sbg: SbgClient) {
     /** What this shop is waiting to have confirmed, and what was confirmed lately. */
     funding: (did: string) => sbg.request((c) => c.GET('/v1/sbg/agents/{did}/funding', { params: { path: { did } } })),
 
+    /** 2026-12-15 (E2) — whether the shop may take money out of its balance now, how much, and its latest take-out. */
+    takeOut: (did: string) => sbg.request<ShopTakeOutView>((c) => c.GET('/v1/sbg/agents/{did}/take-out' as never, { params: { path: { did } } } as never)),
+
+    /** Take this much out of the balance, to the shop's own payout number: it leaves the balance at once, and is paid after staff approve it. */
+    askTakeOut: (did: string, amount: number) =>
+      sbg.request<ShopTakeOutView>((c) => c.POST('/v1/sbg/agents/{did}/take-out' as never, { params: { path: { did } }, body: { amount } } as never)),
+
+    /** 2026-12-16 (G-2) — cancel a take-out still asked or raised, not yet sent: back into the balance at once. */
+    cancelTakeOut: (did: string, takeOutId: string) =>
+      sbg.request<ShopTakeOutView>((c) => c.POST('/v1/sbg/agents/{did}/take-out/{takeOutId}/cancel' as never, { params: { path: { did, takeOutId } } } as never)),
+
     /** Shop open / temporarily closed (Risk #30) — distinct from the lifecycle status. */
     setAvailability: (did: string, open: boolean) =>
       sbg.request((c) => c.POST('/v1/sbg/agents/{did}/availability', { params: { path: { did } }, body: { open } })),
@@ -103,6 +158,18 @@ export function createAgentApi(sbg: SbgClient) {
      *  body's value as an opaque object (the plugin can't express the day→hours|null union), so cast the field. */
     setHours: (did: string, openingHours: Record<string, { open: string; close: string } | null>) =>
       sbg.request((c) => c.POST('/v1/sbg/agents/{did}/hours', { params: { path: { did } }, body: { openingHours: openingHours as never } })),
+
+    /** 2026-12-15 — the shop plans a closure (a holiday; E6): its first and last day (YYYY-MM-DD), and why if it wishes. */
+    planClosure: (did: string, body: { from: string; to: string; reason?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/agents/{did}/closures', { params: { path: { did } }, body })),
+
+    /** 2026-12-15 — a closure's last day brought forward. */
+    shortenClosure: (did: string, closureId: string, to: string) =>
+      sbg.request((c) => c.POST('/v1/sbg/agents/{did}/closures/{closureId}/shorten', { params: { path: { did, closureId } }, body: { to } })),
+
+    /** 2026-12-15 — a closure called off: before its first day it closes nothing; during it, the shop opens again now. */
+    callOffClosure: (did: string, closureId: string) =>
+      sbg.request((c) => c.POST('/v1/sbg/agents/{did}/closures/{closureId}/call-off', { params: { path: { did, closureId } } })),
 
     /** 2026-12-09 — the shop takes a new name (P3): its former name still finds it for 90 days, shown "formerly …". */
     renameShop: (did: string, shopName: string) =>
@@ -385,6 +452,11 @@ export function createAgentApi(sbg: SbgClient) {
     /** …and its one answer to a sheet its driver said was short. */
     answerHandOver: (did: string, manifestId: string, text: string) =>
       sbg.request((c) => c.POST('/v1/sbg/agents/{did}/handovers/{manifestId}/answer', { params: { path: { did, manifestId } }, body: { text } })),
+    /** 2026-12-16 — the boxes staff closed that this shop hands to the next driver for their hub (E8, `to_hub`). */
+    closedBoxes: (did: string) => sbg.request((c) => c.GET('/v1/sbg/agents/{did}/closed-boxes', { params: { path: { did } } })),
+    /** …scanned out to that driver, by the pass on their phone. */
+    handClosedBoxes: (did: string, driverBadgeId: string, parcelIds: string[]) =>
+      sbg.request((c) => c.POST('/v1/sbg/agents/{did}/closed-boxes/hand', { params: { path: { did } }, body: { driverBadgeId, parcelIds } })),
 
     /** 2026-12-13 — the posters and guides staff approved for the shops of this country (the staff library, step 3). */
     materials: (did: string) => sbg.request((c) => c.GET('/v1/sbg/agents/{did}/materials', { params: { path: { did } } })),

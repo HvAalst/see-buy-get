@@ -175,6 +175,15 @@ describe('a company of ours switched on where people already work', () => {
         .set(bearer(mutale))
         .send({ contactName: 'Front desk', phone: '+260211100200', deskPhone: '+260211100300', address: '1 Cairo Road, Lusaka', visitDays: ['mon', 'tue', 'wed', 'thu', 'fri'], visitFrom: '09:00', visitTo: '16:00', visitorsPerHour: 6 }),
     );
+    expect((await missing()).filter((k) => k.startsWith('checklist:'))).toEqual(['checklist:unclaimed_goods', 'checklist:criminal_record']);
+    // 2026-12-15 (E8) — Zambia's tick list: what its law says of goods nobody collects, and whose criminal record it asks.
+    // Ticked by one of staff with where the law is written, confirmed by the other; the one who ticked cannot confirm it.
+    const law = { source: 'The law of the country, as the lawyer read it (rehearsal)' };
+    await must(http().post('/v1/sbg/country-checklists/ZM/unclaimed_goods/tick').set(bearer(amina)).send({ value: { keptDays: 30, notice: 'app', after: 'charity', shopDoes: 'to_hub' }, ...law }));
+    await must(http().post('/v1/sbg/country-checklists/ZM/criminal_record/tick').set(bearer(amina)).send({ value: { asked: [] }, ...law }));
+    await must(http().post('/v1/sbg/country-checklists/ZM/unclaimed_goods/confirm').set(bearer(amina)).send({}), 403);
+    for (const item of ['unclaimed_goods', 'criminal_record']) await must(http().post(`/v1/sbg/country-checklists/ZM/${item}/confirm`).set(bearer(brian)).send({}));
+    expect((await must(http().get('/v1/sbg/country-checklists/ZM').set(bearer(brian)), 200)).complete).toBe(true);
     // Everything but its terms: and asking to switch it on is refused, saying what is left.
     expect(await missing()).toEqual(['country_terms']);
     const refused = await must(http().post('/v1/sbg/presence/ZM').set(bearer(amina)).send({ level: 'established', note: 'The company is ready' }), 400);
@@ -198,7 +207,7 @@ describe('a company of ours switched on where people already work', () => {
     const listed = async () => ((await must(http().get('/v1/sbg/entities').set(bearer(amina)), 200)) as Array<{ entityId: string; warnings?: number }>).find((e) => e.entityId === zambia)?.warnings;
     expect(await listed()).toBe(2);
     // Its list figures set while it is still a draft (2026-11-12): that warning is seen to before the switch-on.
-    await must(http().post(`/v1/sbg/entities/${zambia}/amounts`).set(bearer(amina)).send({ mdpSortFee: 12, mdpPassOnFee: 10 }), 201);
+    await must(http().post(`/v1/sbg/entities/${zambia}/amounts`).set(bearer(amina)).send({ mdpSortFee: 12, mdpPassOnFee: 10, mdpReceivePallet: 60, mdpReceiveCarton: 6, mdpReceiveCage: 40, mdpReceiveSack: 12 }), 201);
     expect(((await record()).readiness as unknown as { warnings: Array<{ key: string; met: boolean }> }).warnings.filter((w) => !w.met).map((w) => w.key)).toEqual(['warn:price_card']);
     expect(await listed()).toBe(1);
     // Nobody heard a word of it yet.

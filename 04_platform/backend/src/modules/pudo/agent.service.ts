@@ -15,7 +15,7 @@ import { OperationalStore } from '../../foundation/data-firewall/operational-sto
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { WalletService } from '../m1/wallet/wallet.service';
-import { DEFAULT_BAG_BAYS, DEFAULT_PUDO_PRICE_PER_PARCEL, MAX_BAG_BAYS, MAX_CLOSED_BAG_ROOM, MIN_ANDROID_VERSION, MIN_OPEN_HOURS, MIN_SLOTS, NETWORK_JURISDICTION } from './pudo.config';
+import { DEFAULT_BAG_BAYS, DEFAULT_PUDO_PRICE_PER_PARCEL, MAX_BAG_BAYS, MAX_CLOSED_BAG_ROOM, CLOSED_SOON_H, MIN_ANDROID_VERSION, MIN_DAY_HOURS, MIN_OPEN_DAYS, MIN_SLOTS, NETWORK_JURISDICTION } from './pudo.config';
 import { creditLimitOf, lockThresholdOf, type Amounts } from './amounts';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
@@ -24,13 +24,15 @@ import { ACCOUNT_CODES } from '../../foundation/books/books.types';
 import { Geocoder, GEOCODER, type PlacedFrom } from './geocoder';
 import { countryOfSite, requireCountryCode } from './country';
 import { MediaService } from './media.service';
-import { averageOpenHours } from './hours';
+import { fullDaysOf, meetsHoursRule } from './hours';
+import { closureAt, closureCalledOff, closureOverlapping, closurePlanned, closureShortened, closuresKept, daySaid, lastDayOf, liveClosure, type ShopClosure } from './shop-closure';
 import { locatedByOf } from './shop-set-up';
 import { Agent, AgentRequirements, AgentStatus, GeoPoint, KycDocuments, ShelfConfig, SiteToolsView, WeeklyHours } from './pudo.types';
 import { Equipment } from './cargo.types';
 import { licenceDay, licenceStopped, requireLicenceDate, shopLicenceStanding, LICENCE_GRACE_DAYS, type ShopLicenceStanding } from './shop-licence';
 import { codeSaid } from './notice-words/codes';
 import { refuseBsn } from './id-numbers';
+import { criminalRecordAsked } from './country-checklist';
 import { nameRefusedBack, renameChecked, renamedTo } from './former-names';
 import { addressChangedFrom, assertPinAskable, SiteStop, SiteStopBook, stoppedAt, stopWhy, type SitePinAskedTold, type SiteStaffStep, type SiteStopShown } from './site-stop';
 
@@ -215,16 +217,20 @@ export class AgentService {
   }
 
   /** unmetRequirements as phrases, each said in the reader's language: the English of each is the line it was. */
-  unmetRequirementsSaid(input: { shelf: ShelfConfig; openingHours: WeeklyHours; requirements: AgentRequirements }, opts: { shopSetsItsOwn?: boolean } = {}): Said[] {
+  unmetRequirementsSaid(input: { shelf: ShelfConfig; openingHours: WeeklyHours; requirements: AgentRequirements; country?: string }, opts: { shopSetsItsOwn?: boolean; hubCounter?: boolean } = {}): Said[] {
     const r = input.requirements;
     const fails: Said[] = [];
     // 2026-12-09 — `shopSetsItsOwn`: put on the network by staff, the shop has set neither yet (the owner, S5) — asked of it later.
     if (!opts.shopSetsItsOwn && (input.shelf.rows ?? 0) * (input.shelf.cols ?? 0) < MIN_SLOTS) fails.push(said('refuse.agent.unmet.slots', { n: MIN_SLOTS }));
-    if (!opts.shopSetsItsOwn && averageOpenHours(input.openingHours) < MIN_OPEN_HOURS) fails.push(said('refuse.agent.unmet.hours', { n: MIN_OPEN_HOURS }));
+    // 2026-12-15 — at least MIN_OPEN_DAYS days a week of at least MIN_DAY_HOURS hours each (E6), where a 10-hour average over the days it
+    // opened was asked: a shop open one long day a week passed that.
+    if (!opts.shopSetsItsOwn && !meetsHoursRule(input.openingHours)) fails.push(said('refuse.agent.unmet.hours', { days: MIN_OPEN_DAYS, hours: MIN_DAY_HOURS }));
     if ((r.androidVersion ?? 0) < MIN_ANDROID_VERSION) fails.push(said('refuse.agent.unmet.android', { n: MIN_ANDROID_VERSION }));
     if (!r.reliablePower) fails.push(said('refuse.agent.unmet.power'));
     if (!r.tradingLicence?.trim()) fails.push(said('refuse.agent.unmet.licence'));
-    if (!r.criminalRecordClear) fails.push(said('refuse.agent.unmet.record'));
+    // 2026-12-15 — a clean criminal record, declared by the owner, only where the shop's country's law asks it of a shop (E5: one
+    // function, country-checklist.ts); a hub's counter was asked it as its hub signed up, where the law asks it of a hub.
+    if (!opts.hubCounter && criminalRecordAsked(countryOfSite(input), 'shop') && !r.criminalRecordClear) fails.push(said('refuse.agent.unmet.record'));
     return fails;
   }
 
@@ -270,7 +276,7 @@ export class AgentService {
     // no hours and no shelf (the owner, S5): those two are its own to set, and are held to a shop's least when it sends its papers.
     const openingHours: WeeklyHours = input.openingHours ?? {};
     const shelf: ShelfConfig = input.shelf ?? { rows: 0, cols: 0 };
-    const unmet = this.unmetRequirementsSaid({ openingHours, shelf, requirements: input.requirements }, { shopSetsItsOwn: !input.openingHours && !input.shelf });
+    const unmet = this.unmetRequirementsSaid({ openingHours, shelf, requirements: input.requirements, country }, { shopSetsItsOwn: !input.openingHours && !input.shelf });
     if (unmet.length) throw refused('REQUIREMENTS_NOT_MET', said('refuse.agent.requirementsNotMet', { unmet: listOf(unmet, '; ') }));
     // 2026-12-05 — a number a country's law keeps out (a Dutch BSN) is refused before it is fingerprinted or kept.
     refuseBsn(country, input.nationalId, { field: 'nationalId', foreignDocument: input.foreignDocument });
@@ -345,6 +351,8 @@ export class AgentService {
       locatedBy?: 'pin' | 'address';
       addressPlace?: GeoPoint;
       addressFoundTo?: 'street' | 'town';
+      /** 2026-12-15 — its owner declared a clean criminal record as the hub signed up, where its country's law asks it of a hub (E5). */
+      criminalRecordDeclared?: boolean;
     },
     input: { shelf: ShelfConfig; openingHours: WeeklyHours; pricePerParcel: number },
     by: string,
@@ -353,8 +361,8 @@ export class AgentService {
     if (!this.presence.can(hub.country, 'signUp')) throw refused('FORBIDDEN', said('refuse.agent.signUpClosedCounter', { country: hub.country }));
     if (!(input.pricePerParcel >= 0)) throw refused('AMOUNT_INVALID', said('refuse.agent.counterPriceBelowNothing'));
     // A counter is a shop: its shelf and its hours are held to a shop's least. The rest of a shop's checks were the hub's.
-    const requirements: AgentRequirements = { androidVersion: MIN_ANDROID_VERSION, reliablePower: true, tradingLicence: `hub ${hub.mdpId}`, criminalRecordClear: true };
-    const unmet = this.unmetRequirementsSaid({ shelf: input.shelf, openingHours: input.openingHours, requirements });
+    const requirements: AgentRequirements = { androidVersion: MIN_ANDROID_VERSION, reliablePower: true, tradingLicence: `hub ${hub.mdpId}`, criminalRecordClear: Boolean(hub.criminalRecordDeclared) };
+    const unmet = this.unmetRequirementsSaid({ shelf: input.shelf, openingHours: input.openingHours, requirements, country: hub.country }, { hubCounter: true });
     if (unmet.length) throw refused('REQUIREMENTS_NOT_MET', said('refuse.agent.counterNeeds', { unmet: listOf(unmet, '; ') }));
     const entity = this.entities.forJurisdiction(hub.country);
     const did = this.dids.generate(`pudo:hub:${hub.mdpId}`, { role: 'pudo-agent' }).id;
@@ -671,11 +679,170 @@ export class AgentService {
     this.onOpen = fn;
   }
 
-  /** Update the weekly opening schedule. */
+  /**
+   * Update the weekly opening schedule. 2026-12-15 — TO STAY, AS TO JOIN (the owner, E6: "it should not drop below it"): once approved,
+   * hours with fewer than MIN_OPEN_DAYS days of MIN_DAY_HOURS are refused before anything is written, saying how many such days these
+   * have and what to do — a holiday is a planned closure, not shorter hours. Before approval any hours are kept: the shop is shown what
+   * is still to set (shop-set-up.ts), and its papers wait for it.
+   */
   setHours(did: string, openingHours: WeeklyHours): Agent {
     const agent = this.require(did);
+    if (APPROVED.includes(agent.status) && !meetsHoursRule(openingHours)) {
+      const days = fullDaysOf(openingHours);
+      throw refused('REQUIREMENTS_NOT_MET', said('refuse.agent.hoursBelowRule', { days: MIN_OPEN_DAYS, hours: MIN_DAY_HOURS, has: days, more: MIN_OPEN_DAYS - days }), { field: 'openingHours', fullDays: days });
+    }
     agent.openingHours = openingHours;
+    // Its hours meet the rule again: what it was told of hours below it is let go.
+    if (meetsHoursRule(openingHours)) delete agent.hoursShortToldFor;
+    this.agents.set(did, agent); // mutated in place — re-stored so the record is kept
     return agent;
+  }
+
+  /* --- 2026-12-15 — closures a shop plans (a holiday; the owner, E6; shop-closure.ts) --- */
+
+  private onClosure?: (did: string, closure: ShopClosure, how: 'planned' | 'shortened' | 'calledOff', before?: ShopClosure) => void;
+
+  /** ShopHoursService is told of each closure planned, shortened or called off: it tells the receivers of the shelf. */
+  registerOnClosure(fn: (did: string, closure: ShopClosure, how: 'planned' | 'shortened' | 'calledOff', before?: ShopClosure) => void): void {
+    this.onClosure = fn;
+  }
+
+  private closureTold(did: string, closure: ShopClosure, how: 'planned' | 'shortened' | 'calledOff', before?: ShopClosure): void {
+    try {
+      this.onClosure?.(did, closure, how, before);
+    } catch (err) {
+      Logger.warn(`after a closure of ${did} was ${how}: ${(err as Error).message}`, AgentService.name);
+    }
+  }
+
+  /** Its closures as kept: every one not over, and those over or called off within CLOSURE_KEPT_DAYS. */
+  closuresOf(did: string, now: number = Date.now()): ShopClosure[] {
+    return closuresKept(this.require(did).closures, now);
+  }
+
+  /**
+   * THE SHOP PLANS A CLOSURE (from its Shop app): its first and last day, and why if it wishes. Refused before anything is written by
+   * the rules of shop-closure.ts; a shop not yet approved has nothing to close. Planned at short notice it is taken all the same, marked.
+   */
+  planClosure(did: string, input: { from?: unknown; to?: unknown; reason?: unknown }, now: number = Date.now()): ShopClosure {
+    const agent = this.require(did);
+    if (!APPROVED.includes(agent.status)) throw refused('INVALID_STATE', said('refuse.closure.notApprovedYet'));
+    const kept = closuresKept(agent.closures, now);
+    const closure = closurePlanned(kept, input, now);
+    agent.closures = [...kept, closure].sort((x, y) => x.from.localeCompare(y.from));
+    this.agents.set(did, agent);
+    this.closureTold(did, closure, 'planned');
+    return closure;
+  }
+
+  /** ITS LAST DAY BROUGHT FORWARD (shop-closure.ts closureShortened). */
+  shortenClosure(did: string, closureId: string, to: unknown, now: number = Date.now()): ShopClosure {
+    const agent = this.require(did);
+    const before = liveClosure(agent.closures, closureId, now);
+    const after = closureShortened(before, to, now);
+    agent.closures = (agent.closures ?? []).map((c) => (c.closureId === closureId ? after : c));
+    this.agents.set(did, agent);
+    this.closureTold(did, after, 'shortened', before);
+    return after;
+  }
+
+  /** CALLED OFF: before its first day it closes nothing; during it, the shop opens again now. */
+  callOffClosure(did: string, closureId: string, now: number = Date.now()): ShopClosure {
+    const agent = this.require(did);
+    const before = liveClosure(agent.closures, closureId, now);
+    const after = closureCalledOff(before, now);
+    agent.closures = (agent.closures ?? []).map((c) => (c.closureId === closureId ? after : c));
+    this.agents.set(did, agent);
+    this.closureTold(did, after, 'calledOff', before);
+    return after;
+  }
+
+  /** ShopHoursService: the days of an ended closure were given back to the receivers of its shelf. */
+  noteClosureTimeGiven(did: string, closureId: string, now: number = Date.now()): void {
+    const agent = this.agents.get(did);
+    if (!agent?.closures) return;
+    agent.closures = agent.closures.map((c) => (c.closureId === closureId ? { ...c, timeGivenAt: new Date(now).toISOString() } : c));
+    this.agents.set(did, agent);
+  }
+
+  /** A closure over or called off CLOSURE_KEPT_DAYS ago is forgotten, its reason with it (Your data). Answers how many were. */
+  forgetOldClosures(now: number = Date.now()): number {
+    let gone = 0;
+    for (const agent of this.agents.values()) {
+      if (!agent.closures?.length) continue;
+      const kept = closuresKept(agent.closures, now);
+      if (kept.length === agent.closures.length) continue;
+      gone += agent.closures.length - kept.length;
+      if (kept.length) agent.closures = kept;
+      else delete agent.closures;
+      this.agents.set(agent.did, agent);
+    }
+    return gone;
+  }
+
+  /** The closure this shop planned covering an instant, where one does. */
+  closureAtTime(agent: Pick<Agent, 'closures'> | undefined, t: number = Date.now()): ShopClosure | undefined {
+    return closureAt(agent?.closures, t);
+  }
+
+  /** A closure covering any moment between two instants, where one does. */
+  closureBetween(agent: Pick<Agent, 'closures'> | undefined, from: number, to: number): ShopClosure | undefined {
+    return closureOverlapping(agent?.closures, from, to);
+  }
+
+  /**
+   * CLOSED NOW, whichever way: it said "Close for now", or a closure it planned covers this moment. Its shelf's free days do not run
+   * out, nobody is reminded to come, and drivers are not sent to hand anything over there.
+   */
+  closedNow(did: string | undefined, now: number = Date.now()): boolean {
+    const agent = did ? this.agents.get(did) : undefined;
+    return Boolean(agent && (agent.openState === 'closed' || closureAt(agent.closures, now)));
+  }
+
+  /** Not offered for a new parcel: closed, by its own plan, at some moment in the next CLOSED_SOON_H hours. */
+  closedSoon(agent: Pick<Agent, 'closures'>, now: number = Date.now()): boolean {
+    return Boolean(closureOverlapping(agent.closures, now, now + CLOSED_SOON_H * 3_600_000));
+  }
+
+  /**
+   * 2026-12-16 — A DECLARATION MISSING (E5): an approved shop — never a hub's counter — whose country's law asks its owner's criminal
+   * record, and whose owner never declared it (the country's tick list turned it on after the shop was let in). Never stopped for it:
+   * its owner is asked in the Shop app, and vetting staff read it on their queue (RecordDeclarationService).
+   */
+  recordMissing(agent: Agent): boolean {
+    return APPROVED.includes(agent.status) && !agent.hubCounterOf && criminalRecordAsked(this.countryOf(agent), 'shop') && !agent.requirements?.criminalRecordClear;
+  }
+
+  /** Its owner declares it now, from the Shop app: only where its country asks it — anywhere else nothing is kept. */
+  declareRecord(did: string, now: number = Date.now()): Agent {
+    const agent = this.require(did);
+    if (agent.hubCounterOf || !criminalRecordAsked(this.countryOf(agent), 'shop')) throw refused('INVALID_STATE', said('refuse.record.notAsked'));
+    agent.requirements = { ...agent.requirements, criminalRecordClear: true };
+    agent.recordDeclaredAt = new Date(now).toISOString();
+    delete agent.recordAskedAt;
+    this.agents.set(did, agent);
+    return agent;
+  }
+
+  /** RecordDeclarationService asked its owner for it: once, kept so it is not asked again. */
+  noteRecordAsked(did: string, now: number = Date.now()): void {
+    const agent = this.agents.get(did);
+    if (!agent) return;
+    agent.recordAskedAt = new Date(now).toISOString();
+    this.agents.set(did, agent);
+  }
+
+  /** The approved shops whose hours are below a shop's least now (E6): told, never closed by themselves. */
+  hoursShort(): Agent[] {
+    return [...this.agents.values()].filter((a) => APPROVED.includes(a.status) && !meetsHoursRule(a.openingHours));
+  }
+
+  /** ShopHoursService told this shop its hours are below the least: for these hours, once. */
+  noteHoursShortTold(did: string, about: string): void {
+    const agent = this.agents.get(did);
+    if (!agent) return;
+    agent.hoursShortToldFor = about;
+    this.agents.set(did, agent);
   }
 
   /** Reconfigure the shelf grid (rows × columns). */
@@ -1197,6 +1364,10 @@ export class AgentService {
     if (agent && this.isResting(agent.did)) throw refused('FORBIDDEN', said('refuse.agent.shopNotTaking', { shop: agent.shopName }), { reason: 'shop_resting', shop: agent.did });
     // 2026-12-09 — stopped by SeeBuyGet staff, or the counter of a hub they stopped (S3): the same words — why is the shop's own.
     if (agent && this.stopNow(agent.did, now)) throw refused('FORBIDDEN', said('refuse.agent.shopNotTaking', { shop: agent.shopName }), { reason: 'shop_stopped', shop: agent.did });
+    // 2026-12-15 — closed by its own plan at some moment in the next CLOSED_SOON_H hours (E6): said with its days, which are public —
+    // never why. A closure further off is asked where the journey is planned: whether the parcel would arrive while it is closed.
+    const closed = agent ? closureOverlapping(agent.closures, now, now + CLOSED_SOON_H * 3_600_000) : undefined;
+    if (agent && closed) throw refused('FORBIDDEN', said('refuse.closure.shopClosedThen', { shop: agent.shopName, from: daySaid(closed.from), to: daySaid(lastDayOf(closed)) }), { reason: 'shop_closed', shop: agent.did, from: closed.from, to: lastDayOf(closed) });
   }
 
   /**

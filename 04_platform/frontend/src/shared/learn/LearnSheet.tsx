@@ -13,7 +13,8 @@ import { Sheet } from '../ui';
  * mark "Trained". Read when the sheet is opened, never at the start of the app.
  *
  * 2026-12-14 (slice 2, part 3) — the same sheet in the Hub, Driver and Fleet apps (`app`): the server offers each the lessons
- * of the app it is signed in to. Only the Shop app has a practice round yet; the others go from the situations to the test.
+ * of the app it is signed in to. 2026-12-15 — the Hub's and the Fleet's lessons have practice rounds too (apps/mdp/learn,
+ * apps/fleet/learn); the Driver's goes from its pages to the situations, as a round there would need a made-up position.
  */
 export function LearnSheet({ open, onClose, sbg, who, app = 'agent', country, currency, ask = null }: { open: boolean; onClose: () => void; sbg: SbgClient; who: string; app?: string; country?: string; currency?: string; ask?: LessonAsk | null }) {
   const t = useT();

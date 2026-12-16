@@ -1,11 +1,12 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useState } from 'preact/hooks';
-import { Button, Card, Checklist, Choice, CodeCard, ErrorNote, Icon, Info, Listing, Note, OsmCredit, PlaceMap, Pill, ReadAloud, ShopDetailSheet, PhoneField, WeightInput } from '../../../shared/ui';
-import { useT, type Translate, readerLocale } from '../../../shared/i18n';
-import { fromPlaceWords } from '../../../shared/placewords';
-import { distanceLabel, haversineKm, type GeoPoint } from '../../../shared/geo';
+import { Button, Card, Checklist, Choice, CodeCard, ErrorNote, Icon, Info, Listing, Note, PlaceMap, Pill, ReadAloud, ShopDetailSheet, PhoneField, WeightInput } from '../../../shared/ui';
+import { formatDate, useT, type Translate, readerLocale } from '../../../shared/i18n';
+import { closureDaysSaid, closuresAhead } from '../../../shared/shopHours';
+import { distanceLabel, haversineKm } from '../../../shared/geo';
 import { PhotoField } from './PhotoField';
 import { PapersCard } from './PapersCard';
+import { PointRow, ShopPicker, shopFacts } from './ShopPicker';
 import { GoodsWord } from '../../../shared/ui/GoodsWord';
 import { papersGaps } from '../papers';
 import { chargeOf, dimsComplete, feeLines, handoffLine, mintDangerous, money, originRows, priceCards } from '../logic';
@@ -319,47 +320,8 @@ function DestStep({ state, actions }: MintScreenProps) {
    * impossible for new comers and they have no way to confirm if their guess is right"). The address on the order —
    * or a place near the buyer — is found and marked on the map, which can be tapped to correct it; a tap alone marks a
    * place too, and a shop's three words still work in the box. The place only orders the shops; it is kept nowhere.
+   * 2026-12-16 — the store's one shop picker (ShopPicker.tsx), which a buyer's return uses too.
    */
-  const [placeText, setPlaceText] = useState('');
-  const [here, setHere] = useState<GeoPoint | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
-  const [finding, setFinding] = useState(false);
-  const [openShop, setOpenShop] = useState<string | null>(null);
-  const near = here;
-  const mark = (point: GeoPoint, words: string) => {
-    setHere(point);
-    setSaid(words);
-  };
-  const find = async () => {
-    const q = placeText.trim();
-    if (!q) return;
-    const words = fromPlaceWords(q);
-    if (words) {
-      mark(words, t('vendor.mint.foundWords'));
-      return;
-    }
-    setFinding(true);
-    const found = await actions.findPlace(q);
-    setFinding(false);
-    if (!found) {
-      setSaid(t('vendor.mint.notFound'));
-      return;
-    }
-    const where = found.matched ?? q;
-    mark(found.location, found.confidence === 'exact' ? t('vendor.mint.foundExact', { where }) : t('vendor.mint.foundApprox', { where }));
-  };
-  const points = state.points
-    .filter((p) => p.openState === 'open' && p.takesNew !== false)
-    .sort((a, b) => {
-      if (near) {
-        const da = a.location ? haversineKm(near, a.location) : Number.POSITIVE_INFINITY;
-        const db = b.location ? haversineKm(near, b.location) : Number.POSITIVE_INFINITY;
-        if (da !== db) return da - db;
-      }
-      return a.shopName.localeCompare(b.shopName);
-    });
-  const preview = openShop ? points.find((p) => p.did === openShop) ?? null : null;
-
   return (
     <div class="scr">
       <StepDots at={2} />
@@ -369,112 +331,24 @@ function DestStep({ state, actions }: MintScreenProps) {
       {state.pointsState === 'loading' ? <p class="hint">{t('vendor.mint.findingShops')}</p> : null}
       {state.pointsState === 'error' && state.error ? <ErrorNote error={state.error} onRetry={() => void actions.loadPoints()} /> : null}
 
-      <Card label={t('vendor.mint.buyerPlace')}>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void find();
-          }}
-        >
-          <div class="findrow">
-            <input
-              id="buyer-place"
-              class="input"
-              aria-label={t('vendor.mint.buyerPlace')}
-              value={placeText}
-              onInput={(e) => setPlaceText(e.currentTarget.value)}
-              placeholder={t('vendor.mint.buyerPlacePh')}
-              autocomplete="off"
-              enterkeyhint="search"
-            />
-            <Button type="submit" variant="outline" full={false} chevron={false} busy={finding} disabled={!placeText.trim()}>
-              {t('vendor.mint.findPlace')}
-            </Button>
-          </div>
-        </form>
-        <p class="card__note" role="status">
-          {said ?? t('vendor.mint.placeHint')}
-        </p>
-        <OsmCredit />
-      </Card>
-
-      {points.length ? (
-        <PlaceMap
-          label={t('vendor.mint.mapCollection', { count: points.length })}
-          pins={points.filter((p) => p.location).map((p) => ({ id: p.did, label: p.shopName, point: p.location! }))}
-          selectedId={openShop}
-          onPick={setOpenShop}
-          reference={near}
-          // Once the buyer's place is marked, the map frames it and the three shops nearest to it.
-          nearest={near ? 3 : undefined}
-          // A tap anywhere but a shop marks the buyer's place — the way to correct a found address, too.
-          onDrop={(p) => mark(p, t('vendor.mint.markedTap'))}
-        />
-      ) : null}
-
-      <Listing rows={points} words={(p) => [p.shopName, p.zone, p.landmark]}>
-        {(shown) => (
-          <div class="rows" role="list">
-            {shown.map((p) => (
-              <PointRow
-                key={p.did}
-                point={p}
-                sub={near && p.location ? distanceLabel(haversineKm(near, p.location)) : undefined}
-                onPick={() => void actions.pickDest(p.did)}
-              />
-            ))}
-          </div>
-        )}
-      </Listing>
+      <ShopPicker
+        points={state.points}
+        findPlace={actions.findPlace}
+        onPick={(did) => void actions.pickDest(did)}
+        placeLabel={t('vendor.mint.buyerPlace')}
+        placeHolder={t('vendor.mint.buyerPlacePh')}
+        placeId="buyer-place"
+        chooseLabel={t('vendor.mint.collectHere')}
+        sheetTitle={t('vendor.mint.collectionShop')}
+        mapLabel={(count) => t('vendor.mint.mapCollection', { count })}
+      />
 
       <div class="scr__foot">
         <Button variant="link" full={false} onClick={() => actions.toStep('parcel')}>
           {t('vendor.goBackStep')}
         </Button>
       </div>
-
-      {/* G4b — tap a shop on the map to preview it (price, distance, rating) before choosing. */}
-      <ShopDetailSheet
-        open={!!preview}
-        title={preview?.shopName ?? t('vendor.mint.collectionShop')}
-        subtitle={preview ? [preview.landmark, t('vendor.zone', { zone: preview.zone })].filter(Boolean).join(' · ') : undefined}
-        lines={preview ? shopFacts(preview, near && preview.location ? distanceLabel(haversineKm(near, preview.location)) : null, t) : []}
-        location={preview?.location ?? null}
-        onChoose={preview ? () => { const did = preview.did; setOpenShop(null); void actions.pickDest(did); } : undefined}
-        chooseLabel={t('vendor.mint.collectHere')}
-        onClose={() => setOpenShop(null)}
-      />
     </div>
-  );
-}
-
-/** The detail lines a shop preview shows: price to handle, distance, open state, free slots, rating. */
-function shopFacts(shop: NetworkPoint, away: string | null, t: Translate): string[] {
-  return [
-    t('vendor.shop.handleTheParcel', { price: money(shop.pricePerParcel, shop.currency) }),
-    away ? t('vendor.shop.away', { dist: away }) : t('vendor.zone', { zone: shop.zone }),
-    shop.openState === 'open' ? t('vendor.shop.openNow') : t('vendor.shop.closedNow'),
-    ...(shop.freeSlots != null ? [shop.freeSlots === 1 ? t('vendor.shop.slotOne', { count: shop.freeSlots }) : t('vendor.shop.slotMany', { count: shop.freeSlots })] : []),
-    ...(shop.rating?.count ? [t('vendor.shop.rated', { avg: shop.rating.average.toFixed(1), count: shop.rating.count })] : []),
-  ];
-}
-
-function PointRow({ point, onPick, price, sub, full }: { point: NetworkPoint; onPick: () => void; price?: string | null; sub?: string; full?: boolean }) {
-  const t = useT();
-  return (
-    <button type="button" class="row" onClick={onPick} disabled={full}>
-      <span class="row__ic">
-        <Icon name="home" size={24} />
-      </span>
-      <span class="row__body">
-        <span class="row__t">{point.shopName}</span>
-        <span class="row__s">{`${sub ? `${sub} · ` : ''}${t('vendor.zone', { zone: point.zone })}${point.landmark ? ` · ${point.landmark}` : ''}`}</span>
-      </span>
-      <span class="row__end">
-        {full ? <Pill tone="idle">{t('vendor.mint.originFull')}</Pill> : price !== undefined ? price === null ? <Pill tone="idle">{t('vendor.mint.noRoute')}</Pill> : <b class="mono-t">{price}</b> : null}
-        {full ? null : <Icon name="chevronRight" size={22} />}
-      </span>
-    </button>
   );
 }
 
@@ -506,6 +380,12 @@ function HubRow({ hub, onPick }: { hub: HubOptionView; onPick: () => void }) {
 }
 
 /* ----------------------------------------------------------------- origin -- */
+
+/** 2026-12-15 (E6) — the next days a drop-off shop planned to be closed, as the store reads them: whole days, never why. */
+function closedSaid(point: Pick<NetworkPoint, 'closures'>, t: Translate): string | null {
+  const next = closuresAhead(point.closures)[0];
+  return next ? t('vendor.mint.originClosed', closureDaysSaid(next, (iso) => formatDate(iso, { day: 'numeric', month: 'short' }))) : null;
+}
 
 function OriginStep({ state, actions }: MintScreenProps) {
   const t = useT();
@@ -540,7 +420,7 @@ function OriginStep({ state, actions }: MintScreenProps) {
                 key={r.point.did}
                 point={r.point}
                 price={r.total === null ? null : money(r.total, r.currency)}
-                sub={r.full ? t('vendor.mint.originFullSub') : r.here ? t('vendor.mint.originHere') : state.vendor?.location && r.point.location ? distanceLabel(haversineKm(state.vendor.location, r.point.location)) : undefined}
+                sub={[r.full ? t('vendor.mint.originFullSub') : r.here ? t('vendor.mint.originHere') : state.vendor?.location && r.point.location ? distanceLabel(haversineKm(state.vendor.location, r.point.location)) : undefined, closedSaid(r.point, t)].filter(Boolean).join(' · ') || undefined}
                 full={r.full}
                 onPick={() => void actions.pickOrigin(r.point.did)}
               />

@@ -234,4 +234,18 @@ export const BG_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.upload.tooLargeSize': 'Това е твърде голямо, за да се изпрати тук ({size} MB).',
   'refuse.upload.tooLargeMost': 'Това е твърде голямо, за да се изпрати тук: максимумът е {most} MB.',
   'refuse.upload.tooLargeSizeMost': 'Това е твърде голямо, за да се изпрати тук ({size} MB): максимумът е {most} MB.',
+  // 2026-12-15 — a country's tick list (country-checklist.service.ts), and what its answers refuse.
+  'refuse.checklist.sayWhereTheLawIs': 'Кажете къде може да се прочете законът: връзка или законът и членът му',
+  'refuse.checklist.nothingWaitsToBeConfirmed': 'На този ред нищо не чака потвърждение',
+  'refuse.checklist.aSecondPersonConfirms': 'Потвърждава втори, различен служител — не този, който го е отметнал',
+  'refuse.checklist.sayWhyYouDecline': 'Кажете защо с няколко думи: пази се със списъка за отметки',
+  'refuse.checklist.notACountry': '{country} не е държава от каталога',
+  'refuse.checklist.noSuchItem': 'Няма такъв ред в списъка за отметки на държава',
+  'refuse.checklist.answerEveryPart': 'Отговорете на всяка част от реда, всяка с един от нейните избори',
+  'refuse.checklist.hubRecordNotDeclared': 'Законът на {country} изисква собственикът на хъб да декларира чисто съдебно минало: отметнете „Нямам съдимост и SeeBuyGet може да го провери.“',
+  'refuse.checklist.keptDaysNotOver': 'Законът на {country} пази стоки, които никой не взема, {days} дни след уведомлението: тази пратка може да бъде приключена от {day}',
+  'refuse.record.notAsked': 'Законът на тази държава не изисква тук свидетелство за съдимост: няма какво да декларирате',
+  'refuse.record.ownerOnly': 'Само собственикът, от собствения си вход, прави тази декларация',
+  'recordDeclaration.title': 'Вашата декларация за чисто съдебно минало',
+  'recordDeclaration.body': 'Законът на вашата държава вече изисква това от вас. Отворете приложението и отбележете декларацията: работата ви продължава както досега.',
 };

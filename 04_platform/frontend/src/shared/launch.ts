@@ -1,3 +1,5 @@
+import { practiceRun, registerInside, tellOutside } from './learn/practice-boot';
+
 /**
  * 2026-11-02 — HOW THE APP WAS OPENED (the owner: "make it as native as today can be"; "it should show up in the share
  * list").
@@ -67,6 +69,11 @@ export interface LaunchIntent {
    * that has held bags more than a day opens that hub's card in one tap (w-stop 1).
    */
   hub?: string;
+  /**
+   * 2026-12-16 — ONE COUNTRY'S TICK LIST, in the console (`?checklist=<country>`, beside `?go=presence`): a staff notice of an answer
+   * on it waiting for a second person opens that country's tick list in one tap.
+   */
+  checklist?: string;
   /**
    * 2026-12-09 — ONE VEHICLE, in the Fleet app (`?vehicle=<vehicleId>`, beside `?go=vehicles`): an office hand-over not confirmed
    * at the meeting opens the broken-down vehicle's upkeep sheet, where the hand-over is, in one tap (w4-console 1).
@@ -158,10 +165,12 @@ export function intentOf(href: string): LaunchIntent | null {
   const trip = id('trip');
   const settings = SETTINGS_PAGES.find((v) => v === p.get('settings'));
   const hub = id('hub');
+  // A country's code (two letters), and nothing else: an address cannot open anything but a country's row.
+  const checklist = /^[A-Za-z]{2}$/.test(p.get('checklist')?.trim() ?? '') ? p.get('checklist')!.trim().toUpperCase() : undefined;
   const vehicle = id('vehicle');
   const lessonId = id('lesson');
   const lesson: LessonAsked | undefined = lessonId ? { module: lessonId, ...(p.get('practised') === '1' ? { practised: true } : {}) } : undefined;
-  if (!go && !shared && !files && !chat && !parcel && !offer && !load && !run && !exported && !imported && !clear && !guide && !trip && !settings && !hub && !vehicle && !lesson) return null;
+  if (!go && !shared && !files && !chat && !parcel && !offer && !load && !run && !exported && !imported && !clear && !guide && !trip && !settings && !hub && !checklist && !vehicle && !lesson) return null;
   return {
     ...(go ? { go } : {}),
     ...(shared ? { share: shared } : {}),
@@ -178,6 +187,7 @@ export function intentOf(href: string): LaunchIntent | null {
     ...(trip ? { trip } : {}),
     ...(settings ? { settings } : {}),
     ...(hub ? { hub } : {}),
+    ...(checklist ? { checklist } : {}),
     ...(vehicle ? { vehicle } : {}),
     ...(lesson ? { lesson } : {}),
   };
@@ -190,7 +200,7 @@ export function withoutIntent(href: string): string {
   if (u.searchParams.has('load')) u.searchParams.delete('about');
   if (u.searchParams.has('run')) u.searchParams.delete('booking');
   if (u.searchParams.has('lesson')) u.searchParams.delete('practised');
-  for (const k of ['go', 'share', 'title', 'text', 'url', 'share_title', 'share_text', 'share_url', 'share_files', 'chat', 'parcel', 'offer', 'load', 'run', 'export', 'import', 'clear', 'guide', 'trip', 'settings', 'hub', 'vehicle', 'lesson']) u.searchParams.delete(k);
+  for (const k of ['go', 'share', 'title', 'text', 'url', 'share_title', 'share_text', 'share_url', 'share_files', 'chat', 'parcel', 'offer', 'load', 'run', 'export', 'import', 'clear', 'guide', 'trip', 'settings', 'hub', 'checklist', 'vehicle', 'lesson']) u.searchParams.delete(k);
   const q = u.searchParams.toString();
   return `${u.pathname}${q ? `?${q}` : ''}${u.hash}`;
 }
@@ -212,6 +222,7 @@ export interface LaunchKinds {
   trip: string;
   settings: SettingsPage;
   hub: string;
+  checklist: string;
   vehicle: string;
   lesson: LessonAsked;
 }
@@ -222,8 +233,8 @@ type Listener<K extends Kind> = (value: LaunchKinds[K]) => void;
  * Each kind waits for its own listener (the share helper's catch, 2026-11-02): a share made to a closed app arrives
  * before anybody listens, and must reach the share sheet when it mounts — not whichever listener came first.
  */
-const listeners: { [K in Kind]: Set<Listener<K>> } = { go: new Set(), share: new Set(), files: new Set(), chat: new Set(), parcel: new Set(), offer: new Set(), load: new Set(), run: new Set(), export: new Set(), import: new Set(), clear: new Set(), guide: new Set(), trip: new Set(), settings: new Set(), hub: new Set(), vehicle: new Set(), lesson: new Set() };
-const pending: { [K in Kind]: Array<LaunchKinds[K]> } = { go: [], share: [], files: [], chat: [], parcel: [], offer: [], load: [], run: [], export: [], import: [], clear: [], guide: [], trip: [], settings: [], hub: [], vehicle: [], lesson: [] };
+const listeners: { [K in Kind]: Set<Listener<K>> } = { go: new Set(), share: new Set(), files: new Set(), chat: new Set(), parcel: new Set(), offer: new Set(), load: new Set(), run: new Set(), export: new Set(), import: new Set(), clear: new Set(), guide: new Set(), trip: new Set(), settings: new Set(), hub: new Set(), checklist: new Set(), vehicle: new Set(), lesson: new Set() };
+const pending: { [K in Kind]: Array<LaunchKinds[K]> } = { go: [], share: [], files: [], chat: [], parcel: [], offer: [], load: [], run: [], export: [], import: [], clear: [], guide: [], trip: [], settings: [], hub: [], checklist: [], vehicle: [], lesson: [] };
 let started = false;
 
 function deliverKind<K extends Kind>(kind: K, value: LaunchKinds[K] | undefined): void {
@@ -251,6 +262,7 @@ function deliver(intent: LaunchIntent | null): void {
   deliverKind('trip', intent.trip);
   deliverKind('settings', intent.settings);
   deliverKind('hub', intent.hub);
+  deliverKind('checklist', intent.checklist);
   deliverKind('vehicle', intent.vehicle);
   deliverKind('lesson', intent.lesson);
 }
@@ -300,7 +312,8 @@ export function onLaunch<K extends Kind>(kind: K, listener: Listener<K>): () => 
  */
 // 2026-12-09 — a hub before its screen: `?go=network&hub=<id>` opens the hub's card, which opens the screen it is on.
 // 2026-12-09 — and a vehicle before its screen: `?go=vehicles&vehicle=<id>` opens its upkeep sheet in the Fleet app (w4-console 1).
-const LINK_KINDS = ['chat', 'parcel', 'offer', 'load', 'run', 'export', 'import', 'clear', 'guide', 'trip', 'settings', 'hub', 'vehicle', 'lesson', 'go'] as const;
+// 2026-12-16 — and a country's tick list before its screen: `?go=presence&checklist=<country>` opens that country's row in the console.
+const LINK_KINDS = ['chat', 'parcel', 'offer', 'load', 'run', 'export', 'import', 'clear', 'guide', 'trip', 'settings', 'hub', 'checklist', 'vehicle', 'lesson', 'go'] as const;
 export type LinkKind = (typeof LINK_KINDS)[number];
 
 /**
@@ -318,14 +331,28 @@ export function linkLeadsTo(link: string | undefined): LinkKind | null {
 /**
  * Follow a notice's link inside the page, as a tapped notification arrives (scripts/push-sw.js opens the app at the same
  * link): handed to whoever opens that kind of place here, with no page loaded again. False when it leads nowhere here.
+ * 2026-12-16 — in a practice round, a link that leads nowhere in this app would be the real thing outside the round: the coach
+ * says it is not part of this practice (practice-boot.ts tellOutside). A link to one of this app's own places opens as ever.
  */
 export function followLink(link: string | undefined): boolean {
   const kind = linkLeadsTo(link);
   const value = kind ? intentOf(link!)?.[kind] : undefined;
-  if (!kind || value === undefined) return false;
+  if (!kind || value === undefined) {
+    if (link && practiceRun()?.safe) tellOutside(link);
+    return false;
+  }
   deliverKind<LinkKind>(kind, value);
   return true;
 }
+
+// A link to the app's own page tapped in a practice round is opened here, inside the page, rather than loading it again.
+registerInside((href) => {
+  const kind = linkLeadsTo(href);
+  const value = kind ? intentOf(href)?.[kind] : undefined;
+  if (!kind || value === undefined) return false;
+  deliverKind<LinkKind>(kind, value);
+  return true;
+});
 
 /** Tests only: forget every listener and everything waiting, as a fresh page would. */
 export function resetLaunchForTests(): void {

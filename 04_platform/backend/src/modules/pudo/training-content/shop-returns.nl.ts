@@ -49,11 +49,12 @@ export const nl: TrainingWords = {
     },
     giveup: {
       title: 'Niemand anders kan er afstand van doen',
-      body: 'De goederen zijn van degene voor wie ze bedoeld zijn. Alleen die persoon kan er afstand van doen, in de eigen app: niet de afzender, niet de webwinkel, en niet jij. Een pakket waarvan afstand is gedaan, komt op een lijst die medewerkers van SeeBuyGet afwerken, en een pakket waarvan de ontvanger 14 dagen na de gratis tijd niet heeft geantwoord ook. Zij sluiten het af volgens de regels van je land, en je winkel wordt betaald voor de dagen dat het pakket er lag. Daarna is de plek vrij. Je bel zegt het bij elke stap, en elke melding opent het pakket.',
+      body: 'De goederen zijn van degene voor wie ze bedoeld zijn. Alleen die persoon kan er afstand van doen, in de eigen app: niet de afzender, niet de webwinkel, en niet jij. Een pakket waarvan afstand is gedaan, komt op een lijst die medewerkers van SeeBuyGet afwerken, en een pakket waarvan de ontvanger 14 dagen na de gratis tijd niet heeft geantwoord ook. Zij sluiten het af volgens de regels van je land, en je winkel wordt betaald voor de dagen dat het pakket er lag. Hun melding zegt dan wat je met de doos doet: staat de regel van je land voor zulke goederen nog niet in SeeBuyGet, laat hem dan op zijn plek liggen, nog altijd van de eigenaar; staat hij er wel, geef hem dan aan de volgende chauffeur die een zak naar de hub brengt, aan hem uitgescand op “Overdragen aan de bus”, of zet hem apart tot medewerkers hem ophalen. Je bel zegt het bij elke stap, en elke melding opent waar je het doet.',
       steps: [
         'Laat het pakket op zijn plek tot het uit “Wacht om te worden opgehaald” verdwijnt.',
         'Verkoop het nooit, open het nooit, gooi het nooit weg en geef het aan niemand zonder code.',
         'Zegt iemand aan je balie het eigen pakket niet te willen? Is de gratis tijd voorbij, dan beantwoordt die persoon de melding in de eigen SeeBuyGet-app, onder Mijn pakketten.',
+        'Sluiten medewerkers het af, doe dan met de doos wat hun melding zegt, en niets anders.',
       ],
       remember: 'Alleen de eigenaar kan afstand doen van een pakket, en alleen medewerkers van SeeBuyGet sluiten het af.',
     },
@@ -271,7 +272,7 @@ export const nl: TrainingWords = {
         bin: 'Het is nu van jou: verkoop het of gooi het weg.',
         sender: 'Je stuurt het zelf terug naar de afzender, als nieuw pakket op je eigen kosten.',
       },
-      why: 'Een pakket waarvan afstand is gedaan, komt op een lijst voor medewerkers van SeeBuyGet. Zij sluiten het af volgens de regels van je land, en betalen je winkel voor de dagen dat het er lag. Je bel zegt het wanneer er afstand van is gedaan, en wanneer de medewerkers het afsluiten.',
+      why: 'Een pakket waarvan afstand is gedaan, komt op een lijst voor medewerkers van SeeBuyGet. Zij sluiten het af volgens de regels van je land, en betalen je winkel voor de dagen dat het er lag. Je bel zegt het wanneer er afstand van is gedaan, en wanneer de medewerkers het afsluiten. Hun melding zegt wat je met de doos doet.',
     },
     notmine: {
       ask: 'De ontvanger antwoordde “Dit heb ik nooit besteld”. Wat doe je met het pakket?',

@@ -1645,7 +1645,7 @@ export function useVendorApp() {
   /* ----------------------------------------------------------------- store */
 
   const savePolicy = useCallback(
-    async (patch: { mode: 'full' | 'capped'; freeOverSubtotal: number; buyerContributionCap: number; maxTransportSpend?: number; insurer?: { name: string; email: string } | null }) => {
+    async (patch: { mode: 'full' | 'capped'; freeOverSubtotal: number; buyerContributionCap: number; maxTransportSpend?: number; insurer?: { name: string; email: string } | null; returnsPaidBy?: 'vendor' | 'buyer'; returnWindowDays?: number }) => {
       if (!client || !creds) return;
       await run('policy', async () => {
         const r = await client.api.update(creds.vendorId, { shippingPolicy: patch });

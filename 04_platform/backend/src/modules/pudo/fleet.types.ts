@@ -929,6 +929,8 @@ export class FleetDriver {
    *  driver = "we looked and said no", which is a different state from "never sent anything". */
   kycRejection?: { reason: string; at: string; by?: string };
   criminalRecordClear: boolean;
+  /** 2026-12-16 — the member of staff who checked their record after they were let in (the country turned it on later), and when. */
+  recordCheckedBy?: { by: string; at: string };
   homeZone?: string;
   status: DriverStatus;
   /**

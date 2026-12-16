@@ -83,9 +83,27 @@ describe('D12: a hub’s fee per handling unit, charged to the store that booked
     await bulk(operator, { fees: { pallet: 150 } }).expect(403);
     expect((await bulk(asHub, { fees: { crate: 5 } }).expect(400)).body.detail).toMatch(/crate is not a kind of unit/);
     expect((await bulk(asHub, { fees: { pallet: -1 } }).expect(400)).body.detail).toMatch(/A fee is a sum of money/);
-    const said = (await bulk(asHub, { fees: { pallet: 150, carton: 20, cage: 0 } }).expect(200)).body.bulk;
+    // 2026-12-15 — ABOVE ITS CEILING, STAFF FIRST (E3): each kind measured against Kenya's list figure for it times the multiple.
+    // Kenya keeps the network's starting figures here, so 150 a pallet and 20 a carton wait on staff's list, and nothing is
+    // charged for either until they approve; a kind left free is free at once.
+    const asked = (await bulk(asHub, { fees: { pallet: 150, carton: 20, cage: 0 } }).expect(200)).body.bulk;
+    expect(asked.fees).toBeUndefined();
+    expect(asked.asked).toEqual({ pallet: 150, carton: 20 });
+    expect(asked.ceiling.pallet).toBeLessThan(150);
+    const waiting = ((await http().get('/v1/sbg/hub-fees').set(operator).expect(200)).body as Array<Record<string, any>>).find((x) => x.mdpId === hub.mdpId);
+    expect(waiting).toMatchObject({ asked: { receiving: { pallet: 150, carton: 20 } }, ceiling: { receiving: { pallet: asked.ceiling.pallet } } });
+    await http().post(`/v1/sbg/mdps/${hub.mdpId}/fee-decision`).set(asHub).send({ approve: true }).expect(403);
+    await http().post(`/v1/sbg/mdps/${hub.mdpId}/fee-decision`).set(operator).send({ approve: true }).expect(201);
+    const said = (await http().get(`/v1/sbg/mdps/${hub.mdpId}/arrivals`).set(asHub).expect(200)).body.bulk;
     expect(said).toMatchObject({ fees: { pallet: 150, carton: 20 }, feeCurrency: 'KES' });
     expect(said.fees.cage).toBeUndefined();
+    expect(said.asked).toBeUndefined();
+    // The hub is told, in words that name each kind (each sum written the reader's way where its app says it; the bare sum here).
+    const told = ((await http().get('/v1/sbg/notifications/inbox').set(asHub).expect(200)).body.items as Array<{ kind: string; body: string }>).find((n) => n.kind === 'hub_fees');
+    expect(told?.body).toMatch(/approved a receiving fee of 150 for 1 pallet, and a receiving fee of 20 for 1 carton/);
+    // Its hours said again with the same fees: in force at once, never sent to staff a second time.
+    expect((await bulk(asHub, { fees: { pallet: 150, carton: 20 } }).expect(200)).body.bulk).toMatchObject({ fees: { pallet: 150, carton: 20 } });
+    expect(((await http().get('/v1/sbg/hub-fees').set(operator).expect(200)).body as Array<{ mdpId: string }>).some((x) => x.mdpId === hub.mdpId)).toBe(false);
 
     // A STORE SEES WHAT A UNIT COSTS IT: the hub's fee with its company's fee and tax, in its own money.
     const options = (await http().get(`/v1/sbg/vendors/${made.vendorId}/hubs?dest=${dest}&size=M`).set(store).expect(200)).body.hubs;

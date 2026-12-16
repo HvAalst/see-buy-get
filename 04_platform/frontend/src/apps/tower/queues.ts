@@ -1,5 +1,6 @@
 import type { MessageKey, Translate } from '../../shared/i18n';
 import { readerLocale } from '../../shared/i18n';
+import { fullDaysOf, SHOP_LEAST_DAYS, SHOP_LEAST_DAY_HOURS } from '../../shared/shopHours';
 import type { SiteStop } from './network';
 
 /**
@@ -149,6 +150,25 @@ export interface DisposalRow {
   valueCurrency?: string;
   /** 2026-12-14 — why it is on the list: its receiver gave it up, or never answered before its holding stopped. */
   why?: 'given_up' | 'no_answer';
+  /** 2026-12-15 — the country of the shop holding it, whose rule for goods nobody collects applies (E8). */
+  country?: string;
+  /** That country's rule, in force on its tick list. Absent: closing pays the shop and keeps the box in its slot. */
+  rule?: { keptDays: number; notice: string; after: string; shopDoes: string };
+  /** Under the rule, the first moment it may be closed: its days after notice over. */
+  closableFrom?: string;
+  /** Closed once with no rule in force and kept on its shelf; back on the list now that its country's rule is known. */
+  kept?: boolean;
+  /**
+   * 2026-12-16 — closed under a rule that sends the box to the hub (E8): where it is now — still at its shop, with the driver the shop
+   * handed it to, or kept at the hub — since when, and what the rule says is done with it then. Recorded as done once the hub has it.
+   */
+  box?: { where: 'shop' | 'driver' | 'hub'; hubName: string; since: string; closedAt: string; after: string; driverName?: string };
+}
+
+/** Whether a row may be closed now: never before its days after notice under its country's rule are over. */
+export function disposalNotYet(row: Pick<DisposalRow, 'closableFrom'>, now: number = Date.now()): boolean {
+  const from = row.closableFrom ? Date.parse(row.closableFrom) : NaN;
+  return Number.isFinite(from) && now < from;
 }
 
 /** A fortnight of shelf: past this, a real slot in a real shop has been dead for a long time. */
@@ -175,6 +195,8 @@ export interface ApprovalRow {
   zone?: string;
   shelf?: { rows?: number; cols?: number };
   requirements?: { androidVersion?: string | number; tradingLicence?: string; reliablePower?: boolean; criminalRecordClear?: boolean };
+  /** 2026-12-15 — whether the law of its country asks a shop owner's criminal record (E5). False: nothing of it is asked or shown. */
+  recordAsked?: boolean;
   openingHours?: Record<string, { open: string; close: string } | null | undefined>;
   kyc?: { idCopyRef?: string; tradingLicenceRef?: string; shopPhotoRefs?: string[] };
   /** 2026-12-09 - stopped by SeeBuyGet staff (w-stop 2): since when, why and which of us, as every staff view of it reads it. */
@@ -215,6 +237,21 @@ export interface AddressChangeRow {
   pinnedAt?: string;
 }
 
+/**
+ * 2026-12-15 (E6) - A SHOP'S HOURS, AS VETTING STAFF WATCH THEM (GET sbg/shop-hours-watch): an approved shop whose hours fell below a
+ * shop's least (`fullDays`, of `leastDays` asked), and every closure a shop planned that is still to come or going on, why in its own
+ * words, short notice marked. Never a hold: the shop keeps working, and is never closed by itself.
+ */
+export interface ShopHoursWatchRow {
+  did: string;
+  shopName: string;
+  country: string;
+  fullDays?: number;
+  leastDays: number;
+  leastDayHours: number;
+  closures: Array<{ closureId: string; from: string; to: string; reason?: string; plannedAt: string; shortNotice?: boolean; now?: boolean }>;
+}
+
 /** 2026-12-09 (w6-hub round 2) - a pin of its own and an address's place, both known: what the row's map draws, else nothing. */
 export function twoPlacesOf(row: { locatedBy?: 'pin' | 'address'; location?: { lat: number; lng: number }; addressPlace?: { lat: number; lng: number }; addressFoundTo?: 'street' | 'town' }): { pin: { lat: number; lng: number }; address: { lat: number; lng: number }; townOnly: boolean } | null {
   if (row.locatedBy !== 'pin' || !row.location || !row.addressPlace) return null;
@@ -225,7 +262,7 @@ export function twoPlacesOf(row: { locatedBy?: 'pin' | 'address'; location?: { l
  * The applicant's own answers to the franchise requirements, in one line for the reviewer: the phone, the power, the
  * hours and the declared record. Read beside the photographs, which are what staff actually check.
  */
-export function answersLine(row: Pick<ApprovalRow, 'requirements' | 'openingHours'>, t: Translate): string {
+export function answersLine(row: Pick<ApprovalRow, 'requirements' | 'openingHours' | 'recordAsked'>, t: Translate): string {
   const r = row.requirements ?? {};
   const days = Object.values(row.openingHours ?? {}).filter((d): d is { open: string; close: string } => Boolean(d));
   const same = days.length > 0 && days.every((d) => d.open === days[0].open && d.close === days[0].close);
@@ -234,8 +271,11 @@ export function answersLine(row: Pick<ApprovalRow, 'requirements' | 'openingHour
     t('tower.approvals.android', { version: r.androidVersion ?? '—' }),
     t(r.reliablePower ? 'tower.approvals.powerYes' : 'tower.approvals.powerNo'),
     hours,
+    // 2026-12-15 (E6) — whether its hours meet a shop's least: at least 5 days a week of at least 8 hours each.
+    t(fullDaysOf(row.openingHours) >= SHOP_LEAST_DAYS ? 'tower.approvals.hoursMeet' : 'tower.approvals.hoursBelow', { has: fullDaysOf(row.openingHours), days: SHOP_LEAST_DAYS, hours: SHOP_LEAST_DAY_HOURS }),
     t('tower.approvals.licence', { licence: r.tradingLicence || '—' }),
-    t(r.criminalRecordClear ? 'tower.approvals.recordDeclared' : 'tower.approvals.recordNot'),
+    // 2026-12-15 — the declared record only where the shop's country's law asks it (E5); a server before it said nothing.
+    ...(row.recordAsked === false ? [] : [t(r.criminalRecordClear ? 'tower.approvals.recordDeclared' : 'tower.approvals.recordNot')]),
   ].join(' · ');
 }
 
@@ -592,6 +632,8 @@ export interface DriverApplication {
   registry: string;
   jurisdiction?: string;
   criminalRecordClear: boolean;
+  /** 2026-12-15 — whether the law of the driver's country asks their criminal record (E5). False: no tick is asked of staff. */
+  recordAsked?: boolean;
   licence?: { number?: string; expiresAt?: string };
   /** The media ids the driver submitted. Whether bytes exist behind them is the media route's answer. */
   kyc?: { idCopyRef?: string; licenceCopyRef?: string; submittedAt?: string };
@@ -608,8 +650,12 @@ export function applicationPapers(row: Pick<DriverApplication, 'kyc' | 'courierA
   return [from?.licenceCopyRef, from?.idCopyRef].filter((x): x is string => Boolean(x));
 }
 
-/** Staff tick the record check on every ask: a fleet's word was for the fleet's driver, not the network's courier. */
-export function needsRecordTick(row: Pick<DriverApplication, 'criminalRecordClear' | 'courierAsk'>): boolean {
+/**
+ * Staff tick the record check on every ask: a fleet's word was for the fleet's driver, not the network's courier. 2026-12-15 —
+ * only where the law of the driver's country asks it (E5): elsewhere a driver is let in without it.
+ */
+export function needsRecordTick(row: Pick<DriverApplication, 'criminalRecordClear' | 'courierAsk' | 'recordAsked'>): boolean {
+  if (row.recordAsked === false) return false;
   return !row.criminalRecordClear || Boolean(row.courierAsk);
 }
 

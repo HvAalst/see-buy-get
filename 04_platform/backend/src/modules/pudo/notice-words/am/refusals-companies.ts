@@ -234,4 +234,18 @@ export const AM_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.upload.tooLargeSize': 'ይህ እዚህ ለመላክ በጣም ትልቅ ነው ({size} MB)።',
   'refuse.upload.tooLargeMost': 'ይህ እዚህ ለመላክ በጣም ትልቅ ነው፦ ከፍተኛው {most} MB ነው።',
   'refuse.upload.tooLargeSizeMost': 'ይህ እዚህ ለመላክ በጣም ትልቅ ነው ({size} MB)፦ ከፍተኛው {most} MB ነው።',
+  // 2026-12-15 — a country's tick list (country-checklist.service.ts), and what its answers refuse.
+  'refuse.checklist.sayWhereTheLawIs': 'ሕጉ የት እንደሚነበብ ይግለጹ፦ ማስፈንጠሪያ፣ ወይም ሕጉና አንቀጹ',
+  'refuse.checklist.nothingWaitsToBeConfirmed': 'በዚህ መስመር ላይ ማረጋገጫ የሚጠብቅ ነገር የለም',
+  'refuse.checklist.aSecondPersonConfirms': 'የሚያረጋግጠው ሁለተኛ፣ የተለየ የሠራተኛ አባል ነው — ምልክት ያደረገው አይደለም',
+  'refuse.checklist.sayWhyYouDecline': 'ለምን እንደሆነ በጥቂት ቃላት ይግለጹ፦ ከምልክት ዝርዝሩ ጋር ይቀመጣል',
+  'refuse.checklist.notACountry': '{country} በዝርዝሩ ውስጥ ያለ አገር አይደለም',
+  'refuse.checklist.noSuchItem': 'በአንድ አገር የምልክት ዝርዝር ላይ እንዲህ ያለ መስመር የለም',
+  'refuse.checklist.answerEveryPart': 'የመስመሩን እያንዳንዱን ክፍል ከምርጫዎቹ በአንዱ ይመልሱ',
+  'refuse.checklist.hubRecordNotDeclared': 'የ{country} ሕግ የhub ባለቤት የወንጀል መዝገብ እንደሌለው እንዲያስታውቅ ይጠይቃል፦ “የወንጀል ሪከርድ የለብኝም፣ SeeBuyGetም ሊያጣራው ይችላል።” የሚለውን ምልክት ያድርጉ',
+  'refuse.checklist.keptDaysNotOver': 'የ{country} ሕግ ማንም ያልወሰዳቸውን ዕቃዎች ከማስታወቂያው በኋላ ለ{days} ቀናት ያስቀምጣል፦ ይህ ጥቅል ከ{day} ጀምሮ ሊዘጋ ይችላል',
+  'refuse.record.notAsked': 'የዚህ አገር ሕግ እዚህ የወንጀል መዝገብ አይጠይቅም፦ የሚገለጽ ነገር የለም',
+  'refuse.record.ownerOnly': 'ይህን መግለጫ የሚሰጠው ባለቤቱ ብቻ ነው፣ በራሱ መግቢያ',
+  'recordDeclaration.title': 'የወንጀል መዝገብ እንደሌለዎት የሚገልጹበት መግለጫ',
+  'recordDeclaration.body': 'የአገርዎ ሕግ አሁን ይህን ከእርስዎ ይጠይቃል። መተግበሪያውን ይክፈቱና መግለጫውን ምልክት ያድርጉ፦ ሥራዎ እንደቀድሞው ይቀጥላል።',
 };

@@ -21,7 +21,7 @@ export const NL_VALUES_CARRIERS: Record<keyof typeof EN_VALUES_CARRIERS, string>
   'refuse.loadSeal.photo.newSealCloseUp': 'Fotografeer het nieuwe zegel van dichtbij, met het nummer leesbaar',
   'refuse.loadSeal.photo.officialPaper': 'Fotografeer het officiële papier',
   'refuse.agent.unmet.slots': 'het schap moet ≥ {n} plekken hebben (rijen × kolommen)',
-  'refuse.agent.unmet.hours': 'moet gemiddeld ≥ {n} uur per dag open zijn',
+  'refuse.agent.unmet.hours': 'moet minstens {days} dagen per week open zijn, op elk daarvan minstens {hours} uur',
   'refuse.agent.unmet.android': 'het toestel moet Android {n}+ hebben',
   'refuse.agent.unmet.power': 'een betrouwbare stroombron is nodig',
   'refuse.agent.unmet.licence': 'een geldige handelsvergunning is nodig',

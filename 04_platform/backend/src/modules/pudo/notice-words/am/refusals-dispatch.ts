@@ -206,4 +206,5 @@ export const AM_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.youAnsweredOnThatYouPaid': 'በ{day} እንደከፈሉ መልሰዋል ({reference})፦ አንድ መልስ ብቻ ይቀመጣል፣ “አልተከፈለም” እንደሚቀመጠው።',
   'refuse.dispatch.goodsOnYourVehicle': 'ዕቃዎቹ በተሽከርካሪዎ ላይ ናቸው — የተረከቡት ጭነት ይደርሳል፣ ወይም ላኪው እንዲመልሰው ይጠየቃል',
   'refuse.dispatch.loadIsHeld': 'ይህ ጭነት ተይዟል፦ {finding} ({where}፣ {date} {time} UTC)። እንደተዘጋ እና ባለበት ያቆዩት፦ ኦፕሬሽንስ ተነግሮታል እና ይለቀዋል።',
+  'refuse.dispatch.shopClosedNow': '{shop} አሁን ዝግ ነው፦ ቦርሳዎቹ እንደገና እስኪከፈት ድረስ እዚያ ይጠብቃሉ',
 };

@@ -5,7 +5,7 @@ import { Button, Card, Checklist, ErrorNote, Icon, Listing, Note, OsmCredit, Pla
 import { useT, readerLocale } from '../../../shared/i18n';
 import { fromPlaceWords } from '../../../shared/placewords';
 import type { GeoPoint } from '../../../shared/geo';
-import { bookWaitsFor, carriersLine, coverLine, dimsBlocker, journeyLine, lockedPrice, mintChecklist, mintTaxLine, money, pointDistance, pointLine, quoteSummary, reputationLine, selectablePoints, servingSince, sizeMeta, taxLine, type Translate } from '../logic';
+import { bookWaitsFor, closedDaysLine, carriersLine, coverLine, dimsBlocker, journeyLine, lockedPrice, mintChecklist, mintTaxLine, money, pointDistance, pointLine, quoteSummary, reputationLine, selectablePoints, servingSince, sizeMeta, taxLine, type Translate } from '../logic';
 import type { NetworkPoint } from '../types';
 import type { SendActions, SendState } from '../useSendApp';
 import { SizePriceNote } from '../../../shared/SizePriceNote';
@@ -377,6 +377,8 @@ function shopFacts(shop: NetworkPoint, away: string | null, t: Translate): strin
     t('send.point.factHandle', { price: money(shop.pricePerParcel, shop.currency) }),
     away ? t('send.point.factAway', { dist: away }) : t('send.point.factZone', { zone: shop.zone }),
     shop.openState === 'open' ? t('send.point.openNow') : t('send.point.closedNow'),
+    // 2026-12-15 (E6) — the next days it planned to be closed: whole days, never why.
+    ...(closedDaysLine(shop, t) ? [closedDaysLine(shop, t)!] : []),
     ...(shop.freeSlots != null ? [shop.freeSlots === 1 ? t('send.point.slotOne', { count: shop.freeSlots }) : t('send.point.slotMany', { count: shop.freeSlots })] : []),
     reputationLine(shop.rating, t), // REP1 — always shown, honest about the cold start
     ...(servingSince(shop.since, t) ? [servingSince(shop.since, t)!] : []),

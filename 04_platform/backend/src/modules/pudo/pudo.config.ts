@@ -518,10 +518,40 @@ export const TOTE_LOAD_FEE = 0.5; // paid to the driver who scans a bag onto the
 export const MDP_SORT_FEE = 0.3;
 /** 2026-11-12 — what a hub is paid for a bag it receives on its seal and passes on unopened (D5): a new hub starts here. */
 export const MDP_PASS_ON_FEE = 0.3;
+/**
+ * 2026-12-15 — what a company's list starts from for a unit a hub takes in from a store, per kind (E3): a pallet as a third-party
+ * warehouse charges to receive one, a roll cage a little less, a sack and a carton a handful of parcels' sorting. Only where a
+ * company has set none; its readiness list warns while they stand, as it does for the sort and pass-on figures.
+ */
+export const MDP_RECEIVE_FEES = { pallet: 3, carton: 0.3, cage: 2, sack: 0.6 } as const;
 
 // Agent-eligibility filter (Ch 18.1) + onboarding (18.3).
 export const MIN_SLOTS = 6; // minimum shelf capacity (rows × cols)
-export const MIN_OPEN_HOURS = 10; // average open hours/day across open days
+/**
+ * 2026-12-15 — A SHOP'S HOURS, TO JOIN AND TO STAY (the owner, E6: "8 working hours for 5 days is also common but it should not drop
+ * below it"): open at least MIN_OPEN_DAYS days a week, at least MIN_DAY_HOURS hours on each of them (hours.ts meetsHoursRule). It
+ * replaced a 10-hour average over the days a shop opened, which a shop open one long day a week passed. Hours below it are refused
+ * once a shop is approved; a shop already below it is told, and its country's vetting staff are told — never closed by itself.
+ */
+export const MIN_OPEN_DAYS = 5;
+export const MIN_DAY_HOURS = 8;
+/**
+ * 2026-12-15 — A CLOSURE PLANNED AHEAD (a holiday; the owner, E6: "Better practice would also be to plan vacation period in advance").
+ * By the common practice of pickup-point networks (a shop tells the network of a holiday about two weeks before, and closes for a few
+ * weeks at most): planned at least CLOSURE_NOTICE_DAYS days before its first day — one sooner (illness, an emergency) is taken all the
+ * same, marked short notice, and vetting staff are told; at most CLOSURE_MAX_DAYS days at a time; never more than CLOSURE_AHEAD_DAYS
+ * days ahead (an empty diary is no plan). An ended or cancelled closure is kept CLOSURE_KEPT_DAYS days, then forgotten with its reason.
+ */
+export const CLOSURE_NOTICE_DAYS = 14;
+export const CLOSURE_MAX_DAYS = 28;
+export const CLOSURE_AHEAD_DAYS = 365;
+export const CLOSURE_KEPT_DAYS = 90;
+export const CLOSURE_REASON_MAX = 200;
+/**
+ * A shop closed at any time this many hours from now is not named by a new parcel as the place it is handed in (nor, closed so soon,
+ * as the place it is collected): the time a booking's place at its drop-off shop is held (drop-off-hold.service.ts DROP_OFF_HOLD_H).
+ */
+export const CLOSED_SOON_H = 24;
 export const MIN_ANDROID_VERSION = 10;
 export const EQUIPMENT_DEPOSIT_USD = 50; // refundable starter-kit deposit
 

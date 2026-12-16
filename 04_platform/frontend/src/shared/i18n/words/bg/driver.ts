@@ -1422,4 +1422,8 @@ export const words: Record<string, string> = {
   "driver.handedLoose.saidMissing": "Казахте {when}, че тези не са у Вас; магазинът е уведомен",
   "driver.handedLoose.shopAnswer": "Отговорът на магазина: {text}",
   "driver.handedLoose.close": "Затвори",
+  "driver.closedBox.title": "{count, plural, one {# затворена кутия за хъб} other {# затворени кутии за хъб}}",
+  "driver.closedBox.lede": "Кутии, затворени от служители на SeeBuyGet: никой не ги е взел. Занесете всяка, с етикета ѝ, до нейния хъб заедно с чувала си. Магазинът сканира пропуска ви, когато ви дава кутията, а хъбът сканира кутията при приемане.",
+  "driver.closedBox.collect": "В {shop}: поискайте я там, за {hub}",
+  "driver.closedBox.withYou": "При вас: за {hub}",
 };

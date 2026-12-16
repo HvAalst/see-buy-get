@@ -1,6 +1,6 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { refused } from './notice-words/refuse';
-import { said } from './notice-words/say';
+import { money, said } from './notice-words/say';
 import { PartnerLedgerService, type PartnerOwedLine, type PartnerWork, type ShopWork } from './partner-ledger.service';
 import { randomBytes } from 'crypto';
 import { allOrNothing, PersistentMap } from '../../foundation/store/persistent-map';
@@ -38,6 +38,9 @@ export function agentLedgerTypeWord(type: LedgerType): string {
       return 'Handling pay';
     case 'REFUND':
       return 'Refund';
+    // 2026-12-15 (E2) — money the shop took out of its balance (minus), or a take-out put back into it (plus).
+    case 'TAKE_OUT':
+      return 'Taken out';
     default:
       // Includes historical 'OVERDRAFT' rows, which render as their raw type — the concept is gone.
       return type;
@@ -335,6 +338,40 @@ export class WalletGateService {
       { code: ACCOUNT_CODES.CASH_CUSTODY, amount: -amount },
     ]);
     const entry = this.record('TOP_UP', '-', amount, did, ref, 'bank', entryId);
+    this.agents.refreshLock(did);
+    return entry;
+  }
+
+  /**
+   * 2026-12-15 (E2) — A SHOP TAKES MONEY OUT OF ITS BALANCE: it leaves the deposit NOW, into what the shop is waiting to be paid
+   * (payable.agent), so the same money cannot be spent at the counter while it is on its way. The payout run pays it to the shop's
+   * payout number; a refused or failed payment puts it back (PayoutService.putBack). Never more than stands above zero, never the
+   * credit: asked by ShopTakeOutService, which refuses first. One entry and its register row, all or nothing.
+   */
+  takeOut(did: string, amount: number, ref: string): PudoLedgerEntry {
+    return allOrNothing(() => {
+      const balance = this.agents.balance(did) ?? 0;
+      if (!(amount > 0) || amount > balance + 1e-9) {
+        const left = Math.max(0, balance);
+        const currency = this.agentCurrency(did);
+        throw refused('AMOUNT_INVALID', said('refuse.takeOut.moreThanAvailable', { available: money(`${left.toFixed(2)} ${currency}`, left, currency) }));
+      }
+      const entryId = this.postAgent(did, 'shop-take-out-asked', ref, [
+        { code: ACCOUNT_CODES.DEPOSIT_AGENT, counterparty: did, amount },
+        { code: ACCOUNT_CODES.PAYABLE_AGENT, counterparty: did, amount: -amount },
+      ]);
+      const entry = this.record('TAKE_OUT', '-', amount, did, ref, 'bank', entryId);
+      this.agents.refreshLock(did);
+      return entry;
+    });
+  }
+
+  /**
+   * 2026-12-15 (E2) — the register row for a take-out whose books moved elsewhere (PayoutService): put back into the balance (`+`),
+   * or taken out of it again where it was paid after it came back (`-`). The row carries that entry, so register and books agree.
+   */
+  takeOutRow(did: string, sign: '+' | '-', amount: number, ref: string, entryId: string): PudoLedgerEntry {
+    const entry = this.record('TAKE_OUT', sign, amount, did, ref, 'bank', entryId);
     this.agents.refreshLock(did);
     return entry;
   }
@@ -769,6 +806,10 @@ export class WalletGateService {
         }).entryId
       : undefined;
     if (entityId) this.recoverAtCost(entityId, sellerEntityId, amount, reference || mdpId);
+    // 2026-12-15 — A BAG PASSED ON UNOPENED IS IN ITS PARCELS' PRICE (E4): the companies that sold them collected their share of the
+    // hub's fee, so each carries it at cost, as a sort is recharged to its parcel's seller — split by the bag's parcels, as the partner's
+    // line is. The hub's own company bears none of a share it did not collect.
+    if (entityId && !sellerEntityId && sellers?.length) for (const share of splitBySeller(sellers, amount) ?? []) this.recoverAtCost(entityId, share.entityId, share.amount, reference || mdpId);
     return this.record('LABOR_PAYOUT', '-', amount, undefined, reference || mdpId, 'mdp', entryId);
   }
 

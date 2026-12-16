@@ -855,4 +855,5 @@ export const words: Record<string, string> = {
   "vendor.log.secretMade": "alitengeneza siri mpya ya kusaini",
   "vendor.log.devInvited": "alimwalika {name} kama msanidi programu",
   "vendor.log.devRemoved": "alimtoa {name} kama msanidi programu",
+  "vendor.mint.originClosed": "Limefungwa {from} hadi {to}",
 };

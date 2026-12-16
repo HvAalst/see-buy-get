@@ -16,9 +16,11 @@ export const HUB_FEES: TrainingModule = {
     id: 'hub.fees',
     audience: 'hub',
     // 2026-12-15 — version 2: the pay card is "What you earned and were paid", with what is still owed and the last payment.
-    version: 2,
+    // 2026-12-15 — version 3: a practice round on the Hub app's own screens (apps/mdp/learn).
+    version: 3,
     asksAgainFrom: 1,
     minutes: 8,
+    practice: { app: 'mdp', lesson: 'fees' },
     pages: [
       { id: 'own', icon: 'wallet', help: 'hub-sort-fee', picture: 'hub.fee' },
       { id: 'paid', icon: 'parcel', help: 'hub-sort-fee' },

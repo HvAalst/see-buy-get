@@ -240,7 +240,7 @@ function ScreenRouter({ screen, state, actions, onOpenFleet, sbg, onEndShift, ba
     case 'offers':
       return <OffersScreen state={state} actions={actions} />;
     case 'loads':
-      return <LoadsScreen state={state} actions={actions} />;
+      return <LoadsScreen state={state} actions={actions} sbg={sbg} />;
     case 'earnings':
       return <EarningsScreen state={state} actions={actions} />;
     default:

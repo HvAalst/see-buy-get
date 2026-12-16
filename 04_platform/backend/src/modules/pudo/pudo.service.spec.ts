@@ -158,6 +158,7 @@ import { WeightCheckService } from './weight-check.service';
 import { contentPhotos, evidencePhotos } from '../../../test/content-photo';
 import { sayEnglish, type Said } from './notice-words/say';
 import { pageAnswer } from './list-page.interceptor';
+import { ruleBookOf, useCountryRuleBook } from './country-checklist';
 
 /** 2026-12-05 — a wrong check code with every character moved on by `k`: never a slip of the right one, another for each `k`. */
 const shiftedCheck = (right: string, k: number) => [...right].map((c) => STICKER_ALPHABET[(STICKER_ALPHABET.indexOf(c) + k) % STICKER_ALPHABET.length]).join('');
@@ -614,7 +615,16 @@ describe('PUDO Light', () => {
     expect(() => agents.register({ ...base, openingHours: uniformHours('08:00', '12:00') })).toThrow(/hours/); // 4h/day < 10
     expect(() => agents.register({ ...base, requirements: { ...eligibleReqs(), androidVersion: 8 } })).toThrow(/Android/);
     expect(() => agents.register({ ...base, requirements: { ...eligibleReqs(), tradingLicence: '' } })).toThrow(/licence/);
-    expect(() => agents.register({ ...base, requirements: { ...eligibleReqs(), criminalRecordClear: false } })).toThrow(/criminal/);
+    // 2026-12-15 — a clean record only where the law of the shop's country asks it of a shop (E5); nowhere by default.
+    useCountryRuleBook(ruleBookOf({ KE: { criminal_record: { asked: ['shop'] } } }));
+    try {
+      expect(() => agents.register({ ...base, requirements: { ...eligibleReqs(), criminalRecordClear: false } })).toThrow(/criminal/);
+      // A hub's law is a hub's: a shop is not asked what the law asks of a hub.
+      useCountryRuleBook(ruleBookOf({ KE: { criminal_record: { asked: ['hub', 'driver'] } } }));
+      expect(agents.register({ ...base, nationalId: 'ID-E2', mobile: '+254E2', deviceImei: 'IMEI-E2', requirements: { ...eligibleReqs(), criminalRecordClear: false } }).status).toBe('DRAFT');
+    } finally {
+      useCountryRuleBook(undefined);
+    }
     expect(agents.register(base).status).toBe('DRAFT'); // eligible → accepted
   });
 
@@ -3263,13 +3273,48 @@ describe('PUDO Light', () => {
       roadMaps.confirm('sbg-ke', 'N');
       try {
         // Confirmed: through Wajir and El Wak, the stops on the way, with no price card at all; each floor sorts towards its next
-        // stop. The price is the same as without them — routing never raises it (the owner's D3); the stops are the network's.
+        // stop. The road is priced as without them (the owner's D3). 2026-12-16 (G-1) — each stop is priced for what it will do with
+        // the parcel as it is sold: with no whole bag for Mandera, each opens it and sorts it — its sort fee in the stack, held.
         expect(hops()).toEqual([west.did, garissa.mdpId, wajir.mdpId, elwak.mdpId, mandera.mdpId, east.did]);
         const after = routing.quoteShipment(west.did, east.did, 'S');
-        expect(after.locked).toEqual(before.locked);
-        expect(after.flexible).toEqual(before.flexible);
+        expect(after.locked.transport).toBe(before.locked.transport);
         expect(after.totalKm).toBe(before.totalKm);
-        expect(after.nodes.map((n) => n.id)).toEqual(before.nodes.map((n) => n.id));
+        expect(before.passOn).toBeUndefined();
+        expect(after.passOn).toBeUndefined();
+        expect(after.nodes.map((n) => n.id)).toEqual([west.did, garissa.mdpId, wajir.mdpId, elwak.mdpId, mandera.mdpId, east.did]);
+        const sortFees = mdps.require(wajir.mdpId).pricePerParcel + mdps.require(elwak.mdpId).pricePerParcel;
+        expect(after.nodeFees).toBeCloseTo(before.nodeFees + sortFees, 2);
+        expect(after.locked.base).toBeCloseTo(before.locked.base + sortFees, 2);
+
+        // Garissa has a whole bag for Mandera (filled on 10 of the last 14 days): Wajir and El Wak pass it on unopened, and each one's
+        // fee for a bag passed on is in the price, the parcel's share of a bag of it, paid by the sender (E4): no sort fee of theirs.
+        const floorsOf = (mdps as any).floors;
+        const wholeBagsFor = (at: string, far: string) => {
+          const hub = mdps.require(at);
+          const through = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [(mdps as any).dayOf(hub, Date.now() - i * 86_400_000), { [far]: 10 }]));
+          floorsOf.set(at, { ...(floorsOf.get(at) ?? { mdpId: at, drops: [] }), through });
+        };
+        const noWholeBags = (at: string) => floorsOf.set(at, { ...(floorsOf.get(at) ?? { mdpId: at, drops: [] }), through: {} });
+        wholeBagsFor(garissa.mdpId, mandera.mdpId);
+        const whole = routing.quoteShipment(west.did, east.did, 'S');
+        expect(whole.nodes.map((n) => n.id)).toEqual(before.nodes.map((n) => n.id));
+        expect(whole.passOn?.map((p) => [p.id, p.perBag])).toEqual([
+          [wajir.mdpId, mdps.passOnFeeOf(mdps.require(wajir.mdpId))],
+          [elwak.mdpId, mdps.passOnFeeOf(mdps.require(elwak.mdpId))],
+        ]);
+        const passOnFees = Math.round(whole.passOn!.reduce((sum, p) => sum + p.fee, 0) * 100) / 100;
+        expect(passOnFees).toBeGreaterThan(0);
+        expect(whole.nodeFees).toBeCloseTo(before.nodeFees + passOnFees, 2);
+        expect(whole.locked.base).toBeCloseTo(before.locked.base + passOnFees, 2);
+        expect(whole.flexible.base).toBeCloseTo(before.flexible.base + passOnFees, 2);
+
+        // Only Wajir has one: Wajir opens and sorts it (its sort fee), and El Wak passes Wajir's whole bag on (its pass-on share).
+        noWholeBags(garissa.mdpId);
+        wholeBagsFor(wajir.mdpId, mandera.mdpId);
+        const mixed = routing.quoteShipment(west.did, east.did, 'S');
+        expect(mixed.nodes.map((n) => n.id)).toEqual([west.did, garissa.mdpId, wajir.mdpId, mandera.mdpId, east.did]);
+        expect(mixed.passOn?.map((p) => p.id)).toEqual([elwak.mdpId]);
+        noWholeBags(wajir.mdpId);
         expect(mdps.nextHop(mdps.require(garissa.mdpId), E, east.did)).toMatchObject({ type: 'mdp', id: wajir.mdpId });
         expect(mdps.nextHop(mdps.require(wajir.mdpId), E, east.did)).toMatchObject({ type: 'mdp', id: elwak.mdpId });
         expect(mdps.nextHop(mdps.require(elwak.mdpId), E, east.did)).toMatchObject({ type: 'mdp', id: mandera.mdpId });
@@ -3294,6 +3339,17 @@ describe('PUDO Light', () => {
         // the road — not to a hub serving its parcels' zone (Mandera, or another elsewhere).
         parcels.accept({ agentDid: west.did, parcelId: 'RW-1', size: 'S', destZone: E, destPudoDid: east.did, senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(west.did) } as never);
         expect(parcels.get('RW-1').plan!.hops.map((h) => h.id)).toEqual([west.did, garissa.mdpId, wajir.mdpId, elwak.mdpId, mandera.mdpId, east.did]);
+        // A parcel SOLD with Wajir sorting it (no whole bag past it): its sort fee held on the parcel, nothing held for a bag passed
+        // on — and Wajir paid the held figure when it sorts it, though its fee changed since (G-1).
+        const sold = parcels.createConsumerSend({ senderPersonDid: 'did:person:rw2', senderPhoneHash: 'h-rw2', receiverMobile: '+254700600302', originAgentDid: west.did, destAgentDid: east.did, dimensionsCm: { l: 10, w: 10, h: 10 }, weightKg: 1, quote: routing.quoteShipment(west.did, east.did) }).parcel;
+        const soldAt = parcels.get(sold.parcelId).stopFees!.find((s) => s.type === 'mdp' && s.id === wajir.mdpId)!.fee;
+        expect(soldAt).toBe(mdps.require(wajir.mdpId).pricePerParcel);
+        expect(parcels.get(sold.parcelId).passOnFees).toBeUndefined();
+        const wajirHub = mdps.require(wajir.mdpId);
+        const wasFee = wajirHub.pricePerParcel;
+        wajirHub.pricePerParcel = wasFee + 7;
+        expect(mdps.sortPayOf(wajirHub, parcels.get(sold.parcelId))).toBe(soldAt);
+        wajirHub.pricePerParcel = wasFee;
         const bag = mdps.registerTote(garissa.mdpId);
         mdps.assignTote(bag.code, wajir.mdpId, wajir.name);
         totes.add(bag.code, 'RW-1', 'S');
@@ -3458,6 +3514,21 @@ describe('PUDO Light', () => {
       }
     });
 
+    it('a bag passed on pays the hub its fee as the bag’s parcels were sold — held, as its sort fee is; each parcel for its part of the bag (E4, 2026-12-15)', () => {
+      const hub = mdps.register({ name: 'PO Held', zones: ['PO-Held'], location: { lat: 1.2, lng: 36.9 } }, { approvedBy: 'staff' });
+      // Its fee now: the list figure until it sets its own.
+      expect(mdps.passOnFeeOf(mdps.require(hub.mdpId))).toBe(0.3);
+      const held = (perBag: number, size: 'S' | 'M' | 'L' | 'HEAVY', currency = 'KES') => ({ size, passOnFees: [{ id: hub.mdpId, perBag, share: perBag / 10, currency }] }) as never;
+      const m = mdps.require(hub.mdpId);
+      // All sold at 0.2: paid 0.2, though its fee is 0.3 now.
+      expect(mdps.passOnPayOf(m, [held(0.2, 'M'), held(0.2, 'L')])).toBe(0.2);
+      // One M sold at 0.2, one L at 0.5: each for its units — (1 × 0.2 + 2 × 0.5) / 3.
+      expect(mdps.passOnPayOf(m, [held(0.2, 'M'), held(0.5, 'L')])).toBe(0.4);
+      // Sold without this hub's fee, or in another money: its fee now. An empty bag: its fee now.
+      expect(mdps.passOnPayOf(m, [{ size: 'M' } as never, held(0.9, 'M', 'UGX')])).toBe(0.3);
+      expect(mdps.passOnPayOf(m, [])).toBe(0.3);
+    });
+
     it('a hub keeps its days: parcels sorted, and the days it ran full — its day’s sorting reached, or a bag held for room (2026-11-12)', () => {
       const shop = onboardAgent('HDY Shop', 'HDYNorth', 50);
       const far = onboardAgent('HDY Far', 'HDYSouth', 50);
@@ -3579,6 +3650,26 @@ describe('PUDO Light', () => {
       expect(mdps.isDown(mdps.require(first.mdpId), Date.now() + 2 * 3_600_000)).toBe(false);
       mdps.markUp(first.mdpId, 'Amina');
       paid.mockRestore();
+    });
+
+    it('2026-12-16 — a bag at a shop closed now is offered to no driver and given to none; open again, it is (no collection booked at a closed site)', () => {
+      seq += 1;
+      const Z = `CL${seq}Zone`;
+      const shop = onboardAgent('CL Shop', Z, 50);
+      const hub = mdps.register({ name: 'CL Sort', zones: [Z], location: { lat: -1.24, lng: 36.84 } }, { approvedBy: 'staff' });
+      const bag = totes.register(shop.did);
+      mdps.assignTote(bag.code, hub.mdpId, hub.name);
+      totes.requireByCode(bag.code).status = 'available';
+      const rider = drivers.register({ displayName: `CL Rider ${seq}`, fullName: `CL Rider ${seq}`, nationalId: `CL-${seq}`, mobile: `+25477300${seq}`, licenceClasses: ['bike'] });
+      fleet.couple(rider.did, vehicles.register({ plate: `CL-${seq}`, vehicleClass: 'bike', ownerName: 'CL' }).vehicleId);
+      const offers = () => ((dispatch as any).availableLoads() as Array<{ kind: string; ref: string }>).filter((l) => l.kind === 'tote').map((l) => l.ref);
+      expect(offers()).toContain(bag.code);
+      agents.setAvailability(shop.did, false);
+      expect(offers()).not.toContain(bag.code);
+      expect(sayEnglish(dispatch.claimBagFor(bag.code, rider.did) as Said)).toBe('Its shop is closed now');
+      expect(totes.requireByCode(bag.code).status).toBe('available');
+      agents.setAvailability(shop.did, true);
+      expect(offers()).toContain(bag.code);
     });
 
     it('a hub stopped by staff (the owner’s S3, 2026-12-09): a bag sorted for it and offered goes to another hub; one on a vehicle still goes to it; let work again, it is chosen again', () => {
@@ -10330,9 +10421,16 @@ describe('PUDO Light', () => {
     drivers.submitKyc(joined.did, { idCopyRef: 'media_id', licenceCopyRef: 'media_lic' });
     expect(drivers.get(joined.did).status).toBe('KYC_PENDING');
 
-    // Approval WITHOUT the record check is still refused: the gate is real, it just had no key before.
-    expect(() => drivers.decideKyc(joined.did, true, 'ops')).toThrow(/criminal-record check/);
-    drivers.decideKyc(joined.did, true, 'ops', undefined, true);
+    // Approval WITHOUT the record check is still refused where the law of the courier's country asks a driver's record (2026-12-15,
+    // E5): the gate is real, it just had no key before. Where the law asks nothing of it, it is no gate at all.
+    useCountryRuleBook(ruleBookOf({ KE: { criminal_record: { asked: ['driver'] } } }));
+    try {
+      expect(drivers.recordAsked(drivers.get(joined.did))).toBe(true);
+      expect(() => drivers.decideKyc(joined.did, true, 'ops')).toThrow(/criminal-record check/);
+      drivers.decideKyc(joined.did, true, 'ops', undefined, true);
+    } finally {
+      useCountryRuleBook(undefined);
+    }
     expect(drivers.get(joined.did).status).toBe('ACTIVE');
 
     // And the whole point: a shift starts, on their own van, with no fleet anywhere in it.
@@ -16113,7 +16211,7 @@ describe('PUDO Light', () => {
     it('starts every company from today’s figures — and nothing changes until somebody sets one', () => {
       // …and what the road starts from (2026-10-25): a vehicle's rate per kilometre and a truck's loading fee.
       // …and our fee on a payment straight to the carrier by Mollie (2026-11-19): nothing until a company sets it.
-      expect(DEFAULT_AMOUNTS).toEqual({ wholesale: 1.6, labourFee: 0.4, handoverFee: 0.5, shelvingFee: 0.15, releaseFee: 0.15, toteLoadFee: 0.5, mdpSortFee: 0.3, mdpPassOnFee: 0.3, holdingFeePerDay: 0.1, freightPerKm: 0.08, freightBaseFee: 10, directPayFee: 0 });
+      expect(DEFAULT_AMOUNTS).toEqual({ wholesale: 1.6, labourFee: 0.4, handoverFee: 0.5, shelvingFee: 0.15, releaseFee: 0.15, toteLoadFee: 0.5, mdpSortFee: 0.3, mdpPassOnFee: 0.3, mdpReceivePallet: 3, mdpReceiveCarton: 0.3, mdpReceiveCage: 2, mdpReceiveSack: 0.6, holdingFeePerDay: 0.1, freightPerKm: 0.08, freightBaseFee: 10, directPayFee: 0 });
       expect(entities.amountsFor(KE())).toEqual({ ...DEFAULT_AMOUNTS, currency: 'KES' });
       // Nobody's company: the starting figures, in no money in particular.
       expect(entities.amountsFor(undefined)).toEqual({ ...DEFAULT_AMOUNTS, currency: undefined });

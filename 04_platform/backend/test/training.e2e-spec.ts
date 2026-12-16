@@ -116,8 +116,16 @@ describe('training, over the wire', () => {
     expect(list[0]).toMatchObject({ langs: ['en', 'nl', 'sw', 'am', 'bg'], practice: { app: 'agent', lesson: 'take-in' } });
     // The staff lessons are written in English and in nothing else.
     expect(list.slice(1, 7).map((m) => m.langs)).toEqual(list.slice(1, 7).map(() => ['en']));
-    // The Hub, Driver and Fleet lessons are in the five languages of the apps, and have no practice round yet (slice 2, part 3).
-    expect(list.slice(7).map((m) => [m.langs, m.practice])).toEqual(list.slice(7).map(() => [['en', 'nl', 'sw', 'am', 'bg'], undefined]));
+    // The Hub, Driver and Fleet lessons are in the five languages of the apps. The Hub's and the Fleet's are practised on their app's
+    // own screens (2026-12-15); the Driver's is not (it would need a made-up position of the phone), nor, yet, the Shop's later two.
+    expect(list.slice(7).map((m) => [m.id, m.langs, m.practice])).toEqual([
+      ['hub.floor', ['en', 'nl', 'sw', 'am', 'bg'], { app: 'mdp', lesson: 'floor' }],
+      ['driver.handover', ['en', 'nl', 'sw', 'am', 'bg'], undefined],
+      ['fleet.manager', ['en', 'nl', 'sw', 'am', 'bg'], { app: 'fleet', lesson: 'manager' }],
+      ['hub.fees', ['en', 'nl', 'sw', 'am', 'bg'], { app: 'mdp', lesson: 'fees' }],
+      ['shop.returns', ['en', 'nl', 'sw', 'am', 'bg'], undefined],
+      ['shop.float', ['en', 'nl', 'sw', 'am', 'bg'], undefined],
+    ]);
 
     // A lesson is the same in every country: a country's own administrator does not release it, and support reads no check.
     const scoped = await http().get('/v1/sbg/training/check').set(bearer(dawit));

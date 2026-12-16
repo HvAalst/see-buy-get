@@ -92,6 +92,7 @@ export const NL_LINES: Record<keyof typeof EN_LINES, string> = {
   'scanNote.gaveUpSenderMay': 'de ontvanger ziet af van het pakket · de afzender kan het nog terughalen',
   'scanNote.gaveUpDisposal': 'de ontvanger ziet af van het pakket · wacht op afvoer',
   'scanNote.noAnswerStaff': 'geen antwoord van de ontvanger, {days} dagen na de gratis tijd · medewerkers van SeeBuyGet beslissen',
+  'scanNote.keptNoRule': 'afgesloten door medewerkers van SeeBuyGet zonder regel voor goederen die niemand ophaalt in dit land · blijft op het schap, nog steeds van de eigenaar',
   'scanNote.inboundOrder': 'binnenkomend · bestelling {order}',
   'lines.byCompanyAdministrator': 'Een beheerder van uw bedrijf',
   'scanNote.peerSendCreated': 'verstuurd door een persoon · af te geven bij {shop}',

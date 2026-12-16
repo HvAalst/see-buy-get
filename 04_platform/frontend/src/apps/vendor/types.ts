@@ -31,6 +31,9 @@ export interface ShippingPolicy {
   maxTransportSpend?: number; // S34c — the store's per-shipment dedicated-freight spend cap (undefined = no cap)
   /** The store's insurer: every damage claim report on one of its orders is emailed there as a link. */
   insurer?: { name: string; email: string };
+  /** 2026-12-15 — who pays for sending a return back, and the days after collection a buyer may ask (14 where none is named; 0: none). */
+  returnsPaidBy?: 'vendor' | 'buyer';
+  returnWindowDays?: number;
 }
 
 /**
@@ -340,6 +343,8 @@ export interface NetworkPoint {
   currency?: string;
   rating?: { count: number; average: number } | null;
   freeSlots?: number;
+  /** 2026-12-15 (E6) — the days it planned to be closed, still to come or going on: whole days, never why. */
+  closures?: Array<{ from: string; to: string }>;
 }
 
 /** An address or a place, found: `exact` a house, `approx` a street's or a town's middle. */

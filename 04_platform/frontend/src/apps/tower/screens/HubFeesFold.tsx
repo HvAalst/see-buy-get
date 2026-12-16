@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { formatDate, useT, readerLocale } from '../../../shared/i18n';
+import { formatDate, useT, readerLocale, type MessageKey } from '../../../shared/i18n';
 import { Listing } from '../../../shared/ui/Listing';
 import { ConsoleFold } from '../ConsoleFold';
 import type { TowerActions, TowerState } from '../useTowerApp';
@@ -7,6 +7,10 @@ import type { components, SbgError } from '../../../lib/sbg';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 
 type EntityPricing = components['schemas']['EntityPricing'];
+/** 2026-12-15 — the kinds of unit a hub takes in from a store, each with a fee of its own (E3). */
+export const RECEIVING_KINDS = ['pallet', 'carton', 'cage', 'sack'] as const;
+export type ReceivingKind = (typeof RECEIVING_KINDS)[number];
+type PerKind = Partial<Record<ReceivingKind, number>>;
 /** A hub's fees waiting for staff, as GET sbg/hub-fees says them. */
 export type HubFeeAsk = {
   mdpId: string;
@@ -15,16 +19,33 @@ export type HubFeeAsk = {
   currency?: string;
   pricePerParcel: number;
   passOnFee: number;
-  asked: { pricePerParcel?: number; passOnFee?: number; at: string };
-  ceiling: { sort: number; passOn: number; multiple: number };
+  /** 2026-12-15 — what it charges for each kind of unit received now (E3); a kind absent is free. */
+  receiving?: PerKind;
+  asked: { pricePerParcel?: number; passOnFee?: number; receiving?: PerKind; at: string };
+  ceiling: { sort: number; passOn: number; multiple: number; receiving?: Record<ReceivingKind, number> };
 };
+
+/** 2026-12-15 — the receiving fees one hub asked above the ceiling, in the order a store's units are listed (E3). */
+export function receivingAsks(a: HubFeeAsk): Array<{ kind: ReceivingKind; now?: number; asked: number; ceiling?: number }> {
+  return RECEIVING_KINDS.filter((k) => a.asked.receiving?.[k] != null).map((k) => ({ kind: k, now: a.receiving?.[k], asked: a.asked.receiving![k]!, ceiling: a.ceiling.receiving?.[k] }));
+}
+
+const ASK_RECEIVE: Record<ReceivingKind, MessageKey> = {
+  pallet: 'tower.hubFees.askReceive.pallet',
+  carton: 'tower.hubFees.askReceive.carton',
+  cage: 'tower.hubFees.askReceive.cage',
+  sack: 'tower.hubFees.askReceive.sack',
+};
+
+/** The list figures a hub's own fees are measured against: the parcel's, the bag's and, from 2026-12-15, each kind of unit's. */
+const HUB_LIST_KEYS = ['mdpSortFee', 'mdpPassOnFee', 'mdpReceivePallet', 'mdpReceiveCarton', 'mdpReceiveCage', 'mdpReceiveSack'];
 
 /**
  * 2026-11-12 — the owner's weakness 1: a hub list figure still the network's starting number, not one in the company's money —
  * every real hub fee above the ceiling it makes then waits for approval. The sort fee's row, where it is one of them.
  */
 export function startingListFigure(amounts: Array<{ key: string; amount: number; own: boolean }> | undefined): { amount: number } | null {
-  const rows = (amounts ?? []).filter((a) => a.key === 'mdpSortFee' || a.key === 'mdpPassOnFee');
+  const rows = (amounts ?? []).filter((a) => HUB_LIST_KEYS.includes(a.key));
   if (!rows.length || rows.every((a) => a.own)) return null;
   return { amount: rows.find((a) => a.key === 'mdpSortFee')?.amount ?? rows[0].amount };
 }
@@ -111,6 +132,12 @@ export function HubFeesFold({ pricing, state, actions }: { pricing: EntityPricin
             </p>
             {a.asked.pricePerParcel != null ? <p class="chint">{t('tower.hubFees.askSort', { now: money(a.pricePerParcel, a.currency), asked: money(a.asked.pricePerParcel, a.currency), ceiling: money(a.ceiling.sort, a.currency) })}</p> : null}
             {a.asked.passOnFee != null ? <p class="chint">{t('tower.hubFees.askPassOn', { now: money(a.passOnFee, a.currency), asked: money(a.asked.passOnFee, a.currency), ceiling: money(a.ceiling.passOn, a.currency) })}</p> : null}
+            {/* 2026-12-15 — each kind of unit received it asked more for than the ceiling (E3); "no fee" where the kind is free now. */}
+            {receivingAsks(a).map((r) => (
+              <p key={r.kind} class="chint">
+                {t(ASK_RECEIVE[r.kind], { now: r.now == null ? t('tower.hubFees.noFee') : money(r.now, a.currency), asked: money(r.asked, a.currency), ceiling: money(r.ceiling, a.currency) })}
+              </p>
+            ))}
             {refusing === a.mdpId ? (
               <div>
                 <label class="chint" for={`refuse-${a.mdpId}`}>

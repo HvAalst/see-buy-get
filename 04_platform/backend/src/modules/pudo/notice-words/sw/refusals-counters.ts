@@ -306,6 +306,8 @@ export const SW_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.shelf.itStaysASlotFor': '{holds}. Inabaki nafasi ya vifurushi vidogo kadhaa hadi vichukuliwe',
   'refuse.shopStaff.aHubCanHavePeopleOn': 'Katika kiwango chake, kituo hiki kinaweza kuongeza watu {most} kwenye sakafu yake. Ondoa mtu kwanza, au sema kwenye Mipangilio ya kituo kwamba kinapanga vifurushi zaidi kwa siku au kina milango zaidi.',
   'refuse.shopStaff.supervisorAddsClerks': 'Msimamizi huongeza makarani. Mmiliki wa kituo ndiye humfanya mtu kuwa msimamizi.',
+  'refuse.shopStaff.earningsNotWorking': '{name} bado hajakubali. Akishaanza kufanya kazi kituoni, unaweza kumruhusu kuona kile kituo kilichopata na kulipwa.',
+  'refuse.shopStaff.earningsSupervisorsOnly': '{name} ni karani. Msimamizi pekee ndiye anaweza kuruhusiwa kuona kile kituo kilichopata na kulipwa: mfanye msimamizi kwanza.',
   'refuse.shopStaff.supervisorTakesOutClerks': 'Msimamizi huondoa makarani. Mmiliki wa kituo pekee ndiye humwondoa msimamizi.',
   'refuse.shopStaff.countsDay': 'Chagua siku hadi leo, iliyoandikwa kama mwaka-mwezi-siku',
   'refuse.shopStaffDoor.ownerOrSupervisor': 'Mmiliki wa kituo au msimamizi ndiye huongeza na kuondoa watu wa sakafu yake.',

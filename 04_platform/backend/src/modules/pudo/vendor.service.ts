@@ -271,7 +271,12 @@ export class VendorService {
     // The insurer: kept only whole — a name and an address — and NULL takes it off (the merge above would otherwise keep the old one).
     const named = p?.insurer;
     const insurer = named && named.name?.trim() && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(named.email?.trim() ?? '') ? { name: named.name.trim().slice(0, 80), email: named.email.trim().toLowerCase().slice(0, 254) } : undefined;
-    return { mode: p?.mode === 'full' ? 'full' : 'capped', freeOverSubtotal: p?.freeOverSubtotal ?? 50, buyerContributionCap: p?.buyerContributionCap ?? 3, maxTransportSpend, recoverAboveValue, ...(insurer ? { insurer } : {}) };
+    // 2026-12-15 — a return a buyer asks for (buyer-return.service.ts): who pays, and the days after collection it may be asked in.
+    // Kept only as one of the two answers, and a whole number of days from 0 to 365; anything else is the default (absent).
+    const returnsPaidBy = p?.returnsPaidBy === 'buyer' || p?.returnsPaidBy === 'vendor' ? p.returnsPaidBy : undefined;
+    const days = p?.returnWindowDays;
+    const returnWindowDays = days != null && Number.isInteger(days) && days >= 0 && days <= 365 ? days : undefined;
+    return { mode: p?.mode === 'full' ? 'full' : 'capped', freeOverSubtotal: p?.freeOverSubtotal ?? 50, buyerContributionCap: p?.buyerContributionCap ?? 3, maxTransportSpend, recoverAboveValue, ...(returnsPaidBy ? { returnsPaidBy } : {}), ...(returnWindowDays !== undefined ? { returnWindowDays } : {}), ...(insurer ? { insurer } : {}) };
   }
 
   register(input: { name: string; callbackUrl?: string; secret?: string; location?: { lat: number; lng: number }; address?: string; country?: string; ownerPhone?: string; shippingPolicy?: Partial<Omit<ShippingPolicy, 'insurer'>> & { insurer?: ShippingPolicy['insurer'] | null } }): Vendor {

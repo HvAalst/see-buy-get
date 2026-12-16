@@ -67,4 +67,5 @@ export const EN_DETAILS = {
   'declaration.refused.fleet.outdated': 'Your fleet has not signed the new wording of its security declaration: nothing new is taken on until it has. It is signed in {where}, on the home screen',
   'declaration.where.driver': 'the Driver app',
   'declaration.where.fleet': 'the Fleet app',
+  'pickupAhead.refused.reason.shopClosed': 'Its shop is closed now',
 } as const;

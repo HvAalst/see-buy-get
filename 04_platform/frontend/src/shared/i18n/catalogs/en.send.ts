@@ -809,4 +809,5 @@ export const enSend = {
   'send.cancel.keep': 'Keep the booking',
   // 2026-11-23 — the help page of a parcel to another EU country, linked where it is booked.
   'send.road.how': 'How a parcel to another EU country goes',
+  'send.point.closedDays': 'Closed {from} to {to}',
 };

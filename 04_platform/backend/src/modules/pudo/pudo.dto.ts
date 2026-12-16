@@ -91,7 +91,8 @@ class RequirementsDto {
   @IsNumber() @Min(0) androidVersion!: number;
   @IsBoolean() reliablePower!: boolean;
   @IsString() tradingLicence!: string;
-  @IsBoolean() criminalRecordClear!: boolean;
+  /** 2026-12-15 — the owner's declaration of a clean criminal record: asked only where the shop's country's law asks it (E5). */
+  @IsOptional() @IsBoolean() criminalRecordClear?: boolean;
   @IsOptional() @IsBoolean() canFloatCod?: boolean;
 }
 
@@ -1300,6 +1301,10 @@ class ShippingPolicyDto {
   /** The goods value above which this store wants an uncollected parcel shipped back to it. Omitted =
    *  never offer; 0 = always ask. Two different statements, and both are real. */
   @IsOptional() @IsNumber() @Min(0) recoverAboveValue?: number;
+  /** 2026-12-15 — who pays for a return a buyer asks for: the store, or the buyer at the counter. */
+  @IsOptional() @IsIn(['vendor', 'buyer']) returnsPaidBy?: 'vendor' | 'buyer';
+  /** 2026-12-15 — the days after collection a buyer may ask for a return in (0: no returns through SeeBuyGet; at most 365). */
+  @IsOptional() @IsInt() @Min(0) @Max(365) returnWindowDays?: number;
 }
 
 export class RegisterVendorDto {
@@ -1632,7 +1637,7 @@ export class NoteArchiveQueryDto {
 /** R4 — the agent earnings-ledger register query. */
 export class AgentLedgerQueryDto {
   @IsOptional() @IsString() q?: string; // reference (parcel id / bank ref) or type word
-  @IsOptional() @IsIn(['TOP_UP', 'TOP_UP_FEE', 'FEE', 'LABOR_PAYOUT', 'REFUND']) type?: 'TOP_UP' | 'TOP_UP_FEE' | 'FEE' | 'LABOR_PAYOUT' | 'REFUND';
+  @IsOptional() @IsIn(['TOP_UP', 'TOP_UP_FEE', 'FEE', 'LABOR_PAYOUT', 'REFUND', 'TAKE_OUT']) type?: 'TOP_UP' | 'TOP_UP_FEE' | 'FEE' | 'LABOR_PAYOUT' | 'REFUND' | 'TAKE_OUT';
   @IsOptional() @IsIn(['in', 'out']) direction?: 'in' | 'out';
   @IsOptional() @IsString() from?: string; // ISO or YYYY-MM-DD (inclusive)
   @IsOptional() @IsString() to?: string;
@@ -1885,6 +1890,11 @@ export class EntityAmountsDto {
   /** Paid to a hub for each parcel it sorts. */
   @IsOptional() @ValidateIf((_, v) => v !== null) @IsNumber() @Min(0) mdpSortFee?: number | null;
   @IsOptional() @ValidateIf((_, v) => v !== null) @IsNumber() @Min(0) mdpPassOnFee?: number | null;
+  /** 2026-12-15 — a hub's receiving list figures, one per kind of unit it takes in from a store (E3): what its own fee is measured against. */
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsNumber() @Min(0) mdpReceivePallet?: number | null;
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsNumber() @Min(0) mdpReceiveCarton?: number | null;
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsNumber() @Min(0) mdpReceiveCage?: number | null;
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsNumber() @Min(0) mdpReceiveSack?: number | null;
   /** What a day of holding a parcel costs once its free time has ended. */
   @IsOptional() @ValidateIf((_, v) => v !== null) @IsNumber() @Min(0) holdingFeePerDay?: number | null;
 }
@@ -2044,6 +2054,8 @@ export class RegisterMdpDto {
   /** 2026-11-02 — how many bags can stand on its floor at once, and how many parcels it sorts in a day: both, or neither. */
   @IsOptional() @IsInt() @Min(BAG_PLACES_MIN) @Max(BAG_PLACES_MAX) bagPlaces?: number;
   @IsOptional() @IsInt() @Min(SORT_PER_DAY_MIN) @Max(SORT_PER_DAY_MAX) sortPerDay?: number;
+  /** 2026-12-15 — its owner declared a clean criminal record: asked only where its country's law asks it of a hub (E5). */
+  @IsOptional() @IsBoolean() criminalRecordClear?: boolean;
 }
 
 /**

@@ -80,7 +80,7 @@ export const enLearn = {
   'learn.result.again': 'Take the test again',
   'learn.result.done': 'Back to the lessons',
   'learn.practice.tag': 'Practice',
-  'learn.practice.nothingSaved': 'Example parcels. Nothing is saved or sent.',
+  'learn.practice.nothingSaved': 'Examples only. Nothing is saved or sent.',
   'learn.practice.step': 'Step {at} of {total}',
   'learn.practice.stop': 'Stop the practice',
   'learn.practice.didIt': 'I have done this',
@@ -91,4 +91,5 @@ export const enLearn = {
   'learn.practice.notPart': 'This is not part of the practice round. Nothing was saved.',
   'learn.practice.cannot': 'The practice round cannot be opened in this browser. Nothing was changed.',
   'learn.practice.back': 'Back to the app',
+  'learn.practice.outside': 'That leads out of the practice round, so it is not part of the practice. Go on with the step.',
 };

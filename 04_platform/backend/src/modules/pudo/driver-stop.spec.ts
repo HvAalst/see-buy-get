@@ -59,6 +59,7 @@ import { PayoutService } from '../../foundation/payouts/payout.service';
 import { SandboxPayoutRail } from '../../foundation/payouts/sandbox-rail.adapter';
 import { PAYOUT_RAIL } from '../../foundation/payouts/payout.types';
 import { GlosError } from '../../foundation/http/glos-error';
+import { ruleBookOf, useCountryRuleBook } from './country-checklist';
 
 /**
  * 2026-12-06 — A DRIVER STOPPED BY STAFF, AND LET DRIVE AGAIN (the owner: "fix all as recommended", the first). It was a
@@ -148,6 +149,27 @@ describe('a driver stopped by staff, and let drive again', () => {
 
   // 2026-12-14 (found writing the lesson on letting people in): the record check was kept before anything was checked.
   it('2026-12-14: keeps the record check only as the driver is let in — never on a refusal, never for a driver not waiting', () => {
+    // 2026-12-15 (E5) — where the law of the driver's country asks a driver's record (its tick list, one function).
+    useCountryRuleBook(ruleBookOf({ KE: { criminal_record: { asked: ['driver'] } } }));
+    try {
+      keepsTheCheckOnlyAsLetIn();
+    } finally {
+      useCountryRuleBook(undefined);
+    }
+  });
+
+  it('2026-12-15 (E5): where the law of the driver’s country asks no driver’s record, the driver is let in without a tick, and none is kept', () => {
+    seq += 1;
+    const d = drivers.register({ displayName: `Driver ${seq}`, fullName: `D ${seq}`, nationalId: `ID-ST-${seq}`, mobile: `+2547560${String(seq).padStart(5, '0')}`, licenceClasses: ['truck'], licenceNumber: `L-ST-${seq}`, licenceExpiresAt: new Date(Date.now() + 365 * 86_400_000).toISOString() } as never);
+    expect(drivers.recordAsked(drivers.get(d.did))).toBe(false);
+    drivers.submitKyc(d.did, { idCopyRef: 'i', licenceCopyRef: 'l' });
+    // A tick sent all the same is not kept: the law asks nothing of it.
+    drivers.decideKyc(d.did, true, 'Vetting', undefined, true);
+    expect(drivers.get(d.did).criminalRecordClear).toBeFalsy();
+    expect(drivers.get(d.did).status).not.toBe('KYC_PENDING');
+  });
+
+  const keepsTheCheckOnlyAsLetIn = () => {
     seq += 1;
     const d = drivers.register({ displayName: `Driver ${seq}`, fullName: `D ${seq}`, nationalId: `ID-ST-${seq}`, mobile: `+2547560${String(seq).padStart(5, '0')}`, licenceClasses: ['truck'], licenceNumber: `L-ST-${seq}`, licenceExpiresAt: new Date(Date.now() + 365 * 86_400_000).toISOString() } as never);
     expect(drivers.get(d.did).criminalRecordClear).toBeFalsy();
@@ -166,7 +188,7 @@ describe('a driver stopped by staff, and let drive again', () => {
     drivers.decideKyc(d.did, true, 'Vetting', undefined, true);
     expect(drivers.get(d.did)).toMatchObject({ criminalRecordClear: true });
     expect(drivers.get(d.did).status).not.toBe('KYC_PENDING');
-  });
+  };
 
   it('needs a reason, and refuses a closed account or a driver stopped already, keeping nothing when it refuses', () => {
     const d = aDriver(aFleet());

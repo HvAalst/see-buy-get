@@ -124,14 +124,15 @@ const PASSED_BY_WORDS: Record<PassedByReason, MessageKey> = {
  * there is a next step it is one tap (the owner's rule: a notice with a place opens there): no payout number yet opens Settings on
  * the payout number. A number set or ready since says the next payments include the hub, with nothing to tap.
  */
-export function PassedByNote({ passedBy }: { passedBy: PassedBy }) {
+export function PassedByNote({ passedBy, owner = true }: { passedBy: PassedBy; owner?: boolean }) {
   const t = useT();
   const aboutNumber = passedBy.reason === 'no_number' || passedBy.reason === 'number_new';
   const detail = aboutNumber && passedBy.numberReady ? t('mdp.paid.passedBy.ready') : t(PASSED_BY_WORDS[passedBy.reason] ?? 'mdp.paid.passedBy.other', { until: passedBy.until ? when(passedBy.until) : '' });
   return (
     <>
       <Note tone="warn" icon="info" title={t('mdp.paid.passedBy.title', { date: payDay(passedBy.at) })} detail={detail} />
-      {passedBy.reason === 'no_number' && !passedBy.numberReady ? (
+      {/* The payout number is its owner's to set: a supervisor let see the pay reads why, with nothing to tap (E9). */}
+      {owner && passedBy.reason === 'no_number' && !passedBy.numberReady ? (
         <Button variant="outline" full={false} chevron={false} onClick={() => void followLink('/?settings=payout')}>
           {t('mdp.paid.passedBy.setNumber')}
         </Button>
@@ -141,7 +142,7 @@ export function PassedByNote({ passedBy }: { passedBy: PassedBy }) {
 }
 
 /** What is still owed to the hub and its last payment — each figure as the server read it, nothing worked out here. */
-export function PayStanding({ pay, currency }: { pay: HubPayStanding; currency: string }) {
+export function PayStanding({ pay, currency, owner = true }: { pay: HubPayStanding; currency: string; owner?: boolean }) {
   const t = useT();
   const last = pay.lastPayout;
   return (
@@ -169,7 +170,7 @@ export function PayStanding({ pay, currency }: { pay: HubPayStanding; currency: 
           ) : null}
         </div>
       </div>
-      {pay.passedBy && pay.stillOwed > 0 ? <PassedByNote passedBy={pay.passedBy} /> : null}
+      {pay.passedBy && pay.stillOwed > 0 ? <PassedByNote passedBy={pay.passedBy} owner={owner} /> : null}
       {pay.runsAt ? <p class="hint">{t('mdp.paid.runsAt', { time: clockWords(pay.runsAt) })}</p> : null}
     </>
   );
@@ -180,7 +181,11 @@ export function weekHeading(w: Pick<EarnedWeek, 'week' | 'from' | 'to'>, t: Tran
   return t(w.week === 'last' ? 'mdp.paid.lastWeek' : 'mdp.paid.thisWeek', { from: dayWords(w.from), to: dayWords(w.to) });
 }
 
-export function HubPaidCard({ sbg, mdpId }: { sbg: SbgClient | null; mdpId: string | undefined }) {
+/**
+ * 2026-12-15 — `supervisor`: one of the hub's supervisors, signed in as themselves (E9). The card is theirs only where its owner let
+ * them see it, which the server alone knows: refused, the card is simply not there — never a refusal shown in its place.
+ */
+export function HubPaidCard({ sbg, mdpId, supervisor = false }: { sbg: SbgClient | null; mdpId: string | undefined; supervisor?: boolean }) {
   const t = useT();
   const api = useMemo(() => (sbg ? createMdpApi(sbg) : null), [sbg]);
   const [view, setView] = useState<HubEarningsView | null>(null);
@@ -199,7 +204,7 @@ export function HubPaidCard({ sbg, mdpId }: { sbg: SbgClient | null; mdpId: stri
     void load();
   }, [load]);
 
-  if (!view) return error ? <ErrorNote error={error} onRetry={() => void load()} /> : null;
+  if (!view) return error && !(supervisor && error.code === 'FORBIDDEN') ? <ErrorNote error={error} onRetry={() => void load()} /> : null;
   // A partner pays this hub, or nobody yet: nothing is booked here, and "What the partner owes you" says what is owed.
   if (!view.ours) return null;
 
@@ -207,7 +212,7 @@ export function HubPaidCard({ sbg, mdpId }: { sbg: SbgClient | null; mdpId: stri
     <>
       <Card title={t('mdp.paid.title')}>
         <p class="card__note">{t('mdp.paid.lede')}</p>
-        {view.pay ? <PayStanding pay={view.pay} currency={view.currency} /> : null}
+        {view.pay ? <PayStanding pay={view.pay} currency={view.currency} owner={!supervisor} /> : null}
         {view.weeks.map((w) => {
           const paid = w.kinds.filter((k) => k.count > 0);
           return (

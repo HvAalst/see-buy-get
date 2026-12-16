@@ -10,6 +10,8 @@ export const NL_SERVICES_A: Record<keyof typeof EN_SERVICES_A, string> = {
   'mdp.fees.both': 'een sorteertarief van {sort} en een doorgeeftarief van {passOn}',
   'mdp.fees.sort': 'een sorteertarief van {sort}',
   'mdp.fees.passOn': 'een doorgeeftarief van {passOn}',
+  'mdp.fees.receiving': 'een ontvangsttarief van {fee} voor {unit}',
+  'mdp.fees.also': '{before}, en {next}',
   'mdp.feesApproved.title': 'Je tarieven zijn goedgekeurd',
   'mdp.feesApproved.body': 'SeeBuyGet heeft {what} goedgekeurd: dat is wat je vanaf nu betaald krijgt.',
   'mdp.feesRefused.title': 'Je tarieven zijn niet goedgekeurd',

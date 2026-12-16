@@ -133,7 +133,7 @@ describe('registering somebody who is already registered', () => {
     const shop = (over: Record<string, unknown> = {}) =>
       agents.register({
         shopName: 'Mama Sarah', zone: 'NorthTown', location: { lat: -1.2, lng: 36.8 }, landmark: 'blue gate',
-        openingHours: { mon: { open: '08:00', close: '18:00' } }, shelf: { rows: 3, cols: 3 }, fullName: 'Sarah K', nationalId: '31112222', mobile: '+254722000111', deviceImei: 'IMEI-SARAH',
+        openingHours: { mon: { open: '08:00', close: '18:00' }, tue: { open: '08:00', close: '18:00' }, wed: { open: '08:00', close: '18:00' }, thu: { open: '08:00', close: '18:00' }, fri: { open: '08:00', close: '18:00' } }, shelf: { rows: 3, cols: 3 }, fullName: 'Sarah K', nationalId: '31112222', mobile: '+254722000111', deviceImei: 'IMEI-SARAH',
         requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true }, ...over,
       } as never);
 

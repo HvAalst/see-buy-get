@@ -27,7 +27,7 @@ export const EN_VALUES_CARRIERS = {
   'refuse.loadSeal.photo.officialPaper': 'Photograph the official paper',
   // What a shop or a counter still lacks (agent.service.ts).
   'refuse.agent.unmet.slots': 'shelf must have ≥ {n} slots (rows × columns)',
-  'refuse.agent.unmet.hours': 'must open ≥ {n} hours/day on average',
+  'refuse.agent.unmet.hours': 'must open at least {days} days a week, at least {hours} hours on each',
   'refuse.agent.unmet.android': 'device must be Android {n}+',
   'refuse.agent.unmet.power': 'reliable power source required',
   'refuse.agent.unmet.licence': 'valid trading licence required',

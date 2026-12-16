@@ -155,6 +155,10 @@ describe('a company, recorded properly', () => {
       entities.setAmounts(zm.entityId, { mdpSortFee: 12 }, 'Amina');
       expect(readiness.readinessOf(zm.entityId).warnings.find((w) => w.key === 'warn:hub_list_figures')?.met).toBe(false);
       entities.setAmounts(zm.entityId, { mdpPassOnFee: 10 }, 'Amina');
+      // 2026-12-15 — and its figure for each kind of unit received (E3): three of the four, still a warning; all four, met.
+      entities.setAmounts(zm.entityId, { mdpReceivePallet: 60, mdpReceiveCarton: 6, mdpReceiveCage: 40 }, 'Amina');
+      expect(readiness.readinessOf(zm.entityId).warnings.find((w) => w.key === 'warn:hub_list_figures')?.met).toBe(false);
+      entities.setAmounts(zm.entityId, { mdpReceiveSack: 12 }, 'Amina');
       expect(readiness.readinessOf(zm.entityId).warnings.find((w) => w.key === 'warn:hub_list_figures')?.met).toBe(true);
       // A partner holds no hub's fees of ours: no such warning.
       const partner = entities.createCompany({ kind: 'partner', jurisdiction: 'UG', name: 'Kampala Partner' }, 'Amina');

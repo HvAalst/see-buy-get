@@ -92,6 +92,7 @@ export const BG_LINES: Record<keyof typeof EN_LINES, string> = {
   'scanNote.gaveUpSenderMay': 'получателят се отказа от претенцията си · подателят все още може да си я прибере',
   'scanNote.gaveUpDisposal': 'получателят се отказа от претенцията си · чака унищожаване',
   'scanNote.noAnswerStaff': 'няма отговор от получателя {days} дни след безплатното време · решават служители на SeeBuyGet',
+  'scanNote.keptNoRule': 'приключена от служители на SeeBuyGet без правило за стоки, които никой не взема, в тази страна · остава на рафта, все още на собственика си',
   'scanNote.inboundOrder': 'входяща · поръчка {order}',
   'lines.byCompanyAdministrator': 'Администратор на вашата фирма',
   'scanNote.peerSendCreated': 'изпратена от лице · за оставяне в {shop}',

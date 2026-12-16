@@ -13,6 +13,8 @@ import { PaperSheet, usePaper } from '../../../shared/ui/PaperSheet';
 import { MOYALE_COUNTRIES } from '../../../shared/manifestGaps';
 import { BadgePhotoSheet, badgePhotoLine, stoppedLine } from './BadgePhotoSheet';
 import { BsnCoverNote, IdNumberNote } from '../../../shared/ui/IdNumberNote';
+import { criminalRecordAsked } from '../../../shared/criminalRecordAsked';
+import { useFiscalAsked } from '../../../shared/fiscalAsked';
 
 export interface DriversScreenProps {
   state: FleetState;
@@ -33,6 +35,8 @@ const DUP_TITLE: Partial<Record<DuplicateField, MessageKey>> = {
 
 export function DriversScreen({ state, actions }: DriversScreenProps) {
   const t = useT();
+  // 2026-12-15 — whose criminal record the law of the fleet's country asks (E5): read before the record tick is drawn.
+  useFiscalAsked();
   const f = state.dForm;
   const missing = driverMissing(f, t);
   const heavy = isHeavySelection(f.classes);
@@ -163,10 +167,13 @@ export function DriversScreen({ state, actions }: DriversScreenProps) {
                 <input id="d-exp" class="input" type="date" value={f.licenceExpiresAt} onInput={(e) => actions.setDForm({ licenceExpiresAt: e.currentTarget.value })} />
               </div>
             </div>
-            <label class="checkline" style="margin-top:12px">
-              <input type="checkbox" checked={f.criminalRecordClear} onChange={(e) => actions.setDForm({ criminalRecordClear: e.currentTarget.checked })} />
-              <span>{t('fleet.drivers.criminalClear')}</span>
-            </label>
+            {/* 2026-12-15 — only where the law of the fleet's country asks a driver's record (E5): elsewhere a driver is let in without it. */}
+            {criminalRecordAsked(state.dashboard?.country, 'driver') ? (
+              <label class="checkline" style="margin-top:12px">
+                <input type="checkbox" checked={f.criminalRecordClear} onChange={(e) => actions.setDForm({ criminalRecordClear: e.currentTarget.checked })} />
+                <span>{t('fleet.drivers.criminalClear')}</span>
+              </label>
+            ) : null}
           </>
         ) : (
           <p class="hint" style="margin-top:12px">

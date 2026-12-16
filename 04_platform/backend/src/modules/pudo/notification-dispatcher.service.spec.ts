@@ -23,6 +23,8 @@ interface HarnessOpts {
   unclaimedSweep?: () => Array<{ parcelId: string }>;
   /** 2026-12-14 — what the silence step found: parcels whose receiver is warned, and those gone to the staff list. */
   endSilence?: () => { warned: Array<{ parcelId: string }>; ended: Array<{ parcelId: string }> };
+  /** 2026-12-15 — the offers raised to stores this sweep (E7): a parcel nobody collected, offered back to the store that sent it. */
+  offerReturns?: () => Array<{ offerId: string; parcelId: string; vendorId: string; returnCost: number; holdingCost?: number; currency: string; expiresAt: string }>;
   // rule 1 + rule 4 (senderMobile picks the peer-send vs vendor copy)
   parcel?: { receiverPhoneHash?: string; senderPhoneHash?: string; vendorId?: string; binSlot?: string; destAgentDid?: string; destZone?: string; senderMobile?: string } | null;
   personByHash?: Record<string, { personDid: string }>;
@@ -140,8 +142,14 @@ function harness(opts: HarnessOpts) {
 
   // The window-closing half of the shelf sweep, stubbed: these cases are about who gets TOLD what, and a
   // real UnclaimedService would drag a shelf, a wallet and a return book into every one of them.
-  const unclaimed = { sweep: () => (opts.unclaimedSweep ? opts.unclaimedSweep() : []), ...(opts.endSilence ? { endSilence: opts.endSilence } : {}) } as unknown as UnclaimedService;
+  const unclaimed = {
+    sweep: () => (opts.unclaimedSweep ? opts.unclaimedSweep() : []),
+    ...(opts.endSilence ? { endSilence: opts.endSilence } : {}),
+    ...(opts.offerReturns ? { offerReturns: opts.offerReturns } : {}),
+  } as unknown as UnclaimedService;
   const vendors = {
+    // 2026-12-15 — a store, as the offer notice reads it: its own sign-in, or its business's.
+    get: (vendorId: string) => ({ vendorId, did: `did:vendor:${vendorId}`, ...(vendorId === 'v-biz' ? { business: { did: 'did:business:1' } } : {}) }),
     notify: (...call: unknown[]) => {
       opts.vendorCalls?.push(call);
       return null;
@@ -891,6 +899,38 @@ describe('NotificationDispatcher — a parcel nobody collects: the shop and the 
     const closed = told.filter((n) => n.title.startsWith('SeeBuyGet staff')).map((n) => n.body);
     expect(closed).toEqual(expect.arrayContaining(['Nobody collected it. Your shop was paid KES 1.40 for the days it held it, and the app no longer keeps a slot for it.', 'Nobody collected it. The app no longer keeps a slot for it.']));
     // The receiver hears none of the shop's notices.
+    expect(notifications.inboxFor('did:person:rx')).toHaveLength(0);
+  });
+
+  it('says what the shop does with the box: kept in its slot with no rule of its country in force, else what the rule says (E8)', async () => {
+    const kept = harness({ parcel: onShelf, personByHash: rx, agents: shop });
+    await kept.events.publish(GlosEvent.Pudo.ParcelWrittenOff, { parcelId: 'PUD-1', agentDid: 'did:agent:9', paidToShop: 1.4, currency: 'KES', kept: true, country: 'KE' });
+    expect(kept.notifications.inboxFor('did:agent:9').map((n) => n.body)).toEqual([
+      'Nobody collected it. Your shop was paid KES 1.40 for the days it held it. Keep the box in its slot: your country has no rule in SeeBuyGet yet for goods nobody collects, so nothing is done with it, and its owner’s code still opens it.',
+    ]);
+    const ruled = harness({ parcel: onShelf, personByHash: rx, agents: shop });
+    const rule = { keptDays: 30, notice: 'app', after: 'charity', shopDoes: 'to_hub' };
+    await ruled.events.publish(GlosEvent.Pudo.ParcelWrittenOff, { parcelId: 'PUD-1', agentDid: 'did:agent:9', paidToShop: 0, currency: 'KES', kept: false, rule, country: 'KE', toHub: 'Thika Hub' });
+    const [told] = ruled.notifications.inboxFor('did:agent:9');
+    // 2026-12-16 — the hub by name, and the notice opens where the shop scans the box out to the driver: one tap.
+    expect(told).toMatchObject({ kind: 'shelf_uncollected', title: 'SeeBuyGet staff closed parcel PUD-1', link: '/?go=handover' });
+    expect(told.body).toBe('Nobody collected it. Give the box, with its label on, to the next driver who takes a bag to Thika Hub, and scan it out to them: this notice opens where you do. Under the law of Kenya it is then given to charity.');
+    // Under the same rule with no hub serving the shop's area, the shop keeps it aside, and the notice opens the parcel.
+    const noHub = harness({ parcel: onShelf, personByHash: rx, agents: shop });
+    await noHub.events.publish(GlosEvent.Pudo.ParcelWrittenOff, { parcelId: 'PUD-1', agentDid: 'did:agent:9', paidToShop: 0, currency: 'KES', kept: false, rule, country: 'KE' });
+    const [aside] = noHub.notifications.inboxFor('did:agent:9');
+    expect(aside).toMatchObject({ link: '/?parcel=PUD-1' });
+    expect(aside.body).toBe('Nobody collected it. Keep the box aside, off your shelf, until SeeBuyGet staff collect it. Under the law of Kenya it is then given to charity.');
+  });
+
+  it('tells a store, on its bell, of a parcel nobody collected that it may have brought home: what it costs and by when (E7)', async () => {
+    const offer = { offerId: 'off-1', parcelId: 'PUD-1', vendorId: 'v-biz', returnCost: 300, holdingCost: 20, currency: 'KES', expiresAt: '2026-12-20T10:00:00.000Z' };
+    const { notifications, dispatcher } = harness({ parcel: onShelf, personByHash: rx, agents: shop, offerReturns: () => [offer] });
+    await dispatcher.sweepShelf();
+    // A business's own store is told on the business's bell; the receiver hears nothing of it.
+    const [told] = notifications.inboxFor('did:business:1');
+    expect(told).toMatchObject({ kind: 'return_offered', title: 'Parcel PUD-1 was not collected: bring it home?', link: '/', data: { parcelId: 'PUD-1', offerId: 'off-1' } });
+    expect(told.body).toContain('KES 320.00');
     expect(notifications.inboxFor('did:person:rx')).toHaveLength(0);
   });
 

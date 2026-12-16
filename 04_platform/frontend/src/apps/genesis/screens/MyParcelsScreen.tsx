@@ -19,6 +19,7 @@ import { PersonLoadsGroup } from './PersonLoad';
 import { HoldBlock } from './HoldBlock';
 import { abroadNote } from '../abroad';
 import { LapsedChoice } from './LapsedChoice';
+import { BuyerReturn } from './BuyerReturn';
 import { nowWithLine, nowWithSince } from '../../../shared/nowWith';
 import { disputeOutcomeWords, isOffLadder, ladderFor, ladderIndex, lateLine, parcelRowLine, relationWord, sortForPerson, statusPresentation, stepTime } from '../logic';
 import { MERCHANT_TAGS, POSITIVE_TAGS, type MerchantTag } from '../../../lib/sbg/personas/consumer';
@@ -539,6 +540,10 @@ function ParcelDetail({ parcel, state, actions, client }: { parcel: ConsumerParc
           )}
         </Card>
       ) : null}
+
+      {/* 2026-12-15 — sending a store's parcel back, asked of the store by its buyer (BuyerReturn.tsx): on a store's parcel they
+          collected, within the store's days; the answer and the code to show at the shop read here. */}
+      {parcel.relation === 'received' && parcel.vendorOrder && parcel.status === 'Delivered' ? <BuyerReturn parcelId={parcel.parcelId} client={client} upload={(file) => actions.uploadPhoto('pod', file)} /> : null}
 
 {/* Rating the STORE, which is a different question from rating the delivery.
           

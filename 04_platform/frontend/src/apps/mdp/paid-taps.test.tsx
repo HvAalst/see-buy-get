@@ -60,14 +60,20 @@ const RECEIVED: EarnedLine[] = [
   { at: '2026-12-15T09:00:00Z', kind: 'receiving', reference: 'ARR-2', amount: 50, units: 5 },
 ];
 
-/** A stand-in server: the weeks, the list two at a time, and everything else "not here"; every read written down. */
-function standIn(weeks: HubEarningsView = WEEKS) {
+/**
+ * A stand-in server: the weeks, the list two at a time, and everything else "not here"; every read written down. `refused`: the
+ * weeks refused as the server refuses a supervisor its owner did not let see them (E9).
+ */
+function standIn(weeks: HubEarningsView = WEEKS, refused = false) {
   const asked: string[] = [];
   const ok = (data: unknown) => ({ data, error: undefined, response: new Response(null, { status: 200 }) });
   const client = {
     GET: async (path: string, init?: { params?: { query?: Record<string, string> } }) => {
       const q = init?.params?.query ?? {};
       asked.push(q.kind ? `${path}?week=${q.week}&kind=${q.kind}&offset=${q.offset}` : path);
+      if (refused && path === '/v1/sbg/mdps/{id}/earnings') {
+        return { data: undefined, error: { code: 'FORBIDDEN', title: 'Not yours', detail: 'What the hub was paid is read by its owner.', status: 403 }, response: new Response(null, { status: 403 }) };
+      }
       if (path === '/v1/sbg/mdps/{id}/earnings') return ok(weeks);
       if (path === '/v1/sbg/mdps/{id}/earnings/lines') {
         const from = Number(q.offset);
@@ -246,14 +252,17 @@ describe('what the hub was paid, in Hub settings', () => {
     resetLaunchForTests();
   });
 
-  it('its people never see the card, nor ask for it; a hub a partner pays has none of it here', async () => {
-    const people = standIn({ ...WEEKS, pay: { stillOwed: 50, onItsWay: 0, passedBy: { reason: 'no_number', at: '2026-12-16T03:00:00Z' } } });
+  it('a clerk never sees the card, nor asks for it; a supervisor not let see it is shown nothing — no refusal; a hub a partner pays has none of it here', async () => {
+    const passed = { ...WEEKS, pay: { stillOwed: 50, onItsWay: 0, passedBy: { reason: 'no_number' as const, at: '2026-12-16T03:00:00Z' } } };
+    const people = standIn(passed);
+    const notLet = standIn(passed, true);
     const actions = new Proxy({}, { get: () => () => undefined }) as never;
     const { SettingsScreen } = await import('./screens/SettingsScreen');
     const as = (role: 'clerk' | 'supervisor') => ({ phase: 'ready', hub: { mdpId: 'MDP-1', did: 'did:hub:1', name: 'Kisumu Hub', zones: [] }, staff: { shopDid: 'did:hub:1', shopName: 'Kisumu Hub', name: 'Otieno', memberId: 'ssm_2', role } }) as never;
-    for (const role of ['supervisor', 'clerk'] as const) {
-      await act(async () => render(<SettingsScreen state={as(role)} actions={actions} sbg={people.sbg} />, host));
+    for (const [role, server] of [['supervisor', notLet], ['clerk', people]] as const) {
+      await act(async () => render(<SettingsScreen state={as(role)} actions={actions} sbg={server.sbg} />, host));
       await settle();
+      expect(host.textContent).not.toContain('What the hub was paid is read by its owner.');
       expect(host.textContent).not.toContain(t('mdp.paid.title'));
       // Nor what is owed to the hub, nor its last payment.
       expect(host.textContent).not.toContain(t('mdp.paid.owed'));
@@ -263,12 +272,28 @@ describe('what the hub was paid, in Hub settings', () => {
       expect(withText(host, 'button', t('mdp.paid.passedBy.setNumber'))).toBeUndefined();
       await act(async () => render(null, host));
     }
+    // The clerk's phone never asked; the supervisor's asked once, and the server said no.
     expect(people.asked.filter((p) => p.includes('/earnings'))).toEqual([]);
+    expect(notLet.asked.filter((p) => p.includes('/earnings'))).toEqual(['/v1/sbg/mdps/{id}/earnings']);
 
     const partnered = standIn({ mdpId: 'MDP-1', ours: false, currency: '', weeks: [] });
     await act(async () => render(<HubPaidCard sbg={partnered.sbg} mdpId="MDP-1" />, host));
     await settle();
     expect(partnered.asked).toContain('/v1/sbg/mdps/{id}/earnings');
     expect(host.textContent).toBe('');
+  });
+
+  it('a supervisor its owner let see it reads the card as the owner does — what is owed and why a payment passed by — with nothing to set (E9)', async () => {
+    const server = standIn({ ...WEEKS, pay: { stillOwed: 50, onItsWay: 0, passedBy: { reason: 'no_number', at: '2026-12-16T03:00:00Z' } } });
+    const actions = new Proxy({}, { get: () => () => undefined }) as never;
+    const { SettingsScreen } = await import('./screens/SettingsScreen');
+    const supervisor = { phase: 'ready', hub: { mdpId: 'MDP-1', did: 'did:hub:1', name: 'Kisumu Hub', zones: [] }, staff: { shopDid: 'did:hub:1', shopName: 'Kisumu Hub', name: 'Achieng', memberId: 'ssm_1', role: 'supervisor' } } as never;
+    await act(async () => render(<SettingsScreen state={supervisor} actions={actions} sbg={server.sbg} />, host));
+    await settle();
+    expect(host.textContent).toContain(t('mdp.paid.title'));
+    expect(host.textContent).toContain(t('mdp.paid.owed'));
+    expect(host.textContent).toContain(t('mdp.paid.passedBy.title', { date: payDay('2026-12-16T03:00:00Z') }));
+    // The payout number is the owner's to set: no button to it.
+    expect(withText(host, 'button', t('mdp.paid.passedBy.setNumber'))).toBeUndefined();
   });
 });

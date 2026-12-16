@@ -855,4 +855,5 @@ export const words: Record<string, string> = {
   "vendor.log.secretMade": "maakte een nieuw ondertekeningsgeheim",
   "vendor.log.devInvited": "nodigde {name} uit als ontwikkelaar",
   "vendor.log.devRemoved": "verwijderde {name} als ontwikkelaar",
+  "vendor.mint.originClosed": "Dicht {from} t/m {to}",
 };

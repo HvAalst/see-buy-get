@@ -74,6 +74,12 @@ export interface WaitingItem {
   count?: number;
   /** 2026-12-09 — since when the oldest of it has waited (w2-hub 1): each notice of it says how long. */
   since?: string;
+  /**
+   * 2026-12-16 — the country whose row of its screen a notice of it opens, in one tap (a tick-list answer waiting for a second person
+   * opens that country's tick list on Where we operate: `?go=presence&checklist=<code>`). Only where everything the notice is about is
+   * that one row; a notice of several things opens the screen.
+   */
+  opens?: string;
 }
 
 /** A member of staff's own say over their notices. */

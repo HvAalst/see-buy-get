@@ -5,6 +5,7 @@ import { AgreementGate } from '../../shared/documents/Agreement';
 import { useRegisterSW } from 'virtual:pwa-register/preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { onLaunch } from '../../shared/launch';
+import type { LessonAsk } from '../../shared/learn/LearnPlayer';
 import { ConnectivityNote, BottomNav, Button, Checklist, Icon, NotificationBell, Pill, TopBar, type NavItem } from '../../shared/ui';
 import { AccountMenu } from '../../shared/account/AccountMenu';
 import { useAccount } from '../../shared/account/useAccount';
@@ -77,6 +78,17 @@ export function App() {
       }),
     [],
   );
+  // 2026-12-15 — a lesson asked for by a link (`?lesson=<id>`: a practice round coming back, or a notice): the Fleet screen, and
+  // Learn on it at that lesson. Listened for once the office is open, so the link waits through the sign-in (shared/launch.ts).
+  const [lessonAsk, setLessonAsk] = useState<LessonAsk | null>(null);
+  const ready = state.phase === 'ready';
+  useEffect(() => {
+    if (!ready) return;
+    return onLaunch('lesson', (asked) => {
+      goLatest.current('dash');
+      setLessonAsk({ ...asked, at: Date.now() });
+    });
+  }, [ready]);
 
   if (state.phase === 'outdated') return <UpdateGate />;
   if (state.phase === 'boot') return <Boot />;
@@ -171,7 +183,7 @@ export function App() {
           {state.screen === 'orders' ? (
             <OrdersScreen sbg={sbg} managerDid={state.manager?.did} who={state.manager?.did} onWide={setWide} />
           ) : (
-            <ScreenRouter screen={state.screen} state={state} actions={actions} archive={archive} destination={destination} sbg={sbg} careAsk={careAsk} onCareShown={() => setCareAsk(null)} />
+            <ScreenRouter screen={state.screen} state={state} actions={actions} archive={archive} destination={destination} sbg={sbg} careAsk={careAsk} onCareShown={() => setCareAsk(null)} lessonAsk={lessonAsk} />
           )}
         </NavScreen>
       </main>
@@ -185,7 +197,7 @@ export function App() {
   );
 }
 
-function ScreenRouter({ screen, state, actions, archive, destination, sbg, careAsk, onCareShown }: { screen: Screen; state: FleetState; actions: FleetActions; archive: ArchiveApiState; destination: DestinationApiState; sbg: SbgClient | null; careAsk: { vehicleId: string; at: number } | null; onCareShown: () => void }) {
+function ScreenRouter({ screen, state, actions, archive, destination, sbg, careAsk, onCareShown, lessonAsk }: { screen: Screen; state: FleetState; actions: FleetActions; archive: ArchiveApiState; destination: DestinationApiState; sbg: SbgClient | null; careAsk: { vehicleId: string; at: number } | null; onCareShown: () => void; lessonAsk: LessonAsk | null }) {
   switch (screen) {
     case 'notes':
       return (
@@ -213,7 +225,7 @@ function ScreenRouter({ screen, state, actions, archive, destination, sbg, careA
     case 'system':
       return <SystemScreen sbg={sbg} managerDid={state.manager?.did} />;
     default:
-      return <DashboardScreen state={state} actions={actions} sbg={sbg} />;
+      return <DashboardScreen state={state} actions={actions} sbg={sbg} lessonAsk={lessonAsk} />;
   }
 }
 

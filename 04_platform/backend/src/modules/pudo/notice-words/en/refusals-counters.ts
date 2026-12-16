@@ -308,6 +308,8 @@ export const EN_REFUSALS_COUNTERS = {
   'refuse.shelf.itStaysASlotFor': '{holds}. It stays a slot for several small parcels until they are collected',
   'refuse.shopStaff.aHubCanHavePeopleOn': 'At its level this hub can add {most} people to its floor. Take somebody out first, or say in Hub settings that it sorts more parcels a day or has more doors.',
   'refuse.shopStaff.supervisorAddsClerks': 'A supervisor adds clerks. The hub’s owner makes somebody a supervisor.',
+  'refuse.shopStaff.earningsNotWorking': '{name} has not said yes yet. Once they work at the hub, you can let them see what it earned and was paid.',
+  'refuse.shopStaff.earningsSupervisorsOnly': '{name} is a clerk. Only a supervisor can be let in to see what the hub earned and was paid: make them a supervisor first.',
   'refuse.shopStaff.supervisorTakesOutClerks': 'A supervisor takes out clerks. Only the hub’s owner takes out a supervisor.',
   'refuse.shopStaff.countsDay': 'Choose a day up to today, written as year-month-day',
   'refuse.shopStaffDoor.ownerOrSupervisor': 'The hub’s owner or a supervisor adds and takes out the people on its floor.',

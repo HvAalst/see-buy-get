@@ -75,7 +75,7 @@ export const words: Record<string, string> = {
   "learn.result.again": "Doe de toets opnieuw",
   "learn.result.done": "Terug naar de lessen",
   "learn.practice.tag": "Oefenen",
-  "learn.practice.nothingSaved": "Voorbeeldpakketten. Er wordt niets bewaard of verstuurd.",
+  "learn.practice.nothingSaved": "Alleen voorbeelden. Er wordt niets bewaard of verstuurd.",
   "learn.practice.step": "Stap {at} van {total}",
   "learn.practice.stop": "Stop de oefenronde",
   "learn.practice.didIt": "Dit heb ik gedaan",
@@ -85,4 +85,5 @@ export const words: Record<string, string> = {
   "learn.practice.notPart": "Dit hoort niet bij de oefenronde. Er is niets bewaard.",
   "learn.practice.cannot": "De oefenronde kan in deze browser niet worden geopend. Er is niets veranderd.",
   "learn.practice.back": "Terug naar de app",
+  "learn.practice.outside": "Dat leidt uit de oefenronde, dus het hoort niet bij de oefening. Ga verder met de stap.",
 };

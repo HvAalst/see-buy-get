@@ -63,6 +63,18 @@ export const COUNTER_ACTS: Readonly<Record<string, string | ((body: Record<strin
   missedArrival: 'said a store’s arrival did not come',
   // 2026-10-29 — a business’s parcel handed, by pass, to the driver taking it to the business’s own door.
   handToDoorDriver: 'handed a parcel to the driver taking it to its door',
+  // 2026-12-16 — a box staff closed, going to the hub (E8): scanned out to the driver for the hub, and in at the hub.
+  handClosedBox: 'handed a closed box to the driver for the hub',
+  takeInClosedBox: 'took a closed box in, kept for disposal',
+};
+
+/**
+ * 2026-12-15 — THE OWNER'S ACTS ABOUT ITS PEOPLE that its lines of who did what keep (E9): a supervisor let in to what the hub earned
+ * and was paid, or that taken back. Written by the service that does them, with the person's name — the people's routes are not
+ * watched by the counter log, whose words (COUNTER_ACTS) are only those of the routes it watches.
+ */
+const PEOPLE_ACTS: Readonly<Record<string, string | ((body: Record<string, unknown>) => string)>> = {
+  hubSeesEarnings: (body) => (body.see === true ? 'let a supervisor see what the hub earned and was paid' : 'took back a supervisor’s view of what the hub earned and was paid'),
 };
 
 /**
@@ -163,8 +175,43 @@ export class ShopStaffService {
     const member = this.members.get(memberId);
     if (!member || member.shopDid !== hubDid || member.kind !== 'hub' || member.removedAt || member.declinedAt) throw refused('NOT_FOUND', said('refuse.shopStaff.noSuchPersonAtThis'));
     member.role = role;
+    // 2026-12-15 — made a clerk again, they no longer see what the hub earned and was paid (E9: "Clerks never"); made a supervisor
+    // once more, they are let in again only by the owner.
+    if (role === 'clerk') delete member.seesEarnings;
     this.members.set(member.memberId, member);
     return viewOf(member);
+  }
+
+  /**
+   * 2026-12-15 — A SUPERVISOR LET IN TO "WHAT YOU EARNED AND WERE PAID", OR NO LONGER (E9; the owner: "owners should see it and give
+   * access for their supervisor if they desire to do so"): the hub's owner alone (the route is closed to its people), one supervisor at
+   * a time, off until the owner says so. Refused before anything is kept: somebody not of this hub's people, taken out, not yet working,
+   * or not a supervisor — clerks never. Each kept in the hub's "Who did what" lines (COUNTER_ACTS).
+   */
+  setSeesEarnings(hubDid: string, memberId: string, see: boolean, actor: IntrospectionResult | undefined, now: number = Date.now()): ShopStaffView {
+    const member = this.members.get(memberId);
+    if (!member || member.shopDid !== hubDid || member.kind !== 'hub' || member.removedAt || member.declinedAt) throw refused('NOT_FOUND', said('refuse.shopStaff.noSuchPersonAtThis'));
+    if (see && !member.joinedAt) throw refused('INVALID_STATE', said('refuse.shopStaff.earningsNotWorking', { name: member.name }));
+    if (see && member.role !== 'supervisor') throw refused('FORBIDDEN', said('refuse.shopStaff.earningsSupervisorsOnly', { name: member.name }), { field: 'memberId' });
+    const was = Boolean(member.seesEarnings);
+    if (see) member.seesEarnings = { at: new Date(now).toISOString() };
+    else delete member.seesEarnings;
+    this.members.set(member.memberId, member);
+    // On the hub's own lines of who did what, under the person it was about — only where something changed.
+    if (was !== see) this.note(actor, 'hubSeesEarnings', member.name, { see }, now);
+    return viewOf(member);
+  }
+
+  /**
+   * 2026-12-15 — WHO MAY READ WHAT THE HUB EARNED AND WAS PAID (E9): its owner; a supervisor the owner let in, while they are one; never
+   * a clerk, never SeeBuyGet staff (refused at the door by name), never anybody else's sign-in.
+   */
+  readsEarnings(actor: IntrospectionResult | undefined): boolean {
+    const hand = this.hubHandOf(actor);
+    if (hand === 'owner') return true;
+    if (hand !== 'supervisor') return false;
+    const member = this.members.get(memberIdOf(actor) ?? '');
+    return Boolean(member && seesEarnings(member));
   }
 
   /**
@@ -242,7 +289,7 @@ export class ShopStaffService {
    * the bay: what the day's counts per person are read from, so they last exactly as long as this record.
    */
   note(actor: IntrospectionResult | undefined, handler: string, ref: string | undefined, body: Record<string, unknown> = {}, now: number = Date.now(), answer?: unknown): void {
-    const words = COUNTER_ACTS[handler];
+    const words = COUNTER_ACTS[handler] ?? PEOPLE_ACTS[handler];
     if (!words || (actor?.role !== 'agent' && actor?.role !== 'mdp') || !actor.did) return;
     const act = typeof words === 'function' ? words(body) : words;
     const staff = isShopStaff(actor);
@@ -406,5 +453,12 @@ function viewOf(m: ShopStaffMember): ShopStaffView {
     ...(m.joinedAt ? { joinedAt: m.joinedAt } : {}),
     ...(m.removedAt ? { removedAt: m.removedAt } : {}),
     ...(m.kind === 'hub' ? { role: m.role ?? 'clerk' } : {}),
+    // 2026-12-15 — a supervisor the owner let see what the hub earned and was paid (E9). Absent: not let in.
+    ...(seesEarnings(m) ? { seesEarnings: true } : {}),
   };
+}
+
+/** 2026-12-15 — whether this person may read what their hub earned and was paid (E9): a supervisor there now, let in by its owner. */
+function seesEarnings(m: ShopStaffMember): boolean {
+  return m.kind === 'hub' && m.role === 'supervisor' && Boolean(m.seesEarnings) && !m.removedAt && !m.declinedAt;
 }

@@ -23,8 +23,11 @@ export interface PayoutRow {
   /** How it is paid — its country's way — and, by M-Pesa, the payee's own number it was raised to, masked. */
   way?: 'mpesa' | 'by_hand';
   destination?: { masked: string };
-  /** What it pays: a provider's earnings, or what a person is owed back from a load to their door they paid for first (2026-10-27). */
-  owed?: 'payable.provider' | 'payable.person';
+  /**
+   * What it pays: a provider's earnings, or what a person is owed back from a load to their door they paid for first (2026-10-27),
+   * or what a shop asked to take out of its balance (2026-12-15, E2).
+   */
+  owed?: 'payable.provider' | 'payable.person' | 'payable.agent';
   /** Our id for its request to a live rail: present once it went through M-Pesa itself, not a stand-in. */
   railRef?: string;
   /** What the rail left unsaid: no answer, a queue that timed out, a result not taken at its word. */
@@ -113,6 +116,16 @@ export const PAYOUT_ACTIONS: Record<string, Array<{ action: PayoutAction; labelK
   failed: [],
   reversed: [],
 };
+
+/**
+ * 2026-12-15 (E2) — the next steps for this payout. A shop's take-out still only raised may also be REFUSED by staff before it is
+ * handed over: the shop asked for it itself, and a refusal puts it straight back into its balance (said on the shop's bell).
+ */
+export function payoutActionsFor(row: { status: string; owed?: string }): Array<{ action: PayoutAction; labelKey: MessageKey; tone?: 'danger'; reasonKey?: MessageKey }> {
+  const steps = PAYOUT_ACTIONS[row.status] ?? [];
+  if (row.owed === 'payable.agent' && row.status === 'requested') return [...steps, { action: 'fail', labelKey: 'tower.money.act.refuseTakeOut', tone: 'danger', reasonKey: 'tower.money.reason.refusedTakeOut' }];
+  return steps;
+}
 
 /** The colour a state is read in. Nothing is green until the money has actually left. */
 export function payoutTone(status: string): 'ok' | 'warn' | 'info' | 'quiet' {

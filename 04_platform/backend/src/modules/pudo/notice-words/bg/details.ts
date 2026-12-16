@@ -63,4 +63,5 @@ export const BG_DETAILS: Record<keyof typeof EN_DETAILS, string> = {
   'declaration.refused.fleet.outdated': 'Вашият автопарк не е подписал новия текст на декларацията си за сигурност: нищо ново не се поема, докато не го стори. Подписва се в {where}, на началния екран',
   'declaration.where.driver': 'приложението Driver',
   'declaration.where.fleet': 'приложението Fleet',
+  'pickupAhead.refused.reason.shopClosed': 'Обектът е затворен сега',
 };

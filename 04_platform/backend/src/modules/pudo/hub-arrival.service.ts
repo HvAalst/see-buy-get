@@ -93,7 +93,10 @@ export class HubArrivalService {
     @Optional() private readonly contacts?: HubContactService,
     // Pays the hub its receiving fee at its door (D12). Optional for the specs; without it, the hub is not paid.
     @Optional() private readonly gate?: WalletGateService,
-  ) {}
+  ) {
+    // 2026-12-15 — the hub's receiving fees, read and — approved above the ceiling by staff — put in force here (E3).
+    this.mdps.registerReceiving?.({ now: (mdpId) => this.bulk.get(mdpId)?.fees, apply: (mdpId, fees) => this.applyApproved(mdpId, fees) });
+  }
 
   /* ---------------------------------------------------------------------------------------- the hub's word -- */
 
@@ -105,6 +108,8 @@ export class HubArrivalService {
     const hub = this.mdps.working(mdpId);
     if (!input.open) {
       this.bulk.delete(mdpId);
+      // 2026-12-15 — no longer taking bulk: no receiving fee waits for staff any more (E3).
+      this.mdps.askReceiving?.(mdpId, undefined, now);
       return undefined;
     }
     const was = this.bulk.get(mdpId);
@@ -117,10 +122,44 @@ export class HubArrivalService {
     const doors = input.doors === null ? undefined : (input.doors ?? was?.doors);
     if (doors !== undefined && !(Number.isInteger(doors) && doors >= 1 && doors <= 50)) throw refused('INVALID_INPUT', said('refuse.hubArrival.doorsRange'), { field: 'doors' });
     // What it charges to take in each kind of unit (D12): its own, in its own money. Arrivals already booked keep theirs.
-    const fees = input.fees === null ? undefined : input.fees !== undefined ? feesOf(input.fees) : was?.fees;
+    const written = input.fees === null ? undefined : input.fees !== undefined ? feesOf(input.fees) : was?.fees;
+    // 2026-12-15 — UP TO THE CEILING, AT ONCE; ABOVE IT, STAFF FIRST (E3; the owner: "We need receiving fee limits indeed for units"):
+    // as its sort and pass-on fees are, each kind measured against its country's list figure for that kind times the same multiple.
+    // A fee above it is kept as asked, the kind's fee staying as it was, until staff approve it. A fee the hub already charges is
+    // left alone — its hours or doors changed do not send it to staff again.
+    const { fees, asked } = input.fees === undefined ? { fees: was?.fees, asked: undefined } : this.withinCeiling(hub, written, was?.fees);
     const next: HubBulk = { mdpId: hub.mdpId, ...(hours ? { hours } : {}), ...(doors ? { doors } : {}), ...(fees ? { fees } : {}), since: was?.since ?? new Date(now).toISOString(), by };
     this.bulk.set(hub.mdpId, next);
-    return this.bulkView(hub, next, now);
+    if (input.fees !== undefined) this.mdps.askReceiving?.(hub.mdpId, asked, now);
+    return this.bulkView(hub, next, now, undefined, true);
+  }
+
+  /**
+   * 2026-12-15 — THE RECEIVING FEES A HUB SAID, SPLIT (E3): those in force now — each within its kind's ceiling, or what it charged
+   * for the kind already — and those asked above it, which wait for staff while the kind keeps the fee it had (none, where it had
+   * none). A kind left free is free at once: a lower fee never waits.
+   */
+  private withinCeiling(hub: Mdp, written: Partial<Record<HubUnitKind, number>> | undefined, had: Partial<Record<HubUnitKind, number>> | undefined): { fees?: Partial<Record<HubUnitKind, number>>; asked?: Partial<Record<HubUnitKind, number>> } {
+    const ceiling = this.mdps.feeCeilingOf(hub).receiving;
+    const fees: Partial<Record<HubUnitKind, number>> = {};
+    const asked: Partial<Record<HubUnitKind, number>> = {};
+    for (const kind of HUB_UNIT_KINDS) {
+      const fee = written?.[kind];
+      if (fee === undefined) continue;
+      if (fee === had?.[kind] || fee <= ceiling[kind]) fees[kind] = fee;
+      else {
+        asked[kind] = fee;
+        if (had?.[kind] !== undefined) fees[kind] = had[kind];
+      }
+    }
+    return { ...(Object.keys(fees).length ? { fees } : {}), ...(Object.keys(asked).length ? { asked } : {}) };
+  }
+
+  /** 2026-12-15 — receiving fees staff approved above the ceiling (E3): this hub's from now, where it still takes bulk. */
+  private applyApproved(mdpId: string, approved: Partial<Record<HubUnitKind, number>>): void {
+    const b = this.bulk.get(mdpId);
+    if (!b) return;
+    this.bulk.set(mdpId, { ...b, fees: { ...(b.fees ?? {}), ...approved } });
   }
 
   /** Whether this hub takes stores' parcels in bulk, and when — read by a store, with what a unit costs it. */
@@ -272,7 +311,8 @@ export class HubArrivalService {
   forHub(mdpId: string, now: number = Date.now()): HubArrivals {
     this.mdps.require(mdpId);
     const here = this.arrivalsAt.of(mdpId).filter((a) => a.mdpId === mdpId && (isOpen(a) || now - Date.parse(doneAt(a)) <= HUB_DONE_SHOWN_MS));
-    const bulk = this.bulkOf(mdpId, now);
+    const kept = this.bulk.get(mdpId);
+    const bulk = kept ? this.bulkView(this.mdps.require(mdpId), kept, now, undefined, true) : undefined;
     const openingHours = this.contacts?.openingHoursOf(mdpId);
     return { ...(bulk ? { bulk } : {}), ...(openingHours ? { openingHours } : {}), arrivals: this.ordered(here).map((a) => this.viewOf(a, now, 'hub')) };
   }
@@ -606,9 +646,12 @@ export class HubArrivalService {
     return Object.keys(out).length ? out : undefined;
   }
 
-  private bulkView(hub: Mdp, b: HubBulk, now: number, vendorId?: string): HubBulkView {
+  private bulkView(hub: Mdp, b: HubBulk, now: number, vendorId?: string, forHub = false): HubBulkView {
     const zone = this.clockOf(hub, now);
     const receiving = vendorId && b.fees ? this.unitPricesFor(hub, b.fees, vendorId) : undefined;
+    // 2026-12-15 — to the hub itself (E3): each kind's ceiling, and the fees it asked above it that wait for staff. Never to a store.
+    const asked = forHub ? hub.feeAsked?.receiving : undefined;
+    const ceiling = forHub && this.mdps.feeCeilingOf ? this.mdps.feeCeilingOf(hub).receiving : undefined;
     return {
       mdpId: hub.mdpId,
       name: hub.name,
@@ -622,6 +665,8 @@ export class HubArrivalService {
       // What it charges to take in each kind of unit (D12): its own, public; and, read by a store, what a unit costs it.
       ...(b.fees && Object.keys(b.fees).length ? { fees: b.fees, feeCurrency: this.mdps.currencyOf(hub) } : {}),
       ...(receiving ? { receiving } : {}),
+      ...(ceiling ? { ceiling } : {}),
+      ...(asked && Object.keys(asked).length ? { asked: { ...asked } } : {}),
     };
   }
 

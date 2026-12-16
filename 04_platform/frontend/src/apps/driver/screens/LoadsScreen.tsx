@@ -23,6 +23,8 @@ import { heldLine } from '../../../shared/tamper';
 import { utcMoment } from '../../../shared/refusal';
 import { ShopClosedSheet, shopChoiceLine, type ShopClosedTarget } from './ShopClosedSheet';
 import { LooseParcels } from './LooseParcels';
+import { ClosedBoxes } from './ClosedBoxes';
+import type { SbgClient } from '../../../lib/sbg';
 import { invoicePaperRef, keepPaper, keptPaper, manifestPaperRef, noteMark } from '../../../shared/keptPapers';
 import { manifestGapWords } from '../../../shared/manifestGaps';
 import { BagReportSheet } from '../../../shared/BagSealFields';
@@ -41,6 +43,8 @@ import { MolliePay } from './MolliePay';
 export interface LoadsScreenProps {
   state: DriverState;
   actions: DriverActions;
+  /** 2026-12-16 — for the closed boxes this driver carries to a hub (E8). */
+  sbg?: SbgClient | null;
 }
 
 /** 2026-12-12 (part 7's W3) — the release by customs as the load's card says it, with the clearing agent's company. */
@@ -49,7 +53,7 @@ export function releaseWords(r: NonNullable<Claimable['borderRelease']>, t: Tran
   return r.place ? t('driver.loads.releasedAt', { place: r.place, date, reference: r.reference, agent: r.agent }) : t('driver.loads.released', { date, reference: r.reference, agent: r.agent });
 }
 
-export function LoadsScreen({ state, actions }: LoadsScreenProps) {
+export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
   const t = useT();
   const [pick, setPick] = useState<Claimable | null>(null);
   const [gate, setGate] = useState<Claimable | null>(null); // S33 — the freight in the load/unload safety gate
@@ -357,6 +361,8 @@ export function LoadsScreen({ state, actions }: LoadsScreenProps) {
       )}
 
       {/* 2026-11-06 — the parcels handed to this driver loose over a counter: each one's shop; closed, another found for it. */}
+      {/* 2026-12-16 — boxes staff closed, to collect where this driver takes a bag to their hub, and those with them (E8). */}
+      <ClosedBoxes sbg={sbg} />
       <LooseParcels loose={state.loose ?? []} onFind={(p, shut) => setShopFor({ kind: 'parcel', ref: p.parcelId, shop: p.destShop?.name ?? '', shut })} />
 
       <div class="scr__cta">

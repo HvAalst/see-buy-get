@@ -115,6 +115,8 @@ export class HubCounterService {
         // 2026-12-10 (w6-hub round 3) — placed as its hub is placed: by its pin, or where its address placed it.
         ...(hub.locatedBy ? { locatedBy: hub.locatedBy } : {}),
         ...(hub.addressPlace ? { addressPlace: hub.addressPlace, addressFoundTo: hub.addressFoundTo } : {}),
+        // 2026-12-15 — its owner's declaration, where it was asked (E5): the counter carries it, and is given no mark of its own.
+        ...(hub.criminalRecordDeclared ? { criminalRecordDeclared: true } : {}),
       },
       { shelf: { rows, cols }, openingHours: hours, pricePerParcel: input.pricePerParcel },
       by,

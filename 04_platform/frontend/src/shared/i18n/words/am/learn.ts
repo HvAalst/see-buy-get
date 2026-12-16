@@ -75,7 +75,7 @@ export const words: Record<string, string> = {
   "learn.result.again": "ፈተናውን እንደገና ይውሰዱ",
   "learn.result.done": "ወደ ትምህርቶቹ ይመለሱ",
   "learn.practice.tag": "ልምምድ",
-  "learn.practice.nothingSaved": "የምሳሌ ጥቅሎች። ምንም አይቀመጥም፣ አይላክምም።",
+  "learn.practice.nothingSaved": "ምሳሌዎች ብቻ። ምንም አይቀመጥም፣ አይላክምም።",
   "learn.practice.step": "ደረጃ {at} ከ{total}",
   "learn.practice.stop": "ልምምዱን ያቁሙ",
   "learn.practice.didIt": "ይህን አድርጌያለሁ",
@@ -85,4 +85,5 @@ export const words: Record<string, string> = {
   "learn.practice.notPart": "ይህ የልምምድ ዙሩ አካል አይደለም። ምንም አልተቀመጠም።",
   "learn.practice.cannot": "የልምምድ ዙሩ በዚህ አሳሽ ሊከፈት አይችልም። ምንም አልተቀየረም።",
   "learn.practice.back": "ወደ መተግበሪያው ይመለሱ",
+  "learn.practice.outside": "ያ ከልምምዱ ዙር ያስወጣል፤ ስለዚህ የልምምዱ አካል አይደለም። በደረጃው ይቀጥሉ።",
 };

@@ -11,13 +11,15 @@ import { TwoPlacesMap } from './TwoPlacesMap';
 import { placedFromAddress } from '../network';
 import { renewalBlocker } from '../../../shared/papers';
 import { FleetsPanel } from './FleetsPanel';
+import { MissingDeclarationsPanel } from './MissingDeclarationsPanel';
 import { HeldPayPanel } from './HeldPayPanel';
-import { useT, readerLocale } from '../../../shared/i18n';
+import { useT, readerLocale, formatDate, type Translate, type MessageKey } from '../../../shared/i18n';
 import { telOf } from '../../../shared/hubReach';
 import { platformOf } from '../../../shared/install';
 import {
   CLAIM_SLOW_DAYS,
   DISPOSAL_LONG_DAYS,
+  disposalNotYet,
   amount,
   claimBlocker,
   coverLine,
@@ -38,6 +40,7 @@ import {
   twoPlacesOf,
   type HubApplication,
   type AddressChangeRow,
+  type ShopHoursWatchRow,
   type RiderIdRow,
   type BadgePhotoRow,
   type BadgeDisputeRow,
@@ -64,6 +67,7 @@ import {
   answersLine,
 } from '../queues';
 import { countryNameOf } from '../presence';
+import { AFTER_LABEL, SHOP_DOES_LABEL, type UnclaimedGoodsRule } from '../checklist';
 import type { TowerActions, TowerState } from '../useTowerApp';
 
 /**
@@ -524,10 +528,22 @@ function DisposalRowView({ row, state, actions }: { row: DisposalRow; state: Tow
           {row.parcelId}
           {/* 2026-12-14 — why it is here, in words: given up by its receiver, or no answer from them (never "given up"). */}
           {row.why ? <div><span class="ctag ctag--info">{t(row.why === 'no_answer' ? 'tower.disposal.why.no_answer' : 'tower.disposal.why.given_up')}</span></div> : null}
+          {/* 2026-12-15 — kept on its shelf by an earlier close with no rule in force; back now that its country's rule is known. */}
+          {row.kept ? <div><span class="ctag ctag--quiet">{t('tower.disposal.keptTag')}</span></div> : null}
+          {/* 2026-12-16 — closed, and its box on its way to the hub or kept there (E8): where it is, in words. */}
+          {row.box ? <div><span class="ctag ctag--info">{t('tower.disposal.box.tag')}</span></div> : null}
+          {/* Its country's rule for goods nobody collects (E8), or that there is none yet, said before Close is opened. */}
+          {row.country ? (
+            <div class="ctbl__sub">
+              {row.rule
+                ? t('tower.disposal.ruleLine', { country: countryNameOf(row.country, state.catalogue), days: row.rule.keptDays, date: row.closableFrom ? formatDate(row.closableFrom) : '—' })
+                : t('tower.disposal.noRule', { country: countryNameOf(row.country, state.catalogue) })}
+            </div>
+          ) : null}
         </td>
         {/* A NAME, not the DID this column used to print — the operator reads it to know whose shelf this is
             and who is owed. Where the server cannot name one, it says so rather than showing the key. */}
-        <td class="ctbl__strong"><span class="ctbl__lbl">{t('tower.disposal.col.where')}</span>{row.shopName ?? t('tower.disposal.unknownShop')}</td>
+        <td class="ctbl__strong"><span class="ctbl__lbl">{t('tower.disposal.col.where')}</span>{row.box ? boxWhere(row, t) : row.shopName ?? t('tower.disposal.unknownShop')}</td>
         <td class="ctbl__num"><span class="ctbl__lbl">{t('tower.disposal.col.worth')}</span>{row.declaredValue != null ? amount(row.declaredValue, row.valueCurrency ?? row.currency) : '—'}</td>
         <td class="ctbl__num ctbl__strong"><span class="ctbl__lbl">{t('tower.disposal.col.owed')}</span>{amount(row.owedToShop, row.currency)}</td>
         <td><span class="ctbl__lbl">{t('tower.disposal.col.held')}</span>
@@ -536,14 +552,14 @@ function DisposalRowView({ row, state, actions }: { row: DisposalRow; state: Tow
         </td>
         <td>
           <button type="button" class="cbtn cbtn--ghost cbtn--sm" aria-expanded={open} onClick={() => actions.open(open ? null : row.parcelId)}>
-            {open ? t('common.close') : t('tower.disposal.close')}
+            {open ? t('common.close') : row.box ? t('tower.disposal.record') : t('tower.disposal.close')}
           </button>
         </td>
       </tr>
       {open ? (
         <tr class="is-open ctbl__editor">
           <td colSpan={6}>
-            <DisposalForm row={row} state={state} actions={actions} />
+            {row.box ? <RecordDoneForm row={row} state={state} actions={actions} /> : <DisposalForm row={row} state={state} actions={actions} />}
           </td>
         </tr>
       ) : null}
@@ -551,15 +567,71 @@ function DisposalRowView({ row, state, actions }: { row: DisposalRow; state: Tow
   );
 }
 
+/** 2026-12-16 — where a closed box is now (E8): at its shop, with the driver the shop handed it to, or kept at its hub. */
+export function boxWhere(row: DisposalRow, t: Translate): string {
+  const box = row.box!;
+  if (box.where === 'hub') return t('tower.disposal.box.atHub', { hub: box.hubName, date: formatDate(box.since) });
+  if (box.where === 'driver') return t('tower.disposal.box.withDriver', { driver: box.driverName ?? t('tower.disposal.box.aDriver'), hub: box.hubName });
+  return t('tower.disposal.box.atShop', { shop: row.shopName ?? t('tower.disposal.unknownShop'), hub: box.hubName });
+}
+
+/**
+ * 2026-12-16 — RECORD WHAT WAS DONE WITH A CLOSED BOX KEPT AT ITS HUB (E8): what the rule says, as it stood when it was closed; staff
+ * press once it is done, and who and when are kept with the parcel. Before the hub has it, said so and not offered.
+ */
+function RecordDoneForm({ row, state, actions }: { row: DisposalRow; state: TowerState; actions: TowerActions }) {
+  const t = useT();
+  const [note, setNote] = useState('');
+  const busy = state.busyId === row.parcelId;
+  const box = row.box!;
+  const atHub = box.where === 'hub';
+  const afterKey = (AFTER_LABEL as Record<string, MessageKey | undefined>)[box.after];
+  const country = row.country ? countryNameOf(row.country, state.catalogue) : '';
+  return (
+    <div class="twr-clear">
+      <p class="twr-clear__t">{t('tower.disposal.recordTitle', { parcel: row.parcelId })}</p>
+      <p class="twr-clear__b">{boxWhere(row, t)}</p>
+      {afterKey ? <p class="twr-clear__b">{t('tower.disposal.recordBody', { country, after: t(afterKey) })}</p> : null}
+      {!atHub ? <p class="chint">{t('tower.disposal.notAtHub')}</p> : null}
+      <label class="cfield">
+        <span class="cfield__label">{t('tower.disposal.recordNote')}</span>
+        <textarea class="ctextarea" value={note} maxLength={300} onInput={(e) => setNote((e.target as HTMLTextAreaElement).value)} />
+        <span class="chint">{t('tower.disposal.recordNoteHint')}</span>
+      </label>
+      {state.queueError ? <p class="cerr"><Abbreviated text={state.queueError} /></p> : null}
+      <div class="twr-clear__act">
+        <button type="button" class="cbtn cbtn--primary" disabled={busy || !atHub} onClick={() => void actions.recordDisposed(row.parcelId, note)}>
+          {t('tower.disposal.recordConfirm')}
+        </button>
+        <button type="button" class="cbtn cbtn--ghost" disabled={busy} onClick={() => actions.open(null)}>
+          {t('tower.disposal.keep')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function DisposalForm({ row, state, actions }: { row: DisposalRow; state: TowerState; actions: TowerActions }) {
   const t = useT();
   const [reason, setReason] = useState('');
   const busy = state.busyId === row.parcelId;
+  // 2026-12-15 — under its country's rule it is closed once its days after notice are over; with no rule, the box is kept.
+  const notYet = disposalNotYet(row);
+  const country = row.country ? countryNameOf(row.country, state.catalogue) : '';
+  const rule = row.rule as UnclaimedGoodsRule | undefined;
 
   return (
     <div class="twr-clear">
       <p class="twr-clear__t">{t('tower.disposal.closeTitle', { parcel: row.parcelId })}</p>
-      <p class="twr-clear__b">{t('tower.disposal.closeBody', { amount: amount(row.owedToShop, row.currency) })}</p>
+      <p class="twr-clear__b">
+        {row.country && !rule
+          ? t('tower.disposal.closeBodyKept', { amount: amount(row.owedToShop, row.currency), country })
+          : t('tower.disposal.closeBody', { amount: amount(row.owedToShop, row.currency) })}
+      </p>
+      {rule && AFTER_LABEL[rule.after] && SHOP_DOES_LABEL[rule.shopDoes] ? (
+        <p class="twr-clear__b">{t('tower.disposal.closeRule', { shopDoes: t(SHOP_DOES_LABEL[rule.shopDoes]), country, after: t(AFTER_LABEL[rule.after]) })}</p>
+      ) : null}
+      {notYet && row.closableFrom ? <p class="chint">{t('tower.disposal.notYet', { date: formatDate(row.closableFrom) })}</p> : null}
 
       <label class="cfield">
         <span class="cfield__label">{t('tower.disposal.reason')}</span>
@@ -573,7 +645,7 @@ function DisposalForm({ row, state, actions }: { row: DisposalRow; state: TowerS
         <button
           type="button"
           class="cbtn cbtn--danger"
-          disabled={busy || !reason.trim()}
+          disabled={busy || !reason.trim() || notYet}
           onClick={() => void actions.closeDisposal(row.parcelId, reason)}
         >
           {t('tower.disposal.confirm')}
@@ -637,9 +709,14 @@ export function ApprovalsScreen({ state, actions }: { state: TowerState; actions
 
       <DriverApplicationsPanel state={state} actions={actions} />
 
+      {/* 2026-12-16 — let in before their country asked a criminal record, asked it now: nobody stopped, each asked or checked. */}
+      <MissingDeclarationsPanel client={actions.client?.() ?? null} />
+
       <HubApplicationsPanel state={state} actions={actions} />
 
       <AddressChangesPanel state={state} actions={actions} />
+
+      <ShopHoursWatchPanel state={state} />
 
       <RiderIdsPanel state={state} actions={actions} />
 
@@ -732,7 +809,7 @@ export function DriverApplicationRow({ row, state, actions, kept }: { row: Drive
           <div class="ctbl__strong">{row.displayName}</div>
           <div class="ctbl__sub">
             {row.registry} · {row.jurisdiction ?? '—'}
-            {row.criminalRecordClear || ask ? '' : ` · ${t('tower.drivers.recordNotClear')}`}
+            {row.criminalRecordClear || ask || row.recordAsked === false ? '' : ` · ${t('tower.drivers.recordNotClear')}`}
           </div>
           {/* AN ASK, NOT A SIGN-UP: somebody a fleet's office once vetted, now asking to be contracted directly. */}
           {ask ? <div class="ctbl__sub">{t('tower.drivers.asks', { vehicle: ask.vehicleClass, plate: ask.plate, country: countryNameOf(ask.country, state.catalogue) })}</div> : null}
@@ -2543,6 +2620,89 @@ function AddressChangeRowView({ row, state, actions }: { row: AddressChangeRow; 
         </tr>
       ) : null}
     </>
+  );
+}
+
+/**
+ * 2026-12-15 (E6) — A SHOP'S HOURS AND THE DAYS IT PLANNED TO BE CLOSED (the owner: "8 working hours for 5 days … it should not drop
+ * below it. … plan vacation period in advance. never close automatically."). A list to read, never a hold: a shop below a shop's least
+ * keeps working and was told on its bell; a closure is the shop's own to plan, short notice marked, why in its own words.
+ */
+export function ShopHoursWatchPanel({ state }: { state: TowerState }) {
+  const t = useT();
+  const rows = state.shopHoursWatch;
+  return (
+    <section class="cons__panel">
+      <div class="cons__panelhead">
+        <span class="cons__panelt">{t('tower.shopHours.title')}</span>
+        {/* Null is "not read yet" and must never render as a zero. */}
+        {rows === null ? null : <span class="ctbl__sub">{t('tower.shopHours.count', { n: rows.length })}</span>}
+      </div>
+      <p class="cons__lede">{t('tower.shopHours.lede')}</p>
+      {rows === null ? (
+        <p class="cons__empty">{t('tower.shopHours.loading')}</p>
+      ) : rows.length === 0 ? (
+        <p class="cons__empty">{t('tower.shopHours.none')}</p>
+      ) : (
+        <Listing rows={rows} words={(row) => [row.shopName, row.country, row.did, ...row.closures.map((c) => c.reason ?? '')]}>
+          {(shown) => (
+            <table class="ctbl ctbl--stack">
+              <thead>
+                <tr>
+                  <th>{t('tower.shopHours.col.shop')}</th>
+                  <th>{t('tower.shopHours.col.hours')}</th>
+                  <th>{t('tower.shopHours.col.closures')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((row) => (
+                  <ShopHoursWatchRowView key={row.did} row={row} state={state} />
+                ))}
+              </tbody>
+            </table>
+          )}
+        </Listing>
+      )}
+    </section>
+  );
+}
+
+function ShopHoursWatchRowView({ row, state }: { row: ShopHoursWatchRow; state: TowerState }) {
+  const t = useT();
+  const day = (ymd: string) => formatDate(`${ymd}T12:00:00Z`, { day: 'numeric', month: 'short', year: 'numeric' });
+  return (
+    <tr>
+      <td>
+        <div class="ctbl__strong">{row.shopName}</div>
+        <div class="ctbl__sub">{countryNameOf(row.country, state.catalogue)}</div>
+      </td>
+      <td class="ctbl__sub">
+        <span class="ctbl__lbl">{t('tower.shopHours.col.hours')}</span>
+        {row.fullDays === undefined ? (
+          <div>{t('tower.shopHours.hoursMeet')}</div>
+        ) : (
+          <div class="ctbl__strong">{t('tower.shopHours.hoursBelow', { has: row.fullDays, days: row.leastDays, hours: row.leastDayHours })}</div>
+        )}
+      </td>
+      <td class="ctbl__sub">
+        <span class="ctbl__lbl">{t('tower.shopHours.col.closures')}</span>
+        {row.closures.length ? (
+          row.closures.map((c) => (
+            <div key={c.closureId}>
+              <div class={c.now || c.shortNotice ? 'ctbl__strong' : undefined}>
+                {t('tower.shopHours.closed', { from: day(c.from), to: day(c.to) })}
+                {c.now ? ` · ${t('tower.shopHours.closedNow')}` : ''}
+                {c.shortNotice ? ` · ${t('tower.shopHours.shortNotice')}` : ''}
+              </div>
+              <div>{t('tower.shopHours.planned', { date: day(c.plannedAt.slice(0, 10)) })}</div>
+              {c.reason ? <div>{t('tower.shopHours.reason', { reason: c.reason })}</div> : null}
+            </div>
+          ))
+        ) : (
+          <div>{t('tower.shopHours.noClosure')}</div>
+        )}
+      </td>
+    </tr>
   );
 }
 

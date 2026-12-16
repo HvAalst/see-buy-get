@@ -94,6 +94,9 @@ describe('the lessons to check', () => {
     expect(practiceLink(row('x', 'to_check', { app: '../tower', lesson: 'take-in' }), 'https://seebuyget.com/')).toBeNull();
     expect(practiceLink(row('x', 'to_check', { app: 'agent', lesson: 'take-in&go=wallet' }), 'https://seebuyget.com/')).toBeNull();
     expect(practiceLink(row('a b&c', 'to_check', { app: 'agent', lesson: 'take-in' }), '/')).toBe('/agent/?practice=take-in&of=a%20b%26c&from=console');
+    // The Hub app's and the Fleet app's rounds (2026-12-15) open where those apps are served.
+    expect(practiceLink(row('hub.floor', 'to_check', { app: 'mdp', lesson: 'floor' }), '/')).toBe('/mdp/?practice=floor&of=hub.floor&from=console');
+    expect(practiceLink(row('fleet.manager', 'to_check', { app: 'fleet', lesson: 'manager' }), '/')).toBe('/fleet/?practice=manager&of=fleet.manager&from=console');
   });
 });
 

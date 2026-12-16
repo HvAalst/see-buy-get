@@ -1573,4 +1573,8 @@ export const enDriver = {
   'driver.handedLoose.saidMissing': 'You said {when} these are not with you; the shop was told',
   'driver.handedLoose.shopAnswer': 'The shop’s answer: {text}',
   'driver.handedLoose.close': 'Close',
+  'driver.closedBox.title': '{count, plural, one {# closed box for a hub} other {# closed boxes for a hub}}',
+  'driver.closedBox.lede': 'Boxes SeeBuyGet staff closed: nobody collected them. Take each, with its label on, to its hub with your bag. The shop scans your pass as it hands you the box, and the hub scans the box in.',
+  'driver.closedBox.collect': 'At {shop}: ask for it there, for {hub}',
+  'driver.closedBox.withYou': 'With you: for {hub}',
 };

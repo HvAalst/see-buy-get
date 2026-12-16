@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { forgetPractice, lessonAsked, MemoryStorage, practiceRun, startPractice, type PracticeLesson, type PracticeSetUp } from './practice-boot';
+import { forgetPractice, lessonAsked, MemoryStorage, NO_POSITION, practiceRun, startPractice, type PracticeLesson, type PracticeSetUp } from './practice-boot';
 
 /*
  * 2026-12-14 — A PRACTICE ROUND STANDS IN FOR THE PHONE'S STORAGE AND FOR THE SERVER, AND FOR NOTHING ELSE. What is held
@@ -201,6 +201,55 @@ describe('a practice round on the real screens', () => {
     expect((await fetch('https://app.test/agent/assets/app.js')).status).toBe(403);
     expect(reached).toEqual([]);
     expect(run.calls).toEqual([]);
+  });
+
+  // 2026-12-15 — a refusal with what the app reads beside its words, and an example picture in place of JSON (the Hub and Fleet rounds).
+  it('gives a refusal its params, and an example picture as the file it is', async () => {
+    page('?practice=take-in');
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><text>Example</text></svg>';
+    startPractice(
+      setUp({
+        world: async () => ({
+          answer: (call) =>
+            call.path === '/v1/sbg/card'
+              ? { raw: { type: 'image/svg+xml', body: svg } }
+              : call.path === '/v1/sbg/bag'
+                ? { refuse: { status: 409, code: 'SEAL_MISMATCH', detail: 'Not that number.', params: { wrong: 1, holdsAt: 3 } } }
+                : null,
+          notPart: () => 'Not part.',
+        }),
+      }),
+    );
+    const card = await fetch('https://api.test/v1/sbg/card');
+    expect(card.headers.get('content-type')).toBe('image/svg+xml');
+    expect(await card.text()).toBe(svg);
+    expect(await (await fetch('https://api.test/v1/sbg/bag', { method: 'POST', body: '{}' })).json()).toMatchObject({ code: 'SEAL_MISMATCH', params: { wrong: 1, holdsAt: 3 } });
+  });
+
+  // 2026-12-15 — never a pretend position, not even for practice: a screen asking where the phone is is told none is available.
+  it('reads no position of the phone and makes none up: a screen that asks is told none is available', async () => {
+    page('?practice=take-in');
+    const nav = globalThis.navigator as unknown as Record<string, unknown>;
+    const before = Object.getOwnPropertyDescriptor(nav, 'geolocation');
+    const real = vi.fn();
+    Object.defineProperty(nav, 'geolocation', { value: { getCurrentPosition: real, watchPosition: real, clearWatch: real }, configurable: true });
+    try {
+      expect(startPractice(setUp())!.safe).toBe(true);
+      const told = await new Promise<{ ok?: unknown; failed?: GeolocationPositionError }>((done) =>
+        navigator.geolocation.getCurrentPosition(
+          (ok) => done({ ok }),
+          (failed) => done({ failed }),
+        ),
+      );
+      expect(told.ok).toBeUndefined();
+      expect(told.failed).toMatchObject({ code: NO_POSITION.POSITION_UNAVAILABLE });
+      const watched = await new Promise<GeolocationPositionError>((done) => navigator.geolocation.watchPosition(() => undefined, done));
+      expect(watched.code).toBe(2);
+      expect(real).not.toHaveBeenCalled();
+    } finally {
+      if (before) Object.defineProperty(nav, 'geolocation', before);
+      else delete nav.geolocation;
+    }
   });
 
   it('sends nothing on when the lesson itself did not arrive', async () => {

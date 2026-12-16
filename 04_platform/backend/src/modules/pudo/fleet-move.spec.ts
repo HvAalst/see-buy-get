@@ -80,6 +80,7 @@ import type { FleetDriver } from './fleet.types';
 import { FleetRosterService } from './fleet-roster.service';
 import { clockAt } from './fleet-clock';
 import { evidencePhotos } from '../../../test/content-photo';
+import { ruleBookOf, useCountryRuleBook } from './country-checklist';
 
 const DAY = 86_400_000;
 
@@ -745,14 +746,22 @@ describe('a driver changing fleet', () => {
       const kept = { driverId: drivers.get(did).driverId, badgeId: drivers.get(did).badgeId };
       const papers = papersOf(did);
       moves.rideAlone(did, { country: 'KE', vehicleClass: 'truck', energy: 'diesel', truckSubtype: 'tipper', plate: 'KCB 777T', ...papers });
-      // The fleet said its driver's record was clear; that is not the network's check of somebody it contracts itself.
-      expect(drivers.get(did).criminalRecordClear).toBe(true);
-      expect(() => moves.decideRideAlone(did, { approve: true, by: 'Amina Otieno' })).toThrow(/checked their record/);
+      // The fleet said its driver's record was clear; that is not the network's check of somebody it contracts itself — where
+      // the law of the country asks a driver's record at all (2026-12-15, E5: the country's tick list, one function). 2026-12-16 —
+      // and where the country did not ask it when the fleet signed them up, the fleet's tick was not even kept (data minimisation).
+      expect(drivers.get(did).criminalRecordClear).toBe(false);
+      useCountryRuleBook(ruleBookOf({ KE: { criminal_record: { asked: ['driver'] } } }));
+      try {
+        expect(() => moves.decideRideAlone(did, { approve: true, by: 'Amina Otieno' })).toThrow(/checked their record/);
+      } finally {
+        useCountryRuleBook(undefined);
+      }
       expect(drivers.isIndependent(drivers.get(did))).toBe(false);
 
       const kenya = entities.forJurisdiction('KE')!;
       const rides = moves.decideRideAlone(did, { approve: true, by: 'Amina Otieno', criminalRecordClear: true });
-      expect(rides).toMatchObject({ jurisdiction: 'KE', entityId: kenya.entityId, status: 'ACTIVE', criminalRecordClear: true, kyc: { checkedBy: 'Amina Otieno', photosDeletedAt: expect.any(String) } });
+      // Kenya asks no driver's record here (no tick list in this test): nothing of a record is kept, staff's tick neither.
+      expect(rides).toMatchObject({ jurisdiction: 'KE', entityId: kenya.entityId, status: 'ACTIVE', criminalRecordClear: false, kyc: { checkedBy: 'Amina Otieno', photosDeletedAt: expect.any(String) } });
       // What was checked is kept; the two photographs are deleted at the decision (the owner, 2026-10-30).
       expect([rides.kyc?.idCopyRef, rides.kyc?.licenceCopyRef]).toEqual([undefined, undefined]);
       expect([media.get(papers.idCopyRef), media.get(papers.licenceCopyRef)]).toEqual([undefined, undefined]);
@@ -769,6 +778,20 @@ describe('a driver changing fleet', () => {
       await settle();
       expect(notifications.inboxFor(did)[0]).toMatchObject({ kind: 'papers_checked', title: 'You ride for yourself now' });
       expect(notifications.inboxFor(did)[0].body).toContain(kenya.name);
+    });
+
+    it('where the law of the country asks no driver’s record, staff let an ask in without a tick, and none is recorded', () => {
+      const { did } = aTruckerOutOf('Kilima Haulage');
+      moves.rideAlone(did, { country: 'KE', vehicleClass: 'truck', energy: 'diesel', truckSubtype: 'tipper', plate: 'KCB 778T', ...papersOf(did) });
+      useCountryRuleBook(ruleBookOf({ KE: { criminal_record: { asked: ['shop'] } } }));
+      try {
+        expect(drivers.recordAsked(drivers.get(did))).toBe(false);
+        const rides = moves.decideRideAlone(did, { approve: true, by: 'Amina Otieno' });
+        expect(rides).toMatchObject({ status: 'ACTIVE', jurisdiction: 'KE' });
+        expect(drivers.isIndependent(rides)).toBe(true);
+      } finally {
+        useCountryRuleBook(undefined);
+      }
     });
 
     /**

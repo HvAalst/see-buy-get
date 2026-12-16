@@ -134,6 +134,25 @@ export function feesLine(bulk: Pick<HubBulk, 'fees' | 'feeCurrency'> | undefined
   return parts.length ? parts.join(' · ') : null;
 }
 
+/**
+ * 2026-12-15 — A RECEIVING FEE ABOVE THE CEILING WAITS FOR STAFF (E3), as the sort and pass-on fees do: one line for each kind
+ * asked, "Waiting for SeeBuyGet to approve KES 400.00 a pallet…" — the kind charging what it did until they have.
+ */
+export function feesWaiting(bulk: Pick<HubBulk, 'asked' | 'feeCurrency'> | undefined, currency: string | undefined, t: Translate): string[] {
+  const asked = bulk?.asked;
+  if (!asked) return [];
+  return UNIT_KINDS.filter((k) => asked[k] != null).map((k) => t('mdp.bulk.feeWaiting', { fee: feeEach(k, asked[k]!, bulk?.feeCurrency ?? currency, t) }));
+}
+
+/**
+ * 2026-12-15 — "Up to KES 300.00 is yours at once…" under a kind's box: its ceiling, read off the server (E3) — off its bulk word,
+ * else, before it has said one, off the hub's own record.
+ */
+export function feeCeilingHint(ceilings: Partial<Record<HubUnitKind, number>> | undefined, kind: HubUnitKind, currency: string | undefined, t: Translate): string | null {
+  const ceiling = ceilings?.[kind];
+  return ceiling == null ? null : t('mdp.bulk.feeCeiling', { fee: money(ceiling, currency) });
+}
+
 /** Units as counted at the door: a whole number from 1 to 100 — or nothing. */
 export function unitsOf(text: string): number | null {
   const s = text.trim();

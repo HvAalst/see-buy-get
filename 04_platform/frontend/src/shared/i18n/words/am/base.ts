@@ -2189,4 +2189,10 @@ export const words: Record<string, string> = {
   "common.manifest.gap.vehicle_country": "ተሽከርካሪው የተመዘገበበት ቦታ፣ በሰነዶቹ ላይ እንዳለው (የተሽከርካሪ ድርጅቱ ቢሮ)",
   "common.manifest.gap.yellow_card": "የተሽከርካሪው የCOMESA Yellow Card (ቢጫ ካርድ)፣ ጊዜው ያላለፈ፣ በሰነዶቹ ላይ (የተሽከርካሪ ድርጅቱ ቢሮ)",
   "common.manifest.gap.passport": "የአሽከርካሪው ፓስፖርት፣ ጊዜው ያላለፈ፣ በተሽከርካሪ ድርጅቱ ቢሮ ወይም በአውታረ መረቡ የተመዘገበ",
+  "common.recordDeclaration.title": "የወንጀል መዝገብ እንደሌለዎት የሚገልጹበት መግለጫ",
+  "common.recordDeclaration.why": "የአገርዎ ሕግ አሁን ይህን ከእያንዳንዱ ሱቅና ማዕከል ይጠይቃል፤ አስቀድመው የሚሠሩትንም ጨምሮ።",
+  "common.recordDeclaration.goesOn": "ሥራዎ እንደቀድሞው ይቀጥላል፦ መስመሩን ምልክት አድርገው ይላኩት።",
+  "common.recordDeclaration.tick": "የወንጀል መዝገብ የለኝም፤ SeeBuyGet ሊያረጋግጠው ይችላል።",
+  "common.recordDeclaration.send": "መግለጫዬን ላክ",
+  "common.recordDeclaration.thanks": "እናመሰግናለን፦ መግለጫዎ ከሰነዶችዎ ጋር ይቀመጣል።",
 };

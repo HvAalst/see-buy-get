@@ -1,0 +1,185 @@
+import { useEffect, useState } from 'preact/hooks';
+import { ctag } from '../../../shared/ui/ctag';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import { readerLocale, useT, type MessageKey, type Translate } from '../../../shared/i18n';
+import type { Result } from '../../../lib/sbg';
+import { amount } from '../queues';
+
+/** Why the latest morning run passed a take-out by (backend payout.types.ts PASSED_BY_REASONS). */
+export type TakeOutPassedByReason = 'below_minimum' | 'not_paid_out' | 'no_number' | 'number_new' | 'cash_short' | 'other';
+
+/** 2026-12-16 (G-3) — a shop's take-out still waiting to be paid, as staff who keep the money read it (ShopTakeOutWaitingRow). */
+export interface ShopTakeOutWaitingRow {
+  takeOutId: string;
+  did: string;
+  shopName: string;
+  amount: number;
+  currency: string;
+  askedAt: string;
+  to?: string;
+  payment: 'not_raised' | 'raised' | 'sent';
+  passedBy?: { reason: TakeOutPassedByReason; at: string; until?: string; runs: number; backAfter: number };
+}
+
+const PAYMENT_WORDS: Record<ShopTakeOutWaitingRow['payment'], MessageKey> = {
+  not_raised: 'tower.money.takeOuts.payment.not_raised',
+  raised: 'tower.money.takeOuts.payment.raised',
+  sent: 'tower.money.takeOuts.payment.sent',
+};
+
+const WHY_WORDS: Record<TakeOutPassedByReason, MessageKey> = {
+  below_minimum: 'tower.money.takeOuts.why.below_minimum',
+  not_paid_out: 'tower.money.takeOuts.why.not_paid_out',
+  no_number: 'tower.money.takeOuts.why.no_number',
+  number_new: 'tower.money.takeOuts.why.number_new',
+  cash_short: 'tower.money.takeOuts.why.cash_short',
+  other: 'tower.money.takeOuts.why.other',
+};
+
+/** Where a waiting take-out stands, in a line: raised or not, and — passed by — on how many runs of how many, and why. */
+export function takeOutWaitingLine(row: ShopTakeOutWaitingRow, t: Translate): string {
+  const where = t(PAYMENT_WORDS[row.payment]);
+  if (!row.passedBy) return where;
+  return `${where}. ${t('tower.money.takeOuts.passedBy', { runs: row.passedBy.runs, of: row.passedBy.backAfter, why: t(WHY_WORDS[row.passedBy.reason] ?? 'tower.money.takeOuts.why.other') })}`;
+}
+
+/** Staff may put one back while it is not yet sent: once sent, the rail's answer settles it. */
+export const mayPutBack = (row: ShopTakeOutWaitingRow): boolean => row.payment !== 'sent';
+
+export interface ShopTakeOutsApi {
+  shopTakeOutsWaiting: (entityId: string) => Promise<Result<unknown>>;
+  putBackShopTakeOut: (entityId: string, takeOutId: string, reason: string) => Promise<Result<unknown>>;
+}
+
+/**
+ * 2026-12-16 (G-3) — THE SHOPS' TAKE-OUTS WAITING TO BE PAID, on the Money screen, for staff who keep the money. A take-out left the
+ * shop's balance when it was asked; it waits here until a morning run raises it, and is approved with the payouts above. Each row says
+ * where it stands and, where a run passed it by, why and on how many runs (on the third it goes back by itself). "Put back" returns
+ * one now, with why: one person, as narrowing what leaves always is. Never one already sent.
+ */
+export function ShopTakeOutsWaiting({ entityId, api, again }: { entityId: string; api: ShopTakeOutsApi | undefined; again?: unknown }) {
+  const t = useT();
+  const [rows, setRows] = useState<ShopTakeOutWaitingRow[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [putting, setPutting] = useState<string | null>(null);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+
+  useEffect(() => {
+    let gone = false;
+    setFailed(false);
+    void (async () => {
+      const r = await api?.shopTakeOutsWaiting(entityId);
+      if (gone || !r) return;
+      if (r.error || !Array.isArray(r.data)) setFailed(true);
+      else setRows(r.data as ShopTakeOutWaitingRow[]);
+    })();
+    return () => {
+      gone = true;
+    };
+  }, [entityId, again]);
+
+  const putBack = async (row: ShopTakeOutWaitingRow) => {
+    if (!api) return;
+    setBusy(true);
+    setRefusal(null);
+    const r = await api.putBackShopTakeOut(entityId, row.takeOutId, reason.trim());
+    setBusy(false);
+    if (r.error) return setRefusal(refusalSentence(r.error as never));
+    if (Array.isArray(r.data)) setRows(r.data as ShopTakeOutWaitingRow[]);
+    setPutting(null);
+    setReason('');
+  };
+
+  return (
+    <section class="cons__panel" style="margin-top:18px">
+      <div class="cons__panelhead">
+        <span class="cons__panelt">{t('tower.money.takeOuts.title')}</span>
+      </div>
+      <p class="chint">{t('tower.money.takeOuts.lede')}</p>
+      {failed ? (
+        <p class="cerr" role="alert">
+          {t('tower.money.takeOuts.failed')}
+        </p>
+      ) : rows === null ? (
+        <p class="cons__empty">{t('tower.queues.loading')}</p>
+      ) : rows.length === 0 ? (
+        <p class="cons__empty">{t('tower.money.takeOuts.empty')}</p>
+      ) : (
+        <table class="ctbl ctbl--stack">
+          <thead>
+            <tr>
+              <th>{t('tower.money.takeOuts.col.shop')}</th>
+              <th class="ctbl__num">{t('tower.money.col.amount')}</th>
+              <th>{t('tower.money.takeOuts.col.asked')}</th>
+              <th>{t('tower.money.col.state')}</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.takeOutId}>
+                <td class="ctbl__strong">
+                  {row.shopName}
+                  {row.to ? <span class="ctbl__sub" style="display:block">{row.to}</span> : null}
+                </td>
+                <td class="ctbl__num ctbl__strong">
+                  <span class="ctbl__lbl">{t('tower.money.col.amount')}</span>
+                  {amount(row.amount, row.currency)}
+                </td>
+                <td class="ctbl__sub">
+                  <span class="ctbl__lbl">{t('tower.money.takeOuts.col.asked')}</span>
+                  {when(row.askedAt)}
+                </td>
+                <td>
+                  <span class="ctbl__lbl">{t('tower.money.col.state')}</span>
+                  <span class={ctag(row.passedBy ? 'warn' : 'info')}>{t(PAYMENT_WORDS[row.payment])}</span>
+                  {row.passedBy ? <span class="ctbl__sub ctbl__sub--warn" style="display:block">{takeOutWaitingLine(row, t)}</span> : null}
+                </td>
+                <td class="ctbl__num">
+                  {!mayPutBack(row) ? null : putting === row.takeOutId ? (
+                    <span class="twr-clear__act">
+                      <input
+                        class="cinput"
+                        aria-label={t('tower.money.takeOuts.reason')}
+                        placeholder={t('tower.money.takeOuts.reason')}
+                        value={reason}
+                        maxLength={300}
+                        onInput={(e) => setReason((e.target as HTMLInputElement).value)}
+                      />
+                      <button type="button" class="cbtn cbtn--sm cbtn--danger" disabled={busy || reason.trim().length < 3} onClick={() => void putBack(row)}>
+                        {t('tower.money.takeOuts.confirm')}
+                      </button>
+                      <button type="button" class="cbtn cbtn--sm cbtn--ghost" onClick={() => setPutting(null)}>
+                        {t('common.back')}
+                      </button>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      class="cbtn cbtn--sm cbtn--ghost"
+                      onClick={() => {
+                        setPutting(row.takeOutId);
+                        setReason('');
+                        setRefusal(null);
+                      }}
+                    >
+                      {t('tower.money.takeOuts.putBack')}
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {refusal ? (
+        <p class="cerr" role="alert">
+          {refusal}
+        </p>
+      ) : null}
+    </section>
+  );
+}

@@ -140,7 +140,7 @@ export const AM_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.cutOffClerk': 'የመዝጊያ ሰዓቶችን የሚያስቀምጠው የማዕከሉ ባለቤት ወይም ተቆጣጣሪ ነው። ከእነሱ አንዱን እንዲቀይረው ይጠይቁ።',
   'refuse.mdp.countsStaff': 'የማዕከሉ እያንዳንዱ ሰው ያደረገው የማዕከሉ የራሱ መዝገብ ነው፤ የSeeBuyGet ሠራተኞች አያነቡትም። የማዕከሉ ድምሮች በሌሎች ካርዶቹ ላይ አሉ።',
   'refuse.mdp.earningsStaff': 'ማዕከሉ የተከፈለውን ባለቤቱ በHub መተግበሪያ ውስጥ ያነባል። የSeeBuyGet ሠራተኞች በድርጅቱ የሂሳብ መዝገብ ውስጥ ያነቡታል።',
-  'refuse.mdp.earningsOwner': 'ማዕከሉ የተከፈለውን የሚያነበው የማዕከሉ ባለቤት ብቻ ነው።',
+  'refuse.mdp.earningsOwner': 'ማዕከሉ የተከፈለውን የሚያነበው ባለቤቱ እና ባለቤቱ እንዲያየው የፈቀደለት ተቆጣጣሪ ነው።',
   'refuse.mdp.earningsKind': 'የትኛው ሥራ እንደሆነ ይናገሩ፦ መለየት፣ የተላለፉ ከረጢቶች ወይም መቀበል።',
   'refuse.mdp.receiveStaff': 'በወለሉ ላይ ከረጢት የሚቀበሉት የማዕከሉ የራሱ ሰዎች ናቸው፤ ሠራተኞች የመጣውን ያነባሉ፣ በስሙ ምንም አይቀበሉም',
   'refuse.mdp.sortStaff': 'በወለሉ ላይ የሚለዩት የማዕከሉ የራሱ ሰዎች ናቸው፤ ሠራተኞች መለየቱን ያነባሉ፣ በስሙ ምንም አይለዩም',

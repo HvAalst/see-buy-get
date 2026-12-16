@@ -116,7 +116,7 @@ describe('a shop’s float rests on a confirmed payment', () => {
 
   let seq = 0;
   const ke = () => entities.requireForJurisdiction('KE').entityId;
-  const uniformHours = () => ({ mon: { open: '08:00', close: '18:00' }, tue: null, wed: null, thu: null, fri: null, sat: null, sun: null });
+  const uniformHours = () => ({ mon: { open: '08:00', close: '18:00' }, tue: { open: '08:00', close: '18:00' }, wed: { open: '08:00', close: '18:00' }, thu: { open: '08:00', close: '18:00' }, fri: { open: '08:00', close: '18:00' }, sat: null, sun: null });
 
   function shop(approve = true) {
     seq += 1;

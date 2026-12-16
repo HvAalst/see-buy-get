@@ -100,7 +100,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'shop-sign-in', apps: ['agent', 'mdp'], group: 'start', site: true, steps: 7, notes: ['note'] },
   { id: 'people-at-work', apps: ['agent', 'mdp'], group: 'start', steps: 4, notes: ['careful', 'note', 'note'] },
   { id: 'risk-register', apps: ['agent', 'mdp', 'console'], group: 'daily', steps: 3, notes: ['note'] },
-  { id: 'security-declaration', apps: ['agent', 'mdp', 'fleet', 'driver', 'console'], group: 'start', steps: 3, notes: ['note'] },
+  { id: 'security-declaration', apps: ['agent', 'mdp', 'fleet', 'driver', 'console'], group: 'start', steps: 3, notes: ['note', 'note'] },
   { id: 'new-partner-limit', apps: ['agent', 'driver', 'console'], group: 'daily', steps: 4, notes: ['why'] },
   { id: 'shop-papers', apps: ['agent'], group: 'start', site: true, steps: 6, notes: ['note', 'note', 'note', 'note'] },
   { id: 'hub-papers', apps: ['mdp'], group: 'start', site: true, steps: 5, notes: ['note', 'note', 'note', 'note'] },
@@ -318,11 +318,15 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   // 2026-12-06 — note 4: no badge photo under a driver's badge: their ID compared, and the number on it checked.
   // 2026-12-13 — note 6: a bus driver's printed card, scanned or its badge and code typed; never the badge alone.
   { id: 'bus-and-bags', apps: ['agent'], group: 'daily', steps: 8, notes: ['note', 'careful', 'note', 'careful', 'note', 'note', 'note'] },
+  // 2026-12-16 — a box staff closed going to the hub (E8, `to_hub`): the shop scans it out, the driver carries it, the hub keeps it.
+  { id: 'closed-box-to-the-hub', apps: ['agent', 'driver', 'mdp'], group: 'daily', steps: 4, notes: ['note'] },
   { id: 'undo-a-drop-off', apps: ['agent'], group: 'wrong', steps: 3, notes: ['careful'] },
   { id: 'close-the-shop-for-now', apps: ['agent'], group: 'daily', steps: 3, notes: ['note'] },
-  { id: 'wallet-and-earnings', apps: ['agent'], group: 'daily', steps: 5, notes: ['note', 'note', 'note'] },
+  { id: 'wallet-and-earnings', apps: ['agent'], group: 'daily', steps: 6, notes: ['note', 'note', 'note', 'note'] },
   { id: 'your-price', apps: ['agent'], group: 'daily', steps: 3, notes: ['careful', 'note'] },
   { id: 'shop-place-hours-photo', apps: ['agent'], group: 'start', steps: 4, notes: ['note', 'note', 'note', 'note', 'note'] },
+  // 2026-12-15 (E6) — a holiday planned ahead, never shorter hours: its days, who is told, and that no shop is closed by itself.
+  { id: 'shop-closures', apps: ['agent'], group: 'daily', steps: 4, notes: ['note', 'note', 'note', 'careful'] },
   { id: 'site-tools', apps: ['agent', 'mdp'], group: 'start', steps: 6, notes: ['note', 'careful'] },
   { id: 'trading-licence-renewal', apps: ['agent'], group: 'account', steps: 4, notes: ['careful', 'note'] },
   { id: 'shop-records', apps: ['agent'], group: 'daily', steps: 5 },
@@ -331,7 +335,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   // 2026-12-14 — the shop's lessons: a practice round on the real screens, situations, and a test (shared/learn).
   { id: 'shop-learn', apps: ['agent'], group: 'start', steps: 5, notes: ['note', 'note', 'note', 'note'] },
   // 2026-12-14 (training, slice 2, part 3) — Learn in the Hub, Driver and Fleet apps.
-  { id: 'app-learn', apps: ['mdp', 'driver', 'fleet'], group: 'start', steps: 4, notes: ['note', 'note'] },
+  { id: 'app-learn', apps: ['mdp', 'driver', 'fleet'], group: 'start', steps: 4, notes: ['note', 'note', 'note'] },
   { id: 'freight-from-the-counter', apps: ['agent'], group: 'freight', steps: 4, notes: ['careful', 'careful', 'note'] },
   { id: 'space-and-lots', apps: ['agent'], group: 'freight', steps: 6, notes: ['careful', 'note'] },
   { id: 'pay-by-phone-at-the-counter', apps: ['agent'], group: 'daily', steps: 5, notes: ['note', 'careful', 'note'] },
@@ -390,6 +394,10 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   // 2026-11-02 — messages in the car (the owner: "we start with 2"): read aloud by Android Auto and answered by voice, from
   // the Play app's Settings; conversations only.
   { id: 'car-messages', apps: ['driver'], group: 'daily', steps: 5, notes: ['careful', 'note', 'note', 'rare', 'note', 'why', 'note'] },
+  // 2026-12-15 — a return a buyer asks for (backend buyer-return.service.ts): the buyer asks, the store answers, the counter takes it in.
+  { id: 'send-a-store-parcel-back', apps: ['send'], group: 'daily', steps: 5, notes: ['note', 'note', 'why'] },
+  { id: 'returns-buyers-ask', apps: ['vendor'], group: 'daily', steps: 5, notes: ['note', 'note', 'careful'] },
+  { id: 'take-in-a-buyer-return', apps: ['agent'], group: 'daily', steps: 4, notes: ['note', 'careful'] },
 ];
 
 const key = (id: string, part: string) => `help.${id}.${part}` as MessageKey;

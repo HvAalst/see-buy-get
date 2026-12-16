@@ -36,11 +36,21 @@ export interface MdpView {
   /** 2026-11-12 — what a whole bag passed on unopened pays it (its own fee, else its country's list figure). */
   passOnFee?: number;
   /** 2026-11-12 — fees it asked for above its country's ceiling, waiting for staff (the owner's D3); the last refused, and why. */
-  feeAsked?: { pricePerParcel?: number; passOnFee?: number; at: string };
+  /** 2026-12-15 — and each kind of unit received asked above it (E3): shown on the Arrivals screen's bulk card. */
+  feeAsked?: { pricePerParcel?: number; passOnFee?: number; receiving?: Partial<Record<'pallet' | 'carton' | 'cage' | 'sack', number>>; at: string };
   /** Why and when — never by whom of staff (the staff-names sweep, 2026-12-08). */
   feeRefused?: { reason: string; at: string };
   /** Its country's ceiling: what it may set at once, sort and pass-on. */
-  feeCeiling?: { sort: number; passOn: number; multiple: number; listSort: number; listPassOn: number };
+  feeCeiling?: {
+    sort: number;
+    passOn: number;
+    multiple: number;
+    listSort: number;
+    listPassOn: number;
+    /** 2026-12-15 — and for each kind of unit it takes in from a store (E3): what it may charge at once. */
+    receiving?: Record<'pallet' | 'carton' | 'cage' | 'sack', number>;
+    listReceiving?: Record<'pallet' | 'carton' | 'cage' | 'sack', number>;
+  };
   /** The country it stands in. Absent on a hub registered before hubs said one: the network's home country. */
   country?: string;
   /** 2026-12-09 — the name it was known by, within 90 days of a rename (hubs as shops): shown "formerly …" beside the name. */

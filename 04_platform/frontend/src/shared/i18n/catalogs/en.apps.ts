@@ -31,6 +31,7 @@ import { enDirectory } from './en.directory';
 import { enSiteTools } from './en.site-tools';
 import { enNowWith } from './en.now-with';
 import { enLearn } from './en.learn';
+import { enReturns } from './en.returns';
 
 export const enApps = {
   ...enAgent,
@@ -59,4 +60,6 @@ export const enApps = {
   ...enNowWith,
   // 2026-12-14 — the words around a lesson (shared/learn), said by every app that has lessons.
   ...enLearn,
+  // 2026-12-15 — a return a buyer asks for, said by the Send, Store and Shop apps alike.
+  ...enReturns,
 };

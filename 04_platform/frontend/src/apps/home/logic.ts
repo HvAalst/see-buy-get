@@ -15,6 +15,8 @@ import { THIN_MARKET_LOADS } from '../../shared/market';
 import { pinGuessable } from '../../shared/account/pin';
 import { energyFits, energyMissing } from '../../shared/vehicleEnergy';
 import { readerLocale } from '../../shared/i18n';
+import { criminalRecordAsked } from '../../shared/criminalRecordAsked';
+import { SHOP_LEAST_DAY_HOURS } from '../../shared/shopHours';
 import { CLEARANCE_SPECIALISMS, type ClearanceSpecialism } from './api';
 
 /* ------------------------------------------------------------------ roles -- */
@@ -526,13 +528,18 @@ export function stepBlocker(role: RoleSpec, step: JoinStep, f: JoinForm, t: Tran
         if (!f.reliablePower) return t('home.block.power');
         if (f.reliablePower === 'no') return t('home.block.powerNo');
         if (!f.tradingLicence.trim()) return t('home.block.tradingLicence');
-        if (openHoursOf(f.openFrom, f.openTo) < 10) return t('home.block.hours');
-        if (!f.recordClear) return t('home.block.record');
+        // 2026-12-15 (E6) — at least 5 days a week of at least 8 hours each. The sign-up sends these hours for every day of the week
+        // (everyDay below), so a day of 8 hours meets it; the shop sets each day apart in its app, held to the same least.
+        if (openHoursOf(f.openFrom, f.openTo) < SHOP_LEAST_DAY_HOURS) return t('home.block.hours');
+        // 2026-12-15 — only where the law of the shop's country asks it (E5): elsewhere a shop owner is never asked.
+        if (criminalRecordAsked(f.country, 'shop') && !f.recordClear) return t('home.block.record');
       }
       // 2026-11-02 — a hub's space: two whole numbers, inside what the server keeps.
       if (role.id === 'mdp') {
         if (wholeUpTo(f.bagPlaces, HUB_BAG_PLACES_MAX) == null) return t('home.block.hubPlaces');
         if (wholeUpTo(f.sortPerDay, HUB_SORT_PER_DAY_MAX) == null) return t('home.block.hubPerDay');
+        // 2026-12-15 — a hub owner declares a clean record where the law of the hub's country asks it (E5).
+        if (criminalRecordAsked(f.country, 'hub') && !f.recordClear) return t('home.block.recordHub');
       }
       if (role.id === 'driver' && f.licenceClasses.length === 0) return t('home.block.drive');
       if (role.id === 'driver' && needsLicence(f.licenceClasses)) {
@@ -642,7 +649,8 @@ export function signupBody(role: RoleSpec, f: JoinForm, deviceMarker: string): R
             androidVersion: /^\d+$/.test(f.androidVersion) ? Number(f.androidVersion) : 0,
             reliablePower: f.reliablePower === 'yes',
             tradingLicence: f.tradingLicence.trim(),
-            criminalRecordClear: f.recordClear,
+            // 2026-12-15 — declared only where the law of the shop's country asks it (E5).
+            ...(criminalRecordAsked(f.country, 'shop') ? { criminalRecordClear: f.recordClear } : {}),
           },
         },
       },
@@ -704,6 +712,8 @@ export function signupBody(role: RoleSpec, f: JoinForm, deviceMarker: string): R
         ...(anyPart(f.address) && addressLine(f.address, f.addressFormat) ? { address: addressLine(f.address, f.addressFormat) } : f.landmark.trim() ? { address: f.landmark.trim() } : {}),
         // 2026-11-12 — signed up through a hub-list row's invitation (the owner's D2): its code, which makes that row joined.
         ...(f.inviteCode ? { inviteCode: f.inviteCode } : {}),
+        // 2026-12-15 — its owner's declared clean record, where the law of the hub's country asks it (E5).
+        ...(criminalRecordAsked(f.country, 'hub') ? { criminalRecordClear: f.recordClear } : {}),
         // 2026-11-02 — its space, said on "About your hub": both numbers, which the step has checked.
         ...(wholeUpTo(f.bagPlaces, HUB_BAG_PLACES_MAX) != null && wholeUpTo(f.sortPerDay, HUB_SORT_PER_DAY_MAX) != null
           ? { bagPlaces: wholeUpTo(f.bagPlaces, HUB_BAG_PLACES_MAX), sortPerDay: wholeUpTo(f.sortPerDay, HUB_SORT_PER_DAY_MAX) }

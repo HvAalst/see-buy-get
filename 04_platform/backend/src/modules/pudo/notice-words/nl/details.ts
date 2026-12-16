@@ -63,4 +63,5 @@ export const NL_DETAILS: Record<keyof typeof EN_DETAILS, string> = {
   'declaration.refused.fleet.outdated': 'Je wagenpark heeft de nieuwe tekst van zijn beveiligingsverklaring niet ondertekend: er wordt niets nieuws aangenomen totdat dat is gebeurd. Hij wordt ondertekend in {where}, op het startscherm',
   'declaration.where.driver': 'de Driver-app',
   'declaration.where.fleet': 'de Fleet-app',
+  'pickupAhead.refused.reason.shopClosed': 'De winkel is nu gesloten',
 };

@@ -564,6 +564,25 @@
   min-width: 0;
 }
 
+/* 2026-12-15 (E6) — Closed for some days: each closure planned, and the form that plans one. */
+.closure {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 0;
+}
+.closure + .closure {
+  border-top: 1px solid var(--bd-soft);
+}
+.closure__acts {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.closures__plan {
+  margin-top: 16px;
+}
+
 /* ------------------------------------------------- FB2b: freight we posted, prices we answer -- */
 
 /* The mode/waiting pills under a posted load. */

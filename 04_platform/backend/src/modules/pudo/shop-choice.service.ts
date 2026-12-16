@@ -141,9 +141,10 @@ export class ShopChoiceService {
    * float, held over its ID, its licence lapsed, its owner resting): a hold stops new work, never old, so what was already on
    * its way there still arrives and is handed out. Said closed, a driver could have sent a whole bag elsewhere for nothing.
    */
-  isClosed(did: string): boolean {
+  isClosed(did: string, now: number = Date.now()): boolean {
     const shop = this.agents.find(did);
-    return !shop || shop.openState === 'closed';
+    // 2026-12-15 — or closed by its own plan today (E6): a driver bringing it a bag is offered the open shops near it, as at a shut door.
+    return !shop || shop.openState === 'closed' || Boolean(this.agents.closureAtTime(shop, now));
   }
 
   /* ---------------------------------------------------------------------------------------- as the shop closes -- */

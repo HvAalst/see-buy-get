@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useT, type Translate } from '../i18n';
 import { Button } from '../ui';
 import { lessonHref } from './learn';
-import type { PracticeCall, PracticeRun } from './practice-boot';
+import { onOutside, type PracticeCall, type PracticeRun } from './practice-boot';
 
 /*
  * 2026-12-14 — THE STRIP OVER A PRACTICE ROUND (shared/learn/practice-boot.ts): the app underneath is the real one, on example
@@ -26,6 +26,9 @@ export interface PracticeStep {
 /** How long a tab is given to close before the app is opened in it instead. */
 export const CLOSE_WAIT_MS = 400;
 
+/** 2026-12-16 — how long the line that a link is not part of this practice stays, unless the round moves on first. */
+export const OUTSIDE_SHOWN_MS = 8000;
+
 /** The step the round is at, given where it was: every step already done is passed, a step done by a tap is waited at. */
 export function stepAfter(steps: readonly PracticeStep[], at: number, calls: readonly PracticeCall[]): number {
   let i = at;
@@ -38,6 +41,21 @@ export function PracticeCoach({ run, steps }: { run: PracticeRun; steps: readonl
   const [at, setAt] = useState(0);
   const strip = useRef<HTMLDivElement>(null);
   const moduleId = run.asked.get('of');
+  // 2026-12-16 — a link to another page or app was not followed (practice-boot.ts): said here, in words, until the round moves on.
+  const [outside, setOutside] = useState(false);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stop = onOutside(() => {
+      setOutside(true);
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => setOutside(false), OUTSIDE_SHOWN_MS);
+    });
+    return () => {
+      stop();
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
+  useEffect(() => setOutside(false), [at]);
 
   // Looked at after every answer of the example server, and a few times a second for a step the screen itself shows done.
   useEffect(() => {
@@ -89,6 +107,11 @@ export function PracticeCoach({ run, steps }: { run: PracticeRun; steps: readonl
       <p class="practice__say" aria-live="polite">
         {step ? step.say(t) : t('learn.practice.done')}
       </p>
+      {outside ? (
+        <p class="practice__note" role="status">
+          {t('learn.practice.outside')}
+        </p>
+      ) : null}
       {step && !step.done ? (
         <Button full={false} chevron={false} onClick={() => setAt((now) => stepAfter(steps, now + 1, run.calls))}>
           {t('learn.practice.didIt')}

@@ -855,4 +855,5 @@ export const words: Record<string, string> = {
   "vendor.log.secretMade": "направи нова подписваща тайна",
   "vendor.log.devInvited": "покани {name} като програмист",
   "vendor.log.devRemoved": "премахна {name} като програмист",
+  "vendor.mint.originClosed": "Затворено от {from} до {to}",
 };

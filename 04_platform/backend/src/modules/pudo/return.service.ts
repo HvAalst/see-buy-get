@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { ParcelService, parcelCurrency } from './parcel.service';
@@ -7,7 +7,9 @@ import { RoutingService } from './routing.service';
 import { ShelfService } from './shelf.service';
 import { WalletGateService } from './wallet-gate.service';
 import { RETURN_OFFER_TTL_H, measuredFactor } from './pudo.config';
-import { ReturnOffer } from './pudo.types';
+import { Parcel, ReturnOffer } from './pudo.types';
+import { AgentService } from './agent.service';
+import { unclaimedRuleOf } from './country-checklist';
 import { refused } from './notice-words/refuse';
 import { number, said } from './notice-words/say';
 import { codeSaid } from './notice-words/codes';
@@ -41,6 +43,9 @@ export class ReturnService {
     private readonly routing: RoutingService,
     private readonly shelf: ShelfService,
     private readonly gate: WalletGateService,
+    // 2026-12-15 — the country of the shop holding a parcel, whose rule switches the offers on (E7). Optional so the specs that
+    // build this by hand keep working: without it no country is known, and no offer is swept.
+    @Optional() private readonly agents?: AgentService,
   ) {}
 
   /**
@@ -60,12 +65,23 @@ export class ReturnService {
     // put two different answers to one question in front of two different people.
     for (const parcel of this.parcels.list({ status: 'Unclaimed' })) {
       if (!parcel.vendorId) continue;
-      if (parcel.relinquishedAt) continue; // its owner has already let it go — see UnclaimedService
+      // 2026-12-15 — SWITCHED ON PER COUNTRY (the owner, E7: "as per recommendation"): only where the country of the shop holding
+      // it has a rule for unclaimed goods, confirmed on its tick list (one function, country-checklist.ts). Elsewhere what would be
+      // done with goods nobody takes back is not known, and no store is asked to decide against it.
+      if (!this.offersOn(parcel)) continue;
+      // A parcel its receiver gave up, or never answered about, is offered back too (E7): given up is not destroyed, and a store
+      // standing ready to pay for the journey home outranks the staff list (UnclaimedService.awaitingDisposal waits for its answer).
       if (this.offersFor(parcel.parcelId).length) continue; // asked once
       const offer = this.offerFor(parcel.parcelId, now);
       if (offer) raised.push(offer);
     }
     return raised;
+  }
+
+  /** 2026-12-15 — whether offers are on where this parcel waits: its shop's country has a confirmed rule for unclaimed goods (E7). */
+  offersOn(parcel: Parcel): boolean {
+    const shop = parcel.destAgentDid ? this.agents?.find(parcel.destAgentDid) : undefined;
+    return Boolean(shop && unclaimedRuleOf(this.agents!.countryOf(shop)));
   }
 
   /**

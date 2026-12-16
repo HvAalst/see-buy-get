@@ -37,6 +37,10 @@ const EVERY: Required<NoticeReads> = {
   documents: { waitingForSecond: none },
   files: { waitingForSecond: none },
   addressChanges: { waiting: none },
+  // 2026-12-15 — shops below a shop's least hours, and the closures shops planned (E6).
+  shopHours: { watch: none },
+  // 2026-12-15 — a country's tick list waiting for a second person (E8).
+  checklists: { staffWaiting: none },
 };
 
 describe('staff notice sources', () => {
@@ -128,6 +132,17 @@ describe('staff notice sources', () => {
     // A first part kept under a name alone (an older record) still keeps the second part from that person.
     const byName = staffNoticeSources({ moves: { staffWaiting: () => [{ moveId: 'm2', state: 'checked', first: { name: first.name } }] } })[0].read(Date.UTC(2026, 11, 5));
     expect(byName[0].notFor).toEqual([{ name: first.name }]);
+  });
+
+  it('a shop below a shop’s least hours, and each closure a shop planned: told hourly on Joining the network, to its country, once each (E6)', () => {
+    const source = staffNoticeSources({ shopHours: { watch: () => [{ did: 'did:s1', country: 'KE', fullDays: 3, closures: [] }, { did: 'did:s2', country: 'NL', closures: [{ closureId: 'clo_a' }, { closureId: 'clo_b' }] }] } }).find((x) => x.key === 'shop-hours')!;
+    expect([source.route, source.at, source.group, source.screen]).toEqual(['GET sbg/shop-hours-watch', 'items', 'joining', 'approvals']);
+    expect(source.read(0)).toEqual([
+      { id: 'hours:did:s1:3', country: 'KE' },
+      { id: 'closure:did:s2:clo_a', country: 'NL' },
+      { id: 'closure:did:s2:clo_b', country: 'NL' },
+    ]);
+    expect(STAFF_AREAS[source.route]).toBe('vetting');
   });
 
   it('a new badge photo is a new thing to look at, though the driver is the same', () => {

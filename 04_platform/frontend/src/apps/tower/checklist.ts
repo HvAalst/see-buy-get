@@ -1,0 +1,179 @@
+import type { MessageKey, Translate } from '../../shared/i18n';
+
+/**
+ * 2026-12-15 — A COUNTRY'S TICK LIST BEFORE IT IS SWITCHED ON (E8), as the console shows it under Where we operate. The server
+ * keeps it (backend country-checklist.service.ts): an administrator of the country ticks an item with where its law can be
+ * read, and a second, different person confirms it. Until both items are in force the country's company is not ready, so the
+ * country cannot be raised to Established or Partnered — the readiness facts beside it are the company's, read, not copied.
+ *
+ * What this file holds is the screen's own reading of it: the words for each choice, the form an item is ticked with, and
+ * what stops a tick or a confirmation before it is sent. The server refuses the same, whatever a screen lets through.
+ */
+export const CHECKLIST_ITEMS = ['unclaimed_goods', 'criminal_record'] as const;
+export type ChecklistItem = (typeof CHECKLIST_ITEMS)[number];
+export const UNCLAIMED_NOTICES = ['app', 'letter', 'public'] as const;
+export const UNCLAIMED_AFTER = ['kept', 'charity', 'destroyed', 'sold'] as const;
+export const SHOP_DOES = ['to_hub', 'keep'] as const;
+export const RECORD_WHO = ['shop', 'hub', 'driver'] as const;
+export type RecordWho = (typeof RECORD_WHO)[number];
+/** The longest a country's law is taken to keep goods after notice: a year, as the server holds it. */
+export const UNCLAIMED_DAYS_MAX = 365;
+
+export interface UnclaimedGoodsRule {
+  keptDays: number;
+  notice: (typeof UNCLAIMED_NOTICES)[number];
+  after: (typeof UNCLAIMED_AFTER)[number];
+  shopDoes: (typeof SHOP_DOES)[number];
+}
+export interface CriminalRecordRule {
+  asked: RecordWho[];
+}
+
+export interface ChecklistAnswer {
+  value: Partial<UnclaimedGoodsRule> & Partial<CriminalRecordRule>;
+  source: string;
+  note?: string;
+  by: string;
+  at: string;
+  confirmedBy?: string;
+  confirmedAt?: string;
+  /** Ticked by the member of staff reading it: a second person confirms it. */
+  mine: boolean;
+}
+
+export type ChecklistState = 'open' | 'waiting' | 'done' | 'changing';
+
+export interface ChecklistChange {
+  id: string;
+  at: string;
+  by: string;
+  kind: 'ticked' | 'confirmed' | 'declined';
+  reason?: string;
+}
+
+export interface ChecklistItemView {
+  item: ChecklistItem;
+  state: ChecklistState;
+  current?: ChecklistAnswer;
+  pending?: ChecklistAnswer;
+  changes: ChecklistChange[];
+}
+
+export interface ChecklistFacts {
+  level: string;
+  takesGoods: boolean;
+  currency?: string;
+  fxRate?: number;
+  company?: { entityId: string; name: string; kind: string; status: string; ready: boolean; items: Array<{ key: string; met: boolean; label: string; vars?: Record<string, string | number> }> };
+}
+
+export interface CountryChecklist {
+  country: string;
+  items: ChecklistItemView[];
+  done: number;
+  total: number;
+  complete: boolean;
+  facts?: ChecklistFacts;
+}
+
+export interface ChecklistSummary {
+  country: string;
+  done: number;
+  total: number;
+  waiting: number;
+}
+
+export const ITEM_LABEL: Record<ChecklistItem, MessageKey> = {
+  unclaimed_goods: 'tower.checklist.item.unclaimed_goods',
+  criminal_record: 'tower.checklist.item.criminal_record',
+};
+export const STATE_LABEL: Record<ChecklistState, MessageKey> = {
+  open: 'tower.checklist.state.open',
+  waiting: 'tower.checklist.state.waiting',
+  done: 'tower.checklist.state.done',
+  changing: 'tower.checklist.state.changing',
+};
+export const NOTICE_LABEL: Record<UnclaimedGoodsRule['notice'], MessageKey> = {
+  app: 'tower.checklist.notice.app',
+  letter: 'tower.checklist.notice.letter',
+  public: 'tower.checklist.notice.public',
+};
+export const AFTER_LABEL: Record<UnclaimedGoodsRule['after'], MessageKey> = {
+  kept: 'tower.checklist.after.kept',
+  charity: 'tower.checklist.after.charity',
+  destroyed: 'tower.checklist.after.destroyed',
+  sold: 'tower.checklist.after.sold',
+};
+export const SHOP_DOES_LABEL: Record<UnclaimedGoodsRule['shopDoes'], MessageKey> = {
+  to_hub: 'tower.checklist.shopDoes.to_hub',
+  keep: 'tower.checklist.shopDoes.keep',
+};
+export const WHO_LABEL: Record<RecordWho, MessageKey> = {
+  shop: 'tower.checklist.who.shop',
+  hub: 'tower.checklist.who.hub',
+  driver: 'tower.checklist.who.driver',
+};
+/** The tag beside an item's name: its state in words, never a colour alone. */
+export const STATE_TAG: Record<ChecklistState, string> = { open: 'ctag--warn', waiting: 'ctag--info', done: 'ctag--ok', changing: 'ctag--info' };
+
+/** An answer in one line, in the reader's language. */
+export function answerLine(item: ChecklistItem, value: ChecklistAnswer['value'], t: Translate): string {
+  if (item === 'unclaimed_goods') {
+    const v = value as Partial<UnclaimedGoodsRule>;
+    if (!v.keptDays || !v.notice || !v.after || !v.shopDoes) return '—';
+    return t('tower.checklist.unclaimedLine', { days: v.keptDays, notice: t(NOTICE_LABEL[v.notice]), after: t(AFTER_LABEL[v.after]), shopDoes: t(SHOP_DOES_LABEL[v.shopDoes]) });
+  }
+  const asked = (value as Partial<CriminalRecordRule>).asked ?? [];
+  return asked.length ? t('tower.checklist.recordLine', { who: asked.map((w) => t(WHO_LABEL[w])).join(', ') }) : t('tower.checklist.recordNone');
+}
+
+/** What an item is ticked with: every part said, as the server checks it whole. */
+export interface ChecklistDraft {
+  keptDays: string;
+  notice: string;
+  after: string;
+  shopDoes: string;
+  who: RecordWho[];
+  source: string;
+  note: string;
+}
+
+/** The form for an item, started from the answer waiting (to correct it) or the one in force (to change it); empty otherwise. */
+export function draftOf(view: ChecklistItemView): ChecklistDraft {
+  const from = view.pending ?? view.current;
+  const v = from?.value ?? {};
+  return {
+    keptDays: v.keptDays ? String(v.keptDays) : '',
+    notice: v.notice ?? '',
+    after: v.after ?? '',
+    shopDoes: v.shopDoes ?? '',
+    who: [...(v.asked ?? [])],
+    source: from?.source ?? '',
+    note: from?.note ?? '',
+  };
+}
+
+/** Why a tick cannot be sent yet, said beside the button; null when it can. */
+export function draftBlocker(item: ChecklistItem, d: ChecklistDraft): MessageKey | null {
+  if (item === 'unclaimed_goods') {
+    const days = Number(d.keptDays);
+    if (!/^\d+$/.test(d.keptDays.trim()) || days < 1 || days > UNCLAIMED_DAYS_MAX) return 'tower.checklist.block.days';
+    if (!d.notice || !d.after || !d.shopDoes) return 'tower.checklist.block.every';
+  }
+  if (d.source.trim().length < 5) return 'tower.checklist.block.source';
+  return null;
+}
+
+/** What a tick sends for its item. */
+export function valueOf(item: ChecklistItem, d: ChecklistDraft): Record<string, unknown> {
+  if (item === 'unclaimed_goods') return { keptDays: Number(d.keptDays), notice: d.notice, after: d.after, shopDoes: d.shopDoes };
+  return { asked: RECORD_WHO.filter((w) => d.who.includes(w)) };
+}
+
+/** Why the person reading cannot confirm the answer waiting: no name to confirm under, or their own tick. Null when they can. */
+export function confirmBlocker(view: ChecklistItemView, who: string | undefined): MessageKey | null {
+  if (!view.pending) return null;
+  if (!who?.trim()) return 'tower.presence.needName';
+  if (view.pending.mine) return 'tower.checklist.mine';
+  return null;
+}

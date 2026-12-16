@@ -3,6 +3,7 @@ import {
   answersLine,
   applicationPapers,
   needsRecordTick,
+  disposalNotYet,
   carrierBearsLine,
   CLAIM_SLOW_DAYS,
   DISPOSAL_LONG_DAYS,
@@ -269,12 +270,30 @@ describe('an ask to ride for themselves, on the driver applications row', () => 
     expect(needsRecordTick({ criminalRecordClear: true })).toBe(false);
     expect(needsRecordTick({ criminalRecordClear: false })).toBe(true);
   });
+  it('asks no record tick where the law of the driver’s country asks no driver’s record (E5)', () => {
+    expect(needsRecordTick({ criminalRecordClear: false, recordAsked: false })).toBe(false);
+    expect(needsRecordTick({ criminalRecordClear: true, courierAsk: ask, recordAsked: false })).toBe(false);
+    expect(needsRecordTick({ criminalRecordClear: false, recordAsked: true })).toBe(true);
+  });
+  it('says nothing of a shop owner’s record where the law of the shop’s country asks none (E5)', () => {
+    expect(answersLine({ requirements: { criminalRecordClear: false }, openingHours: {}, recordAsked: false }, t)).not.toContain('tower.approvals.record');
+    expect(answersLine({ requirements: { criminalRecordClear: true }, openingHours: {}, recordAsked: true }, t)).toContain('tower.approvals.recordDeclared');
+  });
+  it('a parcel nobody collects is closed only once its days after notice under its country’s rule are over (E8)', () => {
+    const now = Date.parse('2026-12-15T10:00:00Z');
+    expect(disposalNotYet({ closableFrom: '2026-12-16T10:00:00Z' }, now)).toBe(true);
+    expect(disposalNotYet({ closableFrom: '2026-12-14T10:00:00Z' }, now)).toBe(false);
+    expect(disposalNotYet({}, now)).toBe(false);
+  });
 
   it('puts a shop applicant\'s own answers to the requirements in one line for the reviewer', () => {
     const every = Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, { open: '07:30', close: '19:00' }]));
-    expect(answersLine({ requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-42', criminalRecordClear: true }, openingHours: every }, t)).toBe('tower.approvals.android(version=13) · tower.approvals.powerYes · tower.approvals.hours(from=07:30,to=19:00) · tower.approvals.licence(licence=TL-42) · tower.approvals.recordDeclared');
-    expect(answersLine({ requirements: {}, openingHours: { ...every, sun: null } }, t)).toBe('tower.approvals.android(version=—) · tower.approvals.powerNo · tower.approvals.hours(from=07:30,to=19:00) · tower.approvals.licence(licence=—) · tower.approvals.recordNot');
+    expect(answersLine({ requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-42', criminalRecordClear: true }, openingHours: every }, t)).toBe('tower.approvals.android(version=13) · tower.approvals.powerYes · tower.approvals.hours(from=07:30,to=19:00) · tower.approvals.hoursMeet(has=7,days=5,hours=8) · tower.approvals.licence(licence=TL-42) · tower.approvals.recordDeclared');
+    expect(answersLine({ requirements: {}, openingHours: { ...every, sun: null } }, t)).toBe('tower.approvals.android(version=—) · tower.approvals.powerNo · tower.approvals.hours(from=07:30,to=19:00) · tower.approvals.hoursMeet(has=6,days=5,hours=8) · tower.approvals.licence(licence=—) · tower.approvals.recordNot');
     expect(answersLine({ requirements: { androidVersion: 12 }, openingHours: { ...every, sat: { open: '09:00', close: '13:00' } } }, t)).toContain('tower.approvals.hoursVary');
+    // 2026-12-15 (E6) — four long days and three short: below a shop's least, said with how many such days it has.
+    const four = { ...every, fri: { open: '09:00', close: '16:59' }, sat: null, sun: { open: '10:00', close: '14:00' } };
+    expect(answersLine({ requirements: {}, openingHours: four }, t)).toContain('tower.approvals.hoursBelow(has=4,days=5,hours=8)');
   });
 });
 

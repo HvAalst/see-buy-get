@@ -23,7 +23,7 @@ const shop = (over: Partial<AgentView> = {}): AgentView => ({
   pricePerParcel: 1.5,
   status: 'DRAFT',
   balance: null,
-  setUpLeast: { hours: 10, slots: 6 },
+  setUpLeast: { days: 5, dayHours: 8, slots: 6 },
   ...over,
 });
 
@@ -60,7 +60,7 @@ describe('finishing setting up a shop, tapped', () => {
     expect(card).toContain(t('agent.setUp.pinSub'));
     // The pin is needed before approval, and the line says so (in English: 'Needed before your shop is approved').
     expect(t('agent.setUp.pinSub')).toMatch(/before your shop is approved/);
-    expect(card).toContain(t('agent.setUp.hoursSub', { n: 10 }));
+    expect(card).toContain(t('agent.setUp.hoursSub', { days: 5, hours: 8 }));
     expect(card).toContain(t('agent.setUp.shelfSub', { n: 6 }));
     // A live fact: nothing on it puts it away; its only buttons are its three rows.
     expect(document.querySelectorAll('button').length).toBe(3);

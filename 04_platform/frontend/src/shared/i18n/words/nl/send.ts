@@ -728,4 +728,5 @@ export const words: Record<string, string> = {
   "send.cancel.yes": "Ja, annuleren",
   "send.cancel.keep": "Boeking houden",
   "send.road.how": "Hoe een pakket naar een ander EU-land gaat",
+  "send.point.closedDays": "Dicht {from} t/m {to}",
 };

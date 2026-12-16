@@ -8,15 +8,17 @@ import type { TrainingWords } from '../training.types';
  * record, ticked by staff ("I have cleared the criminal-record check") or by the driver's fleet when it adds them, and on every
  * ask to ride alone by staff (DriverService.decideKyc, FleetMoveService.decideRideAlone). No certificate is asked for, shown or
  * kept anywhere. The names of screens and buttons are the console's own words; a change of those screens changes this in the
- * same commit.
+ * same commit. 2026-12-15 (version 2) — a record is asked only where the law of the country asks it, as its tick list under
+ * Where we operate says (country-checklist.ts criminalRecordAsked, E5): of shop owners, of hub owners at their sign-up, and of
+ * drivers, each apart. Elsewhere nobody is asked, no box is shown, and nobody is refused for it.
  */
 export const en: TrainingWords = {
   title: 'Letting a shop in: the criminal record and the other joining requirements',
-  summary: 'The six things a shop must meet to join; its criminal record, which its owner declares and nobody ticks for them; what the row shows you and what is kept once you decide; and a driver’s criminal-record check, which is a tick of yours, or of their fleet’s for its own driver. For staff who hold vetting.',
+  summary: 'The six things a shop must meet to join; its criminal record, which its owner declares where its country’s law asks it, and nobody ticks for them; what the row shows you and what is kept once you decide; and a driver’s criminal-record check, which is a tick of yours, or of their fleet’s for its own driver. For staff who hold vetting.',
   pages: {
     six: {
       title: 'Six things every shop must meet',
-      body: 'A shop joins only when it meets six things: a shelf of at least 6 slots, rows by columns; open at least 10 hours on an average open day; a phone on Android 10 or newer; power at the shop all day, from mains, solar or a backup; a trading licence number; and a clean criminal record, declared by its owner. The shop answers them itself when it signs up, and its sign-up is not sent until each one is met.',
+      body: 'A shop joins only when it meets six things: a shelf of at least 6 slots, rows by columns; open at least 10 hours on an average open day; a phone on Android 10 or newer; power at the shop all day, from mains, solar or a backup; a trading licence number; and a clean criminal record, declared by its owner. The shop answers them itself when it signs up, and its sign-up is not sent until each one is met. The record is asked only where the law of the shop’s country asks it, as the country’s tick list under “Where we operate” says: elsewhere no shop is asked, and its row says nothing of it.',
       steps: [
         'Open “Joining the network”, under “Waiting on you”. On a shop’s row, “Shelf” gives its slots, and “Kit” gives its own answers: its Android version, its power, its hours, its licence number and its record.',
         'Its shelf and its hours are the shop’s own to set, in its Shop app. You never set them for it.',
@@ -26,11 +28,12 @@ export const en: TrainingWords = {
     },
     record: {
       title: 'The criminal record: the owner declares it',
-      body: 'At sign-up the shop’s owner ticks “I have no criminal record, and SeeBuyGet may check it.” Without the tick, the sign-up cannot be sent. On the row, “Kit” then ends with “clean record declared”. It is the owner’s own word. For a shop there is no record tick of yours: the console asks for no certificate, shows none and keeps none.',
+      body: 'Where the law of the shop’s country asks it, the shop’s owner ticks at sign-up “I have no criminal record, and SeeBuyGet may check it.” Without the tick, the sign-up cannot be sent. On the row, “Kit” then ends with “clean record declared”. It is the owner’s own word. For a shop there is no record tick of yours: the console asks for no certificate, shows none and keeps none.',
       steps: [
         'Read the end of the “Kit” line: “clean record declared”.',
         'A row that says “no clean record declared” cannot be let in: the console answers “Cannot approve: clean criminal record required”. Refuse it, and say why.',
         'Keep no certificate, and no copy of one: not in a reason, an email, a note or “Files”. What SeeBuyGet keeps is the owner’s tick, and nothing more.',
+        'In a country whose law asks no shop owner’s record, “Kit” says nothing of a record, and no shop is refused for it. Where its law asks it of hubs, a hub’s owner ticks the same at sign-up.',
       ],
       remember: 'A shop’s clean record is its owner’s declaration. The console keeps the tick, never a certificate.',
     },
@@ -72,12 +75,13 @@ export const en: TrainingWords = {
         'Read “What they sent — the licence first, then the ID. Tap one to see it full size.”, and the licence’s number and expiry beside it.',
         'Tick “I have cleared the criminal-record check” only for a check you made yourself. “Let them in” stays switched off until you do.',
         'You cannot say it is clear: do not tick. Press “Refuse”, write under “Why are you refusing these papers?”, and press “Refuse and tell them”. The driver reads it, and can send fresh papers.',
+        'In a country whose law asks no driver’s record, the row shows no box and says nothing of a check: “Let them in” is on once you have read the papers.',
       ],
       remember: 'A driver is cleared by your tick, or by their fleet’s for its own driver; never by the driver’s own word.',
     },
     ask: {
       title: 'Riding for themselves: the tick every time',
-      body: 'A driver in no fleet can ask to ride for themselves with their own vehicle. Their row says “In no fleet, asks to ride for themselves: …”, and that the record check is yours to tick. The box is there on every ask, even when a fleet once ticked their check: a fleet’s word was for its own driver, not for somebody SeeBuyGet contracts directly.',
+      body: 'A driver in no fleet can ask to ride for themselves with their own vehicle. Their row says “In no fleet, asks to ride for themselves: …”, and, where the law of the country asks a driver’s record, that the check is yours to tick. There the box is on every ask, even when a fleet once ticked their check: a fleet’s word was for its own driver, not for somebody SeeBuyGet contracts directly.',
       steps: [
         'Read the two photographs sent with the ask: the licence first, then the ID.',
         'A driving licence that has run out cannot be approved: “Cannot approve: the driving licence has expired”. Refuse, with why.',
@@ -214,7 +218,7 @@ export const en: TrainingWords = {
         slots: 'A shelf of at least 6 slots, rows by columns.',
         staff: 'Two people behind the counter whenever it is open.',
       },
-      why: 'The six are: 6 slots, 10 hours on an average open day, Android 10 or newer, power all day, a trading licence number, and a clean criminal record declared. A float, where there is one, is paid in after the shop is let in.',
+      why: 'The six are: 6 slots, 10 hours on an average open day, Android 10 or newer, power all day, a trading licence number, and a clean criminal record declared where the country’s law asks it. A float, where there is one, is paid in after the shop is let in.',
     },
     hours: {
       ask: 'How long must a shop be open to join the network?',
@@ -259,7 +263,7 @@ export const en: TrainingWords = {
         asks: 'The console shows you a box, so that you can tick the record for the shop yourself.',
         refused: 'It is refused: “Cannot approve: clean criminal record required”.',
       },
-      why: 'The server asks the six again at approval, and the record is one of them. Refuse the shop, and say why.',
+      why: 'The server asks the six again at approval, and the record is one of them where the country’s law asks it. Refuse the shop, and say why.',
     },
     idphoto: {
       ask: 'When is the photo of a shop owner’s ID deleted?',

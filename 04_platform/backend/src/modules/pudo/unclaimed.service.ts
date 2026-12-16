@@ -6,12 +6,15 @@ import { ShelfService } from './shelf.service';
 import { ReturnService } from './return.service';
 import { WalletGateService } from './wallet-gate.service';
 import { EXTENSION_H, FREE_EXTENSIONS, NO_ANSWER_AFTER_DAYS, NO_ANSWER_WARN_H, UNCOLLECTED_H } from './pudo.config';
-import { Parcel, ReceiverIntent, isCollectable } from './pudo.types';
+import { Parcel, ReceiverIntent, ReturnOffer, isCollectable } from './pudo.types';
 import { BusinessDoorService } from './business-door.service';
 import { refused } from './notice-words/refuse';
-import { money, said } from './notice-words/say';
+import { countryName, day, money, said } from './notice-words/say';
+import { catalogueEntry } from '../../foundation/countries/catalogue';
+import { unclaimedRuleOf, type UnclaimedGoodsRule } from './country-checklist';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
+import { MdpService } from './mdp.service';
 
 /** A day's rate as the trail has always written it ("KES 50.00"), and its amount, so each language writes it its own way. */
 function rateShown(r: { currency: string; perDay: number }) {
@@ -39,6 +42,37 @@ export interface DisposalRow {
   currency: string;
   /** What `declaredValue` is in: the parcel's own money — the goods were valued where they were sold. */
   valueCurrency: string;
+  /** 2026-12-15 — the country of the shop holding it, whose rule for unclaimed goods applies (E8). */
+  country?: string;
+  /**
+   * 2026-12-15 — THE COUNTRY'S RULE FOR UNCLAIMED GOODS, where two members of staff confirmed one on its tick list (E8): how long
+   * it is kept after notice, the notice, what is done after, and what the shop does with the box. Absent: closing it keeps the
+   * box where it is.
+   */
+  rule?: UnclaimedGoodsRule;
+  /** …and under it, the first day it may be closed: its days after notice over. Absent with no rule. */
+  closableFrom?: string;
+  /** 2026-12-15 — closed once with no rule in force, and kept; back on the list now that its country's rule is known. */
+  kept?: boolean;
+  /**
+   * 2026-12-16 — CLOSED UNDER A RULE THAT SENDS THE BOX TO THE HUB (E8, closed-box.service.ts): where the box is now, by its custody
+   * chain — still at its shop, with the driver the shop handed it to, or kept at the hub for disposal — since when, and what the rule
+   * says is done with it then. Staff record that only once the hub has it.
+   */
+  box?: ClosedBoxWhere;
+}
+
+export interface ClosedBoxWhere {
+  where: 'shop' | 'driver' | 'hub';
+  hubName: string;
+  /** When it came to where it is. */
+  since: string;
+  /** When staff closed it. */
+  closedAt: string;
+  /** What the rule says is done with it at the end (kept | charity | destroyed | sold), as it stood when it was closed. */
+  after: string;
+  /** The driver carrying it, by the name they go by. */
+  driverName?: string;
 }
 
 /**
@@ -72,7 +106,15 @@ export class UnclaimedService {
     @Optional() private readonly doors?: BusinessDoorService,
     // 2026-12-14 — the shop told when its receiver gives a parcel up, and when staff close one (NotificationDispatcher).
     @Optional() private readonly events?: EventBus,
+    // 2026-12-16 — the hub a closed box goes to, under a rule that says the shop hands it to the next driver for the hub (E8).
+    @Optional() private readonly mdps?: MdpService,
   ) {}
+
+  /** 2026-12-16 — the closed boxes on their way to a hub, or kept there, as rows of the list (ClosedBoxService registers them). */
+  private boxRows?: (now: number) => DisposalRow[];
+  registerBoxRows(fn: (now: number) => DisposalRow[]): void {
+    this.boxRows = fn;
+  }
 
   /**
    * Move parcels past their free window into 'Unclaimed', and start their holding clock.
@@ -96,8 +138,9 @@ export class UnclaimedService {
       // Its last leg to its business's door is looking for a driver: nobody is late to collect it.
       if (this.doors?.driverSought(parcel.parcelId)) continue;
       // 2026-11-09 — its shop is closed: nobody can collect it, so its free days do not run out (Q2). Opening again, the time
-      // it was closed is added to them (ParcelService.giveClosedTimeBack).
-      if (parcel.destAgentDid && this.agents?.find(parcel.destAgentDid)?.openState === 'closed') continue;
+      // it was closed is added to them (ParcelService.giveClosedTimeBack). 2026-12-15 — and on a day the shop planned to be closed
+      // (E6): when that closure is over, its days are added the same way (ShopHoursService.giveDaysBack).
+      if (parcel.destAgentDid && this.closedNow(parcel.destAgentDid, now)) continue;
       moved.push(this.parcels.markUnclaimed(parcel.parcelId, now));
     }
     return moved;
@@ -124,7 +167,7 @@ export class UnclaimedService {
     for (const parcel of this.parcels.list({ status: 'Unclaimed' })) {
       if (parcel.relinquishedAt || parcel.noAnswerAt || !parcel.unclaimedAt) continue;
       if (parcel.receiverResponse?.choice === 'not-mine') continue;
-      if (parcel.destAgentDid && this.agents?.find(parcel.destAgentDid)?.openState === 'closed') continue;
+      if (parcel.destAgentDid && this.closedNow(parcel.destAgentDid, now)) continue;
       if (this.parcels.codeHeldUntil(parcel, now)) continue;
       const endsAt = Date.parse(parcel.unclaimedAt) + NO_ANSWER_AFTER_DAYS * 86_400_000;
       if (!Number.isFinite(endsAt)) continue;
@@ -139,6 +182,20 @@ export class UnclaimedService {
       }
     }
     return { warned, ended };
+  }
+
+  /** Closed now: it said "Close for now", or a closure it planned covers this moment (2026-12-15, E6). */
+  private closedNow(did: string, now: number): boolean {
+    return Boolean(this.agents?.closedNow(did, now));
+  }
+
+  /**
+   * 2026-12-15 — RETURN OFFERS TO STORES, SWITCHED ON (the owner, E7: "as per recommendation"): after the window's own sweep and the
+   * end of silence, each store is offered back, once, the parcels of its nobody collects — uncollected, given up or with no answer —
+   * where the country of the shop holding it has a confirmed rule for unclaimed goods (ReturnService.sweep asks it).
+   */
+  offerReturns(now: number = Date.now()): ReturnOffer[] {
+    return this.returns.sweep(now);
   }
 
   /**
@@ -297,10 +354,17 @@ export class UnclaimedService {
       .list({ status: 'Unclaimed' })
       // 2026-12-14 — …and one whose holding stopped with no answer from its receiver, as a given-up one (endSilence).
       .filter((p) => (p.relinquishedAt || p.noAnswerAt) && !this.hasOpenOffer(p.parcelId))
+      // 2026-12-15 — one staff closed with no rule in force is kept, off the list, until its country's rule is known (E8).
+      .filter((p) => !p.disposal?.kept || Boolean(unclaimedRuleOf(this.countryOfParcel(p))))
       .map((p) => {
         const holding = this.parcels.holdingOwed(p, now);
         const since = (p.relinquishedAt ?? p.noAnswerAt)!;
+        const country = this.countryOfParcel(p);
+        const rule = unclaimedRuleOf(country);
         return {
+          ...(country ? { country } : {}),
+          ...(rule ? { rule: { ...rule }, closableFrom: new Date(this.closableFrom(p, rule)).toISOString() } : {}),
+          ...(p.disposal?.kept ? { kept: true } : {}),
           parcelId: p.parcelId,
           agentDid: p.destAgentDid,
           ...(p.destAgentDid && this.agents?.find(p.destAgentDid)?.shopName ? { shopName: this.agents.find(p.destAgentDid)!.shopName } : {}),
@@ -311,8 +375,10 @@ export class UnclaimedService {
           owedToShop: holding.amount,
           currency: holding.currency,
           valueCurrency: parcelCurrency(p),
-        };
+        } as DisposalRow;
       })
+      // 2026-12-16 — and each box closed under a rule that sends it to the hub, until staff record what was done with it (E8).
+      .concat(this.boxRows?.(now) ?? [])
       .sort((a, b) => a.relinquishedAt.localeCompare(b.relinquishedAt));
   }
 
@@ -324,7 +390,7 @@ export class UnclaimedService {
    * ended it, and the network absorbs it rather than letting a shortfall settle quietly on a shopkeeper
    * who did the work and had no say in any of it.
    */
-  writeOff(parcelId: string, by: string, reason?: string, now: number = Date.now()): { parcelId: string; paidToShop: number; currency: string } {
+  writeOff(parcelId: string, by: string, reason?: string, now: number = Date.now()): { parcelId: string; paidToShop: number; currency: string; kept: boolean; toHub?: string } {
     const parcel = this.parcels.get(parcelId);
     // 2026-12-14 — given up by its receiver, or on the list because they never answered (endSilence).
     if (!parcel.relinquishedAt && !parcel.noAnswerAt) {
@@ -333,17 +399,68 @@ export class UnclaimedService {
     if (this.hasOpenOffer(parcelId)) {
       throw refused('INVALID_STATE', said('refuse.unclaimed.theSenderStillHasAn'));
     }
+    // 2026-12-15 — THE COUNTRY'S RULE FOR UNCLAIMED GOODS (E8; one function, country-checklist.ts), asked before anything is
+    // written. With none confirmed, the box is kept (below) — and one kept already waits for the rule, closed once is enough.
+    // Under one, its days after notice must be over first.
+    const country = this.countryOfParcel(parcel);
+    const rule = unclaimedRuleOf(country);
+    if (!rule && parcel.disposal?.kept) throw refused('INVALID_STATE', said('refuse.unclaimed.thatParcelIsNoLonger2'));
+    if (rule) {
+      const from = this.closableFrom(parcel, rule);
+      if (now < from) {
+        const ymd = new Date(from).toISOString().slice(0, 10);
+        throw refused('INVALID_STATE', said('refuse.checklist.keptDaysNotOver', { country: countryName(catalogueEntry(country)?.name ?? country ?? '', country ?? ''), days: rule.keptDays, day: day(ymd, ymd) }), { closableFrom: new Date(from).toISOString() });
+      }
+    }
+    // 2026-12-16 — THE CLOSED BOX GOES TO THE HUB where the rule says so (E8): the hub serving its shop's area now, asked before
+    // anything is written. Where none does, the shop keeps the box aside until staff collect it, as under `keep`, and is told so.
+    const toHub = rule?.shopDoes === 'to_hub' ? this.hubOf(parcel, now) : undefined;
     const paidToShop = this.settleToShop(parcel, now);
-    // cancel() releases the shelf slot and writes the terminal scan — the shop gets its slot back here
-    // exactly as it does on the return path, which was the point of all of this.
-    this.parcels.cancel(parcelId, by, reason?.trim() || 'disposed under local rules');
+    const at = new Date(now).toISOString();
+    const why = reason?.trim() || undefined;
+    if (!rule) {
+      // NOTHING PHYSICAL IS CLOSED (E8, the recommendation the owner kept): the shop is paid for the days, and the box stays on its
+      // shelf — still its owner's, their code still opens it — kept until the country's rule is known, when it is on the list again.
+      parcel.disposal = { at, by, ...(why ? { reason: why } : {}), kept: true };
+      this.parcels.annotate(parcelId, 'network', said('scanNote.keptNoRule'));
+    } else {
+      // Under the rule, as it stands today: kept with the parcel, so what the shop is told is what it was told.
+      parcel.disposal = { at, by, ...(why ? { reason: why } : {}), rule: { ...rule }, ...(toHub ? { toHub } : {}) };
+      // cancel() releases the shelf slot and writes the terminal scan — the shop gets its slot back here
+      // exactly as it does on the return path, which was the point of all of this.
+      this.parcels.cancel(parcelId, by, why || 'disposed under local rules');
+      // …and where it goes to the hub, its trail says so: the shop hands it to the next driver for that hub (closed-box.service.ts).
+      if (toHub) this.parcels.annotate(parcelId, 'network', said('scanNote.closedBoxForHub', { hub: toHub.hubName }));
+    }
     // Said with its money, as the queue said it before the button was pressed.
     const currency = this.parcels.holdingOwed(parcel, now).currency;
-    // 2026-12-14 — the shop holding it is told, once (a closed parcel cannot be closed again), with what it was paid.
+    // 2026-12-14 — the shop holding it is told, once (a closed parcel cannot be closed again), with what it was paid — and
+    // (2026-12-15) what it does with the box: keep it, or what the country's rule says.
     if (parcel.destAgentDid) {
-      void this.events?.publish(GlosEvent.Pudo.ParcelWrittenOff, { parcelId, agentDid: parcel.destAgentDid, paidToShop, currency }, { source: 'pudo' }).catch(() => undefined);
+      void this.events
+        ?.publish(GlosEvent.Pudo.ParcelWrittenOff, { parcelId, agentDid: parcel.destAgentDid, paidToShop, currency, kept: !rule, ...(rule ? { rule: { ...rule } } : {}), ...(country ? { country } : {}), ...(toHub ? { toHub: toHub.hubName } : {}) }, { source: 'pudo' })
+        .catch(() => undefined);
     }
-    return { parcelId, paidToShop, currency };
+    return { parcelId, paidToShop, currency, kept: !rule, ...(toHub ? { toHub: toHub.hubName } : {}) };
+  }
+
+  /** 2026-12-16 — the hub a closed box goes to: the one serving its shop's area now (MdpService.mdpForZone), or none. */
+  private hubOf(parcel: Parcel, now: number): { mdpId: string; hubName: string } | undefined {
+    const shop = parcel.destAgentDid ? this.agents?.find(parcel.destAgentDid) : undefined;
+    const hub = shop?.zone ? this.mdps?.mdpForZone(shop.zone, now) : undefined;
+    return hub ? { mdpId: hub.mdpId, hubName: hub.name } : undefined;
+  }
+
+  /** 2026-12-15 — the country of the shop holding it: whose rule for unclaimed goods applies (E8). */
+  countryOfParcel(parcel: Parcel): string | undefined {
+    const shop = parcel.destAgentDid ? this.agents?.find(parcel.destAgentDid) : undefined;
+    return shop ? this.agents!.countryOf(shop) : undefined;
+  }
+
+  /** The first moment a parcel may be closed under a rule: its days after notice over — the final notice, when its free time ran out. */
+  private closableFrom(parcel: Parcel, rule: UnclaimedGoodsRule): number {
+    const notice = Date.parse(parcel.unclaimedAt ?? parcel.relinquishedAt ?? parcel.noAnswerAt ?? '');
+    return (Number.isFinite(notice) ? notice : 0) + rule.keptDays * 86_400_000;
   }
 
   /**

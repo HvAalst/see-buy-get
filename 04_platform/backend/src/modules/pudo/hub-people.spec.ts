@@ -148,6 +148,55 @@ describe('a hub’s people (hub plan part 7)', () => {
     });
   });
 
+  /*
+   * 2026-12-15 — WHAT THE HUB EARNED AND WAS PAID, FOR A SUPERVISOR ITS OWNER LETS SEE IT (E9): off by default, one by one, taken
+   * back; a clerk never; kept on the hub's own lines of who did what.
+   */
+  describe('a supervisor let see the hub’s pay (E9, 2026-12-15)', () => {
+    const memberOf = (who: IntrospectionResult) => who.revocationKey!.slice(STAFF_KEY_PREFIX.length);
+
+    it('off by default; let in one by one by the owner, taken back — and the owner reads it always, a clerk never', () => {
+      const boss = working('Achieng', 'supervisor');
+      const other = working('Baraka', 'supervisor');
+      const clerk = working('Otieno');
+      expect(svc.readsEarnings(ownerOf())).toBe(true);
+      expect([boss, other, clerk].map((w) => svc.readsEarnings(w))).toEqual([false, false, false]);
+      expect(svc.setSeesEarnings(HUB_DID, memberOf(boss), true, ownerOf(), NOW)).toMatchObject({ seesEarnings: true });
+      expect([boss, other, clerk].map((w) => svc.readsEarnings(w))).toEqual([true, false, false]);
+      expect(svc.setSeesEarnings(HUB_DID, memberOf(boss), false, ownerOf(), NOW).seesEarnings).toBeFalsy();
+      expect(svc.readsEarnings(boss)).toBe(false);
+      // Nobody else's sign-in, and never SeeBuyGet staff.
+      expect(svc.readsEarnings({ active: true, role: 'operator' } as IntrospectionResult)).toBe(false);
+      expect(svc.readsEarnings(ownerOf(OTHER_DID))).toBe(true);
+    });
+
+    it('refused before anything is written: a clerk, a person not yet working, another hub’s; made a clerk, it goes', () => {
+      const clerk = working('Otieno');
+      expect(() => svc.setSeesEarnings(HUB_DID, memberOf(clerk), true, ownerOf(), NOW)).toThrow(/Otieno is a clerk/);
+      const asked = add('Wanjiru', 'supervisor');
+      expect(() => svc.setSeesEarnings(HUB_DID, asked.memberId, true, ownerOf(), NOW)).toThrow(/Wanjiru/);
+      const elsewhere = working('Juma', 'supervisor', OTHER_DID);
+      expect(() => svc.setSeesEarnings(HUB_DID, memberOf(elsewhere), true, ownerOf(), NOW)).toThrow(/No such person/);
+      expect([clerk, elsewhere].map((w) => svc.readsEarnings(w))).toEqual([false, false]);
+      // Let in, then made a clerk: the view goes with the role, and made a supervisor again it is off until said.
+      const boss = working('Achieng', 'supervisor');
+      svc.setSeesEarnings(HUB_DID, memberOf(boss), true, ownerOf(), NOW);
+      svc.setRole(HUB_DID, memberOf(boss), 'clerk');
+      expect(svc.readsEarnings(boss)).toBe(false);
+      svc.setRole(HUB_DID, memberOf(boss), 'supervisor');
+      expect(svc.readsEarnings(boss)).toBe(false);
+    });
+
+    it('each grant and take-back is on the hub’s own lines of who did what, under the person — once, where something changed', () => {
+      const boss = working('Achieng', 'supervisor');
+      svc.setSeesEarnings(HUB_DID, memberOf(boss), true, ownerOf(), NOW);
+      svc.setSeesEarnings(HUB_DID, memberOf(boss), true, ownerOf(), NOW + 60_000);
+      svc.setSeesEarnings(HUB_DID, memberOf(boss), false, ownerOf(), NOW + 120_000);
+      const lines = svc.floorLog(ownerOf()).filter((a) => a.ref === 'Achieng');
+      expect(lines.map((a) => a.act)).toEqual(['took back a supervisor’s view of what the hub earned and was paid', 'let a supervisor see what the hub earned and was paid']);
+    });
+  });
+
   describe('“Who did what”, line by line (the owner’s answer H4, 2026-12-09)', () => {
     it('the owner reads every line; a supervisor the lines of whoever is a clerk now — never their own, another supervisor’s or the owner’s; a clerk none', () => {
       const boss = working('Achieng', 'supervisor');

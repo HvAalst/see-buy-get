@@ -2189,4 +2189,10 @@ export const words: Record<string, string> = {
   "common.manifest.gap.vehicle_country": "Waar het voertuig is geregistreerd, zoals in de papieren staat (het kantoor van de vervoerder)",
   "common.manifest.gap.yellow_card": "De COMESA Yellow Card (gele kaart) van het voertuig, nog geldig, in de papieren (het kantoor van de vervoerder)",
   "common.manifest.gap.passport": "Het paspoort van de chauffeur, nog geldig, vastgelegd door het kantoor van de vervoerder of het netwerk",
+  "common.recordDeclaration.title": "Je verklaring dat je geen strafblad hebt",
+  "common.recordDeclaration.why": "De wet van je land vraagt dit nu van elke winkel en hub, ook van wie al werkt.",
+  "common.recordDeclaration.goesOn": "Je werk gaat gewoon door: vink de regel aan en verstuur hem.",
+  "common.recordDeclaration.tick": "Ik heb geen strafblad, en SeeBuyGet mag dat nagaan.",
+  "common.recordDeclaration.send": "Mijn verklaring versturen",
+  "common.recordDeclaration.thanks": "Dank je: je verklaring wordt bij je papieren bewaard.",
 };

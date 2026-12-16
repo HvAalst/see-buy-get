@@ -60,9 +60,12 @@ export class QuoteBookService {
    * extending it would move the exchange risk from the buyer, who chose to ship across a border, onto the
    * sister that has to hand a foreign shop exactly what it asked for.
    */
-  hold(input: { vendorId: string; mode: ApiKeyMode; quote: ShipmentQuote; fromPointId: string; toPointId: string; size: string; weightKg: number; dimensionsCm?: { l: number; w: number; h: number } }): HeldQuote {
-    const now = Date.now();
-    const ordinary = now + QUOTE_TTL_MIN * 60_000;
+  /**
+   * `holdForMs`: 2026-12-15 — a price held longer than a checkout's hour, where a person is told they may act on it in days (a
+   * return a store accepted, carried to a shop some day this fortnight: buyer-return.service.ts). Still capped by any FX expiry.
+   */
+  hold(input: { vendorId: string; mode: ApiKeyMode; quote: ShipmentQuote; fromPointId: string; toPointId: string; size: string; weightKg: number; dimensionsCm?: { l: number; w: number; h: number }; holdForMs?: number }, now: number = Date.now()): HeldQuote {
+    const ordinary = now + (input.holdForMs && input.holdForMs > 0 ? input.holdForMs : QUOTE_TTL_MIN * 60_000);
     const fx = input.quote.fx ? new Date(input.quote.fx.expiresAt).getTime() : undefined;
     const expires = fx && Number.isFinite(fx) ? Math.min(ordinary, fx) : ordinary;
     const record: HeldQuote = {
@@ -89,7 +92,7 @@ export class QuoteBookService {
    * an unknown name is a bug in their code, an expired one means re-quote, a spent one means they are
    * reusing a promise, and a wrong owner or mode means they crossed two worlds.
    */
-  require(quoteId: string, vendorId: string, mode: ApiKeyMode): HeldQuote {
+  require(quoteId: string, vendorId: string, mode: ApiKeyMode, now: number = Date.now()): HeldQuote {
     const record = this.held.get(quoteId?.trim());
     if (!record) throw refused('NOT_FOUND', said('refuse.quoteBook.noSuchQuoteAskFor', { quoteId }));
     // Same refusal for a stranger's quote as for one that never existed. Telling somebody that an id they
@@ -103,7 +106,7 @@ export class QuoteBookService {
         shipmentId: record.redeemedAs,
       });
     }
-    if (new Date(record.expiresAt).getTime() <= Date.now()) {
+    if (new Date(record.expiresAt).getTime() <= now) {
       throw refused('WINDOW_EXPIRED', said('refuse.quoteBook.quoteExpiredAtAskFor', { quoteId, expiresAt: record.expiresAt }));
     }
     return record;

@@ -4437,6 +4437,604 @@
         ]
       }
     },
+    "/v1/sbg/identity/parcels/{id}/return": {
+      "get": {
+        "operationId": "BuyerReturn.terms",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerReturnTerms"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "BuyerReturn"
+        ]
+      },
+      "post": {
+        "operationId": "BuyerReturn.ask",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskReturnDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerReturnView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The buyer asks to send it back: why, photos if they like, and the shop they will hand it in at. Their own parcel only.",
+        "tags": [
+          "BuyerReturn"
+        ]
+      }
+    },
+    "/v1/sbg/vendors/{id}/return-requests": {
+      "get": {
+        "operationId": "BuyerReturn.storeList",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "BuyerReturn"
+        ]
+      }
+    },
+    "/v1/sbg/vendors/{id}/return-requests/{returnId}/accept": {
+      "post": {
+        "operationId": "BuyerReturn.accept",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "returnId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptReturnDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreReturnRow"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Yes: the way back priced and held for the buyer's code. A store that pays is refused while its balance is short of it.",
+        "tags": [
+          "BuyerReturn"
+        ]
+      }
+    },
+    "/v1/sbg/vendors/{id}/return-requests/{returnId}/decline": {
+      "post": {
+        "operationId": "BuyerReturn.decline",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "returnId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeclineBuyerReturnDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreReturnRow"
+                }
+              }
+            }
+          }
+        },
+        "summary": "No, and why: the buyer reads it. The goods stay the buyer's.",
+        "tags": [
+          "BuyerReturn"
+        ]
+      }
+    },
+    "/v1/sbg/vendors/{id}/return-requests/{returnId}/photos/{mediaId}": {
+      "get": {
+        "operationId": "BuyerReturn.storePhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "returnId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "One of the buyer's photos of a return asked of this store: only those, never kept by the browser.",
+        "tags": [
+          "BuyerReturn"
+        ]
+      }
+    },
+    "/v1/sbg/agents/{did}/buyer-returns/{code}": {
+      "get": {
+        "operationId": "BuyerReturn.counterLook",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterReturnView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "BuyerReturn"
+        ]
+      }
+    },
+    "/v1/sbg/agents/{did}/buyer-returns/{code}/take-in": {
+      "post": {
+        "operationId": "BuyerReturn.counterTakeIn",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakeInReturnDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterReturnDone"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The counter takes it in: the return made from the held price, billed to whoever pays, the label to stick on.",
+        "tags": [
+          "BuyerReturn"
+        ]
+      }
+    },
+    "/v1/sbg/buyer-returns": {
+      "get": {
+        "operationId": "BuyerReturn.staffList",
+        "parameters": [
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "asked",
+                "accepted",
+                "declined",
+                "handed_in",
+                "lapsed"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "BuyerReturn"
+        ]
+      }
+    },
+    "/v1/sbg/shipping/returns": {
+      "get": {
+        "operationId": "BuyerReturnApi.list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "The returns asked of this store, those waiting for its answer first.",
+        "tags": [
+          "BuyerReturnApi"
+        ]
+      }
+    },
+    "/v1/sbg/shipping/returns/{returnId}/answer": {
+      "post": {
+        "operationId": "BuyerReturnApi.answer",
+        "parameters": [
+          {
+            "name": "returnId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerReturnDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreReturnRow"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The store's answer: `accept`, with `backTo` where the parcel was not handed in at a shop; or not, with `reason`.",
+        "tags": [
+          "BuyerReturnApi"
+        ]
+      }
+    },
+    "/v1/sbg/record-declarations/missing": {
+      "get": {
+        "operationId": "RecordDeclaration.missing",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Vetting staff: every shop, hub and driver let in before their country asked a criminal record, without one — each in its country.",
+        "tags": [
+          "RecordDeclaration"
+        ]
+      }
+    },
+    "/v1/sbg/fleet/drivers/{did}/record-checked": {
+      "post": {
+        "operationId": "RecordDeclaration.recordChecked",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordCheckedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Vetting staff checked a driver's record themselves, as at approval: kept with who ticked it, only where the country asks it.",
+        "tags": [
+          "RecordDeclaration"
+        ]
+      }
+    },
+    "/v1/sbg/agents/{did}/record-declaration": {
+      "get": {
+        "operationId": "RecordDeclaration.shopView",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordDeclarationView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The shop's owner: whether they have a declaration to make.",
+        "tags": [
+          "RecordDeclaration"
+        ]
+      },
+      "post": {
+        "operationId": "RecordDeclaration.shopDeclare",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeclareRecordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordDeclarationView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The shop's owner declares it: the same words as at sign-up.",
+        "tags": [
+          "RecordDeclaration"
+        ]
+      }
+    },
+    "/v1/sbg/mdps/{id}/record-declaration": {
+      "get": {
+        "operationId": "RecordDeclaration.hubView",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordDeclarationView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The hub's owner: whether they have a declaration to make.",
+        "tags": [
+          "RecordDeclaration"
+        ]
+      },
+      "post": {
+        "operationId": "RecordDeclaration.hubDeclare",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeclareRecordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordDeclarationView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The hub's owner declares it: the same words as at sign-up.",
+        "tags": [
+          "RecordDeclaration"
+        ]
+      }
+    },
     "/v1/sbg/national-rules": {
       "get": {
         "operationId": "NationalRules.view",
@@ -4655,6 +5253,196 @@
         },
         "tags": [
           "NationalRules"
+        ]
+      }
+    },
+    "/v1/sbg/country-checklists": {
+      "get": {
+        "operationId": "CountryChecklist.list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Every country recorded under Where we operate, and how far its tick list is.",
+        "tags": [
+          "CountryChecklist"
+        ]
+      }
+    },
+    "/v1/sbg/country-checklists/{country}": {
+      "get": {
+        "operationId": "CountryChecklist.one",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One country's tick list, with the readiness facts the console already knows.",
+        "tags": [
+          "CountryChecklist"
+        ]
+      }
+    },
+    "/v1/sbg/country-checklists/{country}/{item}/tick": {
+      "post": {
+        "operationId": "CountryChecklist.tick",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "item",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChecklistTickDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CountryChecklist"
+        ]
+      }
+    },
+    "/v1/sbg/country-checklists/{country}/{item}/confirm": {
+      "post": {
+        "operationId": "CountryChecklist.confirm",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "item",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChecklistConfirmDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CountryChecklist"
+        ]
+      }
+    },
+    "/v1/sbg/country-checklists/{country}/{item}/decline": {
+      "post": {
+        "operationId": "CountryChecklist.decline",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "item",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChecklistDeclineDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CountryChecklist"
         ]
       }
     },
@@ -10646,7 +11434,7 @@
             }
           }
         },
-        "summary": "2026-12-14 — WHAT THE HUB WAS PAID (the owner's rule: a hub is paid its own fee, at the custody event): this week and last,\nSunday to Saturday, for its sorting, its bags passed on and its receiving, each with how many and how much — read from its\ncompany's books, where each was booked as the work was done. Its owner's alone, as its fee is: not its people, not staff (who\nread the company's books). Where a partner pays the hub instead, nothing is booked here (`ours` false).",
+        "summary": "2026-12-14 — WHAT THE HUB WAS PAID (the owner's rule: a hub is paid its own fee, at the custody event): this week and last,\nSunday to Saturday, for its sorting, its bags passed on and its receiving, each with how many and how much — read from its\ncompany's books, where each was booked as the work was done. Its owner's, and since 2026-12-15 a supervisor's the owner let in\n(E9): never a clerk, not staff (who read the company's books). Where a partner pays the hub instead, nothing is booked here\n(`ours` false). Open to the hub's people at the guard; the door (earningHub) asks who they are.",
         "tags": [
           "HubSpace"
         ]
@@ -22381,7 +23169,136 @@
             }
           }
         },
-        "summary": "Set the weekly opening schedule (pickup window + ETA constraint).",
+        "summary": "Set the weekly opening schedule (pickup window + ETA constraint). 2026-12-15 — once approved, never below a shop's least: 5 days a\nweek, 8 hours on each (E6; AgentService.setHours refuses, saying what is needed).",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/agents/{did}/closures": {
+      "post": {
+        "operationId": "Sbg.planClosure",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanClosureDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agent"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-15 — THE SHOP PLANS A CLOSURE (a holiday; the owner, E6): its first and last day, and why if it wishes. The shop's own act,\nfrom its owner's sign-in; refused before anything is written (shop-closure.ts). The receivers of its shelf are told its days.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/agents/{did}/closures/{closureId}/shorten": {
+      "post": {
+        "operationId": "Sbg.shortenClosure",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "closureId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShortenClosureDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agent"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-15 — a closure's last day brought forward (E6): the receivers of its shelf are told the new days.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/agents/{did}/closures/{closureId}/call-off": {
+      "post": {
+        "operationId": "Sbg.callOffClosure",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "closureId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agent"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-15 — a closure called off (E6): before its first day it closes nothing; during it, the shop opens again now.",
         "tags": [
           "Sbg"
         ]
@@ -23108,7 +24025,8 @@
                 "TOP_UP_FEE",
                 "FEE",
                 "LABOR_PAYOUT",
-                "REFUND"
+                "REFUND",
+                "TAKE_OUT"
               ]
             }
           },
@@ -23213,7 +24131,8 @@
                 "TOP_UP_FEE",
                 "FEE",
                 "LABOR_PAYOUT",
-                "REFUND"
+                "REFUND",
+                "TAKE_OUT"
               ]
             }
           },
@@ -23318,7 +24237,8 @@
                 "TOP_UP_FEE",
                 "FEE",
                 "LABOR_PAYOUT",
-                "REFUND"
+                "REFUND",
+                "TAKE_OUT"
               ]
             }
           },
@@ -26666,6 +27586,21 @@
         ]
       }
     },
+    "/v1/sbg/shop-hours-watch": {
+      "get": {
+        "operationId": "Sbg.shopHoursWatch",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-10 (w6-hub round 3) — THE APPROVED SHOPS AND HUBS THAT CHANGED THEIR ADDRESS, not yet looked at by staff (re-checking a\nvetted address when it changes is common practice). Each keeps working; this is a list to look at, never a hold. Oldest first,\neach with the address before and now, and how far its own pin stands from where its new address places it.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/address-changes": {
       "get": {
         "operationId": "Sbg.addressChanges",
@@ -26675,7 +27610,6 @@
             "description": ""
           }
         },
-        "summary": "2026-12-10 (w6-hub round 3) — THE APPROVED SHOPS AND HUBS THAT CHANGED THEIR ADDRESS, not yet looked at by staff (re-checking a\nvetted address when it changes is common practice). Each keeps working; this is a list to look at, never a hold. Oldest first,\neach with the address before and now, and how far its own pin stands from where its new address places it.",
         "tags": [
           "Sbg"
         ]
@@ -31429,17 +32363,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/FleetDriver"
-                  }
-                }
-              }
-            }
+            "description": ""
           }
         },
         "tags": [
@@ -48592,6 +49516,612 @@
         ]
       }
     },
+    "/v1/sbg/agents/{did}/take-out": {
+      "get": {
+        "operationId": "ShopTakeOut.shopView",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopTakeOutView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Where this shop stands: whether it may take money out now, how much, to which number, and its latest take-out.",
+        "tags": [
+          "ShopTakeOut"
+        ]
+      },
+      "post": {
+        "operationId": "ShopTakeOut.ask",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopTakeOutAskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopTakeOutView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Take money out of the balance: the shop alone, from its own sign-in.",
+        "tags": [
+          "ShopTakeOut"
+        ]
+      }
+    },
+    "/v1/sbg/agents/{did}/take-out/{takeOutId}/cancel": {
+      "post": {
+        "operationId": "ShopTakeOut.cancel",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "takeOutId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopTakeOutView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-16 (G-2) — the shop cancels its take-out while it is asked or raised, not yet sent: back into its balance at once.",
+        "tags": [
+          "ShopTakeOut"
+        ]
+      }
+    },
+    "/v1/sbg/entities/{entityId}/shop-take-outs": {
+      "get": {
+        "operationId": "ShopTakeOut.waiting",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShopTakeOutWaitingRow"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-16 (G-3) — this company's shops' take-outs still waiting to be paid, and why a run passed each by: staff who keep the money.",
+        "tags": [
+          "ShopTakeOut"
+        ]
+      }
+    },
+    "/v1/sbg/entities/{entityId}/shop-take-outs/{takeOutId}/put-back": {
+      "post": {
+        "operationId": "ShopTakeOut.putBack",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "takeOutId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopTakeOutPutBackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShopTakeOutWaitingRow"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-16 (G-3) — staff put a waiting take-out back into the shop's balance, with why: one person, by their own sign-in.",
+        "tags": [
+          "ShopTakeOut"
+        ]
+      }
+    },
+    "/v1/sbg/entities/{entityId}/shop-take-out/limits": {
+      "post": {
+        "operationId": "ShopTakeOut.proposeLimits",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopTakeOutLimitsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopTakeOutSettingView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-16 (G-4) — propose the least and the most per take-out, for a second person to approve.",
+        "tags": [
+          "ShopTakeOut"
+        ]
+      }
+    },
+    "/v1/sbg/entities/{entityId}/shop-take-out/limits/approve": {
+      "post": {
+        "operationId": "ShopTakeOut.approveLimits",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopTakeOutSettingView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The second person approves the least and the most: never the one who proposed them.",
+        "tags": [
+          "ShopTakeOut"
+        ]
+      }
+    },
+    "/v1/sbg/entities/{entityId}/shop-take-out/limits/decline": {
+      "post": {
+        "operationId": "ShopTakeOut.declineLimits",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopTakeOutSettingView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A change of the least and the most declined, or withdrawn by the one who proposed it.",
+        "tags": [
+          "ShopTakeOut"
+        ]
+      }
+    },
+    "/v1/sbg/entities/{entityId}/shop-take-out": {
+      "get": {
+        "operationId": "ShopTakeOut.setting",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopTakeOutSettingView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Whether this company's shops may take money out, a switch-on waiting for a second person, and who did what.",
+        "tags": [
+          "ShopTakeOut"
+        ]
+      },
+      "post": {
+        "operationId": "ShopTakeOut.setSwitch",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopTakeOutSwitchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopTakeOutSettingView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "`on: true` proposes switching it on, for a second person to approve; `on: false` switches it off at once (or declines a proposal).",
+        "tags": [
+          "ShopTakeOut"
+        ]
+      }
+    },
+    "/v1/sbg/entities/{entityId}/shop-take-out/approve": {
+      "post": {
+        "operationId": "ShopTakeOut.approve",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopTakeOutSettingView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The second person approves switching it on: never the one who proposed it.",
+        "tags": [
+          "ShopTakeOut"
+        ]
+      }
+    },
+    "/v1/sbg/agents/{did}/closed-boxes": {
+      "get": {
+        "operationId": "ClosedBox.atShop",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopClosedBoxesView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The closed boxes at this shop waiting for the next driver going to their hub: on its \"Hand to the bus\" screen.",
+        "tags": [
+          "ClosedBox"
+        ]
+      }
+    },
+    "/v1/sbg/agents/{did}/closed-boxes/hand": {
+      "post": {
+        "operationId": "ClosedBox.handClosedBox",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopClosedBoxHandDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopClosedBoxHandedView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The shop scans closed boxes out to the driver, by the pass on the driver's phone, as every hand-over to a driver is read.",
+        "tags": [
+          "ClosedBox"
+        ]
+      }
+    },
+    "/v1/sbg/closed-boxes/mine": {
+      "get": {
+        "operationId": "ClosedBox.mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverClosedBoxesView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The driver's own: boxes to collect where they take a bag to the box's hub, and the boxes with them.",
+        "tags": [
+          "ClosedBox"
+        ]
+      }
+    },
+    "/v1/sbg/mdps/{id}/closed-boxes": {
+      "get": {
+        "operationId": "ClosedBox.atHub",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubClosedBoxesView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The hub's: boxes on their way here with a driver, and those kept here for disposal.",
+        "tags": [
+          "ClosedBox"
+        ]
+      }
+    },
+    "/v1/sbg/mdps/{id}/closed-boxes/take-in": {
+      "post": {
+        "operationId": "ClosedBox.takeInClosedBox",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HubClosedBoxTakeInDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubClosedBoxesView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The hub scans a closed box in from the driver who brought it, and keeps it for disposal: its own people, on its floor.",
+        "tags": [
+          "ClosedBox"
+        ]
+      }
+    },
+    "/v1/sbg/parcels/{id}/disposed": {
+      "post": {
+        "operationId": "ClosedBox.disposed",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClosedBoxDisposedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClosedBoxDoneView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Staff record what was done with a closed box kept at its hub, under its country's rule: who and when.",
+        "tags": [
+          "ClosedBox"
+        ]
+      }
+    },
     "/v1/sbg/mollie/invoices": {
       "get": {
         "operationId": "Mollie.invoices",
@@ -50018,6 +51548,47 @@
           }
         },
         "summary": "2026-12-08 — a hub person made a supervisor, or a clerk again: the hub's owner alone (hub plan part 7, D6).",
+        "tags": [
+          "ShopStaff"
+        ]
+      }
+    },
+    "/v1/sbg/hub/staff/{memberId}/earnings": {
+      "post": {
+        "operationId": "ShopStaff.hubSeesEarnings",
+        "parameters": [
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HubSeesEarningsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopStaffView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-15 — a supervisor let in to \"What you earned and were paid\", or that taken back (E9): the hub's owner alone — its people\nnever reach a route without `@AtTheCounter`, SeeBuyGet staff are refused by name. Kept in \"Who did what\" by the service.",
         "tags": [
           "ShopStaff"
         ]
@@ -59295,6 +60866,445 @@
           "action"
         ]
       },
+      "BuyerReturnView": {
+        "type": "object",
+        "properties": {
+          "returnId": {
+            "type": "string"
+          },
+          "parcelId": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "accepted",
+              "declined",
+              "lapsed",
+              "asked",
+              "handed_in"
+            ],
+            "type": "string"
+          },
+          "storeName": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "photoCount": {
+            "type": "number"
+          },
+          "paidBy": {
+            "enum": [
+              "vendor",
+              "buyer"
+            ],
+            "type": "string"
+          },
+          "askedAt": {
+            "type": "string"
+          },
+          "fromShop": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": "string"
+          },
+          "declineReason": {
+            "type": "string"
+          },
+          "toShop": {
+            "type": "string"
+          },
+          "price": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "number"
+              },
+              "currency": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "amount",
+              "currency"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "codeUntil": {
+            "type": "string"
+          },
+          "returnParcelId": {
+            "type": "string"
+          },
+          "handedInAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "returnId",
+          "parcelId",
+          "state",
+          "storeName",
+          "reason",
+          "photoCount",
+          "paidBy",
+          "askedAt",
+          "fromShop"
+        ]
+      },
+      "BuyerReturnTerms": {
+        "type": "object",
+        "properties": {
+          "can": {
+            "description": "`yes`: it may be asked; `asked`: it was (see `current`); `none`: the store takes no returns here; `closed`: the days ran out; `no`: not a store's collected parcel.",
+            "enum": [
+              "closed",
+              "yes",
+              "none",
+              "asked",
+              "no"
+            ],
+            "type": "string"
+          },
+          "storeName": {
+            "type": "string"
+          },
+          "paidBy": {
+            "enum": [
+              "vendor",
+              "buyer"
+            ],
+            "type": "string"
+          },
+          "windowDays": {
+            "type": "number"
+          },
+          "windowEndsAt": {
+            "type": "string"
+          },
+          "shop": {
+            "type": "object",
+            "properties": {
+              "did": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "did",
+              "name"
+            ]
+          },
+          "current": {
+            "$ref": "#/components/schemas/BuyerReturnView"
+          }
+        },
+        "required": [
+          "can"
+        ]
+      },
+      "AskReturnDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          },
+          "photoRefs": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fromShopDid": {
+            "type": "string",
+            "description": "The shop it will be handed in at, where not the one it was collected at.",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "AcceptReturnDto": {
+        "type": "object",
+        "properties": {
+          "backTo": {
+            "type": "string",
+            "description": "The shop it comes back to, where the parcel was not handed in at one (or the store wants another).",
+            "maxLength": 200
+          }
+        }
+      },
+      "StoreReturnRow": {
+        "type": "object",
+        "properties": {
+          "returnId": {
+            "type": "string"
+          },
+          "parcelId": {
+            "type": "string"
+          },
+          "externalOrderId": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "accepted",
+              "declined",
+              "lapsed",
+              "asked",
+              "handed_in"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "photoRefs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "paidBy": {
+            "enum": [
+              "vendor",
+              "buyer"
+            ],
+            "type": "string"
+          },
+          "askedAt": {
+            "type": "string"
+          },
+          "fromShop": {
+            "type": "string"
+          },
+          "backTo": {
+            "type": "object",
+            "properties": {
+              "did": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "did",
+              "name"
+            ]
+          },
+          "decidedAt": {
+            "type": "string"
+          },
+          "decidedBy": {
+            "type": "string"
+          },
+          "declineReason": {
+            "type": "string"
+          },
+          "toShop": {
+            "type": "string"
+          },
+          "price": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "number"
+              },
+              "currency": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "amount",
+              "currency"
+            ]
+          },
+          "premium": {
+            "type": "number"
+          },
+          "codeUntil": {
+            "type": "string"
+          },
+          "returnParcelId": {
+            "type": "string"
+          },
+          "handedInAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "returnId",
+          "parcelId",
+          "state",
+          "reason",
+          "photoRefs",
+          "paidBy",
+          "askedAt",
+          "fromShop"
+        ]
+      },
+      "DeclineBuyerReturnDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "CounterReturnView": {
+        "type": "object",
+        "properties": {
+          "returnId": {
+            "type": "string"
+          },
+          "storeName": {
+            "type": "string"
+          },
+          "toShop": {
+            "type": "string"
+          },
+          "size": {
+            "type": "string"
+          },
+          "weightKg": {
+            "type": "number"
+          },
+          "fragile": {
+            "type": "boolean"
+          },
+          "paidBy": {
+            "enum": [
+              "vendor",
+              "buyer"
+            ],
+            "type": "string"
+          },
+          "cashDue": {
+            "type": "number",
+            "description": "Paid by the buyer: the cash the counter takes, in its money."
+          },
+          "currency": {
+            "type": "string"
+          },
+          "codeUntil": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "returnId",
+          "storeName",
+          "toShop",
+          "size",
+          "weightKg",
+          "fragile",
+          "paidBy",
+          "currency",
+          "codeUntil"
+        ]
+      },
+      "TakeInReturnDto": {
+        "type": "object",
+        "properties": {
+          "photoRef": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "photoRef"
+        ]
+      },
+      "CounterReturnDone": {
+        "type": "object",
+        "properties": {
+          "returnId": {
+            "type": "string"
+          },
+          "parcelId": {
+            "type": "string"
+          },
+          "cashTaken": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "label": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "returnId",
+          "parcelId",
+          "currency"
+        ]
+      },
+      "AnswerReturnDto": {
+        "type": "object",
+        "properties": {
+          "accept": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "backTo": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "accept"
+        ]
+      },
+      "RecordCheckedDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "maxLength": 120
+          }
+        }
+      },
+      "RecordDeclarationView": {
+        "type": "object",
+        "properties": {
+          "missing": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "missing"
+        ]
+      },
+      "DeclareRecordDto": {
+        "type": "object",
+        "properties": {
+          "declare": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "declare"
+        ]
+      },
       "RuleHoldDto": {
         "type": "object",
         "properties": {
@@ -59330,6 +61340,46 @@
         }
       },
       "RuleNumberDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string"
+          }
+        }
+      },
+      "ChecklistTickDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "object",
+            "additionalProperties": true,
+            "example": {
+              "keptDays": 30,
+              "notice": "app",
+              "after": "charity",
+              "shopDoes": "to_hub"
+            }
+          },
+          "note": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ]
+      },
+      "ChecklistConfirmDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string"
+          }
+        }
+      },
+      "ChecklistDeclineDto": {
         "type": "object",
         "properties": {
           "by": {
@@ -70362,6 +72412,22 @@
               }
             ]
           },
+          "ceiling": {
+            "description": "2026-12-15 — read by the hub itself (E3): the most it may charge for one unit of each kind at once, in its own money — its\ncountry's list figure for the kind times the same multiple as its other fees. Above it a fee waits for SeeBuyGet staff.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HubUnitFees"
+              }
+            ]
+          },
+          "asked": {
+            "description": "2026-12-15 — read by the hub itself (E3): the fees it asked above the ceiling, waiting for staff. Absent: none waits.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HubUnitFees"
+              }
+            ]
+          },
           "quote": {
             "type": "object",
             "description": "The quote, as a shop's is shown: the price of this parcel handed in here."
@@ -70468,6 +72534,22 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/HubUnitPrices"
+              }
+            ]
+          },
+          "ceiling": {
+            "description": "2026-12-15 — read by the hub itself (E3): the most it may charge for one unit of each kind at once, in its own money — its\ncountry's list figure for the kind times the same multiple as its other fees. Above it a fee waits for SeeBuyGet staff.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HubUnitFees"
+              }
+            ]
+          },
+          "asked": {
+            "description": "2026-12-15 — read by the hub itself (E3): the fees it asked above the ceiling, waiting for staff. Absent: none waits.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HubUnitFees"
               }
             ]
           },
@@ -76333,7 +78415,8 @@
             "type": "string"
           },
           "criminalRecordClear": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "2026-12-15 — the owner's declaration of a clean criminal record: asked only where the shop's country's law asks it (E5)."
           },
           "canFloatCod": {
             "type": "boolean"
@@ -76342,8 +78425,7 @@
         "required": [
           "androidVersion",
           "reliablePower",
-          "tradingLicence",
-          "criminalRecordClear"
+          "tradingLicence"
         ]
       },
       "RegisterAgentDto": {
@@ -76498,8 +78580,7 @@
         "required": [
           "androidVersion",
           "reliablePower",
-          "tradingLicence",
-          "criminalRecordClear"
+          "tradingLicence"
         ]
       },
       "KycDocuments": {
@@ -76649,12 +78730,29 @@
             "type": "string",
             "description": "2026-11-09 — A HUB'S COUNTER (the owner: \"Sort and hand out\"): the hub whose counter this shop is, at its own address.\nIts parcels cross to the hub's floor by hand, never in a bag; parcels for it are put on its shelf from the floor."
           },
+          "recordAskedAt": {
+            "type": "string",
+            "description": "2026-12-16 — ITS OWNER'S CRIMINAL RECORD, DECLARED AFTER IT WAS LET IN (E5): when its country's tick list turned the record on later,\nits owner was asked for it once (`recordAskedAt`) and declared it (`recordDeclaredAt`; requirements.criminalRecordClear)."
+          },
+          "recordDeclaredAt": {
+            "type": "string"
+          },
           "counterStopped": {
             "type": "boolean",
             "description": "2026-11-09 — its hub sorts only now: the counter stays closed until the hub chooses \"Sort and hand out\" again."
           },
           "openingHours": {
             "type": "object"
+          },
+          "closures": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "hoursShortToldFor": {
+            "type": "string",
+            "description": "2026-12-15 — ITS HOURS FELL BELOW A SHOP'S LEAST and it was told (E6: never closed by itself): the hours it was told about, so it\nis told once for them, and again only for other hours still below. Gone once its hours meet the rule."
           },
           "shelf": {
             "$ref": "#/components/schemas/ShelfConfig"
@@ -83267,10 +85365,11 @@
             "type": "string"
           },
           "owed": {
-            "description": "WHAT IS PAID: a provider's earnings (`payable.provider`), or what a person is owed back from a load to their door they\npaid for first (`payable.person`, 2026-10-27). Absent on payouts raised before there were two: a provider's.",
+            "description": "WHAT IS PAID: a provider's earnings (`payable.provider`), or what a person is owed back from a load to their door they\npaid for first (`payable.person`, 2026-10-27), or what a shop asked to take out of its balance (`payable.agent`, 2026-12-15 —\na refused or failed one goes back into its balance). Absent on payouts raised before there were two: a provider's.",
             "enum": [
               "payable.provider",
-              "payable.person"
+              "payable.person",
+              "payable.agent"
             ],
             "type": "string"
           },
@@ -83616,6 +85715,10 @@
               "toteLoadFee",
               "mdpSortFee",
               "mdpPassOnFee",
+              "mdpReceivePallet",
+              "mdpReceiveCarton",
+              "mdpReceiveCage",
+              "mdpReceiveSack",
               "holdingFeePerDay",
               "freightPerKm",
               "freightBaseFee",
@@ -84700,6 +86803,27 @@
             "minimum": 0
           },
           "mdpPassOnFee": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0
+          },
+          "mdpReceivePallet": {
+            "type": "number",
+            "nullable": true,
+            "description": "2026-12-15 — a hub's receiving list figures, one per kind of unit it takes in from a store (E3): what its own fee is measured against.",
+            "minimum": 0
+          },
+          "mdpReceiveCarton": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0
+          },
+          "mdpReceiveCage": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0
+          },
+          "mdpReceiveSack": {
             "type": "number",
             "nullable": true,
             "minimum": 0
@@ -87442,6 +89566,23 @@
           "state"
         ]
       },
+      "HubReceivingFeesAsked": {
+        "type": "object",
+        "properties": {
+          "pallet": {
+            "type": "number"
+          },
+          "carton": {
+            "type": "number"
+          },
+          "cage": {
+            "type": "number"
+          },
+          "sack": {
+            "type": "number"
+          }
+        }
+      },
       "HubFeesAsked": {
         "type": "object",
         "properties": {
@@ -87450,6 +89591,14 @@
           },
           "passOnFee": {
             "type": "number"
+          },
+          "receiving": {
+            "description": "2026-12-15 — receiving fees per kind of unit asked above the ceiling (E3), waiting for staff with the rest.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HubReceivingFeesAsked"
+              }
+            ]
           },
           "at": {
             "type": "string"
@@ -87653,6 +89802,17 @@
                 "$ref": "#/components/schemas/HubVetting"
               }
             ]
+          },
+          "criminalRecordDeclared": {
+            "type": "boolean",
+            "description": "2026-12-15 — its owner declared a clean criminal record as it signed up (E5): asked, and kept, only where its country's law asks\nit of a hub (country-checklist.ts criminalRecordAsked). Absent everywhere else: nobody is given the mark."
+          },
+          "recordAskedAt": {
+            "type": "string",
+            "description": "2026-12-16 — its owner asked for that declaration after it was let in (the country turned the record on later), and when declared."
+          },
+          "recordDeclaredAt": {
+            "type": "string"
           },
           "bagPlaces": {
             "type": "number",
@@ -87936,12 +90096,29 @@
             "type": "string",
             "description": "2026-11-09 — A HUB'S COUNTER (the owner: \"Sort and hand out\"): the hub whose counter this shop is, at its own address.\nIts parcels cross to the hub's floor by hand, never in a bag; parcels for it are put on its shelf from the floor."
           },
+          "recordAskedAt": {
+            "type": "string",
+            "description": "2026-12-16 — ITS OWNER'S CRIMINAL RECORD, DECLARED AFTER IT WAS LET IN (E5): when its country's tick list turned the record on later,\nits owner was asked for it once (`recordAskedAt`) and declared it (`recordDeclaredAt`; requirements.criminalRecordClear)."
+          },
+          "recordDeclaredAt": {
+            "type": "string"
+          },
           "counterStopped": {
             "type": "boolean",
             "description": "2026-11-09 — its hub sorts only now: the counter stays closed until the hub chooses \"Sort and hand out\" again."
           },
           "openingHours": {
             "type": "object"
+          },
+          "closures": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "hoursShortToldFor": {
+            "type": "string",
+            "description": "2026-12-15 — ITS HOURS FELL BELOW A SHOP'S LEAST and it was told (E6: never closed by itself): the hours it was told about, so it\nis told once for them, and again only for other hours still below. Gone once its hours meet the rule."
           },
           "shelf": {
             "$ref": "#/components/schemas/ShelfConfig"
@@ -88091,6 +90268,10 @@
           "pinFromAddressKm": {
             "type": "number",
             "description": "How far its own pin is from where its typed address places it, in km to one decimal (shop-set-up.ts pinFromAddressKm)."
+          },
+          "recordAsked": {
+            "type": "boolean",
+            "description": "2026-12-15 — its country's law asks a shop's owner to declare a clean criminal record (E5): only then does the row say it."
           }
         },
         "required": [
@@ -88135,6 +90316,42 @@
         },
         "required": [
           "openingHours"
+        ]
+      },
+      "PlanClosureDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "The first day closed (YYYY-MM-DD).",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "to": {
+            "type": "string",
+            "description": "The last day closed (YYYY-MM-DD).",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "ShortenClosureDto": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "description": "The new last day closed (YYYY-MM-DD): earlier than before, not before its first day, not before today.",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "required": [
+          "to"
         ]
       },
       "BagBaysDto": {
@@ -88863,6 +91080,29 @@
           "type",
           "id",
           "fee",
+          "currency"
+        ]
+      },
+      "ParcelPassOnFee": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "perBag": {
+            "type": "number"
+          },
+          "share": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "perBag",
+          "share",
           "currency"
         ]
       },
@@ -89924,6 +92164,13 @@
               "$ref": "#/components/schemas/ParcelStopFee"
             }
           },
+          "passOnFees": {
+            "description": "2026-12-15 — the hubs on the way that pass its bag on unopened, each at its own fee as it was sold (E4). Absent: none.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParcelPassOnFee"
+            }
+          },
           "zonePrice": {
             "description": "2026-11-08 — where its country's price card priced it: what that price was made of, as sold.",
             "allOf": [
@@ -90240,6 +92487,21 @@
               "parcelId",
               "atMdpId",
               "at"
+            ]
+          },
+          "buyerReturnOf": {
+            "type": "object",
+            "properties": {
+              "parcelId": {
+                "type": "string"
+              },
+              "returnId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "parcelId",
+              "returnId"
             ]
           },
           "returnLoad": {
@@ -91467,6 +93729,20 @@
             "type": "number",
             "description": "The goods value above which this store wants an uncollected parcel shipped back to it. Omitted =\n never offer; 0 = always ask. Two different statements, and both are real.",
             "minimum": 0
+          },
+          "returnsPaidBy": {
+            "type": "string",
+            "description": "2026-12-15 — who pays for a return a buyer asks for: the store, or the buyer at the counter.",
+            "enum": [
+              "vendor",
+              "buyer"
+            ]
+          },
+          "returnWindowDays": {
+            "type": "number",
+            "description": "2026-12-15 — the days after collection a buyer may ask for a return in (0: no returns through SeeBuyGet; at most 365).",
+            "minimum": 0,
+            "maximum": 365
           }
         }
       },
@@ -93638,6 +95914,10 @@
             "type": "number",
             "minimum": 1,
             "maximum": 1000000
+          },
+          "criminalRecordClear": {
+            "type": "boolean",
+            "description": "2026-12-15 — its owner declared a clean criminal record: asked only where its country's law asks it of a hub (E5)."
           }
         },
         "required": [
@@ -98416,6 +100696,21 @@
           },
           "criminalRecordClear": {
             "type": "boolean"
+          },
+          "recordCheckedBy": {
+            "type": "object",
+            "properties": {
+              "by": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "by",
+              "at"
+            ]
           },
           "homeZone": {
             "type": "string"
@@ -114950,6 +117245,636 @@
           "holder"
         ]
       },
+      "ShopTakeOutPassedBy": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "enum": [
+              "below_minimum",
+              "not_paid_out",
+              "no_number",
+              "number_new",
+              "cash_short",
+              "other"
+            ],
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "description": "When that run was raised."
+          },
+          "until": {
+            "type": "string",
+            "description": "number_new only: when payments to the changed number start."
+          },
+          "runs": {
+            "type": "number",
+            "description": "How many morning runs have passed it by."
+          },
+          "backAfter": {
+            "type": "number",
+            "description": "On how many it goes back into the balance by itself."
+          }
+        },
+        "required": [
+          "reason",
+          "at",
+          "runs",
+          "backAfter"
+        ]
+      },
+      "ShopTakeOutRow": {
+        "type": "object",
+        "properties": {
+          "takeOutId": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "askedAt": {
+            "type": "string"
+          },
+          "state": {
+            "description": "asked: waiting for SeeBuyGet's check (payments are prepared every morning); on_its_way: sent; paid; back: in the balance again.",
+            "enum": [
+              "asked",
+              "on_its_way",
+              "paid",
+              "back"
+            ],
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "paidAt": {
+            "type": "string"
+          },
+          "backAt": {
+            "type": "string"
+          },
+          "backWhy": {
+            "enum": [
+              "refused",
+              "failed",
+              "reversed",
+              "cancelled",
+              "passed_by",
+              "put_back"
+            ],
+            "type": "string"
+          },
+          "cancellable": {
+            "type": "boolean",
+            "description": "2026-12-16 (G-2) — the shop may still cancel it: asked or raised, not yet sent."
+          },
+          "passedBy": {
+            "description": "2026-12-16 (G-3) — asked, and the latest morning run passed it by: why.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShopTakeOutPassedBy"
+              }
+            ]
+          }
+        },
+        "required": [
+          "takeOutId",
+          "amount",
+          "currency",
+          "askedAt",
+          "state"
+        ]
+      },
+      "ShopTakeOutView": {
+        "type": "object",
+        "properties": {
+          "standing": {
+            "enum": [
+              "off",
+              "no_way",
+              "no_float",
+              "held",
+              "no_number",
+              "number_new",
+              "waiting",
+              "asked_today",
+              "nothing",
+              "below_least",
+              "ready"
+            ],
+            "type": "string"
+          },
+          "available": {
+            "type": "number",
+            "description": "What may be taken out now: the balance above zero, never the credit. Zero where it may not."
+          },
+          "currency": {
+            "type": "string"
+          },
+          "whole": {
+            "type": "boolean",
+            "description": "Whole units only, where the way of paying pays whole amounts (M-Pesa: whole shillings)."
+          },
+          "to": {
+            "type": "string",
+            "description": "The payout number it goes to, masked."
+          },
+          "until": {
+            "type": "string",
+            "description": "number_new: when the pause ends; asked_today: when the shop's next day starts. ISO."
+          },
+          "latest": {
+            "description": "The latest take-out: the one on its way, or the last one, for seven days after it ended.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShopTakeOutRow"
+              }
+            ]
+          },
+          "least": {
+            "type": "number",
+            "description": "2026-12-16 (G-4) — the least and the most one take-out may be, where its company's country pays a shop's own number."
+          },
+          "most": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "standing",
+          "available",
+          "currency",
+          "whole"
+        ]
+      },
+      "ShopTakeOutAskDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 1000000000,
+            "description": "How much to take out, in the shop’s own money: no more than stands above zero in its balance."
+          }
+        },
+        "required": [
+          "amount"
+        ]
+      },
+      "ShopTakeOutWaitingRow": {
+        "type": "object",
+        "properties": {
+          "takeOutId": {
+            "type": "string"
+          },
+          "did": {
+            "type": "string"
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "askedAt": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "payment": {
+            "description": "not_raised: no run has raised it yet; raised: raised, waiting for a second member of staff; sent: handed to the rail.",
+            "enum": [
+              "not_raised",
+              "raised",
+              "sent"
+            ],
+            "type": "string"
+          },
+          "passedBy": {
+            "$ref": "#/components/schemas/ShopTakeOutPassedBy"
+          }
+        },
+        "required": [
+          "takeOutId",
+          "did",
+          "shopName",
+          "amount",
+          "currency",
+          "askedAt",
+          "payment"
+        ]
+      },
+      "ShopTakeOutPutBackDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Why it is put back, for the record: the shop is told it is back, not this.",
+            "minLength": 3,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "ShopTakeOutLimitsDto": {
+        "type": "object",
+        "properties": {
+          "least": {
+            "type": "number",
+            "description": "The least one take-out may be, in the company's money: within the way's own (M-Pesa: 10 to 150,000 shillings).",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "most": {
+            "type": "number",
+            "description": "The most one take-out may be.",
+            "minimum": 0,
+            "maximum": 1000000000
+          }
+        },
+        "required": [
+          "least",
+          "most"
+        ]
+      },
+      "ShopTakeOutHistoryLine": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "act": {
+            "enum": [
+              "proposed",
+              "approved",
+              "declined",
+              "off",
+              "limits_proposed",
+              "limits_approved",
+              "limits_declined"
+            ],
+            "type": "string"
+          },
+          "least": {
+            "type": "number",
+            "description": "limits_proposed, limits_approved: the least and the most proposed."
+          },
+          "most": {
+            "type": "number"
+          },
+          "by": {
+            "type": "string",
+            "description": "The name, or nothing where SeeBuyGet staff did it and a company reads it (`byStaff`)."
+          },
+          "byStaff": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "at",
+          "act"
+        ]
+      },
+      "ShopTakeOutSettingView": {
+        "type": "object",
+        "properties": {
+          "entityId": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "on": {
+            "type": "boolean"
+          },
+          "way": {
+            "description": "How the company's country pays: only a way that pays to a number of the shop's own lets shops take money out.",
+            "enum": [
+              "mpesa",
+              "by_hand"
+            ],
+            "type": "string"
+          },
+          "canSwitchOn": {
+            "type": "boolean",
+            "description": "Whether it may be switched on here at all: a way that pays to a shop's own number."
+          },
+          "onSince": {
+            "type": "string"
+          },
+          "waitingSince": {
+            "type": "string",
+            "description": "Switching it on, waiting for a second person: who proposed it, and whether that was the reader (who cannot approve it)."
+          },
+          "waitingBy": {
+            "type": "string"
+          },
+          "waitingByStaff": {
+            "type": "boolean"
+          },
+          "waitingMine": {
+            "type": "boolean"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopTakeOutHistoryLine"
+            }
+          },
+          "least": {
+            "type": "number",
+            "description": "2026-12-16 (G-4) — the least and the most per take-out now, in the company's money; and the way's own bounds they are set within."
+          },
+          "most": {
+            "type": "number"
+          },
+          "wayLeast": {
+            "type": "number"
+          },
+          "wayMost": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "limitsWaitingLeast": {
+            "type": "number",
+            "description": "A change of them waiting for a second person: the figures, since when, by whom, and whether that was the reader."
+          },
+          "limitsWaitingMost": {
+            "type": "number"
+          },
+          "limitsWaitingSince": {
+            "type": "string"
+          },
+          "limitsWaitingBy": {
+            "type": "string"
+          },
+          "limitsWaitingByStaff": {
+            "type": "boolean"
+          },
+          "limitsWaitingMine": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "entityId",
+          "country",
+          "on",
+          "way",
+          "canSwitchOn",
+          "history",
+          "currency"
+        ]
+      },
+      "ShopTakeOutSwitchDto": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "description": "true: propose switching it on (a second person approves). false: switch it off, at once."
+          }
+        },
+        "required": [
+          "on"
+        ]
+      },
+      "ShopClosedBoxView": {
+        "type": "object",
+        "properties": {
+          "parcelId": {
+            "type": "string"
+          },
+          "hubName": {
+            "type": "string",
+            "description": "The hub it goes to, by name."
+          },
+          "closedAt": {
+            "type": "string",
+            "description": "When staff closed it."
+          },
+          "size": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "parcelId",
+          "hubName",
+          "closedAt"
+        ]
+      },
+      "ShopClosedBoxesView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopClosedBoxView"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "ShopClosedBoxHandDto": {
+        "type": "object",
+        "properties": {
+          "driverBadgeId": {
+            "type": "string",
+            "description": "The driver's pass, from their phone, as every hand-over to a driver reads it.",
+            "maxLength": 80
+          },
+          "parcelIds": {
+            "description": "The closed boxes scanned out to them.",
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "driverBadgeId",
+          "parcelIds"
+        ]
+      },
+      "ShopClosedBoxHandedView": {
+        "type": "object",
+        "properties": {
+          "handed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hubName": {
+            "type": "string"
+          },
+          "driverName": {
+            "type": "string",
+            "description": "The driver they went to, by the name they go by."
+          }
+        },
+        "required": [
+          "handed",
+          "hubName"
+        ]
+      },
+      "DriverClosedBoxView": {
+        "type": "object",
+        "properties": {
+          "parcelId": {
+            "type": "string"
+          },
+          "hubName": {
+            "type": "string"
+          },
+          "shopName": {
+            "type": "string",
+            "description": "The shop it is collected at (to collect only)."
+          },
+          "since": {
+            "type": "string",
+            "description": "When it came to where it is."
+          }
+        },
+        "required": [
+          "parcelId",
+          "hubName",
+          "since"
+        ]
+      },
+      "DriverClosedBoxesView": {
+        "type": "object",
+        "properties": {
+          "toCollect": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DriverClosedBoxView"
+            }
+          },
+          "withMe": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DriverClosedBoxView"
+            }
+          }
+        },
+        "required": [
+          "toCollect",
+          "withMe"
+        ]
+      },
+      "HubClosedBoxView": {
+        "type": "object",
+        "properties": {
+          "parcelId": {
+            "type": "string"
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "driverName": {
+            "type": "string"
+          },
+          "since": {
+            "type": "string",
+            "description": "When it came to where it is."
+          },
+          "closedAt": {
+            "type": "string"
+          },
+          "readyFrom": {
+            "type": "string",
+            "description": "2026-12-16 (E10) — from when staff can record what was done with it: its days after notice over. From then it reports itself to\nthe staff who deal with disposal (staff notice `disposal`), each morning until they do. The hub is not paid for keeping it."
+          }
+        },
+        "required": [
+          "parcelId",
+          "since",
+          "closedAt",
+          "readyFrom"
+        ]
+      },
+      "HubClosedBoxesView": {
+        "type": "object",
+        "properties": {
+          "coming": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HubClosedBoxView"
+            }
+          },
+          "kept": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HubClosedBoxView"
+            }
+          }
+        },
+        "required": [
+          "coming",
+          "kept"
+        ]
+      },
+      "HubClosedBoxTakeInDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The box's label, scanned.",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "ClosedBoxDisposedDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "description": "Anything staff add to the record of what was done (where it went, a receipt's number).",
+            "maxLength": 300
+          }
+        }
+      },
+      "ClosedBoxDoneView": {
+        "type": "object",
+        "properties": {
+          "parcelId": {
+            "type": "string"
+          },
+          "after": {
+            "type": "string",
+            "description": "What was done, under the rule as it stood when the box was closed: kept | charity | destroyed | sold."
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "parcelId",
+          "after",
+          "at",
+          "by"
+        ]
+      },
       "FeeInvoiceRow": {
         "type": "object",
         "properties": {
@@ -116649,6 +119574,10 @@
             "items": {
               "$ref": "#/components/schemas/ShopStaffTrained"
             }
+          },
+          "seesEarnings": {
+            "type": "boolean",
+            "description": "2026-12-15 — a hub's supervisor its owner let see what the hub earned and was paid (E9). Absent: not let in."
           }
         },
         "required": [
@@ -116725,6 +119654,17 @@
         },
         "required": [
           "role"
+        ]
+      },
+      "HubSeesEarningsDto": {
+        "type": "object",
+        "properties": {
+          "see": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "see"
         ]
       },
       "HubMeView": {
@@ -120378,12 +123318,12 @@
           },
           "state": {
             "enum": [
+              "sold",
               "lapsed",
               "released",
               "left",
               "kept",
               "asked",
-              "sold",
               "freed"
             ],
             "type": "string"

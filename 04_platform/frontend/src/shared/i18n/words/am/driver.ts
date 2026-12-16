@@ -1422,4 +1422,8 @@ export const words: Record<string, string> = {
   "driver.handedLoose.saidMissing": "{when} እነዚህ ከእርስዎ ጋር እንደሌሉ ተናግረዋል፤ ሱቁ ተነግሮታል",
   "driver.handedLoose.shopAnswer": "የሱቁ መልስ፦ {text}",
   "driver.handedLoose.close": "ዝጋ",
+  "driver.closedBox.title": "{count, plural, one {ለhub # የተዘጋ ሳጥን} other {ለhub # የተዘጉ ሳጥኖች}}",
+  "driver.closedBox.lede": "የSeeBuyGet ሠራተኞች የዘጓቸው ሳጥኖች፦ ማንም አልወሰዳቸውም። እያንዳንዱን ከመለያው ጋር ከከረጢትዎ ጋር ወደ hubው ይውሰዱ። ሱቁ ሳጥኑን ሲሰጥዎ ማለፊያዎን ይቃኛል፣ hubም ሳጥኑን ተቀብሎ ይቃኛል።",
+  "driver.closedBox.collect": "በ{shop}፦ እዚያ ይጠይቁት፣ ለ{hub}",
+  "driver.closedBox.withYou": "ከእርስዎ ጋር፦ ለ{hub}",
 };

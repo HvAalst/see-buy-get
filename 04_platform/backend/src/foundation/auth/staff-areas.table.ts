@@ -69,6 +69,14 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   // 2026-12-13 — a shop's hand-over sheets, read by support as its other lists are; its answer is its own act.
   'GET sbg/agents/:did/handovers': 'support',
   'POST sbg/agents/:did/handovers/:manifestId/answer': 'none',
+  // 2026-12-16 — a box staff closed going to the hub (E8): support reads the shop's and the hub's lists and records the end; the scans
+  // out of the shop and into the hub are the places' own acts, and the driver's list is their own.
+  'GET sbg/agents/:did/closed-boxes': 'support',
+  'POST sbg/agents/:did/closed-boxes/hand': 'none',
+  'GET sbg/closed-boxes/mine': 'none',
+  'GET sbg/mdps/:id/closed-boxes': 'support',
+  'POST sbg/mdps/:id/closed-boxes/take-in': 'none',
+  'POST sbg/parcels/:id/disposed': 'support',
   'POST sbg/load-outs/:loadOutId/confirm': 'none',
   // 2026-12-08 — hub plan part 6: support reads what needs attention at a hub; its people say a short or extra parcel is seen to.
   'GET sbg/mdps/:id/attention': 'support',
@@ -233,6 +241,17 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/field-observations/:observationId/evidence/:mediaId': 'admin',
   // …and the photographs of goods held for tampering (a cut wrap, a broken seal): support, who read the unit and release it.
   'GET sbg/ops/tamper/:ref/photos/:mediaId': 'support',
+  // 2026-12-15 — a return a buyer asks for (buyer-return.controller.ts): support reads them, each in its parcel's country; the
+  // buyer asks, the store answers and the counter takes it in, each from its own sign-in — never staff.
+  'GET sbg/buyer-returns': 'support',
+  'GET sbg/identity/parcels/:id/return': 'none',
+  'POST sbg/identity/parcels/:id/return': 'none',
+  'GET sbg/vendors/:id/return-requests': 'none',
+  'POST sbg/vendors/:id/return-requests/:returnId/accept': 'none',
+  'POST sbg/vendors/:id/return-requests/:returnId/decline': 'none',
+  'GET sbg/vendors/:id/return-requests/:returnId/photos/:mediaId': 'none',
+  'GET sbg/agents/:did/buyer-returns/:code': 'none',
+  'POST sbg/agents/:did/buyer-returns/:code/take-in': 'none',
   'GET sbg/agents/unfinished': 'vetting',
   'GET sbg/border-rules': 'any',
   'GET sbg/border-waits': 'any',
@@ -264,6 +283,12 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/national-rules/:country/:rule/confirm': 'admin',
   'POST sbg/national-rules/:country/:rule/enforce': 'admin',
   'POST sbg/national-rules/:country/:rule/number': 'admin',
+  // 2026-12-15 — a country's tick list (Where we operate): read by any working role; answered and confirmed by its administrators.
+  'GET sbg/country-checklists': 'any',
+  'GET sbg/country-checklists/:country': 'admin',
+  'POST sbg/country-checklists/:country/:item/tick': 'admin',
+  'POST sbg/country-checklists/:country/:item/confirm': 'admin',
+  'POST sbg/country-checklists/:country/:item/decline': 'admin',
   // 2026-12-13 — the staff library (Setup › Files): any working role, in the reader's countries. One door serves every folder,
   // so the folder that is administration's alone is kept inside (staff-files.service.ts); deleting at once is administration's.
   'GET sbg/staff-files': 'any',
@@ -451,6 +476,21 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/entities/:entityId/documents/:documentId/file': 'vetting',
   'GET sbg/entities/:entityId/insurance': 'admin',
   'GET sbg/entities/:entityId/payouts': 'money',
+  // 2026-12-15 (E2) — a shop taking money out of its balance: staff who keep the money read where a shop stands; only the shop asks.
+  'GET sbg/agents/:did/take-out': 'money',
+  'POST sbg/agents/:did/take-out': 'none',
+  // …and whether a company's shops may, set where its money settings are: proposed by one administrator, approved by another.
+  'GET sbg/entities/:entityId/shop-take-out': 'admin',
+  'POST sbg/entities/:entityId/shop-take-out': 'admin',
+  'POST sbg/entities/:entityId/shop-take-out/approve': 'admin',
+  // 2026-12-16 (G-2…G-4) — the shop cancels its own; staff who keep the money read those waiting and put one back, with why; the
+  // least and the most per take-out changed by the same two administrators as switching it on.
+  'POST sbg/agents/:did/take-out/:takeOutId/cancel': 'none',
+  'GET sbg/entities/:entityId/shop-take-outs': 'money',
+  'POST sbg/entities/:entityId/shop-take-outs/:takeOutId/put-back': 'money',
+  'POST sbg/entities/:entityId/shop-take-out/limits': 'admin',
+  'POST sbg/entities/:entityId/shop-take-out/limits/approve': 'admin',
+  'POST sbg/entities/:entityId/shop-take-out/limits/decline': 'admin',
   'GET sbg/entities/:entityId/pricing': 'admin',
   'GET sbg/entities/:entityId/rate-impact': 'admin',
   'GET sbg/entities/:entityId/rates': 'admin',
@@ -928,7 +968,19 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/agents/:did/bag-bays': 'none',
   'POST sbg/agents/:did/deposit': 'vetting',
   'POST sbg/agents/:did/hours': 'none',
+  // 2026-12-15 — a closure the shop plans, shortens or calls off (E6): its own act, never staff's.
+  'POST sbg/agents/:did/closures': 'none',
+  'POST sbg/agents/:did/closures/:closureId/shorten': 'none',
+  'POST sbg/agents/:did/closures/:closureId/call-off': 'none',
   'POST sbg/agents/:did/kyc-decision': 'vetting',
+  // 2026-12-16 — a declaration missing (E5): vetting staff read every one, and tick a driver's record they checked; a shop's and a
+  // hub's owner read and make their own — never staff in their name.
+  'GET sbg/record-declarations/missing': 'vetting',
+  'POST sbg/fleet/drivers/:did/record-checked': 'vetting',
+  'GET sbg/agents/:did/record-declaration': 'none',
+  'POST sbg/agents/:did/record-declaration': 'none',
+  'GET sbg/mdps/:id/record-declaration': 'none',
+  'POST sbg/mdps/:id/record-declaration': 'none',
   'POST sbg/agreement/mine': 'none',
   'POST sbg/documents/:kind/versions': 'admin',
   'POST sbg/documents/versions/:versionId/decline': 'admin',
@@ -957,6 +1009,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   // 2026-12-10 (w6-hub round 3) — and a hub's own address, the same; staff look at an approved place's changed address after the fact.
   'POST sbg/mdps/:id/address': 'none',
   'GET sbg/address-changes': 'vetting',
+  // 2026-12-15 — shops whose hours are below a shop's least, and the closures shops planned (E6): read by those who vet places.
+  'GET sbg/shop-hours-watch': 'vetting',
   'POST sbg/agents/:did/address-seen': 'vetting',
   'POST sbg/mdps/:id/address-seen': 'vetting',
   // 2026-12-10 (w6-hub round 4) — and, from its row, ask it to drop its own pin (the place's country by its record).
@@ -1358,6 +1412,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/hub/staff/:memberId/remove': 'none',
   // 2026-12-08 — a hub person's role, said by the hub's owner (hub plan part 7, D6).
   'POST sbg/hub/staff/:memberId/role': 'none',
+  // 2026-12-15 — a supervisor let in to what the hub earned and was paid, or that taken back, by the hub's owner (E9).
+  'POST sbg/hub/staff/:memberId/earnings': 'none',
   'POST sbg/hubs/:hubDid/staff-session': 'none',
   'POST sbg/id-disputes/:disputeId/approve': 'vetting',
   'POST sbg/id-disputes/:disputeId/card': 'vetting',

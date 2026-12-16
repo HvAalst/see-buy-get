@@ -1422,4 +1422,8 @@ export const words: Record<string, string> = {
   "driver.handedLoose.saidMissing": "Ulisema {when} kwamba hivi haviko nawe; duka limearifiwa",
   "driver.handedLoose.shopAnswer": "Jibu la duka: {text}",
   "driver.handedLoose.close": "Funga",
+  "driver.closedBox.title": "{count, plural, one {Kisanduku # kilichofungwa kwa ajili ya hub} other {Visanduku # vilivyofungwa kwa ajili ya hub}}",
+  "driver.closedBox.lede": "Visanduku ambavyo wafanyakazi wa SeeBuyGet wamefunga: hakuna aliyevichukua. Peleka kila kimoja, kikiwa na lebo yake, kwa hub yake pamoja na mfuko wako. Duka linachanganua pasi yako linapokukabidhi kisanduku, na hub inakichanganua kinapoingia.",
+  "driver.closedBox.collect": "Katika {shop}: kiulizie hapo, kwa ajili ya {hub}",
+  "driver.closedBox.withYou": "Kiko nawe: kwa ajili ya {hub}",
 };

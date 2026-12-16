@@ -185,7 +185,15 @@ describe('the first day of a new installation, as it would be live', () => {
     }
     // What is left is the company's OWN to say, and staff cannot say it for them: where people come in person, and when —
     // and (round 39) the number a driver held at a checkpoint in Kenya rings. And (2026-10-25) Kenya's terms naming it.
-    expect((await missing()).sort()).toEqual(['country_terms', 'desk_phone', 'visiting_days', 'visitors_address']);
+    expect((await missing()).sort()).toEqual(['checklist:criminal_record', 'checklist:unclaimed_goods', 'country_terms', 'desk_phone', 'visiting_days', 'visitors_address']);
+    // 2026-12-15 (E8) — Kenya's tick list: what its law says of goods nobody collects, and whose criminal record it asks.
+    // Ticked by one of staff with where the law is written, confirmed by the other; the one who ticked cannot confirm it.
+    const law = { source: 'The law of the country, as the lawyer read it (rehearsal)' };
+    await must(http().post('/v1/sbg/country-checklists/KE/unclaimed_goods/tick').set(bearer(amina)).send({ value: { keptDays: 30, notice: 'app', after: 'charity', shopDoes: 'to_hub' }, ...law }));
+    await must(http().post('/v1/sbg/country-checklists/KE/criminal_record/tick').set(bearer(amina)).send({ value: { asked: ['shop'] }, ...law }));
+    await must(http().post('/v1/sbg/country-checklists/KE/unclaimed_goods/confirm').set(bearer(amina)).send({}), 403);
+    for (const item of ['unclaimed_goods', 'criminal_record']) await must(http().post(`/v1/sbg/country-checklists/KE/${item}/confirm`).set(bearer(brian)).send({}));
+    expect((await must(http().get('/v1/sbg/country-checklists/KE').set(bearer(brian)), 200)).complete).toBe(true);
     const admin = await must(http().post(`/v1/sbg/entities/${kenya}/admins`).set(bearer(amina)).send({ email: 'wanjiru@kenya.sbg-rehearsal.org', name: 'Wanjiru Kamau' }));
     wanjiru = (await must(http().post('/v1/sbg/entities/admins/login').send({ email: 'wanjiru@kenya.sbg-rehearsal.org', password: admin.temporaryPassword ?? admin.password }))).token.access_token as string;
     await must(

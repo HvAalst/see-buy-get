@@ -459,6 +459,9 @@ export function createOperatorApi(sbg: SbgClient) {
     /** Close one out, and settle what the shop is owed for having held it. */
     writeOff: (parcelId: string, body: { by?: string; reason?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/parcels/{id}/write-off', { params: { path: { id: parcelId } }, body: body as never })),
+    /** 2026-12-16 — a closed box kept at its hub: what was done with it under its country's rule, recorded (E8). */
+    closedBoxDisposed: (parcelId: string, note?: string) =>
+      sbg.request((c) => c.POST('/v1/sbg/parcels/{id}/disposed', { params: { path: { id: parcelId } }, body: note ? { note } : {} })),
 
     /**
      * HOW ESTABLISHED THE NETWORK IS, COUNTRY BY COUNTRY.
@@ -1283,6 +1286,18 @@ export function createOperatorApi(sbg: SbgClient) {
     setNationalRuleNumber: (country: string, rule: string, body: { key: string; value: number; reason: string; source: string; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/national-rules/{country}/{rule}/number', { params: { path: { country, rule } }, body })),
     /**
+     * 2026-12-15 — a country's tick list before it is switched on (E8): what its law says of goods nobody collects, and whose
+     * criminal record it asks. An administrator of the country ticks with where the law is written; a second person confirms.
+     */
+    countryChecklists: () => sbg.request((c) => c.GET('/v1/sbg/country-checklists', {})),
+    countryChecklist: (country: string) => sbg.request((c) => c.GET('/v1/sbg/country-checklists/{country}', { params: { path: { country } } })),
+    tickChecklist: (country: string, item: string, body: { value: Record<string, unknown>; source: string; note?: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/country-checklists/{country}/{item}/tick', { params: { path: { country, item } }, body: body as never })),
+    confirmChecklist: (country: string, item: string, body: { by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/country-checklists/{country}/{item}/confirm', { params: { path: { country, item } }, body })),
+    declineChecklist: (country: string, item: string, body: { reason: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/country-checklists/{country}/{item}/decline', { params: { path: { country, item } }, body })),
+    /**
      * 2026-12-13 — the staff library: files per country, in folders (the owner: "a folder structure in the console for staff
      * per country"). A shelf is a country, or every country (`*`). A file goes outside only once a second member of staff
      * approved it.
@@ -1453,6 +1468,8 @@ export function createOperatorApi(sbg: SbgClient) {
     hubPapersQueue: () => sbg.request((c) => c.GET('/v1/sbg/hub-papers', {})),
     /** 2026-12-10 (w6-hub round 3) — approved shops and hubs that changed their address, until one of us has looked; each keeps working. */
     addressChanges: () => sbg.request((c) => c.GET('/v1/sbg/address-changes', {})),
+    /** 2026-12-15 (E6) — shops whose hours are below a shop's least, and every closure a shop planned that is still to come or going on. */
+    shopHoursWatch: () => sbg.request((c) => c.GET('/v1/sbg/shop-hours-watch', {})),
     /** 2026-12-10 (w6-hub round 3) — a shop's changed address, looked at: by this person's own sign-in (on a laptop, the typed name). */
     shopAddressSeen: (did: string, by?: string) => sbg.request((c) => c.POST('/v1/sbg/agents/{did}/address-seen', { params: { path: { did } }, body: { ...(by ? { by } : {}) } })),
     /** 2026-12-10 (w6-hub round 3) — a hub's changed address, looked at. */
@@ -1582,6 +1599,28 @@ export function createOperatorApi(sbg: SbgClient) {
     /** Who administers this company. */
     admins: (entityId: string) => sbg.request((c) => c.GET('/v1/sbg/entities/{entityId}/admins', { params: { path: { entityId } } })),
     /** 2026-12-09 — the logins taken away, searched and a page at a time, newest first (w2-fleet 4): staff alone. */
+    /**
+     * 2026-12-15 (E2) — whether this company's shops may take out what they earned: the setting, a proposal waiting for a second
+     * administrator, and who did what. Switching on is proposed by one and approved by another; switching off takes one, at once.
+     */
+    shopTakeOut: (entityId: string) => sbg.request<unknown>((c) => c.GET('/v1/sbg/entities/{entityId}/shop-take-out' as never, { params: { path: { entityId } } } as never)),
+    setShopTakeOut: (entityId: string, on: boolean) =>
+      sbg.request<unknown>((c) => c.POST('/v1/sbg/entities/{entityId}/shop-take-out' as never, { params: { path: { entityId } }, body: { on } } as never)),
+    approveShopTakeOut: (entityId: string) =>
+      sbg.request<unknown>((c) => c.POST('/v1/sbg/entities/{entityId}/shop-take-out/approve' as never, { params: { path: { entityId } } } as never)),
+    /** 2026-12-16 (G-4) — the least and the most per take-out: proposed by one, approved or declined by another. */
+    proposeShopTakeOutLimits: (entityId: string, least: number, most: number) =>
+      sbg.request<unknown>((c) => c.POST('/v1/sbg/entities/{entityId}/shop-take-out/limits' as never, { params: { path: { entityId } }, body: { least, most } } as never)),
+    approveShopTakeOutLimits: (entityId: string) =>
+      sbg.request<unknown>((c) => c.POST('/v1/sbg/entities/{entityId}/shop-take-out/limits/approve' as never, { params: { path: { entityId } } } as never)),
+    declineShopTakeOutLimits: (entityId: string) =>
+      sbg.request<unknown>((c) => c.POST('/v1/sbg/entities/{entityId}/shop-take-out/limits/decline' as never, { params: { path: { entityId } } } as never)),
+    /** 2026-12-16 (G-3) — this company's shops' take-outs still waiting to be paid, and why a run passed each by: staff who keep the money. */
+    shopTakeOutsWaiting: (entityId: string) =>
+      sbg.request<unknown>((c) => c.GET('/v1/sbg/entities/{entityId}/shop-take-outs' as never, { params: { path: { entityId } } } as never)),
+    /** …and one put back into the shop's balance, with why: one person. */
+    putBackShopTakeOut: (entityId: string, takeOutId: string, reason: string) =>
+      sbg.request<unknown>((c) => c.POST('/v1/sbg/entities/{entityId}/shop-take-outs/{takeOutId}/put-back' as never, { params: { path: { entityId, takeOutId } }, body: { reason } } as never)),
     takenAwayAdmins: (entityId: string, ask: { q?: string; limit: number; offset: number }) =>
       sbg.request((c) => c.GET('/v1/sbg/entities/{entityId}/admins/taken-away', { params: { path: { entityId }, query: pageQuery(ask) } })),
 

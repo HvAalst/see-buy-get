@@ -1,0 +1,46 @@
+import type { SbgClient } from '../lib/sbg';
+
+/**
+ * 2026-12-16 — A DECLARATION MISSING (backend record-declaration.controller.ts). A shop or a hub let in before its country's law
+ * asked a criminal record, whose country asks it now: its owner declares it in their own app, with the same words as at sign-up,
+ * and its work goes on meanwhile (re-screening practice: an existing licensee is asked, never stopped by the change itself).
+ * Vetting staff read who has not yet, and check a driver's record themselves.
+ */
+export type RecordOwner = { kind: 'shop'; did: string } | { kind: 'hub'; id: string };
+
+export interface RecordDeclarationView {
+  missing: boolean;
+}
+
+/** One row of vetting staff's queue (backend record-declaration.types.ts MissingDeclarationRow). */
+export interface MissingDeclarationRow {
+  kind: 'shop' | 'hub' | 'driver';
+  id: string;
+  name: string;
+  country: string;
+  askedAt?: string;
+}
+
+function pathOf(who: RecordOwner): string {
+  return who.kind === 'shop' ? `/v1/sbg/agents/${encodeURIComponent(who.did)}/record-declaration` : `/v1/sbg/mdps/${encodeURIComponent(who.id)}/record-declaration`;
+}
+
+/** Whether the owner's country asks a declaration they have not made. */
+export function readRecordDeclaration(sbg: SbgClient, who: RecordOwner) {
+  return sbg.request<RecordDeclarationView>((c) => c.GET(pathOf(who) as never, {} as never) as never);
+}
+
+/** The owner declares it: a clean criminal record, which SeeBuyGet may check. */
+export function declareRecord(sbg: SbgClient, who: RecordOwner) {
+  return sbg.request<RecordDeclarationView>((c) => c.POST(pathOf(who) as never, { body: { declare: true } } as never) as never);
+}
+
+/** Vetting staff: the shops, hubs and drivers whose country asks a criminal record they have not given. */
+export function missingDeclarations(sbg: SbgClient) {
+  return sbg.request<{ items: MissingDeclarationRow[] }>((c) => c.GET('/v1/sbg/record-declarations/missing' as never, {} as never) as never);
+}
+
+/** Vetting staff checked a driver's record themselves. */
+export function recordChecked(sbg: SbgClient, did: string) {
+  return sbg.request<{ ok: boolean }>((c) => c.POST(`/v1/sbg/fleet/drivers/${encodeURIComponent(did)}/record-checked` as never, { body: {} } as never) as never);
+}

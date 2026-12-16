@@ -462,6 +462,12 @@ const READY_WORDS: Record<string, MessageKey> = {
   desk_phone: 'tower.company.ready.deskPhone',
 };
 
+/** 2026-12-15 — a country's tick list items as readiness lines (E8): said with the country they name. */
+const CHECKLIST_READY_WORDS: Record<string, MessageKey> = {
+  'checklist:unclaimed_goods': 'tower.company.ready.checklistUnclaimed',
+  'checklist:criminal_record': 'tower.company.ready.checklistRecord',
+};
+
 /** One namer a language and kind, made once. Null where this browser has none. */
 const namers = new Map<string, Intl.DisplayNames | null>();
 
@@ -503,6 +509,7 @@ export function readinessLine(item: ReadinessItem, t: (key: MessageKey, vars?: R
   if (head === 'language' && tail && has('country')) return t('tower.company.ready.language', { language: languageNameOf(tail), country: country() });
   if (head === 'obligation' && has('name')) return has('authority') ? t('tower.company.ready.obligationBy', { name: String(v.name), authority: String(v.authority) }) : t('tower.company.ready.obligation', { name: String(v.name) });
   if (item.key === 'country_terms' && has('country')) return t('tower.company.ready.countryTerms', { country: country() });
+  if (Object.prototype.hasOwnProperty.call(CHECKLIST_READY_WORDS, item.key) && has('country')) return t(CHECKLIST_READY_WORDS[item.key], { country: country() });
   if (item.key === 'warn:hub_list_figures' && has('ceiling')) {
     return has('currency') ? t('tower.company.ready.hubListFigures', { currency: String(v.currency), ceiling: Number(v.ceiling) }) : t('tower.company.ready.hubListFiguresAny', { ceiling: Number(v.ceiling) });
   }

@@ -75,7 +75,7 @@ export const words: Record<string, string> = {
   "learn.result.again": "Fanya jaribio tena",
   "learn.result.done": "Rudi kwenye masomo",
   "learn.practice.tag": "Mazoezi",
-  "learn.practice.nothingSaved": "Vifurushi vya mfano. Hakuna kinachohifadhiwa wala kutumwa.",
+  "learn.practice.nothingSaved": "Mifano tu. Hakuna kinachohifadhiwa wala kutumwa.",
   "learn.practice.step": "Hatua {at} kati ya {total}",
   "learn.practice.stop": "Acha mazoezi",
   "learn.practice.didIt": "Nimefanya hili",
@@ -85,4 +85,5 @@ export const words: Record<string, string> = {
   "learn.practice.notPart": "Hii si sehemu ya kipindi cha mazoezi. Hakuna kilichohifadhiwa.",
   "learn.practice.cannot": "Kipindi cha mazoezi hakiwezi kufunguliwa kwenye kivinjari hiki. Hakuna kilichobadilishwa.",
   "learn.practice.back": "Rudi kwenye programu",
+  "learn.practice.outside": "Hilo linatoka nje ya zoezi, kwa hiyo si sehemu ya mazoezi. Endelea na hatua.",
 };

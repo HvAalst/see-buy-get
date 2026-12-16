@@ -53,6 +53,7 @@ function setUp(people: StaffPerson[] = [AMINA, BRIAN, CHLOE, DAWIT, ESTHER, FAIT
     fleets: [] as Array<{ did: string; jurisdiction?: string; step: 'papers' | 'approve' | 'bond' }>,
     badges: [] as Array<{ did: string; portraitSent?: { sentAt?: string }; renewed?: { at: string; first: { name: string; key?: string } } }>,
     notMe: [] as Array<{ did: string; portraitDisputed?: { saidAt?: string } }>,
+    checklists: [] as Array<{ id: string; country: string; first: { name: string; key?: string } }>,
   };
   const reads: NoticeReads = {
     cases: { openNow: () => q.cases },
@@ -60,6 +61,7 @@ function setUp(people: StaffPerson[] = [AMINA, BRIAN, CHLOE, DAWIT, ESTHER, FAIT
     moves: { staffWaiting: () => q.moves },
     support: { inbox: () => ({ items: q.support }) },
     fleets: { setupWaiting: () => q.fleets },
+    checklists: { staffWaiting: () => q.checklists },
   };
   svc.useReads(reads);
   const keys = { p256dh: 'BPk_p256dh_key', auth: 'auth_secret' };
@@ -95,6 +97,17 @@ describe('staff notices: who is told', () => {
     // Support only, or another country: not theirs.
     expect(bell(AMINA)).toEqual([]);
     expect(bell(BRIAN)).toEqual([]);
+  });
+
+  it('2026-12-16 — a tick list waiting for a second person opens that country’s tick list in one tap; several countries, Where we operate', async () => {
+    const one = setUp();
+    one.q.checklists.push({ id: 'KE:criminal_record', country: 'KE', first: { name: DAWIT.name, key: operatorKey(DAWIT.operatorId) } });
+    await one.svc.sweep(T0);
+    expect(one.bell(ESTHER)[0]).toMatchObject({ tag: 'staff:second', link: '/?go=presence&checklist=KE' });
+    const two = setUp();
+    two.q.checklists.push({ id: 'KE:criminal_record', country: 'KE', first: { name: DAWIT.name, key: operatorKey(DAWIT.operatorId) } }, { id: 'NL:criminal_record', country: 'NL', first: { name: DAWIT.name, key: operatorKey(DAWIT.operatorId) } });
+    await two.svc.sweep(T0);
+    expect(two.bell(ESTHER)[0]).toMatchObject({ tag: 'staff:second', link: '/?go=presence' });
   });
 
   it('a row whose country is not known reaches only staff of every country, as the list itself shows it', async () => {

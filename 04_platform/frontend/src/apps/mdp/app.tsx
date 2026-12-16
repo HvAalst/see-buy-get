@@ -38,6 +38,8 @@ import { deskShows, wallEnds, wallLosesRole, wallOffered } from './wall';
 import '../../shared/screens.css';
 import './mdp.css';
 import { screensOf, useScreenNav } from '../../shared/nav';
+import { onLaunch } from '../../shared/launch';
+import type { LessonAsk } from '../../shared/learn/LearnPlayer';
 import { NavScreen } from '../../shared/ui/NavScreen';
 
 /** 2026-12-10 — this build's version, as the build wrote it (vite.config.ts); empty where none was (a test's run). */
@@ -151,6 +153,22 @@ export function App({ onWallScreen }: { onWallScreen?: () => void } = {}) {
   const [pinAsk, setPinAsk] = useState<number | null>(null);
   // 2026-12-10 — its clock, asked for by the notice that the clock its owner chose is no longer its country's (`?go=clock`).
   const [clockAsk, setClockAsk] = useState<number | null>(null);
+  // 2026-12-15 — a lesson asked for by a link (`?lesson=<id>`: a practice round coming back, or a notice): Hub settings open, and
+  // Learn on them at that lesson. Listened for once the hub is open, so the link waits through the sign-in (shared/launch.ts).
+  const [lessonAsk, setLessonAsk] = useState<LessonAsk | null>(null);
+  const ready = state.phase === 'ready';
+  // Written without an early exit: the shared navigation's hook below must come first (shared/nav.guard.test.ts).
+  useEffect(
+    () =>
+      ready
+        ? onLaunch('lesson', (asked) => {
+            actions.go('settings');
+            setLessonAsk({ ...asked, at: Date.now() });
+          })
+        : undefined,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ready],
+  );
   // 2026-12-08 — SWITCHING PERSON on the hub's shared phone (hub plan part 7): the next person's number and PIN, the hub left open.
   const [switching, setSwitching] = useState(false);
   // …put down when the screen under it changes: the phone's Back, the top bar's arrow and the tab bar each leave it.
@@ -370,12 +388,12 @@ export function App({ onWallScreen }: { onWallScreen?: () => void } = {}) {
               // waits for signal (D2), said once the floor has read the hub's level.
               <div class="desk">
                 <div class="desk__scan">
-                  <ScreenRouter screen={state.screen} state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={() => setPeopleAsk(null)} nameAsk={nameAsk} onNameShown={() => setNameAsk(null)} pinAsk={pinAsk} onPinShown={() => setPinAsk(null)} clockAsk={clockAsk} onClockShown={() => setClockAsk(null)} />
+                  <ScreenRouter screen={state.screen} state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={() => setPeopleAsk(null)} nameAsk={nameAsk} onNameShown={() => setNameAsk(null)} pinAsk={pinAsk} onPinShown={() => setPinAsk(null)} clockAsk={clockAsk} onClockShown={() => setClockAsk(null)} lessonAsk={lessonAsk} />
                 </div>
                 <DeskFloor sbg={sbg} state={state} onLevel={(level) => actions.sortWaitsForSignal(level === 'sort_centre')} />
               </div>
             ) : (
-              <ScreenRouter screen={state.screen} state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={() => setPeopleAsk(null)} nameAsk={nameAsk} onNameShown={() => setNameAsk(null)} pinAsk={pinAsk} onPinShown={() => setPinAsk(null)} clockAsk={clockAsk} onClockShown={() => setClockAsk(null)} />
+              <ScreenRouter screen={state.screen} state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={() => setPeopleAsk(null)} nameAsk={nameAsk} onNameShown={() => setNameAsk(null)} pinAsk={pinAsk} onPinShown={() => setPinAsk(null)} clockAsk={clockAsk} onClockShown={() => setClockAsk(null)} lessonAsk={lessonAsk} />
             )}
           </NavScreen>
         )}
@@ -414,11 +432,11 @@ export function App({ onWallScreen }: { onWallScreen?: () => void } = {}) {
   );
 }
 
-function ScreenRouter({ screen, state, actions, sbg, peopleAsk, onPeopleShown, nameAsk, onNameShown, pinAsk, onPinShown, clockAsk, onClockShown }: { screen: Screen; state: MdpState; actions: MdpActions; sbg: SbgClient | null; peopleAsk: number | null; onPeopleShown: () => void; nameAsk: number | null; onNameShown: () => void; pinAsk: number | null; onPinShown: () => void; clockAsk: number | null; onClockShown: () => void }) {
+function ScreenRouter({ screen, state, actions, sbg, peopleAsk, onPeopleShown, nameAsk, onNameShown, pinAsk, onPinShown, clockAsk, onClockShown, lessonAsk }: { screen: Screen; state: MdpState; actions: MdpActions; sbg: SbgClient | null; peopleAsk: number | null; onPeopleShown: () => void; nameAsk: number | null; onNameShown: () => void; pinAsk: number | null; onPinShown: () => void; clockAsk: number | null; onClockShown: () => void; lessonAsk: LessonAsk | null }) {
   const home = <HomeScreen state={state} actions={actions} sbg={sbg} />;
   // A hub not yet approved has no floor to work (the server refuses it): its papers, on the home screen, instead. Its settings
   // and its fees near it open all the same: its owner says them while its papers are with staff.
-  if (screen === 'settings') return <SettingsScreen state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={onPeopleShown} nameAsk={nameAsk} onNameShown={onNameShown} pinAsk={pinAsk} onPinShown={onPinShown} clockAsk={clockAsk} onClockShown={onClockShown} />;
+  if (screen === 'settings') return <SettingsScreen state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={onPeopleShown} nameAsk={nameAsk} onNameShown={onNameShown} pinAsk={pinAsk} onPinShown={onPinShown} clockAsk={clockAsk} onClockShown={onClockShown} lessonAsk={lessonAsk} />;
   if (screen !== 'rates' && !floorOpen(state.hub)) return home;
   switch (screen) {
     case 'drop':

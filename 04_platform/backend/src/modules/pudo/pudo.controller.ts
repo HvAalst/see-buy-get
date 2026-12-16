@@ -73,6 +73,9 @@ import { LEVEL_DEFAULTS, PRESENCE_CAPABILITIES, PRESENCE_LEVELS, PresenceTester,
 import { capabilitiesOf } from '../../foundation/presence/presence.service';
 import { requireCountryCode, requireNoGoodsWithOwnRules, unionPassageBetween } from './country';
 import { locatedByOf, pinApartOf, setUpLeftOf, SET_UP_LEAST } from './shop-set-up';
+import { closedDaysOf } from './shop-closure';
+import { shopHoursWatch } from './shop-hours.service';
+import { PlanClosureDto, ShortenClosureDto, ShopHoursWatchRow } from './shop-hours.types';
 import { fiscalCardOf, fiscalCodesFor, fiscalIndemnityFor } from './fiscal-codes';
 import { unionBetween } from '../../foundation/countries/customs-union';
 import { countryImpactOf } from './country-impact';
@@ -109,6 +112,7 @@ import { StoreActivityService } from './store-activity.service';
 import { actingDid, actingTenant, auditActor, auditHand } from '../../foundation/auth/acting';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { namedStaff, staffOf } from './staff-of';
+import { criminalRecordAsked } from './country-checklist';
 import { ClosedFleetSettlementService } from './closed-fleet-settlement.service';
 import { ClosedFleetsHeld, FinalSettlementApproveDto, FinalSettlementDeclineDto, FinalSettlementProposeDto, FinalSettlementShown } from './closed-fleet-settlement.types';
 import { COUNTRY_PICKED_HEADER, pickedScope } from '../../foundation/auth/staff-country.interceptor';
@@ -4064,7 +4068,11 @@ export class SbgController {
   @Roles('operator')
   @Get('hub-fees')
   hubFeesAsked() {
-    return this.mdps.feesAsked().map((m) => ({ mdpId: m.mdpId, name: m.name, country: this.mdps.countryOf(m), currency: this.mdps.currencyOf(m), pricePerParcel: m.pricePerParcel, passOnFee: this.mdps.passOnFeeOf(m), asked: m.feeAsked!, ceiling: this.mdps.feeCeilingOf(m) }));
+    // 2026-12-15 — with what it charges per kind of unit received now, beside any receiving fee it asked (E3).
+    return this.mdps.feesAsked().map((m) => {
+      const receiving = this.mdps.receivingFeesOf(m.mdpId);
+      return { mdpId: m.mdpId, name: m.name, country: this.mdps.countryOf(m), currency: this.mdps.currencyOf(m), pricePerParcel: m.pricePerParcel, passOnFee: this.mdps.passOnFeeOf(m), ...(receiving ? { receiving } : {}), asked: m.feeAsked!, ceiling: this.mdps.feeCeilingOf(m) };
+    });
   }
 
   /** 2026-11-12 — a member of staff decides them: approved, they are the hub's fees; refused, with why. */
@@ -4124,7 +4132,9 @@ export class SbgController {
   kycQueue(): KycQueueRow[] {
     // 2026-12-09 — a shop stopped by staff shows its stop as every staff view of it reads it: with who did it (w-stop 2).
     // 2026-12-09 (w6-hub) — and how far its own pin is from where its typed address places it: advice for staff, never a gate.
-    return this.agents.kycQueue().map((a) => ({ ...(a.stoppedByStaff ? { ...a, stoppedByStaff: this.agents.stopOf(a.did) } : a), ...pinApart(a) }));
+    // 2026-12-15 — and whether its country's law asks a shop's owner for a clean criminal record (E5): the row says the
+    // declaration only there.
+    return this.agents.kycQueue().map((a) => ({ ...(a.stoppedByStaff ? { ...a, stoppedByStaff: this.agents.stopOf(a.did) } : a), ...pinApart(a), recordAsked: criminalRecordAsked(this.agents.countryOf(a), 'shop') }));
   }
 
   /**
@@ -4173,12 +4183,45 @@ export class SbgController {
     return this.shopFor(this.agents.setAvailability(did, dto.open), actor);
   }
 
-  /** Set the weekly opening schedule (pickup window + ETA constraint). */
+  /**
+   * Set the weekly opening schedule (pickup window + ETA constraint). 2026-12-15 — once approved, never below a shop's least: 5 days a
+   * week, 8 hours on each (E6; AgentService.setHours refuses, saying what is needed).
+   */
   @Roles('agent', 'operator')
   @Post('agents/:did/hours')
   setHours(@Param('did') did: string, @Body() dto: SetHoursDto, @Actor() actor: IntrospectionResult) {
     this.assertShopSetsItsOwn(did, actor);
     return this.shopFor(this.agents.setHours(did, dto.openingHours), actor);
+  }
+
+  /**
+   * 2026-12-15 — THE SHOP PLANS A CLOSURE (a holiday; the owner, E6): its first and last day, and why if it wishes. The shop's own act,
+   * from its owner's sign-in; refused before anything is written (shop-closure.ts). The receivers of its shelf are told its days.
+   */
+  @Roles('agent', 'operator')
+  @Post('agents/:did/closures')
+  planClosure(@Param('did') did: string, @Body() dto: PlanClosureDto, @Actor() actor: IntrospectionResult) {
+    this.assertShopSetsItsOwn(did, actor);
+    this.agents.planClosure(did, dto);
+    return this.shopFor(this.agents.get(did), actor);
+  }
+
+  /** 2026-12-15 — a closure's last day brought forward (E6): the receivers of its shelf are told the new days. */
+  @Roles('agent', 'operator')
+  @Post('agents/:did/closures/:closureId/shorten')
+  shortenClosure(@Param('did') did: string, @Param('closureId') closureId: string, @Body() dto: ShortenClosureDto, @Actor() actor: IntrospectionResult) {
+    this.assertShopSetsItsOwn(did, actor);
+    this.agents.shortenClosure(did, closureId, dto.to);
+    return this.shopFor(this.agents.get(did), actor);
+  }
+
+  /** 2026-12-15 — a closure called off (E6): before its first day it closes nothing; during it, the shop opens again now. */
+  @Roles('agent', 'operator')
+  @Post('agents/:did/closures/:closureId/call-off')
+  callOffClosure(@Param('did') did: string, @Param('closureId') closureId: string, @Actor() actor: IntrospectionResult) {
+    this.assertShopSetsItsOwn(did, actor);
+    this.agents.callOffClosure(did, closureId);
+    return this.shopFor(this.agents.get(did), actor);
   }
 
   /**
@@ -6091,6 +6134,18 @@ export class SbgController {
    * vetted address when it changes is common practice). Each keeps working; this is a list to look at, never a hold. Oldest first,
    * each with the address before and now, and how far its own pin stands from where its new address places it.
    */
+  /**
+   * 2026-12-15 — THE SHOPS VETTING STAFF WATCH FOR THEIR HOURS (E6): an approved shop whose hours are below a shop's least (open 5 days
+   * a week, 8 hours on each) — never closed by itself: staff look and call — and every shop with a closure still to come or going on,
+   * with why in its own words, short notice marked. Each where it is.
+   */
+  @Roles('operator')
+  @Get('shop-hours-watch')
+  @Header('Cache-Control', 'private, no-store')
+  shopHoursWatch(): { items: ShopHoursWatchRow[] } {
+    return { items: shopHoursWatch(this.agents) };
+  }
+
   @Roles('operator')
   @Get('address-changes')
   @Header('Cache-Control', 'private, no-store')
@@ -6565,13 +6620,19 @@ export class SbgController {
       location: a.location,
       landmark: a.landmark,
       openState: a.openState,
+      // 2026-12-15 — the days it planned to be closed, still to come or going on (E6): a sender choosing it sees them. Never why.
+      ...(() => {
+        const closures = closedDaysOf(a.closures, Date.now());
+        return closures.length ? { closures } : {};
+      })(),
       // 2026-11-09 — its GS1 location number, given by SeeBuyGet: for whoever addresses goods to this collection point.
       ...this.glnOf('shop', a.did),
       // False: no NEW parcel can name this shop, as the place to hand in or to collect. It still hands out what it
       // holds — so it stays on the map for whoever is collecting — and a picker simply does not offer it.
       // Round 40 — nor while its trading licence has lapsed past the grace: the one rule, asked of the service.
       // 2026-12-09 — nor while SeeBuyGet staff stopped it, or the hub whose counter it is (S3): said as `false` alone, never why.
-      takesNew: !a.idHold && !this.agents.licenceStoppedFor(a.did) && !this.agents.isResting(a.did) && !this.agents.stopNow(a.did),
+      // 2026-12-15 — nor while it is closed by its own plan, now or within the day a parcel takes to be handed in (E6): its days are above.
+      takesNew: !a.idHold && !this.agents.licenceStoppedFor(a.did) && !this.agents.isResting(a.did) && !this.agents.stopNow(a.did) && !this.agents.closedSoon(a),
       pricePerParcel: a.pricePerParcel,
       // The money that price is in — its company's. A price is public; without its money it says nothing.
       currency: this.shopCurrency(a.did),
@@ -8848,7 +8909,8 @@ export class SbgController {
   @Roles('operator')
   @Get('fleet/drivers/kyc-queue')
   driverKycQueue() {
-    return this.drivers.kycQueue();
+    // 2026-12-15 — each with whether its country's law asks a driver for a criminal record (E5): the box is offered only there.
+    return this.drivers.kycQueue().map((d) => ({ ...d, recordAsked: this.drivers.recordAsked(d) }));
   }
 
   /** Round 39 — the light couriers whose ID photo waits for a member of staff to look at it, oldest first. Before `fleet/drivers/:did`, which would read "id-photos" as a driver. */

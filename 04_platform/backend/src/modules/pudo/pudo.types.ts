@@ -15,6 +15,7 @@ import { ApiHideProperty } from '@nestjs/swagger';
 import type { FormerName, NameRefused } from './former-names';
 import type { Said } from './notice-words/say';
 import { SiteStop } from './site-stop';
+import type { ShopClosure } from './shop-closure';
 
 /** 2026-12-10 (w6-hub round 3) — an approved place's address change that staff have not looked at yet: the address before, and when. */
 export class AddressChanged {
@@ -57,7 +58,8 @@ export class AgentRequirements {
   androidVersion: number; // ≥ 10
   reliablePower: boolean;
   tradingLicence: string; // licence number/reference (must be present)
-  criminalRecordClear: boolean;
+  /** The owner's declaration of a clean criminal record — asked only where the shop's country's law asks it (2026-12-15, E5). */
+  criminalRecordClear?: boolean;
   canFloatCod?: boolean; // preferred, not required
 }
 
@@ -172,9 +174,26 @@ export class Agent {
    * Its parcels cross to the hub's floor by hand, never in a bag; parcels for it are put on its shelf from the floor.
    */
   hubCounterOf?: string;
+  /**
+   * 2026-12-16 — ITS OWNER'S CRIMINAL RECORD, DECLARED AFTER IT WAS LET IN (E5): when its country's tick list turned the record on later,
+   * its owner was asked for it once (`recordAskedAt`) and declared it (`recordDeclaredAt`; requirements.criminalRecordClear).
+   */
+  recordAskedAt?: string;
+  recordDeclaredAt?: string;
   /** 2026-11-09 — its hub sorts only now: the counter stays closed until the hub chooses "Sort and hand out" again. */
   counterStopped?: boolean;
   openingHours: WeeklyHours; // per-day schedule (pickup window + ETA constraint)
+  /**
+   * 2026-12-15 — THE CLOSURES IT PLANNED (a holiday; the owner, E6; shop-closure.ts): each its first and last day, why in its own words
+   * (read by SeeBuyGet's vetting staff only), and whether it was planned at short notice. Read through AgentService (closedAt, closures);
+   * one over or called off is kept CLOSURE_KEPT_DAYS, then forgotten. Absent: it never planned one.
+   */
+  closures?: ShopClosure[];
+  /**
+   * 2026-12-15 — ITS HOURS FELL BELOW A SHOP'S LEAST and it was told (E6: never closed by itself): the hours it was told about, so it
+   * is told once for them, and again only for other hours still below. Gone once its hours meet the rule.
+   */
+  hoursShortToldFor?: string;
   shelf: ShelfConfig; // rows × cols → colour/number slot grid (replaces the m² cap)
   /**
    * How many outbound BAGS this shop has floor room to stage at once — the shelf's counterpart for the
@@ -226,6 +245,8 @@ export class Agent {
 export class KycQueueRow extends Agent {
   /** How far its own pin is from where its typed address places it, in km to one decimal (shop-set-up.ts pinFromAddressKm). */
   pinFromAddressKm?: number;
+  /** 2026-12-15 — its country's law asks a shop's owner to declare a clean criminal record (E5): only then does the row say it. */
+  recordAsked?: boolean;
 }
 
 /** 2026-12-10 (w6-hub round 3) — one approved shop or hub whose changed address staff have not looked at yet (GET sbg/address-changes). */
@@ -646,9 +667,19 @@ export class HubVetting {
  * covers one or more zones; it sits in the middle of every multi-hop journey (PUDO → MDP → … → PUDO).
  */
 /** 2026-11-12 — fees a hub asked for above its country's ceiling (the owner's D3), waiting for staff. */
+/** 2026-12-15 — a hub's receiving fee for one unit of each kind, asked above its country's ceiling (E3). A kind left out: not asked. */
+export class HubReceivingFeesAsked {
+  pallet?: number;
+  carton?: number;
+  cage?: number;
+  sack?: number;
+}
+
 export class HubFeesAsked {
   pricePerParcel?: number;
   passOnFee?: number;
+  /** 2026-12-15 — receiving fees per kind of unit asked above the ceiling (E3), waiting for staff with the rest. */
+  receiving?: HubReceivingFeesAsked;
   at!: string;
 }
 
@@ -744,6 +775,14 @@ export class Mdp {
   createdAt: string;
   /** Where it stands with SeeBuyGet: read it through MdpService.isApproved, never the field alone. */
   vetting?: HubVetting;
+  /**
+   * 2026-12-15 — its owner declared a clean criminal record as it signed up (E5): asked, and kept, only where its country's law asks
+   * it of a hub (country-checklist.ts criminalRecordAsked). Absent everywhere else: nobody is given the mark.
+   */
+  criminalRecordDeclared?: boolean;
+  /** 2026-12-16 — its owner asked for that declaration after it was let in (the country turned the record on later), and when declared. */
+  recordAskedAt?: string;
+  recordDeclaredAt?: string;
   /**
    * 2026-11-02 — HOW MANY BAGS CAN STAND ON ITS FLOOR AT ONCE (the owner: "shouldn't a hub also declare its space?"): bags
    * waiting to be sorted, and bags being filled or waiting for a driver. Its owner's word, as its fee is (MdpService.setSpace).
@@ -1553,6 +1592,18 @@ export class ShippingPolicy {
    */
   recoverAboveValue?: number;
   /**
+   * 2026-12-15 — WHO PAYS FOR A RETURN A BUYER ASKS FOR (the owner's design of 2026-09-06, decided "as per recommendation"): the
+   * store, billed from its balance when the return is made at a shop; or the buyer, paying at that counter as any person pays for
+   * a parcel they send. The store's own commercial choice. Absent: the store (the common default of a store that offers returns).
+   */
+  returnsPaidBy?: 'vendor' | 'buyer';
+  /**
+   * 2026-12-15 — HOW MANY DAYS AFTER COLLECTION A BUYER MAY ASK FOR A RETURN (buyer-return.service.ts). Absent: 14, the period of
+   * the European right of withdrawal and the common practice of stores elsewhere. 0: this store takes no returns through
+   * SeeBuyGet (a buyer is told so, and asks the store itself). Refunding the goods is the store's business, never ours.
+   */
+  returnWindowDays?: number;
+  /**
    * THE STORE'S INSURER, where it names one. The user, 2026-10-12: a damage claim report goes "to an insurer of the
    * claimants choice, to the claimant themselves or one set by the vendor according to their shipping policy". Every
    * report on one of this store's orders is emailed to this address as a link. Absent: the store reads its reports in
@@ -1975,6 +2026,17 @@ export class ParcelStopFee {
   currency: string;
 }
 
+/**
+ * 2026-12-15 — A HUB ON THE WAY AS THE PARCEL WAS SOLD (E4): its own fee for a whole bag it passes on unopened, in its own money,
+ * and the parcel's share of it that is in the price. What the hub is paid when the parcel's bag passes it (MdpService.passOnPayOf).
+ */
+export class ParcelPassOnFee {
+  id: string;
+  perBag: number;
+  share: number;
+  currency: string;
+}
+
 /** 2026-11-08 — one line of a parcel's price on its country's price card (zone pricing, step 3). */
 export class ParcelZonePriceLine {
   key: string;
@@ -2160,6 +2222,8 @@ export class Parcel {
    * sold at is the one the store paid for: a fee raised or lowered afterwards changes what later parcels pay, not this.
    */
   stopFees?: ParcelStopFee[];
+  /** 2026-12-15 — the hubs on the way that pass its bag on unopened, each at its own fee as it was sold (E4). Absent: none. */
+  passOnFees?: ParcelPassOnFee[];
   /** 2026-11-08 — where its country's price card priced it: what that price was made of, as sold. */
   zonePrice?: ParcelZonePrice;
   /**
@@ -2338,6 +2402,13 @@ export class Parcel {
    * Absent on records written before this existed; readers fall back to the scan list.
    */
   readyAt?: string;
+  /**
+   * 2026-12-16 — THE TIMES ITS SHOP WAS CLOSED THAT WERE GIVEN BACK to it already (ParcelService.giveClosedTimeBack): "Close for now"
+   * said during a closure the shop planned gives each moment back once, never twice. Kept only on a parcel given time back; the
+   * server's own bookkeeping, never sent to anybody.
+   */
+  @ApiHideProperty()
+  closedGiven?: Array<{ from: string; to: string }>;
   /** When the receiver was reminded it was still waiting. Set once — see the dispatcher for why one
    *  reminder and not a series — and set even when there was nobody to tell, so somebody who signs up
    *  later is not greeted by a nudge about a parcel that has been sitting a fortnight. */
@@ -2354,6 +2425,11 @@ export class Parcel {
    * goes over the old one at that hub.
    */
   returnOf?: { parcelId: string; atMdpId: string; at: string };
+  /**
+   * 2026-12-15 — A RETURN A BUYER ASKED FOR (buyer-return.service.ts): on the parcel taking the goods back to their store, the
+   * parcel they were collected as, and the request its store accepted. Born in the buyer's hands, handed in at a shop.
+   */
+  buyerReturnOf?: { parcelId: string; returnId: string };
   /** Called off at a hub and going to the store's own door as a load (2026-10-27: "As a load to its door"): that load. */
   returnLoad?: { freightId: string; code: string };
   /**
@@ -2412,6 +2488,27 @@ export class Parcel {
    * given up, which only the receiver can say. It is still theirs and still opens with their code. Cleared by more time.
    */
   noAnswerAt?: string;
+  /**
+   * 2026-12-15 — STAFF CLOSED IT ON "AWAITING DISPOSAL" (E8): when, by whom, and under what. With no rule for unclaimed goods
+   * confirmed in its shop's country, nothing physical is closed — `kept`: the box stays on its shelf, its owner's, its code still
+   * opens it, and it comes back on the list once the country's rule is known. Under a rule, the rule as it stood (kept on it,
+   * so what the shop was told stays what it was told) and the parcel closed.
+   */
+  @ApiHideProperty() disposal?: {
+    at: string;
+    by: string;
+    reason?: string;
+    kept?: boolean;
+    rule?: { keptDays: number; notice: string; after: string; shopDoes: string };
+    /**
+     * 2026-12-16 — THE CLOSED BOX GOES TO THE HUB (E8, `shopDoes: 'to_hub'`): the hub serving its shop's area when staff closed it.
+     * Where the box is, is its custody chain — shop, then the driver the shop handed it to, then this hub (closed-box.service.ts).
+     * Absent under `to_hub` where no hub served the area then: the shop keeps it aside, as under `keep`.
+     */
+    toHub?: { mdpId: string; hubName: string };
+    /** …and what staff did with it at the end, under the rule as it stood (`after`): who and when. Custody ends there. */
+    done?: { at: string; by: string; after: string; note?: string };
+  };
   /** …and when the receiver was told, before that, that it was coming: once a window. Cleared by more time. */
   noAnswerWarnedAt?: string;
   handedToBusAt?: string;
@@ -2434,7 +2531,8 @@ export class Parcel {
 
 // 'OVERDRAFT' was removed with the trade-credit line — there is no way to create one any more. Any row
 // on disk from before still renders (the type word falls back to the raw string), it just cannot recur.
-export type LedgerType = 'TOP_UP' | 'TOP_UP_FEE' | 'FEE' | 'LABOR_PAYOUT' | 'DRIVER_PAYOUT' | 'DRIVER_CLAWBACK' | 'REFUND' | 'SETTLEMENT' | 'BILLING' | 'REBATE';
+// 2026-12-15 (E2) — `TAKE_OUT`: money a shop took out of its balance (minus), or a take-out put back into it (plus).
+export type LedgerType = 'TOP_UP' | 'TOP_UP_FEE' | 'FEE' | 'LABOR_PAYOUT' | 'DRIVER_PAYOUT' | 'DRIVER_CLAWBACK' | 'REFUND' | 'SETTLEMENT' | 'BILLING' | 'REBATE' | 'TAKE_OUT';
 
 export class PudoLedgerEntry {
   id: string;

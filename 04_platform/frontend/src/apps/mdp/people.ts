@@ -60,6 +60,10 @@ export function hubRoleWords(t: Translate): HubRoleWords {
     clerkDetail: t('mdp.people.roleClerkDetail'),
     makeSupervisor: t('mdp.people.makeSupervisor'),
     makeClerk: t('mdp.people.makeClerk'),
+    // 2026-12-15 — its owner lets a supervisor read what the hub earned and was paid, one by one (E9).
+    seesEarnings: t('mdp.people.seesEarnings'),
+    letSeeEarnings: t('mdp.people.letSeeEarnings'),
+    stopSeeEarnings: t('mdp.people.stopSeeEarnings'),
   };
 }
 

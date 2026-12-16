@@ -206,4 +206,5 @@ export const NL_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.youAnsweredOnThatYouPaid': 'Je antwoordde op {day} dat je hebt betaald ({reference}): er wordt één antwoord bewaard, zoals één “niet betaald”.',
   'refuse.dispatch.goodsOnYourVehicle': 'De goederen staan op je voertuig — een lading die is overgenomen wordt afgeleverd, of de afzender wordt gevraagd hem terug te draaien',
   'refuse.dispatch.loadIsHeld': 'Deze lading wordt vastgehouden: {finding} ({where}, {date} {time} UTC). Houd hem dicht en waar hij is: de operatie is ingelicht en geeft hem vrij.',
+  'refuse.dispatch.shopClosedNow': '{shop} is nu gesloten: de tassen wachten daar tot hij weer opengaat',
 };

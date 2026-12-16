@@ -144,10 +144,21 @@ export const NOTIFICATION_KINDS = [
    * staff list for want of an answer, or closed by staff. Each opens the parcel in one tap.
    */
   'shelf_uncollected',
+  /**
+   * 2026-12-15 — to a store, that a parcel of its nobody collects is offered back to it (E7: return offers to stores, switched on
+   * per country): what the journey home and the shelf cost, and until when it may say yes. Opens its Orders, where it answers.
+   */
+  'return_offered',
   /** 2026-11-06 — to a shop, that its corner for closed bags has just filled: the next closed bag stands where it works. */
   'bag_room',
   /** 2026-11-15 — to a store's owner: their developer made a live key, or changed or removed where order updates go. */
   'store_connection',
+  /**
+   * 2026-12-15 — A RETURN A BUYER ASKS FOR (buyer-return.service.ts): to the store, a buyer asked (`return_asked`); to the buyer,
+   * the store's answer, and their return taken in at a shop (`return_answered`).
+   */
+  'return_asked',
+  'return_answered',
   /** 2026-11-16 — an email sent on somebody's behalf came back: a load's poster (the receiver's code), a store (its buyer). */
   'mail_bounced',
   /** 2026-11-06 — to a hub, the parcels standing there that can no longer be ready in time: sort them first, first in first out. */
@@ -409,6 +420,21 @@ export const NOTIFICATION_KINDS = [
    * hub, once for that choice. It opens the hub's clock to choose again, in one tap (`?go=clock`).
    */
   'hub_clock',
+  /**
+   * 2026-12-15 — a shop's opening hours are below a shop's least (E6: open 5 days a week, 8 hours on each): to the shop, once for those
+   * hours. It opens the shop's hours, in one tap (`?go=hours`). Never closed by itself: vetting staff are told too.
+   */
+  'shop_hours',
+  /**
+   * 2026-12-16 — the owner of a shop or a hub let in before its country asked a criminal record, asked once for their declaration now
+   * (E5; RecordDeclarationService). It opens the app's home, where the declaration is (`?go=home`). Never stopped for it.
+   */
+  'record_declaration',
+  /**
+   * 2026-12-15 — the shop holding a receiver's parcel planned a closure, changed it, called it off, or opened again after it (E6): to
+   * the receiver, with its days; their free days do not run while it is closed. It opens the parcel. Never a text message.
+   */
+  'parcel_shop_closure',
   /**
    * 2026-12-09 — SeeBuyGet staff took one vehicle out of service, or put it back in service (w2-fleet 1): to its fleet's office and to
    * its driver (on a shift in it, or whose own it is), with why. Never who did it. Not `vehicle_service`: that is a service due.

@@ -1422,4 +1422,8 @@ export const words: Record<string, string> = {
   "driver.handedLoose.saidMissing": "Je zei {when} dat deze er niet zijn; de winkel is ingelicht",
   "driver.handedLoose.shopAnswer": "Antwoord van de winkel: {text}",
   "driver.handedLoose.close": "Sluiten",
+  "driver.closedBox.title": "{count, plural, one {# afgesloten doos voor een hub} other {# afgesloten dozen voor een hub}}",
+  "driver.closedBox.lede": "Dozen die medewerkers van SeeBuyGet hebben afgesloten: niemand heeft ze opgehaald. Breng elke doos, met het label erop, met je zak naar de hub ervan. De winkel scant je pas als hij je de doos meegeeft, en de hub scant de doos in.",
+  "driver.closedBox.collect": "Bij {shop}: vraag er daar naar, voor {hub}",
+  "driver.closedBox.withYou": "Bij jou: voor {hub}",
 };

@@ -728,4 +728,5 @@ export const words: Record<string, string> = {
   "send.cancel.yes": "አዎ፣ ይሰርዙት",
   "send.cancel.keep": "ቦታ ማስያዙን ያቆዩ",
   "send.road.how": "ጥቅል ወደ ሌላ የአውሮፓ ኅብረት አገር እንዴት እንደሚሄድ",
+  "send.point.closedDays": "ከ{from} እስከ {to} ዝግ",
 };

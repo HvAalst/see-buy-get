@@ -236,4 +236,18 @@ export const EN_REFUSALS_COMPANIES = {
   'refuse.upload.tooLargeSize': 'That is too large to send here ({size} MB).',
   'refuse.upload.tooLargeMost': 'That is too large to send here: the most is {most} MB.',
   'refuse.upload.tooLargeSizeMost': 'That is too large to send here ({size} MB): the most is {most} MB.',
+  // 2026-12-15 — a country's tick list (country-checklist.service.ts), and what its answers refuse.
+  'refuse.checklist.sayWhereTheLawIs': 'Say where the law can be read: a link, or the act and its article',
+  'refuse.checklist.nothingWaitsToBeConfirmed': 'Nothing on this line waits to be confirmed',
+  'refuse.checklist.aSecondPersonConfirms': 'A second, different member of staff confirms it — not the one who ticked it',
+  'refuse.checklist.sayWhyYouDecline': 'Say why, in a few words: it is kept with the tick list',
+  'refuse.checklist.notACountry': '{country} is not a country in the catalogue',
+  'refuse.checklist.noSuchItem': 'There is no such line on a country’s tick list',
+  'refuse.checklist.answerEveryPart': 'Answer every part of the line, each with one of its choices',
+  'refuse.checklist.hubRecordNotDeclared': 'The law of {country} asks the owner of a hub to declare a clean criminal record: tick “I have no criminal record, and SeeBuyGet may check it.”',
+  'refuse.checklist.keptDaysNotOver': 'The law of {country} keeps goods nobody collects for {days} days after notice: this parcel may be closed from {day}',
+  'refuse.record.notAsked': 'The law of this country asks no criminal record here: there is nothing to declare',
+  'refuse.record.ownerOnly': 'Only the owner, from their own sign-in, makes this declaration',
+  'recordDeclaration.title': 'Your declaration of a clean criminal record',
+  'recordDeclaration.body': 'The law of your country now asks this of you. Open the app and tick the declaration: your work goes on as before.',
 } as const;

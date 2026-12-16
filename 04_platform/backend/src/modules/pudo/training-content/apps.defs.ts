@@ -28,9 +28,11 @@ export const APP_MODULES: readonly TrainingModule[] = [
     def: {
       id: 'hub.floor',
       audience: 'hub',
-      version: 2,
+      // 2026-12-15 — version 3: a practice round on the Hub app's own screens (apps/mdp/learn).
+      version: 3,
       asksAgainFrom: 1,
       minutes: 8,
+      practice: { app: 'mdp', lesson: 'floor' },
       pages: [
         { id: 'seal', icon: 'lock', help: 'bag-seals', picture: 'hub.seal' },
         { id: 'held', icon: 'warning', help: 'tampering', picture: 'hub.held' },
@@ -122,9 +124,11 @@ export const APP_MODULES: readonly TrainingModule[] = [
     def: {
       id: 'fleet.manager',
       audience: 'fleet',
-      version: 2,
+      // 2026-12-15 — version 3: a practice round on the Fleet app's own screens (apps/fleet/learn).
+      version: 3,
       asksAgainFrom: 1,
       minutes: 8,
+      practice: { app: 'fleet', lesson: 'manager' },
       pages: [
         { id: 'papers', icon: 'clock', help: 'papers-that-expire', picture: 'fleet.papers' },
         { id: 'drivers', icon: 'person', help: 'fleet-roster' },

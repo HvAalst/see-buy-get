@@ -37,6 +37,31 @@ import {
   type TesterRole,
 } from '../presence';
 import type { MessageKey } from '../../../shared/i18n';
+import { readinessLine } from '../company';
+import {
+  AFTER_LABEL,
+  ITEM_LABEL,
+  NOTICE_LABEL,
+  RECORD_WHO,
+  SHOP_DOES,
+  SHOP_DOES_LABEL,
+  STATE_LABEL,
+  STATE_TAG,
+  UNCLAIMED_AFTER,
+  UNCLAIMED_DAYS_MAX,
+  UNCLAIMED_NOTICES,
+  WHO_LABEL,
+  answerLine,
+  confirmBlocker,
+  draftBlocker,
+  draftOf,
+  valueOf,
+  type ChecklistDraft,
+  type ChecklistItem,
+  type ChecklistItemView,
+  type ChecklistSummary,
+  type CountryChecklist,
+} from '../checklist';
 
 /** 2026-11-13 — what each tester tests, in words. */
 const TESTER_ROLE_LABEL: Record<TesterRole, MessageKey> = {
@@ -171,6 +196,19 @@ export function PresenceScreen({ state, actions }: { state: TowerState; actions:
   const t = useT();
   const rows = state.presence ? presenceRows(state.presence) : null;
   const decided = (state.proposals ?? []).filter((p) => p.status !== 'pending').slice(0, 5);
+  // 2026-12-15 — how far each country's tick list is (E8), said beside the country; read again with the list.
+  const client = actions.client();
+  const [ticks, setTicks] = useState<ChecklistSummary[]>([]);
+  useEffect(() => {
+    if (!client) return;
+    let live = true;
+    void client.api.countryChecklists().then((r) => {
+      if (live && !r.error) setTicks(((r.data as unknown as { items?: ChecklistSummary[] })?.items ?? []) as ChecklistSummary[]);
+    });
+    return () => {
+      live = false;
+    };
+  }, [client, state.readAt]);
 
   return (
     <>
@@ -232,7 +270,7 @@ export function PresenceScreen({ state, actions }: { state: TowerState; actions:
             </thead>
             <tbody>
               {shown.map((row) => (
-                <PresenceRowView key={row.jurisdiction} row={row} state={state} actions={actions} />
+                <PresenceRowView key={row.jurisdiction} row={row} state={state} actions={actions} tick={ticks.find((x) => x.country === row.jurisdiction)} />
               ))}
             </tbody>
           </table>
@@ -438,7 +476,7 @@ function RecordCountry({ state, actions }: { state: TowerState; actions: TowerAc
   );
 }
 
-function PresenceRowView({ row, state, actions }: { row: PresenceRow; state: TowerState; actions: TowerActions }) {
+function PresenceRowView({ row, state, actions, tick }: { row: PresenceRow; state: TowerState; actions: TowerActions; tick?: ChecklistSummary }) {
   const t = useT();
   const open = state.openId === row.jurisdiction;
   const promise = takeInPromise(row);
@@ -459,6 +497,13 @@ function PresenceRowView({ row, state, actions }: { row: PresenceRow; state: Tow
           <span class={`ctag ${row.level === 'established' ? 'ctag--ok' : row.level === 'observed' ? 'ctag--quiet' : 'ctag--info'}`}>{t(LEVEL_LABEL[row.level])}</span>
           {waiting ? <div class="ctag ctag--warn" style="margin-top:4px">{t('tower.presence.pendingTag')}</div> : null}
           {row.testersOnly ? <div class="ctag ctag--info" style="margin-top:4px">{t('tower.presence.testingTag', { n: row.testers ?? 0 })}</div> : null}
+          {/* 2026-12-15 — its tick list, in words: how many items are in force, and how many wait for a second person. */}
+          {tick ? (
+            <div class={`ctag ${tick.done === tick.total ? 'ctag--quiet' : 'ctag--warn'}`} style="margin-top:4px">
+              {t('tower.checklist.tag', { done: tick.done, total: tick.total })}
+              {tick.waiting ? ` · ${t('tower.checklist.tagWaiting', { n: tick.waiting })}` : ''}
+            </div>
+          ) : null}
         </td>
         <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.presence.col.promise')}</span>{t(PROMISE_LABEL[promise])}</td>
         <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.presence.col.may')}</span>
@@ -630,7 +675,290 @@ function PresenceEditor({ row, state, actions }: { row: PresenceRow; state: Towe
         </button>
       </div>
 
+      <CountryTickList row={row} state={state} actions={actions} />
+
       <Testers jurisdiction={row.jurisdiction} state={state} actions={actions} />
+    </div>
+  );
+}
+
+/**
+ * 2026-12-15 — THE COUNTRY'S TICK LIST (E8): what its law says of goods nobody collects, and whose criminal record it asks.
+ *
+ * Each item with its state in words, who ticked it and when, where the law can be read, and the second person who confirmed
+ * it. An administrator of the country ticks; a different person confirms; anybody declines with a reason. Both in force is a
+ * line of the country's company's readiness, so a country is not raised to Established or Partnered before — the facts the
+ * console already knows sit beside it, read from the company's readiness, never kept twice. A country already switched on
+ * shows its answers as they stand, and a change is ticked and confirmed the same way while the one in force stays.
+ */
+function CountryTickList({ row, state, actions }: { row: PresenceRow; state: TowerState; actions: TowerActions }) {
+  const t = useT();
+  const client = actions.client();
+  const country = countryNameOf(row.jurisdiction, state.catalogue);
+  const on = takesGoods(row.level);
+  const [list, setList] = useState<CountryChecklist | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState<{ item: ChecklistItem; draft: ChecklistDraft } | null>(null);
+  const [declining, setDeclining] = useState<{ item: ChecklistItem; reason: string } | null>(null);
+
+  const load = async () => {
+    if (!client) return;
+    const r = await client.api.countryChecklist(row.jurisdiction);
+    if (r.error) setFailed(refusalSentence(r.error));
+    else setList(r.data as unknown as CountryChecklist);
+  };
+  useEffect(() => {
+    setList(null);
+    setFailed(null);
+    setEditing(null);
+    setDeclining(null);
+    void load();
+  }, [client, row.jurisdiction]);
+
+  const by = state.who?.name ? { by: state.who.name } : {};
+  // A tick, a confirmation and a refusal each answer with the list as it now stands; the facts beside it are kept as read.
+  const answered = (r: { error?: unknown; data?: unknown }): boolean => {
+    setBusy(false);
+    if (r.error) {
+      setFailed(refusalSentence(r.error as never));
+      return false;
+    }
+    setFailed(null);
+    setList((was) => ({ ...(r.data as unknown as CountryChecklist), ...(was?.facts ? { facts: was.facts } : {}) }));
+    return true;
+  };
+  const send = async () => {
+    if (!client || !editing) return;
+    setBusy(true);
+    const d = editing.draft;
+    const r = await client.api.tickChecklist(row.jurisdiction, editing.item, { value: valueOf(editing.item, d), source: d.source.trim(), ...(d.note.trim() ? { note: d.note.trim() } : {}), ...by });
+    if (answered(r)) setEditing(null);
+  };
+  const confirm = async (item: ChecklistItem) => {
+    if (!client) return;
+    setBusy(true);
+    answered(await client.api.confirmChecklist(row.jurisdiction, item, by));
+  };
+  const decline = async () => {
+    if (!client || !declining) return;
+    setBusy(true);
+    if (answered(await client.api.declineChecklist(row.jurisdiction, declining.item, { reason: declining.reason.trim(), ...by }))) setDeclining(null);
+  };
+  const facts = list?.facts;
+  const shownFacts = (facts?.company?.items ?? []).filter((i) => !i.key.startsWith('checklist:'));
+
+  return (
+    <div class="twr-presedit__effect">
+      <span class="cfield__label">{t('tower.checklist.title', { done: list?.done ?? 0, total: list?.total ?? 2 })}</span>
+      <p class="chint">{t(on ? 'tower.checklist.hintOn' : 'tower.checklist.hint', { country })}</p>
+      {list === null ? (
+        failed ? null : <p class="chint">{t('tower.queues.loading')}</p>
+      ) : (
+        <table class="ctbl">
+          <tbody>
+            {list.items.map((view) => (
+              <TickRow
+                key={view.item}
+                view={view}
+                on={on}
+                busy={busy}
+                who={state.who?.name}
+                editing={editing?.item === view.item ? editing.draft : null}
+                declining={declining?.item === view.item ? declining.reason : null}
+                onEdit={(draft) => {
+                  setDeclining(null);
+                  setEditing(draft ? { item: view.item, draft } : null);
+                }}
+                onDecline={(reason) => {
+                  setEditing(null);
+                  setDeclining(reason === null ? null : { item: view.item, reason });
+                }}
+                onSend={() => void send()}
+                onConfirm={() => void confirm(view.item)}
+                onDeclineSend={() => void decline()}
+              />
+            ))}
+          </tbody>
+        </table>
+      )}
+      {failed ? <p class="cerr">{failed}</p> : null}
+      {/* What the console already knows of this country — its company's readiness, read here, never kept twice. */}
+      {facts ? (
+        <details>
+          <summary class="chint">{t('tower.checklist.facts')}</summary>
+          <ul class="twr-checklist">
+            <li class="ctbl__sub">{t('tower.checklist.factLevel', { level: t(LEVEL_LABEL[row.level]), currency: facts.currency ?? '—' })}</li>
+            {facts.company ? (
+              <>
+                <li class="ctbl__sub">{t(facts.company.ready ? 'tower.checklist.factCompanyReady' : 'tower.checklist.factCompanyNot', { name: facts.company.name })}</li>
+                {shownFacts.map((item) => (
+                  <li key={item.key} class="ctbl__sub">
+                    {item.met ? '\u2713 ' : ''}
+                    {t(item.met ? 'tower.checklist.factMet' : 'tower.checklist.factOpen')} · {readinessLine(item, t)}
+                  </li>
+                ))}
+              </>
+            ) : (
+              <li class="ctbl__sub">{t('tower.checklist.noCompany', { country })}</li>
+            )}
+          </ul>
+        </details>
+      ) : null}
+    </div>
+  );
+}
+
+/** One item of a country's tick list: its answer in force, the one waiting, and what the reader may do with either. */
+function TickRow(props: {
+  view: ChecklistItemView;
+  on: boolean;
+  busy: boolean;
+  who: string | undefined;
+  editing: ChecklistDraft | null;
+  declining: string | null;
+  onEdit: (draft: ChecklistDraft | null) => void;
+  onDecline: (reason: string | null) => void;
+  onSend: () => void;
+  onConfirm: () => void;
+  onDeclineSend: () => void;
+}) {
+  const t = useT();
+  const { view, busy, editing, declining } = props;
+  const blocker = confirmBlocker(view, props.who);
+  const draftWhy = editing ? draftBlocker(view.item, editing) : null;
+  const set = (patch: Partial<ChecklistDraft>) => editing && props.onEdit({ ...editing, ...patch });
+
+  return (
+    <tr>
+      <td>
+        <div class="ctbl__strong">{t(ITEM_LABEL[view.item])}</div>
+        <span class={`ctag ${STATE_TAG[view.state]}`}>{t(STATE_LABEL[view.state])}</span>
+      </td>
+      <td class="ctbl__sub">
+        {view.current ? (
+          <>
+            <div>{answerLine(view.item, view.current.value, t)}</div>
+            <div>{t('tower.checklist.source', { source: view.current.source })}</div>
+            {view.current.note ? <div>{view.current.note}</div> : null}
+            <div>{t('tower.checklist.by', { who: view.current.by, when: when(view.current.at) })}</div>
+            {view.current.confirmedBy ? <div>{t('tower.checklist.confirmedBy', { who: view.current.confirmedBy, when: when(view.current.confirmedAt ?? view.current.at) })}</div> : null}
+          </>
+        ) : view.pending ? null : (
+          <div>{t('tower.checklist.nothingYet')}</div>
+        )}
+        {view.pending ? (
+          <div style="margin-top:6px">
+            <b>{t(view.current ? 'tower.checklist.changeWaits' : 'tower.checklist.waitingTitle')}</b>
+            <div>{answerLine(view.item, view.pending.value, t)}</div>
+            <div>{t('tower.checklist.source', { source: view.pending.source })}</div>
+            {view.pending.note ? <div>{view.pending.note}</div> : null}
+            <div>{t('tower.checklist.by', { who: view.pending.by, when: when(view.pending.at) })}</div>
+          </div>
+        ) : null}
+        {view.changes.length ? (
+          <details>
+            <summary>{t('tower.checklist.history', { n: view.changes.length })}</summary>
+            <ul class="twr-checklist">
+              {view.changes.map((c) => (
+                <li key={c.id}>
+                  {when(c.at)} · {t(c.kind === 'ticked' ? 'tower.checklist.kind.ticked' : c.kind === 'confirmed' ? 'tower.checklist.kind.confirmed' : 'tower.checklist.kind.declined', { who: c.by })}
+                  {c.reason ? ` · ${c.reason}` : ''}
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
+        {editing ? <TickForm item={view.item} draft={editing} set={set} /> : null}
+        {declining !== null ? (
+          <label class="cfield">
+            <span class="cfield__label">{t('tower.checklist.declineReason')}</span>
+            <input class="cinput" value={declining} maxLength={500} onInput={(e) => props.onDecline(e.currentTarget.value)} />
+          </label>
+        ) : null}
+      </td>
+      <td class="ctbl__num">
+        <span class="twr-panelend">
+          {editing ? (
+            <>
+              <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy || draftWhy !== null} onClick={props.onSend}>
+                {t('tower.checklist.send')}
+              </button>
+              <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => props.onEdit(null)}>
+                {t('tower.presence.cancel')}
+              </button>
+            </>
+          ) : declining !== null ? (
+            <>
+              <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy || declining.trim().length < 5} onClick={props.onDeclineSend}>
+                {t('tower.checklist.decline')}
+              </button>
+              <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => props.onDecline(null)}>
+                {t('tower.presence.cancel')}
+              </button>
+            </>
+          ) : (
+            <>
+              {view.pending ? (
+                <>
+                  <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy || blocker !== null} onClick={props.onConfirm}>
+                    {t('tower.checklist.confirm')}
+                  </button>
+                  <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => props.onDecline('')}>
+                    {t('tower.checklist.decline')}
+                  </button>
+                </>
+              ) : null}
+              <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => props.onEdit(draftOf(view))}>
+                {t(view.current || view.pending ? 'tower.checklist.change' : 'tower.checklist.tick')}
+              </button>
+            </>
+          )}
+        </span>
+        {editing && draftWhy ? <div class="chint">{t(draftWhy)}</div> : null}
+        {!editing && declining === null && blocker ? <div class="chint">{t(blocker)}</div> : null}
+      </td>
+    </tr>
+  );
+}
+
+/** The answer an item is ticked with: every part chosen from what the law can say, and where it is written. */
+function TickForm({ item, draft, set }: { item: ChecklistItem; draft: ChecklistDraft; set: (patch: Partial<ChecklistDraft>) => void }) {
+  const t = useT();
+  return (
+    <div style="margin-top:8px">
+      {item === 'unclaimed_goods' ? (
+        <div class="twr-corridorform">
+          <label class="cfield">
+            <span class="cfield__label">{t('tower.checklist.f.days')}</span>
+            <input class="cinput" type="number" inputMode="numeric" min="1" max={UNCLAIMED_DAYS_MAX} step="1" value={draft.keptDays} onInput={(e) => set({ keptDays: e.currentTarget.value })} />
+          </label>
+          <ConsolePick label={t('tower.checklist.f.notice')} value={draft.notice} placeholder={t('tower.checklist.f.choose')} onChange={(v) => set({ notice: v })} options={UNCLAIMED_NOTICES.map((n) => ({ value: n, label: t(NOTICE_LABEL[n]) }))} />
+          <ConsolePick label={t('tower.checklist.f.after')} value={draft.after} placeholder={t('tower.checklist.f.choose')} onChange={(v) => set({ after: v })} options={UNCLAIMED_AFTER.map((a) => ({ value: a, label: t(AFTER_LABEL[a]) }))} />
+          <ConsolePick label={t('tower.checklist.f.shopDoes')} value={draft.shopDoes} placeholder={t('tower.checklist.f.choose')} onChange={(v) => set({ shopDoes: v })} options={SHOP_DOES.map((d) => ({ value: d, label: t(SHOP_DOES_LABEL[d]) }))} />
+        </div>
+      ) : (
+        <div>
+          <span class="cfield__label">{t('tower.checklist.f.who')}</span>
+          {RECORD_WHO.map((w) => (
+            <label key={w} class="docs__check">
+              <input type="checkbox" checked={draft.who.includes(w)} onChange={(e) => set({ who: e.currentTarget.checked ? [...draft.who, w] : draft.who.filter((x) => x !== w) })} />
+              <span>{t(WHO_LABEL[w])}</span>
+            </label>
+          ))}
+          <p class="chint">{t('tower.checklist.f.whoHint')}</p>
+        </div>
+      )}
+      <div class="twr-corridorform">
+        <label class="cfield">
+          <span class="cfield__label">{t('tower.checklist.f.source')}</span>
+          <input class="cinput" maxLength={300} placeholder={t('tower.checklist.f.sourcePh')} value={draft.source} onInput={(e) => set({ source: e.currentTarget.value })} />
+        </label>
+        <label class="cfield">
+          <span class="cfield__label">{t('tower.checklist.f.note')}</span>
+          <input class="cinput" maxLength={500} value={draft.note} onInput={(e) => set({ note: e.currentTarget.value })} />
+        </label>
+      </div>
     </div>
   );
 }

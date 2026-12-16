@@ -24,7 +24,7 @@ export const BG_VALUES_CARRIERS: Record<keyof typeof EN_VALUES_CARRIERS, string>
   'refuse.loadSeal.photo.officialPaper': 'Снимайте официалния документ',
   // What a shop or a counter still lacks (agent.service.ts).
   'refuse.agent.unmet.slots': 'рафтът трябва да има ≥ {n} места (редове × колони)',
-  'refuse.agent.unmet.hours': 'трябва да работи средно ≥ {n} часа на ден',
+  'refuse.agent.unmet.hours': 'трябва да работи поне {days} дни в седмицата, поне по {hours} часа всеки от тях',
   'refuse.agent.unmet.android': 'устройството трябва да е с Android {n}+',
   'refuse.agent.unmet.power': 'необходим е надежден източник на ток',
   'refuse.agent.unmet.licence': 'необходим е валиден търговски лиценз',

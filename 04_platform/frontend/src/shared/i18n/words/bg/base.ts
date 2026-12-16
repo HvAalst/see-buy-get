@@ -2189,4 +2189,10 @@ export const words: Record<string, string> = {
   "common.manifest.gap.vehicle_country": "Къде е регистрирано превозното средство, в документите му (офисът на превозвача)",
   "common.manifest.gap.yellow_card": "Жълтата карта на COMESA на превозното средство, с валидност, в документите му (офисът на превозвача)",
   "common.manifest.gap.passport": "Паспортът на шофьора, с валидност, записан от офиса на превозвача или от мрежата",
+  "common.recordDeclaration.title": "Вашата декларация за чисто съдебно минало",
+  "common.recordDeclaration.why": "Законът на вашата държава вече изисква това от всеки обект и хъб, също и от вече работещите.",
+  "common.recordDeclaration.goesOn": "Работата ви продължава както досега: отбележете реда и го изпратете.",
+  "common.recordDeclaration.tick": "Нямам съдебно минало и SeeBuyGet може да го провери.",
+  "common.recordDeclaration.send": "Изпратете декларацията ми",
+  "common.recordDeclaration.thanks": "Благодарим: декларацията ви се пази при документите ви.",
 };

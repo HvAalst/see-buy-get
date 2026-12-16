@@ -10,6 +10,7 @@ import { PlaceMark } from '../PlaceMark';
 import { bagLine, fillPercent, fillingBags, floorOpen, freeBags, homeSummary, hubPapersStep, swatchIndex, unsortedAt } from '../logic';
 import type { MdpActions, MdpState } from '../useMdpApp';
 import { DeclarationCard } from '../../../shared/DeclarationCard';
+import { RecordDeclarationCard } from '../../../shared/RecordDeclarationCard';
 import type { SbgClient } from '../../../lib/sbg';
 import { HubSpaceCard } from './HubSpaceCard';
 import { HubDownCard } from './HubDownCard';
@@ -147,6 +148,8 @@ export function HomeScreen({ state, actions, sbg }: HomeScreenProps) {
       <OpensSoonNote country={hub?.country} detail={t('opening.hub')} ask={state.staff ? undefined : { kind: 'hub', config: mdpConfig() }} />
       {/* Round 39 — the security declaration, while it asks for their hand: at joining, and every year. */}
       {state.staff ? null : <DeclarationCard sbg={sbg ?? null} />}
+      {/* 2026-12-16 — the criminal record its country asks since it was let in: the owner's one tick, its work going on meanwhile. */}
+      {state.staff || !hub ? null : <RecordDeclarationCard sbg={sbg ?? null} who={{ kind: 'hub', id: hub.mdpId }} />}
       {/* 2026-11-20 — where a partner company contracts and pays: what it owes this hub, named (the payments plan, 3a). */}
       {state.staff || !sbg ? null : <PartnerOwedCard fetchOwed={() => sbg.request((raw) => raw.GET(PARTNER_OWED_PATH as never, {} as never) as never)} />}
 

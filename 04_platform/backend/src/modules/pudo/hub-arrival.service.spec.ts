@@ -166,9 +166,23 @@ describe('a hub’s arrivals, on the hub’s own clock', () => {
     const given: unknown[][] = [];
     const paid: unknown[][] = [];
     let funds = 1000;
+    // 2026-12-15 — the ceiling per kind (E3): Kenya's list figure for each kind times its multiple; what was sent above it, kept.
+    const asks: unknown[][] = [];
+    let approve: ((mdpId: string, fees: Record<string, number>) => void) | undefined;
     const withFee = () =>
       new HubArrivalService(
-        { working: () => hub, require: () => hub, isStopped: () => false, countryOf: () => 'KE', clockOfHub, currencyOf: () => 'KES', entityIdOrNone: () => 'ke' } as unknown as MdpService,
+        {
+          working: () => hub,
+          require: () => hub,
+          isStopped: () => false,
+          countryOf: () => 'KE',
+          clockOfHub,
+          currencyOf: () => 'KES',
+          entityIdOrNone: () => 'ke',
+          feeCeilingOf: () => ({ receiving: { pallet: 300, carton: 30, cage: 200, sack: 60 } }),
+          registerReceiving: (fns: { apply: (mdpId: string, fees: Record<string, number>) => void }) => (approve = fns.apply),
+          askReceiving: (...args: unknown[]) => asks.push(args),
+        } as unknown as MdpService,
         { get: (id: string) => parcels.get(id), list: () => [...parcels.values()] } as unknown as ParcelService,
         {
           get: () => ({ vendorId: 'v_1', name: 'Bulk Store', did: 'did:store:1', country: 'KE' }),
@@ -249,6 +263,26 @@ describe('a hub’s arrivals, on the hub’s own clock', () => {
       expect(() => svc.setBulk('mdp_1', { open: true, fees: { pallet: -1 } }, 'Owner', NOW)).toThrow(/A fee is a sum of money/);
       expect(svc.setBulk('mdp_1', { open: true, fees: { pallet: 12.345, carton: 0, sack: null } }, 'Owner', NOW)).toMatchObject({ fees: { pallet: 12.35 }, feeCurrency: 'KES' });
       expect(svc.setBulk('mdp_1', { open: true, fees: null }, 'Owner', NOW)?.fees).toBeUndefined();
+    });
+
+    it('charges a fee up to the ceiling at once; one above it waits for staff, the kind keeping the fee it had (E3, 2026-12-15)', () => {
+      const svc = withFee();
+      svc.setBulk('mdp_1', { open: true, fees: { pallet: 100, carton: 20 } }, 'Owner', NOW);
+      // The pallet above its ceiling of 300: kept as asked, the pallet still 100; the carton lowered to 10: at once.
+      const view = svc.setBulk('mdp_1', { open: true, fees: { pallet: 400, carton: 10, sack: 80 } }, 'Owner', NOW);
+      expect(view?.fees).toEqual({ pallet: 100, carton: 10 });
+      expect(asks.at(-1)).toEqual(['mdp_1', { pallet: 400, sack: 80 }, NOW]);
+      expect(view?.ceiling).toEqual({ pallet: 300, carton: 30, cage: 200, sack: 60 });
+      // Its hours changed, nothing sent about money: no ask written over the one waiting.
+      const told = asks.length;
+      svc.setBulk('mdp_1', { open: true, doors: 2 }, 'Owner', NOW);
+      expect(asks).toHaveLength(told);
+      // Staff approve: the asked fees are the hub's from now.
+      approve?.('mdp_1', { pallet: 400, sack: 80 });
+      expect(svc.forHub('mdp_1', NOW).bulk?.fees).toEqual({ pallet: 400, carton: 10, sack: 80 });
+      // Sent again as it already stands, above the ceiling: kept — never sent to staff a second time.
+      svc.setBulk('mdp_1', { open: true, fees: { pallet: 400, carton: 10, sack: 80 } }, 'Owner', NOW);
+      expect(asks.at(-1)).toEqual(['mdp_1', undefined, NOW]);
     });
   });
 

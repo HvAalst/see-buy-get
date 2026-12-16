@@ -19,6 +19,10 @@ export interface HubRoleWords {
   clerkDetail: string;
   makeSupervisor: string;
   makeClerk: string;
+  /** 2026-12-15 — the owner's choice that a supervisor reads the hub's pay (E9): the line under them, and the two buttons. */
+  seesEarnings?: string;
+  letSeeEarnings?: string;
+  stopSeeEarnings?: string;
 }
 
 /**
@@ -69,7 +73,12 @@ export function PeopleSheet({
   const owner = !roles || roles.as === 'owner';
   /** Who this reader may take out: a shop's owner and a hub's owner anybody; a supervisor the clerks. */
   const mayRemove = (r: StaffRow) => canRemove(r) && (owner || (r.role ?? 'clerk') === 'clerk');
-  const roleLine = (r: StaffRow) => (roles && r.role ? `${staffLine(r, tt, statePrefix)} · ${r.role === 'supervisor' ? roles.said.supervisor : roles.said.clerk}` : staffLine(r, tt, statePrefix));
+  const roleLine = (r: StaffRow) =>
+    roles && r.role
+      ? [staffLine(r, tt, statePrefix), r.role === 'supervisor' ? roles.said.supervisor : roles.said.clerk, ...(r.seesEarnings && roles.said.seesEarnings ? [roles.said.seesEarnings] : [])].join(' · ')
+      : staffLine(r, tt, statePrefix);
+  /** 2026-12-15 — only a working supervisor may be let see the hub's pay, and only by its owner (E9): a clerk never. */
+  const mayLetSee = (r: StaffRow) => Boolean(roles && owner && api?.setSeesEarnings && roles.said.letSeeEarnings && r.role === 'supervisor' && r.state === 'working');
 
   const read = async () => {
     if (!api) return;
@@ -119,6 +128,16 @@ export function PeopleSheet({
     setBusy(true);
     setError(null);
     const r = await api.setRole(memberId, next);
+    setBusy(false);
+    if (r.error) return setError(r.error);
+    await read();
+  };
+  /** 2026-12-15 — the owner lets a supervisor read "What you earned and were paid", or takes it back (E9). */
+  const changeSees = async (memberId: string, see: boolean) => {
+    if (!api?.setSeesEarnings) return;
+    setBusy(true);
+    setError(null);
+    const r = await api.setSeesEarnings(memberId, see);
     setBusy(false);
     if (r.error) return setError(r.error);
     await read();
@@ -195,6 +214,11 @@ export function PeopleSheet({
                           {roles && owner ? (
                             <Button variant="link" full={false} disabled={busy} onClick={() => void changeRole(r.memberId, r.role === 'supervisor' ? 'clerk' : 'supervisor')}>
                               {r.role === 'supervisor' ? roles.said.makeClerk : roles.said.makeSupervisor}
+                            </Button>
+                          ) : null}
+                          {mayLetSee(r) ? (
+                            <Button variant="link" full={false} disabled={busy} onClick={() => void changeSees(r.memberId, !r.seesEarnings)}>
+                              {r.seesEarnings ? roles!.said.stopSeeEarnings : roles!.said.letSeeEarnings}
                             </Button>
                           ) : null}
                           <Button variant="link" full={false} disabled={busy} onClick={() => void remove(r.memberId)}>

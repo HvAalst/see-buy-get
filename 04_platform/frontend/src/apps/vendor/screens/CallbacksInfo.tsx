@@ -18,6 +18,7 @@ const MESSAGES: Array<[string, MessageKey]> = [
   ['load.delivery_failed · load.refusal_decided', 'vendor.store.cbInfo.ev.loadDoor'],
   ['load.handed_back · load.cancelled', 'vendor.store.cbInfo.ev.loadBack'],
   ['balance_topped_up · balance_returned', 'vendor.store.cbInfo.ev.balance'],
+  ['return.requested · return.accepted · return.declined · return.handed_in', 'returns.store.cbInfo'],
   ['test', 'vendor.store.cbInfo.ev.test'],
 ];
 

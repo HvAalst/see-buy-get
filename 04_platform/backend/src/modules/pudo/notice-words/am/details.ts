@@ -63,4 +63,5 @@ export const AM_DETAILS: Record<keyof typeof EN_DETAILS, string> = {
   'declaration.refused.fleet.outdated': 'ፍሊትዎ የደህንነት መግለጫውን አዲስ ቃል አልፈረመም፦ እስኪፈርም ድረስ አዲስ ምንም አይወሰድም። የሚፈረመው በ{where} ውስጥ፣ በመነሻ ገጹ ላይ ነው',
   'declaration.where.driver': 'Driver መተግበሪያ',
   'declaration.where.fleet': 'Fleet መተግበሪያ',
+  'pickupAhead.refused.reason.shopClosed': 'ሱቁ አሁን ዝግ ነው',
 };

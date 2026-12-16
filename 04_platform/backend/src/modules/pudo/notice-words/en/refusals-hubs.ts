@@ -142,7 +142,7 @@ export const EN_REFUSALS_HUBS = {
   'refuse.mdp.cutOffClerk': 'The hub’s owner or a supervisor sets its cut-off times. Ask one of them to change it.',
   'refuse.mdp.countsStaff': 'What each of a hub’s people did is the hub’s own record: SeeBuyGet staff do not read it. The hub’s totals are on its other cards.',
   'refuse.mdp.earningsStaff': 'What a hub was paid is read by its owner in the Hub app. SeeBuyGet staff read it in the company’s books.',
-  'refuse.mdp.earningsOwner': 'Only the hub’s owner reads what the hub was paid.',
+  'refuse.mdp.earningsOwner': 'What the hub was paid is read by its owner, and by a supervisor the owner lets see it.',
   'refuse.mdp.earningsKind': 'Say which work: sorting, bags passed on or receiving.',
   'refuse.mdp.receiveStaff': 'The hub’s own people receive a bag on its floor: staff read what came and receive nothing in its name',
   'refuse.mdp.sortStaff': 'The hub’s own people sort on its floor: staff read the sorting and sort nothing in its name',

@@ -22,6 +22,7 @@ import { utcMoment } from '../../../shared/refusal';
 import { CallOffBlock } from './CallOff';
 import { MoveBlock } from './MoveOrder';
 import { BringsBackLine, SwitchToShopSheet } from './BringsBack';
+import { BuyerReturns } from './BuyerReturns';
 
 export interface OrdersScreenProps {
   state: VendorState;
@@ -205,6 +206,8 @@ export function OrdersScreen({ state, actions, client = null }: OrdersScreenProp
           DECISION rather than on the network. Both numbers are shown, because "pay to bring it back" is
           not a question anybody can answer without what it is worth and what the trip costs. */}
       {/* Its heavy orders sent as freight: where each stands — and, refused at the door, the store's to say where the goods go. */}
+      {/* 2026-12-15 — returns buyers asked for: each waits for the store's yes or no, with a reason the buyer reads. */}
+      <BuyerReturns client={client} vendorId={state.vendor?.vendorId} shops={{ points: state.points, ready: state.pointsState === 'ready', load: () => void actions.loadPoints(), findPlace: actions.findPlace }} />
       <SentAsFreight state={state} actions={actions} />
       <SwitchToShopSheet state={state} actions={actions} />
       {state.loads

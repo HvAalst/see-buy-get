@@ -76,6 +76,12 @@ export const ACCOUNT_CODES = {
   DEPOSIT_PERSON: 'deposit.person',
   /** Owed back to a person: what their load to their door did not use — or all of it, where it never went. The payout run pays it. */
   PAYABLE_PERSON: 'payable.person',
+  /**
+   * 2026-12-15 (E2) — WHAT A SHOP ASKED TO TAKE OUT OF ITS BALANCE, waiting to be paid to its payout number. It leaves the shop's
+   * deposit the moment it is asked, so it cannot be spent twice; the payout run pays it, and a refused or failed payment moves it
+   * back into the deposit. Per shop.
+   */
+  PAYABLE_AGENT: 'payable.agent',
   /** Bilateral running balance with another sister; the counterparty entity is on the account. */
   INTERCOMPANY: 'intercompany',
   /** What the sister has actually earned: its margin, and the legs it performed itself. */
@@ -103,6 +109,7 @@ export const ACCOUNT_KIND: Record<AccountCode, AccountKind> = {
   [ACCOUNT_CODES.PAYABLE_GROUP]: 'liability',
   [ACCOUNT_CODES.DEPOSIT_PERSON]: 'liability',
   [ACCOUNT_CODES.PAYABLE_PERSON]: 'liability',
+  [ACCOUNT_CODES.PAYABLE_AGENT]: 'liability',
   [ACCOUNT_CODES.INTERCOMPANY]: 'asset', // a receivable when positive, a payable when negative
   [ACCOUNT_CODES.REVENUE]: 'revenue',
   [ACCOUNT_CODES.EXPENSE_PAYMENT_FEES]: 'expense',

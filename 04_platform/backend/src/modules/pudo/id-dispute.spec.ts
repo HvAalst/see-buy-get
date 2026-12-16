@@ -181,7 +181,7 @@ describe('two people say one national ID is theirs', () => {
     const id = nationalId ?? '4400' + String(seq).padStart(4, '0');
     const a = agents.register({
       shopName: 'Duka ' + seq, zone: 'NorthTown', location: { lat: -1.2, lng: 36.8 }, landmark: 'blue gate',
-      openingHours: { mon: { open: '08:00', close: '18:00' } }, shelf: { rows: 3, cols: 3 }, fullName: 'S ' + seq, nationalId: id, mobile: phone, deviceImei: 'IMEI-ID-' + seq,
+      openingHours: { mon: { open: '08:00', close: '18:00' }, tue: { open: '08:00', close: '18:00' }, wed: { open: '08:00', close: '18:00' }, thu: { open: '08:00', close: '18:00' }, fri: { open: '08:00', close: '18:00' } }, shelf: { rows: 3, cols: 3 }, fullName: 'S ' + seq, nationalId: id, mobile: phone, deviceImei: 'IMEI-ID-' + seq,
       requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true },
     } as never);
     const person = persons.attachRole(phone, 'agent', a.did);

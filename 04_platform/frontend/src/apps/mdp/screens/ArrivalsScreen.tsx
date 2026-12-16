@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { formatDate, useT } from '../../../shared/i18n';
 import { Button, Card, ErrorNote, Explainer, Icon, Listing, Note, Pill, refusalSentence, Sheet } from '../../../shared/ui';
 import { hoursLine, weekForm, type WeekForm } from '../../fleet/sites';
-import { arrivalGroups, bulkBody, feesLine, hubArrivalWord, loadLine, onIt, UNIT_KINDS, WORD_TONE, type HubArrival, type HubArrivalsView, type HubBulk, type HubUnitKind } from '../arrivals';
+import { arrivalGroups, bulkBody, feeCeilingHint, feesLine, feesWaiting, hubArrivalWord, loadLine, onIt, UNIT_KINDS, WORD_TONE, type HubArrival, type HubArrivalsView, type HubBulk, type HubUnitKind } from '../arrivals';
 import type { MdpActions, MdpState } from '../useMdpApp';
 import { WeekRows } from './WeekRows';
 
@@ -33,12 +33,12 @@ export function ArrivalsScreen({ state, actions }: { state: MdpState; actions: M
           <Pile title={t('mdp.arrivals.now')} list={groups.now} onOpen={actions.openArrival} />
           <Pile title={t('mdp.arrivals.coming')} list={groups.coming} onOpen={actions.openArrival} />
           {view.bulk && !groups.now.length && !groups.coming.length ? <p class="hint">{t('mdp.arrivals.none')}</p> : null}
-          <BulkCard bulk={view.bulk} staff={Boolean(state.staff)} onEdit={() => setBulkOpen(true)} />
+          <BulkCard bulk={view.bulk} currency={state.hub?.currency} staff={Boolean(state.staff)} onEdit={() => setBulkOpen(true)} />
           <Pile title={t('mdp.arrivals.done')} list={groups.done} onOpen={actions.openArrival} />
         </>
       )}
 
-      {bulkOpen ? <BulkSheet bulk={view?.bulk} opening={view?.openingHours} currency={state.hub?.currency} busy={state.busy === 'bulk'} onClose={() => setBulkOpen(false)} onSave={actions.setBulk} /> : null}
+      {bulkOpen ? <BulkSheet bulk={view?.bulk} opening={view?.openingHours} currency={state.hub?.currency} ceilings={view?.bulk?.ceiling ?? state.hub?.feeCeiling?.receiving} busy={state.busy === 'bulk'} onClose={() => setBulkOpen(false)} onSave={actions.setBulk} /> : null}
     </div>
   );
 }
@@ -93,7 +93,7 @@ function ArrivalRow({ a, onOpen }: { a: HubArrival; onOpen: () => void }) {
 }
 
 /** Whether this hub takes stores' parcels in bulk, and when — with the way to say so, or change it, for its owner. */
-function BulkCard({ bulk, staff, onEdit }: { bulk?: HubBulk; staff: boolean; onEdit: () => void }) {
+function BulkCard({ bulk, currency, staff, onEdit }: { bulk?: HubBulk; currency?: string; staff: boolean; onEdit: () => void }) {
   const t = useT();
   if (!bulk) {
     return (
@@ -116,6 +116,12 @@ function BulkCard({ bulk, staff, onEdit }: { bulk?: HubBulk; staff: boolean; onE
       {bulk.doors ? <p class="card__note">{t('mdp.bulk.doors', { n: bulk.doors })}</p> : null}
       {/* What it charges to take them in (D12): stores pay it when they book; it is paid it for each unit it counts. */}
       <p class="card__note">{feesLine(bulk, t) ? t('mdp.bulk.fees', { fees: feesLine(bulk, t)! }) : t('mdp.bulk.noFees')}</p>
+      {/* 2026-12-15 — a fee above its ceiling waits for staff (E3), said as the sort fee's wait is said in Settings. */}
+      {feesWaiting(bulk, currency, t).map((line) => (
+        <p key={line} class="hint">
+          {line}
+        </p>
+      ))}
       {bulk.zoneName ? <p class="card__note">{t('mdp.bulk.clock', { zone: bulk.zoneName })}</p> : null}
       {staff ? (
         <p class="hint">{t('mdp.bulk.ownerDecides')}</p>
@@ -133,14 +139,33 @@ function BulkCard({ bulk, staff, onEdit }: { bulk?: HubBulk; staff: boolean; onE
  * it can unload at once. Checked as the server checks it before it is sent; the server's refusal is shown here, where it was
  * asked. Stopping asks first: stores can no longer book, and what they booked still comes.
  */
-function BulkSheet({ bulk, opening, currency, busy, onClose, onSave }: { bulk?: HubBulk; opening?: HubArrivalsView['openingHours']; currency?: string; busy: boolean; onClose: () => void; onSave: MdpActions['setBulk'] }) {
+function BulkSheet({
+  bulk,
+  opening,
+  currency,
+  ceilings,
+  busy,
+  onClose,
+  onSave,
+}: {
+  bulk?: HubBulk;
+  opening?: HubArrivalsView['openingHours'];
+  currency?: string;
+  ceilings?: Partial<Record<HubUnitKind, number>>;
+  busy: boolean;
+  onClose: () => void;
+  onSave: MdpActions['setBulk'];
+}) {
   const t = useT();
   const [keepsHours, setKeepsHours] = useState(bulk ? Boolean(bulk.hours) : true);
   // Its own bulk hours; else the hours it is open — bulk hours stay inside them — before a week to start from.
   const [week, setWeek] = useState<WeekForm>(weekForm(bulk?.hours ?? opening));
   const [doors, setDoors] = useState(bulk?.doors ? String(bulk.doors) : '');
-  // What it charges to take in each kind (D12): as it last said, blank where it charges nothing.
-  const [fees, setFees] = useState<Partial<Record<HubUnitKind, string>>>(Object.fromEntries(UNIT_KINDS.map((k) => [k, bulk?.fees?.[k] ? String(bulk.fees[k]) : ''])));
+  // What it charges to take in each kind (D12): as it last said, blank where it charges nothing. 2026-12-15 — a fee it asked above
+  // its ceiling is its last word for the kind (E3): shown, so saving the sheet again keeps it waiting rather than taking it back.
+  const [fees, setFees] = useState<Partial<Record<HubUnitKind, string>>>(
+    Object.fromEntries(UNIT_KINDS.map((k) => [k, bulk?.asked?.[k] ? String(bulk.asked[k]) : bulk?.fees?.[k] ? String(bulk.fees[k]) : ''])),
+  );
   const [stopping, setStopping] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -203,6 +228,7 @@ function BulkSheet({ bulk, opening, currency, busy, onClose, onSave }: { bulk?: 
                 {t(`mdp.bulk.feeLabel.${k}` as never, { currency: currency ?? '' })}
               </label>
               <input id={`bulk-fee-${k}`} class="input" inputMode="decimal" maxLength={10} value={fees[k] ?? ''} onInput={(e) => setFees({ ...fees, [k]: e.currentTarget.value })} />
+              {feeCeilingHint(ceilings, k, currency, t) ? <p class="hint">{feeCeilingHint(ceilings, k, currency, t)}</p> : null}
             </div>
           ))}
           {problem ? <Note tone="danger" icon="warning" title={problem} /> : null}

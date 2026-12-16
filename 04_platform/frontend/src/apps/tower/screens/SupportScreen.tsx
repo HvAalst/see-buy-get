@@ -8,6 +8,7 @@ import { ConsignmentNoteCard } from './ConsignmentNoteCard';
 import { TrailPanel } from './TrailPanel';
 import { WayPanel } from './WayPanel';
 import { WithdrawBlock } from './Withdraw';
+import { BuyerReturnsPanel } from './BuyerReturnsPanel';
 import type { TowerActions, TowerState } from '../useTowerApp';
 
 /**
@@ -216,6 +217,8 @@ export function SupportScreen({ state, actions }: { state: TowerState; actions: 
           ) : null}
         </>
       )}
+      {/* 2026-12-15 — returns buyers asked for, where each stands: its parcel opens in the lookup above with one tap. */}
+      <BuyerReturnsPanel client={actions.client()} onOpen={(id) => void actions.lookupParcel(id)} />
     </>
   );
 }

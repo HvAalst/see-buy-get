@@ -206,4 +206,5 @@ export const BG_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.youAnsweredOnThatYouPaid': 'На {day} отговорихте, че сте платили ({reference}): пази се един отговор, както и едно „не е платено“.',
   'refuse.dispatch.goodsOnYourVehicle': 'Стоките са във Вашето превозно средство — поет товар се доставя или от изпращача се иска да го върне',
   'refuse.dispatch.loadIsHeld': 'Този товар е задържан: {finding} ({where}, {date} {time} UTC). Дръжте го затворен и там, където е: операциите са уведомени и ще го освободят.',
+  'refuse.dispatch.shopClosedNow': '{shop} е затворен сега: торбите чакат там, докато отвори отново',
 };

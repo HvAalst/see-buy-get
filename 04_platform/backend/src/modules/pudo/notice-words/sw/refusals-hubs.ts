@@ -140,7 +140,7 @@ export const SW_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.cutOffClerk': 'Mmiliki wa kituo au msimamizi ndiye huweka muda wa mwisho. Mwombe mmoja wao aubadilishe.',
   'refuse.mdp.countsStaff': 'Kile ambacho kila mtu wa kituo alifanya ni rekodi ya kituo yenyewe: wafanyakazi wa SeeBuyGet hawaisomi. Jumla za kituo ziko kwenye kadi zake nyingine.',
   'refuse.mdp.earningsStaff': 'Kile kituo kilicholipwa husomwa na mmiliki wake kwenye programu ya Hub. Wafanyakazi wa SeeBuyGet hukisoma kwenye vitabu vya hesabu vya kampuni.',
-  'refuse.mdp.earningsOwner': 'Mmiliki wa kituo pekee ndiye husoma kile kituo kilicholipwa.',
+  'refuse.mdp.earningsOwner': 'Kile kituo kilicholipwa husomwa na mmiliki wake, na msimamizi ambaye mmiliki anamruhusu kukiona.',
   'refuse.mdp.earningsKind': 'Sema ni kazi ipi: kupanga, mifuko iliyopitishwa au kupokea.',
   'refuse.mdp.receiveStaff': 'Watu wa kituo wenyewe ndio hupokea mfuko sakafuni: wafanyakazi husoma kilichofika na hawapokei chochote kwa jina lake',
   'refuse.mdp.sortStaff': 'Watu wa kituo wenyewe ndio hupanga sakafuni: wafanyakazi husoma upangaji na hawapangi chochote kwa jina lake',

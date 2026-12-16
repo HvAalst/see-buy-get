@@ -18,7 +18,9 @@ export const SHOP_FLOAT: TrainingModule = {
     id: 'shop.float',
     audience: 'shop',
     // 2026-12-14 — version 2: "My shop" shows the credit line under the balance, and the credit page says where it is seen.
-    version: 2,
+    // 2026-12-15 (E2) — version 3: where a country lets shops take money out, "What you are paid" says how, and Records names the
+    // "Taken out" line.
+    version: 3,
     asksAgainFrom: 1,
     minutes: 8,
     pages: [

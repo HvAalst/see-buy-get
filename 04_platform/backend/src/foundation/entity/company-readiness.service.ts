@@ -6,6 +6,7 @@ import { CompanyDocumentService } from './company-documents.service';
 import { lapsesAt } from './company-record.types';
 import { EntityService } from './entity.service';
 import type { Entity } from './entity.types';
+import { RECEIVING_AMOUNT_KEYS, type AmountKey } from '../../modules/pudo/amount-keys';
 
 /**
  * CA3 — IS THIS COMPANY READY TO BE SWITCHED ON?
@@ -124,12 +125,13 @@ export class CompanyReadinessService {
     // country's list figures (D3): figures left at the network's starting numbers — not in the country's money — send every
     // real hub fee to staff for approval.
     const warnings: ReadinessItem[] = [];
+    // 2026-12-15 — and its receiving figures, one per kind of unit a hub takes in from a store (E3): capped the same way.
     if (isSister) {
-      const own = (key: 'mdpSortFee' | 'mdpPassOnFee') => typeof entity.amounts?.[key] === 'number';
+      const own = (key: AmountKey) => typeof entity.amounts?.[key] === 'number';
       warnings.push({
         key: 'warn:hub_list_figures',
-        met: own('mdpSortFee') && own('mdpPassOnFee'),
-        label: `A hub's list figures — its fee for each parcel sorted and for each bag passed on — set in ${entity.currency ?? 'the company’s money'} on Rates & tax: a hub's own fees are capped at ${this.entities.hubFeeCeilingFor(entityId)} times them, so the network's starting figures send every real fee to staff for approval`,
+        met: own('mdpSortFee') && own('mdpPassOnFee') && Object.values(RECEIVING_AMOUNT_KEYS).every(own),
+        label: `A hub's list figures — its fee for each parcel sorted, for each bag passed on and for each pallet, carton, cage and sack received — set in ${entity.currency ?? 'the company’s money'} on Rates & tax: a hub's own fees are capped at ${this.entities.hubFeeCeilingFor(entityId)} times them, so the network's starting figures send every real fee to staff for approval`,
         vars: { ceiling: this.entities.hubFeeCeilingFor(entityId), ...(entity.currency ? { currency: entity.currency } : {}) },
       });
     }

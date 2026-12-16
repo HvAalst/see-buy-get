@@ -32,6 +32,7 @@ import { HeuristicRouter, ROUTER } from './router';
 import { NEVER_DROPPED_H, RETURN_OFFER_TTL_H, UNCOLLECTED_H } from './pudo.config';
 import { operationalParcelView } from './parcel.service';
 import { ReturnService } from './return.service';
+import { ruleBookOf, useCountryRuleBook } from './country-checklist';
 import { UnclaimedService } from './unclaimed.service';
 import { DigitalTwinService } from '../m7/digital-twin.service';
 import { TrackingService } from '../m4/tracking.service';
@@ -328,8 +329,25 @@ describe('the journey home', () => {
 
   it('asks once, not once per sweep', () => {
     strandedFor(10, 500);
-    expect(returns.sweep()).toHaveLength(1);
+    // 2026-12-15 — offered only in a country whose rule for goods nobody collects is in force (E7/E8).
+    useCountryRuleBook(ruleBookOf({ KE: { unclaimed_goods: { keptDays: 30, notice: 'app', after: 'charity', shopDoes: 'to_hub' } } }));
+    try {
+      expect(returns.sweep()).toHaveLength(1);
+      expect(returns.sweep()).toHaveLength(0);
+    } finally {
+      useCountryRuleBook(undefined);
+    }
+  });
+
+  it('offers nothing in a country whose rule for goods nobody collects is not in force: the store is not asked to pay for what that country’s law has not said', () => {
+    strandedFor(10, 500);
     expect(returns.sweep()).toHaveLength(0);
+    useCountryRuleBook(ruleBookOf({ UG: { unclaimed_goods: { keptDays: 30, notice: 'app', after: 'charity', shopDoes: 'to_hub' } } }));
+    try {
+      expect(returns.sweep()).toHaveLength(0);
+    } finally {
+      useCountryRuleBook(undefined);
+    }
   });
 
   it('leaves a parcel that has only just arrived alone', () => {

@@ -728,4 +728,5 @@ export const words: Record<string, string> = {
   "send.cancel.yes": "Ndiyo, ighairi",
   "send.cancel.keep": "Baki na nafasi",
   "send.road.how": "Jinsi kifurushi kinavyokwenda nchi nyingine ya EU",
+  "send.point.closedDays": "Limefungwa {from} hadi {to}",
 };

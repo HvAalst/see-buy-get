@@ -1080,6 +1080,9 @@ export function agentLedgerTypeWord(type: string, t: Translate): string {
       return t('agent.logic.ledgerPayout');
     case 'REFUND':
       return t('agent.logic.ledgerRefund');
+    // 2026-12-15 (E2) — money the shop took out of its balance (minus), or a take-out that came back (plus).
+    case 'TAKE_OUT':
+      return t('agent.logic.ledgerTakeOut');
     default:
       // Historical 'OVERDRAFT' rows land here and render as their raw type — the concept was removed
       // with the trade-credit line, so nothing new can carry it.

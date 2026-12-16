@@ -1,0 +1,295 @@
+import { formatDate, t } from '../../../shared/i18n';
+import type { PracticeAnswer, PracticeCall, PracticeLesson } from '../../../shared/learn/practice-boot';
+import { exampleAt, exampleDay, examplePicture, examplePlace, practiceCountry, practiceCurrency } from '../../../shared/learn/practice-examples';
+import { PRACTICE_FLEET } from './boot';
+
+/**
+ * 2026-12-15 — THE EXAMPLE WORLD OF THE FLEET APP'S PRACTICE ROUND: what SeeBuyGet's server would have said, for an example fleet
+ * office with three drivers and three vehicles: one driver on a shift, one off shift whose renewed licence card waits to be read,
+ * one past the 13-hour limit; a vehicle whose insurance runs out within the week; a vehicle standing still; a load on the market;
+ * and its earnings. It answers the real Fleet app (shared/learn/practice-boot.ts puts it in the server's place), so each answer
+ * has the shape the server's own has. Nothing here is kept beyond the page, and nothing is sent anywhere.
+ *
+ * The examples are in the money and the country of whoever practises (the address says them; a name never). The example vehicles
+ * stand at example places in that country: the world's, never the phone's position, which a round never reads.
+ */
+
+export const DRIVER_ON = 'did:sbg:driver:practice-a';
+export const DRIVER_CARD = 'did:sbg:driver:practice-b';
+export const DRIVER_TIRED = 'did:sbg:driver:practice-c';
+export const VEHICLE_ON = 'veh_practice_1';
+export const VEHICLE_DUE = 'veh_practice_2';
+export const VEHICLE_TIRED = 'veh_practice_3';
+export const PLATE_ON = 'EX 101A';
+export const PLATE_DUE = 'EX 202B';
+export const PLATE_TIRED = 'EX 303C';
+/** The renewed card's photograph, and the load on the market. */
+export const CARD = 'practice-card';
+export const LOAD = 'frt_practice_1';
+export const LOAD_CODE = 'EX-LD-1';
+/** The case of the vehicle standing still. */
+export const STILL_CASE = 'still_practice_1';
+
+/** How far ahead the example dates lie, from the day the round opens. */
+const CARD_DAYS = 3 * 365;
+/** The driver misread the year: what they typed is a year after what the card says. */
+const MISREAD_DAYS = CARD_DAYS + 365;
+/** The new insurance paper of the vehicle whose insurance runs out. */
+const NEW_INSURANCE_DAYS = 365;
+
+/** The dates the round speaks of, as the server writes them (YYYY-MM-DD). */
+export function fleetDates(now = Date.now()): { card: string; theirs: string; insurance: string; insuranceDue: string; licenceDue: string } {
+  return { card: exampleDay(CARD_DAYS, now), theirs: exampleDay(MISREAD_DAYS, now), insurance: exampleDay(NEW_INSURANCE_DAYS, now), insuranceDue: exampleDay(6, now), licenceDue: exampleDay(5, now) };
+}
+
+/** A rate a km and a load's price in each money, as a small fleet charges; any other money: the first. */
+const RATE: Record<string, number> = { KES: 120, ETB: 95, UGX: 3400, TZS: 2400, RWF: 1300, EUR: 1.6, BGN: 3.1, RON: 8 };
+
+const refuse = (status: number, code: string, detail: string): PracticeAnswer => ({ refuse: { status, code, detail } });
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** The example driver with this letter, in the reader's words. */
+export const driverName = (letter: 'A' | 'B' | 'C'): string => t('fleet.practice.world.driver', { letter });
+
+/** The lesson's world, for the country and the money the address named. */
+export function fleetWorld(asked: URLSearchParams): PracticeLesson['answer'] {
+  const country = practiceCountry(asked);
+  const currency = practiceCurrency(asked);
+  const rate = RATE[currency] ?? RATE.KES;
+  const opened = Date.now();
+  const dates = fleetDates(opened);
+  const officePath = `/v1/sbg/fleet/managers/${PRACTICE_FLEET}`;
+  const places = { a: examplePlace(country, 18, 6), c: examplePlace(country, -24, 12), still: examplePlace(country, 9, -14), pickup: examplePlace(country, 4, 2), drop: examplePlace(country, 70, 30) };
+
+  // What changes as the round goes.
+  let insurance = dates.insuranceDue;
+  let licence: { expiresAt: string; recordedAt?: string; copyRef?: string } = { expiresAt: dates.licenceDue };
+  let cardRead = false;
+  let loadOn = false;
+  let stillAnswer: { outcome: string; note?: string } | null = null;
+
+  const paper = (kind: string, expiresAt: string) => {
+    const daysLeft = Math.round((Date.parse(`${expiresAt}T12:00:00Z`) - opened) / 86_400_000);
+    return { kind, state: daysLeft < 0 ? 'lapsed' : daysLeft <= 30 ? 'due' : 'ok', expiresAt, daysLeft };
+  };
+  const portrait = { photoRef: 'practice-portrait', addedAt: exampleAt(-90 * 24 * 60, opened), checkedAt: exampleAt(-89 * 24 * 60, opened) };
+  const drivers = () => [
+    { did: DRIVER_ON, displayName: driverName('A'), badgeId: 'DRV-TRYA', registry: 'heavy', status: 'ACTIVE', licence: { classes: ['C'], number: 'EX-LIC-1', expiresAt: exampleDay(700, opened) }, papers: [paper('licence', exampleDay(700, opened))], portrait },
+    {
+      did: DRIVER_CARD,
+      displayName: driverName('B'),
+      badgeId: 'DRV-TRYB',
+      registry: 'heavy',
+      status: 'ACTIVE',
+      licence: { classes: ['C'], number: 'EX-LIC-2', ...licence },
+      papers: [paper('licence', licence.expiresAt)],
+      ...(cardRead ? {} : { licenceRenewal: { copyRef: CARD, expiresAt: dates.theirs, number: 'EX-LIC-2', sentAt: exampleAt(-20 * 60, opened) } }),
+      portrait,
+    },
+    { did: DRIVER_TIRED, displayName: driverName('C'), badgeId: 'DRV-TRYC', registry: 'heavy', status: 'ACTIVE', licence: { classes: ['C'], number: 'EX-LIC-3', expiresAt: exampleDay(900, opened) }, papers: [paper('licence', exampleDay(900, opened))], portrait },
+  ];
+  const vehicle = (vehicleId: string, plate: string, vehicleClass: string, capacityKg: number, insuranceAt: string) => ({
+    vehicleId,
+    qr: `sbg:vehicle:${vehicleId}`,
+    plate,
+    vehicleClass,
+    energy: 'diesel',
+    capacityKg,
+    equipment: ['MAN'],
+    pricePerKm: rate,
+    verified: true,
+    status: 'ACTIVE',
+    managerDid: PRACTICE_FLEET,
+    documents: { insuranceRef: `EX-INS-${plate.slice(3, 6)}`, insuranceExpiresAt: insuranceAt, inspectionRef: `EX-INSP-${plate.slice(3, 6)}`, inspectionExpiresAt: exampleDay(200, opened) },
+    papers: [paper('insurance', insuranceAt), paper('inspection', exampleDay(200, opened))],
+  });
+  const vehicles = () => [vehicle(VEHICLE_ON, PLATE_ON, 'truck', 10_000, exampleDay(300, opened)), vehicle(VEHICLE_DUE, PLATE_DUE, 'van', 1_500, insurance), vehicle(VEHICLE_TIRED, PLATE_TIRED, 'truck', 12_000, exampleDay(250, opened))];
+  const assignments = [
+    { assignmentId: 'asg_practice_a', driverDid: DRIVER_ON, vehicleId: VEHICLE_ON, startedAt: exampleAt(-270, opened) },
+    { assignmentId: 'asg_practice_c', driverDid: DRIVER_TIRED, vehicleId: VEHICLE_TIRED, startedAt: exampleAt(-804, opened) },
+  ];
+  const sessions = () => [
+    { driverDid: DRIVER_ON, driverName: driverName('A'), vehicleId: VEHICLE_ON, plate: PLATE_ON, vehicleClass: 'truck', hoursOnDuty: round2((Date.now() - Date.parse(assignments[0].startedAt)) / 3_600_000), location: places.a, lastLocatedAt: exampleAt(-2) },
+    { driverDid: DRIVER_TIRED, driverName: driverName('C'), vehicleId: VEHICLE_TIRED, plate: PLATE_TIRED, vehicleClass: 'truck', hoursOnDuty: round2((Date.now() - Date.parse(assignments[1].startedAt)) / 3_600_000), overLimit: true, location: places.c, lastLocatedAt: exampleAt(-3) },
+  ];
+  const loadRow = () => ({
+    freightId: LOAD,
+    code: LOAD_CODE,
+    description: t('fleet.practice.world.load'),
+    pickupLabel: t('fleet.practice.world.pickup'),
+    destLabel: t('fleet.practice.world.dest'),
+    weightKg: 1200,
+    cargoClass: 'general',
+    commitMode: 'instant',
+    deadheadKm: 6,
+    loadedKm: 84,
+    totalKm: 90,
+    price: { total: round2(84 * rate) },
+    earningsPerKm: round2((84 * rate) / 90),
+    canTake: true,
+    blockers: [],
+  });
+  const cargo = () => [
+    { ref: 'EX-LD-0', kind: 'freight', weightKg: 6400, destLabel: t('fleet.practice.world.dest'), driver: driverName('C'), driverDid: DRIVER_TIRED, status: 'in_transit', nextStop: { what: 'drop', label: t('fleet.practice.world.dest'), location: places.drop } },
+    ...(loadOn ? [{ ref: LOAD_CODE, kind: 'freight', weightKg: 1200, destLabel: t('fleet.practice.world.dest'), driver: driverName('A'), driverDid: DRIVER_ON, status: 'claimed', nextStop: { what: 'pickup', label: t('fleet.practice.world.pickup'), location: places.pickup } }] : []),
+  ];
+  const papersReport = () => {
+    const due = [
+      ...(Date.parse(insurance) - opened < 30 * 86_400_000 ? [{ subject: 'vehicle', id: VEHICLE_DUE, label: PLATE_DUE, kind: 'insurance', state: 'due', expiresAt: insurance, daysLeft: 6, onShift: false }] : []),
+      ...(Date.parse(licence.expiresAt) - opened < 30 * 86_400_000 ? [{ subject: 'driver', id: DRIVER_CARD, label: driverName('B'), kind: 'licence', state: 'due', expiresAt: licence.expiresAt, daysLeft: 5, onShift: false, ...(cardRead ? {} : { cardSent: true }) }] : []),
+    ];
+    return { lapsed: [], due, inDate: 9 - due.length, unrecorded: 0 };
+  };
+  /** The vehicle standing still where it has no reason to: open until the office says how its call went. */
+  let answeredAt = '';
+  const stillCase = () => ({
+    caseId: STILL_CASE,
+    kind: 'standing',
+    plate: PLATE_ON,
+    driverName: driverName('A'),
+    location: places.still,
+    since: exampleAt(-48, opened),
+    openedAt: exampleAt(-18, opened),
+    minutes: 48,
+    afterMin: 30,
+    state: stillAnswer ? 'answered' : 'open',
+    ...(stillAnswer ? { answer: { ...stillAnswer, by: t('fleet.practice.world.office'), at: answeredAt } } : {}),
+  });
+  const jobs = [
+    { freightId: 'frt_done_1', code: 'EX-LD-7', description: t('fleet.practice.world.load'), destLabel: t('fleet.practice.world.dest'), status: 'delivered', cargoClass: 'general', weightKg: 900, earning: round2(70 * rate), currency, paid: true, deliveredAt: exampleAt(-3 * 24 * 60, opened), createdAt: exampleAt(-4 * 24 * 60, opened), driverDid: DRIVER_ON, driverName: driverName('A') },
+    { freightId: 'frt_done_2', code: 'EX-LD-8', description: t('fleet.practice.world.load'), destLabel: t('fleet.practice.world.dest'), status: 'delivered', cargoClass: 'general', weightKg: 2100, earning: round2(110 * rate), currency, paid: true, deliveredAt: exampleAt(-24 * 60, opened), createdAt: exampleAt(-2 * 24 * 60, opened), driverDid: DRIVER_TIRED, driverName: driverName('C') },
+    { freightId: 'frt_done_3', code: 'EX-LD-9', description: t('fleet.practice.world.load'), destLabel: t('fleet.practice.world.dest'), status: 'in_transit', cargoClass: 'general', weightKg: 6400, earning: round2(150 * rate), currency, paid: false, createdAt: exampleAt(-14 * 60, opened), driverDid: DRIVER_TIRED, driverName: driverName('C') },
+  ];
+
+  return (call: PracticeCall): PracticeAnswer | null => {
+    const { method } = call;
+    const path = decodeURIComponent(call.path);
+    const body = (call.body ?? {}) as Record<string, unknown>;
+
+    // The live view is not opened in a round: nothing would come down it.
+    if (path === '/v1/sbg/live') return refuse(403, 'FORBIDDEN', '');
+
+    if (method === 'GET') {
+      if (path === '/v1/sbg/fleet/dashboard') {
+        const list = sessions();
+        return {
+          data: {
+            vehicles: { total: 3, active: 3 },
+            drivers: { total: 3, onShift: 2, offShift: 1 },
+            sessions: { active: list.length, todayHours: round2(list.reduce((s, x) => s + x.hoursOnDuty, 0)), list },
+            hours: { limit: 13, rest: 9 },
+            cargo: { count: cargo().length, totalKg: cargo().reduce((s, c) => s + c.weightKg, 0), items: cargo() },
+            papers: papersReport(),
+            currency,
+            country,
+          },
+        };
+      }
+      if (path === '/v1/sbg/vehicles') return { data: vehicles() };
+      if (path === '/v1/sbg/fleet/drivers') return { data: drivers() };
+      if (path === '/v1/sbg/fleet/assignments') return { data: assignments };
+      if (path === '/v1/sbg/corridors' || path === '/v1/sbg/vehicles/truck-subtypes' || path === `${officePath}/offers`) return { data: [] };
+      if (path === `${officePath}/departures`) return { data: { items: [], currency } };
+      if (path === '/v1/sbg/route-constraints') return { data: { items: [] } };
+      if (path === `${officePath}/standstill`) {
+        return {
+          data: {
+            settings: { on: true, afterMin: 30, asStarted: true, silent: { on: true, afterMin: 60, asStarted: true } },
+            cases: [stillCase()],
+          },
+        };
+      }
+      if (path === `${officePath}/dispatch`) {
+        const chosen = call.query.get('driver');
+        const view = {
+          drivers: [{ did: DRIVER_ON, name: driverName('A'), vehicleId: VEHICLE_ON, plate: PLATE_ON, vehicleClass: 'truck', remainingKg: loadOn ? 8_800 : 10_000, location: places.a, lastLocatedAt: exampleAt(-2) }],
+          driver: chosen || null,
+          from: { ...places.a, source: 'driver' },
+          rows: chosen && !loadOn ? [loadRow()] : [],
+          total: chosen && !loadOn ? 1 : 0,
+        };
+        return { data: view };
+      }
+      if (path === `${officePath}/earnings`) return { data: { items: jobs, total: jobs.length } };
+      if (path === `${officePath}/earnings/summary`) {
+        const earned = round2(jobs.reduce((s, j) => s + (j.earning ?? 0), 0));
+        const delivered = jobs.filter((j) => j.status === 'delivered');
+        const paid = round2(delivered.reduce((s, j) => s + (j.earning ?? 0), 0));
+        return {
+          data: {
+            earned,
+            paid,
+            unpaid: round2(earned - paid),
+            delivered: delivered.length,
+            count: jobs.length,
+            byDriver: [driverName('A'), driverName('C')].map((name, i) => {
+              const did = i === 0 ? DRIVER_ON : DRIVER_TIRED;
+              const mine = jobs.filter((j) => j.driverDid === did);
+              return { driverDid: did, driverName: name, earned: round2(mine.reduce((s, j) => s + (j.earning ?? 0), 0)), delivered: mine.filter((j) => j.status === 'delivered').length, count: mine.length };
+            }),
+            byMonth: [{ month: exampleDay(0, opened).slice(0, 7), earned, delivered: delivered.length, count: jobs.length }],
+            // Booked as owed by the network, on its way, and paid out: three different things, the lesson's money page.
+            settlement: { payeeDid: PRACTICE_FLEET, owed: round2(paid * 0.4), settled: round2(paid * 0.5), inFlight: round2(paid * 0.1), currency },
+          },
+        };
+      }
+      if (path === `/v1/sbg/fleet/drivers/${DRIVER_CARD}/licence-card/${CARD}`) {
+        // The renewed card, drawn: it says it is an example, whose it is, and the date to be read off it.
+        const svg = examplePicture(
+          [t('fleet.practice.world.card'), driverName('B'), t('fleet.practice.world.cardExpires', { date: formatDate(`${dates.card}T12:00:00Z`) }), t('fleet.practice.world.cardNot')],
+          t('fleet.practice.world.card'),
+          { width: 420, height: 260 },
+        );
+        return { raw: { type: 'image/svg+xml', body: svg } };
+      }
+      if (path === '/v1/sbg/notifications/inbox') return { data: { items: [], unread: 0, total: 0 } };
+      return null;
+    }
+
+    if (method === 'POST' || method === 'PUT' || method === 'PATCH') {
+      if (path === '/v1/sbg/media') return { status: 201, data: { mediaId: 'practice-photo' } };
+
+      if (path === `/v1/sbg/vehicles/${VEHICLE_DUE}/documents` && method === 'POST') {
+        const at = String(body.insuranceExpiresAt ?? '');
+        if (/^\d{4}-\d{2}-\d{2}$/.test(at)) insurance = at;
+        return { status: 201, data: vehicles()[1] };
+      }
+
+      if (path === `/v1/sbg/fleet/drivers/${DRIVER_CARD}/licence`) {
+        const at = String(body.expiresAt ?? '');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(at)) return refuse(400, 'VALIDATION', t('fleet.practice.world.dateWanted'));
+        licence = { expiresAt: at, recordedAt: exampleAt(0), copyRef: CARD };
+        cardRead = true;
+        return { status: 201, data: drivers()[1] };
+      }
+
+      if (/^\/v1\/sbg\/fleet\/drivers\/[^/]+\/vehicle-for-today$/.test(path)) {
+        // Says which vehicle; starts nothing: the driver starts the shift with their own PIN.
+        return { status: 201, data: {} };
+      }
+
+      if (path === `${officePath}/dispatch`) {
+        if (body.freightId !== LOAD || loadOn) return refuse(409, 'INVALID_STATE', t('fleet.practice.world.loadGone'));
+        if (body.driverDid !== DRIVER_ON) return refuse(409, 'HOURS_EXCEEDED', t('fleet.practice.world.notThisDriver'));
+        loadOn = true;
+        return { status: 201, data: { freightId: LOAD, driverDid: DRIVER_ON } };
+      }
+
+      if (path === `${officePath}/standstill/${STILL_CASE}/answer`) {
+        const outcome = String(body.outcome ?? '');
+        if (!['all_well', 'no_answer', 'problem'].includes(outcome)) return refuse(400, 'VALIDATION', t('learn.practice.notPart'));
+        stillAnswer = { outcome, ...(typeof body.note === 'string' && body.note ? { note: body.note } : {}) };
+        answeredAt = exampleAt(0);
+        return { status: 201, data: stillCase() };
+      }
+
+      if (path.endsWith('/ping')) return { data: {} };
+    }
+    return null;
+  };
+}
+
+/** The Fleet app's lessons, by name. */
+export function fleetLesson(_lesson: string, asked: URLSearchParams): PracticeLesson {
+  return { answer: fleetWorld(asked), notPart: () => t('learn.practice.notPart') };
+}

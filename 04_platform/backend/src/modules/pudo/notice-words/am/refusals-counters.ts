@@ -306,6 +306,8 @@ export const AM_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.shelf.itStaysASlotFor': '{holds}። እስኪወሰዱ ድረስ ለበርካታ ትናንሽ ጥቅሎች ክፍል ሆኖ ይቆያል',
   'refuse.shopStaff.aHubCanHavePeopleOn': 'በደረጃው ይህ ማዕከል በወለሉ ላይ {most} ሰዎችን ማከል ይችላል። መጀመሪያ አንድን ሰው ያስወጡ፣ ወይም በማዕከሉ ቅንብሮች ውስጥ በቀን ብዙ ጥቅሎችን እንደሚለይ ወይም ብዙ በሮች እንዳሉት ይናገሩ።',
   'refuse.shopStaff.supervisorAddsClerks': 'ተቆጣጣሪ የወለል ሠራተኞችን ያክላል። አንድን ሰው ተቆጣጣሪ የሚያደርገው የማዕከሉ ባለቤት ነው።',
+  'refuse.shopStaff.earningsNotWorking': '{name} ገና አልተቀበሉም። በማዕከሉ መሥራት ሲጀምሩ ማዕከሉ ያገኘውንና የተከፈለውን እንዲያዩ መፍቀድ ይችላሉ።',
+  'refuse.shopStaff.earningsSupervisorsOnly': '{name} የወለል ሠራተኛ ናቸው። ማዕከሉ ያገኘውንና የተከፈለውን እንዲያይ የሚፈቀድለት ተቆጣጣሪ ብቻ ነው፦ መጀመሪያ ተቆጣጣሪ ያድርጓቸው።',
   'refuse.shopStaff.supervisorTakesOutClerks': 'ተቆጣጣሪ የወለል ሠራተኞችን ያስወጣል። ተቆጣጣሪን የሚያስወጣው የማዕከሉ ባለቤት ብቻ ነው።',
   'refuse.shopStaff.countsDay': 'እስከ ዛሬ ያለ ቀን ይምረጡ፣ እንደ ዓመት-ወር-ቀን የተጻፈ',
   'refuse.shopStaffDoor.ownerOrSupervisor': 'በወለሉ ላይ ያሉ ሰዎችን የሚያክለውና የሚያስወጣው የማዕከሉ ባለቤት ወይም ተቆጣጣሪ ነው።',

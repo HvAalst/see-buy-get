@@ -38,6 +38,10 @@ export function createMdpApi(sbg: SbgClient) {
     /** …handed to that driver, their pass scanned at the counter. */
     handToDriver: (mdpId: string, parcelId: string, badge: string) =>
       sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/handovers/{parcelId}', { params: { path: { id: mdpId, parcelId } }, body: { badge } })),
+    /** 2026-12-16 — closed boxes on their way here with a driver, and those kept here for disposal (E8). */
+    closedBoxes: (mdpId: string) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/closed-boxes', { params: { path: { id: mdpId } } })),
+    /** …one scanned in from the driver who brought it, and kept. */
+    takeInClosedBox: (mdpId: string, code: string) => sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/closed-boxes/take-in', { params: { path: { id: mdpId } }, body: { code } })),
 
     /** A bus dropped a bag: empty it — its parcels join the sort queue, the tote frees up. */
     /** 2026-12-03 — its tag in front of the hub: its QR code as scanned, or its number with the check code. */

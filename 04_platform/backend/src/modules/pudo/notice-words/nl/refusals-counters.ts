@@ -305,6 +305,8 @@ export const NL_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.shelf.itStaysASlotFor': '{holds}. Het blijft een vak voor meerdere kleine pakketten tot ze zijn opgehaald',
   'refuse.shopStaff.aHubCanHavePeopleOn': 'Op zijn niveau kan deze hub {most} mensen aan zijn vloer toevoegen. Haal eerst iemand weg, of zeg in de instellingen van de hub dat hij meer pakketten per dag sorteert of meer deuren heeft.',
   'refuse.shopStaff.supervisorAddsClerks': 'Een teamleider voegt vloermedewerkers toe. De eigenaar van de hub maakt iemand teamleider.',
+  'refuse.shopStaff.earningsNotWorking': '{name} heeft nog geen ja gezegd. Zodra die bij de hub werkt, kun je laten zien wat de hub verdiende en betaald kreeg.',
+  'refuse.shopStaff.earningsSupervisorsOnly': '{name} is vloermedewerker. Alleen een teamleider kan zien wat de hub verdiende en betaald kreeg: maak die eerst teamleider.',
   'refuse.shopStaff.supervisorTakesOutClerks': 'Een teamleider haalt vloermedewerkers weg. Alleen de eigenaar van de hub haalt een teamleider weg.',
   'refuse.shopStaff.countsDay': 'Kies een dag tot en met vandaag, geschreven als jaar-maand-dag',
   'refuse.shopStaffDoor.ownerOrSupervisor': 'De eigenaar van de hub of een teamleider voegt de mensen op de vloer toe en haalt ze weg.',

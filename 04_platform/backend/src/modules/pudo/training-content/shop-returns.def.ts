@@ -16,8 +16,12 @@ export const SHOP_RETURNS: TrainingModule = {
     audience: 'shop',
     // 2 (2026-12-14): the shop told on its bell, silence ending on the staff list, the free answer paying the shop,
     // "I never ordered this" told to staff.
-    version: 2,
-    asksAgainFrom: 1,
+    // 3 (2026-12-15): what a shop does with a box staff closed, as its country's rule says (E8): asked again, since what
+    // the shop does with the box changed.
+    // 4 (2026-12-16): a box for the hub is scanned out to the driver taking a bag there, on “Hand to the bus”; the
+    // notice opens where the shop does it. Not asked again: what the shop does is unchanged, only where it is done.
+    version: 4,
+    asksAgainFrom: 3,
     minutes: 8,
     pages: [
       { id: 'free', icon: 'clock', help: 'hand-out-a-parcel', picture: 'returns.waiting' },

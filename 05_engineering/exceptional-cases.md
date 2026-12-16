@@ -26,6 +26,8 @@ The "Your shop's money" lesson says only that it is not part of the balance.
 
 ## E2. A shop taking money out of its balance
 
+**Decided 2026-12-15 (the owner: "on E2 your recommendation").** A shop may take out what stands above zero in its balance (never the credit), to the payout number its country's way of paying supports, once a day; switched on per country. **Built 16 December 2026**; the progress page’s entry of that day says where.
+
 **Today.** A shop cannot withdraw from its balance. What it earns stays in it, and a shop is refused a payout number ("a shop is paid into its float"). The exception is a country where a partner pays, and there the partner pays.
 
 **To decide.** May a shop withdraw what it earned, above what it needs to keep scanning? In which countries, how often, and from which amount up?
@@ -35,6 +37,8 @@ The "Your shop's money" lesson says only that it is not part of the balance.
 **Recommendation.** Allow a withdrawal of what stands above zero (never the credit), to the payout number the country's rail supports, once a day. Decide per country.
 
 ## E3. A ceiling on a hub's receiving fee
+
+**Decided 2026-12-15 (the owner: "We need receiving fee limits indeed for units. That means we also need a fee set per unit and not just per bag.").** The country's company sets a list figure per kind of unit received (pallet, carton, cage, sack), beside its figures per parcel and per bag; a hub's receiving fee above the same multiple of it waits for staff, as its other fees do. **Built 16 December 2026**; the progress page’s entry of that day says where.
 
 **Today.** A hub sets its own sort fee and its own fee for a bag passed on unopened. Above a multiple of the country's list figure (1.5 by default), staff approve them first. A hub's fee per unit received in bulk (`HubArrivalService.setBulk`) has no ceiling, because the company's list has no figure for receiving to measure one against.
 
@@ -46,6 +50,8 @@ The "Your shop's money" lesson says only that it is not part of the balance.
 
 ## E4. Who pays the fee for a bag passed on unopened, and is it held at the price sold?
 
+**Decided 2026-12-15 (the owner: "per recommendation").** The pass-on fees on a parcel's route are in its price, paid by the sender, and held at the price sold, as the sort fee is. **Built 16 December 2026**; the progress page’s entry of that day says where.
+
 **Today.** A hub is paid its fee for a bag passed on unopened at the fee in force on the day the bag passes (`passOnFeeOf`). Only the sort fee is held at the price the parcel was sold at (`stopFees`). The parcel's price does not seem to include the pass-on fees.
 
 **To decide.** Who pays the pass-on fee: the sender in the parcel's price, the network out of its margin, or the next hub? Is it held at the price sold, like the sort fee?
@@ -55,6 +61,8 @@ The "Your shop's money" lesson says only that it is not part of the balance.
 **Recommendation.** Put the pass-on fees on the route into the parcel's price, and hold them at the price sold, as the sort fee is.
 
 ## E5. A criminal record, for shops, hubs and drivers (with L95)
+
+**Decided 2026-12-15 (the owner: "turned on per country if it is required to do so").** Asked only in a country where it is required: a country setting, off by default. Where on, shop owners and hub owners declare at sign-up, and a driver is let in after the check is ticked. L95 still says where it is required. **Built 16 December 2026**; the progress page’s entry of that day says where.
 
 **Today.**
 - **Shops.** A shop's owner ticks "I have no criminal record, and SeeBuyGet may check it". Nothing checks it, and no certificate is kept.
@@ -74,6 +82,8 @@ The "Your shop's money" lesson says only that it is not part of the balance.
 
 ## E6. A shop's opening hours after it was let in
 
+**Decided 2026-12-15 (the owner: "8 working hours for 5 days is also common but it should not drop below it. Better practice would also be to plan vacation period in advance. never close automatically.").** A shop is open at least 5 days a week, at least 8 hours on each, to join and to stay: hours below that are not accepted. A closure (a holiday) is planned in advance. A shop is never closed automatically. **Built 16 December 2026**; the progress page’s entry of that day says where.
+
 **Today.**
 - A shop must average 10 open hours a day to join, checked at sign-up and when staff let it in.
 - After that, `AgentService.setHours` checks nothing: an approved shop can drop below 10 hours and nothing notices.
@@ -88,6 +98,8 @@ The "Your shop's money" lesson says only that it is not part of the balance.
 - When a shop changes its hours below that, tell it at once and tell vetting staff. Never close it automatically.
 
 ## E7. Returns a buyer asks for, and return offers to stores
+
+**Decided 2026-12-15 (the owner: "as per recommendation").** Return offers to stores are switched on in a country once its rule for unclaimed goods is known (a parcel given up or with no answer is offered back too); the return a buyer asks for is built to the design of 6 September 2026. **Built 16 December 2026**; the progress page’s entry of that day says where.
 
 **Today.**
 - The return a buyer asks for is not built.
@@ -109,6 +121,8 @@ To decide now:
 
 ## E8. What staff do with a parcel on the "Awaiting disposal" list (with L20)
 
+**Decided 2026-12-15 (the owner: "give a tick list for every country that is in the process of activation").** Each country being switched on has a tick list in the console; its rule for unclaimed goods (how long kept after notice, the notice, what is done, what the shop does with a closed box) is one of its items. Until it is ticked, the recommendation above holds. **Built 16 December 2026**; the progress page’s entry of that day says where.
+
 **Today.** Staff close a parcel on the list, and the shop is paid for the days held. Since 14 December 2026 the shop is told on its bell when that happens, and what it was paid. What happens to the box physically (kept, given to charity, destroyed, sold) is not said anywhere, so the shop's notice and help cannot tell the shop what to do with it. The goods stay the buyer's.
 
 **To decide.**
@@ -121,6 +135,8 @@ To decide now:
 
 ## E9. Who may see what a hub was paid
 
+**Decided 2026-12-15 (the owner: "owners should see it and give access for their supervisor if they desire to do so").** The owner sees it, and may let a supervisor see it, one by one, and take that back. **Built 16 December 2026**; the progress page’s entry of that day says where.
+
 **Today.** Since 14 December 2026 a hub's settings show "What you were paid", this week and last, from the books. Only the hub's owner sees it, as with the hub's fees and what a partner owes it. Supervisors and clerks do not.
 
 **To decide.** Should supervisors see it too?
@@ -128,3 +144,15 @@ To decide now:
 **Why common practice does not settle it.** Some owners run their hub through a supervisor who answers for its money; others keep money to themselves. It is the owner's choice of how they run their hubs.
 
 **Recommendation.** Keep it to the owner, as the app keeps all of a hub's money. If supervisors should see it, it is a one-line change.
+
+## E10. Is a sort hub paid for keeping a closed box?
+
+**Today (built 16 December 2026).** Where a country's confirmed rule for unclaimed goods says the shop hands a closed box on, the next driver for the hub takes it there and the hub keeps it apart from the sort until staff record what was done with it, after the rule's days. A shop is paid for the days it holds a parcel; the hub is paid nothing for the days it keeps a closed box.
+
+**To decide.** Is the hub paid for keeping it, and if so: per day like the shop's holding, a fixed amount per box, or nothing; and is it paid by the country's company out of its margin (the goods are the buyer's and the parcel's price is long spent)?
+
+**Why common practice does not settle it.** Carriers' depots usually keep returns unpaid as part of their contract, while partner hubs that are paid per handling often charge for storage. It is the money model, and a hub is paid its own fee (the owner's rule), but this fee does not exist yet.
+
+**Recommendation.** A per-day keeping fee per box set by the country's company, the same as the shop's holding figure, paid out of the company's margin from the day the hub takes it in until staff record the end; capped at the rule's days.
+
+**Decided 2026-12-16 (the owner):** "a waiting box at a hub is not paid for. but it should report for action to be triggered." **Built:** the hub is paid nothing for keeping a closed box. Once the box is at its hub and its days after notice are over, it reports itself to the staff who deal with disposal (staff notice "Awaiting disposal": at once when their console is closed, then in their morning notice every day) until they record what was done with it. Before those days are over it reports nothing, since nobody can act on it yet. The Hub app shows, under each kept box, the day staff are asked from, and from that day that they are asked each morning.

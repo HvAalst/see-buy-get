@@ -68,6 +68,18 @@ import { GlosEvent } from '../../foundation/events/glos-events';
 import { contentPhotos } from '../../../test/content-photo';
 import { sayWhyFor } from '../../foundation/http/problem.filter';
 import { scanNoteOf } from './load-shown';
+import { ruleBookOf, useCountryRuleBook } from './country-checklist';
+
+/** 2026-12-15 — a country's rule for goods nobody collects, in force on its tick list (E8): what the specs below close under. */
+const KE_RULE = { keptDays: 1, notice: 'app', after: 'charity', shopDoes: 'to_hub' } as const;
+const underKenyasRule = <T>(run: () => T): T => {
+  useCountryRuleBook(ruleBookOf({ KE: { unclaimed_goods: KE_RULE } }));
+  try {
+    return run();
+  } finally {
+    useCountryRuleBook(undefined);
+  }
+};
 
 /**
  * When nobody comes: the terms change, and the parcel does not move.
@@ -213,6 +225,15 @@ describe('the collection window closing', () => {
     it('closes it once, not once per sweep', () => {
       stranded();
       expect(unclaimed.sweep()).toHaveLength(0);
+    });
+
+    it('leaves one at a shop closed now alone: nobody can collect it, so its window does not run out (E6); open again, it closes', () => {
+      const { parcel, to } = onShelf({ waitedH: UNCOLLECTED_H + 2 });
+      agents.find(to.did)!.openState = 'closed';
+      expect(unclaimed.sweep().map((p) => p.parcelId)).not.toContain(parcel.parcelId);
+      expect(parcels.get(parcel.parcelId).status).toBe('Ready_For_Pickup');
+      agents.find(to.did)!.openState = 'open';
+      expect(unclaimed.sweep().map((p) => p.parcelId)).toContain(parcel.parcelId);
     });
 
     it('STILL RELEASES to the person holding the code', () => {
@@ -576,12 +597,56 @@ describe('the collection window closing', () => {
       const before = agents.balance(to.did)!;
       const freeBefore = shelf.available(to.did);
 
-      const { paidToShop, currency } = unclaimed.writeOff(parcel.parcelId, 'ops', 'disposed under KE rules');
+      const { paidToShop, currency, kept } = underKenyasRule(() => unclaimed.writeOff(parcel.parcelId, 'ops', 'disposed under KE rules'));
       expect(paidToShop).toBeCloseTo(owed, 2);
+      expect(kept).toBe(false);
       expect(currency).toBe('KES'); // said with its money, as the queue said it before the button
       expect(agents.balance(to.did)!).toBeCloseTo(before + owed, 2);
       expect(shelf.available(to.did)).toBe(freeBefore + 1); // and the slot finally comes back
+      // What the shop was told to do is kept with the parcel, as the rule stood that day.
+      expect(parcels.get(parcel.parcelId).disposal).toMatchObject({ by: 'ops', rule: KE_RULE });
       expect(gate).toBeDefined();
+    });
+
+    it('with no rule of its country in force, closing pays the shop and keeps the box on its shelf; once the rule is, it is on the list again', () => {
+      // 2026-12-15 (E8) — nothing physical is closed before the country's law for goods nobody collects is known.
+      const { parcel, to } = stranded();
+      parcels.get(parcel.parcelId).unclaimedAt = daysAgo(4);
+      unclaimed.respond(parcel.parcelId, 'relinquish');
+      const owed = unclaimed.owed(parcel.parcelId);
+      const before = agents.balance(to.did)!;
+      const freeBefore = shelf.available(to.did);
+      const shut = unclaimed.writeOff(parcel.parcelId, 'ops', 'no rule yet');
+      expect(shut).toMatchObject({ kept: true });
+      expect(shut.paidToShop).toBeCloseTo(owed, 2);
+      expect(agents.balance(to.did)!).toBeCloseTo(before + owed, 2);
+      expect(shelf.available(to.did)).toBe(freeBefore); // the box keeps its slot
+      expect(parcels.get(parcel.parcelId).status).toBe('Unclaimed');
+      expect(parcels.get(parcel.parcelId).disposal).toMatchObject({ kept: true });
+      // Off the list, and not closed twice, until the rule is known.
+      expect(unclaimed.awaitingDisposal().map((r) => r.parcelId)).not.toContain(parcel.parcelId);
+      expect(() => unclaimed.writeOff(parcel.parcelId, 'ops', 'again')).toThrow();
+      underKenyasRule(() => {
+        const row = unclaimed.awaitingDisposal().find((r) => r.parcelId === parcel.parcelId);
+        expect(row).toMatchObject({ kept: true, country: 'KE', rule: KE_RULE });
+        expect(unclaimed.writeOff(parcel.parcelId, 'ops', 'under KE rules').kept).toBe(false);
+      });
+      expect(shelf.available(to.did)).toBe(freeBefore + 1);
+    });
+
+    it('under its country’s rule, a parcel is not closed before its days after notice are over, and nothing is written', () => {
+      const { parcel, to } = stranded();
+      unclaimed.respond(parcel.parcelId, 'relinquish');
+      const before = agents.balance(to.did)!;
+      useCountryRuleBook(ruleBookOf({ KE: { unclaimed_goods: { ...KE_RULE, keptDays: 60 } } }));
+      try {
+        expect(unclaimed.awaitingDisposal().find((r) => r.parcelId === parcel.parcelId)?.closableFrom).toBeTruthy();
+        expect(() => unclaimed.writeOff(parcel.parcelId, 'ops', 'too soon')).toThrow();
+      } finally {
+        useCountryRuleBook(undefined);
+      }
+      expect(agents.balance(to.did)!).toBe(before);
+      expect(parcels.get(parcel.parcelId).disposal).toBeUndefined();
     });
   });
 
@@ -660,14 +725,18 @@ describe('the collection window closing', () => {
       // the window closes on its own, the store is asked on its own, and an operator can always finish it.
       const { parcel } = stranded({ threshold: 10, value: 500 });
       expect(parcels.get(parcel.parcelId).status).toBe('Unclaimed');
-      expect(returns.sweep().map((o) => o.parcelId)).toContain(parcel.parcelId);
+      // 2026-12-15 — the store is asked where the country's rule for goods nobody collects is in force (E7).
+      expect(underKenyasRule(() => returns.sweep()).map((o) => o.parcelId)).toContain(parcel.parcelId);
       expect(parcels.get(parcel.parcelId).receiverResponse).toBeUndefined();
     });
 
-    it('does not ask a store about a parcel its owner has already let go', () => {
+    it('asks the store about a parcel its owner let go, where its country’s rule is in force; nowhere else (E7)', () => {
+      // 2026-12-15 — given up is not destroyed: a store standing ready to pay for the journey home is asked before staff close it.
       const { parcel } = stranded({ threshold: 10, value: 500 });
       unclaimed.respond(parcel.parcelId, 'relinquish');
       expect(returns.sweep().map((o) => o.parcelId)).not.toContain(parcel.parcelId);
+      expect(underKenyasRule(() => returns.sweep()).map((o) => o.parcelId)).toContain(parcel.parcelId);
+      expect(unclaimed.awaitingDisposal().map((r) => r.parcelId)).not.toContain(parcel.parcelId);
     });
 
     it('refuses every choice once the parcel has actually gone', () => {
@@ -773,7 +842,8 @@ describe('the collection window closing', () => {
       expect(agents.balance(to.did)!).toBeCloseTo(before + owed, 2);
       expect(moduleBooks().balances(ke()).balanced).toBe(true);
       await settle();
-      expect(told).toEqual([{ parcelId: parcel.parcelId, agentDid: to.did, paidToShop, currency: 'KES' }]);
+      // 2026-12-15 — with no rule of Kenya's in force, the box is kept on its shelf, and the shop is told so (E8).
+      expect(told).toEqual([{ parcelId: parcel.parcelId, agentDid: to.did, paidToShop, currency: 'KES', kept: true, country: 'KE' }]);
     });
 
     it('passes by a parcel whose receiver said "I never ordered this", one given up, and one at a closed shop', () => {

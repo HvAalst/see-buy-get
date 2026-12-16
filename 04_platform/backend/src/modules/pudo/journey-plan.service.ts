@@ -131,7 +131,9 @@ export class JourneyPlanService implements OnModuleInit {
       // said — the price stands, and the plan is what it now travels by.
       const priced = (parcel.stopFees ?? []).map((f) => f.id);
       // A parcel abroad was priced on its stops in the sending country only (D15): the arrival country's are the receiver's part.
-      const planned = j.hops.filter((h) => h.type !== 'dock' && (!parcel.border || h.country === parcel.border.from)).map((h) => h.id);
+      // 2026-12-16 (G-1) — a road-map stop it was sold to pass whole is in its price as a pass-on, not as a stop: not another way.
+      const passedWhole = new Set((parcel.passOnFees ?? []).map((f) => f.id));
+      const planned = j.hops.filter((h) => h.type !== 'dock' && !passedWhole.has(h.id) && (!parcel.border || h.country === parcel.border.from)).map((h) => h.id);
       if (priced.length && (priced.length !== planned.length || priced.some((id, i) => id !== planned[i]))) {
         plan.pricedVia = priced;
         plan.offPlan = [{ at: new Date(now).toISOString(), kind: 'system', where: plan.hops[0].id, whereLabel: plan.hops[0].label, took: planned.join(' > '), tookLabel: plan.hops.map((h) => h.label).join(' → '), reason: 'priced_other_way', by: 'system' }];

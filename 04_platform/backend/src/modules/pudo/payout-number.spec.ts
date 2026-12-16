@@ -156,6 +156,38 @@ describe('a payee’s own payout number', () => {
     expect(svc.partnerDestination('did:nobody', T0)).toEqual({ reason: 'no_number' });
   });
 
+  it('2026-12-15 (E2) — where its company lets shops take money out, a shop sets its own number like any payee; elsewhere its float', async () => {
+    texts.length = 0;
+    let destinations: PayoutDestinations | undefined;
+    const payouts = { registerDestinations: (d: PayoutDestinations) => (destinations = d) } as unknown as PayoutService;
+    const drivers = { get: (did: string) => ({ did, jurisdiction: 'KE' }) } as unknown as DriverService;
+    const managers = { get: (did: string) => ({ did, jurisdiction: 'KE' }) } as unknown as FleetManagerService;
+    const mdps = { list: () => [], byDid: () => undefined, countryOf: () => 'KE' } as unknown as MdpService;
+    const sms = {
+      sends: () => false,
+      mayGoTo: () => true,
+      sendCode: async (to: string, code: string) => (texts.push({ to, kind: 'code', body: code }), 'sms'),
+      sendPayoutNumberChanged: async (to: string, masked: string) => void texts.push({ to, kind: 'notice', body: masked }),
+    } as unknown as SmsService;
+    const agents = { get: (did: string) => ({ did, shopName: 'Duka' }), countryOf: () => 'KE' };
+    const partners = { partnerAt: () => undefined };
+    let on = false;
+    const takeOuts = { takesOut: () => on };
+    const svc = new PayoutNumberService(payouts, drivers, managers, mdps, sms, agents as never, partners as never, undefined, undefined, undefined, undefined, undefined, undefined, takeOuts as never);
+    svc.onModuleInit();
+    const shop = { role: 'agent', did: 'did:shop-westlands', actorName: 'Achieng' } as IntrospectionResult;
+    // Switched off: the shop is paid into its float, and sets no number.
+    expect(svc.view(shop).notPayee).toMatch(/float/);
+    await expect(svc.requestCode(shop, '+254 712 345 678', T0)).rejects.toThrow(/float/);
+    expect(texts).toHaveLength(0);
+    // Switched on: confirmed by a code texted to the number, and the run pays to it.
+    on = true;
+    expect(svc.view(shop)).toEqual({ way: 'mpesa', country: 'KE' });
+    await svc.requestCode(shop, '+254 712 345 678', T0);
+    await svc.confirm(shop, texts.at(-1)!.body, T0 + 1000);
+    expect(destinations!.of('did:shop-westlands', 'mpesa', T0 + 2000)).toEqual({ numberId: expect.any(String), masked: '254712***678' });
+  });
+
   /*
    * 2026-11-25 — ROUTE PLAN PART 4: where the partner pays to bank accounts (the European Union), a hand sets its own bank
    * account in Settings — checked, kept sealed, shown by its last four characters; a change pauses payouts for a day — and sets

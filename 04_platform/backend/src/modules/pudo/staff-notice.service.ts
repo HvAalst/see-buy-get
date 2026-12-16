@@ -10,9 +10,11 @@ import { OperatorAccountService, operatorKey } from '../../foundation/entity/ope
 import { sameSigner } from '../../foundation/entity/same-person';
 import { MailService } from '../../foundation/mail/mail.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
+import { CountryChecklistService } from './country-checklist.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { AccountMoveService } from './account-move.service';
 import { AgentService } from './agent.service';
+import { shopHoursWatch } from './shop-hours.service';
 import { BusinessService } from './business.service';
 import { ClearingLicenceService } from './clearing-licence.service';
 import { ClearingReportService } from './clearing-report.service';
@@ -224,6 +226,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     @Optional() paymentReports?: ClearingReportService,
     // 2026-12-13 — files of the staff library waiting for a second member of staff before they are shared outside.
     @Optional() files?: StaffFilesService,
+    // 2026-12-15 — answers on a country's tick list waiting for a second member of staff.
+    @Optional() checklists?: CountryChecklistService,
   ) {
     const reads: NoticeReads = {
       cases,
@@ -264,6 +268,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
               ],
             }
           : undefined,
+      // 2026-12-15 — shops below a shop's least hours, and the closures shops planned (E6): the rows of their list.
+      shopHours: agents ? { watch: (now: number) => shopHoursWatch(agents, now) } : undefined,
       businesses,
       licences,
       paymentReports,
@@ -289,6 +295,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
         : undefined,
       staff,
       presence,
+      checklists: checklists ? { staffWaiting: () => checklists.staffWaiting() } : undefined,
       // 2026-12-09 — new versions of the Terms waiting for a second person (C2); not one a company not yet switched on holds.
       documents: documents
         ? { waitingForSecond: () => documents.waitingForSecond().filter(({ version }) => !countryTerms?.heldFor(version)).map(({ version, writer }) => ({ versionId: version.versionId, ...(version.country ? { country: version.country } : {}), writer })) }
@@ -336,7 +343,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       const decided = source.decidedAt ? countrySourceOf(source.decidedAt) : undefined;
       const rule = decided && 'every' in decided ? null : rowRuleOf(source);
       for (const row of rows) {
-        out.push({ id: row.id, group: row.group ?? source.group, screen: source.screen, area, countries: this.countriesOf(rule, row), ...(row.notFor?.length ? { notFor: row.notFor } : {}), ...(row.hub ? { hub: row.hub } : {}), ...(row.count !== undefined ? { count: row.count } : {}), ...(row.since ? { since: row.since } : {}) });
+        out.push({ id: row.id, group: row.group ?? source.group, screen: source.screen, area, countries: this.countriesOf(rule, row), ...(row.notFor?.length ? { notFor: row.notFor } : {}), ...(row.hub ? { hub: row.hub } : {}), ...(row.count !== undefined ? { count: row.count } : {}), ...(row.since ? { since: row.since } : {}), ...(row.opens ? { opens: row.opens } : {}) });
       }
     }
     return out;
@@ -433,7 +440,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       const known = new Set(st.urgentIds![group] ?? []);
       const fresh = theirs.filter((i) => !known.has(i.id));
       if (fresh.length && !quiet) {
-        await this.tell(key, staffTag(group), said(URGENT_TITLE[group]!, { count: theirs.length }), this.urgentBody(group, theirs), firstScreen(fresh));
+        await this.tell(key, staffTag(group), said(URGENT_TITLE[group]!, { count: theirs.length }), this.urgentBody(group, theirs), firstScreen(fresh), undefined, oneRowOf(theirs));
         for (const i of fresh) {
           const s = this.items.get(i.id);
           if (s && !s.toldAt) this.items.set(i.id, { ...s, toldAt: iso(now) });
@@ -518,7 +525,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     const due = !st.routineAt || now - Date.parse(st.routineAt) >= ROUTINE_EVERY_MIN * 60_000;
     if (open) st.routineIds = routine.map((i) => i.id);
     else if (!morning && fresh.length && due && !quiet) {
-      await this.tell(key, staffTag('routine'), said('staffNotice.routine.title', { count: routine.length }), said('staffNotice.waiting.body', { where: whereOf(routine) }), firstScreen(fresh));
+      await this.tell(key, staffTag('routine'), said('staffNotice.routine.title', { count: routine.length }), said('staffNotice.waiting.body', { where: whereOf(routine) }), firstScreen(fresh), undefined, oneRowOf(routine));
       st.routineAt = iso(now);
       st.routineIds = routine.map((i) => i.id);
       told += 1;
@@ -584,7 +591,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       const where = whereOf(theirs);
       const countries = countriesSaid(theirs);
       const body = countries ? said('staffNotice.escalated.bodyIn', { where, countries }) : said('staffNotice.escalated.body', { where });
-      await this.tell(operatorKey(p.operatorId), staffTag('escalated'), said('staffNotice.escalated.title', { count: theirs.length, minutes: ESCALATE_AFTER_MIN }), body, firstScreen(theirs));
+      await this.tell(operatorKey(p.operatorId), staffTag('escalated'), said('staffNotice.escalated.title', { count: theirs.length, minutes: ESCALATE_AFTER_MIN }), body, firstScreen(theirs), undefined, oneRowOf(theirs));
       const since = theirs.map((i) => this.items.get(i.id)?.toldAt ?? this.items.get(i.id)?.seenAt ?? iso(now)).sort()[0];
       void this.mail?.send('staff-waiting', { address: p.email, name: p.name }, { what: body, next: said('staffNotice.escalated.next'), when: since, minutes: ESCALATE_AFTER_MIN }, now).catch((err: Error) => this.logger.warn(`the urgent email to ${p.operatorId} was not sent: ${err.message}`));
     }
@@ -602,10 +609,11 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
    * One notice to one member of staff: in their bell (taking the place of the last of its kind still unread), and pushed
    * with the bell's own count of what is unread for the console's icon.
    */
-  private async tell(key: string, tag: string, title: Said, body: Said, screen: NoticeScreen, hub?: string): Promise<void> {
-    // 2026-12-09 — a notice of one hub opens its card (w-stop 1): the screen, and the hub on it (the console's `?hub=`).
-    const link = hub ? `/?go=${screen}&hub=${encodeURIComponent(hub)}` : `/?go=${screen}`;
-    await this.notifications.notify(key, { kind: 'staff_waiting', ...noticeOf(title, body), link, tag, data: { screen, ...(hub ? { hub } : {}) } }, { replaces: true, countUnread: true });
+  private async tell(key: string, tag: string, title: Said, body: Said, screen: NoticeScreen, hub?: string, checklist?: string): Promise<void> {
+    // 2026-12-09 — a notice of one hub opens its card (w-stop 1): the screen, and the hub on it (the console's `?hub=`). 2026-12-16 — a
+    // notice of one country's tick list opens it (`?checklist=<country>`, beside `?go=presence`).
+    const link = hub ? `/?go=${screen}&hub=${encodeURIComponent(hub)}` : checklist ? `/?go=${screen}&checklist=${encodeURIComponent(checklist)}` : `/?go=${screen}`;
+    await this.notifications.notify(key, { kind: 'staff_waiting', ...noticeOf(title, body), link, tag, data: { screen, ...(hub ? { hub } : {}), ...(!hub && checklist ? { checklist } : {}) } }, { replaces: true, countUnread: true });
   }
 
   /* --------------------------------------------------------------------- a member of staff's -- */
@@ -716,6 +724,16 @@ function waitedSaid(i: Pick<WaitingItem, 'since'>, now: number): Said {
 /** The screen a notice opens: the first, in the console's menu order, with something of it on. */
 function firstScreen(items: readonly WaitingItem[]): NoticeScreen {
   return NOTICE_SCREENS.find((s) => items.some((i) => i.screen === s)) ?? 'network';
+}
+
+/**
+ * 2026-12-16 — the one row a notice opens, where everything it is about is that row of one screen (WaitingItem.opens): two countries'
+ * tick lists, or a tick list beside anything else, open the screen as before.
+ */
+function oneRowOf(items: readonly WaitingItem[]): string | undefined {
+  const rows = new Set(items.map((i) => (i.opens ? `${i.screen} ${i.opens}` : '')));
+  const [only] = [...rows];
+  return rows.size === 1 && only ? items[0].opens : undefined;
 }
 
 /** The countries things touch, by name, where they are known — every country's things name none. */

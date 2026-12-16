@@ -120,7 +120,9 @@ export class PickupAheadService {
    */
   comingAt(agentDid: string, now: number = Date.now()): ComingGroup[] {
     const shop = this.agents.find(agentDid);
-    if (!shop) return [];
+    // 2026-12-15 — closed today by its own plan (E6): no driver is sent to take anything on there. 2026-12-16 — nor while it said
+    // "Close for now": AgentService.closedNow is the one answer, as the offers of bags ask it.
+    if (!shop || this.agents.closedNow(agentDid, now)) return [];
     const groups = new Map<string, ComingGroup>();
     const add = (parcel: Parcel, booked: boolean) => {
       if (this.parcels.isSameShop(parcel)) return;
@@ -173,6 +175,8 @@ export class PickupAheadService {
       const detourKm = this.router.detourKm(route.from, shop.location, route.to);
       const minutesAway = this.router.etaMinutes(route.from, shop.location, VEHICLE_SPEED_KMH.bus);
       if (detourKm > DISPATCH_MAX_DETOUR_KM || minutesAway > DISPATCH_MAX_PICKUP_MIN) continue;
+      // 2026-12-16 — closed by the time they would get there (a closure it planned starting on the way): not offered.
+      if (this.agents.closedNow(shop.did, now + minutesAway * 60_000)) continue;
       for (const g of this.comingAt(shop.did, now)) {
         if (g.kg > vehicle.capacityKg) continue;
         const mine = this.activeFor(shop.did, g.hopKey, now);
@@ -194,6 +198,7 @@ export class PickupAheadService {
       const km = Math.round(haversineKm(at, shop.location) * 10) / 10;
       if (km > radiusKm) continue;
       const minutesAway = this.router.etaMinutes(at, shop.location, VEHICLE_SPEED_KMH.bus);
+      if (this.agents.closedNow(shop.did, now + minutesAway * 60_000)) continue;
       for (const g of this.comingAt(shop.did, now)) {
         if (g.kg > vehicle.capacityKg) continue;
         const mine = this.activeFor(shop.did, g.hopKey, now);

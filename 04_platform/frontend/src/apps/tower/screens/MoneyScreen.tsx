@@ -4,11 +4,12 @@ import { Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { EntityPicker } from './EntityPicker';
 import { amount } from '../queues';
-import { FUNDING_ACTIONS, PAYOUT_ACTIONS, fundingLine, fundingTone, heldLine, morningRunLine, needsReceipt, payoutHow, payoutTone, payoutWho, waitsForRail, type FundingAction, type FundingRow, type HeldRow, type UnmatchedRow } from '../settlement';
+import { FUNDING_ACTIONS, payoutActionsFor, fundingLine, fundingTone, heldLine, morningRunLine, needsReceipt, payoutHow, payoutTone, payoutWho, waitsForRail, type FundingAction, type FundingRow, type HeldRow, type UnmatchedRow } from '../settlement';
 import { ConsoleDetail } from '../ConsoleDetail';
 import { TaxInvoicesPanel } from './TaxInvoicesPanel';
 import { SiteStopLine } from './SiteStopStaff';
 import { ClosedFleetsHeld } from './ClosedFleetsHeld';
+import { ShopTakeOutsWaiting } from './ShopTakeOutsWaiting';
 import { holds } from '../staffRoles';
 import type { TowerActions, TowerState } from '../useTowerApp';
 
@@ -129,6 +130,8 @@ export function MoneyScreen({ state, actions }: { state: TowerState; actions: To
                   <td>
                     <span class="ctbl__mono">{row.payeeDid?.slice(0, 22) ?? '—'}…</span>
                     {row.owed === 'payable.person' ? <span class="ctag ctag--info" style="display:inline-block;margin-left:6px">{t('tower.money.personRefund')}</span> : null}
+                    {/* 2026-12-15 (E2) — a shop taking out what it earned, approved here as every payout is. */}
+                    {row.owed === 'payable.agent' ? <span class="ctag ctag--info" style="display:inline-block;margin-left:6px">{t('tower.money.shopTakeOut')}</span> : null}
                     {payoutHow(row, t) ? <span class="ctbl__sub" style="display:block">{payoutHow(row, t)}</span> : null}
                   </td>
                   <td class="ctbl__num ctbl__strong">
@@ -183,7 +186,7 @@ export function MoneyScreen({ state, actions }: { state: TowerState; actions: To
                       <span class="ctbl__sub">{t('tower.money.waitsForMpesa')}</span>
                     ) : isOperator ? (
                       <span class="twr-clear__act">
-                        {(PAYOUT_ACTIONS[row.status] ?? []).map((act) => (
+                        {payoutActionsFor(row).map((act) => (
                           <button
                             key={act.action}
                             type="button"
@@ -216,6 +219,9 @@ export function MoneyScreen({ state, actions }: { state: TowerState; actions: To
       {/* 2026-12-09 — the closed fleets still owed, and their final settlement by hand (w4-fleet): staff who keep the money, of each
           fleet's country. Network-wide, not the company picked above: a closed fleet is owed by whichever sister paid it. */}
       {isOperator && holds(state.who?.roles, 'money') ? <ClosedFleetsHeld api={actions.client()?.api} by={state.who?.name} again={state.payouts} /> : null}
+
+      {/* 2026-12-16 (G-3) — the shops' take-outs still waiting to be paid, why a run passed each by, and "Put back" with why. */}
+      {isOperator && holds(state.who?.roles, 'money') && state.entityId ? <ShopTakeOutsWaiting entityId={state.entityId} api={actions.client()?.api} again={state.payouts} /> : null}
 
       {/* Money coming IN — the mirror of the panel above, and the reason the two KPIs at the top can be
           believed at all. Placed after the payouts because a company reads "can I pay everybody" first

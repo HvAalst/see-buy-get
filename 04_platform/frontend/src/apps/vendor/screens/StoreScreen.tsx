@@ -6,7 +6,7 @@ import { CopyButton } from '../../../shared/CopyButton';
 import { useT, readerLocale } from '../../../shared/i18n';
 import type { GeoPoint } from '../../../shared/geo';
 import type { SbgError } from '../../../lib/sbg';
-import { callbackLine, insurerLine, ledgerTypeWord, money, policyLine } from '../logic';
+import { callbackLine, insurerLine, ledgerTypeWord, money, policyLine, returnsLine } from '../logic';
 import type { VendorActions, VendorState } from '../useVendorApp';
 import { CallbacksInfo, callbacksAloud } from './CallbacksInfo';
 import { Gs1Card } from './Gs1Card';
@@ -38,6 +38,7 @@ export function StoreScreen({ state, actions }: StoreScreenProps) {
         <p class="t-body">{v ? policyLine(v.shippingPolicy, t, v.currency) : ''}</p>
         {/* The insurer, on the same policy: where every damage claim report on this store's orders is emailed. */}
         <p class="card__note">{v ? insurerLine(v.shippingPolicy, t) : ''}</p>
+        <p class="card__note">{v ? returnsLine(v.shippingPolicy, t) : ''}</p>
       </Card>
 
       {/* 2026-11-05 — what a buyer sees of this store, and the setting that shows it at the checkout. */}
@@ -412,6 +413,10 @@ function PolicySheet({ open, onClose, state, actions }: { open: boolean; onClose
   const [freightCap, setFreightCap] = useState(p?.maxTransportSpend != null ? String(p.maxTransportSpend) : '');
   const [insurerName, setInsurerName] = useState(p?.insurer?.name ?? '');
   const [insurerEmail, setInsurerEmail] = useState(p?.insurer?.email ?? '');
+  // 2026-12-15 — returns a buyer asks for: who pays for the way back, and for how many days after collection (14 where none is named).
+  const [returnsPaidBy, setReturnsPaidBy] = useState<'vendor' | 'buyer'>(p?.returnsPaidBy ?? 'vendor');
+  const [returnDays, setReturnDays] = useState(String(p?.returnWindowDays ?? 14));
+  const returnDaysBad = !/^\d{1,3}$/.test(returnDays.trim()) || Number(returnDays) > 365;
   // Half an insurer is none: a name with nowhere to send to, or an address with nobody to address.
   const insurerHalf = (insurerName.trim() === '') !== (insurerEmail.trim() === '');
   const insurerBad = insurerEmail.trim() !== '' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(insurerEmail.trim());
@@ -469,10 +474,29 @@ function PolicySheet({ open, onClose, state, actions }: { open: boolean; onClose
         <input id="p-insurer-email" class="input" type="email" inputMode="email" autocomplete="off" maxLength={254} placeholder={t('vendor.store.insurerEmailPh')} value={insurerEmail} onInput={(e) => setInsurerEmail(e.currentTarget.value)} />
         <p class="hint" style="margin-top:6px">{insurerHalf ? t('vendor.store.insurerHalf') : insurerBad ? t('vendor.store.insurerBad') : t('vendor.store.insurerHint')}</p>
       </div>
+      <div class="field" style="margin-top:12px">
+        <Choice
+          id="p-returns-paid"
+          label={t('returns.policy.paidBy')}
+          value={returnsPaidBy}
+          options={[
+            { value: 'vendor', label: t('returns.policy.paidByStore') },
+            { value: 'buyer', label: t('returns.policy.paidByBuyer') },
+          ]}
+          onChange={(v) => setReturnsPaidBy(v as 'vendor' | 'buyer')}
+        />
+      </div>
+      <div class="field" style="margin-top:12px">
+        <label class="field__label" for="p-return-days">
+          {t('returns.policy.window')}
+        </label>
+        <input id="p-return-days" class="input" type="number" inputMode="numeric" min="0" max="365" step="1" value={returnDays} onInput={(e) => setReturnDays(e.currentTarget.value)} />
+        <p class="hint" style="margin-top:6px">{t('returns.policy.windowHint')}</p>
+      </div>
       <Button
         chevron={false}
         busy={state.busy === 'policy'}
-        disabled={insurerHalf || insurerBad}
+        disabled={insurerHalf || insurerBad || returnDaysBad}
         onClick={() => {
           onClose();
           void actions.savePolicy({
@@ -481,6 +505,8 @@ function PolicySheet({ open, onClose, state, actions }: { open: boolean; onClose
             freeOverSubtotal: Number(freeOver) || 0,
             maxTransportSpend: freightCap.trim() ? Number(freightCap) || 0 : 0,
             insurer: insurerName.trim() && insurerEmail.trim() ? { name: insurerName.trim(), email: insurerEmail.trim() } : null,
+            returnsPaidBy,
+            returnWindowDays: Number(returnDays.trim()),
           });
         }}
       >

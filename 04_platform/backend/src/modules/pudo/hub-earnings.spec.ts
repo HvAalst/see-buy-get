@@ -201,8 +201,10 @@ describe('the door: its owner’s alone', () => {
   beforeEach(() => jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] }));
   afterEach(() => jest.useRealTimers());
 
-  const hands: Record<string, 'owner' | 'supervisor' | 'clerk'> = { owner: 'owner', 'shopstaff:ssm_boss': 'supervisor', 'shopstaff:ssm_clerk': 'clerk' };
-  const people = { hubHandOf: (a: IntrospectionResult) => (a.did === HUB.did ? hands[a.revocationKey ?? 'owner'] : a.did ? 'owner' : undefined) };
+  const hands: Record<string, 'owner' | 'supervisor' | 'clerk'> = { owner: 'owner', 'shopstaff:ssm_boss': 'supervisor', 'shopstaff:ssm_let': 'supervisor', 'shopstaff:ssm_clerk': 'clerk' };
+  const hubHandOf = (a: IntrospectionResult) => (a.did === HUB.did ? hands[a.revocationKey ?? 'owner'] : a.role === 'mdp' && a.did ? 'owner' : undefined);
+  // 2026-12-15 — who reads it, as ShopStaffService.readsEarnings says (E9): the owner, and the supervisor the owner let in.
+  const people = { hubHandOf, readsEarnings: (a: IntrospectionResult) => hubHandOf(a) === 'owner' || a.revocationKey === 'shopstaff:ssm_let' };
   const mdps = {
     require: (id: string) => {
       if (id !== HUB.mdpId) throw new GlosError('NOT_FOUND', 'no hub');
@@ -220,7 +222,7 @@ describe('the door: its owner’s alone', () => {
     return undefined;
   };
 
-  it('the owner reads the weeks and the list behind a line; a supervisor, a clerk, staff and another hub are refused', () => {
+  it('the owner reads the weeks and the list behind a line, and a supervisor the owner let in (E9); another supervisor, a clerk, staff and another hub are refused', () => {
     const { books, gate } = aWorld();
     at('2026-12-14T08:00:00Z', () => gate.sortLabour(HUB.mdpId, 50, 'PCL-3', KE, undefined, 'KE'));
     at('2026-12-14T09:00:00Z', () => gate.sortLabour(HUB.mdpId, 40, 'PCL-4', KE, undefined, 'KE'));
@@ -248,6 +250,10 @@ describe('the door: its owner’s alone', () => {
       expect(refusal(() => controller.earnings(HUB.mdpId, who))).toBe('FORBIDDEN');
       expect(refusal(() => controller.earningsLines(HUB.mdpId, who, 'sort'))).toBe('FORBIDDEN');
     }
+    // 2026-12-15 — the supervisor its owner let see it reads what the owner reads (E9).
+    const letIn: IntrospectionResult = { ...owner, revocationKey: 'shopstaff:ssm_let' };
+    expect(controller.earnings(HUB.mdpId, letIn)).toEqual(view);
+    expect(controller.earningsLines(HUB.mdpId, letIn, 'sort', 'this', '1', '1')).toEqual(page);
     // The rule itself: the owner's alone, as its fee is.
     expect([hubMay('owner', 'readEarnings'), hubMay('supervisor', 'readEarnings'), hubMay('clerk', 'readEarnings')]).toEqual([true, false, false]);
   });

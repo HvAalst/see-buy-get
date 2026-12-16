@@ -54,6 +54,8 @@ export interface NetworkPoint {
   maxParcelKg?: number;
   weighs?: boolean;
   printsLabels?: boolean;
+  /** 2026-12-15 (E6) — the days it planned to be closed, still to come or going on: whole days, never why. */
+  closures?: Array<{ from: string; to: string }>;
 }
 
 export interface QuoteHop {

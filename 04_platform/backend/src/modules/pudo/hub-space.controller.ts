@@ -211,11 +211,13 @@ export class HubSpaceController {
   /**
    * 2026-12-14 — WHAT THE HUB WAS PAID (the owner's rule: a hub is paid its own fee, at the custody event): this week and last,
    * Sunday to Saturday, for its sorting, its bags passed on and its receiving, each with how many and how much — read from its
-   * company's books, where each was booked as the work was done. Its owner's alone, as its fee is: not its people, not staff (who
-   * read the company's books). Where a partner pays the hub instead, nothing is booked here (`ours` false).
+   * company's books, where each was booked as the work was done. Its owner's, and since 2026-12-15 a supervisor's the owner let in
+   * (E9): never a clerk, not staff (who read the company's books). Where a partner pays the hub instead, nothing is booked here
+   * (`ours` false). Open to the hub's people at the guard; the door (earningHub) asks who they are.
    */
   @Roles('mdp')
   @Get('mdps/:id/earnings')
+  @AtTheCounter()
   earnings(@Param('id') id: string, @Actor() actor: IntrospectionResult): HubEarningsView {
     const hub = this.earningHub(id, actor);
     const view = hubEarnings(this.books, id, hub);
@@ -227,6 +229,7 @@ export class HubSpaceController {
   /** The list behind one line of it: one kind of work in this week or last, newest first, a page at a time. */
   @Roles('mdp')
   @Get('mdps/:id/earnings/lines')
+  @AtTheCounter()
   @ApiQuery({ name: 'week', required: false, enum: ['this', 'last'], description: 'This week where absent.' })
   @ApiQuery({ name: 'kind', required: true, enum: ['sort', 'pass_on', 'receiving'] })
   @ApiQuery({ name: 'offset', required: false })
@@ -317,7 +320,8 @@ export class HubSpaceController {
     const hub = this.mdps.require(id); // 404 if unknown
     if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.mdp.earningsStaff'));
     if (!actor?.did || actor.did !== hub.did) throw refused('FORBIDDEN', said('refuse.hubSpaceDoor.onlyTheHubCanDo'));
-    if (!hubMay(this.people.hubHandOf(actor), 'readEarnings')) throw refused('FORBIDDEN', said('refuse.mdp.earningsOwner'));
+    // 2026-12-15 — its owner, and a supervisor the owner let in (E9); a clerk never.
+    if (!this.people.readsEarnings(actor)) throw refused('FORBIDDEN', said('refuse.mdp.earningsOwner'));
     const entityId = this.mdps.entityIdOrNone(hub);
     if (!entityId) return undefined;
     const arrivals = this.arrivals;

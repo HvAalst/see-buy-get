@@ -234,4 +234,18 @@ export const NL_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.upload.tooLargeSize': 'Dit is te groot om hier te versturen ({size} MB).',
   'refuse.upload.tooLargeMost': 'Dit is te groot om hier te versturen: het maximum is {most} MB.',
   'refuse.upload.tooLargeSizeMost': 'Dit is te groot om hier te versturen ({size} MB): het maximum is {most} MB.',
+  // 2026-12-15 — a country's tick list (country-checklist.service.ts), and what its answers refuse.
+  'refuse.checklist.sayWhereTheLawIs': 'Zeg waar de wet te lezen is: een link, of de wet en het artikel',
+  'refuse.checklist.nothingWaitsToBeConfirmed': 'Op deze regel wacht niets op bevestiging',
+  'refuse.checklist.aSecondPersonConfirms': 'Een tweede, andere medewerker bevestigt het — niet degene die het aanvinkte',
+  'refuse.checklist.sayWhyYouDecline': 'Zeg in een paar woorden waarom: het wordt bij de afvinklijst bewaard',
+  'refuse.checklist.notACountry': '{country} is geen land uit de lijst',
+  'refuse.checklist.noSuchItem': 'Zo’n regel staat niet op de afvinklijst van een land',
+  'refuse.checklist.answerEveryPart': 'Beantwoord elk deel van de regel, elk met een van zijn keuzes',
+  'refuse.checklist.hubRecordNotDeclared': 'De wet van {country} vraagt de eigenaar van een hub te verklaren dat hij geen strafblad heeft: vink “Ik heb geen strafblad, en SeeBuyGet mag dat controleren.” aan',
+  'refuse.checklist.keptDaysNotOver': 'De wet van {country} bewaart goederen die niemand ophaalt {days} dagen na de kennisgeving: dit pakket mag vanaf {day} worden afgesloten',
+  'refuse.record.notAsked': 'De wet van dit land vraagt hier geen verklaring over een strafblad: er is niets te verklaren',
+  'refuse.record.ownerOnly': 'Alleen de eigenaar, met de eigen aanmelding, legt deze verklaring af',
+  'recordDeclaration.title': 'Je verklaring dat je geen strafblad hebt',
+  'recordDeclaration.body': 'De wet van je land vraagt dit nu van je. Open de app en vink de verklaring aan: je werk gaat gewoon door.',
 };

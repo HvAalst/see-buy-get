@@ -217,7 +217,7 @@ describe('the lanes', () => {
  * decision, and saving one figure must not turn the seven beside it into decisions nobody took.
  */
 describe('a company’s list of amounts', () => {
-  const STARTS: Record<string, number> = { wholesale: 1.6, labourFee: 0.4, handoverFee: 0.5, shelvingFee: 0.15, releaseFee: 0.15, toteLoadFee: 0.5, mdpSortFee: 0.2, mdpPassOnFee: 0.3, holdingFeePerDay: 0.1, freightPerKm: 0.08, freightBaseFee: 10, directPayFee: 0 };
+  const STARTS: Record<string, number> = { wholesale: 1.6, labourFee: 0.4, handoverFee: 0.5, shelvingFee: 0.15, releaseFee: 0.15, toteLoadFee: 0.5, mdpSortFee: 0.2, mdpPassOnFee: 0.3, mdpReceivePallet: 3, mdpReceiveCarton: 0.3, mdpReceiveCage: 2, mdpReceiveSack: 0.6, holdingFeePerDay: 0.1, freightPerKm: 0.08, freightBaseFee: 10, directPayFee: 0 };
   const list = (own: Record<string, number> = {}): { amounts: CompanyAmount[] } => ({
     amounts: Object.keys(STARTS).map((key) => ({ key: key as CompanyAmount['key'], amount: own[key] ?? STARTS[key], own: key in own, startsAt: STARTS[key] })),
   });
@@ -235,7 +235,7 @@ describe('a company’s list of amounts', () => {
   });
 
   it('opens with this company’s OWN figures, and an empty box wherever it has set none', () => {
-    expect(amountsFormOf(list())).toEqual({ wholesale: '', labourFee: '', handoverFee: '', toteLoadFee: '', mdpSortFee: '', mdpPassOnFee: '', shelvingFee: '', releaseFee: '', holdingFeePerDay: '', freightPerKm: '', freightBaseFee: '', directPayFee: '' });
+    expect(amountsFormOf(list())).toEqual({ wholesale: '', labourFee: '', handoverFee: '', toteLoadFee: '', mdpSortFee: '', mdpPassOnFee: '', mdpReceivePallet: '', mdpReceiveCarton: '', mdpReceiveCage: '', mdpReceiveSack: '', shelvingFee: '', releaseFee: '', holdingFeePerDay: '', freightPerKm: '', freightBaseFee: '', directPayFee: '' });
     expect(amountsFormOf(list({ wholesale: 160, handoverFee: 0 }))).toMatchObject({ wholesale: '160', handoverFee: '0', labourFee: '' });
   });
 

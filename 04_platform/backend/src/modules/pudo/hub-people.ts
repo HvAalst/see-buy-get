@@ -20,7 +20,8 @@ export type HubHand = 'owner' | HubRole;
  * take off the hub's wall screens (weakness A2), the owner's and a supervisor's. 2026-12-10 — `setClock` and `setWallHour`: the
  * clock the hub keeps, and the hour its wall screens take a new version — the hub's settings, its owner's alone. 2026-12-14 —
  * `readEarnings`: what the hub was paid, its owner's alone, as its fee is (the lesson says so: "the fee and the hub's money stay
- * with the owner").
+ * with the owner"). 2026-12-15 — E9: the owner may let a supervisor read it, one by one (ShopStaffService.readsEarnings asks that at
+ * the door); by role alone it stays the owner's, and a clerk never reads it.
  */
 export type HubAct = 'setCutOffs' | 'managePeople' | 'readAllCounts' | 'setRoles' | 'pairWall' | 'readFloorLog' | 'setClock' | 'setWallHour' | 'readEarnings';
 

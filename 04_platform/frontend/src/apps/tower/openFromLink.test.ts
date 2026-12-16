@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { useState } from 'preact/hooks';
 import { runHook } from '../../shared/hookHarness';
 import { followLink, linkLeadsTo, onLaunch, resetLaunchForTests } from '../../shared/launch';
-import { useOpenFromLink, useOpenHubFromLink } from './openFromLink';
+import { useOpenChecklistFromLink, useOpenFromLink, useOpenHubFromLink } from './openFromLink';
 
 /*
  * 2026-12-05 — A STAFF NOTICE OPENS THE CONSOLE AT ITS SCREEN (the owner: "We need notification of staff when they do not
@@ -92,6 +92,33 @@ describe('a staff notice’s link', () => {
     await run.stop();
     expect(linkLeadsTo('/?go=cases')).toBeNull();
     expect(followLink('/?go=cases')).toBe(false);
+  });
+
+  // 2026-12-16 — a notice of one country's tick list waiting for a second person opens that country's row, in one tap.
+  it('a notice about one country’s tick list opens Where we operate at that country — only for somebody offered that screen', async () => {
+    const go = vi.fn();
+    const open = vi.fn();
+    const run = await runHook(() => {
+      useOpenFromLink(['presence', 'cases'], go);
+      useOpenChecklistFromLink(['presence', 'cases'], go, open);
+    });
+    expect(linkLeadsTo('/?go=presence&checklist=KE')).toBe('checklist');
+    expect(followLink('/?go=presence&checklist=KE')).toBe(true);
+    expect(go).toHaveBeenCalledTimes(1);
+    expect(go).toHaveBeenCalledWith('presence');
+    expect(open).toHaveBeenCalledWith('KE');
+    await run.stop();
+    const go2 = vi.fn();
+    const open2 = vi.fn();
+    const run2 = await runHook(() => {
+      useOpenFromLink(['cases'], go2);
+      useOpenChecklistFromLink(['cases'], go2, open2);
+    });
+    expect(linkLeadsTo('/?go=presence&checklist=KE')).toBe('go');
+    followLink('/?go=presence&checklist=KE');
+    expect(go2).not.toHaveBeenCalled();
+    expect(open2).not.toHaveBeenCalled();
+    await run2.stop();
   });
 
   // 2026-12-09 — w-stop 1: a notice about a hub stopped by staff that has held bags a day opens that hub's card, in one tap.

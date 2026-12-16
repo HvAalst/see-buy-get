@@ -16,6 +16,7 @@ import { takeOffVehicle } from './vehicle-take-off';
 import { TRUCK_SUBTYPE_CATALOG, type TruckSubtype, type VehicleClass, type VehicleEnergy } from './fleet.config';
 import type { CourierAsk, FleetDriver, FleetRemovalReason, Vehicle } from './fleet.types';
 import { inEnglish, refused, type SayWhy } from './notice-words/refuse';
+import { criminalRecordAsked } from './country-checklist';
 import { listOf, said, sayEnglish, type Said } from './notice-words/say';
 
 /** What riding for themselves would take, said to the driver before anything is asked of them. */
@@ -354,7 +355,9 @@ export class FleetMoveService {
       this.tellRideAlone(closed, false, reason);
       return closed;
     }
-    if (!input.criminalRecordClear) throw refused('APPROVAL_BLOCKED', said('refuse.fleetMove.tickThatYouCheckedTheir'));
+    // 2026-12-15 — staff's own check, ticked, only where the country asked for asks a criminal record of a driver (E5; one function).
+    const recordAsked = criminalRecordAsked(ask.country, 'driver');
+    if (recordAsked && !input.criminalRecordClear) throw refused('APPROVAL_BLOCKED', said('refuse.fleetMove.tickThatYouCheckedTheir'));
     if (driver.licence.expiresAt && Date.parse(driver.licence.expiresAt) <= now) throw refused('APPROVAL_BLOCKED', said('refuse.fleetMove.cannotApproveTheDrivingLicence'));
     const why = this.rideAloneBlockSaid(driver);
     if (why) throw refused('INVALID_STATE', why);
@@ -364,7 +367,7 @@ export class FleetMoveService {
     // 2026-11-21 — the plate may have gone onto another vehicle since it was asked: refused before anything changes.
     this.vehicles.requirePlateFree(ask.plate);
     const vehicle = this.vehicles.register({ plate: ask.plate, vehicleClass: ask.vehicleClass, ...(ask.truckSubtype ? { truckSubtype: ask.truckSubtype } : {}), ...(ask.energy ? { energy: ask.energy } : {}), managerDid: undefined, ownerType: 'driver_owned', ownerName: driver.displayName, ownerDriverDid: driverDid, country: ask.country } as never);
-    this.drivers.recordCourierCheck(driverDid, { at: ask.askedAt, ...(input.by ? { by: input.by } : {}) }, now);
+    this.drivers.recordCourierCheck(driverDid, { at: ask.askedAt, ...(input.by ? { by: input.by } : {}) }, now, recordAsked && Boolean(input.criminalRecordClear));
     this.drivers.rideAlone(driverDid, ask.country);
     this.fleet.claimOwnVehicle(driverDid, vehicle.vehicleId);
     const rides = this.drivers.closeCourierAsk(driverDid);
