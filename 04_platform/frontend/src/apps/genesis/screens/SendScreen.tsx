@@ -5,7 +5,7 @@ import { Button, Card, Checklist, ErrorNote, Icon, Listing, Note, OsmCredit, Pla
 import { useT, readerLocale } from '../../../shared/i18n';
 import { fromPlaceWords } from '../../../shared/placewords';
 import type { GeoPoint } from '../../../shared/geo';
-import { bookWaitsFor, closedDaysLine, carriersLine, coverLine, dimsBlocker, journeyLine, lockedPrice, mintChecklist, mintTaxLine, money, pointDistance, pointLine, quoteSummary, reputationLine, selectablePoints, servingSince, sizeMeta, taxLine, type Translate } from '../logic';
+import { bookWaitsFor, closedDaysLine, carriersLine, coverLine, dimsBlocker, hoursNowLine, journeyLine, lockedPrice, mintChecklist, mintTaxLine, money, pointDistance, pointLine, quoteSummary, reputationLine, selectablePoints, servingSince, shopsInTown, sizeMeta, taxLine, type Translate } from '../logic';
 import type { NetworkPoint } from '../types';
 import type { SendActions, SendState } from '../useSendApp';
 import { SizePriceNote } from '../../../shared/SizePriceNote';
@@ -188,6 +188,12 @@ function PointStep({ state, actions, kind }: SendScreenProps & { kind: 'from' | 
   // 2026-11-05 — the drop-off shop is offered for the collection too: collected where it is dropped off, one stop (it was
   // left out of the list).
   const points = selectablePoints(state.points, undefined, near);
+  // 2026-12-17 — the town the front page's price was seen for (`?from=&to=`): its shops are offered first, the sender still picks
+  // one, and every shop is one tap away. A town unknown here, or with no shop taking parcels, is as if none was carried.
+  // One step's "every shop" is not the other's: the same screen serves both.
+  const [everyShop, setEveryShop] = useState({ from: false, to: false });
+  const inTown = everyShop[kind] ? [] : shopsInTown(points, from ? state.carried.from : state.carried.to);
+  const offered = inTown.length ? inTown : points;
   const mark = (point: GeoPoint, words: string) => {
     setHere(point);
     setSaid(words);
@@ -246,6 +252,14 @@ function PointStep({ state, actions, kind }: SendScreenProps & { kind: 'from' | 
           {t('send.point.asLoad')}
         </button>
       </p>
+      {inTown.length ? (
+        <p class="hint" role="status">
+          {t('send.point.inTown', { town: inTown[0].zone, count: inTown.length })}{' '}
+          <button type="button" class="linkbtn" onClick={() => setEveryShop((e) => ({ ...e, [kind]: true }))}>
+            {t('send.point.everyShop')}
+          </button>
+        </p>
+      ) : null}
 
       {state.pointsState === 'loading' ? <p class="hint">{t('send.point.finding')}</p> : null}
       {state.pointsState === 'error' && state.pointsError ? <ErrorNote error={state.pointsError} onRetry={() => void actions.loadPoints()} /> : null}
@@ -310,10 +324,10 @@ function PointStep({ state, actions, kind }: SendScreenProps & { kind: 'from' | 
       </>
       )}
 
-      {points.length ? (
+      {offered.length ? (
         <PlaceMap
-          label={near ? t('send.point.mapLabelHere', { count: points.length }) : t('send.point.mapLabel', { count: points.length })}
-          pins={points.filter((p) => p.location && p.openState === 'open').map((p) => ({ id: p.did, label: p.shopName, point: p.location! }))}
+          label={near ? t('send.point.mapLabelHere', { count: offered.length }) : t('send.point.mapLabel', { count: offered.length })}
+          pins={offered.filter((p) => p.location && p.openState === 'open').map((p) => ({ id: p.did, label: p.shopName, point: p.location! }))}
           selectedId={openShop ?? picked}
           onPick={setOpenShop}
           reference={near}
@@ -329,7 +343,7 @@ function PointStep({ state, actions, kind }: SendScreenProps & { kind: 'from' | 
         </p>
       ) : null}
 
-      <Listing rows={points} words={(p) => [p.shopName, p.formerly, p.zone, p.landmark]}>
+      <Listing rows={offered} words={(p) => [p.shopName, p.formerly, p.zone, p.landmark]}>
         {(shown) => (
       <div class="rows" role="list">
         {shown.map((p) => (
@@ -345,7 +359,7 @@ function PointStep({ state, actions, kind }: SendScreenProps & { kind: 'from' | 
         </Button>
         <ReadAloud
           text={() =>
-            `${t('send.point.aloudCount', { count: points.length })} ${near ? t('send.point.aloudNearest') : ''} ${from ? t('send.point.aloudPickFrom') : t('send.point.aloudPickTo')}`
+            `${t('send.point.aloudCount', { count: offered.length })} ${near ? t('send.point.aloudNearest') : ''} ${from ? t('send.point.aloudPickFrom') : t('send.point.aloudPickTo')}`
           }
           label={t('send.readAloud')}
         />
@@ -376,7 +390,8 @@ function shopFacts(shop: NetworkPoint, away: string | null, t: Translate): strin
   return [
     t('send.point.factHandle', { price: money(shop.pricePerParcel, shop.currency) }),
     away ? t('send.point.factAway', { dist: away }) : t('send.point.factZone', { zone: shop.zone }),
-    shop.openState === 'open' ? t('send.point.openNow') : t('send.point.closedNow'),
+    // 2026-12-17 — its hours said, never chosen by: "Closed now, opens at 08:00" while the choose button stays.
+    shop.openState === 'open' ? (hoursNowLine(shop, t, readerLocale()) ?? t('send.point.openNow')) : t('send.point.closedNow'),
     // 2026-12-15 (E6) — the next days it planned to be closed: whole days, never why.
     ...(closedDaysLine(shop, t) ? [closedDaysLine(shop, t)!] : []),
     ...(shop.freeSlots != null ? [shop.freeSlots === 1 ? t('send.point.slotOne', { count: shop.freeSlots }) : t('send.point.slotMany', { count: shop.freeSlots })] : []),
@@ -398,6 +413,7 @@ export function tooHeavyFor(point: Pick<NetworkPoint, 'maxParcelKg'>, kgText: st
 function PointRow({ point, picked, away, full, tooHeavy, onPick }: { point: NetworkPoint; picked: boolean; away: string | null; full?: boolean; tooHeavy?: boolean; onPick: () => void }) {
   const t = useT();
   const closed = point.openState === 'closed';
+  const hours = closed || full ? null : hoursNowLine(point, t, readerLocale());
   if (tooHeavy && !closed) {
     return (
       <button type="button" class="row" disabled aria-pressed={false}>
@@ -427,6 +443,8 @@ function PointRow({ point, picked, away, full, tooHeavy, onPick }: { point: Netw
         {/* 2026-12-09 — found by its former name for 90 days after a rename, its name now first (P3). */}
         {point.formerly ? <span class="row__s">{t('shop.formerly', { name: point.formerly })}</span> : null}
         <span class="row__s">{closed ? t('send.point.closedNow') : full ? t('send.point.fullNow') : `${away ? `${away} · ` : ''}${pointLine(point, t)}`}</span>
+        {/* 2026-12-17 — its hours, said beside: a shop closed by its hours is still picked for tomorrow's drop-off. */}
+        {hours ? <span class="row__s">{hours}</span> : null}
       </span>
       <span class="row__end">
         {closed || full ? (

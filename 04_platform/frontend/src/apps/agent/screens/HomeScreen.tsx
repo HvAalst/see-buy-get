@@ -8,7 +8,7 @@ import { capLine, type CustodyCapView } from '../../../shared/custodyCap';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
 import { fromPlaceWords } from '../../../shared/placewords';
-import { canAccept, gateNotice, homeSummary, licenceNotice, licenceReady, money, papersReady, papersStep, papersWaitFor, setUpLeft, setUpOpens, MIN_SHELF_SLOTS, type SetUpItem } from '../logic';
+import { canAccept, gateNotice, openHoursLine, homeSummary, licenceNotice, licenceReady, money, papersReady, papersStep, papersWaitFor, setUpLeft, setUpOpens, MIN_SHELF_SLOTS, type SetUpItem } from '../logic';
 import { PhotoField } from './PhotoField';
 // 2026-11-03 — the shop's ID and trading licence: a photo, or a photo or PDF from the phone (the shared field).
 import { PhotoField as PaperField } from '../../../shared/ui/PhotoField';
@@ -218,6 +218,12 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
             {/* 2026-11-09 — a hub's counter: what goes to and comes from the hub's floor goes by hand. */}
             {agent?.hubCounterOf ? <p class="shophead__meta">{t('agent.hubCounter')}</p> : null}
             <Pill tone={open ? 'ok' : 'idle'} dot>{open ? t('agent.open') : t('agent.closed')}</Pill>
+            {/* 2026-12-17 — its switch and its hours disagree: said here, where it sets open or closed, never as a notice. */}
+            {openHoursLine(agent, t) ? (
+              <p class="shophead__meta" role="status">
+                {openHoursLine(agent, t)}
+              </p>
+            ) : null}
           </div>
         </div>
         <div class="home__shopactions">

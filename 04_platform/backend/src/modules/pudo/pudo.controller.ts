@@ -37,7 +37,7 @@ import { NoteBundleService } from './note-bundle.service';
 import { DestinationService } from './destination.service';
 import { FleetMoveService } from './fleet-move.service';
 import { FleetOfferService } from './fleet-offer.service';
-import { NetworkPulseService } from './network-pulse.service';
+import { NetworkPulseService, townSlug } from './network-pulse.service';
 import { TownPricesService } from './town-prices.service';
 import { SiteService, SITE_BASIS, type Site } from './site.service';
 import { TransitAuthorityService, TRANSIT_BASIS } from './transit-authority.service';
@@ -74,6 +74,7 @@ import { capabilitiesOf } from '../../foundation/presence/presence.service';
 import { requireCountryCode, requireNoGoodsWithOwnRules, unionPassageBetween } from './country';
 import { locatedByOf, pinApartOf, setUpLeftOf, SET_UP_LEAST } from './shop-set-up';
 import { closedDaysOf } from './shop-closure';
+import { hoursSayOpen, openNowAndNext, shopClock } from './hours';
 import { shopHoursWatch } from './shop-hours.service';
 import { PlanClosureDto, ShortenClosureDto, ShopHoursWatchRow } from './shop-hours.types';
 import { fiscalCardOf, fiscalCodesFor, fiscalIndemnityFor } from './fiscal-codes';
@@ -4437,7 +4438,10 @@ export class SbgController {
     // lists them before its papers could be refused for them (shop-set-up.ts, the same rule submitKyc keeps).
     // 2026-12-09 — and the name it was known by, within 90 days of a rename (P3): the shop sees what its customers see beside its name.
     // 2026-12-14 — and beside the balance, its credit line: the limit and what is left of it (null where the balance is).
-    return { ...this.shopFor(a, actor), locatedBy: locatedByOf(a), setUpLeft: setUpLeftOf(a), setUpLeast: SET_UP_LEAST, balance: this.agents.balance(did), credit: this.agents.creditLine(did), ...this.shopMoney(did), rating: this.ratings.agentRating(did), licenceStanding: this.agents.licenceStandingOf(did), ...(priceZone ? { priceZone } : {}), ...this.glnOf('shop', did), ...formerlyOf(a), ...renameStanding(a) };
+    // 2026-12-17 — and whether its hours on its own clock say open now (absent where they cannot say): the home screen tells the shop
+    // in one line beside its open/closed switch when the two disagree, as the public pages show it open only when both say so (hours.ts).
+    const hoursOpen = hoursSayOpen(a, shopClock(this.agents.countryOf(a), a.location, Date.now()), Date.now());
+    return { ...this.shopFor(a, actor), ...(hoursOpen !== undefined ? { hoursSayOpen: hoursOpen } : {}), locatedBy: locatedByOf(a), setUpLeft: setUpLeftOf(a), setUpLeast: SET_UP_LEAST, balance: this.agents.balance(did), credit: this.agents.creditLine(did), ...this.shopMoney(did), rating: this.ratings.agentRating(did), licenceStanding: this.agents.licenceStandingOf(did), ...(priceZone ? { priceZone } : {}), ...this.glnOf('shop', did), ...formerlyOf(a), ...renameStanding(a) };
   }
 
   /** 2026-11-09 — the GLN SeeBuyGet gave one of its places, where it has one: `{ gln }` or nothing. */
@@ -6588,6 +6592,29 @@ export class SbgController {
     return { items: this.townPrices.prices() };
   }
 
+  /**
+   * 2026-12-17 — SHOPS NEAR YOU (the front page): the trading shops nearest a point (`lat`, `lng`, rounded by the page to about a
+   * kilometre and again here), or a town's (`town`, its page's slug), each open now or when next and its hours today on its own
+   * clock. What anybody standing outside a shop could see; the point serves this answer and is kept nowhere. Cached like the others.
+   */
+  @Public()
+  @Header('Cache-Control', 'public, max-age=300')
+  @ApiQuery({ name: 'town', required: false, description: 'A town page’s slug: that town’s shops' })
+  @ApiQuery({ name: 'lat', required: false, description: 'With lng: the shops nearest this point (two decimals are enough)' })
+  @ApiQuery({ name: 'lng', required: false })
+  @Get('network/near')
+  networkNear(@Query('town') town?: string, @Query('lat') lat?: string, @Query('lng') lng?: string) {
+    if (!this.pulse) throw refused('NOT_FOUND', said('refuse.controller.theTownPagesAreNotAvailable'));
+    const slug = (town ?? '').trim().toLowerCase();
+    // 2026-12-17 — a town's address may be in its own script (townSlug): only what is its own address is a town.
+    if (slug && slug.length <= 120 && townSlug(slug) === slug) return { items: this.pulse.near({ town: slug }) };
+    const point = { lat: Number(lat), lng: Number(lng) };
+    if (slug || lat === undefined || lng === undefined || !Number.isFinite(point.lat) || !Number.isFinite(point.lng) || Math.abs(point.lat) > 90 || Math.abs(point.lng) > 180) {
+      throw refused('VALIDATION_FAILED', said('refuse.controller.giveAPlaceAsLatAnd'), { field: 'lat' });
+    }
+    return { items: this.pulse.near(point) };
+  }
+
   @Public()
   @Get('network/points')
   networkPoints() {
@@ -6643,7 +6670,11 @@ export class SbgController {
       country: this.agents.countryOf(a),
       location: a.location,
       landmark: a.landmark,
+      // Its own switch ("close for now"): what a picker offers it by, with `takesNew` and its planned days below. NOT its hours: a
+      // sender at 21:00 chooses the shop they drop off at tomorrow (the coordinator, 2026-12-17).
       openState: a.openState,
+      // 2026-12-17 — its hours, said beside: open now by the one rule (hours.ts openNow), and when it opens next where it is not.
+      ...openNowAndNext(a, this.agents.countryOf(a), Date.now()),
       // 2026-12-15 — the days it planned to be closed, still to come or going on (E6): a sender choosing it sees them. Never why.
       ...(() => {
         const closures = closedDaysOf(a.closures, Date.now());

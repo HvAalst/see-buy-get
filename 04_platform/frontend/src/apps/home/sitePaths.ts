@@ -49,7 +49,7 @@ export function ownPageVisit(): (at: { request: Request; url: URL }) => boolean 
   return new Function('{ request, url }', `return request.mode === 'navigate' && ${OWN_PAGE.toString()}.test(url.pathname);`) as (at: { request: Request; url: URL }) => boolean;
 }
 
-const IN_EVERY_LANGUAGE = [/^\/$/, /^\/about\/?$/, /^\/for\/[a-z]+\/?$/, /^\/help\/?$/, /^\/help\/[a-z0-9-]+\/?$/, /^\/towns\/[a-z0-9-]+\/?$/, /^\/directory\/?$/, /^\/directory\/[a-z]{2}\/?$/i];
+const IN_EVERY_LANGUAGE = [/^\/$/, /^\/about\/?$/, /^\/for\/[a-z]+\/?$/, /^\/help\/?$/, /^\/help\/[a-z0-9-]+\/?$/, /^\/towns\/[^/]+\/?$/, /^\/directory\/?$/, /^\/directory\/[a-z]{2}\/?$/i];
 
 /** Whether a page (its path without a language) is built in every language. */
 export function hasLanguages(rest: string): boolean {

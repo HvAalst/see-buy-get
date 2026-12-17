@@ -31,6 +31,25 @@ export const HomeInstall = screen(() => import('./HomeInstall').then((m) => m.Ho
 export const InstallAgain = screen(() => import('./HomeInstall').then((m) => m.InstallAgain));
 
 /*
+ * 2026-12-17 — SHOPS NEAR YOU AND WHERE WE ARE (FrontNear.tsx): never in the first download. In the browser it is fetched as
+ * the front page is taken over, and the finished HTML stays on screen meanwhile (a component that suspends while its markup
+ * is taken over keeps that markup). The BUILD brings it in before it draws the front page (prerender.tsx), so the towns are
+ * in the HTML a search engine reads; nothing else calls loadFrontNear.
+ */
+export const FrontNearLazy = screen(() => import('./screens/FrontNear').then((m) => m.FrontNear));
+let frontNear: typeof import('./screens/FrontNear').FrontNear | null = null;
+
+/** The block, where the build has brought it in; none in a browser, which takes it lazily (FrontNearLazy). */
+export function frontNearBuilt(): typeof frontNear {
+  return frontNear;
+}
+
+/** For the build: bring the block in before the front page is drawn. */
+export async function loadFrontNear(): Promise<void> {
+  frontNear ??= (await import('./screens/FrontNear')).FrontNear;
+}
+
+/*
  * THE LOGISTICS DIRECTORY: pages of their own, finished HTML at build time — its code, its map and its words are brought
  * in BEFORE it is drawn (main.tsx, prerender.tsx), like the help's.
  */

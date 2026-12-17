@@ -277,7 +277,8 @@ export interface NetworkPulse {
   shops: number;
   shopsOpen: number;
   towns: number;
-  townList: Array<{ town: string; slug: string; shops: number }>;
+  /** 2026-12-17 — with each town's country, and its parcels collected in the last seven days only from twenty up (FrontNear.tsx). */
+  townList: Array<{ town: string; slug: string; country: string; shops: number; collected7d?: number }>;
   countries: string[];
   collected30d: number;
   medianHoursToReady?: number;

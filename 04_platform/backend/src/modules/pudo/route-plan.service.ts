@@ -6,7 +6,7 @@ import { NotificationService } from './notification.service';
 import { noticeOf, said } from './notice-words/say';
 import { EXPECTED_LATE_RETELL_H, EXPECTED_LATE_TELL_H, NEAR_LOCATED_H, STUCK_SWEEP_MS, VEHICLE_SPEED_KMH } from './pudo.config';
 import { FleetService } from './fleet.service';
-import { nextOpenAt } from './hours';
+import { nextOpenAt, shopClock } from './hours';
 import { ROUTER, type Router } from './router';
 import { MdpService } from './mdp.service';
 import { ParcelService } from './parcel.service';
@@ -164,7 +164,7 @@ export class RoutePlanService implements RouteKeeper, OnModuleInit, OnModuleDest
       arrival = now + this.router.etaMinutes(seen.location, at, VEHICLE_SPEED_KMH.bus) * 60_000;
     }
     try {
-      if (shop && shop.did === parcel.destAgentDid) return shop.openingHours ? nextOpenAt(shop.openingHours, new Date(arrival)).getTime() : arrival;
+      if (shop && shop.did === parcel.destAgentDid) return shop.openingHours ? nextOpenAt(shop.openingHours, new Date(arrival), shop.closures, shopClock(this.agents.countryOf(shop), shop.location, arrival)).getTime() : arrival; // 2026-12-17 — on the shop's clock, and past its planned closures as planJourney
       const end = hub ? this.routing.hubEnd(hub.mdpId) : undefined;
       return Date.parse(this.routing.planJourney({ ...(end ? { from: end } : { originAgentDid: target }), destAgentDid: parcel.destAgentDid!, startAt: arrival }).pickupReadyAt);
     } catch {

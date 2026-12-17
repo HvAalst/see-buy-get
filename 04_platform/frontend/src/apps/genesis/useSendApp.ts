@@ -44,7 +44,7 @@ import {
 } from './api';
 import { pickPhoneFromContacts, readSmsOtp } from '../../shared/device';
 import { classifyParcel } from './api';
-import { carriersOf, cleanPhone, codeReady, followLanding, goodsWordBody, normalizeKey, parseDims, phoneReady, EMPTY_DIMS, type DimsForm } from './logic';
+import { carriedTowns, carriersOf, cleanPhone, codeReady, followLanding, goodsWordBody, normalizeKey, parseDims, phoneReady, EMPTY_DIMS, type DimsForm } from './logic';
 import type { AnyTrackView, AuthResult, ClassifyView, ConsumerParcelView, DoorPreview, MoveView, InviteSummary, InviteView, MintResult, MyParcels, NetworkPoint, PersonRole, PersonView, PlaceFound, QuoteView, SwitchResult, BookingPayView } from './types';
 import { refusalSentence } from '../../shared/ui/ErrorNote';
 
@@ -68,6 +68,8 @@ export interface SendState {
   deriveError: SbgError | null;
   fromDid: string | null;
   toDid: string | null;
+  /** 2026-12-17 — the towns the front page's price was seen for (`?from=&to=`, carriedTowns): the shop lists open on their shops. */
+  carried: { from: string | null; to: string | null };
   points: NetworkPoint[];
   pointsState: 'idle' | 'loading' | 'ready' | 'error';
   pointsError: SbgError | null;
@@ -186,6 +188,7 @@ const INITIAL: SendState = {
   deriveError: null,
   fromDid: null,
   toDid: null,
+  carried: { from: null, to: null },
   points: [],
   pointsState: 'idle',
   pointsError: null,
@@ -267,7 +270,8 @@ const INITIAL: SendState = {
  * uses the real one. The open doors (the price, the shops, tracking, signing in) go through fetch, which the tests stand in.
  */
 export function useSendApp(makeClient: (personDid: string) => ConsumerClient = createConsumerClient) {
-  const [state, setState] = useState<SendState>(INITIAL);
+  // The towns a price was seen for on the front page, read once as the app opens; a new parcel starts without them (INITIAL).
+  const [state, setState] = useState<SendState>(() => ({ ...INITIAL, carried: carriedTowns(globalThis.location?.search ?? '') }));
   const stateRef = useRef(state);
   useEffect(() => {
     stateRef.current = state;

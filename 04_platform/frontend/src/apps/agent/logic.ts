@@ -1130,6 +1130,19 @@ export function agentLedgerTypeWord(type: string, t: Translate): string {
  * a shopkeeper actually has to clear: what is waiting to go on a bus, and what a customer is coming
  * to collect. Closed comes first and alone, because a closed shop taking parcels is the problem.
  */
+/**
+ * 2026-12-17 — ITS SWITCH AND ITS HOURS DISAGREE (the coordinator): customers see a shop open only when both say open, so the shop
+ * is told in one line beside its switch — a live fact on its own screen, never a notice. Nothing where they agree or its hours
+ * cannot say (no clock for it, no hours kept).
+ */
+export function openHoursLine(agent: { openState?: string; hoursSayOpen?: boolean } | null | undefined, t: Translate): string | undefined {
+  if (!agent || agent.hoursSayOpen === undefined) return undefined;
+  const open = agent.openState !== 'closed';
+  if (open && !agent.hoursSayOpen) return t('agent.home.openOutsideHours');
+  if (!open && agent.hoursSayOpen) return t('agent.home.closedInHours');
+  return undefined;
+}
+
 export function agentWorkLine(
   agent: { openState?: string } | null,
   parcels: Array<{ status: string; overdue?: boolean }>,

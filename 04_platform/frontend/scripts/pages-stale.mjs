@@ -89,7 +89,7 @@ async function main() {
   const prices = (await get('/v1/sbg/network/prices').catch(() => ({ items: [] }))).items ?? [];
   for (const town of towns.items ?? []) {
     const live = prices.find((p) => p.slug === town.slug) ?? null;
-    const built = builtData(await get(`/towns/${town.slug}/`, 'text').catch(() => ''))?.prices ?? null;
+    const built = builtData(await get(`/towns/${encodeURIComponent(town.slug)}/`, 'text').catch(() => ''))?.prices ?? null;
     if (pricesKey(live) !== pricesKey(built)) reasons.push(`${town.town}: its prices changed`);
   }
   // Where it runs: a country opened (or closed) since the build. The built list holds only open ones, so it is read as is.

@@ -1,0 +1,36 @@
+{
+  "about": "A town's address, the same on the server (backend network-pulse.service.ts, townSlug) and in the apps (frontend shared/townSlug.ts). Both sides check every sample here: backend town-slug.spec.ts and frontend shared/townSlug.test.ts. Change one function, change both, and these. Since 2026-12-17 an address keeps the town's own script (Amharic, Cyrillic), percent-encoded on the wire; Latin accents still go. A name with no letter or digit has no address (''), and no page.",
+  "samples": [
+    ["Nairobi", "nairobi"],
+    [" Nakuru ", "nakuru"],
+    ["Dar es Salaam", "dar-es-salaam"],
+    ["Kisumu  Central", "kisumu-central"],
+    ["Kakamega-Town", "kakamega-town"],
+    ["Thika -- Road", "thika-road"],
+    ["Bujumbura-Mairie", "bujumbura-mairie"],
+    ["Murang'a", "murang-a"],
+    ["Lang’ata", "lang-ata"],
+    ["Mek'ele", "mek-ele"],
+    ["Mūranga", "muranga"],
+    ["São Tomé", "sao-tome"],
+    ["Ñgong", "ngong"],
+    ["Ｎａｉｒｏｂｉ", "nairobi"],
+    ["Kigali 2", "kigali-2"],
+    ["Bahir Dar", "bahir-dar"],
+    ["አዲስ አበባ", "አዲስ-አበባ"],
+    ["ባሕር ዳር", "ባሕር-ዳር"],
+    ["ደብረ ማርቆስ", "ደብረ-ማርቆስ"],
+    ["Gonder / ጎንደር", "gonder-ጎንደር"],
+    ["Addis Ababa (አዲስ አበባ)", "addis-ababa-አዲስ-አበባ"],
+    ["Пловдив", "пловдив"],
+    ["Велико Търново", "велико-търново"],
+    ["Айтос", "айтос"],
+    ["— ! —", ""],
+    ["'", ""]
+  ],
+  "borderAbout": "2026-12-17 — towns in more than one country sharing one address (Busia in Kenya and Uganda, Moyale in Kenya and Ethiopia): each its own, its country's code appended; a town in one country keeps its plain address. `shops` are [town as typed, country]; `addresses` are theirs, in order.",
+  "border": {
+    "shops": [["Busia", "KE"], ["busia", "UG"], [" Busia ", "KE"], ["Moyale", "KE"], ["Moyale", "ET"], ["Kisumu", "KE"], ["Gonder", "ET"], ["Malaba", "UG"]],
+    "addresses": ["busia-ke", "busia-ug", "busia-ke", "moyale-ke", "moyale-et", "kisumu", "gonder", "malaba"]
+  }
+}

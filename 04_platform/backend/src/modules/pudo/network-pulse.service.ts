@@ -3,12 +3,24 @@ import { HandleService } from '../../foundation/handle/handle.service';
 import { AgentService } from './agent.service';
 import { ParcelService } from './parcel.service';
 import { RatingService } from './rating.service';
-import type { Parcel } from './pudo.types';
+import { kmBetween } from './hub-clock';
+import { hoursOnDay, nextOpening, openNow, shopClock, shownOpenState } from './hours';
+import type { Agent, Parcel, Weekday } from './pudo.types';
 
 /** A median, a share or an average is published only over at least this many — fewer is an anecdote. */
 export const MIN_SAMPLE = 10;
 const WINDOW_DAYS = 30;
 const CACHE_MS = 5 * 60 * 1000;
+
+/**
+ * 2026-12-17 — A TOWN'S WEEK IS SAID ONLY FROM THIS MANY COLLECTED PARCELS (the front page's line of activity). Small-count
+ * suppression, as statistics offices publish a cell: below it a figure could point at one shop or one person's parcels, so
+ * nothing is said at all, not "fewer than 20".
+ */
+export const MIN_TOWN_WEEK = 20;
+const WEEK_DAYS = 7;
+/** How many shops "near you" answers at most: the page shows three, the phone ranks them again by its own exact position. */
+export const NEAR_MAX = 10;
 
 /** One real parcel's journey, told without a person in it: two public shops, two towns, and how long each leg took. */
 export interface PulseJourney {
@@ -44,14 +56,53 @@ export interface TownPage {
   shops: TownShop[];
 }
 
+/** One town with trading shops, as the front page's "Where we are" lists it. */
+export interface PulseTown {
+  town: string;
+  slug: string;
+  /** The country it is in (ISO 3166 alpha-2). */
+  country: string;
+  shops: number;
+  /** Parcels collected at its shops in the last seven days — absent below MIN_TOWN_WEEK (small-count suppression). */
+  collected7d?: number;
+}
+
+/**
+ * 2026-12-17 — ONE SHOP "NEAR YOU", as the front page shows it: what anybody standing outside it could see, and its hours on its
+ * own clock. Nothing it holds, owes or was asked for, and no id.
+ */
+export interface NearShop {
+  shopName: string;
+  landmark: string;
+  town: string;
+  /** Its town's page, `/towns/<slug>`. */
+  slug: string;
+  country: string;
+  location?: { lat: number; lng: number };
+  /** Its public page, `/@handle`, where it has one. */
+  handle?: string;
+  /** Open now: it says it is open, and today is not a day it planned to be closed. */
+  open: boolean;
+  /**
+   * Today's hours on its own clock; `null` where it does not open today (its week, or a day it planned to be closed). Absent where
+   * no one clock can be said for it (a country of several clocks and a pin between them): a guess would send somebody to a shut door.
+   */
+  today?: { open: string; close: string } | null;
+  /** When it is closed now: the next opening within a fortnight, on its own clock. Absent where none is known. */
+  opens?: { day: Weekday; at: string; today: boolean };
+}
+
 export interface NetworkPulse {
   /** Shops trading now (approved and funded), and how many of them say they are open. */
   shops: number;
   shopsOpen: number;
   /** Distinct towns or areas with at least one trading shop, and the countries they are in. */
   towns: number;
-  /** Those towns, most shops first — the same shops the counts are of, so the list and the number always agree. */
-  townList: Array<{ town: string; slug: string; shops: number }>;
+  /**
+   * Those towns, most shops first — the same shops the counts are of, so the list and the number always agree. 2026-12-17 —
+   * with the country each is in, and the parcels collected at its shops in the last seven days, only from MIN_TOWN_WEEK up.
+   */
+  townList: PulseTown[];
   countries: string[];
   /** Parcels collected by the person they were for, in the last 30 days. */
   collected30d: number;
@@ -114,28 +165,95 @@ export class NetworkPulseService {
     return towns.map((p) => ({ slug: p.slug, town: p.town, country: p.country, ids: ids.get(p.slug) ?? [] }));
   }
 
+  /**
+   * 2026-12-17 — SHOPS NEAR YOU (the front page): the trading shops nearest a point within NEAR_KM, or a town's (open ones first,
+   * as its page lists them), at most NEAR_MAX, each with whether it is open now and its hours today on its own clock. The point
+   * comes rounded to about a kilometre by the page and is rounded again here (NEAR_ROUND); it serves this answer and is kept
+   * nowhere. The same trading shops as the town pages: never one at rest, still being checked, or in a country not open.
+   */
+  near(at: { lat: number; lng: number } | { town: string }, now: number = Date.now()): NearShop[] {
+    const trading = this.agents.list().filter((a) => a.status === 'ACTIVE' && !this.agents.isResting(a.did) && !this.agents.publicHidden(a) && townSlug(a.zone.trim()));
+    // 2026-12-17 — a border town's address is its country's own (`busia-ke`, townAddresses), as its page's.
+    const addressOf = this.addressesOf(trading);
+    const chosen =
+      'town' in at
+        ? trading
+            .filter((a) => addressOf(a) === at.town)
+            .map((a) => ({ a, open: openNow(a, shopClock(this.agents.countryOf(a), a.location, now), now) }))
+            .sort((x, y) => Number(y.open) - Number(x.open) || x.a.shopName.localeCompare(y.a.shopName))
+            .map((x) => x.a)
+        : trading
+            .filter((a) => isPin(a.location))
+            .map((a) => ({ a, km: kmBetween({ lat: roundedNear(at.lat), lng: roundedNear(at.lng) }, a.location) }))
+            .filter((x) => x.km <= NEAR_KM)
+            .sort((x, y) => x.km - y.km)
+            .map((x) => x.a);
+    // 2026-12-17 — each shop's town said as the town is (townNames): the spelling most of its shops use.
+    const names = townNames(trading.map((a) => a.zone), trading.map(addressOf));
+    return chosen.slice(0, NEAR_MAX).map((a) => this.nearShop(a, now, addressOf(a), names.get(addressOf(a))));
+  }
+
+  /** Each shop's town address among these shops: a border town's carries its country's code (townAddresses). */
+  private addressesOf(shops: readonly Agent[]): (a: Agent) => string {
+    const address = townAddresses(shops.map((a) => ({ zone: a.zone, country: this.agents.countryOf(a) })));
+    return (a) => address({ zone: a.zone, country: this.agents.countryOf(a) });
+  }
+
+  /** One shop as "near you" shows it: open now or when next, and today's hours, on the clock its country (or its pin) keeps. */
+  private nearShop(a: Agent, now: number, address: string, shownTown?: string): NearShop {
+    const country = this.agents.countryOf(a);
+    const handle = this.handles?.forId(a.did)?.handle;
+    const town = shownTown ?? a.zone.trim();
+    const shown: NearShop = {
+      shopName: a.shopName,
+      landmark: a.landmark,
+      town,
+      slug: address,
+      country,
+      ...(isPin(a.location) ? { location: { lat: a.location.lat, lng: a.location.lng } } : {}),
+      ...(handle ? { handle } : {}),
+      // 2026-12-17 — the one rule (hours.ts openNow): its switch, its plan AND its hours on its clock agree.
+      open: openNow(a, shopClock(country, a.location, now), now),
+    };
+    const zone = shopClock(country, a.location, now);
+    if (!zone) return shown;
+    // 2026-12-17 — today's hours and the next opening by the one rule (hours.ts), as the Send app's shop picker says them.
+    const today = hoursOnDay(a, zone, now, 0);
+    const withToday: NearShop = { ...shown, today: today ? { open: today.open, close: today.close } : null };
+    if (withToday.open) return withToday;
+    const opens = nextOpening(a, zone, now);
+    return opens ? { ...withToday, opens } : withToday;
+  }
+
   private townsWithIds(now: number): { towns: TownPage[]; ids: Map<string, string[]> } {
     if (this.cachedTowns && now - this.cachedTowns.at < CACHE_MS) return this.cachedTowns;
     const byTown = new Map<string, { page: TownPage; shops: Array<{ shop: TownShop; did: string }> }>();
     // Trading, and not at rest: a shop whose owner muted the account is not one anybody can use today.
     // Nor one in a country that is not open yet (COMING, 2026-10-25): it trades from the day it opens.
-    for (const a of this.agents.list().filter((x) => x.status === 'ACTIVE' && !this.agents.isResting(x.did) && !this.agents.publicHidden(x))) {
-      const town = a.zone.trim();
-      if (!town) continue;
-      const entry = byTown.get(town.toLowerCase()) ?? { page: { town, slug: townSlug(town), country: this.agents.countryOf(a), shops: [] }, shops: [] };
+    const trading = this.agents.list().filter((x) => x.status === 'ACTIVE' && !this.agents.isResting(x.did) && !this.agents.publicHidden(x));
+    // 2026-12-17 — one page per ADDRESS ("Addis Ababa" and "addis-ababa" are one town), named as most of its shops spell it.
+    // 2026-12-17 — and a border town (Busia in Kenya and in Uganda) a page per country: `busia-ke`, `busia-ug` (townAddresses).
+    const addressOf = this.addressesOf(trading);
+    const names = townNames(trading.map((a) => a.zone), trading.map(addressOf));
+    for (const a of trading) {
+      const slug = addressOf(a);
+      // A town with no address (no letter or digit in its name) has no page: never `/towns//`.
+      if (!slug) continue;
+      const entry = byTown.get(slug) ?? { page: { town: names.get(slug) ?? a.zone.trim(), slug, country: this.agents.countryOf(a), shops: [] }, shops: [] };
       const r = this.ratings.agentRating(a.did);
       entry.shops.push({
         did: a.did,
         shop: {
           shopName: a.shopName,
           landmark: a.landmark,
-          openState: a.openState,
+          // 2026-12-17 — open only where its switch and its hours agree (hours.ts openNow), as "near you" says it.
+          openState: shownOpenState(a, this.agents.countryOf(a), now),
           ...(r.count >= 3 && !r.isNew ? { rating: { average: r.average, count: r.count } } : {}),
           ...(this.handles?.forId(a.did)?.handle ? { handle: this.handles.forId(a.did)!.handle } : {}),
           ...(a.location ? { location: a.location } : {}),
         },
       });
-      byTown.set(town.toLowerCase(), entry);
+      byTown.set(slug, entry);
     }
     const ids = new Map<string, string[]>();
     const towns = [...byTown.values()]
@@ -177,19 +295,33 @@ export class NetworkPulseService {
     }
 
     const journey = this.latestJourney(collected, byDid);
-    // One entry per town however it was typed ("Nairobi", "nairobi "), shown as it was first spelt.
-    const byTown = new Map<string, { town: string; slug: string; shops: number }>();
+    // One entry per town ADDRESS however it was typed ("Nairobi", "nairobi ", "Addis Ababa", "addis-ababa"), shown as most of its
+    // shops spell it (townNames, 2026-12-17).
+    const byTown = new Map<string, PulseTown>();
+    // 2026-12-17 — a border town once per country, at its page's address (townAddresses).
+    const addressOf = this.addressesOf(trading);
+    const names = townNames(trading.map((a) => a.zone), trading.map(addressOf));
     for (const a of trading) {
-      const town = a.zone.trim();
-      if (!town) continue;
-      const row = byTown.get(town.toLowerCase()) ?? { town, slug: townSlug(town), shops: 0 };
+      const slug = addressOf(a);
+      // Nor in the town list: a town with no address has no page to lead to.
+      if (!slug) continue;
+      const row = byTown.get(slug) ?? { town: names.get(slug) ?? a.zone.trim(), slug, country: this.agents.countryOf(a), shops: 0 };
       row.shops += 1;
-      byTown.set(town.toLowerCase(), row);
+      byTown.set(slug, row);
     }
+    // 2026-12-17 — each town's week: parcels collected at a shop in it in the last seven days, said only from MIN_TOWN_WEEK.
+    const weekSince = now - WEEK_DAYS * 24 * 60 * 60 * 1000;
+    const zoneOf = new Map(this.agents.list().map((a) => [a.did, addressOf(a)]));
+    const week = new Map<string, number>();
+    for (const { p, at } of collected) {
+      const zone = at >= weekSince && at <= now && p.destAgentDid ? zoneOf.get(p.destAgentDid) : undefined;
+      if (zone && byTown.has(zone)) week.set(zone, (week.get(zone) ?? 0) + 1);
+    }
+    for (const [zone, n] of week) if (n >= MIN_TOWN_WEEK) byTown.get(zone)!.collected7d = n;
     const townList = [...byTown.values()].sort((a, b) => b.shops - a.shops || a.town.localeCompare(b.town));
     return {
       shops: trading.length,
-      shopsOpen: trading.filter((a) => a.openState === 'open').length,
+      shopsOpen: trading.filter((a) => openNow(a, shopClock(this.agents.countryOf(a), a.location, now), now)).length,
       towns: townList.length,
       townList,
       countries: [...new Set(trading.map((a) => this.agents.countryOf(a)))].sort(),
@@ -224,15 +356,81 @@ export class NetworkPulseService {
   }
 }
 
-/** "Dar es Salaam" → "dar-es-salaam": the town's address, the same on the server and in the app. */
+/**
+ * 2026-12-17 — EACH TOWN ADDRESS'S NAME, as a page shows it: the spelling most of its shops use ("Addis Ababa" over "addis-ababa"
+ * where more shops typed it so), the one seen first where two tie. A name with no address is in none. `addresses`, where given,
+ * are the zones' addresses in order (a border town's carries its country's code, townAddresses); else each zone's townSlug.
+ */
+export function townNames(zones: readonly string[], addresses?: readonly string[]): Map<string, string> {
+  const counts = new Map<string, Map<string, number>>();
+  for (const [i, zone] of zones.entries()) {
+    const town = zone.trim();
+    const slug = addresses ? addresses[i] : townSlug(town);
+    if (!slug) continue;
+    const spelt = counts.get(slug) ?? new Map<string, number>();
+    spelt.set(town, (spelt.get(town) ?? 0) + 1);
+    counts.set(slug, spelt);
+  }
+  const names = new Map<string, string>();
+  for (const [slug, spelt] of counts) {
+    let best = '';
+    let most = 0;
+    // In the order first seen: a later spelling wins only by more shops, never by a tie.
+    for (const [name, n] of spelt) if (n > most) [best, most] = [name, n];
+    names.set(slug, best);
+  }
+  return names;
+}
+
+/**
+ * 2026-12-17 — BORDER TOWNS: EACH ITS OWN ADDRESS. Towns in more than one country can share a name (Busia is in Kenya and in
+ * Uganda; Moyale in Kenya and in Ethiopia): one address for both would be one page, one price and one "near you" for two towns
+ * a border apart. Where the shops given put one address in more than one country, each country's town gets its own, the
+ * country's code appended (`busia-ke`, `busia-ug`); a town in one country keeps its plain address. The apps find a shop by either
+ * (frontend shared/townSlug.ts atTownAddress); both are held to the samples' `border` cases.
+ */
+export function townAddresses(shops: ReadonlyArray<{ zone: string; country?: string }>): (shop: { zone: string; country?: string }) => string {
+  const countries = new Map<string, Set<string>>();
+  for (const s of shops) {
+    const slug = townSlug(s.zone.trim());
+    if (!slug || !s.country) continue;
+    const seen = countries.get(slug) ?? new Set<string>();
+    seen.add(s.country.toUpperCase());
+    countries.set(slug, seen);
+  }
+  return (s) => {
+    const slug = townSlug(s.zone.trim());
+    return slug && s.country && (countries.get(slug)?.size ?? 0) > 1 ? `${slug}-${s.country.toLowerCase()}` : slug;
+  };
+}
+
+/**
+ * "Dar es Salaam" → "dar-es-salaam", "አዲስ አበባ" → "አዲስ-አበባ": the town's address, the same on the server and in the apps
+ * (frontend shared/townSlug.ts; both held to frontend/src/shared/townSlug.samples.json, here by town-slug.spec.ts).
+ *
+ * 2026-12-17 — IN THE TOWN'S OWN SCRIPT (internationalised addresses, percent-encoded on the wire): letters, marks and digits
+ * of every script are kept, so a town written in Amharic or Cyrillic has a page of its own — its address was empty, and it
+ * had none. Latin accents still go (Mūranga → muranga), as before. A name with no letter or digit at all has no address
+ * (''): such a town is left out of every public list and page.
+ */
 export function townSlug(town: string): string {
   return town
     .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/(\p{Script=Latin})[\u0300-\u036f]+/gu, '$1')
+    .normalize('NFC')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/[^\p{L}\p{N}\p{M}]+/gu, '-')
     .replace(/^-+|-+$/g, '');
 }
+
+/** "Near you" looks this far from the point and no farther: a shop a day's drive away is not near. */
+export const NEAR_KM = 50;
+
+/** A position to two decimals — about a kilometre: what "near you" is asked with, never finer. */
+export const roundedNear = (x: number): number => Math.round(x * 100) / 100;
+
+const isPin = (p: { lat?: number; lng?: number } | undefined): p is { lat: number; lng: number } =>
+  typeof p?.lat === 'number' && typeof p?.lng === 'number' && Number.isFinite(p.lat) && Number.isFinite(p.lng) && !(p.lat === 0 && p.lng === 0);
 
 /** When a parcel FIRST reached a status, from its own scan history. */
 function timeOf(p: Parcel, status: Parcel['status']): number | null {

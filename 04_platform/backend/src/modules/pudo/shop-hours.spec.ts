@@ -1,5 +1,5 @@
 import { AgentService } from './agent.service';
-import { fullDaysOf, isOpenAt, meetsHoursRule, nextOpenAt } from './hours';
+import { fullDaysOf, hoursSayOpen, isOpenAt, meetsHoursRule, nextOpenAt, openNow, shopClock } from './hours';
 import { closedDaysOf, closureCalledOff, closureDaysByYear, closurePlanned, closureShortened, closureSpan, closuresForgotten, closuresKept, closureYear, uncoveredMs, type ShopClosure } from './shop-closure';
 import { ParcelService } from './parcel.service';
 import { ShopHoursService, shopHoursWatch } from './shop-hours.service';
@@ -406,5 +406,52 @@ describe('who is told (E6)', () => {
       [ymd(NOW + 20 * DAY), ymd(NOW + 22 * DAY), undefined, undefined, undefined],
     ]);
     expect(shopHoursWatch(agents, NOW + 30 * DAY).map((r) => r.did)).toEqual([low.did]);
+  });
+});
+
+/*
+ * 2026-12-17 — A SHOP'S HOURS ON ITS OWN CLOCK (the coordinator, from the front page's "near you"): "08:00" is eight on the shop's
+ * wall, three hours before 08:00 UTC in Nairobi. Read in UTC only where no one clock can be said for the shop.
+ */
+describe('a shop’s hours are read on its own clock', () => {
+  const NAIROBI: WeeklyHours = { mon: { open: '08:00', close: '17:00' } };
+  const nairobi = shopClock('KE', { lat: -1.2864, lng: 36.8172 }, Date.parse('2026-12-21T05:00:00Z'));
+
+  it('a Nairobi shop that opens at 08:00 is open at 08:30 its time (05:30 UTC), and not at 17:30 its time', () => {
+    expect(nairobi).toBe('Africa/Nairobi');
+    expect(isOpenAt(NAIROBI, new Date('2026-12-21T05:30:00Z'), undefined, nairobi)).toBe(true);
+    expect(isOpenAt(NAIROBI, new Date('2026-12-21T14:30:00Z'), undefined, nairobi)).toBe(false);
+    // Without a clock, the old reading in UTC stands.
+    expect(isOpenAt(NAIROBI, new Date('2026-12-21T05:30:00Z'))).toBe(false);
+  });
+
+  it('a parcel arriving at 06:00 its time is ready at 08:00 its time; after closing, the next day it opens', () => {
+    expect(nextOpenAt(NAIROBI, new Date('2026-12-21T03:00:00Z'), undefined, nairobi).toISOString()).toBe('2026-12-21T05:00:00.000Z');
+    expect(nextOpenAt(NAIROBI, new Date('2026-12-21T15:00:00Z'), undefined, nairobi).toISOString()).toBe('2026-12-28T05:00:00.000Z');
+    // Open already: the very moment.
+    expect(nextOpenAt(NAIROBI, new Date('2026-12-21T06:00:00Z'), undefined, nairobi).toISOString()).toBe('2026-12-21T06:00:00.000Z');
+    // A Monday it planned to be closed, by its own days: the Monday after.
+    const c = closurePlanned([], { from: '2026-12-21', to: '2026-12-21' }, NOW);
+    expect(nextOpenAt(NAIROBI, new Date('2026-12-21T03:00:00Z'), [c], nairobi).toISOString()).toBe('2026-12-28T05:00:00.000Z');
+  });
+
+  it('no clock where a country keeps several and nothing says which; a country of one clock gives it', () => {
+    expect(shopClock('CD', undefined, NOW)).toBeUndefined();
+    expect(shopClock('KE', undefined, NOW)).toBe('Africa/Nairobi');
+    expect(shopClock(undefined, undefined, NOW)).toBeUndefined();
+  });
+
+  it('open now, the one rule: its switch AND its hours; where the hours cannot say, its switch', () => {
+    const shop = { openState: 'open', openingHours: NAIROBI };
+    const at0830 = Date.parse('2026-12-21T05:30:00Z');
+    const at2000 = Date.parse('2026-12-21T17:00:00Z');
+    expect(openNow(shop, nairobi, at0830)).toBe(true);
+    expect(openNow(shop, nairobi, at2000)).toBe(false); // the switch says open, the hours closed: not open
+    expect(hoursSayOpen(shop, nairobi, at2000)).toBe(false);
+    expect(openNow({ ...shop, openState: 'closed' }, nairobi, at0830)).toBe(false); // the hours say open, the switch closed
+    expect(hoursSayOpen(shop, nairobi, at0830)).toBe(true);
+    expect(openNow(shop, undefined, at2000)).toBe(true); // no clock: the switch
+    expect(hoursSayOpen(shop, undefined, at2000)).toBeUndefined();
+    expect(openNow({ openState: 'open', openingHours: {} }, nairobi, at2000)).toBe(true); // no hours kept yet: the switch
   });
 });

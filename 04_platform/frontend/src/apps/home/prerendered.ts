@@ -1,5 +1,6 @@
 import type { TownPage, TownPrices } from './api';
 import { splitLocale } from './sitePaths';
+import { townSlugOf } from '../../shared/townSlug';
 import type { PublishedDocument } from '../../shared/documents/documents';
 import type { Notice } from './pages';
 
@@ -67,7 +68,11 @@ export function currentPath(): string {
   return splitLocale(currentAddress()).rest;
 }
 
-/** `/towns/dar-es-salaam` → `dar-es-salaam`. */
+/**
+ * `/towns/dar-es-salaam` → `dar-es-salaam`; `/towns/%E1%8A%A0%E1%8B%B2%E1%88%B5-…/` (a browser's address bar, the build's route) →
+ * `አዲስ-…` (2026-12-17: a town's address is in its own script). Only a town's address: anything else is no town page.
+ */
 export function townSlugFromPath(path: string): string | null {
-  return /^\/towns\/([a-z0-9-]+)\/?$/.exec(path)?.[1] ?? null;
+  const segment = /^\/towns\/([^/]+)\/?$/.exec(path)?.[1];
+  return (segment && townSlugOf(segment)) ?? null;
 }

@@ -95,6 +95,11 @@ export interface AgentView {
   location?: { lat: number; lng: number };
   landmark?: string;
   openState: OpenState;
+  /**
+   * 2026-12-17 — whether its hours on its own clock say open now (absent where they cannot say). The public pages show it open only
+   * where this and its switch agree; the home screen says it in one line when they do not (openHoursLine).
+   */
+  hoursSayOpen?: boolean;
   pricePerParcel: number;
   status: AgentStatus;
   /** Why staff did not accept the papers last sent — shown to the shop, which sends them again. Gone once they are sent. */

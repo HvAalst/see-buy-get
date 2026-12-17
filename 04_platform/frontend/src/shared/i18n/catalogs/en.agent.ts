@@ -231,6 +231,9 @@ export const enAgent = {
   'agent.home.yourShop': 'Your shop',
   'agent.home.closeForNow': 'Close for now',
   'agent.home.reopen': 'Reopen the shop',
+  // 2026-12-17 — its switch and its hours disagree (openHoursLine): customers see it open only when both say open.
+  'agent.home.openOutsideHours': 'You show open, but your hours say closed now: customers see your shop as closed.',
+  'agent.home.closedInHours': 'Your hours say open now, but you show closed: customers see your shop as closed.',
   'agent.home.changePrice': 'Change my price',
   'agent.home.shelfLink': 'Set up shelves',
   'agent.home.shelfSub': 'Rows, colour columns and bundle slots',

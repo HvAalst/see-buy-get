@@ -125,6 +125,7 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, { title: string; body: string;
       '- SeeBuyGet’s emails carry no open or click tracking.',
       '- SeeBuyGet sends no text about a parcel. A text from SeeBuyGet only ever carries a sign-in code, or tells an old payout number that it was replaced.',
       '- A photo taken in a SeeBuyGet app has its location and phone details removed on the phone, before it is sent.',
+      '- On the front page, “Shops near you” asks your phone where it is only when you tap “Use my location”; the position is rounded on the phone to about a kilometre before it is sent, and SeeBuyGet keeps nothing of it.',
       '',
       '## How it is protected',
       '',

@@ -1,7 +1,7 @@
 import './prerenderEnglish';
 import { renderToString } from 'preact-render-to-string';
 import { App } from './app';
-import { loadDirectoryPage, loadHelpPage } from './lazyScreens';
+import { loadDirectoryPage, loadFrontNear, loadHelpPage } from './lazyScreens';
 import { DIRECTORY_PATH, directoryCountryPath, directoryPageOf, type DirectoryBuilt, type DirectoryCountryView, type DirectoryEntry, type DirectoryIndex, type DirectoryPage } from './directory';
 import { countryNameIn } from '../../shared/documents/documents';
 import { setLocale, t, wordsReady } from '../../shared/i18n';
@@ -12,6 +12,7 @@ import { TOWN_PRICE_SIZES, type TownPage, type TownPrices } from './api';
 const TOWN_SIZE_WORD = { S: 'home.town.small', M: 'home.town.medium', L: 'home.town.large' } as const;
 import type { PublishedDocument } from '../../shared/documents/documents';
 import { townSlugFromPath } from './prerendered';
+import { townCalled } from '../../shared/townSlug';
 import { CONTACT_PATH, HELP_PATH, articlePath, helpPageOf } from './help';
 import { ABOUT_PATH, AUDIENCES, NOTICES, forPath, infoPageOf, noticeKey, openCountriesOf, pageKey, range, type InfoPage, type Notice, type OpenCountry } from './pages';
 import { GUIDE_APPS, siteArticleById, siteArticles, type PublicApp } from '../../shared/guide/articles';
@@ -159,6 +160,8 @@ export async function prerender(data: { url: string }): Promise<{
   const openCountries = await loadOpenCountries();
   // The help page's code is fetched on demand in the browser (lazyScreens.ts); here it is brought in before rendering.
   await loadHelpPage();
+  // 2026-12-17 — "Where we are" (FrontNear.tsx) is fetched lazily in a browser; here it is brought in, so the towns are in the HTML.
+  await loadFrontNear();
   const url = data.url || '/';
   // 2026-11-18 — the language is the address's (/sw/about/ is the About page in Kiswahili); `rest` is the page.
   const { locale, rest } = splitLocale(url);
@@ -195,7 +198,9 @@ export async function prerender(data: { url: string }): Promise<{
     ...(rest === '/'
       ? {
           links: new Set([
-            ...towns.map((p) => L(`/towns/${p.slug}`)),
+            // A town with no address has no page (never `/towns//`); one in its own script is percent-encoded by the plugin,
+            // and its folder given back its own name after the build (scripts/iri-dirs.mjs).
+            ...towns.filter((p) => p.slug).map((p) => L(`/towns/${p.slug}`)),
             L(HELP_PATH),
             L(ABOUT_PATH),
             L(DIRECTORY_PATH),
@@ -376,20 +381,24 @@ function helpHead(page: NonNullable<ReturnType<typeof helpPageOf>>): { title: st
 
 /** A town page: its shops as an ItemList of stores, each with its map position and public page where it has one. */
 function townHead(town: TownPage, prices?: TownPrices): { title: string; elements: Set<HeadElement> } {
-  const title = t('home.town.metaTitle', { town: town.town });
-  const description = t('home.town.metaDescription', { town: town.town, n: town.shops.length });
+  // 2026-12-17 — "Busia, Kenya" where its address carries its country's code (townCalled): the title, og:title and lists tell
+  // Busia in Kenya from Busia in Uganda. A price row's town is in the same country as the page's.
+  const called = townCalled(town, BUILD_LOCALE);
+  const rowCalled = (row: { slug: string; town: string }) => townCalled({ ...row, country: town.country }, BUILD_LOCALE);
+  const title = t('home.town.metaTitle', { town: called });
+  const description = t('home.town.metaDescription', { town: called, n: town.shops.length });
   // 2026-11-18 — what it costs from here, as offers a machine reads: each size to each town, its lowest price ("from").
   const offers = prices?.to.length
     ? {
         '@context': 'https://schema.org',
         '@type': 'OfferCatalog',
-        name: t('home.town.pricesTitle', { town: town.town }),
+        name: t('home.town.pricesTitle', { town: called }),
         itemListElement: prices.to.flatMap((row) =>
           TOWN_PRICE_SIZES.filter((s) => row.from[s] !== undefined).map((s) => ({
             '@type': 'Offer',
-            name: t('home.town.offerName', { size: t(TOWN_SIZE_WORD[s]), from: town.town, to: row.town }),
+            name: t('home.town.offerName', { size: t(TOWN_SIZE_WORD[s]), from: called, to: rowCalled(row) }),
             priceSpecification: { '@type': 'PriceSpecification', minPrice: row.from[s], priceCurrency: prices.currency },
-            itemOffered: { '@type': 'Service', name: t('home.landing.serviceName'), areaServed: [{ '@type': 'City', name: town.town }, { '@type': 'City', name: row.town }] },
+            itemOffered: { '@type': 'Service', name: t('home.landing.serviceName'), areaServed: [{ '@type': 'City', name: called }, { '@type': 'City', name: rowCalled(row) }] },
           })),
         ),
       }
@@ -397,7 +406,7 @@ function townHead(town: TownPage, prices?: TownPrices): { title: string; element
   const ld = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: t('home.town.title', { town: town.town }),
+    name: t('home.town.title', { town: called }),
     itemListElement: town.shops.map((s, i) => ({
       '@type': 'ListItem',
       position: i + 1,
@@ -412,7 +421,8 @@ function townHead(town: TownPage, prices?: TownPrices): { title: string; element
     })),
   };
   // With the trailing slash: a static host serves this page from /towns/<slug>/index.html, at that address.
-  return { title, elements: new Set([...common(title, description, `/towns/${town.slug}/`), ldScript(offers ? [ld, offers] : ld)]) };
+  // 2026-12-17 — percent-encoded (an address in the town's own script, as a canonical and hreflang carry it on the wire).
+  return { title, elements: new Set([...common(title, description, `/towns/${encodeURIComponent(town.slug)}/`), ldScript(offers ? [ld, offers] : ld)]) };
 }
 
 /**

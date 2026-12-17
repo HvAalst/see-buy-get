@@ -39,7 +39,12 @@ export interface NetworkPoint {
   country?: string;
   location?: { lat: number; lng: number };
   landmark?: string;
+  /** Its own switch ("close for now"): what it is offered by. Not its hours — a sender at 21:00 picks tomorrow's drop-off shop. */
   openState: 'open' | 'closed';
+  /** 2026-12-17 — its hours, only said: open now by the one rule (its switch, its planned days and its hours on its own clock agree). */
+  openNow?: boolean;
+  /** 2026-12-17 — where its switch is on but it is closed now: when it opens next, on its own clock (`today`, or the weekday). */
+  opensAt?: { day: 'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat'; at: string; today: boolean };
   /** False: no new parcel can name this shop. It still hands out what it holds, so it is on the map — and is not offered here. */
   takesNew?: boolean;
   pricePerParcel: number;

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Icon, Pill } from '../../../shared/ui';
-import { formatMoney, useT } from '../../../shared/i18n';
+import { formatMoney, readerLocale, useT } from '../../../shared/i18n';
+import { townCalled } from '../../../shared/townSlug';
 import { TOWN_PRICE_SIZES, fetchTownPrices, fetchTowns, type TownPage, type TownPrices } from '../api';
 import { prerenderedTownPrices, prerenderedTowns } from '../prerendered';
 
@@ -17,10 +18,12 @@ export const townPrice = (amount: number, currency: string) => formatMoney(amoun
 export function TownPricesTable({ page, prices }: { page: TownPage; prices: TownPrices | null }) {
   const t = useT();
   if (!prices || prices.slug !== page.slug || !prices.to.length) return null;
+  // 2026-12-17 — "Busia, Kenya" where its address carries its country's code; every row is in the page's country.
+  const called = townCalled(page, readerLocale());
   return (
     <section class="town__prices" aria-labelledby="town-prices-h">
       <h2 id="town-prices-h" class="town__h">
-        {t('home.town.pricesTitle', { town: page.town })}
+        {t('home.town.pricesTitle', { town: called })}
       </h2>
       <div class="town__scroll">
         <table class="town__table">
@@ -37,7 +40,7 @@ export function TownPricesTable({ page, prices }: { page: TownPage; prices: Town
           <tbody>
             {prices.to.map((row) => (
               <tr key={row.slug}>
-                <th scope="row">{row.slug === page.slug ? t('home.town.within', { town: page.town }) : row.town}</th>
+                <th scope="row">{row.slug === page.slug ? t('home.town.within', { town: called }) : townCalled({ ...row, country: page.country }, readerLocale())}</th>
                 {TOWN_PRICE_SIZES.map((s) => (
                   <td key={s} class="town__n">
                     {row.from[s] !== undefined ? townPrice(row.from[s]!, prices.currency) : '–'}
@@ -91,10 +94,12 @@ export function TownScreen({ slug }: { slug: string }) {
   }
 
   const open = page.shops.filter((s) => s.openState === 'open').length;
+  // 2026-12-17 — "Busia, Kenya" where its address carries its country's code (townCalled), as its title says it.
+  const called = townCalled(page, readerLocale());
   return (
     <div class="scr town">
-      <h1 class="scr__title">{t('home.town.title', { town: page.town })}</h1>
-      <p class="scr__lede">{page.shops.length === 1 ? t('home.town.ledeOne', { town: page.town }) : t('home.town.lede', { town: page.town, n: page.shops.length, open })}</p>
+      <h1 class="scr__title">{t('home.town.title', { town: called })}</h1>
+      <p class="scr__lede">{page.shops.length === 1 ? t('home.town.ledeOne', { town: called }) : t('home.town.lede', { town: called, n: page.shops.length, open })}</p>
       <div class="scr__cta">
         <a class="btn btn--primary btn--full" href="/send/">
           {t('home.landing.send')}
@@ -102,7 +107,7 @@ export function TownScreen({ slug }: { slug: string }) {
         </a>
       </div>
 
-      <ul class="rows" aria-label={t('home.town.shopsLabel', { town: page.town })}>
+      <ul class="rows" aria-label={t('home.town.shopsLabel', { town: called })}>
         {page.shops.map((s) => {
           const body = (
             <>

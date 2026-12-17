@@ -75,7 +75,8 @@ writeFileSync(join(DIST, 'robots.txt'), robots);
  * llms.txt — a short plain summary for AI assistants (a young convention: cheap, and read by some). Facts only, and
  * the public pages only; the towns are the ones the build actually rendered.
  */
-const abs = (p) => `${SITE}${p}`;
+// 2026-12-17 — percent-encoded: a town page's address may be in its own script (`/towns/አዲስ-አበባ/`), and a link carries it encoded.
+const abs = (p) => `${SITE}${encodeURI(p)}`;
 /** The town's own spelling, from the page the build rendered (its heading), not from its address. */
 const townName = (p) => {
   const html = readFileSync(join(DIST, p, 'index.html'), 'utf8');

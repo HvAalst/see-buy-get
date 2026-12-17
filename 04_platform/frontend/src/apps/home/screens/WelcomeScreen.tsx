@@ -9,6 +9,8 @@ import { formatDuration, roleMeta, ROLES, type RoleSpec } from '../logic';
 import { JOURNEY_STOPS } from '../journeySteps';
 import type { HomeActions } from '../useHomeApp';
 import { Marked } from './PublicShell';
+import { prerenderedTowns } from '../prerendered';
+import { FrontNearLazy, frontNearBuilt } from '../lazyScreens';
 
 export interface WelcomeScreenProps {
   actions: HomeActions;
@@ -47,6 +49,8 @@ export function WelcomeScreen({ actions }: WelcomeScreenProps) {
   // render must match that exactly before it adds what only the browser knows. (2026-12-10 — the apps this device has
   // signed in to moved to the top bar's "Apps ›", BarButtons.tsx.)
   const [pulse, setPulse] = useState<NetworkPulse | null>(null);
+  // 2026-12-17 — the town pages the build read: "Where we are" is in the finished page, and the browser's first frame matches it.
+  const [builtTowns] = useState(prerenderedTowns);
 
   useEffect(() => {
     void fetchPulse().then((r) => setPulse(r.error ? null : (r.data ?? null)));
@@ -70,6 +74,8 @@ export function WelcomeScreen({ actions }: WelcomeScreenProps) {
   };
 
   const live = pulse ? countryList(pulse.countries) : [];
+  // 2026-12-17 — the build's own copy where it brought one in (prerender.tsx); in a browser, fetched as the page is taken over.
+  const FrontNear = frontNearBuilt() ?? FrontNearLazy;
 
   return (
     <div class="fr">
@@ -140,7 +146,24 @@ export function WelcomeScreen({ actions }: WelcomeScreenProps) {
         </div>
       </section>
 
+      {/* 2026-12-17 — "What does it cost?", the first block after the hero so the six tiles stay in a phone's first screen:
+          fetched only once the network has a trading shop, and drawn only once it has a price (PriceQuote.tsx). */}
+      {pulse && pulse.shops > 0 ? (
+        <Suspense fallback={null}>
+          <PriceQuote townList={pulse.townList} />
+        </Suspense>
+      ) : null}
+
       {pulse && pulse.shops > 0 ? <Proof pulse={pulse} /> : null}
+
+      {/* 2026-12-17 — shops near you, where we are and each town's week (FrontNear.tsx): only where a shop trades, its code
+          never in the first download. Built into the page from the town pages the build read; the browser keeps that markup
+          until the block's code is here. */}
+      {builtTowns.length || (pulse && pulse.shops > 0) ? (
+        <Suspense fallback={null}>
+          <FrontNear towns={builtTowns} townList={pulse?.townList} />
+        </Suspense>
+      ) : null}
 
       <Journey />
 
@@ -256,6 +279,9 @@ function QrMark() {
  * in the first download, check-start.mjs) and takes the list's place.
  */
 const ParcelJourney = lazy(() => import('./ParcelJourney').then((m) => ({ default: m.ParcelJourney })));
+
+/** 2026-12-17 — the price in two taps: its code, words and look come with it, never in the first download (en.quote.ts). */
+const PriceQuote = lazy(() => import('./PriceQuote').then((m) => ({ default: m.PriceQuote })));
 
 function Journey() {
   const t = useT();

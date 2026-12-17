@@ -156,6 +156,8 @@ http://127.0.0.1:9180 {
 			file_server
 		}
 
+		# 2026-12-17 — a town's address may be in its own script (/towns/አዲስ-አበባ/, sent as /towns/%E1%8A%A0…/): {path} is the
+		# decoded path, and the build names the folder by it (scripts/iri-dirs.mjs), so the same rule finds it.
 		# Everything else is the front door: prerendered town pages (/towns/<slug>/), help.html, and the
 		# front door's own routes (a participant's page, /@handle).
 		# 2026-12-10 — and in a language, /sw/@handle (nl, am, bg too): no file there either, so the front door's page;

@@ -193,6 +193,8 @@ export const words: Record<string, string> = {
   "agent.home.yourShop": "ሱቅዎ",
   "agent.home.closeForNow": "ለጊዜው ይዝጉ",
   "agent.home.reopen": "ሱቁን እንደገና ይክፈቱ",
+  "agent.home.openOutsideHours": "ክፍት መሆንዎን አሳይተዋል፣ ግን የሥራ ሰዓቶችዎ አሁን ዝግ እንደሆነ ይላሉ፦ ደንበኞች ሱቅዎን ዝግ ሆኖ ያዩታል።",
+  "agent.home.closedInHours": "የሥራ ሰዓቶችዎ አሁን ክፍት እንደሆነ ይላሉ፣ ግን ዝግ መሆንዎን አሳይተዋል፦ ደንበኞች ሱቅዎን ዝግ ሆኖ ያዩታል።",
   "agent.home.changePrice": "ዋጋዬን ይቀይሩ",
   "agent.home.shelfLink": "መደርደሪያዎችን ያዘጋጁ",
   "agent.home.shelfSub": "ረድፎች፣ የቀለም ዓምዶችና የጥቅል ስብስብ ቦታዎች",

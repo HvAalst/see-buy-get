@@ -316,6 +316,9 @@ export const enSend = {
   'send.load.payWaitingPage': 'Pay {amount} on the payment page by {time}',
   'send.load.payOpenPage': 'Open the payment page',
   'send.point.asLoad': 'No shop near you or them, or going to another country? Send it as a load instead: picked up and delivered where you say',
+  // 2026-12-17 — the town the front page's price was seen for (`/send/?from=&to=`): its shops first, every shop one tap away.
+  'send.point.inTown': '{count, plural, one {The shop in {town}, where you saw the price.} other {The # shops in {town}, where you saw the price.}}',
+  'send.point.everyShop': 'Show every shop',
   'send.load.mine': 'Your loads',
   'send.load.offerLine': '{amount} from a driver',
   'send.load.accept': 'Accept',
@@ -417,6 +420,9 @@ export const enSend = {
   'send.point.factZone': 'In zone {zone}',
   'send.point.openNow': 'Open now',
   'send.point.closedNow': 'Closed right now',
+  // 2026-12-17 — a shop closed by its hours, said beside the choose button (its own clock): still picked for tomorrow's drop-off.
+  'send.point.opensToday': 'Closed now, opens at {time}',
+  'send.point.opensOn': 'Closed now, opens {day} at {time}',
   'send.point.factMaxKg': 'Takes parcels up to {kg} kg',
   'send.point.factPrints': 'Prints labels',
   'send.point.factWeighs': 'Weighs on an approved scale',

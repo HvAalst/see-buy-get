@@ -23,6 +23,8 @@ import { enHelp } from './en.help';
 import { enHelpApp } from './en.help-app';
 import { enPages } from './en.pages';
 import { enFront } from './en.front';
+import { enQuote } from './en.quote';
+import { enNear } from './en.near';
 import { enPrivacy } from './en.privacy';
 import { enAbbr } from './en.abbr';
 import { enRefusal } from './en.refusal';
@@ -51,6 +53,10 @@ export const enApps = {
   ...enHelpApp,
   ...enPages,
   ...enFront,
+  // 2026-12-17 — the front page's "What does it cost?", carried by its own lazily loaded block (PriceQuote.tsx).
+  ...enQuote,
+  // 2026-12-17 — the front page's shops near you, where we are and each town's week, carried by its own lazily loaded block (FrontNear.tsx).
+  ...enNear,
   ...enPrivacy,
   ...enAbbr,
   ...enRefusal,

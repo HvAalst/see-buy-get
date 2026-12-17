@@ -28698,6 +28698,48 @@
         ]
       }
     },
+    "/v1/sbg/network/near": {
+      "get": {
+        "operationId": "Sbg.networkNear",
+        "parameters": [
+          {
+            "name": "town",
+            "required": false,
+            "in": "query",
+            "description": "A town page’s slug: that town’s shops",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lat",
+            "required": false,
+            "in": "query",
+            "description": "With lng: the shops nearest this point (two decimals are enough)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lng",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-17 — SHOPS NEAR YOU (the front page): the trading shops nearest a point (`lat`, `lng`, rounded by the page to about a\nkilometre and again here), or a town's (`town`, its page's slug), each open now or when next and its hours today on its own\nclock. What anybody standing outside a shop could see; the point serves this answer and is kept nowhere. Cached like the others.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/network/points": {
       "get": {
         "operationId": "Sbg.networkPoints",

@@ -1,0 +1,60 @@
+/*
+ * 2026-12-17 — WHAT DOES IT COST? (screens/PriceQuote.tsx): fetched with it, after the first screen, never in the front
+ * page's first download. The choices one under the other on a phone, the two towns side by side where there is room; the
+ * price drawn large and heavy, so it never rests on its colour alone.
+ */
+.fr__quote {
+  background: var(--p-paper);
+}
+
+.fr__quotebox {
+  display: grid;
+  gap: 1.1rem;
+  max-width: 40rem;
+  margin-top: 1.4rem;
+}
+
+.fr__quotetowns {
+  display: grid;
+  gap: 1.1rem;
+}
+
+@media (min-width: 560px) {
+  .fr__quotetowns {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.fr__quotesizes {
+  margin-top: 0;
+}
+
+.fr__quoteprice {
+  margin: 0.4rem 0 0;
+  font-family: var(--p-display);
+  font-weight: 800;
+  font-size: 1.15rem;
+  line-height: 1.1;
+}
+
+.fr__quoteprice em {
+  font-style: normal;
+  font-size: clamp(2rem, 7vw, 2.8rem);
+  letter-spacing: -0.02em;
+  color: var(--p-orange-ink);
+}
+
+.fr__quotenote {
+  margin-top: 0;
+}
+
+.fr__quoteways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1.2rem;
+}
+
+.fr__quoteways .fr__more {
+  margin-top: 0;
+}

@@ -9,6 +9,7 @@ import type { IconName } from '../../shared/ui/Icon';
 import { PIN_LENGTH, pinGuessable } from '../../shared/account/pin';
 import { formatDate, formatMoney, type MessageKey } from '../../shared/i18n';
 import { closureDaysSaid, closuresAhead } from '../../shared/shopHours';
+import { atTownAddress, townSlug } from '../../shared/townSlug';
 import type { ConsumerParcelView, LeftAboardWhy, NetworkPoint, ParcelSize, ParcelStatus, PersonRole, QuoteView, RunningLate, TrackView, FreightTrackView } from './types';
 
 /**
@@ -118,6 +119,25 @@ export function selectablePoints(points: NetworkPoint[] | null, excludeDid?: str
     });
 }
 
+/**
+ * 2026-12-17 — THE TOWNS A PRICE WAS SEEN FOR (the front page's "What does it cost?": `/send/?from=nairobi&to=kisumu`). A quote's
+ * context goes on into the booking, so nothing is asked twice: the drop-off and the collection shops open on those towns' shops,
+ * and the sender still picks the shop. Only a town's address is read (shared/townSlug.ts: in any script); anything else is no town.
+ * The size is not carried: here it is measured, never tapped.
+ */
+export function carriedTowns(search: string): { from: string | null; to: string | null } {
+  const q = new URLSearchParams(search);
+  // A town's address in its own script (2026-12-17): only what is its own address passes. URLSearchParams has decoded it.
+  const slug = (v: string | null) => (v && v.length <= 120 && townSlug(v) === v ? v : null);
+  return { from: slug(q.get('from')), to: slug(q.get('to')) };
+}
+
+/** The shops of a carried town (their `zone` is their town), in the order given. None for no town, or a town with none. */
+export function shopsInTown<P extends Pick<NetworkPoint, 'zone' | 'country'>>(points: readonly P[], slug: string | null): P[] {
+  // 2026-12-17 — a border town's address (`busia-ke`) finds only its country's shops (shared/townSlug.ts atTownAddress).
+  return slug ? points.filter((p) => atTownAddress(p, slug)) : [];
+}
+
 /** The "400 m away" suffix for a row, when both ends are known. */
 export function pointDistance(p: NetworkPoint, near: GeoPoint | null | undefined): string | null {
   if (!near || !p.location) return null;
@@ -131,6 +151,33 @@ export function pointDistance(p: NetworkPoint, near: GeoPoint | null | undefined
 export function closedDaysLine(p: Pick<NetworkPoint, 'closures'>, t: Translate, now: number = Date.now()): string | null {
   const next = closuresAhead(p.closures, now)[0];
   return next ? t('send.point.closedDays', closureDaysSaid(next, (iso) => formatDate(iso, { day: 'numeric', month: 'short' }))) : null;
+}
+
+const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
+
+/** A weekday as the reader says it ('fri' → "Friday"); the key itself where the device cannot say it. */
+export function weekdayName(day: string, locale: string | undefined): string {
+  const i = (WEEKDAYS as readonly string[]).indexOf(day);
+  if (i < 0) return day;
+  // 4 January 2026 was a Sunday; noon, so no time zone moves it.
+  const at = new Date(Date.UTC(2026, 0, 4 + i, 12));
+  try {
+    return at.toLocaleDateString(locale ? [locale, 'en'] : ['en'], { weekday: 'long', timeZone: 'UTC' });
+  } catch {
+    return day;
+  }
+}
+
+/**
+ * 2026-12-17 — A SHOP'S HOURS AS THE PICKER SAYS THEM, beside what it is offered by (its switch and its planned days, never its
+ * hours: a sender at 21:00 picks the shop they drop off at tomorrow). "Open now", or "Closed now, opens at 08:00" / "… opens Friday
+ * at 08:00" on the shop's own clock. Nothing where its switch says closed (the row says that already) or the reply did not say.
+ */
+export function hoursNowLine(p: Pick<NetworkPoint, 'openState' | 'openNow' | 'opensAt'>, t: Translate, locale?: string): string | null {
+  if (p.openState !== 'open' || p.openNow === undefined) return null;
+  if (p.openNow) return t('send.point.openNow');
+  if (!p.opensAt) return t('send.point.closedNow');
+  return p.opensAt.today ? t('send.point.opensToday', { time: p.opensAt.at }) : t('send.point.opensOn', { day: weekdayName(p.opensAt.day, locale), time: p.opensAt.at });
 }
 
 export function pointLine(p: NetworkPoint, t: Translate): string {

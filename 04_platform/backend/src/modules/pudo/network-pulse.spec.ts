@@ -1,4 +1,4 @@
-import { MIN_SAMPLE, NetworkPulseService, townSlug } from './network-pulse.service';
+import { MIN_SAMPLE, MIN_TOWN_WEEK, NEAR_KM, NEAR_MAX, NetworkPulseService, townSlug } from './network-pulse.service';
 import type { AgentService } from './agent.service';
 import type { ParcelService } from './parcel.service';
 import type { RatingService } from './rating.service';
@@ -48,19 +48,19 @@ describe('the network, measured for the front page', () => {
     ).measure(NOW);
     expect(pulse).toMatchObject({ shops: 3, shopsOpen: 2, towns: 2, countries: ['KE', 'UG'], collected30d: 0 });
     // The list is of the same trading shops as the count: no town for the shop still being checked.
-    expect(pulse.townList).toEqual([{ town: 'Nairobi', slug: 'nairobi', shops: 2 }, { town: 'Kisumu', slug: 'kisumu', shops: 1 }]);
+    expect(pulse.townList).toEqual([{ town: 'Nairobi', slug: 'nairobi', country: 'KE', shops: 2 }, { town: 'Kisumu', slug: 'kisumu', country: 'UG', shops: 1 }]);
   });
 
   it('does not count a shop whose owner muted the account: it is not one anybody can use today', () => {
     const pulse = make([shop('a', 'Nairobi'), shop('b', 'Kisumu')], [], {}, ['b']).measure(NOW);
     expect(pulse).toMatchObject({ shops: 1, towns: 1 });
-    expect(pulse.townList).toEqual([{ town: 'Nairobi', slug: 'nairobi', shops: 1 }]);
+    expect(pulse.townList).toEqual([{ town: 'Nairobi', slug: 'nairobi', country: 'KE', shops: 1 }]);
   });
 
   it('does not count a shop that signed up in a country not open yet: nobody can use it until the day it opens', () => {
     const pulse = make([shop('a', 'Nairobi'), shop('b', 'Arusha', { country: 'TZ' })], [], {}, [], ['TZ']).measure(NOW);
     expect(pulse).toMatchObject({ shops: 1, towns: 1, countries: ['KE'] });
-    expect(pulse.townList).toEqual([{ town: 'Nairobi', slug: 'nairobi', shops: 1 }]);
+    expect(pulse.townList).toEqual([{ town: 'Nairobi', slug: 'nairobi', country: 'KE', shops: 1 }]);
   });
 
   it('withholds the median and the rating until there are enough cases, then publishes them', () => {
@@ -125,4 +125,76 @@ describe('the network, measured for the front page', () => {
     expect(svc.pulse(NOW + 60_000).collected30d).toBe(0);
     expect(svc.pulse(NOW + 6 * 60_000).collected30d).toBe(1);
   });
+
+  /*
+   * 2026-12-17 — THE FRONT PAGE ONCE LIVE: a line of activity per town, and the shops near you.
+   */
+  it('says a town’s week only from MIN_TOWN_WEEK parcels collected there, counted where they were collected (small-count suppression)', () => {
+    const shops = [shop('a', 'Nairobi'), shop('b', 'Kisumu'), shop('c', 'Eldoret')];
+    const at = (to: string, n: number, daysAgo: number) => Array.from({ length: n }, (_, i) => parcel(i + daysAgo * 1000 + to.charCodeAt(0) * 100000, 'c', to, NOW - daysAgo * 24 * H, 1));
+    const pulse = make(shops, [...at('a', MIN_TOWN_WEEK, 2), ...at('b', MIN_TOWN_WEEK - 1, 3), ...at('b', 5, 9)]).measure(NOW);
+    const row = (slug: string) => pulse.townList.find((r) => r.slug === slug)!;
+    expect(row('nairobi').collected7d).toBe(MIN_TOWN_WEEK);
+    // Nineteen this week and five the week before: nothing is said, not even "fewer".
+    expect(row('kisumu')).not.toHaveProperty('collected7d');
+    // Handed in at Eldoret is not collected at Eldoret.
+    expect(row('eldoret')).not.toHaveProperty('collected7d');
+    expect(row('nairobi').country).toBe('KE');
+  });
+
+  const hours = { mon: { open: '09:00', close: '17:00' }, sat: { open: '08:00', close: '18:00' } };
+  // NOW is Saturday 3 October 2026, 15:00 on Nairobi's clock (UTC+3).
+  const nearShops = () => [
+    shop('a', 'Nairobi', { openingHours: hours, location: { lat: -1.2864, lng: 36.8172 } }),
+    shop('b', 'Nairobi', { openState: 'closed', openingHours: { sat: { open: '16:00', close: '20:00' } }, location: { lat: -1.3, lng: 36.8 } }),
+    shop('c', 'Nairobi', { openState: 'closed', openingHours: { mon: { open: '09:00', close: '17:00' } }, location: { lat: -1.25, lng: 36.85 } }),
+    shop('d', 'Nairobi', { openingHours: hours, closures: [{ closureId: 'x', from: '2026-10-03', to: '2026-10-04', plannedAt: '2026-09-01T00:00:00Z' }], location: { lat: -1.27, lng: 36.82 } }),
+    shop('e', 'Kisumu', { openingHours: hours, location: { lat: -0.0917, lng: 34.768 } }),
+    shop('f', 'Nairobi', { status: 'KYC_PENDING', location: { lat: -1.2864, lng: 36.8172 } }),
+  ];
+
+  it('near a point: the trading shops within NEAR_KM, nearest first, at most NEAR_MAX — never one still being checked', () => {
+    const near = make(nearShops(), []).near({ lat: -1.28641234, lng: 36.81719876 }, NOW);
+    expect(near.map((s) => s.shopName)).toEqual(['Shop a', 'Shop d', 'Shop b', 'Shop c']);
+    expect(NEAR_KM).toBe(50); // Kisumu is some 265 km away: not near
+    const many = make(Array.from({ length: NEAR_MAX + 4 }, (_, i) => shop(`s${i}`, 'Nairobi', { location: { lat: -1.28 + i / 1000, lng: 36.81 } })), []).near({ lat: -1.28, lng: 36.81 }, NOW);
+    expect(many).toHaveLength(NEAR_MAX);
+    expect(JSON.stringify(near)).not.toMatch(/"did"|\+254|closureId|reason/);
+  });
+
+  it('a town’s shops, open ones first; open now, or when it opens next, and today’s hours on the shop’s own clock', () => {
+    const near = make(nearShops(), []).near({ town: 'nairobi' }, NOW);
+    const by = (name: string) => near.find((s) => s.shopName === name)!;
+    expect(near.map((s) => s.shopName)).toEqual(['Shop a', 'Shop b', 'Shop c', 'Shop d']);
+    // Shop d's switch says open, but it planned to be closed today: it is listed with the closed ones.
+    expect(by('Shop a')).toMatchObject({ open: true, today: { open: '08:00', close: '18:00' }, slug: 'nairobi', town: 'Nairobi' });
+    expect(by('Shop a')).not.toHaveProperty('opens');
+    // Closed by its own word, and it opens later today.
+    expect(by('Shop b')).toMatchObject({ open: false, today: { open: '16:00', close: '20:00' }, opens: { day: 'sat', at: '16:00', today: true } });
+    // Not open on Saturdays or Sundays: Monday.
+    expect(by('Shop c')).toMatchObject({ open: false, today: null, opens: { day: 'mon', at: '09:00', today: false } });
+    // It says it is open, but it planned to be closed today and tomorrow: closed, opening Monday.
+    expect(by('Shop d')).toMatchObject({ open: false, today: null, opens: { day: 'mon', at: '09:00', today: false } });
+    expect(make(nearShops(), []).near({ town: 'mombasa' }, NOW)).toEqual([]);
+  });
+
+  it('says no hours where no one clock can be said: a country of several clocks and no pin', () => {
+    const [shown] = make([shop('a', 'Kinshasa', { country: 'CD', openingHours: hours })], []).near({ town: 'kinshasa' }, NOW);
+    expect(shown.open).toBe(true);
+    expect(shown).not.toHaveProperty('today');
+    expect(shown).not.toHaveProperty('opens');
+  });
+
+  it('2026-12-17 — open only where its switch and its hours agree: on the town page, near you and in the count of open shops', () => {
+    // 15:00 in Nairobi on a Saturday: its switch says open, its hours closed at 10:00.
+    const shops = [shop('a', 'Nairobi', { openingHours: hours }), shop('z', 'Nairobi', { openingHours: { sat: { open: '06:00', close: '10:00' } } })];
+    const svc = make(shops, []);
+    expect(svc.near({ town: 'nairobi' }, NOW).find((s) => s.shopName === 'Shop z')!.open).toBe(false);
+    expect(svc.towns(NOW)[0].shops.map((s) => [s.shopName, s.openState])).toEqual([
+      ['Shop a', 'open'],
+      ['Shop z', 'closed'],
+    ]);
+    expect(svc.measure(NOW)).toMatchObject({ shops: 2, shopsOpen: 1 });
+  });
+
 });

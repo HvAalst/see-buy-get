@@ -193,6 +193,8 @@ export const words: Record<string, string> = {
   "agent.home.yourShop": "Duka lako",
   "agent.home.closeForNow": "Funga kwa sasa",
   "agent.home.reopen": "Fungua duka tena",
+  "agent.home.openOutsideHours": "Umeonyesha uko wazi, lakini saa zako zinasema umefunga sasa: wateja wanaona duka lako limefungwa.",
+  "agent.home.closedInHours": "Saa zako zinasema uko wazi sasa, lakini umeonyesha umefunga: wateja wanaona duka lako limefungwa.",
   "agent.home.changePrice": "Badilisha bei yangu",
   "agent.home.shelfLink": "Panga rafu",
   "agent.home.shelfSub": "Mistari, safu za rangi na nafasi za vifungu",

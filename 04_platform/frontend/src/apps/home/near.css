@@ -1,0 +1,135 @@
+/*
+ * 2026-12-17 — SHOPS NEAR YOU, WHERE WE ARE, AND A LINE OF ACTIVITY (screens/FrontNear.tsx): fetched with it, after the first
+ * screen, never in the front page's first download. Open or closed is said in words with its own mark beside it, and the open
+ * one is heavier: never a colour alone.
+ */
+
+/* --------------------------------------------------------- shops near you -- */
+
+.fr__nearask {
+  display: grid;
+  gap: 0.8rem;
+  max-width: 40rem;
+  margin-top: 1.4rem;
+}
+
+@media (min-width: 560px) {
+  .fr__nearask {
+    grid-template-columns: auto 1fr;
+    align-items: end;
+  }
+}
+
+.fr__nearask .pbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+}
+
+.fr__nearlist {
+  list-style: none;
+  margin: 1.2rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.8rem;
+  max-width: 40rem;
+}
+
+.fr__nearrow {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.9rem 1rem;
+  border: 2px solid var(--p-ink);
+  border-radius: 10px;
+  background: var(--p-paper);
+}
+
+.fr__nearname {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.fr__nearname a,
+.fr__nearname b {
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+.fr__nearname a {
+  color: var(--p-link);
+}
+
+.fr__nearname span,
+.fr__nearhours {
+  color: var(--p-muted);
+}
+
+.fr__nearstate,
+.fr__nearhours {
+  margin: 0;
+}
+
+.fr__nearstate {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.fr__nearstate--open {
+  font-weight: 800;
+}
+
+.fr__nearend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 1.2rem;
+  color: var(--p-muted);
+}
+
+.fr__nearend .fr__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  margin-top: 0;
+}
+
+.fr__nearways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1.2rem;
+  margin-top: 1.2rem;
+}
+
+.fr__nearways .pbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.fr__nearways .fr__more {
+  margin-top: 0;
+}
+
+/* ----------------------------------------------------------- where we are -- */
+
+.fr__activity {
+  list-style: none;
+  margin: 1.2rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+  font-weight: 700;
+}
+
+.fr__activity li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* "Where we are" itself — its towns by country — is drawn by public.css: it is in the finished page before this sheet arrives. */

@@ -193,6 +193,8 @@ export const words: Record<string, string> = {
   "agent.home.yourShop": "Вашият магазин",
   "agent.home.closeForNow": "Затвори засега",
   "agent.home.reopen": "Отвори магазина отново",
+  "agent.home.openOutsideHours": "Показвате, че сте отворени, но според работното ви време сега сте затворени: клиентите виждат магазина ви като затворен.",
+  "agent.home.closedInHours": "Според работното ви време сега сте отворени, но показвате, че сте затворени: клиентите виждат магазина ви като затворен.",
   "agent.home.changePrice": "Промени моята цена",
   "agent.home.shelfLink": "Настрой рафтовете",
   "agent.home.shelfSub": "Редове, цветни колони и места за снопове",

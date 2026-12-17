@@ -963,6 +963,58 @@ html:has(.pub__top) {
   color: var(--p-link) !important;
 }
 
+/*
+ * 2026-12-17 — WHERE WE ARE (screens/FrontNear.tsx): the towns with trading shops, by country, built into the finished page. Drawn
+ * here, not in the block's own sheet (near.css), so the list is styled before that sheet arrives.
+ */
+.fr__places {
+  display: grid;
+  gap: 1.4rem;
+  margin-top: 1.4rem;
+}
+
+@media (min-width: 760px) {
+  .fr__places {
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  }
+}
+
+.fr__placec {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+}
+
+.fr__placelist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.fr__placelist li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.6rem;
+  padding-block: 0.35rem;
+  border-bottom: 1px solid var(--p-rule);
+}
+
+.fr__placelist a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  color: var(--p-link);
+}
+
+.fr__placelist span {
+  color: var(--p-muted);
+  font-size: 0.9rem;
+}
+
 /* -------------------------------------------------------------- the foot -- */
 
 .pub__foot {

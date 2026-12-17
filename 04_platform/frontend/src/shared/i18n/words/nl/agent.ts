@@ -193,6 +193,8 @@ export const words: Record<string, string> = {
   "agent.home.yourShop": "Je winkel",
   "agent.home.closeForNow": "Tijdelijk sluiten",
   "agent.home.reopen": "Winkel heropenen",
+  "agent.home.openOutsideHours": "Je staat op open, maar volgens je openingstijden ben je nu gesloten: klanten zien je winkel als gesloten.",
+  "agent.home.closedInHours": "Volgens je openingstijden ben je nu open, maar je staat op gesloten: klanten zien je winkel als gesloten.",
   "agent.home.changePrice": "Mijn prijs wijzigen",
   "agent.home.shelfLink": "Schappen instellen",
   "agent.home.shelfSub": "Rijen, kleurkolommen en bundelvakken",

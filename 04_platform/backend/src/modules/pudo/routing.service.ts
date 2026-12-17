@@ -8,7 +8,7 @@ import { FleetService } from './fleet.service';
 import { DriverService } from './driver.service';
 import type { Vehicle } from './fleet.types';
 import { Router, ROUTER } from './router';
-import { isOpenAt, nextOpenAt } from './hours';
+import { isOpenAt, nextOpenAt, shopClock } from './hours';
 import { daySaid, lastDayOf } from './shop-closure';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { BAG_CAPACITY_UNITS, BORDER_DWELL_H, BORDER_ROUTE_LEG_H, chargedByOf, chargedByOnList, type ChargedBy, classifySize, DISPATCH_BUFFER_H, HANDOVER_BUFFER_H, measuredFactor, NEAR_CARRIER_KM, NETWORK_JURISDICTION, SIZE_LANE, SIZE_TRANSPORT_FACTOR, SIZE_WEIGHT_KG, taxOn, VEHICLE_SPEED_KMH, withPlatformFee } from './pudo.config';
@@ -1091,8 +1091,10 @@ export class RoutingService {
     // ETA-vs-opening-hours: the customer can only collect when the destination PUDO is open.
     // 2026-12-15 — and not on a day it planned to be closed (E6): ready the first day it opens after, and the closure said, so a quote
     // for a NEW parcel is refused with its days (refuseClosedOnArrival) while a parcel already sold is planned on past it.
-    const pickupReadyAt = nextOpenAt(dest.openingHours, arrivalDate, dest.closures);
-    const arrivesWhileOpen = isOpenAt(dest.openingHours, arrivalDate, dest.closures);
+    // 2026-12-17 — on the shop's own clock (hours.ts shopClock); in UTC only where no one clock can be said for it.
+    const destClock = shopClock(this.agents.countryOf(dest), dest.location, arrivalDate.getTime());
+    const pickupReadyAt = nextOpenAt(dest.openingHours, arrivalDate, dest.closures, destClock);
+    const arrivesWhileOpen = isOpenAt(dest.openingHours, arrivalDate, dest.closures, destClock);
     const closed = this.agents.closureAtTime(dest, arrivalDate.getTime());
     const totalHours = Math.round(((arrivalDate.getTime() - Date.now()) / 3_600_000) * 10) / 10;
 
