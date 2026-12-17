@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
@@ -6,6 +8,7 @@ import { formatDate, t } from '../../../shared/i18n';
 import { tap } from '../../../shared/taps';
 import type { NetworkPoint } from '../types';
 import { closedSaid, ShopPicker, shopFacts } from './ShopPicker';
+import { ShopWeek } from '../../../shared/ui/ShopWeek';
 
 /*
  * 2026-12-16 (round 3, N3) — A SHOP ABOUT TO CLOSE, IN THE STORE'S SHOP PICKER. The mint's drop-off step already said the days a shop
@@ -63,5 +66,48 @@ describe('the store’s shop picker: a shop about to close', () => {
     expect(closedSaid(POINTS[1], t)).toBe(said);
     expect(closedSaid(POINTS[3], t)).toBeNull();
     expect(closedSaid(POINTS[0], t)).toBeNull();
+  });
+});
+
+/*
+ * 2026-12-17 — A SHOP'S WHOLE WEEK IN THE STORE'S PICKER, as in the Send app's: its preview shows the week (shared/ui/ShopWeek.tsx),
+ * today marked, on the shop's own clock; a closure within a fortnight is said there by its dates, not twice.
+ */
+describe('the store’s shop picker: a shop’s week in its preview', () => {
+  const WEEK = [[], [['08:00', '12:00'], ['13:00', '17:00']], [['08:00', '17:00']], [['08:00', '17:00']], [['08:00', '17:00']], [['18:00', '02:00']], [['09:00', '13:00']]];
+  const shop = point('did:shop:week', 'Week Shop', { week: WEEK as never, clock: 'Africa/Nairobi', closures: [closing] });
+  let host: HTMLDivElement | undefined;
+  afterEach(async () => {
+    if (!host) return;
+    const h = host;
+    await act(async () => render(null, h));
+    h.remove();
+    host = undefined;
+  });
+
+  it('passes the shop’s week, clock and closures to the preview sheet', () => {
+    const source = readFileSync(join(__dirname, 'ShopPicker.tsx'), 'utf8');
+    expect(source).toContain('extra={preview ? <ShopWeek card={{ week: preview.week, clock: preview.clock, closedDays: preview.closures }} /> : null}');
+    expect(source).toContain('distanceLabel(haversineKm(near, preview.location)) : null, t, true)');
+  });
+
+  it('says a closure within a fortnight under the week, so the facts above leave it out; the mint’s rows keep it', () => {
+    expect(shopFacts(shop, null, t, true)).not.toContain(said);
+    expect(shopFacts(shop, null, t)).toContain(said);
+    const far = point('did:shop:far', 'Far Off', { week: WEEK as never, clock: 'Africa/Nairobi', closures: [{ from: ymd(now + 20 * DAY), to: ymd(now + 22 * DAY) }] });
+    expect(shopFacts(far, null, t, true)).toContain(closedSaid(far, t));
+  });
+
+  it('draws the week: every day, a lunch break, a night past midnight in words, today marked', async () => {
+    const h = document.createElement('div');
+    host = h;
+    document.body.appendChild(h);
+    await act(async () => render(<ShopWeek card={{ week: shop.week, clock: shop.clock }} now={Date.UTC(2026, 11, 21, 9)} reader="Africa/Nairobi" />, h));
+    const rows = [...h.querySelectorAll('[role="listitem"]')];
+    expect(rows).toHaveLength(7);
+    expect(rows[5].textContent).toContain('the next day');
+    // Monday's lunch break: both periods, four times.
+    expect((rows[1].textContent ?? '').match(/\d{1,2}:\d{2}/g)).toHaveLength(4);
+    expect(h.querySelector('[aria-current="date"]')?.textContent).toContain(t('shopWeek.today'));
   });
 });

@@ -74,7 +74,7 @@ import { capabilitiesOf } from '../../foundation/presence/presence.service';
 import { requireCountryCode, requireNoGoodsWithOwnRules, unionPassageBetween } from './country';
 import { locatedByOf, pinApartOf, setUpLeftOf, SET_UP_LEAST } from './shop-set-up';
 import { closedDaysOf } from './shop-closure';
-import { hoursSayOpen, openNowAndNext, shopClock } from './hours';
+import { hoursSayOpen, openNowAndNext, shopClock, shopWeekOf } from './hours';
 import { shopHoursWatch } from './shop-hours.service';
 import { PlanClosureDto, ShortenClosureDto, ShopHoursWatchRow } from './shop-hours.types';
 import { fiscalCardOf, fiscalCodesFor, fiscalIndemnityFor } from './fiscal-codes';
@@ -89,7 +89,7 @@ import { CompanyDocumentService } from '../../foundation/entity/company-document
 import { HandleService } from '../../foundation/handle/handle.service';
 import { HandleDirectory } from './handle-directory.service';
 import { DirectoryService } from './directory.service';
-import { ProfileView, presenceSays, profileDoes } from './profile.types';
+import { ProfileView, presenceSays, profileDoes, shopHoursOnPage } from './profile.types';
 import { MOBILISATION_MEASURED } from './mobilisation';
 import { AGENT_MEASURED, RECORD_SAYS } from './agent-record';
 import { CONTAINER_TYPES, type ContainerTypeSpec } from './container-type';
@@ -6675,9 +6675,12 @@ export class SbgController {
       openState: a.openState,
       // 2026-12-17 — its hours, said beside: open now by the one rule (hours.ts openNow), and when it opens next where it is not.
       ...openNowAndNext(a, this.agents.countryOf(a), Date.now()),
+      // 2026-12-17 — its whole week, Sunday first, and the clock it is read on (hours.ts shopWeekOf): only where it set hours. Its
+      // planned days are `closures` below, as this card has carried them.
+      ...shopWeekOf(a, this.agents.countryOf(a), Date.now(), false),
       // 2026-12-15 — the days it planned to be closed, still to come or going on (E6): a sender choosing it sees them. Never why.
       ...(() => {
-        const closures = closedDaysOf(a.closures, Date.now());
+        const closures = closedDaysOf(a.closures, Date.now(), this.agents.clockOf(a));
         return closures.length ? { closures } : {};
       })(),
       // 2026-11-09 — its GS1 location number, given by SeeBuyGet: for whoever addresses goods to this collection point.
@@ -7256,6 +7259,9 @@ export class SbgController {
       ...(offer ? { offer } : {}),
       ...(contact ? { contact: { ...contact, basis: CONTACT_BASIS } } : {}),
       ...(hubPage ? { hub: hubPage } : {}),
+      // 2026-12-17 — A SHOP: its whole week on its own clock, and the days it planned to be closed within a fortnight (hours.ts
+      // shopWeekOf), as its town page and "near you" say them. Nothing where it set no hours and planned no closure.
+      ...(shop ? shopHoursOnPage(shopWeekOf(shop, country, Date.now())) : {}),
       ...(clears || offer ? { recordSays: RECORD_SAYS } : {}),
     };
   }
@@ -8693,9 +8699,13 @@ export class SbgController {
    * 2026-12-08 — a shop's record as the one asking reads it: staff whole; the shop without the names of the staff who turned its
    * papers down, typed its licence's date or refused a licence it sent (site-shown.ts). Every door that hands a shop its whole
    * record goes through here.
+   * 2026-12-17 — and the clock its days and hours are read on (IANA zone, shopClock): the Shop app reads its closure days and its
+   * year on it, as the server does, not on the phone's (an owner abroad sees the shop's days). Absent where none can be named.
    */
-  private shopFor(a: Agent, actor: IntrospectionResult | undefined): Agent {
-    return actor?.role === 'operator' ? a : shopShown(a);
+  private shopFor(a: Agent, actor: IntrospectionResult | undefined): Agent & { clock?: string } {
+    const shown = actor?.role === 'operator' ? a : shopShown(a);
+    const clock = this.agents.clockOf(a);
+    return clock ? { ...shown, clock } : shown;
   }
 
   /** 2026-12-08 — a hub's record as the one asking reads it: staff whole; the hub without a name of SeeBuyGet staff (site-shown.ts). */

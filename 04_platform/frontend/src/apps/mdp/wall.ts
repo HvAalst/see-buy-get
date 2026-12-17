@@ -1,6 +1,6 @@
 import type { components } from '../../lib/sbg';
-import type { Translate } from '../../shared/i18n';
-import { dayName } from '../../shared/hubReach';
+import { readerLocale, type Translate } from '../../shared/i18n';
+import { weekDayName } from '../../shared/shopWeek';
 import type { StaffAtCounter } from '../agent/staff';
 import { fillPercent } from './logic';
 import type { HubCutOffsView } from './outOnTime';
@@ -147,7 +147,7 @@ export function cutOffWords(c: Pick<BoardCutOff, 'clock' | 'weekday' | 'at'>, no
   const minutes = minutesTo(c.at, now);
   if (minutes <= 0) return t('mdp.wall.cutOffNow', { clock: c.clock });
   if (minutes < COUNTDOWN_MOST_MIN) return t('mdp.wall.cutOffIn', { clock: c.clock, count: minutes });
-  return t('mdp.wall.cutOffOn', { day: dayName(c.weekday), clock: c.clock });
+  return t('mdp.wall.cutOffOn', { day: weekDayName(c.weekday, readerLocale(), 'short'), clock: c.clock });
 }
 
 /** How full a bag is, in words beside its bar: "80% full", or "Full". */

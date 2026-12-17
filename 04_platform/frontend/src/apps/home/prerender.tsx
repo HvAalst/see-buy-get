@@ -1,7 +1,8 @@
 import './prerenderEnglish';
 import { renderToString } from 'preact-render-to-string';
 import { App } from './app';
-import { loadDirectoryPage, loadFrontNear, loadHelpPage } from './lazyScreens';
+import { loadDirectoryPage, loadFrontNear, loadHelpPage, loadTown } from './lazyScreens';
+import { openingHoursLd } from '../../shared/shopWeek';
 import { DIRECTORY_PATH, directoryCountryPath, directoryPageOf, type DirectoryBuilt, type DirectoryCountryView, type DirectoryEntry, type DirectoryIndex, type DirectoryPage } from './directory';
 import { countryNameIn } from '../../shared/documents/documents';
 import { setLocale, t, wordsReady } from '../../shared/i18n';
@@ -160,6 +161,8 @@ export async function prerender(data: { url: string }): Promise<{
   const openCountries = await loadOpenCountries();
   // The help page's code is fetched on demand in the browser (lazyScreens.ts); here it is brought in before rendering.
   await loadHelpPage();
+  // 2026-12-17 — a town's page, its shops and their weeks (TownScreen.tsx), fetched lazily in a browser: here brought in, so it is in the HTML.
+  await loadTown();
   // 2026-12-17 — "Where we are" (FrontNear.tsx) is fetched lazily in a browser; here it is brought in, so the towns are in the HTML.
   await loadFrontNear();
   const url = data.url || '/';
@@ -417,6 +420,8 @@ function townHead(town: TownPage, prices?: TownPrices): { title: string; element
         ...(s.location ? { geo: { '@type': 'GeoCoordinates', latitude: s.location.lat, longitude: s.location.lng } } : {}),
         ...(SITE && s.handle ? { url: `${SITE}/@${s.handle}` } : {}),
         ...(s.rating ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: s.rating.average, ratingCount: s.rating.count, bestRating: 5 } } : {}),
+        // 2026-12-17 — its week and its planned closures, as LocalBusiness hours are read (shared/shopWeek.ts): only from hours it set.
+        ...openingHoursLd(s),
       },
     })),
   };

@@ -4,7 +4,8 @@ import { AgentService } from './agent.service';
 import { ParcelService } from './parcel.service';
 import { RatingService } from './rating.service';
 import { kmBetween } from './hub-clock';
-import { hoursOnDay, nextOpening, openNow, shopClock, shownOpenState } from './hours';
+import { hoursOnDay, nextOpening, openNow, openUntil, shopClock, shopWeekOf, shownOpenState, type WeekSpans } from './hours';
+import type { ClosedDays } from './shop-closure';
 import type { Agent, Parcel, Weekday } from './pudo.types';
 
 /** A median, a share or an average is published only over at least this many — fewer is an anecdote. */
@@ -46,6 +47,14 @@ export interface TownShop {
   /** Its public page, `/@handle`, where it has one. */
   handle?: string;
   location?: { lat: number; lng: number };
+  /**
+   * 2026-12-17 — its whole week, Sunday first, each day its spans on its own clock (hours.ts publicWeek), and that clock (an IANA
+   * zone) where one can be said: only where it set hours. Built into the town page, so a search engine reads its hours.
+   */
+  week?: WeekSpans;
+  clock?: string;
+  /** Its planned closures within a fortnight, days only. */
+  closedDays?: ClosedDays[];
 }
 
 /** A town's page: its trading shops. The address is `/towns/<slug>`. */
@@ -84,12 +93,18 @@ export interface NearShop {
   /** Open now: it says it is open, and today is not a day it planned to be closed. */
   open: boolean;
   /**
-   * Today's hours on its own clock; `null` where it does not open today (its week, or a day it planned to be closed). Absent where
+   * Today's hours on its own clock, its periods in order (2026-12-17: a lunch break says two); `null` where it does not open today (its week, or a day it planned to be closed). Absent where
    * no one clock can be said for it (a country of several clocks and a pin between them): a guess would send somebody to a shut door.
    */
-  today?: { open: string; close: string } | null;
+  today?: Array<[string, string]> | null;
+  /** 2026-12-17 — open now: until when, on its own clock (the close of the period it is in; after midnight as the clock shows it). */
+  until?: string;
   /** When it is closed now: the next opening within a fortnight, on its own clock. Absent where none is known. */
   opens?: { day: Weekday; at: string; today: boolean };
+  /** 2026-12-17 — its whole week and its clock where it set hours, and its planned closures within a fortnight (hours.ts shopWeekOf). */
+  week?: WeekSpans;
+  clock?: string;
+  closedDays?: ClosedDays[];
 }
 
 export interface NetworkPulse {
@@ -214,13 +229,18 @@ export class NetworkPulseService {
       ...(handle ? { handle } : {}),
       // 2026-12-17 — the one rule (hours.ts openNow): its switch, its plan AND its hours on its clock agree.
       open: openNow(a, shopClock(country, a.location, now), now),
+      // 2026-12-17 — its whole week, folded under the shop on the page, and its planned closures within a fortnight.
+      ...shopWeekOf(a, country, now),
     };
     const zone = shopClock(country, a.location, now);
     if (!zone) return shown;
     // 2026-12-17 — today's hours and the next opening by the one rule (hours.ts), as the Send app's shop picker says them.
     const today = hoursOnDay(a, zone, now, 0);
-    const withToday: NearShop = { ...shown, today: today ? { open: today.open, close: today.close } : null };
-    if (withToday.open) return withToday;
+    const withToday: NearShop = { ...shown, today: today ? today.periods : null };
+    if (withToday.open) {
+      const until = openUntil(a, zone, now);
+      return until ? { ...withToday, until } : withToday;
+    }
     const opens = nextOpening(a, zone, now);
     return opens ? { ...withToday, opens } : withToday;
   }
@@ -251,6 +271,8 @@ export class NetworkPulseService {
           ...(r.count >= 3 && !r.isNew ? { rating: { average: r.average, count: r.count } } : {}),
           ...(this.handles?.forId(a.did)?.handle ? { handle: this.handles.forId(a.did)!.handle } : {}),
           ...(a.location ? { location: a.location } : {}),
+          // 2026-12-17 — its whole week on its own clock and its planned closures within a fortnight (hours.ts shopWeekOf).
+          ...shopWeekOf(a, this.agents.countryOf(a), now),
         },
       });
       byTown.set(slug, entry);

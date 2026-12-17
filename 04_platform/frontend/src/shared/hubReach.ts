@@ -1,4 +1,5 @@
-import { formatDate, type Translate } from './i18n';
+import { readerLocale, type Translate } from './i18n';
+import { weekDayName } from './shopWeek';
 
 /**
  * A HUB'S HOURS AND HOW TO REACH IT, as the apps read it (backend hub-contact.service.ts; the user, 2026-10-26: "hub has
@@ -29,19 +30,16 @@ export interface HubReachView {
   openNow?: HubOpenNow;
 }
 
-/** A day's name in the reader's language — "Mon", "Monday" — from the calendar, not a word list: Sun 1 Nov 2026 onwards. */
-export function dayName(day: string, style: 'short' | 'long' = 'short'): string {
-  const i = HUB_WEEK.indexOf(day as HubDay);
-  if (i < 0) return day;
-  return formatDate(Date.UTC(2026, 10, 1 + i, 12), { weekday: style, timeZone: 'UTC' });
-}
-
-/** "Open until 18:00" — "Closed · opens at 07:00" — "Closed · opens Mon 07:00". Null where the hub keeps no hours. */
-export function openNowLine(o: HubOpenNow | undefined, t: Translate): string | null {
+/**
+ * "Open until 18:00" — "Closed · opens at 07:00" — "Closed · opens Mon 07:00". Null where the hub keeps no hours. The day's name is
+ * the one every app says (shared/shopWeek.ts weekDayName); a time as `at` writes it — as sent (HH:MM) unless a page writes it the
+ * reader's way (the public profile page: clockTime).
+ */
+export function openNowLine(o: HubOpenNow | undefined, t: Translate, at: (hm: string) => string = (hm) => hm): string | null {
   if (!o) return null;
-  if (o.open) return o.until ? t('common.hub.openUntil', { until: o.until }) : t('common.hub.openNow');
+  if (o.open) return o.until ? t('common.hub.openUntil', { until: at(o.until) }) : t('common.hub.openNow');
   if (!o.opensDay || !o.opensAt) return t('common.hub.closedWeek');
-  return o.opensToday ? t('common.hub.opensToday', { at: o.opensAt }) : t('common.hub.opensOn', { day: dayName(o.opensDay), at: o.opensAt });
+  return o.opensToday ? t('common.hub.opensToday', { at: at(o.opensAt) }) : t('common.hub.opensOn', { day: weekDayName(o.opensDay, readerLocale(), 'short'), at: at(o.opensAt) });
 }
 
 /** A number as the phone app takes it: digits and a leading +. */

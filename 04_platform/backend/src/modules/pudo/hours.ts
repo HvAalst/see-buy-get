@@ -1,8 +1,10 @@
-import { DayHours, Weekday, WeeklyHours } from './pudo.types';
+import { ShopDay, Weekday, WeeklyHours } from './pudo.types';
 import { MIN_DAY_HOURS, MIN_OPEN_DAYS } from './pudo.config';
-import { closureAt, dayStart, type ShopClosure } from './shop-closure';
+import { closedDaysOf, closureAt, type ClosedDays, type ShopClosure } from './shop-closure';
 import { clockAt, momentAt } from './fleet-clock';
 import { hubClockReading } from './hub-clock';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 const DAYS: Weekday[] = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']; // index = Date.getUTCDay()
 
@@ -10,12 +12,39 @@ const toMin = (hm: string): number => {
   const [h, m] = String(hm ?? '').split(':').map(Number);
   return (h || 0) * 60 + (m || 0);
 };
-const dayOf = (date: Date): Weekday => DAYS[date.getUTCDay()];
-const minutesOfDay = (date: Date): number => date.getUTCHours() * 60 + date.getUTCMinutes();
 
-/** The hours a day is open, to the minute; nothing for a day it does not open. */
-export function dayOpenHours(d: DayHours | null | undefined): number {
-  return d ? Math.max(0, toMin(d.close) - toMin(d.open)) / 60 : 0;
+/**
+ * 2026-12-17 — A DAY'S PERIODS (the common practice of Google Business Profile and OpenStreetMap's opening_hours: up to three a day,
+ * a lunch break between them; a close after midnight belongs to the day it opened — Friday 18:00–02:00 is Friday's). Each with its
+ * minutes into the day it opens: `from`, and `to` past 1440 where it closes after midnight. In order of opening. A period that
+ * closes when it opens is none (no shop is set so: hoursAsSet refuses it).
+ */
+export interface Period {
+  open: string;
+  close: string;
+  from: number;
+  to: number;
+}
+
+/** MOST_PERIODS a day at most: two with a lunch break, three with a break at noon and one in the afternoon. */
+export const MOST_PERIODS = 3;
+
+export function periodsOf(d: ShopDay | null | undefined): Period[] {
+  if (!d) return [];
+  const list = [{ open: d.open, close: d.close }, ...(Array.isArray(d.more) ? d.more : [])];
+  return list
+    .map((p) => {
+      const from = toMin(p.open);
+      const close = toMin(p.close);
+      return { open: p.open, close: p.close, from, to: close > from ? close : close + 1440 };
+    })
+    .filter((p) => toMin(p.close) !== p.from)
+    .sort((x, y) => x.from - y.from);
+}
+
+/** The hours a day is open, to the minute, its periods together (one closing after midnight counted to its close); nothing for a day it does not open. */
+export function dayOpenHours(d: ShopDay | null | undefined): number {
+  return periodsOf(d).reduce((sum, p) => sum + (p.to - p.from), 0) / 60;
 }
 
 /**
@@ -45,31 +74,61 @@ export function shopClock(country: string | undefined, location: { lat?: number;
 }
 
 const DAY_MS = 86_400_000;
-const NOON_MS = DAY_MS / 2;
 /** The YYYY-MM-DD `i` days after `ymd`. */
 const dayPlus = (ymd: string, i: number): string => new Date(Date.parse(`${ymd}T00:00:00Z`) + i * DAY_MS).toISOString().slice(0, 10);
 /** The weekday of a YYYY-MM-DD (a week runs Sunday to Saturday). */
 const weekdayOf = (ymd: string): Weekday => DAYS[new Date(Date.parse(`${ymd}T12:00:00Z`)).getUTCDay()];
-/** Whether a shop planned to be closed on a day of its own clock (a closure's days are whole days, YYYY-MM-DD). */
-const closedThatDay = (closures: readonly ShopClosure[] | undefined, ymd: string): boolean => Boolean(closureAt(closures, dayStart(ymd) + NOON_MS));
+
+/** One period of one day, as the instants it is open: [start, end). */
+interface OpenSpan {
+  day: string;
+  start: number;
+  end: number;
+  /** HH:MM it opens (later than the period's where a closure called off ended in it) and closes, on the shop's clock. */
+  open: string;
+  close: string;
+}
+
+/**
+ * THE INSTANTS A SHOP IS OPEN, period by period, on the days `days` from `fromDay` on its clock (`zone`; UTC where none can be said).
+ * A period belongs to the day it opens: a day it planned to be closed has none, the part past midnight included (as a holiday's
+ * hours replace that day's on Google Business Profile). Where a closure was called off during a day, that day's periods are open
+ * again from that moment (shop-closure.ts endedAt).
+ */
+function openSpans(hours: WeeklyHours | undefined, closures: readonly ShopClosure[] | undefined, zone: string | undefined, fromDay: string, days: number): OpenSpan[] {
+  const z = zone ?? 'UTC';
+  const out: OpenSpan[] = [];
+  for (let i = 0; i < days; i += 1) {
+    const day = dayPlus(fromDay, i);
+    const periods = periodsOf(hours?.[weekdayOf(day)]);
+    if (!periods.length) continue;
+    const closure = (closures ?? []).find((c) => !c.cancelledAt && c.from <= day && day <= c.to);
+    const reopened = closure?.endedAt ? Date.parse(closure.endedAt) : undefined;
+    if (closure && !(reopened !== undefined && Number.isFinite(reopened))) continue;
+    for (const p of periods) {
+      let start = momentAt(day, p.from, z);
+      const end = momentAt(day, p.to, z);
+      if (reopened !== undefined) start = Math.max(start, reopened);
+      if (end > start) out.push({ day, start, end, open: start === momentAt(day, p.from, z) ? p.open : clockAt(start, z).clock, close: p.close });
+    }
+  }
+  return out;
+}
+
+/** The period a shop is open in at an instant, where it is: today's, or yesterday's that closes after midnight. */
+function spanAt(hours: WeeklyHours | undefined, closures: readonly ShopClosure[] | undefined, zone: string | undefined, t: number): OpenSpan | undefined {
+  const today = clockAt(t, zone ?? 'UTC').day;
+  return openSpans(hours, closures, zone, dayPlus(today, -1), 2).find((s) => s.start <= t && t < s.end);
+}
 
 /**
  * Whether the shop is open at an instant: by its weekly hours and — 2026-12-15 — not on a day it planned to be closed (shop-closure.ts).
  * A day a shop planned to be closed never counts against its hours: the rule is asked of its weekly hours alone.
- * 2026-12-17 — on the shop's clock where `zone` is given (shopClock); in UTC where none can be said.
+ * 2026-12-17 — on the shop's clock where `zone` is given (shopClock); in UTC where none can be said. Its periods (up to three a day),
+ * and yesterday's past midnight.
  */
 export function isOpenAt(hours: WeeklyHours, date: Date, closures?: readonly ShopClosure[], zone?: string): boolean {
-  if (zone) {
-    const here = clockAt(date.getTime(), zone);
-    const d = hours[weekdayOf(here.day)];
-    if (!d || closedThatDay(closures, here.day)) return false;
-    return here.minutes >= toMin(d.open) && here.minutes < toMin(d.close);
-  }
-  const d = hours[dayOf(date)];
-  if (!d) return false;
-  if (closureAt(closures, date.getTime())) return false;
-  const t = minutesOfDay(date);
-  return t >= toMin(d.open) && t < toMin(d.close);
+  return Boolean(spanAt(hours, closures, zone, date.getTime()));
 }
 
 /** How far ahead the next opening is looked for: a week, past the longest closure there can be, twice over. */
@@ -80,34 +139,15 @@ const LOOK_AHEAD_DAYS = 70;
  * `from`. Otherwise returns the next opening (today later, or a following open day). Used to ensure a
  * parcel's pickup-ready time never lands when the shop is closed (the ETA-vs-opening-hours rule).
  * 2026-12-15 — a day it planned to be closed is passed over (shop-closure.ts).
- * 2026-12-17 — on the shop's clock where `zone` is given (shopClock); in UTC where none can be said.
+ * 2026-12-17 — on the shop's clock where `zone` is given (shopClock); in UTC where none can be said. After a lunch break, the
+ * afternoon's period; past midnight, the period it is in.
  */
 export function nextOpenAt(hours: WeeklyHours, from: Date, closures?: readonly ShopClosure[], zone?: string): Date {
-  if (isOpenAt(hours, from, closures, zone)) return from; // already open → exact instant (preserve seconds)
-  if (zone) {
-    const here = clockAt(from.getTime(), zone);
-    for (let i = 0; i < LOOK_AHEAD_DAYS; i += 1) {
-      const ymd = dayPlus(here.day, i);
-      const d = hours[weekdayOf(ymd)];
-      if (!d || closedThatDay(closures, ymd)) continue;
-      const openMin = toMin(d.open);
-      if (i > 0 || here.minutes < openMin) return new Date(momentAt(ymd, openMin, zone));
-    }
-    return from;
-  }
-  for (let i = 0; i < LOOK_AHEAD_DAYS; i += 1) {
-    const day = new Date(from.getTime() + i * 86_400_000);
-    const d = hours[dayOf(day)];
-    if (!d) continue;
-    const openMin = toMin(d.open);
-    const cursorMin = i === 0 ? minutesOfDay(from) : 0;
-    const at = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), 0, 0, 0));
-    at.setUTCMinutes(openMin); // the start of that day's open window
-    if (closureAt(closures, at.getTime())) continue; // planned closed that day
-    if (cursorMin < openMin) return at;
-    // otherwise the shop has already closed for this day → try the next day
-  }
-  return from; // no schedule in the weeks ahead — fall back
+  const t = from.getTime();
+  if (spanAt(hours, closures, zone, t)) return from; // already open → exact instant (preserve seconds)
+  const today = clockAt(t, zone ?? 'UTC').day;
+  const next = openSpans(hours, closures, zone, today, LOOK_AHEAD_DAYS).find((s) => s.start >= t);
+  return next ? new Date(next.start) : from; // no schedule in the weeks ahead — fall back
 }
 
 /** Whether a shop keeps any hours at all: one still to set them (it signs up first, then sets them) has none to read. */
@@ -129,7 +169,7 @@ export function hoursSayOpen(a: { openingHours?: WeeklyHours; closures?: readonl
  * shop is told on its own screen where it sets open or closed (`hoursSayOpen` on its record) — never by a notice.
  */
 export function openNow(a: { openState?: string; openingHours?: WeeklyHours; closures?: readonly ShopClosure[] }, zone: string | undefined, now: number): boolean {
-  if (a.openState !== 'open' || closureAt(a.closures, now)) return false;
+  if (a.openState !== 'open' || closureAt(a.closures, now, zone)) return false;
   return hoursSayOpen(a, zone, now) !== false;
 }
 
@@ -165,28 +205,117 @@ export function openNowAndNext(
 const OPENS_LOOK_AHEAD_DAYS = 14;
 
 /**
- * A shop's hours on the day `i` days after today on its clock: none where its week skips the day, the day's hours are not a real
- * span (closing at or before opening), or it planned to be closed that day.
+ * A shop's hours on the day `i` days after today on its clock: its periods that day (`[open, close]`, a close after midnight as
+ * the clock shows it), none where its week skips the day or it planned to be closed that day.
  */
-export function hoursOnDay(a: { openingHours?: WeeklyHours; closures?: readonly ShopClosure[] }, zone: string, now: number, i: number): { day: Weekday; open: string; close: string } | null {
+export function hoursOnDay(a: { openingHours?: WeeklyHours; closures?: readonly ShopClosure[] }, zone: string, now: number, i: number): { day: Weekday; periods: Array<[string, string]> } | null {
   const ymd = dayPlus(clockAt(now, zone).day, i);
-  const day = weekdayOf(ymd);
-  const h = a.openingHours?.[day];
-  if (!h || toMin(h.close) <= toMin(h.open) || closedThatDay(a.closures, ymd)) return null;
-  return { day, open: h.open, close: h.close };
+  const spans = openSpans(a.openingHours, a.closures, zone, ymd, 1);
+  return spans.length ? { day: weekdayOf(ymd), periods: spans.map((s) => [s.open, s.close] as [string, string]) } : null;
+}
+
+/** Until when a shop open by its hours now stays open, on its clock (HH:MM): the close of the period it is in. */
+export function openUntil(a: { openingHours?: WeeklyHours; closures?: readonly ShopClosure[] }, zone: string, now: number): string | undefined {
+  return spanAt(a.openingHours, a.closures, zone, now)?.close;
 }
 
 /**
- * 2026-12-17 — WHEN A SHOP CLOSED BY ITS HOURS OPENS NEXT, on its own clock: later today, or the first day within a fortnight its
- * week opens and it did not plan to be closed. Undefined where none is known. Asked only of a shop closed now ("near you", and
- * the shop picker's "Closed now, opens at 08:00").
+ * 2026-12-17 — A SHOP'S WHOLE WEEK, AS THE PUBLIC READS IT (the coordinator: "Showing the whole week of hours would be clearer"; the
+ * common practice of store locators: the week's hours with today marked, special closures said, on the shop's clock). Sunday first
+ * (index = getUTCDay(), as a week runs here); each day its periods, `[open, close]` on the shop's own clock, in order (a close at or
+ * before its open is after midnight, on the day it opened), none where it does not open. Small: town pages list many shops.
+ */
+export type WeekSpans = Array<Array<[string, string]>>;
+
+/** How far ahead a shop's planned closures are said beside its week: a fortnight, the week shown and the one after. */
+export const WEEK_CLOSURES_AHEAD_DAYS = 14;
+
+/** The week a shop set, Sunday first; none where it set no hours (then a page says nothing of its hours). */
+export function publicWeek(hours: WeeklyHours | undefined): WeekSpans | undefined {
+  if (!keepsHours(hours)) return undefined;
+  return DAYS.map((d) => periodsOf(hours[d]).map((p) => [p.open, p.close] as [string, string]));
+}
+
+/**
+ * The closures a shop planned that are going on or start within WEEK_CLOSURES_AHEAD_DAYS (today counted), on its own clock where it
+ * has one: their days only, never why. Soonest first.
+ */
+export function closedDaysWithin(closures: readonly ShopClosure[] | undefined, zone: string | undefined, now: number): ClosedDays[] {
+  const today = zone ? clockAt(now, zone).day : new Date(now).toISOString().slice(0, 10);
+  const last = dayPlus(today, WEEK_CLOSURES_AHEAD_DAYS - 1);
+  return closedDaysOf(closures, now, zone).filter((c) => c.from <= last && c.to >= today);
+}
+
+/**
+ * A SHOP'S WEEK ON A PUBLIC CARD: its week (`week`, publicWeek) and the clock it is read on (`clock`, an IANA zone, so a page marks
+ * today on the shop's clock and names that clock to a reader on another), only where it set hours; and `closedDays`, its planned
+ * closures within a fortnight, only where there are any. Nothing at all for a shop with neither.
+ */
+export function shopWeekOf(
+  a: { openingHours?: WeeklyHours; closures?: readonly ShopClosure[]; location?: { lat?: number; lng?: number } },
+  country: string | undefined,
+  now: number,
+  withClosures = true,
+): { week?: WeekSpans; clock?: string; closedDays?: ClosedDays[] } {
+  const zone = shopClock(country, a.location, now);
+  const week = publicWeek(a.openingHours);
+  const closedDays = withClosures ? closedDaysWithin(a.closures, zone, now) : [];
+  return { ...(week ? { week, ...(zone ? { clock: zone } : {}) } : {}), ...(closedDays.length ? { closedDays } : {}) };
+}
+
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+const isPeriod = (v: unknown): v is { open: string; close: string } => {
+  const p = v as { open?: unknown; close?: unknown } | null;
+  return Boolean(p && typeof p === 'object' && typeof p.open === 'string' && typeof p.close === 'string' && HHMM.test(p.open) && HHMM.test(p.close));
+};
+
+/**
+ * 2026-12-17 — HOURS AS A SHOP SETS THEM, checked before anything is written (what a public page shows day by day): only the seven
+ * days of the week, each closed (`null`) or up to MOST_PERIODS periods, each a time to open and a time to close (HH:MM, 00:00 to
+ * 23:59). By the common practice of Google Business Profile and OpenStreetMap: a period closing at or before it opens closes after
+ * midnight, on the day it opened; periods never overlap — each opens after the one before closes, and one past midnight ends
+ * before the next day's first opens; a period closing when it opens is refused (open all day is 00:00 to 23:59). Kept in order of
+ * opening: the first as `open`/`close`, the others in `more`. The Shop app marks a row by the same rules before it sends
+ * (frontend shared/shopHours.ts hoursProblem; the same cases are tested on both sides).
+ */
+export function hoursAsSet(input: unknown): WeeklyHours {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw refused('INVALID_INPUT', said('refuse.agent.hoursNotAWeek'), { field: 'openingHours' });
+  const out: WeeklyHours = {};
+  for (const [day, h] of Object.entries(input as Record<string, unknown>)) {
+    if (!(DAYS as string[]).includes(day)) throw refused('INVALID_INPUT', said('refuse.agent.hoursNotAWeek'), { field: 'openingHours', day });
+    if (h === null || h === undefined) {
+      out[day as Weekday] = null;
+      continue;
+    }
+    const v = h as { open?: unknown; close?: unknown; more?: unknown };
+    const more = v && typeof v === 'object' ? v.more : undefined;
+    if (!isPeriod(v) || (more !== undefined && (!Array.isArray(more) || !more.every(isPeriod)))) {
+      throw refused('INVALID_INPUT', said('refuse.agent.hoursNotAWeek'), { field: 'openingHours', day });
+    }
+    const list = [{ open: v.open, close: v.close }, ...((more as Array<{ open: string; close: string }> | undefined) ?? []).map((p) => ({ open: p.open, close: p.close }))];
+    if (list.length > MOST_PERIODS) throw refused('INVALID_INPUT', said('refuse.agent.hoursTooMany'), { field: 'openingHours', day, most: MOST_PERIODS });
+    if (list.some((p) => p.open === p.close)) throw refused('INVALID_INPUT', said('refuse.agent.hoursSameTime'), { field: 'openingHours', day });
+    const periods = periodsOf({ ...list[0], more: list.slice(1) });
+    if (periods.some((p, k) => k > 0 && p.from < periods[k - 1].to)) throw refused('INVALID_INPUT', said('refuse.agent.hoursOverlap'), { field: 'openingHours', day });
+    const [first, ...rest] = periods;
+    out[day as Weekday] = { open: first.open, close: first.close, ...(rest.length ? { more: rest.map((p) => ({ open: p.open, close: p.close })) } : {}) };
+  }
+  // Past midnight into the next day: it ends before that day's first period opens.
+  DAYS.forEach((day, i) => {
+    const last = periodsOf(out[day]).pop();
+    const next = periodsOf(out[DAYS[(i + 1) % 7]])[0];
+    if (last && next && last.to > 1440 && last.to - 1440 > next.from) throw refused('INVALID_INPUT', said('refuse.agent.hoursOverlap'), { field: 'openingHours', day: DAYS[(i + 1) % 7] });
+  });
+  return out;
+}
+
+/**
+ * 2026-12-17 — WHEN A SHOP CLOSED BY ITS HOURS OPENS NEXT, on its own clock: later today (after its lunch break too), or the first
+ * day within a fortnight its week opens and it did not plan to be closed. Undefined where none is known. Asked only of a shop closed
+ * now ("near you", and the shop picker's "Closed now, opens at 08:00").
  */
 export function nextOpening(a: { openingHours?: WeeklyHours; closures?: readonly ShopClosure[] }, zone: string, now: number): { day: Weekday; at: string; today: boolean } | undefined {
-  const today = hoursOnDay(a, zone, now, 0);
-  if (today && clockAt(now, zone).minutes < toMin(today.open)) return { day: today.day, at: today.open, today: true };
-  for (let i = 1; i <= OPENS_LOOK_AHEAD_DAYS; i += 1) {
-    const next = hoursOnDay(a, zone, now, i);
-    if (next) return { day: next.day, at: next.open, today: false };
-  }
-  return undefined;
+  const today = clockAt(now, zone).day;
+  const next = openSpans(a.openingHours, a.closures, zone, today, OPENS_LOOK_AHEAD_DAYS + 1).find((s) => s.start > now);
+  return next ? { day: weekdayOf(next.day), at: next.open, today: next.day === today } : undefined;
 }

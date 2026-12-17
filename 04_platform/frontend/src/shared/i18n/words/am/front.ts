@@ -115,6 +115,7 @@ export const words: Record<string, string> = {
   "front.near.opensToday": "አሁን ዝግ ነው፣ በ{time} ይከፈታል",
   "front.near.opensOn": "አሁን ዝግ ነው፣ {day} በ{time} ይከፈታል",
   "front.near.today": "ዛሬ ከ{from} እስከ {to}",
+  "front.near.todayHours": "ዛሬ {hours}",
   "front.near.notToday": "ዛሬ ክፍት አይደለም",
   "front.near.away": "{km} ኪ.ሜ ርቀት ላይ",
   "front.near.directions": "አቅጣጫዎች",

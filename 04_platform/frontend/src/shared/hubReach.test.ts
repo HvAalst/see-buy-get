@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { dayName, HUB_WEEK, openNowLine, telOf } from './hubReach';
+import { HUB_WEEK, openNowLine, telOf } from './hubReach';
+import { weekDayName } from './shopWeek';
 import { t } from './i18n';
 
 describe('a hub’s hours and how to reach it, said the same in every app', () => {
   it('runs its week Sunday to Saturday, and names a day from the calendar, short or in full', () => {
     expect(HUB_WEEK).toEqual(['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']);
-    expect(HUB_WEEK.map((d) => dayName(d))).toEqual(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
-    expect(dayName('sat', 'long')).toBe('Saturday');
+    // 2026-12-17 — the one weekday name every app says (shared/shopWeek.ts).
+    expect(HUB_WEEK.map((d) => weekDayName(d, undefined, 'short'))).toEqual(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
+    expect(weekDayName('sat', undefined)).toBe('Saturday');
     // Something that is not a day is said as it came, never as some other day.
-    expect(dayName('holiday')).toBe('holiday');
+    expect(weekDayName('holiday', undefined)).toBe('holiday');
   });
 
   it('says whether it is open now as the server read it on the hub’s own clock: until when, or when it opens next', () => {

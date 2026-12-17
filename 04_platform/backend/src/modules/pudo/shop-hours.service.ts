@@ -3,7 +3,7 @@ import { MailService } from '../../foundation/mail/mail.service';
 import { appUrl } from '../../foundation/mail/mail.templates';
 import { accountFor } from './addressed-to';
 import { AgentService } from './agent.service';
-import { fullDaysOf } from './hours';
+import { fullDaysOf, shopClock } from './hours';
 import { noticeOf, said, type Said } from './notice-words/say';
 import { NotificationService } from './notification.service';
 import { ParcelService } from './parcel.service';
@@ -45,18 +45,20 @@ export function shopHoursWatch(agents: Pick<AgentService, 'list' | 'hoursShort' 
   return agents
     .list()
     .map((a): ShopHoursWatchRow | undefined => {
+      // 2026-12-17 — its closures' days read on its own clock (shop-closure.ts), as its hours are.
+      const zone = shopClock(agents.countryOf(a), a.location, now);
       const closures = (a.closures ?? [])
-        .filter((c) => closureLive(c, now))
+        .filter((c) => closureLive(c, now, zone))
         .sort((x, y) => x.from.localeCompare(y.from))
         .map((c) => {
-          const s = closureSpan(c)!;
-          return { closureId: c.closureId, from: c.from, to: lastDayOf(c), ...(c.reason ? { reason: c.reason } : {}), plannedAt: c.plannedAt, ...(c.shortNotice ? { shortNotice: true } : {}), ...(s.start <= now ? { now: true } : {}) };
+          const s = closureSpan(c, zone)!;
+          return { closureId: c.closureId, from: c.from, to: lastDayOf(c, zone), ...(c.reason ? { reason: c.reason } : {}), plannedAt: c.plannedAt, ...(c.shortNotice ? { shortNotice: true } : {}), ...(s.start <= now ? { now: true } : {}) };
         });
       if (!short.has(a.did) && !closures.length) return undefined;
       const country = agents.countryOf(a);
       // 2026-12-16 (E11) — its closed days this year, the year read on its own country's clock (as a shop's day is, shop-take-out).
       const year = clockAt(now, clocksOfCountry(country, now)[0] ?? 'UTC').day.slice(0, 4);
-      return { did: a.did, shopName: a.shopName, country, ...(short.has(a.did) ? { fullDays: fullDaysOf(a.openingHours) } : {}), leastDays: MIN_OPEN_DAYS, leastDayHours: MIN_DAY_HOURS, closures, year: closureYear(year, a.closures, a.closureDaysTaken) };
+      return { did: a.did, shopName: a.shopName, country, ...(short.has(a.did) ? { fullDays: fullDaysOf(a.openingHours) } : {}), leastDays: MIN_OPEN_DAYS, leastDayHours: MIN_DAY_HOURS, closures, year: closureYear(year, a.closures, a.closureDaysTaken, zone) };
     })
     .filter((r): r is ShopHoursWatchRow => Boolean(r))
     .sort((x, y) => Number(x.fullDays === undefined) - Number(y.fullDays === undefined) || (x.closures[0]?.from ?? '').localeCompare(y.closures[0]?.from ?? '') || x.shopName.localeCompare(y.shopName));
@@ -100,10 +102,11 @@ export class ShopHoursService {
     const due = dueAt(p);
     if (due === undefined) return false;
     const shop = this.agents.find(p.destAgentDid);
-    const closure = shop ? closureAt(shop.closures, due) : undefined;
-    if (!shop || !closure || !closureLive(closure, now) || p.closureToldFor?.includes(closure.closureId)) return false;
+    const zone = shop ? this.agents.clockOf(shop, now) : undefined;
+    const closure = shop ? closureAt(shop.closures, due, zone) : undefined;
+    if (!shop || !closure || !closureLive(closure, now, zone) || p.closureToldFor?.includes(closure.closureId)) return false;
     const from = closure.from;
-    const to = lastDayOf(closure);
+    const to = lastDayOf(closure, zone);
     this.parcels.noteClosureTold(p, closure.closureId);
     this.tellReceiver(p, shop.shopName, said('shopHours.closure.title', { shop: shop.shopName, from: daySaid(from), to: daySaid(to) }), said('shopHours.closureOnWay.body', { shop: shop.shopName, from: daySaid(from), to: daySaid(to) }), { from, to, onTheWay: true });
     return true;
@@ -133,7 +136,8 @@ export class ShopHoursService {
    * closure as it was planned, where it was changed or called off — those are the receivers told of it then).
    */
   private onTheWayInto(did: string, closure: ShopClosure): Parcel[] {
-    const s = closureSpan(closure);
+    const shop = this.agents.find(did);
+    const s = closureSpan(closure, shop ? this.agents.clockOf(shop) : undefined);
     if (!s) return [];
     return this.parcels.list().filter((p) => {
       if (p.destAgentDid !== did || !ON_THE_WAY.includes(p.status)) return false;
@@ -152,7 +156,7 @@ export class ShopHoursService {
     const shop = this.agents.find(did);
     if (!shop) return 0;
     const from = closure.from;
-    const to = lastDayOf(closure);
+    const to = lastDayOf(closure, this.agents.clockOf(shop));
     // Called off after it started: the shop is open now; the days it was closed are given back when the sweep sees it over.
     const calledOff = how === 'calledOff';
     const title: Said = calledOff ? said('shopHours.closureCalledOff.title', { shop: shop.shopName }) : how === 'shortened' ? said('shopHours.closureChanged.title', { shop: shop.shopName, from: daySaid(from), to: daySaid(to) }) : said('shopHours.closure.title', { shop: shop.shopName, from: daySaid(from), to: daySaid(to) });
@@ -204,7 +208,7 @@ export class ShopHoursService {
     for (const shop of this.agents.list()) {
       for (const c of shop.closures ?? []) {
         if (c.timeGivenAt) continue;
-        const s = closureSpan(c);
+        const s = closureSpan(c, this.agents.clockOf(shop, now));
         if (!s || s.end > now) continue;
         for (const p of this.shelfOf(shop.did)) {
           const ms = this.parcels.giveClosedTimeBack(p.parcelId, s.start, s.end);

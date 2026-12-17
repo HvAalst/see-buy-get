@@ -4,10 +4,10 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
-import { t } from '../../shared/i18n';
+import { formatDate, t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
-import { closureAsk, closureAskSaid, closureDaysByYear, closureStanding, closureYear, fullDaysOf, meetsShopHours, shortNotice, thisYear, todayYmd, ymdPlus } from '../../shared/shopHours';
-import { ClosuresSheet, closuresRowSub } from './screens/ClosuresSheet';
+import { closureAsk, closureAskSaid, closureDaysByYear, closureDaysSaid, closureStanding, closureYear, fullDaysOf, localClock, meetsShopHours, shortNotice, thisYear, todayYmd, ymdPlus } from '../../shared/shopHours';
+import { ClosuresSheet, closuresRowSub, shopClockOf } from './screens/ClosuresSheet';
 import type { AgentState } from './useAgentApp';
 import type { AgentView, ShopClosureView } from './types';
 
@@ -30,9 +30,10 @@ describe('a shop’s least hours, as the app says them', () => {
   it('the hours sheet says the least and how many such days, and an approved shop cannot save hours below it', () => {
     const src = readFileSync(join(__dirname, 'screens', 'HomeScreen.tsx'), 'utf8').replace(/\r\n/g, '\n');
     expect(src).toContain("t('agent.hours.rule', { days: least.days, hours: least.dayHours })");
-    expect(src).toContain('disabled={held && !meets}');
+    // 2026-12-17 — and hours the server would refuse (hours-sheet.test.tsx) are not sent either.
+    expect(src).toContain('disabled={(held && !meets) || anyWrong}');
     // A refusal keeps the sheet open, to put it right.
-    expect(src).toContain('if (await actions.saveHours(draft as Record<string, { open: string; close: string } | null>)) onClose();');
+    expect(src).toContain('if (await actions.saveHours(draft as Record<string, DayHours | null>)) onClose();');
   });
 });
 
@@ -108,7 +109,7 @@ describe('Closed for some days, tapped', () => {
       reason.dispatchEvent(new Event('input', { bubbles: true }));
     });
     await tap(withText(document.body, 'button', t('agent.closures.plan')));
-    const start = ymdPlus(todayYmd(), 14);
+    const start = ymdPlus(todayYmd(Date.now(), localClock()), 14);
     expect(actions.planClosure).toHaveBeenCalledWith({ from: start, to: start, reason: 'Family holiday' });
   });
 
@@ -116,14 +117,14 @@ describe('Closed for some days, tapped', () => {
     await mount(shop());
     const from = document.getElementById('closure-from') as HTMLInputElement;
     await act(async () => {
-      from.value = todayYmd();
+      from.value = todayYmd(Date.now(), localClock());
       from.dispatchEvent(new Event('input', { bubbles: true }));
     });
     expect(text()).toContain(t('agent.closures.shortNoticeTitle', { notice: 14 }));
     expect(text()).toContain(t('agent.closures.shortNoticeBody'));
     const to = document.getElementById('closure-to') as HTMLInputElement;
     await act(async () => {
-      from.value = ymdPlus(todayYmd(), 20);
+      from.value = ymdPlus(todayYmd(Date.now(), localClock()), 20);
       from.dispatchEvent(new Event('input', { bubbles: true }));
       to.value = ymdPlus(todayYmd(), 19);
       to.dispatchEvent(new Event('input', { bubbles: true }));
@@ -154,7 +155,7 @@ describe('Closed for some days, tapped', () => {
     const actions = await mount(shop({ closureDaysTaken: { [year]: 42, [next]: 42 } }));
     expect(text()).toContain(t('agent.closures.limits', { most: 42, max: 21, apart: 7 }));
     expect(text()).toContain(t('agent.closures.year', { year, used: 42, most: 42, left: 0 }));
-    const said = closureAskSaid({ from: ymdPlus(todayYmd(), 14), to: ymdPlus(todayYmd(), 14) }, Date.now(), { closures: [], taken: { [year]: 42, [next]: 42 } })!;
+    const said = closureAskSaid({ from: ymdPlus(todayYmd(Date.now(), localClock()), 14), to: ymdPlus(todayYmd(), 14) }, Date.now(), { closures: [], taken: { [year]: 42, [next]: 42 } })!;
     expect(text()).toContain(t('agent.closures.ask.year', { year: said.year!, left: 0, most: 42 }));
     const plan = withText(document.body, 'button', t('agent.closures.plan')) as HTMLButtonElement;
     expect(plan.disabled).toBe(true);
@@ -168,5 +169,19 @@ describe('Closed for some days, tapped', () => {
     expect(now).not.toBe(t('agent.closures.rowNone'));
     expect(now).toContain('2026');
     expect(closuresRowSub({ closures: [{ closureId: 'c', from: '2026-12-10', to: '2026-12-12', plannedAt: '' } as ShopClosureView] }, t, NOW)).toBe(t('agent.closures.rowNone'));
+  });
+
+  it('2026-12-17 — reads a closure’s days and the year on the clock its record carries, not the phone’s (an owner abroad)', () => {
+    // 22:30 UTC on 17 December: already the 18th in Nairobi, still the 17th in Lima.
+    const at = Date.parse('2026-12-17T22:30:00Z');
+    const closures = [{ closureId: 'c', from: '2026-12-18', to: '2026-12-19', plannedAt: '' } as ShopClosureView];
+    const days = closureDaysSaid(closures[0], (iso) => formatDate(iso, { day: 'numeric', month: 'short', year: 'numeric' }), 'Africa/Nairobi');
+    expect(closuresRowSub({ closures, clock: 'Africa/Nairobi' }, t, at)).toBe(t('agent.closures.rowNow', days));
+    expect(closuresRowSub({ closures, clock: 'America/Lima' }, t, at)).toBe(t('agent.closures.rowNext', days));
+    expect(shopClockOf({ clock: 'Africa/Nairobi' })).toBe('Africa/Nairobi');
+    expect(shopClockOf({})).toBe(localClock());
+    // The year turns on the shop's wall: 22:00 UTC on 31 December is already the next year in Nairobi.
+    expect(thisYear(Date.parse('2026-12-31T22:00:00Z'), 'Africa/Nairobi')).toBe('2027');
+    expect(thisYear(Date.parse('2026-12-31T22:00:00Z'), 'America/Lima')).toBe('2026');
   });
 });

@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { Button, Icon, Note } from '../../../shared/ui';
 import { useT, type Translate } from '../../../shared/i18n';
+import { ShopWeek } from '../../../shared/ui/ShopWeek';
 import { money } from '../logic';
 import type { ConsumerParcelView, MoveView, NetworkPoint } from '../types';
 
@@ -123,9 +124,12 @@ export function MoveDropOff({
       </div>
     );
   }
+  // 2026-12-17 — the week of the shop it would go to, as the map's preview shows it (shared/ui/ShopWeek.tsx): when it can be brought there.
+  const to = points.find((p) => p.did === view.to.did);
   return (
     <div>
       <Note tone={view.canMove ? 'info' : 'warn'} icon={view.canMove ? 'repeat' : 'block'} title={view.canMove ? t('send.move.title', { shop: view.to.shopName }) : t('send.move.noTitle', { shop: view.to.shopName })} detail={moveSaysSend(view, t)} />
+      {to?.week ? <ShopWeek card={{ week: to.week, clock: to.clock, closedDays: to.closures }} /> : null}
       {refused ? <p class="hint hint--danger">{refused}</p> : null}
       {view.canMove ? (
         <Button

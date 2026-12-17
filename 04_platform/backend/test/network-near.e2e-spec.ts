@@ -41,6 +41,18 @@ describe('the shops near you, over the wire', () => {
     expect(items.length).toBeLessThanOrEqual(10);
     expect(items.every((s) => s.slug === town.slug && typeof s.open === 'boolean')).toBe(true);
     expect(JSON.stringify(res.body)).not.toMatch(/did:|"did"|closureId|phone/i);
+    // 2026-12-17 — a shop's whole week, Sunday first, where it set hours: seven days of HH:MM spans on a named clock; its planned
+    // closures by their days, never why. The same on a town page.
+    const shops = [...res.body.items, ...town.shops] as Array<{ week?: string[][][]; clock?: string; closedDays?: Array<Record<string, string>> }>;
+    for (const s of shops) {
+      if (s.week) {
+        expect(s.week).toHaveLength(7);
+        for (const day of s.week) for (const span of day) expect(span.join('-')).toMatch(/^\d{2}:\d{2}-\d{2}:\d{2}$/);
+      }
+      if (s.clock) expect(s.week).toBeDefined();
+      for (const c of s.closedDays ?? []) expect(Object.keys(c).sort()).toEqual(['from', 'to']);
+    }
+    expect(JSON.stringify(towns)).not.toMatch(/closureId|"reason"/);
 
     const pin = town.shops.find((s) => s.location)?.location;
     if (pin) {

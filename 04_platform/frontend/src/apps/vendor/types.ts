@@ -1,3 +1,4 @@
+import type { WeekSpans } from '../../shared/shopWeek';
 /**
  * Local view types for the vendor console. Same contract stance as every other app: honest
  * view types declared once, `narrow()` in api.ts as the single cast site. Field names
@@ -345,6 +346,9 @@ export interface NetworkPoint {
   freeSlots?: number;
   /** 2026-12-15 (E6) — the days it planned to be closed, still to come or going on: whole days, never why. */
   closures?: Array<{ from: string; to: string }>;
+  /** 2026-12-17 — its whole week, Sunday first, each day its periods on its own clock (`clock`, an IANA zone): only where it set hours. */
+  week?: WeekSpans;
+  clock?: string;
 }
 
 /** An address or a place, found: `exact` a house, `approx` a street's or a town's middle. */

@@ -15224,7 +15224,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Agent"
+                  "type": "object"
                 }
               }
             }
@@ -23145,7 +23145,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Agent"
+                  "type": "object"
                 }
               }
             }
@@ -23185,7 +23185,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Agent"
+                  "type": "object"
                 }
               }
             }
@@ -23226,7 +23226,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Agent"
+                  "type": "object"
                 }
               }
             }
@@ -23267,7 +23267,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Agent"
+                  "type": "object"
                 }
               }
             }
@@ -23316,7 +23316,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Agent"
+                  "type": "object"
                 }
               }
             }
@@ -23355,7 +23355,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Agent"
+                  "type": "object"
                 }
               }
             }
@@ -23396,7 +23396,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Agent"
+                  "type": "object"
                 }
               }
             }
@@ -23459,7 +23459,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Agent"
+                  "type": "object"
                 }
               }
             }
@@ -23500,7 +23500,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Agent"
+                  "type": "object"
                 }
               }
             }
@@ -23541,7 +23541,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Agent"
+                  "type": "object"
                 }
               }
             }
@@ -23651,7 +23651,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Agent"
+                  "type": "object"
                 }
               }
             }
@@ -27514,7 +27514,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Agent"
+                  "type": "object"
                 }
               }
             }
@@ -90580,7 +90580,8 @@
         "properties": {
           "openingHours": {
             "type": "object",
-            "additionalProperties": true
+            "additionalProperties": true,
+            "description": "Each day of the week (sun … sat): null where it is closed, else its first period `open`/`close` (HH:MM) and up to two more in\n`more` (a lunch break). A period closing at or before it opens closes after midnight, on the day it opened (hours.ts hoursAsSet)."
           }
         },
         "required": [
@@ -95835,6 +95836,49 @@
           "basis"
         ]
       },
+      "ClosedDaysView": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "ShopHoursOnPage": {
+        "type": "object",
+        "properties": {
+          "week": {
+            "type": "array",
+            "description": "Sunday first (index = getUTCDay()); each day its spans [open, close], HH:MM on the shop’s clock; none: closed",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "clock": {
+            "type": "string",
+            "description": "The shop’s clock, an IANA time zone, where one can be said"
+          },
+          "closedDays": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClosedDaysView"
+            }
+          }
+        }
+      },
       "ProfileView": {
         "type": "object",
         "properties": {
@@ -95938,6 +95982,14 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/HubOnPage"
+              }
+            ]
+          },
+          "shopHours": {
+            "description": "2026-12-17 — A SHOP'S WEEK on its page, as its town page and \"near you\" say it. Absent where it set no hours and planned no closure.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShopHoursOnPage"
               }
             ]
           },

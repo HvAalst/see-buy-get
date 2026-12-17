@@ -22,6 +22,7 @@ export const enNear = {
   'front.near.opensToday': 'Closed now, opens at {time}',
   'front.near.opensOn': 'Closed now, opens {day} at {time}',
   'front.near.today': 'Today {from} to {to}',
+  'front.near.todayHours': 'Today {hours}',
   'front.near.notToday': 'Not open today',
   'front.near.away': '{km} km away',
   'front.near.directions': 'Directions',

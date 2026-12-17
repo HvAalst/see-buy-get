@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import type { GeoPoint } from '../geo';
 import { Sheet } from './Sheet';
 import { Checklist } from './Checklist';
@@ -12,6 +13,8 @@ export interface ShopDetailSheetProps {
   /** The detail rows — consumer-formatted (price, distance, open, rating, …), so each screen keeps its
    *  own money/distance formatting and its own emphasis. */
   lines: string[];
+  /** 2026-12-17 — more under the lines, drawn by the picker: the Send app's shop's whole week (shared/ui/ShopWeek.tsx). */
+  extra?: ComponentChildren;
   /** Shown as a "Navigate there" deep link when present (G3b). */
   location?: GeoPoint | null;
   /** The confirm action. OMIT for an info-only sheet (e.g. reference pins with nothing to choose). */
@@ -27,11 +30,12 @@ export interface ShopDetailSheetProps {
  * `onChoose`); this owns the LAYOUT + the design contract (exactly one solid-blue CTA — the choose action;
  * Navigate is an outline link, Close is a link). No `onChoose` → an information-only sheet.
  */
-export function ShopDetailSheet({ open, title, subtitle, lines, location, onChoose, chooseLabel = 'Choose', chooseDisabled, onClose }: ShopDetailSheetProps) {
+export function ShopDetailSheet({ open, title, subtitle, lines, extra, location, onChoose, chooseLabel = 'Choose', chooseDisabled, onClose }: ShopDetailSheetProps) {
   return (
     <Sheet open={open} onClose={onClose} title={title}>
       {subtitle ? <p class="scr__lede">{subtitle}</p> : null}
       {lines.length ? <Checklist items={lines} /> : null}
+      {extra}
       {location ? (
         <div style="margin:12px 0">
           <OpenInMaps point={location} label="Navigate there" />

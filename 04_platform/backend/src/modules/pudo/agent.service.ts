@@ -24,7 +24,7 @@ import { ACCOUNT_CODES } from '../../foundation/books/books.types';
 import { Geocoder, GEOCODER, type PlacedFrom } from './geocoder';
 import { countryOfSite, requireCountryCode } from './country';
 import { MediaService } from './media.service';
-import { fullDaysOf, meetsHoursRule } from './hours';
+import { fullDaysOf, hoursAsSet, meetsHoursRule, shopClock } from './hours';
 import { closureAt, closureCalledOff, closureOverlapping, closurePlanned, closureShortened, closuresForgotten, closuresKept, daySaid, lastDayOf, liveClosure, type ShopClosure } from './shop-closure';
 import { locatedByOf } from './shop-set-up';
 import { Agent, AgentRequirements, AgentStatus, GeoPoint, KycDocuments, ShelfConfig, SiteToolsView, WeeklyHours } from './pudo.types';
@@ -174,6 +174,15 @@ export class AgentService {
   }
 
   /**
+   * 2026-12-17 — A SHOP'S OWN CLOCK (hours.ts shopClock): its country's only one, else the one its pin is clearly nearest; none where
+   * neither can be said. Its hours AND the days of its planned closures are read on it (shop-closure.ts): a holiday from 24 December
+   * starts at midnight on the shop's wall, not at midnight in UTC.
+   */
+  clockOf(agent: Agent, now: number = Date.now()): string | undefined {
+    return shopClock(this.countryOf(agent), agent.location, now);
+  }
+
+  /**
    * The sister that contracts this shop — resolved from the country the shop is IN, not from the country
    * the deployment happens to run in. Those were the same answer while the network was one country and
    * are not the same question, which is what made a shop in Addis come out contracted to Nairobi.
@@ -274,7 +283,8 @@ export class AgentService {
 
     // Eligibility filter (18.1) — block ineligible applicants up front. 2026-12-09 — a shop put on the network by staff comes with
     // no hours and no shelf (the owner, S5): those two are its own to set, and are held to a shop's least when it sends its papers.
-    const openingHours: WeeklyHours = input.openingHours ?? {};
+    // 2026-12-17 — the hours as a public page shows them day by day: seven days, HH:MM, each closing after it opens (hours.ts hoursAsSet).
+    const openingHours: WeeklyHours = input.openingHours ? hoursAsSet(input.openingHours) : {};
     const shelf: ShelfConfig = input.shelf ?? { rows: 0, cols: 0 };
     const unmet = this.unmetRequirementsSaid({ openingHours, shelf, requirements: input.requirements, country }, { shopSetsItsOwn: !input.openingHours && !input.shelf });
     if (unmet.length) throw refused('REQUIREMENTS_NOT_MET', said('refuse.agent.requirementsNotMet', { unmet: listOf(unmet, '; ') }));
@@ -685,8 +695,10 @@ export class AgentService {
    * have and what to do — a holiday is a planned closure, not shorter hours. Before approval any hours are kept: the shop is shown what
    * is still to set (shop-set-up.ts), and its papers wait for it.
    */
-  setHours(did: string, openingHours: WeeklyHours): Agent {
+  setHours(did: string, asked: WeeklyHours): Agent {
     const agent = this.require(did);
+    // 2026-12-17 — seven days, HH:MM, each closing after it opens: a public page shows them day by day (hours.ts hoursAsSet).
+    const openingHours = hoursAsSet(asked);
     if (APPROVED.includes(agent.status) && !meetsHoursRule(openingHours)) {
       const days = fullDaysOf(openingHours);
       throw refused('REQUIREMENTS_NOT_MET', said('refuse.agent.hoursBelowRule', { days: MIN_OPEN_DAYS, hours: MIN_DAY_HOURS, has: days, more: MIN_OPEN_DAYS - days }), { field: 'openingHours', fullDays: days });
@@ -717,7 +729,8 @@ export class AgentService {
 
   /** Its closures as kept: every one not over, and those over or called off within CLOSURE_KEPT_DAYS. */
   closuresOf(did: string, now: number = Date.now()): ShopClosure[] {
-    return closuresKept(this.require(did).closures, now);
+    const agent = this.require(did);
+    return closuresKept(agent.closures, now, this.clockOf(agent, now));
   }
 
   /**
@@ -728,8 +741,9 @@ export class AgentService {
     const agent = this.require(did);
     if (!APPROVED.includes(agent.status)) throw refused('INVALID_STATE', said('refuse.closure.notApprovedYet'));
     // 2026-12-16 (E11) — with the days of the closures forgotten, so the year's limit counts them (shop-closure.ts closuresForgotten).
-    const { kept, taken } = closuresForgotten(agent.closures, agent.closureDaysTaken, now);
-    const closure = closurePlanned(kept, input, now, taken);
+    const zone = this.clockOf(agent, now);
+    const { kept, taken } = closuresForgotten(agent.closures, agent.closureDaysTaken, now, zone);
+    const closure = closurePlanned(kept, input, now, taken, zone);
     agent.closures = [...kept, closure].sort((x, y) => x.from.localeCompare(y.from));
     if (taken) agent.closureDaysTaken = taken;
     else delete agent.closureDaysTaken;
@@ -741,8 +755,9 @@ export class AgentService {
   /** ITS LAST DAY BROUGHT FORWARD (shop-closure.ts closureShortened). */
   shortenClosure(did: string, closureId: string, to: unknown, now: number = Date.now()): ShopClosure {
     const agent = this.require(did);
-    const before = liveClosure(agent.closures, closureId, now);
-    const after = closureShortened(before, to, now);
+    const zone = this.clockOf(agent, now);
+    const before = liveClosure(agent.closures, closureId, now, zone);
+    const after = closureShortened(before, to, now, zone);
     agent.closures = (agent.closures ?? []).map((c) => (c.closureId === closureId ? after : c));
     this.agents.set(did, agent);
     this.closureTold(did, after, 'shortened', before);
@@ -752,8 +767,9 @@ export class AgentService {
   /** CALLED OFF: before its first day it closes nothing; during it, the shop opens again now. */
   callOffClosure(did: string, closureId: string, now: number = Date.now()): ShopClosure {
     const agent = this.require(did);
-    const before = liveClosure(agent.closures, closureId, now);
-    const after = closureCalledOff(before, now);
+    const zone = this.clockOf(agent, now);
+    const before = liveClosure(agent.closures, closureId, now, zone);
+    const after = closureCalledOff(before, now, zone);
     agent.closures = (agent.closures ?? []).map((c) => (c.closureId === closureId ? after : c));
     this.agents.set(did, agent);
     this.closureTold(did, after, 'calledOff', before);
@@ -776,7 +792,7 @@ export class AgentService {
     let gone = 0;
     for (const agent of this.agents.values()) {
       if (!agent.closures?.length && !agent.closureDaysTaken) continue;
-      const { kept, taken } = closuresForgotten(agent.closures, agent.closureDaysTaken, now);
+      const { kept, taken } = closuresForgotten(agent.closures, agent.closureDaysTaken, now, this.clockOf(agent, now));
       const sameTaken = JSON.stringify(taken ?? null) === JSON.stringify(agent.closureDaysTaken ?? null);
       if (kept.length === (agent.closures?.length ?? 0) && sameTaken) continue;
       gone += (agent.closures?.length ?? 0) - kept.length;
@@ -790,13 +806,13 @@ export class AgentService {
   }
 
   /** The closure this shop planned covering an instant, where one does. */
-  closureAtTime(agent: Pick<Agent, 'closures'> | undefined, t: number = Date.now()): ShopClosure | undefined {
-    return closureAt(agent?.closures, t);
+  closureAtTime(agent: Agent | undefined, t: number = Date.now()): ShopClosure | undefined {
+    return agent ? closureAt(agent.closures, t, this.clockOf(agent, t)) : undefined;
   }
 
   /** A closure covering any moment between two instants, where one does. */
-  closureBetween(agent: Pick<Agent, 'closures'> | undefined, from: number, to: number): ShopClosure | undefined {
-    return closureOverlapping(agent?.closures, from, to);
+  closureBetween(agent: Agent | undefined, from: number, to: number): ShopClosure | undefined {
+    return agent ? closureOverlapping(agent.closures, from, to, this.clockOf(agent, from)) : undefined;
   }
 
   /**
@@ -805,12 +821,12 @@ export class AgentService {
    */
   closedNow(did: string | undefined, now: number = Date.now()): boolean {
     const agent = did ? this.agents.get(did) : undefined;
-    return Boolean(agent && (agent.openState === 'closed' || closureAt(agent.closures, now)));
+    return Boolean(agent && (agent.openState === 'closed' || closureAt(agent.closures, now, this.clockOf(agent, now))));
   }
 
   /** Not offered for a new parcel: closed, by its own plan, at some moment in the next CLOSED_SOON_H hours. */
-  closedSoon(agent: Pick<Agent, 'closures'>, now: number = Date.now()): boolean {
-    return Boolean(closureOverlapping(agent.closures, now, now + CLOSED_SOON_H * 3_600_000));
+  closedSoon(agent: Agent, now: number = Date.now()): boolean {
+    return Boolean(closureOverlapping(agent.closures, now, now + CLOSED_SOON_H * 3_600_000, this.clockOf(agent, now)));
   }
 
   /**
@@ -1384,8 +1400,9 @@ export class AgentService {
     if (agent && this.stopNow(agent.did, now)) throw refused('FORBIDDEN', said('refuse.agent.shopNotTaking', { shop: agent.shopName }), { reason: 'shop_stopped', shop: agent.did });
     // 2026-12-15 — closed by its own plan at some moment in the next CLOSED_SOON_H hours (E6): said with its days, which are public —
     // never why. A closure further off is asked where the journey is planned: whether the parcel would arrive while it is closed.
-    const closed = agent ? closureOverlapping(agent.closures, now, now + CLOSED_SOON_H * 3_600_000) : undefined;
-    if (agent && closed) throw refused('FORBIDDEN', said('refuse.closure.shopClosedThen', { shop: agent.shopName, from: daySaid(closed.from), to: daySaid(lastDayOf(closed)) }), { reason: 'shop_closed', shop: agent.did, from: closed.from, to: lastDayOf(closed) });
+    const zone = agent ? this.clockOf(agent, now) : undefined;
+    const closed = agent ? closureOverlapping(agent.closures, now, now + CLOSED_SOON_H * 3_600_000, zone) : undefined;
+    if (agent && closed) throw refused('FORBIDDEN', said('refuse.closure.shopClosedThen', { shop: agent.shopName, from: daySaid(closed.from), to: daySaid(lastDayOf(closed, zone)) }), { reason: 'shop_closed', shop: agent.did, from: closed.from, to: lastDayOf(closed, zone) });
   }
 
   /**

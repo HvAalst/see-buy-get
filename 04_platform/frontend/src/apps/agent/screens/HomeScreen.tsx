@@ -21,7 +21,7 @@ import type { LessonAsk } from '../../../shared/learn/LearnPlayer';
 import { SiteToolsSheet } from '../../../shared/site-tools/SiteToolsSheet';
 import type { AgentActions, AgentState, Screen } from '../useAgentApp';
 import type { GeoPoint } from '../../../shared/geo';
-import type { AgentView, Weekday, WeeklyHours } from '../types';
+import type { AgentView, DayHours, Weekday, WeeklyHours } from '../types';
 import { useConnectivity } from '../../../shared/connectivity';
 import { DeclarationCard } from '../../../shared/DeclarationCard';
 import { RecordDeclarationCard } from '../../../shared/RecordDeclarationCard';
@@ -29,7 +29,7 @@ import type { SbgClient } from '../../../lib/sbg';
 import { ComingInCard } from './ComingInCard';
 import { TakeOutRow, TakeOutSheet } from './TakeOutSheet';
 import { SiteNameSheet } from '../../../shared/SiteNameSheet';
-import { fullDaysOf, meetsShopHours, SHOP_LEAST_DAYS, SHOP_LEAST_DAY_HOURS } from '../../../shared/shopHours';
+import { closesNextDay, fullDaysOf, hoursProblems, meetsShopHours, MOST_PERIODS, SHOP_LEAST_DAYS, SHOP_LEAST_DAY_HOURS, type HoursAsk, type HoursPeriod } from '../../../shared/shopHours';
 import { ClosuresSheet, closuresRowSub } from './ClosuresSheet';
 
 // This app's lesson pictures, and no other app's (shared/learn/pictures.tsx says why).
@@ -750,10 +750,17 @@ export function NameSheet({ open, onClose, state, actions }: { open: boolean; on
   );
 }
 
+/** 2026-12-17 — what is wrong with a day's hours, said in its row (shared/shopHours.ts hoursProblems), as the server refuses them. */
+const HOURS_WRONG: Record<HoursAsk, MessageKey> = {
+  form: 'agent.hours.wrong.form',
+  many: 'agent.hours.wrong.many',
+  same: 'agent.hours.wrong.same',
+  overlap: 'agent.hours.wrong.overlap',
+};
 /** Approved: hours below a shop's least are refused (E6) — before, any hours are kept, and the papers wait for them. */
 const HELD_TO_HOURS: ReadonlyArray<AgentView['status']> = ['APPROVED_UNFUNDED', 'ACTIVE', 'LOCKED'];
 
-function HoursSheet({ open, onClose, state, actions, onClosures }: { open: boolean; onClose: () => void; state: AgentState; actions: AgentActions; onClosures: () => void }) {
+export function HoursSheet({ open, onClose, state, actions, onClosures }: { open: boolean; onClose: () => void; state: AgentState; actions: AgentActions; onClosures: () => void }) {
   const t = useT();
   const agent = state.agent;
   const [draft, setDraft] = useState<WeeklyHours>({});
@@ -763,12 +770,39 @@ function HoursSheet({ open, onClose, state, actions, onClosures }: { open: boole
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const setDay = (day: Weekday, value: { open: string; close: string } | null) => setDraft((d) => ({ ...d, [day]: value }));
+  const setDay = (day: Weekday, value: DayHours | null) => setDraft((d) => ({ ...d, [day]: value }));
+  // 2026-12-17 — up to MOST_PERIODS periods a day (a lunch break), by the common practice of Google Business Profile: the first is
+  // the day's open/close, the others follow in `more`. Each is edited where it stands; one added after the last, two hours on.
+  const periodsOf = (d: DayHours): HoursPeriod[] => [{ open: d.open, close: d.close }, ...(d.more ?? [])];
+  const asDay = (list: HoursPeriod[]): DayHours => ({ open: list[0].open, close: list[0].close, ...(list.length > 1 ? { more: list.slice(1) } : {}) });
+  const setPeriod = (day: Weekday, k: number, value: HoursPeriod) =>
+    setDraft((d) => {
+      const list = d[day] ? periodsOf(d[day]!) : [];
+      list[k] = value;
+      return { ...d, [day]: asDay(list) };
+    });
+  const addPeriod = (day: Weekday) =>
+    setDraft((d) => {
+      const list = d[day] ? periodsOf(d[day]!) : [];
+      const [h, m] = (list[list.length - 1]?.close ?? '12:00').split(':').map(Number);
+      const from = Math.min(((h || 0) + 1) * 60 + (m || 0), 22 * 60);
+      const hm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+      return { ...d, [day]: asDay([...list, { open: hm(from), close: hm(Math.min(from + 4 * 60, 23 * 60 + 59)) }]) };
+    });
+  const removePeriod = (day: Weekday, k: number) =>
+    setDraft((d) => {
+      const list = d[day] ? periodsOf(d[day]!).filter((_, i) => i !== k) : [];
+      return { ...d, [day]: list.length ? asDay(list) : null };
+    });
   // 2026-12-15 (E6) — the least, as the server holds it, and how many days of these hours meet it: said as the shop sets them.
   const least = { days: agent?.setUpLeast?.days ?? SHOP_LEAST_DAYS, dayHours: agent?.setUpLeast?.dayHours ?? SHOP_LEAST_DAY_HOURS };
   const full = fullDaysOf(draft, least.dayHours);
   const meets = meetsShopHours(draft, least);
   const held = Boolean(agent && HELD_TO_HOURS.includes(agent.status));
+  // 2026-12-17 — what the server would refuse, day by day (shared/shopHours.ts hoursProblems, its rules): said in the row, in words,
+  // and the hours are not sent until it is put right.
+  const wrong = hoursProblems(draft);
+  const anyWrong = Object.keys(wrong).length > 0;
 
   return (
     <Sheet open={open} onClose={onClose} title={t('agent.hours.title')}>
@@ -778,20 +812,39 @@ function HoursSheet({ open, onClose, state, actions, onClosures }: { open: boole
         {DAYS.map(({ key, labelKey }) => {
           const day = draft[key];
           const isOpen = Boolean(day);
+          const periods = day ? periodsOf(day) : [];
+          const problem = wrong[key];
           return (
-            <div key={key} class="hoursrow">
+            <div key={key} class="hoursrow" role="group" aria-label={t(labelKey)}>
               <span class="hoursrow__day">{t(labelKey)}</span>
               <label class="checkline hoursrow__toggle">
                 <input type="checkbox" checked={isOpen} onChange={(e) => setDay(key, e.currentTarget.checked ? { open: '08:00', close: '18:00' } : null)} />
                 <span>{isOpen ? t('agent.hours.open') : t('agent.hours.closed')}</span>
               </label>
-              {isOpen ? (
-                <div class="hoursrow__times">
-                  <input class="input input--time" type="time" value={day!.open} aria-label={t('agent.hours.from')} onInput={(e) => setDay(key, { open: e.currentTarget.value, close: day!.close })} />
+              {periods.map((p, k) => (
+                <div key={k} class="hoursrow__times">
+                  <input class="input input--time" type="time" value={p.open} aria-label={t('agent.hours.from')} aria-invalid={problem ? 'true' : undefined} onInput={(e) => setPeriod(key, k, { open: e.currentTarget.value, close: p.close })} />
                   <span class="hoursrow__dash">–</span>
-                  <input class="input input--time" type="time" value={day!.close} aria-label={t('agent.hours.to')} onInput={(e) => setDay(key, { open: day!.open, close: e.currentTarget.value })} />
+                  <input class="input input--time" type="time" value={p.close} aria-label={t('agent.hours.to')} aria-invalid={problem ? 'true' : undefined} onInput={(e) => setPeriod(key, k, { open: p.open, close: e.currentTarget.value })} />
+                  {k > 0 ? (
+                    <Button variant="link" chevron={false} onClick={() => removePeriod(key, k)}>
+                      {t('agent.hours.removePeriod')}
+                    </Button>
+                  ) : null}
                 </div>
+              ))}
+              {/* Past midnight, said in words: "Closes at 02:00 the next day" — never read as closing before it opens. */}
+              {periods.filter((p) => closesNextDay(p)).map((p) => (
+                <p key={`next-${p.open}`} class="hint">
+                  {t('agent.hours.nextDay', { time: p.close })}
+                </p>
+              ))}
+              {isOpen && periods.length < MOST_PERIODS ? (
+                <Button variant="link" chevron={false} onClick={() => addPeriod(key)}>
+                  {t('agent.hours.addPeriod')}
+                </Button>
               ) : null}
+              {problem ? <Note tone="danger" icon="warning" title={t(HOURS_WRONG[problem])} /> : null}
             </div>
           );
         })}
@@ -801,6 +854,7 @@ function HoursSheet({ open, onClose, state, actions, onClosures }: { open: boole
       ) : (
         <Note tone="warn" icon="clock" title={t('agent.hours.below', { has: full, hours: least.dayHours, more: least.days - full })} detail={t(held ? 'agent.hours.belowHeld' : 'agent.hours.belowNew')} />
       )}
+      {anyWrong ? <Note tone="warn" icon="warning" title={t('agent.hours.wrongSave')} /> : null}
       {held && !meets ? (
         <Button variant="outline" onClick={onClosures}>
           {t('agent.closures.row')}
@@ -810,10 +864,10 @@ function HoursSheet({ open, onClose, state, actions, onClosures }: { open: boole
         <Button
           chevron={false}
           busy={state.busy === 'hours'}
-          disabled={held && !meets}
+          disabled={(held && !meets) || anyWrong}
           onClick={async () => {
             // A refusal is said by the app as the server says it, and the sheet stays open to put it right.
-            if (await actions.saveHours(draft as Record<string, { open: string; close: string } | null>)) onClose();
+            if (await actions.saveHours(draft as Record<string, DayHours | null>)) onClose();
           }}
         >
           {t('agent.hours.save')}

@@ -2,6 +2,10 @@ import type { EN_SHOP_HOURS } from '../en/shop-hours';
 
 export const SW_SHOP_HOURS: Record<keyof typeof EN_SHOP_HOURS, string> = {
   'refuse.agent.hoursBelowRule': 'Duka lako lazima liwe wazi angalau siku {days} kwa wiki, angalau saa {hours} kila moja ya siku hizo. Saa hizi zina {has, plural, =0 {siku kama hiyo hakuna} one {siku # kama hiyo} other {siku # kama hizo}}: fungua {more, plural, one {siku # zaidi} other {siku # zaidi}} kwa saa {hours} au zaidi. Ili kufunga kwa likizo, panga kufungwa kwenye mipangilio ya duka badala yake.',
+  'refuse.agent.hoursNotAWeek': 'Saa za kufungua ni, kwa siku ya wiki, vipindi visivyozidi vitatu, kila kimoja saa ya kufungua na saa ya kufunga, zimeandikwa SS:DD.',
+  'refuse.agent.hoursSameTime': 'Kipindi cha saa za kufungua hufungwa saa tofauti na ile kinapofunguliwa. Kuwa wazi siku nzima: fungua saa 00:00 na ufunge saa 23:59.',
+  'refuse.agent.hoursTooMany': 'Siku ina vipindi vitatu vya saa za kufungua kwa zaidi.',
+  'refuse.agent.hoursOverlap': 'Vipindi vya saa za kufungua havipaswi kuingiliana: kila kimoja hufunguliwa baada ya kile kilichotangulia kufungwa, na saa za baada ya saa sita usiku huisha kabla siku inayofuata haijafunguliwa.',
   'refuse.closure.notADay': 'Chagua siku kwenye kalenda.',
   'refuse.closure.fromPast': 'Kufungwa huanza leo au baadaye.',
   'refuse.closure.toBeforeFrom': 'Siku ya mwisho ya kufungwa haiwezi kuja kabla ya ya kwanza.',

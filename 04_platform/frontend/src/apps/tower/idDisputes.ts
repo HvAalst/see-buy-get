@@ -1,5 +1,7 @@
 import type { MessageKey, Translate } from '../../shared/i18n';
 import { visitSpans, WEEK } from '../../shared/visitHours';
+import { readerLocale } from '../../shared/i18n';
+import { weekDayName } from '../../shared/shopWeek';
 
 /*
  * TWO PEOPLE SAY ONE NATIONAL ID IS THEIRS — what the console says about a dispute, and what its reader may do.
@@ -179,7 +181,7 @@ export function placeWords(row: Pick<DisputeRow, 'place'>, t: Translate): { wher
   const days = p?.visitDays?.length ? WEEK.filter((d) => p.visitDays!.includes(d)) : [];
   // Each group of days with the hours it keeps: a Saturday morning is said apart from the week.
   const spans = visitSpans(p)
-    .map((s) => [s.days.map((d) => t(`tower.contact.day.${d}` as never)).join(', '), s.from && s.to ? t('tower.ids.place.hours', { from: s.from, to: s.to }) : ''].filter(Boolean).join(' · '))
+    .map((s) => [s.days.map((d) => weekDayName(d, readerLocale())).join(', '), s.from && s.to ? t('tower.ids.place.hours', { from: s.from, to: s.to }) : ''].filter(Boolean).join(' · '))
     .join('; ');
   // A shorter date says its hours beside it; a closed one does not.
   const dated = (c: { date: string; note?: string; from?: string; to?: string }) => [c.date, c.from && c.to ? t('tower.ids.place.hours', { from: c.from, to: c.to }) : '', c.note ? `(${c.note})` : ''].filter(Boolean).join(' ');

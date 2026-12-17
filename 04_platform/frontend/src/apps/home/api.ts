@@ -8,6 +8,7 @@ import type { DocumentLinkView, LinkAnswer } from '../../shared/archive/document
 import type { ReportLinkAnswer, ReportLinkView } from '../../shared/damage/damageReport';
 import type { ProofAnswer } from '../../lib/sbg/personas/archive';
 import type { HubOpenNow, HubWeek } from '../../shared/hubReach';
+import type { WeekSpans } from '../../shared/shopWeek';
 import type { VisitPlace } from '../../shared/visitHours';
 import { readDeviceKey, saveDeviceKey } from '../../shared/account/pin';
 import { downscaleImage, paperForUpload } from '../../shared/media';
@@ -296,6 +297,10 @@ export interface TownShop {
   rating?: { average: number; count: number };
   handle?: string;
   location?: { lat: number; lng: number };
+  /** 2026-12-17 — its whole week, Sunday first, on its own clock (`clock`), where it set hours; its planned closures within a fortnight. */
+  week?: WeekSpans;
+  clock?: string;
+  closedDays?: Array<{ from: string; to: string }>;
 }
 
 /** A town's page, at `/towns/<slug>`. */
@@ -515,6 +520,8 @@ export interface ProfileView {
    * 2026-10-26: "public if the hub ticks it, but the phone number under a button that opens the phone app").
    */
   hub?: { openingHours?: HubWeek; openNow?: HubOpenNow; zoneName?: string; phone?: string; phoneAlt?: string; askFor?: string; gate?: string; basis: string };
+  /** 2026-12-17 — A SHOP'S WHOLE WEEK on its own clock, and the closures it planned within a fortnight (shared/shopWeek.ts). */
+  shopHours?: { week?: WeekSpans; clock?: string; closedDays?: Array<{ from: string; to: string }> };
 }
 
 /** The things a clearing agent can say they clear. A vocabulary, so a finder can match it. */

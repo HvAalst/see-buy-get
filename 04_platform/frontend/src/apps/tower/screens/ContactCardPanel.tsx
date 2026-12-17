@@ -1,7 +1,8 @@
 import { WEEK } from '../../../shared/visitHours';
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { useT } from '../../../shared/i18n';
+import { readerLocale, useT } from '../../../shared/i18n';
+import { weekDayName } from '../../../shared/shopWeek';
 import { ConsoleFold } from '../ConsoleFold';
 import { addClosedDate, closedDateWords, contactFold, ownHoursOf, removeClosedDate, visitorsPerHourOf, websiteNotSecure, windowOk, type ClosedDate, type VisitWindow } from '../contactCard';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
@@ -236,7 +237,7 @@ export function ContactCardPanel({
                 checked={form.visitDays.includes(d)}
                 onChange={(e) => setForm({ ...form, visitDays: (e.target as HTMLInputElement).checked ? [...form.visitDays.filter((x) => x !== d), d] : form.visitDays.filter((x) => x !== d) })}
               />
-              <span>{t(`tower.contact.day.${d}` as never)}</span>
+              <span>{weekDayName(d, readerLocale())}</span>
             </label>
           ))}
         </div>
@@ -266,7 +267,7 @@ export function ContactCardPanel({
           <span class="chint">{t('tower.contact.visit.ownHint')}</span>
           {VISIT_DAYS.filter((d) => form.visitDays.includes(d)).map((d) => {
             const own = form.visitHoursByDay[d];
-            const dayName = t(`tower.contact.day.${d}` as never);
+            const dayName = weekDayName(d, readerLocale());
             return (
               <div class="twr-knobs__row" key={d}>
                 <label class="twr-knob cfield cfield--check">

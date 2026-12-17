@@ -115,6 +115,7 @@ export const words: Record<string, string> = {
   "front.near.opensToday": "Затворено сега, отваря в {time}",
   "front.near.opensOn": "Затворено сега; следващо отваряне: {day}, {time}",
   "front.near.today": "Днес от {from} до {to}",
+  "front.near.todayHours": "Днес {hours}",
   "front.near.notToday": "Днес не работи",
   "front.near.away": "на {km} км",
   "front.near.directions": "Упътване",

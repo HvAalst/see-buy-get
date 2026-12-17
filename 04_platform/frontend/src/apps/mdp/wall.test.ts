@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n';
-import { dayName } from '../../shared/hubReach';
+import { weekDayName } from '../../shared/shopWeek';
 import './english';
 import type { HubCutOffsView } from './outOnTime';
 import type { ToteView } from './types';
@@ -104,7 +104,7 @@ describe('the cut-off and the fill, in words', () => {
     expect(cutOffWords({ clock: '10:01', weekday: 'wed', at: '2026-12-09T10:00:30.000Z' }, NOW, t)).toBe('Cut-off 10:01: in 1 minute');
     expect(cutOffWords({ clock: '10:00', weekday: 'wed', at: '2026-12-09T10:00:00.000Z' }, NOW, t)).toBe('Cut-off 10:00: now');
     const far = new Date(NOW + COUNTDOWN_MOST_MIN * 60_000).toISOString();
-    expect(cutOffWords({ clock: '12:00', weekday: 'wed', at: far }, NOW, t)).toBe(`Cut-off ${dayName('wed')} 12:00`);
+    expect(cutOffWords({ clock: '12:00', weekday: 'wed', at: far }, NOW, t)).toBe(`Cut-off ${weekDayName('wed', undefined, 'short')} 12:00`);
   });
 
   it('a bag’s fill as a number and a word — full said as such', () => {

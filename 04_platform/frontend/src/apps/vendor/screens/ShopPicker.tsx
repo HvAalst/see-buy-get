@@ -2,6 +2,8 @@ import { useState } from 'preact/hooks';
 import { Button, Card, Icon, Listing, OsmCredit, PlaceMap, Pill, ShopDetailSheet } from '../../../shared/ui';
 import { formatDate, useT, type Translate } from '../../../shared/i18n';
 import { closureDaysSaid, closuresAhead } from '../../../shared/shopHours';
+import { closuresWithin } from '../../../shared/shopWeek';
+import { ShopWeek } from '../../../shared/ui/ShopWeek';
 import { fromPlaceWords } from '../../../shared/placewords';
 import { distanceLabel, haversineKm, type GeoPoint } from '../../../shared/geo';
 import { money } from '../logic';
@@ -132,8 +134,10 @@ export function ShopPicker({ points: all, findPlace, onPick, placeLabel, placeHo
         open={!!preview}
         title={preview?.shopName ?? sheetTitle}
         subtitle={preview ? [preview.landmark, t('vendor.zone', { zone: preview.zone })].filter(Boolean).join(' · ') : undefined}
-        lines={preview ? shopFacts(preview, near && preview.location ? distanceLabel(haversineKm(near, preview.location)) : null, t) : []}
+        lines={preview ? shopFacts(preview, near && preview.location ? distanceLabel(haversineKm(near, preview.location)) : null, t, true) : []}
         location={preview?.location ?? null}
+        // 2026-12-17 — its whole week, today marked, on its own clock; the closures it planned within a fortnight by their dates.
+        extra={preview ? <ShopWeek card={{ week: preview.week, clock: preview.clock, closedDays: preview.closures }} /> : null}
         onChoose={
           preview
             ? () => {
@@ -155,14 +159,17 @@ export function ShopPicker({ points: all, findPlace, onPick, placeLabel, placeHo
  * planned. 2026-12-16 (round 3, N3) — said in the picker too, beside a shop about to close, which stays choosable: a shop closed within
  * the day is not offered at all (the server's `takesNew`); one closing later is, with its days, for the store to choose another.
  */
-export function closedSaid(point: Pick<NetworkPoint, 'closures'>, t: Translate, now: number = Date.now()): string | null {
-  const next = closuresAhead(point.closures, now)[0];
-  return next ? t('vendor.mint.originClosed', closureDaysSaid(next, (iso) => formatDate(iso, { day: 'numeric', month: 'short' }))) : null;
+export function closedSaid(point: Pick<NetworkPoint, 'closures' | 'clock'>, t: Translate, now: number = Date.now()): string | null {
+  // 2026-12-17 — its days on its own clock, as the server reads them.
+  const next = closuresAhead(point.closures, now, point.clock)[0];
+  return next ? t('vendor.mint.originClosed', closureDaysSaid(next, (iso) => formatDate(iso, { day: 'numeric', month: 'short' }), point.clock)) : null;
 }
 
 /** The detail lines a shop preview shows: price to handle, distance, open state, the days it will be closed, free slots, rating. */
-export function shopFacts(shop: NetworkPoint, away: string | null, t: Translate): string[] {
-  const closed = closedSaid(shop, t);
+export function shopFacts(shop: NetworkPoint, away: string | null, t: Translate, weekShown = false, now: number = Date.now()): string[] {
+  // 2026-12-17 — where its week is shown beside these (ShopWeek), a closure within a fortnight is said there by its dates: here only
+  // when it is further off.
+  const closed = weekShown && closuresWithin(shop.closures ?? [], shop.clock, now).length ? null : closedSaid(shop, t, now);
   return [
     t('vendor.shop.handleTheParcel', { price: money(shop.pricePerParcel, shop.currency) }),
     away ? t('vendor.shop.away', { dist: away }) : t('vendor.zone', { zone: shop.zone }),

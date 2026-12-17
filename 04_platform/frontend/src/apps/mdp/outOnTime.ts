@@ -1,6 +1,7 @@
 import type { components } from '../../lib/sbg';
-import type { Translate } from '../../shared/i18n';
-import { dayName, HUB_WEEK, type HubDay } from '../../shared/hubReach';
+import { readerLocale, type Translate } from '../../shared/i18n';
+import { HUB_WEEK, type HubDay } from '../../shared/hubReach';
+import { weekDayName } from '../../shared/shopWeek';
 
 /*
  * 2026-12-08 — OUT ON TIME (hub plan part 5; the owner, D9: "a"). A hub's cut-off times by next stop and weekday, on its own
@@ -58,12 +59,12 @@ export function cutOffFormOk(form: CutOffForm): boolean {
 /** "Mon 16:00 · Fri 12:00" — or that the stop has none. Sunday first, as a week runs. */
 export function cutOffDaysLine(stop: HubCutOffStop, t: Translate): string {
   const set = HUB_WEEK.filter((d) => stop.days[d]);
-  return set.length ? set.map((d) => `${dayName(d)} ${stop.days[d]}`).join(' · ') : t('mdp.cutOffs.noneForStop');
+  return set.length ? set.map((d) => `${weekDayName(d, readerLocale(), 'short')} ${stop.days[d]}`).join(' · ') : t('mdp.cutOffs.noneForStop');
 }
 
 /** The next cut-off for a stop, on the hub's clock: "Next: Tue 16:00". Nothing where none is set. */
 export function nextCutOffLine(stop: HubCutOffStop, t: Translate): string | null {
-  return stop.next ? t('mdp.cutOffs.next', { day: dayName(stop.next.weekday), clock: stop.next.clock }) : null;
+  return stop.next ? t('mdp.cutOffs.next', { day: weekDayName(stop.next.weekday, readerLocale(), 'short'), clock: stop.next.clock }) : null;
 }
 
 /** A stop as the floor reads it: its name, and its bay where one is named. */

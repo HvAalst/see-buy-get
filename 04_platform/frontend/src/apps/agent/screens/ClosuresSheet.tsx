@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Note, Sheet } from '../../../shared/ui';
 import { formatDate, useT, type Translate } from '../../../shared/i18n';
-import { closureAskSaid, closureDaysSaid, closuresAhead, closureStanding, closureYear, CLOSURE_APART_DAYS, CLOSURE_MAX_DAYS, CLOSURE_NOTICE_DAYS, CLOSURE_REASON_MAX, CLOSURE_YEAR_DAYS, shortNotice, thisYear, todayYmd, ymdPlus } from '../../../shared/shopHours';
+import { closureAskSaid, closureDaysSaid, closuresAhead, closureStanding, closureYear, CLOSURE_APART_DAYS, CLOSURE_MAX_DAYS, CLOSURE_NOTICE_DAYS, CLOSURE_REASON_MAX, CLOSURE_YEAR_DAYS, localClock, shortNotice, thisYear, todayYmd, ymdPlus } from '../../../shared/shopHours';
 import type { AgentActions, AgentState } from '../useAgentApp';
 import type { AgentView, ShopClosureView } from '../types';
 
@@ -15,7 +15,7 @@ import type { AgentView, ShopClosureView } from '../types';
  * A closure is shortened or called off from here; never lengthened (a longer one is planned again).
  *
  * 2026-12-16 (the owner, E11: "most 6 weeks with a maximum of 21 days stringed") — the year's limit and the stretch's are said before a
- * closure is planned, with the closed days this year has left (the shop's own year, on its phone's clock); a closure that would go over
+ * closure is planned, with the closed days this year has left (the shop's own year, on its own clock); a closure that would go over
  * either is held back here with what is left, as the server refuses it.
  */
 
@@ -23,12 +23,19 @@ const APPROVED: ReadonlyArray<AgentView['status']> = ['APPROVED_UNFUNDED', 'ACTI
 
 const dayOf = (iso: string) => formatDate(iso, { day: 'numeric', month: 'short', year: 'numeric' });
 
+/**
+ * 2026-12-17 — the clock a closure's days are read on: the shop's own, as the server reads them (shop-closure.ts), which its record
+ * carries (`clock`) — so an owner abroad reads the shop's days, not the phone's. The phone's only where the record names none.
+ * A holiday from the 24th starts at midnight on the shop's wall, not in UTC.
+ */
+export const shopClockOf = (agent: Pick<AgentView, 'clock'> | null | undefined): string | undefined => agent?.clock ?? localClock();
+
 /** The settings row's line: the next closure, or that there is none. */
-export function closuresRowSub(agent: Pick<AgentView, 'closures'> | null | undefined, t: Translate, now: number = Date.now()): string {
-  const next = closuresAhead(agent?.closures, now)[0];
+export function closuresRowSub(agent: Pick<AgentView, 'closures' | 'clock'> | null | undefined, t: Translate, now: number = Date.now(), clock: string | undefined = shopClockOf(agent)): string {
+  const next = closuresAhead(agent?.closures, now, clock)[0];
   if (!next) return t('agent.closures.rowNone');
-  const d = closureDaysSaid(next, dayOf);
-  return t(closureStanding(next, now) === 'now' ? 'agent.closures.rowNow' : 'agent.closures.rowNext', d);
+  const d = closureDaysSaid(next, dayOf, clock);
+  return t(closureStanding(next, now, clock) === 'now' ? 'agent.closures.rowNow' : 'agent.closures.rowNext', d);
 }
 
 export function ClosuresSheet({ open, onClose, state, actions }: { open: boolean; onClose: () => void; state: AgentState; actions: Pick<AgentActions, 'planClosure' | 'shortenClosure' | 'callOffClosure'> }) {
@@ -42,7 +49,7 @@ export function ClosuresSheet({ open, onClose, state, actions }: { open: boolean
   const [callOff, setCallOff] = useState<string | null>(null);
   useEffect(() => {
     if (!open) return;
-    const start = ymdPlus(todayYmd(), CLOSURE_NOTICE_DAYS);
+    const start = ymdPlus(todayYmd(Date.now(), shopClockOf(agent)), CLOSURE_NOTICE_DAYS);
     setFrom(start);
     setTo(start);
     setReason('');
@@ -51,13 +58,14 @@ export function ClosuresSheet({ open, onClose, state, actions }: { open: boolean
   }, [open]);
 
   const busy = state.busy === 'closure';
-  const ahead = closuresAhead(agent?.closures);
+  const clock = shopClockOf(agent);
+  const ahead = closuresAhead(agent?.closures, Date.now(), clock);
   const approved = Boolean(agent && APPROVED.includes(agent.status));
   const kept = { closures: agent?.closures, taken: agent?.closureDaysTaken };
-  const said = closureAskSaid({ from, to, reason }, Date.now(), kept);
+  const said = closureAskSaid({ from, to, reason }, Date.now(), kept, clock);
   const ask = said?.ask ?? null;
-  const late = !ask && shortNotice(from);
-  const year = closureYear(thisYear(), agent?.closures, agent?.closureDaysTaken);
+  const late = !ask && shortNotice(from, Date.now(), clock);
+  const year = closureYear(thisYear(Date.now(), clock), agent?.closures, agent?.closureDaysTaken);
 
   return (
     <Sheet open={open} onClose={onClose} title={t('agent.closures.title')}>
@@ -72,6 +80,7 @@ export function ClosuresSheet({ open, onClose, state, actions }: { open: boolean
             <ClosureRow
               key={c.closureId}
               c={c}
+              clock={clock}
               busy={busy}
               shorten={shorten?.closureId === c.closureId ? shorten.to : null}
               onShorten={(v) => setShorten(v === null ? null : { closureId: c.closureId, to: v })}
@@ -97,13 +106,13 @@ export function ClosuresSheet({ open, onClose, state, actions }: { open: boolean
             <label class="field__label" for="closure-from">
               {t('agent.closures.from')}
             </label>
-            <input id="closure-from" class="input" type="date" min={todayYmd()} value={from} onInput={(e) => setFrom(e.currentTarget.value)} />
+            <input id="closure-from" class="input" type="date" min={todayYmd(Date.now(), clock)} value={from} onInput={(e) => setFrom(e.currentTarget.value)} />
           </div>
           <div class="field">
             <label class="field__label" for="closure-to">
               {t('agent.closures.to')}
             </label>
-            <input id="closure-to" class="input" type="date" min={from || todayYmd()} value={to} onInput={(e) => setTo(e.currentTarget.value)} />
+            <input id="closure-to" class="input" type="date" min={from || todayYmd(Date.now(), clock)} value={to} onInput={(e) => setTo(e.currentTarget.value)} />
           </div>
           <div class="field">
             <label class="field__label" for="closure-reason">
@@ -137,6 +146,7 @@ export function ClosuresSheet({ open, onClose, state, actions }: { open: boolean
 
 function ClosureRow({
   c,
+  clock,
   busy,
   shorten,
   onShorten,
@@ -146,6 +156,7 @@ function ClosureRow({
   confirmCallOff,
 }: {
   c: ShopClosureView;
+  clock: string | undefined;
   busy: boolean;
   shorten: string | null;
   onShorten: (to: string | null) => void;
@@ -155,8 +166,8 @@ function ClosureRow({
   confirmCallOff: () => void;
 }) {
   const t = useT();
-  const days = closureDaysSaid(c, dayOf);
-  const now = closureStanding(c) === 'now';
+  const days = closureDaysSaid(c, dayOf, clock);
+  const now = closureStanding(c, Date.now(), clock) === 'now';
   return (
     <div class="closure" role="listitem">
       <p class="t-body">
@@ -173,7 +184,7 @@ function ClosureRow({
             <label class="field__label" for={`closure-to-${c.closureId}`}>
               {t('agent.closures.newLast')}
             </label>
-            <input id={`closure-to-${c.closureId}`} class="input" type="date" min={now ? todayYmd() : c.from} max={ymdPlus(c.to, -1)} value={shorten} onInput={(e) => onShorten(e.currentTarget.value)} />
+            <input id={`closure-to-${c.closureId}`} class="input" type="date" min={now ? todayYmd(Date.now(), clock) : c.from} max={ymdPlus(c.to, -1)} value={shorten} onInput={(e) => onShorten(e.currentTarget.value)} />
           </div>
           <Button chevron={false} busy={busy} disabled={!shorten || shorten >= c.to} onClick={saveShorter}>
             {t('agent.closures.saveShorter')}

@@ -18,5 +18,6 @@ addEnglish({ ...enHome, ...enFront, ...enPages, ...enPrivacy, ...enEnergy });
 helpWordsAlso(() => import('../../shared/i18n/catalogs/en.abbr').then((m) => m.enAbbr));
 
 // 2026-11-03 — the same catalogues in the other languages, fetched only when one is chosen (shared/i18n/index.ts).
-wordsOf('home', 'specialisms', 'front', 'pages', 'privacy', 'energy');
+// 2026-12-17 — and a shop's week (shared/ui/ShopWeek.tsx adds its English as it loads, never in the first download).
+wordsOf('home', 'specialisms', 'front', 'pages', 'privacy', 'energy', 'shop-week');
 helpWordsOf('abbr');

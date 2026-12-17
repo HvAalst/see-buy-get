@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Icon, Pill } from '../../../shared/ui';
-import { formatMoney, readerLocale, useT } from '../../../shared/i18n';
+import { ShopWeek } from '../../../shared/ui/ShopWeek';
+import { readerLocale, useT } from '../../../shared/i18n';
 import { townCalled } from '../../../shared/townSlug';
 import { TOWN_PRICE_SIZES, fetchTownPrices, fetchTowns, type TownPage, type TownPrices } from '../api';
 import { prerenderedTownPrices, prerenderedTowns } from '../prerendered';
+import { townPrice } from '../townPrice';
+
+export { townPrice };
 
 const SIZE_WORD = { S: 'home.town.small', M: 'home.town.medium', L: 'home.town.large' } as const;
-
-/** A counter price: whole where it is whole (KES 300), with its cents where it has them (€4.50). */
-export const townPrice = (amount: number, currency: string) => formatMoney(amount, currency, Number.isInteger(amount) ? 0 : undefined);
 
 /**
  * 2026-11-18 — WHAT IT COSTS FROM HERE (the owner: example prices per country, "yes"): to another shop in the town and to
@@ -135,6 +136,8 @@ export function TownScreen({ slug }: { slug: string }) {
               ) : (
                 <div class="row row--static">{body}</div>
               )}
+              {/* 2026-12-17 — its whole week, folded under the shop, in the built page too (the page itself is fetched lazily: lazyScreens.ts TownLazy). */}
+              {s.week || s.closedDays?.length ? <ShopWeek card={{ week: s.week, clock: s.clock, closedDays: s.closedDays }} fold /> : null}
             </li>
           );
         })}

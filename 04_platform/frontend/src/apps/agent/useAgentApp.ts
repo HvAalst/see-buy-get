@@ -1820,7 +1820,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
 
   /** Save the weekly opening schedule. Answers whether it was kept: hours below a shop's least are refused once approved (E6). */
   const saveHours = useCallback(
-    async (openingHours: Record<string, { open: string; close: string } | null>) => {
+    async (openingHours: Record<string, { open: string; close: string; more?: Array<{ open: string; close: string }> } | null>) => {
       if (!client || !did) return false;
       let saved = false;
       await run('hours', async () => {

@@ -1,5 +1,5 @@
 import { useT } from '../../../shared/i18n';
-import { DAY_NAME, DAY_SHORT, WEEK, type WeekForm } from '../../fleet/sites';
+import { dayName, dayShort, WEEK, type WeekForm } from '../../fleet/sites';
 
 /**
  * A WEEK OF HOURS, AS A HUB WRITES IT — Sunday to Saturday, a line a day: ticked open with its opening and closing time,
@@ -17,13 +17,13 @@ export function WeekRows({ week, onChange }: { week: WeekForm; onChange: (next: 
       </div>
       {WEEK.map((d) => {
         const day = week[d];
-        const name = t(DAY_NAME[d]);
+        const name = dayName(d);
         const setDay = (value: { open: string; close: string } | null) => onChange({ ...week, [d]: value });
         return (
           <div class={`dayrow${day ? '' : ' dayrow--closed'}`} key={d}>
             <label class="dayrow__day">
               <input type="checkbox" checked={Boolean(day)} aria-label={name} onChange={(e) => setDay(e.currentTarget.checked ? { open: '08:00', close: '17:00' } : null)} />
-              <span>{day ? t(DAY_SHORT[d]) : t('mdp.bulk.closedOn', { day: t(DAY_SHORT[d]) })}</span>
+              <span>{day ? dayShort(d) : t('mdp.bulk.closedOn', { day: dayShort(d) })}</span>
             </label>
             {day ? (
               <>

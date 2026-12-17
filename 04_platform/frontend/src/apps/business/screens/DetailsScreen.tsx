@@ -7,7 +7,7 @@ import { ContactCardPanel } from '../../tower/screens/ContactCardPanel';
 import { NewPlace, type SiteView } from '../../tower/screens/SitePicker';
 import type { BusinessActivity, BusinessClient, BusinessView } from '../api';
 import { ACTIVITIES, mayAct, mayManage } from '../logic';
-import { baysOf, DAY_NAME, loadsLine, WEEK, weekForm, type SiteWeek, type WeekForm } from '../../fleet/sites';
+import { baysOf, dayName, loadsLine, WEEK, weekForm, type SiteWeek, type WeekForm } from '../../fleet/sites';
 import type { BusinessActions } from '../useBusinessApp';
 import { ACTIVITY_LABEL, ACTIVITY_SUB } from './ChooseScreen';
 import { Gs1Panel } from './Gs1Panel';
@@ -311,23 +311,23 @@ export function DetailsScreen({ business, actions, client, focus, onFocused }: {
                       {keepsHours
                         ? WEEK.map((d) => {
                             const day = week[d];
-                            const dayName = t(DAY_NAME[d]);
+                            const name = dayName(d);
                             const setDay = (value: { open: string; close: string } | null) => setWeek((was) => ({ ...was, [d]: value }));
                             return (
                               <div class="twr-knobs__row" key={d}>
                                 <label class="twr-knob cfield cfield--check">
                                   <input id={`place-open-${d}`} type="checkbox" checked={Boolean(day)} onChange={(e) => setDay((e.target as HTMLInputElement).checked ? { open: '08:00', close: '18:00' } : null)} />
-                                  <span>{day ? dayName : t('business.places.closedOn', { day: dayName })}</span>
+                                  <span>{day ? name : t('business.places.closedOn', { day: name })}</span>
                                 </label>
                                 {day ? (
                                   <>
                                     <label class="twr-knob cfield">
                                       <span class="cfield__label">{t('fleet.sites.opens')}</span>
-                                      <input class="cinput" type="time" aria-label={`${dayName} ${t('fleet.sites.opens')}`} value={day.open} onChange={(e) => setDay({ open: (e.target as HTMLInputElement).value, close: day.close })} />
+                                      <input class="cinput" type="time" aria-label={`${name} ${t('fleet.sites.opens')}`} value={day.open} onChange={(e) => setDay({ open: (e.target as HTMLInputElement).value, close: day.close })} />
                                     </label>
                                     <label class="twr-knob cfield">
                                       <span class="cfield__label">{t('fleet.sites.closes')}</span>
-                                      <input class="cinput" type="time" aria-label={`${dayName} ${t('fleet.sites.closes')}`} value={day.close} onChange={(e) => setDay({ open: day.open, close: (e.target as HTMLInputElement).value })} />
+                                      <input class="cinput" type="time" aria-label={`${name} ${t('fleet.sites.closes')}`} value={day.close} onChange={(e) => setDay({ open: day.open, close: (e.target as HTMLInputElement).value })} />
                                     </label>
                                   </>
                                 ) : null}

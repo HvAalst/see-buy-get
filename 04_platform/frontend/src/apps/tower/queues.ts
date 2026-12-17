@@ -206,7 +206,7 @@ export interface ApprovalRow {
   requirements?: { androidVersion?: string | number; tradingLicence?: string; reliablePower?: boolean; criminalRecordClear?: boolean };
   /** 2026-12-15 — whether the law of its country asks a shop owner's criminal record (E5). False: nothing of it is asked or shown. */
   recordAsked?: boolean;
-  openingHours?: Record<string, { open: string; close: string } | null | undefined>;
+  openingHours?: Record<string, { open: string; close: string; more?: Array<{ open: string; close: string }> } | null | undefined>;
   kyc?: { idCopyRef?: string; tradingLicenceRef?: string; shopPhotoRefs?: string[] };
   /** 2026-12-09 - stopped by SeeBuyGet staff (w-stop 2): since when, why and which of us, as every staff view of it reads it. */
   stoppedByStaff?: SiteStop;
@@ -275,8 +275,9 @@ export function twoPlacesOf(row: { locatedBy?: 'pin' | 'address'; location?: { l
  */
 export function answersLine(row: Pick<ApprovalRow, 'requirements' | 'openingHours' | 'recordAsked'>, t: Translate): string {
   const r = row.requirements ?? {};
-  const days = Object.values(row.openingHours ?? {}).filter((d): d is { open: string; close: string } => Boolean(d));
-  const same = days.length > 0 && days.every((d) => d.open === days[0].open && d.close === days[0].close);
+  const days = Object.values(row.openingHours ?? {}).filter((d): d is { open: string; close: string; more?: Array<{ open: string; close: string }> } => Boolean(d));
+  // 2026-12-17 — a day with a break (more than one period) is said as hours that vary: the reviewer reads the week in the shop's record.
+  const same = days.length > 0 && days.every((d) => !d.more?.length && d.open === days[0].open && d.close === days[0].close);
   const hours = !days.length ? t('tower.approvals.hoursNone') : same ? t('tower.approvals.hours', { from: days[0].open, to: days[0].close }) : t('tower.approvals.hoursVary');
   return [
     t('tower.approvals.android', { version: r.androidVersion ?? '—' }),

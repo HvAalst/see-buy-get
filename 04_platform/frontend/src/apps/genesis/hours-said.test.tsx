@@ -9,7 +9,8 @@ import { resetLaunchForTests } from '../../shared/launch';
 import { tap } from '../../shared/taps';
 import './english';
 import { SHOP_A, SHOP_B, SHOP_C, runSendApp, standInDoors, standInServer, wizardDoors } from './hookHarness';
-import { hoursNowLine, weekdayName } from './logic';
+import { hoursNowLine } from './logic';
+import { clockTime, weekDayName } from '../../shared/shopWeek';
 import { SendScreen } from './screens/SendScreen';
 
 /*
@@ -39,17 +40,20 @@ afterEach(async () => {
 describe('a shop’s hours, as the picker says them', () => {
   it('open now; closed now and when it opens, today or on a weekday; nothing where its switch is off or the reply is older', () => {
     expect(hoursNowLine({ openState: 'open', openNow: true }, t)).toBe(t('send.point.openNow'));
-    expect(hoursNowLine({ openState: 'open', openNow: false, opensAt: { day: 'thu', at: '08:00', today: true } }, t)).toBe('Closed now, opens at 08:00');
-    expect(hoursNowLine({ openState: 'open', openNow: false, opensAt: { day: 'fri', at: '07:30', today: false } }, t, 'en')).toBe('Closed now, opens Friday at 07:30');
+    expect(hoursNowLine({ openState: 'open', openNow: false, opensAt: { day: 'thu', at: '08:00', today: true } }, t, 'en-GB')).toBe('Closed now, opens at 08:00');
+    expect(hoursNowLine({ openState: 'open', openNow: false, opensAt: { day: 'fri', at: '07:30', today: false } }, t, 'en-GB')).toBe('Closed now, opens Friday at 07:30');
+    // 2026-12-17 — the time as the reader's locale writes one: twelve hours where it does.
+    expect(hoursNowLine({ openState: 'open', openNow: false, opensAt: { day: 'fri', at: '17:30', today: false } }, t, 'en-US')).toMatch(/^Closed now, opens Friday at 5:30\sPM$/);
     expect(hoursNowLine({ openState: 'open', openNow: false }, t)).toBe(t('send.point.closedNow'));
     expect(hoursNowLine({ openState: 'closed', openNow: false }, t)).toBeNull();
     expect(hoursNowLine({ openState: 'open' }, t)).toBeNull();
   });
 
   it('a weekday in the reader’s language, Sunday first', () => {
-    expect(['sun', 'mon', 'sat'].map((d) => weekdayName(d, 'en'))).toEqual(['Sunday', 'Monday', 'Saturday']);
-    expect(weekdayName('fri', 'nl')).toBe('vrijdag');
-    expect(weekdayName('someday', 'en')).toBe('someday');
+    // 2026-12-17 — one weekday name for every app (shared/shopWeek.ts weekDayName).
+    expect(['sun', 'mon', 'sat'].map((d) => weekDayName(d, 'en'))).toEqual(['Sunday', 'Monday', 'Saturday']);
+    expect(weekDayName('fri', 'nl')).toBe('vrijdag');
+    expect(weekDayName('someday', 'en')).toBe('someday');
   });
 });
 
@@ -68,7 +72,7 @@ describe('the Send app’s shop picker', () => {
     await act(async () => render(<SendScreen state={app!.state} actions={app!.actions} />, host));
     const row = (name: string) => [...host.querySelectorAll<HTMLButtonElement>('.rows button.row')].find((b) => b.querySelector('.row__t')?.textContent === name)!;
     expect(row(SHOP_A.shopName).disabled).toBe(false);
-    expect(row(SHOP_A.shopName).textContent).toContain(t('send.point.opensOn', { day: weekdayName('fri', undefined), time: '08:00' }));
+    expect(row(SHOP_A.shopName).textContent).toContain(t('send.point.opensOn', { day: weekDayName('fri', undefined), time: clockTime('08:00', undefined) }));
     expect(row(SHOP_B.shopName).disabled).toBe(false);
     expect(row(SHOP_B.shopName).textContent).toContain(t('send.point.openNow'));
     expect(row(SHOP_C.shopName).disabled).toBe(true);
@@ -83,5 +87,11 @@ describe('the Send app’s shop picker', () => {
     expect(screen).toContain("pins={offered.filter((p) => p.location && p.openState === 'open')");
     expect(screen).toContain("chooseDisabled={preview?.openState === 'closed' || (from && preview?.freeSlots === 0)}");
     expect(screen).not.toMatch(/openNow\s*===\s*false\s*\|\||disabled=\{[^}]*openNow/);
+  });
+
+  it('2026-12-17 — the shop’s sheet carries its whole week, and a closure within a fortnight is said once, under the week', () => {
+    const screen = readFileSync(join(__dirname, 'screens/SendScreen.tsx'), 'utf8');
+    expect(screen).toContain('extra={preview ? <ShopWeek card={{ week: preview.week, clock: preview.clock, closedDays: preview.closures }} /> : null}');
+    expect(screen).toContain('...(!closuresWithin(shop.closures, shop.clock, Date.now()).length && closedDaysLine(shop, t) ?');
   });
 });

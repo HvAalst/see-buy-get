@@ -4,14 +4,13 @@ import { useEffect, useState } from 'preact/hooks';
 import { Suspense } from 'preact/compat';
 import { useLocale, useT, wordsReady } from '../../shared/i18n';
 import { WelcomeScreen } from './screens/WelcomeScreen';
-import { TownScreen } from './screens/TownScreen';
 import { InfoScreen } from './screens/InfoScreen';
 import { PublicShell } from './screens/PublicShell';
 import { LanguageButton } from './screens/BarButtons';
 import { welcomeSpoken } from './logic';
 import { lookAtDocumentLink, lookAtReportLink, takeDocumentLink, takeReportLink, verifyNote } from './api';
 // Not in the homepage's first download: each is fetched when it is opened (lazyScreens.ts).
-import { AgentsScreen, DamageReportLinkPage, DocumentLinkPage, HomeInstall, InstallAgain, JoinScreen, MarketScreen, ZonesScreen, NoteCheck, ProfileScreen, RolesScreen, SignInScreen, StoreScreen, YesItIsMeScreen, directoryScreen, helpScreen, loadDirectoryPage, loadHelpPage } from './lazyScreens';
+import { AgentsScreen, DamageReportLinkPage, DocumentLinkPage, HomeInstall, InstallAgain, JoinScreen, MarketScreen, ZonesScreen, NoteCheck, ProfileScreen, RolesScreen, SignInScreen, StoreScreen, TownLazy, townBuilt, YesItIsMeScreen, directoryScreen, helpScreen, loadDirectoryPage, loadHelpPage } from './lazyScreens';
 import { roleMeta } from './logic';
 import { useHomeApp } from './useHomeApp';
 import { addressInLanguage, useHomeNav } from './homeNav';
@@ -119,6 +118,8 @@ export function App() {
     );
   }
 
+  // 2026-12-17 — a town's page: the build's own copy where it brought one in (prerender.tsx), else fetched as it is taken over.
+  const Town = townBuilt() ?? TownLazy;
   return (
     <div class={`app${barAway ? ' app--baraway' : ''}`}>
       {/* The arrow does what the phone's Back does (homeNav.ts): a sign-up a step at a time, any other screen the one before.
@@ -174,7 +175,8 @@ export function App() {
         ) : null}
         {state.screen === 'report' && state.reportKey !== undefined ? <DamageReportLinkPage linkKey={state.reportKey} look={lookAtReportLink} take={takeReportLink} /> : null}
         {state.screen === 'link' && state.linkToken !== undefined ? <YesItIsMeScreen token={state.linkToken} /> : null}
-        {state.screen === 'town' && state.townSlug ? <TownScreen slug={state.townSlug} /> : null}
+        {/* 2026-12-17 — the build's own copy where it brought one in (prerender.tsx); in a browser, fetched as the page is taken over. */}
+        {state.screen === 'town' && state.townSlug ? <Town slug={state.townSlug} /> : null}
         {state.screen === 'info' && state.infoPage ? <InfoScreen page={state.infoPage} /> : null}
         </Suspense>
       </main>

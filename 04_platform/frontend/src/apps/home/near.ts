@@ -1,6 +1,7 @@
 import { publicRequest, type Result } from '../../lib/sbg';
 import { haversineKm, type GeoPoint } from '../../shared/geo';
 import { homeConfig, type TownPage } from './api';
+import type { WeekSpans } from '../../shared/shopWeek';
 
 /*
  * 2026-12-17 — THE FRONT PAGE ONCE LIVE: "Shops near you", "Where we are" and a line of activity per town (the owner: "Build 1
@@ -8,9 +9,8 @@ import { homeConfig, type TownPage } from './api';
  * test reads the rules without a page. Fetched with the block, after the first screen: never in the first download.
  */
 
-/** A week runs Sunday to Saturday: index = getUTCDay(). */
+/** A day of the week, as the server names it (named in the reader's language by shared/shopWeek.ts weekDayName). */
 export type NearDay = 'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat';
-export const NEAR_DAYS: readonly NearDay[] = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
 /** One shop near you, as the server says it (GET network/near): what anybody outside it could see, and its hours on its clock. */
 export interface NearShop {
@@ -22,9 +22,18 @@ export interface NearShop {
   location?: GeoPoint;
   handle?: string;
   open: boolean;
-  /** Today's hours; null where it does not open today; absent where no one clock can be said for it. */
-  today?: { open: string; close: string } | null;
+  /**
+   * Today's hours, its periods in order (2026-12-17: a lunch break says two; a close at or before its open is after midnight); null
+   * where it does not open today; absent where no one clock can be said for it.
+   */
+  today?: Array<[string, string]> | null;
+  /** 2026-12-17 — open now: until when, on its own clock (the close of the period it is in). */
+  until?: string;
   opens?: { day: NearDay; at: string; today: boolean };
+  /** 2026-12-17 — its whole week, Sunday first, on its own clock (`clock`), where it set hours; its planned closures within a fortnight. */
+  week?: WeekSpans;
+  clock?: string;
+  closedDays?: Array<{ from: string; to: string }>;
 }
 
 /** One town with trading shops, as the public pulse lists it (with its week from twenty parcels up). */
@@ -103,13 +112,3 @@ export function rankedFrom(here: GeoPoint, shops: readonly NearShop[]): Array<Ne
     .sort((a, b) => (a.km ?? Number.POSITIVE_INFINITY) - (b.km ?? Number.POSITIVE_INFINITY));
 }
 
-/** A day's name in the reader's language, from the browser: no word of ours to translate. */
-export function dayName(day: NearDay, locale: string | undefined): string {
-  // 4 January 2026 was a Sunday.
-  const at = new Date(Date.UTC(2026, 0, 4 + NEAR_DAYS.indexOf(day), 12));
-  try {
-    return at.toLocaleDateString(locale ? [locale, 'en'] : ['en'], { weekday: 'long', timeZone: 'UTC' });
-  } catch {
-    return day;
-  }
-}

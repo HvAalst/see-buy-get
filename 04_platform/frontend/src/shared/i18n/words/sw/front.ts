@@ -115,6 +115,7 @@ export const words: Record<string, string> = {
   "front.near.opensToday": "Imefungwa sasa, inafunguliwa saa {time}",
   "front.near.opensOn": "Imefungwa sasa, inafunguliwa {day} saa {time}",
   "front.near.today": "Leo {from} hadi {to}",
+  "front.near.todayHours": "Leo {hours}",
   "front.near.notToday": "Haifunguliwi leo",
   "front.near.away": "km {km} kutoka hapa",
   "front.near.directions": "Maelekezo",

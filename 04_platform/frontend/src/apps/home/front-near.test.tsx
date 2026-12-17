@@ -10,8 +10,9 @@ import { tap, withText } from '../../shared/taps';
 import type { GeoPoint } from '../../shared/geo';
 import type { TownPage } from './api';
 import { FrontNearLazy } from './lazyScreens';
-import { NEAR_KM, TOWN_WEEK_MIN, busiestWeeks, dayName, fetchNear, placesByCountry, placesFromPages, rankedFrom, roughly, startTown, type NearShop, type PlaceTown } from './near';
-import { FrontNear } from './screens/FrontNear';
+import { NEAR_KM, TOWN_WEEK_MIN, busiestWeeks, fetchNear, placesByCountry, placesFromPages, rankedFrom, roughly, startTown, type NearShop, type PlaceTown } from './near';
+import { FrontNear, todayLine } from './screens/FrontNear';
+import { clockTime, spanSaid, weekDayName } from '../../shared/shopWeek';
 import { PublicShell } from './screens/PublicShell';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 import type { HomeActions } from './useHomeApp';
@@ -36,8 +37,8 @@ const LIVE: PlaceTown[] = [
   { town: 'Jinja', slug: 'jinja', country: 'UG', shops: 1 },
 ];
 const KAMPALA: NearShop[] = [
-  { shopName: 'Mama Shop', landmark: 'Opposite the taxi park', town: 'Kampala', slug: 'kampala', country: 'UG', handle: 'mama-shop', location: { lat: 0.3136, lng: 32.5811 }, open: true, today: { open: '08:00', close: '18:00' } },
-  { shopName: 'Corner Shop', landmark: 'Behind the clinic', town: 'Kampala', slug: 'kampala', country: 'UG', location: { lat: 0.32, lng: 32.59 }, open: false, today: { open: '16:00', close: '20:00' }, opens: { day: 'sat', at: '16:00', today: true } },
+  { shopName: 'Mama Shop', landmark: 'Opposite the taxi park', town: 'Kampala', slug: 'kampala', country: 'UG', handle: 'mama-shop', location: { lat: 0.3136, lng: 32.5811 }, open: true, today: [['08:00', '18:00']], until: '18:00' },
+  { shopName: 'Corner Shop', landmark: 'Behind the clinic', town: 'Kampala', slug: 'kampala', country: 'UG', location: { lat: 0.32, lng: 32.59 }, open: false, today: [['16:00', '20:00']], opens: { day: 'sat', at: '16:00', today: true } },
   { shopName: 'Late Shop', landmark: 'Main road', town: 'Kampala', slug: 'kampala', country: 'UG', open: false, today: null, opens: { day: 'mon', at: '09:00', today: false } },
   { shopName: 'Fourth Shop', landmark: 'Hill road', town: 'Kampala', slug: 'kampala', country: 'UG', open: true },
 ];
@@ -101,8 +102,22 @@ describe('what it reads and how it orders it', () => {
   });
 
   it('names a day in the reader’s language, from the browser — a week runs Sunday to Saturday', () => {
-    expect(dayName('mon', undefined)).toBe('Monday');
-    expect(dayName('sun', undefined)).toBe('Sunday');
+    // 2026-12-17 — one weekday name for every app (shared/shopWeek.ts weekDayName).
+    expect(weekDayName('mon', undefined)).toBe('Monday');
+    expect(weekDayName('sun', undefined)).toBe('Sunday');
+    expect(weekDayName(6, 'nl')).toBe('zaterdag');
+  });
+
+  it('2026-12-17 — today in one line: one period from and to; a lunch break or a night past midnight as the week says them', () => {
+    const at = (hm: string) => clockTime(hm, undefined);
+    expect(todayLine([['08:00', '18:00']], undefined, t)).toBe(t('front.near.today', { from: at('08:00'), to: at('18:00') }));
+    const lunch = todayLine([['08:00', '12:00'], ['13:00', '17:00']], undefined, t);
+    expect(lunch.startsWith(t('front.near.todayHours', { hours: '' }).trim())).toBe(true);
+    // Each period as the locale writes a range ("1:00 – 5:00 PM" shares its PM), both said.
+    expect(lunch).toContain(spanSaid(['08:00', '12:00'], undefined));
+    expect(lunch).toContain(spanSaid(['13:00', '17:00'], undefined));
+    expect(todayLine([['18:00', '02:00']], undefined, t)).toBe(t('front.near.todayHours', { hours: t('shopWeek.nextDay', { from: at('18:00'), to: at('02:00') }) }));
+    expect(todayLine(null, undefined, t)).toBe(t('front.near.notToday'));
   });
 });
 
@@ -173,11 +188,13 @@ describe('in the browser', () => {
     expect(host.querySelector('#near-town')!.textContent).toContain('Kampala');
     const rows = [...host.querySelectorAll('.fr__nearrow')];
     expect(rows.length).toBe(3);
-    expect(rows[0].textContent).toContain(t('front.near.openUntil', { time: '18:00' }));
-    expect(rows[0].textContent).toContain(t('front.near.today', { from: '08:00', to: '18:00' }));
+    // 2026-12-17 — every time as the reader's locale writes one.
+    const at = (hm: string) => clockTime(hm, undefined);
+    expect(rows[0].textContent).toContain(t('front.near.openUntil', { time: at('18:00') }));
+    expect(rows[0].textContent).toContain(t('front.near.today', { from: at('08:00'), to: at('18:00') }));
     expect(rows[0].querySelector('a[href="/@mama-shop"]')).not.toBeNull();
-    expect(rows[1].textContent).toContain(t('front.near.opensToday', { time: '16:00' }));
-    expect(rows[2].textContent).toContain(t('front.near.opensOn', { day: 'Monday', time: '09:00' }));
+    expect(rows[1].textContent).toContain(t('front.near.opensToday', { time: at('16:00') }));
+    expect(rows[2].textContent).toContain(t('front.near.opensOn', { day: 'Monday', time: at('09:00') }));
     expect(rows[2].textContent).toContain(t('front.near.notToday'));
     // Open or closed is said in words with its own mark; open is drawn heavier too — never a colour alone.
     expect(rows[0].querySelector('.fr__nearstate--open')).not.toBeNull();
@@ -240,6 +257,21 @@ describe('in the browser', () => {
     await draw({ guess: 'KE', townList: LIVE.map(({ collected7d: _drop, ...p }) => p) });
     expect(host.querySelector('.fr__activity')).toBeNull();
     expect(host.textContent).not.toContain(t('front.where.weekNote', { min: 20 }));
+  });
+
+  it('2026-12-17 — each shop’s whole week folded under “Opening hours”, Sunday first; a shop that set no hours says none', async () => {
+    const week: NearShop['week'] = [[], [['08:00', '18:00']], [['08:00', '12:00'], ['13:00', '18:00']], [['08:00', '18:00']], [['08:00', '18:00']], [['08:00', '18:00']], []];
+    await draw({ guess: 'UG', items: [{ ...KAMPALA[0], week, clock: 'Africa/Kampala', closedDays: [{ from: '2099-01-01', to: '2099-01-02' }] }, KAMPALA[1], KAMPALA[2]] });
+    const rows = [...host.querySelectorAll('.fr__nearrow')];
+    const fold = rows[0].querySelector('details')!;
+    expect(fold.querySelector('summary')!.textContent).toBe(t('shopWeek.title'));
+    const days = [...fold.querySelectorAll('[role="listitem"]')];
+    expect(days.map((d) => d.querySelector('span')!.textContent!.split(' · ')[0])).toEqual(['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
+    expect(days[0].querySelector('b')!.textContent).toBe(t('shopWeek.closed'));
+    expect(days.filter((d) => d.getAttribute('aria-current') === 'date').length).toBe(1);
+    // A closure far beyond a fortnight is not said beside the week.
+    expect(fold.querySelector('.hint')).toBeNull();
+    expect(rows[1].querySelector('details')).toBeNull();
   });
 
   it('the shops cannot be read: says so, and invents none', async () => {

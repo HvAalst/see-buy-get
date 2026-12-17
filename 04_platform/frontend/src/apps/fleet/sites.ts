@@ -1,7 +1,8 @@
 import type { Result, SbgClient } from '../../lib/sbg';
 import type { components } from '../../lib/sbg/schema';
-import type { MessageKey, Translate } from '../../shared/i18n';
+import type { Translate } from '../../shared/i18n';
 import { readerLocale } from '../../shared/i18n';
+import { weekDayName } from '../../shared/shopWeek';
 
 export type FleetSites = components['schemas']['FleetSitesView'];
 export type FleetSite = components['schemas']['FleetSiteView'];
@@ -20,8 +21,10 @@ export function weekdayOf(day: string): Weekday {
   return WEEK[new Date(`${day}T12:00:00Z`).getUTCDay()];
 }
 export type WeekForm = Record<Weekday, { open: string; close: string } | null>;
-export const DAY_NAME: Record<Weekday, MessageKey> = { mon: 'fleet.sites.dayName.mon', tue: 'fleet.sites.dayName.tue', wed: 'fleet.sites.dayName.wed', thu: 'fleet.sites.dayName.thu', fri: 'fleet.sites.dayName.fri', sat: 'fleet.sites.dayName.sat', sun: 'fleet.sites.dayName.sun' };
-export const DAY_SHORT: Record<Weekday, MessageKey> = { mon: 'fleet.sites.day.mon', tue: 'fleet.sites.day.tue', wed: 'fleet.sites.day.wed', thu: 'fleet.sites.day.thu', fri: 'fleet.sites.day.fri', sat: 'fleet.sites.day.sat', sun: 'fleet.sites.day.sun' };
+/** 2026-12-17 — a day's name in the reader's language, as the engine writes it (shared/shopWeek.ts weekDayName, the one helper). */
+export const dayName = (d: Weekday): string => weekDayName(d, readerLocale());
+/** The same, short ("Mon"). */
+export const dayShort = (d: Weekday): string => weekDayName(d, readerLocale(), 'short');
 
 /** What the office writes about a site: what is not sent stays as it was. */
 export interface SiteInput {
@@ -119,7 +122,7 @@ export function hoursLine(week: SiteWeek | undefined, t: Translate): string | nu
   }
   return runs
     .map((r) => {
-      const days = r.from === r.to ? t(DAY_SHORT[r.from]) : t('fleet.sites.dayRun', { from: t(DAY_SHORT[r.from]), to: t(DAY_SHORT[r.to]) });
+      const days = r.from === r.to ? dayShort(r.from) : t('fleet.sites.dayRun', { from: dayShort(r.from), to: dayShort(r.to) });
       return r.hours ? t('fleet.sites.openRun', { days, hours: r.hours }) : t('fleet.sites.closedRun', { days });
     })
     .join(' · ');

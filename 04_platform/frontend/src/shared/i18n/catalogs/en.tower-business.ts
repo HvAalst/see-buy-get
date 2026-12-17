@@ -55,15 +55,7 @@ export const enTowerBusiness = {
   'tower.contact.visit.ownTitle': 'A day with other hours',
   'tower.contact.visit.ownHint': 'Give a day hours of its own — a Saturday morning only. A day you leave alone keeps the hours above.',
   'tower.contact.visit.ownOn': 'Other hours on {day}',
-  'tower.contact.visit.ownSame': 'Same as other days',
-  'tower.contact.day.mon': 'Monday',
-  'tower.contact.day.tue': 'Tuesday',
-  'tower.contact.day.wed': 'Wednesday',
-  'tower.contact.day.thu': 'Thursday',
-  'tower.contact.day.fri': 'Friday',
-  'tower.contact.day.sat': 'Saturday',
-  'tower.contact.day.sun': 'Sunday',
-  'tower.depots.noContact': 'No contact details yet.',
+  'tower.contact.visit.ownSame': 'Same as other days',  'tower.depots.noContact': 'No contact details yet.',
   /* Y4 — a yard that wants to be findable, and what is on its way to it. What is deliberately NOT here is
      the layout: planning needs the yard's geometry and the rules binding a slot to a box (a powered row
      for a reefer, segregation for dangerous goods, tier weights, ground bearing), which is a model of a

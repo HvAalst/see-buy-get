@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { addEnglish, readerLocale, useT } from '../../../shared/i18n';
+import { addEnglish, readerLocale, useT, type Translate } from '../../../shared/i18n';
 import { enNear } from '../../../shared/i18n/catalogs/en.near';
 import { Choice, Icon } from '../../../shared/ui';
 import { mapsNavUrl } from '../../../shared/maps';
@@ -7,9 +7,11 @@ import type { GeoPoint } from '../../../shared/geo';
 import type { TownPage } from '../api';
 import { countryNamer } from '../countryChoices';
 import { guessCountry } from '../quote';
-import { NEAR_KM, NEAR_SHOWN, TOWN_WEEK_MIN, busiestWeeks, dayName, fetchNear, placesByCountry, placesFromPages, rankedFrom, startTown, type NearShop, type PlaceCountry, type PlaceTown } from '../near';
+import { NEAR_KM, NEAR_SHOWN, TOWN_WEEK_MIN, busiestWeeks, fetchNear, placesByCountry, placesFromPages, rankedFrom, startTown, type NearShop, type PlaceCountry, type PlaceTown } from '../near';
 import { keepLanguage } from '../sitePaths';
 import { townCalled } from '../../../shared/townSlug';
+import { clockTime, daySaid, weekDayName } from '../../../shared/shopWeek';
+import { ShopWeek } from '../../../shared/ui/ShopWeek';
 import '../near.css';
 
 // The block's own words, added as its file loads and before it draws one (en.near.ts): never in the first download.
@@ -219,18 +221,35 @@ function NearYou({ countries, near, guess, locate }: { countries: PlaceCountry[]
   );
 }
 
-/** One shop: its name (its page where it has one), where it stands, open now or when, today's hours, how far, the way there. */
+/**
+ * 2026-12-17 — today's hours in one line: "Today 08:00 to 18:00"; several periods (a lunch break) or one past midnight listed as the
+ * shop's week says them ("Today 08:00–12:00, 13:00–17:00"); "Not open today".
+ */
+export function todayLine(today: ReadonlyArray<readonly [string, string]> | null, locale: string | undefined, t: Translate): string {
+  if (!today?.length) return t('front.near.notToday');
+  const [first] = today;
+  if (today.length === 1 && first[1] > first[0]) return t('front.near.today', { from: clockTime(first[0], locale), to: clockTime(first[1], locale) });
+  return t('front.near.todayHours', { hours: daySaid(today, locale, (from, to) => t('shopWeek.nextDay', { from, to })) ?? '' });
+}
+
+/**
+ * One shop: its name (its page where it has one), where it stands, open now or when, today's hours, how far, the way there.
+ * 2026-12-17 — and its whole week, folded under "Opening hours" so the three rows stay short (shared/ui/ShopWeek.tsx); every time as
+ * the reader's locale writes one ("08:00", "8:00 AM").
+ */
 function NearRow({ shop: s }: { shop: NearShop & { km?: number } }) {
   const t = useT();
   const locale = readerLocale();
+  const at = (hm: string) => clockTime(hm, locale);
+  // 2026-12-17 — until the close of the period it is in (after a lunch break, the afternoon's; past midnight, as its clock shows it).
   const state = s.open
-    ? s.today
-      ? t('front.near.openUntil', { time: s.today.close })
+    ? s.until
+      ? t('front.near.openUntil', { time: at(s.until) })
       : t('front.near.open')
     : s.opens
       ? s.opens.today
-        ? t('front.near.opensToday', { time: s.opens.at })
-        : t('front.near.opensOn', { day: dayName(s.opens.day, locale), time: s.opens.at })
+        ? t('front.near.opensToday', { time: at(s.opens.at) })
+        : t('front.near.opensOn', { day: weekDayName(s.opens.day, locale), time: at(s.opens.at) })
       : t('front.near.closed');
   const way = mapsNavUrl(s.location);
   return (
@@ -244,7 +263,8 @@ function NearRow({ shop: s }: { shop: NearShop & { km?: number } }) {
         <Icon name={s.open ? 'check' : 'clock'} size={18} />
         <span>{state}</span>
       </p>
-      {s.today !== undefined ? <p class="fr__nearhours">{s.today ? t('front.near.today', { from: s.today.open, to: s.today.close }) : t('front.near.notToday')}</p> : null}
+      {s.today !== undefined ? <p class="fr__nearhours">{todayLine(s.today, locale, t)}</p> : null}
+      <ShopWeek card={{ week: s.week, clock: s.clock, closedDays: s.closedDays }} fold />
       <div class="fr__nearend">
         {s.km !== undefined ? <span>{t('front.near.away', { km: s.km < 10 ? s.km.toLocaleString(locale, { maximumFractionDigits: 1 }) : Math.round(s.km).toLocaleString(locale) })}</span> : null}
         {way ? (

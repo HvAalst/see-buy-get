@@ -12,6 +12,8 @@ import { SizePriceNote } from '../../../shared/SizePriceNote';
 import { ForbiddenGoods } from '../../../shared/ui/ForbiddenGoods';
 import { GoodsWord } from '../../../shared/ui/GoodsWord';
 import { frontDoorUrl } from '../../../shared/frontDoor';
+import { ShopWeek } from '../../../shared/ui/ShopWeek';
+import { closuresWithin } from '../../../shared/shopWeek';
 
 export interface SendScreenProps {
   state: SendState;
@@ -372,6 +374,8 @@ function PointStep({ state, actions, kind }: SendScreenProps & { kind: 'from' | 
         title={preview?.shopName ?? t('send.point.sheetTitle')}
         subtitle={preview ? [preview.landmark, t('send.zone', { zone: preview.zone })].filter(Boolean).join(' · ') : undefined}
         lines={preview ? shopFacts(preview, pointDistance(preview, near), t) : []}
+        // 2026-12-17 — its whole week, today marked, on its own clock; the closures it planned within a fortnight by their dates.
+        extra={preview ? <ShopWeek card={{ week: preview.week, clock: preview.clock, closedDays: preview.closures }} /> : null}
         location={preview?.location ?? null}
         onChoose={preview ? () => { const did = preview.did; setOpenShop(null); pick(did); } : undefined}
         chooseLabel={t('send.point.choose')}
@@ -392,8 +396,9 @@ function shopFacts(shop: NetworkPoint, away: string | null, t: Translate): strin
     away ? t('send.point.factAway', { dist: away }) : t('send.point.factZone', { zone: shop.zone }),
     // 2026-12-17 — its hours said, never chosen by: "Closed now, opens at 08:00" while the choose button stays.
     shop.openState === 'open' ? (hoursNowLine(shop, t, readerLocale()) ?? t('send.point.openNow')) : t('send.point.closedNow'),
-    // 2026-12-15 (E6) — the next days it planned to be closed: whole days, never why.
-    ...(closedDaysLine(shop, t) ? [closedDaysLine(shop, t)!] : []),
+    // 2026-12-15 (E6) — the next days it planned to be closed: whole days, never why. 2026-12-17 — once: a closure within a fortnight
+    // is said under its week (ShopWeek), one further off here.
+    ...(!closuresWithin(shop.closures, shop.clock, Date.now()).length && closedDaysLine(shop, t) ? [closedDaysLine(shop, t)!] : []),
     ...(shop.freeSlots != null ? [shop.freeSlots === 1 ? t('send.point.slotOne', { count: shop.freeSlots }) : t('send.point.slotMany', { count: shop.freeSlots })] : []),
     reputationLine(shop.rating, t), // REP1 — always shown, honest about the cold start
     ...(servingSince(shop.since, t) ? [servingSince(shop.since, t)!] : []),

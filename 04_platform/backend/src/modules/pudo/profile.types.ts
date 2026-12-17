@@ -121,6 +121,32 @@ export class ProfilePresence {
   says: string;
 }
 
+/** One planned closure as the public reads it: its first and last day (YYYY-MM-DD), never why. */
+export class ClosedDaysView {
+  from!: string;
+  to!: string;
+}
+
+/**
+ * 2026-12-17 — A SHOP'S WEEK ON ITS PUBLIC PAGE (hours.ts shopWeekOf): Sunday first, each day its spans `[open, close]` on the shop's
+ * own clock (none: closed that day); the clock (an IANA zone) where one can be said; its planned closures within a fortnight.
+ */
+export class ShopHoursOnPage {
+  @ApiPropertyOptional({ description: 'Sunday first (index = getUTCDay()); each day its spans [open, close], HH:MM on the shop’s clock; none: closed', type: 'array', items: { type: 'array', items: { type: 'array', items: { type: 'string' } } } })
+  week?: string[][][];
+
+  @ApiPropertyOptional({ description: 'The shop’s clock, an IANA time zone, where one can be said' })
+  clock?: string;
+
+  @ApiPropertyOptional({ type: [ClosedDaysView] })
+  closedDays?: ClosedDaysView[];
+}
+
+/** The page's `shopHours`, only where there is something to say. */
+export function shopHoursOnPage(w: ShopHoursOnPage): { shopHours?: ShopHoursOnPage } {
+  return w.week || w.closedDays?.length ? { shopHours: w } : {};
+}
+
 /**
  * WHAT A PUBLIC PROFILE SAYS — `seebuyget.com/@fedex`.
  *
@@ -290,4 +316,9 @@ export class ProfileView {
    */
   @ApiPropertyOptional({ type: HubOnPage })
   hub?: HubOnPage;
+
+  /** 2026-12-17 — A SHOP'S WEEK on its page, as its town page and "near you" say it. Absent where it set no hours and planned no closure. */
+  @ApiPropertyOptional({ type: ShopHoursOnPage })
+  shopHours?: ShopHoursOnPage;
 }
+

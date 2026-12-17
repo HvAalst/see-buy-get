@@ -68,8 +68,19 @@ export class DayHours {
   open: string; // "HH:MM"
   close: string; // "HH:MM"
 }
+/**
+ * 2026-12-17 — A SHOP'S DAY (the common practice of Google Business Profile and OpenStreetMap's opening_hours): up to three periods,
+ * a lunch break between them. `open`/`close` is its first period (as every shop's day was before, so hours kept then still read the
+ * same); `more`, the periods after it, in order. A period that closes at or before it opens closes after midnight, and belongs to the
+ * day it opened (Friday 18:00–02:00 is Friday's). An interface, not a class: a hub's and a site's days (DayHours) keep one period.
+ */
+export interface ShopDay {
+  open: string;
+  close: string;
+  more?: Array<{ open: string; close: string }>;
+}
 /** Weekly opening schedule. A missing/null day means closed that day. */
-export type WeeklyHours = Partial<Record<Weekday, DayHours | null>>;
+export type WeeklyHours = Partial<Record<Weekday, ShopDay | null>>;
 
 /** Shelf as a grid: columns are colour-coded, rows numbered (e.g. slot "Green-3"). */
 export class ShelfConfig {

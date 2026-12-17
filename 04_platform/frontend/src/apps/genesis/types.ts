@@ -2,6 +2,7 @@ import type { AbroadView } from './abroad';
 import type { ArrivalView, CrossingView, PassageView } from '../../shared/passages';
 import type { NowWith } from '../../shared/nowWith';
 import type { ChargedBy } from '../../shared/sizePrice';
+import type { WeekSpans } from '../../shared/shopWeek';
 
 /**
  * Local view types for the Send app. All four surfaces this app touches are @Public
@@ -61,6 +62,10 @@ export interface NetworkPoint {
   printsLabels?: boolean;
   /** 2026-12-15 (E6) — the days it planned to be closed, still to come or going on: whole days, never why. */
   closures?: Array<{ from: string; to: string }>;
+  /** 2026-12-17 — its whole week, Sunday first, each day its spans on its own clock; only where it set hours (shared/shopWeek.ts). */
+  week?: WeekSpans;
+  /** 2026-12-17 — the clock its hours are on (an IANA zone), where one can be said. */
+  clock?: string;
 }
 
 export interface QuoteHop {

@@ -3,7 +3,7 @@ import { join, relative } from 'path';
 import { AgentService } from './agent.service';
 import { ParcelService } from './parcel.service';
 import { RoutePlanService } from './route-plan.service';
-import { dayOfMs } from './shop-closure';
+import { dayOn } from './shop-closure';
 import { ShopHoursService } from './shop-hours.service';
 import type { Agent, Parcel } from './pudo.types';
 
@@ -75,10 +75,14 @@ function world() {
   return { agents, parcels, listed, written, bell };
 }
 
-/** A closure of `shop` from today for two days (UTC days, as shop-closure.ts reads them): it covers the next 24 hours whatever the hour. */
+/**
+ * A closure of `shop` from today for two days: it covers the next 24 hours whatever the hour. 2026-12-17 — the days on the shop's own
+ * clock, as shop-closure.ts now reads them (late in a European evening it is already tomorrow in Nairobi).
+ */
 function closedTodayAndTomorrow(agents: AgentService, shop: Agent) {
   const now = Date.now();
-  return agents.planClosure(shop.did, { from: dayOfMs(now), to: dayOfMs(now + DAY) }, now);
+  const zone = agents.clockOf(shop, now);
+  return agents.planClosure(shop.did, { from: dayOn(now, zone), to: dayOn(now + DAY, zone) }, now);
 }
 
 describe('every write of a parcel’s plan or shop tells its receiver of a closure (R, 2026-12-17)', () => {

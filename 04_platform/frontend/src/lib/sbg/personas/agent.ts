@@ -158,7 +158,7 @@ export function createAgentApi(sbg: SbgClient) {
 
     /** Set the weekly opening schedule (a per-day open/close, or null for a closed day). The contract types the
      *  body's value as an opaque object (the plugin can't express the day→hours|null union), so cast the field. */
-    setHours: (did: string, openingHours: Record<string, { open: string; close: string } | null>) =>
+    setHours: (did: string, openingHours: Record<string, { open: string; close: string; more?: Array<{ open: string; close: string }> } | null>) =>
       sbg.request((c) => c.POST('/v1/sbg/agents/{did}/hours', { params: { path: { did } }, body: { openingHours: openingHours as never } })),
 
     /** 2026-12-15 — the shop plans a closure (a holiday; E6): its first and last day (YYYY-MM-DD), and why if it wishes. */

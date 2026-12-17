@@ -1,11 +1,13 @@
 import { CallButton, Card, Note, OpenInMaps, Pill, ReadAloud, SkeletonCards } from '../../../shared/ui';
-import { dayName, HUB_WEEK, openNowLine } from '../../../shared/hubReach';
+import { HUB_WEEK, openNowLine } from '../../../shared/hubReach';
+import { clockTime, spanSaid, weekDayName } from '../../../shared/shopWeek';
 import { visitSpans } from '../../../shared/visitHours';
 import type { ProfileView } from '../api';
 import { addEnglish, useT, readerLocale } from '../../../shared/i18n';
 import { enProfile } from '../../../shared/i18n/catalogs/en.profile';
 import type { HomeActions, HomeState } from '../useHomeApp';
 import { placeSaid } from '../../../shared/documents/documents';
+import { ShopWeek } from '../../../shared/ui/ShopWeek';
 
 // 2026-12-13 — a profile's own words come with this screen, never in the front page's first download (en.profile.ts).
 addEnglish(enProfile);
@@ -77,6 +79,12 @@ export function ProfileScreen({ state }: ProfileScreenProps) {
 
       {/* A HUB: when it is open and whether it is now; how to reach it where it chose. A COMPANY: its own contact entry. */}
       {p.hub ? <HubOnPage hub={p.hub} name={p.name} at={p.at} /> : null}
+      {/* 2026-12-17 — A SHOP: its whole week, today marked, on its own clock; the closures it planned within a fortnight. */}
+      {p.shopHours ? (
+        <Card>
+          <ShopWeek card={p.shopHours} />
+        </Card>
+      ) : null}
       {p.contact ? <ContactOnPage contact={p.contact} name={p.name} /> : null}
 
       {/* WHAT OUR PRESENCE THERE ACTUALLY PROMISES. Not a badge — a sentence. Omitted entirely when no
@@ -312,7 +320,9 @@ const ACTIONS = 'display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px';
  */
 function HubOnPage({ hub, name, at }: { hub: NonNullable<ProfileView['hub']>; name: string; at?: { lat: number; lng: number } }) {
   const t = useT();
-  const now = openNowLine(hub.openNow, t);
+  // 2026-12-17 — every time as the reader's locale writes one ("08:00", "8:00 AM"), as a shop's week on the same page says them.
+  const locale = readerLocale();
+  const now = openNowLine(hub.openNow, t, (hm) => clockTime(hm, locale));
   const buttons = Boolean(hub.phone || hub.phoneAlt || at);
   return (
     <Card>
@@ -328,7 +338,7 @@ function HubOnPage({ hub, name, at }: { hub: NonNullable<ProfileView['hub']>; na
             const h = hub.openingHours?.[d];
             return (
               <li key={d}>
-                {dayName(d, 'long')} · {h ? `${h.open}–${h.close}` : t('home.profile.closed')}
+                {weekDayName(d, locale)} · {h ? spanSaid([h.open, h.close], locale, (from, to) => t('shopWeek.nextDay', { from, to })) : t('home.profile.closed')}
               </li>
             );
           })}
@@ -359,8 +369,9 @@ const siteOf = (website: string) => (/^https?:\/\//i.test(website) ? website : `
 function ContactOnPage({ contact, name }: { contact: NonNullable<ProfileView['contact']>; name: string }) {
   const t = useT();
   // The days it receives visitors, grouped by the hours they keep: "Monday, Tuesday · 09:00–16:00; Saturday · 09:00–12:00".
+  const locale = readerLocale();
   const visitors = visitSpans(contact)
-    .map((s) => [s.days.map((d) => dayName(d, 'long')).join(', '), s.from && s.to ? `${s.from}–${s.to}` : ''].filter(Boolean).join(' · '))
+    .map((s) => [s.days.map((d) => weekDayName(d, locale)).join(', '), s.from && s.to ? spanSaid([s.from, s.to], locale, (from, to) => t('shopWeek.nextDay', { from, to })) : ''].filter(Boolean).join(' · '))
     .join('; ');
   return (
     <Card>

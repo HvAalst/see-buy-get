@@ -1117,7 +1117,7 @@ export class RoutingService {
       transitArrivalAt: arrivalDate.toISOString(),
       pickupReadyAt: pickupReadyAt.toISOString(),
       arrivesWhileOpen,
-      ...(closed ? { closedOnArrival: { from: closed.from, to: lastDayOf(closed) } } : {}),
+      ...(closed ? { closedOnArrival: { from: closed.from, to: lastDayOf(closed, destClock) } } : {}),
       totalHours,
     };
   }

@@ -3,7 +3,7 @@ import { Button, Card, ErrorNote, Listing, Pill, PlaceMap } from '../../../share
 import { useT } from '../../../shared/i18n';
 import type { Result, SbgClient } from '../../../lib/sbg';
 import type { FleetState } from '../useFleetApp';
-import { baysOf, DAY_NAME, loadsLine, pointOf, sitesApi, WEEK, weekForm, type FleetSite, type FleetSites, type WeekForm } from '../sites';
+import { baysOf, dayName, loadsLine, pointOf, sitesApi, WEEK, weekForm, type FleetSite, type FleetSites, type WeekForm } from '../sites';
 import { UseCard } from './UseCard';
 import { YardsCard } from './YardsCard';
 
@@ -127,7 +127,7 @@ export function SitesScreen({ state, sbg }: { state: FleetState; sbg: SbgClient 
                   const setDay = (value: { open: string; close: string } | null) => setWeek((was) => ({ ...was, [d]: value }));
                   return (
                     <div key={d} class="hoursrow">
-                      <span class="hoursrow__day">{t(DAY_NAME[d])}</span>
+                      <span class="hoursrow__day">{dayName(d)}</span>
                       <label class="checkline hoursrow__toggle">
                         <input id={`site-open-${d}`} type="checkbox" checked={Boolean(day)} onChange={(e) => setDay(e.currentTarget.checked ? { open: '08:00', close: '18:00' } : null)} />
                         <span>{t(day ? 'fleet.sites.open' : 'fleet.sites.closed')}</span>

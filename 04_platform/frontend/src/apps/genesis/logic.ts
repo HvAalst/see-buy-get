@@ -9,6 +9,7 @@ import type { IconName } from '../../shared/ui/Icon';
 import { PIN_LENGTH, pinGuessable } from '../../shared/account/pin';
 import { formatDate, formatMoney, type MessageKey } from '../../shared/i18n';
 import { closureDaysSaid, closuresAhead } from '../../shared/shopHours';
+import { clockTime, weekDayName } from '../../shared/shopWeek';
 import { atTownAddress, townSlug } from '../../shared/townSlug';
 import type { ConsumerParcelView, LeftAboardWhy, NetworkPoint, ParcelSize, ParcelStatus, PersonRole, QuoteView, RunningLate, TrackView, FreightTrackView } from './types';
 
@@ -148,24 +149,10 @@ export function pointDistance(p: NetworkPoint, near: GeoPoint | null | undefined
  * 2026-12-15 (E6) — the next days a shop planned to be closed, as a sender reads them (whole days, never why): to hand a parcel in or
  * collect one, choose another day or another shop. Nothing where none is planned.
  */
-export function closedDaysLine(p: Pick<NetworkPoint, 'closures'>, t: Translate, now: number = Date.now()): string | null {
-  const next = closuresAhead(p.closures, now)[0];
-  return next ? t('send.point.closedDays', closureDaysSaid(next, (iso) => formatDate(iso, { day: 'numeric', month: 'short' }))) : null;
-}
-
-const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
-
-/** A weekday as the reader says it ('fri' → "Friday"); the key itself where the device cannot say it. */
-export function weekdayName(day: string, locale: string | undefined): string {
-  const i = (WEEKDAYS as readonly string[]).indexOf(day);
-  if (i < 0) return day;
-  // 4 January 2026 was a Sunday; noon, so no time zone moves it.
-  const at = new Date(Date.UTC(2026, 0, 4 + i, 12));
-  try {
-    return at.toLocaleDateString(locale ? [locale, 'en'] : ['en'], { weekday: 'long', timeZone: 'UTC' });
-  } catch {
-    return day;
-  }
+export function closedDaysLine(p: Pick<NetworkPoint, 'closures' | 'clock'>, t: Translate, now: number = Date.now()): string | null {
+  // 2026-12-17 — its days on its own clock, as the server reads them: a closure that ends today in Nairobi is over at its midnight.
+  const next = closuresAhead(p.closures, now, p.clock)[0];
+  return next ? t('send.point.closedDays', closureDaysSaid(next, (iso) => formatDate(iso, { day: 'numeric', month: 'short' }), p.clock)) : null;
 }
 
 /**
@@ -177,7 +164,9 @@ export function hoursNowLine(p: Pick<NetworkPoint, 'openState' | 'openNow' | 'op
   if (p.openState !== 'open' || p.openNow === undefined) return null;
   if (p.openNow) return t('send.point.openNow');
   if (!p.opensAt) return t('send.point.closedNow');
-  return p.opensAt.today ? t('send.point.opensToday', { time: p.opensAt.at }) : t('send.point.opensOn', { day: weekdayName(p.opensAt.day, locale), time: p.opensAt.at });
+  // 2026-12-17 — the time as the reader's locale writes one ("08:00", "8:00 AM"), as the shop's week beside it says its hours.
+  const time = clockTime(p.opensAt.at, locale);
+  return p.opensAt.today ? t('send.point.opensToday', { time }) : t('send.point.opensOn', { day: weekDayName(p.opensAt.day, locale), time });
 }
 
 export function pointLine(p: NetworkPoint, t: Translate): string {

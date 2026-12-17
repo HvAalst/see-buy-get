@@ -8,7 +8,7 @@ import { firstTo, loadQuote, quoteCountries, sizesOf, startCountry } from '../qu
 import { keepLanguage } from '../sitePaths';
 import { townCalled } from '../../../shared/townSlug';
 import { Marked } from './PublicShell';
-import { townPrice } from './TownScreen';
+import { townPrice } from '../townPrice';
 import '../quote.css';
 
 // The block's own words, added as its file loads and before it draws one (en.quote.ts): never in the first download.

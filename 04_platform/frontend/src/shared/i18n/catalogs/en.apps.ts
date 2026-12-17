@@ -34,6 +34,7 @@ import { enSiteTools } from './en.site-tools';
 import { enNowWith } from './en.now-with';
 import { enLearn } from './en.learn';
 import { enReturns } from './en.returns';
+import { enShopWeek } from './en.shop-week';
 
 export const enApps = {
   ...enAgent,
@@ -68,4 +69,6 @@ export const enApps = {
   ...enLearn,
   // 2026-12-15 — a return a buyer asks for, said by the Send, Store and Shop apps alike.
   ...enReturns,
+  // 2026-12-17 — a shop's whole week of opening hours, said by the Send app and the public site alike (shared/ui/ShopWeek.tsx).
+  ...enShopWeek,
 };

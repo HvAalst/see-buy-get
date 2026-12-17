@@ -1,6 +1,6 @@
 import { AgentService } from './agent.service';
-import { fullDaysOf, hoursSayOpen, isOpenAt, meetsHoursRule, nextOpenAt, openNow, shopClock } from './hours';
-import { closedDaysOf, closureCalledOff, closureDaysByYear, closurePlanned, closureShortened, closureSpan, closuresForgotten, closuresKept, closureYear, uncoveredMs, type ShopClosure } from './shop-closure';
+import { closedDaysWithin, dayOpenHours, fullDaysOf, hoursAsSet, hoursOnDay, hoursSayOpen, isOpenAt, meetsHoursRule, nextOpenAt, nextOpening, openNow, openUntil, publicWeek, shopClock, shopWeekOf } from './hours';
+import { closureAt, closedDaysOf, closureCalledOff, closureDaysByYear, closurePlanned, closureShortened, closureSpan, closuresForgotten, closuresKept, closureYear, uncoveredMs, type ShopClosure } from './shop-closure';
 import { ParcelService } from './parcel.service';
 import { ShopHoursService, shopHoursWatch } from './shop-hours.service';
 import { setUpLeftOf } from './shop-set-up';
@@ -91,8 +91,33 @@ describe('a shop’s hours: at least 5 days a week, at least 8 hours on each (E6
     expect(e?.text).toBe('Your shop must stay open at least 5 days a week, at least 8 hours on each of them. These hours have 3 such days: open 2 more days for 8 hours or more. To close for a holiday, plan a closure in Shop settings instead.');
     expect(svc.get(shop.did).openingHours).toBe(SIX_DAYS);
     svc.get(shop.did).hoursShortToldFor = 'old';
-    expect(svc.setHours(shop.did, FIVE_OF_EIGHT).openingHours).toBe(FIVE_OF_EIGHT);
+    expect(svc.setHours(shop.did, FIVE_OF_EIGHT).openingHours).toEqual(FIVE_OF_EIGHT);
     expect(svc.get(shop.did).hoursShortToldFor).toBeUndefined();
+  });
+
+  /*
+   * 2026-12-17 — HOURS AS A SHOP SETS THEM ARE A WEEK (a public page now shows them day by day): any object was kept before.
+   */
+  it('keeps only the seven days, HH:MM, each closing after it opens; anything else is refused before it is written', () => {
+    const svc = agentService();
+    const shop = shopIn(svc);
+    const refusedWith = (hours: unknown) => {
+      const e = errorOf(() => svc.setHours(shop.did, hours as WeeklyHours));
+      expect(svc.get(shop.did).openingHours).toBe(SIX_DAYS);
+      return e;
+    };
+    expect(refusedWith({ ...SIX_DAYS, monday: open('08:00', '18:00') })).toEqual({ code: 'INVALID_INPUT', text: 'Opening hours are, for a day of the week, up to three periods, each a time to open and a time to close written HH:MM.' });
+    expect(refusedWith({ ...SIX_DAYS, sun: open('8:00', '18:00') })?.code).toBe('INVALID_INPUT');
+    expect(refusedWith({ ...SIX_DAYS, sun: open('08:00', '24:00') })?.code).toBe('INVALID_INPUT');
+    expect(refusedWith({ ...SIX_DAYS, sun: { open: '08:00' } })?.code).toBe('INVALID_INPUT');
+    expect(refusedWith({ ...SIX_DAYS, sun: open('<b>', '18:00') })?.code).toBe('INVALID_INPUT');
+    expect(refusedWith(['mon'])?.code).toBe('INVALID_INPUT');
+    expect(refusedWith({ ...SIX_DAYS, sun: open('18:00', '18:00') })).toEqual({ code: 'INVALID_INPUT', text: 'A period of opening hours closes at another time than it opens. To be open all day, open at 00:00 and close at 23:59.' });
+    expect(refusedWith({ ...SIX_DAYS, sun: { ...open('08:00', '10:00'), more: [open('11:00', '12:00'), open('13:00', '14:00'), open('15:00', '16:00')] } })?.text).toBe('A day has three periods of opening hours at most.');
+    expect(refusedWith({ ...SIX_DAYS, sun: { ...open('08:00', '13:00'), more: [open('12:00', '18:00')] } })?.text).toMatch(/^Periods of opening hours may not overlap/);
+    // A day left closed stays closed; extra fields on a day are not kept.
+    const kept = svc.setHours(shop.did, { ...SIX_DAYS, sun: { open: '00:00', close: '23:59', note: 'x' } as never }).openingHours;
+    expect(kept).toEqual({ ...SIX_DAYS, sun: open('00:00', '23:59') });
   });
 });
 
@@ -368,7 +393,8 @@ describe('who is told (E6)', () => {
     const c = agents.planClosure(shop.did, { from: ymd(NOW), to: ymd(NOW + 2 * DAY) }, NOW);
     bell.length = 0;
     expect(hours.giveDaysBack(NOW + DAY)).toBe(0); // still going on
-    const start = Date.parse(`${ymd(NOW)}T00:00:00Z`);
+    // 2026-12-17 — its days from midnight on the shop's clock (Nairobi, UTC+3), not midnight in UTC.
+    const start = Date.parse(`${ymd(NOW)}T00:00:00+03:00`);
     expect(hours.giveDaysBack(start + 3 * DAY)).toBe(2);
     expect(given).toEqual([['p1', start, start + 3 * DAY], ['p2', start, start + 3 * DAY], ['p3', start, start + 3 * DAY]]);
     expect(bell.map((b) => b.title)).toEqual([`${shop.shopName} is open again`, `${shop.shopName} is open again`]);
@@ -453,5 +479,169 @@ describe('a shop’s hours are read on its own clock', () => {
     expect(openNow(shop, undefined, at2000)).toBe(true); // no clock: the switch
     expect(hoursSayOpen(shop, undefined, at2000)).toBeUndefined();
     expect(openNow({ openState: 'open', openingHours: {} }, nairobi, at2000)).toBe(true); // no hours kept yet: the switch
+  });
+});
+
+/*
+ * 2026-12-17 — A SHOP'S WHOLE WEEK, AS THE PUBLIC READS IT (the coordinator: "Showing the whole week of hours would be clearer").
+ */
+describe('a shop’s week on a public card', () => {
+  const closure = (from: string, to: string, over: Partial<ShopClosure> = {}): ShopClosure => ({ closureId: `clo_${from}`, from, to, plannedAt: '2026-12-01T00:00:00Z', ...over });
+
+  it('runs Sunday to Saturday, a closed day with no span, as the shop set it; nothing where it set no hours', () => {
+    const week = publicWeek({ ...FIVE_OF_EIGHT, sat: open('09:00', '13:00') });
+    expect(week).toEqual([[], [['08:00', '16:00']], [['08:00', '16:00']], [['08:00', '16:00']], [['08:00', '16:00']], [['08:00', '16:00']], [['09:00', '13:00']]]);
+    // 2026-12-17 — a period closing at or before it opens closes after midnight: said on the day it opens. A lunch break says two.
+    expect(publicWeek({ mon: open('18:00', '02:00') })?.[1]).toEqual([['18:00', '02:00']]);
+    expect(publicWeek({ mon: { ...open('14:00', '18:00'), more: [open('08:00', '12:00')] } })?.[1]).toEqual([['08:00', '12:00'], ['14:00', '18:00']]);
+    expect(publicWeek({})).toBeUndefined();
+    expect(publicWeek({ mon: null, sun: null })).toBeUndefined();
+    expect(publicWeek(undefined)).toBeUndefined();
+  });
+
+  it('says the closures going on or starting within a fortnight, on the shop’s clock, days only', () => {
+    const nairobi = 'Africa/Nairobi';
+    const kept = [closure('2026-12-24', '2026-12-26', { reason: 'Family' }), closure('2026-12-29', '2027-01-02'), closure('2026-12-20', '2026-12-21', { cancelledAt: '2026-12-01T00:00:00Z' })];
+    expect(closedDaysWithin(kept, nairobi, NOW)).toEqual([{ from: '2026-12-24', to: '2026-12-26' }]);
+    // A day later, the second starts on the 14th day counted from today: said.
+    expect(closedDaysWithin(kept, nairobi, NOW + 1 * DAY).map((c) => c.from)).toEqual(['2026-12-24', '2026-12-29']);
+    // One going on is said; one over is not.
+    expect(closedDaysWithin([closure('2026-12-14', '2026-12-16')], nairobi, NOW)).toEqual([{ from: '2026-12-14', to: '2026-12-16' }]);
+    expect(closedDaysWithin([closure('2026-12-10', '2026-12-12')], nairobi, NOW)).toEqual([]);
+  });
+
+  it('on a card: its week and the clock it is read on only where it set hours; its closures where it has any; never why', () => {
+    const shop = { openingHours: FIVE_OF_EIGHT, closures: [closure('2026-12-24', '2026-12-26', { reason: 'Family' })], location: { lat: -1.28, lng: 36.82 } };
+    const card = shopWeekOf(shop, 'KE', NOW);
+    expect(card).toEqual({ week: publicWeek(FIVE_OF_EIGHT), clock: 'Africa/Nairobi', closedDays: [{ from: '2026-12-24', to: '2026-12-26' }] });
+    expect(JSON.stringify(card)).not.toContain('Family');
+    expect(shopWeekOf({ ...shop, closures: [] }, 'KE', NOW)).toEqual({ week: publicWeek(FIVE_OF_EIGHT), clock: 'Africa/Nairobi' });
+    expect(shopWeekOf({ ...shop, openingHours: {} }, 'KE', NOW)).toEqual({ closedDays: [{ from: '2026-12-24', to: '2026-12-26' }] });
+    expect(shopWeekOf({ openingHours: {}, location: shop.location }, 'KE', NOW)).toEqual({});
+    // No one clock can be said: the week, and no clock.
+    expect(shopWeekOf({ openingHours: FIVE_OF_EIGHT }, undefined, NOW)).toEqual({ week: publicWeek(FIVE_OF_EIGHT) });
+    // A card that carries the closures its own way (the shop picker's `closures`) asks for the week alone.
+    expect(shopWeekOf(shop, 'KE', NOW, false)).toEqual({ week: publicWeek(FIVE_OF_EIGHT), clock: 'Africa/Nairobi' });
+  });
+
+  it('says what the shop set in the Shop app, day for day: a weekday it closes is closed, Sunday first', () => {
+    const svc = agentService();
+    const shop = shopIn(svc);
+    // As the Shop app sends them: every day, Sunday first, a day unticked as null — here closed on Wednesday and Sunday.
+    const set = { sun: null, mon: open('08:00', '18:00'), tue: open('07:30', '17:30'), wed: null, thu: open('08:00', '18:00'), fri: open('08:00', '18:00'), sat: open('09:00', '17:00') };
+    svc.setHours(shop.did, set);
+    const card = shopWeekOf(svc.get(shop.did), 'KE', NOW);
+    expect(card.week).toEqual([[], [['08:00', '18:00']], [['07:30', '17:30']], [], [['08:00', '18:00']], [['08:00', '18:00']], [['09:00', '17:00']]]);
+    expect(card.clock).toBe('Africa/Nairobi');
+  });
+});
+
+/*
+ * 2026-12-17 — A LUNCH BREAK AND HOURS PAST MIDNIGHT (the coordinator, by the common practice of Google Business Profile and
+ * OpenStreetMap's opening_hours): up to three periods a day; a close after midnight belongs to the day it opened.
+ */
+describe('a shop’s periods: a lunch break, and hours past midnight', () => {
+  const nairobi = 'Africa/Nairobi';
+  // Monday 21 December 2026 on Nairobi's clock (UTC+3): at(h, m) is that hour there, as an instant.
+  const at = (day: number, h: number, m = 0) => Date.UTC(2026, 11, day, h - 3, m);
+  const LUNCH: WeeklyHours = { mon: { open: '08:00', close: '12:00', more: [{ open: '13:00', close: '17:00' }] } };
+  const NIGHT: WeeklyHours = { fri: { open: '18:00', close: '02:00' }, sat: { open: '10:00', close: '14:00' } };
+
+  /**
+   * THE SAME CASES THE SHOP APP MARKS A ROW BY (frontend shared/hours-problem.test.ts: same names, same answers). null: kept; else the
+   * refusal's phrase.
+   */
+  const CASES: Array<[string, unknown, string | null]> = [
+    ['one period', { mon: open('08:00', '17:00') }, null],
+    ['a lunch break', { mon: { ...open('08:00', '12:00'), more: [open('13:00', '17:00')] } }, null],
+    ['three periods', { mon: { ...open('07:00', '10:00'), more: [open('11:00', '14:00'), open('15:00', '19:00')] } }, null],
+    ['periods out of order', { mon: { ...open('13:00', '17:00'), more: [open('08:00', '12:00')] } }, null],
+    ['periods that touch', { mon: { ...open('08:00', '12:00'), more: [open('12:00', '17:00')] } }, null],
+    ['past midnight', { fri: open('18:00', '02:00') }, null],
+    ['until midnight', { fri: open('18:00', '00:00') }, null],
+    ['past midnight, the next day opening after', { fri: open('18:00', '02:00'), sat: open('02:00', '06:00') }, null],
+    ['all day', { mon: open('00:00', '23:59') }, null],
+    ['closes when it opens', { mon: open('08:00', '08:00') }, 'refuse.agent.hoursSameTime'],
+    ['four periods', { mon: { ...open('06:00', '07:00'), more: [open('08:00', '09:00'), open('10:00', '11:00'), open('12:00', '13:00')] } }, 'refuse.agent.hoursTooMany'],
+    ['periods that overlap', { mon: { ...open('08:00', '13:00'), more: [open('12:00', '17:00')] } }, 'refuse.agent.hoursOverlap'],
+    ['past midnight before a later period', { mon: { ...open('20:00', '02:00'), more: [open('22:00', '23:00')] } }, 'refuse.agent.hoursOverlap'],
+    ['past midnight into the next day’s hours', { fri: open('18:00', '03:00'), sat: open('02:00', '06:00') }, 'refuse.agent.hoursOverlap'],
+    ['past midnight on Saturday into Sunday’s', { sat: open('20:00', '01:00'), sun: open('00:30', '05:00') }, 'refuse.agent.hoursOverlap'],
+    ['not a time', { mon: open('8:00', '17:00') }, 'refuse.agent.hoursNotAWeek'],
+    ['a later period not a time', { mon: { ...open('08:00', '12:00'), more: [{ open: '13:00' }] } }, 'refuse.agent.hoursNotAWeek'],
+  ];
+  it.each(CASES)('%s', (_name, input, key) => {
+    let got: string | null = null;
+    try {
+      hoursAsSet(input);
+    } catch (e) {
+      got = (e as { said?: { key?: string } }).said?.key ?? 'not said';
+    }
+    expect(got).toBe(key);
+  });
+
+  it('keeps the periods in order of opening, the first as open/close and the others after it', () => {
+    expect(hoursAsSet({ mon: { ...open('13:00', '17:00'), more: [open('08:00', '12:00')] } })).toEqual({ mon: { ...open('08:00', '12:00'), more: [open('13:00', '17:00')] } });
+    expect(hoursAsSet({ mon: { ...open('08:00', '17:00'), more: [] } })).toEqual({ mon: open('08:00', '17:00') });
+  });
+
+  it('counts a day’s periods together toward its hours, past midnight to its close', () => {
+    expect(dayOpenHours(LUNCH.mon)).toBe(8);
+    expect(dayOpenHours(NIGHT.fri)).toBe(8);
+    expect(fullDaysOf({ ...LUNCH, tue: LUNCH.mon, wed: LUNCH.mon, thu: LUNCH.mon, fri: NIGHT.fri })).toBe(5);
+    // Hours kept before (one period, the same day) read as they did.
+    expect(dayOpenHours(open('08:00', '16:00'))).toBe(8);
+  });
+
+  it('a lunch break: closed in it, open after; a parcel arriving in it is ready when it opens again', () => {
+    expect(isOpenAt(LUNCH, new Date(at(21, 11)), undefined, nairobi)).toBe(true);
+    expect(isOpenAt(LUNCH, new Date(at(21, 12, 30)), undefined, nairobi)).toBe(false);
+    expect(isOpenAt(LUNCH, new Date(at(21, 13, 30)), undefined, nairobi)).toBe(true);
+    expect(nextOpenAt(LUNCH, new Date(at(21, 12, 30)), undefined, nairobi).getTime()).toBe(at(21, 13));
+    expect(openUntil({ openingHours: LUNCH }, nairobi, at(21, 11))).toBe('12:00');
+    expect(nextOpening({ openingHours: LUNCH }, nairobi, at(21, 12, 30))).toEqual({ day: 'mon', at: '13:00', today: true });
+    expect(hoursOnDay({ openingHours: LUNCH }, nairobi, at(21, 9), 0)).toEqual({ day: 'mon', periods: [['08:00', '12:00'], ['13:00', '17:00']] });
+  });
+
+  it('past midnight: Friday’s period runs into Saturday on the shop’s clock, and belongs to Friday', () => {
+    // Friday 25 December 23:00, Saturday 01:30: open; Saturday 02:30: closed until Saturday 10:00.
+    expect(isOpenAt(NIGHT, new Date(at(25, 23)), undefined, nairobi)).toBe(true);
+    expect(isOpenAt(NIGHT, new Date(at(26, 1, 30)), undefined, nairobi)).toBe(true);
+    expect(isOpenAt(NIGHT, new Date(at(26, 2, 30)), undefined, nairobi)).toBe(false);
+    expect(nextOpenAt(NIGHT, new Date(at(26, 2, 30)), undefined, nairobi).getTime()).toBe(at(26, 10));
+    expect(openUntil({ openingHours: NIGHT }, nairobi, at(26, 1, 30))).toBe('02:00');
+    // Read in UTC it would be another hour: 02:30 in Nairobi is 23:30 on Friday in UTC, open by that reading. The shop's clock decides.
+    expect(isOpenAt(NIGHT, new Date(at(26, 2, 30)))).toBe(true);
+    // A Friday it planned to be closed: its night is closed too, past midnight; a closed Saturday leaves Friday's night open.
+    const friday = closurePlanned([], { from: '2026-12-25', to: '2026-12-25' }, NOW, undefined, nairobi);
+    const saturday = closurePlanned([], { from: '2026-12-26', to: '2026-12-26' }, NOW, undefined, nairobi);
+    expect(isOpenAt(NIGHT, new Date(at(26, 1, 30)), [friday], nairobi)).toBe(false);
+    expect(isOpenAt(NIGHT, new Date(at(26, 1, 30)), [saturday], nairobi)).toBe(true);
+    expect(isOpenAt(NIGHT, new Date(at(26, 11)), [saturday], nairobi)).toBe(false);
+  });
+
+  it('a closure’s days are the shop’s own: from midnight on its clock, not midnight in UTC', () => {
+    const c = closurePlanned([], { from: '2026-12-24', to: '2026-12-24' }, NOW, undefined, nairobi);
+    // 00:30 on the 24th in Nairobi is 21:30 on the 23rd in UTC: closed on the shop's clock, not in UTC.
+    expect(closureAt([c], at(24, 0, 30), nairobi)?.closureId).toBe(c.closureId);
+    expect(closureAt([c], at(24, 0, 30))).toBeUndefined();
+    // 23:30 on the 24th there is 20:30 UTC, still the 24th: closed; 00:30 on the 25th there is open again.
+    expect(closureAt([c], at(24, 23, 30), nairobi)).toBeDefined();
+    expect(closureAt([c], at(25, 0, 30), nairobi)).toBeUndefined();
+    expect(closureSpan(c, nairobi)).toEqual({ start: at(24, 0), end: at(25, 0) });
+    // The shop's service reads them on its clock too: a Nairobi shop is closed at 00:30 on its first day.
+    const svc = agentService();
+    const shop = shopIn(svc, { closures: [c] });
+    expect(svc.closedNow(shop.did, at(24, 0, 30))).toBe(true);
+    expect(svc.closedNow(shop.did, at(25, 0, 30))).toBe(false);
+  });
+
+  it('a closure’s first day is weighed against today on the shop’s clock: at 01:00 in Nairobi (22:00 UTC the day before)', () => {
+    // 22:00 UTC on 20 December is 01:00 on 21 December in Nairobi: a closure from the 21st starts today, not tomorrow.
+    const late = Date.UTC(2026, 11, 20, 22);
+    expect(closurePlanned([], { from: '2026-12-21', to: '2026-12-21' }, late, undefined, nairobi).shortNotice).toBe(true);
+    // Its day the 20th is over on the shop's clock: refused as in the past.
+    expect(errorOf(() => closurePlanned([], { from: '2026-12-20', to: '2026-12-20' }, late, undefined, nairobi))?.code).toBe('INVALID_INPUT');
+    expect(errorOf(() => closurePlanned([], { from: '2026-12-20', to: '2026-12-20' }, late))).toBeUndefined();
   });
 });

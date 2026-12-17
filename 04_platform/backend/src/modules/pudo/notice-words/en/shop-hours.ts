@@ -5,6 +5,10 @@
  */
 export const EN_SHOP_HOURS = {
   'refuse.agent.hoursBelowRule': 'Your shop must stay open at least {days} days a week, at least {hours} hours on each of them. These hours have {has, plural, =0 {no such day} one {# such day} other {# such days}}: open {more, plural, one {# more day} other {# more days}} for {hours} hours or more. To close for a holiday, plan a closure in Shop settings instead.',
+  'refuse.agent.hoursNotAWeek': 'Opening hours are, for a day of the week, up to three periods, each a time to open and a time to close written HH:MM.',
+  'refuse.agent.hoursSameTime': 'A period of opening hours closes at another time than it opens. To be open all day, open at 00:00 and close at 23:59.',
+  'refuse.agent.hoursTooMany': 'A day has three periods of opening hours at most.',
+  'refuse.agent.hoursOverlap': 'Periods of opening hours may not overlap: each opens after the one before it closes, and hours past midnight end before the next day opens.',
   'refuse.closure.notADay': 'Choose the day from the calendar.',
   'refuse.closure.fromPast': 'A closure starts today or later.',
   'refuse.closure.toBeforeFrom': 'The last day closed cannot come before the first.',

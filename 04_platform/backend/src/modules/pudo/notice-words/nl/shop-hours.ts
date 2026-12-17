@@ -2,6 +2,10 @@ import type { EN_SHOP_HOURS } from '../en/shop-hours';
 
 export const NL_SHOP_HOURS: Record<keyof typeof EN_SHOP_HOURS, string> = {
   'refuse.agent.hoursBelowRule': 'Je winkel moet minstens {days} dagen per week open zijn, op elk daarvan minstens {hours} uur. Deze openingstijden hebben {has, plural, =0 {geen zulke dag} one {# zulke dag} other {# zulke dagen}}: ga {more, plural, one {# dag extra} other {# dagen extra}} {hours} uur of langer open. Wil je sluiten voor vakantie, plan dan een sluiting in de winkelinstellingen.',
+  'refuse.agent.hoursNotAWeek': 'Openingstijden zijn, voor een dag van de week, hoogstens drie perioden, elk een tijd van openen en een tijd van sluiten, geschreven als UU:MM.',
+  'refuse.agent.hoursSameTime': 'Een periode van openingstijden sluit op een ander tijdstip dan ze opent. De hele dag open: open om 00:00 en sluit om 23:59.',
+  'refuse.agent.hoursTooMany': 'Een dag heeft hoogstens drie perioden van openingstijden.',
+  'refuse.agent.hoursOverlap': 'Perioden van openingstijden mogen elkaar niet overlappen: elke opent nadat de vorige sluit, en uren na middernacht eindigen voordat de volgende dag opent.',
   'refuse.closure.notADay': 'Kies de dag in de kalender.',
   'refuse.closure.fromPast': 'Een sluiting begint vandaag of later.',
   'refuse.closure.toBeforeFrom': 'De laatste gesloten dag kan niet voor de eerste liggen.',

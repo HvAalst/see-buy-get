@@ -115,6 +115,7 @@ export const words: Record<string, string> = {
   "front.near.opensToday": "Nu gesloten, gaat open om {time}",
   "front.near.opensOn": "Nu gesloten, gaat {day} om {time} open",
   "front.near.today": "Vandaag {from} tot {to}",
+  "front.near.todayHours": "Vandaag {hours}",
   "front.near.notToday": "Vandaag niet open",
   "front.near.away": "op {km} km",
   "front.near.directions": "Route",

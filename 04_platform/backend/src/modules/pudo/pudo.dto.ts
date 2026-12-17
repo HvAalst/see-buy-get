@@ -14,7 +14,7 @@ import { PaperCaseView } from '../../foundation/entity/company-paper-reports.ser
 import { HUMAN_OFF_PLAN_REASONS, type HumanOffPlanReason } from './route-plan.types';
 import { CODE_WAYS, CodeWay } from '../../foundation/sms/code-routes.types';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsEmail, IsDefined, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength, ValidateIf, ValidateNested } from 'class-validator';
-import { COUNTER_REFUSAL_REASONS, LEFT_ABOARD_REASONS, type CounterRefusalReason, type LeftAboardReason } from './pudo.types';
+import { COUNTER_REFUSAL_REASONS, LEFT_ABOARD_REASONS, type CounterRefusalReason, type LeftAboardReason, type ShopDay } from './pudo.types';
 import { INCOTERM_CODES } from '../../foundation/incoterms/catalogue';
 import { INTEREST_KINDS, MAX_INTEREST_MESSAGE } from '../../foundation/interest/interest.service';
 import { CLAIM_KINDS, DELAY_PLACES, GIVE_BACK_REASONS, RATE_BASES, RUN_CANCEL_REASONS, SETTLE_METHODS, SETTLE_WHEN, type DelayPlace, type GiveBackReason, type RunCancelReason } from './departure.types';
@@ -152,7 +152,7 @@ export class RegisterAgentDto {
    * three (location above included), and are refused whole if they do (SbgController.register). Kept on the form so the refusal
    * can say so, rather than the field being silently dropped.
    */
-  @IsOptional() @IsObject() openingHours?: Record<string, { open: string; close: string } | null>;
+  @IsOptional() @IsObject() openingHours?: Record<string, ShopDay | null>;
   @IsOptional() @ValidateNested() @Type(() => ShelfDto) shelf?: ShelfDto;
   @IsString() fullName!: string;
   @IsString() nationalId!: string;
@@ -166,7 +166,11 @@ export class RegisterAgentDto {
 }
 
 export class SetHoursDto {
-  @IsObject() openingHours!: Record<string, { open: string; close: string } | null>;
+  /**
+   * Each day of the week (sun … sat): null where it is closed, else its first period `open`/`close` (HH:MM) and up to two more in
+   * `more` (a lunch break). A period closing at or before it opens closes after midnight, on the day it opened (hours.ts hoursAsSet).
+   */
+  @IsObject() openingHours!: Record<string, ShopDay | null>;
 }
 
 export class PlanJourneyDto {

@@ -2,6 +2,10 @@ import type { EN_SHOP_HOURS } from '../en/shop-hours';
 
 export const AM_SHOP_HOURS: Record<keyof typeof EN_SHOP_HOURS, string> = {
   'refuse.agent.hoursBelowRule': 'ሱቅዎ በሳምንት ቢያንስ {days} ቀናት፣ በእያንዳንዳቸውም ቢያንስ {hours} ሰዓት ክፍት መሆን አለበት። እነዚህ ሰዓቶች {has, plural, =0 {እንደዚህ ያለ ቀን የላቸውም} one {# እንደዚህ ያለ ቀን አላቸው} other {# እንደዚህ ያሉ ቀናት አላቸው}}፤ {more, plural, one {# ተጨማሪ ቀን} other {# ተጨማሪ ቀናት}} ለ{hours} ሰዓት ወይም ከዚያ በላይ ይክፈቱ። ለእረፍት ለመዝጋት በምትኩ በሱቅ ቅንብሮች ውስጥ መዘጋትን ያቅዱ።',
+  'refuse.agent.hoursNotAWeek': 'የስራ ሰዓት ለሳምንቱ ቀን እስከ ሦስት ጊዜያት ነው፤ እያንዳንዱ የመክፈቻና የመዝጊያ ሰዓት ሲሆን በሰሰ:ደደ ይጻፋል።',
+  'refuse.agent.hoursSameTime': 'የስራ ሰዓት ጊዜ ከተከፈተበት ሰዓት በተለየ ሰዓት ይዘጋል። ቀኑን ሙሉ ክፍት ለመሆን በ00:00 ይክፈቱ በ23:59 ይዝጉ።',
+  'refuse.agent.hoursTooMany': 'አንድ ቀን ቢበዛ ሦስት የስራ ሰዓት ጊዜያት አሉት።',
+  'refuse.agent.hoursOverlap': 'የስራ ሰዓት ጊዜያት መደራረብ የለባቸውም፤ እያንዳንዱ የሚከፈተው ቀዳሚው ከተዘጋ በኋላ ነው፣ ከእኩለ ሌሊት በኋላ ያሉ ሰዓቶችም የሚቀጥለው ቀን ከመከፈቱ በፊት ያበቃሉ።',
   'refuse.closure.notADay': 'ቀኑን ከቀን መቁጠሪያው ይምረጡ።',
   'refuse.closure.fromPast': 'መዘጋት ዛሬ ወይም ከዚያ በኋላ ይጀምራል።',
   'refuse.closure.toBeforeFrom': 'የመጨረሻው የተዘጋ ቀን ከመጀመሪያው በፊት ሊሆን አይችልም።',

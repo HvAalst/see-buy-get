@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { createMdpApi, narrow, type SbgClient, type SbgError } from '../../../lib/sbg';
 import { readerLocale, useT } from '../../../shared/i18n';
-import { dayName, HUB_WEEK } from '../../../shared/hubReach';
+import { HUB_WEEK } from '../../../shared/hubReach';
+import { weekDayName } from '../../../shared/shopWeek';
 import { Button, Card, ErrorNote, Icon, Note, refusalSentence, Sheet } from '../../../shared/ui';
 import { CutOffsGuideSheet } from './SettingsGuides';
 import { clockName, clockPlace, cutOffBody, cutOffDaysLine, stopName, cutOffForm, cutOffFormOk, nextCutOffLine, type CutOffForm, type HubClockChoice, type HubCutOffStop, type HubCutOffsView } from '../outOnTime';
@@ -244,7 +245,7 @@ function CutOffSheet({ stop, save, onClose, onSaved }: { stop: HubCutOffStop; sa
         {HUB_WEEK.map((d) => (
           <div class="dayrow" key={d}>
             <label class="dayrow__day" for={`cut-off-${d}`}>
-              {dayName(d, 'long')}
+              {weekDayName(d, readerLocale())}
             </label>
             <input id={`cut-off-${d}`} class="input" type="time" value={form[d]} onChange={(e) => setForm({ ...form, [d]: e.currentTarget.value })} />
           </div>

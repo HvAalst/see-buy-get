@@ -68,7 +68,9 @@ export interface OpenBag {
 export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
 export interface DayHours {
   open: string; // "HH:MM"
-  close: string; // "HH:MM"
+  close: string; // "HH:MM" — at or before `open`: after midnight, on the day it opened (2026-12-17)
+  /** 2026-12-17 — the periods after a break, in order (up to three a day in all: shared/shopHours.ts MOST_PERIODS). */
+  more?: Array<{ open: string; close: string }>;
 }
 /** Weekly opening schedule. A missing/null day means closed that day. */
 export type WeeklyHours = Partial<Record<Weekday, DayHours | null>>;
@@ -100,6 +102,8 @@ export interface AgentView {
    * where this and its switch agree; the home screen says it in one line when they do not (openHoursLine).
    */
   hoursSayOpen?: boolean;
+  /** 2026-12-17 — the shop's own clock (an IANA zone, as the server reads its days on it): its closure days and year are read on it here. */
+  clock?: string;
   pricePerParcel: number;
   status: AgentStatus;
   /** Why staff did not accept the papers last sent — shown to the shop, which sends them again. Gone once they are sent. */

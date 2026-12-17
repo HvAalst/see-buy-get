@@ -13,5 +13,6 @@ addEnglish({ ...enSend, ...enAbbr, ...enNowWith, ...enReturns });
 helpWordsAlso(() => import('../../shared/i18n/catalogs/en.help-app').then((m) => m.enHelpApp));
 
 // 2026-11-03 — the same catalogues in the other languages, fetched only when one is chosen (shared/i18n/index.ts).
-wordsOf('send', 'abbr', 'now-with', 'returns');
+// 2026-12-17 — and a shop's week (shared/ui/ShopWeek.tsx adds its English as it loads).
+wordsOf('send', 'abbr', 'now-with', 'returns', 'shop-week');
 helpWordsOf('help-app');

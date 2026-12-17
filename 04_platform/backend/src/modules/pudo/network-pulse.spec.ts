@@ -167,15 +167,30 @@ describe('the network, measured for the front page', () => {
     const by = (name: string) => near.find((s) => s.shopName === name)!;
     expect(near.map((s) => s.shopName)).toEqual(['Shop a', 'Shop b', 'Shop c', 'Shop d']);
     // Shop d's switch says open, but it planned to be closed today: it is listed with the closed ones.
-    expect(by('Shop a')).toMatchObject({ open: true, today: { open: '08:00', close: '18:00' }, slug: 'nairobi', town: 'Nairobi' });
+    expect(by('Shop a')).toMatchObject({ open: true, today: [['08:00', '18:00']], until: '18:00', slug: 'nairobi', town: 'Nairobi' });
     expect(by('Shop a')).not.toHaveProperty('opens');
     // Closed by its own word, and it opens later today.
-    expect(by('Shop b')).toMatchObject({ open: false, today: { open: '16:00', close: '20:00' }, opens: { day: 'sat', at: '16:00', today: true } });
+    expect(by('Shop b')).toMatchObject({ open: false, today: [['16:00', '20:00']], opens: { day: 'sat', at: '16:00', today: true } });
+    expect(by('Shop b')).not.toHaveProperty('until');
     // Not open on Saturdays or Sundays: Monday.
     expect(by('Shop c')).toMatchObject({ open: false, today: null, opens: { day: 'mon', at: '09:00', today: false } });
     // It says it is open, but it planned to be closed today and tomorrow: closed, opening Monday.
     expect(by('Shop d')).toMatchObject({ open: false, today: null, opens: { day: 'mon', at: '09:00', today: false } });
     expect(make(nearShops(), []).near({ town: 'mombasa' }, NOW)).toEqual([]);
+  });
+
+  it('2026-12-17 — a lunch break and hours past midnight: open until the close of the period it is in, else its next period', () => {
+    // NOW is Saturday 15:00 in Nairobi. A lunch break: open in the afternoon until 18:00, both periods said for today.
+    const lunch = { sat: { open: '08:00', close: '13:00', more: [{ open: '14:00', close: '18:00' }] } };
+    const [l] = make([shop('l', 'Nairobi', { openingHours: lunch, location: { lat: -1.2864, lng: 36.8172 } })], []).near({ town: 'nairobi' }, NOW);
+    expect(l).toMatchObject({ open: true, today: [['08:00', '13:00'], ['14:00', '18:00']], until: '18:00' });
+    // At 13:30, in the break: closed, opening again at 14:00 today.
+    const [b] = make([shop('l', 'Nairobi', { openingHours: lunch, location: { lat: -1.2864, lng: 36.8172 } })], []).near({ town: 'nairobi' }, NOW - 1.5 * H);
+    expect(b).toMatchObject({ open: false, opens: { day: 'sat', at: '14:00', today: true } });
+    // Friday 18:00–02:00: at 01:00 on Saturday it is still Friday's period, open until 02:00.
+    const night = { fri: { open: '18:00', close: '02:00' } };
+    const [n] = make([shop('n', 'Nairobi', { openingHours: night, location: { lat: -1.2864, lng: 36.8172 } })], []).near({ town: 'nairobi' }, NOW - 14 * H);
+    expect(n).toMatchObject({ open: true, today: null, until: '02:00' });
   });
 
   it('says no hours where no one clock can be said: a country of several clocks and no pin', () => {
@@ -197,4 +212,20 @@ describe('the network, measured for the front page', () => {
     expect(svc.measure(NOW)).toMatchObject({ shops: 2, shopsOpen: 1 });
   });
 
+  it('2026-12-17 — the whole week, Sunday first, on the shop’s clock, and its planned closures within a fortnight: near you and on the town page alike', () => {
+    const svc = make(nearShops(), []);
+    const week = [[], [['09:00', '17:00']], [], [], [], [], [['08:00', '18:00']]];
+    const near = (name: string) => svc.near({ town: 'nairobi' }, NOW).find((s) => s.shopName === name)!;
+    const onPage = (name: string) => svc.towns(NOW).find((p) => p.slug === 'nairobi')!.shops.find((s) => s.shopName === name)!;
+    expect(near('Shop a')).toMatchObject({ week, clock: 'Africa/Nairobi' });
+    expect(near('Shop a')).not.toHaveProperty('closedDays');
+    expect(near('Shop d')).toMatchObject({ week, clock: 'Africa/Nairobi', closedDays: [{ from: '2026-10-03', to: '2026-10-04' }] });
+    expect(onPage('Shop d')).toMatchObject({ week, clock: 'Africa/Nairobi', closedDays: [{ from: '2026-10-03', to: '2026-10-04' }] });
+    // A shop that set no hours: nothing about its hours.
+    const none = make([shop('n', 'Nairobi', { location: { lat: -1.28, lng: 36.82 } })], []);
+    expect(none.near({ town: 'nairobi' }, NOW)[0]).not.toHaveProperty('week');
+    expect(none.towns(NOW)[0].shops[0]).not.toHaveProperty('week');
+    expect(none.towns(NOW)[0].shops[0]).not.toHaveProperty('clock');
+    expect(JSON.stringify(svc.towns(NOW))).not.toMatch(/closureId|reason|plannedAt/);
+  });
 });

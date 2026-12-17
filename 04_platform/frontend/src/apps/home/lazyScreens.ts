@@ -50,6 +50,26 @@ export async function loadFrontNear(): Promise<void> {
 }
 
 /*
+ * 2026-12-17 — A TOWN'S PAGE (TownScreen.tsx: its shops, each shop's whole week, its prices): never in the first download, which the
+ * town pages share with the front page (the coordinator: the front page's first download no higher than 163.1 KiB). The BUILD brings
+ * it in before it draws (prerender.tsx), so the shops and their weeks are in the HTML a search engine reads; a browser fetches it as
+ * the page is taken over, and the built markup stays on screen meanwhile (a component that suspends while its markup is taken over
+ * keeps that markup).
+ */
+export const TownLazy = screen(() => import('./screens/TownScreen').then((m) => m.TownScreen));
+let town: typeof import('./screens/TownScreen').TownScreen | null = null;
+
+/** The town page, where the build has brought it in; none in a browser, which takes it lazily (TownLazy). */
+export function townBuilt(): typeof town {
+  return town;
+}
+
+/** For the build: bring the town page in before it is drawn. */
+export async function loadTown(): Promise<void> {
+  town ??= (await import('./screens/TownScreen')).TownScreen;
+}
+
+/*
  * THE LOGISTICS DIRECTORY: pages of their own, finished HTML at build time — its code, its map and its words are brought
  * in BEFORE it is drawn (main.tsx, prerender.tsx), like the help's.
  */

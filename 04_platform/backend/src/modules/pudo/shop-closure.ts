@@ -2,14 +2,16 @@ import { randomBytes } from 'crypto';
 import { CLOSURE_AHEAD_DAYS, CLOSURE_APART_DAYS, CLOSURE_KEPT_DAYS, CLOSURE_MAX_DAYS, CLOSURE_NOTICE_DAYS, CLOSURE_REASON_MAX, CLOSURE_YEAR_DAYS } from './pudo.config';
 import { refused } from './notice-words/refuse';
 import { day, said, type SayValue } from './notice-words/say';
+import { clockAt, momentAt } from './fleet-clock';
 
 /**
  * 2026-12-15 — A CLOSURE A SHOP PLANS (a holiday; the owner, E6: "Better practice would also be to plan vacation period in advance.
  * never close automatically."). The shop says the first and the last day it is closed, and why if it wishes (its own words, read by
  * SeeBuyGet's vetting staff only). Pure: the rules a closure is planned, shortened and called off by, and the instants it covers.
  *
- * WHOLE DAYS, on the same clock the shop's opening hours are read on (hours.ts reads them in UTC): a closure from 20 to 22 December
- * covers 20 December 00:00 to 23 December 00:00. A closure that started and is called off ends at that moment (`endedAt`); one called
+ * WHOLE DAYS, on the same clock the shop's opening hours are read on: a closure from 20 to 22 December covers 20 December 00:00 to
+ * 23 December 00:00 on the shop's clock. 2026-12-17 — that clock is the shop's own (`zone`, hours.ts shopClock), as its hours are
+ * read; UTC only where no one clock can be said for it (every rule below takes `zone` last, and reads UTC without it). A closure that started and is called off ends at that moment (`endedAt`); one called
  * off before it started never closed anything (`cancelledAt`).
  *
  * By the common practice of pickup-point networks — about two weeks' notice of a holiday, a few weeks at most — a closure is planned
@@ -65,16 +67,32 @@ export function dayStart(ymd: string): number {
   return Number.isFinite(ms) && dayOfMs(ms) === ymd ? ms : NaN;
 }
 
+/** The day `i` days after a day (YYYY-MM-DD). */
+function dayAfter(ymd: string, i: number): string {
+  return dayOfMs(dayStart(ymd) + i * DAY_MS);
+}
+
+/** The moment a day starts on a clock: the shop's (`zone`), else UTC. NaN where it is not a date. */
+export function dayStartOn(ymd: string, zone?: string): number {
+  const utc = dayStart(ymd);
+  return zone && Number.isFinite(utc) ? momentAt(ymd, 0, zone) : utc;
+}
+
+/** The day an instant falls on, on a clock: the shop's (`zone`), else UTC. */
+export function dayOn(ms: number, zone?: string): string {
+  return zone ? clockAt(ms, zone).day : dayOfMs(ms);
+}
+
 /** The days from one day to another, both counted. */
 export function daysCounted(from: string, to: string): number {
   return Math.round((dayStart(to) - dayStart(from)) / DAY_MS) + 1;
 }
 
 /** The instants a closure covers, [start, end); nothing where it was called off before it started. */
-export function closureSpan(c: ShopClosure): { start: number; end: number } | undefined {
+export function closureSpan(c: ShopClosure, zone?: string): { start: number; end: number } | undefined {
   if (c.cancelledAt) return undefined;
-  const start = dayStart(c.from);
-  let end = dayStart(c.to) + DAY_MS;
+  const start = dayStartOn(c.from, zone);
+  let end = Number.isFinite(dayStart(c.to)) ? dayStartOn(dayAfter(c.to, 1), zone) : NaN;
   if (c.endedAt) end = Math.min(end, Date.parse(c.endedAt));
   return Number.isFinite(start) && Number.isFinite(end) && end > start ? { start, end } : undefined;
 }
@@ -100,41 +118,41 @@ export function uncoveredMs(start: number, end: number, given: ReadonlyArray<{ f
 }
 
 /** Not called off, and not over at `now`. */
-export function closureLive(c: ShopClosure, now: number): boolean {
-  const s = closureSpan(c);
+export function closureLive(c: ShopClosure, now: number, zone?: string): boolean {
+  const s = closureSpan(c, zone);
   return Boolean(s && s.end > now);
 }
 
 /** The closure covering an instant, where one does. */
-export function closureAt(closures: readonly ShopClosure[] | undefined, t: number): ShopClosure | undefined {
+export function closureAt(closures: readonly ShopClosure[] | undefined, t: number, zone?: string): ShopClosure | undefined {
   return (closures ?? []).find((c) => {
-    const s = closureSpan(c);
+    const s = closureSpan(c, zone);
     return s && s.start <= t && t < s.end;
   });
 }
 
 /** The first closure overlapping [a, b), where one does. */
-export function closureOverlapping(closures: readonly ShopClosure[] | undefined, a: number, b: number): ShopClosure | undefined {
+export function closureOverlapping(closures: readonly ShopClosure[] | undefined, a: number, b: number, zone?: string): ShopClosure | undefined {
   return (closures ?? [])
     .filter((c) => {
-      const s = closureSpan(c);
+      const s = closureSpan(c, zone);
       return s && s.start < b && a < s.end;
     })
     .sort((x, y) => x.from.localeCompare(y.from))[0];
 }
 
 /** The closures not over at `now`, soonest first, as a sender reads them: days only. */
-export function closedDaysOf(closures: readonly ShopClosure[] | undefined, now: number): ClosedDays[] {
+export function closedDaysOf(closures: readonly ShopClosure[] | undefined, now: number, zone?: string): ClosedDays[] {
   return (closures ?? [])
-    .filter((c) => closureLive(c, now))
+    .filter((c) => closureLive(c, now, zone))
     .sort((x, y) => x.from.localeCompare(y.from))
-    .map((c) => ({ from: c.from, to: lastDayOf(c) }));
+    .map((c) => ({ from: c.from, to: lastDayOf(c, zone) }));
 }
 
 /** Its last day as it stands: the day it was called off on, where it ended early. */
-export function lastDayOf(c: ShopClosure): string {
-  const s = closureSpan(c);
-  return s ? dayOfMs(s.end - 1) : c.to;
+export function lastDayOf(c: ShopClosure, zone?: string): string {
+  const s = closureSpan(c, zone);
+  return s ? dayOn(s.end - 1, zone) : c.to;
 }
 
 /** A day as a phrase says it: its English, and the day for each language to write its own way. */
@@ -146,11 +164,12 @@ export function daySaid(ymd: string): SayValue {
 }
 
 /** The days of a closure as it stands, by calendar year (YYYY → days): nothing where it was called off before it started. */
-export function closureDaysByYear(c: Pick<ShopClosure, 'from' | 'to' | 'cancelledAt' | 'endedAt'>): Record<string, number> {
-  const s = closureSpan(c as ShopClosure);
-  if (!s) return {};
+export function closureDaysByYear(c: Pick<ShopClosure, 'from' | 'to' | 'cancelledAt' | 'endedAt'>, zone?: string): Record<string, number> {
+  if (!closureSpan(c as ShopClosure, zone)) return {};
+  const last = dayStart(lastDayOf(c as ShopClosure, zone));
   const out: Record<string, number> = {};
-  for (let t = s.start; t < s.end; t += DAY_MS) {
+  // Its days counted as a calendar counts them (day by day on the shop's clock): a day of a clock change is still one day.
+  for (let t = dayStart(c.from); t <= last; t += DAY_MS) {
     const year = dayOfMs(t).slice(0, 4);
     out[year] = (out[year] ?? 0) + 1;
   }
@@ -158,13 +177,13 @@ export function closureDaysByYear(c: Pick<ShopClosure, 'from' | 'to' | 'cancelle
 }
 
 /** Days closed in a calendar year: the closures kept, and the days of those already forgotten (`taken`). */
-export function closedDaysIn(year: string, closures: readonly ShopClosure[] | undefined, taken?: Readonly<Record<string, number>>): number {
-  return (closures ?? []).reduce((sum, c) => sum + (closureDaysByYear(c)[year] ?? 0), taken?.[year] ?? 0);
+export function closedDaysIn(year: string, closures: readonly ShopClosure[] | undefined, taken?: Readonly<Record<string, number>>, zone?: string): number {
+  return (closures ?? []).reduce((sum, c) => sum + (closureDaysByYear(c, zone)[year] ?? 0), taken?.[year] ?? 0);
 }
 
 /** A year's closed days as the shop and staff read them: how many used, how many left, of how many. */
-export function closureYear(year: string, closures: readonly ShopClosure[] | undefined, taken?: Readonly<Record<string, number>>): { year: string; closedDays: number; left: number; most: number } {
-  const closedDays = closedDaysIn(year, closures, taken);
+export function closureYear(year: string, closures: readonly ShopClosure[] | undefined, taken?: Readonly<Record<string, number>>, zone?: string): { year: string; closedDays: number; left: number; most: number } {
+  const closedDays = closedDaysIn(year, closures, taken, zone);
   return { year, closedDays, left: Math.max(0, CLOSURE_YEAR_DAYS - closedDays), most: CLOSURE_YEAR_DAYS };
 }
 
@@ -172,16 +191,16 @@ export function closureYear(year: string, closures: readonly ShopClosure[] | und
  * The closed days of the stretch a closure is part of: it, and every closure with fewer than CLOSURE_APART_DAYS open days between it
  * and the next, on either side (closures called off before they started are none).
  */
-export function stretchDays(closures: readonly ShopClosure[], c: ShopClosure): number {
+export function stretchDays(closures: readonly ShopClosure[], c: ShopClosure, zone?: string): number {
   const spans = closures
-    .map((x) => ({ x, s: closureSpan(x) }))
+    .map((x) => ({ x, s: closureSpan(x, zone) }))
     .filter((v): v is { x: ShopClosure; s: { start: number; end: number } } => Boolean(v.s))
     .sort((a, b) => a.s.start - b.s.start);
   const i = spans.findIndex((v) => v.x.closureId === c.closureId);
   if (i < 0) return 0;
-  const days = (v: { s: { start: number; end: number } }) => Math.round((dayStart(dayOfMs(v.s.end - 1)) - dayStart(dayOfMs(v.s.start))) / DAY_MS) + 1;
+  const days = (v: { s: { start: number; end: number } }) => Math.round((dayStart(dayOn(v.s.end - 1, zone)) - dayStart(dayOn(v.s.start, zone))) / DAY_MS) + 1;
   // Open days between two closures: the whole days after the one's last day and before the other's first.
-  const apart = (a: { s: { end: number } }, b: { s: { start: number } }) => Math.round((dayStart(dayOfMs(b.s.start)) - dayStart(dayOfMs(a.s.end - 1))) / DAY_MS) - 1;
+  const apart = (a: { s: { end: number } }, b: { s: { start: number } }) => Math.round((dayStart(dayOn(b.s.start, zone)) - dayStart(dayOn(a.s.end - 1, zone))) / DAY_MS) - 1;
   let total = days(spans[i]);
   for (let k = i; k > 0 && apart(spans[k - 1], spans[k]) < CLOSURE_APART_DAYS; k--) total += days(spans[k - 1]);
   for (let k = i; k < spans.length - 1 && apart(spans[k], spans[k + 1]) < CLOSURE_APART_DAYS; k++) total += days(spans[k + 1]);
@@ -201,10 +220,11 @@ function dayAsked(v: unknown, field: string): string {
  * 2026-12-16 (E11) — and, with the closures kept and the days of those forgotten (`taken`): its stretch is CLOSURE_MAX_DAYS closed days
  * at most, and no calendar year it touches goes over CLOSURE_YEAR_DAYS — refused saying how many days that year has left.
  */
-export function closurePlanned(existing: readonly ShopClosure[] | undefined, input: { from?: unknown; to?: unknown; reason?: unknown }, now: number, taken?: Readonly<Record<string, number>>): ShopClosure {
+export function closurePlanned(existing: readonly ShopClosure[] | undefined, input: { from?: unknown; to?: unknown; reason?: unknown }, now: number, taken?: Readonly<Record<string, number>>, zone?: string): ShopClosure {
   const from = dayAsked(input.from, 'from');
   const to = dayAsked(input.to, 'to');
-  const today = dayStart(dayOfMs(now));
+  // Today on the shop's clock: a shop in Nairobi plans its holiday by the date on its own wall (2026-12-17).
+  const today = dayStart(dayOn(now, zone));
   const start = dayStart(from);
   if (start < today) throw refused('INVALID_INPUT', said('refuse.closure.fromPast'), { field: 'from' });
   if (dayStart(to) < start) throw refused('INVALID_INPUT', said('refuse.closure.toBeforeFrom'), { field: 'to' });
@@ -214,11 +234,12 @@ export function closurePlanned(existing: readonly ShopClosure[] | undefined, inp
   if (reason.length > CLOSURE_REASON_MAX) throw refused('INVALID_INPUT', said('refuse.closure.reasonTooLong', { max: CLOSURE_REASON_MAX }), { field: 'reason' });
   // Touching counts: a closure that starts the day after another ends is the same closure, longer than the most allowed.
   const near = closureOverlapping(
-    (existing ?? []).filter((c) => closureLive(c, now)),
-    start - DAY_MS,
-    dayStart(to) + 2 * DAY_MS,
+    (existing ?? []).filter((c) => closureLive(c, now, zone)),
+    dayStartOn(dayAfter(from, -1), zone),
+    dayStartOn(dayAfter(to, 2), zone),
+    zone,
   );
-  if (near) throw refused('INVALID_STATE', said('refuse.closure.overlaps', { from: daySaid(near.from), to: daySaid(lastDayOf(near)) }), { closureId: near.closureId });
+  if (near) throw refused('INVALID_STATE', said('refuse.closure.overlaps', { from: daySaid(near.from), to: daySaid(lastDayOf(near, zone)) }), { closureId: near.closureId });
   const closure: ShopClosure = {
     closureId: `clo_${randomBytes(6).toString('hex')}`,
     from,
@@ -229,20 +250,20 @@ export function closurePlanned(existing: readonly ShopClosure[] | undefined, inp
   };
   // 2026-12-16 (E11) — closures a short week apart are one stretch: CLOSURE_MAX_DAYS closed days in it at most.
   const all = [...(existing ?? []), closure];
-  const stretch = stretchDays(all, closure);
+  const stretch = stretchDays(all, closure, zone);
   if (stretch > CLOSURE_MAX_DAYS) throw refused('INVALID_INPUT', said('refuse.closure.stretchTooLong', { max: CLOSURE_MAX_DAYS, apart: CLOSURE_APART_DAYS, days: stretch }), { field: 'to' });
   // …and CLOSURE_YEAR_DAYS a calendar year, each year it touches: what that year has left is said.
-  for (const [year, days] of Object.entries(closureDaysByYear(closure)).sort(([a], [b]) => a.localeCompare(b))) {
-    const used = closedDaysIn(year, existing, taken);
+  for (const [year, days] of Object.entries(closureDaysByYear(closure, zone)).sort(([a], [b]) => a.localeCompare(b))) {
+    const used = closedDaysIn(year, existing, taken, zone);
     if (used + days > CLOSURE_YEAR_DAYS) throw refused('INVALID_INPUT', said('refuse.closure.yearFull', { max: CLOSURE_YEAR_DAYS, year, left: Math.max(0, CLOSURE_YEAR_DAYS - used) }), { field: 'to', year, left: Math.max(0, CLOSURE_YEAR_DAYS - used) });
   }
   return closure;
 }
 
 /** The closure of this id that is still to come or going on, or a refusal that says there is none. */
-export function liveClosure(closures: readonly ShopClosure[] | undefined, closureId: string, now: number): ShopClosure {
+export function liveClosure(closures: readonly ShopClosure[] | undefined, closureId: string, now: number, zone?: string): ShopClosure {
   const c = (closures ?? []).find((x) => x.closureId === closureId);
-  if (!c || !closureLive(c, now)) throw refused('NOT_FOUND', said('refuse.closure.notLive'), { closureId });
+  if (!c || !closureLive(c, now, zone)) throw refused('NOT_FOUND', said('refuse.closure.notLive'), { closureId });
   return c;
 }
 
@@ -250,17 +271,17 @@ export function liveClosure(closures: readonly ShopClosure[] | undefined, closur
  * ITS LAST DAY BROUGHT FORWARD: never later (a longer closure is a new one, planned as one), never before its first day, and — once it
  * has started — not before today (to open today, it is called off). Answers the closure as it now stands.
  */
-export function closureShortened(c: ShopClosure, toAsked: unknown, now: number): ShopClosure {
+export function closureShortened(c: ShopClosure, toAsked: unknown, now: number, zone?: string): ShopClosure {
   const to = dayAsked(toAsked, 'to');
   if (dayStart(to) >= dayStart(c.to)) throw refused('INVALID_INPUT', said('refuse.closure.onlyShorter'), { field: 'to' });
   if (dayStart(to) < dayStart(c.from)) throw refused('INVALID_INPUT', said('refuse.closure.toBeforeFrom'), { field: 'to' });
-  if (dayStart(to) < dayStart(dayOfMs(now))) throw refused('INVALID_INPUT', said('refuse.closure.toPast'), { field: 'to' });
+  if (dayStart(to) < dayStart(dayOn(now, zone))) throw refused('INVALID_INPUT', said('refuse.closure.toPast'), { field: 'to' });
   return { ...c, to, changedAt: new Date(now).toISOString() };
 }
 
 /** CALLED OFF: before its first day, it closed nothing; during it, the shop opens again now. */
-export function closureCalledOff(c: ShopClosure, now: number): ShopClosure {
-  const s = closureSpan(c);
+export function closureCalledOff(c: ShopClosure, now: number, zone?: string): ShopClosure {
+  const s = closureSpan(c, zone);
   const at = new Date(now).toISOString();
   return s && s.start <= now ? { ...c, endedAt: at } : { ...c, cancelledAt: at };
 }
@@ -270,13 +291,13 @@ export function closureCalledOff(c: ShopClosure, now: number): ShopClosure {
  * closed days counted for its year (its days only: never its reason), so a year's limit holds after the closure itself is deleted. A
  * year over is forgotten too: kept from the year before the one `now` is in (a shop ahead of UTC is in its new year sooner).
  */
-export function closuresForgotten(closures: readonly ShopClosure[] | undefined, taken: Readonly<Record<string, number>> | undefined, now: number): { kept: ShopClosure[]; taken?: Record<string, number> } {
-  const kept = closuresKept(closures, now);
+export function closuresForgotten(closures: readonly ShopClosure[] | undefined, taken: Readonly<Record<string, number>> | undefined, now: number, zone?: string): { kept: ShopClosure[]; taken?: Record<string, number> } {
+  const kept = closuresKept(closures, now, zone);
   const keptIds = new Set(kept.map((c) => c.closureId));
   const out: Record<string, number> = { ...(taken ?? {}) };
   for (const c of closures ?? []) {
     if (keptIds.has(c.closureId)) continue;
-    for (const [year, days] of Object.entries(closureDaysByYear(c))) out[year] = (out[year] ?? 0) + days;
+    for (const [year, days] of Object.entries(closureDaysByYear(c, zone))) out[year] = (out[year] ?? 0) + days;
   }
   const oldest = String(new Date(now).getUTCFullYear() - 1);
   for (const year of Object.keys(out)) if (year < oldest || !(out[year] > 0)) delete out[year];
@@ -284,9 +305,9 @@ export function closuresForgotten(closures: readonly ShopClosure[] | undefined, 
 }
 
 /** What is kept: every closure not over, and those over or called off within CLOSURE_KEPT_DAYS — with their reasons. */
-export function closuresKept(closures: readonly ShopClosure[] | undefined, now: number): ShopClosure[] {
+export function closuresKept(closures: readonly ShopClosure[] | undefined, now: number, zone?: string): ShopClosure[] {
   return (closures ?? []).filter((c) => {
-    const s = closureSpan(c);
+    const s = closureSpan(c, zone);
     const over = s ? s.end : Date.parse(c.cancelledAt ?? c.plannedAt);
     return over > now - CLOSURE_KEPT_DAYS * DAY_MS;
   });

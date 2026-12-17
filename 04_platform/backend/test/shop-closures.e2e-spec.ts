@@ -16,7 +16,8 @@ describe('a shop’s hours and its planned closures, over the wire', () => {
   let http: () => ReturnType<typeof request>;
   const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
   const digits = () => String(Math.floor(Math.random() * 9_000_000) + 1_000_000);
-  const ymd = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  // 2026-12-17 — days on the shop's own clock (Nairobi), as closures are now read: late in a European evening it is tomorrow there.
+  const ymd = (days: number) => new Date(Date.now() + days * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Africa/Nairobi' });
   let operator: Record<string, string> = {};
 
   beforeAll(async () => {
@@ -57,6 +58,8 @@ describe('a shop’s hours and its planned closures, over the wire', () => {
     expect(low.body.detail).toBe('Your shop must stay open at least 5 days a week, at least 8 hours on each of them. These hours have 3 such days: open 2 more days for 8 hours or more. To close for a holiday, plan a closure in Shop settings instead.');
     const kept = (await http().get(`/v1/sbg/agents/${did}`).set(owner).expect(200)).body;
     expect(kept.openingHours.sat).toEqual(day);
+    // 2026-12-17 — its record carries its own clock: the Shop app reads its closure days on it, as the server does.
+    expect(kept.clock).toBe('Africa/Nairobi');
 
     // A day that is not one, refused at the door.
     await http().post(`/v1/sbg/agents/${did}/closures`).set(owner).send({ from: 'next week', to: ymd(3) }).expect(400);
