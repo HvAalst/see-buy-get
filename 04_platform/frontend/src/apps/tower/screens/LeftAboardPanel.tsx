@@ -20,6 +20,28 @@ export interface LeftAboardRow {
   parcels: number;
 }
 
+/** 2026-12-17 (round 5) — the driver's shifts of the last `days` days that ended with bags aboard, by reason (the server's LeftAboardPattern). */
+export interface LeftAboardPattern {
+  days: number;
+  shifts: number;
+  reasons: Partial<Record<string, number>>;
+}
+
+/** The reasons in the order a driver taps them, then the two that are not theirs. */
+const PATTERN_ORDER = ['several_days', 'breakdown', 'closed', 'other', 'staff', 'system'];
+
+/**
+ * 2026-12-17 (round 5) — A PATTERN, SHOWN TO A PERSON WHO DECIDES: how many of this driver's shifts in the last days ended with bags
+ * aboard, and by which reason. A plain count — no score, and nothing follows from it by itself. Nothing where there were none.
+ */
+export function leftAboardPatternLine(p: LeftAboardPattern | undefined, t: Translate): string | null {
+  if (!p || !p.shifts) return null;
+  const known = PATTERN_ORDER.filter((w) => (p.reasons[w] ?? 0) > 0);
+  const rest = Object.keys(p.reasons).filter((w) => !PATTERN_ORDER.includes(w) && (p.reasons[w] ?? 0) > 0);
+  const reasons = [...known, ...rest].map((w) => t('tower.leftAboard.patternReason', { reason: leftAboardWhy(w, t), count: p.reasons[w]! })).join(' · ');
+  return t('tower.leftAboard.pattern', { count: p.shifts, days: p.days, reasons });
+}
+
 const when = (iso: string) => formatDate(iso, { dateStyle: 'medium', timeStyle: 'short' });
 
 /** One bag kept aboard, in lines: the bag, its parcels and why; the driver's words; its next place; when the shift ended and from when it is chased. */
@@ -43,6 +65,7 @@ export function LeftAboardPanel({ caseId, actions }: { caseId: string; actions: 
   const t = useT();
   const client = actions.client();
   const [rows, setRows] = useState<LeftAboardRow[] | null>(null);
+  const [pattern, setPattern] = useState<LeftAboardPattern | undefined>(undefined);
   const [failed, setFailed] = useState<string | null>(null);
 
   useEffect(() => {
@@ -51,7 +74,9 @@ export function LeftAboardPanel({ caseId, actions }: { caseId: string; actions: 
     void client.api.caseBags(caseId).then((r) => {
       if (!live) return;
       if (r.error) return setFailed(refusalSentence(r.error));
-      setRows(narrow<{ aboard?: LeftAboardRow[] }>(r.data)?.aboard ?? []);
+      const read = narrow<{ aboard?: LeftAboardRow[]; pattern?: LeftAboardPattern }>(r.data);
+      setPattern(read?.pattern);
+      setRows(read?.aboard ?? []);
     });
     return () => {
       live = false;
@@ -64,6 +89,19 @@ export function LeftAboardPanel({ caseId, actions }: { caseId: string; actions: 
         <span class="cons__panelt">{t('tower.leftAboard.title')}</span>
       </div>
       <p class="chint">{t('tower.leftAboard.lede')}</p>
+      {/* 2026-12-17 (round 5) — the driver's last 30 days, beside this shift's bags: a count for the person deciding, no score. */}
+      {leftAboardPatternLine(pattern, t) ? (
+        <div class="crows" data-left-aboard-pattern>
+          <div class="crow crow--static">
+            <span class="crow__body">
+              <span class="crow__top">
+                <span class="crow__name">{leftAboardPatternLine(pattern, t)}</span>
+              </span>
+              <span class="crow__sub">{t('tower.leftAboard.patternNote')}</span>
+            </span>
+          </div>
+        </div>
+      ) : null}
       {failed ? <p class="cerr">{failed}</p> : null}
       {rows === null && !failed ? (
         <p class="cons__empty">{t('tower.imports.loading')}</p>

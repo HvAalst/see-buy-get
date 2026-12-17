@@ -22,6 +22,32 @@ export function useSoughtBoxes(): SoughtBoxes | null {
   return sought;
 }
 
+/**
+ * 2026-12-17 (round 5, V1/V2) — THE RECORD-CHECK LINE A NOTICE POINTS AT (`?record=<id>`, shared/launch.ts): a driver's in the Fleet app, a
+ * fleet office's in the console. The same marking as a box — "This one" in words and the edge, brought into sight — read by the card
+ * that lists the line. Call it before any early return.
+ */
+export function useSoughtRecord(): SoughtBoxes | null {
+  const [sought, setSought] = useState<SoughtBoxes | null>(null);
+  useEffect(() => onLaunch('record', (id) => setSought((was) => ({ ids: [id], seq: (was?.seq ?? 0) + 1 }))), []);
+  return sought;
+}
+
+/** The element id of a record-check line, the same in every card: what the screen brings into sight. */
+export function recordRowId(id: string): string {
+  return `record-${id}`;
+}
+
+/** Brings the named line into the middle of the screen and moves the reader's place to it, once per link, as soon as it is drawn. */
+export function useBringIntoSight(rowId: string | undefined, seq: number | undefined, drawn: boolean): void {
+  useEffect(() => {
+    if (!rowId || !drawn || typeof document === 'undefined') return;
+    const row = document.getElementById(rowId);
+    row?.scrollIntoView?.({ block: 'center' });
+    row?.focus?.({ preventScroll: true });
+  }, [rowId, seq, drawn]);
+}
+
 /** Whether this box is one the link named. */
 export function isSought(sought: SoughtBoxes | null, parcelId: string): boolean {
   return Boolean(sought?.ids.includes(parcelId));

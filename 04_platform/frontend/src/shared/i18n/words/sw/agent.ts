@@ -1445,7 +1445,7 @@ export const words: Record<string, string> = {
   "agent.takeOut.tooLittle": "Angalau {amount} kwa wakati mmoja.",
   "agent.takeOut.aboveMost": "Isiyozidi {amount} kwa wakati mmoja.",
   "agent.takeOut.cancel": "Ghairi: rudisha {amount} kwenye salio langu",
-  "agent.takeOut.cancelHint": "Hadi itakapotumwa unaweza kuighairi: pesa zinarudi kwenye salio lako mara moja.",
+  "agent.takeOut.stillCallBack": "Bado unaweza kuirudisha hadi itakapotumwa: pesa zinarudi kwenye salio lako mara moja.",
   "agent.takeOut.latestBackCancelled": "Uliighairi kabla haijatumwa.",
   "agent.takeOut.latestBackPassedBy": "Haikuweza kutumwa pamoja na malipo ya asubuhi tatu, kwa hiyo ilirudi yenyewe. Unaweza kuomba tena.",
   "agent.takeOut.latestBackPutBack": "Wafanyakazi wa SeeBuyGet waliirudisha kabla haijatumwa. Unaweza kuomba tena.",

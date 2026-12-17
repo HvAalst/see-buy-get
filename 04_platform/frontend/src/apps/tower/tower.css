@@ -1269,6 +1269,14 @@
   color: var(--warn-ink);
 }
 
+/* 2026-12-17 (round 5, V2) — the line a staff notice named (a fleet office's missing declarations, `?record=`): an outline all round
+   it, and "This one" in words beside its name — a shape and a word, never a tint alone. */
+.twr-checklist li.is-sought {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  scroll-margin-top: calc(var(--c-mast-h) + 12px);
+}
+
 /* What "Open" scrolls to at a desk. The masthead is sticky, so without this the top of the detail
    arrives underneath it — scrolled to, and not visible, which is the same as not scrolled to. */
 .twr-detail {

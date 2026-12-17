@@ -1445,7 +1445,7 @@ export const words: Record<string, string> = {
   "agent.takeOut.tooLittle": "Поне {amount} наведнъж.",
   "agent.takeOut.aboveMost": "Най-много {amount} наведнъж.",
   "agent.takeOut.cancel": "Отмени: върни {amount} в баланса ми",
-  "agent.takeOut.cancelHint": "Докато не е изпратено, можете да го отмените: парите веднага се връщат във Вашия баланс.",
+  "agent.takeOut.stillCallBack": "Докато не е изпратено, още можете да го върнете: парите веднага се връщат във Вашия баланс.",
   "agent.takeOut.latestBackCancelled": "Отменихте го, преди да бъде изпратено.",
   "agent.takeOut.latestBackPassedBy": "Не можа да бъде изпратено с плащанията на три сутрини, затова се върна само. Можете да поискате отново.",
   "agent.takeOut.latestBackPutBack": "Служителите на SeeBuyGet го върнаха, преди да бъде изпратено. Можете да поискате отново.",

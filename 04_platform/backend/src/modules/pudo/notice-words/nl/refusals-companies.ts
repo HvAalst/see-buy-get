@@ -256,5 +256,7 @@ export const NL_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'recordDeclaration.fleet.title': '{count, plural, one {# van je chauffeurs heeft} other {# van je chauffeurs hebben}} een controle van het strafblad nodig',
   'recordDeclaration.fleet.body': 'De wet van je land vraagt nu dat het strafblad van een chauffeur wordt gecontroleerd. Controleer het voor elke chauffeur onder Chauffeurs en vink het daar aan: zij blijven intussen rijden.',
   'recordDeclaration.fleetReminder.title': 'Herinnering: {count, plural, one {# van je chauffeurs heeft} other {# van je chauffeurs hebben}} nog een controle van het strafblad nodig',
+  'recordDeclaration.fleetEscalated.title': 'SeeBuyGet-medewerkers zijn ingelicht: de controle van het strafblad van {name} is te laat',
+  'recordDeclaration.fleetEscalated.body': 'Je kantoor werd gevraagd het strafblad van deze chauffeur te controleren en heeft het nog niet aangevinkt. Daarom zijn SeeBuyGet-medewerkers ingelicht en kunnen ze je bellen. Open het om het te controleren en aan te vinken: de chauffeur blijft intussen rijden.',
   'refuse.record.fleetTicks': 'Deze chauffeur rijdt voor een vervoerder: het kantoor van die vervoerder controleert het strafblad en vinkt het aan in de Fleet-app.',
 };

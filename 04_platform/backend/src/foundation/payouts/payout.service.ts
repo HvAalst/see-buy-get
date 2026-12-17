@@ -2,7 +2,7 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { refused } from '../../modules/pudo/notice-words/refuse';
 import { said } from '../../modules/pudo/notice-words/say';
-import { PersistentMap } from '../store/persistent-map';
+import { PersistentMap, afterKept } from '../store/persistent-map';
 import { BooksService } from '../books/books.service';
 import { ACCOUNT_CODES } from '../books/books.types';
 import { EntityService } from '../entity/entity.service';
@@ -73,6 +73,29 @@ export class PayoutService {
   private readonly takeOutWatches: TakeOutWatch[] = [];
   registerTakeOutWatch(watch: TakeOutWatch): void {
     this.takeOutWatches.push(watch);
+  }
+
+  /**
+   * 2026-12-17 (w5) — WHO HEARS THAT A PAYOUT WAS WRITTEN (raised, sent, paid, failed, cancelled, reversed, a rail's note): the screens
+   * that show it read it again (ShopTakeOutService tells the live view). Told once the write is kept — after the act's one write where
+   * it is part of one — and a watcher that throws changes nothing of the payout.
+   */
+  private readonly watches: Array<(payout: Payout) => void> = [];
+  registerWatch(watch: (payout: Payout) => void): void {
+    this.watches.push(watch);
+  }
+
+  private told(payout: Payout): void {
+    if (!this.watches.length) return;
+    afterKept(() => {
+      for (const watch of this.watches) {
+        try {
+          watch(payout);
+        } catch {
+          /* the payout stands; the telling is best effort */
+        }
+      }
+    });
   }
 
   /** Told after the books moved: a watcher that throws never undoes a payment that happened. */
@@ -287,7 +310,7 @@ export class PayoutService {
         requestedAt: new Date(now).toISOString(),
         ...(by ? { requestedBy: { name: by.name, ...(by.key ? { key: by.key } : {}) } } : {}),
       };
-      this.payouts.set(payout.payoutId, payout);
+      this.save(payout);
       available = Math.round((available - amount) * 100) / 100;
       raised.push(payout);
       keep(counterparty, { outcome: 'raised' });
@@ -672,6 +695,7 @@ export class PayoutService {
 
   private save(payout: Payout): Payout {
     this.payouts.set(payout.payoutId, payout);
+    this.told(payout);
     return payout;
   }
 

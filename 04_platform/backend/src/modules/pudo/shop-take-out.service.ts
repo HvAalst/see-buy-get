@@ -1,10 +1,11 @@
-import { Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { sameSigner } from '../../foundation/entity/same-person';
 import { PayoutService } from '../../foundation/payouts/payout.service';
 import { WAY_LIMITS, isRefusal, payoutWayOf } from '../../foundation/payouts/payout-ways';
-import type { PayoutCancelledBy, TakeOutTurn } from '../../foundation/payouts/payout.types';
+import type { Payout, PayoutCancelledBy, TakeOutTurn } from '../../foundation/payouts/payout.types';
+import { BooksService } from '../../foundation/books/books.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { ACCOUNT_CODES } from '../../foundation/books/books.types';
 import { PersistentMap, allOrNothing } from '../../foundation/store/persistent-map';
@@ -13,12 +14,18 @@ import { AgentService } from './agent.service';
 import type { Agent } from './pudo.types';
 import { WalletGateService } from './wallet-gate.service';
 import { NotificationService } from './notification.service';
+import { LiveService } from './live.service';
 import { clockAt, clocksOfCountry, momentAt } from './fleet-clock';
 import { countryName, money, noticeOf, said, type Said } from './notice-words/say';
 import { refused } from './notice-words/refuse';
 import { TAKE_OUT_PASSED_RUNS, type ShopTakeOutPassedBy, type ShopTakeOutRecord, type ShopTakeOutRow, type ShopTakeOutSettingRecord, type ShopTakeOutSettingView, type ShopTakeOutView, type ShopTakeOutWaitingRow, type TakeOutBackWhy, type TakeOutHand, type TakeOutStanding } from './shop-take-out.types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** 2026-12-17 (w5) — how often the night's look is made, and from which hour (UTC) of a day it brings take-outs in line: 01:00 UTC is
+ *  before any country's morning payout run at 06:00 on its own clock, from East Africa (03:00 UTC) to Western Europe (05:00 UTC). */
+const RESOLVE_LOOK_MS = 60 * 60 * 1000;
+const RESOLVE_FROM_HOUR_UTC = 1;
+
 /** How long the last take-out is still shown under the balance after it was paid or came back. */
 const LATEST_SHOWN_MS = 7 * DAY_MS;
 
@@ -38,7 +45,7 @@ const LATEST_SHOWN_MS = 7 * DAY_MS;
  * A partner-paid country is untouched: there SeeBuyGet holds no float for shops, and the partner pays them.
  */
 @Injectable()
-export class ShopTakeOutService implements OnModuleInit {
+export class ShopTakeOutService implements OnModuleInit, OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(ShopTakeOutService.name);
   private readonly settings = new PersistentMap<string, ShopTakeOutSettingRecord>('shop-take-out-settings');
   private readonly takeOuts = new PersistentMap<string, ShopTakeOutRecord>('shop-take-outs');
@@ -50,10 +57,62 @@ export class ShopTakeOutService implements OnModuleInit {
     private readonly gate: WalletGateService,
     @Optional() private readonly presence?: PresenceService,
     @Optional() private readonly notices?: NotificationService,
+    // 2026-12-17 (w5) — the console's Money screen told when a payout or a take-out changed (the live view's `payouts`).
+    @Optional() private readonly live?: LiveService,
+    // 2026-12-17 (w5) — the books, read (never posted to) when a take-out is brought in line with its payout (resolve).
+    @Optional() private readonly books?: BooksService,
   ) {}
+
+  private timer?: ReturnType<typeof setInterval>;
+  /** The UTC day the night's look last brought take-outs in line. */
+  private resolvedOn?: string;
 
   onModuleInit(): void {
     this.payouts.registerTakeOutWatch((told) => this.turned(told));
+    // 2026-12-17 (w5) — every payout written, raised to reversed: its company's Money screen reads again.
+    this.payouts.registerWatch((payout) => this.moneyMoved(payout.entityId));
+  }
+
+  /** 2026-12-17 (w5) — on start, and once a night: each take-out brought in line with its payout (resolve). */
+  onApplicationBootstrap(): void {
+    this.resolveQuietly(Date.now());
+    this.timer = setInterval(() => this.nightly(), RESOLVE_LOOK_MS);
+    this.timer.unref?.();
+  }
+
+  onModuleDestroy(): void {
+    if (this.timer) clearInterval(this.timer);
+  }
+
+  /** The night's look: from RESOLVE_FROM_HOUR_UTC, once a UTC day. How many take-outs were brought in line (none where it was not time). */
+  nightly(now: number = Date.now()): number {
+    const at = new Date(now);
+    const day = at.toISOString().slice(0, 10);
+    if (at.getUTCHours() < RESOLVE_FROM_HOUR_UTC || this.resolvedOn === day) return 0;
+    return this.resolveQuietly(now).length;
+  }
+
+  private resolveQuietly(now: number): Array<{ takeOutId: string; was: ShopTakeOutRecord['state']; now: ShopTakeOutRecord['state'] }> {
+    const at = new Date(now);
+    if (at.getUTCHours() >= RESOLVE_FROM_HOUR_UTC) this.resolvedOn = at.toISOString().slice(0, 10);
+    try {
+      const fixed = this.resolve(now);
+      if (fixed.length) this.logger.warn(`${fixed.length} take-out(s) brought in line with their payout: ${fixed.map((f) => `${f.takeOutId} ${f.was}→${f.now}`).join(', ')}`);
+      return fixed;
+    } catch (err) {
+      this.logger.warn(`take-outs were not brought in line with their payouts: ${(err as Error).message}`);
+      return [];
+    }
+  }
+
+  /**
+   * 2026-12-17 (w5) — ONE COMPANY'S MONEY CHANGED (a payout written, a take-out asked or called back): told to the consoles that may read
+   * it — staff of its country, its own administrators — as the live view's `payouts`, so its Money screen reads again.
+   */
+  private moneyMoved(entityId: string | undefined): void {
+    if (!this.live || !entityId) return;
+    const country = this.entities.find(entityId)?.jurisdiction;
+    this.live.toMoneyOf({ entityId, ...(country ? { country } : {}) }, (adminOf, id) => this.entities.mayAdminister(adminOf, id));
   }
 
   /* ------------------------------------------------------------------ the country's setting -- */
@@ -279,6 +338,7 @@ export class ShopTakeOutService implements OnModuleInit {
         state: 'asked',
       });
     });
+    this.moneyMoved(entityId);
     return this.view(did, now);
   }
 
@@ -354,6 +414,7 @@ export class ShopTakeOutService implements OnModuleInit {
       return back.amount;
     });
     this.tell(record.did, amount, record.currency, why, payout?.payoutId ?? record.takeOutId);
+    this.moneyMoved(record.entityId);
   }
 
   /** The latest run passed this take-out by: why and when, and how many runs have — none once a run raised it, or before any did. */
@@ -445,6 +506,73 @@ export class ShopTakeOutService implements OnModuleInit {
   /** The payout raised for a take-out still open: the shop's take-out payout raised after it was asked. */
   private payoutFor(t: ShopTakeOutRecord) {
     return this.payouts.list({ entityId: t.entityId, payeeDid: t.did }).find((p) => p.owed === ACCOUNT_CODES.PAYABLE_AGENT && p.requestedAt >= t.askedAt);
+  }
+
+  /* ------------------------------------------------------------------ in line with its payout -- */
+
+  /**
+   * 2026-12-17 (w5) — EACH TAKE-OUT IN LINE WITH ITS PAYOUT (the common practice of reconciling two records by a sweep). The payout side
+   * moves the books and the payout together, and the take-out follows in a step of its own (`turned`, told once the books moved, its
+   * failure swallowed so that a payment that happened is never undone): a server that died between the two, or a register row that
+   * could not be written, leaves a take-out saying asked while its payout was paid, failed or cancelled, or paid while its payout came
+   * back. On start and once a night each such take-out is brought in line, THE BOOKS FIRST: only where the books hold the payout's own
+   * entry for what became of it is anything written — the shop's register row for that entry where it has none yet, then the record,
+   * in one write — and the shop is told as it would have been. Nothing is posted: the books moved with the payout. Where the books do
+   * not say it, nothing is written, and the log says which. Returns what was brought in line.
+   */
+  resolve(now: number = Date.now()): Array<{ takeOutId: string; was: ShopTakeOutRecord['state']; now: ShopTakeOutRecord['state'] }> {
+    if (!this.books) return [];
+    const fixed: Array<{ takeOutId: string; was: ShopTakeOutRecord['state']; now: ShopTakeOutRecord['state'] }> = [];
+    for (const record of [...this.takeOuts.values()]) {
+      try {
+        const next = this.inLine(record, now);
+        if (next) fixed.push({ takeOutId: record.takeOutId, was: record.state, now: next });
+      } catch (err) {
+        this.logger.warn(`take-out ${record.takeOutId} was not brought in line with its payout: ${(err as Error).message}`);
+      }
+    }
+    return fixed;
+  }
+
+  /** One take-out brought in line with its payout, where it is not: the state it now has, or nothing where it was in line. */
+  private inLine(record: ShopTakeOutRecord, now: number): ShopTakeOutRecord['state'] | undefined {
+    if (record.state === 'asked') {
+      const payout = this.payoutFor(record);
+      if (payout?.status === 'settled') return this.lineUp(record, payout, 'paid', now);
+      if (payout && (payout.status === 'failed' || payout.status === 'cancelled' || payout.status === 'reversed')) return this.lineUp(record, payout, 'back', now);
+      return undefined;
+    }
+    if (!record.payoutId) return undefined;
+    const payout = this.payouts.list({ entityId: record.entityId, payeeDid: record.did }).find((p) => p.payoutId === record.payoutId);
+    if (!payout) return undefined;
+    // Paid, and the payment came back since; or back, and paid after all since.
+    if (record.state === 'paid' && payout.status === 'reversed') return this.lineUp(record, payout, 'back', now);
+    if (record.state === 'back' && record.backWhy !== 'reversed' && payout.status === 'settled') return this.lineUp(record, payout, 'paidAfterBack', now);
+    return undefined;
+  }
+
+  /** The books' own entry for what became of the payout; then its register row where it has none, and the record; then the bell. */
+  private lineUp(record: ShopTakeOutRecord, payout: Payout, turn: 'paid' | 'back' | 'paidAfterBack', now: number): ShopTakeOutRecord['state'] | undefined {
+    const kinds = turn === 'paid' ? ['shop-take-out'] : turn === 'paidAfterBack' ? ['shop-take-out-again'] : payout.status === 'reversed' ? ['shop-take-out-reversal'] : ['shop-take-out-back'];
+    const entry = this.books!.journal({ entityId: payout.entityId, ref: payout.payoutId }).find((e) => kinds.includes(e.kind));
+    if (!entry) {
+      this.logger.warn(`take-out ${record.takeOutId}: its payout ${payout.payoutId} is ${payout.status}, but the books hold no ${kinds[0]} entry for it — left as it is`);
+      return undefined;
+    }
+    const iso = (at: string | undefined) => at ?? new Date(now).toISOString();
+    // The register row a turn back or a payment after all writes (a plain payment writes none), where the shop has none for that entry.
+    const sign = turn === 'back' ? '+' : turn === 'paidAfterBack' ? '-' : undefined;
+    const hasRow = this.gate.entries({ did: record.did, type: 'TAKE_OUT' }).some((r) => r.entryId === entry.entryId);
+    const backWhy: ShopTakeOutRecord['backWhy'] = payout.status === 'reversed' ? 'reversed' : payout.status === 'cancelled' || !payout.submittedAt ? 'refused' : 'failed';
+    allOrNothing(() => {
+      if (sign && !hasRow) this.gate.takeOutRow(record.did, sign, payout.amount, record.takeOutId, entry.entryId);
+      if (turn === 'back') this.takeOuts.set(record.takeOutId, { ...record, state: 'back', payoutId: payout.payoutId, backAt: iso(payout.reversedAt ?? payout.failedAt ?? payout.cancelledAt), backWhy });
+      else this.takeOuts.set(record.takeOutId, { ...record, state: 'paid', payoutId: payout.payoutId, paidAt: iso(payout.settledAt) });
+    });
+    if (turn === 'back') this.tell(record.did, payout.amount, payout.currency, backWhy === 'refused' ? 'refused' : 'back', payout.payoutId);
+    else this.tell(record.did, payout.amount, payout.currency, turn, payout.payoutId, record.to ?? payout.destination?.masked);
+    this.moneyMoved(record.entityId);
+    return turn === 'back' ? 'back' : 'paid';
   }
 
   /* ------------------------------------------------------------------ what became of it -- */

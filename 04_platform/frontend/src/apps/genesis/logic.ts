@@ -383,8 +383,10 @@ export function trackSummary(view: TrackView, t: Translate): string {
   const status = statusPresentation(view.status, t, view.dealtWith).word.toLowerCase();
   const atDest = view.status === 'Ready_For_Pickup' || view.status === 'Unclaimed' || view.status === 'Delivered';
   const said = atDest ? t('send.logic.trackAt', { ref: view.ref, status, dest: view.destination }) : t('send.logic.trackPlain', { ref: view.ref, status });
-  // Read aloud as it is shown: a parcel running late says so, in the same words as the note on the page.
-  return view.runningLate ? `${said} ${t('send.late.title')}. ${lateLine(view.runningLate, t)}` : said;
+  // Read aloud as it is shown: a parcel running late says so, in the same words as the note on the page; and (2026-12-17, round 5) a
+  // parcel kept aboard at a shift's end, why.
+  const late = view.runningLate ? `${said} ${t('send.late.title')}. ${lateLine(view.runningLate, t)}` : said;
+  return view.leftAboard ? `${late} ${t('send.leftAboard.title')}. ${leftAboardLine(view.leftAboard, t)}` : late;
 }
 
 /**

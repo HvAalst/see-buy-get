@@ -14,8 +14,14 @@ import { said } from './notice-words/say';
 export function listenerOf(actor: IntrospectionResult | undefined): LiveListener {
   // 2026-12-05 — a member of staff's own console says whose it is (their sign-in's key); the setup key and a company's
   // administrator are nobody a staff notice is for.
-  if (actor?.role === 'operator') return isStaffAccount(actor) ? { kind: 'console', staffKey: actor.revocationKey! } : { kind: 'console' };
-  if (actor?.role === 'entity_admin') return { kind: 'console' };
+  // 2026-12-17 (w5) — and the countries they work in, as at sign-in, so a company's money is told only to staff of its country; the
+  // setup key, and a sign-in from before countries, every country (staff-countries.ts).
+  if (actor?.role === 'operator') {
+    if (!isStaffAccount(actor)) return { kind: 'console' };
+    return { kind: 'console', staffKey: actor.revocationKey!, ...(actor.staffCountries ? { countries: [...actor.staffCountries] } : {}) };
+  }
+  // 2026-12-17 (w5) — a company's administrator hears of the money of the company they administer, and of no other ('' is none).
+  if (actor?.role === 'entity_admin') return { kind: 'console', adminOf: actor.tenant ?? '' };
   if (actor?.role === 'fleet_manager' && actor.tenant) return { kind: 'fleet', fleetDid: actor.tenant };
   // 2026-11-20 — a partner's own people, their own partner's screens (the payments plan, 3c).
   if (actor?.role === 'partner' && actor.tenant) return { kind: 'partner', partnerEntityId: actor.tenant };

@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { readerLocale, useT } from '../../../shared/i18n';
 import { ServerListing, useServerListing, type ServerPage } from '../../../shared/ui/Listing';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { ctag } from '../../../shared/ui/ctag';
 import { countryNameIn } from '../../../shared/documents/documents';
 import { recordChecked, type MissingDeclarationRow } from '../../../shared/recordDeclaration';
+import { recordRowId, useBringIntoSight, useSoughtRecord } from '../../../shared/soughtBox';
 import type { TowerActions } from '../useTowerApp';
 
 type Client = ReturnType<TowerActions['client']>;
@@ -25,6 +26,9 @@ const dayOf = (iso: string) => new Date(iso).toLocaleDateString(readerLocale(), 
  * it was asked, the office is a line here — its name, how many drivers, how long since it was asked — with "Call the office" (its
  * number, called in one tap, never printed) and "Show the fleet" (its row under Fleets, below, brought into view and marked). By the
  * practice of a compliance request that failed its reminder, staff chase the office; they never tick its drivers (E12).
+ * 2026-12-17 (round 5, V2) — THE NOTICE OPENS THE OFFICE'S LINE: a staff notice about one office past the limit opens Approvals at its line
+ * (`?go=approvals&record=<office>`), brought into sight and marked "This one" — in words and by its edge, never a tint alone. The list is
+ * paged: an office not on the page shown is searched for, the search left in the box for the reader to clear (as Where we operate does).
  */
 export function MissingDeclarationsPanel({
   client,
@@ -49,6 +53,20 @@ export function MissingDeclarationsPanel({
     const page = r.error ? undefined : r.data;
     return page && Array.isArray(page.items) ? { items: page.items, total: Number(page.total ?? page.items.length) } : null;
   }, [sbg]);
+  // The office a notice named (asked before the early return: a hook is never conditional). Its line is marked wherever it turns up;
+  // not on the page shown, it is searched for, once per link.
+  const sought = useSoughtRecord();
+  const soughtId = sought?.ids[0];
+  const lead = soughtId ? list.rows?.find((r) => r.kind === 'fleet' && r.id === soughtId) : undefined;
+  const [searchedSeq, setSearchedSeq] = useState(0);
+  useEffect(() => {
+    if (!soughtId || !sought || list.rows === null || lead || searchedSeq === sought.seq) return;
+    setSearchedSeq(sought.seq);
+    list.setTyped(soughtId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [soughtId, sought?.seq, list.rows, lead]);
+  const lineId = (r: MissingDeclarationRow) => recordRowId(`${r.kind}:${r.id}:${r.country}`);
+  useBringIntoSight(lead ? lineId(lead) : undefined, sought?.seq, Boolean(lead));
   const [confirming, setConfirming] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -79,9 +97,10 @@ export function MissingDeclarationsPanel({
         {(shown) => (
           <ul class="twr-checklist">
             {shown.map((r) => (
-              <li key={`${r.kind}:${r.id}:${r.country}`}>
+              <li key={`${r.kind}:${r.id}:${r.country}`} id={lineId(r)} tabIndex={-1} class={r.kind === 'fleet' && r.id === soughtId ? 'is-sought' : undefined} aria-current={r.kind === 'fleet' && r.id === soughtId ? 'true' : undefined}>
                 <span class="crow__top">
                   <strong>{r.name}</strong>
+                  {r.kind === 'fleet' && r.id === soughtId ? <span class={ctag('info')}>{t('common.thisOne')}</span> : null}
                   <span class={ctag('warn')}>{t(r.kind === 'shop' ? 'tower.recordMissing.kind.shop' : r.kind === 'hub' ? 'tower.recordMissing.kind.hub' : r.kind === 'fleet' ? 'tower.recordMissing.kind.fleet' : 'tower.recordMissing.kind.driver')}</span>
                 </span>
                 <div class="chint">

@@ -942,6 +942,11 @@ export class FleetDriver {
    */
   recordAskedAt?: string;
   recordRemindedAt?: string;
+  /**
+   * 2026-12-17 (round 5, V1) — a fleet's driver only: when their office was told on its bell that SeeBuyGet staff were told their check
+   * is overdue (once per driver per escalation). Gone once it is checked.
+   */
+  recordEscalatedAt?: string;
   homeZone?: string;
   status: DriverStatus;
   /**

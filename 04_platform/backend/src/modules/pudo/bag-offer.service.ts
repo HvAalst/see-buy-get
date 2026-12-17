@@ -12,7 +12,7 @@ import { CHAIN_RETRY_EVERY_MIN, CHAIN_TELL_BUYERS_AFTER_CHECKS, OFFER_CHAIN_SWEE
 import type { Offer } from './dispatch.types';
 import type { Tote } from './pudo.types';
 import { ToteService } from './tote.service';
-import { LeftAboardService, type LeftAboardRow } from './left-aboard.service';
+import { LeftAboardService, type LeftAboardPattern, type LeftAboardRow } from './left-aboard.service';
 import { clockAt, utcDay, zonesOfCountry } from './fleet-clock';
 import { refused } from './notice-words/refuse';
 
@@ -141,11 +141,15 @@ export class BagOfferService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** The bags of a Bags_Waiting case: at the place it is named after, closed and waiting — each with its chain of offers. */
-  bagsOf(caseId: string): { place: string; bags: Array<ReturnType<MonitorService['bagsAt']>[number] & { chain?: OfferChain }>; aboard?: LeftAboardRow[] } {
+  bagsOf(caseId: string): { place: string; bags: Array<ReturnType<MonitorService['bagsAt']>[number] & { chain?: OfferChain }>; aboard?: LeftAboardRow[]; pattern?: LeftAboardPattern } {
     const c = this.cases.get(caseId);
     // 2026-12-17 — a driver's day ended with cargo aboard (E13): the bags they kept aboard, each with why, where it goes, and from when
     // staff are told — the case's own list, beside the bags waiting at a place that a Bags_Waiting case lists.
-    if (c.kind === 'Cargo_After_Shift') return { place: c.subject, bags: [], aboard: this.leftAboard?.rowsOf(c.subject) ?? [] };
+    if (c.kind === 'Cargo_After_Shift') {
+      // 2026-12-17 (round 5) — and how many of the driver's shifts in the last 30 days ended with bags aboard, by reason: a person decides.
+      const pattern = this.leftAboard?.patternOfSubject(c.subject);
+      return { place: c.subject, bags: [], aboard: this.leftAboard?.rowsOf(c.subject) ?? [], ...(pattern ? { pattern } : {}) };
+    }
     if (c.kind !== 'Bags_Waiting') throw refused('INVALID_STATE', said('refuse.bagOffer.thisCaseIsNotAbout'));
     return {
       place: c.subject,

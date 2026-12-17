@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { createDriverApi, narrow, type SbgClient } from '../../../lib/sbg';
 import { Button, Checklist, Note, Sheet } from '../../../shared/ui';
 import { useT, type MessageKey } from '../../../shared/i18n';
-import { afterShiftLine, odometerOf } from '../logic';
+import { afterShiftLine, odometerOf, type EndShiftAnswer } from '../logic';
 import type { DriverActions, DriverState } from '../useDriverApp';
 import type { DriverClosedBox } from './ClosedBoxes';
 
@@ -21,6 +21,10 @@ import type { DriverClosedBox } from './ClosedBoxes';
  * 2026-12-17 — WITH BAGS STILL ABOARD, WHY (E13, the owner's answer b: "allowed with a reason"): one tap of four — a run over several
  * days, a breakdown, the hub or shop was closed, another reason (that one with a few words, read by SeeBuyGet staff alone). The
  * button waits for it; with no bag aboard nothing is asked. The server refuses an end without it, in words, before anything ends.
+ *
+ * 2026-12-17 (round 5) — WHEN THE SERVER FINDS BAGS THIS PHONE DID NOT LIST, the sheet stays open and turns to the reasons, with the
+ * server's count and its words naming the bags (the practice: a refusal the user can fix is answered in the same form, not a toast).
+ * Any other refusal closes it and is said by the app, as before.
  */
 export function EndShiftSheet({ open, onClose, state, actions, sbg }: { open: boolean; onClose: () => void; state: DriverState; actions: DriverActions; sbg?: SbgClient | null }) {
   const t = useT();
@@ -28,9 +32,20 @@ export function EndShiftSheet({ open, onClose, state, actions, sbg }: { open: bo
   const plate = state.vehicle?.plate ?? '';
   const aboard = useClosedBoxesAboard(open ? (sbg ?? null) : null);
   const hubs = [...new Set(aboard.map((b) => b.hubName))].join(', ');
-  const bags = bagsAboard(state);
+  // The server's answer when it would not end the shift for a reason this sheet can take: its count wins over what this phone listed.
+  const [server, setServer] = useState<EndShiftAnswer | null>(null);
+  const bags = server?.aboard ?? bagsAboard(state);
   const [why, setWhy] = useState<LeftAboardReason | null>(null);
   const [words, setWords] = useState('');
+  const asked = useRef<HTMLDivElement>(null);
+  // Closed: what the server last said goes with it.
+  useEffect(() => {
+    if (!open) setServer(null);
+  }, [open]);
+  // Turned to the reasons by the server: brought into view, where the driver's thumb is not.
+  useEffect(() => {
+    if (server) asked.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [server]);
   const whyMissing = bags > 0 && (!why || (why === 'other' && words.trim().length < LEFT_ABOARD_WORDS_MIN));
   return (
     <Sheet open={open} onClose={onClose} title={t('driver.home.endSheetTitle')}>
@@ -39,8 +54,8 @@ export function EndShiftSheet({ open, onClose, state, actions, sbg }: { open: bo
         <Checklist items={[t('driver.home.end1'), afterShiftLine(state.session.hours, t)]} />
         {aboard.length ? <Note tone="warn" icon="box" title={t('driver.home.endBoxAboard', { count: aboard.length, hub: hubs })} /> : null}
         {bags > 0 ? (
-          <div data-end-aboard>
-            <Note tone="info" icon="bag" title={t('driver.endAboard.title', { count: bags })} detail={t('driver.endAboard.why', { count: bags })} />
+          <div data-end-aboard ref={asked} aria-live="polite">
+            <Note tone={server ? 'warn' : 'info'} icon="bag" title={t('driver.endAboard.title', { count: bags })} detail={server?.said || t('driver.endAboard.why', { count: bags })} />
             <div class="chips">
               {LEFT_ABOARD_REASONS.map((r) => (
                 <button key={r} type="button" class={'chip chip--tap' + (why === r ? ' chip--on' : '')} aria-pressed={why === r} onClick={() => setWhy(r)}>
@@ -71,13 +86,19 @@ export function EndShiftSheet({ open, onClose, state, actions, sbg }: { open: bo
           chevron={false}
           busy={state.busy === 'end'}
           disabled={aboard.length > 0 || whyMissing}
-          onClick={() => {
+          onClick={async () => {
+            const answer = bags > 0 && why ? await actions.endShift(odometerOf(odo), { reason: why, ...(why === 'other' ? { note: words.trim() } : {}) }) : await actions.endShift(odometerOf(odo));
+            // Refused for bags aboard (or words missing): the sheet stays, on the reasons, with the server's count.
+            if (answer) {
+              setServer(answer);
+              if (answer.needsWords) setWhy('other');
+              return;
+            }
             onClose();
-            if (bags > 0 && why) void actions.endShift(odometerOf(odo), { reason: why, ...(why === 'other' ? { note: words.trim() } : {}) });
-            else void actions.endShift(odometerOf(odo));
             setOdo('');
             setWhy(null);
             setWords('');
+            setServer(null);
           }}
         >
           {t('driver.home.endConfirm')}

@@ -176,7 +176,7 @@ describe('the live view: who is told what', () => {
 
   it('listens as the console for staff and our companies’ administrators, as its own fleet for a fleet office, and for nobody else', () => {
     expect(listenerOf({ active: true, role: 'operator' })).toEqual({ kind: 'console' });
-    expect(listenerOf({ active: true, role: 'entity_admin', tenant: 'ent_ke' })).toEqual({ kind: 'console' });
+    expect(listenerOf({ active: true, role: 'entity_admin', tenant: 'ent_ke' })).toEqual({ kind: 'console', adminOf: 'ent_ke' });
     expect(listenerOf({ active: true, role: 'fleet_manager', did: 'did:glos:kilima', tenant: 'did:glos:kilima' })).toEqual({ kind: 'fleet', fleetDid: 'did:glos:kilima' });
     for (const actor of [
       { active: true, role: 'fleet_manager' }, // no fleet on the sign-in
@@ -245,6 +245,31 @@ describe('the live view: who is told what', () => {
     // Their own sign-in says whose console it is; the setup key's is nobody's.
     expect(listenerOf({ active: true, role: 'operator', revocationKey: 'operator:op-amina' })).toEqual({ kind: 'console', staffKey: 'operator:op-amina' });
     expect(listenerOf({ active: true, role: 'operator', revocationKey: 'setup' })).toEqual({ kind: 'console' });
+  });
+
+  it('2026-12-17 (w5): a company’s money changed is told as `payouts` to staff of its country and its own administrators — nobody else', () => {
+    const live = new LiveService();
+    const kenyan = heard(live, { kind: 'console', staffKey: 'operator:op-amina', countries: ['KE'] });
+    const dutch = heard(live, { kind: 'console', staffKey: 'operator:op-daan', countries: ['NL'] });
+    const everywhere = heard(live, { kind: 'console', staffKey: 'operator:op-owner', countries: ['*'] });
+    const beforeCountries = heard(live, { kind: 'console', staffKey: 'operator:op-old' });
+    const keAdmin = heard(live, { kind: 'console', adminOf: 'sbg-ke' });
+    const nlAdmin = heard(live, { kind: 'console', adminOf: 'sbg-nl' });
+    const noCompany = heard(live, { kind: 'console', adminOf: '' });
+    const kilima = heard(live, fleet('did:glos:kilima'));
+    const administers = (adminOf: string, entityId: string) => adminOf !== '' && adminOf === entityId;
+
+    live.toMoneyOf({ entityId: 'sbg-ke', country: 'KE' }, administers);
+    expect([kenyan.got, everywhere.got, beforeCountries.got, keAdmin.got]).toEqual([[['payouts']], [['payouts']], [['payouts']], [['payouts']]]);
+    expect([dutch.got, nlAdmin.got, noCompany.got, kilima.got]).toEqual([[], [], [], []]);
+    // A company with no country of its own: only staff of every country.
+    const fresh = new LiveService();
+    const ke = heard(fresh, { kind: 'console', staffKey: 'operator:op-amina', countries: ['KE'] });
+    const all = heard(fresh, CONSOLE);
+    fresh.toMoneyOf({ entityId: 'sbg-x' }, administers);
+    expect([ke.got, all.got]).toEqual([[], [['payouts']]]);
+    // Staff of a country sign in saying it.
+    expect(listenerOf({ active: true, role: 'operator', revocationKey: 'operator:op-amina', staffCountries: ['KE'] })).toEqual({ kind: 'console', staffKey: 'operator:op-amina', countries: ['KE'] });
   });
 });
 

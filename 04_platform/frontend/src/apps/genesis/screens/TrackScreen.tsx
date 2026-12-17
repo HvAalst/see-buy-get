@@ -1,7 +1,7 @@
 import { Button, Card, ErrorNote, Icon, Note, PlaceView, ReadAloud } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { frontDoorUrl } from '../../../shared/frontDoor';
-import { freightTrackSummary, ladderFor, ladderIndex, lateLine, mapsHref, showCollectCard, statusPresentation, stepTime, trackSummary } from '../logic';
+import { freightTrackSummary, ladderFor, ladderIndex, lateLine, leftAboardLine, mapsHref, showCollectCard, statusPresentation, stepTime, trackSummary } from '../logic';
 import { isFreightTrack } from '../types';
 import { FreightTrack } from './FreightTrack';
 import { WayCard } from './WayCard';
@@ -101,6 +101,9 @@ export function TrackScreen({ state, actions }: TrackScreenProps) {
           {/* RUNNING LATE, said where the status is — a page that says "going to" for a parcel a day behind is the
               page telling somebody nothing. The server decides it; the same rule sent the notice. */}
           {res.runningLate ? <Note tone="warn" icon="clock" title={t('send.late.title')} detail={lateLine(res.runningLate, t)} /> : null}
+          {/* 2026-12-17 (round 5, E13) — its bag kept aboard when the driver's shift ended: why and when, as the parcel's own page in the
+              app says it. The server sends the reason, never the driver's own words. */}
+          {res.leftAboard ? <Note tone="info" icon="bag" title={t('send.leftAboard.title')} detail={leftAboardLine(res.leftAboard, t)} /> : null}
 
           {showCollectCard(res.status) ? (
             <>

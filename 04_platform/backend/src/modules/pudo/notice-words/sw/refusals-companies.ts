@@ -256,5 +256,7 @@ export const SW_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'recordDeclaration.fleet.title': '{count, plural, one {Dereva # wako anahitaji} other {Madereva # wako wanahitaji}} ukaguzi wa rekodi',
   'recordDeclaration.fleet.body': 'Sheria ya nchi yako sasa inataka rekodi ya uhalifu ya dereva ikaguliwe. Ikague kwa kila dereva aliyeorodheshwa chini ya Madereva, kisha weka alama hapo: wanaendelea kuendesha wakati huo.',
   'recordDeclaration.fleetReminder.title': 'Kikumbusho: {count, plural, one {dereva # wako bado anahitaji} other {madereva # wako bado wanahitaji}} ukaguzi wa rekodi',
+  'recordDeclaration.fleetEscalated.title': 'Wafanyakazi wa SeeBuyGet wamearifiwa: ukaguzi wa rekodi ya {name} umechelewa',
+  'recordDeclaration.fleetEscalated.body': 'Ofisi yako iliombwa kukagua rekodi ya uhalifu ya dereva huyu na bado haijaweka alama, kwa hiyo wafanyakazi wa SeeBuyGet wamearifiwa na wanaweza kukupigia simu. Ifungue ili uikague na uweke alama: dereva anaendelea kuendesha wakati huo.',
   'refuse.record.fleetTicks': 'Dereva huyu anaendesha kwa kampuni ya magari: ofisi ya kampuni hiyo hukagua rekodi yake na kuweka alama kwenye programu ya Fleet.',
 };

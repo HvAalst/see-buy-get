@@ -873,4 +873,43 @@ describe('the console, a payout that moved meanwhile', () => {
     expect(server.called('payouts')).toHaveLength(0);
     await app.stop();
   });
+
+  it('2026-12-17 (w5): the Money screen open, it stays still for any change, and reads its money again when told `payouts`', async () => {
+    const live = aStream();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string | URL | Request) => (String(url).endsWith('/v1/sbg/live') ? { status: 200, ok: true, body: live.body } : new Promise(() => undefined))),
+    );
+    const server = standInServer();
+    const app = await runTowerApp(server, { roles: ['money', 'support'] });
+    await app.act((a) => a.chooseEntity('sbg-ke'));
+    await app.act((a) => a.go('money'));
+    await settle();
+    server.clear();
+    live.say('event: live\ndata: {"topics":[]}\n\n');
+    // Anything anywhere: the queues are read again, the money is not.
+    live.say('event: changed\ndata: {"topics":["changed"]}\n\n');
+    await until(() => server.called('disputedConstraints').length === 1);
+    await settle();
+    expect(server.called('payouts')).toHaveLength(0);
+    await app.stop();
+
+    // Its own money: read again.
+    const again = aStream();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string | URL | Request) => (String(url).endsWith('/v1/sbg/live') ? { status: 200, ok: true, body: again.body } : new Promise(() => undefined))),
+    );
+    const server2 = standInServer();
+    const app2 = await runTowerApp(server2, { roles: ['money'] });
+    await app2.act((a) => a.chooseEntity('sbg-ke'));
+    await app2.act((a) => a.go('money'));
+    await settle();
+    server2.clear();
+    again.say('event: live\ndata: {"topics":[]}\n\n');
+    again.say('event: changed\ndata: {"topics":["changed","payouts"]}\n\n');
+    await until(() => server2.called('payouts').length === 1);
+    expect(server2.called('payouts')).toEqual([['sbg-ke']]);
+    await app2.stop();
+  }, 15_000);
 });

@@ -1445,7 +1445,7 @@ export const words: Record<string, string> = {
   "agent.takeOut.tooLittle": "በአንድ ጊዜ ቢያንስ {amount}።",
   "agent.takeOut.aboveMost": "በአንድ ጊዜ ቢበዛ {amount}።",
   "agent.takeOut.cancel": "ሰርዝ፦ {amount} ወደ ሂሳቤ ይመለስ",
-  "agent.takeOut.cancelHint": "እስኪላክ ድረስ መሰረዝ ይችላሉ፦ ገንዘቡ ወዲያውኑ ወደ ሂሳብዎ ይመለሳል።",
+  "agent.takeOut.stillCallBack": "እስኪላክ ድረስ አሁንም መልሰው መጥራት ይችላሉ፦ ገንዘቡ ወዲያውኑ ወደ ሂሳብዎ ይመለሳል።",
   "agent.takeOut.latestBackCancelled": "ከመላኩ በፊት ሰርዘውታል።",
   "agent.takeOut.latestBackPassedBy": "ከሦስት ጠዋቶች ክፍያዎች ጋር መላክ አልተቻለም፤ ስለዚህ በራሱ ተመልሷል። እንደገና መጠየቅ ይችላሉ።",
   "agent.takeOut.latestBackPutBack": "የSeeBuyGet ሠራተኞች ከመላኩ በፊት መልሰውታል። እንደገና መጠየቅ ይችላሉ።",

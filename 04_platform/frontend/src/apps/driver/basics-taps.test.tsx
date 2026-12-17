@@ -7,6 +7,7 @@ import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
 import { HomeScreen } from './screens/HomeScreen';
 import { EndShiftSheet } from './screens/EndShiftSheet';
+import { endAboardRefusal } from './logic';
 import { RouteSetNote, saidArea, saidRoute } from './screens/RouteSet';
 
 /*
@@ -216,6 +217,50 @@ describe('“End your shift?”, the frame’s', () => {
     expect(end().disabled).toBe(false);
     await tap(end());
     expect(endShift).toHaveBeenCalledWith(undefined, { reason: 'other', note: 'The road was flooded' });
+  });
+
+  /* 2026-12-17 (round 5) — the phone listed no bag, the server found three: the sheet stays open on the reasons, with the server's count. */
+  it('refused for bags this phone did not list: stays open, asks why for the server’s count, and ends with the reason tapped', async () => {
+    const said = '3 bags are still aboard (BAG-1, BAG-2, BAG-4). Say why they stay with you before you end your shift.';
+    const endShift = vi.fn(async (_odo?: number, why?: unknown) => (why ? undefined : endAboardRefusal({ code: 'FIELD_REQUIRED', params: { field: 'leftAboard', count: 3, bags: ['BAG-1', 'BAG-2', 'BAG-4'] } }, said)));
+    const onClose = vi.fn();
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    await act(async () => {
+      render(<EndShiftSheet open onClose={onClose} state={shift() as never} actions={{ endShift } as never} />, host);
+    });
+    const sheet = document.querySelector('[data-end-sheet]')!;
+    expect(sheet.querySelector('[data-end-aboard]')).toBeNull();
+    await tap(withText(sheet, 'button', t('driver.home.endConfirm')));
+    expect(endShift).toHaveBeenCalledWith(undefined);
+    // Not closed, not a toast: the same sheet, turned to the reasons, with the server's count and its words.
+    expect(onClose).not.toHaveBeenCalled();
+    expect(sheet.querySelector('[data-end-aboard]')).toBeTruthy();
+    expect(sheet.textContent).toContain(t('driver.endAboard.title', { count: 3 }));
+    expect(sheet.textContent).toContain(said);
+    const end = withText(sheet, 'button', t('driver.home.endConfirm')) as HTMLButtonElement;
+    expect(end.disabled).toBe(true);
+    await tap(withText(sheet, 'button', t('driver.endAboard.reason.closed')));
+    await tap(withText(sheet, 'button', t('driver.home.endConfirm')));
+    expect(endShift).toHaveBeenLastCalledWith(undefined, { reason: 'closed' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads only the refusals the sheet can answer; any other is the app’s to say, and closes it', async () => {
+    expect(endAboardRefusal({ code: 'FIELD_REQUIRED', params: { field: 'leftAboard', bags: ['BAG-1', 'BAG-2'] } }, 'x')).toEqual({ aboard: 2, bags: ['BAG-1', 'BAG-2'], said: 'x' });
+    expect(endAboardRefusal({ code: 'FIELD_REQUIRED', params: { field: 'leftAboardNote' } }, 'words')).toEqual({ needsWords: true, said: 'words' });
+    expect(endAboardRefusal({ code: 'FIELD_REQUIRED', params: { field: 'odometerKm' } }, 'x')).toBeUndefined();
+    expect(endAboardRefusal({ code: 'INVALID_STATE', params: { field: 'leftAboard' } }, 'x')).toBeUndefined();
+    expect(endAboardRefusal(null, 'x')).toBeUndefined();
+    const endShift = vi.fn(async () => undefined);
+    const onClose = vi.fn();
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    await act(async () => {
+      render(<EndShiftSheet open onClose={onClose} state={shift() as never} actions={{ endShift } as never} />, host);
+    });
+    await tap(withText(document.querySelector('[data-end-sheet]')!, 'button', t('driver.home.endConfirm')));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('is opened by the green status in the bar on every screen, and is the frame’s alone', () => {

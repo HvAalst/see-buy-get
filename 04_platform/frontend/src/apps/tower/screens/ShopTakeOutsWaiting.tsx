@@ -147,6 +147,8 @@ export function ShopTakeOutsWaiting({ entityId, api, again }: { entityId: string
                   <span class="ctbl__lbl">{t('tower.money.col.state')}</span>
                   <span class={ctag(row.passedBy ? 'warn' : 'info')}>{t(PAYMENT_WORDS[row.payment])}</span>
                   {row.passedBy ? <span class="ctbl__sub ctbl__sub--warn" style="display:block">{takeOutWaitingLine(row, t)}</span> : null}
+                  {/* 2026-12-17 (w5) — not yet sent: the shop may still call it back, as staff may put it back; once sent, neither. */}
+                  {mayPutBack(row) ? <span class="ctbl__sub" style="display:block">{t('tower.money.takeOuts.shopMayCallBack')}</span> : null}
                 </td>
                 <td class="ctbl__num">
                   {!mayPutBack(row) ? null : putting === row.takeOutId ? (

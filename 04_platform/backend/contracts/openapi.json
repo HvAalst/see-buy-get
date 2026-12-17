@@ -5302,6 +5302,69 @@
         ]
       }
     },
+    "/v1/sbg/country-checklists/{country}/waiting-limits/impact": {
+      "get": {
+        "operationId": "CountryChecklist.waitingImpact",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "recordRemindDays",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "recordOverdueDays",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "boxAtShopDays",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "boxWithDriverDays",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-17 (round 5, V3) — WHAT THESE WAITING FIGURES WOULD RAISE AT ONCE, in this country: lowering a figure acts backwards (older\ncases cross the new line the moment it is confirmed), so the console says how many, per figure, before it is proposed and before a\nsecond person confirms it. Read only — the figures in force stay, nothing is noted, nobody told. A figure not given is the one in force;\nthe figures given are checked as a tick checks them, before anything is read.",
+        "tags": [
+          "CountryChecklist"
+        ]
+      }
+    },
     "/v1/sbg/country-checklists/{country}/{item}/tick": {
       "post": {
         "operationId": "CountryChecklist.tick",
@@ -100885,6 +100948,10 @@
           },
           "recordRemindedAt": {
             "type": "string"
+          },
+          "recordEscalatedAt": {
+            "type": "string",
+            "description": "2026-12-17 (round 5, V1) — a fleet's driver only: when their office was told on its bell that SeeBuyGet staff were told their check\nis overdue (once per driver per escalation). Gone once it is checked."
           },
           "homeZone": {
             "type": "string"

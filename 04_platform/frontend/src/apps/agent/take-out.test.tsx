@@ -142,6 +142,18 @@ describe('the row and the sheet', () => {
     expect(t('agent.takeOut.latestOnItsWayBody', { number: '254712***678' })).toMatch(/no longer be cancelled/);
   });
 
+  it('2026-12-17 (w5) — under a take-out not yet sent, that it can still be called back until it is; never under one the server says may not be', async () => {
+    const asked = view({ standing: 'waiting', latest: { takeOutId: 'tko_9', amount: 1500, currency: 'KES', askedAt: '2026-12-15T07:00:00Z', state: 'asked', cancellable: true } });
+    await act(async () => render(<TakeOutSheet open onClose={vi.fn()} view={asked} busy={false} onAsk={vi.fn()} onCancel={vi.fn(async () => true)} />, host));
+    expect(document.body.textContent).toContain(t('agent.takeOut.stillCallBack'));
+    // Said once, under the take-out, not again above its button.
+    expect(document.body.textContent!.split(t('agent.takeOut.stillCallBack')).length).toBe(2);
+    const notOffered = view({ standing: 'waiting', latest: { takeOutId: 'tko_9', amount: 1500, currency: 'KES', askedAt: '2026-12-15T07:00:00Z', state: 'asked' } });
+    await act(async () => render(<TakeOutSheet open onClose={vi.fn()} view={notOffered} busy={false} onAsk={vi.fn()} onCancel={vi.fn(async () => true)} />, host));
+    expect(document.body.textContent).not.toContain(t('agent.takeOut.stillCallBack'));
+    expect(document.body.textContent).toContain(t('agent.takeOut.latestAskedBody'));
+  });
+
   it('2026-12-16 (G-4) — the sheet says the least and the most, and refuses outside them before asking', async () => {
     const ask = vi.fn(async () => true);
     await act(async () => render(<TakeOutSheet open onClose={() => undefined} view={view({ least: 100, most: 1000 })} busy={false} onAsk={ask} />, host));

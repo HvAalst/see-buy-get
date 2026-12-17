@@ -1,12 +1,13 @@
 import { Injectable, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
+import { reaches } from '../../foundation/auth/staff-countries';
 
 /**
  * What changed, named the way a screen would ask about it again. A name only: whoever hears it reads what changed
  * through its own doors, which decide what it may see — the live connection itself carries no record of anybody's.
  */
-export const LIVE_TOPICS = ['changed', 'bell', 'orders', 'loads', 'plan', 'vehicles', 'runs', 'cases', 'map', 'owed', 'floor', 'attention', 'cutoffs', 'people', 'level'] as const;
+export const LIVE_TOPICS = ['changed', 'bell', 'orders', 'loads', 'plan', 'vehicles', 'runs', 'cases', 'map', 'owed', 'floor', 'attention', 'cutoffs', 'people', 'level', 'payouts'] as const;
 export type LiveTopic = (typeof LIVE_TOPICS)[number];
 
 /**
@@ -24,7 +25,11 @@ export type HubKind = (typeof HUB_KINDS)[number];
  * 2026-12-09 — or one hub's own phones and screens: its own sign-in, or one of its people by their place there (weakness A).
  */
 export type LiveListener =
-  | { kind: 'console'; staffKey?: string }
+  /**
+   * 2026-12-17 (w5) — a member of staff's console says the countries they work in (as at sign-in), and a company administrator's the
+   * company they administer (`adminOf`): what one company's money changed is told to those who may read it, and nobody else.
+   */
+  | { kind: 'console'; staffKey?: string; countries?: string[]; adminOf?: string }
   | { kind: 'fleet'; fleetDid: string }
   | { kind: 'partner'; partnerEntityId: string }
   | { kind: 'hub'; hubDid: string; memberId?: string; wallId?: string };
@@ -127,6 +132,20 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
   /** Something the console shows may have changed. */
   toConsole(topic: LiveTopic, now: number = Date.now()): void {
     for (const c of this.connections.values()) if (c.who.kind === 'console') this.queue(c, topic, now);
+  }
+
+  /**
+   * 2026-12-17 (w5) — ONE COMPANY'S MONEY MAY HAVE CHANGED: a payout raised, sent, paid, failed, cancelled or reversed, a shop's take-out
+   * asked or called back. Told as `payouts` to the consoles that may read that company's money — staff whose countries take in the
+   * company's own (as the morning run's email is: staff separated by country), and the administrators of that company — and to nobody
+   * else's. A name only; the Money screen reads again through its own doors.
+   */
+  toMoneyOf(company: { entityId: string; country?: string }, administers: (adminOf: string, entityId: string) => boolean, now: number = Date.now()): void {
+    for (const c of this.connections.values()) {
+      if (c.who.kind !== 'console') continue;
+      const may = c.who.adminOf !== undefined ? administers(c.who.adminOf, company.entityId) : reaches(c.who.countries, company.country ? [company.country] : []);
+      if (may) this.queue(c, 'payouts', now);
+    }
   }
 
   /** Something one fleet's office shows may have changed — told to that fleet's screens and nobody else's. */

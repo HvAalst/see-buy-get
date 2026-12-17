@@ -74,16 +74,23 @@ export function TakeOutSheet({
   return (
     <Sheet open={open} onClose={onClose} title={t('agent.takeOut.title')}>
       <p class="t-body">{t('agent.takeOut.body')}</p>
-      {last?.state === 'asked' ? <Note tone="info" icon="clock" title={t('agent.takeOut.latestAsked', { amount: sum(last.amount), date: when(last.askedAt) })} detail={t('agent.takeOut.latestAskedBody')} /> : null}
+      {/* 2026-12-17 (w5) — not yet sent: under it, that it can still be called back until it is (the server's own answer, `cancellable`). */}
+      {last?.state === 'asked' ? (
+        <Note
+          tone="info"
+          icon="clock"
+          title={t('agent.takeOut.latestAsked', { amount: sum(last.amount), date: when(last.askedAt) })}
+          detail={last.cancellable ? `${t('agent.takeOut.latestAskedBody')} ${t('agent.takeOut.stillCallBack')}` : t('agent.takeOut.latestAskedBody')}
+        />
+      ) : null}
       {/* 2026-12-16 (G-3) — the morning's payments passed it by: why, and when it comes back by itself. */}
       {last?.state === 'asked' && last.passedBy ? (() => {
         const why = takeOutPassedBy(last.passedBy, t, when);
         return <Note tone="warn" icon="info" title={why.title} detail={`${why.detail} ${why.back}`} />;
       })() : null}
-      {/* 2026-12-16 (G-2) — until it is sent, the shop may cancel it: back in its balance at once. */}
+      {/* 2026-12-16 (G-2) — until it is sent, the shop may cancel it: back in its balance at once (said under the take-out, w5). */}
       {last?.cancellable && onCancel ? (
         <>
-          <p class="hint">{t('agent.takeOut.cancelHint')}</p>
           <Button variant="outline" chevron={false} busy={busy} disabled={!online} onClick={async () => { if (await onCancel(last.takeOutId)) onClose(); }}>
             {t('agent.takeOut.cancel', { amount: sum(last.amount) })}
           </Button>

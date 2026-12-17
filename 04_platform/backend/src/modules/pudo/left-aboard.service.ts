@@ -51,6 +51,25 @@ export interface LeftAboardRecord {
   parcels: number;
 }
 
+/** How far back a driver's shifts ended with bags aboard are counted for the people who read their record. */
+export const LEFT_ABOARD_PATTERN_DAYS = 30;
+
+/** 2026-12-17 (round 5) — one shift that ended with bags aboard: whose, when, why, how many bags. Kept for the pattern window alone. */
+export interface LeftAboardShift {
+  assignmentId: string;
+  driverDid: string;
+  endedAt: string;
+  why: LeftAboardWhy;
+  bags: number;
+}
+
+/** A driver's shifts in the last LEFT_ABOARD_PATTERN_DAYS days that ended with bags aboard: how many, and by which reason. No score. */
+export interface LeftAboardPattern {
+  days: number;
+  shifts: number;
+  reasons: Partial<Record<LeftAboardWhy, number>>;
+}
+
 /** A bag kept aboard, as the console's case lists it. */
 export interface LeftAboardRow {
   code: string;
@@ -88,6 +107,11 @@ export interface LeftAboardRow {
 export class LeftAboardService implements OnApplicationBootstrap {
   /** The latest time each bag was kept aboard, by the bag: what the console, the hub's list and the morning line read. */
   private readonly kept = new PersistentMap<string, LeftAboardRecord>('bags-left-aboard');
+  /**
+   * 2026-12-17 (round 5) — each shift ended with bags aboard, by the shift: a bag's own record above is overwritten when it is kept
+   * aboard again, so the count of a driver's shifts needs its own line. Older than the pattern window (and a day): forgotten on write.
+   */
+  private readonly shifts = new PersistentMap<string, LeftAboardShift>('bags-left-aboard-shifts');
 
   constructor(
     private readonly totes: ToteService,
@@ -139,7 +163,8 @@ export class LeftAboardService implements OnApplicationBootstrap {
     const bags = this.aboard(driverDid);
     if (!bags.length) return;
     if (!reason || !(LEFT_ABOARD_REASONS as readonly string[]).includes(reason)) {
-      throw refused('FIELD_REQUIRED', said('refuse.leftAboard.reasonNeeded', { count: bags.length, bags: listOf(bags.map((b) => b.code)) }), { field: 'leftAboard', bags: bags.map((b) => b.code) });
+      // 2026-12-17 (round 5) — with the count the server found: an app that believed nothing aboard asks why in the same sheet, with this number.
+      throw refused('FIELD_REQUIRED', said('refuse.leftAboard.reasonNeeded', { count: bags.length, bags: listOf(bags.map((b) => b.code)) }), { field: 'leftAboard', count: bags.length, bags: bags.map((b) => b.code) });
     }
     if (reason === 'other' && (words ?? '').trim().length < LEFT_ABOARD_WORDS_MIN) throw refused('FIELD_REQUIRED', said('refuse.leftAboard.otherNeedsWords'), { field: 'leftAboardNote' });
   }
@@ -179,8 +204,39 @@ export class LeftAboardService implements OnApplicationBootstrap {
       this.kept.set(bag.toteId, record);
       out.push(record);
     }
+    this.noteShift({ assignmentId: shift.assignmentId, driverDid, endedAt: shift.endedAt, why: given.why, bags: out.length }, now);
     this.tellPlaces(out, driver?.displayName ?? driver?.badgeId ?? '', now);
     return out;
+  }
+
+  /**
+   * 2026-12-17 (round 5) — A DRIVER'S SHIFTS ENDED WITH BAGS ABOARD, the last LEFT_ABOARD_PATTERN_DAYS days: how many, and by which
+   * reason. Shown to SeeBuyGet staff on the case and to the driver's fleet office beside the driver; a plain count, no score and nothing
+   * done by itself (the carriers' practice: a pattern is shown to a person who decides).
+   */
+  patternOf(driverDid: string, now: number = Date.now()): LeftAboardPattern {
+    const since = now - LEFT_ABOARD_PATTERN_DAYS * 86_400_000;
+    const reasons: Partial<Record<LeftAboardWhy, number>> = {};
+    let shifts = 0;
+    for (const s of this.shifts.values()) {
+      if (s.driverDid !== driverDid || Date.parse(s.endedAt) < since) continue;
+      shifts += 1;
+      reasons[s.why] = (reasons[s.why] ?? 0) + 1;
+    }
+    return { days: LEFT_ABOARD_PATTERN_DAYS, shifts, reasons };
+  }
+
+  /** The same, for a case named after a driver by their pass or their account; nothing for a subject that names no driver. */
+  patternOfSubject(subject: string, now: number = Date.now()): LeftAboardPattern | undefined {
+    const did = subject.startsWith('did:') ? subject : this.drivers.byBadge(subject)?.did;
+    return did ? this.patternOf(did, now) : undefined;
+  }
+
+  /** The shift written, and the ones past the window (and a day) forgotten: kept no longer than the count reads them. */
+  private noteShift(s: LeftAboardShift, now: number): void {
+    this.shifts.set(s.assignmentId, s);
+    const before = now - (LEFT_ABOARD_PATTERN_DAYS + 1) * 86_400_000;
+    for (const [id, old] of [...this.shifts.entries()]) if (Date.parse(old.endedAt) < before) this.shifts.delete(id);
   }
 
   /** The bag's record while it is still aboard with the driver who kept it there; else nothing (it has moved on since). */
@@ -226,6 +282,7 @@ export class LeftAboardService implements OnApplicationBootstrap {
   }
 
   private recordedFor(assignmentId: string): boolean {
+    if (this.shifts.has(assignmentId)) return true;
     for (const r of this.kept.values()) if (r.assignmentId === assignmentId) return true;
     return false;
   }

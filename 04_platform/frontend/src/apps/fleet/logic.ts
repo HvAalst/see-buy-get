@@ -803,3 +803,28 @@ export function ownLoadBlocker(f: OwnLoadForm, run: DepartureRow): OwnLoadBlocke
   if (left.m3 != null && m3 > 0 && m3 > left.m3) return 'fleet.own.noRoomM3';
   return null;
 }
+
+/** 2026-12-17 (round 5, E13) — the reasons a shift ended with bags aboard, in the order a driver taps them, and the two not theirs. */
+const LEFT_ABOARD_ORDER = ['several_days', 'breakdown', 'closed', 'other', 'staff', 'system'] as const;
+const LEFT_ABOARD_WHY: Record<(typeof LEFT_ABOARD_ORDER)[number], MessageKey> = {
+  several_days: 'fleet.leftAboard.why.several_days',
+  breakdown: 'fleet.leftAboard.why.breakdown',
+  closed: 'fleet.leftAboard.why.closed',
+  other: 'fleet.leftAboard.why.other',
+  staff: 'fleet.leftAboard.why.staff',
+  system: 'fleet.leftAboard.why.system',
+};
+
+/**
+ * 2026-12-17 (round 5, E13) — A DRIVER'S SHIFTS ENDED WITH BAGS ABOARD, in a line beside them for their office: how many in the last
+ * days, and by which reason. A plain count — no score, nothing done by itself (a pattern is shown to a person who decides). Nothing
+ * where there were none.
+ */
+export function leftAboardPatternLine(d: Pick<DriverRow, 'leftAboard'>, t: Translate): string | null {
+  const p = d.leftAboard;
+  if (!p || !p.shifts) return null;
+  const reasons = LEFT_ABOARD_ORDER.filter((w) => (p.reasons[w] ?? 0) > 0)
+    .map((w) => t('fleet.leftAboard.reason', { reason: t(LEFT_ABOARD_WHY[w]), count: p.reasons[w]! }))
+    .join(' · ');
+  return t('fleet.leftAboard.pattern', { count: p.shifts, days: p.days, reasons });
+}

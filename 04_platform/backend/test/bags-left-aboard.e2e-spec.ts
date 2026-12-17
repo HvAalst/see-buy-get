@@ -116,6 +116,8 @@ describe('a shift ended with bags still aboard (E13)', () => {
     expect(bare.status).toBe(400);
     expect(JSON.stringify(bare.body)).toContain(`BAG-LAB-${tag}`);
     expect(JSON.stringify(bare.body)).toMatch(/Say why/);
+    // 2026-12-17 (round 5) — with the count the server found, for an app that listed none to ask why in the same sheet.
+    expect(bare.body.params).toMatchObject({ field: 'leftAboard', count: 1, bags: [`BAG-LAB-${tag}`] });
     // "Another reason" without its few words: refused the same way.
     const wordless = await http().post(`/v1/sbg/fleet/drivers/${d.did}/end-session`).set(d.token).send({ leftAboard: 'other', leftAboardNote: ' ' });
     expect(wordless.status).toBe(400);
@@ -134,6 +136,14 @@ describe('a shift ended with bags still aboard (E13)', () => {
     expect(step).toMatchObject({ status: 'On_Bus', leftAboard: 'breakdown' });
     expect(step.note).toContain('kept aboard its vehicle when the shift ended: a breakdown');
     expect(app.get(TrailService).of(id).steps.filter((s) => s.kind === 'scan').at(-1)).toMatchObject({ leftAboard: 'breakdown' });
+
+    // 2026-12-17 (round 5) — the public tracking page says it too: the reason, since when.
+    const tracked = (await http().get(`/v1/sbg/track/${parcels.get(id).trackingKey}`).expect(200)).body;
+    expect(tracked.leftAboard).toEqual({ why: 'breakdown', at: step.at });
+
+    // 2026-12-17 (round 5) — the driver's last 30 days, by reason, beside them in the drivers' list: one shift, a breakdown.
+    const listed = (await http().get('/v1/sbg/fleet/drivers').set(operator).expect(200)).body as Array<{ did: string; leftAboard?: unknown }>;
+    expect(listed.find((x) => x.did === d.did)?.leftAboard).toEqual({ days: 30, shifts: 1, reasons: { breakdown: 1 } });
 
     // The hub is told once on its bell, opening its start screen; its Coming in reads the bag as kept aboard.
     const hubInbox = async () => JSON.stringify((await http().get('/v1/sbg/notifications/inbox').set(hubToken).expect(200)).body);
@@ -162,6 +172,10 @@ describe('a shift ended with bags still aboard (E13)', () => {
     const step = parcels.get(id).scans.at(-1)!;
     expect(step).toMatchObject({ leftAboard: 'other' });
     expect(JSON.stringify(parcels.get(id).scans)).not.toContain('ferry');
+    // 2026-12-17 (round 5) — the public tracking page reads "another reason", never the driver's words.
+    const tracked = (await http().get(`/v1/sbg/track/${parcels.get(id).trackingKey}`).expect(200)).body;
+    expect(tracked.leftAboard).toMatchObject({ why: 'other' });
+    expect(JSON.stringify(tracked)).not.toContain('ferry');
     // The next shop is told on its bell, opening "Receive a bag".
     const shopInbox = async () => JSON.stringify((await http().get('/v1/sbg/notifications/inbox').set(shop.token).expect(200)).body);
     expect(await eventually(async () => (await shopInbox()).includes('bag_left_aboard'))).toBe(true);

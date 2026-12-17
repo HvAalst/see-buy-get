@@ -123,6 +123,18 @@ describe('staff notices: who is told', () => {
     expect(two.bell(CHLOE)[0]).toMatchObject({ tag: 'staff:routine', link: '/?go=disposal' });
   });
 
+  it('2026-12-17 (round 5, V2) — a fleet office past the limit opens its own line on Approvals, marked; beside a shop, Approvals', async () => {
+    const one = setUp();
+    one.svc.useReads({ records: { overdue: () => [{ kind: 'fleet', id: 'did:fleet:1', country: 'KE' }] } });
+    await one.svc.sweep(T0);
+    // Vetting in Kenya and of every country: the office's line, in one tap.
+    for (const p of [DAWIT, CHLOE]) expect(one.bell(p)[0]).toMatchObject({ tag: 'staff:routine', link: '/?go=approvals&record=did%3Afleet%3A1', data: expect.objectContaining({ screen: 'approvals', record: 'did:fleet:1' }) });
+    const two = setUp();
+    two.svc.useReads({ records: { overdue: () => [{ kind: 'fleet', id: 'did:fleet:1', country: 'KE' }, { kind: 'shop', id: 'did:shop:1', country: 'KE' }] } });
+    await two.svc.sweep(T0);
+    expect(two.bell(DAWIT)[0]).toMatchObject({ tag: 'staff:routine', link: '/?go=approvals' });
+  });
+
   it('2026-12-17 — Awaiting disposal is split by country: a Kenyan box is told to support in Kenya and of every country, not in the Netherlands', async () => {
     const { svc, bell } = setUp();
     svc.useReads({ unclaimed: { awaitingDisposal: () => [{ parcelId: 'P:KE1', box: { where: 'shop', waitingLong: true } }] } });

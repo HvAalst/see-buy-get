@@ -164,4 +164,15 @@ describe('the fold and the waiting list', () => {
     expect(host.textContent).not.toContain('Duka Moja');
     expect(withText(host, 'button', t('tower.money.takeOuts.putBack'))).toBeUndefined();
   });
+
+  it('2026-12-17 (w5) — a take-out not yet sent says the shop may still call it back; one sent does not', async () => {
+    const api = {
+      shopTakeOutsWaiting: async () => ({ data: [row({ payment: 'not_raised' }), row({ takeOutId: 'tko_2', shopName: 'Duka Mbili', payment: 'raised' }), row({ takeOutId: 'tko_3', shopName: 'Duka Tatu', payment: 'sent' })] as unknown, error: null, status: 200 }),
+      putBackShopTakeOut: vi.fn(),
+    };
+    await act(async () => render(<ShopTakeOutsWaiting entityId="sbg-ke" api={api as never} />, host));
+    await settle();
+    const rows = [...host.querySelectorAll('tbody tr')];
+    expect(rows.map((r) => (r.textContent ?? '').includes(t('tower.money.takeOuts.shopMayCallBack')))).toEqual([true, true, false]);
+  });
 });

@@ -2,7 +2,7 @@ import { AuthImage, Button, Card, ErrorNote, Listing, Note, PhotoField, Pill, Re
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
 import type { SbgError } from '../../../lib/sbg';
 import type { DuplicateField } from '../../../shared/duplicate';
-import { cardsFirst, cardsToRead, driverAction, driverMissing, isHeavySelection, licenceSource, paperDay, paperLine, paperLineClass, papersToShow, readingDiffers, shortDid, statusTone, toggleClass } from '../logic';
+import { cardsFirst, cardsToRead, driverAction, driverMissing, isHeavySelection, leftAboardPatternLine, licenceSource, paperDay, paperLine, paperLineClass, papersToShow, readingDiffers, shortDid, statusTone, toggleClass } from '../logic';
 import { renewalBlocker } from '../../../shared/papers';
 import { VEHICLE_CLASSES, type DriverRow } from '../types';
 import type { FleetActions, FleetOfferRow, FleetState, RemovalReason } from '../useFleetApp';
@@ -301,6 +301,15 @@ export function DriversScreen({ state, actions }: DriversScreenProps) {
                     {(() => {
                       const line = badgePhotoLine(d, t);
                       return line ? <span class={line.warn ? 'row__s row__s--warn' : 'row__s'}>{line.text}</span> : null;
+                    })()}
+                    {/* 2026-12-17 (round 5, E13) — shifts of the last 30 days ended with bags aboard, by reason: a count for the office, no score. */}
+                    {(() => {
+                      const aboard = leftAboardPatternLine(d, t);
+                      return aboard ? (
+                        <span class="row__s" data-left-aboard-pattern>
+                          {aboard}
+                        </span>
+                      ) : null;
                     })()}
                     {d.rateReach?.rateLooksHigh ? (
                       <span class="row__s">

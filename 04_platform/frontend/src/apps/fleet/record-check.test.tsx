@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
-import { t } from '../../shared/i18n';
+import { formatDate, t } from '../../shared/i18n';
+import { followLink, onLaunch, resetLaunchForTests } from '../../shared/launch';
 import { tap, withText } from '../../shared/taps';
 import './english';
 import { RecordCheckCard } from './screens/RecordCheckCard';
@@ -67,5 +68,54 @@ describe('a record check missing, in Drivers', () => {
     const src = readFileSync(join(__dirname, 'screens', 'DriversScreen.tsx'), 'utf8').replace(/\r\n/g, '\n');
     expect(src).toContain('<RecordCheckCard drivers={state.drivers} busy={state.busy} check={actions.checkRecord} />');
     expect(src).toContain("{d.recordMissing ? <span class=\"row__s row__s--warn\">{t('fleet.record.row')}</span> : null}");
+  });
+});
+
+/*
+ * 2026-12-17 (round 5, V1) — ESCALATED: once a driver's check is past the country's limit, SeeBuyGet staff are told and so is the office,
+ * on its bell, naming the driver. One tap on the notice opens Drivers at that driver's line — marked "This one" in words and by its edge,
+ * brought into sight — and the line says from when staff know.
+ */
+describe('a record check escalated to staff', () => {
+  let host: HTMLElement;
+  const scrolled: Element[] = [];
+  afterEach(async () => {
+    await act(async () => render(null, host));
+    host.remove();
+    resetLaunchForTests();
+    scrolled.length = 0;
+  });
+  const mount = async (drivers: DriverRow[]) => {
+    (Element.prototype as unknown as { scrollIntoView: (this: Element) => void }).scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    await act(async () => render(<RecordCheckCard drivers={drivers} busy={null} check={vi.fn(async () => null)} />, host));
+  };
+
+  it('the notice opens the driver’s line, marked in words and brought into sight; the line says from when staff know', async () => {
+    // The app's navigation listens for the screen: the notice's link leads somewhere here.
+    const stop = onLaunch('go', () => undefined);
+    await mount([driver('a', { recordMissing: true }), driver('c', { recordMissing: true, recordEscalatedAt: '2026-12-17T08:00:00.000Z' })]);
+    const rows = () => [...host.querySelectorAll('[role="listitem"]')] as HTMLElement[];
+    expect(rows()[1].textContent).toContain(t('fleet.record.escalated', { date: formatDate('2026-12-17T08:00:00.000Z') }));
+    expect(rows()[0].textContent).not.toContain(t('fleet.record.escalated', { date: formatDate('2026-12-17T08:00:00.000Z') }));
+    expect(host.textContent).not.toContain(t('common.thisOne'));
+    await act(async () => void followLink('/?go=drivers&record=c'));
+    await act(async () => undefined);
+    const marked = rows().filter((r) => r.getAttribute('aria-current') === 'true');
+    expect(marked).toHaveLength(1);
+    expect(marked[0].textContent).toContain('Driver c');
+    expect(marked[0].textContent).toContain(t('common.thisOne'));
+    expect(marked[0].classList.contains('row--sought')).toBe(true);
+    expect(scrolled).toContain(marked[0]);
+    stop();
+  });
+
+  it('the server writes that link, once a driver, when staff are told', () => {
+    const src = readFileSync(join(__dirname, '..', '..', '..', '..', 'backend', 'src', 'modules', 'pudo', 'record-declaration.service.ts'), 'utf8');
+    expect(src).toContain('link: `/?go=drivers&record=${encodeURIComponent(d.did)}`');
+    expect(src).toContain('if (!d.managerDid || !d.recordAskedAt || d.recordEscalatedAt || !this.drivers.recordMissing(d)) continue;');
   });
 });

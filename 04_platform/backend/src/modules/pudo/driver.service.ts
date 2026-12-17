@@ -1675,6 +1675,7 @@ export class DriverService {
     driver.recordCheckedBy = { by, at: new Date(now).toISOString(), byRole };
     delete driver.recordAskedAt;
     delete driver.recordRemindedAt;
+    delete driver.recordEscalatedAt;
     this.drivers.set(did, driver);
     return driver;
   }
@@ -1692,6 +1693,14 @@ export class DriverService {
     const driver = this.drivers.get(did);
     if (!driver) return;
     driver.recordRemindedAt = new Date(now).toISOString();
+    this.drivers.set(did, driver);
+  }
+
+  /** 2026-12-17 (round 5, V1) — RecordDeclarationService: their office told that staff were told (their check overdue), now. Once. */
+  noteRecordEscalated(did: string, now: number = Date.now()): void {
+    const driver = this.drivers.get(did);
+    if (!driver) return;
+    driver.recordEscalatedAt = new Date(now).toISOString();
     this.drivers.set(did, driver);
   }
 

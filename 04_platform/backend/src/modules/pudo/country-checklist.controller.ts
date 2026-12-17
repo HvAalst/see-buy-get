@@ -1,5 +1,5 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { ApiProperty, ApiPropertyOptional, ApiQuery } from '@nestjs/swagger';
 import { IsObject, IsOptional, IsString, MaxLength } from 'class-validator';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
@@ -9,7 +9,12 @@ import { CompanyReadinessService } from '../../foundation/entity/company-readine
 import { EntityService } from '../../foundation/entity/entity.service';
 import { FxService } from '../../foundation/money/fx.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
+import { ClosedBoxService } from './closed-box.service';
+import { waitingLimitsBad, waitingLimitsOf, type WaitingLimits } from './country-checklist';
 import { CountryChecklistService, type CountryChecklistView } from './country-checklist.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
+import { RecordDeclarationService } from './record-declaration.service';
 import { staffOf } from './staff-of';
 
 export class ChecklistTickDto {
@@ -38,6 +43,17 @@ export class ChecklistDeclineDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(80) by?: string;
 }
 
+/** 2026-12-17 (round 5, V3) — what new waiting figures would raise at once, per figure: open cases each would cross over the moment it holds. */
+export interface WaitingLimitsImpactView {
+  country: string;
+  /** The figures in force (the country's own, else the defaults). */
+  current: WaitingLimits;
+  /** The figures asked about. */
+  next: WaitingLimits;
+  /** For each figure, how many open cases are not raised under the one in force and would be under the new one at once. */
+  raised: Record<keyof WaitingLimits, number>;
+}
+
 /** What the console already knows of a country's readiness, read from where it is kept — never a copy. */
 export interface CountryReadinessFacts {
   level: string;
@@ -62,6 +78,9 @@ export class CountryChecklistController {
     private readonly entities: EntityService,
     private readonly readiness: CompanyReadinessService,
     private readonly fx: FxService,
+    // 2026-12-17 (round 5, V3) — what new waiting figures would raise at once, read where each figure is read.
+    private readonly declarations: RecordDeclarationService,
+    private readonly boxes: ClosedBoxService,
   ) {}
 
   /** Every country recorded under Where we operate, and how far its tick list is. */
@@ -77,6 +96,36 @@ export class CountryChecklistController {
   one(@Param('country') country: string, @Actor() actor: IntrospectionResult): CountryChecklistView & { facts: CountryReadinessFacts } {
     const view = this.checklists.view(country, this.reader(actor));
     return { ...view, facts: this.factsOf(view.country) };
+  }
+
+  /**
+   * 2026-12-17 (round 5, V3) — WHAT THESE WAITING FIGURES WOULD RAISE AT ONCE, in this country: lowering a figure acts backwards (older
+   * cases cross the new line the moment it is confirmed), so the console says how many, per figure, before it is proposed and before a
+   * second person confirms it. Read only — the figures in force stay, nothing is noted, nobody told. A figure not given is the one in force;
+   * the figures given are checked as a tick checks them, before anything is read.
+   */
+  @Roles('operator')
+  @Get(':country/waiting-limits/impact')
+  @ApiQuery({ name: 'recordRemindDays', required: false })
+  @ApiQuery({ name: 'recordOverdueDays', required: false })
+  @ApiQuery({ name: 'boxAtShopDays', required: false })
+  @ApiQuery({ name: 'boxWithDriverDays', required: false })
+  waitingImpact(
+    @Param('country') country: string,
+    @Query('recordRemindDays') recordRemindDays?: string,
+    @Query('recordOverdueDays') recordOverdueDays?: string,
+    @Query('boxAtShopDays') boxAtShopDays?: string,
+    @Query('boxWithDriverDays') boxWithDriverDays?: string,
+  ): WaitingLimitsImpactView {
+    const q: Partial<Record<keyof WaitingLimits, string>> = { recordRemindDays, recordOverdueDays, boxAtShopDays, boxWithDriverDays };
+    const c = this.checklists.view(country).country;
+    const current = waitingLimitsOf(c);
+    const figure = (k: keyof WaitingLimits) => (q[k] === undefined || q[k] === '' ? current[k] : /^\d{1,4}$/.test(String(q[k]).trim()) ? Number(q[k]) : NaN);
+    const next: WaitingLimits = { recordRemindDays: figure('recordRemindDays'), recordOverdueDays: figure('recordOverdueDays'), boxAtShopDays: figure('boxAtShopDays'), boxWithDriverDays: figure('boxWithDriverDays') };
+    const wrong = waitingLimitsBad(next);
+    if (wrong) throw refused('VALIDATION_FAILED', said('refuse.checklist.figuresOutOfBounds'), { field: wrong });
+    const now = Date.now();
+    return { country: c, current, next, raised: { ...this.declarations.limitImpact(c, next, now), ...this.boxes.limitImpact(c, next, now) } };
   }
 
   @Roles('operator')

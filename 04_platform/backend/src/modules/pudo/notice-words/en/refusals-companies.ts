@@ -258,5 +258,7 @@ export const EN_REFUSALS_COMPANIES = {
   'recordDeclaration.fleet.title': '{count, plural, one {# of your drivers needs} other {# of your drivers need}} a record check',
   'recordDeclaration.fleet.body': 'The law of your country now asks that a driver’s criminal record is checked. Check it for each driver listed under Drivers, then tick it there: they keep driving meanwhile.',
   'recordDeclaration.fleetReminder.title': 'Reminder: {count, plural, one {# of your drivers still needs} other {# of your drivers still need}} a record check',
+  'recordDeclaration.fleetEscalated.title': 'SeeBuyGet staff were told: {name}’s record check is overdue',
+  'recordDeclaration.fleetEscalated.body': 'Your office was asked to check this driver’s criminal record and has not ticked it yet, so SeeBuyGet staff were told and may call you. Open it to check it and tick it: the driver keeps driving meanwhile.',
   'refuse.record.fleetTicks': 'This driver drives for a fleet: their fleet office checks their record and ticks it in the Fleet app.',
 } as const;

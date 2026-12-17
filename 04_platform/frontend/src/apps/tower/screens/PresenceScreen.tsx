@@ -61,6 +61,11 @@ import {
   draftBlocker,
   draftOf,
   valueOf,
+  IMPACT_LABEL,
+  impactFigures,
+  impactLines,
+  type WaitingLimits,
+  type WaitingLimitsImpact,
   type ChecklistDraft,
   type ChecklistItem,
   type ChecklistItemView,
@@ -808,6 +813,7 @@ function CountryTickList({ row, state, actions }: { row: PresenceRow; state: Tow
                     <TickRow
                       key={view.item}
                       view={view}
+                      impact={client ? (figures) => client.api.waitingLimitsImpact(row.jurisdiction, { ...figures }) : undefined}
                       on={on}
                       busy={busy}
                       who={state.who?.name}
@@ -872,6 +878,8 @@ function TickRow(props: {
   onSend: () => void;
   onConfirm: () => void;
   onDeclineSend: () => void;
+  /** 2026-12-17 (round 5, V3) — reads what these waiting figures would raise at once in the country (the country's own figures only). */
+  impact?: (figures: WaitingLimits) => Promise<{ error?: unknown; data?: unknown }>;
 }) {
   const t = useT();
   const { view, busy, editing, declining } = props;
@@ -924,6 +932,7 @@ function TickRow(props: {
           </details>
         ) : null}
         {editing ? <TickForm item={view.item} draft={editing} set={set} /> : null}
+        {props.impact && declining === null ? <LimitsImpact figures={impactFigures(view, editing)} read={props.impact} /> : null}
         {declining !== null ? (
           <label class="cfield">
             <span class="cfield__label">{t('tower.checklist.declineReason')}</span>
@@ -973,6 +982,61 @@ function TickRow(props: {
         {!editing && declining === null && blocker ? <div class="chint">{t(blocker)}</div> : null}
       </td>
     </tr>
+  );
+}
+
+/**
+ * 2026-12-17 (round 5, V3) — WHAT THESE FIGURES WOULD RAISE AT ONCE, under the figures being typed and under a change waiting for a second
+ * person: lowering a figure acts backwards — older cases cross the new line the moment it holds — so how many, per figure, is said before
+ * it is proposed and before it is confirmed (the common practice of a change with immediate effect: its impact shown first). Read from
+ * the server a moment after the last figure typed; nothing is changed by reading it.
+ */
+function LimitsImpact({ figures, read }: { figures: WaitingLimits | null; read: (figures: WaitingLimits) => Promise<{ error?: unknown; data?: unknown }> }) {
+  const t = useT();
+  const key = figures ? JSON.stringify(figures) : '';
+  const [shown, setShown] = useState<{ key: string; raised: WaitingLimitsImpact['raised'] } | { key: string; failed: true } | null>(null);
+  useEffect(() => {
+    if (!figures) return undefined;
+    let live = true;
+    const id = setTimeout(() => {
+      void read(figures).then(
+        (r) => {
+          if (!live) return;
+          const raised = (r.data as WaitingLimitsImpact | undefined)?.raised;
+          setShown(r.error || !raised ? { key, failed: true } : { key, raised });
+        },
+        () => live && setShown({ key, failed: true }),
+      );
+    }, 300);
+    return () => {
+      live = false;
+      clearTimeout(id);
+    };
+    // `read` is left out: a function written in the screen, new at each draw, the same question.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  if (!figures || !shown || shown.key !== key) return null;
+  if ('failed' in shown) return <p class="chint" role="status">{t('tower.checklist.impact.failed')}</p>;
+  const lines = impactLines(shown.raised);
+  return (
+    <div style="margin-top:8px" role="status">
+      <span class="cfield__label">{t('tower.checklist.impact.title')}</span>
+      {lines.length ? (
+        <>
+          <p class="chint">{t('tower.checklist.impact.lede')}</p>
+          <ul class="twr-checklist">
+            {lines.map((l) => (
+              <li key={l.field} class="is-missing">
+                <Icon name="warning" size={14} />
+                <span>{t(IMPACT_LABEL[l.field], { n: l.n })}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p class="chint">{t('tower.checklist.impact.none')}</p>
+      )}
+    </div>
   );
 }
 

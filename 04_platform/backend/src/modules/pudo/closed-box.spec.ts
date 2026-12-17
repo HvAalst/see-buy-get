@@ -454,4 +454,25 @@ describe('a box staff closed, going to the hub (E8)', () => {
     expect(row(handedAt + 3 * DAY)?.waitingLong).toBeUndefined();
     expect(row(handedAt + 4 * DAY)?.waitingLong).toBe(true);
   });
+
+  it('2026-12-17 (round 5, V3): lower box figures say how many boxes they would raise at once, by where each is — and change nothing', () => {
+    const { parcel, to } = givenUp();
+    const hub = kisumuHub();
+    unclaimed.writeOff(parcel.parcelId, 'ops', 'under KE rules');
+    jest.spyOn(totes, 'atLocation').mockImplementation(() => []);
+    // At its shop 4 days: not long under the 7 in force; under 3 it would be told at once.
+    parcels.get(parcel.parcelId).disposal!.at = daysAgo(4);
+    const now = Date.now();
+    expect(boxes.limitImpact('KE', { boxAtShopDays: 3, boxWithDriverDays: 2 }, now)).toEqual({ boxAtShopDays: 1, boxWithDriverDays: 0 });
+    expect(boxes.limitImpact('KE', { boxAtShopDays: 5, boxWithDriverDays: 1 }, now)).toEqual({ boxAtShopDays: 0, boxWithDriverDays: 0 });
+    expect(boxes.limitImpact('UG', { boxAtShopDays: 2, boxWithDriverDays: 1 }, now)).toEqual({ boxAtShopDays: 0, boxWithDriverDays: 0 });
+    // Read only: the row is as it was.
+    expect(unclaimed.awaitingDisposal(now).find((r) => r.parcelId === parcel.parcelId)?.box?.waitingLong).toBeUndefined();
+    // With its driver a day and a half: under 1 day it would be told at once; under the 2 in force it is not.
+    driverGoingTo(hub.mdpId);
+    const handedAt = Date.now();
+    boxes.handToDriver(to.did, 'DRV-1', [parcel.parcelId], handedAt);
+    const later = handedAt + 1.5 * DAY;
+    expect(boxes.limitImpact('KE', { boxAtShopDays: 3, boxWithDriverDays: 1 }, later)).toEqual({ boxAtShopDays: 0, boxWithDriverDays: 1 });
+  });
 });

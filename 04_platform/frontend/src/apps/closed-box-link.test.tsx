@@ -74,7 +74,8 @@ describe('a box notice’s link', () => {
     const service = read('../backend/src/modules/pudo/closed-box.service.ts');
     expect(service).toContain("link: boxLink('/?go=loads', [p.parcelId]),");
     expect(service).toContain("link: boxLink('/?go=drop', mine.map((p) => p.parcelId)),");
-    expect(read('../backend/src/modules/pudo/staff-notice.types.ts')).toContain("{ presence: 'checklist', disposal: 'box' }");
+    // 2026-12-17 (round 5, V2) — and a fleet office's line on Approvals (`record`).
+    expect(read('../backend/src/modules/pudo/staff-notice.types.ts')).toContain("{ presence: 'checklist', disposal: 'box', approvals: 'record' }");
   });
 
   it('the driver: one tap opens “My loads” with the box marked “This one” and brought into sight', async () => {

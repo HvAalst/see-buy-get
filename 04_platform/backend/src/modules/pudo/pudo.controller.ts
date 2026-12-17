@@ -8928,7 +8928,12 @@ export class SbgController {
     return this.drivers
       .list({ managerDid: actingTenant(actor) })
       // 2026-12-16 (E12) — a fleet's driver whose record check their country now asks and nobody ticked: the office's to tick, here.
-      .map((d) => ({ ...this.driverFor(d, actor), rateReach: this.dispatch.rateReachFor(d.did), papers: driverPapers(d), offRoad: this.paperLinesOf(d, req), ...(d.managerDid && this.drivers.recordMissing(d) ? { recordMissing: true } : {}) }));
+      // 2026-12-17 (round 5, E13) — and the shifts of the last 30 days that ended with bags aboard, by reason: a count beside the driver
+      // for the office to read, no score and nothing done by itself. Left out where there were none.
+      .map((d) => {
+        const leftAboard = this.leftAboard?.patternOf(d.did);
+        return { ...this.driverFor(d, actor), rateReach: this.dispatch.rateReachFor(d.did), papers: driverPapers(d), offRoad: this.paperLinesOf(d, req), ...(d.managerDid && this.drivers.recordMissing(d) ? { recordMissing: true } : {}), ...(leftAboard?.shifts ? { leftAboard } : {}) };
+      });
   }
 
   @Roles('operator')

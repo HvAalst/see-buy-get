@@ -89,6 +89,16 @@ export interface VehicleRow {
   offRoad?: string[];
 }
 
+/** 2026-12-17 (round 5, E13) — why a shift ended with bags aboard (the server's LeftAboardWhy). */
+export type LeftAboardWhy = 'several_days' | 'breakdown' | 'closed' | 'other' | 'staff' | 'system';
+
+/** A driver's shifts of the last `days` days that ended with bags aboard: how many, and by which reason. */
+export interface LeftAboardPattern {
+  days: number;
+  shifts: number;
+  reasons: Partial<Record<LeftAboardWhy, number>>;
+}
+
 export interface DriverRow {
   did: string;
   displayName: string;
@@ -132,6 +142,16 @@ export interface DriverRow {
    * tick ("Record checked"), as at registration. They keep driving meanwhile.
    */
   recordMissing?: boolean;
+  /**
+   * 2026-12-17 (round 5, V1) — when this office was told that SeeBuyGet staff were told this driver's check is overdue (the server's
+   * FleetDriver.recordEscalatedAt): said under the driver, so staff's call is no surprise. Gone once it is ticked.
+   */
+  recordEscalatedAt?: string;
+  /**
+   * 2026-12-17 (round 5, E13) — this driver's shifts of the last `days` days that ended with bags of parcels aboard, and by which reason
+   * (the server's LeftAboardPattern): a count for the office to read, no score, nothing done by itself. Absent where there were none.
+   */
+  leftAboard?: LeftAboardPattern;
   managerDid?: string;
   /**
    * What this driver's VEHICLE RATE is costing them in work, today.

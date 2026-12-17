@@ -4,7 +4,7 @@ import { GlosEvent } from '../../foundation/events/glos-events';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { AgentService } from './agent.service';
-import { waitingLimitsOf, WAITING_LIMITS_DEFAULT } from './country-checklist';
+import { waitingLimitsOf, WAITING_LIMITS_DEFAULT, type WaitingLimits } from './country-checklist';
 import type { ClosedBoxDoneView, DriverClosedBoxesView, HubClosedBoxesView, HubClosedBoxView, ShopClosedBoxesView, ShopClosedBoxHandedView } from './closed-box.types';
 import { DriverService } from './driver.service';
 import { clockAt, clocksOfCountry } from './fleet-clock';
@@ -342,13 +342,32 @@ export class ClosedBoxService implements OnApplicationBootstrap, OnModuleDestroy
   }
 
   /**
+   * 2026-12-17 (round 5, V3) — WHAT LOWER FIGURES WOULD RAISE AT ONCE, in this country: the closed boxes not told to staff as waiting long
+   * under the figures in force that would be under `next` — at their shop (`boxAtShopDays`), with their driver (`boxWithDriverDays`).
+   * Read only, by the same rule the list reads (waitsLong). Higher figures raise none.
+   */
+  limitImpact(country: string, next: Pick<WaitingLimits, 'boxAtShopDays' | 'boxWithDriverDays'>, now: number = Date.now()): { boxAtShopDays: number; boxWithDriverDays: number } {
+    const c = country.trim().toUpperCase();
+    const was = waitingLimitsOf(c);
+    const would: WaitingLimits = { ...was, ...next };
+    const out = { boxAtShopDays: 0, boxWithDriverDays: 0 };
+    for (const p of this.parcels.closedBoxes()) {
+      if ((this.countryOf(p) ?? '').toUpperCase() !== c) continue;
+      const kind = custodianOf(p)?.holderKind;
+      const where: 'shop' | 'driver' | 'hub' = kind === 'driver' ? 'driver' : kind === 'hub' ? 'hub' : 'shop';
+      if (where === 'hub' || this.waitsLong(p, where, now, was) || !this.waitsLong(p, where, now, would)) continue;
+      out[where === 'driver' ? 'boxWithDriverDays' : 'boxAtShopDays'] += 1;
+    }
+    return out;
+  }
+
+  /**
    * 2026-12-16 — still at its shop BOX_WAITS_LONG_DAYS after staff closed it, and no driver collecting a bag there for its hub now: told
    * to staff (staff-notice.sources.ts, "Awaiting disposal"), who find a driver going there. One who has claimed a bag there will take it.
    */
-  private waitsLong(p: Parcel, where: 'shop' | 'driver' | 'hub', now: number): boolean {
+  private waitsLong(p: Parcel, where: 'shop' | 'driver' | 'hub', now: number, limits: WaitingLimits = waitingLimitsOf(this.countryOf(p))): boolean {
     // With its driver: handed over BOX_WITH_DRIVER_LONG_DAYS ago or more, and not scanned in at its hub yet. 2026-12-17 — the days are
     // its shop's country's own (waitingLimitsOf), else the defaults.
-    const limits = waitingLimitsOf(this.countryOf(p));
     if (where === 'driver') return now - Date.parse(this.since(p)) >= limits.boxWithDriverDays * 86_400_000;
     if (where !== 'shop') return false;
     const shopDid = this.holder(p, 'shop');

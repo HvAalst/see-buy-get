@@ -160,4 +160,45 @@ describe('a declaration missing, over the wire', () => {
     expect(await list()).toEqual([]);
     useCountryRuleBook(ruleBookOf({}));
   });
+
+  it('2026-12-17 (round 5) — escalated, the office is told once on its bell, opening the driver; lower figures say what they would raise at once', async () => {
+    useCountryRuleBook(ruleBookOf({}));
+    const fleet = await aFleet();
+    const rider = await aRider(fleet.did);
+    const drivers = app.get(DriverService);
+    const declarations = app.get(RecordDeclarationService);
+    const country = drivers.homeCountryOf(rider.did)!;
+    const limits = { recordRemindDays: 10, recordOverdueDays: 25, boxAtShopDays: 7, boxWithDriverDays: 2 };
+    useCountryRuleBook(ruleBookOf({ [country]: { criminal_record: { asked: ['driver'] }, waiting_limits: limits } as never }));
+    drivers.noteRecordAsked(rider.did, Date.now() - 21 * 86_400_000);
+    drivers.noteRecordReminded(rider.did, Date.now() - 11 * 86_400_000);
+
+    // V3 — read only: staff told after 20 days instead of 25 would raise this driver at once; the figures in force are unchanged.
+    const impact = async (query: Record<string, string>) => (await http().get(`/v1/sbg/country-checklists/${country}/waiting-limits/impact`).query(query).set(operator).expect(200)).body;
+    const lower = await impact({ recordOverdueDays: '20' });
+    expect(lower).toMatchObject({ country, current: limits, next: { ...limits, recordOverdueDays: 20 } });
+    expect(lower.raised.recordOverdueDays).toBeGreaterThanOrEqual(1);
+    expect((await impact({ recordOverdueDays: '30' })).raised.recordOverdueDays).toBe(0);
+    // Out of bounds, or not a whole number: refused, as a tick refuses it.
+    await http().get(`/v1/sbg/country-checklists/${country}/waiting-limits/impact`).query({ recordOverdueDays: '3' }).set(operator).expect(400);
+    await http().get(`/v1/sbg/country-checklists/${country}/waiting-limits/impact`).query({ boxAtShopDays: 'x' }).set(operator).expect(400);
+    // An office never reads it.
+    await http().get(`/v1/sbg/country-checklists/${country}/waiting-limits/impact`).set(fleet.office).expect(403);
+    expect(declarations.overdue().filter((r) => r.id === fleet.did)).toEqual([]);
+
+    // V1 — past the limit: told to staff, and the office told once, on its bell, opening that driver's record check.
+    drivers.noteRecordAsked(rider.did, Date.now() - 26 * 86_400_000);
+    const bell = async () =>
+      ((await http().get('/v1/sbg/notifications/inbox').set(fleet.office).expect(200)).body.items as Array<{ title: string; link?: string }>).filter((n) => n.link?.includes('record='));
+    declarations.ask();
+    declarations.ask();
+    expect(await bell()).toEqual([expect.objectContaining({ title: expect.stringContaining('Rekodi'), link: `/?go=drivers&record=${encodeURIComponent(rider.did)}` })]);
+    // The office reads from when staff know, on its driver.
+    const pool = ((await http().get('/v1/sbg/fleet/drivers').set(fleet.office).expect(200)).body as Array<{ did: string; recordEscalatedAt?: string }>).find((d) => d.did === rider.did);
+    expect(pool?.recordEscalatedAt).toEqual(expect.any(String));
+    // Ticked: the escalation is gone with the ask.
+    await http().post(`/v1/sbg/fleet/drivers/${rider.did}/record-checked`).set(fleet.office).send({}).expect(201);
+    expect(drivers.get(rider.did).recordEscalatedAt).toBeUndefined();
+    useCountryRuleBook(ruleBookOf({}));
+  });
 });

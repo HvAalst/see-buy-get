@@ -195,8 +195,9 @@ describe('staff notice sources', () => {
     expect([source.route, source.at, source.group, source.screen]).toEqual(['GET sbg/record-declarations/missing', 'items', 'joining', 'approvals']);
     expect(source.read(0)).toEqual([
       { id: 'record:shop:did:shop:1', country: 'KE' },
-      { id: 'record:fleet:did:fleet:1:KE', country: 'KE' },
-      { id: 'record:fleet:did:fleet:1:UG', country: 'UG' },
+      // 2026-12-17 (round 5, V2) — an office's row opens its own line on Approvals.
+      { id: 'record:fleet:did:fleet:1:KE', country: 'KE', opens: 'did:fleet:1' },
+      { id: 'record:fleet:did:fleet:1:UG', country: 'UG', opens: 'did:fleet:1' },
     ]);
   });
 

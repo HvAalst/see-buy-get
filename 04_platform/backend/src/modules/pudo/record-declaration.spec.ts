@@ -29,7 +29,7 @@ function shopIn(svc: AgentService, over: Partial<Agent> = {}): Agent {
 }
 const agentService = () => new AgentService(...(Array.from({ length: 10 }, () => ({})) as unknown as ConstructorParameters<typeof AgentService>));
 
-type Drv = { did: string; displayName: string; managerDid?: string; clear?: boolean; recordAskedAt?: string; recordRemindedAt?: string };
+type Drv = { did: string; displayName: string; managerDid?: string; clear?: boolean; recordAskedAt?: string; recordRemindedAt?: string; recordEscalatedAt?: string };
 function setUp(ds: Drv[] = [{ did: 'did:glos:drv1', displayName: 'Baraka' }]) {
   const agents = agentService();
   const hubs = [{ mdpId: 'mdp_1', did: 'did:glos:hub1', name: 'Sort One', country: 'KE' }];
@@ -47,6 +47,7 @@ function setUp(ds: Drv[] = [{ did: 'did:glos:drv1', displayName: 'Baraka' }]) {
     homeCountryOf: () => 'KE',
     noteRecordAsked: (did: string, now: number) => Object.assign(ds.find((d) => d.did === did)!, { recordAskedAt: new Date(now).toISOString() }),
     noteRecordReminded: (did: string, now: number) => Object.assign(ds.find((d) => d.did === did)!, { recordRemindedAt: new Date(now).toISOString() }),
+    noteRecordEscalated: (did: string, now: number) => Object.assign(ds.find((d) => d.did === did)!, { recordEscalatedAt: new Date(now).toISOString() }),
   };
   const bell: Array<{ to: string; kind: string; title: string; body: string; link?: string }> = [];
   const notifications = { notify: async (to: string, n: { kind: string; title: string; body: string; link?: string }) => (bell.push({ to, kind: n.kind, title: n.title, body: n.body, link: n.link }), {}) };
@@ -188,6 +189,68 @@ describe('a declaration missing (E5)', () => {
     // Told to staff past 14 days, not 30: the shop, the hub, and the fleet's office.
     expect(svc.overdue(NOW + 14 * DAY)).toEqual([]);
     expect(svc.overdue(NOW + 15 * DAY).map((r) => r.kind)).toEqual(['shop', 'hub', 'fleet']);
+  });
+
+  it('2026-12-17 (round 5, V1) — escalated: the office is told once a driver, naming them, the bell opening that driver’s record check', () => {
+    useCountryRuleBook(ruleBookOf({ KE: { criminal_record: { asked: ['driver'] } } as never }));
+    const ds: Drv[] = [
+      { did: 'did:glos:f1', displayName: 'Fleet One', managerDid: 'did:glos:fleet1' },
+      { did: 'did:glos:f2', displayName: 'Fleet Two', managerDid: 'did:glos:fleet1' },
+      { did: 'did:glos:c1', displayName: 'Courier' },
+    ];
+    const { svc, bell } = setUp(ds);
+    svc.ask(NOW);
+    const escalated = () => bell.filter((b) => b.title.startsWith('SeeBuyGet staff were told'));
+    // At the limit, not past it: nothing yet (staff are not told either).
+    svc.ask(NOW + 30 * DAY);
+    expect(escalated()).toEqual([]);
+    // One ticked before the line: only the other is escalated.
+    ds[0].clear = true;
+    svc.ask(NOW + 31 * DAY);
+    expect(escalated().map((b) => [b.to, b.kind, b.title, b.link])).toEqual([['did:glos:fleet1', 'record_declaration', 'SeeBuyGet staff were told: Fleet Two’s record check is overdue', '/?go=drivers&record=did%3Aglos%3Af2']]);
+    expect(ds[1].recordEscalatedAt).toBe(new Date(NOW + 31 * DAY).toISOString());
+    // Once per driver: the next sweeps tell nothing more. A courier is never the office's.
+    svc.ask(NOW + 32 * DAY);
+    svc.ask(NOW + 60 * DAY);
+    expect(escalated()).toHaveLength(1);
+  });
+
+  it('2026-12-17 (round 5, V3) — lower figures: how many open cases they would raise at once, per figure; read only', () => {
+    useCountryRuleBook(ruleBookOf({ KE: { criminal_record: { asked: ['shop', 'hub', 'driver'] } } as never }));
+    const ds: Drv[] = [
+      { did: 'did:glos:f1', displayName: 'Fleet One', managerDid: 'did:glos:fleet1' },
+      { did: 'did:glos:c1', displayName: 'Courier' },
+    ];
+    const { agents, svc, bell } = setUp(ds);
+    shopIn(agents);
+    // The shop, the hub, the fleet's driver and the courier asked (or listed) today.
+    svc.ask(NOW);
+    const sent = bell.length;
+    const at = NOW + 20 * DAY;
+    // In force: the defaults, 14 and 30. Day 20: everybody reminded already at 14 but the courier, who never is.
+    svc.ask(NOW + 14 * DAY);
+    expect(svc.limitImpact('KE', { recordRemindDays: 7, recordOverdueDays: 30 }, at)).toEqual({ recordRemindDays: 0, recordOverdueDays: 0 });
+    // Told to staff after 18 days instead of 30: all four cross at once — the shop, the hub, the fleet's driver and the courier.
+    expect(svc.limitImpact('KE', { recordRemindDays: 7, recordOverdueDays: 18 }, at)).toEqual({ recordRemindDays: 0, recordOverdueDays: 4 });
+    // Higher figures raise nothing; another country has nobody.
+    expect(svc.limitImpact('KE', { recordRemindDays: 30, recordOverdueDays: 60 }, at)).toEqual({ recordRemindDays: 0, recordOverdueDays: 0 });
+    expect(svc.limitImpact('UG', { recordRemindDays: 7, recordOverdueDays: 14 }, at)).toEqual({ recordRemindDays: 0, recordOverdueDays: 0 });
+    // Nobody was told and nothing noted by reading it.
+    expect(bell.length).toBe(sent + 3);
+    expect(svc.overdue(at)).toEqual([]);
+  });
+
+  it('2026-12-17 (round 5, V3) — a lower reminder figure: those asked and not yet reminded, but never a courier', () => {
+    useCountryRuleBook(ruleBookOf({ KE: { criminal_record: { asked: ['shop', 'hub', 'driver'] } } as never }));
+    const ds: Drv[] = [
+      { did: 'did:glos:f1', displayName: 'Fleet One', managerDid: 'did:glos:fleet1' },
+      { did: 'did:glos:c1', displayName: 'Courier' },
+    ];
+    const { agents, svc } = setUp(ds);
+    shopIn(agents);
+    svc.ask(NOW);
+    // Day 10: reminded at 7 rather than 14 — the shop, the hub and the fleet's driver; the courier is staff's own check.
+    expect(svc.limitImpact('KE', { recordRemindDays: 7, recordOverdueDays: 30 }, NOW + 10 * DAY)).toEqual({ recordRemindDays: 3, recordOverdueDays: 0 });
   });
 
   it('a hub’s own counter is the hub’s: never asked as a shop', () => {

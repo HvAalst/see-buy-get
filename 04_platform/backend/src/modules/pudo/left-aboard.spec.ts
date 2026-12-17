@@ -158,6 +158,46 @@ describe('bags kept aboard when a shift ends (E13)', () => {
     expect(cargo(Date.parse(ENDED) + 2 * HOUR)).toEqual([expect.objectContaining({ detail: expect.stringContaining('1 bag aboard') })]);
   });
 
+  /* 2026-12-17 (round 5) — an app that listed no bag gets the server's count in the refusal, and asks why in the same sheet. */
+  it('the refusal carries how many bags the server found, and their codes', () => {
+    bags.push(bag({ toteId: 'tote_2', code: 'BAG-B2' }), bag({ toteId: 'tote_3', code: 'BAG-C3' }));
+    let caught: unknown;
+    try {
+      service.assertReason(DRIVER);
+    } catch (e) {
+      caught = e;
+    }
+    expect((caught as { params?: unknown }).params).toEqual({ field: 'leftAboard', count: 3, bags: ['BAG-A1', 'BAG-B2', 'BAG-C3'] });
+  });
+
+  /* 2026-12-17 (round 5) — a driver's shifts of the last 30 days ended with bags aboard, by reason: a count, kept no longer than read. */
+  it('counts a driver’s shifts of the last 30 days ended with bags aboard, by reason, and forgets older ones', () => {
+    const DAY = 86_400_000;
+    const now = Date.parse(ENDED);
+    const at = (daysAgo: number) => new Date(now - daysAgo * DAY).toISOString();
+    service.record(DRIVER, { assignmentId: 'asg_old', endedAt: at(40) }, { why: 'closed' }, now - 40 * DAY);
+    // Thirty and a half days ago: still kept (a day past the window), not counted.
+    service.record(DRIVER, { assignmentId: 'asg_edge', endedAt: at(30.5) }, { why: 'closed' }, now - 30.5 * DAY);
+    service.record(DRIVER, { assignmentId: 'asg_a', endedAt: at(20) }, { why: 'breakdown' }, now - 20 * DAY);
+    service.record(DRIVER, { assignmentId: 'asg_b', endedAt: at(5) }, { why: 'breakdown' }, now - 5 * DAY);
+    service.record(DRIVER, { assignmentId: 'asg_c', endedAt: at(1) }, { why: 'staff' }, now - DAY);
+    // Once for a shift: the same shift asked again counts once.
+    service.record(DRIVER, { assignmentId: 'asg_c', endedAt: at(1) }, { why: 'other', words: 'again and again' }, now - DAY);
+    expect(service.patternOf(DRIVER, now)).toEqual({ days: 30, shifts: 3, reasons: { breakdown: 2, staff: 1 } });
+    expect(service.patternOfSubject('B-1', now)).toEqual(service.patternOf(DRIVER, now));
+    expect(service.patternOfSubject('nobody', now)).toBeUndefined();
+    // Another driver's: nothing of this one's.
+    expect(service.patternOf('did:glos:driver-other', now)).toEqual({ days: 30, shifts: 0, reasons: {} });
+    // A shift with no bag aboard is no shift ended with bags aboard.
+    bags = [];
+    service.record(DRIVER, { assignmentId: 'asg_empty', endedAt: at(0) }, { why: 'breakdown' }, now);
+    expect(service.patternOf(DRIVER, now).shifts).toBe(3);
+    // The one 40 days old was forgotten when a later one was written: kept no longer than the count reads.
+    const kept = (service as unknown as { shifts: Map<string, unknown> }).shifts;
+    expect(kept.has('asg_old')).toBe(false);
+    expect(kept.has('asg_edge')).toBe(true);
+  });
+
   it('a shift ended another way (a stop, a lapsed paper) records its bags too, as ended for the driver', async () => {
     handlers.get('pudo.driver_uncoupled')?.({ payload: { assignmentId: 'asg_7', driverDid: DRIVER } });
     expect(notes).toEqual([]);

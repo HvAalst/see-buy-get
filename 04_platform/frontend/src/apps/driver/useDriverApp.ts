@@ -43,7 +43,7 @@ import type { LiveTagRead } from '../../shared/ui/LiveBagTag';
 import type { BadgePhotoNow } from '../../shared/ui/BadgePhotoShown';
 import { startOf, tripsInOrder, withTrip, type SavedTrip } from './trips';
 import type { SaidPassage } from './passage';
-import { boardOriginPin, cardReader, cardWords, DEFAULT_WORK_RADIUS_KM, lastReadingBreached, leftDetail, minEarnFilter, nearOnOpen, originReady, secondLook, workRadius } from './logic';
+import { boardOriginPin, cardReader, cardWords, DEFAULT_WORK_RADIUS_KM, endAboardRefusal, type EndShiftAnswer, lastReadingBreached, leftDetail, minEarnFilter, nearOnOpen, originReady, secondLook, workRadius } from './logic';
 import { pinAfterRename, type GeoPoint, type PinSource } from '../../shared/geo';
 import { askEvery, currentPosition, handoverFix, herePosition, watchPosition } from '../../shared/position';
 import { t } from '../../shared/i18n';
@@ -1560,11 +1560,18 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
   }, [client, did, run, fail, pushToast, refresh]);
 
   // 2026-12-17 — with bags of parcels still aboard, why they stay (E13): the server refuses an end without it, in words.
-  const endShift = useCallback(async (odometerKm?: number, leftAboard?: { reason: 'several_days' | 'breakdown' | 'closed' | 'other'; note?: string }) => {
-    if (!client || !did) return;
+  // 2026-12-17 (round 5) — refused because the server found bags this phone did not list (or "another reason" without its words): not a
+  // toast — the answer goes back to the sheet, which stays open on the reasons with the server's count (endAboardRefusal).
+  const endShift = useCallback(async (odometerKm?: number, leftAboard?: { reason: 'several_days' | 'breakdown' | 'closed' | 'other'; note?: string }): Promise<EndShiftAnswer | undefined> => {
+    if (!client || !did) return undefined;
+    let answer: EndShiftAnswer | undefined;
     await run('end', async () => {
       const r = await client.api.endSession(did, odometerKm, leftAboard);
-      if (r.error) return fail(r.error);
+      if (r.error) {
+        answer = endAboardRefusal(r.error, refusalSentence(r.error));
+        if (answer) return;
+        return fail(r.error);
+      }
       buzz();
       // The shift has ended whatever the reading said; a reading that could not be kept is said, with the reason.
       const odo = (r.data as { odometer?: { kept: boolean; why?: string } } | undefined)?.odometer;
@@ -1575,6 +1582,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
       else pushToast({ tone: 'ok', icon: 'check', title: t('driver.toast.shiftClosed'), detail: t('driver.toast.shiftClosedDetail') });
       await refresh();
     });
+    return answer;
   }, [client, did, run, fail, pushToast, refresh]);
 
   /** The daily check: what the vehicle is asked about. The sheet shows the server's refusal in its own words. */

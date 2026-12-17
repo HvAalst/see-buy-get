@@ -3065,6 +3065,8 @@ export class ParcelService implements OnApplicationBootstrap {
     sameShop?: boolean;
     /** 2026-12-16 — a closed box dealt with under its country's rule: what was done (kept, charity, destroyed, sold), said in place of "Voided". */
     dealtWith?: ParcelScan['dealtWith'];
+    /** 2026-12-17 (round 5, E13) — kept aboard its vehicle when the driver's shift ended, and still there: why (a coded reason, never the driver's own words), and since when. */
+    leftAboard?: { why: NonNullable<ParcelScan['leftAboard']>; at: string };
   } {
     const parcel = this.parcelByTracking.one(trackingKey) ?? this.parcelByTracking.older(trackingKey, 1).records[0];
     if (!parcel) throw refused('NOT_FOUND', said('refuse.parcel.noParcelForThatTrackingKey'));
@@ -3090,6 +3092,8 @@ export class ParcelService implements OnApplicationBootstrap {
       ...(runningLate(parcel) ? { runningLate: runningLate(parcel) } : {}),
       ...(this.isSameShop(parcel) ? { sameShop: true } : {}),
       ...(dealtWithOf(parcel) ? { dealtWith: dealtWithOf(parcel) } : {}),
+      // The reason line its steps carry, as the signed-in parcel says it: the page a sender or receiver follows reads it too.
+      ...(leftAboardOf(parcel) ? { leftAboard: leftAboardOf(parcel) } : {}),
     };
   }
 

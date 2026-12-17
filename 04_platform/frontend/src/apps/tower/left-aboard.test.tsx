@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { formatDate, t } from '../../shared/i18n';
-import { LeftAboardPanel, leftAboardLines } from './screens/LeftAboardPanel';
+import { LeftAboardPanel, leftAboardLines, leftAboardPatternLine } from './screens/LeftAboardPanel';
 import { leftAboardStep } from './network';
 
 /* 2026-12-17 — E13: a Cargo_After_Shift case shows staff the bags the driver kept aboard, with why, the driver's own words for
@@ -41,6 +41,24 @@ describe('bags kept aboard, on a cargo-after-shift case', () => {
     expect(text).toContain(t('tower.leftAboard.next', { place: 'Kisumu Sort' }));
     expect(text).toContain(t('tower.leftAboard.ended', { when: when(rows[0].endedAt), from: when(rows[0].chaseFrom) }));
     expect(text).toContain(t('tower.leftAboard.planned', { when: when(rows[1].plannedArrival!) }));
+  });
+
+  /* 2026-12-17 (round 5) — the driver's last 30 days beside this shift's bags: how many shifts ended with bags aboard, by reason. */
+  it('shows how many of the driver’s shifts of the last 30 days ended with bags aboard, by reason — a count, no score', async () => {
+    const pattern = { days: 30, shifts: 3, reasons: { breakdown: 2, staff: 1 } };
+    const client = { api: { caseBags: async () => ({ data: { place: 'B-1', bags: [], aboard: rows, pattern } }) } };
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    await act(async () => {
+      render(<LeftAboardPanel caseId="case_9" actions={{ client: () => client } as never} />, host);
+    });
+    await act(async () => void (await new Promise((r) => setTimeout(r, 0))));
+    const line = host.querySelector('[data-left-aboard-pattern]')!.textContent!;
+    const reasons = [t('tower.leftAboard.patternReason', { reason: t('tower.leftAboard.why.breakdown'), count: 2 }), t('tower.leftAboard.patternReason', { reason: t('tower.leftAboard.why.staff'), count: 1 })].join(' · ');
+    expect(line).toContain(t('tower.leftAboard.pattern', { count: 3, days: 30, reasons }));
+    expect(line).toContain(t('tower.leftAboard.patternNote'));
+    expect(leftAboardPatternLine({ days: 30, shifts: 0, reasons: {} }, t)).toBeNull();
+    expect(leftAboardPatternLine(undefined, t)).toBeNull();
   });
 
   it('says so when no bag is kept aboard with a reason', async () => {

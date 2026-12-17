@@ -88,7 +88,8 @@ export interface WaitingItem {
  * operate (`checklist`), a parcel's row on Awaiting disposal (`box`, as the phone apps' box notices name it). A screen not listed opens
  * as a screen.
  */
-export const OPENS_PARAM: Partial<Record<NoticeScreen, 'checklist' | 'box'>> = { presence: 'checklist', disposal: 'box' };
+// 2026-12-17 (round 5, V2) — and a fleet office's line of missing declarations on Approvals (`record`, `?go=approvals&record=<office>`).
+export const OPENS_PARAM: Partial<Record<NoticeScreen, 'checklist' | 'box' | 'record'>> = { presence: 'checklist', disposal: 'box', approvals: 'record' };
 
 /** A member of staff's own say over their notices. */
 export interface StaffNoticeSettings {

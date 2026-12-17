@@ -1529,8 +1529,12 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
    * while it reads. Refresh still reads at once.
    */
   const readAgainRef = useRef<() => Promise<void>>(async () => undefined);
+  /** 2026-12-17 (w5) — the names the live view said since the last read: a screen that stays still reads again for its own (live.ts). */
+  const heardRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     readAgainRef.current = async () => {
+      const heard = [...heardRef.current];
+      heardRef.current.clear();
       const client = clientRef.current;
       const who = stateRef.current.who;
       if (!client || !who || who.setupOnly) return;
@@ -1547,7 +1551,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       } else {
         await loadExpiring(client);
       }
-      if (readsAgainLive(stateRef.current.screen)) await refresh();
+      if (readsAgainLive(stateRef.current.screen, heard)) await refresh();
       // What came in while their screen was in front of them, they saw.
       seenNow();
     };
@@ -1565,6 +1569,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       // 2026-12-05 — the bell hears its own ('bell': a notice arrived or was read elsewhere), as a fleet office's does.
       onTopics: (topics) => {
         tellScreens(topics);
+        for (const topic of topics) heardRef.current.add(topic);
         reads.tell();
       },
       onState: (now) => setState((s) => (s.live === now ? s : { ...s, live: now === 'off' ? null : now })),

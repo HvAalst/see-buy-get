@@ -235,3 +235,39 @@ export function confirmBlocker(view: ChecklistItemView, who: string | undefined)
   if (view.pending.mine) return 'tower.checklist.mine';
   return null;
 }
+
+/** 2026-12-17 (round 5, V3) — what new waiting figures would raise at once, per figure (backend WaitingLimitsImpactView). Read only. */
+export interface WaitingLimitsImpact {
+  country: string;
+  current: WaitingLimits;
+  next: WaitingLimits;
+  raised: Record<keyof WaitingLimits, number>;
+}
+
+/** How each figure's count is said. */
+export const IMPACT_LABEL: Record<keyof WaitingLimits, MessageKey> = {
+  recordRemindDays: 'tower.checklist.impact.recordRemindDays',
+  recordOverdueDays: 'tower.checklist.impact.recordOverdueDays',
+  boxAtShopDays: 'tower.checklist.impact.boxAtShopDays',
+  boxWithDriverDays: 'tower.checklist.impact.boxWithDriverDays',
+};
+
+/**
+ * 2026-12-17 (round 5, V3) — THE FIGURES WHOSE IMPACT IS SHOWN, before they hold: those being typed, as soon as each is within its bounds
+ * (before why is given — the impact may be the reason), else the change waiting for a second person, at the confirm step. None for
+ * another item, or for figures the server would refuse. By the common practice of a change with immediate effect: its impact shown first.
+ */
+export function impactFigures(view: ChecklistItemView, editing: ChecklistDraft | null): WaitingLimits | null {
+  if (view.item !== 'waiting_limits') return null;
+  if (editing) {
+    const why = draftBlocker('waiting_limits', editing);
+    return why === null || why === 'tower.checklist.block.why' ? (valueOf('waiting_limits', editing) as unknown as WaitingLimits) : null;
+  }
+  const v = view.pending?.value;
+  return v && LIMIT_FIELDS.every((f) => typeof v[f] === 'number') ? (Object.fromEntries(LIMIT_FIELDS.map((f) => [f, v[f]])) as unknown as WaitingLimits) : null;
+}
+
+/** The lines said under the figures: each figure that would raise something at once, in the form's order. None: nothing would. */
+export function impactLines(raised: Partial<Record<keyof WaitingLimits, number>>): Array<{ field: keyof WaitingLimits; n: number }> {
+  return LIMIT_FIELDS.filter((f) => (raised[f] ?? 0) > 0).map((f) => ({ field: f, n: raised[f]! }));
+}

@@ -1300,6 +1300,14 @@ export function createOperatorApi(sbg: SbgClient) {
       sbg.request((c) => c.POST('/v1/sbg/country-checklists/{country}/{item}/confirm', { params: { path: { country, item } }, body })),
     declineChecklist: (country: string, item: string, body: { reason: string; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/country-checklists/{country}/{item}/decline', { params: { path: { country, item } }, body })),
+    /** 2026-12-17 (round 5, V3) — what these waiting figures would raise at once in the country, per figure. Read only. */
+    waitingLimitsImpact: (country: string, figures: Record<string, number>) =>
+      sbg.request<{ country: string; current: Record<string, number>; next: Record<string, number>; raised: Record<string, number> }>(
+        (c) =>
+          c.GET('/v1/sbg/country-checklists/{country}/waiting-limits/impact' as never, {
+            params: { path: { country }, query: Object.fromEntries(Object.entries(figures).map(([k, v]) => [k, String(v)])) },
+          } as never) as never,
+      ),
     /**
      * 2026-12-13 — the staff library: files per country, in folders (the owner: "a folder structure in the console for staff
      * per country"). A shelf is a country, or every country (`*`). A file goes outside only once a second member of staff

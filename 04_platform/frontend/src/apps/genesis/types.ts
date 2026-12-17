@@ -220,6 +220,8 @@ export interface TrackView {
   sameShop?: boolean;
   /** 2026-12-16 — a closed box dealt with under its country's rule: what was done, said in place of "Cancelled". */
   dealtWith?: DealtWith;
+  /** 2026-12-17 (round 5) — kept aboard its vehicle when the driver's shift ended, and still there: why and since when (never the driver's words). */
+  leftAboard?: { why: LeftAboardWhy; at: string };
 }
 
 /** A parcel running late — the server's one rule, behind the notice, this page and the list alike. */

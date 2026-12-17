@@ -34,6 +34,7 @@ import { PUSH_SENDER } from './notification.types';
 import { GazetteerGeocoder, GEOCODER } from './geocoder';
 import { HeuristicRouter, ROUTER } from './router';
 import { ShopTakeOutService } from './shop-take-out.service';
+import { LiveService, type LiveTopic } from './live.service';
 import { DigitalTwinService } from '../m7/digital-twin.service';
 import { TrackingService } from '../m4/tracking.service';
 import { TrackingContextService } from '../m4/tracking-context.service';
@@ -78,6 +79,7 @@ describe('a shop takes out what it earned', () => {
   let notifications: NotificationService;
   let payouts: PayoutService;
   let takeOuts: ShopTakeOutService;
+  let live: LiveService;
   /** Payees with a confirmed number; a payee in `fresh` changed theirs less than a day ago. */
   let numbers: Set<string>;
   let fresh: Set<string>;
@@ -95,7 +97,7 @@ describe('a shop takes out what it earned', () => {
         EntityService, PresenceService, BooksService, FxService,
         FundingService, FundingPayerRegistrar, NotificationService, OutboxPushSender, { provide: PUSH_SENDER, useExisting: OutboxPushSender }, SandboxFundingRail, { provide: FUNDING_RAIL, useExisting: SandboxFundingRail },
         PayoutService, SandboxPayoutRail, { provide: PAYOUT_RAIL, useExisting: SandboxPayoutRail },
-        ShopTakeOutService,
+        ShopTakeOutService, LiveService,
         { provide: LEDGER_ADAPTER, useClass: InMemoryLedgerAdapter },
         GazetteerGeocoder, { provide: GEOCODER, useExisting: GazetteerGeocoder },
         HeuristicRouter, { provide: ROUTER, useExisting: HeuristicRouter },
@@ -113,6 +115,7 @@ describe('a shop takes out what it earned', () => {
     notifications = moduleRef.get(NotificationService);
     payouts = moduleRef.get(PayoutService);
     takeOuts = moduleRef.get(ShopTakeOutService);
+    live = moduleRef.get(LiveService);
     moduleRef.get(FundingPayerRegistrar).onModuleInit();
     takeOuts.onModuleInit();
     numbers = new Set();
@@ -545,6 +548,112 @@ describe('a shop takes out what it earned', () => {
       const raised = payouts.runFor(ke(), NOW, run).raised.find((p) => p.payeeDid === a.did);
       expect(raised?.amount).toBe(3000);
       expect(takeOuts.view(a.did, TOMORROW).standing).toBe('off');
+    });
+  });
+
+  /**
+   * 2026-12-17 (w5) — THE TAKE-OUT IN LINE WITH ITS PAYOUT. The payout side moves the books and the payout, and the take-out follows in
+   * a step of its own: where that step did not happen (a server that died between the two, a register row that could not be written),
+   * the take-out is brought in line on start and once a night — the books first, nothing posted, the shop told as it would have been.
+   */
+  describe('brought in line with its payout (w5)', () => {
+    it('paid while its take-out still said asked: brought in line as paid, the shop told once', async () => {
+      const a = await ready();
+      takeOuts.ask(a.did, 3000, NOW);
+      const p = raisedAndApproved(a.did);
+      // The step after the books did not happen.
+      jest.spyOn(takeOuts as never as { turned: () => void }, 'turned').mockImplementationOnce(() => undefined);
+      payouts.settle(p.payoutId, 'MPX-1', NOW);
+      await flush();
+      expect(takeOuts.of(a.did)[0].state).toBe('asked');
+      expect(takeOuts.resolve(NOW)).toEqual([{ takeOutId: takeOuts.of(a.did)[0].takeOutId, was: 'asked', now: 'paid' }]);
+      await flush();
+      expect(takeOuts.of(a.did)[0]).toMatchObject({ state: 'paid', payoutId: p.payoutId });
+      expect(notifications.inboxFor(a.did).filter((n) => n.title === 'The money you took out was paid')).toHaveLength(1);
+      // In line now: nothing more, and the balance as the books say.
+      expect(takeOuts.resolve(NOW)).toEqual([]);
+      expect(agents.balance(a.did)).toBe(2000);
+    });
+
+    it('failed while its register row could not be written: the row first, then the record, never twice', async () => {
+      const a = await ready();
+      takeOuts.ask(a.did, 3000, NOW);
+      const p = raisedAndApproved(a.did);
+      jest.spyOn(gate, 'takeOutRow').mockImplementationOnce(() => {
+        throw new Error('the register could not be written');
+      });
+      payouts.fromRail({ payoutId: p.payoutId, paid: false, reason: 'The number is not registered' }, NOW);
+      await flush();
+      // The books put it back; the register and the take-out did not follow.
+      expect(agents.balance(a.did)).toBe(5000);
+      expect(rows(a.did).map((r) => `${r.sign}${r.amount}`)).toEqual(['-3000']);
+      expect(takeOuts.of(a.did)[0].state).toBe('asked');
+      expect(takeOuts.resolve(NOW).map((f) => f.now)).toEqual(['back']);
+      await flush();
+      expect(rows(a.did).map((r) => `${r.sign}${r.amount}`).sort()).toEqual(['+3000', '-3000']);
+      expect(takeOuts.view(a.did, NOW).latest).toMatchObject({ state: 'back', backWhy: 'failed' });
+      expect(notifications.inboxFor(a.did).filter((n) => n.title === 'The money you took out did not arrive' && n.link === '/?go=takeout')).toHaveLength(1);
+      expect(takeOuts.resolve(NOW)).toEqual([]);
+      expect(rows(a.did)).toHaveLength(2);
+    });
+
+    it('paid, then the payment bounced while the take-out still said paid: back, with the reversal’s register row', async () => {
+      const a = await ready();
+      takeOuts.ask(a.did, 3000, NOW);
+      const p = raisedAndApproved(a.did);
+      payouts.settle(p.payoutId, 'MPX-1', NOW);
+      await flush();
+      jest.spyOn(takeOuts as never as { turned: () => void }, 'turned').mockImplementationOnce(() => undefined);
+      payouts.reverse(p.payoutId, 'Recalled by the bank', NOW);
+      expect(takeOuts.of(a.did)[0].state).toBe('paid');
+      expect(takeOuts.resolve(NOW).map((f) => [f.was, f.now])).toEqual([['paid', 'back']]);
+      expect(takeOuts.of(a.did)[0]).toMatchObject({ state: 'back', backWhy: 'reversed' });
+      expect(rows(a.did).map((r) => `${r.sign}${r.amount}`).sort()).toEqual(['+3000', '-3000']);
+    });
+
+    it('leaves alone one still on its way, and looks once a night, from one in the morning UTC', async () => {
+      const a = await ready();
+      takeOuts.ask(a.did, 3000, NOW);
+      raisedAndApproved(a.did);
+      expect(takeOuts.resolve(NOW)).toEqual([]);
+      const spy = jest.spyOn(takeOuts, 'resolve');
+      expect(takeOuts.nightly(Date.parse('2026-12-16T00:30:00Z'))).toBe(0);
+      expect(spy).not.toHaveBeenCalled();
+      takeOuts.nightly(Date.parse('2026-12-16T01:10:00Z'));
+      takeOuts.nightly(Date.parse('2026-12-16T05:10:00Z'));
+      expect(spy).toHaveBeenCalledTimes(1);
+      takeOuts.nightly(Date.parse('2026-12-17T01:10:00Z'));
+      expect(spy).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  /** 2026-12-17 (w5) — the console's Money screen is told when a take-out or a payout changes: staff of its country, nobody else. */
+  describe('the Money screen told (w5)', () => {
+    const listen = (countries: string[]) => {
+      const got: LiveTopic[][] = [];
+      live.open({ kind: 'console', staffKey: `operator:op-${countries.join('')}`, countries }, (topics) => got.push(topics));
+      return got;
+    };
+
+    it('hears a take-out asked, called back, raised and paid — in its own country only', async () => {
+      const a = await ready();
+      let kenyan = listen(['KE']);
+      let dutch = listen(['NL']);
+      const asked = takeOuts.ask(a.did, 3000, NOW);
+      expect(kenyan[0]).toEqual(['payouts']);
+      expect(dutch).toEqual([]);
+      kenyan = listen(['KE']);
+      takeOuts.cancel(a.did, asked.latest!.takeOutId, NOW);
+      expect(kenyan[0]).toEqual(['payouts']);
+      takeOuts.ask(a.did, 1000, TOMORROW);
+      kenyan = listen(['KE']);
+      dutch = listen(['NL']);
+      const p = payouts.runFor(ke(), TOMORROW, run).raised.find((x) => x.payeeDid === a.did)!;
+      expect(kenyan[0]).toEqual(['payouts']);
+      kenyan = listen(['KE']);
+      payouts.submit(p.payoutId, TOMORROW, amina);
+      expect(kenyan[0]).toEqual(['payouts']);
+      expect(dutch).toEqual([]);
     });
   });
 });

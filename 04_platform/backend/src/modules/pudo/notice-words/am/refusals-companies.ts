@@ -256,5 +256,7 @@ export const AM_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'recordDeclaration.fleet.title': '{count, plural, one {ከአሽከርካሪዎችዎ # የመዝገብ ማጣራት ያስፈልገዋል} other {ከአሽከርካሪዎችዎ # የመዝገብ ማጣራት ያስፈልጋቸዋል}}',
   'recordDeclaration.fleet.body': 'የአገርዎ ሕግ አሁን የአሽከርካሪ የወንጀል መዝገብ እንዲጣራ ይጠይቃል። በአሽከርካሪዎች ስር ለተዘረዘረ ለእያንዳንዱ አሽከርካሪ ያጣሩትና እዚያው ምልክት ያድርጉ፦ እስከዚያው ማሽከርከራቸውን ይቀጥላሉ።',
   'recordDeclaration.fleetReminder.title': 'ማስታወሻ፦ {count, plural, one {ከአሽከርካሪዎችዎ # አሁንም የመዝገብ ማጣራት ያስፈልገዋል} other {ከአሽከርካሪዎችዎ # አሁንም የመዝገብ ማጣራት ያስፈልጋቸዋል}}',
+  'recordDeclaration.fleetEscalated.title': 'የSeeBuyGet ሠራተኞች ተነግሯቸዋል፦ የ{name} የመዝገብ ማጣራት ጊዜው አልፏል',
+  'recordDeclaration.fleetEscalated.body': 'ቢሮዎ የዚህን አሽከርካሪ የወንጀል መዝገብ እንዲያጣራ ተጠይቆ እስካሁን ምልክት አላደረገም፤ ስለዚህ የSeeBuyGet ሠራተኞች ተነግሯቸዋል፣ ሊደውሉልዎም ይችላሉ። ለማጣራትና ምልክት ለማድረግ ይክፈቱት፦ አሽከርካሪው እስከዚያው ማሽከርከሩን ይቀጥላል።',
   'refuse.record.fleetTicks': 'ይህ አሽከርካሪ ለአንድ የተሽከርካሪ ድርጅት ያሽከረክራል፦ የድርጅቱ ቢሮ መዝገባቸውን አጣርቶ በFleet መተግበሪያ ምልክት ያደርጋል።',
 };

@@ -297,7 +297,9 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
       at: 'items',
       group: 'joining',
       screen: 'approvals',
-      read: (now) => records.overdue(now).map((x) => ({ id: x.kind === 'fleet' ? `record:fleet:${x.id}:${x.country}` : `record:${x.kind}:${x.id}`, country: x.country })),
+      // 2026-12-17 (round 5, V2) — a fleet office's row opens its own line of the list on Approvals, marked (`opens`, OPENS_PARAM `record`):
+      // where a notice is about that office alone. A shop's, a hub's or a courier's opens Approvals, as before.
+      read: (now) => records.overdue(now).map((x) => (x.kind === 'fleet' ? { id: `record:fleet:${x.id}:${x.country}`, country: x.country, opens: x.id } : { id: `record:${x.kind}:${x.id}`, country: x.country })),
     });
   }
 

@@ -299,6 +299,7 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   // 2026-12-15 — a country's tick list: a list by the country on each row, one country's and a change by the country in the path.
   'GET sbg/country-checklists': list({ at: 'items', row: { field: 'country' } }),
   'GET sbg/country-checklists/:country': { country: 'param', name: 'country' },
+  'GET sbg/country-checklists/:country/waiting-limits/impact': { country: 'param', name: 'country' },
   'POST sbg/country-checklists/:country/:item/tick': { country: 'param', name: 'country' },
   'POST sbg/country-checklists/:country/:item/confirm': { country: 'param', name: 'country' },
   'POST sbg/country-checklists/:country/:item/decline': { country: 'param', name: 'country' },

@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy, Optional } from '@nestjs/common';
 import { AgentService } from './agent.service';
-import { waitingLimitsOf, WAITING_LIMITS_DEFAULT } from './country-checklist';
+import { waitingLimitsOf, WAITING_LIMITS_DEFAULT, type WaitingLimits } from './country-checklist';
 import { DriverService } from './driver.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { MdpService } from './mdp.service';
@@ -198,7 +198,52 @@ export class RecordDeclarationService {
         asked += 1;
       }
     }
+    // 2026-12-17 (round 5, V1) — A FLEET OFFICE TOLD IT WAS ESCALATED: each of its drivers whose check is past the country's limit (the
+    // moment its line reaches vetting staff, fleetsOverdue) is told to the office once, on its bell — naming the driver, and opening the
+    // Fleet app at that driver's record check (`?go=drivers&record=<driver>`), marked. By the common practice of an escalation: the party
+    // escalated about is told that it was, and where to act, so the next call from staff is no surprise.
+    for (const d of this.drivers.list()) {
+      if (!d.managerDid || !d.recordAskedAt || d.recordEscalatedAt || !this.drivers.recordMissing(d)) continue;
+      if (!this.pastOverdue(d.recordAskedAt, this.drivers.homeCountryOf(d.did), now)) continue;
+      this.drivers.noteRecordEscalated(d.did, now);
+      const title = said('recordDeclaration.fleetEscalated.title', { name: d.displayName });
+      void this.notifications
+        ?.notify(d.managerDid, { kind: 'record_declaration', ...noticeOf(title, said('recordDeclaration.fleetEscalated.body')), link: `/?go=drivers&record=${encodeURIComponent(d.did)}`, tag: `record-escalated:${d.did}`, data: { fleetDid: d.managerDid, driverDid: d.did } })
+        .catch(() => undefined);
+      asked += 1;
+    }
     return asked;
+  }
+
+  /** Whether a record asked for then is past its country's limit now (waitingLimitsOf): what reaches vetting staff. */
+  private pastOverdue(askedAt: string, country: string | undefined, now: number, days: number = waitingLimitsOf(country).recordOverdueDays): boolean {
+    const asked = Date.parse(askedAt);
+    return Number.isFinite(asked) && now - asked > days * DAY_MS;
+  }
+
+  /**
+   * 2026-12-17 (round 5, V3) — WHAT LOWER FIGURES WOULD RAISE AT ONCE, in this country: of the declarations and record checks missing now,
+   * how many owners (or fleet offices, a driver each) would be reminded at once under `next.recordRemindDays` and are not under the
+   * figure in force, and how many would be told to vetting staff at once under `next.recordOverdueDays`. Read only — nothing is noted,
+   * nobody told. Higher figures raise none. By the common practice of a change with immediate effect: its impact shown before it is confirmed.
+   */
+  limitImpact(country: string, next: Pick<WaitingLimits, 'recordRemindDays' | 'recordOverdueDays'>, now: number = Date.now()): { recordRemindDays: number; recordOverdueDays: number } {
+    const c = country.trim().toUpperCase();
+    const was = waitingLimitsOf(c);
+    const out = { recordRemindDays: 0, recordOverdueDays: 0 };
+    const count = (askedAt: string | undefined, remindedAt: string | undefined, remindable: boolean) => {
+      const asked = Date.parse(askedAt ?? '');
+      if (!Number.isFinite(asked)) return;
+      const age = now - asked;
+      if (remindable && !remindedAt && age >= next.recordRemindDays * DAY_MS && age < was.recordRemindDays * DAY_MS) out.recordRemindDays += 1;
+      if (this.pastOverdue(askedAt!, c, now, next.recordOverdueDays) && !this.pastOverdue(askedAt!, c, now, was.recordOverdueDays)) out.recordOverdueDays += 1;
+    };
+    const here = (of: string | undefined) => (of ?? '').trim().toUpperCase() === c;
+    for (const a of this.agents.list()) if (here(this.agents.countryOf(a)) && this.agents.recordMissing(a)) count(a.recordAskedAt, a.recordRemindedAt, true);
+    for (const m of this.mdps.list()) if (here(this.mdps.countryOf(m)) && this.mdps.recordMissing(m)) count(m.recordAskedAt, m.recordRemindedAt, true);
+    // A courier riding for themselves is never reminded (staff's own check); a fleet's driver's office is.
+    for (const d of this.drivers.list()) if (here(this.drivers.homeCountryOf(d.did)) && this.drivers.recordMissing(d)) count(d.recordAskedAt, d.recordRemindedAt, Boolean(d.managerDid));
+    return out;
   }
 }
 

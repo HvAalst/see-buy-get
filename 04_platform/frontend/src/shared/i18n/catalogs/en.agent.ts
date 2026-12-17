@@ -1595,7 +1595,7 @@ export const enAgent = {
   'agent.takeOut.tooLittle': 'At least {amount} at a time.',
   'agent.takeOut.aboveMost': 'At most {amount} at a time.',
   'agent.takeOut.cancel': 'Cancel: put {amount} back in my balance',
-  'agent.takeOut.cancelHint': 'Until it is sent you can cancel it: the money is back in your balance at once.',
+  'agent.takeOut.stillCallBack': 'You can still call this back until it is sent: the money is then back in your balance at once.',
   'agent.takeOut.latestBackCancelled': 'You cancelled it before it was sent.',
   'agent.takeOut.latestBackPassedBy': 'It could not be sent with three mornings’ payments, so it came back by itself. You can ask again.',
   'agent.takeOut.latestBackPutBack': 'SeeBuyGet staff put it back before it was sent. You can ask again.',

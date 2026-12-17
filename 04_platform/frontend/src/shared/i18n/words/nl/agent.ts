@@ -1445,7 +1445,7 @@ export const words: Record<string, string> = {
   "agent.takeOut.tooLittle": "Minstens {amount} per keer.",
   "agent.takeOut.aboveMost": "Hoogstens {amount} per keer.",
   "agent.takeOut.cancel": "Annuleren: zet {amount} terug in mijn saldo",
-  "agent.takeOut.cancelHint": "Tot het is verstuurd kun je het annuleren: het geld staat dan meteen weer in je saldo.",
+  "agent.takeOut.stillCallBack": "Tot het is verstuurd kun je het nog terughalen: het geld staat dan meteen weer in je saldo.",
   "agent.takeOut.latestBackCancelled": "Je hebt het geannuleerd voordat het werd verstuurd.",
   "agent.takeOut.latestBackPassedBy": "Het kon drie ochtenden lang niet met de betalingen mee, dus het kwam vanzelf terug. Je kunt het opnieuw vragen.",
   "agent.takeOut.latestBackPutBack": "Medewerkers van SeeBuyGet hebben het teruggezet voordat het werd verstuurd. Je kunt het opnieuw vragen.",

@@ -695,6 +695,35 @@ export function hoursWords(h: { onDuty: number; limit: number; over: boolean; ne
   return t(h.near ? 'driver.home.hoursNearLine' : 'driver.home.hoursLine', { onDuty: h.onDuty, limit: h.limit });
 }
 
+/**
+ * 2026-12-17 (round 5, E13) — what "End your shift?" is told back when the server would not end it for a reason the sheet itself can
+ * answer: bags aboard this phone did not list (how many the server found, and their codes), or "another reason" sent without its
+ * words. The sheet stays open on the reasons (the practice: a refusal the user can fix is answered in the same form, not a toast).
+ */
+export interface EndShiftAnswer {
+  /** The bags the server found aboard, and their codes: the sheet asks why for this many. */
+  aboard?: number;
+  bags?: string[];
+  /** "Another reason" needs a few words. */
+  needsWords?: boolean;
+  /** The server's own words for it, in the driver's language. */
+  said: string;
+}
+
+/**
+ * The answer above, read from a refusal, with the refusal as the app says it (`said`: refusalSentence, the server's own words in the
+ * driver's language); nothing for any other refusal (that one is the app's to say, as before).
+ */
+export function endAboardRefusal(error: { code: string; params?: Record<string, unknown> } | null | undefined, said: string): EndShiftAnswer | undefined {
+  if (!error || error.code !== 'FIELD_REQUIRED') return undefined;
+  const field = error.params?.field;
+  if (field === 'leftAboardNote') return { needsWords: true, said };
+  if (field !== 'leftAboard') return undefined;
+  const bags = Array.isArray(error.params?.bags) ? (error.params!.bags as unknown[]).filter((b): b is string => typeof b === 'string') : [];
+  const count = Number(error.params?.count);
+  return { aboard: Number.isInteger(count) && count > 0 ? count : Math.max(1, bags.length), bags, said };
+}
+
 /** What ending the shift NOW means for the next one: a working day owes its rest, a short coupling owes nothing. */
 export function afterShiftLine(h: { restOwed?: boolean; restHours: number } | undefined, t: Translate): string {
   return h?.restOwed ? t('driver.home.end2Rest', { rest: h.restHours }) : t('driver.home.end2');
