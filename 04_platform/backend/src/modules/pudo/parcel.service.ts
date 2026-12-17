@@ -523,6 +523,8 @@ export interface AgentParcelRow {
   createdAt: string;
   /** 2026-12-16 — a closed box dealt with under its country's rule: what was done, said in place of "Voided". */
   dealtWith?: ParcelScan['dealtWith'];
+  /** 2026-12-17 — kept aboard its vehicle when the driver's shift ended, and still there (E13): why, and since when. */
+  leftAboard?: { why: NonNullable<ParcelScan['leftAboard']>; at: string };
 }
 
 /* ------------------------------------------------ birthplace, custody, ownership (the parcel's own facts) */
@@ -652,7 +654,7 @@ export function agentParcelRole(p: Parcel, agentDid: string): 'origin' | 'dest' 
 }
 
 export function agentParcelRowOf(p: Parcel, agentDid: string): AgentParcelRow {
-  return { parcelId: p.parcelId, did: p.did, status: p.status, role: agentParcelRole(p, agentDid), originZone: p.originZone, destZone: p.destZone, size: p.size, trackingKey: p.trackingKey, createdAt: p.acceptedAt, ...(dealtWithOf(p) ? { dealtWith: dealtWithOf(p) } : {}) };
+  return { parcelId: p.parcelId, did: p.did, status: p.status, role: agentParcelRole(p, agentDid), originZone: p.originZone, destZone: p.destZone, size: p.size, trackingKey: p.trackingKey, createdAt: p.acceptedAt, ...(dealtWithOf(p) ? { dealtWith: dealtWithOf(p) } : {}), ...(leftAboardOf(p) ? { leftAboard: leftAboardOf(p) } : {}) };
 }
 
 /** Filter + search + sort a shop's parcels for its history register (PURE — the owner scope + the
@@ -937,6 +939,15 @@ export function parcelDoneAt(p: Parcel): number | undefined {
 /** 2026-12-16 — what was done with a closed box at its end, under its country's rule (its last step's), or nothing. */
 export function dealtWithOf(p: Pick<Parcel, 'status' | 'scans'>): ParcelScan['dealtWith'] | undefined {
   return p.status === 'Voided' ? p.scans?.[p.scans.length - 1]?.dealtWith : undefined;
+}
+
+/**
+ * 2026-12-17 — kept aboard when its driver's shift ended, and on the vehicle still (E13; its last step's): why, and since when — else
+ * nothing. A step after it (a hand-over, the bag emptied at its stop) ends it.
+ */
+export function leftAboardOf(p: Pick<Parcel, 'status' | 'scans'>): { why: NonNullable<ParcelScan['leftAboard']>; at: string } | undefined {
+  const last = p.status === 'On_Bus' ? p.scans?.[p.scans.length - 1] : undefined;
+  return last?.leftAboard ? { why: last.leftAboard, at: last.at } : undefined;
 }
 
 /**
@@ -1591,9 +1602,12 @@ export class ParcelService implements OnApplicationBootstrap {
       createdAt: p.acceptedAt,
       updatedAt: p.scans.length ? p.scans[p.scans.length - 1].at : p.acceptedAt,
       // 2026-12-09 — each step's note in the reader's language (C2), as the shop's and the store's timelines say it.
-      timeline: p.scans.map((s) => ({ at: s.at, status: s.status, note: scanNoteOf(s, say), ...(s.dealtWith ? { dealtWith: s.dealtWith } : {}) })),
+      // 2026-12-17 — a step kept aboard when its driver's shift ended carries why (E13): the reason only, never the driver's own words.
+      timeline: p.scans.map((s) => ({ at: s.at, status: s.status, note: scanNoteOf(s, say), ...(s.dealtWith ? { dealtWith: s.dealtWith } : {}), ...(s.leftAboard ? { leftAboard: s.leftAboard } : {}) })),
       // 2026-12-16 — a closed box dealt with under its country's rule: said so, in place of "Voided".
       ...(dealtWithOf(p) ? { dealtWith: dealtWithOf(p) } : {}),
+      // 2026-12-17 — kept aboard its vehicle overnight, and still there (E13): why, and since when.
+      ...(leftAboardOf(p) ? { leftAboard: leftAboardOf(p) } : {}),
       // 2026-11-15 — who has it now, named as we contract with them (plan R1): to its sender and its receiver alike.
       ...this.nowWithOf(p),
       ...(runningLate(p) ? { runningLate: runningLate(p) } : {}),
@@ -4967,6 +4981,27 @@ export class ParcelService implements OnApplicationBootstrap {
   }
 
   /**
+   * 2026-12-17 — KEPT ABOARD WHEN THE SHIFT ENDED (E13, left-aboard.service.ts): a step on the trail of each parcel of a bag its driver
+   * kept aboard, with why — its status and its custody unchanged (the driver still answers for it). Only a parcel on a vehicle; the
+   * others are passed over. `by` names who said it (the driver, SeeBuyGet staff, or SeeBuyGet), never a pass or an account, so the
+   * step is no hand-over of its own. Written together. How many were written.
+   */
+  noteLeftAboard(parcelIds: readonly string[], by: string, note: Said, why: NonNullable<ParcelScan['leftAboard']>, at: string): number {
+    let written = 0;
+    this.writeTogether(() => {
+      for (const id of parcelIds) {
+        const parcel = this.parcels.get(id);
+        if (!parcel || parcel.status !== 'On_Bus') continue;
+        this.scan(parcel, parcel.status, by, note, this.stepAt(parcel, at));
+        parcel.scans[parcel.scans.length - 1].leftAboard = why;
+        this.persist(parcel);
+        written += 1;
+      }
+    });
+    return written;
+  }
+
+  /**
    * The label of a parcel turned round at this hub — printed there and put over the old one (2026-10-27). Only that: a hub
    * prints no other parcel's label, and one that has left reads as not there.
    */
@@ -5371,7 +5406,6 @@ export class ParcelService implements OnApplicationBootstrap {
     this.routeKeeper = k;
   }
 
-  /** Its plan was changed in place by its keeper: kept. */
   /** 2026-11-12 — a hub passed it in a whole bag, unopened (step 5): counted for the console's lanes. */
   notePassedWhole(parcelId: string): void {
     const p = this.get(parcelId);
@@ -5379,6 +5413,11 @@ export class ParcelService implements OnApplicationBootstrap {
     this.notePlan(p);
   }
 
+  /**
+   * 2026-12-17 (R) — THE ONE WRITE OF A PARCEL'S PLAN OR ITS SHOP, once it is born: every path that changes either keeps it here (or,
+   * the first plan, through keepPlan), so the receiver of a parcel on its way is told when its shop will be closed the day it is due
+   * (ShopHoursService.tellPlanned). plan-writes.spec.ts fails on a path that writes either without it.
+   */
   notePlan(parcel: Parcel): void {
     this.persist(parcel);
     this.planKept(parcel);
@@ -5418,7 +5457,9 @@ export class ParcelService implements OnApplicationBootstrap {
     if (!from || from === toDid) return;
     parcel.destAgentDid = toDid;
     this.routeKeeper?.changeDestination(parcel, from, toDid, by, 'shop_closed');
-    this.persist(parcel);
+    // 2026-12-17 (R) — kept through notePlan, once, whether or not the keeper had a plan to move: a plan made before plans were kept
+    // stop by stop still says when it is due, and the shop it goes to now may be closed then (ShopHoursService.tellPlanned).
+    this.notePlan(parcel); // with its new shop
   }
 
   /** 2026-11-06 — a parcel handed in loose at a shop offered it, its own being closed (ShopChoiceService registers it). */

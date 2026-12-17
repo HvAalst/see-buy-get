@@ -31,6 +31,7 @@ export const AM_REFUSALS_PAYOUTS: Record<keyof typeof EN_REFUSALS_PAYOUTS, strin
   'refuse.payoutNumber.tooManyCodes': 'ዛሬ በጣም ብዙ ኮዶች ተጠይቀዋል',
 
   'refuse.payout.submitRequested': 'ክፍያው {status} ነው — ሊቀርብ የሚችለው የተጠየቀ ክፍያ ብቻ ነው',
+  'refuse.payout.cancelledBeforeSent': 'ከመላኩ በፊት ተሰርዟል፤ ስለዚህ የሚላክ ነገር የለም። ዝርዝሩን እንደገና ያንብቡ፤ መስመሩ ማን እንደሰረዘው ይናገራል።',
   'refuse.payout.secondApproves': 'ክፍያን የሚያጸድቀው ሁለተኛ ሠራተኛ ነው — ያነሳው አይደለም',
   'refuse.payout.giveReceipt': 'የM-Pesa ደረሰኙን (በM-Pesa ፖርታል ላይ ያለውን የግብይት መታወቂያ) ያስገቡ፤ ይህ ክፍያ በM-Pesa በኩል ተልኳል',
   'refuse.payout.mpesaNotAnswered': 'M-Pesa ለዚህ ክፍያ ገና አልመለሰም፤ መልሱ ያጠናቅቀዋል ወይም ያከሽፈዋል። ካልመጣ፣ የM-Pesa ፖርታል አለመከፈሉን ካሳየ በኋላ ከአንድ ቀን በኋላ እንደ ከሸፈ ምልክት ሊደረግበት ይችላል።',

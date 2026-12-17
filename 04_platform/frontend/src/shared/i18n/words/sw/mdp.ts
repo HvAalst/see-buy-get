@@ -1372,4 +1372,11 @@ export const words: Record<string, string> = {
   "mdp.closedBox.readyOn": "Wafanyakazi wa SeeBuyGet wanaombwa kukishughulikia kuanzia {date}",
   "mdp.closedBox.staffAsked": "Wafanyakazi wa SeeBuyGet wanaombwa kila asubuhi kukishughulikia, hadi waandike kilichofanywa nacho",
   "mdp.closedBox.takenIn": "Kisanduku {parcel} kimepokelewa: kiweke kando, hadi kishughulikiwe.",
+  "mdp.coming.leftAboard": "Imebaki garini tangu {when}: {reason}",
+  "mdp.leftAboard.why.several_days": "safari ya siku kadhaa",
+  "mdp.leftAboard.why.breakdown": "gari liliharibika",
+  "mdp.leftAboard.why.closed": "kituo au duka lilikuwa limefungwa",
+  "mdp.leftAboard.why.other": "sababu nyingine",
+  "mdp.leftAboard.why.staff": "wafanyakazi wa SeeBuyGet walimaliza zamu",
+  "mdp.leftAboard.why.system": "zamu ilimalizwa kwa niaba ya dereva",
 };

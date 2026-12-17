@@ -734,4 +734,12 @@ export const words: Record<string, string> = {
   "send.cancel.keep": "ቦታ ማስያዙን ያቆዩ",
   "send.road.how": "ጥቅል ወደ ሌላ የአውሮፓ ኅብረት አገር እንዴት እንደሚሄድ",
   "send.point.closedDays": "ከ{from} እስከ {to} ዝግ",
+  "send.leftAboard.title": "እሽግዎ ለአሁኑ በተሽከርካሪው ላይ ይቆያል",
+  "send.leftAboard.line": "የአሽከርካሪው ፈረቃ {when} ሲያበቃ እሽጉ አሁንም በተሽከርካሪው ላይ ነበር፦ {reason}። በኋለኛው ፈረቃ ጉዞውን ይቀጥላል።",
+  "send.leftAboard.why.several_days": "የብዙ ቀናት ጉዞ",
+  "send.leftAboard.why.breakdown": "የተሽከርካሪ ብልሽት",
+  "send.leftAboard.why.closed": "ማዕከሉ ወይም ሱቁ ተዘግቶ ነበር",
+  "send.leftAboard.why.other": "ሌላ ምክንያት",
+  "send.leftAboard.why.staff": "የSeeBuyGet ሠራተኞች ፈረቃውን አብቅተዋል",
+  "send.leftAboard.why.system": "ፈረቃው ለአሽከርካሪው ተዘግቷል",
 };

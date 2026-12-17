@@ -343,6 +343,8 @@ export class BusinessParcelRow {
   @ApiProperty() createdAt!: string;
   /** Called off at a hub: the parcel bringing it back. */
   @ApiPropertyOptional() returnParcelId?: string;
+  /** 2026-12-17 — a closed box dealt with under its country's rule: what was done (its last step's), tagged on the row. */
+  @ApiPropertyOptional({ enum: ['kept', 'charity', 'destroyed', 'sold'] }) dealtWith?: string;
 }
 
 export class BusinessParcelList {

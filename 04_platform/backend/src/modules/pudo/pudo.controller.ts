@@ -259,6 +259,7 @@ import { phoneAtHandover } from './handover-position';
 import { AddressSearchService, GEOCODER, Geocoder, placedFrom } from './geocoder';
 import { CounterLogInterceptor } from './shop-staff.controller';
 import { ClosedBoxService } from './closed-box.service';
+import { LeftAboardService } from './left-aboard.service';
 import { AtTheCounter, staffKeyOf } from '../../foundation/auth/at-the-counter';
 import { badgePicture } from './badge-picture';
 import { PilotService } from './pilot.service';
@@ -541,6 +542,8 @@ export class SbgController {
     @Optional() private readonly handOverSheets?: CounterHandOverService,
     // 2026-12-16 — a shift is not ended by its driver with a closed box aboard, as a box must reach its hub (closed-box.service.ts).
     @Optional() private readonly closedBoxes?: ClosedBoxService,
+    // 2026-12-17 — bags kept aboard when a shift ends: the driver says why in one tap (E13, left-aboard.service.ts).
+    @Optional() private readonly leftAboard?: LeftAboardService,
   ) {}
 
   /** 2026-12-11 (part 6) — where a company stands with the code of conduct; nothing where it cannot be read. */
@@ -10017,7 +10020,11 @@ export class SbgController {
   stopDriver(@Param('did') did: string, @Body() dto: BadgePhotoReasonDto, @Actor() actor: IntrospectionResult) {
     const d = this.drivers.stopDriver(did, dto.reason, namedStaff(actor, dto.by, said('refuse.controller.badgePhotoNamed')));
     const onShift = Boolean(this.fleet.activeForDriver(did));
-    if (onShift) this.fleet.endSession(did);
+    if (onShift) {
+      const shift = this.fleet.endSession(did);
+      // 2026-12-17 — the bags aboard are kept aboard by staff (E13): each parcel's step, and each bag's next place told.
+      this.leftAboard?.record(did, { assignmentId: shift.assignmentId, endedAt: shift.endedAt! }, { why: 'staff' });
+    }
     return { did, stoppedByStaff: d.stoppedByStaff, shiftEnded: onShift };
   }
 
@@ -10228,10 +10235,17 @@ export class SbgController {
     // anything ends. Staff standing in may still end it — the dispatcher's close-out with an exception — and the box stays with the driver,
     // on the console's Awaiting disposal as with them; a stop by staff or a lapsed paper ends a shift by its own door, never held up.
     if (actor?.role !== 'operator') this.closedBoxes?.assertNoneAboard(did);
+    // 2026-12-17 — BAGS STILL ABOARD (E13, the owner: "allowed with a reason"): the driver says why in one tap, refused in words before
+    // anything ends where they did not. Staff standing in are asked nothing; the bags are recorded as kept aboard by staff all the same.
+    const staffEnds = actor?.role === 'operator';
+    if (!staffEnds) this.leftAboard?.assertReason(did, dto?.leftAboard, dto?.leftAboardNote);
     const vehicleId = this.fleet.activeForDriver(did)?.vehicleId;
     // Round 24 — ended when the driver ended it, by their phone. Staff standing in end it now: the end is what the rest owed
     // is counted from, and only the driver's own phone says when they stopped.
-    const ended = this.fleet.endSession(did, actor?.role === 'operator' ? undefined : dto?.observedAt);
+    const shift = this.fleet.endSession(did, staffEnds ? undefined : dto?.observedAt);
+    // Each bag kept aboard: a step on its parcels' trail, its next shop or hub told, and the morning's line for staff if still aboard.
+    const kept = this.leftAboard?.record(did, { assignmentId: shift.assignmentId, endedAt: shift.endedAt! }, staffEnds || !dto?.leftAboard ? { why: staffEnds ? 'staff' : 'system' } : { why: dto.leftAboard, words: dto.leftAboardNote }) ?? [];
+    const ended = kept.length ? { ...shift, leftAboard: kept.map((k) => k.code) } : shift;
     // The odometer, read as the shift ends: kept if it can be, and the shift has ended either way.
     if (dto?.odometerKm === undefined || !vehicleId || !this.care) return ended;
     // Never in the way of ending — and staff standing in give no reading: it is not kept, and the answer says so.

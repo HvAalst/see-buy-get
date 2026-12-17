@@ -76,7 +76,8 @@ afterEach(() => resetLaunchForTests());
 
 describe('a shop’s or a hub’s notice opens where its link says', () => {
   it('each link is one the server sends', () => {
-    for (const { key, file } of SENT) expect(backend(file), `${file}: ?go=${key}`).toContain(`'/?go=${key}'`);
+    // As written, or with the boxes it names after it (`/?go=handover&box=…`, 2026-12-17).
+    for (const { key, file } of SENT) expect(backend(file).includes(`'/?go=${key}'`) || backend(file).includes('`/?go=' + key + '&'), `${file}: ?go=${key}`).toBe(true);
   });
 
   it.each(SENT)('the $app app opens ?go=$key — a screen it lists, or a sheet its own hook names', ({ app, key }) => {

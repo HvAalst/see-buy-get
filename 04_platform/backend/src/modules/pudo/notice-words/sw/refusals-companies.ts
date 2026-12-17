@@ -242,6 +242,9 @@ export const SW_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.checklist.notACountry': '{country} si nchi iliyo kwenye orodha',
   'refuse.checklist.noSuchItem': 'Hakuna mstari kama huo kwenye orodha ya kuweka alama ya nchi',
   'refuse.checklist.answerEveryPart': 'Jibu kila sehemu ya mstari, kila moja kwa mojawapo ya chaguo zake',
+  // 2026-12-17 — a country's own figures on its tick list (waiting_limits).
+  'refuse.checklist.sayWhyTheseFigures': 'Sema kwa maneno machache kwa nini takwimu hizi: inahifadhiwa pamoja na orodha ya kuweka alama',
+  'refuse.checklist.figuresOutOfBounds': 'Toa takwimu zote nne kwa siku kamili, kila moja kati ya kiwango chake cha chini na cha juu, na wafanyakazi waambiwe angalau wiki moja baada ya ukumbusho',
   'refuse.checklist.hubRecordNotDeclared': 'Sheria ya {country} inamtaka mmiliki wa hub atangaze kwamba hana rekodi ya uhalifu: weka alama “Sina rekodi ya uhalifu, na SeeBuyGet inaweza kuihakiki.”',
   'refuse.checklist.keptDaysNotOver': 'Sheria ya {country} huhifadhi bidhaa ambazo hakuna anayechukua kwa siku {days} baada ya taarifa: kifurushi hiki kinaweza kufungwa kuanzia {day}',
   'refuse.record.notAsked': 'Sheria ya nchi hii haiulizi rekodi ya uhalifu hapa: hakuna cha kutangaza',

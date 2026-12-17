@@ -31,6 +31,7 @@ export const SW_REFUSALS_PAYOUTS: Record<keyof typeof EN_REFUSALS_PAYOUTS, strin
   'refuse.payoutNumber.tooManyCodes': 'Misimbo mingi mno imeombwa leo',
 
   'refuse.payout.submitRequested': 'Hali ya malipo: {status} — ni malipo yaliyoombwa tu yanaweza kuwasilishwa',
+  'refuse.payout.cancelledBeforeSent': 'Yalighairiwa kabla ya kutumwa, kwa hiyo hakuna cha kutuma. Soma orodha tena: mstari wake unasema nani aliyaghairi.',
   'refuse.payout.secondApproves': 'Mfanyakazi wa pili huidhinisha malipo — si yule aliyeyaanzisha',
   'refuse.payout.giveReceipt': 'Weka risiti ya M-Pesa (kitambulisho cha muamala kwenye tovuti ya M-Pesa): malipo haya yalitumwa kupitia M-Pesa',
   'refuse.payout.mpesaNotAnswered': 'M-Pesa haijajibu malipo haya bado: jibu lake ndilo hulikamilisha au kulifeli. Likikosa kuja, yanaweza kuwekwa kuwa yameshindwa baada ya siku moja, pale tovuti ya M-Pesa itakapoonyesha hayakulipwa.',

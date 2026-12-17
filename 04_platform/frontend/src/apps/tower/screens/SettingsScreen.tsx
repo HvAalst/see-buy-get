@@ -6,6 +6,7 @@ import type { TowerActions, TowerState } from '../useTowerApp';
 import { ContactCardPanel } from './ContactCardPanel';
 import { CompanyPasswordPanel } from './CompanyPasswordPanel';
 import { StaffSettings } from './StaffSettings';
+import { LanguagePanel } from './LanguagePanel';
 import type { SiteView } from './SitePicker';
 
 /**
@@ -102,6 +103,8 @@ export function SettingsScreen({ state, actions }: { state: TowerState; actions:
       </section>
 
       <CompanyPasswordPanel actions={actions} />
+
+      <LanguagePanel />
 
       <section class="cons__panel">
         <div class="cons__panelhead">

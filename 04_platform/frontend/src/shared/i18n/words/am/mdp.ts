@@ -1372,4 +1372,11 @@ export const words: Record<string, string> = {
   "mdp.closedBox.readyOn": "የSeeBuyGet ሠራተኞች ከ{date} ጀምሮ እንዲያስተናግዱት ይጠየቃሉ",
   "mdp.closedBox.staffAsked": "የSeeBuyGet ሠራተኞች በእሱ የተደረገውን እስኪመዘግቡ ድረስ በየጠዋቱ እንዲያስተናግዱት ይጠየቃሉ",
   "mdp.closedBox.takenIn": "ሳጥን {parcel} ተቀብሏል፦ እስኪወገድ ድረስ ለብቻው ያስቀምጡት።",
+  "mdp.coming.leftAboard": "ከ{when} ጀምሮ በተሽከርካሪው ላይ ቀርቷል፦ {reason}",
+  "mdp.leftAboard.why.several_days": "የብዙ ቀናት ጉዞ",
+  "mdp.leftAboard.why.breakdown": "የተሽከርካሪ ብልሽት",
+  "mdp.leftAboard.why.closed": "ማዕከሉ ወይም ሱቁ ተዘግቶ ነበር",
+  "mdp.leftAboard.why.other": "ሌላ ምክንያት",
+  "mdp.leftAboard.why.staff": "የSeeBuyGet ሠራተኞች ፈረቃውን አብቅተዋል",
+  "mdp.leftAboard.why.system": "ፈረቃው ለአሽከርካሪው ተዘግቷል",
 };

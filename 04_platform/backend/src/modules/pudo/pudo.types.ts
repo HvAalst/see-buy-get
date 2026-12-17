@@ -1282,6 +1282,14 @@ export class HubComingBag {
   fromCountry?: string;
   /** A whole bag for a hub further on: passed on here unopened. */
   passesOn?: boolean;
+  /** 2026-12-17 — kept aboard its vehicle when its driver's shift ended (E13): why, and since when. */
+  leftAboard?: HubComingLeftAboard;
+}
+
+/** 2026-12-17 — a bag on its way kept aboard overnight (E13): the driver's reason (or ended by staff, or for the driver), and when. */
+export class HubComingLeftAboard {
+  why: LeftAboardWhy;
+  at: string;
 }
 
 export class HubComingView {
@@ -1878,7 +1886,18 @@ export class ParcelScan {
    * (what was done)" in place of the status's word.
    */
   dealtWith?: 'kept' | 'charity' | 'destroyed' | 'sold';
+  /**
+   * 2026-12-17 — KEPT ABOARD WHEN ITS DRIVER'S SHIFT ENDED (E13, left-aboard.service.ts): why — the driver's one tap, or the shift
+   * ended by staff or for the driver. Its status stays as it was (On_Bus); every app says this step "Kept aboard when the shift
+   * ended", with the reason. The driver's own words for another reason are never here: staff read them on the case.
+   */
+  leftAboard?: LeftAboardWhy;
 }
+
+/** 2026-12-17 — why a bag stayed aboard when its driver's shift ended (E13): the driver's four, or ended by staff or for the driver. */
+export const LEFT_ABOARD_REASONS = ['several_days', 'breakdown', 'closed', 'other'] as const;
+export type LeftAboardReason = (typeof LEFT_ABOARD_REASONS)[number];
+export type LeftAboardWhy = LeftAboardReason | 'staff' | 'system';
 
 /**
  * The authenticated-twin projection a signed-in consumer sees for a parcel they are a party to (S21).
@@ -1944,7 +1963,9 @@ export interface ConsumerParcelView {
   updatedAt: string; // last movement (for newest-first ordering)
   /** 2026-12-16 — a closed box's end: what was done under its country's rule (ParcelScan dealtWith), said in place of the status. */
   dealtWith?: ParcelScan['dealtWith'];
-  timeline: Array<{ at: string; status: ParcelStatus | 'CREATED'; note?: string; dealtWith?: ParcelScan['dealtWith'] }>;
+  /** 2026-12-17 — kept aboard its vehicle when the driver's shift ended, and still there (E13): why, and since when. */
+  leftAboard?: { why: LeftAboardWhy; at: string };
+  timeline: Array<{ at: string; status: ParcelStatus | 'CREATED'; note?: string; dealtWith?: ParcelScan['dealtWith']; leftAboard?: LeftAboardWhy }>;
   // S23 — the receiver's OWN evidence + reason (relation==='received' only; never shown to the sender).
   podPhotoRef?: string; // their delivered-state photo, if they took one
   disputePhotoRef?: string; // their dispute-evidence photo, if they disputed

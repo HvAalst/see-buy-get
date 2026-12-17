@@ -1,10 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { createMdpApi, narrow, type components, type SbgClient, type SbgError } from '../../../lib/sbg';
-import { useT, type Translate } from '../../../shared/i18n';
+import { formatDate, useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { Card, ErrorNote, Listing } from '../../../shared/ui';
 
 type HubComingView = components['schemas']['HubComingView'];
 type HubComingBag = components['schemas']['HubComingBag'];
+
+/** 2026-12-17 — why a bag stayed aboard when its driver's shift ended (E13), in words. */
+const LEFT_ABOARD_WHY: Record<string, MessageKey> = {
+  several_days: 'mdp.leftAboard.why.several_days',
+  breakdown: 'mdp.leftAboard.why.breakdown',
+  closed: 'mdp.leftAboard.why.closed',
+  other: 'mdp.leftAboard.why.other',
+  staff: 'mdp.leftAboard.why.staff',
+  system: 'mdp.leftAboard.why.system',
+};
 
 const STATUS_WORD = { available: 'mdp.coming.waiting', claimed: 'mdp.coming.claimed', in_transit: 'mdp.coming.onWay' } as const;
 
@@ -18,6 +28,10 @@ export function comingLines(b: HubComingBag, t: Translate): string[] {
     ...(b.plate ? [t('mdp.coming.plate', { plate: b.plate })] : []),
     ...(b.fromCountry ? [t('mdp.coming.abroad')] : []),
     ...(b.passesOn ? [t('mdp.coming.passesOn')] : []),
+    // 2026-12-17 — kept aboard its vehicle when the driver's shift ended (E13): since when, and why. It comes on a later shift.
+    ...(b.leftAboard
+      ? [t('mdp.coming.leftAboard', { when: formatDate(b.leftAboard.at, { dateStyle: 'medium', timeStyle: 'short' }), reason: t(Object.prototype.hasOwnProperty.call(LEFT_ABOARD_WHY, b.leftAboard.why) ? LEFT_ABOARD_WHY[b.leftAboard.why] : LEFT_ABOARD_WHY.other) })]
+      : []),
   ];
 }
 

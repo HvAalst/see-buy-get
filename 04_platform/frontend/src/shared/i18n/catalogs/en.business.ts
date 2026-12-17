@@ -2014,6 +2014,7 @@ export const enBusiness = {
   'business.parcels.stage.toCollect': 'Ready to collect',
   'business.parcels.stage.collected': 'Collected',
   'business.parcels.stage.calledOff': 'Called off',
+  'business.parcels.stage.dealtWith': 'Dealt with: {after}',
   'business.parcels.stage.problem': 'A problem',
   'business.parcels.fact.from': 'Handed in at',
   'business.parcels.fact.to': 'Collected at',

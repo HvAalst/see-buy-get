@@ -1,5 +1,5 @@
 import { ctag, type CtagTone } from '../../../shared/ui/ctag';
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon, Listing } from '../../../shared/ui';
 import { useT, readerLocale, type MessageKey } from '../../../shared/i18n';
 import { downscaleImage } from '../../../shared/media';
@@ -25,8 +25,11 @@ import { amount } from '../queues';
  *
  * TWO PEOPLE. Whoever puts a fleet's papers on record is not the one who approves them: the row says so to that
  * person and offers no button, and the server refuses it anyway.
+ *
+ * `shown` (2026-12-17, round 4): a fleet asked for from elsewhere on the screen ("Show the fleet" on a fleet office's line under
+ * Declarations missing): its row is brought into view and marked "This one" in words, never by a colour alone.
  */
-export function FleetsPanel({ state, actions }: { state: TowerState; actions: TowerActions }) {
+export function FleetsPanel({ state, actions, shown }: { state: TowerState; actions: TowerActions; shown?: { did: string; at: number } | null }) {
   const t = useT();
   const rows = state.fleets;
 
@@ -69,7 +72,7 @@ export function FleetsPanel({ state, actions }: { state: TowerState; actions: To
           </thead>
           <tbody>
             {rows.map((row) => (
-              <FleetRow key={row.did} row={row} state={state} actions={actions} />
+              <FleetRow key={row.did} row={row} state={state} actions={actions} marked={row.did === shown?.did} askedAt={shown?.at} />
             ))}
           </tbody>
         </table>
@@ -174,8 +177,13 @@ const PAPER_LABEL: Record<FleetPaperKey, MessageKey> = {
   proofOfAddressRef: 'tower.fleets.paper.address',
 };
 
-function FleetRow({ row, state, actions }: { row: FleetSetupRow; state: TowerState; actions: TowerActions }) {
+function FleetRow({ row, state, actions, marked = false, askedAt }: { row: FleetSetupRow; state: TowerState; actions: TowerActions; marked?: boolean; askedAt?: number }) {
   const t = useT();
+  // 2026-12-17 — asked for from elsewhere on the screen: into view, once each time it is asked.
+  const top = useRef<HTMLTableRowElement>(null);
+  useEffect(() => {
+    if (marked) setTimeout(() => top.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }), 0);
+  }, [marked, askedAt]);
   const step = fleetStep(row);
   const busy = state.busyId === row.did;
   const [pictures, setPictures] = useState<Partial<Record<FleetPaperKey, string>>>({});
@@ -203,9 +211,17 @@ function FleetRow({ row, state, actions }: { row: FleetSetupRow; state: TowerSta
 
   return (
     <>
-      <tr>
+      <tr ref={top} aria-current={marked ? 'true' : undefined}>
         <td>
-          <div class="ctbl__strong">{row.companyName}</div>
+          <div class="ctbl__strong">
+            {row.companyName}
+            {marked ? (
+              <>
+                {' '}
+                <span class={ctag('info')}>{t('tower.fleets.thisOne')}</span>
+              </>
+            ) : null}
+          </div>
           <div class="ctbl__sub">
             {row.contactPhone}
             {row.jurisdiction ? ` · ${row.jurisdiction}` : ''}

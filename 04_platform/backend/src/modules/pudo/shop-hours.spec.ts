@@ -282,6 +282,17 @@ describe('who is told (E6)', () => {
   });
 
   it('2026-12-16 — on its way and due while it is closed: told that it goes to an open shop near it instead; due after, not told', () => {
+    // A plan arriving later is told at the clock's time (tellPlanned's default): the clock held at this test's own day, so the
+    // closure of 4–6 January 2027 is still to come whenever the test runs.
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(NOW);
+    try {
+      onItsWayAndDue();
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  function onItsWayAndDue(): void {
     const agents = agentService();
     const shop = shopIn(agents);
     const due = (iso: string) => ({ expectedAt: iso }) as Parcel['plan'];
@@ -331,7 +342,7 @@ describe('who is told (E6)', () => {
     expect(bell.map((b) => b.link)).toEqual(['/?parcel=w1', '/?parcel=w1']);
     expect(bell[1].body).toBe(`${shop.shopName} called off its closure: your parcel goes there as planned.`);
     expect(mails[1].params).toMatchObject({ calledOff: true, onTheWay: true });
-  });
+  }
 
   it('2026-12-16 — a moment closed is given back once: "Close for now" during a planned closure never gives the same days twice', () => {
     expect(uncoveredMs(0, 10, [])).toBe(10);

@@ -84,6 +84,12 @@ export interface LaunchIntent {
    * Learn opens at that lesson. A practice round, which is the app opened with `?practice=…`, goes back to the app this way.
    */
   lesson?: LessonAsked;
+  /**
+   * 2026-12-17 (q4 2) — THE CLOSED BOXES A NOTICE IS ABOUT (`?box=<parcel>[,<parcel>…]`, beside the screen's own `?go=`): the driver's
+   * `?go=loads`, the hub's `?go=drop`, the console's `?go=disposal`. The screen opens as its `go` says; the boxes are brought into
+   * sight on it and marked "This one" (shared/soughtBox.tsx). Never alone: a box is always on a screen.
+   */
+  box?: string[];
 }
 
 /** A lesson a link names, and whether its practice round was just done. */
@@ -116,6 +122,11 @@ export interface LoadAsked {
 /** What `share_files` says when the share reached the server instead of the app's own worker, or could not be read. */
 export const SHARE_LOST = 'lost';
 
+/** A record's own id, as a link may name it. */
+const ID = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/;
+/** The most closed boxes one link names (the server's BOX_LINK_MOST, closed-box.service.ts). */
+export const BOX_MOST = 20;
+
 const clean = (v: string | null): string | undefined => {
   const s = v?.trim();
   return s ? s.slice(0, 4000) : undefined;
@@ -146,7 +157,7 @@ export function intentOf(href: string): LaunchIntent | null {
   // What a notice points at: a record's own id, and nothing a hand-made address could slip past it.
   const id = (k: 'chat' | 'parcel' | 'offer' | 'load' | 'run' | 'booking' | 'export' | 'import' | 'clear' | 'trip' | 'hub' | 'vehicle' | 'lesson') => {
     const v = p.get(k)?.trim();
-    return v && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/.test(v) ? v : undefined;
+    return v && ID.test(v) ? v : undefined;
   };
   const chat = id('chat');
   const parcel = id('parcel');
@@ -170,7 +181,10 @@ export function intentOf(href: string): LaunchIntent | null {
   const vehicle = id('vehicle');
   const lessonId = id('lesson');
   const lesson: LessonAsked | undefined = lessonId ? { module: lessonId, ...(p.get('practised') === '1' ? { practised: true } : {}) } : undefined;
-  if (!go && !shared && !files && !chat && !parcel && !offer && !load && !run && !exported && !imported && !clear && !guide && !trip && !settings && !hub && !checklist && !vehicle && !lesson) return null;
+  // Each a record's own id, as any id above, and no more than a card holds (the server's BOX_LINK_MOST): anything else is no box.
+  const boxIds = (p.get('box') ?? '').split(',').map((v) => v.trim()).filter(Boolean);
+  const box = boxIds.length && boxIds.length <= BOX_MOST && boxIds.every((v) => ID.test(v)) ? [...new Set(boxIds)] : undefined;
+  if (!go && !shared && !files && !chat && !parcel && !offer && !load && !run && !exported && !imported && !clear && !guide && !trip && !settings && !hub && !checklist && !vehicle && !lesson && !box) return null;
   return {
     ...(go ? { go } : {}),
     ...(shared ? { share: shared } : {}),
@@ -190,6 +204,7 @@ export function intentOf(href: string): LaunchIntent | null {
     ...(checklist ? { checklist } : {}),
     ...(vehicle ? { vehicle } : {}),
     ...(lesson ? { lesson } : {}),
+    ...(box ? { box } : {}),
   };
 }
 
@@ -200,7 +215,7 @@ export function withoutIntent(href: string): string {
   if (u.searchParams.has('load')) u.searchParams.delete('about');
   if (u.searchParams.has('run')) u.searchParams.delete('booking');
   if (u.searchParams.has('lesson')) u.searchParams.delete('practised');
-  for (const k of ['go', 'share', 'title', 'text', 'url', 'share_title', 'share_text', 'share_url', 'share_files', 'chat', 'parcel', 'offer', 'load', 'run', 'export', 'import', 'clear', 'guide', 'trip', 'settings', 'hub', 'checklist', 'vehicle', 'lesson']) u.searchParams.delete(k);
+  for (const k of ['go', 'share', 'title', 'text', 'url', 'share_title', 'share_text', 'share_url', 'share_files', 'chat', 'parcel', 'offer', 'load', 'run', 'export', 'import', 'clear', 'guide', 'trip', 'settings', 'hub', 'checklist', 'vehicle', 'lesson', 'box']) u.searchParams.delete(k);
   const q = u.searchParams.toString();
   return `${u.pathname}${q ? `?${q}` : ''}${u.hash}`;
 }
@@ -225,6 +240,7 @@ export interface LaunchKinds {
   checklist: string;
   vehicle: string;
   lesson: LessonAsked;
+  box: string[];
 }
 type Kind = keyof LaunchKinds;
 type Listener<K extends Kind> = (value: LaunchKinds[K]) => void;
@@ -233,8 +249,8 @@ type Listener<K extends Kind> = (value: LaunchKinds[K]) => void;
  * Each kind waits for its own listener (the share helper's catch, 2026-11-02): a share made to a closed app arrives
  * before anybody listens, and must reach the share sheet when it mounts — not whichever listener came first.
  */
-const listeners: { [K in Kind]: Set<Listener<K>> } = { go: new Set(), share: new Set(), files: new Set(), chat: new Set(), parcel: new Set(), offer: new Set(), load: new Set(), run: new Set(), export: new Set(), import: new Set(), clear: new Set(), guide: new Set(), trip: new Set(), settings: new Set(), hub: new Set(), checklist: new Set(), vehicle: new Set(), lesson: new Set() };
-const pending: { [K in Kind]: Array<LaunchKinds[K]> } = { go: [], share: [], files: [], chat: [], parcel: [], offer: [], load: [], run: [], export: [], import: [], clear: [], guide: [], trip: [], settings: [], hub: [], checklist: [], vehicle: [], lesson: [] };
+const listeners: { [K in Kind]: Set<Listener<K>> } = { go: new Set(), share: new Set(), files: new Set(), chat: new Set(), parcel: new Set(), offer: new Set(), load: new Set(), run: new Set(), export: new Set(), import: new Set(), clear: new Set(), guide: new Set(), trip: new Set(), settings: new Set(), hub: new Set(), checklist: new Set(), vehicle: new Set(), lesson: new Set(), box: new Set() };
+const pending: { [K in Kind]: Array<LaunchKinds[K]> } = { go: [], share: [], files: [], chat: [], parcel: [], offer: [], load: [], run: [], export: [], import: [], clear: [], guide: [], trip: [], settings: [], hub: [], checklist: [], vehicle: [], lesson: [], box: [] };
 let started = false;
 
 function deliverKind<K extends Kind>(kind: K, value: LaunchKinds[K] | undefined): void {
@@ -265,6 +281,7 @@ function deliver(intent: LaunchIntent | null): void {
   deliverKind('checklist', intent.checklist);
   deliverKind('vehicle', intent.vehicle);
   deliverKind('lesson', intent.lesson);
+  deliverKind('box', intent.box);
 }
 
 /** Read the address the app was opened at, and the launch queue, once per page. */
@@ -341,8 +358,19 @@ export function followLink(link: string | undefined): boolean {
     if (link && practiceRun()?.safe) tellOutside(link);
     return false;
   }
+  withBoxes(kind, link!);
   deliverKind<LinkKind>(kind, value);
   return true;
+}
+
+/**
+ * 2026-12-17 (q4 2) — A BOX RIDES WITH ITS SCREEN: a link that opens a screen (`go`) and names boxes on it hands the boxes over first,
+ * to the card that lists them — at once where it is drawn, else kept for it until the screen it is on draws it. One tap: the screen
+ * and the box together.
+ */
+function withBoxes(kind: LinkKind, link: string): void {
+  if (kind !== 'go') return;
+  deliverKind('box', intentOf(link)?.box);
 }
 
 // A link to the app's own page tapped in a practice round is opened here, inside the page, rather than loading it again.
@@ -350,6 +378,7 @@ registerInside((href) => {
   const kind = linkLeadsTo(href);
   const value = kind ? intentOf(href)?.[kind] : undefined;
   if (!kind || value === undefined) return false;
+  withBoxes(kind, href);
   deliverKind<LinkKind>(kind, value);
   return true;
 });

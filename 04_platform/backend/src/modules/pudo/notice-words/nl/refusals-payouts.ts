@@ -31,6 +31,7 @@ export const NL_REFUSALS_PAYOUTS: Record<keyof typeof EN_REFUSALS_PAYOUTS, strin
   'refuse.payoutNumber.tooManyCodes': 'Vandaag te veel codes gevraagd',
 
   'refuse.payout.submitRequested': 'De uitbetaling is {status} — alleen een aangevraagde uitbetaling kan worden ingediend',
+  'refuse.payout.cancelledBeforeSent': 'Het is geannuleerd voordat het werd verstuurd, dus er is niets te versturen. Lees de lijst opnieuw: de regel zegt wie het annuleerde.',
   'refuse.payout.secondApproves': 'Een tweede medewerker keurt een uitbetaling goed — niet degene die haar heeft aangemaakt',
   'refuse.payout.giveReceipt': 'Geef het M-Pesa-ontvangstbewijs (het transactie-ID op het M-Pesa-portaal): deze uitbetaling is via M-Pesa verstuurd',
   'refuse.payout.mpesaNotAnswered': 'M-Pesa heeft deze betaling nog niet beantwoord: het antwoord rondt haar af of laat haar mislukken. Komt er geen, dan kan ze na een dag als mislukt worden gemarkeerd, zodra het M-Pesa-portaal laat zien dat ze niet is betaald.',

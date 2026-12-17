@@ -1559,10 +1559,11 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
     });
   }, [client, did, run, fail, pushToast, refresh]);
 
-  const endShift = useCallback(async (odometerKm?: number) => {
+  // 2026-12-17 — with bags of parcels still aboard, why they stay (E13): the server refuses an end without it, in words.
+  const endShift = useCallback(async (odometerKm?: number, leftAboard?: { reason: 'several_days' | 'breakdown' | 'closed' | 'other'; note?: string }) => {
     if (!client || !did) return;
     await run('end', async () => {
-      const r = await client.api.endSession(did, odometerKm);
+      const r = await client.api.endSession(did, odometerKm, leftAboard);
       if (r.error) return fail(r.error);
       buzz();
       // The shift has ended whatever the reading said; a reading that could not be kept is said, with the reason.

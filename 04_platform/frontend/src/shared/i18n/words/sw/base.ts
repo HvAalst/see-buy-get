@@ -171,6 +171,7 @@ export const words: Record<string, string> = {
   "common.paidDirect.shipperUnpaid": "Madereva wanasema mtumaji huyu wa mzigo hajawalipa kwa {n, plural, one {mzigo #, ambao bado haujalipwa} other {mizigo #, ambayo bado haijalipwa}} wiki moja baada ya wao kusema hivyo.",
   "common.paidDirect.toastDetail": "Mtumaji wa mzigo anaiona kwenye mzigo, pamoja na wakati.",
   "common.searchOptions": "Tafuta kwenye orodha…",
+  "common.thisOne": "Hiki ndicho",
   "common.choose": "Chagua…",
   "common.noMatches": "Hakuna kitu kwenye orodha hii kinacholingana na hicho.",
   "common.listFailed": "Orodha hii haikuweza kusomwa sasa hivi.",

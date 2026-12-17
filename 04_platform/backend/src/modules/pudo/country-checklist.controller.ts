@@ -15,7 +15,9 @@ import { staffOf } from './staff-of';
 export class ChecklistTickDto {
   /**
    * The answer. Unclaimed goods: `{ keptDays, notice: app|letter|public, after: kept|charity|destroyed|sold, shopDoes: to_hub|keep }`.
-   * A criminal record: `{ asked: [shop|hub|driver] }`, empty where the law asks it of nobody.
+   * A criminal record: `{ asked: [shop|hub|driver] }`, empty where the law asks it of nobody. 2026-12-17 — the country's own waiting
+   * limits (`waiting_limits`): `{ recordRemindDays, recordOverdueDays, boxAtShopDays, boxWithDriverDays }`, whole days within bounds;
+   * `source` is then why these figures.
    */
   @ApiProperty({ type: 'object', additionalProperties: true, example: { keptDays: 30, notice: 'app', after: 'charity', shopDoes: 'to_hub' } })
   @IsObject()

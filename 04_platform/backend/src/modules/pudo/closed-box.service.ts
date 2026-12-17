@@ -4,6 +4,7 @@ import { GlosEvent } from '../../foundation/events/glos-events';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { AgentService } from './agent.service';
+import { waitingLimitsOf, WAITING_LIMITS_DEFAULT } from './country-checklist';
 import type { ClosedBoxDoneView, DriverClosedBoxesView, HubClosedBoxesView, HubClosedBoxView, ShopClosedBoxesView, ShopClosedBoxHandedView } from './closed-box.types';
 import { DriverService } from './driver.service';
 import { clockAt, clocksOfCountry } from './fleet-clock';
@@ -41,15 +42,17 @@ import { UnclaimedService, type DisposalRow } from './unclaimed.service';
  * carriers' practice for an item a parcel shop holds for collection: it is collected on the shop's next scheduled pickup, and one not
  * collected within a weekly cycle is an exception the depot's operations desk chases (an aged-item report). Seven days is one cycle
  * of the least often served shop's weekly round, counted from the day staff closed it, when it began to wait for a driver.
+ * 2026-12-17 (round 4, P2) — the default only: each country sets its own on its tick list (waitingLimitsOf, `boxAtShopDays`).
  */
-export const BOX_WAITS_LONG_DAYS = 7;
+export const BOX_WAITS_LONG_DAYS = WAITING_LIMITS_DEFAULT.boxAtShopDays;
 
 /**
  * 2026-12-16 — TWO DAYS WITH ITS DRIVER AND NOT AT ITS HUB, and staff are told the same way. In courier practice an item collected for
  * a depot is handed in on the same run or the next day's (a trunk hand-over is same- or next-day); one still with the driver after
  * that is a missed hand-in the operations desk chases with the driver. Counted from when the shop handed it over.
+ * 2026-12-17 (round 4, P2) — the default only: each country sets its own (waitingLimitsOf, `boxWithDriverDays`).
  */
-export const BOX_WITH_DRIVER_LONG_DAYS = 2;
+export const BOX_WITH_DRIVER_LONG_DAYS = WAITING_LIMITS_DEFAULT.boxWithDriverDays;
 
 /** 2026-12-16 — how often the drivers who collect a bag where a box waits are looked for, beside the moments a bag is claimed. */
 const TELL_EVERY_MS = 10 * 60_000;
@@ -150,8 +153,8 @@ export class ClosedBoxService implements OnApplicationBootstrap, OnModuleDestroy
       .notify(driverDid, {
         kind: 'closed_box',
         ...noticeOf(said('closedBox.driver.title', { hub }), said('closedBox.driver.body', { shop: shop?.shopName ?? '', parcel: p.parcelId, hub })),
-        // "My loads", where the box is listed to collect, with the shop and its hub.
-        link: '/?go=loads',
+        // "My loads", where the box is listed to collect, with the shop and its hub — and the box itself, brought into sight and marked.
+        link: boxLink('/?go=loads', [p.parcelId]),
         tag: `closed-box:${p.parcelId}:${today}`,
         data: { parcelId: p.parcelId },
       })
@@ -226,7 +229,8 @@ export class ClosedBoxService implements OnApplicationBootstrap, OnModuleDestroy
         .notify(hub.did, {
           kind: 'closed_box',
           ...noticeOf(said('closedBox.hub.title', { count: mine.length }), said('closedBox.hub.body', { driver, parcels: andList(mine.map((p) => p.parcelId)), shop: shopName })),
-          link: '/?go=drop',
+          // "Drop a bag", and the boxes this notice is about marked on its closed-box card.
+          link: boxLink('/?go=drop', mine.map((p) => p.parcelId)),
           tag: `closed-box:${mdpId}:${mine[0].parcelId}`,
           data: { parcelIds: mine.map((p) => p.parcelId) },
         })
@@ -342,11 +346,13 @@ export class ClosedBoxService implements OnApplicationBootstrap, OnModuleDestroy
    * to staff (staff-notice.sources.ts, "Awaiting disposal"), who find a driver going there. One who has claimed a bag there will take it.
    */
   private waitsLong(p: Parcel, where: 'shop' | 'driver' | 'hub', now: number): boolean {
-    // With its driver: handed over BOX_WITH_DRIVER_LONG_DAYS ago or more, and not scanned in at its hub yet.
-    if (where === 'driver') return now - Date.parse(this.since(p)) >= BOX_WITH_DRIVER_LONG_DAYS * 86_400_000;
+    // With its driver: handed over BOX_WITH_DRIVER_LONG_DAYS ago or more, and not scanned in at its hub yet. 2026-12-17 — the days are
+    // its shop's country's own (waitingLimitsOf), else the defaults.
+    const limits = waitingLimitsOf(this.countryOf(p));
+    if (where === 'driver') return now - Date.parse(this.since(p)) >= limits.boxWithDriverDays * 86_400_000;
     if (where !== 'shop') return false;
     const shopDid = this.holder(p, 'shop');
-    if (!shopDid || now - Date.parse(p.disposal!.at) < BOX_WAITS_LONG_DAYS * 86_400_000) return false;
+    if (!shopDid || now - Date.parse(p.disposal!.at) < limits.boxAtShopDays * 86_400_000) return false;
     return this.collectingAt(shopDid, p.disposal!.toHub!.mdpId).length === 0;
   }
 
@@ -390,6 +396,17 @@ export class ClosedBoxService implements OnApplicationBootstrap, OnModuleDestroy
     const notice = Date.parse(p.unclaimedAt ?? p.relinquishedAt ?? p.noAnswerAt ?? '');
     return (Number.isFinite(notice) ? notice : 0) + keptDays * 86_400_000;
   }
+}
+
+/**
+ * 2026-12-17 (q4 2) — A BOX NOTICE POINTS AT THE BOX: the screen's link, and `box=` naming the boxes it is about (comma-separated), which
+ * the app brings into sight and marks "This one" (shared/launch.ts `box`, shared/soughtBox.tsx) — the common practice of a deep link to
+ * a record: the list it is on, opened at the record. At most BOX_LINK_MOST, the first ones: more than that is the whole card anyway.
+ */
+export const BOX_LINK_MOST = 20;
+export function boxLink(screen: string, parcelIds: readonly string[]): string {
+  const ids = parcelIds.filter(Boolean).slice(0, BOX_LINK_MOST);
+  return ids.length ? `${screen}&box=${ids.map((id) => encodeURIComponent(id)).join(',')}` : screen;
 }
 
 /** The hub a bag goes to, as the driver's list reads it (forDriver): the hub it is addressed through, else its next stop. */

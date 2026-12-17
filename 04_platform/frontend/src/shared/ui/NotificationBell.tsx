@@ -75,6 +75,8 @@ const KIND_ICON: Record<string, IconName> = {
   sort_first: 'clock',
   pickup_ahead: 'truck',
   closed_box: 'box',
+  // 2026-12-17 — a bag for this shop or hub stays aboard its vehicle past a shift's end, with why (E13).
+  bag_left_aboard: 'bag',
   message: 'send',
   test: 'bell',
   // FP4 — papers and their dates. Without these a licence about to stop somebody working arrived under the

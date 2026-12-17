@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { createDriverApi, narrow, type SbgClient } from '../../../lib/sbg';
 import { Button, Checklist, Note, Sheet } from '../../../shared/ui';
-import { useT } from '../../../shared/i18n';
+import { useT, type MessageKey } from '../../../shared/i18n';
 import { afterShiftLine, odometerOf } from '../logic';
 import type { DriverActions, DriverState } from '../useDriverApp';
 import type { DriverClosedBox } from './ClosedBoxes';
@@ -17,6 +17,10 @@ import type { DriverClosedBox } from './ClosedBoxes';
  *
  * 2026-12-16 — NOT WITH A CLOSED BOX ABOARD (E8): the box goes to its hub and is scanned in there first. Read as the sheet opens; said
  * in words, and the button waits. The server refuses it too, in the same words, whatever this screen last knew.
+ *
+ * 2026-12-17 — WITH BAGS STILL ABOARD, WHY (E13, the owner's answer b: "allowed with a reason"): one tap of four — a run over several
+ * days, a breakdown, the hub or shop was closed, another reason (that one with a few words, read by SeeBuyGet staff alone). The
+ * button waits for it; with no bag aboard nothing is asked. The server refuses an end without it, in words, before anything ends.
  */
 export function EndShiftSheet({ open, onClose, state, actions, sbg }: { open: boolean; onClose: () => void; state: DriverState; actions: DriverActions; sbg?: SbgClient | null }) {
   const t = useT();
@@ -24,12 +28,38 @@ export function EndShiftSheet({ open, onClose, state, actions, sbg }: { open: bo
   const plate = state.vehicle?.plate ?? '';
   const aboard = useClosedBoxesAboard(open ? (sbg ?? null) : null);
   const hubs = [...new Set(aboard.map((b) => b.hubName))].join(', ');
+  const bags = bagsAboard(state);
+  const [why, setWhy] = useState<LeftAboardReason | null>(null);
+  const [words, setWords] = useState('');
+  const whyMissing = bags > 0 && (!why || (why === 'other' && words.trim().length < LEFT_ABOARD_WORDS_MIN));
   return (
     <Sheet open={open} onClose={onClose} title={t('driver.home.endSheetTitle')}>
       <div data-end-sheet>
         <p class="t-body">{t('driver.home.endBody', { plate })}</p>
         <Checklist items={[t('driver.home.end1'), afterShiftLine(state.session.hours, t)]} />
         {aboard.length ? <Note tone="warn" icon="box" title={t('driver.home.endBoxAboard', { count: aboard.length, hub: hubs })} /> : null}
+        {bags > 0 ? (
+          <div data-end-aboard>
+            <Note tone="info" icon="bag" title={t('driver.endAboard.title', { count: bags })} detail={t('driver.endAboard.why', { count: bags })} />
+            <div class="chips">
+              {LEFT_ABOARD_REASONS.map((r) => (
+                <button key={r} type="button" class={'chip chip--tap' + (why === r ? ' chip--on' : '')} aria-pressed={why === r} onClick={() => setWhy(r)}>
+                  {t(REASON_WORD[r])}
+                </button>
+              ))}
+            </div>
+            {why === 'other' ? (
+              <div class="field" style="margin-top:12px">
+                <label class="field__label" for="end-aboard-note">
+                  {t('driver.endAboard.noteLabel')}
+                </label>
+                <input id="end-aboard-note" class="input" maxLength={200} autoComplete="off" value={words} placeholder={t('driver.endAboard.notePh')} onInput={(e) => setWords(e.currentTarget.value)} />
+                <span class="hint">{t('driver.endAboard.noteHint')}</span>
+              </div>
+            ) : null}
+            {whyMissing ? <p class="hint">{t('driver.endAboard.pickFirst')}</p> : null}
+          </div>
+        ) : null}
         <div class="field">
           <label class="field__label" for="end-odo">
             {t('driver.home.odoEndLabel')}
@@ -40,11 +70,14 @@ export function EndShiftSheet({ open, onClose, state, actions, sbg }: { open: bo
         <Button
           chevron={false}
           busy={state.busy === 'end'}
-          disabled={aboard.length > 0}
+          disabled={aboard.length > 0 || whyMissing}
           onClick={() => {
             onClose();
-            void actions.endShift(odometerOf(odo));
+            if (bags > 0 && why) void actions.endShift(odometerOf(odo), { reason: why, ...(why === 'other' ? { note: words.trim() } : {}) });
+            else void actions.endShift(odometerOf(odo));
             setOdo('');
+            setWhy(null);
+            setWords('');
           }}
         >
           {t('driver.home.endConfirm')}
@@ -55,6 +88,23 @@ export function EndShiftSheet({ open, onClose, state, actions, sbg }: { open: bo
       </div>
     </Sheet>
   );
+}
+
+/** 2026-12-17 — why bags stay aboard, as the server takes it (LEFT_ABOARD_REASONS), in the order the driver reads them. */
+export const LEFT_ABOARD_REASONS = ['several_days', 'breakdown', 'closed', 'other'] as const;
+export type LeftAboardReason = (typeof LEFT_ABOARD_REASONS)[number];
+/** The fewest letters "another reason" takes (the server's LEFT_ABOARD_WORDS_MIN). */
+export const LEFT_ABOARD_WORDS_MIN = 3;
+const REASON_WORD: Record<LeftAboardReason, MessageKey> = {
+  several_days: 'driver.endAboard.reason.several_days',
+  breakdown: 'driver.endAboard.reason.breakdown',
+  closed: 'driver.endAboard.reason.closed',
+  other: 'driver.endAboard.reason.other',
+};
+
+/** The bags of parcels aboard this driver's vehicle now, as the app last read them: taken on (in transit) and not empty. */
+export function bagsAboard(state: Pick<DriverState, 'claims'>): number {
+  return (state.claims ?? []).filter((c) => c.kind === 'tote' && c.status === 'in_transit' && (c as { parcels?: number }).parcels !== 0).length;
 }
 
 /** The closed boxes with this driver now, read each time the sheet opens; none where it cannot be read (the server still asks). */

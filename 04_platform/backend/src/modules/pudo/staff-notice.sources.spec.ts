@@ -185,6 +185,21 @@ describe('staff notice sources', () => {
     expect(new Set([plain.id, first.id, again.id]).size).toBe(3);
   });
 
+  it('2026-12-17 (round 4) — a fleet office past the limit is told on Joining the network, once an office a country, beside the shops, hubs and couriers', () => {
+    const overdue = () => [
+      { kind: 'shop', id: 'did:shop:1', country: 'KE' },
+      { kind: 'fleet', id: 'did:fleet:1', country: 'KE' },
+      { kind: 'fleet', id: 'did:fleet:1', country: 'UG' },
+    ];
+    const source = staffNoticeSources({ records: { overdue } }).find((s) => s.key === 'record-declarations')!;
+    expect([source.route, source.at, source.group, source.screen]).toEqual(['GET sbg/record-declarations/missing', 'items', 'joining', 'approvals']);
+    expect(source.read(0)).toEqual([
+      { id: 'record:shop:did:shop:1', country: 'KE' },
+      { id: 'record:fleet:did:fleet:1:KE', country: 'KE' },
+      { id: 'record:fleet:did:fleet:1:UG', country: 'UG' },
+    ]);
+  });
+
   it('a driver who says the badge photo counters show is not them: told at once, on Joining the network, each saying a new thing', () => {
     const rowsOf = (saidAt: string) => {
       const source = staffNoticeSources({ drivers: { kycQueue: none, idPhotoQueue: none, badgePhotoQueue: none, badgePhotoDisputes: () => [{ did: 'd1', portraitDisputed: { saidAt } }] } }).find((s) => s.key === 'badge-disputes')!;

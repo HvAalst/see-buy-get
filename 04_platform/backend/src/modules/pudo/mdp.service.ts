@@ -26,7 +26,7 @@ import { CargoNature, VehicleCapability } from './cargo.types';
 import { countryOfSite, requireCountryCode } from './country';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
-import { Agent, GeoPoint, HubBaysView, HubBayView, HubCheckInScanView, HubCheckInsView, HubCheckInView, HubComingBag, HubComingView, HubCutOffDays, HubCutOffStop, HubCutOffsView, HubLevelView, HubMoveView, HubPapers, HubSortBag, HubSortComing, HubSortParcel, HubSortStop, HubSortTable, HubSpaceView, Mdp, NextHop, Parcel, SiteToolsView, Tote, type HubMoveKind } from './pudo.types';
+import { Agent, GeoPoint, HubBaysView, HubBayView, HubCheckInScanView, HubCheckInsView, HubCheckInView, HubComingBag, HubComingView, type LeftAboardWhy, HubCutOffDays, HubCutOffStop, HubCutOffsView, HubLevelView, HubMoveView, HubPapers, HubSortBag, HubSortComing, HubSortParcel, HubSortStop, HubSortTable, HubSpaceView, Mdp, NextHop, Parcel, SiteToolsView, Tote, type HubMoveKind } from './pudo.types';
 import type { SayWhy } from './notice-words/refuse';
 
 /** 2026-12-08 — a bay's name: letters and numbers, a space, a dot, a dash or a slash between, as painted at the bay. */
@@ -1480,6 +1480,8 @@ export class MdpService {
       const carrier = t.carriedBy ?? t.claimedBy;
       const vehicle = carrier ? this.fleet.vehicleForDriver(carrier) : undefined;
       const driver = carrier ? this.driverNameOf?.(carrier) : undefined;
+      // 2026-12-17 — kept aboard overnight when its driver's shift ended (E13): said on its line, with why.
+      const leftAboard = t.status === 'in_transit' ? this.leftAboardOf?.(t.toteId) : undefined;
       items.push({
         code: t.code,
         status: t.status,
@@ -1489,6 +1491,7 @@ export class MdpService {
         ...(vehicle?.plate ? { plate: vehicle.plate } : {}),
         ...(fromCountry ? { fromCountry } : {}),
         ...(t.throughTo && t.throughTo !== mdpId ? { passesOn: true } : {}),
+        ...(leftAboard ? { leftAboard } : {}),
       });
     }
     items.sort((a, b) => (a.closedAt ?? '').localeCompare(b.closedAt ?? ''));
@@ -1500,6 +1503,13 @@ export class MdpService {
 
   registerDriverNames(fn: (driverDid: string) => string | undefined): void {
     this.driverNameOf = fn;
+  }
+
+  /** 2026-12-17 — a bag kept aboard when its driver's shift ended, and why (E13), registered by the service that keeps it (left-aboard.service.ts). */
+  private leftAboardOf?: (toteId: string) => { why: LeftAboardWhy; at: string } | undefined;
+
+  registerLeftAboard(fn: (toteId: string) => { why: LeftAboardWhy; at: string } | undefined): void {
+    this.leftAboardOf = fn;
   }
 
   /** The bags a hub opens, in units: its own size, never above what its country allows now. */

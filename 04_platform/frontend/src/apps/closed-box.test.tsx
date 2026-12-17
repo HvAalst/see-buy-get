@@ -89,7 +89,8 @@ describe('a closed box going to the hub, on each screen', () => {
 
   it('2026-12-16: the driver’s “End shift” is shut while a closed box is aboard, and says why', () => {
     const sheet = read('src/apps/driver/screens/EndShiftSheet.tsx');
-    expect(sheet).toContain('disabled={aboard.length > 0}');
+    // 2026-12-17 — and, with bags of parcels aboard, until why is tapped (E13): a closed box still shuts it whatever the reason.
+    expect(sheet).toContain('disabled={aboard.length > 0 || whyMissing}');
     expect(sheet).toContain("t('driver.home.endBoxAboard'");
     expect(read('src/apps/driver/app.tsx')).toContain('actions={actions} sbg={sbg} />');
   });

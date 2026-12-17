@@ -87,7 +87,17 @@ export function ShopTakeOutsWaiting({ entityId, api, again }: { entityId: string
     setRefusal(null);
     const r = await api.putBackShopTakeOut(entityId, row.takeOutId, reason.trim());
     setBusy(false);
-    if (r.error) return setRefusal(refusalSentence(r.error as never));
+    if (r.error) {
+      setRefusal(refusalSentence(r.error as never));
+      // 2026-12-17 (s4) — refused because the shop cancelled it meanwhile, or it was sent: read the list again, so its row goes or
+      // says it was sent, instead of offering "Put back" once more. A lost signal keeps the list as it was read.
+      const code = (r.error as { code?: string }).code;
+      if (code === 'CONFLICT' || code === 'INVALID_STATE') {
+        const again = await api.shopTakeOutsWaiting(entityId);
+        if (!again.error && Array.isArray(again.data)) setRows(again.data as ShopTakeOutWaitingRow[]);
+      }
+      return;
+    }
     if (Array.isArray(r.data)) setRows(r.data as ShopTakeOutWaitingRow[]);
     setPutting(null);
     setReason('');

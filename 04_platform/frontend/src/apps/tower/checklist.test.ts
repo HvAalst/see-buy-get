@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n';
-import { answerLine, confirmBlocker, draftBlocker, draftOf, valueOf, type ChecklistItemView } from './checklist';
+import { answerLine, confirmBlocker, draftBlocker, draftOf, valueOf, WAITING_LIMITS_DEFAULT, type ChecklistItemView } from './checklist';
 import { readinessLine } from './company';
 
 /*
@@ -27,7 +27,8 @@ describe('a country’s tick list', () => {
   });
 
   it('refuses a tick with a part unsaid, a day count out of the law’s range, or no source', () => {
-    const d = { keptDays: '30', notice: 'app', after: 'charity', shopDoes: 'to_hub', who: [], source: 'Unclaimed Goods Act, s. 12', note: '' };
+    const limits = { recordRemindDays: '14', recordOverdueDays: '30', boxAtShopDays: '7', boxWithDriverDays: '2' };
+    const d = { keptDays: '30', notice: 'app', after: 'charity', shopDoes: 'to_hub', who: [], limits, source: 'Unclaimed Goods Act, s. 12', note: '' };
     expect(draftBlocker('unclaimed_goods', d)).toBeNull();
     expect(draftBlocker('unclaimed_goods', { ...d, keptDays: '0' })).toBe('tower.checklist.block.days');
     expect(draftBlocker('unclaimed_goods', { ...d, keptDays: '366' })).toBe('tower.checklist.block.days');
@@ -38,6 +39,28 @@ describe('a country’s tick list', () => {
     expect(draftBlocker('criminal_record', { ...d, who: [] })).toBeNull();
     expect(valueOf('criminal_record', { ...d, who: ['driver', 'shop'] })).toEqual({ asked: ['shop', 'driver'] });
     expect(valueOf('unclaimed_goods', d)).toEqual({ keptDays: 30, notice: 'app', after: 'charity', shopDoes: 'to_hub' });
+  });
+
+  it('2026-12-17 (round 4) — the country’s own waiting limits: started from the figures in force, else the defaults; each within its bounds, and why', () => {
+    const open: ChecklistItemView = { item: 'waiting_limits', state: 'open', changes: [] };
+    const d = draftOf(open);
+    expect(d.limits).toEqual({ recordRemindDays: '14', recordOverdueDays: '30', boxAtShopDays: '7', boxWithDriverDays: '2' });
+    expect(answerLine('waiting_limits', WAITING_LIMITS_DEFAULT, t)).toBe('A missing declaration: a reminder after 14 days, staff told after 30 days. A closed box: staff told after 7 days at its shop, or 2 days with its driver.');
+    expect(answerLine('waiting_limits', {}, t)).toBe('—');
+    const set = { recordRemindDays: 10, recordOverdueDays: 21, boxAtShopDays: 1 + 4, boxWithDriverDays: 1 };
+    const done: ChecklistItemView = { item: 'waiting_limits', state: 'done', current: answer({ value: set, source: 'Twice-weekly rounds' }), changes: [] };
+    expect(draftOf(done).limits).toEqual({ recordRemindDays: '10', recordOverdueDays: '21', boxAtShopDays: '5', boxWithDriverDays: '1' });
+    expect(answerLine('waiting_limits', set, t)).toContain('1 day with its driver');
+    // Why is asked, not where the law is; each figure a whole number within its least and most; staff told a week after the reminder.
+    expect(draftBlocker('waiting_limits', d)).toBe('tower.checklist.block.why');
+    const why = { ...d, source: 'Twice-weekly rounds' };
+    expect(draftBlocker('waiting_limits', why)).toBeNull();
+    expect(draftBlocker('waiting_limits', { ...why, limits: { ...why.limits, recordRemindDays: '6' } })).toBe('tower.checklist.block.limits');
+    expect(draftBlocker('waiting_limits', { ...why, limits: { ...why.limits, boxAtShopDays: '22' } })).toBe('tower.checklist.block.limits');
+    expect(draftBlocker('waiting_limits', { ...why, limits: { ...why.limits, boxWithDriverDays: '1.5' } })).toBe('tower.checklist.block.limits');
+    expect(draftBlocker('waiting_limits', { ...why, limits: { ...why.limits, recordOverdueDays: '20' } })).toBe('tower.checklist.block.limitsGap');
+    expect(draftBlocker('waiting_limits', { ...why, limits: { ...why.limits, recordOverdueDays: '21' } })).toBeNull();
+    expect(valueOf('waiting_limits', why)).toEqual({ recordRemindDays: 14, recordOverdueDays: 30, boxAtShopDays: 7, boxWithDriverDays: 2 });
   });
 
   it('a second person confirms: not the one who ticked, nor somebody with no name to confirm under', () => {

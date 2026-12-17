@@ -111,6 +111,7 @@ export class TrailService {
       at: s.at,
       detail: s.status,
       ...(s.dealtWith ? { dealtWith: s.dealtWith } : {}),
+      ...(s.leftAboard ? { leftAboard: s.leftAboard } : {}),
       ...this.checked(s.anchorTxId, () => ({ p: p.parcelId, st: s.status, by: s.by, at: s.at, ...(s.receivedAt ? { receivedAt: s.receivedAt } : {}) })),
     }));
     const report = this.reports.keptFor(p.parcelId);

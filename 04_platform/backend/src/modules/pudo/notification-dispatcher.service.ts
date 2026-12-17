@@ -3642,7 +3642,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
         ...words,
         // The parcel itself, found in Hand out as a scanned code finds it (the Shop app's `?parcel=`).
         // 2026-12-16 — a box going to the hub opens where the shop hands it to the driver: its Hand over screen.
-        link: closed?.toHub ? '/?go=handover' : `/?parcel=${encodeURIComponent(parcelId)}`,
+        // 2026-12-17 — and names the box (`box=`, as the driver's and the hub's notices do), marked there "This one".
+        link: closed?.toHub ? `/?go=handover&box=${encodeURIComponent(parcelId)}` : `/?parcel=${encodeURIComponent(parcelId)}`,
         tag: `shelf-uncollected:${why}:${parcelId}`,
         data: { parcelId, why },
       });

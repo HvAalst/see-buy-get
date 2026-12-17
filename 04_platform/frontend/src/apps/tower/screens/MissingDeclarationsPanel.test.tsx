@@ -34,10 +34,10 @@ const sbg = {
 };
 const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 20))));
 let root: HTMLDivElement;
-const draw = async () => {
+const draw = async (props: { onShowFleet?: (did: string) => void; fleetListed?: (did: string) => boolean; now?: number } = {}) => {
   root = document.createElement('div');
   document.body.appendChild(root);
-  await act(async () => render(<MissingDeclarationsPanel client={{ client: { sbg } } as never} />, root));
+  await act(async () => render(<MissingDeclarationsPanel client={{ client: { sbg } } as never} {...props} />, root));
   await settle();
 };
 afterEach(() => {
@@ -76,5 +76,33 @@ describe('declarations missing, on the vetting queue', () => {
     await settle();
     expect(checked).toEqual([`/v1/sbg/fleet/drivers/${encodeURIComponent('did:drv:1')}/record-checked`]);
     expect(root.textContent).not.toContain('Baraka');
+  });
+
+  it('2026-12-17 (round 4) — a fleet office past the limit: named, its drivers counted, how long it waited; called or shown in one tap, never ticked by staff', async () => {
+    const NOW = Date.parse('2026-12-17T09:00:00.000Z');
+    rows = [{ kind: 'fleet', id: 'did:fleet:1', name: 'Haraka Fleet', country: 'KE', askedAt: '2026-11-13T09:00:00.000Z', missingSince: '2026-11-13T09:00:00.000Z', drivers: 2, phone: '+254 700 000 001' }];
+    const shown: string[] = [];
+    await draw({ now: NOW, onShowFleet: (did) => shown.push(did) });
+    const text = root.textContent ?? '';
+    expect(text).toContain('Haraka Fleet');
+    expect(text).toContain(t('tower.recordMissing.kind.fleet'));
+    expect(text).toContain(t('tower.recordMissing.fleetWaited', { n: 2, days: 34 }));
+    expect(text).toContain(t('tower.recordMissing.fleetHow'));
+    // Staff chase the office: no tick of its drivers is offered here.
+    expect(withText(root, 'button', t('tower.recordMissing.check'))).toBeUndefined();
+    // Its number is called in one tap, never printed.
+    const call = withText(root, 'a', t('tower.recordMissing.callOffice')) as HTMLAnchorElement;
+    expect(call.getAttribute('href')).toBe('tel:+254700000001');
+    expect(text).not.toContain('700 000 001');
+    await tap(withText(root, 'button', t('tower.recordMissing.showFleet')));
+    expect(shown).toEqual(['did:fleet:1']);
+  });
+
+  it('2026-12-17 — "Show the fleet" only where the fleet has a row on this screen to show; "Call the office" only with a number', async () => {
+    rows = [{ kind: 'fleet', id: 'did:fleet:2', name: 'Pole Fleet', country: 'KE', askedAt: '2026-11-13T09:00:00.000Z', drivers: 1 }];
+    await draw({ onShowFleet: () => undefined, fleetListed: () => false });
+    expect(root.textContent).toContain('Pole Fleet');
+    expect(withText(root, 'button', t('tower.recordMissing.showFleet'))).toBeUndefined();
+    expect(withText(root, 'a', t('tower.recordMissing.callOffice'))).toBeUndefined();
   });
 });

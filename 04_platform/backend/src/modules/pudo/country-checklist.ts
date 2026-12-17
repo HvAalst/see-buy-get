@@ -8,7 +8,8 @@
  *
  * - unclaimed goods: no rule (`unclaimedRuleOf` is undefined). Staff closing a parcel nobody collects close nothing physically —
  *   the box is kept where it is, still its owner's — and no store is offered it back (E7);
- * - a criminal record: asked of nobody (off by default).
+ * - a criminal record: asked of nobody (off by default);
+ * - 2026-12-17 — the waiting limits (a country's own figures, SETTING_ITEMS): the defaults every country had before.
  *
  * A unit test sets its own answers with `useCountryRuleBook({ … })` and clears them with `useCountryRuleBook(undefined)`.
  */
@@ -49,14 +50,55 @@ export interface CriminalRecordRule {
   asked: RecordWho[];
 }
 
+/**
+ * 2026-12-17 — A COUNTRY'S OWN FIGURES, kept on the same tick list beside what its law says (round 4, P2): the waiting limits that were
+ * fixed for every country. Not a line of the law, so not a line of its company's readiness: until a country sets them the defaults
+ * hold, and a country is never kept from switching on for want of them. Set the same way — an administrator of the country gives the
+ * four figures with why, a second member of staff confirms — and read by ONE function, `waitingLimitsOf`.
+ */
+export const SETTING_ITEMS = ['waiting_limits'] as const;
+export type SettingItem = (typeof SETTING_ITEMS)[number];
+/** Every line a country's tick list keeps: what its law says (CHECKLIST_ITEMS) and its own figures (SETTING_ITEMS). */
+export type CountryItem = ChecklistItem | SettingItem;
+
+export interface WaitingLimits {
+  /** An owner (or a fleet office) asked for a missing record declaration and silent is reminded once, this many days after the ask. */
+  recordRemindDays: number;
+  /** One still missing this many days after the ask is told to vetting staff in its country. */
+  recordOverdueDays: number;
+  /** A box staff closed, still at its shop this many days with no driver going to its hub, is told to staff. */
+  boxAtShopDays: number;
+  /** A box handed to a driver and not at its hub this many days after is told to staff. */
+  boxWithDriverDays: number;
+}
+
+/** The figures where a country set none: the ones every country had before (record-declaration.service.ts, closed-box.service.ts). */
+export const WAITING_LIMITS_DEFAULT: Readonly<WaitingLimits> = Object.freeze({ recordRemindDays: 14, recordOverdueDays: 30, boxAtShopDays: 7, boxWithDriverDays: 2 });
+
+/**
+ * The floor and the ceiling of each figure, so a slip of the keyboard cannot make a rule meaningless (the common practice of a
+ * configurable control: bounded both ways). A reminder no sooner than a week (an owner's working week to answer) nor later than two
+ * months; staff told no sooner than two weeks nor later than half a year, and at least a week after the reminder (escalation follows
+ * a reminder that failed); a box at its shop two days to three weekly rounds; with its driver one day to a week.
+ */
+export const WAITING_LIMITS_BOUNDS: Readonly<Record<keyof WaitingLimits, { least: number; most: number }>> = Object.freeze({
+  recordRemindDays: { least: 7, most: 60 },
+  recordOverdueDays: { least: 14, most: 180 },
+  boxAtShopDays: { least: 2, most: 21 },
+  boxWithDriverDays: { least: 1, most: 7 },
+});
+/** Staff are told at least this many days after the reminder: a reminder that is not given time to fail is not a reminder. */
+export const WAITING_LIMITS_REMIND_GAP = 7;
+
 export interface ChecklistValues {
   unclaimed_goods: UnclaimedGoodsRule;
   criminal_record: CriminalRecordRule;
+  waiting_limits: WaitingLimits;
 }
 
 export interface CountryRuleBook {
   /** The confirmed answer for this country and item, or nothing. */
-  answerOf<K extends ChecklistItem>(country: string, item: K): ChecklistValues[K] | undefined;
+  answerOf<K extends CountryItem>(country: string, item: K): ChecklistValues[K] | undefined;
 }
 
 let book: CountryRuleBook | undefined;
@@ -90,6 +132,27 @@ export function unclaimedRuleOf(country: string | undefined): UnclaimedGoodsRule
 export function criminalRecordAsked(country: string | undefined, who: RecordWho): boolean {
   const c = code(country);
   return Boolean(c && book?.answerOf(c, 'criminal_record')?.asked.includes(who));
+}
+
+/**
+ * 2026-12-17 — THE COUNTRY'S WAITING LIMITS: the four figures its administrators set and a second person confirmed, else the defaults
+ * every country had before (WAITING_LIMITS_DEFAULT). A country unknown, or none given, reads the defaults.
+ */
+export function waitingLimitsOf(country: string | undefined): WaitingLimits {
+  const c = code(country);
+  const set = c ? book?.answerOf(c, 'waiting_limits') : undefined;
+  return { ...WAITING_LIMITS_DEFAULT, ...(set ?? {}) };
+}
+
+/** The first figure of these that is not a whole number within its bounds, or staff told too soon after the reminder; none when all hold. */
+export function waitingLimitsBad(v: Partial<Record<keyof WaitingLimits, unknown>>): keyof WaitingLimits | undefined {
+  for (const field of Object.keys(WAITING_LIMITS_BOUNDS) as Array<keyof WaitingLimits>) {
+    const n = v[field];
+    const { least, most } = WAITING_LIMITS_BOUNDS[field];
+    if (typeof n !== 'number' || !Number.isInteger(n) || n < least || n > most) return field;
+  }
+  if ((v.recordOverdueDays as number) < (v.recordRemindDays as number) + WAITING_LIMITS_REMIND_GAP) return 'recordOverdueDays';
+  return undefined;
 }
 
 /** Every country whose law asks a criminal record of anybody, and of whom: what a sign-up form reads before it asks. */

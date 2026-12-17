@@ -840,3 +840,37 @@ describe('the bus drivers on the routes, run (2026-12-13)', () => {
     await app.stop();
   });
 });
+
+/*
+ * 2026-12-17 (s4) — A PAYOUT STEP REFUSED BECAUSE IT MOVED MEANWHILE: a shop called its take-out back before it was sent, and the
+ * member of staff pressed "Approve and send" on the row as it was read. The refusal goes back to the screen and the money list is
+ * read again, so the row says "Cancelled" instead of offering the step again. A lost signal reads nothing again.
+ */
+describe('the console, a payout that moved meanwhile', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)));
+  });
+  afterEach(() => {
+    clearCreds();
+    vi.unstubAllGlobals();
+  });
+
+  it('refused because the shop cancelled it: said, and the payouts read again; no signal: said, nothing read', async () => {
+    const cancelled: SbgError = { code: 'CONFLICT', status: 409, title: 'CONFLICT', detail: 'It was cancelled before it was sent, so there is nothing to send.', retryable: false };
+    const server = standInServer({ movePayout: { error: cancelled } });
+    const app = await runTowerApp(server, { roles: ['money'] });
+    await app.act((a) => a.chooseEntity('sbg-ke'));
+    await settle();
+    server.clear();
+    await app.act((a) => a.movePayout('pay_1', 'submit'));
+    expect(server.called('movePayout')).toHaveLength(1);
+    expect(app.state.queueError).toBe(cancelled.detail);
+    expect(app.state.busyId).toBeNull();
+    expect(server.called('payouts')).toEqual([['sbg-ke']]);
+    server.answers.movePayout = { error: { code: 'NETWORK', status: 0, title: 'NETWORK', detail: '', retryable: true } };
+    server.clear();
+    await app.act((a) => a.movePayout('pay_1', 'submit'));
+    expect(server.called('payouts')).toHaveLength(0);
+    await app.stop();
+  });
+});

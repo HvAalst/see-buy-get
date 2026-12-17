@@ -141,4 +141,27 @@ describe('the fold and the waiting list', () => {
     expect(putBack).toHaveBeenCalledWith('sbg-ke', 'tko_1', 'Number keeps changing');
     expect(host.textContent).not.toContain('Duka Moja');
   });
+
+  it('2026-12-17 (s4) — refused because the shop cancelled it meanwhile: says why, and reads the list again so the row goes', async () => {
+    let reads = 0;
+    const waiting = async () => ({ data: (reads++ === 0 ? [row({ payment: 'raised' })] : []) as unknown, error: null, status: 200 });
+    const refusal = { code: 'INVALID_STATE', status: 400, title: 'Invalid state', detail: 'It is already back in the balance.', retryable: false };
+    const putBack = vi.fn(async () => ({ data: null, error: refusal as never, status: 400 }));
+    await act(async () => render(<ShopTakeOutsWaiting entityId="sbg-ke" api={{ shopTakeOutsWaiting: waiting, putBackShopTakeOut: putBack }} />, host));
+    await settle();
+    expect(host.textContent).toContain('Duka Moja');
+    await tap(withText(host, 'button', t('tower.money.takeOuts.putBack')));
+    const reason = host.querySelector(`input[aria-label="${t('tower.money.takeOuts.reason')}"]`) as HTMLInputElement;
+    await act(async () => {
+      reason.value = 'Number keeps changing';
+      reason.dispatchEvent(new Event('input'));
+    });
+    await tap(withText(host, 'button', t('tower.money.takeOuts.confirm')));
+    await settle();
+    expect(putBack).toHaveBeenCalledTimes(1);
+    expect(reads).toBe(2);
+    expect(host.textContent).toContain('already back');
+    expect(host.textContent).not.toContain('Duka Moja');
+    expect(withText(host, 'button', t('tower.money.takeOuts.putBack'))).toBeUndefined();
+  });
 });

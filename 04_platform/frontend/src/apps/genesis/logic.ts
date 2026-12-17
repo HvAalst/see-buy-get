@@ -9,7 +9,7 @@ import type { IconName } from '../../shared/ui/Icon';
 import { PIN_LENGTH, pinGuessable } from '../../shared/account/pin';
 import { formatDate, formatMoney, type MessageKey } from '../../shared/i18n';
 import { closureDaysSaid, closuresAhead } from '../../shared/shopHours';
-import type { ConsumerParcelView, NetworkPoint, ParcelSize, ParcelStatus, PersonRole, QuoteView, RunningLate, TrackView, FreightTrackView } from './types';
+import type { ConsumerParcelView, LeftAboardWhy, NetworkPoint, ParcelSize, ParcelStatus, PersonRole, QuoteView, RunningLate, TrackView, FreightTrackView } from './types';
 
 /**
  * The translate function, threaded into every prose-producing helper so this module stays pure (no direct
@@ -258,6 +258,22 @@ export interface StatusPresentation {
   word: string;
   icon: IconName;
   tone: 'ok' | 'info' | 'danger';
+}
+
+/** 2026-12-17 — why its bag stayed aboard when the driver's shift ended (E13), in words. */
+const LEFT_ABOARD_WHY: Record<LeftAboardWhy, MessageKey> = {
+  several_days: 'send.leftAboard.why.several_days',
+  breakdown: 'send.leftAboard.why.breakdown',
+  closed: 'send.leftAboard.why.closed',
+  other: 'send.leftAboard.why.other',
+  staff: 'send.leftAboard.why.staff',
+  system: 'send.leftAboard.why.system',
+};
+
+/** 2026-12-17 — a parcel kept aboard its vehicle at a shift's end, in a line: when, and why (E13). An unknown why reads as another reason. */
+export function leftAboardLine(left: { why: string; at: string }, t: Translate): string {
+  const key = Object.prototype.hasOwnProperty.call(LEFT_ABOARD_WHY, left.why) ? LEFT_ABOARD_WHY[left.why as LeftAboardWhy] : LEFT_ABOARD_WHY.other;
+  return t('send.leftAboard.line', { when: formatDate(left.at, { dateStyle: 'medium', timeStyle: 'short' }), reason: t(key) });
 }
 
 /** 2026-12-16 — what was done with a closed box at its end, in words. */

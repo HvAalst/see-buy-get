@@ -242,6 +242,9 @@ export const AM_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.checklist.notACountry': '{country} በዝርዝሩ ውስጥ ያለ አገር አይደለም',
   'refuse.checklist.noSuchItem': 'በአንድ አገር የምልክት ዝርዝር ላይ እንዲህ ያለ መስመር የለም',
   'refuse.checklist.answerEveryPart': 'የመስመሩን እያንዳንዱን ክፍል ከምርጫዎቹ በአንዱ ይመልሱ',
+  // 2026-12-17 — a country's own figures on its tick list (waiting_limits).
+  'refuse.checklist.sayWhyTheseFigures': 'እነዚህ ቁጥሮች ለምን እንደሆኑ በጥቂት ቃላት ይግለጹ፦ ከምልክት ዝርዝሩ ጋር ይቀመጣል',
+  'refuse.checklist.figuresOutOfBounds': 'አራቱንም ቁጥሮች በሙሉ ቀናት ይስጡ፣ እያንዳንዱ በዝቅተኛውና በከፍተኛው መካከል፣ ሠራተኞችም ከማስታወሻው ቢያንስ ከአንድ ሳምንት በኋላ ይነገራቸው',
   'refuse.checklist.hubRecordNotDeclared': 'የ{country} ሕግ የhub ባለቤት የወንጀል መዝገብ እንደሌለው እንዲያስታውቅ ይጠይቃል፦ “የወንጀል ሪከርድ የለብኝም፣ SeeBuyGetም ሊያጣራው ይችላል።” የሚለውን ምልክት ያድርጉ',
   'refuse.checklist.keptDaysNotOver': 'የ{country} ሕግ ማንም ያልወሰዳቸውን ዕቃዎች ከማስታወቂያው በኋላ ለ{days} ቀናት ያስቀምጣል፦ ይህ ጥቅል ከ{day} ጀምሮ ሊዘጋ ይችላል',
   'refuse.record.notAsked': 'የዚህ አገር ሕግ እዚህ የወንጀል መዝገብ አይጠይቅም፦ የሚገለጽ ነገር የለም',

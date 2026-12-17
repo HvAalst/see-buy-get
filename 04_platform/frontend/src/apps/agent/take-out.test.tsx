@@ -137,6 +137,9 @@ describe('the row and the sheet', () => {
     const sent = view({ standing: 'waiting', latest: { takeOutId: 'tko_9', amount: 1500, currency: 'KES', askedAt: '2026-12-15T07:00:00Z', state: 'on_its_way', to: '254712***678' } });
     await act(async () => render(<TakeOutSheet open onClose={close} view={sent} busy={false} onAsk={vi.fn()} onCancel={cancel} />, host));
     expect(document.body.textContent).not.toContain(t('agent.takeOut.cancel', { amount: money(1500, 'KES') }));
+    // 2026-12-17 (s4) — sent: the sheet says it can no longer be cancelled, and that it comes back by itself if it does not arrive.
+    expect(document.body.textContent).toContain(t('agent.takeOut.latestOnItsWayBody', { number: '254712***678' }));
+    expect(t('agent.takeOut.latestOnItsWayBody', { number: '254712***678' })).toMatch(/no longer be cancelled/);
   });
 
   it('2026-12-16 (G-4) — the sheet says the least and the most, and refuses outside them before asking', async () => {
@@ -178,5 +181,42 @@ describe('the row and the sheet', () => {
     await act(async () => render(<TakeOutSheet open onClose={() => undefined} view={back} busy={false} onAsk={vi.fn()} />, host));
     expect(document.body.textContent).toContain(t('agent.takeOut.latestBack', { amount: money(1500, 'KES') }));
     expect(document.body.textContent).toContain(t('agent.takeOut.latestBackRefused'));
+  });
+});
+
+/*
+ * 2026-12-17 (s4) — A CALL-BACK THAT LOST THE RACE, as the app runs it: staff sent the take-out just before the shop tapped "Cancel".
+ * The server refuses (nothing moves); the app says why and reads the take-out again, so the sheet no longer offers the cancel and
+ * says it is on its way — never a button left that can only be refused again.
+ */
+describe('a call-back refused because it was sent meanwhile, as the app runs it', () => {
+  afterEach(() => localStorage.clear());
+
+  it('says why, and reads the take-out again: no cancel offered, on its way', async () => {
+    const { openShop, runShopApp, standInServer, SHOP } = await import('./hookHarness');
+    const latest = { takeOutId: 'tko_9', amount: 1500, currency: 'KES', askedAt: '2026-12-15T07:00:00Z' };
+    const asked = view({ standing: 'waiting', latest: { ...latest, state: 'asked', cancellable: true } });
+    const sent = view({ standing: 'waiting', latest: { ...latest, state: 'on_its_way', to: '254712***678' } });
+    let sentMeanwhile = false;
+    const refusal = { code: 'CONFLICT', status: 409, title: 'Conflict', detail: 'It has already been sent, so it can no longer be cancelled or put back.', retryable: false };
+    const server = standInServer(
+      openShop({
+        takeOut: () => ({ data: sentMeanwhile ? sent : asked }),
+        cancelTakeOut: () => {
+          sentMeanwhile = true;
+          return { error: refusal as never };
+        },
+      }),
+    );
+    const app = await runShopApp(server);
+    expect(app.state.takeOut?.latest?.cancellable).toBe(true);
+    let done = true;
+    await app.act(async (a) => void (done = await a.cancelTakeOut('tko_9')));
+    expect(done).toBe(false);
+    expect(server.called('cancelTakeOut')).toEqual([[SHOP, 'tko_9']]);
+    expect(app.state.error?.code).toBe('CONFLICT');
+    expect(app.state.takeOut?.latest?.state).toBe('on_its_way');
+    expect(app.state.takeOut?.latest?.cancellable).toBeUndefined();
+    await app.stop();
   });
 });

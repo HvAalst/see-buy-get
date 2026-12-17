@@ -63835,6 +63835,16 @@
           "returnParcelId": {
             "type": "string",
             "description": "Called off at a hub: the parcel bringing it back."
+          },
+          "dealtWith": {
+            "type": "string",
+            "description": "2026-12-17 — a closed box dealt with under its country's rule: what was done (its last step's), tagged on the row.",
+            "enum": [
+              "kept",
+              "charity",
+              "destroyed",
+              "sold"
+            ]
           }
         },
         "required": [
@@ -64425,6 +64435,16 @@
           "returnParcelId": {
             "type": "string",
             "description": "Called off at a hub: the parcel bringing it back."
+          },
+          "dealtWith": {
+            "type": "string",
+            "description": "2026-12-17 — a closed box dealt with under its country's rule: what was done (its last step's), tagged on the row.",
+            "enum": [
+              "kept",
+              "charity",
+              "destroyed",
+              "sold"
+            ]
           },
           "weightKg": {
             "type": "number"
@@ -73661,6 +73681,29 @@
           "checkIn"
         ]
       },
+      "HubComingLeftAboard": {
+        "type": "object",
+        "properties": {
+          "why": {
+            "type": "string",
+            "enum": [
+              "closed",
+              "other",
+              "staff",
+              "system",
+              "several_days",
+              "breakdown"
+            ]
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "why",
+          "at"
+        ]
+      },
       "HubComingBag": {
         "type": "object",
         "properties": {
@@ -73706,6 +73749,14 @@
           "passesOn": {
             "type": "boolean",
             "description": "A whole bag for a hub further on: passed on here unopened."
+          },
+          "leftAboard": {
+            "description": "2026-12-17 — kept aboard its vehicle when its driver's shift ended (E13): why, and since when.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HubComingLeftAboard"
+              }
+            ]
           }
         },
         "required": [
@@ -91973,6 +92024,18 @@
               "kept",
               "charity"
             ]
+          },
+          "leftAboard": {
+            "type": "string",
+            "description": "2026-12-17 — KEPT ABOARD WHEN ITS DRIVER'S SHIFT ENDED (E13, left-aboard.service.ts): why — the driver's one tap, or the shift\nended by staff or for the driver. Its status stays as it was (On_Bus); every app says this step \"Kept aboard when the shift\nended\", with the reason. The driver's own words for another reason are never here: staff read them on the case.",
+            "enum": [
+              "closed",
+              "other",
+              "staff",
+              "system",
+              "several_days",
+              "breakdown"
+            ]
           }
         },
         "required": [
@@ -102777,6 +102840,21 @@
           "observedAt": {
             "type": "string",
             "description": "Round 24 — when the driver ended it, by the phone's clock: a shift ended with no signal waits on the phone."
+          },
+          "leftAboard": {
+            "description": "2026-12-17 — WHY BAGS STAY ABOARD (E13): the driver's one tap, asked only while bags are on their vehicle — a run over several days,\na breakdown, the hub or shop was closed, or another reason. Without it, with bags aboard, the end is refused in words.",
+            "enum": [
+              "several_days",
+              "breakdown",
+              "closed",
+              "other"
+            ],
+            "type": "string"
+          },
+          "leftAboardNote": {
+            "type": "string",
+            "description": "…and for another reason, a few words: read by SeeBuyGet staff only, never shown on a parcel's steps.",
+            "maxLength": 200
           }
         }
       },
@@ -117045,10 +117123,10 @@
             "properties": {
               "why": {
                 "enum": [
+                  "breakdown",
                   "heard",
                   "moved",
-                  "shift_ended",
-                  "breakdown"
+                  "shift_ended"
                 ],
                 "type": "string"
               },
@@ -126612,6 +126690,18 @@
               "charity",
               "destroyed",
               "sold"
+            ]
+          },
+          "leftAboard": {
+            "type": "string",
+            "description": "2026-12-17 — a parcel's step kept aboard its vehicle when the driver's shift ended (E13): why, said beside its status.",
+            "enum": [
+              "several_days",
+              "breakdown",
+              "closed",
+              "other",
+              "staff",
+              "system"
             ]
           },
           "at": {

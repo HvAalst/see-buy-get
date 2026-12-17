@@ -734,4 +734,12 @@ export const words: Record<string, string> = {
   "send.cancel.keep": "Запази резервацията",
   "send.road.how": "Как пратка отива до друга държава от ЕС",
   "send.point.closedDays": "Затворено от {from} до {to}",
+  "send.leftAboard.title": "Пратката ви засега остава в превозното средство",
+  "send.leftAboard.line": "Смяната на шофьора приключи на {when}, а пратката е още в превозното средство: {reason}. Продължава с по-късна смяна.",
+  "send.leftAboard.why.several_days": "курс за няколко дни",
+  "send.leftAboard.why.breakdown": "повреда",
+  "send.leftAboard.why.closed": "хъбът или магазинът беше затворен",
+  "send.leftAboard.why.other": "друга причина",
+  "send.leftAboard.why.staff": "служители на SeeBuyGet приключиха смяната",
+  "send.leftAboard.why.system": "смяната беше приключена вместо шофьора",
 };

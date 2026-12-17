@@ -9,6 +9,9 @@ import type { TowerActions } from '../useTowerApp';
 
 type Client = ReturnType<TowerActions['client']>;
 
+const DAY_MS = 86_400_000;
+/** Whole days since then, never below none. */
+const daysSince = (iso: string | undefined, now: number) => (iso ? Math.max(0, Math.floor((now - Date.parse(iso)) / DAY_MS)) : 0);
 const dayOf = (iso: string) => new Date(iso).toLocaleDateString(readerLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 
 /**
@@ -18,8 +21,24 @@ const dayOf = (iso: string) => new Date(iso).toLocaleDateString(readerLocale(), 
  * A driver's record is checked by vetting staff themselves, as at joining — "Record checked" says the one who did, in two taps.
  * 2026-12-16 (E12) — only a driver riding for themselves is listed: a fleet's driver is checked by their own office in the Fleet app.
  * Nobody is stopped by this list (re-screening practice: an existing licensee is asked, never stopped by the change itself).
+ * 2026-12-17 (round 4) — A FLEET OFFICE THAT DID NOT ANSWER: once its drivers' checks are still missing past its country's limit after
+ * it was asked, the office is a line here — its name, how many drivers, how long since it was asked — with "Call the office" (its
+ * number, called in one tap, never printed) and "Show the fleet" (its row under Fleets, below, brought into view and marked). By the
+ * practice of a compliance request that failed its reminder, staff chase the office; they never tick its drivers (E12).
  */
-export function MissingDeclarationsPanel({ client }: { client: Client }) {
+export function MissingDeclarationsPanel({
+  client,
+  onShowFleet,
+  fleetListed = () => true,
+  now = Date.now(),
+}: {
+  client: Client;
+  /** Brings the fleet's row under Fleets into view, marked. */
+  onShowFleet?: (did: string) => void;
+  /** Whether the fleet's row is on this reader's screen at all: "Show the fleet" is offered only where there is a row to show. */
+  fleetListed?: (did: string) => boolean;
+  now?: number;
+}) {
   const t = useT();
   const sbg = useMemo(() => client?.client.sbg ?? null, [client]);
   const list = useServerListing<MissingDeclarationRow>(async (ask): Promise<ServerPage<MissingDeclarationRow> | null> => {
@@ -60,20 +79,38 @@ export function MissingDeclarationsPanel({ client }: { client: Client }) {
         {(shown) => (
           <ul class="twr-checklist">
             {shown.map((r) => (
-              <li key={`${r.kind}:${r.id}`}>
+              <li key={`${r.kind}:${r.id}:${r.country}`}>
                 <span class="crow__top">
                   <strong>{r.name}</strong>
-                  <span class={ctag('warn')}>{t(r.kind === 'shop' ? 'tower.recordMissing.kind.shop' : r.kind === 'hub' ? 'tower.recordMissing.kind.hub' : 'tower.recordMissing.kind.driver')}</span>
+                  <span class={ctag('warn')}>{t(r.kind === 'shop' ? 'tower.recordMissing.kind.shop' : r.kind === 'hub' ? 'tower.recordMissing.kind.hub' : r.kind === 'fleet' ? 'tower.recordMissing.kind.fleet' : 'tower.recordMissing.kind.driver')}</span>
                 </span>
                 <div class="chint">
                   {[
                     countryNameIn(r.country, readerLocale() ?? 'en'),
-                    r.kind === 'driver' ? t('tower.recordMissing.driverHow') : r.askedAt ? t('tower.recordMissing.asked', { date: dayOf(r.askedAt) }) : t('tower.recordMissing.notAskedYet'),
+                    r.kind === 'fleet'
+                      ? t('tower.recordMissing.fleetWaited', { n: r.drivers ?? 1, days: daysSince(r.askedAt ?? r.missingSince, now) })
+                      : r.kind === 'driver' ? t('tower.recordMissing.driverHow') : r.askedAt ? t('tower.recordMissing.asked', { date: dayOf(r.askedAt) }) : t('tower.recordMissing.notAskedYet'),
                     // 2026-12-16 — a courier's check: since when it is on this list (more than 30 days, staff are told).
                     r.kind === 'driver' && r.missingSince ? t('tower.recordMissing.since', { date: dayOf(r.missingSince) }) : '',
                   ].filter(Boolean).join(' · ')}
                 </div>
-                {r.kind === 'driver' ? (
+                {r.kind === 'fleet' ? (
+                  <>
+                    <div class="chint">{t('tower.recordMissing.fleetHow')}</div>
+                    <div class="twr-panelend">
+                      {r.phone ? (
+                        <a class="cbtn cbtn--ghost cbtn--sm" href={`tel:${r.phone.replace(/[^+\d]/g, '')}`}>
+                          {t('tower.recordMissing.callOffice')}
+                        </a>
+                      ) : null}
+                      {onShowFleet && fleetListed(r.id) ? (
+                        <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => onShowFleet(r.id)}>
+                          {t('tower.recordMissing.showFleet')}
+                        </button>
+                      ) : null}
+                    </div>
+                  </>
+                ) : r.kind === 'driver' ? (
                   confirming === r.id ? (
                     <div class="twr-panelend">
                       <span class="chint">{t('tower.recordMissing.confirm')}</span>

@@ -3,7 +3,7 @@ import { Icon, refusalSentence } from '../../../shared/ui';
 import { formatMoney, useT, readerLocale } from '../../../shared/i18n';
 import type { LoadFound } from '../../../shared/loadFinder';
 import { isLoadLabel, ssccOfScan } from '../../../shared/scan';
-import { loadStatusWord, parcelStatusWord } from '../network';
+import { leftAboardStep, loadStatusWord, parcelStatusWord } from '../network';
 import { ConsignmentNoteCard } from './ConsignmentNoteCard';
 import { TrailPanel } from './TrailPanel';
 import { WayPanel } from './WayPanel';
@@ -174,7 +174,11 @@ export function SupportScreen({ state, actions }: { state: TowerState; actions: 
                 <tbody>
                   {(p.scans ?? []).map((s, i) => (
                     <tr key={`${s.at}-${i}`}>
-                      <td class="ctbl__strong">{parcelStatusWord(String(s.status), t, s.dealtWith)}</td>
+                      <td class="ctbl__strong">
+                        {parcelStatusWord(String(s.status), t, s.dealtWith)}
+                        {/* 2026-12-17 — kept aboard when the driver's shift ended (E13): why. */}
+                        {s.leftAboard ? <div class="ctbl__sub">{leftAboardStep(s.leftAboard, t)}</div> : null}
+                      </td>
                       <td class="ctbl__sub">{s.note || '—'}</td>
                       <td class="ctbl__sub">
                         {new Date(s.at).toLocaleString(readerLocale())}

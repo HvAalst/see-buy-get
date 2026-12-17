@@ -44,6 +44,7 @@ import {
   ESCALATE_AFTER_MIN,
   MORNING_HOUR,
   NOTICE_SCREENS,
+  OPENS_PARAM,
   ROUTINE_EVERY_MIN,
   STAFF_REMIND_H,
   SWEEP_EVERY_MS,
@@ -503,7 +504,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
           : said('staffNotice.waiting.body', { where: whereOf(fold) });
         // Of one hub alone, it opens that hub's card, as its own notice does.
         const one = !fold.length && reminders.length === 1 ? reminders[0] : undefined;
-        await this.tell(key, staffTag('morning'), said('staffNotice.morning.title', { count: all.length }), body, one?.screen ?? firstScreen(all), one?.hub);
+        // 2026-12-17 (q4 2) — and of one row alone (a box waiting a week at its shop), it opens that row, as its first notice did.
+        await this.tell(key, staffTag('morning'), said('staffNotice.morning.title', { count: all.length }), body, one?.screen ?? firstScreen(all), one?.hub, one ? undefined : oneRowOf(all));
         for (const r of reminders) ownAt[r.id] = iso(now);
         st.morningDay = clock.day;
         st.routineAt = iso(now);
@@ -615,11 +617,13 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
    * One notice to one member of staff: in their bell (taking the place of the last of its kind still unread), and pushed
    * with the bell's own count of what is unread for the console's icon.
    */
-  private async tell(key: string, tag: string, title: Said, body: Said, screen: NoticeScreen, hub?: string, checklist?: string): Promise<void> {
+  private async tell(key: string, tag: string, title: Said, body: Said, screen: NoticeScreen, hub?: string, row?: string): Promise<void> {
     // 2026-12-09 — a notice of one hub opens its card (w-stop 1): the screen, and the hub on it (the console's `?hub=`). 2026-12-16 — a
-    // notice of one country's tick list opens it (`?checklist=<country>`, beside `?go=presence`).
-    const link = hub ? `/?go=${screen}&hub=${encodeURIComponent(hub)}` : checklist ? `/?go=${screen}&checklist=${encodeURIComponent(checklist)}` : `/?go=${screen}`;
-    await this.notifications.notify(key, { kind: 'staff_waiting', ...noticeOf(title, body), link, tag, data: { screen, ...(hub ? { hub } : {}), ...(!hub && checklist ? { checklist } : {}) } }, { replaces: true, countUnread: true });
+    // notice of one country's tick list opens it (`?checklist=<country>`, beside `?go=presence`). 2026-12-17 (q4 2) — and a notice of
+    // one box (or parcel) on Awaiting disposal opens its row (`?box=<parcel>`, beside `?go=disposal`): the screen names the parameter.
+    const param = row && !hub ? OPENS_PARAM[screen] : undefined;
+    const link = hub ? `/?go=${screen}&hub=${encodeURIComponent(hub)}` : param ? `/?go=${screen}&${param}=${encodeURIComponent(row!)}` : `/?go=${screen}`;
+    await this.notifications.notify(key, { kind: 'staff_waiting', ...noticeOf(title, body), link, tag, data: { screen, ...(hub ? { hub } : {}), ...(param ? { [param]: row } : {}) } }, { replaces: true, countUnread: true });
   }
 
   /* --------------------------------------------------------------------- a member of staff's -- */

@@ -10,7 +10,7 @@ import { isPlausiblePhone, normalizePhone } from '../../foundation/identity/phon
 import { AgentService } from './agent.service';
 import { CallOffService } from './call-off.service';
 import { CargoService } from './cargo.service';
-import { ParcelService, parcelCurrency, type VendorOrdersQuery } from './parcel.service';
+import { dealtWithOf, ParcelService, parcelCurrency, type VendorOrdersQuery } from './parcel.service';
 import { classifySize, measuredFactor } from './pudo.config';
 import type { Parcel, Vendor } from './pudo.types';
 import { RoutingService } from './routing.service';
@@ -618,6 +618,9 @@ export class BusinessParcelService {
       createdAt: p.acceptedAt ?? p.scans?.[0]?.at ?? '',
       ...(p.returnParcelId ? { returnParcelId: p.returnParcelId } : {}),
       ...(this.doors.viewOf(p.parcelId) ? { toOwnPlace: this.doors.viewOf(p.parcelId) } : {}),
+      // 2026-12-17 (q4 1) — a closed box dealt with under its country's rule: what was done, read off its last step as its steps read
+      // it, so the row is tagged in the list and never reads as called off.
+      ...(dealtWithOf(p) ? { dealtWith: dealtWithOf(p) } : {}),
     };
   }
 

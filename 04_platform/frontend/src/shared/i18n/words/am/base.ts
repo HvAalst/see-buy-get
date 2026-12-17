@@ -171,6 +171,7 @@ export const words: Record<string, string> = {
   "common.paidDirect.shipperUnpaid": "አሽከርካሪዎች ይህ ጭነት ላኪ ለ{n, plural, one {# ጭነት} other {# ጭነቶች}} እንዳልከፈላቸው ይገልጻሉ፤ ከገለጹ ከሳምንት በኋላም አልተከፈለም።",
   "common.paidDirect.toastDetail": "ጭነት ላኪው ከሰዓቱ ጋር በጭነቱ ላይ ያየዋል።",
   "common.searchOptions": "ዝርዝሩን ይፈልጉ…",
+  "common.thisOne": "ይህ ነው",
   "common.choose": "ይምረጡ…",
   "common.noMatches": "በዚህ ዝርዝር ውስጥ የሚዛመድ ምንም የለም።",
   "common.listFailed": "ይህ ዝርዝር አሁን ሊነበብ አልቻለም።",

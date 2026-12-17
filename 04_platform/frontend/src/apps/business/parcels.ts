@@ -111,6 +111,8 @@ export interface BusinessParcel {
   sentBy?: string;
   createdAt: string;
   returnParcelId?: string;
+  /** 2026-12-17 — a closed box dealt with under its country's rule: what was done (the server's BusinessParcelRow.dealtWith). */
+  dealtWith?: string;
 }
 
 export interface BusinessParcelDetail extends BusinessParcel {
@@ -459,9 +461,26 @@ const DEALT_AFTER: Record<string, MessageKey> = {
  * country's rule (given to charity)"), never "Called off"; every other step is its word.
  */
 export function stepSaid(step: { status: string; dealtWith?: string }, t: Translate): string {
-  const after = step.status === 'Voided' && step.dealtWith && Object.prototype.hasOwnProperty.call(DEALT_AFTER, step.dealtWith) ? DEALT_AFTER[step.dealtWith] : undefined;
+  const after = dealtAfter(step);
   if (after) return t('business.parcels.step.dealtWith', { after: t(after) });
   return t(stepWord(step.status));
+}
+
+/** What was done with a closed box under its country's rule, in words — only for an ended parcel, and only a value the rule has. */
+function dealtAfter(p: { status: string; dealtWith?: string }): MessageKey | undefined {
+  return p.status === 'Voided' && p.dealtWith && Object.prototype.hasOwnProperty.call(DEALT_AFTER, p.dealtWith) ? DEALT_AFTER[p.dealtWith] : undefined;
+}
+
+/**
+ * 2026-12-17 (q4 1) — THE ROW'S TAG, in the list and on the opened parcel: where it stands (STAGE_WORD), except a closed box dealt
+ * with under its country's rule, which says what was done ("Dealt with: given to charity") from the same server field its steps
+ * read (`dealtWith`), never "Called off". Its tone stays the quiet one of an ended parcel: the words carry it, not a colour.
+ */
+export function stageTag(p: Pick<BusinessParcel, 'status' | 'paid' | 'fromOwnPlace' | 'toOwnPlace' | 'dealtWith'>, t: Translate): { tone: 'ok' | 'warn' | 'info' | 'quiet'; words: string } {
+  const stage = parcelStage(p);
+  const after = dealtAfter(p);
+  if (after) return { tone: STAGE_TONE[stage], words: t('business.parcels.stage.dealtWith', { after: t(after) }) };
+  return { tone: STAGE_TONE[stage], words: t(STAGE_WORD[stage]) };
 }
 
 /** A step of a parcel's journey, in the sender's words. */

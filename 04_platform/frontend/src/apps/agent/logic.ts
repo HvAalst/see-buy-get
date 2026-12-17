@@ -1034,6 +1034,22 @@ export function voidCountdownLabel(ms: number, t: Translate): string {
 
 /* --------------------------------------------------------------- registers (R4) -- */
 
+/** 2026-12-17 — why a parcel's bag stayed aboard when the driver's shift ended (E13), in words. */
+const LEFT_ABOARD_WHY: Record<string, MessageKey> = {
+  several_days: 'agent.leftAboard.why.several_days',
+  breakdown: 'agent.leftAboard.why.breakdown',
+  closed: 'agent.leftAboard.why.closed',
+  other: 'agent.leftAboard.why.other',
+  staff: 'agent.leftAboard.why.staff',
+  system: 'agent.leftAboard.why.system',
+};
+
+/** 2026-12-17 — a parcel kept aboard its vehicle at a shift's end, said on its row in the shop's register (E13). An unknown why reads as another reason. */
+export function leftAboardWords(left: { why: string }, t: Translate): string {
+  const key = Object.prototype.hasOwnProperty.call(LEFT_ABOARD_WHY, left.why) ? LEFT_ABOARD_WHY[left.why] : LEFT_ABOARD_WHY.other;
+  return t('agent.leftAboard.line', { reason: t(key) });
+}
+
 /** 2026-12-16 — what was done with a closed box at its end, in words. */
 const DEALT_AFTER: Record<string, MessageKey> = {
   kept: 'agent.status.after.kept',

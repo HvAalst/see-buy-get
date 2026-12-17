@@ -14,7 +14,7 @@ import { PaperCaseView } from '../../foundation/entity/company-paper-reports.ser
 import { HUMAN_OFF_PLAN_REASONS, type HumanOffPlanReason } from './route-plan.types';
 import { CODE_WAYS, CodeWay } from '../../foundation/sms/code-routes.types';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsEmail, IsDefined, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength, ValidateIf, ValidateNested } from 'class-validator';
-import { COUNTER_REFUSAL_REASONS, type CounterRefusalReason } from './pudo.types';
+import { COUNTER_REFUSAL_REASONS, LEFT_ABOARD_REASONS, type CounterRefusalReason, type LeftAboardReason } from './pudo.types';
 import { INCOTERM_CODES } from '../../foundation/incoterms/catalogue';
 import { INTEREST_KINDS, MAX_INTEREST_MESSAGE } from '../../foundation/interest/interest.service';
 import { CLAIM_KINDS, DELAY_PLACES, GIVE_BACK_REASONS, RATE_BASES, RUN_CANCEL_REASONS, SETTLE_METHODS, SETTLE_WHEN, type DelayPlace, type GiveBackReason, type RunCancelReason } from './departure.types';
@@ -3489,6 +3489,13 @@ export class EndSessionDto {
   @IsOptional() @IsInt() @Min(0) @Max(9_999_999) odometerKm?: number;
   /** Round 24 — when the driver ended it, by the phone's clock: a shift ended with no signal waits on the phone. */
   @IsOptional() @IsDateString() observedAt?: string;
+  /**
+   * 2026-12-17 — WHY BAGS STAY ABOARD (E13): the driver's one tap, asked only while bags are on their vehicle — a run over several days,
+   * a breakdown, the hub or shop was closed, or another reason. Without it, with bags aboard, the end is refused in words.
+   */
+  @IsOptional() @IsIn(LEFT_ABOARD_REASONS) leftAboard?: LeftAboardReason;
+  /** …and for another reason, a few words: read by SeeBuyGet staff only, never shown on a parcel's steps. */
+  @IsOptional() @IsString() @MaxLength(200) leftAboardNote?: string;
 }
 
 export class LocateDto {

@@ -307,7 +307,8 @@ export interface ParcelView {
   dropoffPhotoRef?: string;
   deliveredPhotoRef?: string;
   /** 2026-12-16 — `dealtWith`: the step that ended a closed box under its country's rule, with what was done. */
-  scans?: Array<{ at: string; status: string; note?: string; receivedAt?: string; dealtWith?: string }>;
+  /** 2026-12-17 — `leftAboard`: a step kept aboard its vehicle when the driver's shift ended, with why (E13). */
+  scans?: Array<{ at: string; status: string; note?: string; receivedAt?: string; dealtWith?: string; leftAboard?: string }>;
   /** Withdrawn at a hub (2026-10-27): the parcel taking it back to its sender — or, on that one, the one it takes back. */
   returnParcelId?: string;
   returnOf?: string;
@@ -2525,6 +2526,10 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         const { error } = await client.api.movePayout(payoutId, action, { reason, providerRef, by: stateRef.current.who?.name });
         if (error) {
           setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
+          // 2026-12-17 (s4) — refused because it moved meanwhile (a shop cancelled its take-out before it was sent, or another
+          // member of staff sent it): the list is read again, so its row says what it is now instead of offering the step again.
+          // Only for a refusal of the step itself: a lost signal keeps the list as it was read.
+          if (error.code === 'CONFLICT' || error.code === 'INVALID_STATE') await loadMoney(client, entityId);
           return;
         }
         setState((s) => ({ ...s, busyId: null, done: t('tower.money.moved', { action }) }));

@@ -1984,6 +1984,9 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
   /**
    * 2026-12-16 (G-2) — CANCEL A TAKE-OUT still asked or raised, not yet sent: the money is back in the balance at once, and the bell
    * says so. True when it was cancelled.
+   *
+   * 2026-12-17 (s4) — refused because staff sent it meanwhile (or it came back already), the sheet reads where it stands now: it no
+   * longer offers the cancel, and says it is on its way — never a button left that can only be refused again.
    */
   const cancelTakeOut = useCallback(
     async (takeOutId: string): Promise<boolean> => {
@@ -1991,7 +1994,13 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       let done = false;
       await run('takeout', async () => {
         const r = await client.api.cancelTakeOut(did, takeOutId);
-        if (r.error) return fail(r.error);
+        if (r.error) {
+          fail(r.error);
+          if (isOffline(r.error)) return;
+          const now = await client.api.takeOut(did);
+          if (!now.error) setState((s) => ({ ...s, takeOut: narrow<ShopTakeOutView>(now.data) ?? s.takeOut }));
+          return;
+        }
         buzz();
         done = true;
         setState((s) => ({ ...s, takeOut: narrow<ShopTakeOutView>(r.data) ?? s.takeOut }));

@@ -1413,6 +1413,13 @@
   color: var(--tx3);
 }
 
+/* 2026-12-17 (q4 2) — the row a staff notice named (a box on Awaiting disposal, `?box=`): an outline all round it, and "This one" in
+   words in its first cell — a shape and a word, never a tint alone. */
+.ctbl tbody tr.is-sought {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
 /* The terms a country trades on, as a buyer's end and as a seller's: each its own line, its words before its chips. */
 .twr-presedit__terms {
   margin-top: 14px;

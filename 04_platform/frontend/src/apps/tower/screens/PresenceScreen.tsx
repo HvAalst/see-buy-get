@@ -41,6 +41,8 @@ import { readinessLine } from '../company';
 import {
   AFTER_LABEL,
   ITEM_LABEL,
+  LIMIT_FIELDS,
+  LIMIT_LABEL,
   NOTICE_LABEL,
   RECORD_WHO,
   SHOP_DOES,
@@ -50,8 +52,11 @@ import {
   UNCLAIMED_AFTER,
   UNCLAIMED_DAYS_MAX,
   UNCLAIMED_NOTICES,
+  WAITING_LIMITS_BOUNDS,
+  WAITING_LIMITS_DEFAULT,
   WHO_LABEL,
   answerLine,
+  isSetting,
   confirmBlocker,
   draftBlocker,
   draftOf,
@@ -787,32 +792,45 @@ function CountryTickList({ row, state, actions }: { row: PresenceRow; state: Tow
       {list === null ? (
         failed ? null : <p class="chint">{t('tower.queues.loading')}</p>
       ) : (
-        <table class="ctbl">
-          <tbody>
-            {list.items.map((view) => (
-              <TickRow
-                key={view.item}
-                view={view}
-                on={on}
-                busy={busy}
-                who={state.who?.name}
-                editing={editing?.item === view.item ? editing.draft : null}
-                declining={declining?.item === view.item ? declining.reason : null}
-                onEdit={(draft) => {
-                  setDeclining(null);
-                  setEditing(draft ? { item: view.item, draft } : null);
-                }}
-                onDecline={(reason) => {
-                  setEditing(null);
-                  setDeclining(reason === null ? null : { item: view.item, reason });
-                }}
-                onSend={() => void send()}
-                onConfirm={() => void confirm(view.item)}
-                onDeclineSend={() => void decline()}
-              />
-            ))}
-          </tbody>
-        </table>
+        [list.items, list.settings ?? []].map((views, at) =>
+          views.length === 0 ? null : (
+            <div key={at}>
+              {/* 2026-12-17 (round 4) — the country's own figures: under their own heading, never counted in the tick list's total. */}
+              {at === 1 ? (
+                <>
+                  <span class="cfield__label">{t('tower.checklist.ownTitle')}</span>
+                  <p class="chint">{t('tower.checklist.ownHint', { country })}</p>
+                </>
+              ) : null}
+              <table class="ctbl">
+                <tbody>
+                  {views.map((view) => (
+                    <TickRow
+                      key={view.item}
+                      view={view}
+                      on={on}
+                      busy={busy}
+                      who={state.who?.name}
+                      editing={editing?.item === view.item ? editing.draft : null}
+                      declining={declining?.item === view.item ? declining.reason : null}
+                      onEdit={(draft) => {
+                        setDeclining(null);
+                        setEditing(draft ? { item: view.item, draft } : null);
+                      }}
+                      onDecline={(reason) => {
+                        setEditing(null);
+                        setDeclining(reason === null ? null : { item: view.item, reason });
+                      }}
+                      onSend={() => void send()}
+                      onConfirm={() => void confirm(view.item)}
+                      onDeclineSend={() => void decline()}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ),
+        )
       )}
       {failed ? <p class="cerr">{failed}</p> : null}
       {/* What the console already knows of this country — its company's readiness, read here, never kept twice. */}
@@ -860,6 +878,8 @@ function TickRow(props: {
   const blocker = confirmBlocker(view, props.who);
   const draftWhy = editing ? draftBlocker(view.item, editing) : null;
   const set = (patch: Partial<ChecklistDraft>) => editing && props.onEdit({ ...editing, ...patch });
+  // 2026-12-17 — one of the country's own figures: why it is so, in place of where the law is.
+  const own = isSetting(view.item);
 
   return (
     <tr>
@@ -871,19 +891,21 @@ function TickRow(props: {
         {view.current ? (
           <>
             <div>{answerLine(view.item, view.current.value, t)}</div>
-            <div>{t('tower.checklist.source', { source: view.current.source })}</div>
+            <div>{t(own ? 'tower.checklist.why' : 'tower.checklist.source', { source: view.current.source })}</div>
             {view.current.note ? <div>{view.current.note}</div> : null}
             <div>{t('tower.checklist.by', { who: view.current.by, when: when(view.current.at) })}</div>
             {view.current.confirmedBy ? <div>{t('tower.checklist.confirmedBy', { who: view.current.confirmedBy, when: when(view.current.confirmedAt ?? view.current.at) })}</div> : null}
           </>
-        ) : view.pending ? null : (
+        ) : view.pending ? null : own ? (
+          <div>{t('tower.checklist.defaultsHold', { line: answerLine(view.item, WAITING_LIMITS_DEFAULT, t) })}</div>
+        ) : (
           <div>{t('tower.checklist.nothingYet')}</div>
         )}
         {view.pending ? (
           <div style="margin-top:6px">
             <b>{t(view.current ? 'tower.checklist.changeWaits' : 'tower.checklist.waitingTitle')}</b>
             <div>{answerLine(view.item, view.pending.value, t)}</div>
-            <div>{t('tower.checklist.source', { source: view.pending.source })}</div>
+            <div>{t(own ? 'tower.checklist.why' : 'tower.checklist.source', { source: view.pending.source })}</div>
             {view.pending.note ? <div>{view.pending.note}</div> : null}
             <div>{t('tower.checklist.by', { who: view.pending.by, when: when(view.pending.at) })}</div>
           </div>
@@ -959,7 +981,17 @@ function TickForm({ item, draft, set }: { item: ChecklistItem; draft: ChecklistD
   const t = useT();
   return (
     <div style="margin-top:8px">
-      {item === 'unclaimed_goods' ? (
+      {item === 'waiting_limits' ? (
+        <div class="twr-corridorform">
+          {LIMIT_FIELDS.map((f) => (
+            <label key={f} class="cfield">
+              <span class="cfield__label">{t(LIMIT_LABEL[f])}</span>
+              <input class="cinput" type="number" inputMode="numeric" min={WAITING_LIMITS_BOUNDS[f].least} max={WAITING_LIMITS_BOUNDS[f].most} step="1" value={draft.limits[f]} onInput={(e) => set({ limits: { ...draft.limits, [f]: e.currentTarget.value } })} />
+              <span class="chint">{t('tower.checklist.f.limitBounds', { least: WAITING_LIMITS_BOUNDS[f].least, most: WAITING_LIMITS_BOUNDS[f].most })}</span>
+            </label>
+          ))}
+        </div>
+      ) : item === 'unclaimed_goods' ? (
         <div class="twr-corridorform">
           <label class="cfield">
             <span class="cfield__label">{t('tower.checklist.f.days')}</span>
@@ -983,8 +1015,8 @@ function TickForm({ item, draft, set }: { item: ChecklistItem; draft: ChecklistD
       )}
       <div class="twr-corridorform">
         <label class="cfield">
-          <span class="cfield__label">{t('tower.checklist.f.source')}</span>
-          <input class="cinput" maxLength={300} placeholder={t('tower.checklist.f.sourcePh')} value={draft.source} onInput={(e) => set({ source: e.currentTarget.value })} />
+          <span class="cfield__label">{t(isSetting(item) ? 'tower.checklist.f.why' : 'tower.checklist.f.source')}</span>
+          <input class="cinput" maxLength={300} placeholder={t(isSetting(item) ? 'tower.checklist.f.whyPh' : 'tower.checklist.f.sourcePh')} value={draft.source} onInput={(e) => set({ source: e.currentTarget.value })} />
         </label>
         <label class="cfield">
           <span class="cfield__label">{t('tower.checklist.f.note')}</span>

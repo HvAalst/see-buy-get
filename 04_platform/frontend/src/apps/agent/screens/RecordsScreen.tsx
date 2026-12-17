@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, Chip, GlanceNumber, Icon, OlderRecords, Pager, ReadAloud, SearchInput, Sheet } from '../../../shared/ui';
 import { useT, type MessageKey, type Translate, readerLocale } from '../../../shared/i18n';
 import { useDebounced } from '../../../shared/useDebounced';
-import { agentLedgerTypeWord, money, parcelRoleWord, parcelStatusWord } from '../logic';
+import { agentLedgerTypeWord, leftAboardWords, money, parcelRoleWord, parcelStatusWord } from '../logic';
 import { EARN_LIMIT, HIST_LIMIT, type AgentActions, type AgentState, type EarnQuery, type HistQuery } from '../useAgentApp';
 import type { AgentLedgerRow, AgentParcelRow, ParcelStatus } from '../types';
 import { ArchiveSection } from '../../../shared/archive/ArchiveSection';
@@ -170,6 +170,8 @@ function HistRow({ p }: { p: AgentParcelRow }) {
         <span class="row__t mono-t">{p.parcelId}</span>
         <span class="row__s">{`${parcelRoleWord(p.role, t)} · ${p.originZone} → ${p.destZone} · ${p.size}`}</span>
         <span class="row__meta">{`${parcelStatusWord(p.status, t, p.dealtWith)} · ${new Date(p.createdAt).toLocaleDateString(readerLocale())}`}</span>
+        {/* 2026-12-17 — kept aboard its vehicle when the driver's shift ended (E13): why. */}
+        {p.leftAboard ? <span class="row__meta">{leftAboardWords(p.leftAboard, t)}</span> : null}
       </span>
     </div>
   );

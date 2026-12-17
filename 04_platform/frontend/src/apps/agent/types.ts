@@ -546,6 +546,8 @@ export interface AgentParcelRow {
   createdAt: string;
   /** 2026-12-16 — a closed box dealt with under its country's rule: what was done (kept, charity, destroyed, sold). */
   dealtWith?: string;
+  /** 2026-12-17 — on its vehicle still, kept aboard when the driver's shift ended (E13): why and when. Never the driver's own words. */
+  leftAboard?: { why: string; at: string };
 }
 
 /** One row of the shop's earnings ledger. */

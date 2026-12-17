@@ -14,13 +14,22 @@ export interface RecordDeclarationView {
 
 /** One row of vetting staff's queue (backend record-declaration.types.ts MissingDeclarationRow). */
 export interface MissingDeclarationRow {
-  kind: 'shop' | 'hub' | 'driver';
+  /**
+   * 2026-12-17 (round 4) — `fleet`: a fleet office whose drivers' record checks are still missing past its country's limit after it was
+   * asked. Staff chase the office; the tick stays the office's, in its Fleet app (the server refuses it to staff).
+   */
+  kind: 'shop' | 'hub' | 'driver' | 'fleet';
+  /** The shop's DID, the hub's id, the driver's DID, the fleet office's DID. */
   id: string;
   name: string;
   country: string;
   askedAt?: string;
   /** 2026-12-16 — since when it is missing: its owner asked, or (a courier riding for themselves) listed for staff. */
   missingSince?: string;
+  /** 2026-12-17 — a fleet office's line: how many of its drivers there are unchecked past the limit. */
+  drivers?: number;
+  /** 2026-12-17 — a fleet office's line: its number, called in one tap (never printed). */
+  phone?: string;
 }
 
 function pathOf(who: RecordOwner): string {

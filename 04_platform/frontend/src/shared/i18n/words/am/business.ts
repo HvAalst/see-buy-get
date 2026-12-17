@@ -1924,6 +1924,7 @@ export const words: Record<string, string> = {
   "business.parcels.stage.toCollect": "ለመውሰድ ዝግጁ",
   "business.parcels.stage.collected": "ተወስዷል",
   "business.parcels.stage.calledOff": "ተሰርዟል",
+  "business.parcels.stage.dealtWith": "ተስተናግዷል፦ {after}",
   "business.parcels.stage.problem": "ችግር",
   "business.parcels.fact.from": "የገባበት",
   "business.parcels.fact.to": "የሚወሰድበት",

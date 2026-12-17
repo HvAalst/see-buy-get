@@ -133,11 +133,37 @@ export class PayoutService {
   withdrawTakeOut(payoutId: string, by: PayoutCancelledBy, reason: string, now: number = Date.now()): { entryId: string; amount: number } {
     const payout = this.require(payoutId);
     if (payout.owed !== ACCOUNT_CODES.PAYABLE_AGENT) throw refused('INVALID_STATE', said('refuse.takeOut.notWaiting'));
-    if (payout.status !== 'requested') throw refused('CONFLICT', said('refuse.takeOut.alreadySent'));
+    this.claimRaised(payout, 'stop');
     const entryId = this.putBack(payout, 'payable');
     this.markCancelled(payout, by, reason, now);
     this.save(payout);
     return { entryId, amount: payout.amount };
+  }
+
+  /**
+   * 2026-12-17 (s4) — WHETHER A PAYOUT MAY STILL BE STOPPED: raised and not yet handed to its rail. The one answer the shop's take-out
+   * sheet reads to offer its cancel, and the one `claimRaised` asks before it is stopped or sent — so what is offered and what is
+   * done cannot disagree (the common practice of payout requests: cancellable while pending, never once submitted to the rail).
+   */
+  stoppable(payout: Pick<Payout, 'status'>): boolean {
+    return payout.status === 'requested';
+  }
+
+  /**
+   * 2026-12-17 (s4) — THE ONE GUARD between handing a payout to its rail and stopping it before it is sent: both `submit` and
+   * `withdrawTakeOut` ask it, first, and each turns the payout away from `requested` in the same act, before anything awaits. So a
+   * shop's call-back and an approval of the payment run end one way, whichever comes first: the second is refused, in words that say
+   * what the first did, and nothing moves.
+   */
+  claimRaised(payout: Pick<Payout, 'status'>, act: 'send' | 'stop'): void {
+    if (this.stoppable(payout)) return;
+    if (act === 'send') {
+      if (payout.status === 'cancelled') throw refused('CONFLICT', said('refuse.payout.cancelledBeforeSent'));
+      throw refused('INVALID_STATE', said('refuse.payout.submitRequested', { status: codeSaid('payout', payout.status) }));
+    }
+    if (payout.status === 'submitted') throw refused('CONFLICT', said('refuse.takeOut.alreadySent'));
+    if (payout.status === 'settled') throw refused('CONFLICT', said('refuse.takeOut.alreadyPaid'));
+    throw refused('CONFLICT', said('refuse.takeOut.alreadyBack'));
   }
 
   /** 2026-12-16 — stopped before it was sent: cancelled, by whom and why. Never a failure, and never a payment on its way. */
@@ -349,7 +375,7 @@ export class PayoutService {
    */
   submit(payoutId: string, now: number = Date.now(), by?: Signer): Payout {
     const payout = this.require(payoutId);
-    if (payout.status !== 'requested') throw refused('INVALID_STATE', said('refuse.payout.submitRequested', { status: codeSaid('payout', payout.status) }));
+    this.claimRaised(payout, 'send');
     if (by && payout.requestedBy && sameSigner(payout.requestedBy, by)) {
       throw refused('CONFLICT', said('refuse.payout.secondApproves'));
     }

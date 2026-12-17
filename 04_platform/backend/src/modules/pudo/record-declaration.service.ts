@@ -1,6 +1,8 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy, Optional } from '@nestjs/common';
 import { AgentService } from './agent.service';
+import { waitingLimitsOf, WAITING_LIMITS_DEFAULT } from './country-checklist';
 import { DriverService } from './driver.service';
+import { FleetManagerService } from './fleet-manager.service';
 import { MdpService } from './mdp.service';
 import { noticeOf, said } from './notice-words/say';
 import { NotificationService } from './notification.service';
@@ -8,10 +10,16 @@ import type { FleetDriver } from './fleet.types';
 import type { MissingDeclarationRow } from './record-declaration.types';
 
 const DAY_MS = 86_400_000;
-/** 2026-12-16 — an owner (or a fleet office) asked and silent is reminded once, this many days after the ask. */
-export const RECORD_REMIND_DAYS = 14;
-/** 2026-12-16 — a declaration (or a courier's check) missing longer than this many days is told to vetting staff (staff notice). */
-export const RECORD_OVERDUE_DAYS = 30;
+/**
+ * 2026-12-16 — an owner (or a fleet office) asked and silent is reminded once, this many days after the ask. 2026-12-17 (round 4, P2) —
+ * the default only: each country sets its own on its tick list (waitingLimitsOf, `recordRemindDays`).
+ */
+export const RECORD_REMIND_DAYS = WAITING_LIMITS_DEFAULT.recordRemindDays;
+/**
+ * 2026-12-16 — a declaration (or a courier's check) missing longer than this many days is told to vetting staff (staff notice).
+ * 2026-12-17 — the default only: each country sets its own (waitingLimitsOf, `recordOverdueDays`).
+ */
+export const RECORD_OVERDUE_DAYS = WAITING_LIMITS_DEFAULT.recordOverdueDays;
 
 /**
  * 2026-12-16 — A COUNTRY TURNS THE CRIMINAL RECORD ON AFTER PEOPLE WERE LET IN (E5; the country's tick list, country-checklist.ts).
@@ -29,6 +37,12 @@ export const RECORD_OVERDUE_DAYS = 30;
  * Fleet app, the office told once on its bell (it opens Drivers); vetting staff's list keeps the drivers with no fleet office (couriers
  * riding for themselves). And by the common practice of a compliance request (one reminder, then escalation): whoever was asked and has
  * not answered is reminded once, RECORD_REMIND_DAYS after the ask; one missing more than RECORD_OVERDUE_DAYS is told to vetting staff.
+ *
+ * 2026-12-17 (round 4, P1) — A FLEET OFFICE THAT DOES NOT ANSWER: its drivers still unchecked more than RECORD_OVERDUE_DAYS after it was
+ * asked reach vetting staff in the drivers' country — one line a fleet office a country on their list (`kind: 'fleet'`, naming the
+ * office, how many drivers, and since when it was asked), told once in their notices. By the common practice of a compliance request
+ * (asked, reminded once, then escalated to the regulator's side): staff chase the office; they still never tick a fleet's driver
+ * (E12), which stays the office's, in its Fleet app. (P2) — both figures are the country's own (waitingLimitsOf), else the defaults.
  */
 @Injectable()
 export class RecordDeclarationService {
@@ -37,10 +51,12 @@ export class RecordDeclarationService {
     private readonly mdps: MdpService,
     private readonly drivers: DriverService,
     @Optional() private readonly notifications?: NotificationService,
+    // 2026-12-17 — the fleet office's name and number on staff's line; optional so a spec builds the service without it.
+    @Optional() private readonly fleets?: FleetManagerService,
   ) {}
 
   /** Every shop, hub and driver whose declaration is missing, each in its country: shops first, then hubs, then drivers, by name. */
-  missing(): MissingDeclarationRow[] {
+  missing(now: number = Date.now()): MissingDeclarationRow[] {
     const shops = this.agents
       .list()
       .filter((a) => this.agents.recordMissing(a))
@@ -55,14 +71,50 @@ export class RecordDeclarationService {
       .filter((d) => !d.managerDid && this.drivers.recordMissing(d))
       .map((d): MissingDeclarationRow => ({ kind: 'driver', id: d.did, name: d.displayName, country: this.drivers.homeCountryOf(d.did) ?? '', ...(d.recordAskedAt ? { missingSince: d.recordAskedAt } : {}) }));
     const byName = (x: MissingDeclarationRow, y: MissingDeclarationRow) => x.name.localeCompare(y.name);
-    return [...shops.sort(byName), ...hubs.sort(byName), ...drivers.sort(byName)];
+    return [...shops.sort(byName), ...hubs.sort(byName), ...drivers.sort(byName), ...this.fleetsOverdue(now).sort(byName)];
   }
 
-  /** 2026-12-16 — the rows missing more than RECORD_OVERDUE_DAYS since their owner was asked (a courier: since it was listed). */
+  /**
+   * 2026-12-17 (round 4, P1) — the fleet offices that did not answer: for each office and each country, its drivers whose check is still
+   * missing more than the country's recordOverdueDays after the office was asked. One row each, since the oldest ask; a driver asked
+   * more recently waits with the office as before. Staff chase the office — the tick stays the office's.
+   */
+  private fleetsOverdue(now: number): MissingDeclarationRow[] {
+    const groups = new Map<string, MissingDeclarationRow & { drivers: number }>();
+    for (const d of this.drivers.list()) {
+      if (!d.managerDid || !d.recordAskedAt || !this.drivers.recordMissing(d)) continue;
+      const country = this.drivers.homeCountryOf(d.did) ?? '';
+      const asked = Date.parse(d.recordAskedAt);
+      if (!Number.isFinite(asked) || now - asked <= waitingLimitsOf(country).recordOverdueDays * DAY_MS) continue;
+      const key = `${d.managerDid} ${country}`;
+      const was = groups.get(key);
+      if (was) {
+        was.drivers += 1;
+        if (asked < Date.parse(was.missingSince!)) was.askedAt = was.missingSince = d.recordAskedAt;
+        continue;
+      }
+      const office = this.officeOf(d.managerDid);
+      groups.set(key, { kind: 'fleet', id: d.managerDid, name: office?.companyName ?? d.managerDid, country, askedAt: d.recordAskedAt, missingSince: d.recordAskedAt, drivers: 1, ...(office?.contactPhone ? { phone: office.contactPhone } : {}) });
+    }
+    return [...groups.values()];
+  }
+
+  private officeOf(did: string): { companyName: string; contactPhone?: string } | undefined {
+    try {
+      return this.fleets?.get(did);
+    } catch {
+      return undefined;
+    }
+  }
+
+  /**
+   * 2026-12-16 — the rows missing more than RECORD_OVERDUE_DAYS since their owner was asked (a courier: since it was listed). 2026-12-17 —
+   * the row's country's own figure (waitingLimitsOf), else the default; a fleet office's row is listed only once it is overdue.
+   */
   overdue(now: number = Date.now()): MissingDeclarationRow[] {
-    return this.missing().filter((r) => {
+    return this.missing(now).filter((r) => {
       const since = Date.parse(r.missingSince ?? '');
-      return Number.isFinite(since) && now - since > RECORD_OVERDUE_DAYS * DAY_MS;
+      return Number.isFinite(since) && now - since > waitingLimitsOf(r.country).recordOverdueDays * DAY_MS;
     });
   }
 
@@ -84,13 +136,14 @@ export class RecordDeclarationService {
 
   /**
    * The owners of the shops and hubs whose declaration is missing, asked once each on their bell: the notice opens their app's home,
-   * where the declaration is; 2026-12-16 — reminded once, RECORD_REMIND_DAYS after. The fleet offices whose drivers' checks are missing,
+   * where the declaration is; 2026-12-16 — reminded once, RECORD_REMIND_DAYS after (2026-12-17: the country's own figure, else 14). The fleet offices whose drivers' checks are missing,
    * told once for each driver (one notice a fleet a sweep, opening Drivers), and reminded once the same way (E12). A courier's check is
    * marked listed from now, for staff to be told when it is overdue. Answers how many notices were sent.
    */
   ask(now: number = Date.now()): number {
     let asked = 0;
-    const due = (at: string | undefined, reminded: string | undefined) => Boolean(at) && !reminded && now - Date.parse(at!) >= RECORD_REMIND_DAYS * DAY_MS;
+    const due = (at: string | undefined, reminded: string | undefined, country: string | undefined) =>
+      Boolean(at) && !reminded && now - Date.parse(at!) >= waitingLimitsOf(country).recordRemindDays * DAY_MS;
     const tell = (to: string, reminder: boolean, tag: string, data: Record<string, string>) => {
       const title = said(reminder ? 'recordDeclaration.reminder.title' : 'recordDeclaration.title');
       const body = said(reminder ? 'recordDeclaration.reminder.body' : 'recordDeclaration.body');
@@ -102,7 +155,7 @@ export class RecordDeclarationService {
       if (!shop.recordAskedAt) {
         this.agents.noteRecordAsked(shop.did, now);
         tell(shop.did, false, `record-declaration:${shop.did}`, { shopDid: shop.did });
-      } else if (due(shop.recordAskedAt, shop.recordRemindedAt)) {
+      } else if (due(shop.recordAskedAt, shop.recordRemindedAt, this.agents.countryOf(shop))) {
         this.agents.noteRecordReminded(shop.did, now);
         tell(shop.did, true, `record-declaration:${shop.did}`, { shopDid: shop.did });
       }
@@ -112,7 +165,7 @@ export class RecordDeclarationService {
       if (!hub.recordAskedAt) {
         this.mdps.noteRecordAsked(hub.mdpId, now);
         tell(hub.did, false, `record-declaration:${hub.mdpId}`, { mdpId: hub.mdpId });
-      } else if (due(hub.recordAskedAt, hub.recordRemindedAt)) {
+      } else if (due(hub.recordAskedAt, hub.recordRemindedAt, this.mdps.countryOf(hub))) {
         this.mdps.noteRecordReminded(hub.mdpId, now);
         tell(hub.did, true, `record-declaration:${hub.mdpId}`, { mdpId: hub.mdpId });
       }
@@ -129,7 +182,7 @@ export class RecordDeclarationService {
       if (!d.recordAskedAt) {
         this.drivers.noteRecordAsked(d.did, now);
         o.asked += 1;
-      } else if (due(d.recordAskedAt, d.recordRemindedAt)) {
+      } else if (due(d.recordAskedAt, d.recordRemindedAt, this.drivers.homeCountryOf(d.did))) {
         this.drivers.noteRecordReminded(d.did, now);
         o.reminded += 1;
       }

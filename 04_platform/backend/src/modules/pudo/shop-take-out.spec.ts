@@ -410,6 +410,37 @@ describe('a shop takes out what it earned', () => {
       expect(notifications.inboxFor(a.did).filter((n) => /took out/.test(n.title))).toHaveLength(1);
     });
 
+    it('2026-12-17 (s4) — a call-back and the approval of the payment run end one way, whichever comes first; the offer and the guard agree', async () => {
+      // The shop calls it back first: the approval after it is refused in words that say so, and nothing moves.
+      const a = await ready();
+      const asked = takeOuts.ask(a.did, 3000, NOW);
+      const raised = payouts.runFor(ke(), NOW, run).raised.find((p) => p.payeeDid === a.did)!;
+      expect(payouts.stoppable(payouts.get(raised.payoutId))).toBe(true);
+      expect(takeOuts.view(a.did, NOW).latest?.cancellable).toBe(true);
+      takeOuts.cancel(a.did, asked.latest!.takeOutId, NOW);
+      const held = books.balance(ke(), ACCOUNT_CODES.CASH_CUSTODY);
+      expect(() => payouts.submit(raised.payoutId, NOW, amina)).toThrow(/cancelled before it was sent/);
+      expect(payouts.get(raised.payoutId)).toMatchObject({ status: 'cancelled', cancelledBy: 'shop' });
+      expect(payouts.get(raised.payoutId).submittedAt).toBeUndefined();
+      expect(books.balance(ke(), ACCOUNT_CODES.CASH_CUSTODY)).toBe(held);
+      expect(agents.balance(a.did)).toBe(5000);
+
+      // Staff approve it first: the shop's call-back after it is refused, and nothing moves; the sheet no longer offers it.
+      const b = shop();
+      await topUp(b.did, 5000);
+      numbers.add(b.did);
+      const askedB = takeOuts.ask(b.did, 2000, NOW);
+      const sent = raisedAndApproved(b.did);
+      expect(payouts.stoppable(sent)).toBe(false);
+      expect(takeOuts.view(b.did, NOW).latest).toMatchObject({ state: 'on_its_way' });
+      expect(takeOuts.view(b.did, NOW).latest?.cancellable).toBeUndefined();
+      expect(() => takeOuts.cancel(b.did, askedB.latest!.takeOutId, NOW)).toThrow(/already been sent/);
+      expect(() => payouts.withdrawTakeOut(sent.payoutId, 'shop', 'late', NOW)).toThrow(/already been sent/);
+      expect(payouts.get(sent.payoutId).status).toBe('submitted');
+      expect(agents.balance(b.did)).toBe(3000);
+      expect(rows(b.did)).toHaveLength(1);
+    });
+
     it('once sent, it cannot be cancelled: refused, and nothing moves (G-2)', async () => {
       const a = await ready();
       const asked = takeOuts.ask(a.did, 3000, NOW);

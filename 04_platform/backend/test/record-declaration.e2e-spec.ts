@@ -4,6 +4,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { ruleBookOf, useCountryRuleBook } from '../src/modules/pudo/country-checklist';
 import { CountryChecklistService } from '../src/modules/pudo/country-checklist.service';
+import { DriverService } from '../src/modules/pudo/driver.service';
 import { FleetManagerService } from '../src/modules/pudo/fleet-manager.service';
 import { RecordDeclarationService } from '../src/modules/pudo/record-declaration.service';
 import { declared } from './declared';
@@ -133,6 +134,30 @@ describe('a declaration missing, over the wire', () => {
     // The courier reads that it was checked, never by which member of staff.
     const own = (await http().get(`/v1/sbg/fleet/drivers/${courier.did}`).set(courier.token).expect(200)).body;
     expect(own.recordCheckedBy).toEqual({ at: expect.any(String), byRole: 'staff' });
+    useCountryRuleBook(ruleBookOf({}));
+  });
+
+  it('2026-12-17 (round 4) — a fleet office silent past its country’s limit is a line on vetting staff’s list, naming it; staff still never tick its driver', async () => {
+    useCountryRuleBook(ruleBookOf({}));
+    const fleet = await aFleet();
+    const rider = await aRider(fleet.did);
+    const drivers = app.get(DriverService);
+    const country = drivers.homeCountryOf(rider.did)!;
+    // The country asks it, and set its own limit: staff told 20 days after the office was asked.
+    const limits = { recordRemindDays: 10, recordOverdueDays: 20, boxAtShopDays: 7, boxWithDriverDays: 2 };
+    useCountryRuleBook(ruleBookOf({ [country]: { criminal_record: { asked: ['driver'] }, waiting_limits: limits } as never }));
+    const list = async () => (await http().get('/v1/sbg/record-declarations/missing').query({ q: fleet.did }).set(operator).expect(200)).body.items;
+    // Asked 19 days ago: still the office's to answer.
+    drivers.noteRecordAsked(rider.did, Date.now() - 19 * 86_400_000);
+    expect(await list()).toEqual([]);
+    // Asked 21 days ago: past the country's 20 — the office is a line, with how many drivers and its number.
+    drivers.noteRecordAsked(rider.did, Date.now() - 21 * 86_400_000);
+    expect(await list()).toEqual([expect.objectContaining({ kind: 'fleet', id: fleet.did, name: expect.stringContaining('Rekodi Haulage'), country, drivers: 1, phone: expect.stringMatching(/^\+2548/) })]);
+    expect(app.get(RecordDeclarationService).overdue().filter((r) => r.id === fleet.did)).toHaveLength(1);
+    // Staff chase the office; the tick stays the office's.
+    await http().post(`/v1/sbg/fleet/drivers/${rider.did}/record-checked`).set(operator).send({}).expect(403);
+    await http().post(`/v1/sbg/fleet/drivers/${rider.did}/record-checked`).set(fleet.office).send({}).expect(201);
+    expect(await list()).toEqual([]);
     useCountryRuleBook(ruleBookOf({}));
   });
 });

@@ -10,7 +10,38 @@ import type { MessageKey, Translate } from '../../shared/i18n';
  * what stops a tick or a confirmation before it is sent. The server refuses the same, whatever a screen lets through.
  */
 export const CHECKLIST_ITEMS = ['unclaimed_goods', 'criminal_record'] as const;
-export type ChecklistItem = (typeof CHECKLIST_ITEMS)[number];
+/**
+ * 2026-12-17 (round 4) — a country's own figures, on the same list (backend country-checklist.ts SETTING_ITEMS): ticked and confirmed
+ * the same way, with why in place of where the law is; never counted in the tick list's total, and the defaults hold until set.
+ */
+export const SETTING_ITEMS = ['waiting_limits'] as const;
+export type ChecklistItem = (typeof CHECKLIST_ITEMS)[number] | (typeof SETTING_ITEMS)[number];
+export const isSetting = (item: ChecklistItem): boolean => (SETTING_ITEMS as readonly string[]).includes(item);
+
+/** 2026-12-17 — the waiting limits a country sets (backend WaitingLimits), in whole days. */
+export interface WaitingLimits {
+  recordRemindDays: number;
+  recordOverdueDays: number;
+  boxAtShopDays: number;
+  boxWithDriverDays: number;
+}
+export const LIMIT_FIELDS = ['recordRemindDays', 'recordOverdueDays', 'boxAtShopDays', 'boxWithDriverDays'] as const;
+/** The figures where a country set none: as the server holds them (WAITING_LIMITS_DEFAULT). */
+export const WAITING_LIMITS_DEFAULT: WaitingLimits = { recordRemindDays: 14, recordOverdueDays: 30, boxAtShopDays: 7, boxWithDriverDays: 2 };
+/** Each figure's floor and ceiling, as the server holds them (WAITING_LIMITS_BOUNDS); staff told at least a week after the reminder. */
+export const WAITING_LIMITS_BOUNDS: Record<keyof WaitingLimits, { least: number; most: number }> = {
+  recordRemindDays: { least: 7, most: 60 },
+  recordOverdueDays: { least: 14, most: 180 },
+  boxAtShopDays: { least: 2, most: 21 },
+  boxWithDriverDays: { least: 1, most: 7 },
+};
+export const WAITING_LIMITS_REMIND_GAP = 7;
+export const LIMIT_LABEL: Record<keyof WaitingLimits, MessageKey> = {
+  recordRemindDays: 'tower.checklist.f.recordRemindDays',
+  recordOverdueDays: 'tower.checklist.f.recordOverdueDays',
+  boxAtShopDays: 'tower.checklist.f.boxAtShopDays',
+  boxWithDriverDays: 'tower.checklist.f.boxWithDriverDays',
+};
 export const UNCLAIMED_NOTICES = ['app', 'letter', 'public'] as const;
 export const UNCLAIMED_AFTER = ['kept', 'charity', 'destroyed', 'sold'] as const;
 export const SHOP_DOES = ['to_hub', 'keep'] as const;
@@ -30,7 +61,7 @@ export interface CriminalRecordRule {
 }
 
 export interface ChecklistAnswer {
-  value: Partial<UnclaimedGoodsRule> & Partial<CriminalRecordRule>;
+  value: Partial<UnclaimedGoodsRule> & Partial<CriminalRecordRule> & Partial<WaitingLimits>;
   source: string;
   note?: string;
   by: string;
@@ -70,6 +101,8 @@ export interface ChecklistFacts {
 export interface CountryChecklist {
   country: string;
   items: ChecklistItemView[];
+  /** 2026-12-17 — the country's own figures (absent from a server before them). */
+  settings?: ChecklistItemView[];
   done: number;
   total: number;
   complete: boolean;
@@ -91,6 +124,7 @@ export interface ChecklistSummary {
 export const ITEM_LABEL: Record<ChecklistItem, MessageKey> = {
   unclaimed_goods: 'tower.checklist.item.unclaimed_goods',
   criminal_record: 'tower.checklist.item.criminal_record',
+  waiting_limits: 'tower.checklist.item.waiting_limits',
 };
 export const STATE_LABEL: Record<ChecklistState, MessageKey> = {
   open: 'tower.checklist.state.open',
@@ -123,6 +157,11 @@ export const STATE_TAG: Record<ChecklistState, string> = { open: 'ctag--warn', w
 
 /** An answer in one line, in the reader's language. */
 export function answerLine(item: ChecklistItem, value: ChecklistAnswer['value'], t: Translate): string {
+  if (item === 'waiting_limits') {
+    const v = value as Partial<WaitingLimits>;
+    if (LIMIT_FIELDS.some((f) => !v[f])) return '—';
+    return t('tower.checklist.limitsLine', { remind: v.recordRemindDays!, overdue: v.recordOverdueDays!, atShop: v.boxAtShopDays!, withDriver: v.boxWithDriverDays! });
+  }
   if (item === 'unclaimed_goods') {
     const v = value as Partial<UnclaimedGoodsRule>;
     if (!v.keptDays || !v.notice || !v.after || !v.shopDoes) return '—';
@@ -139,6 +178,8 @@ export interface ChecklistDraft {
   after: string;
   shopDoes: string;
   who: RecordWho[];
+  /** 2026-12-17 — the waiting limits, as typed. */
+  limits: Record<keyof WaitingLimits, string>;
   source: string;
   note: string;
 }
@@ -153,6 +194,8 @@ export function draftOf(view: ChecklistItemView): ChecklistDraft {
     after: v.after ?? '',
     shopDoes: v.shopDoes ?? '',
     who: [...(v.asked ?? [])],
+    // Started from the figures in force, else the defaults: a country changes one figure without typing all four again.
+    limits: Object.fromEntries(LIMIT_FIELDS.map((f) => [f, String(v[f] ?? WAITING_LIMITS_DEFAULT[f])])) as Record<keyof WaitingLimits, string>,
     source: from?.source ?? '',
     note: from?.note ?? '',
   };
@@ -160,6 +203,15 @@ export function draftOf(view: ChecklistItemView): ChecklistDraft {
 
 /** Why a tick cannot be sent yet, said beside the button; null when it can. */
 export function draftBlocker(item: ChecklistItem, d: ChecklistDraft): MessageKey | null {
+  if (item === 'waiting_limits') {
+    for (const f of LIMIT_FIELDS) {
+      const typed = (d.limits?.[f] ?? '').trim();
+      const n = Number(typed);
+      if (!/^\d+$/.test(typed) || n < WAITING_LIMITS_BOUNDS[f].least || n > WAITING_LIMITS_BOUNDS[f].most) return 'tower.checklist.block.limits';
+    }
+    if (Number(d.limits.recordOverdueDays) < Number(d.limits.recordRemindDays) + WAITING_LIMITS_REMIND_GAP) return 'tower.checklist.block.limitsGap';
+    return d.source.trim().length < 5 ? 'tower.checklist.block.why' : null;
+  }
   if (item === 'unclaimed_goods') {
     const days = Number(d.keptDays);
     if (!/^\d+$/.test(d.keptDays.trim()) || days < 1 || days > UNCLAIMED_DAYS_MAX) return 'tower.checklist.block.days';
@@ -171,6 +223,7 @@ export function draftBlocker(item: ChecklistItem, d: ChecklistDraft): MessageKey
 
 /** What a tick sends for its item. */
 export function valueOf(item: ChecklistItem, d: ChecklistDraft): Record<string, unknown> {
+  if (item === 'waiting_limits') return Object.fromEntries(LIMIT_FIELDS.map((f) => [f, Number(d.limits[f])]));
   if (item === 'unclaimed_goods') return { keptDays: Number(d.keptDays), notice: d.notice, after: d.after, shopDoes: d.shopDoes };
   return { asked: RECORD_WHO.filter((w) => d.who.includes(w)) };
 }

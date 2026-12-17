@@ -161,6 +161,61 @@ describe('“End your shift?”, the frame’s', () => {
     await tap(withText(document.querySelector('[data-end-sheet]')!, 'button', t('driver.home.keepDriving')));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(endShift).not.toHaveBeenCalled();
+    // No bag aboard: nothing is asked (E13).
+    expect(document.querySelector('[data-end-aboard]')).toBeNull();
+  });
+
+  /* 2026-12-17 — E13: with bags of parcels still aboard, why — one tap of four; "another reason" with a few words. */
+  const aboard = [
+    { kind: 'tote', ref: 'BAG-1', status: 'in_transit', parcels: 3, pickupLabel: 'on board', destLabel: 'Kisumu Sort', weightKg: 4 },
+    { kind: 'tote', ref: 'BAG-2', status: 'in_transit', parcels: 1, pickupLabel: 'on board', destLabel: 'Mawe Shop', weightKg: 1 },
+    { kind: 'tote', ref: 'BAG-3', status: 'claimed', parcels: 2, pickupLabel: 'Mawe Shop', destLabel: 'Kisumu Sort', weightKg: 2 },
+  ];
+  const openWithBags = async (endShift: ReturnType<typeof vi.fn>, onClose = vi.fn()) => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    await act(async () => {
+      render(<EndShiftSheet open onClose={onClose} state={shift({ claims: aboard }) as never} actions={{ endShift } as never} />, host);
+    });
+    return document.querySelector('[data-end-sheet]')!;
+  };
+
+  it('with bags aboard, asks why: the button waits, one tap of a reason lets it end, and the reason goes with it', async () => {
+    const endShift = vi.fn(async () => undefined);
+    const sheet = await openWithBags(endShift);
+    // The two taken on, not the one only claimed.
+    expect(sheet.textContent).toContain(t('driver.endAboard.title', { count: 2 }));
+    expect(sheet.textContent).toContain(t('driver.endAboard.pickFirst'));
+    const end = withText(sheet, 'button', t('driver.home.endConfirm')) as HTMLButtonElement;
+    expect(end.disabled).toBe(true);
+    await tap(end);
+    expect(endShift).not.toHaveBeenCalled();
+    for (const r of ['several_days', 'breakdown', 'closed', 'other'] as const) expect(withText(sheet, 'button', t(`driver.endAboard.reason.${r}`))).toBeTruthy();
+    await tap(withText(sheet, 'button', t('driver.endAboard.reason.breakdown')));
+    expect(withText(sheet, 'button', t('driver.endAboard.reason.breakdown'))!.getAttribute('aria-pressed')).toBe('true');
+    expect(sheet.querySelector('#end-aboard-note')).toBeNull();
+    await tap(withText(sheet, 'button', t('driver.home.endConfirm')));
+    expect(endShift).toHaveBeenCalledWith(undefined, { reason: 'breakdown' });
+  });
+
+  it('“another reason” waits for a few words, read by staff alone, and sends them', async () => {
+    const endShift = vi.fn(async () => undefined);
+    const sheet = await openWithBags(endShift);
+    await tap(withText(sheet, 'button', t('driver.endAboard.reason.other')));
+    expect(sheet.textContent).toContain(t('driver.endAboard.noteHint'));
+    const end = () => withText(sheet, 'button', t('driver.home.endConfirm')) as HTMLButtonElement;
+    const type = async (v: string) =>
+      act(async () => {
+        const input = sheet.querySelector('#end-aboard-note') as HTMLInputElement;
+        input.value = v;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    await type('  ok ');
+    expect(end().disabled).toBe(true);
+    await type('  The road was flooded  ');
+    expect(end().disabled).toBe(false);
+    await tap(end());
+    expect(endShift).toHaveBeenCalledWith(undefined, { reason: 'other', note: 'The road was flooded' });
   });
 
   it('is opened by the green status in the bar on every screen, and is the frame’s alone', () => {

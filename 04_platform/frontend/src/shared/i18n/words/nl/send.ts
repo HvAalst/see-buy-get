@@ -734,4 +734,12 @@ export const words: Record<string, string> = {
   "send.cancel.keep": "Boeking houden",
   "send.road.how": "Hoe een pakket naar een ander EU-land gaat",
   "send.point.closedDays": "Dicht {from} t/m {to}",
+  "send.leftAboard.title": "Je pakket blijft voorlopig in het voertuig",
+  "send.leftAboard.line": "De dienst van de chauffeur eindigde op {when} met het pakket nog aan boord: {reason}. Het gaat verder met een latere dienst.",
+  "send.leftAboard.why.several_days": "een rit van meerdere dagen",
+  "send.leftAboard.why.breakdown": "pech onderweg",
+  "send.leftAboard.why.closed": "de hub of winkel was dicht",
+  "send.leftAboard.why.other": "een andere reden",
+  "send.leftAboard.why.staff": "medewerkers van SeeBuyGet beëindigden de dienst",
+  "send.leftAboard.why.system": "de dienst werd voor de chauffeur beëindigd",
 };

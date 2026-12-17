@@ -913,7 +913,7 @@ describe('NotificationDispatcher — a parcel nobody collects: the shop and the 
     await ruled.events.publish(GlosEvent.Pudo.ParcelWrittenOff, { parcelId: 'PUD-1', agentDid: 'did:agent:9', paidToShop: 0, currency: 'KES', kept: false, rule, country: 'KE', toHub: 'Thika Hub' });
     const [told] = ruled.notifications.inboxFor('did:agent:9');
     // 2026-12-16 — the hub by name, and the notice opens where the shop scans the box out to the driver: one tap.
-    expect(told).toMatchObject({ kind: 'shelf_uncollected', title: 'SeeBuyGet staff closed parcel PUD-1', link: '/?go=handover' });
+    expect(told).toMatchObject({ kind: 'shelf_uncollected', title: 'SeeBuyGet staff closed parcel PUD-1', link: '/?go=handover&box=PUD-1' }); // 2026-12-17 — and names the box, marked there
     expect(told.body).toBe('Nobody collected it. Give the box, with its label on, to the next driver who takes a bag to Thika Hub, and scan it out to them: this notice opens where you do. Under the law of Kenya it is then given to charity.');
     // Under the same rule with no hub serving the shop's area, the shop keeps it aside, and the notice opens the parcel.
     const noHub = harness({ parcel: onShelf, personByHash: rx, agents: shop });

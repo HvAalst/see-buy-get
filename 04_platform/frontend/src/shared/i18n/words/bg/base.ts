@@ -171,6 +171,7 @@ export const words: Record<string, string> = {
   "common.paidDirect.shipperUnpaid": "Шофьори казват, че този товародател не им е платил за {n, plural, one {# товар} other {# товара}}, още неплатени седмица след като са го казали.",
   "common.paidDirect.toastDetail": "Товародателят го вижда на товара, с часа.",
   "common.searchOptions": "Търсене в списъка…",
+  "common.thisOne": "Ето това",
   "common.choose": "Изберете…",
   "common.noMatches": "Нищо в този списък не отговаря на това.",
   "common.listFailed": "Този списък не можа да бъде прочетен в момента.",

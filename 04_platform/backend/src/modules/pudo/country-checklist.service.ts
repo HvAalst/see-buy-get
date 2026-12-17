@@ -6,12 +6,16 @@ import { PersistentMap } from '../../foundation/store/persistent-map';
 import {
   CHECKLIST_ITEMS,
   RECORD_WHO,
+  SETTING_ITEMS,
   SHOP_DOES,
   UNCLAIMED_AFTER,
   UNCLAIMED_DAYS_MAX,
   UNCLAIMED_NOTICES,
   useCountryRuleBook,
+  waitingLimitsBad,
   type ChecklistItem,
+  type CountryItem,
+  type SettingItem,
   type ChecklistValues,
   type CountryRuleBook,
   type RecordWho,
@@ -26,7 +30,7 @@ export interface ChecklistStaff {
 }
 
 /** One answer: what it says, where the law can be read, who gave it and when, and the second person who confirmed it. */
-interface Answer<K extends ChecklistItem = ChecklistItem> {
+interface Answer<K extends CountryItem = CountryItem> {
   value: ChecklistValues[K];
   source: string;
   note?: string;
@@ -49,14 +53,14 @@ export interface ChecklistChange {
 /** A country's answer to one item: the one in force, and a change waiting for a second person. */
 interface Entry {
   country: string;
-  item: ChecklistItem;
+  item: CountryItem;
   current?: Answer;
   pending?: Answer;
   changes: ChecklistChange[];
 }
 
 export interface ChecklistAnswerView {
-  value: ChecklistValues[ChecklistItem];
+  value: ChecklistValues[CountryItem];
   source: string;
   note?: string;
   by: string;
@@ -71,7 +75,7 @@ export interface ChecklistAnswerView {
 export type ChecklistState = 'open' | 'waiting' | 'done' | 'changing';
 
 export interface ChecklistItemView {
-  item: ChecklistItem;
+  item: CountryItem;
   state: ChecklistState;
   current?: ChecklistAnswerView;
   pending?: ChecklistAnswerView;
@@ -80,14 +84,18 @@ export interface ChecklistItemView {
 
 export interface CountryChecklistView {
   country: string;
+  /** What its law says: counted in done, total and complete, each a line of its company's readiness. */
   items: ChecklistItemView[];
+  /** 2026-12-17 — its own figures (SETTING_ITEMS): the defaults hold until set; never counted, never holding the country back. */
+  settings: ChecklistItemView[];
   done: number;
   total: number;
   complete: boolean;
 }
 
+const isSetting = (item: string): item is SettingItem => (SETTING_ITEMS as readonly string[]).includes(item);
 const text = (v: unknown, max: number): string => (typeof v === 'string' ? v.trim().slice(0, max) : '');
-const keyOf = (country: string, item: ChecklistItem) => `${country}:${item}`;
+const keyOf = (country: string, item: CountryItem) => `${country}:${item}`;
 
 /** The English of each item as a company's readiness line (the console says it from its key, `checklist:<item>`). */
 const READY_LABEL: Record<ChecklistItem, (country: string) => string> = {
@@ -105,6 +113,8 @@ const READY_LABEL: Record<ChecklistItem, (country: string) => string> = {
  * - DECLINED by anybody, the person who gave it included, with a reason.
  * Each item is a line of the readiness of the country's company (CompanyReadinessService), so a company is not switched on, nor
  * its country raised to Established or Partnered, before both are in force — exactly where its readiness already stops it.
+ * 2026-12-17 — the country's own figures (SETTING_ITEMS: its waiting limits) are kept here the same way, with why in place of where
+ * the law is: ticked by one, confirmed by a second, declined with a reason. They are no line of readiness: the defaults hold meanwhile.
  */
 @Injectable()
 export class CountryChecklistService implements CountryRuleBook, OnModuleDestroy {
@@ -126,14 +136,14 @@ export class CountryChecklistService implements CountryRuleBook, OnModuleDestroy
 
   /* ------------------------------------------------------------------ read -- */
 
-  answerOf<K extends ChecklistItem>(country: string, item: K): ChecklistValues[K] | undefined {
+  answerOf<K extends CountryItem>(country: string, item: K): ChecklistValues[K] | undefined {
     return this.entries.get(keyOf(country.trim().toUpperCase(), item))?.current?.value as ChecklistValues[K] | undefined;
   }
 
   /** The country's tick list as the console shows it. */
   view(country: string, me?: ChecklistStaff): CountryChecklistView {
     const c = this.countryOf(country);
-    const items = CHECKLIST_ITEMS.map((item): ChecklistItemView => {
+    const line = (item: CountryItem): ChecklistItemView => {
       const e = this.entries.get(keyOf(c, item));
       const state: ChecklistState = e?.current ? (e.pending ? 'changing' : 'done') : e?.pending ? 'waiting' : 'open';
       return {
@@ -143,9 +153,10 @@ export class CountryChecklistService implements CountryRuleBook, OnModuleDestroy
         ...(e?.pending ? { pending: this.shown(e.pending, me) } : {}),
         changes: [...(e?.changes ?? [])].reverse().slice(0, 20),
       };
-    });
+    };
+    const items = CHECKLIST_ITEMS.map(line);
     const done = items.filter((i) => i.current).length;
-    return { country: c, items, done, total: items.length, complete: done === items.length };
+    return { country: c, items, settings: SETTING_ITEMS.map(line), done, total: items.length, complete: done === items.length };
   }
 
   /**
@@ -160,7 +171,9 @@ export class CountryChecklistService implements CountryRuleBook, OnModuleDestroy
       .sort()
       .map((country) => {
         const es = CHECKLIST_ITEMS.map((item) => this.entries.get(keyOf(country, item)));
-        return { country, done: es.filter((e) => e?.current).length, total: CHECKLIST_ITEMS.length, waiting: es.filter((e) => e?.pending).length, unclaimed: Boolean(this.answerOf(country, 'unclaimed_goods')) };
+        // 2026-12-17 — a change of its own figures waiting for a second person is waiting too; only the law's lines are counted done.
+        const own = SETTING_ITEMS.map((item) => this.entries.get(keyOf(country, item)));
+        return { country, done: es.filter((e) => e?.current).length, total: CHECKLIST_ITEMS.length, waiting: [...es, ...own].filter((e) => e?.pending).length, unclaimed: Boolean(this.answerOf(country, 'unclaimed_goods')) };
       });
   }
 
@@ -187,7 +200,8 @@ export class CountryChecklistService implements CountryRuleBook, OnModuleDestroy
     const it = this.itemOf(item);
     const value = this.valueOf(it, input.value);
     const source = text(input.source, 300);
-    if (source.length < 5) throw refused('FIELD_REQUIRED', said('refuse.checklist.sayWhereTheLawIs'), { field: 'source' });
+    // 2026-12-17 — a country's own figures are no law: the reason they are what they are is kept instead, in the same place.
+    if (source.length < 5) throw refused('FIELD_REQUIRED', said(isSetting(it) ? 'refuse.checklist.sayWhyTheseFigures' : 'refuse.checklist.sayWhereTheLawIs'), { field: 'source' });
     const note = text(input.note, 500);
     const e = this.entries.get(keyOf(c, it)) ?? { country: c, item: it, changes: [] };
     const at = new Date(now).toISOString();
@@ -236,15 +250,22 @@ export class CountryChecklistService implements CountryRuleBook, OnModuleDestroy
     return c;
   }
 
-  private itemOf(item: string): ChecklistItem {
-    if (!(CHECKLIST_ITEMS as readonly string[]).includes(item)) throw refused('NOT_FOUND', said('refuse.checklist.noSuchItem'));
-    return item as ChecklistItem;
+  private itemOf(item: string): CountryItem {
+    if (!(CHECKLIST_ITEMS as readonly string[]).includes(item) && !isSetting(item)) throw refused('NOT_FOUND', said('refuse.checklist.noSuchItem'));
+    return item as CountryItem;
   }
 
   /** The answer, checked whole: every part of it said, each one of the choices there are. */
-  private valueOf<K extends ChecklistItem>(item: K, raw: unknown): ChecklistValues[K] {
+  private valueOf<K extends CountryItem>(item: K, raw: unknown): ChecklistValues[K] {
     const v = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
     const bad = (field: string) => refused('VALIDATION_FAILED', said('refuse.checklist.answerEveryPart'), { field });
+    if (item === 'waiting_limits') {
+      // 2026-12-17 — all four, each a whole number within its floor and ceiling (WAITING_LIMITS_BOUNDS), staff told after the reminder.
+      const limits = { recordRemindDays: v.recordRemindDays, recordOverdueDays: v.recordOverdueDays, boxAtShopDays: v.boxAtShopDays, boxWithDriverDays: v.boxWithDriverDays };
+      const wrong = waitingLimitsBad(limits);
+      if (wrong) throw refused('VALIDATION_FAILED', said('refuse.checklist.figuresOutOfBounds'), { field: wrong });
+      return limits as ChecklistValues[K];
+    }
     if (item === 'unclaimed_goods') {
       const keptDays = Number(v.keptDays);
       if (!Number.isInteger(keptDays) || keptDays < 1 || keptDays > UNCLAIMED_DAYS_MAX) throw bad('keptDays');

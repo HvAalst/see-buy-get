@@ -1924,6 +1924,7 @@ export const words: Record<string, string> = {
   "business.parcels.stage.toCollect": "Готова за получаване",
   "business.parcels.stage.collected": "Получена",
   "business.parcels.stage.calledOff": "Отменена",
+  "business.parcels.stage.dealtWith": "Уредена: {after}",
   "business.parcels.stage.problem": "Проблем",
   "business.parcels.fact.from": "Предадена в",
   "business.parcels.fact.to": "Получава се в",

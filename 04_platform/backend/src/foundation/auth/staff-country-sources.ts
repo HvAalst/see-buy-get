@@ -153,6 +153,9 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'GET sbg/route-constraints/:id/photos/:mediaId': record('route-constraint', 'id'),
   'GET sbg/route-constraints/disputed': list({ at: 'items', row: { of: 'route-constraint', id: 'constraintId' } }),
   'POST sbg/route-constraints/:id/clear': record('route-constraint', 'id'),
+  // 2026-12-17 — Awaiting disposal: each row where its parcel is (its shop's country, whose rule for goods nobody collects applies), so
+  // the staff who deal with a country's disposal read its rows, and its notices ("Awaiting disposal", a box waiting long) reach them.
+  'GET sbg/ops/disposal-queue': list({ at: 'rows', row: { of: 'parcel', id: 'parcelId' } }),
   // …and a unit held for tampering — read, its photographs opened, released — in the country of the parcel, the bag or the load.
   'GET sbg/ops/tamper/:ref': record('tamper-unit', 'ref'),
   'GET sbg/ops/tamper/:ref/photos/:mediaId': record('tamper-unit', 'ref'),

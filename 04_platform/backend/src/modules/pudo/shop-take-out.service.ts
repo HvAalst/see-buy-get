@@ -314,7 +314,7 @@ export class ShopTakeOutService implements OnModuleInit {
           currency: t.currency,
           askedAt: t.askedAt,
           ...(t.to ? { to: t.to } : {}),
-          payment: !payout ? 'not_raised' : payout.status === 'requested' ? 'raised' : 'sent',
+          payment: !payout ? 'not_raised' : this.payouts.stoppable(payout) ? 'raised' : 'sent',
           ...(passedBy ? { passedBy } : {}),
         };
       });
@@ -341,7 +341,9 @@ export class ShopTakeOutService implements OnModuleInit {
   private giveBack(record: ShopTakeOutRecord, why: Extract<TakeOutBackWhy, 'cancelled' | 'passed_by' | 'put_back'>, now: number, extra: Partial<ShopTakeOutRecord> = {}): void {
     if (record.state !== 'asked') throw refused('INVALID_STATE', said(record.state === 'paid' ? 'refuse.takeOut.alreadyPaid' : 'refuse.takeOut.alreadyBack'));
     const payout = this.payoutFor(record);
-    if (payout && payout.status !== 'requested') throw refused('CONFLICT', said('refuse.takeOut.alreadySent'));
+    // 2026-12-17 (s4) — raised: stopped only through the one guard the payment run's approval also asks (PayoutService.claimRaised),
+    // so a call-back and an approval end one way. Asked here first only so that nothing is written before the refusal.
+    if (payout) this.payouts.claimRaised(payout, 'stop');
     const at = new Date(now).toISOString();
     const amount = allOrNothing(() => {
       const back = payout
@@ -433,8 +435,9 @@ export class ShopTakeOutService implements OnModuleInit {
       ...(last.backWhy ? { backWhy: last.backWhy } : {}),
       // 2026-12-16 — put back by staff: their reason, as they wrote it, for the shop to read in its own app.
       ...(last.backWhy === 'put_back' && last.putBackWhy ? { putBackWhy: last.putBackWhy } : {}),
-      // 2026-12-16 (G-2) — the shop may cancel it while it is asked or raised, not yet sent.
-      ...(last.state === 'asked' && (!payout || payout.status === 'requested') ? { cancellable: true } : {}),
+      // 2026-12-16 (G-2) — the shop may cancel it while it is asked or raised, not yet sent: 2026-12-17 (s4), the payout side's one
+      // answer, the same its guard asks when the cancel comes.
+      ...(last.state === 'asked' && (!payout || this.payouts.stoppable(payout)) ? { cancellable: true } : {}),
       ...(passedBy ? { passedBy } : {}),
     };
   }

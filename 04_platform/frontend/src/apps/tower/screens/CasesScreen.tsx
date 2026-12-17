@@ -8,6 +8,7 @@ import { ConsolePick } from '../ConsolePick';
 import { closedLine, doneBlocker, eventLine, HOLD_KIND, kindCountLine, kindWords, openFor, ownerLine, RECHECK_CHOICES, severityTone, type CaseListName, type FlagCaseRow } from '../cases';
 import { TamperPanel } from './TamperPanel';
 import { BagsWaitingPanel } from './BagsWaitingPanel';
+import { LeftAboardPanel } from './LeftAboardPanel';
 import { lostLine, lostReasonBlocker, SEARCH_KIND, type LostParcelRow } from '../lost';
 import type { TowerActions, TowerState } from '../useTowerApp';
 
@@ -280,6 +281,8 @@ function CaseDetail({ row, state, actions, onActed, onClose }: { row: FlagCaseRo
       {hold ? <TamperPanel subject={row.subject} live={live} state={state} actions={actions} onReleased={onClose} /> : null}
       {/* 2026-11-06 — closed bags waiting long: offered straight to a driver staff choose. */}
       {live && row.kind === 'Bags_Waiting' ? <BagsWaitingPanel caseId={row.caseId} state={state} actions={actions} /> : null}
+      {/* 2026-12-17 — cargo after a shift: the bags the driver kept aboard with why, and from when each is chased (E13). */}
+      {live && row.kind === 'Cargo_After_Shift' ? <LeftAboardPanel caseId={row.caseId} actions={actions} /> : null}
 
       {live && search && declaring ? (
         <section class="cons__panel">

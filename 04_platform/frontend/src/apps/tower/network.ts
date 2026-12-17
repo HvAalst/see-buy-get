@@ -268,6 +268,26 @@ const DEALT_AFTER: Record<string, MessageKey> = {
   sold: 'tower.parcelStatus.after.sold',
 };
 
+/** 2026-12-17 — why a bag stayed aboard when its driver's shift ended (E13), in words. */
+const LEFT_ABOARD_WHY: Record<string, MessageKey> = {
+  several_days: 'tower.leftAboard.why.several_days',
+  breakdown: 'tower.leftAboard.why.breakdown',
+  closed: 'tower.leftAboard.why.closed',
+  other: 'tower.leftAboard.why.other',
+  staff: 'tower.leftAboard.why.staff',
+  system: 'tower.leftAboard.why.system',
+};
+
+/** 2026-12-17 — why a bag stayed aboard (E13), in words; an unknown why reads as another reason. */
+export function leftAboardWhy(why: string, t: Translate): string {
+  return t(own(LEFT_ABOARD_WHY, why) ?? LEFT_ABOARD_WHY.other);
+}
+
+/** 2026-12-17 — a parcel's step kept aboard its vehicle when the driver's shift ended (E13), said beside its status. */
+export function leftAboardStep(why: string, t: Translate): string {
+  return t('tower.leftAboard.step', { reason: leftAboardWhy(why, t) });
+}
+
 /**
  * A parcel's step in words. 2026-12-16 — `dealtWith`: a closed box dealt with under its country's rule says so, with what was done, in
  * place of "Called off" (its status stays Voided).

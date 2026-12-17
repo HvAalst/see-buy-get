@@ -1372,4 +1372,11 @@ export const words: Record<string, string> = {
   "mdp.closedBox.readyOn": "От {date} служителите на SeeBuyGet са помолени да се погрижат за нея",
   "mdp.closedBox.staffAsked": "Служителите на SeeBuyGet са молени всяка сутрин да се погрижат за нея, докато не запишат какво е направено с нея",
   "mdp.closedBox.takenIn": "Кутия {parcel} е приета: пазете я отделно, до разпореждане.",
+  "mdp.coming.leftAboard": "Остава в превозното средство от {when}: {reason}",
+  "mdp.leftAboard.why.several_days": "курс за няколко дни",
+  "mdp.leftAboard.why.breakdown": "повреда",
+  "mdp.leftAboard.why.closed": "хъбът или магазинът беше затворен",
+  "mdp.leftAboard.why.other": "друга причина",
+  "mdp.leftAboard.why.staff": "служители на SeeBuyGet приключиха смяната",
+  "mdp.leftAboard.why.system": "смяната беше приключена вместо шофьора",
 };

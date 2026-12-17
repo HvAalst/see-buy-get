@@ -734,4 +734,12 @@ export const words: Record<string, string> = {
   "send.cancel.keep": "Baki na nafasi",
   "send.road.how": "Jinsi kifurushi kinavyokwenda nchi nyingine ya EU",
   "send.point.closedDays": "Limefungwa {from} hadi {to}",
+  "send.leftAboard.title": "Kifurushi chako kinabaki garini kwa sasa",
+  "send.leftAboard.line": "Zamu ya dereva iliisha {when} kikiwa bado garini: {reason}. Kitaendelea katika zamu ijayo.",
+  "send.leftAboard.why.several_days": "safari ya siku kadhaa",
+  "send.leftAboard.why.breakdown": "gari liliharibika",
+  "send.leftAboard.why.closed": "kituo au duka lilikuwa limefungwa",
+  "send.leftAboard.why.other": "sababu nyingine",
+  "send.leftAboard.why.staff": "wafanyakazi wa SeeBuyGet walimaliza zamu",
+  "send.leftAboard.why.system": "zamu ilimalizwa kwa niaba ya dereva",
 };

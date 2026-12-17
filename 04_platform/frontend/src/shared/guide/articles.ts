@@ -320,6 +320,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'bus-and-bags', apps: ['agent'], group: 'daily', steps: 8, notes: ['note', 'careful', 'note', 'careful', 'note', 'note', 'note'] },
   // 2026-12-16 — a box staff closed going to the hub (E8, `to_hub`): the shop scans it out, the driver carries it, the hub keeps it.
   { id: 'closed-box-to-the-hub', apps: ['agent', 'driver', 'mdp'], group: 'daily', steps: 4, notes: ['note'] },
+  // 2026-12-17 — a shift ended with bags of parcels still aboard (E13): the driver says why in one tap; the next shop or hub is told.
+  { id: 'bags-aboard-at-shift-end', apps: ['driver', 'agent', 'mdp'], group: 'daily', steps: 4, notes: ['note'] },
   { id: 'undo-a-drop-off', apps: ['agent'], group: 'wrong', steps: 3, notes: ['careful'] },
   { id: 'close-the-shop-for-now', apps: ['agent'], group: 'daily', steps: 3, notes: ['note'] },
   { id: 'wallet-and-earnings', apps: ['agent'], group: 'daily', steps: 6, notes: ['note', 'note', 'note', 'note'] },

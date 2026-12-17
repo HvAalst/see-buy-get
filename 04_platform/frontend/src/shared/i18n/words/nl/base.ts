@@ -171,6 +171,7 @@ export const words: Record<string, string> = {
   "common.paidDirect.shipperUnpaid": "Chauffeurs zeggen dat deze verlader hen niet heeft betaald voor {n, plural, one {# lading} other {# ladingen}}, nog steeds onbetaald een week nadat ze dat zeiden.",
   "common.paidDirect.toastDetail": "De verlader ziet het bij de lading, met het tijdstip.",
   "common.searchOptions": "Zoek in de lijst…",
+  "common.thisOne": "Deze",
   "common.choose": "Kies…",
   "common.noMatches": "Niets in deze lijst komt daarmee overeen.",
   "common.listFailed": "Deze lijst kon nu niet worden gelezen.",

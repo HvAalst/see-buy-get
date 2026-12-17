@@ -244,6 +244,9 @@ export const EN_REFUSALS_COMPANIES = {
   'refuse.checklist.notACountry': '{country} is not a country in the catalogue',
   'refuse.checklist.noSuchItem': 'There is no such line on a country’s tick list',
   'refuse.checklist.answerEveryPart': 'Answer every part of the line, each with one of its choices',
+  // 2026-12-17 — a country's own figures on its tick list (waiting_limits).
+  'refuse.checklist.sayWhyTheseFigures': 'Say why these figures, in a few words: it is kept with the tick list',
+  'refuse.checklist.figuresOutOfBounds': 'Give all four figures as whole days, each within its least and most, and tell staff at least a week after the reminder',
   'refuse.checklist.hubRecordNotDeclared': 'The law of {country} asks the owner of a hub to declare a clean criminal record: tick “I have no criminal record, and SeeBuyGet may check it.”',
   'refuse.checklist.keptDaysNotOver': 'The law of {country} keeps goods nobody collects for {days} days after notice: this parcel may be closed from {day}',
   'refuse.record.notAsked': 'The law of this country asks no criminal record here: there is nothing to declare',

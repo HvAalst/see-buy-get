@@ -21,7 +21,7 @@ import { abroadNote } from '../abroad';
 import { LapsedChoice } from './LapsedChoice';
 import { BuyerReturn } from './BuyerReturn';
 import { nowWithLine, nowWithSince } from '../../../shared/nowWith';
-import { disputeOutcomeWords, isOffLadder, ladderFor, ladderIndex, lateLine, parcelRowLine, relationWord, sortForPerson, statusPresentation, stepTime } from '../logic';
+import { disputeOutcomeWords, isOffLadder, ladderFor, ladderIndex, lateLine, leftAboardLine, parcelRowLine, relationWord, sortForPerson, statusPresentation, stepTime } from '../logic';
 import { MERCHANT_TAGS, POSITIVE_TAGS, type MerchantTag } from '../../../lib/sbg/personas/consumer';
 import type { ConsumerParcelView, FreightShipmentView, ParcelStatus } from '../types';
 import type { SendActions, SendState } from '../useSendApp';
@@ -268,6 +268,8 @@ function ParcelDetail({ parcel, state, actions, client }: { parcel: ConsumerParc
       </section>
 
       {parcel.runningLate ? <Note tone="warn" icon="clock" title={t('send.late.title')} detail={lateLine(parcel.runningLate, t)} /> : null}
+      {/* 2026-12-17 — kept aboard its vehicle when the driver's shift ended (E13): why, and that it goes on with a later shift. */}
+      {parcel.leftAboard ? <Note tone="info" icon="bag" title={t('send.leftAboard.title')} detail={leftAboardLine(parcel.leftAboard, t)} /> : null}
 
       {/* 2026-11-21 — booked and not handed in: paid online, its label to print at home; or the way to pay now (the payments plan, 5a). */}
       {parcel.relation === 'sent' && parcel.status === 'Created' ? (

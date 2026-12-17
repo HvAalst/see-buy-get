@@ -1924,6 +1924,7 @@ export const words: Record<string, string> = {
   "business.parcels.stage.toCollect": "Klaar om op te halen",
   "business.parcels.stage.collected": "Opgehaald",
   "business.parcels.stage.calledOff": "Afgeblazen",
+  "business.parcels.stage.dealtWith": "Afgehandeld: {after}",
   "business.parcels.stage.problem": "Een probleem",
   "business.parcels.fact.from": "Ingeleverd bij",
   "business.parcels.fact.to": "Op te halen bij",

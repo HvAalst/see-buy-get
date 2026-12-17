@@ -50,7 +50,8 @@ function setUp(ds: Drv[] = [{ did: 'did:glos:drv1', displayName: 'Baraka' }]) {
   };
   const bell: Array<{ to: string; kind: string; title: string; body: string; link?: string }> = [];
   const notifications = { notify: async (to: string, n: { kind: string; title: string; body: string; link?: string }) => (bell.push({ to, kind: n.kind, title: n.title, body: n.body, link: n.link }), {}) };
-  const svc = new RecordDeclarationService(agents, mdps as never, drivers as never, notifications as never);
+  const fleets = { get: (did: string) => (did === 'did:glos:fleet1' ? { companyName: 'Haraka Fleet', contactPhone: '+254700000001' } : (() => { throw new Error('no fleet'); })()) };
+  const svc = new RecordDeclarationService(agents, mdps as never, drivers as never, notifications as never, fleets as never);
   return { agents, svc, bell };
 }
 
@@ -141,6 +142,52 @@ describe('a declaration missing (E5)', () => {
     expect(svc.ask(NOW + 14 * DAY)).toBe(2);
     expect(office()[1].title).toBe('Reminder: 1 of your drivers still needs a record check');
     expect(svc.ask(NOW + 15 * DAY)).toBe(0);
+  });
+
+  it('2026-12-17 (round 4) — a fleet office silent past the limit after it was asked is a line on staff’s list, and told to them; its drivers stay its own', () => {
+    useCountryRuleBook(ruleBookOf({ KE: { criminal_record: { asked: ['driver'] } } as never }));
+    const ds: Drv[] = [
+      { did: 'did:glos:f1', displayName: 'Fleet One', managerDid: 'did:glos:fleet1' },
+      { did: 'did:glos:f2', displayName: 'Fleet Two', managerDid: 'did:glos:fleet1' },
+      { did: 'did:glos:g1', displayName: 'Other Fleet', managerDid: 'did:glos:fleet9' },
+    ];
+    const { svc } = setUp(ds);
+    svc.ask(NOW);
+    const fleetRows = (at: number) => svc.missing(at).filter((r) => r.kind === 'fleet');
+    // Within the limit the office is the office's to chase itself: nothing on staff's list, nothing told.
+    expect(fleetRows(NOW + 30 * DAY)).toEqual([]);
+    expect(svc.overdue(NOW + 30 * DAY).filter((r) => r.kind === 'fleet')).toEqual([]);
+    // Past it: one line an office, naming it, how many drivers, since when it was asked, and its number to call.
+    // (By name: an office whose record cannot be read is named by its DID.)
+    expect(fleetRows(NOW + 31 * DAY)).toEqual([
+      { kind: 'fleet', id: 'did:glos:fleet9', name: 'did:glos:fleet9', country: 'KE', askedAt: new Date(NOW).toISOString(), missingSince: new Date(NOW).toISOString(), drivers: 1 },
+      { kind: 'fleet', id: 'did:glos:fleet1', name: 'Haraka Fleet', country: 'KE', askedAt: new Date(NOW).toISOString(), missingSince: new Date(NOW).toISOString(), drivers: 2, phone: '+254700000001' },
+    ]);
+    expect(svc.overdue(NOW + 31 * DAY).filter((r) => r.kind === 'fleet').map((r) => r.id)).toEqual(['did:glos:fleet9', 'did:glos:fleet1']);
+    // Never a driver's own line: staff do not tick a fleet's driver (E12).
+    expect(svc.missing(NOW + 31 * DAY).filter((r) => r.kind === 'driver')).toEqual([]);
+    // The office ticks one: the line counts the other; ticks both, it is gone.
+    ds[0].clear = true;
+    expect(fleetRows(NOW + 31 * DAY).find((r) => r.id === 'did:glos:fleet1')?.drivers).toBe(1);
+    ds[1].clear = true;
+    expect(fleetRows(NOW + 31 * DAY).map((r) => r.id)).toEqual(['did:glos:fleet9']);
+  });
+
+  it('2026-12-17 (round 4) — a country’s own waiting limits: reminded and told on its days, another country on the defaults', () => {
+    const limits = { recordRemindDays: 7, recordOverdueDays: 14, boxAtShopDays: 7, boxWithDriverDays: 2 };
+    useCountryRuleBook(ruleBookOf({ KE: { criminal_record: { asked: ['shop', 'hub', 'driver'] }, waiting_limits: limits } as never }));
+    const ds: Drv[] = [{ did: 'did:glos:f1', displayName: 'Fleet One', managerDid: 'did:glos:fleet1' }];
+    const { agents, svc, bell } = setUp(ds);
+    shopIn(agents);
+    // The shop, the hub and the fleet's office asked.
+    expect(svc.ask(NOW)).toBe(3);
+    expect(svc.ask(NOW + 6 * DAY)).toBe(0);
+    // Reminded on the 7th day, as Kenya set it — not the 14th.
+    expect(svc.ask(NOW + 7 * DAY)).toBe(3);
+    expect(bell.slice(3).every((b) => b.title.startsWith('Reminder'))).toBe(true);
+    // Told to staff past 14 days, not 30: the shop, the hub, and the fleet's office.
+    expect(svc.overdue(NOW + 14 * DAY)).toEqual([]);
+    expect(svc.overdue(NOW + 15 * DAY).map((r) => r.kind)).toEqual(['shop', 'hub', 'fleet']);
   });
 
   it('a hub’s own counter is the hub’s: never asked as a shop', () => {

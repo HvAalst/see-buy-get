@@ -280,9 +280,19 @@ export function createDriverApi(sbg: SbgClient) {
 
     /** End the shift (decouple). */
     /** End the shift — with what the odometer says now, if the driver read it. It never stops the shift ending. */
-    endSession: (did: string, odometerKm?: number) =>
+    // 2026-12-17 — and, with bags of parcels still aboard, why they stay (E13): one of four, and a few words for "another reason".
+    endSession: (did: string, odometerKm?: number, leftAboard?: { reason: 'several_days' | 'breakdown' | 'closed' | 'other'; note?: string }) =>
       // Round 24 — dated now, when the driver ends it: a shift ended with no signal is sent later with this body as it is.
-      sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/end-session', { params: { path: { did } }, body: { ...(odometerKm !== undefined ? { odometerKm } : {}), observedAt: new Date().toISOString() } })),
+      sbg.request((c) =>
+        c.POST('/v1/sbg/fleet/drivers/{did}/end-session', {
+          params: { path: { did } },
+          body: {
+            ...(odometerKm !== undefined ? { odometerKm } : {}),
+            ...(leftAboard ? { leftAboard: leftAboard.reason, ...(leftAboard.note?.trim() ? { leftAboardNote: leftAboard.note.trim() } : {}) } : {}),
+            observedAt: new Date().toISOString(),
+          },
+        }),
+      ),
 
     /** 2026-11-15 — the loads whose pay is held for a problem the sender reported, and the driver's one answer (the hold). */
     heldProblems: (did: string) => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/{did}/held-problems', { params: { path: { did } } })),

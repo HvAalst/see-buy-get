@@ -31,7 +31,8 @@ import { GazetteerGeocoder, GEOCODER } from './geocoder';
 import { HeuristicRouter, ROUTER } from './router';
 import { ReturnService } from './return.service';
 import { UnclaimedService } from './unclaimed.service';
-import { BOX_WAITS_LONG_DAYS, BOX_WITH_DRIVER_LONG_DAYS, ClosedBoxService } from './closed-box.service';
+import { BOX_LINK_MOST, BOX_WAITS_LONG_DAYS, BOX_WITH_DRIVER_LONG_DAYS, boxLink, ClosedBoxService } from './closed-box.service';
+import { BusinessParcelService } from './business-parcel.service';
 import { NotificationService } from './notification.service';
 import { UNCOLLECTED_H } from './pudo.config';
 import { DigitalTwinService } from '../m7/digital-twin.service';
@@ -262,6 +263,9 @@ describe('a box staff closed, going to the hub (E8)', () => {
     // 2026-12-16 — the trail's last step says what was done, so no screen reads it as "Voided".
     expect(p.scans[p.scans.length - 1].dealtWith).toBe('charity');
     expect(dealtWithOf(p)).toBe('charity');
+    // 2026-12-17 (q4 1) — the Business app's parcel list reads it too: its row carries what was done, as its steps do, for the tag.
+    const business = Object.assign(Object.create(BusinessParcelService.prototype), { senders: new Map(), agents, vendors, doors: { viewOf: () => undefined } }) as unknown as { rowOf(x: typeof p): { dealtWith?: string; status: string } };
+    expect(business.rowOf(p)).toMatchObject({ status: 'Voided', dealtWith: 'charity' });
     expect(boxes.atHub(hub.mdpId).kept).toEqual([]);
     expect(unclaimed.awaitingDisposal().map((r) => r.parcelId)).not.toContain(parcel.parcelId);
     expect(() => boxes.dispose(parcel.parcelId, 'ops')).toThrow(/recorded already/);
@@ -316,7 +320,7 @@ describe('a box staff closed, going to the hub (E8)', () => {
     );
   }
 
-  it('2026-12-16: the driver collecting a bag for its hub at its shop is told of the box — once a day, opening their loads', () => {
+  it('2026-12-16: the driver collecting a bag for its hub at its shop is told of the box — once a day, opening their loads at the box', () => {
     const { parcel, to } = givenUp();
     const hub = kisumuHub();
     unclaimed.writeOff(parcel.parcelId, 'ops', 'under KE rules');
@@ -328,7 +332,8 @@ describe('a box staff closed, going to the hub (E8)', () => {
     expect(boxes.tellDrivers()).toBe(0);
     bagWaitingAt(to.did, hub.mdpId);
     expect(boxes.tellDrivers()).toBe(1);
-    expect(bells()).toEqual([['did:driver:1', expect.objectContaining({ link: '/?go=loads', title: 'A closed box to take to Kisumu Sort' })]]);
+    // 2026-12-17 (q4 2) — the link names the box, so the driver's list marks it.
+    expect(bells()).toEqual([['did:driver:1', expect.objectContaining({ link: `/?go=loads&box=${parcel.parcelId}`, title: 'A closed box to take to Kisumu Sort' })]]);
     expect(bells()[0][1].body).toContain(parcel.parcelId);
     // The next look the same day tells nobody again; the next day, once more.
     expect(boxes.tellDrivers()).toBe(0);
@@ -336,7 +341,7 @@ describe('a box staff closed, going to the hub (E8)', () => {
     expect(bells()).toHaveLength(2);
   });
 
-  it('2026-12-16: the hub is told when the shop hands its box to a driver, opening "Drop a bag"', () => {
+  it('2026-12-16: the hub is told when the shop hands its box to a driver, opening "Drop a bag" at the box', () => {
     const { parcel, to } = givenUp();
     const hub = kisumuHub();
     unclaimed.writeOff(parcel.parcelId, 'ops', 'under KE rules');
@@ -345,9 +350,27 @@ describe('a box staff closed, going to the hub (E8)', () => {
     expect(() => boxes.handToDriver(to.did, 'NOBODY', [parcel.parcelId])).toThrow();
     expect(bells()).toEqual([]);
     boxes.handToDriver(to.did, 'DRV-1', [parcel.parcelId]);
-    expect(bells()).toEqual([[hub.did, expect.objectContaining({ link: '/?go=drop', title: 'A closed box is on its way to you' })]]);
+    expect(bells()).toEqual([[hub.did, expect.objectContaining({ link: `/?go=drop&box=${parcel.parcelId}`, title: 'A closed box is on its way to you' })]]);
     expect(bells()[0][1].body).toContain(parcel.parcelId);
     expect(bells()[0][1].body).toContain(to.shopName);
+  });
+
+  it('2026-12-17 (q4 2): a box link names its boxes — encoded, comma-separated, at most a card’s worth; none, the screen alone', () => {
+    expect(boxLink('/?go=drop', ['P1', 'P 2'])).toBe('/?go=drop&box=P1,P%202');
+    expect(boxLink('/?go=loads', [])).toBe('/?go=loads');
+    const many = Array.from({ length: BOX_LINK_MOST + 5 }, (_, i) => `P${i}`);
+    expect(boxLink('/?go=drop', many).split('box=')[1].split(',')).toHaveLength(BOX_LINK_MOST);
+  });
+
+  it('2026-12-17 (q4 2): each row of "Awaiting disposal" a staff notice tells of opens that row — the box, by its parcel', () => {
+    const { parcel } = givenUp();
+    kisumuHub();
+    unclaimed.writeOff(parcel.parcelId, 'ops', 'under KE rules');
+    jest.spyOn(totes, 'atLocation').mockImplementation(() => []);
+    parcels.get(parcel.parcelId).disposal!.at = daysAgo(90);
+    const disposal = staffNoticeSources({ unclaimed }).find((s) => s.key === 'disposal')!;
+    // 2026-12-17 — with its parcel as the record its country is read off: told to the staff of that country (staff-country-sources.ts).
+    expect(disposal.read(Date.now())).toEqual([{ id: `boxwaiting:${parcel.parcelId}`, recordId: parcel.parcelId, opens: parcel.parcelId }]);
   });
 
   it('2026-12-16: a driver cannot end their shift with a closed box aboard — refused in words until the hub scans it in', () => {
@@ -410,5 +433,25 @@ describe('a box staff closed, going to the hub (E8)', () => {
     boxes.takeIn(hub.mdpId, parcel.parcelId, 'floor');
     expect(row(late)?.waitingLong).toBeUndefined();
     expect(reported(late)).not.toContain(`boxwaiting:${parcel.parcelId}`);
+  });
+
+  it('2026-12-17 (p4): the days a box waits before staff are told are its shop’s country’s own, where it set them on its tick list', () => {
+    // Kenya waits 3 days at a shop and 4 with a driver, not 7 and 2.
+    useCountryRuleBook(ruleBookOf({ KE: { unclaimed_goods: KE_RULE, waiting_limits: { recordRemindDays: 14, recordOverdueDays: 30, boxAtShopDays: 3, boxWithDriverDays: 4 } } }));
+    const { parcel, to } = givenUp();
+    const hub = kisumuHub();
+    unclaimed.writeOff(parcel.parcelId, 'ops', 'under KE rules');
+    const row = (now: number) => unclaimed.awaitingDisposal(now).find((r) => r.parcelId === parcel.parcelId)?.box;
+    jest.spyOn(totes, 'atLocation').mockImplementation(() => []);
+    parcels.get(parcel.parcelId).disposal!.at = daysAgo(2);
+    expect(row(Date.now())?.waitingLong).toBeUndefined();
+    parcels.get(parcel.parcelId).disposal!.at = daysAgo(3);
+    expect(row(Date.now())?.waitingLong).toBe(true);
+    // With its driver: past the default 2 days, still within Kenya's 4.
+    driverGoingTo(hub.mdpId);
+    const handedAt = Date.now();
+    boxes.handToDriver(to.did, 'DRV-1', [parcel.parcelId], handedAt);
+    expect(row(handedAt + 3 * DAY)?.waitingLong).toBeUndefined();
+    expect(row(handedAt + 4 * DAY)?.waitingLong).toBe(true);
   });
 });

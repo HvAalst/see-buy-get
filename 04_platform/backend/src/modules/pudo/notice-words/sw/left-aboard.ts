@@ -1,0 +1,15 @@
+import type { EN_LEFT_ABOARD } from '../en/left-aboard';
+
+export const SW_LEFT_ABOARD: Record<keyof typeof EN_LEFT_ABOARD, string> = {
+  'refuse.leftAboard.reasonNeeded': '{count, plural, one {Mfuko {bags} bado uko garini. Sema kwa nini unabaki nawe kabla ya kumaliza zamu yako.} other {Mifuko # bado iko garini ({bags}). Sema kwa nini inabaki nawe kabla ya kumaliza zamu yako.}}',
+  'refuse.leftAboard.otherNeedsWords': 'Sema kwa maneno machache kwa nini mifuko inabaki garini',
+  'leftAboard.reason.several_days': 'safari ya siku kadhaa',
+  'leftAboard.reason.breakdown': 'gari kuharibika',
+  'leftAboard.reason.closed': 'kituo au duka lilikuwa limefungwa',
+  'leftAboard.reason.other': 'sababu nyingine aliyoitoa dereva',
+  'leftAboard.reason.staff': 'zamu ilimalizwa na wafanyakazi wa SeeBuyGet',
+  'leftAboard.reason.system': 'zamu ilimalizwa kwa niaba ya dereva',
+  'scanNote.leftAboard': 'kimebaki garini zamu ilipoisha: {reason}',
+  'leftAboard.place.title': '{count, plural, one {Mfuko wako unabaki garini} other {Mifuko yako # inabaki garini}}',
+  'leftAboard.place.body': '{driver} alimaliza zamu akiwa bado na {bags} garini: {reason}. {count, plural, one {Utaufikia} other {Utaifikia}} katika zamu inayofuata.',
+};

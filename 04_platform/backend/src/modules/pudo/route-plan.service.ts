@@ -113,13 +113,15 @@ export class RoutePlanService implements RouteKeeper, OnModuleInit, OnModuleDest
         }
         if (readyAt < Date.parse(plan.pickupReadyAt) + EXPECTED_LATE_TELL_H * 3_600_000) continue;
         const before = plan.lateTold;
+        const was = plan.expectedAt;
         plan.expectedAt = new Date(readyAt).toISOString();
         this.sayIfLate(parcel, plan);
         if (plan.lateTold !== before) {
           told += 1;
-          this.parcels.notePlan(parcel);
           if (status === 'At_MDP' && parcel.atMdpId) lateAtHub.set(parcel.atMdpId, [...(lateAtHub.get(parcel.atMdpId) ?? []), parcel]);
         }
+        // 2026-12-17 (R) — its estimate made again is kept, said late or not: the day it now says may be one its shop is closed on.
+        if (plan.lateTold !== before || plan.expectedAt !== was) this.parcels.notePlan(parcel);
       }
     }
     // 2026-11-06 — …and each parcel ON A VEHICLE (the owner: "I follow point 1 to 6"): it reaches its next stop when the
@@ -132,12 +134,11 @@ export class RoutePlanService implements RouteKeeper, OnModuleInit, OnModuleDest
       const readyAt = this.readyFromTheRoad(parcel, plan, now);
       if (readyAt === undefined || readyAt < Date.parse(plan.pickupReadyAt) + EXPECTED_LATE_TELL_H * 3_600_000) continue;
       const before = plan.lateTold;
+      const wasExpected = plan.expectedAt;
       plan.expectedAt = new Date(readyAt).toISOString();
       this.sayIfLate(parcel, plan);
-      if (plan.lateTold !== before) {
-        told += 1;
-        this.parcels.notePlan(parcel);
-      }
+      if (plan.lateTold !== before) told += 1;
+      if (plan.lateTold !== before || plan.expectedAt !== wasExpected) this.parcels.notePlan(parcel);
     }
     this.tellHubs(lateAtHub, now);
     return told;
@@ -285,7 +286,7 @@ export class RoutePlanService implements RouteKeeper, OnModuleInit, OnModuleDest
     const shop = this.agents.find(toDid);
     if (last?.id === fromDid && shop) plan.hops = [...plan.hops.slice(0, -1), { type: 'pudo', id: shop.did, label: shop.shopName, zone: shop.zone }];
     if (plan.heading?.to === fromDid) delete plan.heading;
-    this.parcels.notePlan(parcel);
+    // 2026-12-17 (R) — kept by its one caller with its new shop, in one write (ParcelService.changePickupShop, through notePlan).
   }
 
   sortTarget(parcel: Parcel, mdpId: string, ahead = false): { type: 'pudo' | 'mdp'; id: string; label: string; zone: string } | undefined {

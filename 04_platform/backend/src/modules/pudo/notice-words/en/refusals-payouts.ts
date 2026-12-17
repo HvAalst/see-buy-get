@@ -33,6 +33,7 @@ export const EN_REFUSALS_PAYOUTS = {
   'refuse.payoutNumber.tooManyCodes': 'Too many codes asked for today',
 
   'refuse.payout.submitRequested': 'Payout is {status} — only a requested payout can be submitted',
+  'refuse.payout.cancelledBeforeSent': 'It was cancelled before it was sent, so there is nothing to send. Read the list again: its row says who cancelled it.',
   'refuse.payout.secondApproves': 'A second member of staff approves a payout — not the one who raised it',
   'refuse.payout.giveReceipt': 'Give the M-Pesa receipt (the transaction ID on the M-Pesa portal): this payout was sent through M-Pesa',
   'refuse.payout.mpesaNotAnswered': 'M-Pesa has not answered this payment yet: its answer settles or fails it. If none comes, it can be marked failed after a day, once the M-Pesa portal shows it was not paid.',

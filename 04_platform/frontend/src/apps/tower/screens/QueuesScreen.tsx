@@ -13,6 +13,7 @@ import { renewalBlocker } from '../../../shared/papers';
 import { FleetsPanel } from './FleetsPanel';
 import { MissingDeclarationsPanel } from './MissingDeclarationsPanel';
 import { HeldPayPanel } from './HeldPayPanel';
+import { boxRowId, isSought, leadOf, SoughtMark, useSoughtBoxes, type SoughtBoxes } from '../../../shared/soughtBox';
 import { useT, readerLocale, formatDate, type Translate, type MessageKey } from '../../../shared/i18n';
 import { telOf } from '../../../shared/hubReach';
 import { platformOf } from '../../../shared/install';
@@ -465,6 +466,11 @@ function ClaimForm({
 export function DisposalScreen({ state, actions }: { state: TowerState; actions: TowerActions }) {
   const t = useT();
   const rows = state.disposal;
+  // 2026-12-17 (q4 2) — the row a staff notice named (`?go=disposal&box=<parcel>`): marked "This one" and brought into sight, on
+  // whichever page it stands (searched for when it is past the first).
+  const sought = useSoughtBoxes();
+  const lead = leadOf(sought, rows ?? []);
+  const leadAt = lead && rows ? rows.findIndex((r) => r.parcelId === lead) : -1;
 
   return (
     <>
@@ -489,7 +495,7 @@ export function DisposalScreen({ state, actions }: { state: TowerState; actions:
         emptyBody={t('tower.disposal.emptyBody')}
       >
         {rows?.length ? (
-          <Listing rows={rows} words={(row) => [row.parcelId, row.shopName, row.agentDid]}>
+          <Listing rows={rows} words={(row) => [row.parcelId, row.shopName, row.agentDid]} asked={leadAt >= LISTING_PAGE ? lead : null}>
             {(shown) => (
           <table class="ctbl ctbl--stack">
             <thead>
@@ -504,7 +510,7 @@ export function DisposalScreen({ state, actions }: { state: TowerState; actions:
             </thead>
             <tbody>
               {shown.map((row) => (
-                <DisposalRowView key={row.parcelId} row={row} state={state} actions={actions} />
+                <DisposalRowView key={row.parcelId} row={row} state={state} actions={actions} sought={isSought(sought, row.parcelId) ? sought : null} lead={row.parcelId === lead} />
               ))}
             </tbody>
           </table>
@@ -516,16 +522,18 @@ export function DisposalScreen({ state, actions }: { state: TowerState; actions:
   );
 }
 
-function DisposalRowView({ row, state, actions }: { row: DisposalRow; state: TowerState; actions: TowerActions }) {
+function DisposalRowView({ row, state, actions, sought = null, lead = false }: { row: DisposalRow; state: TowerState; actions: TowerActions; sought?: SoughtBoxes | null; lead?: boolean }) {
   const t = useT();
   const open = state.openId === row.parcelId;
   const long = row.heldDays >= DISPOSAL_LONG_DAYS;
 
   return (
     <>
-      <tr class={open ? 'is-open' : undefined}>
+      <tr id={boxRowId(row.parcelId)} tabIndex={-1} class={[open ? 'is-open' : '', sought ? 'is-sought' : ''].filter(Boolean).join(' ') || undefined} aria-current={sought ? 'true' : undefined}>
         <td class="ctbl__strong">
           {row.parcelId}
+          {/* 2026-12-17 (q4 2) — the one a staff notice named: said in words beside the outline. */}
+          {sought ? <div><SoughtMark parcelId={row.parcelId} sought={sought} lead={lead} inConsole /></div> : null}
           {/* 2026-12-14 — why it is here, in words: given up by its receiver, or no answer from them (never "given up"). */}
           {row.why ? <div><span class="ctag ctag--info">{t(row.why === 'no_answer' ? 'tower.disposal.why.no_answer' : 'tower.disposal.why.given_up')}</span></div> : null}
           {/* 2026-12-15 — kept on its shelf by an earlier close with no rule in force; back now that its country's rule is known. */}
@@ -683,6 +691,9 @@ export function ApprovalsScreen({ state, actions }: { state: TowerState; actions
   const rows = state.approvals;
   // 2026-11-30 — what is typed in a row (a reason, a date) is kept while the row is off the page, so the queue can be searched and paged.
   const kept = useKeptStore();
+  // 2026-12-17 (round 4) — a fleet asked for from a fleet office's line under Declarations missing: its row under Fleets, in view and marked.
+  const [shownFleet, setShownFleet] = useState<{ did: string; at: number } | null>(null);
+  const fleetListed = (did: string) => (state.fleets ?? []).some((f) => f.did === did);
 
   return (
     <>
@@ -726,7 +737,7 @@ export function ApprovalsScreen({ state, actions }: { state: TowerState; actions
       <DriverApplicationsPanel state={state} actions={actions} />
 
       {/* 2026-12-16 — let in before their country asked a criminal record, asked it now: nobody stopped, each asked or checked. */}
-      <MissingDeclarationsPanel client={actions.client?.() ?? null} />
+      <MissingDeclarationsPanel client={actions.client?.() ?? null} fleetListed={fleetListed} onShowFleet={(did) => setShownFleet({ did, at: Date.now() })} />
 
       <HubApplicationsPanel state={state} actions={actions} />
 
@@ -738,7 +749,7 @@ export function ApprovalsScreen({ state, actions }: { state: TowerState; actions
 
       <BadgePhotosPanel state={state} actions={actions} />
 
-      <FleetsPanel state={state} actions={actions} />
+      <FleetsPanel state={state} actions={actions} shown={shownFleet} />
 
       <StalledPanel rows={state.stalled} />
     </>

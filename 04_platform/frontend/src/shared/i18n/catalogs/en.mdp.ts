@@ -1421,4 +1421,11 @@ export const enMdp = {
   'mdp.closedBox.readyOn': 'SeeBuyGet staff are asked to deal with it from {date}',
   'mdp.closedBox.staffAsked': 'SeeBuyGet staff are asked to deal with it each morning, until they record what was done with it',
   'mdp.closedBox.takenIn': 'Box {parcel} taken in: keep it apart, for disposal.',
+  'mdp.coming.leftAboard': 'Kept aboard since {when}: {reason}',
+  'mdp.leftAboard.why.several_days': 'a run over several days',
+  'mdp.leftAboard.why.breakdown': 'a breakdown',
+  'mdp.leftAboard.why.closed': 'the hub or shop was closed',
+  'mdp.leftAboard.why.other': 'another reason',
+  'mdp.leftAboard.why.staff': 'SeeBuyGet staff ended the shift',
+  'mdp.leftAboard.why.system': 'the shift was ended for the driver',
 };

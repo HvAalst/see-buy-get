@@ -31,6 +31,7 @@ export const BG_REFUSALS_PAYOUTS: Record<keyof typeof EN_REFUSALS_PAYOUTS, strin
   'refuse.payoutNumber.tooManyCodes': 'Днес са поискани твърде много кодове',
 
   'refuse.payout.submitRequested': 'Състоянието на изплащането е: {status} — само поискано изплащане може да бъде подадено',
+  'refuse.payout.cancelledBeforeSent': 'Беше отменено, преди да бъде изпратено, затова няма какво да се изпрати. Прочетете списъка отново: редът му казва кой го е отменил.',
   'refuse.payout.secondApproves': 'Изплащане одобрява втори член на екипа — не този, който го е създал',
   'refuse.payout.giveReceipt': 'Въведете разписката от M-Pesa (идентификатора на транзакцията в портала на M-Pesa): това изплащане е изпратено чрез M-Pesa',
   'refuse.payout.mpesaNotAnswered': 'M-Pesa още не е отговорила за това плащане: нейният отговор го приключва или го проваля. Ако не дойде, след един ден може да бъде отбелязано като неуспешно, щом порталът на M-Pesa покаже, че не е платено.',

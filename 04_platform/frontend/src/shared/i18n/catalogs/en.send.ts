@@ -815,4 +815,12 @@ export const enSend = {
   // 2026-11-23 — the help page of a parcel to another EU country, linked where it is booked.
   'send.road.how': 'How a parcel to another EU country goes',
   'send.point.closedDays': 'Closed {from} to {to}',
+  'send.leftAboard.title': 'Your parcel stays on its vehicle for now',
+  'send.leftAboard.line': 'The driver’s shift ended on {when} with it still aboard: {reason}. It goes on with a later shift.',
+  'send.leftAboard.why.several_days': 'a run over several days',
+  'send.leftAboard.why.breakdown': 'a breakdown',
+  'send.leftAboard.why.closed': 'the hub or shop was closed',
+  'send.leftAboard.why.other': 'another reason',
+  'send.leftAboard.why.staff': 'SeeBuyGet staff ended the shift',
+  'send.leftAboard.why.system': 'the shift was ended for the driver',
 };

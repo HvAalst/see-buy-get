@@ -77,10 +77,18 @@ export interface WaitingItem {
   /**
    * 2026-12-16 — the country whose row of its screen a notice of it opens, in one tap (a tick-list answer waiting for a second person
    * opens that country's tick list on Where we operate: `?go=presence&checklist=<code>`). Only where everything the notice is about is
-   * that one row; a notice of several things opens the screen.
+   * that one row; a notice of several things opens the screen. 2026-12-17 (q4 2) — or the parcel whose row of Awaiting disposal it
+   * opens (`?go=disposal&box=<parcel>`): the address's name for it is the screen's (OPENS_PARAM).
    */
   opens?: string;
 }
+
+/**
+ * 2026-12-17 (q4 2) — what the console's address calls the row a notice opens, by the screen it is on: a country's tick list on Where we
+ * operate (`checklist`), a parcel's row on Awaiting disposal (`box`, as the phone apps' box notices name it). A screen not listed opens
+ * as a screen.
+ */
+export const OPENS_PARAM: Partial<Record<NoticeScreen, 'checklist' | 'box'>> = { presence: 'checklist', disposal: 'box' };
 
 /** A member of staff's own say over their notices. */
 export interface StaffNoticeSettings {

@@ -88,7 +88,8 @@ export interface RouteKeeper {
   arrived(parcel: Parcel, where: string, by: string): { planned: string } | undefined;
   /**
    * 2026-11-06 — its pickup shop changed, its own being closed (ShopChoiceService): the step kept — the shop it was planned
-   * to, the one it goes to now, why, by whom — and the new shop its plan's last stop, the way there as it was.
+   * to, the one it goes to now, why, by whom — and the new shop its plan's last stop, the way there as it was. Changed in place
+   * only: its caller (ParcelService.changePickupShop) keeps it with the new shop through notePlan, in one write.
    */
   changeDestination(parcel: Parcel, fromDid: string, toDid: string, by: string, reason: OffPlanReason): void;
   /** The network sends it to `to` instead of its next stop (a full hub, a hub no longer used): recorded, the plan made again. */

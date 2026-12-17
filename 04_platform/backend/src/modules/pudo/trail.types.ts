@@ -26,6 +26,8 @@ export class TrailStep {
   @ApiPropertyOptional() txId?: string;
   /** 2026-12-16 — a parcel's step that ended a closed box under its country's rule: what was done, said in place of its status. */
   @ApiPropertyOptional({ enum: ['kept', 'charity', 'destroyed', 'sold'] }) dealtWith?: string;
+  /** 2026-12-17 — a parcel's step kept aboard its vehicle when the driver's shift ended (E13): why, said beside its status. */
+  @ApiPropertyOptional({ enum: ['several_days', 'breakdown', 'closed', 'other', 'staff', 'system'] }) leftAboard?: string;
 }
 
 /** The chain as a whole: every anchor walked. */

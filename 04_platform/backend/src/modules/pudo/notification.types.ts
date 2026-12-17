@@ -179,6 +179,8 @@ export const NOTIFICATION_KINDS = [
   'pickup_ahead',
   /** 2026-12-16 — a closed box (E8): to a driver, one waits where they collect a bag for its hub; to a hub, one is on its way to it. */
   'closed_box',
+  /** 2026-12-17 — to a bag's next shop or hub: its driver ended the shift with it still aboard, and why (E13). */
+  'bag_left_aboard',
   'message',
   /**
    * Joining stopped short, and the applicant is the one who can finish it.

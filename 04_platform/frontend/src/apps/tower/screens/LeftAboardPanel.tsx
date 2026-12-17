@@ -1,0 +1,95 @@
+import { useEffect, useState } from 'preact/hooks';
+import { formatDate, useT, type Translate } from '../../../shared/i18n';
+import { narrow } from '../../../lib/sbg';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import type { TowerActions } from '../useTowerApp';
+import { leftAboardWhy } from '../network';
+
+/** 2026-12-17 — one bag a driver kept aboard when their shift ended, as the server reads it to staff (LeftAboardRow, E13). */
+export interface LeftAboardRow {
+  code: string;
+  why: string;
+  /** "Another reason": the driver's few words — read here, by staff, and nowhere on a parcel's steps. */
+  words?: string;
+  endedAt: string;
+  chaseFrom: string;
+  severalDays?: boolean;
+  plannedArrival?: string;
+  next?: string;
+  nextKind?: 'shop' | 'hub';
+  parcels: number;
+}
+
+const when = (iso: string) => formatDate(iso, { dateStyle: 'medium', timeStyle: 'short' });
+
+/** One bag kept aboard, in lines: the bag, its parcels and why; the driver's words; its next place; when the shift ended and from when it is chased. */
+export function leftAboardLines(r: LeftAboardRow, t: Translate): string[] {
+  return [
+    t('tower.leftAboard.line', { code: r.code, count: r.parcels, reason: leftAboardWhy(r.why, t) }),
+    ...(r.words ? [t('tower.leftAboard.words', { words: r.words })] : []),
+    ...(r.next ? [t('tower.leftAboard.next', { place: r.next })] : []),
+    ...(r.plannedArrival ? [t('tower.leftAboard.planned', { when: when(r.plannedArrival) })] : []),
+    t('tower.leftAboard.ended', { when: when(r.endedAt), from: when(r.chaseFrom) }),
+  ];
+}
+
+/**
+ * 2026-12-17 — A CARGO_AFTER_SHIFT CASE'S BAGS KEPT ABOARD (E13, the owner's answer b: "allowed with a reason"). The driver said why
+ * each bag stays on the vehicle; staff read it here with the driver's own words for "another reason", the bag's next shop or hub, and
+ * from when it is chased: a local run the next morning, a run over several days once its planned arrival has passed. Nothing is done
+ * here: the case's own buttons are the acts.
+ */
+export function LeftAboardPanel({ caseId, actions }: { caseId: string; actions: TowerActions }) {
+  const t = useT();
+  const client = actions.client();
+  const [rows, setRows] = useState<LeftAboardRow[] | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!client) return;
+    let live = true;
+    void client.api.caseBags(caseId).then((r) => {
+      if (!live) return;
+      if (r.error) return setFailed(refusalSentence(r.error));
+      setRows(narrow<{ aboard?: LeftAboardRow[] }>(r.data)?.aboard ?? []);
+    });
+    return () => {
+      live = false;
+    };
+  }, [client, caseId]);
+
+  return (
+    <section class="cons__panel" data-left-aboard>
+      <div class="cons__panelhead">
+        <span class="cons__panelt">{t('tower.leftAboard.title')}</span>
+      </div>
+      <p class="chint">{t('tower.leftAboard.lede')}</p>
+      {failed ? <p class="cerr">{failed}</p> : null}
+      {rows === null && !failed ? (
+        <p class="cons__empty">{t('tower.imports.loading')}</p>
+      ) : rows && rows.length === 0 ? (
+        <p class="cons__empty">{t('tower.leftAboard.none')}</p>
+      ) : rows ? (
+        <div class="crows">
+          {rows.map((r) => {
+            const [top, ...rest] = leftAboardLines(r, t);
+            return (
+              <div class="crow crow--static" key={r.code}>
+                <span class="crow__body">
+                  <span class="crow__top">
+                    <span class="crow__name">{top}</span>
+                  </span>
+                  {rest.map((line) => (
+                    <span class="crow__sub" key={line}>
+                      {line}
+                    </span>
+                  ))}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+    </section>
+  );
+}

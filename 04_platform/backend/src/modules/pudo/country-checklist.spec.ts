@@ -1,5 +1,5 @@
 import { CountryChecklistService } from './country-checklist.service';
-import { criminalRecordAsked, criminalRecordCountries, ruleBookOf, unclaimedRuleOf, useCountryRuleBook } from './country-checklist';
+import { criminalRecordAsked, criminalRecordCountries, ruleBookOf, unclaimedRuleOf, useCountryRuleBook, waitingLimitsOf, WAITING_LIMITS_DEFAULT } from './country-checklist';
 
 /*
  * 2026-12-15 — A COUNTRY'S TICK LIST BEFORE IT IS SWITCHED ON (E8), and the two rules read from it: what is done with goods
@@ -104,6 +104,50 @@ describe('a country’s tick list', () => {
     list.confirm('KE', 'unclaimed_goods', boris, NOW + 1000);
     expect(list.withoutUnclaimedRule(['UG', 'KE'])).toEqual(['UG']);
     expect(list.summaries(['KE']).find((x) => x.country === 'KE')).toMatchObject({ unclaimed: true, done: 1 });
+  });
+
+  it('2026-12-17 (round 4) — a country’s own waiting limits: the defaults until set, ticked with why and confirmed by a second, never a line of readiness', () => {
+    const limits = { recordRemindDays: 10, recordOverdueDays: 21, boxAtShopDays: 5, boxWithDriverDays: 1 };
+    const why = { source: 'Our drivers pass every shop twice a week' };
+    // Nothing set: the figures every country had before.
+    expect(waitingLimitsOf('KE')).toEqual({ recordRemindDays: 14, recordOverdueDays: 30, boxAtShopDays: 7, boxWithDriverDays: 2 });
+    expect(waitingLimitsOf(undefined)).toEqual(WAITING_LIMITS_DEFAULT);
+    expect(list.view('KE').settings).toEqual([{ item: 'waiting_limits', state: 'open', changes: [] }]);
+    // Refused before anything is written: every figure, a whole number within its bounds, staff told a week after the reminder, and why.
+    for (const bad of [
+      { ...limits, recordRemindDays: 6 },
+      { ...limits, recordRemindDays: 61 },
+      { ...limits, recordOverdueDays: 181 },
+      { ...limits, recordOverdueDays: 16 },
+      { ...limits, boxAtShopDays: 1 },
+      { ...limits, boxAtShopDays: 22 },
+      { ...limits, boxWithDriverDays: 0 },
+      { ...limits, boxWithDriverDays: 8 },
+      { ...limits, boxAtShopDays: 2.5 },
+      { ...limits, boxAtShopDays: '5' },
+      { recordRemindDays: 10, recordOverdueDays: 21, boxAtShopDays: 5 },
+    ]) {
+      expect(() => list.tick('KE', 'waiting_limits', { value: bad, ...why }, amina, NOW)).toThrow(/whole days, each within its least and most/);
+    }
+    expect(() => list.tick('KE', 'waiting_limits', { value: limits, source: 'why' }, amina, NOW)).toThrow(/Say why these figures/);
+    expect(list.view('KE').settings[0]).toMatchObject({ state: 'open', changes: [] });
+    // Ticked: waiting changes nothing; the one who ticked cannot confirm; a second person does.
+    list.tick('KE', 'waiting_limits', { value: limits, ...why }, amina, NOW);
+    expect(waitingLimitsOf('KE').recordOverdueDays).toBe(30);
+    expect(list.staffWaiting()).toEqual([expect.objectContaining({ country: 'KE', first: amina })]);
+    expect(() => list.confirm('KE', 'waiting_limits', amina, NOW)).toThrow(/not the one who ticked it/);
+    const done = list.confirm('KE', 'waiting_limits', boris, NOW + 1000);
+    expect(done.settings[0]).toMatchObject({ state: 'done', current: { value: limits, source: why.source, confirmedBy: 'Boris Petrov' } });
+    expect(waitingLimitsOf('ke')).toEqual(limits);
+    expect(waitingLimitsOf('UG')).toEqual(WAITING_LIMITS_DEFAULT);
+    // Not a line of the law: not counted in the tick list, not a line of the company's readiness.
+    expect(done).toMatchObject({ done: 0, total: 2, complete: false });
+    expect(done.items.map((i) => i.item)).toEqual(['unclaimed_goods', 'criminal_record']);
+    expect(checks[0]({ jurisdiction: 'KE' }).map((l) => l.key)).toEqual(['checklist:unclaimed_goods', 'checklist:criminal_record']);
+    // A change waiting shows as waiting on the country's row.
+    list.tick('KE', 'waiting_limits', { value: { ...limits, boxAtShopDays: 9 }, ...why }, boris, NOW + 2000);
+    expect(list.summaries(['KE'])).toEqual([{ country: 'KE', done: 0, total: 2, waiting: 1, unclaimed: false }]);
+    expect(waitingLimitsOf('KE').boxAtShopDays).toBe(5);
   });
 
   it('a hand-built rule book, for specs that need a country’s rules without the service', () => {

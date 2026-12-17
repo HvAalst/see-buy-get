@@ -30,7 +30,10 @@ export interface SourceRow {
   count?: number;
   /** 2026-12-09 — since when the oldest of it has waited, where a notice of it says how long (w2-hub 1). */
   since?: string;
-  /** 2026-12-16 — the country whose row of the screen a notice of it opens in one tap (WaitingItem.opens). */
+  /**
+   * 2026-12-16 — the country whose row of the screen a notice of it opens in one tap (WaitingItem.opens). 2026-12-17 — or, on Awaiting
+   * disposal, the parcel whose row it opens (OPENS_PARAM, staff-notice.service.ts).
+   */
   opens?: string;
 }
 
@@ -133,7 +136,10 @@ export interface NoticeReads {
   addressChanges?: { waiting(): Array<{ kind: 'shop' | 'hub'; id: string; country: string; at: string; pinAskedAt?: string; pinnedAt?: string }> };
   /** 2026-12-15 — shops whose hours are below a shop's least, and the closures shops planned (E6), each where it is. */
   shopHours?: { watch(now: number): Array<{ did: string; country: string; fullDays?: number; closures: Array<{ closureId: string }> }> };
-  /** 2026-12-16 — shops, hubs and couriers whose criminal-record declaration or check is missing more than 30 days, each where it is. */
+  /**
+   * 2026-12-16 — shops, hubs and couriers whose criminal-record declaration or check is missing more than 30 days, each where it is.
+   * 2026-12-17 — and fleet offices whose drivers' checks are (`kind: 'fleet'`); the days are the country's own.
+   */
   records?: { overdue(now: number): Array<{ kind: string; id: string; country: string }> };
 }
 
@@ -180,13 +186,19 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
     // 2026-12-16 — and a closed box still at its shop a week after staff closed it, with no driver collecting a bag there for its hub
     // (closed-box.service.ts BOX_WAITS_LONG_DAYS): the operations desk's aged-item exception — told once, then in the morning's notice
     // each day it still waits, until a driver takes it. Read in the same pass as the boxes that are ready: one read of the list.
+    // 2026-12-17 (q4 2) — each row opens its own row of Awaiting disposal (`opens`, `?go=disposal&box=<parcel>`) where a notice is
+    // about it alone: brought into sight there and marked "This one".
     add({
       key: 'disposal',
       route: 'GET sbg/ops/disposal-queue',
+      // 2026-12-17 — split by country, as the list is: each row in its parcel's country (staff-country-sources.ts).
+      at: 'rows',
       group: 'disposal',
       screen: 'disposal',
       read: (now) =>
-        unclaimed.awaitingDisposal(now).flatMap((p) => (boxReady(p, now) ? [{ id: `disposal:${p.parcelId}` }] : p.box?.waitingLong && p.box.where !== 'hub' ? [{ id: `boxwaiting:${p.parcelId}` }] : [])),
+        unclaimed
+          .awaitingDisposal(now)
+          .flatMap((p) => (boxReady(p, now) ? [{ id: `disposal:${p.parcelId}`, recordId: p.parcelId, opens: p.parcelId }] : p.box?.waitingLong && p.box.where !== 'hub' ? [{ id: `boxwaiting:${p.parcelId}`, recordId: p.parcelId, opens: p.parcelId }] : [])),
     });
   }
 
@@ -275,6 +287,8 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
   // 2026-12-16 — A DECLARATION MISSING MORE THAN 30 DAYS (E5): a shop's or a hub's owner asked and reminded, or a courier's check listed,
   // and still nothing — told to its country's staff who vet places, hourly with the rest of Joining the network, once each. By the
   // common practice of a compliance request: asked, reminded once, then escalated to a person. Never stopped by it.
+  // 2026-12-17 (round 4) — and a fleet office whose drivers' checks are still missing past the limit after it was asked: one notice row
+  // an office a country (an office with drivers in two countries is told in each). The limit is the country's own (waitingLimitsOf).
   if (r.records) {
     const records = r.records;
     add({
@@ -283,7 +297,7 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
       at: 'items',
       group: 'joining',
       screen: 'approvals',
-      read: (now) => records.overdue(now).map((x) => ({ id: `record:${x.kind}:${x.id}`, country: x.country })),
+      read: (now) => records.overdue(now).map((x) => ({ id: x.kind === 'fleet' ? `record:fleet:${x.id}:${x.country}` : `record:${x.kind}:${x.id}`, country: x.country })),
     });
   }
 

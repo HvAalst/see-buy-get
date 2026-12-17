@@ -195,6 +195,9 @@ export interface PublicWay {
 /** 2026-12-16 — what was done with a closed box at its end, under its country's rule (the server's ParcelScan dealtWith). */
 export type DealtWith = 'kept' | 'charity' | 'destroyed' | 'sold';
 
+/** 2026-12-17 — why a parcel's bag stayed aboard its vehicle when the driver's shift ended (E13; the server's LeftAboardWhy). */
+export type LeftAboardWhy = 'several_days' | 'breakdown' | 'closed' | 'other' | 'staff' | 'system';
+
 export interface TrackView {
   kind?: 'parcel';
   /** 2026-12-13 — its way, stop by stop. */
@@ -366,6 +369,8 @@ export interface ConsumerParcelView {
   timeline: Array<{ at: string; status: ParcelStatus | 'CREATED'; note?: string; dealtWith?: DealtWith }>;
   /** 2026-12-16 — a closed box dealt with under its country's rule: what was done, said in place of "Cancelled". */
   dealtWith?: DealtWith;
+  /** 2026-12-17 — on its vehicle still, kept aboard when the driver's shift ended (E13): why and when. Never the driver's own words. */
+  leftAboard?: { why: LeftAboardWhy; at: string };
   /** Present while it is running late (see RunningLate). */
   runningLate?: RunningLate;
   /** The in-app collection token (S22) — only on the single-parcel detail, for the receiver, when ready. */

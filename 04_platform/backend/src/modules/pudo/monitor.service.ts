@@ -31,6 +31,18 @@ import { ShopChoiceService } from './shop-choice.service';
 import { unconfirmedPast } from './hub-down.types';
 import { AGENT_ONLINE_H, CARGO_AFTER_SHIFT_MIN, CONNECTIVITY_LOSS_H, GHOST_BUS_H, NETWORK_CURRENCY, NOT_SEEN_H, STAGNANT_INVENTORY_H , NEVER_DROPPED_H, UNCOLLECTED_H} from './pudo.config';
 import { hoursAtHub, overDwell, waitedLongForDriver, waitingForDriverSince } from './hub-attention';
+import { LeftAboardService } from './left-aboard.service';
+import type { LeftAboardWhy } from './pudo.types';
+
+/** 2026-12-17 — why bags were kept aboard (E13), as a Cargo_After_Shift case says it (the console's panel says it in the reader's words). */
+const KEPT_WHY: Record<LeftAboardWhy, string> = {
+  several_days: 'a run over several days',
+  breakdown: 'a breakdown',
+  closed: 'the hub or shop was closed',
+  other: 'another reason',
+  staff: 'ended by staff',
+  system: 'ended for the driver',
+};
 
 export interface PudoFlag {
   type: 'Stagnant_Inventory' | 'Ghost_Bus' | 'Stuck_At_MDP' | 'Uncollected' | 'Never_Dropped_Off' | 'Connectivity_Loss' | 'Blocked_Corridor' | 'Buyer_Dispute' | 'Short_Shipped' | 'Temp_Breach' | 'Not_Seen' | 'Pilot_Off_Target' | 'Tamper_Hold' | 'Held_By_Authority' | 'Bags_Waiting' | 'Cargo_After_Shift' | 'Shop_Found_Shut' | 'Hub_Down_Unconfirmed' | 'Not_Ordered';
@@ -77,6 +89,8 @@ export class MonitorService {
     @Optional() private readonly drivers?: DriverService,
     // 2026-11-06 — shops a driver found shut. Optional likewise.
     @Optional() private readonly shopChoices?: ShopChoiceService,
+    // 2026-12-17 — bags kept aboard when a shift ended, with why (E13): a line from the next morning, not half an hour after.
+    @Optional() private readonly leftAboard?: LeftAboardService,
   ) {}
 
   /** Time-window auto-flags — 'what's on fire' (Ch 14). */
@@ -245,9 +259,18 @@ export class MonitorService {
     const count = (m: Map<string, number>, did: string | undefined) => did && m.set(did, (m.get(did) ?? 0) + 1);
     const aboard = new Map<string, number>();
     const claimed = new Map<string, number>();
+    const keptWhy = new Map<string, Set<LeftAboardWhy>>();
     for (const t of this.totes.list()) {
-      if (t.status === 'in_transit') count(aboard, t.carriedBy ?? t.claimedBy);
-      else if (t.status === 'claimed') count(claimed, t.claimedBy);
+      if (t.status === 'in_transit') {
+        const holder = t.carriedBy ?? t.claimedBy;
+        // 2026-12-17 — KEPT ABOARD WITH A REASON (E13; the carriers' practice: a load left aboard overnight on a local run is chased the
+        // next morning): a line from the morning hour after the shift ended, or a run over several days' planned arrival — not before.
+        // Ended by staff, or for the driver, with no reason: as every day's end with cargo aboard, CARGO_AFTER_SHIFT_MIN after it.
+        const kept = this.leftAboard?.current(t.toteId);
+        if (kept && kept.why !== 'staff' && kept.why !== 'system' && now < Date.parse(kept.chaseFrom)) continue;
+        count(aboard, holder);
+        if (kept && holder) keptWhy.set(holder, (keptWhy.get(holder) ?? new Set<LeftAboardWhy>()).add(kept.why));
+      } else if (t.status === 'claimed') count(claimed, t.claimedBy);
     }
     const loose = new Map<string, number>();
     for (const p of this.parcels.list({ status: 'On_Bus' })) {
@@ -274,7 +297,8 @@ export class MonitorService {
       }
       const held = [bags ? `${bags} bag${bags === 1 ? '' : 's'} aboard` : '', reserved ? `${reserved} bag${reserved === 1 ? '' : 's'} claimed and not collected` : '', parcels ? `${parcels} parcel${parcels === 1 ? '' : 's'} handed to them` : ''].filter(Boolean).join(', ');
       const hours = Math.floor(minutes / 60);
-      flags.push({ type: 'Cargo_After_Shift', subject: badge ?? did, detail: `${name} ended their day ${hours ? `${hours}h` : `${Math.round(minutes)} min`} ago with ${held}`, ageHours: hours });
+      const why = keptWhy.get(did);
+      flags.push({ type: 'Cargo_After_Shift', subject: badge ?? did, detail: `${name} ended their day ${hours ? `${hours}h` : `${Math.round(minutes)} min`} ago with ${held}${why?.size ? ` · kept aboard: ${[...why].map((w) => KEPT_WHY[w]).join(', ')}` : ''}`, ageHours: hours });
     }
     return flags;
   }

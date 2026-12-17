@@ -110,6 +110,27 @@ describe('staff notices: who is told', () => {
     expect(two.bell(ESTHER)[0]).toMatchObject({ tag: 'staff:second', link: '/?go=presence' });
   });
 
+  it('2026-12-17 (q4 2) — a closed box waiting long opens its row of Awaiting disposal in one tap; two boxes, the screen', async () => {
+    const boxes = (ids: string[]): NoticeReads['unclaimed'] => ({ awaitingDisposal: () => ids.map((parcelId) => ({ parcelId, box: { where: 'shop', waitingLong: true } })) });
+    const one = setUp();
+    one.svc.useReads({ unclaimed: boxes(['PKG-KE-1']) });
+    await one.svc.sweep(T0);
+    // A parcel whose country is not known: support of every country is told (the test after this one: a country's own).
+    expect(one.bell(CHLOE)[0]).toMatchObject({ tag: 'staff:routine', link: '/?go=disposal&box=PKG-KE-1', data: expect.objectContaining({ screen: 'disposal', box: 'PKG-KE-1' }) });
+    const two = setUp();
+    two.svc.useReads({ unclaimed: boxes(['PKG-KE-1', 'PKG-KE-2']) });
+    await two.svc.sweep(T0);
+    expect(two.bell(CHLOE)[0]).toMatchObject({ tag: 'staff:routine', link: '/?go=disposal' });
+  });
+
+  it('2026-12-17 — Awaiting disposal is split by country: a Kenyan box is told to support in Kenya and of every country, not in the Netherlands', async () => {
+    const { svc, bell } = setUp();
+    svc.useReads({ unclaimed: { awaitingDisposal: () => [{ parcelId: 'P:KE1', box: { where: 'shop', waitingLong: true } }] } });
+    await svc.sweep(T0);
+    for (const p of [AMINA, CHLOE]) expect(bell(p)[0]).toMatchObject({ tag: 'staff:routine', link: '/?go=disposal&box=P%3AKE1' });
+    for (const p of [BRIAN, DAWIT, FAITH]) expect(bell(p)).toEqual([]);
+  });
+
   it('a row whose country is not known reaches only staff of every country, as the list itself shows it', async () => {
     const { svc, q, bell } = setUp();
     q.cases.push({ caseId: 'c1', subject: 'bag:nowhere', severity: 'critical' });

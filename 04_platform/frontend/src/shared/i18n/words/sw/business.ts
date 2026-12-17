@@ -1924,6 +1924,7 @@ export const words: Record<string, string> = {
   "business.parcels.stage.toCollect": "Kiko tayari kuchukuliwa",
   "business.parcels.stage.collected": "Kimechukuliwa",
   "business.parcels.stage.calledOff": "Kimesitishwa",
+  "business.parcels.stage.dealtWith": "Kimeshughulikiwa: {after}",
   "business.parcels.stage.problem": "Kuna tatizo",
   "business.parcels.fact.from": "Kinakabidhiwa katika",
   "business.parcels.fact.to": "Mahali pa kuchukuliwa",

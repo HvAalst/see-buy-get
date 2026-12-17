@@ -28,8 +28,7 @@ import {
   parcelStage,
   sendBody,
   shopChoices,
-  STAGE_TONE,
-  STAGE_WORD,
+  stageTag,
   stepSaid,
   type BusinessParcel,
   type BusinessParcelDetail,
@@ -304,7 +303,8 @@ export function ParcelsScreen({ business, client, onGo }: { business: BusinessVi
             {(shown) => (
           <div class="crows">
             {shown.map((r) => {
-              const stage = parcelStage(r);
+              // 2026-12-17 (q4 1) — a closed box dealt with under its country's rule is tagged with what was done, as its steps say it.
+              const tag = stageTag(r, t);
               return (
                 <button key={r.parcelId} type="button" class={`crow${openId === r.parcelId ? ' crow--on' : ''}`} onClick={() => {
                   setOpenRow(r);
@@ -313,7 +313,7 @@ export function ParcelsScreen({ business, client, onGo }: { business: BusinessVi
                   <span class="crow__body">
                     <span class="crow__top">
                       <span class="crow__name">{r.reference ? `${r.reference} · ` : ''}{r.toOwnPlace ? t('business.parcels.toPlace', { place: r.toOwnPlace.label }) : t('business.parcels.toShop', { shop: r.to.name })}</span>
-                      <span class={ctag(STAGE_TONE[stage])}>{t(STAGE_WORD[stage])}</span>
+                      <span class={ctag(tag.tone)}>{tag.words}</span>
                     </span>
                     <span class="crow__sub">{[r.receiver, money(r.cost, r.currency), r.sentBy, when(r.createdAt)].filter(Boolean).join(' · ')}</span>
                     <span class="crow__sub ctbl__mono">{r.parcelId}</span>
@@ -974,7 +974,7 @@ function ParcelOpened({ api, row, works, busy, act }: { api: ReturnType<typeof p
           {row.reference ? `${row.reference} · ` : ''}
           {row.parcelId}
         </span>
-        <span class={ctag(STAGE_TONE[stage])}>{t(STAGE_WORD[stage])}</span>
+        <span class={ctag(stageTag(row, t).tone)}>{stageTag(row, t).words}</span>
       </div>
       <dl class="cons__facts">
         <div class="cons__fact">

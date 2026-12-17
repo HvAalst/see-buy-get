@@ -1372,4 +1372,11 @@ export const words: Record<string, string> = {
   "mdp.closedBox.readyOn": "SeeBuyGet-medewerkers wordt vanaf {date} gevraagd het af te handelen",
   "mdp.closedBox.staffAsked": "SeeBuyGet-medewerkers wordt elke ochtend gevraagd het af te handelen, tot ze vastleggen wat ermee is gedaan",
   "mdp.closedBox.takenIn": "Doos {parcel} ingenomen: bewaar hem apart, voor de afhandeling.",
+  "mdp.coming.leftAboard": "Aan boord gebleven sinds {when}: {reason}",
+  "mdp.leftAboard.why.several_days": "een rit van meerdere dagen",
+  "mdp.leftAboard.why.breakdown": "pech onderweg",
+  "mdp.leftAboard.why.closed": "de hub of winkel was dicht",
+  "mdp.leftAboard.why.other": "een andere reden",
+  "mdp.leftAboard.why.staff": "medewerkers van SeeBuyGet beëindigden de dienst",
+  "mdp.leftAboard.why.system": "de dienst werd voor de chauffeur beëindigd",
 };
