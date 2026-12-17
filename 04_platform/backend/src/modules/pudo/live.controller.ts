@@ -18,7 +18,8 @@ export function listenerOf(actor: IntrospectionResult | undefined): LiveListener
   // setup key, and a sign-in from before countries, every country (staff-countries.ts).
   if (actor?.role === 'operator') {
     if (!isStaffAccount(actor)) return { kind: 'console' };
-    return { kind: 'console', staffKey: actor.revocationKey!, ...(actor.staffCountries ? { countries: [...actor.staffCountries] } : {}) };
+    // 2026-12-17 (y6) — and the roles they hold, as at sign-in: a company's money only to those whose roles open the Money screen.
+    return { kind: 'console', staffKey: actor.revocationKey!, ...(actor.staffCountries ? { countries: [...actor.staffCountries] } : {}), ...(actor.staffRoles ? { roles: [...actor.staffRoles] } : {}) };
   }
   // 2026-12-17 (w5) — a company's administrator hears of the money of the company they administer, and of no other ('' is none).
   if (actor?.role === 'entity_admin') return { kind: 'console', adminOf: actor.tenant ?? '' };

@@ -2,6 +2,8 @@ import { Injectable, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/com
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { reaches } from '../../foundation/auth/staff-countries';
+import { STAFF_AREAS } from '../../foundation/auth/staff-areas.table';
+import { staffMay } from '../../foundation/auth/staff-roles';
 
 /**
  * What changed, named the way a screen would ask about it again. A name only: whoever hears it reads what changed
@@ -29,7 +31,9 @@ export type LiveListener =
    * 2026-12-17 (w5) — a member of staff's console says the countries they work in (as at sign-in), and a company administrator's the
    * company they administer (`adminOf`): what one company's money changed is told to those who may read it, and nobody else.
    */
-  | { kind: 'console'; staffKey?: string; countries?: string[]; adminOf?: string }
+  // 2026-12-17 (y6) — and the roles a member of staff holds, as at sign-in: a company's money is told only to staff whose roles open
+  // the Money screen (MONEY_DOOR). A console without a staff key (the setup key) is held to no role, as at every door.
+  | { kind: 'console'; staffKey?: string; countries?: string[]; roles?: string[]; adminOf?: string }
   | { kind: 'fleet'; fleetDid: string }
   | { kind: 'partner'; partnerEntityId: string }
   | { kind: 'hub'; hubDid: string; memberId?: string; wallId?: string };
@@ -39,6 +43,12 @@ export interface LiveSaid {
   hub?: string;
   members?: string[];
 }
+
+/**
+ * 2026-12-17 (y6) — THE DOOR THE MONEY SCREEN READS A COMPANY'S PAYOUTS THROUGH: whose roles pass it (STAFF_AREAS) hear that company's
+ * `payouts`; staff of other roles do not, as the screen is not theirs to open.
+ */
+export const MONEY_DOOR = 'GET sbg/entities/:entityId/payouts';
 
 /** The least time between two messages to one connection: what changes in between is said together, once. */
 export const LIVE_GAP_MS = 2_000;
@@ -138,12 +148,16 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
    * 2026-12-17 (w5) — ONE COMPANY'S MONEY MAY HAVE CHANGED: a payout raised, sent, paid, failed, cancelled or reversed, a shop's take-out
    * asked or called back. Told as `payouts` to the consoles that may read that company's money — staff whose countries take in the
    * company's own (as the morning run's email is: staff separated by country), and the administrators of that company — and to nobody
-   * else's. A name only; the Money screen reads again through its own doors.
+   * else's. A name only; the Money screen reads again through its own doors. 2026-12-17 (y6) — of that staff, only those whose roles
+   * open the Money screen (MONEY_DOOR): a member of support of the same country is not told the money moved.
    */
   toMoneyOf(company: { entityId: string; country?: string }, administers: (adminOf: string, entityId: string) => boolean, now: number = Date.now()): void {
     for (const c of this.connections.values()) {
       if (c.who.kind !== 'console') continue;
-      const may = c.who.adminOf !== undefined ? administers(c.who.adminOf, company.entityId) : reaches(c.who.countries, company.country ? [company.country] : []);
+      const may =
+        c.who.adminOf !== undefined
+          ? administers(c.who.adminOf, company.entityId)
+          : reaches(c.who.countries, company.country ? [company.country] : []) && (c.who.staffKey === undefined || staffMay(c.who.roles, STAFF_AREAS[MONEY_DOOR]));
       if (may) this.queue(c, 'payouts', now);
     }
   }

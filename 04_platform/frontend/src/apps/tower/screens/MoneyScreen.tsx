@@ -4,12 +4,12 @@ import { Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { EntityPicker } from './EntityPicker';
 import { amount } from '../queues';
-import { FUNDING_ACTIONS, payoutActionsFor, payoutCancelledLine, fundingLine, fundingTone, heldLine, morningRunLine, needsReceipt, payoutHow, payoutTone, payoutWho, waitsForRail, type FundingAction, type FundingRow, type HeldRow, type UnmatchedRow } from '../settlement';
+import { FUNDING_ACTIONS, payoutActionsFor, payoutCancelledLine, payoutStateWord, fundingLine, fundingTone, heldLine, morningRunLine, needsReceipt, payoutHow, payoutTone, payoutWho, waitsForRail, type FundingAction, type FundingRow, type HeldRow, type UnmatchedRow } from '../settlement';
 import { ConsoleDetail } from '../ConsoleDetail';
 import { TaxInvoicesPanel } from './TaxInvoicesPanel';
 import { SiteStopLine } from './SiteStopStaff';
 import { ClosedFleetsHeld } from './ClosedFleetsHeld';
-import { ShopTakeOutsWaiting } from './ShopTakeOutsWaiting';
+import { ShopTakeOutsWaiting, type SoughtTakeOuts } from './ShopTakeOutsWaiting';
 import { holds } from '../staffRoles';
 import type { TowerActions, TowerState } from '../useTowerApp';
 
@@ -28,7 +28,8 @@ import type { TowerActions, TowerState } from '../useTowerApp';
  * rail's answer moves money — in this sandbox that answer is a person pressing Settle, in a live
  * deployment it is the provider's callback, and it is deliberately the same door.
  */
-export function MoneyScreen({ state, actions }: { state: TowerState; actions: TowerActions }) {
+// 2026-12-17 (y6) — `askedTakeOuts`: the company whose take-outs a staff notice asked for (`?go=money&takeouts=`), marked when shown.
+export function MoneyScreen({ state, actions, askedTakeOuts }: { state: TowerState; actions: TowerActions; askedTakeOuts?: SoughtTakeOuts | null }) {
   const t = useT();
   const pricing = state.pricing;
   const books = state.books;
@@ -111,7 +112,7 @@ export function MoneyScreen({ state, actions }: { state: TowerState; actions: To
             <p>{t('tower.money.emptyBody')}</p>
           </div>
         ) : (
-          <Listing rows={state.payouts} words={(row) => [row.payeeDid, row.day, row.providerRef, row.status, t(`tower.money.state.${row.status}` as never), row.amount, row.railNote]}>
+          <Listing rows={state.payouts} words={(row) => [row.payeeDid, row.day, row.providerRef, row.status, payoutStateWord(row, t), row.amount, row.railNote]}>
             {(shown) => (
           <table class="ctbl ctbl--stack">
             <thead>
@@ -144,7 +145,7 @@ export function MoneyScreen({ state, actions }: { state: TowerState; actions: To
                   </td>
                   <td>
                     <span class="ctbl__lbl">{t('tower.money.col.state')}</span>
-                    <span class={ctag(payoutTone(row.status))}>{t(`tower.money.state.${row.status}` as never)}</span>
+                    <span class={ctag(payoutTone(row.status))}>{payoutStateWord(row, t)}</span>
                     {payoutWho(row, t) ? <span class="ctbl__sub" style="display:block">{payoutWho(row, t)}</span> : null}
                     {/* 2026-12-16 — cancelled before it was sent: who stopped it, never read as a failure. */}
                     {payoutCancelledLine(row, t) ? <span class="ctbl__sub" style="display:block">{payoutCancelledLine(row, t)}</span> : null}
@@ -223,7 +224,7 @@ export function MoneyScreen({ state, actions }: { state: TowerState; actions: To
       {isOperator && holds(state.who?.roles, 'money') ? <ClosedFleetsHeld api={actions.client()?.api} by={state.who?.name} again={state.payouts} /> : null}
 
       {/* 2026-12-16 (G-3) — the shops' take-outs still waiting to be paid, why a run passed each by, and "Put back" with why. */}
-      {isOperator && holds(state.who?.roles, 'money') && state.entityId ? <ShopTakeOutsWaiting entityId={state.entityId} api={actions.client()?.api} again={state.payouts} /> : null}
+      {isOperator && holds(state.who?.roles, 'money') && state.entityId ? <ShopTakeOutsWaiting entityId={state.entityId} api={actions.client()?.api} again={state.payouts} sought={askedTakeOuts} /> : null}
 
       {/* Money coming IN — the mirror of the panel above, and the reason the two KPIs at the top can be
           believed at all. Placed after the payouts because a company reads "can I pay everybody" first

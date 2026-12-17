@@ -492,6 +492,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/agents/:did/take-out/:takeOutId/cancel': 'none',
   'GET sbg/entities/:entityId/shop-take-outs': 'money',
   'POST sbg/entities/:entityId/shop-take-outs/:takeOutId/put-back': 'money',
+  // 2026-12-17 (y6) — the nights that brought shops' take-outs in line with their payouts: read by staff who keep the money.
+  'GET sbg/shop-take-outs/brought-in-line': 'money',
   'POST sbg/entities/:entityId/shop-take-out/limits': 'admin',
   'POST sbg/entities/:entityId/shop-take-out/limits/approve': 'admin',
   'POST sbg/entities/:entityId/shop-take-out/limits/decline': 'admin',

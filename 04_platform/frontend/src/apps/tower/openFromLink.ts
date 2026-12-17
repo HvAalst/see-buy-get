@@ -56,3 +56,21 @@ export function useOpenChecklistFromLink<S extends string>(offered: readonly S[]
     });
   }, [reaches]);
 }
+
+/**
+ * 2026-12-17 (y6) — A NOTICE ABOUT ONE COMPANY'S TAKE-OUTS OPENS THEM (a night's look brought some in line with their payouts): the link
+ * `?go=money&takeouts=<company>` opens Money at that company, its take-outs brought into sight and marked — one tap from the bell, or
+ * from the notice on the computer. Only for somebody offered Money; anybody else is left where they are.
+ */
+export function useOpenTakeOutsFromLink<S extends string>(offered: readonly S[], go: (screen: S) => void, open: (entityId: string) => void): void {
+  const latest = useRef({ go, open });
+  latest.current = { go, open };
+  const reaches = offered.includes('money' as S);
+  useEffect(() => {
+    if (!reaches) return undefined;
+    return onLaunch('takeouts', (entityId) => {
+      latest.current.go('money' as S);
+      latest.current.open(entityId);
+    });
+  }, [reaches]);
+}

@@ -5,7 +5,7 @@ import { act } from 'preact/test-utils';
 import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
 import { limitsProblem, ShopTakeOutFold, type ShopTakeOutSetting } from './screens/ShopTakeOutFold';
-import { mayPutBack, ShopTakeOutsWaiting, takeOutWaitingLine, type ShopTakeOutWaitingRow } from './screens/ShopTakeOutsWaiting';
+import { inLineOf, mayPutBack, ShopTakeOutsWaiting, takeOutsInLineId, takeOutWaitingLine, type ShopTakeOutWaitingRow } from './screens/ShopTakeOutsWaiting';
 import { amount } from './queues';
 import type { TowerActions } from './useTowerApp';
 
@@ -174,5 +174,53 @@ describe('the fold and the waiting list', () => {
     await settle();
     const rows = [...host.querySelectorAll('tbody tr')];
     expect(rows.map((r) => (r.textContent ?? '').includes(t('tower.money.takeOuts.shopMayCallBack')))).toEqual([true, true, false]);
+  });
+
+  it('2026-12-17 (y6) — the nights that brought this company’s take-outs in line are said above the list; the notice’s company is marked "This one"', async () => {
+    const fixes = [
+      { entityId: 'sbg-ke', country: 'KE', day: '2026-12-15', at: '2026-12-15T01:10:00Z', count: 1 },
+      { entityId: 'sbg-ke', country: 'KE', day: '2026-12-16', at: '2026-12-16T01:10:00Z', count: 2 },
+      { entityId: 'sbg-nl', country: 'NL', day: '2026-12-16', at: '2026-12-16T01:10:00Z', count: 5 },
+      { entityId: 'sbg-ke', country: 'KE', day: '2026-12-14', at: '2026-12-14T01:10:00Z', count: 0 },
+    ];
+    // Another company's nights, and a night that put nothing right, are not this company's lines; the newest comes first.
+    expect(inLineOf(fixes, 'sbg-ke').map((r) => r.day)).toEqual(['2026-12-16', '2026-12-15']);
+    expect(inLineOf(null, 'sbg-ke')).toEqual([]);
+    (Element.prototype as unknown as { scrollIntoView: () => void }).scrollIntoView = () => undefined;
+    const api = {
+      shopTakeOutsWaiting: async () => ({ data: [] as unknown, error: null, status: 200 }),
+      putBackShopTakeOut: vi.fn(),
+      shopTakeOutsInLine: async () => ({ data: fixes as unknown, error: null, status: 200 }),
+    };
+    await act(async () => render(<ShopTakeOutsWaiting entityId="sbg-ke" api={api as never} sought={{ entityId: 'sbg-ke', seq: 1 }} />, host));
+    await settle();
+    const list = host.querySelector(`#${takeOutsInLineId('sbg-ke')}`);
+    expect(list).toBeTruthy();
+    const lines = [...list!.querySelectorAll('li')];
+    expect(lines).toHaveLength(2);
+    expect(lines[0].textContent).toContain(t('tower.money.takeOuts.inLine.tag'));
+    expect(lines[0].textContent).toContain(t('tower.money.takeOuts.inLine.why'));
+    // Marked in words and by its outline, not by a colour alone.
+    expect(lines[0].getAttribute('aria-current')).toBe('true');
+    expect(lines[0].textContent).toContain(t('common.thisOne'));
+    expect(lines[1].getAttribute('aria-current')).toBeNull();
+    // Opened for another company: the lines are said, none is marked.
+    await act(async () => render(<ShopTakeOutsWaiting entityId="sbg-ke" api={api as never} sought={{ entityId: 'sbg-nl', seq: 2 }} />, host));
+    await settle();
+    expect(host.querySelectorAll(`#${takeOutsInLineId('sbg-ke')} li`)).toHaveLength(2);
+    expect(host.querySelector('li[aria-current="true"]')).toBeNull();
+    expect(host.textContent).not.toContain(t('common.thisOne'));
+  });
+
+  it('2026-12-17 (y6) — without a night that put anything right, no line is drawn', async () => {
+    const api = {
+      shopTakeOutsWaiting: async () => ({ data: [] as unknown, error: null, status: 200 }),
+      putBackShopTakeOut: vi.fn(),
+      shopTakeOutsInLine: async () => ({ data: [] as unknown, error: null, status: 200 }),
+    };
+    await act(async () => render(<ShopTakeOutsWaiting entityId="sbg-ke" api={api as never} />, host));
+    await settle();
+    expect(host.querySelector(`#${takeOutsInLineId('sbg-ke')}`)).toBeNull();
+    expect(host.textContent).not.toContain(t('tower.money.takeOuts.inLine.tag'));
   });
 });

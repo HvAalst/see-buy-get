@@ -41,8 +41,12 @@ export interface OutboxRefusal {
   detail?: string;
   /** What was refused, where it was not the step: a photo it held, sent before it — said as a photo, never as a paper. */
   of?: 'photo';
-  /** The size and the most, where the server said them for a file too large: said with the numbers. */
-  params?: { bytes?: number; maxBytes?: number };
+  /**
+   * The size and the most, where the server said them for a file too large: said with the numbers. 2026-12-17 (round 6) — and, for a
+   * field the step left out that the person can give (a shift ended with bags aboard and no reason), which field, how many and which
+   * things the server found: the app opens its own form on it with the server's count (`sendAgainWith`).
+   */
+  params?: { bytes?: number; maxBytes?: number; field?: string; count?: number; bags?: string[] };
 }
 
 export interface OutboxItem {
@@ -362,6 +366,28 @@ export function retry(id: string): void {
   announce();
 }
 
+/**
+ * 2026-12-17 (round 6) — A REFUSED STEP SENT AGAIN WITH WHAT IT LACKED (the practice: a deferred write that fails is surfaced to its
+ * author with the way to fix it). The person gives what the server asked — a shift ended with no signal and bags aboard: why they
+ * stay — and the same step goes again: its body with what was given (a field given as undefined is taken out), its first name (its
+ * Idempotency-Key: a refused attempt does not spend it) and the moment it was made, so it is done as it was then. Sent now where the
+ * queue is running. False where there is no such step blocked any more.
+ */
+export function sendAgainWith(id: string, more: Record<string, unknown>): boolean {
+  const items = read();
+  const item = items.find((i) => i.id === id && i.state === 'blocked');
+  if (!item) return false;
+  const base = item.body && typeof item.body === 'object' ? (item.body as Record<string, unknown>) : {};
+  const body: Record<string, unknown> = { ...base };
+  for (const [k, v] of Object.entries(more)) {
+    if (v === undefined) delete body[k];
+    else body[k] = v;
+  }
+  write(items.map((i) => (i.id === id ? { ...i, body, state: 'pending', attempts: 0, refusal: undefined, error: undefined } : i)));
+  announce();
+  return true;
+}
+
 /* ------------------------------------------------------------------ drain -- */
 
 export interface DrainDeps {
@@ -555,21 +581,29 @@ async function problemOf(response: Response, of?: 'photo'): Promise<OutboxRefusa
   try {
     const body = (await response.clone().json()) as { code?: unknown; detail?: unknown; message?: unknown; params?: unknown };
     const words = typeof body.detail === 'string' && body.detail.trim() ? body.detail.trim() : typeof body.message === 'string' && body.message.trim() ? body.message.trim() : undefined;
-    const params = sizesOf(body.params);
+    const params = paramsKept(body.params);
     return { status: response.status, ...what, ...(typeof body.code === 'string' && body.code ? { code: body.code } : {}), ...(words ? { detail: words } : {}), ...(params ? { params } : {}) };
   } catch {
     return { status: response.status, ...what };
   }
 }
 
-/** A file's size and the most, from a refusal's params: only the two numbers a too-large file is said with, nothing else kept. */
-function sizesOf(raw: unknown): OutboxRefusal['params'] | undefined {
+/**
+ * From a refusal's params, only what a person is told with: a file's size and the most; and (2026-12-17, round 6) the field a step
+ * left out that the person can give, with how many and which things the server found (a shift ended with bags aboard: the bags' codes,
+ * at most a few dozen). Nothing else kept.
+ */
+function paramsKept(raw: unknown): OutboxRefusal['params'] | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
-  const p = raw as { bytes?: unknown; maxBytes?: unknown };
+  const p = raw as { bytes?: unknown; maxBytes?: unknown; field?: unknown; count?: unknown; bags?: unknown };
   const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined);
   const bytes = n(p.bytes);
   const maxBytes = n(p.maxBytes);
-  return bytes || maxBytes ? { ...(bytes ? { bytes } : {}), ...(maxBytes ? { maxBytes } : {}) } : undefined;
+  const field = typeof p.field === 'string' && p.field.length <= 40 ? p.field : undefined;
+  const count = field ? n(p.count) : undefined;
+  const bags = field && Array.isArray(p.bags) ? p.bags.filter((b): b is string => typeof b === 'string').slice(0, 50) : undefined;
+  const out = { ...(bytes ? { bytes } : {}), ...(maxBytes ? { maxBytes } : {}), ...(field ? { field } : {}), ...(count ? { count } : {}), ...(bags?.length ? { bags } : {}) };
+  return Object.keys(out).length ? out : undefined;
 }
 
 /* ------------------------------------------------------------------ fetch -- */

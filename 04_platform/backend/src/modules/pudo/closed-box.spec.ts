@@ -474,5 +474,24 @@ describe('a box staff closed, going to the hub (E8)', () => {
     boxes.handToDriver(to.did, 'DRV-1', [parcel.parcelId], handedAt);
     const later = handedAt + 1.5 * DAY;
     expect(boxes.limitImpact('KE', { boxAtShopDays: 3, boxWithDriverDays: 1 }, later)).toEqual({ boxAtShopDays: 0, boxWithDriverDays: 1 });
+    // 2026-12-17 (round 6, Z1) — and whom staff would chase: the driver it is with, once.
+    expect(boxes.limitTold('KE', { boxAtShopDays: 3, boxWithDriverDays: 1 }, later)).toEqual({ boxAtShopDays: { shops: 0, hubs: 0, offices: 0, drivers: 0 }, boxWithDriverDays: { shops: 0, hubs: 0, offices: 0, drivers: 1 } });
+  });
+
+  it('2026-12-17 (round 6, Z1): whom lower box figures reach at once — the shops the boxes wait at, in this country only', () => {
+    const first = givenUp();
+    const second = givenUp();
+    kisumuHub();
+    unclaimed.writeOff(first.parcel.parcelId, 'ops', 'under KE rules');
+    unclaimed.writeOff(second.parcel.parcelId, 'ops', 'under KE rules');
+    jest.spyOn(totes, 'atLocation').mockImplementation(() => []);
+    parcels.get(first.parcel.parcelId).disposal!.at = daysAgo(4);
+    parcels.get(second.parcel.parcelId).disposal!.at = daysAgo(5);
+    const now = Date.now();
+    const shops = new Set([first.to.did, second.to.did]).size;
+    expect(shops).toBe(2);
+    expect(boxes.limitImpact('KE', { boxAtShopDays: 3, boxWithDriverDays: 2 }, now)).toEqual({ boxAtShopDays: 2, boxWithDriverDays: 0 });
+    expect(boxes.limitTold('KE', { boxAtShopDays: 3, boxWithDriverDays: 2 }, now).boxAtShopDays).toEqual({ shops, hubs: 0, offices: 0, drivers: 0 });
+    expect(boxes.limitTold('UG', { boxAtShopDays: 3, boxWithDriverDays: 2 }, now).boxAtShopDays).toEqual({ shops: 0, hubs: 0, offices: 0, drivers: 0 });
   });
 });

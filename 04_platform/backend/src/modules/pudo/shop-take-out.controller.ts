@@ -8,7 +8,7 @@ import { AgentService } from './agent.service';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 import { ShopTakeOutService } from './shop-take-out.service';
-import { ShopTakeOutAskDto, ShopTakeOutLimitsDto, ShopTakeOutPutBackDto, ShopTakeOutSettingView, ShopTakeOutSwitchDto, ShopTakeOutView, ShopTakeOutWaitingRow, type TakeOutHand } from './shop-take-out.types';
+import { ShopTakeOutAskDto, ShopTakeOutFixRow, ShopTakeOutLimitsDto, ShopTakeOutPutBackDto, ShopTakeOutSettingView, ShopTakeOutSwitchDto, ShopTakeOutView, ShopTakeOutWaitingRow, type TakeOutHand } from './shop-take-out.types';
 import { staffOf } from './staff-of';
 
 /**
@@ -63,6 +63,16 @@ export class ShopTakeOutController {
   waiting(@Param('entityId') entityId: string): ShopTakeOutWaitingRow[] {
     this.entities.get(entityId); // 404 if unknown
     return this.takeOuts.waitingFor(entityId);
+  }
+
+  /**
+   * 2026-12-17 (y6) — THE NIGHTS THAT BROUGHT SHOPS' TAKE-OUTS IN LINE with their payouts, in the last week, one row a company a night:
+   * staff who keep the money, each row in its company's country (the Money screen shows it above the take-outs; a staff notice opens it).
+   */
+  @Roles('operator')
+  @Get('shop-take-outs/brought-in-line')
+  broughtInLine(): ShopTakeOutFixRow[] {
+    return this.takeOuts.broughtInLine();
   }
 
   /** 2026-12-16 (G-3) — staff put a waiting take-out back into the shop's balance, with why: one person, by their own sign-in. */

@@ -45,6 +45,8 @@ const EVERY: Required<NoticeReads> = {
   checklists: { staffWaiting: none },
   // 2026-12-16 — countries taking parcels with no rule for goods nobody collects in force.
   unclaimedRule: { missing: none },
+  // 2026-12-17 (y6) — the nights that brought shops' take-outs in line with their payouts.
+  takeOutFixes: { broughtInLine: none },
 };
 
 describe('staff notice sources', () => {

@@ -22,7 +22,7 @@ export { DocumentButton } from './DocumentButton';
 export { PaperSheet, usePaper, fetchPaper, pageGot, labelGot, paperOfBlob, type Paper, type PaperGot, type PaperShare, type PaperState, type PaperLook } from './PaperSheet';
 export { TopBar, type TopBarProps } from './TopBar';
 export { BrandMark, type BrandMarkProps } from './BrandMark';
-export { OutboxNote } from './OutboxNote';
+export { OutboxNote, type OutboxFix } from './OutboxNote';
 export { ConnectivityNote } from './ConnectivityNote';
 export { NeedsSignalNote } from './NeedsSignalNote';
 export { BottomNav, type BottomNavProps, type NavItem } from './BottomNav';

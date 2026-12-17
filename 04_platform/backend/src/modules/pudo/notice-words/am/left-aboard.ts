@@ -3,6 +3,7 @@ import type { EN_LEFT_ABOARD } from '../en/left-aboard';
 export const AM_LEFT_ABOARD: Record<keyof typeof EN_LEFT_ABOARD, string> = {
   'refuse.leftAboard.reasonNeeded': '{count, plural, one {ከረጢት {bags} አሁንም በተሽከርካሪው ላይ ነው። ፈረቃዎን ከማብቃትዎ በፊት ለምን ከእርስዎ ጋር እንደሚቆይ ይናገሩ።} other {# ከረጢቶች አሁንም በተሽከርካሪው ላይ ናቸው ({bags})። ፈረቃዎን ከማብቃትዎ በፊት ለምን ከእርስዎ ጋር እንደሚቆዩ ይናገሩ።}}',
   'refuse.leftAboard.otherNeedsWords': 'ከረጢቶቹ ለምን በተሽከርካሪው ላይ እንደሚቆዩ በጥቂት ቃላት ይናገሩ',
+  'refuse.leftAboard.workedSince': 'ፈረቃዎን ካበቁ በኋላ ቀጥሏል፦ በ{time} ጭነት ወይም ከረጢት ሠርተዋል። አሁን ያብቁት።',
   'leftAboard.reason.several_days': 'ብዙ ቀናት የሚወስድ ጉዞ',
   'leftAboard.reason.breakdown': 'የተሽከርካሪ ብልሽት',
   'leftAboard.reason.closed': 'ማዕከሉ ወይም ሱቁ ተዘግቶ ነበር',

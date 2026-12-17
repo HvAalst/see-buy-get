@@ -249,3 +249,33 @@ export class ShopTakeOutWaitingRow {
   @ApiProperty({ enum: ['not_raised', 'raised', 'sent'] }) payment: 'not_raised' | 'raised' | 'sent';
   @ApiPropertyOptional({ type: ShopTakeOutPassedBy }) passedBy?: ShopTakeOutPassedBy;
 }
+
+/**
+ * 2026-12-17 (y6) — HOW LONG A NIGHT'S TAKE-OUTS BROUGHT IN LINE STAY ON THE MONEY SCREEN, and wait as a staff notice row: a week, the
+ * common practice of an exceptions report kept until the next weekly reconciliation. Told once; the row then only stays in sight.
+ */
+export const TAKE_OUT_FIX_SHOWN_DAYS = 7;
+
+/** 2026-12-17 (y6) — the take-outs one night's look brought in line with their payouts, for one company: one row a company a night. */
+export interface ShopTakeOutFixRecord {
+  entityId: string;
+  /** The company's country, where the row is shown and told. */
+  country: string;
+  /** The UTC day of the look. */
+  day: string;
+  /** When it last brought one in line that day. */
+  at: string;
+  takeOutIds: string[];
+}
+
+/**
+ * 2026-12-17 (y6) — ONE NIGHT'S TAKE-OUTS BROUGHT IN LINE, as staff who keep the money read it: a take-out left saying asked while its
+ * payout was paid or failed means the step after the books did not happen — a server that stopped, or a watcher that broke.
+ */
+export class ShopTakeOutFixRow {
+  @ApiProperty() entityId: string;
+  @ApiProperty() country: string;
+  @ApiProperty({ description: 'The UTC day of the night’s look' }) day: string;
+  @ApiProperty() at: string;
+  @ApiProperty({ description: 'How many take-outs were brought in line' }) count: number;
+}

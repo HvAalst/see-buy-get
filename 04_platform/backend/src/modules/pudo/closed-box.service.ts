@@ -4,7 +4,7 @@ import { GlosEvent } from '../../foundation/events/glos-events';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { AgentService } from './agent.service';
-import { waitingLimitsOf, WAITING_LIMITS_DEFAULT, type WaitingLimits } from './country-checklist';
+import { waitingLimitsOf, waitingToldOf, WAITING_LIMITS_DEFAULT, type WaitingLimits, type WaitingTold } from './country-checklist';
 import type { ClosedBoxDoneView, DriverClosedBoxesView, HubClosedBoxesView, HubClosedBoxView, ShopClosedBoxesView, ShopClosedBoxHandedView } from './closed-box.types';
 import { DriverService } from './driver.service';
 import { clockAt, clocksOfCountry } from './fleet-clock';
@@ -347,16 +347,36 @@ export class ClosedBoxService implements OnApplicationBootstrap, OnModuleDestroy
    * Read only, by the same rule the list reads (waitsLong). Higher figures raise none.
    */
   limitImpact(country: string, next: Pick<WaitingLimits, 'boxAtShopDays' | 'boxWithDriverDays'>, now: number = Date.now()): { boxAtShopDays: number; boxWithDriverDays: number } {
+    const out = { boxAtShopDays: 0, boxWithDriverDays: 0 };
+    for (const x of this.crossing(country, next, now)) out[x.figure] += 1;
+    return out;
+  }
+
+  /**
+   * 2026-12-17 (round 6, Z1) — AND WHOM STAFF WOULD CHASE AT ONCE, each counted once: the shops the boxes wait at (`boxAtShopDays`), the
+   * drivers they are with (`boxWithDriverDays`). Read only.
+   */
+  limitTold(country: string, next: Pick<WaitingLimits, 'boxAtShopDays' | 'boxWithDriverDays'>, now: number = Date.now()): { boxAtShopDays: WaitingTold; boxWithDriverDays: WaitingTold } {
+    const all = this.crossing(country, next, now);
+    return {
+      boxAtShopDays: waitingToldOf(all.filter((x) => x.figure === 'boxAtShopDays')),
+      boxWithDriverDays: waitingToldOf(all.filter((x) => x.figure === 'boxWithDriverDays')),
+    };
+  }
+
+  /** Each closed box of this country that `next` would raise at once and the figures in force do not: which figure, and who has it. */
+  private crossing(country: string, next: Pick<WaitingLimits, 'boxAtShopDays' | 'boxWithDriverDays'>, now: number): Array<{ figure: 'boxAtShopDays' | 'boxWithDriverDays'; kind: keyof WaitingTold; party: string }> {
     const c = country.trim().toUpperCase();
     const was = waitingLimitsOf(c);
     const would: WaitingLimits = { ...was, ...next };
-    const out = { boxAtShopDays: 0, boxWithDriverDays: 0 };
+    const out: Array<{ figure: 'boxAtShopDays' | 'boxWithDriverDays'; kind: keyof WaitingTold; party: string }> = [];
     for (const p of this.parcels.closedBoxes()) {
       if ((this.countryOf(p) ?? '').toUpperCase() !== c) continue;
       const kind = custodianOf(p)?.holderKind;
       const where: 'shop' | 'driver' | 'hub' = kind === 'driver' ? 'driver' : kind === 'hub' ? 'hub' : 'shop';
       if (where === 'hub' || this.waitsLong(p, where, now, was) || !this.waitsLong(p, where, now, would)) continue;
-      out[where === 'driver' ? 'boxWithDriverDays' : 'boxAtShopDays'] += 1;
+      if (where === 'driver') out.push({ figure: 'boxWithDriverDays', kind: 'drivers', party: this.holder(p, 'driver') ?? p.parcelId });
+      else out.push({ figure: 'boxAtShopDays', kind: 'shops', party: this.holder(p, 'shop') ?? p.destAgentDid ?? p.parcelId });
     }
     return out;
   }

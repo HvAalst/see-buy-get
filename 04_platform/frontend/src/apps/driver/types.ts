@@ -38,6 +38,11 @@ export interface DriverRecord {
   notOpenIn?: string;
   /** 2026-12-05 — the country they work in (their fleet's, else their own): what a photo of their ID is asked under. */
   workCountry?: string;
+  /**
+   * 2026-12-17 (round 6, E13) — their shifts of the last `days` days that ended with bags aboard, by reason: the count their fleet
+   * office and SeeBuyGet staff read beside them (myLeftAboardLine). Absent where there were none.
+   */
+  leftAboard?: { days: number; shifts: number; reasons: Partial<Record<string, number>> };
   /** Present when a fleet employs them — whose office records their licence. Absent: they ride on their own. */
   managerDid?: string;
   /** Riding for themselves: where they are as the carrier on their notes — an address, or a pin of their station. */

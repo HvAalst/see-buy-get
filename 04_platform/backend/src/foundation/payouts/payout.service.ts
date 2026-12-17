@@ -2,7 +2,7 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { refused } from '../../modules/pudo/notice-words/refuse';
 import { said } from '../../modules/pudo/notice-words/say';
-import { PersistentMap, afterKept } from '../store/persistent-map';
+import { PersistentMap, afterKept, allOrNothing } from '../store/persistent-map';
 import { BooksService } from '../books/books.service';
 import { ACCOUNT_CODES } from '../books/books.types';
 import { EntityService } from '../entity/entity.service';
@@ -98,15 +98,21 @@ export class PayoutService {
     });
   }
 
-  /** Told after the books moved: a watcher that throws never undoes a payment that happened. */
+  /**
+   * Told after the books moved: a watcher that throws never undoes a payment that happened. 2026-12-17 (y6) — once the act's one
+   * write is kept (afterKept: at once outside a block, after the outermost block where the act is part of one), never inside it:
+   * what the take-out side writes is its own write, and a write of the payout's that was not kept tells nobody.
+   */
   private tellTakeOut(told: TakeOutTurn): void {
-    for (const watch of this.takeOutWatches) {
-      try {
-        watch(told);
-      } catch {
-        /* the books stand; the telling is best effort */
+    afterKept(() => {
+      for (const watch of this.takeOutWatches) {
+        try {
+          watch(told);
+        } catch {
+          /* the books stand; the telling is best effort */
+        }
       }
-    }
+    });
   }
 
   /**
@@ -154,13 +160,16 @@ export class PayoutService {
    * side writes the row and tells the shop.
    */
   withdrawTakeOut(payoutId: string, by: PayoutCancelledBy, reason: string, now: number = Date.now()): { entryId: string; amount: number } {
-    const payout = this.require(payoutId);
-    if (payout.owed !== ACCOUNT_CODES.PAYABLE_AGENT) throw refused('INVALID_STATE', said('refuse.takeOut.notWaiting'));
-    this.claimRaised(payout, 'stop');
-    const entryId = this.putBack(payout, 'payable');
-    this.markCancelled(payout, by, reason, now);
-    this.save(payout);
-    return { entryId, amount: payout.amount };
+    // 2026-12-17 (y6) — the entry and the payout it explains, in one write (a ledger entry and its state, one transaction).
+    return allOrNothing(() => {
+      const payout = this.require(payoutId);
+      if (payout.owed !== ACCOUNT_CODES.PAYABLE_AGENT) throw refused('INVALID_STATE', said('refuse.takeOut.notWaiting'));
+      this.claimRaised(payout, 'stop');
+      const entryId = this.putBack(payout, 'payable');
+      this.markCancelled(payout, by, reason, now);
+      this.save(payout);
+      return { entryId, amount: payout.amount };
+    });
   }
 
   /**
@@ -445,24 +454,30 @@ export class PayoutService {
       return payout;
     }
     if (result.paid) {
-      if (payout.status === 'settled' || payout.status === 'reversed') return payout;
-      // 2026-12-16 — a cancelled one was never sent, so M-Pesa cannot have paid it; were it said to have, the money left all the
-      // same, and is booked as a failed one paid after all is (a book that hides money gone cannot be reconciled).
-      const wasCancelled = payout.status === 'cancelled';
-      const wasFailed = payout.status === 'failed' || wasCancelled;
-      // 2026-12-15 (E2) — a shop's take-out put back into its balance when it failed, paid after all: it leaves the balance again
-      // (the shop may have spent it meanwhile, and then owes it — said to the shop), so that it is paid once, not twice.
-      const takenAgain = wasFailed && payout.owed === ACCOUNT_CODES.PAYABLE_AGENT ? this.takeOutAgain(payout) : undefined;
-      payout.status = 'submitted';
-      const settled = this.settleWhole(payout.payoutId, result.receipt, now, takenAgain);
-      if (wasFailed) {
-        settled.railNote = `Paid by M-Pesa after it was marked ${wasCancelled ? 'cancelled' : 'failed'}. If it was raised again since, check it was not paid twice.`;
-        this.save(settled);
-      } else if (settled.railNote) {
-        delete settled.railNote;
-        this.save(settled);
-      }
-      return settled;
+      // 2026-12-17 (y6) — the entries and the payout they explain in one write: a take-out taken out of the balance again, its
+      // settlement and the payout, kept together or not at all. Read again inside the write, so that a write not kept puts the
+      // payout back as it was.
+      return allOrNothing(() => {
+        const paid = this.require(result.payoutId);
+        if (paid.status === 'settled' || paid.status === 'reversed') return paid;
+        // 2026-12-16 — a cancelled one was never sent, so M-Pesa cannot have paid it; were it said to have, the money left all the
+        // same, and is booked as a failed one paid after all is (a book that hides money gone cannot be reconciled).
+        const wasCancelled = paid.status === 'cancelled';
+        const wasFailed = paid.status === 'failed' || wasCancelled;
+        // 2026-12-15 (E2) — a shop's take-out put back into its balance when it failed, paid after all: it leaves the balance again
+        // (the shop may have spent it meanwhile, and then owes it — said to the shop), so that it is paid once, not twice.
+        const takenAgain = wasFailed && paid.owed === ACCOUNT_CODES.PAYABLE_AGENT ? this.takeOutAgain(paid) : undefined;
+        paid.status = 'submitted';
+        const settled = this.settleWhole(paid.payoutId, result.receipt, now, takenAgain);
+        if (wasFailed) {
+          settled.railNote = `Paid by M-Pesa after it was marked ${wasCancelled ? 'cancelled' : 'failed'}. If it was raised again since, check it was not paid twice.`;
+          this.save(settled);
+        } else if (settled.railNote) {
+          delete settled.railNote;
+          this.save(settled);
+        }
+        return settled;
+      });
     }
     if (payout.status !== 'submitted') return payout;
     return this.fail(payout.payoutId, result.reason, now);
@@ -505,28 +520,31 @@ export class PayoutService {
 
   /** `takenAgain`: the entry that took a put-back take-out out of the shop's balance again, as it was paid after all. */
   private settleWhole(payoutId: string, providerRef: string | undefined, now: number, takenAgain?: string): Payout {
-    const payout = this.require(payoutId);
-    if (payout.status === 'settled') return payout; // a rail that confirms twice has not paid twice
-    if (payout.status !== 'submitted') throw refused('INVALID_STATE', said('refuse.payout.settleSubmitted', { status: codeSaid('payout', payout.status) }));
-    // The payable it was raised against: a provider's earnings, what a person is owed back, or what a shop asked to take out.
-    const owed = payout.owed ?? ACCOUNT_CODES.PAYABLE_PROVIDER;
-    const entry = this.books.post({
-      entityId: payout.entityId,
-      kind: owed === ACCOUNT_CODES.PAYABLE_PERSON ? 'person-refund' : owed === ACCOUNT_CODES.PAYABLE_AGENT ? 'shop-take-out' : 'provider-settlement',
-      ref: payout.payoutId,
-      currency: payout.currency,
-      lines: [
-        { code: owed, counterparty: payout.payeeDid, amount: payout.amount },
-        { code: ACCOUNT_CODES.CASH_CUSTODY, amount: -payout.amount },
-      ],
+    // 2026-12-17 (y6) — the settlement's entry and the payout it settles, in one write; the take-out told once it is kept.
+    return allOrNothing(() => {
+      const payout = this.require(payoutId);
+      if (payout.status === 'settled') return payout; // a rail that confirms twice has not paid twice
+      if (payout.status !== 'submitted') throw refused('INVALID_STATE', said('refuse.payout.settleSubmitted', { status: codeSaid('payout', payout.status) }));
+      // The payable it was raised against: a provider's earnings, what a person is owed back, or what a shop asked to take out.
+      const owed = payout.owed ?? ACCOUNT_CODES.PAYABLE_PROVIDER;
+      const entry = this.books.post({
+        entityId: payout.entityId,
+        kind: owed === ACCOUNT_CODES.PAYABLE_PERSON ? 'person-refund' : owed === ACCOUNT_CODES.PAYABLE_AGENT ? 'shop-take-out' : 'provider-settlement',
+        ref: payout.payoutId,
+        currency: payout.currency,
+        lines: [
+          { code: owed, counterparty: payout.payeeDid, amount: payout.amount },
+          { code: ACCOUNT_CODES.CASH_CUSTODY, amount: -payout.amount },
+        ],
+      });
+      payout.status = 'settled';
+      payout.settledAt = new Date(now).toISOString();
+      payout.entryId = entry.entryId;
+      if (providerRef) payout.providerRef = providerRef;
+      const saved = this.save(payout);
+      if (owed === ACCOUNT_CODES.PAYABLE_AGENT) this.tellTakeOut(takenAgain ? { payout: saved, turn: 'paidAfterBack', entryId: takenAgain } : { payout: saved, turn: 'paid' });
+      return saved;
     });
-    payout.status = 'settled';
-    payout.settledAt = new Date(now).toISOString();
-    payout.entryId = entry.entryId;
-    if (providerRef) payout.providerRef = providerRef;
-    const saved = this.save(payout);
-    if (owed === ACCOUNT_CODES.PAYABLE_AGENT) this.tellTakeOut(takenAgain ? { payout: saved, turn: 'paidAfterBack', entryId: takenAgain } : { payout: saved, turn: 'paid' });
-    return saved;
   }
 
   /** A put-back take-out paid after all: out of the shop's balance again, into what it is waiting to be paid — then settled. */
@@ -551,21 +569,24 @@ export class PayoutService {
    * CANCELLED, not failed: nothing was sent. Only one handed to a rail can fail.
    */
   fail(payoutId: string, reason: string, now: number = Date.now()): Payout {
-    const payout = this.require(payoutId);
-    if (payout.status !== 'requested' && payout.status !== 'submitted') {
-      throw refused('INVALID_STATE', said('refuse.payout.failOnItsWay', { status: codeSaid('payout', payout.status) }));
-    }
-    const back = payout.owed === ACCOUNT_CODES.PAYABLE_AGENT ? this.putBack(payout, 'payable') : undefined;
-    if (payout.status === 'requested') {
-      this.markCancelled(payout, 'staff', reason, now);
-    } else {
-      payout.status = 'failed';
-      payout.failedAt = new Date(now).toISOString();
-      payout.failureReason = reason;
-    }
-    const saved = this.save(payout);
-    if (back) this.tellTakeOut({ payout: saved, turn: 'back', entryId: back });
-    return saved;
+    // 2026-12-17 (y6) — a take-out's entry back into the balance and the payout it explains, in one write; told once it is kept.
+    return allOrNothing(() => {
+      const payout = this.require(payoutId);
+      if (payout.status !== 'requested' && payout.status !== 'submitted') {
+        throw refused('INVALID_STATE', said('refuse.payout.failOnItsWay', { status: codeSaid('payout', payout.status) }));
+      }
+      const back = payout.owed === ACCOUNT_CODES.PAYABLE_AGENT ? this.putBack(payout, 'payable') : undefined;
+      if (payout.status === 'requested') {
+        this.markCancelled(payout, 'staff', reason, now);
+      } else {
+        payout.status = 'failed';
+        payout.failedAt = new Date(now).toISOString();
+        payout.failureReason = reason;
+      }
+      const saved = this.save(payout);
+      if (back) this.tellTakeOut({ payout: saved, turn: 'back', entryId: back });
+      return saved;
+    });
   }
 
   /**
@@ -576,35 +597,38 @@ export class PayoutService {
    * statement that shows both.
    */
   reverse(payoutId: string, reason: string, now: number = Date.now()): Payout {
-    const payout = this.require(payoutId);
-    if (payout.status !== 'settled') throw refused('INVALID_STATE', said('refuse.payout.reverseSettled', { status: codeSaid('payout', payout.status) }));
-    const owed = payout.owed ?? ACCOUNT_CODES.PAYABLE_PROVIDER;
-    // 2026-12-15 (E2) — a shop's take-out that came back goes straight back into its balance: the cash came back, and is its again.
-    if (owed === ACCOUNT_CODES.PAYABLE_AGENT) {
-      const back = this.putBack(payout, 'custody');
+    // 2026-12-17 (y6) — the reversal's entry and the payout it explains, in one write; a take-out told once it is kept.
+    return allOrNothing(() => {
+      const payout = this.require(payoutId);
+      if (payout.status !== 'settled') throw refused('INVALID_STATE', said('refuse.payout.reverseSettled', { status: codeSaid('payout', payout.status) }));
+      const owed = payout.owed ?? ACCOUNT_CODES.PAYABLE_PROVIDER;
+      // 2026-12-15 (E2) — a shop's take-out that came back goes straight back into its balance: the cash came back, and is its again.
+      if (owed === ACCOUNT_CODES.PAYABLE_AGENT) {
+        const back = this.putBack(payout, 'custody');
+        payout.status = 'reversed';
+        payout.reversedAt = new Date(now).toISOString();
+        payout.reversalEntryId = back;
+        payout.failureReason = reason;
+        const saved = this.save(payout);
+        this.tellTakeOut({ payout: saved, turn: 'back', entryId: back });
+        return saved;
+      }
+      const entry = this.books.post({
+        entityId: payout.entityId,
+        kind: owed === ACCOUNT_CODES.PAYABLE_PERSON ? 'person-refund-reversal' : 'provider-settlement-reversal',
+        ref: payout.payoutId,
+        currency: payout.currency,
+        lines: [
+          { code: ACCOUNT_CODES.CASH_CUSTODY, amount: payout.amount },
+          { code: owed, counterparty: payout.payeeDid, amount: -payout.amount },
+        ],
+      });
       payout.status = 'reversed';
       payout.reversedAt = new Date(now).toISOString();
-      payout.reversalEntryId = back;
+      payout.reversalEntryId = entry.entryId;
       payout.failureReason = reason;
-      const saved = this.save(payout);
-      this.tellTakeOut({ payout: saved, turn: 'back', entryId: back });
-      return saved;
-    }
-    const entry = this.books.post({
-      entityId: payout.entityId,
-      kind: owed === ACCOUNT_CODES.PAYABLE_PERSON ? 'person-refund-reversal' : 'provider-settlement-reversal',
-      ref: payout.payoutId,
-      currency: payout.currency,
-      lines: [
-        { code: ACCOUNT_CODES.CASH_CUSTODY, amount: payout.amount },
-        { code: owed, counterparty: payout.payeeDid, amount: -payout.amount },
-      ],
+      return this.save(payout);
     });
-    payout.status = 'reversed';
-    payout.reversedAt = new Date(now).toISOString();
-    payout.reversalEntryId = entry.entryId;
-    payout.failureReason = reason;
-    return this.save(payout);
   }
 
   /** Every payout for a sister, newest first — the operator's settlement page. */

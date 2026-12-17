@@ -60,6 +60,7 @@ import { FUNDING_RAIL } from '../../foundation/funding/funding.types';
 import { PayoutService } from '../../foundation/payouts/payout.service';
 import { SandboxPayoutRail } from '../../foundation/payouts/sandbox-rail.adapter';
 import { PAYOUT_RAIL } from '../../foundation/payouts/payout.types';
+import { failNextCommitForTests } from '../../foundation/store/persistent-map';
 
 /**
  * 2026-12-15 (E2) — A SHOP TAKES OUT WHAT IT EARNED.
@@ -386,7 +387,7 @@ describe('a shop takes out what it earned', () => {
       expect(rows(a.did).map((r) => `${r.sign}${r.amount}`).sort()).toEqual(['+3000', '-3000']);
       expect(after.latest).toMatchObject({ state: 'back', backWhy: 'cancelled' });
       expect(after.latest?.cancellable).toBeUndefined();
-      expect(notifications.inboxFor(a.did).some((n) => n.title === 'You cancelled the money you took out' && n.link === '/?go=takeout')).toBe(true);
+      expect(notifications.inboxFor(a.did).some((n) => n.title === 'You called back the money you took out' && n.link === '/?go=takeout')).toBe(true);
       // Nothing was raised for it, and nothing will be: the next run has nothing of it to raise.
       expect(payouts.runFor(ke(), NOW, run).raised.find((p) => p.payeeDid === a.did)).toBeUndefined();
       // A cancelled one was no withdrawal: the shop may ask again the same day. Cancelled twice: refused, nothing moves.
@@ -569,9 +570,17 @@ describe('a shop takes out what it earned', () => {
       expect(takeOuts.resolve(NOW)).toEqual([{ takeOutId: takeOuts.of(a.did)[0].takeOutId, was: 'asked', now: 'paid' }]);
       await flush();
       expect(takeOuts.of(a.did)[0]).toMatchObject({ state: 'paid', payoutId: p.payoutId });
-      expect(notifications.inboxFor(a.did).filter((n) => n.title === 'The money you took out was paid')).toHaveLength(1);
+      // 2026-12-17 (y6) — told that it was brought in line, and what became of it: once, opening its take-out on "My shop".
+      const told = () => notifications.inboxFor(a.did).filter((n) => n.title === 'The money you took out was brought in line with its payment');
+      expect(told()).toHaveLength(1);
+      expect(told()[0]).toMatchObject({ link: '/?go=takeout', data: { takeOutId: takeOuts.of(a.did)[0].takeOutId, payoutId: p.payoutId } });
+      expect(told()[0].body).toMatch(/was paid to your payout number while “My shop” still said it was asked\. It now says paid; your balance did not change\./);
+      // Never also the plain notice its watcher would have sent.
+      expect(notifications.inboxFor(a.did).filter((n) => n.title === 'The money you took out was paid')).toEqual([]);
       // In line now: nothing more, and the balance as the books say.
       expect(takeOuts.resolve(NOW)).toEqual([]);
+      await flush();
+      expect(told()).toHaveLength(1);
       expect(agents.balance(a.did)).toBe(2000);
     });
 
@@ -592,7 +601,7 @@ describe('a shop takes out what it earned', () => {
       await flush();
       expect(rows(a.did).map((r) => `${r.sign}${r.amount}`).sort()).toEqual(['+3000', '-3000']);
       expect(takeOuts.view(a.did, NOW).latest).toMatchObject({ state: 'back', backWhy: 'failed' });
-      expect(notifications.inboxFor(a.did).filter((n) => n.title === 'The money you took out did not arrive' && n.link === '/?go=takeout')).toHaveLength(1);
+      expect(notifications.inboxFor(a.did).filter((n) => n.title === 'The money you took out was brought in line with its payment' && n.link === '/?go=takeout' && /did not arrive, but “My shop” still said it was asked/.test(n.body ?? ''))).toHaveLength(1);
       expect(takeOuts.resolve(NOW)).toEqual([]);
       expect(rows(a.did)).toHaveLength(2);
     });
@@ -609,6 +618,58 @@ describe('a shop takes out what it earned', () => {
       expect(takeOuts.resolve(NOW).map((f) => [f.was, f.now])).toEqual([['paid', 'back']]);
       expect(takeOuts.of(a.did)[0]).toMatchObject({ state: 'back', backWhy: 'reversed' });
       expect(rows(a.did).map((r) => `${r.sign}${r.amount}`).sort()).toEqual(['+3000', '-3000']);
+      // 2026-12-17 (y6) — the shop told the payment came back, once: one notice a take-out put right.
+      await flush();
+      const told = notifications.inboxFor(a.did).filter((n) => n.title === 'The money you took out was brought in line with its payment');
+      expect(told.map((n) => (n.data as { takeOutId?: string }).takeOutId)).toEqual([takeOuts.of(a.did)[0].takeOutId]);
+      expect(told[0].body).toMatch(/was paid, then the payment came back\. “My shop” now says so, and the money is back in your balance\./);
+    });
+
+    it('2026-12-17 (y6) — its register row written while the take-out still said asked: brought in line, the row never twice', async () => {
+      const a = await ready();
+      takeOuts.ask(a.did, 3000, NOW);
+      const p = raisedAndApproved(a.did);
+      // The row was written and the record was not (a server of before y6, or one that died between the two).
+      jest.spyOn(takeOuts as never as { turned: () => void }, 'turned').mockImplementationOnce(() => undefined);
+      payouts.fromRail({ payoutId: p.payoutId, paid: false, reason: 'The number is not registered' }, NOW);
+      await flush();
+      const back = books.journal({ entityId: ke(), ref: p.payoutId }).find((e) => e.kind === 'shop-take-out-back')!;
+      gate.takeOutRow(a.did, '+', 3000, takeOuts.of(a.did)[0].takeOutId, back.entryId);
+      expect(takeOuts.of(a.did)[0].state).toBe('asked');
+      expect(takeOuts.resolve(NOW).map((f) => [f.was, f.now])).toEqual([['asked', 'back']]);
+      await flush();
+      expect(rows(a.did).map((r) => `${r.sign}${r.amount}`).sort()).toEqual(['+3000', '-3000']);
+      expect(takeOuts.of(a.did)[0]).toMatchObject({ state: 'back', backWhy: 'failed', payoutId: p.payoutId });
+      expect(agents.balance(a.did)).toBe(5000);
+      expect(takeOuts.resolve(NOW)).toEqual([]);
+      expect(rows(a.did)).toHaveLength(2);
+    });
+
+    it('2026-12-17 (y6) — what a night brought in line is kept for staff: one row a company a night, how many, shown a week', async () => {
+      const a = await ready();
+      const b = shop();
+      await topUp(b.did, 5000);
+      numbers.add(b.did);
+      takeOuts.ask(a.did, 3000, NOW);
+      takeOuts.ask(b.did, 1000, NOW);
+      const pa = raisedAndApproved(a.did);
+      const pb = payouts.list({ payeeDid: b.did })[0];
+      payouts.submit(pb.payoutId, NOW, amina);
+      expect(takeOuts.broughtInLine(NOW)).toEqual([]);
+      const skip = jest.spyOn(takeOuts as never as { turned: () => void }, 'turned').mockImplementation(() => undefined);
+      payouts.settle(pa.payoutId, 'MPX-1', NOW);
+      payouts.settle(pb.payoutId, 'MPX-2', NOW);
+      skip.mockRestore();
+      await flush();
+      const night = Date.parse('2026-12-16T01:10:00Z');
+      expect(takeOuts.resolve(night)).toHaveLength(2);
+      expect(takeOuts.broughtInLine(night)).toEqual([{ entityId: ke(), country: 'KE', day: '2026-12-16', at: '2026-12-16T01:10:00.000Z', count: 2 }]);
+      // In line now: a second look that night finds nothing, and keeps the one row as it was.
+      expect(takeOuts.resolve(night + 60_000)).toEqual([]);
+      expect(takeOuts.broughtInLine(night + 60_000).map((r) => r.count)).toEqual([2]);
+      // Shown a week, then no longer.
+      expect(takeOuts.broughtInLine(night + 6 * 86_400_000)).toHaveLength(1);
+      expect(takeOuts.broughtInLine(night + 8 * 86_400_000)).toEqual([]);
     });
 
     it('leaves alone one still on its way, and looks once a night, from one in the morning UTC', async () => {
@@ -627,11 +688,92 @@ describe('a shop takes out what it earned', () => {
     });
   });
 
+  /**
+   * 2026-12-17 (y6) — THE ENTRY AND THE PAYOUT IT EXPLAINS, IN ONE WRITE (a ledger entry and the state it explains, one transaction): a
+   * write that could not be made keeps neither, tells nobody, and the act can be made again.
+   */
+  describe('one write (y6)', () => {
+    const entries = (payoutId: string) => books.journal({ entityId: ke(), ref: payoutId }).map((e) => e.kind);
+
+    afterEach(() => failNextCommitForTests(false));
+
+    it('paid: neither the settlement nor the payout kept where the write fails; made again, both', async () => {
+      const a = await ready();
+      takeOuts.ask(a.did, 3000, NOW);
+      const p = raisedAndApproved(a.did);
+      const held = books.balance(ke(), ACCOUNT_CODES.CASH_CUSTODY);
+      failNextCommitForTests();
+      expect(() => payouts.settle(p.payoutId, 'MPX-1', NOW)).toThrow();
+      await flush();
+      expect(payouts.get(p.payoutId)).toMatchObject({ status: 'submitted' });
+      expect(payouts.get(p.payoutId).entryId).toBeUndefined();
+      expect(entries(p.payoutId)).not.toContain('shop-take-out');
+      expect(books.balance(ke(), ACCOUNT_CODES.CASH_CUSTODY)).toBe(held);
+      expect(takeOuts.of(a.did)[0].state).toBe('asked');
+      expect(notifications.inboxFor(a.did).some((n) => n.title === 'The money you took out was paid')).toBe(false);
+      payouts.settle(p.payoutId, 'MPX-1', NOW);
+      await flush();
+      expect(payouts.get(p.payoutId)).toMatchObject({ status: 'settled' });
+      expect(entries(p.payoutId).filter((k) => k === 'shop-take-out')).toHaveLength(1);
+      expect(takeOuts.of(a.did)[0].state).toBe('paid');
+    });
+
+    it('failed: neither the entry back into the balance nor the payout kept where the write fails', async () => {
+      const a = await ready();
+      takeOuts.ask(a.did, 3000, NOW);
+      const p = raisedAndApproved(a.did);
+      failNextCommitForTests();
+      expect(() => payouts.fromRail({ payoutId: p.payoutId, paid: false, reason: 'The number is not registered' }, NOW)).toThrow();
+      await flush();
+      expect(payouts.get(p.payoutId).status).toBe('submitted');
+      expect(entries(p.payoutId)).not.toContain('shop-take-out-back');
+      expect(agents.balance(a.did)).toBe(2000);
+      expect(rows(a.did)).toHaveLength(1);
+      expect(takeOuts.of(a.did)[0].state).toBe('asked');
+    });
+
+    it('reversed: neither the reversal nor the payout kept where the write fails', async () => {
+      const a = await ready();
+      takeOuts.ask(a.did, 3000, NOW);
+      const p = raisedAndApproved(a.did);
+      payouts.settle(p.payoutId, 'MPX-1', NOW);
+      await flush();
+      const held = books.balance(ke(), ACCOUNT_CODES.CASH_CUSTODY);
+      failNextCommitForTests();
+      expect(() => payouts.reverse(p.payoutId, 'Recalled by the bank', NOW)).toThrow();
+      await flush();
+      expect(payouts.get(p.payoutId).status).toBe('settled');
+      expect(entries(p.payoutId)).not.toContain('shop-take-out-reversal');
+      expect(books.balance(ke(), ACCOUNT_CODES.CASH_CUSTODY)).toBe(held);
+      expect(agents.balance(a.did)).toBe(2000);
+      expect(takeOuts.of(a.did)[0].state).toBe('paid');
+    });
+
+    it('paid after it failed: the entry out of the balance again, the settlement and the payout, all or none', async () => {
+      const a = await ready();
+      takeOuts.ask(a.did, 3000, NOW);
+      const p = raisedAndApproved(a.did);
+      payouts.fromRail({ payoutId: p.payoutId, paid: false, reason: 'The number is not registered' }, NOW);
+      await flush();
+      failNextCommitForTests();
+      expect(() => payouts.fromRail({ payoutId: p.payoutId, paid: true, receipt: 'MPX-LATE' }, NOW)).toThrow();
+      await flush();
+      expect(payouts.get(p.payoutId).status).toBe('failed');
+      expect(entries(p.payoutId)).not.toContain('shop-take-out-again');
+      expect(entries(p.payoutId)).not.toContain('shop-take-out');
+      expect(agents.balance(a.did)).toBe(5000);
+      payouts.fromRail({ payoutId: p.payoutId, paid: true, receipt: 'MPX-LATE' }, NOW);
+      await flush();
+      expect(payouts.get(p.payoutId).status).toBe('settled');
+      expect(agents.balance(a.did)).toBe(2000);
+    });
+  });
+
   /** 2026-12-17 (w5) — the console's Money screen is told when a take-out or a payout changes: staff of its country, nobody else. */
   describe('the Money screen told (w5)', () => {
     const listen = (countries: string[]) => {
       const got: LiveTopic[][] = [];
-      live.open({ kind: 'console', staffKey: `operator:op-${countries.join('')}`, countries }, (topics) => got.push(topics));
+      live.open({ kind: 'console', staffKey: `operator:op-${countries.join('')}`, countries, roles: ['money'] }, (topics) => got.push(topics));
       return got;
     };
 

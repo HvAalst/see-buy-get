@@ -155,6 +155,34 @@ export function waitingLimitsBad(v: Partial<Record<keyof WaitingLimits, unknown>
   return undefined;
 }
 
+/**
+ * 2026-12-17 (round 6, Z1) — WHO A LOWER WAITING FIGURE REACHES AT ONCE, beside how many cases: each party counted once, however many of
+ * its cases cross. Reminders go one an owner (a shop's, a hub's) or one a fleet office for all its drivers; a line reaches staff one a
+ * shop, a hub, a courier or a fleet office; a closed box is chased with the shop it waits at or the driver who has it. By the common
+ * practice of a change's impact statement: how many cases, and how many parties will hear of it.
+ */
+export interface WaitingTold {
+  shops: number;
+  hubs: number;
+  /** Fleet offices: reminded once for all their drivers, their line raised to staff once, and told on their bell. */
+  offices: number;
+  /** Drivers: a courier's own line to staff, or the driver a closed box is with. */
+  drivers: number;
+}
+
+/** The parties a figure's crossing cases reach, each counted once: `kind` says which count, `party` who (an id). */
+export function waitingToldOf(reached: ReadonlyArray<{ kind: keyof WaitingTold; party: string }>): WaitingTold {
+  const out: WaitingTold = { shops: 0, hubs: 0, offices: 0, drivers: 0 };
+  const seen = new Set<string>();
+  for (const r of reached) {
+    const key = `${r.kind} ${r.party}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out[r.kind] += 1;
+  }
+  return out;
+}
+
 /** Every country whose law asks a criminal record of anybody, and of whom: what a sign-up form reads before it asks. */
 export function criminalRecordCountries(countries: string[]): Array<{ country: string; who: RecordWho[] }> {
   return countries.flatMap((country) => {

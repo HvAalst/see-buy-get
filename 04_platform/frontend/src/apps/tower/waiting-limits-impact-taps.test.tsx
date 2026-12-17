@@ -24,6 +24,7 @@ describe('what new waiting figures would raise at once', () => {
   let host: HTMLElement;
   let asked: Array<[string, Record<string, number>]>;
   let raised: Record<string, number>;
+  let told: Record<string, Record<string, number>> | undefined;
   let settings: ChecklistItemView[];
   let actions: TowerActions;
   beforeEach(() => {
@@ -31,13 +32,14 @@ describe('what new waiting figures would raise at once', () => {
     document.body.appendChild(host);
     asked = [];
     raised = { recordRemindDays: 0, recordOverdueDays: 12, boxAtShopDays: 1, boxWithDriverDays: 0 };
+    told = undefined;
     settings = [waiting];
     const answers: Record<string, unknown> = {
       countryChecklists: async () => ({ data: { items: [] } }),
       countryChecklist: async () => ({ data: list(settings) }),
       waitingLimitsImpact: async (country: string, figures: Record<string, number>) => {
         asked.push([country, figures]);
-        return { data: { country, current: {}, next: figures, raised } };
+        return { data: { country, current: {}, next: figures, raised, ...(told ? { told } : {}) } };
       },
     };
     const api = new Proxy({}, { get: (_o, k) => answers[k as string] ?? (() => new Promise(() => undefined)) });
@@ -68,6 +70,25 @@ describe('what new waiting figures would raise at once', () => {
     // A figure that raises nothing is not said.
     expect(text).not.toContain(t('tower.checklist.impact.recordRemindDays', { n: 0 }));
     expect(withText(limitsRow(), 'button', t('tower.checklist.confirm'))).toBeDefined();
+  });
+
+  it('2026-12-17 (round 6, Z1) — beside each case count, whom it reaches at once: each kind counted once, and a fleet office’s own bell', async () => {
+    told = {
+      recordRemindDays: { shops: 0, hubs: 0, offices: 0, drivers: 0 },
+      recordOverdueDays: { shops: 5, hubs: 1, offices: 2, drivers: 1 },
+      boxAtShopDays: { shops: 1, hubs: 0, offices: 0, drivers: 0 },
+      boxWithDriverDays: { shops: 0, hubs: 0, offices: 0, drivers: 0 },
+    };
+    await act(async () => render(<PresenceScreen state={state} actions={actions} />, host));
+    await until(() => asked.length > 0 && (limitsRow()?.textContent ?? '').includes(t('tower.checklist.impact.title')));
+    const text = limitsRow().textContent ?? '';
+    const who = [t('tower.checklist.impact.n.shops', { n: 5 }), t('tower.checklist.impact.n.hubs', { n: 1 }), t('tower.checklist.impact.n.offices', { n: 2 }), t('tower.checklist.impact.n.drivers', { n: 1 })].join(' · ');
+    expect(text).toContain(t('tower.checklist.impact.chased', { who }));
+    expect(text).toContain(t('tower.checklist.impact.officeBell', { n: 2 }));
+    expect(text).toContain(t('tower.checklist.impact.chased', { who: t('tower.checklist.impact.n.shops', { n: 1 }) }));
+    // Nothing reminded: no reminder line; a kind with none is not named.
+    expect(text).not.toContain(t('tower.checklist.impact.reminded', { who: '' }).replace(/[:：፦]\s*$/, ''));
+    expect(text).not.toContain(t('tower.checklist.impact.n.drivers', { n: 0 }));
   });
 
   it('while the first person types: read again for the figures typed, once each is within bounds; nothing raised is said so', async () => {
@@ -108,8 +129,18 @@ describe('the figures whose impact is read', () => {
     expect(impactFigures(open('waiting_limits'), null)).toBeNull();
     expect(impactFigures({ ...waiting, item: 'criminal_record' }, null)).toBeNull();
     expect(impactLines({ recordRemindDays: 0, recordOverdueDays: 12, boxAtShopDays: 1, boxWithDriverDays: 0 })).toEqual([
-      { field: 'recordOverdueDays', n: 12 },
-      { field: 'boxAtShopDays', n: 1 },
+      { field: 'recordOverdueDays', n: 12, who: [] },
+      { field: 'boxAtShopDays', n: 1, who: [] },
+    ]);
+    // 2026-12-17 (round 6, Z1) — whom each reaches, the kinds with any, in a fixed order; a figure raising nothing has no line at all.
+    expect(
+      impactLines(
+        { recordRemindDays: 0, recordOverdueDays: 12, boxAtShopDays: 1, boxWithDriverDays: 0 },
+        { recordRemindDays: { shops: 3 }, recordOverdueDays: { drivers: 1, shops: 4, hubs: 0, offices: 2 }, boxAtShopDays: { shops: 1 } },
+      ),
+    ).toEqual([
+      { field: 'recordOverdueDays', n: 12, who: [{ kind: 'shops', n: 4 }, { kind: 'offices', n: 2 }, { kind: 'drivers', n: 1 }] },
+      { field: 'boxAtShopDays', n: 1, who: [{ kind: 'shops', n: 1 }] },
     ]);
   });
 });

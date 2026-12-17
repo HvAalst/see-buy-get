@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy, Optional } from '@nestjs/common';
 import { AgentService } from './agent.service';
-import { waitingLimitsOf, WAITING_LIMITS_DEFAULT, type WaitingLimits } from './country-checklist';
+import { waitingLimitsOf, waitingToldOf, WAITING_LIMITS_DEFAULT, type WaitingLimits, type WaitingTold } from './country-checklist';
 import { DriverService } from './driver.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { MdpService } from './mdp.service';
@@ -228,21 +228,45 @@ export class RecordDeclarationService {
    * nobody told. Higher figures raise none. By the common practice of a change with immediate effect: its impact shown before it is confirmed.
    */
   limitImpact(country: string, next: Pick<WaitingLimits, 'recordRemindDays' | 'recordOverdueDays'>, now: number = Date.now()): { recordRemindDays: number; recordOverdueDays: number } {
+    const out = { recordRemindDays: 0, recordOverdueDays: 0 };
+    for (const x of this.crossing(country, next, now)) out[x.figure] += 1;
+    return out;
+  }
+
+  /**
+   * 2026-12-17 (round 6, Z1) — AND WHO THEY REACH AT ONCE, each counted once: under a lower reminder figure the shops' and hubs' owners
+   * reminded, and the fleet offices (one reminder an office, for all its drivers); under a lower staff figure the shops, hubs and couriers
+   * whose line reaches vetting staff, and the fleet offices whose line does — each also told on its own bell, a driver each. Read only.
+   */
+  limitTold(country: string, next: Pick<WaitingLimits, 'recordRemindDays' | 'recordOverdueDays'>, now: number = Date.now()): { recordRemindDays: WaitingTold; recordOverdueDays: WaitingTold } {
+    const all = this.crossing(country, next, now);
+    return {
+      recordRemindDays: waitingToldOf(all.filter((x) => x.figure === 'recordRemindDays')),
+      recordOverdueDays: waitingToldOf(all.filter((x) => x.figure === 'recordOverdueDays')),
+    };
+  }
+
+  /** Each missing case of this country that `next` would raise at once and the figures in force do not: which figure, and whom it reaches. */
+  private crossing(country: string, next: Pick<WaitingLimits, 'recordRemindDays' | 'recordOverdueDays'>, now: number): Array<{ figure: 'recordRemindDays' | 'recordOverdueDays'; kind: keyof WaitingTold; party: string }> {
     const c = country.trim().toUpperCase();
     const was = waitingLimitsOf(c);
-    const out = { recordRemindDays: 0, recordOverdueDays: 0 };
-    const count = (askedAt: string | undefined, remindedAt: string | undefined, remindable: boolean) => {
+    const out: Array<{ figure: 'recordRemindDays' | 'recordOverdueDays'; kind: keyof WaitingTold; party: string }> = [];
+    const count = (askedAt: string | undefined, remindedAt: string | undefined, remindable: boolean, kind: keyof WaitingTold, party: string) => {
       const asked = Date.parse(askedAt ?? '');
       if (!Number.isFinite(asked)) return;
       const age = now - asked;
-      if (remindable && !remindedAt && age >= next.recordRemindDays * DAY_MS && age < was.recordRemindDays * DAY_MS) out.recordRemindDays += 1;
-      if (this.pastOverdue(askedAt!, c, now, next.recordOverdueDays) && !this.pastOverdue(askedAt!, c, now, was.recordOverdueDays)) out.recordOverdueDays += 1;
+      if (remindable && !remindedAt && age >= next.recordRemindDays * DAY_MS && age < was.recordRemindDays * DAY_MS) out.push({ figure: 'recordRemindDays', kind, party });
+      if (this.pastOverdue(askedAt!, c, now, next.recordOverdueDays) && !this.pastOverdue(askedAt!, c, now, was.recordOverdueDays)) out.push({ figure: 'recordOverdueDays', kind, party });
     };
     const here = (of: string | undefined) => (of ?? '').trim().toUpperCase() === c;
-    for (const a of this.agents.list()) if (here(this.agents.countryOf(a)) && this.agents.recordMissing(a)) count(a.recordAskedAt, a.recordRemindedAt, true);
-    for (const m of this.mdps.list()) if (here(this.mdps.countryOf(m)) && this.mdps.recordMissing(m)) count(m.recordAskedAt, m.recordRemindedAt, true);
-    // A courier riding for themselves is never reminded (staff's own check); a fleet's driver's office is.
-    for (const d of this.drivers.list()) if (here(this.drivers.homeCountryOf(d.did)) && this.drivers.recordMissing(d)) count(d.recordAskedAt, d.recordRemindedAt, Boolean(d.managerDid));
+    for (const a of this.agents.list()) if (here(this.agents.countryOf(a)) && this.agents.recordMissing(a)) count(a.recordAskedAt, a.recordRemindedAt, true, 'shops', a.did);
+    for (const m of this.mdps.list()) if (here(this.mdps.countryOf(m)) && this.mdps.recordMissing(m)) count(m.recordAskedAt, m.recordRemindedAt, true, 'hubs', m.mdpId);
+    // A courier riding for themselves is never reminded (staff's own check); a fleet's driver's office is — and is the one reached.
+    for (const d of this.drivers.list()) {
+      if (!here(this.drivers.homeCountryOf(d.did)) || !this.drivers.recordMissing(d)) continue;
+      if (d.managerDid) count(d.recordAskedAt, d.recordRemindedAt, true, 'offices', d.managerDid);
+      else count(d.recordAskedAt, d.recordRemindedAt, false, 'drivers', d.did);
+    }
     return out;
   }
 }

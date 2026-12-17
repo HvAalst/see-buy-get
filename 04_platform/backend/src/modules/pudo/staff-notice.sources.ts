@@ -35,6 +35,8 @@ export interface SourceRow {
    * disposal, the parcel whose row it opens (OPENS_PARAM, staff-notice.service.ts).
    */
   opens?: string;
+  /** 2026-12-17 (y6) — told on its own, once, opening its row, never reminded (WaitingItem.alone). */
+  alone?: boolean;
 }
 
 export interface StaffNoticeSource {
@@ -141,6 +143,11 @@ export interface NoticeReads {
    * 2026-12-17 — and fleet offices whose drivers' checks are (`kind: 'fleet'`); the days are the country's own.
    */
   records?: { overdue(now: number): Array<{ kind: string; id: string; country: string }> };
+  /**
+   * 2026-12-17 (y6) — the nights that brought shops' take-outs in line with their payouts, one row a company a night, with how many
+   * (ShopTakeOutService.broughtInLine).
+   */
+  takeOutFixes?: { broughtInLine(now: number): Array<{ entityId: string; country: string; day: string; count: number }> };
 }
 
 /** The sources, from what this server has. */
@@ -336,6 +343,21 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
           .hubStops(now)
           .filter((h) => h.heldLongSince && (h.stoppedByStaff.bagsWaiting ?? 0) > 0)
           .map((h) => ({ id: `hubstop:${h.mdpId}:${h.stoppedByStaff.at}`, country: h.country, hub: h.mdpId, count: h.stoppedByStaff.bagsWaiting ?? 0, ...(h.oldestHeldSince ? { since: h.oldestHeldSince } : {}) })),
+    });
+  }
+
+  // 2026-12-17 (y6) — A NIGHT'S LOOK THAT BROUGHT SHOPS' TAKE-OUTS IN LINE WITH THEIR PAYOUTS (a take-out left saying asked while its
+  // payout was paid or failed: a server that stopped between the two, or a watcher that broke). Told to the money staff of the company's
+  // country on its own, once — how many, and where — opening that company's take-outs on Money, marked, in one tap (`opens`, OPENS_PARAM
+  // `takeouts`). The common practice of reconciliation: an exception found is reported to a person, not only written to a log.
+  if (r.takeOutFixes) {
+    const fixes = r.takeOutFixes;
+    add({
+      key: 'take-out-fixes',
+      route: 'GET sbg/shop-take-outs/brought-in-line',
+      group: 'takeouts',
+      screen: 'money',
+      read: (now) => fixes.broughtInLine(now).map((f) => ({ id: `takeoutfix:${f.entityId}:${f.day}`, country: f.country, count: f.count, opens: f.entityId, alone: true })),
     });
   }
 

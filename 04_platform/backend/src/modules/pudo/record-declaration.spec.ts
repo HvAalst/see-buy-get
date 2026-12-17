@@ -253,6 +253,39 @@ describe('a declaration missing (E5)', () => {
     expect(svc.limitImpact('KE', { recordRemindDays: 7, recordOverdueDays: 30 }, NOW + 10 * DAY)).toEqual({ recordRemindDays: 3, recordOverdueDays: 0 });
   });
 
+  it('2026-12-17 (round 6, Z1) — and whom they reach at once, each once: a fleet office once for all its drivers, a courier’s own line', () => {
+    useCountryRuleBook(ruleBookOf({ KE: { criminal_record: { asked: ['shop', 'hub', 'driver'] } } as never }));
+    const ds: Drv[] = [
+      { did: 'did:glos:f1', displayName: 'Fleet One', managerDid: 'did:glos:fleet1' },
+      { did: 'did:glos:f2', displayName: 'Fleet Two', managerDid: 'did:glos:fleet1' },
+      { did: 'did:glos:f3', displayName: 'Fleet Three', managerDid: 'did:glos:fleet2' },
+      { did: 'did:glos:c1', displayName: 'Courier' },
+    ];
+    const { agents, svc, bell } = setUp(ds);
+    shopIn(agents);
+    shopIn(agents);
+    svc.ask(NOW);
+    const sent = bell.length;
+    const none = { shops: 0, hubs: 0, offices: 0, drivers: 0 };
+    // Day 10, reminded at 7: two shops, the hub, and two offices for three drivers — the courier is never reminded.
+    const day10 = NOW + 10 * DAY;
+    expect(svc.limitImpact('KE', { recordRemindDays: 7, recordOverdueDays: 30 }, day10)).toEqual({ recordRemindDays: 6, recordOverdueDays: 0 });
+    expect(svc.limitTold('KE', { recordRemindDays: 7, recordOverdueDays: 30 }, day10)).toEqual({ recordRemindDays: { shops: 2, hubs: 1, offices: 2, drivers: 0 }, recordOverdueDays: none });
+    // Day 20, reminded already, staff told at 18: the same shops, hub and offices, and the courier's own line.
+    svc.ask(NOW + 14 * DAY);
+    const day20 = NOW + 20 * DAY;
+    expect(svc.limitImpact('KE', { recordRemindDays: 7, recordOverdueDays: 18 }, day20)).toEqual({ recordRemindDays: 0, recordOverdueDays: 7 });
+    expect(svc.limitTold('KE', { recordRemindDays: 7, recordOverdueDays: 18 }, day20)).toEqual({ recordRemindDays: none, recordOverdueDays: { shops: 2, hubs: 1, offices: 2, drivers: 1 } });
+    // One office's drivers ticked: that office is reached no more; higher figures, another country: nobody.
+    ds[0].clear = true;
+    ds[1].clear = true;
+    expect(svc.limitTold('KE', { recordRemindDays: 7, recordOverdueDays: 18 }, day20).recordOverdueDays).toEqual({ shops: 2, hubs: 1, offices: 1, drivers: 1 });
+    expect(svc.limitTold('KE', { recordRemindDays: 30, recordOverdueDays: 60 }, day20)).toEqual({ recordRemindDays: none, recordOverdueDays: none });
+    expect(svc.limitTold('UG', { recordRemindDays: 7, recordOverdueDays: 14 }, day20)).toEqual({ recordRemindDays: none, recordOverdueDays: none });
+    // Read only: only the sweep at day 14 told anybody (two shops, the hub, two offices).
+    expect(bell.length).toBe(sent + 5);
+  });
+
   it('a hub’s own counter is the hub’s: never asked as a shop', () => {
     useCountryRuleBook(ruleBookOf({ KE: { criminal_record: { asked: ['shop'] } } as never }));
     const { agents, svc } = setUp();

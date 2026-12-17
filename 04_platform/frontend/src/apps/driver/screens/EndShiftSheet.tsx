@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { createDriverApi, narrow, type SbgClient } from '../../../lib/sbg';
 import { Button, Checklist, Note, Sheet } from '../../../shared/ui';
-import { useT, type MessageKey } from '../../../shared/i18n';
-import { afterShiftLine, odometerOf, type EndShiftAnswer } from '../logic';
+import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
+import { afterShiftLine, odometerOf, type EndShiftAnswer, type KeptEnd } from '../logic';
 import type { DriverActions, DriverState } from '../useDriverApp';
 import type { DriverClosedBox } from './ClosedBoxes';
 
@@ -25,8 +25,12 @@ import type { DriverClosedBox } from './ClosedBoxes';
  * 2026-12-17 (round 5) — WHEN THE SERVER FINDS BAGS THIS PHONE DID NOT LIST, the sheet stays open and turns to the reasons, with the
  * server's count and its words naming the bags (the practice: a refusal the user can fix is answered in the same form, not a toast).
  * Any other refusal closes it and is said by the app, as before.
+ *
+ * 2026-12-17 (round 6) — A SHIFT ENDED WITH NO SIGNAL AND REFUSED WHEN IT WAS SENT (`kept`): opened from the outbox's line in one tap, on
+ * the reasons, with the server's count and words, the reading typed then, and when it was ended. The button sends that same step again
+ * with the reason (actions.endKept), so the shift ends when the driver ended it, not when they answered.
  */
-export function EndShiftSheet({ open, onClose, state, actions, sbg }: { open: boolean; onClose: () => void; state: DriverState; actions: DriverActions; sbg?: SbgClient | null }) {
+export function EndShiftSheet({ open, onClose, state, actions, sbg, kept }: { open: boolean; onClose: () => void; state: DriverState; actions: DriverActions; sbg?: SbgClient | null; kept?: KeptEnd | null }) {
   const t = useT();
   const [odo, setOdo] = useState('');
   const plate = state.vehicle?.plate ?? '';
@@ -38,10 +42,19 @@ export function EndShiftSheet({ open, onClose, state, actions, sbg }: { open: bo
   const [why, setWhy] = useState<LeftAboardReason | null>(null);
   const [words, setWords] = useState('');
   const asked = useRef<HTMLDivElement>(null);
-  // Closed: what the server last said goes with it.
+  // 2026-12-17 (round 6) — the kept end refused because the shift went on after it: this sheet then ends the shift now instead.
+  const [endNow, setEndNow] = useState(false);
+  const keptLive = kept && !endNow ? kept : null;
+  // Closed: what the server last said goes with it. Opened on a kept end the server refused: its answer and the reading typed then.
   useEffect(() => {
-    if (!open) setServer(null);
-  }, [open]);
+    setEndNow(false);
+    if (!open) return setServer(null);
+    if (kept) {
+      setServer(kept.answer);
+      if (kept.answer.needsWords) setWhy('other');
+      setOdo(kept.odometerKm !== undefined ? String(kept.odometerKm) : '');
+    }
+  }, [open, kept?.id]);
   // Turned to the reasons by the server: brought into view, where the driver's thumb is not.
   useEffect(() => {
     if (server) asked.current?.scrollIntoView?.({ block: 'nearest' });
@@ -51,11 +64,17 @@ export function EndShiftSheet({ open, onClose, state, actions, sbg }: { open: bo
     <Sheet open={open} onClose={onClose} title={t('driver.home.endSheetTitle')}>
       <div data-end-sheet>
         <p class="t-body">{t('driver.home.endBody', { plate })}</p>
+        {server?.endNow ? <Note tone="warn" icon="warning" title={server.said} /> : null}
+        {keptLive ? (
+          <p class="hint" data-end-kept>
+            {t('driver.endKept.when', { time: formatDate(keptLive.at, { timeStyle: 'short' }) })}
+          </p>
+        ) : null}
         <Checklist items={[t('driver.home.end1'), afterShiftLine(state.session.hours, t)]} />
         {aboard.length ? <Note tone="warn" icon="box" title={t('driver.home.endBoxAboard', { count: aboard.length, hub: hubs })} /> : null}
         {bags > 0 ? (
           <div data-end-aboard ref={asked} aria-live="polite">
-            <Note tone={server ? 'warn' : 'info'} icon="bag" title={t('driver.endAboard.title', { count: bags })} detail={server?.said || t('driver.endAboard.why', { count: bags })} />
+            <Note tone={server ? 'warn' : 'info'} icon="bag" title={t('driver.endAboard.title', { count: bags })} detail={(!server?.endNow && server?.said) || t('driver.endAboard.why', { count: bags })} />
             <div class="chips">
               {LEFT_ABOARD_REASONS.map((r) => (
                 <button key={r} type="button" class={'chip chip--tap' + (why === r ? ' chip--on' : '')} aria-pressed={why === r} onClick={() => setWhy(r)}>
@@ -87,9 +106,17 @@ export function EndShiftSheet({ open, onClose, state, actions, sbg }: { open: bo
           busy={state.busy === 'end'}
           disabled={aboard.length > 0 || whyMissing}
           onClick={async () => {
-            const answer = bags > 0 && why ? await actions.endShift(odometerOf(odo), { reason: why, ...(why === 'other' ? { note: words.trim() } : {}) }) : await actions.endShift(odometerOf(odo));
+            const given = bags > 0 && why ? { reason: why, ...(why === 'other' ? { note: words.trim() } : {}) } : undefined;
+            // A kept end the server refused goes again as it was made, with the reason; else the shift ends now.
+            const answer = keptLive && given ? await actions.endKept(keptLive.id, given, odometerOf(odo)) : given ? await actions.endShift(odometerOf(odo), given) : await actions.endShift(odometerOf(odo));
             // Refused for bags aboard (or words missing): the sheet stays, on the reasons, with the server's count.
             if (answer) {
+              // The shift went on after the kept end: the next tap ends it now, with the count of bags the server found before.
+              if (answer.endNow) {
+                setEndNow(true);
+                setServer((was) => ({ ...(was?.aboard ? { aboard: was.aboard, bags: was.bags } : {}), endNow: true, said: answer.said }));
+                return;
+              }
               setServer(answer);
               if (answer.needsWords) setWhy('other');
               return;

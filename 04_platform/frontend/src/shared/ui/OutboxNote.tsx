@@ -14,8 +14,21 @@ import { Icon } from './Icon';
  * Two states, and they deserve different voices. Work that is merely waiting needs no action and is
  * reported calmly; work that has been REFUSED will never send itself, so it names what the server said
  * and offers the only two honest choices — try it again, or let it go.
+ *
+ * 2026-12-17 (round 6) — A THIRD, WHERE THE APP CAN FIX IT: a step refused for something the person can give (a shift ended with no
+ * signal and bags aboard, sent later without why) is said in the app's words, and its first act opens the app's own form on it, in
+ * one tap (the practice: a deferred write that fails is surfaced to its author with the way to fix it). Sending it again as it was
+ * would be refused the same way, so that choice gives way to the fix; letting it go stays.
  */
-export function OutboxNote() {
+export interface OutboxFix {
+  /** What the person reads instead of the step's name: what did not happen. */
+  title: string;
+  /** The way to fix it, on its button. */
+  label: string;
+  onClick: () => void;
+}
+
+export function OutboxNote({ fix }: { fix?: (item: OutboxItem) => OutboxFix | null } = {}) {
   const t = useT();
   const [items, setItems] = useState<OutboxItem[]>(() => outboxItems());
   const [others, setOthers] = useState(() => waitingForOthers());
@@ -60,27 +73,36 @@ export function OutboxNote() {
         </div>
       ))}
 
-      {blocked.map((item) => (
-        <div key={item.id} class="outbox__stuck">
-          <div class="outbox__body">
-            <span class="outbox__what">{stepSaid(item)}</span>
-            {/* The server's own words. A generic "something went wrong" would leave a shopkeeper with a
-                parcel in their hand and no idea whether to hand it over. */}
-            <span class="outbox__why">{whyStuck(item)}</span>
+      {blocked.map((item) => {
+        const fixed = fix?.(item) ?? null;
+        return (
+          <div key={item.id} class="outbox__stuck" data-outbox-fix={fixed ? '' : undefined}>
+            <div class="outbox__body">
+              <span class="outbox__what">{fixed ? fixed.title : stepSaid(item)}</span>
+              {/* The server's own words. A generic "something went wrong" would leave a shopkeeper with a
+                  parcel in their hand and no idea whether to hand it over. */}
+              <span class="outbox__why">{whyStuck(item)}</span>
+            </div>
+            {/* Both are past the second choice on this screen, so both are text links — the design
+                contract's ladder, not an invention. Letting a custody record go is the destructive one
+                and says so in red. */}
+            <div class="outbox__acts">
+              {fixed ? (
+                <button type="button" class="btn btn--link" onClick={fixed.onClick}>
+                  {fixed.label}
+                </button>
+              ) : (
+                <button type="button" class="btn btn--link" onClick={() => retry(item.id)}>
+                  {t('common.outbox.retry')}
+                </button>
+              )}
+              <button type="button" class="btn btn--link btn--danger-link" onClick={() => discard(item.id)}>
+                {t('common.outbox.discard')}
+              </button>
+            </div>
           </div>
-          {/* Both are past the second choice on this screen, so both are text links — the design
-              contract's ladder, not an invention. Letting a custody record go is the destructive one
-              and says so in red. */}
-          <div class="outbox__acts">
-            <button type="button" class="btn btn--link" onClick={() => retry(item.id)}>
-              {t('common.outbox.retry')}
-            </button>
-            <button type="button" class="btn btn--link btn--danger-link" onClick={() => discard(item.id)}>
-              {t('common.outbox.discard')}
-            </button>
-          </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

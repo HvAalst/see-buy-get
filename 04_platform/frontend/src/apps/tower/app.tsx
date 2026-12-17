@@ -1,7 +1,7 @@
 import { HelpLink } from '../../shared/guide/HelpLink';
 import { consoleArticles } from '../../shared/guide/staff-articles';
 import { useEffect, useState } from 'preact/hooks';
-import { useOpenChecklistFromLink, useOpenFromLink, useOpenHubFromLink } from './openFromLink';
+import { useOpenChecklistFromLink, useOpenFromLink, useOpenHubFromLink, useOpenTakeOutsFromLink } from './openFromLink';
 import { BrandMark, NotificationBell } from '../../shared/ui';
 import { useT } from '../../shared/i18n';
 import { countryNameOf } from './presence';
@@ -97,6 +97,8 @@ export function App() {
   // 2026-12-16 (round 3, N2) — the country a notice asked for (`?checklist=`): Where we operate is paged, so its list is searched for
   // the country and its row opened, wherever the row stood; then forgotten.
   const [askedCountry, setAskedCountry] = useState<string | null>(null);
+  // 2026-12-17 (y6) — the company whose take-outs a notice asked for (`?takeouts=`): Money opens at that company, its take-outs marked.
+  const [askedTakeOuts, setAskedTakeOuts] = useState<{ entityId: string; seq: number } | null>(null);
   // Opened by the link a new member of staff was emailed: they choose their password before anything else is shown.
   const [welcome, setWelcome] = useState<string | null>(() => welcomeTokenFrom(typeof location === 'undefined' ? '' : location.hash));
   const [welcomed, setWelcomed] = useState<string | null>(null);
@@ -227,6 +229,11 @@ export function App() {
   useOpenChecklistFromLink(available, actions.go, (country) => {
     actions.open(country);
     setAskedCountry(country);
+  });
+  // 2026-12-17 (y6) — and a notice about one company's take-outs brought in line opens Money at that company, marked (openFromLink.ts).
+  useOpenTakeOutsFromLink(available, actions.go, (entityId) => {
+    if (state.entityId !== entityId) void actions.chooseEntity(entityId);
+    setAskedTakeOuts((was) => ({ entityId, seq: (was?.seq ?? 0) + 1 }));
   });
   // A member of staff's own notices: what waits on them, told even when the console is closed. Nobody else has any.
   const notices = actions.notices();
@@ -388,7 +395,7 @@ export function App() {
           ) : state.screen === 'pictures' ? (
             <PicturesScreen state={state} actions={actions} />
           ) : state.screen === 'money' ? (
-            <MoneyScreen state={state} actions={actions} />
+            <MoneyScreen state={state} actions={actions} askedTakeOuts={askedTakeOuts} />
           ) : state.screen === 'network' ? (
             <NetworkScreen state={state} actions={actions} askedHub={askedHub} onAskedHubSeen={() => setAskedHub(null)} />
           ) : state.screen === 'pilot' ? (

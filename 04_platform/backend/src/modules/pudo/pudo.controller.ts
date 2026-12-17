@@ -9153,6 +9153,10 @@ export class SbgController {
     // 2026-12-09 — …or it is closed, not approved, paused, or out of a paper it must hold (F3): which, and its name, so the app says
     // why nothing new is offered and what still goes on. Never the fleet's own words.
     const block = fleetStopped ? undefined : this.drivers.fleetBlockOf(did);
+    // 2026-12-17 (round 6, E13) — their shifts of the last 30 days that ended with bags aboard, by reason: the same count their fleet
+    // office and SeeBuyGet staff read beside them, read here by the driver too (the practice: the person counted reads what others read
+    // about them). This door is the driver's own record — theirs, their office's, staff's (assertDriverReader). Left out where none.
+    const leftAboard = this.leftAboard?.patternOf(did);
     return {
       ...this.driverFor(driver, actor),
       ...(fleetName ? { fleetName } : {}),
@@ -9166,6 +9170,7 @@ export class SbgController {
       // 2026-12-05 — the country the driver works in (their fleet's, else their own): what a photo of their ID is asked under
       // (in the Netherlands: the citizen service number covered, id-numbers.ts).
       workCountry: this.drivers.countryOfWork(did),
+      ...(leftAboard?.shifts ? { leftAboard } : {}),
     };
   }
 
@@ -10243,6 +10248,9 @@ export class SbgController {
     // 2026-12-17 — BAGS STILL ABOARD (E13, the owner: "allowed with a reason"): the driver says why in one tap, refused in words before
     // anything ends where they did not. Staff standing in are asked nothing; the bags are recorded as kept aboard by staff all the same.
     const staffEnds = actor?.role === 'operator';
+    // 2026-12-17 (round 6) — an end the phone dated before work the driver did since (a load, a bag, a parcel scanned onto them or off
+    // them) is not applied over it: refused in words, and the Driver app offers to end the shift now. First, so nothing else is asked.
+    if (!staffEnds) this.leftAboard?.assertNotWorkedSince(did, dto?.observedAt, (since) => this.dispatch.loadActedSince(did, since));
     if (!staffEnds) this.leftAboard?.assertReason(did, dto?.leftAboard, dto?.leftAboardNote);
     const vehicleId = this.fleet.activeForDriver(did)?.vehicleId;
     // Round 24 — ended when the driver ended it, by their phone. Staff standing in end it now: the end is what the rest owed

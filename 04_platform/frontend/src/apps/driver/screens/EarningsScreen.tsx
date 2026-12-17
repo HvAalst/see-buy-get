@@ -4,7 +4,7 @@ import { Button, Card, Chip, ErrorNote, GlanceNumber, Icon, PaidDirectSheet, Pag
 import { maySayNotPaid, maySayPaid, paidWhen, shipperAnswerLine } from '../../../shared/paidDirect';
 import { useDebounced } from '../../../shared/useDebounced';
 import { useT, type MessageKey, type Translate, readerLocale } from '../../../shared/i18n';
-import { cash, settlementLines } from '../logic';
+import { cash, myLeftAboardLine, settlementLines } from '../logic';
 import { JOBS_LIMIT, type DriverActions, type DriverState, type JobsQuery } from '../useDriverApp';
 import type { DriverJobRow } from '../types';
 
@@ -104,6 +104,9 @@ export function EarningsScreen({ state, actions }: EarningsScreenProps) {
           ))
         : null}
 
+      {/* 2026-12-17 (round 6, E13) — their own count of shifts ended with bags aboard: what their office and SeeBuyGet staff read. */}
+      <LeftAboardMine state={state} />
+
       <Card title={t('driver.earn.jobsTitle')} aside={<span class="row__count">{state.jobsTotal}</span>}>
         <div class="reg__controls">
           <SearchInput value={searchText} onInput={setSearchText} placeholder={t('driver.earn.searchPlaceholder')} label={t('driver.earn.searchLabel')} />
@@ -178,6 +181,25 @@ export function EarningsScreen({ state, actions }: EarningsScreenProps) {
       />
       <JobFilterSheet open={filterOpen} onClose={() => setFilterOpen(false)} query={q} onApply={(patch) => { actions.queryJobs(patch); setFilterOpen(false); }} onClearAll={() => { resetAll(); setFilterOpen(false); }} />
     </div>
+  );
+}
+
+/**
+ * 2026-12-17 (round 6, E13) — "3 OF YOUR SHIFTS IN THE LAST 30 DAYS ENDED WITH BAGS ABOARD: 2 A BREAKDOWN, 1 A RUN OVER SEVERAL DAYS".
+ * The same count their fleet office reads beside them and SeeBuyGet staff read on a case (the practice: the person counted can read
+ * what others read about them), from their own record. Who reads it is said; nothing where there were none.
+ */
+export function LeftAboardMine({ state }: { state: Pick<DriverState, 'driver'> }) {
+  const t = useT();
+  const line = myLeftAboardLine(state.driver?.leftAboard, t);
+  if (!line) return null;
+  return (
+    <Card title={t('driver.leftAboard.title')}>
+      <p class="t-body" data-left-aboard-mine>
+        {line}
+      </p>
+      <p class="hint">{t(state.driver?.managerDid ? 'driver.leftAboard.whoReadsFleet' : 'driver.leftAboard.whoReadsOwn')}</p>
+    </Card>
   );
 }
 

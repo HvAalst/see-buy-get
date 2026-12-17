@@ -149,6 +149,16 @@ const CANCELLED_BY: Record<NonNullable<PayoutRow['cancelledBy']>, MessageKey> = 
   runs: 'tower.money.cancelledBy.runs',
 };
 
+/**
+ * 2026-12-17 (y6) — A PAYOUT'S STATE IN WORDS. A shop's take-out the shop called back reads "Called back by the shop", the word the shop
+ * itself reads on its button and bell; every other payout reads its state as it always did ("Cancelled" where staff or the runs
+ * stopped it).
+ */
+export function payoutStateWord(row: Pick<PayoutRow, 'status' | 'cancelledBy' | 'owed'>, t: Translate): string {
+  if (row.status === 'cancelled' && row.cancelledBy === 'shop' && row.owed === 'payable.agent') return t('tower.money.state.calledBack');
+  return t(`tower.money.state.${row.status}` as never);
+}
+
 /** 2026-12-16 — under a cancelled payout: who stopped it before it was sent, in the reader's words. Nothing for any other state. */
 export function payoutCancelledLine(row: Pick<PayoutRow, 'status' | 'cancelledBy'>, t: Translate): string | null {
   if (row.status !== 'cancelled') return null;

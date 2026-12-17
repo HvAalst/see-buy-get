@@ -249,10 +249,10 @@ describe('the live view: who is told what', () => {
 
   it('2026-12-17 (w5): a company’s money changed is told as `payouts` to staff of its country and its own administrators — nobody else', () => {
     const live = new LiveService();
-    const kenyan = heard(live, { kind: 'console', staffKey: 'operator:op-amina', countries: ['KE'] });
-    const dutch = heard(live, { kind: 'console', staffKey: 'operator:op-daan', countries: ['NL'] });
-    const everywhere = heard(live, { kind: 'console', staffKey: 'operator:op-owner', countries: ['*'] });
-    const beforeCountries = heard(live, { kind: 'console', staffKey: 'operator:op-old' });
+    const kenyan = heard(live, { kind: 'console', staffKey: 'operator:op-amina', countries: ['KE'], roles: ['money'] });
+    const dutch = heard(live, { kind: 'console', staffKey: 'operator:op-daan', countries: ['NL'], roles: ['money'] });
+    const everywhere = heard(live, { kind: 'console', staffKey: 'operator:op-owner', countries: ['*'], roles: ['support', 'money'] });
+    const beforeCountries = heard(live, { kind: 'console', staffKey: 'operator:op-old', roles: ['money'] });
     const keAdmin = heard(live, { kind: 'console', adminOf: 'sbg-ke' });
     const nlAdmin = heard(live, { kind: 'console', adminOf: 'sbg-nl' });
     const noCompany = heard(live, { kind: 'console', adminOf: '' });
@@ -264,12 +264,29 @@ describe('the live view: who is told what', () => {
     expect([dutch.got, nlAdmin.got, noCompany.got, kilima.got]).toEqual([[], [], [], []]);
     // A company with no country of its own: only staff of every country.
     const fresh = new LiveService();
-    const ke = heard(fresh, { kind: 'console', staffKey: 'operator:op-amina', countries: ['KE'] });
+    const ke = heard(fresh, { kind: 'console', staffKey: 'operator:op-amina', countries: ['KE'], roles: ['money'] });
     const all = heard(fresh, CONSOLE);
     fresh.toMoneyOf({ entityId: 'sbg-x' }, administers);
     expect([ke.got, all.got]).toEqual([[], [['payouts']]]);
     // Staff of a country sign in saying it.
     expect(listenerOf({ active: true, role: 'operator', revocationKey: 'operator:op-amina', staffCountries: ['KE'] })).toEqual({ kind: 'console', staffKey: 'operator:op-amina', countries: ['KE'] });
+  });
+
+  it('2026-12-17 (y6): `payouts` reaches only staff whose roles open the Money screen; the setup key is held to no role', () => {
+    const live = new LiveService();
+    const money = heard(live, { kind: 'console', staffKey: 'operator:op-amina', countries: ['KE'], roles: ['money'] });
+    const support = heard(live, { kind: 'console', staffKey: 'operator:op-sam', countries: ['KE'], roles: ['support', 'vetting', 'admin'] });
+    const noRoles = heard(live, { kind: 'console', staffKey: 'operator:op-new', countries: ['KE'] });
+    const proofreader = heard(live, { kind: 'console', staffKey: 'operator:op-lang', countries: ['*'], roles: ['languages'] });
+    const setupKey = heard(live, CONSOLE);
+    live.toMoneyOf({ entityId: 'sbg-ke', country: 'KE' }, () => false);
+    expect([money.got, setupKey.got]).toEqual([[['payouts']], [['payouts']]]);
+    expect([support.got, noRoles.got, proofreader.got]).toEqual([[], [], []]);
+    // Everything else the console hears still reaches them all: a name only, read again through doors that decide.
+    live.toConsole('changed');
+    expect(support.got).toEqual([['changed']]);
+    // A member of staff signs in saying their roles.
+    expect(listenerOf({ active: true, role: 'operator', revocationKey: 'operator:op-amina', staffCountries: ['KE'], staffRoles: ['money'] })).toEqual({ kind: 'console', staffKey: 'operator:op-amina', countries: ['KE'], roles: ['money'] });
   });
 });
 

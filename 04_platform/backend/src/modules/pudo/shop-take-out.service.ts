@@ -18,7 +18,7 @@ import { LiveService } from './live.service';
 import { clockAt, clocksOfCountry, momentAt } from './fleet-clock';
 import { countryName, money, noticeOf, said, type Said } from './notice-words/say';
 import { refused } from './notice-words/refuse';
-import { TAKE_OUT_PASSED_RUNS, type ShopTakeOutPassedBy, type ShopTakeOutRecord, type ShopTakeOutRow, type ShopTakeOutSettingRecord, type ShopTakeOutSettingView, type ShopTakeOutView, type ShopTakeOutWaitingRow, type TakeOutBackWhy, type TakeOutHand, type TakeOutStanding } from './shop-take-out.types';
+import { TAKE_OUT_FIX_SHOWN_DAYS, TAKE_OUT_PASSED_RUNS, type ShopTakeOutFixRecord, type ShopTakeOutFixRow, type ShopTakeOutPassedBy, type ShopTakeOutRecord, type ShopTakeOutRow, type ShopTakeOutSettingRecord, type ShopTakeOutSettingView, type ShopTakeOutView, type ShopTakeOutWaitingRow, type TakeOutBackWhy, type TakeOutHand, type TakeOutStanding } from './shop-take-out.types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** 2026-12-17 (w5) — how often the night's look is made, and from which hour (UTC) of a day it brings take-outs in line: 01:00 UTC is
@@ -49,6 +49,8 @@ export class ShopTakeOutService implements OnModuleInit, OnApplicationBootstrap,
   private readonly logger = new Logger(ShopTakeOutService.name);
   private readonly settings = new PersistentMap<string, ShopTakeOutSettingRecord>('shop-take-out-settings');
   private readonly takeOuts = new PersistentMap<string, ShopTakeOutRecord>('shop-take-outs');
+  /** 2026-12-17 (y6) — what each night's look brought in line, one row a company a UTC day (`<entityId>|<day>`): told to staff once. */
+  private readonly fixes = new PersistentMap<string, ShopTakeOutFixRecord>('shop-take-out-fixes');
 
   constructor(
     private readonly payouts: PayoutService,
@@ -523,15 +525,53 @@ export class ShopTakeOutService implements OnModuleInit, OnApplicationBootstrap,
   resolve(now: number = Date.now()): Array<{ takeOutId: string; was: ShopTakeOutRecord['state']; now: ShopTakeOutRecord['state'] }> {
     if (!this.books) return [];
     const fixed: Array<{ takeOutId: string; was: ShopTakeOutRecord['state']; now: ShopTakeOutRecord['state'] }> = [];
+    const byCompany = new Map<string, string[]>();
     for (const record of [...this.takeOuts.values()]) {
       try {
         const next = this.inLine(record, now);
-        if (next) fixed.push({ takeOutId: record.takeOutId, was: record.state, now: next });
+        if (!next) continue;
+        fixed.push({ takeOutId: record.takeOutId, was: record.state, now: next });
+        byCompany.set(record.entityId, [...(byCompany.get(record.entityId) ?? []), record.takeOutId]);
       } catch (err) {
         this.logger.warn(`take-out ${record.takeOutId} was not brought in line with its payout: ${(err as Error).message}`);
       }
     }
+    for (const [entityId, ids] of byCompany) this.keepFixes(entityId, ids, now);
     return fixed;
+  }
+
+  /**
+   * 2026-12-17 (y6) — WHAT A NIGHT'S LOOK BROUGHT IN LINE, KEPT FOR STAFF WHO KEEP THE MONEY: one row a company a UTC day (the look on
+   * start and the night's, the same day, are one row), told to its country's money staff once (StaffNoticeService, `takeouts`) and
+   * shown on the Money screen above its take-outs for TAKE_OUT_FIX_SHOWN_DAYS. Anything corrected signals a crash or a watcher that
+   * broke (the common practice of reconciliation: an exception is reported to a person, not only logged). Rows older than four times
+   * that go as a new one is kept. Ids of take-outs only: no name, no number.
+   */
+  private keepFixes(entityId: string, takeOutIds: string[], now: number): void {
+    try {
+      const day = new Date(now).toISOString().slice(0, 10);
+      const key = `${entityId}|${day}`;
+      const before = this.fixes.get(key);
+      const country = this.entities.find(entityId)?.jurisdiction ?? before?.country ?? '';
+      this.fixes.set(key, { entityId, country, day, at: new Date(now).toISOString(), takeOutIds: [...new Set([...(before?.takeOutIds ?? []), ...takeOutIds])] });
+      const gone = now - 4 * TAKE_OUT_FIX_SHOWN_DAYS * DAY_MS;
+      for (const [k, row] of [...this.fixes.entries()]) if (Date.parse(row.at) < gone) this.fixes.delete(k);
+    } catch (err) {
+      this.logger.warn(`the take-outs brought in line for ${entityId} were not kept for staff: ${(err as Error).message}`);
+    }
+  }
+
+  /**
+   * 2026-12-17 (y6) — THE NIGHTS THAT BROUGHT TAKE-OUTS IN LINE in the last TAKE_OUT_FIX_SHOWN_DAYS, newest first: each company's row a
+   * night, with how many. What the Money screen shows above its take-outs, and what a staff notice of it is read from (its country's
+   * money staff, each once).
+   */
+  broughtInLine(now: number = Date.now()): ShopTakeOutFixRow[] {
+    const from = now - TAKE_OUT_FIX_SHOWN_DAYS * DAY_MS;
+    return [...this.fixes.values()]
+      .filter((row) => Date.parse(row.at) >= from && row.takeOutIds.length > 0)
+      .sort((a, b) => b.at.localeCompare(a.at))
+      .map((row) => ({ entityId: row.entityId, country: row.country, day: row.day, at: row.at, count: row.takeOutIds.length }));
   }
 
   /** One take-out brought in line with its payout, where it is not: the state it now has, or nothing where it was in line. */
@@ -569,8 +609,9 @@ export class ShopTakeOutService implements OnModuleInit, OnApplicationBootstrap,
       if (turn === 'back') this.takeOuts.set(record.takeOutId, { ...record, state: 'back', payoutId: payout.payoutId, backAt: iso(payout.reversedAt ?? payout.failedAt ?? payout.cancelledAt), backWhy });
       else this.takeOuts.set(record.takeOutId, { ...record, state: 'paid', payoutId: payout.payoutId, paidAt: iso(payout.settledAt) });
     });
-    if (turn === 'back') this.tell(record.did, payout.amount, payout.currency, backWhy === 'refused' ? 'refused' : 'back', payout.payoutId);
-    else this.tell(record.did, payout.amount, payout.currency, turn, payout.payoutId, record.to ?? payout.destination?.masked);
+    // 2026-12-17 (y6) — the shop told once that its take-out was brought in line, and what became of it: one notice a take-out put
+    // right, in place of the one its watcher would have sent (never both: that one was not sent, or this look would find it in line).
+    this.tellInLine(record, payout.payoutId, payout.amount, payout.currency, turn === 'back' ? (backWhy === 'reversed' ? 'reversed' : backWhy === 'refused' ? 'refused' : 'back') : turn);
     this.moneyMoved(record.entityId);
     return turn === 'back' ? 'back' : 'paid';
   }
@@ -586,16 +627,22 @@ export class ShopTakeOutService implements OnModuleInit, OnApplicationBootstrap,
         ? this.of(payout.payeeDid).find((t) => t.payoutId === payout.payoutId)
         : this.of(payout.payeeDid).find((t) => t.state === 'asked' && t.entityId === payout.entityId) ?? this.of(payout.payeeDid).find((t) => t.payoutId === payout.payoutId);
     const at = new Date().toISOString();
+    // 2026-12-17 (y6) — the register row and the record it explains, in one write: a row without its record (or the other way round)
+    // is what the night's look must then put right; written together, it finds either both or neither (resolve, lineUp).
     if (turn === 'back') {
-      if (entryId) this.gate.takeOutRow(payout.payeeDid, '+', payout.amount, record?.takeOutId ?? payout.payoutId, entryId);
       // Stopped by staff before it was sent (cancelled), failed on its way, or bounced after it was paid.
       const why: ShopTakeOutRecord['backWhy'] = payout.status === 'reversed' ? 'reversed' : payout.status === 'cancelled' || !payout.submittedAt ? 'refused' : 'failed';
-      if (record) this.takeOuts.set(record.takeOutId, { ...record, state: 'back', payoutId: payout.payoutId, backAt: at, backWhy: why });
+      allOrNothing(() => {
+        if (entryId) this.gate.takeOutRow(payout.payeeDid, '+', payout.amount, record?.takeOutId ?? payout.payoutId, entryId);
+        if (record) this.takeOuts.set(record.takeOutId, { ...record, state: 'back', payoutId: payout.payoutId, backAt: at, backWhy: why });
+      });
       this.tell(payout.payeeDid, payout.amount, payout.currency, why === 'refused' ? 'refused' : 'back', payout.payoutId);
       return;
     }
-    if (turn === 'paidAfterBack' && entryId) this.gate.takeOutRow(payout.payeeDid, '-', payout.amount, record?.takeOutId ?? payout.payoutId, entryId);
-    if (record) this.takeOuts.set(record.takeOutId, { ...record, state: 'paid', payoutId: payout.payoutId, paidAt: at });
+    allOrNothing(() => {
+      if (turn === 'paidAfterBack' && entryId) this.gate.takeOutRow(payout.payeeDid, '-', payout.amount, record?.takeOutId ?? payout.payoutId, entryId);
+      if (record) this.takeOuts.set(record.takeOutId, { ...record, state: 'paid', payoutId: payout.payoutId, paidAt: at });
+    });
     this.tell(payout.payeeDid, payout.amount, payout.currency, turn === 'paidAfterBack' ? 'paidAfterBack' : 'paid', payout.payoutId, record?.to ?? payout.destination?.masked);
   }
 
@@ -639,6 +686,20 @@ export class ShopTakeOutService implements OnModuleInit, OnApplicationBootstrap,
     void this.notices
       ?.notify(did, { kind: 'money_in', ...words, link: '/?go=takeout', tag: `take-out:${payoutId}:${what}`, data: { payoutId } })
       .catch((err: Error) => this.logger.warn(`take-out notice failed for ${did}: ${err.message}`));
+  }
+
+  /**
+   * 2026-12-17 (y6) — A TAKE-OUT BROUGHT IN LINE, TOLD TO ITS SHOP: "My shop" said it was asked (or paid) while its payment had gone
+   * another way; the night's look put it right, and the shop hears so once — what became of the money, and whether its balance moved.
+   * One tap to its take-out sheet on "My shop", as every take-out notice opens. The tag names the take-out and what it became: told once
+   * a take-out a turn, never again by a later look. Nothing is posted: the books moved with the payout.
+   */
+  private tellInLine(record: ShopTakeOutRecord, payoutId: string, amount: number, currency: string, what: 'paid' | 'back' | 'refused' | 'reversed' | 'paidAfterBack'): void {
+    const sum = money(`${amount.toFixed(2)} ${currency}`, amount, currency);
+    const words = noticeOf(said('takeOut.inLine.title'), said(`takeOut.inLine.${what}`, { amount: sum }));
+    void this.notices
+      ?.notify(record.did, { kind: 'money_in', ...words, link: '/?go=takeout', tag: `take-out:${record.takeOutId}:in-line:${what}`, data: { takeOutId: record.takeOutId, payoutId } })
+      .catch((err: Error) => this.logger.warn(`take-out in-line notice failed for ${record.did}: ${err.message}`));
   }
 
   /* ------------------------------------------------------------------ helpers -- */

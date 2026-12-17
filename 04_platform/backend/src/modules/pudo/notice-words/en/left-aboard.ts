@@ -6,6 +6,7 @@
 export const EN_LEFT_ABOARD = {
   'refuse.leftAboard.reasonNeeded': '{count, plural, one {Bag {bags} is still aboard. Say why it stays with you before you end your shift.} other {# bags are still aboard ({bags}). Say why they stay with you before you end your shift.}}',
   'refuse.leftAboard.otherNeedsWords': 'Say in a few words why the bags stay aboard',
+  'refuse.leftAboard.workedSince': 'Your shift went on after you ended it: you worked a load or a bag at {time}. End it now.',
   // Why the bags stay aboard, as each is said inside a step, a bell or a staff line.
   'leftAboard.reason.several_days': 'a run over several days',
   'leftAboard.reason.breakdown': 'a breakdown',

@@ -10,7 +10,7 @@ import { EntityService } from '../../foundation/entity/entity.service';
 import { FxService } from '../../foundation/money/fx.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { ClosedBoxService } from './closed-box.service';
-import { waitingLimitsBad, waitingLimitsOf, type WaitingLimits } from './country-checklist';
+import { waitingLimitsBad, waitingLimitsOf, type WaitingLimits, type WaitingTold } from './country-checklist';
 import { CountryChecklistService, type CountryChecklistView } from './country-checklist.service';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
@@ -52,6 +52,11 @@ export interface WaitingLimitsImpactView {
   next: WaitingLimits;
   /** For each figure, how many open cases are not raised under the one in force and would be under the new one at once. */
   raised: Record<keyof WaitingLimits, number>;
+  /**
+   * 2026-12-17 (round 6, Z1) — for each figure, whom those cases reach at once, each counted once: shops, hubs, fleet offices (reminded,
+   * their line raised to staff, told on their bell) and drivers (a courier's line, a closed box's driver).
+   */
+  told: Record<keyof WaitingLimits, WaitingTold>;
 }
 
 /** What the console already knows of a country's readiness, read from where it is kept — never a copy. */
@@ -125,7 +130,13 @@ export class CountryChecklistController {
     const wrong = waitingLimitsBad(next);
     if (wrong) throw refused('VALIDATION_FAILED', said('refuse.checklist.figuresOutOfBounds'), { field: wrong });
     const now = Date.now();
-    return { country: c, current, next, raised: { ...this.declarations.limitImpact(c, next, now), ...this.boxes.limitImpact(c, next, now) } };
+    return {
+      country: c,
+      current,
+      next,
+      raised: { ...this.declarations.limitImpact(c, next, now), ...this.boxes.limitImpact(c, next, now) },
+      told: { ...this.declarations.limitTold(c, next, now), ...this.boxes.limitTold(c, next, now) },
+    };
   }
 
   @Roles('operator')

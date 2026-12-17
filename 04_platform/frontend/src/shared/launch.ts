@@ -1,4 +1,5 @@
 import { practiceRun, registerInside, tellOutside } from './learn/practice-boot';
+import { LAUNCH_BESIDE, LAUNCH_NAMES } from './launchNames';
 
 /**
  * 2026-11-02 — HOW THE APP WAS OPENED (the owner: "make it as native as today can be"; "it should show up in the share
@@ -97,6 +98,11 @@ export interface LaunchIntent {
    * "This one". Never alone: a line is always on a screen. (Not `driver`: the Driver app's sign-in hand-over reads that one.)
    */
   record?: string;
+  /**
+   * 2026-12-17 (y6) — A COMPANY'S TAKE-OUTS, in the console (`?takeouts=<company>`, beside `?go=money`): a staff notice of a night's look
+   * that brought shops' take-outs in line opens Money at that company, its take-outs brought into sight and marked, in one tap.
+   */
+  takeouts?: string;
 }
 
 /** A lesson a link names, and whether its practice round was just done. */
@@ -162,7 +168,7 @@ export function intentOf(href: string): LaunchIntent | null {
   const named = p.get('share_files')?.trim();
   const files = named && /^[a-z0-9]{1,40}$/i.test(named) ? named : /\/share-target\/?$/.test(u.pathname) ? SHARE_LOST : undefined;
   // What a notice points at: a record's own id, and nothing a hand-made address could slip past it.
-  const id = (k: 'chat' | 'parcel' | 'offer' | 'load' | 'run' | 'booking' | 'export' | 'import' | 'clear' | 'trip' | 'hub' | 'vehicle' | 'lesson' | 'record') => {
+  const id = (k: 'chat' | 'parcel' | 'offer' | 'load' | 'run' | 'booking' | 'export' | 'import' | 'clear' | 'trip' | 'hub' | 'vehicle' | 'lesson' | 'record' | 'takeouts') => {
     const v = p.get(k)?.trim();
     return v && ID.test(v) ? v : undefined;
   };
@@ -192,7 +198,8 @@ export function intentOf(href: string): LaunchIntent | null {
   const boxIds = (p.get('box') ?? '').split(',').map((v) => v.trim()).filter(Boolean);
   const box = boxIds.length && boxIds.length <= BOX_MOST && boxIds.every((v) => ID.test(v)) ? [...new Set(boxIds)] : undefined;
   const record = id('record');
-  if (!go && !shared && !files && !chat && !parcel && !offer && !load && !run && !exported && !imported && !clear && !guide && !trip && !settings && !hub && !checklist && !vehicle && !lesson && !box && !record) return null;
+  const takeouts = id('takeouts');
+  if (!go && !shared && !files && !chat && !parcel && !offer && !load && !run && !exported && !imported && !clear && !guide && !trip && !settings && !hub && !checklist && !vehicle && !lesson && !box && !record && !takeouts) return null;
   return {
     ...(go ? { go } : {}),
     ...(shared ? { share: shared } : {}),
@@ -214,17 +221,17 @@ export function intentOf(href: string): LaunchIntent | null {
     ...(lesson ? { lesson } : {}),
     ...(box ? { box } : {}),
     ...(record ? { record } : {}),
+    ...(takeouts ? { takeouts } : {}),
   };
 }
 
 /** The address without what it asked for: the app's own address stays as it was. */
 export function withoutIntent(href: string): string {
   const u = new URL(href);
-  // `about` is a load's part only beside a load: the front page's contact form reads an `about` of its own.
-  if (u.searchParams.has('load')) u.searchParams.delete('about');
-  if (u.searchParams.has('run')) u.searchParams.delete('booking');
-  if (u.searchParams.has('lesson')) u.searchParams.delete('practised');
-  for (const k of ['go', 'share', 'title', 'text', 'url', 'share_title', 'share_text', 'share_url', 'share_files', 'chat', 'parcel', 'offer', 'load', 'run', 'export', 'import', 'clear', 'guide', 'trip', 'settings', 'hub', 'checklist', 'vehicle', 'lesson', 'box', 'record']) u.searchParams.delete(k);
+  // 2026-12-17 (round 6, Z3) — the names are one list, beside this file (launchNames.ts). `about` is a load's part only beside a load:
+  // the front page's contact form reads an `about` of its own; so with a run's booking and a lesson's `practised`.
+  for (const [name, beside] of Object.entries(LAUNCH_BESIDE)) if (u.searchParams.has(beside)) u.searchParams.delete(name);
+  for (const k of LAUNCH_NAMES) u.searchParams.delete(k);
   const q = u.searchParams.toString();
   return `${u.pathname}${q ? `?${q}` : ''}${u.hash}`;
 }
@@ -251,6 +258,7 @@ export interface LaunchKinds {
   lesson: LessonAsked;
   box: string[];
   record: string;
+  takeouts: string;
 }
 type Kind = keyof LaunchKinds;
 type Listener<K extends Kind> = (value: LaunchKinds[K]) => void;
@@ -259,8 +267,8 @@ type Listener<K extends Kind> = (value: LaunchKinds[K]) => void;
  * Each kind waits for its own listener (the share helper's catch, 2026-11-02): a share made to a closed app arrives
  * before anybody listens, and must reach the share sheet when it mounts — not whichever listener came first.
  */
-const listeners: { [K in Kind]: Set<Listener<K>> } = { go: new Set(), share: new Set(), files: new Set(), chat: new Set(), parcel: new Set(), offer: new Set(), load: new Set(), run: new Set(), export: new Set(), import: new Set(), clear: new Set(), guide: new Set(), trip: new Set(), settings: new Set(), hub: new Set(), checklist: new Set(), vehicle: new Set(), lesson: new Set(), box: new Set(), record: new Set() };
-const pending: { [K in Kind]: Array<LaunchKinds[K]> } = { go: [], share: [], files: [], chat: [], parcel: [], offer: [], load: [], run: [], export: [], import: [], clear: [], guide: [], trip: [], settings: [], hub: [], checklist: [], vehicle: [], lesson: [], box: [], record: [] };
+const listeners: { [K in Kind]: Set<Listener<K>> } = { go: new Set(), share: new Set(), files: new Set(), chat: new Set(), parcel: new Set(), offer: new Set(), load: new Set(), run: new Set(), export: new Set(), import: new Set(), clear: new Set(), guide: new Set(), trip: new Set(), settings: new Set(), hub: new Set(), checklist: new Set(), vehicle: new Set(), lesson: new Set(), box: new Set(), record: new Set(), takeouts: new Set() };
+const pending: { [K in Kind]: Array<LaunchKinds[K]> } = { go: [], share: [], files: [], chat: [], parcel: [], offer: [], load: [], run: [], export: [], import: [], clear: [], guide: [], trip: [], settings: [], hub: [], checklist: [], vehicle: [], lesson: [], box: [], record: [], takeouts: [] };
 let started = false;
 
 function deliverKind<K extends Kind>(kind: K, value: LaunchKinds[K] | undefined): void {
@@ -293,6 +301,7 @@ function deliver(intent: LaunchIntent | null): void {
   deliverKind('lesson', intent.lesson);
   deliverKind('box', intent.box);
   deliverKind('record', intent.record);
+  deliverKind('takeouts', intent.takeouts);
 }
 
 /** Read the address the app was opened at, and the launch queue, once per page. */
@@ -341,7 +350,8 @@ export function onLaunch<K extends Kind>(kind: K, listener: Listener<K>): () => 
 // 2026-12-09 — a hub before its screen: `?go=network&hub=<id>` opens the hub's card, which opens the screen it is on.
 // 2026-12-09 — and a vehicle before its screen: `?go=vehicles&vehicle=<id>` opens its upkeep sheet in the Fleet app (w4-console 1).
 // 2026-12-16 — and a country's tick list before its screen: `?go=presence&checklist=<country>` opens that country's row in the console.
-const LINK_KINDS = ['chat', 'parcel', 'offer', 'load', 'run', 'export', 'import', 'clear', 'guide', 'trip', 'settings', 'hub', 'checklist', 'vehicle', 'lesson', 'go'] as const;
+// 2026-12-17 (y6) — and a company's take-outs before their screen: `?go=money&takeouts=<company>` opens Money at that company's take-outs.
+const LINK_KINDS = ['chat', 'parcel', 'offer', 'load', 'run', 'export', 'import', 'clear', 'guide', 'trip', 'settings', 'hub', 'checklist', 'vehicle', 'lesson', 'takeouts', 'go'] as const;
 export type LinkKind = (typeof LINK_KINDS)[number];
 
 /**

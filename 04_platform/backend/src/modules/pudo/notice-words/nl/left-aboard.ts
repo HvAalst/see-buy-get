@@ -3,6 +3,7 @@ import type { EN_LEFT_ABOARD } from '../en/left-aboard';
 export const NL_LEFT_ABOARD: Record<keyof typeof EN_LEFT_ABOARD, string> = {
   'refuse.leftAboard.reasonNeeded': '{count, plural, one {Zak {bags} ligt nog in je voertuig. Zeg waarom hij bij je blijft voordat je je dienst beëindigt.} other {Er liggen nog # zakken in je voertuig ({bags}). Zeg waarom ze bij je blijven voordat je je dienst beëindigt.}}',
   'refuse.leftAboard.otherNeedsWords': 'Zeg in een paar woorden waarom de zakken in het voertuig blijven',
+  'refuse.leftAboard.workedSince': 'Je dienst ging door nadat je hem beëindigde: je werkte om {time} aan een lading of een zak. Beëindig hem nu.',
   'leftAboard.reason.several_days': 'een rit van meerdere dagen',
   'leftAboard.reason.breakdown': 'pech onderweg',
   'leftAboard.reason.closed': 'de hub of winkel was dicht',

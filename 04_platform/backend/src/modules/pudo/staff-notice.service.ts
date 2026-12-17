@@ -40,6 +40,7 @@ import { RISK_THREATS, RiskRegisterService } from './risk-register.service';
 import { RouteConstraintService } from './route-constraint.service';
 import { staffNoticeSources, type NoticeReads, type SourceRow, type StaffNoticeSource } from './staff-notice.sources';
 import { RecordDeclarationService } from './record-declaration.service';
+import { ShopTakeOutService } from './shop-take-out.service';
 import {
   ESCALATE_AFTER_MIN,
   MORNING_HOUR,
@@ -94,6 +95,7 @@ const SCREEN_WORDS: Record<NoticeScreen, NoticeKey> = {
   papers: 'staffNotice.screen.papers',
   risks: 'staffNotice.screen.risks',
   network: 'staffNotice.screen.network',
+  money: 'staffNotice.screen.money',
   presence: 'staffNotice.screen.presence',
   documents: 'staffNotice.screen.documents',
   files: 'staffNotice.screen.files',
@@ -232,6 +234,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     @Optional() checklists?: CountryChecklistService,
     // 2026-12-16 — declarations of a criminal record missing more than 30 days.
     @Optional() records?: RecordDeclarationService,
+    // 2026-12-17 (y6) — the nights that brought shops' take-outs in line with their payouts.
+    @Optional() takeOuts?: ShopTakeOutService,
   ) {
     const reads: NoticeReads = {
       cases,
@@ -275,6 +279,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       // 2026-12-15 — shops below a shop's least hours, and the closures shops planned (E6): the rows of their list.
       shopHours: agents ? { watch: (now: number) => shopHoursWatch(agents, now) } : undefined,
       records: records ? { overdue: (now: number) => records.overdue(now) } : undefined,
+      takeOutFixes: takeOuts ? { broughtInLine: (now: number) => takeOuts.broughtInLine(now) } : undefined,
       businesses,
       licences,
       paymentReports,
@@ -350,7 +355,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       const decided = source.decidedAt ? countrySourceOf(source.decidedAt) : undefined;
       const rule = decided && 'every' in decided ? null : rowRuleOf(source);
       for (const row of rows) {
-        out.push({ id: row.id, group: row.group ?? source.group, screen: source.screen, area, countries: this.countriesOf(rule, row), ...(row.notFor?.length ? { notFor: row.notFor } : {}), ...(row.hub ? { hub: row.hub } : {}), ...(row.count !== undefined ? { count: row.count } : {}), ...(row.since ? { since: row.since } : {}), ...(row.opens ? { opens: row.opens } : {}) });
+        out.push({ id: row.id, group: row.group ?? source.group, screen: source.screen, area, countries: this.countriesOf(rule, row), ...(row.notFor?.length ? { notFor: row.notFor } : {}), ...(row.hub ? { hub: row.hub } : {}), ...(row.count !== undefined ? { count: row.count } : {}), ...(row.since ? { since: row.since } : {}), ...(row.opens ? { opens: row.opens } : {}), ...(row.alone ? { alone: true } : {}) });
       }
     }
     return out;
@@ -469,7 +474,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     // the morning's notice for somebody who gets it (a digest, not a second notice), else on its own. Never two notices of one thing
     // on one day of their clock. Gone, nothing more: its notice is marked read at once.
     const clock = clockIn(settings.zone, now);
-    const own = mine.filter((i) => i.hub && !URGENT_GROUPS.has(i.group));
+    // 2026-12-17 (y6) — and a thing that happened, told on its own once and never reminded (`alone`: a night's take-outs brought in line).
+    const own = mine.filter((i) => (i.hub || i.alone) && !URGENT_GROUPS.has(i.group));
     const ownIds = new Set(own.map((i) => i.id));
     const ownAt: Record<string, string> = {};
     // Kept: what waits, and — so a thing that goes and comes back is not told again that day — what went less than a cycle after it
@@ -480,14 +486,14 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     const toldToday = (id: string): boolean => ownAt[id] !== undefined && clockIn(settings.zone, Date.parse(ownAt[id])).day === clock.day;
     for (const i of own) {
       if (ownAt[i.id] || quiet) continue;
-      await this.tell(key, ownTag(i), said('staffNotice.hubStop.title'), this.hubStopBody(i, now), i.screen, i.hub);
+      await this.tellOwn(key, i, now);
       ownAt[i.id] = iso(now);
       told += 1;
     }
     for (const id of new Set([...Object.keys(before?.ownAt ?? {}), ...(before?.ownIds ?? [])])) if (!ownIds.has(id)) this.notifications.settleTag(key, ownTag({ id }));
-    const fold = mine.filter((i) => !i.hub || URGENT_GROUPS.has(i.group));
+    const fold = mine.filter((i) => !(i.hub || i.alone) || URGENT_GROUPS.has(i.group));
     // What is told on its own and was last told on an earlier day: the day's reminder, for the morning's notice.
-    const reminders = own.filter((i) => ownAt[i.id] && !toldToday(i.id));
+    const reminders = own.filter((i) => i.hub && ownAt[i.id] && !toldToday(i.id));
 
     const routine = fold.filter((i) => !URGENT_GROUPS.has(i.group));
     // The morning, on their own clock: what STILL waits — something they were told, or had on their screen, before — once a
@@ -519,7 +525,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     const morningComing = st.morningDay !== clock.day && clock.minutes < 12 * 60 && !settings.offDuty;
     for (const i of own) {
       const at = ownAt[i.id];
-      if (!at || quiet || morningComing || toldToday(i.id) || now - Date.parse(at) < STAFF_REMIND_H * 3_600_000) continue;
+      if (!i.hub || !at || quiet || morningComing || toldToday(i.id) || now - Date.parse(at) < STAFF_REMIND_H * 3_600_000) continue;
       await this.tell(key, ownTag(i), said('staffNotice.hubStop.againTitle'), this.hubStopBody(i, now), i.screen, i.hub);
       ownAt[i.id] = iso(now);
       told += 1;
@@ -545,6 +551,18 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
 
     if (!before || JSON.stringify(before) !== JSON.stringify(st)) this.state.set(p.operatorId, st);
     return told;
+  }
+
+  /**
+   * What is told on its own, the first time: a stopped hub's notice, opening its card; or (2026-12-17, y6) a night's take-outs brought
+   * in line — how many, and in which country — opening that company's take-outs on Money, marked (`?go=money&takeouts=<company>`).
+   */
+  private async tellOwn(key: string, i: WaitingItem, now: number): Promise<void> {
+    if (i.hub) return this.tell(key, ownTag(i), said('staffNotice.hubStop.title'), this.hubStopBody(i, now), i.screen, i.hub);
+    const country = i.countries?.find((c) => c !== '*');
+    const where = country ? countryName(catalogueEntry(country)?.name ?? country, country) : undefined;
+    const body = where ? said('staffNotice.takeOutsInLine.bodyIn', { count: i.count ?? 0, country: where }) : said('staffNotice.takeOutsInLine.body', { count: i.count ?? 0 });
+    return this.tell(key, ownTag(i), said('staffNotice.takeOutsInLine.title', { count: i.count ?? 0 }), body, i.screen, undefined, i.opens);
   }
 
   /** 2026-12-09 — a stopped hub's notice, under its title: how many bags wait, and how long the oldest has (w2-hub 1). */

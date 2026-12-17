@@ -20,7 +20,9 @@ import type { StaffArea } from '../../foundation/auth/staff-areas.table';
  * card in one tap — never with the hourly notice; then (w2-hub 1) reminded once a day while a bag still waits: in the morning's
  * notice for somebody who gets it, else on its own, STAFF_REMIND_H hours after the last.
  */
-export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules'] as const;
+// 2026-12-17 (y6) — `takeouts`: a night's look that brought shops' take-outs in line with their payouts (a crash, or a watcher that broke).
+// Told on its own, once, to the country’s money staff, opening that company’s take-outs on Money in one tap; never reminded.
+export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules', 'takeouts'] as const;
 export type StaffNoticeGroup = (typeof STAFF_NOTICE_GROUPS)[number];
 
 /** Told at once, in this order. */
@@ -31,7 +33,7 @@ export const URGENT_GROUPS: ReadonlySet<StaffNoticeGroup> = new Set<StaffNoticeG
  * The console screens a notice opens, in the order the console's menu lists them (apps/tower/nav.ts): a notice's lines
  * are said in the same order, each by the screen's own name.
  */
-export const NOTICE_SCREENS = ['messages', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'risks', 'network', 'presence', 'documents', 'files'] as const;
+export const NOTICE_SCREENS = ['messages', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'risks', 'network', 'money', 'presence', 'documents', 'files'] as const;
 export type NoticeScreen = (typeof NOTICE_SCREENS)[number];
 
 /** An urgent thing nobody has opened this long after it was first told is told to everybody it is for, and emailed. */
@@ -72,6 +74,11 @@ export interface WaitingItem {
   hub?: string;
   /** 2026-12-09 — how many it is about, where a notice of it says so (the bags a stop holds): a count, never which. */
   count?: number;
+  /**
+   * 2026-12-17 (y6) — told on its own, once, opening its row (`opens`) in one tap, and never reminded: a thing that happened rather
+   * than one that waits (a night's take-outs brought in line). Never in the hourly notice nor the morning's.
+   */
+  alone?: boolean;
   /** 2026-12-09 — since when the oldest of it has waited (w2-hub 1): each notice of it says how long. */
   since?: string;
   /**
@@ -89,7 +96,8 @@ export interface WaitingItem {
  * as a screen.
  */
 // 2026-12-17 (round 5, V2) — and a fleet office's line of missing declarations on Approvals (`record`, `?go=approvals&record=<office>`).
-export const OPENS_PARAM: Partial<Record<NoticeScreen, 'checklist' | 'box' | 'record'>> = { presence: 'checklist', disposal: 'box', approvals: 'record' };
+// 2026-12-17 (y6) — and a company's take-outs on Money, where a night's look brought some in line (`takeouts`, `?go=money&takeouts=<company>`).
+export const OPENS_PARAM: Partial<Record<NoticeScreen, 'checklist' | 'box' | 'record' | 'takeouts'>> = { presence: 'checklist', disposal: 'box', approvals: 'record', money: 'takeouts' };
 
 /** A member of staff's own say over their notices. */
 export interface StaffNoticeSettings {

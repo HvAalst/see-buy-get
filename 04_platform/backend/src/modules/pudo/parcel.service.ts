@@ -5186,6 +5186,26 @@ export class ParcelService implements OnApplicationBootstrap {
   }
 
   /**
+   * 2026-12-17 (round 6, E13) — THE FIRST TIME AFTER `since` A PARCEL WENT ONTO THIS DRIVER (under their account or their pass), OR LEFT
+   * THEIR HANDS — the step right after theirs, whoever scanned it. A shift end the phone dated earlier is contradicted by it
+   * (LeftAboardService.assertNotWorkedSince). Read through the riders' index; nothing where they did not.
+   */
+  riderActedSince(ids: readonly string[], since: number): string | undefined {
+    const mine = new Set(ids.filter(Boolean));
+    let first: number | undefined;
+    for (const p of this.parcelsOfRider.ofAny([...mine])) {
+      p.scans.forEach((s, i) => {
+        if (s.status !== 'On_Bus' || !mine.has(s.by)) return;
+        for (const step of [s, p.scans[i + 1]]) {
+          const at = step ? Date.parse(step.at) : NaN;
+          if (at > since && (first === undefined || at < first)) first = at;
+        }
+      });
+    }
+    return first === undefined ? undefined : new Date(first).toISOString();
+  }
+
+  /**
    * WHERE AN INDEPENDENT RIDER STANDS: the parcels in their hands — scanned onto them and not yet off — and the loads they
    * carry; and those they have handed on. A fleet's driver is not capped here: the fleet was vetted and answers for them.
    */

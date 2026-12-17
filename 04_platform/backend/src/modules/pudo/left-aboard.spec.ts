@@ -198,6 +198,86 @@ describe('bags kept aboard when a shift ends (E13)', () => {
     expect(kept.has('asg_edge')).toBe(true);
   });
 
+  /* 2026-12-17 (round 6) — a driver's count read through their own index: never every driver's shifts, never every bag. */
+  it('reads a driver’s count and a shift’s record by their own lookups, not by reading every shift or bag', () => {
+    const DAY = 86_400_000;
+    const now = Date.parse(ENDED);
+    const others = 'did:glos:driver-other';
+    service.record(DRIVER, { assignmentId: 'asg_a', endedAt: new Date(now - 2 * DAY).toISOString() }, { why: 'closed' }, now - 2 * DAY);
+    bags = [bag({ carriedBy: others })];
+    service.record(others, { assignmentId: 'asg_o', endedAt: ENDED }, { why: 'breakdown' }, now);
+    const inside = service as unknown as { shifts: { values: () => unknown }; kept: { values: () => unknown } };
+    const shiftsRead = jest.spyOn(inside.shifts, 'values');
+    const keptRead = jest.spyOn(inside.kept, 'values');
+    expect(service.patternOf(DRIVER, now)).toEqual({ days: 30, shifts: 1, reasons: { closed: 1 } });
+    expect(service.patternOf(others, now)).toEqual({ days: 30, shifts: 1, reasons: { breakdown: 1 } });
+    // Recorded already: asked of the shift alone.
+    expect(service.record(others, { assignmentId: 'asg_o', endedAt: ENDED }, { why: 'closed' }, now)).toEqual([]);
+    expect(shiftsRead).not.toHaveBeenCalled();
+    expect(keptRead).not.toHaveBeenCalled();
+    // Every driver's old shifts are still forgotten, at most once an hour: a driver who stopped driving too.
+    bags = [bag({ toteId: 'tote_later', code: 'BAG-L1' })];
+    service.record(DRIVER, { assignmentId: 'asg_b', endedAt: new Date(now + 40 * DAY).toISOString() }, { why: 'closed' }, now + 40 * DAY);
+    const kept = (service as unknown as { shifts: Map<string, unknown> }).shifts;
+    expect(kept.has('asg_o')).toBe(false);
+    expect(kept.has('asg_b')).toBe(true);
+  });
+
+  /* 2026-12-17 (round 6) — an end the phone dated before work done since is not applied over it: refused, with when they worked. */
+  it('refuses an end dated before a load, a bag or a parcel the driver worked since; a position is not work; ended now asks nothing', () => {
+    const now = Date.parse(ENDED);
+    const MIN = 60_000;
+    const iso = (ms: number) => new Date(ms).toISOString();
+    const shift: { startedAt: string; lastLocatedAt?: string } = { startedAt: iso(now - 180 * MIN) };
+    let parcelAct: string | undefined;
+    let held: Tote[] = [];
+    const asked: Array<{ ids: readonly string[]; since: number }> = [];
+    const check = new LeftAboardService(
+      { heldBy: () => held } as never,
+      // As the parcels answer it: the first act after `since`, or nothing.
+      { riderActedSince: (ids: readonly string[], since: number) => (asked.push({ ids, since }), parcelAct && Date.parse(parcelAct) > since ? parcelAct : undefined) } as never,
+      { activeForDriver: (did: string) => (did === DRIVER ? shift : undefined) } as never,
+      { find: () => ({ did: DRIVER, badgeId: 'B-1' }), countryOfWork: () => 'KE' } as never,
+      {} as never,
+      { registerLeftAboard: () => undefined } as never,
+    );
+    const parked = iso(now - 120 * MIN);
+    // As the loads answer it: the load's act where it is after `since`, or nothing.
+    const loadAt = (when: string) => (since: number) => (Date.parse(when) > since ? when : undefined);
+    const refusal = (fn: () => void): { message?: string; params?: unknown } | undefined => {
+      try {
+        fn();
+      } catch (e) {
+        return e as { message?: string; params?: unknown };
+      }
+      return undefined;
+    };
+    // Nothing done since: nothing asked. The ids asked are their account and their pass.
+    expect(refusal(() => check.assertNotWorkedSince(DRIVER, parked, undefined, now))).toBeUndefined();
+    expect(asked[0]).toEqual({ ids: [DRIVER, 'B-1'], since: now - 120 * MIN + MIN });
+    // Within a minute of the end (two clocks): not work after it.
+    parcelAct = iso(now - 120 * MIN + 30_000);
+    expect(refusal(() => check.assertNotWorkedSince(DRIVER, parked, undefined, now))).toBeUndefined();
+    // A parcel scanned onto them, or off them, an hour after: refused, with the first of what they did since.
+    parcelAct = iso(now - 60 * MIN);
+    held = [bag({ claimedAt: iso(now - 90 * MIN) } as Partial<Tote>)];
+    const r = refusal(() => check.assertNotWorkedSince(DRIVER, parked, loadAt(iso(now - 30 * MIN)), now));
+    expect(r?.params).toEqual({ field: 'observedAt', workedAt: iso(now - 90 * MIN) });
+    expect(String(r?.message)).toContain('Your shift went on after you ended it');
+    // A load alone: refused too.
+    parcelAct = undefined;
+    held = [];
+    expect((refusal(() => check.assertNotWorkedSince(DRIVER, parked, loadAt(iso(now - 30 * MIN)), now))?.params as { workedAt: string }).workedAt).toBe(iso(now - 30 * MIN));
+    // The phone was heard from after the work: the end is dated then, after it — not over it.
+    shift.lastLocatedAt = iso(now - 10 * MIN);
+    expect(refusal(() => check.assertNotWorkedSince(DRIVER, parked, loadAt(iso(now - 30 * MIN)), now))).toBeUndefined();
+    delete shift.lastLocatedAt;
+    // Ended now (no moment from the phone, or this moment), or not on a shift: nothing to ask.
+    expect(refusal(() => check.assertNotWorkedSince(DRIVER, undefined, loadAt(iso(now - 30 * MIN)), now))).toBeUndefined();
+    expect(refusal(() => check.assertNotWorkedSince(DRIVER, iso(now), loadAt(iso(now - 30 * MIN)), now))).toBeUndefined();
+    expect(refusal(() => check.assertNotWorkedSince('did:glos:nobody', parked, loadAt(iso(now - 30 * MIN)), now))).toBeUndefined();
+  });
+
   it('a shift ended another way (a stop, a lapsed paper) records its bags too, as ended for the driver', async () => {
     handlers.get('pudo.driver_uncoupled')?.({ payload: { assignmentId: 'asg_7', driverDid: DRIVER } });
     expect(notes).toEqual([]);

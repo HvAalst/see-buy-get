@@ -242,7 +242,37 @@ export interface WaitingLimitsImpact {
   current: WaitingLimits;
   next: WaitingLimits;
   raised: Record<keyof WaitingLimits, number>;
+  /** 2026-12-17 (round 6, Z1) — whom each figure's cases reach at once, each counted once (backend WaitingTold). */
+  told?: Partial<Record<keyof WaitingLimits, Partial<WaitingTold>>>;
 }
+
+/** Whom a figure's cases reach: shops, hubs, fleet offices, drivers (a courier's line, a closed box's driver). */
+export interface WaitingTold {
+  shops: number;
+  hubs: number;
+  offices: number;
+  drivers: number;
+}
+export const TOLD_KINDS = ['shops', 'hubs', 'offices', 'drivers'] as const;
+
+/** How each kind of party is counted in words. */
+export const TOLD_LABEL: Record<keyof WaitingTold, MessageKey> = {
+  shops: 'tower.checklist.impact.n.shops',
+  hubs: 'tower.checklist.impact.n.hubs',
+  offices: 'tower.checklist.impact.n.offices',
+  drivers: 'tower.checklist.impact.n.drivers',
+};
+
+/**
+ * What the parties a figure reaches are said as: reminded on their own bell (a reminder figure), or chased by staff (the others) — the
+ * line under the case count.
+ */
+export const TOLD_HOW: Record<keyof WaitingLimits, MessageKey> = {
+  recordRemindDays: 'tower.checklist.impact.reminded',
+  recordOverdueDays: 'tower.checklist.impact.chased',
+  boxAtShopDays: 'tower.checklist.impact.chased',
+  boxWithDriverDays: 'tower.checklist.impact.chased',
+};
 
 /** How each figure's count is said. */
 export const IMPACT_LABEL: Record<keyof WaitingLimits, MessageKey> = {
@@ -267,7 +297,18 @@ export function impactFigures(view: ChecklistItemView, editing: ChecklistDraft |
   return v && LIMIT_FIELDS.every((f) => typeof v[f] === 'number') ? (Object.fromEntries(LIMIT_FIELDS.map((f) => [f, v[f]])) as unknown as WaitingLimits) : null;
 }
 
-/** The lines said under the figures: each figure that would raise something at once, in the form's order. None: nothing would. */
-export function impactLines(raised: Partial<Record<keyof WaitingLimits, number>>): Array<{ field: keyof WaitingLimits; n: number }> {
-  return LIMIT_FIELDS.filter((f) => (raised[f] ?? 0) > 0).map((f) => ({ field: f, n: raised[f]! }));
+/**
+ * The lines said under the figures: each figure that would raise something at once, in the form's order. None: nothing would.
+ * 2026-12-17 (round 6, Z1) — each with whom it reaches (`who`: the kinds of party with any, in a fixed order), from `told` where the
+ * server gave it.
+ */
+export function impactLines(
+  raised: Partial<Record<keyof WaitingLimits, number>>,
+  told: WaitingLimitsImpact['told'] = {},
+): Array<{ field: keyof WaitingLimits; n: number; who: Array<{ kind: keyof WaitingTold; n: number }> }> {
+  return LIMIT_FIELDS.filter((f) => (raised[f] ?? 0) > 0).map((f) => ({
+    field: f,
+    n: raised[f]!,
+    who: TOLD_KINDS.filter((k) => (told?.[f]?.[k] ?? 0) > 0).map((k) => ({ kind: k, n: told![f]![k]! })),
+  }));
 }

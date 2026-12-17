@@ -9,7 +9,8 @@ import { FleetService } from './fleet.service';
 import { MdpService } from './mdp.service';
 import type { NoticeKey } from './notice-words/catalog';
 import { refused } from './notice-words/refuse';
-import { andList, listOf, noticeOf, said } from './notice-words/say';
+import { andList, at, listOf, noticeOf, said } from './notice-words/say';
+import { handedAt } from './observed-at';
 import { NotificationService } from './notification.service';
 import { ParcelService } from './parcel.service';
 import { CARGO_AFTER_SHIFT_MIN } from './pudo.config';
@@ -21,6 +22,8 @@ import { ToteService } from './tote.service';
 export const LEFT_ABOARD_WORDS_MIN = 3;
 /** …and at most this many, the length of a line on a case: a reason, not a report. */
 export const LEFT_ABOARD_WORDS_MAX = 200;
+/** 2026-12-17 (round 6) — the two clocks (the phone's, ours) may differ by this much before work is said to come after a shift's end. */
+export const WORK_GRACE_MS = 60_000;
 
 /** Where a bag goes next: a shop or a hub of ours, with the account told on its bell and the country whose clock it keeps. */
 export interface LeftAboardPlace {
@@ -112,6 +115,15 @@ export class LeftAboardService implements OnApplicationBootstrap {
    * aboard again, so the count of a driver's shifts needs its own line. Older than the pattern window (and a day): forgotten on write.
    */
   private readonly shifts = new PersistentMap<string, LeftAboardShift>('bags-left-aboard-shifts');
+  /**
+   * 2026-12-17 (round 6) — a driver's shifts, found without reading every driver's: the fleet office's list reads the count of each
+   * of its drivers, and a full read per driver grew with the network (the practice: a lookup by the key it is asked by).
+   */
+  private readonly shiftsOf = this.shifts.indexBy('driver', (s) => s.driverDid);
+  /** …and a shift's bags kept aboard, by the shift: "recorded already?" is asked at every shift's end, never by reading every bag. */
+  private readonly keptOfShift = this.kept.indexBy('shift', (r) => r.assignmentId);
+  /** When every driver's shifts past the window were last forgotten: at most once an hour, not on every write. */
+  private sweptAt = 0;
 
   constructor(
     private readonly totes: ToteService,
@@ -170,6 +182,40 @@ export class LeftAboardService implements OnApplicationBootstrap {
   }
 
   /**
+   * 2026-12-17 (round 6, E13) — A SHIFT END DATED BEFORE WORK THE DRIVER DID AFTER IT IS NOT APPLIED (the practice: a deferred write is
+   * not applied over later contrary facts). A shift ended on the phone with no signal, refused when it was sent (bags aboard, no reason),
+   * goes on at the server; when the driver later sends it again with the reason, it would end the shift at the phone's moment — before
+   * the loads they took, the bags they handed on, the parcels scanned onto them since. Refused in words before anything ends, with when
+   * they worked: the Driver app then offers to end the shift now. The moment the end would be dated is the one the door dates it by
+   * (handedAt: never before the shift began or the phone was last heard from); a position heard is not work. A minute's grace for the
+   * two clocks. No moment from the phone (ended now): nothing to ask.
+   */
+  assertNotWorkedSince(driverDid: string, observedAt: string | undefined, loadActedSince?: (since: number) => string | undefined, now: number = Date.now()): void {
+    if (!observedAt) return;
+    const shift = this.fleet.activeForDriver(driverDid);
+    if (!shift) return; // not on a shift: the door says so itself
+    const since = Date.parse(handedAt(observedAt, now, [shift.startedAt, shift.lastLocatedAt]).at) + WORK_GRACE_MS;
+    if (since >= now) return;
+    const driver = this.drivers.find(driverDid);
+    const acts = [
+      this.parcels.riderActedSince([driverDid, ...(driver?.badgeId ? [driver.badgeId] : [])], since),
+      ...this.totes.heldBy(driverDid).map((t) => (t.claimedAt && Date.parse(t.claimedAt) > since ? t.claimedAt : undefined)),
+      loadActedSince?.(since),
+    ].filter((x): x is string => Boolean(x));
+    if (!acts.length) return;
+    const first = acts.reduce((a, b) => (Date.parse(a) <= Date.parse(b) ? a : b));
+    // Said on the clock of the country they work in, as their shift's other times are.
+    let country: string | undefined;
+    try {
+      country = this.drivers.countryOfWork(driverDid);
+    } catch {
+      country = undefined;
+    }
+    const zone = clocksOfCountry(country, Date.parse(first))[0] ?? 'UTC';
+    throw refused('INVALID_STATE', said('refuse.leftAboard.workedSince', { time: at(clockAt(Date.parse(first), zone).clock, first, zone) }), { field: 'observedAt', workedAt: first });
+  }
+
+  /**
    * THE BAGS KEPT ABOARD AS A SHIFT ENDED, written once for the shift: each parcel's step, the bag's record, its next place told. The
    * bags it recorded (none where nothing was aboard, or the shift was recorded already).
    */
@@ -218,8 +264,8 @@ export class LeftAboardService implements OnApplicationBootstrap {
     const since = now - LEFT_ABOARD_PATTERN_DAYS * 86_400_000;
     const reasons: Partial<Record<LeftAboardWhy, number>> = {};
     let shifts = 0;
-    for (const s of this.shifts.values()) {
-      if (s.driverDid !== driverDid || Date.parse(s.endedAt) < since) continue;
+    for (const s of this.shiftsOf.of(driverDid)) {
+      if (Date.parse(s.endedAt) < since) continue;
       shifts += 1;
       reasons[s.why] = (reasons[s.why] ?? 0) + 1;
     }
@@ -232,11 +278,18 @@ export class LeftAboardService implements OnApplicationBootstrap {
     return did ? this.patternOf(did, now) : undefined;
   }
 
-  /** The shift written, and the ones past the window (and a day) forgotten: kept no longer than the count reads them. */
+  /**
+   * The shift written, and the ones past the window (and a day) forgotten: kept no longer than the count reads them. This driver's at
+   * once (read through their own index); every driver's at most once an hour, so a driver who stopped driving is forgotten too.
+   */
   private noteShift(s: LeftAboardShift, now: number): void {
     this.shifts.set(s.assignmentId, s);
     const before = now - (LEFT_ABOARD_PATTERN_DAYS + 1) * 86_400_000;
-    for (const [id, old] of [...this.shifts.entries()]) if (Date.parse(old.endedAt) < before) this.shifts.delete(id);
+    const old = (x: LeftAboardShift) => Date.parse(x.endedAt) < before;
+    for (const x of this.shiftsOf.of(s.driverDid)) if (old(x)) this.shifts.delete(x.assignmentId);
+    if (now - this.sweptAt < 3_600_000) return;
+    this.sweptAt = now;
+    for (const [id, x] of [...this.shifts.entries()]) if (old(x)) this.shifts.delete(id);
   }
 
   /** The bag's record while it is still aboard with the driver who kept it there; else nothing (it has moved on since). */
@@ -282,9 +335,7 @@ export class LeftAboardService implements OnApplicationBootstrap {
   }
 
   private recordedFor(assignmentId: string): boolean {
-    if (this.shifts.has(assignmentId)) return true;
-    for (const r of this.kept.values()) if (r.assignmentId === assignmentId) return true;
-    return false;
+    return this.shifts.has(assignmentId) || this.keptOfShift.one(assignmentId) !== undefined;
   }
 
   /** The shop or hub the bag goes to next: the hub it is driven to, else the place it is addressed to. */

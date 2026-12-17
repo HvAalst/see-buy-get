@@ -24,7 +24,8 @@ import { driverNoticeAct, homeAgainFor } from './notices';
 import { useDriverApp, type DriverActions, type DriverState, type Screen } from './useDriverApp';
 import '../../shared/screens.css';
 import './driver.css';
-import { badgeToShow, driverWorkLine } from './logic';
+import { badgeToShow, driverWorkLine, keptEndRefused, type KeptEnd } from './logic';
+import { whyStuck } from '../../shared/outboxWhy';
 import { AccountMenu } from '../../shared/account/AccountMenu';
 import { useAccount } from '../../shared/account/useAccount';
 import { isRidden, namedVehicleClass, vehicleWord } from './vehicle-words';
@@ -56,6 +57,13 @@ export function App() {
   // 2026-12-02 — "End your shift?" is the frame's: the status in the bar opens it on every screen (the owner), and so does
   // the link on the vehicle's sheet.
   const [endOpen, setEndOpen] = useState(false);
+  // 2026-12-17 (round 6, E13) — …opened on a shift ended with no signal and refused when it was sent (bags aboard, no reason): from the
+  // outbox's line at the top, in one tap, on the reasons with the server's count; that same kept step goes again with the reason.
+  const [endKept, setEndKept] = useState<KeptEnd | null>(null);
+  const closeEnd = () => {
+    setEndOpen(false);
+    setEndKept(null);
+  };
   // 2026-12-04 — "Show my badge" asked for by its notice (`?go=badge`: the badge has a new code), and when: the home screen on
   // shift opens it, once, and an ask that waited through a whole sign-in or an off-shift spell is let go (BADGE_ASK_MS).
   const [badgeAsk, setBadgeAsk] = useState<number | null>(null);
@@ -194,7 +202,31 @@ export function App() {
         {/* 2026-11-02 — what every installed app has: the call to install, what is shared to it, its gestures. */}
         <AppLayer app="driver" chats={actions.chatApi} onRefresh={actions.refresh} />
         <ConnectivityNote stale={state.stale} />
-        <OutboxNote />
+        <OutboxNote
+          fix={(item) => {
+            const kept = keptEndRefused(item, state.driver?.did, whyStuck(item));
+            if (!kept) return null;
+            // 2026-12-17 (round 6) — the shift went on after the moment the phone ended it: ended now, in the ordinary sheet, instead.
+            if (kept.answer.endNow) {
+              return {
+                title: t('driver.endKept.title'),
+                label: t('driver.endKept.endNow'),
+                onClick: () => {
+                  setEndKept(null);
+                  setEndOpen(true);
+                },
+              };
+            }
+            return {
+              title: t('driver.endKept.title'),
+              label: t('driver.endKept.fix', { count: kept.answer.aboard ?? 1 }),
+              onClick: () => {
+                setEndKept(kept);
+                setEndOpen(true);
+              },
+            };
+          }}
+        />
         {/* 2026-11-16 — right after a sign-in that took a code: the fingerprint, offered once (the plan's D5). */}
         <PasskeyOffer api={account.passkey} />
         <NavScreen nav={nav}>
@@ -210,7 +242,7 @@ export function App() {
       />
 
       <FleetSheet open={fleetOpen} onClose={() => setFleetOpen(false)} state={state} actions={actions} sbg={sbg} />
-      {onShift && state.vehicle ? <EndShiftSheet open={endOpen} onClose={() => setEndOpen(false)} state={state} actions={actions} sbg={sbg} /> : null}
+      {(onShift && state.vehicle) || endKept ? <EndShiftSheet open={endOpen} onClose={closeEnd} state={state} actions={actions} sbg={sbg} kept={endKept} /> : null}
       {coverOpen ? <CoverSheet state={state} actions={actions} sbg={sbg} onClose={() => setCoverOpen(false)} withStatus /> : null}
       {badgePhotoOpen ? <BadgePhotoSheet state={state} actions={actions} onClose={() => setBadgePhotoOpen(false)} /> : null}
       {loadOutsOpen ? <LoadOutsSheet sbg={sbg} onClose={() => setLoadOutsOpen(false)} /> : null}

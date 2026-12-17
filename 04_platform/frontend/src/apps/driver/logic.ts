@@ -706,6 +706,11 @@ export interface EndShiftAnswer {
   bags?: string[];
   /** "Another reason" needs a few words. */
   needsWords?: boolean;
+  /**
+   * 2026-12-17 (round 6) — a kept end the phone dated before work the driver did since (a load, a bag, a parcel): not applied over it.
+   * The shift is ended now instead, in the ordinary "End your shift?".
+   */
+  endNow?: boolean;
   /** The server's own words for it, in the driver's language. */
   said: string;
 }
@@ -715,6 +720,7 @@ export interface EndShiftAnswer {
  * driver's language); nothing for any other refusal (that one is the app's to say, as before).
  */
 export function endAboardRefusal(error: { code: string; params?: Record<string, unknown> } | null | undefined, said: string): EndShiftAnswer | undefined {
+  if (error?.code === 'INVALID_STATE' && error.params?.field === 'observedAt') return { endNow: true, said };
   if (!error || error.code !== 'FIELD_REQUIRED') return undefined;
   const field = error.params?.field;
   if (field === 'leftAboardNote') return { needsWords: true, said };
@@ -722,6 +728,61 @@ export function endAboardRefusal(error: { code: string; params?: Record<string, 
   const bags = Array.isArray(error.params?.bags) ? (error.params!.bags as unknown[]).filter((b): b is string => typeof b === 'string') : [];
   const count = Number(error.params?.count);
   return { aboard: Number.isInteger(count) && count > 0 ? count : Math.max(1, bags.length), bags, said };
+}
+
+/** 2026-12-17 (round 6) — where a driver's shift end is sent: the step the outbox keeps when it is ended with no signal. */
+export function endPathOf(did: string): string {
+  return `/v1/sbg/fleet/drivers/${encodeURIComponent(did)}/end-session`;
+}
+
+/**
+ * 2026-12-17 (round 6, E13) — A SHIFT ENDED WITH NO SIGNAL, REFUSED WHEN IT WAS SENT: bags were aboard and no reason went with it (or
+ * "another reason" without its words). The step kept on the phone, as the outbox holds it, and what "End your shift?" opens on: the
+ * server's count and words, the reading the driver typed then, and when they ended it — the step goes again with the reason, dated
+ * then. Nothing for any other step or refusal (the outbox note says those, with its own choices).
+ */
+export interface KeptEnd {
+  id: string;
+  answer: EndShiftAnswer;
+  /** When the driver ended it, on the phone. */
+  at: string;
+  odometerKm?: number;
+}
+
+export function keptEndRefused(
+  item: { id: string; path: string; state: string; at: string; body?: unknown; refusal?: { code?: string; params?: Record<string, unknown> } },
+  did: string | undefined,
+  said: string,
+): KeptEnd | null {
+  if (!did || item.state !== 'blocked' || item.path !== endPathOf(did) || !item.refusal?.code) return null;
+  const answer = endAboardRefusal({ code: item.refusal.code, params: item.refusal.params }, said);
+  if (!answer) return null;
+  const odo = item.body && typeof item.body === 'object' ? (item.body as { odometerKm?: unknown }).odometerKm : undefined;
+  return { id: item.id, answer, at: item.at, ...(typeof odo === 'number' && Number.isFinite(odo) ? { odometerKm: odo } : {}) };
+}
+
+/** The reasons a shift ended with bags aboard, in the order the driver taps them, then the two that were not theirs to give. */
+const LEFT_ABOARD_ORDER = ['several_days', 'breakdown', 'closed', 'other', 'staff', 'system'] as const;
+const LEFT_ABOARD_MINE: Record<(typeof LEFT_ABOARD_ORDER)[number], MessageKey> = {
+  several_days: 'driver.leftAboard.why.several_days',
+  breakdown: 'driver.leftAboard.why.breakdown',
+  closed: 'driver.leftAboard.why.closed',
+  other: 'driver.leftAboard.why.other',
+  staff: 'driver.leftAboard.why.staff',
+  system: 'driver.leftAboard.why.system',
+};
+
+/**
+ * 2026-12-17 (round 6, E13) — THE DRIVER'S OWN COUNT, the same their fleet office and SeeBuyGet staff read beside them: "3 of your
+ * shifts in the last 30 days ended with bags aboard: 2 a breakdown, 1 a run over several days" (the practice: the person counted can
+ * read what others read about them). A plain count, no score. Nothing where there were none.
+ */
+export function myLeftAboardLine(p: { days: number; shifts: number; reasons: Partial<Record<string, number>> } | undefined, t: Translate): string | null {
+  if (!p || !p.shifts) return null;
+  const reasons = LEFT_ABOARD_ORDER.filter((w) => (p.reasons[w] ?? 0) > 0)
+    .map((w) => t('driver.leftAboard.reason', { count: p.reasons[w]!, reason: t(LEFT_ABOARD_MINE[w]) }))
+    .join(', ');
+  return t('driver.leftAboard.mine', { count: p.shifts, days: p.days, reasons });
 }
 
 /** What ending the shift NOW means for the next one: a working day owes its rest, a short coupling owes nothing. */

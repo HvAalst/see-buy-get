@@ -178,7 +178,12 @@ describe('a declaration missing, over the wire', () => {
     const lower = await impact({ recordOverdueDays: '20' });
     expect(lower).toMatchObject({ country, current: limits, next: { ...limits, recordOverdueDays: 20 } });
     expect(lower.raised.recordOverdueDays).toBeGreaterThanOrEqual(1);
+    // Round 6 (Z1) — and whom it reaches: this fleet's office among them, never more offices than cases.
+    expect(lower.told.recordOverdueDays.offices).toBeGreaterThanOrEqual(1);
+    expect(lower.told.recordOverdueDays.offices).toBeLessThanOrEqual(lower.raised.recordOverdueDays);
+    expect(Object.keys(lower.told).sort()).toEqual(Object.keys(limits).sort());
     expect((await impact({ recordOverdueDays: '30' })).raised.recordOverdueDays).toBe(0);
+    expect((await impact({ recordOverdueDays: '30' })).told.recordOverdueDays).toEqual({ shops: 0, hubs: 0, offices: 0, drivers: 0 });
     // Out of bounds, or not a whole number: refused, as a tick refuses it.
     await http().get(`/v1/sbg/country-checklists/${country}/waiting-limits/impact`).query({ recordOverdueDays: '3' }).set(operator).expect(400);
     await http().get(`/v1/sbg/country-checklists/${country}/waiting-limits/impact`).query({ boxAtShopDays: 'x' }).set(operator).expect(400);

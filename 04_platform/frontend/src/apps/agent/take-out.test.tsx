@@ -137,9 +137,33 @@ describe('the row and the sheet', () => {
     const sent = view({ standing: 'waiting', latest: { takeOutId: 'tko_9', amount: 1500, currency: 'KES', askedAt: '2026-12-15T07:00:00Z', state: 'on_its_way', to: '254712***678' } });
     await act(async () => render(<TakeOutSheet open onClose={close} view={sent} busy={false} onAsk={vi.fn()} onCancel={cancel} />, host));
     expect(document.body.textContent).not.toContain(t('agent.takeOut.cancel', { amount: money(1500, 'KES') }));
-    // 2026-12-17 (s4) — sent: the sheet says it can no longer be cancelled, and that it comes back by itself if it does not arrive.
+    // 2026-12-17 (s4) — sent: the sheet says it can no longer be called back (y6), and that it comes back by itself if it does not arrive.
     expect(document.body.textContent).toContain(t('agent.takeOut.latestOnItsWayBody', { number: '254712***678' }));
-    expect(t('agent.takeOut.latestOnItsWayBody', { number: '254712***678' })).toMatch(/no longer be cancelled/);
+    expect(t('agent.takeOut.latestOnItsWayBody', { number: '254712***678' })).toMatch(/no longer be called back/);
+  });
+
+  /*
+   * 2026-12-17 (y6) — ONE WORD FOR IT: "call back". The money returns at once, and no payment run is cancelled, so the button, what it
+   * says once done, the line under one called back, the line under one sent and the help all say the word the sheet's own line says
+   * ("You can still call this back"), in every language — never the word for cancelling.
+   */
+  it('2026-12-17 (y6) — says "call back" everywhere the shop reads it, in all five languages, never "cancel"', async () => {
+    const keys = ['agent.takeOut.cancel', 'agent.toast.takeOutCancelled', 'agent.takeOut.latestBackCancelled', 'agent.takeOut.latestOnItsWayBody', 'agent.takeOut.stillCallBack'] as const;
+    for (const k of keys) expect(t(k, { amount: 'KES 1,500', number: '254712***678' })).toMatch(/call(ed)? (it |this )?back/i);
+    for (const k of keys) expect(t(k, { amount: 'KES 1,500', number: '254712***678' })).not.toMatch(/cancel/i);
+    expect(t('help.wallet-and-earnings.note4' as never)).toMatch(/call it back/);
+    expect(t('help.wallet-and-earnings.note4' as never)).not.toMatch(/cancel/i);
+    // The words of a cancel, by language: none of them in what the shop reads of calling it back.
+    const cancelWords: Record<string, RegExp> = { nl: /annul/i, sw: /ghairi/i, am: /ሰርዝ|መሰረዝ|ሰርዘ|ተሰርዟል/, bg: /отмен/i };
+    const shop = { nl: await import('../../shared/i18n/words/nl/agent'), sw: await import('../../shared/i18n/words/sw/agent'), am: await import('../../shared/i18n/words/am/agent'), bg: await import('../../shared/i18n/words/bg/agent') };
+    const help = { nl: await import('../../shared/i18n/words/nl/help-app'), sw: await import('../../shared/i18n/words/sw/help-app'), am: await import('../../shared/i18n/words/am/help-app'), bg: await import('../../shared/i18n/words/bg/help-app') };
+    for (const lang of ['nl', 'sw', 'am', 'bg'] as const) {
+      for (const k of keys) {
+        expect(shop[lang].words[k], `${lang} ${k}`).toBeTruthy();
+        expect(shop[lang].words[k], `${lang} ${k}`).not.toMatch(cancelWords[lang]);
+      }
+      expect(help[lang].words['help.wallet-and-earnings.note4'], lang).not.toMatch(cancelWords[lang]);
+    }
   });
 
   it('2026-12-17 (w5) — under a take-out not yet sent, that it can still be called back until it is; never under one the server says may not be', async () => {

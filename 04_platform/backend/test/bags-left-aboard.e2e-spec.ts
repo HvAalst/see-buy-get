@@ -144,6 +144,11 @@ describe('a shift ended with bags still aboard (E13)', () => {
     // 2026-12-17 (round 5) — the driver's last 30 days, by reason, beside them in the drivers' list: one shift, a breakdown.
     const listed = (await http().get('/v1/sbg/fleet/drivers').set(operator).expect(200)).body as Array<{ did: string; leftAboard?: unknown }>;
     expect(listed.find((x) => x.did === d.did)?.leftAboard).toEqual({ days: 30, shifts: 1, reasons: { breakdown: 1 } });
+    // 2026-12-17 (round 6) — the driver reads the same count on their own record; another driver reads none of it.
+    expect((await http().get(`/v1/sbg/fleet/drivers/${d.did}`).set(d.token).expect(200)).body.leftAboard).toEqual({ days: 30, shifts: 1, reasons: { breakdown: 1 } });
+    const other = await aDriverOnShift('Otieno');
+    await http().get(`/v1/sbg/fleet/drivers/${d.did}`).set(other.token).expect(403);
+    expect((await http().get(`/v1/sbg/fleet/drivers/${other.did}`).set(other.token).expect(200)).body.leftAboard).toBeUndefined();
 
     // The hub is told once on its bell, opening its start screen; its Coming in reads the bag as kept aboard.
     const hubInbox = async () => JSON.stringify((await http().get('/v1/sbg/notifications/inbox').set(hubToken).expect(200)).body);
@@ -180,6 +185,80 @@ describe('a shift ended with bags still aboard (E13)', () => {
     const shopInbox = async () => JSON.stringify((await http().get('/v1/sbg/notifications/inbox').set(shop.token).expect(200)).body);
     expect(await eventually(async () => (await shopInbox()).includes('bag_left_aboard'))).toBe(true);
     expect(await shopInbox()).toContain('/?go=receivebag');
+  });
+
+  /*
+   * 2026-12-17 (round 6) — A SHIFT ENDED WITH NO SIGNAL, refused when it is sent later: the Driver app's outbox keeps the step, the
+   * driver taps why, and the same step goes again with the reason under its first name (Idempotency-Key) and the moment it was made.
+   * A refused attempt does not spend its name, so the amended one is done, and the shift ends when the driver ended it.
+   */
+  it('a queued end refused for bags aboard goes again under the same name with the reason, ended when the driver ended it', async () => {
+    const parcels = app.get(ParcelService);
+    const fleet = app.get(FleetService);
+    const origin = await aShop(`Machakos LAB ${tag}`, `LabMachakos${tag}`, { lat: -1.517, lng: 37.263 });
+    const shop = await aShop(`Kitui LAB ${tag}`, `LabKitui${tag}`, { lat: -1.367, lng: 38.01 });
+    await http().post('/v1/sbg/corridors').set(operator).send({ name: `LabMachakos → LabKitui ${tag}`, originZone: `LabMachakos${tag}`, destZone: `LabKitui${tag}` }).expect(201);
+    const id = aParcelOnTheBus(origin.did, shop.did);
+    const d = await aDriverOnShift('Mwende');
+    const bag = { toteId: `tote_lab4_${tag}`, code: `BAG-LAB4-${tag}`, status: 'in_transit', claimedBy: d.did, carriedBy: d.did, destinationNodeId: shop.did, locationId: origin.did, parcels: [id] } as unknown as Tote;
+    jest.spyOn(app.get(ToteService), 'heldBy').mockImplementation((did: string) => (did === d.did ? [bag] : []));
+    const key = `ob-lab-${tag}`;
+    // When the driver ended it on the phone: after the shift began, before either send.
+    const parked = new Date().toISOString();
+    await new Promise((r) => setTimeout(r, 30));
+    const queued = { 'idempotency-key': key, 'sbg-queued-at': parked };
+    const first = await http().post(`/v1/sbg/fleet/drivers/${d.did}/end-session`).set(d.token).set(queued).send({ odometerKm: 1200, observedAt: parked });
+    expect(first.status).toBe(400);
+    expect(first.body.params).toMatchObject({ field: 'leftAboard', count: 1 });
+    expect(fleet.activeForDriver(d.did)).toBeDefined();
+    const again = (await http().post(`/v1/sbg/fleet/drivers/${d.did}/end-session`).set(d.token).set(queued).send({ odometerKm: 1200, observedAt: parked, leftAboard: 'closed' }).expect(201)).body;
+    expect(again.leftAboard).toEqual([`BAG-LAB4-${tag}`]);
+    expect(again.endedAt).toBe(parked);
+    expect(fleet.activeForDriver(d.did)).toBeUndefined();
+    expect(parcels.get(id).scans.at(-1)).toMatchObject({ leftAboard: 'closed' });
+  });
+
+  /*
+   * 2026-12-17 (round 6) — …BUT NOT OVER WORK DONE SINCE: the shift went on at the server, the driver took a bag after the moment the
+   * phone dated the end, and then sent the end again with its reason. Refused in words before anything ends (the practice: a deferred
+   * write is not applied over later contrary facts); ended now, it ends.
+   */
+  it('a kept end dated before work the driver did since is refused, nothing ended; ended now, it ends', async () => {
+    const parcels = app.get(ParcelService);
+    const fleet = app.get(FleetService);
+    const origin = await aShop(`Embu LAB ${tag}`, `LabEmbu${tag}`, { lat: -0.531, lng: 37.45 });
+    const shop = await aShop(`Meru LAB ${tag}`, `LabMeru${tag}`, { lat: 0.047, lng: 37.649 });
+    await http().post('/v1/sbg/corridors').set(operator).send({ name: `LabEmbu → LabMeru ${tag}`, originZone: `LabEmbu${tag}`, destZone: `LabMeru${tag}` }).expect(201);
+    const id = aParcelOnTheBus(origin.did, shop.did);
+    const d = await aDriverOnShift('Kariuki');
+    const HOUR = 3_600_000;
+    // On shift since three hours ago; the phone ended it two hours ago; a bag claimed half an hour ago, and a parcel scanned onto them now.
+    const shift = fleet.activeForDriver(d.did)!;
+    shift.startedAt = new Date(Date.now() - 3 * HOUR).toISOString();
+    const parked = new Date(Date.now() - 2 * HOUR).toISOString();
+    const claimedAt = new Date(Date.now() - HOUR / 2).toISOString();
+    const bag = { toteId: `tote_lab5_${tag}`, code: `BAG-LAB5-${tag}`, status: 'in_transit', claimedBy: d.did, carriedBy: d.did, claimedAt, destinationNodeId: shop.did, locationId: origin.did, parcels: [id] } as unknown as Tote;
+    jest.spyOn(app.get(ToteService), 'heldBy').mockImplementation((did: string) => (did === d.did ? [bag] : []));
+    // The parcel path alone first: the bag's claim not yet known.
+    const claimed = bag.claimedAt;
+    delete (bag as { claimedAt?: string }).claimedAt;
+    parcels.setTransit(id, 'On_Bus', d.did, 'loaded', bag.toteId);
+    const scannedAt = parcels.get(id).scans.at(-1)!.at;
+    const byParcel = await http().post(`/v1/sbg/fleet/drivers/${d.did}/end-session`).set(d.token).send({ observedAt: parked, leftAboard: 'closed' });
+    expect(byParcel.status).toBe(400);
+    expect(byParcel.body.params).toMatchObject({ field: 'observedAt', workedAt: scannedAt });
+    (bag as { claimedAt?: string }).claimedAt = claimed;
+    const scans = parcels.get(id).scans.length;
+    const late = await http().post(`/v1/sbg/fleet/drivers/${d.did}/end-session`).set(d.token).set({ 'sbg-queued-at': parked }).send({ observedAt: parked, leftAboard: 'closed' });
+    expect(late.status).toBe(400);
+    expect(late.body.params).toMatchObject({ field: 'observedAt', workedAt: claimedAt });
+    expect(JSON.stringify(late.body)).toContain('Your shift went on after you ended it');
+    expect(fleet.activeForDriver(d.did)).toBeDefined();
+    expect(parcels.get(id).scans).toHaveLength(scans);
+    // Ended now (the phone's moment is now): it ends, with the reason.
+    const now = (await http().post(`/v1/sbg/fleet/drivers/${d.did}/end-session`).set(d.token).send({ observedAt: new Date().toISOString(), leftAboard: 'closed' }).expect(201)).body;
+    expect(now.leftAboard).toEqual([`BAG-LAB5-${tag}`]);
+    expect(fleet.activeForDriver(d.did)).toBeUndefined();
   });
 
   it('staff standing in end it with no reason asked, recorded as ended by staff', async () => {

@@ -2,7 +2,8 @@ import type { TelemetryView } from './screens/TelemetryStrip';
 import { offerPasskeyAfterCode } from '../../shared/account/PasskeyOffer';
 import { rememberWay, type CodeWay } from '../../shared/account/CodeWays';
 import { energyWord } from '../../shared/vehicleEnergy';
-import { drain, onOutboxSent, outboxItems } from '../../shared/outbox';
+import { discard, drain, onOutboxChange, onOutboxSent, outboxItems, sendAgainWith } from '../../shared/outbox';
+import { whyStuck } from '../../shared/outboxWhy';
 import { onLaunch } from '../../shared/launch';
 import { holdPhoto, mayHold } from '../../shared/heldPhotos';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -43,7 +44,7 @@ import type { LiveTagRead } from '../../shared/ui/LiveBagTag';
 import type { BadgePhotoNow } from '../../shared/ui/BadgePhotoShown';
 import { startOf, tripsInOrder, withTrip, type SavedTrip } from './trips';
 import type { SaidPassage } from './passage';
-import { boardOriginPin, cardReader, cardWords, DEFAULT_WORK_RADIUS_KM, endAboardRefusal, type EndShiftAnswer, lastReadingBreached, leftDetail, minEarnFilter, nearOnOpen, originReady, secondLook, workRadius } from './logic';
+import { boardOriginPin, cardReader, cardWords, DEFAULT_WORK_RADIUS_KM, endAboardRefusal, endPathOf, type EndShiftAnswer, keptEndRefused, lastReadingBreached, leftDetail, minEarnFilter, nearOnOpen, originReady, secondLook, workRadius } from './logic';
 import { pinAfterRename, type GeoPoint, type PinSource } from '../../shared/geo';
 import { askEvery, currentPosition, handoverFix, herePosition, watchPosition } from '../../shared/position';
 import { t } from '../../shared/i18n';
@@ -417,7 +418,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
    * before the mutation landed (claims that are gone, capacity that is wrong).
    */
   /** A shift end still in the outbox: the driver ended it with no signal, and the phone is the record until it sends. */
-  const endQueued = useCallback(() => outboxItems().some((i) => i.path === `/v1/sbg/fleet/drivers/${encodeURIComponent(did ?? '')}/end-session` && i.state !== 'blocked'), [did]);
+  const endQueued = useCallback(() => outboxItems().some((i) => i.path === endPathOf(did ?? '') && i.state !== 'blocked'), [did]);
 
   /**
    * THE PAPERS KEPT ON THE PHONE (shared/keptPapers.ts): the consignment note of each load of theirs, claimed or on the
@@ -1573,6 +1574,8 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
         return fail(r.error);
       }
       buzz();
+      // 2026-12-17 (round 6) — an end kept earlier with no signal and refused when sent is settled by this one: let go, said no more.
+      for (const i of outboxItems()) if (i.state === 'blocked' && i.path === endPathOf(did)) discard(i.id);
       // The shift has ended whatever the reading said; a reading that could not be kept is said, with the reason.
       const odo = (r.data as { odometer?: { kept: boolean; why?: string } } | undefined)?.odometer;
       if (odo && !odo.kept) pushToast({ tone: 'warn', icon: 'warning', title: t('driver.toast.readingNotKept'), detail: odo.why ?? '' });
@@ -1584,6 +1587,61 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
     });
     return answer;
   }, [client, did, run, fail, pushToast, refresh]);
+
+  /**
+   * 2026-12-17 (round 6, E13) — A SHIFT ENDED WITH NO SIGNAL, REFUSED WHEN IT WAS SENT for bags aboard: the driver tapped why in "End your
+   * shift?" (opened from the outbox's line), and the same kept step goes again with the reason — its first name, its moment — so the
+   * shift ends when the driver ended it (the practice: a deferred write that fails is surfaced to its author with the way to fix it).
+   * Refused again for a reason the sheet can take: back to the sheet, with the server's new count. Still no signal: it waits, said so.
+   */
+  const endKept = useCallback(
+    async (id: string, leftAboard: { reason: 'several_days' | 'breakdown' | 'closed' | 'other'; note?: string }, odometerKm?: number): Promise<EndShiftAnswer | undefined> => {
+      if (!client || !did) return undefined;
+      let answer: EndShiftAnswer | undefined;
+      await run('end', async () => {
+        const note = leftAboard.reason === 'other' ? leftAboard.note?.trim() || undefined : undefined;
+        if (!sendAgainWith(id, { leftAboard: leftAboard.reason, leftAboardNote: note, odometerKm })) return;
+        let sent: unknown;
+        const off = onOutboxSent((item, body) => {
+          if (item.id === id) sent = body;
+        });
+        try {
+          await drain({ baseUrl: driverConfig().baseUrl, token: () => client.client.session.getToken(), headers: readerHeaders });
+        } finally {
+          off();
+        }
+        const still = outboxItems().find((i) => i.id === id);
+        if (still?.state === 'blocked') {
+          // Refused again: the sheet takes it where it can (a count changed, words missing); any other refusal is the outbox line's.
+          answer = keptEndRefused(still, did, whyStuck(still))?.answer;
+          return;
+        }
+        buzz();
+        const odo = (sent as { odometer?: { kept: boolean; why?: string } } | undefined)?.odometer;
+        if (odo && !odo.kept) pushToast({ tone: 'warn', icon: 'warning', title: t('driver.toast.readingNotKept'), detail: odo.why ?? '' });
+        if (still) pushToast({ tone: 'ok', icon: 'offline', title: t('driver.toast.shiftClosed'), detail: t('driver.toast.shiftEndQueued') });
+        else pushToast({ tone: 'ok', icon: 'check', title: t('driver.toast.shiftClosed'), detail: t('driver.toast.shiftClosedDetail') });
+        await refresh();
+      });
+      return answer;
+    },
+    [client, did, run, pushToast, refresh],
+  );
+
+  // 2026-12-17 (round 6, E13) — a kept end refused when it was sent: the shift is still on at the server, so the app reads it again and
+  // shows it on; the outbox line at the top says why, and opens "End your shift?" on the reasons in one tap (app.tsx).
+  const refusedEnd = useRef<string | null>(null);
+  useEffect(() => {
+    if (!did) return undefined;
+    const look = () => {
+      const blocked = outboxItems().find((i) => i.state === 'blocked' && i.path === endPathOf(did))?.id ?? null;
+      const fresh = blocked !== null && blocked !== refusedEnd.current;
+      refusedEnd.current = blocked;
+      if (fresh) void refresh();
+    };
+    refusedEnd.current = outboxItems().find((i) => i.state === 'blocked' && i.path === endPathOf(did))?.id ?? null;
+    return onOutboxChange(look);
+  }, [did, refresh]);
 
   /** The daily check: what the vehicle is asked about. The sheet shows the server's refusal in its own words. */
   const loadCheck = useCallback(
@@ -2885,6 +2943,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
       exportJobs,
       startShift,
       endShift,
+      endKept,
       loadCheck,
       sendCheck,
       sendDefect,

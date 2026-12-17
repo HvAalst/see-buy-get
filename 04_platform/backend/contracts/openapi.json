@@ -49722,6 +49722,31 @@
         ]
       }
     },
+    "/v1/sbg/shop-take-outs/brought-in-line": {
+      "get": {
+        "operationId": "ShopTakeOut.broughtInLine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShopTakeOutFixRow"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-17 (y6) — THE NIGHTS THAT BROUGHT SHOPS' TAKE-OUTS IN LINE with their payouts, in the last week, one row a company a night:\nstaff who keep the money, each row in its company's country (the Money screen shows it above the take-outs; a staff notice opens it).",
+        "tags": [
+          "ShopTakeOut"
+        ]
+      }
+    },
     "/v1/sbg/entities/{entityId}/shop-take-outs/{takeOutId}/put-back": {
       "post": {
         "operationId": "ShopTakeOut.putBack",
@@ -117731,6 +117756,35 @@
           "payment"
         ]
       },
+      "ShopTakeOutFixRow": {
+        "type": "object",
+        "properties": {
+          "entityId": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "day": {
+            "type": "string",
+            "description": "The UTC day of the night’s look"
+          },
+          "at": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number",
+            "description": "How many take-outs were brought in line"
+          }
+        },
+        "required": [
+          "entityId",
+          "country",
+          "day",
+          "at",
+          "count"
+        ]
+      },
       "ShopTakeOutPutBackDto": {
         "type": "object",
         "properties": {
@@ -128001,6 +128055,7 @@
               "papers",
               "risks",
               "network",
+              "money",
               "presence",
               "documents",
               "files"

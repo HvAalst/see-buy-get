@@ -135,6 +135,44 @@ describe('staff notices: who is told', () => {
     expect(two.bell(DAWIT)[0]).toMatchObject({ tag: 'staff:routine', link: '/?go=approvals' });
   });
 
+  it('2026-12-17 (y6) — a night’s take-outs brought in line: told on its own, once, to money staff of that country, opening its take-outs on Money', async () => {
+    const GRACE = person('op-grace', 'Grace Achieng', ['money'], ['KE']);
+    const HANS = person('op-hans', 'Hans Bakker', ['money'], ['NL']);
+    const IMANI = person('op-imani', 'Imani Said', ['support', 'money'], ['*']);
+    const { svc, bell, pushed, open } = setUp([GRACE, HANS, IMANI, AMINA, CHLOE, ESTHER]);
+    const rows = [{ entityId: 'sbg-ke', country: 'KE', day: '2026-12-04', count: 3 }];
+    svc.useReads({ takeOutFixes: { broughtInLine: () => rows } });
+    // Their console open: told all the same — it happened, and is not on a list they are looking at.
+    open.add(operatorKey(GRACE.operatorId));
+    await svc.sweep(T0);
+    for (const p of [GRACE, IMANI]) {
+      expect(bell(p)).toHaveLength(1);
+      expect(bell(p)[0]).toMatchObject({
+        kind: 'staff_waiting',
+        tag: 'staff:own:takeoutfix:sbg-ke:2026-12-04',
+        title: '3 shops’ take-outs were brought in line with their payouts',
+        link: '/?go=money&takeouts=sbg-ke',
+        data: expect.objectContaining({ screen: 'money', takeouts: 'sbg-ke' }),
+      });
+      expect(bell(p)[0].body).toMatch(/^In Kenya, the night’s look put 3 take-outs right/);
+      expect(pushed(p)).toHaveLength(1);
+    }
+    // Another country's money staff, and staff without the money role: nothing.
+    for (const p of [HANS, AMINA, CHLOE, ESTHER]) expect(bell(p)).toEqual([]);
+    // Told once: not again an hour later, nor the next morning, nor a day after — and never in the hourly notice or the morning's.
+    for (const later of [T0 + 61 * MIN, Date.parse('2026-12-05T06:00:00Z'), T0 + 25 * 60 * MIN, T0 + 49 * 60 * MIN]) await svc.sweep(later);
+    expect(bell(GRACE)).toHaveLength(1);
+    expect(bell(IMANI)).toHaveLength(1);
+    expect(pushed(GRACE)).toHaveLength(1);
+    expect(pushed(IMANI)).toHaveLength(1);
+    // One of a company with no country known: money staff of every country only.
+    const other = setUp([GRACE, IMANI]);
+    other.svc.useReads({ takeOutFixes: { broughtInLine: () => [{ entityId: 'sbg-x', country: '', day: '2026-12-04', count: 1 }] } });
+    await other.svc.sweep(T0);
+    expect(other.bell(GRACE)).toEqual([]);
+    expect(other.bell(IMANI)[0]).toMatchObject({ title: 'A shop’s take-out was brought in line with its payout', body: expect.stringMatching(/^The night’s look put 1 take-out right/) });
+  });
+
   it('2026-12-17 — Awaiting disposal is split by country: a Kenyan box is told to support in Kenya and of every country, not in the Netherlands', async () => {
     const { svc, bell } = setUp();
     svc.useReads({ unclaimed: { awaitingDisposal: () => [{ parcelId: 'P:KE1', box: { where: 'shop', waitingLong: true } }] } });

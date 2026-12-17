@@ -62,6 +62,8 @@ import {
   draftOf,
   valueOf,
   IMPACT_LABEL,
+  TOLD_HOW,
+  TOLD_LABEL,
   impactFigures,
   impactLines,
   type WaitingLimits,
@@ -994,7 +996,7 @@ function TickRow(props: {
 function LimitsImpact({ figures, read }: { figures: WaitingLimits | null; read: (figures: WaitingLimits) => Promise<{ error?: unknown; data?: unknown }> }) {
   const t = useT();
   const key = figures ? JSON.stringify(figures) : '';
-  const [shown, setShown] = useState<{ key: string; raised: WaitingLimitsImpact['raised'] } | { key: string; failed: true } | null>(null);
+  const [shown, setShown] = useState<{ key: string; raised: WaitingLimitsImpact['raised']; told: WaitingLimitsImpact['told'] } | { key: string; failed: true } | null>(null);
   useEffect(() => {
     if (!figures) return undefined;
     let live = true;
@@ -1002,8 +1004,9 @@ function LimitsImpact({ figures, read }: { figures: WaitingLimits | null; read: 
       void read(figures).then(
         (r) => {
           if (!live) return;
-          const raised = (r.data as WaitingLimitsImpact | undefined)?.raised;
-          setShown(r.error || !raised ? { key, failed: true } : { key, raised });
+          const data = r.data as WaitingLimitsImpact | undefined;
+          const raised = data?.raised;
+          setShown(r.error || !raised ? { key, failed: true } : { key, raised, told: data?.told });
         },
         () => live && setShown({ key, failed: true }),
       );
@@ -1017,7 +1020,7 @@ function LimitsImpact({ figures, read }: { figures: WaitingLimits | null; read: 
   }, [key]);
   if (!figures || !shown || shown.key !== key) return null;
   if ('failed' in shown) return <p class="chint" role="status">{t('tower.checklist.impact.failed')}</p>;
-  const lines = impactLines(shown.raised);
+  const lines = impactLines(shown.raised, shown.told);
   return (
     <div style="margin-top:8px" role="status">
       <span class="cfield__label">{t('tower.checklist.impact.title')}</span>
@@ -1025,12 +1028,20 @@ function LimitsImpact({ figures, read }: { figures: WaitingLimits | null; read: 
         <>
           <p class="chint">{t('tower.checklist.impact.lede')}</p>
           <ul class="twr-checklist">
-            {lines.map((l) => (
-              <li key={l.field} class="is-missing">
-                <Icon name="warning" size={14} />
-                <span>{t(IMPACT_LABEL[l.field], { n: l.n })}</span>
-              </li>
-            ))}
+            {lines.map((l) => {
+              // 2026-12-17 (round 6, Z1) — and whom: each kind of party counted once, said under the cases.
+              const offices = l.field === 'recordOverdueDays' ? (l.who.find((w) => w.kind === 'offices')?.n ?? 0) : 0;
+              return (
+                <li key={l.field} class="is-missing">
+                  <Icon name="warning" size={14} />
+                  <span>
+                    {t(IMPACT_LABEL[l.field], { n: l.n })}
+                    {l.who.length ? <span class="chint" style="display:block">{t(TOLD_HOW[l.field], { who: l.who.map((w) => t(TOLD_LABEL[w.kind], { n: w.n })).join(' · ') })}</span> : null}
+                    {offices ? <span class="chint" style="display:block">{t('tower.checklist.impact.officeBell', { n: offices })}</span> : null}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         </>
       ) : (

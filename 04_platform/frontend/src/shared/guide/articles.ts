@@ -112,6 +112,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   // 2026-12-09 — and a code SeeBuyGet staff replaced: told with why, the code the fleet's alone (w2-fleet 2).
   { id: 'fleet-code', apps: ['fleet', 'console'], group: 'start', steps: 3, notes: ['note', 'note', 'note'] },
   { id: 'fleet-roster', apps: ['fleet'], group: 'start', steps: 4, notes: ['note', 'note', 'why', 'note', 'note', 'note', 'note', 'note', 'note'] },
+  // 2026-12-17 (round 6, Z2) — a driver's record check, the office's to tick (E12): where a country asks it, how, the reminder, and staff.
+  { id: 'fleet-record-check', apps: ['fleet'], group: 'daily', steps: 4, notes: ['note', 'why'] },
   // 2026-12-05 — a driver's badge photo any time, shown at counters once staff compared it with the driver's ID.
   { id: 'fleet-badge-photo', apps: ['fleet'], group: 'start', steps: 5, notes: ['note', 'why', 'note'] },
   // 2026-12-07 — a fleet SeeBuyGet staff stopped: what stops, what goes on, and how the way back is heard (W5).
@@ -321,7 +323,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   // 2026-12-16 — a box staff closed going to the hub (E8, `to_hub`): the shop scans it out, the driver carries it, the hub keeps it.
   { id: 'closed-box-to-the-hub', apps: ['agent', 'driver', 'mdp'], group: 'daily', steps: 4, notes: ['note'] },
   // 2026-12-17 — a shift ended with bags of parcels still aboard (E13): the driver says why in one tap; the next shop or hub is told.
-  { id: 'bags-aboard-at-shift-end', apps: ['driver', 'agent', 'mdp'], group: 'daily', steps: 4, notes: ['note'] },
+  // 2026-12-17 (round 6) — and ended with no signal, refused when sent: the line at the top, one tap to say why; the driver's own count.
+  { id: 'bags-aboard-at-shift-end', apps: ['driver', 'agent', 'mdp'], group: 'daily', steps: 5, notes: ['note', 'note'] },
   { id: 'undo-a-drop-off', apps: ['agent'], group: 'wrong', steps: 3, notes: ['careful'] },
   { id: 'close-the-shop-for-now', apps: ['agent'], group: 'daily', steps: 3, notes: ['note'] },
   { id: 'wallet-and-earnings', apps: ['agent'], group: 'daily', steps: 6, notes: ['note', 'note', 'note', 'note'] },

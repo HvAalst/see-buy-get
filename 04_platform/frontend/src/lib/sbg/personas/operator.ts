@@ -1302,7 +1302,7 @@ export function createOperatorApi(sbg: SbgClient) {
       sbg.request((c) => c.POST('/v1/sbg/country-checklists/{country}/{item}/decline', { params: { path: { country, item } }, body })),
     /** 2026-12-17 (round 5, V3) — what these waiting figures would raise at once in the country, per figure. Read only. */
     waitingLimitsImpact: (country: string, figures: Record<string, number>) =>
-      sbg.request<{ country: string; current: Record<string, number>; next: Record<string, number>; raised: Record<string, number> }>(
+      sbg.request<{ country: string; current: Record<string, number>; next: Record<string, number>; raised: Record<string, number>; told?: Record<string, Record<string, number>> }>(
         (c) =>
           c.GET('/v1/sbg/country-checklists/{country}/waiting-limits/impact' as never, {
             params: { path: { country }, query: Object.fromEntries(Object.entries(figures).map(([k, v]) => [k, String(v)])) },
@@ -1632,6 +1632,8 @@ export function createOperatorApi(sbg: SbgClient) {
     /** …and one put back into the shop's balance, with why: one person. */
     putBackShopTakeOut: (entityId: string, takeOutId: string, reason: string) =>
       sbg.request<unknown>((c) => c.POST('/v1/sbg/entities/{entityId}/shop-take-outs/{takeOutId}/put-back' as never, { params: { path: { entityId, takeOutId } }, body: { reason } } as never)),
+    /** 2026-12-17 (y6) — the nights that brought shops' take-outs in line with their payouts, in the last week: in the reader's countries. */
+    shopTakeOutsInLine: () => sbg.request<unknown>((c) => c.GET('/v1/sbg/shop-take-outs/brought-in-line' as never, {} as never)),
     takenAwayAdmins: (entityId: string, ask: { q?: string; limit: number; offset: number }) =>
       sbg.request((c) => c.GET('/v1/sbg/entities/{entityId}/admins/taken-away', { params: { path: { entityId }, query: pageQuery(ask) } })),
 

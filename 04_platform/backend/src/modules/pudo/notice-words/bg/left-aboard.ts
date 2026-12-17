@@ -3,6 +3,7 @@ import type { EN_LEFT_ABOARD } from '../en/left-aboard';
 export const BG_LEFT_ABOARD: Record<keyof typeof EN_LEFT_ABOARD, string> = {
   'refuse.leftAboard.reasonNeeded': '{count, plural, one {Чувал {bags} все още е в превозното средство. Кажете защо остава при вас, преди да приключите смяната си.} other {# чувала все още са в превозното средство ({bags}). Кажете защо остават при вас, преди да приключите смяната си.}}',
   'refuse.leftAboard.otherNeedsWords': 'Кажете с няколко думи защо чувалите остават в превозното средство',
+  'refuse.leftAboard.workedSince': 'Смяната ви продължи, след като я приключихте: работихте с товар или чувал в {time}. Приключете я сега.',
   'leftAboard.reason.several_days': 'курс от няколко дни',
   'leftAboard.reason.breakdown': 'повреда',
   'leftAboard.reason.closed': 'хъбът или магазинът беше затворен',

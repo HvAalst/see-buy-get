@@ -2850,6 +2850,22 @@ export class DispatchService {
       .sort((a, b) => a.planned!.tripNo - b.planned!.tripNo || a.planned!.seq - b.planned!.seq);
   }
 
+  /**
+   * 2026-12-17 (round 6, E13) — THE FIRST TIME AFTER `since` THIS DRIVER WORKED A LOAD: claimed it, collected it or delivered it. A shift
+   * end the phone dated earlier is contradicted by it (LeftAboardService.assertNotWorkedSince). Nothing where they did not.
+   */
+  loadActedSince(driverDid: string, since: number): string | undefined {
+    let first: number | undefined;
+    for (const f of this.freightsOfClaimer.of(driverDid)) {
+      if (f.claimedBy !== driverDid) continue;
+      for (const iso of [f.claimedAt, f.pickedUpAt, f.deliveredAt]) {
+        const at = iso ? Date.parse(iso) : NaN;
+        if (at > since && (first === undefined || at < first)) first = at;
+      }
+    }
+    return first === undefined ? undefined : new Date(first).toISOString();
+  }
+
   /** P3b — how many loads a driver has taken on and not yet delivered: a truck with goods aboard does not get its next trip. */
   loadsAboard(driverDid: string): number {
     return this.freightsOfClaimer.of(driverDid).filter((f) => f.claimedBy === driverDid && (f.status === 'claimed' || f.status === 'in_transit')).length;

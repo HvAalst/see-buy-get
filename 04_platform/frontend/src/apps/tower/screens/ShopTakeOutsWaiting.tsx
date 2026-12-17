@@ -4,6 +4,7 @@ import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { readerLocale, useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import type { Result } from '../../../lib/sbg';
 import { amount } from '../queues';
+import { useBringIntoSight } from '../../../shared/soughtBox';
 
 /** Why the latest morning run passed a take-out by (backend payout.types.ts PASSED_BY_REASONS). */
 export type TakeOutPassedByReason = 'below_minimum' | 'not_paid_out' | 'no_number' | 'number_new' | 'cash_short' | 'other';
@@ -49,6 +50,32 @@ export const mayPutBack = (row: ShopTakeOutWaitingRow): boolean => row.payment !
 export interface ShopTakeOutsApi {
   shopTakeOutsWaiting: (entityId: string) => Promise<Result<unknown>>;
   putBackShopTakeOut: (entityId: string, takeOutId: string, reason: string) => Promise<Result<unknown>>;
+  /** 2026-12-17 (y6) — the nights that brought take-outs in line with their payouts, in the reader's countries (ShopTakeOutFixRow). */
+  shopTakeOutsInLine?: () => Promise<Result<unknown>>;
+}
+
+/** 2026-12-17 (y6) — one night's look that brought a company's take-outs in line with their payouts (backend ShopTakeOutFixRow). */
+export interface TakeOutsInLineRow {
+  entityId: string;
+  country: string;
+  day: string;
+  at: string;
+  count: number;
+}
+
+/** 2026-12-17 (y6) — the company's take-outs a staff notice asked for (`?go=money&takeouts=<company>`), and which link it was. */
+export interface SoughtTakeOuts {
+  entityId: string;
+  seq: number;
+}
+
+/** The element id of a company's nights brought in line: what a notice's link brings into sight. */
+export const takeOutsInLineId = (entityId: string) => `takeouts-${entityId}`;
+
+/** This company's nights brought in line, newest first; nothing for another company's or a row that is not one. */
+export function inLineOf(rows: unknown, entityId: string): TakeOutsInLineRow[] {
+  if (!Array.isArray(rows)) return [];
+  return (rows as TakeOutsInLineRow[]).filter((r) => r && r.entityId === entityId && r.count > 0).sort((a, b) => b.at.localeCompare(a.at));
 }
 
 /**
@@ -57,9 +84,26 @@ export interface ShopTakeOutsApi {
  * where it stands and, where a run passed it by, why and on how many runs (on the third it goes back by itself). "Put back" returns
  * one now, with why: one person, as narrowing what leaves always is. Never one already sent.
  */
-export function ShopTakeOutsWaiting({ entityId, api, again }: { entityId: string; api: ShopTakeOutsApi | undefined; again?: unknown }) {
+// 2026-12-17 (y6) — ABOVE THE LIST, THE NIGHTS THAT BROUGHT THIS COMPANY'S TAKE-OUTS IN LINE with their payouts in the last week: how many,
+// and when. A staff notice of one opens here (`sought`): the lines brought into sight and marked "This one" — a word and an outline.
+export function ShopTakeOutsWaiting({ entityId, api, again, sought }: { entityId: string; api: ShopTakeOutsApi | undefined; again?: unknown; sought?: SoughtTakeOuts | null }) {
   const t = useT();
   const [rows, setRows] = useState<ShopTakeOutWaitingRow[] | null>(null);
+  const [inLine, setInLine] = useState<TakeOutsInLineRow[]>([]);
+  const marked = sought?.entityId === entityId;
+  useEffect(() => {
+    let gone = false;
+    setInLine([]);
+    void (async () => {
+      const r = await api?.shopTakeOutsInLine?.();
+      if (gone || !r || r.error) return;
+      setInLine(inLineOf(r.data, entityId));
+    })();
+    return () => {
+      gone = true;
+    };
+  }, [entityId, again, sought?.seq]);
+  useBringIntoSight(marked && inLine.length ? takeOutsInLineId(entityId) : undefined, sought?.seq, marked && inLine.length > 0);
   const [failed, setFailed] = useState(false);
   const [putting, setPutting] = useState<string | null>(null);
   const [reason, setReason] = useState('');
@@ -109,6 +153,20 @@ export function ShopTakeOutsWaiting({ entityId, api, again }: { entityId: string
         <span class="cons__panelt">{t('tower.money.takeOuts.title')}</span>
       </div>
       <p class="chint">{t('tower.money.takeOuts.lede')}</p>
+      {inLine.length ? (
+        <ul class="twr-checklist" id={takeOutsInLineId(entityId)} tabIndex={-1}>
+          {inLine.map((r, i) => (
+            <li key={`${r.entityId}:${r.day}`} class={marked && i === 0 ? 'is-sought' : undefined} aria-current={marked && i === 0 ? 'true' : undefined}>
+              <span class="crow__top">
+                {marked && i === 0 ? <span class={ctag('info')}>{t('common.thisOne')}</span> : null}
+                <span class={ctag('warn')}>{t('tower.money.takeOuts.inLine.tag')}</span>
+                <strong>{t('tower.money.takeOuts.inLine.line', { count: r.count, date: when(r.at) })}</strong>
+              </span>
+              {i === 0 ? <span class="chint" style="display:block">{t('tower.money.takeOuts.inLine.why')}</span> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {failed ? (
         <p class="cerr" role="alert">
           {t('tower.money.takeOuts.failed')}

@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { FUNDING_ACTIONS, MORNING_RUN, PAYOUT_ACTIONS, payoutActionsFor, payoutCancelledLine, fundingLine, fundingTone, heldLine, morningRunLine, needsReceipt, payoutHow, payoutTone, payoutWho, runSummary, waitsForRail } from './settlement';
+import { FUNDING_ACTIONS, MORNING_RUN, PAYOUT_ACTIONS, payoutActionsFor, payoutCancelledLine, payoutStateWord, fundingLine, fundingTone, heldLine, morningRunLine, needsReceipt, payoutHow, payoutTone, payoutWho, runSummary, waitsForRail } from './settlement';
 
 /**
  * Paying people.
@@ -58,6 +59,19 @@ describe('the one honest next step', () => {
     expect(payoutCancelledLine({ status: 'cancelled', cancelledBy: 'runs' }, t)).toBe('tower.money.cancelledBy.runs');
     expect(payoutCancelledLine({ status: 'cancelled', cancelledBy: 'staff' }, t)).toBe('tower.money.cancelledBy.staff');
     expect(payoutCancelledLine({ status: 'failed' }, t)).toBeNull();
+  });
+
+  it('2026-12-17 (y6) — a shop’s take-out the shop called back reads “Called back by the shop”; every other cancelled payout reads “Cancelled”', () => {
+    expect(payoutStateWord({ status: 'cancelled', cancelledBy: 'shop', owed: 'payable.agent' }, t)).toBe('tower.money.state.calledBack');
+    expect(payoutStateWord({ status: 'cancelled', cancelledBy: 'staff', owed: 'payable.agent' }, t)).toBe('tower.money.state.cancelled');
+    expect(payoutStateWord({ status: 'cancelled', cancelledBy: 'runs', owed: 'payable.agent' }, t)).toBe('tower.money.state.cancelled');
+    expect(payoutStateWord({ status: 'cancelled', cancelledBy: 'shop', owed: 'payable.provider' }, t)).toBe('tower.money.state.cancelled');
+    expect(payoutStateWord({ status: 'cancelled', owed: 'payable.agent' }, t)).toBe('tower.money.state.cancelled');
+    expect(payoutStateWord({ status: 'settled', cancelledBy: 'shop', owed: 'payable.agent' }, t)).toBe('tower.money.state.settled');
+    // The Money screen reads each payout's state through it, never its own way.
+    const screen = readFileSync(new URL('./screens/MoneyScreen.tsx', import.meta.url), 'utf8');
+    expect(screen).toContain('{payoutStateWord(row, t)}');
+    expect(screen).not.toContain('tower.money.state.${');
   });
 });
 
