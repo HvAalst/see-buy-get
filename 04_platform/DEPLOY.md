@@ -93,6 +93,11 @@ Two choices, each with a default:
 
 ### Releases from GitHub
 
+**When a run fails before any test** (GitHub could not fetch the code: "Could not connect to server", "early EOF"), run
+it again from the repository's Actions tab ("Re-run all jobs", or "Run workflow" on Deploy). Pushing an empty commit does
+not start it: a push releases only when it changes a file the workflow watches (`04_platform/**` and the few paths listed
+in deploy.yml).
+
 **1. A Droplet.** Ubuntu 24.04 LTS, **2 GB RAM or more**, the region nearest the people using it, your own SSH key,
 **Backups on**, IPv6 off (this setup answers over IPv4; behind Docker an IPv6 caller would not be seen by its own
 address, and the sign-in limits would count all of them together). Note its IP. Nothing is built on it: the images
