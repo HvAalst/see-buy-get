@@ -16,7 +16,7 @@ import { BorderCrossing, requireNoGoodsWithOwnRules, UnionPassage } from './coun
 import { ANONYMOUS, ApiKeyService, type Caller } from './api-key.service';
 import { classifySize, measuredFactor, SIZE_WEIGHT_KG } from './pudo.config';
 import { parcelCurrency } from './parcel.service';
-import { Agent, ParcelSize } from './pudo.types';
+import { Agent, ParcelSize, type WaitingTerms } from './pudo.types';
 import { Geocoder, GEOCODER } from './geocoder';
 import { Router, ROUTER } from './router';
 import { ZoneMapService } from './zone-map.service';
@@ -106,6 +106,11 @@ export interface QuoteBreakdown {
 }
 
 export interface PublicQuote {
+  /**
+   * 2026-12-18 — what waiting at the collection point costs: `freeDays` free, then `perDay` in `currency` for each day more, paid at the
+   * counter by whoever collects it, for at most `maxDays` days and never more than the delivery cost. Absent where a day costs nothing.
+   */
+  waiting?: WaitingTerms;
   from: QuotedPoint;
   to: QuotedPoint;
   /** `chargedBy`, when measured: whether its size or its weight set the price, and what it counts as in kg (2026-10-27). */
@@ -332,6 +337,8 @@ export class ShippingApiService {
       // sent without a contents list and a declared value, and an integrator should know that at quote time.
       // 2026-11-22 — to another EU country: no declaration, and the store's word on what it holds (BG-2).
       requires: quote.crossesBorder ? ['customs_declaration'] : quote.withinUnion ? ['no_goods_with_own_rules'] : [],
+      // 2026-12-18 — what waiting at the collection point costs, said before the buyer buys: the days free, a day after them, who pays.
+      ...(this.parcels.waitingTermsAt(to.agent.did, quote.sellerEntityId) ? { waiting: this.parcels.waitingTermsAt(to.agent.did, quote.sellerEntityId) } : {}),
       // When the price is held, its own expiry is the one that matters — and it is already the earlier of
       // the two, because a converted price cannot outlive the rate behind it. Unheld, the rate's window is
       // still worth saying: it is when the number stops being worth re-using.

@@ -579,6 +579,7 @@ export const words: Record<string, string> = {
   "vendor.returns.line": "Thamani {value} · kukirudisha kunagharimu {cost}",
   "vendor.returns.waitingSince": "Kinasubiri tangu {date}",
   "vendor.returns.holdingLine": "{trip} kwa safari · {shelf} kwa rafu hadi sasa, na kinaongezeka kila siku",
+  "vendor.returns.holdingDays": "{days, plural, one {Siku #} other {Siku #}} kwenye rafu hadi sasa, kwa {rate} kwa siku",
   "vendor.returns.accept": "Kirudishe",
   "vendor.returns.decline": "Kiache",
   "vendor.returns.acceptedToast": "Kiko njiani kurudi kwako",

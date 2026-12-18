@@ -182,4 +182,9 @@ export const AM_MAIL_GOODS: Record<keyof typeof EN_MAIL_GOODS, string> = {
   'mail.ready-for-collection.openApp': 'ለስቶሩ በሰጡት ስልክ ቁጥር Send መተግበሪያውን ይክፈቱ፣ የመቀበያ ኮድዎን በመደርደሪያው ላይ ያሳዩ፣ ሱቅ ጠባቂውም ጥቅልዎን ያስረክባል።',
   'mail.ready-for-collection.appOnly': 'ኮዱ በመተግበሪያው ውስጥ ብቻ ነው፤ በኢሜይል በፍጹም አይላክም። በጊዜ መድረስ አልቻሉም ወይስ ሱቁ መቼ እንደሚከፈት እርግጠኛ አይደሉም? በመተግበሪያው ውስጥ ከጥቅሉ ላይ ለሱቁ መልእክት ይላኩ።',
   'mail.ready-for-collection.reason': 'ይህን ኢሜይል የሚደርስዎት ለእርስዎ የሆነ ጥቅል በ SeeBuyGet ሱቅ ስለሚጠብቅ ነው።',
+  'mail.ready-for-collection.waitingCost': '{days, plural, one {በሱቁ የመጀመሪያው ቀን ነፃ ነው} other {በሱቁ የመጀመሪያዎቹ # ቀናት ነፃ ናቸው}}። ከዚያ በኋላ መጠበቅ በቀን {rate} ያስከፍላል፣ ሲረከቡ በመደርደሪያው ይከፈላል — ቢበዛ ለ{max} ቀናት፣ እና ከማድረሻ ወጪው በፍጹም አይበልጥም።',
+  'mail.ready-for-collection.ifNobody': 'ማንም ካልተረከበው፣ ለላኪው እንዲመለስ ይቀርባል።',
+  'mail.free-time-ends.subject': 'ጥቅልዎን ከ{shop} እስከ {date} ይውሰዱ',
+  'mail.free-time-ends.preheader': 'ከዚያ በኋላ መጠበቅ በቀን {rate} ያስከፍላል።',
+  'mail.free-time-ends.heading': 'የነፃ ጊዜው {date} ያበቃል',
 };

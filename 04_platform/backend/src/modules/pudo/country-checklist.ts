@@ -50,6 +50,13 @@ export interface UnclaimedGoodsRule {
    * that goods nobody collects go back to their sender, never abandoned. An answer confirmed before the switch was asked reads it on.
    */
   returnToSender?: boolean;
+  /**
+   * 2026-12-18 (the owner: "add the holding days to the return price, paid by the sender when they collect it, with a country switch to
+   * leave it out") — a private sender who takes back a parcel nobody collected pays the days it waited on the shelf with the way back
+   * (ReturnService.offerToSender). On by default, as a store's return carries them. Off: the way back only, and the network pays the
+   * holding shop its days, as it does where nobody collects at all. Kept only where it is off.
+   */
+  senderPaysHolding?: boolean;
 }
 
 export interface CriminalRecordRule {
@@ -253,6 +260,12 @@ export function recheckMonthsBad(n: unknown): boolean {
 export function returnToSenderOn(country: string | undefined): boolean {
   const rule = unclaimedRuleOf(country);
   return rule?.returnToSender !== false;
+}
+
+/** 2026-12-18 — whether, in this country, a private sender taking back a parcel nobody collected pays its days on the shelf: on unless turned off. */
+export function senderPaysHoldingOn(country: string | undefined): boolean {
+  const rule = unclaimedRuleOf(country);
+  return rule?.senderPaysHolding !== false;
 }
 
 /**

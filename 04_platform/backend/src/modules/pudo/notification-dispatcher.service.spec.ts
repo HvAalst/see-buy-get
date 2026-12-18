@@ -81,6 +81,8 @@ function harness(opts: HarnessOpts) {
     holdingTermsOf: (p: { holdingFeePerDay?: number }) => ({ perDay: p.holdingFeePerDay ?? 0.1, currency: 'KES' }),
     // …and nobody's account was moved without its PIN: every code is shown to whoever it belongs to.
     codeHeldUntil: () => undefined,
+    // 2026-12-18 — what waiting costs at its shop: the parcel says so here (a real one asks ParcelService.waitingOf); none, nothing said.
+    waitingOf: (p: { waiting?: unknown }) => p.waiting,
   } as unknown as ParcelService;
   const persons = { findByHash: (hash: string) => opts.personByHash?.[hash] } as unknown as PersonService;
   const agents = {
@@ -798,7 +800,7 @@ describe('NotificationDispatcher — the uncollected reminder', () => {
     receiverPhoneHash: 'hash-r',
     destAgentDid: 'did:glos:shop',
     destZone: 'Kisumu',
-    readyAt: new Date(Date.now() - 30 * HOUR).toISOString(),
+    readyAt: new Date(Date.now() - 50 * HOUR).toISOString(), // 2026-12-18 — the reminder comes a day before the free time ends (UNCOLLECTED_REMINDER_H)
     ...over,
   });
   const receiver = { 'hash-r': { personDid: 'did:glos:person-r' } };
@@ -831,8 +833,38 @@ describe('NotificationDispatcher — the uncollected reminder', () => {
     expect(inbox.map((n) => n.title)).toEqual(expect.arrayContaining([expect.stringMatching(/arrived/i), expect.stringMatching(/still waiting/i)]));
   });
 
+  it('2026-12-18 — comes a day before the free time ends and, where a day costs anything, says what a day costs after it', async () => {
+    const waiting = { freeDays: 3, perDay: 10, currency: 'KES', maxDays: 14, backToSender: true, senderPaysDays: true };
+    const { dispatcher, notifications } = harness({ onShelf: [shelved({ waiting })], personByHash: receiver, agents: shop });
+    expect(await dispatcher.remindUncollected()).toBe(1);
+    const [note] = notifications.inboxFor('did:glos:person-r');
+    expect(note.body).toMatch(/free time ends/i);
+    expect(note.body).toContain('KES 10.00');
+    expect(note.kind).not.toBe('sms');
+  });
+
+  it('2026-12-18 — the arrival notice says the days free and a day’s cost after them; nothing of cost where a day costs nothing', async () => {
+    const waiting = { freeDays: 3, perDay: 10, currency: 'KES', maxDays: 14, backToSender: true, senderPaysDays: true };
+    const priced = harness({ parcel: shelved({ waiting }), personByHash: receiver, agents: shop });
+    await priced.events.publish(GlosEvent.Pudo.ParcelReadyForPickup, { parcelId: 'PUD-WAITING' });
+    await new Promise((r) => setImmediate(r));
+    const [told] = priced.notifications.inboxFor('did:glos:person-r');
+    expect(told.body).toMatch(/first 3 days are free/i);
+    expect(told.body).toContain('KES 10.00');
+    const free = harness({ parcel: shelved(), personByHash: receiver, agents: shop });
+    await free.events.publish(GlosEvent.Pudo.ParcelReadyForPickup, { parcelId: 'PUD-WAITING' });
+    await new Promise((r) => setImmediate(r));
+    const [plain] = free.notifications.inboxFor('did:glos:person-r');
+    expect(plain.body).not.toMatch(/free|a day/i);
+  });
+
   it('says nothing while the parcel has only just arrived', async () => {
     const { dispatcher } = harness({ onShelf: [shelved({ readyAt: new Date(Date.now() - HOUR).toISOString() })], personByHash: receiver, agents: shop });
+    expect(await dispatcher.remindUncollected()).toBe(0);
+  });
+
+  it('2026-12-18 — says nothing a day and a half in: the reminder is for the last free day, not the first', async () => {
+    const { dispatcher } = harness({ onShelf: [shelved({ readyAt: new Date(Date.now() - 36 * HOUR).toISOString() })], personByHash: receiver, agents: shop });
     expect(await dispatcher.remindUncollected()).toBe(0);
   });
 

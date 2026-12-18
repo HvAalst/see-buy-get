@@ -11,6 +11,7 @@ import {
   RECHECK_MONTHS_BOUNDS,
   recheckMonthsBad,
   returnToSenderOn,
+  senderPaysHoldingOn,
   driverHoursBad,
   driverHoursOf,
   DRIVER_DAY_FIELDS,
@@ -334,8 +335,18 @@ export class CountryChecklistService implements CountryRuleBook, OnModuleDestroy
       // 2026-12-18 (L20) — whether a store is offered its parcel back first: left out, the one in force (else on).
       const returnToSender = v.returnToSender === undefined ? returnToSenderOn(country) : v.returnToSender;
       if (typeof returnToSender !== 'boolean') throw bad('returnToSender');
-      // Kept only where it is off: an answer that says nothing of it reads it on (returnToSenderOn).
-      return { keptDays, notice: v.notice, after: v.after, shopDoes: v.shopDoes, ...(returnToSender ? {} : { returnToSender: false }) } as ChecklistValues[K];
+      // 2026-12-18 — whether a private sender taking it back pays its days on the shelf: left out, the one in force (else on).
+      const senderPaysHolding = v.senderPaysHolding === undefined ? senderPaysHoldingOn(country) : v.senderPaysHolding;
+      if (typeof senderPaysHolding !== 'boolean') throw bad('senderPaysHolding');
+      // Kept only where it is off: an answer that says nothing of it reads it on (returnToSenderOn, senderPaysHoldingOn).
+      return {
+        keptDays,
+        notice: v.notice,
+        after: v.after,
+        shopDoes: v.shopDoes,
+        ...(returnToSender ? {} : { returnToSender: false }),
+        ...(senderPaysHolding ? {} : { senderPaysHolding: false }),
+      } as ChecklistValues[K];
     }
     const asked = Array.isArray(v.asked) ? v.asked : null;
     if (!asked || asked.some((w) => !(RECORD_WHO as readonly unknown[]).includes(w))) throw bad('asked');

@@ -187,6 +187,8 @@ export interface UnclaimedGoodsRule {
   shopDoes: (typeof SHOP_DOES)[number];
   /** 2026-12-18 (L20) — a store is offered its parcel back first; left out: on. */
   returnToSender?: boolean;
+  /** 2026-12-18 — a private sender taking it back pays the days it waited too; left out: on. */
+  senderPaysHolding?: boolean;
 }
 export interface CriminalRecordRule {
   asked: RecordWho[];
@@ -328,6 +330,8 @@ export function answerLine(item: ChecklistItem, value: ChecklistAnswer['value'],
     return [
       t('tower.checklist.unclaimedLine', { days: v.keptDays, notice: t(NOTICE_LABEL[v.notice]), after: t(AFTER_LABEL[v.after]), shopDoes: t(SHOP_DOES_LABEL[v.shopDoes]) }),
       t(v.returnToSender === false ? 'tower.checklist.ret.off' : 'tower.checklist.ret.on'),
+      // 2026-12-18 — and whether a private sender taking it back pays the days it waited (on where the answer says nothing of it).
+      t(v.senderPaysHolding === false ? 'tower.checklist.days.off' : 'tower.checklist.days.on'),
     ].join(' ');
   }
   const r = value as Partial<CriminalRecordRule>;
@@ -363,6 +367,8 @@ export interface ChecklistDraft {
   months: string;
   /** 2026-12-18 (L20) — a store is offered its parcel back first. */
   returnToSender: boolean;
+  /** 2026-12-18 — a private sender taking it back pays the days it waited. */
+  senderPaysHolding: boolean;
   /** 2026-12-18 (L97) — bags kept aboard overnight. */
   bags: BagsOvernight;
   source: string;
@@ -388,6 +394,7 @@ export function draftOf(view: ChecklistItemView): ChecklistDraft {
     record: { keepWorkingWhileOutstanding: v.keepWorkingWhileOutstanding ?? RECORD_DEFAULT.keepWorkingWhileOutstanding, fleetTickCounts: v.fleetTickCounts ?? RECORD_DEFAULT.fleetTickCounts },
     months: String(v.checkAgainMonths ?? RECORD_DEFAULT.checkAgainMonths),
     returnToSender: v.returnToSender !== false,
+    senderPaysHolding: v.senderPaysHolding !== false,
     bags: { allowed: v.allowed ?? BAGS_OVERNIGHT_DEFAULT.allowed, askWhereKept: v.askWhereKept ?? BAGS_OVERNIGHT_DEFAULT.askWhereKept },
     source: from?.source ?? '',
     note: from?.note ?? '',
@@ -435,7 +442,7 @@ export function valueOf(item: ChecklistItem, d: ChecklistDraft): Record<string, 
     };
   if (item === 'waiting_limits') return Object.fromEntries(LIMIT_FIELDS.map((f) => [f, Number(d.limits[f])]));
   if (item === 'bags_overnight') return { ...d.bags };
-  if (item === 'unclaimed_goods') return { keptDays: Number(d.keptDays), notice: d.notice, after: d.after, shopDoes: d.shopDoes, returnToSender: d.returnToSender };
+  if (item === 'unclaimed_goods') return { keptDays: Number(d.keptDays), notice: d.notice, after: d.after, shopDoes: d.shopDoes, returnToSender: d.returnToSender, senderPaysHolding: d.senderPaysHolding };
   return { asked: RECORD_WHO.filter((w) => d.who.includes(w)), ...d.record, checkAgainMonths: Number(d.months) };
 }
 

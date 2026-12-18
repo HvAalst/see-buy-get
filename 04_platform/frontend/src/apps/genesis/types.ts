@@ -87,7 +87,27 @@ export interface QuoteLegPrice {
   gross: number;
 }
 
+/**
+ * 2026-12-18 — WHAT WAITING AT THE SHOP COSTS, said before it runs (the server's WaitingTerms): the days free, a day's rate after them and
+ * its money, the most days counted (never more than the delivery cost), whether a parcel nobody collects is offered back to its sender,
+ * and whether that sender then pays the days too. On a parcel: when its free time ends, or what waiting has cost so far, over how many
+ * days. Absent wherever a day costs nothing — then nothing is said about cost.
+ */
+export interface WaitingTerms {
+  freeDays: number;
+  perDay: number;
+  currency: string;
+  maxDays: number;
+  backToSender: boolean;
+  senderPaysDays: boolean;
+  freeUntil?: string;
+  owed?: number;
+  days?: number;
+}
+
 export interface QuoteView {
+  /** 2026-12-18 — what waiting at the shop it goes to costs. */
+  waiting?: WaitingTerms;
   /** The money the price is in: the selling company's. */
   currency?: string;
   /** 2026-11-23 — to another EU country on its road route (step 3b): no customs, and the sender's word on what it holds. */
@@ -211,6 +231,8 @@ export type LeftAboardWhy = 'several_days' | 'breakdown' | 'closed' | 'other' | 
 
 export interface TrackView {
   kind?: 'parcel';
+  /** 2026-12-18 — what waiting at its shop costs. */
+  waiting?: WaitingTerms;
   /** 2026-12-13 — its way, stop by stop. */
   way?: PublicWay;
   ref: string;
@@ -352,6 +374,8 @@ export interface BookingPayView {
 }
 
 export interface ConsumerParcelView {
+  /** 2026-12-18 — what waiting at its shop costs, to its sender and its receiver alike. */
+  waiting?: WaitingTerms;
   /** 2026-12-13 — its way, stop by stop, as on its tracking page. */
   way?: PublicWay;
   /** 2026-11-21 — to its sender: paid online when booked (5a), and its label to print at home, until it is handed in. */
@@ -432,7 +456,8 @@ export interface ConsumerParcelView {
   door?: DoorView;
   /** 2026-11-15 — who has it now, by name (plan R1). */
   nowWith?: NowWith;
-  payAtCollection?: { amount: number; currency: string };
+  /** 2026-12-18 — of it, the days its first parcel waited before its sender took it back, and how many. */
+  payAtCollection?: { amount: number; currency: string; holding?: number; holdingDays?: number };
   /** 2026-12-18 (L20) — nobody collected it: the offer to bring it back to the person who sent it, where there is one. */
   returnOffer?: SenderReturnOffer;
   /** 2026-11-19 — a parcel abroad: where it stands at customs, what is paid and to whom (parcels across a border, step 3). */

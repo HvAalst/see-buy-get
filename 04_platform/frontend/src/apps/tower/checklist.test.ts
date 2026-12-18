@@ -12,7 +12,7 @@ const answer = (over: Partial<ChecklistItemView['current'] & object> = {}) => ({
 
 describe('a country’s tick list', () => {
   it('says an answer in words: the rule for goods nobody collects, and whose record the law asks', () => {
-    expect(answerLine('unclaimed_goods', rule, t)).toBe('Kept 30 days after notice, given in the app; then given to charity. A box staff closed: the shop gives it to the next driver who comes for the hub. A store is offered its parcel back.');
+    expect(answerLine('unclaimed_goods', rule, t)).toBe('Kept 30 days after notice, given in the app; then given to charity. A box staff closed: the shop gives it to the next driver who comes for the hub. A store is offered its parcel back. A private sender pays the days it waited.');
     expect(answerLine('criminal_record', { asked: ['shop', 'driver'] }, t)).toBe('Asked of shop owners, drivers · Work goes on meanwhile. · A fleet office’s tick counts. · Never asked again.');
     expect(answerLine('criminal_record', { asked: [] }, t)).toBe('Asked of nobody');
   });
@@ -28,7 +28,7 @@ describe('a country’s tick list', () => {
 
   it('refuses a tick with a part unsaid, a day count out of the law’s range, or no source', () => {
     const limits = { recordRemindDays: '14', recordOverdueDays: '30', boxAtShopDays: '7', boxWithDriverDays: '2' };
-    const d = { keptDays: '30', notice: 'app', after: 'charity', shopDoes: 'to_hub', who: [], limits, hours: { shiftHours: '13', restHours: '9', breakAfterMinutes: '270', breakMinutes: '45', breakPartMinutes: '15', weekHours: '60', weeklyRestHours: '24' }, heavy: { shiftHours: '13', restHours: '11', breakAfterMinutes: '270', breakMinutes: '45', breakPartMinutes: '15' }, switches: { breakReminder: true, endForgottenShift: true, weeklyLimits: false, heavySet: false }, record: { keepWorkingWhileOutstanding: true, fleetTickCounts: true }, months: '0', returnToSender: true, bags: { allowed: true, askWhereKept: false }, source: 'Unclaimed Goods Act, s. 12', note: '' };
+    const d = { keptDays: '30', notice: 'app', after: 'charity', shopDoes: 'to_hub', who: [], limits, hours: { shiftHours: '13', restHours: '9', breakAfterMinutes: '270', breakMinutes: '45', breakPartMinutes: '15', weekHours: '60', weeklyRestHours: '24' }, heavy: { shiftHours: '13', restHours: '11', breakAfterMinutes: '270', breakMinutes: '45', breakPartMinutes: '15' }, switches: { breakReminder: true, endForgottenShift: true, weeklyLimits: false, heavySet: false }, record: { keepWorkingWhileOutstanding: true, fleetTickCounts: true }, months: '0', returnToSender: true, senderPaysHolding: true, bags: { allowed: true, askWhereKept: false }, source: 'Unclaimed Goods Act, s. 12', note: '' };
     expect(draftBlocker('unclaimed_goods', d)).toBeNull();
     expect(draftBlocker('unclaimed_goods', { ...d, keptDays: '0' })).toBe('tower.checklist.block.days');
     expect(draftBlocker('unclaimed_goods', { ...d, keptDays: '366' })).toBe('tower.checklist.block.days');
@@ -38,7 +38,7 @@ describe('a country’s tick list', () => {
     // Nobody ticked is an answer: the law asks nobody.
     expect(draftBlocker('criminal_record', { ...d, who: [] })).toBeNull();
     expect(valueOf('criminal_record', { ...d, who: ['driver', 'shop'] })).toEqual({ asked: ['shop', 'driver'], keepWorkingWhileOutstanding: true, fleetTickCounts: true, checkAgainMonths: 0 });
-    expect(valueOf('unclaimed_goods', d)).toEqual({ keptDays: 30, notice: 'app', after: 'charity', shopDoes: 'to_hub', returnToSender: true });
+    expect(valueOf('unclaimed_goods', d)).toEqual({ keptDays: 30, notice: 'app', after: 'charity', shopDoes: 'to_hub', returnToSender: true, senderPaysHolding: true });
     // 2026-12-18 (L95) — the months: 0 (never), or 6 to 60; L97 — bags overnight: its two switches, with why.
     expect(draftBlocker('criminal_record', { ...d, months: '5' })).toBe('tower.checklist.block.months');
     expect(draftBlocker('criminal_record', { ...d, months: '61' })).toBe('tower.checklist.block.months');
@@ -59,6 +59,12 @@ describe('a country’s tick list', () => {
     expect(answerLine('criminal_record', { asked: [] }, t)).toBe('tower.checklist.recordNone');
     expect(answerLine('unclaimed_goods', { ...rule, returnToSender: false }, t)).toContain('tower.checklist.ret.off');
     expect(answerLine('unclaimed_goods', rule, t)).toContain('tower.checklist.ret.on');
+    // 2026-12-18 — a private sender taking it back pays the days it waited: on by default, said in the line, sent with the tick.
+    expect(draftOf({ item: 'unclaimed_goods', state: 'open', changes: [] }).senderPaysHolding).toBe(true);
+    expect(answerLine('unclaimed_goods', rule, t)).toContain('tower.checklist.days.on');
+    expect(answerLine('unclaimed_goods', { ...rule, senderPaysHolding: false }, t)).toContain('tower.checklist.days.off');
+    const drafted = { ...draftOf({ item: 'unclaimed_goods', state: 'open', changes: [] }), keptDays: '30', notice: 'app', after: 'charity', shopDoes: 'to_hub', senderPaysHolding: false };
+    expect(valueOf('unclaimed_goods', drafted as never)).toMatchObject({ senderPaysHolding: false, returnToSender: true });
   });
 
   it('2026-12-17 (round 4) — the country’s own waiting limits: started from the figures in force, else the defaults; each within its bounds, and why', () => {

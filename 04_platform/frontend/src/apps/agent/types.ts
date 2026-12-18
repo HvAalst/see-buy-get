@@ -325,7 +325,7 @@ export interface ParcelView {
    * way back here — it comes off the float at the hand-over — and a parcel past its free days its holding fee, which the shop
    * keeps. Absent when nothing is owed; the same figures the person's own app shows them.
    */
-  payAtCollection?: { amount: number; currency: string };
+  payAtCollection?: { amount: number; currency: string; /** 2026-12-18 — of it, the days its first parcel waited at another shop, and how many; and whether it comes back from a shop nobody collected it at. */ holding?: number; holdingDays?: number; fromShop?: true };
   /** 2026-11-19 — from abroad: the cash at release is our clearance fee and the last leg (parcels across a border, step 3). */
   crossedFrom?: string;
   holdingOwed?: number;
@@ -429,6 +429,20 @@ export interface IntakePreview {
  * P3 — WHAT THE COUNTER SAYS OUT LOUD before goods are accepted. The server computes it from the same
  * presence its refusal uses, so the screen repeats it rather than working it out again.
  */
+/**
+ * 2026-12-18 — WHAT WAITING AT THE SHOP IT GOES TO COSTS, as the public quote gives it (the server's WaitingTerms): days free, a day's
+ * fee after them, the most days counted, and whether a parcel nobody collects is offered back to its sender, who then pays the days.
+ * Absent where a day costs nothing there.
+ */
+export interface WaitingTerms {
+  freeDays: number;
+  perDay: number;
+  currency: string;
+  maxDays: number;
+  backToSender: boolean;
+  senderPaysDays: boolean;
+}
+
 export interface TakeInTerms {
   promise: 'ours' | 'theirs' | 'none';
   jurisdiction: string;
@@ -482,7 +496,7 @@ export interface CollectView {
   parcel: ParcelView;
   binSlot?: string;
   /** 2026-12-14 — paid here as it is collected (its way back, or clearance and the last leg): taken before the hand-over. */
-  payAtCollection?: { amount: number; currency: string };
+  payAtCollection?: { amount: number; currency: string; /** 2026-12-18 — of it, the days its first parcel waited at another shop, and how many; and whether it comes back from a shop nobody collected it at. */ holding?: number; holdingDays?: number; fromShop?: true };
   /** 2026-11-15 — the code was emailed to the buyer: check the name on their ID before handing it over (plan R3). */
   checkName?: string;
   /**

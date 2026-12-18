@@ -9,7 +9,7 @@ import { WalletGateService } from './wallet-gate.service';
 import { RETURN_OFFER_TTL_H, measuredFactor } from './pudo.config';
 import { Parcel, ReturnOffer } from './pudo.types';
 import { AgentService } from './agent.service';
-import { returnToSenderOn } from './country-checklist';
+import { returnToSenderOn, senderPaysHoldingOn } from './country-checklist';
 import { refused } from './notice-words/refuse';
 import { number, said } from './notice-words/say';
 import { codeSaid } from './notice-words/codes';
@@ -140,8 +140,9 @@ export class ReturnService {
     }
     // The shelf's half in the store's own money, beside the journey's. With no rate between the two moneys today there
     // is no figure the store could be held to, so no offer — as with a journey that cannot be routed.
-    const held = this.holdingFor(parcelId, quote.currency, now);
-    if (held.billed === undefined) return null;
+    // 2026-12-18 — with the days it stands for and a day's rate, as the offer to a person carries them: one rule for both.
+    const held = this.holdingLine(parcelId, quote.currency, now);
+    if (!held) return null;
     const offer: ReturnOffer = {
       offerId: `ret_${randomBytes(8).toString('hex')}`,
       parcelId,
@@ -150,7 +151,7 @@ export class ReturnService {
       toAgentDid,
       declaredValue,
       returnCost: quote.locked.gross,
-      holdingCost: held.billed,
+      ...held,
       currency: quote.currency,
       status: 'offered',
       offeredAt: new Date(now).toISOString(),
@@ -177,7 +178,12 @@ export class ReturnService {
    * collects go back to their sender; the rule "who pays for a load": the poster pays). As a store is offered its parcel, under the
    * same switch (offersOn) and with the same window to answer: the way back from the shop holding it to the shop it was handed in at,
    * priced as a parcel of that size on that way today, paid in cash at that counter as they collect it. No value threshold: a person
-   * decides on their own goods. The days on the shelf are not added to it: they were the receiver's to pay, and stay with the parcel.
+   * decides on their own goods.
+   * 2026-12-18 (the owner: "add the holding days to the return price, paid by the sender when they collect it, with a country switch to
+   * leave it out") — THE DAYS IT WAITED ARE ADDED, as a store's return carries them (one rule for both; the couriers' practice: storage
+   * past the free days is the shipper's once the receiver is gone): two lines and their total, the days counted and a day's rate said,
+   * before they answer — still counting while they think, as a store's do, and stopping when they say yes. Where the country of the
+   * shop holding it turned `senderPaysHolding` off, the way back only. No rate between the two moneys: the way back only, never no offer.
    * Nothing, silently, where it cannot be done: no shop it was handed in at, the same shop, no account to ask, or no way back.
    */
   private offerToSender(parcel: Parcel, now: number): ReturnOffer | null {
@@ -197,6 +203,7 @@ export class ReturnService {
     } catch {
       return null;
     }
+    const held = this.senderPaysHolding(parcel) ? this.holdingLine(parcel.parcelId, quote.currency, now) : undefined;
     const offer: ReturnOffer = {
       offerId: `ret_${randomBytes(8).toString('hex')}`,
       parcelId: parcel.parcelId,
@@ -205,6 +212,7 @@ export class ReturnService {
       toAgentDid: to,
       declaredValue: parcel.declaredValue ?? 0,
       returnCost: quote.locked.gross,
+      ...(held ?? {}),
       currency: quote.currency,
       status: 'offered',
       offeredAt: new Date(now).toISOString(),
@@ -214,13 +222,32 @@ export class ReturnService {
     return offer;
   }
 
-  /** 2026-12-18 (L20) — the offer to its sender on this parcel, as the Send app shows it: the latest, or none. */
-  senderOfferView(parcelId: string, personDid: string, now: number = Date.now()): { offerId: string; status: ReturnOffer['status']; amount: number; currency: string; until: string } | undefined {
+  /**
+   * 2026-12-18 (L20) — the offer to its sender on this parcel, as the Send app shows it: the latest, or none. `amount` is the total;
+   * `way` the way back; `holding` the days it waited, with `days`, `perDay` and `capped` — absent where they are not added.
+   */
+  senderOfferView(
+    parcelId: string,
+    personDid: string,
+    now: number = Date.now(),
+  ): { offerId: string; status: ReturnOffer['status']; amount: number; way: number; holding?: number; days?: number; perDay?: number; capped?: boolean; currency: string; until: string } | undefined {
     const mine = this.offersFor(parcelId)
       .filter((o) => o.senderDid === personDid)
       .map((o) => this.lapse(o, now))
       .sort((a, b) => b.offeredAt.localeCompare(a.offeredAt))[0];
-    return mine ? { offerId: mine.offerId, status: mine.status, amount: mine.returnCost, currency: mine.currency, until: mine.expiresAt } : undefined;
+    if (!mine) return undefined;
+    const holding = mine.holdingCost && mine.holdingCost > 0 ? mine.holdingCost : undefined;
+    return {
+      offerId: mine.offerId,
+      status: mine.status,
+      amount: Math.round((mine.returnCost + (holding ?? 0)) * 100) / 100,
+      way: mine.returnCost,
+      ...(holding !== undefined
+        ? { holding, ...(mine.holdingDays ? { days: mine.holdingDays } : {}), ...(mine.holdingPerDay !== undefined ? { perDay: mine.holdingPerDay } : {}), ...(mine.holdingCapped ? { capped: true } : {}) }
+        : {}),
+      currency: mine.currency,
+      until: mine.expiresAt,
+    };
   }
 
   /**
@@ -254,12 +281,34 @@ export class ReturnService {
       dims: parcel.dimensionsCm,
       replan: true,
     });
-    const back = this.parcels.mintBackFromShop(parcel, { quote, fromAgentDid: open.fromAgentDid, toAgentDid: open.toAgentDid }, now);
+    // 2026-12-18 — THE DAYS STOP HERE (the couriers' practice: storage ends when the return is ordered). What the shop holding it is owed
+    // for them, in its own money; and, where the country leaves `senderPaysHolding` on, the same in the way back's money, added to what
+    // the sender pays as they collect it. No rate between the two: the way back only, as the offer said.
+    const owed = this.parcels.holdingOwed(parcel, now);
+    const line = this.senderPaysHolding(parcel) && owed.amount > 0 ? this.holdingLine(parcel.parcelId, quote.currency, now) : undefined;
+    const holding = line?.holdingCost && line.holdingCost > 0 ? { amount: line.holdingCost, days: line.holdingDays ?? 0 } : undefined;
+    const back = this.parcels.mintBackFromShop(parcel, { quote, fromAgentDid: open.fromAgentDid, toAgentDid: open.toAgentDid, ...(holding ? { holding } : {}) }, now);
+    // THE SHOP IS PAID FOR THE DAYS NOW, by the network, whether or not the sender ever comes (the rule "a shop is at least paid its
+    // fee"; HOLDING_FEE_PER_DAY: the shop is paid on this clock) — the sender's cash at collection pays it back (ParcelService.pickup
+    // charges the whole sum to the collecting counter's float). Switched off, nobody pays it back: the network carries it, as it does
+    // where nobody collects at all (UnclaimedService.writeOff). Before, the days went unpaid on this path.
+    if (owed.amount > 0) {
+      this.gate.payLabour(open.fromAgentDid, owed.amount, parcel.parcelId, 'parcel', parcel.sellerEntityId, 'holding');
+      parcel.holdingSettled = (parcel.holdingSettled ?? 0) + owed.amount;
+    }
     this.shelf.release(open.fromAgentDid, parcel.parcelId);
     this.parcels.closeAsReturned(parcel.parcelId, back.parcelId);
     open.status = 'accepted';
     open.decidedAt = new Date(now).toISOString();
     open.returnCost = quote.locked.gross;
+    // Frozen at what they will pay, not left ticking on a closed offer.
+    if (holding) Object.assign(open, line);
+    else {
+      delete open.holdingCost;
+      delete open.holdingDays;
+      delete open.holdingPerDay;
+      delete open.holdingCapped;
+    }
     open.returnParcelId = back.parcelId;
     this.offers.set(open.offerId, open);
     return open;
@@ -397,7 +446,19 @@ export class ReturnService {
     }
     // The holding meter is re-read here too, for the same reason the expiry is: a store's screen and
     // this service must never be able to disagree about what deciding nothing has cost so far.
-    if (offer.status === 'offered') offer.holdingCost = this.holdingFor(offer.parcelId, offer.currency, now).billed ?? offer.holdingCost;
+    // 2026-12-18 — with its days and a day's rate; on an offer to a person, only where their country adds the days.
+    if (offer.status === 'offered') {
+      const parcel = this.parcels.get(offer.parcelId);
+      if (offer.vendorId || this.senderPaysHolding(parcel)) {
+        const line = this.holdingLine(offer.parcelId, offer.currency, now);
+        if (line) Object.assign(offer, line);
+      } else {
+        delete offer.holdingCost;
+        delete offer.holdingDays;
+        delete offer.holdingPerDay;
+        delete offer.holdingCapped;
+      }
+    }
     return offer;
   }
 
@@ -411,6 +472,30 @@ export class ReturnService {
   private holdingFor(parcelId: string, currency: string, now: number): { owed: { amount: number; currency: string }; billed?: number } {
     const owed = this.parcels.holdingOwed(this.parcels.get(parcelId), now);
     return { owed, billed: this.parcels.inMoney(owed.amount, owed.currency, currency, true) };
+  }
+
+  /**
+   * 2026-12-18 — THE OFFER'S HOLDING LINE, as it reads now: what the days cost in `currency`, how many days, what one costs, and whether
+   * the journey's price stopped it. Undefined where no rate between the two moneys is known.
+   */
+  private holdingLine(parcelId: string, currency: string, now: number): Pick<ReturnOffer, 'holdingCost' | 'holdingDays' | 'holdingPerDay' | 'holdingCapped'> | undefined {
+    const held = this.holdingFor(parcelId, currency, now);
+    if (held.billed === undefined) return undefined;
+    const d = this.parcels.holdingDaysOf(this.parcels.get(parcelId), now);
+    const perDay = this.parcels.inMoney(d.perDay, d.currency, currency, true);
+    return {
+      holdingCost: held.billed,
+      holdingDays: d.days,
+      ...(perDay !== undefined ? { holdingPerDay: Math.round(perDay * 100) / 100 } : {}),
+      // Always written, so a line re-read over an older one never keeps a stale mark.
+      holdingCapped: d.capped ? true : undefined,
+    };
+  }
+
+  /** 2026-12-18 — whether the sender taking this parcel back pays its days on the shelf: the switch of the country of the shop holding it. */
+  senderPaysHolding(parcel: Parcel): boolean {
+    const shop = parcel.destAgentDid ? this.agents?.find(parcel.destAgentDid) : undefined;
+    return senderPaysHoldingOn(shop ? this.agents!.countryOf(shop) : undefined);
   }
 
   private requireOpen(offerId: string, vendorId: string, now: number): ReturnOffer {

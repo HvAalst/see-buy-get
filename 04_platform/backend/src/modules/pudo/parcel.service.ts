@@ -21,6 +21,7 @@ import { CorridorService } from './corridor.service';
 import { ShelfService } from './shelf.service';
 import { FleetService } from './fleet.service';
 import type { Amounts } from './amounts';
+import { returnToSenderOn, senderPaysHoldingOn } from './country-checklist';
 import { DEFAULT_TAX_LABEL, LABEL_TZ_OFFSET_MIN, LABOUR_FEE, NETWORK_CURRENCY, NOT_SEEN_H, OTP_MAX_ATTEMPTS, PARCEL_LATE_GRACE_H, SIZE_TRANSPORT_FACTOR, SIZE_WEIGHT_KG, UNCOLLECTED_H, VOID_WINDOW_MS, WHOLESALE, classifySize, coverFor, holdingFeeFor, taxOn, withPlatformFee } from './pudo.config';
 import { EntityService } from '../../foundation/entity/entity.service';
 import type { ResolvedTax } from '../../foundation/entity/entity.types';
@@ -28,11 +29,11 @@ import { capSaid, standingOf, unseenStanding, type CustodyStanding } from './cus
 import { DriverService, idUnseen } from './driver.service';
 import { SecurityDeclarationService } from './security-declaration.service';
 import { RiskRegisterService } from './risk-register.service';
-import { Agent, Birthplace, HandoverManifest, ConsumerParcelView, RunningLate, CustodyKind, CustodyLeg, DisputeDecision, DisputeOrigin, DisputeOutcomeView, Parcel, ParcelDirection, ParcelWeightFound, ParcelScan, ParcelSize, ParcelStatus, PaymentMode, PaidOnline, PhygitalLabel, ShippingPolicy, LOSABLE_STATUSES, isCollectable, JourneyPlan, CustomsDeclaration, ParcelBorder, inCustoms, abroadAsideAt, COUNTER_REFUSAL_REASONS, type CounterRefusalReason } from './pudo.types';
+import { Agent, Birthplace, HandoverManifest, ConsumerParcelView, RunningLate, CustodyKind, CustodyLeg, DisputeDecision, DisputeOrigin, DisputeOutcomeView, Parcel, ParcelDirection, ParcelWeightFound, ParcelScan, ParcelSize, ParcelStatus, PaymentMode, PaidOnline, PhygitalLabel, ShippingPolicy, LOSABLE_STATUSES, isCollectable, type WaitingTerms, JourneyPlan, CustomsDeclaration, ParcelBorder, inCustoms, abroadAsideAt, COUNTER_REFUSAL_REASONS, type CounterRefusalReason } from './pudo.types';
 import type { PublicWay } from './parcel-way';
 import { foundNoteOf, scanNoteOf, scanShown, type ScanShown } from './load-shown';
 import { currencyForJurisdiction } from '../../foundation/money/currency';
-import { BORDER_HOLD_DAYS } from './pudo.config';
+import { BORDER_HOLD_DAYS, HOLDING_FEE_MAX_DAYS } from './pudo.config';
 import { VendorService } from './vendor.service';
 import { VehicleService } from './vehicle.service';
 import { MediaService } from './media.service';
@@ -783,7 +784,7 @@ export function operationalParcelView(p: Parcel, holding?: { amount: number; cur
     // Called off at a hub (2026-10-27): the box it is, under its old label — the hub puts this one's label over that one.
     ...(p.returnOf ? { returnOf: p.returnOf } : {}),
     // A person's goods turned round at a hub (2026-10-27): what the counter takes in cash from them, as they collect it.
-    ...(p.payAtCollection && !p.payAtCollection.paidAt ? { payAtCollection: { amount: p.payAtCollection.amount, currency: p.payAtCollection.currency } } : {}),
+    ...(dueShown(p) ? { payAtCollection: dueShown(p) } : {}),
     unclaimedAt: p.unclaimedAt,
     /**
      * What is owed for the shelf slot, right now.
@@ -801,6 +802,22 @@ export function operationalParcelView(p: Parcel, holding?: { amount: number; cur
           ...(holding ? { holdingCurrency: holding.currency } : {}),
         }
       : {}),
+  };
+}
+
+/**
+ * What the counter takes in cash as a parcel is collected, as every screen shows it: the sum and its money; where part of it is the days
+ * its first parcel waited before its sender took it back (2026-12-18), that part and its days; and `fromShop` where it comes back from a
+ * shop nobody collected it at — never a hub — so the counter says which. Undefined once paid, or where nothing is taken.
+ */
+export function dueShown(p: Parcel): { amount: number; currency: string; holding?: number; holdingDays?: number; fromShop?: true } | undefined {
+  const due = p.payAtCollection;
+  if (!due || due.paidAt) return undefined;
+  return {
+    amount: due.amount,
+    currency: due.currency,
+    ...(due.holding && due.holding > 0 ? { holding: due.holding, ...(due.holdingDays ? { holdingDays: due.holdingDays } : {}) } : {}),
+    ...(p.returnOf?.atAgentDid ? { fromShop: true as const } : {}),
   };
 }
 
@@ -1352,6 +1369,54 @@ export class ParcelService implements OnApplicationBootstrap {
     return { perDay: list.holdingFeePerDay, currency: list.currency ?? NETWORK_CURRENCY };
   }
 
+  /**
+   * 2026-12-18 — WHAT WAITING AT A SHOP COSTS, SAID BEFORE IT RUNS (the owner: "make sure it is communicated to senders and receivers that
+   * waiting costs money where we didn't tell them"). From the one place each figure is kept: the free time (UNCOLLECTED_H), the day's
+   * rate of the company whose shop it waits at (its amounts' holdingFeePerDay, as holdingRateNow reads it), the days the holding stops
+   * at (HOLDING_FEE_MAX_DAYS) — never more than the journey cost — and the country's two switches for goods nobody collects: offered
+   * back to its sender (returnToSenderOn) and the sender paying the days it waited (senderPaysHoldingOn). Undefined where a day costs
+   * nothing there: then nothing is said about cost at all.
+   */
+  waitingTermsAt(destAgentDid: string | undefined, sellerEntityId?: string): WaitingTerms | undefined {
+    if (!destAgentDid) return undefined;
+    let list: Amounts & { currency?: string };
+    let country: string | undefined;
+    try {
+      list = this.amountsAt(destAgentDid, sellerEntityId);
+      country = this.agents.countryOf(this.agents.get(destAgentDid));
+    } catch {
+      return undefined;
+    }
+    const perDay = list.holdingFeePerDay;
+    if (!(perDay > 0)) return undefined;
+    return {
+      freeDays: Math.round(UNCOLLECTED_H / 24),
+      perDay,
+      currency: list.currency ?? NETWORK_CURRENCY,
+      maxDays: HOLDING_FEE_MAX_DAYS,
+      backToSender: returnToSenderOn(country),
+      senderPaysDays: senderPaysHoldingOn(country),
+    };
+  }
+
+  /**
+   * …and for a parcel, as its sender, its receiver and its public page read it: the terms of the shop it goes to, at the rate fixed on
+   * it once its free time ended; while it waits free, when that ends; once it ended, what waiting has cost so far and over how many days.
+   * Undefined where nothing would be said: a day costs nothing there, or a parcel that will never wait on a shelf (its own door, ended).
+   */
+  waitingOf(p: Parcel, now: number = Date.now()): WaitingTerms | undefined {
+    if (TERMINAL_STATUSES.has(p.status) || p.status === 'Returned') return undefined;
+    const terms = this.waitingTermsAt(p.destAgentDid, p.sellerEntityId);
+    if (!terms) return undefined;
+    // Once its free time ended, the rate fixed on it then — in the money of the shop holding it.
+    const fixed: Partial<Pick<WaitingTerms, 'perDay' | 'currency'>> = p.unclaimedAt && p.holdingFeePerDay != null ? { perDay: p.holdingFeePerDay, currency: this.holdingTermsOf(p).currency } : {};
+    if (fixed.perDay === 0) return undefined;
+    const freeUntil = p.status === 'Ready_For_Pickup' && p.readyAt && !p.unclaimedAt ? new Date(Date.parse(p.readyAt) + UNCOLLECTED_H * 3_600_000).toISOString() : undefined;
+    const owed = p.unclaimedAt && isCollectable(p.status) ? this.holdingOwed(p, now) : undefined;
+    const days = owed ? this.holdingDaysOf(p, now).days : undefined;
+    return { ...terms, ...fixed, ...(freeUntil ? { freeUntil } : {}), ...(owed && owed.amount > 0 ? { owed: owed.amount, days } : {}) };
+  }
+
   /** What a day of holding THIS parcel costs: the rate fixed when its free time ended, else today's. */
   holdingTermsOf(parcel: Parcel): { perDay: number; currency: string } {
     const now = this.holdingRateNow(parcel);
@@ -1372,6 +1437,20 @@ export class ParcelService implements OnApplicationBootstrap {
     const currency = this.holdingTermsOf(parcel).currency;
     const ceiling = parcel.shipmentCost != null ? this.inMoney(parcel.shipmentCost, parcelCurrency(parcel), currency) : undefined;
     return { amount: holdingFeeFor({ unclaimedAt: parcel.unclaimedAt, now, shipmentCost: ceiling, settled: parcel.holdingSettled, perDay: parcel.holdingFeePerDay }), currency };
+  }
+
+  /**
+   * 2026-12-18 — THE DAYS BEHIND THAT FIGURE, AND WHAT ONE COSTS: started days since its free time ended, at most HOLDING_FEE_MAX_DAYS,
+   * counted as holdingFeeFor counts them, and the day's rate fixed on the parcel. `capped`: those days at that rate came to more than the
+   * journey cost, so the figure stops there. Said beside the figure on a return offer, so nobody is asked for a sum without its reason.
+   */
+  holdingDaysOf(parcel: Parcel, now: number = Date.now()): { days: number; perDay: number; currency: string; capped: boolean } {
+    const terms = this.holdingTermsOf(parcel);
+    const since = parcel.unclaimedAt ? Date.parse(parcel.unclaimedAt) : NaN;
+    const days = Number.isFinite(since) && now > since ? Math.min(Math.ceil((now - since) / 86_400_000), HOLDING_FEE_MAX_DAYS) : 0;
+    const ceiling = parcel.shipmentCost != null ? this.inMoney(parcel.shipmentCost, parcelCurrency(parcel), terms.currency) : undefined;
+    const capped = ceiling !== undefined && ceiling > 0 && days * terms.perDay > ceiling + 1e-9;
+    return { days, perDay: terms.perDay, currency: terms.currency, capped };
   }
 
   /**
@@ -1619,6 +1698,8 @@ export class ParcelService implements OnApplicationBootstrap {
       ...(runningLate(p) ? { runningLate: runningLate(p) } : {}),
       // 2026-12-13 — its way, stop by stop: the shops and hubs, passed, here, next (parcel-way.ts). To its sender and its receiver alike.
       ...(this.wayFor(p) ? { way: this.wayFor(p) } : {}),
+      // 2026-12-18 — what waiting at its shop costs, before it runs: to its sender and its receiver alike (waitingOf).
+      ...(this.waitingOf(p) ? { waiting: this.waitingOf(p) } : {}),
       // 2026-11-19 — a parcel abroad: where it stands at customs, and what is paid and to whom (step 3).
       ...(p.border ? { abroad: abroadViewOf(p) } : {}),
       // The receiver's OWN photos + free-text reason are theirs alone — the sender's sent-twin sees the
@@ -1657,7 +1738,8 @@ export class ParcelService implements OnApplicationBootstrap {
             // The figure and the money the counter will ask for (collect) — never a bare figure the receiver must guess.
             ...(p.unclaimedAt && holding.amount > 0 ? { holdingOwed: holding.amount, holdingCurrency: holding.currency } : {}),
             // Turned round at a hub (2026-10-27): what the counter takes in cash as they collect it — the way back.
-            ...(p.payAtCollection && !p.payAtCollection.paidAt ? { payAtCollection: { amount: p.payAtCollection.amount, currency: p.payAtCollection.currency } } : {}),
+            // 2026-12-18 — with the days its first parcel waited, where they are part of it (dueShown).
+            ...(dueShown(p) ? { payAtCollection: dueShown(p) } : {}),
           }
         : {}),
     };
@@ -3804,7 +3886,7 @@ export class ParcelService implements OnApplicationBootstrap {
       binSlot: parcel.binSlot,
       ...(holding.amount > 0 ? { holdingOwed: holding.amount, currency: holding.currency } : {}),
       ...(checkName ? { checkName } : {}),
-      ...(due ? { payAtCollection: { amount: due.amount, currency: due.currency } } : {}),
+      ...(due ? { payAtCollection: dueShown(parcel)! } : {}),
     };
   }
 
@@ -4932,11 +5014,18 @@ export class ParcelService implements OnApplicationBootstrap {
    * The same box, already in the holding shop's hands: it starts there as taken in — its new label goes over the old one. ReturnService
    * decides it may, prices it and closes the first one; this writes the new one.
    */
-  mintBackFromShop(parcel: Parcel, input: { quote: ShipmentQuote; fromAgentDid: string; toAgentDid: string }, now: number = Date.now()): Parcel {
+  mintBackFromShop(
+    parcel: Parcel,
+    input: { quote: ShipmentQuote; fromAgentDid: string; toAgentDid: string; /** 2026-12-18 — the days it waited, paid with the way back, in the quote's money. */ holding?: { amount: number; days: number } },
+    now: number = Date.now(),
+  ): Parcel {
     const from = this.agents.get(input.fromAgentDid);
     const dest = this.agents.get(input.toAgentDid);
     const quote = input.quote;
     const chosen = quote.locked;
+    // 2026-12-18 — the counter takes both in one sum; the holding half is no shipping price, so it carries no tax of its own.
+    const held = input.holding && input.holding.amount > 0 ? input.holding : undefined;
+    const due = Math.round((chosen.gross + (held?.amount ?? 0)) * 100) / 100;
     const at = new Date(now).toISOString();
     const parcelId = `PUD-${randomBytes(5).toString('hex').toUpperCase()}`;
     const anchorTxId = this.ledger.anchor({ p: parcelId, s: parcel.senderPhoneHash ?? 'sender', o: from.did, d: dest.did, at }).txId;
@@ -4987,7 +5076,7 @@ export class ParcelService implements OnApplicationBootstrap {
       ceilingTax: chosen.tax,
       ceilingProvision: chosen.provision,
       paidStatus: 'unpaid',
-      payAtCollection: { amount: chosen.gross, currency: quote.currency, tax: chosen.tax, provision: chosen.provision },
+      payAtCollection: { amount: due, currency: quote.currency, tax: chosen.tax, provision: chosen.provision, ...(held ? { holding: held.amount, holdingDays: held.days } : {}) },
       acceptedAt: at,
       otp: releaseOtp(),
       otpAttempts: 0,

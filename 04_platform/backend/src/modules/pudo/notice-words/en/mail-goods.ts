@@ -184,4 +184,9 @@ export const EN_MAIL_GOODS = {
   'mail.ready-for-collection.openApp': 'Open the Send app with the phone number you gave the store, show your collection code at the counter, and the shopkeeper hands your parcel over.',
   'mail.ready-for-collection.appOnly': 'The code is only in the app, never in an email. Cannot make it in time, or not sure when the shop is open? Message the shop from the parcel in the app.',
   'mail.ready-for-collection.reason': 'You are getting this email because a parcel for you is waiting at a SeeBuyGet shop.',
+  'mail.ready-for-collection.waitingCost': '{days, plural, one {The first day at the shop is free} other {The first # days at the shop are free}}. After that, waiting costs {rate} a day, paid at the counter when it is collected — for at most {max} days, and never more than the delivery cost.',
+  'mail.ready-for-collection.ifNobody': 'If nobody collects it, it is offered back to its sender.',
+  'mail.free-time-ends.subject': 'Collect your parcel at {shop} by {date}',
+  'mail.free-time-ends.preheader': 'After that, waiting costs {rate} a day.',
+  'mail.free-time-ends.heading': 'Its free time ends on {date}',
 } as const;

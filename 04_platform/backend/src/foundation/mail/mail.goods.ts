@@ -1,11 +1,29 @@
 import type { MailBlock } from './mail.blocks';
-import { appUrl, type MailApp, type MailTemplates } from './mail.kit';
+import { appUrl, type MailApp, type MailTemplates, type MailWords } from './mail.kit';
 import { money, said, type SayValue } from '../../modules/pudo/notice-words/say';
 import type { NoticeKey } from '../../modules/pudo/notice-words/catalog';
 
 /*
  * 2026-11-27 — THE GOODS EMAILS. A country opening, and goods on their way: an order, a load delivered, a damage report, a code to collect. Each email's parameters, and its words.
  */
+
+/** 2026-12-18 — the waiting terms an email says: the days free, a day's rate after them and its money, the most days counted, and whether a parcel nobody collects is offered back to its sender. */
+export interface WaitingMail {
+  freeDays: number;
+  perDay: number;
+  currency: string;
+  maxDays: number;
+  backToSender: boolean;
+}
+
+/** The waiting paragraphs, as both emails say them: the cost after the free days, and what happens when nobody comes. */
+function waitingBlocks(wt: WaitingMail, w: MailWords): MailBlock[] {
+  const rate = w.text(money(`${wt.currency} ${wt.perDay.toFixed(2)}`, wt.perDay, wt.currency));
+  return [
+    { kind: 'paragraph', text: w.say('mail.ready-for-collection.waitingCost', { days: wt.freeDays, rate, max: wt.maxDays }) },
+    ...(wt.backToSender ? [{ kind: 'paragraph' as const, text: w.say('mail.ready-for-collection.ifNobody') }] : []),
+  ];
+}
 
 export interface GoodsMailParams {
   /** Somebody asked to be told when the network reaches their country. Sent the moment they ask. */
@@ -30,7 +48,12 @@ export interface GoodsMailParams {
    */
   'damage-report': { number: string; parcelId: string; orderNumber?: string; store: string; insurer: string; reportedAt: string; by: 'receiver' | 'shop'; problem: string; from: string; to: string; url: string; until: string };
   'load-delivery-code': { code: string; load: string; from: string; name?: string; openUrl: string };
-  'ready-for-collection': { shop: string; address?: string; collectBy: string; openUrl?: string; code?: string; name?: string; reissued?: boolean };
+  'ready-for-collection': { shop: string; address?: string; collectBy: string; openUrl?: string; code?: string; name?: string; reissued?: boolean; /** 2026-12-18 — what waiting costs after the free days; absent where a day costs nothing. */ waiting?: WaitingMail };
+  /**
+   * 2026-12-18 — A DAY BEFORE A BUYER'S FREE TIME TO COLLECT ENDS (NotificationDispatcher.remindUncollected; the owner: "make sure it is
+   * communicated … that waiting costs money"): when it ends and what a day costs after it. Only where a day costs anything there.
+   */
+  'free-time-ends': { shop: string; endsAt: string; openUrl?: string } & WaitingMail;
   /**
    * 2026-12-15 — the shop holding a buyer's parcel planned a closure (E6; ShopHoursService): its days, and that the free days to collect
    * do not run while it is closed. Sent again with the new days when the shop shortens it, and once more when it calls it off.
@@ -441,6 +464,8 @@ export const GOODS_MAILS: MailTemplates<keyof GoodsMailParams> = {
         { kind: 'heading', text: p.reissued ? w.say('mail.ready-for-collection.headingReissued') : w.say('mail.ready-for-collection.heading') },
         ...(p.reissued ? [{ kind: 'paragraph' as const, text: w.say('mail.ready-for-collection.reissued') }] : []),
         { kind: 'facts', rows: [[w.say('mail.ready-for-collection.factWhere'), p.address ? `${p.shop}, ${p.address}` : p.shop], [w.say('mail.ready-for-collection.factBy'), w.date(p.collectBy)]] },
+        // 2026-12-18 — what waiting costs after the free days, before they run.
+        ...(p.waiting ? waitingBlocks(p.waiting, w) : []),
         ...(p.code
           ? // 2026-11-15 — the store chose to email the code (plan R3): with the name the counter checks it against.
             [
@@ -454,6 +479,25 @@ export const GOODS_MAILS: MailTemplates<keyof GoodsMailParams> = {
               { kind: 'button' as const, label: w.say('mail.ready-for-collection.button'), href: p.openUrl ?? appUrl('send') },
               { kind: 'note' as const, text: w.say('mail.ready-for-collection.appOnly') },
             ]),
+      ],
+      reason: w.say('mail.ready-for-collection.reason'),
+    }),
+  },
+  'free-time-ends': {
+    title: 'Free time to collect ends tomorrow (buyer)',
+    sentWhen: 'A day before a parcel\u2019s free days at its collection shop end, where waiting costs anything there — to the email the buyer gave the store. Once.',
+    wired: true,
+    sendLater: 24,
+    sample: { shop: 'Mama Sarah Shop', endsAt: '2026-09-20T18:00:00Z', freeDays: 3, perDay: 10, currency: 'KES', maxDays: 14, backToSender: true },
+    phrased: true,
+    build: (p, w) => ({
+      subject: w.say('mail.free-time-ends.subject', { shop: p.shop, date: w.date(p.endsAt) }),
+      preheader: w.say('mail.free-time-ends.preheader', { rate: w.text(money(`${p.currency} ${p.perDay.toFixed(2)}`, p.perDay, p.currency)) }),
+      blocks: [
+        { kind: 'heading', text: w.say('mail.free-time-ends.heading', { date: w.date(p.endsAt) }) },
+        { kind: 'facts', rows: [[w.say('mail.ready-for-collection.factWhere'), p.shop], [w.say('mail.ready-for-collection.factBy'), w.date(p.endsAt)]] },
+        ...waitingBlocks(p, w),
+        { kind: 'button', label: w.say('mail.ready-for-collection.button'), href: p.openUrl ?? appUrl('send') },
       ],
       reason: w.say('mail.ready-for-collection.reason'),
     }),

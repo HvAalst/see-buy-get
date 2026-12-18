@@ -10,6 +10,7 @@ import {
   quoteRequest,
   readyLine,
   savingLine,
+  waitingLines,
   strings,
   type Destination,
   type Problem,
@@ -341,6 +342,8 @@ class SbgShippingQuote extends HTMLElement {
     if (ready) nodes.push(this.pair(this.s.readyBy, ready));
     // Said out loud, because it is a thing the seller will have to do — not a surprise at the counter.
     if (q.route.crossesBorder) nodes.push(this.line('flag', this.s.crossesBorder));
+    // 2026-12-18 — what waiting at the collection point costs, before the buyer buys.
+    for (const l of waitingLines(q, this.s, this.locale)) nodes.push(this.line('sub', l));
     return nodes;
   }
 

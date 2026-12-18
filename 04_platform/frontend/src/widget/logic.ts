@@ -58,6 +58,8 @@ export interface QuoteResponse {
   price: { currency: string; amount: number; minimum: number };
   eta: { readyAt: string; hours: number; arrivesWhileOpen: boolean };
   route: { hops: string[]; km: number; crossesBorder: boolean };
+  /** 2026-12-18 — what waiting at the collection point costs; absent where a day costs nothing there. */
+  waiting?: { freeDays: number; perDay: number; currency: string; maxDays: number };
   requires: string[];
   expiresAt?: string;
 }
@@ -201,6 +203,9 @@ export interface Strings {
   readyBy: string;
   asLowAs: string;
   crossesBorder: string;
+  /** 2026-12-18 — the days free at the collection point, and what a day costs after them. */
+  waitingFree: string;
+  waitingAfter: string;
   noAreas: string;
   offline: string;
   retry: string;
@@ -235,6 +240,8 @@ export const EN: Strings = {
   readyBy: 'Ready by',
   asLowAs: 'as little as {amount} if the seller picks the route',
   crossesBorder: 'Crosses a border — a contents list and value are needed to send it.',
+  waitingFree: 'Days free at the collection point: {days}.',
+  waitingAfter: 'After that, {rate} for each day it waits, paid at the counter by whoever collects it — at most {max} days, never more than the shipping.',
   noAreas: 'We do not deliver anywhere yet.',
   offline: 'We could not reach the shipping service. Check your connection.',
   retry: 'Try again',
@@ -283,6 +290,8 @@ export const PACKS: Record<string, Partial<Strings>> = {
     readyBy: 'Itakuwa tayari',
     asLowAs: 'hadi {amount} ikiwa muuzaji atachagua njia',
     crossesBorder: 'Inavuka mpaka — orodha ya vitu na thamani yake inahitajika.',
+    waitingFree: 'Siku za bure kwenye kituo cha kuchukulia: {days}.',
+    waitingAfter: 'Baada ya hapo, {rate} kwa kila siku kinachosubiri, kinacholipwa kaunta na anayekichukua — siku zisizozidi {max}, kamwe si zaidi ya usafirishaji.',
     noAreas: 'Bado hatupeleki mahali popote.',
     offline: 'Hatukuweza kufikia huduma ya usafirishaji. Angalia mtandao wako.',
     retry: 'Jaribu tena',
@@ -312,6 +321,8 @@ export const PACKS: Record<string, Partial<Strings>> = {
     readyBy: 'Klaar op',
     asLowAs: 'vanaf {amount} als de verkoper de route kiest',
     crossesBorder: 'Gaat over een grens — een lijst van de inhoud en de waarde zijn nodig om het te versturen.',
+    waitingFree: 'Gratis dagen bij het afhaalpunt: {days}.',
+    waitingAfter: 'Daarna {rate} voor elke dag dat het wacht, te betalen aan de balie door wie het ophaalt — hoogstens {max} dagen, nooit meer dan de verzending.',
     noAreas: 'We bezorgen nog nergens.',
     offline: 'We konden de verzendservice niet bereiken. Controleer je verbinding.',
     retry: 'Probeer opnieuw',
@@ -341,6 +352,8 @@ export const PACKS: Record<string, Partial<Strings>> = {
     readyBy: 'የሚዘጋጅበት',
     asLowAs: 'ሻጩ መንገዱን ከመረጠ እስከ {amount} ድረስ',
     crossesBorder: 'ድንበር ያቋርጣል — ለመላክ የይዘት ዝርዝርና ዋጋ ያስፈልጋል።',
+    waitingFree: 'በመረከቢያው ቦታ ነፃ ቀናት፦ {days}።',
+    waitingAfter: 'ከዚያ በኋላ ለሚጠብቅበት እያንዳንዱ ቀን {rate}፣ የሚረከበው ሰው በመደርደሪያው ይከፍላል — ቢበዛ {max} ቀናት፣ ከመላኪያው በፍጹም አይበልጥም።',
     noAreas: 'እስካሁን የትም አናደርስም።',
     offline: 'የመላኪያ አገልግሎቱን ማግኘት አልቻልንም። ግንኙነትዎን ያረጋግጡ።',
     retry: 'እንደገና ይሞክሩ',
@@ -370,6 +383,8 @@ export const PACKS: Record<string, Partial<Strings>> = {
     readyBy: 'Готово до',
     asLowAs: 'само {amount}, ако продавачът избере маршрута',
     crossesBorder: 'Минава граница — за изпращане са нужни списък на съдържанието и стойност.',
+    waitingFree: 'Безплатни дни в пункта за получаване: {days}.',
+    waitingAfter: 'След това {rate} за всеки ден чакане, платими на гишето от този, който я получи — най-много {max} дни, никога повече от доставката.',
     noAreas: 'Все още не доставяме никъде.',
     offline: 'Не успяхме да се свържем с услугата за доставка. Проверете връзката си.',
     retry: 'Опитайте отново',
@@ -424,6 +439,16 @@ export function priceLine(q: QuoteResponse, locale?: string): string {
  * Only when the two figures actually differ — "as little as 32.13" under a headline of 32.13 is noise, and
  * a sandbox with one carrier rate produces exactly that.
  */
+/**
+ * 2026-12-18 — WHAT WAITING AT THE COLLECTION POINT COSTS, said under the price before the buyer buys (the owner: "make sure it is
+ * communicated … that waiting costs money"): the days free, then a day's rate, who pays, the most days. The API's figures; none, nothing.
+ */
+export function waitingLines(q: QuoteResponse, s: Strings, locale?: string): string[] {
+  const w = q.waiting;
+  if (!w || !(w.perDay > 0)) return [];
+  return [s.waitingFree.replace('{days}', String(w.freeDays)), s.waitingAfter.replace('{rate}', money(w.perDay, w.currency, locale)).replace('{max}', String(w.maxDays))];
+}
+
 export function savingLine(q: QuoteResponse, s: Strings, locale?: string): string | null {
   if (!(q.price.minimum < q.price.amount)) return null;
   return s.asLowAs.replace('{amount}', money(q.price.minimum, q.price.currency, locale));

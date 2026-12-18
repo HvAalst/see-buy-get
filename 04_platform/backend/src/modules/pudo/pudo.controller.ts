@@ -5962,8 +5962,10 @@ export class SbgController {
     const from = this.agents.countryOf(this.agents.get(origin));
     const to = this.agents.countryOf(this.agents.get(dest));
     // 2026-11-23 — two EU countries: on the road route, which quoteShipment asks itself (step 3b).
-    if (from !== to && !unionBetween(from, to) && this.borderRoutes?.isOn(from, to)) return publicQuote(this.routing.quoteAbroad(origin, dest, sized, this.borderRoutes.bookable(from, to), carriers));
-    return publicQuote(this.routing.quoteShipment(origin, dest, sized, m?.factor, carriers));
+    const priced = from !== to && !unionBetween(from, to) && this.borderRoutes?.isOn(from, to) ? this.routing.quoteAbroad(origin, dest, sized, this.borderRoutes.bookable(from, to), carriers) : this.routing.quoteShipment(origin, dest, sized, m?.factor, carriers);
+    // 2026-12-18 — and what waiting at the shop it goes to costs, said before anybody books (ParcelService.waitingTermsAt).
+    const waiting = this.parcels.waitingTermsAt(dest, priced.sellerEntityId);
+    return { ...publicQuote(priced), ...(waiting ? { waiting } : {}) };
   }
 
   /** What a quote's query says about the parcel and the asker: its weight, whether it is fragile, where "near me" is. */
@@ -6506,7 +6508,9 @@ export class SbgController {
     // here, next. The same the signed-in parcel says.
     const way = this.parcels.wayFor(parcel);
     // Left out of the answer when there is none (undefined is not sent), as plannedRoute is.
-    return { ...t, did: parcel.did, plannedRoute, store, ...(way ? { way } : {}) };
+    // 2026-12-18 — what waiting at its shop costs, before it runs: the days free, a day after, who pays (ParcelService.waitingOf).
+    const waiting = this.parcels.waitingOf(parcel);
+    return { ...t, did: parcel.did, plannedRoute, store, ...(way ? { way } : {}), ...(waiting ? { waiting } : {}) };
   }
 
   /**

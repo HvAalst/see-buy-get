@@ -5,6 +5,7 @@ import { freightTrackSummary, ladderFor, ladderIndex, lateLine, leftAboardLine, 
 import { isFreightTrack } from '../types';
 import { FreightTrack } from './FreightTrack';
 import { WayCard } from './WayCard';
+import { WaitingCard } from './WaitingCard';
 import type { SendActions, SendState } from '../useSendApp';
 
 export interface TrackScreenProps {
@@ -159,6 +160,9 @@ export function TrackScreen({ state, actions }: TrackScreenProps) {
               })}
             </ol>
           </Card>
+
+          {/* 2026-12-18 — what waiting at its shop costs: until when it is free, a day after, who pays — or what it has cost so far. */}
+          <WaitingCard waiting={res.waiting} reader="other" />
 
           {/* 2026-12-13 — the shops and hubs it goes through, stop by stop (WayCard). */}
           {res.way ? <WayCard way={res.way} /> : null}

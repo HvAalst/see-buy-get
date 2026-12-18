@@ -378,6 +378,9 @@ export interface ReturnOfferView {
    * deciding nothing go up is being told something real.
    */
   holdingCost?: number;
+  /** 2026-12-18 — the days `holdingCost` stands for, and a day's rate, as a person's offer says them (one rule for both). */
+  holdingDays?: number;
+  holdingPerDay?: number;
   currency: string;
   offeredAt: string;
   expiresAt: string;

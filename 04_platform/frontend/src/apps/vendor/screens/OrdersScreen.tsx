@@ -240,6 +240,10 @@ export function OrdersScreen({ state, actions, client = null }: OrdersScreenProp
                       })}
                     </span>
                   ) : null}
+                  {/* 2026-12-18 — the days the shelf cost stands for, and a day's rate: the same two figures a person's return offer says. */}
+                  {r.holdingCost && r.holdingDays && r.holdingPerDay ? (
+                    <span class="row__s">{t('vendor.returns.holdingDays', { days: r.holdingDays, rate: money(r.holdingPerDay, r.currency) })}</span>
+                  ) : null}
                 </span>
                 <span class="row__end">
                   <Button variant="link" full={false} busy={state.busy === `return:${r.offerId}`} onClick={() => void actions.answerReturn(r.offerId, true)}>

@@ -27361,14 +27361,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object"
-                }
-              }
-            }
+            "description": ""
           }
         },
         "summary": "Quote a shipment from the open-data participant rates: flexible (any carrier) vs locked (cheapest).\n  (S13): the quote is derived ONLY from open-data prices — it is the SEE of See-Buy-Get,\n and a consumer holds no account to authenticate with.",
@@ -93075,6 +93068,12 @@
               },
               "paidAt": {
                 "type": "string"
+              },
+              "holding": {
+                "type": "number"
+              },
+              "holdingDays": {
+                "type": "number"
               }
             },
             "required": [
@@ -95163,6 +95162,16 @@
           "holdingCost": {
             "type": "number",
             "description": "What the shop is owed for having held the slot since the window closed — recomputed on every read,\nnever stamped.\n\nThe transport half is a held price a store is billed exactly what it was shown. This half is a\nMETER, and showing it as though it were fixed would be the one dishonest number on the screen. It\ngrows while they think about it, which is also the truest pressure this feature has: a store\nwatching the cost of deciding nothing go up is being told something real."
+          },
+          "holdingDays": {
+            "type": "number",
+            "description": "2026-12-18 — the days `holdingCost` stands for (started days since the free time ended, at most HOLDING_FEE_MAX_DAYS) and what one\nof them costs, in `currency` — so the offer says both before anybody says yes. `holdingCapped`: the days at that rate came to more\nthan the journey cost, and the holding stops at that. On an offer to a person, absent where their country leaves the days out."
+          },
+          "holdingPerDay": {
+            "type": "number"
+          },
+          "holdingCapped": {
+            "type": "boolean"
           },
           "currency": {
             "type": "string"

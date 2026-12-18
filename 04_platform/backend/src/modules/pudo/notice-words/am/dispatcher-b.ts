@@ -227,6 +227,8 @@ export const AM_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.parcelWaiting.body': 'በ{where} ነው። የመረከቢያ ኮድዎን ይዘው ይምጡ።',
   'dispatch2.parcelUnclaimed.title': 'ጥቅልዎን የሚረከቡበት ጊዜ ነው',
   'dispatch2.parcelUnclaimed.body': 'አሁንም በ{where} ነው፣ አሁንም የእርስዎ ነው። አሁን ማቆየት በቀን {rate} ያስከፍላል — ምን ማድረግ እንደሚፈልጉ ይንገሩን።',
+  'dispatch2.parcelReady.bodyCost': 'በ{where} ለመረከብ ዝግጁ ነው። {days, plural, one {የመጀመሪያው ቀን ነፃ ነው} other {የመጀመሪያዎቹ # ቀናት ነፃ ናቸው}}፤ ከዚያ በኋላ በቀን {rate} ያስከፍላል፣ በመደርደሪያው ይከፈላል።',
+  'dispatch2.parcelWaiting.bodyCost': 'በ{where} ነው። የነፃ ጊዜው {day} ያበቃል፤ ከዚያ በኋላ በቀን {rate} ያስከፍላል፣ በመደርደሪያው ይከፈላል። የመረከቢያ ኮድዎን ይዘው ይምጡ።',
   'dispatch2.codeReissued.title': 'የመረከቢያ ኮዱ ተለውጧል',
   'dispatch2.codeReissued.body': 'ለአዲሱ ኮድ መተግበሪያውን ይክፈቱ — ጥቅሉ በ{where} ነው።',
   'dispatch2.noAnswerSoon.title': 'ጥቅልዎ ለረጅም ጊዜ ጠብቋል',

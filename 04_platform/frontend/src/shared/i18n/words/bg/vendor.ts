@@ -579,6 +579,7 @@ export const words: Record<string, string> = {
   "vendor.returns.line": "На стойност {value} · връщането ѝ струва {cost}",
   "vendor.returns.waitingSince": "Чака от {date}",
   "vendor.returns.holdingLine": "{trip} за пътуването · {shelf} за рафта досега, и растат всеки ден",
+  "vendor.returns.holdingDays": "{days, plural, one {# ден} other {# дни}} на рафта досега, по {rate} на ден",
   "vendor.returns.accept": "Върнете я",
   "vendor.returns.decline": "Оставете я",
   "vendor.returns.acceptedToast": "На път е обратно към Вас",

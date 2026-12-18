@@ -7,7 +7,14 @@ import { Button, ErrorNote } from '../../../shared/ui';
 export interface SenderReturnOffer {
   offerId: string;
   status: 'offered' | 'accepted' | 'declined' | 'expired';
+  /** The total: the way back, and the days it waited where they are added. */
   amount: number;
+  /** 2026-12-18 — the way back on its own, and the days it waited: what, how many, a day's rate, and whether the journey's price stopped them. */
+  way?: number;
+  holding?: number;
+  days?: number;
+  perDay?: number;
+  capped?: boolean;
   currency: string;
   until: string;
 }
@@ -40,6 +47,24 @@ export function ReturnOfferCard({ parcelId, offer, client, onDone }: { parcelId:
         <b>{t('send.returnOffer.title')}</b>
       </p>
       <p class="t-body">{t('send.returnOffer.body', { amount, until: formatDate(offer.until, { dateStyle: 'medium' }) })}</p>
+      {/* 2026-12-18 — the two lines it is made of, before they answer: the way back, and the days it waited (their count and a day's rate). */}
+      {offer.holding ? (
+        <div data-return-offer-lines>
+          <div class="kv">
+            <span>{t('send.returnOffer.lineWay')}</span>
+            <b>{formatMoney(offer.way ?? offer.amount - offer.holding, offer.currency)}</b>
+          </div>
+          <div class="kv">
+            <span>{offer.perDay ? t('send.returnOffer.lineDays', { days: offer.days ?? 0, rate: formatMoney(offer.perDay, offer.currency) }) : t('send.returnOffer.lineDaysNoRate', { days: offer.days ?? 0 })}</span>
+            <b>{formatMoney(offer.holding, offer.currency)}</b>
+          </div>
+          <div class="kv">
+            <span>{t('send.returnOffer.lineTotal')}</span>
+            <b>{amount}</b>
+          </div>
+        </div>
+      ) : null}
+      {offer.holding ? <p class="hint">{offer.capped ? t('send.returnOffer.daysCapped') : t('send.returnOffer.daysStop')}</p> : null}
       <p class="hint">{t('send.returnOffer.noAnswer')}</p>
       {error ? <ErrorNote error={error} showDetail /> : null}
       <Button chevron={false} busy={busy} onClick={() => void answer(true)}>

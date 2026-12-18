@@ -8,7 +8,7 @@ import { Button, Card, CheckGate, ErrorNote, Listing, Explainer, GlanceNumber, I
 import { useConnectivity } from '../../../shared/connectivity';
 import { agentConfig } from '../api';
 import { useT, type Translate, readerLocale } from '../../../shared/i18n';
-import { BODY_HINTS, NATURES, bookedWithNoSignal, walkUpOffered, storeWeighed, abroadBlock, abroadRouteFor, acceptMissing, freightStepMissing, money, parcelStatusWord, pointDistance, selectablePoints, sizeMeta, takeInTermsNotice, phonePayBlock, termsBlock, termsNeedTelling, weighedFor } from '../logic';
+import { BODY_HINTS, NATURES, bookedWithNoSignal, walkUpOffered, storeWeighed, abroadBlock, abroadRouteFor, acceptMissing, freightStepMissing, money, parcelStatusWord, pointDistance, selectablePoints, sizeMeta, takeInTermsNotice, phonePayBlock, termsBlock, termsNeedTelling, weighedFor, waitingToSay } from '../logic';
 import { FreightBooking } from './FreightBooking';
 import type { AbroadRoute, NetworkPoint, TakeInTerms } from '../types';
 import type { AgentActions, AgentState, TakenInPlace } from '../useAgentApp';
@@ -301,6 +301,7 @@ export function AcceptScreen({ state, actions }: AcceptScreenProps) {
         </label>
         {/* 2026-11-08 — what the sender pays, said before the parcel is taken in. */}
         {state.acceptPrice ? <GlanceNumber label={t('agent.accept.collectCash')} value={money(state.acceptPrice.gross, state.acceptPrice.currency)} sub={t(state.acceptPrice.local ? 'agent.accept.priceOnPhone' : 'agent.accept.priceShown')} /> : null}
+        <WaitingToSay lines={waitingToSay(state.acceptWaiting, t)} />
       </Card>
 
       <Card label={t('agent.accept.whatsInside')}>
@@ -699,5 +700,26 @@ function DestRow({ point, picked, away, abroad, onPick }: { point: NetworkPoint;
       </span>
       <span class="row__end">{closed ? <Pill tone="idle" dot>{t('agent.closed')}</Pill> : <Icon name="chevronRight" size={22} />}</span>
     </button>
+  );
+}
+
+/**
+ * 2026-12-18 — WAITING COSTS MONEY, SAID AT THE COUNTER: under the sum a walk-up pays, what waiting at the shop it goes to costs, for the
+ * shopkeeper to tell the sender before the parcel is taken in (waitingToSay). Nothing where a day costs nothing there.
+ */
+export function WaitingToSay({ lines }: { lines: string[] }) {
+  const t = useT();
+  if (!lines.length) return null;
+  return (
+    <div data-waiting-say>
+      <p class="card__note">
+        <strong>{t('agent.accept.waitingTitle')}</strong>
+      </p>
+      {lines.map((line) => (
+        <p key={line} class="card__note" data-waiting-line>
+          {line}
+        </p>
+      ))}
+    </div>
   );
 }

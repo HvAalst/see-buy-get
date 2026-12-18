@@ -70,6 +70,7 @@ import type {
   IntakePreview,
   PhonePay,
   TakeInTerms,
+  WaitingTerms,
   LedgerSummary,
   NetworkPoint,
   ParcelView,
@@ -329,6 +330,8 @@ export interface AgentState {
   acceptDerived: ClassifyView | null;
   /** 2026-11-08 — a walk-up's price as the sender pays it, said before it is taken in: from the country's price card, or a parcel collected here. */
   acceptPrice: { gross: number; currency: string; local?: boolean } | null;
+  /** 2026-12-18 — what waiting at the shop it goes to costs, from the same quote: said to the sender before it is taken in. */
+  acceptWaiting: WaitingTerms | null;
   /** 2026-11-20 — the walk-up's payment by phone, where the counter takes no cash (a partner's country, 4b). */
   phonePay: PhonePay | null;
   /** 2026-11-08 — the price list this counter keeps, to price a walk-up with no signal (step 3b): the last the server gave. */
@@ -474,6 +477,7 @@ const INITIAL: AgentState = {
   abroadRoutes: [],
   acceptDerived: null,
   acceptPrice: null,
+  acceptWaiting: null,
   phonePay: null,
   counterPrices: null,
   acceptNear: null,
@@ -1389,7 +1393,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     const f = state.accept;
     const parsed = parseDims(f.dims);
     const epoch = ++priceEpoch.current;
-    const clear = () => setState((s) => (s.acceptPrice ? { ...s, acceptPrice: null } : s));
+    const clear = () => setState((s) => (s.acceptPrice || s.acceptWaiting ? { ...s, acceptPrice: null, acceptWaiting: null } : s));
     if (!client || !did || !parsed || !f.destPudoDid) return clear();
     const dest = f.destPudoDid;
     const onPhone = () => {
@@ -1402,10 +1406,10 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     void client.api.walkUpQuote(did, dest, parsed, f.fragile || undefined).then((r) => {
       if (epoch !== priceEpoch.current) return;
       if (r.error && isOffline(r.error)) return onPhone();
-      const q = r.error ? null : narrow<{ zone?: unknown; border?: unknown; byRoad?: unknown; locked?: { gross: number }; currency?: string }>(r.data);
+      const q = r.error ? null : narrow<{ zone?: unknown; border?: unknown; byRoad?: unknown; locked?: { gross: number }; currency?: string; waiting?: WaitingTerms }>(r.data);
       // 2026-11-18 — a parcel abroad is priced by its route (step 2b): said, as a card's price is. 2026-11-24 — on a road route too
       // (route plan part 9): it was not said.
-      setState((s) => ({ ...s, acceptPrice: q?.locked && (here || q.zone || q.border || q.byRoad) ? { gross: q.locked.gross, currency: q.currency ?? '' } : null }));
+      setState((s) => ({ ...s, acceptPrice: q?.locked && (here || q.zone || q.border || q.byRoad) ? { gross: q.locked.gross, currency: q.currency ?? '' } : null, acceptWaiting: q?.waiting ?? null }));
     });
   }, [client, did, state.accept.destPudoDid, state.acceptDerived, state.accept.fragile, state.accept.dims, state.counterPrices]);
 
@@ -2100,7 +2104,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       // reaches SeeBuyGet, and shown then (lateTakeIns).
       if (narrow<{ queued?: boolean }>(r.data)?.queued) {
         const told = stateRef.current.acceptPrice;
-        setState((s) => ({ ...s, accept: { ...EMPTY_ACCEPT }, acceptDerived: null, acceptPrice: null, acceptNear: null, acceptGeoNote: null, acceptedLabel: { parcelId: f.parcelId.trim().toUpperCase(), queued: true, ...(told ? { cash: { amount: told.gross, currency: told.currency } } : {}) } }));
+        setState((s) => ({ ...s, accept: { ...EMPTY_ACCEPT }, acceptDerived: null, acceptPrice: null, acceptWaiting: null, acceptNear: null, acceptGeoNote: null, acceptedLabel: { parcelId: f.parcelId.trim().toUpperCase(), queued: true, ...(told ? { cash: { amount: told.gross, currency: told.currency } } : {}) } }));
         pushToast({ tone: 'info', icon: 'box', title: t('agent.toast.parcelQueued'), detail: t('agent.toast.parcelQueuedDetail') });
         return;
       }
@@ -2111,7 +2115,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       const here = p && p.destAgentDid && p.originAgentDid === p.destAgentDid ? { binSlot: p.binSlot, cashDue: p.shipmentCost, currency: p.currency } : undefined;
       // A walk-up priced from the country's card: the cash to take, said again on the label sheet.
       const cash = p && !here && p.shipmentCost != null ? { amount: p.shipmentCost, currency: p.currency } : undefined;
-      setState((s) => ({ ...s, accept: { ...EMPTY_ACCEPT }, acceptDerived: null, acceptPrice: null, phonePay: null, acceptNear: null, acceptGeoNote: null, acceptedLabel: p ? { parcelId: p.parcelId, trackingKey: p.trackingKey, svg: p.label?.svg, releaseCode: p.otp, ...(here ? { here } : {}), ...(cash ? { cash } : {}), ...(placeOf(p) ? { place: placeOf(p) } : {}), ...(p.border?.papers?.svg ? { papersSvg: p.border.papers.svg } : {}) } : null }));
+      setState((s) => ({ ...s, accept: { ...EMPTY_ACCEPT }, acceptDerived: null, acceptPrice: null, acceptWaiting: null, phonePay: null, acceptNear: null, acceptGeoNote: null, acceptedLabel: p ? { parcelId: p.parcelId, trackingKey: p.trackingKey, svg: p.label?.svg, releaseCode: p.otp, ...(here ? { here } : {}), ...(cash ? { cash } : {}), ...(placeOf(p) ? { place: placeOf(p) } : {}), ...(p.border?.papers?.svg ? { papersSvg: p.border.papers.svg } : {}) } : null }));
       pushToast({ tone: 'ok', icon: 'box', title: t('agent.toast.parcelAccepted'), detail: t('agent.toast.parcelAcceptedDetail') });
       await refresh();
     });

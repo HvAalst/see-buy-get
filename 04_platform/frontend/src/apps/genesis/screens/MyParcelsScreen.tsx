@@ -1,6 +1,7 @@
 import { WeightFoundCard } from '../../../shared/WeightFoundCard';
 import type { ChatThread } from '../../../shared/conversation/logic';
 import { MoveDropOff } from './MoveDropOff';
+import { WaitingCard } from './WaitingCard';
 import { PaidLabelCard, PayOnlineCard } from './PayOnline';
 import { CancelBooking } from './CancelBooking';
 import { ConversationSheet } from '../../../shared/conversation/Conversations';
@@ -344,6 +345,10 @@ function ParcelDetail({ parcel, state, actions, client }: { parcel: ConsumerParc
         </Card>
       ) : null}
 
+      {/* 2026-12-18 — what waiting at its shop costs, to its sender and its receiver alike, before it runs: until when it is free, a day
+          after, who pays, and what happens when nobody comes. Its receiver's notice below says what it has cost once it ran out. */}
+      {!(parcel.relation === 'received' && parcel.status === 'Unclaimed') ? <WaitingCard waiting={parcel.waiting} reader={parcel.relation === 'sent' ? 'sender' : 'other'} /> : null}
+
       {parcel.relation === 'received' && parcel.status === 'Unclaimed' ? (
         <Card title={t('send.notice.title')}>
           <p class="card__note">
@@ -451,7 +456,12 @@ function ParcelDetail({ parcel, state, actions, client }: { parcel: ConsumerParc
           tone={parcel.payAtCollection ? 'warn' : 'info'}
           icon={parcel.payAtCollection ? 'wallet' : 'repeat'}
           title={parcel.payAtCollection ? t('send.parcels.comesBackPay', { amount: formatMoney(parcel.payAtCollection.amount, parcel.payAtCollection.currency) }) : t('send.parcels.comesBackTitle')}
-          detail={t('send.parcels.comesBackDetail', { id: parcel.returnOf })}
+          detail={
+            // 2026-12-18 — of it, the days the first one waited before they took it back, said with their count.
+            parcel.payAtCollection?.holding
+              ? `${t('send.parcels.comesBackDetail', { id: parcel.returnOf })} ${t('send.parcels.comesBackDays', { amount: formatMoney(parcel.payAtCollection.holding, parcel.payAtCollection.currency), days: parcel.payAtCollection.holdingDays ?? 1 })}`
+              : t('send.parcels.comesBackDetail', { id: parcel.returnOf })
+          }
         />
       ) : null}
 

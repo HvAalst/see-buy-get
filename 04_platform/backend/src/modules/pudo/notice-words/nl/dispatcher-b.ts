@@ -227,6 +227,8 @@ export const NL_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.parcelWaiting.body': 'Het ligt bij {where}. Neem je afhaalcode mee.',
   'dispatch2.parcelUnclaimed.title': 'Tijd om je pakket op te halen',
   'dispatch2.parcelUnclaimed.body': 'Het ligt nog steeds bij {where} en is nog steeds van jou. Bewaren kost nu {rate} per dag — laat ons weten wat je wilt doen.',
+  'dispatch2.parcelReady.bodyCost': 'Klaar om op te halen bij {where}. {days, plural, one {De eerste dag is gratis} other {De eerste # dagen zijn gratis}}; daarna kost het {rate} per dag, te betalen aan de balie.',
+  'dispatch2.parcelWaiting.bodyCost': 'Het ligt bij {where}. De gratis tijd eindigt op {day}; daarna kost het {rate} per dag, te betalen aan de balie. Neem je afhaalcode mee.',
   'dispatch2.codeReissued.title': 'De afhaalcode is veranderd',
   'dispatch2.codeReissued.body': 'Open de app voor de nieuwe code — het pakket ligt bij {where}.',
   'dispatch2.noAnswerSoon.title': 'Je pakket wacht al lang',

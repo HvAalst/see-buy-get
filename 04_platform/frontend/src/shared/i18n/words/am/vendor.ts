@@ -579,6 +579,7 @@ export const words: Record<string, string> = {
   "vendor.returns.line": "ዋጋው {value} · መመለሱ {cost} ያስከፍላል",
   "vendor.returns.waitingSince": "ከ{date} ጀምሮ እየጠበቀ",
   "vendor.returns.holdingLine": "ለጉዞው {trip} · እስካሁን ለመደርደሪያው {shelf}፣ በየቀኑም እየጨመረ",
+  "vendor.returns.holdingDays": "እስካሁን በመደርደሪያው {days, plural, one {# ቀን} other {# ቀናት}}፣ በቀን {rate}",
   "vendor.returns.accept": "መልሰው ያምጡት",
   "vendor.returns.decline": "ይተውት",
   "vendor.returns.acceptedToast": "ወደ እርስዎ በመመለስ ላይ",

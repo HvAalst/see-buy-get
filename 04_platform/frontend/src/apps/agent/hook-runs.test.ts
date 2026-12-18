@@ -279,6 +279,27 @@ describe('a walk-up’s price, said as the take-in fills', () => {
     await app.stop();
   });
 
+  it('2026-12-18 — says what waiting at the shop it goes to costs, from the same quote, and forgets it once the parcel is taken in or the shop cleared', async () => {
+    const waiting = { freeDays: 3, perDay: 50, currency: 'KES', maxDays: 14, backToSender: true, senderPaysDays: true };
+    const server = standInServer(openShop({ classify: { data: { size: 'S', dedicated: false } }, walkUpQuote: { data: { zone: 'KE-NBO', locked: { gross: 300 }, currency: 'KES', waiting } } }));
+    const app = await runShopApp(server);
+    await app.act((a) => a.setDims({ l: '30', w: '20', h: '10', kg: '2' }));
+    await app.act((a) => a.deriveSize());
+    expect(app.state.acceptWaiting).toBeNull();
+    await app.act((a) => a.setAccept({ destPudoDid: OTHER }));
+    expect(app.state.acceptWaiting).toEqual(waiting);
+    // A shop where a day costs nothing: the quote carries no terms, and nothing is said.
+    server.answers.walkUpQuote = { data: { zone: 'KE-NBO', locked: { gross: 300 }, currency: 'KES' } };
+    await app.act((a) => a.setAccept({ destPudoDid: 'did:sbg:pudo:third' }));
+    expect(app.state.acceptWaiting).toBeNull();
+    server.answers.walkUpQuote = { data: { zone: 'KE-NBO', locked: { gross: 300 }, currency: 'KES', waiting } };
+    await app.act((a) => a.setAccept({ destPudoDid: OTHER }));
+    expect(app.state.acceptWaiting).toEqual(waiting);
+    await app.act((a) => a.setAccept({ destPudoDid: '' }));
+    expect(app.state.acceptWaiting).toBeNull();
+    await app.stop();
+  });
+
   it('keeps the latest answer when an older one comes after it', async () => {
     const first = later();
     const server = standInServer(

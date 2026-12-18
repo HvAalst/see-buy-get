@@ -182,4 +182,9 @@ export const NL_MAIL_GOODS: Record<keyof typeof EN_MAIL_GOODS, string> = {
   'mail.ready-for-collection.openApp': 'Open de Send-app met het telefoonnummer dat je de store gaf, laat je ophaalcode aan de balie zien, en de shophouder overhandigt je pakket.',
   'mail.ready-for-collection.appOnly': 'De code staat alleen in de app, nooit in een e-mail. Lukt het niet op tijd, of weet je niet zeker wanneer de shop open is? Stuur de shop een bericht vanuit het pakket in de app.',
   'mail.ready-for-collection.reason': 'Je krijgt deze e-mail omdat er een pakket voor je klaarligt bij een SeeBuyGet-shop.',
+  'mail.ready-for-collection.waitingCost': '{days, plural, one {De eerste dag bij de winkel is gratis} other {De eerste # dagen bij de winkel zijn gratis}}. Daarna kost wachten {rate} per dag, te betalen aan de balie bij het ophalen — hoogstens {max} dagen, en nooit meer dan de bezorgkosten.',
+  'mail.ready-for-collection.ifNobody': 'Haalt niemand het op, dan wordt het teruggeboden aan de afzender.',
+  'mail.free-time-ends.subject': 'Haal je pakket bij {shop} op vóór {date}',
+  'mail.free-time-ends.preheader': 'Daarna kost wachten {rate} per dag.',
+  'mail.free-time-ends.heading': 'De gratis tijd eindigt op {date}',
 };

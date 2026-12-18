@@ -1,4 +1,5 @@
 import { PayOnlineCard } from './PayOnline';
+import { WaitingCard } from './WaitingCard';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, Checklist, ErrorNote, Icon, Listing, Note, OsmCredit, PlaceMap, Pill, ReadAloud, ShopDetailSheet, PhoneField, WeightInput } from '../../../shared/ui';
@@ -530,6 +531,10 @@ function QuoteStep({ state, actions }: SendScreenProps) {
             {/* …and which of the two set it, size or weight, with the rule a tap away (2026-10-27). */}
             <SizePriceNote chargedBy={q.chargedBy} />
           </Card>
+
+          {/* 2026-12-18 — what waiting at the shop it goes to costs, said before anybody books: the days free, a day after them, who pays,
+              and what happens when nobody comes (the server's figures). Nothing where a day costs nothing there. */}
+          <WaitingCard waiting={q.waiting} reader="sender" />
 
           {signedIn ? null : (
             <Card title={t('send.quote.nextTitle')}>

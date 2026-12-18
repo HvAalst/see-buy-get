@@ -16,6 +16,7 @@ import {
   quoteRequest,
   readyLine,
   savingLine,
+  waitingLines,
   strings,
   type QuoteResponse,
   type WidgetAttrs,
@@ -330,5 +331,16 @@ describe('invitationFor — once the shipping fee has been calculated, and not b
   it('is not shown, price or no price, when there is nowhere to lead', () => {
     expect(invitationFor({ quote: quote(), error: null }, attrs(), '')).toBeNull();
     expect(invitationFor({ quote: quote(), error: null }, attrs({ site: 'http://localhost:5180' }), '')).toBe('http://localhost:5180/send/?follow=1');
+  });
+});
+
+describe('2026-12-18 — what waiting at the collection point costs, under the price', () => {
+  it('says the days free and a day after them, from the API’s figures; nothing where a day costs nothing', () => {
+    const lines = waitingLines({ ...quote(), waiting: { freeDays: 3, perDay: 10, currency: 'KES', maxDays: 14 } }, EN, 'en-GB');
+    expect(lines[0]).toBe('Days free at the collection point: 3.');
+    expect(lines[1]).toContain('14 days');
+    expect(lines[1]).toMatch(/KES|Ksh/);
+    expect(waitingLines(quote(), EN, 'en-GB')).toEqual([]);
+    expect(waitingLines({ ...quote(), waiting: { freeDays: 3, perDay: 0, currency: 'KES', maxDays: 14 } }, EN, 'en-GB')).toEqual([]);
   });
 });

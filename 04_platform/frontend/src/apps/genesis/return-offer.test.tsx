@@ -62,6 +62,23 @@ describe('the offer to have a parcel back, in the Send app', () => {
     expect(host.textContent).toBe('');
   });
 
+  it('2026-12-18 — with the days it waited: the way back, the days with their count and a day’s rate, and the total, before they answer', async () => {
+    await mount({ ...offer, amount: 280, way: 250, holding: 30, days: 3, perDay: 10 });
+    const text = host.textContent ?? '';
+    expect(text).toContain(t('send.returnOffer.lineWay'));
+    expect(text).toContain(formatMoney(250, 'KES'));
+    expect(text).toContain(t('send.returnOffer.lineDays', { days: 3, rate: formatMoney(10, 'KES') }));
+    expect(text).toContain(formatMoney(30, 'KES'));
+    expect(text).toContain(t('send.returnOffer.lineTotal'));
+    expect(text).toContain(t('send.returnOffer.daysStop'));
+    expect(withText(host, 'button', t('send.returnOffer.yes', { amount: formatMoney(280, 'KES') }))).toBeTruthy();
+    await act(async () => render(null, host));
+    host.remove();
+    // Where the country leaves the days out: the way back alone, no lines.
+    await mount(offer);
+    expect(host.querySelector('[data-return-offer-lines]')).toBeNull();
+  });
+
   it('the parcel screen shows it on a parcel its reader sent', () => {
     const screen = readFileSync('src/apps/genesis/screens/MyParcelsScreen.tsx', 'utf8');
     expect(screen).toContain("parcel.relation === 'sent' && parcel.returnOffer ? <ReturnOfferCard");

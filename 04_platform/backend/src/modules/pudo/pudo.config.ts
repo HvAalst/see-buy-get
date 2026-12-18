@@ -651,7 +651,10 @@ export const UNCOLLECTED_H = 72;
  * has already cost the shop a slot for three days. One reminder, not a series — a parcel that has been
  * waiting a day is a nudge, and a parcel nagging somebody daily is an app they turn off.
  */
-export const UNCOLLECTED_REMINDER_H = 24;
+// 2026-12-18 — A DAY BEFORE THE FREE TIME ENDS, not a day after it began (the owner: "make sure it is communicated to senders and
+// receivers that waiting costs money"): the couriers' practice — "your parcel's last free day is tomorrow" — so the one reminder is also
+// the warning that waiting is about to cost, with the day's rate (NotificationDispatcher.remindUncollected). Still one reminder.
+export const UNCOLLECTED_REMINDER_H = UNCOLLECTED_H - 24;
 /**
  * How long a MINTED shipment may sit before somebody is told it never started.
  *

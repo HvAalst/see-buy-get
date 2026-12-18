@@ -17,7 +17,32 @@ import { dangerousGoodsValue, isDangerousNature } from '../../shared/dangerousGo
 import { distanceLabel, haversineKm, type GeoPoint } from '../../shared/geo';
 import type { MessageKey, Translate } from '../../shared/i18n';
 import { cash } from '../../shared/money';
-import type { AgentStatus, AgentView, Benchmark, CorridorRow, GateView, AbroadRoute, NetworkPoint, ParcelSize, ParcelStatus, ParcelView, PhonePay, TakeInTerms } from './types';
+
+/**
+ * 2026-12-18 — WHAT THE COUNTER SAYS UNDER THE SUM IT TAKES AS A PARCEL IS COLLECTED: from abroad, our clearance and the last leg; back from
+ * another shop where nobody collected it, that — and, where its sender pays them, how much of the sum is the days it waited there; else
+ * goods withdrawn at a hub. The figures are the server's (its payAtCollection).
+ */
+export function dueDetail(due: { amount: number; currency: string; holding?: number; holdingDays?: number; fromShop?: true }, crossedFrom: string | undefined, t: Translate): string {
+  if (crossedFrom) return t('agent.release.abroadDetail');
+  if (due.fromShop && due.holding) return t('agent.release.uncollectedBackDays', { amount: money(due.holding, due.currency), days: due.holdingDays ?? 1 });
+  if (due.fromShop) return t('agent.release.uncollectedBackDetail');
+  return t('agent.release.wayBackDetail');
+}
+import type { AgentStatus, AgentView, Benchmark, CorridorRow, GateView, AbroadRoute, NetworkPoint, ParcelSize, ParcelStatus, ParcelView, PhonePay, TakeInTerms, WaitingTerms } from './types';
+
+/**
+ * 2026-12-18 — WHAT THE COUNTER SAYS TO A WALK-UP SENDER BEFORE TAKING THE PARCEL IN (the owner: "make sure it is communicated to senders
+ * and receivers that waiting costs money"): the days free at the shop it goes to, a day's fee after them, and, where nobody collects it,
+ * what its sender pays when it comes back. Every figure is the quote's; nothing where the server sent none (a day costs nothing there).
+ */
+export function waitingToSay(w: WaitingTerms | null | undefined, t: Translate): string[] {
+  if (!w) return [];
+  const rate = money(w.perDay, w.currency);
+  const lines = [t('agent.accept.waitingFree', { days: w.freeDays }), t('agent.accept.waitingAfter', { rate, max: w.maxDays })];
+  if (w.backToSender) lines.push(t(w.senderPaysDays ? 'agent.accept.waitingBackDays' : 'agent.accept.waitingBackWay'));
+  return lines;
+}
 
 /* ---------------------------------------------------------- take-in terms -- */
 

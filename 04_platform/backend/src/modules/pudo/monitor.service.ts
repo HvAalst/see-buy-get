@@ -1,6 +1,6 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { AgentService } from './agent.service';
-import { ParcelService } from './parcel.service';
+import { ParcelService, dueShown } from './parcel.service';
 import { CorridorService } from './corridor.service';
 import { WalletGateService } from './wallet-gate.service';
 import { DispatchService } from './dispatch.service';
@@ -471,7 +471,7 @@ export class MonitorService {
       ...(p.customs ? { crossesBorder: true, papersSeen: p.papersSeen } : {}),
       // What the counter takes in cash as it is handed over (2026-10-27): the way back of a person's goods turned round at a
       // hub, and the holding fee once its free window ran out — so the shop asks for it before it hands the parcel over.
-      ...(p.payAtCollection && !p.payAtCollection.paidAt ? { payAtCollection: { amount: p.payAtCollection.amount, currency: p.payAtCollection.currency } } : {}),
+      ...(dueShown(p) ? { payAtCollection: dueShown(p) } : {}),
       ...(p.unclaimedAt && holding && holding.amount > 0 ? { holdingOwed: holding.amount, holdingCurrency: holding.currency } : {}),
       // Turned round at a hub: the parcel taking it back to its sender, or the one this one takes back.
       ...(p.returnParcelId ? { returnParcelId: p.returnParcelId } : {}),

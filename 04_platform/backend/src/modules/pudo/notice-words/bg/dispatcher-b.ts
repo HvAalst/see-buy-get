@@ -227,6 +227,8 @@ export const BG_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.parcelWaiting.body': 'Намира се в {where}. Донесете вашия код за получаване.',
   'dispatch2.parcelUnclaimed.title': 'Време е да вземете пратката си',
   'dispatch2.parcelUnclaimed.body': 'Все още е в {where} и все още е ваша. Съхранението вече струва {rate} на ден — кажете ни какво искате да направим.',
+  'dispatch2.parcelReady.bodyCost': 'Готова за получаване в {where}. {days, plural, one {Първият ден е безплатен} other {Първите # дни са безплатни}}; след това струва {rate} на ден, платими на гишето.',
+  'dispatch2.parcelWaiting.bodyCost': 'Намира се в {where}. Безплатното време изтича на {day}; след това струва {rate} на ден, платими на гишето. Донесете вашия код за получаване.',
   'dispatch2.codeReissued.title': 'Кодът за получаване се промени',
   'dispatch2.codeReissued.body': 'Отворете приложението за новия код — пратката е в {where}.',
   'dispatch2.noAnswerSoon.title': 'Пратката ви чака от дълго време',

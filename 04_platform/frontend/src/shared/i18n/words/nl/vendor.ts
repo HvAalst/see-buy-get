@@ -579,6 +579,7 @@ export const words: Record<string, string> = {
   "vendor.returns.line": "Waarde {value} · terugbrengen kost {cost}",
   "vendor.returns.waitingSince": "Wacht sinds {date}",
   "vendor.returns.holdingLine": "{trip} voor de rit · {shelf} voor het schap tot nu toe, en elke dag meer",
+  "vendor.returns.holdingDays": "{days, plural, one {# dag} other {# dagen}} op het schap tot nu toe, à {rate} per dag",
   "vendor.returns.accept": "Breng het terug",
   "vendor.returns.decline": "Laat het liggen",
   "vendor.returns.acceptedToast": "Onderweg terug naar jou",

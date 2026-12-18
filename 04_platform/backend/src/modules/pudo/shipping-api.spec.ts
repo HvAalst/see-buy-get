@@ -327,7 +327,9 @@ describe('the public shipping quote', () => {
     domesticPair();
     const q = shipping.quote({ from: { country: 'KE', area: 'Nairobi' }, to: { country: 'KE', area: 'Kisumu' }, size: 'M' }) as unknown as Record<string, unknown>;
     // The breakdown key is ABSENT rather than undefined, so there is nothing for a reader to probe at.
-    expect(Object.keys(q).sort()).toEqual(['eta', 'expiresAt', 'from', 'mode', 'parcel', 'price', 'requires', 'route', 'to'].sort());
+    expect(Object.keys(q).sort()).toEqual(['eta', 'expiresAt', 'from', 'mode', 'parcel', 'price', 'requires', 'route', 'to', 'waiting'].sort());
+    // What waiting at the far counter costs is told before booking: the figures, never who sets them.
+    expect(Object.keys(q.waiting as object).sort()).toEqual(['backToSender', 'currency', 'freeDays', 'maxDays', 'perDay', 'senderPaysDays']);
     expect(JSON.stringify(q)).not.toContain('entityId');
     expect(JSON.stringify(q)).not.toContain('nodeFees');
     expect(JSON.stringify(q)).not.toContain('platformFeePct');

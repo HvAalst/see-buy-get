@@ -1,5 +1,5 @@
 import { CountryChecklistService } from './country-checklist.service';
-import { bagsOvernightOf, criminalRecordRuleOf, fleetTickCounts, recordDueAgain, recordDueAgainAt, recordKeepsWorking, returnToSenderOn } from './country-checklist';
+import { bagsOvernightOf, criminalRecordRuleOf, fleetTickCounts, recordDueAgain, recordDueAgainAt, recordKeepsWorking, returnToSenderOn, senderPaysHoldingOn } from './country-checklist';
 import { criminalRecordAsked, criminalRecordCountries, driverHoursBad, driverHoursOf, DRIVER_HOURS_DEFAULT, hoursForVehicle, ruleBookOf, vehicleIsHeavy, unclaimedRuleOf, useCountryRuleBook, waitingLimitsOf, WAITING_LIMITS_DEFAULT } from './country-checklist';
 
 /*
@@ -353,6 +353,24 @@ describe('a country’s tick list', () => {
     list.confirm('KE', 'unclaimed_goods', boris, NOW);
     expect(returnToSenderOn('KE')).toBe(false);
     expect(() => list.tick('KE', 'unclaimed_goods', { value: { ...rule, returnToSender: 'yes' }, ...law }, amina, NOW)).toThrow();
+  });
+
+  it('2026-12-18 — a private sender taking it back pays its days on the shelf unless the country turned it off; no rule: on', () => {
+    expect(senderPaysHoldingOn('KE')).toBe(true);
+    list.tick('KE', 'unclaimed_goods', { value: { ...rule, senderPaysHolding: false }, ...law }, amina, NOW);
+    expect(senderPaysHoldingOn('KE')).toBe(true); // one person's tick is not yet in force
+    list.confirm('KE', 'unclaimed_goods', boris, NOW);
+    expect(senderPaysHoldingOn('KE')).toBe(false);
+    expect(returnToSenderOn('KE')).toBe(true); // the other switch untouched
+    // Left out of a later tick: the one in force stays.
+    list.tick('KE', 'unclaimed_goods', { value: rule, ...law }, amina, NOW);
+    list.confirm('KE', 'unclaimed_goods', boris, NOW);
+    expect(senderPaysHoldingOn('KE')).toBe(false);
+    list.tick('KE', 'unclaimed_goods', { value: { ...rule, senderPaysHolding: true }, ...law }, amina, NOW);
+    list.confirm('KE', 'unclaimed_goods', boris, NOW);
+    expect(senderPaysHoldingOn('KE')).toBe(true);
+    expect(unclaimedRuleOf('KE')).toEqual(rule); // kept only where it is off
+    expect(() => list.tick('KE', 'unclaimed_goods', { value: { ...rule, senderPaysHolding: 'yes' }, ...law }, amina, NOW)).toThrow();
   });
 
   it('a hand-built rule book, for specs that need a country’s rules without the service', () => {

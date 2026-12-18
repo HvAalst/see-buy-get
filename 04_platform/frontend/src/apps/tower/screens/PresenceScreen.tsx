@@ -1221,6 +1221,14 @@ function TickForm({ item, draft, set }: { item: ChecklistItem; draft: ChecklistD
             </label>
             <p class="chint">{t('tower.checklist.ret.hint')}</p>
           </div>
+          {/* 2026-12-18 — a private sender taking it back pays the days it waited, as a store does; switched off, the way back only. */}
+          <div data-days-switch>
+            <label class="docs__check">
+              <input type="checkbox" checked={draft.senderPaysHolding} onChange={(e) => set({ senderPaysHolding: e.currentTarget.checked })} />
+              <span>{t('tower.checklist.days.label')}</span>
+            </label>
+            <p class="chint">{t('tower.checklist.days.hint')}</p>
+          </div>
         </div>
       ) : (
         <div>

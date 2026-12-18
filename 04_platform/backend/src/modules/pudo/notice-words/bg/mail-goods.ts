@@ -182,4 +182,9 @@ export const BG_MAIL_GOODS: Record<keyof typeof EN_MAIL_GOODS, string> = {
   'mail.ready-for-collection.openApp': 'Отворете приложението Send с телефонния номер, който сте дали на онлайн магазина, покажете кода си за вземане на гишето и служителят ще Ви предаде пратката.',
   'mail.ready-for-collection.appOnly': 'Кодът е само в приложението, никога в имейл. Не успявате да дойдете навреме или не сте сигурни кога магазинът е отворен? Пишете на магазина от пратката в приложението.',
   'mail.ready-for-collection.reason': 'Получавате този имейл, защото за Вас чака пратка в магазин на SeeBuyGet.',
+  'mail.ready-for-collection.waitingCost': '{days, plural, one {Първият ден в магазина е безплатен} other {Първите # дни в магазина са безплатни}}. След това чакането струва {rate} на ден, платими на гишето при получаване — най-много {max} дни и никога повече от цената на доставката.',
+  'mail.ready-for-collection.ifNobody': 'Ако никой не я получи, тя се предлага обратно на подателя.',
+  'mail.free-time-ends.subject': 'Вземете пратката си от {shop} до {date}',
+  'mail.free-time-ends.preheader': 'След това чакането струва {rate} на ден.',
+  'mail.free-time-ends.heading': 'Безплатното време изтича на {date}',
 };

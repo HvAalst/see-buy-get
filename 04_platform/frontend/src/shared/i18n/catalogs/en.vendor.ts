@@ -731,6 +731,7 @@ export const enVendor = {
   'vendor.returns.waitingSince': 'Waiting since {date}',
   // Names the growing half out loud. A store that reads only a total will not understand why it moved.
   'vendor.returns.holdingLine': '{trip} for the trip · {shelf} for the shelf so far, and rising each day',
+  'vendor.returns.holdingDays': '{days, plural, one {# day} other {# days}} on the shelf so far, at {rate} a day',
   'vendor.returns.accept': 'Bring it back',
   'vendor.returns.decline': 'Leave it',
   'vendor.returns.acceptedToast': 'On its way back to you',

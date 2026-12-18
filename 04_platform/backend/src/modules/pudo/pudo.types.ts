@@ -1937,7 +1937,27 @@ export interface AbroadParcelView {
   due?: { amount: number; currency: string; paid: boolean };
 }
 
+/**
+ * 2026-12-18 — WHAT WAITING AT THE SHOP COSTS, said before it runs (ParcelService.waitingTermsAt / waitingOf): the days free, a day's
+ * rate after them and its money, the days the holding stops at (never more than the journey cost), whether goods nobody collects are
+ * offered back to their sender, and whether the sender then pays the days too. On a parcel: when its free time ends, or what waiting has
+ * cost so far and over how many days. Whoever collects it pays the days at the counter. Absent wherever a day costs nothing.
+ */
+export interface WaitingTerms {
+  freeDays: number;
+  perDay: number;
+  currency: string;
+  maxDays: number;
+  backToSender: boolean;
+  senderPaysDays: boolean;
+  freeUntil?: string;
+  owed?: number;
+  days?: number;
+}
+
 export interface ConsumerParcelView {
+  /** 2026-12-18 — what waiting at its shop costs, to its sender and its receiver alike (WaitingTerms). */
+  waiting?: WaitingTerms;
   /** 2026-12-13 — its way, stop by stop (parcel-way.ts): the plan kept when it was taken in, or before that the route as planned now. */
   way?: PublicWay;
   /** 2026-11-21 — to its sender: paid online when booked (5a), and its label, to print at home or show at the shop. */
@@ -2045,7 +2065,7 @@ export interface ConsumerParcelView {
    * A person's parcel turned round at a hub (2026-10-27): what the counter takes in cash as it is collected — the way back.
    * The receiver's — on such a parcel, its sender.
    */
-  payAtCollection?: { amount: number; currency: string };
+  payAtCollection?: { amount: number; currency: string; /** 2026-12-18 — of it, the days its first parcel waited, and how many (dueShown). */ holding?: number; holdingDays?: number; fromShop?: true };
   /** Turned round at a hub: the parcel this one takes back to its sender — or, on that one and to its sender, the parcel
    *  taking it back. Its receiver reads only `wentBack`: it went back to its sender, and will not come. */
   returnOf?: string;
@@ -2497,7 +2517,21 @@ export class Parcel {
    * cash at the counter it comes back to, by its sender as they collect it — this parcel's price, charged to that shop's
    * float at the hand-over, as a take-in is. `paidAt` once it was.
    */
-  payAtCollection?: { amount: number; currency: string; tax: number; provision: number; paidAt?: string };
+  payAtCollection?: {
+    amount: number;
+    currency: string;
+    tax: number;
+    provision: number;
+    paidAt?: string;
+    /**
+     * 2026-12-18 — of `amount`, the days the first parcel waited on the shelf before its sender took it back (ReturnService.answerBySender,
+     * where the country's rule leaves `senderPaysHolding` on): the network paid the shop that held it when the sender said yes, and
+     * this is that money coming back, in the counter's cash. Absent where nothing of it is holding.
+     */
+    holding?: number;
+    /** …and the count of days it stands for, for the receipt and the counter's line. */
+    holdingDays?: number;
+  };
   /**
    * HELD AT THE HUB WHILE ITS SENDER PAYS for a load to their own door (the user, 2026-10-27: "Mobile money first"): not
    * sorted on before `until` — if the payment has not come by then, it carries on to the shop as its label says. Who is
@@ -2647,6 +2681,14 @@ export class ReturnOffer {
    * watching the cost of deciding nothing go up is being told something real.
    */
   holdingCost?: number;
+  /**
+   * 2026-12-18 — the days `holdingCost` stands for (started days since the free time ended, at most HOLDING_FEE_MAX_DAYS) and what one
+   * of them costs, in `currency` — so the offer says both before anybody says yes. `holdingCapped`: the days at that rate came to more
+   * than the journey cost, and the holding stops at that. On an offer to a person, absent where their country leaves the days out.
+   */
+  holdingDays?: number;
+  holdingPerDay?: number;
+  holdingCapped?: boolean;
   currency: string;
   /** The held price this will be billed at. A store is billed the figure it was shown. */
   quoteId?: string;

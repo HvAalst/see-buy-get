@@ -242,6 +242,8 @@ export const EN_DISPATCHER_B = {
   'dispatch2.parcelWaiting.body': 'It is at {where}. Bring your collection code.',
   'dispatch2.parcelUnclaimed.title': 'Time to collect your parcel',
   'dispatch2.parcelUnclaimed.body': 'It is still at {where} and still yours. Holding now costs {rate} a day — tell us what you want to do.',
+  'dispatch2.parcelReady.bodyCost': 'Ready to collect at {where}. {days, plural, one {The first day is free} other {The first # days are free}}; after that it costs {rate} a day, paid at the counter.',
+  'dispatch2.parcelWaiting.bodyCost': 'It is at {where}. Its free time ends on {day}; after that it costs {rate} a day, paid at the counter. Bring your collection code.',
   'dispatch2.codeReissued.title': 'The pickup code has changed',
   'dispatch2.codeReissued.body': 'Open the app for the new code — the parcel is at {where}.',
   // 2026-12-14 — silence has an end: the receiver warned, then told (tellReceiverNoAnswer)

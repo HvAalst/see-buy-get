@@ -118,6 +118,11 @@ export function paperDayShown(expiresAt: string): SayValue {
 const WHERE_SAID: Record<string, NoticeKey> = { pickup: 'dispatch.loadHeld.where.pickup', road: 'dispatch.loadHeld.where.road', delivery: 'dispatch.loadHeld.where.delivery' };
 
 /** 2026-11-27 — the language a buyer reads, where the store or the sender said it: their emails are written in it. */
+/** 2026-12-18 — the waiting terms as an email carries them: figures only — each language writes the rate its own way (mail.goods.ts). */
+function waitingMailOf(c: { freeDays: number; perDay: number; currency: string; maxDays: number; backToSender: boolean }) {
+  return { freeDays: c.freeDays, perDay: c.perDay, currency: c.currency, maxDays: c.maxDays, backToSender: c.backToSender };
+}
+
 function langOfBuyer(parcel: { buyerLang?: string }): { lang?: string } {
   return parcel.buyerLang ? { lang: parcel.buyerLang } : {};
 }
@@ -2968,6 +2973,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
           ...(shop?.physicalAddress || shop?.landmark ? { address: shop.physicalAddress ?? shop.landmark } : {}),
           collectBy: new Date(Date.parse(since) + UNCOLLECTED_H * 3_600_000).toISOString(),
           openUrl: `${appUrl('send')}?parcel=${encodeURIComponent(parcel.parcelId)}`,
+          // 2026-12-18 — what waiting costs after the free days, said before they run (the owner: "make sure it is communicated").
+          ...(this.waitingCostOf(parcel) ? { waiting: waitingMailOf(this.waitingCostOf(parcel)!) } : {}),
         });
         this.toldIfItCameBack(parcel.buyerEmail);
       }
@@ -2977,7 +2984,13 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       const where = this.shopName(parcel.destAgentDid) ?? parcel.destZone ?? said('dispatch2.yourPickupPoint');
       await this.notifications.notify(person.personDid, {
         kind: 'parcel_ready',
-        ...noticeOf(said('dispatch2.parcelReady.title'), said('dispatch2.parcelReady.body', { where })),
+        // 2026-12-18 — with the days free and a day's cost after them, where a day costs anything there (waitingCostOf).
+        ...noticeOf(
+          said('dispatch2.parcelReady.title'),
+          this.waitingCostOf(parcel)
+            ? said('dispatch2.parcelReady.bodyCost', { where, days: this.waitingCostOf(parcel)!.freeDays, rate: this.waitingCostOf(parcel)!.rate })
+            : said('dispatch2.parcelReady.body', { where }),
+        ),
         // 2026-11-02 — the parcel itself, with its collection code: a tapped notification, or Open under it in the bell
         // (the owner: "I need a 'mark as read' or 'respond' button"). The email's link says the same.
         link: `/?parcel=${parcelId}`,
@@ -3025,12 +3038,29 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       // Stamped even when there is nobody to tell, so a receiver who signs up next week is not greeted by
       // a reminder about a parcel that has been waiting a fortnight.
       parcel.uncollectedRemindedAt = new Date(now).toISOString();
+      // 2026-12-18 — A DAY BEFORE ITS FREE TIME ENDS (UNCOLLECTED_REMINDER_H), the one who would pay — whoever collects it — is told what
+      // a day costs after it, once (the stamp above): on the bell, and by email where the store gave the buyer's. Never a text message.
+      const cost = this.waitingCostOf(parcel);
+      const ends = new Date(Date.parse(since) + UNCOLLECTED_H * 3_600_000).toISOString();
+      if (cost && this.mail && parcel.buyerEmail) {
+        const shop = this.shop(parcel.destAgentDid);
+        void this.mail.send('free-time-ends', { address: parcel.buyerEmail, ...langOfBuyer(parcel) }, {
+          shop: shop?.shopName ?? parcel.destZone ?? 'your pickup point',
+          endsAt: ends,
+          ...waitingMailOf(cost),
+          openUrl: `${appUrl('send')}?parcel=${encodeURIComponent(parcel.parcelId)}`,
+        });
+      }
       if (!person) continue;
       try {
         const where = this.shopName(parcel.destAgentDid) ?? parcel.destZone ?? said('dispatch2.yourPickupPoint');
+        const endsDay = ends.slice(0, 10);
         await this.notifications.notify(person.personDid, {
           kind: 'parcel_ready',
-          ...noticeOf(said('dispatch2.parcelWaiting.title'), said('dispatch2.parcelWaiting.body', { where })),
+          ...noticeOf(
+            said('dispatch2.parcelWaiting.title'),
+            cost ? said('dispatch2.parcelWaiting.bodyCost', { where, day: day(endsDay, endsDay), rate: cost.rate }) : said('dispatch2.parcelWaiting.body', { where }),
+          ),
           link: `/?parcel=${parcel.parcelId}`,
           tag: `parcel-waiting:${parcel.parcelId}`,
           data: { parcelId: parcel.parcelId },
@@ -3041,6 +3071,17 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       }
     }
     return sent;
+  }
+
+  /**
+   * 2026-12-18 — WHAT WAITING AT ITS SHOP WILL COST, as a notice says it (ParcelService.waitingOf): the days free, a day's rate after them
+   * said in the reader's way, the most days it is counted, and whether it is offered back to its sender when nobody comes. Undefined where
+   * a day costs nothing there — then nothing is said about cost — or where the parcels service cannot say (a hand-built one in a spec).
+   */
+  private waitingCostOf(parcel: Parcel): { freeDays: number; rate: ReturnType<typeof money>; perDay: number; currency: string; maxDays: number; backToSender: boolean } | undefined {
+    const w = typeof this.parcels.waitingOf === 'function' ? this.parcels.waitingOf(parcel) : undefined;
+    if (!w) return undefined;
+    return { freeDays: w.freeDays, rate: money(`${w.currency} ${w.perDay.toFixed(2)}`, w.perDay, w.currency), perDay: w.perDay, currency: w.currency, maxDays: w.maxDays, backToSender: w.backToSender };
   }
 
   /**

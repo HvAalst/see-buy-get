@@ -182,4 +182,9 @@ export const SW_MAIL_GOODS: Record<keyof typeof EN_MAIL_GOODS, string> = {
   'mail.ready-for-collection.openApp': 'Fungua programu ya Send kwa nambari ya simu uliyoipa stoo, onyesha msimbo wako wa kuchukulia kwenye kaunta, na mwenye duka anakukabidhi kifurushi chako.',
   'mail.ready-for-collection.appOnly': 'Msimbo uko kwenye programu tu, kamwe si kwenye barua pepe. Huwezi kufika kwa wakati, au huna uhakika duka linafunguliwa lini? Liandikie duka kutoka kwenye kifurushi kwenye programu.',
   'mail.ready-for-collection.reason': 'Unapokea barua pepe hii kwa sababu kifurushi chako kinasubiri kwenye duka la SeeBuyGet.',
+  'mail.ready-for-collection.waitingCost': '{days, plural, one {Siku ya kwanza dukani ni bure} other {Siku # za kwanza dukani ni bure}}. Baada ya hapo, kusubiri kunagharimu {rate} kwa siku, kunalipwa kaunta kinapochukuliwa — kwa siku zisizozidi {max}, na kamwe si zaidi ya gharama ya usafirishaji.',
+  'mail.ready-for-collection.ifNobody': 'Kisipochukuliwa na mtu yeyote, mtumaji wake anapewa nafasi ya kukirudisha.',
+  'mail.free-time-ends.subject': 'Chukua kifurushi chako {shop} kabla ya {date}',
+  'mail.free-time-ends.preheader': 'Baada ya hapo, kusubiri kunagharimu {rate} kwa siku.',
+  'mail.free-time-ends.heading': 'Muda wake wa bure unaisha {date}',
 };

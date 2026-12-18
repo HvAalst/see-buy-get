@@ -84,6 +84,7 @@ describe('the states nothing watched', () => {
   let returns: ReturnService;
   let unclaimed: UnclaimedService;
   let entities: EntityService;
+  let gate: WalletGateService;
 
   /** Round 30 — a store's real photo of the contents, as the order door requires: one we hold, its own. */
   let photoOf: (vendorId: string) => string;
@@ -118,6 +119,7 @@ describe('the states nothing watched', () => {
     routing = moduleRef.get(RoutingService);
     returns = moduleRef.get(ReturnService);
     unclaimed = moduleRef.get(UnclaimedService);
+    gate = moduleRef.get(WalletGateService);
   });
 
   let seq = 0;
@@ -378,14 +380,16 @@ describe('the journey home', () => {
     expect(offer).toMatchObject({ senderDid: sender, fromAgentDid: to.did, toAgentDid: from.did, status: 'offered' });
     expect(offer.vendorId).toBeUndefined();
     expect(offer.returnCost).toBeGreaterThan(0);
-    expect(returns.senderOfferView(parcel.parcelId, sender)).toMatchObject({ status: 'offered', amount: offer.returnCost, currency: offer.currency });
+    // 2026-12-18 — the days it waited are added (the first started day already counts).
+    const holding = offer.holdingCost ?? 0;
+    expect(returns.senderOfferView(parcel.parcelId, sender)).toMatchObject({ status: 'offered', amount: Math.round((offer.returnCost + holding) * 100) / 100, way: offer.returnCost, currency: offer.currency });
     expect(returns.senderOfferView(parcel.parcelId, 'did:glos:person:other')).toBeUndefined();
     expect(() => returns.answerBySender(parcel.parcelId, 'did:glos:person:other', true)).toThrow(/no offer/i);
     const done = returns.answerBySender(parcel.parcelId, sender, true);
     expect(done.status).toBe('accepted');
     const back = parcels.get(done.returnParcelId!);
     expect(back).toMatchObject({ status: 'At_PUDO', originAgentDid: to.did, destAgentDid: from.did, paymentMode: 'cash', returnOf: expect.objectContaining({ parcelId: parcel.parcelId, atAgentDid: to.did }) });
-    expect(back.payAtCollection).toMatchObject({ amount: done.returnCost, currency: offer.currency });
+    expect(back.payAtCollection).toMatchObject({ amount: Math.round((done.returnCost + (done.holdingCost ?? 0)) * 100) / 100, currency: offer.currency });
     expect(parcels.get(parcel.parcelId).status).toBe('Returned');
     expect(() => returns.answerBySender(parcel.parcelId, sender, true)).toThrow(/no offer/i);
   });
@@ -403,6 +407,108 @@ describe('the journey home', () => {
     } finally {
       useCountryRuleBook(undefined);
     }
+  });
+
+  /*
+   * 2026-12-18 (the owner: "add the holding days to the return price, paid by the sender when they collect it, with a country switch to
+   * leave it out") — the days it waited, said with their count and a day's rate, stop counting at yes; the shop that held it is paid for
+   * them at yes; the sender's cash at the counter pays it back.
+   */
+  function waitedDays(sender: string, days: number) {
+    const made = sentByAPerson(sender);
+    // Its free time ended `days` started days ago.
+    Object.assign(parcels.get(made.parcel.parcelId), { unclaimedAt: agoH(days * 24 - 1) });
+    return made;
+  }
+
+  it('2026-12-18 — a sender’s offer carries the days it waited: their count, a day’s rate, and the total with the way back', () => {
+    const sender = `did:glos:person:h${seqR}`;
+    const { parcel } = waitedDays(sender, 3);
+    const offer = returns.offerFor(parcel.parcelId)!;
+    const rate = parcels.holdingTermsOf(parcels.get(parcel.parcelId)).perDay;
+    expect(offer.holdingDays).toBe(3);
+    expect(offer.holdingPerDay).toBe(rate);
+    expect(offer.holdingCost).toBe(Math.round(3 * rate * 100) / 100);
+    const view = returns.senderOfferView(parcel.parcelId, sender)!;
+    expect(view).toMatchObject({ way: offer.returnCost, holding: offer.holdingCost, days: 3, perDay: rate });
+    expect(view.amount).toBe(Math.round((offer.returnCost + offer.holdingCost!) * 100) / 100);
+  });
+
+  it('2026-12-18 — the days stop at yes; the shop that held it is paid for them then, and the sender’s cash at the counter pays it back', () => {
+    const sender = `did:glos:person:s${seqR}`;
+    const { parcel, from, to } = waitedDays(sender, 2);
+    returns.offerFor(parcel.parcelId);
+    const owed = parcels.holdingOwed(parcels.get(parcel.parcelId)).amount;
+    expect(owed).toBeGreaterThan(0);
+    const paidBefore = gate.entries({ did: to.did, type: 'LABOR_PAYOUT' }).length;
+    const done = returns.answerBySender(parcel.parcelId, sender, true);
+    expect(done).toMatchObject({ holdingCost: owed, holdingDays: 2 });
+    // The holding shop paid at yes, for the days, by the network.
+    const paid = gate.entries({ did: to.did, type: 'LABOR_PAYOUT' }).slice(paidBefore);
+    expect(paid.map((e) => e.amount)).toContain(owed);
+    expect(parcels.get(parcel.parcelId).holdingSettled).toBe(owed);
+    // Stopped: a day later the offer and the sum at the counter are what they were at yes.
+    const back = parcels.get(done.returnParcelId!);
+    expect(back.payAtCollection).toMatchObject({ amount: Math.round((done.returnCost + owed) * 100) / 100, holding: owed, holdingDays: 2 });
+    expect(returns.senderOfferView(parcel.parcelId, sender, Date.now() + 86_400_000)).toMatchObject({ status: 'accepted', holding: owed, days: 2 });
+    // Collected at the shop it was handed in at: the whole sum comes off that counter's float — the way back and the days.
+    gate.topUp(from.did, 5000);
+    Object.assign(back, { status: 'Ready_For_Pickup', readyAt: new Date().toISOString() });
+    shelf.assign(from.did, back.parcelId, back.size);
+    const feesBefore = gate.entries({ did: from.did, type: 'FEE' }).length;
+    parcels.pickup(back.parcelId, from.did, back.otp!);
+    const fee = gate.entries({ did: from.did, type: 'FEE' }).slice(feesBefore);
+    expect(fee.map((e) => e.amount)).toContain(Math.round((done.returnCost + owed) * 100) / 100);
+  });
+
+  it('2026-12-18 — switched off by the country: the way back only, and the shop is still paid for its days by the network', () => {
+    const sender = `did:glos:person:o${seqR}`;
+    const { parcel, to } = waitedDays(sender, 2);
+    useCountryRuleBook(ruleBookOf({ KE: { unclaimed_goods: { keptDays: 30, notice: 'app', after: 'charity', shopDoes: 'to_hub', senderPaysHolding: false } } }));
+    try {
+      const offer = returns.offerFor(parcel.parcelId)!;
+      expect(offer.holdingCost).toBeUndefined();
+      const view = returns.senderOfferView(parcel.parcelId, sender)!;
+      expect(view.amount).toBe(offer.returnCost);
+      expect(view.holding).toBeUndefined();
+        const owed = parcels.holdingOwed(parcels.get(parcel.parcelId)).amount;
+      const paidBefore = gate.entries({ did: to.did, type: 'LABOR_PAYOUT' }).length;
+      const done = returns.answerBySender(parcel.parcelId, sender, true);
+      const back = parcels.get(done.returnParcelId!);
+      expect(back.payAtCollection!.amount).toBe(done.returnCost);
+      expect(back.payAtCollection!.holding).toBeUndefined();
+      expect(gate.entries({ did: to.did, type: 'LABOR_PAYOUT' }).slice(paidBefore).map((e) => e.amount)).toContain(owed);
+    } finally {
+      useCountryRuleBook(undefined);
+    }
+  });
+
+  it('2026-12-18 — what waiting costs, from the shop’s own rule: free until, a day after, the most days, the switches; nothing where a day is free', () => {
+    const sender = `did:glos:person:w${seqR}`;
+    const { parcel, to } = sentByAPerson(sender);
+    const p = parcels.get(parcel.parcelId);
+    // Waiting free: when its free time ends.
+    Object.assign(p, { status: 'Ready_For_Pickup', unclaimedAt: undefined, holdingFeePerDay: undefined, readyAt: agoH(10) });
+    const rate = parcels.holdingRateNow(p);
+    const free = parcels.waitingOf(p)!;
+    expect(free).toMatchObject({ freeDays: UNCOLLECTED_H / 24, perDay: rate.perDay, currency: rate.currency, maxDays: 14, backToSender: true, senderPaysDays: true });
+    expect(Date.parse(free.freeUntil!)).toBe(Date.parse(p.readyAt!) + UNCOLLECTED_H * 3_600_000);
+    // Past it: what it has cost so far, and over how many days.
+    Object.assign(p, { status: 'Unclaimed', unclaimedAt: agoH(47), holdingFeePerDay: rate.perDay });
+    expect(parcels.waitingOf(p)).toMatchObject({ owed: Math.round(2 * rate.perDay * 100) / 100, days: 2 });
+    expect(parcels.waitingOf(p)!.freeUntil).toBeUndefined();
+    // The country's switches, as they stand.
+    useCountryRuleBook(ruleBookOf({ KE: { unclaimed_goods: { keptDays: 30, notice: 'app', after: 'charity', shopDoes: 'to_hub', senderPaysHolding: false } } }));
+    try {
+      expect(parcels.waitingTermsAt(to.did)).toMatchObject({ backToSender: true, senderPaysDays: false });
+    } finally {
+      useCountryRuleBook(undefined);
+    }
+    // A company whose day costs nothing: nothing is said about cost at all.
+    entities.setAmounts(agents.entityIdOf(to), { holdingFeePerDay: 0 });
+    expect(parcels.waitingTermsAt(to.did)).toBeUndefined();
+    Object.assign(p, { status: 'Ready_For_Pickup', unclaimedAt: undefined, holdingFeePerDay: undefined, readyAt: agoH(10) });
+    expect(parcels.waitingOf(p)).toBeUndefined();
   });
 
   it('leaves a parcel that has only just arrived alone', () => {

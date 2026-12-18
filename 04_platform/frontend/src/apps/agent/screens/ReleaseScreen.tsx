@@ -6,7 +6,7 @@ import { useState } from 'preact/hooks';
 import { Button, Card, Checklist, CodeBoxes, ErrorNote, Listing, Note, ReadAloud, ScanField, refusalSentence } from '../../../shared/ui';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { useConnectivity } from '../../../shared/connectivity';
-import { handoverRoute, money, otpValid, releaseBlockedDetail, releaseStage } from '../logic';
+import { dueDetail, handoverRoute, money, otpValid, releaseBlockedDetail, releaseStage } from '../logic';
 import type { AgentActions, AgentState } from '../useAgentApp';
 import { CollectBody } from './CollectScreen';
 import { PhotoField } from './PhotoField';
@@ -129,7 +129,7 @@ export function ReleaseScreen({ state, actions, sbg = null }: ReleaseScreenProps
               tone="warn"
               icon="wallet"
               title={t(p.crossedFrom ? 'agent.release.abroadTitle' : 'agent.release.wayBackTitle', { amount: money(p.payAtCollection.amount, p.payAtCollection.currency) })}
-              detail={t(p.crossedFrom ? 'agent.release.abroadDetail' : 'agent.release.wayBackDetail')}
+              detail={dueDetail(p.payAtCollection, p.crossedFrom, t)}
             />
           ) : null}
           {p.holdingOwed ? <Note tone="warn" icon="clock" title={t('agent.collect.holdingTitle', { amount: money(p.holdingOwed, p.holdingCurrency) })} detail={t('agent.collect.holdingDetail')} /> : null}

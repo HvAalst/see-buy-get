@@ -2,7 +2,7 @@ import { Button, Card, Checklist, Note, QrBlock, Sheet } from '../../../shared/u
 import { slotName } from '../../../shared/shelfSlot';
 import { useT } from '../../../shared/i18n';
 import { qrPayload } from '../../../shared/qr';
-import { money } from '../logic';
+import { dueDetail, money } from '../logic';
 import type { AgentActions, AgentState } from '../useAgentApp';
 import { PhotoField } from './PhotoField';
 
@@ -56,7 +56,7 @@ export function CollectBody({ state, actions }: CollectScreenProps) {
               tone="warn"
               icon="wallet"
               title={t(found.parcel.crossedFrom ? 'agent.release.abroadTitle' : 'agent.release.wayBackTitle', { amount: money(found.payAtCollection.amount, found.payAtCollection.currency) })}
-              detail={t(found.parcel.crossedFrom ? 'agent.release.abroadDetail' : 'agent.release.wayBackDetail')}
+              detail={dueDetail(found.payAtCollection, found.parcel.crossedFrom, t)}
             />
           ) : null}
           {found.holdingOwed ? (
