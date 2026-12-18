@@ -175,6 +175,8 @@ export interface AssignmentRow {
   vehicleId: string;
   corridorId?: string;
   startedAt: string;
+  /** 2026-12-18 — the breaks on this shift (the server's shift-breaks.ts): begun, planned to end, ended early. */
+  breaks?: Array<{ from: string; until: string; endedAt?: string }>;
 }
 
 export interface CorridorRow {
@@ -222,6 +224,8 @@ export interface SessionRow {
   hoursOnDuty: number;
   /** FP8 — past the shift limit: the driver delivers what is aboard and takes nothing new. */
   overLimit?: boolean;
+  /** 2026-12-18 — the shift limit of this driver's country, in hours, as the server read it (a country sets its own). */
+  limit?: number;
   location?: { lat: number; lng: number } | null;
   lastLocatedAt?: string;
 }
@@ -328,6 +332,8 @@ export interface DispatchDriverRow {
   remainingKg: number;
   location?: { lat: number; lng: number };
   lastLocatedAt?: string;
+  /** 2026-12-18 — on a break until then: a load put on them waits in their bell, rung by nothing, until it ends. */
+  onBreakUntil?: string;
 }
 
 /** One load on the market as THIS driver would see it — priced against their vehicle, every reason why not marked. */

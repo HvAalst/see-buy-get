@@ -163,6 +163,8 @@ export class RoutePlanService implements RouteKeeper, OnModuleInit, OnModuleDest
     if (seen && this.router && now - Date.parse(seen.at) <= NEAR_LOCATED_H * 3_600_000) {
       arrival = now + this.router.etaMinutes(seen.location, at, VEHICLE_SPEED_KMH.bus) * 60_000;
     }
+    // 2026-12-18 — its driver on a break: it moves on when the break is over (shift-breaks.ts). Only the time moves; no reader is told why.
+    if (driverDid) arrival += this.fleet?.breakLeftMs?.(driverDid, now) ?? 0;
     try {
       if (shop && shop.did === parcel.destAgentDid) return shop.openingHours ? nextOpenAt(shop.openingHours, new Date(arrival), shop.closures, shopClock(this.agents.countryOf(shop), shop.location, arrival)).getTime() : arrival; // 2026-12-17 — on the shop's clock, and past its planned closures as planJourney
       const end = hub ? this.routing.hubEnd(hub.mdpId) : undefined;

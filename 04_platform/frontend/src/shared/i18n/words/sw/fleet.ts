@@ -1543,4 +1543,6 @@ export const words: Record<string, string> = {
   "fleet.practice.dispatch": "Kwenye “{dash}”, fungua “{card}”, chagua mzigo {code} kisha gusa “{put}”. Mzigo unaenda tu kwa dereva aliye kwenye zamu, mwenye saa zilizobaki.",
   "fleet.practice.money": "Kwenye “{dash}”, fungua “{card}”.",
   "fleet.practice.moneyRead": "Kile kila mzigo ulichopata, kilicholipwa, na kile ambacho kampuni bado inadai.",
+  "fleet.drivers.onBreak": "Mapumzikoni hadi {time}",
+  "fleet.dispatch.onBreak": "{name} yuko mapumzikoni hadi {time}. Mzigo utakaompa unasubiri kwenye kengele yake: hakuna kitakacholia kwenye simu yake hadi mapumziko yaishe.",
 };

@@ -97,6 +97,16 @@ export class NotificationService {
     @Optional() private readonly reviews?: WordReviewService,
   ) {}
 
+  /**
+   * 2026-12-18 — WHO IS NOT RUNG NOW: a driver on a break (shift-breaks.ts; the owner: "nothing rings while it lasts"). What reaches them
+   * is kept in their bell and rung by nothing — never a notice about the account's own safety. Registered by the dispatcher, which knows
+   * the shifts; without it everybody is rung as before.
+   */
+  private quietNow?: (ownerDid: string) => boolean;
+  quietWhile(isQuiet: (ownerDid: string) => boolean): void {
+    this.quietNow = isQuiet;
+  }
+
   /** The `applicationServerKey` a browser needs to subscribe. Public by design — not a secret. */
   vapidPublicKey(): string {
     return this.identity.publicKey;
@@ -275,6 +285,8 @@ export class NotificationService {
     // AN ACCOUNT AT REST is not rung — it is in the inbox, where its owner can read it — unless it is about the
     // account's own safety, which reaches it wherever it is.
     if (payload.kind !== 'security' && this.rest?.isResting(ownerDid)) return;
+    // 2026-12-18 — nor a driver on a break: in the bell, read when the break is over (its end rings, at its end).
+    if (payload.kind !== 'security' && this.quietNow?.(ownerDid)) return;
     // 2026-11-02 — NOT RUNG TWICE (the integrator, for "Messages in the car"): a caller that reaches this owner another
     // way — a driver's chat message, which the Play app shows itself and the car reads aloud — keeps it in the bell's
     // inbox and pushes nothing. Never a notice about the account's own safety.

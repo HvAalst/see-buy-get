@@ -3417,6 +3417,8 @@ export class PayoutSettleDto {
 /** Hold new offers. Omitted `minutes` = until the driver resumes (bounded by the shift either way). */
 export class SnoozeDto {
   @IsOptional() @IsNumber() @Min(1) minutes?: number;
+  /** 2026-12-18 — a break (shift-breaks.ts): free time, `minutes` long (5 to 120), counted as a break; else offers held while the driver goes on. */
+  @IsOptional() @IsBoolean() break?: boolean;
 }
 
 /** "I work within this many km of me" — the patch a rider declares instead of a road. */

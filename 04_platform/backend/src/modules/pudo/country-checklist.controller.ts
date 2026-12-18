@@ -10,8 +10,9 @@ import { EntityService } from '../../foundation/entity/entity.service';
 import { FxService } from '../../foundation/money/fx.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { ClosedBoxService } from './closed-box.service';
-import { waitingLimitsBad, waitingLimitsOf, type WaitingLimits, type WaitingTold } from './country-checklist';
+import { driverHoursBad, driverHoursOf, waitingLimitsBad, waitingLimitsOf, type DriverHours, type WaitingLimits, type WaitingTold } from './country-checklist';
 import { CountryChecklistService, type CountryChecklistView } from './country-checklist.service';
+import { FleetService } from './fleet.service';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 import { RecordDeclarationService } from './record-declaration.service';
@@ -22,7 +23,8 @@ export class ChecklistTickDto {
    * The answer. Unclaimed goods: `{ keptDays, notice: app|letter|public, after: kept|charity|destroyed|sold, shopDoes: to_hub|keep }`.
    * A criminal record: `{ asked: [shop|hub|driver] }`, empty where the law asks it of nobody. 2026-12-17 — the country's own waiting
    * limits (`waiting_limits`): `{ recordRemindDays, recordOverdueDays, boxAtShopDays, boxWithDriverDays }`, whole days within bounds;
-   * `source` is then why these figures.
+   * `source` is then why these figures. 2026-12-18 — its driving hours (`driver_hours`): `{ shiftHours, restHours, breakAfterMinutes,
+   * breakMinutes, breakPartMinutes }`, whole numbers within bounds, the smallest part no longer than the break.
    */
   @ApiProperty({ type: 'object', additionalProperties: true, example: { keptDays: 30, notice: 'app', after: 'charity', shopDoes: 'to_hub' } })
   @IsObject()
@@ -59,6 +61,19 @@ export interface WaitingLimitsImpactView {
   told: Record<keyof WaitingLimits, WaitingTold>;
 }
 
+/** 2026-12-18 — what new driving hours would do at once in a country (FleetService.hoursImpact). */
+export interface DriverHoursImpactView {
+  country: string;
+  /** The hours in force (the country's own, else the defaults). */
+  current: DriverHours;
+  /** The hours asked about. */
+  next: DriverHours;
+  /** Drivers on shift now, within the limit in force, who would be past the new one at once: nothing new is offered them, and they are told. */
+  overShift: number;
+  /** Drivers off duty now after a working day who would rest longer before the next shift. */
+  restLonger: number;
+}
+
 /** What the console already knows of a country's readiness, read from where it is kept — never a copy. */
 export interface CountryReadinessFacts {
   level: string;
@@ -86,6 +101,8 @@ export class CountryChecklistController {
     // 2026-12-17 (round 5, V3) — what new waiting figures would raise at once, read where each figure is read.
     private readonly declarations: RecordDeclarationService,
     private readonly boxes: ClosedBoxService,
+    // 2026-12-18 — what new driving hours would do at once, read where the hours are read.
+    private readonly fleet: FleetService,
   ) {}
 
   /** Every country recorded under Where we operate, and how far its tick list is. */
@@ -137,6 +154,37 @@ export class CountryChecklistController {
       raised: { ...this.declarations.limitImpact(c, next, now), ...this.boxes.limitImpact(c, next, now) },
       told: { ...this.declarations.limitTold(c, next, now), ...this.boxes.limitTold(c, next, now) },
     };
+  }
+
+  /**
+   * 2026-12-18 — WHAT THESE DRIVING HOURS WOULD DO AT ONCE, in this country: how many drivers on shift now would be past a lower shift
+   * limit (nothing new is offered them from that moment, and they are told), and how many off duty would rest longer before the next
+   * shift. Said before the figures are proposed and before a second person confirms them, as for the waiting limits. Read only. A
+   * figure not given is the one in force; the figures given are checked as a tick checks them, before anything is read.
+   */
+  @Roles('operator')
+  @Get(':country/driver-hours/impact')
+  @ApiQuery({ name: 'shiftHours', required: false })
+  @ApiQuery({ name: 'restHours', required: false })
+  @ApiQuery({ name: 'breakAfterMinutes', required: false })
+  @ApiQuery({ name: 'breakMinutes', required: false })
+  @ApiQuery({ name: 'breakPartMinutes', required: false })
+  hoursImpact(
+    @Param('country') country: string,
+    @Query('shiftHours') shiftHours?: string,
+    @Query('restHours') restHours?: string,
+    @Query('breakAfterMinutes') breakAfterMinutes?: string,
+    @Query('breakMinutes') breakMinutes?: string,
+    @Query('breakPartMinutes') breakPartMinutes?: string,
+  ): DriverHoursImpactView {
+    const q: Partial<Record<keyof DriverHours, string>> = { shiftHours, restHours, breakAfterMinutes, breakMinutes, breakPartMinutes };
+    const c = this.checklists.view(country).country;
+    const current = driverHoursOf(c);
+    const figure = (k: keyof DriverHours) => (q[k] === undefined || q[k] === '' ? current[k] : /^\d{1,4}$/.test(String(q[k]).trim()) ? Number(q[k]) : NaN);
+    const next: DriverHours = { shiftHours: figure('shiftHours'), restHours: figure('restHours'), breakAfterMinutes: figure('breakAfterMinutes'), breakMinutes: figure('breakMinutes'), breakPartMinutes: figure('breakPartMinutes') };
+    const wrong = driverHoursBad(next);
+    if (wrong) throw refused('VALIDATION_FAILED', said('refuse.checklist.hoursOutOfBounds'), { field: wrong });
+    return { country: c, current, next, ...this.fleet.hoursImpact(c, next) };
   }
 
   @Roles('operator')

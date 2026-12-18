@@ -245,6 +245,8 @@ export const BG_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   // 2026-12-17 — a country's own figures on its tick list (waiting_limits).
   'refuse.checklist.sayWhyTheseFigures': 'Кажете с няколко думи защо тези числа: пази се с контролния списък',
   'refuse.checklist.figuresOutOfBounds': 'Дайте и четирите числа в цели дни, всяко между най-малкото и най-голямото си, и служителите да научават поне седмица след напомнянето',
+  // 2026-12-18 — a country's driving hours on its tick list (driver_hours).
+  'refuse.checklist.hoursOutOfBounds': 'Дайте и петте числа за часовете на шофиране като цели числа, всяко между най-малкото и най-голямото си, а най-малката част от почивката не по-дълга от почивката',
   'refuse.checklist.hubRecordNotDeclared': 'Законът на {country} изисква собственикът на хъб да декларира чисто съдебно минало: отметнете „Нямам съдимост и SeeBuyGet може да го провери.“',
   'refuse.checklist.keptDaysNotOver': 'Законът на {country} пази стоки, които никой не взема, {days} дни след уведомлението: тази пратка може да бъде приключена от {day}',
   'refuse.record.notAsked': 'Законът на тази държава не изисква тук свидетелство за съдимост: няма какво да декларирате',

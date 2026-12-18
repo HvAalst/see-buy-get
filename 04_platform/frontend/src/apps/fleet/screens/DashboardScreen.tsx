@@ -288,7 +288,7 @@ export function DashboardScreen({ state, actions, sbg, lessonAsk = null }: Dashb
                       <span class="row__t">{s.driverName}</span>
                       <span class="row__s">{t('fleet.dash.onDutyRow', { plate: s.plate, cls: s.vehicleClass, hours: hoursLabel(s.hoursOnDuty) })}</span>
                       {/* FP8 — over the limit: they finish what is aboard; the office puts nothing more on them. */}
-                      {s.overLimit ? <span class="row__s row__s--danger">{t('fleet.dash.overLimit', { limit: d?.hours?.limit ?? 13 })}</span> : null}
+                      {s.overLimit ? <span class="row__s row__s--danger">{t('fleet.dash.overLimit', { limit: s.limit ?? d?.hours?.limit ?? 13 })}</span> : null}
                     </span>
                     <span class="row__end">
                       {/* Located means heard from lately. A vehicle silent for ten minutes is said to be dark, with how long:

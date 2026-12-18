@@ -20,7 +20,7 @@ import { ParcelService } from './parcel.service';
 import { accountFor } from './addressed-to';
 import { PersonService } from './person.service';
 import { AgentService, signupGapOf } from './agent.service';
-import { FleetService, MAX_ON_DUTY_HOURS, MIN_REST_HOURS, type CounterScanOnlyNotice, type DriverPassNotice, type VehicleStickerNotice } from './fleet.service';
+import { FleetService, type CounterScanOnlyNotice, type DriverPassNotice, type VehicleStickerNotice } from './fleet.service';
 import { ToteService, type BagTypingClosedNotice } from './tote.service';
 import { bagHolderOf, type BagHolderAt } from './bag-holder';
 import { VehicleCareService } from './vehicle-care.service';
@@ -506,7 +506,10 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     @Optional() private readonly care?: VehicleCareService,
     // 2026-12-07 — a fleet's drivers, told when SeeBuyGet staff stop it and let it work again (W5).
     @Optional() private readonly drivers?: DriverService,
-  ) {}
+  ) {
+    // 2026-12-18 — a driver on a break is not rung (shift-breaks.ts): what reaches them waits in their bell until the break is over.
+    notifications.quietWhile?.((did) => Boolean(fleet.onBreakUntil?.(did)));
+  }
 
   /** 2026-11-16 — about to write to an address that already came back: the poster or the store is told now, not never. */
   private toldIfItCameBack(address: string | undefined): void {
@@ -555,6 +558,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     this.hoursTimer = setInterval(() => {
       void this.sweepHours().catch(() => undefined);
       void this.sweepPassNotices().catch(() => undefined);
+      // 2026-12-18 — and a driver's break: due, and over (shift-breaks.ts).
+      void this.sweepBreaks().catch(() => undefined);
     }, HOURS_SWEEP_MS);
     this.hoursTimer.unref?.();
     // And a closed bag nobody near has taken: nothing happens when no driver comes, so it is offered further away.
@@ -576,8 +581,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     let told = 0;
     for (const n of this.fleet.takeHoursNotices(now)) {
       try {
-        const rest = MIN_REST_HOURS;
-        const limit = MAX_ON_DUTY_HOURS;
+        // 2026-12-18 — the shift limit and rest of the driver's country, as the fleet service read them.
+        const { rest, limit } = n;
         const say =
           n.kind === 'near'
             ? noticeOf(said('dispatch.shiftHours.near.title'), said('dispatch.shiftHours.near.body', { onDuty: n.onDuty, limit }))
@@ -600,6 +605,38 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
         }
       } catch (err) {
         this.logger.warn(`hours notice failed for ${n.driverDid}: ${(err as Error).message}`);
+      }
+    }
+    return told;
+  }
+
+  /**
+   * 2026-12-18 — A DRIVER'S BREAK, SAID BY THE CLOCK (the owner: "build 1 to 5"; shift-breaks.ts).
+   *
+   * A break due: once for each stretch of work, QUIETLY — kept in the bell and pushed to no phone, as a driver who is due one may well be
+   * driving: no sound, no spoken line; their home screen says it with the button. A break over at its planned end: rung, with how many
+   * offers wait for them now, opening the offers in one tap. What is due is taken from the fleet service, which notes each as said.
+   * Returns how many were told.
+   */
+  async sweepBreaks(now: number = Date.now()): Promise<number> {
+    let told = 0;
+    for (const n of this.fleet.takeBreakNotices(now)) {
+      try {
+        if (n.kind === 'due') {
+          const worked = n.workedMin ?? 0;
+          const vars = { h: Math.floor(worked / 60), m: worked % 60 };
+          await this.notifications.notify(
+            n.driverDid,
+            { kind: 'shift_hours', ...noticeOf(said('shiftBreak.due.title'), said(n.afterBreak ? 'shiftBreak.due.bodyAfterBreak' : 'shiftBreak.due.bodyFromStart', vars)), link: '/?go=home', tag: `break:due:${n.driverDid}` },
+            { push: false },
+          );
+        } else {
+          const count = this.dispatch.waitingAfterBreak(n.driverDid, now);
+          await this.notifications.notify(n.driverDid, { kind: 'shift_hours', ...noticeOf(said('shiftBreak.over.title'), said('shiftBreak.over.body', { count })), link: '/?go=route', tag: `break:over:${n.driverDid}` });
+        }
+        told += 1;
+      } catch (err) {
+        this.logger.warn(`break notice failed for ${n.driverDid}: ${(err as Error).message}`);
       }
     }
     return told;

@@ -14,7 +14,16 @@ import type { GeoPoint } from './pudo.types';
 import { VehicleBreakdownService } from './vehicle-breakdown.service';
 import { VehicleService } from './vehicle.service';
 import { refused } from './notice-words/refuse';
-import { said } from './notice-words/say';
+import { clock, noticeOf, said } from './notice-words/say';
+// 2026-12-18 (helper J) — a driver's break, and a shift left running (shift-breaks.ts).
+import { breakEnd, breakNow, FORGOTTEN_SHIFT_IDLE_MIN, forgottenAt } from './shift-breaks';
+import { driverHoursOf, type DriverHours } from './country-checklist';
+import { clockAt, clocksOfCountry } from './fleet-clock';
+import type { Assignment, ShiftBreak } from './fleet.types';
+import { ParcelService } from './parcel.service';
+import { ClosedBoxService } from './closed-box.service';
+import { NotificationService } from './notification.service';
+import { FleetManagerService } from './fleet-manager.service';
 import {
   DARK_AFTER_MIN,
   SILENT_DEFAULT_MIN,
@@ -70,6 +79,12 @@ export class VehicleStandstillService implements OnModuleInit, OnModuleDestroy {
     private readonly mdps: MdpService,
     private readonly agents: AgentService,
     @Optional() private readonly breakdowns?: VehicleBreakdownService,
+    // 2026-12-18 — a shift left running: whether a parcel or a closed box is still with its driver, the driver's last act, and the bell.
+    @Optional() private readonly parcels?: ParcelService,
+    @Optional() private readonly closedBoxes?: ClosedBoxService,
+    @Optional() private readonly notifications?: NotificationService,
+    // 2026-12-18 — the office's own clock, for the time its bell names.
+    @Optional() private readonly managers?: FleetManagerService,
   ) {}
 
   onModuleInit(): void {
@@ -169,7 +184,134 @@ export class VehicleStandstillService implements OnModuleInit, OnModuleDestroy {
       const silent = this.silentCase(fleetDid, anchor, settings, now);
       if (silent) opened.push(silent);
     }
+    // 2026-12-18 — and a shift left running: ended at its last sign of work, its driver told (shift-breaks.ts). Never in the watch's way.
+    try {
+      this.endForgottenShifts(now);
+    } catch {
+      // the next minute looks again
+    }
     return opened;
+  }
+
+  /**
+   * 2026-12-18 — A SHIFT LEFT RUNNING (found comparing with courier apps, which take a driver offline after a while with no activity): a
+   * driver who went home without ending the shift stayed on it, and ending it the next morning started the rest after a working day only
+   * then, keeping them off the road. A shift past its country's limit, with nothing aboard or still to collect, no break running, and no
+   * sign of work — no act, no move — for FORGOTTEN_SHIFT_IDLE_MIN is ended by SeeBuyGet AT the last sign of work, by the shift's own door
+   * (FleetService.uncouple), so the rest owed is counted from then; the driver is told in their bell when and why. Never with anything
+   * aboard: the hours notices stand for that. The ones it ended.
+   */
+  endForgottenShifts(now: number = Date.now()): Assignment[] {
+    const ended: Assignment[] = [];
+    for (const shift of this.fleet.list({ status: 'active' })) {
+      try {
+        const did = shift.driverDid;
+        const hours = driverHoursOf(this.countryOf(did));
+        if (now - Date.parse(shift.startedAt) <= hours.shiftHours * 3_600_000) continue;
+        // The last move: when the vehicle came to stand where it stands (a phone left on at home goes on sending the same place).
+        const moved = this.anchors.get(shift.assignmentId)?.since ?? shift.lastLocatedAt;
+        const from = Math.max(Date.parse(shift.startedAt), moved ? Date.parse(moved) : 0);
+        const act = this.lastActAfter(did, from, now);
+        const at = forgottenAt(
+          { startedAt: shift.startedAt, signs: [moved, act], shiftHours: hours.shiftHours, aboard: this.anythingWith(did), onBreak: Boolean(breakNow(shift.breaks, now)) },
+          now,
+        );
+        if (!at) continue;
+        const done = this.fleet.uncouple(did, at, { now });
+        ended.push(done);
+        this.tellForgotten(did, done, hours);
+      } catch {
+        // one shift that cannot be read stops no other
+      }
+    }
+    return ended;
+  }
+
+  /** 2026-12-18 — anything with this driver still: a bag or a load they carry or are to collect, a parcel in their hands, a closed box. */
+  private anythingWith(driverDid: string): boolean {
+    if (this.dispatch.claimsFor(driverDid).length) return true;
+    const badge = this.drivers.find(driverDid)?.badgeId;
+    if (this.parcels?.inHandsOf([driverDid, ...(badge ? [badge] : [])])) return true;
+    return Boolean(this.closedBoxes?.forDriver(driverDid).withMe.length);
+  }
+
+  /** 2026-12-18 — the driver's last act after `from` (a parcel onto or off them, a load claimed, collected or delivered); nothing where none. */
+  private lastActAfter(driverDid: string, from: number, now: number): string | undefined {
+    const badge = this.drivers.find(driverDid)?.badgeId;
+    const ids = [driverDid, ...(badge ? [badge] : [])];
+    let last = from;
+    // Each step reads the first act after the last found: a handful at most after the vehicle came to stand.
+    for (let i = 0; i < 500; i += 1) {
+      const next = [this.parcels?.riderActedSince(ids, last), this.dispatch.loadActedSince(driverDid, last)]
+        .map((x) => (x ? Date.parse(x) : NaN))
+        .filter((x) => Number.isFinite(x) && x > last && x <= now);
+      if (!next.length) break;
+      last = Math.min(...next);
+    }
+    return last > from ? new Date(last).toISOString() : undefined;
+  }
+
+  /** 2026-12-18 — the driver told, in their bell and their language, that their shift was ended for them, when, and why. */
+  private tellForgotten(driverDid: string, shift: Assignment, hours: DriverHours): void {
+    if (!this.notifications || !shift.endedAt) return;
+    const endedAt = Date.parse(shift.endedAt);
+    const zone = clocksOfCountry(this.countryOf(driverDid), endedAt)[0] ?? 'UTC';
+    const time = clock(clockAt(endedAt, zone).clock, shift.endedAt, zone);
+    void this.notifications
+      .notify(driverDid, {
+        kind: 'shift_hours',
+        ...noticeOf(said('shiftBreak.idle.title'), said('shiftBreak.idle.body', { limit: hours.shiftHours, idle: FORGOTTEN_SHIFT_IDLE_MIN / 60, time })),
+        link: '/?go=home',
+        tag: `shift:idle:${shift.assignmentId}`,
+      })
+      .catch(() => undefined);
+    // The driver's office, quietly (a bell, no sound): who, and when on the office's own clock; one tap opens the driver's line.
+    const office = this.fleetOf(driverDid);
+    if (!office) return;
+    const officeZone = this.managers?.zoneOf(office, endedAt) ?? zone;
+    const officeTime = clock(clockAt(endedAt, officeZone).clock, shift.endedAt, officeZone);
+    const name = this.nameOf(driverDid);
+    void this.notifications
+      .notify(
+        office,
+        {
+          kind: 'shift_hours',
+          ...noticeOf(said('shiftBreak.idle.office.title', { name }), said('shiftBreak.idle.office.body', { name, limit: hours.shiftHours, idle: FORGOTTEN_SHIFT_IDLE_MIN / 60, time: officeTime })),
+          link: `/?go=drivers&record=${encodeURIComponent(driverDid)}`,
+          tag: `shift:idle:office:${shift.assignmentId}`,
+        },
+        { push: false },
+      )
+      .catch(() => undefined);
+  }
+
+  /** 2026-12-18 — the driver's name as their office knows it; their short id where it cannot be read. */
+  private nameOf(driverDid: string): string {
+    try {
+      return this.drivers.get(driverDid).displayName || driverDid.slice(-6);
+    } catch {
+      return driverDid.slice(-6);
+    }
+  }
+
+  /** 2026-12-18 — the country this driver works in; nothing where it cannot be read. */
+  private countryOf(driverDid: string): string | undefined {
+    try {
+      return this.drivers.countryOfWork(driverDid);
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** 2026-12-18 — the driver's breaks on this shift: during one the vehicle has reason to stand, and a stop or a silence is counted from its end. */
+  private breaksOf(anchor: StandstillAnchor): readonly ShiftBreak[] {
+    const shift = this.fleet.activeForDriver(anchor.driverDid);
+    return shift?.assignmentId === anchor.assignmentId ? (shift.breaks ?? []) : [];
+  }
+
+  /** 2026-12-18 — `since`, or the end of a break that ended after it (and by now), whichever is later. */
+  private afterBreaks(breaks: readonly ShiftBreak[], since: number, now: number): number {
+    return Math.max(since, ...breaks.map(breakEnd).filter((end) => end > since && end <= now));
   }
 
   /* ---------------------------------------------------------------------------- the cases -- */
@@ -200,7 +342,10 @@ export class VehicleStandstillService implements OnModuleInit, OnModuleDestroy {
   /** A stop longer than the fleet allows, the phone still heard, with no reason to stand there. */
   private standingCase(fleetDid: string, anchor: StandstillAnchor, settings: StandstillSettingsView, now: number): StandstillCase | undefined {
     if (!settings.on) return undefined;
-    if (now - Date.parse(anchor.since) < settings.afterMin * MIN) return undefined;
+    // 2026-12-18 — a driver on a break has reason to stand; after one, the stop is counted from its end (shift-breaks.ts).
+    const breaks = this.breaksOf(anchor);
+    if (breakNow(breaks, now)) return undefined;
+    if (now - this.afterBreaks(breaks, Date.parse(anchor.since), now) < settings.afterMin * MIN) return undefined;
     // A phone not heard from is not a vehicle standing still: its silence is its own case.
     if (now - Date.parse(anchor.lastFixAt) > DARK_AFTER_MIN * MIN) return undefined;
     if (this.caseFor(anchor.assignmentId, 'standing', anchor.since)) return undefined;
@@ -213,7 +358,10 @@ export class VehicleStandstillService implements OnModuleInit, OnModuleDestroy {
   private silentCase(fleetDid: string, anchor: StandstillAnchor, settings: StandstillSettingsView, now: number): StandstillCase | undefined {
     if (!settings.silent.on) return undefined;
     const heard = Date.parse(anchor.lastFixAt);
-    if (now - heard < settings.silent.afterMin * MIN) return undefined;
+    // 2026-12-18 — nor a phone put away for a break: its silence is counted from the break's end (shift-breaks.ts).
+    const breaks = this.breaksOf(anchor);
+    if (breakNow(breaks, now)) return undefined;
+    if (now - this.afterBreaks(breaks, heard, now) < settings.silent.afterMin * MIN) return undefined;
     if (this.caseFor(anchor.assignmentId, 'silent', anchor.lastFixAt)) return undefined;
     const where = anchor.lastLocation ?? anchor.location;
     // Its reasons as they were when it was last heard: a delivery made just before the phone was put away is one.

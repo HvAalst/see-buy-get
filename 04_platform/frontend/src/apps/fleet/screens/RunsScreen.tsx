@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { Button, Card, ErrorNote, Explainer, Listing, Note, Pill, PlaceMap, ReadAloud, Sheet } from '../../../shared/ui';
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
-import { EMPTY_OWN_LOAD, RUN_BASES, ownLines, ownLoadBlocker, runBlocker, runManifest, runMoney, runRemaining, runWaits, type OwnLoadForm, type RunBasis } from '../logic';
+import { driverOnBreakUntil, EMPTY_OWN_LOAD, RUN_BASES, ownLines, ownLoadBlocker, runBlocker, runManifest, runMoney, runRemaining, runWaits, type OwnLoadForm, type RunBasis } from '../logic';
 import { settleWords } from '../../../shared/settle';
 import { coverWords } from '../../../shared/cover';
 import { GIVE_BACK_ORDER, giveBackLabel, type GiveBackReason } from '../../../shared/giveBack';
@@ -181,13 +181,26 @@ function Run({ run, state, actions }: { run: DepartureRow; state: FleetState; ac
           }}
         >
           <option value="">{t('fleet.runs.pickDriver')}</option>
-          {drivers.map((d) => (
-            <option key={d.did} value={d.did}>
-              {d.displayName}
-            </option>
-          ))}
+          {drivers.map((d) => {
+            // 2026-12-18 — a driver on a break says so beside their name; the office may still choose them.
+            const until = driverOnBreakUntil(state.assignments, d.did);
+            return (
+              <option key={d.did} value={d.did}>
+                {until ? `${d.displayName} — ${t('fleet.drivers.onBreak', { time: formatDate(until, { timeStyle: 'short' }) })}` : d.displayName}
+              </option>
+            );
+          })}
         </select>
         {!run.driverDid ? <p class="hint">{t('fleet.runs.noDriverWhy')}</p> : null}
+        {(() => {
+          const until = driverOnBreakUntil(state.assignments, run.driverDid);
+          const named = drivers.find((d) => d.did === run.driverDid);
+          return until && named ? (
+            <p class="hint" data-on-break>
+              {`${named.displayName} · ${t('fleet.drivers.onBreak', { time: formatDate(until, { timeStyle: 'short' }) })}`}
+            </p>
+          ) : null;
+        })()}
       </div>
 
       {/* F4 — the work this fleet already had. Offered on any run that can still take a load, INCLUDING a
@@ -856,11 +869,15 @@ function CallOffSheet({ run, state, actions, onClose }: { run: DepartureRow; sta
           <span class="field__label">{t('fleet.callOff.rosterTitle')}</span>
           {drivers.length ? (
             <div class="chips" role="radiogroup" aria-label={t('fleet.callOff.rosterTitle')} style="display:flex;flex-wrap:wrap;gap:8px">
-              {drivers.map((d) => (
-                <button key={d.did} type="button" role="radio" aria-checked={driverDid === d.did} class={'chip chip--tap' + (driverDid === d.did ? ' chip--on' : '')} onClick={() => setDriverDid(driverDid === d.did ? '' : d.did)}>
-                  {d.displayName}
-                </button>
-              ))}
+              {drivers.map((d) => {
+                // 2026-12-18 — on a break, said on the chip; still the office's to choose.
+                const until = driverOnBreakUntil(state.assignments, d.did);
+                return (
+                  <button key={d.did} type="button" role="radio" aria-checked={driverDid === d.did} class={'chip chip--tap' + (driverDid === d.did ? ' chip--on' : '')} onClick={() => setDriverDid(driverDid === d.did ? '' : d.did)}>
+                    {until ? `${d.displayName} — ${t('fleet.drivers.onBreak', { time: formatDate(until, { timeStyle: 'short' }) })}` : d.displayName}
+                  </button>
+                );
+              })}
             </div>
           ) : (
             <p class="hint">{t('fleet.callOff.noDriver')}</p>

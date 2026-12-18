@@ -472,6 +472,30 @@ export function shiftHours(startedAt: string, now: number = Date.now()): number 
   return Number.isFinite(ms) && ms > 0 ? Math.round((ms / 3_600_000) * 10) / 10 : 0;
 }
 
+/**
+ * 2026-12-18 — UNTIL WHEN A DRIVER OF THE FLEET IS ON A BREAK (the server's shift-breaks.ts): the last break of their shift, not ended by
+ * them and still to run. Nothing about a break due: that is the driver's own.
+ */
+export function onBreakUntil(shift: { breaks?: Array<{ from: string; until: string; endedAt?: string }> } | undefined, now: number = Date.now()): string | undefined {
+  const last = shift?.breaks?.[shift.breaks.length - 1];
+  if (!last || last.endedAt) return undefined;
+  return Date.parse(last.from) <= now && Date.parse(last.until) > now ? last.until : undefined;
+}
+
+/**
+ * 2026-12-18 — until when THIS driver of the fleet is on a break, read off the fleet's shifts: for a picker that names drivers (a run's
+ * driver, a stand-in when a run is called off). Said beside the name; the office may still choose them.
+ */
+export function driverOnBreakUntil(shifts: ReadonlyArray<{ driverDid: string; breaks?: Array<{ from: string; until: string; endedAt?: string }> }>, did: string | undefined, now: number = Date.now()): string | undefined {
+  if (!did) return undefined;
+  for (const shift of shifts) {
+    if (shift.driverDid !== did) continue;
+    const until = onBreakUntil(shift, now);
+    if (until) return until;
+  }
+  return undefined;
+}
+
 /** Over the shift limit as the server judges it — its limit once the dashboard has said it, 13 h until then. */
 export function overShiftLimit(startedAt: string, limit: number | undefined, now: number = Date.now()): boolean {
   return shiftHours(startedAt, now) > (limit ?? 13);

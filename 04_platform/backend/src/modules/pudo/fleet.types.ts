@@ -1054,6 +1054,13 @@ export interface HitchedTrailer extends TrailerSpec {
   hitchedAt: string;
 }
 
+/** 2026-12-18 — one break within a shift (shift-breaks.ts): begun at `from`, planned to `until`, ended early by the driver at `endedAt`. */
+export interface ShiftBreak {
+  from: string;
+  until: string;
+  endedAt?: string;
+}
+
 /** The flexible coupling: which driver is operating which vehicle (and on which corridor) right now. */
 export class Assignment {
   assignmentId: string;
@@ -1072,6 +1079,18 @@ export class Assignment {
    * ending the shift ends it: nobody discovers tomorrow morning that they are still snoozed.
    */
   snoozedUntil?: string;
+  /**
+   * 2026-12-18 — THE BREAKS TAKEN ON THIS SHIFT (the owner: "build 1 to 5"; shift-breaks.ts), oldest first: when each began, its planned
+   * end, and — ended early by the driver — when it really ended. A break is free time: nothing new is offered and nothing rings while
+   * it runs (`snoozedUntil` is its planned end), what is aboard stays with the driver. Read by the driver and their fleet office,
+   * never by a sender or a receiver. Ends with the shift, as the snooze does.
+   */
+  breaks?: ShiftBreak[];
+  /**
+   * 2026-12-18 — ENDED FOR THE DRIVER, past its limit with nothing aboard and no sign of work for FORGOTTEN_SHIFT_IDLE_MIN (shift-breaks.ts):
+   * when SeeBuyGet ended it. `endedAt` is the last sign of work, which the rest owed is counted from.
+   */
+  endedIdle?: string;
   /**
    * The driver has switched OFF the road we worked out from the load they took.
    *

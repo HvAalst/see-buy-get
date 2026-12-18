@@ -290,6 +290,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/country-checklists/:country': 'admin',
   // 2026-12-17 (round 5, V3) — what new waiting figures would raise at once: read by those who tick and confirm them.
   'GET sbg/country-checklists/:country/waiting-limits/impact': 'admin',
+  // 2026-12-18 — what new driving hours would do at once: read by those who tick and confirm them.
+  'GET sbg/country-checklists/:country/driver-hours/impact': 'admin',
   'POST sbg/country-checklists/:country/:item/tick': 'admin',
   'POST sbg/country-checklists/:country/:item/confirm': 'admin',
   'POST sbg/country-checklists/:country/:item/decline': 'admin',

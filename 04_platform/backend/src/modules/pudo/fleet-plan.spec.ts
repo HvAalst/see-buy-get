@@ -10,6 +10,7 @@ import { ParcelService } from './parcel.service';
 import { ToteService } from './tote.service';
 import { VehicleService } from './vehicle.service';
 import { DriverService } from './driver.service';
+import { ruleBookOf, useCountryRuleBook } from './country-checklist';
 import { FleetService } from './fleet.service';
 import { DispatchService } from './dispatch.service';
 import { RouteConstraintService } from './route-constraint.service';
@@ -1093,6 +1094,19 @@ describe('a fleet’s plan for a day', () => {
     expect(() => plans.propose(fleet.did, { day: tomorrow(), dayHours: 20 })).toThrow(/between 1 and 13/);
     expect(() => plans.propose(fleet.did, { day: tomorrow(), dayStart: '25:00' })).toThrow(/HH:MM/);
     expect(() => plans.accept(fleet.did, { day: tomorrow() }, 'Amina')).toThrow(/nothing in this plan/);
+  });
+
+  it('2026-12-18 — a day no longer than the shift limit of the office’s country, where it set its own', () => {
+    const { fleet } = setUp();
+    // The plan says the most it takes, for the form's day-hours field: the defaults' 13 where the country set none.
+    expect(plans.propose(fleet.did, { day: tomorrow() }).settings.dayHoursMost).toBe(13);
+    useCountryRuleBook(ruleBookOf({ [drivers.countryOfOffice(fleet.did)]: { driver_hours: { shiftHours: 10, restHours: 11, breakAfterMinutes: 270, breakMinutes: 45, breakPartMinutes: 15 } } }));
+    try {
+      expect(() => plans.propose(fleet.did, { day: tomorrow(), dayHours: 11 })).toThrow(/between 1 and 10/);
+      expect(plans.propose(fleet.did, { day: tomorrow(), dayHours: 10 }).settings).toMatchObject({ dayHours: 10, dayHoursMost: 10 });
+    } finally {
+      useCountryRuleBook(undefined);
+    }
   });
 
   /**

@@ -1132,6 +1132,29 @@ export class DispatchService {
     ).length;
   }
 
+  /**
+   * 2026-12-18 — HOW MANY OFFERS WAIT FOR A DRIVER WHOSE BREAK IS OVER (shift-breaks.ts; said in "Your break is over"): the loads they would be
+   * offered now — along the road they said, else within the patch they said, or the usual one, around where their phone last placed them —
+   * counted, never offered: nothing is held or written. None while they take nothing new, nor where nothing says where they are or go.
+   */
+  waitingAfterBreak(driverDid: string, now: number = Date.now()): number {
+    const shift = this.fleet.activeForDriver(driverDid);
+    const vehicle = this.fleet.vehicleForDriver(driverDid);
+    if (!shift || !vehicle || this.fleet.overHours(driverDid, now) || !this.fleet.acceptingWork(driverDid, now)) return 0;
+    const remaining = this.remainingCapacity(driverDid);
+    const remainingTotes = this.remainingTotes(driverDid);
+    const takeable = this.availableLoads(now).filter((load) => this.vehicleCanCarry(vehicle, load, remaining, remainingTotes) && !this.roadRefusal(driverDid, load));
+    const work = shift.work;
+    const here = shift.location;
+    if (work?.kind === 'leg') {
+      const from = here ?? work.from;
+      return takeable.filter((load) => this.router.detourKm(from, load.pickupLocation, work.to) <= DISPATCH_MAX_DETOUR_KM && this.minutes(from, load.pickupLocation) <= DISPATCH_MAX_PICKUP_MIN).length;
+    }
+    if (!here) return 0;
+    const radius = work?.kind === 'area' ? work.radiusKm : DEFAULT_WORK_RADIUS_KM;
+    return takeable.filter((load) => this.router.roadKm(here, load.pickupLocation) <= radius).length;
+  }
+
   suggest(driverDid: string, route: RoutePlan, now: number = Date.now(), minEarn?: number): Offer[] {
     if (this.fleet.overHours(driverDid, now)) return []; // FP8 — nothing is offered to a driver who may not take it
     const vehicle = this.fleet.vehicleForDriver(driverDid);
@@ -5503,7 +5526,12 @@ export class DispatchService {
     // Round 26 — in one country, when it is expected (never for a crossing: arrivalOf): unless its carrier's own plan has
     // the hour (planHourOf), which is the carrier's word and is said instead — one load is never promised at two times.
     const arrival = f.status === 'in_transit' && !held && !planHourOf(f) ? this.passages.arrivalOf(f, this.laneDriveFor(f, now)) : undefined;
-    return { ...(passages.length ? { passages } : {}), ...(crossing ? { crossing } : {}), ...(arrival ? { arrival } : {}) };
+    // 2026-12-18 — its driver on a break: expected later by what is left of it (shift-breaks.ts). Only the time moves; no reader is told why.
+    const left = f.claimedBy ? this.fleet.breakLeftMs?.(f.claimedBy, now) ?? 0 : 0;
+    const later = <T extends { expectedAt?: string }>(x: T | undefined): T | undefined => (x?.expectedAt && left > 0 ? { ...x, expectedAt: new Date(Date.parse(x.expectedAt) + left).toISOString() } : x);
+    const crossingSaid = later(crossing);
+    const arrivalSaid = later(arrival);
+    return { ...(passages.length ? { passages } : {}), ...(crossingSaid ? { crossing: crossingSaid } : {}), ...(arrivalSaid ? { arrival: arrivalSaid } : {}) };
   }
 
   /**

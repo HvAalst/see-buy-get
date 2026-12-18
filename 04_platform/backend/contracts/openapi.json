@@ -5365,6 +5365,77 @@
         ]
       }
     },
+    "/v1/sbg/country-checklists/{country}/driver-hours/impact": {
+      "get": {
+        "operationId": "CountryChecklist.hoursImpact",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "shiftHours",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "restHours",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "breakAfterMinutes",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "breakMinutes",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "breakPartMinutes",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-18 — WHAT THESE DRIVING HOURS WOULD DO AT ONCE, in this country: how many drivers on shift now would be past a lower shift\nlimit (nothing new is offered them from that moment, and they are told), and how many off duty would rest longer before the next\nshift. Said before the figures are proposed and before a second person confirms them, as for the waiting limits. Read only. A\nfigure not given is the one in force; the figures given are checked as a tick checks them, before anything is read.",
+        "tags": [
+          "CountryChecklist"
+        ]
+      }
+    },
     "/v1/sbg/country-checklists/{country}/{item}/tick": {
       "post": {
         "operationId": "CountryChecklist.tick",
@@ -35102,7 +35173,7 @@
             }
           }
         },
-        "summary": "Hold new offers for a while — lunch, a fare of their own, a puncture, the last hour of a long day.\nStops NEW work only: whatever they are already carrying is still theirs to hand over and deliver.",
+        "summary": "Hold new offers for a while — lunch, a fare of their own, a puncture, the last hour of a long day.\nStops NEW work only: whatever they are already carrying is still theirs to hand over and deliver.\n2026-12-18 — or take a BREAK (`break`, with its minutes; shift-breaks.ts): free time that counts as a break, nothing rings while it lasts.",
         "tags": [
           "Sbg"
         ]
@@ -76416,6 +76487,17 @@
             "type": "string",
             "description": "New offers are SNOOZED until this instant (absent = taking work).\n\nA rider needs this far more than a line-haul driver does: lunch, a fare of their own, a puncture, the\nlast hour of a long day. It stops NEW work only — everything already claimed is still theirs to carry,\nhand over and deliver, because snoozing offers is not going off shift. It lives on the coupling, so\nending the shift ends it: nobody discovers tomorrow morning that they are still snoozed."
           },
+          "breaks": {
+            "description": "2026-12-18 — THE BREAKS TAKEN ON THIS SHIFT (the owner: \"build 1 to 5\"; shift-breaks.ts), oldest first: when each began, its planned\nend, and — ended early by the driver — when it really ended. A break is free time: nothing new is offered and nothing rings while\nit runs (`snoozedUntil` is its planned end), what is aboard stays with the driver. Read by the driver and their fleet office,\nnever by a sender or a receiver. Ends with the shift, as the snooze does.",
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "endedIdle": {
+            "type": "string",
+            "description": "2026-12-18 — ENDED FOR THE DRIVER, past its limit with nothing aboard and no sign of work for FORGOTTEN_SHIFT_IDLE_MIN (shift-breaks.ts):\nwhen SeeBuyGet ended it. `endedAt` is the last sign of work, which the rest owed is counted from."
+          },
           "derivedLegOff": {
             "type": "boolean",
             "description": "The driver has switched OFF the road we worked out from the load they took.\n\nOne decision, honoured for the rest of the shift. Without it, turning it off would clear a road that\nthe very next claim puts straight back — which is not a switch, it is an argument. Like the snooze\nbeside it, it lives on the coupling, so ending the shift ends it."
@@ -102974,6 +103056,10 @@
           "minutes": {
             "type": "number",
             "minimum": 1
+          },
+          "break": {
+            "type": "boolean",
+            "description": "2026-12-18 — a break (shift-breaks.ts): free time, `minutes` long (5 to 120), counted as a break; else offers held while the driver goes on."
           }
         }
       },
@@ -115906,6 +115992,10 @@
           },
           "unloadMin": {
             "type": "number"
+          },
+          "dayHoursMost": {
+            "type": "number",
+            "description": "2026-12-18 — the longest day a plan may ask for, in hours: the shift limit of the office's country (its drivers work there). The\nform's day-hours field goes no higher. Absent from a plan kept before it was said."
           }
         },
         "required": [

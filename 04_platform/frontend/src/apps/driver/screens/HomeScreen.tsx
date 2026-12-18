@@ -776,6 +776,23 @@ function WorkCard({ state, actions }: HomeScreenProps) {
   const quiet = state.session.quiet;
   const until = state.session.assignment?.snoozedUntil;
   const snoozed = !!until && new Date(until).getTime() > Date.now();
+  // 2026-12-18 — A BREAK (shift-breaks.ts; the owner: "build 1 to 5"): the one running, until when, and its end in one tap; or one due.
+  const breakUntil = state.session.break?.until;
+  const onBreak = !!breakUntil && new Date(breakUntil).getTime() > Date.now();
+  const due = state.session.break?.due;
+
+  if (onBreak) {
+    return (
+      <Card label={t('driver.home.breakLabel')}>
+        <p class="t-body">{t('driver.home.breakUntil', { time: formatDate(breakUntil!, { timeStyle: 'short' }) })}</p>
+        {/* What a break is, in plain words: free time, nothing new, and what is aboard is still theirs. */}
+        <p class="card__note">{t('driver.home.breakNote')}</p>
+        <Button variant="outline" chevron={false} busy={state.busy === 'snooze'} onClick={() => void actions.resumeWork()}>
+          {t('driver.home.breakEnd')}
+        </Button>
+      </Card>
+    );
+  }
 
   if (snoozed) {
     return (
@@ -792,6 +809,20 @@ function WorkCard({ state, actions }: HomeScreenProps) {
 
   return (
     <Card label={t('driver.home.headingLabel')}>
+      {/* 2026-12-18 — a break due: a reminder with the button, never a block — the shift limit stays the one limit. */}
+      {due ? (
+        <>
+          <Note
+            tone="warn"
+            icon="clock"
+            title={t('driver.home.breakDueTitle')}
+            detail={t(due.afterBreak ? 'driver.home.breakDueSince' : 'driver.home.breakDueFromStart', { h: Math.floor(due.workedMin / 60), m: due.workedMin % 60 })}
+          />
+          <Button chevron={false} onClick={() => setAsk(true)}>
+            {t('driver.home.snoozeNew')}
+          </Button>
+        </>
+      ) : null}
       <p class="t-body">
         {work?.kind === 'area'
           ? t('driver.home.workArea', { km: work.radiusKm })
@@ -912,22 +943,24 @@ function WorkCard({ state, actions }: HomeScreenProps) {
       <Sheet open={ask} onClose={() => setAsk(false)} title={t('driver.home.snoozeSheetTitle')}>
         <p class="t-body">{t('driver.home.snoozeSheetBody')}</p>
         <div class="rows">
+          {/* 2026-12-18 — three breaks, which count as a break, and offers held while the driver goes on, which does not. */}
           {[
-            { minutes: 30, key: 'driver.home.snooze30' as const },
-            { minutes: 60, key: 'driver.home.snooze60' as const },
-            { minutes: undefined, key: 'driver.home.snoozeOpen' as const },
+            { minutes: 15, asBreak: true },
+            { minutes: 30, asBreak: true },
+            { minutes: 45, asBreak: true },
+            { minutes: undefined, asBreak: false },
           ].map((choice) => (
             <button
-              key={choice.key}
+              key={choice.minutes ?? 'open'}
               type="button"
               class="row"
               onClick={() => {
                 setAsk(false);
-                void actions.snoozeWork(choice.minutes);
+                void actions.snoozeWork(choice.minutes, choice.asBreak);
               }}
             >
               <span class="row__ic"><Icon name="clock" size={24} /></span>
-              <span class="row__body"><span class="row__t">{t(choice.key)}</span></span>
+              <span class="row__body"><span class="row__t">{choice.asBreak ? t('driver.home.breakFor', { count: choice.minutes! }) : t('driver.home.snoozeOpen')}</span></span>
               <span class="row__end"><Icon name="chevronRight" size={22} /></span>
             </button>
           ))}

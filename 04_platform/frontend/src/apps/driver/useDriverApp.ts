@@ -47,7 +47,7 @@ import type { SaidPassage } from './passage';
 import { boardOriginPin, cardReader, cardWords, DEFAULT_WORK_RADIUS_KM, endAboardRefusal, endPathOf, type EndShiftAnswer, keptEndRefused, lastReadingBreached, leftDetail, minEarnFilter, nearOnOpen, originReady, secondLook, workRadius } from './logic';
 import { pinAfterRename, type GeoPoint, type PinSource } from '../../shared/geo';
 import { askEvery, currentPosition, handoverFix, herePosition, watchPosition } from '../../shared/position';
-import { t } from '../../shared/i18n';
+import { formatDate, t } from '../../shared/i18n';
 import { downscaleImage } from '../../shared/media';
 import { uploadFailureSentence, refusalSentence } from '../../shared/ui/ErrorNote';
 import type { Uploaded } from '../../shared/upload';
@@ -1489,13 +1489,16 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
    * anyone knows how long they need is when they are stopping.
    */
   const snoozeWork = useCallback(
-    async (minutes?: number) => {
+    async (minutes?: number, asBreak = false) => {
       if (!client || !did) return;
       await run('snooze', async () => {
-        const r = await client.api.snoozeWork(did, minutes);
+        const r = await client.api.snoozeWork(did, minutes, asBreak);
         if (r.error) return fail(r.error);
         buzz();
-        pushToast({ tone: 'ok', icon: 'clock', title: t('driver.toast.snoozed'), detail: minutes ? t('driver.toast.snoozedFor', { count: minutes }) : t('driver.toast.snoozedOpen') });
+        // 2026-12-18 — a break (shift-breaks.ts): until when, by the server's clock, and that what is aboard stays theirs.
+        const until = (r.data as { snoozedUntil?: string } | undefined)?.snoozedUntil;
+        if (asBreak) pushToast({ tone: 'ok', icon: 'clock', title: t('driver.toast.onBreak'), detail: until ? t('driver.toast.onBreakUntil', { time: formatDate(until, { timeStyle: 'short' }) }) : undefined });
+        else pushToast({ tone: 'ok', icon: 'clock', title: t('driver.toast.snoozed'), detail: minutes ? t('driver.toast.snoozedFor', { count: minutes }) : t('driver.toast.snoozedOpen') });
         await refresh();
       });
     },
@@ -1551,14 +1554,16 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
   /** Take work again, now. Always available — a snooze must never be a state you cannot leave. */
   const resumeWork = useCallback(async () => {
     if (!client || !did) return;
+    // 2026-12-18 — ending a break early says so; ending held offers says work comes again.
+    const wasBreak = Boolean(state.session.break?.until);
     await run('snooze', async () => {
       const r = await client.api.resumeWork(did);
       if (r.error) return fail(r.error);
       buzz();
-      pushToast({ tone: 'ok', icon: 'check', title: t('driver.toast.resumed'), detail: t('driver.toast.resumedDetail') });
+      pushToast({ tone: 'ok', icon: 'check', title: t(wasBreak ? 'driver.toast.breakEnded' : 'driver.toast.resumed'), detail: t('driver.toast.resumedDetail') });
       await refresh();
     });
-  }, [client, did, run, fail, pushToast, refresh]);
+  }, [client, did, run, fail, pushToast, refresh, state.session.break?.until]);
 
   // 2026-12-17 — with bags of parcels still aboard, why they stay (E13): the server refuses an end without it, in words.
   // 2026-12-17 (round 5) — refused because the server found bags this phone did not list (or "another reason" without its words): not a

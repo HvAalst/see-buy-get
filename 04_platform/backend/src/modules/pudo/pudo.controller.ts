@@ -8277,6 +8277,8 @@ export class SbgController {
           remainingKg: this.dispatch.remainingCapacity(a.driverDid),
           location: a.location,
           lastLocatedAt: a.lastLocatedAt,
+          // 2026-12-18 — on a break until then (shift-breaks.ts): a load put on them now waits in their bell, rung by nothing, until it ends.
+          ...(this.fleet.onBreakUntil(a.driverDid) ? { onBreakUntil: this.fleet.onBreakUntil(a.driverDid) } : {}),
         };
       });
     const chosen = q.driver && dids.has(q.driver) ? drivers.find((d) => d.did === q.driver) : undefined;
@@ -10225,12 +10227,13 @@ export class SbgController {
   /**
    * Hold new offers for a while — lunch, a fare of their own, a puncture, the last hour of a long day.
    * Stops NEW work only: whatever they are already carrying is still theirs to hand over and deliver.
+   * 2026-12-18 — or take a BREAK (`break`, with its minutes; shift-breaks.ts): free time that counts as a break, nothing rings while it lasts.
    */
   @Roles('driver', 'operator')
   @Post('fleet/drivers/:did/snooze')
   snoozeWork(@Param('did') did: string, @Body() dto: SnoozeDto, @Actor() actor: IntrospectionResult) {
     this.assertDriverActs(did, actor);
-    return this.fleet.snooze(did, dto.minutes);
+    return this.fleet.snooze(did, dto.minutes, dto.break === true);
   }
 
   /** Take work again, now. */
@@ -10418,7 +10421,10 @@ export class SbgController {
     // 2026-12-08 — the vehicle on the shift without a name of SeeBuyGet staff on what it takes (vehicleFor; the staff-names sweep).
     const session = this.fleet.sessionFor(did);
     const shown = 'vehicle' in session && session.vehicle ? { ...session, vehicle: this.vehicleFor(session.vehicle, actor) } : session;
-    return { ...shown, ...(helpers ? { helpers } : {}), ...(near ? { near } : {}), quiet: this.dispatch.quietReport(did), hours: this.fleet.hoursFor(did), ...(currency ? { currency } : {}), ...(handoverPass ? { handoverPass } : {}), ...(handoverQr ? { handoverQr } : {}), ...(positionsTo ? { positionsToFleetSystem: positionsTo } : {}), ...(standstillMin ? { standstillWatchMin: standstillMin } : {}), ...(silentMin ? { silentWatchMin: silentMin } : {}) };
+    // 2026-12-18 — the break running, and — to the driver's own sign-in only — whether one is due (shift-breaks.ts).
+    const onBreak = this.fleet.breakFor(did, actor?.role === 'driver' && actor.did === did);
+    const breakShown = onBreak && (onBreak.until || onBreak.due) ? { break: onBreak } : {};
+    return { ...shown, ...breakShown, ...(helpers ? { helpers } : {}), ...(near ? { near } : {}), quiet: this.dispatch.quietReport(did), hours: this.fleet.hoursFor(did), ...(currency ? { currency } : {}), ...(handoverPass ? { handoverPass } : {}), ...(handoverQr ? { handoverQr } : {}), ...(positionsTo ? { positionsToFleetSystem: positionsTo } : {}), ...(standstillMin ? { standstillWatchMin: standstillMin } : {}), ...(silentMin ? { silentWatchMin: silentMin } : {}) };
   }
 
   @Roles('driver', 'fleet_manager', 'operator')

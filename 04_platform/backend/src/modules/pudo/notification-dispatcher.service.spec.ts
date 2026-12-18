@@ -1611,10 +1611,14 @@ describe('NotificationDispatcher — a driver’s notice opens where the driver 
   it('a shift’s hours: the driver’s home screen, where the shift is; the office hears a driver over the limit under its shifts', async () => {
     const { notifications, dispatcher } = harness({});
     // What is due comes from the fleet service: one driver over the limit, as it would hand it over.
-    (dispatcher as unknown as { fleet: { takeHoursNotices: () => unknown[] } }).fleet.takeHoursNotices = () => [{ kind: 'over', driverDid: D, managerDid: 'did:fleet:1', driverName: 'Amos K.', onDuty: 12 }];
+    // 2026-12-18 — with the limit and rest of the driver's country (here 10 and 11 hours), which the words say.
+    (dispatcher as unknown as { fleet: { takeHoursNotices: () => unknown[] } }).fleet.takeHoursNotices = () => [{ kind: 'over', driverDid: D, managerDid: 'did:fleet:1', driverName: 'Amos K.', onDuty: 10, limit: 10, rest: 11 }];
     expect(await dispatcher.sweepHours()).toBe(1);
     expect(linkOf(notifications, /reached the shift limit/)).toBe('/?go=home');
-    expect(notifications.inboxFor('did:fleet:1').find((n) => n.kind === 'shift_hours')?.link).toBe('/?go=sessions');
+    expect(notifications.inboxFor(D).find((n) => n.kind === 'shift_hours')?.body).toMatch(/the limit is 10\b.*11 hours after/);
+    const office = notifications.inboxFor('did:fleet:1').find((n) => n.kind === 'shift_hours');
+    expect(office?.link).toBe('/?go=sessions');
+    expect(office?.body).toMatch(/the limit is 10\b.*rest 11 hours/);
   });
 });
 

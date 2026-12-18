@@ -322,7 +322,7 @@ export function PlanBoard({ day, api, accepted, newSince, hasPartners, onClose, 
                   <label class="field__label" for="pl-hours">
                     {t('fleet.plan.f.hours')}
                   </label>
-                  <input id="pl-hours" class="input" type="number" min={1} max={13} step={0.5} value={s!.dayHours} onChange={(e) => change({ dayHours: Number(e.currentTarget.value) })} />
+                  <input id="pl-hours" class="input" type="number" min={1} max={s!.dayHoursMost ?? 13} step={0.5} value={s!.dayHours} onChange={(e) => change({ dayHours: Number(e.currentTarget.value) })} />
                 </div>
                 <div class="field">
                   <label class="field__label" for="pl-speed">

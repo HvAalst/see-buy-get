@@ -18,6 +18,8 @@ import { Assignment, DeclaredLeg, DeclaredWork, ResolvedBadge, type HitchedTrail
 import { TrailerService, type TrailerInput } from './trailer.service';
 import { payloadOf, towingRefusalSaid, type TrailerSpec } from './trailer-rules';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
+// 2026-12-18 (helper K) — a country's driving hours: the shift limit and the rest after it, read for the driver's country.
+import { DRIVER_HOURS_DEFAULT, driverHoursOf, type DriverHours } from './country-checklist';
 
 /**
  * 2026-11-13 — THE VEHICLE WITH ITS TRAILER (trailer plan D2, D5): what the two carry and hold together — the trailer's load space
@@ -38,6 +40,8 @@ export function withTrailer(v: Vehicle, t: HitchedTrailer | undefined): Vehicle 
 import { Driver as BusDriver, GeoPoint } from './pudo.types';
 import { haversineKm } from './geo';
 import { handedAt } from './observed-at';
+// 2026-12-18 (helper J) — a driver's break within a shift, and a shift left running (shift-breaks.ts).
+import { BREAK_MAX_MIN, BREAK_MIN_MIN, BREAKS_KEPT, breakDue, breakLeftMs, breakNow, type BreakDue } from './shift-breaks';
 import { codeSaid } from './notice-words/codes';
 import type { NoticeKey } from './notice-words/catalog';
 import type { FleetWorkBlock } from './fleet.types';
@@ -91,13 +95,14 @@ const EARLIER_SHIFT_MS = 7 * 24 * 3_600_000;
 const freshHandoverCode = (): string => String(randomInt(0, 1_000_000)).padStart(6, '0');
 
 /**
- * FP8 — hours of service. Two limits, network-wide until a jurisdiction says otherwise: how long one shift may
- * run before no new load is taken, and how long a driver rests after a real working day before the next
- * shift starts. The numbers sit between the EU's daily driving limit and its reduced daily rest; they are
- * deliberately not a claim about any country's law, and the console can move them when it is.
+ * FP8 — hours of service. Two limits: how long one shift may run before no new load is taken, and how long a driver
+ * rests after a real working day before the next shift starts. 2026-12-18 — EACH COUNTRY'S OWN (the owner, item 4):
+ * read for the driver's country of work by `driverHoursOf` (country-checklist.ts), set on the country's tick list by
+ * one member of staff and confirmed by a second. These two are only the defaults' figures, for tests and nothing else:
+ * the code reads the driver's country, never them.
  */
-export const MAX_ON_DUTY_HOURS = 13;
-export const MIN_REST_HOURS = 9;
+export const MAX_ON_DUTY_HOURS = DRIVER_HOURS_DEFAULT.shiftHours;
+export const MIN_REST_HOURS = DRIVER_HOURS_DEFAULT.restHours;
 /** A coupling shorter than this was not a working day — a wrong scan, a five-minute move — so no rest is owed after it. */
 export const REST_OWED_AFTER_HOURS = 4;
 /** How long before the limit a driver is told it is coming: time to finish, and to stop looking for more. */
@@ -125,6 +130,9 @@ export interface HoursNotice {
   plate?: string;
   /** Whole hours on this shift, for the words. Absent for `rested`. */
   onDuty?: number;
+  /** 2026-12-18 — the driver's country's shift limit and rest, in hours, as the notice says them. */
+  limit: number;
+  rest: number;
 }
 
 /**
@@ -257,7 +265,7 @@ export class FleetService {
    * What each shift's driver has already been told about its hours — kept beside the shifts, not on one: it is this
    * service's bookkeeping, and a shift is read by the driver, their office and the counter. By assignment id.
    */
-  private readonly hoursTold = new PersistentMap<string, { near?: string; over?: string }>('pudo-fleet-hours-told');
+  private readonly hoursTold = new PersistentMap<string, { near?: string; over?: string; breakDue?: string; breakOver?: string }>('pudo-fleet-hours-told');
   /**
    * The drivers WAITING for their rest to end, and when it does. Somebody is here because they asked — by pressing
    * "tell me when", or by trying to start and being turned away. Nobody else is told: nine hours after most working
@@ -352,12 +360,14 @@ export class FleetService {
     if (this.activeForDriver(driverDid)) throw refused('ALREADY_COUPLED', said('refuse.fleet.driverAlreadyCoupled'));
     if (this.activeForVehicle(vehicleId)) throw refused('ALREADY_COUPLED', said('refuse.fleet.vehicleAlreadyCoupled'));
     if (corridorId) this.corridors.requireUsableBy(corridorId, driver.managerDid);
-    // FP8 — rest after a working day, before the next one starts. A short coupling owes none.
+    // FP8 — rest after a working day, before the next one starts. A short coupling owes none. 2026-12-18 — the rest of
+    // the driver's country.
     const rest = this.restHoursSince(driverDid);
-    if (rest != null && rest < MIN_REST_HOURS) {
+    const restNeeded = this.hoursRuleOf(driverDid).restHours;
+    if (rest != null && rest < restNeeded) {
       // Somebody turned away for rest has said, by trying, that they are waiting to start: they are told when they can.
       this.askRestNotice(driverDid);
-      throw refused('HOURS_EXCEEDED', said('refuse.fleet.restFirst', { rested: numberShown(rest.toFixed(1), rest, 1), needed: MIN_REST_HOURS }));
+      throw refused('HOURS_EXCEEDED', said('refuse.fleet.restFirst', { rested: numberShown(rest.toFixed(1), rest, 1), needed: restNeeded }));
     }
     // On shift again: whatever they were waiting to hear, they no longer are.
     this.restAsks.delete(driverDid);
@@ -647,23 +657,104 @@ export class FleetService {
    * only time anyone knows how long they need is when they are stopping. A snooze a tired driver forgets is
    * a driver who gets no work all afternoon and blames the app, so most of them expire on their own.
    */
-  snooze(driverDid: string, minutes?: number): Assignment {
+  snooze(driverDid: string, minutes?: number, asBreak = false, now: number = Date.now()): Assignment {
     const active = this.activeForDriver(driverDid);
     if (!active) throw refused('NOT_COUPLED', said('refuse.fleet.notOnShift'));
-    if (minutes != null && (!Number.isFinite(minutes) || minutes <= 0 || minutes > MAX_SNOOZE_MIN)) {
+    // 2026-12-18 — A BREAK (shift-breaks.ts): its length said, within reason; refused before anything is written.
+    if (asBreak && (minutes == null || !Number.isInteger(minutes) || minutes < BREAK_MIN_MIN || minutes > BREAK_MAX_MIN)) {
+      throw refused('INVALID_INPUT', said('refuse.fleet.breakRange', { min: BREAK_MIN_MIN, max: BREAK_MAX_MIN }));
+    }
+    if (!asBreak && minutes != null && (!Number.isFinite(minutes) || minutes <= 0 || minutes > MAX_SNOOZE_MIN)) {
       throw refused('INVALID_INPUT', said('refuse.fleet.snoozeRange', { max: MAX_SNOOZE_MIN }));
     }
+    // A break running ends here, whatever follows: a new break in its place, or offers held while the driver goes on.
+    this.endBreak(active, now);
     // No duration = the far end of this shift. It cannot outlive the coupling either way (uncouple drops it).
-    active.snoozedUntil = new Date(Date.now() + (minutes ?? MAX_SNOOZE_MIN) * 60_000).toISOString();
+    const until = new Date(now + (minutes ?? MAX_SNOOZE_MIN) * 60_000).toISOString();
+    if (asBreak) active.breaks = [...(active.breaks ?? []), { from: new Date(now).toISOString(), until }].slice(-BREAKS_KEPT);
+    active.snoozedUntil = until;
+    this.assignments.set(active.assignmentId, active);
     return active;
   }
 
-  /** Take work again, now. Always available — a snooze must never be a state you cannot leave. */
-  resume(driverDid: string): Assignment {
+  /** Take work again, now. Always available — a snooze must never be a state you cannot leave. 2026-12-18 — ends a break early too. */
+  resume(driverDid: string, now: number = Date.now()): Assignment {
     const active = this.activeForDriver(driverDid);
     if (!active) throw refused('NOT_COUPLED', said('refuse.fleet.notOnShift'));
+    this.endBreak(active, now);
     active.snoozedUntil = undefined;
+    this.assignments.set(active.assignmentId, active);
     return active;
+  }
+
+  /** 2026-12-18 — the break running on this shift, ended now by its driver: its real end kept beside the planned one. */
+  private endBreak(active: Assignment, now: number): void {
+    const running = breakNow(active.breaks, now);
+    if (!running) return;
+    active.breaks = (active.breaks ?? []).map((b) => (b === running ? { ...b, endedAt: new Date(now).toISOString() } : b));
+  }
+
+  /** 2026-12-18 — until when this driver is on a break: the planned end of the break running now; nothing when none runs. */
+  onBreakUntil(driverDid: string, now: number = Date.now()): string | undefined {
+    return breakNow(this.activeForDriver(driverDid)?.breaks, now)?.until;
+  }
+
+  /** 2026-12-18 — what is left of this driver's break, in milliseconds (0 when none runs): what a receiver's expected time moves on by. */
+  breakLeftMs(driverDid: string, now: number = Date.now()): number {
+    return breakLeftMs(this.activeForDriver(driverDid)?.breaks, now);
+  }
+
+  /**
+   * 2026-12-18 — THE BREAK AS THE DRIVER'S HOME SCREEN SAYS IT: the break running (from, until), or — for the driver's own sign-in only
+   * (`own`) — whether one is due, how long they have been on shift since the last (breaks not counted) and since when. A break due is
+   * the driver's own: their office sees only that they are on one. Nothing off shift.
+   */
+  breakFor(driverDid: string, own: boolean, now: number = Date.now()): { from?: string; until?: string; due?: Omit<BreakDue, 'due'> } | undefined {
+    const active = this.activeForDriver(driverDid);
+    if (!active) return undefined;
+    const running = breakNow(active.breaks, now);
+    if (running) return { from: running.from, until: running.until };
+    if (!own) return {};
+    const due = breakDue(active.startedAt, active.breaks, now, this.hoursOfDriver(driverDid));
+    return due.due ? { due: { workedMin: due.workedMin, since: due.since, afterBreak: due.afterBreak } } : {};
+  }
+
+  /** 2026-12-18 — the driving hours of the country this driver works in; the defaults where it cannot be read. */
+  private hoursOfDriver(driverDid: string): DriverHours {
+    let country: string | undefined;
+    try {
+      country = this.drivers.countryOfWork(driverDid);
+    } catch {
+      country = undefined;
+    }
+    return driverHoursOf(country);
+  }
+
+  /**
+   * 2026-12-18 — WHAT IS DUE TO BE SAID ABOUT BREAKS, RIGHT NOW — taken, as the hours notices are: each noted as said before it is
+   * handed over, so it is said once however often the sweep runs.
+   *   due   a break is due (shift-breaks.ts breakDue): said once for each stretch of work, quietly — the driver may be driving
+   *   over  a break reached its planned end without the driver ending it: said once, at that minute, and not long after it
+   */
+  takeBreakNotices(now: number = Date.now()): Array<{ kind: 'due' | 'over'; driverDid: string; workedMin?: number; since?: string; afterBreak?: boolean }> {
+    const due: Array<{ kind: 'due' | 'over'; driverDid: string; workedMin?: number; since?: string; afterBreak?: boolean }> = [];
+    for (const a of this.assignments.values()) {
+      if (a.status !== 'active') continue;
+      let told = this.hoursTold.get(a.assignmentId) ?? {};
+      const last = a.breaks?.[a.breaks.length - 1];
+      if (last && !last.endedAt && Date.parse(last.until) <= now && told.breakOver !== last.from) {
+        told = { ...told, breakOver: last.from };
+        this.hoursTold.set(a.assignmentId, told);
+        // Told at the minute it is true: a server that was not looking then says nothing hours later.
+        if (now - Date.parse(last.until) <= REST_NOTICE_LATE_MS) due.push({ kind: 'over', driverDid: a.driverDid });
+      }
+      const d = breakDue(a.startedAt, a.breaks, now, this.hoursOfDriver(a.driverDid));
+      if (d.due && told.breakDue !== d.since) {
+        this.hoursTold.set(a.assignmentId, { ...told, breakDue: d.since });
+        due.push({ kind: 'due', driverDid: a.driverDid, workedMin: d.workedMin, since: d.since, afterBreak: d.afterBreak });
+      }
+    }
+    return due;
   }
 
   /**
@@ -677,6 +768,8 @@ export class FleetService {
     if (!this.takesNew(driverDid, now)) return false;
     if (this.rest?.isResting(driverDid)) return false;
     const active = this.activeForDriver(driverDid);
+    // 2026-12-18 — never during a break, whatever became of the hold that came with it.
+    if (breakNow(active?.breaks, now)) return false;
     if (!active?.snoozedUntil) return true;
     if (new Date(active.snoozedUntil).getTime() > now) return false;
     active.snoozedUntil = undefined;
@@ -732,9 +825,64 @@ export class FleetService {
     return Math.round(((now - new Date(ended[0].endedAt!).getTime()) / 3_600_000) * 100) / 100;
   }
 
+  /**
+   * 2026-12-18 — THE DRIVING HOURS THIS DRIVER WORKS UNDER: those of their country of work (their fleet's, else their own),
+   * as it set them on its tick list and a second person confirmed, else the defaults. A driver whose record cannot be read
+   * works under the defaults: a shift somebody is on is still held to a limit.
+   */
+  hoursRuleOf(driverDid: string): DriverHours {
+    let country: string | undefined;
+    try {
+      country = this.drivers.countryOfWork(driverDid);
+    } catch {
+      /* no record to ask: the defaults */
+    }
+    return driverHoursOf(country);
+  }
+
+  /**
+   * 2026-12-18 — WHAT NEW DRIVING HOURS WOULD DO AT ONCE in a country, before they are proposed and before a second person confirms
+   * them (as a lower waiting figure says what it raises): `overShift`, drivers working there on shift now and within their limit who
+   * would be past the new one — from that moment nothing new is offered them, and they are told; `restLonger`, drivers working there
+   * off duty now after a working day whose rest is shorter than the new one asks, and shorter than it is today — they wait longer
+   * before the next shift. Read only.
+   */
+  hoursImpact(country: string, next: Pick<DriverHours, 'shiftHours' | 'restHours'>, now: number = Date.now()): { overShift: number; restLonger: number } {
+    const c = country.trim().toUpperCase();
+    const works = new Map<string, boolean>();
+    const worksThere = (did: string): boolean => {
+      if (!works.has(did)) {
+        let there = false;
+        try {
+          there = this.drivers.countryOfWork(did).trim().toUpperCase() === c;
+        } catch {
+          /* no record: counted nowhere */
+        }
+        works.set(did, there);
+      }
+      return works.get(did)!;
+    };
+    const onShift = new Set<string>();
+    const offShift = new Set<string>();
+    for (const a of this.assignments.values()) (a.status === 'active' ? onShift : offShift).add(a.driverDid);
+    let overShift = 0;
+    for (const did of onShift) {
+      if (!worksThere(did)) continue;
+      const h = this.hoursOnDuty(did, now);
+      if (h <= this.hoursRuleOf(did).shiftHours && h > next.shiftHours) overShift += 1;
+    }
+    let restLonger = 0;
+    for (const did of offShift) {
+      if (onShift.has(did) || !worksThere(did)) continue;
+      const rested = this.restHoursSince(did, now);
+      if (rested != null && rested < next.restHours && next.restHours > this.hoursRuleOf(did).restHours) restLonger += 1;
+    }
+    return { overShift, restLonger };
+  }
+
   /** Over the shift limit: no new load, though the ones already aboard are delivered. */
   overHours(driverDid: string, now: number = Date.now()): boolean {
-    return this.hoursOnDuty(driverDid, now) > MAX_ON_DUTY_HOURS;
+    return this.hoursOnDuty(driverDid, now) > this.hoursRuleOf(driverDid).shiftHours;
   }
 
   /**
@@ -745,17 +893,18 @@ export class FleetService {
   hoursFor(driverDid: string, now: number = Date.now()): { onDuty: number; limit: number; over: boolean; near?: boolean; restOwed?: boolean; restHours: number; restUntil?: string; tellWhenRested?: boolean } {
     const onDuty = this.hoursOnDuty(driverDid, now);
     const restUntil = this.restUntil(driverDid, now);
-    const over = onDuty > MAX_ON_DUTY_HOURS;
+    const rule = this.hoursRuleOf(driverDid);
+    const over = onDuty > rule.shiftHours;
     return {
       onDuty,
-      limit: MAX_ON_DUTY_HOURS,
+      limit: rule.shiftHours,
       over,
       // The last hour before the limit — the same hour the notice is sent in, said by the one place that decides it.
-      ...(!over && onDuty >= MAX_ON_DUTY_HOURS - HOURS_NEAR_LIMIT_H ? { near: true } : {}),
+      ...(!over && onDuty >= rule.shiftHours - HOURS_NEAR_LIMIT_H ? { near: true } : {}),
       // This shift is already a working day: ending it now owes the rest. Said to the sheet that ends it, which used
       // to promise "you can start a new shift any time".
       ...(onDuty >= REST_OWED_AFTER_HOURS ? { restOwed: true } : {}),
-      restHours: MIN_REST_HOURS,
+      restHours: rule.restHours,
       ...(restUntil ? { restUntil, ...(this.restAsks.get(driverDid)?.until === restUntil ? { tellWhenRested: true } : {}) } : {}),
     };
   }
@@ -763,13 +912,21 @@ export class FleetService {
   /** When the rest owed after the last working day ends — only while it is still running, and the driver is off duty. */
   restUntil(driverDid: string, now: number = Date.now()): string | undefined {
     if (this.activeForDriver(driverDid)) return undefined;
-    const rested = this.restHoursSince(driverDid, now);
-    if (rested == null || rested >= MIN_REST_HOURS) return undefined;
+    const ends = this.restEndsAt(driverDid);
+    if (ends == null || ends <= now) return undefined;
+    return new Date(ends).toISOString();
+  }
+
+  /**
+   * 2026-12-18 — WHEN THE REST AFTER THE LAST WORKING DAY ENDS, by the rest figure of the driver's country as it is NOW (over or not):
+   * the end of the last shift of at least REST_OWED_AFTER_HOURS, plus that rest. Undefined where there was no working day.
+   */
+  private restEndsAt(driverDid: string): number | undefined {
     const ended = [...this.assignments.values()]
       .filter((a) => a.driverDid === driverDid && a.status === 'ended' && a.endedAt && new Date(a.endedAt).getTime() - new Date(a.startedAt).getTime() >= REST_OWED_AFTER_HOURS * 3_600_000)
       .map((a) => new Date(a.endedAt as string).getTime())
       .sort((x, y) => y - x)[0];
-    return new Date(ended + MIN_REST_HOURS * 3_600_000).toISOString();
+    return ended == null ? undefined : ended + this.hoursRuleOf(driverDid).restHours * 3_600_000;
   }
 
   /**
@@ -816,20 +973,27 @@ export class FleetService {
       if (a.status !== 'active') continue;
       const hours = (now - new Date(a.startedAt).getTime()) / 3_600_000;
       const told = this.hoursTold.get(a.assignmentId) ?? {};
+      // 2026-12-18 — the limit of the driver's country.
+      const rule = this.hoursRuleOf(a.driverDid);
       // Past the limit says everything the hour before it would have: one notice, the one that is true.
-      const kind = hours > MAX_ON_DUTY_HOURS ? 'over' : hours >= MAX_ON_DUTY_HOURS - HOURS_NEAR_LIMIT_H ? 'near' : undefined;
+      const kind = hours > rule.shiftHours ? 'over' : hours >= rule.shiftHours - HOURS_NEAR_LIMIT_H ? 'near' : undefined;
       if (!kind || told[kind]) continue;
       this.hoursTold.set(a.assignmentId, { ...told, [kind]: new Date(now).toISOString() });
-      due.push({ kind, ...who(a.driverDid, a.vehicleId), onDuty: Math.floor(hours) });
+      due.push({ kind, ...who(a.driverDid, a.vehicleId), onDuty: Math.floor(hours), limit: rule.shiftHours, rest: rule.restHours });
     }
     for (const [driverDid, ask] of [...this.restAsks.entries()]) {
-      const until = new Date(ask.until).getTime();
+      // 2026-12-18 — worked out again, not as it was when they asked: a country whose rest figure changed meanwhile is followed,
+      // so nobody is told "your rest is over" by an old figure, nor left waiting past a shorter one. Kept as the new answer, so
+      // their screen still says they asked.
+      const until = this.restEndsAt(driverDid) ?? new Date(ask.until).getTime();
+      if (until !== new Date(ask.until).getTime()) this.restAsks.set(driverDid, { ...ask, until: new Date(until).toISOString() });
       if (until > now) continue;
       this.restAsks.delete(driverDid);
       // The moment is long past: there is nothing left to tell. (Somebody back on shift is not here at all — starting
       // a shift is what ends the waiting.)
       if (now - until > REST_NOTICE_LATE_MS) continue;
-      due.push({ kind: 'rested', ...who(driverDid) });
+      const rule = this.hoursRuleOf(driverDid);
+      due.push({ kind: 'rested', ...who(driverDid), limit: rule.shiftHours, rest: rule.restHours });
     }
     return due;
   }
@@ -849,12 +1013,17 @@ export class FleetService {
    * from on it: the end is what the rest owed is counted from, and a shift cannot be said to have ended while its phone
    * was still reporting from the road.
    */
-  uncouple(driverDid: string, observedAt?: string): Assignment {
+  uncouple(driverDid: string, observedAt?: string, idle?: { now: number }): Assignment {
     const active = this.activeForDriver(driverDid);
     if (!active) throw refused('NOT_COUPLED', said('refuse.fleet.driverNotCoupled'));
-    const ended = handedAt(observedAt, Date.now(), [active.startedAt, active.lastLocatedAt]);
+    // 2026-12-18 — A SHIFT LEFT RUNNING, ended by SeeBuyGet at its last sign of work (`idle`; shift-breaks.ts forgottenAt): not held after the
+    // last position heard, which a phone left on at home goes on sending; when it was ended is kept as `endedIdle`.
+    const ended = idle ? { at: handedAt(observedAt, idle.now, [active.startedAt]).at, receivedAt: undefined } : handedAt(observedAt, Date.now(), [active.startedAt, active.lastLocatedAt]);
     active.status = 'ended';
     active.endedAt = ended.at;
+    if (idle) active.endedIdle = new Date(idle.now).toISOString();
+    // A break running when the shift ends ends with it.
+    this.endBreak(active, Date.parse(ended.at));
     if (ended.receivedAt) active.endReceivedAt = ended.receivedAt;
     this.drivers.setAssignedVehicle(driverDid, undefined);
     void this.events.publish(GlosEvent.Pudo.DriverUncoupled, { assignmentId: active.assignmentId, driverDid, vehicleId: active.vehicleId }, { source: 'pudo' }).catch(() => undefined);
@@ -881,8 +1050,11 @@ export class FleetService {
   overview(managerDid?: string, now: number = Date.now()): {
     vehicles: { total: number; active: number; inUse: number; byClass: Record<string, number> };
     drivers: { total: number; onShift: number; offShift: number; byStatus: Record<string, number> };
-    sessions: { active: number; todayHours: number; list: Array<{ driverDid: string; driverName: string; vehicleId: string; plate: string; vehicleClass: string; startedAt: string; hoursOnDuty: number; overLimit: boolean; location?: { lat: number; lng: number }; lastLocatedAt?: string }> };
-    /** FP8 — the limits every hours figure above is read against. */
+    sessions: { active: number; todayHours: number; list: Array<{ driverDid: string; driverName: string; vehicleId: string; plate: string; vehicleClass: string; startedAt: string; hoursOnDuty: number; overLimit: boolean; limit: number; location?: { lat: number; lng: number }; lastLocatedAt?: string }> };
+    /**
+     * FP8 — the limits every hours figure above is read against. 2026-12-18 — the office's country's (its drivers work there);
+     * the network's own view, across countries, the defaults — each shift's row carries its own driver's `limit`.
+     */
     hours: { limit: number; rest: number };
     /** A position carries WHEN it was reported: a vehicle that went dark an hour ago must not read as moving. */
     positions: Array<{ plate: string; vehicleClass: string; driverName: string; location: { lat: number; lng: number }; hoursOnDuty: number; lastLocatedAt?: string }>;
@@ -896,7 +1068,9 @@ export class FleetService {
     const list = activeSessions.map((a) => {
       const d = this.drivers.get(a.driverDid);
       const v = this.vehicles.get(a.vehicleId);
-      return { driverDid: a.driverDid, driverName: d.displayName, vehicleId: v.vehicleId, plate: v.plate, vehicleClass: v.vehicleClass, startedAt: a.startedAt, hoursOnDuty: hoursOf(a), overLimit: hoursOf(a) > MAX_ON_DUTY_HOURS, location: a.location, ...(a.lastLocatedAt ? { lastLocatedAt: a.lastLocatedAt } : {}) };
+      // 2026-12-18 — read against the shift limit of the driver's own country.
+      const limit = this.hoursRuleOf(a.driverDid).shiftHours;
+      return { driverDid: a.driverDid, driverName: d.displayName, vehicleId: v.vehicleId, plate: v.plate, vehicleClass: v.vehicleClass, startedAt: a.startedAt, hoursOnDuty: hoursOf(a), overLimit: hoursOf(a) > limit, limit, location: a.location, ...(a.lastLocatedAt ? { lastLocatedAt: a.lastLocatedAt } : {}) };
     });
     const todayHours = Math.round(all.filter((a) => new Date(a.startedAt).getTime() >= dayStart).reduce((s, a) => s + hoursOf(a), 0) * 100) / 100;
 
@@ -907,12 +1081,19 @@ export class FleetService {
     const byStatus: Record<string, number> = {};
     for (const d of allDrivers) byStatus[d.status] = (byStatus[d.status] ?? 0) + 1;
     const onShift = new Set(activeSessions.map((a) => a.driverDid)).size;
+    let officeCountry: string | undefined;
+    try {
+      officeCountry = managerDid ? this.drivers.countryOfOffice(managerDid) : undefined;
+    } catch {
+      /* an office no longer on record: the defaults */
+    }
+    const officeHours = driverHoursOf(officeCountry);
 
     return {
       vehicles: { total: allVehicles.length, active: allVehicles.filter((v) => v.status === 'ACTIVE').length, inUse: activeSessions.length, byClass },
       drivers: { total: allDrivers.length, onShift, offShift: allDrivers.length - onShift, byStatus },
       sessions: { active: activeSessions.length, todayHours, list },
-      hours: { limit: MAX_ON_DUTY_HOURS, rest: MIN_REST_HOURS },
+      hours: { limit: officeHours.shiftHours, rest: officeHours.restHours },
       positions: list.filter((s) => s.location).map((s) => ({ plate: s.plate, vehicleClass: s.vehicleClass, driverName: s.driverName, location: s.location!, hoursOnDuty: s.hoursOnDuty, ...(s.lastLocatedAt ? { lastLocatedAt: s.lastLocatedAt } : {}) })),
     };
   }

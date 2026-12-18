@@ -338,8 +338,9 @@ export function createDriverApi(sbg: SbgClient) {
     setMinEarn: (did: string, amount?: number) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/min-earn', { params: { path: { did } }, body: { amount } })),
 
-    snoozeWork: (did: string, minutes?: number) =>
-      sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/snooze', { params: { path: { did } }, body: { minutes } })),
+    /** 2026-12-18 — `asBreak`: a break of `minutes` (shift-breaks.ts), free time that counts as one; else offers held while the driver goes on. */
+    snoozeWork: (did: string, minutes?: number, asBreak = false) =>
+      sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/snooze', { params: { path: { did } }, body: { minutes, ...(asBreak ? { break: true } : {}) } })),
 
     /** Take work again, now. */
     resumeWork: (did: string) => sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/resume', { params: { path: { did } } })),

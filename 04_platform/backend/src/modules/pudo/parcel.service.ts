@@ -5206,6 +5206,19 @@ export class ParcelService implements OnApplicationBootstrap {
   }
 
   /**
+   * 2026-12-18 — WHETHER A PARCEL IS IN THIS DRIVER'S HANDS NOW (under their account or their pass): its last step scanned onto them, and on
+   * the road still. A shift left running is never ended for the driver while one is (shift-breaks.ts forgottenAt).
+   */
+  inHandsOf(ids: readonly string[]): boolean {
+    const mine = new Set(ids.filter(Boolean));
+    for (const p of this.parcelsOfRider.ofAny([...mine])) {
+      const last = p.scans[p.scans.length - 1];
+      if (p.status === 'On_Bus' && last?.status === 'On_Bus' && mine.has(last.by)) return true;
+    }
+    return false;
+  }
+
+  /**
    * WHERE AN INDEPENDENT RIDER STANDS: the parcels in their hands — scanned onto them and not yet off — and the loads they
    * carry; and those they have handed on. A fleet's driver is not capped here: the fleet was vetted and answers for them.
    */

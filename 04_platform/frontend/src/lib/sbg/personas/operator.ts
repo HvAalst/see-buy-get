@@ -1308,6 +1308,14 @@ export function createOperatorApi(sbg: SbgClient) {
             params: { path: { country }, query: Object.fromEntries(Object.entries(figures).map(([k, v]) => [k, String(v)])) },
           } as never) as never,
       ),
+    /** 2026-12-18 — what these driving hours would do at once in the country: drivers past a lower shift limit, drivers who would rest longer. */
+    driverHoursImpact: (country: string, figures: Record<string, number>) =>
+      sbg.request<{ country: string; current: Record<string, number>; next: Record<string, number>; overShift: number; restLonger: number }>(
+        (c) =>
+          c.GET('/v1/sbg/country-checklists/{country}/driver-hours/impact' as never, {
+            params: { path: { country }, query: Object.fromEntries(Object.entries(figures).map(([k, v]) => [k, String(v)])) },
+          } as never) as never,
+      ),
     /**
      * 2026-12-13 — the staff library: files per country, in folders (the owner: "a folder structure in the console for staff
      * per country"). A shelf is a country, or every country (`*`). A file goes outside only once a second member of staff

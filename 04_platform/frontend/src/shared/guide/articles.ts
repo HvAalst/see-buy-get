@@ -221,6 +221,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'papers-that-expire', apps: ['fleet', 'driver', 'console'], group: 'account', steps: 6, notes: ['why', 'why', 'rare', 'note', 'note'] },
   { id: 'hand-back', apps: ['driver', 'agent', 'fleet'], group: 'freight', steps: 4, notes: ['note'] },
   { id: 'hours-of-service', apps: ['driver', 'fleet'], group: 'freight', steps: 6, notes: ['why'] },
+  // 2026-12-18 — a break within a shift, its reminder, the fleet office's line, and a shift left running (the owner: "build 1 to 5").
+  { id: 'driver-breaks', apps: ['driver', 'fleet'], group: 'daily', steps: 5, notes: ['note', 'why'] },
   { id: 'when-to-change', apps: ['agent', 'mdp', 'fleet', 'driver', 'vendor', 'send', 'home', 'console'], group: 'account', site: true, steps: 2, notes: ['careful'] },
   // 2026-11-01/02 — the apps feel native (the owner: "If needed, update the help pages too"). All inside the apps: none is
   // about getting in or getting started on the public site, which keeps its own list (help.test).

@@ -1,5 +1,5 @@
 import { CountryChecklistService } from './country-checklist.service';
-import { criminalRecordAsked, criminalRecordCountries, ruleBookOf, unclaimedRuleOf, useCountryRuleBook, waitingLimitsOf, WAITING_LIMITS_DEFAULT } from './country-checklist';
+import { criminalRecordAsked, criminalRecordCountries, driverHoursBad, driverHoursOf, DRIVER_HOURS_DEFAULT, ruleBookOf, unclaimedRuleOf, useCountryRuleBook, waitingLimitsOf, WAITING_LIMITS_DEFAULT } from './country-checklist';
 
 /*
  * 2026-12-15 — A COUNTRY'S TICK LIST BEFORE IT IS SWITCHED ON (E8), and the two rules read from it: what is done with goods
@@ -112,7 +112,10 @@ describe('a country’s tick list', () => {
     // Nothing set: the figures every country had before.
     expect(waitingLimitsOf('KE')).toEqual({ recordRemindDays: 14, recordOverdueDays: 30, boxAtShopDays: 7, boxWithDriverDays: 2 });
     expect(waitingLimitsOf(undefined)).toEqual(WAITING_LIMITS_DEFAULT);
-    expect(list.view('KE').settings).toEqual([{ item: 'waiting_limits', state: 'open', changes: [] }]);
+    expect(list.view('KE').settings).toEqual([
+      { item: 'waiting_limits', state: 'open', changes: [] },
+      { item: 'driver_hours', state: 'open', changes: [] },
+    ]);
     // Refused before anything is written: every figure, a whole number within its bounds, staff told a week after the reminder, and why.
     for (const bad of [
       { ...limits, recordRemindDays: 6 },
@@ -148,6 +151,62 @@ describe('a country’s tick list', () => {
     list.tick('KE', 'waiting_limits', { value: { ...limits, boxAtShopDays: 9 }, ...why }, boris, NOW + 2000);
     expect(list.summaries(['KE'])).toEqual([{ country: 'KE', done: 0, total: 2, waiting: 1, unclaimed: false }]);
     expect(waitingLimitsOf('KE').boxAtShopDays).toBe(5);
+  });
+
+  it('2026-12-18 — a country’s own driving hours: the defaults until set, bounded both ways, the smallest part never above the break, confirmed by a second', () => {
+    const hours = { shiftHours: 10, restHours: 11, breakAfterMinutes: 240, breakMinutes: 30, breakPartMinutes: 15 };
+    const why = { source: 'The national road transport act, hours of drivers' };
+    // Nothing set: the figures every country had before, and the EU's break.
+    expect(driverHoursOf('KE')).toEqual({ shiftHours: 13, restHours: 9, breakAfterMinutes: 270, breakMinutes: 45, breakPartMinutes: 15 });
+    expect(driverHoursOf(undefined)).toEqual(DRIVER_HOURS_DEFAULT);
+    // The bounds, both ways, as a pure check the console's form and the impact read share.
+    expect(driverHoursBad(hours)).toBeUndefined();
+    expect(driverHoursBad(DRIVER_HOURS_DEFAULT)).toBeUndefined();
+    expect(driverHoursBad({ ...hours, breakMinutes: 20, breakPartMinutes: 25 })).toBe('breakPartMinutes');
+    expect(driverHoursBad({ ...hours, breakMinutes: 20, breakPartMinutes: 20 })).toBeUndefined();
+    // Refused before anything is written: each a whole number within its least and most, the part no longer than the break.
+    for (const [bad, field] of [
+      [{ ...hours, shiftHours: 5 }, 'shiftHours'],
+      [{ ...hours, shiftHours: 17 }, 'shiftHours'],
+      [{ ...hours, restHours: 6 }, 'restHours'],
+      [{ ...hours, restHours: 13 }, 'restHours'],
+      [{ ...hours, breakAfterMinutes: 119 }, 'breakAfterMinutes'],
+      [{ ...hours, breakAfterMinutes: 481 }, 'breakAfterMinutes'],
+      [{ ...hours, breakMinutes: 14 }, 'breakMinutes'],
+      [{ ...hours, breakMinutes: 61 }, 'breakMinutes'],
+      [{ ...hours, breakPartMinutes: 9 }, 'breakPartMinutes'],
+      [{ ...hours, breakPartMinutes: 31 }, 'breakPartMinutes'],
+      [{ ...hours, breakMinutes: 15, breakPartMinutes: 20 }, 'breakPartMinutes'],
+      [{ ...hours, shiftHours: 10.5 }, 'shiftHours'],
+      [{ ...hours, restHours: '11' }, 'restHours'],
+      [{ shiftHours: 10, restHours: 11, breakAfterMinutes: 240, breakMinutes: 30 }, 'breakPartMinutes'],
+    ] as const) {
+      let thrown: unknown;
+      try {
+        list.tick('KE', 'driver_hours', { value: bad, ...why }, amina, NOW);
+      } catch (err) {
+        thrown = err;
+      }
+      expect(String((thrown as Error)?.message)).toMatch(/five driving-hours figures/);
+      expect((thrown as { params?: { field?: string } }).params?.field).toBe(field);
+    }
+    expect(() => list.tick('KE', 'driver_hours', { value: hours, source: 'why' }, amina, NOW)).toThrow(/Say why these figures/);
+    expect(list.view('KE').settings.find((s) => s.item === 'driver_hours')).toMatchObject({ state: 'open', changes: [] });
+    // Ticked: waiting changes nothing; the one who ticked cannot confirm; a second person does.
+    list.tick('KE', 'driver_hours', { value: hours, ...why }, amina, NOW);
+    expect(driverHoursOf('KE').shiftHours).toBe(13);
+    expect(() => list.confirm('KE', 'driver_hours', amina, NOW)).toThrow(/not the one who ticked it/);
+    const done = list.confirm('KE', 'driver_hours', boris, NOW + 1000);
+    expect(done.settings.find((s) => s.item === 'driver_hours')).toMatchObject({ state: 'done', current: { value: hours, source: why.source, confirmedBy: 'Boris Petrov' } });
+    expect(driverHoursOf('ke')).toEqual(hours);
+    expect(driverHoursOf('UG')).toEqual(DRIVER_HOURS_DEFAULT);
+    // The waiting limits are untouched, and neither is a line of the law.
+    expect(waitingLimitsOf('KE')).toEqual(WAITING_LIMITS_DEFAULT);
+    expect(done).toMatchObject({ done: 0, total: 2, complete: false });
+    // A change waiting shows as waiting on the country's row; the hours in force stay until it is confirmed.
+    list.tick('KE', 'driver_hours', { value: { ...hours, shiftHours: 12 }, ...why }, boris, NOW + 2000);
+    expect(list.summaries(['KE'])).toEqual([{ country: 'KE', done: 0, total: 2, waiting: 1, unclaimed: false }]);
+    expect(driverHoursOf('KE').shiftHours).toBe(10);
   });
 
   it('a hand-built rule book, for specs that need a country’s rules without the service', () => {

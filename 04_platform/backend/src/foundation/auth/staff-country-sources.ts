@@ -302,6 +302,7 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'GET sbg/country-checklists': list({ at: 'items', row: { field: 'country' } }),
   'GET sbg/country-checklists/:country': { country: 'param', name: 'country' },
   'GET sbg/country-checklists/:country/waiting-limits/impact': { country: 'param', name: 'country' },
+  'GET sbg/country-checklists/:country/driver-hours/impact': { country: 'param', name: 'country' },
   'POST sbg/country-checklists/:country/:item/tick': { country: 'param', name: 'country' },
   'POST sbg/country-checklists/:country/:item/confirm': { country: 'param', name: 'country' },
   'POST sbg/country-checklists/:country/:item/decline': { country: 'param', name: 'country' },

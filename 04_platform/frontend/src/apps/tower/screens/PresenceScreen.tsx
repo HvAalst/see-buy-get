@@ -66,6 +66,14 @@ import {
   TOLD_LABEL,
   impactFigures,
   impactLines,
+  DRIVER_HOURS_BOUNDS,
+  HOURS_BOUNDS_LABEL,
+  HOURS_FIELDS,
+  HOURS_LABEL,
+  SETTING_DEFAULT,
+  hoursImpactFigures,
+  type DriverHours,
+  type DriverHoursImpact,
   type WaitingLimits,
   type WaitingLimitsImpact,
   type ChecklistDraft,
@@ -816,6 +824,7 @@ function CountryTickList({ row, state, actions }: { row: PresenceRow; state: Tow
                       key={view.item}
                       view={view}
                       impact={client ? (figures) => client.api.waitingLimitsImpact(row.jurisdiction, { ...figures }) : undefined}
+                      hoursImpact={client ? (figures) => client.api.driverHoursImpact(row.jurisdiction, { ...figures }) : undefined}
                       on={on}
                       busy={busy}
                       who={state.who?.name}
@@ -882,6 +891,8 @@ function TickRow(props: {
   onDeclineSend: () => void;
   /** 2026-12-17 (round 5, V3) — reads what these waiting figures would raise at once in the country (the country's own figures only). */
   impact?: (figures: WaitingLimits) => Promise<{ error?: unknown; data?: unknown }>;
+  /** 2026-12-18 — reads what these driving hours would do at once in the country (its driving hours only). */
+  hoursImpact?: (figures: DriverHours) => Promise<{ error?: unknown; data?: unknown }>;
 }) {
   const t = useT();
   const { view, busy, editing, declining } = props;
@@ -907,7 +918,7 @@ function TickRow(props: {
             {view.current.confirmedBy ? <div>{t('tower.checklist.confirmedBy', { who: view.current.confirmedBy, when: when(view.current.confirmedAt ?? view.current.at) })}</div> : null}
           </>
         ) : view.pending ? null : own ? (
-          <div>{t('tower.checklist.defaultsHold', { line: answerLine(view.item, WAITING_LIMITS_DEFAULT, t) })}</div>
+          <div>{t('tower.checklist.defaultsHold', { line: answerLine(view.item, view.item === 'driver_hours' ? SETTING_DEFAULT.driver_hours : WAITING_LIMITS_DEFAULT, t) })}</div>
         ) : (
           <div>{t('tower.checklist.nothingYet')}</div>
         )}
@@ -934,7 +945,8 @@ function TickRow(props: {
           </details>
         ) : null}
         {editing ? <TickForm item={view.item} draft={editing} set={set} /> : null}
-        {props.impact && declining === null ? <LimitsImpact figures={impactFigures(view, editing)} read={props.impact} /> : null}
+        {props.impact && declining === null && view.item === 'waiting_limits' ? <LimitsImpact figures={impactFigures(view, editing)} read={props.impact} /> : null}
+        {props.hoursImpact && declining === null && view.item === 'driver_hours' ? <HoursImpact figures={hoursImpactFigures(view, editing)} read={props.hoursImpact} /> : null}
         {declining !== null ? (
           <label class="cfield">
             <span class="cfield__label">{t('tower.checklist.declineReason')}</span>
@@ -1051,12 +1063,79 @@ function LimitsImpact({ figures, read }: { figures: WaitingLimits | null; read: 
   );
 }
 
+/**
+ * 2026-12-18 — WHAT THESE DRIVING HOURS WOULD DO AT ONCE, under the hours being typed and under a change waiting for a second person: a
+ * lower shift limit stops new work at once for a driver already past it, a longer rest keeps drivers off duty longer. Said before it is
+ * proposed and before it is confirmed, as for the waiting limits. Read from the server a moment after the last figure typed.
+ */
+function HoursImpact({ figures, read }: { figures: DriverHours | null; read: (figures: DriverHours) => Promise<{ error?: unknown; data?: unknown }> }) {
+  const t = useT();
+  const key = figures ? JSON.stringify(figures) : '';
+  const [shown, setShown] = useState<{ key: string; overShift: number; restLonger: number } | { key: string; failed: true } | null>(null);
+  useEffect(() => {
+    if (!figures) return undefined;
+    let live = true;
+    const id = setTimeout(() => {
+      void read(figures).then(
+        (r) => {
+          if (!live) return;
+          const data = r.data as DriverHoursImpact | undefined;
+          setShown(r.error || typeof data?.overShift !== 'number' ? { key, failed: true } : { key, overShift: data.overShift, restLonger: data.restLonger ?? 0 });
+        },
+        () => live && setShown({ key, failed: true }),
+      );
+    }, 300);
+    return () => {
+      live = false;
+      clearTimeout(id);
+    };
+    // `read` is left out: a function written in the screen, new at each draw, the same question.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  if (!figures || !shown || shown.key !== key) return null;
+  if ('failed' in shown) return <p class="chint" role="status">{t('tower.checklist.impact.failed')}</p>;
+  const lines = [
+    ...(shown.overShift > 0 ? [{ id: 'over', text: t('tower.checklist.impact.overShift', { n: shown.overShift }) }] : []),
+    ...(shown.restLonger > 0 ? [{ id: 'rest', text: t('tower.checklist.impact.restLonger', { n: shown.restLonger }) }] : []),
+  ];
+  return (
+    <div style="margin-top:8px" role="status">
+      <span class="cfield__label">{t('tower.checklist.impact.hoursTitle')}</span>
+      {lines.length ? (
+        <ul class="twr-checklist">
+          {lines.map((l) => (
+            <li key={l.id} class="is-missing">
+              <Icon name="warning" size={14} />
+              <span>{l.text}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="chint">{t('tower.checklist.impact.hoursNone')}</p>
+      )}
+    </div>
+  );
+}
+
 /** The answer an item is ticked with: every part chosen from what the law can say, and where it is written. */
 function TickForm({ item, draft, set }: { item: ChecklistItem; draft: ChecklistDraft; set: (patch: Partial<ChecklistDraft>) => void }) {
   const t = useT();
   return (
     <div style="margin-top:8px">
-      {item === 'waiting_limits' ? (
+      {item === 'driver_hours' ? (
+        <>
+          <p class="chint">{t('tower.checklist.f.hoursHint')}</p>
+          <div class="twr-corridorform">
+            {HOURS_FIELDS.map((f) => (
+              <label key={f} class="cfield">
+                <span class="cfield__label">{t(HOURS_LABEL[f])}</span>
+                <input class="cinput" type="number" inputMode="numeric" min={DRIVER_HOURS_BOUNDS[f].least} max={DRIVER_HOURS_BOUNDS[f].most} step="1" value={draft.hours[f]} onInput={(e) => set({ hours: { ...draft.hours, [f]: e.currentTarget.value } })} />
+                <span class="chint">{t(HOURS_BOUNDS_LABEL[f], { least: DRIVER_HOURS_BOUNDS[f].least, most: DRIVER_HOURS_BOUNDS[f].most })}</span>
+              </label>
+            ))}
+          </div>
+        </>
+      ) : item === 'waiting_limits' ? (
         <div class="twr-corridorform">
           {LIMIT_FIELDS.map((f) => (
             <label key={f} class="cfield">

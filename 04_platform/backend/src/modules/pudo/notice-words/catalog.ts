@@ -52,6 +52,7 @@ import { EN_BUYER_RETURNS } from './en/buyer-returns';
 import { EN_SHOP_HOURS } from './en/shop-hours';
 import { EN_CLOSED_BOX } from './en/closed-box';
 import { EN_LEFT_ABOARD } from './en/left-aboard';
+import { EN_SHIFT_BREAKS } from './en/shift-breaks';
 import { SW_BELL } from './sw/bell';
 import { SW_DISPATCHER_A } from './sw/dispatcher-a';
 import { SW_DISPATCHER_B } from './sw/dispatcher-b';
@@ -102,6 +103,7 @@ import { SW_BUYER_RETURNS } from './sw/buyer-returns';
 import { SW_SHOP_HOURS } from './sw/shop-hours';
 import { SW_CLOSED_BOX } from './sw/closed-box';
 import { SW_LEFT_ABOARD } from './sw/left-aboard';
+import { SW_SHIFT_BREAKS } from './sw/shift-breaks';
 import { NL_BELL } from './nl/bell';
 import { NL_DISPATCHER_A } from './nl/dispatcher-a';
 import { NL_DISPATCHER_B } from './nl/dispatcher-b';
@@ -152,6 +154,7 @@ import { NL_BUYER_RETURNS } from './nl/buyer-returns';
 import { NL_SHOP_HOURS } from './nl/shop-hours';
 import { NL_CLOSED_BOX } from './nl/closed-box';
 import { NL_LEFT_ABOARD } from './nl/left-aboard';
+import { NL_SHIFT_BREAKS } from './nl/shift-breaks';
 import { AM_BELL } from './am/bell';
 import { AM_DISPATCHER_A } from './am/dispatcher-a';
 import { AM_DISPATCHER_B } from './am/dispatcher-b';
@@ -202,6 +205,7 @@ import { AM_BUYER_RETURNS } from './am/buyer-returns';
 import { AM_SHOP_HOURS } from './am/shop-hours';
 import { AM_CLOSED_BOX } from './am/closed-box';
 import { AM_LEFT_ABOARD } from './am/left-aboard';
+import { AM_SHIFT_BREAKS } from './am/shift-breaks';
 import { BG_BELL } from './bg/bell';
 import { BG_DISPATCHER_A } from './bg/dispatcher-a';
 import { BG_DISPATCHER_B } from './bg/dispatcher-b';
@@ -252,6 +256,7 @@ import { BG_BUYER_RETURNS } from './bg/buyer-returns';
 import { BG_SHOP_HOURS } from './bg/shop-hours';
 import { BG_CLOSED_BOX } from './bg/closed-box';
 import { BG_LEFT_ABOARD } from './bg/left-aboard';
+import { BG_SHIFT_BREAKS } from './bg/shift-breaks';
 
 /** Each part's English, by its file: a key is in one part only. */
 export const NOTICE_AREAS = {
@@ -305,6 +310,7 @@ export const NOTICE_AREAS = {
   'shop-hours': EN_SHOP_HOURS,
   'closed-box': EN_CLOSED_BOX,
   'left-aboard': EN_LEFT_ABOARD,
+  'shift-breaks': EN_SHIFT_BREAKS,
 } as const;
 
 export const NOTICE_EN = {
@@ -358,6 +364,7 @@ export const NOTICE_EN = {
   ...EN_SHOP_HOURS,
   ...EN_CLOSED_BOX,
   ...EN_LEFT_ABOARD,
+  ...EN_SHIFT_BREAKS,
 } as const;
 
 export type NoticeKey = keyof typeof NOTICE_EN;
@@ -415,6 +422,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'shop-hours': SW_SHOP_HOURS,
     'closed-box': SW_CLOSED_BOX,
     'left-aboard': SW_LEFT_ABOARD,
+    'shift-breaks': SW_SHIFT_BREAKS,
   },
   nl: {
     'bell': NL_BELL,
@@ -467,6 +475,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'shop-hours': NL_SHOP_HOURS,
     'closed-box': NL_CLOSED_BOX,
     'left-aboard': NL_LEFT_ABOARD,
+    'shift-breaks': NL_SHIFT_BREAKS,
   },
   am: {
     'bell': AM_BELL,
@@ -519,6 +528,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'shop-hours': AM_SHOP_HOURS,
     'closed-box': AM_CLOSED_BOX,
     'left-aboard': AM_LEFT_ABOARD,
+    'shift-breaks': AM_SHIFT_BREAKS,
   },
   bg: {
     'bell': BG_BELL,
@@ -571,6 +581,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'shop-hours': BG_SHOP_HOURS,
     'closed-box': BG_CLOSED_BOX,
     'left-aboard': BG_LEFT_ABOARD,
+    'shift-breaks': BG_SHIFT_BREAKS,
   },
 };
 

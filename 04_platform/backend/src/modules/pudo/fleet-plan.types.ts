@@ -150,6 +150,11 @@ export class PlanSettings {
   speedKmh: number;
   loadMin: number;
   unloadMin: number;
+  /**
+   * 2026-12-18 — the longest day a plan may ask for, in hours: the shift limit of the office's country (its drivers work there). The
+   * form's day-hours field goes no higher. Absent from a plan kept before it was said.
+   */
+  dayHoursMost?: number;
 }
 
 export class PlanTotals {

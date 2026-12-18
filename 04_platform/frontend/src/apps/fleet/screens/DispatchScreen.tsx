@@ -78,6 +78,12 @@ export function DispatchScreen({ state, actions }: { state: FleetState; actions:
           </div>
           {/* Every distance and price below hangs off this point, so it is said rather than assumed. */}
           <p class="hint" style="margin-top:8px">{v?.from.source === 'driver' ? t('fleet.dispatch.fromDriver', { name: me.name }) : t('fleet.dispatch.fromDepot', { name: me.name })}</p>
+          {/* 2026-12-18 — on a break (shift-breaks.ts): what is put on them waits in their bell, and nothing rings until it ends. */}
+          {me.onBreakUntil ? (
+            <p class="hint" data-on-break>
+              {t('fleet.dispatch.onBreak', { name: me.name, time: formatDate(me.onBreakUntil, { timeStyle: 'short' }) })}
+            </p>
+          ) : null}
         </Card>
       ) : null}
 

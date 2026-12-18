@@ -1543,4 +1543,6 @@ export const words: Record<string, string> = {
   "fleet.practice.dispatch": "በ“{dash}” ላይ “{card}”ን ይክፈቱ፣ ጭነት {code}ን ይምረጡ፣ “{put}”ንም ይንኩ። ጭነት የሚሄደው በፈረቃ ላይ ላለና ሰዓት ለቀረው አሽከርካሪ ብቻ ነው።",
   "fleet.practice.money": "በ“{dash}” ላይ “{card}”ን ይክፈቱ።",
   "fleet.practice.moneyRead": "እያንዳንዱ ጭነት ያስገኘው፣ የተከፈለው፣ እና አሁንም ለድርጅቱ የሚገባው።",
+  "fleet.drivers.onBreak": "እስከ {time} በእረፍት ላይ",
+  "fleet.dispatch.onBreak": "{name} እስከ {time} በእረፍት ላይ ናቸው። የሚሰጧቸው ጭነት በደወላቸው ውስጥ ይጠብቃል፦ እረፍቱ እስኪያበቃ በስልካቸው ላይ ምንም አይጮህም።",
 };

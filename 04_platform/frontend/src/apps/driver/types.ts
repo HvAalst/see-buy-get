@@ -275,6 +275,11 @@ export interface SessionView {
    * `tellWhenRested` that they asked to be told at that moment.
    */
   hours?: { onDuty: number; limit: number; over: boolean; near?: boolean; restOwed?: boolean; restHours: number; restUntil?: string; tellWhenRested?: boolean };
+  /**
+   * 2026-12-18 — the break (shift-breaks.ts): the one running (`from`, `until`), or — to the driver's own sign-in — that one is due: how
+   * long on shift since the last (breaks not counted), since when, and whether that was a break's end or the shift's start.
+   */
+  break?: { from?: string; until?: string; due?: { workedMin: number; since: string; afterBreak: boolean } };
   /** What a counter scans to hand this driver parcels: their badge and this shift's code. Sent to the driver's own
    *  sign-in only, and only on shift — see `badgeToShow`. */
   handoverPass?: string;

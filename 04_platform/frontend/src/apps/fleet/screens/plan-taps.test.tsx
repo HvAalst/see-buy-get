@@ -161,6 +161,13 @@ describe('the Fleet plan for a day, tapped through', () => {
     expect(host.querySelector('.plan__rules')).toBeNull();
   });
 
+  it('2026-12-18 — the day-hours field goes no higher than the shift limit of the office’s country, as the plan says it', async () => {
+    const base = plan();
+    await mount({ proposePlan: (async () => ({ data: { ...base, settings: { ...base.settings, dayHoursMost: 10 } } })) as never });
+    await tap(withText(host, 'button', t('fleet.plan.tune')));
+    expect((host.querySelector('#pl-hours') as HTMLInputElement).max).toBe('10');
+  });
+
   it('says before accepting that shippers are told, then writes the plan and says who accepted it', async () => {
     const proposed = keptOffPlan();
     const acceptPlan = vi.fn(async (_ask: PlanAsk) => ({ data: { ...proposed, accepted: { at: '2026-12-04T11:00:00.000Z', by: 'Amina Otieno' } } }));

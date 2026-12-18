@@ -1,8 +1,8 @@
 import { ManifestSheet } from '../../../shared/ui/ManifestSheet';
 import { useState } from 'preact/hooks';
 import { Button, Card, ErrorNote, Listing, Pill, ReadAloud } from '../../../shared/ui';
-import { useT } from '../../../shared/i18n';
-import { corridorState, freeDrivers, freeVehicles, overShiftLimit, shortDid, usableCorridors } from '../logic';
+import { formatDate, useT } from '../../../shared/i18n';
+import { corridorState, freeDrivers, freeVehicles, onBreakUntil, overShiftLimit, shortDid, usableCorridors } from '../logic';
 import type { AssignmentRow, CorridorRow } from '../types';
 import type { FleetActions, FleetState } from '../useFleetApp';
 
@@ -102,6 +102,8 @@ export function SessionsScreen({ state, actions }: SessionsScreenProps) {
                         <CorridorTag assignment={a} corridors={state.corridors} />
                         {/* FP8 — the office's own clock on the shift, against the server's limit. */}
                         {overShiftLimit(a.startedAt, state.dashboard?.hours?.limit) ? <Pill tone="danger">{t('fleet.sessions.overLimit')}</Pill> : null}
+                        {/* 2026-12-18 — on a break, and until when (shift-breaks.ts): nothing rings on their phone until it ends. */}
+                        {onBreakUntil(a) ? <Pill tone="idle">{t('fleet.drivers.onBreak', { time: formatDate(onBreakUntil(a)!, { timeStyle: 'short' }) })}</Pill> : null}
                       </span>
                     </span>
                     <span class="row__end">

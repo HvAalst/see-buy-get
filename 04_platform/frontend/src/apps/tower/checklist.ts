@@ -14,7 +14,7 @@ export const CHECKLIST_ITEMS = ['unclaimed_goods', 'criminal_record'] as const;
  * 2026-12-17 (round 4) — a country's own figures, on the same list (backend country-checklist.ts SETTING_ITEMS): ticked and confirmed
  * the same way, with why in place of where the law is; never counted in the tick list's total, and the defaults hold until set.
  */
-export const SETTING_ITEMS = ['waiting_limits'] as const;
+export const SETTING_ITEMS = ['waiting_limits', 'driver_hours'] as const;
 export type ChecklistItem = (typeof CHECKLIST_ITEMS)[number] | (typeof SETTING_ITEMS)[number];
 export const isSetting = (item: ChecklistItem): boolean => (SETTING_ITEMS as readonly string[]).includes(item);
 
@@ -42,6 +42,47 @@ export const LIMIT_LABEL: Record<keyof WaitingLimits, MessageKey> = {
   boxAtShopDays: 'tower.checklist.f.boxAtShopDays',
   boxWithDriverDays: 'tower.checklist.f.boxWithDriverDays',
 };
+/**
+ * 2026-12-18 — a country's driving hours (backend DriverHours): the shift limit and the rest after it in whole hours, the break within a
+ * shift in whole minutes — when it is due, how long it is, the smallest part counted.
+ */
+export interface DriverHours {
+  shiftHours: number;
+  restHours: number;
+  breakAfterMinutes: number;
+  breakMinutes: number;
+  breakPartMinutes: number;
+}
+export const HOURS_FIELDS = ['shiftHours', 'restHours', 'breakAfterMinutes', 'breakMinutes', 'breakPartMinutes'] as const;
+/** The hours where a country set none: as the server holds them (DRIVER_HOURS_DEFAULT). */
+export const DRIVER_HOURS_DEFAULT: DriverHours = { shiftHours: 13, restHours: 9, breakAfterMinutes: 270, breakMinutes: 45, breakPartMinutes: 15 };
+/** Each figure's floor and ceiling, as the server holds them (DRIVER_HOURS_BOUNDS); the smallest part never longer than the break. */
+export const DRIVER_HOURS_BOUNDS: Record<keyof DriverHours, { least: number; most: number }> = {
+  shiftHours: { least: 6, most: 16 },
+  restHours: { least: 7, most: 12 },
+  breakAfterMinutes: { least: 120, most: 480 },
+  breakMinutes: { least: 15, most: 60 },
+  breakPartMinutes: { least: 10, most: 30 },
+};
+export const HOURS_LABEL: Record<keyof DriverHours, MessageKey> = {
+  shiftHours: 'tower.checklist.f.shiftHours',
+  restHours: 'tower.checklist.f.restHours',
+  breakAfterMinutes: 'tower.checklist.f.breakAfterMinutes',
+  breakMinutes: 'tower.checklist.f.breakMinutes',
+  breakPartMinutes: 'tower.checklist.f.breakPartMinutes',
+};
+/** Each figure's least and most, said in its own unit. */
+export const HOURS_BOUNDS_LABEL: Record<keyof DriverHours, MessageKey> = {
+  shiftHours: 'tower.checklist.f.hoursBounds',
+  restHours: 'tower.checklist.f.hoursBounds',
+  breakAfterMinutes: 'tower.checklist.f.minutesBounds',
+  breakMinutes: 'tower.checklist.f.minutesBounds',
+  breakPartMinutes: 'tower.checklist.f.minutesBounds',
+};
+
+/** The defaults of one of the country's own figures, said while it set none. */
+export const SETTING_DEFAULT: Record<(typeof SETTING_ITEMS)[number], WaitingLimits | DriverHours> = { waiting_limits: WAITING_LIMITS_DEFAULT, driver_hours: DRIVER_HOURS_DEFAULT };
+
 export const UNCLAIMED_NOTICES = ['app', 'letter', 'public'] as const;
 export const UNCLAIMED_AFTER = ['kept', 'charity', 'destroyed', 'sold'] as const;
 export const SHOP_DOES = ['to_hub', 'keep'] as const;
@@ -61,7 +102,7 @@ export interface CriminalRecordRule {
 }
 
 export interface ChecklistAnswer {
-  value: Partial<UnclaimedGoodsRule> & Partial<CriminalRecordRule> & Partial<WaitingLimits>;
+  value: Partial<UnclaimedGoodsRule> & Partial<CriminalRecordRule> & Partial<WaitingLimits> & Partial<DriverHours>;
   source: string;
   note?: string;
   by: string;
@@ -125,6 +166,7 @@ export const ITEM_LABEL: Record<ChecklistItem, MessageKey> = {
   unclaimed_goods: 'tower.checklist.item.unclaimed_goods',
   criminal_record: 'tower.checklist.item.criminal_record',
   waiting_limits: 'tower.checklist.item.waiting_limits',
+  driver_hours: 'tower.checklist.item.driver_hours',
 };
 export const STATE_LABEL: Record<ChecklistState, MessageKey> = {
   open: 'tower.checklist.state.open',
@@ -157,6 +199,11 @@ export const STATE_TAG: Record<ChecklistState, string> = { open: 'ctag--warn', w
 
 /** An answer in one line, in the reader's language. */
 export function answerLine(item: ChecklistItem, value: ChecklistAnswer['value'], t: Translate): string {
+  if (item === 'driver_hours') {
+    const v = value as Partial<DriverHours>;
+    if (HOURS_FIELDS.some((f) => !v[f])) return '—';
+    return t('tower.checklist.hoursLine', { shift: v.shiftHours!, rest: v.restHours!, after: v.breakAfterMinutes!, length: v.breakMinutes!, part: v.breakPartMinutes! });
+  }
   if (item === 'waiting_limits') {
     const v = value as Partial<WaitingLimits>;
     if (LIMIT_FIELDS.some((f) => !v[f])) return '—';
@@ -180,6 +227,8 @@ export interface ChecklistDraft {
   who: RecordWho[];
   /** 2026-12-17 — the waiting limits, as typed. */
   limits: Record<keyof WaitingLimits, string>;
+  /** 2026-12-18 — the driving hours, as typed. */
+  hours: Record<keyof DriverHours, string>;
   source: string;
   note: string;
 }
@@ -196,6 +245,7 @@ export function draftOf(view: ChecklistItemView): ChecklistDraft {
     who: [...(v.asked ?? [])],
     // Started from the figures in force, else the defaults: a country changes one figure without typing all four again.
     limits: Object.fromEntries(LIMIT_FIELDS.map((f) => [f, String(v[f] ?? WAITING_LIMITS_DEFAULT[f])])) as Record<keyof WaitingLimits, string>,
+    hours: Object.fromEntries(HOURS_FIELDS.map((f) => [f, String(v[f] ?? DRIVER_HOURS_DEFAULT[f])])) as Record<keyof DriverHours, string>,
     source: from?.source ?? '',
     note: from?.note ?? '',
   };
@@ -203,6 +253,15 @@ export function draftOf(view: ChecklistItemView): ChecklistDraft {
 
 /** Why a tick cannot be sent yet, said beside the button; null when it can. */
 export function draftBlocker(item: ChecklistItem, d: ChecklistDraft): MessageKey | null {
+  if (item === 'driver_hours') {
+    for (const f of HOURS_FIELDS) {
+      const typed = (d.hours?.[f] ?? '').trim();
+      const n = Number(typed);
+      if (!/^\d+$/.test(typed) || n < DRIVER_HOURS_BOUNDS[f].least || n > DRIVER_HOURS_BOUNDS[f].most) return 'tower.checklist.block.hours';
+    }
+    if (Number(d.hours.breakPartMinutes) > Number(d.hours.breakMinutes)) return 'tower.checklist.block.hoursPart';
+    return d.source.trim().length < 5 ? 'tower.checklist.block.why' : null;
+  }
   if (item === 'waiting_limits') {
     for (const f of LIMIT_FIELDS) {
       const typed = (d.limits?.[f] ?? '').trim();
@@ -223,6 +282,7 @@ export function draftBlocker(item: ChecklistItem, d: ChecklistDraft): MessageKey
 
 /** What a tick sends for its item. */
 export function valueOf(item: ChecklistItem, d: ChecklistDraft): Record<string, unknown> {
+  if (item === 'driver_hours') return Object.fromEntries(HOURS_FIELDS.map((f) => [f, Number(d.hours[f])]));
   if (item === 'waiting_limits') return Object.fromEntries(LIMIT_FIELDS.map((f) => [f, Number(d.limits[f])]));
   if (item === 'unclaimed_goods') return { keptDays: Number(d.keptDays), notice: d.notice, after: d.after, shopDoes: d.shopDoes };
   return { asked: RECORD_WHO.filter((w) => d.who.includes(w)) };
@@ -311,4 +371,30 @@ export function impactLines(
     n: raised[f]!,
     who: TOLD_KINDS.filter((k) => (told?.[f]?.[k] ?? 0) > 0).map((k) => ({ kind: k, n: told![f]![k]! })),
   }));
+}
+
+/**
+ * 2026-12-18 — what new driving hours would do at once in the country (backend DriverHoursImpactView). Read only: drivers on shift now past
+ * a lower shift limit (nothing new is offered them from that moment, and they are told), drivers off duty who would rest longer.
+ */
+export interface DriverHoursImpact {
+  country: string;
+  current: DriverHours;
+  next: DriverHours;
+  overShift: number;
+  restLonger: number;
+}
+
+/**
+ * 2026-12-18 — THE DRIVING HOURS WHOSE IMPACT IS SHOWN, before they hold, as for the waiting limits: those being typed as soon as each is
+ * within its bounds (before why is given), else the change waiting for a second person. None for another item, or hours the server refuses.
+ */
+export function hoursImpactFigures(view: ChecklistItemView, editing: ChecklistDraft | null): DriverHours | null {
+  if (view.item !== 'driver_hours') return null;
+  if (editing) {
+    const why = draftBlocker('driver_hours', editing);
+    return why === null || why === 'tower.checklist.block.why' ? (valueOf('driver_hours', editing) as unknown as DriverHours) : null;
+  }
+  const v = view.pending?.value;
+  return v && HOURS_FIELDS.every((f) => typeof v[f] === 'number') ? (Object.fromEntries(HOURS_FIELDS.map((f) => [f, v[f]])) as unknown as DriverHours) : null;
 }

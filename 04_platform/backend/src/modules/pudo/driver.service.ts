@@ -255,6 +255,11 @@ export class DriverService {
     return driver;
   }
 
+  /** 2026-12-18 — the country a fleet's office stands in: where its drivers work (countryOfWork). Throws where no such office is on record. */
+  countryOfOffice(managerDid: string): string {
+    return this.managers.get(managerDid).jurisdiction ?? NETWORK_JURISDICTION;
+  }
+
   countryOfWork(did: string): string {
     const driver = this.require(did);
     if (driver.managerDid) {

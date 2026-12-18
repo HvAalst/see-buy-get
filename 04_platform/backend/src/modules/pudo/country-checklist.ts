@@ -10,6 +10,7 @@
  *   the box is kept where it is, still its owner's — and no store is offered it back (E7);
  * - a criminal record: asked of nobody (off by default);
  * - 2026-12-17 — the waiting limits (a country's own figures, SETTING_ITEMS): the defaults every country had before.
+ * - 2026-12-18 — its driving hours (SETTING_ITEMS too): the shift limit and rest every country had before, the EU's break.
  *
  * A unit test sets its own answers with `useCountryRuleBook({ … })` and clears them with `useCountryRuleBook(undefined)`.
  */
@@ -56,7 +57,7 @@ export interface CriminalRecordRule {
  * hold, and a country is never kept from switching on for want of them. Set the same way — an administrator of the country gives the
  * four figures with why, a second member of staff confirms — and read by ONE function, `waitingLimitsOf`.
  */
-export const SETTING_ITEMS = ['waiting_limits'] as const;
+export const SETTING_ITEMS = ['waiting_limits', 'driver_hours'] as const;
 export type SettingItem = (typeof SETTING_ITEMS)[number];
 /** Every line a country's tick list keeps: what its law says (CHECKLIST_ITEMS) and its own figures (SETTING_ITEMS). */
 export type CountryItem = ChecklistItem | SettingItem;
@@ -94,6 +95,8 @@ export interface ChecklistValues {
   unclaimed_goods: UnclaimedGoodsRule;
   criminal_record: CriminalRecordRule;
   waiting_limits: WaitingLimits;
+  /** 2026-12-18 — the country's driving hours (DriverHours, below). */
+  driver_hours: DriverHours;
 }
 
 export interface CountryRuleBook {
@@ -152,6 +155,61 @@ export function waitingLimitsBad(v: Partial<Record<keyof WaitingLimits, unknown>
     if (typeof n !== 'number' || !Number.isInteger(n) || n < least || n > most) return field;
   }
   if ((v.recordOverdueDays as number) < (v.recordRemindDays as number) + WAITING_LIMITS_REMIND_GAP) return 'recordOverdueDays';
+  return undefined;
+}
+
+/**
+ * 2026-12-18 — A COUNTRY'S DRIVING HOURS: how long a shift may run before nothing new is taken, the rest after a working day, and
+ * the break within a shift (when it is due, how long it is, the smallest part that counts). The break defaults are the EU's
+ * (Regulation 561/2006 art. 7: 45 minutes after 4½ hours, in parts of at least 15); the shift and rest defaults are the figures
+ * every country had before (fleet.service.ts FP8). Read by ONE function, `driverHoursOf`.
+ */
+export interface DriverHours {
+  /** A shift running longer than this takes nothing new; what is aboard is delivered. */
+  shiftHours: number;
+  /** The rest after a real working day before the next shift starts. */
+  restHours: number;
+  /** Time on shift, not counting breaks, after which a break is due. */
+  breakAfterMinutes: number;
+  /** How long the break is, all its parts together. */
+  breakMinutes: number;
+  /** A part shorter than this is not counted towards the break. */
+  breakPartMinutes: number;
+}
+
+export const DRIVER_HOURS_DEFAULT: Readonly<DriverHours> = Object.freeze({ shiftHours: 13, restHours: 9, breakAfterMinutes: 270, breakMinutes: 45, breakPartMinutes: 15 });
+
+/**
+ * 2026-12-18 — the floor and the ceiling of each driving-hours figure, whole hours and whole minutes (the common practice of a configurable
+ * control: bounded both ways, wide enough for the regimes in use). A shift of 6 hours (half a day) to 16 (the longest duty window a road
+ * regime allows: the US 16-hour short-haul exception; the EU's is 15, 24 hours less a reduced 9-hour rest). A rest of 7 hours (a little
+ * under the shortest daily rest in use, Canada's 8 consecutive hours off duty) to 12 (above the EU's regular 11 and the US 10). A break due after
+ * 2 hours to 8 (the EU 4½, the US 8 hours, FMCSA 395.3(a)(3)(ii)); 15 to 60 minutes long (the US 30, the EU 45); its smallest part
+ * counted 10 to 30 minutes (the EU 15), and never longer than the break itself.
+ */
+export const DRIVER_HOURS_BOUNDS: Readonly<Record<keyof DriverHours, { least: number; most: number }>> = Object.freeze({
+  shiftHours: { least: 6, most: 16 },
+  restHours: { least: 7, most: 12 },
+  breakAfterMinutes: { least: 120, most: 480 },
+  breakMinutes: { least: 15, most: 60 },
+  breakPartMinutes: { least: 10, most: 30 },
+});
+
+/** THE COUNTRY'S DRIVING HOURS: the five figures its administrators set and a second person confirmed, else DRIVER_HOURS_DEFAULT. */
+export function driverHoursOf(country: string | undefined): DriverHours {
+  const c = code(country);
+  const set = c ? book?.answerOf(c, 'driver_hours') : undefined;
+  return { ...DRIVER_HOURS_DEFAULT, ...(set ?? {}) };
+}
+
+/** The first driving-hours figure that is not a whole number within its bounds, or a smallest part longer than the break; none when all hold. */
+export function driverHoursBad(v: Partial<Record<keyof DriverHours, unknown>>): keyof DriverHours | undefined {
+  for (const field of Object.keys(DRIVER_HOURS_BOUNDS) as Array<keyof DriverHours>) {
+    const n = v[field];
+    const { least, most } = DRIVER_HOURS_BOUNDS[field];
+    if (typeof n !== 'number' || !Number.isInteger(n) || n < least || n > most) return field;
+  }
+  if ((v.breakPartMinutes as number) > (v.breakMinutes as number)) return 'breakPartMinutes';
   return undefined;
 }
 

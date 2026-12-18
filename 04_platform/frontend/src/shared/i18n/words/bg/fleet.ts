@@ -1543,4 +1543,6 @@ export const words: Record<string, string> = {
   "fleet.practice.dispatch": "На “{dash}” отворете “{card}”, изберете товар {code} и докоснете “{put}”. Товар отива само при шофьор на смяна, с оставащи часове.",
   "fleet.practice.money": "На “{dash}” отворете “{card}”.",
   "fleet.practice.moneyRead": "Какво е донесъл всеки товар, какво е платено и какво още се дължи на превозвача.",
+  "fleet.drivers.onBreak": "В почивка до {time}",
+  "fleet.dispatch.onBreak": "{name} е в почивка до {time}. Товар, който му възложите, чака в звънчето му: нищо не звъни на телефона му, докато почивката не свърши.",
 };

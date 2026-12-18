@@ -12,6 +12,7 @@ import { VehicleService } from './vehicle.service';
 import { DriverService } from './driver.service';
 import { FleetService, HOURS_NEAR_LIMIT_H, MAX_ON_DUTY_HOURS, MIN_REST_HOURS, REST_NOTICE_LATE_MS } from './fleet.service';
 import { DispatchService } from './dispatch.service';
+import { ruleBookOf, useCountryRuleBook } from './country-checklist';
 import { RouteConstraintService } from './route-constraint.service';
 import { WalletGateService } from './wallet-gate.service';
 import { CargoService } from './cargo.service';
@@ -356,11 +357,14 @@ describe('a driver is told about their hours, by the clock', () => {
         await jest.advanceTimersByTimeAsync(2 * MIN);
         fleet.couple(d.did, d.vehicleId);
         await jest.advanceTimersByTimeAsync(11 * H + 59 * MIN);
-        expect(titles(d.did)).toEqual([]);
+        // No break was taken, so the same clock reminds them of one, once and quietly; the hours are told apart.
+        expect(titles(d.did)).toEqual(['Time for a break']);
+        const hoursTitles = (did: string) => titles(did).filter((t) => t !== 'Time for a break');
+        expect(hoursTitles(d.did)).toEqual([]);
         await jest.advanceTimersByTimeAsync(6 * MIN);
-        expect(titles(d.did)).toEqual(['Less than an hour until the shift limit']);
+        expect(hoursTitles(d.did)).toEqual(['Less than an hour until the shift limit']);
         await jest.advanceTimersByTimeAsync(H);
-        expect(titles(d.did).sort()).toEqual(['Less than an hour until the shift limit', 'You have reached the shift limit']);
+        expect(hoursTitles(d.did).sort()).toEqual(['Less than an hour until the shift limit', 'You have reached the shift limit']);
         expect(titles(office)).toEqual([`${d.name} has reached the shift limit`]);
 
         // They end the day, ask, and are told nine hours later — by the same clock.
@@ -376,6 +380,93 @@ describe('a driver is told about their hours, by the clock', () => {
       } finally {
         jest.useRealTimers();
       }
+    });
+  });
+
+  /* ------------------------------------------------------------------ a country's own hours (2026-12-18) -- */
+
+  describe('a country’s own driving hours', () => {
+    afterEach(() => useCountryRuleBook(undefined));
+    /** The driver's country of work sets a 10-hour shift and an 11-hour rest (as its tick list would, confirmed by a second person). */
+    const tenAndEleven = (did: string) => {
+      const country = drivers.countryOfWork(did);
+      useCountryRuleBook(ruleBookOf({ [country]: { driver_hours: { shiftHours: 10, restHours: 11, breakAfterMinutes: 270, breakMinutes: 45, breakPartMinutes: 15 } } }));
+      return country;
+    };
+
+    it('a driver in a country with a 10-hour shift limit is over at 10 h 1 min — refused, told, and their office told, with 10 in the words', async () => {
+      const office = aFleet();
+      const d = aDriver(office);
+      tenAndEleven(d.did);
+      const now = onShiftFor(d, 10);
+      expect(fleet.overHours(d.did, now)).toBe(false);
+      expect(fleet.hoursFor(d.did, now)).toMatchObject({ limit: 10, restHours: 11, over: false, near: true });
+      expect(fleet.overHours(d.did, now + MIN)).toBe(true);
+      expect(fleet.hoursFor(d.did, now + MIN)).toMatchObject({ limit: 10, over: true });
+      expect(await dispatcher.sweepHours(now + MIN)).toBe(1);
+      const over = told(d.did).find((n) => n.title === 'You have reached the shift limit')!;
+      expect(over.body).toBe('You have been on shift 10 hours; the limit is 10. Deliver what is aboard: no new load is offered or can be taken. Then end your shift and rest. You can start again 11 hours after you end it.');
+      expect(told(office)[0].body).toContain('the limit is 10. They deliver what is aboard and take nothing new, then rest 11 hours.');
+      // The office's board reads its drivers against the same limit.
+      const board = fleet.overview(office, now + MIN);
+      expect(board.hours).toEqual({ limit: 10, rest: 11 });
+      expect(board.sessions.list[0]).toMatchObject({ limit: 10, overLimit: true });
+    });
+
+    it('a rest of 11 hours refuses a start at 10 hours, says 11 h needed, and is over at 11', () => {
+      const d = aDriver();
+      tenAndEleven(d.did);
+      const ended = aDayDone(d, 9, Date.now() - 10 * H);
+      expect(() => fleet.couple(d.did, d.vehicleId)).toThrow(/10(\.0)? h since the last shift ended, 11 h needed/);
+      expect(fleet.hoursFor(d.did).restUntil).toBe(new Date(ended + 11 * H).toISOString());
+      expect(fleet.restUntil(d.did, ended + 11 * H + MIN)).toBeUndefined();
+    });
+
+    it('"tell me when I can start" follows a rest figure changed after asking: not told by the old one, told at the new one', async () => {
+      const longer = aDriver();
+      const ended = aDayDone(longer, 10, Date.now() - 2 * H);
+      expect(fleet.askRestNotice(longer.did).restUntil).toBe(new Date(ended + 9 * H).toISOString());
+      // The country's rest becomes 11 hours after they asked.
+      tenAndEleven(longer.did);
+      expect(await dispatcher.sweepHours(ended + 9 * H + MIN)).toBe(0);
+      expect(titles(longer.did)).toEqual([]);
+      // Their screen still says when, by the new figure, and that they asked.
+      expect(fleet.hoursFor(longer.did, ended + 9 * H + MIN)).toMatchObject({ restHours: 11, restUntil: new Date(ended + 11 * H).toISOString(), tellWhenRested: true });
+      expect(await dispatcher.sweepHours(ended + 11 * H + MIN)).toBe(1);
+      expect(titles(longer.did)).toEqual(['Your rest is over']);
+      expect(told(longer.did)[0].body).toBe('It is 11 hours since your last shift ended. You can start a shift again.');
+      expect(await dispatcher.sweepHours(ended + 11 * H + 2 * MIN)).toBe(0);
+
+      // A shorter rest set after asking: told at the shorter one, not left waiting for the old.
+      useCountryRuleBook(undefined);
+      const shorter = aDriver();
+      const ended2 = aDayDone(shorter, 10, Date.now() - 2 * H);
+      fleet.askRestNotice(shorter.did);
+      useCountryRuleBook(ruleBookOf({ [drivers.countryOfWork(shorter.did)]: { driver_hours: { shiftHours: 13, restHours: 7, breakAfterMinutes: 270, breakMinutes: 45, breakPartMinutes: 15 } } }));
+      expect(await dispatcher.sweepHours(ended2 + 7 * H + MIN)).toBe(1);
+      expect(titles(shorter.did)).toEqual(['Your rest is over']);
+    });
+
+    it('another country keeps the defaults', () => {
+      const d = aDriver();
+      useCountryRuleBook(ruleBookOf({ ZZ: { driver_hours: { shiftHours: 6, restHours: 12, breakAfterMinutes: 120, breakMinutes: 15, breakPartMinutes: 10 } } }));
+      const now = onShiftFor(d, 12.5);
+      expect(fleet.hoursFor(d.did, now)).toMatchObject({ limit: MAX_ON_DUTY_HOURS, restHours: MIN_REST_HOURS, over: false });
+    });
+
+    it('what lower hours would do at once: drivers on shift past the new limit, and drivers off duty who would rest longer — in that country only', () => {
+      const long = aDriver();
+      const short = aDriver();
+      const resting = aDriver();
+      const country = drivers.countryOfWork(long.did);
+      const now = onShiftFor(long, 10.5);
+      onShiftFor(short, 3, now);
+      aDayDone(resting, 9, now - 9.5 * H);
+      expect(fleet.hoursImpact(country, { shiftHours: 10, restHours: 11 }, now)).toEqual({ overShift: 1, restLonger: 1 });
+      // The figures in force: nothing.
+      expect(fleet.hoursImpact(country, { shiftHours: MAX_ON_DUTY_HOURS, restHours: MIN_REST_HOURS }, now)).toEqual({ overShift: 0, restLonger: 0 });
+      // Another country's drivers are not counted.
+      expect(fleet.hoursImpact('ZZ', { shiftHours: 6, restHours: 12 }, now)).toEqual({ overShift: 0, restLonger: 0 });
     });
   });
 });

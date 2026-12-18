@@ -5,6 +5,7 @@ import { CompanyReadinessService } from '../../foundation/entity/company-readine
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import {
   CHECKLIST_ITEMS,
+  driverHoursBad,
   RECORD_WHO,
   SETTING_ITEMS,
   SHOP_DOES,
@@ -115,6 +116,7 @@ const READY_LABEL: Record<ChecklistItem, (country: string) => string> = {
  * its country raised to Established or Partnered, before both are in force — exactly where its readiness already stops it.
  * 2026-12-17 — the country's own figures (SETTING_ITEMS: its waiting limits) are kept here the same way, with why in place of where
  * the law is: ticked by one, confirmed by a second, declined with a reason. They are no line of readiness: the defaults hold meanwhile.
+ * 2026-12-18 — and its driving hours (`driver_hours`): the shift limit, the rest after it, and the break within it.
  */
 @Injectable()
 export class CountryChecklistService implements CountryRuleBook, OnModuleDestroy {
@@ -265,6 +267,13 @@ export class CountryChecklistService implements CountryRuleBook, OnModuleDestroy
       const wrong = waitingLimitsBad(limits);
       if (wrong) throw refused('VALIDATION_FAILED', said('refuse.checklist.figuresOutOfBounds'), { field: wrong });
       return limits as ChecklistValues[K];
+    }
+    if (item === 'driver_hours') {
+      // 2026-12-18 — all five, each a whole number within its floor and ceiling (DRIVER_HOURS_BOUNDS), the smallest part no longer than the break.
+      const hours = { shiftHours: v.shiftHours, restHours: v.restHours, breakAfterMinutes: v.breakAfterMinutes, breakMinutes: v.breakMinutes, breakPartMinutes: v.breakPartMinutes };
+      const wrong = driverHoursBad(hours);
+      if (wrong) throw refused('VALIDATION_FAILED', said('refuse.checklist.hoursOutOfBounds'), { field: wrong });
+      return hours as ChecklistValues[K];
     }
     if (item === 'unclaimed_goods') {
       const keptDays = Number(v.keptDays);

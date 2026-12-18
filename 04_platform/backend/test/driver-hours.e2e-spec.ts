@@ -118,4 +118,48 @@ describe('a driver’s hours, over the wire', () => {
     expect(JSON.stringify(session.assignment)).not.toMatch(/told|hoursNear|hoursOver/i);
     fleet.uncouple(amos.did);
   });
+
+  it('2026-12-18 — a country sets its own hours: ticked by one, confirmed by a second, read before; its drivers held to them from then', async () => {
+    const tick = (value: Record<string, number>, by: string) => http().post('/v1/sbg/country-checklists/KE/driver_hours/tick').set(bearer(operator)).send({ value, source: 'The road transport act, hours of drivers', by });
+    const confirm = (by: string) => http().post('/v1/sbg/country-checklists/KE/driver_hours/confirm').set(bearer(operator)).send({ by });
+    const impact = async (query: Record<string, string>) => (await http().get('/v1/sbg/country-checklists/KE/driver-hours/impact').query(query).set(bearer(operator)).expect(200)).body;
+    const ten = { shiftHours: 10, restHours: 11, breakAfterMinutes: 270, breakMinutes: 45, breakPartMinutes: 15 };
+    const fleet = app.get(FleetService);
+    const wanjiru = await aCourier();
+    fleet.couple(wanjiru.did, wanjiru.vehicleId);
+    fleet.activeForDriver(wanjiru.did)!.startedAt = new Date(Date.now() - (10 * 60 + 1) * 60_000).toISOString();
+    const resting = await aCourier();
+    aDayDone(resting, 10);
+
+    // Read before it is proposed: this driver would be past a 10-hour limit at once, the one resting would rest longer.
+    const before = await impact({ shiftHours: '10', restHours: '11' });
+    expect(before).toMatchObject({ country: 'KE', current: { shiftHours: 13, restHours: 9 }, next: ten });
+    expect(before.overShift).toBeGreaterThanOrEqual(1);
+    expect(before.restLonger).toBeGreaterThanOrEqual(1);
+    // Out of bounds, a part longer than the break, or not a whole number: refused, as a tick refuses it. A driver never reads it.
+    await http().get('/v1/sbg/country-checklists/KE/driver-hours/impact').query({ shiftHours: '20' }).set(bearer(operator)).expect(400);
+    await http().get('/v1/sbg/country-checklists/KE/driver-hours/impact').query({ breakMinutes: '20', breakPartMinutes: '25' }).set(bearer(operator)).expect(400);
+    await http().get('/v1/sbg/country-checklists/KE/driver-hours/impact').query({ restHours: 'x' }).set(bearer(operator)).expect(400);
+    await http().get('/v1/sbg/country-checklists/KE/driver-hours/impact').set(bearer(wanjiru.token)).expect(403);
+    expect((await tick({ ...ten, breakPartMinutes: 50 }, 'Amina Otieno')).body).toMatchObject({ code: 'VALIDATION_FAILED' });
+
+    // Ticked: nothing changes until a second person confirms; the one who ticked cannot.
+    await tick(ten, 'Amina Otieno').expect(201);
+    expect((await http().get(`/v1/sbg/fleet/drivers/${wanjiru.did}/session`).set(bearer(wanjiru.token)).expect(200)).body.hours).toMatchObject({ limit: 13, over: false });
+    await confirm('Amina Otieno').expect(403);
+    await confirm('Brian Mwangi').expect(201);
+    try {
+      // From then: 10 h 1 min on shift is over the limit; a rest of 10 h is short of 11, and the refusal says 11.
+      expect((await http().get(`/v1/sbg/fleet/drivers/${wanjiru.did}/session`).set(bearer(wanjiru.token)).expect(200)).body.hours).toMatchObject({ limit: 10, restHours: 11, over: true });
+      const refused = await http().post(`/v1/sbg/fleet/drivers/${resting.did}/start-session`).set(bearer(resting.token)).send({ vehicleId: resting.vehicleId, pin: PIN });
+      expect(refused.body).toMatchObject({ code: 'HOURS_EXCEEDED', message: expect.stringContaining('11 h needed') });
+      // In force, the impact of the same hours is nothing more.
+      expect(await impact({})).toMatchObject({ current: ten, next: ten, overShift: 0, restLonger: 0 });
+    } finally {
+      fleet.uncouple(wanjiru.did);
+      // Put back as every other test in this file reads it.
+      await tick({ shiftHours: 13, restHours: 9, breakAfterMinutes: 270, breakMinutes: 45, breakPartMinutes: 15 }, 'Amina Otieno').expect(201);
+      await confirm('Brian Mwangi').expect(201);
+    }
+  });
 });

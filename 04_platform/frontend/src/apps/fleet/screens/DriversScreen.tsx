@@ -2,7 +2,7 @@ import { AuthImage, Button, Card, ErrorNote, Listing, Note, PhotoField, Pill, Re
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
 import type { SbgError } from '../../../lib/sbg';
 import type { DuplicateField } from '../../../shared/duplicate';
-import { cardsFirst, cardsToRead, driverAction, driverMissing, isHeavySelection, leftAboardPatternLine, licenceSource, paperDay, paperLine, paperLineClass, papersToShow, readingDiffers, shortDid, statusTone, toggleClass } from '../logic';
+import { cardsFirst, cardsToRead, driverAction, driverMissing, isHeavySelection, leftAboardPatternLine, licenceSource, onBreakUntil, paperDay, paperLine, paperLineClass, papersToShow, readingDiffers, shortDid, statusTone, toggleClass } from '../logic';
 import { renewalBlocker } from '../../../shared/papers';
 import { VEHICLE_CLASSES, type DriverRow } from '../types';
 import type { FleetActions, FleetOfferRow, FleetState, RemovalReason } from '../useFleetApp';
@@ -16,6 +16,7 @@ import { BsnCoverNote, IdNumberNote } from '../../../shared/ui/IdNumberNote';
 import { criminalRecordAsked } from '../../../shared/criminalRecordAsked';
 import { useFiscalAsked } from '../../../shared/fiscalAsked';
 import { RecordCheckCard } from './RecordCheckCard';
+import { recordRowId, useBringIntoSight, useSoughtRecord } from '../../../shared/soughtBox';
 
 export interface DriversScreenProps {
   state: FleetState;
@@ -51,6 +52,13 @@ export function DriversScreen({ state, actions }: DriversScreenProps) {
   const moyale = MOYALE_COUNTRIES.includes(state.dashboard?.country ?? '');
   const licenceFor = state.drivers.find((d) => d.did === licenceDid) ?? null;
   const waiting = cardsToRead(state.drivers);
+  // 2026-12-18 — a notice naming a driver (`?go=drivers&record=<driver>`, e.g. a shift SeeBuyGet ended for them): their line in the pool,
+  // put first, marked "This one" and brought into sight. A driver whose record check is due is the record card's to mark.
+  const sought = useSoughtRecord();
+  const soughtDid = sought?.ids.find((id) => state.drivers.some((d) => d.did === id && !d.recordMissing));
+  useBringIntoSight(soughtDid ? recordRowId(soughtDid) : undefined, sought?.seq, Boolean(soughtDid));
+  const pool = cardsFirst(state.drivers);
+  const poolRows = soughtDid ? [...pool.filter((d) => d.did === soughtDid), ...pool.filter((d) => d.did !== soughtDid)] : pool;
   // Who is being taken off the fleet.
   const [removing, setRemoving] = useState<DriverRow | null>(null);
   // 2026-12-05 — whose badge photo is open: held by id and read off the list, so a photo sent or decided shows at once.
@@ -270,15 +278,23 @@ export function DriversScreen({ state, actions }: DriversScreenProps) {
         {state.drivers.length === 0 ? (
           <p class="hint">{t('fleet.drivers.empty')}</p>
         ) : (
-          <Listing rows={cardsFirst(state.drivers)} words={(d) => [d.displayName, d.badgeId, shortDid(d.did), d.registry, d.status, ...(d.licence?.classes ?? [])]}>
+          <Listing rows={poolRows} words={(d) => [d.displayName, d.badgeId, shortDid(d.did), d.registry, d.status, ...(d.licence?.classes ?? [])]}>
             {(shown) => (
           <div class="rows" role="list">
             {shown.map((d) => {
               const action = driverAction(d);
               return (
-                <div key={d.did} class="row row--static" role="listitem">
+                <div key={d.did} id={d.did === soughtDid ? recordRowId(d.did) : undefined} tabIndex={d.did === soughtDid ? -1 : undefined} class={d.did === soughtDid ? 'row row--static row--sought' : 'row row--static'} role="listitem" aria-current={d.did === soughtDid ? 'true' : undefined}>
                   <span class="row__body">
-                    <span class="row__t">{d.displayName}</span>
+                    <span class="row__t">
+                      {d.displayName}
+                      {d.did === soughtDid ? (
+                        <>
+                          {' '}
+                          <span class="pill pill--info">{t('common.thisOne')}</span>
+                        </>
+                      ) : null}
+                    </span>
                     <span class="row__s">
                       {`${d.badgeId ?? shortDid(d.did)} · ${d.registry} · ${(d.licence?.classes ?? []).join(', ') || '—'}`}
                     </span>
@@ -292,6 +308,15 @@ export function DriversScreen({ state, actions }: DriversScreenProps) {
                       </span>
                     ))}
                     {d.licenceRenewal ? <span class="row__s row__s--warn">{t('fleet.card.sentRow', { date: formatDate(d.licenceRenewal.sentAt) })}</span> : null}
+                    {/* 2026-12-18 — on a break, and until when (shift-breaks.ts). */}
+                    {(() => {
+                      const until = onBreakUntil(state.assignments.find((a) => a.driverDid === d.did));
+                      return until ? (
+                        <span class="row__s" data-on-break>
+                          {t('fleet.drivers.onBreak', { time: formatDate(until, { timeStyle: 'short' }) })}
+                        </span>
+                      ) : null;
+                    })()}
                     {d.recordMissing ? <span class="row__s row__s--warn">{t('fleet.record.row')}</span> : null}
                     {/* 2026-12-06 — stopped by SeeBuyGet staff, with their words, and how to answer (the owner: "fix all as recommended"). */}
                     {(() => {

@@ -245,6 +245,8 @@ export const AM_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   // 2026-12-17 — a country's own figures on its tick list (waiting_limits).
   'refuse.checklist.sayWhyTheseFigures': 'እነዚህ ቁጥሮች ለምን እንደሆኑ በጥቂት ቃላት ይግለጹ፦ ከምልክት ዝርዝሩ ጋር ይቀመጣል',
   'refuse.checklist.figuresOutOfBounds': 'አራቱንም ቁጥሮች በሙሉ ቀናት ይስጡ፣ እያንዳንዱ በዝቅተኛውና በከፍተኛው መካከል፣ ሠራተኞችም ከማስታወሻው ቢያንስ ከአንድ ሳምንት በኋላ ይነገራቸው',
+  // 2026-12-18 — a country's driving hours on its tick list (driver_hours).
+  'refuse.checklist.hoursOutOfBounds': 'አምስቱንም የመንጃ ሰዓት ቁጥሮች በሙሉ ቁጥር ይስጡ፣ እያንዳንዱ በዝቅተኛውና በከፍተኛው መካከል፣ የእረፍት ትንሹ ክፍልም ከእረፍቱ አይበልጥ',
   'refuse.checklist.hubRecordNotDeclared': 'የ{country} ሕግ የhub ባለቤት የወንጀል መዝገብ እንደሌለው እንዲያስታውቅ ይጠይቃል፦ “የወንጀል ሪከርድ የለብኝም፣ SeeBuyGetም ሊያጣራው ይችላል።” የሚለውን ምልክት ያድርጉ',
   'refuse.checklist.keptDaysNotOver': 'የ{country} ሕግ ማንም ያልወሰዳቸውን ዕቃዎች ከማስታወቂያው በኋላ ለ{days} ቀናት ያስቀምጣል፦ ይህ ጥቅል ከ{day} ጀምሮ ሊዘጋ ይችላል',
   'refuse.record.notAsked': 'የዚህ አገር ሕግ እዚህ የወንጀል መዝገብ አይጠይቅም፦ የሚገለጽ ነገር የለም',

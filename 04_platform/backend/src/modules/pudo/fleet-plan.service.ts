@@ -23,13 +23,17 @@ import { DEFAULT_DAY_START, DayPlanState, DayPlanView, PlanLeftView, PlanLendVie
 import { ROAD_MATRIX, type RoadDistances, type RoadMatrix } from './road-matrix';
 import { ROUTER, Router } from './router';
 import { VehicleService } from './vehicle.service';
+import { DRIVER_HOURS_DEFAULT, driverHoursOf } from './country-checklist';
 import { inEnglish, refused, whyOf, type SayWhy } from './notice-words/refuse';
 import { listOf, said, type Said, type SayValue } from './notice-words/say';
 
 /** A fleet's own planning day starts at DEFAULT_DAY_START where it has not said otherwise. The solver's defaults for the rest. */
 export const DEFAULT_DAY_HOURS = 10;
-/** No plan asks a driver for more than this, whatever the office types: the shift limit is the law's, not the plan's. */
-export const MAX_DAY_HOURS = 13;
+/**
+ * No plan asks a driver for more than this, whatever the office types: the shift limit is the law's, not the plan's. 2026-12-18 — the
+ * shift limit of the office's country (driverHoursOf, set on its tick list); this is only the defaults' figure.
+ */
+export const MAX_DAY_HOURS = DRIVER_HOURS_DEFAULT.shiftHours;
 
 export interface PlanAsk {
   day: string;
@@ -637,12 +641,22 @@ export class FleetPlanService implements OnModuleInit {
       if (!Number.isFinite(value) || value < min || value > max) throw refused('INVALID_INPUT', said('refuse.fleetPlan.isBetweenAnd', { what, min, max }), { field });
       return value;
     };
+    // 2026-12-18 — the longest day is the shift limit of the office's country (its drivers work there), never more.
+    let country: string | undefined;
+    try {
+      country = this.drivers.countryOfOffice(fleetDid);
+    } catch {
+      /* an office no longer on record: the defaults */
+    }
+    const mostHours = driverHoursOf(country).shiftHours;
     return {
       dayStart,
-      dayHours: within(ask.dayHours, DEFAULT_DAY_HOURS, 1, MAX_DAY_HOURS, 'dayHours', said('refuse.fleetPlan.what.dayHours')),
+      dayHours: within(ask.dayHours, Math.min(DEFAULT_DAY_HOURS, mostHours), 1, mostHours, 'dayHours', said('refuse.fleetPlan.what.dayHours')),
       speedKmh: within(ask.speedKmh, DEFAULT_PLAN_PARAMS.speedKmh, 5, 110, 'speedKmh', said('refuse.fleetPlan.what.speedKmh')),
       loadMin: within(ask.loadMin, DEFAULT_PLAN_PARAMS.loadMin, 0, 240, 'loadMin', said('refuse.fleetPlan.what.loadMin')),
       unloadMin: within(ask.unloadMin, DEFAULT_PLAN_PARAMS.unloadMin, 0, 240, 'unloadMin', said('refuse.fleetPlan.what.unloadMin')),
+      // Said with the plan, so the form's day-hours field asks no more than the server takes.
+      dayHoursMost: mostHours,
     };
   }
 }
