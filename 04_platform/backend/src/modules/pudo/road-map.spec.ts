@@ -98,7 +98,7 @@ describe('a road map of hubs (2026-11-12, the plan "Hubs on the Road")', () => {
       isDown: (m: { mdpId: string }) => down.has(m.mdpId),
       // 2026-12-09 — new work goes to a hub neither down nor stopped by staff (the owner's S3): MdpService's own rule, asked here
       // with this map's hubs that are down (w-stop 3).
-      takesNew: (m: Mdp, now?: number) => MdpService.prototype.takesNew.call({ isDown: (h: { mdpId: string }) => down.has(h.mdpId), isStopped: MdpService.prototype.isStopped } as unknown as MdpService, m, now),
+      takesNew: (m: Mdp, now?: number) => MdpService.prototype.takesNew.call({ isDown: (h: { mdpId: string }) => down.has(h.mdpId), isStopped: MdpService.prototype.isStopped, recordHeld: () => false } as unknown as MdpService, m, now),
       throughBinsOf: () => [],
     };
     const id = (t: Town) => `mdp_${t}`;

@@ -28,7 +28,8 @@ export function RecordCheckCard({ drivers, busy, check }: { drivers: DriverRow[]
   if (!due.length) return null;
   return (
     <Card title={t('fleet.record.title', { count: due.length })}>
-      <p class="card__note">{t('fleet.record.lede')}</p>
+      {/* 2026-12-18 (L95) — where the country keeps a driver off the road meanwhile, the lede says so instead of "they keep driving". */}
+      <p class="card__note">{t(due.some((d) => d.recordHolds) ? 'fleet.record.ledeHeld' : 'fleet.record.lede')}</p>
       <div class="rows" role="list">
         {due.map((d) => (
           <div key={d.did} id={recordRowId(d.did)} tabIndex={-1} class={d.did === soughtDid ? 'row row--static row--sought' : 'row row--static'} role="listitem" aria-current={d.did === soughtDid ? 'true' : undefined}>

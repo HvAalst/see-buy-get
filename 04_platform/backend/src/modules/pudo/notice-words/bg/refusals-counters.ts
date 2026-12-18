@@ -168,6 +168,7 @@ export const BG_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.return.noRateBetweenAndToday': 'Днес няма курс между {currency} и {currency2} — опитайте отново по-късно',
   'refuse.return.returnOfferNotFound': 'Предложението за връщане не е намерено: {offerId}',
   'refuse.return.thatReturnWasAlready': 'Състоянието на това връщане вече е: {status}',
+  'refuse.return.noOfferToYou': 'Сега няма предложение тази пратка да ви бъде върната',
   'refuse.shelf.theShelfHereIsFull': 'Рафтът тук е пълен. Предайте пратка, която чака, или добавете ред в „Настрой рафтовете“, после сканирайте тази отново',
   'refuse.shelf.shelfNeedsAtLeastOne': 'Рафтът се нуждае от поне един ред и една колона',
   'refuse.shelf.aShelfHasAtMost': 'Рафтът има най-много {length} колони: всяка колона е цвят, а цветовете са {length}',

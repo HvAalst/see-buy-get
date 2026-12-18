@@ -97,7 +97,12 @@ export interface LeftAboardPattern {
   days: number;
   shifts: number;
   reasons: Partial<Record<LeftAboardWhy, number>>;
+  /** 2026-12-18 (L97) — the same shifts by where the bags were kept, where the driver's country asks it. */
+  kept?: Partial<Record<LeftAboardKept, number>>;
 }
+
+/** 2026-12-18 (L97) — where a driver said bags kept aboard overnight are kept (the server's KeptWhere). */
+export type LeftAboardKept = 'vehicle_guarded' | 'vehicle_home' | 'indoors' | 'other';
 
 export interface DriverRow {
   did: string;
@@ -142,6 +147,11 @@ export interface DriverRow {
    * tick ("Record checked"), as at registration. They keep driving meanwhile.
    */
   recordMissing?: boolean;
+  /**
+   * 2026-12-18 (L95) — their country keeps a driver off the road while the check is outstanding: whose tick clears it, this office's
+   * ('office') or SeeBuyGet staff's ('staff', where the country does not count an office's tick).
+   */
+  recordHolds?: 'office' | 'staff';
   /**
    * 2026-12-17 (round 5, V1) — when this office was told that SeeBuyGet staff were told this driver's check is overdue (the server's
    * FleetDriver.recordEscalatedAt): said under the driver, so staff's call is no surprise. Gone once it is ticked.

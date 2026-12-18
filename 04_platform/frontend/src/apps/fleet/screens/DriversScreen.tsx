@@ -2,7 +2,7 @@ import { AuthImage, Button, Card, ErrorNote, Listing, Note, PhotoField, Pill, Re
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
 import type { SbgError } from '../../../lib/sbg';
 import type { DuplicateField } from '../../../shared/duplicate';
-import { cardsFirst, cardsToRead, driverAction, driverMissing, isHeavySelection, leftAboardPatternLine, licenceSource, onBreakUntil, paperDay, paperLine, paperLineClass, papersToShow, readingDiffers, shortDid, statusTone, toggleClass } from '../logic';
+import { cardsFirst, cardsToRead, driverAction, driverMissing, isHeavySelection, leftAboardPatternLine, licenceSource, recordHeldLine, onBreakUntil, paperDay, paperLine, paperLineClass, papersToShow, readingDiffers, shortDid, statusTone, toggleClass } from '../logic';
 import { renewalBlocker } from '../../../shared/papers';
 import { VEHICLE_CLASSES, type DriverRow } from '../types';
 import type { FleetActions, FleetOfferRow, FleetState, RemovalReason } from '../useFleetApp';
@@ -13,7 +13,7 @@ import { PaperSheet, usePaper } from '../../../shared/ui/PaperSheet';
 import { MOYALE_COUNTRIES } from '../../../shared/manifestGaps';
 import { BadgePhotoSheet, badgePhotoLine, stoppedLine } from './BadgePhotoSheet';
 import { BsnCoverNote, IdNumberNote } from '../../../shared/ui/IdNumberNote';
-import { criminalRecordAsked } from '../../../shared/criminalRecordAsked';
+import { criminalRecordAsked, recordStaffTicks } from '../../../shared/criminalRecordAsked';
 import { useFiscalAsked } from '../../../shared/fiscalAsked';
 import { RecordCheckCard } from './RecordCheckCard';
 import { recordRowId, useBringIntoSight, useSoughtRecord } from '../../../shared/soughtBox';
@@ -182,7 +182,12 @@ export function DriversScreen({ state, actions }: DriversScreenProps) {
               </div>
             </div>
             {/* 2026-12-15 — only where the law of the fleet's country asks a driver's record (E5): elsewhere a driver is let in without it. */}
-            {criminalRecordAsked(state.dashboard?.country, 'driver') ? (
+            {/* 2026-12-18 (L95) — where only SeeBuyGet staff's tick counts, no tick here: it says staff check it. */}
+            {criminalRecordAsked(state.dashboard?.country, 'driver') && recordStaffTicks(state.dashboard?.country) ? (
+              <p class="hint" style="margin-top:12px" data-record-staff-checks>
+                {t('fleet.drivers.recordStaffChecks')}
+              </p>
+            ) : criminalRecordAsked(state.dashboard?.country, 'driver') ? (
               <label class="checkline" style="margin-top:12px">
                 <input type="checkbox" checked={f.criminalRecordClear} onChange={(e) => actions.setDForm({ criminalRecordClear: e.currentTarget.checked })} />
                 <span>{t('fleet.drivers.criminalClear')}</span>
@@ -318,6 +323,11 @@ export function DriversScreen({ state, actions }: DriversScreenProps) {
                       ) : null;
                     })()}
                     {d.recordMissing ? <span class="row__s row__s--warn">{t('fleet.record.row')}</span> : null}
+                    {/* 2026-12-18 (L95) — kept off the road until the record is ticked, and by whom. */}
+                    {(() => {
+                      const held = recordHeldLine(d, t);
+                      return held ? <span class="row__s row__s--warn" data-record-held>{held}</span> : null;
+                    })()}
                     {/* 2026-12-06 — stopped by SeeBuyGet staff, with their words, and how to answer (the owner: "fix all as recommended"). */}
                     {(() => {
                       const stopped = stoppedLine(d, t);

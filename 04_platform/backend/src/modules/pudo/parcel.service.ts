@@ -1071,6 +1071,12 @@ export class ParcelService implements OnApplicationBootstrap {
     return { hash: p.senderPhoneHash, owner: this.keptBy.get(p.parcelId)?.sender };
   }
 
+  /** 2026-12-18 (L20) — the account that sent this parcel: kept with it, or the one at its sender's number. None for a store's. */
+  senderAccountOf(p: Parcel): string | undefined {
+    if (p.vendorId) return undefined;
+    return this.senderOf(p).owner ?? this.accountAt(p.senderPhoneHash);
+  }
+
   /** Parcels this account sent or is to receive that are not finished — what stops it being closed. */
   openFor(personDid: string): number {
     let open = 0;
@@ -4915,6 +4921,87 @@ export class ParcelService implements OnApplicationBootstrap {
     const owner = this.senderOf(parcel).owner ?? this.accountAt(parcel.senderPhoneHash);
     this.keep(parcelId, { sender: owner, receiver: owner });
     this.startsAtHub(back, input.hub.mdpId);
+    return back;
+  }
+
+  /**
+   * 2026-12-18 (L20) — A PERSON'S PARCEL NOBODY COLLECTED, GOING BACK TO ITS SENDER (the couriers' practice: goods nobody collects go
+   * back to whoever sent them, the sender paying the way back — the rule "who pays for a load": the poster pays). Its sender said yes in
+   * the Send app: a new parcel from the shop holding the box to the shop it was handed in at, addressed to its sender, priced as a
+   * parcel of that size on that way today and paid in cash at that counter as they collect it (as a parcel turned round at a hub is).
+   * The same box, already in the holding shop's hands: it starts there as taken in — its new label goes over the old one. ReturnService
+   * decides it may, prices it and closes the first one; this writes the new one.
+   */
+  mintBackFromShop(parcel: Parcel, input: { quote: ShipmentQuote; fromAgentDid: string; toAgentDid: string }, now: number = Date.now()): Parcel {
+    const from = this.agents.get(input.fromAgentDid);
+    const dest = this.agents.get(input.toAgentDid);
+    const quote = input.quote;
+    const chosen = quote.locked;
+    const at = new Date(now).toISOString();
+    const parcelId = `PUD-${randomBytes(5).toString('hex').toUpperCase()}`;
+    const anchorTxId = this.ledger.anchor({ p: parcelId, s: parcel.senderPhoneHash ?? 'sender', o: from.did, d: dest.did, at }).txId;
+    const back: Parcel = {
+      parcelId,
+      did: this.mintShipmentDid(parcelId, 'outbound'),
+      direction: 'outbound',
+      size: parcel.size,
+      dimensionsCm: parcel.dimensionsCm,
+      weightKg: parcel.weightKg,
+      cargoClass: parcel.cargoClass,
+      natureCode: parcel.natureCode,
+      fragile: parcel.fragile ?? false,
+      originZone: from.zone,
+      originAgentDid: from.did,
+      destZone: dest.zone,
+      destAgentDid: dest.did,
+      collectingEntityId: this.agents.entityIdOf(dest),
+      senderMobile: parcel.senderMobile,
+      senderPhoneHash: parcel.senderPhoneHash,
+      receiverMobile: parcel.senderMobile === 'app' ? '' : parcel.senderMobile,
+      receiverPhoneHash: parcel.senderPhoneHash,
+      ...(parcel.test ? { test: true as const } : {}),
+      paymentMode: 'cash',
+      status: 'At_PUDO',
+      trackingKey: `T-${randomBytes(5).toString('hex').toUpperCase()}`,
+      routeMode: 'locked',
+      routeKm: quote.totalKm,
+      lockedPerKm: quote.perKm.min,
+      nodeFees: quote.nodeFees,
+      stopFees: stopFeesOf(quote),
+      ...passOnFeesOf(quote),
+      ...zoneStampOf(quote),
+      transportCost: chosen.transport,
+      platformFee: Math.round((chosen.total - chosen.base) * 100) / 100,
+      platformFeePct: quote.platformFeePct,
+      rateStack: { costOfRiskPct: quote.rates.costOfRiskPct, profitOnRiskPct: quote.rates.profitOnRiskPct, marginPct: quote.rates.marginPct },
+      transportFactor: quote.transportFactor,
+      taxPct: quote.tax.ratePct,
+      taxLabel: quote.tax.label,
+      shipmentTax: chosen.tax,
+      shipmentProvision: chosen.provision,
+      currency: quote.currency,
+      fx: quote.fx,
+      sellerEntityId: quote.sellerEntityId,
+      shipmentCost: chosen.gross,
+      ceilingCost: chosen.gross,
+      ceilingTax: chosen.tax,
+      ceilingProvision: chosen.provision,
+      paidStatus: 'unpaid',
+      payAtCollection: { amount: chosen.gross, currency: quote.currency, tax: chosen.tax, provision: chosen.provision },
+      acceptedAt: at,
+      otp: releaseOtp(),
+      otpAttempts: 0,
+      birthplace: parcel.birthplace,
+      returnOf: { parcelId: parcel.parcelId, atAgentDid: from.did, at },
+      custody: [{ holderId: from.did, holderKind: 'shop', from: at, ...noteLine(said('custodyNote.uncollectedGoingBack', { parcel: parcel.parcelId })) }],
+      scans: [{ at, status: 'At_PUDO', by: from.did, ...noteLine(said('scanNote.uncollectedBackToSender', { shop: from.shopName, parcel: parcel.parcelId })), anchorTxId }],
+    };
+    back.label = this.label(back, dest.shopName);
+    this.placeTakenIn(back, from.did);
+    this.persist(back);
+    const owner = this.senderAccountOf(parcel);
+    this.keep(parcelId, { sender: owner, receiver: owner });
+    void this.events.publish(GlosEvent.Pudo.ParcelAccepted, { parcelId, agentDid: from.did, destZone: back.destZone, mode: 'cash' }, { source: 'pudo' }).catch(() => undefined);
     return back;
   }
 

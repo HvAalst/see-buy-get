@@ -769,7 +769,7 @@ export const words: Record<string, string> = {
   "home.join.shop.opens": "Hufungua",
   "home.join.shop.closes": "Hufunga",
   "home.join.shop.hoursHint": "Angalau saa 8 kwa siku, angalau siku 5 kwa wiki. Ukishajiunga, unaweka kila siku kwenye programu, na kupanga likizo humo pia.",
-  "home.join.shop.record": "Sina rekodi ya uhalifu, na SeeBuyGet inaweza kuihakiki.",
+  "home.join.shop.record": "Sina rekodi ya uhalifu, na SeeBuyGet inaweza kuomba kuiona.",
   "home.block.android": "Chagua simu yako",
   "home.block.androidOld": "Programu ya kaunta inahitaji Android 10 au mpya zaidi: duka linajiunga kwa simu inayoiendesha",
   "home.block.power": "Sema kama duka lina umeme siku nzima",

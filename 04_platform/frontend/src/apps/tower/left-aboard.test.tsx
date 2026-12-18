@@ -80,3 +80,13 @@ describe('bags kept aboard, on a cargo-after-shift case', () => {
     expect(read('screens/SupportScreen.tsx')).toContain('{s.leftAboard ? <div class="ctbl__sub">{leftAboardStep(s.leftAboard, t)}</div> : null}');
   });
 });
+
+/* 2026-12-18 (L97) — where the driver said the bags are kept overnight, read by staff under the bag and counted in the pattern. */
+describe('where bags kept aboard were kept, for staff', () => {
+  it('says the place under the bag and counts it in the pattern; nothing where none was given', () => {
+    const r = { code: 'BAG-1', why: 'closed', endedAt: '2026-12-18T18:00:00Z', chaseFrom: '2026-12-19T06:00:00Z', parcels: 2 };
+    expect(leftAboardLines({ ...r, keptWhere: 'vehicle_home' }, t)).toContain(t('tower.leftAboard.kept', { place: t('tower.leftAboard.where.vehicle_home') }));
+    expect(leftAboardLines(r, t).join(' ')).not.toContain(t('tower.leftAboard.where.vehicle_home'));
+    expect(leftAboardPatternLine({ days: 30, shifts: 1, reasons: { closed: 1 }, kept: { vehicle_guarded: 1 } }, t)).toContain(t('tower.leftAboard.patternKept', { place: t('tower.leftAboard.where.vehicle_guarded'), count: 1 }));
+  });
+});

@@ -13,6 +13,9 @@ import { declareRecord, readRecordDeclaration, type RecordOwner } from './record
 export function RecordDeclarationCard({ sbg, who }: { sbg: SbgClient | null; who: RecordOwner | null }) {
   const t = useT();
   const [missing, setMissing] = useState(false);
+  // 2026-12-18 (L95) — asked again after its country's months, and whether no new work is taken meanwhile.
+  const [again, setAgain] = useState(false);
+  const [holds, setHolds] = useState(false);
   const [ticked, setTicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<SbgError | null>(null);
@@ -23,7 +26,10 @@ export function RecordDeclarationCard({ sbg, who }: { sbg: SbgClient | null; who
     if (!sbg || !who) return;
     let live = true;
     void readRecordDeclaration(sbg, who).then((r) => {
-      if (live) setMissing(Boolean(!r.error && r.data?.missing));
+      if (!live) return;
+      setMissing(Boolean(!r.error && r.data?.missing));
+      setAgain(Boolean(!r.error && r.data?.again));
+      setHolds(Boolean(!r.error && r.data?.holds));
     });
     return () => {
       live = false;
@@ -35,7 +41,12 @@ export function RecordDeclarationCard({ sbg, who }: { sbg: SbgClient | null; who
   if (!missing || !who) return null;
   return (
     <Card title={t('common.recordDeclaration.title')}>
-      <Note tone="warn" icon="badge" title={t('common.recordDeclaration.why')} detail={t('common.recordDeclaration.goesOn')} />
+      <Note
+        tone="warn"
+        icon="badge"
+        title={t(again ? 'common.recordDeclaration.again' : 'common.recordDeclaration.why')}
+        detail={t(holds ? 'common.recordDeclaration.held' : 'common.recordDeclaration.goesOn')}
+      />
       <CheckGate items={[{ key: 'record', label: t('common.recordDeclaration.tick') }]} checked={ticked} onChange={setTicked} disabled={busy} />
       {refused ? <RefusalNote error={refused} /> : null}
       <Button

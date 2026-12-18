@@ -32,7 +32,7 @@ import { Equipment } from './cargo.types';
 import { licenceDay, licenceStopped, requireLicenceDate, shopLicenceStanding, LICENCE_GRACE_DAYS, type ShopLicenceStanding } from './shop-licence';
 import { codeSaid } from './notice-words/codes';
 import { refuseBsn } from './id-numbers';
-import { criminalRecordAsked } from './country-checklist';
+import { criminalRecordAsked, recordDueAgain, recordKeepsWorking } from './country-checklist';
 import { nameRefusedBack, renameChecked, renamedTo } from './former-names';
 import { addressChangedFrom, assertPinAskable, SiteStop, SiteStopBook, stoppedAt, stopWhy, type SitePinAskedTold, type SiteStaffStep, type SiteStopShown } from './site-stop';
 
@@ -834,9 +834,36 @@ export class AgentService {
    * record, and whose owner never declared it (the country's tick list turned it on after the shop was let in). Never stopped for it:
    * its owner is asked in the Shop app, and vetting staff read it on their queue (RecordDeclarationService).
    */
-  recordMissing(agent: Agent): boolean {
-    return APPROVED.includes(agent.status) && !agent.hubCounterOf && criminalRecordAsked(this.countryOf(agent), 'shop') && !agent.requirements?.criminalRecordClear;
+  recordMissing(agent: Agent, now: number = Date.now()): boolean {
+    if (!APPROVED.includes(agent.status) || agent.hubCounterOf) return false;
+    const country = this.countryOf(agent);
+    if (!criminalRecordAsked(country, 'shop')) return false;
+    // 2026-12-18 (L95 (5)) — or declared longer ago than the country re-checks (its sign-up, where it declared then): asked again.
+    return !agent.requirements?.criminalRecordClear || this.recordAgain(agent, now);
   }
+
+  /** 2026-12-18 (L95 (5)) — declared, and the declaration is older than the country's `checkAgainMonths`: due again. */
+  recordAgain(agent: Agent, now: number = Date.now()): boolean {
+    return Boolean(agent.requirements?.criminalRecordClear) && recordDueAgain(this.countryOf(agent), agent.recordDeclaredAt ?? agent.createdAt, now);
+  }
+
+  /**
+   * 2026-12-18 (L95 (7)) — HELD FOR ITS DECLARATION: its country's law asks it, it is outstanding (never made, or due again), and the
+   * country turned off working meanwhile (recordKeepsWorking). No new parcel is taken in at its counter or booked to it — what is on its
+   * shelf and booked before goes on, as for a stop. A hub's counter is held with its hub (MdpService registers it).
+   */
+  recordHeld(did: string | undefined, now: number = Date.now()): boolean {
+    const agent = did ? this.agents.get(did) : undefined;
+    if (!agent) return false;
+    if (agent.hubCounterOf) return Boolean(this.hubRecordHeldOf?.(agent.hubCounterOf, now));
+    return !recordKeepsWorking(this.countryOf(agent)) && this.recordMissing(agent, now);
+  }
+
+  /** 2026-12-18 — MdpService says whether a hub is held for its owner's declaration, for the counter that is a shop at its address. */
+  registerHubRecordHeld(fn: (mdpId: string, now: number) => boolean): void {
+    this.hubRecordHeldOf = fn;
+  }
+  private hubRecordHeldOf?: (mdpId: string, now: number) => boolean;
 
   /** Its owner declares it now, from the Shop app: only where its country asks it — anywhere else nothing is kept. */
   declareRecord(did: string, now: number = Date.now()): Agent {
@@ -1382,7 +1409,8 @@ export class AgentService {
     // Round 40 — nor is a shop whose trading licence lapsed and whose fourteen days' grace are over; nor (2026-10-22)
     // one whose owner muted their account.
     // 2026-12-09 — nor one SeeBuyGet staff stopped, nor the counter of a hub they stopped (the owner's S3).
-    return agent.status === 'ACTIVE' && !agent.idHold && !licenceStopped(agent, now) && !this.isResting(agent.did) && !this.stopNow(agent.did, now);
+    // 2026-12-18 (L95 (7)) — nor one held for its owner's declaration of a clean criminal record, where its country says so.
+    return agent.status === 'ACTIVE' && !agent.idHold && !licenceStopped(agent, now) && !this.isResting(agent.did) && !this.stopNow(agent.did, now) && !this.recordHeld(agent.did, now);
   }
 
   /**
@@ -1398,6 +1426,8 @@ export class AgentService {
     if (agent && this.isResting(agent.did)) throw refused('FORBIDDEN', said('refuse.agent.shopNotTaking', { shop: agent.shopName }), { reason: 'shop_resting', shop: agent.did });
     // 2026-12-09 — stopped by SeeBuyGet staff, or the counter of a hub they stopped (S3): the same words — why is the shop's own.
     if (agent && this.stopNow(agent.did, now)) throw refused('FORBIDDEN', said('refuse.agent.shopNotTaking', { shop: agent.shopName }), { reason: 'shop_stopped', shop: agent.did });
+    // 2026-12-18 (L95 (7)) — held for its owner's declaration: the same words — why is the shopkeeper's own business.
+    if (agent && this.recordHeld(agent.did, now)) throw refused('FORBIDDEN', said('refuse.agent.shopNotTaking', { shop: agent.shopName }), { reason: 'shop_record', shop: agent.did });
     // 2026-12-15 — closed by its own plan at some moment in the next CLOSED_SOON_H hours (E6): said with its days, which are public —
     // never why. A closure further off is asked where the journey is planned: whether the parcel would arrive while it is closed.
     const zone = agent ? this.clockOf(agent, now) : undefined;
@@ -1425,6 +1455,9 @@ export class AgentService {
     // whose hub was stopped reads the hub's. What is on the shelf, and what was booked to be handed in here, go on.
     const stop = this.stopSaidOf(did, now);
     if (stop) throw refused('FORBIDDEN', stop.said, { reason: stop.hub ? 'hub_stopped' : 'shop_stopped' });
+    // 2026-12-18 (L95 (7)) — HELD FOR THE OWNER'S DECLARATION (a country that turned off working meanwhile): said at its own counter, with
+    // how to clear it — the owner ticks it on Home. What is on the shelf, and what was booked to be handed in here, go on.
+    if (this.recordHeld(did, now)) throw refused('FORBIDDEN', said('refuse.record.declareFirst'), { reason: 'shop_record' });
   }
 
   /**

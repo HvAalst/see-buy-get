@@ -248,6 +248,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/buyer-returns/:returnId/photos/:mediaId': 'support',
   'GET sbg/identity/parcels/:id/return': 'none',
   'POST sbg/identity/parcels/:id/return': 'none',
+  'POST sbg/identity/parcels/:id/return-offer': 'none',
   'GET sbg/vendors/:id/return-requests': 'none',
   'POST sbg/vendors/:id/return-requests/:returnId/accept': 'none',
   'POST sbg/vendors/:id/return-requests/:returnId/decline': 'none',

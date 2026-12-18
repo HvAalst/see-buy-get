@@ -2437,7 +2437,9 @@ export const en = {
   'common.recordDeclaration.title': 'Your declaration of a clean criminal record',
   'common.recordDeclaration.why': 'The law of your country now asks this of every shop and hub, also of those already working.',
   'common.recordDeclaration.goesOn': 'Your work goes on as before: tick the line and send it.',
-  'common.recordDeclaration.tick': 'I have no criminal record, and SeeBuyGet may check it.',
+  'common.recordDeclaration.again': 'Your country asks this again after a number of months: declare it once more.',
+  'common.recordDeclaration.held': 'Until you send it, no new work is taken; work already taken goes on.',
+  'common.recordDeclaration.tick': 'I have no criminal record, and SeeBuyGet may ask to see it.',
   'common.recordDeclaration.send': 'Send my declaration',
   'common.recordDeclaration.thanks': 'Thank you: your declaration is kept with your papers.',
 };

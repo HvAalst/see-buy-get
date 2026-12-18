@@ -2196,7 +2196,9 @@ export const words: Record<string, string> = {
   "common.recordDeclaration.title": "Tamko lako la kutokuwa na rekodi ya uhalifu",
   "common.recordDeclaration.why": "Sheria ya nchi yako sasa inaomba hili kwa kila duka na kituo, hata yale yanayofanya kazi tayari.",
   "common.recordDeclaration.goesOn": "Kazi yako inaendelea kama kawaida: weka alama kwenye mstari na uutume.",
-  "common.recordDeclaration.tick": "Sina rekodi ya uhalifu, na SeeBuyGet inaweza kuikagua.",
+  "common.recordDeclaration.again": "Nchi yako inaomba hili tena baada ya miezi kadhaa: litamke mara nyingine.",
+  "common.recordDeclaration.held": "Hadi uitume, hakuna kazi mpya inayopokelewa; kazi iliyokwisha pokelewa inaendelea.",
+  "common.recordDeclaration.tick": "Sina rekodi ya uhalifu, na SeeBuyGet inaweza kuomba kuiona.",
   "common.recordDeclaration.send": "Tuma tamko langu",
   "common.recordDeclaration.thanks": "Asante: tamko lako linahifadhiwa pamoja na nyaraka zako.",
 };

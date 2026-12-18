@@ -7,7 +7,7 @@ import { hashPhone } from '../../foundation/identity/phone';
 import { TOWING_KINDS, type TowingKind } from './trailer-rules';
 import { GlosError } from '../../foundation/http/glos-error';
 import { refused } from './notice-words/refuse';
-import { countryName, day as dayShown, said, type Said } from './notice-words/say';
+import { countryName, day as dayShown, said, sayEnglish, type Said } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
 import { MAX_NUDGE_MIN_EARN, MAX_WORK_RADIUS_KM } from './pudo.config';
 import { PartnerLedgerService } from './partner-ledger.service';
@@ -28,7 +28,7 @@ import { NETWORK_CURRENCY, NETWORK_JURISDICTION } from './pudo.config';
 import { catalogueEntry, isKnownCurrency } from '../../foundation/countries/catalogue';
 import { codeSaid } from './notice-words/codes';
 import { refuseBsn, refuseBsnOnPassport } from './id-numbers';
-import { criminalRecordAsked } from './country-checklist';
+import { criminalRecordAsked, fleetTickCounts, recordDueAgain, recordKeepsWorking } from './country-checklist';
 import { IdMissCounters } from './id-miss-counters';
 
 interface RegisterDriverInput {
@@ -472,6 +472,9 @@ export class DriverService {
       // 2026-12-16 — a fleet's tick that its driver's record is clear is kept only where the country's law asks a driver's record (E5,
       // the country's tick list): anywhere else it is not asked, so it is not kept (data minimisation).
       criminalRecordClear: criminalRecordAsked(recordCountry, 'driver') ? (input.criminalRecordClear ?? false) : false,
+      // 2026-12-18 (L95 (5), (6)) — and, where it is kept, that it was the office's tick and when: what a re-check is counted from, and
+      // what a country where a fleet's tick does not clear its driver discounts.
+      ...(criminalRecordAsked(recordCountry, 'driver') && input.criminalRecordClear && input.managerDid ? { recordCheckedBy: { by: input.managerDid, at: now, byRole: 'office' as const } } : {}),
       homeZone: input.homeZone,
       status: 'DRAFT',
       createdAt: now,
@@ -531,13 +534,18 @@ export class DriverService {
     if (!driver.kyc) throw refused('KYC_INCOMPLETE', said('refuse.driver.approveKycMissing'));
     // 2026-12-15 — only where the driver's country's law asks it of a driver (E5; one function, country-checklist.ts).
     const recordAsked = this.recordAsked(driver);
-    if (recordAsked && !driver.criminalRecordClear && !criminalRecordClear) throw refused('APPROVAL_BLOCKED', said('refuse.driver.approveCriminalRecord'));
+    // 2026-12-18 (L95 (6)) — a fleet office's tick at registration clears them only where the country counts it: else staff tick it here.
+    if (recordAsked && !this.recordClearNow(driver) && !criminalRecordClear) throw refused('APPROVAL_BLOCKED', said('refuse.driver.approveCriminalRecord'));
     if (this.isExpired(driver.licence.expiresAt)) throw refused('APPROVAL_BLOCKED', said('refuse.driver.approveLicenceExpired'));
     // The record check, recorded by the staff member doing the vetting, and kept only now, as the driver is let in
     // (2026-12-14: it was kept before anything was checked, so a refusal, or a decision refused, still marked it clear).
     // One-way on purpose: this clears a driver, it never un-clears one; taking somebody off the road is a stop, with its own trail.
     // 2026-12-15 (E5) — and only where the law of the driver's country asks it: elsewhere nothing of a record is kept.
-    if (criminalRecordClear && recordAsked) driver.criminalRecordClear = true;
+    if (criminalRecordClear && recordAsked) {
+      driver.criminalRecordClear = true;
+      // 2026-12-18 — staff's tick, and when: what a re-check is counted from (L95 (5)).
+      driver.recordCheckedBy = { ...(by ? { by } : {}), at: new Date().toISOString(), byRole: 'staff' };
+    }
     this.core.upsert({ did, vaultRef: driver.vaultRef, tier: 2, status: 'active', capabilities: ['pudo-driver'], metadata: { by } });
     this.activate(driver, by ?? 'vetting');
     // Approved: what was checked stays (the licence's number, classes and expiry are on `driver.licence`) and the two
@@ -838,6 +846,8 @@ export class DriverService {
     if (driver.stoppedByStaff) return false;
     if (betweenFleets(driver)) return false;
     if (this.notOpenYet(driver)) return false;
+    // 2026-12-18 (L95 (7)) — their record check outstanding where the country turned off driving meanwhile.
+    if (this.recordHeld(driver, now)) return false;
     return lapsedOf(driverPapers(driver, now)).length === 0;
   }
 
@@ -866,6 +876,7 @@ export class DriverService {
       ...(driver.stoppedByStaff ? [`SeeBuyGet staff stopped you from driving on ${dayOf(driver.stoppedByStaff.at)}: ${driver.stoppedByStaff.reason}`] : []),
       ...(opens ? [`SeeBuyGet opens in ${catalogueEntry(opens)?.name ?? opens} soon: shifts start the day it opens`] : []),
       ...(driver.idHold ? [idHoldLine(driver.idHold.reference)] : []),
+      ...(this.recordHeld(driver, now) ? [sayEnglish(this.recordHeldSaid(driver, false))] : []),
       ...lapsedOf(driverPapers(driver, now)).map(offRoadLine),
     ];
     if (!betweenFleets(driver)) return papers;
@@ -890,6 +901,7 @@ export class DriverService {
       ...(driver.stoppedByStaff ? [said(of ? 'refuse.driver.offRoadOf.stopped' : 'refuse.driver.offRoad.stopped', { day: dayOfShown(driver.stoppedByStaff.at), reason: driver.stoppedByStaff.reason })] : []),
       ...(opens ? [said('refuse.driver.offRoad.opens', { country: countryName(catalogueEntry(opens)?.name ?? opens, opens) })] : []),
       ...(driver.idHold ? [said(of ? 'refuse.driver.offRoadOf.idHold' : 'refuse.driver.offRoad.idHold', { reference: driver.idHold.reference })] : []),
+      ...(this.recordHeld(driver, now) ? [this.recordHeldSaid(driver, of)] : []),
       ...lapsedOf(driverPapers(driver, now)).map(offRoadLineSaid),
     ];
     if (!betweenFleets(driver)) return papers;
@@ -1658,15 +1670,57 @@ export class DriverService {
    * country of an ask to ride for themselves, else where they work — their fleet's, else their own as a courier. Off by default.
    */
   recordAsked(driver: Pick<FleetDriver, 'did' | 'courierAsk'>): boolean {
-    return criminalRecordAsked(driver.courierAsk?.country ?? this.homeCountryOf(driver.did), 'driver');
+    return criminalRecordAsked(this.recordCountryOf(driver), 'driver');
+  }
+
+  /** 2026-12-18 — the country whose law and switches decide this driver's record: an ask's, else where they work. */
+  recordCountryOf(driver: Pick<FleetDriver, 'did' | 'courierAsk'>): string | undefined {
+    return driver.courierAsk?.country ?? this.homeCountryOf(driver.did);
+  }
+
+  /** 2026-12-18 (L95 (6)) — whether this driver's record is their fleet office's to tick: a fleet's driver, where the country counts its tick. */
+  officeTicks(driver: Pick<FleetDriver, 'did' | 'courierAsk' | 'managerDid'>): boolean {
+    return Boolean(driver.managerDid) && fleetTickCounts(this.recordCountryOf(driver));
+  }
+
+  /**
+   * 2026-12-18 (L95) — WHETHER THIS DRIVER'S RECORD IS CLEAR NOW: marked clear, by somebody whose tick counts in the country (an office's
+   * only where `fleetTickCounts` is on), and not older than the country's `checkAgainMonths` — counted from the tick, else from when they
+   * were checked or registered (a mark from before the tick's day was kept).
+   */
+  recordClearNow(driver: FleetDriver, now: number = Date.now()): boolean {
+    if (!driver.criminalRecordClear) return false;
+    const country = this.recordCountryOf(driver);
+    if (driver.recordCheckedBy?.byRole === 'office' && !fleetTickCounts(country)) return false;
+    return !recordDueAgain(country, driver.recordCheckedBy?.at ?? driver.kyc?.checkedAt ?? driver.createdAt, now);
+  }
+
+  /** 2026-12-18 (L95 (5)) — marked clear, and the mark is older than the country re-checks: due again (asked as a missing one). */
+  recordAgain(driver: FleetDriver, now: number = Date.now()): boolean {
+    return Boolean(driver.criminalRecordClear) && this.recordAsked(driver) && !this.recordClearNow(driver, now) && recordDueAgain(this.recordCountryOf(driver), driver.recordCheckedBy?.at ?? driver.kyc?.checkedAt ?? driver.createdAt, now);
+  }
+
+  /**
+   * 2026-12-18 (L95 (7)) — KEPT OFF THE ROAD FOR THEIR RECORD CHECK: outstanding (never checked, a tick that does not count, or due again)
+   * where the country turned off working meanwhile. canOperate asks it, so no shift, run or load starts; what is aboard is delivered.
+   */
+  recordHeld(driver: FleetDriver, now: number = Date.now()): boolean {
+    return !recordKeepsWorking(this.recordCountryOf(driver)) && this.recordMissing(driver, now);
+  }
+
+  /** The words of a record hold, to the driver or about them: who clears it — their office, or SeeBuyGet staff. */
+  private recordHeldSaid(driver: FleetDriver, of: boolean): Said {
+    const office = this.officeTicks(driver);
+    return said(of ? (office ? 'refuse.driver.offRoadOf.recordOffice' : 'refuse.driver.offRoadOf.recordStaff') : office ? 'refuse.driver.offRoad.recordOffice' : 'refuse.driver.offRoad.recordStaff');
   }
 
   /**
    * 2026-12-16 — A RECORD NOT CHECKED (E5): an active driver whose country's law asks a driver's criminal record, and whose record nobody
    * checked (the country's tick list turned it on after they were let in). Never stopped for it: vetting staff read it on their queue.
    */
-  recordMissing(driver: FleetDriver): boolean {
-    return driver.status === 'ACTIVE' && this.recordAsked(driver) && !driver.criminalRecordClear;
+  recordMissing(driver: FleetDriver, now: number = Date.now()): boolean {
+    // 2026-12-18 (L95) — clear NOW: a tick that counts in the country, not due again.
+    return driver.status === 'ACTIVE' && this.recordAsked(driver) && !this.recordClearNow(driver, now);
   }
 
   /**
@@ -1676,6 +1730,8 @@ export class DriverService {
   recordChecked(did: string, by: string, now: number = Date.now(), byRole: 'office' | 'staff' = 'staff'): FleetDriver {
     const driver = this.require(did);
     if (!this.recordAsked(driver)) throw refused('INVALID_STATE', said('refuse.record.notAsked'));
+    // 2026-12-18 (L95 (6)) — an office's tick where its country does not count it: refused before anything is written; staff tick it.
+    if (byRole === 'office' && !fleetTickCounts(this.recordCountryOf(driver))) throw refused('FORBIDDEN', said('refuse.record.staffTicks'));
     driver.criminalRecordClear = true;
     driver.recordCheckedBy = { by, at: new Date(now).toISOString(), byRole };
     delete driver.recordAskedAt;
@@ -1712,7 +1768,11 @@ export class DriverService {
   /** Staff’s own check, recorded when they approve an ask: one way, as at vetting — and only where they ticked it (2026-12-15). */
   recordCourierCheck(did: string, papers: { at: string; by?: string }, now: number = Date.now(), cleared = true): FleetDriver {
     const driver = this.require(did);
-    if (cleared) driver.criminalRecordClear = true;
+    if (cleared) {
+      driver.criminalRecordClear = true;
+      // 2026-12-18 — staff's tick, and when: what a re-check is counted from (L95 (5)).
+      driver.recordCheckedBy = { ...(papers.by ? { by: papers.by } : {}), at: new Date(now).toISOString(), byRole: 'staff' };
+    }
     // What was checked, and when; the photographs themselves go when the ask closes (closeCourierAsk).
     const at = new Date(now).toISOString();
     driver.kyc = { submittedAt: papers.at, checkedAt: at, ...(papers.by ? { checkedBy: papers.by } : {}), photosDeletedAt: at };

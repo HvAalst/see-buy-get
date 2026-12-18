@@ -293,6 +293,11 @@ export interface SessionView {
    * long on shift since the last (breaks not counted), since when, and whether that was a break's end or the shift's start.
    */
   break?: { from?: string; until?: string; due?: { workedMin: number; since: string; afterBreak: boolean } };
+  /**
+   * 2026-12-18 (L97) — the rule of the driver's country for bags kept aboard overnight, where it is not the default (allowed, not asked
+   * where): `allowed` false — the shift does not end with bags aboard; `askWhereKept` — "End your shift?" asks where they are kept.
+   */
+  bagsOvernight?: { allowed: boolean; askWhereKept: boolean };
   /** What a counter scans to hand this driver parcels: their badge and this shift's code. Sent to the driver's own
    *  sign-in only, and only on shift — see `badgeToShow`. */
   handoverPass?: string;

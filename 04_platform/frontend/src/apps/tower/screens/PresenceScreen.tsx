@@ -72,6 +72,13 @@ import {
   HOURS_LABEL,
   HOURS_SWITCHES,
   SETTING_DEFAULT,
+  BAGS_HINT,
+  BAGS_LABEL,
+  BAGS_SWITCHES,
+  RECHECK_MONTHS_BOUNDS,
+  RECORD_SWITCHES,
+  RECORD_SWITCH_HINT,
+  RECORD_SWITCH_LABEL,
   SWITCH_HINT,
   SWITCH_LABEL,
   WEEK_FIELDS,
@@ -922,7 +929,7 @@ function TickRow(props: {
             {view.current.confirmedBy ? <div>{t('tower.checklist.confirmedBy', { who: view.current.confirmedBy, when: when(view.current.confirmedAt ?? view.current.at) })}</div> : null}
           </>
         ) : view.pending ? null : own ? (
-          <div>{t('tower.checklist.defaultsHold', { line: answerLine(view.item, view.item === 'driver_hours' ? SETTING_DEFAULT.driver_hours : WAITING_LIMITS_DEFAULT, t) })}</div>
+          <div>{t('tower.checklist.defaultsHold', { line: answerLine(view.item, isSetting(view.item) ? SETTING_DEFAULT[view.item as keyof typeof SETTING_DEFAULT] : WAITING_LIMITS_DEFAULT, t) })}</div>
         ) : (
           <div>{t('tower.checklist.nothingYet')}</div>
         )}
@@ -1174,6 +1181,19 @@ function TickForm({ item, draft, set }: { item: ChecklistItem; draft: ChecklistD
             ))}
           </div>
         </>
+      ) : item === 'bags_overnight' ? (
+        // 2026-12-18 (L97) — bags kept aboard overnight: two switches, each with one line saying what it does.
+        <div style="margin-top:8px">
+          {BAGS_SWITCHES.map((sw) => (
+            <div key={sw} data-bags-switch={sw}>
+              <label class="docs__check">
+                <input type="checkbox" checked={draft.bags[sw]} onChange={(e) => set({ bags: { ...draft.bags, [sw]: e.currentTarget.checked } })} />
+                <span>{t(BAGS_LABEL[sw])}</span>
+              </label>
+              <p class="chint">{t(BAGS_HINT[sw])}</p>
+            </div>
+          ))}
+        </div>
       ) : item === 'waiting_limits' ? (
         <div class="twr-corridorform">
           {LIMIT_FIELDS.map((f) => (
@@ -1193,6 +1213,14 @@ function TickForm({ item, draft, set }: { item: ChecklistItem; draft: ChecklistD
           <ConsolePick label={t('tower.checklist.f.notice')} value={draft.notice} placeholder={t('tower.checklist.f.choose')} onChange={(v) => set({ notice: v })} options={UNCLAIMED_NOTICES.map((n) => ({ value: n, label: t(NOTICE_LABEL[n]) }))} />
           <ConsolePick label={t('tower.checklist.f.after')} value={draft.after} placeholder={t('tower.checklist.f.choose')} onChange={(v) => set({ after: v })} options={UNCLAIMED_AFTER.map((a) => ({ value: a, label: t(AFTER_LABEL[a]) }))} />
           <ConsolePick label={t('tower.checklist.f.shopDoes')} value={draft.shopDoes} placeholder={t('tower.checklist.f.choose')} onChange={(v) => set({ shopDoes: v })} options={SHOP_DOES.map((d) => ({ value: d, label: t(SHOP_DOES_LABEL[d]) }))} />
+          {/* 2026-12-18 (L20) — a store is offered its parcel back first, the common courier practice; switched off, it is not. */}
+          <div data-ret-switch>
+            <label class="docs__check">
+              <input type="checkbox" checked={draft.returnToSender} onChange={(e) => set({ returnToSender: e.currentTarget.checked })} />
+              <span>{t('tower.checklist.ret.label')}</span>
+            </label>
+            <p class="chint">{t('tower.checklist.ret.hint')}</p>
+          </div>
         </div>
       ) : (
         <div>
@@ -1204,6 +1232,24 @@ function TickForm({ item, draft, set }: { item: ChecklistItem; draft: ChecklistD
             </label>
           ))}
           <p class="chint">{t('tower.checklist.f.whoHint')}</p>
+          {/* 2026-12-18 (L95) — whether work goes on while a declaration or check is outstanding, whether a fleet office's tick clears
+              its driver, and every how many months a clear mark is asked again. */}
+          {RECORD_SWITCHES.map((sw) => (
+            <div key={sw} data-rec-switch={sw}>
+              <label class="docs__check">
+                <input type="checkbox" checked={draft.record[sw]} onChange={(e) => set({ record: { ...draft.record, [sw]: e.currentTarget.checked } })} />
+                <span>{t(RECORD_SWITCH_LABEL[sw])}</span>
+              </label>
+              <p class="chint">{t(RECORD_SWITCH_HINT[sw])}</p>
+            </div>
+          ))}
+          <div class="twr-corridorform">
+            <label class="cfield">
+              <span class="cfield__label">{t('tower.checklist.rec.months')}</span>
+              <input class="cinput" data-rec-months type="number" inputMode="numeric" min="0" max={RECHECK_MONTHS_BOUNDS.most} step="1" value={draft.months} onInput={(e) => set({ months: e.currentTarget.value })} />
+              <span class="chint">{t('tower.checklist.rec.monthsHint', { least: RECHECK_MONTHS_BOUNDS.least, most: RECHECK_MONTHS_BOUNDS.most })}</span>
+            </label>
+          </div>
         </div>
       )}
       <div class="twr-corridorform">

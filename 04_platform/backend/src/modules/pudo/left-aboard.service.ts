@@ -4,6 +4,7 @@ import { GlosEvent } from '../../foundation/events/glos-events';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { AgentService } from './agent.service';
 import { DriverService } from './driver.service';
+import { bagsOvernightOf, KEPT_WHERE, type KeptWhere } from './country-checklist';
 import { clockAt, clocksOfCountry, momentAt } from './fleet-clock';
 import { FleetService } from './fleet.service';
 import { MdpService } from './mdp.service';
@@ -52,6 +53,8 @@ export interface LeftAboardRecord {
   chaseFrom: string;
   next?: LeftAboardPlace;
   parcels: number;
+  /** 2026-12-18 (L97) — where the driver said it is kept overnight, where the country asks it: read by staff and the fleet office only. */
+  keptWhere?: KeptWhere;
 }
 
 /** How far back a driver's shifts ended with bags aboard are counted for the people who read their record. */
@@ -64,6 +67,8 @@ export interface LeftAboardShift {
   endedAt: string;
   why: LeftAboardWhy;
   bags: number;
+  /** 2026-12-18 (L97) — where they were kept overnight, where the country asks it. */
+  keptWhere?: KeptWhere;
 }
 
 /** A driver's shifts in the last LEFT_ABOARD_PATTERN_DAYS days that ended with bags aboard: how many, and by which reason. No score. */
@@ -71,6 +76,8 @@ export interface LeftAboardPattern {
   days: number;
   shifts: number;
   reasons: Partial<Record<LeftAboardWhy, number>>;
+  /** 2026-12-18 (L97) — where the bags were kept overnight, by place, where the driver was asked: absent where never asked. */
+  kept?: Partial<Record<KeptWhere, number>>;
 }
 
 /** A bag kept aboard, as the console's case lists it. */
@@ -85,6 +92,8 @@ export interface LeftAboardRow {
   next?: string;
   nextKind?: 'shop' | 'hub';
   parcels: number;
+  /** 2026-12-18 (L97) — where the driver said it is kept overnight (where the country asks it). */
+  keptWhere?: KeptWhere;
 }
 
 /**
@@ -171,14 +180,35 @@ export class LeftAboardService implements OnApplicationBootstrap {
    * THE DRIVER'S DOOR ASKS WHY, BEFORE ANYTHING ENDS: bags aboard and no reason — refused in words, with the bags; "another reason" with
    * fewer than a few words — refused. No bag aboard: nothing is asked, whatever was sent.
    */
-  assertReason(driverDid: string, reason?: string, words?: string): void {
+  assertReason(driverDid: string, reason?: string, words?: string, keptWhere?: string): void {
     const bags = this.aboard(driverDid);
     if (!bags.length) return;
+    // 2026-12-18 (L97) — WHERE THE COUNTRY DOES NOT ALLOW BAGS ABOARD OVERNIGHT: refused, with the bags and what to do (hand them in at a hub
+    // or a shop), whatever reason was given — an end kept on a phone with no signal and sent later comes through this same door.
+    const rule = bagsOvernightOf(this.countryOf(driverDid));
+    if (!rule.allowed) throw refused('INVALID_STATE', said('refuse.leftAboard.notAllowed', { count: bags.length, bags: listOf(bags.map((b) => b.code)) }), { field: 'bagsOvernight', count: bags.length, bags: bags.map((b) => b.code) });
     if (!reason || !(LEFT_ABOARD_REASONS as readonly string[]).includes(reason)) {
       // 2026-12-17 (round 5) — with the count the server found: an app that believed nothing aboard asks why in the same sheet, with this number.
       throw refused('FIELD_REQUIRED', said('refuse.leftAboard.reasonNeeded', { count: bags.length, bags: listOf(bags.map((b) => b.code)) }), { field: 'leftAboard', count: bags.length, bags: bags.map((b) => b.code) });
     }
     if (reason === 'other' && (words ?? '').trim().length < LEFT_ABOARD_WORDS_MIN) throw refused('FIELD_REQUIRED', said('refuse.leftAboard.otherNeedsWords'), { field: 'leftAboardNote' });
+    // 2026-12-18 (L97) — and where it asks, where they are kept overnight: one of the places, or refused in words before anything ends.
+    if (rule.askWhereKept && !(KEPT_WHERE as readonly string[]).includes(keptWhere ?? '')) throw refused('FIELD_REQUIRED', said('refuse.leftAboard.whereKept'), { field: 'keptWhere' });
+  }
+
+  /** 2026-12-18 — the country whose rule for bags kept aboard overnight holds for this driver: where they work. */
+  private countryOf(driverDid: string): string | undefined {
+    try {
+      return this.drivers.countryOfWork(driverDid);
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** 2026-12-18 (L97) — where the bags are kept, kept only where the country asks it (and only a place it knows). */
+  private keptWhereOf(driverDid: string, keptWhere: string | undefined): KeptWhere | undefined {
+    if (!bagsOvernightOf(this.countryOf(driverDid)).askWhereKept) return undefined;
+    return (KEPT_WHERE as readonly string[]).includes(keptWhere ?? '') ? (keptWhere as KeptWhere) : undefined;
   }
 
   /**
@@ -219,7 +249,7 @@ export class LeftAboardService implements OnApplicationBootstrap {
    * THE BAGS KEPT ABOARD AS A SHIFT ENDED, written once for the shift: each parcel's step, the bag's record, its next place told. The
    * bags it recorded (none where nothing was aboard, or the shift was recorded already).
    */
-  record(driverDid: string, shift: { assignmentId: string; endedAt: string }, given: { why: LeftAboardWhy; words?: string }, now: number = Date.now()): LeftAboardRecord[] {
+  record(driverDid: string, shift: { assignmentId: string; endedAt: string }, given: { why: LeftAboardWhy; words?: string; keptWhere?: string }, now: number = Date.now()): LeftAboardRecord[] {
     if (this.recordedFor(shift.assignmentId)) return [];
     const bags = this.aboard(driverDid);
     if (!bags.length) return [];
@@ -227,6 +257,8 @@ export class LeftAboardService implements OnApplicationBootstrap {
     const by = given.why === 'staff' ? 'SeeBuyGet staff' : given.why === 'system' ? 'SeeBuyGet' : (driver?.displayName ?? driver?.badgeId ?? 'driver');
     const words = given.why === 'other' ? given.words?.trim().slice(0, LEFT_ABOARD_WORDS_MAX) || undefined : undefined;
     const note = said('scanNote.leftAboard', { reason: said(`leftAboard.reason.${given.why}` as NoticeKey) });
+    // Never on the parcel's step (its tracking): kept on the bag's record and the shift's line, for staff and the fleet office.
+    const keptWhere = given.why === 'staff' || given.why === 'system' ? undefined : this.keptWhereOf(driverDid, given.keptWhere);
     const out: LeftAboardRecord[] = [];
     for (const bag of bags) {
       const next = this.nextOf(bag);
@@ -245,12 +277,13 @@ export class LeftAboardService implements OnApplicationBootstrap {
         chaseFrom: new Date(this.chaseFrom(given.why, shift.endedAt, next?.country, severalDays ? plannedArrival : undefined)).toISOString(),
         ...(next ? { next } : {}),
         parcels: bag.parcels.length,
+        ...(keptWhere ? { keptWhere } : {}),
       };
       this.parcels.noteLeftAboard(bag.parcels, by, note, given.why, shift.endedAt);
       this.kept.set(bag.toteId, record);
       out.push(record);
     }
-    this.noteShift({ assignmentId: shift.assignmentId, driverDid, endedAt: shift.endedAt, why: given.why, bags: out.length }, now);
+    this.noteShift({ assignmentId: shift.assignmentId, driverDid, endedAt: shift.endedAt, why: given.why, bags: out.length, ...(keptWhere ? { keptWhere } : {}) }, now);
     // 2026-12-18 — and on the shift itself, for its download (shift-export.ts): why and how many, never the driver's own words.
     this.fleet.noteLeftAboard?.(shift.assignmentId, { why: given.why, bags: out.length });
     this.tellPlaces(out, driver?.displayName ?? driver?.badgeId ?? '', now);
@@ -265,13 +298,15 @@ export class LeftAboardService implements OnApplicationBootstrap {
   patternOf(driverDid: string, now: number = Date.now()): LeftAboardPattern {
     const since = now - LEFT_ABOARD_PATTERN_DAYS * 86_400_000;
     const reasons: Partial<Record<LeftAboardWhy, number>> = {};
+    const kept: Partial<Record<KeptWhere, number>> = {};
     let shifts = 0;
     for (const s of this.shiftsOf.of(driverDid)) {
       if (Date.parse(s.endedAt) < since) continue;
       shifts += 1;
       reasons[s.why] = (reasons[s.why] ?? 0) + 1;
+      if (s.keptWhere) kept[s.keptWhere] = (kept[s.keptWhere] ?? 0) + 1;
     }
-    return { days: LEFT_ABOARD_PATTERN_DAYS, shifts, reasons };
+    return { days: LEFT_ABOARD_PATTERN_DAYS, shifts, reasons, ...(Object.keys(kept).length ? { kept } : {}) };
   }
 
   /** The same, for a case named after a driver by their pass or their account; nothing for a subject that names no driver. */
@@ -320,6 +355,7 @@ export class LeftAboardService implements OnApplicationBootstrap {
         ...(r.plannedArrival ? { plannedArrival: r.plannedArrival } : {}),
         ...(r.next ? { next: r.next.name, nextKind: r.next.kind } : {}),
         parcels: r.parcels,
+        ...(r.keptWhere ? { keptWhere: r.keptWhere } : {}),
       }));
   }
 

@@ -2196,7 +2196,9 @@ export const words: Record<string, string> = {
   "common.recordDeclaration.title": "Je verklaring dat je geen strafblad hebt",
   "common.recordDeclaration.why": "De wet van je land vraagt dit nu van elke winkel en hub, ook van wie al werkt.",
   "common.recordDeclaration.goesOn": "Je werk gaat gewoon door: vink de regel aan en verstuur hem.",
-  "common.recordDeclaration.tick": "Ik heb geen strafblad, en SeeBuyGet mag dat nagaan.",
+  "common.recordDeclaration.again": "Je land vraagt dit na een aantal maanden opnieuw: verklaar het nog een keer.",
+  "common.recordDeclaration.held": "Tot je het verstuurt, wordt geen nieuw werk aangenomen; werk dat al is aangenomen gaat door.",
+  "common.recordDeclaration.tick": "Ik heb geen strafblad, en SeeBuyGet mag vragen het te zien.",
   "common.recordDeclaration.send": "Mijn verklaring versturen",
   "common.recordDeclaration.thanks": "Dank je: je verklaring wordt bij je papieren bewaard.",
 };

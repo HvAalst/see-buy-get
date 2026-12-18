@@ -10,6 +10,10 @@ export type RecordOwner = { kind: 'shop'; did: string } | { kind: 'hub'; id: str
 
 export interface RecordDeclarationView {
   missing: boolean;
+  /** 2026-12-18 (L95) — the declaration was made, and its country asks it again after a number of months. */
+  again?: true;
+  /** 2026-12-18 (L95) — its country takes no new work from it until it is declared (work already taken goes on). */
+  holds?: true;
 }
 
 /** One row of vetting staff's queue (backend record-declaration.types.ts MissingDeclarationRow). */
@@ -41,7 +45,7 @@ export function readRecordDeclaration(sbg: SbgClient, who: RecordOwner) {
   return sbg.request<RecordDeclarationView>((c) => c.GET(pathOf(who) as never, {} as never) as never);
 }
 
-/** The owner declares it: a clean criminal record, which SeeBuyGet may check. */
+/** The owner declares it: a clean criminal record, which SeeBuyGet may ask to see (nothing checks it by itself). */
 export function declareRecord(sbg: SbgClient, who: RecordOwner) {
   return sbg.request<RecordDeclarationView>((c) => c.POST(pathOf(who) as never, { body: { declare: true } } as never) as never);
 }

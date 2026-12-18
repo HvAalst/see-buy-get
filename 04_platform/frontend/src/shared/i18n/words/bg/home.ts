@@ -769,7 +769,7 @@ export const words: Record<string, string> = {
   "home.join.shop.opens": "Отваря",
   "home.join.shop.closes": "Затваря",
   "home.join.shop.hoursHint": "Поне 8 часа на ден, поне 5 дни седмично. След като се присъедините, задавате всеки ден в приложението и там планирате и отпуск.",
-  "home.join.shop.record": "Нямам съдимост и SeeBuyGet може да го провери.",
+  "home.join.shop.record": "Нямам съдимост и SeeBuyGet може да поиска да я види.",
   "home.block.android": "Изберете телефона си",
   "home.block.androidOld": "Приложението за гишето изисква Android 10 или по-нов: магазинът се присъединява с телефон, който го поддържа",
   "home.block.power": "Кажете дали магазинът има ток през целия ден",

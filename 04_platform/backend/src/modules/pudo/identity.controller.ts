@@ -37,7 +37,8 @@ import { ShopChoiceService } from './shop-choice.service';
 import { MerchantRatingService } from './merchant-rating.service';
 import { PasskeyService } from './passkey.service';
 import { DropOffMoveService, MoveView, MovedView } from './drop-off-move.service';
-import { MoveDropOffDto } from './pudo.dto';
+import { MoveDropOffDto, SenderReturnAnswerDto } from './pudo.dto';
+import { ReturnService } from './return.service';
 import { UnlockDto, UnlockOptionsDto } from './passkey.dto';
 
 /**
@@ -78,6 +79,8 @@ export class IdentityController {
     @Optional() private readonly shopChoices?: ShopChoiceService,
     // 2026-11-21 — a booking paid online when booked, by iDEAL through Mollie into our own account (the payments plan, 5a).
     @Optional() private readonly bookings?: BookingPayService,
+    // 2026-12-18 (L20) — a parcel nobody collected, offered back to the person who sent it.
+    @Optional() private readonly returns?: ReturnService,
   ) {}
 
   /**
@@ -472,8 +475,23 @@ export class IdentityController {
     // and whether this order was rated already — the app forgot that on a reload and offered the form again.
     const shop = view.vendorOrder && view.relation === 'received' ? this.merchants.storeOf(this.parcels.get(id)) : undefined;
     const store = shop ? { ...shop, rated: Boolean(this.merchants.forParcel(id)) } : undefined;
+    // 2026-12-18 (L20) — nobody collected it: the offer to bring it back to its sender, where there is one.
+    const returnOffer = view.relation === 'sent' ? this.returns?.senderOfferView(id, person.personDid) : undefined;
     // Each left out of the answer when there is none (undefined is not sent).
-    return { ...view, door, store };
+    return { ...view, door, store, returnOffer };
+  }
+
+  /**
+   * 2026-12-18 (L20) — ITS SENDER ANSWERS THE OFFER TO BRING IT BACK: yes, a new parcel to the shop it was handed in at, paid in cash
+   * there as they collect it; no, it goes on to staff as before. Its sender only; another's parcel is not found.
+   */
+  @Roles('consumer')
+  @Post('parcels/:id/return-offer')
+  answerReturnOffer(@Param('id') id: string, @Body() dto: SenderReturnAnswerDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
+    const person = this.persons.requireByDid(actor.did!);
+    if (!this.parcels.sentBy(id, person) || !this.returns) throw refused('NOT_FOUND', said('refuse.identity.noSuchParcel'));
+    const offer = this.returns.answerBySender(id, person.personDid, dto.accept);
+    return { parcel: this.parcels.consumerParcel(id, person, sayWhyFor(req)), ...(offer.returnParcelId ? { returnParcelId: offer.returnParcelId } : {}) };
   }
 
   /**

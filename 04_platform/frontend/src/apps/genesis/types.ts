@@ -1,4 +1,5 @@
 import type { AbroadView } from './abroad';
+import type { SenderReturnOffer } from './screens/ReturnOfferCard';
 import type { ArrivalView, CrossingView, PassageView } from '../../shared/passages';
 import type { NowWith } from '../../shared/nowWith';
 import type { ChargedBy } from '../../shared/sizePrice';
@@ -432,6 +433,8 @@ export interface ConsumerParcelView {
   /** 2026-11-15 — who has it now, by name (plan R1). */
   nowWith?: NowWith;
   payAtCollection?: { amount: number; currency: string };
+  /** 2026-12-18 (L20) — nobody collected it: the offer to bring it back to the person who sent it, where there is one. */
+  returnOffer?: SenderReturnOffer;
   /** 2026-11-19 — a parcel abroad: where it stands at customs, what is paid and to whom (parcels across a border, step 3). */
   abroad?: AbroadView;
 }

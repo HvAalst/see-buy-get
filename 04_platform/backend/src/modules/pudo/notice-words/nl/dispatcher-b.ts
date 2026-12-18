@@ -254,6 +254,8 @@ export const NL_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.shopClosedByStaff.after.sold': 'verkocht',
   'dispatch2.returnOffered.title': 'Pakket {parcel} is niet opgehaald: terughalen?',
   'dispatch2.returnOffered.body': 'Niemand heeft het opgehaald. Je kunt het laten terugbrengen naar de winkel waar het werd afgegeven voor {total}, de reis en het schap samen. Zeg ja of nee onder Bestellingen vóór {until}.',
+  'dispatch2.returnOfferedSender.title': 'Pakket {parcel} is niet opgehaald: wil je het terug?',
+  'dispatch2.returnOfferedSender.body': 'Niemand heeft het opgehaald. Het kan terug naar de winkel waar je het afgaf voor {total}, daar betaald als je het ophaalt. Zeg ja of nee bij het pakket vóór {until}; zonder antwoord geldt de regel van het land van de winkel voor goederen die niemand ophaalt.',
 
   'dispatch2.customs.theirShop': 'hun winkel',
   'dispatch2.customs.toPayee': 'aan {payee}',

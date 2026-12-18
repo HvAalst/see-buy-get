@@ -18,6 +18,8 @@ export interface LeftAboardRow {
   next?: string;
   nextKind?: 'shop' | 'hub';
   parcels: number;
+  /** 2026-12-18 (L97) — where the driver said the bags are kept overnight, where their country asks it: staff and the fleet office only. */
+  keptWhere?: string;
 }
 
 /** 2026-12-17 (round 5) — the driver's shifts of the last `days` days that ended with bags aboard, by reason (the server's LeftAboardPattern). */
@@ -25,6 +27,21 @@ export interface LeftAboardPattern {
   days: number;
   shifts: number;
   reasons: Partial<Record<string, number>>;
+  /** 2026-12-18 (L97) — the same shifts by where the bags were kept, where the country asked it. */
+  kept?: Partial<Record<string, number>>;
+}
+
+/** 2026-12-18 (L97) — where bags kept aboard overnight were kept, in the order the driver is offered them. */
+const KEPT_ORDER = ['vehicle_guarded', 'vehicle_home', 'indoors', 'other'] as const;
+const KEPT_WORD: Record<(typeof KEPT_ORDER)[number], string> = {
+  vehicle_guarded: 'tower.leftAboard.where.vehicle_guarded',
+  vehicle_home: 'tower.leftAboard.where.vehicle_home',
+  indoors: 'tower.leftAboard.where.indoors',
+  other: 'tower.leftAboard.where.other',
+};
+/** A place said in words; one the console does not know is shown as sent. */
+export function keptWhereSaid(w: string, t: Translate): string {
+  return w in KEPT_WORD ? t(KEPT_WORD[w as keyof typeof KEPT_WORD] as Parameters<Translate>[0]) : w;
 }
 
 /** The reasons in the order a driver taps them, then the two that are not theirs. */
@@ -39,7 +56,9 @@ export function leftAboardPatternLine(p: LeftAboardPattern | undefined, t: Trans
   const known = PATTERN_ORDER.filter((w) => (p.reasons[w] ?? 0) > 0);
   const rest = Object.keys(p.reasons).filter((w) => !PATTERN_ORDER.includes(w) && (p.reasons[w] ?? 0) > 0);
   const reasons = [...known, ...rest].map((w) => t('tower.leftAboard.patternReason', { reason: leftAboardWhy(w, t), count: p.reasons[w]! })).join(' · ');
-  return t('tower.leftAboard.pattern', { count: p.shifts, days: p.days, reasons });
+  const line = t('tower.leftAboard.pattern', { count: p.shifts, days: p.days, reasons });
+  const kept = KEPT_ORDER.filter((w) => (p.kept?.[w] ?? 0) > 0).map((w) => t('tower.leftAboard.patternKept', { place: keptWhereSaid(w, t), count: p.kept![w]! }));
+  return kept.length ? [line, kept.join(' · ')].join(' ') : line;
 }
 
 const when = (iso: string) => formatDate(iso, { dateStyle: 'medium', timeStyle: 'short' });
@@ -49,6 +68,7 @@ export function leftAboardLines(r: LeftAboardRow, t: Translate): string[] {
   return [
     t('tower.leftAboard.line', { code: r.code, count: r.parcels, reason: leftAboardWhy(r.why, t) }),
     ...(r.words ? [t('tower.leftAboard.words', { words: r.words })] : []),
+    ...(r.keptWhere ? [t('tower.leftAboard.kept', { place: keptWhereSaid(r.keptWhere, t) })] : []),
     ...(r.next ? [t('tower.leftAboard.next', { place: r.next })] : []),
     ...(r.plannedArrival ? [t('tower.leftAboard.planned', { when: when(r.plannedArrival) })] : []),
     t('tower.leftAboard.ended', { when: when(r.endedAt), from: when(r.chaseFrom) }),

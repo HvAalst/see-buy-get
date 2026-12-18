@@ -769,7 +769,7 @@ export const words: Record<string, string> = {
   "home.join.shop.opens": "Opent",
   "home.join.shop.closes": "Sluit",
   "home.join.shop.hoursHint": "Minstens 8 uur per dag, minstens 5 dagen per week. Als je bent aangesloten, stel je elke dag in de app in, en plan je daar ook een vakantie.",
-  "home.join.shop.record": "Ik heb geen strafblad, en SeeBuyGet mag dat controleren.",
+  "home.join.shop.record": "Ik heb geen strafblad, en SeeBuyGet mag vragen het te zien.",
   "home.block.android": "Kies je telefoon",
   "home.block.androidOld": "De balie-app heeft Android 10 of nieuwer nodig: een winkel doet mee met een telefoon waarop die draait",
   "home.block.power": "Geef aan of de winkel de hele dag stroom heeft",

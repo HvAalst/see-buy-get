@@ -254,6 +254,8 @@ export const AM_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.shopClosedByStaff.after.sold': 'ይሸጣል',
   'dispatch2.returnOffered.title': 'ጥቅል {parcel} አልተወሰደም፦ ይመለስ?',
   'dispatch2.returnOffered.body': 'ማንም አልወሰደውም። ወደተረከበበት ሱቅ በ{total} — ጉዞውና መደርደሪያው በአንድ ላይ — እንዲመለስ ማድረግ ይችላሉ። እስከ {until} ድረስ በትዕዛዞች ስር አዎ ወይም አይ ይበሉ።',
+  'dispatch2.returnOfferedSender.title': 'ጥቅል {parcel} አልተወሰደም፦ ይመለስልዎ?',
+  'dispatch2.returnOfferedSender.body': 'ማንም አልወሰደውም። ወደሰጡበት ሱቅ በ{total} ሊመለስ ይችላል፣ ሲወስዱት እዚያው ይከፈላል። እስከ {until} ድረስ በጥቅሉ ላይ አዎ ወይም አይ ይበሉ፤ መልስ ከሌለ የሱቁ አገር ያልተወሰዱ ዕቃዎች ደንብ ይሠራል።',
 
   'dispatch2.customs.theirShop': 'ሱቃቸው',
   'dispatch2.customs.toPayee': 'ለ{payee}',

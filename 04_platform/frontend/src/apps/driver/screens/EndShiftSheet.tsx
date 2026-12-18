@@ -29,6 +29,11 @@ import type { DriverClosedBox } from './ClosedBoxes';
  * 2026-12-17 (round 6) — A SHIFT ENDED WITH NO SIGNAL AND REFUSED WHEN IT WAS SENT (`kept`): opened from the outbox's line in one tap, on
  * the reasons, with the server's count and words, the reading typed then, and when it was ended. The button sends that same step again
  * with the reason (actions.endKept), so the shift ends when the driver ended it, not when they answered.
+ *
+ * 2026-12-18 (L97; the owner: "let the rules be turned on or off by country staff") — THE COUNTRY'S RULE, read with the session
+ * (`bagsOvernight`) or from the server's refusal: where bags may not stay aboard overnight, the sheet says so with what to do — hand them
+ * in at a hub or a shop — and the button waits, so no end is kept on a phone with no signal either; where the country asks it, where the
+ * bags are kept overnight is one more tap of four (read by SeeBuyGet staff and the fleet office, never on a parcel's tracking).
  */
 export function EndShiftSheet({ open, onClose, state, actions, sbg, kept }: { open: boolean; onClose: () => void; state: DriverState; actions: DriverActions; sbg?: SbgClient | null; kept?: KeptEnd | null }) {
   const t = useT();
@@ -59,7 +64,11 @@ export function EndShiftSheet({ open, onClose, state, actions, sbg, kept }: { op
   useEffect(() => {
     if (server) asked.current?.scrollIntoView?.({ block: 'nearest' });
   }, [server]);
-  const whyMissing = bags > 0 && (!why || (why === 'other' && words.trim().length < LEFT_ABOARD_WORDS_MIN));
+  // 2026-12-18 (L97) — the country's rule: as the session said it, or as the server answered.
+  const [where, setWhere] = useState<KeptWhere | null>(null);
+  const notAllowed = bags > 0 && (server?.notAllowed || state.session.bagsOvernight?.allowed === false);
+  const askWhere = bags > 0 && !notAllowed && (server?.needsWhere || state.session.bagsOvernight?.askWhereKept === true);
+  const whyMissing = bags > 0 && !notAllowed && (!why || (why === 'other' && words.trim().length < LEFT_ABOARD_WORDS_MIN) || (askWhere && !where));
   return (
     <Sheet open={open} onClose={onClose} title={t('driver.home.endSheetTitle')}>
       <div data-end-sheet>
@@ -72,7 +81,11 @@ export function EndShiftSheet({ open, onClose, state, actions, sbg, kept }: { op
         ) : null}
         <Checklist items={[t('driver.home.end1'), afterShiftLine(state.session.hours, t)]} />
         {aboard.length ? <Note tone="warn" icon="box" title={t('driver.home.endBoxAboard', { count: aboard.length, hub: hubs })} /> : null}
-        {bags > 0 ? (
+        {notAllowed ? (
+          <div data-end-not-allowed ref={asked} aria-live="polite">
+            <Note tone="warn" icon="bag" title={t('driver.endAboard.title', { count: bags })} detail={server?.notAllowed ? server.said : t('driver.endAboard.notAllowed', { count: bags })} />
+          </div>
+        ) : bags > 0 ? (
           <div data-end-aboard ref={asked} aria-live="polite">
             <Note tone={server ? 'warn' : 'info'} icon="bag" title={t('driver.endAboard.title', { count: bags })} detail={(!server?.endNow && server?.said) || t('driver.endAboard.why', { count: bags })} />
             <div class="chips">
@@ -91,7 +104,20 @@ export function EndShiftSheet({ open, onClose, state, actions, sbg, kept }: { op
                 <span class="hint">{t('driver.endAboard.noteHint')}</span>
               </div>
             ) : null}
-            {whyMissing ? <p class="hint">{t('driver.endAboard.pickFirst')}</p> : null}
+            {askWhere ? (
+              <div data-end-where style="margin-top:12px">
+                <p class="field__label">{t('driver.endAboard.whereTitle', { count: bags })}</p>
+                <div class="chips">
+                  {KEPT_WHERE.map((w) => (
+                    <button key={w} type="button" class={'chip chip--tap' + (where === w ? ' chip--on' : '')} aria-pressed={where === w} onClick={() => setWhere(w)}>
+                      {t(WHERE_WORD[w])}
+                    </button>
+                  ))}
+                </div>
+                <span class="hint">{t('driver.endAboard.whereHint')}</span>
+              </div>
+            ) : null}
+            {whyMissing ? <p class="hint">{t(askWhere && why && !where ? 'driver.endAboard.whereFirst' : 'driver.endAboard.pickFirst')}</p> : null}
           </div>
         ) : null}
         <div class="field">
@@ -104,9 +130,9 @@ export function EndShiftSheet({ open, onClose, state, actions, sbg, kept }: { op
         <Button
           chevron={false}
           busy={state.busy === 'end'}
-          disabled={aboard.length > 0 || whyMissing}
+          disabled={aboard.length > 0 || whyMissing || notAllowed}
           onClick={async () => {
-            const given = bags > 0 && why ? { reason: why, ...(why === 'other' ? { note: words.trim() } : {}) } : undefined;
+            const given = bags > 0 && why ? { reason: why, ...(why === 'other' ? { note: words.trim() } : {}), ...(askWhere && where ? { keptWhere: where } : {}) } : undefined;
             // A kept end the server refused goes again as it was made, with the reason; else the shift ends now.
             const answer = keptLive && given ? await actions.endKept(keptLive.id, given, odometerOf(odo)) : given ? await actions.endShift(odometerOf(odo), given) : await actions.endShift(odometerOf(odo));
             // Refused for bags aboard (or words missing): the sheet stays, on the reasons, with the server's count.
@@ -124,6 +150,7 @@ export function EndShiftSheet({ open, onClose, state, actions, sbg, kept }: { op
             onClose();
             setOdo('');
             setWhy(null);
+            setWhere(null);
             setWords('');
             setServer(null);
           }}
@@ -148,6 +175,16 @@ const REASON_WORD: Record<LeftAboardReason, MessageKey> = {
   breakdown: 'driver.endAboard.reason.breakdown',
   closed: 'driver.endAboard.reason.closed',
   other: 'driver.endAboard.reason.other',
+};
+
+/** 2026-12-18 (L97) — where the bags are kept overnight, as the server takes it (country-checklist.ts KEPT_WHERE), in the order read. */
+export const KEPT_WHERE = ['vehicle_guarded', 'vehicle_home', 'indoors', 'other'] as const;
+export type KeptWhere = (typeof KEPT_WHERE)[number];
+const WHERE_WORD: Record<KeptWhere, MessageKey> = {
+  vehicle_guarded: 'driver.endAboard.where.vehicle_guarded',
+  vehicle_home: 'driver.endAboard.where.vehicle_home',
+  indoors: 'driver.endAboard.where.indoors',
+  other: 'driver.endAboard.where.other',
 };
 
 /** The bags of parcels aboard this driver's vehicle now, as the app last read them: taken on (in transit) and not empty. */

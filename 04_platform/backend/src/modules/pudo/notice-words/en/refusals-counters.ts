@@ -170,6 +170,7 @@ export const EN_REFUSALS_COUNTERS = {
   'refuse.return.noRateBetweenAndToday': 'No rate between {currency} and {currency2} today — try again later',
   'refuse.return.returnOfferNotFound': 'Return offer not found: {offerId}',
   'refuse.return.thatReturnWasAlready': 'That return was already {status}',
+  'refuse.return.noOfferToYou': 'There is no offer to bring this parcel back to you now',
   'refuse.shelf.theShelfHereIsFull': 'The shelf here is full. Hand over a parcel that is waiting, or add a row under “Set up shelves”, then scan this one again',
   'refuse.shelf.shelfNeedsAtLeastOne': 'Shelf needs at least one row and column',
   'refuse.shelf.aShelfHasAtMost': 'A shelf has at most {length} columns: each column is a colour, and there are {length}',

@@ -24,7 +24,7 @@ interface HarnessOpts {
   /** 2026-12-14 — what the silence step found: parcels whose receiver is warned, and those gone to the staff list. */
   endSilence?: () => { warned: Array<{ parcelId: string }>; ended: Array<{ parcelId: string }> };
   /** 2026-12-15 — the offers raised to stores this sweep (E7): a parcel nobody collected, offered back to the store that sent it. */
-  offerReturns?: () => Array<{ offerId: string; parcelId: string; vendorId: string; returnCost: number; holdingCost?: number; currency: string; expiresAt: string }>;
+  offerReturns?: () => Array<{ offerId: string; parcelId: string; vendorId?: string; senderDid?: string; returnCost: number; holdingCost?: number; currency: string; expiresAt: string }>;
   // rule 1 + rule 4 (senderMobile picks the peer-send vs vendor copy)
   parcel?: { receiverPhoneHash?: string; senderPhoneHash?: string; vendorId?: string; binSlot?: string; destAgentDid?: string; destZone?: string; senderMobile?: string } | null;
   personByHash?: Record<string, { personDid: string }>;
@@ -932,6 +932,16 @@ describe('NotificationDispatcher — a parcel nobody collects: the shop and the 
     expect(told).toMatchObject({ kind: 'return_offered', title: 'Parcel PUD-1 was not collected: bring it home?', link: '/', data: { parcelId: 'PUD-1', offerId: 'off-1' } });
     expect(told.body).toContain('KES 320.00');
     expect(notifications.inboxFor('did:person:rx')).toHaveLength(0);
+  });
+
+  it('2026-12-18 (L20) — tells the person who sent it, on their bell, opening the parcel in one tap: what the way back costs and by when', async () => {
+    const offer = { offerId: 'off-2', parcelId: 'PUD-1', senderDid: 'did:person:tx', returnCost: 250, currency: 'KES', expiresAt: '2026-12-20T10:00:00.000Z' };
+    const { notifications, dispatcher } = harness({ parcel: onShelf, personByHash: rx, agents: shop, offerReturns: () => [offer] });
+    await dispatcher.sweepShelf();
+    const [told] = notifications.inboxFor('did:person:tx');
+    expect(told).toMatchObject({ kind: 'return_offered', title: 'Parcel PUD-1 was not collected: have it back?', link: '/?parcel=PUD-1', data: { parcelId: 'PUD-1', offerId: 'off-2' } });
+    expect(told.body).toContain('KES 250.00');
+    expect(notifications.inboxFor('did:business:1')).toHaveLength(0);
   });
 
   it('silence has an end: the receiver warned before, told at the moment, and the shop told it is on the staff list', async () => {

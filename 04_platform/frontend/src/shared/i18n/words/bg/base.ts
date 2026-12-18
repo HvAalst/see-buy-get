@@ -2196,7 +2196,9 @@ export const words: Record<string, string> = {
   "common.recordDeclaration.title": "Вашата декларация за чисто съдебно минало",
   "common.recordDeclaration.why": "Законът на вашата държава вече изисква това от всеки обект и хъб, също и от вече работещите.",
   "common.recordDeclaration.goesOn": "Работата ви продължава както досега: отбележете реда и го изпратете.",
-  "common.recordDeclaration.tick": "Нямам съдебно минало и SeeBuyGet може да го провери.",
+  "common.recordDeclaration.again": "Вашата държава иска това отново след няколко месеца: декларирайте го още веднъж.",
+  "common.recordDeclaration.held": "Докато не го изпратите, не се поема нова работа; вече поетата продължава.",
+  "common.recordDeclaration.tick": "Нямам съдимост и SeeBuyGet може да поиска да я види.",
   "common.recordDeclaration.send": "Изпратете декларацията ми",
   "common.recordDeclaration.thanks": "Благодарим: декларацията ви се пази при документите ви.",
 };

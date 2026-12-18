@@ -18,4 +18,6 @@ export const EN_LEFT_ABOARD = {
   // The bell to each bag's next shop or hub: once, opening where the bag is expected.
   'leftAboard.place.title': '{count, plural, one {A bag for you stays on its vehicle} other {# bags for you stay on their vehicle}}',
   'leftAboard.place.body': '{driver} ended their shift with {bags} still aboard: {reason}. Expect {count, plural, one {it} other {them}} on a later shift.',
+  'refuse.leftAboard.notAllowed': '{count, plural, one {Bag {bags} is still aboard.} other {# bags are still aboard ({bags}).}} In this country bags may not stay aboard overnight: hand them in at a hub or a shop, then end your shift.',
+  'refuse.leftAboard.whereKept': 'Say where the bags are kept overnight before you end your shift',
 } as const;

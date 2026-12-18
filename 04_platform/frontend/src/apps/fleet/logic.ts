@@ -850,7 +850,27 @@ export function leftAboardPatternLine(d: Pick<DriverRow, 'leftAboard'>, t: Trans
   const reasons = LEFT_ABOARD_ORDER.filter((w) => (p.reasons[w] ?? 0) > 0)
     .map((w) => t('fleet.leftAboard.reason', { reason: t(LEFT_ABOARD_WHY[w]), count: p.reasons[w]! }))
     .join(' · ');
-  return t('fleet.leftAboard.pattern', { count: p.shifts, days: p.days, reasons });
+  const line = t('fleet.leftAboard.pattern', { count: p.shifts, days: p.days, reasons });
+  // 2026-12-18 (L97) — and by where the bags were kept, where the country asks it.
+  const kept = LEFT_ABOARD_KEPT.filter((w) => (p.kept?.[w] ?? 0) > 0)
+    .map((w) => t('fleet.leftAboard.keptCount', { place: t(LEFT_ABOARD_KEPT_WORD[w]), count: p.kept![w]! }))
+    .join(' · ');
+  return kept ? [line, kept].join(' ') : line;
+}
+
+const LEFT_ABOARD_KEPT = ['vehicle_guarded', 'vehicle_home', 'indoors', 'other'] as const;
+const LEFT_ABOARD_KEPT_WORD = {
+  vehicle_guarded: 'fleet.leftAboard.where.vehicle_guarded',
+  vehicle_home: 'fleet.leftAboard.where.vehicle_home',
+  indoors: 'fleet.leftAboard.where.indoors',
+  other: 'fleet.leftAboard.where.other',
+} as const;
+
+/** 2026-12-18 (L95) — a driver kept off the road until their record is ticked: by whom it is cleared, in a line under them. */
+export function recordHeldLine(d: Pick<DriverRow, 'recordHolds'>, t: Translate): string | null {
+  if (d.recordHolds === 'office') return t('fleet.record.heldOffice');
+  if (d.recordHolds === 'staff') return t('fleet.record.heldStaff');
+  return null;
 }
 
 /**

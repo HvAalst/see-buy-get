@@ -3706,6 +3706,41 @@ describe('PUDO Light', () => {
       expect(mdps.mdpForZone(ONLY)?.mdpId).toBe(first.mdpId);
     });
 
+    it('2026-12-18 (L95) — a hub held for its owner’s declaration, where its country turned work meanwhile off: a bag offered for it goes to another hub, as for a stop; declared, it is chosen again', () => {
+      seq += 1;
+      const N = `RH${seq}North`;
+      const S = `RH${seq}South`;
+      const shop = onboardAgent('RH Shop', N, 50);
+      const far = onboardAgent('RH Far', S, 50);
+      const first = mdps.register({ name: 'RH First Sort', zones: [N, S], location: { lat: -1.22, lng: 36.82 } }, { approvedBy: 'staff' });
+      const second = mdps.register({ name: 'RH Second Sort', zones: [N, S], location: { lat: -1.23, lng: 36.83 } }, { approvedBy: 'staff' });
+      parcels.accept({ agentDid: shop.did, parcelId: `RH-A-${seq}`, size: 'S', destZone: S, destPudoDid: far.did, senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(shop.did) } as never);
+      const offered = totes.register(shop.did);
+      mdps.assignTote(offered.code, first.mdpId, first.name);
+      mdps.fillShopBag(offered.code, shop.did, `RH-A-${seq}`);
+      totes.requireByCode(offered.code).status = 'available';
+      const country = mdps.countryOf(mdps.require(first.mdpId));
+      try {
+        // Working meanwhile on: asked, never held, nothing moves.
+        useCountryRuleBook(ruleBookOf({ [country]: { criminal_record: { asked: ['hub'] } } } as never));
+        mdps.declareRecord(second.mdpId);
+        expect(mdps.placeAgainIfHeld()).toEqual([]);
+        expect(totes.requireByCode(offered.code).destinationNodeId).toBe(first.mdpId);
+        // Off: the first is held; its bag goes to the second, and asking again moves nothing more.
+        useCountryRuleBook(ruleBookOf({ [country]: { criminal_record: { asked: ['hub'], keepWorkingWhileOutstanding: false } } } as never));
+        expect(mdps.takesNew(mdps.require(first.mdpId))).toBe(false);
+        expect(mdps.placeAgainIfHeld(Date.now(), 'XX')).toEqual([]);
+        expect(mdps.placeAgainIfHeld()).toEqual([offered.code]);
+        expect(totes.requireByCode(offered.code).destinationNodeId).toBe(second.mdpId);
+        expect(mdps.placeAgainIfHeld()).toEqual([]);
+        // Declared: no longer held.
+        mdps.declareRecord(first.mdpId);
+        expect(mdps.takesNew(mdps.require(first.mdpId))).toBe(true);
+      } finally {
+        useCountryRuleBook(undefined);
+      }
+    });
+
     /*
      * 2026-12-09 — S11 (the owner's rule: freight is routed around a place that cannot take it rather than held for it): a zone whose
      * only hub staff stopped is treated exactly as one whose hub is down — one path. A zone's bag whose parcels are all for one shop

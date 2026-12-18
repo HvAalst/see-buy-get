@@ -1,0 +1,106 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { render } from 'preact';
+import { act } from 'preact/test-utils';
+import { t } from '../../shared/i18n';
+import { tap, withText } from '../../shared/taps';
+import type { CountryChecklist } from './checklist';
+import { EMPTY_COUNTRY_FORM, type PresenceRow } from './presence';
+import { PresenceScreen } from './screens/PresenceScreen';
+import type { TowerActions, TowerState } from './useTowerApp';
+
+/*
+ * 2026-12-18 (L95, L97, L20) — A COUNTRY'S SWITCHES, TAPPED THROUGH UNDER WHERE WE OPERATE. On the criminal record: whether work goes on
+ * while a declaration or check is outstanding, whether a fleet office's tick clears its driver, and every how many months it is asked
+ * again (0, or 6 to 60). Bags kept aboard overnight: allowed, and whether where they are kept is asked — its defaults said while nothing
+ * is set. Each sent with why, waiting for a second person like every line of the tick list.
+ */
+const row: PresenceRow = { jurisdiction: 'NL', level: 'matched', capabilities: {} as PresenceRow['capabilities'], hasEntity: false, recorded: true };
+const open = (item: string) => ({ item, state: 'open' as const, changes: [] });
+const list = (): CountryChecklist =>
+  ({ country: 'NL', items: [open('unclaimed_goods'), open('criminal_record')], settings: [open('waiting_limits'), open('driver_hours'), open('bags_overnight')], done: 0, total: 2, complete: false }) as unknown as CountryChecklist;
+
+describe('a country’s switches on the record and on bags overnight, under Where we operate', () => {
+  let host: HTMLElement;
+  let ticked: Array<[string, string, Record<string, unknown>]>;
+  let actions: TowerActions;
+  beforeEach(() => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    ticked = [];
+    const answers: Record<string, unknown> = {
+      countryChecklists: async () => ({ data: { items: [] } }),
+      countryChecklist: async () => ({ data: list() }),
+      tickChecklist: async (country: string, item: string, body: Record<string, unknown>) => {
+        ticked.push([country, item, body]);
+        return { data: list() };
+      },
+    };
+    const api = new Proxy({}, { get: (_o, k) => answers[k as string] ?? (() => new Promise(() => undefined)) });
+    const client = { api };
+    actions = { client: () => client, refresh: vi.fn(), open: vi.fn(), setPresenceForm: vi.fn(), setCountryForm: vi.fn() } as unknown as TowerActions;
+  });
+  afterEach(async () => {
+    await act(async () => render(null, host));
+    host.remove();
+  });
+  const settle = (ms = 20) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
+  const state = { presence: [row], proposals: [], interest: [], catalogue: null, openId: 'NL', presenceForm: { level: '', note: '' }, countryForm: EMPTY_COUNTRY_FORM, who: { name: 'Amina Otieno' }, done: null, queueError: null, readAt: null, loading: false, busyId: null } as unknown as TowerState;
+  const rowOf = (key: Parameters<typeof t>[0]) => [...host.querySelectorAll('tr')].find((tr) => tr.querySelector('.ctbl__strong')?.textContent === t(key))!;
+  const inputOf = (scope: Element, key: Parameters<typeof t>[0]) => withText(scope, '.cfield__label', t(key))?.closest('label')?.querySelector('input') as HTMLInputElement;
+  const typeInto = async (el: HTMLInputElement, value: string) => {
+    await act(async () => {
+      el.value = value;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  };
+  const check = async (scope: Element, label: Parameters<typeof t>[0]) => {
+    const box = withText(scope, 'label', t(label))!.querySelector('input') as HTMLInputElement;
+    await act(async () => {
+      box.click();
+    });
+  };
+
+  it('the record: two switches started on, months 0; months out of bounds refused; sent with the switches and the months', async () => {
+    await act(async () => render(<PresenceScreen state={state} actions={actions} />, host));
+    await settle();
+    const rec = () => rowOf('tower.checklist.item.criminal_record');
+    await tap(withText(rec(), 'button', t('tower.checklist.tick')));
+    expect(rec().textContent).toContain(t('tower.checklist.rec.keepWorkingHint'));
+    expect(rec().textContent).toContain(t('tower.checklist.rec.fleetTickHint'));
+    expect((withText(rec(), 'label', t('tower.checklist.rec.keepWorking'))!.querySelector('input') as HTMLInputElement).checked).toBe(true);
+    expect((withText(rec(), 'label', t('tower.checklist.rec.fleetTick'))!.querySelector('input') as HTMLInputElement).checked).toBe(true);
+    expect(inputOf(rec(), 'tower.checklist.rec.months').value).toBe('0');
+    await check(rec(), 'tower.checklist.who.driver');
+    await check(rec(), 'tower.checklist.rec.keepWorking');
+    await check(rec(), 'tower.checklist.rec.fleetTick');
+    await typeInto(inputOf(rec(), 'tower.checklist.f.source'), 'Wet justitiele gegevens, art. 28');
+    const send = () => withText(rec(), 'button', t('tower.checklist.send')) as HTMLButtonElement;
+    await typeInto(inputOf(rec(), 'tower.checklist.rec.months'), '3');
+    expect(send().disabled).toBe(true);
+    expect(rec().textContent).toContain(t('tower.checklist.block.months'));
+    await typeInto(inputOf(rec(), 'tower.checklist.rec.months'), '24');
+    expect(send().disabled).toBe(false);
+    await tap(send());
+    await settle();
+    expect(ticked[0][1]).toBe('criminal_record');
+    expect(ticked[0][2].value).toEqual({ asked: ['driver'], keepWorkingWhileOutstanding: false, fleetTickCounts: false, checkAgainMonths: 24 });
+  });
+
+  it('bags overnight: its defaults said; ticked, its two switches sent with why', async () => {
+    await act(async () => render(<PresenceScreen state={state} actions={actions} />, host));
+    await settle();
+    const bags = () => rowOf('tower.checklist.item.bags_overnight');
+    expect(bags().textContent).toContain(t('tower.checklist.bags.allowedOn'));
+    expect(bags().textContent).toContain(t('tower.checklist.bags.askWhereOff'));
+    await tap(withText(bags(), 'button', t('tower.checklist.tick')));
+    await check(bags(), 'tower.checklist.bags.allowed');
+    await check(bags(), 'tower.checklist.bags.askWhere');
+    const send = () => withText(bags(), 'button', t('tower.checklist.send')) as HTMLButtonElement;
+    expect(send().disabled).toBe(true);
+    await typeInto(inputOf(bags(), 'tower.checklist.f.why'), 'Insurer asks bags are not kept in vans overnight');
+    await tap(send());
+    await settle();
+    expect(ticked[0]).toEqual(['NL', 'bags_overnight', expect.objectContaining({ value: { allowed: false, askWhereKept: true } })]);
+  });
+});

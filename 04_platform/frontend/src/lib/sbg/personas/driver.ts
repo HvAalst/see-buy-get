@@ -283,14 +283,15 @@ export function createDriverApi(sbg: SbgClient) {
     /** End the shift (decouple). */
     /** End the shift — with what the odometer says now, if the driver read it. It never stops the shift ending. */
     // 2026-12-17 — and, with bags of parcels still aboard, why they stay (E13): one of four, and a few words for "another reason".
-    endSession: (did: string, odometerKm?: number, leftAboard?: { reason: 'several_days' | 'breakdown' | 'closed' | 'other'; note?: string }) =>
+    // 2026-12-18 (L97) — and, where the country asks it, where they are kept overnight.
+    endSession: (did: string, odometerKm?: number, leftAboard?: { reason: 'several_days' | 'breakdown' | 'closed' | 'other'; note?: string; keptWhere?: 'vehicle_guarded' | 'vehicle_home' | 'indoors' | 'other' }) =>
       // Round 24 — dated now, when the driver ends it: a shift ended with no signal is sent later with this body as it is.
       sbg.request((c) =>
         c.POST('/v1/sbg/fleet/drivers/{did}/end-session', {
           params: { path: { did } },
           body: {
             ...(odometerKm !== undefined ? { odometerKm } : {}),
-            ...(leftAboard ? { leftAboard: leftAboard.reason, ...(leftAboard.note?.trim() ? { leftAboardNote: leftAboard.note.trim() } : {}) } : {}),
+            ...(leftAboard ? { leftAboard: leftAboard.reason, ...(leftAboard.note?.trim() ? { leftAboardNote: leftAboard.note.trim() } : {}), ...(leftAboard.keptWhere ? { keptWhere: leftAboard.keptWhere } : {}) } : {}),
             observedAt: new Date().toISOString(),
           },
         }),

@@ -19,6 +19,7 @@ import { PersonLoadsGroup } from './PersonLoad';
 import { HoldBlock } from './HoldBlock';
 import { abroadNote } from '../abroad';
 import { LapsedChoice } from './LapsedChoice';
+import { ReturnOfferCard } from './ReturnOfferCard';
 import { BuyerReturn } from './BuyerReturn';
 import { nowWithLine, nowWithSince } from '../../../shared/nowWith';
 import { disputeOutcomeWords, isOffLadder, ladderFor, ladderIndex, lateLine, leftAboardLine, parcelRowLine, relationWord, sortForPerson, statusPresentation, stepTime } from '../logic';
@@ -457,6 +458,8 @@ function ParcelDetail({ parcel, state, actions, client }: { parcel: ConsumerParc
       {/* 2026-11-19 — a parcel abroad at customs: held, with what to pay, to whom and by when; or released, with our part at the shop. */}
       <AbroadNoteOf parcel={parcel} />
       {/* 2026-11-19 — not paid in time: its sender chooses (D19). */}
+      {/* 2026-12-18 (L20) — nobody collected it: brought back to its sender, who pays as they collect it; or not. */}
+      {parcel.relation === 'sent' && parcel.returnOffer ? <ReturnOfferCard parcelId={parcel.parcelId} offer={parcel.returnOffer} client={client} onDone={() => void actions.openParcel(parcel.parcelId)} /> : null}
       {parcel.relation === 'sent' && parcel.abroad?.choices?.length ? <LapsedChoice parcelId={parcel.parcelId} choices={parcel.abroad.choices} client={client} onDone={() => void actions.openParcel(parcel.parcelId)} /> : null}
 
       {/* …or to their own door, paid first by mobile money (2026-10-27: "Mobile money first"). */}

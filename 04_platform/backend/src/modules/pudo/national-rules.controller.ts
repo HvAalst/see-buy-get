@@ -68,7 +68,7 @@ export class NationalRulesController {
   // before sign-in decides anything (shared/fiscal-codes.ts).
   @Public()
   @Get('asked')
-  asked(): { fiscalCodes: Array<{ country: string; kind: string; state: 'enforced' | 'warn'; days: number; weightKg?: number; valueRon?: number }>; noBsn: string[]; criminalRecord: Array<{ country: string; who: RecordWho[] }> } {
+  asked(): { fiscalCodes: Array<{ country: string; kind: string; state: 'enforced' | 'warn'; days: number; weightKg?: number; valueRon?: number }>; noBsn: string[]; criminalRecord: Array<{ country: string; who: RecordWho[]; staffTicks?: true }> } {
     const now = Date.now();
     return {
       fiscalCodes: FISCAL_COUNTRIES.flatMap((c) => {

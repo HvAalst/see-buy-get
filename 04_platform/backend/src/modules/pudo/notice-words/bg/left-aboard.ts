@@ -13,4 +13,6 @@ export const BG_LEFT_ABOARD: Record<keyof typeof EN_LEFT_ABOARD, string> = {
   'scanNote.leftAboard': 'остана в превозното средство при края на смяната: {reason}',
   'leftAboard.place.title': '{count, plural, one {Чувал за вас остава в превозното средство} other {# чувала за вас остават в превозното средство}}',
   'leftAboard.place.body': '{driver} приключи смяната си с {bags} все още в превозното средство: {reason}. {count, plural, one {Очаквайте го} other {Очаквайте ги}} при следваща смяна.',
+  'refuse.leftAboard.notAllowed': '{count, plural, one {Чанта {bags} все още е в превозното средство.} other {# чанти все още са в превозното средство ({bags}).}} В тази държава чантите не може да остават в превозното средство през нощта: предайте ги в хъб или магазин, след това приключете смяната си.',
+  'refuse.leftAboard.whereKept': 'Кажете къде ще стоят чантите през нощта, преди да приключите смяната си',
 };

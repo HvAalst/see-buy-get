@@ -709,6 +709,10 @@ export interface EndShiftAnswer {
   bags?: string[];
   /** "Another reason" needs a few words. */
   needsWords?: boolean;
+  /** 2026-12-18 (L97) — the country allows no bags aboard overnight: hand them in at a hub or a shop first; nothing the sheet can send ends it. */
+  notAllowed?: boolean;
+  /** 2026-12-18 (L97) — the country asks where they are kept overnight, and none was chosen. */
+  needsWhere?: boolean;
   /**
    * 2026-12-17 (round 6) — a kept end the phone dated before work the driver did since (a load, a bag, a parcel): not applied over it.
    * The shift is ended now instead, in the ordinary "End your shift?".
@@ -724,9 +728,16 @@ export interface EndShiftAnswer {
  */
 export function endAboardRefusal(error: { code: string; params?: Record<string, unknown> } | null | undefined, said: string): EndShiftAnswer | undefined {
   if (error?.code === 'INVALID_STATE' && error.params?.field === 'observedAt') return { endNow: true, said };
+  // 2026-12-18 (L97) — not allowed in the driver's country: the sheet says so, with the server's count, and the button waits.
+  if (error?.code === 'INVALID_STATE' && error.params?.field === 'bagsOvernight') {
+    const count = Number(error.params?.count);
+    const bags = Array.isArray(error.params?.bags) ? (error.params!.bags as unknown[]).filter((b): b is string => typeof b === 'string') : [];
+    return { notAllowed: true, aboard: Number.isInteger(count) && count > 0 ? count : Math.max(1, bags.length), bags, said };
+  }
   if (!error || error.code !== 'FIELD_REQUIRED') return undefined;
   const field = error.params?.field;
   if (field === 'leftAboardNote') return { needsWords: true, said };
+  if (field === 'keptWhere') return { needsWhere: true, said };
   if (field !== 'leftAboard') return undefined;
   const bags = Array.isArray(error.params?.bags) ? (error.params!.bags as unknown[]).filter((b): b is string => typeof b === 'string') : [];
   const count = Number(error.params?.count);

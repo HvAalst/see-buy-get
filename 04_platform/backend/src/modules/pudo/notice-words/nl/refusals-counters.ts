@@ -168,6 +168,7 @@ export const NL_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.return.noRateBetweenAndToday': 'Vandaag geen koers tussen {currency} en {currency2} — probeer het later opnieuw',
   'refuse.return.returnOfferNotFound': 'Retouraanbod niet gevonden: {offerId}',
   'refuse.return.thatReturnWasAlready': 'Die retour was al {status}',
+  'refuse.return.noOfferToYou': 'Er is nu geen aanbod om dit pakket naar je terug te brengen',
   'refuse.shelf.theShelfHereIsFull': 'Het schap hier is vol. Geef een pakket dat wacht af, of voeg een rij toe onder “Schappen instellen”, en scan dit pakket dan opnieuw',
   'refuse.shelf.shelfNeedsAtLeastOne': 'Een schap heeft minstens één rij en kolom nodig',
   'refuse.shelf.aShelfHasAtMost': 'Een schap heeft hooguit {length} kolommen: elke kolom is een kleur, en er zijn er {length}',

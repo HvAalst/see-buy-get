@@ -271,6 +271,8 @@ export const EN_DISPATCHER_B = {
   'dispatch2.shopClosedByStaff.after.sold': 'sold',
   'dispatch2.returnOffered.title': 'Parcel {parcel} was not collected: bring it home?',
   'dispatch2.returnOffered.body': 'Nobody collected it. You can have it brought back to the shop it was handed in at for {total}, the journey and the shelf together. Say yes or no under Orders by {until}.',
+  'dispatch2.returnOfferedSender.title': 'Parcel {parcel} was not collected: have it back?',
+  'dispatch2.returnOfferedSender.body': 'Nobody collected it. It can come back to the shop you handed it in at for {total}, paid there as you collect it. Say yes or no on the parcel by {until}; with no answer, the shop’s country’s rule for goods nobody collects applies.',
 
   // A parcel abroad at customs (onCustomsDecided)
   'dispatch2.customs.theirShop': 'their shop',

@@ -12,11 +12,13 @@ import type { RecordOwner } from './recordDeclaration';
  * missing, one tick then one tap, sent to the owner's own door; gone once declared.
  */
 let missing = true;
+// 2026-12-18 (L95) — asked again after the country's months, and no new work meanwhile.
+let extra: Record<string, unknown> = {};
 const calls: Array<{ method: string; path: string; body?: unknown }> = [];
 const sbg = {
   request: async (fn: (c: unknown) => unknown) =>
     fn({
-      GET: async (path: string) => (calls.push({ method: 'GET', path }), { data: { missing } }),
+      GET: async (path: string) => (calls.push({ method: 'GET', path }), { data: { missing, ...extra } }),
       POST: async (path: string, init: { body?: unknown }) => {
         calls.push({ method: 'POST', path, body: init.body });
         missing = false;
@@ -39,6 +41,16 @@ afterEach(() => {
 });
 
 describe('the declaration the country now asks', () => {
+  it('2026-12-18 (L95) — asked again, and no new work until it is sent: the card says both', async () => {
+    missing = true;
+    extra = { again: true, holds: true };
+    await draw({ kind: 'shop', did: 'did:glos:shop1' });
+    expect(root.textContent).toContain(t('common.recordDeclaration.again'));
+    expect(root.textContent).toContain(t('common.recordDeclaration.held'));
+    expect(root.textContent).not.toContain(t('common.recordDeclaration.goesOn'));
+    extra = {};
+  });
+
   it('nothing missing: nothing shown', async () => {
     missing = false;
     await draw({ kind: 'hub', id: 'mdp_1' });

@@ -43,7 +43,8 @@ export class RecordDeclarationController {
   recordChecked(@Param('did') did: string, @Body() dto: RecordCheckedDto, @Actor() actor: IntrospectionResult): { ok: true } {
     const driver = this.drivers.get(did); // 404 if unknown
     if (actor?.role === 'operator') {
-      if (driver.managerDid) throw refused('FORBIDDEN', said('refuse.record.fleetTicks'));
+      // 2026-12-18 (L95 (6)) — a fleet's driver is its office's to tick only where the country counts the office's tick: elsewhere staff's.
+      if (this.drivers.officeTicks(driver)) throw refused('FORBIDDEN', said('refuse.record.fleetTicks'));
       this.drivers.recordChecked(did, auditActor(actor, dto.by), Date.now(), 'staff');
       return { ok: true };
     }
@@ -58,7 +59,7 @@ export class RecordDeclarationController {
   @Get('agents/:did/record-declaration')
   shopView(@Param('did') did: string, @Actor() actor: IntrospectionResult): RecordDeclarationView {
     this.shopOwner(did, actor);
-    return { missing: this.declarations.shopMissing(did) };
+    return this.declarations.shopView(did);
   }
 
   /** The shop's owner declares it: the same words as at sign-up. */
@@ -67,7 +68,7 @@ export class RecordDeclarationController {
   shopDeclare(@Param('did') did: string, @Body() _dto: DeclareRecordDto, @Actor() actor: IntrospectionResult): RecordDeclarationView {
     this.shopOwner(did, actor);
     this.agents.declareRecord(did);
-    return { missing: this.declarations.shopMissing(did) };
+    return this.declarations.shopView(did);
   }
 
   /** The hub's owner: whether they have a declaration to make. */
@@ -75,7 +76,7 @@ export class RecordDeclarationController {
   @Get('mdps/:id/record-declaration')
   hubView(@Param('id') id: string, @Actor() actor: IntrospectionResult): RecordDeclarationView {
     this.hubOwner(id, actor);
-    return { missing: this.declarations.hubMissing(id) };
+    return this.declarations.hubView(id);
   }
 
   /** The hub's owner declares it: the same words as at sign-up. */
@@ -84,7 +85,7 @@ export class RecordDeclarationController {
   hubDeclare(@Param('id') id: string, @Body() _dto: DeclareRecordDto, @Actor() actor: IntrospectionResult): RecordDeclarationView {
     this.hubOwner(id, actor);
     this.mdps.declareRecord(id);
-    return { missing: this.declarations.hubMissing(id) };
+    return this.declarations.hubView(id);
   }
 
   private shopOwner(did: string, actor: IntrospectionResult): void {

@@ -4,6 +4,7 @@ import { sayEnglish, type Said } from './notice-words/say';
 import { CARGO_AFTER_SHIFT_MIN } from './pudo.config';
 import type { Tote } from './pudo.types';
 import { momentAt } from './fleet-clock';
+import { ruleBookOf, useCountryRuleBook } from './country-checklist';
 
 /**
  * 2026-12-17 — BAGS KEPT ABOARD WHEN A SHIFT ENDS (E13, the owner: "answer b, allowed with a reason"; left-aboard.service.ts). The
@@ -288,5 +289,54 @@ describe('bags kept aboard when a shift ends (E13)', () => {
     handlers.get('pudo.driver_uncoupled')?.({ payload: { assignmentId: 'asg_8', driverDid: DRIVER } });
     await Promise.resolve();
     expect(notes.map((n) => n.why)).toEqual(['system', 'breakdown']);
+  });
+
+  describe('2026-12-18 (L97) — the country’s rule for bags kept aboard overnight', () => {
+    const inKenya = () => Object.assign((service as unknown as { drivers: Record<string, unknown> }).drivers, { countryOfWork: () => 'KE' });
+    afterEach(() => useCountryRuleBook(undefined));
+
+    it('not allowed: the end is refused with the bags and what to do, whatever reason is given', () => {
+      inKenya();
+      useCountryRuleBook(ruleBookOf({ KE: { bags_overnight: { allowed: false, askWhereKept: false } } }));
+      expect(() => service.assertReason(DRIVER, 'breakdown')).toThrow('Bag BAG-A1 is still aboard. In this country bags may not stay aboard overnight: hand them in at a hub or a shop, then end your shift.');
+      let caught: unknown;
+      try {
+        service.assertReason(DRIVER, 'several_days');
+      } catch (e) {
+        caught = e;
+      }
+      expect((caught as { params?: unknown }).params).toMatchObject({ field: 'bagsOvernight', count: 1, bags: ['BAG-A1'] });
+      // No bag aboard: nothing is asked.
+      bags = [];
+      expect(() => service.assertReason(DRIVER)).not.toThrow();
+      // Another country (the defaults): allowed with a reason, as before.
+      bags = [bag()];
+      useCountryRuleBook(ruleBookOf({ UG: { bags_overnight: { allowed: false, askWhereKept: false } } }));
+      expect(() => service.assertReason(DRIVER, 'breakdown')).not.toThrow();
+    });
+
+    it('asked where they are kept: refused without one of the places; kept on the bag and the shift, never on a parcel’s step', () => {
+      inKenya();
+      useCountryRuleBook(ruleBookOf({ KE: { bags_overnight: { allowed: true, askWhereKept: true } } }));
+      expect(() => service.assertReason(DRIVER, 'closed')).toThrow('Say where the bags are kept overnight before you end your shift');
+      expect(() => service.assertReason(DRIVER, 'closed', undefined, 'garage')).toThrow('Say where the bags are kept overnight');
+      expect(() => service.assertReason(DRIVER, 'closed', undefined, 'vehicle_home')).not.toThrow();
+      const kept = service.record(DRIVER, { assignmentId: 'asg_w', endedAt: ENDED }, { why: 'closed', keptWhere: 'vehicle_home' });
+      expect(kept[0].keptWhere).toBe('vehicle_home');
+      expect(service.rowsOf(DRIVER)[0].keptWhere).toBe('vehicle_home');
+      expect(service.patternOf(DRIVER, Date.parse(ENDED) + 1000).kept).toEqual({ vehicle_home: 1 });
+      expect(sayEnglish(notes[0].note)).not.toMatch(/home/);
+    });
+
+    it('not asked (the default): where they are kept is neither asked nor kept, whatever is sent; staff ending asks nothing', () => {
+      inKenya();
+      expect(() => service.assertReason(DRIVER, 'closed')).not.toThrow();
+      const kept = service.record(DRIVER, { assignmentId: 'asg_n', endedAt: ENDED }, { why: 'closed', keptWhere: 'indoors' });
+      expect(kept[0].keptWhere).toBeUndefined();
+      expect(service.patternOf(DRIVER, Date.parse(ENDED) + 1000).kept).toBeUndefined();
+      useCountryRuleBook(ruleBookOf({ KE: { bags_overnight: { allowed: true, askWhereKept: true } } }));
+      bags = [bag({ toteId: 'tote_s', code: 'BAG-S1' })];
+      expect(service.record(DRIVER, { assignmentId: 'asg_s', endedAt: ENDED }, { why: 'staff', keptWhere: 'indoors' })[0].keptWhere).toBeUndefined();
+    });
   });
 });

@@ -3636,6 +3636,26 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
    * answers. On its bell (a business's own store, on the business's), opening its Orders, where the offer waits — never a text.
    */
   private async tellStoreReturnOffered(offer: ReturnOffer): Promise<void> {
+    // 2026-12-18 (L20) — a person who sent it is told on their bell, opening the parcel in the Send app in one tap, where they answer.
+    if (offer.senderDid) {
+      try {
+        const until = offer.expiresAt.slice(0, 10);
+        await this.notifications.notify(offer.senderDid, {
+          kind: 'return_offered',
+          ...noticeOf(
+            said('dispatch2.returnOfferedSender.title', { parcel: offer.parcelId }),
+            said('dispatch2.returnOfferedSender.body', { total: money(`${offer.currency} ${offer.returnCost.toFixed(2)}`, offer.returnCost, offer.currency), until: day(until, until) }),
+          ),
+          link: `/?parcel=${offer.parcelId}`,
+          tag: `return-offered:${offer.offerId}`,
+          data: { parcelId: offer.parcelId, offerId: offer.offerId },
+        });
+      } catch (err) {
+        this.logger.warn(`return offer notice failed for ${offer.parcelId}: ${(err as Error).message}`);
+      }
+      return;
+    }
+    if (!offer.vendorId) return;
     try {
       const vendor = this.vendors.get(offer.vendorId);
       const total = Math.round((offer.returnCost + (offer.holdingCost ?? 0)) * 100) / 100;

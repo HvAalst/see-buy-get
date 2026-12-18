@@ -13,4 +13,6 @@ export const AM_LEFT_ABOARD: Record<keyof typeof EN_LEFT_ABOARD, string> = {
   'scanNote.leftAboard': 'ፈረቃው ሲያበቃ በተሽከርካሪው ላይ ቀርቷል፦ {reason}',
   'leftAboard.place.title': '{count, plural, one {ለእርስዎ የሆነ ከረጢት በተሽከርካሪው ላይ ይቆያል} other {ለእርስዎ የሆኑ # ከረጢቶች በተሽከርካሪው ላይ ይቆያሉ}}',
   'leftAboard.place.body': '{driver} ፈረቃውን ያበቃው {bags} አሁንም በተሽከርካሪው ላይ እያሉ ነው፦ {reason}። {count, plural, one {በሚቀጥለው ፈረቃ ይጠብቁት} other {በሚቀጥለው ፈረቃ ይጠብቋቸው}}።',
+  'refuse.leftAboard.notAllowed': '{count, plural, one {ቦርሳ {bags} አሁንም በተሽከርካሪው ውስጥ ነው።} other {# ቦርሳዎች አሁንም በተሽከርካሪው ውስጥ ናቸው ({bags})።}} በዚህ አገር ቦርሳዎች ሌሊቱን በተሽከርካሪው ውስጥ ማደር አይችሉም፦ በማዕከል ወይም በሱቅ አስረክበው ከዚያ ፈረቃዎን ያብቁ።',
+  'refuse.leftAboard.whereKept': 'ፈረቃዎን ከማብቃትዎ በፊት ቦርሳዎቹ ሌሊቱን የት እንደሚቀመጡ ይናገሩ',
 };

@@ -769,7 +769,7 @@ export const words: Record<string, string> = {
   "home.join.shop.opens": "ይከፈታል",
   "home.join.shop.closes": "ይዘጋል",
   "home.join.shop.hoursHint": "በቀን ቢያንስ 8 ሰዓት፣ በሳምንት ቢያንስ 5 ቀናት። ከተቀላቀሉ በኋላ እያንዳንዱን ቀን በመተግበሪያው ያስቀምጣሉ፣ እረፍትንም እዚያው ያቅዳሉ።",
-  "home.join.shop.record": "የወንጀል ሪከርድ የለብኝም፣ SeeBuyGetም ሊያጣራው ይችላል።",
+  "home.join.shop.record": "የወንጀል መዝገብ የለኝም፤ SeeBuyGet እንዲያየው ሊጠይቅ ይችላል።",
   "home.block.android": "ስልክዎን ይምረጡ",
   "home.block.androidOld": "የካውንተሩ መተግበሪያ Android 10 ወይም ከዚያ በኋላ ያለ ያስፈልገዋል፦ ሱቅ የሚቀላቀለው መተግበሪያውን በሚያስኬድ ስልክ ነው",
   "home.block.power": "ሱቁ ቀኑን ሙሉ ኤሌክትሪክ እንዳለው ይግለጹ",

@@ -40303,6 +40303,40 @@
         ]
       }
     },
+    "/v1/sbg/identity/parcels/{id}/return-offer": {
+      "post": {
+        "operationId": "Identity.answerReturnOffer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SenderReturnAnswerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-18 (L20) — ITS SENDER ANSWERS THE OFFER TO BRING IT BACK: yes, a new parcel to the shop it was handed in at, paid in cash\nthere as they collect it; no, it goes on to staff as before. Its sender only; another's parcel is not found.",
+        "tags": [
+          "Identity"
+        ]
+      }
+    },
     "/v1/sbg/identity/parcels/{id}/door": {
       "get": {
         "operationId": "Identity.doorPreview",
@@ -61605,6 +61639,14 @@
         "properties": {
           "missing": {
             "type": "boolean"
+          },
+          "again": {
+            "type": "boolean",
+            "description": "2026-12-18 (L95 (5)) — asked again: the last declaration is older than the country re-checks."
+          },
+          "holds": {
+            "type": "boolean",
+            "description": "2026-12-18 (L95 (7)) — no new work comes to it until it is made: the country turned off working meanwhile."
           }
         },
         "required": [
@@ -92956,13 +92998,15 @@
               "atMdpId": {
                 "type": "string"
               },
+              "atAgentDid": {
+                "type": "string"
+              },
               "at": {
                 "type": "string"
               }
             },
             "required": [
               "parcelId",
-              "atMdpId",
               "at"
             ]
           },
@@ -95095,7 +95139,12 @@
             "type": "string"
           },
           "vendorId": {
-            "type": "string"
+            "type": "string",
+            "description": "The store asked; absent on an offer to a person who sent it (senderDid)."
+          },
+          "senderDid": {
+            "type": "string",
+            "description": "2026-12-18 (L20) — the account of the person who sent it, asked instead of a store: they pay the way back at collection."
           },
           "fromAgentDid": {
             "type": "string",
@@ -95151,7 +95200,6 @@
         "required": [
           "offerId",
           "parcelId",
-          "vendorId",
           "fromAgentDid",
           "toAgentDid",
           "declaredValue",
@@ -103230,6 +103278,16 @@
             "type": "string",
             "description": "…and for another reason, a few words: read by SeeBuyGet staff only, never shown on a parcel's steps.",
             "maxLength": 200
+          },
+          "keptWhere": {
+            "description": "2026-12-18 (L97) — WHERE THE BAGS ARE KEPT OVERNIGHT, asked only where the country's staff switched it on (bags_overnight.askWhereKept):\nlocked in the vehicle at a guarded place, locked in the vehicle at home, taken indoors, or another place. Read by SeeBuyGet staff and\nthe driver's fleet office; never on a parcel's tracking.",
+            "enum": [
+              "vehicle_guarded",
+              "vehicle_home",
+              "indoors",
+              "other"
+            ],
+            "type": "string"
           }
         }
       },
@@ -108352,6 +108410,17 @@
         },
         "required": [
           "offered"
+        ]
+      },
+      "SenderReturnAnswerDto": {
+        "type": "object",
+        "properties": {
+          "accept": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "accept"
         ]
       },
       "DoorPreview": {

@@ -9,7 +9,7 @@ import { WalletGateService } from './wallet-gate.service';
 import { RETURN_OFFER_TTL_H, measuredFactor } from './pudo.config';
 import { Parcel, ReturnOffer } from './pudo.types';
 import { AgentService } from './agent.service';
-import { unclaimedRuleOf } from './country-checklist';
+import { returnToSenderOn } from './country-checklist';
 import { refused } from './notice-words/refuse';
 import { number, said } from './notice-words/say';
 import { codeSaid } from './notice-words/codes';
@@ -64,10 +64,10 @@ export class ReturnService {
     // that nobody came; asking a store about a parcel the network has not yet admitted is stranded would
     // put two different answers to one question in front of two different people.
     for (const parcel of this.parcels.list({ status: 'Unclaimed' })) {
-      if (!parcel.vendorId) continue;
-      // 2026-12-15 — SWITCHED ON PER COUNTRY (the owner, E7: "as per recommendation"): only where the country of the shop holding
-      // it has a rule for unclaimed goods, confirmed on its tick list (one function, country-checklist.ts). Elsewhere what would be
-      // done with goods nobody takes back is not known, and no store is asked to decide against it.
+      // 2026-12-18 (L20) — a store's parcel, or a person's: a person who sent it is offered it back too (offerToSender).
+      if (!parcel.vendorId && !parcel.senderPhoneHash) continue;
+      // 2026-12-15 — SWITCHED ON PER COUNTRY (the owner, E7). 2026-12-18 (L20) — on wherever the country of the shop holding it has not
+      // turned it off on its tick list (offersOn): going back to its sender is no disposal, so it does not wait for the country's rule.
       if (!this.offersOn(parcel)) continue;
       // A parcel its receiver gave up, or never answered about, is offered back too (E7): given up is not destroyed, and a store
       // standing ready to pay for the journey home outranks the staff list (UnclaimedService.awaitingDisposal waits for its answer).
@@ -78,10 +78,15 @@ export class ReturnService {
     return raised;
   }
 
-  /** 2026-12-15 — whether offers are on where this parcel waits: its shop's country has a confirmed rule for unclaimed goods (E7). */
+  /**
+   * 2026-12-15 — whether offers are on where this parcel waits (E7). 2026-12-18 (L20; the owner: "build as per the common practice, but
+   * … let the rules be turned on or off by country staff") — the couriers' practice: goods nobody collects go back to their sender, never
+   * abandoned. So on in the country of the shop holding it unless its rule for unclaimed goods turned `returnToSender` off — a country
+   * with no rule confirmed yet included (one function, country-checklist.ts returnToSenderOn). The store decides on each, and pays.
+   */
   offersOn(parcel: Parcel): boolean {
     const shop = parcel.destAgentDid ? this.agents?.find(parcel.destAgentDid) : undefined;
-    return Boolean(shop && unclaimedRuleOf(this.agents!.countryOf(shop)));
+    return Boolean(shop && returnToSenderOn(this.agents!.countryOf(shop)));
   }
 
   /**
@@ -94,7 +99,8 @@ export class ReturnService {
   offerFor(parcelId: string, now: number = Date.now()): ReturnOffer | null {
     const parcel = this.parcels.get(parcelId);
     if (parcel.status !== 'Unclaimed') return null;
-    if (!parcel.vendorId || !parcel.destAgentDid) return null;
+    if (!parcel.vendorId) return this.offerToSender(parcel, now);
+    if (!parcel.destAgentDid) return null;
     // Back to the shop it started from. A parcel that began at a store's own dock has no origin SHOP to
     // return to, and inventing one would send somebody's goods to a place nobody chose — left for the
     // dock-return case rather than guessed at.
@@ -166,6 +172,99 @@ export class ReturnService {
    * this exists. It is not "delivered": nobody collected it, and recording it as though somebody had
    * would put a lie in the one history a damage claim is judged against.
    */
+  /**
+   * 2026-12-18 (L20) — A PERSON'S PARCEL NOBODY COLLECTED, OFFERED BACK TO WHOEVER SENT IT (the couriers' practice: goods nobody
+   * collects go back to their sender; the rule "who pays for a load": the poster pays). As a store is offered its parcel, under the
+   * same switch (offersOn) and with the same window to answer: the way back from the shop holding it to the shop it was handed in at,
+   * priced as a parcel of that size on that way today, paid in cash at that counter as they collect it. No value threshold: a person
+   * decides on their own goods. The days on the shelf are not added to it: they were the receiver's to pay, and stay with the parcel.
+   * Nothing, silently, where it cannot be done: no shop it was handed in at, the same shop, no account to ask, or no way back.
+   */
+  private offerToSender(parcel: Parcel, now: number): ReturnOffer | null {
+    const from = parcel.destAgentDid;
+    const to = parcel.originAgentDid;
+    if (!from || !to || from === to || !parcel.senderPhoneHash) return null;
+    const senderDid = this.parcels.senderAccountOf(parcel);
+    if (!senderDid) return null;
+    let quote;
+    try {
+      quote = this.routing.quoteShipment(from, to, parcel.size, parcel.dimensionsCm ? measuredFactor({ ...parcel.dimensionsCm, kg: parcel.weightKg }) : undefined, {
+        kg: parcel.weightKg,
+        fragile: parcel.fragile,
+        dims: parcel.dimensionsCm,
+        replan: true,
+      });
+    } catch {
+      return null;
+    }
+    const offer: ReturnOffer = {
+      offerId: `ret_${randomBytes(8).toString('hex')}`,
+      parcelId: parcel.parcelId,
+      senderDid,
+      fromAgentDid: from,
+      toAgentDid: to,
+      declaredValue: parcel.declaredValue ?? 0,
+      returnCost: quote.locked.gross,
+      currency: quote.currency,
+      status: 'offered',
+      offeredAt: new Date(now).toISOString(),
+      expiresAt: new Date(now + RETURN_OFFER_TTL_H * 3_600_000).toISOString(),
+    };
+    this.offers.set(offer.offerId, offer);
+    return offer;
+  }
+
+  /** 2026-12-18 (L20) — the offer to its sender on this parcel, as the Send app shows it: the latest, or none. */
+  senderOfferView(parcelId: string, personDid: string, now: number = Date.now()): { offerId: string; status: ReturnOffer['status']; amount: number; currency: string; until: string } | undefined {
+    const mine = this.offersFor(parcelId)
+      .filter((o) => o.senderDid === personDid)
+      .map((o) => this.lapse(o, now))
+      .sort((a, b) => b.offeredAt.localeCompare(a.offeredAt))[0];
+    return mine ? { offerId: mine.offerId, status: mine.status, amount: mine.returnCost, currency: mine.currency, until: mine.expiresAt } : undefined;
+  }
+
+  /**
+   * 2026-12-18 (L20) — ITS SENDER ANSWERS, in the Send app. Yes: a new parcel from the shop holding the box back to the shop it was
+   * handed in at, addressed to them and paid as they collect it there; the first one closed and its slot released. No, or no answer by
+   * the offer's end: it goes on to staff as before (UnclaimedService waits while an offer is open). Every refusal before anything is written.
+   */
+  answerBySender(parcelId: string, personDid: string, accept: boolean, now: number = Date.now()): ReturnOffer {
+    const open = this.offersFor(parcelId)
+      .filter((o) => o.senderDid === personDid)
+      .map((o) => this.lapse(o, now))
+      .find((o) => o.status === 'offered');
+    if (!open) throw refused('NOT_FOUND', said('refuse.return.noOfferToYou'));
+    const parcel = this.parcels.get(parcelId);
+    if (parcel.status !== 'Unclaimed') {
+      open.status = 'expired';
+      open.decidedAt = new Date(now).toISOString();
+      this.offers.set(open.offerId, open);
+      throw refused('INVALID_STATE', said('refuse.return.thatParcelIsNoLonger'));
+    }
+    if (!accept) {
+      open.status = 'declined';
+      open.decidedAt = new Date(now).toISOString();
+      this.offers.set(open.offerId, open);
+      return open;
+    }
+    this.parcels.refuseIfHeld(parcel);
+    const quote = this.routing.quoteShipment(open.fromAgentDid, open.toAgentDid, parcel.size, parcel.dimensionsCm ? measuredFactor({ ...parcel.dimensionsCm, kg: parcel.weightKg }) : undefined, {
+      kg: parcel.weightKg,
+      fragile: parcel.fragile,
+      dims: parcel.dimensionsCm,
+      replan: true,
+    });
+    const back = this.parcels.mintBackFromShop(parcel, { quote, fromAgentDid: open.fromAgentDid, toAgentDid: open.toAgentDid }, now);
+    this.shelf.release(open.fromAgentDid, parcel.parcelId);
+    this.parcels.closeAsReturned(parcel.parcelId, back.parcelId);
+    open.status = 'accepted';
+    open.decidedAt = new Date(now).toISOString();
+    open.returnCost = quote.locked.gross;
+    open.returnParcelId = back.parcelId;
+    this.offers.set(open.offerId, open);
+    return open;
+  }
+
   accept(offerId: string, vendorId: string, now: number = Date.now()): { offer: ReturnOffer; returnParcelId: string } {
     const offer = this.requireOpen(offerId, vendorId, now);
     const parcel = this.parcels.get(offer.parcelId);

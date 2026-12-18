@@ -13,4 +13,6 @@ export const NL_LEFT_ABOARD: Record<keyof typeof EN_LEFT_ABOARD, string> = {
   'scanNote.leftAboard': 'in het voertuig gebleven toen de dienst eindigde: {reason}',
   'leftAboard.place.title': '{count, plural, one {Een zak voor jou blijft in het voertuig} other {# zakken voor jou blijven in het voertuig}}',
   'leftAboard.place.body': '{driver} beëindigde de dienst met {bags} nog in het voertuig: {reason}. Verwacht {count, plural, one {hem} other {ze}} bij een volgende dienst.',
+  'refuse.leftAboard.notAllowed': '{count, plural, one {Zak {bags} ligt nog in je voertuig.} other {Er liggen nog # zakken in je voertuig ({bags}).}} In dit land mogen zakken niet \'s nachts in het voertuig blijven: geef ze af bij een hub of een winkel en beëindig dan je dienst.',
+  'refuse.leftAboard.whereKept': 'Zeg waar de zakken vannacht blijven voordat je je dienst beëindigt',
 };

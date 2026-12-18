@@ -28,3 +28,17 @@ describe('shifts ended with bags aboard, beside the driver in the Fleet app', ()
     expect(screen).toContain('<span class="row__s" data-left-aboard-pattern>');
   });
 });
+
+/* 2026-12-18 (L97, L95) — where the bags were kept, counted beside the driver where the country asks it; and a driver kept off the road
+   until their record is ticked, with whose tick clears it. */
+describe('where bags were kept, and a driver held for their record', () => {
+  it('adds the places to the pattern; says who clears a held driver; nothing otherwise', async () => {
+    const { recordHeldLine } = await import('./logic');
+    const line = leftAboardPatternLine({ leftAboard: { days: 30, shifts: 2, reasons: { closed: 2 }, kept: { indoors: 2 } } }, t)!;
+    expect(line).toContain(t('fleet.leftAboard.keptCount', { place: t('fleet.leftAboard.where.indoors'), count: 2 }));
+    expect(leftAboardPatternLine({ leftAboard: { days: 30, shifts: 2, reasons: { closed: 2 } } }, t)).not.toContain(t('fleet.leftAboard.where.indoors'));
+    expect(recordHeldLine({ recordHolds: 'office' }, t)).toBe(t('fleet.record.heldOffice'));
+    expect(recordHeldLine({ recordHolds: 'staff' }, t)).toBe(t('fleet.record.heldStaff'));
+    expect(recordHeldLine({}, t)).toBeNull();
+  });
+});

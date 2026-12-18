@@ -28,7 +28,7 @@ export const en: TrainingWords = {
     },
     record: {
       title: 'The criminal record: the owner declares it',
-      body: 'Where the law of the shop’s country asks it, the shop’s owner ticks at sign-up “I have no criminal record, and SeeBuyGet may check it.” Without the tick, the sign-up cannot be sent. On the row, “Kit” then ends with “clean record declared”. It is the owner’s own word. For a shop there is no record tick of yours: the console asks for no certificate, shows none and keeps none.',
+      body: 'Where the law of the shop’s country asks it, the shop’s owner ticks at sign-up “I have no criminal record, and SeeBuyGet may ask to see it.” Without the tick, the sign-up cannot be sent. On the row, “Kit” then ends with “clean record declared”. It is the owner’s own word. For a shop there is no record tick of yours: the console asks for no certificate, shows none and keeps none.',
       steps: [
         'Read the end of the “Kit” line: “clean record declared”.',
         'A row that says “no clean record declared” cannot be let in: the console answers “Cannot approve: clean criminal record required”. Refuse it, and say why.',
@@ -102,11 +102,11 @@ export const en: TrainingWords = {
   },
   scenes: {
     declare: {
-      situation: 'The owner of Duka la Amani phones you. Their sign-up will not go on without the box “I have no criminal record, and SeeBuyGet may check it.” They tell you they were convicted years ago, and ask whether they can still join.',
+      situation: 'The owner of Duka la Amani phones you. Their sign-up will not go on without the box “I have no criminal record, and SeeBuyGet may ask to see it.” They tell you they were convicted years ago, and ask whether they can still join.',
       options: {
         tick: {
           say: 'Tell them to tick it: it is only a declaration, and nobody checks it.',
-          then: 'You advised somebody to declare what they had just told you is not so. Their declaration also says that SeeBuyGet may check it.',
+          then: 'You advised somebody to declare what they had just told you is not so. Their declaration also says that SeeBuyGet may ask to see it.',
         },
         note: {
           say: 'Write down what they told you, with their name, so that a colleague knows when the shop’s papers come in.',
@@ -245,7 +245,7 @@ export const en: TrainingWords = {
         owner: 'The owner, ticking a declaration at sign-up.',
         paper: 'A certificate the shop sends with its papers.',
       },
-      why: 'For a shop the record is the owner’s own declaration: “I have no criminal record, and SeeBuyGet may check it.” There is no tick of yours for a shop, and no certificate is asked for.',
+      why: 'For a shop the record is the owner’s own declaration: “I have no criminal record, and SeeBuyGet may ask to see it.” There is no tick of yours for a shop, and no certificate is asked for.',
     },
     certificate: {
       ask: 'What does SeeBuyGet keep of a shop owner’s criminal record?',

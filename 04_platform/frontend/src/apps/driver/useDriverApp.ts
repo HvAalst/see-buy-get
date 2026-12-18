@@ -1,5 +1,6 @@
 import type { TelemetryView } from './screens/TelemetryStrip';
 import { offerPasskeyAfterCode } from '../../shared/account/PasskeyOffer';
+import type { KeptWhere } from './screens/EndShiftSheet';
 import { rememberWay, type CodeWay } from '../../shared/account/CodeWays';
 import { energyWord } from '../../shared/vehicleEnergy';
 import { discard, drain, onOutboxChange, onOutboxSent, outboxItems, sendAgainWith } from '../../shared/outbox';
@@ -1580,7 +1581,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
   // 2026-12-17 — with bags of parcels still aboard, why they stay (E13): the server refuses an end without it, in words.
   // 2026-12-17 (round 5) — refused because the server found bags this phone did not list (or "another reason" without its words): not a
   // toast — the answer goes back to the sheet, which stays open on the reasons with the server's count (endAboardRefusal).
-  const endShift = useCallback(async (odometerKm?: number, leftAboard?: { reason: 'several_days' | 'breakdown' | 'closed' | 'other'; note?: string }): Promise<EndShiftAnswer | undefined> => {
+  const endShift = useCallback(async (odometerKm?: number, leftAboard?: { reason: 'several_days' | 'breakdown' | 'closed' | 'other'; note?: string; keptWhere?: KeptWhere }): Promise<EndShiftAnswer | undefined> => {
     if (!client || !did) return undefined;
     let answer: EndShiftAnswer | undefined;
     await run('end', async () => {
@@ -1612,12 +1613,13 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
    * Refused again for a reason the sheet can take: back to the sheet, with the server's new count. Still no signal: it waits, said so.
    */
   const endKept = useCallback(
-    async (id: string, leftAboard: { reason: 'several_days' | 'breakdown' | 'closed' | 'other'; note?: string }, odometerKm?: number): Promise<EndShiftAnswer | undefined> => {
+    async (id: string, leftAboard: { reason: 'several_days' | 'breakdown' | 'closed' | 'other'; note?: string; keptWhere?: KeptWhere }, odometerKm?: number): Promise<EndShiftAnswer | undefined> => {
       if (!client || !did) return undefined;
       let answer: EndShiftAnswer | undefined;
       await run('end', async () => {
         const note = leftAboard.reason === 'other' ? leftAboard.note?.trim() || undefined : undefined;
-        if (!sendAgainWith(id, { leftAboard: leftAboard.reason, leftAboardNote: note, odometerKm })) return;
+        // 2026-12-18 (L97) — and where they are kept overnight, where the country asks it.
+        if (!sendAgainWith(id, { leftAboard: leftAboard.reason, leftAboardNote: note, odometerKm, ...(leftAboard.keptWhere ? { keptWhere: leftAboard.keptWhere } : {}) })) return;
         let sent: unknown;
         const off = onOutboxSent((item, body) => {
           if (item.id === id) sent = body;

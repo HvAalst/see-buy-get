@@ -25,7 +25,7 @@ describe('a parcel’s next stop by its plan, past a hub stopped by staff (w-sto
     isApproved: () => true,
     notOpenYet: () => false,
     // MdpService's own rule: new work goes to a hub neither down nor stopped by staff.
-    takesNew: (m: Mdp, now?: number) => MdpService.prototype.takesNew.call({ isDown: (h: Mdp) => down.has(h.mdpId), isStopped: MdpService.prototype.isStopped } as unknown as MdpService, m, now),
+    takesNew: (m: Mdp, now?: number) => MdpService.prototype.takesNew.call({ isDown: (h: Mdp) => down.has(h.mdpId), isStopped: MdpService.prototype.isStopped, recordHeld: () => false } as unknown as MdpService, m, now),
   };
   const keeper = new RoutePlanService({ registerRouteKeeper: () => undefined } as never, mdps as never, {} as never, { find: () => undefined } as never);
 

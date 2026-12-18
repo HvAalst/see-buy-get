@@ -206,4 +206,83 @@ describe('a declaration missing, over the wire', () => {
     expect(drivers.get(rider.did).recordEscalatedAt).toBeUndefined();
     useCountryRuleBook(ruleBookOf({}));
   });
+
+  it('2026-12-18 (L95) — switched per country: the office’s tick not counted, staff tick it; outstanding keeps a driver off the road and a shop from new work; due again after the months set', async () => {
+    useCountryRuleBook(ruleBookOf({}));
+    const fleet = await aFleet();
+    const rider = await aRider(fleet.did);
+    const drivers = app.get(DriverService);
+    const country = drivers.homeCountryOf(rider.did)!;
+    const pool = async () => ((await http().get('/v1/sbg/fleet/drivers').set(fleet.office).expect(200)).body as Array<{ did: string; recordMissing?: boolean; recordHolds?: string }>).find((d) => d.did === rider.did);
+    const tick = (who: Record<string, string>) => http().post(`/v1/sbg/fleet/drivers/${rider.did}/record-checked`).set(who).send({});
+
+    // The office's tick not counted: staff's list has the fleet's driver, the office is refused and its list asks nothing of it.
+    useCountryRuleBook(ruleBookOf({ [country]: { criminal_record: { asked: ['driver'], fleetTickCounts: false } } as never }));
+    expect((await http().get('/v1/sbg/record-declarations/missing').query({ q: rider.did }).set(operator).expect(200)).body.items).toEqual([expect.objectContaining({ kind: 'driver', id: rider.did })]);
+    expect((await pool())?.recordMissing).toBeUndefined();
+    expect((await tick(fleet.office).expect(403)).body.detail).toMatch(/SeeBuyGet staff check a driver’s criminal record/);
+    // Working meanwhile on (the default): still on the road.
+    expect(drivers.canOperate(rider.did)).toBe(true);
+
+    // Working meanwhile off: off the road, said to the office by who clears it; staff's tick lets them drive again.
+    useCountryRuleBook(ruleBookOf({ [country]: { criminal_record: { asked: ['driver'], fleetTickCounts: false, keepWorkingWhileOutstanding: false } } as never }));
+    expect(drivers.canOperate(rider.did)).toBe(false);
+    expect(drivers.offRoadReasons(rider.did).join(' ')).toMatch(/SeeBuyGet staff check it/);
+    expect((await pool())?.recordHolds).toBe('staff');
+    await tick(operator).expect(201);
+    expect(drivers.canOperate(rider.did)).toBe(true);
+
+    // A mark an office made counts only where the country counts the office's tick.
+    useCountryRuleBook(ruleBookOf({ [country]: { criminal_record: { asked: ['driver'], keepWorkingWhileOutstanding: false } } as never }));
+    const office = await aRider(fleet.did);
+    await http().post(`/v1/sbg/fleet/drivers/${office.did}/record-checked`).set(fleet.office).send({}).expect(201);
+    expect(drivers.canOperate(office.did)).toBe(true);
+    useCountryRuleBook(ruleBookOf({ [country]: { criminal_record: { asked: ['driver'], keepWorkingWhileOutstanding: false, fleetTickCounts: false } } as never }));
+    expect(drivers.canOperate(office.did)).toBe(false);
+
+    // Due again: the staff tick older than the months set is outstanding again, the driver off the road until it is ticked again.
+    useCountryRuleBook(ruleBookOf({ [country]: { criminal_record: { asked: ['driver'], keepWorkingWhileOutstanding: false, fleetTickCounts: false, checkAgainMonths: 12 } } as never }));
+    expect(drivers.canOperate(rider.did)).toBe(true);
+    expect(drivers.canOperate(rider.did, Date.now() + 366 * 86_400_000)).toBe(false);
+    expect(drivers.recordMissing(drivers.get(rider.did), Date.now() + 366 * 86_400_000)).toBe(true);
+
+    // A shop held for its declaration: refused new work at its counter, told how to clear it; its owner reads that it holds.
+    useCountryRuleBook(ruleBookOf({}));
+    const { did, owner } = await aShop();
+    useCountryRuleBook(ruleBookOf({ KE: { criminal_record: { asked: ['shop'], keepWorkingWhileOutstanding: false } } as never }));
+    expect((await http().get(`/v1/sbg/agents/${did}/record-declaration`).set(owner).expect(200)).body).toEqual({ missing: true, holds: true });
+    expect((await http().post(`/v1/sbg/agents/${did}/record-declaration`).set(owner).send({ declare: true }).expect(201)).body).toEqual({ missing: false });
+    useCountryRuleBook(ruleBookOf({}));
+  });
+
+  it('2026-12-18 (L95) — switched off with parties already asked: each told at once that new work waits; an office asked again is told it is again', async () => {
+    useCountryRuleBook(ruleBookOf({}));
+    const fleet = await aFleet();
+    const rider = await aRider(fleet.did);
+    const drivers = app.get(DriverService);
+    const declarations = app.get(RecordDeclarationService);
+    const country = drivers.homeCountryOf(rider.did)!;
+    const inbox = async (who: Record<string, string>) => ((await http().get('/v1/sbg/notifications/inbox').set(who).expect(200)).body.items as Array<{ kind?: string; title: string; link?: string }>).filter((n) => n.kind === 'record_declaration');
+    const settle = () => new Promise((r) => setTimeout(r, 50));
+    useCountryRuleBook(ruleBookOf({ [country]: { criminal_record: { asked: ['driver'] } } } as never));
+    drivers.noteRecordAsked(rider.did, Date.now());
+    // Working meanwhile on: nobody is held, nobody told.
+    expect(declarations.tellHeldNow(country)).toBe(0);
+    useCountryRuleBook(ruleBookOf({ [country]: { criminal_record: { asked: ['driver'], keepWorkingWhileOutstanding: false } } } as never));
+    expect(declarations.tellHeldNow('XX')).toBe(0);
+    expect(declarations.tellHeldNow(country)).toBe(2);
+    await settle();
+    expect((await inbox(rider.token)).map((n) => n.link)).toContain('/');
+    expect((await inbox(fleet.office)).filter((n) => n.link === '/?go=drivers')).toHaveLength(1);
+    // Ticked by the office, then asked again a year on: the office's notice says it is again.
+    await http().post(`/v1/sbg/fleet/drivers/${rider.did}/record-checked`).set(fleet.office).send({}).expect(201);
+    useCountryRuleBook(ruleBookOf({ [country]: { criminal_record: { asked: ['driver'], checkAgainMonths: 12 } } } as never));
+    const before = (await inbox(fleet.office)).length;
+    declarations.ask(Date.now() + 366 * 86_400_000);
+    await settle();
+    const after = await inbox(fleet.office);
+    expect(after.length).toBe(before + 1);
+    expect(after.map((n) => n.title).join(' | ')).toMatch(/again|tena|opnieuw|отново|እንደገና/);
+    useCountryRuleBook(ruleBookOf({}));
+  });
 });

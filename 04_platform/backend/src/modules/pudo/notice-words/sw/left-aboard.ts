@@ -13,4 +13,6 @@ export const SW_LEFT_ABOARD: Record<keyof typeof EN_LEFT_ABOARD, string> = {
   'scanNote.leftAboard': 'kimebaki garini zamu ilipoisha: {reason}',
   'leftAboard.place.title': '{count, plural, one {Mfuko wako unabaki garini} other {Mifuko yako # inabaki garini}}',
   'leftAboard.place.body': '{driver} alimaliza zamu akiwa bado na {bags} garini: {reason}. {count, plural, one {Utaufikia} other {Utaifikia}} katika zamu inayofuata.',
+  'refuse.leftAboard.notAllowed': '{count, plural, one {Mfuko {bags} bado uko ndani ya gari.} other {Mifuko # bado iko ndani ya gari ({bags}).}} Katika nchi hii mifuko haiwezi kukaa ndani ya gari usiku kucha: ikabidhi kwenye kituo au duka, kisha umalize zamu yako.',
+  'refuse.leftAboard.whereKept': 'Sema mifuko itahifadhiwa wapi usiku kabla ya kumaliza zamu yako',
 };

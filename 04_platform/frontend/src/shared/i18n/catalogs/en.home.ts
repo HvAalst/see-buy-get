@@ -793,7 +793,7 @@ export const enHome = {
   'home.join.shop.opens': 'Opens',
   'home.join.shop.closes': 'Closes',
   'home.join.shop.hoursHint': 'At least 8 hours a day, at least 5 days a week. Once you have joined, you set each day in the app, and plan a holiday there too.',
-  'home.join.shop.record': 'I have no criminal record, and SeeBuyGet may check it.',
+  'home.join.shop.record': 'I have no criminal record, and SeeBuyGet may ask to see it.',
   'home.block.android': 'Choose your phone',
   'home.block.androidOld': 'The counter app needs Android 10 or newer: a shop joins with a phone that runs it',
   'home.block.power': 'Say whether the shop has power all day',

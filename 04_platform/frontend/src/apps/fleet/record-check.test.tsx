@@ -116,6 +116,6 @@ describe('a record check escalated to staff', () => {
   it('the server writes that link, once a driver, when staff are told', () => {
     const src = readFileSync(join(__dirname, '..', '..', '..', '..', 'backend', 'src', 'modules', 'pudo', 'record-declaration.service.ts'), 'utf8');
     expect(src).toContain('link: `/?go=drivers&record=${encodeURIComponent(d.did)}`');
-    expect(src).toContain('if (!d.managerDid || !d.recordAskedAt || d.recordEscalatedAt || !this.drivers.recordMissing(d)) continue;');
+    expect(src).toContain('if (!this.drivers.officeTicks(d) || !d.managerDid || !d.recordAskedAt || d.recordEscalatedAt || !this.drivers.recordMissing(d, now)) continue;');
   });
 });

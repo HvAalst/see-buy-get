@@ -1,10 +1,11 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy, Optional } from '@nestjs/common';
 import { AgentService } from './agent.service';
-import { waitingLimitsOf, waitingToldOf, WAITING_LIMITS_DEFAULT, type WaitingLimits, type WaitingTold } from './country-checklist';
+import { waitingLimitsOf, waitingToldOf, WAITING_LIMITS_DEFAULT, type CriminalRecordRule, type WaitingLimits, type WaitingTold } from './country-checklist';
+import { CountryChecklistService } from './country-checklist.service';
 import { DriverService } from './driver.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { MdpService } from './mdp.service';
-import { noticeOf, said } from './notice-words/say';
+import { noticeOf, said, type Said } from './notice-words/say';
 import { NotificationService } from './notification.service';
 import type { FleetDriver } from './fleet.types';
 import type { MissingDeclarationRow } from './record-declaration.types';
@@ -53,22 +54,66 @@ export class RecordDeclarationService {
     @Optional() private readonly notifications?: NotificationService,
     // 2026-12-17 — the fleet office's name and number on staff's line; optional so a spec builds the service without it.
     @Optional() private readonly fleets?: FleetManagerService,
-  ) {}
+    // 2026-12-18 (L95) — a country switching off work meanwhile: those already asked are told at once (tellHeldNow).
+    @Optional() checklists?: CountryChecklistService,
+  ) {
+    checklists?.onConfirmed((country, item, before, after, now) => {
+      if (item !== 'criminal_record') return;
+      const was = (before as CriminalRecordRule | undefined)?.keepWorkingWhileOutstanding !== false;
+      const is = (after as CriminalRecordRule | undefined)?.keepWorkingWhileOutstanding !== false;
+      if (was && !is) this.tellHeldNow(country, now);
+    });
+  }
+
+  /**
+   * 2026-12-18 (L95) — A COUNTRY SWITCHED OFF WORKING WHILE A DECLARATION OR A CHECK IS OUTSTANDING: each party already asked and still
+   * outstanding there is told once, at once, that new work is held until they send it or are checked — a shop's or a hub's owner on
+   * their bell (opening the declaration), a fleet office for its drivers (opening Drivers), each driver held (whose tick clears it). The
+   * bags offered to a hub now held are placed again, as for a stop. Those not yet asked are asked by the sweep, with the same words.
+   */
+  tellHeldNow(country: string, now: number = Date.now()): number {
+    let told = 0;
+    const tell = (to: string, title: Said, body: Said, link: string, tag: string, data: Record<string, string>) => {
+      void this.notifications?.notify(to, { kind: 'record_declaration', ...noticeOf(title, body), link, tag, data }).catch(() => undefined);
+      told += 1;
+    };
+    for (const shop of this.agents.list()) {
+      if (!shop.recordAskedAt || this.agents.countryOf(shop) !== country || !this.agents.recordHeld(shop.did, now)) continue;
+      tell(shop.did, said('recordDeclaration.heldNow.title'), said('recordDeclaration.bodyHeld'), '/?go=home', `record-declaration:${shop.did}`, { shopDid: shop.did });
+    }
+    for (const hub of this.mdps.list()) {
+      if (!hub.recordAskedAt || this.mdps.countryOf(hub) !== country || !this.mdps.recordHeld(hub, now)) continue;
+      tell(hub.did, said('recordDeclaration.heldNow.title'), said('recordDeclaration.bodyHeld'), '/?go=home', `record-declaration:${hub.mdpId}`, { mdpId: hub.mdpId });
+    }
+    const offices = new Map<string, number>();
+    for (const d of this.drivers.list()) {
+      if (!d.recordAskedAt || this.drivers.recordCountryOf(d) !== country || !this.drivers.recordHeld(d, now)) continue;
+      const office = this.drivers.officeTicks(d) ? d.managerDid : undefined;
+      if (office) offices.set(office, (offices.get(office) ?? 0) + 1);
+      tell(d.did, said('recordDeclaration.driverHeldNow.title'), said(office ? 'recordDeclaration.driverHeld.bodyOffice' : 'recordDeclaration.driverHeld.bodyStaff'), '/', `record-held:${d.did}`, { driverDid: d.did });
+    }
+    for (const [office, count] of offices) {
+      tell(office, said('recordDeclaration.fleetHeldNow.title', { count }), said('recordDeclaration.fleet.bodyHeld'), '/?go=drivers', `record-check:${office}`, { fleetDid: office });
+    }
+    this.mdps.placeAgainIfHeld?.(now, country);
+    return told;
+  }
 
   /** Every shop, hub and driver whose declaration is missing, each in its country: shops first, then hubs, then drivers, by name. */
   missing(now: number = Date.now()): MissingDeclarationRow[] {
     const shops = this.agents
       .list()
-      .filter((a) => this.agents.recordMissing(a))
+      .filter((a) => this.agents.recordMissing(a, now))
       .map((a): MissingDeclarationRow => ({ kind: 'shop', id: a.did, name: a.shopName, country: this.agents.countryOf(a), ...(a.recordAskedAt ? { askedAt: a.recordAskedAt, missingSince: a.recordAskedAt } : {}) }));
     const hubs = this.mdps
       .list()
-      .filter((m) => this.mdps.recordMissing(m))
+      .filter((m) => this.mdps.recordMissing(m, now))
       .map((m): MissingDeclarationRow => ({ kind: 'hub', id: m.mdpId, name: m.name, country: this.mdps.countryOf(m), ...(m.recordAskedAt ? { askedAt: m.recordAskedAt, missingSince: m.recordAskedAt } : {}) }));
-    // 2026-12-16 (E12) — the drivers with no fleet office: a fleet's own are its office's to check (fleetMissing).
+    // 2026-12-16 (E12) — the drivers with no fleet office: a fleet's own are its office's to check (fleetMissing). 2026-12-18 (L95 (6)) —
+    // and a fleet's driver where the country does not count its office's tick: staff check it.
     const drivers = this.drivers
       .list()
-      .filter((d) => !d.managerDid && this.drivers.recordMissing(d))
+      .filter((d) => !this.drivers.officeTicks(d) && this.drivers.recordMissing(d, now))
       .map((d): MissingDeclarationRow => ({ kind: 'driver', id: d.did, name: d.displayName, country: this.drivers.homeCountryOf(d.did) ?? '', ...(d.recordAskedAt ? { missingSince: d.recordAskedAt } : {}) }));
     const byName = (x: MissingDeclarationRow, y: MissingDeclarationRow) => x.name.localeCompare(y.name);
     return [...shops.sort(byName), ...hubs.sort(byName), ...drivers.sort(byName), ...this.fleetsOverdue(now).sort(byName)];
@@ -82,7 +127,7 @@ export class RecordDeclarationService {
   private fleetsOverdue(now: number): MissingDeclarationRow[] {
     const groups = new Map<string, MissingDeclarationRow & { drivers: number }>();
     for (const d of this.drivers.list()) {
-      if (!d.managerDid || !d.recordAskedAt || !this.drivers.recordMissing(d)) continue;
+      if (!d.managerDid || !this.drivers.officeTicks(d) || !d.recordAskedAt || !this.drivers.recordMissing(d, now)) continue;
       const country = this.drivers.homeCountryOf(d.did) ?? '';
       const asked = Date.parse(d.recordAskedAt);
       if (!Number.isFinite(asked) || now - asked <= waitingLimitsOf(country).recordOverdueDays * DAY_MS) continue;
@@ -120,7 +165,27 @@ export class RecordDeclarationService {
 
   /** 2026-12-16 (E12) — whether a fleet's own driver's record check is missing: their office's to tick, in the Fleet app. */
   fleetDriverMissing(d: FleetDriver): boolean {
-    return Boolean(d.managerDid) && this.drivers.recordMissing(d);
+    // 2026-12-18 (L95 (6)) — only where the country counts the office's tick: elsewhere it is staff's, and the office is not asked.
+    return this.drivers.officeTicks(d) && this.drivers.recordMissing(d);
+  }
+
+  /**
+   * 2026-12-18 (L95) — WHAT A SHOP'S OR A HUB'S OWNER IS TOLD BESIDE THE DECLARATION: whether it is asked again (`again`: the last is older
+   * than the country re-checks), and whether no new work comes until it is made (`holds`: the country turned off working meanwhile).
+   */
+  shopView(did: string): { missing: boolean; again?: true; holds?: true } {
+    const shop = this.agents.find(did);
+    const missing = Boolean(shop && this.agents.recordMissing(shop));
+    if (!missing || !shop) return { missing };
+    return { missing, ...(this.agents.recordAgain(shop) ? { again: true as const } : {}), ...(this.agents.recordHeld(did) ? { holds: true as const } : {}) };
+  }
+
+  /** The same for a hub's owner. */
+  hubView(mdpId: string): { missing: boolean; again?: true; holds?: true } {
+    const hub = this.mdps.require(mdpId);
+    const missing = this.mdps.recordMissing(hub);
+    if (!missing) return { missing };
+    return { missing, ...(this.mdps.recordAgain(hub) ? { again: true as const } : {}), ...(this.mdps.recordHeld(hub) ? { holds: true as const } : {}) };
   }
 
   /** Whether this shop's owner has a declaration to make (the Shop app reads it). */
@@ -142,46 +207,57 @@ export class RecordDeclarationService {
    */
   ask(now: number = Date.now()): number {
     let asked = 0;
+    // 2026-12-18 (L95) — a hub held for its owner's declaration (its re-check came due, or its country turned work meanwhile off):
+    // the bags offered for it placed again, as for a stop. Asking again moves nothing already placed.
+    this.mdps.placeAgainIfHeld?.(now);
     const due = (at: string | undefined, reminded: string | undefined, country: string | undefined) =>
       Boolean(at) && !reminded && now - Date.parse(at!) >= waitingLimitsOf(country).recordRemindDays * DAY_MS;
-    const tell = (to: string, reminder: boolean, tag: string, data: Record<string, string>) => {
-      const title = said(reminder ? 'recordDeclaration.reminder.title' : 'recordDeclaration.title');
-      const body = said(reminder ? 'recordDeclaration.reminder.body' : 'recordDeclaration.body');
+    // 2026-12-18 (L95) — asked again (a declaration older than the country re-checks) said so; held (no new work meanwhile) said so.
+    const tell = (to: string, reminder: boolean, tag: string, data: Record<string, string>, how: { again: boolean; held: boolean } = { again: false, held: false }) => {
+      const title = said(reminder ? 'recordDeclaration.reminder.title' : how.again ? 'recordDeclaration.again.title' : 'recordDeclaration.title');
+      const body = said(reminder ? (how.held ? 'recordDeclaration.reminder.bodyHeld' : 'recordDeclaration.reminder.body') : how.held ? 'recordDeclaration.bodyHeld' : 'recordDeclaration.body');
       void this.notifications?.notify(to, { kind: 'record_declaration', ...noticeOf(title, body), link: '/?go=home', tag, data }).catch(() => undefined);
       asked += 1;
     };
     for (const shop of this.agents.list()) {
-      if (!this.agents.recordMissing(shop)) continue;
+      if (!this.agents.recordMissing(shop, now)) continue;
+      const how = { again: this.agents.recordAgain(shop, now), held: this.agents.recordHeld(shop.did, now) };
       if (!shop.recordAskedAt) {
         this.agents.noteRecordAsked(shop.did, now);
-        tell(shop.did, false, `record-declaration:${shop.did}`, { shopDid: shop.did });
+        tell(shop.did, false, `record-declaration:${shop.did}`, { shopDid: shop.did }, how);
       } else if (due(shop.recordAskedAt, shop.recordRemindedAt, this.agents.countryOf(shop))) {
         this.agents.noteRecordReminded(shop.did, now);
-        tell(shop.did, true, `record-declaration:${shop.did}`, { shopDid: shop.did });
+        tell(shop.did, true, `record-declaration:${shop.did}`, { shopDid: shop.did }, how);
       }
     }
     for (const hub of this.mdps.list()) {
-      if (!this.mdps.recordMissing(hub)) continue;
+      if (!this.mdps.recordMissing(hub, now)) continue;
+      const how = { again: this.mdps.recordAgain(hub, now), held: this.mdps.recordHeld(hub, now) };
       if (!hub.recordAskedAt) {
         this.mdps.noteRecordAsked(hub.mdpId, now);
-        tell(hub.did, false, `record-declaration:${hub.mdpId}`, { mdpId: hub.mdpId });
+        tell(hub.did, false, `record-declaration:${hub.mdpId}`, { mdpId: hub.mdpId }, how);
       } else if (due(hub.recordAskedAt, hub.recordRemindedAt, this.mdps.countryOf(hub))) {
         this.mdps.noteRecordReminded(hub.mdpId, now);
-        tell(hub.did, true, `record-declaration:${hub.mdpId}`, { mdpId: hub.mdpId });
+        tell(hub.did, true, `record-declaration:${hub.mdpId}`, { mdpId: hub.mdpId }, how);
       }
     }
     // 2026-12-16 (E12) — drivers: a fleet's to its office, grouped; a courier's marked listed (no notice: staff's list carries it).
-    const offices = new Map<string, { asked: number; reminded: number }>();
+    // 2026-12-18 (L95 (6)) — a fleet's driver whose office's tick does not count in the country is listed for staff, as a courier is.
+    const offices = new Map<string, { asked: number; reminded: number; held: boolean; again: number }>();
     for (const d of this.drivers.list()) {
-      if (!this.drivers.recordMissing(d)) continue;
-      if (!d.managerDid) {
+      if (!this.drivers.recordMissing(d, now)) continue;
+      if (!this.drivers.officeTicks(d) || !d.managerDid) {
         if (!d.recordAskedAt) this.drivers.noteRecordAsked(d.did, now);
         continue;
       }
-      const o = offices.get(d.managerDid) ?? { asked: 0, reminded: 0 };
+      const o = offices.get(d.managerDid) ?? { asked: 0, reminded: 0, held: false, again: 0 };
+      // 2026-12-18 (L95 (7)) — any of them kept off the road meanwhile: the office is told so, not that they keep driving.
+      if (this.drivers.recordHeld(d, now)) o.held = true;
       if (!d.recordAskedAt) {
         this.drivers.noteRecordAsked(d.did, now);
         o.asked += 1;
+        // 2026-12-18 (L95) — asked again after the country's months, not for the first time: the office's title says so.
+        if (this.drivers.recordAgain(d, now)) o.again += 1;
       } else if (due(d.recordAskedAt, d.recordRemindedAt, this.drivers.homeCountryOf(d.did))) {
         this.drivers.noteRecordReminded(d.did, now);
         o.reminded += 1;
@@ -191,9 +267,9 @@ export class RecordDeclarationService {
     for (const [office, o] of offices) {
       for (const [count, reminder] of [[o.asked, false], [o.reminded, true]] as const) {
         if (!count) continue;
-        const title = said(reminder ? 'recordDeclaration.fleetReminder.title' : 'recordDeclaration.fleet.title', { count });
+        const title = said(reminder ? 'recordDeclaration.fleetReminder.title' : o.again === count ? 'recordDeclaration.fleetAgain.title' : 'recordDeclaration.fleet.title', { count });
         void this.notifications
-          ?.notify(office, { kind: 'record_declaration', ...noticeOf(title, said('recordDeclaration.fleet.body')), link: '/?go=drivers', tag: `record-check:${office}`, data: { fleetDid: office } })
+          ?.notify(office, { kind: 'record_declaration', ...noticeOf(title, said(o.held ? 'recordDeclaration.fleet.bodyHeld' : 'recordDeclaration.fleet.body')), link: '/?go=drivers', tag: `record-check:${office}`, data: { fleetDid: office } })
           .catch(() => undefined);
         asked += 1;
       }
@@ -203,12 +279,12 @@ export class RecordDeclarationService {
     // Fleet app at that driver's record check (`?go=drivers&record=<driver>`), marked. By the common practice of an escalation: the party
     // escalated about is told that it was, and where to act, so the next call from staff is no surprise.
     for (const d of this.drivers.list()) {
-      if (!d.managerDid || !d.recordAskedAt || d.recordEscalatedAt || !this.drivers.recordMissing(d)) continue;
+      if (!this.drivers.officeTicks(d) || !d.managerDid || !d.recordAskedAt || d.recordEscalatedAt || !this.drivers.recordMissing(d, now)) continue;
       if (!this.pastOverdue(d.recordAskedAt, this.drivers.homeCountryOf(d.did), now)) continue;
       this.drivers.noteRecordEscalated(d.did, now);
       const title = said('recordDeclaration.fleetEscalated.title', { name: d.displayName });
       void this.notifications
-        ?.notify(d.managerDid, { kind: 'record_declaration', ...noticeOf(title, said('recordDeclaration.fleetEscalated.body')), link: `/?go=drivers&record=${encodeURIComponent(d.did)}`, tag: `record-escalated:${d.did}`, data: { fleetDid: d.managerDid, driverDid: d.did } })
+        ?.notify(d.managerDid, { kind: 'record_declaration', ...noticeOf(title, said(this.drivers.recordHeld(d, now) ? 'recordDeclaration.fleetEscalated.bodyHeld' : 'recordDeclaration.fleetEscalated.body')), link: `/?go=drivers&record=${encodeURIComponent(d.did)}`, tag: `record-escalated:${d.did}`, data: { fleetDid: d.managerDid, driverDid: d.did } })
         .catch(() => undefined);
       asked += 1;
     }
@@ -259,12 +335,12 @@ export class RecordDeclarationService {
       if (this.pastOverdue(askedAt!, c, now, next.recordOverdueDays) && !this.pastOverdue(askedAt!, c, now, was.recordOverdueDays)) out.push({ figure: 'recordOverdueDays', kind, party });
     };
     const here = (of: string | undefined) => (of ?? '').trim().toUpperCase() === c;
-    for (const a of this.agents.list()) if (here(this.agents.countryOf(a)) && this.agents.recordMissing(a)) count(a.recordAskedAt, a.recordRemindedAt, true, 'shops', a.did);
-    for (const m of this.mdps.list()) if (here(this.mdps.countryOf(m)) && this.mdps.recordMissing(m)) count(m.recordAskedAt, m.recordRemindedAt, true, 'hubs', m.mdpId);
+    for (const a of this.agents.list()) if (here(this.agents.countryOf(a)) && this.agents.recordMissing(a, now)) count(a.recordAskedAt, a.recordRemindedAt, true, 'shops', a.did);
+    for (const m of this.mdps.list()) if (here(this.mdps.countryOf(m)) && this.mdps.recordMissing(m, now)) count(m.recordAskedAt, m.recordRemindedAt, true, 'hubs', m.mdpId);
     // A courier riding for themselves is never reminded (staff's own check); a fleet's driver's office is — and is the one reached.
     for (const d of this.drivers.list()) {
-      if (!here(this.drivers.homeCountryOf(d.did)) || !this.drivers.recordMissing(d)) continue;
-      if (d.managerDid) count(d.recordAskedAt, d.recordRemindedAt, true, 'offices', d.managerDid);
+      if (!here(this.drivers.homeCountryOf(d.did)) || !this.drivers.recordMissing(d, now)) continue;
+      if (d.managerDid && this.drivers.officeTicks(d)) count(d.recordAskedAt, d.recordRemindedAt, true, 'offices', d.managerDid);
       else count(d.recordAskedAt, d.recordRemindedAt, false, 'drivers', d.did);
     }
     return out;

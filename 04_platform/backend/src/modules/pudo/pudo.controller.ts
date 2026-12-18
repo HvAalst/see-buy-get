@@ -113,7 +113,7 @@ import { StoreActivityService } from './store-activity.service';
 import { actingDid, actingTenant, auditActor, auditHand } from '../../foundation/auth/acting';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { namedStaff, staffOf } from './staff-of';
-import { criminalRecordAsked, unclaimedRuleOf } from './country-checklist';
+import { bagsOvernightOf, criminalRecordAsked, unclaimedRuleOf, type BagsOvernight } from './country-checklist';
 import { ClosedFleetSettlementService } from './closed-fleet-settlement.service';
 import { ClosedFleetsHeld, FinalSettlementApproveDto, FinalSettlementDeclineDto, FinalSettlementProposeDto, FinalSettlementShown } from './closed-fleet-settlement.types';
 import { COUNTRY_PICKED_HEADER, pickedScope } from '../../foundation/auth/staff-country.interceptor';
@@ -8992,7 +8992,11 @@ export class SbgController {
       // for the office to read, no score and nothing done by itself. Left out where there were none.
       .map((d) => {
         const leftAboard = this.leftAboard?.patternOf(d.did);
-        return { ...this.driverFor(d, actor), rateReach: this.dispatch.rateReachFor(d.did), papers: driverPapers(d), offRoad: this.paperLinesOf(d, req), ...(d.managerDid && this.drivers.recordMissing(d) ? { recordMissing: true } : {}), ...(leftAboard?.shifts ? { leftAboard } : {}) };
+        // 2026-12-18 (L95) — `recordMissing` only where the country counts the office's tick (elsewhere staff tick it). `recordHolds`: kept
+        // off the road until it is ticked, where the country turned off driving meanwhile — `office` or `staff`, by who ticks it.
+        const recordMissing = this.drivers.officeTicks(d) && this.drivers.recordMissing(d);
+        const recordHolds = this.drivers.recordHeld(d) ? (this.drivers.officeTicks(d) ? 'office' : 'staff') : undefined;
+        return { ...this.driverFor(d, actor), rateReach: this.dispatch.rateReachFor(d.did), papers: driverPapers(d), offRoad: this.paperLinesOf(d, req), ...(recordMissing ? { recordMissing: true } : {}), ...(recordHolds ? { recordHolds } : {}), ...(leftAboard?.shifts ? { leftAboard } : {}) };
       });
   }
 
@@ -10313,13 +10317,14 @@ export class SbgController {
     // 2026-12-17 (round 6) — an end the phone dated before work the driver did since (a load, a bag, a parcel scanned onto them or off
     // them) is not applied over it: refused in words, and the Driver app offers to end the shift now. First, so nothing else is asked.
     if (!staffEnds) this.leftAboard?.assertNotWorkedSince(did, dto?.observedAt, (since) => this.dispatch.loadActedSince(did, since));
-    if (!staffEnds) this.leftAboard?.assertReason(did, dto?.leftAboard, dto?.leftAboardNote);
+    // 2026-12-18 (L97) — refused where the country allows no bags aboard overnight; where it asks, where they are kept.
+    if (!staffEnds) this.leftAboard?.assertReason(did, dto?.leftAboard, dto?.leftAboardNote, dto?.keptWhere);
     const vehicleId = this.fleet.activeForDriver(did)?.vehicleId;
     // Round 24 — ended when the driver ended it, by their phone. Staff standing in end it now: the end is what the rest owed
     // is counted from, and only the driver's own phone says when they stopped.
     const shift = this.fleet.endSession(did, staffEnds ? undefined : dto?.observedAt, staffEnds ? 'staff' : 'driver');
     // Each bag kept aboard: a step on its parcels' trail, its next shop or hub told, and the morning's line for staff if still aboard.
-    const kept = this.leftAboard?.record(did, { assignmentId: shift.assignmentId, endedAt: shift.endedAt! }, staffEnds || !dto?.leftAboard ? { why: staffEnds ? 'staff' : 'system' } : { why: dto.leftAboard, words: dto.leftAboardNote }) ?? [];
+    const kept = this.leftAboard?.record(did, { assignmentId: shift.assignmentId, endedAt: shift.endedAt! }, staffEnds || !dto?.leftAboard ? { why: staffEnds ? 'staff' : 'system' } : { why: dto.leftAboard, words: dto.leftAboardNote, keptWhere: dto.keptWhere }) ?? [];
     const ended = kept.length ? { ...shift, leftAboard: kept.map((k) => k.code) } : shift;
     // The odometer, read as the shift ends: kept if it can be, and the shift has ended either way.
     if (dto?.odometerKm === undefined || !vehicleId || !this.care) return ended;
@@ -10404,6 +10409,17 @@ export class SbgController {
     return this.driverFor(this.drivers.setNudgeMinEarn(did, dto.amount), actor);
   }
 
+  /** 2026-12-18 (L97) — the rule for bags kept aboard overnight in the country this driver works in, where it differs from the default. */
+  private bagsOvernightFor(did: string): BagsOvernight | undefined {
+    let rule: BagsOvernight;
+    try {
+      rule = bagsOvernightOf(this.drivers.countryOfWork(did));
+    } catch {
+      return undefined;
+    }
+    return rule.allowed && !rule.askWhereKept ? undefined : rule;
+  }
+
   /** The driver's current shift session (active coupling + vehicle), or { active:false } off duty.
    *
    *  Carries WHY TODAY WAS QUIET, split by cause. A setting that silences a phone without ever saying so is
@@ -10442,7 +10458,10 @@ export class SbgController {
     // 2026-12-18 — the break running, and — to the driver's own sign-in only — whether one is due (shift-breaks.ts).
     const onBreak = this.fleet.breakFor(did, actor?.role === 'driver' && actor.did === did);
     const breakShown = onBreak && (onBreak.until || onBreak.due) ? { break: onBreak } : {};
-    return { ...shown, ...breakShown, ...(helpers ? { helpers } : {}), ...(near ? { near } : {}), quiet: this.dispatch.quietReport(did), hours: this.fleet.hoursFor(did), ...(currency ? { currency } : {}), ...(handoverPass ? { handoverPass } : {}), ...(handoverQr ? { handoverQr } : {}), ...(positionsTo ? { positionsToFleetSystem: positionsTo } : {}), ...(standstillMin ? { standstillWatchMin: standstillMin } : {}), ...(silentMin ? { silentWatchMin: silentMin } : {}) };
+    // 2026-12-18 (L97) — the country's rule for bags kept aboard overnight, where it is not the default: "End your shift?" says it before
+    // anything is sent — an end made with no signal included.
+    const bagsRule = this.bagsOvernightFor(did);
+    return { ...shown, ...breakShown, ...(bagsRule ? { bagsOvernight: bagsRule } : {}), ...(helpers ? { helpers } : {}), ...(near ? { near } : {}), quiet: this.dispatch.quietReport(did), hours: this.fleet.hoursFor(did), ...(currency ? { currency } : {}), ...(handoverPass ? { handoverPass } : {}), ...(handoverQr ? { handoverQr } : {}), ...(positionsTo ? { positionsToFleetSystem: positionsTo } : {}), ...(standstillMin ? { standstillWatchMin: standstillMin } : {}), ...(silentMin ? { silentWatchMin: silentMin } : {}) };
   }
 
   @Roles('driver', 'fleet_manager', 'operator')

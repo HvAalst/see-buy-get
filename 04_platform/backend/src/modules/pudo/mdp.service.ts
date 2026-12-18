@@ -137,7 +137,7 @@ import { HUB_UNIT_KINDS, type HubUnitKind } from './hub-arrival.types';
 import { RECEIVING_AMOUNT_KEYS } from './amount-keys';
 import type { NoticeKey } from './notice-words/catalog';
 import { refused } from './notice-words/refuse';
-import { criminalRecordAsked } from './country-checklist';
+import { criminalRecordAsked, recordDueAgain, recordKeepsWorking } from './country-checklist';
 import { codeSaid } from './notice-words/codes';
 import { nameRefusedBack, renameChecked, renamedTo } from './former-names';
 import { addressChangedFrom, assertPinAskable, heldByStopMs, HubStopRow, SiteStopBook, STOP_HELD_TELL_H, stoppedAt, stopWhy, type SitePinAskedTold, type SiteStaffStep, type SiteStopShown } from './site-stop';
@@ -274,6 +274,11 @@ export class MdpService {
     this.agents.registerHubStop?.((id) => {
       const hub = this.mdps.get(id);
       return hub?.stoppedByStaff ? { name: hub.name, stop: hub.stoppedByStaff } : undefined;
+    });
+    // 2026-12-18 (L95 (7)) — …and while its hub is held for its owner's declaration of a clean criminal record.
+    this.agents.registerHubRecordHeld?.((id, now) => {
+      const hub = this.mdps.get(id);
+      return Boolean(hub && this.recordHeld(hub, now));
     });
   }
 
@@ -772,8 +777,23 @@ export class MdpService {
    * 2026-12-16 — A DECLARATION MISSING (E5): an approved hub whose country's law asks its owner's criminal record, and whose owner never
    * declared it (the country's tick list turned it on after the hub was let in). Never stopped for it: its owner is asked in the Hub app.
    */
-  recordMissing(mdp: Mdp): boolean {
-    return this.isApproved(mdp) && criminalRecordAsked(this.countryOf(mdp), 'hub') && !mdp.criminalRecordDeclared;
+  recordMissing(mdp: Mdp, now: number = Date.now()): boolean {
+    if (!this.isApproved(mdp) || !criminalRecordAsked(this.countryOf(mdp), 'hub')) return false;
+    // 2026-12-18 (L95 (5)) — or declared longer ago than the country re-checks (at sign-up, where it declared then): asked again.
+    return !mdp.criminalRecordDeclared || this.recordAgain(mdp, now);
+  }
+
+  /** 2026-12-18 (L95 (5)) — declared, and the declaration is older than the country's `checkAgainMonths`: due again. */
+  recordAgain(mdp: Mdp, now: number = Date.now()): boolean {
+    return Boolean(mdp.criminalRecordDeclared) && recordDueAgain(this.countryOf(mdp), mdp.recordDeclaredAt ?? mdp.createdAt, now);
+  }
+
+  /**
+   * 2026-12-18 (L95 (7)) — HELD FOR ITS OWNER'S DECLARATION: outstanding (never made, or due again) where its country turned off working
+   * meanwhile. No new bag is sent to it and no new booking goes through it (takesNew); what stands on its floor goes on, as for a stop.
+   */
+  recordHeld(mdp: Mdp, now: number = Date.now()): boolean {
+    return !recordKeepsWorking(this.countryOf(mdp)) && this.recordMissing(mdp, now);
   }
 
   /** Its owner declares it now, from the Hub app: only where its country asks it — anywhere else nothing is kept. */
@@ -785,6 +805,8 @@ export class MdpService {
     delete mdp.recordAskedAt;
     delete mdp.recordRemindedAt;
     this.mdps.set(mdpId, mdp);
+    // 2026-12-18 (L95) — no longer held: the bags that waited for it go on now, as when a stop is lifted (and each minute anyway).
+    this.letWaitingGo(now, mdpId);
     return mdp;
   }
 
@@ -3296,7 +3318,8 @@ export class MdpService {
    * way a hub is chosen for something new asks this; what stands on its floor, and what is already on its way to it, does not.
    */
   takesNew(mdp: Mdp, now: number = Date.now()): boolean {
-    return !this.isDown(mdp, now) && !this.isStopped(mdp, now);
+    // 2026-12-18 (L95 (7)) — nor while it is held for its owner's declaration of a clean criminal record, where its country says so.
+    return !this.isDown(mdp, now) && !this.isStopped(mdp, now) && !this.recordHeld(mdp, now);
   }
 
   /**
@@ -3315,8 +3338,34 @@ export class MdpService {
     hub.stoppedByStaff = { reason: why, at: new Date(now).toISOString() };
     this.mdps.set(mdpId, hub);
     this.staffSteps.note(mdpId, { act: 'stopped', ...(by ? { by } : {}), reason: why }, now);
-    // The bags offered for it, not yet taken: placed again as any bag offered is (placeBag no longer chooses it). A bag a driver
-    // took, or carries, goes on to it: a driver is never turned away at the door with bags in hand.
+    const { redirected, waiting } = this.placeAgainAwayFrom(hub, now);
+    void this.events.publish(GlosEvent.Pudo.SiteStopped, { kind: 'hub', did: hub.did, mdpId, name: hub.name, reason: why }, { source: 'pudo' }).catch(() => undefined);
+    return { hub, redirected, waiting };
+  }
+
+  /**
+   * 2026-12-18 (L95) — A HUB HELD FOR ITS OWNER'S DECLARATION, its bags placed again as a stop's are: where its country turned off
+   * working while a declaration is outstanding, a hub held takes no new bag (takesNew), and the bags offered to drivers for it and not
+   * yet taken go elsewhere or wait — the same as stopHub. Asked by the declaration sweep and when a country confirms that switch; a bag
+   * placed once is no longer offered for it, so asking again moves nothing. Answers the codes placed again or held.
+   */
+  placeAgainIfHeld(now: number = Date.now(), country?: string): string[] {
+    const moved: string[] = [];
+    for (const hub of this.mdps.values()) {
+      if (country && this.countryOf(hub) !== country) continue;
+      if (!this.recordHeld(hub, now)) continue;
+      const { redirected, waiting } = this.placeAgainAwayFrom(hub, now);
+      moved.push(...redirected, ...waiting);
+    }
+    return moved;
+  }
+
+  /**
+   * The bags offered for this hub, not yet taken: placed again as any bag offered is (placeBag no longer chooses it, takesNew). A bag a
+   * driver took, or carries, goes on to it: a driver is never turned away at the door with bags in hand.
+   */
+  private placeAgainAwayFrom(hub: Mdp, now: number): { redirected: string[]; waiting: string[] } {
+    const mdpId = hub.mdpId;
     const redirected: string[] = [];
     const waiting: string[] = [];
     for (const tote of this.totes.boundTo(mdpId)) {
@@ -3338,8 +3387,7 @@ export class MdpService {
         waiting.push(tote.code);
       }
     }
-    void this.events.publish(GlosEvent.Pudo.SiteStopped, { kind: 'hub', did: hub.did, mdpId, name: hub.name, reason: why }, { source: 'pudo' }).catch(() => undefined);
-    return { hub, redirected, waiting };
+    return { redirected, waiting };
   }
 
   /**

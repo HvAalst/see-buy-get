@@ -730,11 +730,16 @@ describe('the collection window closing', () => {
       expect(parcels.get(parcel.parcelId).receiverResponse).toBeUndefined();
     });
 
-    it('asks the store about a parcel its owner let go, where its country’s rule is in force; nowhere else (E7)', () => {
+    it('asks the store about a parcel its owner let go, unless its country turned it off (E7; 2026-12-18, L20)', () => {
       // 2026-12-15 — given up is not destroyed: a store standing ready to pay for the journey home is asked before staff close it.
       const { parcel } = stranded({ threshold: 10, value: 500 });
       unclaimed.respond(parcel.parcelId, 'relinquish');
-      expect(returns.sweep().map((o) => o.parcelId)).not.toContain(parcel.parcelId);
+      useCountryRuleBook(ruleBookOf({ KE: { unclaimed_goods: { ...KE_RULE, returnToSender: false } } }));
+      try {
+        expect(returns.sweep().map((o) => o.parcelId)).not.toContain(parcel.parcelId);
+      } finally {
+        useCountryRuleBook(undefined);
+      }
       expect(underKenyasRule(() => returns.sweep()).map((o) => o.parcelId)).toContain(parcel.parcelId);
       expect(unclaimed.awaitingDisposal().map((r) => r.parcelId)).not.toContain(parcel.parcelId);
     });

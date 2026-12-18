@@ -7,15 +7,26 @@
 export type RecordWho = 'shop' | 'hub' | 'driver';
 
 let asked = new Map<string, RecordWho[]>();
+/** 2026-12-18 (L95) — the countries where only SeeBuyGet staff's tick clears a driver: a fleet office's form asks none there. */
+let staffTicks = new Set<string>();
 
 /** The server's answer: each country that asks, and of whom. */
-export function setCriminalRecordAsked(list: Array<{ country: string; who: string[] }>): void {
+export function setCriminalRecordAsked(list: Array<{ country: string; who: string[]; staffTicks?: boolean }>): void {
   const next = new Map<string, RecordWho[]>();
+  const staff = new Set<string>();
   for (const row of list) {
     if (!row || typeof row.country !== 'string' || !Array.isArray(row.who)) continue;
-    next.set(row.country.trim().toUpperCase(), row.who.filter((w): w is RecordWho => w === 'shop' || w === 'hub' || w === 'driver'));
+    const code = row.country.trim().toUpperCase();
+    next.set(code, row.who.filter((w): w is RecordWho => w === 'shop' || w === 'hub' || w === 'driver'));
+    if (row.staffTicks === true) staff.add(code);
   }
   asked = next;
+  staffTicks = staff;
+}
+
+/** 2026-12-18 (L95) — whether only SeeBuyGet staff's tick clears a driver in `country` (its fleet office's does not count). */
+export function recordStaffTicks(country: string | null | undefined): boolean {
+  return Boolean(country) && staffTicks.has(country!.trim().toUpperCase());
 }
 
 /** Whether the law of `country` asks the criminal record of `who`. No country, or one the server named nothing for: not asked. */

@@ -168,6 +168,7 @@ export const SW_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.return.noRateBetweenAndToday': 'Hakuna kiwango cha ubadilishaji kati ya {currency} na {currency2} leo — jaribu tena baadaye',
   'refuse.return.returnOfferNotFound': 'Ofa ya kurudisha haikupatikana: {offerId}',
   'refuse.return.thatReturnWasAlready': 'Kurudisha huko tayari kuko {status}',
+  'refuse.return.noOfferToYou': 'Hakuna ofa ya kukurudishia kifurushi hiki sasa',
   'refuse.shelf.theShelfHereIsFull': 'Rafu hapa imejaa. Kabidhi kifurushi kinachosubiri, au ongeza safu katika “Panga rafu”, kisha changanua hiki tena',
   'refuse.shelf.shelfNeedsAtLeastOne': 'Rafu inahitaji angalau safu mlalo moja na safu wima moja',
   'refuse.shelf.aShelfHasAtMost': 'Rafu ina safu wima zisizozidi {length}: kila safu wima ni rangi, na kuna rangi {length}',

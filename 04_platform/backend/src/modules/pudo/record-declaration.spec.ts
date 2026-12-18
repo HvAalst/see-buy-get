@@ -1,5 +1,5 @@
 import { AgentService } from './agent.service';
-import { ruleBookOf, useCountryRuleBook } from './country-checklist';
+import { fleetTickCounts, recordKeepsWorking, ruleBookOf, useCountryRuleBook } from './country-checklist';
 import { RecordDeclarationService } from './record-declaration.service';
 import type { Agent } from './pudo.types';
 
@@ -40,6 +40,9 @@ function setUp(ds: Drv[] = [{ did: 'did:glos:drv1', displayName: 'Baraka' }]) {
     noteRecordAsked: (id: string, now: number) => Object.assign(hubs.find((h) => h.mdpId === id)!, { recordAskedAt: new Date(now).toISOString() }),
     noteRecordReminded: (id: string, now: number) => Object.assign(hubs.find((h) => h.mdpId === id)!, { recordRemindedAt: new Date(now).toISOString() }),
     require: (id: string) => hubs.find((h) => h.mdpId === id)!,
+    // 2026-12-18 (L95) — asked again, and held, read from the country's switches as MdpService reads them.
+    recordAgain: () => false,
+    recordHeld: (m: { declared?: boolean }) => !recordKeepsWorking('KE') && !m.declared,
   };
   const drivers = {
     list: () => ds,
@@ -48,6 +51,10 @@ function setUp(ds: Drv[] = [{ did: 'did:glos:drv1', displayName: 'Baraka' }]) {
     noteRecordAsked: (did: string, now: number) => Object.assign(ds.find((d) => d.did === did)!, { recordAskedAt: new Date(now).toISOString() }),
     noteRecordReminded: (did: string, now: number) => Object.assign(ds.find((d) => d.did === did)!, { recordRemindedAt: new Date(now).toISOString() }),
     noteRecordEscalated: (did: string, now: number) => Object.assign(ds.find((d) => d.did === did)!, { recordEscalatedAt: new Date(now).toISOString() }),
+    // 2026-12-18 (L95 (6), (7)) — the office ticks only where the country counts it; held where the country turned working off.
+    officeTicks: (d: Drv) => Boolean(d.managerDid) && fleetTickCounts('KE'),
+    recordAgain: () => false,
+    recordHeld: (d: Drv) => !recordKeepsWorking('KE') && !d.clear,
   };
   const bell: Array<{ to: string; kind: string; title: string; body: string; link?: string }> = [];
   const notifications = { notify: async (to: string, n: { kind: string; title: string; body: string; link?: string }) => (bell.push({ to, kind: n.kind, title: n.title, body: n.body, link: n.link }), {}) };
@@ -292,5 +299,87 @@ describe('a declaration missing (E5)', () => {
     const counter = shopIn(agents, { hubCounterOf: 'mdp_1' } as Partial<Agent>);
     expect(svc.shopMissing(counter.did)).toBe(false);
     expect(() => agents.declareRecord(counter.did, NOW)).toThrow();
+  });
+
+  it('2026-12-18 (L95 (7)) — working meanwhile switched off: a shop held for its declaration takes nothing new, told why; declared, it works again', () => {
+    useCountryRuleBook(ruleBookOf({ KE: { criminal_record: { asked: ['shop', 'hub'], keepWorkingWhileOutstanding: false } } as never }));
+    const { agents, svc, bell } = setUp();
+    Object.assign(agents, { rest: undefined });
+    const shop = shopIn(agents, { shopName: 'Amani Duka' });
+    expect(agents.recordHeld(shop.did, NOW)).toBe(true);
+    expect(agents.takesNew(agents.get(shop.did), NOW)).toBe(false);
+    expect(() => agents.assertMayTakeIn(shop.did, NOW)).toThrow(/no new parcel is taken in here until you tick it on Home/);
+    expect(() => agents.assertNamedAtMint(shop.did, NOW)).toThrow(/Amani Duka is not taking new parcels/);
+    expect(svc.shopView(shop.did)).toEqual({ missing: true, holds: true });
+    svc.ask(NOW);
+    expect(bell.find((b) => b.to === shop.did)?.body).toMatch(/until you do, no new parcel is taken in or sent to you/);
+    agents.declareRecord(shop.did, NOW + 1000);
+    expect(agents.recordHeld(shop.did, NOW + 2000)).toBe(false);
+    expect(agents.takesNew(agents.get(shop.did), NOW + 2000)).toBe(true);
+    expect(() => agents.assertMayTakeIn(shop.did, NOW + 2000)).not.toThrow();
+    expect(svc.shopView(shop.did)).toEqual({ missing: false });
+  });
+
+  it('2026-12-18 (L95 (7)) — on (the default, and an answer from before): the same shop keeps working, told so', () => {
+    useCountryRuleBook(ruleBookOf({ KE: { criminal_record: { asked: ['shop'] } } as never }));
+    const { agents, svc, bell } = setUp();
+    Object.assign(agents, { rest: undefined });
+    const shop = shopIn(agents);
+    expect(agents.recordHeld(shop.did, NOW)).toBe(false);
+    expect(agents.takesNew(agents.get(shop.did), NOW)).toBe(true);
+    expect(() => agents.assertMayTakeIn(shop.did, NOW)).not.toThrow();
+    expect(svc.shopView(shop.did)).toEqual({ missing: true });
+    svc.ask(NOW);
+    expect(bell.find((b) => b.to === shop.did)?.body).toMatch(/your work goes on as before/);
+  });
+
+  it('2026-12-18 (L95 (5)) — a declaration falls due again at the months set: asked again, then cleared by declaring', () => {
+    useCountryRuleBook(ruleBookOf({ KE: { criminal_record: { asked: ['shop'], checkAgainMonths: 12 } } as never }));
+    const { agents, svc, bell } = setUp();
+    const shop = shopIn(agents, { requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL', criminalRecordClear: true }, recordDeclaredAt: '2026-01-10T09:00:00Z' } as Partial<Agent>);
+    const at = (iso: string) => Date.parse(iso);
+    expect(agents.recordMissing(agents.get(shop.did), at('2027-01-10T08:59:00Z'))).toBe(false);
+    expect(agents.recordMissing(agents.get(shop.did), at('2027-01-10T09:00:00Z'))).toBe(true);
+    expect(agents.recordAgain(agents.get(shop.did), at('2027-01-10T09:00:00Z'))).toBe(true);
+    // Asked as a missing one is, said as again.
+    svc.ask(at('2027-01-11T00:00:00Z'));
+    expect(bell.filter((b) => b.to === shop.did).map((b) => b.title)).toEqual(['Your declaration of a clean criminal record, again']);
+    expect(svc.missing(at('2027-01-11T00:00:00Z')).map((r) => r.id)).toContain(shop.did);
+    agents.declareRecord(shop.did, at('2027-01-12T00:00:00Z'));
+    expect(agents.recordMissing(agents.get(shop.did), at('2028-01-11T23:00:00Z'))).toBe(false);
+    expect(agents.recordMissing(agents.get(shop.did), at('2028-01-12T00:00:00Z'))).toBe(true);
+    // Its sign-up day where it declared then and never since; never where the country re-checks nothing.
+    const signedUp = shopIn(agents, { requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL', criminalRecordClear: true }, createdAt: '2026-02-01T00:00:00Z' } as Partial<Agent>);
+    expect(agents.recordMissing(agents.get(signedUp.did), at('2027-02-01T00:00:00Z'))).toBe(true);
+    useCountryRuleBook(ruleBookOf({ KE: { criminal_record: { asked: ['shop'] } } as never }));
+    expect(agents.recordMissing(agents.get(signedUp.did), at('2040-02-01T00:00:00Z'))).toBe(false);
+  });
+
+  it('2026-12-18 (L95 (6)) — a fleet’s tick not counted: its drivers are on staff’s list as couriers are, the office neither asked nor chased', () => {
+    useCountryRuleBook(ruleBookOf({ KE: { criminal_record: { asked: ['driver'], fleetTickCounts: false } } as never }));
+    const ds: Drv[] = [
+      { did: 'did:glos:f1', displayName: 'Fleet One', managerDid: 'did:glos:fleet1' },
+      { did: 'did:glos:c1', displayName: 'Courier' },
+    ];
+    const { svc, bell } = setUp(ds);
+    expect(svc.missing(NOW).filter((r) => r.kind === 'driver').map((r) => r.id).sort()).toEqual(['did:glos:c1', 'did:glos:f1']);
+    svc.ask(NOW);
+    expect(bell.filter((b) => b.to === 'did:glos:fleet1')).toEqual([]);
+    expect(svc.fleetDriverMissing(ds[0] as never)).toBe(false);
+    // Past the limit: the drivers' own lines reach staff; no office line, no office told it was escalated.
+    expect(svc.missing(NOW + 40 * DAY).filter((r) => r.kind === 'fleet')).toEqual([]);
+    svc.ask(NOW + 40 * DAY);
+    expect(bell.filter((b) => b.to === 'did:glos:fleet1')).toEqual([]);
+    expect(svc.overdue(NOW + 40 * DAY).filter((r) => r.kind === 'driver').map((r) => r.id).sort()).toEqual(['did:glos:c1', 'did:glos:f1']);
+  });
+
+  it('2026-12-18 (L95 (7)) — an office whose drivers are kept off the road meanwhile is told so, not that they keep driving', () => {
+    useCountryRuleBook(ruleBookOf({ KE: { criminal_record: { asked: ['driver'], keepWorkingWhileOutstanding: false } } as never }));
+    const ds: Drv[] = [{ did: 'did:glos:f1', displayName: 'Fleet One', managerDid: 'did:glos:fleet1' }];
+    const { svc, bell } = setUp(ds);
+    svc.ask(NOW);
+    expect(bell.find((b) => b.to === 'did:glos:fleet1')?.body).toMatch(/until you do, they cannot start a shift/);
+    svc.ask(NOW + 40 * DAY);
+    expect(bell.filter((b) => b.to === 'did:glos:fleet1').pop()?.body).toMatch(/until then the driver cannot start a shift/);
   });
 });

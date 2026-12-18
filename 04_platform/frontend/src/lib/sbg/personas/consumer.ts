@@ -63,6 +63,8 @@ export function createConsumerApi(sbg: SbgClient) {
     payBooking: (id: string) => sbg.request((c) => c.POST('/v1/sbg/identity/parcels/{id}/pay', { params: { path: { id } } })),
     /** 2026-11-21 — call off a booking before it is handed in (5c): paid online, the money goes back to the account that paid. */
     cancelBooking: (id: string) => sbg.request((c) => c.POST('/v1/sbg/identity/parcels/{id}/cancel', { params: { path: { id } } })),
+    /** 2026-12-18 (L20) — nobody collected it: its sender says yes (brought back, paid as they collect it) or no to the offer. */
+    answerReturnOffer: (id: string, accept: boolean) => sbg.request((c) => c.POST('/v1/sbg/identity/parcels/{id}/return-offer', { params: { path: { id } }, body: { accept } })),
 
     /** Attach the receiver's own delivered-state photo (proof of what they received). */
     pod: (id: string, photoRef: string) => sbg.request((c) => c.POST('/v1/sbg/identity/parcels/{id}/pod', { params: { path: { id } }, body: { photoRef } })),

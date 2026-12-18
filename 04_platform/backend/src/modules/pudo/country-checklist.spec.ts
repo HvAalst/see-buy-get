@@ -1,4 +1,5 @@
 import { CountryChecklistService } from './country-checklist.service';
+import { bagsOvernightOf, criminalRecordRuleOf, fleetTickCounts, recordDueAgain, recordDueAgainAt, recordKeepsWorking, returnToSenderOn } from './country-checklist';
 import { criminalRecordAsked, criminalRecordCountries, driverHoursBad, driverHoursOf, DRIVER_HOURS_DEFAULT, hoursForVehicle, ruleBookOf, vehicleIsHeavy, unclaimedRuleOf, useCountryRuleBook, waitingLimitsOf, WAITING_LIMITS_DEFAULT } from './country-checklist';
 
 /*
@@ -115,6 +116,7 @@ describe('a country’s tick list', () => {
     expect(list.view('KE').settings).toEqual([
       { item: 'waiting_limits', state: 'open', changes: [] },
       { item: 'driver_hours', state: 'open', changes: [] },
+      { item: 'bags_overnight', state: 'open', changes: [] },
     ]);
     // Refused before anything is written: every figure, a whole number within its bounds, staff told a week after the reminder, and why.
     for (const bad of [
@@ -265,6 +267,92 @@ describe('a country’s tick list', () => {
     expect(hoursForVehicle(on, false)).toMatchObject({ shiftHours: 13, restHours: 9 });
     // Off: the light set whatever the vehicle.
     expect(hoursForVehicle({ ...on, heavySet: false }, true)).toMatchObject({ shiftHours: 13, restHours: 9 });
+  });
+
+  it('2026-12-18 (L95) — told once an answer is in force, with before and after; the public read says where only staff tick a driver', () => {
+    const told: Array<[string, string, unknown, unknown]> = [];
+    list.onConfirmed((country, item, before, after) => told.push([country, item, before, after]));
+    list.onConfirmed(() => {
+      throw new Error('a listener that fails');
+    });
+    list.tick('KE', 'criminal_record', { value: { asked: ['driver'] }, ...law }, amina, NOW);
+    expect(told).toEqual([]);
+    list.confirm('KE', 'criminal_record', boris, NOW);
+    expect(told).toEqual([['KE', 'criminal_record', undefined, { asked: ['driver'] }]]);
+    list.tick('KE', 'criminal_record', { value: { asked: ['driver'], keepWorkingWhileOutstanding: false, fleetTickCounts: false }, ...law }, amina, NOW);
+    // A listener that fails never undoes the confirmation.
+    list.confirm('KE', 'criminal_record', boris, NOW);
+    expect(told[1]).toEqual(['KE', 'criminal_record', { asked: ['driver'] }, { asked: ['driver'], keepWorkingWhileOutstanding: false, fleetTickCounts: false }]);
+    expect(recordKeepsWorking('KE')).toBe(false);
+    expect(criminalRecordCountries(['KE'])).toEqual([{ country: 'KE', who: ['driver'], staffTicks: true }]);
+  });
+
+  it('2026-12-18 (L95) — the record’s three switches: defaults for an older answer, kept only where changed, checked as strictly', () => {
+    list.tick('KE', 'criminal_record', { value: { asked: ['shop'] }, ...law }, amina, NOW);
+    list.confirm('KE', 'criminal_record', boris, NOW);
+    // An answer from before the switches: keep working, the fleet's tick counts, never again.
+    expect(criminalRecordRuleOf('KE')).toEqual({ asked: ['shop'], keepWorkingWhileOutstanding: true, fleetTickCounts: true, checkAgainMonths: 0 });
+    expect(recordKeepsWorking('KE')).toBe(true);
+    expect(fleetTickCounts('KE')).toBe(true);
+    // Months: 0, or 6 to 60, whole.
+    for (const bad of [5, 61, 12.5, -1, '12']) expect(() => list.tick('KE', 'criminal_record', { value: { asked: ['shop'], checkAgainMonths: bad }, ...law }, amina, NOW)).toThrow(/0 \(never\) or a whole number of months from 6 to 60/);
+    expect(() => list.tick('KE', 'criminal_record', { value: { asked: ['shop'], fleetTickCounts: 'no' }, ...law }, amina, NOW)).toThrow();
+    list.tick('KE', 'criminal_record', { value: { asked: ['shop', 'driver'], keepWorkingWhileOutstanding: false, fleetTickCounts: false, checkAgainMonths: 12 }, ...law }, amina, NOW);
+    // Waiting changes nothing.
+    expect(recordKeepsWorking('KE')).toBe(true);
+    list.confirm('KE', 'criminal_record', boris, NOW);
+    expect(criminalRecordRuleOf('KE')).toEqual({ asked: ['shop', 'driver'], keepWorkingWhileOutstanding: false, fleetTickCounts: false, checkAgainMonths: 12 });
+    // A tick that leaves them out keeps the ones in force; defaults are not stored.
+    list.tick('KE', 'criminal_record', { value: { asked: ['shop'] }, ...law }, amina, NOW);
+    list.confirm('KE', 'criminal_record', boris, NOW);
+    expect(criminalRecordRuleOf('KE')).toMatchObject({ keepWorkingWhileOutstanding: false, fleetTickCounts: false, checkAgainMonths: 12 });
+    list.tick('KE', 'criminal_record', { value: { asked: ['shop'], keepWorkingWhileOutstanding: true, fleetTickCounts: true, checkAgainMonths: 0 }, ...law }, amina, NOW);
+    list.confirm('KE', 'criminal_record', boris, NOW);
+    expect(list.view('KE').items.find((i) => i.item === 'criminal_record')?.current?.value).toEqual({ asked: ['shop'] });
+    // Another country is as it was.
+    expect(criminalRecordRuleOf('UG')).toEqual({ asked: [], keepWorkingWhileOutstanding: true, fleetTickCounts: true, checkAgainMonths: 0 });
+  });
+
+  it('2026-12-18 (L95 (5)) — a clear mark falls due again at the months set, on the same day of the month (or its last)', () => {
+    useCountryRuleBook(ruleBookOf({ KE: { criminal_record: { asked: ['shop'], checkAgainMonths: 12 } }, UG: { criminal_record: { asked: ['shop'], checkAgainMonths: 6 } }, TZ: { criminal_record: { asked: ['shop'] } } }));
+    expect(new Date(recordDueAgainAt('KE', '2026-03-15T08:00:00Z')!).toISOString()).toBe('2027-03-15T08:00:00.000Z');
+    expect(new Date(recordDueAgainAt('UG', '2026-08-31T08:00:00Z')!).toISOString()).toBe('2027-02-28T08:00:00.000Z');
+    expect(recordDueAgain('KE', '2026-03-15T08:00:00Z', Date.parse('2027-03-15T07:59:59Z'))).toBe(false);
+    expect(recordDueAgain('KE', '2026-03-15T08:00:00Z', Date.parse('2027-03-15T08:00:00Z'))).toBe(true);
+    // Never where none is set, nor for a mark whose day is not known.
+    expect(recordDueAgainAt('TZ', '2020-01-01T00:00:00Z')).toBeUndefined();
+    expect(recordDueAgain('KE', undefined, Date.parse('2040-01-01T00:00:00Z'))).toBe(false);
+  });
+
+  it('2026-12-18 (L97) — bags kept aboard overnight: allowed and not asked where until set; two switches, confirmed by a second', () => {
+    expect(bagsOvernightOf('KE')).toEqual({ allowed: true, askWhereKept: false });
+    expect(list.view('KE').settings.map((s) => s.item)).toContain('bags_overnight');
+    expect(() => list.tick('KE', 'bags_overnight', { value: { allowed: 'no' }, source: 'Insurer asks it' }, amina, NOW)).toThrow();
+    list.tick('KE', 'bags_overnight', { value: { allowed: false }, source: 'Insurer asks it' }, amina, NOW);
+    expect(bagsOvernightOf('KE').allowed).toBe(true);
+    list.confirm('KE', 'bags_overnight', boris, NOW);
+    expect(bagsOvernightOf('KE')).toEqual({ allowed: false, askWhereKept: false });
+    list.tick('KE', 'bags_overnight', { value: { allowed: true, askWhereKept: true }, source: 'Insurer asks it' }, amina, NOW);
+    list.confirm('KE', 'bags_overnight', boris, NOW);
+    expect(bagsOvernightOf('ke')).toEqual({ allowed: true, askWhereKept: true });
+    // Never a line of readiness.
+    expect(list.view('KE').total).toBe(2);
+  });
+
+  it('2026-12-18 (L20) — a store is offered back its parcel nobody collects unless the country’s rule turned it off; no rule: on', () => {
+    expect(returnToSenderOn('KE')).toBe(true);
+    list.tick('KE', 'unclaimed_goods', { value: rule, ...law }, amina, NOW);
+    list.confirm('KE', 'unclaimed_goods', boris, NOW);
+    expect(unclaimedRuleOf('KE')).toEqual(rule);
+    expect(returnToSenderOn('KE')).toBe(true);
+    list.tick('KE', 'unclaimed_goods', { value: { ...rule, returnToSender: false }, ...law }, amina, NOW);
+    list.confirm('KE', 'unclaimed_goods', boris, NOW);
+    expect(returnToSenderOn('KE')).toBe(false);
+    // Left out of a later tick: the one in force stays.
+    list.tick('KE', 'unclaimed_goods', { value: rule, ...law }, amina, NOW);
+    list.confirm('KE', 'unclaimed_goods', boris, NOW);
+    expect(returnToSenderOn('KE')).toBe(false);
+    expect(() => list.tick('KE', 'unclaimed_goods', { value: { ...rule, returnToSender: 'yes' }, ...law }, amina, NOW)).toThrow();
   });
 
   it('a hand-built rule book, for specs that need a country’s rules without the service', () => {

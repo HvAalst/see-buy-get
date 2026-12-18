@@ -254,6 +254,8 @@ export const BG_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.shopClosedByStaff.after.sold': 'продадена',
   'dispatch2.returnOffered.title': 'Пратка {parcel} не беше взета: да се върне ли?',
   'dispatch2.returnOffered.body': 'Никой не я взе. Можете да я върнете до магазина, в който е предадена, за {total} — пътят и рафтът заедно. Кажете да или не в Поръчки до {until}.',
+  'dispatch2.returnOfferedSender.title': 'Пратка {parcel} не беше взета: да ви се върне ли?',
+  'dispatch2.returnOfferedSender.body': 'Никой не я взе. Може да се върне до магазина, в който я предадохте, за {total}, платени там, когато я вземете. Кажете да или не при пратката до {until}; без отговор се прилага правилото на държавата на магазина за невзети стоки.',
 
   'dispatch2.customs.theirShop': 'техния магазин',
   'dispatch2.customs.toPayee': 'на {payee}',

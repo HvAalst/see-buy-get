@@ -14,7 +14,7 @@ export const CHECKLIST_ITEMS = ['unclaimed_goods', 'criminal_record'] as const;
  * 2026-12-17 (round 4) — a country's own figures, on the same list (backend country-checklist.ts SETTING_ITEMS): ticked and confirmed
  * the same way, with why in place of where the law is; never counted in the tick list's total, and the defaults hold until set.
  */
-export const SETTING_ITEMS = ['waiting_limits', 'driver_hours'] as const;
+export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight'] as const;
 export type ChecklistItem = (typeof CHECKLIST_ITEMS)[number] | (typeof SETTING_ITEMS)[number];
 export const isSetting = (item: ChecklistItem): boolean => (SETTING_ITEMS as readonly string[]).includes(item);
 
@@ -139,8 +139,38 @@ export function hoursOf(v: Partial<DriverHours> | undefined): DriverHours {
   return { ...DRIVER_HOURS_DEFAULT, ...(v ?? {}), heavy: { ...DRIVER_HOURS_DEFAULT.heavy, ...(v?.heavy ?? {}) } };
 }
 
+/**
+ * 2026-12-18 (L97) — bags kept aboard a driver's vehicle overnight (backend BagsOvernight): allowed with a reason (on), and whether the end
+ * of a shift asks where they are kept (off).
+ */
+export interface BagsOvernight {
+  allowed: boolean;
+  askWhereKept: boolean;
+}
+export const BAGS_OVERNIGHT_DEFAULT: BagsOvernight = { allowed: true, askWhereKept: false };
+export const BAGS_SWITCHES = ['allowed', 'askWhereKept'] as const;
+export const BAGS_LABEL: Record<keyof BagsOvernight, MessageKey> = { allowed: 'tower.checklist.bags.allowed', askWhereKept: 'tower.checklist.bags.askWhere' };
+export const BAGS_HINT: Record<keyof BagsOvernight, MessageKey> = { allowed: 'tower.checklist.bags.allowedHint', askWhereKept: 'tower.checklist.bags.askWhereHint' };
+
+/**
+ * 2026-12-18 (L95) — the switches on a country's criminal record (backend CriminalRecordRule): keep working while a declaration or check is
+ * outstanding (on), a fleet office's tick clears its driver (on), and every how many months a clear mark is due again (0: never).
+ */
+export const RECORD_DEFAULT = { keepWorkingWhileOutstanding: true, fleetTickCounts: true, checkAgainMonths: 0 } as const;
+export const RECHECK_MONTHS_BOUNDS = { least: 6, most: 60 } as const;
+export const RECORD_SWITCHES = ['keepWorkingWhileOutstanding', 'fleetTickCounts'] as const;
+export type RecordSwitch = (typeof RECORD_SWITCHES)[number];
+export const RECORD_SWITCH_LABEL: Record<RecordSwitch, MessageKey> = { keepWorkingWhileOutstanding: 'tower.checklist.rec.keepWorking', fleetTickCounts: 'tower.checklist.rec.fleetTick' };
+export const RECORD_SWITCH_HINT: Record<RecordSwitch, MessageKey> = { keepWorkingWhileOutstanding: 'tower.checklist.rec.keepWorkingHint', fleetTickCounts: 'tower.checklist.rec.fleetTickHint' };
+/** Months typed: 0, or a whole number from 6 to 60. */
+const monthsFit = (typed: string | undefined): boolean => {
+  const t = (typed ?? '').trim();
+  const n = Number(t);
+  return /^\d+$/.test(t) && (n === 0 || (n >= RECHECK_MONTHS_BOUNDS.least && n <= RECHECK_MONTHS_BOUNDS.most));
+};
+
 /** The defaults of one of the country's own figures, said while it set none. */
-export const SETTING_DEFAULT: Record<(typeof SETTING_ITEMS)[number], WaitingLimits | DriverHours> = { waiting_limits: WAITING_LIMITS_DEFAULT, driver_hours: DRIVER_HOURS_DEFAULT };
+export const SETTING_DEFAULT: Record<(typeof SETTING_ITEMS)[number], WaitingLimits | DriverHours | BagsOvernight> = { waiting_limits: WAITING_LIMITS_DEFAULT, driver_hours: DRIVER_HOURS_DEFAULT, bags_overnight: BAGS_OVERNIGHT_DEFAULT };
 
 export const UNCLAIMED_NOTICES = ['app', 'letter', 'public'] as const;
 export const UNCLAIMED_AFTER = ['kept', 'charity', 'destroyed', 'sold'] as const;
@@ -155,13 +185,19 @@ export interface UnclaimedGoodsRule {
   notice: (typeof UNCLAIMED_NOTICES)[number];
   after: (typeof UNCLAIMED_AFTER)[number];
   shopDoes: (typeof SHOP_DOES)[number];
+  /** 2026-12-18 (L20) — a store is offered its parcel back first; left out: on. */
+  returnToSender?: boolean;
 }
 export interface CriminalRecordRule {
   asked: RecordWho[];
+  /** 2026-12-18 (L95) — each left out: its default (RECORD_DEFAULT). */
+  keepWorkingWhileOutstanding?: boolean;
+  fleetTickCounts?: boolean;
+  checkAgainMonths?: number;
 }
 
 export interface ChecklistAnswer {
-  value: Partial<UnclaimedGoodsRule> & Partial<CriminalRecordRule> & Partial<WaitingLimits> & Partial<DriverHours>;
+  value: Partial<UnclaimedGoodsRule> & Partial<CriminalRecordRule> & Partial<WaitingLimits> & Partial<DriverHours> & Partial<BagsOvernight>;
   source: string;
   note?: string;
   by: string;
@@ -226,6 +262,7 @@ export const ITEM_LABEL: Record<ChecklistItem, MessageKey> = {
   criminal_record: 'tower.checklist.item.criminal_record',
   waiting_limits: 'tower.checklist.item.waiting_limits',
   driver_hours: 'tower.checklist.item.driver_hours',
+  bags_overnight: 'tower.checklist.item.bags_overnight',
 };
 export const STATE_LABEL: Record<ChecklistState, MessageKey> = {
   open: 'tower.checklist.state.open',
@@ -258,6 +295,11 @@ export const STATE_TAG: Record<ChecklistState, string> = { open: 'ctag--warn', w
 
 /** An answer in one line, in the reader's language. */
 export function answerLine(item: ChecklistItem, value: ChecklistAnswer['value'], t: Translate): string {
+  if (item === 'bags_overnight') {
+    // 2026-12-18 (L97) — both switches said, each time (a value leaving one out reads its default).
+    const v = { ...BAGS_OVERNIGHT_DEFAULT, ...(value as Partial<BagsOvernight>) };
+    return [t(v.allowed ? 'tower.checklist.bags.allowedOn' : 'tower.checklist.bags.allowedOff'), t(v.askWhereKept ? 'tower.checklist.bags.askWhereOn' : 'tower.checklist.bags.askWhereOff')].join(' ');
+  }
   if (item === 'driver_hours') {
     const v = value as Partial<DriverHours>;
     if (HOURS_FIELDS.some((f) => !v[f])) return '—';
@@ -282,10 +324,23 @@ export function answerLine(item: ChecklistItem, value: ChecklistAnswer['value'],
   if (item === 'unclaimed_goods') {
     const v = value as Partial<UnclaimedGoodsRule>;
     if (!v.keptDays || !v.notice || !v.after || !v.shopDoes) return '—';
-    return t('tower.checklist.unclaimedLine', { days: v.keptDays, notice: t(NOTICE_LABEL[v.notice]), after: t(AFTER_LABEL[v.after]), shopDoes: t(SHOP_DOES_LABEL[v.shopDoes]) });
+    // 2026-12-18 (L20) — and whether a store is offered its parcel back first (on where the answer says nothing of it).
+    return [
+      t('tower.checklist.unclaimedLine', { days: v.keptDays, notice: t(NOTICE_LABEL[v.notice]), after: t(AFTER_LABEL[v.after]), shopDoes: t(SHOP_DOES_LABEL[v.shopDoes]) }),
+      t(v.returnToSender === false ? 'tower.checklist.ret.off' : 'tower.checklist.ret.on'),
+    ].join(' ');
   }
-  const asked = (value as Partial<CriminalRecordRule>).asked ?? [];
-  return asked.length ? t('tower.checklist.recordLine', { who: asked.map((w) => t(WHO_LABEL[w])).join(', ') }) : t('tower.checklist.recordNone');
+  const r = value as Partial<CriminalRecordRule>;
+  const asked = r.asked ?? [];
+  if (!asked.length) return t('tower.checklist.recordNone');
+  // 2026-12-18 (L95) — and its three switches, each said (an older answer reads the defaults).
+  const months = r.checkAgainMonths ?? RECORD_DEFAULT.checkAgainMonths;
+  return [
+    t('tower.checklist.recordLine', { who: asked.map((w) => t(WHO_LABEL[w])).join(', ') }),
+    t((r.keepWorkingWhileOutstanding ?? true) ? 'tower.checklist.rec.keepWorkingOn' : 'tower.checklist.rec.keepWorkingOff'),
+    t((r.fleetTickCounts ?? true) ? 'tower.checklist.rec.fleetTickOn' : 'tower.checklist.rec.fleetTickOff'),
+    months ? t('tower.checklist.rec.monthsEvery', { n: months }) : t('tower.checklist.rec.monthsNever'),
+  ].join(' · ');
 }
 
 /** What an item is ticked with: every part said, as the server checks it whole. */
@@ -303,6 +358,13 @@ export interface ChecklistDraft {
   heavy: Record<keyof DriverDayFigures, string>;
   /** 2026-12-18 — what is switched on or off. */
   switches: Record<HoursSwitch, boolean>;
+  /** 2026-12-18 (L95) — the record's two switches, and its months as typed. */
+  record: Record<RecordSwitch, boolean>;
+  months: string;
+  /** 2026-12-18 (L20) — a store is offered its parcel back first. */
+  returnToSender: boolean;
+  /** 2026-12-18 (L97) — bags kept aboard overnight. */
+  bags: BagsOvernight;
   source: string;
   note: string;
 }
@@ -322,6 +384,11 @@ export function draftOf(view: ChecklistItemView): ChecklistDraft {
     hours: Object.fromEntries([...HOURS_FIELDS, ...WEEK_FIELDS].map((f) => [f, String(hoursOf(v as Partial<DriverHours>)[f])])) as Record<HoursFigure, string>,
     heavy: Object.fromEntries(HOURS_FIELDS.map((f) => [f, String(hoursOf(v as Partial<DriverHours>).heavy[f])])) as Record<keyof DriverDayFigures, string>,
     switches: Object.fromEntries(HOURS_SWITCHES.map((s) => [s, hoursOf(v as Partial<DriverHours>)[s]])) as Record<HoursSwitch, boolean>,
+    // 2026-12-18 — started from the answer in force, else the defaults.
+    record: { keepWorkingWhileOutstanding: v.keepWorkingWhileOutstanding ?? RECORD_DEFAULT.keepWorkingWhileOutstanding, fleetTickCounts: v.fleetTickCounts ?? RECORD_DEFAULT.fleetTickCounts },
+    months: String(v.checkAgainMonths ?? RECORD_DEFAULT.checkAgainMonths),
+    returnToSender: v.returnToSender !== false,
+    bags: { allowed: v.allowed ?? BAGS_OVERNIGHT_DEFAULT.allowed, askWhereKept: v.askWhereKept ?? BAGS_OVERNIGHT_DEFAULT.askWhereKept },
     source: from?.source ?? '',
     note: from?.note ?? '',
   };
@@ -329,6 +396,9 @@ export function draftOf(view: ChecklistItemView): ChecklistDraft {
 
 /** Why a tick cannot be sent yet, said beside the button; null when it can. */
 export function draftBlocker(item: ChecklistItem, d: ChecklistDraft): MessageKey | null {
+  if (item === 'bags_overnight') return d.source.trim().length < 5 ? 'tower.checklist.block.why' : null;
+  // 2026-12-18 (L95) — the months: 0 (never) or a whole number from 6 to 60.
+  if (item === 'criminal_record' && !monthsFit(d.months)) return 'tower.checklist.block.months';
   if (item === 'driver_hours') {
     for (const f of [...HOURS_FIELDS, ...WEEK_FIELDS]) if (!figureFits(d.hours?.[f], f)) return 'tower.checklist.block.hours';
     if (Number(d.hours.breakPartMinutes) > Number(d.hours.breakMinutes)) return 'tower.checklist.block.hoursPart';
@@ -364,8 +434,9 @@ export function valueOf(item: ChecklistItem, d: ChecklistDraft): Record<string, 
       heavy: Object.fromEntries(HOURS_FIELDS.map((f) => [f, Number(d.heavy[f])])),
     };
   if (item === 'waiting_limits') return Object.fromEntries(LIMIT_FIELDS.map((f) => [f, Number(d.limits[f])]));
-  if (item === 'unclaimed_goods') return { keptDays: Number(d.keptDays), notice: d.notice, after: d.after, shopDoes: d.shopDoes };
-  return { asked: RECORD_WHO.filter((w) => d.who.includes(w)) };
+  if (item === 'bags_overnight') return { ...d.bags };
+  if (item === 'unclaimed_goods') return { keptDays: Number(d.keptDays), notice: d.notice, after: d.after, shopDoes: d.shopDoes, returnToSender: d.returnToSender };
+  return { asked: RECORD_WHO.filter((w) => d.who.includes(w)), ...d.record, checkAgainMonths: Number(d.months) };
 }
 
 /** Why the person reading cannot confirm the answer waiting: no name to confirm under, or their own tick. Null when they can. */

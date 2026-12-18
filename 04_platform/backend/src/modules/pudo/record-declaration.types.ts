@@ -32,6 +32,10 @@ export class MissingDeclarationRow {
 /** What a shop's or a hub's owner reads in their app: whether their country asks a declaration they have not made. */
 export class RecordDeclarationView {
   missing!: boolean;
+  /** 2026-12-18 (L95 (5)) — asked again: the last declaration is older than the country re-checks. */
+  again?: true;
+  /** 2026-12-18 (L95 (7)) — no new work comes to it until it is made: the country turned off working meanwhile. */
+  holds?: true;
 }
 
 /** The owner's declaration, ticked in their app: the same words as at sign-up. */

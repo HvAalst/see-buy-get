@@ -256,7 +256,7 @@ export interface JoinForm {
   /** The shop's usual hours, every day; each day can be changed in the app afterwards. */
   openFrom: string;
   openTo: string;
-  /** The applicant declares a clean criminal record, and that SeeBuyGet may check it. */
+  /** The applicant declares a clean criminal record, and that SeeBuyGet may ask to see it (nothing checks it by itself). */
   recordClear: boolean;
   /**
    * 2026-11-02 — A HUB'S SPACE (the owner: "shouldn't a hub also declare its space?"): how many bags can stand on its floor

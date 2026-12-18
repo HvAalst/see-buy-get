@@ -4,7 +4,13 @@ import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { CompanyReadinessService } from '../../foundation/entity/company-readiness.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import {
+  bagsOvernightOf,
   CHECKLIST_ITEMS,
+  criminalRecordRuleOf,
+  CRIMINAL_RECORD_DEFAULT,
+  RECHECK_MONTHS_BOUNDS,
+  recheckMonthsBad,
+  returnToSenderOn,
   driverHoursBad,
   driverHoursOf,
   DRIVER_DAY_FIELDS,
@@ -217,6 +223,16 @@ export class CountryChecklistService implements CountryRuleBook, OnModuleDestroy
     return this.view(c, by);
   }
 
+  /**
+   * 2026-12-18 (L95) — WHAT FOLLOWS AN ANSWER CONFIRMED: told the country, the item, the value before and the value now, once it is
+   * in force. RecordDeclarationService tells the parties already outstanding when working meanwhile is switched off. A listener that
+   * fails never undoes the confirmation.
+   */
+  private readonly whenConfirmed: Array<(country: string, item: string, before: unknown, after: unknown, now: number) => void> = [];
+  onConfirmed(fn: (country: string, item: string, before: unknown, after: unknown, now: number) => void): void {
+    this.whenConfirmed.push(fn);
+  }
+
   /** A second, different member of staff confirms: from now it is the country's answer. */
   confirm(country: string, item: string, by: ChecklistStaff, now: number = Date.now()): CountryChecklistView {
     const c = this.countryOf(country);
@@ -231,6 +247,13 @@ export class CountryChecklistService implements CountryRuleBook, OnModuleDestroy
       pending: undefined,
       changes: this.noted(e.changes, { at, by: by.name, kind: 'confirmed' }),
     });
+    for (const fn of this.whenConfirmed) {
+      try {
+        fn(c, it, e.current?.value, e.pending.value, now);
+      } catch {
+        // told best-effort: the answer stands
+      }
+    }
     return this.view(c, by);
   }
 
@@ -295,17 +318,42 @@ export class CountryChecklistService implements CountryRuleBook, OnModuleDestroy
       if (wrong) throw refused('VALIDATION_FAILED', said('refuse.checklist.hoursOutOfBounds'), { field: wrong });
       return hours as unknown as ChecklistValues[K];
     }
+    if (item === 'bags_overnight') {
+      // 2026-12-18 (L97) — the two switches, each a yes or a no; one left out is the one in force (else the default).
+      const was = bagsOvernightOf(country);
+      const out = { allowed: v.allowed === undefined ? was.allowed : v.allowed, askWhereKept: v.askWhereKept === undefined ? was.askWhereKept : v.askWhereKept };
+      for (const k of ['allowed', 'askWhereKept'] as const) if (typeof out[k] !== 'boolean') throw bad(k);
+      return out as ChecklistValues[K];
+    }
     if (item === 'unclaimed_goods') {
       const keptDays = Number(v.keptDays);
       if (!Number.isInteger(keptDays) || keptDays < 1 || keptDays > UNCLAIMED_DAYS_MAX) throw bad('keptDays');
       if (!(UNCLAIMED_NOTICES as readonly unknown[]).includes(v.notice)) throw bad('notice');
       if (!(UNCLAIMED_AFTER as readonly unknown[]).includes(v.after)) throw bad('after');
       if (!(SHOP_DOES as readonly unknown[]).includes(v.shopDoes)) throw bad('shopDoes');
-      return { keptDays, notice: v.notice, after: v.after, shopDoes: v.shopDoes } as ChecklistValues[K];
+      // 2026-12-18 (L20) — whether a store is offered its parcel back first: left out, the one in force (else on).
+      const returnToSender = v.returnToSender === undefined ? returnToSenderOn(country) : v.returnToSender;
+      if (typeof returnToSender !== 'boolean') throw bad('returnToSender');
+      // Kept only where it is off: an answer that says nothing of it reads it on (returnToSenderOn).
+      return { keptDays, notice: v.notice, after: v.after, shopDoes: v.shopDoes, ...(returnToSender ? {} : { returnToSender: false }) } as ChecklistValues[K];
     }
     const asked = Array.isArray(v.asked) ? v.asked : null;
     if (!asked || asked.some((w) => !(RECORD_WHO as readonly unknown[]).includes(w))) throw bad('asked');
-    return { asked: RECORD_WHO.filter((w) => asked.includes(w)) as RecordWho[] } as ChecklistValues[K];
+    // 2026-12-18 (L95) — the three switches; one left out is the one in force (else the default), any given checked as strictly.
+    const was = criminalRecordRuleOf(country);
+    const keepWorkingWhileOutstanding = v.keepWorkingWhileOutstanding === undefined ? was.keepWorkingWhileOutstanding : v.keepWorkingWhileOutstanding;
+    const fleetTickCounts = v.fleetTickCounts === undefined ? was.fleetTickCounts : v.fleetTickCounts;
+    const checkAgainMonths = v.checkAgainMonths === undefined ? was.checkAgainMonths : v.checkAgainMonths;
+    if (typeof keepWorkingWhileOutstanding !== 'boolean') throw bad('keepWorkingWhileOutstanding');
+    if (typeof fleetTickCounts !== 'boolean') throw bad('fleetTickCounts');
+    if (recheckMonthsBad(checkAgainMonths)) throw refused('VALIDATION_FAILED', said('refuse.checklist.recheckMonths', { least: RECHECK_MONTHS_BOUNDS.least, most: RECHECK_MONTHS_BOUNDS.most }), { field: 'checkAgainMonths' });
+    // Each kept only where it is not the default: an answer that says nothing of one reads its default (criminalRecordRuleOf).
+    return {
+      asked: RECORD_WHO.filter((w) => asked.includes(w)) as RecordWho[],
+      ...(keepWorkingWhileOutstanding === CRIMINAL_RECORD_DEFAULT.keepWorkingWhileOutstanding ? {} : { keepWorkingWhileOutstanding }),
+      ...(fleetTickCounts === CRIMINAL_RECORD_DEFAULT.fleetTickCounts ? {} : { fleetTickCounts }),
+      ...(checkAgainMonths === CRIMINAL_RECORD_DEFAULT.checkAgainMonths ? {} : { checkAgainMonths }),
+    } as ChecklistValues[K];
   }
 
   private shown(a: Answer, me?: ChecklistStaff): ChecklistAnswerView {

@@ -168,6 +168,7 @@ export const AM_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.return.noRateBetweenAndToday': 'ዛሬ በ{currency} እና በ{currency2} መካከል ምንዛሪ የለም — ቆይተው እንደገና ይሞክሩ',
   'refuse.return.returnOfferNotFound': 'የመመለሻ ቅናሽ አልተገኘም፦ {offerId}',
   'refuse.return.thatReturnWasAlready': 'ያ መመለስ ቀድሞውኑ {status} ነበር',
+  'refuse.return.noOfferToYou': 'ይህን ጥቅል ወደ እርስዎ ለመመለስ አሁን ምንም ቅናሽ የለም',
   'refuse.shelf.theShelfHereIsFull': 'እዚህ ያለው መደርደሪያ ሞልቷል። የሚጠብቅ ጥቅል ያስረክቡ፣ ወይም “መደርደሪያዎችን ያዘጋጁ” ስር ረድፍ ያክሉ፣ ከዚያ ይህን እንደገና ይቃኙ',
   'refuse.shelf.shelfNeedsAtLeastOne': 'መደርደሪያ ቢያንስ አንድ ረድፍ እና ዓምድ ያስፈልገዋል',
   'refuse.shelf.aShelfHasAtMost': 'መደርደሪያ ቢበዛ {length} ዓምዶች አሉት፦ እያንዳንዱ ዓምድ አንድ ቀለም ነው፣ እና {length} ቀለሞች አሉ',

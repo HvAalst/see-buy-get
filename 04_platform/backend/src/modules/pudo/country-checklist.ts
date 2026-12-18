@@ -44,12 +44,36 @@ export interface UnclaimedGoodsRule {
   notice: UnclaimedNotice;
   after: UnclaimedAfter;
   shopDoes: ShopDoes;
+  /**
+   * 2026-12-18 (L20; the owner: "let the rules be turned on or off by country staff") — a store whose parcel nobody collects is offered
+   * it back, at its own cost, before the country's `after` is applied (ReturnService.sweep). On by default: the couriers' practice is
+   * that goods nobody collects go back to their sender, never abandoned. An answer confirmed before the switch was asked reads it on.
+   */
+  returnToSender?: boolean;
 }
 
 export interface CriminalRecordRule {
   /** Of whom it is asked; empty where the law asks it of nobody. */
   asked: RecordWho[];
+  /**
+   * 2026-12-18 (L95 (7)) — whoever was let in before the record was asked, or whose clear mark fell due again, keeps working while their
+   * declaration or check is outstanding (on, as before). Off: a shop or a hub takes no new work, and a driver is not let on the road,
+   * until it is given — each told why and how to clear it.
+   */
+  keepWorkingWhileOutstanding?: boolean;
+  /** 2026-12-18 (L95 (6)) — a fleet office's tick clears its own driver (on, as before). Off: SeeBuyGet staff must tick it. */
+  fleetTickCounts?: boolean;
+  /**
+   * 2026-12-18 (L95 (5)) — a clear mark older than this many months is due again, asked as a missing one is (0: never, as before; else
+   * 6 to 60 — platforms re-check yearly to three-yearly).
+   */
+  checkAgainMonths?: number;
 }
+
+/** 2026-12-18 — the record's switches where a country's answer leaves one out: as every country had before. */
+export const CRIMINAL_RECORD_DEFAULT: Readonly<Required<Omit<CriminalRecordRule, 'asked'>>> = Object.freeze({ keepWorkingWhileOutstanding: true, fleetTickCounts: true, checkAgainMonths: 0 });
+/** 2026-12-18 — a re-check every half year at the most often, every five years at the least (0: never). */
+export const RECHECK_MONTHS_BOUNDS = Object.freeze({ least: 6, most: 60 });
 
 /**
  * 2026-12-17 — A COUNTRY'S OWN FIGURES, kept on the same tick list beside what its law says (round 4, P2): the waiting limits that were
@@ -57,7 +81,7 @@ export interface CriminalRecordRule {
  * hold, and a country is never kept from switching on for want of them. Set the same way — an administrator of the country gives the
  * four figures with why, a second member of staff confirms — and read by ONE function, `waitingLimitsOf`.
  */
-export const SETTING_ITEMS = ['waiting_limits', 'driver_hours'] as const;
+export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight'] as const;
 export type SettingItem = (typeof SETTING_ITEMS)[number];
 /** Every line a country's tick list keeps: what its law says (CHECKLIST_ITEMS) and its own figures (SETTING_ITEMS). */
 export type CountryItem = ChecklistItem | SettingItem;
@@ -100,6 +124,35 @@ export interface ChecklistValues {
    * were asked holds the day's figures alone: driverHoursOf reads the defaults for the rest.
    */
   driver_hours: DriverDayFigures & Partial<Omit<DriverHours, keyof DriverDayFigures>>;
+  /** 2026-12-18 (L97) — bags kept aboard a driver's vehicle overnight (BagsOvernight, below). */
+  bags_overnight: BagsOvernight;
+}
+
+/**
+ * 2026-12-18 (L97; the owner: "let the rules be turned on or off by country staff") — BAGS KEPT ABOARD OVERNIGHT (left-aboard.service.ts):
+ *   allowed       a driver may end a shift with bags aboard, saying why (on, as built 17 December, E13). Off: the end is refused, with
+ *                 why and what to do — hand them in at a hub or a shop — the end kept on a phone with no signal included.
+ *   askWhereKept  the end also asks where the bags are kept overnight (off). Kept with the reason, read by staff and the fleet office;
+ *                 never on a parcel's tracking.
+ */
+export interface BagsOvernight {
+  allowed: boolean;
+  askWhereKept: boolean;
+}
+export const BAGS_OVERNIGHT_DEFAULT: Readonly<BagsOvernight> = Object.freeze({ allowed: true, askWhereKept: false });
+/**
+ * Where bags are kept overnight, as a driver says it: locked in the vehicle at a guarded place, locked in the vehicle at home, taken
+ * indoors, or another place (the carriers' and insurers' practice: goods-in-transit cover asks a locked vehicle, and whether it stands in
+ * a guarded yard or at a home; goods taken indoors are out of the vehicle).
+ */
+export const KEPT_WHERE = ['vehicle_guarded', 'vehicle_home', 'indoors', 'other'] as const;
+export type KeptWhere = (typeof KEPT_WHERE)[number];
+
+/** 2026-12-18 — THE COUNTRY'S RULE FOR BAGS KEPT ABOARD OVERNIGHT: as two members of staff confirmed it, else the defaults. */
+export function bagsOvernightOf(country: string | undefined): BagsOvernight {
+  const c = code(country);
+  const set = c ? book?.answerOf(c, 'bags_overnight') : undefined;
+  return { ...BAGS_OVERNIGHT_DEFAULT, ...(set ?? {}) };
 }
 
 export interface CountryRuleBook {
@@ -138,6 +191,68 @@ export function unclaimedRuleOf(country: string | undefined): UnclaimedGoodsRule
 export function criminalRecordAsked(country: string | undefined, who: RecordWho): boolean {
   const c = code(country);
   return Boolean(c && book?.answerOf(c, 'criminal_record')?.asked.includes(who));
+}
+
+/**
+ * 2026-12-18 (L95) — THE COUNTRY'S SWITCHES FOR A CRIMINAL RECORD, each read on its own: an answer confirmed before they were asked, and
+ * a country nobody answered for, read the defaults (CRIMINAL_RECORD_DEFAULT: keep working, the fleet's tick counts, never again).
+ */
+export function criminalRecordRuleOf(country: string | undefined): Required<CriminalRecordRule> {
+  const c = code(country);
+  const set = c ? book?.answerOf(c, 'criminal_record') : undefined;
+  return { asked: [...(set?.asked ?? [])], ...CRIMINAL_RECORD_DEFAULT, ...definedOf<CriminalRecordRule, 'keepWorkingWhileOutstanding' | 'fleetTickCounts' | 'checkAgainMonths'>(set ?? { asked: [] }, ['keepWorkingWhileOutstanding', 'fleetTickCounts', 'checkAgainMonths']) };
+}
+
+/** Only the parts given: a part left out (or undefined) reads its default. */
+function definedOf<T extends object, K extends keyof T>(v: T, keys: readonly K[]): Partial<Pick<T, K>> {
+  const out: Partial<Pick<T, K>> = {};
+  for (const k of keys) if (v[k] !== undefined) out[k] = v[k];
+  return out;
+}
+
+/** 2026-12-18 (L95 (7)) — whether, in this country, whoever's declaration or check is outstanding keeps working meanwhile. */
+export function recordKeepsWorking(country: string | undefined): boolean {
+  return criminalRecordRuleOf(country).keepWorkingWhileOutstanding;
+}
+
+/** 2026-12-18 (L95 (6)) — whether, in this country, a fleet office's tick clears its own driver's record. */
+export function fleetTickCounts(country: string | undefined): boolean {
+  return criminalRecordRuleOf(country).fleetTickCounts;
+}
+
+/**
+ * 2026-12-18 (L95 (5)) — WHEN A CLEAR MARK MADE AT `clearedAt` FALLS DUE AGAIN in this country: that day `checkAgainMonths` calendar months
+ * on (UTC), or never (undefined) where the country re-checks nothing, or the mark's day is not known.
+ */
+export function recordDueAgainAt(country: string | undefined, clearedAt: string | undefined): number | undefined {
+  const months = criminalRecordRuleOf(country).checkAgainMonths;
+  const from = Date.parse(clearedAt ?? '');
+  if (!months || !Number.isFinite(from)) return undefined;
+  const d = new Date(from);
+  const day = d.getUTCDate();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() + months);
+  // The same day of the month, or the month's last where it has fewer days (31 January + 1 month: 28 or 29 February).
+  const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  d.setUTCDate(Math.min(day, last));
+  return d.getTime();
+}
+
+/** 2026-12-18 (L95 (5)) — whether a clear mark made at `clearedAt` is due again at `now` in this country. */
+export function recordDueAgain(country: string | undefined, clearedAt: string | undefined, now: number = Date.now()): boolean {
+  const due = recordDueAgainAt(country, clearedAt);
+  return due !== undefined && now >= due;
+}
+
+/** 2026-12-18 — the months a re-check is set to are 0 (never) or a whole number from 6 to 60. */
+export function recheckMonthsBad(n: unknown): boolean {
+  return typeof n !== 'number' || !Number.isInteger(n) || (n !== 0 && (n < RECHECK_MONTHS_BOUNDS.least || n > RECHECK_MONTHS_BOUNDS.most));
+}
+
+/** 2026-12-18 (L20) — whether, in this country, a store is offered back its parcel nobody collects: on unless its rule turned it off. */
+export function returnToSenderOn(country: string | undefined): boolean {
+  const rule = unclaimedRuleOf(country);
+  return rule?.returnToSender !== false;
 }
 
 /**
@@ -326,9 +441,10 @@ export function waitingToldOf(reached: ReadonlyArray<{ kind: keyof WaitingTold; 
 }
 
 /** Every country whose law asks a criminal record of anybody, and of whom: what a sign-up form reads before it asks. */
-export function criminalRecordCountries(countries: string[]): Array<{ country: string; who: RecordWho[] }> {
+export function criminalRecordCountries(countries: string[]): Array<{ country: string; who: RecordWho[]; staffTicks?: true }> {
   return countries.flatMap((country) => {
     const asked = book?.answerOf(country, 'criminal_record')?.asked ?? [];
-    return asked.length ? [{ country, who: [...asked] }] : [];
+    // 2026-12-18 (L95) — where a fleet office's tick does not count, said so: the Fleet app's form asks no tick there.
+    return asked.length ? [{ country, who: [...asked], ...(fleetTickCounts(country) ? {} : { staffTicks: true as const }) }] : [];
   });
 }

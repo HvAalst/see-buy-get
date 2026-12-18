@@ -339,12 +339,67 @@ describe('the journey home', () => {
     }
   });
 
-  it('offers nothing in a country whose rule for goods nobody collects is not in force: the store is not asked to pay for what that country’s law has not said', () => {
+  it('2026-12-18 (L20) — offers the store its parcel back where no rule is in force yet (going home is no disposal); none where the country turned it off', () => {
     strandedFor(10, 500);
-    expect(returns.sweep()).toHaveLength(0);
-    useCountryRuleBook(ruleBookOf({ UG: { unclaimed_goods: { keptDays: 30, notice: 'app', after: 'charity', shopDoes: 'to_hub' } } }));
+    expect(returns.sweep()).toHaveLength(1);
+    const again = strandedFor(10, 500);
+    useCountryRuleBook(ruleBookOf({ KE: { unclaimed_goods: { keptDays: 30, notice: 'app', after: 'charity', shopDoes: 'to_hub', returnToSender: false } } }));
     try {
-      expect(returns.sweep()).toHaveLength(0);
+      expect(returns.sweep().map((o) => o.parcelId)).not.toContain(again.parcel.parcelId);
+    } finally {
+      useCountryRuleBook(undefined);
+    }
+  });
+
+  /*
+   * 2026-12-18 (L20) — A PERSON'S PARCEL NOBODY COLLECTED, OFFERED BACK TO WHOEVER SENT IT: under the same switch, priced as a parcel of
+   * that size on that way today, paid at the counter it comes back to; yes mints the way back from the shop holding it, no leaves it.
+   */
+  function sentByAPerson(sender: string) {
+    seqR += 1;
+    const from = shop(`P Origin ${seqR}`, 'Nairobi');
+    const to = shop(`P Dest ${seqR}`, 'Kisumu');
+    corridors.addCorridor({ name: 'Nairobi-Kisumu', originZone: 'Nairobi', destZone: 'Kisumu' });
+    corridors.addCorridor({ name: 'Kisumu-Nairobi', originZone: 'Kisumu', destZone: 'Nairobi' });
+    const dims = { l: 20, w: 15, h: 10 };
+    const { parcel } = parcels.createConsumerSend({ senderPersonDid: sender, senderPhoneHash: `hash-${sender}`, receiverMobile: `+25470077${seqR}`, originAgentDid: from.did, destAgentDid: to.did, dimensionsCm: dims, weightKg: 1, quote: routing.quoteShipment(from.did, to.did, 'S'), nothingForbidden: true });
+    const p = parcels.get(parcel.parcelId);
+    Object.assign(p, { status: 'Ready_For_Pickup', readyAt: agoH(UNCOLLECTED_H + 2), paidStatus: 'ParcelPaid' });
+    shelf.assign(to.did, p.parcelId, p.size);
+    unclaimed.sweep();
+    return { parcel: parcels.get(p.parcelId), from, to };
+  }
+
+  it('2026-12-18 (L20) — a person who sent it is offered it back: yes mints the way back from the shop holding it, paid at the counter it comes back to; nobody else answers', () => {
+    const sender = `did:glos:person:p${seqR}`;
+    const { parcel, from, to } = sentByAPerson(sender);
+    expect(parcel.status).toBe('Unclaimed');
+    const offer = returns.offerFor(parcel.parcelId)!;
+    expect(offer).toMatchObject({ senderDid: sender, fromAgentDid: to.did, toAgentDid: from.did, status: 'offered' });
+    expect(offer.vendorId).toBeUndefined();
+    expect(offer.returnCost).toBeGreaterThan(0);
+    expect(returns.senderOfferView(parcel.parcelId, sender)).toMatchObject({ status: 'offered', amount: offer.returnCost, currency: offer.currency });
+    expect(returns.senderOfferView(parcel.parcelId, 'did:glos:person:other')).toBeUndefined();
+    expect(() => returns.answerBySender(parcel.parcelId, 'did:glos:person:other', true)).toThrow(/no offer/i);
+    const done = returns.answerBySender(parcel.parcelId, sender, true);
+    expect(done.status).toBe('accepted');
+    const back = parcels.get(done.returnParcelId!);
+    expect(back).toMatchObject({ status: 'At_PUDO', originAgentDid: to.did, destAgentDid: from.did, paymentMode: 'cash', returnOf: expect.objectContaining({ parcelId: parcel.parcelId, atAgentDid: to.did }) });
+    expect(back.payAtCollection).toMatchObject({ amount: done.returnCost, currency: offer.currency });
+    expect(parcels.get(parcel.parcelId).status).toBe('Returned');
+    expect(() => returns.answerBySender(parcel.parcelId, sender, true)).toThrow(/no offer/i);
+  });
+
+  it('2026-12-18 (L20) — the sender says no: it stays for the country’s rule; switched off, a person is not asked either', () => {
+    const sender = `did:glos:person:q${seqR}`;
+    const { parcel } = sentByAPerson(sender);
+    returns.offerFor(parcel.parcelId);
+    expect(returns.answerBySender(parcel.parcelId, sender, false).status).toBe('declined');
+    expect(parcels.get(parcel.parcelId).status).toBe('Unclaimed');
+    const off = sentByAPerson(`did:glos:person:r${seqR}`);
+    useCountryRuleBook(ruleBookOf({ KE: { unclaimed_goods: { keptDays: 30, notice: 'app', after: 'charity', shopDoes: 'to_hub', returnToSender: false } } }));
+    try {
+      expect(returns.sweep().map((o) => o.parcelId)).not.toContain(off.parcel.parcelId);
     } finally {
       useCountryRuleBook(undefined);
     }

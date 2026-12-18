@@ -13,6 +13,10 @@ import { TrailService } from '../src/modules/pudo/trail.service';
 import { VendorService } from '../src/modules/pudo/vendor.service';
 import { MediaService } from '../src/modules/pudo/media.service';
 import type { Tote } from '../src/modules/pudo/pudo.types';
+import { ruleBookOf, useCountryRuleBook } from '../src/modules/pudo/country-checklist';
+import { CountryChecklistService } from '../src/modules/pudo/country-checklist.service';
+import { DriverService } from '../src/modules/pudo/driver.service';
+import { LeftAboardService } from '../src/modules/pudo/left-aboard.service';
 
 /**
  * 2026-12-17 — A SHIFT ENDED WITH BAGS STILL ABOARD, over the wire (E13, the owner's answer b: "allowed with a reason";
@@ -273,5 +277,46 @@ describe('a shift ended with bags still aboard (E13)', () => {
     const ended = (await http().post(`/v1/sbg/fleet/drivers/${d.did}/end-session`).set(operator).send({}).expect(201)).body;
     expect(ended.leftAboard).toEqual([`BAG-LAB3-${tag}`]);
     expect(parcels.get(id).scans.at(-1)).toMatchObject({ leftAboard: 'staff', by: 'SeeBuyGet staff' });
+  });
+
+  /*
+   * 2026-12-18 (L97; the owner: "let the rules be turned on or off by country staff") — where the driver's country allows no bags aboard
+   * overnight, the end is refused with what to do, a queued end too, and the session says so before anything is sent; where it asks
+   * where they are kept, the end is refused without it, and the place is read by staff — never on the parcel's tracking.
+   */
+  it('2026-12-18 (L97) — not allowed: refused, the session saying so; asked where: refused without it, kept off the tracking', async () => {
+    const parcels = app.get(ParcelService);
+    const fleet = app.get(FleetService);
+    const drivers = app.get(DriverService);
+    const origin = await aShop(`Thika LAB ${tag}`, `LabThika${tag}`, { lat: -1.033, lng: 37.069 });
+    const shop = await aShop(`Nyeri LAB ${tag}`, `LabNyeri${tag}`, { lat: -0.42, lng: 36.947 });
+    await http().post('/v1/sbg/corridors').set(operator).send({ name: `LabThika → LabNyeri ${tag}`, originZone: `LabThika${tag}`, destZone: `LabNyeri${tag}` }).expect(201);
+    const id = aParcelOnTheBus(origin.did, shop.did);
+    const d = await aDriverOnShift('Wanjiru');
+    const country = drivers.countryOfWork(d.did);
+    const bag = { toteId: `tote_lab6_${tag}`, code: `BAG-LAB6-${tag}`, status: 'in_transit', claimedBy: d.did, carriedBy: d.did, destinationNodeId: shop.did, locationId: origin.did, parcels: [id] } as unknown as Tote;
+    jest.spyOn(app.get(ToteService), 'heldBy').mockImplementation((did: string) => (did === d.did ? [bag] : []));
+    try {
+      useCountryRuleBook(ruleBookOf({ [country]: { bags_overnight: { allowed: false, askWhereKept: false } } }));
+      expect((await http().get(`/v1/sbg/fleet/drivers/${d.did}/session`).set(d.token).expect(200)).body.bagsOvernight).toEqual({ allowed: false, askWhereKept: false });
+      const no = await http().post(`/v1/sbg/fleet/drivers/${d.did}/end-session`).set(d.token).set({ 'sbg-queued-at': new Date().toISOString() }).send({ leftAboard: 'closed' });
+      expect(no.status).toBe(400);
+      expect(no.body.params).toMatchObject({ field: 'bagsOvernight', count: 1 });
+      expect(no.body.detail).toMatch(/hand them in at a hub or a shop/);
+      expect(fleet.activeForDriver(d.did)).toBeDefined();
+
+      useCountryRuleBook(ruleBookOf({ [country]: { bags_overnight: { allowed: true, askWhereKept: true } } }));
+      const where = await http().post(`/v1/sbg/fleet/drivers/${d.did}/end-session`).set(d.token).send({ leftAboard: 'closed' });
+      expect(where.status).toBe(400);
+      expect(where.body.params).toMatchObject({ field: 'keptWhere' });
+      await http().post(`/v1/sbg/fleet/drivers/${d.did}/end-session`).set(d.token).send({ leftAboard: 'closed', keptWhere: 'garage' }).expect(400);
+      const ended = (await http().post(`/v1/sbg/fleet/drivers/${d.did}/end-session`).set(d.token).send({ leftAboard: 'closed', keptWhere: 'vehicle_guarded' }).expect(201)).body;
+      expect(ended.leftAboard).toEqual([`BAG-LAB6-${tag}`]);
+      expect(app.get(LeftAboardService).patternOf(d.did).kept).toEqual({ vehicle_guarded: 1 });
+      const tracked = (await http().get(`/v1/sbg/track/${parcels.get(id).trackingKey}`).expect(200)).body;
+      expect(JSON.stringify(tracked)).not.toContain('vehicle_guarded');
+    } finally {
+      useCountryRuleBook(app.get(CountryChecklistService));
+    }
   });
 });

@@ -15,6 +15,7 @@ import { HUMAN_OFF_PLAN_REASONS, type HumanOffPlanReason } from './route-plan.ty
 import { CODE_WAYS, CodeWay } from '../../foundation/sms/code-routes.types';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsEmail, IsDefined, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength, ValidateIf, ValidateNested } from 'class-validator';
 import { COUNTER_REFUSAL_REASONS, LEFT_ABOARD_REASONS, type CounterRefusalReason, type LeftAboardReason, type ShopDay } from './pudo.types';
+import { KEPT_WHERE, type KeptWhere } from './country-checklist';
 import { INCOTERM_CODES } from '../../foundation/incoterms/catalogue';
 import { INTEREST_KINDS, MAX_INTEREST_MESSAGE } from '../../foundation/interest/interest.service';
 import { CLAIM_KINDS, DELAY_PLACES, GIVE_BACK_REASONS, RATE_BASES, RUN_CANCEL_REASONS, SETTLE_METHODS, SETTLE_WHEN, type DelayPlace, type GiveBackReason, type RunCancelReason } from './departure.types';
@@ -3434,6 +3435,12 @@ export class DeclareAreaDto {
 
 /** Find work around a point: where I am, how far I will go, and my own earning floor. */
 /** 2026-11-06 — a booking moved by its booker to another drop-off shop, at the price they were shown. */
+/** 2026-12-18 (L20) — its sender's answer to the offer to bring a parcel nobody collected back to them. */
+export class SenderReturnAnswerDto {
+  @IsBoolean()
+  accept!: boolean;
+}
+
 export class MoveDropOffDto {
   /** The shop it will be handed in at instead. */
   @IsString() @MaxLength(200) to!: string;
@@ -3508,6 +3515,12 @@ export class EndSessionDto {
   @IsOptional() @IsIn(LEFT_ABOARD_REASONS) leftAboard?: LeftAboardReason;
   /** …and for another reason, a few words: read by SeeBuyGet staff only, never shown on a parcel's steps. */
   @IsOptional() @IsString() @MaxLength(200) leftAboardNote?: string;
+  /**
+   * 2026-12-18 (L97) — WHERE THE BAGS ARE KEPT OVERNIGHT, asked only where the country's staff switched it on (bags_overnight.askWhereKept):
+   * locked in the vehicle at a guarded place, locked in the vehicle at home, taken indoors, or another place. Read by SeeBuyGet staff and
+   * the driver's fleet office; never on a parcel's tracking.
+   */
+  @IsOptional() @IsIn(KEPT_WHERE) keptWhere?: KeptWhere;
 }
 
 export class LocateDto {

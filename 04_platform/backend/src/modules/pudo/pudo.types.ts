@@ -2479,7 +2479,7 @@ export class Parcel {
    * shop they were handed in at — the one called off, the hub it was turned round at, and when. The same box: its new label
    * goes over the old one at that hub.
    */
-  returnOf?: { parcelId: string; atMdpId: string; at: string };
+  returnOf?: { parcelId: string; atMdpId?: string; atAgentDid?: string; at: string };
   /**
    * 2026-12-15 — A RETURN A BUYER ASKED FOR (buyer-return.service.ts): on the parcel taking the goods back to their store, the
    * parcel they were collected as, and the request its store accepted. Born in the buyer's hands, handed in at a shop.
@@ -2627,7 +2627,10 @@ export type ReturnOfferStatus = 'offered' | 'accepted' | 'declined' | 'expired';
 export class ReturnOffer {
   offerId: string;
   parcelId: string;
-  vendorId: string;
+  /** The store asked; absent on an offer to a person who sent it (senderDid). */
+  vendorId?: string;
+  /** 2026-12-18 (L20) — the account of the person who sent it, asked instead of a store: they pay the way back at collection. */
+  senderDid?: string;
   /** Where it is now — the shop holding it — and where it would go back to. */
   fromAgentDid: string;
   toAgentDid: string;

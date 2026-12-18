@@ -254,6 +254,8 @@ export const SW_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.shopClosedByStaff.after.sold': 'kimeuzwa',
   'dispatch2.returnOffered.title': 'Kifurushi {parcel} hakikuchukuliwa: kirudishwe?',
   'dispatch2.returnOffered.body': 'Hakuna aliyekichukua. Unaweza kukirudisha kwenye duka kilipokabidhiwa kwa {total}, safari na rafu pamoja. Sema ndiyo au hapana chini ya Oda kufikia {until}.',
+  'dispatch2.returnOfferedSender.title': 'Kifurushi {parcel} hakikuchukuliwa: ukirudishiwe?',
+  'dispatch2.returnOfferedSender.body': 'Hakuna aliyekichukua. Kinaweza kurudi kwenye duka ulipokikabidhi kwa {total}, kulipwa hapo unapokichukua. Sema ndiyo au hapana kwenye kifurushi kufikia {until}; bila jibu, sheria ya nchi ya duka kwa bidhaa zisizochukuliwa inatumika.',
 
   'dispatch2.customs.theirShop': 'duka lao',
   'dispatch2.customs.toPayee': 'kwa {payee}',
