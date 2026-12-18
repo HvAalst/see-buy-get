@@ -344,6 +344,7 @@ export const words: Record<string, string> = {
   "fleet.use.nothing": "Niets vervoerd",
   "fleet.use.offRoad": "{n, plural, one {# dag} other {# dagen}} van de weg",
   "fleet.use.idle": "{n, plural, one {# dag} other {# dagen}} stilgestaan",
+  "fleet.use.lastUsed": "Laatst op pad op {day}",
   "fleet.plan.trip": "Rit {no} · laadt {start}",
   "fleet.plan.trip.opens": "Staat {by} bij {site} tot het opent",
   "fleet.plan.trip.bay": "Wacht {by} bij {site} op een laadplaats",

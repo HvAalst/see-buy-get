@@ -95,8 +95,11 @@ export interface ChecklistValues {
   unclaimed_goods: UnclaimedGoodsRule;
   criminal_record: CriminalRecordRule;
   waiting_limits: WaitingLimits;
-  /** 2026-12-18 — the country's driving hours (DriverHours, below). */
-  driver_hours: DriverHours;
+  /**
+   * 2026-12-18 — the country's driving hours (DriverHours, below). An answer confirmed before the switches, the week and the heavy set
+   * were asked holds the day's figures alone: driverHoursOf reads the defaults for the rest.
+   */
+  driver_hours: DriverDayFigures & Partial<Omit<DriverHours, keyof DriverDayFigures>>;
 }
 
 export interface CountryRuleBook {
@@ -164,7 +167,7 @@ export function waitingLimitsBad(v: Partial<Record<keyof WaitingLimits, unknown>
  * (Regulation 561/2006 art. 7: 45 minutes after 4½ hours, in parts of at least 15); the shift and rest defaults are the figures
  * every country had before (fleet.service.ts FP8). Read by ONE function, `driverHoursOf`.
  */
-export interface DriverHours {
+export interface DriverDayFigures {
   /** A shift running longer than this takes nothing new; what is aboard is delivered. */
   shiftHours: number;
   /** The rest after a real working day before the next shift starts. */
@@ -177,7 +180,57 @@ export interface DriverHours {
   breakPartMinutes: number;
 }
 
-export const DRIVER_HOURS_DEFAULT: Readonly<DriverHours> = Object.freeze({ shiftHours: 13, restHours: 9, breakAfterMinutes: 270, breakMinutes: 45, breakPartMinutes: 15 });
+/**
+ * 2026-12-18 (the owner: "build as per the common practice, but … let the rules be turned on or off by country staff") — the day's
+ * figures above, and beside them what a country switches on or off, set and confirmed the same way (two people):
+ *   breakReminder      the quiet bell that a break is due, and Home's "time for a break" (on by default)
+ *   endForgottenShift  a shift left running past its limit with nothing aboard ended at its last sign of work (on by default)
+ *   weeklyLimits       `weekHours` on shift in a week (Sunday to Saturday on the country's clock) and an unbroken `weeklyRestHours`
+ *                      in every 7 days before a shift starts (off by default)
+ *   heavySet           a second set of the day's figures, `heavy`, for a shift whose vehicle is over 3.5 tonnes (off by default)
+ */
+export interface DriverHours extends DriverDayFigures {
+  /** Time on shift in a week, breaks not counted, after which nothing new is taken (only where `weeklyLimits` is on). */
+  weekHours: number;
+  /** The unbroken rest a driver has had in the 7 days before a shift starts (only where `weeklyLimits` is on). */
+  weeklyRestHours: number;
+  breakReminder: boolean;
+  endForgottenShift: boolean;
+  weeklyLimits: boolean;
+  heavySet: boolean;
+  /** The day's figures for a vehicle over 3.5 tonnes (only where `heavySet` is on). */
+  heavy: DriverDayFigures;
+}
+
+/** The switches a country turns on or off, in the form's order. */
+export const DRIVER_HOURS_SWITCHES = ['breakReminder', 'endForgottenShift', 'weeklyLimits', 'heavySet'] as const;
+export type DriverHoursSwitch = (typeof DRIVER_HOURS_SWITCHES)[number];
+/** The day's figures, in the form's order. */
+export const DRIVER_DAY_FIELDS = ['shiftHours', 'restHours', 'breakAfterMinutes', 'breakMinutes', 'breakPartMinutes'] as const;
+/** Every figure with a floor and a ceiling: the day's, and the week's. */
+export type DriverHoursFigure = keyof DriverDayFigures | 'weekHours' | 'weeklyRestHours';
+
+/**
+ * The defaults. The heavy set is the EU's for a vehicle over 3.5 tonnes (Regulation 561/2006): a break of 45 minutes after 270 minutes
+ * of driving (art. 7), in parts of at least 15 (the second at least 30 there; counted here as the light set counts it); 11 hours of
+ * daily rest (art. 8(2)); so a shift of 13 hours (24 less 11). The week: 60 hours, the most the EU's Working Time Directive for mobile
+ * road transport workers allows in one week (2002/15/EC art. 4(a)); a rest of 24 hours, the EU's reduced weekly rest, its floor (561/2006
+ * art. 8(6)).
+ */
+export const DRIVER_HOURS_DEFAULT: Readonly<DriverHours> = Object.freeze({
+  shiftHours: 13,
+  restHours: 9,
+  breakAfterMinutes: 270,
+  breakMinutes: 45,
+  breakPartMinutes: 15,
+  weekHours: 60,
+  weeklyRestHours: 24,
+  breakReminder: true,
+  endForgottenShift: true,
+  weeklyLimits: false,
+  heavySet: false,
+  heavy: Object.freeze({ shiftHours: 13, restHours: 11, breakAfterMinutes: 270, breakMinutes: 45, breakPartMinutes: 15 }),
+});
 
 /**
  * 2026-12-18 — the floor and the ceiling of each driving-hours figure, whole hours and whole minutes (the common practice of a configurable
@@ -185,32 +238,63 @@ export const DRIVER_HOURS_DEFAULT: Readonly<DriverHours> = Object.freeze({ shift
  * regime allows: the US 16-hour short-haul exception; the EU's is 15, 24 hours less a reduced 9-hour rest). A rest of 7 hours (a little
  * under the shortest daily rest in use, Canada's 8 consecutive hours off duty) to 12 (above the EU's regular 11 and the US 10). A break due after
  * 2 hours to 8 (the EU 4½, the US 8 hours, FMCSA 395.3(a)(3)(ii)); 15 to 60 minutes long (the US 30, the EU 45); its smallest part
- * counted 10 to 30 minutes (the EU 15), and never longer than the break itself.
+ * counted 10 to 30 minutes (the EU 15), and never longer than the break itself. The week: 40 hours (a working week) to 70 (the US 70 hours
+ * in 8 days, FMCSA 395.3(b)(2), the most in use); its rest 24 hours (the EU's reduced weekly rest) to 48 (above the EU's regular 45 and
+ * the US 34-hour restart).
  */
-export const DRIVER_HOURS_BOUNDS: Readonly<Record<keyof DriverHours, { least: number; most: number }>> = Object.freeze({
+export const DRIVER_HOURS_BOUNDS: Readonly<Record<DriverHoursFigure, { least: number; most: number }>> = Object.freeze({
   shiftHours: { least: 6, most: 16 },
   restHours: { least: 7, most: 12 },
   breakAfterMinutes: { least: 120, most: 480 },
   breakMinutes: { least: 15, most: 60 },
   breakPartMinutes: { least: 10, most: 30 },
+  weekHours: { least: 40, most: 70 },
+  weeklyRestHours: { least: 24, most: 48 },
 });
 
-/** THE COUNTRY'S DRIVING HOURS: the five figures its administrators set and a second person confirmed, else DRIVER_HOURS_DEFAULT. */
+/**
+ * THE COUNTRY'S DRIVING HOURS: the figures and switches its administrators set and a second person confirmed, else DRIVER_HOURS_DEFAULT —
+ * each part on its own, so an answer confirmed before the switches (or the week, or the heavy set) were asked reads the defaults for them.
+ */
 export function driverHoursOf(country: string | undefined): DriverHours {
   const c = code(country);
   const set = c ? book?.answerOf(c, 'driver_hours') : undefined;
-  return { ...DRIVER_HOURS_DEFAULT, ...(set ?? {}) };
+  return { ...DRIVER_HOURS_DEFAULT, ...(set ?? {}), heavy: { ...DRIVER_HOURS_DEFAULT.heavy, ...(set?.heavy ?? {}) } };
 }
 
-/** The first driving-hours figure that is not a whole number within its bounds, or a smallest part longer than the break; none when all hold. */
-export function driverHoursBad(v: Partial<Record<keyof DriverHours, unknown>>): keyof DriverHours | undefined {
-  for (const field of Object.keys(DRIVER_HOURS_BOUNDS) as Array<keyof DriverHours>) {
-    const n = v[field];
-    const { least, most } = DRIVER_HOURS_BOUNDS[field];
-    if (typeof n !== 'number' || !Number.isInteger(n) || n < least || n > most) return field;
-  }
+/**
+ * The first driving-hours figure that is not a whole number within its bounds, or a smallest part longer than the break; a heavy figure
+ * named `heavy.<figure>`; a switch that is not a yes or a no. None when all hold.
+ */
+export function driverHoursBad(v: Partial<Record<keyof DriverHours, unknown>>): string | undefined {
+  const figureBad = (n: unknown, field: DriverHoursFigure) => typeof n !== 'number' || !Number.isInteger(n) || n < DRIVER_HOURS_BOUNDS[field].least || n > DRIVER_HOURS_BOUNDS[field].most;
+  for (const field of Object.keys(DRIVER_HOURS_BOUNDS) as DriverHoursFigure[]) if (figureBad(v[field], field)) return field;
   if ((v.breakPartMinutes as number) > (v.breakMinutes as number)) return 'breakPartMinutes';
+  for (const s of DRIVER_HOURS_SWITCHES) if (typeof v[s] !== 'boolean') return s;
+  const heavy = (v.heavy && typeof v.heavy === 'object' ? v.heavy : {}) as Partial<Record<keyof DriverDayFigures, unknown>>;
+  for (const field of DRIVER_DAY_FIELDS) if (figureBad(heavy[field], field)) return `heavy.${field}`;
+  if ((heavy.breakPartMinutes as number) > (heavy.breakMinutes as number)) return 'heavy.breakPartMinutes';
   return undefined;
+}
+
+/** A vehicle's gross weight above which the heavy set holds (EU 561/2006 art. 2(1)(a): goods vehicles over 3.5 tonnes). */
+export const HEAVY_VEHICLE_KG = 3500;
+
+/**
+ * 2026-12-18 — IS THIS VEHICLE OVER 3.5 TONNES? Its maximum weight where its registration said it (`towLimits.grossKg`, asked of a car or a
+ * van that tows); else its kind: a truck or a bus is (the classes of 561/2006: goods vehicles over 3.5 t, and vehicles for more than nine
+ * people), anything else is not. A vehicle's weight is not otherwise kept.
+ */
+export function vehicleIsHeavy(v: { vehicleClass: string; towLimits?: { grossKg?: number } } | undefined): boolean {
+  if (!v) return false;
+  const gross = v.towLimits?.grossKg;
+  if (typeof gross === 'number') return gross > HEAVY_VEHICLE_KG;
+  return v.vehicleClass === 'truck' || v.vehicleClass === 'bus';
+}
+
+/** The hours a shift works under: the country's, with the day's figures of the heavy set where it is on and the vehicle is heavy. */
+export function hoursForVehicle(hours: DriverHours, heavy: boolean): DriverHours {
+  return hours.heavySet && heavy ? { ...hours, ...hours.heavy } : hours;
 }
 
 /**

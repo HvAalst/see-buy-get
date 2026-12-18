@@ -56,6 +56,7 @@ export class FleetUseService {
         const runs = this.departures.runsOf(v.vehicleId).filter((r) => inDays.has(dayOf(r.leavesAt)));
         const km = this.care?.drivenOn(v.vehicleId, inDays, dayOf);
         const siteId = this.sites?.homeOf(fleetDid, 'vehicle', v.vehicleId) ?? DEPOT_SITE;
+        const lastUsed = this.fleet.lastShiftOn(v.vehicleId, now);
         return {
           vehicleId: v.vehicleId,
           plate: v.plate,
@@ -63,6 +64,7 @@ export class FleetUseService {
           capacityKg: v.capacityKg,
           siteId,
           siteName: siteName(siteId),
+          ...(lastUsed ? { lastUsedOn: lastUsed.slice(0, 10) } : {}),
           vehicles: 1,
           daysOut: out.size,
           daysOffRoad: off.size,

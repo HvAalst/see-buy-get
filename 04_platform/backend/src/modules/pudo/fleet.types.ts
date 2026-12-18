@@ -429,6 +429,11 @@ export class Vehicle {
   towLimits?: { brakedKg: number; unbrakedKg: number; grossKg?: number; setBy?: { name?: string; role: 'fleet' | 'driver' | 'staff'; at: string } };
   /** 2026-11-13 — its rate a km while towing (D5), where its owner set one; otherwise its own rate. */
   pricePerKmWithTrailer?: number;
+  /**
+   * 2026-12-18 — THE DAY IT WAS LAST USED (YYYY-MM-DD, UTC): the day its last shift ended. The vehicle's own, with no word of who drove it;
+   * kept when its shifts are deleted 12 months after they ended, so "when did this vehicle last go out" still has an answer.
+   */
+  lastUsedOn?: string;
   /** 2026-11-13 — on the copy a shift reads while a trailer is hitched (FleetService.vehicleForDriver): never stored. */
   towing?: HitchedTrailer;
   /** 2026-11-13 — who last said what loading equipment it carries, and when (PATCH vehicles/:id/equipment). The name as loadSpaceSetBy's. */

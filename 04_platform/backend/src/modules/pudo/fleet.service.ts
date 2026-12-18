@@ -3,7 +3,7 @@ import { Injectable, Optional } from '@nestjs/common';
 import { RestingAccounts } from '../../foundation/auth/resting-accounts';
 import { RiskRegisterService } from './risk-register.service';
 import { inEnglish, refused, type SayWhy } from './notice-words/refuse';
-import { listOf, number as numberShown, said, type Said } from './notice-words/say';
+import { at, listOf, number as numberShown, said, type Said } from './notice-words/say';
 import { randomBytes, randomInt, timingSafeEqual } from 'crypto';
 import { freshStickerCode, SECRET_LENGTH, slipOf, stickerParts } from './sticker-proof';
 import { EventBus } from '../../foundation/events/event-bus.service';
@@ -19,7 +19,9 @@ import { TrailerService, type TrailerInput } from './trailer.service';
 import { payloadOf, towingRefusalSaid, type TrailerSpec } from './trailer-rules';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
 // 2026-12-18 (helper K) — a country's driving hours: the shift limit and the rest after it, read for the driver's country.
-import { DRIVER_HOURS_DEFAULT, driverHoursOf, type DriverHours } from './country-checklist';
+import { DRIVER_HOURS_DEFAULT, driverHoursOf, hoursForVehicle, vehicleIsHeavy, type DriverHours } from './country-checklist';
+import { clocksOfCountry } from './fleet-clock';
+import { hoursOnShiftSince, weeklyRestEnd, weekStartOf } from './shift-week';
 
 /**
  * 2026-11-13 — THE VEHICLE WITH ITS TRAILER (trailer plan D2, D5): what the two carry and hold together — the trailer's load space
@@ -122,9 +124,13 @@ export const REST_NOTICE_LATE_MS = 30 * 60 * 1000;
  *   near    an hour before the shift limit: nothing changes yet, and it is the last moment the news is of any use
  *   over    the limit is passed: what is aboard is delivered, nothing new is offered or taken
  *   rested  the rest they were waiting for is over — told only to somebody who ASKED (see askRestNotice)
+ *   weekNear / weekOver  2026-12-18 — the same for the week's hours, where the country counts a week: once a week each
  */
 export interface HoursNotice {
-  kind: 'near' | 'over' | 'rested';
+  kind: 'near' | 'over' | 'rested' | 'weekNear' | 'weekOver';
+  /** 2026-12-18 — for the week's notices: whole hours on shift this week, and its limit. */
+  weekHours?: number;
+  weekLimit?: number;
   driverDid: string;
   driverName: string;
   /** The fleet whose driver this is, where there is one: its office hears when the limit is passed. */
@@ -269,6 +275,11 @@ export class FleetService {
    */
   private readonly hoursTold = new PersistentMap<string, { near?: string; over?: string; breakDue?: string; breakOver?: string }>('pudo-fleet-hours-told');
   /**
+   * 2026-12-18 — what each driver was told of their week's hours, by driver: the start of the week each was said in, so each is said once
+   * a week however many shifts it runs over. Nothing else.
+   */
+  private readonly weekTold = new PersistentMap<string, { near?: string; over?: string }>('pudo-fleet-week-told');
+  /**
    * The drivers WAITING for their rest to end, and when it does. Somebody is here because they asked — by pressing
    * "tell me when", or by trying to start and being turned away. Nobody else is told: nine hours after most working
    * days is the middle of the night, and a driver asleep has no use for the news. By driver.
@@ -370,6 +381,15 @@ export class FleetService {
       // Somebody turned away for rest has said, by trying, that they are waiting to start: they are told when they can.
       this.askRestNotice(driverDid);
       throw refused('HOURS_EXCEEDED', said('refuse.fleet.restFirst', { rested: numberShown(rest.toFixed(1), rest, 1), needed: restNeeded }));
+    }
+    // 2026-12-18 — and the weekly rest, where the country counts a week (shift-week.ts): no unbroken rest of its length in the 7 days
+    // before this shift, refused with when they can start, and told then as for the daily rest.
+    const weekly = this.weeklyRestEndsAt(driverDid, Date.now());
+    if (weekly != null && weekly > Date.now()) {
+      this.askRestNotice(driverDid);
+      const zone = this.zoneOfDriver(driverDid, weekly);
+      const startAt = new Date(weekly).toISOString();
+      throw refused('HOURS_EXCEEDED', said('refuse.fleet.weeklyRestFirst', { needed: this.hoursRuleOf(driverDid).weeklyRestHours, time: at(new Date(weekly).toLocaleString('en-GB', { timeZone: zone, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), startAt, zone) }), { restUntil: startAt });
     }
     // On shift again: whatever they were waiting to hear, they no longer are.
     this.restAsks.delete(driverDid);
@@ -556,7 +576,10 @@ export class FleetService {
    * Seeding the history is the honest way to say it. It is their vehicle; the list is what they may start
    * on; and the first real coupling moves it to the head the same way any other would.
    */
-  /** 2026-11-21 — when a shift last ran on this vehicle: now, while one runs; absent where none ever did. */
+  /**
+   * 2026-11-21 — when a shift last ran on this vehicle: now, while one runs; absent where none ever did. 2026-12-18 — where its shifts
+   * were deleted (12 months after they ended), the day it was last used, kept on the vehicle (VehicleService.noteUsedOn).
+   */
   lastShiftOn(vehicleId: string, now: number = Date.now()): string | undefined {
     let last: string | undefined;
     for (const a of this.assignments.values()) {
@@ -564,7 +587,7 @@ export class FleetService {
       const at = a.status === 'ended' && a.endedAt ? a.endedAt : new Date(now).toISOString();
       if (!last || at > last) last = at;
     }
-    return last;
+    return last ?? this.vehicles.vehicleOrNone?.(vehicleId)?.lastUsedOn;
   }
 
   claimOwnVehicle(driverDid: string, vehicleId: string): void {
@@ -719,19 +742,17 @@ export class FleetService {
     const running = breakNow(active.breaks, now);
     if (running) return { from: running.from, until: running.until };
     if (!own) return {};
-    const due = breakDue(active.startedAt, active.breaks, now, this.hoursOfDriver(driverDid));
+    // 2026-12-18 — "time for a break" only where the country keeps the reminder on.
+    const rule = this.hoursOfDriver(driverDid);
+    if (!rule.breakReminder) return {};
+    const due = breakDue(active.startedAt, active.breaks, now, rule);
     return due.due ? { due: { workedMin: due.workedMin, since: due.since, afterBreak: due.afterBreak } } : {};
   }
 
   /** 2026-12-18 — the driving hours of the country this driver works in; the defaults where it cannot be read. */
   private hoursOfDriver(driverDid: string): DriverHours {
-    let country: string | undefined;
-    try {
-      country = this.drivers.countryOfWork(driverDid);
-    } catch {
-      country = undefined;
-    }
-    return driverHoursOf(country);
+    // 2026-12-18 — by the shift's vehicle too, where the country keeps a heavy set (hoursRuleOf).
+    return this.hoursRuleOf(driverDid);
   }
 
   /**
@@ -752,7 +773,10 @@ export class FleetService {
         // Told at the minute it is true: a server that was not looking then says nothing hours later.
         if (now - Date.parse(last.until) <= REST_NOTICE_LATE_MS) due.push({ kind: 'over', driverDid: a.driverDid });
       }
-      const d = breakDue(a.startedAt, a.breaks, now, this.hoursOfDriver(a.driverDid));
+      // 2026-12-18 — the reminder only where the country keeps it on; the end of a break is said either way (it was the driver's own).
+      const rule = this.hoursOfDriver(a.driverDid);
+      if (!rule.breakReminder) continue;
+      const d = breakDue(a.startedAt, a.breaks, now, rule);
       if (d.due && told.breakDue !== d.since) {
         this.hoursTold.set(a.assignmentId, { ...told, breakDue: d.since });
         due.push({ kind: 'due', driverDid: a.driverDid, workedMin: d.workedMin, since: d.since, afterBreak: d.afterBreak });
@@ -837,14 +861,66 @@ export class FleetService {
    * as it set them on its tick list and a second person confirmed, else the defaults. A driver whose record cannot be read
    * works under the defaults: a shift somebody is on is still held to a limit.
    */
-  hoursRuleOf(driverDid: string): DriverHours {
-    let country: string | undefined;
+  hoursRuleOf(driverDid: string, vehicleId?: string): DriverHours {
+    const rule = driverHoursOf(this.countryOfDriver(driverDid));
+    if (!rule.heavySet) return rule;
+    // 2026-12-18 — THE HEAVY SET, where the country switched it on, by the shift's vehicle: the one named (a shift starting), else the
+    // shift running, else the last one ended (the rest after it is the rest of that day's vehicle).
+    const vid = vehicleId ?? this.activeForDriver(driverDid)?.vehicleId ?? this.lastShiftOf(driverDid)?.vehicleId;
+    return hoursForVehicle(rule, vehicleIsHeavy(vid ? this.vehicles.vehicleOrNone?.(vid) : undefined));
+  }
+
+  /** 2026-12-18 — the country this driver works in; nothing where their record cannot be read (the defaults then hold). */
+  private countryOfDriver(driverDid: string): string | undefined {
     try {
-      country = this.drivers.countryOfWork(driverDid);
+      return this.drivers.countryOfWork(driverDid);
     } catch {
-      /* no record to ask: the defaults */
+      return undefined;
     }
-    return driverHoursOf(country);
+  }
+
+  /** 2026-12-18 — the driver's last ended shift, by its end. */
+  private lastShiftOf(driverDid: string): Assignment | undefined {
+    let last: Assignment | undefined;
+    for (const a of this.assignments.values()) if (a.driverDid === driverDid && a.status === 'ended' && a.endedAt && (!last || a.endedAt > last.endedAt!)) last = a;
+    return last;
+  }
+
+  /* --- 2026-12-18: the week (shift-week.ts), only where the country switched `weeklyLimits` on --- */
+
+  /** The clock the driver's country keeps: its first; UTC where it keeps none we know. */
+  private zoneOfDriver(driverDid: string, now: number): string {
+    return clocksOfCountry(this.countryOfDriver(driverDid), now)[0] ?? 'UTC';
+  }
+
+  /** Hours on shift this week (Sunday to Saturday on the country's clock), breaks not counted. */
+  weekHoursOf(driverDid: string, now: number = Date.now()): number {
+    return hoursOnShiftSince(this.shiftsOfDriver(driverDid), weekStartOf(now, this.zoneOfDriver(driverDid, now)), now);
+  }
+
+  /** Past the week's hours, where the country counts a week: nothing new is taken; what is aboard is delivered. */
+  overWeek(driverDid: string, now: number = Date.now()): boolean {
+    const rule = this.hoursRuleOf(driverDid);
+    return rule.weeklyLimits && this.weekHoursOf(driverDid, now) > rule.weekHours;
+  }
+
+  /**
+   * When the weekly rest owed after the last shift ends, where the country counts a week (past or still ahead: a new shift waits for it
+   * only while it is ahead); nothing where none is owed.
+   */
+  private weeklyRestEndsAt(driverDid: string, now: number): number | undefined {
+    const rule = this.hoursRuleOf(driverDid);
+    return rule.weeklyLimits ? weeklyRestEnd(this.shiftsOfDriver(driverDid), rule.weeklyRestHours, now) : undefined;
+  }
+
+  /**
+   * 2026-12-18 — WHY NOTHING NEW IS TAKEN, in words, where `overHours` holds: past the shift's limit, else past the week's hours. Every door
+   * that refuses new work for the hours says this, so a driver stopped by the week is not told about a shift limit they have not reached.
+   */
+  overHoursSaid(driverDid: string, now: number = Date.now()): Said {
+    const h = this.hoursFor(driverDid, now);
+    if (h.over || !h.week?.over) return said('refuse.dispatch.onDutyHOverThe', { onDuty: h.onDuty, limit: h.limit });
+    return said('refuse.dispatch.weekHoursOver', { hours: Math.floor(h.week.hours), limit: h.week.limit });
   }
 
   /**
@@ -889,7 +965,8 @@ export class FleetService {
 
   /** Over the shift limit: no new load, though the ones already aboard are delivered. */
   overHours(driverDid: string, now: number = Date.now()): boolean {
-    return this.hoursOnDuty(driverDid, now) > this.hoursRuleOf(driverDid).shiftHours;
+    // 2026-12-18 — or past the week's hours, where the country counts a week: every door that asks this refuses new work by it.
+    return this.hoursOnDuty(driverDid, now) > this.hoursRuleOf(driverDid).shiftHours || this.overWeek(driverDid, now);
   }
 
   /**
@@ -897,12 +974,35 @@ export class FleetService {
    * working day, until when they rest, so that the answer to "when can I start?" is on the screen and not behind a
    * refused attempt. `tellWhenRested`: they have asked to be told at that moment.
    */
-  hoursFor(driverDid: string, now: number = Date.now()): { onDuty: number; limit: number; over: boolean; near?: boolean; restOwed?: boolean; restHours: number; restUntil?: string; tellWhenRested?: boolean } {
+  hoursFor(
+    driverDid: string,
+    now: number = Date.now(),
+  ): {
+    onDuty: number;
+    limit: number;
+    over: boolean;
+    near?: boolean;
+    restOwed?: boolean;
+    restHours: number;
+    restUntil?: string;
+    tellWhenRested?: boolean;
+    /** 2026-12-18 — the rest running is the weekly one (`restHours` is then its length). */
+    restWeekly?: boolean;
+    /** 2026-12-18 — the week, where the country counts one: hours on shift since Sunday, its limit, past it, within the last hour of it. */
+    week?: { hours: number; limit: number; over: boolean; near?: boolean };
+  } {
     const onDuty = this.hoursOnDuty(driverDid, now);
     const restUntil = this.restUntil(driverDid, now);
     const rule = this.hoursRuleOf(driverDid);
     const over = onDuty > rule.shiftHours;
+    const weekHours = rule.weeklyLimits ? this.weekHoursOf(driverDid, now) : undefined;
+    const weekly = restUntil ? this.weeklyRestEndsAt(driverDid, now) : undefined;
+    const restWeekly = weekly != null && restUntil === new Date(weekly).toISOString() && weekly !== this.dailyRestEndsAt(driverDid);
     return {
+      ...(weekHours !== undefined
+        ? { week: { hours: weekHours, limit: rule.weekHours, over: weekHours > rule.weekHours, ...(weekHours <= rule.weekHours && weekHours >= rule.weekHours - HOURS_NEAR_LIMIT_H ? { near: true } : {}) } }
+        : {}),
+      ...(restWeekly ? { restWeekly: true } : {}),
       onDuty,
       limit: rule.shiftHours,
       over,
@@ -911,7 +1011,7 @@ export class FleetService {
       // This shift is already a working day: ending it now owes the rest. Said to the sheet that ends it, which used
       // to promise "you can start a new shift any time".
       ...(onDuty >= REST_OWED_AFTER_HOURS ? { restOwed: true } : {}),
-      restHours: rule.restHours,
+      restHours: restWeekly ? rule.weeklyRestHours : rule.restHours,
       ...(restUntil ? { restUntil, ...(this.restAsks.get(driverDid)?.until === restUntil ? { tellWhenRested: true } : {}) } : {}),
     };
   }
@@ -919,7 +1019,7 @@ export class FleetService {
   /** When the rest owed after the last working day ends — only while it is still running, and the driver is off duty. */
   restUntil(driverDid: string, now: number = Date.now()): string | undefined {
     if (this.activeForDriver(driverDid)) return undefined;
-    const ends = this.restEndsAt(driverDid);
+    const ends = this.restEndsAt(driverDid, now);
     if (ends == null || ends <= now) return undefined;
     return new Date(ends).toISOString();
   }
@@ -927,8 +1027,17 @@ export class FleetService {
   /**
    * 2026-12-18 — WHEN THE REST AFTER THE LAST WORKING DAY ENDS, by the rest figure of the driver's country as it is NOW (over or not):
    * the end of the last shift of at least REST_OWED_AFTER_HOURS, plus that rest. Undefined where there was no working day.
+   * 2026-12-18 — or the end of the weekly rest owed, where the country counts a week and it ends later (weeklyRestEndsAt).
    */
-  private restEndsAt(driverDid: string): number | undefined {
+  private restEndsAt(driverDid: string, now: number = Date.now()): number | undefined {
+    const daily = this.dailyRestEndsAt(driverDid);
+    const weekly = this.weeklyRestEndsAt(driverDid, now);
+    if (weekly == null) return daily;
+    return daily == null ? weekly : Math.max(daily, weekly);
+  }
+
+  /** The end of the rest after the last working day, by the day's rest figure. */
+  private dailyRestEndsAt(driverDid: string): number | undefined {
     const ended = [...this.assignments.values()]
       .filter((a) => a.driverDid === driverDid && a.status === 'ended' && a.endedAt && new Date(a.endedAt).getTime() - new Date(a.startedAt).getTime() >= REST_OWED_AFTER_HOURS * 3_600_000)
       .map((a) => new Date(a.endedAt as string).getTime())
@@ -988,11 +1097,26 @@ export class FleetService {
       this.hoursTold.set(a.assignmentId, { ...told, [kind]: new Date(now).toISOString() });
       due.push({ kind, ...who(a.driverDid, a.vehicleId), onDuty: Math.floor(hours), limit: rule.shiftHours, rest: rule.restHours });
     }
+    // 2026-12-18 — THE WEEK, where the country counts one: the last hour before its limit, and past it — each once a week, to a driver on
+    // shift (off shift there is nothing to stop). Past it says everything the hour before would have.
+    for (const a of this.assignments.values()) {
+      if (a.status !== 'active') continue;
+      const rule = this.hoursRuleOf(a.driverDid);
+      if (!rule.weeklyLimits) continue;
+      const week = this.weekHoursOf(a.driverDid, now);
+      const kind = week > rule.weekHours ? 'over' : week >= rule.weekHours - HOURS_NEAR_LIMIT_H ? 'near' : undefined;
+      if (!kind) continue;
+      const start = new Date(weekStartOf(now, this.zoneOfDriver(a.driverDid, now))).toISOString();
+      const told = this.weekTold.get(a.driverDid) ?? {};
+      if (told[kind] === start) continue;
+      this.weekTold.set(a.driverDid, { ...told, [kind]: start });
+      due.push({ kind: kind === 'over' ? 'weekOver' : 'weekNear', ...who(a.driverDid, a.vehicleId), weekHours: Math.floor(week), weekLimit: rule.weekHours, limit: rule.shiftHours, rest: rule.restHours });
+    }
     for (const [driverDid, ask] of [...this.restAsks.entries()]) {
       // 2026-12-18 — worked out again, not as it was when they asked: a country whose rest figure changed meanwhile is followed,
       // so nobody is told "your rest is over" by an old figure, nor left waiting past a shorter one. Kept as the new answer, so
       // their screen still says they asked.
-      const until = this.restEndsAt(driverDid) ?? new Date(ask.until).getTime();
+      const until = this.restEndsAt(driverDid, now) ?? new Date(ask.until).getTime();
       if (until !== new Date(ask.until).getTime()) this.restAsks.set(driverDid, { ...ask, until: new Date(until).toISOString() });
       if (until > now) continue;
       this.restAsks.delete(driverDid);
@@ -1035,6 +1159,8 @@ export class FleetService {
     // A break running when the shift ends ends with it.
     this.endBreak(active, Date.parse(ended.at));
     if (ended.receivedAt) active.endReceivedAt = ended.receivedAt;
+    // 2026-12-18 — the vehicle's "last used on", kept on the vehicle when its shifts are long deleted (shift-keeping.service.ts).
+    this.vehicles.noteUsedOn?.(active.vehicleId, ended.at);
     this.drivers.setAssignedVehicle(driverDid, undefined);
     void this.events.publish(GlosEvent.Pudo.DriverUncoupled, { assignmentId: active.assignmentId, driverDid, vehicleId: active.vehicleId }, { source: 'pudo' }).catch(() => undefined);
     return active;
@@ -1174,6 +1300,8 @@ export class FleetService {
   forgetShift(assignmentId: string): boolean {
     const a = this.assignments.get(assignmentId);
     if (!a || a.status !== 'ended') return false;
+    // 2026-12-18 — the vehicle keeps the day it was last used (never moved back), whoever drove it is not kept with it.
+    if (a.endedAt) this.vehicles.noteUsedOn?.(a.vehicleId, a.endedAt);
     this.assignments.delete(assignmentId);
     this.hoursTold.delete(assignmentId);
     this.handoverCodes.delete(assignmentId);

@@ -1,5 +1,5 @@
 import { CountryChecklistService } from './country-checklist.service';
-import { criminalRecordAsked, criminalRecordCountries, driverHoursBad, driverHoursOf, DRIVER_HOURS_DEFAULT, ruleBookOf, unclaimedRuleOf, useCountryRuleBook, waitingLimitsOf, WAITING_LIMITS_DEFAULT } from './country-checklist';
+import { criminalRecordAsked, criminalRecordCountries, driverHoursBad, driverHoursOf, DRIVER_HOURS_DEFAULT, hoursForVehicle, ruleBookOf, vehicleIsHeavy, unclaimedRuleOf, useCountryRuleBook, waitingLimitsOf, WAITING_LIMITS_DEFAULT } from './country-checklist';
 
 /*
  * 2026-12-15 — A COUNTRY'S TICK LIST BEFORE IT IS SWITCHED ON (E8), and the two rules read from it: what is done with goods
@@ -157,13 +157,13 @@ describe('a country’s tick list', () => {
     const hours = { shiftHours: 10, restHours: 11, breakAfterMinutes: 240, breakMinutes: 30, breakPartMinutes: 15 };
     const why = { source: 'The national road transport act, hours of drivers' };
     // Nothing set: the figures every country had before, and the EU's break.
-    expect(driverHoursOf('KE')).toEqual({ shiftHours: 13, restHours: 9, breakAfterMinutes: 270, breakMinutes: 45, breakPartMinutes: 15 });
+    expect(driverHoursOf('KE')).toMatchObject({ shiftHours: 13, restHours: 9, breakAfterMinutes: 270, breakMinutes: 45, breakPartMinutes: 15 });
     expect(driverHoursOf(undefined)).toEqual(DRIVER_HOURS_DEFAULT);
     // The bounds, both ways, as a pure check the console's form and the impact read share.
-    expect(driverHoursBad(hours)).toBeUndefined();
+    expect(driverHoursBad({ ...DRIVER_HOURS_DEFAULT, ...hours })).toBeUndefined();
     expect(driverHoursBad(DRIVER_HOURS_DEFAULT)).toBeUndefined();
-    expect(driverHoursBad({ ...hours, breakMinutes: 20, breakPartMinutes: 25 })).toBe('breakPartMinutes');
-    expect(driverHoursBad({ ...hours, breakMinutes: 20, breakPartMinutes: 20 })).toBeUndefined();
+    expect(driverHoursBad({ ...DRIVER_HOURS_DEFAULT, ...hours, breakMinutes: 20, breakPartMinutes: 25 })).toBe('breakPartMinutes');
+    expect(driverHoursBad({ ...DRIVER_HOURS_DEFAULT, ...hours, breakMinutes: 20, breakPartMinutes: 20 })).toBeUndefined();
     // Refused before anything is written: each a whole number within its least and most, the part no longer than the break.
     for (const [bad, field] of [
       [{ ...hours, shiftHours: 5 }, 'shiftHours'],
@@ -187,7 +187,7 @@ describe('a country’s tick list', () => {
       } catch (err) {
         thrown = err;
       }
-      expect(String((thrown as Error)?.message)).toMatch(/five driving-hours figures/);
+      expect(String((thrown as Error)?.message)).toMatch(/every driving-hours figure/);
       expect((thrown as { params?: { field?: string } }).params?.field).toBe(field);
     }
     expect(() => list.tick('KE', 'driver_hours', { value: hours, source: 'why' }, amina, NOW)).toThrow(/Say why these figures/);
@@ -198,7 +198,8 @@ describe('a country’s tick list', () => {
     expect(() => list.confirm('KE', 'driver_hours', amina, NOW)).toThrow(/not the one who ticked it/);
     const done = list.confirm('KE', 'driver_hours', boris, NOW + 1000);
     expect(done.settings.find((s) => s.item === 'driver_hours')).toMatchObject({ state: 'done', current: { value: hours, source: why.source, confirmedBy: 'Boris Petrov' } });
-    expect(driverHoursOf('ke')).toEqual(hours);
+    // The day's five as ticked; the switches, the week and the heavy set as they were (the defaults).
+    expect(driverHoursOf('ke')).toEqual({ ...DRIVER_HOURS_DEFAULT, ...hours });
     expect(driverHoursOf('UG')).toEqual(DRIVER_HOURS_DEFAULT);
     // The waiting limits are untouched, and neither is a line of the law.
     expect(waitingLimitsOf('KE')).toEqual(WAITING_LIMITS_DEFAULT);
@@ -207,6 +208,63 @@ describe('a country’s tick list', () => {
     list.tick('KE', 'driver_hours', { value: { ...hours, shiftHours: 12 }, ...why }, boris, NOW + 2000);
     expect(list.summaries(['KE'])).toEqual([{ country: 'KE', done: 0, total: 2, waiting: 1, unclaimed: false }]);
     expect(driverHoursOf('KE').shiftHours).toBe(10);
+  });
+
+  it('2026-12-18 — the switches, the week and the heavy set: defaults until set, checked as strictly, an older answer reading the defaults', () => {
+    const why = { source: 'The national road transport act, hours of drivers' };
+    // The defaults: the reminder and the ending of a forgotten shift on; the week and the heavy set off, with the EU's figures ready.
+    expect(DRIVER_HOURS_DEFAULT).toMatchObject({ breakReminder: true, endForgottenShift: true, weeklyLimits: false, heavySet: false, weekHours: 60, weeklyRestHours: 24 });
+    expect(DRIVER_HOURS_DEFAULT.heavy).toEqual({ shiftHours: 13, restHours: 11, breakAfterMinutes: 270, breakMinutes: 45, breakPartMinutes: 15 });
+    const day = { shiftHours: 10, restHours: 11, breakAfterMinutes: 240, breakMinutes: 30, breakPartMinutes: 15 };
+    // Refused before anything is written: a switch that is not a yes or a no, a week's figure out of bounds, a heavy figure out of bounds.
+    for (const [value, field] of [
+      [{ ...day, weeklyLimits: 'yes' }, 'weeklyLimits'],
+      [{ ...day, breakReminder: 1 }, 'breakReminder'],
+      [{ ...day, weekHours: 39 }, 'weekHours'],
+      [{ ...day, weekHours: 71 }, 'weekHours'],
+      [{ ...day, weeklyRestHours: 23 }, 'weeklyRestHours'],
+      [{ ...day, weeklyRestHours: 49 }, 'weeklyRestHours'],
+      [{ ...day, heavy: { ...DRIVER_HOURS_DEFAULT.heavy, restHours: 13 } }, 'heavy.restHours'],
+      [{ ...day, heavy: { ...DRIVER_HOURS_DEFAULT.heavy, breakMinutes: 15, breakPartMinutes: 20 } }, 'heavy.breakPartMinutes'],
+    ] as const) {
+      let thrown: unknown;
+      try {
+        list.tick('KE', 'driver_hours', { value, ...why }, amina, NOW);
+      } catch (err) {
+        thrown = err;
+      }
+      expect((thrown as { params?: { field?: string } }).params?.field).toBe(field);
+    }
+    expect(list.view('KE').settings.find((s) => s.item === 'driver_hours')).toMatchObject({ state: 'open' });
+    // Switched by two: the week on, the reminder off, a heavy set of their own.
+    const heavy = { shiftHours: 12, restHours: 11, breakAfterMinutes: 270, breakMinutes: 45, breakPartMinutes: 15 };
+    list.tick('KE', 'driver_hours', { value: { ...day, weeklyLimits: true, breakReminder: false, weekHours: 56, heavySet: true, heavy }, ...why }, amina, NOW);
+    expect(driverHoursOf('KE').weeklyLimits).toBe(false);
+    list.confirm('KE', 'driver_hours', boris, NOW + 1000);
+    expect(driverHoursOf('KE')).toEqual({ ...DRIVER_HOURS_DEFAULT, ...day, weeklyLimits: true, breakReminder: false, weekHours: 56, heavySet: true, heavy });
+    // A form that sends the day's five alone changes only them: the switches in force stay.
+    list.tick('KE', 'driver_hours', { value: { ...day, shiftHours: 9 }, ...why }, boris, NOW + 2000);
+    list.confirm('KE', 'driver_hours', amina, NOW + 3000);
+    expect(driverHoursOf('KE')).toMatchObject({ shiftHours: 9, weeklyLimits: true, breakReminder: false, weekHours: 56, heavySet: true, heavy });
+    // An answer confirmed before the switches were asked holds the five alone: the defaults are read for the rest.
+    list.onModuleDestroy();
+    useCountryRuleBook(ruleBookOf({ TZ: { driver_hours: day } }));
+    expect(driverHoursOf('TZ')).toEqual({ ...DRIVER_HOURS_DEFAULT, ...day });
+    useCountryRuleBook(undefined);
+  });
+
+  it('2026-12-18 — the heavy set by the vehicle: over 3.5 tonnes by its registered weight, else a truck or a bus', () => {
+    expect(vehicleIsHeavy({ vehicleClass: 'truck' })).toBe(true);
+    expect(vehicleIsHeavy({ vehicleClass: 'bus' })).toBe(true);
+    expect(vehicleIsHeavy({ vehicleClass: 'van' })).toBe(false);
+    expect(vehicleIsHeavy({ vehicleClass: 'van', towLimits: { grossKg: 4200 } })).toBe(true);
+    expect(vehicleIsHeavy({ vehicleClass: 'van', towLimits: { grossKg: 3500 } })).toBe(false);
+    expect(vehicleIsHeavy(undefined)).toBe(false);
+    const on = { ...DRIVER_HOURS_DEFAULT, heavySet: true, heavy: { ...DRIVER_HOURS_DEFAULT.heavy, shiftHours: 12 } };
+    expect(hoursForVehicle(on, true)).toMatchObject({ shiftHours: 12, restHours: 11 });
+    expect(hoursForVehicle(on, false)).toMatchObject({ shiftHours: 13, restHours: 9 });
+    // Off: the light set whatever the vehicle.
+    expect(hoursForVehicle({ ...on, heavySet: false }, true)).toMatchObject({ shiftHours: 13, restHours: 9 });
   });
 
   it('a hand-built rule book, for specs that need a country’s rules without the service', () => {

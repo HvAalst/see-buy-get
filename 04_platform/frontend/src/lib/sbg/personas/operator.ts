@@ -1308,6 +1308,8 @@ export function createOperatorApi(sbg: SbgClient) {
             params: { path: { country }, query: Object.fromEntries(Object.entries(figures).map(([k, v]) => [k, String(v)])) },
           } as never) as never,
       ),
+    /** 2026-12-18 — a driver's shifts as a spreadsheet file, for staff (the driver's own export, in the reader's language). */
+    driverShiftsExport: (did: string) => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/{did}/shifts/export', { params: { path: { did } }, parseAs: 'text' })),
     /** 2026-12-18 — what these driving hours would do at once in the country: drivers past a lower shift limit, drivers who would rest longer. */
     driverHoursImpact: (country: string, figures: Record<string, number>) =>
       sbg.request<{ country: string; current: Record<string, number>; next: Record<string, number>; overShift: number; restLonger: number }>(

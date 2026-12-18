@@ -38,6 +38,11 @@ export class VehicleUse extends UseTotals {
   capacityKg: number;
   siteId: string;
   siteName: string;
+  /**
+   * 2026-12-18 — the day it last went out (YYYY-MM-DD): the day its last shift ended, or today while one runs; kept on the vehicle when
+   * its shifts are long deleted. Absent where it never went out.
+   */
+  @ApiPropertyOptional() lastUsedOn?: string;
 }
 
 export class SiteUse extends UseTotals {

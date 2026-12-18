@@ -274,7 +274,20 @@ export interface SessionView {
    * owed after a working day (`restOwed`: this shift is one already, so ending it now owes the rest). Off duty and resting: `restUntil` is when the next shift can start, and
    * `tellWhenRested` that they asked to be told at that moment.
    */
-  hours?: { onDuty: number; limit: number; over: boolean; near?: boolean; restOwed?: boolean; restHours: number; restUntil?: string; tellWhenRested?: boolean };
+  hours?: {
+    onDuty: number;
+    limit: number;
+    over: boolean;
+    near?: boolean;
+    restOwed?: boolean;
+    restHours: number;
+    restUntil?: string;
+    tellWhenRested?: boolean;
+    /** 2026-12-18 — the rest running is the weekly one: `restHours` is its length. */
+    restWeekly?: boolean;
+    /** 2026-12-18 — the week, where the country counts one: hours on shift since Sunday, its limit, past it, its last hour. */
+    week?: { hours: number; limit: number; over: boolean; near?: boolean };
+  };
   /**
    * 2026-12-18 — the break (shift-breaks.ts): the one running (`from`, `until`), or — to the driver's own sign-in — that one is due: how
    * long on shift since the last (breaks not counted), since when, and whether that was a break's end or the shift's start.

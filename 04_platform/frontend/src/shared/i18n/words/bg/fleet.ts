@@ -344,6 +344,7 @@ export const words: Record<string, string> = {
   "fleet.use.nothing": "Нищо не е превозено",
   "fleet.use.offRoad": "{n, plural, one {# ден} other {# дни}} извън движение",
   "fleet.use.idle": "{n, plural, one {# ден} other {# дни}} без работа",
+  "fleet.use.lastUsed": "Последно излизане на {day}",
   "fleet.plan.trip": "Пътуване {no} · товари в {start}",
   "fleet.plan.trip.opens": "Стои {by} в {site}, докато отвори",
   "fleet.plan.trip.bay": "Чака {by} в {site} за товарна рампа",

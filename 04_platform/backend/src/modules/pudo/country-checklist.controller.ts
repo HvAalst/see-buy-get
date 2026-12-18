@@ -10,7 +10,7 @@ import { EntityService } from '../../foundation/entity/entity.service';
 import { FxService } from '../../foundation/money/fx.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { ClosedBoxService } from './closed-box.service';
-import { driverHoursBad, driverHoursOf, waitingLimitsBad, waitingLimitsOf, type DriverHours, type WaitingLimits, type WaitingTold } from './country-checklist';
+import { driverHoursBad, driverHoursOf, waitingLimitsBad, waitingLimitsOf, type DriverDayFigures, type DriverHours, type WaitingLimits, type WaitingTold } from './country-checklist';
 import { CountryChecklistService, type CountryChecklistView } from './country-checklist.service';
 import { FleetService } from './fleet.service';
 import { refused } from './notice-words/refuse';
@@ -24,7 +24,9 @@ export class ChecklistTickDto {
    * A criminal record: `{ asked: [shop|hub|driver] }`, empty where the law asks it of nobody. 2026-12-17 — the country's own waiting
    * limits (`waiting_limits`): `{ recordRemindDays, recordOverdueDays, boxAtShopDays, boxWithDriverDays }`, whole days within bounds;
    * `source` is then why these figures. 2026-12-18 — its driving hours (`driver_hours`): `{ shiftHours, restHours, breakAfterMinutes,
-   * breakMinutes, breakPartMinutes }`, whole numbers within bounds, the smallest part no longer than the break.
+   * breakMinutes, breakPartMinutes }`, whole numbers within bounds, the smallest part no longer than the break; and, each optional (left
+   * out: the one in force), `weekHours`, `weeklyRestHours`, the switches `breakReminder`, `endForgottenShift`, `weeklyLimits`, `heavySet`
+   * (true or false), and `heavy: { the same five }` for a vehicle over 3.5 tonnes.
    */
   @ApiProperty({ type: 'object', additionalProperties: true, example: { keptDays: 30, notice: 'app', after: 'charity', shopDoes: 'to_hub' } })
   @IsObject()
@@ -177,11 +179,12 @@ export class CountryChecklistController {
     @Query('breakMinutes') breakMinutes?: string,
     @Query('breakPartMinutes') breakPartMinutes?: string,
   ): DriverHoursImpactView {
-    const q: Partial<Record<keyof DriverHours, string>> = { shiftHours, restHours, breakAfterMinutes, breakMinutes, breakPartMinutes };
+    const q: Partial<Record<keyof DriverDayFigures, string>> = { shiftHours, restHours, breakAfterMinutes, breakMinutes, breakPartMinutes };
     const c = this.checklists.view(country).country;
     const current = driverHoursOf(c);
-    const figure = (k: keyof DriverHours) => (q[k] === undefined || q[k] === '' ? current[k] : /^\d{1,4}$/.test(String(q[k]).trim()) ? Number(q[k]) : NaN);
-    const next: DriverHours = { shiftHours: figure('shiftHours'), restHours: figure('restHours'), breakAfterMinutes: figure('breakAfterMinutes'), breakMinutes: figure('breakMinutes'), breakPartMinutes: figure('breakPartMinutes') };
+    const figure = (k: keyof DriverDayFigures) => (q[k] === undefined || q[k] === '' ? current[k] : /^\d{1,4}$/.test(String(q[k]).trim()) ? Number(q[k]) : NaN);
+    // 2026-12-18 — the day's figures asked about; the switches, the week and the heavy set as they are in force.
+    const next: DriverHours = { ...current, shiftHours: figure('shiftHours'), restHours: figure('restHours'), breakAfterMinutes: figure('breakAfterMinutes'), breakMinutes: figure('breakMinutes'), breakPartMinutes: figure('breakPartMinutes') };
     const wrong = driverHoursBad(next);
     if (wrong) throw refused('VALIDATION_FAILED', said('refuse.checklist.hoursOutOfBounds'), { field: wrong });
     return { country: c, current, next, ...this.fleet.hoursImpact(c, next) };

@@ -1,0 +1,45 @@
+# THE UNIT TESTS WITH THE CLOCK MOVED FORWARD (2026-12-18). A backend test passed for weeks, then failed the day today passed a fixed day
+# written in it. The common practice against such time bombs: run the tests now and then with the clock moved forward, so a test that
+# only holds near the day it was written fails here first, long before the calendar reaches it. Only Date is moved (400 days: past any
+# yearly figure, a retention of 12 months included); every timer runs as it does (04_platform/backend/test/days-ahead.ts).
+#
+# It reports and stops nothing else: a failure here is a test to fix by passing its own time, never a reason to hold a release.
+name: Tests with the clock ahead
+
+on:
+  schedule:
+    - cron: '0 3 * * 0' # Sunday 03:00 UTC: a week runs Sunday to Saturday
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Days ahead of today
+        required: false
+        default: '400'
+
+concurrency:
+  group: clock-ahead
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend unit tests, clock ahead
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: 04_platform/backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: 04_platform/backend/package-lock.json
+      - run: npm ci
+      # The store's own Postgres tests need a database this run does not start; they skip without one, as on a laptop.
+      - name: Unit tests, the clock moved ahead
+        run: npm test -- --reporters=default --reporters=github-actions
+        env:
+          SBG_TEST_DAYS_AHEAD: ${{ github.event.inputs.days || '400' }}

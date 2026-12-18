@@ -12,7 +12,7 @@ import { VehicleService } from './vehicle.service';
 import { DriverService } from './driver.service';
 import { FleetService, HOURS_NEAR_LIMIT_H, MAX_ON_DUTY_HOURS, MIN_REST_HOURS, REST_NOTICE_LATE_MS } from './fleet.service';
 import { DispatchService } from './dispatch.service';
-import { ruleBookOf, useCountryRuleBook } from './country-checklist';
+import { DRIVER_HOURS_DEFAULT, ruleBookOf, useCountryRuleBook } from './country-checklist';
 import { RouteConstraintService } from './route-constraint.service';
 import { WalletGateService } from './wallet-gate.service';
 import { CargoService } from './cargo.service';
@@ -467,6 +467,133 @@ describe('a driver is told about their hours, by the clock', () => {
       expect(fleet.hoursImpact(country, { shiftHours: MAX_ON_DUTY_HOURS, restHours: MIN_REST_HOURS }, now)).toEqual({ overShift: 0, restLonger: 0 });
       // Another country's drivers are not counted.
       expect(fleet.hoursImpact('ZZ', { shiftHours: 6, restHours: 12 }, now)).toEqual({ overShift: 0, restLonger: 0 });
+    });
+  });
+  /* ---------------------------------------------- the switches, the week and the heavy set (2026-12-18) -- */
+
+  describe('what a country switches on or off', () => {
+    afterEach(() => useCountryRuleBook(undefined));
+    /** The driver's country sets its hours: the defaults, and what is given over them. */
+    const hoursOf = (did: string, over: Record<string, unknown>) => {
+      const country = drivers.countryOfWork(did);
+      useCountryRuleBook(ruleBookOf({ [country]: { driver_hours: { ...DRIVER_HOURS_DEFAULT, ...over } as never } }));
+      return country;
+    };
+    /** A shift that ran from one moment to another, ended. */
+    function aShift(d: { did: string; vehicleId: string }, from: string | number, to: string | number) {
+      fleet.couple(d.did, d.vehicleId);
+      const shift = fleet.activeForDriver(d.did)!;
+      fleet.uncouple(d.did);
+      shift.startedAt = new Date(from).toISOString();
+      shift.endedAt = new Date(to).toISOString();
+      return shift;
+    }
+
+    it('the week, on: Sunday to Saturday on the country’s clock, breaks not counted; past it nothing new, said as the week, told once with the office', async () => {
+      const office = aFleet();
+      const d = aDriver(office);
+      // Kenya keeps one clock, three hours ahead of UTC all year: its week began Sunday 13 December at 00:00 there, 12 December 21:00 UTC.
+      expect(drivers.countryOfWork(d.did)).toBe('KE');
+      // Saturday 15:00–22:00 UTC: one hour of it after Saturday midnight in Nairobi.
+      aShift(d, '2026-12-12T15:00:00Z', '2026-12-12T22:00:00Z');
+      aShift(d, '2026-12-14T05:00:00Z', '2026-12-14T19:00:00Z');
+      const tue = aShift(d, '2026-12-15T05:00:00Z', '2026-12-15T19:00:00Z');
+      tue.breaks = [{ from: '2026-12-15T10:00:00Z', until: '2026-12-15T11:00:00Z' }];
+      const wed = Date.parse('2026-12-16T09:00:00Z');
+      onShiftFor(d, 9, wed);
+      // Off (the default): the week is not counted.
+      expect(fleet.hoursFor(d.did, wed).week).toBeUndefined();
+      hoursOf(d.did, { weeklyLimits: true, weekHours: 40 });
+      // 1 + 14 + (14 less the hour's break) + 9 on this shift.
+      expect(fleet.weekHoursOf(d.did, wed)).toBe(37);
+      expect(fleet.overHours(d.did, wed + 3 * H)).toBe(false);
+      expect(fleet.hoursFor(d.did, wed + 3 * H).week).toEqual({ hours: 40, limit: 40, over: false, near: true });
+      const past = wed + 3 * H + MIN;
+      expect(fleet.overHours(d.did, past)).toBe(true);
+      expect(fleet.hoursFor(d.did, past)).toMatchObject({ over: false, week: { limit: 40, over: true } });
+      // A door that refuses new work says the week, not a shift limit not reached.
+      const words = fleet.overHoursSaid(d.did, past);
+      expect(words).toEqual({ key: 'refuse.dispatch.weekHoursOver', vars: { hours: 40, limit: 40 } });
+      // Told once a week, the office too.
+      await dispatcher.sweepHours(past);
+      expect(titles(d.did)).toContain('Your week’s hours are reached');
+      expect(told(office).map((n) => n.title)).toContain(`${d.name} has reached the week’s hours`);
+      const before = told(d.did).length;
+      await dispatcher.sweepHours(past + 10 * MIN);
+      expect(told(d.did)).toHaveLength(before);
+      // Switched off again: no week, and new work is taken.
+      hoursOf(d.did, { weeklyLimits: false, weekHours: 40 });
+      expect(fleet.overHours(d.did, past)).toBe(false);
+    });
+
+    it('the weekly rest, on: no unbroken 24 hours in the 7 days before a start refuses it with when, and tells them then; off, it starts', async () => {
+      const d = aDriver();
+      const now = Date.now();
+      // Ten-hour days with fourteen hours between them for nine days: every daily rest kept, never a weekly one.
+      for (let i = 8; i >= 0; i -= 1) aShift(d, now - 20 * H - i * 24 * H, now - 10 * H - i * 24 * H);
+      expect(() => fleet.couple(d.did, d.vehicleId)).not.toThrow();
+      // The start just made ends at once: a coupling under fifteen minutes breaks no rest.
+      fleet.uncouple(d.did);
+      hoursOf(d.did, { weeklyLimits: true });
+      let thrown: unknown;
+      try {
+        fleet.couple(d.did, d.vehicleId);
+      } catch (err) {
+        thrown = err;
+      }
+      expect(String((thrown as Error).message)).toMatch(/no unbroken rest of 24 hours in the last 7 days/);
+      const until = new Date(now - 10 * H + 24 * H).toISOString();
+      expect((thrown as { params?: { restUntil?: string } }).params?.restUntil).toBe(until);
+      expect(fleet.hoursFor(d.did, now)).toMatchObject({ restUntil: until, restWeekly: true, restHours: 24, tellWhenRested: true });
+      // Asked by trying: told at that minute.
+      await dispatcher.sweepHours(Date.parse(until) + MIN);
+      expect(titles(d.did)).toContain('Your rest is over');
+      // Off: it starts.
+      hoursOf(d.did, { weeklyLimits: false });
+      expect(() => fleet.couple(d.did, d.vehicleId)).not.toThrow();
+    });
+
+    it('the heavy set, on: a shift on a truck works under it — its limit, its rest after; off, the light set', () => {
+      const d = aDriver();
+      const heavy = { shiftHours: 10, restHours: 12, breakAfterMinutes: 270, breakMinutes: 45, breakPartMinutes: 15 };
+      hoursOf(d.did, { heavySet: false, heavy });
+      const now = onShiftFor(d, 5);
+      expect(fleet.hoursFor(d.did, now)).toMatchObject({ limit: 13, restHours: 9 });
+      hoursOf(d.did, { heavySet: true, heavy });
+      expect(fleet.hoursRuleOf(d.did)).toMatchObject({ shiftHours: 10, restHours: 12 });
+      expect(fleet.hoursFor(d.did, now)).toMatchObject({ limit: 10, restHours: 12 });
+      expect(fleet.overHours(d.did, now + 5 * H - MIN)).toBe(false);
+      expect(fleet.overHours(d.did, now + 5 * H + MIN)).toBe(true);
+      // Ended: the rest after it is the truck's day's.
+      fleet.uncouple(d.did);
+      expect(fleet.restUntil(d.did)).toBe(new Date(Date.parse(fleet.shiftsOfDriver(d.did)[0].endedAt!) + 12 * H).toISOString());
+    });
+
+    it('the break reminder, off: no bell that a break is due and no "time for a break" on Home; on, both', async () => {
+      const d = aDriver();
+      const now = onShiftFor(d, 5);
+      hoursOf(d.did, { breakReminder: false });
+      expect(fleet.breakFor(d.did, true, now)).toEqual({});
+      expect(fleet.takeBreakNotices(now).filter((n) => n.kind === 'due')).toEqual([]);
+      expect(await dispatcher.sweepBreaks(now)).toBe(0);
+      hoursOf(d.did, { breakReminder: true });
+      expect(fleet.breakFor(d.did, true, now)?.due).toMatchObject({ afterBreak: false });
+      expect(await dispatcher.sweepBreaks(now)).toBe(1);
+    });
+
+    it('a vehicle keeps the day it was last used when its shifts are deleted, never moved back, with nobody’s name', () => {
+      const d = aDriver();
+      const shift = aShift(d, Date.now() - 5 * H, Date.now() - H);
+      const today = new Date().toISOString().slice(0, 10);
+      expect(vehicles.get(d.vehicleId).lastUsedOn).toBe(today);
+      expect(fleet.forgetShift(shift.assignmentId)).toBe(true);
+      expect(fleet.shiftsOfVehicle(d.vehicleId)).toEqual([]);
+      // Plate claims and the fleet's use of its vehicles read "when it last went out" from here.
+      expect(fleet.lastShiftOn(d.vehicleId)).toBe(today);
+      // A day, and nothing else: not when in the day, not who.
+      expect(vehicles.get(d.vehicleId).lastUsedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      vehicles.noteUsedOn(d.vehicleId, '2020-01-01T00:00:00Z');
+      expect(vehicles.get(d.vehicleId).lastUsedOn).toBe(today);
     });
   });
 });

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, ErrorNote, Listing } from '../../../shared/ui';
-import { useT } from '../../../shared/i18n';
+import { formatDate, useT } from '../../../shared/i18n';
 import { shiftDay, useLines, weekEnding, type FleetUse, type SitesApi } from '../sites';
 import { localDay } from '../../../shared/upkeep/care';
 
@@ -87,6 +87,8 @@ export function UseCard({ api }: { api: SitesApi }) {
                                 {line}
                               </span>
                             ))}
+                            {/* 2026-12-18 — the day it last went out, kept on the vehicle when its shifts are long deleted. */}
+                            {v.lastUsedOn ? <span class="row__s">{t('fleet.use.lastUsed', { day: formatDate(`${v.lastUsedOn}T12:00:00Z`) })}</span> : null}
                           </span>
                         </li>
                       ))}

@@ -358,6 +358,7 @@ export const enFleet = {
   'fleet.use.nothing': 'Nothing carried',
   'fleet.use.offRoad': '{n, plural, one {# day} other {# days}} off the road',
   'fleet.use.idle': '{n, plural, one {# day} other {# days}} idle',
+  'fleet.use.lastUsed': 'Last out on {day}',
   'fleet.plan.trip': 'Trip {no} · loads {start}',
   'fleet.plan.trip.opens': 'Stands {by} at {site} until it opens',
   'fleet.plan.trip.bay': 'Waits {by} at {site} for a loading bay',

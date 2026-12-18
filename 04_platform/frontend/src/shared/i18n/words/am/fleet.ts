@@ -344,6 +344,7 @@ export const words: Record<string, string> = {
   "fleet.use.nothing": "ምንም አልተጓጓዘም",
   "fleet.use.offRoad": "{n, plural, one {# ቀን} other {# ቀናት}} ከመንገድ ውጭ",
   "fleet.use.idle": "{n, plural, one {# ቀን} other {# ቀናት}} ሥራ ፈት",
+  "fleet.use.lastUsed": "ለመጨረሻ ጊዜ የወጣው {day}",
   "fleet.plan.trip": "ጉዞ {no} · መጫን {start}",
   "fleet.plan.trip.opens": "እስኪከፈት ድረስ በ{site} {by} ይቆማል",
   "fleet.plan.trip.bay": "ለመጫኛ ቦታ በ{site} {by} ይጠብቃል",

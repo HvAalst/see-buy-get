@@ -666,6 +666,14 @@ describe('FP8 — the shift clock', () => {
     expect(hoursWords({ onDuty: 13.1, limit: 13, over: true, near: true }, t)).toBe('On duty 13.1 h — over the 13 h limit');
   });
 
+  it('says the week where the country counts one, as the server says it: past it, or its last hour, before the shift’s line', () => {
+    expect(hoursWords({ onDuty: 2, limit: 13, over: false, week: { hours: 60.4, limit: 60, over: true } }, t)).toBe('This week 60 hours on shift — over the week’s 60 hours');
+    expect(hoursWords({ onDuty: 2, limit: 13, over: false, week: { hours: 59.2, limit: 60, over: false, near: true } }, t)).toBe('This week 59 hours on shift of 60 hours — less than an hour left');
+    expect(hoursWords({ onDuty: 2, limit: 13, over: false, week: { hours: 30, limit: 60, over: false } }, t)).toBe('On duty 2 h of 13 h');
+    // The shift's own limit stays the first news.
+    expect(hoursWords({ onDuty: 13.1, limit: 13, over: true, week: { hours: 61, limit: 60, over: true } }, t)).toBe('On duty 13.1 h — over the 13 h limit');
+  });
+
   it('ending a shift: promises "any time" only where no rest will be owed', () => {
     expect(afterShiftLine({ restHours: 9 }, t)).toBe('You can start a new shift any time');
     expect(afterShiftLine(undefined, t)).toBe('You can start a new shift any time');

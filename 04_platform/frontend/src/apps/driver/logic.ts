@@ -688,9 +688,12 @@ export function loadSignalSaid(refused: { code: string } | null | undefined, pro
 }
 
 /** FP8 — the shift clock in one line: how long on duty against the limit, and the plain word once it is passed. */
-export function hoursWords(h: { onDuty: number; limit: number; over: boolean; near?: boolean } | undefined, t: Translate): string | null {
+export function hoursWords(h: { onDuty: number; limit: number; over: boolean; near?: boolean; week?: { hours: number; limit: number; over: boolean; near?: boolean } } | undefined, t: Translate): string | null {
   if (!h) return null;
   if (h.over) return t('driver.home.hoursOverLine', { onDuty: h.onDuty, limit: h.limit });
+  // 2026-12-18 — the week, where the country counts one (the server says so): past it, or its last hour, said before the shift's line.
+  if (h.week?.over) return t('driver.home.weekOverLine', { hours: Math.floor(h.week.hours), limit: h.week.limit });
+  if (h.week?.near) return t('driver.home.weekNearLine', { hours: Math.floor(h.week.hours), limit: h.week.limit });
   // The last hour is said as the last hour: it is the last moment the news is of any use.
   return t(h.near ? 'driver.home.hoursNearLine' : 'driver.home.hoursLine', { onDuty: h.onDuty, limit: h.limit });
 }
@@ -795,13 +798,16 @@ export function afterShiftLine(h: { restOwed?: boolean; restHours: number } | un
  * way to learn it was to start a shift and be refused — and whether they have asked to be told at that moment.
  */
 export function restSays(
-  h: { restUntil?: string; tellWhenRested?: boolean; restHours: number } | undefined,
+  h: { restUntil?: string; tellWhenRested?: boolean; restHours: number; restWeekly?: boolean } | undefined,
   t: Translate,
   clock: (iso: string) => string,
 ): { title: string; detail: string; asked: boolean } | null {
   if (!h?.restUntil) return null;
   const asked = Boolean(h.tellWhenRested);
-  return { title: t('driver.home.restTitle', { time: clock(h.restUntil) }), detail: t(asked ? 'driver.home.restAsked' : 'driver.home.restDetail', { rest: h.restHours }), asked };
+  // 2026-12-18 — the weekly rest, where it is the one running: its own words, and its length.
+  const key = h.restWeekly ? (asked ? 'driver.home.restAskedWeek' : 'driver.home.restDetailWeek') : asked ? 'driver.home.restAsked' : 'driver.home.restDetail';
+  const detail = t(key, { rest: h.restHours });
+  return { title: t('driver.home.restTitle', { time: clock(h.restUntil) }), detail, asked };
 }
 
 /** Loading a bag books the driver's payout against their badge; without one, nothing is booked. */

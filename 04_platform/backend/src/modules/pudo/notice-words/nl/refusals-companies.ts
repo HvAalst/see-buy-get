@@ -246,7 +246,7 @@ export const NL_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.checklist.sayWhyTheseFigures': 'Zeg in een paar woorden waarom deze getallen: het wordt bij de afvinklijst bewaard',
   'refuse.checklist.figuresOutOfBounds': 'Geef alle vier getallen in hele dagen, elk tussen zijn minste en meeste, en laat medewerkers het minstens een week na de herinnering weten',
   // 2026-12-18 — a country's driving hours on its tick list (driver_hours).
-  'refuse.checklist.hoursOutOfBounds': 'Geef alle vijf getallen van de rijtijden als hele getallen, elk tussen zijn minste en meeste, en het kleinste deel van een pauze niet langer dan de pauze',
+  'refuse.checklist.hoursOutOfBounds': 'Geef elk getal van de rijtijden als heel getal, elk tussen zijn minste en meeste, het kleinste deel van een pauze niet langer dan de pauze, en elke schakelaar aan of uit',
   'refuse.checklist.hubRecordNotDeclared': 'De wet van {country} vraagt de eigenaar van een hub te verklaren dat hij geen strafblad heeft: vink “Ik heb geen strafblad, en SeeBuyGet mag dat controleren.” aan',
   'refuse.checklist.keptDaysNotOver': 'De wet van {country} bewaart goederen die niemand ophaalt {days} dagen na de kennisgeving: dit pakket mag vanaf {day} worden afgesloten',
   'refuse.record.notAsked': 'De wet van dit land vraagt hier geen verklaring over een strafblad: er is niets te verklaren',

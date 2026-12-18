@@ -6,6 +6,8 @@ import { PersistentMap } from '../../foundation/store/persistent-map';
 import {
   CHECKLIST_ITEMS,
   driverHoursBad,
+  driverHoursOf,
+  DRIVER_DAY_FIELDS,
   RECORD_WHO,
   SETTING_ITEMS,
   SHOP_DOES,
@@ -200,7 +202,7 @@ export class CountryChecklistService implements CountryRuleBook, OnModuleDestroy
     // Every check first: nothing is written before each has passed.
     const c = this.countryOf(country);
     const it = this.itemOf(item);
-    const value = this.valueOf(it, input.value);
+    const value = this.valueOf(it, input.value, c);
     const source = text(input.source, 300);
     // 2026-12-17 — a country's own figures are no law: the reason they are what they are is kept instead, in the same place.
     if (source.length < 5) throw refused('FIELD_REQUIRED', said(isSetting(it) ? 'refuse.checklist.sayWhyTheseFigures' : 'refuse.checklist.sayWhereTheLawIs'), { field: 'source' });
@@ -258,7 +260,7 @@ export class CountryChecklistService implements CountryRuleBook, OnModuleDestroy
   }
 
   /** The answer, checked whole: every part of it said, each one of the choices there are. */
-  private valueOf<K extends CountryItem>(item: K, raw: unknown): ChecklistValues[K] {
+  private valueOf<K extends CountryItem>(item: K, raw: unknown, country: string): ChecklistValues[K] {
     const v = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
     const bad = (field: string) => refused('VALIDATION_FAILED', said('refuse.checklist.answerEveryPart'), { field });
     if (item === 'waiting_limits') {
@@ -269,11 +271,29 @@ export class CountryChecklistService implements CountryRuleBook, OnModuleDestroy
       return limits as ChecklistValues[K];
     }
     if (item === 'driver_hours') {
-      // 2026-12-18 — all five, each a whole number within its floor and ceiling (DRIVER_HOURS_BOUNDS), the smallest part no longer than the break.
-      const hours = { shiftHours: v.shiftHours, restHours: v.restHours, breakAfterMinutes: v.breakAfterMinutes, breakMinutes: v.breakMinutes, breakPartMinutes: v.breakPartMinutes };
+      // 2026-12-18 — the day's five, each a whole number within its floor and ceiling (DRIVER_HOURS_BOUNDS), the smallest part no longer than
+      // the break. The switches, the week's two and the heavy set, where a tick leaves one out, are the ones in force (else the defaults):
+      // a form from before they were asked changes only what it shows; any given is checked as strictly as the five.
+      const was = driverHoursOf(country);
+      const heavyIn = v.heavy && typeof v.heavy === 'object' ? (v.heavy as Record<string, unknown>) : {};
+      const pick = (k: string, fallback: unknown, from: Record<string, unknown> = v) => (from[k] === undefined ? fallback : from[k]);
+      const hours = {
+        shiftHours: v.shiftHours,
+        restHours: v.restHours,
+        breakAfterMinutes: v.breakAfterMinutes,
+        breakMinutes: v.breakMinutes,
+        breakPartMinutes: v.breakPartMinutes,
+        weekHours: pick('weekHours', was.weekHours),
+        weeklyRestHours: pick('weeklyRestHours', was.weeklyRestHours),
+        breakReminder: pick('breakReminder', was.breakReminder),
+        endForgottenShift: pick('endForgottenShift', was.endForgottenShift),
+        weeklyLimits: pick('weeklyLimits', was.weeklyLimits),
+        heavySet: pick('heavySet', was.heavySet),
+        heavy: Object.fromEntries(DRIVER_DAY_FIELDS.map((f) => [f, pick(f, was.heavy[f], heavyIn)])),
+      };
       const wrong = driverHoursBad(hours);
       if (wrong) throw refused('VALIDATION_FAILED', said('refuse.checklist.hoursOutOfBounds'), { field: wrong });
-      return hours as ChecklistValues[K];
+      return hours as unknown as ChecklistValues[K];
     }
     if (item === 'unclaimed_goods') {
       const keptDays = Number(v.keptDays);

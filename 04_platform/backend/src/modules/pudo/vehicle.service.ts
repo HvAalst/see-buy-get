@@ -426,6 +426,14 @@ export class VehicleService {
     return this.vehicles.get(vehicleId);
   }
 
+  /** 2026-12-18 — a shift with it ended at `endedAt`: the day kept as its "last used on" (never moved back by a shift ended late). */
+  noteUsedOn(vehicleId: string, endedAt: string): void {
+    const v = this.vehicles.get(vehicleId);
+    const day = endedAt.slice(0, 10);
+    if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(day) || (v.lastUsedOn && v.lastUsedOn >= day)) return;
+    this.vehicles.set(vehicleId, { ...v, lastUsedOn: day });
+  }
+
   /** The order as staff read it: when, why, and who made it, from the staff history, where the name is staff's alone. */
   outOfServiceShown(vehicleId: string): VehicleOutOfServiceShown | undefined {
     const order = this.vehicles.get(vehicleId)?.outOfService;

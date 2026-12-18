@@ -1605,8 +1605,8 @@ export class DispatchService {
     if (!vehicle) throw refused('NOT_COUPLED', said('refuse.dispatch.driverIsNoLongerCoupled'));
     // 2026-12-07 — FP8 for a bag as for a load (lockFreightToDriver asks it of freight): over the shift limit, no bag is reserved.
     if (offer.kind === 'tote' && this.fleet.overHours(offer.driverDid, now)) {
-      const h = this.fleet.hoursFor(offer.driverDid, now);
-      throw refused('HOURS_EXCEEDED', said('refuse.dispatch.onDutyHOverThe', { onDuty: h.onDuty, limit: h.limit }));
+      // 2026-12-18 — the shift's limit or the week's, whichever stopped it, said as such.
+      throw refused('HOURS_EXCEEDED', this.fleet.overHoursSaid(offer.driverDid, now));
     }
     if (offer.weightKg > this.remainingCapacity(offer.driverDid)) throw refused('CAPACITY_EXCEEDED', said('refuse.dispatch.notEnoughRemainingCapacityFor'));
     // …and room in the hold for one more BAG. Kilos are not the binding constraint on a line-haul: a driver
@@ -1733,8 +1733,8 @@ export class DispatchService {
     // FP8 — over the shift limit: what is aboard is delivered, nothing new is taken. The board marks it, the offers
     // stop, and this — the one commit — refuses it, so an office cannot put a load on a driver the board would not.
     if (this.fleet.overHours(driverDid, now)) {
-      const h = this.fleet.hoursFor(driverDid, now);
-      throw refused('HOURS_EXCEEDED', said('refuse.dispatch.onDutyHOverThe', { onDuty: h.onDuty, limit: h.limit }));
+      // 2026-12-18 — the shift's limit or the week's, whichever stopped it, said as such.
+      throw refused('HOURS_EXCEEDED', this.fleet.overHoursSaid(driverDid, now));
     }
     // 2026-12-07 — and a driver kept off the road takes on nothing new, by whichever door: the office hears the driver's name and
     // why (it was told of each already); a poster accepting a price, only that the driver cannot now. The doors a driver uses
@@ -3684,10 +3684,7 @@ export class DispatchService {
     // 2026-12-07 — a driver kept off the road since taking them on is given no bag: why, in their words.
     if (!this.fleet.takesNew(driverDid, now)) return this.fleet.notTakingSaid(driverDid, 'driver', now);
     // …and none over the shift limit (FP8), as a claim refuses one.
-    if (this.fleet.overHours(driverDid, now)) {
-      const h = this.fleet.hoursFor(driverDid, now);
-      return said('refuse.dispatch.onDutyHOverThe', { onDuty: h.onDuty, limit: h.limit });
-    }
+    if (this.fleet.overHours(driverDid, now)) return this.fleet.overHoursSaid(driverDid, now);
     const vehicle = this.fleet.vehicleForDriver(driverDid);
     if (!vehicle) return said('pickupAhead.refused.reason.noVehicle');
     const tote = this.totes.requireByCode(code);

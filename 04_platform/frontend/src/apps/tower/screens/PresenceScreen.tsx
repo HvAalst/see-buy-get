@@ -70,9 +70,13 @@ import {
   HOURS_BOUNDS_LABEL,
   HOURS_FIELDS,
   HOURS_LABEL,
+  HOURS_SWITCHES,
   SETTING_DEFAULT,
+  SWITCH_HINT,
+  SWITCH_LABEL,
+  WEEK_FIELDS,
   hoursImpactFigures,
-  type DriverHours,
+  type DriverDayFigures,
   type DriverHoursImpact,
   type WaitingLimits,
   type WaitingLimitsImpact,
@@ -892,7 +896,7 @@ function TickRow(props: {
   /** 2026-12-17 (round 5, V3) — reads what these waiting figures would raise at once in the country (the country's own figures only). */
   impact?: (figures: WaitingLimits) => Promise<{ error?: unknown; data?: unknown }>;
   /** 2026-12-18 — reads what these driving hours would do at once in the country (its driving hours only). */
-  hoursImpact?: (figures: DriverHours) => Promise<{ error?: unknown; data?: unknown }>;
+  hoursImpact?: (figures: DriverDayFigures) => Promise<{ error?: unknown; data?: unknown }>;
 }) {
   const t = useT();
   const { view, busy, editing, declining } = props;
@@ -1068,7 +1072,7 @@ function LimitsImpact({ figures, read }: { figures: WaitingLimits | null; read: 
  * lower shift limit stops new work at once for a driver already past it, a longer rest keeps drivers off duty longer. Said before it is
  * proposed and before it is confirmed, as for the waiting limits. Read from the server a moment after the last figure typed.
  */
-function HoursImpact({ figures, read }: { figures: DriverHours | null; read: (figures: DriverHours) => Promise<{ error?: unknown; data?: unknown }> }) {
+function HoursImpact({ figures, read }: { figures: DriverDayFigures | null; read: (figures: DriverDayFigures) => Promise<{ error?: unknown; data?: unknown }> }) {
   const t = useT();
   const key = figures ? JSON.stringify(figures) : '';
   const [shown, setShown] = useState<{ key: string; overShift: number; restLonger: number } | { key: string; failed: true } | null>(null);
@@ -1132,6 +1136,41 @@ function TickForm({ item, draft, set }: { item: ChecklistItem; draft: ChecklistD
                 <input class="cinput" type="number" inputMode="numeric" min={DRIVER_HOURS_BOUNDS[f].least} max={DRIVER_HOURS_BOUNDS[f].most} step="1" value={draft.hours[f]} onInput={(e) => set({ hours: { ...draft.hours, [f]: e.currentTarget.value } })} />
                 <span class="chint">{t(HOURS_BOUNDS_LABEL[f], { least: DRIVER_HOURS_BOUNDS[f].least, most: DRIVER_HOURS_BOUNDS[f].most })}</span>
               </label>
+            ))}
+          </div>
+          {/* 2026-12-18 — what the country switches on or off, each with one line saying what it does; changed with the figures, with why,
+              and confirmed by a second person like them. The week's and the heavy set's figures open under their switch. */}
+          <div style="margin-top:8px">
+            {HOURS_SWITCHES.map((sw) => (
+              <div key={sw}>
+                <label class="docs__check">
+                  <input type="checkbox" checked={draft.switches[sw]} onChange={(e) => set({ switches: { ...draft.switches, [sw]: e.currentTarget.checked } })} />
+                  <span>{t(SWITCH_LABEL[sw])}</span>
+                </label>
+                <p class="chint">{t(SWITCH_HINT[sw])}</p>
+                {sw === 'weeklyLimits' && draft.switches.weeklyLimits ? (
+                  <div class="twr-corridorform">
+                    {WEEK_FIELDS.map((f) => (
+                      <label key={f} class="cfield">
+                        <span class="cfield__label">{t(HOURS_LABEL[f])}</span>
+                        <input class="cinput" type="number" inputMode="numeric" min={DRIVER_HOURS_BOUNDS[f].least} max={DRIVER_HOURS_BOUNDS[f].most} step="1" value={draft.hours[f]} onInput={(e) => set({ hours: { ...draft.hours, [f]: e.currentTarget.value } })} />
+                        <span class="chint">{t(HOURS_BOUNDS_LABEL[f], { least: DRIVER_HOURS_BOUNDS[f].least, most: DRIVER_HOURS_BOUNDS[f].most })}</span>
+                      </label>
+                    ))}
+                  </div>
+                ) : null}
+                {sw === 'heavySet' && draft.switches.heavySet ? (
+                  <div class="twr-corridorform">
+                    {HOURS_FIELDS.map((f) => (
+                      <label key={f} class="cfield">
+                        <span class="cfield__label">{t('tower.checklist.f.heavyFigure', { figure: t(HOURS_LABEL[f]) })}</span>
+                        <input class="cinput" type="number" inputMode="numeric" min={DRIVER_HOURS_BOUNDS[f].least} max={DRIVER_HOURS_BOUNDS[f].most} step="1" value={draft.heavy[f]} onInput={(e) => set({ heavy: { ...draft.heavy, [f]: e.currentTarget.value } })} />
+                        <span class="chint">{t(HOURS_BOUNDS_LABEL[f], { least: DRIVER_HOURS_BOUNDS[f].least, most: DRIVER_HOURS_BOUNDS[f].most })}</span>
+                      </label>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
             ))}
           </div>
         </>

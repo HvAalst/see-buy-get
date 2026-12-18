@@ -5,6 +5,7 @@ import { pickedCountry } from '../../../lib/sbg/pickedCountry';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon, Listing, LISTING_PAGE, Pager, useKept, useKeptStore, type Kept, refusalSentence } from '../../../shared/ui';
 import { DocumentStrip } from './DocumentStrip';
+import { saveFile } from '../fileOut';
 import { SiteStopLine } from './SiteStopStaff';
 import { PlacedFromAddressLine } from './PlacedFromAddress';
 import { TwoPlacesMap } from './TwoPlacesMap';
@@ -2256,6 +2257,8 @@ export function BadgeTakeOff({ state, actions, kept }: { state: TowerState; acti
           )}
           {/* Keyed by the driver: another badge found opens with its own history, closed. */}
           <BadgeHistory key={one.did} did={one.did} actions={actions} />
+          {/* 2026-12-18 — the driver's shifts, as the driver downloads them, for a question about their hours or an end of shift. */}
+          <DriverShiftsDownload key={`shifts:${one.did}`} did={one.did} actions={actions} />
           {/* Stopped or let drive again from here too, then the badge read again: what the row says is what the server holds. */}
           <DriverStop key={`stop:${one.did}`} row={one} where="found" state={state} actions={actions} kept={kept} after={() => void find()} />
           {one.portrait ? (
@@ -2288,6 +2291,47 @@ export function BadgeTakeOff({ state, actions, kept }: { state: TowerState; acti
         </div>
       ) : null}
     </>
+  );
+}
+
+/**
+ * 2026-12-18 — "DOWNLOAD SHIFTS" ON A DRIVER: every shift SeeBuyGet still keeps of theirs, as the spreadsheet file the driver downloads
+ * from their own Settings (the same route, staff let through by its staff area), in the reader's language. Saved, never shown in a tab.
+ */
+export function DriverShiftsDownload({ did, actions }: { did: string; actions: TowerActions }) {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<SbgError | 'empty' | null>(null);
+  const download = async () => {
+    const client = actions.client();
+    if (!client) return;
+    setBusy(true);
+    setFailed(null);
+    try {
+      await saveFile(async () => {
+        const r = (await client.api.driverShiftsExport(did)) as { data?: unknown; error?: SbgError };
+        if (r.error || typeof r.data !== 'string') {
+          setFailed(r.error ?? 'empty');
+          return null;
+        }
+        return new Blob([r.data], { type: 'text/csv;charset=utf-8' });
+      }, `shifts-${did.slice(-8).replace(/[^A-Za-z0-9]/g, '')}.csv`);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div style="margin-top:8px">
+      <button type="button" class="cbtn cbtn--ghost cbtn--sm" data-shifts-download disabled={busy} onClick={() => void download()}>
+        {t('tower.drivers.downloadShifts')}
+      </button>
+      <p class="chint">{t('tower.drivers.downloadShiftsHint')}</p>
+      {failed ? (
+        <p class="chint" role="alert">
+          {t('tower.drivers.downloadShiftsFailed')} {failed === 'empty' ? '' : refusalSentence(failed)}
+        </p>
+      ) : null}
+    </div>
   );
 }
 

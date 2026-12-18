@@ -46,39 +46,98 @@ export const LIMIT_LABEL: Record<keyof WaitingLimits, MessageKey> = {
  * 2026-12-18 — a country's driving hours (backend DriverHours): the shift limit and the rest after it in whole hours, the break within a
  * shift in whole minutes — when it is due, how long it is, the smallest part counted.
  */
-export interface DriverHours {
+export interface DriverDayFigures {
   shiftHours: number;
   restHours: number;
   breakAfterMinutes: number;
   breakMinutes: number;
   breakPartMinutes: number;
 }
+/**
+ * 2026-12-18 — beside the day's figures, what a country switches on or off (backend DriverHours): the break reminder and the ending of a
+ * forgotten shift (on by default), the week's limits and a heavy set for vehicles over 3.5 tonnes (off by default), with their figures.
+ */
+export interface DriverHours extends DriverDayFigures {
+  weekHours: number;
+  weeklyRestHours: number;
+  breakReminder: boolean;
+  endForgottenShift: boolean;
+  weeklyLimits: boolean;
+  heavySet: boolean;
+  heavy: DriverDayFigures;
+}
 export const HOURS_FIELDS = ['shiftHours', 'restHours', 'breakAfterMinutes', 'breakMinutes', 'breakPartMinutes'] as const;
-/** The hours where a country set none: as the server holds them (DRIVER_HOURS_DEFAULT). */
-export const DRIVER_HOURS_DEFAULT: DriverHours = { shiftHours: 13, restHours: 9, breakAfterMinutes: 270, breakMinutes: 45, breakPartMinutes: 15 };
+export const WEEK_FIELDS = ['weekHours', 'weeklyRestHours'] as const;
+export const HOURS_SWITCHES = ['breakReminder', 'endForgottenShift', 'weeklyLimits', 'heavySet'] as const;
+export type HoursSwitch = (typeof HOURS_SWITCHES)[number];
+type HoursFigure = (typeof HOURS_FIELDS)[number] | (typeof WEEK_FIELDS)[number];
+/** The hours where a country set none: as the server holds them (DRIVER_HOURS_DEFAULT). The heavy set is the EU's (561/2006). */
+export const DRIVER_HOURS_DEFAULT: DriverHours = {
+  shiftHours: 13,
+  restHours: 9,
+  breakAfterMinutes: 270,
+  breakMinutes: 45,
+  breakPartMinutes: 15,
+  weekHours: 60,
+  weeklyRestHours: 24,
+  breakReminder: true,
+  endForgottenShift: true,
+  weeklyLimits: false,
+  heavySet: false,
+  heavy: { shiftHours: 13, restHours: 11, breakAfterMinutes: 270, breakMinutes: 45, breakPartMinutes: 15 },
+};
 /** Each figure's floor and ceiling, as the server holds them (DRIVER_HOURS_BOUNDS); the smallest part never longer than the break. */
-export const DRIVER_HOURS_BOUNDS: Record<keyof DriverHours, { least: number; most: number }> = {
+export const DRIVER_HOURS_BOUNDS: Record<HoursFigure, { least: number; most: number }> = {
   shiftHours: { least: 6, most: 16 },
   restHours: { least: 7, most: 12 },
   breakAfterMinutes: { least: 120, most: 480 },
   breakMinutes: { least: 15, most: 60 },
   breakPartMinutes: { least: 10, most: 30 },
+  weekHours: { least: 40, most: 70 },
+  weeklyRestHours: { least: 24, most: 48 },
 };
-export const HOURS_LABEL: Record<keyof DriverHours, MessageKey> = {
+export const HOURS_LABEL: Record<HoursFigure, MessageKey> = {
   shiftHours: 'tower.checklist.f.shiftHours',
   restHours: 'tower.checklist.f.restHours',
   breakAfterMinutes: 'tower.checklist.f.breakAfterMinutes',
   breakMinutes: 'tower.checklist.f.breakMinutes',
   breakPartMinutes: 'tower.checklist.f.breakPartMinutes',
+  weekHours: 'tower.checklist.f.weekHours',
+  weeklyRestHours: 'tower.checklist.f.weeklyRestHours',
 };
 /** Each figure's least and most, said in its own unit. */
-export const HOURS_BOUNDS_LABEL: Record<keyof DriverHours, MessageKey> = {
+export const HOURS_BOUNDS_LABEL: Record<HoursFigure, MessageKey> = {
   shiftHours: 'tower.checklist.f.hoursBounds',
   restHours: 'tower.checklist.f.hoursBounds',
   breakAfterMinutes: 'tower.checklist.f.minutesBounds',
   breakMinutes: 'tower.checklist.f.minutesBounds',
   breakPartMinutes: 'tower.checklist.f.minutesBounds',
+  weekHours: 'tower.checklist.f.hoursBounds',
+  weeklyRestHours: 'tower.checklist.f.hoursBounds',
 };
+/** Each switch: its name, and the one line under it saying what it does. */
+export const SWITCH_LABEL: Record<HoursSwitch, MessageKey> = {
+  breakReminder: 'tower.checklist.sw.breakReminder',
+  endForgottenShift: 'tower.checklist.sw.endForgottenShift',
+  weeklyLimits: 'tower.checklist.sw.weeklyLimits',
+  heavySet: 'tower.checklist.sw.heavySet',
+};
+export const SWITCH_HINT: Record<HoursSwitch, MessageKey> = {
+  breakReminder: 'tower.checklist.sw.breakReminderHint',
+  endForgottenShift: 'tower.checklist.sw.endForgottenShiftHint',
+  weeklyLimits: 'tower.checklist.sw.weeklyLimitsHint',
+  heavySet: 'tower.checklist.sw.heavySetHint',
+};
+/** A figure typed: a whole number within its bounds. */
+const figureFits = (typed: string | undefined, f: HoursFigure): boolean => {
+  const t = (typed ?? '').trim();
+  const n = Number(t);
+  return /^\d+$/.test(t) && n >= DRIVER_HOURS_BOUNDS[f].least && n <= DRIVER_HOURS_BOUNDS[f].most;
+};
+/** An answer's value, read with the defaults for what it leaves out (an answer from before the switches were asked). */
+export function hoursOf(v: Partial<DriverHours> | undefined): DriverHours {
+  return { ...DRIVER_HOURS_DEFAULT, ...(v ?? {}), heavy: { ...DRIVER_HOURS_DEFAULT.heavy, ...(v?.heavy ?? {}) } };
+}
 
 /** The defaults of one of the country's own figures, said while it set none. */
 export const SETTING_DEFAULT: Record<(typeof SETTING_ITEMS)[number], WaitingLimits | DriverHours> = { waiting_limits: WAITING_LIMITS_DEFAULT, driver_hours: DRIVER_HOURS_DEFAULT };
@@ -202,7 +261,18 @@ export function answerLine(item: ChecklistItem, value: ChecklistAnswer['value'],
   if (item === 'driver_hours') {
     const v = value as Partial<DriverHours>;
     if (HOURS_FIELDS.some((f) => !v[f])) return '—';
-    return t('tower.checklist.hoursLine', { shift: v.shiftHours!, rest: v.restHours!, after: v.breakAfterMinutes!, length: v.breakMinutes!, part: v.breakPartMinutes! });
+    const line = t('tower.checklist.hoursLine', { shift: v.shiftHours!, rest: v.restHours!, after: v.breakAfterMinutes!, length: v.breakMinutes!, part: v.breakPartMinutes! });
+    // 2026-12-18 — and what is switched on or off, said each time (an older answer reads the defaults).
+    const h = hoursOf(v);
+    return [
+      line,
+      t(h.breakReminder ? 'tower.checklist.sw.breakReminderOn' : 'tower.checklist.sw.breakReminderOff'),
+      t(h.endForgottenShift ? 'tower.checklist.sw.endForgottenShiftOn' : 'tower.checklist.sw.endForgottenShiftOff'),
+      h.weeklyLimits ? t('tower.checklist.sw.weeklyLimitsOn', { week: h.weekHours, rest: h.weeklyRestHours }) : t('tower.checklist.sw.weeklyLimitsOff'),
+      h.heavySet
+        ? t('tower.checklist.sw.heavySetOn', { shift: h.heavy.shiftHours, rest: h.heavy.restHours, after: h.heavy.breakAfterMinutes, length: h.heavy.breakMinutes, part: h.heavy.breakPartMinutes })
+        : t('tower.checklist.sw.heavySetOff'),
+    ].join(' ');
   }
   if (item === 'waiting_limits') {
     const v = value as Partial<WaitingLimits>;
@@ -227,8 +297,12 @@ export interface ChecklistDraft {
   who: RecordWho[];
   /** 2026-12-17 — the waiting limits, as typed. */
   limits: Record<keyof WaitingLimits, string>;
-  /** 2026-12-18 — the driving hours, as typed. */
-  hours: Record<keyof DriverHours, string>;
+  /** 2026-12-18 — the driving hours, as typed: the day's five and the week's two. */
+  hours: Record<HoursFigure, string>;
+  /** 2026-12-18 — the heavy set's five, as typed. */
+  heavy: Record<keyof DriverDayFigures, string>;
+  /** 2026-12-18 — what is switched on or off. */
+  switches: Record<HoursSwitch, boolean>;
   source: string;
   note: string;
 }
@@ -245,7 +319,9 @@ export function draftOf(view: ChecklistItemView): ChecklistDraft {
     who: [...(v.asked ?? [])],
     // Started from the figures in force, else the defaults: a country changes one figure without typing all four again.
     limits: Object.fromEntries(LIMIT_FIELDS.map((f) => [f, String(v[f] ?? WAITING_LIMITS_DEFAULT[f])])) as Record<keyof WaitingLimits, string>,
-    hours: Object.fromEntries(HOURS_FIELDS.map((f) => [f, String(v[f] ?? DRIVER_HOURS_DEFAULT[f])])) as Record<keyof DriverHours, string>,
+    hours: Object.fromEntries([...HOURS_FIELDS, ...WEEK_FIELDS].map((f) => [f, String(hoursOf(v as Partial<DriverHours>)[f])])) as Record<HoursFigure, string>,
+    heavy: Object.fromEntries(HOURS_FIELDS.map((f) => [f, String(hoursOf(v as Partial<DriverHours>).heavy[f])])) as Record<keyof DriverDayFigures, string>,
+    switches: Object.fromEntries(HOURS_SWITCHES.map((s) => [s, hoursOf(v as Partial<DriverHours>)[s]])) as Record<HoursSwitch, boolean>,
     source: from?.source ?? '',
     note: from?.note ?? '',
   };
@@ -254,12 +330,11 @@ export function draftOf(view: ChecklistItemView): ChecklistDraft {
 /** Why a tick cannot be sent yet, said beside the button; null when it can. */
 export function draftBlocker(item: ChecklistItem, d: ChecklistDraft): MessageKey | null {
   if (item === 'driver_hours') {
-    for (const f of HOURS_FIELDS) {
-      const typed = (d.hours?.[f] ?? '').trim();
-      const n = Number(typed);
-      if (!/^\d+$/.test(typed) || n < DRIVER_HOURS_BOUNDS[f].least || n > DRIVER_HOURS_BOUNDS[f].most) return 'tower.checklist.block.hours';
-    }
+    for (const f of [...HOURS_FIELDS, ...WEEK_FIELDS]) if (!figureFits(d.hours?.[f], f)) return 'tower.checklist.block.hours';
     if (Number(d.hours.breakPartMinutes) > Number(d.hours.breakMinutes)) return 'tower.checklist.block.hoursPart';
+    // 2026-12-18 — the heavy set's five, checked the same way (sent whether it is on or off: the server keeps them ready).
+    for (const f of HOURS_FIELDS) if (!figureFits(d.heavy?.[f], f)) return 'tower.checklist.block.heavy';
+    if (Number(d.heavy.breakPartMinutes) > Number(d.heavy.breakMinutes)) return 'tower.checklist.block.hoursPart';
     return d.source.trim().length < 5 ? 'tower.checklist.block.why' : null;
   }
   if (item === 'waiting_limits') {
@@ -282,7 +357,12 @@ export function draftBlocker(item: ChecklistItem, d: ChecklistDraft): MessageKey
 
 /** What a tick sends for its item. */
 export function valueOf(item: ChecklistItem, d: ChecklistDraft): Record<string, unknown> {
-  if (item === 'driver_hours') return Object.fromEntries(HOURS_FIELDS.map((f) => [f, Number(d.hours[f])]));
+  if (item === 'driver_hours')
+    return {
+      ...Object.fromEntries([...HOURS_FIELDS, ...WEEK_FIELDS].map((f) => [f, Number(d.hours[f])])),
+      ...d.switches,
+      heavy: Object.fromEntries(HOURS_FIELDS.map((f) => [f, Number(d.heavy[f])])),
+    };
   if (item === 'waiting_limits') return Object.fromEntries(LIMIT_FIELDS.map((f) => [f, Number(d.limits[f])]));
   if (item === 'unclaimed_goods') return { keptDays: Number(d.keptDays), notice: d.notice, after: d.after, shopDoes: d.shopDoes };
   return { asked: RECORD_WHO.filter((w) => d.who.includes(w)) };
@@ -379,8 +459,8 @@ export function impactLines(
  */
 export interface DriverHoursImpact {
   country: string;
-  current: DriverHours;
-  next: DriverHours;
+  current: DriverDayFigures;
+  next: DriverDayFigures;
   overShift: number;
   restLonger: number;
 }
@@ -389,12 +469,14 @@ export interface DriverHoursImpact {
  * 2026-12-18 — THE DRIVING HOURS WHOSE IMPACT IS SHOWN, before they hold, as for the waiting limits: those being typed as soon as each is
  * within its bounds (before why is given), else the change waiting for a second person. None for another item, or hours the server refuses.
  */
-export function hoursImpactFigures(view: ChecklistItemView, editing: ChecklistDraft | null): DriverHours | null {
+export function hoursImpactFigures(view: ChecklistItemView, editing: ChecklistDraft | null): DriverDayFigures | null {
   if (view.item !== 'driver_hours') return null;
+  // 2026-12-18 — the day's five alone: what the impact read asks about (the switches and the week are said on the form itself).
+  const day = (v: Record<string, unknown>) => Object.fromEntries(HOURS_FIELDS.map((f) => [f, v[f]])) as unknown as DriverDayFigures;
   if (editing) {
     const why = draftBlocker('driver_hours', editing);
-    return why === null || why === 'tower.checklist.block.why' ? (valueOf('driver_hours', editing) as unknown as DriverHours) : null;
+    return why === null || why === 'tower.checklist.block.why' ? day(valueOf('driver_hours', editing)) : null;
   }
   const v = view.pending?.value;
-  return v && HOURS_FIELDS.every((f) => typeof v[f] === 'number') ? (Object.fromEntries(HOURS_FIELDS.map((f) => [f, v[f]])) as unknown as DriverHours) : null;
+  return v && HOURS_FIELDS.every((f) => typeof v[f] === 'number') ? day(v as Record<string, unknown>) : null;
 }

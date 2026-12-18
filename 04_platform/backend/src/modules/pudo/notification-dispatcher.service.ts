@@ -583,6 +583,26 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       try {
         // 2026-12-18 — the shift limit and rest of the driver's country, as the fleet service read them.
         const { rest, limit } = n;
+        // 2026-12-18 — the week's hours, where the country counts a week: the last hour before its limit, and past it (its office told too).
+        if (n.kind === 'weekNear' || n.kind === 'weekOver') {
+          const vars = { hours: n.weekHours ?? 0, limit: n.weekLimit ?? 0 };
+          await this.notifications.notify(n.driverDid, {
+            kind: 'shift_hours',
+            ...noticeOf(said(n.kind === 'weekNear' ? 'shiftWeek.near.title' : 'shiftWeek.over.title'), said(n.kind === 'weekNear' ? 'shiftWeek.near.body' : 'shiftWeek.over.body', vars)),
+            link: '/?go=home',
+            tag: `hours:${n.kind}:${n.driverDid}`,
+          });
+          told += 1;
+          if (n.kind === 'weekOver' && n.managerDid) {
+            await this.notifications.notify(n.managerDid, {
+              kind: 'shift_hours',
+              ...noticeOf(said('shiftWeek.office.title', { name: n.driverName }), said('shiftWeek.office.body', { name: n.driverName, ...vars })),
+              link: '/?go=sessions',
+              tag: `hours:weekOver:${n.driverDid}`,
+            });
+          }
+          continue;
+        }
         const say =
           n.kind === 'near'
             ? noticeOf(said('dispatch.shiftHours.near.title'), said('dispatch.shiftHours.near.body', { onDuty: n.onDuty, limit }))

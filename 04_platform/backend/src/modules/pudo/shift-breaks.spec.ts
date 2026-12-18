@@ -59,7 +59,7 @@ import { PayoutService } from '../../foundation/payouts/payout.service';
 import { SandboxPayoutRail } from '../../foundation/payouts/sandbox-rail.adapter';
 import { PAYOUT_RAIL } from '../../foundation/payouts/payout.types';
 import { VehicleStandstillService } from './vehicle-standstill.service';
-import { DRIVER_HOURS_DEFAULT } from './country-checklist';
+import { DRIVER_HOURS_DEFAULT, ruleBookOf, useCountryRuleBook } from './country-checklist';
 import { breakDue, breakLeftMs, breakNow, FORGOTTEN_SHIFT_IDLE_MIN, forgottenAt } from './shift-breaks';
 import type { ShiftBreak } from './fleet.types';
 import { readFileSync } from 'fs';
@@ -409,6 +409,56 @@ describe('a break on the real fleet, dispatch and notification services', () => 
       expect(w.endForgottenShifts(now)).toEqual([]);
       claims.mockRestore();
       expect(fleet.activeForDriver(aboard.did)).toBeDefined();
+    });
+
+    it('2026-12-18 — never where the country switched it off: the shift runs on, nobody is told', async () => {
+      const d = aDriver();
+      const now = Date.now();
+      const w = watch();
+      startedHoursAgo(d.did, 14, now);
+      w.track(d.did, { lat: -1.3, lng: 36.9 }, now - 3 * H);
+      useCountryRuleBook(ruleBookOf({ [drivers.countryOfWork(d.did)]: { driver_hours: { ...DRIVER_HOURS_DEFAULT, endForgottenShift: false } as never } }));
+      try {
+        expect(w.endForgottenShifts(now)).toEqual([]);
+        // Nor by the minute's sweep, which asks it.
+        w.sweep(now);
+        await new Promise((r) => setImmediate(r));
+        expect(fleet.activeForDriver(d.did)).toBeDefined();
+        expect(bell(d.did, 'Your shift was ended for you')).toEqual([]);
+      } finally {
+        useCountryRuleBook(undefined);
+      }
+      // Switched on again: ended.
+      expect(w.endForgottenShifts(now).map((a) => a.driverDid)).toEqual([d.did]);
+    });
+
+    it('2026-12-18 — several of one office ended in one sweep: one bell — how many, the first names — opening the drivers; the next replaces it', async () => {
+      const office = aFleet();
+      const crew = [aDriver(office), aDriver(office), aDriver(office), aDriver(office)];
+      const now = Date.now();
+      const w = new VehicleStandstillService(events, fleet, drivers, vehicles, dispatch, { sitesOf: () => [] } as never, mdps, agents, undefined, parcels, undefined, notifications, managers);
+      for (const d of crew) {
+        startedHoursAgo(d.did, 14, now);
+        w.track(d.did, { lat: -1.3, lng: 36.9 }, now - 3 * H);
+      }
+      expect(w.endForgottenShifts(now)).toHaveLength(4);
+      await new Promise((r) => setImmediate(r));
+      const shifts = notifications.inboxFor(office).filter((n) => n.kind === 'shift_hours');
+      expect(shifts).toHaveLength(1);
+      expect(shifts[0].title).toBe('4 shifts were ended by SeeBuyGet');
+      const names = crew.slice(0, 3).map((d) => drivers.get(d.did).displayName).join(', ');
+      expect(shifts[0].body).toBe(`The shifts of ${names} and one more driver ran past their limit with nothing aboard and no sign of work for 2 hours, so SeeBuyGet ended each at its last sign of work. Their rest counts from then.`);
+      expect(shifts[0].link).toBe('/?go=drivers');
+      // Each driver is still told their own.
+      for (const d of crew) expect(bell(d.did, 'Your shift was ended for you')).toHaveLength(1);
+      // The next sweep's, unread, takes its place: one line in the bell, the one that holds.
+      const late = aDriver(office);
+      startedHoursAgo(late.did, 14, now);
+      w.track(late.did, { lat: -1.3, lng: 36.9 }, now - 3 * H);
+      w.endForgottenShifts(now);
+      await new Promise((r) => setImmediate(r));
+      const after = notifications.inboxFor(office).filter((n) => n.kind === 'shift_hours');
+      expect(after.map((n) => n.title)).toEqual([`The shift of ${drivers.get(late.did).displayName} was ended by SeeBuyGet`]);
     });
   });
 });

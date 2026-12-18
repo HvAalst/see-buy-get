@@ -344,6 +344,7 @@ export const words: Record<string, string> = {
   "fleet.use.nothing": "Hakuna kilichobebwa",
   "fleet.use.offRoad": "{n, plural, one {siku #} other {siku #}} bila kuwa barabarani",
   "fleet.use.idle": "{n, plural, one {siku #} other {siku #}} bila kazi",
+  "fleet.use.lastUsed": "Ilitoka mara ya mwisho {day}",
   "fleet.plan.trip": "Safari {no} · inapakia {start}",
   "fleet.plan.trip.opens": "Linasubiri {by} kwenye {site} hadi lifunguliwe",
   "fleet.plan.trip.bay": "Linasubiri {by} kwenye {site} kupata sehemu ya kupakia",

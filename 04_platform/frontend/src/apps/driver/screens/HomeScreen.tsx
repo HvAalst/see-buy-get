@@ -859,7 +859,7 @@ function WorkCard({ state, actions }: HomeScreenProps) {
         {work ? t('driver.home.headingChange') : t('driver.home.headingSet')}
       </Button>
       {/* FP8 — the shift clock, where the shift is. A limit nobody can see coming is a refusal nobody understands. */}
-      {state.session.hours ? <p class={state.session.hours.over ? 'card__note row__s--danger' : 'card__note'}>{hoursWords(state.session.hours, t)}</p> : null}
+      {state.session.hours ? <p class={state.session.hours.over || state.session.hours.week?.over ? 'card__note row__s--danger' : 'card__note'}>{hoursWords(state.session.hours, t)}</p> : null}
       {/* Round 11 — their fleet's own system is told where they are. The fleet's choice; said to the driver for as long as it applies. */}
       {state.session.positionsToFleetSystem ? (
         <p class="card__note">{t('driver.home.positionsToFleet', { fleet: state.session.positionsToFleetSystem.fleetName, n: state.session.positionsToFleetSystem.everyMin })}</p>
@@ -1027,6 +1027,9 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBad
           (new loads). The board and the offers say it again in their own place. */}
       {state.session.hours?.over ? (
         <Note tone="danger" icon="clock" title={t('driver.home.hoursOverTitle')} detail={t('driver.home.hoursOverDetail', { limit: state.session.hours.limit, rest: state.session.hours.restHours })} />
+      ) : state.session.hours?.week?.over ? (
+        // 2026-12-18 — past the week's hours, where the country counts a week: the same place, its own words (deliveries go on, nothing new until Sunday).
+        <Note tone="danger" icon="clock" title={t('driver.home.weekOverTitle')} detail={t('driver.home.weekOverDetail', { limit: state.session.hours.week.limit })} />
       ) : null}
       {/* 2026-12-07 — kept off the road on a shift (held for an ID, or a paper lapsed since it began): said once, at the top, as
           the hours are — what still happens (deliveries) and what does not (anything new). The board says it on every row. */}

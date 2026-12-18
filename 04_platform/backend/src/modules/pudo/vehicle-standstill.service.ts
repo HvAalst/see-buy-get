@@ -17,7 +17,7 @@ import { refused } from './notice-words/refuse';
 import { clock, noticeOf, said } from './notice-words/say';
 // 2026-12-18 (helper J) — a driver's break, and a shift left running (shift-breaks.ts).
 import { breakEnd, breakNow, FORGOTTEN_SHIFT_IDLE_MIN, forgottenAt } from './shift-breaks';
-import { driverHoursOf, type DriverHours } from './country-checklist';
+import type { DriverHours } from './country-checklist';
 import { clockAt, clocksOfCountry } from './fleet-clock';
 import type { Assignment, ShiftBreak } from './fleet.types';
 import { ParcelService } from './parcel.service';
@@ -61,6 +61,9 @@ const MIN = 60_000;
  *    breakdown reported, opens a case with where it was last heard.
  * Each once per stop, or per silence, and its fleet's managers are told.
  */
+/** 2026-12-18 — the drivers named in an office's bell when several shifts were ended in one sweep; the rest counted. */
+export const OFFICE_NAMES_SHOWN = 3;
+
 @Injectable()
 export class VehicleStandstillService implements OnModuleInit, OnModuleDestroy {
   private readonly settings = new PersistentMap<string, StandstillSettings>('fleet-standstill-settings');
@@ -203,10 +206,15 @@ export class VehicleStandstillService implements OnModuleInit, OnModuleDestroy {
    */
   endForgottenShifts(now: number = Date.now()): Assignment[] {
     const ended: Assignment[] = [];
+    // 2026-12-18 — each office told once a sweep, of all its drivers' shifts ended in it (tellOffices).
+    const offices = new Map<string, Array<{ driverDid: string; shift: Assignment; hours: DriverHours }>>();
     for (const shift of this.fleet.list({ status: 'active' })) {
       try {
         const did = shift.driverDid;
-        const hours = driverHoursOf(this.countryOf(did));
+        // 2026-12-18 — the hours this shift works under (its country's, by its vehicle where a heavy set is kept); nothing ended where
+        // the country switched the ending of a forgotten shift off.
+        const hours = this.fleet.hoursRuleOf(did);
+        if (!hours.endForgottenShift) continue;
         if (now - Date.parse(shift.startedAt) <= hours.shiftHours * 3_600_000) continue;
         // The last move: when the vehicle came to stand where it stands (a phone left on at home goes on sending the same place).
         const moved = this.anchors.get(shift.assignmentId)?.since ?? shift.lastLocatedAt;
@@ -220,10 +228,13 @@ export class VehicleStandstillService implements OnModuleInit, OnModuleDestroy {
         const done = this.fleet.uncouple(did, at, { now });
         ended.push(done);
         this.tellForgotten(did, done, hours);
+        const office = this.fleetOf(did);
+        if (office) offices.set(office, [...(offices.get(office) ?? []), { driverDid: did, shift: done, hours }]);
       } catch {
         // one shift that cannot be read stops no other
       }
     }
+    for (const [office, list] of offices) this.tellOffice(office, list);
     return ended;
   }
 
@@ -265,22 +276,50 @@ export class VehicleStandstillService implements OnModuleInit, OnModuleDestroy {
         tag: `shift:idle:${shift.assignmentId}`,
       })
       .catch(() => undefined);
-    // The driver's office, quietly (a bell, no sound): who, and when on the office's own clock; one tap opens the driver's line.
-    const office = this.fleetOf(driverDid);
-    if (!office) return;
-    const officeZone = this.managers?.zoneOf(office, endedAt) ?? zone;
-    const officeTime = clock(clockAt(endedAt, officeZone).clock, shift.endedAt, officeZone);
-    const name = this.nameOf(driverDid);
+  }
+
+  /**
+   * 2026-12-18 — THE OFFICE TOLD, ONCE A SWEEP, quietly (a bell, no sound): one driver's shift ended — who, and when on the office's own
+   * clock, one tap opening the driver's line; several — how many, the first names, one tap opening the drivers. Under one tag per office,
+   * replacing its earlier one while unread, so a night of forgotten shifts is one line in the bell, not one per driver.
+   */
+  private tellOffice(office: string, list: Array<{ driverDid: string; shift: Assignment; hours: DriverHours }>): void {
+    if (!this.notifications || !list.length) return;
+    const tag = `shift:idle:office:${office}`;
+    const idle = FORGOTTEN_SHIFT_IDLE_MIN / 60;
+    if (list.length === 1) {
+      const { driverDid, shift, hours } = list[0];
+      if (!shift.endedAt) return;
+      const endedAt = Date.parse(shift.endedAt);
+      const officeZone = this.managers?.zoneOf(office, endedAt) ?? clocksOfCountry(this.countryOf(driverDid), endedAt)[0] ?? 'UTC';
+      const officeTime = clock(clockAt(endedAt, officeZone).clock, shift.endedAt, officeZone);
+      const name = this.nameOf(driverDid);
+      void this.notifications
+        .notify(
+          office,
+          {
+            kind: 'shift_hours',
+            ...noticeOf(said('shiftBreak.idle.office.title', { name }), said('shiftBreak.idle.office.body', { name, limit: hours.shiftHours, idle, time: officeTime })),
+            link: `/?go=drivers&record=${encodeURIComponent(driverDid)}`,
+            tag,
+          },
+          { push: false, replaces: true },
+        )
+        .catch(() => undefined);
+      return;
+    }
+    const names = list.slice(0, OFFICE_NAMES_SHOWN).map((x) => this.nameOf(x.driverDid)).join(', ');
+    const more = list.length - Math.min(list.length, OFFICE_NAMES_SHOWN);
     void this.notifications
       .notify(
         office,
         {
           kind: 'shift_hours',
-          ...noticeOf(said('shiftBreak.idle.office.title', { name }), said('shiftBreak.idle.office.body', { name, limit: hours.shiftHours, idle: FORGOTTEN_SHIFT_IDLE_MIN / 60, time: officeTime })),
-          link: `/?go=drivers&record=${encodeURIComponent(driverDid)}`,
-          tag: `shift:idle:office:${shift.assignmentId}`,
+          ...noticeOf(said('shiftBreak.idle.office.manyTitle', { n: list.length }), said('shiftBreak.idle.office.manyBody', { names, more, idle })),
+          link: '/?go=drivers',
+          tag,
         },
-        { push: false },
+        { push: false, replaces: true },
       )
       .catch(() => undefined);
   }

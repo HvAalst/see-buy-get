@@ -248,7 +248,7 @@ export const EN_REFUSALS_COMPANIES = {
   'refuse.checklist.sayWhyTheseFigures': 'Say why these figures, in a few words: it is kept with the tick list',
   'refuse.checklist.figuresOutOfBounds': 'Give all four figures as whole days, each within its least and most, and tell staff at least a week after the reminder',
   // 2026-12-18 — a country's driving hours on its tick list (driver_hours).
-  'refuse.checklist.hoursOutOfBounds': 'Give all five driving-hours figures as whole numbers, each within its least and most, and the smallest part of a break no longer than the break',
+  'refuse.checklist.hoursOutOfBounds': 'Give every driving-hours figure as a whole number, each within its least and most, the smallest part of a break no longer than the break, and each switch on or off',
   'refuse.checklist.hubRecordNotDeclared': 'The law of {country} asks the owner of a hub to declare a clean criminal record: tick “I have no criminal record, and SeeBuyGet may check it.”',
   'refuse.checklist.keptDaysNotOver': 'The law of {country} keeps goods nobody collects for {days} days after notice: this parcel may be closed from {day}',
   'refuse.record.notAsked': 'The law of this country asks no criminal record here: there is nothing to declare',
