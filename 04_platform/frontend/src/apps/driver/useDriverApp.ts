@@ -1448,6 +1448,18 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
   }, [client, did, run, fail, pushToast]);
 
   /**
+   * 2026-12-18 — "DOWNLOAD MY SHIFTS" (Settings; the owner: "1 to 4 it is"): every shift SeeBuyGet keeps of theirs, saved as shifts.csv.
+   * Answers with why not, said in the row itself; nothing else on the screen moves.
+   */
+  const downloadShifts = useCallback(async (): Promise<SbgError | null> => {
+    if (!client || !did) return { code: 'NOT_SIGNED_IN', status: 0, title: '', detail: '', retryable: false } as SbgError;
+    const r = await client.api.shiftsExport(did);
+    if (r.error) return r.error;
+    triggerDownload('shifts.csv', narrow<string>(r.data));
+    return null;
+  }, [client, did]);
+
+  /**
    * Start the shift — and, in the same breath, say where it is going. The leg is optional here on purpose:
    * a driver who does not yet know is not blocked, and Find work declares it for them when they pick a route.
    *
@@ -2946,6 +2958,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
       /** CV1 — the conversations API for the signed-in driver (null until signed in). */
       chatApi: client?.conversations ?? null,
       exportJobs,
+      downloadShifts,
       startShift,
       endShift,
       endKept,

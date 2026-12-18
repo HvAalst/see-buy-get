@@ -661,6 +661,32 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
     }
   }, [client, fail, pushToast]);
 
+  /**
+   * 2026-12-18 — "DOWNLOAD SHIFTS" (the owner: "1 to 4 it is"): the shifts the fleet's drivers drove for it that started within the days
+   * picked, saved as fleet-shifts.csv. Answers whether it was saved: the sheet closes on it, and stays open with the server's words
+   * where the days are refused.
+   */
+  const exportShifts = useCallback(async (from: string, to: string): Promise<boolean> => {
+    const did = stateRef.current.manager?.did;
+    if (!client || !did) return false;
+    setState((s) => ({ ...s, busy: 'export-shifts', error: null }));
+    try {
+      const r = await client.api.shiftsExport(did, { from: from || undefined, to: to || undefined });
+      if (r.error) {
+        fail(r.error);
+        return false;
+      }
+      triggerDownload('fleet-shifts.csv', narrow<string>(r.data));
+      pushToast({ tone: 'ok', icon: 'check', title: t('fleet.shifts.saved'), detail: t('fleet.shifts.savedDetail') });
+      return true;
+    } finally {
+      setState((s) => ({ ...s, busy: null }));
+    }
+  }, [client, fail, pushToast]);
+
+  /** 2026-12-18 — a sheet opened fresh: an earlier refusal (an earnings search, a download) is not said inside it as if it were its own. */
+  const clearError = useCallback(() => setState((s) => (s.error ? { ...s, error: null } : s)), []);
+
   /* ------------------------------------------------------ FP5: dispatch */
 
   const dispatchEpoch = useRef(0);
@@ -1700,6 +1726,8 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
       waiveWait,
       queryEarnings,
       exportEarnings,
+      exportShifts,
+      clearError,
       vehicleManifest,
       vehicleManifestCsv,
       sayPaid,

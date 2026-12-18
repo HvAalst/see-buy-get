@@ -251,6 +251,8 @@ export class LeftAboardService implements OnApplicationBootstrap {
       out.push(record);
     }
     this.noteShift({ assignmentId: shift.assignmentId, driverDid, endedAt: shift.endedAt, why: given.why, bags: out.length }, now);
+    // 2026-12-18 — and on the shift itself, for its download (shift-export.ts): why and how many, never the driver's own words.
+    this.fleet.noteLeftAboard?.(shift.assignmentId, { why: given.why, bags: out.length });
     this.tellPlaces(out, driver?.displayName ?? driver?.badgeId ?? '', now);
     return out;
   }
@@ -332,6 +334,23 @@ export class LeftAboardService implements OnApplicationBootstrap {
     const morning = nextMorning(ended, clocksOfCountry(country, ended)[0] ?? 'UTC');
     const arrival = plannedArrival ? Date.parse(plannedArrival) : NaN;
     return Number.isFinite(arrival) && arrival > morning ? arrival : morning;
+  }
+
+  /**
+   * 2026-12-18 — WHETHER A BAG KEPT ABOARD AS THIS SHIFT ENDED IS ABOARD STILL (shift-keeping.service.ts): such a shift is kept past its
+   * twelve months until the bag has moved on.
+   */
+  stillAboardOn(assignmentId: string): boolean {
+    return this.keptOfShift.of(assignmentId).some((r) => this.current(r.toteId)?.assignmentId === assignmentId);
+  }
+
+  /**
+   * 2026-12-18 — A SHIFT'S DETAILS DELETED (shift-keeping.service.ts): its line in the count, and the record of each bag kept aboard as it
+   * ended — the driver's own words with it — once that bag has moved on. A bag still aboard is never forgotten here.
+   */
+  forgetShift(assignmentId: string): void {
+    this.shifts.delete(assignmentId);
+    for (const r of [...this.keptOfShift.of(assignmentId)]) if (r.assignmentId === assignmentId && !this.current(r.toteId)) this.kept.delete(r.toteId);
   }
 
   private recordedFor(assignmentId: string): boolean {

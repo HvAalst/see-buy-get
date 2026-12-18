@@ -1145,6 +1145,7 @@ export const words: Record<string, string> = {
   "help.fleet-earnings.step3": "“Per chauffeur” en “Per maand” tellen de ritten op.",
   "help.fleet-earnings.step4": "Zoek onder “Ritten” op rit, lading of bestemming. “Filters” kiest de chauffeur, de status en de data. Elke rit opent zijn “Vrachtbrief”.",
   "help.fleet-earnings.step5": "Bij een rit die de verlader rechtstreeks betaalt, staat of hij is betaald. “Alle … exporteren als CSV” slaat de lijst op.",
+  "help.fleet-earnings.step6": "“Diensten downloaden” ernaast slaat elke dienst op die je chauffeurs voor je reden, voor de dagen die je kiest — eerst de afgelopen maand — met de pauzes, als spreadsheetbestand. Waar de wet het vraagt, is het bijhouden van werktijden je eigen plicht.",
   "help.fleet-earnings.note1": "Geboekt betekent dat het netwerk heeft opgeschreven wat het je verschuldigd is; uitbetaald betekent dat een betaalrail heeft bevestigd dat het geld is vertrokken. Dat is niet hetzelfde.",
   "help.fleet-earnings.note2": "Waar het netwerk alleen ladingen koppelt, betaalt geen netwerkbedrijf je: elke rit wordt tussen jou en de verlader afgerekend.",
   "help.fleet-own-system.title": "Koppel je eigen transportsysteem",
@@ -1930,6 +1931,7 @@ export const words: Record<string, string> = {
   "help.driver-breaks.step3": "Na 4½ uur dienst zonder pauze — of wat je land vastlegt — zegt Home “Tijd voor een pauze”, met de knop, en zegt de bel het één keer, stil: zonder geluid, want misschien rijd je. Het is een herinnering, nooit een blokkade: de dienstgrens blijft de enige grens.",
   "help.driver-breaks.step4": "Hoe pauzes tellen: delen van minstens 15 minuten, samen 45, vormen een pauze en laten de telling opnieuw beginnen (de regel van de EU; je land kan eigen cijfers vastleggen). Tijd met pauze telt nooit als diensttijd.",
   "help.driver-breaks.step5": "Fleet-app, Chauffeurs, Diensten en Inzet: een chauffeur met pauze staat er als “Met pauze tot …”. Een lading die je hun geeft, wacht in hun bel; er gaat niets af tot de pauze voorbij is. Bij een rit staat het naast de naam bij de keuze van de chauffeur; je kunt hen toch kiezen.",
+  "help.driver-breaks.step6": "Je diensten als bestand: Driver-app, Instellingen, “Mijn diensten downloaden” — elke dienst met zijn pauzes, hoe hij eindigde en het voertuig. Fleet-app: Inkomsten, “Diensten downloaden”, voor de dagen die je kiest. SeeBuyGet bewaart een dienst 12 maanden nadat die eindigde.",
   "help.driver-breaks.note1": "“Geen nieuwe aanbiedingen tot ik weer begin” is geen pauze: je mag ermee doorrijden, en het eindigt als je dienst eindigt.",
   "help.driver-breaks.note2": "Een dienst die na zijn grens blijft lopen, zonder lading aan boord en zonder teken van werk gedurende twee uur, wordt voor je beëindigd op je laatste teken van werk, en jij en het kantoor van je vervoerder krijgen bericht. Je rust na een werkdag telt vanaf dan, zodat een vergeten dienst je de volgende ochtend niet van de weg houdt.",
 };

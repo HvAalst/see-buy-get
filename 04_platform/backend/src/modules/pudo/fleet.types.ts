@@ -7,7 +7,7 @@ import { TruckSubtype, VEHICLE_CLASSES, VEHICLE_ENERGIES, VehicleClass, VehicleE
 import type { TowingKind, TrailerSpec } from './trailer-rules';
 import { Equipment } from './cargo.types';
 import type { CarrierPaperKind, PaperKind } from './papers';
-import { GeoPoint } from './pudo.types';
+import { GeoPoint, type LeftAboardWhy } from './pudo.types';
 
 /**
  * 2026-12-07 — SUSPENDED is a closed account only (FleetManagerService.forgetOwner): its office cannot sign in. Staff stop a fleet
@@ -1061,11 +1061,33 @@ export interface ShiftBreak {
   endedAt?: string;
 }
 
+/**
+ * 2026-12-18 — HOW A SHIFT ENDED, kept on it (the owner: "1 to 4 it is"; shift-export.ts says each in words): by the driver, by their
+ * fleet office, by SeeBuyGet staff standing in, by staff stopping the driver, by SeeBuyGet as a paper of theirs ran out, by SeeBuyGet at
+ * the last sign of work (a shift left running), or as the driver left their fleet (or it closed). Absent on a shift ended before this.
+ */
+export type ShiftEndedBy = 'driver' | 'office' | 'staff' | 'staffStop' | 'papers' | 'idle' | 'leftFleet';
+
+/** 2026-12-18 — bags kept aboard as a shift ended (left-aboard.service.ts): why, and how many. Kept with the shift, deleted with it. */
+export interface ShiftLeftAboard {
+  why: LeftAboardWhy;
+  bags: number;
+}
+
 /** The flexible coupling: which driver is operating which vehicle (and on which corridor) right now. */
 export class Assignment {
   assignmentId: string;
   driverDid: string;
   vehicleId: string;
+  /**
+   * 2026-12-18 — the fleet the driver drove for on this shift, as it started (their fleet then): whose download it is in. Absent for a
+   * courier for themselves, and on shifts started before this (read from the vehicle's owner then: a fleet's vehicle is for its drivers).
+   */
+  fleetDid?: string;
+  /** 2026-12-18 — how it ended (ShiftEndedBy). */
+  endedBy?: ShiftEndedBy;
+  /** 2026-12-18 — bags kept aboard as it ended: why, and how many. */
+  leftAboard?: ShiftLeftAboard;
   corridorId?: string; // optional line-haul corridor this coupling serves
   /** How this driver takes work today: a road, or a radius around themselves. Absent until they say — and
    *  then matching falls back to plain proximity, as it did before anyone could declare anything. */

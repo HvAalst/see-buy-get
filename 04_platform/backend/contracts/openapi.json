@@ -31361,6 +31361,53 @@
         ]
       }
     },
+    "/v1/sbg/fleet/managers/{did}/shifts/export": {
+      "get": {
+        "operationId": "Sbg.fleetShiftsExport",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-18 — THE FLEET'S SHIFTS AS A SPREADSHEET FILE (the owner: \"1 to 4 it is\"; shift-export.ts), beside its earnings: every shift\nits drivers drove for it that started within the days its office picked (the last month where it picked none) — start, end, how\nit ended, time on shift, each break, the vehicle, and why bags stayed aboard — with the driver's name. Keeping working-time records\nis the office's own duty where the law asks; SeeBuyGet deletes its copy of a shift 12 months after it ended (shift-keeping.service.ts).\nA driver's shifts with another office, or for themselves, are never in it. Staff read it as they read every shift (fleet/assignments).",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/fleet/managers/{did}/dispatch": {
       "get": {
         "operationId": "Sbg.fleetDispatch",
@@ -39605,6 +39652,37 @@
           }
         },
         "summary": "Export the whole matching set (every page, current filters) as CSV — the driver's OWN earnings export. Owner-scoped.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/fleet/drivers/{did}/shifts/export": {
+      "get": {
+        "operationId": "Sbg.driverShiftsExport",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-18 — \"DOWNLOAD MY SHIFTS\" (the owner: \"1 to 4 it is\"; shift-export.ts), from the Driver app's Settings: every shift of theirs\nSeeBuyGet still keeps (12 months after each ended: shift-keeping.service.ts), as a spreadsheet file — their right to their own data.\nOwner-scoped, as their jobs are; staff read it as they read every shift (fleet/assignments).",
         "tags": [
           "Sbg"
         ]
@@ -73891,9 +73969,9 @@
               "closed",
               "other",
               "staff",
-              "system",
               "several_days",
-              "breakdown"
+              "breakdown",
+              "system"
             ]
           },
           "at": {
@@ -76476,6 +76554,27 @@
           },
           "vehicleId": {
             "type": "string"
+          },
+          "fleetDid": {
+            "type": "string",
+            "description": "2026-12-18 — the fleet the driver drove for on this shift, as it started (their fleet then): whose download it is in. Absent for a\ncourier for themselves, and on shifts started before this (read from the vehicle's owner then: a fleet's vehicle is for its drivers)."
+          },
+          "endedBy": {
+            "description": "2026-12-18 — how it ended (ShiftEndedBy).",
+            "enum": [
+              "driver",
+              "staff",
+              "office",
+              "staffStop",
+              "papers",
+              "idle",
+              "leftFleet"
+            ],
+            "type": "string"
+          },
+          "leftAboard": {
+            "type": "object",
+            "description": "2026-12-18 — bags kept aboard as it ended: why, and how many."
           },
           "corridorId": {
             "type": "string"
@@ -92245,9 +92344,9 @@
               "closed",
               "other",
               "staff",
-              "system",
               "several_days",
-              "breakdown"
+              "breakdown",
+              "system"
             ]
           }
         },

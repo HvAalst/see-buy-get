@@ -1675,6 +1675,12 @@ export class DriverJobsQueryDto {
   @IsOptional() @IsString() offset?: string;
 }
 
+/** 2026-12-18 — the days a fleet office's download of its shifts covers (shift-export.ts): YYYY-MM-DD each, the last month where absent. */
+export class FleetShiftsQueryDto {
+  @IsOptional() @IsString() from?: string;
+  @IsOptional() @IsString() to?: string;
+}
+
 class OrderItemDto {
   @IsString() name!: string;
   @IsNumber() @Min(1) qty!: number;

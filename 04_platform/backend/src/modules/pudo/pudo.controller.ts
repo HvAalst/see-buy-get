@@ -231,7 +231,7 @@ import { AcceptParcelDto, BookFreightDto, OpenConsignmentDto, ConsignmentDeposit
   CompanyDeclarationDto,
   CompanyDocumentDto,
   DocumentDecisionDto,
-  StoreAccountDto, BorderRuleDto, BagBaysDto, CollectionPointDto, OpenDockBagDto, DockAnotherWayDto, ShopChoiceAskDto, DeclineOfferDto, SuggestVehicleDto, CarrierPlaceDto, ReservationAnswerDto, SendDriverCoverDto, RecordDriverCoverDto, DeclareAreaDto, DeclareLegDto, DeclineReturnDto, DerivedLegDto, NudgeMinEarnDto, PayoutFailureDto, PayoutSettleDto, PayoutStaffDto, SnoozeDto, SuggestNearbyDto, TakeOnAheadDto, DisputeDto, DriverDto, DriverKycDecisionDto, DriverKycDto, IdPhotoDto, IdPhotoDecisionDto, BadgePhotoDto, BadgePhotoDecisionDto, BadgePhotoReasonDto, FleetStopDto, FleetWorkAgainDto, DriveAgainDto, RenewedIdDto, DropBagDto, EntityAdminDto, EntityAdminLoginDto, StaffLoginDto, TwoStepCodeDto, StaffProposalDeclineDto, StaffWelcomeCheckDto, StaffWelcomeDto, EntityAdminPasswordDto, EntityFeeDto, EntityInsuranceDto, CarrierPapersDto, SealRulesDto, RunPayDto, VehicleLoadSpaceDto, VehicleEquipmentDto, SiteToolsDto, HubPriceDto, HubBayDto, HubFeeCeilingDto, HubBagUnitsMaxDto, HubFeeDecisionDto, CustodyCapsDto, ImportZoneAreasDto, ZoneGroupsDto, ZoneChangeDto, CatchmentAssignDto, ZoneMergeDto, ZoneMoveDto, ZonePublishDto, PriceCardSettingsDto, PricingModeDto, PriceCardStartDto, PriceCardTermsDto, PriceCardRefDto, PriceCardApproveDto, StaffProposalDto, StaffRolesDto, StaffCountriesDto, CarrierPapersRecordDto, SendCarrierPaperDto, RefuseCarrierPaperDto, CancelBookingDto, SwapVehicleDto, BookDepartureDto, AddOwnLoadDto, DeliverDepartureDto, SecureDepartureDto, OpenBookingClaimDto, AnswerBookingClaimDto, DeclareDepartureDto, DepartureStatusDto, AssignDepartureDriverDto, WaitingStopDto, WaiveWaitingDto, EntityAmountsDto, EntityRatesDto, EntityTaxDto, EntityTopUpFeeDto, InterestDto, OpenBagDto, SealBagDto, FillToteDto, HandoverDto, HandoverManifestDto, HandOverSheetAnswerDto, HandOverShopAnswerDto, ReadBadgeDto, CheckBadgeIdDto, InboundOrderDto, IntakeDto, CancelParcelDto, ForgotDto, KycDecisionDto, LoadBagDto, LocateDto, LoginDto, ConfirmLinkDto, TakeHandOverDto, TakeCarryDto, PairChallengeDto, ManagerKycDecisionDto, ManagerKycDto, ManagerLoginDto, ManagerSessionDto, ManagerChoicesDto, DriverSessionDto, FleetOfferDto, FleetOfferView, DriverOfferView, RemoveDriverDto, RideAloneDto, OwnVehicleDto, VehiclePlateDto, PlateCorrectedView, VehicleStickerView, BagStickerView, FleetMoveView, FleetLeaveView, ChangePasswordDto, RotateSecretDto, PhoneRequestDto, PhoneVerifyDto, ReceiveBagDto, ResetDto, SignupDto, PickupDto, PlanJourneyDto, RateDto, RateDriverDto, ReissueReleaseDto, RegisterAgentDto, RegisterDriverDto, RegisterFleetManagerDto, RegisterFreightDto, RegisterMdpDto, RegisterVehicleDto, RegisterVendorDto, ResolveDisputeDto, SetHoursDto, SetLocationDto, SetPriceDto, SetFxRateDto, IssueApiKeyDto, ShelfDto, ShopfrontDto, RenameShopDto, RenameHubDto, SiteAddressDto, HubAddressDto, AddressSeenDto,ShelveDto, SortParcelDto, StartSessionDto, EndSessionDto, SubmitKycDto, SuggestRouteDto, SurgeRuleDto, TopUpDto, UpdateVendorDto, VendorLoginDto, VehicleDocsDto, VoidDto, RefuseAtCounterDto, FreightActionDto, CancelFreightDto, LoadArrivedDto, LoadReceiverEmailDto, FreightDeliveryFailedDto, DecideRefusalDto, AnswerNotPaidDto, OpenFreightClaimDto, FreightBoardQueryDto, MarketQueryDto, MarketSeriesQueryDto, LaneCarriersQueryDto, DeclareSiteDto, SiteGlnDto, OurGs1StatusView, BagTagView, BagTagsView, SiteLoadingDto, SitesQueryDto, ProposeFreightDto, WithdrawProposalDto, RecordTempDto, VendorOrdersQueryDto, VendorLedgerQueryDto, AgentParcelsQueryDto, AgentLedgerQueryDto, DriverJobsQueryDto, FleetEarningsQueryDto, WriteOffParcelDto, ReportConstraintDto, RefuteConstraintDto, ConfirmConstraintDto, ClearConstraintDto, ConstraintsNearQueryDto, ConstraintsRouteQueryDto, RenewLicenceDto, SendLicenceRenewalDto, RefuseLicenceRenewalDto, ShopLicenceRenewalDto, ShopLicenceRecordDto, FleetDispatchQueryDto, FleetAssignDto, RateFreightDto, FreightInstructionsDto, HandBackDto, NoteArchiveQueryDto, VerifyNoteDto, ConnectDestinationDto, AccountDeviceDto, AccountDevicePhoneDto, AccountDeviceAgainDto, TruecallerStartDto, StoreReplyDto, TakeRoadLoadDto, FiscalCodesDto, TelematicsProviderDto, ListQueryDto, VehicleOutOfServiceDto, VehicleBackInServiceDto, FleetCodeRotateDto, ClearanceStepDto, WithdrawClearanceStepDto } from './pudo.dto';
+  StoreAccountDto, BorderRuleDto, BagBaysDto, CollectionPointDto, OpenDockBagDto, DockAnotherWayDto, ShopChoiceAskDto, DeclineOfferDto, SuggestVehicleDto, CarrierPlaceDto, ReservationAnswerDto, SendDriverCoverDto, RecordDriverCoverDto, DeclareAreaDto, DeclareLegDto, DeclineReturnDto, DerivedLegDto, NudgeMinEarnDto, PayoutFailureDto, PayoutSettleDto, PayoutStaffDto, SnoozeDto, SuggestNearbyDto, TakeOnAheadDto, DisputeDto, DriverDto, DriverKycDecisionDto, DriverKycDto, IdPhotoDto, IdPhotoDecisionDto, BadgePhotoDto, BadgePhotoDecisionDto, BadgePhotoReasonDto, FleetStopDto, FleetWorkAgainDto, DriveAgainDto, RenewedIdDto, DropBagDto, EntityAdminDto, EntityAdminLoginDto, StaffLoginDto, TwoStepCodeDto, StaffProposalDeclineDto, StaffWelcomeCheckDto, StaffWelcomeDto, EntityAdminPasswordDto, EntityFeeDto, EntityInsuranceDto, CarrierPapersDto, SealRulesDto, RunPayDto, VehicleLoadSpaceDto, VehicleEquipmentDto, SiteToolsDto, HubPriceDto, HubBayDto, HubFeeCeilingDto, HubBagUnitsMaxDto, HubFeeDecisionDto, CustodyCapsDto, ImportZoneAreasDto, ZoneGroupsDto, ZoneChangeDto, CatchmentAssignDto, ZoneMergeDto, ZoneMoveDto, ZonePublishDto, PriceCardSettingsDto, PricingModeDto, PriceCardStartDto, PriceCardTermsDto, PriceCardRefDto, PriceCardApproveDto, StaffProposalDto, StaffRolesDto, StaffCountriesDto, CarrierPapersRecordDto, SendCarrierPaperDto, RefuseCarrierPaperDto, CancelBookingDto, SwapVehicleDto, BookDepartureDto, AddOwnLoadDto, DeliverDepartureDto, SecureDepartureDto, OpenBookingClaimDto, AnswerBookingClaimDto, DeclareDepartureDto, DepartureStatusDto, AssignDepartureDriverDto, WaitingStopDto, WaiveWaitingDto, EntityAmountsDto, EntityRatesDto, EntityTaxDto, EntityTopUpFeeDto, InterestDto, OpenBagDto, SealBagDto, FillToteDto, HandoverDto, HandoverManifestDto, HandOverSheetAnswerDto, HandOverShopAnswerDto, ReadBadgeDto, CheckBadgeIdDto, InboundOrderDto, IntakeDto, CancelParcelDto, ForgotDto, KycDecisionDto, LoadBagDto, LocateDto, LoginDto, ConfirmLinkDto, TakeHandOverDto, TakeCarryDto, PairChallengeDto, ManagerKycDecisionDto, ManagerKycDto, ManagerLoginDto, ManagerSessionDto, ManagerChoicesDto, DriverSessionDto, FleetOfferDto, FleetOfferView, DriverOfferView, RemoveDriverDto, RideAloneDto, OwnVehicleDto, VehiclePlateDto, PlateCorrectedView, VehicleStickerView, BagStickerView, FleetMoveView, FleetLeaveView, ChangePasswordDto, RotateSecretDto, PhoneRequestDto, PhoneVerifyDto, ReceiveBagDto, ResetDto, SignupDto, PickupDto, PlanJourneyDto, RateDto, RateDriverDto, ReissueReleaseDto, RegisterAgentDto, RegisterDriverDto, RegisterFleetManagerDto, RegisterFreightDto, RegisterMdpDto, RegisterVehicleDto, RegisterVendorDto, ResolveDisputeDto, SetHoursDto, SetLocationDto, SetPriceDto, SetFxRateDto, IssueApiKeyDto, ShelfDto, ShopfrontDto, RenameShopDto, RenameHubDto, SiteAddressDto, HubAddressDto, AddressSeenDto,ShelveDto, SortParcelDto, StartSessionDto, EndSessionDto, SubmitKycDto, SuggestRouteDto, SurgeRuleDto, TopUpDto, UpdateVendorDto, VendorLoginDto, VehicleDocsDto, VoidDto, RefuseAtCounterDto, FreightActionDto, CancelFreightDto, LoadArrivedDto, LoadReceiverEmailDto, FreightDeliveryFailedDto, DecideRefusalDto, AnswerNotPaidDto, OpenFreightClaimDto, FreightBoardQueryDto, MarketQueryDto, MarketSeriesQueryDto, LaneCarriersQueryDto, DeclareSiteDto, SiteGlnDto, OurGs1StatusView, BagTagView, BagTagsView, SiteLoadingDto, SitesQueryDto, ProposeFreightDto, WithdrawProposalDto, RecordTempDto, VendorOrdersQueryDto, VendorLedgerQueryDto, AgentParcelsQueryDto, AgentLedgerQueryDto, DriverJobsQueryDto, FleetEarningsQueryDto, FleetShiftsQueryDto, WriteOffParcelDto, ReportConstraintDto, RefuteConstraintDto, ConfirmConstraintDto, ClearConstraintDto, ConstraintsNearQueryDto, ConstraintsRouteQueryDto, RenewLicenceDto, SendLicenceRenewalDto, RefuseLicenceRenewalDto, ShopLicenceRenewalDto, ShopLicenceRecordDto, FleetDispatchQueryDto, FleetAssignDto, RateFreightDto, FreightInstructionsDto, HandBackDto, NoteArchiveQueryDto, VerifyNoteDto, ConnectDestinationDto, AccountDeviceDto, AccountDevicePhoneDto, AccountDeviceAgainDto, TruecallerStartDto, StoreReplyDto, TakeRoadLoadDto, FiscalCodesDto, TelematicsProviderDto, ListQueryDto, VehicleOutOfServiceDto, VehicleBackInServiceDto, FleetCodeRotateDto, ClearanceStepDto, WithdrawClearanceStepDto } from './pudo.dto';
 import { UnclaimedService } from './unclaimed.service';
 import { MerchantRatingService } from './merchant-rating.service';
 import { classifySize, measuredFactor, NETWORK_CURRENCY, NETWORK_JURISDICTION, SIZE_WEIGHT_KG } from './pudo.config';
@@ -8219,6 +8219,23 @@ export class SbgController {
   }
 
   /**
+   * 2026-12-18 — THE FLEET'S SHIFTS AS A SPREADSHEET FILE (the owner: "1 to 4 it is"; shift-export.ts), beside its earnings: every shift
+   * its drivers drove for it that started within the days its office picked (the last month where it picked none) — start, end, how
+   * it ended, time on shift, each break, the vehicle, and why bags stayed aboard — with the driver's name. Keeping working-time records
+   * is the office's own duty where the law asks; SeeBuyGet deletes its copy of a shift 12 months after it ended (shift-keeping.service.ts).
+   * A driver's shifts with another office, or for themselves, are never in it. Staff read it as they read every shift (fleet/assignments).
+   */
+  @Roles('fleet_manager', 'operator')
+  @Get('fleet/managers/:did/shifts/export')
+  @Header('Content-Type', 'text/csv; charset=utf-8')
+  @Header('Content-Disposition', 'attachment; filename="fleet-shifts.csv"')
+  fleetShiftsExport(@Param('did') did: string, @Query() query: FleetShiftsQueryDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn): string {
+    this.assertFleetSelf(did, actor);
+    // Its column names and phrases in the language the app asks in (notice-words/*/shift-export.ts); times ISO, columns in one order.
+    return this.fleet.shiftsCsvOfFleet(did, query.from, query.to, Date.now(), sayWhyFor(req));
+  }
+
+  /**
    * 2026-11-29 — the board's marks said in the language the call asks in (x-sbg-lang, with the country's own words): each blocker that
    * carries its phrase gets its message in that language, English where the app asks in English or not all of it is written.
    * The rows and their fields are otherwise as they were.
@@ -10074,7 +10091,7 @@ export class SbgController {
     const d = this.drivers.stopDriver(did, dto.reason, namedStaff(actor, dto.by, said('refuse.controller.badgePhotoNamed')));
     const onShift = Boolean(this.fleet.activeForDriver(did));
     if (onShift) {
-      const shift = this.fleet.endSession(did);
+      const shift = this.fleet.endSession(did, undefined, 'staffStop');
       // 2026-12-17 — the bags aboard are kept aboard by staff (E13): each parcel's step, and each bag's next place told.
       this.leftAboard?.record(did, { assignmentId: shift.assignmentId, endedAt: shift.endedAt! }, { why: 'staff' });
     }
@@ -10118,7 +10135,8 @@ export class SbgController {
   @Post('fleet/drivers/:did/uncouple')
   uncouple(@Param('did') did: string, @Actor() actor: IntrospectionResult) {
     this.assertDriverInFleet(did, actor);
-    return this.fleet.uncouple(did);
+    // 2026-12-18 — who ended it, kept on the shift: the driver, their office, or staff.
+    return this.fleet.uncouple(did, undefined, undefined, actor?.role === 'operator' ? 'staff' : actor?.did === did ? 'driver' : 'office');
   }
 
   /**
@@ -10299,7 +10317,7 @@ export class SbgController {
     const vehicleId = this.fleet.activeForDriver(did)?.vehicleId;
     // Round 24 — ended when the driver ended it, by their phone. Staff standing in end it now: the end is what the rest owed
     // is counted from, and only the driver's own phone says when they stopped.
-    const shift = this.fleet.endSession(did, staffEnds ? undefined : dto?.observedAt);
+    const shift = this.fleet.endSession(did, staffEnds ? undefined : dto?.observedAt, staffEnds ? 'staff' : 'driver');
     // Each bag kept aboard: a step on its parcels' trail, its next shop or hub told, and the morning's line for staff if still aboard.
     const kept = this.leftAboard?.record(did, { assignmentId: shift.assignmentId, endedAt: shift.endedAt! }, staffEnds || !dto?.leftAboard ? { why: staffEnds ? 'staff' : 'system' } : { why: dto.leftAboard, words: dto.leftAboardNote }) ?? [];
     const ended = kept.length ? { ...shift, leftAboard: kept.map((k) => k.code) } : shift;
@@ -11782,6 +11800,21 @@ export class SbgController {
   driverJobsExport(@Param('did') did: string, @Query() query: DriverJobsQueryDto, @Actor() actor: IntrospectionResult): string {
     this.assertDriverOwner(did, actor);
     return this.dispatch.driverJobsCsv(did, query);
+  }
+
+  /**
+   * 2026-12-18 — "DOWNLOAD MY SHIFTS" (the owner: "1 to 4 it is"; shift-export.ts), from the Driver app's Settings: every shift of theirs
+   * SeeBuyGet still keeps (12 months after each ended: shift-keeping.service.ts), as a spreadsheet file — their right to their own data.
+   * Owner-scoped, as their jobs are; staff read it as they read every shift (fleet/assignments).
+   */
+  @Scopes('driver:read:self')
+  @Get('fleet/drivers/:did/shifts/export')
+  @Header('Content-Type', 'text/csv; charset=utf-8')
+  @Header('Content-Disposition', 'attachment; filename="shifts.csv"')
+  driverShiftsExport(@Param('did') did: string, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn): string {
+    this.assertDriverOwner(did, actor);
+    // In the language the app asks in (notice-words/*/shift-export.ts); times ISO, columns in one order.
+    return this.fleet.shiftsCsvOfDriver(did, Date.now(), sayWhyFor(req));
   }
 
   /**

@@ -561,6 +561,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/fleet/drivers/:did/hours': 'support',
   'GET sbg/fleet/drivers/:did/jobs': 'money',
   'GET sbg/fleet/drivers/:did/jobs/export': 'money',
+  // 2026-12-18 — a driver's shifts, and a fleet's, as a spreadsheet file (shift-export.ts): read by staff as every shift is (fleet/assignments).
+  'GET sbg/fleet/drivers/:did/shifts/export': 'support',
   // 2026-11-24 — the master manifest of a vehicle on a shift (corridor compliance, slice 2).
   'GET sbg/fleet/drivers/:did/manifest': 'support',
   // 2026-11-24 — the GPS watch of RO e-Transport (corridor compliance, slice 3).
@@ -595,6 +597,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/fleet/managers/:did/dispatch': 'support',
   'GET sbg/fleet/managers/:did/earnings': 'money',
   'GET sbg/fleet/managers/:did/earnings/export': 'money',
+  'GET sbg/fleet/managers/:did/shifts/export': 'support',
   'GET sbg/fleet/managers/:did/earnings/summary': 'money',
   'GET sbg/fleet/managers/:did/keys': 'none',
   'GET sbg/fleet/managers/:did/offers': 'vetting',

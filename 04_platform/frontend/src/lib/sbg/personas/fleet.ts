@@ -42,6 +42,9 @@ export function createFleetApi(sbg: SbgClient) {
     vehicleManifestCsv: (did: string, vehicleId: string) => sbg.request((c) => c.GET('/v1/sbg/fleet/managers/{did}/vehicles/{vehicleId}/manifest/export', { params: { path: { did, vehicleId } }, parseAs: 'text' })),
     earningsExport: (did: string, query: Record<string, string | undefined>) =>
       sbg.request((c) => c.GET('/v1/sbg/fleet/managers/{did}/earnings/export', { params: { path: { did }, query: query as never }, parseAs: 'text' })),
+    /** 2026-12-18 — the shifts the fleet's drivers drove for it, for the days the office picks, as a spreadsheet file. */
+    shiftsExport: (did: string, query: { from?: string; to?: string }) =>
+      sbg.request((c) => c.GET('/v1/sbg/fleet/managers/{did}/shifts/export', { params: { path: { did }, query }, parseAs: 'text' })),
 
     /** Counts, working hours, live positions and active cargo — scoped by the token.
      *  (`manager` is required by the contract but operator-only at runtime; empty = my tenant.) */

@@ -852,3 +852,13 @@ export function leftAboardPatternLine(d: Pick<DriverRow, 'leftAboard'>, t: Trans
     .join(' · ');
   return t('fleet.leftAboard.pattern', { count: p.shifts, days: p.days, reasons });
 }
+
+/**
+ * 2026-12-18 — THE DAYS "DOWNLOAD SHIFTS" STARTS ON: the last month, from the same day a month ago to today, UTC — as the server takes
+ * a download asked with no days (backend shift-export.ts shiftPeriod). The office changes either before it downloads.
+ */
+export function lastMonthDays(now: number = Date.now()): { from: string; to: string } {
+  const today = new Date(now);
+  const monthAgo = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1, today.getUTCDate()));
+  return { from: monthAgo.toISOString().slice(0, 10), to: today.toISOString().slice(0, 10) };
+}

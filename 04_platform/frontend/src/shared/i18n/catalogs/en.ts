@@ -1779,6 +1779,9 @@ export const en = {
   // The phones and browsers a PIN works on (Settings). No device has a name: the server keeps none to show.
   'account.devices.title': 'Phones and browsers',
   'account.devices.sub': 'Where your PIN works',
+  'account.shifts.title': 'Download my shifts',
+  'account.shifts.sub': 'Your shifts of the last 12 months, with their breaks, as a spreadsheet file.',
+  'account.shifts.saved': 'Saved shifts.csv to your device.',
   'account.devices.none': 'Your PIN does not work on any phone or browser at the moment. The next sign-in asks for a code to your number first.',
   'account.devices.one': 'Your PIN works on one phone or browser.',
   'account.devices.many': 'Your PIN works on {n} phones and browsers.',

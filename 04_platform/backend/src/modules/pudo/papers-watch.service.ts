@@ -678,7 +678,7 @@ export class PapersWatchService implements OnApplicationBootstrap, OnModuleDestr
 
   private endShift(driverDid: string, body: Said): void {
     try {
-      this.fleet.endSession(driverDid);
+      this.fleet.endSession(driverDid, undefined, 'papers');
     } catch (err) {
       this.logger.warn(`could not end the shift of ${driverDid}: ${(err as Error).message}`);
       return;

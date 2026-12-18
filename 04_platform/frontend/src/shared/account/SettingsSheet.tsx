@@ -28,6 +28,7 @@ import { mollieSub, showsMollie, type MollieBack } from './mollie';
 import { oldNumberSays, recoveryEmailSays } from './recovery';
 import type { AccountApi, ClosingStanding } from './useAccount';
 import type { SettingsPage } from '../launch';
+import { ShiftsDownload, type ShiftsDownloadApi } from './ShiftsDownload';
 
 type View = 'list' | 'pin' | 'email' | 'phone' | 'phone-done' | 'old-number' | 'id' | 'contract' | 'devices' | 'passkey' | 'car' | 'payout' | 'mollie' | 'mute' | 'close' | 'closed';
 
@@ -63,6 +64,8 @@ export interface SettingsSheetProps {
    * button to call it (OfficeSettings). Shown on the list only.
    */
   children?: ComponentChildren;
+  /** 2026-12-18 — "Download my shifts": the Driver app passes it (ShiftsDownload.tsx). */
+  shifts?: ShiftsDownloadApi;
 }
 
 /** 2026-11-26 — the page Settings opens on: back from Mollie, a page a link asked for where this account has it, else the list. */
@@ -94,7 +97,7 @@ export function hasSettings(api: AccountApi, onChangePassword?: () => void, devi
  * holding a signed-in phone is its owner. Somebody who signs in with a password only has no PIN and is not shown
  * rows that could do nothing for them but refuse.
  */
-export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword, pin, devices, car, mollieBack, startAt, children }: SettingsSheetProps) {
+export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword, pin, devices, car, mollieBack, startAt, children, shifts }: SettingsSheetProps) {
   const t = useT();
   const [view, setView] = useState<View>('list');
   const [saved, setSaved] = useState(false);
@@ -209,6 +212,8 @@ export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword,
             {showsMollie(api.mollie) ? <Row icon="wallet" label={t('account.mollie.title')} sub={mollieSub(api.mollie, t as never)} onClick={() => setView('mollie')} /> : null}
             {/* WHO THEY CONTRACT WITH, and the papers it trades on. Omitted where no company of ours contracts with them. */}
             {hasContract(api.contract) ? <Row icon="badge" label={t('account.contract.title')} sub={api.contract?.company?.name} onClick={() => setView('contract')} /> : null}
+            {/* 2026-12-18 — A DRIVER'S OWN SHIFTS, AS A SPREADSHEET FILE (the owner: "1 to 4 it is"): one tap, in the Driver app. */}
+            {shifts ? <ShiftsDownload download={shifts} /> : null}
             {/* TO REST IT (the user, 2026-10-22: "an account can be muted by the user") — and to wake it again. */}
             {me ? <Row icon="moon" label={t(me.mutedAt ? 'account.mute.unmuteTitle' : 'account.mute.title')} sub={me.mutedAt ? t('account.mute.since', { when: when(me.mutedAt) }) : t('account.mute.sub')} onClick={() => setView('mute')} /> : null}
             {/* ONLY ONCE ITS OWNER WAS TOLD: four years without a sign-in (the user, 2026-10-22). Never offered before. */}

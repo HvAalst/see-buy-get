@@ -222,7 +222,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'hand-back', apps: ['driver', 'agent', 'fleet'], group: 'freight', steps: 4, notes: ['note'] },
   { id: 'hours-of-service', apps: ['driver', 'fleet'], group: 'freight', steps: 6, notes: ['why'] },
   // 2026-12-18 — a break within a shift, its reminder, the fleet office's line, and a shift left running (the owner: "build 1 to 5").
-  { id: 'driver-breaks', apps: ['driver', 'fleet'], group: 'daily', steps: 5, notes: ['note', 'why'] },
+  { id: 'driver-breaks', apps: ['driver', 'fleet'], group: 'daily', steps: 6, notes: ['note', 'why'] },
   { id: 'when-to-change', apps: ['agent', 'mdp', 'fleet', 'driver', 'vendor', 'send', 'home', 'console'], group: 'account', site: true, steps: 2, notes: ['careful'] },
   // 2026-11-01/02 — the apps feel native (the owner: "If needed, update the help pages too"). All inside the apps: none is
   // about getting in or getting started on the public site, which keeps its own list (help.test).
@@ -298,7 +298,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   // Yards that hold empty containers, found from the Fleet app; what a visitor found, said beside the yard's own words (2026-12-02).
   { id: 'fleet-yards', apps: ['fleet'], group: 'start', steps: 3, notes: ['note'] },
   { id: 'who-drives', apps: ['fleet', 'driver'], group: 'freight', steps: 4, notes: ['note'] },
-  { id: 'fleet-earnings', apps: ['fleet'], group: 'daily', steps: 5, notes: ['note', 'note'] },
+  { id: 'fleet-earnings', apps: ['fleet'], group: 'daily', steps: 6, notes: ['note', 'note'] },
   { id: 'fleet-own-system', apps: ['fleet'], group: 'account', steps: 6, notes: ['careful', 'note', 'note'] },
   { id: 'store-make-a-label', apps: ['vendor'], group: 'daily', steps: 7, notes: ['note', 'note', 'rare'] },
   { id: 'store-papers-abroad', apps: ['vendor'], group: 'daily', steps: 5, notes: ['careful', 'note'] },

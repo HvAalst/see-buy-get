@@ -14,7 +14,7 @@ import { VehicleService, vehicleClassSaid } from './vehicle.service';
 import { CLASS_TO_CORRIDOR_VEHICLE } from './fleet.config';
 import { MAX_SNOOZE_MIN, MAX_WORK_RADIUS_KM, NEAR_LOCATED_H } from './pudo.config';
 import { PersistentMap } from '../../foundation/store/persistent-map';
-import { Assignment, DeclaredLeg, DeclaredWork, ResolvedBadge, type HitchedTrailer, type Vehicle } from './fleet.types';
+import { Assignment, DeclaredLeg, DeclaredWork, ResolvedBadge, type HitchedTrailer, type ShiftEndedBy, type ShiftLeftAboard, type Vehicle } from './fleet.types';
 import { TrailerService, type TrailerInput } from './trailer.service';
 import { payloadOf, towingRefusalSaid, type TrailerSpec } from './trailer-rules';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
@@ -43,6 +43,8 @@ import { handedAt } from './observed-at';
 // 2026-12-18 (helper J) — a driver's break within a shift, and a shift left running (shift-breaks.ts).
 import { BREAK_MAX_MIN, BREAK_MIN_MIN, BREAKS_KEPT, breakDue, breakLeftMs, breakNow, type BreakDue } from './shift-breaks';
 import { codeSaid } from './notice-words/codes';
+// 2026-12-18 (helper M) — a driver's shifts as a spreadsheet file, for the driver and their fleet office.
+import { isShiftDay, shiftPeriod, shiftsToCsv, shiftsWithin } from './shift-export';
 import type { NoticeKey } from './notice-words/catalog';
 import type { FleetWorkBlock } from './fleet.types';
 
@@ -376,6 +378,8 @@ export class FleetService {
       assignmentId: `asg_${randomBytes(6).toString('hex')}`,
       driverDid,
       vehicleId,
+      // 2026-12-18 — whose download the shift is in: the fleet the driver drives for as it starts (shift-export.ts).
+      ...(driver.managerDid ? { fleetDid: driver.managerDid } : {}),
       corridorId,
       work: leg ? this.normalizeLeg(leg) : undefined,
       status: 'active',
@@ -802,9 +806,12 @@ export class FleetService {
     this.legHistory.set(driverDid, [leg, ...rest].slice(0, LEG_HISTORY));
   }
 
-  /** End the work shift (close session) → decouple driver + vehicle. `observedAt`: when the driver ended it, by their phone. */
-  endSession(driverDid: string, observedAt?: string): Assignment {
-    return this.uncouple(driverDid, observedAt);
+  /**
+   * End the work shift (close session) → decouple driver + vehicle. `observedAt`: when the driver ended it, by their phone. 2026-12-18 —
+   * `by`: who ended it, kept on the shift (the driver, unless the door says otherwise).
+   */
+  endSession(driverDid: string, observedAt?: string, by: ShiftEndedBy = 'driver'): Assignment {
+    return this.uncouple(driverDid, observedAt, undefined, by);
   }
 
   /* ------------------------------------------------------------ FP8: hours of service -- */
@@ -1013,7 +1020,7 @@ export class FleetService {
    * from on it: the end is what the rest owed is counted from, and a shift cannot be said to have ended while its phone
    * was still reporting from the road.
    */
-  uncouple(driverDid: string, observedAt?: string, idle?: { now: number }): Assignment {
+  uncouple(driverDid: string, observedAt?: string, idle?: { now: number }, by?: ShiftEndedBy): Assignment {
     const active = this.activeForDriver(driverDid);
     if (!active) throw refused('NOT_COUPLED', said('refuse.fleet.driverNotCoupled'));
     // 2026-12-18 — A SHIFT LEFT RUNNING, ended by SeeBuyGet at its last sign of work (`idle`; shift-breaks.ts forgottenAt): not held after the
@@ -1022,6 +1029,9 @@ export class FleetService {
     active.status = 'ended';
     active.endedAt = ended.at;
     if (idle) active.endedIdle = new Date(idle.now).toISOString();
+    // 2026-12-18 — how it ended, as the door that ended it says (the downloads say it in words: shift-export.ts).
+    const endedBy = idle ? 'idle' : by;
+    if (endedBy) active.endedBy = endedBy;
     // A break running when the shift ends ends with it.
     this.endBreak(active, Date.parse(ended.at));
     if (ended.receivedAt) active.endReceivedAt = ended.receivedAt;
@@ -1106,6 +1116,71 @@ export class FleetService {
     this.corridors.requireUsableBy(corridorId, this.drivers.get(driverDid).managerDid);
     active.corridorId = corridorId;
     return active;
+  }
+
+  /** 2026-12-18 — bags kept aboard as this shift ended: why and how many, kept with the shift for its download (shift-export.ts). */
+  noteLeftAboard(assignmentId: string, left: ShiftLeftAboard): void {
+    const a = this.assignments.get(assignmentId);
+    if (!a) return;
+    this.assignments.set(assignmentId, { ...a, leftAboard: { why: left.why, bags: left.bags } });
+  }
+
+  /** 2026-12-18 — a driver's own shifts, running or ended, newest first: what their download holds. */
+  shiftsOfDriver(driverDid: string): Assignment[] {
+    return [...this.assignments.values()].filter((a) => a.driverDid === driverDid).sort((x, y) => y.startedAt.localeCompare(x.startedAt));
+  }
+
+  /**
+   * 2026-12-18 — THE SHIFTS DRIVEN FOR A FLEET, newest first: each as its driver drove for it — the fleet kept on the shift as it
+   * started, or, on one started before that was kept, the owner of its vehicle (a fleet's vehicle is for its own drivers alone:
+   * assertWhoseVehicle). A driver's shifts with another office, or for themselves, are never in it.
+   */
+  shiftsOfFleet(fleetDid: string): Assignment[] {
+    return [...this.assignments.values()].filter((a) => this.fleetOfShift(a) === fleetDid).sort((x, y) => y.startedAt.localeCompare(x.startedAt));
+  }
+
+  /** 2026-12-18 — the driver's own shifts as a spreadsheet file (shift-export.ts): every one SeeBuyGet still keeps. */
+  shiftsCsvOfDriver(driverDid: string, now: number = Date.now(), say: SayWhy = inEnglish): string {
+    return shiftsToCsv({ shifts: this.shiftsOfDriver(driverDid), plateOf: (id) => this.plateOrId(id), now, say });
+  }
+
+  /**
+   * 2026-12-18 — a fleet's shifts as a spreadsheet file, for the days its office picked (the last month where it picked none), with each
+   * driver's name: refused in words before anything is read where the days are wrong.
+   */
+  shiftsCsvOfFleet(fleetDid: string, from: string | undefined, to: string | undefined, now: number = Date.now(), say: SayWhy = inEnglish): string {
+    if ((from?.trim() && !isShiftDay(from.trim())) || (to?.trim() && !isShiftDay(to.trim()))) throw refused('INVALID_INPUT', said('refuse.fleetUse.aDayIsYyyyMm'), { field: from?.trim() && !isShiftDay(from.trim()) ? 'from' : 'to' });
+    const period = shiftPeriod(from, to, now);
+    if (!period) throw refused('INVALID_INPUT', said('refuse.fleetUse.theLastDayComesOn'), { field: 'to' });
+    const nameOf = (did: string) => this.drivers.find?.(did)?.displayName ?? did;
+    return shiftsToCsv({ shifts: shiftsWithin(this.shiftsOfFleet(fleetDid), period), plateOf: (id) => this.plateOrId(id), nameOf, now, say });
+  }
+
+  private plateOrId(vehicleId: string): string {
+    return this.vehicles.vehicleOrNone?.(vehicleId)?.plate ?? vehicleId;
+  }
+
+  /** 2026-12-18 — the fleet a shift was driven for (shiftsOfFleet). */
+  fleetOfShift(a: Assignment): string | undefined {
+    if (a.fleetDid) return a.fleetDid;
+    return this.vehicles.vehicleOrNone?.(a.vehicleId)?.managerDid;
+  }
+
+  /**
+   * 2026-12-18 — A SHIFT'S OWN DETAILS DELETED (shift-keeping.service.ts, 12 months after it ended): the shift itself — when, the vehicle,
+   * its breaks, its last position, how it ended — and what this service kept beside it (what its driver was told of its hours, its
+   * pass's codes and their wrong tries). Never a running shift. Nothing about money is kept here. Whether it was deleted.
+   */
+  forgetShift(assignmentId: string): boolean {
+    const a = this.assignments.get(assignmentId);
+    if (!a || a.status !== 'ended') return false;
+    this.assignments.delete(assignmentId);
+    this.hoursTold.delete(assignmentId);
+    this.handoverCodes.delete(assignmentId);
+    this.replacedCodes.delete(assignmentId);
+    this.wrongCodes.delete(assignmentId);
+    this.passSecrets.delete(assignmentId);
+    return true;
   }
 
   /** Every shift started in a vehicle, running or ended: when, and who. For how it was used, never for how anybody drove. */

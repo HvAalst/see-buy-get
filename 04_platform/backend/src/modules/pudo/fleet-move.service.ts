@@ -150,7 +150,7 @@ export class FleetMoveService {
     const blockers = blockersSaid.map(sayEnglish);
     if (blockers.length) throw refused('INVALID_STATE', said('refuse.fleetMove.notYet', { blockers: listOf(blockersSaid, '; ') }), { blockers });
 
-    if (this.fleet.activeForDriver(driverDid)) this.fleet.uncouple(driverDid);
+    if (this.fleet.activeForDriver(driverDid)) this.fleet.uncouple(driverDid, undefined, undefined, 'leftFleet');
     const at = new Date(now).toISOString();
     const left = this.drivers.leaveFleet(driverDid, { fleetDid, companyName: company, reason: input.reason, ...(note ? { note } : {}), at, ...(input.by ? { by: input.by } : {}) });
     this.repoint(driverDid, undefined);
@@ -189,7 +189,7 @@ export class FleetMoveService {
         finishing.push(d.did);
         continue;
       }
-      if (this.fleet.activeForDriver(d.did)) this.fleet.uncouple(d.did);
+      if (this.fleet.activeForDriver(d.did)) this.fleet.uncouple(d.did, undefined, undefined, 'leftFleet');
       const left = this.drivers.leaveFleet(d.did, { fleetDid, companyName: company, reason: 'closed', at });
       this.repoint(d.did, undefined);
       void this.events

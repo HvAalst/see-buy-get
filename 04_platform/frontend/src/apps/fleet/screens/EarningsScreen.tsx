@@ -7,6 +7,7 @@ import { useT, type MessageKey, type Translate, readerLocale } from '../../../sh
 import { EARN_LIMIT, type EarningsQuery, type FleetActions, type FleetState } from '../useFleetApp';
 import type { FleetJobRow } from '../types';
 import { cash } from '../../../shared/money';
+import { lastMonthDays } from '../logic';
 
 export interface EarningsScreenProps {
   state: FleetState;
@@ -52,6 +53,7 @@ export function EarningsScreen({ state, actions }: EarningsScreenProps) {
   const [filterOpen, setFilterOpen] = useState(false);
   const [paidFor, setPaidFor] = useState<FleetJobRow | null>(null); // a haul the shipper pays the fleet for directly, being said paid
   const [notPaidFor, setNotPaidFor] = useState<FleetJobRow | null>(null); // …or, delivered, said not paid yet
+  const [shiftsOpen, setShiftsOpen] = useState(false); // 2026-12-18 — "Download shifts", for days the office picks
   const [searchText, setSearchText] = useState(state.earnQuery.q);
   const debounced = useDebounced(searchText, 300);
   const q = state.earnQuery;
@@ -185,13 +187,24 @@ export function EarningsScreen({ state, actions }: EarningsScreenProps) {
           )}
         </div>
         <Pager offset={q.offset} limit={EARN_LIMIT} total={state.earnTotal} busy={state.earnState === 'loading'} onOffset={(offset) => actions.queryEarnings({ offset })} />
-        {state.earnTotal > 0 ? (
-          <div class="reg__export">
+        <div class="reg__export">
+          {state.earnTotal > 0 ? (
             <Button variant="link" full={false} busy={state.busy === 'export-earnings'} onClick={() => void actions.exportEarnings()}>
               {t('fleet.earn.exportAll', { count: state.earnTotal })}
             </Button>
-          </div>
-        ) : null}
+          ) : null}
+          {/* 2026-12-18 — the drivers' shifts beside the earnings, as a spreadsheet file (the owner: "1 to 4 it is"). */}
+          <Button
+            variant="link"
+            full={false}
+            onClick={() => {
+              actions.clearError(); // an earlier refusal is not the sheet's own
+              setShiftsOpen(true);
+            }}
+          >
+            {t('fleet.shifts.open')}
+          </Button>
+        </div>
       </Card>
 
       <div class="scr__foot">
@@ -223,6 +236,8 @@ export function EarningsScreen({ state, actions }: EarningsScreenProps) {
         }}
         onClose={() => setNotPaidFor(null)}
       />
+
+      <ShiftsSheet open={shiftsOpen} onClose={() => setShiftsOpen(false)} state={state} actions={actions} />
 
       <FilterSheet
         open={filterOpen}
@@ -310,6 +325,60 @@ function earnChips(q: EarningsQuery, t: Translate, nameOf: (did: string) => stri
     out.push({ key: 'sort', label: opt ? t(opt.labelKey) : q.sort, clear: { sort: 'newest' } });
   }
   return out;
+}
+
+/**
+ * 2026-12-18 — "DOWNLOAD SHIFTS" (the owner: "1 to 4 it is"): every shift the office's drivers drove for it that started within the days
+ * picked — the last month to begin with (the practice of time-sheet exports) — with its breaks, how it ended, the vehicle and why bags
+ * stayed aboard, saved as fleet-shifts.csv. One plain line says whose duty keeping working-time records is. The sheet closes once it is
+ * saved, and stays open with the server's words where the days are refused.
+ */
+export function ShiftsSheet({ open, onClose, state, actions }: { open: boolean; onClose: () => void; state: FleetState; actions: FleetActions }) {
+  const t = useT();
+  const [days, setDays] = useState(lastMonthDays());
+  useEffect(() => {
+    if (open) setDays(lastMonthDays());
+  }, [open]);
+  const wrong = !days.from || !days.to || days.to < days.from;
+  return (
+    <Sheet open={open} onClose={onClose} title={t('fleet.shifts.title')}>
+      <p class="t-body">{t('fleet.shifts.lede')}</p>
+      <p class="hint" data-shifts-duty>
+        {t('fleet.shifts.duty')}
+      </p>
+      <div class="reg__dates">
+        <div class="field">
+          <label class="field__label" for="s-from">
+            {t('fleet.earn.fromLabel')}
+          </label>
+          <input id="s-from" class="input" type="date" value={days.from} onInput={(e) => setDays((d) => ({ ...d, from: e.currentTarget.value }))} />
+        </div>
+        <div class="field">
+          <label class="field__label" for="s-to">
+            {t('fleet.earn.toLabel')}
+          </label>
+          <input id="s-to" class="input" type="date" value={days.to} onInput={(e) => setDays((d) => ({ ...d, to: e.currentTarget.value }))} />
+        </div>
+      </div>
+      {wrong && days.from && days.to ? <p class="hint">{t('fleet.shifts.toBeforeFrom')}</p> : null}
+      {open && state.error ? <ErrorNote error={state.error} /> : null}
+      <Button
+        chevron={false}
+        busy={state.busy === 'export-shifts'}
+        disabled={wrong}
+        onClick={() => {
+          void actions.exportShifts(days.from, days.to).then((saved) => {
+            if (saved) onClose();
+          });
+        }}
+      >
+        {t('fleet.shifts.download')}
+      </Button>
+      <Button variant="link" onClick={onClose}>
+        {t('common.cancel')}
+      </Button>
+    </Sheet>
+  );
 }
 
 function FilterSheet({ open, onClose, query, drivers, onApply, onClearAll }: { open: boolean; onClose: () => void; query: EarningsQuery; drivers: Array<{ did: string; name: string }>; onApply: (patch: Partial<EarningsQuery>) => void; onClearAll: () => void }) {

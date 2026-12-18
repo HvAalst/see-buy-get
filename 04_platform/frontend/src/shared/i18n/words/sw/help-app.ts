@@ -1145,6 +1145,7 @@ export const words: Record<string, string> = {
   "help.fleet-earnings.step3": "“Kwa dereva” na “Kwa mwezi” zinajumlisha usafirishaji.",
   "help.fleet-earnings.step4": "Chini ya “Kazi za mizigo”, tafuta kwa usafirishaji, shehena au mahali pa kwenda. “Vichujio” inachagua dereva, hali na tarehe. Kila usafirishaji unafungua “Hati ya mzigo” yake.",
   "help.fleet-earnings.step5": "Usafirishaji ambao mtumaji analipa moja kwa moja unaonyesha kama ulilipwa. “Hamisha zote … kama CSV” inahifadhi orodha.",
+  "help.fleet-earnings.step6": "“Pakua zamu” kando yake inahifadhi kila zamu ambayo madereva wako waliendesha kwa ajili yako, kwa siku unazochagua — mwezi uliopita kwanza — pamoja na mapumziko yake, kama faili la lahajedwali. Pale sheria inapotaka, kutunza kumbukumbu za saa za kazi ni wajibu wako mwenyewe.",
   "help.fleet-earnings.note1": "Iliyoandikwa inamaanisha mtandao umeandika unachodaiwa; iliyolipwa inamaanisha njia ya malipo imethibitisha pesa zimetoka. Si kitu kimoja.",
   "help.fleet-earnings.note2": "Mtandao unapolinganisha mizigo tu, hakuna kampuni ya mtandao inayokulipa: kila usafirishaji unamalizwa kati yako na mtumaji.",
   "help.fleet-own-system.title": "Unganisha mfumo wako wa usafiri",
@@ -1930,6 +1931,7 @@ export const words: Record<string, string> = {
   "help.driver-breaks.step3": "Baada ya saa 4½ kazini bila kupumzika — au kile nchi yako inachoweka — Nyumbani kinasema “Wakati wa kupumzika” pamoja na kitufe, na kengele inasema hivyo mara moja, kimya: bila sauti, kwa kuwa huenda unaendesha. Ni ukumbusho, si kizuizi: kikomo cha zamu kinabaki kuwa kikomo pekee.",
   "help.driver-breaks.step4": "Jinsi mapumziko yanavyohesabiwa: sehemu za angalau dakika 15, jumla 45, zinafanya mapumziko na kuanzisha hesabu upya (kanuni ya EU; nchi yako inaweza kuweka takwimu zake). Muda wa mapumziko hauhesabiwi kamwe kama muda wa zamu.",
   "help.driver-breaks.step5": "Programu ya Fleet, Madereva, Zamu na Usambazaji: dereva aliye mapumzikoni anaonyeshwa “Mapumzikoni hadi …”. Mzigo unaompa unasubiri kwenye kengele yake; hakuna kinacholia hadi mapumziko yaishe. Kwenye safari, chaguo la dereva linaonyesha hivyo kando ya jina; bado unaweza kumchagua.",
+  "help.driver-breaks.step6": "Zamu zako kama faili: programu ya Driver, Mipangilio, “Pakua zamu zangu” — kila zamu na mapumziko yake, jinsi ilivyoisha na gari. Programu ya Fleet: Mapato, “Pakua zamu”, kwa siku unazochagua. SeeBuyGet inahifadhi zamu kwa miezi 12 baada ya kuisha.",
   "help.driver-breaks.note1": "“Hakuna ofa mpya hadi nianze tena” si mapumziko: unaweza kuendelea kuendesha nacho, na kinaisha zamu yako inapoisha.",
   "help.driver-breaks.note2": "Zamu iliyoachwa ikiendelea baada ya kikomo chake, bila mzigo ndani na bila dalili ya kazi kwa saa mbili, inamalizwa kwa niaba yako kwenye dalili yako ya mwisho ya kazi, nawe pamoja na ofisi ya kampuni yako ya magari mnaarifiwa. Mapumziko yako baada ya siku ya kazi yanahesabiwa kuanzia hapo, ili zamu iliyosahaulika isikuzuie barabarani asubuhi inayofuata.",
 };

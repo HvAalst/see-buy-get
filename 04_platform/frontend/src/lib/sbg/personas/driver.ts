@@ -125,6 +125,8 @@ export function createDriverApi(sbg: SbgClient) {
       sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/{did}/jobs/summary', { params: { path: { did }, query: query ?? {} } })),
     jobsExport: (did: string, query?: DriverJobsQuery) =>
       sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/{did}/jobs/export', { params: { path: { did }, query: query ?? {} }, parseAs: 'text' })),
+    /** 2026-12-18 — "Download my shifts" (Settings): every shift SeeBuyGet keeps of theirs, as a spreadsheet file. */
+    shiftsExport: (did: string) => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/{did}/shifts/export', { params: { path: { did } }, parseAs: 'text' })),
 
     /** 2026-11-24 — the master manifest of the vehicle the driver is on: as JSON, and as CSV to keep. */
     manifest: (did: string) => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/{did}/manifest', { params: { path: { did } } })),

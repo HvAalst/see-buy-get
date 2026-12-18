@@ -1222,6 +1222,7 @@ export const enHelpApp = {
   'help.fleet-earnings.step3': '“By driver” and “By month” add the hauls up.',
   'help.fleet-earnings.step4': 'Under “Hauls”, search by haul, cargo or destination. “Filters” chooses the driver, the status and the dates. Each haul opens its “Consignment note”.',
   'help.fleet-earnings.step5': 'A haul the shipper pays directly shows whether it was paid. “Export all … as CSV” saves the list.',
+  'help.fleet-earnings.step6': '“Download shifts” beside it saves every shift your drivers drove for you, for the days you pick — the last month to begin with — with its breaks, as a spreadsheet file. Keeping working-time records is your own duty where the law asks it.',
   'help.fleet-earnings.note1': 'Booked means the network has written down what it owes you; paid out means a payment rail confirmed the money left. They are not the same thing.',
   'help.fleet-earnings.note2': 'Where the network only matches loads, no network company pays you: each haul is settled between you and the shipper.',
   'help.fleet-own-system.title': 'Connect your own transport system',
@@ -2008,6 +2009,7 @@ export const enHelpApp = {
   'help.driver-breaks.step3': 'After 4½ hours on shift without a break — or what your country sets — Home says “Time for a break” with the button, and the bell says it once, quietly: no sound, as you may be driving. It is a reminder, never a block: the shift limit stays the only limit.',
   'help.driver-breaks.step4': 'How breaks are counted: parts of at least 15 minutes, together 45, make a break and start the count again (the EU’s rule; your country may set its own figures). Time on a break is never counted as time on shift.',
   'help.driver-breaks.step5': 'Fleet app, Drivers, Shifts and Dispatch: a driver on a break shows “On a break until …”. A load you put on them waits in their bell; nothing rings until the break ends. On a run, the driver choice says so beside the name; you may still choose them.',
+  'help.driver-breaks.step6': 'Your shifts as a file: Driver app, Settings, “Download my shifts” — each shift with its breaks, how it ended and the vehicle. Fleet app: Earnings, “Download shifts”, for the days you pick. SeeBuyGet keeps a shift 12 months after it ended.',
   'help.driver-breaks.note1': '“No new offers until I start again” is not a break: you may drive on with it, and it ends when your shift does.',
   'help.driver-breaks.note2': 'A shift left running past its limit, with nothing aboard and no sign of work for two hours, is ended for you at your last sign of work, and you and your fleet office are told. Your rest after a working day counts from then, so a forgotten shift does not keep you off the road the next morning.',
 };
