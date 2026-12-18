@@ -150,7 +150,7 @@ describe('a return a buyer asks for', () => {
     const asked = w.service.ask('PUD-ORIG1', BUYER, { reason: 'Wrong colour' }, askAt);
     expect(() => w.service.accept(asked.returnId, 'v1', 'Mary', {}, askAt + DAY)).toThrow(/Top up first: the return costs 7.00 KES/);
     expect(w.quotes.hold).not.toHaveBeenCalled();
-    expect(w.service.forStore('v1')[0].state).toBe('asked');
+    expect(w.service.forStore('v1', askAt + DAY)[0].state).toBe('asked');
   });
 
   it('is another store’s to answer: one not its own does not exist', () => {
