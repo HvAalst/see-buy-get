@@ -46,6 +46,12 @@ const SHORT = {
   L90: 'The list of goods we never carry, and the sender’s tick',
   L91: 'A bus driver on a printed card, with no photo or ID number checked',
   L92: 'The driver’s tap on a hand-over list as a receipt; keeping it 30 days',
+  L95: 'A criminal record check, switched on per country only where required',
+  L96: 'A buyer’s return when the parcel crossed a border',
+  L97: 'Goods kept overnight in a driver’s own vehicle, with a reason',
+  L98: 'Drivers’ breaks and each country’s driving hours',
+  L99: 'Waiting fees for a parcel left at a shop',
+  L100: 'Figures from our own records, and an AI that reads them',
 };
 const FIRST = new Set(['L01', 'L02', 'L16', 'L19', 'L21']);
 // A question newly marked “before the first test” needs its short title here first.
@@ -54,11 +60,11 @@ for (const q of law) if (!SHORT[q.id]) throw new Error('no short title for ' + q
 const groups = [
   {
     id: 'done', kind: 'done', short: 'Done', title: 'Already done',
-    lede: 'Checked on 13 December 2026, each with how I know. GO-LIVE.md still shows its boxes unticked, but the site answering and releasing proves its steps 1 to 8 and the release in step 9.',
+    lede: 'Checked on 20 December 2026, each with how I know. GO-LIVE.md still shows its boxes unticked, but the site answering and releasing proves its steps 1 to 8 and the release in step 9.',
     items: [
-      { id: 'd-live', title: 'The server runs as live at seebuyget.com', evidence: '`https://seebuyget.com/v1/health` answered “ok” on 13 December 2026, after the Deploy run of c1a771a1 succeeded.' },
-      { id: 'd-deploy', title: 'Every push is tested, then released, one release at a time', evidence: 'Today’s three releases (6e83e34d, c1a771a1, d39a0630): each Deploy run succeeded, and the health check answered after each.' },
-      { id: 'd-firstday', title: 'The first day, from an empty server, is rehearsed before every release', evidence: 'The test `first-day-from-zero` starts the app empty, as production, and walks it from the first staff account to a parcel collected and the books balanced; it passed today (13 steps).' },
+      { id: 'd-live', title: 'The server runs as live at seebuyget.com', evidence: '`https://seebuyget.com/v1/health` answered “ok” on 20 December 2026, after the Deploy run of 63f609a2 succeeded.' },
+      { id: 'd-deploy', title: 'Every push is tested, then released, one release at a time', evidence: 'The releases of 20 December 2026 (1b5c2b7d, 0dd250b0, 63f609a2): each Deploy run succeeded, and the health check answered after each.' },
+      { id: 'd-firstday', title: 'The first day, from an empty server, is rehearsed before every release', evidence: 'The test `first-day-from-zero` starts the app empty, as production, and walks it from the first staff account to a parcel collected and the books balanced; the tests run before every release include it, and the release of 63f609a2 passed them.' },
       { id: 'd-choices', title: 'Your choices for the first test are built', why: 'Returns are not in the first test (you, 12 October 2026); disputes and the chaos shelf are; damage is reported, not judged.', evidence: 'progress.html, the rows of 12 October 2026, shipped.' },
       { id: 'd-counter', title: 'The counter, rounds A to C: all twelve recommendations, live', evidence: 'e1d8ecbf and 4a9c99d1 (round A), 2667aceb (round B), 6e83e34d and c1a771a1 (round C), each released and answering.' },
       { id: 'd-testmode', title: 'A country can be opened to listed testers only', why: 'Built: Presence › the country › Test list, and “Testers only”. This is what makes a closed pilot possible (the steps are under “Kenya and the pilot”).', evidence: 'progress.html, the test mode rows (T1 to T6).' },
@@ -113,7 +119,7 @@ const groups = [
   },
   {
     id: 'law', kind: 'law', short: 'The lawyer', title: 'The lawyer: before the first test',
-    lede: 'The 22 questions legal.html marks “before the first test” and still open. Tap the box to move each one from Not sent, to Sent, to Answered; once answered, mark it in legal.html too. Each says what the product does meanwhile. Send these five first, because every sign-up touches them: L01, L02, L16, L19 and L21.',
+    lede: 'The ' + law.length + ' questions legal.html marks “before the first test” and still open. Tap the box to move each one from Not sent, to Sent, to Answered; once answered, mark it in legal.html too. Each says what the product does meanwhile. Send these five first, because every sign-up touches them: L01, L02, L16, L19 and L21.',
     items: law.map((q) => ({ id: q.id, need: 'needed', title: SHORT[q.id], area: q.area, nations: q.nations, q: q.q, moment: q.moment, case: q.case, meanwhile: q.meanwhile, first: FIRST.has(q.id) }))
       .sort((a, b) => Number(b.first) - Number(a.first) || a.id.localeCompare(b.id)),
   },
