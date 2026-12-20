@@ -59,6 +59,7 @@ import { SignInScreen } from './screens/SignInScreen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 import { welcomeTokenFrom } from './staff';
 import { ConsoleMenu } from './ConsoleMenu';
+import { consClass, useTextSize } from './textSize';
 import { ConsolePhoneNav, ConsoleRail } from './ConsoleNav';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { joiningWaiting } from './fleets';
@@ -88,6 +89,7 @@ import './tower.css';
  */
 export function App() {
   const t = useT();
+  const textSize = useTextSize();
   const { state, actions } = useTowerApp();
   // Asked before the early returns, because a hook cannot be called conditionally — and read here rather
   // than left to CSS, because a stylesheet can move a menu but cannot swap it for a different one.
@@ -147,7 +149,7 @@ export function App() {
   // The setup key outside a sandbox: one screen, and no way to any other — the server refuses it all the rest.
   if (state.who?.setupOnly) {
     return (
-      <div class="cons">
+      <div class={consClass(textSize)}>
         <header class="cons__mast">
           <div class="cons__brand">
             <BrandMark size={26} />
@@ -276,7 +278,7 @@ export function App() {
   };
 
   return (
-    <div class="cons">
+    <div class={consClass(textSize)}>
       <header class="cons__mast">
         <div class="cons__brand">
           <BrandMark size={26} />

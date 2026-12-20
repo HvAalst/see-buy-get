@@ -798,7 +798,8 @@ describe('a step up in type and room, inside the wizard only', () => {
     expect(selectors.length).toBeGreaterThan(20);
     expect(selectors.filter((s) => !s.split(',').every((one) => /^\.biz-post|^\.biz \.cons__main:has\(\.biz-post\)$/.test(one.trim())))).toEqual([]);
     const console_ = readFileSync('src/shared/console.css', 'utf8');
-    expect(console_).toMatch(/--c-fs: 13px;\s*--c-fs-sm: 12px;/);
+    // 2026-12-20 — the console's scale went up a step (14 and 13); the wizard keeps its own step above it.
+    expect(console_).toMatch(/--c-fs: 14px;\s*--c-fs-sm: 13px;/);
   });
 
   it('pins its step bar under the console’s mast', () => {

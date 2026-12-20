@@ -7,6 +7,7 @@ import { ContactCardPanel } from './ContactCardPanel';
 import { CompanyPasswordPanel } from './CompanyPasswordPanel';
 import { StaffSettings } from './StaffSettings';
 import { LanguagePanel } from './LanguagePanel';
+import { TextSizePanel } from './TextSizePanel';
 import type { SiteView } from './SitePicker';
 
 /**
@@ -105,6 +106,7 @@ export function SettingsScreen({ state, actions }: { state: TowerState; actions:
       <CompanyPasswordPanel actions={actions} />
 
       <LanguagePanel />
+      <TextSizePanel />
 
       <section class="cons__panel">
         <div class="cons__panelhead">

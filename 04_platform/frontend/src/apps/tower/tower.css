@@ -375,10 +375,8 @@
 .twr-evidence__goneline {
   display: block;
   padding: 2px 4px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--warn-ink); /* --warn was set by no sheet (2026-12-03) */
 }
 
@@ -661,10 +659,8 @@
 }
 
 .twr-fig__l {
-  font-size: 11px;
+  font-size: var(--c-fs-sm);
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--tx3);
 }
 
@@ -755,10 +751,8 @@
 
 .twr-kpi__l {
   margin-top: 2px;
-  font-size: 11px;
+  font-size: var(--c-fs-sm);
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--tx3);
 }
 
@@ -974,7 +968,7 @@
 }
 .twr-pricecost {
   display: block;
-  font-size: 12px;
+  font-size: var(--c-fs-sm);
   margin-top: 2px;
 }
 /* 2026-11-08 — a pair of zones priced below what carrying it costs (the price report): the one row that is an alarm. */
@@ -1349,7 +1343,7 @@
 }
 .journey__way,
 .journey__doc {
-  font-size: 13.5px;
+  font-size: var(--c-fs);
   overflow-wrap: anywhere;
 }
 .journey__doc {

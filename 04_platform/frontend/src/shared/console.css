@@ -38,11 +38,13 @@
 /* ------------------------------------------------------------------ shell -- */
 
 .cons {
-  /* The console's own density scale, named here so no screen hard-codes one of these numbers. */
-  --c-fs: 13px;
-  --c-fs-sm: 12px;
-  --c-fs-lg: 15px;
-  --c-ctl-h: 32px;
+  /* The console's own density scale, named here so no screen hard-codes one of these numbers.
+     2026-12-20 (the owner: "is the font and spacing relaxed enough to look at it for a prolonged period of time"): 13px
+     became 14 — the floor common practice sets for text read all day — and every step with it. */
+  --c-fs: 14px;
+  --c-fs-sm: 13px;
+  --c-fs-lg: 16px;
+  --c-ctl-h: 36px;
   --c-gap: 16px;
   --c-rail-w: 232px;
   --c-mast-h: 56px;
@@ -114,6 +116,13 @@
   text-overflow: ellipsis;
 }
 
+/* 2026-12-20 — "Larger text", chosen in Settings and kept on this device: every size two steps up. */
+.cons--larger {
+  --c-fs: 16px;
+  --c-fs-sm: 15px;
+  --c-fs-lg: 18px;
+}
+
 .cons__body {
   display: grid;
   grid-template-columns: var(--c-rail-w) minmax(0, 1fr);
@@ -162,10 +171,8 @@
    says whether it is open. Only one group is open at a time; the screens of the open one sit beneath it, set in.
    The console's own; the Business and Partner sidebars keep .cons__railhead, a heading over a list. */
 .cons__railhead {
-  font-size: 11px;
+  font-size: var(--c-fs-sm);
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--tx3);
   padding: 6px 10px 8px;
 }
@@ -277,6 +284,7 @@
   margin-top: 6px;
   color: var(--tx2);
   font-size: var(--c-fs);
+  max-width: 72ch;
 }
 
 /*
@@ -532,10 +540,8 @@
 
 .ctbl th {
   text-align: left;
-  font-size: 11px;
+  font-size: var(--c-fs-sm);
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--tx3);
   padding: 8px 16px;
   border-bottom: 1px solid var(--bd-soft);
@@ -1109,9 +1115,8 @@
   display: inline-block;
   padding: 1px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
@@ -1206,8 +1211,8 @@
 @media (pointer: coarse) {
   .cons {
     --c-ctl-h: 48px;
-    --c-fs: 15px;
-    --c-fs-sm: 13px;
+    --c-fs: 16px;
+    --c-fs-sm: 14px;
   }
 
   .ctbl th,
@@ -1367,10 +1372,8 @@
   .ctbl--stack .ctbl__lbl {
     display: block;
     margin-bottom: 3px;
-    font-size: 11px;
+    font-size: var(--c-fs-sm);
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
     color: var(--tx3);
   }
 }
@@ -1764,7 +1767,7 @@
 }
 
 .cmenu__idname {
-  font-size: 13.5px;
+  font-size: var(--c-fs);
   font-weight: 600;
   color: var(--navy);
   line-height: 1.25;
@@ -1994,10 +1997,8 @@
  */
 .docs__group {
   margin-top: 28px;
-  font-size: 11px;
+  font-size: var(--c-fs);
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--tx3);
 }
 

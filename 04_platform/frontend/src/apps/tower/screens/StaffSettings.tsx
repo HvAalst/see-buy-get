@@ -10,6 +10,7 @@ import type { TowerActions, TowerState } from '../useTowerApp';
 import { CompanyPasswordPanel } from './CompanyPasswordPanel';
 import { TwoStepSetupPanel } from './TwoStepSetup';
 import { LanguagePanel } from './LanguagePanel';
+import { TextSizePanel } from './TextSizePanel';
 
 /**
  * A MEMBER OF STAFF'S OWN SETTINGS — how they sign in, and (2026-12-05) how they are told what waits on them. The
@@ -27,6 +28,7 @@ export function StaffSettings({ state, actions }: { state: TowerState; actions: 
         <p class="cons__lede">{t('tower.twoStep.settingsLede')}</p>
       </header>
       <LanguagePanel />
+      <TextSizePanel />
       <NoticesPanel actions={actions} />
       <TwoStepPanel state={state} actions={actions} />
       <CompanyPasswordPanel actions={actions} />
