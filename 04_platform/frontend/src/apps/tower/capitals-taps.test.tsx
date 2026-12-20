@@ -29,6 +29,7 @@ describe('a country’s capital cities, under Where we operate', () => {
     const answers: Record<string, unknown> = {
       countryChecklists: async () => ({ data: { items: [] } }),
       countryChecklist: async () => ({ data: list() }),
+      figures: async () => ({ data: { items: [], wishes: [], townsGiven: [{ country: 'KE', town: 'Kisumu Townn', places: 2 }, { country: 'UG', town: 'Kisumu Townn', places: 5 }] } }),
       tickChecklist: async (country: string, item: string, body: Record<string, unknown>) => {
         ticked.push([country, item, body]);
         return { data: list() };
@@ -81,7 +82,11 @@ describe('a country’s capital cities, under Where we operate', () => {
     const towns = () => rowOf('tower.checklist.item.town_names');
     expect(towns().textContent).toContain(t('tower.checklist.towns.none'));
     await tap(withText(towns(), 'button', t('tower.checklist.tick')));
-    expect(towns().querySelectorAll('[data-towns] input')).toHaveLength(16);
+    // Three empty pairs to start, more on a tap; three boxes for towns spelt right.
+    expect(towns().querySelectorAll('[data-towns] .twr-corridorform input')).toHaveLength(6);
+    await tap(withText(towns(), 'button', t('tower.checklist.towns.addPair')));
+    expect(towns().querySelectorAll('[data-towns] .twr-corridorform input')).toHaveLength(8);
+    expect(towns().querySelectorAll('[data-towns-right] input')).toHaveLength(3);
     const send = () => withText(towns(), 'button', t('tower.checklist.send')) as HTMLButtonElement;
     await typeInto(inputByLabel(towns(), t('tower.checklist.f.why')), 'Two shops spell the one town apart');
     await typeInto(inputByLabel(towns(), t('tower.checklist.towns.from', { n: 1 })), 'Kisumu Townn');
@@ -89,8 +94,15 @@ describe('a country’s capital cities, under Where we operate', () => {
     expect(towns().textContent).toContain(t('tower.checklist.block.towns'));
     await typeInto(inputByLabel(towns(), t('tower.checklist.towns.to', { n: 1 })), ' Kisumu ');
     expect(send().disabled).toBe(false);
+    // What the pair would move, read from the figures list beside it.
+    await settle();
+    expect(towns().querySelector('[data-towns-impact]')!.textContent).toContain(t('tower.checklist.towns.moves', { from: 'Kisumu Townn', to: 'Kisumu', n: 2 }));
+    await typeInto(inputByLabel(towns(), t('tower.checklist.towns.right', { n: 1 })), 'kisumu townn');
+    expect(send().disabled).toBe(true);
+    await typeInto(inputByLabel(towns(), t('tower.checklist.towns.right', { n: 1 })), ' Kibos ');
+    expect(send().disabled).toBe(false);
     await tap(send());
     await settle();
-    expect(ticked[0]).toEqual(['KE', 'town_names', expect.objectContaining({ value: { merges: [{ from: 'Kisumu Townn', to: 'Kisumu' }] } })]);
+    expect(ticked[0]).toEqual(['KE', 'town_names', expect.objectContaining({ value: { merges: [{ from: 'Kisumu Townn', to: 'Kisumu' }], correct: ['Kibos'] } })]);
   });
 });

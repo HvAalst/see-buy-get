@@ -187,8 +187,12 @@ export function capitalCitiesBad(raw: unknown): { cities: string[] } | { field: 
  */
 export interface TownNames {
   merges: Array<{ from: string; to: string }>;
+  /** 2026-12-20 (round 3) — towns spelt right that the map does not know: no longer listed as towns to merge. */
+  correct?: string[];
 }
-export const TOWN_MERGES_MOST = 8;
+/** Up to this many pairs, and this many towns marked right: room for a country of many shops (raised from 8, round 3). */
+export const TOWN_MERGES_MOST = 25;
+export const TOWN_CORRECT_MOST = 25;
 
 /** 2026-12-20 — THE COUNTRY'S TOWN NAMES MERGED, as two members of staff confirmed them; none where nobody has. */
 export function townMergesOf(country: string | undefined): Array<{ from: string; to: string }> {
@@ -197,8 +201,16 @@ export function townMergesOf(country: string | undefined): Array<{ from: string;
   return (set?.merges ?? []).map((m) => ({ ...m }));
 }
 
+/** 2026-12-20 (round 3) — the towns the country's staff marked as spelt right, as two confirmed them; none where nobody has. */
+export function townCorrectOf(country: string | undefined): string[] {
+  const c = code(country);
+  const set = c ? book?.answerOf(c, 'town_names') : undefined;
+  return [...(set?.correct ?? [])];
+}
+
 /** 2026-12-20 — the pairs typed, trimmed, empty pairs left out; refused (the reason's field) where a name is too short or long, a pair half filled, a name merged into itself or twice, or none or too many. */
-export function townNamesBad(raw: unknown): TownNames | { field: string } {
+export function townNamesBad(raw: unknown, rawCorrect?: unknown): TownNames | { field: string } {
+  if (raw === undefined) raw = [];
   if (!Array.isArray(raw)) return { field: 'merges' };
   const merges: Array<{ from: string; to: string }> = [];
   const seen = new Set<string>();
@@ -214,8 +226,25 @@ export function townNamesBad(raw: unknown): TownNames | { field: string } {
     seen.add(f.toLowerCase());
     merges.push({ from: f, to: t });
   }
-  if (!merges.length || merges.length > TOWN_MERGES_MOST) return { field: 'merges' };
-  return { merges };
+  if (merges.length > TOWN_MERGES_MOST) return { field: 'merges' };
+  // 2026-12-20 (round 3) — the towns marked right: each 2 to 60 letters, repeats left out, never one also merged away.
+  const correct: string[] = [];
+  if (rawCorrect !== undefined) {
+    if (!Array.isArray(rawCorrect)) return { field: 'correct' };
+    const kept = new Set<string>();
+    for (const name of rawCorrect) {
+      if (typeof name !== 'string') return { field: 'correct' };
+      const c = name.trim().replace(/\s+/g, ' ');
+      if (!c || kept.has(c.toLowerCase())) continue;
+      if (!fits(c) || seen.has(c.toLowerCase())) return { field: 'correct' };
+      kept.add(c.toLowerCase());
+      correct.push(c);
+    }
+    if (correct.length > TOWN_CORRECT_MOST) return { field: 'correct' };
+  }
+  // Something to keep: at least one pair or one town marked right.
+  if (!merges.length && !correct.length) return { field: 'merges' };
+  return correct.length ? { merges, correct } : { merges };
 }
 
 /**

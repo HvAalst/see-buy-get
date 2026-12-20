@@ -167,9 +167,24 @@ export const CAPITAL_CITY_CHARS = { least: 2, most: 60 } as const;
  */
 export interface TownNames {
   merges: Array<{ from: string; to: string }>;
+  /** 2026-12-20 (round 3) — towns spelt right that the map does not know: no longer listed to merge. */
+  correct?: string[];
 }
 export const TOWN_NAMES_DEFAULT: TownNames = { merges: [] };
-export const TOWN_MERGES_MOST = 8;
+/** Up to 25 pairs and 25 towns marked right (round 3; was 8). The form shows those set and a few empty rows, more on a tap. */
+export const TOWN_MERGES_MOST = 25;
+export const TOWN_CORRECT_MOST = 25;
+export const TOWN_ROWS_SPARE = 3;
+/** The towns marked right as typed: tidied, empty boxes left out. */
+export const correctTyped = (names: string[] | undefined): string[] => (names ?? []).map((n) => n.trim().replace(/\s+/g, ' ')).filter(Boolean);
+/**
+ * 2026-12-20 (round 3) — WHAT A MERGE WOULD MOVE, from the towns given (the figures list): each pair with how many shops and hubs gave
+ * the town merged away, in that country. Compared by name in any case and spacing.
+ */
+export function townMoves(merges: Array<{ from: string; to: string }>, given: Array<{ country: string; town: string; places: number }>, country: string): Array<{ from: string; to: string; places: number }> {
+  const key = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase();
+  return merges.map((m) => ({ ...m, places: given.filter((g) => g.country === country && key(g.town) === key(m.from)).reduce((n, g) => n + g.places, 0) }));
+}
 /** The pairs as the boxes hold them: every box, the empty pairs left out; a pair half filled is kept, for the blocker to say. */
 const pairsTyped = (towns: Array<{ from: string; to: string }>) => towns.map((p) => ({ from: p.from.trim().replace(/\s+/g, ' '), to: p.to.trim().replace(/\s+/g, ' ') })).filter((p) => p.from || p.to);
 export const BAGS_LABEL: Record<keyof BagsOvernight, MessageKey> = { allowed: 'tower.checklist.bags.allowed', askWhereKept: 'tower.checklist.bags.askWhere' };
@@ -325,7 +340,9 @@ export function answerLine(item: ChecklistItem, value: ChecklistAnswer['value'],
   if (item === 'town_names') {
     // 2026-12-20 — each pair as "from → to"; none set says so.
     const merges = (value as Partial<TownNames>).merges ?? [];
-    return merges.length ? t('tower.checklist.towns.line', { merges: merges.map((m) => `${m.from} → ${m.to}`).join('; ') }) : t('tower.checklist.towns.none');
+    const correct = (value as Partial<TownNames>).correct ?? [];
+    if (!merges.length && !correct.length) return t('tower.checklist.towns.none');
+    return [merges.length ? t('tower.checklist.towns.line', { merges: merges.map((m) => `${m.from} → ${m.to}`).join('; ') }) : '', correct.length ? t('tower.checklist.towns.rightLine', { towns: correct.join(', ') }) : ''].filter(Boolean).join(' ');
   }
   if (item === 'capital_cities') {
     // 2026-12-20 — the names as set; none set says so (a figure split by capital then counts nothing there as a capital).
@@ -408,8 +425,10 @@ export interface ChecklistDraft {
   bags: BagsOvernight;
   /** 2026-12-20 — the capital cities, as typed: always CAPITAL_CITIES_MOST boxes, the empty ones left out. */
   capitals: string[];
-  /** 2026-12-20 — the town names merged, as typed: always TOWN_MERGES_MOST pairs of boxes. */
+  /** 2026-12-20 — the town names merged, as typed: those set and TOWN_ROWS_SPARE empty pairs (more on a tap), up to TOWN_MERGES_MOST. */
   towns: Array<{ from: string; to: string }>;
+  /** 2026-12-20 (round 3) — towns marked spelt right, as typed. */
+  correctTowns?: string[];
   source: string;
   note: string;
 }
@@ -436,7 +455,8 @@ export function draftOf(view: ChecklistItemView): ChecklistDraft {
     senderPaysHolding: v.senderPaysHolding !== false,
     bags: { allowed: v.allowed ?? BAGS_OVERNIGHT_DEFAULT.allowed, askWhereKept: v.askWhereKept ?? BAGS_OVERNIGHT_DEFAULT.askWhereKept },
     capitals: Array.from({ length: CAPITAL_CITIES_MOST }, (_, i) => v.cities?.[i] ?? ''),
-    towns: Array.from({ length: TOWN_MERGES_MOST }, (_, i) => ({ from: v.merges?.[i]?.from ?? '', to: v.merges?.[i]?.to ?? '' })),
+    towns: Array.from({ length: Math.min(TOWN_MERGES_MOST, (v.merges?.length ?? 0) + TOWN_ROWS_SPARE) }, (_, i) => ({ from: v.merges?.[i]?.from ?? '', to: v.merges?.[i]?.to ?? '' })),
+    correctTowns: Array.from({ length: Math.min(TOWN_CORRECT_MOST, (v.correct?.length ?? 0) + TOWN_ROWS_SPARE) }, (_, i) => v.correct?.[i] ?? ''),
     source: from?.source ?? '',
     note: from?.note ?? '',
   };
@@ -449,7 +469,10 @@ export function draftBlocker(item: ChecklistItem, d: ChecklistDraft): MessageKey
     const pairs = pairsTyped(d.towns ?? []);
     const fits = (x: string) => x.length >= CAPITAL_CITY_CHARS.least && x.length <= CAPITAL_CITY_CHARS.most;
     const froms = pairs.map((p) => p.from.toLowerCase());
-    if (!pairs.length || pairs.some((p) => !fits(p.from) || !fits(p.to) || p.from.toLowerCase() === p.to.toLowerCase()) || new Set(froms).size !== froms.length) return 'tower.checklist.block.towns';
+    // Round 3: towns marked right count too; one marked right is never also merged away.
+    const right = correctTyped(d.correctTowns);
+    if (right.some((r) => !fits(r) || froms.includes(r.toLowerCase())) || right.length > TOWN_CORRECT_MOST || pairs.length > TOWN_MERGES_MOST) return 'tower.checklist.block.towns';
+    if ((!pairs.length && !right.length) || pairs.some((p) => !fits(p.from) || !fits(p.to) || p.from.toLowerCase() === p.to.toLowerCase()) || new Set(froms).size !== froms.length) return 'tower.checklist.block.towns';
     return d.source.trim().length < 5 ? 'tower.checklist.block.why' : null;
   }
   if (item === 'capital_cities') {
@@ -497,7 +520,7 @@ export function valueOf(item: ChecklistItem, d: ChecklistDraft): Record<string, 
     };
   if (item === 'waiting_limits') return Object.fromEntries(LIMIT_FIELDS.map((f) => [f, Number(d.limits[f])]));
   if (item === 'bags_overnight') return { ...d.bags };
-  if (item === 'town_names') return { merges: pairsTyped(d.towns) };
+  if (item === 'town_names') return { merges: pairsTyped(d.towns), correct: correctTyped(d.correctTowns) };
   if (item === 'capital_cities') return { cities: d.capitals.map((c) => c.trim().replace(/\s+/g, ' ')).filter(Boolean) };
   if (item === 'unclaimed_goods') return { keptDays: Number(d.keptDays), notice: d.notice, after: d.after, shopDoes: d.shopDoes, returnToSender: d.returnToSender, senderPaysHolding: d.senderPaysHolding };
   return { asked: RECORD_WHO.filter((w) => d.who.includes(w)), ...d.record, checkAgainMonths: Number(d.months) };

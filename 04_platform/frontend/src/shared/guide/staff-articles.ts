@@ -1229,7 +1229,8 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     steps: [
       "Open Figures, under Money and figures, and read “Towns the map does not know”: each town, its country, and how many shops and hubs gave it.",
       "Open Where we operate, then the country’s Change, then its tick list.",
-      "Under “Town names merged”, type the town as it was given, and beside it the name to count it as. Up to eight pairs.",
+      "Under “Town names merged”, type the town as it was given, and beside it the name to count it as. “Add a pair” gives another row, up to 25. Before you send, and for the second person before they confirm, the row says how many shops and hubs each pair would move.",
+      "A town on the list that is spelt right — a real place the map does not know — goes under “Spelt right” in the same line, up to 25: it leaves the list.",
       "Write why, and send it. A second, different member of staff confirms it; until then the figures count the names as they were given."
     ],
     notes: [

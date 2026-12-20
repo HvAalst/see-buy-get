@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n';
-import { answerLine, confirmBlocker, draftBlocker, draftOf, valueOf, WAITING_LIMITS_DEFAULT, type ChecklistItemView } from './checklist';
+import { townMoves, answerLine, confirmBlocker, draftBlocker, draftOf, valueOf, WAITING_LIMITS_DEFAULT, type ChecklistItemView } from './checklist';
 import { readinessLine } from './company';
 
 /*
@@ -58,7 +58,15 @@ describe('a country’s tick list', () => {
     expect(draftBlocker('town_names', { ...d, towns: pair('Kisumu', 'kisumu') })).toBe('tower.checklist.block.towns');
     expect(draftBlocker('town_names', { ...d, towns: [{ from: 'Kibos', to: 'Kisumu' }, { from: 'kibos', to: 'Kisumu' }, ...pair('', '').slice(2)] })).toBe('tower.checklist.block.towns');
     expect(draftBlocker('town_names', { ...d, towns: pair(' Kisumu  Town', 'Kisumu') })).toBeNull();
-    expect(valueOf('town_names', { ...d, towns: pair(' Kisumu  Town', 'Kisumu') })).toEqual({ merges: [{ from: 'Kisumu Town', to: 'Kisumu' }] });
+    expect(valueOf('town_names', { ...d, towns: pair(' Kisumu  Town', 'Kisumu') })).toEqual({ merges: [{ from: 'Kisumu Town', to: 'Kisumu' }], correct: [] });
+    // Round 3: towns spelt right alone are enough; one both merged away and spelt right is refused; what a merge would move, per country.
+    expect(draftBlocker('town_names', { ...d, towns: pair('', ''), correctTowns: [' Kibos ', ''] })).toBeNull();
+    expect(draftBlocker('town_names', { ...d, towns: pair('Kibos', 'Kisumu'), correctTowns: ['kibos'] })).toBe('tower.checklist.block.towns');
+    expect(valueOf('town_names', { ...d, towns: pair('', ''), correctTowns: [' Kibos ', ''] })).toEqual({ merges: [], correct: ['Kibos'] });
+    expect(townMoves([{ from: 'kisumu  townn', to: 'Kisumu' }, { from: 'Nowhere', to: 'Kisumu' }], [{ country: 'KE', town: 'Kisumu Townn', places: 2 }, { country: 'UG', town: 'Kisumu Townn', places: 5 }], 'KE')).toEqual([
+      { from: 'kisumu  townn', to: 'Kisumu', places: 2 },
+      { from: 'Nowhere', to: 'Kisumu', places: 0 },
+    ]);
     expect(valueOf('capital_cities', { ...d, capitals: ['  Den  Haag ', '', 'Amsterdam', ''] })).toEqual({ cities: ['Den Haag', 'Amsterdam'] });
   });
 

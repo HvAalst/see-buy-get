@@ -5604,7 +5604,15 @@ export const enTowerPrices = {
   'tower.checklist.towns.hint': 'A town spelt two ways, counted as one in the figures: the name a shop or hub gave, and the name to count it as. Figures read these when they are read, so a merge applies to past days too. No shop’s own record is changed.',
   'tower.checklist.towns.line': 'Town names merged: {merges}.',
   'tower.checklist.towns.none': 'No town names merged: each town is counted as it was given.',
-  'tower.checklist.block.towns': 'Give at least one pair, both names of 2 to 60 letters, never a town into itself or one town twice.',
+  'tower.checklist.block.towns': 'Give at least one pair or one town spelt right; every name of 2 to 60 letters, never a town into itself, one town twice, or a town both merged and spelt right.',
+  'tower.checklist.towns.addPair': 'Add a pair',
+  'tower.checklist.towns.right': 'Spelt right ({n})',
+  'tower.checklist.towns.addRight': 'Add a town',
+  'tower.checklist.towns.rightHint': 'Towns spelt right that the map does not know: no longer listed under Towns the map does not know.',
+  'tower.checklist.towns.rightLine': 'Spelt right: {towns}.',
+  'tower.checklist.towns.impactTitle': 'What this would change in the figures',
+  'tower.checklist.towns.moves': '{from} → {to}: {n, plural, one {moves # shop or hub} other {moves # shops and hubs}}',
+  'tower.checklist.towns.notGiven': '{from}: no shop or hub gave this town in the days still counted',
 };
 
 /** Every one of the console's own words — registered by the console when it starts (apps/tower/english.ts), and by the tests. */

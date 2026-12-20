@@ -3,7 +3,8 @@ import { randomBytes } from 'crypto';
 import { FX_BASE, FxService } from '../../foundation/money/fx.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { AgentService } from './agent.service';
-import { capitalCitiesOf, townMergesOf } from './country-checklist';
+import { capitalCitiesOf, townCorrectOf, townMergesOf } from './country-checklist';
+import { cityKey } from './fact-days';
 import { lookupPlace } from './geo-gazetteer';
 import { FactDaysService } from './fact-days.service';
 import { answerFigure, townNamed, BUILT_IN_FIGURES, BUILT_IN_IDS, definitionOf, periodOf, type FigureAnswer, type FigureDefinition } from './figures';
@@ -69,14 +70,18 @@ export interface UnknownTown {
 export interface FigureList {
   items: FigureView[];
   wishes: FigureWish[];
-  /** 2026-12-20 — towns given that the map does not know, in the reader's countries (at most UNKNOWN_TOWNS_SHOWN). */
+  /** 2026-12-20 — towns given that the map does not know and nobody marked right, in the reader's countries (at most UNKNOWN_TOWNS_SHOWN). */
   unknownTowns: UnknownTown[];
+  /** 2026-12-20 (round 3) — every town given, with how many places gave it (at most TOWNS_GIVEN_SHOWN): what a merge would move, said beside it. */
+  townsGiven: UnknownTown[];
   /** When the counts were last worked out since the server started, and the first day still worked out again. */
   counts: { lastAt?: string; windowStart: string };
 }
 
 /** Towns the map does not know, said on the list: the first thirty, by country and name. */
 const UNKNOWN_TOWNS_SHOWN = 30;
+/** Every town given, for what a merge would move: the first five hundred. */
+const TOWNS_GIVEN_SHOWN = 500;
 /** Wishes kept: the last fifty. */
 const WISHES_KEPT = 50;
 const text = (v: unknown, max: number): string => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, max) : '');
@@ -115,7 +120,7 @@ export class FiguresService {
     return {
       items: [...builtIn, ...own],
       wishes: [...this.wishes.values()].sort((a, b) => (a.at < b.at ? 1 : -1)),
-      unknownTowns: this.unknownTowns(scope, now),
+      ...this.towns(scope, now),
       counts: { ...(last ? { lastAt: last.at } : {}), windowStart: this.facts.windowStart(now) },
     };
   }
@@ -234,7 +239,7 @@ export class FiguresService {
    * 2026-12-20 — THE TOWNS GIVEN THAT THE MAP DOES NOT KNOW, in the days still counted and the reader's countries, after the country's
    * merges: the likely second spellings. A town the map knows is never listed — it is already counted under the map's name.
    */
-  private unknownTowns(scope: readonly string[] | null, now: number): UnknownTown[] {
+  private towns(scope: readonly string[] | null, now: number): { unknownTowns: UnknownTown[]; townsGiven: UnknownTown[] } {
     const within = scope ? new Set(scope.map((c) => c.toUpperCase())) : null;
     const merges = new Map<string, Array<{ from: string; to: string }>>();
     const towns = new Map<string, { country: string; town: string; places: Set<string> }>();
@@ -248,11 +253,17 @@ export class FiguresService {
         t.places.add(r.place);
         towns.set(key, t);
       }
-    return [...towns.values()]
-      .filter((t) => lookupPlace(t.town, [t.country])?.kind !== 'exact')
-      .sort((a, b) => (a.country === b.country ? a.town.localeCompare(b.town) : a.country < b.country ? -1 : 1))
-      .slice(0, UNKNOWN_TOWNS_SHOWN)
-      .map((t) => ({ country: t.country, town: t.town, places: t.places.size }));
+    const all = [...towns.values()].sort((a, b) => (a.country === b.country ? a.town.localeCompare(b.town) : a.country < b.country ? -1 : 1)).map((t) => ({ country: t.country, town: t.town, places: t.places.size }));
+    // Marked right by the country's staff (round 3): known now, never listed again.
+    const right = new Map<string, Set<string>>();
+    const markedRight = (t: UnknownTown) => {
+      if (!right.has(t.country)) right.set(t.country, new Set(townCorrectOf(t.country).map((c) => cityKey(c, t.country))));
+      return right.get(t.country)!.has(cityKey(t.town, t.country));
+    };
+    return {
+      unknownTowns: all.filter((t) => lookupPlace(t.town, [t.country])?.kind !== 'exact' && !markedRight(t)).slice(0, UNKNOWN_TOWNS_SHOWN),
+      townsGiven: all.slice(0, TOWNS_GIVEN_SHOWN),
+    };
   }
 
   /** A figure that can be answered: built-in, proposed or in use. */

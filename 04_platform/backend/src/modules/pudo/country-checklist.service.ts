@@ -328,8 +328,8 @@ export class CountryChecklistService implements CountryRuleBook, OnModuleDestroy
       return checked as ChecklistValues[K];
     }
     if (item === 'town_names') {
-      // 2026-12-20 — one to eight pairs: the name given, the name to count it as.
-      const checked = townNamesBad(v.merges);
+      // 2026-12-20 — up to 25 pairs (the name given, the name to count it as) and up to 25 towns marked right; at least one of either.
+      const checked = townNamesBad(v.merges, v.correct);
       if ('field' in checked) throw bad(checked.field);
       return checked as ChecklistValues[K];
     }

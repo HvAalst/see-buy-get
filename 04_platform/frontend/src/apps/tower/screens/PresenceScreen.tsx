@@ -73,6 +73,9 @@ import {
   HOURS_SWITCHES,
   SETTING_DEFAULT,
   CAPITAL_CITY_CHARS,
+  TOWN_CORRECT_MOST,
+  TOWN_MERGES_MOST,
+  townMoves,
   BAGS_HINT,
   BAGS_LABEL,
   BAGS_SWITCHES,
@@ -837,6 +840,8 @@ function CountryTickList({ row, state, actions }: { row: PresenceRow; state: Tow
                       view={view}
                       impact={client ? (figures) => client.api.waitingLimitsImpact(row.jurisdiction, { ...figures }) : undefined}
                       hoursImpact={client ? (figures) => client.api.driverHoursImpact(row.jurisdiction, { ...figures }) : undefined}
+                      townsGiven={client ? () => client.api.figures() : undefined}
+                      country={row.jurisdiction}
                       on={on}
                       busy={busy}
                       who={state.who?.name}
@@ -905,6 +910,9 @@ function TickRow(props: {
   impact?: (figures: WaitingLimits) => Promise<{ error?: unknown; data?: unknown }>;
   /** 2026-12-18 — reads what these driving hours would do at once in the country (its driving hours only). */
   hoursImpact?: (figures: DriverDayFigures) => Promise<{ error?: unknown; data?: unknown }>;
+  /** 2026-12-20 (round 3) — reads the towns given (the figures list), to say what a merge would move. */
+  townsGiven?: () => Promise<{ error?: unknown; data?: unknown }>;
+  country?: string;
 }) {
   const t = useT();
   const { view, busy, editing, declining } = props;
@@ -959,6 +967,9 @@ function TickRow(props: {
         {editing ? <TickForm item={view.item} draft={editing} set={set} /> : null}
         {props.impact && declining === null && view.item === 'waiting_limits' ? <LimitsImpact figures={impactFigures(view, editing)} read={props.impact} /> : null}
         {props.hoursImpact && declining === null && view.item === 'driver_hours' ? <HoursImpact figures={hoursImpactFigures(view, editing)} read={props.hoursImpact} /> : null}
+        {props.townsGiven && props.country && declining === null && view.item === 'town_names' && (editing || view.pending) ? (
+          <TownsImpact merges={editing ? editing.towns.map((p) => ({ from: p.from.trim(), to: p.to.trim() })).filter((p) => p.from && p.to) : (view.pending?.value.merges ?? [])} country={props.country} read={props.townsGiven} />
+        ) : null}
         {declining !== null ? (
           <label class="cfield">
             <span class="cfield__label">{t('tower.checklist.declineReason')}</span>
@@ -1017,6 +1028,39 @@ function TickRow(props: {
  * it is proposed and before it is confirmed (the common practice of a change with immediate effect: its impact shown first). Read from
  * the server a moment after the last figure typed; nothing is changed by reading it.
  */
+/**
+ * 2026-12-20 (round 3) — WHAT A MERGE WOULD MOVE, beside the pairs waiting for a second person (or being typed): each pair with how many
+ * shops and hubs gave the town merged away in the days still counted, read once from the figures list. A pair no place gave says so.
+ */
+function TownsImpact({ merges, country, read }: { merges: Array<{ from: string; to: string }>; country: string; read: () => Promise<{ error?: unknown; data?: unknown }> }) {
+  const t = useT();
+  const [given, setGiven] = useState<Array<{ country: string; town: string; places: number }> | null | 'failed'>(null);
+  useEffect(() => {
+    let live = true;
+    void read().then(
+      (r) => live && setGiven(r.error ? 'failed' : (((r.data as { townsGiven?: Array<{ country: string; town: string; places: number }> } | undefined)?.townsGiven ?? []))),
+      () => live && setGiven('failed'),
+    );
+    return () => {
+      live = false;
+    };
+    // Read once a row: the towns given do not change while it is open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  if (!merges.length || given === null) return null;
+  if (given === 'failed') return <p class="chint" role="status">{t('tower.checklist.impact.failed')}</p>;
+  return (
+    <div style="margin-top:8px" role="status" data-towns-impact>
+      <span class="cfield__label">{t('tower.checklist.towns.impactTitle')}</span>
+      <ul class="twr-checklist">
+        {townMoves(merges, given, country).map((m) => (
+          <li key={m.from}>{m.places ? t('tower.checklist.towns.moves', { from: m.from, to: m.to, n: m.places }) : t('tower.checklist.towns.notGiven', { from: m.from })}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function LimitsImpact({ figures, read }: { figures: WaitingLimits | null; read: (figures: WaitingLimits) => Promise<{ error?: unknown; data?: unknown }> }) {
   const t = useT();
   const key = figures ? JSON.stringify(figures) : '';
@@ -1183,7 +1227,8 @@ function TickForm({ item, draft, set }: { item: ChecklistItem; draft: ChecklistD
           </div>
         </>
       ) : item === 'town_names' ? (
-        // 2026-12-20 — a town spelt two ways: the name as given, and the name to count it as.
+        // 2026-12-20 — a town spelt two ways: the name as given, and the name to count it as; round 3: towns marked spelt right, and more
+        // rows on a tap, up to 25 of each.
         <div data-towns>
           {draft.towns.map((p, i) => (
             <div key={i} class="twr-corridorform">
@@ -1197,7 +1242,26 @@ function TickForm({ item, draft, set }: { item: ChecklistItem; draft: ChecklistD
               </label>
             </div>
           ))}
+          {draft.towns.length < TOWN_MERGES_MOST ? (
+            <button type="button" class="cbtn cbtn--ghost" onClick={() => set({ towns: [...draft.towns, { from: '', to: '' }] })}>
+              {t('tower.checklist.towns.addPair')}
+            </button>
+          ) : null}
           <p class="chint">{t('tower.checklist.towns.hint')}</p>
+          <div data-towns-right>
+            {(draft.correctTowns ?? []).map((c, i) => (
+              <label key={i} class="cfield">
+                <span class="cfield__label">{t('tower.checklist.towns.right', { n: i + 1 })}</span>
+                <input class="cinput" maxLength={CAPITAL_CITY_CHARS.most} value={c} onInput={(e) => set({ correctTowns: (draft.correctTowns ?? []).map((x, j) => (j === i ? e.currentTarget.value : x)) })} />
+              </label>
+            ))}
+            {(draft.correctTowns ?? []).length < TOWN_CORRECT_MOST ? (
+              <button type="button" class="cbtn cbtn--ghost" onClick={() => set({ correctTowns: [...(draft.correctTowns ?? []), ''] })}>
+                {t('tower.checklist.towns.addRight')}
+              </button>
+            ) : null}
+            <p class="chint">{t('tower.checklist.towns.rightHint')}</p>
+          </div>
         </div>
       ) : item === 'capital_cities' ? (
         // 2026-12-20 — the capital city or cities: a capital and a seat of government where a country has both.

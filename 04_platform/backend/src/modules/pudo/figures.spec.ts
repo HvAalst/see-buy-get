@@ -1,5 +1,5 @@
 import { CountryChecklistService } from './country-checklist.service';
-import { capitalCitiesOf, townMergesOf, useCountryRuleBook } from './country-checklist';
+import { capitalCitiesOf, townCorrectOf, townMergesOf, townNamesBad, TOWN_MERGES_MOST, useCountryRuleBook } from './country-checklist';
 import { cityAt, cityNamed, cityOfPlace, factDayOf, factEndOf, rollUp, windowDays, type FactContext, type FactDay, type FactRow } from './fact-days';
 import { FactDaysService } from './fact-days.service';
 import { answerFigure, townNamed, BUILT_IN_FIGURES, definitionOf, MIN_CELL, periodOf, weekStartOf, type FigureDefinition } from './figures';
@@ -281,6 +281,21 @@ describe('a town spelt two ways, counted as one (the weaknesses of 12-20)', () =
     expect(townMergesOf('KE')).toEqual([{ from: 'Kisumu Town', to: 'Kisumu' }]);
   });
 
+  it('round 3: towns marked right alone are enough; up to 25 pairs; a town both merged away and marked right is refused', () => {
+    expect(townNamesBad(undefined, [' Kibos ', 'kibos', 'Ahero'])).toEqual({ merges: [], correct: ['Kibos', 'Ahero'] });
+    expect(townNamesBad([], [])).toEqual({ field: 'merges' });
+    expect(townNamesBad([{ from: 'Kibos', to: 'Kisumu' }], ['Kibos'])).toEqual({ field: 'correct' });
+    expect(townNamesBad([], ['K'])).toEqual({ field: 'correct' });
+    const many = Array.from({ length: TOWN_MERGES_MOST }, (_, i) => ({ from: 'Town ' + i, to: 'Kisumu' }));
+    expect(townNamesBad(many)).toEqual({ merges: many });
+    expect(townNamesBad([...many, { from: 'One more', to: 'Kisumu' }])).toEqual({ field: 'merges' });
+    const svc = new CountryChecklistService();
+    svc.tick('KE', 'town_names', { value: { correct: ['Kibos'] }, source: 'Kibos is a real town near Kisumu' }, { name: 'Amina', key: 'k1' });
+    svc.confirm('KE', 'town_names', { name: 'Omar', key: 'k2' });
+    expect(townCorrectOf('KE')).toEqual(['Kibos']);
+    expect(townMergesOf('KE')).toEqual([]);
+  });
+
   it('a merge is followed to its end, never round a loop, and any case', () => {
     expect(townNamed('KE', 'kisumu town', [{ from: 'Kisumu Town', to: 'Kisumu' }])).toBe('Kisumu');
     expect(townNamed('KE', 'Kibos', [{ from: 'Kibos', to: 'Kisumu Town' }, { from: 'Kisumu Town', to: 'Kisumu' }])).toBe('Kisumu');
@@ -311,6 +326,18 @@ describe('a town spelt two ways, counted as one (the weaknesses of 12-20)', () =
     const figures = new FiguresService(facts);
     expect(figures.list(undefined, Date.parse('2026-12-20T12:00:00Z'), ['KE']).unknownTowns).toEqual([{ country: 'KE', town: 'Kisumu Townn', places: 2 }]);
     expect(figures.list(undefined, Date.parse('2026-12-20T12:00:00Z'), null).unknownTowns.map((t) => t.town)).toEqual(['Kisumu Townn', 'Amsterdamm']);
+    // Every town given, known or not, for what a merge would move.
+    expect(figures.list(undefined, Date.parse('2026-12-20T12:00:00Z'), ['KE']).townsGiven).toEqual([
+      { country: 'KE', town: 'Kisumu Townn', places: 2 },
+      { country: 'KE', town: 'Nairobi', places: 1 },
+    ]);
+    // Marked right by two (round 3): no longer listed to merge, still among the towns given.
+    const svc = new CountryChecklistService();
+    svc.tick('KE', 'town_names', { value: { correct: ['kisumu townn'] }, source: 'A real place, checked by phone' }, { name: 'Amina', key: 'k1' });
+    svc.confirm('KE', 'town_names', { name: 'Omar', key: 'k2' });
+    const after = figures.list(undefined, Date.parse('2026-12-20T12:00:00Z'), ['KE']);
+    expect(after.unknownTowns).toEqual([]);
+    expect(after.townsGiven).toHaveLength(2);
   });
 
   it('a place’s days are counted again at once when its town changes; a hub counter is counted in its hub’s own town', () => {
