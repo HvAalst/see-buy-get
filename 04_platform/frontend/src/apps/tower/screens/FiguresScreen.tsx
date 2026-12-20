@@ -301,7 +301,7 @@ function FigureCard({ view, actions }: { view: FigureView; actions: TowerActions
           {answer.cells.length === 0 ? (
             <p class="cons__empty">{t('tower.figures.none')}</p>
           ) : (
-            <table class="ctbl">
+            <table class="ctbl ctbl--stack">
               <thead>
                 <tr>
                   {split.map((s) => (
@@ -319,12 +319,22 @@ function FigureCard({ view, actions }: { view: FigureView; actions: TowerActions
                     <tr key={i} data-cell={c.key.join('|')}>
                       {split.map((s, j) => (
                         <td key={s} class={j === 0 ? 'ctbl__strong' : ''}>
+                          <span class="ctbl__lbl">{t(DIMENSION_LABEL[s])}</span>
                           {'total' in c ? (j === 0 ? t('tower.figures.total') : '') : valueWord(s, c.key[j], t, placeName)}
                         </td>
                       ))}
-                      {money ? <td>{c.currency}</td> : null}
-                      <td class="ctbl__num">{c.small ? t('tower.figures.small', { n: answer.how.minCell }) : (c.deliveries ?? '')}</td>
+                      {money ? (
+                        <td>
+                          <span class="ctbl__lbl">{t('tower.figures.col.currency')}</span>
+                          {c.currency}
+                        </td>
+                      ) : null}
+                      <td class="ctbl__num">
+                        <span class="ctbl__lbl">{t('tower.figures.col.deliveries')}</span>
+                        {c.small ? t('tower.figures.small', { n: answer.how.minCell }) : (c.deliveries ?? '')}
+                      </td>
                       <td>
+                        <span class="ctbl__lbl">{answer.how.share ? t('tower.figures.col.share') : t(MEASURE_LABEL[answer.how.measure])}</span>
                         {bar !== null ? (
                           <span class="twr-bar">
                             <span class="twr-bar__fill" style={`width:${bar}%`} />
