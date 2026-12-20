@@ -142,6 +142,10 @@ export interface AgentView {
    * own). Merged in by the server; absent from a server that predates it.
    */
   locatedBy?: 'pin' | 'address';
+  /** 2026-12-20 — the town or city the shop said it is in (the figures count it there). */
+  city?: string;
+  /** 2026-12-20 — the town or city its pin is in, offered to confirm while it has said none. */
+  cityFound?: string;
   /** 2026-12-09 (w6-hub round 2) — the address it typed: changed from Shop settings, placed again by the server's address search. */
   physicalAddress?: string;
   /** 2026-12-09 (w2-shop) — what it has still to set itself, in the order the home screen lists them (shop-set-up.ts on the server). */

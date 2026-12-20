@@ -223,6 +223,13 @@ export interface FigureAnswer {
   total: FigureCell[];
   /** A money figure's totals in one reporting money, marked converted. */
   converted?: FigureConverted[];
+  /** 2026-12-20 — the currencies of amounts left out of the converted totals: no rate to convert them by today. Said under them. */
+  noRate?: string[];
+  /**
+   * 2026-12-20 — a figure that reads the vehicle kind: the share (0 to 1) of the deliveries its other filters keep whose vehicle kind is
+   * not known (ended before it was kept, or never on a vehicle leg's stamp). Absent where none, or fewer than MIN_CELL deliveries.
+   */
+  vehicleUnknown?: number;
   /** Countries counted with no capital set, where the figure uses `capital`: everything there reads "not a capital". */
   capitalsUnset?: string[];
   /** Days of the period older than the window the counts are worked out again in (kept as they were last built). */
@@ -299,6 +306,7 @@ export function answerFigure(def: FigureDefinition & { builtIn?: boolean }, days
   const total = [...totals.values()].map(shown).sort(order);
   // A money figure, beside its cells: their sums in one reporting money, marked converted — never in place of them.
   let converted: FigureConverted[] | undefined;
+  const noRate = new Set<string>();
   if (money && !def.share && ctx.convert) {
     const groups = new Map<string, FigureConverted>();
     for (const cell of [...out, ...total.map((t) => ({ ...t, key: ['*'] }))]) {
@@ -308,10 +316,28 @@ export function answerFigure(def: FigureDefinition & { builtIn?: boolean }, days
       if (at) {
         g.value = Math.round((g.value + at.value) * 100) / 100;
         g.currency = at.currency;
-      } else g.leftOut += 1;
+      } else {
+        g.leftOut += 1;
+        if (cell.value !== undefined && cell.currency) noRate.add(cell.currency);
+      }
       groups.set(k, g);
     }
     converted = [...groups.values()].filter((g) => g.currency);
+  }
+  // The vehicle kind not known: over the deliveries every filter but the vehicle's keeps, so a figure of bikes says it too.
+  let vehicleUnknown: number | undefined;
+  const usesVehicle = def.split.includes('vehicle') || 'vehicle' in def.filters || Boolean(def.share && 'vehicle' in def.share);
+  if (usesVehicle) {
+    const { vehicle: _v, ...others } = def.filters;
+    let all = 0;
+    let unknown = 0;
+    for (const d of inPeriod)
+      for (const row of d.rows) {
+        if ((scope && !scope.has(row.country)) || !keeps(row, d.day, others)) continue;
+        all += row.count;
+        if (row.vehicle === 'unknown') unknown += row.count;
+      }
+    if (all >= MIN_CELL && unknown > 0) vehicleUnknown = Math.round((unknown / all) * 10_000) / 10_000;
   }
   const usesCapital = def.split.includes('capital') || 'capital' in def.filters || Boolean(def.share && 'capital' in def.share);
   const counted = new Set(inPeriod.flatMap((d) => d.rows.map((r) => r.country)).filter((c) => c && (!scope || scope.has(c))));
@@ -324,6 +350,8 @@ export function answerFigure(def: FigureDefinition & { builtIn?: boolean }, days
     cells: out,
     total,
     ...(converted && converted.length ? { converted } : {}),
+    ...(noRate.size ? { noRate: [...noRate].sort() } : {}),
+    ...(vehicleUnknown !== undefined ? { vehicleUnknown } : {}),
     ...(capitalsUnset.length ? { capitalsUnset } : {}),
     daysKept: keptBefore ? daysOf(period).filter((d) => d < keptBefore).length : 0,
   };

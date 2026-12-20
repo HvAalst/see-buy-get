@@ -5558,6 +5558,8 @@ export const enTowerPrices = {
   'tower.figures.small': 'fewer than {n}',
   'tower.figures.kgValue': '{kg} kg',
   'tower.figures.converted': '{what}: {amount}, converted',
+  'tower.figures.noRate': 'Not in the converted totals: amounts in {currencies}, with no exchange rate today.',
+  'tower.figures.vehicleUnknown': 'Vehicle kind not known for {share} of these deliveries: they ended before it was kept, or no vehicle was recorded.',
   'tower.figures.wishes': 'Figures asked for that the counts cannot give',
   'tower.figures.wishesLede': 'Each asked for a fact SeeBuyGet does not keep. Keeping it would be a change to the daily counts, made by the people who build them.',
   'tower.figures.wishUnnamed': 'A figure with no name',

@@ -1,6 +1,6 @@
 import { CountryChecklistService } from './country-checklist.service';
 import { capitalCitiesOf, useCountryRuleBook } from './country-checklist';
-import { cityAt, factEndOf, rollUp, windowDays, type FactContext, type FactDay, type FactRow } from './fact-days';
+import { cityAt, cityNamed, cityOfPlace, factDayOf, factEndOf, rollUp, windowDays, type FactContext, type FactDay, type FactRow } from './fact-days';
 import { FactDaysService } from './fact-days.service';
 import { answerFigure, BUILT_IN_FIGURES, definitionOf, MIN_CELL, periodOf, weekStartOf, type FigureDefinition } from './figures';
 import { FiguresService } from './figures.service';
@@ -99,13 +99,43 @@ describe('the store of facts: a daily roll-up with no people in it', () => {
     expect(w[w.length - 1]).toBe('2026-12-20');
     expect(w[0]).toBe('2026-10-23');
     const live = [parcel({ deliveredAt: '2026-12-19T10:00:00.000Z' }), parcel({ deliveredAt: '2026-10-01T10:00:00.000Z' })];
-    const svc = new FactDaysService({ list: () => live } as never, { find: (did: string) => ({ did, location: NAIROBI, country: 'KE' }), countryOf: () => 'KE' } as never);
+    const svc = new FactDaysService({ list: () => live, endedOn: (days: string[]) => live.filter((p) => days.includes(factDayOf(p) ?? '')) } as never, { find: (did: string) => ({ did, location: NAIROBI, country: 'KE' }), countryOf: () => 'KE' } as never);
     expect(svc.sweep(now)).toEqual(['2026-12-19']);
     expect(svc.between('2026-10-01', '2026-10-01')).toEqual([]);
     expect(svc.sweep(now)).toEqual([]);
     live.push(parcel({ deliveredAt: '2026-12-19T11:00:00.000Z' }));
     expect(svc.sweep(now)).toEqual(['2026-12-19']);
     expect(svc.between('2026-12-19', '2026-12-19')[0].rows[0].count).toBe(2);
+  });
+
+  it('the whole window once a day; every other hour only yesterday and today, from the parcels that ended on them', () => {
+    const now = Date.parse('2026-12-20T12:00:00.000Z');
+    const live = [parcel({ deliveredAt: '2026-12-20T09:00:00.000Z' })];
+    const list = jest.fn(() => live);
+    const endedOn = jest.fn((days: string[]) => live.filter((p) => days.includes(factDayOf(p) ?? '')));
+    const svc = new FactDaysService({ list, endedOn } as never, { find: (did: string) => ({ did, location: NAIROBI, country: 'KE' }), countryOf: () => 'KE' } as never);
+    expect(svc.sweep(now)).toEqual(['2026-12-20']);
+    expect(list).toHaveBeenCalledTimes(1);
+    // An older day changes: the hourly run reads only the last two days, and leaves it…
+    live.push(parcel({ deliveredAt: '2026-12-01T10:00:00.000Z' }), parcel({ deliveredAt: '2026-12-20T10:00:00.000Z' }));
+    expect(svc.sweep(now + 3_600_000)).toEqual(['2026-12-20']);
+    expect(list).toHaveBeenCalledTimes(1);
+    expect(endedOn).toHaveBeenLastCalledWith(['2026-12-19', '2026-12-20']);
+    // …until the day's first run, which works out the whole window again.
+    expect(svc.sweep(now + 86_400_000)).toEqual(['2026-12-01']);
+    expect(list).toHaveBeenCalledTimes(2);
+  });
+
+  it('a shop’s own city: the one it says, as the gazetteer names it; else the one its pin is in', () => {
+    expect(cityNamed('  nairobi ', 'KE')).toBe('Nairobi');
+    expect(cityNamed('Kisumu   Town', 'KE')).toBe('Kisumu Town');
+    expect(cityNamed('   ', 'KE')).toBe('');
+    expect(cityOfPlace({ city: 'Thika', location: NAIROBI }, 'KE')).toBe('Thika');
+    expect(cityOfPlace({ location: WESTLANDS }, 'KE')).toBe('Nairobi');
+    const live = [parcel({ deliveredAt: '2026-12-19T10:00:00.000Z' })];
+    const svc = new FactDaysService({ list: () => live, endedOn: () => live } as never, { find: (did: string) => ({ did, location: NAIROBI, city: 'Thika', country: 'KE' }), countryOf: () => 'KE' } as never);
+    svc.sweep(Date.parse('2026-12-20T12:00:00.000Z'));
+    expect(svc.between('2026-12-19', '2026-12-19')[0].rows[0].city).toBe('Thika');
   });
 
   it('a city: a neighbourhood counts as its city; a point far from anything named is none', () => {
@@ -182,6 +212,23 @@ describe('answering a figure', () => {
       { key: [], currency: 'KES', deliveries: 10, value: 3000 },
     ]);
     expect(a.converted?.find((c) => c.key[0] === '*')).toEqual({ key: ['*'], currency: 'USD', value: 80, leftOut: 0 });
+    expect(a.noRate).toBeUndefined();
+  });
+
+  it('a money with no rate today is named under the converted total, never left out unsaid', () => {
+    const rows = [...rollUp(many(10), ['2026-12-02'], ctx).get('2026-12-02')!, ...rollUp(many(10, { destAgentDid: 'did:shop:ams', currency: 'EUR', shipmentCost: 5 }), ['2026-12-02'], ctx).get('2026-12-02')!];
+    const a = answerFigure(def({ measure: 'paid' }), [day(rows)], period, { ...answerCtx, convert: (n, from) => (from === 'EUR' ? { value: n, currency: 'USD' } : undefined) });
+    expect(a.noRate).toEqual(['KES']);
+    expect(a.converted?.find((c) => c.key[0] === '*')).toEqual({ key: ['*'], currency: 'USD', value: 50, leftOut: 1 });
+  });
+
+  it('a figure of vehicle kinds says the share whose kind is not known, over every filter but the vehicle’s', () => {
+    const rows = rollUp([...many(15), ...many(5, { lastLegVehicle: undefined })], ['2026-12-02'], ctx).get('2026-12-02')!;
+    expect(answerFigure(def({ filters: { vehicle: ['bike'] } }), [day(rows)], period, answerCtx).vehicleUnknown).toBe(0.25);
+    expect(answerFigure(def({ split: ['vehicle'] }), [day(rows)], period, answerCtx).vehicleUnknown).toBe(0.25);
+    expect(answerFigure(def({ split: ['city'] }), [day(rows)], period, answerCtx).vehicleUnknown).toBeUndefined();
+    const known = rollUp(many(12), ['2026-12-02'], ctx).get('2026-12-02')!;
+    expect(answerFigure(def({ split: ['vehicle'] }), [day(known)], period, answerCtx).vehicleUnknown).toBeUndefined();
   });
 
   it('the reader’s countries only: another country’s rows are never counted', () => {

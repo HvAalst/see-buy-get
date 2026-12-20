@@ -5254,6 +5254,8 @@ export const words: Record<string, string> = {
   "tower.figures.small": "chini ya {n}",
   "tower.figures.kgValue": "kilo {kg}",
   "tower.figures.converted": "{what}: {amount}, imebadilishwa",
+  "tower.figures.noRate": "Haviko kwenye jumla zilizobadilishwa: kiasi katika {currencies}, bila kiwango cha ubadilishaji leo.",
+  "tower.figures.vehicleUnknown": "Aina ya gari haijulikani kwa {share} ya usafirishaji huu: ulimalizika kabla haijahifadhiwa, au gari halikurekodiwa.",
   "tower.figures.wishes": "Takwimu zilizoombwa ambazo hesabu haziwezi kutoa",
   "tower.figures.wishesLede": "Kila moja liliomba taarifa ambayo SeeBuyGet haihifadhi. Kuihifadhi kungekuwa badiliko la hesabu za kila siku, linalofanywa na wanaozijenga.",
   "tower.figures.wishUnnamed": "Takwimu bila jina",

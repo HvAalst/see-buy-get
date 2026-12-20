@@ -32,6 +32,7 @@ import { Equipment } from './cargo.types';
 import { licenceDay, licenceStopped, requireLicenceDate, shopLicenceStanding, LICENCE_GRACE_DAYS, type ShopLicenceStanding } from './shop-licence';
 import { codeSaid } from './notice-words/codes';
 import { refuseBsn } from './id-numbers';
+import { cityNamed } from './fact-days';
 import { criminalRecordAsked, recordDueAgain, recordKeepsWorking } from './country-checklist';
 import { nameRefusedBack, renameChecked, renamedTo } from './former-names';
 import { addressChangedFrom, assertPinAskable, SiteStop, SiteStopBook, stoppedAt, stopWhy, type SitePinAskedTold, type SiteStaffStep, type SiteStopShown } from './site-stop';
@@ -968,8 +969,14 @@ export class AgentService {
   }
 
   /** Move the shop's map pin (the agent drags it on the My-shop map). */
-  setLocation(did: string, location: { lat: number; lng: number }, now: number = Date.now()): Agent {
+  setLocation(did: string, location: { lat: number; lng: number }, now: number = Date.now(), city?: string): Agent {
     const agent = this.require(did);
+    // 2026-12-20 — the town or city it says it is in, as the gazetteer names it there; an empty one: worked out from the pin again.
+    if (city !== undefined) {
+      const named = cityNamed(city, this.countryOf(agent));
+      if (named) agent.city = named;
+      else delete agent.city;
+    }
     // 2026-12-10 (w6-hub round 4) — its own pin since its address changed: staff have nothing left to ask it for.
     if (agent.addressChanged) agent.addressChanged = { ...agent.addressChanged, pinnedAt: new Date(now).toISOString() };
     // 2026-12-09 (w6-hub) — a shop placed from its address before that place was kept apart: where it stood is where its address

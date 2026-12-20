@@ -685,6 +685,7 @@ import { codeSaid } from './notice-words/codes';
 import { noticeLangOf, said, sayEnglish, day as dayShown, at as momentShown, clock as clockShown, money as moneyShown, countryName as countryShown, number as numberShown, listOf as listOfShown, type Said, type SayValue } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
 import { uncoveredMs } from './shop-closure';
+import { factDayOf } from './fact-days';
 
 /**
  * 2026-12-09 — a note written on a step as it is first made (a parcel's first step): its English, and its phrase kept beside it so
@@ -1012,6 +1013,8 @@ export class ParcelService implements OnApplicationBootstrap {
   // from and to, its buyer's email, and who carried it. Declared before the rule: an archived parcel is found under these.
   private readonly parcelsOfPhone = this.parcels.indexBy('phone', (p) => [p.senderPhoneHash, p.receiverPhoneHash]);
   private readonly parcelsOfBuyerEmail = this.parcels.indexBy('buyerEmail', (p) => p.buyerEmail?.trim().toLowerCase());
+  // 2026-12-20 — the parcels that ended on a day (fact-days.ts factDayOf): the hourly count redoes yesterday and today from these alone.
+  private readonly parcelsEndedOn = this.parcels.indexBy('factDay', (p) => factDayOf(p));
   private readonly parcelsOfRider = this.parcels.indexBy('rider', (p) => p.scans?.filter((s) => s.status === 'On_Bus').map((s) => s.by));
   private readonly archiving = this.parcels.archiveWhen(parcelDoneAt);
   /**
@@ -4612,6 +4615,11 @@ export class ParcelService implements OnApplicationBootstrap {
     if (parcel.closureToldFor?.includes(closureId)) return;
     parcel.closureToldFor = [...(parcel.closureToldFor ?? []), closureId];
     this.persist(parcel);
+  }
+
+  /** 2026-12-20 — the live parcels that ended on these days (UTC dates), by index: the figures' hourly count reads only these. */
+  endedOn(days: readonly string[]): Parcel[] {
+    return days.flatMap((d) => this.parcelsEndedOn.of(d));
   }
 
   list(filter: { status?: Parcel['status']; agentDid?: string; vendorId?: string } = {}): Parcel[] {

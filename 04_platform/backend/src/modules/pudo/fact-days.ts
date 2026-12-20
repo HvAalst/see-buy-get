@@ -179,6 +179,26 @@ export function cityKey(name: string, country?: string): string {
   return normalizePlace(hit?.kind === 'exact' ? hit.entry.name : typed);
 }
 
+/**
+ * 2026-12-20 — A TOWN OR CITY A SHOP TYPES, as it is kept: the gazetteer's own name where it knows the place in that country by any of
+ * its names ("nairobi", "The Hague" → Nairobi, Den Haag), else what was typed, spaces tidied, at most 60 characters. Empty: nothing.
+ */
+export function cityNamed(typed: string, country?: string): string {
+  const text = (typed ?? '').trim().replace(/\s+/g, ' ').slice(0, 60);
+  if (!text) return '';
+  const hit = lookupPlace(text, country ? [country] : undefined);
+  return hit?.kind === 'exact' ? hit.entry.name : text;
+}
+
+/** The town or city a place is counted in: the one it says (its own `city`), else the one its pin is in. */
+export const cityOfPlace = (a: { city?: string; location?: GeoPoint }, country: string | undefined): string => a.city || cityAt(a.location, country);
+
+/** The day a parcel is counted on (its end's UTC date), or nothing while it has not ended: the key of ParcelService's index of them. */
+export function factDayOf(p: Parcel): string | undefined {
+  const end = factEndOf(p);
+  return end ? dayOf(end.at) : undefined;
+}
+
 /** Money in hundredths of its currency, a whole number. */
 const hundredths = (n: number | undefined): number => (typeof n === 'number' && Number.isFinite(n) ? Math.round(n * 100) : 0);
 

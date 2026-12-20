@@ -1358,6 +1358,9 @@ export const enAgent = {
   'agent.loc.wordsAloud': 'Your shop\'s three words are: {words}.',
   'agent.loc.noPin': 'Tap the map to drop your pin.',
   'agent.loc.save': 'Save the pin',
+  'agent.loc.cityLabel': 'Town or city',
+  'agent.loc.cityHint': 'Worked out from your pin. Correct it if your shop is in another town.',
+  'agent.loc.saveCity': 'Save the town',
 
   // Opening hours editor.
   'agent.hours.title': 'Opening hours',

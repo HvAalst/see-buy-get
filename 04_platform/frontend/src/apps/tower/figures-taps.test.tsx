@@ -103,6 +103,28 @@ describe('figures, under Money and figures', () => {
     expect(calls[1]).toEqual(['figureAnswer', 'deliveries-by-country', { period: 'month', at: '2026-11-01' }]);
   });
 
+  it('says under the table what share has no known vehicle, and which moneys are left out of the converted total', async () => {
+    await act(async () => render(<FiguresScreen state={state} actions={actions} />, host));
+    await settle();
+    await tap(withText(rowOf('deliveries-by-country'), 'button', 'Deliveries by country'));
+    await settle();
+    const card = host.querySelector('[data-figure-card="deliveries-by-country"]')!;
+    // The answer above carries neither: nothing is said.
+    expect(card.querySelector('[data-no-rate]')).toBeNull();
+    expect(card.querySelector('[data-vehicle-unknown]')).toBeNull();
+    await act(async () => render(null, host));
+    const withBoth = { ...answer(), noRate: ['ETB', 'KES'], vehicleUnknown: 0.25 };
+    const client = { api: new Proxy({}, { get: (_o, k) => (k === 'figures' ? async () => ({ data: { items: views(), wishes: [] } }) : k === 'figureAnswer' ? async () => ({ data: withBoth }) : () => new Promise(() => undefined)) }) };
+    const both = { client: () => client, refresh: vi.fn(), open: vi.fn() } as unknown as TowerActions;
+    await act(async () => render(<FiguresScreen state={state} actions={both} />, host));
+    await settle();
+    await tap(withText(rowOf('deliveries-by-country'), 'button', 'Deliveries by country'));
+    await settle();
+    const again = host.querySelector('[data-figure-card="deliveries-by-country"]')!;
+    expect(again.querySelector('[data-no-rate]')!.textContent).toBe(t('tower.figures.noRate', { currencies: 'ETB, KES' }));
+    expect(again.querySelector('[data-vehicle-unknown]')!.textContent).toContain('25');
+  });
+
   it('what the reader asked for cannot be approved by them; another’s is approved with their name', async () => {
     await act(async () => render(<FiguresScreen state={state} actions={actions} />, host));
     await settle();

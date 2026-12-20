@@ -1183,11 +1183,11 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "console"
     ],
     title: "Figures: questions answered from the daily counts",
-    summary: "Figures answers named questions — how many deliveries in each country, what share went by bike in the capital, what SeeBuyGet paid for holding days — from daily counts of the parcels that reached their end. The counts hold no names, phone numbers, addresses or codes, are worked out again every hour, and are counted in your own countries only.",
+    summary: "Figures answers named questions — how many deliveries in each country, what share went by bike in the capital, what SeeBuyGet paid for holding days — from daily counts of the parcels that reached their end. The counts hold no names, phone numbers, addresses or codes, are worked out again every hour (yesterday and today; every day of the last 59 once a day), and are counted in your own countries only.",
     steps: [
       "Open Figures, under Money and figures. Every figure in use is listed, the built-in ones first; search by any word of its name.",
       "Open a figure. Choose its period: this week (Sunday to Saturday), this month, this quarter, or your own first and last day. Before and After step a whole period back or on.",
-      "Read the table: each row a group, with its bar. A group of fewer than 10 deliveries says so instead of its number, and a share is worked out on the groups that are shown. Money stays in its own currency, one row for each; where the figure can, a converted total is given below it.",
+      "Read the table: each row a group, with its bar. A group of fewer than 10 deliveries says so instead of its number, and a share is worked out on the groups that are shown. Money stays in its own currency, one row for each; where the figure can, a converted total is given below it, and a currency with no exchange rate today is named there as left out of it.",
       "Read “How it is counted” under the table: what is counted, what is left out, how it is split, and the smallest group shown.",
       "Press “Download for a spreadsheet” to take the table as it stands: the same rows, the small groups still hidden.",
       "To ask a new question, if you keep the money: press “Propose a figure”, name it, choose what it counts, how it is split and what it keeps to, and propose it. It can be read at once, so a second member of staff who keeps the money sees what it gives before they press “Approve” or “Decline” with a reason. You cannot approve your own.",
@@ -1197,7 +1197,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "A question the counts cannot answer — a fact they do not keep — is refused, and kept under “Figures asked for that the counts cannot give”, so the people who build the counts see what staff wanted.",
       "A figure split by capital reads each country’s capital cities when it is read, from the country’s tick list under Where we operate; a change applies to past days too. A country with none set counts nothing as a capital, and the figure says so.",
       "A parcel is counted on the day it reached its end: collected at a shop, handed over at the door, sent back, or given up after nobody collected it. A door parcel counts only once its driver is at the door. Days older than 59 are never counted again.",
-      "The kind of vehicle is the kind that carried the parcel’s last leg, as it stood when that leg ended; unknown where it was not known. It is never changed afterwards."
+      "The kind of vehicle is the kind that carried the parcel’s last leg, as it stood when that leg ended; unknown where it was not known. It is never changed afterwards. A figure that reads the vehicle says under its table what share of its deliveries has no known vehicle: parcels that ended before 20 December 2026 have none."
     ]
   },
   // 2026-12-20 — a country's capital cities (country-checklist.ts, capital_cities): read by figures split by capital.
@@ -1214,7 +1214,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Write why, and send it. A second, different member of staff confirms it; until then the figures read the cities in force."
     ],
     notes: [
-      "A parcel’s city comes from where its shop or hub stands on the map: the nearest city within 15 km, else the nearest town within 25 km. A change of capital applies to past days too, since the capital is read when a figure is read."
+      "A parcel’s city is the town or city its shop said, under “Where your shop is” in the Shop app; else where its shop or hub stands on the map: the nearest city within 15 km, else the nearest town within 25 km. A change of capital applies to past days too, since the capital is read when a figure is read."
     ]
   }
 ];

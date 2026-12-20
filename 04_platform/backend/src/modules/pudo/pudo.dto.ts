@@ -108,6 +108,8 @@ export class ShelfDto {
 export class SetLocationDto {
   @IsNumber() lat!: number;
   @IsNumber() lng!: number;
+  /** 2026-12-20 — the town or city the shop says it is in (an empty string: worked out from the pin again). */
+  @IsOptional() @IsString() @MaxLength(60) city?: string;
 }
 
 /** Point the shop-front photo at an uploaded media, or clear it with an empty string. */

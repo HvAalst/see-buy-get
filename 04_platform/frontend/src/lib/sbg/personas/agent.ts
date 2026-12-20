@@ -153,8 +153,8 @@ export function createAgentApi(sbg: SbgClient) {
     setTools: (did: string, body: unknown) => sbg.request((c) => c.PUT('/v1/sbg/agents/{did}/tools', { params: { path: { did } }, body: body as never })),
 
     /** Move the shop's map pin (My-shop location editor). */
-    setLocation: (did: string, lat: number, lng: number) =>
-      sbg.request((c) => c.POST('/v1/sbg/agents/{did}/location', { params: { path: { did } }, body: { lat, lng } })),
+    setLocation: (did: string, lat: number, lng: number, city?: string) =>
+      sbg.request((c) => c.POST('/v1/sbg/agents/{did}/location', { params: { path: { did } }, body: { lat, lng, ...(city !== undefined ? { city } : {}) } })),
 
     /** Set the weekly opening schedule (a per-day open/close, or null for a closed day). The contract types the
      *  body's value as an opaque object (the plugin can't express the day→hours|null union), so cast the field. */

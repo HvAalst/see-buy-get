@@ -617,22 +617,28 @@ function PhotoSheet({ open, onClose, state, actions }: { open: boolean; onClose:
   );
 }
 
-function LocationSheet({ open, onClose, state, actions }: { open: boolean; onClose: () => void; state: AgentState; actions: AgentActions }) {
+export function LocationSheet({ open, onClose, state, actions }: { open: boolean; onClose: () => void; state: AgentState; actions: AgentActions }) {
   const t = useT();
   const agent = state.agent;
   const [pin, setPin] = useState<GeoPoint | null>(agent?.location ?? null);
   const [wordsText, setWordsText] = useState('');
+  // 2026-12-20 — the town or city it is counted in: the one it said, else the one its pin is in, to confirm or correct.
+  const cityWas = agent?.city ?? agent?.cityFound ?? '';
+  const [city, setCity] = useState(cityWas);
   const near = fromPlaceWords(wordsText);
   // Reset the working pin to the shop's current location each time the sheet opens.
   useEffect(() => {
     if (open) {
       setPin(agent?.location ?? null);
       setWordsText(''); // clear last time's lookup so the reference marker/button don't reopen stale
+      setCity(agent?.city ?? agent?.cityFound ?? '');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const moved = pin && (pin.lat !== agent?.location?.lat || pin.lng !== agent?.location?.lng);
+  // Said or corrected: a shop that never said one confirms the town offered by saving it as it stands.
+  const cityChanged = city.trim() !== (agent?.city ?? '') && Boolean(city.trim() || agent?.city);
   return (
     <Sheet open={open} onClose={onClose} title={t('agent.loc.title')}>
       <PlaceMap
@@ -661,19 +667,25 @@ function LocationSheet({ open, onClose, state, actions }: { open: boolean; onClo
         <p class="hint">{t('agent.loc.noPin')}</p>
       )}
 
+      <div class="field" style="margin-top:12px">
+        <label class="field__label" for="loc-city">{t('agent.loc.cityLabel')}</label>
+        <input id="loc-city" class="input" value={city} maxLength={60} autocomplete="address-level2" onInput={(e) => setCity(e.currentTarget.value)} />
+        {!agent?.city ? <p class="hint">{t('agent.loc.cityHint')}</p> : null}
+      </div>
+
       <div class="scr__cta">
         <Button
           chevron={false}
-          disabled={!pin || !moved}
+          disabled={!pin || (!moved && !cityChanged)}
           busy={state.busy === 'location'}
           onClick={async () => {
             if (pin) {
-              await actions.setLocationPin(pin.lat, pin.lng);
+              await actions.setLocationPin(pin.lat, pin.lng, cityChanged ? city.trim() : undefined);
               onClose();
             }
           }}
         >
-          {t('agent.loc.save')}
+          {t(moved ? 'agent.loc.save' : cityChanged ? 'agent.loc.saveCity' : 'agent.loc.save')}
         </Button>
       </div>
       <Button variant="link" onClick={onClose}>{t('agent.done')}</Button>

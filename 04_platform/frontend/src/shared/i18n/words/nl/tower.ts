@@ -5254,6 +5254,8 @@ export const words: Record<string, string> = {
   "tower.figures.small": "minder dan {n}",
   "tower.figures.kgValue": "{kg} kilo",
   "tower.figures.converted": "{what}: {amount}, omgerekend",
+  "tower.figures.noRate": "Niet in de omgerekende totalen: bedragen in {currencies}, waarvoor vandaag geen wisselkoers is.",
+  "tower.figures.vehicleUnknown": "Soort voertuig onbekend bij {share} van deze leveringen: ze eindigden voordat die werd bijgehouden, of er werd geen voertuig vastgelegd.",
   "tower.figures.wishes": "Gevraagde cijfers die de tellingen niet kunnen geven",
   "tower.figures.wishesLede": "Elk vroeg om een gegeven dat SeeBuyGet niet bijhoudt. Het bijhouden zou een wijziging van de dagelijkse tellingen zijn, gemaakt door wie ze bouwt.",
   "tower.figures.wishUnnamed": "Een cijfer zonder naam",

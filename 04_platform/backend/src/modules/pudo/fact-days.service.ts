@@ -2,7 +2,7 @@ import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@ne
 import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { AgentService } from './agent.service';
-import { cityAt, rollUp, windowDays, type FactContext, type FactDay, type FactPlace, type FactRow } from './fact-days';
+import { cityOfPlace, dayOf, rollUp, windowDays, type FactContext, type FactDay, type FactPlace, type FactRow } from './fact-days';
 import { ParcelService } from './parcel.service';
 
 /** How often the counts are worked out again: hourly (a report of yesterday is final by morning; today's moves through the day). */
@@ -10,24 +10,37 @@ export const FACT_SWEEP_MS = 60 * 60 * 1000;
 
 /**
  * 2026-12-20 — THE STORE OF FACTS, KEPT (fact-days.ts says what it holds and why it holds no people). One record per day in `fact-days`,
- * written with setMany — one write for every day that changed, never one per row. The sweep reads the live parcels once, works out
- * every day of the window, and writes the days whose rows are not what is kept: idempotent, and a quiet hour writes nothing.
+ * written with setMany — one write for every day that changed, never one per row. Idempotent: a quiet hour writes nothing.
+ *
+ * 2026-12-20 (the weaknesses of 12-20) — TWO KINDS OF RUN, the common practice of a daily roll-up on a growing store (the recent part
+ * hourly, the whole of it nightly): the first run of each UTC day, and the first after a start, read every live parcel and work out
+ * the whole window again — what changed on an older day (a late fee, a shop's city) is counted by then. Every other hour works out
+ * only yesterday and today, from the parcels that ended on them (ParcelService.endedOn, an index): it never reads the others.
  */
 @Injectable()
 export class FactDaysService {
   private readonly days = new PersistentMap<string, FactDay>('fact-days');
   /** When the last sweep ran, and how many days it wrote: said on the Figures screen. */
   private last?: { at: string; written: number };
+  /** The UTC day the whole window was last worked out on: a new day works it out whole again. */
+  private wholeOn?: string;
 
   constructor(
     private readonly parcels: ParcelService,
     private readonly agents: AgentService,
   ) {}
 
-  /** Work out the window again from the live parcels; write the days that changed. Returns the days written. */
-  sweep(now: number = Date.now()): string[] {
+  /**
+   * Work out the days again and write those that changed; returns the days written. The whole window on the day's first run (or when
+   * asked); else only yesterday and today, from the parcels that ended on them.
+   */
+  sweep(now: number = Date.now(), whole?: boolean): string[] {
     const window = windowDays(now);
-    const built = rollUp(this.parcels.list(), window, this.context());
+    const today = dayOf(now);
+    const all = whole || this.wholeOn !== today;
+    const days = all ? window : window.slice(-2);
+    const built = rollUp(all ? this.parcels.list() : this.parcels.endedOn(days), days, this.context());
+    if (all) this.wholeOn = today;
     const at = new Date(now).toISOString();
     const changed: Array<[string, FactDay]> = [];
     for (const [day, rows] of built) {
@@ -64,7 +77,7 @@ export class FactDaysService {
       if (!places.has(did)) {
         const a = this.agents.find(did);
         const country = a ? this.agents.countryOf(a) : undefined;
-        places.set(did, a && country ? { country, city: cityAt(a.location, country), kind: a.hubCounterOf ? 'hub' : 'shop' } : undefined);
+        places.set(did, a && country ? { country, city: cityOfPlace(a, country), kind: a.hubCounterOf ? 'hub' : 'shop' } : undefined);
       }
       return places.get(did);
     };

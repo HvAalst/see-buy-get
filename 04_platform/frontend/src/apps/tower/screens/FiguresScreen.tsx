@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { formatDate, useT } from '../../../shared/i18n';
+import { formatDate, formatNumber, useT } from '../../../shared/i18n';
 import { Listing, Sheet, refusalSentence } from '../../../shared/ui';
 import { triggerDownload } from '../../../shared/download';
 import { ConsolePick } from '../ConsolePick';
@@ -353,6 +353,16 @@ function FigureCard({ view, actions }: { view: FigureView; actions: TowerActions
               {answer.converted
                 .map((c) => t('tower.figures.converted', { what: c.key[0] === '*' ? t('tower.figures.total') : c.key.map((v, j) => valueWord(split[j], v, t, placeName)).join(' · '), amount: cellWord({ key: c.key, currency: c.currency, value: c.value }, answer.how.measure, t) }))
                 .join(' · ')}
+            </p>
+          ) : null}
+          {answer.noRate?.length ? (
+            <p class="chint" data-no-rate>
+              {t('tower.figures.noRate', { currencies: answer.noRate.join(', ') })}
+            </p>
+          ) : null}
+          {answer.vehicleUnknown ? (
+            <p class="chint" data-vehicle-unknown>
+              {t('tower.figures.vehicleUnknown', { share: formatNumber(answer.vehicleUnknown, { style: 'percent', maximumFractionDigits: 1 }) })}
             </p>
           ) : null}
           <div style="margin-top:8px">

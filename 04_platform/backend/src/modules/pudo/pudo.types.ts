@@ -158,6 +158,11 @@ export class Agent {
    */
   locatedBy?: 'pin' | 'address';
   /**
+   * 2026-12-20 — THE TOWN OR CITY THE SHOP SAYS IT IS IN, confirmed on its own location sheet (the gazetteer's name where it knows the
+   * place). The figures count the shop there. Absent: worked out from its pin (fact-days.ts cityAt), and offered to it to confirm.
+   */
+  city?: string;
+  /**
    * 2026-12-09 (w6-hub) — WHERE ITS TYPED ADDRESS PLACES IT, found by the address search when it was registered (or, for a shop placed
    * from its address before this was kept, where it stood when it dropped its own pin). Kept beside its own pin so staff see how far
    * apart the two are (shop-set-up.ts pinFromAddressKm) — advice before approval, never a gate. Absent where no address found a place.

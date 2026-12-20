@@ -6,6 +6,7 @@ import { FreightClearingService } from './freight-clearing.service';
 import { listPage } from './query';
 import { TelemetryService } from './telemetry.service';
 import { countryNear } from './geo-gazetteer';
+import { cityAt } from './fact-days';
 import { HubTransferService } from './hub-transfer.service';
 import { VehicleManifestService } from './vehicle-manifest.service';
 import { CarriageContractService } from './carriage-contract.service';
@@ -4274,7 +4275,7 @@ export class SbgController {
   @Post('agents/:did/location')
   setLocation(@Param('did') did: string, @Body() dto: SetLocationDto, @Actor() actor: IntrospectionResult) {
     this.assertShopSetsItsOwn(did, actor);
-    return this.shopFor(this.agents.setLocation(did, { lat: dto.lat, lng: dto.lng }), actor);
+    return this.shopFor(this.agents.setLocation(did, { lat: dto.lat, lng: dto.lng }, Date.now(), dto.city), actor);
   }
 
   /**
@@ -8725,10 +8726,12 @@ export class SbgController {
    * 2026-12-17 — and the clock its days and hours are read on (IANA zone, shopClock): the Shop app reads its closure days and its
    * year on it, as the server does, not on the phone's (an owner abroad sees the shop's days). Absent where none can be named.
    */
-  private shopFor(a: Agent, actor: IntrospectionResult | undefined): Agent & { clock?: string } {
+  private shopFor(a: Agent, actor: IntrospectionResult | undefined): Agent & { clock?: string; cityFound?: string } {
     const shown = actor?.role === 'operator' ? a : shopShown(a);
     const clock = this.agents.clockOf(a);
-    return clock ? { ...shown, clock } : shown;
+    // 2026-12-20 — the town or city its pin is in, offered to the shop to confirm (its own `city` once it has said one).
+    const cityFound = cityAt(a.location, this.agents.countryOf(a)) || undefined;
+    return { ...shown, ...(clock ? { clock } : {}), ...(cityFound ? { cityFound } : {}) };
   }
 
   /** 2026-12-08 — a hub's record as the one asking reads it: staff whole; the hub without a name of SeeBuyGet staff (site-shown.ts). */

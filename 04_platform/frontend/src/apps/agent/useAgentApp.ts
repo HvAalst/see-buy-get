@@ -1773,10 +1773,10 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
 
   /** Move the shop's map pin → refresh the record so the dashboard shows the new spot + three words. */
   const setLocationPin = useCallback(
-    async (lat: number, lng: number) => {
+    async (lat: number, lng: number, city?: string) => {
       if (!client || !did) return;
       await run('location', async () => {
-        const r = await client.api.setLocation(did, lat, lng);
+        const r = await client.api.setLocation(did, lat, lng, city);
         if (r.error) return fail(r.error);
         await refresh();
         pushToast({ tone: 'ok', icon: 'check', title: t('agent.toast.locationSaved') });

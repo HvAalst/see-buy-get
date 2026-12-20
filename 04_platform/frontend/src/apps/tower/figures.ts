@@ -88,6 +88,10 @@ export interface FigureAnswer {
   total: FigureCell[];
   converted?: Array<{ key: string[]; currency: string; value: number; leftOut: number }>;
   capitalsUnset?: string[];
+  /** 2026-12-20 — currencies left out of the converted totals: no rate today. */
+  noRate?: string[];
+  /** 2026-12-20 — a figure reading the vehicle kind: the share (0 to 1) of its deliveries whose kind is not known. */
+  vehicleUnknown?: number;
   daysKept: number;
 }
 

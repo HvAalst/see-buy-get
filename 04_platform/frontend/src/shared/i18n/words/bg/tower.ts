@@ -5254,6 +5254,8 @@ export const words: Record<string, string> = {
   "tower.figures.small": "по-малко от {n}",
   "tower.figures.kgValue": "{kg} кг",
   "tower.figures.converted": "{what}: {amount}, превърнато",
+  "tower.figures.noRate": "Не са в превърнатите суми: суми в {currencies}, без обменен курс днес.",
+  "tower.figures.vehicleUnknown": "Видът превозно средство не е известен за {share} от тези доставки: приключили са, преди да се пази, или не е записано превозно средство.",
   "tower.figures.wishes": "Поискани показатели, които бройките не могат да дадат",
   "tower.figures.wishesLede": "Всеки поиска факт, който SeeBuyGet не пази. Пазенето му би било промяна в дневните бройки, направена от хората, които ги изграждат.",
   "tower.figures.wishUnnamed": "Показател без име",

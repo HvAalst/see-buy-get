@@ -5254,6 +5254,8 @@ export const words: Record<string, string> = {
   "tower.figures.small": "ከ{n} ያነሰ",
   "tower.figures.kgValue": "{kg} ኪ.ግ.",
   "tower.figures.converted": "{what}፦ {amount}፣ የተቀየረ",
+  "tower.figures.noRate": "በተቀየሩት ድምሮች ውስጥ የሌሉ፦ በ{currencies} ያሉ መጠኖች፣ ዛሬ የምንዛሪ ተመን የላቸውም።",
+  "tower.figures.vehicleUnknown": "ለ{share} የእነዚህ ማድረሶች የተሽከርካሪ አይነት አይታወቅም፦ ከመመዝገቡ በፊት ተጠናቀዋል ወይም ተሽከርካሪ አልተመዘገበም።",
   "tower.figures.wishes": "ቆጠራዎቹ ሊሰጧቸው የማይችሉ የተጠየቁ አሃዞች",
   "tower.figures.wishesLede": "እያንዳንዱ SeeBuyGet የማይይዘውን መረጃ ጠይቋል። ያንን መያዝ በዕለታዊ ቆጠራዎቹ ላይ የሚደረግ ለውጥ ነው፣ በሚገነቧቸው ሰዎች የሚሰራ።",
   "tower.figures.wishUnnamed": "ስም የሌለው አሃዝ",
