@@ -71,7 +71,7 @@ import { LoadPayDto, LoadPaymentView } from './person-load-pay.types';
 import { HeldPay } from './pay-hold.types';
 import { HoldAnswerDto, HoldOverrideDto, HoldQueueResponse, HoldStaffDto } from './pay-hold-queue.types';
 import { ACCOUNT_CODES } from '../../foundation/books/books.types';
-import { LEVEL_DEFAULTS, PRESENCE_CAPABILITIES, PRESENCE_LEVELS, PresenceTester, PresenceTesterList, type PresenceCapability, type PresenceLevel } from '../../foundation/presence/presence.types';
+import { LEVEL_DEFAULTS, PRESENCE_CAPABILITIES, PRESENCE_LEVELS, PresenceTester, PresenceTesterCode, PresenceTesterList, type PresenceCapability, type PresenceLevel } from '../../foundation/presence/presence.types';
 import { capabilitiesOf } from '../../foundation/presence/presence.service';
 import { requireCountryCode, requireNoGoodsWithOwnRules, unionPassageBetween } from './country';
 import { locatedByOf, pinApartOf, setUpLeftOf, SET_UP_LEAST } from './shop-set-up';
@@ -661,6 +661,17 @@ export class SbgController {
     // 2026-11-13 — TEST MODE: a number of a country being tested, not on its list, is sent no code — not even a stand-in.
     const testing = this.presence.testingWithout(to);
     if (testing) this.presence.requireTester(testing, to, said('refuse.presence.what.signingInWithACode'));
+    // 2026-12-20 — A TESTER'S CODE MADE IN THE CONSOLE (foundation/presence/tester-code.ts): staff sent it to the tester themselves,
+    // so nothing is texted and the answer is the one a delivered text gives. For a number with no account only: once the number
+    // has its account the code is done with, and the number gets what everybody gets.
+    const testerCode = this.presence.testerCodeFor(to);
+    if (testerCode) {
+      if (this.persons.findByPhone(to)) this.presence.dropTesterCode(to);
+      else {
+        this.otp.request(dto.phone, { tester: testerCode });
+        return { sent: true };
+      }
+    }
     const texts = this.sms?.sends() ?? false;
     // THE OWNER'S STAND-IN CODE: a number named on the server takes its own code while no text can leave — as if Twilio had
     // delivered it. Nothing is sent, nothing shown: the answer is the one a delivered text gives.
@@ -1565,6 +1576,17 @@ export class SbgController {
   @Post('presence/:jurisdiction/testers')
   addPresenceTester(@Param('jurisdiction') jurisdiction: string, @Body() dto: PresenceTesterDto, @Actor() actor: IntrospectionResult): PresenceTester {
     return this.presence.addTester(jurisdiction, { phone: dto.phone, name: dto.name, role: dto.role }, auditActor(actor, dto.by));
+  }
+
+  /**
+   * 2026-12-20 — A SIGN-IN CODE FOR A TESTER (foundation/presence/tester-code.ts): shown once here, for staff to send the tester
+   * themselves (WhatsApp) while texts cannot go. A number that already has an account gets none: it signs in with its PIN.
+   */
+  @Roles('operator')
+  @Post('presence/:jurisdiction/testers/:phoneHash/code')
+  presenceTesterCode(@Param('jurisdiction') jurisdiction: string, @Param('phoneHash') phoneHash: string, @Actor() actor: IntrospectionResult): PresenceTesterCode {
+    if (this.persons.findByHash(phoneHash)) throw refused('INVALID_STATE', said('refuse.presence.testerHasAccount'));
+    return this.presence.issueTesterCode(jurisdiction, phoneHash, auditActor(actor));
   }
 
   /** Take somebody off the list, by the fingerprint the list shows. Their account stays; it waits for the country to open. */

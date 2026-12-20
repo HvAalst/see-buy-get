@@ -64,6 +64,7 @@ export const BG_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.presence.sayWhoTheTesterIs': 'Кажете кой е тестерът',
   'refuse.presence.sayWhoYouAre': 'Кажете кои сте',
   'refuse.presence.noSuchTester': 'Няма такъв тестер',
+  'refuse.presence.testerHasAccount': 'Този тестер вече има профил: влиза със своя ПИН',
   'refuse.presence.isNotACountryIn': '{jurisdiction} не е държава от каталога',
   'refuse.presence.sayWhoYouAreEvery': 'Кажете кои сте — всяка промяна за държава посочва лицето, което я е направило',
   'refuse.presence.aChangeToProposedBy': 'Промяна на {key}, предложена от {proposedBy}, вече чака второ лице — първо я одобрете или откажете',

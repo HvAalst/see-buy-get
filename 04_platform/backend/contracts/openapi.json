@@ -16191,6 +16191,45 @@
         ]
       }
     },
+    "/v1/sbg/presence/{jurisdiction}/testers/{phoneHash}/code": {
+      "post": {
+        "operationId": "Sbg.presenceTesterCode",
+        "parameters": [
+          {
+            "name": "jurisdiction",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "phoneHash",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresenceTesterCode"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-20 — A SIGN-IN CODE FOR A TESTER (foundation/presence/tester-code.ts): shown once here, for staff to send the tester\nthemselves (WhatsApp) while texts cannot go. A number that already has an account gets none: it signs in with its PIN.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/presence/{jurisdiction}/testers/{phoneHash}": {
       "delete": {
         "operationId": "Sbg.removePresenceTester",
@@ -80413,6 +80452,10 @@
           },
           "addedAt": {
             "type": "string"
+          },
+          "codeUntil": {
+            "type": "string",
+            "description": "2026-12-20 — a sign-in code made in the console waits for this tester until then (never the code itself)."
           }
         },
         "required": [
@@ -80496,6 +80539,21 @@
           "role",
           "phone",
           "name"
+        ]
+      },
+      "PresenceTesterCode": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "until": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "until"
         ]
       },
       "BorderRuleDto": {

@@ -1,5 +1,6 @@
 import { Injectable, OnApplicationBootstrap } from '@nestjs/common';
-import { randomBytes } from 'crypto';
+import { randomBytes, randomInt } from 'crypto';
+import { TESTER_CODE_HOURS, testerDigest, type TesterCodeHeld } from './tester-code';
 import { catalogueEntry, COUNTRY_CATALOGUE } from '../countries/catalogue';
 import { hashPhone } from '../identity/phone';
 import { incotermEntry, putsDutyOnSeller } from '../incoterms/catalogue';
@@ -56,6 +57,8 @@ export class PresenceService implements OnApplicationBootstrap {
   /** 2026-11-13 — each country's test list (test mode), by the number's fingerprint; and every change to it. */
   private readonly testerLists = new PersistentMap<string, PresenceTester[]>('presence-testers');
   private readonly testerLog = new PersistentMap<string, Array<{ at: string; by: string; said: string }>>('presence-tester-log');
+  /** 2026-12-20 — sign-in codes made in the console, by the number's fingerprint: a salted fingerprint of the code, never the code. */
+  private readonly testerCodes = new PersistentMap<string, TesterCodeHeld & { country: string; until: string }>('presence-tester-codes');
 
   constructor(private readonly entities: EntityService) {}
 
@@ -145,7 +148,47 @@ export class PresenceService implements OnApplicationBootstrap {
 
   testersOf(jurisdiction: string): PresenceTesterList {
     const key = this.checkCountry(jurisdiction);
-    return { testers: [...(this.testerLists.get(key) ?? [])], log: [...(this.testerLog.get(key) ?? [])] };
+    const now = Date.now();
+    const testers = (this.testerLists.get(key) ?? []).map((t) => {
+      const held = this.testerCodes.get(t.phoneHash);
+      return held && held.country === key && Date.parse(held.until) > now ? { ...t, codeUntil: held.until } : t;
+    });
+    return { testers, log: [...(this.testerLog.get(key) ?? [])] };
+  }
+
+  /**
+   * 2026-12-20 — A SIGN-IN CODE FOR A TESTER, made in the console and sent by staff themselves (see tester-code.ts). One member
+   * of staff is enough, as for the list: it only lets a number already on the list make its account. Logged, never the code.
+   */
+  issueTesterCode(jurisdiction: string, phoneHash: string, by: string, now = Date.now()): { code: string; until: string } {
+    const key = this.checkCountry(jurisdiction);
+    const tester = (this.testerLists.get(key) ?? []).find((t) => t.phoneHash === phoneHash);
+    if (!tester) throw refused('NOT_FOUND', said('refuse.presence.noSuchTester'));
+    if (!by.trim()) throw refused('FIELD_REQUIRED', said('refuse.presence.sayWhoYouAre'));
+    const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+    const salt = randomBytes(16).toString('hex');
+    const until = new Date(now + TESTER_CODE_HOURS * 3600_000).toISOString();
+    this.testerCodes.set(phoneHash, { salt, digest: testerDigest(salt, code), country: key, until });
+    this.logTester(key, by, `made a sign-in code for ${tester.name} (…${tester.ending})`, now);
+    return { code, until };
+  }
+
+  /** The code waiting for this number: made for a country whose list still has it, and not run out. */
+  testerCodeFor(phone: string, now = Date.now()): TesterCodeHeld | undefined {
+    const hash = hashPhone(phone);
+    const held = hash ? this.testerCodes.get(hash) : undefined;
+    if (!held) return undefined;
+    if (Date.parse(held.until) <= now || !this.isTester(held.country, hash)) {
+      this.testerCodes.delete(hash);
+      return undefined;
+    }
+    return { salt: held.salt, digest: held.digest };
+  }
+
+  /** The number has its account: its code is done with. */
+  dropTesterCode(phone: string): void {
+    const hash = hashPhone(phone);
+    if (hash) this.testerCodes.delete(hash);
   }
 
   /** A tester on a country's list — one person may add, since a tester only gets the apps; logged. Said again: name and role change. */
@@ -171,6 +214,7 @@ export class PresenceService implements OnApplicationBootstrap {
     if (!gone) throw refused('NOT_FOUND', said('refuse.presence.noSuchTester'));
     if (!by.trim()) throw refused('FIELD_REQUIRED', said('refuse.presence.sayWhoYouAre'));
     this.testerLists.set(key, list.filter((t) => t.phoneHash !== phoneHash));
+    this.testerCodes.delete(phoneHash);
     this.logTester(key, by, `removed ${gone.name} (…${gone.ending})`, now);
   }
 

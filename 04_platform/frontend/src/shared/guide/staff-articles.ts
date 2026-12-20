@@ -1236,6 +1236,27 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     notes: [
       "A merge changes only how figures count: no shop’s or hub’s own record is changed, and each still shows the town it gave. Figures read the merges when they are read, so a merge applies to past days too, and to capital cities."
     ]
+  },
+  // 2026-12-20 — a tester's sign-in code made in the console and sent by WhatsApp (foundation/presence/tester-code.ts).
+  {
+    id: "tester-codes",
+    apps: [
+      "console"
+    ],
+    title: "A tester’s sign-in code, sent by WhatsApp",
+    summary: "While texts cannot go out, a tester on a country’s test list signs up with a code you make in the console and send them yourself.",
+    steps: [
+      "Open Where we operate, then the country’s Change. Under its test list, add the tester: their number with its country code, their name, and what they test.",
+      "Press “Sign-in code” on their row. The code is shown once, with how long it is good for.",
+      "Press “Open WhatsApp”: the message is ready; choose the tester and send it. Or press “Copy message” and send it another way.",
+      "Tell the tester: in their app, type their number, then the code, then choose their own PIN.",
+      "Press “Done”. The row says a code waits, and until when, never which."
+    ],
+    notes: [
+      "A code is good for 72 hours and only until the number has its account; after that they sign in with their PIN. A number that already has an account gets no code.",
+      "“New code” replaces the one before. Taking the tester off the list ends their code too.",
+      "Only numbers on the test list can be given a code, so the country stays closed to everybody else. Who made each code is kept in the list’s changes; the code itself is never kept or shown again."
+    ]
   }
 ];
 

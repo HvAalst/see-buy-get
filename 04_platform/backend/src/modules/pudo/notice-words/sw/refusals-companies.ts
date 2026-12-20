@@ -64,6 +64,7 @@ export const SW_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.presence.sayWhoTheTesterIs': 'Eleza mjaribu ni nani',
   'refuse.presence.sayWhoYouAre': 'Eleza wewe ni nani',
   'refuse.presence.noSuchTester': 'Hakuna mjaribu kama huyo',
+  'refuse.presence.testerHasAccount': 'Mjaribu huyu tayari ana akaunti: anaingia kwa PIN yake',
   'refuse.presence.isNotACountryIn': '{jurisdiction} si nchi iliyo kwenye orodha',
   'refuse.presence.sayWhoYouAreEvery': 'Eleza wewe ni nani — kila badiliko la nchi linataja aliyelifanya',
   'refuse.presence.aChangeToProposedBy': 'Badiliko la {key} lililopendekezwa na {proposedBy} tayari linasubiri mtu wa pili — liidhinishe au ulikatae kwanza',

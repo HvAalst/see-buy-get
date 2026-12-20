@@ -5,6 +5,7 @@ import { randomInt, timingSafeEqual } from 'crypto';
 import { normalizePhone } from '../../foundation/identity/phone';
 import { REVIEW_CODE } from '../../foundation/runtime/review-code';
 import { SmsService } from '../../foundation/sms/sms.service';
+import { testerCodeMatches, type TesterCodeHeld } from '../../foundation/presence/tester-code';
 import { PersonService } from './person.service';
 
 /** 429 — a retryable rate-limit rejection (RATE_LIMITED carries status 429 + retryable in the registry). */
@@ -34,6 +35,8 @@ interface CodeEntry {
   attempts: number;
   /** The review code (000000), not one that was texted: it may make an account, never open one. */
   review?: boolean;
+  /** 2026-12-20 — a tester's code made in the console: only its fingerprint is held, and it is treated as the review code is. */
+  tester?: TesterCodeHeld;
 }
 
 interface RateEntry {
@@ -92,7 +95,7 @@ export class OtpService {
    * Issue a 6-digit code for a phone (returned here; the door that asked texts it). `review`: the review code, 000000,
    * for a number with no account while codes cannot be texted (foundation/runtime/review-code.ts) — the door decides.
    */
-  request(phone: string, opts: { review?: boolean; standIn?: string } = {}): { sent: boolean; code: string } {
+  request(phone: string, opts: { review?: boolean; standIn?: string; tester?: TesterCodeHeld } = {}): { sent: boolean; code: string } {
     const p = this.phoneFor(phone);
     this.assertWithinRate(p);
 
@@ -101,9 +104,14 @@ export class OtpService {
     // first expiry, and burned by five wrong tries as before. Not the review code, nor the owner's stand-in.
     const held = this.codes.get(p);
     const now = Date.now();
-    if (!opts.standIn && !opts.review && held && !held.review && held.expires > now && held.attempts < MAX_ATTEMPTS) return { sent: true, code: held.code };
+    if (!opts.standIn && !opts.review && !opts.tester && held && !held.review && held.expires > now && held.attempts < MAX_ATTEMPTS) return { sent: true, code: held.code };
 
     // The owner's stand-in code (foundation/runtime/standin-code.ts) is the number's own: it is no review code.
+    // 2026-12-20 — a tester's code made in the console: the tester already holds it; it makes an account, never opens one.
+    if (opts.tester) {
+      this.codes.set(p, { code: '', expires: now + OTP_TTL_MS, attempts: 0, review: true, tester: opts.tester });
+      return { sent: true, code: '' };
+    }
     const code = opts.standIn ?? (opts.review ? REVIEW_CODE : String(randomInt(0, 1_000_000)).padStart(6, '0'));
     this.codes.set(p, { code, expires: now + OTP_TTL_MS, attempts: 0, ...(opts.review ? { review: true } : {}) });
     return { sent: true, code };
@@ -134,7 +142,7 @@ export class OtpService {
       throw refused('OTP_INVALID', said('refuse.otp.wrongOrExpired'));
     }
 
-    if (!OtpService.safeEqual(entry.code, (code || '').trim())) {
+    if (!(entry.tester ? testerCodeMatches(entry.tester, code) : OtpService.safeEqual(entry.code, (code || '').trim()))) {
       entry.attempts += 1;
       if (entry.attempts >= MAX_ATTEMPTS) {
         this.codes.delete(p); // burn it — a 6-digit code must not be brute-forceable

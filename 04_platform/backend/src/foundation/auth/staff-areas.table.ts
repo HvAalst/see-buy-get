@@ -1603,6 +1603,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/payouts/:payoutId/submit': 'money',
   'POST sbg/presence/:jurisdiction': 'admin',
   'POST sbg/presence/:jurisdiction/testers': 'admin',
+  'POST sbg/presence/:jurisdiction/testers/:phoneHash/code': 'admin',
   'POST sbg/presence/proposals/:proposalId/approve': 'admin',
   'POST sbg/presence/proposals/:proposalId/decline': 'admin',
   'POST sbg/quotes/:quoteId/agree': 'none',

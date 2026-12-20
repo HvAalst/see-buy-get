@@ -1,0 +1,90 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { render } from 'preact';
+import { act } from 'preact/test-utils';
+import { t } from '../../shared/i18n';
+import { tap, withText } from '../../shared/taps';
+import { EMPTY_COUNTRY_FORM, whatsAppLink, type PresenceRow, type PresenceTesterList } from './presence';
+import { PresenceScreen } from './screens/PresenceScreen';
+import type { TowerActions, TowerState } from './useTowerApp';
+
+/*
+ * 2026-12-20 — A TESTER'S SIGN-IN CODE, MADE IN THE CONSOLE (the owner: staff write the code, send it by WhatsApp, the tester sets
+ * their own PIN). Tapped through on a country's test list: the code shown once, WhatsApp opened with the message ready, the list
+ * then saying a code waits (never which), and a refusal said in words.
+ */
+const row: PresenceRow = { jurisdiction: 'KE', level: 'matched', capabilities: {} as PresenceRow['capabilities'], hasEntity: false, recorded: true };
+const UNTIL = '2026-12-23T10:00:00.000Z';
+
+describe('a tester’s sign-in code, on a country’s test list', () => {
+  let host: HTMLElement;
+  let actions: TowerActions;
+  let asked: string[];
+  let made: boolean;
+  let refuse: boolean;
+  beforeEach(() => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    asked = [];
+    made = false;
+    refuse = false;
+    const list = (): PresenceTesterList => ({
+      testers: [{ phoneHash: 'h-1', ending: '567', name: 'Wanjiru', role: 'shop', addedBy: 'Amina', addedAt: '2026-12-20T09:00:00.000Z', ...(made ? { codeUntil: UNTIL } : {}) }],
+      log: [],
+    });
+    const answers: Record<string, unknown> = {
+      countryChecklists: async () => ({ data: { items: [] } }),
+      countryChecklist: async () => ({ data: { country: 'KE', items: [], settings: [], done: 0, total: 0, complete: false } }),
+      presenceTesters: async () => ({ data: list() }),
+      presenceTesterCode: async (country: string, phoneHash: string) => {
+        asked.push(`${country}/${phoneHash}`);
+        if (refuse) return { error: { status: 400, code: 'INVALID_STATE', detail: 'This tester already has an account: they sign in with their PIN' } };
+        made = true;
+        return { data: { code: '482913', until: UNTIL } };
+      },
+    };
+    const api = new Proxy({}, { get: (_o, k) => answers[k as string] ?? (() => new Promise(() => undefined)) });
+    const client = { api };
+    actions = { client: () => client, refresh: vi.fn(), open: vi.fn(), setPresenceForm: vi.fn(), setCountryForm: vi.fn() } as unknown as TowerActions;
+  });
+  afterEach(async () => {
+    await act(async () => render(null, host));
+    host.remove();
+  });
+  const settle = (ms = 20) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
+  const state = { presence: [row], proposals: [], interest: [], catalogue: null, openId: 'KE', presenceForm: { level: '', note: '' }, countryForm: EMPTY_COUNTRY_FORM, who: { name: 'Amina Otieno' }, done: null, queueError: null, readAt: null, loading: false, busyId: null } as unknown as TowerState;
+
+  it('shows the code once, with WhatsApp ready; the list then says a code waits, never which', async () => {
+    await act(async () => render(<PresenceScreen state={state} actions={actions} />, host));
+    await settle();
+    expect(host.querySelector('[data-code-waits]')).toBeNull();
+    await tap(withText(host, 'button', t('tower.presence.testers.codeMake')));
+    await settle();
+    expect(asked).toEqual(['KE/h-1']);
+    const box = host.querySelector('[data-tester-code]')!;
+    expect(box.textContent).toContain('482913');
+    expect(box.textContent).toContain(t('tower.presence.testers.codeFor', { name: 'Wanjiru' }));
+    const wa = withText(box, 'a', t('tower.presence.testers.codeWhatsApp')) as HTMLAnchorElement;
+    expect(wa.getAttribute('href')).toBe(whatsAppLink(t('tower.presence.testers.codeMessage', { code: '482913' })));
+    expect(wa.getAttribute('href')).toContain('482913');
+    // The row now says a code waits, and offers a new one.
+    const waits = host.querySelector('[data-code-waits]')!;
+    expect(waits).toBeTruthy();
+    expect(waits.textContent).not.toContain('482913');
+    expect(withText(host, 'button', t('tower.presence.testers.codeAgain'))).toBeTruthy();
+    // Done: the code is gone from the screen.
+    await tap(withText(box, 'button', t('tower.presence.testers.codeDone')));
+    expect(host.querySelector('[data-tester-code]')).toBeNull();
+    expect(host.textContent).not.toContain('482913');
+  });
+
+  it('a number that already has an account gets no code, and is told why', async () => {
+    refuse = true;
+    await act(async () => render(<PresenceScreen state={state} actions={actions} />, host));
+    await settle();
+    await tap(withText(host, 'button', t('tower.presence.testers.codeMake')));
+    await settle();
+    expect(host.querySelector('[data-tester-code]')).toBeNull();
+    expect(host.querySelector('.cerr')?.textContent).toMatch(/already has an account/);
+  });
+});

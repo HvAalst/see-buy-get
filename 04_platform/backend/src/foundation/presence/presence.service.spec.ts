@@ -1,5 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { PresenceService } from './presence.service';
+import { testerCodeMatches } from './tester-code';
 import { LEVEL_DEFAULTS, PRESENCE_CAPABILITIES, PRESENCE_LEVELS } from './presence.types';
 import { EntityService } from '../entity/entity.service';
 import { DidService } from '../did/did.service';
@@ -308,6 +309,42 @@ describe('presence', () => {
       expect(() => presence.addTester('ZM', { phone: TESTER, name: 'X', role: 'pilot' }, 'Amina')).toThrow(/tests one of/);
       expect(() => presence.addTester('XX', { phone: TESTER, name: 'X', role: 'shop' }, 'Amina')).toThrow(/not a country in the catalogue/);
       expect(() => presence.removeTester('ZM', 'nobody', 'Amina')).toThrow(/No such tester/);
+    });
+
+    it('makes a tester a sign-in code: shown once, kept only as a fingerprint, 72 hours, gone with the tester', () => {
+      const added = presence.addTester('ZM', { phone: TESTER, name: 'Chanda', role: 'shop' }, 'Amina');
+      const made = presence.issueTesterCode('ZM', added.phoneHash, 'Amina', Date.parse('2026-12-20T10:00:00Z'));
+      expect(made.code).toMatch(/^\d{6}$/);
+      expect(made.until).toBe('2026-12-23T10:00:00.000Z');
+      const held = presence.testerCodeFor(TESTER, Date.parse('2026-12-22T10:00:00Z'));
+      expect(held && testerCodeMatches(held, made.code)).toBe(true);
+      expect(held && testerCodeMatches(held, made.code === '000000' ? '000001' : '000000')).toBe(false);
+      expect(JSON.stringify(held)).not.toContain(made.code);
+      // The list says a code waits, never which; the log says who made one, never the code.
+      expect(presence.testersOf('ZM').log[0].said).toBe('made a sign-in code for Chanda (…567)');
+      expect(JSON.stringify(presence.testersOf('ZM'))).not.toContain(made.code);
+      // Run out after 72 hours.
+      expect(presence.testerCodeFor(TESTER, Date.parse('2026-12-23T10:00:01Z'))).toBeUndefined();
+      // Asked again, the new one replaces the old; taken off the list, the code goes with them.
+      const first = presence.issueTesterCode('ZM', added.phoneHash, 'Amina');
+      const second = presence.issueTesterCode('ZM', added.phoneHash, 'Brian');
+      const now = presence.testerCodeFor(TESTER)!;
+      expect(testerCodeMatches(now, second.code)).toBe(true);
+      if (first.code !== second.code) expect(testerCodeMatches(now, first.code)).toBe(false);
+      presence.removeTester('ZM', added.phoneHash, 'Brian');
+      // Put straight back on the list, the old code does not come back with them.
+      const back = presence.addTester('ZM', { phone: TESTER, name: 'Chanda', role: 'shop' }, 'Amina');
+      expect(presence.testerCodeFor(TESTER)).toBeUndefined();
+      presence.removeTester('ZM', back.phoneHash, 'Brian');
+      // Only for somebody on the list, and with a name.
+      expect(() => presence.issueTesterCode('ZM', added.phoneHash, 'Amina')).toThrow(/No such tester/);
+      const again = presence.addTester('ZM', { phone: TESTER, name: 'Chanda', role: 'shop' }, 'Amina');
+      // Put back on the list, the old code does not come back with them.
+      expect(presence.testerCodeFor(TESTER)).toBeUndefined();
+      expect(() => presence.issueTesterCode('ZM', again.phoneHash, ' ')).toThrow();
+      presence.issueTesterCode('ZM', again.phoneHash, 'Amina');
+      presence.dropTesterCode(TESTER);
+      expect(presence.testerCodeFor(TESTER)).toBeUndefined();
     });
 
     it('needs goods to move: testers only is refused on a country taking sign-ups only', () => {

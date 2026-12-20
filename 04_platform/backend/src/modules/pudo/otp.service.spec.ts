@@ -1,6 +1,17 @@
+import { testerDigest } from '../../foundation/presence/tester-code';
 import { OtpService } from './otp.service';
 
 describe('OtpService (S0 hardening)', () => {
+  it('2026-12-20 — a tester’s code made in the console: matched by its fingerprint, and it never opens an account', () => {
+    const otp = new OtpService();
+    const salt = 'a1b2';
+    otp.request('+254712000111', { tester: { salt, digest: testerDigest(salt, '482913') } });
+    expect(() => otp.verify('+254712000111', '482914')).toThrow();
+    expect(otp.verify('+254712000111', '482913')).toEqual({ verified: true });
+    // Treated as the review code: with no register to ask whether the number is held, it proves nothing.
+    expect(otp.isVerified('+254712000111')).toBe(false);
+  });
+
   let otp: OtpService;
   beforeEach(() => {
     otp = new OtpService();

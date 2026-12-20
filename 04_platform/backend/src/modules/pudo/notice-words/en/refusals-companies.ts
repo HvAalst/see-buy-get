@@ -66,6 +66,7 @@ export const EN_REFUSALS_COMPANIES = {
   'refuse.presence.sayWhoTheTesterIs': 'Say who the tester is',
   'refuse.presence.sayWhoYouAre': 'Say who you are',
   'refuse.presence.noSuchTester': 'No such tester',
+  'refuse.presence.testerHasAccount': 'This tester already has an account: they sign in with their PIN',
   'refuse.presence.isNotACountryIn': '{jurisdiction} is not a country in the catalogue',
   'refuse.presence.sayWhoYouAreEvery': 'Say who you are — every change to a country names the person who made it',
   'refuse.presence.aChangeToProposedBy': 'A change to {key} proposed by {proposedBy} is already waiting for a second person — approve or decline it first',

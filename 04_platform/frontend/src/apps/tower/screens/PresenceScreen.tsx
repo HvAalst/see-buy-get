@@ -34,6 +34,8 @@ import {
   type PresenceProposalRow,
   type PresenceRow,
   type PresenceTesterList,
+  type TesterCodeShown,
+  whatsAppLink,
   type TesterRole,
 } from '../presence';
 import type { MessageKey } from '../../../shared/i18n';
@@ -1379,6 +1381,9 @@ function Testers({ jurisdiction, state, actions }: { jurisdiction: string; state
   const [failed, setFailed] = useState<string | null>(null);
   const [form, setForm] = useState<{ phone: string; name: string; role: TesterRole }>({ phone: '', name: '', role: 'driver' });
   const [busy, setBusy] = useState(false);
+  // 2026-12-20 — a sign-in code just made: shown here once, for staff to send the tester by WhatsApp.
+  const [shown, setShown] = useState<TesterCodeShown | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const load = async () => {
     if (!client) return;
@@ -1397,11 +1402,33 @@ function Testers({ jurisdiction, state, actions }: { jurisdiction: string; state
     if (!client) return;
     setBusy(true);
     setFailed(null);
-    const r = await client.api.addPresenceTester(jurisdiction, { phone: form.phone.replace(/[s-]/g, ''), name: form.name.trim(), role: form.role, ...(state.who?.name ? { by: state.who.name } : {}) });
+    const r = await client.api.addPresenceTester(jurisdiction, { phone: form.phone.replace(/[\s-]/g, ''), name: form.name.trim(), role: form.role, ...(state.who?.name ? { by: state.who.name } : {}) });
     setBusy(false);
     if (r.error) return setFailed(refusalSentence(r.error));
     setForm({ phone: '', name: '', role: form.role });
     await load();
+  };
+  const makeCode = async (phoneHash: string, name: string) => {
+    if (!client) return;
+    setBusy(true);
+    setFailed(null);
+    setShown(null);
+    setCopied(false);
+    const r = await client.api.presenceTesterCode(jurisdiction, phoneHash);
+    setBusy(false);
+    if (r.error) return setFailed(refusalSentence(r.error));
+    const made = r.data as unknown as { code: string; until: string };
+    setShown({ name, code: made.code, until: made.until });
+    await load();
+  };
+  const message = shown ? t('tower.presence.testers.codeMessage', { code: shown.code }) : '';
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(message);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
   };
   const remove = async (phoneHash: string) => {
     if (!client) return;
@@ -1429,9 +1456,17 @@ function Testers({ jurisdiction, state, actions }: { jurisdiction: string; state
                 <td>
                   <div class="ctbl__strong">{tester.name}</div>
                   <div class="ctbl__sub">{t('tower.presence.testers.line', { ending: tester.ending, role: t(TESTER_ROLE_LABEL[tester.role]) })}</div>
+                  {tester.codeUntil ? (
+                    <div class="ctbl__sub" data-code-waits>
+                      {t('tower.presence.testers.codeWaits', { when: when(tester.codeUntil) })}
+                    </div>
+                  ) : null}
                 </td>
                 <td class="ctbl__sub">{t('tower.presence.testers.added', { who: tester.addedBy, when: when(tester.addedAt) })}</td>
                 <td class="ctbl__num">
+                  <button type="button" class="cbtn cbtn--ghost cbtn--sm" data-make-code disabled={busy} onClick={() => void makeCode(tester.phoneHash, tester.name)}>
+                    {t(tester.codeUntil ? 'tower.presence.testers.codeAgain' : 'tower.presence.testers.codeMake')}
+                  </button>{' '}
                   <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => void remove(tester.phoneHash)}>
                     {t('tower.presence.testers.remove')}
                   </button>
@@ -1441,6 +1476,24 @@ function Testers({ jurisdiction, state, actions }: { jurisdiction: string; state
           </tbody>
         </table>
       )}
+      {shown ? (
+        <div class="twr-presedit__effect" data-tester-code>
+          <span class="cfield__label">{t('tower.presence.testers.codeFor', { name: shown.name })}</span>
+          <div class="ctbl__strong" style="font-size:1.6em;letter-spacing:0.15em">{shown.code}</div>
+          <p class="chint">{t('tower.presence.testers.codeHint', { when: when(shown.until) })}</p>
+          <div class="twr-presedit__act">
+            <a class="cbtn cbtn--primary cbtn--sm" href={whatsAppLink(message)} target="_blank" rel="noopener noreferrer">
+              {t('tower.presence.testers.codeWhatsApp')}
+            </a>
+            <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => void copy()}>
+              {t(copied ? 'tower.presence.testers.codeCopied' : 'tower.presence.testers.codeCopy')}
+            </button>
+            <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setShown(null)}>
+              {t('tower.presence.testers.codeDone')}
+            </button>
+          </div>
+        </div>
+      ) : null}
       <div class="twr-corridorform">
         <label class="cfield">
           <span class="cfield__label">{t('tower.presence.testers.phone')}</span>

@@ -480,6 +480,9 @@ export function createOperatorApi(sbg: SbgClient) {
     /** Put somebody on the list — one person is enough; the change is kept with their name. */
     addPresenceTester: (jurisdiction: string, body: { phone: string; name: string; role: string; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/presence/{jurisdiction}/testers', { params: { path: { jurisdiction } }, body: body as never })),
+    /** 2026-12-20 — a sign-in code for a tester, shown once, for staff to send them by WhatsApp. */
+    presenceTesterCode: (jurisdiction: string, phoneHash: string) =>
+      sbg.request((c) => c.POST('/v1/sbg/presence/{jurisdiction}/testers/{phoneHash}/code', { params: { path: { jurisdiction, phoneHash } } })),
     /** Take somebody off the list, by the fingerprint the list shows. */
     removePresenceTester: (jurisdiction: string, phoneHash: string) =>
       sbg.request((c) => c.DELETE('/v1/sbg/presence/{jurisdiction}/testers/{phoneHash}', { params: { path: { jurisdiction, phoneHash } } })),

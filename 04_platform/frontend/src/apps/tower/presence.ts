@@ -314,6 +314,20 @@ export interface PresenceTesterRow {
   role: TesterRole;
   addedBy: string;
   addedAt: string;
+  /** 2026-12-20 — a sign-in code made in the console waits for them until then. */
+  codeUntil?: string;
+}
+
+/** 2026-12-20 — a tester's sign-in code, as the console shows it once. */
+export interface TesterCodeShown {
+  name: string;
+  code: string;
+  until: string;
+}
+
+/** The WhatsApp link that opens a chat with the message ready: the contact is chosen in WhatsApp (the console keeps no number). */
+export function whatsAppLink(message: string): string {
+  return 'https://wa.me/?text=' + encodeURIComponent(message);
 }
 
 export interface PresenceTesterList {

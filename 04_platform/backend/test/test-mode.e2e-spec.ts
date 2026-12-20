@@ -152,6 +152,32 @@ describe('a country in test mode, over the wire', () => {
         },
       });
 
+  // 2026-12-20 — the owner: staff make a tester's sign-in code in the console and send it by WhatsApp; the tester sets their own PIN.
+  const TESTER2 = `+26598${(Number(tag) + 1_234_567) % 9_000_000 + 1_000_000}`;
+  it('4b · a sign-in code made in the console: nothing texted, the code typed makes the account, and once only', async () => {
+    const added = await must(http().post('/v1/sbg/presence/MW/testers').set(bearer(amina)).send({ phone: TESTER2, name: 'Thoko', role: 'shop' }));
+    const made = await must(http().post(`/v1/sbg/presence/MW/testers/${added.phoneHash}/code`).set(bearer(amina)).send({}));
+    expect(made.code).toMatch(/^\d{6}$/);
+    const list = await must(http().get('/v1/sbg/presence/MW/testers').set(bearer(brian)), 200);
+    expect(list.testers.find((t: { phoneHash: string }) => t.phoneHash === added.phoneHash).codeUntil).toBe(made.until);
+    expect(JSON.stringify(list)).not.toContain(made.code);
+    // Not anybody's to make: a member of the public is turned away.
+    expect((await http().post(`/v1/sbg/presence/MW/testers/${added.phoneHash}/code`).send({})).status).toBe(401);
+    // The tester asks for a code: the answer a delivered text gives, and nothing is texted.
+    expect(await must(http().post('/v1/sbg/auth/phone/request').send({ phone: TESTER2 }))).toEqual({ sent: true });
+    expect(textTo(TESTER2)).toBeUndefined();
+    const wrong = await http().post('/v1/sbg/auth/phone/verify').send({ phone: TESTER2, code: made.code === '000000' ? '000001' : '000000' });
+    expect(wrong.body.code).toBe('OTP_INVALID');
+    await must(http().post('/v1/sbg/auth/phone/verify').send({ phone: TESTER2, code: made.code }));
+    await must(signUp(TESTER2, `mphatso.${tag}@example.com`));
+    // The number has its account now: no code is made for it, and the one it had is done with.
+    const held = await http().post(`/v1/sbg/presence/MW/testers/${added.phoneHash}/code`).set(bearer(amina)).send({});
+    expect([held.status, held.body.code]).toEqual([400, 'INVALID_STATE']);
+    expect(held.body.message).toMatch(/already has an account/);
+    // Off the list again, so the steps after this one see the list as they did.
+    await must(http().delete(`/v1/sbg/presence/MW/testers/${added.phoneHash}`).set(bearer(amina)), 200);
+  });
+
   it('5 · the tester’s shop signs up and works — and is on the map only for testers', async () => {
     await must(http().post('/v1/sbg/auth/phone/verify').send({ phone: TESTER, code: codeIn(textTo(TESTER)) }));
     const account = await must(signUp(TESTER, SHOPKEEPER));

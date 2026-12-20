@@ -152,6 +152,14 @@ export class PresenceTester {
   @ApiProperty({ enum: TESTER_ROLES }) role: TesterRole;
   @ApiProperty() addedBy: string;
   @ApiProperty() addedAt: string;
+  /** 2026-12-20 — a sign-in code made in the console waits for this tester until then (never the code itself). */
+  @ApiPropertyOptional() codeUntil?: string;
+}
+
+/** 2026-12-20 — a tester's sign-in code, shown once to the member of staff who made it, to send the tester themselves. */
+export class PresenceTesterCode {
+  @ApiProperty() code: string;
+  @ApiProperty() until: string;
 }
 
 /** 2026-11-13 — one change to a test list, as kept: when, by whom, what. */
