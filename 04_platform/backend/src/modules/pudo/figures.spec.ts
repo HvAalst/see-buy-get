@@ -1,8 +1,8 @@
 import { CountryChecklistService } from './country-checklist.service';
-import { capitalCitiesOf, useCountryRuleBook } from './country-checklist';
+import { capitalCitiesOf, townMergesOf, useCountryRuleBook } from './country-checklist';
 import { cityAt, cityNamed, cityOfPlace, factDayOf, factEndOf, rollUp, windowDays, type FactContext, type FactDay, type FactRow } from './fact-days';
 import { FactDaysService } from './fact-days.service';
-import { answerFigure, BUILT_IN_FIGURES, definitionOf, MIN_CELL, periodOf, weekStartOf, type FigureDefinition } from './figures';
+import { answerFigure, townNamed, BUILT_IN_FIGURES, definitionOf, MIN_CELL, periodOf, weekStartOf, type FigureDefinition } from './figures';
 import { FiguresService } from './figures.service';
 import { lastLegVehicleOf, stampLastLeg } from './last-leg';
 import type { Parcel } from './pudo.types';
@@ -260,6 +260,74 @@ describe('a country’s capitals, set by two', () => {
     expect(() => svc.confirm('NL', 'capital_cities', a)).toThrow();
     svc.confirm('NL', 'capital_cities', { name: 'Omar', key: 'k2' });
     expect(capitalCitiesOf('NL')).toEqual(['Amsterdam', 'Den Haag']);
+  });
+});
+
+describe('a town spelt two ways, counted as one (the weaknesses of 12-20)', () => {
+  afterEach(() => useCountryRuleBook(undefined));
+  const def = (over: Partial<FigureDefinition>): FigureDefinition => ({ id: 't', name: 'Test', measure: 'count', filters: {}, split: [], period: 'week', ...over });
+  const period = { kind: 'days' as const, from: '2026-12-01', to: '2026-12-31' };
+
+  it('merged by two, in pairs: refused half filled, into itself, twice, or none; read by townMergesOf once confirmed', () => {
+    const svc = new CountryChecklistService();
+    const a = { name: 'Amina', key: 'k1' };
+    const why = 'Two shops spell the one town apart';
+    for (const merges of [[], [{ from: 'Kisumu Town', to: '' }], [{ from: 'Kisumu', to: 'kisumu' }], [{ from: 'Kisumu Town', to: 'Kisumu' }, { from: 'kisumu town', to: 'Kisumu' }]])
+      expect(() => svc.tick('KE', 'town_names', { value: { merges }, source: why }, a)).toThrow();
+    svc.tick('KE', 'town_names', { value: { merges: [{ from: ' Kisumu  Town ', to: 'Kisumu' }, { from: '', to: '' }] }, source: why }, a);
+    expect(townMergesOf('KE')).toEqual([]);
+    expect(() => svc.confirm('KE', 'town_names', a)).toThrow();
+    svc.confirm('KE', 'town_names', { name: 'Omar', key: 'k2' });
+    expect(townMergesOf('KE')).toEqual([{ from: 'Kisumu Town', to: 'Kisumu' }]);
+  });
+
+  it('a merge is followed to its end, never round a loop, and any case', () => {
+    expect(townNamed('KE', 'kisumu town', [{ from: 'Kisumu Town', to: 'Kisumu' }])).toBe('Kisumu');
+    expect(townNamed('KE', 'Kibos', [{ from: 'Kibos', to: 'Kisumu Town' }, { from: 'Kisumu Town', to: 'Kisumu' }])).toBe('Kisumu');
+    expect(['Aa', 'Bb']).toContain(townNamed('KE', 'Aa', [{ from: 'Aa', to: 'Bb' }, { from: 'Bb', to: 'Aa' }]));
+    expect(townNamed('KE', 'Thika', [{ from: 'Kisumu Town', to: 'Kisumu' }])).toBe('Thika');
+  });
+
+  it('read when a figure is read: a split by town counts the two as one, and a merge into a capital counts as the capital', () => {
+    const where: Record<string, { country: string; city: string; kind: 'shop' }> = { 'did:a': { country: 'KE', city: 'Nairobi', kind: 'shop' }, 'did:b': { country: 'KE', city: 'Nairobbi', kind: 'shop' } };
+    const c2: FactContext = { ...ctx, placeOf: (did) => (did ? where[did] : undefined) };
+    const rows = rollUp([...many(6, { destAgentDid: 'did:a' }), ...many(6, { destAgentDid: 'did:b' })], ['2026-12-02'], c2).get('2026-12-02')!;
+    const plain = answerFigure(def({ split: ['city'] }), [day(rows)], period, { scope: null, capitalsOf: () => ['Nairobi'] });
+    expect(plain.cells.every((c) => c.small)).toBe(true);
+    const merged = { scope: null, capitalsOf: () => ['Nairobi'], townMergesOf: () => [{ from: 'Nairobbi', to: 'Nairobi' }] };
+    expect(answerFigure(def({ split: ['city'] }), [day(rows)], period, merged).cells).toEqual([{ key: ['Nairobi'], deliveries: 12, value: 12 }]);
+    expect(answerFigure(def({ split: ['capital'] }), [day(rows)], period, merged).cells).toEqual([{ key: ['yes'], deliveries: 12, value: 12 }]);
+  });
+
+  it('the figures list names the towns given that the map does not know, by how many places gave them, in the reader’s countries only', () => {
+    const where: Record<string, { country: string; city: string; kind: 'shop' }> = {
+      'did:a': { country: 'KE', city: 'Nairobi', kind: 'shop' },
+      'did:b': { country: 'KE', city: 'Kisumu Townn', kind: 'shop' },
+      'did:c': { country: 'KE', city: 'Kisumu Townn', kind: 'shop' },
+      'did:d': { country: 'NL', city: 'Amsterdamm', kind: 'shop' },
+    };
+    const rows = rollUp(['did:a', 'did:b', 'did:c', 'did:d'].map((p) => parcel({ destAgentDid: p, deliveredAt: '2026-12-19T10:00:00.000Z' })), ['2026-12-19'], { ...ctx, placeOf: (did) => (did ? where[did] : undefined) }).get('2026-12-19')!;
+    const facts = { between: () => [day(rows, '2026-12-19')], windowStart: () => '2026-10-23', lastSweep: () => undefined } as never;
+    const figures = new FiguresService(facts);
+    expect(figures.list(undefined, Date.parse('2026-12-20T12:00:00Z'), ['KE']).unknownTowns).toEqual([{ country: 'KE', town: 'Kisumu Townn', places: 2 }]);
+    expect(figures.list(undefined, Date.parse('2026-12-20T12:00:00Z'), null).unknownTowns.map((t) => t.town)).toEqual(['Kisumu Townn', 'Amsterdamm']);
+  });
+
+  it('a place’s days are counted again at once when its town changes; a hub counter is counted in its hub’s own town', () => {
+    const now = Date.parse('2026-12-20T12:00:00.000Z');
+    const shop = { did: 'did:shop:nbo', location: NAIROBI, country: 'KE' } as { did: string; location: typeof NAIROBI; country: string; city?: string; hubCounterOf?: string };
+    const live = [parcel({ deliveredAt: '2026-12-01T10:00:00.000Z' })];
+    const parcels = { list: (f?: { agentDid?: string }) => live.filter((p) => !f?.agentDid || p.destAgentDid === f.agentDid), endedOn: (days: string[]) => live.filter((p) => days.includes(factDayOf(p) ?? '')) };
+    const svc = new FactDaysService(parcels as never, { find: () => shop, countryOf: () => 'KE' } as never, { find: () => ({ town: 'Ruaka' }) } as never);
+    svc.sweep(now);
+    expect(svc.between('2026-12-01', '2026-12-01')[0].rows[0].city).toBe('Nairobi');
+    shop.city = 'Thika';
+    expect(svc.recountPlace('did:shop:nbo', now)).toEqual(['2026-12-01']);
+    expect(svc.between('2026-12-01', '2026-12-01')[0].rows[0].city).toBe('Thika');
+    expect(svc.recountPlace('did:shop:other', now)).toEqual([]);
+    shop.hubCounterOf = 'mdp_1';
+    svc.recountPlace('did:shop:nbo', now);
+    expect(svc.between('2026-12-01', '2026-12-01')[0].rows[0]).toMatchObject({ city: 'Ruaka', placeKind: 'hub' });
   });
 });
 

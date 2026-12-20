@@ -16,7 +16,7 @@ import type { TowerActions, TowerState } from './useTowerApp';
 const row: PresenceRow = { jurisdiction: 'KE', level: 'matched', capabilities: {} as PresenceRow['capabilities'], hasEntity: false, recorded: true };
 const open = (item: string) => ({ item, state: 'open' as const, changes: [] });
 const list = (): CountryChecklist =>
-  ({ country: 'KE', items: [open('unclaimed_goods'), open('criminal_record')], settings: [open('waiting_limits'), open('driver_hours'), open('bags_overnight'), open('capital_cities')], done: 0, total: 2, complete: false }) as unknown as CountryChecklist;
+  ({ country: 'KE', items: [open('unclaimed_goods'), open('criminal_record')], settings: [open('waiting_limits'), open('driver_hours'), open('bags_overnight'), open('capital_cities'), open('town_names')], done: 0, total: 2, complete: false }) as unknown as CountryChecklist;
 
 describe('a country’s capital cities, under Where we operate', () => {
   let host: HTMLElement;
@@ -73,5 +73,24 @@ describe('a country’s capital cities, under Where we operate', () => {
     await tap(send());
     await settle();
     expect(ticked[0]).toEqual(['KE', 'capital_cities', expect.objectContaining({ value: { cities: ['Nairobi', 'Mombasa'] } })]);
+  });
+
+  it('2026-12-20 — town names merged: none set is said; a half-filled pair is refused; a pair sent with why, the empty pairs left out', async () => {
+    await act(async () => render(<PresenceScreen state={state} actions={actions} />, host));
+    await settle();
+    const towns = () => rowOf('tower.checklist.item.town_names');
+    expect(towns().textContent).toContain(t('tower.checklist.towns.none'));
+    await tap(withText(towns(), 'button', t('tower.checklist.tick')));
+    expect(towns().querySelectorAll('[data-towns] input')).toHaveLength(16);
+    const send = () => withText(towns(), 'button', t('tower.checklist.send')) as HTMLButtonElement;
+    await typeInto(inputByLabel(towns(), t('tower.checklist.f.why')), 'Two shops spell the one town apart');
+    await typeInto(inputByLabel(towns(), t('tower.checklist.towns.from', { n: 1 })), 'Kisumu Townn');
+    expect(send().disabled).toBe(true);
+    expect(towns().textContent).toContain(t('tower.checklist.block.towns'));
+    await typeInto(inputByLabel(towns(), t('tower.checklist.towns.to', { n: 1 })), ' Kisumu ');
+    expect(send().disabled).toBe(false);
+    await tap(send());
+    await settle();
+    expect(ticked[0]).toEqual(['KE', 'town_names', expect.objectContaining({ value: { merges: [{ from: 'Kisumu Townn', to: 'Kisumu' }] } })]);
   });
 });

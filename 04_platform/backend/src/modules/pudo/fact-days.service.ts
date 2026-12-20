@@ -1,8 +1,9 @@
-import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy, Optional } from '@nestjs/common';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { AgentService } from './agent.service';
-import { cityOfPlace, dayOf, rollUp, windowDays, type FactContext, type FactDay, type FactPlace, type FactRow } from './fact-days';
+import { cityNamed, cityOfPlace, dayOf, factDayOf, rollUp, windowDays, type FactContext, type FactDay, type FactPlace, type FactRow } from './fact-days';
+import { MdpService } from './mdp.service';
 import { ParcelService } from './parcel.service';
 
 /** How often the counts are worked out again: hourly (a report of yesterday is final by morning; today's moves through the day). */
@@ -28,6 +29,8 @@ export class FactDaysService {
   constructor(
     private readonly parcels: ParcelService,
     private readonly agents: AgentService,
+    // 2026-12-20 — a hub's own town, for its counter (Mdp.town, given beside its address in the Hub app).
+    @Optional() private readonly mdps?: MdpService,
   ) {}
 
   /**
@@ -41,6 +44,25 @@ export class FactDaysService {
     const days = all ? window : window.slice(-2);
     const built = rollUp(all ? this.parcels.list() : this.parcels.endedOn(days), days, this.context());
     if (all) this.wholeOn = today;
+    const written = this.write(built, now);
+    this.last = { at: new Date(now).toISOString(), written: written.length };
+    return written;
+  }
+
+  /**
+   * 2026-12-20 (the weaknesses of 12-20) — A PLACE'S DAYS WORKED OUT AGAIN AT ONCE, when the town it is counted in changes (a shop says
+   * its town; a hub gives a new one): the days of the window its parcels ended on, from the parcels that ended on those days. Returns
+   * the days written.
+   */
+  recountPlace(did: string, now: number = Date.now()): string[] {
+    const window = new Set(windowDays(now));
+    const days = [...new Set(this.parcels.list({ agentDid: did }).filter((p) => p.destAgentDid === did).map((p) => factDayOf(p)))].filter((d): d is string => Boolean(d && window.has(d))).sort();
+    if (!days.length) return [];
+    return this.write(rollUp(this.parcels.endedOn(days), days, this.context()), now);
+  }
+
+  /** The days built that are not what is kept, written in one go; the days written. */
+  private write(built: Map<string, FactRow[]>, now: number): string[] {
     const at = new Date(now).toISOString();
     const changed: Array<[string, FactDay]> = [];
     for (const [day, rows] of built) {
@@ -51,7 +73,6 @@ export class FactDaysService {
       changed.push([day, { day, builtAt: at, rows }]);
     }
     if (changed.length) this.days.setMany(changed);
-    this.last = { at, written: changed.length };
     return changed.map(([d]) => d);
   }
 
@@ -77,7 +98,9 @@ export class FactDaysService {
       if (!places.has(did)) {
         const a = this.agents.find(did);
         const country = a ? this.agents.countryOf(a) : undefined;
-        places.set(did, a && country ? { country, city: cityOfPlace(a, country), kind: a.hubCounterOf ? 'hub' : 'shop' } : undefined);
+        // A hub's counter: its hub's own town where it gave one, else where it stands.
+        const hubTown = a?.hubCounterOf ? cityNamed(this.mdps?.find(a.hubCounterOf)?.town ?? '', country) : '';
+        places.set(did, a && country ? { country, city: hubTown || cityOfPlace(a, country), kind: a.hubCounterOf ? 'hub' : 'shop' } : undefined);
       }
       return places.get(did);
     };

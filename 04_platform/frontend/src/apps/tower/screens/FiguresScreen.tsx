@@ -128,6 +128,25 @@ export function FiguresScreen({ state, actions }: { state: TowerState; actions: 
         )}
       </section>
       {open ? <FigureCard key={open.figure.id} view={open} actions={actions} /> : null}
+      {list?.unknownTowns?.length ? (
+        <section class="cons__panel" data-unknown-towns>
+          <h2 class="cons__panelt">{t('tower.figures.unknownTowns')}</h2>
+          <p class="chint">{t('tower.figures.unknownTownsLede')}</p>
+          <div class="crows">
+            {list.unknownTowns.map((u) => (
+              <div class="crow crow--static" key={u.country + u.town} data-town={u.town}>
+                <span class="crow__body">
+                  <span class="crow__top">
+                    <span class="crow__name">{u.town}</span>
+                    <span class="ctag ctag--quiet">{u.country}</span>
+                  </span>
+                  <span class="crow__sub">{t('tower.figures.unknownTownPlaces', { n: u.places })}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
       {list?.wishes.length ? (
         <section class="cons__panel">
           <h2 class="cons__panelt">{t('tower.figures.wishes')}</h2>

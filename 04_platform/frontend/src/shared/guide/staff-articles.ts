@@ -1197,7 +1197,8 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "A question the counts cannot answer — a fact they do not keep — is refused, and kept under “Figures asked for that the counts cannot give”, so the people who build the counts see what staff wanted.",
       "A figure split by capital reads each country’s capital cities when it is read, from the country’s tick list under Where we operate; a change applies to past days too. A country with none set counts nothing as a capital, and the figure says so.",
       "A parcel is counted on the day it reached its end: collected at a shop, handed over at the door, sent back, or given up after nobody collected it. A door parcel counts only once its driver is at the door. Days older than 59 are never counted again.",
-      "The kind of vehicle is the kind that carried the parcel’s last leg, as it stood when that leg ended; unknown where it was not known. It is never changed afterwards. A figure that reads the vehicle says under its table what share of its deliveries has no known vehicle: parcels that ended before 20 December 2026 have none."
+      "The kind of vehicle is the kind that carried the parcel’s last leg, as it stood when that leg ended; unknown where it was not known. It is never changed afterwards. A figure that reads the vehicle says under its table what share of its deliveries has no known vehicle: parcels that ended before 20 December 2026 have none.",
+      "Under the figures, “Towns the map does not know” lists towns shops and hubs gave that are not on the map, with how many gave each: perhaps another town’s spelling. Merge them in the country’s tick list under “Town names merged”."
     ]
   },
   // 2026-12-20 — a country's capital cities (country-checklist.ts, capital_cities): read by figures split by capital.
@@ -1214,7 +1215,25 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Write why, and send it. A second, different member of staff confirms it; until then the figures read the cities in force."
     ],
     notes: [
-      "A parcel’s city is the town or city its shop said, under “Where your shop is” in the Shop app; else where its shop or hub stands on the map: the nearest city within 15 km, else the nearest town within 25 km. A change of capital applies to past days too, since the capital is read when a figure is read."
+      "A parcel’s city is the town or city its shop said, under “Where your shop is” in the Shop app, or the town its hub gave beside its address in the Hub app; else where its shop or hub stands on the map: the nearest city within 15 km, else the nearest town within 25 km. A change of capital applies to past days too, since the capital is read when a figure is read."
+    ]
+  },
+  // 2026-12-20 — a town spelt two ways, counted as one (country-checklist.ts, town_names): read by figures when they are read.
+  {
+    id: "town-names",
+    apps: [
+      "console"
+    ],
+    title: "A town spelt two ways, counted as one",
+    summary: "Shops and hubs give their own town. Where two spell one town apart, the figures count them as two towns until the country merges the names, set by two members of staff.",
+    steps: [
+      "Open Figures, under Money and figures, and read “Towns the map does not know”: each town, its country, and how many shops and hubs gave it.",
+      "Open Where we operate, then the country’s Change, then its tick list.",
+      "Under “Town names merged”, type the town as it was given, and beside it the name to count it as. Up to eight pairs.",
+      "Write why, and send it. A second, different member of staff confirms it; until then the figures count the names as they were given."
+    ],
+    notes: [
+      "A merge changes only how figures count: no shop’s or hub’s own record is changed, and each still shows the town it gave. Figures read the merges when they are read, so a merge applies to past days too, and to capital cities."
     ]
   }
 ];

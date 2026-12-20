@@ -67,6 +67,8 @@ export interface FigureWish {
 export interface FigureList {
   items: FigureView[];
   wishes: FigureWish[];
+  /** 2026-12-20 — towns shops and hubs gave that the map does not know: perhaps another's spelling, to merge in the country's tick list. */
+  unknownTowns?: Array<{ country: string; town: string; places: number }>;
   counts?: { lastAt?: string; windowStart?: string };
 }
 

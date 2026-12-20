@@ -118,6 +118,7 @@ describe('a country’s tick list', () => {
       { item: 'driver_hours', state: 'open', changes: [] },
       { item: 'bags_overnight', state: 'open', changes: [] },
       { item: 'capital_cities', state: 'open', changes: [] },
+      { item: 'town_names', state: 'open', changes: [] },
     ]);
     // Refused before anything is written: every figure, a whole number within its bounds, staff told a week after the reminder, and why.
     for (const bad of [

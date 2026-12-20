@@ -1,0 +1,40 @@
+PASS src/modules/pudo/figures.spec.ts (9.975 s)
+  the store of facts: a daily roll-up with no people in it
+    √ counts each ended parcel once on the day it ended; money in hundredths; nothing of the person (3 ms)
+    √ is idempotent: the same parcels give the same rows, whatever their order
+    √ never adds two currencies: a holding paid in another money than the price is a row of its own, counting no parcel (1 ms)
+    √ how it ended: at the door only once at the door; returned; closed after nobody came; a test parcel never (1 ms)
+    √ a voided parcel is counted with nothing paid; a parcel to another country is cross-border
+    √ the window stops a day short of the archive: an older day is never worked out again, and the sweep writes only days that changed (2 ms)
+    √ the whole window once a day; every other hour only yesterday and today, from the parcels that ended on them (2 ms)
+    √ a shop’s own city: the one it says, as the gazetteer names it; else the one its pin is in (3 ms)
+    √ a city: a neighbourhood counts as its city; a point far from anything named is none
+  the list of named figures: data, checked against the facts
+    √ a definition the facts carry is taken; an unknown dimension or measure is refused as a wanted fact (1 ms)
+    √ every built-in is a definition the validator takes (1 ms)
+    √ added by two: the proposer cannot approve; built-ins are fixed; a wish is kept for a fact the store does not keep (20 ms)
+  answering a figure
+    √ a share: the part over the whole, per capital or not — capital derived from the list when read (1 ms)
+    √ no small groups: a cell of fewer than 10 deliveries says only that, with no sum (1 ms)
+    √ money is split by currency, never added; a converted total beside it, marked
+    √ a money with no rate today is named under the converted total, never left out unsaid
+    √ a figure of vehicle kinds says the share whose kind is not known, over every filter but the vehicle’s
+    √ the reader’s countries only: another country’s rows are never counted
+    √ a week runs Sunday to Saturday (1 ms)
+  a country’s capitals, set by two
+    √ one to four names, confirmed by a second person, read by capitalCitiesOf (10 ms)
+  a town spelt two ways, counted as one (the weaknesses of 12-20)
+    √ merged by two, in pairs: refused half filled, into itself, twice, or none; read by townMergesOf once confirmed (1 ms)
+    √ a merge is followed to its end, never round a loop, and any case (2 ms)
+    √ read when a figure is read: a split by town counts the two as one, and a merge into a capital counts as the capital (1 ms)
+    √ the figures list names the towns given that the map does not know, by how many places gave them, in the reader’s countries only (2 ms)
+    √ a place’s days are counted again at once when its town changes; a hub counter is counted in its hub’s own town (1 ms)
+  the vehicle kind frozen on a parcel when its last leg ends
+    √ at the door and at the shop drop: the driver’s vehicle then; unknown where none; none where no driver held it (1 ms)
+    √ never rewritten: the first stamp stands
+
+Test Suites: 1 passed, 1 total
+Tests:       27 passed, 27 total
+Snapshots:   0 total
+Time:        10.214 s, estimated 11 s
+Ran all test suites matching /src\\modules\\pudo\\figures.spec.ts/i.

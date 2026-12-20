@@ -14,7 +14,7 @@ export const CHECKLIST_ITEMS = ['unclaimed_goods', 'criminal_record'] as const;
  * 2026-12-17 (round 4) — a country's own figures, on the same list (backend country-checklist.ts SETTING_ITEMS): ticked and confirmed
  * the same way, with why in place of where the law is; never counted in the tick list's total, and the defaults hold until set.
  */
-export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities'] as const;
+export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names'] as const;
 export type ChecklistItem = (typeof CHECKLIST_ITEMS)[number] | (typeof SETTING_ITEMS)[number];
 export const isSetting = (item: ChecklistItem): boolean => (SETTING_ITEMS as readonly string[]).includes(item);
 
@@ -160,6 +160,18 @@ export interface CapitalCities {
 export const CAPITAL_CITIES_DEFAULT: CapitalCities = { cities: [] };
 export const CAPITAL_CITIES_MOST = 4;
 export const CAPITAL_CITY_CHARS = { least: 2, most: 60 } as const;
+
+/**
+ * 2026-12-20 — a country's town names merged (backend TownNames): a town spelt two ways counted as one in the figures, read when a
+ * figure is read. One to eight pairs: the name as given, and the name to count it as.
+ */
+export interface TownNames {
+  merges: Array<{ from: string; to: string }>;
+}
+export const TOWN_NAMES_DEFAULT: TownNames = { merges: [] };
+export const TOWN_MERGES_MOST = 8;
+/** The pairs as the boxes hold them: every box, the empty pairs left out; a pair half filled is kept, for the blocker to say. */
+const pairsTyped = (towns: Array<{ from: string; to: string }>) => towns.map((p) => ({ from: p.from.trim().replace(/\s+/g, ' '), to: p.to.trim().replace(/\s+/g, ' ') })).filter((p) => p.from || p.to);
 export const BAGS_LABEL: Record<keyof BagsOvernight, MessageKey> = { allowed: 'tower.checklist.bags.allowed', askWhereKept: 'tower.checklist.bags.askWhere' };
 export const BAGS_HINT: Record<keyof BagsOvernight, MessageKey> = { allowed: 'tower.checklist.bags.allowedHint', askWhereKept: 'tower.checklist.bags.askWhereHint' };
 
@@ -181,7 +193,7 @@ const monthsFit = (typed: string | undefined): boolean => {
 };
 
 /** The defaults of one of the country's own figures, said while it set none. */
-export const SETTING_DEFAULT: Record<(typeof SETTING_ITEMS)[number], WaitingLimits | DriverHours | BagsOvernight | CapitalCities> = { waiting_limits: WAITING_LIMITS_DEFAULT, driver_hours: DRIVER_HOURS_DEFAULT, bags_overnight: BAGS_OVERNIGHT_DEFAULT, capital_cities: CAPITAL_CITIES_DEFAULT };
+export const SETTING_DEFAULT: Record<(typeof SETTING_ITEMS)[number], WaitingLimits | DriverHours | BagsOvernight | CapitalCities | TownNames> = { waiting_limits: WAITING_LIMITS_DEFAULT, driver_hours: DRIVER_HOURS_DEFAULT, bags_overnight: BAGS_OVERNIGHT_DEFAULT, capital_cities: CAPITAL_CITIES_DEFAULT, town_names: TOWN_NAMES_DEFAULT };
 
 export const UNCLAIMED_NOTICES = ['app', 'letter', 'public'] as const;
 export const UNCLAIMED_AFTER = ['kept', 'charity', 'destroyed', 'sold'] as const;
@@ -210,7 +222,7 @@ export interface CriminalRecordRule {
 }
 
 export interface ChecklistAnswer {
-  value: Partial<UnclaimedGoodsRule> & Partial<CriminalRecordRule> & Partial<WaitingLimits> & Partial<DriverHours> & Partial<BagsOvernight> & Partial<CapitalCities>;
+  value: Partial<UnclaimedGoodsRule> & Partial<CriminalRecordRule> & Partial<WaitingLimits> & Partial<DriverHours> & Partial<BagsOvernight> & Partial<CapitalCities> & Partial<TownNames>;
   source: string;
   note?: string;
   by: string;
@@ -277,6 +289,7 @@ export const ITEM_LABEL: Record<ChecklistItem, MessageKey> = {
   driver_hours: 'tower.checklist.item.driver_hours',
   bags_overnight: 'tower.checklist.item.bags_overnight',
   capital_cities: 'tower.checklist.item.capital_cities',
+  town_names: 'tower.checklist.item.town_names',
 };
 export const STATE_LABEL: Record<ChecklistState, MessageKey> = {
   open: 'tower.checklist.state.open',
@@ -309,6 +322,11 @@ export const STATE_TAG: Record<ChecklistState, string> = { open: 'ctag--warn', w
 
 /** An answer in one line, in the reader's language. */
 export function answerLine(item: ChecklistItem, value: ChecklistAnswer['value'], t: Translate): string {
+  if (item === 'town_names') {
+    // 2026-12-20 — each pair as "from → to"; none set says so.
+    const merges = (value as Partial<TownNames>).merges ?? [];
+    return merges.length ? t('tower.checklist.towns.line', { merges: merges.map((m) => `${m.from} → ${m.to}`).join('; ') }) : t('tower.checklist.towns.none');
+  }
   if (item === 'capital_cities') {
     // 2026-12-20 — the names as set; none set says so (a figure split by capital then counts nothing there as a capital).
     const cities = (value as Partial<CapitalCities>).cities ?? [];
@@ -390,6 +408,8 @@ export interface ChecklistDraft {
   bags: BagsOvernight;
   /** 2026-12-20 — the capital cities, as typed: always CAPITAL_CITIES_MOST boxes, the empty ones left out. */
   capitals: string[];
+  /** 2026-12-20 — the town names merged, as typed: always TOWN_MERGES_MOST pairs of boxes. */
+  towns: Array<{ from: string; to: string }>;
   source: string;
   note: string;
 }
@@ -416,6 +436,7 @@ export function draftOf(view: ChecklistItemView): ChecklistDraft {
     senderPaysHolding: v.senderPaysHolding !== false,
     bags: { allowed: v.allowed ?? BAGS_OVERNIGHT_DEFAULT.allowed, askWhereKept: v.askWhereKept ?? BAGS_OVERNIGHT_DEFAULT.askWhereKept },
     capitals: Array.from({ length: CAPITAL_CITIES_MOST }, (_, i) => v.cities?.[i] ?? ''),
+    towns: Array.from({ length: TOWN_MERGES_MOST }, (_, i) => ({ from: v.merges?.[i]?.from ?? '', to: v.merges?.[i]?.to ?? '' })),
     source: from?.source ?? '',
     note: from?.note ?? '',
   };
@@ -423,6 +444,14 @@ export function draftOf(view: ChecklistItemView): ChecklistDraft {
 
 /** Why a tick cannot be sent yet, said beside the button; null when it can. */
 export function draftBlocker(item: ChecklistItem, d: ChecklistDraft): MessageKey | null {
+  if (item === 'town_names') {
+    // 2026-12-20 — at least one pair; both names of each, 2 to 60 letters, never a name into itself or one name twice.
+    const pairs = pairsTyped(d.towns ?? []);
+    const fits = (x: string) => x.length >= CAPITAL_CITY_CHARS.least && x.length <= CAPITAL_CITY_CHARS.most;
+    const froms = pairs.map((p) => p.from.toLowerCase());
+    if (!pairs.length || pairs.some((p) => !fits(p.from) || !fits(p.to) || p.from.toLowerCase() === p.to.toLowerCase()) || new Set(froms).size !== froms.length) return 'tower.checklist.block.towns';
+    return d.source.trim().length < 5 ? 'tower.checklist.block.why' : null;
+  }
   if (item === 'capital_cities') {
     // 2026-12-20 — at least one name, each 2 to 60 letters.
     const typed = (d.capitals ?? []).map((c) => c.trim()).filter(Boolean);
@@ -468,6 +497,7 @@ export function valueOf(item: ChecklistItem, d: ChecklistDraft): Record<string, 
     };
   if (item === 'waiting_limits') return Object.fromEntries(LIMIT_FIELDS.map((f) => [f, Number(d.limits[f])]));
   if (item === 'bags_overnight') return { ...d.bags };
+  if (item === 'town_names') return { merges: pairsTyped(d.towns) };
   if (item === 'capital_cities') return { cities: d.capitals.map((c) => c.trim().replace(/\s+/g, ' ')).filter(Boolean) };
   if (item === 'unclaimed_goods') return { keptDays: Number(d.keptDays), notice: d.notice, after: d.after, shopDoes: d.shopDoes, returnToSender: d.returnToSender, senderPaysHolding: d.senderPaysHolding };
   return { asked: RECORD_WHO.filter((w) => d.who.includes(w)), ...d.record, checkAgainMonths: Number(d.months) };

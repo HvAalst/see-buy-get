@@ -46,8 +46,10 @@ export class FiguresController {
   /** Every figure: built-in first, then those in use and waiting; the wishes the facts could not give; when the counts were last worked out. */
   @Roles('operator')
   @Get()
-  list(@Actor() actor?: IntrospectionResult): FigureList {
-    return this.figures.list(this.reader(actor));
+  list(@Actor() actor?: IntrospectionResult, @Req() req?: { header(name: string): string | undefined }): FigureList {
+    // The towns to merge: in the reader's countries only, as the answers are.
+    const scope = actor?.staffCountries ? pickedScope(req?.header(COUNTRY_PICKED_HEADER), actor.staffCountries) : null;
+    return this.figures.list(this.reader(actor), Date.now(), scope);
   }
 
   /**

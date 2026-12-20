@@ -5560,6 +5560,9 @@ export const enTowerPrices = {
   'tower.figures.converted': '{what}: {amount}, converted',
   'tower.figures.noRate': 'Not in the converted totals: amounts in {currencies}, with no exchange rate today.',
   'tower.figures.vehicleUnknown': 'Vehicle kind not known for {share} of these deliveries: they ended before it was kept, or no vehicle was recorded.',
+  'tower.figures.unknownTowns': 'Towns the map does not know',
+  'tower.figures.unknownTownsLede': 'Shops and hubs gave these towns, and the map does not know them: perhaps another town’s spelling. To count two as one, merge them in the country’s tick list under Town names merged.',
+  'tower.figures.unknownTownPlaces': '{n, plural, one {Given by # shop or hub} other {Given by # shops and hubs}}',
   'tower.figures.wishes': 'Figures asked for that the counts cannot give',
   'tower.figures.wishesLede': 'Each asked for a fact SeeBuyGet does not keep. Keeping it would be a change to the daily counts, made by the people who build them.',
   'tower.figures.wishUnnamed': 'A figure with no name',
@@ -5595,6 +5598,13 @@ export const enTowerPrices = {
   'tower.checklist.capitals.line': 'Capital cities: {cities}.',
   'tower.checklist.capitals.none': 'No capital city set: figures split by capital count nothing here as a capital.',
   'tower.checklist.block.capitals': 'Give at least one name, each of 2 to 60 letters.',
+  'tower.checklist.item.town_names': 'Town names merged',
+  'tower.checklist.towns.from': 'Town as given ({n})',
+  'tower.checklist.towns.to': 'Counted as ({n})',
+  'tower.checklist.towns.hint': 'A town spelt two ways, counted as one in the figures: the name a shop or hub gave, and the name to count it as. Figures read these when they are read, so a merge applies to past days too. No shop’s own record is changed.',
+  'tower.checklist.towns.line': 'Town names merged: {merges}.',
+  'tower.checklist.towns.none': 'No town names merged: each town is counted as it was given.',
+  'tower.checklist.block.towns': 'Give at least one pair, both names of 2 to 60 letters, never a town into itself or one town twice.',
 };
 
 /** Every one of the console's own words — registered by the console when it starts (apps/tower/english.ts), and by the tests. */

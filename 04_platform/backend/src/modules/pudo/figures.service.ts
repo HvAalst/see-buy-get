@@ -3,9 +3,10 @@ import { randomBytes } from 'crypto';
 import { FX_BASE, FxService } from '../../foundation/money/fx.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { AgentService } from './agent.service';
-import { capitalCitiesOf } from './country-checklist';
+import { capitalCitiesOf, townMergesOf } from './country-checklist';
+import { lookupPlace } from './geo-gazetteer';
 import { FactDaysService } from './fact-days.service';
-import { answerFigure, BUILT_IN_FIGURES, BUILT_IN_IDS, definitionOf, periodOf, type FigureAnswer, type FigureDefinition } from './figures';
+import { answerFigure, townNamed, BUILT_IN_FIGURES, BUILT_IN_IDS, definitionOf, periodOf, type FigureAnswer, type FigureDefinition } from './figures';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 
@@ -57,13 +58,25 @@ export interface FigureWish {
   wanted: string;
 }
 
+/** 2026-12-20 — a town a shop or hub gave that the map does not know: perhaps another town's spelling, to merge in the country's tick list. */
+export interface UnknownTown {
+  country: string;
+  town: string;
+  /** How many shops and hub counters gave it, in the days still counted. */
+  places: number;
+}
+
 export interface FigureList {
   items: FigureView[];
   wishes: FigureWish[];
+  /** 2026-12-20 — towns given that the map does not know, in the reader's countries (at most UNKNOWN_TOWNS_SHOWN). */
+  unknownTowns: UnknownTown[];
   /** When the counts were last worked out since the server started, and the first day still worked out again. */
   counts: { lastAt?: string; windowStart: string };
 }
 
+/** Towns the map does not know, said on the list: the first thirty, by country and name. */
+const UNKNOWN_TOWNS_SHOWN = 30;
 /** Wishes kept: the last fifty. */
 const WISHES_KEPT = 50;
 const text = (v: unknown, max: number): string => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, max) : '');
@@ -91,7 +104,7 @@ export class FiguresService {
 
   /* ------------------------------------------------------------------ read -- */
 
-  list(me?: FigureStaff, now: number = Date.now()): FigureList {
+  list(me?: FigureStaff, now: number = Date.now(), scope: readonly string[] | null = null): FigureList {
     const builtIn: FigureView[] = BUILT_IN_FIGURES.map((f) => ({ figure: f, state: 'built_in', builtIn: true, mine: false }));
     const order: Record<FigureState, number> = { proposed: 0, approved: 1, withdrawn: 2, declined: 3 };
     const own = [...this.figures.values()]
@@ -102,6 +115,7 @@ export class FiguresService {
     return {
       items: [...builtIn, ...own],
       wishes: [...this.wishes.values()].sort((a, b) => (a.at < b.at ? 1 : -1)),
+      unknownTowns: this.unknownTowns(scope, now),
       counts: { ...(last ? { lastAt: last.at } : {}), windowStart: this.facts.windowStart(now) },
     };
   }
@@ -122,6 +136,7 @@ export class FiguresService {
       {
         scope,
         capitalsOf: (country) => capitalCitiesOf(country),
+        townMergesOf: (country) => townMergesOf(country),
         ...(fx
           ? {
               convert: (amount: number, from: string) => {
@@ -214,6 +229,31 @@ export class FiguresService {
   }
 
   /* --------------------------------------------------------------- helpers -- */
+
+  /**
+   * 2026-12-20 — THE TOWNS GIVEN THAT THE MAP DOES NOT KNOW, in the days still counted and the reader's countries, after the country's
+   * merges: the likely second spellings. A town the map knows is never listed — it is already counted under the map's name.
+   */
+  private unknownTowns(scope: readonly string[] | null, now: number): UnknownTown[] {
+    const within = scope ? new Set(scope.map((c) => c.toUpperCase())) : null;
+    const merges = new Map<string, Array<{ from: string; to: string }>>();
+    const towns = new Map<string, { country: string; town: string; places: Set<string> }>();
+    for (const day of this.facts.between(this.facts.windowStart(now), '9999-12-31'))
+      for (const r of day.rows) {
+        if (!r.city || !r.place || (within && !within.has(r.country))) continue;
+        if (!merges.has(r.country)) merges.set(r.country, townMergesOf(r.country));
+        const town = townNamed(r.country, r.city, merges.get(r.country)!);
+        const key = r.country + '|' + town.toLowerCase();
+        const t = towns.get(key) ?? { country: r.country, town, places: new Set<string>() };
+        t.places.add(r.place);
+        towns.set(key, t);
+      }
+    return [...towns.values()]
+      .filter((t) => lookupPlace(t.town, [t.country])?.kind !== 'exact')
+      .sort((a, b) => (a.country === b.country ? a.town.localeCompare(b.town) : a.country < b.country ? -1 : 1))
+      .slice(0, UNKNOWN_TOWNS_SHOWN)
+      .map((t) => ({ country: t.country, town: t.town, places: t.places.size }));
+  }
 
   /** A figure that can be answered: built-in, proposed or in use. */
   private usable(figureId: string): FigureDefinition {

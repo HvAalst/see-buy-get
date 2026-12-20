@@ -88,7 +88,7 @@ export const RECHECK_MONTHS_BOUNDS = Object.freeze({ least: 6, most: 60 });
  * hold, and a country is never kept from switching on for want of them. Set the same way — an administrator of the country gives the
  * four figures with why, a second member of staff confirms — and read by ONE function, `waitingLimitsOf`.
  */
-export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities'] as const;
+export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names'] as const;
 export type SettingItem = (typeof SETTING_ITEMS)[number];
 /** Every line a country's tick list keeps: what its law says (CHECKLIST_ITEMS) and its own figures (SETTING_ITEMS). */
 export type CountryItem = ChecklistItem | SettingItem;
@@ -135,6 +135,8 @@ export interface ChecklistValues {
   bags_overnight: BagsOvernight;
   /** 2026-12-20 — the country's capital city or cities (CapitalCities, below). */
   capital_cities: CapitalCities;
+  /** 2026-12-20 — a town spelt two ways, counted as one (TownNames, below). */
+  town_names: TownNames;
 }
 
 /**
@@ -174,6 +176,46 @@ export function capitalCitiesBad(raw: unknown): { cities: string[] } | { field: 
   }
   if (!cities.length || cities.length > CAPITAL_CITIES_MOST) return { field: 'cities' };
   return { cities };
+}
+
+/**
+ * 2026-12-20 (the weaknesses of 12-20) — A COUNTRY'S TOWN NAMES MERGED: a town spelt two ways ("Kisumu Town" and "Kisumu") counted as one
+ * in the figures. Pairs: the name as it was given, and the name to count it as. Set by an administrator of the country with why,
+ * confirmed by a second member of staff, like the capitals; applied WHEN A FIGURE IS READ (figures.ts townNamed) — never written onto the
+ * counts or onto any shop's record, which stays as the shop gave it — so a merge reaches past days too. The practice of a reporting
+ * alias list.
+ */
+export interface TownNames {
+  merges: Array<{ from: string; to: string }>;
+}
+export const TOWN_MERGES_MOST = 8;
+
+/** 2026-12-20 — THE COUNTRY'S TOWN NAMES MERGED, as two members of staff confirmed them; none where nobody has. */
+export function townMergesOf(country: string | undefined): Array<{ from: string; to: string }> {
+  const c = code(country);
+  const set = c ? book?.answerOf(c, 'town_names') : undefined;
+  return (set?.merges ?? []).map((m) => ({ ...m }));
+}
+
+/** 2026-12-20 — the pairs typed, trimmed, empty pairs left out; refused (the reason's field) where a name is too short or long, a pair half filled, a name merged into itself or twice, or none or too many. */
+export function townNamesBad(raw: unknown): TownNames | { field: string } {
+  if (!Array.isArray(raw)) return { field: 'merges' };
+  const merges: Array<{ from: string; to: string }> = [];
+  const seen = new Set<string>();
+  const fits = (t: string) => t.length >= CAPITAL_CITY_CHARS.least && t.length <= CAPITAL_CITY_CHARS.most;
+  for (const pair of raw) {
+    if (!pair || typeof pair !== 'object') return { field: 'merges' };
+    const { from, to } = pair as Record<string, unknown>;
+    if ((from !== undefined && typeof from !== 'string') || (to !== undefined && typeof to !== 'string')) return { field: 'merges' };
+    const f = (from ?? '').trim().replace(/\s+/g, ' ');
+    const t = (to ?? '').trim().replace(/\s+/g, ' ');
+    if (!f && !t) continue;
+    if (!fits(f) || !fits(t) || f.toLowerCase() === t.toLowerCase() || seen.has(f.toLowerCase())) return { field: 'merges' };
+    seen.add(f.toLowerCase());
+    merges.push({ from: f, to: t });
+  }
+  if (!merges.length || merges.length > TOWN_MERGES_MOST) return { field: 'merges' };
+  return { merges };
 }
 
 /**

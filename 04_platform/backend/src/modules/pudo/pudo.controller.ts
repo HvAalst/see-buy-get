@@ -7,6 +7,7 @@ import { listPage } from './query';
 import { TelemetryService } from './telemetry.service';
 import { countryNear } from './geo-gazetteer';
 import { cityAt } from './fact-days';
+import { FactDaysService } from './fact-days.service';
 import { HubTransferService } from './hub-transfer.service';
 import { VehicleManifestService } from './vehicle-manifest.service';
 import { CarriageContractService } from './carriage-contract.service';
@@ -546,6 +547,8 @@ export class SbgController {
     @Optional() private readonly closedBoxes?: ClosedBoxService,
     // 2026-12-17 — bags kept aboard when a shift ends: the driver says why in one tap (E13, left-aboard.service.ts).
     @Optional() private readonly leftAboard?: LeftAboardService,
+    // 2026-12-20 — a place's days counted again when its town changes (fact-days.service.ts recountPlace).
+    @Optional() private readonly facts?: FactDaysService,
   ) {}
 
   /** 2026-12-11 (part 6) — where a company stands with the code of conduct; nothing where it cannot be read. */
@@ -4275,7 +4278,9 @@ export class SbgController {
   @Post('agents/:did/location')
   setLocation(@Param('did') did: string, @Body() dto: SetLocationDto, @Actor() actor: IntrospectionResult) {
     this.assertShopSetsItsOwn(did, actor);
-    return this.shopFor(this.agents.setLocation(did, { lat: dto.lat, lng: dto.lng }, Date.now(), dto.city), actor);
+    const shop = this.agents.setLocation(did, { lat: dto.lat, lng: dto.lng }, Date.now(), dto.city);
+    if (dto.city !== undefined) this.facts?.recountPlace(did);
+    return this.shopFor(shop, actor);
   }
 
   /**
@@ -6157,6 +6162,7 @@ export class SbgController {
     const found = address && this.places ? await this.places.search(address, [this.mdps.countryOf(before)]) : null;
     const hub = this.mdps.setAddress(id, dto.physicalAddress, placedFrom(found), Date.now(), dto.town);
     if (hub.counter?.agentDid) this.agents.followHubAddress(hub.counter.agentDid, hub);
+    if (dto.town !== undefined && hub.counter?.agentDid) this.facts?.recountPlace(hub.counter.agentDid);
     return this.hubFor(hub, actor);
   }
 

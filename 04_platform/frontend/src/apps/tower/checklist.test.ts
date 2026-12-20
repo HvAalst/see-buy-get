@@ -28,7 +28,7 @@ describe('a country’s tick list', () => {
 
   it('refuses a tick with a part unsaid, a day count out of the law’s range, or no source', () => {
     const limits = { recordRemindDays: '14', recordOverdueDays: '30', boxAtShopDays: '7', boxWithDriverDays: '2' };
-    const d = { keptDays: '30', notice: 'app', after: 'charity', shopDoes: 'to_hub', who: [], limits, hours: { shiftHours: '13', restHours: '9', breakAfterMinutes: '270', breakMinutes: '45', breakPartMinutes: '15', weekHours: '60', weeklyRestHours: '24' }, heavy: { shiftHours: '13', restHours: '11', breakAfterMinutes: '270', breakMinutes: '45', breakPartMinutes: '15' }, switches: { breakReminder: true, endForgottenShift: true, weeklyLimits: false, heavySet: false }, record: { keepWorkingWhileOutstanding: true, fleetTickCounts: true }, months: '0', returnToSender: true, senderPaysHolding: true, bags: { allowed: true, askWhereKept: false }, capitals: ['', '', '', ''], source: 'Unclaimed Goods Act, s. 12', note: '' };
+    const d = { keptDays: '30', notice: 'app', after: 'charity', shopDoes: 'to_hub', who: [], limits, hours: { shiftHours: '13', restHours: '9', breakAfterMinutes: '270', breakMinutes: '45', breakPartMinutes: '15', weekHours: '60', weeklyRestHours: '24' }, heavy: { shiftHours: '13', restHours: '11', breakAfterMinutes: '270', breakMinutes: '45', breakPartMinutes: '15' }, switches: { breakReminder: true, endForgottenShift: true, weeklyLimits: false, heavySet: false }, record: { keepWorkingWhileOutstanding: true, fleetTickCounts: true }, months: '0', returnToSender: true, senderPaysHolding: true, bags: { allowed: true, askWhereKept: false }, capitals: ['', '', '', ''], towns: Array.from({ length: 8 }, () => ({ from: '', to: '' })), source: 'Unclaimed Goods Act, s. 12', note: '' };
     expect(draftBlocker('unclaimed_goods', d)).toBeNull();
     expect(draftBlocker('unclaimed_goods', { ...d, keptDays: '0' })).toBe('tower.checklist.block.days');
     expect(draftBlocker('unclaimed_goods', { ...d, keptDays: '366' })).toBe('tower.checklist.block.days');
@@ -51,6 +51,14 @@ describe('a country’s tick list', () => {
     expect(draftBlocker('capital_cities', d)).toBe('tower.checklist.block.capitals');
     expect(draftBlocker('capital_cities', { ...d, capitals: ['N', '', '', ''] })).toBe('tower.checklist.block.capitals');
     expect(draftBlocker('capital_cities', { ...d, capitals: ['Addis Ababa', '', '', ''] })).toBeNull();
+    // 2026-12-20 — town names merged: at least one pair, both names given, never a town into itself or one twice; empty pairs left out.
+    const pair = (from: string, to: string) => [{ from, to }, ...Array.from({ length: 7 }, () => ({ from: '', to: '' }))];
+    expect(draftBlocker('town_names', d)).toBe('tower.checklist.block.towns');
+    expect(draftBlocker('town_names', { ...d, towns: pair('Kisumu Town', '') })).toBe('tower.checklist.block.towns');
+    expect(draftBlocker('town_names', { ...d, towns: pair('Kisumu', 'kisumu') })).toBe('tower.checklist.block.towns');
+    expect(draftBlocker('town_names', { ...d, towns: [{ from: 'Kibos', to: 'Kisumu' }, { from: 'kibos', to: 'Kisumu' }, ...pair('', '').slice(2)] })).toBe('tower.checklist.block.towns');
+    expect(draftBlocker('town_names', { ...d, towns: pair(' Kisumu  Town', 'Kisumu') })).toBeNull();
+    expect(valueOf('town_names', { ...d, towns: pair(' Kisumu  Town', 'Kisumu') })).toEqual({ merges: [{ from: 'Kisumu Town', to: 'Kisumu' }] });
     expect(valueOf('capital_cities', { ...d, capitals: ['  Den  Haag ', '', 'Amsterdam', ''] })).toEqual({ cities: ['Den Haag', 'Amsterdam'] });
   });
 

@@ -6,6 +6,7 @@ import { PersistentMap } from '../../foundation/store/persistent-map';
 import {
   bagsOvernightOf,
   capitalCitiesBad,
+  townNamesBad,
   CHECKLIST_ITEMS,
   criminalRecordRuleOf,
   CRIMINAL_RECORD_DEFAULT,
@@ -323,6 +324,12 @@ export class CountryChecklistService implements CountryRuleBook, OnModuleDestroy
     if (item === 'capital_cities') {
       // 2026-12-20 — one to four city names, each 2 to 60 letters, repeats left out.
       const checked = capitalCitiesBad(v.cities);
+      if ('field' in checked) throw bad(checked.field);
+      return checked as ChecklistValues[K];
+    }
+    if (item === 'town_names') {
+      // 2026-12-20 — one to eight pairs: the name given, the name to count it as.
+      const checked = townNamesBad(v.merges);
       if ('field' in checked) throw bad(checked.field);
       return checked as ChecklistValues[K];
     }

@@ -1182,6 +1182,23 @@ function TickForm({ item, draft, set }: { item: ChecklistItem; draft: ChecklistD
             ))}
           </div>
         </>
+      ) : item === 'town_names' ? (
+        // 2026-12-20 — a town spelt two ways: the name as given, and the name to count it as.
+        <div data-towns>
+          {draft.towns.map((p, i) => (
+            <div key={i} class="twr-corridorform">
+              <label class="cfield">
+                <span class="cfield__label">{t('tower.checklist.towns.from', { n: i + 1 })}</span>
+                <input class="cinput" maxLength={CAPITAL_CITY_CHARS.most} value={p.from} onInput={(e) => set({ towns: draft.towns.map((x, j) => (j === i ? { ...x, from: e.currentTarget.value } : x)) })} />
+              </label>
+              <label class="cfield">
+                <span class="cfield__label">{t('tower.checklist.towns.to', { n: i + 1 })}</span>
+                <input class="cinput" maxLength={CAPITAL_CITY_CHARS.most} value={p.to} onInput={(e) => set({ towns: draft.towns.map((x, j) => (j === i ? { ...x, to: e.currentTarget.value } : x)) })} />
+              </label>
+            </div>
+          ))}
+          <p class="chint">{t('tower.checklist.towns.hint')}</p>
+        </div>
       ) : item === 'capital_cities' ? (
         // 2026-12-20 — the capital city or cities: a capital and a seat of government where a country has both.
         <div class="twr-corridorform" data-capitals>

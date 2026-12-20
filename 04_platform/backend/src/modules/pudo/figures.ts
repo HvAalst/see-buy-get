@@ -241,12 +241,30 @@ export interface AnswerContext {
   /** Null: every country. */
   scope: readonly string[] | null;
   capitalsOf(country: string): string[];
+  /** 2026-12-20 — the country's town names merged (country-checklist.ts townMergesOf): read when the figure is read. */
+  townMergesOf?(country: string): Array<{ from: string; to: string }>;
   /** A sum in one currency in the reporting money, or undefined where there is no rate. */
   convert?(amount: number, from: string): { value: number; currency: string } | undefined;
 }
 
 const MEASURE_SUM: Record<FigureMeasure, keyof FactRow> = { count: 'count', kg: 'grams', paid: 'paid', fee: 'fee', holdingByUs: 'holdingByUs' };
 const valueOf = (measure: FigureMeasure, sum: number): number => (measure === 'count' ? sum : measure === 'kg' ? Math.round(sum) / 1000 : Math.round(sum) / 100);
+
+/**
+ * 2026-12-20 — A TOWN'S NAME AS IT IS COUNTED: merged into another by the country's town names where one says so (followed, so a chain
+ * of merges ends in one name, never in a loop); else as it was given.
+ */
+export function townNamed(country: string, city: string, merges: ReadonlyArray<{ from: string; to: string }>): string {
+  if (!city || !merges.length) return city;
+  const into = new Map(merges.map((m) => [cityKey(m.from, country), m.to]));
+  let name = city;
+  for (let i = 0; i < merges.length; i++) {
+    const next = into.get(cityKey(name, country));
+    if (next === undefined) break;
+    name = next;
+  }
+  return name;
+}
 
 /** ANSWER A FIGURE over these days (any order; days outside the period are ignored). */
 export function answerFigure(def: FigureDefinition & { builtIn?: boolean }, days: readonly FactDay[], period: FigurePeriod, ctx: AnswerContext, keptBefore?: string): FigureAnswer {
@@ -255,12 +273,20 @@ export function answerFigure(def: FigureDefinition & { builtIn?: boolean }, days
   const inPeriod = days.filter((d) => d.day >= period.from && d.day <= period.to);
   // Each country's capitals, by their compared names, once.
   const capitals = new Map<string, Set<string>>();
+  const merged = new Map<string, Array<{ from: string; to: string }>>();
+  const townOf = (country: string, city: string): string => {
+    if (!ctx.townMergesOf || !city) return city;
+    if (!merged.has(country)) merged.set(country, ctx.townMergesOf(country));
+    return townNamed(country, city, merged.get(country)!);
+  };
   const capitalOf = (country: string, city: string): 'yes' | 'no' => {
     if (!capitals.has(country)) capitals.set(country, new Set(ctx.capitalsOf(country).map((c) => cityKey(c, country)).filter(Boolean)));
-    return city && capitals.get(country)!.has(cityKey(city, country)) ? 'yes' : 'no';
+    const town = townOf(country, city);
+    return town && capitals.get(country)!.has(cityKey(town, country)) ? 'yes' : 'no';
   };
   const dimOf = (row: FactRow, day: string, dim: FigureSplit): string => {
     if (dim === 'capital') return capitalOf(row.country, row.city);
+    if (dim === 'city') return townOf(row.country, row.city);
     if (dim === 'day') return day;
     if (dim === 'week') return weekStartOf(day);
     if (dim === 'month') return day.slice(0, 7);

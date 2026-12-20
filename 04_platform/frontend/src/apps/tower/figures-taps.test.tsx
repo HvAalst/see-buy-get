@@ -41,7 +41,7 @@ describe('figures, under Money and figures', () => {
     document.body.appendChild(host);
     calls = [];
     const answers: Record<string, unknown> = {
-      figures: async () => ({ data: { items: views(), wishes: [] } satisfies FigureList }),
+      figures: async () => ({ data: { items: views(), wishes: [], unknownTowns: [{ country: 'KE', town: 'Kisumu Townn', places: 2 }] } satisfies FigureList }),
       figureAnswer: async (id: string, q: unknown) => {
         calls.push(['figureAnswer', id, q]);
         return { data: answer() };
@@ -85,6 +85,10 @@ describe('figures, under Money and figures', () => {
     await act(async () => render(<FiguresScreen state={state} actions={actions} />, host));
     await settle();
     expect(host.querySelectorAll('[data-figure]')).toHaveLength(3);
+    // 2026-12-20 — the towns the map does not know, each with how many places gave it, to merge in the tick list.
+    const town = host.querySelector('[data-unknown-towns] [data-town="Kisumu Townn"]')!;
+    expect(town.textContent).toContain('KE');
+    expect(town.textContent).toContain(t('tower.figures.unknownTownPlaces', { n: 2 }));
     await tap(withText(rowOf('deliveries-by-country'), 'button', 'Deliveries by country'));
     await settle();
     expect(calls[0]).toEqual(['figureAnswer', 'deliveries-by-country', { period: 'month' }]);
