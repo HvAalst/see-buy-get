@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { BottomNav, Icon, Sheet } from '../../shared/ui';
 import { useT } from '../../shared/i18n';
 import { SCREEN_META, activeGroupKey, firstScreen, groupBadge, opensSheet, type NavGroup } from './nav';
@@ -32,17 +32,46 @@ export interface ConsoleNavProps {
  * of its screens, and "Setup" over a vetting member's only screen there would not say it is the company
  * record. Where group and screen share a name (Money) nothing changes.
  */
+/*
+ * 2026-12-20 — ONE GROUP OPEN AT A TIME (the owner: "the side bar is very crowded, fold it into a few categories under
+ * icons; when the category is clicked, only these links open"). Each group of several screens is a row with its icon;
+ * pressing it opens that group's screens beneath it and closes the one that was open. Opening a group does not move you:
+ * it shows where you can go. The group holding the open screen starts open, and follows when a screen elsewhere is
+ * opened (from a notice or a link). A work group shows its summed count while it is closed, so nothing waiting is hidden.
+ */
 export function ConsoleRail({ groups, screen, counts, onGo }: ConsoleNavProps) {
   const t = useT();
+  const active = activeGroupKey(groups, screen);
+  const [openKey, setOpenKey] = useState<NavGroup['key'] | null>(active);
+  // Follow the screen into its group when it changes from outside the rail.
+  useEffect(() => {
+    setOpenKey(active);
+  }, [active]);
   return (
-    <nav class="cons__rail" aria-label={t('tower.rail.heading')}>
+    <nav class="cons__rail cons__rail--folds" aria-label={t('tower.rail.heading')}>
       {groups.map((g) =>
         opensSheet(g) ? (
           <div class="cons__railgroup" key={g.key}>
-            <p class="cons__railhead">{t(g.labelKey)}</p>
-            {g.screens.map((s) => (
-              <RailItem key={s} screen={s} label={t(SCREEN_META[s].labelKey)} icon={SCREEN_META[s].icon} count={counts[s] ?? null} on={screen === s} onGo={onGo} />
-            ))}
+            <button
+              type="button"
+              class={`cons__railfold${active === g.key ? ' cons__railfold--here' : ''}`}
+              aria-expanded={openKey === g.key}
+              onClick={() => setOpenKey(openKey === g.key ? null : g.key)}
+            >
+              <Icon name={g.icon} size={20} />
+              <span>{t(g.labelKey)}</span>
+              {openKey !== g.key && groupBadge(g, counts) !== null ? <span class="cons__railcount">{groupBadge(g, counts)}</span> : null}
+              <span class="cons__railchev">
+                <Icon name={openKey === g.key ? 'chevronUp' : 'chevronDown'} size={16} />
+              </span>
+            </button>
+            {openKey === g.key ? (
+              <div class="cons__raillinks">
+                {g.screens.map((s) => (
+                  <RailItem key={s} screen={s} label={t(SCREEN_META[s].labelKey)} icon={SCREEN_META[s].icon} count={counts[s] ?? null} on={screen === s} onGo={onGo} />
+                ))}
+              </div>
+            ) : null}
           </div>
         ) : (
           <div class="cons__railgroup" key={g.key}>

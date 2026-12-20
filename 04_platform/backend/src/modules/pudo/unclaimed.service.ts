@@ -15,6 +15,7 @@ import { unclaimedRuleOf, type UnclaimedGoodsRule } from './country-checklist';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { MdpService } from './mdp.service';
+import { addedHolding } from './fact-days';
 
 /** A day's rate as the trail has always written it ("KES 50.00"), and its amount, so each language writes it its own way. */
 function rateShown(r: { currency: string; perDay: number }) {
@@ -477,10 +478,13 @@ export class UnclaimedService {
    * between that being true and it merely being said.
    */
   settleToShop(parcel: Parcel, now: number = Date.now()): number {
-    const owed = this.parcels.holdingOwed(parcel, now).amount;
+    const held = this.parcels.holdingOwed(parcel, now);
+    const owed = held.amount;
     if (owed <= 0 || !parcel.destAgentDid) return 0;
     this.gate.payLabour(parcel.destAgentDid, owed, parcel.parcelId, 'parcel', parcel.sellerEntityId, 'holding');
     parcel.holdingSettled = (parcel.holdingSettled ?? 0) + owed;
+    // 2026-12-20 — paid by SeeBuyGet and paid back by nobody: kept for the daily counts (fact-days.ts, holdingByUs).
+    parcel.holdingByUs = addedHolding(parcel.holdingByUs, owed, held.currency);
     return owed;
   }
 

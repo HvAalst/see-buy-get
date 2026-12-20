@@ -82,7 +82,7 @@ describe('a route on the console', () => {
     const html = renderToString(<RouteRow r={route({ state: 'on' })} nameOf={nameOf} writer={false} busy={null} onAct={() => {}} />);
     expect(html).not.toContain(`>${t('tower.abroad.off')}<`);
     expect(SCREEN_ROLES.abroad).toEqual(['admin']);
-    expect(NAV_GROUPS.find((g) => g.key === 'setup')?.screens).toContain('abroad');
+    expect(NAV_GROUPS.find((g) => g.key === 'places')?.screens).toContain('abroad');
   });
 });
 

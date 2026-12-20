@@ -16,6 +16,7 @@ import type { FormerName, NameRefused } from './former-names';
 import type { Said } from './notice-words/say';
 import { SiteStop } from './site-stop';
 import type { ShopClosure } from './shop-closure';
+import type { LastLegVehicle } from './last-leg';
 
 /** 2026-12-10 (w6-hub round 3) — an approved place's address change that staff have not looked at yet: the address before, and when. */
 export class AddressChanged {
@@ -2602,6 +2603,17 @@ export class Parcel {
   noAnswerWarnedAt?: string;
   handedToBusAt?: string;
   deliveredAt?: string;
+  /**
+   * 2026-12-20 — the kind of vehicle that carried its last leg, frozen the moment that leg ended: at its door, or dropped at the shop
+   * or hub counter it is collected at (last-leg.ts). `unknown` where no vehicle was known then, `none` where no vehicle carried it.
+   * Never rewritten. Read by the daily counts staff's figures are built from (fact-days.ts); never sent.
+   */
+  @ApiHideProperty() lastLegVehicle?: LastLegVehicle;
+  /**
+   * 2026-12-20 — holding days SeeBuyGet paid a shop and nobody pays back: nobody collected it (UnclaimedService.settleToShop), or its
+   * sender took it back where their country leaves the days out of the price (ReturnService). In the holding shop's money. Never sent.
+   */
+  @ApiHideProperty() holdingByUs?: { amount: number; currency: string };
   /** Where it came into being. Absent on pre-slice records — read it through `birthplaceOf`. */
   birthplace?: Birthplace;
   /** Who has physically held it, in order. Absent on pre-slice records — read through `custodianOf`. */

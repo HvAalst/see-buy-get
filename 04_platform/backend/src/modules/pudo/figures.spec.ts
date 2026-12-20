@@ -1,0 +1,235 @@
+import { CountryChecklistService } from './country-checklist.service';
+import { capitalCitiesOf, useCountryRuleBook } from './country-checklist';
+import { cityAt, factEndOf, rollUp, windowDays, type FactContext, type FactDay, type FactRow } from './fact-days';
+import { FactDaysService } from './fact-days.service';
+import { answerFigure, BUILT_IN_FIGURES, definitionOf, MIN_CELL, periodOf, weekStartOf, type FigureDefinition } from './figures';
+import { FiguresService } from './figures.service';
+import { lastLegVehicleOf, stampLastLeg } from './last-leg';
+import type { Parcel } from './pudo.types';
+
+/*
+ * 2026-12-20 — THE CONSOLE'S FIGURES, STEP 1: the store of facts (a daily roll-up with no people in it), the list of named figures (data,
+ * checked against the facts, added by two), answering (shares, capitals derived when read, no small groups, Sunday to Saturday, the
+ * reader's countries only), each country's capitals (set by two), and the vehicle kind frozen on a parcel when its last leg ends.
+ */
+
+const NAIROBI = { lat: -1.2864, lng: 36.8172 };
+const WESTLANDS = { lat: -1.2673, lng: 36.8065 };
+const NAKURU_FAR = { lat: -0.3031, lng: 36.08 };
+const AMSTERDAM = { lat: 52.3728, lng: 4.8936 };
+
+const places: Record<string, { country: string; city: string; kind: 'shop' | 'hub' }> = {
+  'did:shop:nbo': { country: 'KE', city: 'Nairobi', kind: 'shop' },
+  'did:shop:nak': { country: 'KE', city: 'Nakuru', kind: 'shop' },
+  'did:shop:ams': { country: 'NL', city: 'Amsterdam', kind: 'shop' },
+};
+const ctx: FactContext = { placeOf: (did) => (did ? places[did] : undefined), originCountryOf: (p) => (p.originAgentDid ? places[p.originAgentDid]?.country : undefined), currencyOf: (c) => (c === 'NL' ? 'EUR' : 'KES') };
+
+let seq = 0;
+function parcel(over: Partial<Parcel> = {}): Parcel {
+  seq += 1;
+  return {
+    parcelId: `P${seq}`,
+    direction: 'outbound',
+    size: 'S',
+    weightKg: 1.5,
+    originZone: 'z',
+    destZone: 'z',
+    senderMobile: '',
+    receiverMobile: '',
+    paymentMode: 'Prepaid',
+    status: 'Delivered',
+    acceptedAt: '2026-12-01T08:00:00.000Z',
+    deliveredAt: '2026-12-02T10:00:00.000Z',
+    destAgentDid: 'did:shop:nbo',
+    originAgentDid: 'did:shop:nbo',
+    currency: 'KES',
+    shipmentCost: 300,
+    platformFee: 30,
+    lastLegVehicle: 'bike',
+    scans: [],
+    ...over,
+  } as Parcel;
+}
+const many = (n: number, over: Partial<Parcel> = {}) => Array.from({ length: n }, () => parcel(over));
+const day = (rows: FactRow[], d = '2026-12-02'): FactDay => ({ day: d, builtAt: '', rows });
+
+describe('the store of facts: a daily roll-up with no people in it', () => {
+  it('counts each ended parcel once on the day it ended; money in hundredths; nothing of the person', () => {
+    const rows = rollUp([parcel(), parcel({ shipmentCost: 250.5 })], ['2026-12-02'], ctx).get('2026-12-02')!;
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ country: 'KE', city: 'Nairobi', place: 'did:shop:nbo', vehicle: 'bike', handover: 'shop', border: 'domestic', outcome: 'delivered', currency: 'KES', count: 2, grams: 3000, paid: 55050, fee: 6000 });
+    expect(JSON.stringify(rows)).not.toMatch(/Mobile|receiver|sender|P\d/);
+  });
+
+  it('is idempotent: the same parcels give the same rows, whatever their order', () => {
+    const ps = [parcel(), parcel({ destAgentDid: 'did:shop:nak', lastLegVehicle: 'van' }), parcel({ destAgentDid: 'did:shop:ams', currency: 'EUR' })];
+    const a = rollUp(ps, ['2026-12-02'], ctx);
+    const b = rollUp([...ps].reverse(), ['2026-12-02'], ctx);
+    expect(JSON.stringify([...b])).toEqual(JSON.stringify([...a]));
+  });
+
+  it('never adds two currencies: a holding paid in another money than the price is a row of its own, counting no parcel', () => {
+    const rows = rollUp([parcel({ holdingByUs: { amount: 12, currency: 'UGX' } }), parcel({ holdingByUs: { amount: 5, currency: 'KES' } })], ['2026-12-02'], ctx).get('2026-12-02')!;
+    const kes = rows.find((r) => r.currency === 'KES')!;
+    const ugx = rows.find((r) => r.currency === 'UGX')!;
+    expect(kes).toMatchObject({ count: 2, holdingByUs: 500 });
+    expect(ugx).toMatchObject({ count: 0, paid: 0, fee: 0, holdingByUs: 1200 });
+  });
+
+  it('how it ended: at the door only once at the door; returned; closed after nobody came; a test parcel never', () => {
+    expect(factEndOf(parcel({ doorLoad: { freightId: 'f', code: 'c' } }))).toBeUndefined();
+    expect(factEndOf(parcel({ doorLoad: { freightId: 'f', code: 'c', atDoorAt: '2026-12-03T09:00:00.000Z' } }))).toMatchObject({ handover: 'door', outcome: 'delivered', at: Date.parse('2026-12-03T09:00:00.000Z') });
+    expect(factEndOf(parcel({ status: 'Returned', scans: [{ at: '2026-12-04T09:00:00.000Z' } as never] }))?.outcome).toBe('returned');
+    expect(factEndOf(parcel({ status: 'Voided', disposal: { at: '2026-12-05T09:00:00.000Z', by: 'x' } }))?.outcome).toBe('unclaimed');
+    expect(factEndOf(parcel({ status: 'On_Bus' }))).toBeUndefined();
+    expect(factEndOf(parcel({ test: true }))).toBeUndefined();
+  });
+
+  it('a voided parcel is counted with nothing paid; a parcel to another country is cross-border', () => {
+    const rows = rollUp([parcel({ status: 'Voided', scans: [{ at: '2026-12-02T09:00:00.000Z' } as never] }), parcel({ originAgentDid: 'did:shop:ams' })], ['2026-12-02'], ctx).get('2026-12-02')!;
+    expect(rows.find((r) => r.outcome === 'voided')).toMatchObject({ paid: 0, fee: 0, count: 1 });
+    expect(rows.find((r) => r.outcome === 'delivered')?.border).toBe('cross');
+  });
+
+  it('the window stops a day short of the archive: an older day is never worked out again, and the sweep writes only days that changed', () => {
+    const now = Date.parse('2026-12-20T12:00:00.000Z');
+    const w = windowDays(now);
+    expect(w).toHaveLength(59);
+    expect(w[w.length - 1]).toBe('2026-12-20');
+    expect(w[0]).toBe('2026-10-23');
+    const live = [parcel({ deliveredAt: '2026-12-19T10:00:00.000Z' }), parcel({ deliveredAt: '2026-10-01T10:00:00.000Z' })];
+    const svc = new FactDaysService({ list: () => live } as never, { find: (did: string) => ({ did, location: NAIROBI, country: 'KE' }), countryOf: () => 'KE' } as never);
+    expect(svc.sweep(now)).toEqual(['2026-12-19']);
+    expect(svc.between('2026-10-01', '2026-10-01')).toEqual([]);
+    expect(svc.sweep(now)).toEqual([]);
+    live.push(parcel({ deliveredAt: '2026-12-19T11:00:00.000Z' }));
+    expect(svc.sweep(now)).toEqual(['2026-12-19']);
+    expect(svc.between('2026-12-19', '2026-12-19')[0].rows[0].count).toBe(2);
+  });
+
+  it('a city: a neighbourhood counts as its city; a point far from anything named is none', () => {
+    expect(cityAt(WESTLANDS, 'KE')).toBe('Nairobi');
+    expect(cityAt(AMSTERDAM, 'NL')).toBe('Amsterdam');
+    expect(cityAt({ lat: 3.5, lng: 39.5 }, 'KE')).toBe('');
+    expect(cityAt(NAKURU_FAR, 'KE')).not.toBe('Nairobi');
+  });
+});
+
+describe('the list of named figures: data, checked against the facts', () => {
+  it('a definition the facts carry is taken; an unknown dimension or measure is refused as a wanted fact', () => {
+    expect(definitionOf({ name: 'Bikes in capitals', measure: 'count', filters: { outcome: ['delivered'] }, share: { vehicle: ['bike'] }, split: ['capital'] })).toHaveProperty('def');
+    expect(definitionOf({ name: 'Rain', measure: 'count', filters: { weather: ['rain'] } })).toEqual({ refused: { field: 'filters.weather', wanted: 'weather' } });
+    expect(definitionOf({ name: 'Smiles', measure: 'smiles' })).toEqual({ refused: { field: 'measure', wanted: 'smiles' } });
+    expect(definitionOf({ name: 'Drones', measure: 'count', filters: { vehicle: ['drone'] } })).toEqual({ refused: { field: 'filters.vehicle', wanted: 'vehicle=drone' } });
+    expect(definitionOf({ name: 'x', measure: 'count' })).toEqual({ refused: { field: 'name' } });
+    expect(definitionOf({ name: 'Too split', measure: 'count', split: ['week', 'month'] })).toEqual({ refused: { field: 'split' } });
+  });
+
+  it('every built-in is a definition the validator takes', () => {
+    for (const f of BUILT_IN_FIGURES) expect(definitionOf(f)).toHaveProperty('def');
+  });
+
+  it('added by two: the proposer cannot approve; built-ins are fixed; a wish is kept for a fact the store does not keep', () => {
+    const facts = { between: () => [], windowStart: () => '2026-10-23', lastSweep: () => undefined } as unknown as FactDaysService;
+    const svc = new FiguresService(facts);
+    const amina = { name: 'Amina', key: 'k1' };
+    const omar = { name: 'Omar', key: 'k2' };
+    const v = svc.propose({ name: 'Vans abroad', measure: 'count', filters: { vehicle: ['van'], border: ['cross'] }, split: ['country'] }, amina);
+    expect(v.state).toBe('proposed');
+    expect(() => svc.approve(v.figure.id, amina)).toThrow();
+    expect(svc.approve(v.figure.id, omar).state).toBe('approved');
+    expect(() => svc.withdraw('deliveries-by-country', 'no longer asked', amina)).toThrow();
+    expect(svc.withdraw(v.figure.id, 'no longer asked', amina).withdrawAsked?.by).toBe('Amina');
+    expect(() => svc.approve(v.figure.id, amina)).toThrow();
+    expect(svc.approve(v.figure.id, omar).state).toBe('withdrawn');
+    expect(() => svc.propose({ name: 'Rainy days', measure: 'count', filters: { weather: ['rain'] } }, amina)).toThrow();
+    expect(svc.list(amina).wishes[0]).toMatchObject({ by: 'Amina', name: 'Rainy days', wanted: 'weather' });
+    expect(svc.list(amina).items.filter((i) => i.builtIn)).toHaveLength(BUILT_IN_FIGURES.length);
+  });
+});
+
+describe('answering a figure', () => {
+  const def = (over: Partial<FigureDefinition>): FigureDefinition => ({ id: 't', name: 'Test', measure: 'count', filters: {}, split: [], period: 'week', ...over });
+  const period = { kind: 'days' as const, from: '2026-12-01', to: '2026-12-31' };
+  const capitals: Record<string, string[]> = { KE: ['Nairobi'] };
+  const answerCtx = { scope: null, capitalsOf: (c: string) => capitals[c] ?? [] };
+
+  it('a share: the part over the whole, per capital or not — capital derived from the list when read', () => {
+    const rows = rollUp([...many(12), ...many(8, { lastLegVehicle: 'van' }), ...many(10, { destAgentDid: 'did:shop:nak', lastLegVehicle: 'car' })], ['2026-12-02'], ctx).get('2026-12-02')!;
+    const a = answerFigure(def({ share: { vehicle: ['bike'] }, split: ['capital'] }), [day(rows)], period, answerCtx);
+    expect(a.cells).toEqual([
+      { key: ['no'], deliveries: 10, share: 0 },
+      { key: ['yes'], deliveries: 20, share: 0.6 },
+    ]);
+    // The list changed: the past reads the new list.
+    const b = answerFigure(def({ share: { vehicle: ['bike'] }, split: ['capital'] }), [day(rows)], period, { scope: null, capitalsOf: () => ['Nakuru'] });
+    expect(b.cells.find((c) => c.key[0] === 'yes')).toMatchObject({ deliveries: 10, share: 0 });
+  });
+
+  it('no small groups: a cell of fewer than 10 deliveries says only that, with no sum', () => {
+    const rows = rollUp([...many(MIN_CELL), ...many(3, { destAgentDid: 'did:shop:nak' })], ['2026-12-02'], ctx).get('2026-12-02')!;
+    const a = answerFigure(def({ measure: 'paid', split: ['city'] }), [day(rows)], period, answerCtx);
+    expect(a.cells.find((c) => c.key[0] === 'Nakuru')).toEqual({ key: ['Nakuru'], currency: 'KES', small: true });
+    expect(a.cells.find((c) => c.key[0] === 'Nairobi')).toMatchObject({ deliveries: 10, value: 3000, currency: 'KES' });
+  });
+
+  it('money is split by currency, never added; a converted total beside it, marked', () => {
+    const rows = [...rollUp(many(10), ['2026-12-02'], ctx).get('2026-12-02')!, ...rollUp(many(10, { destAgentDid: 'did:shop:ams', currency: 'EUR', shipmentCost: 5 }), ['2026-12-02'], ctx).get('2026-12-02')!];
+    const a = answerFigure(def({ measure: 'paid' }), [day(rows)], period, { ...answerCtx, convert: (n, from) => ({ value: from === 'EUR' ? n : n / 100, currency: 'USD' }) });
+    expect(a.total).toEqual([
+      { key: [], currency: 'EUR', deliveries: 10, value: 50 },
+      { key: [], currency: 'KES', deliveries: 10, value: 3000 },
+    ]);
+    expect(a.converted?.find((c) => c.key[0] === '*')).toEqual({ key: ['*'], currency: 'USD', value: 80, leftOut: 0 });
+  });
+
+  it('the reader’s countries only: another country’s rows are never counted', () => {
+    const rows = [...rollUp(many(10), ['2026-12-02'], ctx).get('2026-12-02')!, ...rollUp(many(10, { destAgentDid: 'did:shop:ams', currency: 'EUR' }), ['2026-12-02'], ctx).get('2026-12-02')!];
+    const a = answerFigure(def({ split: ['country'] }), [day(rows)], period, { ...answerCtx, scope: ['NL'] });
+    expect(a.cells).toEqual([{ key: ['NL'], deliveries: 10, value: 10 }]);
+    expect(a.countries).toEqual(['NL']);
+  });
+
+  it('a week runs Sunday to Saturday', () => {
+    expect(weekStartOf('2026-12-20')).toBe('2026-12-20'); // a Sunday
+    expect(weekStartOf('2026-12-19')).toBe('2026-12-13'); // a Saturday
+    expect(periodOf('week', '2026-12-16', undefined, undefined)).toEqual({ kind: 'week', from: '2026-12-13', to: '2026-12-19' });
+    expect(periodOf('quarter', '2026-11-05', undefined, undefined)).toEqual({ kind: 'quarter', from: '2026-10-01', to: '2026-12-31' });
+    expect(periodOf('days', undefined, '2026-12-10', '2026-12-01')).toBeNull();
+    const rows = rollUp(many(10), ['2026-12-02'], ctx).get('2026-12-02')!;
+    expect(answerFigure(def({ split: ['week'] }), [day(rows)], period, answerCtx).cells[0].key).toEqual(['2026-11-29']);
+  });
+});
+
+describe('a country’s capitals, set by two', () => {
+  afterEach(() => useCountryRuleBook(undefined));
+  it('one to four names, confirmed by a second person, read by capitalCitiesOf', () => {
+    const svc = new CountryChecklistService();
+    const a = { name: 'Amina', key: 'k1' };
+    expect(() => svc.tick('NL', 'capital_cities', { value: { cities: [] }, source: 'Constitution art. 32' }, a)).toThrow();
+    svc.tick('NL', 'capital_cities', { value: { cities: ['Amsterdam', ' Den Haag ', 'amsterdam'] }, source: 'Constitution art. 32; seat of government' }, a);
+    expect(capitalCitiesOf('NL')).toEqual([]);
+    expect(() => svc.confirm('NL', 'capital_cities', a)).toThrow();
+    svc.confirm('NL', 'capital_cities', { name: 'Omar', key: 'k2' });
+    expect(capitalCitiesOf('NL')).toEqual(['Amsterdam', 'Den Haag']);
+  });
+});
+
+describe('the vehicle kind frozen on a parcel when its last leg ends', () => {
+  const vehicles: Record<string, string> = { 'did:driver:1': 'motorcycle' };
+  const of = (did: string) => vehicles[did];
+  it('at the door and at the shop drop: the driver’s vehicle then; unknown where none; none where no driver held it', () => {
+    expect(lastLegVehicleOf({ holderKind: 'driver', holderId: 'did:driver:1' }, of)).toBe('motorcycle');
+    expect(lastLegVehicleOf({ holderKind: 'driver', holderId: 'did:driver:2' }, of)).toBe('unknown');
+    expect(lastLegVehicleOf({ holderKind: 'carrier', holderId: 'x' }, of)).toBe('unknown');
+    expect(lastLegVehicleOf({ holderKind: 'shop', holderId: 'did:shop:nbo' }, of)).toBe('none');
+    expect(lastLegVehicleOf({ holderKind: 'driver', holderId: 'did:driver:1' }, () => { throw new Error('gone'); })).toBe('unknown');
+  });
+  it('never rewritten: the first stamp stands', () => {
+    const p = { custody: [{ holderKind: 'driver' as const, holderId: 'did:driver:1' }] };
+    expect(stampLastLeg(p, of)).toBe('motorcycle');
+    vehicles['did:driver:1'] = 'van';
+    expect(stampLastLeg(p, of)).toBe('motorcycle');
+  });
+});

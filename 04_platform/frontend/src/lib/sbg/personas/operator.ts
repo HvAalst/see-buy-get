@@ -1300,6 +1300,18 @@ export function createOperatorApi(sbg: SbgClient) {
       sbg.request((c) => c.POST('/v1/sbg/country-checklists/{country}/{item}/confirm', { params: { path: { country, item } }, body })),
     declineChecklist: (country: string, item: string, body: { reason: string; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/country-checklists/{country}/{item}/decline', { params: { path: { country, item } }, body })),
+    /**
+     * 2026-12-20 — the console's figures (backend figures.controller.ts): the named figures, one answered for a period over the reader's
+     * countries, and a figure proposed, approved, declined or withdrawn — one asks, a different member of staff approves.
+     */
+    figures: () => sbg.request((c) => c.GET('/v1/sbg/figures', {})),
+    figureAnswer: (figureId: string, ask: { period?: string; at?: string; from?: string; to?: string }) =>
+      sbg.request((c) => c.GET('/v1/sbg/figures/{figureId}/answer', { params: { path: { figureId }, query: ask } } as never)),
+    proposeFigure: (body: { name: string; measure: string; filters?: Record<string, string[]>; share?: Record<string, string[]>; split?: string[]; period?: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/figures', { body: body as never })),
+    approveFigure: (figureId: string, body: { by?: string }) => sbg.request((c) => c.POST('/v1/sbg/figures/{figureId}/approve', { params: { path: { figureId } }, body })),
+    declineFigure: (figureId: string, body: { reason: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/figures/{figureId}/decline', { params: { path: { figureId } }, body })),
+    withdrawFigure: (figureId: string, body: { reason: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/figures/{figureId}/withdraw', { params: { path: { figureId } }, body })),
     /** 2026-12-17 (round 5, V3) — what these waiting figures would raise at once in the country, per figure. Read only. */
     waitingLimitsImpact: (country: string, figures: Record<string, number>) =>
       sbg.request<{ country: string; current: Record<string, number>; next: Record<string, number>; raised: Record<string, number>; told?: Record<string, Record<string, number>> }>(

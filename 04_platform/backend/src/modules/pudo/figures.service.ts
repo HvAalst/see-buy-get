@@ -1,0 +1,255 @@
+import { Injectable, Optional } from '@nestjs/common';
+import { randomBytes } from 'crypto';
+import { FX_BASE, FxService } from '../../foundation/money/fx.service';
+import { PersistentMap } from '../../foundation/store/persistent-map';
+import { AgentService } from './agent.service';
+import { capitalCitiesOf } from './country-checklist';
+import { FactDaysService } from './fact-days.service';
+import { answerFigure, BUILT_IN_FIGURES, BUILT_IN_IDS, definitionOf, periodOf, type FigureAnswer, type FigureDefinition } from './figures';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
+
+/** A member of staff: by name for the record, by key to tell two apart (staff-of.ts). */
+export interface FigureStaff {
+  name: string;
+  key: string;
+}
+
+/** `proposed`: waits for a second person. `approved`: in use. `withdrawn`: taken out of use by two. `declined`: never used. */
+export type FigureState = 'proposed' | 'approved' | 'withdrawn' | 'declined';
+
+interface StoredFigure {
+  def: FigureDefinition;
+  state: FigureState;
+  proposedBy: string;
+  proposedByKey: string;
+  proposedAt: string;
+  approvedBy?: string;
+  approvedAt?: string;
+  /** Asked to be taken out of use: waits for a second person, the figure in use meanwhile. */
+  withdrawAsked?: { by: string; byKey: string; at: string; reason: string };
+  withdrawnBy?: string;
+  withdrawnAt?: string;
+  declined?: { by: string; at: string; reason: string };
+}
+
+/** A figure as the console lists it. */
+export interface FigureView {
+  figure: FigureDefinition;
+  state: FigureState | 'built_in';
+  builtIn: boolean;
+  proposedBy?: string;
+  proposedAt?: string;
+  approvedBy?: string;
+  approvedAt?: string;
+  withdrawAsked?: { by: string; at: string; reason: string };
+  /** Something about it waits for a second person, and the reader is the one who asked: they cannot approve it. */
+  mine: boolean;
+}
+
+/** A figure asked for that the facts cannot give: what was asked, by whom, when — so staff see what the store would have to keep. */
+export interface FigureWish {
+  id: string;
+  at: string;
+  by: string;
+  name: string;
+  /** The dimension, value or measure asked for that the facts do not carry. */
+  wanted: string;
+}
+
+export interface FigureList {
+  items: FigureView[];
+  wishes: FigureWish[];
+  /** When the counts were last worked out since the server started, and the first day still worked out again. */
+  counts: { lastAt?: string; windowStart: string };
+}
+
+/** Wishes kept: the last fifty. */
+const WISHES_KEPT = 50;
+const text = (v: unknown, max: number): string => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, max) : '');
+
+/**
+ * 2026-12-20 — THE LIST OF NAMED FIGURES, KEPT (figures.ts says what a figure is and how it is answered).
+ *
+ * - The BUILT-IN figures are figures.ts's own: listed first, answered like any other, never changed or withdrawn.
+ * - A figure staff ADD is proposed by one member of staff and approved by a DIFFERENT one ("a staff account takes two"); declined by
+ *   anybody, the proposer included, with why. A proposal is answered before it is approved, so the second person sees what it gives.
+ * - TAKEN OUT OF USE the same way: one asks with why, a different one approves; declining the ask keeps it in use.
+ * - A proposal the facts cannot give is refused with why, before anything is written — and kept as a wish (`figure-wishes`, the last 50),
+ *   the "wanted fact" an assistant will also log through this same door later.
+ */
+@Injectable()
+export class FiguresService {
+  private readonly figures = new PersistentMap<string, StoredFigure>('figure-definitions');
+  private readonly wishes = new PersistentMap<string, FigureWish>('figure-wishes');
+
+  constructor(
+    private readonly facts: FactDaysService,
+    @Optional() private readonly fx?: FxService,
+    @Optional() private readonly agents?: AgentService,
+  ) {}
+
+  /* ------------------------------------------------------------------ read -- */
+
+  list(me?: FigureStaff, now: number = Date.now()): FigureList {
+    const builtIn: FigureView[] = BUILT_IN_FIGURES.map((f) => ({ figure: f, state: 'built_in', builtIn: true, mine: false }));
+    const order: Record<FigureState, number> = { proposed: 0, approved: 1, withdrawn: 2, declined: 3 };
+    const own = [...this.figures.values()]
+      .filter((s) => s.state === 'proposed' || s.state === 'approved')
+      .sort((a, b) => order[a.state] - order[b.state] || (a.proposedAt < b.proposedAt ? 1 : -1))
+      .map((s) => this.shown(s, me));
+    const last = this.facts.lastSweep();
+    return {
+      items: [...builtIn, ...own],
+      wishes: [...this.wishes.values()].sort((a, b) => (a.at < b.at ? 1 : -1)),
+      counts: { ...(last ? { lastAt: last.at } : {}), windowStart: this.facts.windowStart(now) },
+    };
+  }
+
+  /**
+   * A FIGURE ANSWERED for a period, over the countries given (the reader's, or the one picked; null: every country). A built-in, one in
+   * use, or one proposed (so the second person sees what it gives before approving); never one withdrawn or declined.
+   */
+  answer(figureId: string, ask: { period?: string; at?: string; from?: string; to?: string }, scope: readonly string[] | null, now: number = Date.now()): FigureAnswer & { places?: Record<string, string> } {
+    const def = this.usable(figureId);
+    const period = periodOf(ask.period || def.period, ask.at, ask.from, ask.to, now);
+    if (!period) throw refused('VALIDATION_FAILED', said('refuse.figures.badPeriod'), { field: 'period' });
+    const fx = this.fx;
+    const answered = answerFigure(
+      { ...def, builtIn: BUILT_IN_IDS.has(def.id) },
+      this.facts.between(period.from, period.to),
+      period,
+      {
+        scope,
+        capitalsOf: (country) => capitalCitiesOf(country),
+        ...(fx
+          ? {
+              convert: (amount: number, from: string) => {
+                try {
+                  return { value: fx.convert(amount, from, FX_BASE), currency: FX_BASE };
+                } catch {
+                  return undefined;
+                }
+              },
+            }
+          : {}),
+      },
+      this.facts.windowStart(now),
+    );
+    // Split by place: each shop's or hub counter's own name beside its id (a business's name, never a person's).
+    const at = answered.how.split.indexOf('place');
+    if (at < 0 || !this.agents) return answered;
+    const places: Record<string, string> = {};
+    for (const c of answered.cells) {
+      const id = c.key[at];
+      const a = id ? this.agents.find(id) : undefined;
+      if (a?.shopName) places[id] = a.shopName;
+    }
+    return { ...answered, places };
+  }
+
+  /* ----------------------------------------------------------------- write -- */
+
+  /** A member of staff proposes a figure: checked whole first; a fact the store does not keep is refused, and the wish kept. */
+  propose(raw: unknown, by: FigureStaff, now: number = Date.now()): FigureView {
+    const checked = definitionOf(raw);
+    if ('refused' in checked) {
+      const { field, wanted } = checked.refused;
+      if (wanted) {
+        // The refusal's own record, nothing else: what was asked that the facts cannot give.
+        this.noteWish(text((raw as { name?: unknown } | null)?.name, 80), wanted, by, now);
+        throw refused('VALIDATION_FAILED', said('refuse.figures.notAFact', { wanted }), { field });
+      }
+      throw refused('VALIDATION_FAILED', field === 'name' ? said('refuse.figures.nameLength') : said('refuse.figures.partWrong', { field }), { field });
+    }
+    const id = `fig-${randomBytes(4).toString('hex')}`;
+    const at = new Date(now).toISOString();
+    const stored: StoredFigure = { def: { id, ...checked.def }, state: 'proposed', proposedBy: by.name, proposedByKey: by.key, proposedAt: at };
+    this.figures.set(id, stored);
+    return this.shown(stored, by);
+  }
+
+  /** A second, different member of staff approves what waits: a proposal (then in use) or an ask to withdraw (then out of use). */
+  approve(figureId: string, by: FigureStaff, now: number = Date.now()): FigureView {
+    const s = this.stored(figureId);
+    const at = new Date(now).toISOString();
+    if (s.state === 'proposed') {
+      if (s.proposedByKey === by.key) throw refused('FORBIDDEN', said('refuse.figures.secondPerson'));
+      const next: StoredFigure = { ...s, state: 'approved', approvedBy: by.name, approvedAt: at };
+      this.figures.set(figureId, next);
+      return this.shown(next, by);
+    }
+    if (s.state === 'approved' && s.withdrawAsked) {
+      if (s.withdrawAsked.byKey === by.key) throw refused('FORBIDDEN', said('refuse.figures.secondPerson'));
+      const next: StoredFigure = { ...s, state: 'withdrawn', withdrawnBy: by.name, withdrawnAt: at };
+      this.figures.set(figureId, next);
+      return this.shown(next, by);
+    }
+    throw refused('INVALID_STATE', said('refuse.figures.nothingWaits'));
+  }
+
+  /** Anybody declines what waits — its asker included — with why: a proposal is never used; an ask to withdraw leaves it in use. */
+  decline(figureId: string, reason: string | undefined, by: FigureStaff, now: number = Date.now()): FigureView {
+    const s = this.stored(figureId);
+    const why = text(reason, 500);
+    if (s.state !== 'proposed' && !(s.state === 'approved' && s.withdrawAsked)) throw refused('INVALID_STATE', said('refuse.figures.nothingWaits'));
+    if (why.length < 5) throw refused('REASON_REQUIRED', said('refuse.figures.reasonNeeded'), { field: 'reason' });
+    const at = new Date(now).toISOString();
+    const next: StoredFigure = s.state === 'proposed' ? { ...s, state: 'declined', declined: { by: by.name, at, reason: why } } : { ...s, withdrawAsked: undefined };
+    this.figures.set(figureId, next);
+    return this.shown(next, by);
+  }
+
+  /** A member of staff asks to take a figure in use out of use, with why: it waits for a second person. A built-in never. */
+  withdraw(figureId: string, reason: string | undefined, by: FigureStaff, now: number = Date.now()): FigureView {
+    if (BUILT_IN_IDS.has(figureId)) throw refused('FORBIDDEN', said('refuse.figures.builtInFixed'));
+    const s = this.stored(figureId);
+    if (s.state !== 'approved') throw refused('INVALID_STATE', said('refuse.figures.notInUse'));
+    if (s.withdrawAsked) throw refused('INVALID_STATE', said('refuse.figures.alreadyAsked'));
+    const why = text(reason, 500);
+    if (why.length < 5) throw refused('REASON_REQUIRED', said('refuse.figures.reasonNeeded'), { field: 'reason' });
+    const next: StoredFigure = { ...s, withdrawAsked: { by: by.name, byKey: by.key, at: new Date(now).toISOString(), reason: why } };
+    this.figures.set(figureId, next);
+    return this.shown(next, by);
+  }
+
+  /* --------------------------------------------------------------- helpers -- */
+
+  /** A figure that can be answered: built-in, proposed or in use. */
+  private usable(figureId: string): FigureDefinition {
+    const built = BUILT_IN_FIGURES.find((f) => f.id === figureId);
+    if (built) return built;
+    const s = this.figures.get(figureId);
+    if (!s || (s.state !== 'proposed' && s.state !== 'approved')) throw refused('NOT_FOUND', said('refuse.figures.noSuchFigure'));
+    return s.def;
+  }
+
+  private stored(figureId: string): StoredFigure {
+    if (BUILT_IN_IDS.has(figureId)) throw refused('FORBIDDEN', said('refuse.figures.builtInFixed'));
+    const s = this.figures.get(figureId);
+    if (!s) throw refused('NOT_FOUND', said('refuse.figures.noSuchFigure'));
+    return s;
+  }
+
+  private noteWish(name: string, wanted: string, by: FigureStaff, now: number): void {
+    const at = new Date(now).toISOString();
+    const id = `${at}-${randomBytes(3).toString('hex')}`;
+    this.wishes.set(id, { id, at, by: by.name, name, wanted });
+    const all = [...this.wishes.values()].sort((a, b) => (a.at < b.at ? 1 : -1));
+    for (const old of all.slice(WISHES_KEPT)) this.wishes.delete(old.id);
+  }
+
+  private shown(s: StoredFigure, me?: FigureStaff): FigureView {
+    const waitingKey = s.state === 'proposed' ? s.proposedByKey : s.withdrawAsked?.byKey;
+    return {
+      figure: s.def,
+      state: s.state,
+      builtIn: false,
+      proposedBy: s.proposedBy,
+      proposedAt: s.proposedAt,
+      ...(s.approvedBy ? { approvedBy: s.approvedBy, approvedAt: s.approvedAt } : {}),
+      ...(s.withdrawAsked ? { withdrawAsked: { by: s.withdrawAsked.by, at: s.withdrawAsked.at, reason: s.withdrawAsked.reason } } : {}),
+      mine: Boolean(me && waitingKey && me.key === waitingKey),
+    };
+  }
+}

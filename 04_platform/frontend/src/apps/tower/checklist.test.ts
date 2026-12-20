@@ -28,7 +28,7 @@ describe('a country’s tick list', () => {
 
   it('refuses a tick with a part unsaid, a day count out of the law’s range, or no source', () => {
     const limits = { recordRemindDays: '14', recordOverdueDays: '30', boxAtShopDays: '7', boxWithDriverDays: '2' };
-    const d = { keptDays: '30', notice: 'app', after: 'charity', shopDoes: 'to_hub', who: [], limits, hours: { shiftHours: '13', restHours: '9', breakAfterMinutes: '270', breakMinutes: '45', breakPartMinutes: '15', weekHours: '60', weeklyRestHours: '24' }, heavy: { shiftHours: '13', restHours: '11', breakAfterMinutes: '270', breakMinutes: '45', breakPartMinutes: '15' }, switches: { breakReminder: true, endForgottenShift: true, weeklyLimits: false, heavySet: false }, record: { keepWorkingWhileOutstanding: true, fleetTickCounts: true }, months: '0', returnToSender: true, senderPaysHolding: true, bags: { allowed: true, askWhereKept: false }, source: 'Unclaimed Goods Act, s. 12', note: '' };
+    const d = { keptDays: '30', notice: 'app', after: 'charity', shopDoes: 'to_hub', who: [], limits, hours: { shiftHours: '13', restHours: '9', breakAfterMinutes: '270', breakMinutes: '45', breakPartMinutes: '15', weekHours: '60', weeklyRestHours: '24' }, heavy: { shiftHours: '13', restHours: '11', breakAfterMinutes: '270', breakMinutes: '45', breakPartMinutes: '15' }, switches: { breakReminder: true, endForgottenShift: true, weeklyLimits: false, heavySet: false }, record: { keepWorkingWhileOutstanding: true, fleetTickCounts: true }, months: '0', returnToSender: true, senderPaysHolding: true, bags: { allowed: true, askWhereKept: false }, capitals: ['', '', '', ''], source: 'Unclaimed Goods Act, s. 12', note: '' };
     expect(draftBlocker('unclaimed_goods', d)).toBeNull();
     expect(draftBlocker('unclaimed_goods', { ...d, keptDays: '0' })).toBe('tower.checklist.block.days');
     expect(draftBlocker('unclaimed_goods', { ...d, keptDays: '366' })).toBe('tower.checklist.block.days');
@@ -47,6 +47,11 @@ describe('a country’s tick list', () => {
     expect(valueOf('unclaimed_goods', { ...d, returnToSender: false })).toMatchObject({ returnToSender: false });
     expect(valueOf('bags_overnight', { ...d, bags: { allowed: false, askWhereKept: true } })).toEqual({ allowed: false, askWhereKept: true });
     expect(draftBlocker('bags_overnight', { ...d, source: 'no' })).toBe('tower.checklist.block.why');
+    // 2026-12-20 — capital cities: one to four names of 2 to 60 characters; the empty boxes left out, spaces folded.
+    expect(draftBlocker('capital_cities', d)).toBe('tower.checklist.block.capitals');
+    expect(draftBlocker('capital_cities', { ...d, capitals: ['N', '', '', ''] })).toBe('tower.checklist.block.capitals');
+    expect(draftBlocker('capital_cities', { ...d, capitals: ['Addis Ababa', '', '', ''] })).toBeNull();
+    expect(valueOf('capital_cities', { ...d, capitals: ['  Den  Haag ', '', 'Amsterdam', ''] })).toEqual({ cities: ['Den Haag', 'Amsterdam'] });
   });
 
   it('2026-12-18 — the record switches, a store offered its parcel back, and bags overnight: started from the answer in force, else the defaults; each said in the answer line', () => {

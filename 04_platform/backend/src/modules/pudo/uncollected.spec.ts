@@ -382,7 +382,12 @@ describe('the journey home', () => {
     expect(offer.returnCost).toBeGreaterThan(0);
     // 2026-12-18 — the days it waited are added (the first started day already counts).
     const holding = offer.holdingCost ?? 0;
-    expect(returns.senderOfferView(parcel.parcelId, sender)).toMatchObject({ status: 'offered', amount: Math.round((offer.returnCost + holding) * 100) / 100, way: offer.returnCost, currency: offer.currency });
+    // 2026-12-20 — the sweep has already raised an offer a moment before offerFor raised this one, and the view shows the latest; their
+    // waiting days can differ by the moment each was counted. What the sender sees adds up: the way back plus the days it waited.
+    const shown = returns.senderOfferView(parcel.parcelId, sender)!;
+    expect(shown).toMatchObject({ status: 'offered', way: offer.returnCost, currency: offer.currency });
+    expect(shown.amount).toBe(Math.round((shown.way + (shown.holding ?? 0)) * 100) / 100);
+    expect(holding).toBeGreaterThanOrEqual(0);
     expect(returns.senderOfferView(parcel.parcelId, 'did:glos:person:other')).toBeUndefined();
     expect(() => returns.answerBySender(parcel.parcelId, 'did:glos:person:other', true)).toThrow(/no offer/i);
     const done = returns.answerBySender(parcel.parcelId, sender, true);

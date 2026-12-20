@@ -4437,6 +4437,246 @@
         ]
       }
     },
+    "/v1/sbg/figures": {
+      "get": {
+        "operationId": "Figures.list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every figure: built-in first, then those in use and waiting; the wishes the facts could not give; when the counts were last worked out.",
+        "tags": [
+          "Figures"
+        ]
+      },
+      "post": {
+        "operationId": "Figures.propose",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FigureProposeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Figures"
+        ]
+      }
+    },
+    "/v1/sbg/figures/{figureId}/answer": {
+      "get": {
+        "operationId": "Figures.answer",
+        "parameters": [
+          {
+            "name": "figureId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "week",
+                "month",
+                "quarter",
+                "days"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "at",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One figure answered: `period` week (Sunday to Saturday), month or quarter holding `at` (YYYY-MM-DD, today where none), or days from\n`from` to `to`. Counted over the reader's countries only (the console's country picker narrows it to one of them).",
+        "tags": [
+          "Figures"
+        ]
+      }
+    },
+    "/v1/sbg/figures/{figureId}/approve": {
+      "post": {
+        "operationId": "Figures.approve",
+        "parameters": [
+          {
+            "name": "figureId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FigureStaffDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Figures"
+        ]
+      }
+    },
+    "/v1/sbg/figures/{figureId}/decline": {
+      "post": {
+        "operationId": "Figures.decline",
+        "parameters": [
+          {
+            "name": "figureId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FigureReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Figures"
+        ]
+      }
+    },
+    "/v1/sbg/figures/{figureId}/withdraw": {
+      "post": {
+        "operationId": "Figures.withdraw",
+        "parameters": [
+          {
+            "name": "figureId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FigureReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Figures"
+        ]
+      }
+    },
     "/v1/sbg/identity/parcels/{id}/return": {
       "get": {
         "operationId": "BuyerReturn.terms",
@@ -61209,6 +61449,66 @@
           "glosShipmentId",
           "action"
         ]
+      },
+      "FigureProposeDto": {
+        "type": "object",
+        "properties": {
+          "measure": {
+            "type": "string",
+            "enum": [
+              "count",
+              "kg",
+              "paid",
+              "fee",
+              "holdingByUs"
+            ]
+          },
+          "filters": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "share": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "split": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "week",
+              "month",
+              "quarter",
+              "days"
+            ]
+          },
+          "by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "measure"
+        ]
+      },
+      "FigureStaffDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string"
+          }
+        }
+      },
+      "FigureReasonDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string"
+          }
+        }
       },
       "BuyerReturnView": {
         "type": "object",

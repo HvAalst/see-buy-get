@@ -1,0 +1,111 @@
+import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
+import { catalogueEntry } from '../../foundation/countries/catalogue';
+import { PersistentMap } from '../../foundation/store/persistent-map';
+import { AgentService } from './agent.service';
+import { cityAt, rollUp, windowDays, type FactContext, type FactDay, type FactPlace, type FactRow } from './fact-days';
+import { ParcelService } from './parcel.service';
+
+/** How often the counts are worked out again: hourly (a report of yesterday is final by morning; today's moves through the day). */
+export const FACT_SWEEP_MS = 60 * 60 * 1000;
+
+/**
+ * 2026-12-20 — THE STORE OF FACTS, KEPT (fact-days.ts says what it holds and why it holds no people). One record per day in `fact-days`,
+ * written with setMany — one write for every day that changed, never one per row. The sweep reads the live parcels once, works out
+ * every day of the window, and writes the days whose rows are not what is kept: idempotent, and a quiet hour writes nothing.
+ */
+@Injectable()
+export class FactDaysService {
+  private readonly days = new PersistentMap<string, FactDay>('fact-days');
+  /** When the last sweep ran, and how many days it wrote: said on the Figures screen. */
+  private last?: { at: string; written: number };
+
+  constructor(
+    private readonly parcels: ParcelService,
+    private readonly agents: AgentService,
+  ) {}
+
+  /** Work out the window again from the live parcels; write the days that changed. Returns the days written. */
+  sweep(now: number = Date.now()): string[] {
+    const window = windowDays(now);
+    const built = rollUp(this.parcels.list(), window, this.context());
+    const at = new Date(now).toISOString();
+    const changed: Array<[string, FactDay]> = [];
+    for (const [day, rows] of built) {
+      const kept = this.days.get(day);
+      // A day with nothing, never kept: nothing to write. A day kept, now empty (its parcels reopened): written empty.
+      if (!kept && !rows.length) continue;
+      if (kept && same(kept.rows, rows)) continue;
+      changed.push([day, { day, builtAt: at, rows }]);
+    }
+    if (changed.length) this.days.setMany(changed);
+    this.last = { at, written: changed.length };
+    return changed.map(([d]) => d);
+  }
+
+  /** The days kept from `from` to `to` (inclusive, `YYYY-MM-DD`), in order. A day never built is simply absent. */
+  between(from: string, to: string): FactDay[] {
+    return [...this.days.values()].filter((d) => d.day >= from && d.day <= to).sort((a, b) => (a.day < b.day ? -1 : 1));
+  }
+
+  /** The first day the sweep still works out again: days before it are kept as they were last built. */
+  windowStart(now: number = Date.now()): string {
+    return windowDays(now)[0];
+  }
+
+  /** When the counts were last worked out, if since the server started. */
+  lastSweep(): { at: string; written: number } | undefined {
+    return this.last;
+  }
+
+  private context(): FactContext {
+    const places = new Map<string, FactPlace | undefined>();
+    const placeOf = (did: string | undefined): FactPlace | undefined => {
+      if (!did) return undefined;
+      if (!places.has(did)) {
+        const a = this.agents.find(did);
+        const country = a ? this.agents.countryOf(a) : undefined;
+        places.set(did, a && country ? { country, city: cityAt(a.location, country), kind: a.hubCounterOf ? 'hub' : 'shop' } : undefined);
+      }
+      return places.get(did);
+    };
+    return {
+      placeOf,
+      originCountryOf: (p) => placeOf(p.originAgentDid)?.country,
+      currencyOf: (country) => catalogueEntry(country)?.currency,
+    };
+  }
+}
+
+/** The same rows, in the same order (the roll-up sorts them by key). */
+function same(a: FactRow[], b: FactRow[]): boolean {
+  return a.length === b.length && JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** 2026-12-20 — the counts worked out hourly (pattern of the other sweepers; under jest nothing ticks: a test sweeps when it means to). */
+@Injectable()
+export class FactDaysSweeper implements OnApplicationBootstrap, OnModuleDestroy {
+  private readonly logger = new Logger(FactDaysSweeper.name);
+  private timer?: ReturnType<typeof setInterval>;
+
+  constructor(private readonly facts: FactDaysService) {}
+
+  onApplicationBootstrap(): void {
+    if (process.env.JEST_WORKER_ID) return;
+    this.timer = setInterval(() => this.run(), FACT_SWEEP_MS);
+    this.timer.unref?.();
+    // The first run a minute after start, not during it: the server answers first.
+    setTimeout(() => this.run(), 60_000).unref?.();
+  }
+
+  onModuleDestroy(): void {
+    if (this.timer) clearInterval(this.timer);
+  }
+
+  private run(): void {
+    try {
+      this.facts.sweep();
+    } catch (err) {
+      this.logger.warn(`the daily counts were not worked out: ${(err as Error).message}`);
+    }
+  }
+}

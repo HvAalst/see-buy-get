@@ -54,6 +54,7 @@ import { EN_CLOSED_BOX } from './en/closed-box';
 import { EN_LEFT_ABOARD } from './en/left-aboard';
 import { EN_SHIFT_BREAKS } from './en/shift-breaks';
 import { EN_SHIFT_EXPORT } from './en/shift-export';
+import { EN_FIGURES } from './en/figures';
 import { SW_BELL } from './sw/bell';
 import { SW_DISPATCHER_A } from './sw/dispatcher-a';
 import { SW_DISPATCHER_B } from './sw/dispatcher-b';
@@ -106,6 +107,7 @@ import { SW_CLOSED_BOX } from './sw/closed-box';
 import { SW_LEFT_ABOARD } from './sw/left-aboard';
 import { SW_SHIFT_BREAKS } from './sw/shift-breaks';
 import { SW_SHIFT_EXPORT } from './sw/shift-export';
+import { SW_FIGURES } from './sw/figures';
 import { NL_BELL } from './nl/bell';
 import { NL_DISPATCHER_A } from './nl/dispatcher-a';
 import { NL_DISPATCHER_B } from './nl/dispatcher-b';
@@ -158,6 +160,7 @@ import { NL_CLOSED_BOX } from './nl/closed-box';
 import { NL_LEFT_ABOARD } from './nl/left-aboard';
 import { NL_SHIFT_BREAKS } from './nl/shift-breaks';
 import { NL_SHIFT_EXPORT } from './nl/shift-export';
+import { NL_FIGURES } from './nl/figures';
 import { AM_BELL } from './am/bell';
 import { AM_DISPATCHER_A } from './am/dispatcher-a';
 import { AM_DISPATCHER_B } from './am/dispatcher-b';
@@ -210,6 +213,7 @@ import { AM_CLOSED_BOX } from './am/closed-box';
 import { AM_LEFT_ABOARD } from './am/left-aboard';
 import { AM_SHIFT_BREAKS } from './am/shift-breaks';
 import { AM_SHIFT_EXPORT } from './am/shift-export';
+import { AM_FIGURES } from './am/figures';
 import { BG_BELL } from './bg/bell';
 import { BG_DISPATCHER_A } from './bg/dispatcher-a';
 import { BG_DISPATCHER_B } from './bg/dispatcher-b';
@@ -262,6 +266,7 @@ import { BG_CLOSED_BOX } from './bg/closed-box';
 import { BG_LEFT_ABOARD } from './bg/left-aboard';
 import { BG_SHIFT_BREAKS } from './bg/shift-breaks';
 import { BG_SHIFT_EXPORT } from './bg/shift-export';
+import { BG_FIGURES } from './bg/figures';
 
 /** Each part's English, by its file: a key is in one part only. */
 export const NOTICE_AREAS = {
@@ -317,6 +322,7 @@ export const NOTICE_AREAS = {
   'left-aboard': EN_LEFT_ABOARD,
   'shift-breaks': EN_SHIFT_BREAKS,
   'shift-export': EN_SHIFT_EXPORT,
+  'figures': EN_FIGURES,
 } as const;
 
 export const NOTICE_EN = {
@@ -372,6 +378,7 @@ export const NOTICE_EN = {
   ...EN_LEFT_ABOARD,
   ...EN_SHIFT_BREAKS,
   ...EN_SHIFT_EXPORT,
+  ...EN_FIGURES,
 } as const;
 
 export type NoticeKey = keyof typeof NOTICE_EN;
@@ -431,6 +438,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'left-aboard': SW_LEFT_ABOARD,
     'shift-breaks': SW_SHIFT_BREAKS,
     'shift-export': SW_SHIFT_EXPORT,
+    'figures': SW_FIGURES,
   },
   nl: {
     'bell': NL_BELL,
@@ -485,6 +493,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'left-aboard': NL_LEFT_ABOARD,
     'shift-breaks': NL_SHIFT_BREAKS,
     'shift-export': NL_SHIFT_EXPORT,
+    'figures': NL_FIGURES,
   },
   am: {
     'bell': AM_BELL,
@@ -539,6 +548,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'left-aboard': AM_LEFT_ABOARD,
     'shift-breaks': AM_SHIFT_BREAKS,
     'shift-export': AM_SHIFT_EXPORT,
+    'figures': AM_FIGURES,
   },
   bg: {
     'bell': BG_BELL,
@@ -593,6 +603,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'left-aboard': BG_LEFT_ABOARD,
     'shift-breaks': BG_SHIFT_BREAKS,
     'shift-export': BG_SHIFT_EXPORT,
+    'figures': BG_FIGURES,
   },
 };
 

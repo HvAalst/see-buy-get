@@ -21,7 +21,7 @@ import type { Screen } from './useTowerApp';
  */
 
 export interface NavGroup {
-  key: 'overview' | 'waiting' | 'money' | 'setup';
+  key: 'overview' | 'waiting' | 'checks' | 'money' | 'places' | 'setup' | 'tools';
   labelKey: MessageKey;
   icon: IconName;
   screens: Screen[];
@@ -44,11 +44,27 @@ export const NAV_GROUPS: NavGroup[] = [
     // `support` belongs here rather than in a group of its own: somebody looking a parcel up is doing it
     // because a person is waiting on the other end of a phone.
     // Messages first: a person wrote to us, and is waiting for an answer.
-    screens: ['messages', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'risks', 'imports', 'reports', 'support'],
+    screens: ['messages', 'cases', 'hazards', 'claims', 'disposal', 'reports', 'support'],
   },
-  { key: 'money', labelKey: 'tower.group.money', icon: 'wallet', screens: ['money'] },
-  { key: 'setup', labelKey: 'tower.group.setup', icon: 'edit', screens: ['settings', 'companies', 'company', 'rates', 'zones', 'zoneprices', 'hubdensity', 'corridors', 'borders', 'abroad', 'presence', 'documents', 'languages', 'pictures', 'connections', 'codes', 'rules', 'files', 'training', 'staffreads'] },
+  // 2026-12-20 (the owner: "the side bar is very crowded, fold it into a few categories under icons"): the
+  // fifteen queues split in two — a PERSON waiting on an answer (above), and a RECORD waiting on a check
+  // (here). Both are work, so both carry a count.
+  {
+    key: 'checks',
+    labelKey: 'tower.group.checks',
+    icon: 'badge',
+    screens: ['approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'risks', 'imports'],
+  },
+  { key: 'money', labelKey: 'tower.group.money', icon: 'wallet', screens: ['money', 'figures'] },
+  // Setup's twenty screens split in three: what we charge and where; who we are and what we hold to; the
+  // staff's own tools.
+  { key: 'places', labelKey: 'tower.group.places', icon: 'pin', screens: ['rates', 'zones', 'zoneprices', 'hubdensity', 'corridors', 'borders', 'abroad', 'presence'] },
+  { key: 'setup', labelKey: 'tower.group.setup', icon: 'edit', screens: ['settings', 'companies', 'company', 'documents', 'rules', 'codes', 'files'] },
+  { key: 'tools', labelKey: 'tower.group.tools', icon: 'person', screens: ['languages', 'pictures', 'connections', 'training', 'staffreads'] },
 ];
+
+/** The groups whose screens are work: only these carry a count. */
+export const WORK_GROUPS: ReadonlySet<NavGroup['key']> = new Set(['waiting', 'checks']);
 
 /**
  * What each screen is CALLED and what it is drawn as, in one place.
@@ -81,6 +97,7 @@ export const SCREEN_META: Record<Screen, { labelKey: MessageKey; icon: IconName 
   // What people wrote from the help's "Write to us" (2026-10-22).
   messages: { labelKey: 'tower.nav.messages', icon: 'mail' },
   money: { labelKey: 'tower.nav.money', icon: 'wallet' },
+  figures: { labelKey: 'tower.nav.figures', icon: 'grid' },
   companies: { labelKey: 'tower.nav.companies', icon: 'grid' },
   company: { labelKey: 'tower.nav.company', icon: 'badge' },
   settings: { labelKey: 'tower.nav.settings', icon: 'edit' },
@@ -139,7 +156,7 @@ export function groupsFor(available: Screen[]): NavGroup[] {
  * claim from "we have not looked yet" and is the one thing a queue count must never get wrong.
  */
 export function groupBadge(group: NavGroup, counts: Partial<Record<Screen, number | null>>): number | null {
-  if (group.key !== 'waiting') return null;
+  if (!WORK_GROUPS.has(group.key)) return null;
   const known = group.screens.map((s) => counts[s]).filter((n): n is number => typeof n === 'number');
   return known.length ? known.reduce((a, b) => a + b, 0) : null;
 }

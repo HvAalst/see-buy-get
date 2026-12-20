@@ -10,6 +10,7 @@ import { RETURN_OFFER_TTL_H, measuredFactor } from './pudo.config';
 import { Parcel, ReturnOffer } from './pudo.types';
 import { AgentService } from './agent.service';
 import { returnToSenderOn, senderPaysHoldingOn } from './country-checklist';
+import { addedHolding } from './fact-days';
 import { refused } from './notice-words/refuse';
 import { number, said } from './notice-words/say';
 import { codeSaid } from './notice-words/codes';
@@ -295,6 +296,9 @@ export class ReturnService {
     if (owed.amount > 0) {
       this.gate.payLabour(open.fromAgentDid, owed.amount, parcel.parcelId, 'parcel', parcel.sellerEntityId, 'holding');
       parcel.holdingSettled = (parcel.holdingSettled ?? 0) + owed.amount;
+      // 2026-12-20 — not added to what the sender pays (the country's switch is off, or no rate between the two moneys): SeeBuyGet
+      // carries it, kept for the daily counts (fact-days.ts, holdingByUs).
+      if (!holding) parcel.holdingByUs = addedHolding(parcel.holdingByUs, owed.amount, owed.currency);
     }
     this.shelf.release(open.fromAgentDid, parcel.parcelId);
     this.parcels.closeAsReturned(parcel.parcelId, back.parcelId);

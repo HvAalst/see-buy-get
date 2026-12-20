@@ -88,7 +88,7 @@ export const RECHECK_MONTHS_BOUNDS = Object.freeze({ least: 6, most: 60 });
  * hold, and a country is never kept from switching on for want of them. Set the same way — an administrator of the country gives the
  * four figures with why, a second member of staff confirms — and read by ONE function, `waitingLimitsOf`.
  */
-export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight'] as const;
+export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities'] as const;
 export type SettingItem = (typeof SETTING_ITEMS)[number];
 /** Every line a country's tick list keeps: what its law says (CHECKLIST_ITEMS) and its own figures (SETTING_ITEMS). */
 export type CountryItem = ChecklistItem | SettingItem;
@@ -133,6 +133,47 @@ export interface ChecklistValues {
   driver_hours: DriverDayFigures & Partial<Omit<DriverHours, keyof DriverDayFigures>>;
   /** 2026-12-18 (L97) — bags kept aboard a driver's vehicle overnight (BagsOvernight, below). */
   bags_overnight: BagsOvernight;
+  /** 2026-12-20 — the country's capital city or cities (CapitalCities, below). */
+  capital_cities: CapitalCities;
+}
+
+/**
+ * 2026-12-20 — A COUNTRY'S CAPITAL CITY OR CITIES (the console's figures, step 1: "bike deliveries in capital cities"): one or more names —
+ * some countries have a capital and a separate seat of government (the Netherlands: Amsterdam and Den Haag). Set by an administrator of
+ * the country with why, confirmed by a second member of staff, like the rest of its own figures. Until set, the country has none, and a
+ * figure split by capital says so. Matched against the city a parcel ended in by its normalised name (fact-days.ts cityKey), WHEN A
+ * FIGURE IS READ — never stored on the counts — so a change applies to the past too.
+ */
+export interface CapitalCities {
+  cities: string[];
+}
+/** At most this many, each this long at most: a capital and a seat of government, with room to spare. */
+export const CAPITAL_CITIES_MOST = 4;
+export const CAPITAL_CITY_CHARS = { least: 2, most: 60 } as const;
+
+/** 2026-12-20 — THE COUNTRY'S CAPITAL CITIES, as two members of staff confirmed them; none where nobody has. */
+export function capitalCitiesOf(country: string | undefined): string[] {
+  const c = code(country);
+  const set = c ? book?.answerOf(c, 'capital_cities') : undefined;
+  return [...(set?.cities ?? [])];
+}
+
+/** 2026-12-20 — the names typed, trimmed, blanks and repeats (any case) left out; refused (the reason's field) where one is too short or too long, or none or too many. */
+export function capitalCitiesBad(raw: unknown): { cities: string[] } | { field: string } {
+  if (!Array.isArray(raw)) return { field: 'cities' };
+  const seen = new Set<string>();
+  const cities: string[] = [];
+  for (const name of raw) {
+    if (typeof name !== 'string') return { field: 'cities' };
+    const t = name.trim().replace(/\s+/g, ' ');
+    if (!t) continue;
+    if (t.length < CAPITAL_CITY_CHARS.least || t.length > CAPITAL_CITY_CHARS.most) return { field: 'cities' };
+    if (seen.has(t.toLowerCase())) continue;
+    seen.add(t.toLowerCase());
+    cities.push(t);
+  }
+  if (!cities.length || cities.length > CAPITAL_CITIES_MOST) return { field: 'cities' };
+  return { cities };
 }
 
 /**

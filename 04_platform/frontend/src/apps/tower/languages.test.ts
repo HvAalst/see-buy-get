@@ -47,8 +47,8 @@ describe('the review sheet', () => {
     expect(placeholderList(english['a.count'])).toEqual(['{n}']);
   });
 
-  it('is the console’s Languages screen, in its Setup group', () => {
-    expect(readFileSync('src/apps/tower/nav.ts', 'utf8')).toMatch(/'documents', 'languages'/);
+  it('is the console’s Languages screen, in its Staff tools group (2026-12-20)', () => {
+    expect(readFileSync('src/apps/tower/nav.ts', 'utf8')).toMatch(/key: 'tools'[^\n]*screens: \['languages'/);
     const screen = readFileSync('src/apps/tower/screens/LanguagesScreen.tsx', 'utf8');
     expect(screen).toMatch(/client\.api\.reviewWord\(locale, country, row\.key, body\)/);
     expect(screen).toMatch(/reviewProblem\(row\.english, body\.text\)/);

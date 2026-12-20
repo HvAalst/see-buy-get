@@ -72,6 +72,7 @@ import {
   HOURS_LABEL,
   HOURS_SWITCHES,
   SETTING_DEFAULT,
+  CAPITAL_CITY_CHARS,
   BAGS_HINT,
   BAGS_LABEL,
   BAGS_SWITCHES,
@@ -1181,6 +1182,17 @@ function TickForm({ item, draft, set }: { item: ChecklistItem; draft: ChecklistD
             ))}
           </div>
         </>
+      ) : item === 'capital_cities' ? (
+        // 2026-12-20 — the capital city or cities: a capital and a seat of government where a country has both.
+        <div class="twr-corridorform" data-capitals>
+          {draft.capitals.map((c, i) => (
+            <label key={i} class="cfield">
+              <span class="cfield__label">{t('tower.checklist.capitals.field', { n: i + 1 })}</span>
+              <input class="cinput" maxLength={CAPITAL_CITY_CHARS.most} value={c} onInput={(e) => set({ capitals: draft.capitals.map((x, j) => (j === i ? e.currentTarget.value : x)) })} />
+            </label>
+          ))}
+          <p class="chint">{t('tower.checklist.capitals.hint')}</p>
+        </div>
       ) : item === 'bags_overnight' ? (
         // 2026-12-18 (L97) — bags kept aboard overnight: two switches, each with one line saying what it does.
         <div style="margin-top:8px">

@@ -30,6 +30,7 @@ import { DriverService, idUnseen } from './driver.service';
 import { SecurityDeclarationService } from './security-declaration.service';
 import { RiskRegisterService } from './risk-register.service';
 import { Agent, Birthplace, HandoverManifest, ConsumerParcelView, RunningLate, CustodyKind, CustodyLeg, DisputeDecision, DisputeOrigin, DisputeOutcomeView, Parcel, ParcelDirection, ParcelWeightFound, ParcelScan, ParcelSize, ParcelStatus, PaymentMode, PaidOnline, PhygitalLabel, ShippingPolicy, LOSABLE_STATUSES, isCollectable, type WaitingTerms, JourneyPlan, CustomsDeclaration, ParcelBorder, inCustoms, abroadAsideAt, COUNTER_REFUSAL_REASONS, type CounterRefusalReason } from './pudo.types';
+import { stampLastLeg } from './last-leg';
 import type { PublicWay } from './parcel-way';
 import { foundNoteOf, scanNoteOf, scanShown, type ScanShown } from './load-shown';
 import { currencyForJurisdiction } from '../../foundation/money/currency';
@@ -2418,6 +2419,7 @@ export class ParcelService implements OnApplicationBootstrap {
     parcel.otpAttempts = 0;
     parcel.otpLockedAt = undefined;
     parcel.binSlot = slot;
+    this.stampLastLeg(parcel); // 2026-12-20 — the vehicle of the leg ending here, before the hand-over closes it
     this.handTo(parcel, 'shop', destAgentDid, said('custodyNote.arrivedAtCollectionPoint'), step);
     this.routeKeeper?.arrived(parcel, destAgentDid, destAgentDid); // 2026-11-06 — never refused: kept, and planned on from here
     parcel.readyAt = step.at; // when the wait began — see Parcel.readyAt; on the shelf since it arrived, however late we heard
@@ -2553,6 +2555,7 @@ export class ParcelService implements OnApplicationBootstrap {
    */
   private shelveHere(parcel: Parcel, agentDid: string, step: Step, note: string | Said): void {
     parcel.status = 'Ready_For_Pickup';
+    this.stampLastLeg(parcel); // 2026-12-20 — never left the shop's hands: no vehicle (last-leg.ts)
     parcel.destAgentDid = agentDid;
     if (!parcel.otp && !parcel.collectionCode) parcel.otp = releaseOtp();
     parcel.otpAttempts = 0;
@@ -3848,6 +3851,7 @@ export class ParcelService implements OnApplicationBootstrap {
     // parcel that nobody has yet tried to collect).
     parcel.otpAttempts = 0;
     parcel.otpLockedAt = undefined;
+    this.stampLastLeg(parcel); // 2026-12-20 — the vehicle of the leg ending here, before the hand-over closes it
     this.handTo(parcel, 'shop', agentDid, said('custodyNote.shelvedAtCollectionPoint'));
     this.routeKeeper?.arrived(parcel, agentDid, agentDid); // 2026-11-06 — never refused: kept, and planned on from here
     parcel.readyAt = new Date().toISOString(); // when the wait began — see Parcel.readyAt
@@ -4008,6 +4012,7 @@ export class ParcelService implements OnApplicationBootstrap {
     if (!parcel.doorLoad || parcel.status !== 'Delivered') throw refused('INVALID_STATE', said('refuse.parcel.parcelIdIsNotOnItsWay', { parcelId }));
     if (parcel.doorLoad.atDoorAt) return parcel;
     parcel.doorLoad = { ...parcel.doorLoad, atDoorAt: at };
+    this.stampLastLeg(parcel); // 2026-12-20 — the vehicle of the door driver's leg, ending at the door
     this.handTo(parcel, 'receiver', parcel.receiverPhoneHash ?? 'receiver', receivedBy ? said('custodyNote.atItsDoorReceivedBy', { name: receivedBy }) : said('custodyNote.atItsDoor'), { at });
     this.endCustody(parcel);
     this.media.anchorParcelTerminal(parcelId);
@@ -5291,6 +5296,14 @@ export class ParcelService implements OnApplicationBootstrap {
   /** The same, for a step on this parcel that is written elsewhere (a bag filled). Nothing is written here. */
   stepOf(parcelId: string, observedAt: string | undefined): Step {
     return this.stepAt(this.require(parcelId), observedAt);
+  }
+
+  /**
+   * 2026-12-20 — THE KIND OF VEHICLE OF THE LEG ENDING NOW, frozen on the parcel once (last-leg.ts): the vehicle the driver holding it is
+   * coupled to at this moment, `unknown` where none, `none` where no driver held it. Called before the hand-over that closes the leg.
+   */
+  private stampLastLeg(parcel: Parcel): void {
+    stampLastLeg(parcel, (did) => this.fleet.vehicleForDriver(did)?.vehicleClass);
   }
 
   /** Close the chain: nobody holds it any more (it was delivered, or it never left). */

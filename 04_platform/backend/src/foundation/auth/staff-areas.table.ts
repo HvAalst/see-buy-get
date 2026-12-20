@@ -296,6 +296,14 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/country-checklists/:country/:item/tick': 'admin',
   'POST sbg/country-checklists/:country/:item/confirm': 'admin',
   'POST sbg/country-checklists/:country/:item/decline': 'admin',
+  // 2026-12-20 — the console's figures: read by every working role (counts, never people); a figure added, approved, declined or
+  // withdrawn by staff who keep the money — the practice of finance owning the reporting catalogue — one asks, a different one approves.
+  'GET sbg/figures': 'any',
+  'GET sbg/figures/:figureId/answer': 'any',
+  'POST sbg/figures': 'money',
+  'POST sbg/figures/:figureId/approve': 'money',
+  'POST sbg/figures/:figureId/decline': 'money',
+  'POST sbg/figures/:figureId/withdraw': 'money',
   // 2026-12-13 — the staff library (Setup › Files): any working role, in the reader's countries. One door serves every folder,
   // so the folder that is administration's alone is kept inside (staff-files.service.ts); deleting at once is administration's.
   'GET sbg/staff-files': 'any',

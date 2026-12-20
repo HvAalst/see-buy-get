@@ -149,6 +149,18 @@
   margin-top: 12px;
 }
 
+/* The console's folding sidebar: groups sit closer, because each is one row until it is opened. */
+.cons__rail--folds {
+  padding-top: 10px;
+}
+
+.cons__rail--folds .cons__railgroup + .cons__railgroup {
+  margin-top: 4px;
+}
+
+/* A GROUP IS A ROW THAT OPENS (2026-12-20): icon, name in sentence case, a count while closed, and an arrow that
+   says whether it is open. Only one group is open at a time; the screens of the open one sit beneath it, set in.
+   The console's own; the Business and Partner sidebars keep .cons__railhead, a heading over a list. */
 .cons__railhead {
   font-size: 11px;
   font-weight: 700;
@@ -156,6 +168,46 @@
   text-transform: uppercase;
   color: var(--tx3);
   padding: 6px 10px 8px;
+}
+
+.cons__railfold {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: calc(var(--c-ctl-h) + 4px);
+  padding: 6px 10px;
+  border-radius: var(--r-ctl);
+  color: var(--tx);
+  font-size: var(--c-fs);
+  font-weight: 700;
+  text-align: left;
+}
+
+.cons__railfold:hover {
+  background: var(--panel);
+}
+
+/* The group holding the open screen keeps a mark while closed, in weight AND a side bar, never colour alone. */
+.cons__railfold--here {
+  box-shadow: inset 3px 0 0 var(--org);
+}
+
+.cons__railchev {
+  margin-left: auto;
+  display: inline-flex;
+  color: var(--tx3);
+}
+
+.cons__railfold .cons__railcount + .cons__railchev {
+  margin-left: 8px;
+}
+
+.cons__raillinks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 0 8px 14px;
 }
 
 .cons__railitem {

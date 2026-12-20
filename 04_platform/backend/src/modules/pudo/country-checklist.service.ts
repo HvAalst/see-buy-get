@@ -5,6 +5,7 @@ import { CompanyReadinessService } from '../../foundation/entity/company-readine
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import {
   bagsOvernightOf,
+  capitalCitiesBad,
   CHECKLIST_ITEMS,
   criminalRecordRuleOf,
   CRIMINAL_RECORD_DEFAULT,
@@ -318,6 +319,12 @@ export class CountryChecklistService implements CountryRuleBook, OnModuleDestroy
       const wrong = driverHoursBad(hours);
       if (wrong) throw refused('VALIDATION_FAILED', said('refuse.checklist.hoursOutOfBounds'), { field: wrong });
       return hours as unknown as ChecklistValues[K];
+    }
+    if (item === 'capital_cities') {
+      // 2026-12-20 — one to four city names, each 2 to 60 letters, repeats left out.
+      const checked = capitalCitiesBad(v.cities);
+      if ('field' in checked) throw bad(checked.field);
+      return checked as ChecklistValues[K];
     }
     if (item === 'bags_overnight') {
       // 2026-12-18 (L97) — the two switches, each a yes or a no; one left out is the one in force (else the default).

@@ -146,7 +146,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     title: "Setting up a fleet",
     summary: "A fleet signs itself up on the front page with its four papers, and one member of staff looks at them. Or network staff register it here and put its four papers on record, and a second member of staff approves them. Either way its bond is then recorded, and its people sign in with their own phone number and PIN.",
     steps: [
-      "Waiting on you, then Joining the network, then Fleets. Open “Register a fleet” and fill in the company, its country, its depot, its owner, its three numbers (business registration, transport operator’s licence, tax) and the phone number of its first manager. Press Register the fleet.",
+      "Checks and approvals, then Joining the network, then Fleets. Open “Register a fleet” and fill in the company, its country, its depot, its owner, its three numbers (business registration, transport operator’s licence, tax) and the phone number of its first manager. Press Register the fleet.",
       "On the fleet’s row, choose a photograph or scan of each of the four papers: the certificate of registration, the transport operator’s licence, the owner’s ID and a proof of address. Press Put on record.",
       "A different member of staff opens the same screen, looks at the four pictures and presses Approve its papers. Whoever put them on record sees no such button.",
       "When the fleet’s operating bond has been received, press Record the bond. The fleet is now active.",
@@ -156,7 +156,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Papers that are not right are sent back with the reason, by either of you. The row then asks for the four pictures again, and shows who sent them back and why.",
       "Why it takes two: one person entering a company’s papers and approving them is one person letting a carrier onto the network alone. The number beside Joining the network counts a fleet whose papers are waiting for you, and not one that is waiting for a colleague.",
       "A fleet can be registered only in a country that is switched on. Once it is active, the fleet keeps its own papers and people in the Fleet app; staff who hold vetting issue a new code under At a glance (under Overview), then The fleets, then New code.",
-      "To stop an active fleet from taking new work: under Waiting on you, then Joining the network, then Fleets, on the fleet’s row press “Stop this fleet”, write why under “Why the fleet is stopped”, and press “Stop the fleet”. From then on it takes on nothing new, and it finishes what is under way: loads aboard, runs already sold and orders already placed. Its office reads your words at the top of its home screen and in the bell; its drivers read only that it is stopped. Your name is kept in the fleet’s “History”, which only staff read. On a live server this needs your own staff sign-in. To lift the stop, on the same row press “Let it work again”, write why under “Why it may work again”, and press “Lift the stop”. Orders taken back from it at the stop are not offered to it again by themselves."
+      "To stop an active fleet from taking new work: under Checks and approvals, then Joining the network, then Fleets, on the fleet’s row press “Stop this fleet”, write why under “Why the fleet is stopped”, and press “Stop the fleet”. From then on it takes on nothing new, and it finishes what is under way: loads aboard, runs already sold and orders already placed. Its office reads your words at the top of its home screen and in the bell; its drivers read only that it is stopped. Your name is kept in the fleet’s “History”, which only staff read. On a live server this needs your own staff sign-in. To lift the stop, on the same row press “Let it work again”, write why under “Why it may work again”, and press “Lift the stop”. Orders taken back from it at the stop are not offered to it again by themselves."
     ]
   },
   {
@@ -187,7 +187,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     title: "What a parcel costs and what each step pays",
     summary: "Each country’s company keeps its own list of amounts, in its own money: what a parcel costs a shop’s float, and what a shop, a hub or a driver is paid for each step. Network staff and that company’s own administrators set it.",
     steps: [
-      "Setup, then Rates & tax. Choose the company. Below the table of rates: “What a parcel costs, what each step pays, and what the road starts from”. Its boxes are what a parcel costs a shop’s float and what each step pays; under “What the road starts from.”, a vehicle’s rate per kilometre and a truck’s loading fee, where a vehicle’s owner names none; and in the Netherlands, under “Paid straight to the carrier, by Mollie.”, our fee on a payment by Mollie.",
+      "Prices and places, then Rates & tax. Choose the company. Below the table of rates: “What a parcel costs, what each step pays, and what the road starts from”. Its boxes are what a parcel costs a shop’s float and what each step pays; under “What the road starts from.”, a vehicle’s rate per kilometre and a truck’s loading fee, where a vehicle’s owner names none; and in the Netherlands, under “Paid straight to the carrier, by Mollie.”, our fee on a payment by Mollie.",
       "Type a figure in the box of the amount you want to set, in that company’s currency. An empty box stands at the figure shown greyed in it, which is what every company starts from. Type 0 for a step the company pays nothing for.",
       "Read the line under the boxes before you save: what one parcel taken in at a counter brings in, and what sorting, shelving and handing it over pay out. When the second is more than the first it says so — “more than it brings in” — which nearly always means a figure is in the wrong box.",
       "Press Save. The change is listed under “What changed, and who changed it”, with your name and what the figure was before."
@@ -209,7 +209,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     title: "Account moves: two of us move an account for somebody locked out",
     summary: "Somebody who has lost their phone number, forgotten their PIN and cannot read their recovery email asks for their account to be moved to a new number. One member of staff checks who is asking, and a second approves.",
     steps: [
-      "Open Account moves, under Waiting on you. The person gives you a reference, such as MV-ABCD-2345: open the request with that reference.",
+      "Open Account moves, under Checks and approvals. The person gives you a reference, such as MV-ABCD-2345: open the request with that reference.",
       "Ask them for both phone numbers and compare the last three digits with the screen. No whole phone number is ever shown.",
       "Read The account it names: who is on it, whether a national ID is on record, and any warning tag on it. Check who is asking. Where the account has an ID on record, ask to see it.",
       "Write what you checked and how, then press I checked who is asking. Nothing moves yet.",
@@ -235,7 +235,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     title: "ID disputes: two of us say whose national ID it is",
     summary: "Two people say one national ID number is theirs. One holds it on a driver or shop registration; the other was refused. Each sends three photographs. One member of staff says whose it is, and a second approves.",
     steps: [
-      "Open ID disputes, under Waiting on you, and open the dispute. The two people are side by side: the one who was refused, and the one who holds the number.",
+      "Open ID disputes, under Checks and approvals, and open the dispute. The two people are side by side: the one who was refused, and the one who holds the number.",
       "Look at each first picture. It should show the person’s face, their ID card, and their own reference handwritten on paper. The reference to look for is shown beside each person. A picture without it was not taken for this.",
       "Open the close-ups and read the number on each card. Type it under that person and press Check this number. You are told whether it is the disputed number. The number is not kept.",
       "If a picture is blurred, has glare on the card, or has no reference in it, write what is wrong and press Ask them to take the photographs again. They read your words and have another week.",
@@ -266,7 +266,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     title: "Connections: routing, the adviser, email, push and texts",
     summary: "The Connections screen says whether the services this server leans on are set up and answering: the routing server and the adviser behind the fleets’ planning, and email, push and the text that carries a code for everybody.",
     steps: [
-      "Open Connections, under Setup. Only SeeBuyGet staff see it.",
+      "Open Connections, under Staff tools. Only SeeBuyGet staff see it.",
       "Read the word beside each service: Not set up, Set up, not asked yet, Answering, or Not answering. The line under it says what the last plan, or the last office to ask, met.",
       "For the routing server, tap Check it now. It asks for the road distance between a fleet’s depot and a place a little way off it, and says what came back.",
       "For Email and for Push to a phone, read whether anything leaves this server at all. Kept, not sent means each one is written and kept on the server, and reaches nobody.",
@@ -695,7 +695,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     title: "Containers: reading an import",
     summary: "Containers shows goods on their way in, by sea or by air, the papers they need, and the agent appointed to clear them. Staff read over the network’s shoulder: these are somebody else’s papers, and nothing here is staff’s to act on.",
     steps: [
-      "Open Containers, under Waiting on you. Only staff who hold support see it.",
+      "Open Containers, under Checks and approvals. Only staff who hold support see it.",
       "Find one with “Search”: its code, container number, goods, port or agent.",
       "Open it: the route, the agent, and how many of the papers asked for are accepted."
     ],
@@ -730,7 +730,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     title: "Pictures for the pickers",
     summary: "The network ships a drawing for every option a person chooses between. Upload your own where the drawing does not match what arrives at your counters.",
     steps: [
-      "Open Pictures, under Setup. Only staff who hold administration see it.",
+      "Open Pictures, under Staff tools. Only staff who hold administration see it.",
       "Choose “Which vocabulary”: “Packaging”, “Truck bodies”, “Handling kit” or “Cargo nature”. The count says how many options are illustrated, and how many of them are yours.",
       "On an option, press “Upload”, “Use your own” or “Replace”, and choose a picture. It is scaled down before it is uploaded.",
       "To go back to the network’s drawing, press “Revert”."
@@ -748,7 +748,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     title: "Where hubs are needed",
     summary: "A country’s zones on a map, coloured by how far their shops are from a hub or by their parcels; its hubs and how full they run; what the map suggests, each with its reason; and the hub list staff work through. It suggests; you decide. It never approves, moves or closes a hub.",
     steps: [
-      "Open Where hubs are needed, under Setup, and choose the country. Only staff who hold administration see it. It needs the country’s zones in force.",
+      "Open Where hubs are needed, under Prices and places, and choose the country. Only staff who hold administration see it. It needs the country’s zones in force.",
       "Switch between “Coverage” and “Demand”. The key under the map shows each colour and mark with its word beside it. Coverage: within reach of a hub, far (within twice that), or too far. Demand: the darker a zone, the more parcels in the last 30 days. Hover over a zone to read its own numbers and words; a hub that is down is a cross.",
       "Read the suggestions — “A hub is needed”, “An extra hub is needed”, “Too close”, “A gap on the road”, “A hub is a bottleneck” — each with its reason in figures.",
       "Under “How the hubs run”: the days full of the last 14, what each sorts a day, and the bags waiting for room.",
@@ -789,7 +789,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     title: "Zones: a country’s map of zones",
     summary: "A country’s company brings in its official areas once, groups them into zones in a draft, puts each zone in one of its price groups, and publishes the map from a date. Shops and hubs take the zone their pin lies in.",
     steps: [
-      "Open Zones, under Setup, and choose the “Country”. Only staff who hold administration see it.",
+      "Open Zones, under Prices and places, and choose the “Country”. Only staff who hold administration see it.",
       "No zones yet? Under “Bring in your country’s areas”, choose the “Boundary file”, say “Where it comes from”, “Its licence” and the credit it asks for, and press “Bring them in”. Each area becomes a zone of its own in a draft. Where a first map is proposed, “Start from the proposed map” opens it as a draft instead.",
       "Under “Price groups”, name up to 8 groups in your own words and press “Save the groups”.",
       "On the map, tap areas to choose them, then “Move them” to a zone or “Make them a new zone”. Merge chosen zones into one, rename a zone, and put each in a group.",
@@ -811,7 +811,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     title: "Prices: a country’s price card",
     summary: "Each country chooses how parcels are priced: a fixed card, one price for each size anywhere, or by factors, a zones card. A card is drafted, made ready, and approved by a second person from a date at least the country’s notice ahead.",
     steps: [
-      "Open Prices, under Setup, and choose the country. Only staff who hold administration see it.",
+      "Open Prices, under Prices and places, and choose the country. Only staff who hold administration see it.",
       "Under “How parcels are priced here”, choose “A fixed card” or “By factors”, and press “Save”.",
       "Press “Start a fixed card” or “Start a zones card”. A zones card needs the country’s zones published first.",
       "Fill in the prices: for a fixed card, a price for each size; for a zones card, the bands, the prices by band and weight, “Charges for each end”, and “Weight, surcharges and rounding”. Press “Save the card”. “Try a price” shows what a parcel would cost on it.",
@@ -932,7 +932,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     title: "Joining the network: shops, drivers and hubs",
     summary: "Shops, drivers and hubs waiting to be let onto the network, riders’ ID photos, drivers’ new badge photos, and fleets being set up. Until somebody decides, they wait.",
     steps: [
-      "Open Joining the network, under Waiting on you. Only staff who hold vetting see it. The number beside it counts what waits for you.",
+      "Open Joining the network, under Checks and approvals. Only staff who hold vetting see it. The number beside it counts what waits for you.",
       "Shops: each row gives the shop, its shelf, its kit and the documents attached, and shows them under it: the trading licence first, then the owner’s ID, then the front of the shop. Tap one to see it full size, and read them. Only staff who check papers in the shop’s country see them, and the ID photo is deleted when you decide, either way; refused, the licence and the front are deleted too. Press “Let them in”, type under “Trading licence valid until, as you read it” the last day written on the licence, and press “Let them in” again. A row that says “Placed from its address” cannot be let in yet: its button stays switched off, and the row says the shop drops its own pin first, in its Shop app. You can still refuse it.",
       "To refuse, press “Refuse”, say under “Why are you refusing this application?” what was wrong and what to send instead, and press “Refuse and tell them”. The shop is shown your words.",
       "Driver applications: new couriers, and drivers in no fleet asking to ride for themselves. Read the licence and papers. Where the law of the driver’s country asks it (its tick list under Where we operate), tick “I have cleared the criminal-record check”; elsewhere no box is shown; then let them in, or refuse with a reason. Both photos are deleted when you decide, either way.",
@@ -958,7 +958,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     title: "Badge photos: a new face for a driver’s badge",
     summary: "A fleet office, or a courier for themselves, can send a new badge photo at any time, with a photo of the driver’s ID. Every counter shows the badge photo before it hands a driver anything, so no counter shows a new face until a member of staff has compared it with the ID here.",
     steps: [
-      "Open Joining the network, under Waiting on you. Only staff who hold vetting see it. “Badge photos” lists each driver waiting, who sent the photo, and when.",
+      "Open Joining the network, under Checks and approvals. Only staff who hold vetting see it. “Badge photos” lists each driver waiting, who sent the photo, and when.",
       "Open the photos under “What was sent: the new face, then the ID”, and the face counters show today under “What counters show now”.",
       "Look that the face is the face on the ID. Type the ID number under “The ID number, as you read it on the photo”, reading it off the photo, never copying it from the driver’s record. Press “Same face: accept”. A number that is not the one the driver signed up with is refused, and nothing changes. If the ID card was renewed, its number is new: see the next step.",
       "A renewed card: with the new number typed above as you read it on the photo, press “The card was renewed”, then “Read the renewed card’s number”. A second, different member of staff opens the same driver, reads the number on the photo, types it and presses “Record the new number”: the same number is then recorded in place of the old one, and the old card’s number is no longer kept. Then accept the photo with it. If the second reading differs, read the card again; if you are sure, press “Put my reading in its place”, and somebody else reads it too.",
@@ -1035,7 +1035,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     title: "Papers: plates nobody answered about, and shops’ trading licences",
     summary: "Two lists on Papers: a vehicle somebody says they bought whose owner did not answer, and the dates shops’ trading licences run to.",
     steps: [
-      "Open Papers, under Waiting on you. Only staff who hold vetting see it.",
+      "Open Papers, under Checks and approvals. Only staff who hold vetting see it.",
       "Under “Plates nobody answered about”, each row: who says they bought it, the owner, when they asked, and when it last went out on a shift.",
       "Press “Decide”. See whether it went out since it was asked. Press “Take it off the owner’s vehicles”, or “Leave it”, with a reason: both are told.",
       "Under “Shops’ trading licences”: a renewed licence a shop sent comes first; then shops whose new parcels have stopped, those in their grace, those running out, and those approved before a date was asked.",
@@ -1130,7 +1130,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "console"
     ],
     title: "Training: your own lessons, who passed, and checking a lesson before it is released",
-    summary: "Setup, then Training. Every member of staff takes the staff lessons here, in English, each with a test against the clock. Administrators also see who passed, per country. An administrator who works in every country reads every lesson before it is offered to anybody.",
+    summary: "Staff tools, then Training. Every member of staff takes the staff lessons here, in English, each with a test against the clock. Administrators also see who passed, per country. An administrator who works in every country reads every lesson before it is offered to anybody.",
     steps: [
       "To take a lesson: open My training and press the lesson. Press Read the lesson and read it page by page: what to know, what you do (the console’s buttons are drawn as buttons, some pages with a picture of the screen) and what to remember. Then choose what you would do in each situation, and read what happens next and the rule. Then press Start the test; the first time, it opens once you have read the lesson. The clock starts at once and cannot be stopped. Press Send my answers before it runs out.",
       "After the test you see whether you passed, and every wrong answer is explained. A test not passed can be taken again; the questions are drawn again.",
@@ -1173,6 +1173,47 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "A return across a border is refused for now: the returned-goods declaration it needs is not written by any counter yet.",
       "How many wait for their store, beside the title, counts those in your countries alone, whichever page you are on.",
       "An order the store did not hand in at a shop comes back to a shop the store chooses when it accepts, from its own shop list and map."
+    ]
+  },
+  // 2026-12-20 — figures (FiguresScreen.tsx, figures.service.ts): named questions over the daily counts, kept by two.
+  {
+    id: "staff-figures",
+    apps: [
+      "console"
+    ],
+    title: "Figures: questions answered from the daily counts",
+    summary: "Figures answers named questions — how many deliveries in each country, what share went by bike in the capital, what SeeBuyGet paid for holding days — from daily counts of the parcels that reached their end. The counts hold no names, phone numbers, addresses or codes, are worked out again every hour, and are counted in your own countries only.",
+    steps: [
+      "Open Figures, under Money and figures. Every figure in use is listed, the built-in ones first; search by any word of its name.",
+      "Open a figure. Choose its period: this week (Sunday to Saturday), this month, this quarter, or your own first and last day. Before and After step a whole period back or on.",
+      "Read the table: each row a group, with its bar. A group of fewer than 10 deliveries says so instead of its number, and a share is worked out on the groups that are shown. Money stays in its own currency, one row for each; where the figure can, a converted total is given below it.",
+      "Read “How it is counted” under the table: what is counted, what is left out, how it is split, and the smallest group shown.",
+      "Press “Download for a spreadsheet” to take the table as it stands: the same rows, the small groups still hidden.",
+      "To ask a new question, if you keep the money: press “Propose a figure”, name it, choose what it counts, how it is split and what it keeps to, and propose it. It can be read at once, so a second member of staff who keeps the money sees what it gives before they press “Approve” or “Decline” with a reason. You cannot approve your own.",
+      "A figure no longer needed: press “Take out of use” and write why. It stays in use until a second member of staff who keeps the money approves. Built-in figures cannot be changed or taken out of use."
+    ],
+    notes: [
+      "A question the counts cannot answer — a fact they do not keep — is refused, and kept under “Figures asked for that the counts cannot give”, so the people who build the counts see what staff wanted.",
+      "A figure split by capital reads each country’s capital cities when it is read, from the country’s tick list under Where we operate; a change applies to past days too. A country with none set counts nothing as a capital, and the figure says so.",
+      "A parcel is counted on the day it reached its end: collected at a shop, handed over at the door, sent back, or given up after nobody collected it. A door parcel counts only once its driver is at the door. Days older than 59 are never counted again.",
+      "The kind of vehicle is the kind that carried the parcel’s last leg, as it stood when that leg ended; unknown where it was not known. It is never changed afterwards."
+    ]
+  },
+  // 2026-12-20 — a country's capital cities (country-checklist.ts, capital_cities): read by figures split by capital.
+  {
+    id: "capital-cities",
+    apps: [
+      "console"
+    ],
+    title: "A country’s capital cities",
+    summary: "Figures split by capital count a parcel as a capital’s when it ended in one of the country’s capital cities. Each country sets its own, one to four names, set by two members of staff.",
+    steps: [
+      "Open Where we operate, then the country’s Change, then its tick list.",
+      "Under “Capital cities”, type one to four names, as the place is called on the map. Where the capital and the seat of government differ, give both.",
+      "Write why, and send it. A second, different member of staff confirms it; until then the figures read the cities in force."
+    ],
+    notes: [
+      "A parcel’s city comes from where its shop or hub stands on the map: the nearest city within 15 km, else the nearest town within 25 km. A change of capital applies to past days too, since the capital is read when a figure is read."
     ]
   }
 ];

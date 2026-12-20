@@ -306,6 +306,14 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'POST sbg/country-checklists/:country/:item/tick': { country: 'param', name: 'country' },
   'POST sbg/country-checklists/:country/:item/confirm': { country: 'param', name: 'country' },
   'POST sbg/country-checklists/:country/:item/decline': { country: 'param', name: 'country' },
+  // 2026-12-20 — the console's figures. A definition is no country's record (the same list for everybody); an answer is worked out by
+  // the service over the reader's countries only (pickedScope: theirs, or the one picked), so it never holds another country's counts.
+  'GET sbg/figures': network('the list of figure definitions — the same for everybody, no country’s record'),
+  'GET sbg/figures/:figureId/answer': network('worked out over the reader’s own countries only (figures.controller.ts, pickedScope)'),
+  'POST sbg/figures': network('a figure definition — no country’s record'),
+  'POST sbg/figures/:figureId/approve': network('a figure definition — no country’s record'),
+  'POST sbg/figures/:figureId/decline': network('a figure definition — no country’s record'),
+  'POST sbg/figures/:figureId/withdraw': network('a figure definition — no country’s record'),
   // 2026-12-13 — the staff library: each file and each shelf says its country (`*`, every country's, is everybody's to read);
   // the service keeps the lists to the reader's countries before it counts and pages them, and this keeps them again.
   'GET sbg/staff-files': list({ at: 'items', row: { field: 'country' } }),
