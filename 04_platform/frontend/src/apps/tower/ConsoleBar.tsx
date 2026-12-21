@@ -174,7 +174,7 @@ export function ConsoleBar({ client, offered, nameOf, onOpenHit, onOpenPage, onO
                           >
                             <span class="crow__body">
                               <span class="crow__name">{hit.label}</span>
-                              {hit.line ? <span class="crow__sub">{hit.line}</span> : null}
+                              {hit.sent !== undefined ? <span class="crow__sub">{t('tower.bar.customerLine', { sent: hit.sent, received: hit.received ?? 0 })}</span> : hit.line ? <span class="crow__sub">{hit.line}</span> : null}
                             </span>
                           </button>
                         ))}

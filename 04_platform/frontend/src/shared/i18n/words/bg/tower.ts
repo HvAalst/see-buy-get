@@ -3263,6 +3263,8 @@ export const words: Record<string, string> = {
   "tower.bar.askNone": "Няма данни, които отговарят на тези думи. Нови данни могат да бъдат предложени на екрана Данни.",
   "tower.bar.figures": "Данни",
   "tower.bar.phoneNoted": "Търсене по телефонен номер на човек се записва в Какво са отворили служителите.",
+  "tower.bar.kind.customers": "Клиенти",
+  "tower.bar.customerLine": "{sent} изпратени · {received} получени · отваря последната",
   "tower.bar.kind.parcels": "Пратки",
   "tower.bar.kind.loads": "Товари",
   "tower.bar.kind.bags": "Чували",

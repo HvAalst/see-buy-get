@@ -1,10 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { STAFF_AREAS } from '../../foundation/auth/staff-areas.table';
 import { staffMay } from '../../foundation/auth/staff-roles';
 import { isStaffAccount } from '../../foundation/auth/setup-key';
 import { EntityService } from '../../foundation/entity/entity.service';
-import { isPlausiblePhone } from '../../foundation/identity/phone';
+import { hashPhone, isPlausiblePhone } from '../../foundation/identity/phone';
+import { COUNTRY_CATALOGUE, catalogueEntry } from '../../foundation/countries/catalogue';
 import { AgentService } from './agent.service';
 import { ConsoleSearchHit, ConsoleSearchResult, CONSOLE_SEARCH_PER_KIND, CONSOLE_SEARCH_MIN_NAME } from './console-search.types';
 import { DispatchService } from './dispatch.service';
@@ -15,6 +16,7 @@ import { MdpService } from './mdp.service';
 import { ParcelService } from './parcel.service';
 import { PersonService } from './person.service';
 import { StaffReadService } from './staff-reads.service';
+import { StaffCountryRegistry } from '../../foundation/auth/staff-country.registry';
 import { ToteService } from './tote.service';
 import { VehicleService } from './vehicle.service';
 
@@ -45,11 +47,19 @@ export class ConsoleSearchService {
     private readonly drivers: DriverService,
     private readonly managers: FleetManagerService,
     private readonly reads: StaffReadService,
+    @Optional() private readonly registry?: StaffCountryRegistry,
   ) {}
+
+  /** A parcel the reader's countries reach (all, for somebody who works in every country): the same rule as every list's. */
+  private inReach(parcelId: string, countries: readonly string[] | undefined): boolean {
+    if (!countries) return true;
+    const touches = this.registry?.countriesOf('parcel', parcelId);
+    return Boolean(touches?.some((c) => countries.includes(c)));
+  }
 
   search(raw: string | undefined, actor: IntrospectionResult | undefined, now: number = Date.now()): ConsoleSearchResult {
     const q = String(raw ?? '').trim().slice(0, 80);
-    const out: ConsoleSearchResult = { q, parcels: [], loads: [], bags: [], vehicles: [], shops: [], hubs: [], cases: [], companies: [], drivers: [], byPhone: false };
+    const out: ConsoleSearchResult = { q, parcels: [], loads: [], bags: [], vehicles: [], shops: [], hubs: [], cases: [], companies: [], drivers: [], customers: [], byPhone: false };
     if (q.length < 2) return out;
     // A named member of staff is held to their roles; the setup key and a sandbox's key are nobody, and see every kind.
     const roles = actor && isStaffAccount(actor) ? actor.staffRoles : undefined;
@@ -115,12 +125,29 @@ export class ConsoleSearchService {
     const byBadge = tryGet(() => this.drivers.byBadge(up));
     if (byBadge) this.pushDriver(out, byBadge.did, may);
 
-    // A PERSON, by their full number only: whoever signs in with it, as each of their work accounts.
+    // A PERSON, by their full number only: whoever signs in with it, as each of their work accounts; and as a customer, by the
+    // parcels the number sent or was sent. 2026-12-21 — a number written without its country's code is read in each of the reader's
+    // countries (every country for somebody who works in all), never in Kenya alone.
     if (looksLikePhone(q)) {
-      const person = this.persons.findByPhone(q);
-      if (person) {
-        out.byPhone = true;
-        const found: string[] = [];
+      const countries = actor && isStaffAccount(actor) && actor.staffCountries?.length ? actor.staffCountries : undefined;
+      const found: string[] = [];
+      let any = false;
+      for (const hash of phoneHashesOf(q, countries)) {
+        const person = this.persons.findByHash(hash);
+        const parcels = this.parcels.ofPhoneHash(hash).filter((p) => this.inReach(p.parcelId, countries));
+        if (!person && !parcels.length) continue;
+        any = true;
+        if (parcels.length && may('GET sbg/ops/trail/:ref')) {
+          const latest = [...parcels].sort((a, b) => String(b.acceptedAt ?? '').localeCompare(String(a.acceptedAt ?? '')));
+          const sent = parcels.filter((p) => p.senderPhoneHash === hash).length;
+          out.customers.push({ id: latest[0].parcelId, label: `…${q.replace(/\D/g, '').slice(-4)}`, sent, received: parcels.length - sent, screen: 'support', open: latest[0].parcelId });
+          for (const p of latest) {
+            if (out.parcels.length >= CONSOLE_SEARCH_PER_KIND) break;
+            if (!out.parcels.some((x) => x.id === p.parcelId)) out.parcels.push({ id: p.parcelId, label: p.parcelId, line: p.status, screen: 'support', open: p.parcelId });
+          }
+          found.push(`customer (${parcels.length} parcels)`);
+        }
+        if (!person) continue;
         for (const link of person.roles) {
           if (link.role === 'driver' && this.pushDriver(out, link.entityDid, may)) found.push(link.entityDid);
           if (link.role === 'agent' && may('GET sbg/agents')) {
@@ -138,7 +165,10 @@ export class ConsoleSearchService {
             }
           }
         }
-        // Noted: who searched by a person's number, and what it found. Never the number itself.
+      }
+      // Noted: who searched by a person's number, and what it found. Never the number itself.
+      if (any) {
+        out.byPhone = true;
         this.reads.note(actor, 'GET sbg/console/search', `a phone number → ${found.length ? found.join(', ') : 'no work account'}`, now);
       }
     }
@@ -156,6 +186,17 @@ export class ConsoleSearchService {
     out.drivers.push(hit);
     return true;
   }
+}
+
+/**
+ * 2026-12-21 — the keys a typed number may be: one where it carries its country code (+ or 00), else one for each country the
+ * reader works in, or every country we know for somebody who works in all of them.
+ */
+export function phoneHashesOf(q: string, countries?: readonly string[]): string[] {
+  const t = q.trim();
+  if (/^(\+|00)/.test(t)) return [hashPhone(t)].filter(Boolean);
+  const codes = countries ? countries.map((c) => catalogueEntry(c)?.dialCode).filter((d): d is string => Boolean(d)) : COUNTRY_CATALOGUE.map((c) => c.dialCode);
+  return [...new Set([...new Set(codes)].map((d) => hashPhone(t, d)).filter(Boolean))];
 }
 
 /** A whole phone number: digits, with a leading + or 00, and the usual spaces and dashes — at least nine digits. */

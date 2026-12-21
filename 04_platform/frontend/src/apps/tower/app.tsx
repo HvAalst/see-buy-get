@@ -253,10 +253,11 @@ export function App() {
   // 2026-12-21 — a hit from the bar, opened where it lives: only on a screen this person is offered (the server found it by the same roles).
   const openHit = (kind: HitKind, hit: BarHit) => {
     const seq = Date.now();
-    if (hit.screen === 'support' && (kind === 'parcels' || kind === 'loads' || kind === 'bags')) {
+    if (hit.screen === 'support' && (kind === 'parcels' || kind === 'loads' || kind === 'bags' || kind === 'customers')) {
       if (!available.includes('support')) return;
       actions.go('support');
-      return setAskedSupport({ kind, ref: hit.open, seq });
+      // 2026-12-21 — a customer opens on their latest parcel's trail.
+      return setAskedSupport({ kind: kind === 'customers' ? 'parcels' : kind, ref: hit.open, seq });
     }
     if (hit.screen === 'papers' && available.includes('papers')) {
       actions.go('papers');

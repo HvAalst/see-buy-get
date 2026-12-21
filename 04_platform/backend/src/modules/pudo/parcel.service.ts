@@ -1012,6 +1012,11 @@ export class ParcelService implements OnApplicationBootstrap {
   // 2026-11-29 — what a parcel's history is read by once the old ones are archived (step 3): the numbers it is addressed
   // from and to, its buyer's email, and who carried it. Declared before the rule: an archived parcel is found under these.
   private readonly parcelsOfPhone = this.parcels.indexBy('phone', (p) => [p.senderPhoneHash, p.receiverPhoneHash]);
+
+  /** 2026-12-21 — the parcels a number sent or was sent (the console's search finds a customer by it). */
+  ofPhoneHash(phoneHash: string): Parcel[] {
+    return phoneHash ? this.parcelsOfPhone.all(phoneHash) : [];
+  }
   private readonly parcelsOfBuyerEmail = this.parcels.indexBy('buyerEmail', (p) => p.buyerEmail?.trim().toLowerCase());
   // 2026-12-20 — the parcels that ended on a day (fact-days.ts factDayOf): the hourly count redoes yesterday and today from these alone.
   private readonly parcelsEndedOn = this.parcels.indexBy('factDay', (p) => factDayOf(p));

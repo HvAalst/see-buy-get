@@ -3263,6 +3263,8 @@ export const words: Record<string, string> = {
   "tower.bar.askNone": "ከእነዚያ ቃላት ጋር የሚስማማ አሃዝ የለም። አዲስ አሃዝ በአሃዞች ገጽ ላይ ሊቀርብ ይችላል።",
   "tower.bar.figures": "አሃዞች",
   "tower.bar.phoneNoted": "በአንድ ሰው ስልክ ቁጥር መፈለግ ሠራተኞች በከፈቱት ውስጥ ይመዘገባል።",
+  "tower.bar.kind.customers": "ደንበኞች",
+  "tower.bar.customerLine": "{sent} የተላኩ · {received} የተቀበሉ · የመጨረሻውን ይከፍታል",
   "tower.bar.kind.parcels": "እሽጎች",
   "tower.bar.kind.loads": "ጭነቶች",
   "tower.bar.kind.bags": "ቦርሳዎች",

@@ -3263,6 +3263,8 @@ export const words: Record<string, string> = {
   "tower.bar.askNone": "Geen cijfer past bij die woorden. Een nieuw cijfer kan op het scherm Cijfers worden voorgesteld.",
   "tower.bar.figures": "Cijfers",
   "tower.bar.phoneNoted": "Zoeken op iemands telefoonnummer wordt vastgelegd in Wat medewerkers openden.",
+  "tower.bar.kind.customers": "Klanten",
+  "tower.bar.customerLine": "{sent} verstuurd · {received} ontvangen · opent de laatste",
   "tower.bar.kind.parcels": "Pakketten",
   "tower.bar.kind.loads": "Ladingen",
   "tower.bar.kind.bags": "Zakken",

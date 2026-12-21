@@ -376,6 +376,7 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
     { at: 'cases', row: { of: 'flag-case', id: 'id' } },
     { at: 'companies', row: { of: 'entity', id: 'id' } },
     { at: 'drivers', row: { of: 'driver', id: 'id' } },
+    { at: 'customers', row: { of: 'parcel', id: 'id' } },
   ),
   'GET sbg/flags': list({ row: { of: 'flag-subject', id: 'subject' } }),
   'GET sbg/flag-cases': list({ at: 'items', row: { of: 'flag-subject', id: 'subject' } }),

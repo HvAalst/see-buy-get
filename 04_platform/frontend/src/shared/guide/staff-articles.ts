@@ -1269,7 +1269,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Press the bar at the top, or Ctrl+K on a computer. On a phone it is the magnifier.",
       "Search: type a parcel’s number, a load’s or a bag’s code, a number plate, a driver’s pass, a case’s number, or the start of a shop’s, hub’s or company’s name (three letters or more). Each thing found opens where it lives with one tap; Enter opens the first.",
       "A page is found by its name too: type “fig” for Figures.",
-      "To find a person, type their whole phone number. Part of a number finds nobody: numbers are kept only as fingerprints.",
+      "To find a person, type their whole phone number. Part of a number finds nobody: numbers are kept only as fingerprints. A driver, shop or hub shows as that account; a customer shows under Customers, with how many parcels they sent and received in your countries, and opens on their latest parcel. A number written without its country code is read in each country you work in (every country, if you work in all); with + and the code it is read as written.",
       "Ask: type a question, such as “bike deliveries in capitals”. The figures whose names hold your words are offered; the one you choose opens with its answer."
     ],
     notes: [

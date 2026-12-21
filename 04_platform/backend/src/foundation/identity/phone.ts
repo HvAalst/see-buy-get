@@ -47,8 +47,9 @@ export function normalizePhone(phone: string, dialCode: string = DEFAULT_DIAL_CO
  * number so callers can treat "no phone" as "no link" without a special case. Deterministic — the same
  * number always yields the same key, which is exactly what makes retroactive linking work.
  */
-export function hashPhone(phone: string): string {
-  const e164 = normalizePhone(phone);
+/** 2026-12-21 — `dialCode`: how a number written without one is read (the console reads it in the reader's own countries). */
+export function hashPhone(phone: string, dialCode?: string): string {
+  const e164 = normalizePhone(phone, dialCode);
   if (!e164) return '';
   return createHash('sha256').update(`${PHONE_PEPPER}:${e164}`).digest('hex');
 }

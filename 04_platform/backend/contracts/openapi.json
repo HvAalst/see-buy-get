@@ -61608,6 +61608,13 @@
           "open": {
             "type": "string",
             "description": "What that screen is asked to open: a parcel's id, a load's or a bag's code, a shop's name, a hub's, a case's or a company's id."
+          },
+          "sent": {
+            "type": "number",
+            "description": "2026-12-21 — a customer: parcels they sent, and parcels sent to them (in the reader's countries)."
+          },
+          "received": {
+            "type": "number"
           }
         },
         "required": [
@@ -61677,6 +61684,13 @@
               "$ref": "#/components/schemas/ConsoleSearchHit"
             }
           },
+          "customers": {
+            "description": "2026-12-21 — somebody who sends or receives parcels, by their whole number: its ending, and their latest parcel to open.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsoleSearchHit"
+            }
+          },
           "byPhone": {
             "type": "boolean",
             "description": "It was a person's number, and somebody signs in with it: the search is noted in \"What staff opened\"."
@@ -61693,6 +61707,7 @@
           "cases",
           "companies",
           "drivers",
+          "customers",
           "byPhone"
         ]
       },

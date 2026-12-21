@@ -3612,6 +3612,8 @@ export const enTowerSupport = {
   'tower.bar.askNone': 'No figure matches those words. A new figure can be proposed on the Figures screen.',
   'tower.bar.figures': 'Figures',
   'tower.bar.phoneNoted': 'A search by somebody’s phone number is noted in What staff opened.',
+  'tower.bar.kind.customers': 'Customers',
+  'tower.bar.customerLine': '{sent} sent · {received} received · opens the latest',
   'tower.bar.kind.parcels': 'Parcels',
   'tower.bar.kind.loads': 'Loads',
   'tower.bar.kind.bags': 'Bags',

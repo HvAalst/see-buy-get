@@ -15,7 +15,7 @@ import type { Screen } from './useTowerApp';
  */
 const fig = (id: string, name: string, state: FigureView['state'] = 'built_in'): FigureView => ({ figure: { id, name, measure: 'count', filters: {}, split: [], period: 'month' }, state, builtIn: state === 'built_in', mine: false });
 const FIGURES = [fig('f-bike', 'Bike deliveries in capitals'), fig('f-paid', 'Money paid per country'), fig('f-old', 'Bike deliveries last year', 'withdrawn')];
-const EMPTY = { parcels: [], loads: [], bags: [], vehicles: [], drivers: [], shops: [], hubs: [], cases: [], companies: [], byPhone: false };
+const EMPTY = { customers: [], parcels: [], loads: [], bags: [], vehicles: [], drivers: [], shops: [], hubs: [], cases: [], companies: [], byPhone: false };
 
 describe('the console bar', () => {
   let host: HTMLElement;
@@ -42,6 +42,7 @@ describe('the console bar', () => {
         searched.push(q);
         if (q === 'FRT-12') return { data: { ...EMPTY, q, loads: [{ id: 'frt_1', label: 'FRT-12', line: 'Nairobi → Mombasa', screen: 'support', open: 'FRT-12' }] } };
         if (q === '+254712345678') return { data: { ...EMPTY, q, byPhone: true, drivers: [{ id: 'did:drv:1', label: 'Driver A.', screen: 'papers', open: 'did:drv:1' }] } };
+        if (q === '0799000111') return { data: { ...EMPTY, q, byPhone: true, customers: [{ id: 'P-301', label: '…0111', sent: 1, received: 2, screen: 'support', open: 'P-301' }], parcels: [{ id: 'P-301', label: 'P-301', line: 'AT_DEST', screen: 'support', open: 'P-301' }] } };
         return { data: { ...EMPTY, q } };
       },
       figures: async () => ({ data: { items: FIGURES, wishes: [] } }),
@@ -96,6 +97,18 @@ describe('the console bar', () => {
     await type('+254712345678');
     expect(document.querySelector('[data-bar-kind="drivers"]')).not.toBeNull();
     expect(document.body.textContent).toContain(t('tower.bar.phoneNoted'));
+  });
+
+  it('a customer by their number: first, what they sent and received, opening their latest parcel (2026-12-21)', async () => {
+    await mount();
+    await act(async () => button(t('tower.bar.open'))!.click());
+    await type('0799000111');
+    const group = document.querySelector('[data-bar-kind="customers"]')!;
+    expect(group).not.toBeNull();
+    expect(document.querySelector('[data-bar-kind]')).toBe(group);
+    expect(group.textContent).toContain(t('tower.bar.customerLine', { sent: 1, received: 2 }));
+    await act(async () => (group.querySelector('button') as HTMLButtonElement).click());
+    expect(opened.map(([k, h]) => [k, h.open])).toEqual([['customers', 'P-301']]);
   });
 
   it('a page by its name; Enter opens the first thing found', async () => {

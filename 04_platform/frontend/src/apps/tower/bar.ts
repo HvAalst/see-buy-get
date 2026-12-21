@@ -13,7 +13,8 @@ import type { Screen } from './useTowerApp';
 export type BarMode = 'search' | 'ask';
 
 /** The kinds the server finds, in the order they are shown. */
-export const HIT_KINDS = ['parcels', 'loads', 'bags', 'vehicles', 'drivers', 'shops', 'hubs', 'cases', 'companies'] as const;
+/** 2026-12-21 — a customer first: found by their number, with their parcels just under them. */
+export const HIT_KINDS = ['customers', 'parcels', 'loads', 'bags', 'vehicles', 'drivers', 'shops', 'hubs', 'cases', 'companies'] as const;
 export type HitKind = (typeof HIT_KINDS)[number];
 
 export interface BarHit {
@@ -22,12 +23,16 @@ export interface BarHit {
   line?: string;
   screen: string;
   open: string;
+  /** A customer: parcels they sent, and parcels sent to them. */
+  sent?: number;
+  received?: number;
 }
 
 export type BarFound = Record<HitKind, BarHit[]> & { q: string; byPhone: boolean };
 
 /** Each kind's heading. */
 export const HIT_HEADING: Record<HitKind, MessageKey> = {
+  customers: 'tower.bar.kind.customers',
   parcels: 'tower.bar.kind.parcels',
   loads: 'tower.bar.kind.loads',
   bags: 'tower.bar.kind.bags',

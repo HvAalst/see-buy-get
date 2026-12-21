@@ -3263,6 +3263,8 @@ export const words: Record<string, string> = {
   "tower.bar.askNone": "Hakuna takwimu inayolingana na maneno hayo. Takwimu mpya inaweza kupendekezwa kwenye skrini ya Takwimu.",
   "tower.bar.figures": "Takwimu",
   "tower.bar.phoneNoted": "Utafutaji kwa namba ya simu ya mtu unarekodiwa katika Walichofungua wafanyakazi.",
+  "tower.bar.kind.customers": "Wateja",
+  "tower.bar.customerLine": "{sent} zimetumwa · {received} zimepokelewa · hufungua cha mwisho",
   "tower.bar.kind.parcels": "Vifurushi",
   "tower.bar.kind.loads": "Mizigo",
   "tower.bar.kind.bags": "Mifuko",

@@ -18,6 +18,9 @@ export class ConsoleSearchHit {
   @ApiProperty({ enum: CONSOLE_SEARCH_SCREENS }) screen!: (typeof CONSOLE_SEARCH_SCREENS)[number];
   /** What that screen is asked to open: a parcel's id, a load's or a bag's code, a shop's name, a hub's, a case's or a company's id. */
   @ApiProperty() open!: string;
+  /** 2026-12-21 — a customer: parcels they sent, and parcels sent to them (in the reader's countries). */
+  @ApiPropertyOptional() sent?: number;
+  @ApiPropertyOptional() received?: number;
 }
 
 /** Everything found, by kind; each kind only for staff whose roles open its screen, each row only in the reader's countries. */
@@ -32,6 +35,8 @@ export class ConsoleSearchResult {
   @ApiProperty({ type: [ConsoleSearchHit] }) cases!: ConsoleSearchHit[];
   @ApiProperty({ type: [ConsoleSearchHit] }) companies!: ConsoleSearchHit[];
   @ApiProperty({ type: [ConsoleSearchHit] }) drivers!: ConsoleSearchHit[];
+  /** 2026-12-21 — somebody who sends or receives parcels, by their whole number: its ending, and their latest parcel to open. */
+  @ApiProperty({ type: [ConsoleSearchHit] }) customers!: ConsoleSearchHit[];
   /** It was a person's number, and somebody signs in with it: the search is noted in "What staff opened". */
   @ApiProperty() byPhone!: boolean;
 }
