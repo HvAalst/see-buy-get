@@ -27,8 +27,10 @@ const answer = (): FigureAnswer => ({
   cells: [
     { key: ['KE'], deliveries: 42, value: 42 },
     { key: ['NL'], small: true },
+    // 2026-12-21 — held beside the small one, so the total less the rest never gives it.
+    { key: ['UG'], held: true },
   ],
-  total: [{ key: ['*'], deliveries: 45, value: 45 }],
+  total: [{ key: ['*'], deliveries: 57, value: 57 }],
   daysKept: 0,
 });
 
@@ -96,6 +98,9 @@ describe('figures, under Money and figures', () => {
     const small = card.querySelector('[data-cell="NL"]')!;
     expect(small.textContent).toContain(t('tower.figures.small', { n: 10 }));
     expect(small.querySelector('.twr-bar')).toBeNull();
+    const held = card.querySelector('[data-cell="UG"]')!;
+    expect(held.textContent).toContain(t('tower.figures.held'));
+    expect(held.querySelector('.twr-bar')).toBeNull();
     const ke = card.querySelector('[data-cell="KE"]')!;
     expect(ke.textContent).toContain('42');
     expect(ke.querySelector('.twr-bar__fill')).not.toBeNull();

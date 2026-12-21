@@ -5591,6 +5591,7 @@ export const enTowerPrices = {
   'tower.figures.col.share': 'Share',
   'tower.figures.total': 'All together',
   'tower.figures.small': 'fewer than {n}',
+  'tower.figures.held': 'hidden: it would give away a small group',
   'tower.figures.kgValue': '{kg} kg',
   'tower.figures.converted': '{what}: {amount}, converted',
   'tower.figures.noRate': 'Not in the converted totals: amounts in {currencies}, with no exchange rate today.',

@@ -5287,6 +5287,7 @@ export const words: Record<string, string> = {
   "tower.figures.col.share": "Дял",
   "tower.figures.total": "Всичко заедно",
   "tower.figures.small": "по-малко от {n}",
+  "tower.figures.held": "скрито: би издало малка група",
   "tower.figures.kgValue": "{kg} кг",
   "tower.figures.converted": "{what}: {amount}, превърнато",
   "tower.figures.noRate": "Не са в превърнатите суми: суми в {currencies}, без обменен курс днес.",

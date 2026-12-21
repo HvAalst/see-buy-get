@@ -21,6 +21,7 @@ const AMSTERDAM = { lat: 52.3728, lng: 4.8936 };
 const places: Record<string, { country: string; city: string; kind: 'shop' | 'hub' }> = {
   'did:shop:nbo': { country: 'KE', city: 'Nairobi', kind: 'shop' },
   'did:shop:nak': { country: 'KE', city: 'Nakuru', kind: 'shop' },
+  'did:shop:mom': { country: 'KE', city: 'Mombasa', kind: 'shop' },
   'did:shop:ams': { country: 'NL', city: 'Amsterdam', kind: 'shop' },
 };
 const ctx: FactContext = { placeOf: (did) => (did ? places[did] : undefined), originCountryOf: (p) => (p.originAgentDid ? places[p.originAgentDid]?.country : undefined), currencyOf: (c) => (c === 'NL' ? 'EUR' : 'KES') };
@@ -186,11 +187,11 @@ describe('answering a figure', () => {
   const answerCtx = { scope: null, capitalsOf: (c: string) => capitals[c] ?? [] };
 
   it('a share: the part over the whole, per capital or not — capital derived from the list when read', () => {
-    const rows = rollUp([...many(12), ...many(8, { lastLegVehicle: 'van' }), ...many(10, { destAgentDid: 'did:shop:nak', lastLegVehicle: 'car' })], ['2026-12-02'], ctx).get('2026-12-02')!;
+    const rows = rollUp([...many(12), ...many(10, { lastLegVehicle: 'van' }), ...many(10, { destAgentDid: 'did:shop:nak', lastLegVehicle: 'car' })], ['2026-12-02'], ctx).get('2026-12-02')!;
     const a = answerFigure(def({ share: { vehicle: ['bike'] }, split: ['capital'] }), [day(rows)], period, answerCtx);
     expect(a.cells).toEqual([
       { key: ['no'], deliveries: 10, share: 0 },
-      { key: ['yes'], deliveries: 20, share: 0.6 },
+      { key: ['yes'], deliveries: 22, share: 0.5455 },
     ]);
     // The list changed: the past reads the new list.
     const b = answerFigure(def({ share: { vehicle: ['bike'] }, split: ['capital'] }), [day(rows)], period, { scope: null, capitalsOf: () => ['Nakuru'] });
@@ -201,7 +202,32 @@ describe('answering a figure', () => {
     const rows = rollUp([...many(MIN_CELL), ...many(3, { destAgentDid: 'did:shop:nak' })], ['2026-12-02'], ctx).get('2026-12-02')!;
     const a = answerFigure(def({ measure: 'paid', split: ['city'] }), [day(rows)], period, answerCtx);
     expect(a.cells.find((c) => c.key[0] === 'Nakuru')).toEqual({ key: ['Nakuru'], currency: 'KES', small: true });
-    expect(a.cells.find((c) => c.key[0] === 'Nairobi')).toMatchObject({ deliveries: 10, value: 3000, currency: 'KES' });
+    // The total less Nairobi would give Nakuru: Nairobi is held beside it (2026-12-21).
+    expect(a.cells.find((c) => c.key[0] === 'Nairobi')).toEqual({ key: ['Nairobi'], currency: 'KES', held: true });
+  });
+
+  it('no small group worked out by subtraction: the smallest cells shown are held until two are hidden holding 10 or more (2026-12-21)', () => {
+    const rows = rollUp([...many(40), ...many(12, { destAgentDid: 'did:shop:mom' }), ...many(3, { destAgentDid: 'did:shop:nak' })], ['2026-12-02'], ctx).get('2026-12-02')!;
+    const a = answerFigure(def({ split: ['city'] }), [day(rows)], period, answerCtx);
+    expect(a.cells.find((c) => c.key[0] === 'Nakuru')).toMatchObject({ small: true });
+    expect(a.cells.find((c) => c.key[0] === 'Mombasa')).toEqual({ key: ['Mombasa'], held: true });
+    expect(a.cells.find((c) => c.key[0] === 'Nairobi')).toMatchObject({ deliveries: 40, value: 40 });
+    expect(a.total[0]).toMatchObject({ deliveries: 55 });
+    // Two small cells holding 10 or more together hide nothing more.
+    const two = rollUp([...many(40), ...many(6, { destAgentDid: 'did:shop:mom' }), ...many(5, { destAgentDid: 'did:shop:nak' })], ['2026-12-02'], ctx).get('2026-12-02')!;
+    const b = answerFigure(def({ split: ['city'] }), [day(two)], period, answerCtx);
+    expect(b.cells.find((c) => c.key[0] === 'Nairobi')).toMatchObject({ deliveries: 40 });
+    expect(b.cells.filter((c) => c.held)).toEqual([]);
+  });
+
+  it('a share whose part, or what is left of it, is a small group is held: "2 of 40" names two people (2026-12-21)', () => {
+    const rows = rollUp([...many(38), ...many(2, { lastLegVehicle: 'car' }), ...many(30, { destAgentDid: 'did:shop:mom' }), ...many(20, { destAgentDid: 'did:shop:mom', lastLegVehicle: 'car' })], ['2026-12-02'], ctx).get('2026-12-02')!;
+    const a = answerFigure(def({ share: { vehicle: ['car'] }, split: ['city'] }), [day(rows)], period, answerCtx);
+    expect(a.cells.find((c) => c.key[0] === 'Nairobi')).toEqual({ key: ['Nairobi'], deliveries: 40, held: true });
+    // Mombasa alone beside it would give Nairobi's two from the total share: held too.
+    expect(a.cells.find((c) => c.key[0] === 'Mombasa')).toEqual({ key: ['Mombasa'], held: true });
+    const fine = rollUp([...many(28), ...many(12, { lastLegVehicle: 'car' })], ['2026-12-02'], ctx).get('2026-12-02')!;
+    expect(answerFigure(def({ share: { vehicle: ['car'] }, split: ['city'] }), [day(fine)], period, answerCtx).cells[0]).toMatchObject({ deliveries: 40, share: 0.3 });
   });
 
   it('money is split by currency, never added; a converted total beside it, marked', () => {

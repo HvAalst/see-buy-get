@@ -31,6 +31,32 @@ export type FigurePeriodKind = (typeof FIGURE_PERIODS)[number];
 
 /** Fewer deliveries than this in a cell, and it says only "fewer than 10". */
 export const MIN_CELL = 10;
+
+/**
+ * 2026-12-21 — NO SMALL GROUP WORKED OUT BY SUBTRACTION. The total is shown beside the cells, so one small cell — or several whose
+ * deliveries together are fewer than MIN_CELL — would be the total less the cells shown. Within each currency, the smallest cells
+ * shown are held beside them until at least two are hidden and the hidden ones hold MIN_CELL deliveries or more together (the
+ * secondary suppression of statistics offices). A share's held cells count as hidden too.
+ */
+export function withoutSubtraction<T extends { currency?: string; deliveries: number; partDeliveries: number }>(tallies: T[], shown: (t: T) => FigureCell, share = false): FigureCell[] {
+  const made = tallies.map((t) => ({ t, cell: shown(t) }));
+  const byMoney = new Map<string, typeof made>();
+  for (const m of made) byMoney.set(m.t.currency ?? '', [...(byMoney.get(m.t.currency ?? '') ?? []), m]);
+  for (const group of byMoney.values()) {
+    const hidden = () => group.filter((m) => m.cell.small || m.cell.held);
+    if (!hidden().length) continue;
+    const open = group.filter((m) => !m.cell.small && !m.cell.held).sort((a, b) => a.t.deliveries - b.t.deliveries);
+    const sum = (f: (t: T) => number) => hidden().reduce((n, m) => n + f(m.t), 0);
+    const fine = (n: number) => n === 0 || n >= MIN_CELL;
+    // For a share, what is hidden of its part and of the rest is no small group either: the total share would give them.
+    const enough = () => hidden().length >= 2 && sum((t) => t.deliveries) >= MIN_CELL && (!share || (fine(sum((t) => t.partDeliveries)) && fine(sum((t) => t.deliveries - t.partDeliveries))));
+    while (!enough() && open.length) {
+      const next = open.shift()!;
+      next.cell = { key: next.cell.key, ...(next.cell.currency !== undefined ? { currency: next.cell.currency } : {}), held: true };
+    }
+  }
+  return made.map((m) => m.cell);
+}
 /** The most splits, filter values and characters a definition holds; the longest period of chosen days. */
 export const FIGURE_LIMITS = Object.freeze({ splits: 2, values: 20, valueChars: 80, nameChars: { least: 3, most: 80 }, days: 366 });
 
@@ -196,6 +222,13 @@ export interface FigureCell {
   deliveries?: number;
   /** Fewer than MIN_CELL deliveries: no figure is given. */
   small?: true;
+  /**
+   * 2026-12-21 — HIDDEN SO A SMALL GROUP CANNOT BE WORKED OUT (the advice the owner brought: "preventing users from deducing a small
+   * number by subtracting one total from another"). Either a cell hidden beside a small one, so the total less the cells shown never
+   * gives the small one (the statistics offices' secondary suppression), or a share whose part — or what is left of it — is fewer than
+   * MIN_CELL deliveries ("2 of 40 refused at the door" names two people as surely as a count of 2). No figure is given.
+   */
+  held?: true;
   /** The measure: a count, kilograms, or money in its currency's units. Absent for a share or a small cell. */
   value?: number;
   /** A share, 0 to 1. Absent where not a share, or a small cell. */
@@ -295,14 +328,18 @@ export function answerFigure(def: FigureDefinition & { builtIn?: boolean }, days
   const keeps = (row: FactRow, day: string, filters: FigureFilters | undefined): boolean => Object.entries(filters ?? {}).every(([dim, values]) => (values as string[]).includes(dimOf(row, day, dim as FigureDimension)));
   const scope = ctx.scope ? new Set(ctx.scope.map((c) => c.toUpperCase())) : null;
   // A cell: deliveries kept by the filters, the measure over them, and for a share the same over the part.
-  const cells = new Map<string, { key: string[]; currency?: string; deliveries: number; sum: number; part: number }>();
-  const totals = new Map<string, { key: string[]; currency?: string; deliveries: number; sum: number; part: number }>();
+  type Tally = { key: string[]; currency?: string; deliveries: number; sum: number; part: number; partDeliveries: number };
+  const cells = new Map<string, Tally>();
+  const totals = new Map<string, Tally>();
   const add = (into: typeof cells, key: string[], currency: string | undefined, row: FactRow, inPart: boolean) => {
     const k = JSON.stringify([key, currency ?? null]);
-    const cell = into.get(k) ?? { key, ...(currency !== undefined ? { currency } : {}), deliveries: 0, sum: 0, part: 0 };
+    const cell = into.get(k) ?? { key, ...(currency !== undefined ? { currency } : {}), deliveries: 0, sum: 0, part: 0, partDeliveries: 0 };
     cell.deliveries += row.count;
     cell.sum += Number(row[sumField]);
-    if (inPart) cell.part += Number(row[sumField]);
+    if (inPart) {
+      cell.part += Number(row[sumField]);
+      cell.partDeliveries += row.count;
+    }
     into.set(k, cell);
   };
   for (const d of inPeriod) {
@@ -317,9 +354,11 @@ export function answerFigure(def: FigureDefinition & { builtIn?: boolean }, days
       add(totals, [], currency, row, inPart);
     }
   }
-  const shown = (c: { key: string[]; currency?: string; deliveries: number; sum: number; part: number }): FigureCell => {
+  const smallGroup = (n: number) => n > 0 && n < MIN_CELL;
+  const shown = (c: Tally): FigureCell => {
     const base = { key: c.key, ...(c.currency !== undefined ? { currency: c.currency } : {}) };
     if (c.deliveries < MIN_CELL) return { ...base, small: true };
+    if (def.share && (smallGroup(c.partDeliveries) || smallGroup(c.deliveries - c.partDeliveries))) return { ...base, deliveries: c.deliveries, held: true };
     if (def.share) return { ...base, deliveries: c.deliveries, share: c.sum > 0 ? Math.round((c.part / c.sum) * 10_000) / 10_000 : 0 };
     return { ...base, deliveries: c.deliveries, value: valueOf(def.measure, c.sum) };
   };
@@ -328,7 +367,7 @@ export function answerFigure(def: FigureDefinition & { builtIn?: boolean }, days
     const kb = JSON.stringify([b.key, b.currency ?? '']);
     return ka < kb ? -1 : ka > kb ? 1 : 0;
   };
-  const out = [...cells.values()].map(shown).sort(order);
+  const out = withoutSubtraction([...cells.values()], shown, Boolean(def.share)).sort(order);
   const total = [...totals.values()].map(shown).sort(order);
   // A money figure, beside its cells: their sums in one reporting money, marked converted — never in place of them.
   let converted: FigureConverted[] | undefined;

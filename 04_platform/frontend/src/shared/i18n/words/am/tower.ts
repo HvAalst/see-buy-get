@@ -5287,6 +5287,7 @@ export const words: Record<string, string> = {
   "tower.figures.col.share": "ድርሻ",
   "tower.figures.total": "ሁሉም በአንድ ላይ",
   "tower.figures.small": "ከ{n} ያነሰ",
+  "tower.figures.held": "ተደብቋል፦ ትንሽ ቡድንን ያጋልጣል",
   "tower.figures.kgValue": "{kg} ኪ.ግ.",
   "tower.figures.converted": "{what}፦ {amount}፣ የተቀየረ",
   "tower.figures.noRate": "በተቀየሩት ድምሮች ውስጥ የሌሉ፦ በ{currencies} ያሉ መጠኖች፣ ዛሬ የምንዛሪ ተመን የላቸውም።",

@@ -5287,6 +5287,7 @@ export const words: Record<string, string> = {
   "tower.figures.col.share": "Sehemu",
   "tower.figures.total": "Zote pamoja",
   "tower.figures.small": "chini ya {n}",
+  "tower.figures.held": "imefichwa: ingefichua kikundi kidogo",
   "tower.figures.kgValue": "kilo {kg}",
   "tower.figures.converted": "{what}: {amount}, imebadilishwa",
   "tower.figures.noRate": "Haviko kwenye jumla zilizobadilishwa: kiasi katika {currencies}, bila kiwango cha ubadilishaji leo.",

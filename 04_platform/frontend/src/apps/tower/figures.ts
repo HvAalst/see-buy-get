@@ -77,6 +77,8 @@ export interface FigureCell {
   currency?: string;
   deliveries?: number;
   small?: true;
+  /** 2026-12-21 — hidden so a small group cannot be worked out by subtraction (figures.ts on the server). */
+  held?: true;
   value?: number;
   share?: number;
 }
@@ -206,6 +208,7 @@ export const dayWord = (day: string): string => formatDate(`${day}T00:00:00Z`, {
 /** A cell's figure in words: "fewer than 10", a share as a percentage, money in its currency, kilograms, or a count. */
 export function cellWord(c: FigureCell, measure: FigureMeasure, t: Translate): string {
   if (c.small) return t('tower.figures.small', { n: MIN_CELL });
+  if (c.held) return t('tower.figures.held');
   if (c.share !== undefined) return formatNumber(c.share, { style: 'percent', maximumFractionDigits: 1 });
   if (c.value === undefined) return '—';
   if (MONEY_MEASURES.includes(measure)) return formatMoney(c.value, c.currency);

@@ -5287,6 +5287,7 @@ export const words: Record<string, string> = {
   "tower.figures.col.share": "Aandeel",
   "tower.figures.total": "Alles samen",
   "tower.figures.small": "minder dan {n}",
+  "tower.figures.held": "verborgen: het zou een kleine groep verraden",
   "tower.figures.kgValue": "{kg} kilo",
   "tower.figures.converted": "{what}: {amount}, omgerekend",
   "tower.figures.noRate": "Niet in de omgerekende totalen: bedragen in {currencies}, waarvoor vandaag geen wisselkoers is.",

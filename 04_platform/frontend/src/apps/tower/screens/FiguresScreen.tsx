@@ -353,7 +353,7 @@ function FigureCard({ view, actions }: { view: FigureView; actions: TowerActions
                       ) : null}
                       <td class="ctbl__num">
                         <span class="ctbl__lbl">{t('tower.figures.col.deliveries')}</span>
-                        {c.small ? t('tower.figures.small', { n: answer.how.minCell }) : (c.deliveries ?? '')}
+                        {c.small ? t('tower.figures.small', { n: answer.how.minCell }) : (c.deliveries ?? (c.held ? t('tower.figures.held') : ''))}
                       </td>
                       <td>
                         <span class="ctbl__lbl">{answer.how.share ? t('tower.figures.col.share') : t(MEASURE_LABEL[answer.how.measure])}</span>
