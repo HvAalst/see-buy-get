@@ -612,6 +612,16 @@ const DATA = {
             '(2) Type a parcel’s number or a load’s code (FRT-…) and tap what it finds. ' +
             '(3) Press Ask, type “bike deliveries in capitals” and tap the figure it offers. ' +
             'Checked before the push: see the round report.' },
+          { state: 'shipped', t: 'A place from Google Maps, shared to the Driver app, becomes a road (2026-12-21)', d: 'Built 2026-12-21 (you: “is it possible as an extra option to select a destination in Google maps (it opens the app) and then import that to our app?”). ' +
+            'WHAT IT DOES. A driver finds the place in Google Maps, taps Share and picks SeeBuyGet Driver. The sheet that opens offers “Use this place for a road” first, above the chats. The app reads where the link points, shows the place on a map with its name, and asks “Where to” or “Where from”. One tap opens the routes’ own sheet with it filled in; “Save this route” keeps it, and it is offered at Start shift. On a shift, saving goes on that road at once. ' +
+            'FENCES. Our server reads only Google’s own map links, and follows a short link only to Google’s map addresses, so a link cannot make it open anything else. A link with a name but no position is looked up by that name and says “check the pin”. A link with no single place (a list, a directions page) says so and offers the pin by hand: never a guessed place. Nothing of the link is kept. ' +
+            'PLAY STORE APP. It is now in the phone’s share list too; it takes effect with the next Play Store version the pipeline builds. Until then the Driver app installed from the browser has it. The app help “Save your routes” says how, in five languages. ' +
+            'Your steps, after the deploy: ' +
+            '(1) On a phone with the Driver app installed from the browser, open Google Maps and find a place. ' +
+            '(2) Tap Share, then SeeBuyGet Driver, then “Use this place for a road”. ' +
+            '(3) Check the place on the map, tap “Where to”, then “Save this route”. ' +
+            '(4) Tap “Start shift” and see the route under “Where today”. ' +
+            'Checked before the push: see the round report.' },
           { state: 'shipped', t: 'Starting a shift, step by step, from a button at the top (2026-12-21)', d: 'Built 2026-12-21 (you: “the action button is off the fold and the steps of what exactly to do to open the shift is not clear … a start shift button on top … a slide up sheet … step by step, like what we do with posting a load”). ' +
             'WHAT IT DOES. In the Driver app, off shift, “Start shift” is now the first thing under the title. It opens one sheet that goes a step at a time, the bar at its top saying which step and what comes next: (a) Vehicle: tap it, or scan its sticker; (b) Where today, only for a driver with usual roads; (c) Daily check; (d) odometer and PIN, then “Start shift”. “Back” on every step. Nothing is sent before the last step. If no shift can start, the button is off and a line under it points to the note that says why. ' +
             'What stays on the home: the notes, and “Your vehicles” with a courier’s own stickers, upkeep and load space. The app help “Start and end a shift” says the new way, in five languages. ' +

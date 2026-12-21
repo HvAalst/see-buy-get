@@ -54,6 +54,30 @@ export function linkOf(shared: SharedIn): string | undefined {
   return firstLinkIn(shared.text) ?? firstLinkIn(shared.title);
 }
 
+/** Google's map addresses, as the server reads them (backend maps-link.ts): google.com, google.co.ke… under /maps or ?q=. */
+const GOOGLE_HOST = /^(?:www\.|maps\.)?google\.(?:com|[a-z]{2}|com?\.[a-z]{2})$/;
+
+/**
+ * 2026-12-21 — THE GOOGLE MAPS LINK in what was shared, when there is one (the owner: "select a destination in Google maps
+ * … and then import that to our app"): a short link Google hands out for a place, or a map address of Google's own.
+ */
+export function mapsLinkOf(shared: SharedIn): string | undefined {
+  const link = linkOf(shared);
+  if (!link) return undefined;
+  const u = new URL(link);
+  const host = u.hostname.toLowerCase();
+  if (host === 'maps.app.goo.gl' || (host === 'goo.gl' && u.pathname.startsWith('/maps'))) return link;
+  if (GOOGLE_HOST.test(host) && (host.startsWith('maps.') || u.pathname.startsWith('/maps') || u.searchParams.has('q'))) return link;
+  return undefined;
+}
+
+/** The place's name in the words shared beside a map link ("Gikomba Market https://…"): the words without the link. */
+export function placeNameOf(shared: SharedIn): string {
+  const link = linkOf(shared);
+  const words = [shared.title, shared.text].map((s) => (s ?? '').split(link ?? '\u0000').join(' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
+  return (words[0] ?? '').slice(0, 120);
+}
+
 /**
  * What was shared, as the one message it is sent as: the title when it says something the text does not, the text,
  * and the link when the text does not already carry it. Each once — Chrome often repeats the link as the text.

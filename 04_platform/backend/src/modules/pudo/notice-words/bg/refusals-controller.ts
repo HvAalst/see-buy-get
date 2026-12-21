@@ -234,4 +234,6 @@ export const BG_REFUSALS_CONTROLLER: Record<keyof typeof EN_REFUSALS_CONTROLLER,
   'refuse.controller.aCounterWorksItsOwnBags': 'С торбите и етикетите им работят хората на магазина или хъба, където се намират: нов етикет записан, торба отворена, напълнена, запечатана, дадена на шофьор или предложена на шофьори, всяко от собственото им приложение. Служителите на SeeBuyGet четат торбите и не работят с никоя от тяхно име',
   'refuse.controller.aHubDropsItsOwnPin': 'Хъбът сам поставя точката си, като влиза като хъба. Служителите не променят нищо от негово име',
   'refuse.controller.aHubTypesItsOwnAddress': 'Хъбът сам пише адреса си, като влиза като хъба. Служителите не променят нищо от негово име',
+  'refuse.controller.giveAMapsLink': 'Споделете едно място от Google Maps: връзка от maps.app.goo.gl или google.com/maps',
+  'refuse.controller.mapsLinkNotRead': 'Тази връзка към картата не сочи едно място. Споделете едно място от Google Maps или сложете пин на картата',
 };

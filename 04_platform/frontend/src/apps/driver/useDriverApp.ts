@@ -2205,6 +2205,20 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
     if (state.session.active && held) void goTrip(held);
   }, [state.session.active]);
 
+  /**
+   * 2026-12-21 — WHERE A GOOGLE MAPS LINK POINTS, shared to the app from Google Maps: the place's position and name, or why
+   * not. `found: 'name'` is a place found by the name in the link, which the driver checks on the map.
+   */
+  const placeFromLink = useCallback(
+    async (link: string): Promise<{ place?: LinkPlace; failed?: SbgError }> => {
+      if (!client) return {};
+      const r = await client.api.placeFromLink(link);
+      if (r.error) return { failed: r.error };
+      return { place: narrow<LinkPlace>(r.data) ?? undefined };
+    },
+    [client],
+  );
+
   /** Resolve a typed place to a point + how sure we are — the driver's half of the shared place picker. */
   const geocodePlace = useCallback(
     async (q: string): Promise<GeocodeResult | null> => {
@@ -2927,6 +2941,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
       setRadius,
       setNearEarn,
       geocodePlace,
+      placeFromLink,
       findNearby,
       snoozeWork,
       resumeWork,
@@ -3034,3 +3049,11 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
 }
 
 export type DriverActions = ReturnType<typeof useDriverApp>['actions'];
+
+/** 2026-12-21 — a place read from a Google Maps link (backend maps-link.ts). */
+export interface LinkPlace {
+  lat: number;
+  lng: number;
+  label?: string;
+  found: 'link' | 'name';
+}

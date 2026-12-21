@@ -280,6 +280,9 @@ export function createDriverApi(sbg: SbgClient) {
     /** Resolve a typed place to a point — for a road end that is a market or a junction, not a PUDO. */
     geocode: (q: string) => sbg.request((c) => c.GET('/v1/sbg/geocode', { params: { query: { q } } })),
 
+    /** 2026-12-21 — where a Google Maps link shared to the app points: a position, and the place's name where it has one. */
+    placeFromLink: (link: string) => sbg.request((c) => c.GET('/v1/sbg/places/from-link', { params: { query: { link } } })),
+
     /** End the shift (decouple). */
     /** End the shift — with what the odometer says now, if the driver read it. It never stops the shift ending. */
     // 2026-12-17 — and, with bags of parcels still aboard, why they stay (E13): one of four, and a few words for "another reason".

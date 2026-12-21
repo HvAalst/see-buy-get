@@ -20,6 +20,10 @@ import { BadgePhotoSheet, badgePhotoRowSub } from './screens/BadgePhotoSheet';
 import { LoadOutsSheet } from './screens/LoadOutsSheet';
 import { HandedLooseSheet } from './screens/HandedLooseSheet';
 import { HandOverSheet } from './screens/Breakdown';
+import { PlaceFromLinkSheet } from './screens/PlaceFromLink';
+import { RouteSheet, type GivenPlace } from './screens/Routes';
+import { mapsLinkOf, placeNameOf } from '../../shared/conversation/sharedInLogic';
+import type { SharedIn } from '../../shared/launch';
 import { driverNoticeAct, homeAgainFor } from './notices';
 import { useDriverApp, type DriverActions, type DriverState, type Screen } from './useDriverApp';
 import '../../shared/screens.css';
@@ -52,6 +56,13 @@ export function App() {
   const [needRefresh] = sw.needRefresh;
   // Who they drive for belongs to the person, so it is a row in the account menu; a fleet's offer is answered in a sheet.
   const [fleetOpen, setFleetOpen] = useState(false);
+  // 2026-12-21 — a place shared from Google Maps: read from its link, then the routes' sheet with it as where to or from.
+  const [linkPlace, setLinkPlace] = useState<{ link: string; name: string } | null>(null);
+  const [givenRoad, setGivenRoad] = useState<{ given?: GivenPlace } | null>(null);
+  const takePlace = (shared: SharedIn) => {
+    const link = mapsLinkOf(shared);
+    if (link) setLinkPlace({ link, name: placeNameOf(shared) });
+  };
   // 2026-11-13 — their own insurance cover, reachable on every screen (the owner could not find it after skipping the papers).
   const [coverOpen, setCoverOpen] = useState(false);
   // 2026-12-02 — "End your shift?" is the frame's: the status in the bar opens it on every screen (the owner), and so does
@@ -201,7 +212,28 @@ export function App() {
 
       <main class="app__scroll">
         {/* 2026-11-02 — what every installed app has: the call to install, what is shared to it, its gestures. */}
-        <AppLayer app="driver" chats={actions.chatApi} onRefresh={actions.refresh} />
+        <AppLayer app="driver" chats={actions.chatApi} onRefresh={actions.refresh} onPlace={takePlace} />
+        {linkPlace ? (
+          <PlaceFromLinkSheet
+            link={linkPlace.link}
+            name={linkPlace.name}
+            actions={actions}
+            onClose={() => setLinkPlace(null)}
+            onChoose={(given) => {
+              setLinkPlace(null);
+              setGivenRoad(given ? { given } : {});
+            }}
+          />
+        ) : null}
+        {givenRoad ? (
+          <RouteSheet
+            actions={actions}
+            given={givenRoad.given}
+            goes={state.session.active}
+            onClose={() => setGivenRoad(null)}
+            onSaved={(trip) => (state.session.active ? void actions.goTrip(trip) : undefined)}
+          />
+        ) : null}
         <ConnectivityNote stale={state.stale} />
         <OutboxNote
           fix={(item) => {

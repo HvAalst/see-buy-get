@@ -234,4 +234,6 @@ export const AM_REFUSALS_CONTROLLER: Record<keyof typeof EN_REFUSALS_CONTROLLER,
   'refuse.controller.aCounterWorksItsOwnBags': 'ቦርሳዎችና መለያዎቻቸው የሚሠሩት ባሉበት ሱቅ ወይም ማዕከል ሰዎች ነው፦ አዲስ መለያ መመዝገብ፣ ቦርሳ መክፈት፣ መሙላት፣ ማሸግ፣ ለአሽከርካሪ መጫን ወይም ለአሽከርካሪዎች ማቅረብ፣ እያንዳንዱ ከራሳቸው መተግበሪያ። የSeeBuyGet ሠራተኞች ቦርሳዎቹን ያነባሉ፣ በስማቸው አንዱንም አይሠሩም',
   'refuse.controller.aHubDropsItsOwnPin': 'ማዕከል የራሱን ምልክት ራሱ ያስቀምጣል፣ እንደ ማዕከሉ ገብቶ። ሠራተኞች በስሙ ምንም አይለውጡም',
   'refuse.controller.aHubTypesItsOwnAddress': 'ማዕከል የራሱን አድራሻ ራሱ ይጽፋል፣ እንደ ማዕከሉ ገብቶ። ሠራተኞች በስሙ ምንም አይለውጡም',
+  'refuse.controller.giveAMapsLink': 'ከGoogle Maps አንድ ቦታ ያጋሩ፦ ከmaps.app.goo.gl ወይም ከgoogle.com/maps የመጣ ሊንክ',
+  'refuse.controller.mapsLinkNotRead': 'ያ የካርታ ሊንክ አንድ ቦታ አይይዝም። ከGoogle Maps አንድ ቦታ ያጋሩ፣ ወይም በካርታው ላይ ፒን ያድርጉ',
 };

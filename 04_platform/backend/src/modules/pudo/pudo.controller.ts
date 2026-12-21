@@ -260,6 +260,7 @@ import { HubCollectDto, HubDownDto, HubDownUpDto, HubReopeningDto, type HubDown 
 import type { DriverPassport } from './fleet.types';
 import { phoneAtHandover } from './handover-position';
 import { AddressSearchService, GEOCODER, Geocoder, placedFrom } from './geocoder';
+import { isMapsLink, readMapsLink, type MapsLinkPlace } from './maps-link';
 import { CounterLogInterceptor } from './shop-staff.controller';
 import { ClosedBoxService } from './closed-box.service';
 import { LeftAboardService } from './left-aboard.service';
@@ -6582,6 +6583,27 @@ export class SbgController {
     const found = await (this.places ?? new AddressSearchService(this.geocoder)).search(q, (country ?? '').split(','));
     if (!found) throw refused('NOT_FOUND', said('refuse.controller.noPlaceFoundForThatTry'));
     return found;
+  }
+
+  /**
+   * 2026-12-21 — A PLACE FROM A GOOGLE MAPS LINK, shared to the Driver app from Google Maps (maps-link.ts): its position and
+   * name. Only Google's map addresses are read; a short link is followed by its redirects alone, each again Google's. A link
+   * with a name and no position is looked up by that name and says `found: 'name'`, to be checked on the map.
+   */
+  @Public()
+  @UseGuards(RateLimitGuard)
+  @RateLimit(30, 15 * 60)
+  @ApiQuery({ name: 'country', required: false, description: 'ISO-3166 alpha-2 codes, comma-separated — where to look a name up' })
+  @Get('places/from-link')
+  async placeFromLink(@Query('link') link?: string, @Query('country') country?: string): Promise<MapsLinkPlace> {
+    if (!link || !link.trim() || link.length > 2048 || !isMapsLink(link)) throw refused('VALIDATION_FAILED', said('refuse.controller.giveAMapsLink'), { field: 'link' });
+    const read = await readMapsLink(link);
+    if (read?.point) return { ...read.point, ...(read.name ? { label: read.name } : {}), found: 'link' };
+    if (read?.name) {
+      const hit = await (this.places ?? new AddressSearchService(this.geocoder)).search(read.name, (country ?? '').split(','));
+      if (hit) return { lat: hit.location.lat, lng: hit.location.lng, label: read.name, found: 'name' };
+    }
+    throw refused('NOT_FOUND', said('refuse.controller.mapsLinkNotRead'));
   }
 
   /**

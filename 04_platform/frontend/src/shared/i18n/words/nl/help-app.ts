@@ -1518,6 +1518,7 @@ export const words: Record<string, string> = {
   "help.saved-trips.step5": "Fleet-app: vink “Verkoop de vrije ruimte op elke rit” aan om elke rit een week vooruit te koop te zetten op een van je lijnen. “Trek de volgende rit in” haalt er een uit de verkoop.",
   "help.saved-trips.note1": "Een rit die je vervoerder heeft ingesteld, toont “Ingesteld door je vervoerder”: jij leest hem, en je vervoerder wijzigt hem. De chauffeur van een vervoerder bewaart eigen routes zonder dagen: de dagen en tijden stelt de vervoerder in.",
   "help.saved-trips.note2": "Op de melding van een rit getikt vóór je dienst? Begin de dienst om de ladingen op je weg te zien.",
+  "help.saved-trips.note3": "Vanuit Google Maps: zoek de plaats daar op, tik op Delen en kies SeeBuyGet Driver. Tik op “Gebruik deze plaats voor een route”, dan op “Bestemming” of “Vertrekpunt”, kijk de plaats na en tik op “Deze route bewaren”. Een link zonder één plaats, zoals een lijst of een route, wordt zo genoemd: zet de pin dan zelf.",
   "help.trailers.title": "Een aanhanger houden, aankoppelen en afkoppelen",
   "help.trailers.summary": "Een auto of bestelbus kan een aanhanger trekken. Ladingen worden dan aangeboden op wat voertuig en aanhanger samen meenemen, en de app controleert of je hem mag trekken.",
   "help.trailers.step1": "Driver-app, als je voor jezelf rijdt: tik op het startscherm onder “Je aanhangers” op “Aanhanger toevoegen”: het kenteken, het maximale gewicht beladen en het eigen gewicht, zoals op het plaatje. Fleet-app: dezelfde kaart staat bij Voertuigen.",

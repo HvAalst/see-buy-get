@@ -463,6 +463,14 @@ interface Place {
   from: PinSource;
 }
 const NO_PLACE: Place = { label: '', pin: null, from: null };
+
+/** 2026-12-21 — a place handed to the road form from outside it: a Google Maps place shared to the app. */
+export interface GivenPlace {
+  as: 'to' | 'from';
+  label: string;
+  lat: number;
+  lng: number;
+}
 const placed = (end: { label: string; lat: number; lng: number }): Place => ({ label: end.label, pin: { lat: end.lat, lng: end.lng }, from: 'map' });
 
 /**
@@ -474,11 +482,13 @@ const placed = (end: { label: string; lat: number; lng: number }): Place => ({ l
  * A phone that cannot say where it is does not stop a route being saved: it is saved to start where the phone is the next
  * time it is gone on. A route changed keeps the start it was saved with — renaming one never needs the phone's position.
  */
-export function RouteSheet({ onClose, actions, trip, goes, onSaved }: { onClose: () => void; actions: DriverActions; trip?: SavedTrip; goes: boolean; onSaved?: (trip: SavedTrip) => void }) {
+export function RouteSheet({ onClose, actions, trip, goes, onSaved, given }: { onClose: () => void; actions: DriverActions; trip?: SavedTrip; goes: boolean; onSaved?: (trip: SavedTrip) => void; given?: GivenPlace }) {
   const t = useT();
-  const [to, setTo] = useState<Place>(trip ? { ...placed(trip.to), label: routeTitle(trip) } : NO_PLACE);
-  const [fromHere, setFromHere] = useState(trip ? Boolean(trip.fromHere) : true);
-  const [from, setFrom] = useState<Place>(trip && !trip.fromHere ? placed(trip.from) : NO_PLACE);
+  // 2026-12-21 — a place shared from Google Maps arrives as where to, or as where from (PlaceFromLink.tsx).
+  const gave: Place | null = given ? { label: given.label, pin: { lat: given.lat, lng: given.lng }, from: 'map' } : null;
+  const [to, setTo] = useState<Place>(trip ? { ...placed(trip.to), label: routeTitle(trip) } : gave && given?.as === 'to' ? gave : NO_PLACE);
+  const [fromHere, setFromHere] = useState(trip ? Boolean(trip.fromHere) : given?.as !== 'from');
+  const [from, setFrom] = useState<Place>(trip && !trip.fromHere ? placed(trip.from) : gave && given?.as === 'from' ? gave : NO_PLACE);
   const [here, setHere] = useState<{ state: 'idle' | 'asking' | 'off'; point: GeoPoint | null }>({ state: 'idle', point: trip?.fromHere ? { lat: trip.from.lat, lng: trip.from.lng } : null });
   const [error, setError] = useState<SbgError | null>(null);
   const [busy, setBusy] = useState(false);

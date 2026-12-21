@@ -33,7 +33,7 @@ describe('pull down to refresh, in every app once signed in', () => {
     const want: Record<string, RegExp> = {
       agent: /<AppLayer app="agent" chats=\{actions\.chatApi\} onRefresh=\{actions\.refresh\} \/>/,
       mdp: /<AppLayer app="mdp" onRefresh=\{actions\.refresh\} \/>/,
-      driver: /<AppLayer app="driver" chats=\{actions\.chatApi\} onRefresh=\{actions\.refresh\} \/>/,
+      driver: /<AppLayer app="driver" chats=\{actions\.chatApi\} onRefresh=\{actions\.refresh\}( onPlace=\{takePlace\})? \/>/,
       fleet: /<AppLayer app="fleet" chats=\{actions\.chatApi\} onRefresh=\{actions\.refresh\} \/>/,
       vendor: /<AppLayer app="vendor" chats=\{actions\.chatApi\} onRefresh=\{actions\.refresh\} \/>/,
       genesis: /onRefresh=\{state\.identity \? actions\.loadParcels : undefined\}/,

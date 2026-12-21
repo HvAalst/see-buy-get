@@ -1595,6 +1595,7 @@ export const enHelpApp = {
   'help.saved-trips.step5': 'Fleet app: tick “Sell the free space on each run” to put each run on sale on one of your lines a week ahead. “Take the next run back” takes one off sale.',
   'help.saved-trips.note1': 'A trip your fleet set shows “Set by your fleet”: you read it, and your fleet changes it. A fleet’s driver saves routes of their own without days: the days and times are their fleet’s to set.',
   'help.saved-trips.note2': 'Tapped a trip’s notice before your shift? Start the shift to see the loads on your way.',
+  'help.saved-trips.note3': 'From Google Maps: find the place there, tap Share and choose SeeBuyGet Driver. Tap “Use this place for a road”, then “Where to” or “Where from”, check the place and tap “Save this route”. A link that holds no single place, such as a list or a route, is said so: drop the pin yourself.',
   'help.trailers.title': 'Keep, hitch and unhitch a trailer',
   'help.trailers.summary': 'A car or a van can tow a trailer. Loads are then offered by what the vehicle and the trailer take together, and the app checks that you may tow it.',
   'help.trailers.step1': 'Driver app, riding for yourself: on the start screen, under “Your trailers”, tap “Add a trailer”: its plate, its maximum weight loaded and its own weight, as on its plate. Fleet app: the same card is on Vehicles.',

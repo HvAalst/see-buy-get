@@ -234,4 +234,6 @@ export const SW_REFUSALS_CONTROLLER: Record<keyof typeof EN_REFUSALS_CONTROLLER,
   'refuse.controller.aCounterWorksItsOwnBags': 'Mifuko na lebo zake hushughulikiwa na watu wa duka au kituo ilipo: lebo mpya kusajiliwa, mfuko kufunguliwa, kujazwa, kufungwa, kupakiwa kwa dereva au kutolewa kwa madereva, kila kimoja kutoka kwenye programu yao wenyewe. Wafanyakazi wa SeeBuyGet husoma mifuko na hawashughulikii yoyote kwa niaba yao',
   'refuse.controller.aHubDropsItsOwnPin': 'Kituo huweka pini yake chenyewe, kikiwa kimeingia kama kituo. Wafanyakazi hawabadilishi chochote kwa jina lake',
   'refuse.controller.aHubTypesItsOwnAddress': 'Kituo huandika anwani yake chenyewe, kikiwa kimeingia kama kituo. Wafanyakazi hawabadilishi chochote kwa jina lake',
+  'refuse.controller.giveAMapsLink': 'Shiriki mahali pamoja kutoka Google Maps: kiungo cha maps.app.goo.gl au google.com/maps',
+  'refuse.controller.mapsLinkNotRead': 'Kiungo hicho cha ramani hakina mahali pamoja. Shiriki mahali pamoja kutoka Google Maps, au weka pini kwenye ramani',
 };

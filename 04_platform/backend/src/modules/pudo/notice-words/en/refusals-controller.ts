@@ -237,4 +237,6 @@ export const EN_REFUSALS_CONTROLLER = {
   'refuse.controller.aCounterWorksItsOwnBags': 'Bags and their tags are worked by the people of the shop or hub where they stand: a new tag registered, a bag opened, filled, sealed, put on a driver or offered to drivers, each from their own app. SeeBuyGet staff read the bags and work none in their name',
   'refuse.controller.aHubDropsItsOwnPin': 'A hub drops its own pin, signed in as the hub. Staff change nothing in its name',
   'refuse.controller.aHubTypesItsOwnAddress': 'A hub types its own address, signed in as the hub. Staff change nothing in its name',
+  'refuse.controller.giveAMapsLink': 'Share one place from Google Maps: a link from maps.app.goo.gl or google.com/maps',
+  'refuse.controller.mapsLinkNotRead': 'That map link holds no single place. Share one place from Google Maps, or put a pin on the map',
 } as const;

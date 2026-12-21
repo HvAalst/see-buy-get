@@ -2330,6 +2330,9 @@ export const en = {
   // app, sent into one of the person's chats as a message, or copied (the owner: "sharing in in-chat").
   'sharedIn.title': 'Shared with SeeBuyGet',
   'sharedIn.what': 'What you shared',
+  'sharedIn.place.title': 'A place from the map',
+  'sharedIn.place.detail': 'Make it where to, or where from, on a road of yours. It is saved with your routes and offered when you start a shift.',
+  'sharedIn.place.use': 'Use this place for a road',
   'sharedIn.editLabel': 'The message, as it will be sent',
   'sharedIn.edit': 'Change the words',
   'sharedIn.copy': 'Copy',

@@ -234,4 +234,6 @@ export const NL_REFUSALS_CONTROLLER: Record<keyof typeof EN_REFUSALS_CONTROLLER,
   'refuse.controller.aCounterWorksItsOwnBags': 'Zakken en hun labels worden behandeld door de mensen van de winkel of het knooppunt waar ze staan: een nieuw label vastgelegd, een zak geopend, gevuld, verzegeld, aan een chauffeur meegegeven of aan chauffeurs aangeboden, elk vanuit hun eigen app. SeeBuyGet-personeel leest de zakken en behandelt er geen in hun naam',
   'refuse.controller.aHubDropsItsOwnPin': 'Een hub zet zelf zijn pin neer, ingelogd als de hub. Het personeel wijzigt niets uit zijn naam',
   'refuse.controller.aHubTypesItsOwnAddress': 'Een hub typt zelf zijn adres, ingelogd als de hub. Het personeel wijzigt niets uit zijn naam',
+  'refuse.controller.giveAMapsLink': 'Deel één plaats vanuit Google Maps: een link van maps.app.goo.gl of google.com/maps',
+  'refuse.controller.mapsLinkNotRead': 'Die kaartlink wijst niet naar één plaats. Deel één plaats vanuit Google Maps, of zet een pin op de kaart',
 };

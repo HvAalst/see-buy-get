@@ -1,5 +1,6 @@
 import { InstallBar, type InstallApp } from './InstallBar';
 import type { ConversationsApi } from '../../lib/sbg';
+import type { SharedIn } from '../launch';
 import { LinkedChat } from '../conversation/LinkedChat';
 import { SharedInLayer } from '../conversation/SharedIn';
 import { receivesShares } from '../conversation/sharedInLogic';
@@ -24,13 +25,18 @@ export interface AppLayerProps {
   onSignIn?: () => void;
   /** 2026-11-02 — what pulling down at the top of a screen fetches again: the app's own refresh, once signed in. */
   onRefresh?: () => unknown;
+  /**
+   * 2026-12-21 — a place shared from Google Maps (the owner: "select a destination in Google maps … and then import that to
+   * our app"): where the app uses it. The Driver app makes it the end of a road; an app without it offers the chats alone.
+   */
+  onPlace?: (shared: SharedIn) => void;
 }
 
-export function AppLayer({ app, chats, onSignIn, onRefresh }: AppLayerProps) {
+export function AppLayer({ app, chats, onSignIn, onRefresh, onPlace }: AppLayerProps) {
   return (
     <>
       <InstallBar app={app} />
-      {receivesShares(app) ? <SharedInLayer app={app} chats={chats} onSignIn={onSignIn} /> : null}
+      {receivesShares(app) ? <SharedInLayer app={app} chats={chats} onSignIn={onSignIn} onPlace={onPlace} /> : null}
       {/* 2026-11-02 — the chat a message notice points at: a tapped notification, or Reply under it in the bell. Once
           signed in; a link that came first waits for it. */}
       {chats ? <LinkedChat api={chats} /> : null}

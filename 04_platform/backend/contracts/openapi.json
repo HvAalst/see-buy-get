@@ -29020,6 +29020,46 @@
         ]
       }
     },
+    "/v1/sbg/places/from-link": {
+      "get": {
+        "operationId": "Sbg.placeFromLink",
+        "parameters": [
+          {
+            "name": "link",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "required": false,
+            "in": "query",
+            "description": "ISO-3166 alpha-2 codes, comma-separated — where to look a name up",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-21 — A PLACE FROM A GOOGLE MAPS LINK, shared to the Driver app from Google Maps (maps-link.ts): its position and\nname. Only Google's map addresses are read; a short link is followed by its redirects alone, each again Google's. A link\nwith a name and no position is looked up by that name and says `found: 'name'`, to be checked on the map.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/network/pulse": {
       "get": {
         "operationId": "Sbg.networkPulse",

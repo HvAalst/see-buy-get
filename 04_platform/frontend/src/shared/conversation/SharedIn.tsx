@@ -8,7 +8,7 @@ import { ConversationSheet } from './Conversations';
 import { SharedPhotosSheet } from './SharedPhotos';
 import { forgetSharedFiles, heldFiles, holdFiles, letGoFiles } from '../sharedFiles';
 import { MAX_MESSAGE_CHARS, counterpartKey, type ChatThread } from './logic';
-import { hold, held, letGo, linkOf, messageBlocker, messageOf, newestFirst, sendShared, writable, type SendOutcome } from './sharedInLogic';
+import { hold, held, letGo, linkOf, mapsLinkOf, messageBlocker, messageOf, newestFirst, sendShared, writable, type SendOutcome } from './sharedInLogic';
 
 /**
  * 2026-11-02 — SHARED WITH SEEBUYGET (the owner: "it should show up in the share list especially when we will start
@@ -22,7 +22,7 @@ import { hold, held, letGo, linkOf, messageBlocker, messageOf, newestFirst, send
  * Mounted once per app through AppLayer, in the five apps with chats. Signed out, what was shared waits an hour and
  * opens right after the sign-in.
  */
-export function SharedInLayer({ app, chats, onSignIn }: { app: InstallApp; chats: ConversationsApi | null | undefined; onSignIn?: () => void }) {
+export function SharedInLayer({ app, chats, onSignIn, onPlace }: { app: InstallApp; chats: ConversationsApi | null | undefined; onSignIn?: () => void; onPlace?: (shared: SharedIn) => void }) {
   const t = useT();
   const [shared, setShared] = useState<SharedIn | null>(() => held(app));
   // 2026-11-02 — photos shared from the gallery: the name they wait under on this phone (shared/sharedFiles.ts).
@@ -112,6 +112,10 @@ export function SharedInLayer({ app, chats, onSignIn }: { app: InstallApp; chats
             app={app}
             api={chats}
             shared={shared}
+            onPlace={onPlace && shared && mapsLinkOf(shared) ? () => {
+              onPlace(shared);
+              close();
+            } : undefined}
             onClose={close}
             onOpenChat={(x) => {
               close();
@@ -130,12 +134,15 @@ export function SharedInSheet({
   app,
   api,
   shared,
+  onPlace,
   onClose,
   onOpenChat,
 }: {
   app: InstallApp;
   api: ConversationsApi;
   shared: SharedIn | null;
+  /** 2026-12-21 — a Google Maps place shared to an app that takes places (the Driver app's roads): use it there. */
+  onPlace?: () => void;
   onClose: () => void;
   onOpenChat: (thread: ChatThread) => void;
 }) {
@@ -202,6 +209,7 @@ export function SharedInSheet({
           onCopy={() => void copy()}
           onRetry={() => void load()}
           onOpenChat={onOpenChat}
+          onPlace={onPlace}
           onClose={onClose}
         />
       ) : null}
@@ -231,6 +239,8 @@ export interface SharedInViewProps {
   onCopy: () => void;
   onRetry: () => void;
   onOpenChat: (thread: ChatThread) => void;
+  /** A map place: used as the end of a road, first, before the chats. */
+  onPlace?: () => void;
   onClose: () => void;
 }
 
@@ -259,6 +269,14 @@ export function SharedInView(p: SharedInViewProps) {
 
   return (
     <div class="sharedin">
+      {p.onPlace ? (
+        <div data-sharedin-place>
+          <Note tone="info" icon="pin" title={t('sharedIn.place.title')} detail={t('sharedIn.place.detail')} />
+          <Button chevron={false} onClick={p.onPlace}>
+            {t('sharedIn.place.use')}
+          </Button>
+        </div>
+      ) : null}
       <h3 class="scr__section">{t('sharedIn.what')}</h3>
       {p.editing ? (
         <div class="field">

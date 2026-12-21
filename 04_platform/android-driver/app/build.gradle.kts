@@ -30,6 +30,13 @@ val assetStatements =
     """[{"relation": ["delegate_permission/common.handle_all_urls"], "target": {"namespace": "web", "site": "https://$sbgHost"}}]"""
         .replace("\"", "\\\"")
 
+// 2026-12-21 — IN THE PHONE'S SHARE LIST: a place shared from Google Maps (or any words and a link) opens the Driver app
+// with what was shared in its address, as the installed web app's share does (frontend vite.config.ts, shared/launch.ts).
+// Words and links only, by GET: photos stay with the web app's own share. Quotes escaped as above.
+val shareTarget =
+    """{"action": "https://$sbgHost/driver/?app=android", "method": "GET", "params": {"title": "share_title", "text": "share_text", "url": "share_url"}}"""
+        .replace("\"", "\\\"")
+
 // THE UPLOAD KEY, only when the workflow has unpacked one from the repository's secrets. Never in the repository.
 val uploadStoreFile: File? = System.getenv("SBG_UPLOAD_KEYSTORE")?.takeIf { it.isNotBlank() }?.let { file(it) }?.takeIf { it.exists() }
 
@@ -49,6 +56,7 @@ android {
 
         manifestPlaceholders["sbgHost"] = sbgHost
         resValue("string", "asset_statements", assetStatements)
+        resValue("string", "share_target", shareTarget)
 
         buildConfigField("String", "SBG_HOST", literal(sbgHost))
         // Firebase's public Android settings. Empty: the app does not register for wake-ups, and says so (Push.kt).
