@@ -198,6 +198,8 @@ export const enDriver = {
   'driver.routes.fromPh': 'e.g. the depot gate',
   'driver.routes.fromMapLabel': 'Where the route starts — tap the map to place it',
   'driver.routes.savedStart': 'Where I saved it',
+  'driver.routes.gmaps': 'Find it in Google Maps',
+  'driver.routes.gmapsHow': 'In Google Maps, tap the place, then Share, then SeeBuyGet Driver. It opens here with the place filled in.',
   'driver.routes.save': 'Save this route',
   'driver.routes.saveGoHint': 'Once it is saved, we look for loads on it.',
   'driver.routes.aloud': 'Tap “Loads near me” to look around you, or one of your routes to look along it, from where you are. To add a route, tap “Add new route”.',

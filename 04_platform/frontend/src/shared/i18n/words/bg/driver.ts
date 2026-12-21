@@ -164,6 +164,8 @@ export const words: Record<string, string> = {
   "driver.routes.fromPh": "напр. портата на депото",
   "driver.routes.fromMapLabel": "Където започва маршрутът — докоснете картата, за да го отбележите",
   "driver.routes.savedStart": "Където го запазих",
+  "driver.routes.gmaps": "Намерете го в Google Maps",
+  "driver.routes.gmapsHow": "В Google Maps докоснете мястото, после Споделяне, после SeeBuyGet Driver. Отваря се тук с попълнено място.",
   "driver.routes.save": "Запази този маршрут",
   "driver.routes.saveGoHint": "Щом бъде запазен, търсим товари по него.",
   "driver.routes.aloud": "Докоснете “Товари близо до мен”, за да търсите около себе си, или един от маршрутите си, за да търсите по него, оттам, където сте. За да добавите маршрут, докоснете “Добави нов маршрут”.",

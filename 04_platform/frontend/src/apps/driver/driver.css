@@ -923,6 +923,11 @@
   margin-top: 16px;
 }
 
+/* 2026-12-21 — Google Maps, to find the place in and share it back. */
+.routes__gmaps {
+  margin: 12px 0 16px;
+}
+
 .routes__here {
   display: flex;
   align-items: center;

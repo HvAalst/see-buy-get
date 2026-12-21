@@ -164,6 +164,8 @@ export const words: Record<string, string> = {
   "driver.routes.fromPh": "ለምሳሌ፦ የመጋዘኑ በር",
   "driver.routes.fromMapLabel": "መንገዱ የሚጀምርበት — ለማስቀመጥ ካርታውን ይንኩ",
   "driver.routes.savedStart": "ያስቀመጥኩበት ቦታ",
+  "driver.routes.gmaps": "በGoogle Maps ውስጥ ይፈልጉት",
+  "driver.routes.gmapsHow": "በGoogle Maps ውስጥ ቦታውን፣ ከዚያም Share፣ ከዚያም SeeBuyGet Driverን ይንኩ። ቦታው ተሞልቶ እዚህ ይከፈታል።",
   "driver.routes.save": "ይህን መንገድ አስቀምጥ",
   "driver.routes.saveGoHint": "ከተቀመጠ በኋላ በእሱ ላይ ጭነቶችን እንፈልጋለን።",
   "driver.routes.aloud": "በዙሪያዎ ለመፈለግ “በአቅራቢያዬ ያሉ ጭነቶች”ን፣ በመንገድ ላይ ለመፈለግ ደግሞ ከመንገዶችዎ አንዱን ይንኩ፤ ካሉበት ጀምሮ እንፈልጋለን። መንገድ ለመጨመር “አዲስ መንገድ ጨምር”ን ይንኩ።",

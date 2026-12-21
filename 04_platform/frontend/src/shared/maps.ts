@@ -19,6 +19,15 @@ export function mapsSearchUrl(point: GeoPoint | null | undefined): string | null
   return q ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}` : null;
 }
 
+/**
+ * 2026-12-21 — GOOGLE MAPS, TO FIND A PLACE IN (the owner: "On the form I miss the link to g maps"): searching the words
+ * typed, or the map alone where none are. The place found there is shared back to the app (driver PlaceFromLink.tsx).
+ */
+export function mapsFindUrl(words: string | null | undefined): string {
+  const q = (words ?? '').trim();
+  return q ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}` : 'https://www.google.com/maps';
+}
+
 /** A link that opens turn-by-turn DIRECTIONS to the point (from the device's current location). */
 export function mapsNavUrl(point: GeoPoint | null | undefined): string | null {
   const q = coord(point);

@@ -5,6 +5,7 @@ import { useT, type Translate } from '../../../shared/i18n';
 import { pinAfterRename, type GeoPoint, type PinSource } from '../../../shared/geo';
 import { canLocate, herePosition } from '../../../shared/position';
 import { cash } from '../../../shared/money';
+import { mapsFindUrl } from '../../../shared/maps';
 import { MAX_WORK_RADIUS_KM, minEarnFilter } from '../logic';
 import { draftOf, hasWayBack, nextWords, phoneZone, routeBody, routeTitle, tripDaysWords, wayBackOf, type SavedTrip } from '../trips';
 import type { DriverActions, DriverState } from '../useDriverApp';
@@ -606,6 +607,15 @@ export function RouteSheet({ onClose, actions, trip, goes, onSaved, given }: { o
           geocode={actions.geocodePlace}
           noteText={(n) => roadNote(t, n)}
         />
+        {/* 2026-12-21 — the owner: "On the form I miss the link to g maps. And a short instruction on how to share back to the
+            app". Google Maps opens on the name typed; the place shared from there opens this form again, filled in. */}
+        <div class="routes__gmaps" data-route-gmaps>
+          <a class="openmaps" href={mapsFindUrl(to.label)} target="_blank" rel="noopener noreferrer">
+            <Icon name="pin" size={20} />
+            <span>{t('driver.routes.gmaps')}</span>
+          </a>
+          <p class="hint">{t('driver.routes.gmapsHow')}</p>
+        </div>
         {goes ? <p class="hint">{t('driver.routes.saveGoHint')}</p> : null}
         <Button chevron={false} busy={busy} disabled={!body} onClick={() => void save()}>
           {t('driver.routes.save')}

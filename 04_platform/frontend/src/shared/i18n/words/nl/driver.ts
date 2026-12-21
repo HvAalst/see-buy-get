@@ -164,6 +164,8 @@ export const words: Record<string, string> = {
   "driver.routes.fromPh": "bijv. de poort van het depot",
   "driver.routes.fromMapLabel": "Waar de route begint — tik op de kaart om het te plaatsen",
   "driver.routes.savedStart": "Waar ik hem bewaarde",
+  "driver.routes.gmaps": "Zoek het op in Google Maps",
+  "driver.routes.gmapsHow": "Tik in Google Maps op de plaats, dan op Delen, dan op SeeBuyGet Driver. Het opent hier met de plaats al ingevuld.",
   "driver.routes.save": "Deze route bewaren",
   "driver.routes.saveGoHint": "Zodra hij bewaard is, zoeken we ladingen op deze route.",
   "driver.routes.aloud": "Tik op “Ladingen bij mij in de buurt” om rondom je te zoeken, of op een van je routes om langs die route te zoeken, vanaf waar je bent. Om een route toe te voegen, tik op “Nieuwe route toevoegen”.",

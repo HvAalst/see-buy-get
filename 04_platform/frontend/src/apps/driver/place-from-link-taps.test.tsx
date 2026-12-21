@@ -101,6 +101,11 @@ describe('a Google Maps place shared to the Driver app', () => {
     await mount(<RouteSheet actions={actions as never} goes={false} onClose={vi.fn()} given={{ as: 'to', label: 'Gikomba Market', lat: -1.2834, lng: 36.835 }} />);
     expect((document.querySelector('#route-name') as HTMLInputElement).value).toBe('Gikomba Market');
     expect(document.querySelector('[data-route-start]')?.getAttribute('data-route-start')).toBe('here');
+    // The way to Google Maps, on the name typed, and how to share the place back.
+    const gmaps = document.querySelector('[data-route-gmaps] a') as HTMLAnchorElement;
+    expect(gmaps.textContent).toContain(t('driver.routes.gmaps'));
+    expect(gmaps.getAttribute('href')).toBe('https://www.google.com/maps/search/?api=1&query=Gikomba%20Market');
+    expect(document.querySelector('[data-route-gmaps]')?.textContent).toContain(t('driver.routes.gmapsHow'));
     await act(async () => {
       render(null, host);
     });

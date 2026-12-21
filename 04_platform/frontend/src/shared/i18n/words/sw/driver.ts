@@ -164,6 +164,8 @@ export const words: Record<string, string> = {
   "driver.routes.fromPh": "k.m. lango la depo",
   "driver.routes.fromMapLabel": "Njia inapoanzia — gusa ramani ili kuiweka",
   "driver.routes.savedStart": "Nilipoihifadhi",
+  "driver.routes.gmaps": "Itafute kwenye Google Maps",
+  "driver.routes.gmapsHow": "Kwenye Google Maps, gusa mahali, kisha Shiriki, kisha SeeBuyGet Driver. Inafunguka hapa mahali pakiwa pamejazwa.",
   "driver.routes.save": "Hifadhi njia hii",
   "driver.routes.saveGoHint": "Ikishahifadhiwa, tunatafuta mizigo juu yake.",
   "driver.routes.aloud": "Gusa “Mizigo karibu nami” kutafuta karibu nawe, au moja ya njia zako kutafuta kando yake, kutoka ulipo. Kuongeza njia, gusa “Ongeza njia mpya”.",
