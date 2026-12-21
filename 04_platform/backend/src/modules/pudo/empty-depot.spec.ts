@@ -238,7 +238,7 @@ describe('a yard that says it holds empties', () => {
       expect(after.visits).toEqual([{ byId: otherYardId, byName: 'Mombasa Road Yard', found: 'nothing', note: 'Gate man said none since Friday', at: '2026-12-01T09:00:00.000Z' }]);
       // Beside, never over: what the yard said is untouched, and the finder carries both.
       expect(after.said).toEqual([]);
-      const row = depots.list().find((d) => d.entityId === yardId)!;
+      const row = depots.list({}, T0 + 3_600_000).find((d) => d.entityId === yardId)!;
       expect(row).toMatchObject({ status: 'questioned', saidBy: 'Amina' });
       expect(row.visits).toHaveLength(1);
     });
