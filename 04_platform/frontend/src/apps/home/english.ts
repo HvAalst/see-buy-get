@@ -1,9 +1,5 @@
-import { addEnglish, helpWordsAlso, wordsOf, helpWordsOf } from '../../shared/i18n';
-import { enHome } from '../../shared/i18n/catalogs/en.home';
-import { enFront } from '../../shared/i18n/catalogs/en.front';
-import { enPages } from '../../shared/i18n/catalogs/en.pages';
-import { enPrivacy } from '../../shared/i18n/catalogs/en.privacy';
-import { enEnergy } from '../../shared/i18n/catalogs/en.energy';
+import { addEnglish, helpWordsAlso, wordsOf, helpWordsOf, restOfEnglish } from '../../shared/i18n';
+import { enStart } from './startWords';
 
 /**
  * THE FRONT DOOR'S OWN ENGLISH, AND NOTHING ELSE (the user, 2026-10-23: "the loading time of the homepage should be short
@@ -12,7 +8,20 @@ import { enEnergy } from '../../shared/i18n/catalogs/en.energy';
  * (main.tsx), a help sheet when it opens (useHelpWords). main.tsx imports this first.
  */
 // What a courier's own vehicle runs on (2026-11-03): eighteen short words, not the vehicles' whole catalogue.
-addEnglish({ ...enHome, ...enFront, ...enPages, ...enPrivacy, ...enEnergy });
+// 2026-12-21 — the first download carries only the words the first screen shows (startWords.ts, made by
+// `npm run start-words` from what was built); the common catalogue and the front door's own come straight after
+// (main.tsx starts the fetch), and every screen fetched later waits for them (lazyScreens.ts).
+addEnglish(enStart);
+restOfEnglish(() =>
+  Promise.all([
+    import('../../shared/i18n/catalogs/en').then((m) => m.en),
+    import('../../shared/i18n/catalogs/en.home').then((m) => m.enHome),
+    import('../../shared/i18n/catalogs/en.front').then((m) => m.enFront),
+    import('../../shared/i18n/catalogs/en.pages').then((m) => m.enPages),
+    import('../../shared/i18n/catalogs/en.privacy').then((m) => m.enPrivacy),
+    import('../../shared/i18n/catalogs/en.energy').then((m) => m.enEnergy),
+  ]),
+);
 // The trade’s short forms said in full in a help sheet’s articles (shared/abbr.ts): fetched with the help’s words when a
 // help sheet opens, never in the first download.
 helpWordsAlso(() => import('../../shared/i18n/catalogs/en.abbr').then((m) => m.enAbbr));

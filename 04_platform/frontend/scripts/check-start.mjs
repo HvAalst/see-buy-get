@@ -28,6 +28,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import { unanswered, wordsIn } from './words-in-js.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -93,6 +94,23 @@ for (const app of apps) {
     const help = starts.filter((u) => existsSync(join(dir, u)) && readFileSync(join(dir, u), 'utf8').includes('shop-place-hours-photo'));
     for (const u of help) problems.push(`starts from ${u}, which carries the help articles' list (shared/guide/articles.ts) — it belongs with the help screens, never in the first download`);
     if (!help.length) console.log('check-start: the help articles are not in the first download');
+    // 2026-12-21 — the first download carries only the English its first screen shows (src/apps/home/startWords.ts), the rest
+    // comes straight after: every word it names must be among the words it carries, or the front page shows a key.
+    const named = new Set();
+    const words = new Set();
+    for (const u of starts.filter((f) => f.endsWith('.js') && existsSync(join(dir, f)))) {
+      const w = wordsIn(readFileSync(join(dir, u), 'utf8'));
+      w.named.forEach((k) => named.add(k));
+      w.carried.forEach((k) => words.add(k));
+    }
+    // The help's words come with the help, before a help sheet or page is drawn (shared/i18n loadHelpWords): never first.
+    for (const f of ['en.help.ts', 'en.abbr.ts']) {
+      for (const m of readFileSync(join(ROOT, 'src/shared/i18n/catalogs', f), 'utf8').matchAll(/^\s*'([^']+)':/gm)) words.add(m[1]);
+    }
+    const missing = unanswered(named, words);
+    if (named.size < 50) problems.push(`read ${named.size} word keys in the first download — did the build change shape?`);
+    else if (missing.length) problems.push(`the first download names ${missing.length} word(s) it does not carry (${missing.slice(0, 12).join(', ')}${missing.length > 12 ? ', …' : ''}) — they would show as keys: run npm run start-words and build again`);
+    else console.log(`check-start: the first download carries every word it names (${named.size} named, ${words.size} carried)`);
   }
   const sw = join(dir, 'sw.js');
   if (existsSync(sw)) {

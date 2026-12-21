@@ -1,3 +1,4 @@
+import '../../shared/i18n/base';
 import { addEnglish, helpWordsAlso, wordsOf, helpWordsOf } from '../../shared/i18n';
 import { enSend } from '../../shared/i18n/catalogs/en.send';
 import { enAbbr } from '../../shared/i18n/catalogs/en.abbr';

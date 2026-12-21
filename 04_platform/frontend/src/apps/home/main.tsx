@@ -3,7 +3,7 @@ import { hydrate, render } from 'preact';
 import '../../shared/tokens.css';
 import { App } from './app';
 import { loadDirectoryPage, loadHelpPage } from './lazyScreens';
-import { getLocale, initI18n, setLocale, wordsReady } from '../../shared/i18n';
+import { getLocale, initI18n, loadRestOfEnglish, setLocale, wordsReady } from '../../shared/i18n';
 import { splitLocale } from './sitePaths';
 
 /**
@@ -19,6 +19,9 @@ import { splitLocale } from './sitePaths';
  */
 const host = document.getElementById('app');
 initI18n(); // adopt the saved/device language + stamp <html lang/dir> before first paint
+// 2026-12-21 — the rest of the English (the first download carries only the first screen's words, english.ts): fetched now,
+// while the page is taken over; with no signal a screen opened later asks again.
+loadRestOfEnglish().catch(() => undefined);
 // 2026-11-18 — a page at /sw/…, /nl/… or /am/… is in that language: the address is the reader's choice.
 const fromAddress = splitLocale(location.pathname);
 if (fromAddress.locale !== 'en') setLocale(fromAddress.locale);

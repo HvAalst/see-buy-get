@@ -1,3 +1,4 @@
+import '../../shared/i18n/base';
 import { addEnglish, helpWordsAlso, wordsOf, helpWordsOf } from '../../shared/i18n';
 import { enLearn } from '../../shared/i18n/catalogs/en.learn';
 import { enDriver } from '../../shared/i18n/catalogs/en.driver';

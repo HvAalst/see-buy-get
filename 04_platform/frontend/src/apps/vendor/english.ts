@@ -1,3 +1,4 @@
+import '../../shared/i18n/base';
 import { addEnglish, helpWordsAlso, wordsOf, helpWordsOf } from '../../shared/i18n';
 import { enSiteHours } from '../../shared/i18n/catalogs/en.site-hours';
 import { enVendor } from '../../shared/i18n/catalogs/en.vendor';

@@ -1,3 +1,4 @@
+import '../../shared/i18n/base';
 import { addEnglish, wordsOf } from '../../shared/i18n';
 import { enTowerAll } from '../../shared/i18n/catalogs/en.tower';
 import { enApps } from '../../shared/i18n/catalogs/en.apps';

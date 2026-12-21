@@ -1,6 +1,6 @@
 import type { ComponentType } from 'preact';
 import { lazy } from 'preact/compat';
-import { loadHelpWords } from '../../shared/i18n';
+import { loadHelpWords, loadRestOfEnglish } from '../../shared/i18n';
 import type { HelpScreen as HelpScreenComponent } from './screens/HelpScreen';
 
 /*
@@ -10,7 +10,12 @@ import type { HelpScreen as HelpScreenComponent } from './screens/HelpScreen';
  * the market, signing in, a store's or a person's page, checking a note — is fetched the moment it is opened.
  */
 function screen<P>(load: () => Promise<ComponentType<P>>): ComponentType<P> {
-  return lazy(() => load().then((component) => ({ default: component })));
+  return lazy(() => Promise.all([load(), englishFirst()]).then(([component]) => ({ default: component })));
+}
+
+/** 2026-12-21 — the rest of the English before a screen fetched later is drawn (english.ts); with no signal it is drawn anyway. */
+function englishFirst(): Promise<void> {
+  return loadRestOfEnglish().catch(() => undefined);
 }
 
 export const JoinScreen = screen(() => import('./screens/JoinScreen').then((m) => m.JoinScreen));
@@ -46,6 +51,7 @@ export function frontNearBuilt(): typeof frontNear {
 
 /** For the build: bring the block in before the front page is drawn. */
 export async function loadFrontNear(): Promise<void> {
+  await englishFirst();
   frontNear ??= (await import('./screens/FrontNear')).FrontNear;
 }
 
@@ -66,6 +72,7 @@ export function townBuilt(): typeof town {
 
 /** For the build: bring the town page in before it is drawn. */
 export async function loadTown(): Promise<void> {
+  await englishFirst();
   town ??= (await import('./screens/TownScreen')).TownScreen;
 }
 
@@ -83,7 +90,8 @@ export function directoryScreen(): typeof directory {
 /** Bring the directory screen and its words in, once. */
 export async function loadDirectoryPage(): Promise<void> {
   if (directory) return;
-  directory = (await import('./screens/DirectoryScreen')).DirectoryScreen;
+  const [m] = await Promise.all([import('./screens/DirectoryScreen'), englishFirst()]);
+  directory = m.DirectoryScreen;
 }
 
 /*

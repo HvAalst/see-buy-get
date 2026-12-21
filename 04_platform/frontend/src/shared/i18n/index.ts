@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { DEFAULT_LOCALE, LOCALES as LOCALES_ALL, isLocale, isRTL, type Locale } from './locales';
 import { resolveBaseUrl } from '../../lib/sbg/config';
 import { firstGuess } from '../phone/dial';
-import { en, type MessageKey, type Messages } from './catalogs/en';
+import type { MessageKey, Messages } from './catalogs/en';
 import { sw } from './catalogs/sw';
 import { am } from './catalogs/am';
 import { nl } from './catalogs/nl';
@@ -14,10 +14,11 @@ export * from './locales';
 export type { MessageKey, Messages } from './catalogs/en';
 
 /**
- * English, the fallback: the catalog every app carries, and what each app adds of its own before it renders
- * (apps/<app>/english.ts), which no other app's code carries.
+ * English, the fallback: what each app adds before it renders (apps/<app>/english.ts) — the common catalogue
+ * (shared/i18n/base.ts, or the front door's first words and the rest straight after) and its own, which no other app's code
+ * carries.
  */
-const english: Partial<Messages> = { ...en };
+const english: Partial<Messages> = {};
 
 /** Add an app's own English words. Every app calls it before anything renders; so do the tests, for every app. */
 export function addEnglish(more: Partial<Messages>): void {
@@ -25,6 +26,39 @@ export function addEnglish(more: Partial<Messages>): void {
 }
 
 const CATALOGS: Record<Locale, Partial<Messages>> = { en: english, sw, am, nl, bg, fr, ar };
+
+/*
+ * 2026-12-21 — THE REST OF THE ENGLISH, STRAIGHT AFTER THE FIRST SCREEN (the front door; the user, 2026-10-23: "the loading time
+ * of the homepage should be short for a low quality phone with poor connection"). The front page's first download carries only
+ * the words its first screen shows (apps/home/startWords.ts, checked on what was built by scripts/check-start.mjs); the rest is
+ * fetched as the page starts, and every screen fetched later waits for it (apps/home/lazyScreens.ts, loadHelpWords).
+ */
+let restLoad: (() => Promise<Array<Partial<Messages>>>) | null = null;
+let restLoading: Promise<void> | null = null;
+
+/** The English this app fetches after its first screen: called by its english.ts, before anything is drawn. */
+export function restOfEnglish(load: () => Promise<Array<Partial<Messages>>>): void {
+  restLoad = load;
+}
+
+/** Bring the rest of the English in, once; every component showing words is drawn again when it arrives. */
+export function loadRestOfEnglish(): Promise<void> {
+  if (!restLoad) return Promise.resolve();
+  const load = restLoad;
+  restLoading ??= load().then(
+    (catalogs) => {
+      for (const words of catalogs) addEnglish(words);
+      restLoad = null;
+      subscribers.forEach((fn) => fn());
+    },
+    (error: unknown) => {
+      // No signal: the next screen asks again; the first screen's words stay.
+      restLoading = null;
+      throw error;
+    },
+  );
+  return restLoading;
+}
 
 /*
  * 2026-11-03 — THE OTHER LANGUAGES, FETCHED WHEN THEY ARE CHOSEN (the owner: "write the translation in and write a separate
@@ -322,7 +356,12 @@ export function helpWordsAlso(load: () => Promise<Partial<Messages>>): void {
 /** Bring the help's words in, once; every component showing words is drawn again when they arrive. */
 export function loadHelpWords(): Promise<void> {
   if (helpWordsHere()) return Promise.resolve();
-  helpLoading ??= Promise.all([import('./catalogs/en.help').then((m) => m.enHelp), ...helpAlso.map((load) => load())]).then(
+  helpLoading ??= Promise.all([
+    import('./catalogs/en.help').then((m) => m.enHelp),
+    ...helpAlso.map((load) => load()),
+    // A help sheet says common words too (Close, Back): the rest of the English, where an app fetches it after its first screen.
+    loadRestOfEnglish().then(() => ({})),
+  ]).then(
     (catalogs) => {
       // All together, so the words are never here in part.
       for (const words of catalogs) addEnglish(words);
