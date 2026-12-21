@@ -146,7 +146,8 @@ export function PlacePicker({
       </div>
       <p class="card__note">{noteText(note ?? (pin ? { kind: 'pinned' } : { kind: 'idle' }))}</p>
 
-      <Sheet open={open} onClose={() => setOpen(false)} title={findLabel} full>
+      {/* 2026-12-21 — titled by what is being placed ("Heading to", "Starting from"), not by the button that opened it. */}
+      <Sheet open={open} onClose={() => setOpen(false)} title={fieldLabel || findLabel} full>
         {/* 2026-12-21 — the owner: "It reads; type the name, but nowhere to type". The name is typed here, on the map's own
             sheet, and looked for at once; or the map is tapped. */}
         <form

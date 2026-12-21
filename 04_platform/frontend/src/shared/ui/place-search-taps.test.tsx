@@ -63,6 +63,8 @@ describe('the full-screen map’s own search', () => {
     const input = document.querySelector('#to-search') as HTMLInputElement;
     expect(input).toBeTruthy();
     expect(document.querySelector('.pmap-toggle')).toBeNull();
+    // Titled by what is being placed, not by the button that opened it.
+    expect(document.querySelector('.sheet__title')?.textContent).toBe('Heading to');
     expect(document.body.textContent).toContain(t('place.sheet.idle'));
     expect(button(t('place.sheet.search'))?.disabled).toBe(true);
     await act(async () => {
