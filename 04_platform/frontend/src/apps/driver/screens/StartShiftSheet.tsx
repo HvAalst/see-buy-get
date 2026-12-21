@@ -11,6 +11,8 @@ import { outOfServiceSince } from '../../../shared/upkeep/OutOfServiceNote';
 import { isRidden, namedVehicleClass, stickerPlace } from '../vehicle-words';
 import { odometerOf } from '../logic';
 import { VehicleCheckSheet } from './VehicleCheck';
+import { RouteSheet } from './Routes';
+import type { SavedTrip } from '../trips';
 import type { DriverActions, DriverState } from '../useDriverApp';
 
 /**
@@ -29,8 +31,9 @@ const STEP_NAME = {
   start: 'driver.shiftSheet.step.start',
 } as const;
 
-export function shiftSteps(hasLegs: boolean): ShiftStep[] {
-  return hasLegs ? ['vehicle', 'where', 'check', 'start'] : ['vehicle', 'check', 'start'];
+/** `hasRoads`: roads run before, or routes saved. */
+export function shiftSteps(hasRoads: boolean): ShiftStep[] {
+  return hasRoads ? ['vehicle', 'where', 'check', 'start'] : ['vehicle', 'check', 'start'];
 }
 
 export interface StartShiftSheetProps {
@@ -42,13 +45,30 @@ export interface StartShiftSheetProps {
 
 export function StartShiftSheet({ open, onClose, state, actions }: StartShiftSheetProps) {
   const t = useT();
-  const steps = shiftSteps(state.legs.length > 0);
+  const steps = shiftSteps(state.legs.length > 0 || Boolean(state.trips?.length));
   const [at, setAt] = useState<ShiftStep>('vehicle');
   // Which vehicle, before walking to it: the one they drove yesterday is one tap, the sticker the way a new one joins.
   const [vehicleId, setVehicleId] = useState<string | null>(null);
-  // Which of their usual roads today. Optional: a driver who does not know yet says it later, when they look for work.
+  // Which road today. Optional: "Decide later" is chosen until another is (2026-12-21, the owner: a road they did not want
+  // stood there with no way past it but leaving it unpicked, and no way to say another). The roads run before, the routes saved,
+  // and "Another road": the routes' own sheet, its two places named here and chosen.
   const [legIndex, setLegIndex] = useState<number | null>(null);
-  const leg = legIndex != null ? state.legs[legIndex] : undefined;
+  const [tripId, setTripId] = useState<string | null>(null);
+  const [made, setMade] = useState<SavedTrip[]>([]);
+  const [adding, setAdding] = useState(false);
+  const trips = [...made, ...(state.trips ?? []).filter((r) => !made.some((m) => m.tripId === r.tripId))];
+  const trip = tripId ? trips.find((r) => r.tripId === tripId) : undefined;
+  const pastLeg = legIndex != null ? state.legs[legIndex] : undefined;
+  const leg = trip ? { fromLabel: trip.from.label, from: { lat: trip.from.lat, lng: trip.from.lng }, toLabel: trip.to.label, to: { lat: trip.to.lat, lng: trip.to.lng } } : pastLeg;
+  const later = legIndex == null && tripId == null;
+  const pickLeg = (n: number | null) => {
+    setLegIndex(n);
+    setTripId(null);
+  };
+  const pickTrip = (id: string | null) => {
+    setTripId(id);
+    setLegIndex(null);
+  };
   // THE PIN, asked at the start of a shift: an app left signed in is not proof of who is holding the phone.
   const [pin, setPin] = useState('');
   const [odo, setOdo] = useState('');
@@ -84,7 +104,7 @@ export function StartShiftSheet({ open, onClose, state, actions }: StartShiftShe
     if (!failed) {
       setOdo('');
       setVehicleId(null);
-      setLegIndex(null);
+      pickLeg(null);
       onClose();
     }
   };
@@ -165,19 +185,53 @@ export function StartShiftSheet({ open, onClose, state, actions }: StartShiftShe
           <div data-step="where">
             <Card title={t('driver.home.whereToday')}>
               <div class="rows" role="list">
-                {state.legs.map((l, n) => (
-                  <button key={`${l.fromLabel}-${l.toLabel}`} type="button" class="row" role="listitem" aria-pressed={legIndex === n} onClick={() => setLegIndex(legIndex === n ? null : n)}>
+                <button type="button" class="row" role="listitem" aria-pressed={later} onClick={() => pickLeg(null)} data-road-later>
+                  <span class="row__ic">
+                    <Icon name={later ? 'check' : 'clock'} size={24} />
+                  </span>
+                  <span class="row__body">
+                    <span class="row__t">{t('driver.shiftSheet.later')}</span>
+                  </span>
+                </button>
+                {trips.map((r) => (
+                  <button key={`trip-${r.tripId}`} type="button" class="row" role="listitem" aria-pressed={tripId === r.tripId} onClick={() => pickTrip(tripId === r.tripId ? null : r.tripId)}>
                     <span class="row__ic">
-                      <Icon name={legIndex === n ? 'check' : 'route'} size={24} />
+                      <Icon name={tripId === r.tripId ? 'check' : 'route'} size={24} />
                     </span>
                     <span class="row__body">
-                      <span class="row__t">{t('driver.home.legLine', { from: l.fromLabel, to: l.toLabel })}</span>
+                      <span class="row__t">{t('driver.home.legLine', { from: r.from.label, to: r.to.label })}</span>
                     </span>
                   </button>
                 ))}
+                {state.legs.map((l, n) =>
+                  trips.some((r) => r.from.label === l.fromLabel && r.to.label === l.toLabel) ? null : (
+                    <button key={`${l.fromLabel}-${l.toLabel}`} type="button" class="row" role="listitem" aria-pressed={legIndex === n} onClick={() => pickLeg(legIndex === n ? null : n)}>
+                      <span class="row__ic">
+                        <Icon name={legIndex === n ? 'check' : 'route'} size={24} />
+                      </span>
+                      <span class="row__body">
+                        <span class="row__t">{t('driver.home.legLine', { from: l.fromLabel, to: l.toLabel })}</span>
+                      </span>
+                    </button>
+                  ),
+                )}
               </div>
+              <Button variant="link" full={false} onClick={() => setAdding(true)}>
+                {t('driver.shiftSheet.another')}
+              </Button>
               <p class="card__note">{t('driver.home.whereTodayNote')}</p>
             </Card>
+            {adding ? (
+              <RouteSheet
+                onClose={() => setAdding(false)}
+                actions={actions}
+                goes={false}
+                onSaved={(r) => {
+                  setMade((m) => [r, ...m.filter((x) => x.tripId !== r.tripId)]);
+                  pickTrip(r.tripId);
+                }}
+              />
+            ) : null}
           </div>
         ) : null}
 

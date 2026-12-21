@@ -235,6 +235,8 @@ export const words: Record<string, string> = {
   "driver.shiftSheet.step.where": "ዛሬ ወዴት",
   "driver.shiftSheet.step.check": "የዕለት ፍተሻ",
   "driver.shiftSheet.step.start": "የእርስዎ ፒን",
+  "driver.shiftSheet.later": "በኋላ ይወስኑ",
+  "driver.shiftSheet.another": "ሌላ መንገድ፦ ከየት ወዴት እንደሆነ ይጥቀሱ",
   "driver.shiftSheet.vehicleNeeded": "ለመቀጠል ተሽከርካሪዎን ይንኩ፣ ወይም ተለጣፊውን ይቃኙ።",
   "driver.shiftSheet.checkBody": "ከማሽከርከርዎ በፊት ተሽከርካሪውን ዙሪያውን ይፈትሹ። አንዳንድ ድርጅቶች ፈረቃ ከመጀመሩ በፊት ይህን ፍተሻ ይጠይቃሉ፤ የእርስዎ ከጠየቀ፣ ሲጀምሩ በራሱ ይከፈታል።",
   "driver.shiftSheet.blocked": "ከታች ያለው ማስታወሻ አሁን ፈረቃ ለምን መጀመር እንደማይችል ይናገራል።",

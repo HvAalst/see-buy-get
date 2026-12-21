@@ -235,6 +235,8 @@ export const words: Record<string, string> = {
   "driver.shiftSheet.step.where": "Накъде днес",
   "driver.shiftSheet.step.check": "Ежедневна проверка",
   "driver.shiftSheet.step.start": "Вашият ПИН",
+  "driver.shiftSheet.later": "Решете по-късно",
+  "driver.shiftSheet.another": "Друг път: кажете откъде и докъде",
   "driver.shiftSheet.vehicleNeeded": "Докоснете превозното си средство или сканирайте стикера му, за да продължите.",
   "driver.shiftSheet.checkBody": "Обиколете превозното средство, преди да тръгнете. Някои автопаркове искат тази проверка преди началото на смяната: ако вашият я иска, тя се отваря сама, когато започнете.",
   "driver.shiftSheet.blocked": "Бележка по-долу казва защо смяна не може да започне сега.",

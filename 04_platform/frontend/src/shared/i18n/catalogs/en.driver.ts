@@ -293,6 +293,8 @@ export const enDriver = {
   'driver.shiftSheet.step.where': 'Where today',
   'driver.shiftSheet.step.check': 'Daily check',
   'driver.shiftSheet.step.start': 'Your PIN',
+  'driver.shiftSheet.later': 'Decide later',
+  'driver.shiftSheet.another': 'Another road: name where from and where to',
   'driver.shiftSheet.vehicleNeeded': 'Tap your vehicle, or scan its sticker, to go on.',
   'driver.shiftSheet.checkBody': 'Walk round the vehicle before you drive. Some fleets ask for this check before a shift can start: if yours does, it opens by itself when you start.',
   'driver.shiftSheet.blocked': 'A note below says why a shift cannot start now.',

@@ -129,4 +129,31 @@ describe('starting a shift, one step at a time', () => {
     expect(first.disabled).toBe(true);
     expect(host.querySelector('[data-start-blocked]')?.textContent).toBe(t('driver.shiftSheet.blocked'));
   });
+
+  it('where today: "Decide later" is chosen until a road is; a saved route is offered and goes with the shift (2026-12-21)', async () => {
+    const startShift = vi.fn(async () => null);
+    const trip = { tripId: 'trip_1', setBy: 'driver', from: { label: 'Athi River', lat: -1.45, lng: 36.98 }, to: { label: 'Machakos', lat: -1.52, lng: 37.26 }, days: [], zone: 'z', paused: false, skips: [], mine: true };
+    await mount(offShift({ trips: [trip], legs: [{ fromLabel: 'Nairobi', toLabel: 'Nakuru', from: { lat: -1.29, lng: 36.82 }, to: { lat: -0.3, lng: 36.08 } }] }), actionsOf(startShift));
+    await tap(buttons(host, t('driver.home.startShift'))[0]);
+    await tap(sheet()!.querySelector('button[aria-pressed]') ?? undefined);
+    await tap(buttons(sheet()!, t('common.next'))[0]);
+    expect(step()).toBe('where');
+    const later = sheet()!.querySelector('[data-road-later]')!;
+    expect(later.getAttribute('aria-pressed')).toBe('true');
+    expect(sheet()!.textContent).toContain(t('driver.shiftSheet.another'));
+    const route = [...sheet()!.querySelectorAll('[data-step="where"] button[aria-pressed]')].find((b) => b.textContent?.includes('Machakos'))!;
+    await tap(route);
+    expect(route.getAttribute('aria-pressed')).toBe('true');
+    expect(later.getAttribute('aria-pressed')).toBe('false');
+    await tap(buttons(sheet()!, t('common.next'))[0]);
+    await tap(buttons(sheet()!, t('common.next'))[0]);
+    const box = sheet()!.querySelector('#shift-pin') as HTMLInputElement;
+    await act(async () => {
+      box.value = '1'.repeat(PIN_LENGTH);
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await settle();
+    await tap(buttons(sheet()!, t('driver.home.startShift'))[0]);
+    expect((startShift.mock.calls[0] as unknown[])[2]).toEqual({ fromLabel: 'Athi River', from: { lat: -1.45, lng: 36.98 }, toLabel: 'Machakos', to: { lat: -1.52, lng: 37.26 } });
+  });
 });

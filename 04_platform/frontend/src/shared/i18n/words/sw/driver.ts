@@ -235,6 +235,8 @@ export const words: Record<string, string> = {
   "driver.shiftSheet.step.where": "Unakoenda leo",
   "driver.shiftSheet.step.check": "Ukaguzi wa kila siku",
   "driver.shiftSheet.step.start": "PIN yako",
+  "driver.shiftSheet.later": "Amua baadaye",
+  "driver.shiftSheet.another": "Barabara nyingine: taja unakotoka na unakoenda",
   "driver.shiftSheet.vehicleNeeded": "Gusa gari lako, au skani stika yake, ili kuendelea.",
   "driver.shiftSheet.checkBody": "Zunguka gari kabla ya kuendesha. Baadhi ya kampuni za magari huomba ukaguzi huu kabla zamu haijaanza: ikiwa yako inaomba, utafunguka wenyewe unapoanza.",
   "driver.shiftSheet.blocked": "Ujumbe ulio hapa chini unasema kwa nini zamu haiwezi kuanza sasa.",

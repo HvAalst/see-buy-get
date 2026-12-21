@@ -235,6 +235,8 @@ export const words: Record<string, string> = {
   "driver.shiftSheet.step.where": "Waarheen vandaag",
   "driver.shiftSheet.step.check": "Dagelijkse controle",
   "driver.shiftSheet.step.start": "Je pincode",
+  "driver.shiftSheet.later": "Later beslissen",
+  "driver.shiftSheet.another": "Een andere weg: zeg waarvandaan en waarheen",
   "driver.shiftSheet.vehicleNeeded": "Tik op je voertuig, of scan de sticker, om verder te gaan.",
   "driver.shiftSheet.checkBody": "Loop om het voertuig heen voordat je rijdt. Sommige vloten vragen deze controle voordat een dienst kan beginnen: doet de jouwe dat, dan opent hij vanzelf als je begint.",
   "driver.shiftSheet.blocked": "Een melding hieronder zegt waarom er nu geen dienst kan beginnen.",
