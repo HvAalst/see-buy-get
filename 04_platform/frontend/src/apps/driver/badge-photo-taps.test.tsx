@@ -58,9 +58,13 @@ describe('a courier sends a new badge photo', () => {
     const sendBadgePhoto = vi.fn(async () => null);
     const uploads = await open(sendBadgePhoto);
     expect(send()?.disabled).toBe(true);
+    expect(document.body.textContent).not.toContain(t('driver.badgePhoto.notSentTitle'));
     // The face alone sends nothing.
     await take('badge-face');
     expect(uploads).toEqual(['avatar']);
+    // 2026-12-21 — a photo just taken is said to be not sent yet, under what counters see, with what is still to do.
+    expect(document.body.textContent).toContain(t('driver.badgePhoto.notSentTitle'));
+    expect(document.body.textContent).toContain(t('driver.badgePhoto.notSentNeedsId'));
     expect(send()?.disabled).toBe(true);
     await tap(send());
     expect(sendBadgePhoto).not.toHaveBeenCalled();
@@ -68,11 +72,13 @@ describe('a courier sends a new badge photo', () => {
     await take('badge-id');
     expect(uploads).toEqual(['avatar', 'kyc_id']);
     expect(send()?.disabled).toBe(false);
+    expect(document.body.textContent).toContain(t('driver.badgePhoto.notSentReady'));
     await tap(send());
     expect(sendBadgePhoto).toHaveBeenCalledTimes(1);
     expect(sendBadgePhoto).toHaveBeenCalledWith('med_face', 'med_id');
     // With SeeBuyGet: both fields empty again, so nothing goes twice.
     expect(send()?.disabled).toBe(true);
+    expect(document.body.textContent).not.toContain(t('driver.badgePhoto.notSentTitle'));
   });
 
   it('the ID alone sends nothing either', async () => {

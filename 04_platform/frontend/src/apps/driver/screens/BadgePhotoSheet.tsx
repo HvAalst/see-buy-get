@@ -98,6 +98,12 @@ export function BadgePhotoSheet({ state, actions, onClose }: { state: DriverStat
         version={`${driver.portrait?.photoRef ?? ''}:${driver.portrait?.checkedAt ?? ''}:${upheld?.at ?? ''}:${disputed?.saidAt ?? ''}`}
         whenPhoto={driver.portrait ? underPhoto : null}
       />
+      {/* 2026-12-21 — the owner: "The No photo doesn't auto refresh after a picture is taken". It is not meant to: counters see
+          a photo only once it is sent with the ID card and compared. Said right under what counters see, so a photo just taken
+          is not taken for one that is on show — and what is still to do. */}
+      {face && !office ? (
+        <Note tone="info" icon="camera" title={t('driver.badgePhoto.notSentTitle')} detail={t(id ? 'driver.badgePhoto.notSentReady' : 'driver.badgePhoto.notSentNeedsId')} />
+      ) : null}
       {disputed ? <Note tone="warn" icon="info" title={t('driver.badgePhoto.disputedTitle')} detail={t('driver.badgePhoto.disputed', { day: dayOf(disputed.saidAt) })} /> : null}
       {takenOff ? (
         <>
