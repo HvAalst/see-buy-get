@@ -77,6 +77,31 @@ describe('the full-screen map’s own search', () => {
     await settle();
     expect(geocode).toHaveBeenCalledWith('Utrecht Centraal');
     expect(onPin).toHaveBeenCalledWith({ lat: 52.09, lng: 5.12 });
-    expect(document.body.textContent).toContain('note:found');
+    // The place chosen stands apart from the words around it: its own box, its name in bold; "Found X." is not said again.
+    const chosen = document.querySelector('[data-place-chosen]');
+    expect(chosen?.querySelector('.placechosen__name')?.textContent).toBe('Utrecht Centraal');
+    expect(chosen?.textContent).not.toContain('note:found');
+    // Then "Use this place" leads and "Where I am now" steps back to a link.
+    const use = button(t('place.sheet.use'))!;
+    const here = button(t('place.sheet.here'))!;
+    expect(use.disabled).toBe(false);
+    expect(use.className).toContain('btn--primary');
+    expect(here.className).toContain('btn--link');
+    expect(use.compareDocumentPosition(here) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('before a place is chosen: no box, what to do, and "Where I am now" leads', async () => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    await act(async () => {
+      render(<Picker geocode={async () => null} onPin={vi.fn()} />, host);
+    });
+    await act(async () => {
+      button('Find it on the map')!.click();
+    });
+    await settle();
+    expect(document.querySelector('[data-place-chosen]')).toBeNull();
+    expect(button(t('place.sheet.use'))).toBeUndefined();
+    expect(button(t('place.sheet.here'))?.className).toContain('btn--outline');
   });
 });

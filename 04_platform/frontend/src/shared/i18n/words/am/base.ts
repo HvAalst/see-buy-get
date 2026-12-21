@@ -211,6 +211,8 @@ export const words: Record<string, string> = {
   "common.olderShown": "ከ60 ቀናት በፊት የተጠናቀቁትም ይታያሉ።",
   "common.olderHide": "የቅርብ ጊዜዎቹን ብቻ",
   "place.sheet.here": "አሁን ያለሁበት",
+  "place.sheet.chosen": "የተመረጠ ቦታ",
+  "place.sheet.pinnedName": "በካርታው ላይ ያደረጉት ፒን",
   "place.sheet.search": "ፈልግ",
   "place.sheet.searchLabel": "የቦታው ስም",
   "place.sheet.searchPh": "ቦታ፣ መንገድ ወይም ከተማ",

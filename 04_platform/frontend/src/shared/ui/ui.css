@@ -2324,6 +2324,36 @@ button.chip--on::before,
     repeating-linear-gradient(90deg, var(--appbg) 0 23px, var(--panel) 23px 24px);
 }
 /* 2026-12-21 — where the map is what is checked (a place shared from Google Maps): taller, within the six tiles. */
+/* 2026-12-21 — the place chosen on the full-screen map: apart from the words around it, by its box, its pin and its name
+   in bold. */
+.placechosen {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 12px 0;
+  padding: 12px;
+  border: 2px solid var(--navy);
+  border-radius: var(--r-ctl);
+  background: var(--panel);
+}
+.placechosen__words {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.placechosen__label {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.placechosen__name {
+  font-size: 18px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
 /* 2026-12-21 — the search at the top of the full-screen map: the name typed, and its button beside it. */
 .placesearch {
   display: flex;

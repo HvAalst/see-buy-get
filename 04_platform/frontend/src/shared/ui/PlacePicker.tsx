@@ -3,6 +3,7 @@ import type { GeoPoint } from '../geo';
 import { useT } from '../i18n';
 import { canLocate, currentPosition } from '../position';
 import { Button } from './Button';
+import { Icon } from './Icon';
 import { PlaceMap } from './PlaceMap';
 import { Sheet } from './Sheet';
 import { Note } from './ErrorNote';
@@ -57,6 +58,12 @@ export interface PlacePickerProps {
  * The component owns the mechanics only. What a match MEANS — money on a haul, a road on a shift — is the
  * caller's to say, through `noteText`.
  */
+/** The name of the place chosen: where the search found it, else the name typed; a pin put by hand has none. */
+function chosenName(note: PlaceNote | null, label: string): string {
+  if (note && note.kind === 'found') return note.where;
+  return label.trim();
+}
+
 export function PlacePicker({
   id,
   fieldLabel,
@@ -189,15 +196,39 @@ export function PlacePicker({
           start={here.point ? { point: here.point, zoom: 14 } : undefined}
           findHere={false}
         />
-        <p class="card__note">{note || pin ? noteText(note ?? { kind: 'pinned' }) : t('place.sheet.idle')}</p>
+        {/* 2026-12-21 — the owner: "once the place is selected, then there is no distinction with the rest of the text … the
+            button is still as prominent as if the location is not yet surely loaded in". The place chosen stands apart, in a
+            box with the pin and its name in bold (never colour alone); then "Use this place" comes first and is the one to tap,
+            and "Where I am now" steps back to a link. Before a pin, the words say what to do and "Where I am now" leads. */}
+        {pin ? (
+          <div class="placechosen" data-place-chosen>
+            <Icon name="pin" size={22} />
+            <div class="placechosen__words">
+              <span class="placechosen__label">{t('place.sheet.chosen')}</span>
+              <strong class="placechosen__name">{chosenName(note, label) || t('place.sheet.pinnedName')}</strong>
+              {/* "Found X." would only say the name again: its words show where they add something (roughly, a guess). */}
+              {note?.kind === 'found' && note.confidence === 'exact' ? null : <span class="hint">{noteText(note ?? { kind: 'pinned' })}</span>}
+            </div>
+          </div>
+        ) : (
+          <p class="card__note">{note ? noteText(note) : t('place.sheet.idle')}</p>
+        )}
         {here.state === 'asking' ? <Note tone="info" icon="pin" title={t('place.sheet.locating')} /> : null}
         {here.state === 'off' ? <Note tone="info" icon="pin" title={t('place.sheet.locOff')} /> : null}
-        <Button variant="outline" chevron={false} busy={here.state === 'asking'} onClick={() => void locate(true)}>
-          {t('place.sheet.here')}
-        </Button>
-        <Button chevron={false} disabled={!pin} onClick={() => setOpen(false)}>
-          {t('place.sheet.use')}
-        </Button>
+        {pin ? (
+          <>
+            <Button chevron={false} onClick={() => setOpen(false)}>
+              {t('place.sheet.use')}
+            </Button>
+            <Button variant="link" busy={here.state === 'asking'} onClick={() => void locate(true)}>
+              {t('place.sheet.here')}
+            </Button>
+          </>
+        ) : (
+          <Button variant="outline" chevron={false} busy={here.state === 'asking'} onClick={() => void locate(true)}>
+            {t('place.sheet.here')}
+          </Button>
+        )}
       </Sheet>
     </>
   );

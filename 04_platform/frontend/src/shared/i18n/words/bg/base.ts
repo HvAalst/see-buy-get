@@ -211,6 +211,8 @@ export const words: Record<string, string> = {
   "common.olderShown": "Показват се и приключените преди повече от 60 дни.",
   "common.olderHide": "Само скорошните",
   "place.sheet.here": "Къде съм сега",
+  "place.sheet.chosen": "Избрано място",
+  "place.sheet.pinnedName": "Пинът, който сложихте на картата",
   "place.sheet.search": "Търсене",
   "place.sheet.searchLabel": "Име на мястото",
   "place.sheet.searchPh": "Място, улица или град",

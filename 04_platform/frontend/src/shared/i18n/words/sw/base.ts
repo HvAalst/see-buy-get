@@ -211,6 +211,8 @@ export const words: Record<string, string> = {
   "common.olderShown": "Zilizokamilika zaidi ya siku 60 zilizopita zinaonyeshwa pia.",
   "common.olderHide": "Za hivi karibuni tu",
   "place.sheet.here": "Nilipo sasa",
+  "place.sheet.chosen": "Mahali palipochaguliwa",
+  "place.sheet.pinnedName": "Pini uliyoweka kwenye ramani",
   "place.sheet.search": "Tafuta",
   "place.sheet.searchLabel": "Jina la mahali",
   "place.sheet.searchPh": "Mahali, barabara au mji",

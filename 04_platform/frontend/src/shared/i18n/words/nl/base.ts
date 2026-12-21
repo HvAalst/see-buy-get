@@ -211,6 +211,8 @@ export const words: Record<string, string> = {
   "common.olderShown": "Wat meer dan 60 dagen geleden is afgerond, wordt ook getoond.",
   "common.olderHide": "Alleen de recente",
   "place.sheet.here": "Waar ik nu ben",
+  "place.sheet.chosen": "Gekozen plaats",
+  "place.sheet.pinnedName": "De pin die je op de kaart zette",
   "place.sheet.search": "Zoeken",
   "place.sheet.searchLabel": "Naam van de plaats",
   "place.sheet.searchPh": "Een plaats, straat of stad",

@@ -273,6 +273,8 @@ export const en = {
   'common.olderShown': 'Those finished more than 60 days ago are shown too.',
   'common.olderHide': 'Only the recent ones',
   'place.sheet.here': 'Where I am now',
+  'place.sheet.chosen': 'Chosen place',
+  'place.sheet.pinnedName': 'The pin you put on the map',
   'place.sheet.search': 'Search',
   'place.sheet.searchLabel': 'Name of the place',
   'place.sheet.searchPh': 'A place, street or town',
