@@ -47,7 +47,7 @@ describe('a tap away from an open menu', () => {
   it('the sheet’s own class names are the ones the menu looks for', () => {
     const sheet = readFileSync('src/shared/ui/Sheet.tsx', 'utf8');
     expect(sheet).toContain('class="sheet__backdrop"');
-    expect(sheet).toContain("class={full ? 'sheet sheet--full' : 'sheet'}");
+    expect(sheet).toContain("class={map ? 'sheet sheet--full sheet--map' : full ? 'sheet sheet--full' : 'sheet'}");
   });
 });
 
