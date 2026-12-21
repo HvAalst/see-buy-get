@@ -1377,7 +1377,7 @@ export const words: Record<string, string> = {
   "help.your-price.note2": "Kifurushi kilichokwisha kuuzwa kinabaki na ada kilichouzwa nayo.",
   "help.shop-place-hours-photo.title": "Weka mahali, saa na picha ya duka lako",
   "help.shop-place-hours-photo.summary": "Wateja wanapata duka lako kwa pini yake, saa zake za kufungua na picha yake. Weka vyote vitatu mara moja, na uvibadilishe kitu kikibadilika.",
-  "help.shop-place-hours-photo.step1": "Programu ya Shop, Duka langu, “Mipangilio ya duka”: fungua “Duka lako liko wapi”. Sogeza pini kwenye ramani hadi dukani kwako, au andika maneno yako matatu chini ya “Pata mahali pako kwa maneno matatu” na ugusa “Sogeza pini hapa”.",
+  "help.shop-place-hours-photo.step1": "Programu ya Shop, Duka langu, “Mipangilio ya duka”: fungua “Duka lako liko wapi”. Ramani inajaza skrini: igusa mahali mlango wako ulipo, au andika mtaa, mahali au maneno yako matatu kwenye utafutaji juu. Maneno yako matatu yanaonekana chini ya ramani; spika kando yake inayasoma kwa sauti.",
   "help.shop-place-hours-photo.step2": "Gusa “Hifadhi pini”.",
   "help.shop-place-hours-photo.step3": "Fungua “Saa za kufungua”. Kwa kila siku sema unafungua na kufunga saa ngapi, au iweke imefungwa, kisha gusa “Hifadhi saa”.",
   "help.shop-place-hours-photo.step4": "Kwa picha ya duka, gusa “Ongeza picha ya duka” kwenye skrini yako kuu (“Badilisha picha” ikishakuwepo) na upige picha safi ya mbele ya duka lako.",

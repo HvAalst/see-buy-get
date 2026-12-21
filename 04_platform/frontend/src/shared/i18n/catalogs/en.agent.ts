@@ -1351,8 +1351,9 @@ export const enAgent = {
   // My-shop location editor (map + three words).
   'agent.loc.title': 'Where your shop is',
   'agent.loc.mapLabel': 'Your shop on the map — drag the pin to move it',
-  'agent.loc.wordsLabel': 'Find your spot by three words',
-  'agent.loc.useWords': 'Move the pin here',
+  'agent.loc.searchPh': 'A street, place or three words',
+  'agent.loc.notFound': 'Nothing found by that. Try a street or town, or tap the map where your door is.',
+  'agent.loc.foundNear': 'Near {where}. Drag the pin onto your door.',
   'agent.loc.yourWords': 'Your three words',
   'agent.loc.sayWords': 'Say my three words',
   'agent.loc.wordsAloud': 'Your shop\'s three words are: {words}.',

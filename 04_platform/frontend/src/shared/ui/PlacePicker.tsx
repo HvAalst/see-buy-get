@@ -4,8 +4,7 @@ import { useT } from '../i18n';
 import { canLocate, currentPosition } from '../position';
 import { Button } from './Button';
 import { Icon } from './Icon';
-import { PlaceMap } from './PlaceMap';
-import { Sheet } from './Sheet';
+import { MapSearchSheet } from './MapSearchSheet';
 import { Note } from './ErrorNote';
 
 /** What the geocoder came back with, or nothing at all — the caller turns this into its own words. */
@@ -154,59 +153,29 @@ export function PlacePicker({
       <p class="card__note">{noteText(note ?? (pin ? { kind: 'pinned' } : { kind: 'idle' }))}</p>
 
       {/* 2026-12-21 — titled by what is being placed ("Heading to", "Starting from"), not by the button that opened it. */}
-      <Sheet open={open} onClose={() => setOpen(false)} title={fieldLabel || findLabel} full map>
-        {/* 2026-12-21 — the owner: "make the map full filling the header space with the text search bar in the map like G
-            maps". The map from edge to edge; on it, floating, the way back, what is being placed ("Heading to") and the search
-            (the owner: "It reads; type the name, but nowhere to type"); under it, the place chosen and the buttons. */}
-        <div class="placefull">
-          <div class="placefull__map">
-            <form
-              class="placesearch"
-              role="search"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void lookUp();
-              }}
-            >
-              <button type="button" class="placesearch__icon" aria-label={t('common.back')} onClick={() => setOpen(false)}>
-                <Icon name="arrowLeft" size={22} />
-              </button>
-              <label class="placesearch__field" for={`${id}-search`}>
-                <span class="placesearch__label">{fieldLabel || findLabel}</span>
-                <input
-                  id={`${id}-search`}
-                  class="placesearch__input"
-                  type="search"
-                  enterkeyhint="search"
-                  value={label}
-                  placeholder={t('place.sheet.searchPh')}
-                  autocapitalize="words"
-                  onInput={(e) => {
-                    onLabel(e.currentTarget.value);
-                    setNote(null);
-                  }}
-                />
-              </label>
-              <button type="submit" class="placesearch__icon" aria-label={t('place.sheet.search')} disabled={busy || !label.trim()} aria-busy={busy}>
-                <Icon name="search" size={22} />
-              </button>
-            </form>
-            <PlaceMap
-              fill
-              mapOnly
-              label={mapLabel}
-          pins={[]}
-          reference={reference ?? null}
-          onDrop={(p) => {
-            onPin(p, 'map');
-            setNote(null);
-          }}
-          dropped={pin}
-          start={here.point ? { point: here.point, zoom: 14 } : undefined}
-          findHere={false}
-        />
-          </div>
-          <div class="placefull__panel">
+      <MapSearchSheet
+        open={open}
+        onClose={() => setOpen(false)}
+        title={fieldLabel || findLabel}
+        searchId={`${id}-search`}
+        query={label}
+        onQuery={(q) => {
+          onLabel(q);
+          setNote(null);
+        }}
+        onSearch={() => void lookUp()}
+        searching={busy}
+        placeholder={t('place.sheet.searchPh')}
+        mapLabel={mapLabel}
+        pin={pin}
+        onDrop={(p) => {
+          onPin(p, 'map');
+          setNote(null);
+        }}
+        reference={reference}
+        start={here.point ? { point: here.point, zoom: 14 } : undefined}
+        findHere={false}
+      >
         {/* 2026-12-21 — the owner: "once the place is selected, then there is no distinction with the rest of the text … the
             button is still as prominent as if the location is not yet surely loaded in". The place chosen stands apart, in a
             box with the pin and its name in bold (never colour alone); then "Use this place" comes first and is the one to tap,
@@ -240,9 +209,7 @@ export function PlacePicker({
             {t('place.sheet.here')}
           </Button>
         )}
-          </div>
-        </div>
-      </Sheet>
+      </MapSearchSheet>
     </>
   );
 }

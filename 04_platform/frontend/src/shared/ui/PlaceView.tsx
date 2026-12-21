@@ -20,6 +20,8 @@ export interface PlaceWordsProps {
   note?: string;
   /** Under a map that already shows the place: a step smaller, the map being the first thing read. */
   under?: boolean;
+  /** 2026-12-21 — in a box that already says what they are: the words and a speaker beside them, on one line. */
+  compact?: boolean;
   /** Further actions beside the say-aloud. */
   children?: ComponentChildren;
 }
@@ -30,14 +32,22 @@ export interface PlaceWordsProps {
  * pin); everywhere a place is only SHOWN, PlaceView decides between a map and the words first. A guard holds every screen
  * to that (PlaceView.test.tsx).
  */
-export function PlaceWords({ point, aloud, aloudLabel, note, under, children }: PlaceWordsProps) {
+export function PlaceWords({ point, aloud, aloudLabel, note, under, compact, children }: PlaceWordsProps) {
   const words = toPlaceWords(point);
+  const say = () => aloud(words.split(' ').join(', '));
+  if (compact)
+    return (
+      <div class="placewords--compact">
+        <p class="words words--compact">{words}</p>
+        <ReadAloud compact text={say} label={aloudLabel} />
+      </div>
+    );
   return (
     <>
       <p class={`words${under ? ' words--under' : ''}`}>{words}</p>
       {note ? <p class="card__note">{note}</p> : null}
       <div class="placewords__acts">
-        <ReadAloud text={() => aloud(words.split(' ').join(', '))} label={aloudLabel} />
+        <ReadAloud text={say} label={aloudLabel} />
         {children}
       </div>
     </>

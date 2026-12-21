@@ -163,9 +163,11 @@ describe('every place’s three words go through the one rule', () => {
     const alone = files.filter((f) => f.startsWith('apps/') && /<PlaceWords\b/.test(text.get(f)!));
     expect(alone).toEqual(expect.arrayContaining(['apps/home/screens/JoinScreen.tsx', 'apps/agent/screens/HomeScreen.tsx', 'apps/vendor/screens/StoreScreen.tsx']));
     // A PlaceMap whose props, up to where the tag closes, take a dropped pin.
-    const setsAPin = (src: string) => [...src.matchAll(/<PlaceMap\b/g)].some((m) => /\bonDrop=/.test(src.slice(m.index, src.indexOf('/>', m.index))));
+    // 2026-12-21 — the full-screen map with its search (MapSearchSheet) is such a map: it draws a PlaceMap with onDrop.
+    const setsAPin = (src: string) => [...src.matchAll(/<(?:PlaceMap|MapSearchSheet)\b/g)].some((m) => /\bonDrop=/.test(src.slice(m.index, src.indexOf('/>', m.index))));
     expect(setsAPin(text.get('apps/home/screens/JoinScreen.tsx')!)).toBe(true);
     expect(setsAPin('<PlaceMap label="x" pins={[]} />')).toBe(false);
+    expect(setsAPin('<MapSearchSheet open pin={null} onDrop={(p) => p}>x</MapSearchSheet>')).toBe(true);
     expect(alone.filter((f) => !setsAPin(text.get(f)!))).toEqual([]);
   });
 });

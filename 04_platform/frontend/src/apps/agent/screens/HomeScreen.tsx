@@ -2,12 +2,14 @@ import { AskToOpen } from '../../../shared/opening/AskToOpen';
 import { InviteRow } from '../../../shared/account/InviteRow';
 import { agentConfig } from '../api';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { AuthImage, Button, Card, ErrorNote, GlanceNumber, Icon, NeedsSignalNote, Note, Pill, PlaceMap, PlaceWords, PushPrompt, ReadAloud, Sheet, TopUpCostNote, type IconName, PhoneField } from '../../../shared/ui';
+import { AuthImage, Button, Card, ErrorNote, GlanceNumber, Icon, NeedsSignalNote, Note, Pill, PlaceWords, PushPrompt, ReadAloud, Sheet, TopUpCostNote, type IconName, PhoneField } from '../../../shared/ui';
 import { BsnCoverNote } from '../../../shared/ui/IdNumberNote';
 import { capLine, type CustodyCapView } from '../../../shared/custodyCap';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
 import { fromPlaceWords } from '../../../shared/placewords';
+import { MapSearchSheet } from '../../../shared/ui/MapSearchSheet';
+import { canLocate, currentPosition } from '../../../shared/position';
 import { canAccept, gateNotice, openHoursLine, homeSummary, licenceNotice, licenceReady, money, papersReady, papersStep, papersWaitFor, setUpLeft, setUpOpens, MIN_SHELF_SLOTS, type SetUpItem } from '../logic';
 import { PhotoField } from './PhotoField';
 // 2026-11-03 — the shop's ID and trading licence: a photo, or a photo or PDF from the phone (the shared field).
@@ -617,79 +619,127 @@ function PhotoSheet({ open, onClose, state, actions }: { open: boolean; onClose:
   );
 }
 
+/**
+ * 2026-12-21 — WHERE THE SHOP IS, on the map from edge to edge (the owner: "In the shop app we can apply similar search as driver
+ * app so we can increase the map size. Also the map and simple can be hidden … Read aloud only for three words is marginal").
+ * The full-screen map of every app (MapSearchSheet): no Map/Simple switch; one search on the map takes a street, a place or the
+ * shop's three words; under the map, the shop's three words in a box with a speaker beside them, its town, and Save.
+ */
 export function LocationSheet({ open, onClose, state, actions }: { open: boolean; onClose: () => void; state: AgentState; actions: AgentActions }) {
   const t = useT();
   const agent = state.agent;
   const [pin, setPin] = useState<GeoPoint | null>(agent?.location ?? null);
-  const [wordsText, setWordsText] = useState('');
+  const [query, setQuery] = useState('');
+  const [finding, setFinding] = useState(false);
+  const [found, setFound] = useState<{ kind: 'notFound' } | { kind: 'near'; where: string } | null>(null);
+  const [here, setHere] = useState<'idle' | 'asking' | 'off'>('idle');
   // 2026-12-20 — the town or city it is counted in: the one it said, else the one its pin is in, to confirm or correct.
   const cityWas = agent?.city ?? agent?.cityFound ?? '';
   const [city, setCity] = useState(cityWas);
-  const near = fromPlaceWords(wordsText);
-  // Reset the working pin to the shop's current location each time the sheet opens.
+  // Each time the sheet opens: the shop's own pin and town, and no search left from last time.
   useEffect(() => {
     if (open) {
       setPin(agent?.location ?? null);
-      setWordsText(''); // clear last time's lookup so the reference marker/button don't reopen stale
+      setQuery('');
+      setFound(null);
+      setHere('idle');
       setCity(agent?.city ?? agent?.cityFound ?? '');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  /** Three words put the pin on them; anything else is looked for in the shop's own country. */
+  const search = async () => {
+    const q = query.trim();
+    if (!q) return;
+    const byWords = fromPlaceWords(q);
+    if (byWords) {
+      setPin(byWords);
+      setFound(null);
+      return;
+    }
+    setFinding(true);
+    const g = await actions.geocodePlace(q, agent?.country ? [agent.country] : []);
+    setFinding(false);
+    if (!g) return setFound({ kind: 'notFound' });
+    setPin(g.location);
+    setFound({ kind: 'near', where: g.matched ?? q });
+  };
+  const hereNow = async () => {
+    if (!canLocate()) return setHere('off');
+    setHere('asking');
+    const point = await currentPosition(10_000);
+    if (!point) return setHere('off');
+    setHere('idle');
+    setPin(point);
+    setFound(null);
+  };
+
   const moved = pin && (pin.lat !== agent?.location?.lat || pin.lng !== agent?.location?.lng);
   // Said or corrected: a shop that never said one confirms the town offered by saving it as it stands.
   const cityChanged = city.trim() !== (agent?.city ?? '') && Boolean(city.trim() || agent?.city);
   return (
-    <Sheet open={open} onClose={onClose} title={t('agent.loc.title')}>
-      <PlaceMap
-        label={t('agent.loc.mapLabel')}
-        pins={[]}
-        onDrop={(loc) => setPin(loc)}
-        dropped={pin}
-        reference={near}
-      />
-
-      <div class="field" style="margin-top:12px">
-        <label class="field__label" for="loc-words">{t('agent.loc.wordsLabel')}</label>
-        <input id="loc-words" class="input" value={wordsText} onInput={(e) => setWordsText(e.currentTarget.value)} placeholder="goldfox calmriver blueowl" autocapitalize="none" autocomplete="off" spellcheck={false} />
-        {near ? (
-          <Button variant="outline" chevron={false} onClick={() => setPin(near)}>{t('agent.loc.useWords')}</Button>
-        ) : null}
-      </div>
-
+    <MapSearchSheet
+      open={open}
+      onClose={onClose}
+      title={t('agent.loc.title')}
+      searchId="loc-search"
+      query={query}
+      onQuery={(q) => {
+        setQuery(q);
+        setFound(null);
+      }}
+      onSearch={() => void search()}
+      searching={finding}
+      placeholder={t('agent.loc.searchPh')}
+      mapLabel={t('agent.loc.mapLabel')}
+      pin={pin}
+      onDrop={(loc) => {
+        setPin(loc);
+        setFound(null);
+      }}
+      findHere
+    >
+      {found?.kind === 'notFound' ? <p class="card__note" data-loc-found="none">{t('agent.loc.notFound')}</p> : null}
       {pin ? (
-        <>
-          {/* The words follow the pin on the map above — set here, not only shown (PlaceView, 2026-11-02). */}
-          <p class="card__note">{t('agent.loc.yourWords')}</p>
-          <PlaceWords point={pin} aloud={(words) => t('agent.loc.wordsAloud', { words })} aloudLabel={t('agent.loc.sayWords')} />
-        </>
-      ) : (
-        <p class="hint">{t('agent.loc.noPin')}</p>
+        <div class="placechosen" data-place-chosen>
+          <Icon name="pin" size={22} />
+          <div class="placechosen__words">
+            <span class="placechosen__label">{t('agent.loc.yourWords')}</span>
+            {/* The words follow the pin on the map above — set there, not only shown (PlaceView, 2026-11-02). */}
+            <PlaceWords compact point={pin} aloud={(words) => t('agent.loc.wordsAloud', { words })} aloudLabel={t('agent.loc.sayWords')} />
+            {found?.kind === 'near' ? <span class="hint" data-loc-found="near">{t('agent.loc.foundNear', { where: found.where })}</span> : null}
+          </div>
+        </div>
+      ) : found ? null : (
+        <p class="card__note">{t('agent.loc.noPin')}</p>
       )}
+      {here === 'asking' ? <Note tone="info" icon="pin" title={t('place.sheet.locating')} /> : null}
+      {here === 'off' ? <Note tone="info" icon="pin" title={t('place.sheet.locOff')} /> : null}
 
-      <div class="field" style="margin-top:12px">
+      <div class="field">
         <label class="field__label" for="loc-city">{t('agent.loc.cityLabel')}</label>
         <input id="loc-city" class="input" value={city} maxLength={60} autocomplete="address-level2" onInput={(e) => setCity(e.currentTarget.value)} />
         {!agent?.city ? <p class="hint">{t('agent.loc.cityHint')}</p> : null}
       </div>
 
-      <div class="scr__cta">
-        <Button
-          chevron={false}
-          disabled={!pin || (!moved && !cityChanged)}
-          busy={state.busy === 'location'}
-          onClick={async () => {
-            if (pin) {
-              await actions.setLocationPin(pin.lat, pin.lng, cityChanged ? city.trim() : undefined);
-              onClose();
-            }
-          }}
-        >
-          {t(moved ? 'agent.loc.save' : cityChanged ? 'agent.loc.saveCity' : 'agent.loc.save')}
-        </Button>
-      </div>
-      <Button variant="link" onClick={onClose}>{t('agent.done')}</Button>
-    </Sheet>
+      <Button
+        chevron={false}
+        disabled={!pin || (!moved && !cityChanged)}
+        busy={state.busy === 'location'}
+        onClick={async () => {
+          if (pin) {
+            await actions.setLocationPin(pin.lat, pin.lng, cityChanged ? city.trim() : undefined);
+            onClose();
+          }
+        }}
+      >
+        {t(moved ? 'agent.loc.save' : cityChanged ? 'agent.loc.saveCity' : 'agent.loc.save')}
+      </Button>
+      <Button variant="link" busy={here === 'asking'} onClick={() => void hereNow()}>
+        {t('place.sheet.here')}
+      </Button>
+    </MapSearchSheet>
   );
 }
 

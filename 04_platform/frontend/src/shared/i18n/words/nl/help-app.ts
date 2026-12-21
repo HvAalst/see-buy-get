@@ -1377,7 +1377,7 @@ export const words: Record<string, string> = {
   "help.your-price.note2": "Een pakket dat al is verkocht, houdt de vergoeding waartegen het is verkocht.",
   "help.shop-place-hours-photo.title": "Je plek, uren en foto instellen",
   "help.shop-place-hours-photo.summary": "Klanten vinden je winkel via de pin, de openingstijden en de foto. Stel alle drie één keer in en wijzig ze als er iets verandert.",
-  "help.shop-place-hours-photo.step1": "Shop-app, Mijn winkel, “Winkelinstellingen”: open “Waar je winkel is”. Verplaats de pin op de kaart naar je winkel, of typ je drie woorden onder “Vind je plek met drie woorden” en tik op “Verplaats de pin hierheen”.",
+  "help.shop-place-hours-photo.step1": "Shop-app, Mijn winkel, “Winkelinstellingen”: open “Waar je winkel is”. De kaart vult het scherm: tik erop waar je deur is, of typ een straat, een plek of je drie woorden in de zoekbalk bovenaan. Je drie woorden staan onder de kaart; de luidspreker ernaast leest ze voor.",
   "help.shop-place-hours-photo.step2": "Tik op “Sla de pin op”.",
   "help.shop-place-hours-photo.step3": "Open “Openingstijden”. Zeg per dag wanneer je opent en sluit, of markeer de dag als gesloten, en tik op “Sla openingstijden op”.",
   "help.shop-place-hours-photo.step4": "Tik voor de winkelfoto op je beginscherm op “Foto van de winkel toevoegen” (“Foto wijzigen” als er al een is) en maak een duidelijke foto van de voorkant van je winkel.",

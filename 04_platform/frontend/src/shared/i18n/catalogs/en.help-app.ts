@@ -1454,7 +1454,7 @@ export const enHelpApp = {
   'help.your-price.note2': 'A parcel already sold keeps the fee it was sold at.',
   'help.shop-place-hours-photo.title': 'Set your place, hours and photo',
   'help.shop-place-hours-photo.summary': 'Customers find your shop by its pin, its opening hours and its photo. Set all three once, and change them when something changes.',
-  'help.shop-place-hours-photo.step1': 'Shop app, My shop, “Shop settings”: open “Where your shop is”. Move the pin on the map to your shop, or type your three words under “Find your spot by three words” and tap “Move the pin here”.',
+  'help.shop-place-hours-photo.step1': 'Shop app, My shop, “Shop settings”: open “Where your shop is”. The map fills the screen: tap it where your door is, or type a street, a place or your three words in the search at the top. Your three words show under the map; the speaker beside them reads them out.',
   'help.shop-place-hours-photo.step2': 'Tap “Save the pin”.',
   'help.shop-place-hours-photo.step3': 'Open “Opening hours”. For each day say when you open and close, or mark it closed, then tap “Save hours”.',
   'help.shop-place-hours-photo.step4': 'For the shop photo, tap “Add a shop photo” on your home screen (“Change photo” once there is one) and take a clear photo of your shop front.',

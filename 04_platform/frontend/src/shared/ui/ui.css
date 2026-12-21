@@ -1560,6 +1560,14 @@ button.chip--on::before,
   flex: none;
 }
 
+/* 2026-12-21 — the speaker alone, beside a few words on show: round, a full tap high. */
+.readaloud--icon {
+  justify-content: center;
+  width: var(--tap);
+  padding: 0;
+  flex: none;
+}
+
 /* ----------------------------------------------------------- ErrorNote -- */
 
 .note {
@@ -2302,6 +2310,19 @@ button.chip--on::before,
 }
 .placewords__acts:empty {
   display: none;
+}
+
+/* 2026-12-21 — the words and their speaker on one line, in a box that names them (the shop's own place). */
+.placewords--compact {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.words--compact {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 /*

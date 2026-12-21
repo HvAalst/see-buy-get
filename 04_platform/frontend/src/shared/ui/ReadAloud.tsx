@@ -11,6 +11,11 @@ export interface ReadAloudProps {
   text: () => string;
   /** Defaults to the translated "Read this screen aloud". Pass a getter/string only to override the label. */
   label?: string;
+  /**
+   * 2026-12-21 — the speaker alone, its words its name (the owner: "Read aloud only for three words is marginal"): beside
+   * a few words already on show, a round icon button instead of the wide pill.
+   */
+  compact?: boolean;
 }
 
 export function isSpeechSupported(): boolean {
@@ -35,11 +40,19 @@ export function stopSpeaking(): void {
  * Tap to hear the screen. Second tap stops. Where the Web Speech API is missing the control
  * is not rendered at all — a dead speaker button teaches a non-reader that the app lies.
  */
-export function ReadAloud({ text, label }: ReadAloudProps) {
+export function ReadAloud({ text, label, compact }: ReadAloudProps) {
   useLocale(); // re-render (and re-translate the label) when the language changes
   const { supported, speaking, toggle } = useReadAloud(text);
 
   if (!supported) return null;
+  const said = speaking ? t('common.stop') : (label ?? t('common.readAloud'));
+
+  if (compact)
+    return (
+      <button type="button" class={`readaloud readaloud--icon${speaking ? ' readaloud--on' : ''}`} onClick={toggle} aria-pressed={speaking} aria-label={said} title={said}>
+        <Icon name={speaking ? 'speakerOff' : 'speaker'} size={22} class="readaloud__ic" />
+      </button>
+    );
 
   return (
     <button
@@ -49,7 +62,7 @@ export function ReadAloud({ text, label }: ReadAloudProps) {
       aria-pressed={speaking}
     >
       <Icon name={speaking ? 'speakerOff' : 'speaker'} size={22} class="readaloud__ic" />
-      <span>{speaking ? t('common.stop') : (label ?? t('common.readAloud'))}</span>
+      <span>{said}</span>
     </button>
   );
 }
