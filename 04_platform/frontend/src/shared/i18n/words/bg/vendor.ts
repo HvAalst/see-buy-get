@@ -272,6 +272,7 @@ export const words: Record<string, string> = {
   "vendor.store.shopFallback": "Магазин",
   "vendor.store.wordsSpoken": "Трите думи на Вашия онлайн магазин са: {words}.",
   "vendor.store.sayWords": "Кажи трите ми думи",
+  "vendor.store.yourWords": "Вашите три думи",
   "vendor.store.noPin": "Още няма маркер — докоснете картата.",
   "vendor.store.savePin": "Запази маркера",
   "vendor.store.undo": "Върни",

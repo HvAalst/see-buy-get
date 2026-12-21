@@ -1,7 +1,7 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { CredentialAge } from '../../../shared/account/CredentialAge';
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, Choice, ErrorNote, Info, Listing, Note, PlaceWords, ReadAloud, Sheet } from '../../../shared/ui';
+import { Button, Card, Choice, ErrorNote, Icon, Info, Listing, Note, PlaceWords, ReadAloud, Sheet } from '../../../shared/ui';
 import { CopyButton } from '../../../shared/CopyButton';
 import { useT, readerLocale } from '../../../shared/i18n';
 import type { GeoPoint } from '../../../shared/geo';
@@ -363,8 +363,13 @@ function PinCard({ state, actions }: { state: VendorState; actions: VendorAction
 
       {/* The words follow the pin on the map above — set here, not only shown (PlaceView, 2026-11-02). */}
       {current ? (
-        <div style="margin-top:10px">
-          <PlaceWords point={current} aloud={(words) => t('vendor.store.wordsSpoken', { words })} aloudLabel={t('vendor.store.sayWords')} />
+        <div class="placechosen" style="margin-top:10px" data-place-chosen>
+          <Icon name="pin" size={22} />
+          <div class="placechosen__words">
+            <span class="placechosen__label">{t('vendor.store.yourWords')}</span>
+            {/* 2026-12-21 — the small speaker beside the words, never the wide pill (the owner: "Read aloud only for three words is marginal"). */}
+            <PlaceWords compact point={current} aloud={(words) => t('vendor.store.wordsSpoken', { words })} aloudLabel={t('vendor.store.sayWords')} />
+          </div>
         </div>
       ) : (
         <p class="hint" style="margin-top:10px">

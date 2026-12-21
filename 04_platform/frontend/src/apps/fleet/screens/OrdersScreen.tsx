@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { useContractAsk, type ContractAsk } from '../contractAsk';
 import type { SbgClient } from '../../../lib/sbg';
-import { Button, Card, CodeCard, ErrorNote, Explainer, Listing, Note, Pill, PlacePicker, ReadAloud, Sheet } from '../../../shared/ui';
+import { Button, Card, CodeCard, ErrorNote, Explainer, Listing, Note, Pill, ReadAloud, Sheet } from '../../../shared/ui';
+import { PlacePicker } from '../../../shared/ui/PlacePicker';
 import type { GeoPoint } from '../../../shared/geo';
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
 import { PACKAGING_OPTIONS } from '../../agent/logic';

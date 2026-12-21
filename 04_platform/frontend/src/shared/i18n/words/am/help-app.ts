@@ -1265,7 +1265,7 @@ export const words: Record<string, string> = {
   "help.store-where-you-are.title": "መደብርዎን በካርታ ላይ ያስቀምጡ",
   "help.store-where-you-are.summary": "ምልክትዎ መደብርዎ የት እንዳለ ያሳያል፣ ሦስት ቃላትም የመንገድ ስም ሳይኖር ይናገሩታል።",
   "help.store-where-you-are.step1": "በ“መደብሬ” ላይ፣ በ“መደብርዎ የት እንዳለ” ስር “ካርታውን ይክፈቱ”ን ይንኩ። ካርታው ማያውን ይሞላል፦ መንገድ፣ ቦታ ወይም ሦስት ቃላት ይፈልጉ፣ ወይም መደብርዎ ያለበትን ካርታ ላይ ይንኩ፣ ከዚያ “ይህን ቦታ ተጠቀም”ን ይንኩ። የአውታረ መረቡ ሱቆች ለአቅጣጫ ይታያሉ።",
-  "help.store-where-you-are.step2": "ከካርታው በታች ያሉት ሦስቱ ቃላት ምልክትዎን ይከተላሉ። “ሦስቱን ቃላቴን ተናገር” ያነብባቸዋል።",
+  "help.store-where-you-are.step2": "ሦስቱ ቃላትዎ ከካርታው በታች ይታያሉ፣ ምልክትዎንም ይከተላሉ። ከጎናቸው ያለው ድምጽ ማጉያ ያነብባቸዋል።",
   "help.store-where-you-are.step3": "ለማቆየት “ምልክቱን ያስቀምጡ”ን፣ ወይም “ይቀልብሱ”ን ይንኩ።",
   "help.store-where-you-are.note1": "በላክ ትር ላይ፣ የመደብርዎ ምልክት በሱቆቹ መካከል “እዚህ” የሚል ጽሑፍ ያለበት ነጥብ ነው።",
   "help.email-the-collection-code.title": "የመውሰጃ ኮዱን ለሚወስደው ሰው በኢሜይል ይላኩ",

@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Explainer, ExplainerReset, Icon, Listing, Note, OpenInMaps, PlacePicker, Pill, ReadAloud, Sheet, type PlaceNote, refusalSentence } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Explainer, ExplainerReset, Icon, Listing, Note, OpenInMaps, Pill, ReadAloud, Sheet, refusalSentence } from '../../../shared/ui';
+import { PlacePicker, type PlaceNote } from '../../../shared/ui/PlacePicker';
 import { formatDate, useT, type Translate, readerLocale } from '../../../shared/i18n';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { narrow } from '../../../lib/sbg';

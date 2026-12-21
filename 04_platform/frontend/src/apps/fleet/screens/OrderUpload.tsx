@@ -1,6 +1,7 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useRef, useState } from 'preact/hooks';
-import { Button, ErrorNote, Note, PlacePicker, Sheet, type PlaceNote } from '../../../shared/ui';
+import { Button, ErrorNote, Note, Sheet } from '../../../shared/ui';
+import { PlacePicker, type PlaceNote } from '../../../shared/ui/PlacePicker';
 import { useT, type Translate } from '../../../shared/i18n';
 import { pinAfterRename, type GeoPoint, type PinSource } from '../../../shared/geo';
 import { MAX_WORKBOOK_BYTES, base64Of, importVerdictLine, isWorkbook, notASheet, type Contract, type ImportResult, type ordersApi } from '../orders';

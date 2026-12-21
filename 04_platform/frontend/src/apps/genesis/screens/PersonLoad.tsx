@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { SbgClient, SbgError } from '../../../lib/sbg';
-import { Button, Card, Listing, Note, OlderRecords, PhoneField, PlacePicker, Pill, refusalSentence, type PlaceNote } from '../../../shared/ui';
+import { Button, Card, Listing, Note, OlderRecords, PhoneField, Pill, refusalSentence } from '../../../shared/ui';
+import { PlacePicker, type PlaceNote } from '../../../shared/ui/PlacePicker';
 import { formatMoney, useT, readerLocale } from '../../../shared/i18n';
 import { LoadWorkFields } from '../../../shared/load-work/LoadWorkFields';
 import { LoadWorkSummary } from '../../../shared/load-work/LoadWorkSummary';

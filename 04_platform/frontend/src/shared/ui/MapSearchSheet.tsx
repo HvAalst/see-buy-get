@@ -4,6 +4,7 @@ import { useT } from '../i18n';
 import { Icon } from './Icon';
 import { PlaceMap, type PlaceMapPin } from './PlaceMap';
 import { Sheet } from './Sheet';
+import './mapsheet.css';
 
 /**
  * 2026-12-21 — THE MAP FROM EDGE TO EDGE, WITH ITS SEARCH ON IT, as Google Maps has it (the owner: "make the map full filling

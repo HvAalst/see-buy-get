@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, PlacePicker, type PlaceNote } from '../../../shared/ui';
+import { Button, Card, ErrorNote } from '../../../shared/ui';
+import { PlacePicker, type PlaceNote } from '../../../shared/ui/PlacePicker';
 import { useT, type Translate } from '../../../shared/i18n';
 import type { SbgClient, SbgError } from '../../../lib/sbg';
 import type { GeoPoint } from '../../../shared/geo';

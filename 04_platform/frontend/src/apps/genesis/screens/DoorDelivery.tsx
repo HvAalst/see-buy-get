@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
-import { Button, Note, PhoneField, PlacePicker, Sheet, type PlaceNote } from '../../../shared/ui';
+import { Button, Note, PhoneField, Sheet } from '../../../shared/ui';
+import { PlacePicker, type PlaceNote } from '../../../shared/ui/PlacePicker';
 import { formatMoney, useT, type Translate, readerLocale } from '../../../shared/i18n';
 import type { ConsumerParcelView, DoorPreview, DoorView } from '../types';
 import type { SendActions, SendState } from '../useSendApp';

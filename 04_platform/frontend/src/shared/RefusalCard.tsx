@@ -1,7 +1,8 @@
 import { useState } from 'preact/hooks';
 import { useT } from './i18n';
 import { elsewhereBody, refusalSays, type Refusal, type RefusalChoice } from './refusal';
-import { Button, Card, Note, PlacePicker, Sheet, type PlaceNote, type PlacePickerProps } from './ui';
+import { Button, Card, Note, Sheet } from './ui';
+import { PlacePicker, type PlaceNote, type PlacePickerProps } from './ui/PlacePicker';
 import type { GeoPoint } from './geo';
 
 /** What the sender says, as the server takes it (POST dispatch/freight/:id/refusal). */

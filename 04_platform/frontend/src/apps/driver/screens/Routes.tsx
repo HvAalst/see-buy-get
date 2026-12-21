@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Icon, Listing, Note, OpenInMaps, Pill, PlacePicker, Sheet, Stepper, type PlaceNote } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Icon, Listing, Note, OpenInMaps, Pill, Sheet, Stepper } from '../../../shared/ui';
+import { PlacePicker, type PlaceNote } from '../../../shared/ui/PlacePicker';
 import type { SbgError } from '../../../lib/sbg';
 import { useT, type Translate } from '../../../shared/i18n';
 import { pinAfterRename, type GeoPoint, type PinSource } from '../../../shared/geo';

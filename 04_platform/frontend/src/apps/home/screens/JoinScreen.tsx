@@ -9,6 +9,7 @@ import { EmailStep } from '../../../shared/account/EmailStep';
 import { AgreementBlock, AgreementCheck } from '../../../shared/documents/Agreement';
 import { countryOfNumber, HOME_COUNTRY } from '../../../shared/phone/dial';
 import { canLocate, currentPosition } from '../../../shared/position';
+import { fromPlaceWords } from '../../../shared/placewords';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import { duplicateField, isIdentityDocument, type DuplicateField } from '../../../shared/duplicate';
 import { IdDisputeOpen } from '../../../shared/account/IdDisputeOpen';
@@ -1114,6 +1115,28 @@ function WhereStep({ state, actions }: JoinScreenProps) {
   // typed address (fromAddressForNow); a shop that sees the map and its position still drops its pin.
   const [noMap, setNoMap] = useState(false);
   const noPinHere = placedFromAddressMay(role) && (noMap || here.fix === 'off');
+  // 2026-12-21 — A SEARCH OVER THE MAP, as on every map a place is put on (the owner: "Check for all places that need similar
+  // update"): a street, a place or three words; the pin goes where it is found, in the country being joined.
+  const [query, setQuery] = useState('');
+  const [finding, setFinding] = useState(false);
+  const [found, setFound] = useState<{ kind: 'notFound' } | { kind: 'near'; where: string } | null>(null);
+  const search = async () => {
+    const q = query.trim();
+    if (!q) return;
+    const byWords = fromPlaceWords(q);
+    if (byWords) {
+      actions.setForm({ location: byWords });
+      setFound(null);
+      return;
+    }
+    setFinding(true);
+    const r = await geocode(q, country ? [country] : []);
+    setFinding(false);
+    const g = r.error ? null : r.data;
+    if (!g || g.confidence === 'fallback') return setFound({ kind: 'notFound' });
+    actions.setForm({ location: g.location });
+    setFound({ kind: 'near', where: g.matched ?? q });
+  };
   useEffect(() => {
     if (f.noPinHere !== noPinHere) actions.setForm({ noPinHere });
   }, [noPinHere, f.noPinHere]);
@@ -1123,6 +1146,37 @@ function WhereStep({ state, actions }: JoinScreenProps) {
       <h1 class="scr__title">{role.id === 'driver' ? t('home.join.where.titleDriver') : t('home.join.where.title')}</h1>
       <p class="scr__lede">{t(role.kind === 'fleet' ? 'home.join.where.ledeFleet' : role.kind === 'driver' ? 'home.join.where.ledeDriver' : 'home.join.where.lede')}</p>
 
+      <form
+        class="placesearch placesearch--inline"
+        role="search"
+        data-join-search
+        onSubmit={(e) => {
+          e.preventDefault();
+          void search();
+        }}
+      >
+        <label class="placesearch__field" for="join-where-search">
+          <input
+            id="join-where-search"
+            class="placesearch__input"
+            type="search"
+            enterkeyhint="search"
+            value={query}
+            placeholder={t('place.pin.searchPh')}
+            aria-label={t('place.pin.searchPh')}
+            autocomplete="off"
+            onInput={(e) => {
+              setQuery(e.currentTarget.value);
+              setFound(null);
+            }}
+          />
+        </label>
+        <button type="submit" class="placesearch__icon" aria-label={t('place.sheet.search')} disabled={finding || !query.trim()} aria-busy={finding}>
+          <Icon name="search" size={22} />
+        </button>
+      </form>
+      {found?.kind === 'notFound' ? <p class="card__note" data-join-found="none">{t('place.pin.notFound')}</p> : null}
+      {found?.kind === 'near' && f.location ? <p class="card__note" data-join-found="near">{t('place.pin.near', { where: found.where })}</p> : null}
       <PlaceMap
         label={t('home.join.where.mapLabel')}
         pins={joinPins(state.points, country, HOME_COUNTRY).map((p) => ({ id: p.did, label: p.shopName, point: p.location! }))}

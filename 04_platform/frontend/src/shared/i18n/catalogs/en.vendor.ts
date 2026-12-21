@@ -319,6 +319,7 @@ export const enVendor = {
   'vendor.store.shopFallback': 'Shop',
   'vendor.store.wordsSpoken': 'Your store\'s three words are: {words}.',
   'vendor.store.sayWords': 'Say my three words',
+  'vendor.store.yourWords': 'Your three words',
   'vendor.store.noPin': 'No pin yet — tap the map.',
   'vendor.store.savePin': 'Save the pin',
   'vendor.store.undo': 'Undo',

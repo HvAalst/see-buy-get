@@ -272,6 +272,7 @@ export const words: Record<string, string> = {
   "vendor.store.shopFallback": "Winkel",
   "vendor.store.wordsSpoken": "De drie woorden van je webwinkel zijn: {words}.",
   "vendor.store.sayWords": "Zeg mijn drie woorden",
+  "vendor.store.yourWords": "Jouw drie woorden",
   "vendor.store.noPin": "Nog geen pin — tik op de kaart.",
   "vendor.store.savePin": "Pin opslaan",
   "vendor.store.undo": "Ongedaan maken",

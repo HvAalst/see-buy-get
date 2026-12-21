@@ -272,6 +272,7 @@ export const words: Record<string, string> = {
   "vendor.store.shopFallback": "ሱቅ",
   "vendor.store.wordsSpoken": "የመደብርዎ ሦስት ቃላት፦ {words}።",
   "vendor.store.sayWords": "ሦስቱን ቃላቴን ተናገር",
+  "vendor.store.yourWords": "ሦስቱ ቃላትዎ",
   "vendor.store.noPin": "ገና ምልክት የለም — ካርታውን ይንኩ።",
   "vendor.store.savePin": "ምልክቱን ያስቀምጡ",
   "vendor.store.undo": "ይቀልብሱ",

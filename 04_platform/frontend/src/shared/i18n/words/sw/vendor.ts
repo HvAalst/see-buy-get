@@ -272,6 +272,7 @@ export const words: Record<string, string> = {
   "vendor.store.shopFallback": "Duka",
   "vendor.store.wordsSpoken": "Maneno matatu ya duka lako la mtandaoni ni: {words}.",
   "vendor.store.sayWords": "Sema maneno yangu matatu",
+  "vendor.store.yourWords": "Maneno yako matatu",
   "vendor.store.noPin": "Bado hakuna pini — gusa ramani.",
   "vendor.store.savePin": "Hifadhi pini",
   "vendor.store.undo": "Tendua",

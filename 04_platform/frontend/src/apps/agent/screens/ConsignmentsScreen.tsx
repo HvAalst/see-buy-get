@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Explainer, Listing, Note, Pill, PlacePicker, type PlaceNote } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Explainer, Listing, Note, Pill } from '../../../shared/ui';
+import { PlacePicker, type PlaceNote } from '../../../shared/ui/PlacePicker';
 import { useT, type Translate } from '../../../shared/i18n';
 import { DURABLE_NATURES, consignmentProgress, natureLabel } from '../logic';
 import { pinAfterRename, type GeoPoint, type PinSource } from '../../../shared/geo';

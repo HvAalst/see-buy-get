@@ -61,7 +61,7 @@ export { PlaceMap, type PlaceMapLine, type PlaceMapPin, type PlaceMapProps } fro
 export { OsmCredit } from './OsmCredit';
 export { PhoneField, type PhoneFieldProps } from './PhoneField';
 export { WeightInput, readWeightUnit, weightIn, weightKg, type WeightInputProps, type WeightUnit } from './WeightField';
-export { PlacePicker, type PlaceNote, type PlacePickerProps } from './PlacePicker';
+// 2026-12-21 — imported from './PlacePicker' itself: it opens the map sheet, whose stylesheet the front door does not carry.
 export { PlaceView, PlaceWords, type PlaceViewProps, type PlaceWordsProps } from './PlaceView';
 export { StaticMap, type StaticMapProps } from './StaticMap';
 export { QrBlock, type QrBlockProps } from './QrBlock';

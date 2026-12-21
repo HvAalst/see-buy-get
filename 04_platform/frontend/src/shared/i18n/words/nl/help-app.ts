@@ -1265,7 +1265,7 @@ export const words: Record<string, string> = {
   "help.store-where-you-are.title": "Zet je webwinkel op de kaart",
   "help.store-where-you-are.summary": "Je pin laat zien waar je webwinkel is, en drie woorden zeggen het zonder straatnaam.",
   "help.store-where-you-are.step1": "Tik op “Mijn webwinkel”, onder “Waar je webwinkel is”, op “Open de kaart”. De kaart vult het scherm: zoek een straat, een plek of drie woorden, of tik op de kaart waar je webwinkel is, en tik dan op “Gebruik deze plek”. De winkels van het netwerk staan erop als oriëntatie.",
-  "help.store-where-you-are.step2": "De drie woorden onder de kaart volgen je pin. “Zeg mijn drie woorden” leest ze voor.",
+  "help.store-where-you-are.step2": "Je drie woorden staan onder de kaart en volgen je pin. De luidspreker ernaast leest ze voor.",
   "help.store-where-you-are.step3": "Tik op “Pin opslaan” om hem te bewaren, of op “Ongedaan maken”.",
   "help.store-where-you-are.note1": "Op het tabblad Verzenden is de pin van je webwinkel de stip met “hier” erbij tussen de winkels.",
   "help.email-the-collection-code.title": "Mail de afhaalcode naar degene die ophaalt",

@@ -2,7 +2,7 @@ import type { JSX } from 'preact';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { haversineKm, type GeoPoint } from '../geo';
 import { useT } from '../i18n';
-import { readConnection, thinConnection } from '../mapOrWords';
+import { thinNow } from '../thinConnection';
 import { canLocate, currentPosition } from '../position';
 import { PlaceMapPlot } from './PlaceMapPlot';
 import { Icon } from './Icon';
@@ -254,7 +254,7 @@ export function PlaceMap(props: PlaceMapProps) {
   const mode: MapMode = props.mapOnly ? 'map' : chosen;
   // 2026-12-21 — the switch only where it helps: a thin connection, or Simple chosen before (to come back to the map). The
   // plot still stands in by itself when the map cannot load or the phone is offline.
-  const [thin] = useState(() => thinConnection(readConnection()));
+  const [thin] = useState(thinNow);
   const showSwitch = !props.mapOnly && (thin || chosen === 'plot');
   const wantMap = mode === 'map' && online && !mapError;
 

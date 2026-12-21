@@ -1265,7 +1265,7 @@ export const words: Record<string, string> = {
   "help.store-where-you-are.title": "Weka duka lako kwenye ramani",
   "help.store-where-you-are.summary": "Pini yako inaonyesha duka lako liko wapi, na maneno matatu yanalisema bila jina la barabara.",
   "help.store-where-you-are.step1": "Kwenye “Duka langu la mtandaoni”, chini ya “Duka lako la mtandaoni liko wapi”, gusa “Fungua ramani”. Ramani inajaza skrini: tafuta mtaa, mahali au maneno matatu, au gusa ramani mahali duka lako lilipo, kisha gusa “Tumia mahali hapa”. Maduka ya mtandao yanaonyeshwa kukuelekeza.",
-  "help.store-where-you-are.step2": "Maneno matatu chini ya ramani yanafuata pini yako. “Sema maneno yangu matatu” huyasoma kwa sauti.",
+  "help.store-where-you-are.step2": "Maneno yako matatu yanaonekana chini ya ramani na yanafuata pini yako. Spika kando yake inayasoma kwa sauti.",
   "help.store-where-you-are.step3": "Gusa “Hifadhi pini” ili kuiweka, au “Tendua”.",
   "help.store-where-you-are.note1": "Kwenye kichupo cha Safirisha, pini ya duka lako ni kitone chenye neno “hapa” kati ya maduka.",
   "help.email-the-collection-code.title": "Mtumie anayechukua msimbo wa kuchukua kwa barua pepe",

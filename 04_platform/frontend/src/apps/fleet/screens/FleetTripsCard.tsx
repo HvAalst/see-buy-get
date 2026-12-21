@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Listing, PlacePicker, type PlaceNote } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Listing } from '../../../shared/ui';
+import { PlacePicker, type PlaceNote } from '../../../shared/ui/PlacePicker';
 import type { SbgError } from '../../../lib/sbg';
 import { useT } from '../../../shared/i18n';
 import { nextWords, tripDaysWords, type SavedTrip } from '../../driver/trips';

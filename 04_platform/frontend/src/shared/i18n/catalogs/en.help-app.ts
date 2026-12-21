@@ -1342,7 +1342,7 @@ export const enHelpApp = {
   'help.store-where-you-are.title': 'Put your store on the map',
   'help.store-where-you-are.summary': 'Your pin shows where your store is, and three words say it without a street name.',
   'help.store-where-you-are.step1': 'On “My store”, under “Where your store is”, tap “Open the map”. The map fills the screen: search a street, a place or three words, or tap the map where your store is, then tap “Use this place”. The network’s shops are marked for bearings.',
-  'help.store-where-you-are.step2': 'The three words under the map follow your pin. “Say my three words” reads them out.',
+  'help.store-where-you-are.step2': 'Your three words show under the map and follow your pin. The speaker beside them reads them out.',
   'help.store-where-you-are.step3': 'Tap “Save the pin” to keep it, or “Undo”.',
   'help.store-where-you-are.note1': 'On the Ship tab, your store’s pin is the dot marked “here” among the shops.',
   'help.email-the-collection-code.title': 'Email the collection code to whoever collects',

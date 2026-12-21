@@ -1560,14 +1560,6 @@ button.chip--on::before,
   flex: none;
 }
 
-/* 2026-12-21 — the speaker alone, beside a few words on show: round, a full tap high. */
-.readaloud--icon {
-  justify-content: center;
-  width: var(--tap);
-  padding: 0;
-  flex: none;
-}
-
 /* ----------------------------------------------------------- ErrorNote -- */
 
 .note {
@@ -2312,19 +2304,6 @@ button.chip--on::before,
   display: none;
 }
 
-/* 2026-12-21 — the words and their speaker on one line, in a box that names them (the shop's own place). */
-.placewords--compact {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.words--compact {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
 /*
  * A SMALL MAP OF ONE PLACE, TO LOOK AT (StaticMap, 2026-11-02): six tiles around the place, nothing to pan or zoom. The
  * simple map's grid underneath, so the box reads as a map while its tiles come — or if they never do. Capped at 512
@@ -2344,103 +2323,6 @@ button.chip--on::before,
     repeating-linear-gradient(0deg, var(--appbg) 0 23px, var(--panel) 23px 24px),
     repeating-linear-gradient(90deg, var(--appbg) 0 23px, var(--panel) 23px 24px);
 }
-/* 2026-12-21 — where the map is what is checked (a place shared from Google Maps): taller, within the six tiles. */
-/* 2026-12-21 — a place put on the map, on a form (PinOnMap): a small map of the pin to tap, or that there is none, then
-   the button that opens the map from edge to edge. */
-.pinonmap {
-  display: grid;
-  gap: 10px;
-  margin-top: 8px;
-}
-.pinonmap__preview {
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  text-align: inherit;
-  cursor: pointer;
-}
-
-/* 2026-12-21 — the place chosen on the full-screen map: apart from the words around it, by its box, its pin and its name
-   in bold. */
-.placechosen {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  margin: 0;
-  padding: 12px;
-  border: 2px solid var(--navy);
-  border-radius: var(--r-ctl);
-  background: var(--panel);
-}
-.placechosen__words {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.placechosen__label {
-  font-size: 13px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.placechosen__name {
-  font-size: 18px;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-/* 2026-12-21 — THE MAP FROM EDGE TO EDGE, as Google Maps has it (the owner): the sheet gives the map the whole screen, a
-   search bar floats on its top, and the place chosen and the buttons sit in a panel under it. */
-.sheet--map {
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.sheet--map .sheet__body {
-  flex: 1;
-  min-height: 0;
-  padding-top: 0;
-  gap: 0;
-}
-.placefull {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-}
-.placefull__map {
-  position: relative;
-  flex: 1;
-  min-height: 200px;
-}
-.placefull__panel {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 14px calc(20px + var(--sa-r, 0px)) calc(16px + var(--sa-b, 0px)) calc(20px + var(--sa-l, 0px));
-  background: var(--bg);
-  box-shadow: var(--sh-lg);
-}
-.pmap-wrap--fill {
-  height: 100%;
-}
-.pmap-wrap--fill .pmap,
-.pmap-wrap--fill .pmap-leaflet {
-  height: 100%;
-  min-height: 0;
-  border: 0;
-  border-radius: 0;
-}
-/* Leaflet's zoom buttons, below the search bar rather than under it. */
-.pmap-wrap--fill .leaflet-top {
-  top: calc(76px + var(--sa-t, 0px));
-}
-/* The search bar, floating on the map: the way back, what is being placed and the name typed, and the search. */
 .placesearch {
   position: absolute;
   z-index: 2;
@@ -2455,6 +2337,12 @@ button.chip--on::before,
   border: 1.5px solid var(--bd);
   border-radius: 999px;
   box-shadow: var(--sh-lg);
+}
+/* 2026-12-21 — the same bar above a map that is part of a page (the sign-up's where step), not floating on it. */
+.placesearch--inline {
+  position: static;
+  margin: 12px 0 10px;
+  box-shadow: none;
 }
 .placesearch__icon {
   display: inline-flex;
@@ -2492,6 +2380,7 @@ button.chip--on::before,
   background: transparent;
   color: inherit;
 }
+/* 2026-12-21 — where the map is what is checked (a place shared from Google Maps): taller, within the six tiles. */
 .smap__view--tall {
   height: 240px;
 }
