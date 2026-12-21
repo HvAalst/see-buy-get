@@ -88,6 +88,11 @@ for (const app of apps) {
     const install = starts.filter((u) => existsSync(join(dir, u)) && readFileSync(join(dir, u), 'utf8').includes('sbg.installed:'));
     for (const u of install) problems.push(`starts from ${u}, which carries the install check (shared/install.ts) — only the offer's keeper (installOffer.ts) belongs in the first download`);
     if (!install.length) console.log("check-start: of installing, only the offer's keeper is in the first download");
+    // 2026-12-21 — the help articles' list (shared/guide/articles.ts, ~40 KB) is fetched with the help screens, never in the
+    // first download: reaching it from the front page's help addresses cost 4.4 KiB gzipped (shared/guide/helpGroups.ts).
+    const help = starts.filter((u) => existsSync(join(dir, u)) && readFileSync(join(dir, u), 'utf8').includes('shop-place-hours-photo'));
+    for (const u of help) problems.push(`starts from ${u}, which carries the help articles' list (shared/guide/articles.ts) — it belongs with the help screens, never in the first download`);
+    if (!help.length) console.log('check-start: the help articles are not in the first download');
   }
   const sw = join(dir, 'sw.js');
   if (existsSync(sw)) {

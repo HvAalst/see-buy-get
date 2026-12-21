@@ -1,5 +1,6 @@
 import type { MessageKey } from '../../shared/i18n';
-import { HELP_GROUPS, type GuideApp, type GuideArticle, type HelpGroup } from '../../shared/guide/articles';
+import type { GuideApp, GuideArticle } from '../../shared/guide/articles';
+import { HELP_GROUPS, type HelpGroup } from '../../shared/guide/helpGroups';
 
 /**
  * THE HELP CENTRE'S LOGIC — /help/, /help/<article>/ and /help/contact/ on the front door (the user, 2026-10-22: help in

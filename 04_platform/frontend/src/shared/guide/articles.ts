@@ -17,8 +17,8 @@ export type GuideApp = 'agent' | 'mdp' | 'fleet' | 'driver' | 'vendor' | 'send' 
 export type PublicApp = Exclude<GuideApp, 'console'>;
 
 /** The task heading an article sits under for its reader (the review, 2026-10-22: "split by audience, then by task"). */
-export type HelpGroup = 'start' | 'daily' | 'freight' | 'wrong' | 'account';
-export const HELP_GROUPS: readonly HelpGroup[] = ['start', 'daily', 'freight', 'wrong', 'account'];
+import type { HelpGroup } from './helpGroups';
+export { HELP_GROUPS, type HelpGroup } from './helpGroups';
 
 /**
  * What a note is, and so how it is drawn: worth reading in full (`note`), a warning (`careful`, a red edge), the reason
