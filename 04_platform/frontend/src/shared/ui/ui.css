@@ -2330,7 +2330,7 @@ button.chip--on::before,
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  margin: 12px 0;
+  margin: 0;
   padding: 12px;
   border: 2px solid var(--navy);
   border-radius: var(--r-ctl);
@@ -2354,16 +2354,105 @@ button.chip--on::before,
   overflow-wrap: anywhere;
 }
 
-/* 2026-12-21 — the search at the top of the full-screen map: the name typed, and its button beside it. */
-.placesearch {
+/* 2026-12-21 — THE MAP FROM EDGE TO EDGE, as Google Maps has it (the owner): the sheet gives the map the whole screen, a
+   search bar floats on its top, and the place chosen and the buttons sit in a panel under it. */
+.sheet--map {
+  padding: 0;
   display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 12px;
+  flex-direction: column;
+  overflow: hidden;
 }
-.placesearch__input {
+.sheet--map .sheet__body {
+  flex: 1;
+  min-height: 0;
+  padding-top: 0;
+  gap: 0;
+}
+.placefull {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.placefull__map {
+  position: relative;
+  flex: 1;
+  min-height: 200px;
+}
+.placefull__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px calc(20px + var(--sa-r, 0px)) calc(16px + var(--sa-b, 0px)) calc(20px + var(--sa-l, 0px));
+  background: var(--bg);
+  box-shadow: var(--sh-lg);
+}
+.pmap-wrap--fill {
+  height: 100%;
+}
+.pmap-wrap--fill .pmap,
+.pmap-wrap--fill .pmap-leaflet {
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+/* Leaflet's zoom buttons, below the search bar rather than under it. */
+.pmap-wrap--fill .leaflet-top {
+  top: calc(76px + var(--sa-t, 0px));
+}
+/* The search bar, floating on the map: the way back, what is being placed and the name typed, and the search. */
+.placesearch {
+  position: absolute;
+  z-index: 2;
+  top: calc(10px + var(--sa-t, 0px));
+  left: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  background: var(--bg);
+  border: 1.5px solid var(--bd);
+  border-radius: 999px;
+  box-shadow: var(--sh-lg);
+}
+.placesearch__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  height: var(--tap);
+  flex: none;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--navy);
+}
+.placesearch__icon:disabled {
+  opacity: 0.45;
+}
+.placesearch__field {
+  display: flex;
+  flex-direction: column;
   flex: 1;
   min-width: 0;
+}
+.placesearch__label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.placesearch__input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 16px;
+  background: transparent;
+  color: inherit;
 }
 .smap__view--tall {
   height: 240px;

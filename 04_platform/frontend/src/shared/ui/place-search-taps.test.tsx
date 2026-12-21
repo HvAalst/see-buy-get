@@ -46,6 +46,7 @@ describe('the full-screen map’s own search', () => {
     });
     document.body.innerHTML = '';
   });
+  const searchButton = () => document.querySelector(`button[aria-label="${t('place.sheet.search')}"]`) as HTMLButtonElement | null;
   const button = (words: string) => [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === words);
 
   it('types the name on the map’s sheet, finds it, and puts the pin there; no Map/Simple switch', async () => {
@@ -63,16 +64,18 @@ describe('the full-screen map’s own search', () => {
     const input = document.querySelector('#to-search') as HTMLInputElement;
     expect(input).toBeTruthy();
     expect(document.querySelector('.pmap-toggle')).toBeNull();
-    // Titled by what is being placed, not by the button that opened it.
-    expect(document.querySelector('.sheet__title')?.textContent).toBe('Heading to');
+    // The map edge to edge, the search bar floating on it, saying what is being placed; no handle or title over the map.
+    expect(document.querySelector('.sheet--map .placefull__map .placesearch .placesearch__label')?.textContent).toBe('Heading to');
+    expect(document.querySelector('.sheet--map .sheet__title')).toBeNull();
+    expect(document.querySelector('.pmap-wrap--fill')).toBeTruthy();
     expect(document.body.textContent).toContain(t('place.sheet.idle'));
-    expect(button(t('place.sheet.search'))?.disabled).toBe(true);
+    expect(searchButton()?.disabled).toBe(true);
     await act(async () => {
       input.value = 'Utrecht Centraal';
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
     await act(async () => {
-      button(t('place.sheet.search'))!.click();
+      searchButton()!.click();
     });
     await settle();
     expect(geocode).toHaveBeenCalledWith('Utrecht Centraal');

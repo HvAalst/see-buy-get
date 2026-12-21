@@ -88,6 +88,8 @@ export interface PlaceMapProps {
    * it. Without signal or a map, the simple view still shows, with its note.
    */
   mapOnly?: boolean;
+  /** 2026-12-21 — the map fills the box that holds it, edge to edge (the full-screen place sheet). */
+  fill?: boolean;
   /**
    * 2026-12-09 (w6-hub) — told whether the map itself can be shown here: not while offline, when the map could not be loaded, or
    * when its tiles do not arrive (thin data). A sign-up then lets a shop go on from its typed address — never held on a map tile.
@@ -284,7 +286,7 @@ export function PlaceMap(props: PlaceMapProps) {
   const showMap = wantMap && MapComp;
 
   return (
-    <div class={`pmap-wrap${props.tall ? ' pmap-wrap--tall' : ''}`}>
+    <div class={`pmap-wrap${props.tall ? ' pmap-wrap--tall' : ''}${props.fill ? ' pmap-wrap--fill' : ''}`}>
       {props.mapOnly ? null : (
         <div class="pmap-toggle" role="group" aria-label={t('common.map.view')}>
           <button type="button" class={`pmap-toggle__btn${mode === 'map' ? ' is-on' : ''}`} aria-pressed={mode === 'map'} onClick={() => choose('map')}>

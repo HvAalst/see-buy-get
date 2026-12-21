@@ -13,6 +13,12 @@ export interface SheetProps {
   dismissible?: boolean;
   /** 2026-11-12 — the whole screen, for a map (the owner: "a full screen slide up sheet"). */
   full?: boolean;
+  /**
+   * 2026-12-21 — a map from edge to edge (the owner: "make the map full filling the header space with the text search bar
+   * in the map like G maps"): the whole screen, no handle and no title on show; the title still names the dialog for a
+   * screen reader, and what the sheet holds draws its own way back.
+   */
+  map?: boolean;
 }
 
 /** The sheets open now, the last on top: a key belongs to the top one only. */
@@ -77,7 +83,7 @@ const FOCUSABLE =
  * and focus returns to whatever opened it. The travel animation is CSS, so
  * prefers-reduced-motion (in ui.css) removes the motion without removing the sheet.
  */
-export function Sheet({ open, onClose, title, children, dismissible = true, full = false }: SheetProps) {
+export function Sheet({ open, onClose, title, children, dismissible = true, full = false, map = false }: SheetProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const restoreTo = useRef<HTMLElement | null>(null);
 
@@ -164,7 +170,7 @@ export function Sheet({ open, onClose, title, children, dismissible = true, full
         aria-hidden="true"
       />
       <div
-        class={full ? 'sheet sheet--full' : 'sheet'}
+        class={map ? 'sheet sheet--full sheet--map' : full ? 'sheet sheet--full' : 'sheet'}
         ref={panelRef}
         role="dialog"
         aria-modal="true"
@@ -172,8 +178,12 @@ export function Sheet({ open, onClose, title, children, dismissible = true, full
         tabIndex={-1}
         onClick={stop}
       >
-        <div class="sheet__grab" aria-hidden="true" />
-        <h2 class="sheet__title">{title}</h2>
+        {map ? null : (
+          <>
+            <div class="sheet__grab" aria-hidden="true" />
+            <h2 class="sheet__title">{title}</h2>
+          </>
+        )}
         <div class="sheet__body">{children}</div>
       </div>
     </>
