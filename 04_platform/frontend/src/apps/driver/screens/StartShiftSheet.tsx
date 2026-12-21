@@ -1,0 +1,233 @@
+import { useEffect, useState } from 'preact/hooks';
+import { Button, Card, CodeBoxes, Icon, Pill, RefusalNote, ErrorNote, Sheet } from '../../../shared/ui';
+import { StepList } from '../../../shared/ui/StepList';
+import { StickerField } from '../../../shared/ui/StickerField';
+import type { SbgError } from '../../../lib/sbg';
+import { PIN_LENGTH } from '../../../shared/account/pin';
+import { useT } from '../../../shared/i18n';
+import { stickerProof, stickerScanned } from '../../../shared/sticker';
+import { equipmentWords } from '../../../shared/equipment';
+import { outOfServiceSince } from '../../../shared/upkeep/OutOfServiceNote';
+import { isRidden, namedVehicleClass, stickerPlace } from '../vehicle-words';
+import { odometerOf } from '../logic';
+import { VehicleCheckSheet } from './VehicleCheck';
+import type { DriverActions, DriverState } from '../useDriverApp';
+
+/**
+ * 2026-12-21 — STARTING A SHIFT, ONE STEP AT A TIME (the owner: "the action button is off the fold and the steps of what
+ * exactly to do to open the shift is not clear … a 'start shift' button on top … a slide up sheet … step by step, like
+ * what we do with posting a load"). The home's one button opens this; the vehicle, where today, the daily check and the
+ * PIN that used to lie down the home screen are its steps, each one question, the step bar saying what comes next.
+ * Where today is a step only for a driver with usual roads. Nothing is sent before the last step's button.
+ */
+type ShiftStep = 'vehicle' | 'where' | 'check' | 'start';
+
+const STEP_NAME = {
+  vehicle: 'driver.shiftSheet.step.vehicle',
+  where: 'driver.shiftSheet.step.where',
+  check: 'driver.shiftSheet.step.check',
+  start: 'driver.shiftSheet.step.start',
+} as const;
+
+export function shiftSteps(hasLegs: boolean): ShiftStep[] {
+  return hasLegs ? ['vehicle', 'where', 'check', 'start'] : ['vehicle', 'check', 'start'];
+}
+
+export interface StartShiftSheetProps {
+  open: boolean;
+  onClose: () => void;
+  state: DriverState;
+  actions: DriverActions;
+}
+
+export function StartShiftSheet({ open, onClose, state, actions }: StartShiftSheetProps) {
+  const t = useT();
+  const steps = shiftSteps(state.legs.length > 0);
+  const [at, setAt] = useState<ShiftStep>('vehicle');
+  // Which vehicle, before walking to it: the one they drove yesterday is one tap, the sticker the way a new one joins.
+  const [vehicleId, setVehicleId] = useState<string | null>(null);
+  // Which of their usual roads today. Optional: a driver who does not know yet says it later, when they look for work.
+  const [legIndex, setLegIndex] = useState<number | null>(null);
+  const leg = legIndex != null ? state.legs[legIndex] : undefined;
+  // THE PIN, asked at the start of a shift: an app left signed in is not proof of who is holding the phone.
+  const [pin, setPin] = useState('');
+  const [odo, setOdo] = useState('');
+  const [checkOpen, setCheckOpen] = useState(false);
+  const [refused, setRefused] = useState<SbgError | null>(null);
+  const free = state.vehicles.filter((v) => !v.busy && !v.offRoad?.length);
+  const namedClass = namedVehicleClass(state.vehicle, state.vehicles);
+  const vehicleShown = stickerScanned(state.form.vehicleQr);
+  const vehicleProof = stickerProof(vehicleShown, state.form.vehicleCheck);
+  const chosen = Boolean(vehicleId) || Boolean(vehicleProof);
+
+  // Opened again: from the first step, nothing typed left over.
+  useEffect(() => {
+    if (!open) return;
+    setAt('vehicle');
+    setPin('');
+    setRefused(null);
+  }, [open]);
+
+  const i = steps.indexOf(at);
+  const back = i > 0 ? steps[i - 1] : null;
+  const next = i < steps.length - 1 ? steps[i + 1] : null;
+
+  const start = async () => {
+    const failed = await actions.startShift(pin, vehicleId ?? undefined, leg && { fromLabel: leg.fromLabel, from: leg.from, toLabel: leg.toLabel, to: leg.to }, odometerOf(odo));
+    setPin('');
+    // The fleet asks for a check first: the check opens over this sheet, instead of a refusal to read.
+    if ((failed as SbgError | null)?.code === 'VEHICLE_CHECK_NEEDED') {
+      setCheckOpen(true);
+      return;
+    }
+    setRefused(failed);
+    if (!failed) {
+      setOdo('');
+      setVehicleId(null);
+      setLegIndex(null);
+      onClose();
+    }
+  };
+
+  return (
+    <Sheet open={open} onClose={onClose} title={t('driver.home.startTitle')}>
+      <div data-start-steps>
+        <StepList title={t('driver.home.startTitle')} steps={steps.map((s) => t(STEP_NAME[s]))} at={i} />
+
+        {at === 'vehicle' ? (
+          <div data-step="vehicle">
+            {state.vehicles.length ? (
+              <Card title={t('driver.home.whichVehicle')}>
+                <div class="rows" role="list">
+                  {state.vehicles.map((v) => (
+                    <button
+                      key={v.vehicleId}
+                      type="button"
+                      class="row"
+                      role="listitem"
+                      aria-pressed={vehicleId === v.vehicleId}
+                      disabled={v.busy || Boolean(v.offRoad?.length)}
+                      onClick={() => setVehicleId(vehicleId === v.vehicleId ? null : v.vehicleId)}
+                    >
+                      <span class="row__ic">
+                        <Icon name={vehicleId === v.vehicleId ? 'check' : isRidden(v.vehicleClass) ? 'bike' : 'truck'} size={24} />
+                      </span>
+                      <span class="row__body">
+                        <span class="row__t">{v.plate}</span>
+                        <span class="row__s">
+                          {v.vehicleClass}
+                          {v.truckSubtype ? ` · ${v.truckSubtype.replace(/_/g, ' ')}` : ''}
+                          {t('driver.home.carriesUpTo', { kg: v.capacityKg })}
+                        </span>
+                        {equipmentWords(v.equipment, t) ? <span class="row__s">{t('equipment.line', { list: equipmentWords(v.equipment, t) })}</span> : null}
+                        {v.offRoad?.length ? <span class="row__s">{v.offRoad.join(' · ')}</span> : null}
+                        {v.outOfService ? <span class="row__s">{outOfServiceSince(v.outOfService, t)}</span> : null}
+                      </span>
+                      {v.offRoad?.length ? (
+                        <Pill tone="danger" dot>
+                          {t('driver.home.vehicleOffRoad')}
+                        </Pill>
+                      ) : v.busy ? (
+                        <Pill tone="warn" dot>
+                          {t('driver.home.vehicleBusy')}
+                        </Pill>
+                      ) : null}
+                    </button>
+                  ))}
+                </div>
+                {free.length === 0 ? <p class="card__note">{t(state.vehicles.every((v) => v.busy) ? 'driver.home.allBusy' : 'driver.home.allOffRoad')}</p> : null}
+              </Card>
+            ) : null}
+            <Card label={state.vehicles.length ? t('driver.home.orScan') : undefined}>
+              {/* Scanned, or its number typed with the check code printed under its QR code: a plate alone starts nothing. */}
+              <StickerField
+                id="qr"
+                label={t('driver.home.qrLabel')}
+                expect="vehicle"
+                shown={vehicleShown}
+                onShown={(v) => {
+                  // Another number: the check code typed for the last one goes with it, never sent against this one.
+                  const another = v.code.trim().toUpperCase() !== vehicleShown.code.trim().toUpperCase();
+                  actions.setForm(another ? { vehicleQr: v.qr ?? v.code, vehicleCheck: '' } : { vehicleQr: v.qr ?? v.code });
+                  if (v.code) setVehicleId(null); // a scanned dashboard wins over a remembered plate
+                }}
+                check={state.form.vehicleCheck}
+                onCheck={(c) => actions.setForm({ vehicleCheck: c })}
+                placeholder={t('driver.home.qrPlaceholder', { place: stickerPlace(namedClass, t) })}
+              />
+              <p class="card__note">{t('driver.home.qrNote')}</p>
+            </Card>
+            {chosen ? null : <p class="hint" data-step-needs>{t('driver.shiftSheet.vehicleNeeded')}</p>}
+          </div>
+        ) : null}
+
+        {at === 'where' ? (
+          <div data-step="where">
+            <Card title={t('driver.home.whereToday')}>
+              <div class="rows" role="list">
+                {state.legs.map((l, n) => (
+                  <button key={`${l.fromLabel}-${l.toLabel}`} type="button" class="row" role="listitem" aria-pressed={legIndex === n} onClick={() => setLegIndex(legIndex === n ? null : n)}>
+                    <span class="row__ic">
+                      <Icon name={legIndex === n ? 'check' : 'route'} size={24} />
+                    </span>
+                    <span class="row__body">
+                      <span class="row__t">{t('driver.home.legLine', { from: l.fromLabel, to: l.toLabel })}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <p class="card__note">{t('driver.home.whereTodayNote')}</p>
+            </Card>
+          </div>
+        ) : null}
+
+        {at === 'check' ? (
+          <div data-step="check">
+            <p class="t-body">{t('driver.shiftSheet.checkBody')}</p>
+            <Button variant="outline" chevron={false} onClick={() => setCheckOpen(true)}>
+              {t('driver.check.open')}
+            </Button>
+          </div>
+        ) : null}
+
+        {at === 'start' ? (
+          <div data-step="start">
+            <p class="t-body">{t('driver.home.pinWhy')}</p>
+            {/* The server's own sentence for a refused start; our own words for a wrong PIN, which say what the next costs. */}
+            {refused ? refused.code === 'PIN_WRONG' || refused.code === 'PIN_LOCKED' ? <ErrorNote error={refused} /> : <RefusalNote error={refused} /> : null}
+            {refused?.code === 'PIN_LOCKED' ? <p class="hint">{t('driver.home.pinLocked')}</p> : null}
+            {/* THE ODOMETER, read as the day starts: optional, and how the office knows when a service is due. */}
+            <div class="field">
+              <label class="field__label" for="shift-odo">
+                {t('driver.home.odoLabel')}
+              </label>
+              <input id="shift-odo" class="input input--mono" inputMode="numeric" autoComplete="off" value={odo} placeholder={t('driver.home.odoPh')} onInput={(e) => setOdo(e.currentTarget.value)} />
+              <span class="hint">{t('driver.home.odoHint')}</span>
+            </div>
+            <div class="field">
+              <span class="field__label">{t('driver.home.pinLabel')}</span>
+              <CodeBoxes id="shift-pin" label={t('driver.home.pinLabel')} length={PIN_LENGTH} value={pin} onInput={setPin} disabled={state.busy === 'start'} mask />
+            </div>
+          </div>
+        ) : null}
+
+        <div class="scr__cta">
+          {next ? (
+            <Button chevron={false} disabled={at === 'vehicle' && !chosen} onClick={() => setAt(next)}>
+              {t('common.next')}
+            </Button>
+          ) : (
+            <Button chevron={false} disabled={pin.length !== PIN_LENGTH || !chosen} busy={state.busy === 'start'} onClick={() => void start()}>
+              {t('driver.home.startShift')}
+            </Button>
+          )}
+          <Button variant="link" onClick={() => (back ? setAt(back) : onClose())}>
+            {back ? t('common.back') : t('driver.close')}
+          </Button>
+        </div>
+      </div>
+      {/* Which vehicle, by its number alone: the sticker's secret proves the start of a shift in its own POST. */}
+      <VehicleCheckSheet open={checkOpen} pick={vehicleId ? { vehicleId } : { vehicleQr: vehicleShown.code }} actions={actions} onClose={() => setCheckOpen(false)} />
+    </Sheet>
+  );
+}

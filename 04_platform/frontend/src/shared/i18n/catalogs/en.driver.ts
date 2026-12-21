@@ -288,6 +288,14 @@ export const enDriver = {
   'driver.home.startShift': 'Start shift',
   // Which vehicle today — answered before the driver walks to the yard.
   'driver.home.whichVehicle': 'Which vehicle today?',
+  'driver.home.yourVehicles': 'Your vehicles',
+  'driver.shiftSheet.step.vehicle': 'Vehicle',
+  'driver.shiftSheet.step.where': 'Where today',
+  'driver.shiftSheet.step.check': 'Daily check',
+  'driver.shiftSheet.step.start': 'Your PIN',
+  'driver.shiftSheet.vehicleNeeded': 'Tap your vehicle, or scan its sticker, to go on.',
+  'driver.shiftSheet.checkBody': 'Walk round the vehicle before you drive. Some fleets ask for this check before a shift can start: if yours does, it opens by itself when you start.',
+  'driver.shiftSheet.blocked': 'A note below says why a shift cannot start now.',
   'driver.home.vehicleBusy': 'In use',
   'driver.home.allBusy': 'All of your vehicles are out with someone else. Scan the one you are taking instead.',
   // FP4 — papers that switch things off, said before the walk to the yard rather than at the coupling.

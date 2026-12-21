@@ -115,8 +115,11 @@ describe('on shift, the start screen', () => {
     const home = read('screens/HomeScreen.tsx');
     expect(home).not.toContain('row--on');
     expect(home).toContain('class="row" role="listitem" aria-pressed={v.vehicleId === sticker.vehicleId}');
-    expect(home).toContain('aria-pressed={vehicleId === v.vehicleId}');
-    expect(home).toContain('aria-pressed={legIndex === i}');
+    // 2026-12-21 — choosing the vehicle and where today are the start sheet's steps now.
+    const start = read('screens/StartShiftSheet.tsx');
+    expect(start).not.toContain('row--on');
+    expect(start).toContain('aria-pressed={vehicleId === v.vehicleId}');
+    expect(start).toContain('aria-pressed={legIndex === n}');
   });
 });
 
