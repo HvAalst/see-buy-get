@@ -63,17 +63,21 @@ describe('another vehicle of their own', () => {
     const html = sheet(['bike']);
     expect(html).toContain(t('driver.own.addTitle'));
     expect(html).toContain(t('driver.own.addLede'));
-    expect(html).not.toContain(`>${t('driver.alone.choose')}</option>`);
+    // 2026-12-21 — said, not offered: one choice is no choice.
+    expect(html).not.toContain('<select id="own-class"');
+    expect(html).toContain('data-own-class-fixed');
+    expect(html).toContain(t('driver.own.onlyKind', { kind: t('driver.vehicleWord.bike' as never) }));
     expect(html).toContain(t('driver.alone.needPlate'));
     expect(html).toMatch(new RegExp(`<button[^>]*disabled[^>]*>[\\s\\S]*?${t('driver.own.addCta')}`));
   });
 
   it('several: chosen by them, only the kinds their licence covers', () => {
     const html = sheet(['car', 'van']);
-    expect(html).toContain(`>${t('driver.alone.choose')}</option>`);
-    expect(html).toContain('value="car"');
-    expect(html).toContain('value="van"');
-    expect(html).not.toContain('value="truck"');
+    // Tapped, one tap each, none chosen yet.
+    expect(html).toContain('data-own-class="car"');
+    expect(html).toContain('data-own-class="van"');
+    expect(html).not.toContain('data-own-class="truck"');
+    expect(html).not.toContain('aria-pressed="true"');
     expect(html).toContain(t('driver.alone.needVehicle'));
   });
 });

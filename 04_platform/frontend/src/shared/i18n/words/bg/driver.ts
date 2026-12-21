@@ -1403,6 +1403,7 @@ export const words: Record<string, string> = {
   "driver.own.removed": "{plate} е махнато от превозните Ви средства",
   "driver.own.add": "Добави друго мое превозно средство",
   "driver.own.addTitle": "Друго Ваше превозно средство",
+  "driver.own.onlyKind": "{kind}: единственият вид, който книжката Ви покрива.",
   "driver.own.addLede": "Превозно средство, което притежавате и карате сами, от вид, който книжката Ви покрива. То е в списъка Ви веднага.",
   "driver.own.addCta": "Добави го",
   "driver.own.added": "{plate} е в списъка Ви",

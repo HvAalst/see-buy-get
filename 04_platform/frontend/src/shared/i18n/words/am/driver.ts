@@ -1403,6 +1403,7 @@ export const words: Record<string, string> = {
   "driver.own.removed": "{plate} ከተሽከርካሪዎችዎ ተወግዷል",
   "driver.own.add": "ሌላ የራሴን ተሽከርካሪ ጨምር",
   "driver.own.addTitle": "ሌላ የእርስዎ ተሽከርካሪ",
+  "driver.own.onlyKind": "{kind}፦ ፈቃድዎ የሚሸፍነው ብቸኛው ዓይነት።",
   "driver.own.addLede": "የራስዎ የሆነና ራስዎ የሚነዱት፣ መንጃ ፈቃድዎ የሚፈቅደው ዓይነት ተሽከርካሪ። ወዲያውኑ በዝርዝርዎ ላይ ይገባል።",
   "driver.own.addCta": "ይጨምሩት",
   "driver.own.added": "{plate} በዝርዝርዎ ላይ ነው",

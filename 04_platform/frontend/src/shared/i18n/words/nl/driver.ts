@@ -1403,6 +1403,7 @@ export const words: Record<string, string> = {
   "driver.own.removed": "{plate} staat niet meer bij je voertuigen",
   "driver.own.add": "Nog een voertuig van mij toevoegen",
   "driver.own.addTitle": "Nog een voertuig van jou",
+  "driver.own.onlyKind": "Een {kind}: het enige soort voertuig dat je rijbewijs dekt.",
   "driver.own.addLede": "Een voertuig dat je zelf bezit en rijdt, van een soort waarvoor je rijbewijs geldt. Het staat meteen op je lijst.",
   "driver.own.addCta": "Toevoegen",
   "driver.own.added": "{plate} staat op je lijst",

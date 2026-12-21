@@ -1403,6 +1403,7 @@ export const words: Record<string, string> = {
   "driver.own.removed": "{plate} limeondolewa kwenye magari yako",
   "driver.own.add": "Ongeza gari langu lingine",
   "driver.own.addTitle": "Gari lako lingine",
+  "driver.own.onlyKind": "{kind}: aina pekee ambayo leseni yako inaruhusu.",
   "driver.own.addLede": "Gari unalomiliki na kuendesha mwenyewe, la aina ambayo leseni yako inaruhusu. Linaingia kwenye orodha yako mara moja.",
   "driver.own.addCta": "Liongeze",
   "driver.own.added": "{plate} liko kwenye orodha yako",

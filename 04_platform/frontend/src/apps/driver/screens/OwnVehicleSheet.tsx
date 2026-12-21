@@ -112,26 +112,32 @@ export function AddOwnVehicleSheet({ classes, onClose, actions, sbg = null }: { 
       {error ? <ErrorNote error={error} /> : null}
       <PlateTakenAsk error={error} sbg={sbg} />
       <div class="stack">
-        <div class="field">
-          <label class="field__label" for="own-class">
+        {/* 2026-12-21 — the owner: "1 option is no option". One kind on their licence is said, not offered; several are tapped,
+            as what it runs on is, one tap each and never a list to open. */}
+        <div class="field" role="group" aria-labelledby="own-class-label">
+          <span class="field__label" id="own-class-label">
             {t('driver.alone.vehicle')}
-          </label>
-          <select
-            id="own-class"
-            class="select"
-            value={form.vehicleClass}
-            onChange={(e) => {
-              const vehicleClass = e.currentTarget.value;
-              setForm({ ...form, vehicleClass, ...(energyFits(vehicleClass, form.energy ?? '') ? {} : { energy: '' }) });
-            }}
-          >
-            {classes.length === 1 ? null : <option value="">{t('driver.alone.choose')}</option>}
-            {classes.map((c) => (
-              <option key={c} value={c}>
-                {vehicleWord(c, t)}
-              </option>
-            ))}
-          </select>
+          </span>
+          {classes.length === 1 ? (
+            <p class="t-body" data-own-class-fixed>
+              {t('driver.own.onlyKind', { kind: vehicleWord(classes[0], t) })}
+            </p>
+          ) : (
+            <div class="chips">
+              {classes.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  class={`chip chip--tap${form.vehicleClass === c ? ' chip--on' : ''}`}
+                  aria-pressed={form.vehicleClass === c}
+                  data-own-class={c}
+                  onClick={() => setForm({ ...form, vehicleClass: c, ...(energyFits(c, form.energy ?? '') ? {} : { energy: '' }) })}
+                >
+                  {vehicleWord(c, t)}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <div class="field">
           <label class="field__label" for="own-new-plate">

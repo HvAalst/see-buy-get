@@ -1552,6 +1552,7 @@ export const enDriver = {
   'driver.own.removed': '{plate} is off your vehicles',
   'driver.own.add': 'Add another vehicle of mine',
   'driver.own.addTitle': 'Another vehicle of yours',
+  'driver.own.onlyKind': 'A {kind}: the one kind your licence covers.',
   'driver.own.addLede': 'A vehicle you own and ride yourself, of a kind your licence covers. It is on your list at once.',
   'driver.own.addCta': 'Add it',
   'driver.own.added': '{plate} is on your list',
