@@ -42,7 +42,8 @@ const CHECK_PAPERS = ['certificate_of_incorporation', 'representative_id'] as co
  * it gave, and the ID of the person speaking for it. Verify each paper, then approve; a second member of staff
  * approves after you. A refusal always carries a reason, which the business reads in its app and by email.
  */
-export function BusinessesScreen({ state, actions }: { state: TowerState; actions: TowerActions }) {
+/** 2026-12-21 — a record the console's bar asked a screen to open (ConsoleBar.tsx), by its id; `seq` asks again for the same one. */
+export function BusinessesScreen({ state, actions, asked }: { state: TowerState; actions: TowerActions; asked?: { id: string; seq: number } | null }) {
   const t = useT();
   const rows = state.businesses;
   const [open, setOpen] = useState<BusinessRow | null>(null);
@@ -55,6 +56,11 @@ export function BusinessesScreen({ state, actions }: { state: TowerState; action
   useEffect(() => {
     if (open) setOpen(rows?.find((r) => r.entityId === open.entityId) ?? null);
   }, [rows]);
+  // The business the bar found: opened once the list holds it.
+  useEffect(() => {
+    const row = asked ? rows?.find((r) => r.entityId === asked.id) : undefined;
+    if (row) setOpen(row);
+  }, [asked?.seq, rows]);
 
   return (
     <>

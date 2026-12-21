@@ -1,6 +1,6 @@
 import { ctag } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { Icon, Listing } from '../../../shared/ui';
 import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import { ConsoleDetail } from '../ConsoleDetail';
@@ -22,7 +22,8 @@ import type { TowerActions, TowerState } from '../useTowerApp';
  * A network has thousands of flags. The kinds above the list are the counts of ALL of them and the way to work through
  * one kind; the list is at most a page, and says so when it is cut.
  */
-export function CasesScreen({ state, actions }: { state: TowerState; actions: TowerActions }) {
+/** 2026-12-21 — a record the console's bar asked a screen to open (ConsoleBar.tsx), by its id; `seq` asks again for the same one. */
+export function CasesScreen({ state, actions, asked }: { state: TowerState; actions: TowerActions; asked?: { id: string; seq: number } | null }) {
   const t = useT();
   const rows = state.cases;
   const closed = state.caseWhich === 'closed';
@@ -30,6 +31,11 @@ export function CasesScreen({ state, actions }: { state: TowerState; actions: To
   // and must not vanish from under the person who just took it.
   const [held, setHeld] = useState<FlagCaseRow | null>(null);
   const open = held ? (rows?.find((c) => c.caseId === held.caseId) ?? held) : null;
+  // The case the bar found: opened beside the list once the list holds it.
+  useEffect(() => {
+    const row = asked ? rows?.find((c) => c.caseId === asked.id) : undefined;
+    if (row) setHeld(row);
+  }, [asked?.seq, rows]);
   const total = state.casesTotal ?? rows?.length ?? 0;
   // Another list, or another kind: what was open beside the old one is put away.
   const pick = (which: CaseListName, kind: string | null) => {

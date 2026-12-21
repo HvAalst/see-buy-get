@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { Icon, refusalSentence } from '../../../shared/ui';
 import { formatMoney, useT, readerLocale } from '../../../shared/i18n';
 import type { LoadFound } from '../../../shared/loadFinder';
@@ -24,13 +24,22 @@ import type { TowerActions, TowerState } from '../useTowerApp';
  * back is a NEW code sent to the buyer's app and the store — except for a peer send, where there is no
  * app to send it to and the OTP is returned once for the operator to read down the phone.
  */
-export function SupportScreen({ state, actions }: { state: TowerState; actions: TowerActions }) {
+/** 2026-12-21 — what the console's bar asked this screen to open (ConsoleBar.tsx): a parcel, a load or a bag, by its id or code. */
+export interface SupportAsked {
+  kind: 'parcels' | 'loads' | 'bags';
+  ref: string;
+  seq: number;
+}
+
+export function SupportScreen({ state, actions, asked }: { state: TowerState; actions: TowerActions; asked?: SupportAsked | null }) {
   const t = useT();
   const [id, setId] = useState('');
   // Round 19 — a load's package barcode (SSCC), our label's QR or a load's code finds the LOAD, not a parcel.
   const [load, setLoad] = useState<LoadFound | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const p = load ? null : state.lookup;
+  // 2026-12-21 — a bag opened from the console's bar: its trail, as a load's and a parcel's are shown.
+  const [bag, setBag] = useState<string | null>(null);
+  const p = load || bag ? null : state.lookup;
 
   const submit = async (e: Event) => {
     e.preventDefault();
@@ -38,6 +47,7 @@ export function SupportScreen({ state, actions }: { state: TowerState; actions: 
     if (!text) return;
     setLoad(null);
     setLoadError(null);
+    setBag(null);
     if (ssccOfScan(text) || isLoadLabel(text)) {
       const client = actions.client();
       if (!client) return;
@@ -52,6 +62,21 @@ export function SupportScreen({ state, actions }: { state: TowerState; actions: 
     }
     void actions.lookupParcel(text);
   };
+
+  // The bar's ask: put in the box and looked up, as if typed here.
+  useEffect(() => {
+    if (!asked) return;
+    setId(asked.ref);
+    setLoad(null);
+    setLoadError(null);
+    setBag(asked.kind === 'bags' ? asked.ref : null);
+    if (asked.kind === 'parcels') void actions.lookupParcel(asked.ref);
+    if (asked.kind === 'loads') {
+      const client = actions.client();
+      if (client) void client.api.findLoad(asked.ref).then((r) => (r.data ? setLoad(r.data as unknown as LoadFound) : setLoadError(t('common.loadScan.none'))));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked?.seq]);
 
   return (
     <>
@@ -75,6 +100,11 @@ export function SupportScreen({ state, actions }: { state: TowerState; actions: 
 
       {state.queueError && !load ? <p class="cerr" style="max-width:96ch">{state.queueError}</p> : null}
       {loadError ? <p class="cerr" style="max-width:96ch">{loadError}</p> : null}
+      {bag ? (
+        <section class="cons__panel" data-bag-trail>
+          <TrailPanel unitRef={bag} actions={actions} />
+        </section>
+      ) : null}
       {load ? (
         <section class="cons__panel">
           <div class="cons__panelhead">

@@ -169,7 +169,7 @@ describe('a staff notice’s link', () => {
     expect(app).toMatch(/\n {2}useOpenFromLink\(available, actions\.go\);\n/);
     // 2026-12-09 — and the hub a notice names goes to the network screen, which opens its card and then forgets it.
     expect(app).toMatch(/\n {2}useOpenHubFromLink\(available, actions\.go, setAskedHub\);\n/);
-    expect(app).toMatch(/<NetworkScreen state=\{state\} actions=\{actions\} askedHub=\{askedHub\} onAskedHubSeen=\{\(\) => setAskedHub\(null\)\} \/>/);
+    expect(app).toMatch(/<NetworkScreen state=\{state\} actions=\{actions\} askedHub=\{askedHub\} onAskedHubSeen=\{\(\) => setAskedHub\(null\)\}( askedShop=\{askedShop\})? \/>/);
     // One listener for the console's screens, and it is this one.
     expect(app).not.toMatch(/onLaunch\(/);
     // The bell is in the masthead, for whoever has notices: a member of staff, and nobody else.

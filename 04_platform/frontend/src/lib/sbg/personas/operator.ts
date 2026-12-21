@@ -1307,6 +1307,8 @@ export function createOperatorApi(sbg: SbgClient) {
      * 2026-12-20 — the console's figures (backend figures.controller.ts): the named figures, one answered for a period over the reader's
      * countries, and a figure proposed, approved, declined or withdrawn — one asks, a different member of staff approves.
      */
+    /** 2026-12-21 — the console’s one search: records by code or number, names from three letters, a person by their full number (noted). */
+    consoleSearch: (q: string) => sbg.request((c) => c.GET('/v1/sbg/console/search', { params: { query: { q } } })),
     figures: () => sbg.request((c) => c.GET('/v1/sbg/figures', {})),
     figureAnswer: (figureId: string, ask: { period?: string; at?: string; from?: string; to?: string }) =>
       sbg.request((c) => c.GET('/v1/sbg/figures/{figureId}/answer', { params: { path: { figureId }, query: ask } } as never)),

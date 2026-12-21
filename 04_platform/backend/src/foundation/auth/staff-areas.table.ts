@@ -553,6 +553,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/fiscal-invoices/mine': 'none',
   'GET sbg/fiscal-invoices/my-tax-number': 'none',
   'GET sbg/flag-cases': 'support',
+  // 2026-12-21 — the console's one search: every working role, each finding only what its roles open (console-search.service.ts).
+  'GET sbg/console/search': 'any',
   'GET sbg/flags': 'support',
   'GET sbg/fleet/assignments': 'any',
   'GET sbg/fleet/dashboard': 'support',

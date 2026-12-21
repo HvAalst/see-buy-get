@@ -6,6 +6,9 @@ import { BrandMark, NotificationBell } from '../../shared/ui';
 import { useT } from '../../shared/i18n';
 import { countryNameOf } from './presence';
 import { ConsolePick } from './ConsolePick';
+import { ConsoleBar } from './ConsoleBar';
+import type { BarHit, HitKind } from './bar';
+import type { SupportAsked } from './screens/SupportScreen';
 import { holdsEvery, pickable } from './staffCountries';
 import type { TowerActions, TowerState } from './useTowerApp';
 import { CompaniesScreen } from './screens/CompaniesScreen';
@@ -63,7 +66,7 @@ import { consClass, useTextSize } from './textSize';
 import { ConsolePhoneNav, ConsoleRail } from './ConsoleNav';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { joiningWaiting } from './fleets';
-import { groupsFor, offersCompanies } from './nav';
+import { SCREEN_META, groupsFor, offersCompanies } from './nav';
 import { PilotScreen } from './screens/PilotScreen';
 import { waitingLine } from './queues';
 import { useWideScreen } from '../../shared/useWideScreen';
@@ -102,6 +105,12 @@ export function App() {
   const [askedCountry, setAskedCountry] = useState<string | null>(null);
   // 2026-12-17 (y6) — the company whose take-outs a notice asked for (`?takeouts=`): Money opens at that company, its take-outs marked.
   const [askedTakeOuts, setAskedTakeOuts] = useState<{ entityId: string; seq: number } | null>(null);
+  // 2026-12-21 — what the console's bar asked a screen to open (ConsoleBar.tsx): each screen opens it once, by `seq`.
+  const [askedSupport, setAskedSupport] = useState<SupportAsked | null>(null);
+  const [askedShop, setAskedShop] = useState<{ name: string; seq: number } | null>(null);
+  const [askedCase, setAskedCase] = useState<{ id: string; seq: number } | null>(null);
+  const [askedBusiness, setAskedBusiness] = useState<{ id: string; seq: number } | null>(null);
+  const [askedFigure, setAskedFigure] = useState<{ id: string; seq: number } | null>(null);
   // Opened by the link a new member of staff was emailed: they choose their password before anything else is shown.
   const [welcome, setWelcome] = useState<string | null>(() => welcomeTokenFrom(typeof location === 'undefined' ? '' : location.hash));
   const [welcomed, setWelcomed] = useState<string | null>(null);
@@ -241,6 +250,37 @@ export function App() {
   // A member of staff's own notices: what waits on them, told even when the console is closed. Nobody else has any.
   const notices = actions.notices();
   const groups = groupsFor(available);
+  // 2026-12-21 — a hit from the bar, opened where it lives: only on a screen this person is offered (the server found it by the same roles).
+  const openHit = (kind: HitKind, hit: BarHit) => {
+    const seq = Date.now();
+    if (hit.screen === 'support' && (kind === 'parcels' || kind === 'loads' || kind === 'bags')) {
+      if (!available.includes('support')) return;
+      actions.go('support');
+      return setAskedSupport({ kind, ref: hit.open, seq });
+    }
+    if (hit.screen === 'papers' && available.includes('papers')) {
+      actions.go('papers');
+      return actions.open(hit.open);
+    }
+    if (hit.screen === 'network' && available.includes('network')) {
+      actions.go('network');
+      if (kind === 'hubs') return setAskedHub(hit.open);
+      if (kind === 'shops') return setAskedShop({ name: hit.open, seq });
+      return;
+    }
+    if (hit.screen === 'cases' && available.includes('cases')) {
+      actions.go('cases');
+      return setAskedCase({ id: hit.open, seq });
+    }
+    if (hit.screen === 'businesses' && available.includes('businesses')) {
+      actions.go('businesses');
+      return setAskedBusiness({ id: hit.open, seq });
+    }
+    if (hit.screen === 'companies' && available.includes('company')) {
+      void actions.chooseEntity(hit.open);
+      actions.go('company');
+    }
+  };
 
   /**
    * THE FOUR QUEUES ARE THE ONLY THINGS THAT COUNT.
@@ -323,6 +363,21 @@ export function App() {
           * warning: a name typed beside a shared setup key proves nothing, and every decision taken
           * here is attributed to it. A warning behind a click is a warning nobody reads.
           */}
+        {/* 2026-12-21 — the one bar: Search finds records, people and pages; Ask answers from the figures (ConsoleBar.tsx). Staff's. */}
+        {isOperator ? (
+          <ConsoleBar
+            client={actions.client()}
+            offered={available}
+            nameOf={(s) => t(SCREEN_META[s].labelKey)}
+            onOpenHit={openHit}
+            onOpenPage={actions.go}
+            asks={available.includes('figures')}
+            onOpenFigure={(id) => {
+              actions.go('figures');
+              setAskedFigure({ id, seq: Date.now() });
+            }}
+          />
+        ) : null}
         {/* 2026-11-01 — the country a member of staff reads their lists in, among their own (staff separated by country). */}
         {state.who?.named ? <CountryPick state={state} actions={actions} /> : null}
         <div class="twr-mast__end">
@@ -394,15 +449,15 @@ export function App() {
           ) : state.screen === 'corridors' ? (
             <CorridorsScreen state={state} actions={actions} />
           ) : state.screen === 'support' ? (
-            <SupportScreen state={state} actions={actions} />
+            <SupportScreen state={state} actions={actions} asked={askedSupport} />
           ) : state.screen === 'pictures' ? (
             <PicturesScreen state={state} actions={actions} />
           ) : state.screen === 'figures' ? (
-            <FiguresScreen state={state} actions={actions} />
+            <FiguresScreen state={state} actions={actions} asked={askedFigure} />
           ) : state.screen === 'money' ? (
             <MoneyScreen state={state} actions={actions} askedTakeOuts={askedTakeOuts} />
           ) : state.screen === 'network' ? (
-            <NetworkScreen state={state} actions={actions} askedHub={askedHub} onAskedHubSeen={() => setAskedHub(null)} />
+            <NetworkScreen state={state} actions={actions} askedHub={askedHub} onAskedHubSeen={() => setAskedHub(null)} askedShop={askedShop} />
           ) : state.screen === 'pilot' ? (
             <PilotScreen actions={actions} />
           ) : state.screen === 'borders' ? (
@@ -430,7 +485,7 @@ export function App() {
           ) : state.screen === 'reports' ? (
             <ReportsScreen state={state} actions={actions} />
           ) : state.screen === 'businesses' ? (
-            <BusinessesScreen state={state} actions={actions} />
+            <BusinessesScreen state={state} actions={actions} asked={askedBusiness} />
           ) : state.screen === 'stores' ? (
             <StoresScreen state={state} actions={actions} />
           ) : state.screen === 'accountmoves' ? (
@@ -444,7 +499,7 @@ export function App() {
           ) : state.screen === 'papers' ? (
             <PapersScreen state={state} actions={actions} />
           ) : state.screen === 'cases' ? (
-            <CasesScreen state={state} actions={actions} />
+            <CasesScreen state={state} actions={actions} asked={askedCase} />
           ) : state.screen === 'risks' ? (
             <RisksScreen state={state} actions={actions} />
           ) : state.screen === 'messages' ? (

@@ -1518,3 +1518,43 @@
   font-size: 12px;
   color: var(--tx2);
 }
+
+/* 2026-12-21 — the console's one bar (ConsoleBar.tsx): a box in the masthead that opens Search and Ask; on a narrow screen, the
+   magnifier alone. */
+.twr-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  max-width: 360px;
+  min-width: 0;
+  min-height: 36px;
+  margin-inline: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--bd-soft);
+  border-radius: var(--r-ctl);
+  background: var(--bg);
+  color: var(--tx2);
+  font: inherit;
+  font-size: var(--c-fs-sm);
+  cursor: pointer;
+}
+.twr-bar__text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (max-width: 720px) {
+  .twr-bar {
+    flex: none;
+    padding: 0 10px;
+  }
+  .twr-bar__text {
+    display: none;
+  }
+}
+.twr-bar__group {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}

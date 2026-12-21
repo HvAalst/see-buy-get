@@ -4677,6 +4677,37 @@
         ]
       }
     },
+    "/v1/sbg/console/search": {
+      "get": {
+        "operationId": "ConsoleSearch.find",
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsoleSearchResult"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Exact matches: a code or number, a name from three letters, a person by their full phone number (noted).",
+        "tags": [
+          "ConsoleSearch"
+        ]
+      }
+    },
     "/v1/sbg/identity/parcels/{id}/return": {
       "get": {
         "operationId": "BuyerReturn.terms",
@@ -61548,6 +61579,122 @@
             "type": "string"
           }
         }
+      },
+      "ConsoleSearchHit": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Its own id: what the reader's countries are told by (staff-country-sources.ts)."
+          },
+          "label": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string"
+          },
+          "screen": {
+            "description": "The console screen it opens on.",
+            "enum": [
+              "support",
+              "papers",
+              "network",
+              "cases",
+              "businesses",
+              "companies"
+            ],
+            "type": "string"
+          },
+          "open": {
+            "type": "string",
+            "description": "What that screen is asked to open: a parcel's id, a load's or a bag's code, a shop's name, a hub's, a case's or a company's id."
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "screen",
+          "open"
+        ]
+      },
+      "ConsoleSearchResult": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string"
+          },
+          "parcels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsoleSearchHit"
+            }
+          },
+          "loads": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsoleSearchHit"
+            }
+          },
+          "bags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsoleSearchHit"
+            }
+          },
+          "vehicles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsoleSearchHit"
+            }
+          },
+          "shops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsoleSearchHit"
+            }
+          },
+          "hubs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsoleSearchHit"
+            }
+          },
+          "cases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsoleSearchHit"
+            }
+          },
+          "companies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsoleSearchHit"
+            }
+          },
+          "drivers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsoleSearchHit"
+            }
+          },
+          "byPhone": {
+            "type": "boolean",
+            "description": "It was a person's number, and somebody signs in with it: the search is noted in \"What staff opened\"."
+          }
+        },
+        "required": [
+          "q",
+          "parcels",
+          "loads",
+          "bags",
+          "vehicles",
+          "shops",
+          "hubs",
+          "cases",
+          "companies",
+          "drivers",
+          "byPhone"
+        ]
       },
       "BuyerReturnView": {
         "type": "object",

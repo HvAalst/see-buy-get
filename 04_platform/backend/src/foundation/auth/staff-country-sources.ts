@@ -365,6 +365,18 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   // (counted within the reader's countries too: FlagCaseController), the paper reports, the consignment notes, the
   // country texts, the shifts list. Each row by the record it is about.
   'GET sbg/totes': list({ row: { of: 'tote', id: 'code' } }),
+  // 2026-12-21 — the console's one search: each kind of thing found is a list, kept to the reader's countries by its own record.
+  'GET sbg/console/search': list(
+    { at: 'parcels', row: { of: 'parcel', id: 'id' } },
+    { at: 'loads', row: { of: 'freight', id: 'id' } },
+    { at: 'bags', row: { of: 'tote', id: 'id' } },
+    { at: 'vehicles', row: { of: 'vehicle', id: 'id' } },
+    { at: 'shops', row: { of: 'counter', id: 'id' } },
+    { at: 'hubs', row: { of: 'mdp', id: 'id' } },
+    { at: 'cases', row: { of: 'flag-case', id: 'id' } },
+    { at: 'companies', row: { of: 'entity', id: 'id' } },
+    { at: 'drivers', row: { of: 'driver', id: 'id' } },
+  ),
   'GET sbg/flags': list({ row: { of: 'flag-subject', id: 'subject' } }),
   'GET sbg/flag-cases': list({ at: 'items', row: { of: 'flag-subject', id: 'subject' } }),
   'GET sbg/paper-reports': list({ at: 'items', row: { of: 'entity', id: 'entityId' } }),

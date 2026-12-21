@@ -44,12 +44,15 @@ import type { TowerActions, TowerState } from '../useTowerApp';
  * Staff who keep the money propose a figure, approve another's, or ask to take one out of use; what the counts cannot give is kept as a
  * wish, shown at the foot.
  */
-export function FiguresScreen({ state, actions }: { state: TowerState; actions: TowerActions }) {
+export function FiguresScreen({ state, actions, asked }: { state: TowerState; actions: TowerActions; /** 2026-12-21 — the figure Ask in the console's bar chose: opened with its answer. */ asked?: { id: string; seq: number } | null }) {
   const t = useT();
   const client = actions.client();
   const [list, setList] = useState<FigureList | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(asked?.id ?? null);
+  useEffect(() => {
+    if (asked) setOpenId(asked.id);
+  }, [asked?.seq]);
   const [proposing, setProposing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState<{ id: string; kind: 'decline' | 'withdraw'; reason: string } | null>(null);

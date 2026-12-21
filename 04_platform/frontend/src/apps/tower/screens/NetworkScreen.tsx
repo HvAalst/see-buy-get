@@ -135,7 +135,7 @@ function HubDownStaff({ hub, actions }: { hub: HubRow; actions: TowerActions }) 
  * `askedHub` (2026-12-09, w-stop 1): a hub a notice asked for (`?hub=`, openFromLink.ts) — its card is opened in the hubs below,
  * then `onAskedHubSeen` forgets it, so the same notice is not opened again on the next draw.
  */
-export function NetworkScreen({ state, actions, askedHub, onAskedHubSeen }: { state: TowerState; actions: TowerActions; askedHub?: string | null; onAskedHubSeen?: () => void }) {
+export function NetworkScreen({ state, actions, askedHub, onAskedHubSeen, askedShop }: { state: TowerState; actions: TowerActions; askedHub?: string | null; onAskedHubSeen?: () => void; /** 2026-12-21 — a shop the console's bar found, by its name. */ askedShop?: { name: string; seq: number } | null }) {
   const t = useT();
   const d = state.dashboard;
   const now = Date.now();
@@ -189,6 +189,13 @@ export function NetworkScreen({ state, actions, askedHub, onAskedHubSeen }: { st
     onAskedHubSeen?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [askedHub]);
+  // 2026-12-21 — a shop the bar found: the shops' list searched for it, whatever its state, as a pin does.
+  useEffect(() => {
+    if (!askedShop) return;
+    setInState('');
+    shops.setTyped(askedShop.name);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askedShop?.seq]);
   const couldNotRead = (again: () => void) => (
     <p class="cons__empty">
       {t('common.listFailed')}{' '}

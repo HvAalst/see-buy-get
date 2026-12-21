@@ -1257,6 +1257,26 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "“New code” replaces the one before. Taking the tester off the list ends their code too.",
       "Only numbers on the test list can be given a code, so the country stays closed to everybody else. Who made each code is kept in the list’s changes; the code itself is never kept or shown again."
     ]
+  },
+  {
+    id: "console-bar",
+    apps: [
+      "console"
+    ],
+    title: "Search or ask, at the top of the console",
+    summary: "One bar on every screen: Search finds a record, a person or a page; Ask answers from the figures.",
+    steps: [
+      "Press the bar at the top, or Ctrl+K on a computer. On a phone it is the magnifier.",
+      "Search: type a parcel’s number, a load’s or a bag’s code, a number plate, a driver’s pass, a case’s number, or the start of a shop’s, hub’s or company’s name (three letters or more). Each thing found opens where it lives with one tap; Enter opens the first.",
+      "A page is found by its name too: type “fig” for Figures.",
+      "To find a person, type their whole phone number. Part of a number finds nobody: numbers are kept only as fingerprints.",
+      "Ask: type a question, such as “bike deliveries in capitals”. The figures whose names hold your words are offered; the one you choose opens with its answer."
+    ],
+    notes: [
+      "You find only what your roles and countries let you open on its own screen: the search never shows more than the screens do.",
+      "A search by a person’s phone number is noted in What staff opened, with who and when and which accounts it found; never the number.",
+      "Ask works from the figures list. Until an AI is switched on it matches the words of the figures’ names; when one is, it will choose the figure and its filters from your question, and still never see a person’s record. A question no figure answers can be proposed as a new figure on the Figures screen."
+    ]
   }
 ];
 
