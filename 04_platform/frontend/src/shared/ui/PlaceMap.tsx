@@ -84,6 +84,11 @@ export interface PlaceMapProps {
    */
   findHere?: boolean;
   /**
+   * 2026-12-21 — the map alone, no Map/Simple switch (the owner: "simple doesn't get you anywhere"): where a pin is put on
+   * it. Without signal or a map, the simple view still shows, with its note.
+   */
+  mapOnly?: boolean;
+  /**
    * 2026-12-09 (w6-hub) — told whether the map itself can be shown here: not while offline, when the map could not be loaded, or
    * when its tiles do not arrive (thin data). A sign-up then lets a shop go on from its typed address — never held on a map tile.
    */
@@ -202,7 +207,7 @@ type MapComponent = (props: PlaceMapProps) => JSX.Element;
 export function PlaceMap(props: PlaceMapProps) {
   const t = useT();
   const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
-  const [mode, setMode] = useState<MapMode>(() => initialMapMode(typeof navigator === 'undefined' ? true : navigator.onLine, readMode()));
+  const [chosen, setMode] = useState<MapMode>(() => initialMapMode(typeof navigator === 'undefined' ? true : navigator.onLine, readMode()));
   const [MapComp, setMapComp] = useState<MapComponent | null>(null);
   const [mapError, setMapError] = useState(false);
   const [tilesFailed, setTilesFailed] = useState(false);
@@ -243,6 +248,7 @@ export function PlaceMap(props: PlaceMapProps) {
   const shown: PlaceMapProps = { ...props, start: viewWithNothingToFrame(here.point, props.start), onTilesFail: () => setTilesFailed(true) };
   const note = hereNote(here.state, props.dropped);
 
+  const mode: MapMode = props.mapOnly ? 'map' : chosen;
   const wantMap = mode === 'map' && online && !mapError;
 
   // Lazy-load the Leaflet map only when it is actually wanted.
@@ -279,14 +285,16 @@ export function PlaceMap(props: PlaceMapProps) {
 
   return (
     <div class={`pmap-wrap${props.tall ? ' pmap-wrap--tall' : ''}`}>
-      <div class="pmap-toggle" role="group" aria-label={t('common.map.view')}>
-        <button type="button" class={`pmap-toggle__btn${mode === 'map' ? ' is-on' : ''}`} aria-pressed={mode === 'map'} onClick={() => choose('map')}>
-          <Icon name="pin" size={18} /> {t('common.map.map')}
-        </button>
-        <button type="button" class={`pmap-toggle__btn${mode === 'plot' ? ' is-on' : ''}`} aria-pressed={mode === 'plot'} onClick={() => choose('plot')}>
-          <Icon name="grid" size={18} /> {t('common.map.simple')}
-        </button>
-      </div>
+      {props.mapOnly ? null : (
+        <div class="pmap-toggle" role="group" aria-label={t('common.map.view')}>
+          <button type="button" class={`pmap-toggle__btn${mode === 'map' ? ' is-on' : ''}`} aria-pressed={mode === 'map'} onClick={() => choose('map')}>
+            <Icon name="pin" size={18} /> {t('common.map.map')}
+          </button>
+          <button type="button" class={`pmap-toggle__btn${mode === 'plot' ? ' is-on' : ''}`} aria-pressed={mode === 'plot'} onClick={() => choose('plot')}>
+            <Icon name="grid" size={18} /> {t('common.map.simple')}
+          </button>
+        </div>
+      )}
 
       {showMap ? <MapComp {...shown} /> : <PlaceMapPlot {...shown} />}
 

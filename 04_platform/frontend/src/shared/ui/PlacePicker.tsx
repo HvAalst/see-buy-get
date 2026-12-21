@@ -93,19 +93,23 @@ export function PlacePicker({
     }
   };
 
-  const find = async () => {
-    let placed = Boolean(pin);
-    if (label.trim()) {
-      setBusy(true);
-      const found = await geocode(label);
-      setBusy(false);
-      if (!found) setNote({ kind: 'notFound' });
-      else {
-        setNote({ kind: 'found', confidence: found.confidence, where: found.matched ?? label.trim() });
-        onPin(found.location, 'name');
-        placed = true;
-      }
+  /** The name typed, looked for: the pin put where it is found. Whether it was. */
+  const lookUp = async (): Promise<boolean> => {
+    if (!label.trim()) return false;
+    setBusy(true);
+    const found = await geocode(label);
+    setBusy(false);
+    if (!found) {
+      setNote({ kind: 'notFound' });
+      return false;
     }
+    setNote({ kind: 'found', confidence: found.confidence, where: found.matched ?? label.trim() });
+    onPin(found.location, 'name');
+    return true;
+  };
+
+  const find = async () => {
+    const placed = (await lookUp()) || Boolean(pin);
     setOpen(true);
     // Nothing places it yet: where the phone is — the place itself for a road's start, the map's middle otherwise.
     if (!placed) void locate(Boolean(startHere));
@@ -142,8 +146,37 @@ export function PlacePicker({
       </div>
       <p class="card__note">{noteText(note ?? (pin ? { kind: 'pinned' } : { kind: 'idle' }))}</p>
 
-      <Sheet open={open} onClose={() => setOpen(false)} title={label.trim() || findLabel} full>
+      <Sheet open={open} onClose={() => setOpen(false)} title={findLabel} full>
+        {/* 2026-12-21 — the owner: "It reads; type the name, but nowhere to type". The name is typed here, on the map's own
+            sheet, and looked for at once; or the map is tapped. */}
+        <form
+          class="placesearch"
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void lookUp();
+          }}
+        >
+          <input
+            id={`${id}-search`}
+            class="input placesearch__input"
+            type="search"
+            enterkeyhint="search"
+            aria-label={t('place.sheet.searchLabel')}
+            value={label}
+            placeholder={t('place.sheet.searchPh')}
+            autocapitalize="words"
+            onInput={(e) => {
+              onLabel(e.currentTarget.value);
+              setNote(null);
+            }}
+          />
+          <Button type="submit" variant="outline" full={false} chevron={false} busy={busy} disabled={!label.trim()}>
+            {t('place.sheet.search')}
+          </Button>
+        </form>
         <PlaceMap
+          mapOnly
           label={mapLabel}
           pins={[]}
           reference={reference ?? null}
@@ -155,7 +188,7 @@ export function PlacePicker({
           start={here.point ? { point: here.point, zoom: 14 } : undefined}
           findHere={false}
         />
-        <p class="card__note">{noteText(note ?? (pin ? { kind: 'pinned' } : { kind: 'idle' }))}</p>
+        <p class="card__note">{note || pin ? noteText(note ?? { kind: 'pinned' }) : t('place.sheet.idle')}</p>
         {here.state === 'asking' ? <Note tone="info" icon="pin" title={t('place.sheet.locating')} /> : null}
         {here.state === 'off' ? <Note tone="info" icon="pin" title={t('place.sheet.locOff')} /> : null}
         <Button variant="outline" chevron={false} busy={here.state === 'asking'} onClick={() => void locate(true)}>
