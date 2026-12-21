@@ -397,49 +397,68 @@ function RouteCard({
         {earn ? <p class="card__note">{earn}</p> : null}
         {trip.skips.length ? <p class="card__note">{t('driver.trips.skipped', { days: trip.skips.map((d) => String(Number(d.slice(8, 10)))).join(', ') })}</p> : null}
         {trip.mine ? null : <Pill tone="idle">{t('driver.trips.byFleet')}</Pill>}
-        {onShift ? (
-          <Button disabled={busy} onClick={onGo}>
-            {t('driver.trips.go')}
-          </Button>
-        ) : (
-          <p class="card__note">{t('driver.routes.offShift')}</p>
-        )}
-        {/* The way there needs no shift and no signal: the phone's own maps, with the place in it. */}
-        <OpenInMaps point={trip.to} label={t('driver.navigateTo', { label: trip.to.label })} />
+        {/* 2026-12-21 — the owner: "Fix the spacing and add an icon to the delete link etc.": the two ways to go stand apart
+            with room between them; the route's own actions follow under a line, each with its sign, and Delete last, apart. */}
+        <div class="routecard__go">
+          {onShift ? (
+            <Button disabled={busy} onClick={onGo}>
+              {t('driver.trips.go')}
+            </Button>
+          ) : (
+            <p class="card__note">{t('driver.routes.offShift')}</p>
+          )}
+          {/* The way there needs no shift and no signal: the phone's own maps, with the place in it. */}
+          <OpenInMaps point={trip.to} label={t('driver.navigateTo', { label: trip.to.label })} />
+        </div>
         {trip.mine ? (
-          <div class="linkcol">
+          <div class="linkcol routecard__acts">
             <Button variant="link" full={false} disabled={busy} onClick={onChange}>
-              {t('driver.routes.change')}
+              <span class="btn__row">
+                <Icon name="edit" size={20} /> {t('driver.routes.change')}
+              </span>
             </Button>
             {fleetDriver ? null : (
               <Button variant="link" full={false} disabled={busy} onClick={onTimes}>
-                {t(trip.days.length ? 'driver.routes.times' : 'driver.routes.timesAdd')}
+                <span class="btn__row">
+                <Icon name="clock" size={20} /> {t(trip.days.length ? 'driver.routes.times' : 'driver.routes.timesAdd')}
+              </span>
               </Button>
             )}
             <Button variant="link" full={false} disabled={busy} onClick={onEarn}>
-              {t(trip.minEarn ? 'driver.routes.earnChange' : 'driver.routes.earnSet')}
+              <span class="btn__row">
+                <Icon name="wallet" size={20} /> {t(trip.minEarn ? 'driver.routes.earnChange' : 'driver.routes.earnSet')}
+              </span>
             </Button>
             {!trip.fromHere && !hasWayBack(trip, all) ? (
               <Button variant="link" full={false} disabled={busy} onClick={onBack}>
-                {t('driver.trips.addBack')}
+                <span class="btn__row">
+                <Icon name="repeat" size={20} /> {t('driver.trips.addBack')}
+              </span>
               </Button>
             ) : null}
             {trip.next && !trip.paused ? (
               <Button variant="link" full={false} disabled={busy} onClick={() => void actions.skipTrip(trip, trip.next!.day, true)}>
-                {t('driver.trips.skipNext')}
+                <span class="btn__row">
+                <Icon name="block" size={20} /> {t('driver.trips.skipNext')}
+              </span>
               </Button>
             ) : null}
             {trip.skips.length ? (
               <Button variant="link" full={false} disabled={busy} onClick={() => void actions.skipTrip(trip, trip.skips[0], false)}>
-                {t('driver.trips.unskip')}
+                <span class="btn__row">
+                <Icon name="refresh" size={20} /> {t('driver.trips.unskip')}
+              </span>
               </Button>
             ) : null}
             {trip.days.length ? (
               <Button variant="link" full={false} disabled={busy} onClick={() => void actions.pauseTrip(trip, !trip.paused)}>
-                {t(trip.paused ? 'driver.trips.resume' : 'driver.trips.pause')}
+                <span class="btn__row">
+                <Icon name={trip.paused ? 'play' : 'pause'} size={20} /> {t(trip.paused ? 'driver.trips.resume' : 'driver.trips.pause')}
+              </span>
               </Button>
             ) : null}
             <Button
+              class="routecard__delete"
               variant="link"
               full={false}
               danger
@@ -449,7 +468,9 @@ function RouteCard({
                 void actions.removeTrip(trip);
               }}
             >
-              {t('driver.trips.delete')}
+              <span class="btn__row">
+                <Icon name="trash" size={20} /> {t('driver.trips.delete')}
+              </span>
             </Button>
           </div>
         ) : null}

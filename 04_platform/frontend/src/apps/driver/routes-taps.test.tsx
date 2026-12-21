@@ -113,6 +113,10 @@ describe('“My routes”, tapped through', () => {
     const maps = card()!.querySelector('a.openmaps') as HTMLAnchorElement;
     expect(decodeURIComponent(maps.href)).toContain('-1.2,36.9');
     for (const key of ['driver.routes.change', 'driver.routes.timesAdd', 'driver.trips.delete'] as const) expect(button(card()!, key)).toBeTruthy();
+    // 2026-12-21 — each action with its sign, Delete apart under the others; the ways to go in their own spaced group.
+    for (const key of ['driver.routes.change', 'driver.routes.timesAdd', 'driver.trips.delete'] as const) expect(button(card()!, key)!.querySelector('svg')).toBeTruthy();
+    expect(button(card()!, 'driver.trips.delete')!.className).toContain('routecard__delete');
+    expect(card()!.querySelector('.routecard__go .openmaps')).toBeTruthy();
     // Nothing of an alarm on a route that has none; no way back from wherever the phone is.
     for (const key of ['driver.trips.pause', 'driver.trips.skipNext', 'driver.trips.addBack', 'driver.routes.times'] as const) expect(button(card()!, key)).toBeFalsy();
   });

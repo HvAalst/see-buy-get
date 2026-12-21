@@ -38,6 +38,9 @@ export type IconName =
   | 'printer'
   | 'weight'
   | 'power'
+  | 'trash'
+  | 'pause'
+  | 'play'
   | 'star'
   | 'person'
   | 'bag'
@@ -271,6 +274,10 @@ const PATHS: Record<IconName, JSX.Element> = {
       <path d="M12 9.8v4.4M12 17.4h.01" />
     </>
   ),
+  // 2026-12-21 — a route's own actions, each with its sign (the owner: "add an icon to the delete link etc.").
+  trash: <path d="M4.5 6.8h15M9.6 6.8V4.9a1 1 0 0 1 1-1h2.8a1 1 0 0 1 1 1v1.9M6.4 6.8l.9 12.1a1.4 1.4 0 0 0 1.4 1.3h6.6a1.4 1.4 0 0 0 1.4-1.3l.9-12.1M10.2 10.8v5.6M13.8 10.8v5.6" />,
+  pause: <path d="M9 5.5v13M15 5.5v13" />,
+  play: <path d="M7.5 5.2v13.6a.6.6 0 0 0 .9.5l10.6-6.8a.6.6 0 0 0 0-1L8.4 4.7a.6.6 0 0 0-.9.5Z" />,
   badge: (
     <>
       <path d="M4.6 6.4h14.8a1.8 1.8 0 0 1 1.8 1.8v9.4a1.8 1.8 0 0 1-1.8 1.8H4.6a1.8 1.8 0 0 1-1.8-1.8V8.2a1.8 1.8 0 0 1 1.8-1.8Z" />

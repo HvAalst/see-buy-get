@@ -923,6 +923,21 @@
   margin-top: 16px;
 }
 
+/* 2026-12-21 — a route's card: the two ways to go with room between them, then its own actions under a line. */
+.routecard__go {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  margin: 16px 0;
+}
+.routecard__acts {
+  border-top: 1.5px solid var(--bd);
+  padding-top: 4px;
+}
+.routecard__delete {
+  margin-top: 8px;
+}
+
 /* 2026-12-21 — a place shared from Google Maps: "Where to" and "Where from" side by side, one tap each. */
 .linkplace__ask {
   margin: 12px 0 8px;
