@@ -34,7 +34,8 @@ describe('a vehicle out of service, as its fleet and its driver read it', () => 
     expect(read('shared', 'upkeep', 'VehicleCare.tsx')).toMatch(/\{care\.outOfService \? <OutOfServiceNote order=\{care\.outOfService\} \/> : null\}/);
     expect(read('apps', 'fleet', 'screens', 'VehiclesScreen.tsx')).toMatch(/\{v\.outOfService \? <span class=\{paperLineClass\('lapsed'\)\}>\{outOfServiceLine\(v\.outOfService, t\)\}<\/span> : null\}/);
     const home = read('apps', 'driver', 'screens', 'HomeScreen.tsx');
-    expect(home).toMatch(/\{v\.outOfService \? <span class="row__s">\{outOfServiceSince\(v\.outOfService, t\)\}<\/span> : null\}/);
+    // 2026-12-21 — the vehicles a driver chooses from are the start sheet's first step now.
+    expect(read('apps', 'driver', 'screens', 'StartShiftSheet.tsx')).toMatch(/\{v\.outOfService \? <span class="row__s">\{outOfServiceSince\(v\.outOfService, t\)\}<\/span> : null\}/);
     expect(home).toMatch(/const shiftOrder = v\.outOfService \?\? state\.vehicles\.find\(\(r\) => r\.vehicleId === v\.vehicleId\)\?\.outOfService;/);
     expect(home).toMatch(/\{shiftOrder \? <OutOfServiceNote order=\{shiftOrder\} onShift \/> : null\}/);
   });
