@@ -1,7 +1,7 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { CredentialAge } from '../../../shared/account/CredentialAge';
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, Choice, ErrorNote, Info, Listing, Note, PlaceMap, PlaceWords, ReadAloud, Sheet, ShopDetailSheet } from '../../../shared/ui';
+import { Button, Card, Choice, ErrorNote, Info, Listing, Note, PlaceWords, ReadAloud, Sheet } from '../../../shared/ui';
 import { CopyButton } from '../../../shared/CopyButton';
 import { useT, readerLocale } from '../../../shared/i18n';
 import type { GeoPoint } from '../../../shared/geo';
@@ -11,6 +11,7 @@ import type { VendorActions, VendorState } from '../useVendorApp';
 import { CallbacksInfo, callbacksAloud } from './CallbacksInfo';
 import { Gs1Card } from './Gs1Card';
 import { StoreRecordCard } from './StoreRecordCard';
+import { PinOnMap } from '../../../shared/ui/PinOnMap';
 
 export interface StoreScreenProps {
   state: VendorState;
@@ -344,42 +345,22 @@ export function KeysCard({ state, actions }: { state: VendorState; actions: Vend
 function PinCard({ state, actions }: { state: VendorState; actions: VendorActions }) {
   const t = useT();
   const [draft, setDraft] = useState<GeoPoint | null>(null);
-  const [openShop, setOpenShop] = useState<string | null>(null);
   const current = draft ?? state.vendor?.location ?? null;
-  const preview = openShop ? state.points.find((p) => p.did === openShop) ?? null : null;
 
   return (
     <Card title={t('vendor.store.whereTitle')}>
       <p class="card__note">{t('vendor.store.pinNote')}</p>
       <div style="margin-top:10px">
-        <PlaceMap
-          label={t('vendor.store.pinMapLabel')}
+        <PinOnMap
+          id="store-pin-search"
+          title={t('vendor.store.whereTitle')}
+          mapLabel={t('vendor.store.pinMapLabel')}
           pins={state.points.filter((p) => p.location).map((p) => ({ id: p.did, label: p.shopName, point: p.location! }))}
-          selectedId={openShop}
-          onPick={setOpenShop}
-          onDrop={setDraft}
-          dropped={draft}
-          reference={draft ? null : state.vendor?.location ?? null}
+          onPin={setDraft}
+          pin={current}
         />
       </div>
 
-      {/* G4b — the reference-shop pins are tappable too: an info-only preview, so no pin is a dead tap. */}
-      <ShopDetailSheet
-        open={!!preview}
-        title={preview?.shopName ?? t('vendor.store.shopFallback')}
-        subtitle={preview ? [preview.landmark, t('vendor.zone', { zone: preview.zone })].filter(Boolean).join(' · ') : undefined}
-        lines={
-          preview
-            ? [
-                t('vendor.shop.handleParcel', { price: money(preview.pricePerParcel, preview.currency) }),
-                preview.openState === 'open' ? t('vendor.shop.openNow') : t('vendor.shop.closedNow'),
-                ...(preview.rating?.count ? [t('vendor.shop.rated', { avg: preview.rating.average.toFixed(1), count: preview.rating.count })] : []),
-              ]
-            : []
-        }
-        location={preview?.location ?? null}
-        onClose={() => setOpenShop(null)}
-      />
       {/* The words follow the pin on the map above — set here, not only shown (PlaceView, 2026-11-02). */}
       {current ? (
         <div style="margin-top:10px">

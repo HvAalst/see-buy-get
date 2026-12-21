@@ -1,10 +1,11 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { PlaceMap, Sheet, refusalSentence } from '../../../shared/ui';
+import { Sheet, refusalSentence } from '../../../shared/ui';
 import { ConsolePick } from '../ConsolePick';
 import { useT } from '../../../shared/i18n';
 import type { GeoPoint } from '../../../shared/geo';
 import type { SbgError } from '../../../lib/sbg';
+import { PinOnMap } from '../../../shared/ui/PinOnMap';
 
 export interface SiteView {
   siteId: string;
@@ -173,8 +174,8 @@ export function NewPlace({
 
           {how === 'pin' ? (
             <>
-              <PlaceMap onDrop={setPin} dropped={pin} label={t('tower.sites.mapLabel')} />
-              <span class="chint">{pin ? t('tower.sites.pinAt', { lat: pin.lat.toFixed(4), lng: pin.lng.toFixed(4) }) : t('tower.sites.pinNone')}</span>
+              {/* 2026-12-21 — the pin on the map from edge to edge, with its search (PinOnMap): the owner, "Check for all places that need similar update". */}
+              <PinOnMap id="site-pin-search" title={name.trim() || title} mapLabel={t('tower.sites.mapLabel')} pin={pin} onPin={setPin} />
             </>
           ) : (
             <label class="cfield">

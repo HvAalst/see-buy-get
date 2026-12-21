@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import type { GeoPoint } from '../geo';
 import { useT } from '../i18n';
 import { Icon } from './Icon';
-import { PlaceMap } from './PlaceMap';
+import { PlaceMap, type PlaceMapPin } from './PlaceMap';
 import { Sheet } from './Sheet';
 
 /**
@@ -29,6 +29,8 @@ export interface MapSearchSheetProps {
   pin: GeoPoint | null;
   onDrop: (p: GeoPoint) => void;
   reference?: GeoPoint | null;
+  /** Other places, marked for context (the shops near a store). */
+  pins?: PlaceMapPin[];
   start?: { point: GeoPoint; zoom: number };
   /** The map asks where the phone is as it opens with nothing on it (a shop placing itself for the first time). */
   findHere?: boolean;
@@ -71,7 +73,7 @@ export function MapSearchSheet(p: MapSearchSheetProps) {
               <Icon name="search" size={22} />
             </button>
           </form>
-          <PlaceMap fill mapOnly label={p.mapLabel} pins={[]} reference={p.reference ?? null} onDrop={p.onDrop} dropped={p.pin} start={p.start} findHere={p.findHere ?? false} />
+          <PlaceMap fill mapOnly label={p.mapLabel} pins={p.pins ?? []} reference={p.reference ?? null} onDrop={p.onDrop} dropped={p.pin} start={p.start} findHere={p.findHere ?? false} />
         </div>
         <div class="placefull__panel">{p.children}</div>
       </div>

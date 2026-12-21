@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Note, PlaceMap, Sheet } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Note, Sheet } from '../../../shared/ui';
 import type { GeoPoint } from '../../../shared/geo';
 import { useT } from '../../../shared/i18n';
 import { PlaceView } from '../../../shared/ui/PlaceView';
@@ -27,6 +27,7 @@ import { HubCutOffsCard } from './HubCutOffsCard';
 import { WallScreensCard } from './WallScreensCard';
 import { PEOPLE_LIVE } from '../hubLive';
 import { SiteNameSheet } from '../../../shared/SiteNameSheet';
+import { PinOnMap } from '../../../shared/ui/PinOnMap';
 
 // This app's lesson pictures, and no other app's (shared/learn/pictures.tsx says why).
 addPictureGroup('hub', () => import('../../../shared/learn/pictures/hub'));
@@ -252,7 +253,7 @@ export function HubPinSheet({ open, onClose, state, actions }: { open: boolean; 
   return (
     <Sheet open={open} onClose={onClose} title={t('mdp.pin.title')}>
       <p class="t-body">{t(hub?.locatedBy === 'address' ? 'mdp.pin.bodyFromAddress' : 'mdp.pin.body')}</p>
-      <PlaceMap label={t('mdp.pin.mapLabel')} pins={[]} onDrop={(at) => setPin(at)} dropped={pin} />
+      <PinOnMap id="hub-pin-search" title={t('mdp.pin.title')} mapLabel={t('mdp.pin.mapLabel')} pin={pin} onPin={setPin} />
       <div class="scr__cta">
         <Button
           chevron={false}

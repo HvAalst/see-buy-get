@@ -77,6 +77,18 @@ function goodNow(c: ConnectionInfo | null): boolean {
   return typeof c.downlink !== 'number' || c.downlink >= MIN_DOWNLINK_MBPS;
 }
 
+/**
+ * 2026-12-21 — THE BROWSER SAYS THE CONNECTION IS THIN: data saving on, slower than 4G, or slower than MIN_DOWNLINK_MBPS. Where
+ * it says nothing (Safari, Firefox), not thin. The map's Map/Simple switch is offered only then (the owner: "the map and simple
+ * can be hidden when not necessary").
+ */
+export function thinConnection(c: ConnectionInfo | null): boolean {
+  if (!c) return false;
+  if (c.saveData) return true;
+  if (c.effectiveType && c.effectiveType !== '4g') return true;
+  return typeof c.downlink === 'number' && c.downlink < MIN_DOWNLINK_MBPS;
+}
+
 /** THE RULE — pure, for the test: a map first, or the three words first. See the module's comment for why each step. */
 export function mapOrWords({ country, online, connection }: { country?: string | null; online: boolean; connection: ConnectionInfo | null }): PlaceFirst {
   if (!online) return 'words';

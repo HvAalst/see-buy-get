@@ -6,6 +6,7 @@ import type { FleetState } from '../useFleetApp';
 import { baysOf, dayName, loadsLine, pointOf, sitesApi, WEEK, weekForm, type FleetSite, type FleetSites, type WeekForm } from '../sites';
 import { UseCard } from './UseCard';
 import { YardsCard } from './YardsCard';
+import { PinOnMap } from '../../../shared/ui/PinOnMap';
 
 /**
  * A FLEET'S SITES: the depots and yards its trucks and drivers work from, on a map; adding one, changing one, closing
@@ -84,12 +85,10 @@ export function SitesScreen({ state, sbg }: { state: FleetState; sbg: SbgClient 
         {error ? <ErrorNote error={error as never} showDetail /> : null}
         <PlaceMap
           pins={view.sites.map((s) => ({ id: s.siteId, label: s.name, point: s.location }))}
-          {...(editing ? { onDrop: (p: { lat: number; lng: number }) => setPoint(p), dropped: point } : {})}
           label={t('fleet.sites.mapAria', { n: view.sites.length })}
         />
         {editing ? (
           <div style="margin-top:12px">
-            <p class="hint">{t('fleet.sites.dropHint')}</p>
             <div class="field">
               <label class="field__label" for="site-name">
                 {t('fleet.sites.name')}
@@ -102,11 +101,10 @@ export function SitesScreen({ state, sbg }: { state: FleetState; sbg: SbgClient 
               </label>
               <input id="site-address" class="input" maxLength={200} value={address} onInput={(e) => setAddress(e.currentTarget.value)} />
             </div>
+            {/* 2026-12-21 — where it is, put on the map from edge to edge with its search (PinOnMap), not typed as two numbers. */}
             <div class="field">
-              <label class="field__label" for="site-point">
-                {t('fleet.sites.point')}
-              </label>
-              <input id="site-point" class="input input--mono" value={point ? `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}` : typed} placeholder="-1.29210, 36.82190" onInput={(e) => { setPoint(null); setTyped(e.currentTarget.value); }} />
+              <span class="field__label">{t('fleet.sites.point')}</span>
+              <PinOnMap id="fleet-site-search" title={name.trim() || t('fleet.sites.point')} mapLabel={t('fleet.sites.point')} pin={point ?? pointOf(typed)} onPin={(p) => { setPoint(p); setTyped(''); }} />
             </div>
             {/* LOADING THERE: how many trucks at once, and when it is open for it. Neither said: any number, at any hour. */}
             <div class="field">

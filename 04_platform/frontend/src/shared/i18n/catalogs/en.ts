@@ -280,6 +280,12 @@ export const en = {
   'place.sheet.searchPh': 'A place, street or town',
   'place.sheet.idle': 'Search for the place above, or tap the map to put the pin.',
   'place.sheet.use': 'Use this place',
+  'place.pin.put': 'Open the map',
+  'place.pin.move': 'Move the pin',
+  'place.pin.none': 'No pin yet.',
+  'place.pin.searchPh': 'A street, place or three words',
+  'place.pin.notFound': 'Nothing found by that. Try a street or town, or tap the map.',
+  'place.pin.near': 'Near {where}. Move the pin onto the exact spot.',
   'place.sheet.locating': 'Finding where you are…',
   'place.sheet.locOff': 'Turn on location for this app to find where you are — or tap the map to place it.',
   // 2026-11-19 — under a map a pin is put on, after the phone could not say where it is: ask it again, and look there.

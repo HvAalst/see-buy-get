@@ -134,7 +134,10 @@ describe('wired', () => {
   });
 
   it('"Save a new place" asks; the screens that find the phone themselves do not ask twice', () => {
-    expect(read('src', 'apps', 'tower', 'screens', 'SitePicker.tsx')).toMatch(/<PlaceMap onDrop=\{setPin\} dropped=\{pin\} label=/);
+    // 2026-12-21 — on the full-screen map (PinOnMap), which asks where the phone is when it has nothing to open on.
+    expect(read('src', 'apps', 'tower', 'screens', 'SitePicker.tsx')).toMatch(/<PinOnMap [^>]*pin=\{pin\} onPin=\{setPin\}/);
+    expect(read('src', 'apps', 'tower', 'screens', 'SitePicker.tsx')).not.toMatch(/<PinOnMap [^>]*reference=/);
+    expect(read(ui, 'PinOnMap.tsx')).toMatch(/findHere=\{!reference\}/);
     expect(read(ui, 'PlacePicker.tsx')).toMatch(/findHere=\{false\}/);
     expect(read('src', 'apps', 'home', 'screens', 'JoinScreen.tsx')).toMatch(/start=\{start\}\s+findHere=\{false\}/);
   });

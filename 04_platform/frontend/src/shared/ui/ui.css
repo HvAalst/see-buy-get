@@ -2345,6 +2345,23 @@ button.chip--on::before,
     repeating-linear-gradient(90deg, var(--appbg) 0 23px, var(--panel) 23px 24px);
 }
 /* 2026-12-21 — where the map is what is checked (a place shared from Google Maps): taller, within the six tiles. */
+/* 2026-12-21 — a place put on the map, on a form (PinOnMap): a small map of the pin to tap, or that there is none, then
+   the button that opens the map from edge to edge. */
+.pinonmap {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.pinonmap__preview {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: inherit;
+  cursor: pointer;
+}
+
 /* 2026-12-21 — the place chosen on the full-screen map: apart from the words around it, by its box, its pin and its name
    in bold. */
 .placechosen {

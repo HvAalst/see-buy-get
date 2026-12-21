@@ -2,6 +2,7 @@ import type { JSX } from 'preact';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { haversineKm, type GeoPoint } from '../geo';
 import { useT } from '../i18n';
+import { readConnection, thinConnection } from '../mapOrWords';
 import { canLocate, currentPosition } from '../position';
 import { PlaceMapPlot } from './PlaceMapPlot';
 import { Icon } from './Icon';
@@ -251,6 +252,10 @@ export function PlaceMap(props: PlaceMapProps) {
   const note = hereNote(here.state, props.dropped);
 
   const mode: MapMode = props.mapOnly ? 'map' : chosen;
+  // 2026-12-21 — the switch only where it helps: a thin connection, or Simple chosen before (to come back to the map). The
+  // plot still stands in by itself when the map cannot load or the phone is offline.
+  const [thin] = useState(() => thinConnection(readConnection()));
+  const showSwitch = !props.mapOnly && (thin || chosen === 'plot');
   const wantMap = mode === 'map' && online && !mapError;
 
   // Lazy-load the Leaflet map only when it is actually wanted.
@@ -287,7 +292,7 @@ export function PlaceMap(props: PlaceMapProps) {
 
   return (
     <div class={`pmap-wrap${props.tall ? ' pmap-wrap--tall' : ''}${props.fill ? ' pmap-wrap--fill' : ''}`}>
-      {props.mapOnly ? null : (
+      {!showSwitch ? null : (
         <div class="pmap-toggle" role="group" aria-label={t('common.map.view')}>
           <button type="button" class={`pmap-toggle__btn${mode === 'map' ? ' is-on' : ''}`} aria-pressed={mode === 'map'} onClick={() => choose('map')}>
             <Icon name="pin" size={18} /> {t('common.map.map')}

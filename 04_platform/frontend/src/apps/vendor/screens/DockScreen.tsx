@@ -1,12 +1,13 @@
 import { useState } from 'preact/hooks';
 import { BagCloseFields } from '../../../shared/BagSealFields';
 import { closeReady, closureBody, EMPTY_BAG_CLOSE, type BagCloseForm } from '../../../shared/bagSeal';
-import { Button, Card, ErrorNote, Explainer, GlanceNumber, Listing, LiveBagTag, Note, PlaceMap, Sheet } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Explainer, GlanceNumber, Listing, LiveBagTag, Note, Sheet } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { dockBlockers, stagingTone } from '../logic';
 import type { VendorActions, VendorState } from '../useVendorApp';
 import { HubHandIn } from './HubHandIn';
 import { AnotherWaySheet } from '../../../shared/AnotherWaySheet';
+import { PinOnMap } from '../../../shared/ui/PinOnMap';
 
 /**
  * The store's own dock — the screen for a capability that has been backend-complete and invisible.
@@ -112,11 +113,13 @@ function DockOffer({ state, actions, lead = true }: { state: VendorState; action
           <span class="field__label">{t('vendor.dock.pinLabel')}</span>
           <p class="card__note">{t('vendor.dock.pinNote')}</p>
           <div style="margin-top:10px">
-            <PlaceMap
-              label={t('vendor.dock.pinMapLabel')}
+            <PinOnMap
+              id="dock-pin-search"
+              title={t('vendor.dock.pinLabel')}
+              mapLabel={t('vendor.dock.pinMapLabel')}
               pins={state.points.filter((p) => p.location).map((p) => ({ id: p.did, label: p.shopName, point: p.location! }))}
-              onDrop={setPoint}
-              dropped={point}
+              onPin={setPoint}
+              pin={point}
               // The storefront pin orients the map without claiming to BE the answer: the loading door is
               // usually near it and almost never on it.
               reference={point ? null : (state.vendor?.location ?? null)}

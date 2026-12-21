@@ -11,10 +11,10 @@ import { VisitorArrivals, YardArrivalsPanel, type Arrival } from './YardArrivals
 import { ProfileForm, YardOffers, YARD_SERVICES, type YardProfile } from './YardProfile';
 import { GateBook, GateForm, YardStock, YARD_CONDITIONS, typeSaid, yardWho, type BoxType, type GateMove, type StockLine, type YardCondition } from './YardGate';
 import { initials } from '../ConsoleMenu';
-import { PlaceMap } from '../../../shared/ui';
 import type { GeoPoint } from '../../../shared/geo';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import type { SbgError } from '../../../lib/sbg';
+import { PinOnMap } from '../../../shared/ui/PinOnMap';
 
 /** One yard as the finder lists it. Counts travel; the container numbers do not. */
 export interface DepotRow {
@@ -282,8 +282,7 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
                       rather than an address. Optional, because a yard that will not is still a yard. */}
                   <div class="cfield">
                     <span class="cfield__label">{t('tower.depots.f.pin')}</span>
-                    <PlaceMap onDrop={(p) => setForm({ ...form, pin: p })} dropped={form.pin} label={t('tower.depots.f.pinLabel')} />
-                    <span class="chint">{form.pin ? t('tower.sites.pinAt', { lat: form.pin.lat.toFixed(4), lng: form.pin.lng.toFixed(4) }) : t('tower.depots.f.pinNone')}</span>
+                    <PinOnMap id="yard-pin-search" title={t('tower.depots.f.pin')} mapLabel={t('tower.depots.f.pinLabel')} pin={form.pin} onPin={(p) => setForm({ ...form, pin: p })} countries={form.country.length === 2 ? [form.country] : []} />
                   </div>
                   <p class="chint">{t('tower.depots.reachHint')}</p>
                   <div class="twr-panelend">

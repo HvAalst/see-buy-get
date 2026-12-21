@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Explainer, Listing, Note, Pill, PlaceMap, ReadAloud, Sheet } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Explainer, Listing, Note, Pill, ReadAloud, Sheet } from '../../../shared/ui';
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
 import { driverOnBreakUntil, EMPTY_OWN_LOAD, RUN_BASES, ownLines, ownLoadBlocker, runBlocker, runManifest, runMoney, runRemaining, runWaits, type OwnLoadForm, type RunBasis } from '../logic';
 import { settleWords } from '../../../shared/settle';
@@ -10,6 +10,7 @@ import type { SbgError } from '../../../lib/sbg';
 import type { DepartureBookingRow, DepartureRow, WaitingRow } from '../types';
 import type { FleetActions, FleetState } from '../useFleetApp';
 import { FleetTripsCard } from './FleetTripsCard';
+import { PinOnMap } from '../../../shared/ui/PinOnMap';
 
 /**
  * F3 — THE OTHER DIRECTION OF THE MARKET.
@@ -889,7 +890,7 @@ function CallOffSheet({ run, state, actions, onClose }: { run: DepartureRow; sta
       {isRouteReason(reason ?? undefined) ? (
         <div class="field" style="margin-top:12px">
           <span class="field__label">{t('fleet.callOff.whereTitle')}</span>
-          <PlaceMap onDrop={setPin} dropped={pin} label={t('fleet.callOff.whereMap')} />
+          <PinOnMap id={`${labelId}-where`} title={t('fleet.callOff.whereTitle')} mapLabel={t('fleet.callOff.whereMap')} pin={pin} onPin={setPin} />
           <p class="hint">{t(reason === 'border_closed' ? 'fleet.callOff.whereBorderHint' : 'fleet.callOff.whereRoadHint')}</p>
           {pin ? (
             <Button variant="link" full={false} onClick={() => setPin(null)}>
