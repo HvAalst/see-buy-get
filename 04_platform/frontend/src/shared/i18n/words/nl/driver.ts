@@ -238,7 +238,7 @@ export const words: Record<string, string> = {
   "driver.shiftSheet.step.check": "Dagelijkse controle",
   "driver.shiftSheet.step.start": "Je pincode",
   "driver.shiftSheet.later": "Later beslissen",
-  "driver.linkPlace.title": "Een plaats uit Google Maps",
+  "driver.linkPlace.title": "Uit Google Maps",
   "driver.linkPlace.reading": "Lezen waar de link naar wijst…",
   "driver.linkPlace.byName": "Gevonden op naam: kijk of de pin op de goede plek staat.",
   "driver.linkPlace.ask": "Gebruik het als:",

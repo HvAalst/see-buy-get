@@ -2323,6 +2323,10 @@ button.chip--on::before,
     repeating-linear-gradient(0deg, var(--appbg) 0 23px, var(--panel) 23px 24px),
     repeating-linear-gradient(90deg, var(--appbg) 0 23px, var(--panel) 23px 24px);
 }
+/* 2026-12-21 — where the map is what is checked (a place shared from Google Maps): taller, within the six tiles. */
+.smap__view--tall {
+  height: 240px;
+}
 .smap__tiles {
   position: absolute;
   width: 768px;

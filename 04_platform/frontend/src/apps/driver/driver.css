@@ -923,6 +923,17 @@
   margin-top: 16px;
 }
 
+/* 2026-12-21 — a place shared from Google Maps: "Where to" and "Where from" side by side, one tap each. */
+.linkplace__ask {
+  margin: 12px 0 8px;
+}
+.linkplace__acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
 /* 2026-12-21 — Google Maps, to find the place in and share it back. */
 .routes__gmaps {
   margin: 12px 0 16px;

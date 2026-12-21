@@ -70,13 +70,17 @@ export interface StaticMapProps {
   point: GeoPoint;
   /** What the map shows, for a screen reader: "Map of where this hub is". */
   label: string;
+  /** 2026-12-21 — a step further out shows the streets around, for a place to be recognised at a glance. */
+  zoom?: number;
+  /** A taller box (240 pixels, still inside the six tiles), where the map is what is being checked. */
+  tall?: boolean;
 }
 
-export function StaticMap({ point, label }: StaticMapProps) {
-  const s = staticTiles(point);
+export function StaticMap({ point, label, zoom, tall }: StaticMapProps) {
+  const s = staticTiles(point, zoom);
   return (
     <div class="smap">
-      <div class="smap__view" role="img" aria-label={label}>
+      <div class={tall ? 'smap__view smap__view--tall' : 'smap__view'} role="img" aria-label={label}>
         <div class="smap__tiles" style={`left:calc(50% - ${Math.round(s.at.x)}px);top:calc(50% - ${Math.round(s.at.y)}px)`}>
           {s.tiles.map((tile) => (
             <img

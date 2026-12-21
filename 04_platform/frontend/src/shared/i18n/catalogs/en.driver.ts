@@ -296,7 +296,7 @@ export const enDriver = {
   'driver.shiftSheet.step.check': 'Daily check',
   'driver.shiftSheet.step.start': 'Your PIN',
   'driver.shiftSheet.later': 'Decide later',
-  'driver.linkPlace.title': 'A place from Google Maps',
+  'driver.linkPlace.title': 'From Google Maps',
   'driver.linkPlace.reading': 'Reading where the link points…',
   'driver.linkPlace.byName': 'Found by its name: check the pin is the right place.',
   'driver.linkPlace.ask': 'Use it as:',

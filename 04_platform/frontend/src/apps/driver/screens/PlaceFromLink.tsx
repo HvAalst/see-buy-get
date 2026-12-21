@@ -39,7 +39,9 @@ export function PlaceFromLinkSheet({ link, name, actions, onChoose, onClose }: {
   const choose = (as: GivenPlace['as']) => place && onChoose({ as, label, lat: place.lat, lng: place.lng });
 
   return (
-    <Sheet open onClose={onClose} title={t('driver.linkPlace.title')}>
+    // 2026-12-21 — quick to act on (the owner, from a phone): the place's name is the title, the map large enough to know
+    // the place by, and the two answers side by side.
+    <Sheet open onClose={onClose} title={label || t('driver.linkPlace.title')}>
       <div data-link-place={asking ? 'asking' : place ? 'found' : 'none'}>
         {asking ? (
           <p class="hint" role="status">
@@ -56,16 +58,17 @@ export function PlaceFromLinkSheet({ link, name, actions, onChoose, onClose }: {
         ) : null}
         {!asking && place ? (
           <>
-            {label ? <h3 class="scr__section">{label}</h3> : null}
-            <StaticMap point={{ lat: place.lat, lng: place.lng }} label={label || t('driver.linkPlace.title')} />
             {place.found === 'name' ? <Note tone="info" icon="pin" title={t('driver.linkPlace.byName')} /> : null}
-            <p class="card__note">{t('driver.linkPlace.ask')}</p>
-            <Button chevron={false} onClick={() => choose('to')}>
-              {t('driver.linkPlace.asTo')}
-            </Button>
-            <Button variant="outline" chevron={false} onClick={() => choose('from')}>
-              {t('driver.linkPlace.asFrom')}
-            </Button>
+            <StaticMap point={{ lat: place.lat, lng: place.lng }} label={label || t('driver.linkPlace.title')} zoom={14} tall />
+            <p class="hint linkplace__ask">{t('driver.linkPlace.ask')}</p>
+            <div class="linkplace__acts">
+              <Button chevron={false} onClick={() => choose('to')}>
+                {t('driver.linkPlace.asTo')}
+              </Button>
+              <Button variant="outline" chevron={false} onClick={() => choose('from')}>
+                {t('driver.linkPlace.asFrom')}
+              </Button>
+            </div>
           </>
         ) : null}
         <Button variant="link" onClick={onClose}>

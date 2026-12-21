@@ -238,7 +238,7 @@ export const words: Record<string, string> = {
   "driver.shiftSheet.step.check": "Ежедневна проверка",
   "driver.shiftSheet.step.start": "Вашият ПИН",
   "driver.shiftSheet.later": "Решете по-късно",
-  "driver.linkPlace.title": "Място от Google Maps",
+  "driver.linkPlace.title": "От Google Maps",
   "driver.linkPlace.reading": "Четем къде сочи връзката…",
   "driver.linkPlace.byName": "Намерено по името: проверете дали пинът е на правилното място.",
   "driver.linkPlace.ask": "Използвайте го като:",

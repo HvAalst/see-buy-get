@@ -238,7 +238,7 @@ export const words: Record<string, string> = {
   "driver.shiftSheet.step.check": "የዕለት ፍተሻ",
   "driver.shiftSheet.step.start": "የእርስዎ ፒን",
   "driver.shiftSheet.later": "በኋላ ይወስኑ",
-  "driver.linkPlace.title": "ከGoogle Maps የመጣ ቦታ",
+  "driver.linkPlace.title": "ከGoogle Maps",
   "driver.linkPlace.reading": "ሊንኩ የሚያመለክተውን ቦታ በማንበብ ላይ…",
   "driver.linkPlace.byName": "በስሙ ተገኝቷል፦ ፒኑ ትክክለኛው ቦታ ላይ መሆኑን ያረጋግጡ።",
   "driver.linkPlace.ask": "እንደሚከተለው ይጠቀሙበት፦",

@@ -238,7 +238,7 @@ export const words: Record<string, string> = {
   "driver.shiftSheet.step.check": "Ukaguzi wa kila siku",
   "driver.shiftSheet.step.start": "PIN yako",
   "driver.shiftSheet.later": "Amua baadaye",
-  "driver.linkPlace.title": "Mahali kutoka Google Maps",
+  "driver.linkPlace.title": "Kutoka Google Maps",
   "driver.linkPlace.reading": "Inasoma kiungo kinaelekeza wapi…",
   "driver.linkPlace.byName": "Imepatikana kwa jina lake: hakikisha pini iko mahali sahihi.",
   "driver.linkPlace.ask": "Itumie kama:",
