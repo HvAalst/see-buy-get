@@ -67,6 +67,12 @@ export class PayeeStandingRegistrar implements OnModuleInit {
      * fee is received from the importer and owed onward, so where money may not leave to the agent's own
      * country it stays on the books and the run says whose money it is and why it did not move.
      */
+    /**
+     * 2026-12-22 — A PARTNER'S WEEKLY STATEMENT IS PAID BY HAND (common practice: a supplier's statement is paid once, by one hand).
+     * What a company of ours owes a partner is booked under the partner's entity id; staff pay it by bank transfer and say so with
+     * its reference (PartnerStatementService.markPaid). The morning run would otherwise pay the same week a second time.
+     */
+    if (this.entities.find(payeeDid)?.kind === 'partner') return 'a partner’s weekly statement is paid by hand by staff, with the bank transfer’s reference (Partner statements)';
     const company = this.entities.byDid(payeeDid);
     if (company && !this.presence.can(company.jurisdiction, 'payouts')) {
       return `${company.name} is owed this, but we cannot pay out in ${company.jurisdiction ?? 'their country'} yet — it stays on the books until we can`;

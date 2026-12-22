@@ -1,4 +1,5 @@
 import { splitBySeller } from './bought-by';
+import { PayeeStandingRegistrar } from './payee-standing';
 import { PartnerStatementService, weekStartOf } from './partner-statement.service';
 import type { PartnerOwedLine } from './partner-ledger.service';
 
@@ -93,5 +94,14 @@ describe('what a company of ours owes a partner, week by week', () => {
     expect(posted.slice(-1)[0]).toMatchObject({ entityId: 'sbg-nl', kind: 'partner-statement-paid', lines: [{ code: 'payable.provider', counterparty: PARTNER.entityId, amount: 40 }, { code: 'cash.custody', amount: -40 }] });
     expect(() => svc.markPaid(PARTNER.entityId, closed.statementId, { by: 'Brian', reference: 'NL12INGB-0043' }, NOW)).toThrow(/was paid on 2026-11-30 by Amina/);
     expect(svc.statementsOf(PARTNER.entityId, NOW).unpaid).toEqual({});
+  });
+});
+
+describe('the morning payout run leaves a partner statement to staff', () => {
+  it('passes a partner by with why, so a week paid by hand is not paid a second time; a shop is still paid', () => {
+    const entities = { find: (id: string) => (id === PARTNER.entityId ? PARTNER : undefined), byDid: () => undefined };
+    const gate = new PayeeStandingRegistrar({ registerPayeeGate: () => undefined } as never, { list: () => [] } as never, { can: () => true } as never, entities as never);
+    expect(gate.reasonNotToPay(PARTNER.entityId)).toMatch(/paid by hand by staff/);
+    expect(gate.reasonNotToPay('did:shop:sofia')).toBeNull();
   });
 });
