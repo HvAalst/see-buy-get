@@ -147,7 +147,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   // 2026-11-02 — the bell in every phone app: a notice about something opens it in one tap.
   { id: 'notices-bell', apps: ['agent', 'mdp', 'fleet', 'driver', 'vendor', 'send'], group: 'daily', steps: 6, notes: ['careful', 'note', 'note'] },
   // A business's parcels (the user, 2026-10-29: "Billed to the business"; "A prepaid balance").
-  { id: 'business-parcels', apps: ['business'], group: 'daily', steps: 4, notes: ['why', 'note', 'note', 'note', 'note', 'note'] },
+  { id: 'business-parcels', apps: ['business'], group: 'daily', steps: 5, notes: ['why', 'note', 'note', 'note', 'note', 'note'] },
   { id: 'business-loads', apps: ['business'], group: 'freight', steps: 9, notes: ['why', 'note', 'note', 'note', 'note', 'note', 'note', 'note', 'note', 'note', 'note', 'note', 'note', 'note'] },
   // Coming in (inbound, reading A): what suppliers send to the business's own places, never its price.
   { id: 'business-coming-in', apps: ['business'], group: 'freight', steps: 5, notes: ['note', 'note', 'why'] },
@@ -307,7 +307,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'store-shipments-list', apps: ['vendor'], group: 'daily', steps: 4, notes: ['note'] },
   { id: 'hand-in-at-another-shop', apps: ['vendor', 'business'], group: 'daily', steps: 5, notes: ['note'] },
   { id: 'store-sent-as-freight', apps: ['vendor'], group: 'freight', steps: 5, notes: ['note', 'note'] },
-  { id: 'store-books', apps: ['vendor'], group: 'daily', steps: 4, notes: ['note'] },
+  { id: 'store-books', apps: ['vendor'], group: 'daily', steps: 5, notes: ['note'] },
   { id: 'store-dock', apps: ['vendor'], group: 'daily', steps: 6, notes: ['careful', 'note'] },
   { id: 'business-collect-from-your-place', apps: ['business'], group: 'daily', steps: 6, notes: ['note'] },
   { id: 'store-what-buyer-pays', apps: ['vendor'], group: 'start', steps: 5 },

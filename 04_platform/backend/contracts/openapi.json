@@ -7464,6 +7464,89 @@
         ]
       }
     },
+    "/v1/sbg/business/me/parcels/invoices": {
+      "get": {
+        "operationId": "BusinessParcel.invoices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreInvoiceList"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-22 — the parcel account's monthly invoices (store-invoice.ts), newest month first. Before ':parcelId', which would take the word.",
+        "tags": [
+          "BusinessParcel"
+        ]
+      }
+    },
+    "/v1/sbg/business/me/parcels/invoices/{invoiceId}/invoice.html": {
+      "get": {
+        "operationId": "BusinessParcel.invoicePage",
+        "parameters": [
+          {
+            "name": "invoiceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One monthly invoice as its printable page.",
+        "tags": [
+          "BusinessParcel"
+        ]
+      }
+    },
+    "/v1/sbg/business/me/parcels/statement.html": {
+      "get": {
+        "operationId": "BusinessParcel.statement",
+        "parameters": [
+          {
+            "name": "month",
+            "required": false,
+            "in": "query",
+            "description": "YYYY-MM, up to this month; this month where absent.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A month's statement of the parcel account as a page: the balance it began with, every movement, the balance it ended with.",
+        "tags": [
+          "BusinessParcel"
+        ]
+      }
+    },
     "/v1/sbg/business/me/parcels/price": {
       "get": {
         "operationId": "BusinessParcel.price",
@@ -49428,6 +49511,114 @@
         ]
       }
     },
+    "/v1/sbg/vendors/{id}/invoices": {
+      "get": {
+        "operationId": "StorePapers.monthlyInvoices",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreInvoiceList"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-22 — the store's monthly invoices (store-invoice.ts), newest month first. Its own records: staff do not read them.",
+        "tags": [
+          "StorePapers"
+        ]
+      }
+    },
+    "/v1/sbg/vendors/{id}/invoices/{invoiceId}/invoice.html": {
+      "get": {
+        "operationId": "StorePapers.monthlyInvoicePage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "invoiceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One monthly invoice as its printable page.",
+        "tags": [
+          "StorePapers"
+        ]
+      }
+    },
+    "/v1/sbg/vendors/{id}/statement.html": {
+      "get": {
+        "operationId": "StorePapers.statement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "required": false,
+            "in": "query",
+            "description": "YYYY-MM, up to this month; this month where absent.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A month's statement of account as a page: the balance it began with, every movement, the balance it ended with.",
+        "tags": [
+          "StorePapers"
+        ]
+      }
+    },
     "/v1/sbg/dispatch/freight/{id}/passages": {
       "post": {
         "operationId": "LoadPassage.record",
@@ -64653,6 +64844,75 @@
         "required": [
           "items",
           "total"
+        ]
+      },
+      "StoreInvoiceRow": {
+        "type": "object",
+        "properties": {
+          "invoiceId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "test": {
+            "type": "boolean"
+          },
+          "month": {
+            "type": "string",
+            "description": "The month invoiced, YYYY-MM."
+          },
+          "issuedAt": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "gross": {
+            "type": "number",
+            "description": "Tax included; below zero where more was given back than sold."
+          },
+          "tax": {
+            "type": "number"
+          },
+          "lines": {
+            "type": "number",
+            "description": "How many lines: parcels, fees and money given back."
+          },
+          "seller": {
+            "type": "string",
+            "description": "The company of ours it is from."
+          }
+        },
+        "required": [
+          "invoiceId",
+          "number",
+          "test",
+          "month",
+          "issuedAt",
+          "currency",
+          "gross",
+          "tax",
+          "lines",
+          "seller"
+        ]
+      },
+      "StoreInvoiceList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreInvoiceRow"
+            }
+          },
+          "perSale": {
+            "type": "boolean",
+            "description": "Where invoices are made by the tax authority instead, sale by sale (Kenya: KRA eTIMS)."
+          }
+        },
+        "required": [
+          "items"
         ]
       },
       "ParcelDoorPrice": {
@@ -109284,10 +109544,10 @@
             "enum": [
               "no_account",
               "paid",
+              "not_eur",
               "not_booking",
               "handed_in",
-              "not_here",
-              "not_eur"
+              "not_here"
             ],
             "type": "string"
           },

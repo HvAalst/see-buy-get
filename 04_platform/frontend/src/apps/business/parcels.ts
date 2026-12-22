@@ -227,6 +227,9 @@ export interface SendParcel {
   noGoodsWithOwnRules?: boolean;
 }
 
+/** 2026-12-22 — the monthly invoices of a parcel account (shared/MonthlyInvoices.tsx reads them). */
+export type MonthlyInvoices = import('../../shared/MonthlyInvoices').MonthlyInvoiceList;
+
 export interface ParcelsApi {
   account: () => Promise<Result<ParcelAccount>>;
   open: () => Promise<Result<ParcelAccount>>;
@@ -237,6 +240,10 @@ export interface ParcelsApi {
   pay: (parcelId: string) => Promise<Result<ParcelSent>>;
   label: (parcelId: string) => Promise<Result<{ parcelId: string; svg: string; qrPayload: string }>>;
   book: (q?: { q?: string; limit?: number; offset?: number; type?: string }) => Promise<Result<{ items: ParcelBookLine[]; total: number; balance?: number | null }>>;
+  /** 2026-12-22 — the account's monthly invoices, one as its page, and a month's statement as a page. */
+  invoices: () => Promise<Result<MonthlyInvoices>>;
+  invoicePage: (invoiceId: string) => Promise<Result<string>>;
+  statementPage: (month?: string) => Promise<Result<string>>;
   callOffPreview: (parcelId: string, backTo?: 'door') => Promise<Result<ParcelCallOff>>;
   movePreview: (parcelId: string, to: string) => Promise<Result<ParcelMove>>;
   move: (parcelId: string, to: string, expectedTotal: number) => Promise<Result<{ parcelId: string; moved: true; now: number; currency?: string }>>;
@@ -281,6 +288,9 @@ export function parcelsApi(sbg: SbgClient): ParcelsApi {
     label: (parcelId) => call((c) => c.GET(`/v1/sbg/business/me/parcels/${id(parcelId)}/label` as never, {} as never) as never),
     book: (q: { q?: string; limit?: number; offset?: number; type?: string } = {}) =>
       call((c) => c.GET('/v1/sbg/business/me/parcels/book' as never, { params: { query: { ...(q.q?.trim() ? { q: q.q.trim() } : {}), ...(q.type ? { type: q.type } : {}), limit: String(q.limit ?? 20), offset: String(q.offset ?? 0) } } } as never) as never),
+    invoices: () => call((c) => c.GET('/v1/sbg/business/me/parcels/invoices' as never, {} as never) as never),
+    invoicePage: (invoiceId) => call((c) => c.GET(`/v1/sbg/business/me/parcels/invoices/${encodeURIComponent(invoiceId)}/invoice.html` as never, { parseAs: 'text' } as never) as never),
+    statementPage: (month) => call((c) => c.GET('/v1/sbg/business/me/parcels/statement.html' as never, { params: { query: month ? { month } : {} }, parseAs: 'text' } as never) as never),
     movePreview: (parcelId, to) => call((c) => c.GET(`/v1/sbg/business/me/parcels/${id(parcelId)}/move` as never, { params: { query: { to } } } as never) as never),
     move: (parcelId, to, expectedTotal) => call((c) => c.POST(`/v1/sbg/business/me/parcels/${id(parcelId)}/move` as never, { body: { to, expectedTotal } } as never) as never),
     callOffPreview: (parcelId, backTo) => call((c) => c.GET(`/v1/sbg/business/me/parcels/${id(parcelId)}/call-off` as never, { params: { query: backTo ? { backTo } : {} } } as never) as never),

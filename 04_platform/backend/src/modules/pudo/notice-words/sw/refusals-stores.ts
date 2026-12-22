@@ -107,6 +107,7 @@ export const SW_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.fiscalInvoice.thisInvoiceIsRecordedWith': 'Ankara hii imerekodiwa na KRA',
   'refuse.fiscalInvoice.etimsIsNotSetUp': 'eTIMS haijawekwa kwenye seva hii: hakuna kinachotumwa KRA',
   'refuse.fiscalInvoice.noSuchInvoice': 'Hakuna ankara kama hiyo',
+  'refuse.storeInvoice.month': 'Chagua mwezi hadi huu, ulioandikwa kama mwaka-mwezi',
   'refuse.fiscalInvoice.onlyAShopOrA': 'Duka au store pekee ndilo hutoa nambari yake ya kodi, kupitia akaunti yake yenyewe',
   'refuse.fiscalInvoice.noTaxNumberIsAsked': 'Biashara ya nchi yako haiombwi nambari ya kodi',
   'refuse.fiscalInvoice.aIsALetterNine': '{name} ni herufi, tarakimu tisa na herufi, kama {example}',

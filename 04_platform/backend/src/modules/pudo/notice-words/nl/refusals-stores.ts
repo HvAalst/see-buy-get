@@ -107,6 +107,7 @@ export const NL_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.fiscalInvoice.thisInvoiceIsRecordedWith': 'Deze factuur is vastgelegd bij de KRA',
   'refuse.fiscalInvoice.etimsIsNotSetUp': 'eTIMS is op deze server niet ingesteld: er wordt niets naar de KRA gestuurd',
   'refuse.fiscalInvoice.noSuchInvoice': 'Die factuur bestaat niet',
+  'refuse.storeInvoice.month': 'Kies een maand tot en met deze, geschreven als jaar-maand',
   'refuse.fiscalInvoice.onlyAShopOrA': 'Alleen een winkel of webwinkel geeft zijn eigen belastingnummer op, vanuit zijn eigen aanmelding',
   'refuse.fiscalInvoice.noTaxNumberIsAsked': 'In jouw land wordt van een bedrijf geen belastingnummer gevraagd',
   'refuse.fiscalInvoice.aIsALetterNine': 'Een {name} is een letter, negen cijfers en een letter, zoals {example}',

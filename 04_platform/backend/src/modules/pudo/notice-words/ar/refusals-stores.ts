@@ -108,6 +108,7 @@ export const AR_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.fiscalInvoice.thisInvoiceIsRecordedWith': 'هذه الفاتورة مسجّلة لدى KRA',
   'refuse.fiscalInvoice.etimsIsNotSetUp': 'eTIMS غير مُعدّ على هذا الخادم: لا يُرسل شيء إلى KRA',
   'refuse.fiscalInvoice.noSuchInvoice': 'لا توجد فاتورة كهذه',
+  'refuse.storeInvoice.month': 'اختر شهرًا حتى هذا الشهر، مكتوبًا بصيغة سنة-شهر',
   'refuse.fiscalInvoice.onlyAShopOrA': 'المحل أو المتجر الإلكتروني وحده يعطي رقمه الضريبي، من تسجيل دخوله الخاص',
   'refuse.fiscalInvoice.noTaxNumberIsAsked': 'لا يُطلب رقم ضريبي من نشاط تجاري في بلدك',
   'refuse.fiscalInvoice.aIsALetterNine': '{name} حرف ثم تسعة أرقام ثم حرف، مثل {example}',

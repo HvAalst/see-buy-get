@@ -1005,6 +1005,11 @@ export function useVendorApp() {
     [client, creds, showPaper],
   );
 
+  /** 2026-12-22 — the store's monthly invoices, one as its page, and a month's statement as a page (shared/MonthlyInvoices). */
+  const monthlyInvoices = useCallback(async (): Promise<{ data?: unknown; error?: unknown }> => (client && creds ? client.api.monthlyInvoices(creds.vendorId) : { error: true }), [client, creds]);
+  const monthlyInvoicePage = useCallback(async (invoiceId: string): Promise<{ data?: unknown; error?: unknown }> => (client && creds ? client.api.monthlyInvoicePage(creds.vendorId, invoiceId) : { error: true }), [client, creds]);
+  const statementPage = useCallback(async (month?: string): Promise<{ data?: unknown; error?: unknown }> => (client && creds ? client.api.statementPage(creds.vendorId, month) : { error: true }), [client, creds]);
+
   /** Derive the size tier live once all four measurements are in. */
   const classify = useCallback(async () => {
     if (!client) return;
@@ -1930,6 +1935,9 @@ export function useVendorApp() {
       startMint,
       setForm,
       printPapers,
+      monthlyInvoices,
+      monthlyInvoicePage,
+      statementPage,
       classify,
       toStep,
       pickDest,

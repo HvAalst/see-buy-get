@@ -108,6 +108,7 @@ export const FR_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.fiscalInvoice.thisInvoiceIsRecordedWith': 'Cette facture est enregistrée auprès de la KRA',
   'refuse.fiscalInvoice.etimsIsNotSetUp': 'eTIMS n’est pas configuré sur ce serveur : rien n’est envoyé à la KRA',
   'refuse.fiscalInvoice.noSuchInvoice': 'Cette facture n’existe pas',
+  'refuse.storeInvoice.month': 'Choisissez un mois jusqu’à celui-ci, écrit sous la forme année-mois',
   'refuse.fiscalInvoice.onlyAShopOrA': 'Seul un point relais ou une boutique en ligne donne son propre numéro fiscal, depuis sa propre connexion',
   'refuse.fiscalInvoice.noTaxNumberIsAsked': 'Aucun numéro fiscal n’est demandé à une entreprise dans votre pays',
   'refuse.fiscalInvoice.aIsALetterNine': 'Un {name} est une lettre, neuf chiffres et une lettre, comme {example}',

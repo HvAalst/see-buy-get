@@ -1,0 +1,238 @@
+import type { BooksService } from '../../foundation/books/books.service';
+import { ACCOUNT_CODES } from '../../foundation/books/books.types';
+import type { EntityService } from '../../foundation/entity/entity.service';
+import type { PaymentHubService } from '../../foundation/payment-hub/payment-hub.service';
+import type { NotificationService } from './notification.service';
+import type { ParcelService } from './parcel.service';
+import { rateOf, statementOf, totalsOf, whatOf, type StoreInvoiceLine } from './store-invoice';
+import { StoreInvoiceService } from './store-invoice.service';
+import type { VendorService, VendorSettlement } from './vendor.service';
+
+/*
+ * 2026-12-22 — A STORE'S AND A BUSINESS'S MONTHLY INVOICE (the money audit, slice 4). What is held to here: a month that has
+ * ended is invoiced once per store and company of ours, never the month still running; its lines are the month's carriage,
+ * holding, hub receiving and top-up fees, and money given back as credit lines, each with the tax the books hold for it; a
+ * top-up itself and a damage payout are no sale; Kenya is left out (eTIMS invoices each sale); numbers run unbroken per company
+ * and year in a series of their own, and test money has its own series again; only the store it is made out to reads it; a
+ * business is named by its company record and told in its own app; the statement carries the balance from month to month.
+ */
+const NL = { entityId: 'ent_nl', name: 'SeeBuyGet Nederland', jurisdiction: 'NL', tax: { ratePct: 0.21, label: 'BTW' }, record: { legalName: 'SeeBuyGet Nederland B.V.', registrationNumber: '90000001', registeredAddress: { line1: 'Herengracht 1', postalCode: '1015 BA', city: 'Amsterdam', country: 'NL' }, taxRegistrations: [{ kind: 'vat', number: 'NL000000001B01' }] } };
+const BE = { entityId: 'ent_be', name: 'SeeBuyGet België', jurisdiction: 'BE', tax: { ratePct: 0.21, label: 'BTW' } };
+const KE = { entityId: 'ent_ke', name: 'SeeBuyGet Kenya', jurisdiction: 'KE', tax: { ratePct: 0.16, label: 'VAT' } };
+const BIZ = { entityId: 'ent_biz', name: 'Bakkerij De Korst', jurisdiction: 'NL', record: { legalName: 'Bakkerij De Korst B.V.', registrationNumber: '81234567', registeredAddress: { line1: 'Markt 4', postalCode: '3511 AA', city: 'Utrecht', country: 'NL' }, taxRegistrations: [{ kind: 'vat', number: 'NL812345678B01' }] } };
+
+const STORE = { vendorId: 'v_store', did: 'did:glos:store', name: 'Fietsen <Utrecht>', address: 'Oudegracht 10, Utrecht', country: 'NL', entityId: 'ent_nl' };
+const OTHER = { vendorId: 'v_other', did: 'did:glos:other', name: 'Ander', country: 'NL', entityId: 'ent_nl' };
+const KSTORE = { vendorId: 'v_ke', did: 'did:glos:ke', name: 'Duka', country: 'KE', entityId: 'ent_ke' };
+const BSTORE = { vendorId: 'v_biz', did: 'did:glos:biz-account', name: 'Bakkerij De Korst', country: 'NL', entityId: 'ent_nl', business: { entityId: 'ent_biz', did: 'did:glos:biz' } };
+
+interface Entry { entityId: string; kind: string; taxMinor: number }
+
+function aWorld(rows: VendorSettlement[], entries: Record<string, Entry>, opts: { live?: boolean } = {}) {
+  const told: Array<{ did: string; title: string; body: string; kind: string }> = [];
+  const vendorsById: Record<string, unknown> = { v_store: STORE, v_other: OTHER, v_ke: KSTORE, v_biz: BSTORE };
+  const companies: Record<string, unknown> = { ent_nl: NL, ent_be: BE, ent_ke: KE, ent_biz: BIZ };
+  const vendors = {
+    everySettlement: () => rows,
+    has: (id: string) => id in vendorsById,
+    get: (id: string) => {
+      if (!(id in vendorsById)) throw new Error('no such store');
+      return vendorsById[id];
+    },
+    settlementsFor: (id: string) => rows.filter((r) => r.vendorId === id).reverse(),
+    entityIdOrNone: (v: { entityId?: string }) => v.entityId,
+    currencyOf: (v: { entityId?: string }) => (v.entityId === 'ent_ke' ? 'KES' : 'EUR'),
+  } as unknown as VendorService;
+  const books = {
+    entry: (id: string) => {
+      const e = entries[id];
+      if (!e) return undefined;
+      return { entryId: id, entityId: e.entityId, currency: e.entityId === 'ent_ke' ? 'KES' : 'EUR', kind: e.kind, ref: 'r', at: '', lines: [{ accountId: 'rev', amount: -1000 }, { accountId: 'tax', amount: e.taxMinor }] };
+    },
+    accountById: (id: string) => ({ code: id === 'tax' ? ACCOUNT_CODES.PAYABLE_TAX : ACCOUNT_CODES.REVENUE }),
+  } as unknown as BooksService;
+  const entities = { find: (id?: string) => (id ? companies[id] : undefined) } as unknown as EntityService;
+  const parcels = {
+    get: (id: string) => {
+      if (id === 'p_gone') throw new Error('gone');
+      return { parcelId: id, taxPct: 0.21 };
+    },
+  } as unknown as ParcelService;
+  const hub = { account: () => ({ live: opts.live ?? true }) } as unknown as PaymentHubService;
+  const notifications = { notify: async (did: string, n: { title: string; body: string; kind: string }) => void told.push({ did, title: n.title, body: n.body, kind: n.kind }) } as unknown as NotificationService;
+  return { svc: new StoreInvoiceService(vendors, books, entities, parcels, hub, notifications), told };
+}
+
+let n = 0;
+const row = (over: Partial<VendorSettlement>): VendorSettlement => ({ id: `s${++n}`, vendorId: 'v_store', country: 'NL', type: 'BILLING', sign: '-', amount: 12.1, currency: 'EUR', at: '2026-10-05T10:00:00Z', ...over });
+
+const OCTOBER_ROWS = [
+  row({ type: 'TOP_UP', sign: '+', amount: 100, entryId: 'e_top', at: '2026-10-01T08:00:00Z' }),
+  row({ type: 'TOP_UP_FEE', sign: '-', amount: 1.21, entryId: 'e_top', at: '2026-10-01T08:00:00Z' }),
+  row({ type: 'BILLING', sign: '-', amount: 12.1, entryId: 'e_ship', parcelId: 'p_1', at: '2026-10-05T10:00:00Z' }),
+  row({ type: 'BILLING', sign: '-', amount: 3.63, entryId: 'e_hold', parcelId: 'p_1', at: '2026-10-09T10:00:00Z' }),
+  row({ type: 'REBATE', sign: '+', amount: 2.42, entryId: 'e_reb', parcelId: 'p_1', at: '2026-10-12T10:00:00Z' }),
+  row({ type: 'CLAIM', sign: '+', amount: 5, entryId: 'e_claim', parcelId: 'p_1', at: '2026-10-20T10:00:00Z' }),
+  row({ type: 'BILLING', sign: '-', amount: 12.1, entryId: 'e_nov', parcelId: 'p_2', at: '2026-11-03T10:00:00Z' }),
+];
+const OCTOBER_ENTRIES: Record<string, Entry> = {
+  e_top: { entityId: 'ent_nl', kind: 'top-up', taxMinor: -21 },
+  e_ship: { entityId: 'ent_nl', kind: 'shipping', taxMinor: -210 },
+  e_hold: { entityId: 'ent_nl', kind: 'holding', taxMinor: -63 },
+  e_reb: { entityId: 'ent_nl', kind: 'rebate', taxMinor: 42 },
+  e_claim: { entityId: 'ent_nl', kind: 'claim', taxMinor: 0 },
+  e_nov: { entityId: 'ent_nl', kind: 'shipping', taxMinor: -210 },
+};
+
+const NOV_15 = Date.parse('2026-11-15T09:00:00Z');
+
+describe('a store’s monthly invoice: the pure parts', () => {
+  it('names each line from its row and the books entry: carriage, holding, a hub’s receiving, the top-up fee, money given back', () => {
+    expect(whatOf({ type: 'BILLING' }, 'shipping')).toBe('shipment');
+    expect(whatOf({ type: 'BILLING' }, 'holding')).toBe('holding');
+    expect(whatOf({ type: 'BILLING' }, 'hub-receiving')).toBe('hub_receiving');
+    expect(whatOf({ type: 'TOP_UP_FEE' }, 'top-up')).toBe('top_up_fee');
+    expect(whatOf({ type: 'REBATE' }, 'rebate')).toBe('rebate');
+    expect(whatOf({ type: 'TOP_UP' }, 'top-up')).toBeUndefined();
+    expect(whatOf({ type: 'CLAIM' }, 'claim')).toBeUndefined();
+  });
+
+  it('a rate that gives back the tax to the cent: the parcel’s own or the company’s, else the figures’ own', () => {
+    expect(rateOf(10, 2.1, [0.21])).toBe(0.21);
+    expect(rateOf(10, 0.9, [0.21, 0.09])).toBe(0.09);
+    expect(rateOf(10, 1.6, [0.21])).toBe(0.16);
+    expect(rateOf(-2, -0.42, [0.21])).toBe(0.21);
+    expect(rateOf(10, 0, [0.21])).toBe(0);
+    // 0.95 × 21% is 0.1995, booked as 0.20: the figures alone would say 21.05%.
+    expect(rateOf(0.95, 0.2, [0.21])).toBe(0.21);
+    expect(rateOf(0.95, 0.2, [])).toBe(0.2105);
+  });
+
+  it('totals: the sums of the lines, and per rate the amount before tax and the tax', () => {
+    const lines: StoreInvoiceLine[] = [
+      { at: 'a', what: 'shipment', gross: 12.1, tax: 2.1, net: 10, rate: 0.21 },
+      { at: 'b', what: 'holding', gross: 1.09, tax: 0.09, net: 1, rate: 0.09 },
+      { at: 'c', what: 'rebate', gross: -2.42, tax: -0.42, net: -2, rate: 0.21 },
+    ];
+    expect(totalsOf(lines)).toEqual({ gross: 10.77, tax: 1.77, net: 9, rates: [{ rate: 0.21, net: 8, tax: 1.68 }, { rate: 0.09, net: 1, tax: 0.09 }] });
+  });
+
+  it('the statement: the balance it began with, every movement with the balance after it, and the balance it ended with', () => {
+    const st = statementOf(OCTOBER_ROWS.filter((r) => r.vendorId === 'v_store'), '2026-11', 'EUR');
+    expect(st.opening).toBe(90.48);
+    expect(st.lines).toEqual([{ at: '2026-11-03T10:00:00Z', type: 'BILLING', sign: '-', amount: 12.1, parcelId: 'p_2', balance: 78.38 }]);
+    expect(st).toMatchObject({ moneyIn: 0, moneyOut: 12.1, closing: 78.38 });
+    const oct = statementOf(OCTOBER_ROWS, '2026-10', 'EUR');
+    expect(oct).toMatchObject({ opening: 0, moneyIn: 107.42, moneyOut: 16.94, closing: 90.48 });
+    expect(oct.lines).toHaveLength(6);
+  });
+});
+
+describe('a store’s monthly invoice: made once a month', () => {
+  it('a month that has ended, once: its sales and money given back, with the books’ tax; not a top-up, a payout, or the month still running', async () => {
+    const w = aWorld(OCTOBER_ROWS, OCTOBER_ENTRIES);
+    const [inv, ...more] = await w.svc.issueDue(NOV_15);
+    expect(more).toEqual([]);
+    expect(inv).toMatchObject({ number: 'NL-2026-S00001', test: false, vendorId: 'v_store', entityId: 'ent_nl', month: '2026-10', currency: 'EUR', taxLabel: 'BTW', gross: 14.52, tax: 2.52, net: 12 });
+    expect(inv.lines.map((l) => [l.what, l.gross, l.tax, l.rate])).toEqual([
+      ['top_up_fee', 1.21, 0.21, 0.21],
+      ['shipment', 12.1, 2.1, 0.21],
+      ['holding', 3.63, 0.63, 0.21],
+      ['rebate', -2.42, -0.42, 0.21],
+    ]);
+    expect(inv.rates).toEqual([{ rate: 0.21, net: 12, tax: 2.52 }]);
+    expect(inv.seller).toEqual({ name: 'SeeBuyGet Nederland B.V.', registrationNumber: '90000001', vatNumber: 'NL000000001B01', address: 'Herengracht 1, 1015 BA Amsterdam, NL' });
+    expect(inv.buyer).toEqual({ name: 'Fietsen <Utrecht>', address: 'Oudegracht 10, Utrecht' });
+    expect(w.told).toEqual([expect.objectContaining({ did: 'did:glos:store', kind: 'store_invoice', title: 'Invoice NL-2026-S00001: what you bought in October 2026' })]);
+    expect(w.told[0].body).toContain('It is in Books, under Invoices.');
+    expect(await w.svc.issueDue(NOV_15 + 3_600_000)).toEqual([]);
+    expect(w.svc.listFor('v_store').items).toEqual([expect.objectContaining({ number: 'NL-2026-S00001', month: '2026-10', gross: 14.52, tax: 2.52, lines: 4, seller: 'SeeBuyGet Nederland B.V.' })]);
+  });
+
+  it('the page: Dutch and English for a Dutch seller, every figure from the record, paid from the balance; only to its own store', async () => {
+    const w = aWorld(OCTOBER_ROWS, OCTOBER_ENTRIES);
+    const [inv] = await w.svc.issueDue(NOV_15);
+    const page = w.svc.html(inv.invoiceId, 'v_store');
+    expect(page).toContain('Factuur / Invoice NL-2026-S00001');
+    expect(page).toContain('oktober 2026 / October 2026');
+    expect(page).toContain('BTW 21%');
+    expect(page).toContain('EUR 14,52');
+    expect(page).toContain('Btw-nummer / VAT number: NL000000001B01');
+    expect(page).toContain('Voldaan: betaald uit je tegoed bij ons.');
+    expect(page).toContain('Fietsen &lt;Utrecht&gt;');
+    expect(page).not.toContain('TESTFACTUUR');
+    expect(() => w.svc.html(inv.invoiceId, 'v_other')).toThrow(expect.objectContaining({ code: 'NOT_FOUND' }));
+    expect(() => w.svc.html('si_nothing', 'v_store')).toThrow();
+  });
+
+  it('test money: a test invoice in a series of its own, said so on the page', async () => {
+    const w = aWorld(OCTOBER_ROWS, OCTOBER_ENTRIES, { live: false });
+    const [inv] = await w.svc.issueDue(NOV_15);
+    expect(inv).toMatchObject({ number: 'TEST-NL-2026-S00001', test: true });
+    expect(w.svc.html(inv.invoiceId, 'v_store')).toContain('TESTFACTUUR');
+    expect(w.told[0].title).toBe('Test invoice TEST-NL-2026-S00001: what you bought in October 2026');
+  });
+
+  it('numbers run on per company and year, and each company of ours that sold invoices its own', async () => {
+    const rows = [
+      row({ entryId: 'a1', at: '2026-09-02T10:00:00Z', parcelId: 'p_a' }),
+      row({ entryId: 'a2', at: '2026-10-02T10:00:00Z', parcelId: 'p_b' }),
+      row({ entryId: 'b1', at: '2026-10-03T10:00:00Z', parcelId: 'p_c' }),
+      row({ entryId: 'o1', vendorId: 'v_other', at: '2026-10-04T10:00:00Z', parcelId: 'p_d' }),
+    ];
+    const w = aWorld(rows, { a1: { entityId: 'ent_nl', kind: 'shipping', taxMinor: -210 }, a2: { entityId: 'ent_nl', kind: 'shipping', taxMinor: -210 }, b1: { entityId: 'ent_be', kind: 'shipping', taxMinor: -210 }, o1: { entityId: 'ent_nl', kind: 'shipping', taxMinor: -210 } });
+    const made = await w.svc.issueDue(NOV_15);
+    expect(made.map((i) => [i.vendorId, i.month, i.number])).toEqual([
+      ['v_other', '2026-10', 'NL-2026-S00001'],
+      ['v_store', '2026-09', 'NL-2026-S00002'],
+      ['v_store', '2026-10', 'BE-2026-S00001'],
+      ['v_store', '2026-10', 'NL-2026-S00003'],
+    ]);
+    expect(made.find((i) => i.entityId === 'ent_be')?.buyer.name).toBe('Fietsen <Utrecht>');
+    expect(w.svc.html(made[2].invoiceId, 'v_store')).toContain('<h1>Invoice BE-2026-S00001</h1>');
+  });
+
+  it('Kenya is left out: eTIMS gives every sale there its own tax invoice, and the list says so', async () => {
+    const rows = [row({ vendorId: 'v_ke', country: 'KE', currency: 'KES', amount: 116, entryId: 'k1', at: '2026-10-02T10:00:00Z', parcelId: 'p_k' })];
+    const w = aWorld(rows, { k1: { entityId: 'ent_ke', kind: 'shipping', taxMinor: -1600 } });
+    expect(await w.svc.issueDue(NOV_15)).toEqual([]);
+    expect(w.svc.listFor('v_ke')).toEqual({ items: [], perSale: true });
+    expect(w.svc.listFor('v_store')).toEqual({ items: [] });
+  });
+
+  it('money given back alone is a credit invoice: below zero, put back on the balance', async () => {
+    const w = aWorld([row({ type: 'REBATE', sign: '+', amount: 2.42, entryId: 'r1', parcelId: 'p_gone', at: '2026-10-12T10:00:00Z' })], { r1: { entityId: 'ent_nl', kind: 'rebate', taxMinor: 42 } });
+    const [inv] = await w.svc.issueDue(NOV_15);
+    expect(inv).toMatchObject({ gross: -2.42, tax: -0.42, net: -2 });
+    expect(inv.lines[0].rate).toBe(0.21);
+    const page = w.svc.html(inv.invoiceId, 'v_store');
+    expect(page).toContain('Creditfactuur / Credit invoice');
+    expect(page).toContain('Teruggezet op je tegoed.');
+  });
+
+  it('a business: named by its company record, and told in its own app', async () => {
+    const w = aWorld([row({ vendorId: 'v_biz', entryId: 'z1', parcelId: 'p_z', at: '2026-10-02T10:00:00Z' })], { z1: { entityId: 'ent_nl', kind: 'shipping', taxMinor: -210 } });
+    const [inv] = await w.svc.issueDue(NOV_15);
+    expect(inv.buyer).toEqual({ name: 'Bakkerij De Korst B.V.', registrationNumber: '81234567', vatNumber: 'NL812345678B01', address: 'Markt 4, 3511 AA Utrecht, NL' });
+    expect(w.told).toEqual([expect.objectContaining({ did: 'did:glos:biz', kind: 'store_invoice' })]);
+    expect(w.told[0].body).toContain('It is in Parcels, under Invoices.');
+  });
+});
+
+describe('a month’s statement of account', () => {
+  it('this month where none is asked; a month up to this one; refused past it or written otherwise', () => {
+    const w = aWorld(OCTOBER_ROWS, OCTOBER_ENTRIES);
+    const now = w.svc.statement('v_store', undefined, NOV_15);
+    expect(now).toContain('Rekeningoverzicht / Statement of account');
+    expect(now).toContain('november 2026 / November 2026');
+    expect(now).toContain('EUR 90,48');
+    expect(now).toContain('EUR 78,38');
+    const oct = w.svc.statement('v_store', '2026-10', NOV_15);
+    expect(oct).toContain('Schadevergoeding / Damage payout');
+    expect(oct).toContain('Opwaardering / Top-up');
+    expect(oct).toContain('geen factuur');
+    const empty = w.svc.statement('v_store', '2026-08', NOV_15);
+    expect(empty).toContain('Geen bewegingen in deze maand.');
+    for (const bad of ['2026-12', '2026-13', '26-10', 'oktober']) expect(() => w.svc.statement('v_store', bad, NOV_15)).toThrow(expect.objectContaining({ code: 'VALIDATION_FAILED' }));
+  });
+});

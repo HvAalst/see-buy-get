@@ -219,6 +219,13 @@ export function createVendorApi(sbg: SbgClient) {
     papersPage: (vendorId: string, parcelId: string) =>
       sbg.request((c) => c.GET('/v1/sbg/vendors/{id}/parcels/{parcelId}/invoice.html', { params: { path: { id: vendorId, parcelId } }, parseAs: 'text' })) as Promise<{ data?: string; error?: unknown }>,
 
+    /** 2026-12-22 — the store's monthly invoices, newest month first; one as its page; a month's statement as a page. */
+    monthlyInvoices: (vendorId: string) => sbg.request((c) => c.GET('/v1/sbg/vendors/{id}/invoices', { params: { path: { id: vendorId } } })),
+    monthlyInvoicePage: (vendorId: string, invoiceId: string) =>
+      sbg.request((c) => c.GET('/v1/sbg/vendors/{id}/invoices/{invoiceId}/invoice.html', { params: { path: { id: vendorId, invoiceId } }, parseAs: 'text' })) as Promise<{ data?: string; error?: unknown }>,
+    statementPage: (vendorId: string, month?: string) =>
+      sbg.request((c) => c.GET('/v1/sbg/vendors/{id}/statement.html', { params: { path: { id: vendorId }, query: month ? { month } : {} }, parseAs: 'text' })) as Promise<{ data?: string; error?: unknown }>,
+
     /** Derive the size tier from dimensions + weight — the live preview for the mint form. */
     classify: (l: number, w: number, h: number, kg: number) =>
       sbg.request((c) => c.POST('/v1/sbg/size/classify', { body: { l, w, h, kg } })),

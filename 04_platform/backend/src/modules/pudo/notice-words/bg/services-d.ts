@@ -77,6 +77,9 @@ export const BG_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'feeInvoice.kind.invoice': 'Фактура',
   'feeInvoice.told.title': '{kind} {number}: нашата такса за {month}',
   'feeInvoice.told.body': '{sum} за {n, plural, one {# плащане} other {# плащания}} през Mollie, с включен данък. Вече е платено: Mollie я взе от плащанията. Намирате я в Настройки, под Mollie.',
+  'storeInvoice.told.title': '{kind} {number}: какво купихте през {month}',
+  'storeInvoice.told.bodyStore': '{sum} с включен данък, {n, plural, one {# ред} other {# реда}}. Няма нищо за плащане: уредено е от Вашия баланс. Намирате я в Сметки, под Фактури.',
+  'storeInvoice.told.bodyBusiness': '{sum} с включен данък, {n, plural, one {# ред} other {# реда}}. Няма нищо за плащане: уредено е от Вашия баланс. Намирате я в Пратки, под Фактури.',
 
   'shopStaff.fingerprintOff.title': 'Отключването с отпечатък е изключено на един от телефоните Ви',
   'shopStaff.fingerprintOff.body': 'Отключването с отпечатък беше изключено на телефона или браузъра, потвърдени на {day}, защото колега е влязъл {where} на него: иначе всеки, който може да отключи този телефон, би могъл да влезе като {as}. Паролата работи там както преди.',

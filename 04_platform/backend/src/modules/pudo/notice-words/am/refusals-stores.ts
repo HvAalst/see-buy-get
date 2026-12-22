@@ -107,6 +107,7 @@ export const AM_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.fiscalInvoice.thisInvoiceIsRecordedWith': 'ይህ ደረሰኝ በKRA ተመዝግቧል',
   'refuse.fiscalInvoice.etimsIsNotSetUp': 'eTIMS በዚህ አገልጋይ ላይ አልተዘጋጀም፦ ወደ KRA ምንም አይላክም',
   'refuse.fiscalInvoice.noSuchInvoice': 'እንደዚህ ያለ ደረሰኝ የለም',
+  'refuse.storeInvoice.month': 'እስከዚህ ወር ድረስ ያለ ወር ይምረጡ፣ እንደ ዓመት-ወር ተጽፎ',
   'refuse.fiscalInvoice.onlyAShopOrA': 'የራሱን የግብር ቁጥር የሚሰጠው ሱቅ ወይም መደብር ብቻ ነው፣ በራሱ መግቢያ',
   'refuse.fiscalInvoice.noTaxNumberIsAsked': 'በአገርዎ ካለ ንግድ የግብር ቁጥር አይጠየቅም',
   'refuse.fiscalInvoice.aIsALetterNine': '{name} አንድ ፊደል፣ ዘጠኝ አኃዞችና አንድ ፊደል ነው፣ ልክ እንደ {example}',

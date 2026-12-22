@@ -310,6 +310,11 @@ export const NOTIFICATION_KINDS = [
    * to — the courier, or the fleet. Already paid: Mollie took the fee from the payments. In Settings, under Mollie.
    */
   'fee_invoice',
+  /**
+   * 2026-12-22 — a month's invoice to a store or a business, for what it bought from the company of ours that settles it:
+   * paid from its balance already. In the Store app's Books, or the Business app's Parcels, under Invoices.
+   */
+  'store_invoice',
   /** A fleet offered this driver a place, or took the offer back. Only the driver can answer it, so only they are told. */
   'fleet_offer',
   /**

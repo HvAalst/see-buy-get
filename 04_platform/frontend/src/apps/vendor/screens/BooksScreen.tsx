@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { SbgClient } from '../../../lib/sbg';
 import { createFiscalApi } from '../../../lib/sbg/personas/fiscal';
 import { TaxInvoicesCard } from '../../../shared/TaxInvoicesCard';
+import { MonthlyInvoices } from '../../../shared/MonthlyInvoices';
 import { Button, Card, Checkbox, Chip, Choice, ErrorNote, GlanceNumber, Icon, Pager, ReadAloud, SearchInput, SelectionBar, Sheet } from '../../../shared/ui';
 import { useT, type MessageKey, type Translate, readerLocale } from '../../../shared/i18n';
 import { triggerDownload } from '../../../shared/download';
@@ -168,6 +169,9 @@ export function BooksScreen({ state, actions, client }: BooksScreenProps) {
       </SelectionBar>
 
       {fiscal ? <TaxInvoicesCard load={fiscal.myFiscalInvoices} page={fiscal.fiscalInvoicePage} taxNumber={{ load: fiscal.myTaxNumber, save: fiscal.setMyTaxNumber }} /> : null}
+
+      {/* 2026-12-22 — one invoice a month, and the statement of any month (the money audit, slice 4). */}
+      <MonthlyInvoices load={actions.monthlyInvoices} page={actions.monthlyInvoicePage} statement={actions.statementPage} />
 
       <LedgerFilterSheet
         open={filterOpen}

@@ -8,6 +8,8 @@ import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { BusinessService } from './business.service';
 import { BusinessMemberGuard } from './business-member.guard';
 import { BusinessParcelService, memberActor } from './business-parcel.service';
+import { StoreInvoiceList } from './store-invoice';
+import { StoreInvoiceService } from './store-invoice.service';
 import { BagStickerView, MoveDropOffDto, VendorLedgerQueryDto, VendorOrdersQueryDto } from './pudo.dto';
 import type { MoveView, MovedView } from './drop-off-move.service';
 import {
@@ -46,6 +48,7 @@ export class BusinessParcelController {
   constructor(
     private readonly businesses: BusinessService,
     private readonly parcels: BusinessParcelService,
+    private readonly storeInvoices: StoreInvoiceService,
   ) {}
 
   /** The parcel account: its balance, a payment waiting to be confirmed — or whether one can be opened here. */
@@ -74,6 +77,30 @@ export class BusinessParcelController {
   @Get('business/me/parcels/book')
   book(@Query() query: VendorLedgerQueryDto, @Actor() actor: IntrospectionResult): ParcelBook {
     return this.parcels.book(memberActor(this.businesses.requireMember(actor)), query);
+  }
+
+  /** 2026-12-22 — the parcel account's monthly invoices (store-invoice.ts), newest month first. Before ':parcelId', which would take the word. */
+  @Roles('business')
+  @Get('business/me/parcels/invoices')
+  invoices(@Actor() actor: IntrospectionResult): StoreInvoiceList {
+    return this.storeInvoices.listFor(this.parcels.requireAccount(memberActor(this.businesses.requireMember(actor))).vendorId);
+  }
+
+  /** One monthly invoice as its printable page. */
+  @Roles('business')
+  @Get('business/me/parcels/invoices/:invoiceId/invoice.html')
+  @Header('Content-Type', 'text/html; charset=utf-8')
+  invoicePage(@Param('invoiceId') invoiceId: string, @Actor() actor: IntrospectionResult): string {
+    return this.storeInvoices.html(invoiceId, this.parcels.requireAccount(memberActor(this.businesses.requireMember(actor))).vendorId);
+  }
+
+  /** A month's statement of the parcel account as a page: the balance it began with, every movement, the balance it ended with. */
+  @Roles('business')
+  @Get('business/me/parcels/statement.html')
+  @ApiQuery({ name: 'month', required: false, description: 'YYYY-MM, up to this month; this month where absent.' })
+  @Header('Content-Type', 'text/html; charset=utf-8')
+  statement(@Query('month') month: string | undefined, @Actor() actor: IntrospectionResult): string {
+    return this.storeInvoices.statement(this.parcels.requireAccount(memberActor(this.businesses.requireMember(actor))).vendorId, month);
   }
 
   /** What a parcel would cost: from a shop or from its own place (`origin=own`), to a shop. */

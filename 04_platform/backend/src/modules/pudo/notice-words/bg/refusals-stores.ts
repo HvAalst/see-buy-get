@@ -107,6 +107,7 @@ export const BG_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.fiscalInvoice.thisInvoiceIsRecordedWith': 'Тази фактура е записана в KRA',
   'refuse.fiscalInvoice.etimsIsNotSetUp': 'eTIMS не е настроена на този сървър: нищо не се изпраща към KRA',
   'refuse.fiscalInvoice.noSuchInvoice': 'Няма такава фактура',
+  'refuse.storeInvoice.month': 'Изберете месец до текущия, записан като година-месец',
   'refuse.fiscalInvoice.onlyAShopOrA': 'Собствения си данъчен номер подава само магазин или онлайн магазин, от собствения си вход',
   'refuse.fiscalInvoice.noTaxNumberIsAsked': 'От бизнес във Вашата държава не се изисква данъчен номер',
   'refuse.fiscalInvoice.aIsALetterNine': '{name} е буква, девет цифри и буква, например {example}',

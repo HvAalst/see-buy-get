@@ -83,6 +83,9 @@ export const EN_SERVICES_D = {
   'feeInvoice.kind.invoice': 'Invoice',
   'feeInvoice.told.title': '{kind} {number}: our fee for {month}',
   'feeInvoice.told.body': '{sum} for {n, plural, one {# payment} other {# payments}} by Mollie, tax included. Already paid: Mollie took it from the payments. It is in Settings, under Mollie.',
+  'storeInvoice.told.title': '{kind} {number}: what you bought in {month}',
+  'storeInvoice.told.bodyStore': '{sum} tax included, {n, plural, one {# line} other {# lines}}. Nothing to pay: it was settled from your balance. It is in Books, under Invoices.',
+  'storeInvoice.told.bodyBusiness': '{sum} tax included, {n, plural, one {# line} other {# lines}}. Nothing to pay: it was settled from your balance. It is in Parcels, under Invoices.',
 
   // shop-staff.controller.ts
   'shopStaff.fingerprintOff.title': 'Fingerprint unlock turned off on one of your phones',

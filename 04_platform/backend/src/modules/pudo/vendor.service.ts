@@ -585,6 +585,11 @@ export class VendorService {
     return [...this.settlements.values()].filter((s) => s.vendorId === vendorId).reverse();
   }
 
+  /** Every store's rows at once, oldest first: what the monthly invoices are made from (store-invoice.service.ts). */
+  everySettlement(): VendorSettlement[] {
+    return [...this.settlements.values()];
+  }
+
   // --- bookkeeping register (R3): the same server-side query the shipment register uses, over the ledger ---
 
   /** One page of the vendor's bookkeeping register — filtered / searched / sorted / paginated. Owner scope

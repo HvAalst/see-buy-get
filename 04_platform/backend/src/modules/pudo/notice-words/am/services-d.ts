@@ -77,6 +77,9 @@ export const AM_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'feeInvoice.kind.invoice': 'ደረሰኝ',
   'feeInvoice.told.title': '{kind} {number}፦ የ{month} ክፍያችን',
   'feeInvoice.told.body': '{sum} ለ{n, plural, one {# ክፍያ} other {# ክፍያዎች}} በMollie፣ ግብርን ጨምሮ። አስቀድሞ ተከፍሏል፦ Mollie ከክፍያዎቹ ወስዶታል። በቅንብሮች ውስጥ በMollie ስር ይገኛል።',
+  'storeInvoice.told.title': '{kind} {number}፦ በ{month} የገዙት',
+  'storeInvoice.told.bodyStore': '{sum} ግብርን ጨምሮ፣ {n, plural, one {# መስመር} other {# መስመሮች}}። የሚከፈል የለም፦ ከቀሪ ሂሳብዎ ተከፍሏል። በ«የሂሳብ መዝገብ» ውስጥ፣ በደረሰኞች ስር ይገኛል።',
+  'storeInvoice.told.bodyBusiness': '{sum} ግብርን ጨምሮ፣ {n, plural, one {# መስመር} other {# መስመሮች}}። የሚከፈል የለም፦ ከቀሪ ሂሳብዎ ተከፍሏል። በ«ጥቅሎች» ውስጥ፣ በደረሰኞች ስር ይገኛል።',
 
   'shopStaff.fingerprintOff.title': 'የጣት አሻራ መክፈት ከስልኮችዎ በአንዱ ላይ ጠፍቷል',
   'shopStaff.fingerprintOff.body': 'በ{day} የተረጋገጠው ስልክ ወይም አሳሽ ላይ የጣት አሻራ መክፈት ጠፍቷል፤ ምክንያቱም አንድ የሥራ ባልደረባ በእሱ ላይ {where} ገብቷል፦ ያንን ስልክ መክፈት የሚችል ሰው አለዚያ እንደ {as} መግባት ይችል ነበር። የይለፍ ቃሉ እዚያ እንደ ቀድሞው ይሠራል።',

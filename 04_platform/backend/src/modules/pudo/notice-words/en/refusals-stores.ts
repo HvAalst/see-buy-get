@@ -109,6 +109,7 @@ export const EN_REFUSALS_STORES = {
   'refuse.fiscalInvoice.thisInvoiceIsRecordedWith': 'This invoice is recorded with KRA',
   'refuse.fiscalInvoice.etimsIsNotSetUp': 'eTIMS is not set up on this server: nothing is sent to KRA',
   'refuse.fiscalInvoice.noSuchInvoice': 'No such invoice',
+  'refuse.storeInvoice.month': 'Choose a month up to this one, written as year-month',
   'refuse.fiscalInvoice.onlyAShopOrA': 'Only a shop or a store gives its own tax number, from its own sign-in',
   'refuse.fiscalInvoice.noTaxNumberIsAsked': 'No tax number is asked of a business in your country',
   'refuse.fiscalInvoice.aIsALetterNine': 'A {name} is a letter, nine digits and a letter, like {example}',

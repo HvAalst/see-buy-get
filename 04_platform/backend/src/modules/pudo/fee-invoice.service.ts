@@ -74,6 +74,25 @@ export class FeeInvoiceList {
   @ApiProperty({ type: [FeeInvoiceRow] }) items: FeeInvoiceRow[];
 }
 
+/** A company as an invoice names it: from its record where it has one (the store invoices name a business the same way). */
+export interface CompanyLike {
+  name?: string;
+  record?: { legalName?: string; registrationNumber?: string; registeredAddress?: { line1: string; line2?: string; postalCode?: string; city: string; country: string }; taxRegistrations?: Array<{ kind: string; number: string }> };
+}
+
+/** The party an invoice names: its legal name, registration, VAT number and registered address, each only where recorded. */
+export function companyParty(company: CompanyLike, fallback: string): FeeInvoiceParty {
+  const r = company.record;
+  const a = r?.registeredAddress;
+  const vat = r?.taxRegistrations?.find((t) => t.kind === 'vat')?.number;
+  return {
+    name: r?.legalName || company.name || fallback,
+    ...(r?.registrationNumber ? { registrationNumber: r.registrationNumber } : {}),
+    ...(vat ? { vatNumber: vat } : {}),
+    ...(a ? { address: [a.line1, a.line2, [a.postalCode, a.city].filter(Boolean).join(' '), a.country].filter(Boolean).join(', ') } : {}),
+  };
+}
+
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 const monthOf = (iso: string): string => iso.slice(0, 7);
 const MONTHS_NL = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
@@ -184,16 +203,8 @@ export class FeeInvoiceService implements OnApplicationBootstrap, OnModuleDestro
     return invoiceHtml(inv);
   }
 
-  private sellerOf(company: { entityId: string; name?: string; record?: { legalName?: string; registrationNumber?: string; registeredAddress?: { line1: string; line2?: string; postalCode?: string; city: string; country: string }; taxRegistrations?: Array<{ kind: string; number: string }> } }): FeeInvoiceParty {
-    const r = company.record;
-    const a = r?.registeredAddress;
-    const vat = r?.taxRegistrations?.find((t) => t.kind === 'vat')?.number;
-    return {
-      name: r?.legalName || company.name || 'SeeBuyGet',
-      ...(r?.registrationNumber ? { registrationNumber: r.registrationNumber } : {}),
-      ...(vat ? { vatNumber: vat } : {}),
-      ...(a ? { address: [a.line1, a.line2, [a.postalCode, a.city].filter(Boolean).join(' '), a.country].filter(Boolean).join(', ') } : {}),
-    };
+  private sellerOf(company: CompanyLike): FeeInvoiceParty {
+    return companyParty(company, 'SeeBuyGet');
   }
 
   /** The carrier's company as Mollie knows it, from the connection; failing that, only who it is. */

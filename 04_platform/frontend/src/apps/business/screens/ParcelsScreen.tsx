@@ -10,6 +10,7 @@ import { downscaleImage } from '../../../shared/media';
 import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
 import { failedWords, mediaIdOf, type Uploaded } from '../../../shared/upload';
 import { Listing, LiveBagTag, PaperSheet, ServerListing, usePaper, useServerListing, WeightInput } from '../../../shared/ui';
+import { MonthlyInvoices } from '../../../shared/MonthlyInvoices';
 import { pageOfSvg } from '../../../shared/ui/paperPreview';
 import { ConsolePick } from '../../tower/ConsolePick';
 import { SitePicker } from '../../tower/screens/SitePicker';
@@ -263,6 +264,9 @@ export function ParcelsScreen({ business, client, onGo }: { business: BusinessVi
         ) : null}
         {bookOpen && api ? <Book api={api} currency={currency} /> : null}
       </section>
+
+      {/* 2026-12-22 — one invoice a month, and the statement of any month (the money audit, slice 4). */}
+      {api && account?.open ? <MonthlyInvoices look="console" load={api.invoices} page={api.invoicePage} statement={api.statementPage} /> : null}
 
       <section class="cons__panel">
         <div class="cons__panelhead">
