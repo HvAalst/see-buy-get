@@ -49,7 +49,7 @@ import type { AnyTrackView, AuthResult, ClassifyView, ConsumerParcelView, DoorPr
 import { refusalSentence } from '../../shared/ui/ErrorNote';
 
 // 2026-11-13 — 'load': posting something too big for a shop as a load (unusual loads, U5).
-export type Screen = 'send' | 'track' | 'parcels' | 'account' | 'load';
+export type Screen = 'send' | 'track' | 'parcels' | 'messages' | 'account' | 'load';
 export type WizardStep = 'parcel' | 'from' | 'to' | 'quote' | 'book' | 'done';
 /** The consumer sign-in flow: enroll walks phone → code → pin; login is phone + pin together. */
 export type AuthMode = 'login' | 'enroll';

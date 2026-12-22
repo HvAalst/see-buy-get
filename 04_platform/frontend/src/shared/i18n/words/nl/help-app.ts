@@ -380,7 +380,7 @@ export const words: Record<string, string> = {
   "help.shop-shelves.picture": "Een schap met vier kolommen en drie rijen. Elke kolom heeft een letter en een kleur, elke rij een nummer, geteld vanaf boven. Het omlijnde vak staat in kolom D (Groen), op rij 3: de app noemt het Groen-3 · D3.",
   "help.message-shop.title": "Stuur een winkel of een klant een bericht",
   "help.message-shop.summary": "Iemand die een pakket ophaalt en de winkel die het heeft, kunnen elkaar er binnen SeeBuyGet een bericht over sturen.",
-  "help.message-shop.step1": "Send-app: Mijn pakketten, open het pakket, dan “De winkel een bericht sturen”. Zeg wanneer je komt, of vraag wanneer ze open zijn.",
+  "help.message-shop.step1": "Send-app: Mijn pakketten, open het pakket, dan “De winkel een bericht sturen”, ook als het als verloren staat. Zeg wanneer je komt, of vraag wanneer ze open zijn. Al je gesprekken staan onder Berichten onderaan de app.",
   "help.message-shop.step2": "Shop-app: “Geef een pakket mee › Wacht om te worden opgehaald › Bericht” naast het pakket.",
   "help.message-shop.step3": "De winkel kan alleen een klant bereiken die is ingelogd in de Send-app met het telefoonnummer dat die klant aan de webwinkel gaf. Als er niemand te bereiken is, zegt de app dat.",
   "help.message-shop.note1": "Alleen jullie tweeën kunnen het lezen en niets erin kan worden gewijzigd of verwijderd. De afhaalcode wordt nooit in een bericht verstuurd — die blijft bij het pakket in de Send-app.",

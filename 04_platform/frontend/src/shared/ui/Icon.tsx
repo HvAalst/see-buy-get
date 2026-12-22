@@ -50,6 +50,7 @@ export type IconName =
   | 'filter'
   | 'settings'
   | 'mail'
+  | 'chat'
   | 'phone'
   | 'info'
   // The help's light-or-dark switch (2026-10-22).
@@ -185,6 +186,8 @@ const PATHS: Record<IconName, JSX.Element> = {
       <circle cx="9" cy="16.5" r="2.4" />
     </>
   ),
+  // 2026-12-22 — a speech bubble: the Send app's Messages tab.
+  chat: <path d="M5.5 5h13A1.5 1.5 0 0 1 20 6.5v8a1.5 1.5 0 0 1-1.5 1.5H11l-4.5 3.5V16h-1A1.5 1.5 0 0 1 4 14.5v-8A1.5 1.5 0 0 1 5.5 5Z" />,
   mail: <path d="M4.5 6h15A1.5 1.5 0 0 1 21 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 16.5v-9A1.5 1.5 0 0 1 4.5 6Zm-1.1 1 8.6 6.2L20.6 7" />,
   phone: (
     <>

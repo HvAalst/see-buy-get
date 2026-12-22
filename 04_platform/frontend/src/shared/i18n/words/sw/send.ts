@@ -768,4 +768,9 @@ export const words: Record<string, string> = {
   "send.leftAboard.why.other": "sababu nyingine",
   "send.leftAboard.why.staff": "wafanyakazi wa SeeBuyGet walimaliza zamu",
   "send.leftAboard.why.system": "zamu ilimalizwa kwa niaba ya dereva",
+  "send.nav.messages": "Ujumbe",
+  "send.messages.title": "Ujumbe wako",
+  "send.messages.none": "Bado hakuna ujumbe. Kuuliza duka kuhusu kifurushi, kifungue katika Vifurushi vyangu kisha gusa “Tuma ujumbe kwa duka”.",
+  "send.messages.toParcels": "Fungua Vifurushi vyangu",
+  "send.parcels.messageShopLost": "Kifurushi hiki kimewekwa kuwa kimepotea. Uliza duka wanachojua kukihusu. Ni wewe na duka tu mnaoweza kuusoma.",
 };

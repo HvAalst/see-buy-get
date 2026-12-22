@@ -20,11 +20,12 @@ import './send.css';
 import { sendWorkLine } from './logic';
 import { screensOf, useBackLayer, useScreenNav } from '../../shared/nav';
 import { NavScreen } from '../../shared/ui/NavScreen';
+import { MessagesScreen } from './screens/MessagesScreen';
 
 // 2026-11-02 — Back, as an app means it (shared/nav.ts): Send is home and the other three are tabs, so they swap in
 // place and Back from any of them is Send. A shortcut may open any of the four.
-const TABS: readonly Screen[] = ['track', 'parcels', 'account'];
-const LAUNCH = screensOf<Screen>({ send: true, track: true, parcels: true, account: true, load: true });
+const TABS: readonly Screen[] = ['track', 'parcels', 'messages', 'account'];
+const LAUNCH = screensOf<Screen>({ send: true, track: true, parcels: true, messages: true, account: true, load: true });
 
 /**
  * The consumer shell. Send + Track are open to everyone — the first paint is still the first question,
@@ -58,6 +59,8 @@ export function App() {
     { key: 'send', label: t('send.nav.send'), icon: 'send' },
     { key: 'track', label: t('send.nav.track'), icon: 'search' },
     { key: 'parcels', label: t('send.nav.parcels'), icon: 'box' },
+    // 2026-12-22 — every chat with a shop in one place (MessagesScreen.tsx).
+    { key: 'messages', label: t('send.nav.messages'), icon: 'chat' },
     { key: 'account', label: t('send.nav.account'), icon: 'person' },
   ];
 
@@ -109,11 +112,12 @@ export function App() {
 /** The authenticated tabs gate on sign-in; a stored session restores silently (a brief boot spinner). */
 function Router({ state, actions, account, sbg, guideAsked = 0, onGuideShown }: { state: SendState; actions: SendActions; account: AccountApi; sbg: SbgClient | null; guideAsked?: number; onGuideShown?: () => void }) {
   if (state.screen === 'track') return <TrackScreen state={state} actions={actions} />;
-  if (state.screen === 'parcels' || state.screen === 'account' || state.screen === 'load') {
+  if (state.screen === 'parcels' || state.screen === 'messages' || state.screen === 'account' || state.screen === 'load') {
     if (state.restoring) return <Boot />;
     if (!state.identity) return <AuthScreen state={state} actions={actions} />;
     // 2026-11-13 — posting a load is the signed-in person's own (unusual loads, U5).
     if (state.screen === 'load') return <LoadPostScreen state={state} actions={actions} client={sbg} />;
+    if (state.screen === 'messages') return <MessagesScreen actions={actions} />;
     return state.screen === 'parcels' ? <MyParcelsScreen state={state} actions={actions} client={sbg} /> : <AccountScreen state={state} actions={actions} account={account} guideAsked={guideAsked} onGuideShown={onGuideShown} />;
   }
   return <SendScreen state={state} actions={actions} />;

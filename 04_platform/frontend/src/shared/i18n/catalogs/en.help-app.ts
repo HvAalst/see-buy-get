@@ -417,7 +417,7 @@ export const enHelpApp = {
   // message-shop
   'help.message-shop.title': 'Message a shop or a customer',
   'help.message-shop.summary': 'Somebody collecting a parcel and the shop holding it can message each other about it, inside SeeBuyGet.',
-  'help.message-shop.step1': 'Send app: My parcels, open the parcel, then “Message the shop”. Say when you are coming, or ask when they are open.',
+  'help.message-shop.step1': 'Send app: My parcels, open the parcel, then “Message the shop”, also when it is marked lost. Say when you are coming, or ask when they are open. Every chat is under Messages at the bottom of the app.',
   'help.message-shop.step2': 'Shop app: “Hand over a parcel › Waiting to be collected › Message” beside the parcel.',
   'help.message-shop.step3': 'The shop can only reach a customer who has signed in to the Send app with the phone number they gave the store. If there is nobody to reach, the app says so.',
   'help.message-shop.note1': 'Only the two of you can read it, and nothing in it can be edited or deleted. The collection code is never sent in a message — it stays on the parcel in the Send app.',

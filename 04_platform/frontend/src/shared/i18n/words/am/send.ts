@@ -768,4 +768,9 @@ export const words: Record<string, string> = {
   "send.leftAboard.why.other": "ሌላ ምክንያት",
   "send.leftAboard.why.staff": "የSeeBuyGet ሠራተኞች ፈረቃውን አብቅተዋል",
   "send.leftAboard.why.system": "ፈረቃው ለአሽከርካሪው ተዘግቷል",
+  "send.nav.messages": "መልዕክቶች",
+  "send.messages.title": "የእርስዎ መልዕክቶች",
+  "send.messages.none": "እስካሁን መልዕክት የለም። ስለ ጥቅል ሱቁን ለመጠየቅ፣ በጥቅሎቼ ውስጥ ይክፈቱት እና “ለሱቁ መልዕክት ይላኩ” የሚለውን ይንኩ።",
+  "send.messages.toParcels": "ጥቅሎቼን ይክፈቱ",
+  "send.parcels.messageShopLost": "ይህ ጥቅል እንደጠፋ ተመዝግቧል። ሱቁ ስለሱ የሚያውቀውን ይጠይቁ። እርስዎ እና ሱቁ ብቻ ማንበብ ይችላሉ።",
 };

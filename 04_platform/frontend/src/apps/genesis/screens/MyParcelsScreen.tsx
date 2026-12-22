@@ -211,7 +211,10 @@ function ParcelDetail({ parcel, state, actions, client }: { parcel: ConsumerParc
   const [thread, setThread] = useState<ChatThread | null>(null);
   const [chatBusy, setChatBusy] = useState(false);
   const [chatFailed, setChatFailed] = useState<string | null>(null);
-  const canMessageShop = parcel.relation === 'received' && !['Voided', 'Returned', 'Lost'].includes(parcel.status as string) && Boolean(actions.chatApi);
+  // 2026-12-22 — a parcel marked lost too (the owner: "it would be good to ask questions when it is marked lost"): the server
+  // refuses only a voided or returned one (conversation.service.ts openAboutParcel).
+  const canMessageShop = parcel.relation === 'received' && !['Voided', 'Returned'].includes(parcel.status as string) && Boolean(actions.chatApi);
+  const lost = parcel.status === 'Lost';
   const messageShop = async () => {
     if (!actions.chatApi) return;
     setChatBusy(true);
@@ -405,7 +408,7 @@ function ParcelDetail({ parcel, state, actions, client }: { parcel: ConsumerParc
           when you cannot come yet, or do not know when they are open. */}
       {canMessageShop ? (
         <Card title={t('send.parcels.messageShopTitle')}>
-          <p class="card__note">{t('send.parcels.messageShopSub')}</p>
+          <p class="card__note">{t(lost ? 'send.parcels.messageShopLost' : 'send.parcels.messageShopSub')}</p>
           {chatFailed ? <p class="hint" role="alert">{chatFailed}</p> : null}
           <Button variant="outline" chevron={false} busy={chatBusy} onClick={() => void messageShop()}>
             {t('send.parcels.messageShop')}

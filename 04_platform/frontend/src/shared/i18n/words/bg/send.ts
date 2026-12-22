@@ -768,4 +768,9 @@ export const words: Record<string, string> = {
   "send.leftAboard.why.other": "друга причина",
   "send.leftAboard.why.staff": "служители на SeeBuyGet приключиха смяната",
   "send.leftAboard.why.system": "смяната беше приключена вместо шофьора",
+  "send.nav.messages": "Съобщения",
+  "send.messages.title": "Вашите съобщения",
+  "send.messages.none": "Още няма съобщения. За да попитате магазин за пратка, отворете я в Моите пратки и докоснете “Пиши на магазина”.",
+  "send.messages.toParcels": "Отвори Моите пратки",
+  "send.parcels.messageShopLost": "Тази пратка е отбелязана като изгубена. Попитайте магазина какво знае за нея. Само вие и магазинът можете да го четете.",
 };

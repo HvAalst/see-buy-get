@@ -380,7 +380,7 @@ export const words: Record<string, string> = {
   "help.shop-shelves.picture": "Rafu yenye safu nne na mistari mitatu. Kila safu ina herufi na rangi, kila mstari una nambari, ikihesabiwa kutoka juu. Nafasi iliyozungushiwa iko katika safu D (Kijani), kwenye mstari wa 3: programu inaiita Kijani-3 · D3.",
   "help.message-shop.title": "Tuma ujumbe kwa duka au kwa mteja",
   "help.message-shop.summary": "Mtu anayechukua kifurushi na duka linalokishikilia wanaweza kutumiana ujumbe kukihusu, ndani ya SeeBuyGet.",
-  "help.message-shop.step1": "Programu ya Send: Vifurushi vyangu, fungua kifurushi, kisha “Tuma ujumbe kwa duka”. Sema utakuja lini, au uliza wanafungua saa ngapi.",
+  "help.message-shop.step1": "Programu ya Send: Vifurushi vyangu, fungua kifurushi, kisha “Tuma ujumbe kwa duka”, hata kikiwa kimewekwa kuwa kimepotea. Sema utakuja lini, au uliza wanafungua saa ngapi. Mazungumzo yako yote yako chini ya Ujumbe sehemu ya chini ya programu.",
   "help.message-shop.step2": "Programu ya Shop: “Kabidhi kifurushi › Kinasubiri kuchukuliwa › Ujumbe” kando ya kifurushi.",
   "help.message-shop.step3": "Duka linaweza kumfikia tu mteja ambaye ameingia kwenye programu ya Send kwa nambari ya simu aliyolipatia duka la mtandaoni. Ikiwa hakuna wa kufikiwa, programu inasema hivyo.",
   "help.message-shop.note1": "Ni ninyi wawili tu mnaoweza kuusoma, na hakuna chochote ndani yake kinachoweza kuhaririwa au kufutwa. Msimbo wa kuchukua kamwe hautumwi kwenye ujumbe — unabaki kwenye kifurushi katika programu ya Send.",
