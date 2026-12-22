@@ -10,7 +10,7 @@ import type { SendActions } from '../useSendApp';
  * started from its parcel (My parcels › the parcel › Message the shop); before this tab, once the bell's notice was gone the
  * only way back to it was that parcel again. Here are all of this person's chats, the latest first; one tap opens it.
  */
-export function MessagesScreen({ actions }: { actions: Pick<SendActions, 'chatApi' | 'go'> }) {
+export function MessagesScreen({ actions, onRead }: { actions: Pick<SendActions, 'chatApi' | 'go'>; onRead?: () => void }) {
   const t = useT();
   const [thread, setThread] = useState<ChatThread | null>(null);
   // Closing a chat reads the list again: what was unread in it is read now.
@@ -30,6 +30,8 @@ export function MessagesScreen({ actions }: { actions: Pick<SendActions, 'chatAp
         onClose={() => {
           setThread(null);
           setTick((n) => n + 1);
+          // The tab's count too: what was waiting in it is read now.
+          onRead?.();
         }}
       />
     </div>

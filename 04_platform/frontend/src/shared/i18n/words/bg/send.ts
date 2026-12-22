@@ -773,4 +773,5 @@ export const words: Record<string, string> = {
   "send.messages.none": "Още няма съобщения. За да попитате магазин за пратка, отворете я в Моите пратки и докоснете “Пиши на магазина”.",
   "send.messages.toParcels": "Отвори Моите пратки",
   "send.parcels.messageShopLost": "Тази пратка е отбелязана като изгубена. Попитайте магазина какво знае за нея. Само вие и магазинът можете да го четете.",
+  "send.nav.messagesUnread": "Съобщения, {n, plural, one {# непрочетено} other {# непрочетени}}",
 };

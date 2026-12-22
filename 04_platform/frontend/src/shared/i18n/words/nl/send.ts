@@ -773,4 +773,5 @@ export const words: Record<string, string> = {
   "send.messages.none": "Nog geen berichten. Om een winkel iets over een pakket te vragen, open je het in Mijn pakketten en tik je op “De winkel een bericht sturen”.",
   "send.messages.toParcels": "Mijn pakketten openen",
   "send.parcels.messageShopLost": "Dit pakket staat als verloren. Vraag de winkel wat ze erover weten. Alleen jij en de winkel kunnen het lezen.",
+  "send.nav.messagesUnread": "Berichten, {n, plural, one {# ongelezen} other {# ongelezen}}",
 };

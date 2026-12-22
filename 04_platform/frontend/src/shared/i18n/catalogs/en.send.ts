@@ -653,6 +653,7 @@ export const enSend = {
   'send.parcels.messageShopSub': 'Ask when they are open, or say when you are coming. Only you and the shop can read it.',
   'send.parcels.messageShop': 'Message the shop',
   'send.nav.messages': 'Messages',
+  'send.nav.messagesUnread': 'Messages, {n, plural, one {# unread} other {# unread}}',
   'send.messages.title': 'Your messages',
   'send.messages.none': 'No messages yet. To ask a shop about a parcel, open it in My parcels and tap “Message the shop”.',
   'send.messages.toParcels': 'Open My parcels',

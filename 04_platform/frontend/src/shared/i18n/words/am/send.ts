@@ -773,4 +773,5 @@ export const words: Record<string, string> = {
   "send.messages.none": "እስካሁን መልዕክት የለም። ስለ ጥቅል ሱቁን ለመጠየቅ፣ በጥቅሎቼ ውስጥ ይክፈቱት እና “ለሱቁ መልዕክት ይላኩ” የሚለውን ይንኩ።",
   "send.messages.toParcels": "ጥቅሎቼን ይክፈቱ",
   "send.parcels.messageShopLost": "ይህ ጥቅል እንደጠፋ ተመዝግቧል። ሱቁ ስለሱ የሚያውቀውን ይጠይቁ። እርስዎ እና ሱቁ ብቻ ማንበብ ይችላሉ።",
+  "send.nav.messagesUnread": "መልዕክቶች፣ {n, plural, one {# ያልተነበበ} other {# ያልተነበቡ}}",
 };

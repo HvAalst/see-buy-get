@@ -8,6 +8,7 @@ import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
 import type { ChatThread } from '../../shared/conversation/logic';
 import { MessagesScreen } from './screens/MessagesScreen';
+import { useUnreadChats } from '../../shared/conversation/useUnreadChats';
 import type { SendActions } from './useSendApp';
 
 /*
@@ -72,7 +73,7 @@ describe('the Send app’s messages', () => {
   it('is a tab of its own, behind the sign-in like My parcels', () => {
     const app = src('./app.tsx');
     expect(app).toMatch(/const TABS: readonly Screen\[\] = \[[^\]]*'messages'/);
-    expect(app).toContain("{ key: 'messages', label: t('send.nav.messages'), icon: 'chat' }");
+    expect(app).toMatch(/\{ key: 'messages', label: [^\n]*t\('send\.nav\.messages'\), icon: 'chat'/);
     expect(app).toMatch(/state\.screen === 'parcels' \|\| state\.screen === 'messages'[^\n]*\{\n\s+if \(state\.restoring\)/);
   });
 
@@ -82,5 +83,52 @@ describe('the Send app’s messages', () => {
     expect(rule).toContain("['Voided', 'Returned']");
     expect(rule).not.toContain('Lost');
     expect(parcels).toContain("t(lost ? 'send.parcels.messageShopLost' : 'send.parcels.messageShopSub')");
+  });
+});
+
+describe('the count on the Messages tab', () => {
+  let host: HTMLElement;
+  beforeEach(() => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+  });
+  afterEach(() => {
+    render(null, host);
+    host.remove();
+  });
+
+  it('adds up what is unread in every chat, reads again when asked, and shows on the tab', async () => {
+    let threads = [thread({ unread: 2 }), thread({ conversationId: 'cv_2', unread: 1 })];
+    const mine = vi.fn(async () => ({ data: threads }));
+    const api = { mine } as unknown as NonNullable<SendActions['chatApi']>;
+    let again: () => void = () => undefined;
+    function Count() {
+      const c = useUnreadChats(api);
+      again = c.again;
+      return <span data-count>{c.unread}</span>;
+    }
+    await act(async () => {
+      render(<Count />, host);
+    });
+    await act(async () => undefined);
+    expect(host.textContent).toBe('3');
+    threads = [thread({ unread: 0 })];
+    await act(async () => {
+      again();
+    });
+    await act(async () => undefined);
+    expect(host.textContent).toBe('0');
+    expect(src('./app.tsx')).toContain("badge: chats.unread || undefined");
+    expect(t('send.nav.messagesUnread', { n: 3 })).toBe('Messages, 3 unread');
+  });
+
+  it('asks nothing while signed out', async () => {
+    function Count() {
+      return <span>{useUnreadChats(null).unread}</span>;
+    }
+    await act(async () => {
+      render(<Count />, host);
+    });
+    expect(host.textContent).toBe('0');
   });
 });

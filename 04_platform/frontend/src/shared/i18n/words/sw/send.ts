@@ -773,4 +773,5 @@ export const words: Record<string, string> = {
   "send.messages.none": "Bado hakuna ujumbe. Kuuliza duka kuhusu kifurushi, kifungue katika Vifurushi vyangu kisha gusa “Tuma ujumbe kwa duka”.",
   "send.messages.toParcels": "Fungua Vifurushi vyangu",
   "send.parcels.messageShopLost": "Kifurushi hiki kimewekwa kuwa kimepotea. Uliza duka wanachojua kukihusu. Ni wewe na duka tu mnaoweza kuusoma.",
+  "send.nav.messagesUnread": "Ujumbe, {n, plural, one {# haujasomwa} other {# haijasomwa}}",
 };
