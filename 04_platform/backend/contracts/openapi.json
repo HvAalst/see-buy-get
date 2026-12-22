@@ -49649,6 +49649,141 @@
         ]
       }
     },
+    "/v1/sbg/self-billing/{kind}/{id}": {
+      "get": {
+        "operationId": "SelfBilling.view",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelfBillingView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The party's invoices, newest first, what they carry, and whether its company makes them.",
+        "tags": [
+          "SelfBilling"
+        ]
+      }
+    },
+    "/v1/sbg/self-billing/{kind}/{id}/invoices/{invoiceId}/invoice.html": {
+      "get": {
+        "operationId": "SelfBilling.page",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "invoiceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One invoice as its printable page.",
+        "tags": [
+          "SelfBilling"
+        ]
+      }
+    },
+    "/v1/sbg/self-billing/{kind}/{id}/details": {
+      "post": {
+        "operationId": "SelfBilling.details",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelfBillingDetailsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelfBillingDetailsView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What the party's invoices carry: its name, address, VAT number and registration number. A partner keeps its company record.",
+        "tags": [
+          "SelfBilling"
+        ]
+      }
+    },
     "/v1/sbg/dispatch/freight/{id}/passages": {
       "post": {
         "operationId": "LoadPassage.record",
@@ -118058,6 +118193,119 @@
           "missing",
           "waiting"
         ]
+      },
+      "SelfBillingDetailsView": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name the invoices carry: the one given here, else the one on record."
+          },
+          "address": {
+            "type": "string"
+          },
+          "vatNumber": {
+            "type": "string"
+          },
+          "registrationNumber": {
+            "type": "string"
+          },
+          "editable": {
+            "type": "boolean",
+            "description": "Whether the party may change them here: a partner keeps its company record instead."
+          }
+        },
+        "required": [
+          "name",
+          "editable"
+        ]
+      },
+      "SelfBilledRow": {
+        "type": "object",
+        "properties": {
+          "invoiceId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "test": {
+            "type": "boolean"
+          },
+          "month": {
+            "type": "string",
+            "description": "The month invoiced, YYYY-MM."
+          },
+          "issuedAt": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "gross": {
+            "type": "number",
+            "description": "What we owe for the month, VAT included where there is any; below zero is a credit."
+          },
+          "vat": {
+            "type": "string",
+            "enum": [
+              "included",
+              "reverse",
+              "none"
+            ]
+          }
+        },
+        "required": [
+          "invoiceId",
+          "number",
+          "test",
+          "month",
+          "issuedAt",
+          "currency",
+          "gross",
+          "vat"
+        ]
+      },
+      "SelfBillingView": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "description": "Whether the company of ours that pays this party makes its invoices (its country’s switch)."
+          },
+          "details": {
+            "$ref": "#/components/schemas/SelfBillingDetailsView"
+          },
+          "invoices": {
+            "description": "Newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SelfBilledRow"
+            }
+          }
+        },
+        "required": [
+          "on",
+          "details",
+          "invoices"
+        ]
+      },
+      "SelfBillingDetailsDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "vatNumber": {
+            "type": "string"
+          },
+          "registrationNumber": {
+            "type": "string"
+          }
+        }
       },
       "PassageLocationDto": {
         "type": "object",

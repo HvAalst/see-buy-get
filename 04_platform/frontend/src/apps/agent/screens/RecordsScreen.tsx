@@ -10,6 +10,7 @@ import { ArchiveSection } from '../../../shared/archive/ArchiveSection';
 import type { ArchiveApiState } from '../../../shared/archive/useArchive';
 import type { DestinationApiState } from '../../../shared/archive/useDestination';
 import { TaxInvoicesCard } from '../../../shared/TaxInvoicesCard';
+import { SelfBilledInvoices } from '../../../shared/SelfBilledInvoices';
 import type { FiscalApi } from '../../../lib/sbg/personas/fiscal';
 import type { SbgClient } from '../../../lib/sbg';
 import { HandOversView } from './HandOversView';
@@ -26,7 +27,7 @@ export interface RecordsScreenOuterProps extends RecordsScreenProps {
   destination: DestinationApiState;
   /** Its tax invoices (KRA eTIMS, Kenya only): none anywhere else, and then nothing is shown. */
   fiscal?: FiscalApi | null;
-  /** 2026-12-13 — the shop's hand-over sheets: its client and its own DID; absent while signed out. */
+  /** 2026-12-13 — the shop's hand-over sheets: its client and its own DID; absent while signed out. Its invoices from us read through the same two. */
   handOvers?: { sbg: SbgClient; did: string } | null;
   /** Asked for by the shop's notice (`?go=handovers`): the view opened on its sheets. */
   handOversAsk?: number | null;
@@ -76,6 +77,8 @@ export function RecordsScreen({ state, actions, archive, destination, fiscal, ha
       {view === 'handovers' && handOvers ? <HandOversView sbg={handOvers.sbg} did={handOvers.did} /> : view === 'notes' ? <ArchiveSection archive={archive} destination={destination} /> : view === 'parcels' ? <ParcelHistory state={state} actions={actions} /> : <Earnings state={state} actions={actions} />}
       {/* What the shop bought from the network, as KRA has it: what it claims its VAT back with. */}
       {view === 'earnings' && fiscal ? <TaxInvoicesCard load={fiscal.myFiscalInvoices} page={fiscal.fiscalInvoicePage} taxNumber={{ load: fiscal.myTaxNumber, save: fiscal.setMyTaxNumber }} /> : null}
+      {/* 2026-12-22 — the invoices we make for the shop each month for its handling (self-billing): its owner's; a counter person is refused and sees none. */}
+      {view === 'earnings' && handOvers ? <SelfBilledInvoices sbg={handOvers.sbg} kind="shop" id={handOvers.did} /> : null}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 /**
- * 2026-12-23 — EVERY COUNTRY'S PAPERS IN ITS OWN LANGUAGE AND IN ENGLISH (the owner: "it should be standard wired when a
+ * 2026-12-22 — EVERY COUNTRY'S PAPERS IN ITS OWN LANGUAGE AND IN ENGLISH (the owner: "it should be standard wired when a
  * country is switched on, local and english language"). An invoice, a credit invoice or a statement made by a company of
  * ours is printed in the language of the company's country, with the English beside each phrase, as the Dutch ones always
  * were. A country whose main language the apps do not speak gets English.
@@ -115,6 +115,52 @@ export const PAPER_WORDS = {
     am: 'ተከፍሏል፦ Mollie ከላይ ካሉት ክፍያዎች ቀንሶታል።',
     ar: 'مدفوعة: اقتطعتها Mollie من المدفوعات أعلاه.',
   },
+  /** The words the law asks on a self-billed invoice: NL art. 35a Wet OB ("factuur uitgereikt door afnemer"), BG art. 114 ЗДДС. */
+  'self.label': { en: 'Self-billing', nl: 'Factuur uitgereikt door afnemer', bg: 'Самофактуриране', fr: 'Autofacturation', sw: 'Ankara iliyotolewa na mnunuzi', am: 'በገዢው የተዘጋጀ ደረሰኝ', ar: 'فوترة ذاتية' },
+  'self.reference': { en: 'Reference', nl: 'Kenmerk', bg: 'Референция', fr: 'Référence', sw: 'Kumbukumbu', am: 'ማጣቀሻ', ar: 'المرجع' },
+  'self.paid': {
+    en: 'What we owe you for this month: paid to you, or put on your balance with us, as your app shows.',
+    nl: 'Wat we je voor deze maand verschuldigd zijn: aan je betaald, of op je tegoed bij ons gezet, zoals je app laat zien.',
+    bg: 'Каквото Ви дължим за този месец: платено на Вас или записано в салдото Ви при нас, както показва приложението Ви.',
+    fr: 'Ce que nous vous devons pour ce mois : versé à vous, ou porté sur votre solde chez nous, comme le montre votre application.',
+    sw: 'Tunachokudai kwa mwezi huu: umelipwa, au kimewekwa kwenye salio lako kwetu, kama programu yako inavyoonyesha.',
+    am: 'ለዚህ ወር የምንከፍልዎ፦ ተከፍሎዎታል ወይም በእኛ ዘንድ ባለዎት ቀሪ ሂሳብ ላይ ተጨምሯል፤ መተግበሪያዎ እንደሚያሳየው።',
+    ar: 'ما ندين لك به عن هذا الشهر: دُفع لك، أو أُضيف إلى رصيدك لدينا، كما يظهر تطبيقك.',
+  },
+  'self.agreement': {
+    en: 'We made this invoice on your behalf, under the self-billing agreement in our terms. If anything on it is wrong, tell us within 30 days; after that it counts as accepted. Do not make an invoice of your own for the same work.',
+    nl: 'Wij hebben deze factuur namens jou opgemaakt, volgens de afspraak over facturen door afnemer in onze voorwaarden. Klopt er iets niet, laat het ons dan binnen 30 dagen weten; daarna geldt hij als aanvaard. Maak voor hetzelfde werk geen eigen factuur.',
+    bg: 'Издадохме тази фактура от Ваше име съгласно споразумението за самофактуриране в нашите условия. Ако нещо в нея не е вярно, уведомете ни в срок от 30 дни; след това тя се счита за приета. Не издавайте собствена фактура за същата работа.',
+    fr: 'Nous avons établi cette facture en votre nom, selon l’accord d’autofacturation de nos conditions. Si quelque chose est inexact, dites-le-nous dans les 30 jours ; passé ce délai, elle est réputée acceptée. N’établissez pas votre propre facture pour le même travail.',
+    sw: 'Tumetengeneza ankara hii kwa niaba yako, chini ya makubaliano ya ankara za mnunuzi katika masharti yetu. Kama kuna kosa lolote, tuambie ndani ya siku 30; baada ya hapo inahesabiwa kuwa imekubaliwa. Usitengeneze ankara yako mwenyewe kwa kazi hiyo hiyo.',
+    am: 'ይህን ደረሰኝ በእርስዎ ስም ያዘጋጀነው በውላችን ውስጥ ባለው በገዢው ደረሰኝ የማዘጋጀት ስምምነት መሠረት ነው። በውስጡ ስህተት ካለ በ30 ቀናት ውስጥ ይንገሩን፤ ከዚያ በኋላ እንደተቀበሉት ይቆጠራል። ለዚሁ ሥራ የራስዎን ደረሰኝ አያዘጋጁ።',
+    ar: 'أعددنا هذه الفاتورة نيابة عنك بموجب اتفاق الفوترة الذاتية في شروطنا. إذا كان فيها خطأ، أخبرنا خلال 30 يومًا؛ وبعد ذلك تُعدّ مقبولة. لا تُصدر فاتورة خاصة بك عن العمل نفسه.',
+  },
+  'self.reverse': {
+    en: 'VAT reverse charged: the customer accounts for the VAT.',
+    nl: 'Btw verlegd: de afnemer draagt de btw af.',
+    bg: 'Обратно начисляване: ДДС се начислява от получателя.',
+    fr: 'Autoliquidation : la TVA est due par le preneur.',
+    sw: 'VAT inalipwa na mnunuzi (reverse charge).',
+    am: 'ተ.እ.ታ በገዢው ይከፈላል።',
+    ar: 'احتساب عكسي: يتحمل العميل ضريبة القيمة المضافة.',
+  },
+  'self.noVat': {
+    en: 'No VAT: the supplier has given us no VAT number.',
+    nl: 'Geen btw: de leverancier heeft ons geen btw-nummer gegeven.',
+    bg: 'Без ДДС: доставчикът не ни е предоставил ДДС номер.',
+    fr: 'Pas de TVA : le fournisseur ne nous a pas donné de numéro de TVA.',
+    sw: 'Hakuna VAT: msambazaji hajatupa nambari ya VAT.',
+    am: 'ተ.እ.ታ የለም፦ አቅራቢው የተ.እ.ታ ቁጥር አልሰጠንም።',
+    ar: 'لا ضريبة قيمة مضافة: لم يقدّم المورّد رقمًا ضريبيًا.',
+  },
+  'self.what.carriage': { en: 'Carriage', nl: 'Vervoer', bg: 'Превоз', fr: 'Transport', sw: 'Usafirishaji', am: 'ማጓጓዝ', ar: 'نقل' },
+  'self.what.sorting': { en: 'Sorting', nl: 'Sorteren', bg: 'Сортиране', fr: 'Tri', sw: 'Kupanga', am: 'መለየት', ar: 'فرز' },
+  'self.what.receiving': { en: 'Receiving a delivery', nl: 'Een levering ontvangen', bg: 'Приемане на доставка', fr: 'Réception d’une livraison', sw: 'Kupokea mzigo', am: 'ጭነት መቀበል', ar: 'استلام شحنة' },
+  'self.what.passing_on': { en: 'Passing a bag on', nl: 'Een zak doorgeven', bg: 'Предаване на чувал', fr: 'Transmission d’un sac', sw: 'Kupitisha mfuko', am: 'ከረጢት ማስተላለፍ', ar: 'تمرير كيس' },
+  'self.what.handling': { en: 'Parcel handling', nl: 'Pakketafhandeling', bg: 'Обработка на пратки', fr: 'Manutention de colis', sw: 'Kushughulikia vifurushi', am: 'ጥቅል አያያዝ', ar: 'مناولة الطرود' },
+  'self.what.partner_week': { en: 'A week’s work by your shops, hubs and drivers', nl: 'Een week werk van je winkels, hubs en chauffeurs', bg: 'Седмица работа на Вашите магазини, хъбове и шофьори', fr: 'Une semaine de travail de vos boutiques, hubs et chauffeurs', sw: 'Kazi ya wiki ya maduka, vituo na madereva wako', am: 'የሱቆችዎ፣ የማዕከላትዎና የሾፌሮችዎ የአንድ ሳምንት ሥራ', ar: 'عمل أسبوع لمتاجرك ومراكزك وسائقيك' },
+  'self.what.taken_back': { en: 'Taken back', nl: 'Teruggenomen', bg: 'Удържано обратно', fr: 'Repris', sw: 'Imerudishwa kwetu', am: 'የተመለሰልን', ar: 'مُسترد' },
 } satisfies Record<string, Said>;
 
 export type PaperWord = keyof typeof PAPER_WORDS;

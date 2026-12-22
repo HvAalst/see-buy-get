@@ -315,6 +315,7 @@ export const NOTIFICATION_KINDS = [
    * paid from its balance already. In the Store app's Books, or the Business app's Parcels, under Invoices.
    */
   'store_invoice',
+  'self_billed_invoice',
   /** A fleet offered this driver a place, or took the offer back. Only the driver can answer it, so only they are told. */
   'fleet_offer',
   /**

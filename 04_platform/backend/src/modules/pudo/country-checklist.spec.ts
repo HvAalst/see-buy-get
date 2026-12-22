@@ -1,5 +1,5 @@
 import { CountryChecklistService } from './country-checklist.service';
-import { bagsOvernightOf, criminalRecordRuleOf, fleetTickCounts, recordDueAgain, recordDueAgainAt, recordKeepsWorking, returnToSenderOn, senderPaysHoldingOn } from './country-checklist';
+import { bagsOvernightOf, criminalRecordRuleOf, fleetTickCounts, recordDueAgain, recordDueAgainAt, recordKeepsWorking, returnToSenderOn, selfBillingOn, senderPaysHoldingOn } from './country-checklist';
 import { criminalRecordAsked, criminalRecordCountries, driverHoursBad, driverHoursOf, DRIVER_HOURS_DEFAULT, hoursForVehicle, ruleBookOf, vehicleIsHeavy, unclaimedRuleOf, useCountryRuleBook, waitingLimitsOf, WAITING_LIMITS_DEFAULT } from './country-checklist';
 
 /*
@@ -119,6 +119,7 @@ describe('a country’s tick list', () => {
       { item: 'bags_overnight', state: 'open', changes: [] },
       { item: 'capital_cities', state: 'open', changes: [] },
       { item: 'town_names', state: 'open', changes: [] },
+      { item: 'self_billing', state: 'open', changes: [] },
     ]);
     // Refused before anything is written: every figure, a whole number within its bounds, staff told a week after the reminder, and why.
     for (const bad of [
@@ -339,6 +340,19 @@ describe('a country’s tick list', () => {
     expect(bagsOvernightOf('ke')).toEqual({ allowed: true, askWhereKept: true });
     // Never a line of readiness.
     expect(list.view('KE').total).toBe(2);
+  });
+
+  it('2026-12-22 — self-billing: on in every country until two of its staff turn it off; never a line of readiness', () => {
+    const lines = list.view('NL').total;
+    expect(selfBillingOn('NL')).toBe(true);
+    expect(selfBillingOn(undefined)).toBe(true);
+    expect(() => list.tick('NL', 'self_billing', { value: { on: 'no' }, source: 'Our tax adviser asks it' }, amina, NOW)).toThrow();
+    list.tick('NL', 'self_billing', { value: { on: false }, source: 'Our tax adviser asks it' }, amina, NOW);
+    expect(selfBillingOn('NL')).toBe(true);
+    list.confirm('NL', 'self_billing', boris, NOW);
+    expect(selfBillingOn('nl')).toBe(false);
+    expect(selfBillingOn('BG')).toBe(true);
+    expect(list.view('NL').total).toBe(lines);
   });
 
   it('2026-12-18 (L20) — a store is offered back its parcel nobody collects unless the country’s rule turned it off; no rule: on', () => {

@@ -234,7 +234,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'partner-join', apps: ['partner'], group: 'start', steps: 4, notes: ['note', 'note', 'careful', 'note'] },
   { id: 'partner-counter-payments', apps: ['partner'], group: 'start', steps: 4, notes: ['note', 'careful', 'note', 'note', 'rare', 'rare'] },
   { id: 'partner-what-we-owe', apps: ['partner'], group: 'daily', steps: 3, notes: ['note', 'note', 'note', 'why'] },
-  { id: 'partner-money', apps: ['partner'], group: 'daily', steps: 4, notes: ['note', 'note', 'note', 'note', 'rare'] },
+  { id: 'partner-money', apps: ['partner'], group: 'daily', steps: 5, notes: ['note', 'note', 'note', 'note', 'rare'] },
   { id: 'partner-weekly-statement', apps: ['partner'], group: 'daily', steps: 3, notes: ['note', 'note', 'note'] },
   // 2026-12-06 — note 4: no badge photo under a driver's badge: their ID compared, and the number on it checked.
   { id: 'hub-floor-round', apps: ['mdp'], group: 'daily', steps: 6, notes: ['note', 'note', 'note', 'careful'] },
@@ -268,7 +268,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   // 2026-12-14 — what the hub was paid, this week and last, in Hub settings: read from its company's books (its owner's).
   // 2026-12-15 — steps 5 and 6: what is still owed now and the last payment; receiving in units (step 3).
   // 2026-12-15 — step 7: why a morning's payments passed the hub by, and the one tap to set its payout number.
-  { id: 'hub-what-you-were-paid', apps: ['mdp'], group: 'daily', steps: 8, notes: ['note', 'note'] },
+  { id: 'hub-what-you-were-paid', apps: ['mdp'], group: 'daily', steps: 9, notes: ['note', 'note'] },
   { id: 'bag-from-another-country', apps: ['mdp'], group: 'daily', steps: 7, notes: ['careful', 'note'] },
   { id: 'parcels-abroad-at-the-hub', apps: ['mdp'], group: 'daily', steps: 6, notes: ['note', 'note'] },
   { id: 'new-tote', apps: ['mdp'], group: 'daily', steps: 5, notes: ['note', 'note'] },
@@ -285,7 +285,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'moyale-border-manifest', apps: ['driver', 'fleet'], group: 'freight', steps: 4, notes: ['note'] },
   { id: 'vehicle-breakdown', apps: ['driver'], group: 'wrong', steps: 5, notes: ['careful', 'note', 'note', 'note'] },
   { id: 'own-vehicle-upkeep', apps: ['driver'], group: 'account', steps: 6, notes: ['note'] },
-  { id: 'driver-earnings', apps: ['driver'], group: 'daily', steps: 6, notes: ['note'] },
+  { id: 'driver-earnings', apps: ['driver'], group: 'daily', steps: 7, notes: ['note'] },
   { id: 'road-reports', apps: ['driver'], group: 'daily', steps: 5, notes: ['careful', 'note'] },
   { id: 'fleet-vehicles', apps: ['fleet'], group: 'start', steps: 6, notes: ['note', 'note', 'note', 'note', 'note'] },
   { id: 'fleet-upkeep', apps: ['fleet'], group: 'daily', steps: 6, notes: ['note', 'careful', 'note'] },
@@ -298,7 +298,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   // Yards that hold empty containers, found from the Fleet app; what a visitor found, said beside the yard's own words (2026-12-02).
   { id: 'fleet-yards', apps: ['fleet'], group: 'start', steps: 3, notes: ['note'] },
   { id: 'who-drives', apps: ['fleet', 'driver'], group: 'freight', steps: 4, notes: ['note'] },
-  { id: 'fleet-earnings', apps: ['fleet'], group: 'daily', steps: 7, notes: ['note', 'note'] },
+  { id: 'fleet-earnings', apps: ['fleet'], group: 'daily', steps: 8, notes: ['note', 'note'] },
   { id: 'fleet-own-system', apps: ['fleet'], group: 'account', steps: 6, notes: ['careful', 'note', 'note'] },
   { id: 'store-make-a-label', apps: ['vendor'], group: 'daily', steps: 7, notes: ['note', 'note', 'rare'] },
   { id: 'store-papers-abroad', apps: ['vendor'], group: 'daily', steps: 5, notes: ['careful', 'note'] },
@@ -329,7 +329,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'bags-aboard-at-shift-end', apps: ['driver', 'agent', 'mdp'], group: 'daily', steps: 6, notes: ['note', 'note'] },
   { id: 'undo-a-drop-off', apps: ['agent'], group: 'wrong', steps: 3, notes: ['careful'] },
   { id: 'close-the-shop-for-now', apps: ['agent'], group: 'daily', steps: 3, notes: ['note'] },
-  { id: 'wallet-and-earnings', apps: ['agent'], group: 'daily', steps: 7, notes: ['note', 'note', 'note', 'note'] },
+  { id: 'wallet-and-earnings', apps: ['agent'], group: 'daily', steps: 8, notes: ['note', 'note', 'note', 'note'] },
   { id: 'your-price', apps: ['agent'], group: 'daily', steps: 3, notes: ['careful', 'note'] },
   { id: 'shop-place-hours-photo', apps: ['agent'], group: 'start', steps: 4, notes: ['note', 'note', 'note', 'note', 'note', 'note', 'note'] },
   // 2026-12-15 (E6) — a holiday planned ahead, never shorter hours: its days, who is told, and that no shop is closed by itself.

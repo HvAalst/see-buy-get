@@ -80,6 +80,8 @@ export const NL_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'storeInvoice.told.title': '{kind} {number}: wat je kocht in {month}',
   'storeInvoice.told.bodyStore': '{sum} inclusief btw, {n, plural, one {# regel} other {# regels}}. Niets te betalen: het is verrekend met je tegoed. Je vindt het in Boeken, onder Facturen.',
   'storeInvoice.told.bodyBusiness': '{sum} inclusief btw, {n, plural, one {# regel} other {# regels}}. Niets te betalen: het is verrekend met je tegoed. Je vindt het in Pakketten, onder Facturen.',
+  'selfBilled.told.title': '{kind} {number}, voor je gemaakt: je werk in {month}',
+  'selfBilled.told.body': '{sum} voor je werk, door ons namens jou opgemaakt. Je hoeft niets te doen; klopt er iets niet, laat het ons dan binnen 30 dagen weten. Hij staat bij je betalingen.',
 
   'shopStaff.fingerprintOff.title': 'Ontgrendelen met vingerafdruk is uitgezet op een van je telefoons',
   'shopStaff.fingerprintOff.body': 'Ontgrendelen met vingerafdruk is uitgezet op de telefoon of browser die op {day} is bevestigd, omdat een collega {where} op dat toestel heeft ingelogd: wie die telefoon kan ontgrendelen, kon anders inloggen als {as}. Het wachtwoord werkt daar zoals voorheen.',

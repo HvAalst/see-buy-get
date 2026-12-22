@@ -1,4 +1,4 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, Optional, Param } from '@nestjs/common';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
@@ -6,6 +6,7 @@ import { EntityService } from '../../foundation/entity/entity.service';
 import { fiscalWayOf } from '../../foundation/fiscal/fiscal-ways';
 import { FEE_TAX_RATE, FeeInvoiceService } from './fee-invoice.service';
 import { heldFor, InvoicingView, senderOf } from './invoice-sender';
+import { SelfBillingService } from './self-billing.service';
 import { StoreInvoiceService } from './store-invoice.service';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
@@ -22,6 +23,7 @@ export class InvoicingController {
     private readonly entities: EntityService,
     private readonly storeInvoices: StoreInvoiceService,
     private readonly feeInvoices: FeeInvoiceService,
+    @Optional() private readonly selfBilling?: SelfBillingService,
   ) {}
 
   @Roles('operator', 'entity_admin')
@@ -46,7 +48,7 @@ export class InvoicingController {
       ...(p.address ? { address: p.address } : {}),
       chargesTax,
       missing: heldFor(sender, chargesTax),
-      waiting: this.storeInvoices.waitingFor(entityId) + this.feeInvoices.waitingFor(entityId),
+      waiting: this.storeInvoices.waitingFor(entityId) + this.feeInvoices.waitingFor(entityId) + (this.selfBilling?.waitingFor(entityId) ?? 0),
     };
   }
 }

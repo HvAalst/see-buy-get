@@ -1,5 +1,5 @@
 /**
- * 2026-12-23 — HOW A COUNTRY NUMBERS ITS INVOICES. Most of our countries: the country, the year and a running number in a
+ * 2026-12-22 — HOW A COUNTRY NUMBERS ITS INVOICES. Most of our countries: the country, the year and a running number in a
  * series of its own per kind (NL-2026-S00001), the count starting again each year. Bulgaria asks a number of exactly ten
  * digits that runs on without starting again (its VAT Act, art. 114(1)(2)): one series per kind, told apart by its first
  * digit (1000000001 for a store's or a business's monthly invoice, 2… for a fee invoice, 3… for a self-billed one). A

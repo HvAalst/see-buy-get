@@ -1,5 +1,7 @@
 import { PartnerOwedCard } from '../../../shared/partnerOwed';
 import { PaymentsToYouButton } from '../../../shared/PaymentsToYou';
+import { SelfBilledInvoices } from '../../../shared/SelfBilledInvoices';
+import type { SbgClient } from '../../../lib/sbg';
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, Chip, ErrorNote, GlanceNumber, Icon, PaidDirectSheet, Pager, Pill, ReadAloud, SearchInput, Sheet } from '../../../shared/ui';
 import { maySayNotPaid, maySayPaid, paidWhen, shipperAnswerLine } from '../../../shared/paidDirect';
@@ -12,6 +14,8 @@ import type { DriverJobRow } from '../types';
 export interface EarningsScreenProps {
   state: DriverState;
   actions: DriverActions;
+  /** 2026-12-22 — the raw client, for the invoices we make for a courier paid by us (self-billing). */
+  sbg?: SbgClient | null;
 }
 
 const STATUS_OPTIONS: Array<{ value: 'claimed' | 'in_transit' | 'delivered' | 'refused' | 'cancelled'; labelKey: MessageKey }> = [
@@ -47,7 +51,7 @@ function statusWord(status: string, t: Translate): string {
  * owed), then the jobs themselves — searchable / filterable / paged / exportable. The "Earned" headline is
  * the sum for the CURRENT filter; there is no live balance to fall back to, so it shows a dash until loaded.
  */
-export function EarningsScreen({ state, actions }: EarningsScreenProps) {
+export function EarningsScreen({ state, actions, sbg = null }: EarningsScreenProps) {
   const t = useT();
   const [filterOpen, setFilterOpen] = useState(false);
   const [paidFor, setPaidFor] = useState<DriverJobRow | null>(null); // a haul the shipper pays for directly, being said paid
@@ -106,6 +110,8 @@ export function EarningsScreen({ state, actions }: EarningsScreenProps) {
         : null}
       {/* 2026-12-22 — every payment that reached them, behind the line above (money slice 2): where they are paid themselves, or were. */}
       {sum?.settlement && (sum.settlement.standing === 'own' || sum.settlement.settled > 0 || sum.settlement.inFlight > 0) ? <PaymentsToYouButton read={actions.payouts ?? null} /> : null}
+      {/* 2026-12-22 — the invoices we make for them each month, where SeeBuyGet pays them themselves (self-billing). */}
+      {sum?.settlement && (sum.settlement.standing === 'own' || sum.settlement.settled > 0 || sum.settlement.inFlight > 0) ? <SelfBilledInvoices sbg={sbg} kind="courier" id={state.driver?.did} /> : null}
 
       {/* 2026-12-17 (round 6, E13) — their own count of shifts ended with bags aboard: what their office and SeeBuyGet staff read. */}
       <LeftAboardMine state={state} />

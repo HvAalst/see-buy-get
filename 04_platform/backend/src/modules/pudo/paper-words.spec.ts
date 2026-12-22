@@ -4,7 +4,7 @@ import { lastDayOf, PAPER_WORDS, paperFor, paperLangOf } from './paper-words';
 import { statementHtml, storeInvoiceHtml, type StoreInvoice } from './store-invoice';
 
 /*
- * 2026-12-23 — EVERY COUNTRY'S PAPERS IN ITS OWN LANGUAGE AND IN ENGLISH (the owner: "standard wired when a country is
+ * 2026-12-22 — EVERY COUNTRY'S PAPERS IN ITS OWN LANGUAGE AND IN ENGLISH (the owner: "standard wired when a country is
  * switched on, local and english language"), and Bulgaria's invoice numbers of ten digits.
  */
 const BG_INVOICE: StoreInvoice = {

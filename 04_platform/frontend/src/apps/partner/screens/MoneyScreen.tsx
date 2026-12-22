@@ -8,6 +8,7 @@ import type { PartnerActions, PartnerState } from '../usePartnerApp';
 import { mollieBackSays, type MollieBack } from '../../../shared/account/mollie';
 import type { SbgError } from '../../../lib/sbg';
 import { KIND, LiveTag, when } from './HomeScreen';
+import { SelfBilledInvoices } from '../../../shared/SelfBilledInvoices';
 
 /**
  * 2026-11-21 — THE PARTNER'S MONEY (the payments plan, 4e: "Paid in", "Paid out" and "Waiting", live). What senders paid into its
@@ -229,6 +230,8 @@ export function MoneyScreen({ state, actions }: { state: PartnerState; actions: 
       <MoneyBody money={state.money} failed={state.owedFailed} live={state.live} t={t} />
       <CounterPaymentsSection view={state.mollie} back={state.mollieBack} busy={state.mollieBusy} error={state.mollieError} onConnect={() => void actions.connectMollie()} onDisconnect={() => void actions.disconnectMollie()} t={t} />
       <StatementsSection view={state.statements} t={t} />
+      {/* 2026-12-22 — the invoices we make for the partner each month for its weekly statements (self-billing). */}
+      <SelfBilledInvoices sbg={actions.partnerClient()?.client.sbg ?? null} kind="partner" id={state.partner?.entityId} look="console" />
     </>
   );
 }

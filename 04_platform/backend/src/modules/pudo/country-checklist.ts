@@ -88,7 +88,7 @@ export const RECHECK_MONTHS_BOUNDS = Object.freeze({ least: 6, most: 60 });
  * hold, and a country is never kept from switching on for want of them. Set the same way — an administrator of the country gives the
  * four figures with why, a second member of staff confirms — and read by ONE function, `waitingLimitsOf`.
  */
-export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names'] as const;
+export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing'] as const;
 export type SettingItem = (typeof SETTING_ITEMS)[number];
 /** Every line a country's tick list keeps: what its law says (CHECKLIST_ITEMS) and its own figures (SETTING_ITEMS). */
 export type CountryItem = ChecklistItem | SettingItem;
@@ -137,6 +137,8 @@ export interface ChecklistValues {
   capital_cities: CapitalCities;
   /** 2026-12-20 — a town spelt two ways, counted as one (TownNames, below). */
   town_names: TownNames;
+  /** 2026-12-22 — whether a company of ours makes the invoices for what it pays (SelfBilling, below). */
+  self_billing: SelfBilling;
 }
 
 /**
@@ -272,6 +274,24 @@ export function bagsOvernightOf(country: string | undefined): BagsOvernight {
   const c = code(country);
   const set = c ? book?.answerOf(c, 'bags_overnight') : undefined;
   return { ...BAGS_OVERNIGHT_DEFAULT, ...(set ?? {}) };
+}
+
+/**
+ * 2026-12-22 (the owner: "self billing … should be standard wired when a country is switched on") — SELF-BILLING (self-billing.service.ts):
+ *   on   each month, the company of ours in this country makes the invoice of every hub, courier, fleet, shop and partner it owes for
+ *        its work, on that party's behalf (on, from the day the country is switched on). Off: none is made, and each party invoices
+ *        the company itself, as before; the ones already made stay.
+ */
+export interface SelfBilling {
+  on: boolean;
+}
+export const SELF_BILLING_DEFAULT: Readonly<SelfBilling> = Object.freeze({ on: true });
+
+/** 2026-12-22 — whether this country's company makes the invoices for what it pays: as two members of staff confirmed it, else on. */
+export function selfBillingOn(country: string | undefined): boolean {
+  const c = code(country);
+  const set = c ? book?.answerOf(c, 'self_billing') : undefined;
+  return set?.on ?? SELF_BILLING_DEFAULT.on;
 }
 
 export interface CountryRuleBook {

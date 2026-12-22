@@ -214,7 +214,7 @@ export function statementOf(rows: VendorSettlement[], month: string, currency: s
 /* ------------------------------------------------------------------ the pages -- */
 
 /*
- * 2026-12-23 — In the language of the seller's country with the English beside it, for every country (paper-words.ts; the
+ * 2026-12-22 — In the language of the seller's country with the English beside it, for every country (paper-words.ts; the
  * owner: "standard wired when a country is switched on, local and english language"). A country whose language the apps do
  * not speak gets English alone.
  */

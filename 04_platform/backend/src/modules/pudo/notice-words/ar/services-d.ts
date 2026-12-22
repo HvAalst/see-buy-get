@@ -75,6 +75,8 @@ export const AR_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'storeInvoice.told.title': '{kind} {number}: مشترياتك في {month}',
   'storeInvoice.told.bodyStore': '{sum} شاملة الضريبة، {n, plural, one {سطر واحد} two {سطران} few {# أسطر} many {# سطرًا} other {# سطر}}. لا شيء للدفع: سُوّيت من رصيدك. هي في الدفاتر، تحت الفواتير.',
   'storeInvoice.told.bodyBusiness': '{sum} شاملة الضريبة، {n, plural, one {سطر واحد} two {سطران} few {# أسطر} many {# سطرًا} other {# سطر}}. لا شيء للدفع: سُوّيت من رصيدك. هي في الطرود، تحت الفواتير.',
+  'selfBilled.told.title': '{kind} {number}، أُعدّت نيابة عنك: عملك في {month}',
+  'selfBilled.told.body': '{sum} مقابل عملك، أعددناها نيابة عنك. لا شيء عليك فعله؛ إذا كان فيها خطأ، أخبرنا خلال 30 يومًا. ستجدها مع مدفوعاتك.',
   'shopStaff.fingerprintOff.title': 'تم إيقاف فتح القفل ببصمة الإصبع على أحد هواتفك',
   'shopStaff.fingerprintOff.body': 'تم إيقاف فتح القفل ببصمة الإصبع على الهاتف أو المتصفح الذي تم تأكيده في {day} لأن زميلًا سجّل الدخول {where} عليه: فمن يستطيع فتح قفل ذلك الهاتف كان بإمكانه تسجيل الدخول بصفة {as}. تعمل كلمة المرور هناك كما كانت.',
   'shopStaff.where.hub': 'في أرضية المركز',

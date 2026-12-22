@@ -14,7 +14,7 @@ export const CHECKLIST_ITEMS = ['unclaimed_goods', 'criminal_record'] as const;
  * 2026-12-17 (round 4) — a country's own figures, on the same list (backend country-checklist.ts SETTING_ITEMS): ticked and confirmed
  * the same way, with why in place of where the law is; never counted in the tick list's total, and the defaults hold until set.
  */
-export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names'] as const;
+export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing'] as const;
 export type ChecklistItem = (typeof CHECKLIST_ITEMS)[number] | (typeof SETTING_ITEMS)[number];
 export const isSetting = (item: ChecklistItem): boolean => (SETTING_ITEMS as readonly string[]).includes(item);
 
@@ -151,6 +151,15 @@ export const BAGS_OVERNIGHT_DEFAULT: BagsOvernight = { allowed: true, askWhereKe
 export const BAGS_SWITCHES = ['allowed', 'askWhereKept'] as const;
 
 /**
+ * 2026-12-22 — self-billing (backend SelfBilling): each month the company makes the invoice of every party it paid, on its behalf. On
+ * until two of the country's staff turn it off (the owner: "it should be standard wired when a country is switched on").
+ */
+export interface SelfBilling {
+  on: boolean;
+}
+export const SELF_BILLING_DEFAULT: SelfBilling = { on: true };
+
+/**
  * 2026-12-20 — a country's capital city or cities (backend CapitalCities): one to four names — a capital and a seat of government where a
  * country has both. The console's figures split by capital read them when a figure is read, so a change applies to past days too.
  */
@@ -208,7 +217,7 @@ const monthsFit = (typed: string | undefined): boolean => {
 };
 
 /** The defaults of one of the country's own figures, said while it set none. */
-export const SETTING_DEFAULT: Record<(typeof SETTING_ITEMS)[number], WaitingLimits | DriverHours | BagsOvernight | CapitalCities | TownNames> = { waiting_limits: WAITING_LIMITS_DEFAULT, driver_hours: DRIVER_HOURS_DEFAULT, bags_overnight: BAGS_OVERNIGHT_DEFAULT, capital_cities: CAPITAL_CITIES_DEFAULT, town_names: TOWN_NAMES_DEFAULT };
+export const SETTING_DEFAULT: Record<(typeof SETTING_ITEMS)[number], WaitingLimits | DriverHours | BagsOvernight | CapitalCities | TownNames | SelfBilling> = { waiting_limits: WAITING_LIMITS_DEFAULT, driver_hours: DRIVER_HOURS_DEFAULT, bags_overnight: BAGS_OVERNIGHT_DEFAULT, capital_cities: CAPITAL_CITIES_DEFAULT, town_names: TOWN_NAMES_DEFAULT, self_billing: SELF_BILLING_DEFAULT };
 
 export const UNCLAIMED_NOTICES = ['app', 'letter', 'public'] as const;
 export const UNCLAIMED_AFTER = ['kept', 'charity', 'destroyed', 'sold'] as const;
@@ -237,7 +246,7 @@ export interface CriminalRecordRule {
 }
 
 export interface ChecklistAnswer {
-  value: Partial<UnclaimedGoodsRule> & Partial<CriminalRecordRule> & Partial<WaitingLimits> & Partial<DriverHours> & Partial<BagsOvernight> & Partial<CapitalCities> & Partial<TownNames>;
+  value: Partial<UnclaimedGoodsRule> & Partial<CriminalRecordRule> & Partial<WaitingLimits> & Partial<DriverHours> & Partial<BagsOvernight> & Partial<CapitalCities> & Partial<TownNames> & Partial<SelfBilling>;
   source: string;
   note?: string;
   by: string;
@@ -305,6 +314,7 @@ export const ITEM_LABEL: Record<ChecklistItem, MessageKey> = {
   bags_overnight: 'tower.checklist.item.bags_overnight',
   capital_cities: 'tower.checklist.item.capital_cities',
   town_names: 'tower.checklist.item.town_names',
+  self_billing: 'tower.checklist.item.self_billing',
 };
 export const STATE_LABEL: Record<ChecklistState, MessageKey> = {
   open: 'tower.checklist.state.open',
@@ -349,6 +359,7 @@ export function answerLine(item: ChecklistItem, value: ChecklistAnswer['value'],
     const cities = (value as Partial<CapitalCities>).cities ?? [];
     return cities.length ? t('tower.checklist.capitals.line', { cities: cities.join(', ') }) : t('tower.checklist.capitals.none');
   }
+  if (item === 'self_billing') return t((value as Partial<SelfBilling>).on === false ? 'tower.checklist.self.lineOff' : 'tower.checklist.self.lineOn');
   if (item === 'bags_overnight') {
     // 2026-12-18 (L97) — both switches said, each time (a value leaving one out reads its default).
     const v = { ...BAGS_OVERNIGHT_DEFAULT, ...(value as Partial<BagsOvernight>) };
@@ -423,6 +434,8 @@ export interface ChecklistDraft {
   senderPaysHolding: boolean;
   /** 2026-12-18 (L97) — bags kept aboard overnight. */
   bags: BagsOvernight;
+  /** 2026-12-22 — self-billing on or off. */
+  selfBilling: boolean;
   /** 2026-12-20 — the capital cities, as typed: always CAPITAL_CITIES_MOST boxes, the empty ones left out. */
   capitals: string[];
   /** 2026-12-20 — the town names merged, as typed: those set and TOWN_ROWS_SPARE empty pairs (more on a tap), up to TOWN_MERGES_MOST. */
@@ -454,6 +467,7 @@ export function draftOf(view: ChecklistItemView): ChecklistDraft {
     returnToSender: v.returnToSender !== false,
     senderPaysHolding: v.senderPaysHolding !== false,
     bags: { allowed: v.allowed ?? BAGS_OVERNIGHT_DEFAULT.allowed, askWhereKept: v.askWhereKept ?? BAGS_OVERNIGHT_DEFAULT.askWhereKept },
+    selfBilling: v.on ?? SELF_BILLING_DEFAULT.on,
     capitals: Array.from({ length: CAPITAL_CITIES_MOST }, (_, i) => v.cities?.[i] ?? ''),
     towns: Array.from({ length: Math.min(TOWN_MERGES_MOST, (v.merges?.length ?? 0) + TOWN_ROWS_SPARE) }, (_, i) => ({ from: v.merges?.[i]?.from ?? '', to: v.merges?.[i]?.to ?? '' })),
     correctTowns: Array.from({ length: Math.min(TOWN_CORRECT_MOST, (v.correct?.length ?? 0) + TOWN_ROWS_SPARE) }, (_, i) => v.correct?.[i] ?? ''),
@@ -481,7 +495,7 @@ export function draftBlocker(item: ChecklistItem, d: ChecklistDraft): MessageKey
     if (!typed.length || typed.some((c) => c.length < CAPITAL_CITY_CHARS.least || c.length > CAPITAL_CITY_CHARS.most)) return 'tower.checklist.block.capitals';
     return d.source.trim().length < 5 ? 'tower.checklist.block.why' : null;
   }
-  if (item === 'bags_overnight') return d.source.trim().length < 5 ? 'tower.checklist.block.why' : null;
+  if (item === 'bags_overnight' || item === 'self_billing') return d.source.trim().length < 5 ? 'tower.checklist.block.why' : null;
   // 2026-12-18 (L95) — the months: 0 (never) or a whole number from 6 to 60.
   if (item === 'criminal_record' && !monthsFit(d.months)) return 'tower.checklist.block.months';
   if (item === 'driver_hours') {
@@ -520,6 +534,7 @@ export function valueOf(item: ChecklistItem, d: ChecklistDraft): Record<string, 
     };
   if (item === 'waiting_limits') return Object.fromEntries(LIMIT_FIELDS.map((f) => [f, Number(d.limits[f])]));
   if (item === 'bags_overnight') return { ...d.bags };
+  if (item === 'self_billing') return { on: d.selfBilling };
   if (item === 'town_names') return { merges: pairsTyped(d.towns), correct: correctTyped(d.correctTowns) };
   if (item === 'capital_cities') return { cities: d.capitals.map((c) => c.trim().replace(/\s+/g, ' ')).filter(Boolean) };
   if (item === 'unclaimed_goods') return { keptDays: Number(d.keptDays), notice: d.notice, after: d.after, shopDoes: d.shopDoes, returnToSender: d.returnToSender, senderPaysHolding: d.senderPaysHolding };

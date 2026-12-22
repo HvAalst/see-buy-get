@@ -333,6 +333,11 @@ export class CountryChecklistService implements CountryRuleBook, OnModuleDestroy
       if ('field' in checked) throw bad(checked.field);
       return checked as ChecklistValues[K];
     }
+    if (item === 'self_billing') {
+      // 2026-12-22 — one switch, a yes or a no.
+      if (typeof v.on !== 'boolean') throw bad('on');
+      return { on: v.on } as ChecklistValues[K];
+    }
     if (item === 'bags_overnight') {
       // 2026-12-18 (L97) — the two switches, each a yes or a no; one left out is the one in force (else the default).
       const was = bagsOvernightOf(country);

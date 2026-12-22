@@ -1,5 +1,7 @@
 import { PartnerOwedCard } from '../../../shared/partnerOwed';
 import { PaymentsToYouButton } from '../../../shared/PaymentsToYou';
+import { SelfBilledInvoices } from '../../../shared/SelfBilledInvoices';
+import type { SbgClient } from '../../../lib/sbg';
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, Chip, DocumentButton, ErrorNote, Explainer, GlanceNumber, Icon, PaidDirectSheet, Pager, Pill, ReadAloud, SearchInput, Sheet } from '../../../shared/ui';
 import { maySayNotPaid, maySayPaid, paidWhen, shipperAnswerLine } from '../../../shared/paidDirect';
@@ -13,6 +15,8 @@ import { lastMonthDays } from '../logic';
 export interface EarningsScreenProps {
   state: FleetState;
   actions: FleetActions;
+  /** 2026-12-22 — the raw client, for the invoices we make for the fleet each month (self-billing). */
+  sbg?: SbgClient | null;
 }
 
 const money = (n: number | undefined | null, currency?: string) => cash(n, currency);
@@ -49,7 +53,7 @@ const statusWord = (status: string, t: Translate) => (STATUS_WORD_KEYS[status] ?
  * by driver and by month, and, apart from all that, three figures that must never be blurred: what the network
  * has BOOKED as owed, what is ON ITS WAY, and what a rail confirmed LEAVING.
  */
-export function EarningsScreen({ state, actions }: EarningsScreenProps) {
+export function EarningsScreen({ state, actions, sbg = null }: EarningsScreenProps) {
   const t = useT();
   const [filterOpen, setFilterOpen] = useState(false);
   const [paidFor, setPaidFor] = useState<FleetJobRow | null>(null); // a haul the shipper pays the fleet for directly, being said paid
@@ -115,6 +119,8 @@ export function EarningsScreen({ state, actions }: EarningsScreenProps) {
           {sum.settlement.owed != null || sum.settlement.settled > 0 || sum.settlement.inFlight > 0 ? <PaymentsToYouButton read={actions.payouts ?? null} /> : null}
         </Card>
       ) : null}
+      {/* 2026-12-22 — the invoices we make for the fleet each month, where SeeBuyGet pays it (self-billing). */}
+      {sum?.settlement && (sum.settlement.owed != null || sum.settlement.settled > 0 || sum.settlement.inFlight > 0) ? <SelfBilledInvoices sbg={sbg} kind="fleet" id={state.manager?.did} /> : null}
 
       {sum && sum.byDriver.length ? (
         <Card title={t('fleet.earn.byDriverTitle')}>

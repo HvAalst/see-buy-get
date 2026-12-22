@@ -218,7 +218,7 @@ function ScreenRouter({ screen, state, actions, archive, destination, sbg, careA
     case 'runs':
       return <RunsScreen state={state} actions={actions} />;
     case 'earnings':
-      return <EarningsScreen state={state} actions={actions} />;
+      return <EarningsScreen state={state} actions={actions} sbg={sbg} />;
     case 'dispatch':
       return <DispatchScreen state={state} actions={actions} />;
     // Round 11 — its own transport system, told of its work. Reached from the dashboard, never a tab of its own.

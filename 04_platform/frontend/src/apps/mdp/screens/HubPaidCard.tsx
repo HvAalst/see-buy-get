@@ -4,6 +4,7 @@ import { readerLocale, useT, type MessageKey, type Translate } from '../../../sh
 import { Button, Card, ErrorNote, Icon, Note, Sheet } from '../../../shared/ui';
 import { followLink } from '../../../shared/launch';
 import { PaymentsToYouButton } from '../../../shared/PaymentsToYou';
+import { SelfBilledInvoices } from '../../../shared/SelfBilledInvoices';
 import { money } from '../logic';
 
 /**
@@ -250,6 +251,8 @@ export function HubPaidCard({ sbg, mdpId, supervisor = false }: { sbg: SbgClient
           );
         })}
       </Card>
+      {/* 2026-12-22 — the invoices we make for the hub each month (self-billing): its owner's, or a supervisor's let read the earnings. */}
+      <SelfBilledInvoices sbg={sbg} kind="hub" id={mdpId} />
       {open && api && mdpId ? (
         <PaidListSheet
           title={t(KIND_WORDS[open.kind])}

@@ -839,6 +839,10 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/vendors/:id/ledger/export': 'none',
   'GET sbg/vendors/:id/ledger/summary': 'none',
   'GET sbg/vendors/:id/invoices': 'none',
+  // 2026-12-22 — the invoices we make for what we pay (self-billing): the party's own papers, as a store's invoices are.
+  'GET sbg/self-billing/:kind/:id': 'none',
+  'GET sbg/self-billing/:kind/:id/invoices/:invoiceId/invoice.html': 'none',
+  'POST sbg/self-billing/:kind/:id/details': 'none',
   'GET sbg/vendors/:id/invoices/:invoiceId/invoice.html': 'none',
   'GET sbg/vendors/:id/statement.html': 'none',
   'GET sbg/vendors/:id/orders': 'none',

@@ -1276,6 +1276,15 @@ function TickForm({ item, draft, set }: { item: ChecklistItem; draft: ChecklistD
           ))}
           <p class="chint">{t('tower.checklist.capitals.hint')}</p>
         </div>
+      ) : item === 'self_billing' ? (
+        // 2026-12-22 — self-billing: one switch, with what on and off do.
+        <div style="margin-top:8px" data-self-billing>
+          <label class="docs__check">
+            <input type="checkbox" checked={draft.selfBilling} onChange={(e) => set({ selfBilling: e.currentTarget.checked })} />
+            <span>{t('tower.checklist.self.on')}</span>
+          </label>
+          <p class="chint">{t('tower.checklist.self.onHint')}</p>
+        </div>
       ) : item === 'bags_overnight' ? (
         // 2026-12-18 (L97) — bags kept aboard overnight: two switches, each with one line saying what it does.
         <div style="margin-top:8px">

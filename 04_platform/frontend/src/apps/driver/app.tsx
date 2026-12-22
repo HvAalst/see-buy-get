@@ -314,7 +314,7 @@ function ScreenRouter({ screen, state, actions, onOpenFleet, sbg, onEndShift, ba
     case 'loads':
       return <LoadsScreen state={state} actions={actions} sbg={sbg} />;
     case 'earnings':
-      return <EarningsScreen state={state} actions={actions} />;
+      return <EarningsScreen state={state} actions={actions} sbg={sbg} />;
     default:
       return <HomeScreen state={state} actions={actions} onOpenFleet={onOpenFleet} sbg={sbg} onEndShift={onEndShift} badgeAsk={badgeAsk} onBadgeShown={onBadgeShown} />;
   }

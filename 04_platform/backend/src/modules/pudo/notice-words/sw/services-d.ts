@@ -80,6 +80,8 @@ export const SW_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'storeInvoice.told.title': '{kind} {number}: ulichonunua {month}',
   'storeInvoice.told.bodyStore': '{sum} kodi ikiwa ndani, {n, plural, one {mstari #} other {mistari #}}. Hakuna cha kulipa: kimelipwa kutoka kwenye salio lako. Iko kwenye Hesabu, chini ya Ankara.',
   'storeInvoice.told.bodyBusiness': '{sum} kodi ikiwa ndani, {n, plural, one {mstari #} other {mistari #}}. Hakuna cha kulipa: kimelipwa kutoka kwenye salio lako. Iko kwenye Vifurushi, chini ya Ankara.',
+  'selfBilled.told.title': '{kind} {number}, imetengenezwa kwa niaba yako: kazi yako ya {month}',
+  'selfBilled.told.body': '{sum} kwa kazi yako, imetengenezwa nasi kwa niaba yako. Huhitaji kufanya chochote; kama kuna kosa, tuambie ndani ya siku 30. Iko pamoja na malipo yako.',
 
   'shopStaff.fingerprintOff.title': 'Kufungua kwa alama ya kidole kumezimwa kwenye moja ya simu zako',
   'shopStaff.fingerprintOff.body': 'Kufungua kwa alama ya kidole kumezimwa kwenye simu au kivinjari kilichothibitishwa tarehe {day} kwa sababu mwenzako aliingia {where} kwenye kifaa hicho: vinginevyo yeyote anayeweza kufungua simu hiyo angeweza kuingia kama {as}. Nenosiri linafanya kazi huko kama kawaida.',
