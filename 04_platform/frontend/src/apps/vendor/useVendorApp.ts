@@ -1396,6 +1396,8 @@ export function useVendorApp() {
         if (r.error) return fail(r.error);
         const funding = narrow<VendorFundingView>(r.data);
         setState((s) => ({ ...s, funding }));
+        // 2026-12-22 — a rail with a payment page (Mollie's iDEAL, the Netherlands): it opens, and the page sends them back here.
+        if (funding.link) return void globalThis.location?.assign(funding.link);
         pushToast({ tone: 'info', icon: 'wallet', title: t('vendor.toast.topUpAsked'), detail: t('vendor.toast.topUpAskedDetail', { reference: funding.reference }) });
       });
     },

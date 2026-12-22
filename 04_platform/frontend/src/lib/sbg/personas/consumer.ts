@@ -61,6 +61,8 @@ export function createConsumerApi(sbg: SbgClient) {
     /** 2026-11-21 — a booking paid online when booked (the payments plan, 5a): whether it can be, the latest payment; and pay it now. */
     bookingPay: (id: string) => sbg.request((c) => c.GET('/v1/sbg/identity/parcels/{id}/pay', { params: { path: { id } } })),
     payBooking: (id: string) => sbg.request((c) => c.POST('/v1/sbg/identity/parcels/{id}/pay', { params: { path: { id } } })),
+    /** 2026-12-22 — everything the person paid, newest first: the list and its receipts (the money audit). */
+    myPayments: () => sbg.request((c) => c.GET('/v1/sbg/identity/payments')),
     /** 2026-11-21 — call off a booking before it is handed in (5c): paid online, the money goes back to the account that paid. */
     cancelBooking: (id: string) => sbg.request((c) => c.POST('/v1/sbg/identity/parcels/{id}/cancel', { params: { path: { id } } })),
     /** 2026-12-18 (L20) — nobody collected it: its sender says yes (brought back, paid as they collect it) or no to the offer. */

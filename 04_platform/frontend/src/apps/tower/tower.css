@@ -1410,6 +1410,24 @@
  * one replaced read as loud as the one in force, and the terms a country trades on ran as one line of words and chips.
  */
 
+/*
+ * 2026-12-22 — THE BUTTONS AT A ROW'S END, AND THE SENTENCE UNDER THEM (the owner's screenshot of a country's own figures, squeezed
+ * to a strip): the end column of a table never wraps, so a sentence under its buttons ("a second person confirms this…") ran on one
+ * line, made that column as wide as the sentence and squeezed the name and the answer into a word a line. The sentence wraps at a
+ * sentence's width now, and the buttons keep to the row's end.
+ */
+.ctbl__num .twr-panelend {
+  justify-content: flex-end;
+}
+
+.ctbl__num .chint {
+  white-space: normal;
+  text-align: right;
+  min-width: 18ch;
+  max-width: 30ch;
+  margin-left: auto;
+}
+
 /* A row that is history — a paper replaced by a newer one: there, and quieter than what is in force. */
 .ctbl tr.is-quiet td {
   color: var(--tx3);

@@ -132,6 +132,34 @@ describe('a booked parcel refused at the counter, as the app runs it', () => {
   });
 });
 
+/*
+ * 2026-12-22 — A TOP-UP WITH A PAYMENT PAGE (the money audit): in the Netherlands the top-up is paid on a page of the payment
+ * hub (iDEAL), and the app has to open it. It did not: the reference was shown and nothing could be paid. With a page, it opens;
+ * without one, the reference to quote is said, as before.
+ */
+describe('topping up the balance, as the app runs it', () => {
+  it('opens the payment page when the answer has one, and says the reference when it has none', async () => {
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...globalThis.location, hash: '', assign });
+    try {
+      const page = { reference: 'TOP-1', amount: 50, currency: 'EUR', status: 'open', link: 'https://pay.example/checkout/tr_9' };
+      const server = standInServer(openShop({ topUp: { data: page } }));
+      const app = await runShopApp(server);
+      await app.act((a) => a.topUp(50));
+      expect(server.called('topUp')).toEqual([[SHOP, 50, undefined]]);
+      expect(assign).toHaveBeenCalledWith('https://pay.example/checkout/tr_9');
+      expect(app.state.funding).toMatchObject({ link: 'https://pay.example/checkout/tr_9' });
+      server.answers.topUp = { data: { reference: 'TOP-2', amount: 50, currency: 'KES', status: 'asked' } };
+      await app.act((a) => a.topUp(50, '0700 000 123'));
+      expect(assign).toHaveBeenCalledTimes(1);
+      expect(app.state.toasts.some((x) => (x.detail ?? '').includes('TOP-2'))).toBe(true);
+      await app.stop();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe('a payment by phone at the counter, as the app runs it', () => {
   it('asks the sender’s phone for the parcel on the sticker, then reads it every three seconds until it is paid', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });

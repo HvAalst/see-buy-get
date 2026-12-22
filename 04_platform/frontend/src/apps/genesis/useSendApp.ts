@@ -45,7 +45,7 @@ import {
 import { pickPhoneFromContacts, readSmsOtp } from '../../shared/device';
 import { classifyParcel } from './api';
 import { carriedTowns, carriersOf, cleanPhone, codeReady, followLanding, goodsWordBody, normalizeKey, parseDims, phoneReady, EMPTY_DIMS, type DimsForm } from './logic';
-import type { AnyTrackView, AuthResult, ClassifyView, ConsumerParcelView, DoorPreview, MoveView, InviteSummary, InviteView, MintResult, MyParcels, NetworkPoint, PersonRole, PersonView, PlaceFound, QuoteView, SwitchResult, BookingPayView } from './types';
+import type { AnyTrackView, AuthResult, ClassifyView, ConsumerParcelView, DoorPreview, MoveView, InviteSummary, InviteView, MintResult, MyParcels, NetworkPoint, PersonRole, PersonView, PlaceFound, QuoteView, SwitchResult, BookingPayView, PaymentRow } from './types';
 import { refusalSentence } from '../../shared/ui/ErrorNote';
 
 // 2026-11-13 — 'load': posting something too big for a shop as a load (unusual loads, U5).
@@ -1012,6 +1012,17 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
   );
 
   /** 2026-11-21 — a booking paid online (the payments plan, 5a): whether it can be, and the latest payment. */
+  /** 2026-12-22 — everything the person paid, newest first, for Account › Payments. Null when it could not be read. */
+  const myPayments = useCallback(async (): Promise<PaymentRow[] | null> => {
+    if (!client) return null;
+    const r = await client.api.myPayments();
+    if (r.error) {
+      if (isSignInRequired(r.error)) signOutRef.current(r.error);
+      return null;
+    }
+    return narrow<{ items: PaymentRow[] }>(r.data)?.items ?? [];
+  }, [client]);
+
   const bookingPay = useCallback(
     async (id: string): Promise<BookingPayView | null> => {
       if (!client) return null;
@@ -1510,6 +1521,7 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
     choosePickupShop,
     answerWeight,
     nominateCollector,
+    myPayments,
     bookingPay,
     payBooking,
     cancelBooking,

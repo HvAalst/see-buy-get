@@ -18,7 +18,8 @@ export interface ParcelAccount {
   whyNot?: string;
   balance?: number | null;
   company?: { name: string; currency: string };
-  waiting?: { reference: string; amount: number; currency: string; openedAt: string; pushed?: boolean; instructions?: string };
+  /** `link` (2026-12-22): the page to pay on, where the rail gives one (Mollie's iDEAL checkout). */
+  waiting?: { reference: string; amount: number; currency: string; openedAt: string; pushed?: boolean; instructions?: string; link?: string };
   terms?: { freeAbove?: number; amount?: number };
   sent: number;
   unpaid: number;

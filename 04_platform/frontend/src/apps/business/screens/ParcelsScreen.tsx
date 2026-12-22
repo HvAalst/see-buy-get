@@ -222,6 +222,14 @@ export function ParcelsScreen({ business, client, onGo }: { business: BusinessVi
             {account.waiting.instructions ? ` ${account.waiting.instructions}` : ''}
           </p>
         ) : null}
+        {/* 2026-12-22 — the page to pay on (Mollie's iDEAL): it was never opened. */}
+        {account.waiting?.link ? (
+          <div class="twr-panelend">
+            <a class="cbtn" href={account.waiting.link}>
+              {t('common.topUp.payNow')}
+            </a>
+          </div>
+        ) : null}
         {account.terms?.freeAbove && account.terms.amount ? <p class="chint">{t('business.parcels.terms', { fee: money(account.terms.amount, currency), above: money(account.terms.freeAbove, currency) })}</p> : null}
         {works && !topping ? (
           <div class="twr-panelend">
@@ -239,7 +247,17 @@ export function ParcelsScreen({ business, client, onGo }: { business: BusinessVi
             busy={busy === 'top-up'}
             onCancel={() => setTopping(false)}
             onAsk={async (amount, phone) => {
-              if (await act('top-up', () => api!.topUp(amount, phone), t('business.parcels.asked'))) setTopping(false);
+              // 2026-12-22 — a payment page (Mollie's iDEAL, the Netherlands): it opens at once; the page sends them back here.
+              let link: string | undefined;
+              const asked = async () => {
+                const r = await api!.topUp(amount, phone);
+                link = r.data?.waiting?.link;
+                return r;
+              };
+              if (await act('top-up', asked, t('business.parcels.asked'))) {
+                setTopping(false);
+                if (link) globalThis.location?.assign(link);
+              }
             }}
           />
         ) : null}

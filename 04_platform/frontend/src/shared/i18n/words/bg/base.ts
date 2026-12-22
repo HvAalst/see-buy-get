@@ -483,6 +483,7 @@ export const words: Record<string, string> = {
   "common.chat.dispute.done": "Сигналът е споделен със SeeBuyGet.",
   "common.chat.dispute.sharedLine": "Споделен сигнал със SeeBuyGet (избрани съобщения: {n}).",
   "common.retry": "Опитайте отново",
+  "common.topUp.payNow": "Платете сега",
   "error.generic": "Нещо се обърка. Опитайте отново.",
   "error.offline": "В момента няма сигнал. Това изисква връзка — опитайте отново, когато имате такава.",
   "error.offline_needed": "Без връзка сте. Това изисква връзка — опитайте отново, когато имате сигнал.",

@@ -4,6 +4,7 @@ import { MoveDropOff } from './MoveDropOff';
 import { WaitingCard } from './WaitingCard';
 import { PaidLabelCard, PayOnlineCard } from './PayOnline';
 import { CancelBooking } from './CancelBooking';
+import { paidWay, refundLine } from '../payments';
 import { ConversationSheet } from '../../../shared/conversation/Conversations';
 import { narrow, type SbgClient } from '../../../lib/sbg';
 import { DamageReportCard } from '../../../shared/damage/DamageReportCard';
@@ -13,7 +14,7 @@ import { createFiscalApi } from '../../../lib/sbg/personas/fiscal';
 import { TaxInvoicesCard } from '../../../shared/TaxInvoicesCard';
 import { Button, Card, Checklist, CodeCard, ErrorNote, Icon, Listing, Note, Pill, PushPrompt, ReadAloud, Sheet, refusalSentence } from '../../../shared/ui';
 import { frontDoorUrl } from '../../../shared/frontDoor';
-import { formatMoney, useT, readerLocale } from '../../../shared/i18n';
+import { formatDate, formatMoney, useT, readerLocale } from '../../../shared/i18n';
 import { PhotoField } from './PhotoField';
 import { DoorBlock, doorUnderWay } from './DoorDelivery';
 import { PersonLoadsGroup } from './PersonLoad';
@@ -275,6 +276,13 @@ function ParcelDetail({ parcel, state, actions, client }: { parcel: ConsumerParc
       {parcel.runningLate ? <Note tone="warn" icon="clock" title={t('send.late.title')} detail={lateLine(parcel.runningLate, t)} /> : null}
       {/* 2026-12-17 — kept aboard its vehicle when the driver's shift ended (E13): why, and that it goes on with a later shift. */}
       {parcel.leftAboard ? <Note tone="info" icon="bag" title={t('send.leftAboard.title')} detail={leftAboardLine(parcel.leftAboard, t)} /> : null}
+
+      {/* 2026-12-22 — to its sender, once paid and handed in: what they paid, how and when (the receipt is under Account › Payments). */}
+      {parcel.relation === 'sent' && parcel.paid && parcel.status !== 'Created' ? (
+        <Note tone="info" icon="wallet" title={`${paidWay(parcel.paid, t)} · ${formatMoney(parcel.paid.amount, parcel.paid.currency)}`} detail={formatDate(parcel.paid.at)} />
+      ) : null}
+      {/* 2026-12-22 — paid online and called off: the money going back, and how far it has got. */}
+      {parcel.relation === 'sent' && parcel.refund ? <Note tone="info" icon="wallet" title={refundLine(parcel.refund, t)} detail={t('send.payments.refundDetail')} /> : null}
 
       {/* 2026-11-21 — booked and not handed in: paid online, its label to print at home; or the way to pay now (the payments plan, 5a). */}
       {parcel.relation === 'sent' && parcel.status === 'Created' ? (

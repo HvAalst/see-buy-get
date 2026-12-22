@@ -569,6 +569,7 @@ export const en = {
   'common.chat.dispute.done': 'Report shared with SeeBuyGet.',
   'common.chat.dispute.sharedLine': 'Shared a report with SeeBuyGet (messages chosen: {n}).',
   'common.retry': 'Try again',
+  'common.topUp.payNow': 'Pay now',
   // 2026-12-08 — WHAT A REFUSAL SAYS, IN THE READER’S LANGUAGE (ErrorNote; the second review of W1, the owner: "Still many
   // weaknesses, fix them as well"). The key is the read-aloud key a refusal’s code is presented with (lib/sbg/errors.ts):
   // an audio clip is filed under it, and until the clips ship this is the text the clip will say. Until now these were

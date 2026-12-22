@@ -9,6 +9,7 @@ import { useT } from '../../../shared/i18n';
 import { roleMeta } from '../logic';
 import { ROLE_APPS } from '../api';
 import { InviteSheet } from './InviteSheet';
+import { PaymentsSheet } from './PaymentsSheet';
 import { InstallGuideSheet } from '../../../shared/ui/InstallBar';
 import type { PersonView, RoleLinkView } from '../types';
 import type { SendActions, SendState } from '../useSendApp';
@@ -34,6 +35,7 @@ export function AccountScreen({ state, actions, account, guideAsked = 0, onGuide
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [paymentsOpen, setPaymentsOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(guideAsked > 0);
   useEffect(() => {
     if (!guideAsked) return;
@@ -147,6 +149,15 @@ export function AccountScreen({ state, actions, account, guideAsked = 0, onGuide
 
       <Card>
         <div class="rows">
+          {/* 2026-12-22 — everything paid, newest first, with a receipt for each (the money audit). */}
+          <button type="button" class="row" onClick={() => setPaymentsOpen(true)}>
+            <span class="row__ic"><Icon name="wallet" size={24} /></span>
+            <span class="row__body">
+              <span class="row__t">{t('send.payments.title')}</span>
+              <span class="row__s">{t('send.payments.rowSub')}</span>
+            </span>
+            <span class="row__end"><Icon name="chevronRight" size={22} /></span>
+          </button>
           <button type="button" class="row" onClick={() => setSettingsOpen(true)}>
             <span class="row__ic"><Icon name="settings" size={24} /></span>
             <span class="row__body">
@@ -167,6 +178,7 @@ export function AccountScreen({ state, actions, account, guideAsked = 0, onGuide
           </button>
         </div>
       </Card>
+      <PaymentsSheet open={paymentsOpen} onClose={() => setPaymentsOpen(false)} load={actions.myPayments} />
       <InstallGuideSheet open={guideOpen} onClose={() => setGuideOpen(false)} app="send" />
 
       <div class="scr__cta">

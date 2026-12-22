@@ -35,7 +35,8 @@ export class MollieFundingRail implements FundingRail {
       amount: { currency: instruction.currency.toUpperCase(), value: instruction.amount.toFixed(2) },
       description: `SeeBuyGet ${reference}`,
       method: 'ideal',
-      redirectUrl: `${appUrl('send')}?paid=${encodeURIComponent(reference)}`,
+      // Back to the app that asked (2026-12-22): a shop to the Shop app, a store to the Store app, a business to its own.
+      redirectUrl: `${appUrl(instruction.back ?? 'send')}?paid=${encodeURIComponent(reference)}`,
       ...(hooked ? { webhookUrl: `${base}/v1/rails/funding/mollie/callback` } : {}),
       metadata: { fundingId: instruction.fundingId, reference, purpose: instruction.purpose },
       locale: 'nl_NL',

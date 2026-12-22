@@ -203,6 +203,9 @@ describe('wired', () => {
     expect(w.ledger.ledgerOf(PARTNER.entityId, { paidLineIds: paid }).lines.filter((l) => l.paid).map((l) => l.lineId)).toEqual([first.lineId]);
     // Nothing paid: nothing said of it.
     expect(w.ledger.owedTo(['did:glos:shop-addis']).totals?.[0].paid).toBeUndefined();
+    // 2026-12-22 — per hand, what is still to pay: "owed in all" counted what was paid out too (the money audit).
+    expect(w.ledger.ledgerOf(PARTNER.entityId, { paidLineIds: paid }).byPayee).toEqual([{ payeeId: 'did:glos:shop-addis', payeeKind: 'shop', amount: 65, steps: 2, open: second.amount }]);
+    expect(w.ledger.ledgerOf(PARTNER.entityId).byPayee[0].open).toBeUndefined();
   });
 
   it('its record is read by staff who keep the money; a hand reads its own', () => {

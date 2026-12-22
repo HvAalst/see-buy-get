@@ -55,6 +55,12 @@ export class BookingPayService implements OnModuleInit, OnApplicationBootstrap, 
     this.parcels.onTakenInPaidOnline((p) => this.takenIn(p));
     // 2026-11-21 — called off or voided before it left the shop (5c): given back to the account that paid.
     this.parcels.onCalledOffPaidOnline((p, why) => void this.refundFor(p.parcelId, why).catch((err) => this.logger.warn(`refund for ${p.parcelId}: ${(err as Error).message}`)));
+    // 2026-12-22 — its sender reads the money back on the parcel and in their payments: it was never shown (the money audit).
+    this.parcels.registerRefundView((parcelId) => {
+      const id = this.latest.get(parcelId);
+      const p = id ? this.payments.get(id) : undefined;
+      return p?.refund ? { state: p.refund.state, amount: p.amount, currency: p.currency, at: p.refund.at } : undefined;
+    });
   }
 
   onApplicationBootstrap(): void {

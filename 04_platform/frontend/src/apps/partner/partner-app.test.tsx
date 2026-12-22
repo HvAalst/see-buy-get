@@ -99,6 +99,25 @@ describe('per hand', () => {
     // A hand whose name is not known is shown by its id, never left out.
     expect(renderToString(<HandsBody owed={owed({ names: {} })} live="live" t={tt} />)).toContain('did:glos:courier');
   });
+
+  it('2026-12-22 — what is still to pay per hand, and in all, once part of it was paid out; nothing extra said before any was', () => {
+    const paidPart = owed({
+      byPayee: [
+        { payeeId: 'did:glos:courier', payeeKind: 'driver', amount: 300, steps: 1, open: 100 },
+        { payeeId: 'did:glos:shop-bole', payeeKind: 'shop', amount: 40, steps: 1, open: 40 },
+      ],
+    });
+    const html = renderToString(<HandsBody owed={paidPart} live="live" t={tt} />);
+    expect(html).toContain('Still to pay: ');
+    expect(html).toMatch(/Still to pay: [^<]*140/);
+    // The courier's tail is the 100 still to pay, and its 300 is said as what it came to in all; the shop, all open, says nothing more.
+    expect(html).toMatch(/300[^<]* in all, with what was paid out/);
+    expect(html.match(/in all, with what was paid out/g)).toHaveLength(1);
+    // Before anything was paid out (no open figures), neither line is there.
+    const before = renderToString(<HandsBody owed={owed()} live="live" t={tt} />);
+    expect(before).not.toContain('Still to pay');
+    expect(before).not.toContain('in all, with what was paid out');
+  });
 });
 
 describe('the partners a person is in', () => {

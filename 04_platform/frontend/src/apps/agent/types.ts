@@ -264,6 +264,8 @@ export interface FundingView {
   reference: string;
   /** The provider's own words about how to pay. Shown verbatim so this screen cannot drift from the rail. */
   instructions: string;
+  /** 2026-12-22 — the page to pay on, where the rail gives one (Mollie's iDEAL checkout): opened at once, and again from "Pay now". */
+  link?: string;
   /**
    * WHETHER A PROMPT WENT TO A PHONE, or whether this payer pays the long way round.
    *

@@ -2460,6 +2460,25 @@ describe('PUDO Light', () => {
       expect(dropHolds.of(sent.parcelId)?.state).toBe('ended');
     });
 
+    it('2026-12-22 — what its sender paid: nothing while booked, the counter price once handed in, listed in their payments with the company paid', () => {
+      const shop = onboardAgent('PAY1', 'NorthTown', 500);
+      const dest = onboardAgent('PAY1 Dest', 'NorthTown', 50);
+      const sent = parcels.createConsumerSend({ senderPersonDid: 'did:person:pay1', senderPhoneHash: 'h-pay1', receiverMobile: '+254700561', originAgentDid: shop.did, destAgentDid: dest.did, dimensionsCm: { l: 10, w: 10, h: 10 }, weightKg: 1, quote: routing.quoteShipment(shop.did, dest.did) }).parcel;
+      const reader = { personDid: 'did:person:pay1', phoneHash: 'h-pay1' };
+      expect(parcels.paymentsOf(reader)).toEqual([]);
+      expect(parcels.consumerParcel(sent.parcelId, reader).paid).toBeUndefined();
+      parcels.intakeConsumerSend(sent.parcelId, shop.did, photoBy(shop.did));
+      const rows = parcels.paymentsOf(reader);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ parcelId: sent.parcelId, way: 'counter', amount: parcels.get(sent.parcelId).shipmentCost, from: shop.shopName, to: dest.shopName });
+      expect(rows[0].amount).toBeGreaterThan(0);
+      expect(rows[0].seller?.name).toBeTruthy();
+      // …and on the parcel itself, after it was handed in (it was only said while booked).
+      expect(parcels.consumerParcel(sent.parcelId, reader).paid).toMatchObject({ way: 'counter', amount: rows[0].amount });
+      // Somebody else reads none of it.
+      expect(parcels.paymentsOf({ personDid: 'did:person:other', phoneHash: 'h-other' })).toEqual([]);
+    });
+
     it('a booking whose place ran out is taken in only where there is room for it now', () => {
       const { shop, order } = setUp('PDO6');
       shelfSvc.reconfigure(shop.did, { rows: 2, cols: 3 });

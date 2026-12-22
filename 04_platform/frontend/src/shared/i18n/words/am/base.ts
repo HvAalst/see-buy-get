@@ -483,6 +483,7 @@ export const words: Record<string, string> = {
   "common.chat.dispute.done": "ሪፖርቱ ለSeeBuyGet ተጋርቷል።",
   "common.chat.dispute.sharedLine": "ለSeeBuyGet ሪፖርት አጋርቷል (የተመረጡ መልዕክቶች: {n})።",
   "common.retry": "እንደገና ይሞክሩ",
+  "common.topUp.payNow": "አሁን ይክፈሉ",
   "error.generic": "የሆነ ችግር ተፈጥሯል። እንደገና ይሞክሩ።",
   "error.offline": "አሁን ኔትወርክ የለም። ይህ ኔትወርክ ያስፈልገዋል — ሲኖርዎ እንደገና ይሞክሩ።",
   "error.offline_needed": "ኔትወርክ የለዎትም። ይህ ኔትወርክ ያስፈልገዋል — ኔትወርክ ሲኖርዎ እንደገና ይሞክሩ።",

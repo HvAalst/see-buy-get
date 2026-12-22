@@ -67,6 +67,12 @@ describe('euros paid to us through Mollie', () => {
     expect(opened).toMatchObject({ railRef: 'tr_abc123', link: 'https://www.mollie.com/checkout/abc', provider: 'mollie', instructions: 'Pay on the iDEAL page that opens.' });
     expect(opened.reference).toMatch(/^[2-9A-Z]{8}$/);
     expect(made[0]).toMatchObject({ key: 'funding-fnd_1', body: { amount: { currency: 'EUR', value: '42.50' }, method: 'ideal', webhookUrl: 'https://app.seebuyget.example/v1/rails/funding/mollie/callback', metadata: { fundingId: 'fnd_1', reference: opened.reference } } });
+    // 2026-12-22 — the page sends the payer back to the app that asked: every one went to the Send app (the money audit).
+    expect(String(made[0].body.redirectUrl)).toMatch(/\/send\/\?paid=/);
+    await rail.open({ ...instruction('EUR'), back: 'vendor' });
+    await rail.open({ ...instruction('EUR'), back: 'business' });
+    expect(String(made[1].body.redirectUrl)).toMatch(/\/vendor\/\?paid=/);
+    expect(String(made[2].body.redirectUrl)).toMatch(/\/business\/\?paid=/);
     // Not set up: nothing is opened.
     expect(mollieWith({}, null).rail.ready()).toBe(false);
     await expect(mollieWith({}, null).rail.open(instruction('EUR'))).rejects.toThrow(/Paying online is not set up here yet/);

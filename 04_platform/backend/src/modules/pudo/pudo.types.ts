@@ -1961,6 +1961,30 @@ export interface WaitingTerms {
   days?: number;
 }
 
+/** 2026-12-22 — what a sender paid for a parcel: how much (gross, the tax inside it), how, and when. */
+export interface ConsumerPaid {
+  amount: number;
+  currency: string;
+  way: 'online' | 'phone' | 'counter';
+  at: string;
+  tax?: number;
+  taxLabel?: string;
+  taxPct?: number;
+  test?: boolean;
+}
+
+/** 2026-12-22 — one payment, for the Send app's list and its receipt: the parcel, its ends, and who it was paid to. */
+export interface ConsumerPaymentRow extends ConsumerPaid {
+  parcelId: string;
+  trackingKey?: string;
+  status: ParcelStatus;
+  from?: string;
+  to?: string;
+  /** The company of ours it was paid to, as a receipt names it: its name, address and tax number where it has them. */
+  seller?: { name: string; address?: string; taxNumber?: string; country?: string };
+  refund?: ConsumerParcelView['refund'];
+}
+
 export interface ConsumerParcelView {
   /** 2026-12-18 — what waiting at its shop costs, to its sender and its receiver alike (WaitingTerms). */
   waiting?: WaitingTerms;
@@ -1968,6 +1992,13 @@ export interface ConsumerParcelView {
   way?: PublicWay;
   /** 2026-11-21 — to its sender: paid online when booked (5a), and its label, to print at home or show at the shop. */
   paidOnline?: { at: string; amount: number; currency: string; test: boolean };
+  /**
+   * 2026-12-22 — to its sender, on every parcel and not only while booked (the money audit): what they paid, how, and when. Online
+   * when booked; by phone or in cash at the counter when handed in. Absent: nothing paid by them (not yet, a store's, or the carrier's).
+   */
+  paid?: ConsumerPaid;
+  /** 2026-12-22 — paid online, then called off before it was handed in: the money on its way back (asked) or about to be (waiting). */
+  refund?: { state: 'asked' | 'waiting'; amount: number; currency: string; at: string };
   label?: string;
   parcelId: string;
   /** 2026-11-15 — who has it now, by name: a shop, a hub, or on the road a company and its kind of vehicle (plan R1). */

@@ -122,6 +122,8 @@ export const enPartner = {
   'partner.app.hands.lede': 'What we owe each shop, hub and driver in all, and for how many steps.',
   'partner.app.hands.none': 'Nobody is owed anything yet.',
   'partner.app.hands.steps': '{n, plural, one {# step} other {# steps}}',
+  'partner.app.hands.inAll': '{amount} in all, with what was paid out',
+  'partner.app.hands.open': 'Still to pay: {amount}',
   'partner.app.kind.shop': 'Shop',
   'partner.app.kind.hub': 'Hub',
   'partner.app.kind.driver': 'Courier',

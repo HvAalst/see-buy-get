@@ -1957,6 +1957,8 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
         buzz();
         const funding = narrow<FundingView>(r.data);
         setState((s) => ({ ...s, funding }));
+        // 2026-12-22 — a rail with a payment page (Mollie's iDEAL, the Netherlands): it opens, and the page sends them back here.
+        if (funding.link) return void globalThis.location?.assign(funding.link);
         pushToast({ tone: 'info', icon: 'wallet', title: t('agent.toast.topUpAsked'), detail: t('agent.toast.topUpAskedDetail', { reference: funding.reference }) });
       });
     },

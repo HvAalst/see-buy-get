@@ -119,6 +119,8 @@ export const words: Record<string, string> = {
   "partner.app.hands.lede": "Какво дължим общо на всеки магазин, хъб и шофьор и за колко стъпки.",
   "partner.app.hands.none": "Още никому не се дължи нищо.",
   "partner.app.hands.steps": "{n, plural, one {# стъпка} other {# стъпки}}",
+  "partner.app.hands.inAll": "Общо {amount}, с изплатеното",
+  "partner.app.hands.open": "Остава за плащане: {amount}",
   "partner.app.kind.shop": "Магазин",
   "partner.app.kind.hub": "Хъб",
   "partner.app.kind.driver": "Куриер",

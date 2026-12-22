@@ -107,7 +107,8 @@ export interface PartnerOwed {
   partnerName: string;
   currency: string;
   owed: number;
-  byPayee: Array<{ payeeId: string; payeeKind: PartnerOwedRow['payeeKind']; amount: number; steps: number }>;
+  /** `open`: what is still to pay of `amount`, its lines not yet paid out (2026-12-22). */
+  byPayee: Array<{ payeeId: string; payeeKind: PartnerOwedRow['payeeKind']; amount: number; steps: number; open?: number }>;
   lines: PartnerOwedRow[];
   names: Record<string, string>;
 }

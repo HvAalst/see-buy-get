@@ -120,6 +120,8 @@ export const words: Record<string, string> = {
   "partner.app.hands.lede": "Tunachodaiwa na kila duka, kituo na dereva kwa jumla, na kwa hatua ngapi.",
   "partner.app.hands.none": "Bado hakuna anayetudai kitu.",
   "partner.app.hands.steps": "{n, plural, one {hatua #} other {hatua #}}",
+  "partner.app.hands.inAll": "{amount} kwa jumla, pamoja na kilicholipwa",
+  "partner.app.hands.open": "Bado kulipa: {amount}",
   "partner.app.kind.shop": "Duka",
   "partner.app.kind.hub": "Kituo",
   "partner.app.kind.driver": "Msafirishaji",

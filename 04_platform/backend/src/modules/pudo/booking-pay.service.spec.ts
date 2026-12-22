@@ -57,6 +57,7 @@ function aWorld(opts: { cfg?: MollieConfig; country?: string; currency?: string;
   const marked: unknown[] = [];
   let takenIn: ((p: Parcel) => void) | undefined;
   let calledOff: ((p: Parcel, why: string) => void) | undefined;
+  let refundView: ((parcelId: string) => unknown) | undefined;
   const parcels = {
     get: () => parcel,
     markPaidOnline: (id: string, paid: Parcel['paidOnline']) => {
@@ -71,13 +72,16 @@ function aWorld(opts: { cfg?: MollieConfig; country?: string; currency?: string;
     onTakenInPaidOnline: (fn: (p: Parcel) => void) => {
       takenIn = fn;
     },
+    registerRefundView: (fn: (parcelId: string) => unknown) => {
+      refundView = fn;
+    },
   } as unknown as ParcelService;
   const agents = { find: () => ({ country: opts.country ?? 'NL' }) } as unknown as AgentService;
   const posted: Array<{ kind: string; lines: Array<{ code: string; amount: number; counterparty?: string }> }> = [];
   const books = { post: (e: (typeof posted)[number]) => (posted.push(e), e) } as unknown as BooksService;
   const pay = new BookingPayService(connect, parcels, agents, books);
   pay.onModuleInit();
-  return { pay, parcel, marked, posted, calls: mollie.calls, takenIn: () => takenIn!(parcel), calledOff: (why: string) => calledOff!(parcel, why) };
+  return { pay, parcel, marked, posted, calls: mollie.calls, takenIn: () => takenIn!(parcel), calledOff: (why: string) => calledOff!(parcel, why), refundShown: (id: string) => refundView!(id) };
 }
 
 describe('a booking paid online when booked (the payments plan, 5a/5b)', () => {
@@ -177,6 +181,8 @@ describe('a booking paid online when booked (the payments plan, 5a/5b)', () => {
     expect(w.posted.map((e) => e.kind)).toEqual(['send-prepayment', 'send-refund']);
     expect(w.posted[1].lines).toEqual([{ code: ACCOUNT_CODES.DEPOSIT_PERSON, counterparty: 'did:glos:person-anouk', amount: 7.95 }, { code: ACCOUNT_CODES.CASH_CUSTODY, amount: -7.95 }]);
     expect(w.pay.view('PUD-NL1').refund).toBe('asked');
+    // 2026-12-22 — and its sender is told, on the parcel and in their payments: how much, and that it is on its way back.
+    expect(w.refundShown('PUD-NL1')).toMatchObject({ state: 'asked', amount: 7.95, currency: 'EUR' });
     // Asked again: nothing more.
     await w.pay.refundFor('PUD-NL1', 'again');
     expect(refundCalls(w)).toHaveLength(1);
@@ -202,6 +208,7 @@ describe('a booking paid online when booked (the payments plan, 5a/5b)', () => {
     w.calledOff('called off before it was handed in');
     await settle();
     expect(w.pay.view('PUD-NL1').refund).toBe('waiting');
+    expect(w.refundShown('PUD-NL1')).toMatchObject({ state: 'waiting', amount: 7.95 });
     expect(w.posted.map((e) => e.kind)).toEqual(['send-prepayment']);
     expect(await w.pay.refundsAgain()).toBe(0);
     refundsDown = false;

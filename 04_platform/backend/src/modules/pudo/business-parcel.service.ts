@@ -146,7 +146,7 @@ export class BusinessParcelService {
       canOpen: true,
       balance: this.vendors.balanceOrNone(v.vendorId),
       ...(company ? { company } : {}),
-      ...(waiting ? { waiting: { reference: waiting.reference, amount: waiting.amount, currency: waiting.currency, openedAt: waiting.openedAt, ...(waiting.pushed ? { pushed: true } : {}), ...(waiting.instructions ? { instructions: waiting.instructions } : {}) } } : {}),
+      ...(waiting ? { waiting: { reference: waiting.reference, amount: waiting.amount, currency: waiting.currency, openedAt: waiting.openedAt, ...(waiting.pushed ? { pushed: true } : {}), ...(waiting.instructions ? { instructions: waiting.instructions } : {}), ...(waiting.link ? { link: waiting.link } : {}) } } : {}),
       ...(terms.freeAbove > 0 && terms.charge > 0 ? { terms: { freeAbove: terms.freeAbove, amount: terms.charge } } : {}),
       sent: stats.total,
       unpaid: stats.unpaid,
@@ -322,7 +322,7 @@ export class BusinessParcelService {
   /** Ask to pay money in. A rail confirms it; nothing is credited on our word or the business's. */
   async topUp(who: ParcelActor, amount: number, phone?: string): Promise<BusinessParcelAccountView> {
     const v = this.requireAccount(who);
-    await this.funding.open({ payerKind: 'vendor', payerDid: v.vendorId, amount, payerPhone: phone?.trim() || undefined });
+    await this.funding.open({ payerKind: 'vendor', payerDid: v.vendorId, amount, payerPhone: phone?.trim() || undefined, back: 'business' });
     return this.account(who);
   }
 

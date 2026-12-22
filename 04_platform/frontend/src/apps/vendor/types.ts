@@ -448,6 +448,8 @@ export interface VendorFundingView {
   status: 'awaiting' | 'confirmed' | 'failed' | 'expired' | 'reversed';
   reference: string;
   instructions: string;
+  /** 2026-12-22 — the page to pay on, where the rail gives one (Mollie's iDEAL checkout): opened at once, and again from "Pay now". */
+  link?: string;
   /** Whether a payment prompt went to a phone — see the shop app's twin of this type. */
   pushed?: boolean;
   railRef?: string;

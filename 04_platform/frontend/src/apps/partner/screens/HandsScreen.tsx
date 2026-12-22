@@ -28,6 +28,7 @@ export function HandsBody({ owed, live, t }: { owed: PartnerOwed | null; live: L
       ) : (
         <section class="cons__panel">
           <p class="pa-total">{t('partner.app.owed.total', { amount: cash(owed.owed, owed.currency) })}</p>
+          {owed.byPayee.some((h) => h.open != null) ? <p class="chint">{t('partner.app.hands.open', { amount: cash(Math.round(owed.byPayee.reduce((s, h) => s + (h.open ?? h.amount), 0) * 100) / 100, owed.currency) })}</p> : null}
           <Listing rows={owed.byPayee} words={(h) => [owed.names[h.payeeId], h.payeeId, t(KIND[h.payeeKind])]}>
             {(shown) => (
           <div class="crows">
@@ -39,8 +40,10 @@ export function HandsBody({ owed, live, t }: { owed: PartnerOwed | null; live: L
                     <span class="ctag ctag--quiet">{t(KIND[h.payeeKind])}</span>
                   </span>
                   <span class="crow__sub">{t('partner.app.hands.steps', { n: h.steps })}</span>
+                  {/* 2026-12-22 — the tail is what is still to pay; what it came to in all is said here, beside the steps. */}
+                  {h.open != null && h.open !== h.amount ? <span class="crow__sub">{t('partner.app.hands.inAll', { amount: cash(h.amount, owed.currency) })}</span> : null}
                 </span>
-                <span class="crow__tail">{cash(h.amount, owed.currency)}</span>
+                <span class="crow__tail">{cash(h.open ?? h.amount, owed.currency)}</span>
               </div>
             ))}
           </div>

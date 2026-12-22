@@ -1,4 +1,6 @@
 import { BookingPayService } from './booking-pay.service';
+import { ContactCardService } from './contact-card.service';
+import type { ConsumerPaymentRow } from './pudo.types';
 import { BookingPayView } from './booking-pay.types';
 import { Body, Controller, Get, Optional, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { screenOf, type AskedIn } from './reader-language.service';
@@ -81,7 +83,25 @@ export class IdentityController {
     @Optional() private readonly bookings?: BookingPayService,
     // 2026-12-18 (L20) — a parcel nobody collected, offered back to the person who sent it.
     @Optional() private readonly returns?: ReturnService,
+    // 2026-12-22 — a receipt names the company paid, with its country office's address.
+    @Optional() private readonly contacts?: ContactCardService,
   ) {}
+
+  /**
+   * 2026-12-22 — EVERY PAYMENT THIS PERSON MADE FOR A PARCEL THEY SENT (the money audit: a sender had no list of what they paid and
+   * no receipt). Online when booked, or at the counter by phone or in cash; newest first, each with the company paid as a receipt
+   * names it, and money given back where a paid booking was called off. The Send app's Payments, and its receipts, read this.
+   */
+  @Roles('consumer')
+  @Get('payments')
+  myPayments(@Actor() actor: IntrospectionResult, @Req() req?: AskedIn): { items: ConsumerPaymentRow[] } {
+    const person = this.persons.requireByDid(actor.did!);
+    const items = this.parcels.paymentsOf(person, sayWhyFor(req)).map((r) => {
+      const address = r.seller?.country ? this.contacts?.officeOf(r.seller.country)?.address : undefined;
+      return address && r.seller ? { ...r, seller: { ...r.seller, address } } : r;
+    });
+    return { items };
+  }
 
   /**
    * Enroll (or return) the consumer for an OTP-verified phone; optionally set the PIN in the same step.

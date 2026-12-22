@@ -275,6 +275,8 @@ export class ParcelTopUpOpen {
   @ApiPropertyOptional() pushed?: boolean;
   /** How to pay where no prompt was sent: a paybill and the reference to give. */
   @ApiPropertyOptional() instructions?: string;
+  /** 2026-12-22 — the page to pay on, where the rail gives one (Mollie's iDEAL checkout): it was dropped, and nothing opened it. */
+  @ApiPropertyOptional() link?: string;
 }
 
 /** What a top-up costs: free above an amount, a fee below it. Absent: no fee. */

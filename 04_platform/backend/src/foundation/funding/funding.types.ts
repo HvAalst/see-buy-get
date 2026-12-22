@@ -51,6 +51,10 @@ export type FundingPurpose = 'float' | 'activation' | 'door' | 'load';
  *  see the registered `FundingPayer` below, which is where that knowledge stays. */
 export type FundingPayerKind = 'agent' | 'vendor' | 'person';
 
+/** 2026-12-22 — the app a payer comes back to from a payment page: by who pays, unless the caller says (a business's account). */
+export type FundingBackTo = 'agent' | 'vendor' | 'business' | 'send';
+export const FUNDING_BACK_OF: Readonly<Record<FundingPayerKind, FundingBackTo>> = { agent: 'agent', vendor: 'vendor', person: 'send' };
+
 export class Funding {
   fundingId: string;
   /** The sister collecting it — rule 1, collection follows the payer. Its books are where this posts. */
@@ -215,6 +219,11 @@ export interface FundingInstruction {
   purpose: FundingPurpose;
   amount: number;
   currency: string;
+  /**
+   * 2026-12-22 — the app the payer asked from, where a rail's payment page sends them back to it (Mollie's checkout). Every
+   * page went back to the Send app, a shop's and a store's too (the money audit).
+   */
+  back?: FundingBackTo;
   /**
    * THE NUMBER THE PAYMENT PROMPT IS SENT TO, where the payer gave one.
    *

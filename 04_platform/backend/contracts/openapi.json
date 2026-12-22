@@ -40156,6 +40156,21 @@
         ]
       }
     },
+    "/v1/sbg/identity/payments": {
+      "get": {
+        "operationId": "Identity.myPayments",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-22 — EVERY PAYMENT THIS PERSON MADE FOR A PARCEL THEY SENT (the money audit: a sender had no list of what they paid and\nno receipt). Online when booked, or at the counter by phone or in cash; newest first, each with the company paid as a receipt\nnames it, and money given back where a paid booking was called off. The Send app's Payments, and its receipts, read this.",
+        "tags": [
+          "Identity"
+        ]
+      }
+    },
     "/v1/sbg/identity/enroll": {
       "post": {
         "operationId": "Identity.enroll",
@@ -64209,6 +64224,10 @@
           "instructions": {
             "type": "string",
             "description": "How to pay where no prompt was sent: a paybill and the reference to give."
+          },
+          "link": {
+            "type": "string",
+            "description": "2026-12-22 — the page to pay on, where the rail gives one (Mollie's iDEAL checkout): it was dropped, and nothing opened it."
           }
         },
         "required": [
@@ -119545,6 +119564,9 @@
             "type": "number"
           },
           "steps": {
+            "type": "number"
+          },
+          "open": {
             "type": "number"
           }
         },

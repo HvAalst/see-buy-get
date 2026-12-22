@@ -483,6 +483,7 @@ export const words: Record<string, string> = {
   "common.chat.dispute.done": "Ripoti imeshirikiwa na SeeBuyGet.",
   "common.chat.dispute.sharedLine": "Ameshiriki ripoti na SeeBuyGet (ujumbe uliochaguliwa: {n}).",
   "common.retry": "Jaribu tena",
+  "common.topUp.payNow": "Lipa sasa",
   "error.generic": "Kuna jambo limeenda vibaya. Jaribu tena.",
   "error.offline": "Hakuna mtandao kwa sasa. Hili linahitaji mtandao — jaribu tena ukiwa nao.",
   "error.offline_needed": "Hauko mtandaoni. Hili linahitaji mtandao — jaribu tena ukiwa na mtandao.",

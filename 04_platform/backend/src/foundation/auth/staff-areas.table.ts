@@ -659,6 +659,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/identity/parcels': 'none',
   'GET sbg/identity/parcels/:id': 'none',
   // 2026-11-21 — a booking paid online by its sender (5a): theirs alone.
+  // 2026-12-22 — a person's own payments, for the Send app's list and its receipts.
+  'GET sbg/identity/payments': 'none',
   'GET sbg/identity/parcels/:id/pay': 'none',
   'POST sbg/identity/parcels/:id/pay': 'none',
   // 2026-11-21 — a booking called off by its sender before it is handed in (5c): theirs alone.

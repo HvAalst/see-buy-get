@@ -483,6 +483,7 @@ export const words: Record<string, string> = {
   "common.chat.dispute.done": "Melding gedeeld met SeeBuyGet.",
   "common.chat.dispute.sharedLine": "Een melding gedeeld met SeeBuyGet (gekozen berichten: {n}).",
   "common.retry": "Probeer het opnieuw",
+  "common.topUp.payNow": "Nu betalen",
   "error.generic": "Er ging iets mis. Probeer het opnieuw.",
   "error.offline": "Nu geen signaal. Hiervoor is een verbinding nodig — probeer het opnieuw als je die hebt.",
   "error.offline_needed": "Je bent offline. Hiervoor is een verbinding nodig — probeer het opnieuw als je signaal hebt.",

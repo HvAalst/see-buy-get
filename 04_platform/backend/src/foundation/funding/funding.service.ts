@@ -3,7 +3,7 @@ import { randomBytes } from 'crypto';
 import { refused } from '../../modules/pudo/notice-words/refuse';
 import { said } from '../../modules/pudo/notice-words/say';
 import { PersistentMap } from '../store/persistent-map';
-import { FUNDING_OPEN, FUNDING_RAIL, Funding, FundingPayer, FundingPayerKind, FundingPurpose, FundingRail, FundingStatus, HeldPayment, RailCheckAnswer, RailPayment, UnmatchedPayment } from './funding.types';
+import { FUNDING_BACK_OF, FUNDING_OPEN, FUNDING_RAIL, Funding, FundingBackTo, FundingPayer, FundingPayerKind, FundingPurpose, FundingRail, FundingStatus, HeldPayment, RailCheckAnswer, RailPayment, UnmatchedPayment } from './funding.types';
 import { codeSaid } from '../../modules/pudo/notice-words/codes';
 import { at } from '../../modules/pudo/notice-words/say';
 
@@ -86,7 +86,7 @@ export class FundingService {
    * paid against the first one's number and lands in the unmatched pile.
    */
   async open(
-    input: { payerKind: FundingPayerKind; payerDid: string; purpose?: FundingPurpose; amount: number; payerPhone?: string },
+    input: { payerKind: FundingPayerKind; payerDid: string; purpose?: FundingPurpose; amount: number; payerPhone?: string; back?: FundingBackTo },
     now: number = Date.now(),
   ): Promise<Funding> {
     const amount = Math.round((Number.isFinite(input.amount) ? input.amount : 0) * 100) / 100;
@@ -102,7 +102,7 @@ export class FundingService {
     }
 
     const fundingId = `fnd_${randomBytes(8).toString('hex')}`;
-    const railed = await this.rail.open({ fundingId, payerDid: input.payerDid, purpose, amount, currency, payerPhone: input.payerPhone });
+    const railed = await this.rail.open({ fundingId, payerDid: input.payerDid, purpose, amount, currency, payerPhone: input.payerPhone, back: input.back ?? FUNDING_BACK_OF[input.payerKind] });
     const funding: Funding = {
       fundingId,
       entityId,

@@ -376,7 +376,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'hub-from-invitation', apps: ['home'], group: 'start', site: true, steps: 4, notes: ['note'] },
   { id: 'your-seebuyget-apps', apps: ['agent', 'mdp', 'vendor'], group: 'account', steps: 4, notes: ['note'] },
   { id: 'send-a-parcel', apps: ['send'], group: 'start', steps: 6, notes: ['note', 'note', 'note', 'note', 'note', 'careful'] },
-  { id: 'after-you-booked', apps: ['send'], group: 'daily', steps: 5, notes: ['note', 'note', 'note'] },
+  { id: 'after-you-booked', apps: ['send'], group: 'daily', steps: 6, notes: ['note', 'note', 'note'] },
   // 2026-12-14 — note 4: given up, or no answer for 14 days past the free time: staff decide; still theirs until then.
   { id: 'collect-a-parcel', apps: ['send'], group: 'daily', steps: 5, notes: ['note', 'note', 'rare', 'note'] },
   { id: 'post-a-load-as-a-person', apps: ['send'], group: 'freight', steps: 7, notes: ['note', 'note', 'note', 'note'] },

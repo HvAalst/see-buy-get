@@ -120,6 +120,8 @@ export const words: Record<string, string> = {
   "partner.app.hands.lede": "ለእያንዳንዱ ሱቅ፣ ማዕከልና አሽከርካሪ በአጠቃላይ ያለብን ዕዳ፣ እና ለስንት እርምጃዎች።",
   "partner.app.hands.none": "እስካሁን ለማንም ዕዳ የለብንም።",
   "partner.app.hands.steps": "{n, plural, one {# እርምጃ} other {# እርምጃዎች}}",
+  "partner.app.hands.inAll": "ከተከፈለው ጋር በአጠቃላይ {amount}",
+  "partner.app.hands.open": "ገና የሚከፈል፦ {amount}",
   "partner.app.kind.shop": "ሱቅ",
   "partner.app.kind.hub": "ማዕከል",
   "partner.app.kind.driver": "መልእክተኛ",

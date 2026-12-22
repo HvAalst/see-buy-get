@@ -381,6 +381,23 @@ describe('paying, calling off and moving a booking', () => {
     signedOut(app);
   });
 
+  it('2026-12-22 — what the person paid: the list as the server said it, nothing else asked; unreadable is null, never an empty list; an ended session signs out', async () => {
+    const ROW = { parcelId: 'PUD-77', amount: 7.95, currency: 'EUR', way: 'counter', at: '2026-12-22T10:00:00Z', status: 'On_Bus' };
+    const server = signedInServer({ myPayments: { data: { items: [ROW] } } });
+    app = await runSendApp(server, standInDoors(), { signedIn: true });
+    server.clear();
+    expect(await answered(app, (a) => a.myPayments())).toEqual([ROW]);
+    expect(names(server)).toEqual(['myPayments']);
+    server.answers.myPayments = { data: { items: [] } };
+    expect(await answered(app, (a) => a.myPayments())).toEqual([]);
+    server.answers.myPayments = { error: refusedWith('Not now.') };
+    expect(await answered(app, (a) => a.myPayments())).toBeNull();
+    expect(app.state.identity).not.toBeNull();
+    server.answers.myPayments = { error: ENDED };
+    expect(await answered(app, (a) => a.myPayments())).toBeNull();
+    signedOut(app);
+  });
+
   it('paying it now: where to go to pay; the server’s words when it will not; no place to pay said as a failure, never as done; an ended session signs out', async () => {
     const server = signedInServer({ payBooking: { data: PAY } });
     app = await runSendApp(server, standInDoors(), { signedIn: true });

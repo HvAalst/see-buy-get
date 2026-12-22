@@ -92,6 +92,8 @@ export class PartnerOwedTotal {
   @ApiProperty({ enum: ['shop', 'hub', 'driver', 'fleet'] }) payeeKind: PartnerPayeeKind;
   @ApiProperty() amount: number;
   @ApiProperty() steps: number;
+  /** 2026-12-22 — what is still to pay of it: its lines not yet paid out. Said where the payouts were read; else absent. */
+  @ApiPropertyOptional() open?: number;
 }
 
 /** A partner's record, as our staff read it: every line, and what it owes each hand in all. */
@@ -207,6 +209,8 @@ export class PartnerLedgerService {
     for (const l of mine) {
       const t = totals.get(l.payeeId) ?? { payeeId: l.payeeId, payeeKind: l.payeeKind, amount: 0, steps: 0 };
       t.amount = round2(t.amount + l.amount);
+      // 2026-12-22 — "owed in all" counted what was paid out too: still to pay is its lines not yet paid (the audit, B).
+      if (opts.paidLineIds) t.open = round2((t.open ?? 0) + (opts.paidLineIds.has(l.lineId) ? 0 : l.amount));
       // A step taken back is a step no longer owed for.
       t.steps += l.undoes ? -1 : 1;
       totals.set(l.payeeId, t);

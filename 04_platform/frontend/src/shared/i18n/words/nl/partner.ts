@@ -120,6 +120,8 @@ export const words: Record<string, string> = {
   "partner.app.hands.lede": "Wat we elke winkel, hub en chauffeur in totaal verschuldigd zijn, en voor hoeveel stappen.",
   "partner.app.hands.none": "We zijn nog niemand iets verschuldigd.",
   "partner.app.hands.steps": "{n, plural, one {# stap} other {# stappen}}",
+  "partner.app.hands.inAll": "{amount} in totaal, met wat al is uitbetaald",
+  "partner.app.hands.open": "Nog te betalen: {amount}",
   "partner.app.kind.shop": "Winkel",
   "partner.app.kind.hub": "Hub",
   "partner.app.kind.driver": "Koerier",

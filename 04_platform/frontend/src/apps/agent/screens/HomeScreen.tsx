@@ -491,6 +491,12 @@ export function TopUpSheet({ open, onClose, state, actions }: { open: boolean; o
           <p class="payref">{waiting.reference}</p>
         </div>
         <p class="t-body">{t('agent.home.topUpWaitBody')}</p>
+        {/* 2026-12-22 — back without paying, or never sent there: the payment page again (Mollie's iDEAL). */}
+        {waiting.link ? (
+          <Button chevron={false} onClick={() => globalThis.location?.assign(waiting.link!)}>
+            {t('common.topUp.payNow')}
+          </Button>
+        ) : null}
         <Button variant="outline" chevron={false} busy={state.refreshing} onClick={() => void actions.refresh()}>
           {t('agent.home.topUpCheck')}
         </Button>

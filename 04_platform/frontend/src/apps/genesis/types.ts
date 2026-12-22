@@ -373,7 +373,37 @@ export interface BookingPayView {
   paidAt?: string;
 }
 
+/** 2026-12-22 — what a sender paid for a parcel: how much (the tax inside it), how, and when (mirrors backend ConsumerPaid). */
+export interface ConsumerPaid {
+  amount: number;
+  currency: string;
+  way: 'online' | 'phone' | 'counter';
+  at: string;
+  tax?: number;
+  taxLabel?: string;
+  taxPct?: number;
+  test?: boolean;
+}
+
+/** 2026-12-22 — paid online, then called off: the money on its way back (asked) or to be asked again (waiting). */
+export interface ConsumerRefund { state: 'asked' | 'waiting'; amount: number; currency: string; at: string }
+
+/** 2026-12-22 — one payment in the Send app's list, and its receipt (mirrors backend ConsumerPaymentRow). */
+export interface PaymentRow extends ConsumerPaid {
+  parcelId: string;
+  trackingKey?: string;
+  status: ParcelStatus;
+  from?: string;
+  to?: string;
+  seller?: { name: string; address?: string; taxNumber?: string; country?: string };
+  refund?: ConsumerRefund;
+}
+
 export interface ConsumerParcelView {
+  /** 2026-12-22 — to its sender, on every parcel: what they paid, how and when. Absent: nothing paid by them. */
+  paid?: ConsumerPaid;
+  /** 2026-12-22 — paid online, then called off before it was handed in: the money going back. */
+  refund?: ConsumerRefund;
   /** 2026-12-18 — what waiting at its shop costs, to its sender and its receiver alike. */
   waiting?: WaitingTerms;
   /** 2026-12-13 — its way, stop by stop, as on its tracking page. */

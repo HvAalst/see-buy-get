@@ -29,7 +29,7 @@ import { capSaid, standingOf, unseenStanding, type CustodyStanding } from './cus
 import { DriverService, idUnseen } from './driver.service';
 import { SecurityDeclarationService } from './security-declaration.service';
 import { RiskRegisterService } from './risk-register.service';
-import { Agent, Birthplace, HandoverManifest, ConsumerParcelView, RunningLate, CustodyKind, CustodyLeg, DisputeDecision, DisputeOrigin, DisputeOutcomeView, Parcel, ParcelDirection, ParcelWeightFound, ParcelScan, ParcelSize, ParcelStatus, PaymentMode, PaidOnline, PhygitalLabel, ShippingPolicy, LOSABLE_STATUSES, isCollectable, type WaitingTerms, JourneyPlan, CustomsDeclaration, ParcelBorder, inCustoms, abroadAsideAt, COUNTER_REFUSAL_REASONS, type CounterRefusalReason } from './pudo.types';
+import { Agent, Birthplace, HandoverManifest, ConsumerParcelView, type ConsumerPaid, type ConsumerPaymentRow, RunningLate, CustodyKind, CustodyLeg, DisputeDecision, DisputeOrigin, DisputeOutcomeView, Parcel, ParcelDirection, ParcelWeightFound, ParcelScan, ParcelSize, ParcelStatus, PaymentMode, PaidOnline, PhygitalLabel, ShippingPolicy, LOSABLE_STATUSES, isCollectable, type WaitingTerms, JourneyPlan, CustomsDeclaration, ParcelBorder, inCustoms, abroadAsideAt, COUNTER_REFUSAL_REASONS, type CounterRefusalReason } from './pudo.types';
 import { stampLastLeg } from './last-leg';
 import type { PublicWay } from './parcel-way';
 import { foundNoteOf, scanNoteOf, scanShown, type ScanShown } from './load-shown';
@@ -1679,6 +1679,9 @@ export class ParcelService implements OnApplicationBootstrap {
       // 2026-11-21 — paid online when booked (5a): to its sender, and the label to print at home, until it is handed in.
       ...(relation === 'sent' && p.paidOnline ? { paidOnline: { at: p.paidOnline.at, amount: p.paidOnline.amount, currency: p.paidOnline.currency, test: p.paidOnline.test } } : {}),
       ...(relation === 'sent' && p.paidOnline && p.label?.svg && p.status === 'Created' ? { label: p.label.svg } : {}),
+      // 2026-12-22 — what its sender paid, on every parcel and not only while booked; and, paid online and called off, the money back.
+      ...(relation === 'sent' && this.paidOf(p) ? { paid: this.paidOf(p) } : {}),
+      ...(relation === 'sent' && p.paidOnline && this.refundView?.(p.parcelId) ? { refund: this.refundView(p.parcelId) } : {}),
       ...(relation === 'sent' && p.weightFound ? { weightFound: p.weightFound } : {}),
       ...(shopChoice ? { shopChoice } : {}),
       direction: p.direction,
@@ -5767,6 +5770,54 @@ export class ParcelService implements OnApplicationBootstrap {
 
   registerShopChoiceView(fn: (parcelId: string) => ConsumerParcelView['shopChoice']): void {
     this.shopChoiceView = fn;
+  }
+
+  /** 2026-12-22 — a booking paid online and called off says its money back (BookingPayService registers it: it is above this). */
+  private refundView?: (parcelId: string) => ConsumerParcelView['refund'];
+
+  registerRefundView(fn: (parcelId: string) => ConsumerParcelView['refund']): void {
+    this.refundView = fn;
+  }
+
+  /**
+   * 2026-12-22 — WHAT ITS SENDER PAID FOR IT, AND HOW (the money audit: the price was gone once it was handed in). Online when
+   * booked; at the counter when handed in, by phone or in cash. Nothing where a store sent it or the carrier pays everyone, and
+   * nothing before it was handed in (unless paid online).
+   */
+  paidOf(p: Parcel): ConsumerPaid | undefined {
+    const tax = p.shipmentTax ? { tax: p.shipmentTax, ...(p.taxLabel ? { taxLabel: p.taxLabel } : {}), ...(p.taxPct ? { taxPct: p.taxPct } : {}) } : {};
+    if (p.paidOnline) return { amount: p.paidOnline.amount, currency: p.paidOnline.currency, way: 'online', at: p.paidOnline.at, ...tax, ...(p.paidOnline.test ? { test: true } : {}) };
+    if (p.vendorId || p.carrierPays) return undefined;
+    const handedIn = p.scans.find((s) => s.status !== 'Created' && s.status !== 'CREATED' && s.status !== 'Voided');
+    if (!handedIn) return undefined;
+    if (p.paidByPhone) return { amount: p.paidByPhone.amount, currency: p.paidByPhone.currency, way: 'phone', at: handedIn.at, ...tax, ...(p.paidByPhone.test ? { test: true } : {}) };
+    return { amount: p.shipmentCost ?? 0, currency: parcelCurrency(p), way: 'counter', at: handedIn.at, ...tax, ...(p.test ? { test: true } : {}) };
+  }
+
+  /** 2026-12-22 — every payment this person made for a parcel they sent, newest first: the Send app's Payments and its receipts. */
+  paymentsOf(reader: Reader | string, say: SayWhy = inEnglish): ConsumerPaymentRow[] {
+    const rows: ConsumerPaymentRow[] = [];
+    for (const v of this.partyTo(reader, say).sent) {
+      if (!v.paid) continue;
+      const p = this.parcels.get(v.parcelId);
+      if (!p) continue;
+      const origin = p.originAgentDid ? this.agents.find(p.originAgentDid) : undefined;
+      const entityId = p.collectingEntityId ?? p.sellerEntityId ?? (origin ? this.agents.entityIdOrNone(origin) : undefined);
+      const entity = this.entities.find(entityId || undefined);
+      const from = p.originAgentDid ? this.agents.find(p.originAgentDid)?.shopName : undefined;
+      const to = p.destAgentDid ? this.agents.find(p.destAgentDid)?.shopName : undefined;
+      rows.push({
+        ...v.paid,
+        parcelId: v.parcelId,
+        ...(v.trackingKey ? { trackingKey: v.trackingKey } : {}),
+        status: v.status,
+        ...(from ? { from } : {}),
+        ...(to ? { to } : {}),
+        ...(entity ? { seller: { name: entity.name, ...(entity.taxRegistration ? { taxNumber: entity.taxRegistration } : {}), ...(entity.jurisdiction ? { country: entity.jurisdiction } : {}) } } : {}),
+        ...(v.refund ? { refund: v.refund } : {}),
+      });
+    }
+    return rows.sort((a, b) => b.at.localeCompare(a.at));
   }
 
   /** 2026-12-13 — the bag at this shop holding this parcel, filling, sealed or claimed (BagPlanService registers it). */
