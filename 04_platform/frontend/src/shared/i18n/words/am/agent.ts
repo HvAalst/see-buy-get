@@ -1481,7 +1481,6 @@ export const words: Record<string, string> = {
   "agent.cashUp.inTill": "በገንዘብ መያዣዎ ውስጥ መኖር ያለበት",
   "agent.cashUp.sums": "በጥሬ ገንዘብ የተከፈሉ ጥቅሎች {taken} · የተመለሰ {back} · ተጨማሪ ቀናት {extra}",
   "agent.cashUp.extraNote": "ተጨማሪ ቀናት በጥሬ ገንዘብ ይከፈልዎታል፣ የእርስዎም ናቸው፦ በቀሪ ሂሳብዎ ላይ የሉም።",
-  "agent.cashUp.walkUpNote": "እርስዎ ራስዎ ዋጋ የሰጡት ድንገተኛ ደንበኛ እዚህ በእኛ ዋጋ ይቆጠራል፦ ከዚያ በላይ የጠየቁት የእርስዎ ነው፣ በተጨማሪ።",
   "agent.cashUp.people": "ማን ምን ተቀበለ",
   "agent.cashUp.unknown": "በቆጣሪው መዝገብ ላይ የለም",
   "agent.cashUp.lines": "እያንዳንዱ ክፍያ",

@@ -2591,6 +2591,12 @@ export class Parcel {
    */
   holdingCash?: number;
   /**
+   * 2026-12-22 — a cash walk-up with no route price: what the sender was asked, the shop's own price per parcel at take-in
+   * (`Agent.pricePerParcel`, "You charge … per parcel"). The ledger's FEE row is the network's price (`intakeCharge`, tax and
+   * all); the difference is the shop's own. What the shop's cash-up counts for it, taken in and given back (shop-cash-up.ts).
+   */
+  counterAsked?: number;
+  /**
    * What a day of holding costs, fixed when the free time ended (the list of the company whose shop holds it, that
    * day). The days already owed are not re-priced by a later change to that list. Cleared with `unclaimedAt`.
    */

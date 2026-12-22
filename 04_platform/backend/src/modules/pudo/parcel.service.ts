@@ -2156,6 +2156,10 @@ export class ParcelService implements OnApplicationBootstrap {
         // What a parcel costs at this shop's company today — kept on the parcel, like the tax rate beside it.
         const price = this.amountsAt(input.agentDid).wholesale;
         parcel.intakeCharge = price;
+        // 2026-12-22 — what the sender was asked in cash: the shop's own price per parcel ("You charge … per parcel"); the
+        // network's price comes off its balance, and the difference is the shop's. What its cash-up counts (shop-cash-up.ts).
+        const asked = this.agents.find(input.agentDid)?.pricePerParcel;
+        if (typeof asked === 'number' && asked >= 0) parcel.counterAsked = Math.round(asked * 100) / 100;
         const bill = taxOn(price, rule.ratePct);
         // Stamped, so the void refund reverses the rate this parcel was CHARGED at rather than whatever
         // the sister's rate happens to be at the moment somebody voids it. `shipmentTax` deliberately

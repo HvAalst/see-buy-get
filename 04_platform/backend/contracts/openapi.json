@@ -94003,6 +94003,10 @@
             "type": "number",
             "description": "2026-12-22 — of `holdingSettled`, what the receiver paid in cash at the counter as it was handed over: the shop keeps it, so no\nledger row says so. In the money of the holding terms (the shop's own). What the shop's cash-up reads (shop-cash-up.ts)."
           },
+          "counterAsked": {
+            "type": "number",
+            "description": "2026-12-22 — a cash walk-up with no route price: what the sender was asked, the shop's own price per parcel at take-in\n(`Agent.pricePerParcel`, \"You charge … per parcel\"). The ledger's FEE row is the network's price (`intakeCharge`, tax and\nall); the difference is the shop's own. What the shop's cash-up counts for it, taken in and given back (shop-cash-up.ts)."
+          },
           "holdingFeePerDay": {
             "type": "number",
             "description": "What a day of holding costs, fixed when the free time ended (the list of the company whose shop holds it, that\nday). The days already owed are not re-priced by a later change to that list. Cleared with `unclaimedAt`."

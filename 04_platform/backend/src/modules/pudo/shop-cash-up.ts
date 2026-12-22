@@ -7,8 +7,9 @@ import type { Parcel, PudoLedgerEntry } from './pudo.types';
  * its till; this is what the till should hold, as a till's end-of-day report (a "Z report") has it, per person at the counter:
  *
  *  - taken: the cash parcels' price. Each was taken off the shop's balance as it was taken in, or as it was handed over where the
- *    receiver paid at collection (the way back, a parcel from abroad): the cash in the till stands in for it. A walk-up the shop
- *    prices itself is our price here; what the shop asked above it is the shop's own and comes on top;
+ *    receiver paid at collection (the way back, a parcel from abroad): the cash in the till stands in for it. A walk-up with no
+ *    route price is counted at what the sender was asked, the shop's own price per parcel then (`counterAsked`), not at the
+ *    network's price that came off the balance;
  *  - given back: a parcel undone in its minutes at the counter, its price put back on the balance and its cash handed back;
  *  - extra days: what a receiver paid in cash for the days a parcel was kept past its free time. The shop keeps it, so nothing is
  *    on its balance for it; it was recorded at the hand-over (`holdingCash`).
@@ -89,7 +90,7 @@ export interface CashUpInput {
   /** The shop's own ledger rows (any order). */
   ledger: readonly PudoLedgerEntry[];
   /** The shop's parcels (any; those handed over here on the day with extra days paid in cash are read). */
-  parcels: readonly Pick<Parcel, 'parcelId' | 'deliveredAt' | 'destAgentDid' | 'holdingCash'>[];
+  parcels: readonly Pick<Parcel, 'parcelId' | 'deliveredAt' | 'destAgentDid' | 'holdingCash' | 'counterAsked'>[];
   /** The counter's acts of the days the day can fall on. */
   acts: readonly CashUpAct[];
   /** Who reads: the owner, or a person at the counter by their place (they read their own lines only). */
@@ -104,10 +105,13 @@ const cents = (n: number): number => Math.round(n * 100) / 100;
 export function cashUpOf(input: CashUpInput): CashUpView {
   const onDay = (iso: string | undefined): boolean => typeof iso === 'string' && Number.isFinite(Date.parse(iso)) && dayAndHour(iso, input.clock).day === input.day;
   const money: { at: string; kind: CashUpKind; parcelId: string; amount: number }[] = [];
+  // A walk-up the shop priced itself: the cash is what the sender was asked, in and back alike — not the network's price.
+  const asked = new Map(input.parcels.filter((p) => typeof p.counterAsked === 'number').map((p) => [p.parcelId, p.counterAsked!]));
   for (const e of input.ledger) {
     if (e.did !== input.shopDid || e.refType !== 'parcel' || !onDay(e.at)) continue;
-    if (e.type === 'FEE' && e.sign === '-') money.push({ at: e.at, kind: 'taken', parcelId: e.reference, amount: e.amount });
-    else if (e.type === 'REFUND' && e.sign === '+') money.push({ at: e.at, kind: 'given_back', parcelId: e.reference, amount: e.amount });
+    const cash = asked.get(e.reference) ?? e.amount;
+    if (e.type === 'FEE' && e.sign === '-') money.push({ at: e.at, kind: 'taken', parcelId: e.reference, amount: cash });
+    else if (e.type === 'REFUND' && e.sign === '+') money.push({ at: e.at, kind: 'given_back', parcelId: e.reference, amount: cash });
   }
   for (const p of input.parcels) {
     if (p.destAgentDid === input.shopDid && (p.holdingCash ?? 0) > 0 && onDay(p.deliveredAt)) {

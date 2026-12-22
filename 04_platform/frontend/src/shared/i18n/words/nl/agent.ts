@@ -1481,7 +1481,6 @@ export const words: Record<string, string> = {
   "agent.cashUp.inTill": "In je kassa hoort",
   "agent.cashUp.sums": "Contante pakketten {taken} · teruggegeven {back} · extra dagen {extra}",
   "agent.cashUp.extraNote": "Extra dagen worden je contant betaald en zijn voor jou: ze staan niet op je saldo.",
-  "agent.cashUp.walkUpNote": "Een klant zonder boeking die je zelf een prijs gaf, telt hier tegen onze prijs: wat je daarboven vroeg is van jou, bovenop.",
   "agent.cashUp.people": "Wie wat aannam",
   "agent.cashUp.unknown": "Niet in het logboek van de balie",
   "agent.cashUp.lines": "Elke betaling",

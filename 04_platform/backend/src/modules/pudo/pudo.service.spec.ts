@@ -16363,6 +16363,8 @@ describe('PUDO Light', () => {
       cash(a, 'QR-AM-1');
       expect(agents.balance(a.did)!).toBeCloseTo(before - 160, 2);
       expect(parcels.get('QR-AM-1').intakeCharge).toBe(160);
+      // 2026-12-22 — and what the sender was asked in cash: the shop's own price per parcel, as its cash-up counts it.
+      expect(parcels.get('QR-AM-1').counterAsked).toBe(agents.get(a.did).pricePerParcel);
 
       // The price moves while that parcel can still be cancelled.
       set({ wholesale: 200 });

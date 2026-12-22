@@ -53,7 +53,6 @@ describe('the day', () => {
     // Cash handed back is said as money out.
     expect(text).toMatch(/−[^<]*4/);
     expect(text).toContain(t('agent.cashUp.extraNote'));
-    expect(text).toContain(t('agent.cashUp.walkUpNote'));
   });
 
   it('a person at the counter reads their own lines: no one’s rows, no names', () => {
@@ -67,7 +66,6 @@ describe('the day', () => {
   it('says none on a day with no cash', () => {
     const text = renderToString(<CashUpBody view={view({ count: 0, people: [], lines: [], taken: 0, givenBack: 0, extraDays: 0, inTill: 0 })} t={tt} />);
     expect(text).toContain(t('agent.cashUp.none'));
-    expect(text).not.toContain(t('agent.cashUp.walkUpNote'));
   });
 
   it('moves a day by whole days, across a month and a year', () => {

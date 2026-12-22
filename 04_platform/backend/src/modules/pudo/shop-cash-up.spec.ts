@@ -52,6 +52,19 @@ describe('cashUpOf — the day’s cash at a shop’s counter', () => {
     ]);
   });
 
+  it('counts a walk-up the shop priced itself at what the sender was asked, in and back, not at the network’s price', () => {
+    const view = cashUpOf(
+      base({
+        ledger: [row({ reference: 'w1', amount: 3.48 }), row({ type: 'REFUND', sign: '+', reference: 'w1', amount: 3.48, at: '2026-12-22T10:02:00.000Z' }), row({ reference: 'w2', amount: 3.48 })],
+        parcels: [
+          { parcelId: 'w1', counterAsked: 5 },
+          { parcelId: 'w2', counterAsked: 5 },
+        ],
+      }),
+    );
+    expect(view).toMatchObject({ taken: 10, givenBack: 5, inTill: 5 });
+  });
+
   it('reads the day on the shop’s clock, not in UTC', () => {
     // 23:30 UTC on the 21st is half past midnight on the 22nd in Amsterdam; 23:30 UTC on the 22nd is the 23rd there.
     const view = cashUpOf(base({ ledger: [row({ reference: 'a', at: '2026-12-21T23:30:00.000Z' }), row({ reference: 'b', at: '2026-12-22T23:30:00.000Z' })] }));

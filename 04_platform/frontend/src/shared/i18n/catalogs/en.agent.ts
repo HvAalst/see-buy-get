@@ -1632,7 +1632,6 @@ export const enAgent = {
   'agent.cashUp.inTill': 'Your till should hold',
   'agent.cashUp.sums': 'Cash parcels {taken} · given back {back} · extra days {extra}',
   'agent.cashUp.extraNote': 'Extra days are paid to you in cash and are yours to keep: they are not on your balance.',
-  'agent.cashUp.walkUpNote': 'A walk-up you priced yourself counts here at our price: what you asked above it is yours, on top.',
   'agent.cashUp.people': 'Who took what',
   'agent.cashUp.unknown': 'Not on the counter’s record',
   'agent.cashUp.lines': 'Each payment',

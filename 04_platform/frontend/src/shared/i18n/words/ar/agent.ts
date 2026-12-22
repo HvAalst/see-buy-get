@@ -1481,7 +1481,6 @@ export const words: Record<string, string> = {
   "agent.cashUp.inTill": "يجب أن يحتوي صندوقك على",
   "agent.cashUp.sums": "طرود نقدًا {taken} · مُعاد {back} · أيام إضافية {extra}",
   "agent.cashUp.extraNote": "تُدفع لك الأيام الإضافية نقدًا وتبقى لك: فهي ليست في رصيدك.",
-  "agent.cashUp.walkUpNote": "الزبون العابر الذي حددتَ سعره بنفسك يُحسب هنا بسعرنا: ما طلبته فوقه لك، إضافةً.",
   "agent.cashUp.people": "من استلم ماذا",
   "agent.cashUp.unknown": "غير موجود في سجل المنضدة",
   "agent.cashUp.lines": "كل دفعة",

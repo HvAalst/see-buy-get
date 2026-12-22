@@ -1481,7 +1481,6 @@ export const words: Record<string, string> = {
   "agent.cashUp.inTill": "Votre caisse doit contenir",
   "agent.cashUp.sums": "Colis payés en liquide {taken} · rendu {back} · jours en plus {extra}",
   "agent.cashUp.extraNote": "Les jours en plus vous sont payés en liquide et vous les gardez : ils ne figurent pas sur votre solde.",
-  "agent.cashUp.walkUpNote": "Un client de passage dont vous avez fixé le prix compte ici à notre prix : ce que vous avez demandé en plus est à vous, en sus.",
   "agent.cashUp.people": "Qui a encaissé quoi",
   "agent.cashUp.unknown": "Absent du registre du comptoir",
   "agent.cashUp.lines": "Chaque paiement",

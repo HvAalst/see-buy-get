@@ -1481,7 +1481,6 @@ export const words: Record<string, string> = {
   "agent.cashUp.inTill": "В касата Ви трябва да има",
   "agent.cashUp.sums": "Пратки в брой {taken} · върнати {back} · допълнителни дни {extra}",
   "agent.cashUp.extraNote": "Допълнителните дни Ви се плащат в брой и остават за Вас: те не са в баланса Ви.",
-  "agent.cashUp.walkUpNote": "Пратка на място, на която сами сте определили цена, се брои тук по нашата цена: каквото сте поискали над нея, е Ваше, отгоре.",
   "agent.cashUp.people": "Кой какво е взел",
   "agent.cashUp.unknown": "Не е в записа на гишето",
   "agent.cashUp.lines": "Всяко плащане",

@@ -134,7 +134,6 @@ export function CashUpBody({ view, t }: { view: CashUpView; t: Translate }) {
         </>
       ) : null}
       {view.extraDays > 0 ? <p class="hint">{t('agent.cashUp.extraNote')}</p> : null}
-      {view.taken > 0 ? <p class="hint">{t('agent.cashUp.walkUpNote')}</p> : null}
     </>
   );
 }

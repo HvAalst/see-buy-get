@@ -1481,7 +1481,6 @@ export const words: Record<string, string> = {
   "agent.cashUp.inTill": "Droo yako ya pesa inapaswa kuwa na",
   "agent.cashUp.sums": "Vifurushi vya fedha taslimu {taken} · vilivyorudishwa {back} · siku za ziada {extra}",
   "agent.cashUp.extraNote": "Siku za ziada unalipwa kwa fedha taslimu na ni zako kubaki nazo: haziko kwenye salio lako.",
-  "agent.cashUp.walkUpNote": "Mteja wa papo hapo uliyempangia bei mwenyewe anahesabiwa hapa kwa bei yetu: ulichoomba zaidi ni chako, juu yake.",
   "agent.cashUp.people": "Nani alipokea nini",
   "agent.cashUp.unknown": "Haipo kwenye kumbukumbu ya kaunta",
   "agent.cashUp.lines": "Kila malipo",
