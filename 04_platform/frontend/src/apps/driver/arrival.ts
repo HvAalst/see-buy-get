@@ -8,6 +8,9 @@ import type { DeclaredLegView } from './types';
  * As a navigation or a ride app does: within ARRIVED_KM of the end of the road said, the app says "You're at …" and offers the next
  * step (the road done, the way back, the shift ended). Never done for the driver: they choose, or put the card away. The server notes
  * the same moment from the positions it is sent (fleet.service.ts LEG_ARRIVED_KM, the same 300 m), for the fleet office.
+ *
+ * Only while the app is on screen: a web app is not told where the phone is once it is hidden. Noticing it with the screen off waits
+ * for the Android app, which comes after the web app has settled (the owner, 2026-12-22).
  */
 export const ARRIVED_KM = 0.3;
 
