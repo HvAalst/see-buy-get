@@ -230,6 +230,8 @@ export function createMdpApi(sbg: SbgClient) {
     /** …and the list behind one line of it, a page at a time, newest first. */
     earningsLines: (mdpId: string, week: 'this' | 'last', kind: 'sort' | 'pass_on' | 'receiving', offset = 0) =>
       sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/earnings/lines', { params: { path: { id: mdpId }, query: { week, kind, offset: String(offset), limit: '20' } } })),
+    /** 2026-12-22 — every payment to the hub, newest first, a page at a time (money slice 2; shared/PaymentsToYou). */
+    payouts: (mdpId: string, offset = 0) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/payouts', { params: { path: { id: mdpId }, query: { offset: String(offset), limit: '20' } } })),
     /** 2026-12-09 — who is signed in on this phone as it stands now: the hub's owner, or one of its people in their role (weakness A). */
     me: () => sbg.request((c) => c.GET('/v1/sbg/hub/me')),
     /** 2026-12-08 — its level (hub plan part 3): thin, standard or sort centre, worked out from what it says and its people. */

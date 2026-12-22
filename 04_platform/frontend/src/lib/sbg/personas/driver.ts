@@ -139,6 +139,8 @@ export function createDriverApi(sbg: SbgClient) {
     /** FP2 — the consignment note of a load this driver carries. */
     /** 2026-11-20 — what a partner company owes this sign-in, named (the payments plan, 3a). */
     partnerOwed: () => sbg.request((c) => c.GET('/v1/sbg/partner-owed/mine')),
+    /** 2026-12-22 — every payment SeeBuyGet sent this driver as a courier, newest first, a page at a time (money slice 2). */
+    payouts: (did: string, offset = 0) => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/{did}/payouts', { params: { path: { did }, query: { offset: String(offset), limit: '20' } } })),
     freightNote: (freightId: string) => sbg.request((c) => c.GET('/v1/sbg/dispatch/freight/{id}/consignment-note.html', { params: { path: { id: freightId } }, parseAs: 'text' })),
     /** Round 38 — the load's commercial invoice, to show at the border: the driver carrying it across one, from pickup on. */
     freightInvoice: (freightId: string) => sbg.request((c) => c.GET('/v1/sbg/dispatch/freight/{id}/commercial-invoice.html', { params: { path: { id: freightId } }, parseAs: 'text' })),

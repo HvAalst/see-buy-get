@@ -86,6 +86,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   // 2026-12-14 — what a hub was paid, read by its owner from its company's books: staff read those books in the console.
   'GET sbg/mdps/:id/earnings': 'none',
   'GET sbg/mdps/:id/earnings/lines': 'none',
+  // 2026-12-22 — every payment to the hub, behind its last one: the same people; staff read the payouts in the console.
+  'GET sbg/mdps/:id/payouts': 'none',
   // 2026-11-09 — the zones a hub serves: read by staff, changed by the hub alone.
   'GET sbg/mdps/:id/zones-served': 'support',
   'GET sbg/mdps/:id/road': 'support',
@@ -586,6 +588,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/fleet/managers/:did/vehicles/:vehicleId/manifest': 'support',
   'GET sbg/fleet/managers/:did/vehicles/:vehicleId/manifest/export': 'support',
   'GET sbg/fleet/drivers/:did/jobs/summary': 'money',
+  'GET sbg/fleet/drivers/:did/payouts': 'money',
   'GET sbg/fleet/drivers/:did/legs': 'support',
   'GET sbg/fleet/drivers/:did/licence-card/:mediaId': 'none',
   'GET sbg/fleet/drivers/:did/offers': 'support',
@@ -610,6 +613,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/fleet/managers/:did/earnings/export': 'money',
   'GET sbg/fleet/managers/:did/shifts/export': 'support',
   'GET sbg/fleet/managers/:did/earnings/summary': 'money',
+  'GET sbg/fleet/managers/:did/payouts': 'money',
   'GET sbg/fleet/managers/:did/keys': 'none',
   'GET sbg/fleet/managers/:did/offers': 'vetting',
   'GET sbg/fleet/managers/:did/orders': 'support',

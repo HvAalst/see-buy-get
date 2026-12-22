@@ -3,6 +3,7 @@ import { createMdpApi, narrow, type SbgClient, type SbgError } from '../../../li
 import { readerLocale, useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { Button, Card, ErrorNote, Icon, Note, Sheet } from '../../../shared/ui';
 import { followLink } from '../../../shared/launch';
+import { PaymentsToYouButton } from '../../../shared/PaymentsToYou';
 import { money } from '../logic';
 
 /**
@@ -213,6 +214,8 @@ export function HubPaidCard({ sbg, mdpId, supervisor = false }: { sbg: SbgClient
       <Card title={t('mdp.paid.title')}>
         <p class="card__note">{t('mdp.paid.lede')}</p>
         {view.pay ? <PayStanding pay={view.pay} currency={view.currency} owner={!supervisor} /> : null}
+        {/* 2026-12-22 — every payment behind the last one, each with its number and reference (money slice 2). */}
+        {view.pay && api && mdpId ? <PaymentsToYouButton read={(offset) => api.payouts(mdpId, offset)} /> : null}
         {view.weeks.map((w) => {
           const paid = w.kinds.filter((k) => k.count > 0);
           return (

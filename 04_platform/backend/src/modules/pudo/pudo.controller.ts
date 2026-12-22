@@ -247,6 +247,7 @@ import { OperatorAccountService, staffIdOf } from '../../foundation/entity/opera
 import { CARGO_LANES, DANGEROUS_GOODS_NATURES, dangerousGoodsGapSaid } from './cargo.types';
 import { ReturnService } from './return.service';
 import { PayoutService } from '../../foundation/payouts/payout.service';
+import { payeePayoutsPage, PayeePayoutsView, payoutsPageOf } from './payee-payouts';
 import { FundingService } from '../../foundation/funding/funding.service';
 import { BooksService } from '../../foundation/books/books.service';
 import { FX_BASE, FX_RATE_MAX_AGE_H, FxService } from '../../foundation/money/fx.service';
@@ -8263,6 +8264,22 @@ export class SbgController {
     };
   }
 
+  /**
+   * 2026-12-22 — EVERY PAYMENT TO THIS FLEET (money slice 2; payee-payouts.ts): what SeeBuyGet paid it as one supplier for all its
+   * drivers, newest first, a page at a time, each with its state, the number it went to and its reference: the list its payday is
+   * reconciled against, behind "Paid" on its earnings. The fleet's own and staff, as its earnings are.
+   */
+  @Roles('fleet_manager', 'operator')
+  @Get('fleet/managers/:did/payouts')
+  @ApiQuery({ name: 'offset', required: false })
+  @ApiQuery({ name: 'limit', required: false, description: '1–50; 20 where absent.' })
+  fleetPayouts(@Param('did') did: string, @Actor() actor: IntrospectionResult, @Query('offset') offset?: string, @Query('limit') limit?: string): PayeePayoutsView {
+    this.assertFleetSelf(did, actor);
+    this.managers.get(did); // 404 if unknown
+    const { from, size } = payoutsPageOf(offset, limit);
+    return payeePayoutsPage(this.payouts, { payeeDid: did }, from, size);
+  }
+
   /** The whole matching set as CSV — the fleet's own statement, for its books. */
   @Roles('fleet_manager', 'operator')
   @Get('fleet/managers/:did/earnings/export')
@@ -11877,6 +11894,21 @@ export class SbgController {
   driverJobsSummaryRoute(@Param('did') did: string, @Query() query: DriverJobsQueryDto, @Actor() actor: IntrospectionResult) {
     this.assertDriverOwner(did, actor);
     return { ...this.dispatch.driverJobsSummary(did, query), settlement: this.drivers.settlementFor(did, this.payouts) };
+  }
+
+  /**
+   * 2026-12-22 — EVERY PAYMENT TO THIS DRIVER (money slice 2; payee-payouts.ts): what reached them directly as a courier, newest first,
+   * a page at a time, with its state, the number it went to and its reference — the list behind "paid to you" on their earnings. A
+   * fleet's driver is paid by their fleet, so theirs is usually empty, and the app says who pays them. Owner-scoped, as their jobs are.
+   */
+  @Scopes('driver:read:self')
+  @Get('fleet/drivers/:did/payouts')
+  @ApiQuery({ name: 'offset', required: false })
+  @ApiQuery({ name: 'limit', required: false, description: '1–50; 20 where absent.' })
+  driverPayouts(@Param('did') did: string, @Actor() actor: IntrospectionResult, @Query('offset') offset?: string, @Query('limit') limit?: string): PayeePayoutsView {
+    this.assertDriverOwner(did, actor);
+    const { from, size } = payoutsPageOf(offset, limit);
+    return payeePayoutsPage(this.payouts, { payeeDid: did }, from, size);
   }
 
   /** Export the whole matching set (every page, current filters) as CSV — the driver's OWN earnings export. Owner-scoped. */

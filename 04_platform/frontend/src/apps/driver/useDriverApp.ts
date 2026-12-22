@@ -3040,6 +3040,8 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
       tellWhenRested,
       /** 2026-11-20 — what a partner company owes this courier for the road, named (the payments plan, 3a). */
       partnerOwed: () => (client ? client.api.partnerOwed() : Promise.resolve({ data: null, error: null })),
+      /** 2026-12-22 — every payment SeeBuyGet sent this driver as a courier, a page at a time (money slice 2). */
+      payouts: (offset: number) => (client && did ? client.api.payouts(did, offset) : Promise.resolve({ data: null, error: null })),
       /** FP2 — the consignment note of a load this driver carries. */
       freightNote: (freightId: string) => client!.api.freightNote(freightId),
       freightInvoice: (freightId: string) => client!.api.freightInvoice(freightId),

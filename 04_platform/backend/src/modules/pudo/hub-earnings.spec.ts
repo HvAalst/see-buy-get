@@ -5,6 +5,7 @@ import { ACCOUNT_CODES } from '../../foundation/books/books.types';
 import { GlosError } from '../../foundation/http/glos-error';
 import { PayoutService } from '../../foundation/payouts/payout.service';
 import { hubEarnedPage, hubEarnings, hubPayStanding, weekStartOf } from './hub-earnings';
+import { payeePayoutsPage } from './payee-payouts';
 import { hubMay } from './hub-people';
 import { HubSpaceController } from './hub-space.controller';
 import { WalletGateService } from './wallet-gate.service';
@@ -167,6 +168,14 @@ describe('what a hub was paid, read from its company’s books', () => {
     const again = payouts.runFor(KE, Date.parse('2026-12-17T03:00:00Z')).raised.find((p) => p.payeeDid === HUB.mdpId)!;
     expect(payouts.fail(again.payoutId, 'raised in error', Date.parse('2026-12-17T04:00:00Z')).status).toBe('cancelled');
     expect(hubPayStanding(payouts, hub)).toEqual(failed);
+    // 2026-12-22 — every payment to it, behind the last one: newest first, the cancelled one not among them, each as it stands.
+    expect(payeePayoutsPage(payouts, { payeeDid: HUB.mdpId, entityId: KE }, 0, 20)).toEqual({
+      total: 2,
+      items: [
+        { payoutId: next.payoutId, amount: 30, currency: 'KES', status: 'failed', at: '2026-12-16T07:00:00.000Z', day: next.day, reference: 'RCPT-1' },
+        { payoutId: raised.payoutId, amount: 95, currency: 'KES', status: 'settled', at: '2026-12-15T07:05:00.000Z', day: raised.day, reference: 'RCPT-1' },
+      ],
+    });
   });
 
   it('a run that passed the hub by says why while it is owed; a number set since is said as ready; a run that paid it clears it', () => {
@@ -252,14 +261,18 @@ describe('the door: its owner’s alone', () => {
     const clerk: IntrospectionResult = { ...owner, revocationKey: 'shopstaff:ssm_clerk' };
     const staff: IntrospectionResult = { active: true, role: 'operator', did: 'did:glos:ops1' };
     const otherHub: IntrospectionResult = { active: true, role: 'mdp', did: 'did:glos:hub-elsewhere' };
+    // 2026-12-22 — every payment to it: none raised yet.
+    expect(controller.payoutsList(HUB.mdpId, owner)).toEqual({ items: [], total: 0 });
     for (const who of [supervisor, clerk, staff, otherHub]) {
       expect(refusal(() => controller.earnings(HUB.mdpId, who))).toBe('FORBIDDEN');
       expect(refusal(() => controller.earningsLines(HUB.mdpId, who, 'sort'))).toBe('FORBIDDEN');
+      expect(refusal(() => controller.payoutsList(HUB.mdpId, who))).toBe('FORBIDDEN');
     }
     // 2026-12-15 — the supervisor its owner let see it reads what the owner reads (E9).
     const letIn: IntrospectionResult = { ...owner, revocationKey: 'shopstaff:ssm_let' };
     expect(controller.earnings(HUB.mdpId, letIn)).toEqual(view);
     expect(controller.earningsLines(HUB.mdpId, letIn, 'sort', 'this', '1', '1')).toEqual(page);
+    expect(controller.payoutsList(HUB.mdpId, letIn)).toEqual({ items: [], total: 0 });
     // The rule itself: the owner's alone, as its fee is.
     expect([hubMay('owner', 'readEarnings'), hubMay('supervisor', 'readEarnings'), hubMay('clerk', 'readEarnings')]).toEqual([true, false, false]);
   });

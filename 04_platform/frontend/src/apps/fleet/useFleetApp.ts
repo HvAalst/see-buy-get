@@ -1658,6 +1658,11 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
     actions: {
       /** 2026-11-20 — what a partner company owes this fleet for its drivers' road, named (the payments plan, 3a). */
       partnerOwed: () => (client ? client.api.partnerOwed() : Promise.resolve({ data: null, error: null })),
+      /** 2026-12-22 — every payment SeeBuyGet sent this fleet, a page at a time (money slice 2). */
+      payouts: (offset: number) => {
+        const did = stateRef.current.manager?.did;
+        return client && did ? client.api.payouts(did, offset) : Promise.resolve({ data: null, error: null });
+      },
       loadTrips,
       saveTrips,
       skipTrip: (tripId: string, day: string, skip: boolean) => (client ? tripAct(() => client.api.skipTrip(tripId, day, skip) as never) : Promise.resolve()),

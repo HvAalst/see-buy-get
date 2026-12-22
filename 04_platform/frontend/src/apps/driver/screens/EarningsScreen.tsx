@@ -1,4 +1,5 @@
 import { PartnerOwedCard } from '../../../shared/partnerOwed';
+import { PaymentsToYouButton } from '../../../shared/PaymentsToYou';
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, Chip, ErrorNote, GlanceNumber, Icon, PaidDirectSheet, Pager, Pill, ReadAloud, SearchInput, Sheet } from '../../../shared/ui';
 import { maySayNotPaid, maySayPaid, paidWhen, shipperAnswerLine } from '../../../shared/paidDirect';
@@ -103,6 +104,8 @@ export function EarningsScreen({ state, actions }: EarningsScreenProps) {
             </p>
           ))
         : null}
+      {/* 2026-12-22 — every payment that reached them, behind the line above (money slice 2): where they are paid themselves, or were. */}
+      {sum?.settlement && (sum.settlement.standing === 'own' || sum.settlement.settled > 0 || sum.settlement.inFlight > 0) ? <PaymentsToYouButton read={actions.payouts ?? null} /> : null}
 
       {/* 2026-12-17 (round 6, E13) — their own count of shifts ended with bags aboard: what their office and SeeBuyGet staff read. */}
       <LeftAboardMine state={state} />

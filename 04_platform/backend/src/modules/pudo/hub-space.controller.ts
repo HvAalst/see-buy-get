@@ -5,6 +5,7 @@ import { BooksService } from '../../foundation/books/books.service';
 import { PayoutService } from '../../foundation/payouts/payout.service';
 import { clockOf, earnedKindOf, hubEarnedPage, hubEarnings, HubEarnedLinesView, HubEarningsView, hubPayStanding, weekNameOf, type EarningHub } from './hub-earnings';
 import { HubArrivalService } from './hub-arrival.service';
+import { payeePayoutsPage, PayeePayoutsView, payoutsPageOf } from './payee-payouts';
 import { MORNING_RUN_AT_MIN } from './morning-payout.run';
 import { hubMay } from './hub-people';
 import { ShopStaffService } from './shop-staff.service';
@@ -248,6 +249,23 @@ export class HubSpaceController {
     const from = Math.max(0, Math.floor(Number(offset) || 0));
     const size = Math.min(50, Math.max(1, Math.floor(Number(limit) || 20)));
     return hubEarnedPage(this.books, hub, weekNameOf(week), which, from, size);
+  }
+
+  /**
+   * 2026-12-22 — EVERY PAYMENT TO THE HUB (money slice 2; payee-payouts.ts): what its company paid it, newest first, a page at a time,
+   * each with its state, the number it went to and its reference. Behind "Last payment" on its card, so for the same people: its owner
+   * and a supervisor the owner let in, never a clerk, not staff (who read the payouts in the console). Empty where a partner pays it.
+   */
+  @Roles('mdp')
+  @Get('mdps/:id/payouts')
+  @AtTheCounter()
+  @ApiQuery({ name: 'offset', required: false })
+  @ApiQuery({ name: 'limit', required: false, description: '1–50; 20 where absent.' })
+  payoutsList(@Param('id') id: string, @Actor() actor: IntrospectionResult, @Query('offset') offset?: string, @Query('limit') limit?: string): PayeePayoutsView {
+    const hub = this.earningHub(id, actor);
+    if (!hub) return { items: [], total: 0 };
+    const { from, size } = payoutsPageOf(offset, limit);
+    return payeePayoutsPage(this.payouts, { payeeDid: hub.mdpId, entityId: hub.entityId }, from, size);
   }
 
   /**

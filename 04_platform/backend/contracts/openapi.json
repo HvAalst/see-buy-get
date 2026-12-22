@@ -11919,6 +11919,54 @@
         ]
       }
     },
+    "/v1/sbg/mdps/{id}/payouts": {
+      "get": {
+        "operationId": "HubSpace.payoutsList",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "1–50; 20 where absent.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayeePayoutsView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-22 — EVERY PAYMENT TO THE HUB (money slice 2; payee-payouts.ts): what its company paid it, newest first, a page at a time,\neach with its state, the number it went to and its reference. Behind \"Last payment\" on its card, so for the same people: its owner\nand a supervisor the owner let in, never a clerk, not staff (who read the payouts in the console). Empty where a partner pays it.",
+        "tags": [
+          "HubSpace"
+        ]
+      }
+    },
     "/v1/sbg/mdps/{id}/load-outs": {
       "get": {
         "operationId": "HubSpace.loadOutsOf",
@@ -31583,6 +31631,54 @@
         ]
       }
     },
+    "/v1/sbg/fleet/managers/{did}/payouts": {
+      "get": {
+        "operationId": "Sbg.fleetPayouts",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "1–50; 20 where absent.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayeePayoutsView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-22 — EVERY PAYMENT TO THIS FLEET (money slice 2; payee-payouts.ts): what SeeBuyGet paid it as one supplier for all its\ndrivers, newest first, a page at a time, each with its state, the number it went to and its reference: the list its payday is\nreconciled against, behind \"Paid\" on its earnings. The fleet's own and staff, as its earnings are.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/fleet/managers/{did}/earnings/export": {
       "get": {
         "operationId": "Sbg.fleetEarningsExport",
@@ -39913,6 +40009,54 @@
           }
         },
         "summary": "Running totals for the current filter, and — separately — what has actually been PAID.\n\nThey are two different questions and the screen used to answer only one of them under the other's\nname. `earned`/`paid`/`unpaid` come from the jobs themselves, where \"paid\" means the network booked\nwhat it owes at the moment of delivery. `settlement` comes from the payouts, where paid means a rail\nconfirmed money leaving. Until settlement existed there was nothing to tell apart; now there is, and\nconflating them would tell somebody they have their money when it is still in the sister's account.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/fleet/drivers/{did}/payouts": {
+      "get": {
+        "operationId": "Sbg.driverPayouts",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "1–50; 20 where absent.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayeePayoutsView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-22 — EVERY PAYMENT TO THIS DRIVER (money slice 2; payee-payouts.ts): what reached them directly as a courier, newest first,\na page at a time, with its state, the number it went to and its reference — the list behind \"paid to you\" on their earnings. A\nfleet's driver is paid by their fleet, so theirs is usually empty, and the app says who pays them. Owner-scoped, as their jobs are.",
         "tags": [
           "Sbg"
         ]
@@ -75348,6 +75492,75 @@
           "week",
           "kind",
           "currency",
+          "items",
+          "total"
+        ]
+      },
+      "PayeePayoutRow": {
+        "type": "object",
+        "properties": {
+          "payoutId": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "submitted",
+              "settled",
+              "failed",
+              "reversed"
+            ],
+            "description": "requested: being prepared; submitted: sent; settled: paid in; failed: did not go (still owed); reversed: came back (owed again)."
+          },
+          "at": {
+            "type": "string",
+            "description": "When it reached that state."
+          },
+          "day": {
+            "type": "string",
+            "description": "The day of work it pays for, YYYY-MM-DD."
+          },
+          "to": {
+            "type": "string",
+            "description": "The masked number it was sent to, where the way pays to one: enough to recognise your own."
+          },
+          "reference": {
+            "type": "string",
+            "description": "The payment’s own reference from the way it was paid (an M-Pesa receipt), once it has one."
+          }
+        },
+        "required": [
+          "payoutId",
+          "amount",
+          "currency",
+          "status",
+          "at",
+          "day"
+        ]
+      },
+      "PayeePayoutsView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayeePayoutRow"
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "How many there are in all."
+          }
+        },
+        "required": [
           "items",
           "total"
         ]

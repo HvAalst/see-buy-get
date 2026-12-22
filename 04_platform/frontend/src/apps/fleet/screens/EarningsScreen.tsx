@@ -1,4 +1,5 @@
 import { PartnerOwedCard } from '../../../shared/partnerOwed';
+import { PaymentsToYouButton } from '../../../shared/PaymentsToYou';
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, Chip, DocumentButton, ErrorNote, Explainer, GlanceNumber, Icon, PaidDirectSheet, Pager, Pill, ReadAloud, SearchInput, Sheet } from '../../../shared/ui';
 import { maySayNotPaid, maySayPaid, paidWhen, shipperAnswerLine } from '../../../shared/paidDirect';
@@ -110,6 +111,8 @@ export function EarningsScreen({ state, actions }: EarningsScreenProps) {
             <b class="mono-t">{money(sum.settlement.settled, currency)}</b>
           </div>
           <p class="card__note">{sum.settlement.owed == null ? t('fleet.earn.moneyNoteNoSister') : t('fleet.earn.moneyNote')}</p>
+          {/* 2026-12-22 — every payment behind "Paid", each with its number and reference (money slice 2): where SeeBuyGet pays the fleet, or did. */}
+          {sum.settlement.owed != null || sum.settlement.settled > 0 || sum.settlement.inFlight > 0 ? <PaymentsToYouButton read={actions.payouts ?? null} /> : null}
         </Card>
       ) : null}
 

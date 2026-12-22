@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ACCOUNT_CODES, type AccountCode, type JournalEntry } from '../../foundation/books/books.types';
 import { IN_FLIGHT, PASSED_BY_REASONS, type PassedByReason, type PayeeRunOutcome, type Payout, type PayoutStatus } from '../../foundation/payouts/payout.types';
 import { isRefusal, type PayoutDestination, type PayoutDestinationRefusal, type PayoutWay } from '../../foundation/payouts/payout-ways';
+import { payoutAt } from './payee-payouts';
 
 /**
  * 2026-12-14 — WHAT A HUB WAS PAID (the owner's rule: "a hub is paid its own fee", the fee it declares, at the custody event).
@@ -198,10 +199,6 @@ export function hubEarnedPage(books: BooksReader | undefined, hub: EarningHub | 
   const all = hubEarnedLines(books, hub, from, to).filter((l) => l.kind === kind);
   return { week, kind, currency: hub.currency, items: all.slice(offset, offset + limit), total: all.length };
 }
-
-/** When a payout reached the state it is in: raised, sent, paid in, failed or came back. */
-const payoutAt = (p: Payout): string =>
-  (p.status === 'settled' ? p.settledAt : p.status === 'failed' ? p.failedAt : p.status === 'reversed' ? p.reversedAt : p.status === 'submitted' ? p.submittedAt : undefined) ?? p.requestedAt;
 
 /**
  * What is owed to the hub now, and the last payment to it: the outstanding payable on its company's books (the morning run's own
