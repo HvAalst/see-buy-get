@@ -41,6 +41,12 @@ export function withTrailer(v: Vehicle, t: HitchedTrailer | undefined): Vehicle 
 }
 import { Driver as BusDriver, GeoPoint } from './pudo.types';
 import { haversineKm } from './geo';
+
+/**
+ * 2026-12-22 — how near the end of the road said a position must be to count as there: 300 m, a block in a town, the size of a depot's
+ * yard or a market. A phone's position in a town is often 20–50 m out; the Driver app asks with the same figure (apps/driver/arrival.ts).
+ */
+export const LEG_ARRIVED_KM = 0.3;
 import { handedAt } from './observed-at';
 // 2026-12-18 (helper J) — a driver's break within a shift, and a shift left running (shift-breaks.ts).
 import { BREAK_MAX_MIN, BREAK_MIN_MIN, BREAKS_KEPT, breakDue, breakLeftMs, breakNow, type BreakDue } from './shift-breaks';
@@ -618,6 +624,20 @@ export class FleetService {
   }
 
   /**
+   * 2026-12-22 — THE ROAD IS DONE (the driver app's "Route done", asked on arriving at its end). The road is taken off the shift —
+   * matching falls back to the patch around where the phone is, as before anything was said — and where and when it ended is kept
+   * for the fleet office ("Arrived at …"). A shift with no road has nothing to finish: it is returned as it is.
+   */
+  legDone(driverDid: string, now: number = Date.now()): Assignment {
+    const active = this.activeForDriver(driverDid);
+    if (!active) throw refused('NOT_COUPLED', said('refuse.fleet.shiftBeforeGoing'));
+    if (active.work?.kind !== 'leg') return active;
+    active.lastArrival = { label: active.work.toLabel, at: active.work.arrivedAt ?? new Date(now).toISOString() };
+    active.work = undefined;
+    return active;
+  }
+
+  /**
    * Declare a PATCH instead of a road: "I take work within this many km of me". The radius is the whole
    * declaration — there is no centre, because the centre is wherever the rider currently is.
    */
@@ -1172,6 +1192,8 @@ export class FleetService {
     if (!active) return undefined;
     active.location = location;
     active.lastLocatedAt = new Date().toISOString();
+    // 2026-12-22 — at the end of the road they said: noted once, for the driver app's "You're at …" and the fleet office.
+    if (active.work?.kind === 'leg' && !active.work.arrivedAt && haversineKm(location, active.work.to) <= LEG_ARRIVED_KM) active.work.arrivedAt = active.lastLocatedAt;
     // "The driver moved" is a fact worth publishing: it is the trigger for telling them about a load they
     // are about to drive past. Everything that decides whether that is worth an interruption — how far they
     // actually moved, their heading, the cooldown — lives with the rule, not here.

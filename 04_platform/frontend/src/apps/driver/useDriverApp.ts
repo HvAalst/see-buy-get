@@ -44,6 +44,7 @@ import type { DepartureView } from './types';
 import type { LiveTagRead } from '../../shared/ui/LiveBagTag';
 import type { BadgePhotoNow } from '../../shared/ui/BadgePhotoShown';
 import { startOf, tripsInOrder, withTrip, type SavedTrip } from './trips';
+import { atLegEnd, legOf } from './arrival';
 import type { SaidPassage } from './passage';
 import { boardOriginPin, cardReader, cardWords, DEFAULT_WORK_RADIUS_KM, endAboardRefusal, endPathOf, type EndShiftAnswer, keptEndRefused, lastReadingBreached, leftDetail, minEarnFilter, nearOnOpen, originReady, secondLook, workRadius } from './logic';
 import { pinAfterRename, type GeoPoint, type PinSource } from '../../shared/geo';
@@ -174,6 +175,8 @@ export interface DriverState {
   telemetry: TelemetryView | null;
   /** A trip whose bell was tapped off shift: run once the shift starts. */
   pendingTrip: SavedTrip | null;
+  /** 2026-12-22 — the road (its declaredAt) whose "You're at …" card was put away: not said again for it. */
+  arrivalPutAway: string | null;
   roadState: 'idle' | 'loading' | 'error' | 'ready';
   /**
    * CL5 — whether a photograph of an official document may be kept in this country, and the notice the
@@ -271,6 +274,7 @@ const INITIAL: DriverState = {
   roadLoad: null,
   telemetry: null,
   pendingTrip: null,
+  arrivalPutAway: null,
   roadState: 'idle',
   observationNotice: null,
   observations: [],
@@ -664,12 +668,20 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
   const everyMinute = Boolean(state.telemetry?.everyMinute);
   useEffect(() => {
     if (!client || !did || !state.session.active) return;
-    const send = (p: { lat: number; lng: number }) =>
-      void client.api.locate(did, p).then((r) => {
+    const send = (p: { lat: number; lng: number }) => {
+      // 2026-12-22 — at the end of the road said: "You're at …" at once (arrival.ts), signal or not; the server notes it from this position too.
+      setState((s) => {
+        const leg = legOf(s.session.assignment?.work);
+        if (!leg || leg.arrivedAt || !atLegEnd(leg, p) || !s.session.assignment) return s;
+        globalThis.navigator?.vibrate?.([200, 100, 200]);
+        return { ...s, session: { ...s.session, assignment: { ...s.session.assignment, work: { ...leg, arrivedAt: new Date().toISOString() } } } };
+      });
+      return void client.api.locate(did, p).then((r) => {
         if (r.error) return;
         const tm = narrow<{ telemetry?: TelemetryView }>(r.data)?.telemetry ?? null;
         setState((s) => (JSON.stringify(s.telemetry) === JSON.stringify(tm) ? s : { ...s, telemetry: tm }));
       });
+    };
     const stop = watchPosition(send);
     // Round 16 — a parked phone may never call the watch; asked every few minutes, a vehicle standing still is heard standing there.
     // 2026-11-24 — every minute in Romania or near it: ANAF wants positions at most 2 minutes apart.
@@ -2173,6 +2185,44 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
     [client, did, runSuggest, sayLeg, pushToast],
   );
 
+  /**
+   * 2026-12-22 — THE ROAD DONE (the arrival card, arrival.ts): taken off the shift, so what is offered is the loads around the driver,
+   * and kept for the fleet office as where and when it ended. With no signal it stays, and the card with it: tapped again later.
+   */
+  const legDone = useCallback(async () => {
+    if (!client || !did) return;
+    await run('leg-done', async () => {
+      const r = await client.api.legDone(did);
+      if (r.error) return fail(r.error);
+      setState((s) => (s.session.assignment ? { ...s, session: { ...s.session, assignment: { ...s.session.assignment, work: undefined } } } : s));
+      pushToast({ tone: 'ok', icon: 'check', title: t('driver.toast.routeDone'), detail: t('driver.toast.routeDoneDetail') });
+    });
+  }, [client, did, run, fail, pushToast]);
+
+  /** 2026-12-22 — the way back: the same road turned round, from where the phone is now (else from the end just reached). */
+  const wayBack = useCallback(async () => {
+    const leg = legOf(stateRef.current.session.assignment?.work);
+    if (!leg || !client || !did) return;
+    await run('way-back', async () => {
+      const here = await herePosition(8_000);
+      const route: SavedRoute = { from: here ? { lat: here.lat, lng: here.lng } : leg.to, to: leg.from, fromLabel: here ? t('driver.route.hereLabel') : leg.toLabel, toLabel: leg.fromLabel };
+      saveRoute(did, route);
+      setState((s) => ({ ...s, route }));
+      void client.api.declareLeg(did, { fromLabel: route.fromLabel, from: route.from, toLabel: route.toLabel, to: route.to });
+      sayLeg(route);
+    });
+    const r = stateRef.current.route;
+    if (r) await runSuggest(r.from, r.to);
+  }, [client, did, run, sayLeg, runSuggest]);
+
+  /** 2026-12-22 — "Not now": the card put away for this road; the road stays as it is. */
+  const putArrivalAway = useCallback(() => {
+    setState((s) => {
+      const leg = legOf(s.session.assignment?.work);
+      return leg ? { ...s, arrivalPutAway: leg.declaredAt } : s;
+    });
+  }, []);
+
   // The bell's tap (?trip=): the trip read and gone on — held until the driver is signed in and the app has loaded.
   const linkedTrip = useRef<string | null>(null);
   const openTripFromLink = useCallback(async () => {
@@ -3017,6 +3067,9 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
       changeTrip,
       goTrip,
       repeatRoute,
+      legDone,
+      wayBack,
+      putArrivalAway,
       setOfferIndex,
       answerOffer,
       takeOnAhead,

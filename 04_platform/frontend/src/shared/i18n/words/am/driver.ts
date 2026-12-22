@@ -1498,4 +1498,12 @@ export const words: Record<string, string> = {
   "driver.toast.onBreak": "እረፍት ተጀምሯል",
   "driver.toast.onBreakUntil": "እስከ {time}። እስከዚያ ምንም አዲስ ነገር አይደርስዎትም፤ በተሽከርካሪው ላይ ያለው ከእርስዎ ጋር ይቆያል።",
   "driver.toast.breakEnded": "እረፍቱ አብቅቷል",
+  "driver.arrived.title": "{place} ደርሰዋል",
+  "driver.arrived.sub": "የመንገድዎ መጨረሻ። ቀጥሎ ምን?",
+  "driver.arrived.done": "መንገዱ ተጠናቋል",
+  "driver.arrived.wayBack": "ወደ {place} የመመለሻ መንገድ",
+  "driver.arrived.endShift": "ፈረቃዬን ጨርስ",
+  "driver.arrived.later": "አሁን አይደለም",
+  "driver.toast.routeDone": "መንገድዎ ተጠናቋል",
+  "driver.toast.routeDoneDetail": "አሁን በአቅራቢያዎ ያሉ ጭነቶች ይቀርቡልዎታል።",
 };

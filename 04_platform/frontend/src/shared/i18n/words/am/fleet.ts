@@ -1563,4 +1563,6 @@ export const words: Record<string, string> = {
   "fleet.practice.moneyRead": "እያንዳንዱ ጭነት ያስገኘው፣ የተከፈለው፣ እና አሁንም ለድርጅቱ የሚገባው።",
   "fleet.drivers.onBreak": "እስከ {time} በእረፍት ላይ",
   "fleet.dispatch.onBreak": "{name} እስከ {time} በእረፍት ላይ ናቸው። የሚሰጧቸው ጭነት በደወላቸው ውስጥ ይጠብቃል፦ እረፍቱ እስኪያበቃ በስልካቸው ላይ ምንም አይጮህም።",
+  "fleet.sessions.heading": "ወደ {place} እየሄደ ነው",
+  "fleet.sessions.arrived": "{place} ደርሷል፣ {time}",
 };

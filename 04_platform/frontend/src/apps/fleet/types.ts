@@ -185,6 +185,10 @@ export interface AssignmentRow {
   vehicleId: string;
   corridorId?: string;
   startedAt: string;
+  /** 2026-12-22 — the road the driver said for the shift, and when they reached its end (the server's LEG_ARRIVED_KM). */
+  work?: { kind?: 'leg'; toLabel: string; arrivedAt?: string } | { kind: 'area'; radiusKm: number };
+  /** 2026-12-22 — the end of the last road the driver said was done on this shift: where, and when they got there. */
+  lastArrival?: { label: string; at: string };
   /** 2026-12-18 — the breaks on this shift (the server's shift-breaks.ts): begun, planned to end, ended early. */
   breaks?: Array<{ from: string; until: string; endedAt?: string }>;
 }

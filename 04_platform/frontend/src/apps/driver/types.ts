@@ -241,6 +241,8 @@ export interface DeclaredLegView {
   /** Who decided this road. 'derived' means WE worked it out from a load the driver took — which the screen
    *  has to say out loud, because presenting our inference as their decision is a lie about who chose. */
   source?: 'declared' | 'derived';
+  /** 2026-12-22 — when the end was reached: by the server from the positions sent, or by this phone (arrival.ts). */
+  arrivedAt?: string;
 }
 
 export interface AssignmentView {

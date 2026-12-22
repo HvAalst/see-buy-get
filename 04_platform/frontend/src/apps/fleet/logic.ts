@@ -882,3 +882,14 @@ export function lastMonthDays(now: number = Date.now()): { from: string; to: str
   const monthAgo = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1, today.getUTCDate()));
   return { from: monthAgo.toISOString().slice(0, 10), to: today.toISOString().slice(0, 10) };
 }
+
+/**
+ * 2026-12-22 — WHERE A DRIVER ON DUTY IS GOING, OR GOT TO (the Driver app's arrival card; the owner: "see how it affects the fleet as
+ * well"): heading along the road they said, arrived at its end (with the time), or arrived at the end of the last road they said was
+ * done. Nothing where no road was said.
+ */
+export function roadOf(a: Pick<AssignmentRow, 'work' | 'lastArrival'>): { heading: string } | { arrived: string; at: string } | null {
+  const w = a.work;
+  if (w && w.kind !== 'area' && 'toLabel' in w) return w.arrivedAt ? { arrived: w.toLabel, at: w.arrivedAt } : { heading: w.toLabel };
+  return a.lastArrival ? { arrived: a.lastArrival.label, at: a.lastArrival.at } : null;
+}

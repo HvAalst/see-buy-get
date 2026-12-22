@@ -1305,6 +1305,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/fleet/drivers/:did/renewed-id/confirm': 'vetting',
   'POST sbg/fleet/drivers/:did/kyc-decision': 'vetting',
   'POST sbg/fleet/drivers/:did/leg': 'support',
+  'POST sbg/fleet/drivers/:did/leg/done': 'support',
   'POST sbg/fleet/drivers/:did/licence': 'vetting',
   'POST sbg/fleet/drivers/:did/passport': 'vetting',
   'POST sbg/fleet/drivers/:did/licence-renewal': 'none',

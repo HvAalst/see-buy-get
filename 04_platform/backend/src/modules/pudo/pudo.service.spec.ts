@@ -15625,6 +15625,31 @@ describe('PUDO Light', () => {
     expect(dispatch.worksNear(quiet.did, arbaMinch)).toBe(true);
   });
 
+  it('2026-12-22 — reaching the end of the road said is noted once, and a road said done is kept for the fleet office', () => {
+    const d = coupleTipper('arrives', { min: 0.8, max: 1.5 });
+    const from = { lat: 7.05, lng: 38.47 };
+    const end = { lat: 9.03, lng: 38.74 };
+    fleet.declareLeg(d.did, { fromLabel: 'Hawassa', from, toLabel: 'Addis', to: end });
+    // On the way, 2 km short: not there yet.
+    fleet.reportLocation(d.did, { lat: end.lat - 0.018, lng: end.lng });
+    expect(fleet.workFor(d.did)).not.toHaveProperty('arrivedAt');
+    // Within 300 m of the end: there, and noted once — the next position does not move the time.
+    fleet.reportLocation(d.did, { lat: end.lat + 0.002, lng: end.lng });
+    const at = (fleet.workFor(d.did) as { arrivedAt?: string }).arrivedAt;
+    expect(at).toEqual(expect.any(String));
+    fleet.reportLocation(d.did, { lat: end.lat, lng: end.lng });
+    expect((fleet.workFor(d.did) as { arrivedAt?: string }).arrivedAt).toBe(at);
+    // Done: the road comes off the shift, and where and when it ended stays for the office.
+    const shift = fleet.legDone(d.did);
+    expect(shift.work).toBeUndefined();
+    expect(shift.lastArrival).toEqual({ label: 'Addis', at });
+    // Nothing left to finish: the shift is returned as it is.
+    expect(fleet.legDone(d.did).lastArrival).toEqual({ label: 'Addis', at });
+    // A road said again starts fresh: not arrived.
+    fleet.declareLeg(d.did, { fromLabel: 'Addis', from: end, toLabel: 'Hawassa', to: from });
+    expect(fleet.workFor(d.did)).not.toHaveProperty('arrivedAt');
+  });
+
   it('a rider declares a PATCH, not a road — and the patch travels with them', () => {
     const town = { lat: 7.06, lng: 38.47 };
     const acrossTown = { lat: 7.09, lng: 38.47 }; // ~3.3 km north

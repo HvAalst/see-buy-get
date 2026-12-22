@@ -1019,6 +1019,12 @@ export class DeclaredLeg {
    * Absent on every leg declared before this existed, which reads correctly: a driver said it.
    */
   source?: 'declared' | 'derived';
+  /**
+   * 2026-12-22 — WHEN THE DRIVER REACHED ITS END (the owner, driving: "when I reached the destination of my route, the app didn't give
+   * any response"): set by the server the first time a position reported on the shift is within LEG_ARRIVED_KM of `to`. The driver
+   * app then asks what next (route done, the way back, end the shift); the fleet office reads "Arrived at …". Absent until then.
+   */
+  arrivedAt?: string;
 }
 
 /**
@@ -1097,6 +1103,11 @@ export class Assignment {
   /** How this driver takes work today: a road, or a radius around themselves. Absent until they say — and
    *  then matching falls back to plain proximity, as it did before anyone could declare anything. */
   work?: DeclaredWork;
+  /**
+   * 2026-12-22 — the end of the last road the driver said was done on this shift (FleetService.legDone): where and when they got
+   * there. The fleet office reads "Arrived at …" while no new road is said. Absent until a road is done.
+   */
+  lastArrival?: { label: string; at: string };
   /**
    * New offers are SNOOZED until this instant (absent = taking work).
    *

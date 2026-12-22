@@ -1498,4 +1498,12 @@ export const words: Record<string, string> = {
   "driver.toast.onBreak": "Mapumziko yameanza",
   "driver.toast.onBreakUntil": "Hadi {time}. Hakuna kipya kitakachokufikia hadi wakati huo; kilicho ndani ya gari kinabaki nawe.",
   "driver.toast.breakEnded": "Mapumziko yamekwisha",
+  "driver.arrived.title": "Uko {place}",
+  "driver.arrived.sub": "Mwisho wa njia yako. Sasa nini?",
+  "driver.arrived.done": "Njia imekamilika",
+  "driver.arrived.wayBack": "Njia ya kurudi {place}",
+  "driver.arrived.endShift": "Maliza zamu yangu",
+  "driver.arrived.later": "Si sasa",
+  "driver.toast.routeDone": "Njia yako imekamilika",
+  "driver.toast.routeDoneDetail": "Sasa unapewa mizigo iliyo karibu nawe.",
 };

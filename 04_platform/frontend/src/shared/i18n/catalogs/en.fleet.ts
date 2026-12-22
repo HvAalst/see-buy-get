@@ -1702,5 +1702,7 @@ export const enFleet = {
   'fleet.practice.money': 'On “{dash}”, open “{card}”.',
   'fleet.practice.moneyRead': 'What each load earned, what was paid, and what is still owed to the fleet.',
   'fleet.drivers.onBreak': 'On a break until {time}',
+  'fleet.sessions.heading': 'Heading to {place}',
+  'fleet.sessions.arrived': 'Arrived at {place}, {time}',
   'fleet.dispatch.onBreak': '{name} is on a break until {time}. A load you put on them waits in their bell: nothing rings on their phone until the break ends.',
 };

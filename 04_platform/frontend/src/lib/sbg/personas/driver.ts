@@ -229,6 +229,9 @@ export function createDriverApi(sbg: SbgClient) {
     declareLeg: (did: string, leg: DeclaredLegBody) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/leg', { params: { path: { did } }, body: leg })),
 
+    /** 2026-12-22 — the road said is done: its end reached (the arrival card). The shift goes on with no road. */
+    legDone: (did: string) => sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/leg/done', { params: { path: { did } } })),
+
     /** The roads this driver has run before — offered instead of naming two places every morning. */
     driverLegs: (did: string) => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/{did}/legs', { params: { path: { did } } })),
 

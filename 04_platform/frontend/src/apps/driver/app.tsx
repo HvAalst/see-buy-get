@@ -15,6 +15,8 @@ import { RouteScreen } from './screens/RouteScreen';
 import { SignInScreen } from './screens/SignInScreen';
 import { FleetSheet } from './screens/FleetSheet';
 import { EndShiftSheet } from './screens/EndShiftSheet';
+import { ArrivalCard } from './screens/ArrivalCard';
+import { arrivalOf, headingOf } from './arrival';
 import { CoverSheet, coverRowSub, keepsOwnCover } from './screens/DriverCoverCard';
 import { BadgePhotoSheet, badgePhotoRowSub } from './screens/BadgePhotoSheet';
 import { LoadOutsSheet } from './screens/LoadOutsSheet';
@@ -138,6 +140,7 @@ export function App() {
   }
 
   const onShift = state.session.active;
+  const arrival = arrivalOf(state.session.assignment?.work, state.arrivalPutAway);
   const tab: Tab = state.screen === 'offers' ? 'route' : (state.screen as Tab);
 
   // "My bike" for somebody on a bicycle. The word is derived from what is registered, so nobody sets it
@@ -160,7 +163,7 @@ export function App() {
     <div class="app app--sections">
       <TopBar
         title={t('driver.appTitle')}
-        subtitle={driverWorkLine(state.session, state.route, state.remainingTotes, t)}
+        subtitle={driverWorkLine(state.session, headingOf(state.session.assignment?.work), state.remainingTotes, t)}
         subtitleHint={state.driver?.displayName}
         onBack={state.screen === 'home' ? undefined : nav.back}
         backLabel={t('driver.backToVan', { vehicle })}
@@ -262,6 +265,10 @@ export function App() {
         />
         {/* 2026-11-16 — right after a sign-in that took a code: the fingerprint, offered once (the plan's D5). */}
         <PasskeyOffer api={account.passkey} />
+        {/* 2026-12-22 — at the end of the road said: "You're at …" and the next step, over whichever screen is open (arrival.ts). */}
+        {onShift && arrival ? (
+          <ArrivalCard leg={arrival} busy={state.busy} onDone={() => void actions.legDone()} onWayBack={() => void actions.wayBack()} onEndShift={() => setEndOpen(true)} onLater={actions.putArrivalAway} />
+        ) : null}
         <NavScreen nav={nav}>
           <ScreenRouter screen={state.screen} state={state} actions={actions} onOpenFleet={() => setFleetOpen(true)} sbg={sbg} onEndShift={() => setEndOpen(true)} badgeAsk={badgeAsk} onBadgeShown={() => setBadgeAsk(null)} />
         </NavScreen>

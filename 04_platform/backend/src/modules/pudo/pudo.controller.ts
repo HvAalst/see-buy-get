@@ -10271,6 +10271,17 @@ export class SbgController {
   }
 
   /**
+   * 2026-12-22 — the road said is done: the driver reached its end and said so (the Driver app's arrival card). Its end and time are
+   * kept for the fleet office; the shift goes on with no road.
+   */
+  @Roles('driver', 'operator')
+  @Post('fleet/drivers/:did/leg/done')
+  legDone(@Param('did') did: string, @Actor() actor: IntrospectionResult) {
+    this.assertDriverActs(did, actor);
+    return this.fleet.legDone(did);
+  }
+
+  /**
    * Switch off (or back on) the road we worked out from a load the driver took.
    *
    * A switch rather than a question. Taking a load already said where they are going, so asking again — in

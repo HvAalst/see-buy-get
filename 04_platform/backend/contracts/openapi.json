@@ -35422,6 +35422,37 @@
         ]
       }
     },
+    "/v1/sbg/fleet/drivers/{did}/leg/done": {
+      "post": {
+        "operationId": "Sbg.legDone",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Assignment"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-22 — the road said is done: the driver reached its end and said so (the Driver app's arrival card). Its end and time are\nkept for the fleet office; the shift goes on with no road.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/fleet/drivers/{did}/derived-leg": {
       "post": {
         "operationId": "Sbg.setDerivedLeg",
@@ -77157,6 +77188,21 @@
           },
           "work": {
             "type": "object"
+          },
+          "lastArrival": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "at"
+            ]
           },
           "snoozedUntil": {
             "type": "string",

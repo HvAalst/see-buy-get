@@ -2,7 +2,7 @@ import { ManifestSheet } from '../../../shared/ui/ManifestSheet';
 import { useState } from 'preact/hooks';
 import { Button, Card, ErrorNote, Listing, Pill, ReadAloud } from '../../../shared/ui';
 import { formatDate, useT } from '../../../shared/i18n';
-import { corridorState, freeDrivers, freeVehicles, onBreakUntil, overShiftLimit, shortDid, usableCorridors } from '../logic';
+import { corridorState, freeDrivers, freeVehicles, onBreakUntil, overShiftLimit, roadOf, shortDid, usableCorridors } from '../logic';
 import type { AssignmentRow, CorridorRow } from '../types';
 import type { FleetActions, FleetState } from '../useFleetApp';
 
@@ -104,6 +104,8 @@ export function SessionsScreen({ state, actions }: SessionsScreenProps) {
                         {overShiftLimit(a.startedAt, state.dashboard?.hours?.limit) ? <Pill tone="danger">{t('fleet.sessions.overLimit')}</Pill> : null}
                         {/* 2026-12-18 — on a break, and until when (shift-breaks.ts): nothing rings on their phone until it ends. */}
                         {onBreakUntil(a) ? <Pill tone="idle">{t('fleet.drivers.onBreak', { time: formatDate(onBreakUntil(a)!, { timeStyle: 'short' }) })}</Pill> : null}
+                        {/* 2026-12-22 — the road they said, or where they arrived and when (the Driver app's arrival card). */}
+                        <RoadPill road={roadOf(a)} />
                       </span>
                     </span>
                     <span class="row__end">
@@ -203,5 +205,16 @@ function CorridorPicker({
         {t('fleet.sessions.setCorridor')}
       </Button>
     </div>
+  );
+}
+
+function RoadPill({ road }: { road: ReturnType<typeof roadOf> }) {
+  const t = useT();
+  if (!road) return null;
+  if ('heading' in road) return <Pill tone="idle">{t('fleet.sessions.heading', { place: road.heading })}</Pill>;
+  return (
+    <Pill tone="ok" dot>
+      {t('fleet.sessions.arrived', { place: road.arrived, time: formatDate(road.at, { timeStyle: 'short' }) })}
+    </Pill>
   );
 }

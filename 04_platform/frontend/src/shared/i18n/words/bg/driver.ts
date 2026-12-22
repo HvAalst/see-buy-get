@@ -1498,4 +1498,12 @@ export const words: Record<string, string> = {
   "driver.toast.onBreak": "Почивката започна",
   "driver.toast.onBreakUntil": "До {time}. Дотогава нищо ново не стига до вас; това, което е в превозното средство, остава при вас.",
   "driver.toast.breakEnded": "Почивката приключи",
+  "driver.arrived.title": "Вие сте в {place}",
+  "driver.arrived.sub": "Краят на Вашия маршрут. Какво следва?",
+  "driver.arrived.done": "Маршрутът е завършен",
+  "driver.arrived.wayBack": "Обратно към {place}",
+  "driver.arrived.endShift": "Приключи смяната ми",
+  "driver.arrived.later": "Не сега",
+  "driver.toast.routeDone": "Маршрутът Ви е завършен",
+  "driver.toast.routeDoneDetail": "Сега Ви се предлагат товари наблизо.",
 };

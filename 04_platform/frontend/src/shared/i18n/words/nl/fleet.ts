@@ -1563,4 +1563,6 @@ export const words: Record<string, string> = {
   "fleet.practice.moneyRead": "Wat elke lading opbracht, wat betaald is, en wat de vervoerder nog tegoed heeft.",
   "fleet.drivers.onBreak": "Met pauze tot {time}",
   "fleet.dispatch.onBreak": "{name} heeft pauze tot {time}. Een lading die je hun geeft, wacht in hun meldingen: er gaat niets af op hun telefoon tot de pauze voorbij is.",
+  "fleet.sessions.heading": "Onderweg naar {place}",
+  "fleet.sessions.arrived": "Aangekomen in {place}, {time}",
 };

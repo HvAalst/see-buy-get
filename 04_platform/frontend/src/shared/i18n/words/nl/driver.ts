@@ -1498,4 +1498,12 @@ export const words: Record<string, string> = {
   "driver.toast.onBreak": "Pauze begonnen",
   "driver.toast.onBreakUntil": "Tot {time}. Tot dan komt er niets nieuws bij je; wat in je voertuig ligt, blijft bij je.",
   "driver.toast.breakEnded": "Pauze beëindigd",
+  "driver.arrived.title": "Je bent bij {place}",
+  "driver.arrived.sub": "Het einde van je route. Wat nu?",
+  "driver.arrived.done": "Route klaar",
+  "driver.arrived.wayBack": "De weg terug naar {place}",
+  "driver.arrived.endShift": "Mijn dienst beëindigen",
+  "driver.arrived.later": "Nu niet",
+  "driver.toast.routeDone": "Je route is klaar",
+  "driver.toast.routeDoneDetail": "Je krijgt nu ladingen bij jou in de buurt aangeboden.",
 };
