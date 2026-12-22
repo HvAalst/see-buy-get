@@ -495,6 +495,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/entities/:entityId/custody-caps': 'admin',
   'GET sbg/entities/:entityId/documents/:documentId/file': 'vetting',
   'GET sbg/entities/:entityId/insurance': 'admin',
+  'GET sbg/entities/:entityId/invoicing': 'admin',
   'GET sbg/entities/:entityId/payouts': 'money',
   // 2026-12-15 (E2) — a shop taking money out of its balance: staff who keep the money read where a shop stands; only the shop asks.
   'GET sbg/agents/:did/take-out': 'money',

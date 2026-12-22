@@ -22,11 +22,11 @@ const COMPANY = {
   record: { legalName: 'SeeBuyGet Nederland B.V.', registrationNumber: '90000001', registeredAddress: { line1: 'Herengracht 1', postalCode: '1015 BA', city: 'Amsterdam', country: 'NL' }, taxRegistrations: [{ kind: 'vat', number: 'NL000000001B01' }] },
 };
 
-function aWorld(payments: DirectPayment[], opts: { company?: boolean } = {}) {
+function aWorld(payments: DirectPayment[], opts: { company?: boolean; as?: typeof COMPANY } = {}) {
   const told: Array<{ did: string; title: string; kind: string }> = [];
   const direct = { paidWithFee: () => payments } as unknown as DirectPayService;
   const mollie = { connection: (id: string) => (id === COURIER ? { organization: { id: 'org_1', name: 'Van Dijk <Transport>', registrationNumber: '12345678', vatNumber: 'NL123456789B01', address: { streetAndNumber: 'Kanaalweg 1', postalCode: '3526 KL', city: 'Utrecht', country: 'NL' } } } : undefined) } as unknown as MollieConnectService;
-  const entities = { sisterRecordFor: (c: string) => (c === 'NL' && opts.company !== false ? COMPANY : undefined) } as unknown as EntityService;
+  const entities = { sisterRecordFor: (c: string) => (c === 'NL' && opts.company !== false ? (opts.as ?? COMPANY) : undefined) } as unknown as EntityService;
   const notifications = { notify: async (did: string, n: { title: string; kind: string }) => void told.push({ did, title: n.title, kind: n.kind }) } as unknown as NotificationService;
   return { svc: new FeeInvoiceService(direct, mollie, entities, notifications), told };
 }
@@ -90,5 +90,15 @@ describe('our fee, invoiced once a month', () => {
     expect(await w.svc.issueDue(NOV_1)).toEqual([]);
     expect(w.svc.listFor(COURIER)).toEqual({ items: [] });
     expect(w.told).toEqual([]);
+  });
+});
+
+describe('our fee invoice waits for our VAT number (invoice-sender.ts)', () => {
+  it('a real one is not made while the company has no VAT number; a test one is', async () => {
+    const noVat = { ...COMPANY, record: { ...COMPANY.record, taxRegistrations: [] } };
+    const w = aWorld([pay({ paidAt: '2026-10-05T10:00:00Z' }), pay({ paidAt: '2026-10-06T10:00:00Z', testmode: true })], { as: noVat });
+    const made = await w.svc.issueDue(NOV_1);
+    expect(made.map((i) => i.number)).toEqual(['TEST-NL-2026-00001']);
+    expect(w.svc.waitingFor('ent_nl')).toBe(1);
   });
 });

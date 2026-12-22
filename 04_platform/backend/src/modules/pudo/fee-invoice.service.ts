@@ -6,6 +6,7 @@ import { escapeHtml } from '../../foundation/mail/mail.blocks';
 import { MollieConnectService } from '../../foundation/mollie/mollie-connect.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { DirectPayService } from './direct-pay.service';
+import { heldFor, senderOf } from './invoice-sender';
 import type { DirectPayment } from './direct-pay.types';
 import { NotificationService } from './notification.service';
 import { money, month as monthShown, noticeOf, said } from './notice-words/say';
@@ -18,6 +19,8 @@ const LOOK_EVERY_MS = 60 * 60_000;
 
 export interface FeeInvoiceParty {
   name: string;
+  /** The legal name, where the invoice goes out under a trade name that differs from it (invoice-sender.ts). */
+  legalName?: string;
   registrationNumber?: string;
   vatNumber?: string;
   address?: string;
@@ -112,6 +115,8 @@ export class FeeInvoiceService implements OnApplicationBootstrap, OnModuleDestro
   private readonly counters = new PersistentMap<string, number>('fee-invoice-counters');
   private timer?: ReturnType<typeof setInterval>;
   private saidNoCompany = false;
+  /** Real invoices held back on the last look, per company: what they wait for is on the console (invoice-sender.ts). */
+  private held = new Map<string, number>();
 
   constructor(
     private readonly direct: DirectPayService,
@@ -144,6 +149,7 @@ export class FeeInvoiceService implements OnApplicationBootstrap, OnModuleDestro
       groups.set(key, [...(groups.get(key) ?? []), p]);
     }
     const made: FeeInvoice[] = [];
+    const held = new Map<string, number>();
     for (const [key, payments] of [...groups.entries()].sort(([a], [b]) => a.localeCompare(b))) {
       const [payeeId, month, series] = key.split('|');
       const test = series === 'test';
@@ -157,6 +163,12 @@ export class FeeInvoiceService implements OnApplicationBootstrap, OnModuleDestro
         continue;
       }
       const rate = FEE_TAX_RATE[country] ?? 0;
+      // A REAL INVOICE WAITS until it can be a valid one: our VAT number and registered address on it (invoice-sender.ts).
+      const sender = senderOf(company);
+      if (!test && heldFor(sender, rate > 0).length) {
+        held.set(company.entityId, (held.get(company.entityId) ?? 0) + 1);
+        continue;
+      }
       const lines = payments
         .map((p) => ({ paymentId: p.paymentId, code: p.code, paidAt: p.paidAt as string, fee: p.fee as number }))
         .sort((a, b) => a.paidAt.localeCompare(b.paidAt));
@@ -178,14 +190,20 @@ export class FeeInvoiceService implements OnApplicationBootstrap, OnModuleDestro
         rate,
         ...totals,
         lines,
-        seller: this.sellerOf(company),
+        seller: sender.party,
         buyer: this.buyerOf(payeeId),
       };
       this.invoices.set(inv.invoiceId, inv);
       made.push(inv);
       await this.tell(inv);
     }
+    this.held = held;
     return made;
+  }
+
+  /** Real invoices of a company held back on the last look: its VAT number or address is not recorded yet. */
+  waitingFor(entityId: string): number {
+    return this.held.get(entityId) ?? 0;
   }
 
   listFor(payeeId: string): FeeInvoiceList {
@@ -201,10 +219,6 @@ export class FeeInvoiceService implements OnApplicationBootstrap, OnModuleDestro
     const inv = this.invoices.get(invoiceId);
     if (!inv || inv.payeeId !== payeeId) throw refused('NOT_FOUND', said('refuse.feeInvoice.noSuchInvoice'));
     return invoiceHtml(inv);
-  }
-
-  private sellerOf(company: CompanyLike): FeeInvoiceParty {
-    return companyParty(company, 'SeeBuyGet');
   }
 
   /** The carrier's company as Mollie knows it, from the connection; failing that, only who it is. */
@@ -251,7 +265,7 @@ export function invoiceHtml(inv: FeeInvoice): string {
   const [y, m] = inv.month.split('-').map(Number);
   const period = `${MONTHS_NL[m - 1]} ${y}`;
   const party = (p: FeeInvoiceParty) =>
-    [`<b>${e(p.name)}</b>`, p.address ? e(p.address) : '', p.registrationNumber ? `KvK / Chamber of Commerce: ${e(p.registrationNumber)}` : '', p.vatNumber ? `Btw / VAT: ${e(p.vatNumber)}` : ''].filter(Boolean).join('<br>');
+    [`<b>${e(p.name)}</b>`, p.legalName ? e(p.legalName) : '', p.address ? e(p.address) : '', p.registrationNumber ? `KvK / Chamber of Commerce: ${e(p.registrationNumber)}` : '', p.vatNumber ? `Btw / VAT: ${e(p.vatNumber)}` : ''].filter(Boolean).join('<br>');
   const rows = inv.lines.map((l) => `<tr><td>${e(l.paidAt.slice(0, 10))}</td><td>${e(l.code)}</td><td>${e(l.paymentId)}</td><td class="n">${e(euro(l.fee, inv.currency))}</td></tr>`).join('');
   const pct = `${Math.round(inv.rate * 100)}%`;
   return `<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>${e(inv.number)}</title><style>body{font-family:system-ui,sans-serif;color:#1a1a1a;margin:24px;font-size:14px}h1{font-size:20px;margin:0 0 4px}.test{color:#b00020;font-weight:700}.parties{display:flex;gap:32px;margin:16px 0}table{border-collapse:collapse;width:100%;margin:12px 0}td,th{border-bottom:1px solid #ddd;padding:6px 4px;text-align:left}.n{text-align:right}.paid{margin-top:12px;font-weight:600}</style></head><body>${inv.test ? '<p class="test">TESTFACTUUR — er is geen geld overgemaakt. / TEST INVOICE — no money moved.</p>' : ''}<h1>Factuur / Invoice ${e(inv.number)}</h1><p>Factuurdatum / Date: ${e(inv.issuedAt.slice(0, 10))} · Periode / Period: ${e(period)}</p><div class="parties"><div>Van / From<br>${party(inv.seller)}</div><div>Aan / To<br>${party(inv.buyer)}</div></div><p>Vergoeding voor serverkosten op betalingen via Mollie / Fee for server costs on payments by Mollie</p><table><thead><tr><th>Betaald / Paid</th><th>Lading / Load</th><th>Mollie</th><th class="n">Vergoeding / Fee</th></tr></thead><tbody>${rows}</tbody></table><table><tbody><tr><td>Bedrag excl. btw / Amount excl. VAT</td><td class="n">${e(euro(inv.net, inv.currency))}</td></tr><tr><td>Btw / VAT ${e(pct)}</td><td class="n">${e(euro(inv.tax, inv.currency))}</td></tr><tr><td><b>Totaal / Total</b></td><td class="n"><b>${e(euro(inv.gross, inv.currency))}</b></td></tr></tbody></table><p class="paid">Voldaan: ingehouden door Mollie op de betalingen hierboven. / Paid: taken by Mollie from the payments above.</p></body></html>`;

@@ -49619,6 +49619,36 @@
         ]
       }
     },
+    "/v1/sbg/entities/{entityId}/invoicing": {
+      "get": {
+        "operationId": "Invoicing.invoicing",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoicingView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Invoicing"
+        ]
+      }
+    },
     "/v1/sbg/dispatch/freight/{id}/passages": {
       "post": {
         "operationId": "LoadPassage.record",
@@ -117973,6 +118003,61 @@
             "type": "boolean"
           }
         }
+      },
+      "InvoicingView": {
+        "type": "object",
+        "properties": {
+          "applies": {
+            "type": "boolean",
+            "description": "Only a company of ours sends invoices."
+          },
+          "perSale": {
+            "type": "boolean",
+            "description": "Where the tax authority invoices every sale itself (Kenya: eTIMS): no monthly invoice to stores."
+          },
+          "sentAs": {
+            "type": "string",
+            "description": "The name invoices go out under: the trade name, else the legal name."
+          },
+          "tradingName": {
+            "type": "string"
+          },
+          "legalName": {
+            "type": "string"
+          },
+          "vatNumber": {
+            "type": "string",
+            "description": "The VAT number on its invoices: the one its tax is charged under."
+          },
+          "address": {
+            "type": "string"
+          },
+          "chargesTax": {
+            "type": "boolean",
+            "description": "Whether it charges tax: then a real invoice needs the VAT number."
+          },
+          "missing": {
+            "type": "array",
+            "description": "What a real invoice waits for.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "vat_number",
+                "address"
+              ]
+            }
+          },
+          "waiting": {
+            "type": "number",
+            "description": "Real invoices waiting for it now: stores’, businesses’ and carriers’, one per month each."
+          }
+        },
+        "required": [
+          "applies",
+          "chargesTax",
+          "missing",
+          "waiting"
+        ]
       },
       "PassageLocationDto": {
         "type": "object",

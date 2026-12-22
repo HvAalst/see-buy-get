@@ -7,6 +7,7 @@ import { fiscalWayOf } from '../../foundation/fiscal/fiscal-ways';
 import { PaymentHubService } from '../../foundation/payment-hub/payment-hub.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { companyParty, type FeeInvoiceParty } from './fee-invoice.service';
+import { heldFor, senderOf, type InvoiceSender } from './invoice-sender';
 import { NotificationService } from './notification.service';
 import { ParcelService } from './parcel.service';
 import type { Vendor } from './pudo.types';
@@ -33,6 +34,8 @@ export class StoreInvoiceService implements OnApplicationBootstrap, OnModuleDest
   private readonly counters = new PersistentMap<string, number>('store-invoice-counters');
   private timer?: ReturnType<typeof setInterval>;
   private running = false;
+  /** Real invoices held back on the last look, per company: what they wait for is on the console (invoice-sender.ts). */
+  private held = new Map<string, number>();
 
   constructor(
     private readonly vendors: VendorService,
@@ -77,6 +80,7 @@ export class StoreInvoiceService implements OnApplicationBootstrap, OnModuleDest
       byVendor.set(row.vendorId, months);
     }
     const out: StoreInvoice[] = [];
+    const held = new Map<string, number>();
     for (const [vendorId, months] of [...byVendor.entries()].sort(([a], [b]) => a.localeCompare(b))) {
       if (!this.vendors.has(vendorId)) continue;
       const vendor = this.vendors.get(vendorId);
@@ -87,18 +91,30 @@ export class StoreInvoiceService implements OnApplicationBootstrap, OnModuleDest
           const company = this.entities.find(entityId);
           // Kenya: KRA eTIMS gives every sale its own invoice already.
           if (!company || fiscalWayOf(company.jurisdiction) === 'etims') continue;
-          const inv = this.make(vendor, company, month, currency, lines, now);
+          // A REAL INVOICE WAITS until it can be a valid one: our VAT number where it carries tax, and our registered address.
+          const test = !this.liveMoneyIn(company.entityId);
+          const sender = senderOf(company);
+          if (!test && heldFor(sender, lines.some((l) => l.tax !== 0)).length) {
+            held.set(entityId, (held.get(entityId) ?? 0) + 1);
+            continue;
+          }
+          const inv = this.make(vendor, company, month, currency, lines, now, test, sender);
           made.add(`${vendorId}|${month}|${entityId}`);
           out.push(inv);
           await this.tell(vendor, inv);
         }
       }
     }
+    this.held = held;
     return out;
   }
 
-  private make(vendor: Vendor, company: NonNullable<ReturnType<EntityService['find']>>, month: string, currency: string, lines: StoreInvoice['lines'], now: number): StoreInvoice {
-    const test = !this.liveMoneyIn(company.entityId);
+  /** Real invoices of a company held back on the last look: its VAT number or address is not recorded yet. */
+  waitingFor(entityId: string): number {
+    return this.held.get(entityId) ?? 0;
+  }
+
+  private make(vendor: Vendor, company: NonNullable<ReturnType<EntityService['find']>>, month: string, currency: string, lines: StoreInvoice['lines'], now: number, test: boolean, sender: InvoiceSender): StoreInvoice {
     const country = (company.jurisdiction ?? vendor.country).toUpperCase();
     const year = month.slice(0, 4);
     const counterKey = `${company.entityId}:${year}:${test ? 'test' : 'real'}`;
@@ -117,7 +133,7 @@ export class StoreInvoiceService implements OnApplicationBootstrap, OnModuleDest
       taxLabel: EntityService.resolveTax(company).label,
       ...totalsOf(lines),
       lines,
-      seller: companyParty(company, company.name),
+      seller: sender.party,
       buyer: this.buyerOf(vendor),
     };
     this.invoices.set(inv.invoiceId, inv);
@@ -153,7 +169,7 @@ export class StoreInvoiceService implements OnApplicationBootstrap, OnModuleDest
     const currency = this.vendors.currencyOf(vendor) ?? '';
     const st = statementOf([...this.vendors.settlementsFor(vendorId)].reverse(), asked, currency);
     const dutch = (sister?.jurisdiction ?? vendor.country).toUpperCase() === 'NL';
-    return statementHtml(st, this.buyerOf(vendor), sister ? companyParty(sister, sister.name) : undefined, dutch, new Date(now).toISOString().slice(0, 10));
+    return statementHtml(st, this.buyerOf(vendor), sister ? senderOf(sister).party : undefined, dutch, new Date(now).toISOString().slice(0, 10));
   }
 
   /* ------------------------------------------------------------------ reading -- */

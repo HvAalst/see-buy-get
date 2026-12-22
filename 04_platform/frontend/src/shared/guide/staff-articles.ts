@@ -1070,6 +1070,28 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "“Try a payment” sends a payment prompt to a phone, or shows a code to scan on Mollie’s test page."
     ]
   },
+  // 2026-12-22 — the owner: "the VAT (BTW) number should be an input field per country. Same for the trade name that sends the invoice".
+  {
+    id: "console-invoicing",
+    apps: [
+      "console"
+    ],
+    title: "Who sends a country’s invoices",
+    summary: "Each country’s company sends its stores and businesses a monthly invoice, and its fee invoices. The name they go out under and the VAT number on them are typed on that company’s Company record, under “Invoices”. A real invoice waits until they are there.",
+    steps: [
+      "Open Company record, under Setup, and choose the country’s company.",
+      "Open “Invoices”. It opens by itself while something is missing, and says what real invoices wait for and how many wait.",
+      "Type the company’s VAT number under “VAT number” and press “Save the number”. It is the same number as Rates & tax › Tax: saved in either place, it is the one on every invoice.",
+      "Type the name invoices go out under under “Trade name” and press “Save the name”. Left empty, the company’s legal name is used; when the two differ, the legal name is printed under it.",
+      "Where the registered address is missing, add it under “Addresses” on the same page."
+    ],
+    notes: [
+      "A real invoice is not numbered or made without the registered address, nor without the VAT number where it carries tax. It waits, and is made within the hour once they are in. A test invoice, on test money, goes ahead.",
+      "Where the company charges no tax, no VAT number is needed.",
+      "Once the company is switched on, it keeps its own record, the trade name included: then only it can change the name, signed in as itself.",
+      "In Kenya each sale already has its own tax invoice, so no monthly invoice is made; the name and number still go on the statements."
+    ]
+  },
   // 2026-12-09 — the owner: "refuse staff acting for a company". What staff no longer do, and who does it.
   {
     id: "console-act-for-none",

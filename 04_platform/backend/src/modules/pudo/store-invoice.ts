@@ -251,7 +251,7 @@ const STYLE =
 function partyHtml(p: FeeInvoiceParty, dutch: boolean): string {
   const e = escapeHtml;
   const w = sayer(dutch);
-  return [`<b>${e(p.name)}</b>`, p.address ? e(p.address) : '', p.registrationNumber ? `${w('KvK', 'Registration')}: ${e(p.registrationNumber)}` : '', p.vatNumber ? `${w('Btw-nummer', 'VAT number')}: ${e(p.vatNumber)}` : ''].filter(Boolean).join('<br>');
+  return [`<b>${e(p.name)}</b>`, p.legalName ? e(p.legalName) : '', p.address ? e(p.address) : '', p.registrationNumber ? `${w('KvK', 'Registration')}: ${e(p.registrationNumber)}` : '', p.vatNumber ? `${w('Btw-nummer', 'VAT number')}: ${e(p.vatNumber)}` : ''].filter(Boolean).join('<br>');
 }
 
 /** The invoice as a page: every figure from the record, nothing worked out on the page. */

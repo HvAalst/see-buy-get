@@ -148,6 +148,8 @@ export function createOperatorApi(sbg: SbgClient) {
      *  and the screen says so before anybody presses save. */
     setTax: (entityId: string, body: { lane?: string; ratePct?: number | null; label?: string | null; registration?: string | null }) =>
       sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/tax', { params: { path: { entityId } }, body: body as never })),
+    /** 2026-12-22 — how a country's company sends its invoices: its name and VAT number on them, and what a real one waits for. */
+    invoicing: (entityId: string) => sbg.request((c) => c.GET('/v1/sbg/entities/{entityId}/invoicing', { params: { path: { entityId } } })),
 
     /** Set what a sister charges a shop or a store to put money in — flat below a threshold, free above.
      *  An EMPTY body removes the rule, which is how "we charge nothing to top up here" is said; a fee of

@@ -9,6 +9,7 @@ import { PartnerStatementsFold } from './PartnerStatementsFold';
 import { PartnerChecksFold } from './PartnerChecksFold';
 import { PartnerPeopleFold } from './PartnerPeopleFold';
 import { PartnerPaymentFold } from './PartnerPaymentFold';
+import { InvoicingFold } from './InvoicingFold';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { paperForUpload } from '../../../shared/media';
 import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
@@ -172,6 +173,18 @@ export function CompanyRecordScreen({ state, actions }: { state: TowerState; act
         <>
           <Readiness view={view} />
           <RunningOut view={view} hint={runningOutHint(hands, reader)} />
+          {/* 2026-12-22 — who sends this country's invoices: the trade name and the VAT number on them (the owner: "an input field per country"). */}
+          {view.entity.kind === 'sister' && client && entityId ? (
+            <InvoicingFold
+              entityId={entityId}
+              load={(id) => client.api.invoicing(id)}
+              saveVat={(number) => run('invoicing-vat', () => client.api.setTax(entityId, { registration: number || null }), t('tower.invoicing.savedVat'))}
+              saveName={(name) => saveRecord('invoicing-name', { tradingName: name })}
+              mayVat={keeps}
+              mayName={hands.mine}
+              busy={busy}
+            />
+          ) : null}
           {/* 2026-11-20 — a partner company: what it owes each hand, step by step (the payments plan, 3a). */}
           {view.entity.kind === 'partner' && client && entityId ? <PartnerOwedFold entityId={entityId} load={(id) => client.api.partnerOwed(id)} /> : null}
           {/* 2026-11-24 — what companies of ours owe the partner, week by week (route plan part 4). */}

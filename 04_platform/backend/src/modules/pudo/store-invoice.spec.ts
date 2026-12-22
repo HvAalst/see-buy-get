@@ -3,6 +3,7 @@ import { ACCOUNT_CODES } from '../../foundation/books/books.types';
 import type { EntityService } from '../../foundation/entity/entity.service';
 import type { PaymentHubService } from '../../foundation/payment-hub/payment-hub.service';
 import type { NotificationService } from './notification.service';
+import { senderOf } from './invoice-sender';
 import type { ParcelService } from './parcel.service';
 import { rateOf, statementOf, totalsOf, whatOf, type StoreInvoiceLine } from './store-invoice';
 import { StoreInvoiceService } from './store-invoice.service';
@@ -17,7 +18,7 @@ import type { VendorService, VendorSettlement } from './vendor.service';
  * business is named by its company record and told in its own app; the statement carries the balance from month to month.
  */
 const NL = { entityId: 'ent_nl', name: 'SeeBuyGet Nederland', jurisdiction: 'NL', tax: { ratePct: 0.21, label: 'BTW' }, record: { legalName: 'SeeBuyGet Nederland B.V.', registrationNumber: '90000001', registeredAddress: { line1: 'Herengracht 1', postalCode: '1015 BA', city: 'Amsterdam', country: 'NL' }, taxRegistrations: [{ kind: 'vat', number: 'NL000000001B01' }] } };
-const BE = { entityId: 'ent_be', name: 'SeeBuyGet België', jurisdiction: 'BE', tax: { ratePct: 0.21, label: 'BTW' } };
+const BE = { entityId: 'ent_be', name: 'SeeBuyGet België', jurisdiction: 'BE', tax: { ratePct: 0.21, label: 'BTW' }, taxRegistration: 'BE0123456789', record: { legalName: 'SeeBuyGet België BV', registeredAddress: { line1: 'Meir 1', postalCode: '2000', city: 'Antwerpen', country: 'BE' }, taxRegistrations: [] } };
 const KE = { entityId: 'ent_ke', name: 'SeeBuyGet Kenya', jurisdiction: 'KE', tax: { ratePct: 0.16, label: 'VAT' } };
 const BIZ = { entityId: 'ent_biz', name: 'Bakkerij De Korst', jurisdiction: 'NL', record: { legalName: 'Bakkerij De Korst B.V.', registrationNumber: '81234567', registeredAddress: { line1: 'Markt 4', postalCode: '3511 AA', city: 'Utrecht', country: 'NL' }, taxRegistrations: [{ kind: 'vat', number: 'NL812345678B01' }] } };
 
@@ -28,10 +29,10 @@ const BSTORE = { vendorId: 'v_biz', did: 'did:glos:biz-account', name: 'Bakkerij
 
 interface Entry { entityId: string; kind: string; taxMinor: number }
 
-function aWorld(rows: VendorSettlement[], entries: Record<string, Entry>, opts: { live?: boolean } = {}) {
+function aWorld(rows: VendorSettlement[], entries: Record<string, Entry>, opts: { live?: boolean; nl?: Record<string, unknown> } = {}) {
   const told: Array<{ did: string; title: string; body: string; kind: string }> = [];
   const vendorsById: Record<string, unknown> = { v_store: STORE, v_other: OTHER, v_ke: KSTORE, v_biz: BSTORE };
-  const companies: Record<string, unknown> = { ent_nl: NL, ent_be: BE, ent_ke: KE, ent_biz: BIZ };
+  const companies: Record<string, unknown> = { ent_nl: opts.nl ?? NL, ent_be: BE, ent_ke: KE, ent_biz: BIZ };
   const vendors = {
     everySettlement: () => rows,
     has: (id: string) => id in vendorsById,
@@ -234,5 +235,59 @@ describe('a month’s statement of account', () => {
     const empty = w.svc.statement('v_store', '2026-08', NOV_15);
     expect(empty).toContain('Geen bewegingen in deze maand.');
     for (const bad of ['2026-12', '2026-13', '26-10', 'oktober']) expect(() => w.svc.statement('v_store', bad, NOV_15)).toThrow(expect.objectContaining({ code: 'VALIDATION_FAILED' }));
+  });
+});
+
+describe('who sends the invoice, per country (the owner: "the VAT (BTW) number should be an input field per country")', () => {
+  const NO_VAT = { ...NL, record: { ...NL.record, taxRegistrations: [] } };
+
+  it('a real invoice waits for our VAT number: not made, not numbered, counted as waiting; made on the next look once it is in', async () => {
+    const nl: Record<string, unknown> = { ...NO_VAT };
+    const w = aWorld(OCTOBER_ROWS, OCTOBER_ENTRIES, { nl });
+    expect(await w.svc.issueDue(NOV_15)).toEqual([]);
+    expect(w.svc.waitingFor('ent_nl')).toBe(1);
+    expect(w.told).toEqual([]);
+    nl.taxRegistration = 'NL000000001B01';
+    const [inv] = await w.svc.issueDue(NOV_15 + 3_600_000);
+    expect(inv).toMatchObject({ number: 'NL-2026-S00001', test: false });
+    expect(inv.seller.vatNumber).toBe('NL000000001B01');
+    expect(w.svc.waitingFor('ent_nl')).toBe(0);
+  });
+
+  it('a real invoice waits for our registered address too; a test invoice is made regardless, and says so', async () => {
+    const noAddress = { ...NL, record: { ...NL.record, registeredAddress: undefined } };
+    const real = aWorld(OCTOBER_ROWS, OCTOBER_ENTRIES, { nl: noAddress });
+    expect(await real.svc.issueDue(NOV_15)).toEqual([]);
+    expect(real.svc.waitingFor('ent_nl')).toBe(1);
+    const test = aWorld(OCTOBER_ROWS, OCTOBER_ENTRIES, { nl: NO_VAT, live: false });
+    const [inv] = await test.svc.issueDue(NOV_15);
+    expect(inv).toMatchObject({ number: 'TEST-NL-2026-S00001', test: true });
+    expect(test.svc.waitingFor('ent_nl')).toBe(0);
+  });
+
+  it('with no tax on any line, no VAT number is needed', async () => {
+    const w = aWorld([row({ entryId: 'z0', parcelId: 'p_z', at: '2026-10-02T10:00:00Z' })], { z0: { entityId: 'ent_nl', kind: 'shipping', taxMinor: 0 } }, { nl: NO_VAT });
+    const [inv] = await w.svc.issueDue(NOV_15);
+    expect(inv).toMatchObject({ tax: 0, gross: 12.1 });
+    expect(inv.seller.vatNumber).toBeUndefined();
+  });
+
+  it('the VAT number the tax is charged under comes first; the trade name heads the invoice, the legal name under it', async () => {
+    const nl = { ...NL, taxRegistration: 'NL999999999B01', record: { ...NL.record, tradingName: 'SeeBuyGet' } };
+    const w = aWorld(OCTOBER_ROWS, OCTOBER_ENTRIES, { nl });
+    const [inv] = await w.svc.issueDue(NOV_15);
+    expect(inv.seller).toEqual({ name: 'SeeBuyGet', legalName: 'SeeBuyGet Nederland B.V.', registrationNumber: '90000001', vatNumber: 'NL999999999B01', address: 'Herengracht 1, 1015 BA Amsterdam, NL' });
+    const page = w.svc.html(inv.invoiceId, 'v_store');
+    expect(page).toContain('<b>SeeBuyGet</b><br>SeeBuyGet Nederland B.V.<br>Herengracht 1');
+    expect(page).toContain('NL999999999B01');
+    expect(w.svc.statement('v_store', '2026-10', NOV_15)).toContain('<b>SeeBuyGet</b>');
+  });
+
+  it('an address with no street or no town is no address: the invoice still waits for it', () => {
+    const half = (registeredAddress: Record<string, string>) => senderOf({ ...NL, record: { ...NL.record, registeredAddress } } as never);
+    expect(half({ country: 'NL' }).missing).toEqual(['address']);
+    expect(half({ line1: 'Herengracht 1', country: 'NL' }).missing).toEqual(['address']);
+    expect(half({ city: 'Amsterdam', country: 'NL' }).missing).toEqual(['address']);
+    expect(half({ line1: 'Herengracht 1', city: 'Amsterdam', country: 'NL' })).toEqual({ party: expect.objectContaining({ address: 'Herengracht 1, Amsterdam, NL' }), missing: [] });
   });
 });
