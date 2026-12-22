@@ -6,7 +6,10 @@ import { escapeHtml } from '../../foundation/mail/mail.blocks';
 import { MollieConnectService } from '../../foundation/mollie/mollie-connect.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { DirectPayService } from './direct-pay.service';
+import { counterScope, invoiceNumber } from './invoice-number';
 import { heldFor, senderOf } from './invoice-sender';
+import { lastDayOf, paperFor } from './paper-words';
+import { PAPER_STYLE, partyHtml } from './store-invoice';
 import type { DirectPayment } from './direct-pay.types';
 import { NotificationService } from './notification.service';
 import { money, month as monthShown, noticeOf, said } from './notice-words/say';
@@ -98,7 +101,6 @@ export function companyParty(company: CompanyLike, fallback: string): FeeInvoice
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 const monthOf = (iso: string): string => iso.slice(0, 7);
-const MONTHS_NL = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
 
 /** A month's fees as one invoice's figures: the tax worked back out of what Mollie took, never added on top. */
 export function feeTotals(fees: number[], rate: number): { gross: number; net: number; tax: number } {
@@ -174,12 +176,12 @@ export class FeeInvoiceService implements OnApplicationBootstrap, OnModuleDestro
         .sort((a, b) => a.paidAt.localeCompare(b.paidAt));
       const totals = feeTotals(lines.map((l) => l.fee), rate);
       const year = month.slice(0, 4);
-      const counterKey = `${company.entityId}:${year}:${series}`;
+      const counterKey = `${company.entityId}:${counterScope(country, Number(year))}:${series}`;
       const next = (this.counters.get(counterKey) ?? 0) + 1;
       this.counters.set(counterKey, next);
       const inv: FeeInvoice = {
         invoiceId: `fi_${randomBytes(9).toString('base64url')}`,
-        number: `${test ? 'TEST-' : ''}${country}-${year}-${String(next).padStart(5, '0')}`,
+        number: invoiceNumber(country, Number(year), 'fee', next, test),
         test,
         entityId: company.entityId,
         country,
@@ -257,16 +259,15 @@ function monthWords(month: string): string {
   return `${new Date(Date.UTC(y, m - 1, 1)).toLocaleString('en', { month: 'long', timeZone: 'UTC' })} ${y}`;
 }
 
-const euro = (n: number, currency: string): string => `${currency} ${n.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
-/** The invoice as a page: Dutch first, the English beside it; every figure from the record, nothing worked out on the page. */
+/**
+ * The invoice as a page: the country's language first, the English beside it (paper-words.ts); every figure from the
+ * record, nothing worked out on the page.
+ */
 export function invoiceHtml(inv: FeeInvoice): string {
   const e = escapeHtml;
-  const [y, m] = inv.month.split('-').map(Number);
-  const period = `${MONTHS_NL[m - 1]} ${y}`;
-  const party = (p: FeeInvoiceParty) =>
-    [`<b>${e(p.name)}</b>`, p.legalName ? e(p.legalName) : '', p.address ? e(p.address) : '', p.registrationNumber ? `KvK / Chamber of Commerce: ${e(p.registrationNumber)}` : '', p.vatNumber ? `Btw / VAT: ${e(p.vatNumber)}` : ''].filter(Boolean).join('<br>');
-  const rows = inv.lines.map((l) => `<tr><td>${e(l.paidAt.slice(0, 10))}</td><td>${e(l.code)}</td><td>${e(l.paymentId)}</td><td class="n">${e(euro(l.fee, inv.currency))}</td></tr>`).join('');
+  const paper = paperFor(inv.country);
+  const w = paper.w;
+  const rows = inv.lines.map((l) => `<tr><td>${e(paper.day(l.paidAt))}</td><td>${e(l.code)}</td><td>${e(l.paymentId)}</td><td class="n">${e(paper.amount(l.fee, inv.currency))}</td></tr>`).join('');
   const pct = `${Math.round(inv.rate * 100)}%`;
-  return `<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>${e(inv.number)}</title><style>body{font-family:system-ui,sans-serif;color:#1a1a1a;margin:24px;font-size:14px}h1{font-size:20px;margin:0 0 4px}.test{color:#b00020;font-weight:700}.parties{display:flex;gap:32px;margin:16px 0}table{border-collapse:collapse;width:100%;margin:12px 0}td,th{border-bottom:1px solid #ddd;padding:6px 4px;text-align:left}.n{text-align:right}.paid{margin-top:12px;font-weight:600}</style></head><body>${inv.test ? '<p class="test">TESTFACTUUR — er is geen geld overgemaakt. / TEST INVOICE — no money moved.</p>' : ''}<h1>Factuur / Invoice ${e(inv.number)}</h1><p>Factuurdatum / Date: ${e(inv.issuedAt.slice(0, 10))} · Periode / Period: ${e(period)}</p><div class="parties"><div>Van / From<br>${party(inv.seller)}</div><div>Aan / To<br>${party(inv.buyer)}</div></div><p>Vergoeding voor serverkosten op betalingen via Mollie / Fee for server costs on payments by Mollie</p><table><thead><tr><th>Betaald / Paid</th><th>Lading / Load</th><th>Mollie</th><th class="n">Vergoeding / Fee</th></tr></thead><tbody>${rows}</tbody></table><table><tbody><tr><td>Bedrag excl. btw / Amount excl. VAT</td><td class="n">${e(euro(inv.net, inv.currency))}</td></tr><tr><td>Btw / VAT ${e(pct)}</td><td class="n">${e(euro(inv.tax, inv.currency))}</td></tr><tr><td><b>Totaal / Total</b></td><td class="n"><b>${e(euro(inv.gross, inv.currency))}</b></td></tr></tbody></table><p class="paid">Voldaan: ingehouden door Mollie op de betalingen hierboven. / Paid: taken by Mollie from the payments above.</p></body></html>`;
+  return `<!doctype html><html ${paper.htmlAttrs}><head><meta charset="utf-8"><title>${e(inv.number)}</title><style>${PAPER_STYLE}</style></head><body>${inv.test ? `<p class="test">${e(w('testInvoice'))}</p>` : ''}<h1>${e(w('invoice'))} ${e(inv.number)}</h1><p>${e(w('invoiceDate'))}: ${e(paper.day(inv.issuedAt))} · ${e(w('period'))}: ${e(paper.period(inv.month))} · ${e(w('taxPoint'))}: ${e(lastDayOf(inv.month))}</p><div class="parties"><div>${e(w('from'))}<br>${partyHtml(inv.seller, paper)}</div><div>${e(w('to'))}<br>${partyHtml(inv.buyer, paper)}</div></div><p>${e(w('fee.what'))}</p><table><thead><tr><th>${e(w('fee.paid'))}</th><th>${e(w('fee.load'))}</th><th>Mollie</th><th class="n">${e(w('fee.fee'))}</th></tr></thead><tbody>${rows}</tbody></table><table><tbody><tr><td>${e(w('fee.amountExclVat'))}</td><td class="n">${e(paper.amount(inv.net, inv.currency))}</td></tr><tr><td>${e(w('fee.vat'))} ${e(pct)}</td><td class="n">${e(paper.amount(inv.tax, inv.currency))}</td></tr><tr><td><b>${e(w('total'))}</b></td><td class="n"><b>${e(paper.amount(inv.gross, inv.currency))}</b></td></tr></tbody></table><p class="paid">${e(w('fee.settled'))}</p></body></html>`;
 }

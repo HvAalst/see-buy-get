@@ -19,11 +19,13 @@ import type { VendorService, VendorSettlement } from './vendor.service';
  */
 const NL = { entityId: 'ent_nl', name: 'SeeBuyGet Nederland', jurisdiction: 'NL', tax: { ratePct: 0.21, label: 'BTW' }, record: { legalName: 'SeeBuyGet Nederland B.V.', registrationNumber: '90000001', registeredAddress: { line1: 'Herengracht 1', postalCode: '1015 BA', city: 'Amsterdam', country: 'NL' }, taxRegistrations: [{ kind: 'vat', number: 'NL000000001B01' }] } };
 const BE = { entityId: 'ent_be', name: 'SeeBuyGet België', jurisdiction: 'BE', tax: { ratePct: 0.21, label: 'BTW' }, taxRegistration: 'BE0123456789', record: { legalName: 'SeeBuyGet België BV', registeredAddress: { line1: 'Meir 1', postalCode: '2000', city: 'Antwerpen', country: 'BE' }, taxRegistrations: [] } };
+const BG = { entityId: 'ent_bg', name: 'SeeBuyGet България', jurisdiction: 'BG', tax: { ratePct: 0.2, label: 'ДДС' }, taxRegistration: 'BG200000001', record: { legalName: 'СийБайГет ЕООД', registrationNumber: '200000001', registeredAddress: { line1: 'бул. Витоша 1', postalCode: '1000', city: 'София', country: 'BG' }, taxRegistrations: [] } };
 const KE = { entityId: 'ent_ke', name: 'SeeBuyGet Kenya', jurisdiction: 'KE', tax: { ratePct: 0.16, label: 'VAT' } };
 const BIZ = { entityId: 'ent_biz', name: 'Bakkerij De Korst', jurisdiction: 'NL', record: { legalName: 'Bakkerij De Korst B.V.', registrationNumber: '81234567', registeredAddress: { line1: 'Markt 4', postalCode: '3511 AA', city: 'Utrecht', country: 'NL' }, taxRegistrations: [{ kind: 'vat', number: 'NL812345678B01' }] } };
 
 const STORE = { vendorId: 'v_store', did: 'did:glos:store', name: 'Fietsen <Utrecht>', address: 'Oudegracht 10, Utrecht', country: 'NL', entityId: 'ent_nl' };
 const OTHER = { vendorId: 'v_other', did: 'did:glos:other', name: 'Ander', country: 'NL', entityId: 'ent_nl' };
+const GSTORE = { vendorId: 'v_bg', did: 'did:glos:bg', name: 'Магазин Роза', country: 'BG', entityId: 'ent_bg' };
 const KSTORE = { vendorId: 'v_ke', did: 'did:glos:ke', name: 'Duka', country: 'KE', entityId: 'ent_ke' };
 const BSTORE = { vendorId: 'v_biz', did: 'did:glos:biz-account', name: 'Bakkerij De Korst', country: 'NL', entityId: 'ent_nl', business: { entityId: 'ent_biz', did: 'did:glos:biz' } };
 
@@ -31,8 +33,8 @@ interface Entry { entityId: string; kind: string; taxMinor: number }
 
 function aWorld(rows: VendorSettlement[], entries: Record<string, Entry>, opts: { live?: boolean; nl?: Record<string, unknown> } = {}) {
   const told: Array<{ did: string; title: string; body: string; kind: string }> = [];
-  const vendorsById: Record<string, unknown> = { v_store: STORE, v_other: OTHER, v_ke: KSTORE, v_biz: BSTORE };
-  const companies: Record<string, unknown> = { ent_nl: opts.nl ?? NL, ent_be: BE, ent_ke: KE, ent_biz: BIZ };
+  const vendorsById: Record<string, unknown> = { v_store: STORE, v_other: OTHER, v_ke: KSTORE, v_biz: BSTORE, v_bg: GSTORE };
+  const companies: Record<string, unknown> = { ent_nl: opts.nl ?? NL, ent_be: BE, ent_ke: KE, ent_biz: BIZ, ent_bg: BG };
   const vendors = {
     everySettlement: () => rows,
     has: (id: string) => id in vendorsById,
@@ -190,7 +192,7 @@ describe('a store’s monthly invoice: made once a month', () => {
       ['v_store', '2026-10', 'NL-2026-S00003'],
     ]);
     expect(made.find((i) => i.entityId === 'ent_be')?.buyer.name).toBe('Fietsen <Utrecht>');
-    expect(w.svc.html(made[2].invoiceId, 'v_store')).toContain('<h1>Invoice BE-2026-S00001</h1>');
+    expect(w.svc.html(made[2].invoiceId, 'v_store')).toContain('<h1>Factuur / Invoice BE-2026-S00001</h1>');
   });
 
   it('Kenya is left out: eTIMS gives every sale there its own tax invoice, and the list says so', async () => {
@@ -289,5 +291,23 @@ describe('who sends the invoice, per country (the owner: "the VAT (BTW) number s
     expect(half({ line1: 'Herengracht 1', country: 'NL' }).missing).toEqual(['address']);
     expect(half({ city: 'Amsterdam', country: 'NL' }).missing).toEqual(['address']);
     expect(half({ line1: 'Herengracht 1', city: 'Amsterdam', country: 'NL' })).toEqual({ party: expect.objectContaining({ address: 'Herengracht 1, Amsterdam, NL' }), missing: [] });
+  });
+});
+
+describe('a Bulgarian company’s invoices', () => {
+  it('in Bulgarian and English, numbered in ten digits that run on into the new year', async () => {
+    const rows = [
+      row({ vendorId: 'v_bg', country: 'BG', type: 'BILLING', sign: '-', amount: 12, entryId: 'g_dec', parcelId: 'p_bg1', at: '2026-12-10T10:00:00Z' }),
+      row({ vendorId: 'v_bg', country: 'BG', type: 'BILLING', sign: '-', amount: 12, entryId: 'g_jan', parcelId: 'p_bg2', at: '2027-01-10T10:00:00Z' }),
+    ];
+    const entries: Record<string, Entry> = { g_dec: { entityId: 'ent_bg', kind: 'shipping', taxMinor: -200 }, g_jan: { entityId: 'ent_bg', kind: 'shipping', taxMinor: -200 } };
+    const w = aWorld(rows, entries);
+    const [dec] = await w.svc.issueDue(Date.parse('2027-01-15T09:00:00Z'));
+    const [jan] = await w.svc.issueDue(Date.parse('2027-02-15T09:00:00Z'));
+    expect([dec.number, jan.number]).toEqual(['1000000001', '1000000002']);
+    const page = w.svc.html(dec.invoiceId, 'v_bg');
+    expect(page).toContain('<h1>Фактура / Invoice 1000000001</h1>');
+    expect(page).toContain('Получател / To<br><b>Магазин Роза</b>');
+    expect(w.svc.statement('v_bg', '2026-12', Date.parse('2027-01-15T09:00:00Z'))).toContain('Извлечение по сметка / Statement of account');
   });
 });

@@ -7,6 +7,7 @@ import { fiscalWayOf } from '../../foundation/fiscal/fiscal-ways';
 import { PaymentHubService } from '../../foundation/payment-hub/payment-hub.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { companyParty, type FeeInvoiceParty } from './fee-invoice.service';
+import { counterScope, invoiceNumber } from './invoice-number';
 import { heldFor, senderOf, type InvoiceSender } from './invoice-sender';
 import { NotificationService } from './notification.service';
 import { ParcelService } from './parcel.service';
@@ -117,12 +118,12 @@ export class StoreInvoiceService implements OnApplicationBootstrap, OnModuleDest
   private make(vendor: Vendor, company: NonNullable<ReturnType<EntityService['find']>>, month: string, currency: string, lines: StoreInvoice['lines'], now: number, test: boolean, sender: InvoiceSender): StoreInvoice {
     const country = (company.jurisdiction ?? vendor.country).toUpperCase();
     const year = month.slice(0, 4);
-    const counterKey = `${company.entityId}:${year}:${test ? 'test' : 'real'}`;
+    const counterKey = `${company.entityId}:${counterScope(country, Number(year))}:${test ? 'test' : 'real'}`;
     const next = (this.counters.get(counterKey) ?? 0) + 1;
     this.counters.set(counterKey, next);
     const inv: StoreInvoice = {
       invoiceId: `si_${randomBytes(9).toString('base64url')}`,
-      number: `${test ? 'TEST-' : ''}${country}-${year}-S${String(next).padStart(5, '0')}`,
+      number: invoiceNumber(country, Number(year), 'store', next, test),
       test,
       entityId: company.entityId,
       country,
@@ -168,8 +169,7 @@ export class StoreInvoiceService implements OnApplicationBootstrap, OnModuleDest
     const sister = this.entities.find(this.vendors.entityIdOrNone(vendor));
     const currency = this.vendors.currencyOf(vendor) ?? '';
     const st = statementOf([...this.vendors.settlementsFor(vendorId)].reverse(), asked, currency);
-    const dutch = (sister?.jurisdiction ?? vendor.country).toUpperCase() === 'NL';
-    return statementHtml(st, this.buyerOf(vendor), sister ? senderOf(sister).party : undefined, dutch, new Date(now).toISOString().slice(0, 10));
+    return statementHtml(st, this.buyerOf(vendor), sister ? senderOf(sister).party : undefined, sister?.jurisdiction ?? vendor.country, new Date(now).toISOString().slice(0, 10));
   }
 
   /* ------------------------------------------------------------------ reading -- */

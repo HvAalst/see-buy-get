@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { escapeHtml } from '../../foundation/mail/mail.blocks';
 import type { FeeInvoiceParty } from './fee-invoice.service';
+import { lastDayOf, paperFor, type Paper, type PaperWord } from './paper-words';
 import type { VendorSettlement } from './vendor.service';
 
 /**
@@ -212,80 +213,72 @@ export function statementOf(rows: VendorSettlement[], month: string, currency: s
 
 /* ------------------------------------------------------------------ the pages -- */
 
-const MONTHS_NL = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
-const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
-/** Dutch first and the English beside it where the seller is Dutch (the fee invoices' way); English elsewhere. */
-const sayer = (dutch: boolean) => (nl: string, en: string): string => (dutch ? `${nl} / ${en}` : en);
-
-function period(month: string, dutch: boolean): string {
-  const [y, m] = month.split('-').map(Number);
-  return dutch ? `${MONTHS_NL[m - 1]} ${y} / ${MONTHS_EN[m - 1]} ${y}` : `${MONTHS_EN[m - 1]} ${y}`;
-}
-
-function amount(n: number, currency: string, dutch: boolean): string {
-  return `${currency} ${n.toLocaleString(dutch ? 'nl-NL' : 'en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
+/*
+ * 2026-12-23 — In the language of the seller's country with the English beside it, for every country (paper-words.ts; the
+ * owner: "standard wired when a country is switched on, local and english language"). A country whose language the apps do
+ * not speak gets English alone.
+ */
 
 const pct = (rate: number): string => `${Math.round(rate * 10_000) / 100}%`;
 
-const WHAT_WORDS: Record<StoreInvoiceWhat, [string, string]> = {
-  shipment: ['Verzending', 'Shipment'],
-  holding: ['Bewaren', 'Holding'],
-  hub_receiving: ['Ontvangst in de hub', 'Hub receiving'],
-  top_up_fee: ['Kosten opwaarderen', 'Top-up fee'],
-  rebate: ['Teruggegeven', 'Given back'],
+const WHAT_WORD: Record<StoreInvoiceWhat, PaperWord> = {
+  shipment: 'what.shipment',
+  holding: 'what.holding',
+  hub_receiving: 'what.hub_receiving',
+  top_up_fee: 'what.top_up_fee',
+  rebate: 'what.rebate',
 };
 
-const TYPE_WORDS: Record<VendorSettlement['type'], [string, string]> = {
-  TOP_UP: ['Opwaardering', 'Top-up'],
-  TOP_UP_FEE: ['Kosten opwaarderen', 'Top-up fee'],
-  BILLING: ['Betaald', 'Paid'],
-  REBATE: ['Teruggegeven', 'Given back'],
-  CLAIM: ['Schadevergoeding', 'Damage payout'],
+const TYPE_WORD: Record<VendorSettlement['type'], PaperWord> = {
+  TOP_UP: 'type.TOP_UP',
+  TOP_UP_FEE: 'what.top_up_fee',
+  BILLING: 'type.BILLING',
+  REBATE: 'what.rebate',
+  CLAIM: 'type.CLAIM',
 };
 
-const STYLE =
-  'body{font-family:system-ui,sans-serif;color:#1a1a1a;margin:24px;font-size:14px}h1{font-size:20px;margin:0 0 4px}.test{color:#b00020;font-weight:700}.parties{display:flex;flex-wrap:wrap;gap:32px;margin:16px 0}table{border-collapse:collapse;width:100%;margin:12px 0}td,th{border-bottom:1px solid #ddd;padding:6px 4px;text-align:left;vertical-align:top}.n{text-align:right;white-space:nowrap}.paid{margin-top:12px;font-weight:600}';
+export const PAPER_STYLE =
+  'body{font-family:system-ui,sans-serif;color:#1a1a1a;margin:24px;font-size:14px}h1{font-size:20px;margin:0 0 4px}.test{color:#b00020;font-weight:700}.parties{display:flex;flex-wrap:wrap;gap:32px;margin:16px 0}table{border-collapse:collapse;width:100%;margin:12px 0}td,th{border-bottom:1px solid #ddd;padding:6px 4px;text-align:start;vertical-align:top}.n{text-align:end;white-space:nowrap}.paid{margin-top:12px;font-weight:600}.note{margin-top:8px}';
 
-function partyHtml(p: FeeInvoiceParty, dutch: boolean): string {
+/** A party as a paper names it: the name, the legal name under it, the address, its registration and its VAT number. */
+export function partyHtml(p: FeeInvoiceParty, paper: Paper): string {
   const e = escapeHtml;
-  const w = sayer(dutch);
-  return [`<b>${e(p.name)}</b>`, p.legalName ? e(p.legalName) : '', p.address ? e(p.address) : '', p.registrationNumber ? `${w('KvK', 'Registration')}: ${e(p.registrationNumber)}` : '', p.vatNumber ? `${w('Btw-nummer', 'VAT number')}: ${e(p.vatNumber)}` : ''].filter(Boolean).join('<br>');
+  return [`<b>${e(p.name)}</b>`, p.legalName ? e(p.legalName) : '', p.address ? e(p.address) : '', p.registrationNumber ? `${e(paper.w('registration'))}: ${e(p.registrationNumber)}` : '', p.vatNumber ? `${e(paper.w('vatNumber'))}: ${e(p.vatNumber)}` : ''].filter(Boolean).join('<br>');
 }
 
 /** The invoice as a page: every figure from the record, nothing worked out on the page. */
 export function storeInvoiceHtml(inv: StoreInvoice): string {
   const e = escapeHtml;
-  const dutch = inv.country === 'NL';
-  const w = sayer(dutch);
+  const paper = paperFor(inv.country);
+  const w = paper.w;
   const credit = inv.gross < 0;
-  const title = credit ? w('Creditfactuur', 'Credit invoice') : w('Factuur', 'Invoice');
+  const title = credit ? w('creditInvoice') : w('invoice');
   const rows = inv.lines
-    .map((l) => `<tr><td>${e(l.at.slice(0, 10))}</td><td>${e(w(...WHAT_WORDS[l.what]))}</td><td>${e(l.parcelId ?? '')}</td><td class="n">${e(pct(l.rate))}</td><td class="n">${e(amount(l.net, inv.currency, dutch))}</td><td class="n">${e(amount(l.tax, inv.currency, dutch))}</td><td class="n">${e(amount(l.gross, inv.currency, dutch))}</td></tr>`)
+    .map((l) => `<tr><td>${e(paper.day(l.at))}</td><td>${e(w(WHAT_WORD[l.what]))}</td><td>${e(l.parcelId ?? '')}</td><td class="n">${e(pct(l.rate))}</td><td class="n">${e(paper.amount(l.net, inv.currency))}</td><td class="n">${e(paper.amount(l.tax, inv.currency))}</td><td class="n">${e(paper.amount(l.gross, inv.currency))}</td></tr>`)
     .join('');
   const label = e(inv.taxLabel);
   const rates = inv.rates
-    .map((r) => `<tr><td>${e(w('Bedrag excl.', 'Amount excl.'))} ${label} ${e(pct(r.rate))}</td><td class="n">${e(amount(r.net, inv.currency, dutch))}</td></tr><tr><td>${label} ${e(pct(r.rate))}</td><td class="n">${e(amount(r.tax, inv.currency, dutch))}</td></tr>`)
+    .map((r) => `<tr><td>${e(w('amountBefore'))} ${label} ${e(pct(r.rate))}</td><td class="n">${e(paper.amount(r.net, inv.currency))}</td></tr><tr><td>${label} ${e(pct(r.rate))}</td><td class="n">${e(paper.amount(r.tax, inv.currency))}</td></tr>`)
     .join('');
-  return `<!doctype html><html lang="${dutch ? 'nl' : 'en'}"><head><meta charset="utf-8"><title>${e(inv.number)}</title><style>${STYLE}</style></head><body>${
-    inv.test ? `<p class="test">${e(w('TESTFACTUUR: er is geen echt geld betaald.', 'TEST INVOICE: no real money was paid.'))}</p>` : ''
-  }<h1>${e(title)} ${e(inv.number)}</h1><p>${e(w('Factuurdatum', 'Date'))}: ${e(inv.issuedAt.slice(0, 10))} · ${e(w('Periode', 'Period'))}: ${e(period(inv.month, dutch))}</p><div class="parties"><div>${e(w('Van', 'From'))}<br>${partyHtml(inv.seller, dutch)}</div><div>${e(w('Aan', 'To'))}<br>${partyHtml(inv.buyer, dutch)}</div></div><table><thead><tr><th>${e(w('Datum', 'Date'))}</th><th>${e(w('Omschrijving', 'Description'))}</th><th>${e(w('Pakket', 'Parcel'))}</th><th class="n">${label}</th><th class="n">${e(w('Excl.', 'Excl.'))}</th><th class="n">${label}</th><th class="n">${e(w('Totaal', 'Total'))}</th></tr></thead><tbody>${rows}</tbody></table><table><tbody>${rates}<tr><td><b>${e(w('Totaal', 'Total'))}</b></td><td class="n"><b>${e(amount(inv.gross, inv.currency, dutch))}</b></td></tr></tbody></table><p class="paid">${e(
-    credit ? w('Teruggezet op je tegoed.', 'Put back on your balance.') : w('Voldaan: betaald uit je tegoed bij ons.', 'Paid: taken from your balance with us.'),
+  return `<!doctype html><html ${paper.htmlAttrs}><head><meta charset="utf-8"><title>${e(inv.number)}</title><style>${PAPER_STYLE}</style></head><body>${
+    inv.test ? `<p class="test">${e(w('testInvoice'))}</p>` : ''
+  }<h1>${e(title)} ${e(inv.number)}</h1><p>${e(w('invoiceDate'))}: ${e(paper.day(inv.issuedAt))} · ${e(w('period'))}: ${e(paper.period(inv.month))} · ${e(w('taxPoint'))}: ${e(lastDayOf(inv.month))}</p><div class="parties"><div>${e(w('from'))}<br>${partyHtml(inv.seller, paper)}</div><div>${e(w('to'))}<br>${partyHtml(inv.buyer, paper)}</div></div><table><thead><tr><th>${e(w('day'))}</th><th>${e(w('description'))}</th><th>${e(w('parcel'))}</th><th class="n">${label}</th><th class="n">${e(w('beforeTax'))}</th><th class="n">${label}</th><th class="n">${e(w('total'))}</th></tr></thead><tbody>${rows}</tbody></table><table><tbody>${rates}<tr><td><b>${e(w('total'))}</b></td><td class="n"><b>${e(paper.amount(inv.gross, inv.currency))}</b></td></tr></tbody></table><p class="paid">${e(
+    credit ? w('putBack') : w('paidFromBalance'),
   )}</p></body></html>`;
 }
 
 /** The month's statement as a page: the balance it began with, every movement, and the balance it ended with. */
-export function statementHtml(st: Statement, holder: FeeInvoiceParty, seller: FeeInvoiceParty | undefined, dutch: boolean, today: string): string {
+export function statementHtml(st: Statement, holder: FeeInvoiceParty, seller: FeeInvoiceParty | undefined, country: string, today: string): string {
   const e = escapeHtml;
-  const w = sayer(dutch);
+  const paper = paperFor(country);
+  const w = paper.w;
   const rows = st.lines
-    .map((l) => `<tr><td>${e(l.at.slice(0, 10))}</td><td>${e(w(...TYPE_WORDS[l.type]))}</td><td>${e(l.parcelId ?? '')}</td><td class="n">${e(l.sign === '+' ? amount(l.amount, st.currency, dutch) : '')}</td><td class="n">${e(l.sign === '-' ? amount(l.amount, st.currency, dutch) : '')}</td><td class="n">${e(amount(l.balance, st.currency, dutch))}</td></tr>`)
+    .map((l) => `<tr><td>${e(paper.day(l.at))}</td><td>${e(w(TYPE_WORD[l.type]))}</td><td>${e(l.parcelId ?? '')}</td><td class="n">${e(l.sign === '+' ? paper.amount(l.amount, st.currency) : '')}</td><td class="n">${e(l.sign === '-' ? paper.amount(l.amount, st.currency) : '')}</td><td class="n">${e(paper.amount(l.balance, st.currency))}</td></tr>`)
     .join('');
-  const none = st.lines.length ? '' : `<tr><td colspan="6">${e(w('Geen bewegingen in deze maand.', 'Nothing moved this month.'))}</td></tr>`;
-  return `<!doctype html><html lang="${dutch ? 'nl' : 'en'}"><head><meta charset="utf-8"><title>${e(w('Overzicht', 'Statement'))} ${e(st.month)}</title><style>${STYLE}</style></head><body><h1>${e(w('Rekeningoverzicht', 'Statement of account'))}</h1><p>${e(w('Periode', 'Period'))}: ${e(period(st.month, dutch))} · ${e(w('Gemaakt op', 'Made on'))}: ${e(today)}</p><div class="parties">${
-    seller ? `<div>${e(w('Van', 'From'))}<br>${partyHtml(seller, dutch)}</div>` : ''
-  }<div>${e(w('Voor', 'For'))}<br>${partyHtml(holder, dutch)}</div></div><table><thead><tr><th>${e(w('Datum', 'Date'))}</th><th>${e(w('Omschrijving', 'Description'))}</th><th>${e(w('Pakket', 'Parcel'))}</th><th class="n">${e(w('Bij', 'In'))}</th><th class="n">${e(w('Af', 'Out'))}</th><th class="n">${e(w('Saldo', 'Balance'))}</th></tr></thead><tbody><tr><td></td><td><b>${e(w('Beginsaldo', 'Opening balance'))}</b></td><td></td><td></td><td></td><td class="n"><b>${e(amount(st.opening, st.currency, dutch))}</b></td></tr>${rows}${none}<tr><td></td><td><b>${e(w('Eindsaldo', 'Closing balance'))}</b></td><td></td><td class="n">${e(amount(st.moneyIn, st.currency, dutch))}</td><td class="n">${e(amount(st.moneyOut, st.currency, dutch))}</td><td class="n"><b>${e(amount(st.closing, st.currency, dutch))}</b></td></tr></tbody></table><p>${e(
-    w('Dit overzicht is geen factuur: de facturen staan per maand in de app.', 'This statement is not an invoice: the invoices are in the app, one a month.'),
+  const none = st.lines.length ? '' : `<tr><td colspan="6">${e(w('nothingMoved'))}</td></tr>`;
+  return `<!doctype html><html ${paper.htmlAttrs}><head><meta charset="utf-8"><title>${e(w('statement'))} ${e(st.month)}</title><style>${PAPER_STYLE}</style></head><body><h1>${e(w('statementOfAccount'))}</h1><p>${e(w('period'))}: ${e(paper.period(st.month))} · ${e(w('madeOn'))}: ${e(today)}</p><div class="parties">${
+    seller ? `<div>${e(w('from'))}<br>${partyHtml(seller, paper)}</div>` : ''
+  }<div>${e(w('forHolder'))}<br>${partyHtml(holder, paper)}</div></div><table><thead><tr><th>${e(w('day'))}</th><th>${e(w('description'))}</th><th>${e(w('parcel'))}</th><th class="n">${e(w('moneyIn'))}</th><th class="n">${e(w('moneyOut'))}</th><th class="n">${e(w('balance'))}</th></tr></thead><tbody><tr><td></td><td><b>${e(w('opening'))}</b></td><td></td><td></td><td></td><td class="n"><b>${e(paper.amount(st.opening, st.currency))}</b></td></tr>${rows}${none}<tr><td></td><td><b>${e(w('closing'))}</b></td><td></td><td class="n">${e(paper.amount(st.moneyIn, st.currency))}</td><td class="n">${e(paper.amount(st.moneyOut, st.currency))}</td><td class="n"><b>${e(paper.amount(st.closing, st.currency))}</b></td></tr></tbody></table><p>${e(
+    w('notAnInvoice'),
   )}</p></body></html>`;
 }
