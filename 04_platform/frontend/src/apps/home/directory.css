@@ -128,8 +128,8 @@
 
 /* Their own words: set apart by a rule in their colour, and always followed by whose words they are. */
 .dir__words {
-  padding-left: 12px;
-  border-left: 3px solid var(--p-orange, var(--org));
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid var(--p-orange, var(--org));
 }
 
 .dir__quote {

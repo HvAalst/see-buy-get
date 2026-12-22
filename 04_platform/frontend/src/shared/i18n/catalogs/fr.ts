@@ -1,6 +1,7 @@
 import type { Messages } from './en';
 
-/** Français (West/Central Africa). Partial — any missing key falls back to English. */
+/** Français — French (2026-12-22: France, Belgium, Switzerland, Luxembourg and French-speaking Africa). Partial — any missing
+ *  key falls back to English; the full version 1 is words/fr/, fetched when French is chosen, and a country's review lays over it. */
 export const fr: Partial<Messages> = {
   'common.readAloud': 'Lire cet écran à voix haute',
   'common.stop': 'Arrêter',
@@ -20,7 +21,7 @@ export const fr: Partial<Messages> = {
   'common.greeting': 'Bonjour, {name}',
   'account.title': 'Votre compte',
   'update.title': 'Cette application doit être mise à jour',
-  'update.body': 'Une version plus récente est requise avant de continuer.',
-  'update.cta': 'Mettre à jour',
-  'offline.banner': 'Pas de réseau — voici les dernières données connues.',
+  'update.body': 'Une version plus récente est nécessaire pour que vous puissiez continuer à travailler.',
+  'update.cta': 'Mettre à jour maintenant',
+  'offline.banner': 'Pas de signal — affichage de ce que nous savions en dernier.',
 };

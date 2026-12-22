@@ -1,0 +1,9 @@
+- out of service → خارج الخدمة; put back in service → إعادة إلى الخدمة
+- weighbridge → ميزان الشاحنات; washout → انجراف الطريق; checkpoint → نقطة تفتيش; ferry → عبّارة
+- hazmat → مواد خطرة; carriesBulk → نقل البضائع السائبة; allowsFragile → قبول الأغراض القابلة للكسر
+- shelf colours: red أحمر, orange برتقالي, green أخضر, blue أزرق, violet بنفسجي, pink وردي, brown بني
+- authenticator app → تطبيق المصادقة
+- odometer reading → قراءة عداد المسافات
+- 7-point inspection → الفحص ذو النقاط السبع
+- tonnes unit t and m kept as Latin t / م in height/weight limits (m written as «م»)
+- shop counter acts (counterAct.*) written as past-tense verbs without subject

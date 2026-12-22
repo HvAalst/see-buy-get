@@ -270,7 +270,7 @@ describe('a refusal is said in the reader’s language', () => {
     expect(errorSentence(mk('PRICE_CHANGED'))).toContain('price');
   });
 
-  for (const l of ['nl', 'sw', 'am', 'bg'] as const) {
+  for (const l of ['nl', 'sw', 'am', 'bg', 'fr', 'ar'] as const) {
     it(`in ${l}: the shared line, a code's own line, the generic line and "Try again" are their words`, async () => {
       const english = { conflict: errorSentence(mk('CONFLICT')), notFound: errorSentence(mk('NOT_FOUND')), generic: errorSentence(mk('SOMETHING_NEW' as SbgErrorCode)) };
       setLocale(l);

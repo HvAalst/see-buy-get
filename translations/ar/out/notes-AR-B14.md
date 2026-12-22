@@ -1,0 +1,9 @@
+- per hand (partner payouts per shop/hub/driver) → لكل جهة
+- what we owe → ما نستحقه عليه (partner's view: owed to the partner's people)
+- package (part of a refused load) → وحدة لوجستية
+- give up (goods) → التخلي عنها
+- fleet kind label → شركة نقل; Courier kind label → مندوب توصيل
+- shipping API → واجهة SeeBuyGet البرمجية للشحن; publishable key → مفتاح معلن
+- cookies → ملفات تعريف الارتباط
+- operating bond → ضمان التشغيل
+- expeditor → مسيّر الشحن; container yard → ساحة حاويات

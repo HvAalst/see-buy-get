@@ -73,7 +73,7 @@ describe('2026-12-06 — drivers with no badge photo, counted on the home screen
 
   it('the help says so in every language, naming the home screen’s count as it shows', async () => {
     expect(enHelpApp['help.fleet-badge-photo.note1']).toContain(`“${t('fleet.badgePhoto.homeTitle')}”`);
-    for (const lang of ['nl', 'sw', 'am', 'bg']) {
+    for (const lang of ['nl', 'sw', 'am', 'bg', 'fr', 'ar']) {
       const help = ((await import(`../../shared/i18n/words/${lang}/help-app.ts`)) as { words: Record<string, string> }).words;
       const fleet = ((await import(`../../shared/i18n/words/${lang}/fleet.ts`)) as { words: Record<string, string> }).words;
       expect(help['help.fleet-badge-photo.note1'], lang).toContain(`“${fleet['fleet.badgePhoto.homeTitle']}”`);
@@ -156,7 +156,7 @@ describe('a driver stopped by SeeBuyGet staff', () => {
 
   it('the help says so in every language, naming the chip as it shows', async () => {
     expect(enHelpApp['help.fleet-badge-photo.note3']).toContain(`“${t('fleet.drivers.stoppedPill')}”`);
-    for (const lang of ['nl', 'sw', 'am', 'bg']) {
+    for (const lang of ['nl', 'sw', 'am', 'bg', 'fr', 'ar']) {
       const help = ((await import(`../../shared/i18n/words/${lang}/help-app.ts`)) as { words: Record<string, string> }).words;
       const fleet = ((await import(`../../shared/i18n/words/${lang}/fleet.ts`)) as { words: Record<string, string> }).words;
       expect(help['help.fleet-badge-photo.note3'], lang).toContain(`“${fleet['fleet.drivers.stoppedPill']}”`);

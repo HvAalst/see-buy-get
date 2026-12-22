@@ -1,0 +1,8 @@
+- tuk-tuk → توك توك; weighbridge → ميزان الشاحنات; ferry → عبّارة; checkpoint → نقطة تفتيش
+- take off the road (vehicle) → إخراجها من الطريق; back on the road → العودة إلى الطريق; breakdown → عطل / معطّلة
+- service (vehicle) → الصيانة الدورية; job card → بطاقة العمل; odometer → عداد المسافة; workshop → الورشة
+- hitch / unhitch (trailer) → ربط / فك; braked trailer → مقطورة بفرامل
+- out of service → خارج الخدمة
+- callback URL → عنوان callback URL (kept Latin); signing secret → سر التوقيع; API key → مفتاح; revoke → إلغاء
+- balance top-up → شحن الرصيد; call off (an order) → إلغاء; dock (Store nav) → الرصيف; books → الدفاتر
+- GS1 company prefix → بادئة شركة GS1; counter → الكاونتر

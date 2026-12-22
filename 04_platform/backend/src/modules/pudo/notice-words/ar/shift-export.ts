@@ -1,0 +1,30 @@
+import type { EN_SHIFT_EXPORT } from '../en/shift-export';
+
+/** العربية — version 1 of en/shift-export.ts (2026-12-22), key for key. Generated from translations/ar: edit there, not here. */
+export const AR_SHIFT_EXPORT: Record<keyof typeof EN_SHIFT_EXPORT, string> = {
+  'shiftFile.col.row': 'الصف',
+  'shiftFile.col.shift': 'الوردية',
+  'shiftFile.col.driver': 'السائق',
+  'shiftFile.col.from': 'من',
+  'shiftFile.col.to': 'إلى',
+  'shiftFile.col.howEnded': 'كيف انتهت',
+  'shiftFile.col.hoursOnShift': 'ساعات الوردية',
+  'shiftFile.col.hoursOnBreak': 'ساعات الاستراحة',
+  'shiftFile.col.vehicle': 'المركبة',
+  'shiftFile.col.bagsKept': 'الأكياس التي بقيت على المتن',
+  'shiftFile.col.whyKept': 'سبب بقاء الأكياس على المتن',
+  'shiftFile.row.shift': 'وردية',
+  'shiftFile.row.break': 'استراحة',
+  'shiftFile.ended.driver': 'أنهاها السائق',
+  'shiftFile.ended.office': 'أنهاها مكتب شركة النقل',
+  'shiftFile.ended.staff': 'أنهاها فريق SeeBuyGet',
+  'shiftFile.ended.staffStop': 'أنهاها فريق SeeBuyGet، الذي أوقف السائق عن القيادة',
+  'shiftFile.ended.papers': 'أنهتها SeeBuyGet: انتهت صلاحية أحد أوراق السائق',
+  'shiftFile.ended.idle': 'أنهتها SeeBuyGet عند آخر أثر للعمل',
+  'shiftFile.ended.leftFleet': 'عند مغادرة السائق شركة النقل',
+  'shiftFile.ended.running': 'في الوردية الآن',
+  'shiftFile.ended.unknown': 'غير مسجّل',
+  'shiftFile.break.asPlanned': 'كما هو مخطط',
+  'shiftFile.break.endedEarly': 'أنهاها السائق مبكرًا (كان مخططًا لها حتى {until})',
+  'shiftFile.break.running': 'في استراحة الآن',
+};

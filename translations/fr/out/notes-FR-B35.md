@@ -1,0 +1,9 @@
+- tote → bac (counterAct.registerTote); bag stays sac
+- hazmat → matières dangereuses; carriesBulk → transport de vrac; allowsFragile → accepte le fragile
+- height barrier → portique de hauteur; washout → route emportée par les eaux; weighbridge → pont-bascule; ferry → bac
+- wrap → film; trade term → condition de vente
+- seal/wrap findings: tampering → manipulation frauduleuse
+- customs held/released → retenu / libéré
+- shelve → ranger sur l’étagère; take in → prendre en charge
+- fleet in staff texts → transporteur; “Fleet sign-in code” → Code de connexion du transporteur; Dashboard → Tableau de bord
+- staff standing in → l’équipe qui remplace

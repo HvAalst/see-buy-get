@@ -1,0 +1,9 @@
+{
+ "shopWeek.title": "ساعات العمل",
+ "shopWeek.today": "اليوم",
+ "shopWeek.closed": "مغلق",
+ "shopWeek.closedOn": "مغلق في {date}",
+ "shopWeek.clock": "الأوقات حسب {clock}",
+ "shopWeek.closedDays": "مغلق {days}",
+ "shopWeek.nextDay": "{from} – {to} في اليوم التالي"
+}

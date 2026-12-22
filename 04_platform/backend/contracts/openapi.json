@@ -62572,6 +62572,8 @@
               "am",
               "nl",
               "bg",
+              "fr",
+              "ar",
               "other",
               "none"
             ],
@@ -62831,6 +62833,8 @@
               "am",
               "nl",
               "bg",
+              "fr",
+              "ar",
               "other",
               "none"
             ],
@@ -62961,6 +62965,8 @@
               "am",
               "nl",
               "bg",
+              "fr",
+              "ar",
               "other",
               "none"
             ],
@@ -63152,6 +63158,8 @@
               "am",
               "nl",
               "bg",
+              "fr",
+              "ar",
               "other",
               "none"
             ],
@@ -63299,7 +63307,9 @@
               "nl",
               "sw",
               "am",
-              "bg"
+              "bg",
+              "fr",
+              "ar"
             ],
             "type": "string"
           },
@@ -64097,7 +64107,9 @@
               "nl",
               "sw",
               "am",
-              "bg"
+              "bg",
+              "fr",
+              "ar"
             ],
             "type": "string"
           },
@@ -65110,13 +65122,15 @@
         "properties": {
           "receiverLanguage": {
             "type": "string",
-            "description": "The language the receiver reads (en, sw, nl, am, bg): the emails to them are written in it. Left out: English, unless they have an account of their own.",
+            "description": "The language the receiver reads (en, sw, nl, am, bg, fr, ar): the emails to them are written in it. Left out: English, unless they have an account of their own.",
             "enum": [
               "en",
               "sw",
               "nl",
               "am",
-              "bg"
+              "bg",
+              "fr",
+              "ar"
             ]
           },
           "natureCode": {
@@ -94165,13 +94179,15 @@
         "properties": {
           "receiverLanguage": {
             "type": "string",
-            "description": "The language the receiver reads (en, sw, nl, am, bg): the emails to them are written in it. Left out: English, unless they have an account of their own.",
+            "description": "The language the receiver reads (en, sw, nl, am, bg, fr, ar): the emails to them are written in it. Left out: English, unless they have an account of their own.",
             "enum": [
               "en",
               "sw",
               "nl",
               "am",
-              "bg"
+              "bg",
+              "fr",
+              "ar"
             ]
           },
           "incoterm": {
@@ -96228,7 +96244,9 @@
               "sw",
               "nl",
               "am",
-              "bg"
+              "bg",
+              "fr",
+              "ar"
             ]
           },
           "incoterm": {
@@ -104173,13 +104191,15 @@
           },
           "receiverLanguage": {
             "type": "string",
-            "description": "The language the receiver reads (en, sw, nl, am, bg): the emails to them are written in it. Left out: English, unless they have an account of their own.",
+            "description": "The language the receiver reads (en, sw, nl, am, bg, fr, ar): the emails to them are written in it. Left out: English, unless they have an account of their own.",
             "enum": [
               "en",
               "sw",
               "nl",
               "am",
-              "bg"
+              "bg",
+              "fr",
+              "ar"
             ]
           },
           "packaging": {
@@ -111847,13 +111867,15 @@
         "properties": {
           "buyerLanguage": {
             "type": "string",
-            "description": "The language the receiver reads (en, sw, nl, am, bg): the emails to them are written in it. Left out: English, unless they have an account of their own.",
+            "description": "The language the receiver reads (en, sw, nl, am, bg, fr, ar): the emails to them are written in it. Left out: English, unless they have an account of their own.",
             "enum": [
               "en",
               "sw",
               "nl",
               "am",
-              "bg"
+              "bg",
+              "fr",
+              "ar"
             ]
           },
           "quoteId": {

@@ -126,7 +126,7 @@ export function PilotScreen({ actions }: { actions: TowerActions }) {
           <div class="cons__panelhead">
             <span class="cons__panelt">{t('tower.pilot.howTitle')}</span>
           </div>
-          <ul class="chint" style="padding-left:18px;margin:6px 0">
+          <ul class="chint" style="padding-inline-start:18px;margin:6px 0">
             <li>{t('tower.pilot.how.handshake', { target: pct(tg.handshake), warn: pct(tg.handshakeWarn) })}</li>
             <li>{t('tower.pilot.how.loss', { target: pct(tg.loss), warn: pct(tg.lossWarn) })}</li>
             <li>{t('tower.pilot.how.takeIn', { target: tg.takeInSeconds, warn: tg.takeInWarnSeconds })}</li>

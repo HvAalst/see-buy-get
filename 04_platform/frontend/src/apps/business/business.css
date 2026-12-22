@@ -85,7 +85,7 @@
     align-items: stretch;
   }
   .biz-wiz .biz-wiz__go {
-    margin-left: 0;
+    margin-inline-start: 0;
   }
   /* The sign-in's one call, across the screen like the sign-up's. */
   .biz-signin form > button[type='submit'] {
@@ -132,7 +132,7 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .biz-wiz__pick {
   margin: 14px 0 4px;
@@ -265,7 +265,7 @@
   flex: none;
 }
 .biz-mast__end .topbar__lead {
-  margin-left: 0;
+  margin-inline-start: 0;
 }
 
 .biz-note {
@@ -460,13 +460,13 @@
 }
 .biz-packtable th,
 .biz-packtable td {
-  padding: 4px 8px 4px 0;
-  text-align: left;
+  padding-block: 4px 4px; padding-inline: 0 8px;
+  text-align: start;
   vertical-align: top;
   white-space: nowrap;
 }
 .biz-packtable .r {
-  text-align: right;
+  text-align: end;
 }
 
 /* The business forms run their text boxes the full width of the panel: a picker among them keeps the same right-hand
@@ -478,7 +478,7 @@
 /* Parcels (2026-10-29): how a parcel account works, in three steps. */
 .biz-steps {
   margin: 0 0 12px;
-  padding-left: 20px;
+  padding-inline-start: 20px;
   color: var(--tx2);
 }
 .biz-steps li + li {
@@ -544,8 +544,8 @@
 @media (max-width: 640px) {
   .biz .installbar {
     width: calc(100% + 24px);
-    margin-left: -12px;
-    margin-right: -12px;
+    margin-inline-start: -12px;
+    margin-inline-end: -12px;
     padding: 10px 12px;
   }
 }
@@ -688,8 +688,8 @@
 /* What only some loads are asked — dangerous goods, a trucked flight: set in from the step, so it reads as one more part. */
 .biz-post__more {
   margin: -4px 0 24px;
-  padding: 14px 0 2px 16px;
-  border-left: 3px solid var(--bd);
+  padding-block: 14px 2px; padding-inline: 16px 0;
+  border-inline-start: 3px solid var(--bd);
 }
 .biz-post__more .cons__panelt {
   display: block;

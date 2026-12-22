@@ -1,0 +1,8 @@
+- yard (container depot) → ساحة (ساحة الحاويات الفارغة); haulier → ناقل
+- gate in / gate out → دخول / خروج من البوابة (تسجيل الدخول / الخروج)
+- papers (documents for clearing) → مستندات; fingerprint → بصمة
+- mint (a road leg) → إنشاء; bonded run → النقل تحت الرقابة الجمركية
+- import (a record) → شحنة مستوردة / الشحنة; importer → المستورد; clearing agent → مخلّص جمركي
+- reach stacker → رافعة تكديس الحاويات; side loader → رافعة تحميل جانبي; sack barrow → عربة يد
+- platform wording: label printer → طابعة بطاقات الشحن; breakbulk → البضائع العامة المجزأة
+- weights and measures inspector → مفتش الأوزان والمقاييس; ramp → منحدر; bay → رصيف

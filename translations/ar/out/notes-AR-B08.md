@@ -1,0 +1,12 @@
+- badge (driver's counter badge) → شارة; badge code → رمز الشارة
+- floor (hub's floor) → الأرضية; People at the counter → العاملون عند الكاونتر
+- Booker / Finance / Viewer (business roles) → الحاجز / المالية / المشاهد
+- Clearing desk → مكتب التخليص; export entry → بيان التصدير; authorisation → تفويض
+- verified gross mass → الوزن الإجمالي الموثّق; packing list → قائمة التعبئة; commercial invoice → الفاتورة التجارية
+- forwarder → وكيل الشحن; shipper's letter of instruction → خطاب تعليمات الشاحن
+- detention / demurrage → رسوم الاحتجاز / رسوم التأخير في الميناء; free days → الأيام المجانية
+- reefer → شاحنة مبردة; flatbed → شاحنة مسطحة مكشوفة; tipper → قلاب; low-loader → مقطورة منخفضة
+- forklift → رافعة شوكية; handler's shed → مستودع المتعامل; latest acceptance time → آخر موعد للقبول
+- Muted account → حساب مكتوم (كتم الحساب)
+- shelf colours: Red → أحمر, Orange → برتقالي, Green → أخضر
+- road leg → المقطع البري; under bond → بنظام الضمان

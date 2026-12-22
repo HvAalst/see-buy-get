@@ -1,0 +1,10 @@
+- paper (a company's document) → مستند; record (a company's file) → سجل; to strike a paper → شطب / مشطوب
+- tick (a checked box) → علامة / وضع علامة; tick list → قائمة التحقق
+- member of staff → عضو في الفريق; operations → فريق العمليات
+- bag tag (QR) → بطاقة الكيس; badge / pass of a driver → الشارة
+- wall screen → شاشة جدارية; dock → رصيف التحميل; supervisor → مشرف; clerk → موظف
+- haulier → ناقل بالطرق; receiving point → نقطة استقبال; catchment → منطقة تغطية
+- carriers (pallets, cages, crates) → وسائل الحمل
+- coded seal → ختم مرقّم; check code → رمز التحقق; slot → خانة
+- tester → مختبِر; daughter company → شركة تابعة; presence level observed → لا يعمل
+- poster of a load → صاحب الحمولة; shipper → الشاحن

@@ -1,0 +1,1059 @@
+[
+  {
+    "id": "abbr.01",
+    "kind": "app",
+    "target": "abbr",
+    "phrases": 180,
+    "chars": 16968
+  },
+  {
+    "id": "agent.01",
+    "kind": "app",
+    "target": "agent",
+    "phrases": 452,
+    "chars": 30065
+  },
+  {
+    "id": "agent.02",
+    "kind": "app",
+    "target": "agent",
+    "phrases": 485,
+    "chars": 30035
+  },
+  {
+    "id": "agent.03",
+    "kind": "app",
+    "target": "agent",
+    "phrases": 484,
+    "chars": 30028
+  },
+  {
+    "id": "agent.04",
+    "kind": "app",
+    "target": "agent",
+    "phrases": 119,
+    "chars": 9917
+  },
+  {
+    "id": "another-way.01",
+    "kind": "app",
+    "target": "another-way",
+    "phrases": 15,
+    "chars": 893
+  },
+  {
+    "id": "base.01",
+    "kind": "app",
+    "target": "base",
+    "phrases": 523,
+    "chars": 30057
+  },
+  {
+    "id": "base.02",
+    "kind": "app",
+    "target": "base",
+    "phrases": 472,
+    "chars": 30058
+  },
+  {
+    "id": "base.03",
+    "kind": "app",
+    "target": "base",
+    "phrases": 414,
+    "chars": 30092
+  },
+  {
+    "id": "base.04",
+    "kind": "app",
+    "target": "base",
+    "phrases": 395,
+    "chars": 30027
+  },
+  {
+    "id": "base.05",
+    "kind": "app",
+    "target": "base",
+    "phrases": 412,
+    "chars": 27116
+  },
+  {
+    "id": "business.01",
+    "kind": "app",
+    "target": "business",
+    "phrases": 448,
+    "chars": 30163
+  },
+  {
+    "id": "business.02",
+    "kind": "app",
+    "target": "business",
+    "phrases": 447,
+    "chars": 30138
+  },
+  {
+    "id": "business.03",
+    "kind": "app",
+    "target": "business",
+    "phrases": 407,
+    "chars": 30037
+  },
+  {
+    "id": "business.04",
+    "kind": "app",
+    "target": "business",
+    "phrases": 442,
+    "chars": 30098
+  },
+  {
+    "id": "business.05",
+    "kind": "app",
+    "target": "business",
+    "phrases": 405,
+    "chars": 26712
+  },
+  {
+    "id": "counter.01",
+    "kind": "app",
+    "target": "counter",
+    "phrases": 58,
+    "chars": 3241
+  },
+  {
+    "id": "directory-card.01",
+    "kind": "app",
+    "target": "directory-card",
+    "phrases": 32,
+    "chars": 2156
+  },
+  {
+    "id": "directory.01",
+    "kind": "app",
+    "target": "directory",
+    "phrases": 86,
+    "chars": 6439
+  },
+  {
+    "id": "driver.01",
+    "kind": "app",
+    "target": "driver",
+    "phrases": 466,
+    "chars": 30070
+  },
+  {
+    "id": "driver.02",
+    "kind": "app",
+    "target": "driver",
+    "phrases": 482,
+    "chars": 30048
+  },
+  {
+    "id": "driver.03",
+    "kind": "app",
+    "target": "driver",
+    "phrases": 403,
+    "chars": 30025
+  },
+  {
+    "id": "driver.04",
+    "kind": "app",
+    "target": "driver",
+    "phrases": 154,
+    "chars": 11297
+  },
+  {
+    "id": "energy.01",
+    "kind": "app",
+    "target": "energy",
+    "phrases": 18,
+    "chars": 854
+  },
+  {
+    "id": "equipment.01",
+    "kind": "app",
+    "target": "equipment",
+    "phrases": 25,
+    "chars": 1922
+  },
+  {
+    "id": "fleet.01",
+    "kind": "app",
+    "target": "fleet",
+    "phrases": 448,
+    "chars": 30065
+  },
+  {
+    "id": "fleet.02",
+    "kind": "app",
+    "target": "fleet",
+    "phrases": 488,
+    "chars": 30017
+  },
+  {
+    "id": "fleet.03",
+    "kind": "app",
+    "target": "fleet",
+    "phrases": 425,
+    "chars": 30032
+  },
+  {
+    "id": "fleet.04",
+    "kind": "app",
+    "target": "fleet",
+    "phrases": 203,
+    "chars": 13581
+  },
+  {
+    "id": "front.01",
+    "kind": "app",
+    "target": "front",
+    "phrases": 127,
+    "chars": 6272
+  },
+  {
+    "id": "goods.01",
+    "kind": "app",
+    "target": "goods",
+    "phrases": 55,
+    "chars": 4796
+  },
+  {
+    "id": "help-app.01",
+    "kind": "app",
+    "target": "help-app",
+    "phrases": 155,
+    "chars": 30010
+  },
+  {
+    "id": "help-app.02",
+    "kind": "app",
+    "target": "help-app",
+    "phrases": 102,
+    "chars": 30044
+  },
+  {
+    "id": "help-app.03",
+    "kind": "app",
+    "target": "help-app",
+    "phrases": 109,
+    "chars": 30055
+  },
+  {
+    "id": "help-app.04",
+    "kind": "app",
+    "target": "help-app",
+    "phrases": 126,
+    "chars": 30008
+  },
+  {
+    "id": "help-app.05",
+    "kind": "app",
+    "target": "help-app",
+    "phrases": 119,
+    "chars": 30047
+  },
+  {
+    "id": "help-app.06",
+    "kind": "app",
+    "target": "help-app",
+    "phrases": 149,
+    "chars": 30183
+  },
+  {
+    "id": "help-app.07",
+    "kind": "app",
+    "target": "help-app",
+    "phrases": 171,
+    "chars": 30010
+  },
+  {
+    "id": "help-app.08",
+    "kind": "app",
+    "target": "help-app",
+    "phrases": 167,
+    "chars": 30050
+  },
+  {
+    "id": "help-app.09",
+    "kind": "app",
+    "target": "help-app",
+    "phrases": 203,
+    "chars": 30019
+  },
+  {
+    "id": "help-app.10",
+    "kind": "app",
+    "target": "help-app",
+    "phrases": 163,
+    "chars": 30024
+  },
+  {
+    "id": "help-app.11",
+    "kind": "app",
+    "target": "help-app",
+    "phrases": 191,
+    "chars": 30110
+  },
+  {
+    "id": "help-app.12",
+    "kind": "app",
+    "target": "help-app",
+    "phrases": 185,
+    "chars": 30045
+  },
+  {
+    "id": "help-app.13",
+    "kind": "app",
+    "target": "help-app",
+    "phrases": 99,
+    "chars": 19613
+  },
+  {
+    "id": "help.01",
+    "kind": "app",
+    "target": "help",
+    "phrases": 209,
+    "chars": 30019
+  },
+  {
+    "id": "help.02",
+    "kind": "app",
+    "target": "help",
+    "phrases": 140,
+    "chars": 30359
+  },
+  {
+    "id": "help.03",
+    "kind": "app",
+    "target": "help",
+    "phrases": 61,
+    "chars": 10600
+  },
+  {
+    "id": "home.01",
+    "kind": "app",
+    "target": "home",
+    "phrases": 421,
+    "chars": 30159
+  },
+  {
+    "id": "home.02",
+    "kind": "app",
+    "target": "home",
+    "phrases": 369,
+    "chars": 25781
+  },
+  {
+    "id": "learn.01",
+    "kind": "app",
+    "target": "learn",
+    "phrases": 85,
+    "chars": 4462
+  },
+  {
+    "id": "mdp.01",
+    "kind": "app",
+    "target": "mdp",
+    "phrases": 476,
+    "chars": 30069
+  },
+  {
+    "id": "mdp.02",
+    "kind": "app",
+    "target": "mdp",
+    "phrases": 485,
+    "chars": 30075
+  },
+  {
+    "id": "mdp.03",
+    "kind": "app",
+    "target": "mdp",
+    "phrases": 417,
+    "chars": 29010
+  },
+  {
+    "id": "now-with.01",
+    "kind": "app",
+    "target": "now-with",
+    "phrases": 30,
+    "chars": 1394
+  },
+  {
+    "id": "pages.01",
+    "kind": "app",
+    "target": "pages",
+    "phrases": 137,
+    "chars": 14900
+  },
+  {
+    "id": "partner.01",
+    "kind": "app",
+    "target": "partner",
+    "phrases": 125,
+    "chars": 7602
+  },
+  {
+    "id": "privacy.01",
+    "kind": "app",
+    "target": "privacy",
+    "phrases": 27,
+    "chars": 2167
+  },
+  {
+    "id": "refusal.01",
+    "kind": "app",
+    "target": "refusal",
+    "phrases": 40,
+    "chars": 2354
+  },
+  {
+    "id": "returns.01",
+    "kind": "app",
+    "target": "returns",
+    "phrases": 84,
+    "chars": 4837
+  },
+  {
+    "id": "send.01",
+    "kind": "app",
+    "target": "send",
+    "phrases": 503,
+    "chars": 30016
+  },
+  {
+    "id": "send.02",
+    "kind": "app",
+    "target": "send",
+    "phrases": 292,
+    "chars": 17317
+  },
+  {
+    "id": "shop-week.01",
+    "kind": "app",
+    "target": "shop-week",
+    "phrases": 7,
+    "chars": 204
+  },
+  {
+    "id": "site-hours.01",
+    "kind": "app",
+    "target": "site-hours",
+    "phrases": 7,
+    "chars": 238
+  },
+  {
+    "id": "site-tools.01",
+    "kind": "app",
+    "target": "site-tools",
+    "phrases": 39,
+    "chars": 1892
+  },
+  {
+    "id": "specialisms.01",
+    "kind": "app",
+    "target": "specialisms",
+    "phrases": 12,
+    "chars": 597
+  },
+  {
+    "id": "tower-business.01",
+    "kind": "app",
+    "target": "tower-business",
+    "phrases": 503,
+    "chars": 30180
+  },
+  {
+    "id": "tower-business.02",
+    "kind": "app",
+    "target": "tower-business",
+    "phrases": 466,
+    "chars": 30039
+  },
+  {
+    "id": "tower-business.03",
+    "kind": "app",
+    "target": "tower-business",
+    "phrases": 102,
+    "chars": 5009
+  },
+  {
+    "id": "tower-shared.01",
+    "kind": "app",
+    "target": "tower-shared",
+    "phrases": 9,
+    "chars": 488
+  },
+  {
+    "id": "tower.01",
+    "kind": "app",
+    "target": "tower",
+    "phrases": 379,
+    "chars": 30054
+  },
+  {
+    "id": "tower.02",
+    "kind": "app",
+    "target": "tower",
+    "phrases": 459,
+    "chars": 30078
+  },
+  {
+    "id": "tower.03",
+    "kind": "app",
+    "target": "tower",
+    "phrases": 402,
+    "chars": 30014
+  },
+  {
+    "id": "tower.04",
+    "kind": "app",
+    "target": "tower",
+    "phrases": 424,
+    "chars": 30026
+  },
+  {
+    "id": "tower.05",
+    "kind": "app",
+    "target": "tower",
+    "phrases": 407,
+    "chars": 30034
+  },
+  {
+    "id": "tower.06",
+    "kind": "app",
+    "target": "tower",
+    "phrases": 334,
+    "chars": 30077
+  },
+  {
+    "id": "tower.07",
+    "kind": "app",
+    "target": "tower",
+    "phrases": 372,
+    "chars": 30015
+  },
+  {
+    "id": "tower.08",
+    "kind": "app",
+    "target": "tower",
+    "phrases": 478,
+    "chars": 30019
+  },
+  {
+    "id": "tower.09",
+    "kind": "app",
+    "target": "tower",
+    "phrases": 459,
+    "chars": 30074
+  },
+  {
+    "id": "tower.10",
+    "kind": "app",
+    "target": "tower",
+    "phrases": 480,
+    "chars": 30109
+  },
+  {
+    "id": "tower.11",
+    "kind": "app",
+    "target": "tower",
+    "phrases": 469,
+    "chars": 30039
+  },
+  {
+    "id": "tower.12",
+    "kind": "app",
+    "target": "tower",
+    "phrases": 409,
+    "chars": 30019
+  },
+  {
+    "id": "tower.13",
+    "kind": "app",
+    "target": "tower",
+    "phrases": 274,
+    "chars": 17536
+  },
+  {
+    "id": "trailers.01",
+    "kind": "app",
+    "target": "trailers",
+    "phrases": 45,
+    "chars": 2076
+  },
+  {
+    "id": "upkeep.01",
+    "kind": "app",
+    "target": "upkeep",
+    "phrases": 165,
+    "chars": 7960
+  },
+  {
+    "id": "vehicles.01",
+    "kind": "app",
+    "target": "vehicles",
+    "phrases": 39,
+    "chars": 2393
+  },
+  {
+    "id": "vendor.01",
+    "kind": "app",
+    "target": "vendor",
+    "phrases": 462,
+    "chars": 30032
+  },
+  {
+    "id": "vendor.02",
+    "kind": "app",
+    "target": "vendor",
+    "phrases": 395,
+    "chars": 24514
+  },
+  {
+    "id": "srv.bell.01",
+    "kind": "srv",
+    "target": "bell",
+    "phrases": 42,
+    "chars": 3764
+  },
+  {
+    "id": "srv.board.01",
+    "kind": "srv",
+    "target": "board",
+    "phrases": 30,
+    "chars": 2112
+  },
+  {
+    "id": "srv.buyer-returns.01",
+    "kind": "srv",
+    "target": "buyer-returns",
+    "phrases": 40,
+    "chars": 3591
+  },
+  {
+    "id": "srv.closed-box.01",
+    "kind": "srv",
+    "target": "closed-box",
+    "phrases": 19,
+    "chars": 2088
+  },
+  {
+    "id": "srv.codes.01",
+    "kind": "srv",
+    "target": "codes",
+    "phrases": 101,
+    "chars": 2948
+  },
+  {
+    "id": "srv.details.01",
+    "kind": "srv",
+    "target": "details",
+    "phrases": 56,
+    "chars": 4340
+  },
+  {
+    "id": "srv.dispatcher-a.01",
+    "kind": "srv",
+    "target": "dispatcher-a",
+    "phrases": 302,
+    "chars": 30080
+  },
+  {
+    "id": "srv.dispatcher-a.02",
+    "kind": "srv",
+    "target": "dispatcher-a",
+    "phrases": 1,
+    "chars": 109
+  },
+  {
+    "id": "srv.dispatcher-b.01",
+    "kind": "srv",
+    "target": "dispatcher-b",
+    "phrases": 334,
+    "chars": 30033
+  },
+  {
+    "id": "srv.dispatcher-b.02",
+    "kind": "srv",
+    "target": "dispatcher-b",
+    "phrases": 109,
+    "chars": 10024
+  },
+  {
+    "id": "srv.figures.01",
+    "kind": "srv",
+    "target": "figures",
+    "phrases": 11,
+    "chars": 898
+  },
+  {
+    "id": "srv.form.01",
+    "kind": "srv",
+    "target": "form",
+    "phrases": 106,
+    "chars": 4118
+  },
+  {
+    "id": "srv.left-aboard.01",
+    "kind": "srv",
+    "target": "left-aboard",
+    "phrases": 14,
+    "chars": 1395
+  },
+  {
+    "id": "srv.lines.01",
+    "kind": "srv",
+    "target": "lines",
+    "phrases": 131,
+    "chars": 8346
+  },
+  {
+    "id": "srv.mail-account.01",
+    "kind": "srv",
+    "target": "mail-account",
+    "phrases": 136,
+    "chars": 12133
+  },
+  {
+    "id": "srv.mail-companies.01",
+    "kind": "srv",
+    "target": "mail-companies",
+    "phrases": 294,
+    "chars": 27025
+  },
+  {
+    "id": "srv.mail-goods.01",
+    "kind": "srv",
+    "target": "mail-goods",
+    "phrases": 163,
+    "chars": 16229
+  },
+  {
+    "id": "srv.mail-staff.01",
+    "kind": "srv",
+    "target": "mail-staff",
+    "phrases": 201,
+    "chars": 19778
+  },
+  {
+    "id": "srv.refusals-accounts.01",
+    "kind": "srv",
+    "target": "refusals-accounts",
+    "phrases": 47,
+    "chars": 4894
+  },
+  {
+    "id": "srv.refusals-business.01",
+    "kind": "srv",
+    "target": "refusals-business",
+    "phrases": 256,
+    "chars": 23335
+  },
+  {
+    "id": "srv.refusals-carriers.01",
+    "kind": "srv",
+    "target": "refusals-carriers",
+    "phrases": 325,
+    "chars": 30100
+  },
+  {
+    "id": "srv.refusals-carriers.02",
+    "kind": "srv",
+    "target": "refusals-carriers",
+    "phrases": 113,
+    "chars": 11941
+  },
+  {
+    "id": "srv.refusals-checks.01",
+    "kind": "srv",
+    "target": "refusals-checks",
+    "phrases": 24,
+    "chars": 3173
+  },
+  {
+    "id": "srv.refusals-companies.01",
+    "kind": "srv",
+    "target": "refusals-companies",
+    "phrases": 275,
+    "chars": 27158
+  },
+  {
+    "id": "srv.refusals-controller.01",
+    "kind": "srv",
+    "target": "refusals-controller",
+    "phrases": 234,
+    "chars": 26676
+  },
+  {
+    "id": "srv.refusals-counters.01",
+    "kind": "srv",
+    "target": "refusals-counters",
+    "phrases": 324,
+    "chars": 30097
+  },
+  {
+    "id": "srv.refusals-counters.02",
+    "kind": "srv",
+    "target": "refusals-counters",
+    "phrases": 43,
+    "chars": 6151
+  },
+  {
+    "id": "srv.refusals-departures.01",
+    "kind": "srv",
+    "target": "refusals-departures",
+    "phrases": 167,
+    "chars": 15643
+  },
+  {
+    "id": "srv.refusals-dispatch.01",
+    "kind": "srv",
+    "target": "refusals-dispatch",
+    "phrases": 206,
+    "chars": 20804
+  },
+  {
+    "id": "srv.refusals-exports.01",
+    "kind": "srv",
+    "target": "refusals-exports",
+    "phrases": 164,
+    "chars": 14945
+  },
+  {
+    "id": "srv.refusals-hubs.01",
+    "kind": "srv",
+    "target": "refusals-hubs",
+    "phrases": 150,
+    "chars": 14291
+  },
+  {
+    "id": "srv.refusals-identity.01",
+    "kind": "srv",
+    "target": "refusals-identity",
+    "phrases": 52,
+    "chars": 5932
+  },
+  {
+    "id": "srv.refusals-imports.01",
+    "kind": "srv",
+    "target": "refusals-imports",
+    "phrases": 267,
+    "chars": 26572
+  },
+  {
+    "id": "srv.refusals-loads.01",
+    "kind": "srv",
+    "target": "refusals-loads",
+    "phrases": 89,
+    "chars": 10237
+  },
+  {
+    "id": "srv.refusals-machine.01",
+    "kind": "srv",
+    "target": "refusals-machine",
+    "phrases": 54,
+    "chars": 5897
+  },
+  {
+    "id": "srv.refusals-parcels.01",
+    "kind": "srv",
+    "target": "refusals-parcels",
+    "phrases": 169,
+    "chars": 17872
+  },
+  {
+    "id": "srv.refusals-payments.01",
+    "kind": "srv",
+    "target": "refusals-payments",
+    "phrases": 64,
+    "chars": 5130
+  },
+  {
+    "id": "srv.refusals-payouts.01",
+    "kind": "srv",
+    "target": "refusals-payouts",
+    "phrases": 126,
+    "chars": 12383
+  },
+  {
+    "id": "srv.refusals-people.01",
+    "kind": "srv",
+    "target": "refusals-people",
+    "phrases": 200,
+    "chars": 21050
+  },
+  {
+    "id": "srv.refusals-persons.01",
+    "kind": "srv",
+    "target": "refusals-persons",
+    "phrases": 52,
+    "chars": 4002
+  },
+  {
+    "id": "srv.refusals-stores.01",
+    "kind": "srv",
+    "target": "refusals-stores",
+    "phrases": 309,
+    "chars": 28352
+  },
+  {
+    "id": "srv.refusals-vehicles.01",
+    "kind": "srv",
+    "target": "refusals-vehicles",
+    "phrases": 174,
+    "chars": 13179
+  },
+  {
+    "id": "srv.safety.01",
+    "kind": "srv",
+    "target": "safety",
+    "phrases": 40,
+    "chars": 3942
+  },
+  {
+    "id": "srv.services-a.01",
+    "kind": "srv",
+    "target": "services-a",
+    "phrases": 111,
+    "chars": 10300
+  },
+  {
+    "id": "srv.services-b.01",
+    "kind": "srv",
+    "target": "services-b",
+    "phrases": 196,
+    "chars": 15922
+  },
+  {
+    "id": "srv.services-c.01",
+    "kind": "srv",
+    "target": "services-c",
+    "phrases": 175,
+    "chars": 16552
+  },
+  {
+    "id": "srv.services-d.01",
+    "kind": "srv",
+    "target": "services-d",
+    "phrases": 336,
+    "chars": 29817
+  },
+  {
+    "id": "srv.shift-breaks.01",
+    "kind": "srv",
+    "target": "shift-breaks",
+    "phrases": 20,
+    "chars": 2735
+  },
+  {
+    "id": "srv.shift-export.01",
+    "kind": "srv",
+    "target": "shift-export",
+    "phrases": 25,
+    "chars": 968
+  },
+  {
+    "id": "srv.shop-hours.01",
+    "kind": "srv",
+    "target": "shop-hours",
+    "phrases": 51,
+    "chars": 5732
+  },
+  {
+    "id": "srv.site-stop.01",
+    "kind": "srv",
+    "target": "site-stop",
+    "phrases": 43,
+    "chars": 5515
+  },
+  {
+    "id": "srv.staff-orders.01",
+    "kind": "srv",
+    "target": "staff-orders",
+    "phrases": 22,
+    "chars": 2658
+  },
+  {
+    "id": "srv.values-carriers.01",
+    "kind": "srv",
+    "target": "values-carriers",
+    "phrases": 46,
+    "chars": 2777
+  },
+  {
+    "id": "srv.values-counters.01",
+    "kind": "srv",
+    "target": "values-counters",
+    "phrases": 54,
+    "chars": 2532
+  },
+  {
+    "id": "srv.values-more.01",
+    "kind": "srv",
+    "target": "values-more",
+    "phrases": 40,
+    "chars": 2966
+  },
+  {
+    "id": "srv.values-stores.01",
+    "kind": "srv",
+    "target": "values-stores",
+    "phrases": 71,
+    "chars": 4119
+  },
+  {
+    "id": "srv.values-trade.01",
+    "kind": "srv",
+    "target": "values-trade",
+    "phrases": 57,
+    "chars": 3585
+  },
+  {
+    "id": "trn.driver-handover.01",
+    "kind": "trn",
+    "target": "driver-handover",
+    "phrases": 171,
+    "chars": 19956
+  },
+  {
+    "id": "trn.fleet-manager.01",
+    "kind": "trn",
+    "target": "fleet-manager",
+    "phrases": 169,
+    "chars": 19627
+  },
+  {
+    "id": "trn.hub-fees.01",
+    "kind": "trn",
+    "target": "hub-fees",
+    "phrases": 164,
+    "chars": 18866
+  },
+  {
+    "id": "trn.hub-receive.01",
+    "kind": "trn",
+    "target": "hub-receive",
+    "phrases": 172,
+    "chars": 19709
+  },
+  {
+    "id": "trn.shop-float.01",
+    "kind": "trn",
+    "target": "shop-float",
+    "phrases": 177,
+    "chars": 21127
+  },
+  {
+    "id": "trn.shop-returns.01",
+    "kind": "trn",
+    "target": "shop-returns",
+    "phrases": 178,
+    "chars": 22005
+  },
+  {
+    "id": "trn.shop-take-in.01",
+    "kind": "trn",
+    "target": "shop-take-in",
+    "phrases": 168,
+    "chars": 18619
+  }
+]

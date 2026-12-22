@@ -1,0 +1,13 @@
+# Notes FR-B24
+- “Your fleet” (driver screen) → “Votre transporteur”; fleet (as a company offering orders) → transporteur
+- “Show my badge” → “Afficher mon badge”; “Show its tag” → “Afficher son étiquette”; “My loads” → “Mes chargements”
+- “People at the counter” → “Personnes au comptoir”; “People on the floor” → “Personnes sur le terrain”
+- “Bag for the bus” → “Sac pour le bus”; “Print the tag of a bag you have” → “Imprimer l’étiquette d’un sac que vous avez”
+- Orders → Commandes; Runs → Départs; Market → Bourse de fret; Records, Hand-overs → Registres, Remises; Upkeep → Entretien; Drivers → Chauffeurs; Vehicles → Véhicules
+- Set up shelves → Aménager les étagères; shelf slot → emplacement
+- package (freight, SSCC) → unité logistique; shipper (booking space) → chargeur
+- space (on a run) → espace; tag (bag) → étiquette; badge → badge
+- operator licence → licence de transport; carrier insurance → assurance du transporteur
+- final settlement → solde de tout compte; “the open board” → la bourse ouverte
+- Romania / Bulgaria in fiscal codes → la Roumanie / la Bulgarie (with article); RO e-Transport kept
+- toast “held” (orders) → retenue(s); (s) used where a counted noun's agreement is unknown

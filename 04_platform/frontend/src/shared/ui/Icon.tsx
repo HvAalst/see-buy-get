@@ -299,10 +299,14 @@ export interface IconProps {
   label?: string;
 }
 
+/** 2026-12-22 — the icons that point along the line of reading: mirrored when the page reads right to left (Arabic). */
+const ALONG_THE_LINE: ReadonlySet<IconName> = new Set<IconName>(['chevronRight', 'chevronLeft', 'arrowLeft']);
+
 export function Icon({ name, size = 24, class: cls, label }: IconProps) {
   return (
     <svg
       class={cls}
+      data-along={ALONG_THE_LINE.has(name) ? '' : undefined}
       width={size}
       height={size}
       viewBox="0 0 24 24"

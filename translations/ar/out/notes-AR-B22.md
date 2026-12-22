@@ -1,0 +1,13 @@
+- books (ledger) → دفاتر; entry → قيد; money in/out → أموال واردة / صادرة
+- mint (the label) → إصدار بطاقة الشحن; checkout (buyer's order) → طلب شراء
+- size tier → فئة الحجم; pin on the map → دبّوس
+- pouch (for papers on a parcel) → كيس شفاف
+- pallet → منصة نقالة; carton → كرتون; cage → قفص; sack → جوال
+- dock (vendor's own door collection) → رصيف; bay → مكان; corner → ركن
+- developer (of a store) → مطوّر; signing secret → السر الخاص بالتوقيع; callback → إشعار راجع
+- "hand in" at a hub → تسليم; arrival (booked at a hub) → وصول
+- payout account (partner) → حساب الصرف; counters (partner's shops) → الكاونترات
+- "Take it" (bell button) → موافق
+- return request states: asked/accepted/declined/handed in/lapsed → مطلوب/مقبول/مرفوض/مُسلَّم/منتهي الصلاحية
+- washed out (road) → جرفته السيول; hand truck → عربة يدوية; ramp → منحدر تحميل
+- rating floor → الحد الأدنى للتقييم

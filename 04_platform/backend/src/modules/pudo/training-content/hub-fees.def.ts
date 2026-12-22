@@ -1,6 +1,8 @@
 import type { TrainingModule } from '../training.types';
 import { am } from './hub-fees.am';
 import { bg } from './hub-fees.bg';
+import { fr } from './hub-fees.fr';
+import { ar } from './hub-fees.ar';
 import { en } from './hub-fees.en';
 import { nl } from './hub-fees.nl';
 import { sw } from './hub-fees.sw';
@@ -57,7 +59,7 @@ export const HUB_FEES: TrainingModule = {
     ],
     draw: 8,
     passPercent: 80,
-    langs: ['en', 'nl', 'sw', 'am', 'bg'],
+    langs: ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'],
   },
-  words: { en, nl, sw, am, bg },
+  words: { en, nl, sw, am, bg, fr, ar },
 };

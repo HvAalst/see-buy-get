@@ -1,0 +1,12 @@
+# Notes FR-B23
+- closed box → boîte fermée; pass (driver's badge scanned) → badge; disposal → élimination
+- status codes shown as words: in_transit → en transit; DRAFT → BROUILLON; KYC_PENDING → VÉRIFICATION EN COURS; GROUNDED → IMMOBILISÉ
+- roles: consumer → particulier; agent → point relais; mdp → hub; vendor → boutique en ligne; fleet_manager → transporteur
+- parcel status: At_PUDO → Au point relais; On_Bus → En bus; Unclaimed → Non retiré; Disputed → Contesté
+- tuktuk → tuk-tuk; hijacking → détournement de véhicule; pilferage → petits vols; unrest → troubles
+- upheld / not upheld (dispute) → retenu / non retenu
+- shipper → chargeur (glossary); Earnings → Gains; My loads → Mes chargements; Received → Reçus; Badge photo → Photo du badge; Drivers → Chauffeurs
+- “Write to us” → “Nous écrire”; “This is not me” → “Ce n’est pas moi”; “It arrived” → Le code est arrivé
+- handler (air freight) → manutentionnaire; mainlevée = customs release; cooling unit → groupe frigorifique
+- load handed back → rendu; withdrawn parcel → retiré du circuit; trading licence → licence commerciale
+- the English "it/they" for a person → « cette personne »; yours (parcel/bag) taken as masculine

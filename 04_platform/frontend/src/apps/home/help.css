@@ -252,7 +252,7 @@ html[data-help-theme='dark']:has(.hc) {
 /* The apps an article that moved inside them is found in: their names, plainly, before the way back to the help. */
 .hc__apps {
   margin: -0.75rem 0 1.5rem;
-  padding-left: 1.25rem;
+  padding-inline-start: 1.25rem;
   font-size: 1.15rem;
   font-weight: 600;
 }
@@ -655,7 +655,7 @@ html[data-help-theme='dark']:has(.hc) {
   content: '';
   width: 0.5em;
   height: 0.5em;
-  border-right: 2px solid var(--hc-orange);
+  border-inline-end: 2px solid var(--hc-orange);
   border-bottom: 2px solid var(--hc-orange);
   transform: rotate(-45deg);
   transition: transform 0.15s;

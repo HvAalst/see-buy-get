@@ -8,8 +8,8 @@
 /* The front page breaks out of the 560px app column: it is a page to read, not a form to fill. */
 .app__scroll.app__scroll--land {
   max-width: none;
-  padding-left: 0;
-  padding-right: 0;
+  padding-inline-start: 0;
+  padding-inline-end: 0;
 }
 
 .land {
@@ -248,7 +248,7 @@
 .land__leg:not(:last-child)::after {
   content: '';
   position: absolute;
-  left: 7px;
+  inset-inline-start: 7px;
   top: 18px;
   bottom: -14px;
   width: 2px;
@@ -311,7 +311,7 @@
 .land__stepn {
   position: absolute;
   top: 10px;
-  left: 10px;
+  inset-inline-start: 10px;
   width: 26px;
   height: 26px;
   border-radius: 999px;
@@ -524,7 +524,7 @@
   font-family: var(--font-display);
   font-weight: 800;
   color: var(--navy);
-  margin-right: auto;
+  margin-inline-end: auto;
 }
 
 /* ------------------------------------------------------------- wider -- */

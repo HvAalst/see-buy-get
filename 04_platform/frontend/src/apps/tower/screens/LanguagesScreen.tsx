@@ -224,7 +224,7 @@ function PhraseRow({ row, locale, country, actions, onSaved }: { row: LanguageRo
         ) : null}
         {problem ? <p class="cerr">{problem}</p> : null}
         {history && review ? (
-          <ul class="chint" style="margin:6px 0 0;padding-left:18px">
+          <ul class="chint" style="margin:6px 0 0;padding-inline-start:18px">
             {review.history.map((h, i) => (
               <li key={i}>{t('tower.langs.step', { words: h.text ?? t('tower.langs.kept'), name: h.by, when: formatDate(h.at, { dateStyle: 'medium', timeStyle: 'short' }) })}</li>
             ))}

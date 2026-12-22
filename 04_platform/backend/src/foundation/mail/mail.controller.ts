@@ -10,7 +10,7 @@ import { RenderedMail, escapeHtml } from './mail.blocks';
 import { DISPLAY_FACE, fontFaceCss, mailFont } from './mail.brand';
 
 /** 2026-11-27 — the languages an email can be written in besides English, offered under each email on the preview page. */
-const PREVIEW_LANGS = ['sw', 'nl', 'am', 'bg'];
+const PREVIEW_LANGS = ['sw', 'nl', 'am', 'bg', 'fr', 'ar'];
 
 /** Where the preview pages find the typefaces: this server's own copy, beside them. */
 const PREVIEW_FONTS = '../font';

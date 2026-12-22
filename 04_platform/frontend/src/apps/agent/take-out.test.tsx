@@ -147,17 +147,17 @@ describe('the row and the sheet', () => {
    * says once done, the line under one called back, the line under one sent and the help all say the word the sheet's own line says
    * ("You can still call this back"), in every language — never the word for cancelling.
    */
-  it('2026-12-17 (y6) — says "call back" everywhere the shop reads it, in all five languages, never "cancel"', async () => {
+  it('2026-12-17 (y6) — says "call back" everywhere the shop reads it, in every language, never "cancel"', async () => {
     const keys = ['agent.takeOut.cancel', 'agent.toast.takeOutCancelled', 'agent.takeOut.latestBackCancelled', 'agent.takeOut.latestOnItsWayBody', 'agent.takeOut.stillCallBack'] as const;
     for (const k of keys) expect(t(k, { amount: 'KES 1,500', number: '254712***678' })).toMatch(/call(ed)? (it |this )?back/i);
     for (const k of keys) expect(t(k, { amount: 'KES 1,500', number: '254712***678' })).not.toMatch(/cancel/i);
     expect(t('help.wallet-and-earnings.note4' as never)).toMatch(/call it back/);
     expect(t('help.wallet-and-earnings.note4' as never)).not.toMatch(/cancel/i);
     // The words of a cancel, by language: none of them in what the shop reads of calling it back.
-    const cancelWords: Record<string, RegExp> = { nl: /annul/i, sw: /ghairi/i, am: /ሰርዝ|መሰረዝ|ሰርዘ|ተሰርዟል/, bg: /отмен/i };
-    const shop = { nl: await import('../../shared/i18n/words/nl/agent'), sw: await import('../../shared/i18n/words/sw/agent'), am: await import('../../shared/i18n/words/am/agent'), bg: await import('../../shared/i18n/words/bg/agent') };
-    const help = { nl: await import('../../shared/i18n/words/nl/help-app'), sw: await import('../../shared/i18n/words/sw/help-app'), am: await import('../../shared/i18n/words/am/help-app'), bg: await import('../../shared/i18n/words/bg/help-app') };
-    for (const lang of ['nl', 'sw', 'am', 'bg'] as const) {
+    const cancelWords: Record<string, RegExp> = { nl: /annul/i, sw: /ghairi/i, am: /ሰርዝ|መሰረዝ|ሰርዘ|ተሰርዟል/, bg: /отмен/i, fr: /annul/i, ar: /إلغاء|ألغ|يلغ|ملغ/ };
+    const shop = { nl: await import('../../shared/i18n/words/nl/agent'), sw: await import('../../shared/i18n/words/sw/agent'), am: await import('../../shared/i18n/words/am/agent'), bg: await import('../../shared/i18n/words/bg/agent'), fr: await import('../../shared/i18n/words/fr/agent'), ar: await import('../../shared/i18n/words/ar/agent') };
+    const help = { nl: await import('../../shared/i18n/words/nl/help-app'), sw: await import('../../shared/i18n/words/sw/help-app'), am: await import('../../shared/i18n/words/am/help-app'), bg: await import('../../shared/i18n/words/bg/help-app'), fr: await import('../../shared/i18n/words/fr/help-app'), ar: await import('../../shared/i18n/words/ar/help-app') };
+    for (const lang of ['nl', 'sw', 'am', 'bg', 'fr', 'ar'] as const) {
       for (const k of keys) {
         expect(shop[lang].words[k], `${lang} ${k}`).toBeTruthy();
         expect(shop[lang].words[k], `${lang} ${k}`).not.toMatch(cancelWords[lang]);

@@ -1,0 +1,23 @@
+# Notes FR-B11 (help-app.12, help-app.13, help.01, help.02)
+
+- hold (customs) → retenue; release (customs) → mainlevée / levée; mint the road leg → Créer le trajet routier
+- clearing agent's fee → honoraires; free days → jours gratuits
+- yard (container) → cour de conteneurs; gate in / gate out → Entrée / Sortie; gate book → Registre du portail
+- haulier → transporteur routier; empties → conteneurs vides
+- ship-to barcode → code-barres du destinataire; expeditor → transitaire
+- bay (hub floor) → place; wall board → tableau mural; wall screen → écran mural; cut-off → heure limite
+- clerk → employé; supervisor → superviseur; floor (hub) → terrain; Switch person → Changer de personne
+- closed box (staff-closed parcel) → colis clôturé / boîte; “Hand to the bus” → “Remettre au bus”
+- Needs attention → À traiter; Seen to → Pris en charge
+- Text message (sign-in choice) → “SMS”; recovery email → e-mail de récupération
+- Phones and browsers → Téléphones et navigateurs; Link a new phone → Associer un nouveau téléphone
+- Trouble signing in? → Un problème de connexion ? (as B01); I already asked staff → J’ai déjà contacté l’équipe
+- bond (fleet) → cautionnement; trading licence → licence commerciale; papers → documents
+- “Zone, zip or postal code” → “Zone, code postal”
+- front page → page d’accueil; webshop / shop system → site marchand / système de boutique
+- publishable key → clé publiable; callback address → adresse de rappel
+- fingerprint (hash of a note) → empreinte; frozen copy → copie figée; reservations (carrier’s) → réserves
+- Northern Corridor → Corridor Nord; e-CMR Protocol → Protocole e-CMR
+- “Cheapest” / “Fastest” → “Le moins cher” / “Le plus rapide”; divisor 7,875 → 7 875
+- Co-op names (Mfano Dairy Co-op) kept as names
+- help.ui.forYou “article(s)” left as the same word in French

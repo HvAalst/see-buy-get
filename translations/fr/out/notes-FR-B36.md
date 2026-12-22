@@ -1,0 +1,12 @@
+# Notes FR-B36
+- licence (company licence / driver’s licence) → Licence / permis de conduire
+- Obligation, supports (company record words) → kept as « Obligation », « supports »
+- beneficial owner → bénéficiaire effectif; registered address → adresse du siège
+- stuffed (container) → empoté; free days → jours gratuits; gate cut-off → heure limite d’entrée au terminal
+- “Papers” → “Documents”; “Not accepted” → “Non accepté”; “Call it off” → “L’annuler”; “Call off this run” → “Annuler ce départ”
+- “Take off fleet” → “Retirer du transporteur”; “Sold or scrapped” → “Vendu ou mis au rebut”; “Make a new sticker” → “Faire un nouvel autocollant”
+- “Put on …” → “Affecter à …”; Dispatch (screen) → la Répartition; Shifts → Services; Runs → Départs; Earnings → Gains
+- booked (money) → comptabilisé; paid out → versé; payment rail → circuit de paiement
+- reservation (on a consignment note) → réserve; open board → bourse ouverte
+- “Standing still or silent” → “À l’arrêt ou silencieux”
+- “Held by police or customs?” → “Retenu par la police ou la douane ?”; “Let go — we drive on” → “Libéré — nous repartons”

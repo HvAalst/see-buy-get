@@ -267,6 +267,112 @@ import { BG_LEFT_ABOARD } from './bg/left-aboard';
 import { BG_SHIFT_BREAKS } from './bg/shift-breaks';
 import { BG_SHIFT_EXPORT } from './bg/shift-export';
 import { BG_FIGURES } from './bg/figures';
+import { FR_BELL } from './fr/bell';
+import { FR_DISPATCHER_A } from './fr/dispatcher-a';
+import { FR_DISPATCHER_B } from './fr/dispatcher-b';
+import { FR_SERVICES_A } from './fr/services-a';
+import { FR_SERVICES_B } from './fr/services-b';
+import { FR_SERVICES_C } from './fr/services-c';
+import { FR_SERVICES_D } from './fr/services-d';
+import { FR_SAFETY } from './fr/safety';
+import { FR_DETAILS } from './fr/details';
+import { FR_MAIL_ACCOUNT } from './fr/mail-account';
+import { FR_MAIL_STAFF } from './fr/mail-staff';
+import { FR_MAIL_COMPANIES } from './fr/mail-companies';
+import { FR_MAIL_GOODS } from './fr/mail-goods';
+import { FR_REFUSALS_PERSONS } from './fr/refusals-persons';
+import { FR_REFUSALS_IDENTITY } from './fr/refusals-identity';
+import { FR_REFUSALS_PAYOUTS } from './fr/refusals-payouts';
+import { FR_REFUSALS_ACCOUNTS } from './fr/refusals-accounts';
+import { FR_REFUSALS_PAYMENTS } from './fr/refusals-payments';
+import { FR_CODES } from './fr/codes';
+import { FR_FORM } from './fr/form';
+import { FR_REFUSALS_DISPATCH } from './fr/refusals-dispatch';
+import { FR_REFUSALS_PARCELS } from './fr/refusals-parcels';
+import { FR_REFUSALS_PEOPLE } from './fr/refusals-people';
+import { FR_REFUSALS_CONTROLLER } from './fr/refusals-controller';
+import { FR_REFUSALS_HUBS } from './fr/refusals-hubs';
+import { FR_REFUSALS_IMPORTS } from './fr/refusals-imports';
+import { FR_REFUSALS_EXPORTS } from './fr/refusals-exports';
+import { FR_REFUSALS_LOADS } from './fr/refusals-loads';
+import { FR_REFUSALS_CHECKS } from './fr/refusals-checks';
+import { FR_REFUSALS_DEPARTURES } from './fr/refusals-departures';
+import { FR_REFUSALS_VEHICLES } from './fr/refusals-vehicles';
+import { FR_REFUSALS_BUSINESS } from './fr/refusals-business';
+import { FR_BOARD } from './fr/board';
+import { FR_REFUSALS_CARRIERS } from './fr/refusals-carriers';
+import { FR_REFUSALS_COUNTERS } from './fr/refusals-counters';
+import { FR_REFUSALS_STORES } from './fr/refusals-stores';
+import { FR_REFUSALS_COMPANIES } from './fr/refusals-companies';
+import { FR_REFUSALS_MACHINE } from './fr/refusals-machine';
+import { FR_VALUES_CARRIERS } from './fr/values-carriers';
+import { FR_VALUES_COUNTERS } from './fr/values-counters';
+import { FR_VALUES_TRADE } from './fr/values-trade';
+import { FR_VALUES_STORES } from './fr/values-stores';
+import { FR_VALUES_MORE } from './fr/values-more';
+import { FR_LINES } from './fr/lines';
+import { FR_SITE_STOP } from './fr/site-stop';
+import { FR_STAFF_ORDERS } from './fr/staff-orders';
+import { FR_BUYER_RETURNS } from './fr/buyer-returns';
+import { FR_SHOP_HOURS } from './fr/shop-hours';
+import { FR_CLOSED_BOX } from './fr/closed-box';
+import { FR_LEFT_ABOARD } from './fr/left-aboard';
+import { FR_SHIFT_BREAKS } from './fr/shift-breaks';
+import { FR_SHIFT_EXPORT } from './fr/shift-export';
+import { FR_FIGURES } from './fr/figures';
+import { AR_BELL } from './ar/bell';
+import { AR_DISPATCHER_A } from './ar/dispatcher-a';
+import { AR_DISPATCHER_B } from './ar/dispatcher-b';
+import { AR_SERVICES_A } from './ar/services-a';
+import { AR_SERVICES_B } from './ar/services-b';
+import { AR_SERVICES_C } from './ar/services-c';
+import { AR_SERVICES_D } from './ar/services-d';
+import { AR_SAFETY } from './ar/safety';
+import { AR_DETAILS } from './ar/details';
+import { AR_MAIL_ACCOUNT } from './ar/mail-account';
+import { AR_MAIL_STAFF } from './ar/mail-staff';
+import { AR_MAIL_COMPANIES } from './ar/mail-companies';
+import { AR_MAIL_GOODS } from './ar/mail-goods';
+import { AR_REFUSALS_PERSONS } from './ar/refusals-persons';
+import { AR_REFUSALS_IDENTITY } from './ar/refusals-identity';
+import { AR_REFUSALS_PAYOUTS } from './ar/refusals-payouts';
+import { AR_REFUSALS_ACCOUNTS } from './ar/refusals-accounts';
+import { AR_REFUSALS_PAYMENTS } from './ar/refusals-payments';
+import { AR_CODES } from './ar/codes';
+import { AR_FORM } from './ar/form';
+import { AR_REFUSALS_DISPATCH } from './ar/refusals-dispatch';
+import { AR_REFUSALS_PARCELS } from './ar/refusals-parcels';
+import { AR_REFUSALS_PEOPLE } from './ar/refusals-people';
+import { AR_REFUSALS_CONTROLLER } from './ar/refusals-controller';
+import { AR_REFUSALS_HUBS } from './ar/refusals-hubs';
+import { AR_REFUSALS_IMPORTS } from './ar/refusals-imports';
+import { AR_REFUSALS_EXPORTS } from './ar/refusals-exports';
+import { AR_REFUSALS_LOADS } from './ar/refusals-loads';
+import { AR_REFUSALS_CHECKS } from './ar/refusals-checks';
+import { AR_REFUSALS_DEPARTURES } from './ar/refusals-departures';
+import { AR_REFUSALS_VEHICLES } from './ar/refusals-vehicles';
+import { AR_REFUSALS_BUSINESS } from './ar/refusals-business';
+import { AR_BOARD } from './ar/board';
+import { AR_REFUSALS_CARRIERS } from './ar/refusals-carriers';
+import { AR_REFUSALS_COUNTERS } from './ar/refusals-counters';
+import { AR_REFUSALS_STORES } from './ar/refusals-stores';
+import { AR_REFUSALS_COMPANIES } from './ar/refusals-companies';
+import { AR_REFUSALS_MACHINE } from './ar/refusals-machine';
+import { AR_VALUES_CARRIERS } from './ar/values-carriers';
+import { AR_VALUES_COUNTERS } from './ar/values-counters';
+import { AR_VALUES_TRADE } from './ar/values-trade';
+import { AR_VALUES_STORES } from './ar/values-stores';
+import { AR_VALUES_MORE } from './ar/values-more';
+import { AR_LINES } from './ar/lines';
+import { AR_SITE_STOP } from './ar/site-stop';
+import { AR_STAFF_ORDERS } from './ar/staff-orders';
+import { AR_BUYER_RETURNS } from './ar/buyer-returns';
+import { AR_SHOP_HOURS } from './ar/shop-hours';
+import { AR_CLOSED_BOX } from './ar/closed-box';
+import { AR_LEFT_ABOARD } from './ar/left-aboard';
+import { AR_SHIFT_BREAKS } from './ar/shift-breaks';
+import { AR_SHIFT_EXPORT } from './ar/shift-export';
+import { AR_FIGURES } from './ar/figures';
 
 /** Each part's English, by its file: a key is in one part only. */
 export const NOTICE_AREAS = {
@@ -384,7 +490,7 @@ export const NOTICE_EN = {
 export type NoticeKey = keyof typeof NOTICE_EN;
 
 /** Each language, by part, as written. */
-export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<keyof typeof NOTICE_AREAS, Record<string, string>>> = {
+export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' | 'ar', Record<keyof typeof NOTICE_AREAS, Record<string, string>>> = {
   sw: {
     'bell': SW_BELL,
     'dispatcher-a': SW_DISPATCHER_A,
@@ -605,12 +711,124 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'shift-export': BG_SHIFT_EXPORT,
     'figures': BG_FIGURES,
   },
+  fr: {
+    'bell': FR_BELL,
+    'dispatcher-a': FR_DISPATCHER_A,
+    'dispatcher-b': FR_DISPATCHER_B,
+    'services-a': FR_SERVICES_A,
+    'services-b': FR_SERVICES_B,
+    'services-c': FR_SERVICES_C,
+    'services-d': FR_SERVICES_D,
+    'safety': FR_SAFETY,
+    'details': FR_DETAILS,
+    'mail-account': FR_MAIL_ACCOUNT,
+    'mail-staff': FR_MAIL_STAFF,
+    'mail-companies': FR_MAIL_COMPANIES,
+    'mail-goods': FR_MAIL_GOODS,
+    'refusals-persons': FR_REFUSALS_PERSONS,
+    'refusals-identity': FR_REFUSALS_IDENTITY,
+    'refusals-payouts': FR_REFUSALS_PAYOUTS,
+    'refusals-accounts': FR_REFUSALS_ACCOUNTS,
+    'refusals-payments': FR_REFUSALS_PAYMENTS,
+    'codes': FR_CODES,
+    'form': FR_FORM,
+    'refusals-dispatch': FR_REFUSALS_DISPATCH,
+    'refusals-parcels': FR_REFUSALS_PARCELS,
+    'refusals-people': FR_REFUSALS_PEOPLE,
+    'refusals-controller': FR_REFUSALS_CONTROLLER,
+    'refusals-hubs': FR_REFUSALS_HUBS,
+    'refusals-imports': FR_REFUSALS_IMPORTS,
+    'refusals-exports': FR_REFUSALS_EXPORTS,
+    'refusals-loads': FR_REFUSALS_LOADS,
+    'refusals-checks': FR_REFUSALS_CHECKS,
+    'refusals-departures': FR_REFUSALS_DEPARTURES,
+    'refusals-vehicles': FR_REFUSALS_VEHICLES,
+    'refusals-business': FR_REFUSALS_BUSINESS,
+    'board': FR_BOARD,
+    'refusals-carriers': FR_REFUSALS_CARRIERS,
+    'refusals-counters': FR_REFUSALS_COUNTERS,
+    'refusals-stores': FR_REFUSALS_STORES,
+    'refusals-companies': FR_REFUSALS_COMPANIES,
+    'refusals-machine': FR_REFUSALS_MACHINE,
+    'values-carriers': FR_VALUES_CARRIERS,
+    'values-counters': FR_VALUES_COUNTERS,
+    'values-trade': FR_VALUES_TRADE,
+    'values-stores': FR_VALUES_STORES,
+    'values-more': FR_VALUES_MORE,
+    'lines': FR_LINES,
+    'site-stop': FR_SITE_STOP,
+    'staff-orders': FR_STAFF_ORDERS,
+    'buyer-returns': FR_BUYER_RETURNS,
+    'shop-hours': FR_SHOP_HOURS,
+    'closed-box': FR_CLOSED_BOX,
+    'left-aboard': FR_LEFT_ABOARD,
+    'shift-breaks': FR_SHIFT_BREAKS,
+    'shift-export': FR_SHIFT_EXPORT,
+    'figures': FR_FIGURES,
+  },
+  ar: {
+    'bell': AR_BELL,
+    'dispatcher-a': AR_DISPATCHER_A,
+    'dispatcher-b': AR_DISPATCHER_B,
+    'services-a': AR_SERVICES_A,
+    'services-b': AR_SERVICES_B,
+    'services-c': AR_SERVICES_C,
+    'services-d': AR_SERVICES_D,
+    'safety': AR_SAFETY,
+    'details': AR_DETAILS,
+    'mail-account': AR_MAIL_ACCOUNT,
+    'mail-staff': AR_MAIL_STAFF,
+    'mail-companies': AR_MAIL_COMPANIES,
+    'mail-goods': AR_MAIL_GOODS,
+    'refusals-persons': AR_REFUSALS_PERSONS,
+    'refusals-identity': AR_REFUSALS_IDENTITY,
+    'refusals-payouts': AR_REFUSALS_PAYOUTS,
+    'refusals-accounts': AR_REFUSALS_ACCOUNTS,
+    'refusals-payments': AR_REFUSALS_PAYMENTS,
+    'codes': AR_CODES,
+    'form': AR_FORM,
+    'refusals-dispatch': AR_REFUSALS_DISPATCH,
+    'refusals-parcels': AR_REFUSALS_PARCELS,
+    'refusals-people': AR_REFUSALS_PEOPLE,
+    'refusals-controller': AR_REFUSALS_CONTROLLER,
+    'refusals-hubs': AR_REFUSALS_HUBS,
+    'refusals-imports': AR_REFUSALS_IMPORTS,
+    'refusals-exports': AR_REFUSALS_EXPORTS,
+    'refusals-loads': AR_REFUSALS_LOADS,
+    'refusals-checks': AR_REFUSALS_CHECKS,
+    'refusals-departures': AR_REFUSALS_DEPARTURES,
+    'refusals-vehicles': AR_REFUSALS_VEHICLES,
+    'refusals-business': AR_REFUSALS_BUSINESS,
+    'board': AR_BOARD,
+    'refusals-carriers': AR_REFUSALS_CARRIERS,
+    'refusals-counters': AR_REFUSALS_COUNTERS,
+    'refusals-stores': AR_REFUSALS_STORES,
+    'refusals-companies': AR_REFUSALS_COMPANIES,
+    'refusals-machine': AR_REFUSALS_MACHINE,
+    'values-carriers': AR_VALUES_CARRIERS,
+    'values-counters': AR_VALUES_COUNTERS,
+    'values-trade': AR_VALUES_TRADE,
+    'values-stores': AR_VALUES_STORES,
+    'values-more': AR_VALUES_MORE,
+    'lines': AR_LINES,
+    'site-stop': AR_SITE_STOP,
+    'staff-orders': AR_STAFF_ORDERS,
+    'buyer-returns': AR_BUYER_RETURNS,
+    'shop-hours': AR_SHOP_HOURS,
+    'closed-box': AR_CLOSED_BOX,
+    'left-aboard': AR_LEFT_ABOARD,
+    'shift-breaks': AR_SHIFT_BREAKS,
+    'shift-export': AR_SHIFT_EXPORT,
+    'figures': AR_FIGURES,
+  },
 };
 
 /** Each language's phrases. */
-export const NOTICE_TRANSLATIONS: Record<'sw' | 'nl' | 'am' | 'bg', Partial<Record<NoticeKey, string>>> = {
+export const NOTICE_TRANSLATIONS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' | 'ar', Partial<Record<NoticeKey, string>>> = {
   sw: Object.assign({}, ...Object.values(NOTICE_TRANSLATION_AREAS.sw)) as Partial<Record<NoticeKey, string>>,
   nl: Object.assign({}, ...Object.values(NOTICE_TRANSLATION_AREAS.nl)) as Partial<Record<NoticeKey, string>>,
   am: Object.assign({}, ...Object.values(NOTICE_TRANSLATION_AREAS.am)) as Partial<Record<NoticeKey, string>>,
   bg: Object.assign({}, ...Object.values(NOTICE_TRANSLATION_AREAS.bg)) as Partial<Record<NoticeKey, string>>,
+  fr: Object.assign({}, ...Object.values(NOTICE_TRANSLATION_AREAS.fr)) as Partial<Record<NoticeKey, string>>,
+  ar: Object.assign({}, ...Object.values(NOTICE_TRANSLATION_AREAS.ar)) as Partial<Record<NoticeKey, string>>,
 };

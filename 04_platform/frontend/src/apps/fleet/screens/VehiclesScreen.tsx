@@ -344,7 +344,7 @@ export function VehiclesScreen({ state, actions, sbg = null, careAsk = null, onC
                   <input
                     aria-label={t(aria)}
                     class="input"
-                    style="padding-right:84px"
+                    style="padding-inline-end:84px"
                     type="number"
                     inputMode="decimal"
                     min="0.1"
@@ -353,7 +353,7 @@ export function VehiclesScreen({ state, actions, sbg = null, careAsk = null, onC
                     value={f[key]}
                     onInput={(e) => actions.setVForm({ [key]: e.currentTarget.value } as never)}
                   />
-                  <span class="hint" aria-hidden="true" style="position:absolute; right:12px; top:50%; transform:translateY(-50%); margin:0; pointer-events:none">
+                  <span class="hint" aria-hidden="true" style="position:absolute; inset-inline-end:12px; top:50%; transform:translateY(-50%); margin:0; pointer-events:none">
                     {t('fleet.vehicles.multiplierUnit')}
                   </span>
                 </div>

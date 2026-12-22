@@ -17,6 +17,7 @@ import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodeTownDirs } from './iri-dirs.mjs';
+import { rtlPages } from './rtl-pages.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const APPS_DIR = resolve(ROOT, 'src/apps');
@@ -69,6 +70,8 @@ console.log(`\nbuilt ${apps.length} app(s): ${apps.join(', ')}`);
 if (apps.includes('home')) {
   const renamed = decodeTownDirs(resolve(ROOT, 'dist'));
   console.log(`iri-dirs: ${renamed.length} town page folder(s) given their own name`);
+  // 2026-12-22 — an Arabic page is built right to left in its own HTML (rtl-pages.mjs).
+  console.log(`rtl-pages: ${rtlPages(resolve(ROOT, 'dist'))} page(s) set right to left`);
 }
 
 // Every app carries the words it shows, read on what was just built: an app adds only its own words, and one it names

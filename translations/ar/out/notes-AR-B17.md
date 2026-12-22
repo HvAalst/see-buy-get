@@ -1,0 +1,11 @@
+- setup key → مفتاح الإعداد; operator → المشغّل; network staff → فريق الشبكة; a second member of staff → عضو ثانٍ من الفريق
+- two-step sign-in → تسجيل الدخول بخطوتين; authenticator app → تطبيق المصادقة
+- risk register → سجل المخاطر; pilferage → سرقة الطرود; hijacking → الخطف; roadblock extortion → ابتزاز الحواجز; unrest → الاضطرابات
+- badge (driver's) → الشارة; ID (card) → الهوية / بطاقة الهوية; cap → الحد
+- detention → الاحتجاز; demurrage → الأرضية; free days → الأيام المجانية
+- terminal → المحطة; shed → المستودع; handler → شركة المناولة; release (customs) → الإفراج; forwarder → وكيل الشحن
+- house waybill → بوليصة فرعية; master → بوليصة شركة الطيران
+- slot → موعد; box (container) → الحاوية; seals → الأختام; vet officer → الطبيب البيطري
+- "Looked into" → تم التحقق (والنظر فيه)
+- tower.journey.way arrow written ← for right-to-left reading
+- Whole-phrase plurals (counts only) trigger the checker's "no ar script" warning; it is a checker artifact.

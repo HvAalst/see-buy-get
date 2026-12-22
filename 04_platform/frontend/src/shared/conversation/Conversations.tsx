@@ -457,7 +457,7 @@ export function ConversationSheet({
       return (
         <>
           <b>{t('common.chat.deal.proposed', { amount: money(m.proposal.price, current?.currency) })}</b>
-          <span style="margin-left:6px">
+          <span style="margin-inline-start:6px">
             <Pill tone={status === 'accepted' ? 'ok' : status === 'open' ? 'info' : 'idle'}>{t(`common.chat.deal.status.${status}` as 'common.chat.deal.status.open')}</Pill>
           </span>
           {m.body ? <div>“{m.body}”</div> : null}
@@ -477,7 +477,7 @@ export function ConversationSheet({
               when: t(`common.chat.deal.when.${m.settlement.when}` as 'common.chat.deal.when.on_delivery'),
             })}
           </b>
-          <span style="margin-left:6px">
+          <span style="margin-inline-start:6px">
             <Pill tone={m.settlement.agreed ? 'ok' : 'info'}>{t(m.settlement.agreed ? 'common.chat.deal.agreed' : 'common.chat.deal.waitingAgree')}</Pill>
           </span>
           {m.body ? <div>“{m.body}”</div> : null}

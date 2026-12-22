@@ -101,7 +101,7 @@
 
 .btn__chev {
   flex: none;
-  margin-left: -2px;
+  margin-inline-start: -2px;
 }
 
 .btn__spin {
@@ -109,7 +109,7 @@
   height: 18px;
   flex: none;
   border: 2.5px solid currentColor;
-  border-right-color: transparent;
+  border-inline-end-color: transparent;
   border-radius: 50%;
   animation: sbg-spin 0.7s linear infinite;
 }
@@ -504,8 +504,8 @@
 
 .sheet {
   position: fixed;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   bottom: 0;
   z-index: 61;
   background: var(--bg);
@@ -645,7 +645,7 @@
 
 .paper__zoom {
   min-height: 44px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 /* The grey of a print screen, to the sheet's edges on a phone; it scrolls sideways only at actual size. */
@@ -696,8 +696,8 @@
 
 .paper__pageno {
   position: absolute;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   bottom: -2px;
   transform: translateY(100%);
   text-align: center;
@@ -827,8 +827,8 @@
 .topbar {
   position: fixed;
   top: 0;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   z-index: 40;
   height: calc(var(--topbar-h) + var(--sa-t));
   padding: var(--sa-t) calc(16px + var(--sa-r)) 0 calc(16px + var(--sa-l));
@@ -855,7 +855,7 @@
   justify-content: center;
   width: var(--tap);
   height: var(--tap);
-  margin-left: -12px;
+  margin-inline-start: -12px;
   border-radius: var(--r-ctl);
   color: var(--blue);
   flex: none;
@@ -870,7 +870,7 @@
   justify-content: center;
   width: 30px;
   height: var(--tap);
-  margin-left: -1px;
+  margin-inline-start: -1px;
   flex: none;
   /* A link to the front page: nothing of a link's look, the mark is the sign. */
   text-decoration: none;
@@ -920,7 +920,7 @@
 .nbell__badge {
   position: absolute;
   top: 2px;
-  right: 0;
+  inset-inline-end: 0;
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
@@ -1013,7 +1013,7 @@
   padding: 12px 8px;
   border-radius: var(--r-ctl);
   background: none;
-  text-align: left;
+  text-align: start;
 }
 /* Unread is the whole notice — its text and the buttons under it — so the tint is on the row, not the text alone. */
 .nrow {
@@ -1084,7 +1084,7 @@
   flex-wrap: wrap;
   gap: 0 4px;
   margin-top: -12px;
-  padding: 0 8px 2px 44px;
+  padding-block: 0 2px; padding-inline: 44px 8px;
 }
 .nitem__act {
   display: inline-flex;
@@ -1316,8 +1316,8 @@ button.chip--on::before,
   flex: none;
   width: 0.6em;
   height: 0.32em;
-  margin: 0 0.5em 0.2em 0;
-  border-left: 2px solid currentColor;
+  margin-block: 0 0.2em; margin-inline: 0 0.5em;
+  border-inline-start: 2px solid currentColor;
   border-bottom: 2px solid currentColor;
   transform: rotate(-45deg);
   vertical-align: middle;
@@ -1325,7 +1325,7 @@ button.chip--on::before,
 .chip__x {
   display: flex;
   align-items: center;
-  padding: 0 8px 0 2px;
+  padding-block: 0 0; padding-inline: 2px 8px;
   color: var(--blue);
   background: none;
 }
@@ -1421,8 +1421,8 @@ button.chip--on::before,
 
 .bnav {
   position: fixed;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   bottom: 0;
   z-index: 40;
   height: calc(var(--bottomnav-h) + var(--sa-b));
@@ -1482,7 +1482,7 @@ button.chip--on::before,
 .bnav__badge {
   position: absolute;
   top: 8px;
-  left: 56%;
+  inset-inline-start: 56%;
   min-width: 22px;
   height: 22px;
   padding: 0 6px;
@@ -1542,7 +1542,7 @@ button.chip--on::before,
   align-items: center;
   gap: 10px;
   min-height: var(--tap);
-  padding: 10px 16px 10px 12px;
+  padding-block: 10px 10px; padding-inline: 12px 16px;
   border-radius: 999px;
   background: var(--blue-soft);
   border: 1px solid var(--blue-light);
@@ -1644,8 +1644,8 @@ button.chip--on::before,
 .band__track {
   position: absolute;
   top: 22px;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   height: 6px;
   border-radius: 999px;
   background: var(--bd-soft);
@@ -1831,7 +1831,7 @@ button.chip--on::before,
 
 .idsteps {
   margin: 0;
-  padding-left: 24px;
+  padding-inline-start: 24px;
   list-style: decimal;
   display: flex;
   flex-direction: column;
@@ -1860,7 +1860,7 @@ button.chip--on::before,
   border-radius: var(--r-ctl);
   background: var(--bg);
   color: var(--tx2);
-  text-align: left;
+  text-align: start;
 }
 
 .idshot__btn--done {
@@ -1902,7 +1902,7 @@ button.chip--on::before,
 /* THE TICKET: where, when and what to bring — read at a glance, and shown at a desk. */
 .idticket {
   border: 1.5px solid var(--bd);
-  border-left: 4px solid var(--blue);
+  border-inline-start: 4px solid var(--blue);
   border-radius: var(--r-card);
   background: var(--card);
   padding: 14px 16px;
@@ -1949,7 +1949,7 @@ button.chip--on::before,
 
 .idticket__bring {
   margin: 0;
-  padding-left: 22px;
+  padding-inline-start: 22px;
   list-style: disc;
   display: flex;
   flex-direction: column;
@@ -2193,7 +2193,7 @@ button.chip--on::before,
 .pmap-marker__dot {
   position: absolute;
   top: 0;
-  left: 0;
+  inset-inline-start: 0;
   width: 14px;
   height: 14px;
   border-radius: 999px;
@@ -2204,7 +2204,7 @@ button.chip--on::before,
 .pmap-marker__dot--on {
   width: 18px;
   height: 18px;
-  margin: -2px 0 0 -2px;
+  margin-block: -2px 0; margin-inline: -2px 0;
   background: var(--blue-dark);
 }
 .pmap-marker__dot--ref {
@@ -2221,7 +2221,7 @@ button.chip--on::before,
 .pmap-marker__dot--warn-on {
   width: 18px;
   height: 18px;
-  margin: -2px 0 0 -2px;
+  margin-block: -2px 0; margin-inline: -2px 0;
 }
 /* A vehicle that broke down: a square in the danger red — a moving vehicle is a round dot, a hazard a diamond: told
    apart by shape, not colour alone (2026-12-03). */
@@ -2233,7 +2233,7 @@ button.chip--on::before,
 .pmap-marker__dot--down-on {
   width: 18px;
   height: 18px;
-  margin: -2px 0 0 -2px;
+  margin-block: -2px 0; margin-inline: -2px 0;
 }
 .pmap-marker__dot--dropped {
   background: var(--navy);
@@ -2248,7 +2248,7 @@ button.chip--on::before,
 .pmap-marker__dot--stop-on {
   width: 18px;
   height: 18px;
-  margin: -2px 0 0 -2px;
+  margin-block: -2px 0; margin-inline: -2px 0;
   border-color: var(--blue-dark);
 }
 .pmap-marker__dot--stop + .pmap-marker__lbl {
@@ -2256,7 +2256,7 @@ button.chip--on::before,
 }
 .pmap-marker__lbl {
   position: absolute;
-  left: 18px;
+  inset-inline-start: 18px;
   top: -3px;
   font-size: 14px;
   font-weight: 700;
@@ -2327,8 +2327,8 @@ button.chip--on::before,
   position: absolute;
   z-index: 2;
   top: calc(10px + var(--sa-t, 0px));
-  left: 12px;
-  right: 12px;
+  inset-inline-start: 12px;
+  inset-inline-end: 12px;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -2413,11 +2413,11 @@ button.chip--on::before,
 /* OpenStreetMap's credit, in the corner every map keeps it in. */
 .smap__credit {
   position: absolute;
-  right: 1.5px;
+  inset-inline-end: 1.5px;
   bottom: 1.5px;
   padding: 1px 6px;
-  border-top-left-radius: 6px;
-  border-bottom-right-radius: calc(var(--r-ctl) - 1.5px);
+  border-start-start-radius: 6px;
+  border-end-end-radius: calc(var(--r-ctl) - 1.5px);
   background: rgba(255, 255, 255, 0.85);
   font-size: 12px;
   color: var(--tx2);
@@ -2577,8 +2577,8 @@ button.chip--on::before,
 .scanner__top {
   position: absolute;
   top: 0;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   z-index: 2;
   display: flex;
   align-items: center;
@@ -2624,8 +2624,8 @@ button.chip--on::before,
 
 .scanner__hint {
   position: absolute;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   bottom: calc(120px + var(--sa-b));
   z-index: 2;
   margin: 0 auto;
@@ -2662,8 +2662,8 @@ button.chip--on::before,
 .scanner__more {
   position: absolute;
   top: calc(72px + var(--sa-t));
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   z-index: 2;
   display: flex;
   flex-direction: column;
@@ -2835,7 +2835,7 @@ button.chip--on::before,
 
 .info__list {
   margin: 0 0 14px;
-  padding-left: 18px;
+  padding-inline-start: 18px;
   font-size: 15px;
   line-height: 1.5;
   color: var(--tx2);
@@ -2900,7 +2900,7 @@ button.chip--on::before,
   background: var(--card);
   color: var(--tx);
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 .optpick__value {
@@ -2933,7 +2933,7 @@ button.chip--on::before,
   background: transparent;
   color: inherit;
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 .optpick__row:last-child {
@@ -3030,7 +3030,7 @@ button.chip--on::before,
   background: var(--org-light);
   /* Orange marks the thing that needs attention — a STATE, exactly as everywhere else in this system,
      and never the buttons beside it, which are the actions. */
-  border-left: 3px solid var(--org);
+  border-inline-start: 3px solid var(--org);
 }
 
 .outbox__body {
@@ -3133,7 +3133,7 @@ button.chip--on::before,
   gap: 2px;
   /* --tap: the whole control is a thumb target, not just the 32px circle inside it. */
   min-height: var(--tap, 48px);
-  padding: 0 2px 0 0;
+  padding-block: 0 0; padding-inline: 0 2px;
   background: none;
   border: 0;
   color: inherit;
@@ -3386,7 +3386,7 @@ button.chip--on::before,
 .acct__menu {
   position: absolute;
   top: calc(100% + 6px);
-  right: 0;
+  inset-inline-end: 0;
   z-index: 60;
   width: 300px;
   max-width: calc(100vw - 24px);
@@ -3524,7 +3524,7 @@ button.chip--on::before,
   width: 100%;
   min-height: var(--tap);
   padding: 10px 12px;
-  text-align: left;
+  text-align: start;
   border: 1.5px solid var(--bd-soft);
   border-radius: var(--r-ctl);
   background: var(--card);
@@ -3580,7 +3580,7 @@ button.chip--on::before,
   gap: 4px;
   min-width: 76px;
   min-height: 44px;
-  padding: 0 10px 0 12px;
+  padding-block: 0 0; padding-inline: 12px 10px;
   border: 1.5px solid var(--bd);
   border-radius: var(--r-ctl);
   background: var(--bg);
@@ -3595,7 +3595,7 @@ button.chip--on::before,
 .phonefield--console .phonefield__code {
   min-width: 64px;
   min-height: 0;
-  padding: 0 6px 0 8px;
+  padding-block: 0 0; padding-inline: 8px 6px;
   border-width: 1px;
   font-size: var(--c-fs, 14px);
 }
@@ -3642,7 +3642,7 @@ button.chip--on::before,
 
 .abbr__tip {
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: calc(100% + 6px);
   z-index: 70;
   display: flex;
@@ -3658,7 +3658,7 @@ button.chip--on::before,
   font-weight: 400;
   line-height: 1.45;
   letter-spacing: normal;
-  text-align: left;
+  text-align: start;
   white-space: normal;
   box-shadow: var(--sh-lg);
 }
@@ -3788,8 +3788,8 @@ a.btn {
   display: grid;
   gap: 6px;
   width: 100%;
-  padding: 10px 28px 10px 0;
-  text-align: left;
+  padding-block: 10px 10px; padding-inline: 0 28px;
+  text-align: start;
   background: none;
   border: 0;
   color: inherit;
@@ -3832,7 +3832,7 @@ a.btn {
 }
 .steps__chev {
   position: absolute;
-  right: 0;
+  inset-inline-end: 0;
   top: 50%;
   transform: translateY(-50%);
   color: var(--tx3);
@@ -3863,7 +3863,7 @@ a.btn {
   border: 0;
   background: var(--navy);
   color: #ffffff;
-  text-align: left;
+  text-align: start;
   font: inherit;
   cursor: pointer;
 }
@@ -4386,7 +4386,7 @@ a.btn {
 /* A short list of points, with its dots. */
 .bullets {
   margin: 6px 0 0;
-  padding-left: 20px;
+  padding-inline-start: 20px;
   color: var(--tx2);
   font-size: 15px;
   line-height: 1.5;
@@ -4550,7 +4550,7 @@ a.btn {
   background: var(--card);
   color: var(--tx);
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 .train__modbody {
@@ -4689,13 +4689,13 @@ a.btn {
   min-height: var(--tap);
   padding: 12px 14px;
   border: 2px solid var(--bd);
-  border-left-width: 8px;
+  border-inline-start-width: 8px;
   border-radius: var(--r-ctl);
   background: var(--card);
   color: var(--tx);
   font: inherit;
   font-size: 16px;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 .train__choice[aria-pressed='true'] {
@@ -4729,8 +4729,8 @@ a.btn {
 }
 .train__rule {
   margin: 0;
-  padding-left: 12px;
-  border-left: 4px solid var(--navy);
+  padding-inline-start: 12px;
+  border-inline-start: 4px solid var(--navy);
   font-size: 16px;
   font-weight: 600;
   color: var(--navy);
@@ -4769,7 +4769,7 @@ a.btn {
   display: grid;
   gap: 8px;
   margin: 0;
-  padding-left: 24px;
+  padding-inline-start: 24px;
   font-size: 16px;
 }
 .train__step {
@@ -4847,8 +4847,8 @@ a.btn {
 .practice {
   position: fixed;
   top: 0;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   z-index: 80;
   display: grid;
   gap: 6px;

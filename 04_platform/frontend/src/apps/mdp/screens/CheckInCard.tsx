@@ -79,7 +79,7 @@ export function CheckInCard({ sbg, mdpId, refreshKey }: { sbg: SbgClient | null;
         <Card title={t('mdp.checkIn.closedTitle')} tone="soft">
           <Listing rows={view.closed} words={(c) => [c.code, ...(c.short ?? []), ...c.extra]}>
             {(shown) => (
-              <ul class="hint" style="padding-left:18px;margin:0">
+              <ul class="hint" style="padding-inline-start:18px;margin:0">
                 {shown.map((c) => (
                   <li key={c.checkInId}>
                     <b class="mono">{c.code}</b> — {checkInFound(c, t).join(' ')}

@@ -1,0 +1,10 @@
+- figure (a staff metric) → مؤشر
+- badge (driver's QR badge) → بطاقة (“عرض بطاقتي”)
+- “Your fleet” → “شركة النقل الخاصة بك”
+- breakdown → عطل; broke down → تعطلت; workshop → الورشة
+- roster / put on list → قائمة; has you down to drive → أدرجتك للقيادة
+- package (freight SSCC) → وحدة لوجستية; loads → حمولات
+- Upkeep path → المركبات ← الصيانة
+- “People at the counter” → “موظفو الكاونتر”; “People on the floor” → “العاملون في الأرضية”
+- dashboard → لوحة المعلومات; board (load board) → اللوحة
+- charity/destroyed/sold → يُتبرع به للجمعيات الخيرية / يُتلف / يُباع

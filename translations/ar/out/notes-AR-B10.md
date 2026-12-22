@@ -1,0 +1,13 @@
+- mint a label → أنشئ البطاقة; label printer / thermal label printer → طابعة بطاقات حرارية
+- bag tag → بطاقة الكيس; laminate → غلّف بالبلاستيك
+- Take in → قبول الطرد; Hand out → تسليم للمستلم; Hand to the bus → تسليم للحافلة; bus → حافلة
+- Dock (store screen) → الرصيف; Books → الدفاتر; Settlement book → دفتر التسوية
+- empties → الفارغات; pallets, cages, sacks → منصات نقل، أقفاص، أكياس خيش
+- badge (driver) → شارة; badge photo → صورة الشارة; pass → تصريح
+- hand-over (of loads between drivers) → تسليم; broken down → تعطلت
+- lot (consolidation) → حصة; pooled → مجمّع; run (departure on a line) → رحلة
+- haul → نقلة; "Find work" → البحث عن عمل; "Market" tab → السوق
+- Learn → تعلّم; practice → التدريب; situations → المواقف; Trained → مدرَّب
+- clearing agent → مخلّص جمركي; tail-lift etc. per glossary
+- a closure (shop closed for planned days) → إغلاق; short notice → بإشعار قصير
+- "mint" quoted button for ZPL: طابعة حرارية (ZPL)

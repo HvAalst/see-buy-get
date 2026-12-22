@@ -7,15 +7,15 @@
  * Not the terms of use, the data notice or the cookie statement: their text is written by staff in English, and a page in
  * another language around an English text would not be a translation.
  */
-export const PAGE_LOCALES = ['sw', 'nl', 'am', 'bg'] as const;
+export const PAGE_LOCALES = ['sw', 'nl', 'am', 'bg', 'fr', 'ar'] as const;
 export type PageLocale = 'en' | (typeof PAGE_LOCALES)[number];
 export const ALL_PAGE_LOCALES: readonly PageLocale[] = ['en', ...PAGE_LOCALES];
 
 /** Each language by its own name, so a reader finds theirs without reading another. */
-export const LANGUAGE_NAME: Record<PageLocale, string> = { en: 'English', sw: 'Kiswahili', nl: 'Nederlands', am: 'አማርኛ', bg: 'Български' };
+export const LANGUAGE_NAME: Record<PageLocale, string> = { en: 'English', sw: 'Kiswahili', nl: 'Nederlands', am: 'አማርኛ', bg: 'Български', fr: 'Français', ar: 'العربية' };
 
 /** Open Graph names a language with a country: where each is mostly read here. */
-export const OG_LOCALE: Record<PageLocale, string> = { en: 'en_GB', sw: 'sw_KE', nl: 'nl_NL', am: 'am_ET', bg: 'bg_BG' };
+export const OG_LOCALE: Record<PageLocale, string> = { en: 'en_GB', sw: 'sw_KE', nl: 'nl_NL', am: 'am_ET', bg: 'bg_BG', fr: 'fr_FR', ar: 'ar_AR' };
 
 export const isPageLocale = (l: string): l is PageLocale => (ALL_PAGE_LOCALES as readonly string[]).includes(l);
 

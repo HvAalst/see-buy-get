@@ -97,7 +97,7 @@ describe('"Apps ›" in the public top bar', () => {
 });
 
 describe('the language button', () => {
-  it('names itself to a screen reader, and opens the five languages, each in its own name, at this page’s address in it', async () => {
+  it('names itself to a screen reader, and opens the site’s languages, each in its own name, at this page’s address in it', async () => {
     await draw(<LanguageButton way={{ page: '/about/' }} />);
     const button = host.querySelector('button.pub__lang')!;
     expect([button.textContent, button.getAttribute('aria-label')]).toEqual(['EN', 'EN, Language: English']);
@@ -116,6 +116,8 @@ describe('the language button', () => {
       ['Nederlands', '/nl/about/', 'nl', 'nl', null],
       ['አማርኛ', '/am/about/', 'am', 'am', null],
       ['Български', '/bg/about/', 'bg', 'bg', null],
+      ['Français', '/fr/about/', 'fr', 'fr', null],
+      ['العربية', '/ar/about/', 'ar', 'ar', null],
     ]);
     // The one read now is marked by more than colour: a tick.
     expect(open.querySelector('a[aria-current="true"] .optpick__tick')).not.toBeNull();
@@ -222,6 +224,8 @@ describe('the bar’s sheets on a phone that has lost its signal (round 13)', ()
       ['Nederlands', '/nl/about/', null],
       ['አማርኛ', '/am/about/', null],
       ['Български', '/bg/about/', null],
+      ['Français', '/fr/about/', null],
+      ['العربية', '/ar/about/', null],
     ]);
     expect(host.querySelector('button.pub__lang')!.getAttribute('aria-expanded')).toBe('true');
     await act(async () => void (await new Promise((done) => setTimeout(done, 5))));
@@ -230,7 +234,7 @@ describe('the bar’s sheets on a phone that has lost its signal (round 13)', ()
   });
 
   // Round 15 — by keyboard alone.
-  it('by keyboard: opens on its first language; Tab goes through the five and on out, putting it away; Escape and a tap beside put it away and give the focus back to the code', async () => {
+  it('by keyboard: opens on its first language; Tab goes through them and on out, putting it away; Escape and a tap beside put it away and give the focus back to the code', async () => {
     offline();
     const after = document.createElement('a');
     after.href = '/after/';
@@ -260,10 +264,10 @@ describe('the bar’s sheets on a phone that has lost its signal (round 13)', ()
 
     let card = await open();
     const links = [...card.querySelectorAll('a')];
-    expect(links.map((a) => a.textContent)).toEqual(['English', 'Kiswahili', 'Nederlands', 'አማርኛ', 'Български']);
+    expect(links.map((a) => a.textContent)).toEqual(['English', 'Kiswahili', 'Nederlands', 'አማርኛ', 'Български', 'Français', 'العربية']);
     expect(links.every((a) => !a.hasAttribute('tabindex'))).toBe(true);
     expect(focused()).toBe(links[0]);
-    for (let i = 1; i < 5; i++) {
+    for (let i = 1; i < links.length; i++) {
       expect(await tabKey()).toBe(links[i]);
       expect(host.querySelector('.barplain')).not.toBeNull();
     }

@@ -1,0 +1,9 @@
+{
+ "shopWeek.title": "Horaires d’ouverture",
+ "shopWeek.today": "Aujourd’hui",
+ "shopWeek.closed": "Fermé",
+ "shopWeek.closedOn": "Fermé le {date}",
+ "shopWeek.clock": "Heures en {clock}",
+ "shopWeek.closedDays": "Fermé {days}",
+ "shopWeek.nextDay": "{from} – {to} le lendemain"
+}

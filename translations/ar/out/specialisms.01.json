@@ -1,0 +1,14 @@
+{
+ "home.agents.spec.sea_container": "الحاويات البحرية",
+ "home.agents.spec.air_freight": "الشحن الجوي",
+ "home.agents.spec.vehicles": "المركبات والمعدات الثقيلة",
+ "home.agents.spec.bulk_breakbulk": "البضائع السائبة والبضائع العامة المجزأة",
+ "home.agents.spec.project_heavy_lift": "المشاريع والرفع الثقيل",
+ "home.agents.spec.perishables": "البضائع سريعة التلف",
+ "home.agents.spec.livestock": "الماشية",
+ "home.agents.spec.pharma_cold_chain": "الأدوية وسلسلة التبريد",
+ "home.agents.spec.dangerous_goods": "البضائع الخطرة",
+ "home.agents.spec.personal_effects": "الأمتعة الشخصية والنقل المنزلي",
+ "home.agents.spec.courier_express": "إرساليات البريد السريع",
+ "home.agents.spec.bonded_transit": "بضائع العبور تحت الرقابة الجمركية"
+}

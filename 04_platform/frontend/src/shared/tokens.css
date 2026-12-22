@@ -185,6 +185,12 @@
   color-scheme: only light;
 }
 
+/* 2026-12-22 — Arabic reads right to left: an arrow or chevron that points along the line of reading points the other way
+   (Icon marks them data-along). `scale`, not `transform`, so a rotation a screen gives the icon still applies. */
+[dir='rtl'] svg[data-along] {
+  scale: -1 1;
+}
+
 html {
   color-scheme: only light;
   background: var(--appbg);
@@ -391,8 +397,8 @@ strong {
 .app__scroll {
   padding-top: calc(var(--topbar-h) + var(--sa-t));
   padding-bottom: calc(var(--bottomnav-h) + var(--sa-b) + 20px);
-  padding-left: calc(16px + var(--sa-l));
-  padding-right: calc(16px + var(--sa-r));
+  padding-inline-start: calc(16px + var(--sa-l));
+  padding-inline-end: calc(16px + var(--sa-r));
   max-width: 560px;
   margin: 0 auto;
   -webkit-overflow-scrolling: touch;

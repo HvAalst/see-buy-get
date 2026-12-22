@@ -154,19 +154,26 @@ function markHtml(logoUrl: string | undefined, logo: MailImage | undefined): str
   if (logoUrl && /^https:\/\//i.test(logoUrl)) return img(escapeHtml(logoUrl));
   if (logo) return img(`cid:${logo.cid}`);
   return (
-    `<table role="presentation" cellpadding="0" cellspacing="0"><tr>` +
+    `<table role="presentation" dir="ltr" cellpadding="0" cellspacing="0"><tr>` +
     `<td style="background:${C.orange};border-radius:8px;width:34px;height:34px;text-align:center;font:800 14px/34px ${FONT};color:${C.white};">sbg</td>` +
     `<td style="padding-left:10px;font:700 19px/1 ${DISPLAY};color:${C.white};">seebuyget</td>` +
     `</tr></table>`
   );
 }
 
+/** The languages an email is laid out right to left in. */
+const RTL_MAIL_LANGS: ReadonlySet<string> = new Set(['ar']);
+
 export function renderDocument(doc: MailDocument, opts: { helpUrl: string; logoUrl?: string; fontsUrl?: string }): RenderedMail {
   const e = escapeHtml;
   const hosted = Boolean(opts.logoUrl && /^https:\/\//i.test(opts.logoUrl));
   const logo = hosted ? undefined : brandLogo();
+  // 2026-12-22 — a language written right to left (Arabic) is laid out so: the side bar of a warning moves to the start of the line.
+  const lang = doc.lang && /^[a-z]{2,3}$/.test(doc.lang) ? doc.lang : 'en';
+  const rtl = RTL_MAIL_LANGS.has(lang);
+  const blocks = doc.blocks.map(blockHtml).join('');
   const html =
-    `<!doctype html><html lang="${doc.lang && /^[a-z]{2,3}$/.test(doc.lang) ? doc.lang : 'en'}"><head><meta charset="utf-8" />` +
+    `<!doctype html><html lang="${lang}"${rtl ? ' dir="rtl"' : ''}><head><meta charset="utf-8" />` +
     `<meta name="viewport" content="width=device-width,initial-scale=1" />` +
     `<meta name="color-scheme" content="light" /><meta name="supported-color-schemes" content="light" />` +
     `<title>${e(doc.subject)}</title>` +
@@ -179,7 +186,7 @@ export function renderDocument(doc: MailDocument, opts: { helpUrl: string; logoU
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.ground};"><tr><td align="center" style="padding:24px 12px;">` +
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:${C.white};border-radius:16px;overflow:hidden;">` +
     `<tr><td style="background:${C.navy};padding:20px 28px;">${markHtml(opts.logoUrl, logo)}</td></tr>` +
-    `<tr><td style="padding:32px 28px 8px;">${doc.blocks.map(blockHtml).join('')}</td></tr>` +
+    `<tr><td style="padding:32px 28px 8px;">${rtl ? blocks.replace(/border-left:4px/g, 'border-right:4px') : blocks}</td></tr>` +
     `<tr><td style="padding:4px 28px 28px;"><div style="border-top:1px solid ${C.line};padding-top:16px;">` +
     `<p style="margin:0 0 8px;font:400 13px/1.5 ${FONT};color:${C.muted};">${e(doc.reason)}</p>` +
     (doc.footer

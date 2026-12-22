@@ -266,8 +266,9 @@ export const EN: Strings = {
  * as a translation on somebody's checkout. Seventeen short strings is a set that can actually be
  * translated and checked, which is why the widget keeps its own.
  *
- * The network's five languages (2026-12-08; it was Swahili alone, and a checkout in Amsterdam or Sofia read
- * English): Kiswahili, Dutch, Amharic and Bulgarian beside the English. Anything else falls back to English
+ * The network's languages (2026-12-08; it was Swahili alone, and a checkout in Amsterdam or Sofia read
+ * English): Kiswahili, Dutch, Amharic and Bulgarian beside the English; French and Arabic since 2026-12-22 (an Arabic
+ * checkout sets its page right to left, and the widget, inside it, follows). Anything else falls back to English
  * rather than guessing, and a merchant who needs another language, or other words, supplies them through
  * SBG_QUOTE_STRINGS — the same door, first-class and documented.
  *
@@ -398,6 +399,68 @@ export const PACKS: Record<string, Partial<Strings>> = {
     cannotPrice: 'Все още не можем да изчислим цена за този маршрут. Моля, попитайте продавача.',
     busy: 'Момент — в момента има твърде много заявки. Опитайте отново след малко.',
     problem: 'Не успяхме да изчислим цената. Опитайте отново или попитайте продавача.',
+  },
+  fr: {
+    reputation: 'Voir le bilan de livraison de cette boutique',
+    cta: 'Calculer vos frais de livraison',
+    panelTitle: 'Où devons-nous l’envoyer\u00a0?',
+    country: 'Pays',
+    area: 'Ville ou adresse',
+    areaHint: 'Une ville, un quartier ou une rue — ce que vous diriez à un ami.',
+    notPlaced: 'Nous n’avons pas trouvé ce lieu. Essayez avec la ville seule.',
+    choose: 'Choisir…',
+    submit: 'Obtenir le prix',
+    working: 'Calcul en cours…',
+    collectAt: 'À retirer à',
+    readyBy: 'Prêt au plus tard le',
+    asLowAs: 'à partir de {amount} si le vendeur choisit l’itinéraire',
+    crossesBorder: 'Passe une frontière — une liste du contenu et sa valeur sont nécessaires pour l’envoyer.',
+    waitingFree: 'Jours gratuits au point relais\u00a0: {days}.',
+    waitingAfter: 'Ensuite, {rate} par jour d’attente, payés au comptoir par la personne qui le retire — au plus {max} jours, jamais plus que la livraison.',
+    noAreas: 'Nous ne livrons encore nulle part.',
+    offline: 'Impossible de joindre le service de livraison. Vérifiez votre connexion.',
+    retry: 'Réessayer',
+    close: 'Fermer',
+    followTitle: 'Vous voulez suivre votre colis\u00a0?',
+    followBody: 'Inscrivez-vous avec le numéro de téléphone que vous donnez à cette boutique. Une fois envoyé, votre colis apparaît dans votre compte\u00a0: où il est, et quand le retirer.',
+    follow: 'S’inscrire pour le suivre',
+    noPoint: 'Nous n’avons pas encore de point relais à cet endroit — essayez une zone proche.',
+    full: 'Tous les points relais de cette zone sont pleins pour le moment — essayez une zone proche.',
+    tooBig: 'C’est trop grand pour notre réseau de points relais. Le vendeur peut organiser un transport de fret.',
+    cannotPrice: 'Nous ne pouvons pas encore chiffrer cet itinéraire. Veuillez demander au vendeur.',
+    busy: 'Un instant — trop de demandes en ce moment. Réessayez dans un moment.',
+    problem: 'Nous n’avons pas pu calculer le prix. Réessayez ou demandez au vendeur.',
+  },
+  ar: {
+    reputation: 'الاطّلاع على سجل التوصيل لهذا المتجر',
+    cta: 'حساب رسوم الشحن',
+    panelTitle: 'إلى أين نرسله؟',
+    country: 'البلد',
+    area: 'المدينة أو العنوان',
+    areaHint: 'مدينة أو حيّ أو شارع — كما تصفه لصديق.',
+    notPlaced: 'لم نعثر على هذا المكان. جرّب اسم المدينة وحده.',
+    choose: 'اختر…',
+    submit: 'معرفة السعر',
+    working: 'جارٍ الحساب…',
+    collectAt: 'الاستلام من',
+    readyBy: 'جاهز بحلول',
+    asLowAs: 'بسعر يبدأ من {amount} إذا اختار البائع المسار',
+    crossesBorder: 'يعبر حدودًا — يلزم إرفاق قائمة بالمحتويات وقيمتها لإرساله.',
+    waitingFree: 'الأيام المجانية في نقطة الاستلام: {days}.',
+    waitingAfter: 'بعد ذلك، {rate} عن كل يوم انتظار، يدفعها عند الكاونتر من يستلم الطرد — والحد الأقصى للأيام {max}، ولا يتجاوز المبلغ أبدًا تكلفة الشحن.',
+    noAreas: 'لا نوصّل إلى أي مكان بعد.',
+    offline: 'تعذّر الوصول إلى خدمة الشحن. تحقّق من اتصالك.',
+    retry: 'إعادة المحاولة',
+    close: 'إغلاق',
+    followTitle: 'هل تريد تتبّع طردك؟',
+    followBody: 'سجّل برقم الهاتف الذي تعطيه لهذا المتجر. بعد إرسال طردك، يظهر في حسابك: أين هو، ومتى تستلمه.',
+    follow: 'التسجيل للتتبّع',
+    noPoint: 'ليست لدينا نقطة استلام هناك بعد — جرّب منطقة قريبة.',
+    full: 'كل نقاط الاستلام هناك ممتلئة الآن — جرّب منطقة قريبة.',
+    tooBig: 'هذا أكبر مما تستوعبه شبكة نقاط الاستلام لدينا. يمكن للبائع ترتيب شحنه كبضائع.',
+    cannotPrice: 'لا يمكننا تسعير هذا المسار بعد. يُرجى سؤال البائع.',
+    busy: 'لحظة من فضلك — الطلبات كثيرة جدًا الآن. حاول مجددًا بعد قليل.',
+    problem: 'تعذّر علينا حساب السعر. حاول مجددًا أو اسأل البائع.',
   },
 };
 

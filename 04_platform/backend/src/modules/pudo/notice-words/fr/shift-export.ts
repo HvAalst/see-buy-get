@@ -1,0 +1,30 @@
+import type { EN_SHIFT_EXPORT } from '../en/shift-export';
+
+/** Français — version 1 of en/shift-export.ts (2026-12-22), key for key. Generated from translations/fr: edit there, not here. */
+export const FR_SHIFT_EXPORT: Record<keyof typeof EN_SHIFT_EXPORT, string> = {
+  'shiftFile.col.row': 'Ligne',
+  'shiftFile.col.shift': 'Service',
+  'shiftFile.col.driver': 'Chauffeur',
+  'shiftFile.col.from': 'De',
+  'shiftFile.col.to': 'À',
+  'shiftFile.col.howEnded': 'Fin du service',
+  'shiftFile.col.hoursOnShift': 'Heures de service',
+  'shiftFile.col.hoursOnBreak': 'Heures de pause',
+  'shiftFile.col.vehicle': 'Véhicule',
+  'shiftFile.col.bagsKept': 'Sacs gardés à bord',
+  'shiftFile.col.whyKept': 'Raison pour laquelle des sacs sont restés à bord',
+  'shiftFile.row.shift': 'Service',
+  'shiftFile.row.break': 'Pause',
+  'shiftFile.ended.driver': 'Par le chauffeur',
+  'shiftFile.ended.office': 'Par le bureau du transporteur',
+  'shiftFile.ended.staff': 'Par l’équipe SeeBuyGet',
+  'shiftFile.ended.staffStop': 'Par l’équipe SeeBuyGet, qui a interdit au chauffeur de conduire',
+  'shiftFile.ended.papers': 'Par SeeBuyGet : un document du chauffeur a expiré',
+  'shiftFile.ended.idle': 'Par SeeBuyGet au dernier signe d’activité',
+  'shiftFile.ended.leftFleet': 'Au départ du chauffeur du transporteur',
+  'shiftFile.ended.running': 'En service actuellement',
+  'shiftFile.ended.unknown': 'Non enregistré',
+  'shiftFile.break.asPlanned': 'Comme prévu',
+  'shiftFile.break.endedEarly': 'Terminée plus tôt par le chauffeur (prévue jusqu’à {until})',
+  'shiftFile.break.running': 'En pause actuellement',
+};

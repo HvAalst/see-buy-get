@@ -98,7 +98,7 @@ export function PapersScreen({ state, actions }: { state: TowerState; actions: T
             </button>
           </span>
         </div>
-        <p class="cons__empty" style="text-align:left">
+        <p class="cons__empty" style="text-align:start">
           {r === null
             ? t('tower.papers.loading')
             : r.sweep
@@ -106,7 +106,7 @@ export function PapersScreen({ state, actions }: { state: TowerState; actions: T
               : t('tower.papers.sweepNever', { hours: r.sweepEveryHours })}
         </p>
         {r ? (
-          <p class="cons__empty" style="text-align:left;padding-top:0">
+          <p class="cons__empty" style="text-align:start;padding-top:0">
             {t('tower.papers.fleetsLine', { count: r.fleets.count, withLapsed: r.fleets.withLapsed, lapsed: r.fleets.lapsed, due: r.fleets.due })}
           </p>
         ) : null}

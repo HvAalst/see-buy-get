@@ -31,7 +31,7 @@ describe('the older national rules ask the register', () => {
     for (const r of NATIONAL_RULES) {
       const key = `mail.national-rule-news.rule.${r.id}`;
       expect(NOTICE_EN).toHaveProperty([key]);
-      for (const lang of ['sw', 'nl', 'am', 'bg'] as const) expect(NOTICE_TRANSLATIONS[lang]).toHaveProperty([key]);
+      for (const lang of ['sw', 'nl', 'am', 'bg', 'fr', 'ar'] as const) expect(NOTICE_TRANSLATIONS[lang]).toHaveProperty([key]);
     }
   });
 

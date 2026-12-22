@@ -1,0 +1,13 @@
+- Find a parcel (staff screen) → البحث عن طرد
+- Trouble signing in? (quoted) → تعذّر تسجيل الدخول؟
+- importer → المستورد; bond (fleet) → كفالة; entry number → رقم البيان; hold (customs) → حجز; release (customs) → إفراج
+- notice of arrival → إشعار الوصول; delivery order → إذن التسليم; gate pass → تصريح البوابة; shed → المستودع
+- customs warehouse → مستودع جمركي; temporary-storage licence → ترخيص تخزين مؤقت; bonded run → النقل تحت الضمان الجمركي
+- authorisation (mandate) → تفويض; direct/indirect representation → التمثيل المباشر/غير المباشر; licence → ترخيص
+- forwarder → وكيل الشحن; haulier → ناقل بري; veterinary officer → الطبيب البيطري; handler → جهة المناولة
+- tare → الوزن الفارغ; placards → لوحات التحذير; cabotage → النقل الداخلي; Yellow Card → البطاقة الصفراء
+- publishable key → مفتاح قابل للنشر; secret key → مفتاح سري; simulated shipment → شحنة محاكاة; call off → سحب
+- livestock body → صندوق مخصص للماشية; roller floor → أرضية بأسطوانات; airline pallet → منصة طيران
+- lot (consolidation) → حصة; consignment (consolidation) → إرسالية; commercial invoice → الفاتورة التجارية
+- code of conduct → مدونة السلوك; viewer → المطّلع
+- Business details › Authorisations → «تفاصيل النشاط التجاري › التفويضات»

@@ -1,0 +1,10 @@
+- paper (licence/insurance document) → وثيقة; licence → رخصة; insurance → وثيقة تأمين (papers all feminine so "انتهت صلاحيتها" agrees)
+- bond (refundable operating bond) → وديعة التشغيل القابلة للاسترداد
+- Dashboard (Fleet app) → لوحة المعلومات; Company record → سجل الشركة; Network staff → فريق الشبكة; Overview → نظرة عامة; Setup → الإعداد; Regulations → اللوائح
+- operator console → لوحة تحكم المشغّل; administrator → مشرف; two-step sign-in → تسجيل الدخول بخطوتين
+- trail (hash chain) → سجلّ; trail auditor → مدقّق السجلّ; link (of chain) → حلقة; fingerprint → بصمة
+- report dismissed → رُدّ البلاغ; paper struck → شُطبت وثيقة
+- “Yes, it is me” → “نعم، هذا أنا”; “Connect your shop system” → “ربط نظام متجرك الإلكتروني”; “Change, with its paper” → “تغيير مع وثيقتها”
+- setup key → مفتاح الإعداد; live key → مفتاح فعلي; publishable key → مفتاح عام
+- stops (verbs after "can no longer"): تقبل البضائع، تحصّل المبالغ من العملاء، تحتفظ بالرصيد، تتعامل مع النقد، تدفع المطالبات، تحصّل الضرائب، تدفع للموردين
+- {party} placeholders left bare (e.g. "هذا {party}")

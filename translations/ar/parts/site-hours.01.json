@@ -1,0 +1,9 @@
+{
+ "fleet.sites.opens": "Opens",
+ "fleet.sites.closes": "Closes",
+ "fleet.sites.dayRun": "{from}–{to}",
+ "fleet.sites.openRun": "{days} {hours}",
+ "fleet.sites.closedRun": "{days} closed",
+ "fleet.sites.baysCount": "{n, plural, one {# bay} other {# bays}}",
+ "fleet.sites.loadsLine": "Loading: {what}"
+}

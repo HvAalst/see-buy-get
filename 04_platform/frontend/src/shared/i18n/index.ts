@@ -420,20 +420,30 @@ export function useLocale(): Locale {
  *  - read in another language: that language, with the phone's region where it has one ("sw-KE"), so the month is in
  *    the language and the order is the region's.
  */
+/**
+ * 2026-12-22 — ARABIC WITH THE DIGITS ON THE STICKER. Intl writes Arabic with Arabic-Indic digits (٤٠); a parcel's code, a
+ * PIN, a plate and every printed label carry 0-9, so the screen writes its numbers, money and dates with those too: one set of
+ * digits between the screen, the sticker and the counter, as most Arabic apps for codes and money do.
+ */
+function withDigits(tag: string): string {
+  return current === 'ar' ? `${tag}-u-nu-latn` : tag;
+}
+const intlTag = (): string => withDigits(current);
+
 export function readerLocale(): string | undefined {
   if (current === 'en') return undefined;
   try {
     const region = typeof navigator === 'undefined' ? undefined : new Intl.Locale(navigator.language).region;
-    return region ? `${current}-${region}` : current;
+    return withDigits(region ? `${current}-${region}` : current);
   } catch {
-    return current;
+    return withDigits(current);
   }
 }
 
 /* ---- locale-aware formatting (Intl) — the honest replacement for ad-hoc toFixed / toLocaleString ---- */
 
 export function formatNumber(n: number, opts?: Intl.NumberFormatOptions): string {
-  return new Intl.NumberFormat(current, opts).format(Number(n) || 0);
+  return new Intl.NumberFormat(intlTag(), opts).format(Number(n) || 0);
 }
 
 /** Money, grouped for the locale. `currency` is an ISO code (e.g. 'KES', 'USD'); omit it to render a bare
@@ -441,10 +451,10 @@ export function formatNumber(n: number, opts?: Intl.NumberFormatOptions): string
  *  figure finer than the currency's own (a per-km rate is set to the thousandth). */
 export function formatMoney(amount: number, currency?: string, digits?: number): string {
   const fixed = digits == null ? {} : { minimumFractionDigits: digits, maximumFractionDigits: digits };
-  return new Intl.NumberFormat(current, currency ? { style: 'currency', currency, ...fixed } : { minimumFractionDigits: 2, maximumFractionDigits: 2, ...fixed }).format(Number(amount) || 0);
+  return new Intl.NumberFormat(intlTag(), currency ? { style: 'currency', currency, ...fixed } : { minimumFractionDigits: 2, maximumFractionDigits: 2, ...fixed }).format(Number(amount) || 0);
 }
 
 export function formatDate(iso: string | number | Date, opts: Intl.DateTimeFormatOptions = { dateStyle: 'medium' }): string {
   const d = iso instanceof Date ? iso : new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat(current, opts).format(d);
+  return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat(intlTag(), opts).format(d);
 }

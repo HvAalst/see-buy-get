@@ -1,0 +1,9 @@
+- tail of a card/badge: in the Driver app the badge = بطاقة (as its label "عرض بطاقتي"); in the Fleet lessons = شارة (as fleet.03 "صورة الشارة")
+- reservation (on a consignment note) → تحفّظ
+- stuffed (a container) → تعبئة; empty depot → مستودع الحاويات الفارغة
+- gate/VGM/documents cut-off → آخر موعد لـ…
+- eTIMS / KRA kept Latin; Kenyan shillings → الشلن الكيني
+- beneficial owner → المالك المستفيد; signing authority → صلاحية التوقيع
+- ring (GeoJSON polygon ring) → حلقة; corner → زاوية
+- "Put on …" (dispatch a load on a driver) → تكليف …; put on a driver → يكلَّف سائق
+- load-out list → قائمة تحميل

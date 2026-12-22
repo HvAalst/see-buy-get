@@ -130,9 +130,9 @@ export function MoneyScreen({ state, actions, askedTakeOuts }: { state: TowerSta
                 <tr key={row.payoutId}>
                   <td>
                     <span class="ctbl__mono">{row.payeeDid?.slice(0, 22) ?? '—'}…</span>
-                    {row.owed === 'payable.person' ? <span class="ctag ctag--info" style="display:inline-block;margin-left:6px">{t('tower.money.personRefund')}</span> : null}
+                    {row.owed === 'payable.person' ? <span class="ctag ctag--info" style="display:inline-block;margin-inline-start:6px">{t('tower.money.personRefund')}</span> : null}
                     {/* 2026-12-15 (E2) — a shop taking out what it earned, approved here as every payout is. */}
-                    {row.owed === 'payable.agent' ? <span class="ctag ctag--info" style="display:inline-block;margin-left:6px">{t('tower.money.shopTakeOut')}</span> : null}
+                    {row.owed === 'payable.agent' ? <span class="ctag ctag--info" style="display:inline-block;margin-inline-start:6px">{t('tower.money.shopTakeOut')}</span> : null}
                     {payoutHow(row, t) ? <span class="ctbl__sub" style="display:block">{payoutHow(row, t)}</span> : null}
                   </td>
                   <td class="ctbl__num ctbl__strong">

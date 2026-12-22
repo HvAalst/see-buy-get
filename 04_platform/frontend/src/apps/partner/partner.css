@@ -102,7 +102,7 @@
   flex: none;
 }
 .pa-mast__end .topbar__lead {
-  margin-left: 0;
+  margin-inline-start: 0;
 }
 
 /* What is owed in all: the one figure the screen is for, first and large. */
@@ -134,8 +134,8 @@
 @media (max-width: 640px) {
   .pa .installbar {
     width: calc(100% + 24px);
-    margin-left: -12px;
-    margin-right: -12px;
+    margin-inline-start: -12px;
+    margin-inline-end: -12px;
     padding: 10px 12px;
   }
 }

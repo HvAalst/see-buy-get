@@ -5,7 +5,7 @@ import { catalogueEntry } from './catalogue';
  * in"). English is the apps' own; the rest are frontend/src/shared/i18n/words/<locale>/. A frontend guard test
  * (shared/i18n/app-languages.test.ts) fails when this list and those folders part, so a language written in is known here.
  */
-export const APP_WORD_LANGUAGES = ['en', 'sw', 'am', 'nl', 'bg'] as const;
+export const APP_WORD_LANGUAGES = ['en', 'sw', 'am', 'nl', 'bg', 'fr', 'ar'] as const;
 
 /** A language's name in English, for a staff screen. A code not here is said as itself. */
 export const LANGUAGE_NAMES: Readonly<Record<string, string>> = {

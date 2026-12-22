@@ -88,8 +88,8 @@
 
 /* The sections sit on the page's own column: their own side padding would push them in past the title. */
 .land.pg > section {
-  padding-left: 0;
-  padding-right: 0;
+  padding-inline-start: 0;
+  padding-inline-end: 0;
 }
 
 /* The terms of use, your data, cookies: the text staff publish in the console (shared/documents/markdown.tsx). */

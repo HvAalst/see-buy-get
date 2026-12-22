@@ -1,0 +1,12 @@
+- haul (a load a driver carried, in Earnings) → نقلة؛ trip (a driver's weekly set trip) → مشوار؛ run → رحلة
+- open board / the board → اللوحة (المفتوحة)
+- partner fleet (Partners tab) → شريك؛ "hand work to" → تسند إليها العمل
+- waiting charge / free minutes → رسوم الانتظار / دقائق مجانية
+- Earnings → الأرباح; booked (owed) → مسجّل; paid out → تم صرفه
+- Papers (insurance, inspection, licence) → الأوراق
+- badge photo → صورة الشارة; left aboard → على المتن
+- own system (TMS integration) → نظامك الخاص; signing secret → سرّ التوقيع; key → مفتاح
+- standing still / silent → واقفة / صامتة
+- front nav: Earn → اكسب; Freight → شحن البضائع; Track → تتبع; tracking key → مفتاح التتبع
+- example places: Nairobi نيروبي, Kisumu كيسومو, Nakuru ناكورو, Kawangware كاوانغوير, Milimani ميليماني
+- ASCII double quotes inside fleet.adviser/keys texts kept as \" like the English

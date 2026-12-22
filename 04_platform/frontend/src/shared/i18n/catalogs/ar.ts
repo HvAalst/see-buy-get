@@ -1,11 +1,12 @@
 import type { Messages } from './en';
 
-/** العربية — Arabic (North Africa / Sahel). RIGHT-TO-LEFT. Partial — any missing key falls back to English.
- *  Seed translations, to be reviewed by a native speaker. */
+/** العربية — Arabic, Modern Standard (2026-12-22: Egypt, Sudan, the Gulf, the Levant and the Maghreb), written right to left.
+ *  Partial — any missing key falls back to English; the full version 1 is words/ar/, fetched when Arabic is chosen, and a
+ *  country's review lays over it. */
 export const ar: Partial<Messages> = {
-  'common.readAloud': 'اقرأ هذه الشاشة بصوت عالٍ',
+  'common.readAloud': 'قراءة هذه الشاشة بصوت عالٍ',
   'common.stop': 'إيقاف',
-  'common.retry': 'حاول مرة أخرى',
+  'common.retry': 'إعادة المحاولة',
   'common.cancel': 'إلغاء',
   'common.close': 'إغلاق',
   'common.back': 'رجوع',
@@ -18,10 +19,10 @@ export const ar: Partial<Messages> = {
   'common.no': 'لا',
   'common.language': 'اللغة',
   'common.chooseLanguage': 'اختر لغتك',
-  'common.greeting': 'مرحبًا {name}',
+  'common.greeting': 'مرحبًا، {name}',
   'account.title': 'حسابك',
   'update.title': 'يحتاج هذا التطبيق إلى تحديث',
-  'update.body': 'مطلوب إصدار أحدث قبل أن تتمكن من المتابعة.',
-  'update.cta': 'حدّث الآن',
+  'update.body': 'يلزم إصدار أحدث قبل أن تتمكن من متابعة العمل.',
+  'update.cta': 'التحديث الآن',
   'offline.banner': 'لا توجد إشارة — نعرض آخر ما عرفناه.',
 };

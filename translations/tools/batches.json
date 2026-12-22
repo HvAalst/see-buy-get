@@ -1,0 +1,784 @@
+{
+ "fr": [
+  {
+   "lang": "fr",
+   "name": "FR-B01",
+   "ids": [
+    "base.03",
+    "base.04",
+    "base.05",
+    "abbr.01"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B02",
+   "ids": [
+    "agent.01",
+    "agent.02",
+    "agent.03",
+    "agent.04"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B03",
+   "ids": [
+    "another-way.01",
+    "business.01",
+    "business.02",
+    "business.03"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B04",
+   "ids": [
+    "business.04",
+    "business.05",
+    "counter.01",
+    "directory-card.01"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B05",
+   "ids": [
+    "directory.01",
+    "driver.01",
+    "driver.02",
+    "driver.03"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B06",
+   "ids": [
+    "driver.04",
+    "energy.01",
+    "equipment.01",
+    "fleet.01"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B07",
+   "ids": [
+    "fleet.02",
+    "fleet.03",
+    "fleet.04",
+    "front.01"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B08",
+   "ids": [
+    "goods.01",
+    "help-app.01",
+    "help-app.02",
+    "help-app.03"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B09",
+   "ids": [
+    "help-app.04",
+    "help-app.05",
+    "help-app.06",
+    "help-app.07"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B10",
+   "ids": [
+    "help-app.08",
+    "help-app.09",
+    "help-app.10",
+    "help-app.11"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B11",
+   "ids": [
+    "help-app.12",
+    "help-app.13",
+    "help.01",
+    "help.02"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B12",
+   "ids": [
+    "help.03",
+    "home.01",
+    "home.02",
+    "learn.01"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B13",
+   "ids": [
+    "mdp.01",
+    "mdp.02",
+    "mdp.03",
+    "now-with.01"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B14",
+   "ids": [
+    "pages.01",
+    "partner.01",
+    "privacy.01",
+    "refusal.01"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B15",
+   "ids": [
+    "returns.01",
+    "send.01",
+    "send.02",
+    "shop-week.01"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B16",
+   "ids": [
+    "site-hours.01",
+    "site-tools.01",
+    "specialisms.01",
+    "tower-business.01"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B17",
+   "ids": [
+    "tower-business.02",
+    "tower-business.03",
+    "tower-shared.01",
+    "tower.01"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B18",
+   "ids": [
+    "tower.02",
+    "tower.03",
+    "tower.04",
+    "tower.05"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B19",
+   "ids": [
+    "tower.06",
+    "tower.07",
+    "tower.08",
+    "tower.09"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B20",
+   "ids": [
+    "tower.10",
+    "tower.11",
+    "tower.12",
+    "tower.13"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B21",
+   "ids": [
+    "trailers.01",
+    "upkeep.01",
+    "vehicles.01",
+    "vendor.01"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B22",
+   "ids": [
+    "vendor.02",
+    "srv.bell.01",
+    "srv.board.01",
+    "srv.buyer-returns.01"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B23",
+   "ids": [
+    "srv.closed-box.01",
+    "srv.codes.01",
+    "srv.details.01",
+    "srv.dispatcher-a.01"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B24",
+   "ids": [
+    "srv.dispatcher-a.02",
+    "srv.dispatcher-b.01",
+    "srv.dispatcher-b.02",
+    "srv.figures.01"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B25",
+   "ids": [
+    "srv.form.01",
+    "srv.left-aboard.01",
+    "srv.lines.01",
+    "srv.mail-account.01"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B26",
+   "ids": [
+    "srv.mail-companies.01",
+    "srv.mail-goods.01",
+    "srv.mail-staff.01",
+    "srv.refusals-accounts.01"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B27",
+   "ids": [
+    "srv.refusals-business.01",
+    "srv.refusals-carriers.01",
+    "srv.refusals-carriers.02",
+    "srv.refusals-checks.01"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B28",
+   "ids": [
+    "srv.refusals-companies.01",
+    "srv.refusals-controller.01",
+    "srv.refusals-counters.01",
+    "srv.refusals-counters.02"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B29",
+   "ids": [
+    "srv.refusals-departures.01",
+    "srv.refusals-dispatch.01",
+    "srv.refusals-exports.01",
+    "srv.refusals-hubs.01"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B30",
+   "ids": [
+    "srv.refusals-identity.01",
+    "srv.refusals-imports.01",
+    "srv.refusals-loads.01",
+    "srv.refusals-machine.01"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B31",
+   "ids": [
+    "srv.refusals-parcels.01",
+    "srv.refusals-payments.01",
+    "srv.refusals-payouts.01",
+    "srv.refusals-people.01"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B32",
+   "ids": [
+    "srv.refusals-persons.01",
+    "srv.refusals-stores.01",
+    "srv.refusals-vehicles.01",
+    "srv.safety.01"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B33",
+   "ids": [
+    "srv.services-a.01",
+    "srv.services-b.01",
+    "srv.services-c.01",
+    "srv.services-d.01"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B34",
+   "ids": [
+    "srv.shift-breaks.01",
+    "srv.shift-export.01",
+    "srv.shop-hours.01",
+    "srv.site-stop.01"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B35",
+   "ids": [
+    "srv.staff-orders.01",
+    "srv.values-carriers.01",
+    "srv.values-counters.01",
+    "srv.values-more.01"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B36",
+   "ids": [
+    "srv.values-stores.01",
+    "srv.values-trade.01",
+    "trn.driver-handover.01",
+    "trn.fleet-manager.01"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B37",
+   "ids": [
+    "trn.hub-fees.01",
+    "trn.hub-receive.01",
+    "trn.shop-float.01",
+    "trn.shop-returns.01"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B38",
+   "ids": [
+    "trn.shop-take-in.01",
+    "trn.staff-country.01",
+    "trn.staff-everyone.01",
+    "trn.staff-money.01"
+   ]
+  },
+  {
+   "lang": "fr",
+   "name": "FR-B39",
+   "ids": [
+    "trn.staff-shop-record.01",
+    "trn.staff-support.01",
+    "trn.staff-vetting.01"
+   ]
+  }
+ ],
+ "ar": [
+  {
+   "lang": "ar",
+   "name": "AR-B01",
+   "ids": [
+    "base.03",
+    "base.04",
+    "base.05",
+    "abbr.01"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B02",
+   "ids": [
+    "agent.01",
+    "agent.02",
+    "agent.03",
+    "agent.04"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B03",
+   "ids": [
+    "another-way.01",
+    "business.01",
+    "business.02",
+    "business.03"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B04",
+   "ids": [
+    "business.04",
+    "business.05",
+    "counter.01",
+    "directory-card.01"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B05",
+   "ids": [
+    "directory.01",
+    "driver.01",
+    "driver.02",
+    "driver.03"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B06",
+   "ids": [
+    "driver.04",
+    "energy.01",
+    "equipment.01",
+    "fleet.01"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B07",
+   "ids": [
+    "fleet.02",
+    "fleet.03",
+    "fleet.04",
+    "front.01"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B08",
+   "ids": [
+    "goods.01",
+    "help-app.01",
+    "help-app.02",
+    "help-app.03"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B09",
+   "ids": [
+    "help-app.04",
+    "help-app.05",
+    "help-app.06",
+    "help-app.07"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B10",
+   "ids": [
+    "help-app.08",
+    "help-app.09",
+    "help-app.10",
+    "help-app.11"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B11",
+   "ids": [
+    "help-app.12",
+    "help-app.13",
+    "help.01",
+    "help.02"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B12",
+   "ids": [
+    "help.03",
+    "home.01",
+    "home.02",
+    "learn.01"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B13",
+   "ids": [
+    "mdp.01",
+    "mdp.02",
+    "mdp.03",
+    "now-with.01"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B14",
+   "ids": [
+    "pages.01",
+    "partner.01",
+    "privacy.01",
+    "refusal.01"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B15",
+   "ids": [
+    "returns.01",
+    "send.01",
+    "send.02",
+    "shop-week.01"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B16",
+   "ids": [
+    "site-hours.01",
+    "site-tools.01",
+    "specialisms.01",
+    "tower-business.01"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B17",
+   "ids": [
+    "tower-business.02",
+    "tower-business.03",
+    "tower-shared.01",
+    "tower.01"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B18",
+   "ids": [
+    "tower.02",
+    "tower.03",
+    "tower.04",
+    "tower.05"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B19",
+   "ids": [
+    "tower.06",
+    "tower.07",
+    "tower.08",
+    "tower.09"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B20",
+   "ids": [
+    "tower.10",
+    "tower.11",
+    "tower.12",
+    "tower.13"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B21",
+   "ids": [
+    "trailers.01",
+    "upkeep.01",
+    "vehicles.01",
+    "vendor.01"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B22",
+   "ids": [
+    "vendor.02",
+    "srv.bell.01",
+    "srv.board.01",
+    "srv.buyer-returns.01"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B23",
+   "ids": [
+    "srv.closed-box.01",
+    "srv.codes.01",
+    "srv.details.01",
+    "srv.dispatcher-a.01"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B24",
+   "ids": [
+    "srv.dispatcher-a.02",
+    "srv.dispatcher-b.01",
+    "srv.dispatcher-b.02",
+    "srv.figures.01"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B25",
+   "ids": [
+    "srv.form.01",
+    "srv.left-aboard.01",
+    "srv.lines.01",
+    "srv.mail-account.01"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B26",
+   "ids": [
+    "srv.mail-companies.01",
+    "srv.mail-goods.01",
+    "srv.mail-staff.01",
+    "srv.refusals-accounts.01"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B27",
+   "ids": [
+    "srv.refusals-business.01",
+    "srv.refusals-carriers.01",
+    "srv.refusals-carriers.02",
+    "srv.refusals-checks.01"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B28",
+   "ids": [
+    "srv.refusals-companies.01",
+    "srv.refusals-controller.01",
+    "srv.refusals-counters.01",
+    "srv.refusals-counters.02"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B29",
+   "ids": [
+    "srv.refusals-departures.01",
+    "srv.refusals-dispatch.01",
+    "srv.refusals-exports.01",
+    "srv.refusals-hubs.01"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B30",
+   "ids": [
+    "srv.refusals-identity.01",
+    "srv.refusals-imports.01",
+    "srv.refusals-loads.01",
+    "srv.refusals-machine.01"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B31",
+   "ids": [
+    "srv.refusals-parcels.01",
+    "srv.refusals-payments.01",
+    "srv.refusals-payouts.01",
+    "srv.refusals-people.01"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B32",
+   "ids": [
+    "srv.refusals-persons.01",
+    "srv.refusals-stores.01",
+    "srv.refusals-vehicles.01",
+    "srv.safety.01"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B33",
+   "ids": [
+    "srv.services-a.01",
+    "srv.services-b.01",
+    "srv.services-c.01",
+    "srv.services-d.01"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B34",
+   "ids": [
+    "srv.shift-breaks.01",
+    "srv.shift-export.01",
+    "srv.shop-hours.01",
+    "srv.site-stop.01"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B35",
+   "ids": [
+    "srv.staff-orders.01",
+    "srv.values-carriers.01",
+    "srv.values-counters.01",
+    "srv.values-more.01"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B36",
+   "ids": [
+    "srv.values-stores.01",
+    "srv.values-trade.01",
+    "trn.driver-handover.01",
+    "trn.fleet-manager.01"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B37",
+   "ids": [
+    "trn.hub-fees.01",
+    "trn.hub-receive.01",
+    "trn.shop-float.01",
+    "trn.shop-returns.01"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B38",
+   "ids": [
+    "trn.shop-take-in.01",
+    "trn.staff-country.01",
+    "trn.staff-everyone.01",
+    "trn.staff-money.01"
+   ]
+  },
+  {
+   "lang": "ar",
+   "name": "AR-B39",
+   "ids": [
+    "trn.staff-shop-record.01",
+    "trn.staff-support.01",
+    "trn.staff-vetting.01"
+   ]
+  }
+ ]
+}

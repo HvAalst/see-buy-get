@@ -23,7 +23,7 @@ import { join } from 'path';
  * where it is made. The English is what it always was — the string the board and the older callers read is that phrase in English —
  * and every language says the whole of it.
  */
-const LANGS: Array<Exclude<NoticeLang, 'en'>> = ['sw', 'nl', 'am', 'bg'];
+const LANGS: Array<Exclude<NoticeLang, 'en'>> = ['sw', 'nl', 'am', 'bg', 'fr', 'ar'];
 const van = { vehicleClass: 'van', plate: 'KDA 123A', towLimits: { brakedKg: 2000, unbrakedKg: 750, grossKg: 3000 } };
 const trailer = { plate: 'WX-12-YZ', maxKg: 1500, emptyKg: 400, braked: true, closed: true, ramp: false };
 const towing = { country: 'NL', countryName: 'Netherlands', kinds: ['B'], vehicle: van, trailer };

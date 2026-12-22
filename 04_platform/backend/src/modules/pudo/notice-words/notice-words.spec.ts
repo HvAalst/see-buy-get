@@ -1,5 +1,5 @@
 import { NOTICE_AREAS, NOTICE_EN, NOTICE_TRANSLATION_AREAS, NOTICE_TRANSLATIONS, type NoticeKey } from './catalog';
-import { at, day, money, month, noticeIn, noticeLangOf, noticeOf, placesOf, said, sayEnglish, sayIn, type NoticeLang } from './say';
+import { at, day, intlOf, money, month, noticeIn, noticeLangOf, noticeOf, placesOf, said, sayEnglish, sayIn, type NoticeLang } from './say';
 import { NotificationService } from '../notification.service';
 import { NotificationsController } from '../notifications.controller';
 import { OutboxPushSender } from '../push-sender';
@@ -13,7 +13,7 @@ import type { IntrospectionResult } from '../../../foundation/auth/auth.types';
  * figure is written each language's way; the bell reads in the app's language and a phone is pushed in its app's; and the
  * phrases themselves never leave the server.
  */
-const LANGS = ['sw', 'nl', 'am', 'bg'] as const;
+const LANGS = ['sw', 'nl', 'am', 'bg', 'fr', 'ar'] as const;
 
 describe('the notice catalogue', () => {
   it('a phrase is in one part of the catalogue only', () => {
@@ -66,6 +66,11 @@ describe('the notice catalogue', () => {
       sw: ['bulgaria', 'romania', 'tuktuk'],
       am: [],
       bg: [],
+      fr: [
+        'administration', 'bus', 'cage', 'cages', 'carton', 'cartons', 'code', 'description', 'hub', 'indigo', 'licence', 'message', 'messages',
+        'minute', 'minutes', 'note', 'obligation', 'orange', 'photo', 'position', 'rail', 'secrets', 'version', 'violet', 'volume',
+      ],
+      ar: [],
     };
     const wordsIn = (text: string) =>
       (
@@ -110,6 +115,17 @@ describe('saying a notice', () => {
     expect(sayEnglish(said('partner.weekOwed.body', { steps: 1 }))).toBe('For 1 step your people did on parcels it sold. It is paid by bank transfer, and you are told here when.');
   });
 
+  it('in Arabic, each figure is written with 0-9, the digits on the sticker and in a code (2026-12-22)', () => {
+    const ar = noticeIn('ar', owed());
+    expect(ar.title).not.toBe(owed().title);
+    expect(ar.title).not.toMatch(/[\u0660-\u0669\u06F0-\u06F9]/);
+    expect(ar.title).toContain(new Intl.NumberFormat('ar-u-nu-latn', { style: 'currency', currency: 'EUR' }).format(40));
+    expect(ar.title).toMatch(/2026/);
+    // Plain 'ar' writes 0-9 in today's ICU, but ar-EG and ar-SA, and older ICU, write Arabic-Indic: the tag says it outright.
+    expect(intlOf('ar')).toBe('ar-u-nu-latn');
+    expect(intlOf('fr')).toBe('fr');
+  });
+
   it('in another language, each figure written that language’s way', () => {
     const bg = noticeIn('bg', owed());
     expect(bg.title).toBe(`SeeBuyGet Nederland ви дължи ${new Intl.NumberFormat('bg', { style: 'currency', currency: 'EUR' }).format(40)} за седмицата от ${new Intl.DateTimeFormat('bg', { dateStyle: 'medium', timeZone: 'UTC' }).format(Date.UTC(2026, 10, 22))} до ${new Intl.DateTimeFormat('bg', { dateStyle: 'medium', timeZone: 'UTC' }).format(Date.UTC(2026, 10, 28))}`);
@@ -150,9 +166,10 @@ describe('saying a notice', () => {
 
   it('the language is the app’s, where notices are written in it', () => {
     expect(noticeLangOf('bg')).toBe('bg');
+    for (const lang of LANGS) expect(noticeLangOf(lang)).toBe(lang);
     expect(noticeLangOf('nl-NL')).toBe('nl');
     expect(noticeLangOf(['sw'])).toBe('sw');
-    expect(noticeLangOf('fr')).toBeUndefined();
+    expect(noticeLangOf('de')).toBeUndefined();
     expect(noticeLangOf(undefined)).toBeUndefined();
   });
 });
@@ -175,7 +192,7 @@ describe('the bell and the phone', () => {
     expect(read).not.toHaveProperty('say');
     // The welcome too: the first read of a driver's bell, in Kiswahili.
     expect(controller.inbox(driver, asked('sw')).items.find((n) => n.kind === 'welcome')).toMatchObject({ title: 'Taarifa zako zinafika hapa' });
-    expect(controller.inbox(driver, asked('fr')).items.find((n) => n.kind === 'welcome')).toMatchObject({ title: welcomeNotice('driver').title });
+    expect(controller.inbox(driver, asked('de')).items.find((n) => n.kind === 'welcome')).toMatchObject({ title: welcomeNotice('driver').title });
   });
 
   it('each phone is pushed in the language its app had when it turned notifications on, and is never given the phrases', async () => {

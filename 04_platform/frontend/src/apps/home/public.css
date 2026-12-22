@@ -69,8 +69,8 @@
 .pub__in {
   max-width: 74rem;
   margin: 0 auto;
-  padding-left: max(16px, var(--sa-l));
-  padding-right: max(16px, var(--sa-r));
+  padding-inline-start: max(16px, var(--sa-l));
+  padding-inline-end: max(16px, var(--sa-r));
 }
 
 /* -------------------------------------------------------------- the top -- */
@@ -295,7 +295,7 @@ html[data-help-theme='dark'] .pub--help .pbtn--primary {
   --p-body: 'Source Sans 3', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-family: var(--p-body);
   position: fixed;
-  right: 0.75rem;
+  inset-inline-end: 0.75rem;
   z-index: 60;
   min-width: 12rem;
   padding: 0.6rem 0.9rem;
@@ -640,7 +640,7 @@ html:has(.pub__top) {
 /* The stamp sits on the label's foot, where it covers nothing a reader needs. */
 .fr__stamp {
   position: absolute;
-  right: 0.8rem;
+  inset-inline-end: 0.8rem;
   bottom: 0.6rem;
   transform: rotate(-6deg);
   border: 3px solid var(--p-stamp);
@@ -1080,7 +1080,7 @@ html:has(.pub__top) {
 }
 
 .pub__langs .pub__footh {
-  margin: 0 0.25rem 0 0;
+  margin-block: 0 0; margin-inline: 0 0.25rem;
 }
 
 .pub__langs a {

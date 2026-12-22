@@ -369,7 +369,7 @@
 /* 2026-12-03 — the loads one order was split into, with this one marked: no sheet drew either (src/apps/classes.test.ts). */
 .loads {
   margin: 8px 0 0;
-  padding-left: 20px;
+  padding-inline-start: 20px;
   color: var(--tx2);
   font-size: 15px;
   line-height: 1.5;

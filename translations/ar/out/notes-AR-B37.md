@@ -1,0 +1,14 @@
+- sort fee → رسوم الفرز; receiving fee (store bulk) → رسوم الاستقبال; ceiling → الحد الأقصى
+- bag passed on unopened → كيس يُمرَّر دون فتح
+- floor (of the hub) → أرضية المركز; the hub's owner → مالك المركز
+- list figure → الرقم المعتمد في قائمة الشركة
+- pallet, carton, cage, sack → منصة، كرتونة، قفص، جوال
+- SeeBuyGet operations → فريق عمليات SeeBuyGet; held → محتجز; report → بلاغ / أبلغ عنه
+- badge (driver's) → الشارة; the driver's pass → تصريح السائق; bus (hub-to-hub vehicle) → حافلة
+- customs shelf → رف الجمارك
+- free time / free window → المهلة المجانية; slot → خانة; shelf → رف
+- shelving pay → أجر الرفّ; take-in pay → أجر القبول; pay (for a step) → أجر
+- give up (a parcel) → التخلي عن الطرد; close (staff close it) → يغلقه الفريق
+- control tower → برج المراقبة
+- till → الدرج
+- way back (return) → الإرجاع

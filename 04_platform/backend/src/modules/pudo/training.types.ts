@@ -23,7 +23,7 @@ import type { StaffRole } from '../../foundation/auth/staff-roles';
  *   own people are its own record.
  */
 
-export const TRAINING_LANGS = ['en', 'nl', 'sw', 'am', 'bg'] as const;
+export const TRAINING_LANGS = ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'] as const;
 export type TrainingLang = (typeof TRAINING_LANGS)[number];
 
 /** Whose module it is: the app it is taken in. */

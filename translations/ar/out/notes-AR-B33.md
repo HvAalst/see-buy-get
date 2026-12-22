@@ -1,0 +1,13 @@
+- trading licence → الرخصة التجارية; operator licence → رخصة التشغيل; scale stamp → ختم الميزان; county inspector → مفتش المقاطعة
+- “First time here, or forgot your PIN?” → “أول مرة هنا، أو نسيت رمز PIN؟”
+- clearing agent → مخلّص جمركي; Clearing desk → مكتب التخليص; authorisation → تفويض; forwarder → وكيل الشحن
+- load carriers (pallets, cages) → حاملات الحمولة
+- package (inbound) → وحدة لوجستية; Coming in → القادمة
+- detention → مهلة الاحتجاز خارج المحطة; demurrage → مهلة التخزين داخل المحطة (in sentences: الاحتجاز / غرامة التأخير في المحطة); shipping line → الخط الملاحي; box → الحاوية; gate → البوابة
+- verified gross mass → الكتلة الإجمالية الموثقة; weighbridge → ميزان الشاحنات
+- duty → الرسوم (الجمركية); customs hold → حجز جمركي; release by customs → الإفراج الجمركي
+- Connect your shop system → ربط نظام متجرك; live key → مفتاح حقيقي; publishable → قابل للنشر
+- GS1 prefix → بادئة GS1; labels (GS1) → بطاقات الشحن
+- UTC → بالتوقيت العالمي
+- Training (console) → التدريب; the console → لوحة التحكم
+- cut-off → موعد الإغلاق

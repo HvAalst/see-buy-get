@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { setLocale } from './i18n';
+import { setLocale, translatedLocales } from './i18n';
 import { defaultReaderLanguage, readerLanguages } from './readerLanguage';
 import { personLoadBody, EMPTY_PERSON_LOAD } from '../apps/genesis/personLoads';
 
@@ -14,7 +14,9 @@ describe('the language a receiver reads', () => {
 
   it('is one the server writes emails in, the sender’s own by default — English where theirs is none of them', () => {
     expect(readerLanguages()).toContain('en');
-    for (const l of readerLanguages()) expect(['en', 'sw', 'nl', 'am', 'bg']).toContain(l);
+    for (const l of readerLanguages()) expect(['en', 'sw', 'nl', 'am', 'bg', 'fr', 'ar']).toContain(l);
+    // 2026-12-22 — and every language the apps are written in is offered: French and Arabic emails are written too.
+    for (const l of translatedLocales()) expect(readerLanguages()).toContain(l);
     expect(defaultReaderLanguage()).toBe('en');
     setLocale('sw');
     expect(defaultReaderLanguage()).toBe('sw');

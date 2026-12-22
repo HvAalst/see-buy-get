@@ -1,0 +1,12 @@
+# Notes FR-B20 (tower.10-13)
+- case (console case/flag) → dossier ; flag → alerte ; escalated → remonté ; take / let go → Prendre / Abandonner
+- price card → grille de prix ; fixed card → grille fixe ; zones card → grille par zones ; bands → tranches ; surcharge → supplément
+- regulator → autorité de régulation ; filed / cleared → déposée / validée
+- price group → groupe de prix ; area (zone map) → secteur ; pin → repère
+- rule states: Enforced / Warn only / On hold → Appliquée / Avertir seulement / En suspens ; set aside → écartée
+- sign-in code route → voie ; text (SMS) → SMS
+- shelf (files) → espace ; bin → corbeille ; folder → dossier ; flyer → prospectus
+- figures → chiffres ; split by → ventilé par ; tick list → liste de contrôle ; hand-out → fiche
+- forwarder or haulier → transitaire ou transporteur routier ; customs warehouse → entrepôt sous douane
+- clean record → casier vierge ; vetting → vérification ; box (disposal) → boîte ; tuktuk → tricycle
+- protocol → protocole ; payment held → paiement retenu ; release a lesson → valider

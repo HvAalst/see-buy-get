@@ -187,7 +187,7 @@ export function SortScreen({ state, actions, sbg }: SortScreenProps) {
         <Card title={t('mdp.tamper.heldHere', { count: held.length })} tone="soft">
           <Listing rows={held} words={(p) => [p.parcelId, p.held ? heldLine(p.held, t) : '']}>
             {(shown) => (
-              <ul class="hint" style="padding-left:18px;margin:0">
+              <ul class="hint" style="padding-inline-start:18px;margin:0">
                 {shown.map((p) => (
                   <li key={p.parcelId}>
                     <b class="mono">{p.parcelId}</b> — {p.held ? heldLine(p.held, t) : ''}

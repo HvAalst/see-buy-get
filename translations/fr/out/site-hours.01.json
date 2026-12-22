@@ -1,0 +1,9 @@
+{
+ "fleet.sites.opens": "Ouverture",
+ "fleet.sites.closes": "Fermeture",
+ "fleet.sites.dayRun": "{from}–{to}",
+ "fleet.sites.openRun": "{days} {hours}",
+ "fleet.sites.closedRun": "{days} fermé",
+ "fleet.sites.baysCount": "{n, plural, one {# quai} other {# quais}}",
+ "fleet.sites.loadsLine": "Chargement : {what}"
+}

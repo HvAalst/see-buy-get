@@ -252,7 +252,7 @@ function CaseDetail({ row, state, actions, onActed, onClose }: { row: FlagCaseRo
         </div>
         <p>{row.detail}</p>
         {row.follows ? <p class="chint">{t('tower.cases.follows')}</p> : null}
-        <ol class="chint" style="padding-left:18px;margin:10px 0">
+        <ol class="chint" style="padding-inline-start:18px;margin:10px 0">
           {row.history.map((e, i) => (
             <li key={i}>
               <span class="ctbl__sub">{new Date(e.at).toLocaleString(readerLocale())}</span> {eventLine(e, t)}

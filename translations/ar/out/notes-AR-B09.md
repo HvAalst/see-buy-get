@@ -1,0 +1,12 @@
+- slot (shelf) → خانة; shelf → رف; bundle slot → خانة مجمّعة; row/column → صف/عمود
+- bay (hub floor) → رصيف; tote → كيس (قابل لإعادة الاستخدام); pallet / cage / crate → منصة / قفص / صندوق
+- pass (driver's pass / badge) → تصريح / شارة
+- hold / held (goods) → احتجاز / محتجز; let go → إطلاق سراح / أُفرج عنه
+- tampering → "تبدو مفتوحة" (goods that look opened)
+- slide-up (sheet) → نافذة منزلقة / ورقة منزلقة
+- thermal printer → طابعة حرارية
+- seal (coded) → ختم مرمّز; ISO class → فئة
+- package (SSCC) → وحدة لوجستية; forwarder → شاحن بضائع وسيط
+- haulier → ناقل / شركة نقل بالشاحنات
+- adviser (AI) → مستشار; planner → المخطِّط; plan → خطة
+- Quoted UI labels kept in English inside “…” as the brief requires

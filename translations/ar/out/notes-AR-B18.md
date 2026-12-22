@@ -1,0 +1,16 @@
+- sister company → الشركة الشقيقة; mother company → الشركة الأم
+- staff member (second person approves) → عضو (ثانٍ) من الفريق
+- Where we operate / Presence → «أماكن عملنا»
+- Rates & tax → الأسعار والضرائب; Papers → الأوراق
+- hazard → خطر; clear a hazard → إزالة; strike a paper → إبطال الورقة
+- lane (market) → خط (الخطوط); haulier/carrier operator → ناقل / مشغّل شركة نقل
+- handshake (pilot) → المصافحة; median → وسيط
+- fingerprint → بصمة; chain link → حلقة; block → كتلة
+- sack → جوال; carton → كرتونة; pallet → منصة نقالة; roll cage → عربة نقل
+- stand-in (test provider) → البديل التجريبي
+- uphold / uphold in part / reject (claim) → قبول المطالبة / قبول جزئي / رفض; award → تعويض; claimant → مقدّم المطالبة
+- bond (operating bond) → كفالة; vetting → تدقيق
+- good until → ساري حتى; lapsed → منتهية
+- hands (partner's shops/hubs/drivers) → أيديه
+- kit → التجهيزات; tick list → قائمة التحقق
+- walk-up cash → نقد بدون حجز; our cut → حصتنا

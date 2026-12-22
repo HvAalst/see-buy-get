@@ -32,3 +32,5 @@ Thumbs.db
 
 # scripts/app.sh: dev-mode pids and logs
 .run/
+# translation tool cache (rebuilt by translations/tools/extract.cjs)
+translations/tools/.bundles/

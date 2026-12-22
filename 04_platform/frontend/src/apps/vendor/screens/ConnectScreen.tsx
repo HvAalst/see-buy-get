@@ -37,7 +37,7 @@ export function ConnectScreen({ state, actions, developer = false }: { state: Ve
 
       {developer ? null : (
       <Card title={t('vendor.connect.youTitle')}>
-        <ol class="t-body" style="margin:0;padding-left:20px">
+        <ol class="t-body" style="margin:0;padding-inline-start:20px">
           <li>{t('vendor.connect.you1')}</li>
           <li>{t('vendor.connect.you2')}</li>
           <li>{t('vendor.connect.you3')}</li>

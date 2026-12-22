@@ -1,0 +1,6 @@
+- stopped (a place) → موقوف / أوقف; lift the stop → رفع الإيقاف
+- closure (shop closed for dates) → إغلاق
+- opening hours → ساعات العمل
+- operator key → مفتاح المشغّل
+- breakdown (vehicle) → عطل
+- week limit hours → حد ساعات الأسبوع

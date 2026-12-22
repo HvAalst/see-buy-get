@@ -361,7 +361,7 @@ function RuleCard({
               <b>{numberName(n.key, t)}</b>: {n.value}
               {n.value !== n.written ? ` · ${t('tower.rules.number.written', { written: n.written })}` : ''}
               {writer && open === null ? (
-                <span style="margin-left:8px">
+                <span style="margin-inline-start:8px">
                   <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={working} onClick={() => start({ kind: 'number', key: n.key })}>
                     {t('tower.rules.number.change')}
                   </button>

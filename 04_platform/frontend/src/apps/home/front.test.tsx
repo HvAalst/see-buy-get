@@ -9,6 +9,7 @@ import { FAQ_GROUPS, WelcomeScreen } from './screens/WelcomeScreen';
 import type { HomeActions } from './useHomeApp';
 import { RolesScreen } from './screens/RolesScreen';
 import { ROLES, roleMeta } from './logic';
+import { ALL_PAGE_LOCALES } from './sitePaths';
 
 /*
  * THE FRONT PAGE, RESTYLED. What is held to here: the page as it is built (no network, no device) states nothing the
@@ -164,7 +165,7 @@ describe('the front page', () => {
     expect(groups.slice(0, 3).flatMap(hrefs)).toEqual(hrefs(columns));
     expect(hrefs(columns)).toEqual(expect.arrayContaining(['/send/', '/help/', '/help/contact/', '/terms/', '/privacy/', '/cookies/']));
     expect(groups[3]).toContain('class="pub__langs"');
-    expect(groups[3].match(/hreflang="/g)).toHaveLength(5);
+    expect(groups[3].match(/hreflang="/g)).toHaveLength(ALL_PAGE_LOCALES.length);
   });
 
   it('draws the row on a phone only: a tap target of 44 px at least, and the open one marked by a rule and a turned chevron', () => {

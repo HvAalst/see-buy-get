@@ -127,7 +127,7 @@ describe('the bell, the phone and the language kept', () => {
     call(driver, 'en');
     expect(readers.of(driver.personDid)).toMatchObject({ lang: 'en' });
     // A language no notice is written in changes nothing.
-    call(driver, 'fr');
+    call(driver, 'de');
     expect(readers.of(driver.personDid)?.lang).toBe('en');
     // A business's member: the person, never the business they read for; our staff and an unsigned call: nobody.
     const member = { role: 'business', did: 'did:glos:business-acme', personDid: 'did:glos:person-ben', actorName: 'Ben' } as IntrospectionResult;

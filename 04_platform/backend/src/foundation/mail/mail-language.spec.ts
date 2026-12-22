@@ -9,7 +9,7 @@ import { andList, listOf, orList, said } from '../../modules/pudo/notice-words/s
  * there — the whole email in that language, never a raw key, a place left unfilled or an English fallback; and English is
  * what it always was (the byte-for-byte comparison of every email before and after was made when the templates were turned).
  */
-const LANGS = ['sw', 'nl', 'am', 'bg'] as const;
+const LANGS = ['sw', 'nl', 'am', 'bg', 'fr', 'ar'] as const;
 const samples = (Object.keys(MAIL_TEMPLATES) as MailTemplateId[]).flatMap((id) => {
   const def = MAIL_TEMPLATES[id];
   return [{ id, key: 'sample', sample: def.sample }, ...(def.also ?? []).map((v) => ({ id, key: v.key, sample: v.sample }))];
@@ -17,6 +17,14 @@ const samples = (Object.keys(MAIL_TEMPLATES) as MailTemplateId[]).flatMap((id) =
 const textOf = (doc: ReturnType<typeof writeMail>): string => JSON.stringify(doc);
 
 describe('every email in the reader’s language', () => {
+  it('in Arabic, an email reads right to left, and the drawn mark keeps its order (2026-12-22)', () => {
+    const ar = renderMail('password-reset', MAIL_TEMPLATES['password-reset'].sample, undefined, { lang: 'ar' });
+    expect(ar.html).toContain('<html lang="ar" dir="rtl">');
+    const fr = renderMail('password-reset', MAIL_TEMPLATES['password-reset'].sample, undefined, { lang: 'fr' });
+    expect(fr.html).toContain('<html lang="fr">');
+    expect(fr.html).not.toContain('dir="rtl"');
+  });
+
   it('every template is written in phrases', () => {
     const unphrased = (Object.keys(MAIL_TEMPLATES) as MailTemplateId[]).filter((id) => !MAIL_TEMPLATES[id].phrased);
     expect(unphrased).toEqual([]);
@@ -60,7 +68,7 @@ describe('every email in the reader’s language', () => {
   it('a language no email is written in is English, as is no language at all', () => {
     const def = MAIL_TEMPLATES['password-reset'];
     const english = writeMail(def, def.sample);
-    expect(writeMail(def, def.sample, { lang: 'fr' })).toEqual(english);
+    expect(writeMail(def, def.sample, { lang: 'de' })).toEqual(english);
     expect(writeMail(def, def.sample, { lang: 'en' })).toEqual(english);
     expect(english.lang).toBeUndefined();
   });

@@ -56,7 +56,7 @@ describe('the word files', () => {
       const locale = path.split('/')[2];
       byLocale.set(locale, Object.assign(byLocale.get(locale) ?? {}, file.words));
     }
-    expect([...byLocale.keys()].sort()).toEqual(['am', 'bg', 'nl', 'sw']);
+    expect([...byLocale.keys()].sort()).toEqual(['am', 'ar', 'bg', 'fr', 'nl', 'sw']);
     const problems: string[] = [];
     for (const [locale, words] of byLocale) {
       for (const key of Object.keys(english)) {
@@ -104,6 +104,15 @@ describe('the word files', () => {
       sw: ['ethiopia', 'float', 'vat'],
       am: ['vat'],
       bg: [],
+      fr: [
+        'administration', 'article', 'articles', 'badge', 'bus', 'cage', 'cages', 'carton', 'cartons', 'clients', 'code', 'contact', 'conversations',
+        'cookies', 'copies', 'corridor', 'corridors', 'date', 'dates', 'diesel', 'dimensions', 'distance', 'documents', 'export', 'exports', 'finance',
+        'fragile', 'guide', 'h', 'hub', 'hubs', 'import', 'imports', 'indigo', 'instructions', 'intact', 'licence', 'licences', 'litres', 'marketing',
+        'message', 'messages', 'min', 'mobile', 'money', 'net', 'note', 'notes', 'notifications', 'ok', 'orange', 'page', 'pages', 'photos', 'port',
+        'questions', 'rural', 'services', 'simple', 'sites', 'situations', 'source', 'spam', 'standard', 'test', 'tests', 'total', 'train', 'tuk-tuk',
+        'type', 'urgent', 'version', 'versions', 'via', 'violet', 'volume', 'voyage', 'zone', 'zones',
+      ],
+      ar: [],
     };
     const wordsIn = (text: string) =>
       (

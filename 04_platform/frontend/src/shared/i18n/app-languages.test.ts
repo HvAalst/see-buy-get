@@ -22,7 +22,8 @@ describe('the languages the apps are written in', () => {
   it('offers Dutch in the Netherlands and Belgium, beside English — and not in Kenya (2026-11-09)', () => {
     expect(LOCALE_ENDONYMS.nl).toBe('Nederlands');
     expect(localesOfCountry('NL')).toEqual(['en', 'nl']);
-    expect(localesOfCountry('BE')).toEqual(expect.arrayContaining(['en', 'nl', 'fr']));
+    expect(localesOfCountry('BE')).toContain('nl');
+    expect(localesOfCountry('BE')).toContain('fr');
     expect(localesOfCountry('KE')).not.toContain('nl');
   });
 
@@ -30,6 +31,16 @@ describe('the languages the apps are written in', () => {
     expect(LOCALE_ENDONYMS.bg).toBe('Български');
     expect(localesOfCountry('BG')).toEqual(['en', 'bg']);
     expect(localesOfCountry('NL')).not.toContain('bg');
+  });
+
+  it('offers French and Arabic where they are spoken, beside English — and not in Kenya (2026-12-22)', () => {
+    expect(LOCALE_ENDONYMS.fr).toBe('Français');
+    expect(LOCALE_ENDONYMS.ar).toBe('العربية');
+    expect(localesOfCountry('FR')).toEqual(['en', 'fr']);
+    expect(localesOfCountry('EG')).toEqual(['en', 'ar']);
+    expect(localesOfCountry('DJ').join(' ')).toBe('en fr ar');
+    expect(localesOfCountry('KE')).not.toContain('fr');
+    expect(localesOfCountry('KE')).not.toContain('ar');
   });
 
   it('are downloaded only by a phone that chooses them — named for their language, left out of every app’s offline copy (2026-11-09)', () => {

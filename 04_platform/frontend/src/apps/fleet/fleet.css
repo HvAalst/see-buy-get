@@ -192,7 +192,7 @@
 .photos__x {
   position: absolute;
   top: -6px;
-  right: -6px;
+  inset-inline-end: -6px;
   width: 24px;
   height: 24px;
   display: flex;
@@ -289,7 +289,7 @@
 }
 .upload__lines {
   margin: 8px 0 0;
-  padding-left: 18px;
+  padding-inline-start: 18px;
   font-size: 14px;
   color: var(--tx2);
 }
@@ -491,7 +491,7 @@
 .plan__stop .btn {
   width: auto;
   align-self: flex-start;
-  padding-left: 0;
+  padding-inline-start: 0;
 }
 .plan__byhand {
   display: flex;
@@ -551,7 +551,7 @@
 }
 .adviser__changed ul {
   margin: 4px 0 0;
-  padding-left: 18px;
+  padding-inline-start: 18px;
 }
 .adviser__same {
   margin: 8px 0 0;
@@ -581,8 +581,8 @@
 .split__n .btn {
   width: 44px;
   min-width: 44px;
-  padding-left: 0;
-  padding-right: 0;
+  padding-inline-start: 0;
+  padding-inline-end: 0;
   justify-content: center;
 }
 .split .orders__acts {
@@ -632,14 +632,14 @@
   border-radius: 0;
   box-shadow: none;
   padding: 10px 6px;
-  border-left: 1px solid var(--bd);
+  border-inline-start: 1px solid var(--bd);
 }
 .app--sections .tile:first-child {
-  border-left: 0;
+  border-inline-start: 0;
 }
 @media (max-width: 420px) {
   .app--sections .tiles--5 .tile:nth-child(3n + 1) {
-    border-left: 0;
+    border-inline-start: 0;
   }
   /* The line between the two lines of figures runs under the whole first line, not only over the two below it. */
   .app--sections .tiles--5 .tile:nth-child(-n + 3) {

@@ -17,7 +17,7 @@ import { NOTICE_EN, NOTICE_TRANSLATIONS, type NoticeKey } from './catalog';
  */
 
 /** The languages a notice can be said in: English, and every language its phrases are written in. */
-export const NOTICE_LANGS = ['en', 'sw', 'nl', 'am', 'bg'] as const;
+export const NOTICE_LANGS = ['en', 'sw', 'nl', 'am', 'bg', 'fr', 'ar'] as const;
 export type NoticeLang = (typeof NOTICE_LANGS)[number];
 
 /** A phrase of the catalogue, and what goes into its places. */
@@ -291,13 +291,17 @@ export function showIn(lang: NoticeLang, v: Shown): string {
   return lang === 'en' ? v.en : (shownIn(lang, v) ?? v.en);
 }
 
+/** 2026-12-22 — Arabic writes its figures with 0-9, the digits on the sticker and in a code (the apps do the same: frontend shared/i18n). */
+export const intlOf = (lang: NoticeLang): string => (lang === 'ar' ? 'ar-u-nu-latn' : lang);
+
 /** A figure written the way a language writes it; the sender's English where its value cannot be written. */
 function shownIn(lang: NoticeLang, v: Shown): string | undefined {
+  const tag = intlOf(lang);
   try {
-    if (v.money) return new Intl.NumberFormat(lang, { style: 'currency', currency: v.money.currency }).format(v.money.amount);
+    if (v.money) return new Intl.NumberFormat(tag, { style: 'currency', currency: v.money.currency }).format(v.money.amount);
     if (v.number !== undefined) {
       const fixed = v.decimals !== undefined ? { minimumFractionDigits: v.decimals, maximumFractionDigits: v.decimals } : undefined;
-      return Number.isFinite(v.number) ? new Intl.NumberFormat(lang, fixed).format(v.number) : undefined;
+      return Number.isFinite(v.number) ? new Intl.NumberFormat(tag, fixed).format(v.number) : undefined;
     }
     if (v.country) {
       const name = /^[A-Z]{2}$/.test(v.country) ? new Intl.DisplayNames([lang], { type: 'region' }).of(v.country) : undefined;
@@ -305,19 +309,19 @@ function shownIn(lang: NoticeLang, v: Shown): string | undefined {
     }
     if (v.month) {
       const m = /^(\d{4})-(\d{2})$/.exec(v.month);
-      return m ? new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(Date.UTC(Number(m[1]), Number(m[2]) - 1, 1)) : undefined;
+      return m ? new Intl.DateTimeFormat(tag, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(Date.UTC(Number(m[1]), Number(m[2]) - 1, 1)) : undefined;
     }
     if (v.day) {
       const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v.day);
       const style: Intl.DateTimeFormatOptions = v.weekday ? { weekday: 'long', day: 'numeric', month: 'long' } : { dateStyle: 'medium' };
-      return m ? new Intl.DateTimeFormat(lang, { ...style, timeZone: 'UTC' }).format(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))) : undefined;
+      return m ? new Intl.DateTimeFormat(tag, { ...style, timeZone: 'UTC' }).format(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))) : undefined;
     }
     const iso = v.at ?? v.clock;
     if (iso) {
       const d = new Date(iso);
       if (Number.isNaN(d.getTime())) return undefined;
       const style: Intl.DateTimeFormatOptions = v.at ? { dateStyle: 'medium', timeStyle: 'short' } : { timeStyle: 'short' };
-      const text = new Intl.DateTimeFormat(lang, { ...style, timeZone: v.zone ?? 'UTC' }).format(d);
+      const text = new Intl.DateTimeFormat(tag, { ...style, timeZone: v.zone ?? 'UTC' }).format(d);
       return v.zone ? text : `${text} UTC`;
     }
   } catch {

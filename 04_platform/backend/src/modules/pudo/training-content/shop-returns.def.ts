@@ -1,6 +1,8 @@
 import type { TrainingModule } from '../training.types';
 import { am as shopReturnsAm } from './shop-returns.am';
 import { bg as shopReturnsBg } from './shop-returns.bg';
+import { fr as shopReturnsFr } from './shop-returns.fr';
+import { ar as shopReturnsAr } from './shop-returns.ar';
 import { en as shopReturnsEn } from './shop-returns.en';
 import { nl as shopReturnsNl } from './shop-returns.nl';
 import { sw as shopReturnsSw } from './shop-returns.sw';
@@ -61,7 +63,7 @@ export const SHOP_RETURNS: TrainingModule = {
     ],
     draw: 8,
     passPercent: 80,
-    langs: ['en', 'nl', 'sw', 'am', 'bg'],
+    langs: ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'],
   },
-  words: { en: shopReturnsEn, nl: shopReturnsNl, sw: shopReturnsSw, am: shopReturnsAm, bg: shopReturnsBg },
+  words: { en: shopReturnsEn, nl: shopReturnsNl, sw: shopReturnsSw, am: shopReturnsAm, bg: shopReturnsBg, fr: shopReturnsFr, ar: shopReturnsAr },
 };

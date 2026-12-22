@@ -1,6 +1,8 @@
 import type { TrainingModule } from '../training.types';
 import { am as shopFloatAm } from './shop-float.am';
 import { bg as shopFloatBg } from './shop-float.bg';
+import { fr as shopFloatFr } from './shop-float.fr';
+import { ar as shopFloatAr } from './shop-float.ar';
 import { en as shopFloatEn } from './shop-float.en';
 import { nl as shopFloatNl } from './shop-float.nl';
 import { sw as shopFloatSw } from './shop-float.sw';
@@ -59,7 +61,7 @@ export const SHOP_FLOAT: TrainingModule = {
     ],
     draw: 8,
     passPercent: 80,
-    langs: ['en', 'nl', 'sw', 'am', 'bg'],
+    langs: ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'],
   },
-  words: { en: shopFloatEn, nl: shopFloatNl, sw: shopFloatSw, am: shopFloatAm, bg: shopFloatBg },
+  words: { en: shopFloatEn, nl: shopFloatNl, sw: shopFloatSw, am: shopFloatAm, bg: shopFloatBg, fr: shopFloatFr, ar: shopFloatAr },
 };

@@ -182,7 +182,7 @@ export function RouteRow({ r, nameOf, writer, busy, onAct, setUp }: { r: BorderR
       </p>
       {r.proposedBy && r.proposedAt ? <p class="chint">{t('tower.abroad.proposedBy', { who: r.proposedBy, when: momentWords(r.proposedAt) })}</p> : null}
       {r.approvedBy && r.approvedAt && r.state === 'on' ? <p class="chint">{t('tower.abroad.approvedBy', { who: r.approvedBy, when: momentWords(r.approvedAt) })}</p> : null}
-      <ul style="margin:6px 0 0;padding-left:20px">
+      <ul style="margin:6px 0 0;padding-inline-start:20px">
         {r.conditions.map((c) => (
           <li key={c.key} class={c.met ? 'chint' : 'cerr'}>
             {c.met ? '✓ ' : '✗ '}
@@ -326,7 +326,7 @@ export function RouteRow({ r, nameOf, writer, busy, onAct, setUp }: { r: BorderR
       {writer ? (
         <p style="margin-top:8px">
           {routeActs(r).map((a) => (
-            <button key={a} type="button" class={`cbtn${a === 'approve' || a === 'propose' ? '' : ' cbtn--ghost'}`} style="margin-right:6px" disabled={busy !== null} onClick={() => onAct(r.from, r.to, a)}>
+            <button key={a} type="button" class={`cbtn${a === 'approve' || a === 'propose' ? '' : ' cbtn--ghost'}`} style="margin-inline-end:6px" disabled={busy !== null} onClick={() => onAct(r.from, r.to, a)}>
               {word[a]}
             </button>
           ))}
@@ -381,7 +381,7 @@ function ArrivalPanel({
       <p class="chint" style="margin-top:8px">
         <b>{t('tower.abroad.airports')}</b>
       </p>
-      <ul style="margin:4px 0 0;padding-left:20px">
+      <ul style="margin:4px 0 0;padding-inline-start:20px">
         {a.airports.map((ap) => (
           <li key={ap.code} style="margin-top:8px">
             <b>{ap.code}</b> <span class={ctag(ap.open ? 'ok' : 'quiet')}>{t(ap.open ? 'tower.abroad.airportOpen' : 'tower.abroad.airportBlocked')}</span>
@@ -395,7 +395,7 @@ function ArrivalPanel({
             )}
             {ap.lapsed ? <p class="cerr">{t('tower.abroad.lapsed')}</p> : null}
             {writer && api ? (
-              <span style="margin-left:8px">
+              <span style="margin-inline-start:8px">
                 <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy !== null} onClick={() => void change(`${c}:${ap.code}:open`, () => api.setBorderAirport(c, ap.code, { open: !ap.open, ...by }) as Promise<Answer>)}>
                   {t(ap.open ? 'tower.abroad.blockIt' : 'tower.abroad.openIt')}
                 </button>{' '}

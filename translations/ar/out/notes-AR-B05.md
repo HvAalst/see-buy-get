@@ -1,0 +1,20 @@
+- dashboard (of a vehicle) → لوحة القيادة; frame (bicycle) → الهيكل
+- sticker "coupling code" → رمز الربط
+- tick (a checklist item) → وضع علامة
+- claim (a load) → طلب (يطلب حمولة); claimed → مطلوبة
+- consignment note (the note) → سند الشحن; reservation (driver's remark on it) → تحفّظ
+- freight (as a board of loads) → شحن البضائع; load safety check → فحص سلامة الحمولة
+- tower → برج المراقبة; operations (SeeBuyGet operations) → عمليات SeeBuyGet
+- hand-over of a bag → تسليم; read a seal → قراءة الختم
+- badge (driver's pass) → بطاقة; “Show my badge” → “عرض بطاقتي”
+- “Write to us” → “راسلنا”; “Forgot your PIN?” → “نسيت رمز PIN؟”; “I could not deliver” → “تعذّر التسليم”
+- “Let go” (held by police) → “تم الإفراج”
+- “This is not me” → “هذه ليست أنا”; “Send both to SeeBuyGet” → “إرسال الاثنتين إلى SeeBuyGet”
+- “Who you contract with” → “من تتعاقد معه”; “Your fleet” → “شركة النقل الخاصة بك”
+- “Cargo intact” → “الشحنة سليمة”
+- “Loads near me” → “حمولات قربي”; “Add new route” → “إضافة مسار جديد”; “Find it on the map” → “ابحث عنه على الخريطة”
+- odometer → عداد المسافة; wake (for jobs) → إيقاظ; snooze → تأجيل; take a break → أخذ استراحة
+- package (unit counted on the note, driver.found) → وحدة
+- air waybill → بوليصة الشحن الجوي; handler (airport shed) → الجهة المناولة
+- reach (driver's search range) → المدى; market → السوق
+- on duty → في الخدمة; hours/minutes abbreviations in compact lines: س / د / ث

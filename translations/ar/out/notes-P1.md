@@ -1,0 +1,15 @@
+- dispute/report → تقرير; "report it" (a seal/bag problem) → أبلغ عنه / بلاغ
+- quotation / offer of a price → عرض سعر; proforma invoice → فاتورة أولية
+- levy of the state → رسم حكومي; duty and taxes → الرسوم الجمركية والضرائب
+- mobile money → المحفظة الهاتفية
+- tip (training) → نصيحة
+- helper (a person who helps carry) → مساعد
+- lift (elevator) → مصعد; tail-lift → رافعة خلفية
+- pin on the map → دبّوس
+- notification / bell → الإشعارات; push notification → إشعار فوري
+- counter staff → موظفو الكاونتر
+- "run out" (a code/declaration expires) → انتهت صلاحيته
+- relative time: m/h/d/w ago → قبل # د / س / ي / أ
+- colour names on shelf: amber → عنبري, teal → تركوازي, indigo → نيلي
+- security declaration → إقرار أمني
+- app names in the launcher (Shop, Hub, Store, Driver, Fleet, Business, Partner, Send) left in Latin

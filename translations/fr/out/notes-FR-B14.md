@@ -1,0 +1,11 @@
+# Notes FR-B14
+- package (refused part of a load) → unité logistique (per glossary)
+- Partner "kind" labels: shop → Point relais, driver (Courier) → Coursier, fleet → Transporteur
+- "hand" (a party owed money: shop/hub/driver) → intervenant
+- "bond" (fleet operating bond) → caution d’exploitation
+- transport operator’s licence → licence de transporteur
+- trade/business registration → immatriculation; certificate → certificat d’immatriculation
+- checkout → page de paiement; publishable key → clé publiable
+- riders in no fleet → coursier sans transporteur
+- cookies/terms/clearing agent: Conditions d’utilisation, commissionnaire en douane
+- floor (hub) → plateau; expeditor → expéditeur (importers, expeditors) 

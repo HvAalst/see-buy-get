@@ -1,0 +1,15 @@
+[
+  {
+    "key": "help.take-in-a-parcel.note7",
+    "part": "help-app.09",
+    "label": "Asked",
+    "want": [
+      "الطالب",
+      "المطلوب",
+      "طُلب",
+      "طلب التحقق"
+    ],
+    "english": "Before you take a walk-up in, read the sender the list of goods we never carry and ask whether anything in the parcel is on it. Tick “Asked” only when they say no. If something is, do not take it in.",
+    "now": "قبل أن تقبل طردًا بدون حجز، اقرأ على المرسِل قائمة البضائع التي لا ننقلها أبدًا واسأله هل في الطرد شيء منها. علّم “سُئل” فقط عندما يقول لا. وإذا كان فيه شيء منها، فلا تقبله."
+  }
+]

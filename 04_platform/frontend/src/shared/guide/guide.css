@@ -47,7 +47,7 @@
   width: 9px;
   height: 9px;
   margin-inline-end: 4px;
-  border-right: 2px solid var(--tx3, currentColor);
+  border-inline-end: 2px solid var(--tx3, currentColor);
   border-bottom: 2px solid var(--tx3, currentColor);
   transform: rotate(-45deg);
   transition: transform 0.15s ease;

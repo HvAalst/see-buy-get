@@ -2,6 +2,8 @@ import type { TrainingModule } from '../training.types';
 import { APP_MODULES } from './apps.defs';
 import { am as shopTakeInAm } from './shop-take-in.am';
 import { bg as shopTakeInBg } from './shop-take-in.bg';
+import { fr as shopTakeInFr } from './shop-take-in.fr';
+import { ar as shopTakeInAr } from './shop-take-in.ar';
 import { en as shopTakeInEn } from './shop-take-in.en';
 import { nl as shopTakeInNl } from './shop-take-in.nl';
 import { sw as shopTakeInSw } from './shop-take-in.sw';
@@ -61,9 +63,9 @@ export const TRAINING_MODULES: readonly TrainingModule[] = [
       ],
       draw: 8,
       passPercent: 80,
-      langs: ['en', 'nl', 'sw', 'am', 'bg'],
+      langs: ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'],
     },
-    words: { en: shopTakeInEn, nl: shopTakeInNl, sw: shopTakeInSw, am: shopTakeInAm, bg: shopTakeInBg },
+    words: { en: shopTakeInEn, nl: shopTakeInNl, sw: shopTakeInSw, am: shopTakeInAm, bg: shopTakeInBg, fr: shopTakeInFr, ar: shopTakeInAr },
   },
   {
     def: {

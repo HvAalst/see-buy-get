@@ -23,8 +23,8 @@ const REPO = resolve(FRONT, '../..');
 const BACK = resolve(FRONT, '../backend');
 const base = process.argv[2] ?? 'origin/main';
 const out = process.argv[3] ?? join(tmpdir(), 'words-to-check.html'); // never in the repository
-const LANGS = ['en', 'nl', 'sw', 'am', 'bg'];
-const NAMES = { en: 'English', nl: 'Nederlands', sw: 'Kiswahili', am: 'አማርኛ', bg: 'Български' };
+const LANGS = ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'];
+const NAMES = { en: 'English', nl: 'Nederlands', sw: 'Kiswahili', am: 'አማርኛ', bg: 'Български', fr: 'Français', ar: 'العربية' };
 
 const CAT = join(FRONT, 'src/shared/i18n/catalogs');
 const WORDS = join(FRONT, 'src/shared/i18n/words');

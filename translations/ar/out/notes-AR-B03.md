@@ -1,0 +1,17 @@
+- haulier → ناقل; booker (role) → موظف الحجز; viewer → مطّلع
+- forwarder (freight) → وكيل شحن; shipping line → خط ملاحة; vessel → سفينة; voyage → الرحلة البحرية
+- cut-off (gate/train/documents) → موعد إغلاق; latest acceptance time → آخر موعد للقبول
+- verified gross mass (VGM) → الكتلة الإجمالية المؤكدة
+- detention → رسوم التأخير في إعادة الحاوية; demurrage → رسوم الأرضية (free days → الأيام المجانية)
+- box (container, in exports) → الحاوية; weighbridge → ميزان الشاحنات
+- packing list → قائمة التعبئة; commercial invoice → الفاتورة التجارية; letter of credit → خطاب الاعتماد
+- consignee → المرسَل إليه; notify party → الطرف المُخطَر; to order → لأمر
+- shipper's letter of instruction → خطاب تعليمات الشاحن; export entry → بيان التصدير
+- registration certificate → شهادة التسجيل; registry → سجل الشركات
+- reservations (driver's notes on pickup) → تحفظات السائق; dispute → اعتراض
+- "secured" (air cargo security) → مؤمَّنة أمنيًا; regulated agent → وكيل معتمد
+- clearing licence → ترخيص التخليص; code of conduct → مدونة السلوك; authorisation (mandate) → تفويض
+- trade term (Incoterm) → الشرط التجاري; air waybill house → بوليصة فرعية
+- "one thing" counted → شيء/أشياء; client (of an agent) → عميل; book (client list) → دفتر
+- app name "SeeBuyGet Business" and nav "Business" left in Latin as app names
+- in the plural-only keys the checker warns "no ar script" (a checker quirk); the Arabic is there

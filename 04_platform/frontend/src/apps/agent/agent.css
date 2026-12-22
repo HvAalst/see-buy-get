@@ -27,7 +27,7 @@
   flex-direction: column;
   justify-content: center;
   gap: 2px;
-  text-align: left;
+  text-align: start;
   background: var(--bg);
   border: 1.5px solid var(--bd);
   border-radius: var(--r-ctl);
@@ -67,7 +67,7 @@
   width: 100%;
   min-height: 60px;
   padding: 10px 12px;
-  text-align: left;
+  text-align: start;
   background: var(--bg);
   border: 1.5px solid var(--bd);
   border-radius: var(--r-ctl);
@@ -89,7 +89,7 @@
 
 .pick__end {
   flex: none;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .pick__tick {
@@ -350,7 +350,7 @@
   content: '';
   position: absolute;
   top: 3px;
-  right: 3px;
+  inset-inline-end: 3px;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -649,11 +649,11 @@
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  padding: 0 16px 0 0;
+  padding-block: 0 0; padding-inline: 0 16px;
 }
 .app--sections .health + .health {
-  border-left: 1px solid var(--bd);
-  padding: 0 0 0 16px;
+  border-inline-start: 1px solid var(--bd);
+  padding-block: 0 0; padding-inline: 16px 0;
 }
 /* 14px, the floor of the kit (it was 12px here, and the wallet's own label above it is 14px). */
 .app--sections .health__label {

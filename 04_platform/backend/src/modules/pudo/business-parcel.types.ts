@@ -52,7 +52,7 @@ export class BusinessParcelDto {
   /** 2026-11-15 — the receiver's email and name: the collection code is emailed to them where the business chose it (plan R3). */
   @IsOptional() @IsEmail() @MaxLength(120) receiverEmail?: string;
   /** 2026-11-27 — the language the receiver reads: their emails are written in it (en, sw, nl, am, bg). */
-  @ApiPropertyOptional({ enum: RECEIVER_LANGS, description: 'The language the receiver reads (en, sw, nl, am, bg): the emails to them are written in it. Left out: English, unless they have an account of their own.' }) @IsOptional() @IsIn(RECEIVER_LANGS) receiverLanguage?: string;
+  @ApiPropertyOptional({ enum: RECEIVER_LANGS, description: 'The language the receiver reads (en, sw, nl, am, bg, fr, ar): the emails to them are written in it. Left out: English, unless they have an account of their own.' }) @IsOptional() @IsIn(RECEIVER_LANGS) receiverLanguage?: string;
   @IsOptional() @IsString() @MaxLength(80) receiverName?: string;
   @IsOptional() @IsBoolean() emailCode?: boolean;
   /** Measured, so it is priced on what it is rather than on a size band. */

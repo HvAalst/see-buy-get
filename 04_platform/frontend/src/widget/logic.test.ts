@@ -210,8 +210,8 @@ describe('the languages the widget ships', () => {
     expect(strings(undefined, 'de')).toEqual(EN);
   });
 
-  it('speaks the network’s five languages, each with every line', () => {
-    for (const lang of ['sw', 'nl', 'am', 'bg']) {
+  it('speaks the network’s languages, each with every line', () => {
+    for (const lang of ['sw', 'nl', 'am', 'bg', 'fr', 'ar']) {
       const pack = packFor(lang);
       for (const key of Object.keys(EN)) {
         expect(pack[key as keyof typeof EN], `${lang}:${key}`).toBeTruthy();
@@ -223,7 +223,7 @@ describe('the languages the widget ships', () => {
   it('keeps every placeholder a line depends on', () => {
     // A translated string that drops {amount} loses the number it exists to carry — the one failure here
     // that shows up as a missing PRICE rather than as odd wording.
-    for (const [lang, pack] of Object.entries({ sw: packFor('sw'), nl: packFor('nl'), am: packFor('am'), bg: packFor('bg') })) {
+    for (const [lang, pack] of Object.entries({ sw: packFor('sw'), nl: packFor('nl'), am: packFor('am'), bg: packFor('bg'), fr: packFor('fr'), ar: packFor('ar') })) {
       expect(`${lang}:${pack.asLowAs}`).toContain('{amount}');
     }
   });
@@ -231,7 +231,7 @@ describe('the languages the widget ships', () => {
   it('translates nothing it has no word for', () => {
     // Every key in a pack must be a real key. A typo silently adds a string nothing renders, and the line
     // it was meant to translate stays English while looking translated in the source.
-    for (const lang of ['sw', 'nl', 'am', 'bg']) for (const key of Object.keys(packFor(lang))) expect(Object.keys(EN), `${lang}:${key}`).toContain(key);
+    for (const lang of ['sw', 'nl', 'am', 'bg', 'fr', 'ar']) for (const key of Object.keys(packFor(lang))) expect(Object.keys(EN), `${lang}:${key}`).toContain(key);
   });
 
   it('lets the MERCHANT win, over both English and the pack', () => {

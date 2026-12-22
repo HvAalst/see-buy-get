@@ -70,7 +70,7 @@ describe('a refusal, in the language the app asks in', () => {
     expect(wrong().message).toBe('Wrong phone or PIN');
     expect(render(wrong()).body).toMatchObject({ code: 'PIN_WRONG', detail: 'Wrong phone or PIN', message: 'Wrong phone or PIN', params: { triesLeft: 2 } });
     expect(render(wrong(), { 'x-sbg-lang': 'en' }).body.detail).toBe('Wrong phone or PIN');
-    expect(render(wrong(), { 'x-sbg-lang': 'fr' }).body.detail).toBe('Wrong phone or PIN');
+    expect(render(wrong(), { 'x-sbg-lang': 'de' }).body.detail).toBe('Wrong phone or PIN');
   });
 
   it('in the app’s language where it is written there, the code and the status unchanged', () => {

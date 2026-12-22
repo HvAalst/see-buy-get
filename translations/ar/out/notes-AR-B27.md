@@ -1,0 +1,14 @@
+- air waybill (number) → بوليصة الشحن الجوي
+- slot (time window at a shed) → فترة; shed → المستودع
+- run (departure) → رحلة (as glossary); "Runs" screen kept in Latin
+- container "spell" (period in a yard) → فترة
+- yard (container depot) → ساحة; empties → حاويات فارغة
+- forwarder → وكيل شحن
+- seal photo/inspection "7-point" → الفحص ذو السبع نقاط
+- rider (independent) → مندوب توصيل
+- tamper → عبث; held (hold) → محجوز / احتجاز
+- claimant → المدّعي; dispute (ID) → اعتراض
+- watch (tracking device) → جهاز تتبع
+- call off / withdraw (parcel) → إلغاء / سحب
+- chassis → شاسيه; transit authority → تفويض عبور (ترانزيت)
+- screen names (Runs, Stores, Your tools, My store, Fleets) left in Latin

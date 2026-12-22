@@ -1,0 +1,11 @@
+- papers (documents to upload) → الأوراق (as fleet.*)
+- operating bond (refundable) → ضمان التشغيل القابل للاسترداد
+- area (a hub/shop serves) → النطاق; zone stays المنطقة
+- depot → المستودع; trading name → الاسم التجاري; trading licence → الرخصة التجارية
+- clearing agent → مخلّص جمركي; appointed → عُيّن; cleared (consignment) → خُلّص; holds (customs) → احتجازات
+- role labels: shop → محل; sort hub → مركز فرز; online store → متجر إلكتروني; fleet office → مكتب شركة نقل
+- appNoun values left as app names in Latin: Shop, Driver, Hub, Store, Fleet
+- Trained (lesson mark) → مدرَّب; situation (scene) → موقف
+- “Yes, it is me” → “نعم، هذا أنا”; “Is this you?” → “هل هذا أنت؟”
+- hub "floor" (bag places) → الأرضية
+- signing secret → سر التوقيع; shipping API → واجهة الشحن البرمجية

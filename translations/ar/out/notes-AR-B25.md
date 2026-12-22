@@ -1,0 +1,14 @@
+- grounded (vehicle) → متوقفة عن العمل; retired → خارج الخدمة نهائيًا
+- short-ship → نقص في الشحن
+- peer send → إرسال بين الأفراد
+- proxy (named to collect) → وكيل
+- security: signing secret → السر الخاص بالتوقيع
+- locked (code/sign-in) → قُفل / مقفل
+- turned round (parcel redirected) → أُعيد توجيهه
+- set aside → وُضع جانبًا
+- consignee → المرسل إليه; importer → المستورد
+- handling marks → علامات المناولة
+- appointment about a national ID → موعد، الهوية الوطنية
+- "Reset your password" screen → “إعادة تعيين كلمة المرور”; "I forgot my password" → “نسيت كلمة المرور”
+- "Close my account" → “إغلاق حسابي”
+- OTP kept as OTP; UN number → رقم UN

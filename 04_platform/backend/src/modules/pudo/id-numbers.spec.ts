@@ -147,7 +147,7 @@ describe('a Dutch ID number is never the citizen service number', () => {
     it('is said in every language the apps are written in', () => {
       for (const key of ['refuse.idNumber.bsn', 'refuse.idNumber.bsnOnPassport'] as const) {
         expect(NOTICE_EN).toHaveProperty([key]);
-        for (const lang of ['sw', 'nl', 'am', 'bg'] as const) expect(NOTICE_TRANSLATIONS[lang]).toHaveProperty([key]);
+        for (const lang of ['sw', 'nl', 'am', 'bg', 'fr', 'ar'] as const) expect(NOTICE_TRANSLATIONS[lang]).toHaveProperty([key]);
       }
     });
 

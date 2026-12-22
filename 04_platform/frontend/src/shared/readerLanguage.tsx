@@ -8,7 +8,7 @@ import { LOCALE_ENDONYMS, getLocale, localesWithWords, type Locale } from './i18
  */
 
 /** The languages the server writes emails in, of those this app has words for. */
-const EMAIL_LANGS: readonly Locale[] = ['en', 'sw', 'nl', 'am', 'bg'] as Locale[];
+const EMAIL_LANGS: readonly Locale[] = ['en', 'sw', 'nl', 'am', 'bg', 'fr', 'ar'] as Locale[];
 
 export function readerLanguages(): Locale[] {
   const here = localesWithWords();

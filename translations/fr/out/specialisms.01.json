@@ -1,0 +1,14 @@
+{
+ "home.agents.spec.sea_container": "Conteneurs maritimes",
+ "home.agents.spec.air_freight": "Fret aérien",
+ "home.agents.spec.vehicles": "Véhicules et engins",
+ "home.agents.spec.bulk_breakbulk": "Vrac et marchandises conventionnelles",
+ "home.agents.spec.project_heavy_lift": "Projets et levages lourds",
+ "home.agents.spec.perishables": "Denrées périssables",
+ "home.agents.spec.livestock": "Animaux vivants",
+ "home.agents.spec.pharma_cold_chain": "Produits pharmaceutiques et chaîne du froid",
+ "home.agents.spec.dangerous_goods": "Marchandises dangereuses",
+ "home.agents.spec.personal_effects": "Effets personnels et déménagements",
+ "home.agents.spec.courier_express": "Envois en courrier et en express",
+ "home.agents.spec.bonded_transit": "Marchandises en transit sous douane"
+}

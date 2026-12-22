@@ -63,7 +63,7 @@
   margin-top: 14px;
 }
 .load__nav {
-  margin: 2px 0 12px 44px;
+  margin-block: 2px 12px; margin-inline: 44px 0;
 }
 
 .meta {
@@ -550,15 +550,15 @@
   border: 1px solid var(--bd-soft);
   border-radius: var(--r-card);
   /* The left edge is the whole signal at arm's length: a blocker is red down its side, an advisory is not. */
-  border-left-width: 4px;
+  border-inline-start-width: 4px;
 }
 
 .road__row--danger {
-  border-left-color: var(--dang);
+  border-inline-start-color: var(--dang);
 }
 
 .road__row--info {
-  border-left-color: var(--bd-soft);
+  border-inline-start-color: var(--bd-soft);
 }
 
 .road__ic {
@@ -734,7 +734,7 @@
 }
 
 .road__pick--stop {
-  border-left: 4px solid var(--dang);
+  border-inline-start: 4px solid var(--dang);
 }
 
 .road__pick-stops {
@@ -810,7 +810,7 @@
   width: 100%;
   min-height: 64px;
   box-sizing: border-box;
-  padding: 10px 14px 10px 18px;
+  padding-block: 10px 10px; padding-inline: 18px 14px;
   border: 3px solid var(--plate-ink);
   border-radius: 10px;
   background: var(--plate);
@@ -830,7 +830,7 @@
   letter-spacing: 0.08em;
   line-height: 1.1;
   overflow-wrap: anywhere;
-  text-align: left;
+  text-align: start;
 }
 
 /* The status in the bar, as something to tap: the pill is unchanged, the button around it is bare and thumb-sized. */
@@ -976,5 +976,5 @@
 
 /* 2026-12-03 — a crossing held: the strip said so in words only, its own look never drawn (src/apps/classes.test.ts). */
 .passage-strip--held {
-  border-left: 4px solid var(--dang);
+  border-inline-start: 4px solid var(--dang);
 }

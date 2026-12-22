@@ -1,0 +1,12 @@
+- PUDO (agent/point) → نقطة الاستلام (statuses like At_PUDO, On_Bus, DRAFT, KYC_PENDING stay Latin)
+- control tower → برج المراقبة
+- pin on the map → دبّوس
+- off the road (vehicle/driver) → خارج الخدمة
+- couple/uncouple (driver and vehicle) → ربط / فصل
+- held (payment/parcel) → محتجز
+- final settlement → تسوية نهائية
+- take out (money) → سحب (as glossary); put back → إعادة
+- in line (take-out brought in line) → مطابقة
+- “Sort and hand out” → “الفرز والتسليم”; “Show my badge” → “عرض شارتي”; “Write to us” → “راسلنا”; “This is not me” → “هذا لست أنا”
+- badge → شارة; helper → مساعد; snooze → إيقاف التنبيه مؤقتًا; leg → مقطع
+- payee → المستفيد; trading licence → رخصة تجارية

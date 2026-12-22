@@ -1,0 +1,12 @@
+- fleet manager → مدير شركة النقل; KYC → التحقق من الهوية (KYC)
+- bond (posted by a fleet) → كفالة; operator licence → ترخيص المشغّل
+- MDP / hub → مركز الفرز / المركز; PUDO destination → محل الوجهة
+- forwarder → وكيل الشحن; letter of instruction → خطاب التعليمات; consignee → المرسَل إليه
+- export entry → بيان التصدير; gate-in cut-off → آخر موعد لدخول بوابة المحطة
+- detention / demurrage → غرامة احتجاز الحاوية / غرامة التأخير في المحطة
+- box (container) → حاوية; empty (container) → الحاوية الفارغة; packing list → قائمة التعبئة
+- regulated agent / known consignor → الوكيل المنظَّم / المُرسِل المعروف
+- protocol → البروتوكول; operations → فريق العمليات; reservations (on a CMR note) → تحفظات
+- couple (a driver to a vehicle) → ربط; bay → رصيف; door (hub) → باب; arrival (store's) → وصول
+- unit kinds: pallet, carton, cage, sack → منصة نقالة، كرتونة، قفص، جوال
+- quoted route labels reused: “شركة النقل الخاصة بك”, “إعداد الرفوف”, “إغلاق الكيس”, “مواعيد الإغلاق”

@@ -1,0 +1,17 @@
+- bay (loading bay) → موضع تحميل (مواضع تحميل)
+- roster / rostered → الجدول / في الجدول
+- empty yard (container depot) → ساحة الحاويات الفارغة
+- reach stacker → رافعة حاويات متحركة (Reach stacker)
+- leg (of a trip) → مرحلة
+- window (arrival window) → نافذة
+- tipper → شاحنة قلّابة; crane → رافعة
+- hire (trucks, drivers) → استئجار / مستأجر
+- vehicle-day → يوم مركبة
+- pin (on a map) → دبّوس (per P1)
+- Sites (screen) → المواقع; Partners → الشركاء
+- energy ("what it runs on") → نوع الطاقة / الوقود
+- pedalled → بالدواسات
+- loadOut list → قائمة التحميل
+- aboard (bags) → على متن المركبة
+- break (driver) → استراحة
+- hours "h" → ساعة; "min" → دقيقة

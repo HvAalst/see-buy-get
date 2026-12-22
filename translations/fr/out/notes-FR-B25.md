@@ -1,0 +1,11 @@
+# Notes FR-B25
+- grounded (vehicle) → immobilisé; retired → retiré du service
+- OTP → code à usage unique
+- peer send → envoi entre particuliers; short-ship → non embarqué (laissé sur place)
+- uphold (dispute) → reconnu fondé / partiellement fondé; report_only → consigné seulement
+- proxy → mandataire; called off → annulé; withdrawn → retiré; turned round → renvoyé
+- recovery email → adresse e-mail de récupération; signing secret → secret de signature
+- support → Assistance SeeBuyGet; topic (about) → Sujet
+- “I forgot my password” → “Mot de passe oublié”; “closed account” → “compte fermé”
+- ops/operations → l’exploitation; slot → créneau; consignee → destinataire de l’envoi
+- the app: l’{app} (elision kept; {app} supplies the full name)

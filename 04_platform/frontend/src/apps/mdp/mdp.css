@@ -97,7 +97,7 @@
 
 /* 2026-11-06 — late, or on time, beside a parcel in the queue: the shared pill, small enough to sit in the chip. */
 .chip .pill {
-  margin-left: 8px;
+  margin-inline-start: 8px;
   padding: 2px 8px;
   font-size: 12px;
 }
@@ -123,7 +123,7 @@
   width: 100%;
   min-height: 64px;
   padding: 10px 12px;
-  text-align: left;
+  text-align: start;
   background: var(--bg);
   border: 1.5px solid var(--bd);
   border-radius: var(--r-ctl);
@@ -232,20 +232,20 @@
 .place {
   background: var(--card);
   border: 1px solid var(--bd-soft);
-  border-left-width: 8px;
+  border-inline-start-width: 8px;
   border-radius: var(--r-card);
   box-shadow: var(--sh-sm);
   padding: 18px;
 }
 
-.place--0 { border-left-color: var(--place-0); }
-.place--1 { border-left-color: var(--place-1); }
-.place--2 { border-left-color: var(--place-2); }
-.place--3 { border-left-color: var(--place-3); }
-.place--4 { border-left-color: var(--place-4); }
-.place--5 { border-left-color: var(--place-5); }
-.place--6 { border-left-color: var(--place-6); }
-.place--7 { border-left-color: var(--place-7); }
+.place--0 { border-inline-start-color: var(--place-0); }
+.place--1 { border-inline-start-color: var(--place-1); }
+.place--2 { border-inline-start-color: var(--place-2); }
+.place--3 { border-inline-start-color: var(--place-3); }
+.place--4 { border-inline-start-color: var(--place-4); }
+.place--5 { border-inline-start-color: var(--place-5); }
+.place--6 { border-inline-start-color: var(--place-6); }
+.place--7 { border-inline-start-color: var(--place-7); }
 
 .place__k {
   font-size: 14px;
@@ -432,8 +432,8 @@
 }
 
 .dayrow .input {
-  padding-left: 8px;
-  padding-right: 8px;
+  padding-inline-start: 8px;
+  padding-inline-end: 8px;
 }
 
 /* -------------------------------------------- the sections look (2026-11-05) --
@@ -451,14 +451,14 @@
   padding: 10px 6px;
 }
 .app--sections .tile + .tile {
-  border-left: 1px solid var(--bd);
+  border-inline-start: 1px solid var(--bd);
 }
 .app--sections .tile--alert {
   background: var(--blue-soft);
   border-radius: var(--r-ctl);
 }
 .app--sections .tile--alert + .tile {
-  border-left-color: transparent;
+  border-inline-start-color: transparent;
 }
 .app--sections .tiles + :is(.card:not(.card--soft):not(.card--flat), .glance) {
   border-top: 1px solid var(--bd);
@@ -896,7 +896,7 @@
 
 .wallscreens__steps {
   margin: 12px 0;
-  padding-left: 22px;
+  padding-inline-start: 22px;
   display: grid;
   gap: 6px;
   font-size: 16px;
@@ -975,7 +975,7 @@
 
 .learn__list {
   margin: 0 0 12px;
-  padding-left: 20px;
+  padding-inline-start: 20px;
   display: grid;
   gap: 6px;
   font-size: 16px;
@@ -1068,8 +1068,8 @@
 .wallguide__wall::after {
   content: '';
   position: absolute;
-  left: 40%;
-  right: 40%;
+  inset-inline-start: 40%;
+  inset-inline-end: 40%;
   bottom: -16px;
   height: 8px;
   border-radius: 0 0 4px 4px;
@@ -1240,8 +1240,8 @@
 .carrierguide__wheels {
   height: 8px;
   margin: 0 4px;
-  border-left: 8px solid var(--navy);
-  border-right: 8px solid var(--navy);
+  border-inline-start: 8px solid var(--navy);
+  border-inline-end: 8px solid var(--navy);
 }
 
 .carrierguide__crate {
@@ -1278,14 +1278,14 @@
 
 .carrierguide__mark--height {
   position: absolute;
-  left: -3.2em;
+  inset-inline-start: -3.2em;
   top: 50%;
   transform: translateY(-50%);
 }
 
 .carrierguide__mark--width {
   position: absolute;
-  right: 6px;
+  inset-inline-end: 6px;
   top: 4px;
 }
 

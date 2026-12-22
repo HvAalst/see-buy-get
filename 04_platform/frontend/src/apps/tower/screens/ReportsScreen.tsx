@@ -143,7 +143,7 @@ export function ReportsScreen({ state, actions }: { state: TowerState; actions: 
                           <button
                             type="button"
                             class="cbtn cbtn--ghost cbtn--sm"
-                            style="margin-left:6px"
+                            style="margin-inline-start:6px"
                             onClick={async () => {
                               const blob = await actions.disputeVoice(d.reportId, m.voiceId!);
                               if (blob) void new Audio(URL.createObjectURL(blob)).play();

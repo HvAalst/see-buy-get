@@ -1,0 +1,13 @@
+# Notes FR-B39
+- criminal record → casier judiciaire; clean record → casier vierge; declare → déclarer; tick (a box) → case cochée / cocher
+- let in (admit) → admettre; button “Let them in” → “Les admettre”; “Refuse and tell them” → “Refuser et les prévenir”
+- “Joining the network” → “Adhésion au réseau”; “Waiting on you” → “En attente de vous”; “Kit” → “Équipement”; “Shelf” → “Étagère”
+- “Driver applications” → “Candidatures de chauffeurs”; “Cannot approve:” → “Approbation impossible :”
+- “Started signing up and stopped” → “Inscription commencée puis abandonnée”; “Papers” → “Documents”; “Files” → “Fichiers”
+- “Trading licence valid until, as you read it” → “Licence commerciale valable jusqu’au, telle que vous la lisez”
+- protocol → protocole; damage claim report → constat de dommage; case(s) → cas; “Take it” → “Le prendre”; close → clore / clôturer
+- carriage price → prix du transport; hold (pay) → retenue / retenir; “Awaiting disposal” → “En attente de mise au rebut”
+- trail → la trace; anchored → ancré; hazard → danger (sur la route); reservations (carrier’s) → réserves
+- “Account moves” → “Transferts de compte”; “ID disputes” → “Litiges d’identité”; “Badge photos” → “Photos de badge”
+- “This is not me” → “Ce n’est pas moi”; struck (a paper) → rayé; dismiss → écarter; vetting → vérification
+- “Help” / “Trouble signing in?” → “Aide” / “Problème de connexion ?”; the bell → les notifications

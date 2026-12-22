@@ -1,0 +1,12 @@
+- the bell (as the icon, tapped) → الجرس; its notices stay الإشعارات
+- wall board / wall screen → لوحة الجدار / شاشة الجدار
+- bay (hub floor) → ساحة; cut-off time → موعد الإغلاق; load-out list → قائمة التحميل
+- clerk / supervisor (hub) → موظف / مشرف
+- yard (container depot) → ساحة / ساحة حاويات; gate in / gate out → دخول من البوابة / خروج من البوابة
+- haulier → صاحب شاحنات; importer → مستورد; expeditor → مخلّص
+- callback address → عنوان الاستدعاء; signing secret → سرّ التوقيع; publishable key → مفتاح قابل للنشر
+- recovery email → بريد الاسترداد; fingerprint (of a record) → بصمة
+- chargeable weight by size → يُحتسب بحجمه; whole bag → كيس كامل
+- insurer → شركة تأمين; cover (insurance) → تغطية
+- lapses (a request) → يسقط; held (registration) → يُجمَّد
+- webshop → متجر على الإنترنت; widget → أداة

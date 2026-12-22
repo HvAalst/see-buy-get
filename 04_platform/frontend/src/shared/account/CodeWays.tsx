@@ -195,7 +195,7 @@ export function OtherWays({
       <div>
         {others.map((way) =>
           look === 'console' ? (
-            <button key={way} type="button" class="cbtn cbtn--ghost cbtn--sm" style="margin-right:6px" disabled={busy || left > 0} onClick={() => void ask(way)}>
+            <button key={way} type="button" class="cbtn cbtn--ghost cbtn--sm" style="margin-inline-end:6px" disabled={busy || left > 0} onClick={() => void ask(way)}>
               {label(way)}
             </button>
           ) : (

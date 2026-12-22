@@ -120,7 +120,7 @@ function MoverRowView({ row, state, actions }: { row: MoverRow; state: TowerStat
             <h3 class="cons__panelt">{t('tower.movers.handBacksTitle')}</h3>
             <p class="chint">{t('tower.movers.handBacksWhy')}</p>
             {row.handBacks.length === 0 ? (
-              <p class="cons__empty" style="text-align:left">{t('tower.movers.noHandBacks')}</p>
+              <p class="cons__empty" style="text-align:start">{t('tower.movers.noHandBacks')}</p>
             ) : (
               <ul class="twr-checklist">
                 {row.handBacks.map((h) => (
@@ -134,7 +134,7 @@ function MoverRowView({ row, state, actions }: { row: MoverRow; state: TowerStat
 
             <h3 class="cons__panelt" style="margin-top:16px">{t('tower.movers.perDriverTitle')}</h3>
             {row.perDriver.length === 0 ? (
-              <p class="cons__empty" style="text-align:left">{t('tower.movers.noDriverWork')}</p>
+              <p class="cons__empty" style="text-align:start">{t('tower.movers.noDriverWork')}</p>
             ) : (
               <table class="ctbl ctbl--stack">
                 <thead>

@@ -1,0 +1,11 @@
+{
+ "tower.papers.needDate": "يلزم تاريخ انتهاء جديد.",
+ "tower.papers.datePast": "هذا التاريخ مضى بالفعل — الرخصة المجددة تسري إلى المستقبل.",
+ "tower.settings.placesTitle": "أماكنك",
+ "tower.settings.placesCount": "تم حفظ {n}",
+ "tower.settings.placesNone": "لا شيء بعد. سيُعرض عليك مكان في المرة القادمة التي تنشئ فيها مرحلة طريق.",
+ "tower.settings.kindPort": "ميناء",
+ "tower.settings.kindDelivery": "تسليم",
+ "tower.sites.fromPin": "دبّوس وضعه أحدهم.",
+ "tower.sites.fromAddress": "من “{address}” — وسط ذلك المكان، لا بوابته."
+}

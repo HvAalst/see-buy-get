@@ -1,0 +1,15 @@
+- party words (account.bound.party.*): shop → المحل, hub → المركز, store → المتجر الإلكتروني (definite, used as {party})
+- a staff member / staff (people) → فريق SeeBuyGet / عضو من الفريق
+- sign-in trouble link "Trouble signing in?" → تعذّر تسجيل الدخول؟
+- home screen → الشاشة الرئيسية; app info → معلومات التطبيق; allow → سماح
+- recovery email → بريد الاسترداد; reference (case number) → مرجع
+- national ID → الهوية الوطنية; ID card → بطاقة الهوية; appointment ticket → تذكرة
+- fingerprint (of a document) → بصمة; fingerprint or face (biometric) → البصمة أو الوجه
+- link (URL to share) → رابط; to cancel a link → إلغاء; stopped → أُوقف
+- tax invoice → فاتورة ضريبية; credit note → إشعار دائن
+- filed (a photo to a record) → حُفظت في سجل
+- the Market → السوق; My parcels → طرودي
+- test mode → وضع الاختبار; sandbox → بيئة تجريبية
+- Incoterms names translated; trade-term acronyms kept Latin
+- free days → الأيام المجانية / أيام بلا رسوم; demurrage/detention described as رسوم أيام البقاء داخل/خارج المحطة
+- empty load carriers → حاملات التحميل الفارغة

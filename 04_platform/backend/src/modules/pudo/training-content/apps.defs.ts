@@ -4,16 +4,22 @@ import { SHOP_FLOAT } from './shop-float.def';
 import { SHOP_RETURNS } from './shop-returns.def';
 import { am as driverHandoverAm } from './driver-handover.am';
 import { bg as driverHandoverBg } from './driver-handover.bg';
+import { fr as driverHandoverFr } from './driver-handover.fr';
+import { ar as driverHandoverAr } from './driver-handover.ar';
 import { en as driverHandoverEn } from './driver-handover.en';
 import { nl as driverHandoverNl } from './driver-handover.nl';
 import { sw as driverHandoverSw } from './driver-handover.sw';
 import { am as fleetManagerAm } from './fleet-manager.am';
 import { bg as fleetManagerBg } from './fleet-manager.bg';
+import { fr as fleetManagerFr } from './fleet-manager.fr';
+import { ar as fleetManagerAr } from './fleet-manager.ar';
 import { en as fleetManagerEn } from './fleet-manager.en';
 import { nl as fleetManagerNl } from './fleet-manager.nl';
 import { sw as fleetManagerSw } from './fleet-manager.sw';
 import { am as hubFloorAm } from './hub-receive.am';
 import { bg as hubFloorBg } from './hub-receive.bg';
+import { fr as hubFloorFr } from './hub-receive.fr';
+import { ar as hubFloorAr } from './hub-receive.ar';
 import { en as hubFloorEn } from './hub-receive.en';
 import { nl as hubFloorNl } from './hub-receive.nl';
 import { sw as hubFloorSw } from './hub-receive.sw';
@@ -69,9 +75,9 @@ export const APP_MODULES: readonly TrainingModule[] = [
       ],
       draw: 8,
       passPercent: 80,
-      langs: ['en', 'nl', 'sw', 'am', 'bg'],
+      langs: ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'],
     },
-    words: { en: hubFloorEn, nl: hubFloorNl, sw: hubFloorSw, am: hubFloorAm, bg: hubFloorBg },
+    words: { en: hubFloorEn, nl: hubFloorNl, sw: hubFloorSw, am: hubFloorAm, bg: hubFloorBg, fr: hubFloorFr, ar: hubFloorAr },
   },
   {
     def: {
@@ -116,9 +122,9 @@ export const APP_MODULES: readonly TrainingModule[] = [
       ],
       draw: 8,
       passPercent: 80,
-      langs: ['en', 'nl', 'sw', 'am', 'bg'],
+      langs: ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'],
     },
-    words: { en: driverHandoverEn, nl: driverHandoverNl, sw: driverHandoverSw, am: driverHandoverAm, bg: driverHandoverBg },
+    words: { en: driverHandoverEn, nl: driverHandoverNl, sw: driverHandoverSw, am: driverHandoverAm, bg: driverHandoverBg, fr: driverHandoverFr, ar: driverHandoverAr },
   },
   {
     def: {
@@ -165,9 +171,9 @@ export const APP_MODULES: readonly TrainingModule[] = [
       ],
       draw: 8,
       passPercent: 80,
-      langs: ['en', 'nl', 'sw', 'am', 'bg'],
+      langs: ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'],
     },
-    words: { en: fleetManagerEn, nl: fleetManagerNl, sw: fleetManagerSw, am: fleetManagerAm, bg: fleetManagerBg },
+    words: { en: fleetManagerEn, nl: fleetManagerNl, sw: fleetManagerSw, am: fleetManagerAm, bg: fleetManagerBg, fr: fleetManagerFr, ar: fleetManagerAr },
   },
   // 2026-12-14 — the lessons not yet written after slice 2: the hub's fees, a parcel nobody collects or going back, the shop's money.
   HUB_FEES,

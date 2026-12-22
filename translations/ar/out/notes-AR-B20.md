@@ -1,0 +1,19 @@
+- price card → بطاقة الأسعار; band (distance band) → شريحة; factors (pricing by) → بالعوامل; fixed card → بطاقة ثابتة; zones card → بطاقة مناطق
+- regulator → الجهة التنظيمية; authority → الجهة المختصة; filed with → أُودعت لدى
+- enforced / warn only / on hold (national rule) → مطبّقة / تحذير فقط / معلّقة; set aside → تعطيل
+- case (console flag) → حالة; take a case → تولّي الحالة; escalated → مصعَّدة; close with a reason → إغلاق مع ذكر السبب
+- the bell → الإشعارات (as glossary); notice → إشعار
+- ending a shop/hub "stopped by staff" → أوقفه الفريق / إيقاف
+- customs warehouse → مستودع جمركي; arrival country → بلد الوصول; forwarder or haulier → وكيل شحن أو شركة نقل بري
+- area (official boundary area) → منطقة رسمية (to keep apart from zone = منطقة)
+- price group → مجموعة الأسعار; draft → مسودة; in force → ساري/سارية; take over later → يسري لاحقًا
+- hub list place → مكان لمركز; negotiating → قيد التفاوض; joined → انضم
+- vetting staff → فريق التدقيق; clean record → سجل نظيف; criminal record → سجل جنائي
+- kept aboard (bags on a vehicle) → أُبقي على المتن
+- wall screens → شاشات جدارية; sort centre → مركز فرز كبير
+- bin (deleted files) → سلة المحذوفات; shelf (file shelf) → رف; hand-out → مطبوع
+- figure (a statistic) → رقم; counts (daily) → الأعداد; share → نسبة
+- three-wheeler → ثلاثية العجلات; tail of "Where we operate" → أين نعمل
+- final settlement → التسوية النهائية; closed fleet → شركة نقل مغلقة
+- protocol (payment hold) → البروتوكول; carriage price → سعر النقل
+- plural phrases whose whole text is one plural may show "no ar script" warnings: a checker artefact, the Arabic is there

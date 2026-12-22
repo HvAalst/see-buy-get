@@ -1,0 +1,11 @@
+- door (a person's home door, door delivery) → الباب / التوصيل إلى الباب
+- quote (price offer) → عرض سعر
+- store developer → مطوّر
+- band (price card distance band) → شريحة; pair (zone pair) → زوج
+- papers / document → مستند; commercial invoice → فاتورة تجارية
+- key (API / company) → مفتاح; payment rail → قناة دفع
+- dock → رصيف تحميل; sack barrow → عربة يد; roller floor → أرضية دوّارة
+- off the road (vehicle) → متوقفة عن الطريق; job card → بطاقة عمل
+- horn → المنبّه; wipers → المساحات
+- Quoted sign-in labels in refusals/safety mails (“First time, or forgot your PIN?”, “forgot your PIN”, “My data, or closing my account”) kept in English as the app shows them; “Show my badge” → “عرض بطاقتي”
+- screen names Stores / Find a parcel / My store quoted with « » and kept in English

@@ -1,0 +1,7 @@
+- rail (payout provider channel) → القناة; payee → المستحَق; run (of payouts) → التشغيل
+- cash held / owed / cover → النقد المحتفظ به / المستحق / التغطية
+- BSN → رقم الخدمة المدنية الهولندي (BSN)
+- Established (country level) → راسخ; Taking sign-ups → قبول التسجيلات; Matching only → مطابقة فقط; Observed → قيد المراقبة
+- company of ours → شركة تابعة لنا; setup key → مفتاح الإعداد; rate book → دفتر الأسعار
+- Take in (nav) → قبول الطرد; Refuse it → رفضه; Take it in → قبوله (as agent.*)
+- fingerprint (of a file) → بصمة; put on hold (rule) → تعليقها

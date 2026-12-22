@@ -1,0 +1,12 @@
+- pallet → باليت; roll cage → قفص بعجلات; crate → صندوق; carton → كرتونة (كراتين); sack → جوال
+- bay (named place for a next stop's bags) → ركن; door → باب
+- sort centre (hub level) → مركز فرز كبير; standard hub → مركز عادي; small hub → مركز صغير
+- cut-off time → موعد الإغلاق; load-out list → قائمة التحميل
+- wall board → لوحة الحائط; wall screen → شاشة حائط; pair a screen → اقتران
+- supervisor → مشرف; clerk → موظف; floor (sort floor) → الأرضية
+- "Needs attention" → يحتاج إلى متابعة; "Seen to" → تمت المعالجة
+- bag tag / tag → بطاقة الكيس (the parcel's label stays بطاقة الشحن)
+- bulk (parcels) → بالجملة; coded seal → ختم مرمّز; badge/pass of driver → شارة / بطاقة السائق
+- held (by ops / customs) → محتجز; tote → كيس
+- Opening hours and how to reach you → ساعات العمل وطرق التواصل معك; Hub settings → إعدادات المركز
+- medium parcel → طرد متوسط; parcel size M → مقاس M

@@ -1,0 +1,17 @@
+- Take in (accept) → قبول الطرد; Hand out (release) → تسليم للمستلم
+- bus → حافلة; rider (new rider cap) → مندوب
+- float/balance → الرصيد; wallet → المحفظة; sandbox → بيئة تجريبية
+- Closed for some days (planned closure) → إغلاق لبضعة أيام; Close for now → الإغلاق مؤقتًا
+- take out (money) → سحب; payout number → رقم صرف المستحقات
+- control tower → برج المراقبة; operations → فريق العمليات
+- lot (consolidation) → حصة; pooled → المجمّع; co-op → التعاونية
+- bundle slot → خانة حزم; slot → خانة; shelf → رف; bay/room for bags → أماكن للأكياس
+- trading licence → رخصة النشاط التجاري; papers → أوراق
+- Notes (consignment-note tab) → الملاحظات
+- Waiting (status chip) → في الانتظار
+- freight (the service) → شحن البضائع; consignee → المرسل إليه
+- instruction(s) to driver → تعليمات
+- Incoterm → شرط التجارة
+- tag (bag tag) → بطاقة الكيس
+- poster (marketing) → ملصق إعلاني
+- 24h clock/min/sec in short form → د / ث

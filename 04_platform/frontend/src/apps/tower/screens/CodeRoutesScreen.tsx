@@ -145,7 +145,7 @@ export function CodeRoutesBody({
                 {c.changed ? <span class="chint"> · {t('tower.codes.changed')}</span> : null}
               </p>
               <p class={goes.tone === 'ok' ? 'chint' : 'cerr'}>{goes.line}</p>
-              <ol style="margin:8px 0 0;padding-left:20px">
+              <ol style="margin:8px 0 0;padding-inline-start:20px">
                 {c.order.map((route, i) => {
                   const off = c.off.includes(route);
                   return (
@@ -153,7 +153,7 @@ export function CodeRoutesBody({
                       <b>{ROUTE_NAME[route]}</b> <span class={ctag(off ? 'quiet' : 'ok')}>{t(off ? 'tower.codes.off' : 'tower.codes.on')}</span>
                       <span class="chint"> · {countLine(c.counts.find((n) => n.route === route), t)}</span>
                       {writer ? (
-                        <span style="margin-left:8px">
+                        <span style="margin-inline-start:8px">
                           <button type="button" class="cbtn cbtn--ghost" disabled={i === 0 || busy !== null} aria-label={t('tower.codes.upFor', { route: ROUTE_NAME[route], country: nameOf(c.country) })} onClick={() => onMove(c, route, -1)}>
                             {t('tower.codes.up')}
                           </button>{' '}
@@ -173,7 +173,7 @@ export function CodeRoutesBody({
               <p class="chint" style="margin-top:10px">
                 {t('tower.codes.apps')}
               </p>
-              <ul style="margin:4px 0 0;padding-left:20px">
+              <ul style="margin:4px 0 0;padding-inline-start:20px">
                 {APP_ROUTES.map((route) => {
                   const offered = c.offer.includes(route);
                   const setUp = view.routes.find((r) => r.id === route)?.state === 'ready';
@@ -182,7 +182,7 @@ export function CodeRoutesBody({
                       <b>{ROUTE_NAME[route]}</b> <span class={ctag(offered ? (setUp ? 'ok' : 'warn') : 'quiet')}>{t(offered ? (setUp ? 'tower.codes.offered' : 'tower.codes.offeredNotSetUp') : 'tower.codes.notOffered')}</span>
                       <span class="chint"> · {countLine(c.counts.find((n) => n.route === route), t)}</span>
                       {writer ? (
-                        <span style="margin-left:8px">
+                        <span style="margin-inline-start:8px">
                           <button type="button" class="cbtn cbtn--ghost" disabled={busy !== null} onClick={() => onOffer(c, route, !offered)}>
                             {t(offered ? 'tower.codes.withdraw' : 'tower.codes.offer')}
                           </button>

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { en } from './i18n/catalogs/en';
@@ -45,7 +45,10 @@ describe('the copyright notice', () => {
   // 2026-11-29 — and the Driver app's listing on Google Play, in each language it is listed in, within Play's limits.
   it('closes the Driver app’s store listing, in five languages, within Google Play’s limits', () => {
     const listing = join(ROOT, '..', 'android-driver', 'fastlane', 'metadata', 'android');
-    for (const locale of ['en-US', 'sw', 'nl-NL', 'am', 'bg']) {
+    const listed = readdirSync(listing);
+    expect(listed).toContain('en-US');
+    expect(listed.length).toBeGreaterThanOrEqual(5);
+    for (const locale of listed) {
       const read = (f: string) => readFileSync(join(listing, locale, f), 'utf8').trim();
       expect([...read('title.txt')].length).toBeLessThanOrEqual(30);
       expect([...read('short_description.txt')].length).toBeLessThanOrEqual(80);

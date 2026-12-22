@@ -1,0 +1,23 @@
+# Notes FR-B03 (another-way.01, business.01-03): word choices not in the glossary
+
+- booker (role) → Gestionnaire; viewer → Lecteur; owner → Propriétaire
+- struck (paper) → Radié; on record → Enregistré
+- haulier → transporteur routier; fleet in business context → transporteur
+- open board → bourse de fret (ouverte)
+- box (export container) → conteneur; stuffed → empoté; cut-off → heure limite
+- forwarder → transitaire; shipping line → compagnie maritime; vessel → navire
+- verified gross mass → masse brute vérifiée; weighbridge → pont-bascule
+- latest acceptance time → heure limite d’acceptation; cargo terminal → terminal de fret
+- air waybill → lettre de transport aérien; house waybill → lettre de transport aérien du transitaire
+- sea waybill → lettre de transport maritime; telex release → libération par télex
+- prepaid / collect → port payé / port dû; HS code → code SH
+- trade term / Incoterm → condition de vente (Incoterms 2020) / « condition commerciale »
+- detention / demurrage → (détention) / (surestaries)
+- authorisation (mandate) → mandat; licence (clearing) → agrément
+- given back (booked space) → restituée; run called off → départ annulé
+- Domestic (nav) → National
+- claim upheld / in part / rejected → acceptée / acceptée en partie / rejetée
+- packing list → liste de colisage; commercial invoice → facture commerciale
+- shipper's letter of instruction → lettre d’instructions du chargeur
+- fee of a clearing agent → honoraires; duty → droits de douane; release (customs) → mainlevée
+- code of conduct → code de conduite; report (payment without receipt) → signalement

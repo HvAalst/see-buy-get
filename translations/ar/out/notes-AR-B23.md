@@ -1,0 +1,8 @@
+- badge (driver's counter badge) → شارة; badge photo → صورة الشارة
+- fleet office → مكتب شركة النقل
+- shift limit → حد الوردية
+- cold chain broken → انقطعت سلسلة التبريد
+- status words (code.*) translated as display words: KYC_PENDING → بانتظار التحقق من الهوية; GROUNDED → متوقفة عن العمل; agent role → صاحب محل; vendor → متجر إلكتروني
+- pilferage → السرقة الصغيرة; roadblock extortion → الابتزاز عند الحواجز
+- tuktuk → توك توك
+- dispatch.unit.* plural warnings: checker sees no Arabic outside the plural block (false warning)

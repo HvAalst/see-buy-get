@@ -1,0 +1,9 @@
+{
+ "fleet.sites.opens": "الفتح",
+ "fleet.sites.closes": "الإغلاق",
+ "fleet.sites.dayRun": "{from}–{to}",
+ "fleet.sites.openRun": "{days} {hours}",
+ "fleet.sites.closedRun": "{days} مغلق",
+ "fleet.sites.baysCount": "{n, plural, one {رصيف واحد} two {رصيفان} few {# أرصفة} many {# رصيفًا} other {# رصيف}}",
+ "fleet.sites.loadsLine": "التحميل: {what}"
+}

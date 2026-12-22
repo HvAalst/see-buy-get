@@ -1,0 +1,11 @@
+- store (online) in returns/send: متجر إلكتروني (role label in Send's role list translated: سائق، محل، مركز فرز، شركة نقل، متجر إلكتروني)
+- "Send" app title left as Send; nav "Send" → إرسال
+- tracking key → مفتاح التتبع; tracking code → رمز التتبع
+- Return code → رمز الإرجاع; "Look it up" → بحث
+- "package" in refused-freight line → وحدة لوجستية
+- "Messages, N unread" → الرسائل، N غير مقروءة
+- "Sorting hub" → مركز فرز
+- Test payment → دفعة تجريبية; escrow "held" → محتجز
+- Quoted chip “Message the shop” → “مراسلة المحل” (matches button send.parcels.messageShop)
+- "walk-up" in howWalkUp → توجّه إلى المحل وادفع هناك
+- counting joined friends: "انضم {count} صديق" in *One (placeholder required)

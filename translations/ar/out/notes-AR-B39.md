@@ -1,0 +1,10 @@
+- criminal record → السجل الجنائي; clean record declared → سجل نظيف مُعلَن; no clean record declared → لم يُعلَن سجل نظيف
+- Cannot approve → تعذّرت الموافقة
+- (the Cases buttons) Take it → تولّيها; Let it go → تركها; Look again → النظر مرة أخرى (as tower.10)
+- Under what rule? → بموجب أي قاعدة؟
+- the protocol (held pay) → البروتوكول; Apply the protocol → تطبيق البروتوكول
+- carriage price → سعر النقل; reservations (carrier on a load) → تحفظات
+- anchored (trail) → تثبيت / المسار الموثّق (as tower)
+- tick (a box) → علامة / وضع علامة; vetting → التدقيق
+- citizen service number (BSN) → رقم الخدمة المدنية للمواطن (BSN)
+- face off a counter → إزالة الصورة; badge → الشارة / بطاقتي (as in the app)

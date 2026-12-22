@@ -1,0 +1,14 @@
+# Notes FR-B16
+- bay (loading) → quai
+- sack barrow → diable; forklift operator → cariste; operator's licence → autorisation de conduite
+- stamp (weights and measures) → poinçon / poinçonné; county → comté
+- breakbulk → marchandises conventionnelles; heavy lift → levages lourds; plant (machinery) → engins
+- empty yard → dépôt de conteneurs vides (yard → dépôt); haulier → transporteur routier (as earlier notes)
+- gate in / gate out → Entrée / Sortie; gate book → Registre du portail; gate it in → Enregistrer l’entrée
+- reach stacker → gerbeur à portée; side loader → chargeuse latérale; survey → expertise
+- mint (a road leg) → créer; bonded run → trajet sous douane; release (customs) → mainlevée; hold → retenue
+- paper (document) → document; appoint → mandater; appointment → mandat; clearing agent → commissionnaire en douane
+- fee of the agent → honoraires; quote this fee → Établir le devis
+- put a paper on record → Enregistrer un document; fingerprint → empreinte
+- trader → négociant; importer → importateur; pin (map) → repère
+- Mashujaa Day → Fête des Héros

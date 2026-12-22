@@ -1,0 +1,13 @@
+- adviser (AI planning adviser) → المستشار; routing server → خادم المسارات; webhook left as webhook
+- sandbox → البيئة التجريبية; stand-in → بديل; tick list → قائمة التحقق; tick (verb) → وضع علامة
+- standing (of a country) → الوضع; Observed → قيد المراقبة; Established → راسخ; Local partner → شريك محلي
+- testers / test list → المختبرون / قائمة الاختبار
+- corridor → ممر; lane (plan vs actual) → خط; neighbours/stop (road map) → جيران / محطة
+- bounce (email) → ارتداد; provider → المزوّد; rail (payment channel) → القناة
+- take-out (shop withdrawal) → سحب; put back → إعادة; called back by the shop → استرجعه المحل
+- claimant / holder (ID dispute) → المدّعي / صاحب الرقم
+- national ID → الهوية الوطنية; account move → نقل الحساب
+- cap (SMS limit) → الحد الأقصى; run (daily payout run) → التشغيل
+- Established/Local partner etc. quoted in running text without curly quotes (English had none)
+- trail (anchored chain) → المسار الموثّق; anchor → نقطة تثبيت
+- "hold" (staff read) → حجز احتياطي (tower.staffReads.lede)

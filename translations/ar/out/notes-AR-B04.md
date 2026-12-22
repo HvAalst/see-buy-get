@@ -1,0 +1,11 @@
+- Business details (nav/screen) → بيانات النشاط التجاري; Authorisations → التفويضات; Deliver to → التسليم إلى
+- mandate / authorisation → تفويض; to appoint → تعيين; direct/indirect representation → تمثيل مباشر / غير مباشر
+- customs hold → احتجاز; released by customs → أفرجت عنها الجمارك; duty assessed → تقدير الرسوم الجمركية
+- supplier → مورّد; place (a saved location) → مكان; yard → ساحة; package of a load → وحدة لوجستية
+- the book (ledger of the parcel account) → الدفتر; parcel account → حساب طرود; parcel balance → رصيد الطرود
+- called off (a parcel) → أُلغي; last leg → المرحلة الأخيرة; the most you pay → أقصى مبلغ تدفعه
+- live key / test key → مفتاح فعلي / مفتاح تجريبي; signing secret → سرّ التوقيع
+- trade term → الشرط التجاري; under bond → تحت نظام الإيداع الجمركي
+- commercial invoice → الفاتورة التجارية; pouch → جيب; HS code → رمز HS; zero-rated → الخاضع لنسبة الصفر
+- Moyale, iCMS, eCMS, eTIMS, ZPL, GLN, GSIN, SSCC left in Latin
+- the plural-only keys listParcels/bagCount/manifest.copies trigger the checker's "no ar script" quirk; Arabic is there
