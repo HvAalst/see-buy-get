@@ -17,6 +17,7 @@
  *
  *   node scripts/gen-icons.mjs            # all seven
  *   node scripts/gen-icons.mjs agent mdp  # a subset
+ *   node scripts/gen-icons.mjs --to <dir> # a look first: every app's icons in <dir>/<app>, the apps untouched
  */
 import { deflateSync, inflateSync } from 'node:zlib';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
