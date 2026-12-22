@@ -37,6 +37,7 @@ export const SW_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.giveTheCodeOfRomania': 'Andika msimbo wa Romania au Bulgaria, mahali mzigo huu unapochukuliwa au kufikishwa',
   'refuse.dispatch.theGoodsAreOnThe': 'Bidhaa ziko njiani — agizo sasa linaongezwa kwa kile ambacho dereva aliambiwa, kwa hiyo sema ni nini',
   'refuse.dispatch.freightIsThereIsNobody': 'Hali ya mzigo: {status} — hakuna tena wa kumwagiza',
+  'refuse.dispatch.labelsTakenOver': 'Hali ya mzigo: {status} — kama vifurushi vina lebo kunaweza kubadilishwa tu hadi bidhaa zipokelewe',
   'refuse.dispatch.noSuchOrder': 'Hakuna oda kama hiyo',
   'refuse.dispatch.theShipperPlacedThisOrder': 'Mtumaji ndiye aliyeweka oda hii — ni juu yake kuiondoa',
   'refuse.dispatch.theShipperPlacedThisOrder2': 'Mtumaji ndiye aliyeweka oda hii — ni juu yake kusema inakwenda wapi',

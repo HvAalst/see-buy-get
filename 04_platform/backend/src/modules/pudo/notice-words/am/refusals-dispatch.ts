@@ -37,6 +37,7 @@ export const AM_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.giveTheCodeOfRomania': 'ይህ ጭነት የሚረከብባትን ወይም የሚደርስባትን የሮማኒያ ወይም የቡልጋሪያ ኮድ ይስጡ',
   'refuse.dispatch.theGoodsAreOnThe': 'ዕቃዎቹ በመንገድ ላይ ናቸው — አሁን የሚሰጥ መመሪያ ለአሽከርካሪው ከተነገረው ላይ ይጨመራል፣ ስለዚህ ምን እንደሆነ ይግለጹ',
   'refuse.dispatch.freightIsThereIsNobody': 'ጭነቱ {status} ነው — መመሪያ የሚሰጥበት ማንም የለም',
+  'refuse.dispatch.labelsTakenOver': 'ጭነቱ {status} ነው — ጥቅሎቹ መለያ ይኑራቸው አይኑራቸው መቀየር የሚቻለው እቃዎቹ እስኪረከቡ ድረስ ብቻ ነው',
   'refuse.dispatch.noSuchOrder': 'እንዲህ ያለ ትዕዛዝ የለም',
   'refuse.dispatch.theShipperPlacedThisOrder': 'ይህን ትዕዛዝ ያስገባው ላኪው ነው — የመሰረዝ መብቱ የእሱ ነው',
   'refuse.dispatch.theShipperPlacedThisOrder2': 'ይህን ትዕዛዝ ያስገባው ላኪው ነው — የት እንደሚሄድ መናገር የእሱ ነው',

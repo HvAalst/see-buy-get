@@ -33751,6 +33751,40 @@
         ]
       }
     },
+    "/v1/sbg/dispatch/freight/{id}/labels": {
+      "post": {
+        "operationId": "Sbg.setFreightLabels",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FreightLabelsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-22 — our label on each package, switched on or off by the sender (the owner: \"I would like to toggle; create a label\nfor this load\"). The sender's own choice, as its instructions are: staff switch nothing here in its name. Until pickup.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/dispatch/freight/{id}/instructions": {
       "patch": {
         "operationId": "Sbg.setFreightInstructions",
@@ -98930,6 +98964,21 @@
           "at"
         ]
       },
+      "FreightLabelled": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "by"
+        ]
+      },
       "FreightRuleMark": {
         "type": "object",
         "properties": {
@@ -99418,6 +99467,20 @@
         ]
       },
       "FreightConsignee": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "FreightSender": {
         "type": "object",
         "properties": {
           "address": {
@@ -100459,6 +100522,14 @@
             "type": "boolean",
             "description": "2026-12-09 — S7: made by staff, who give no sender's word: it waits for the sender's own before it is taken over."
           },
+          "labelled": {
+            "description": "2026-12-22 — the sender put our label on each package (FreightLabelled): named on the note, told to the driver.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FreightLabelled"
+              }
+            ]
+          },
           "fiscalTold": {
             "type": "array",
             "items": {
@@ -100675,6 +100746,14 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/FreightConsignee"
+              }
+            ]
+          },
+          "senderParty": {
+            "description": "2026-12-22 — CMR box 1 for a person's load: who sends it, and from where, as they confirmed it (FreightSender).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FreightSender"
               }
             ]
           },
@@ -103198,6 +103277,17 @@
           "agreed"
         ]
       },
+      "FreightLabelsDto": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
+        ]
+      },
       "FreightInstructionsDto": {
         "type": "object",
         "properties": {
@@ -104781,6 +104871,25 @@
           }
         }
       },
+      "FreightSenderDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "address": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 600
+          }
+        },
+        "required": [
+          "name",
+          "address"
+        ]
+      },
       "FreightAmountDto": {
         "type": "object",
         "properties": {
@@ -105127,6 +105236,14 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/FreightConsigneeDto"
+              }
+            ]
+          },
+          "sender": {
+            "description": "2026-12-22 — CMR box 1 for a person's load: the sender's name and address for this load. Taken from a person only.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FreightSenderDto"
               }
             ]
           },
@@ -107121,6 +107238,13 @@
               "none"
             ],
             "type": "string"
+          },
+          "labelled": {
+            "type": "boolean",
+            "description": "2026-12-22 — our label on each package, as the sender chose; and whether it may still change (until the goods are taken over)."
+          },
+          "labelsOpen": {
+            "type": "boolean"
           },
           "reservations": {
             "type": "object",

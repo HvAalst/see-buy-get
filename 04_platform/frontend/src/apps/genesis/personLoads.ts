@@ -18,6 +18,17 @@ export interface Place {
 export interface PersonLoadForm {
   description: string;
   weightKg: string;
+  /** 2026-12-22 — how many packages it is in: one label each, where the sender prints them. Empty: not said. */
+  packages: string;
+  /**
+   * 2026-12-22 — CMR box 1: the sender's name and address for this load (the owner: "It could read from there and ask for
+   * confirmation if it is the right sender address or edit it specific for the form"). Filled from their Settings; changed here
+   * for this load only, never written back to their Settings.
+   */
+  senderName: string;
+  senderAddress: string;
+  /** They said these are right for this load: one tap on the ones from their Settings, or typing their own. */
+  senderConfirmed: boolean;
   from: Place;
   to: Place;
   contactPhone: string;
@@ -43,7 +54,7 @@ export function choosesPayWay(ways: LoadPayWays | null | undefined): boolean {
   return Boolean(ways?.includes('at_pickup') && ways.includes('held'));
 }
 
-export const EMPTY_PERSON_LOAD = (phone = '', kg = ''): PersonLoadForm => ({ description: '', weightKg: kg, from: { label: '', pin: null }, to: { label: '', pin: null }, contactPhone: phone, note: '', work: EMPTY_WORK, receiverName: '', receiverPhone: '', receiverEmail: '', payWay: '' });
+export const EMPTY_PERSON_LOAD = (phone = '', kg = ''): PersonLoadForm => ({ description: '', weightKg: kg, packages: '', senderName: '', senderAddress: '', senderConfirmed: false, from: { label: '', pin: null }, to: { label: '', pin: null }, contactPhone: phone, note: '', work: EMPTY_WORK, receiverName: '', receiverPhone: '', receiverEmail: '', payWay: '' });
 
 /** What still needs saying, in the order the form asks it — or null. */
 export function personLoadBlocker(f: PersonLoadForm): MessageKey | null {
@@ -52,17 +63,31 @@ export function personLoadBlocker(f: PersonLoadForm): MessageKey | null {
   if (!(kg > 0 && kg <= 40000)) return 'send.load.needKg';
   if (!f.from.pin || f.from.label.trim().length < 2) return 'send.load.needFrom';
   if (!f.to.pin || f.to.label.trim().length < 2) return 'send.load.needTo';
+  if (f.packages.trim() && !packagesOf(f)) return 'send.load.needPackages';
   if (!f.contactPhone.trim()) return 'send.load.needPhone';
+  // CMR Art. 6(1)(b): the note names the sender and its address.
+  if (!f.senderName.trim() || f.senderAddress.trim().length < 3) return 'send.load.needSender';
+  if (!f.senderConfirmed) return 'send.load.needSenderConfirm';
   if (f.receiverEmail.trim() && !/^\S+@\S+\.\S+$/.test(f.receiverEmail.trim())) return 'send.load.needEmail';
   return workBlocker(f.work);
+}
+
+/** The packages said, as a whole number from 1 to 99, or undefined. */
+function packagesOf(f: Pick<PersonLoadForm, 'packages'>): number | undefined {
+  const n = Number(f.packages.trim());
+  return Number.isInteger(n) && n >= 1 && n <= 99 ? n : undefined;
 }
 
 /** The request: only what was said. A person names no rate — the server makes it negotiated. */
 export function personLoadBody(f: PersonLoadForm) {
   const work = workBody(f.work);
+  const packages = packagesOf(f);
   return {
     description: f.description.trim(),
     weightKg: Number(f.weightKg.replace(',', '.')),
+    ...(packages ? { packages } : {}),
+    // 2026-12-22 — CMR box 1, as they confirmed it for this load.
+    ...(f.senderName.trim() && f.senderAddress.trim() ? { sender: { name: f.senderName.trim(), address: f.senderAddress.trim() } } : {}),
     pickupLabel: f.from.label.trim(),
     pickupLocation: f.from.pin!,
     destLabel: f.to.label.trim(),
@@ -111,6 +136,9 @@ export interface PersonLoadRow {
   fiscalCompliance?: import('../../shared/fiscal-codes').FiscalCompliance;
   /** 2026-12-09 — S7: made without the sender's word: given here in one tap before the driver takes the load over. */
   fiscalWordAwaited?: boolean;
+  /** 2026-12-22 — our label on each package, as they chose; and whether that may still change (until the goods are taken over). */
+  labelled?: boolean;
+  labelsOpen?: boolean;
 }
 
 /** A driver's price on it, and the person's price back where they gave one. */

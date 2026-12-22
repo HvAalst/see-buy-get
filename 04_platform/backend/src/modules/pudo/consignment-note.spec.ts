@@ -480,6 +480,59 @@ describe('the consignment note', () => {
     expect(service.build(base(decided), { consignee: true }).claim?.decision).toMatch(/^Decided .*: upheld$/);
   });
 
+  /* 2026-12-22 — the owner, of a load in the Netherlands: "On the CMR it says: to be paid by 7 KES which is EUR in the
+     Netherlands", "on box 1 of the CMR it stated that there was no sender address", and a label the sender may switch on. */
+  it('says the carriage in the money it was agreed in: frozen at the claim, else the poster’s, else the pickup country’s', () => {
+    const said = (over: object) => service.build(base({ lockedPrice: 7, ...over } as never)).carriage.currency;
+    expect(said({ pickupCountry: 'NL', destCountry: 'NL' })).toBe('EUR');
+    expect(said({ pickupCountry: 'NL', destCountry: 'NL', shipperDid: undefined })).toBe('EUR');
+    expect(said({ pickupCountry: 'NL', postedCurrency: 'GBP' })).toBe('GBP');
+    expect(said({ pickupCountry: 'NL', postedCurrency: 'GBP', lockedCurrency: 'EUR' })).toBe('EUR');
+    expect(said({ pickupCountry: undefined })).toBe('KES');
+    const html = service.htmlFor(service.build(base({ lockedPrice: 7, pickupCountry: 'NL', destCountry: 'NL' })));
+    expect(html).toContain('EUR');
+    expect(html).not.toContain('KES');
+    // …and what a decision awards, in the poster's money.
+    const at = '2026-12-22T12:00:00Z';
+    const claim = { state: 'resolved' as const, kind: 'damaged' as const, description: 'Torn', raisedBy: 'did:shop:a1', raisedAt: at, decision: 'upheld' as const, award: 5, decidedAt: at };
+    expect(service.build(base({ pickupCountry: 'NL', destCountry: 'NL', status: 'delivered', claim } as never)).claim?.decision).toMatch(/, 5 EUR awarded/);
+  });
+
+  it('box 1 for a person’s load: the name and address they confirmed for it; without them, that none was given', () => {
+    const held = service as unknown as { agents: { get(did: string): unknown } };
+    const agents = held.agents;
+    held.agents = { get: () => { throw new Error('no shop'); } };
+    try {
+      const mine = { postedByDid: 'did:glos:person:p1', shipperDid: 'did:glos:person:p1', pickupCountry: 'NL', destCountry: 'BE' };
+      const sent = service.build(base({ ...mine, senderParty: { name: 'Sam de Vries', address: 'Kerkstraat 1, 2312 AB Leiden' } } as never));
+      expect(sent.sender).toEqual({ name: 'Sam de Vries', address: 'Kerkstraat 1, 2312 AB Leiden', country: 'Netherlands', did: 'did:glos:person:p1' });
+      expect(service.htmlFor(sent)).toContain('Kerkstraat 1, 2312 AB Leiden');
+      // Going back: it starts at the receiver's door, and the sender still lives where it is going.
+      const back = service.build(base({ ...mine, pickupCountry: 'BE', destCountry: 'NL', returnOf: { freightId: 'fr_0', code: 'FRT-000' }, senderParty: { name: 'Sam de Vries', address: 'Kerkstraat 1, 2312 AB Leiden' } } as never));
+      expect(back.sender.country).toBe('Netherlands');
+      const bare = service.build(base(mine as never));
+      expect(bare.sender).toEqual({ name: 'Sender', did: 'did:glos:person:p1' });
+      expect(service.htmlFor(bare)).toContain('Address not recorded');
+    } finally {
+      held.agents = agents;
+    }
+  });
+
+  it('box 2 names whoever the sender said receives it, where it is taken to; a store’s order keeps its buyer unnamed', () => {
+    const named = service.build(base({ destLabel: 'Haven 9, Katwijk', destCountry: 'NL', receiverName: 'Noor Bakker', buyerPhoneHash: 'h' } as never));
+    expect(named.consignee).toEqual({ name: 'Noor Bakker', address: 'Haven 9, Katwijk', country: 'Netherlands' });
+    expect(service.build(base({ externalOrderId: 'SO-77', receiverName: 'Noor Bakker', buyerPhoneHash: 'h' } as never)).consignee.name).toBe('The buyer of order SO-77');
+    // Named in full for box 2 (a business's consignee): that wins.
+    expect(service.build(base({ consignee: { name: 'Kampala Build Co', address: 'Plot 4' }, receiverName: 'Noor' } as never)).consignee.name).toBe('Kampala Build Co');
+  });
+
+  it('box 6 names our label on the packages, only when the sender switched it on', () => {
+    expect(service.build(base({ packages: 3 } as never)).goods.marks).toBeUndefined();
+    const labelled = { at: '2026-12-22T09:00:00Z', by: 'did:shop:a1' };
+    expect(service.build(base({ packages: 3, labelled } as never)).goods.marks).toContain('SeeBuyGet label FRT-010, packages 1 to 3');
+    expect(service.build(base({ packages: 1, labelled } as never)).goods.marks).toEqual(['SeeBuyGet label FRT-010']);
+  });
+
   it('inbound, reading A: a load sent to a receiving point names its business and place in box 2, by its code — not as the sender named it', () => {
     const n = service.build(base({ destLabel: 'Jenga Builders — Mombasa Road yard', receiver: { entityId: 'ent_jenga', siteId: 'site_1', name: 'Jenga Builders', siteName: 'Mombasa Road yard' }, receiverRef: 'PO-7781' }));
     expect(n.consignee).toEqual({ name: 'Jenga Builders', address: 'Mombasa Road yard, by its receiving code — their order PO-7781', country: 'Kenya' });

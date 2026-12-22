@@ -972,6 +972,12 @@ export const en = {
   'common.doc.keptTitle': 'No signal: the copy kept on this phone',
   'common.doc.keptDetail': 'Kept {when}. It may have changed since; it is opened afresh once there is signal.',
   'common.cmr.open': 'Consignment note',
+  'loadLabels.toggle': 'A label on each package',
+  'loadLabels.offHint': 'For small packages: the driver sees which package goes to whom. You print the labels and stick one on each package before pickup.',
+  'loadLabels.onHint': 'Print the labels and stick one on each package before the driver comes. The consignment note names them, and the driver is asked to match them.',
+  'loadLabels.print': 'Print labels',
+  'loadLabels.title': 'Labels for {code}',
+  'loadLabels.carried': 'Each package carries a label with this load’s code.',
   'common.cmr.title': 'Consignment note (CMR)',
   // Round 14 — a load at a border or a hub, as its driver said it (shared/passages.ts).
   'common.passage.atBorder': 'At the border, {post} — {when}',
@@ -1226,7 +1232,7 @@ export const en = {
   'account.menu.address': 'Your address',
   'account.menu.addressNone': 'Not given',
   'account.menu.addressPh': 'Street, area, town',
-  'account.menu.addressBody': 'Kept for paperwork and payments, and never shown to anyone you deliver to. You can remove it whenever you like.',
+  'account.menu.addressBody': 'Kept for paperwork and payments. When you post a load, the address you confirm for it goes on the consignment note its driver reads; otherwise it is never shown to anyone you deliver to. You can remove it whenever you like.',
   'account.menu.addressClear': 'Remove my address',
   // A code sent before the page was loaded again (2026-11-01): the one in the inbox still works.
   'account.safety.codeSentEarlier': 'We sent a code to this address at {time}. Type it here: it works for 15 minutes, and asking again sends the same one.',

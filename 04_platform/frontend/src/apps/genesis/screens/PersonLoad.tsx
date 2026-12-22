@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { SbgClient, SbgError } from '../../../lib/sbg';
-import { Button, Card, Listing, Note, OlderRecords, PhoneField, Pill, refusalSentence } from '../../../shared/ui';
+import { Button, Card, DocumentButton, Listing, Note, OlderRecords, PhoneField, Pill, refusalSentence } from '../../../shared/ui';
+import { LoadLabels } from '../../../shared/LoadLabels';
 import { PlacePicker, type PlaceNote } from '../../../shared/ui/PlacePicker';
 import { formatMoney, useT, readerLocale } from '../../../shared/i18n';
 import { LoadWorkFields } from '../../../shared/load-work/LoadWorkFields';
@@ -45,7 +46,28 @@ export function LoadPostScreen({ state, actions, client }: { state: SendState; a
   }, [api, form.from.pin?.lat, form.from.pin?.lng]);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const [posted, setPosted] = useState(false);
+  const [posted, setPosted] = useState<{ freightId: string; code: string } | null>(null);
+  // 2026-12-22 — CMR box 1: the name and address in their Settings, offered for this load, asked to be confirmed or changed for it.
+  const [saved, setSaved] = useState<{ name: string; address: string } | null>(null);
+  const [changing, setChanging] = useState(false);
+  useEffect(() => {
+    if (!client) return;
+    let live = true;
+    void client.request((raw) => raw.GET('/v1/sbg/account/me' as never, {} as never) as never).then((r) => {
+      const me = (r as { data?: { displayName?: string; address?: string } }).data;
+      if (!live || !me) return;
+      const name = me.displayName?.trim() ?? '';
+      const address = me.address?.trim() ?? '';
+      if (!name && !address) return;
+      setSaved({ name, address });
+      setForm((f) => (f.senderName || f.senderAddress ? f : { ...f, senderName: name, senderAddress: address }));
+    });
+    return () => {
+      live = false;
+    };
+  }, [client]);
+  // Only while the form still holds what the Settings said: typed before they were read, what was typed stays.
+  const asking = Boolean(saved && !changing && saved.name && saved.address.length >= 3 && form.senderName === saved.name && form.senderAddress === saved.address);
   // 2026-11-22 — to another EU country (BG-2): the server says where the pins fall, and asks the person's word on what it holds.
   const [word, setWord] = useState<UnionPassage | null>(null);
   const [said, setSaid] = useState(false);
@@ -67,7 +89,8 @@ export function LoadPostScreen({ state, actions, client }: { state: SendState; a
     const fiscalAsked = fiscalCodesAsked(r.error as SbgError);
     if (fiscalAsked) return setFiscalAsk(fiscalAsked);
     if (r.error) return setProblem(refusalSentence(r.error as SbgError));
-    setPosted(true);
+    const made = r.data as { freightId?: string; code?: string } | undefined;
+    setPosted({ freightId: made?.freightId ?? '', code: made?.code ?? '' });
   };
 
   const payChoice = choosesPayWay(ways) ? (
@@ -87,6 +110,12 @@ export function LoadPostScreen({ state, actions, client }: { state: SendState; a
     return (
       <div class="scr">
         <Note tone="ok" icon="check" title={t('send.load.posted')} detail={t('send.load.postedDetail')} />
+        {posted.freightId && client ? (
+          <Card>
+            <DocumentButton label={t('common.cmr.open')} title={t('common.cmr.title')} fetch={() => client.request((c) => c.GET('/v1/sbg/dispatch/freight/{id}/consignment-note.html', { params: { path: { id: posted.freightId } }, parseAs: 'text' }))} />
+            <LoadLabels sbg={client} freightId={posted.freightId} code={posted.code} open onChanged={() => undefined} />
+          </Card>
+        ) : null}
         <Button onClick={() => actions.go('parcels')}>{t('send.load.seeIt')}</Button>
       </div>
     );
@@ -107,6 +136,13 @@ export function LoadPostScreen({ state, actions, client }: { state: SendState; a
             {t('send.load.kg')}
           </label>
           <input id="load-kg" class="input" type="number" inputMode="decimal" min="1" step="any" value={form.weightKg} onInput={(e) => set({ weightKg: e.currentTarget.value })} />
+        </div>
+        <div class="field">
+          <label class="field__label" for="load-packages">
+            {t('send.load.packages')}
+          </label>
+          <input id="load-packages" class="input" type="number" inputMode="numeric" min="1" max="99" step="1" value={form.packages} onInput={(e) => set({ packages: e.currentTarget.value })} />
+          <p class="hint">{t('send.load.packagesHint')}</p>
         </div>
       </Card>
       <Card>
@@ -155,6 +191,57 @@ export function LoadPostScreen({ state, actions, client }: { state: SendState; a
           </label>
           <textarea id="load-note" class="input" rows={3} maxLength={500} value={form.note} onInput={(e) => set({ note: e.currentTarget.value })} />
         </div>
+      </Card>
+      {/* 2026-12-22 — CMR box 1: who sends it, and from where. From their Settings, asked; or typed here, for this load only. */}
+      <Card title={t('send.load.senderTitle')}>
+        <p class="card__note">{t('send.load.senderNote')}</p>
+        {asking ? (
+          <>
+            <p class="row__t">{form.senderName}</p>
+            <p class="row__s">{form.senderAddress}</p>
+            {form.senderConfirmed ? (
+              <p class="hint">{t('send.load.senderConfirmed')}</p>
+            ) : (
+              <>
+                <p class="hint">{t('send.load.senderAsk')}</p>
+                <span class="freight__acts">
+                  <Button variant="outline" full={false} chevron={false} onClick={() => set({ senderConfirmed: true })}>
+                    {t('send.load.senderYes')}
+                  </Button>
+                  <Button variant="link" full={false} onClick={() => { setChanging(true); set({ senderConfirmed: true }); }}>
+                    {t('send.load.senderChange')}
+                  </Button>
+                </span>
+              </>
+            )}
+            {form.senderConfirmed ? (
+              <Button variant="link" full={false} onClick={() => setChanging(true)}>
+                {t('send.load.senderChange')}
+              </Button>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <div class="field">
+              <label class="field__label" for="load-sender-name">
+                {t('send.load.senderName')}
+              </label>
+              <input id="load-sender-name" class="input" maxLength={80} autoComplete="name" value={form.senderName} onInput={(e) => set({ senderName: e.currentTarget.value, senderConfirmed: true })} />
+            </div>
+            <div class="field">
+              <label class="field__label" for="load-sender-address">
+                {t('send.load.senderAddress')}
+              </label>
+              <textarea id="load-sender-address" class="input" rows={2} maxLength={600} autoComplete="street-address" value={form.senderAddress} onInput={(e) => set({ senderAddress: e.currentTarget.value, senderConfirmed: true })} />
+            </div>
+            <p class="hint">{t(saved ? 'send.load.senderOnlyThisLoad' : 'send.load.senderSettingsHint')}</p>
+            {saved && saved.name && saved.address.length >= 3 ? (
+              <Button variant="link" full={false} onClick={() => { setChanging(false); set({ senderName: saved.name, senderAddress: saved.address, senderConfirmed: true }); }}>
+                {t('send.load.senderUseSaved')}
+              </Button>
+            ) : null}
+          </>
+        )}
       </Card>
       {/* 2026-11-15 — who receives it, if not them: the code reaches that person, not by hand (plan R2). */}
       <Card title={t('send.load.receiverTitle')}>
@@ -336,6 +423,9 @@ function LoadCard({ load, api, onChanged, phone, client, upload }: { load: Perso
       <LoadWorkSummary work={load.work} forDriver={false} />
       {/* 2026-11-23 — its UIT (Romania) or UTN (Bulgaria), or the word that none is needed; a new one until it is delivered. */}
       <FiscalCodeLines cards={load.fiscalCodes} compliance={load.fiscalCompliance} />
+      {/* 2026-12-22 — its consignment note, from the moment it is posted; and our label on each package, as they choose. */}
+      {client ? <DocumentButton label={t('common.cmr.open')} title={t('common.cmr.title')} fetch={() => client.request((c) => c.GET('/v1/sbg/dispatch/freight/{id}/consignment-note.html', { params: { path: { id: load.freightId } }, parseAs: 'text' }))} /> : null}
+      <LoadLabels sbg={client} freightId={load.freightId} code={load.code} labelled={load.labelled} open={load.labelsOpen} onChanged={onChanged} />
       {['scheduled', 'available', 'ordered', 'claimed', 'in_transit'].includes(load.status) ? (
         <FiscalNewCode
           cards={load.fiscalCodes}

@@ -64,6 +64,8 @@ describe('a person posts a load, over the wire', () => {
   const post = (token: string, body: object) => http().post('/v1/sbg/dispatch/freight').set(bearer(token)).send(body);
 
   let person = '';
+  let boardDriver = '';
+  let boardDriverDid = '';
   let loadId = '';
 
   it('1 · in Uganda, where SeeBuyGet only matches: posted, always negotiated, paid to the driver directly, in Uganda’s money', async () => {
@@ -97,6 +99,8 @@ describe('a person posts a load, over the wire', () => {
     app.get(FleetService).couple(d.did, van.vehicleId);
     declared(app, 'driver', d.did);
     const driver = (await http().post('/v1/auth/token').send({ role: 'driver', did: d.did, type: 'client_credentials' }).expect(201)).body.access_token as string;
+    boardDriver = driver;
+    boardDriverDid = d.did;
     const offered = await http().post(`/v1/sbg/dispatch/freight/${loadId}/proposals`).set(bearer(driver)).send({ from: kampala, price: 90000 });
     if (offered.status !== 201) throw new Error(`propose: ${JSON.stringify(offered.body)}`);
     const offers = (await http().get(`/v1/sbg/dispatch/freight/${loadId}/proposals`).set(bearer(person)).expect(200)).body.items as Array<{ proposalId: string; price: number }>;
@@ -106,6 +110,73 @@ describe('a person posts a load, over the wire', () => {
     const taken = (await http().post(`/v1/sbg/dispatch/proposals/${offers[0].proposalId}/accept`).set(bearer(person)).expect(201)).body;
     expect(taken.freight).toMatchObject({ status: 'claimed', lockedPrice: 90000, settlement: 'between_parties' });
   });
+
+  // 2026-12-22 — the owner: "create a label for this load"; "there was no sender address … ask for confirmation if it is the right
+  // sender address or edit it specific for the form. And the sender should see the CMR once the load is created".
+  it('3b · the sender reads the note as soon as the load is posted: their confirmed name and address in box 1, their country’s money', async () => {
+    const sender = { name: 'Achieng O.', address: 'Plot 12, Ntinda Road, Kampala' };
+    const load = (await post(person, fridge({ sender, packages: 2 })).expect(201)).body;
+    const note = (await http().get(`/v1/sbg/dispatch/freight/${load.freightId}/consignment-note`).set(bearer(person)).expect(200)).body;
+    expect(note.sender).toMatchObject({ ...sender, country: 'Uganda' });
+    // The one agreed at 90,000 (3): in Uganda's money on the note, the network's own nowhere.
+    const agreed = (await http().get(`/v1/sbg/dispatch/freight/${loadId}/consignment-note`).set(bearer(person)).expect(200)).body;
+    expect(agreed.carriage).toMatchObject({ amount: 90000, currency: 'UGX' });
+    expect((await http().get(`/v1/sbg/dispatch/freight/${load.freightId}/consignment-note.html`).set(bearer(person)).expect(200)).text).toContain('Plot 12, Ntinda Road');
+    // Not confirmed: nothing is filled in for them. An address too short to be one: refused.
+    const bare = (await post(person, fridge()).expect(201)).body;
+    expect((await http().get(`/v1/sbg/dispatch/freight/${bare.freightId}/consignment-note`).set(bearer(person)).expect(200)).body.sender.address).toBeUndefined();
+    await post(person, fridge({ sender: { name: 'Achieng O.', address: 'x' } })).expect(400);
+    // Who sends it is on the note the driver reads after taking it — never on the board, before.
+    const board = await http().get('/v1/sbg/dispatch/board').query({ lat: kampala.lat, lng: kampala.lng }).set(bearer(boardDriver)).expect(200);
+    expect(board.body.items.map((r: { freightId: string }) => r.freightId)).toContain(load.freightId);
+    expect(JSON.stringify(board.body)).not.toContain('Ntinda Road');
+    // …nor who it is for.
+    await post(person, fridge({ receiverName: 'Noor Bakker', receiverEmail: 'noor@example.com' })).expect(201);
+    const again = await http().get('/v1/sbg/dispatch/board').query({ lat: kampala.lat, lng: kampala.lng }).set(bearer(boardDriver)).expect(200);
+    expect(JSON.stringify(again.body)).not.toContain('Noor Bakker');
+  });
+
+  it('3c · a label on each package: switched on and off by the sender alone, until the goods are taken over', async () => {
+    const load = (await post(person, fridge({ packages: 2, receiverName: 'Noor Bakker', receiverEmail: 'noor@example.com' })).expect(201)).body;
+    const labels = (token: string, on: unknown) => http().post(`/v1/sbg/dispatch/freight/${load.freightId}/labels`).set(bearer(token)).send({ on });
+    const row = async () => (await http().get('/v1/sbg/dispatch/posted').set(bearer(person)).expect(200)).body.items.find((r: { freightId: string }) => r.freightId === load.freightId);
+    expect(await row()).toMatchObject({ labelsOpen: true });
+    expect((await row()).labelled).toBeFalsy();
+    expect((await labels(person, true).expect(201)).body).toEqual({ freightId: load.freightId, code: load.code, labelled: true });
+    expect((await row()).labelled).toBe(true);
+    const page = await http().get(`/v1/sbg/dispatch/freight/${load.freightId}/package-labels.html`).set(bearer(person)).expect(200);
+    expect(page.text).toContain(load.code);
+    expect(page.text).toMatch(/2 of 2/);
+    // Who it is for, on every label: with several small packages aboard, that is the question.
+    expect(page.text.split('Noor Bakker').length - 1).toBeGreaterThanOrEqual(2);
+    // The driver whose load it becomes reads that the packages carry one.
+    await http().post(`/v1/sbg/dispatch/freight/${load.freightId}/proposals`).set(bearer(boardDriver)).send({ from: kampala, price: 50000 }).expect(201);
+    const offer = (await http().get(`/v1/sbg/dispatch/freight/${load.freightId}/proposals`).set(bearer(person)).expect(200)).body.items[0] as { proposalId: string };
+    await http().post(`/v1/sbg/dispatch/proposals/${offer.proposalId}/accept`).set(bearer(person)).expect(201);
+    const theirs = (await http().get(`/v1/sbg/fleet/drivers/${encodeURIComponent(boardDriverDid)}/claims`).set(bearer(boardDriver)).expect(200)).body.claims as Array<{ ref: string; labelled?: boolean; forName?: string }>;
+    expect(theirs.find((c) => c.ref === load.freightId)?.labelled).toBe(true);
+    expect(theirs.find((c) => c.ref === load.freightId)?.forName).toBe('Noor Bakker');
+    expect(theirs.find((c) => c.ref === loadId)?.labelled).toBeFalsy();
+    expect(theirs.find((c) => c.ref === loadId)?.forName).toBeUndefined();
+    // Nobody else's to switch: a stranger, a driver, and staff in the sender's name.
+    const stranger = await labels(await aPerson(), false);
+    expect([403, 404]).toContain(stranger.status);
+    expect([403, 404]).toContain((await labels(boardDriver, false)).status);
+    const staff = (await http().post('/v1/auth/token').send({ role: 'operator', type: 'client_credentials' }).expect(201)).body.access_token as string;
+    await labels(staff, false).expect(403);
+    await labels(person, 'yes').expect(400);
+    expect((await row()).labelled).toBe(true);
+    expect((await labels(person, false).expect(201)).body.labelled).toBe(false);
+    await labels(person, true).expect(201);
+    // Taken over: what is on the packages is on them.
+    const store = (app.get(DispatchService) as unknown as { freights: { get(id: string): Record<string, unknown>; set(id: string, f: Record<string, unknown>): void } }).freights;
+    store.set(load.freightId, { ...store.get(load.freightId), status: 'in_transit', pickedUpAt: new Date().toISOString() });
+    const late = await labels(person, false);
+    expect(late.status).toBe(400);
+    expect(await row()).toMatchObject({ labelled: true });
+    expect((await row()).labelsOpen).toBeFalsy();
+  });
+
   /* --------------------------- part 3b: in Kenya, paid first and held until delivery (the owner: "escrow") -- */
 
   const nairobi = { lat: -1.2921, lng: 36.8219 };

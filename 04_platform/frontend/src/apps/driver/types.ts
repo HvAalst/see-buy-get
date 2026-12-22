@@ -455,6 +455,10 @@ export interface Claimable {
   deliveryCodeNeeded?: boolean;
   /** 2026-11-15 — the code was emailed to the receiver: check they are this person (plan R2). */
   checkName?: string;
+  /** 2026-12-22 — each package carries our label with the load's code: give each to the receiver named on it. */
+  labelled?: boolean;
+  /** 2026-12-22 — who it is for, by the name the sender gave. */
+  forName?: string;
 }
 
 /**

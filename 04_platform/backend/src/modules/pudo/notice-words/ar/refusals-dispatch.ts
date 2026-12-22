@@ -38,6 +38,7 @@ export const AR_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.giveTheCodeOfRomania': 'أدخل رمز رومانيا أو بلغاريا، حيث تُستلم هذه الحمولة أو تُسلَّم',
   'refuse.dispatch.theGoodsAreOnThe': 'البضائع في الطريق: التعليمات الآن تُضاف إلى ما قيل للسائق، فاذكر ما هي',
   'refuse.dispatch.freightIsThereIsNobody': 'حالة الحمولة: {status}، ولم يبقَ من يُعطى التعليمات',
+  'refuse.dispatch.labelsTakenOver': 'حالة الحمولة: {status}، ولا يمكن تغيير وضع الملصقات على الطرود إلا قبل استلام البضاعة',
   'refuse.dispatch.noSuchOrder': 'لا يوجد طلب بهذا الرقم',
   'refuse.dispatch.theShipperPlacedThisOrder': 'الشاحن هو من قدّم هذا الطلب: وسحبه من حقه',
   'refuse.dispatch.theShipperPlacedThisOrder2': 'الشاحن هو من قدّم هذا الطلب: وتحديد وجهته من حقه',

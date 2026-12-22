@@ -94,6 +94,9 @@ export type Screen = 'home' | 'accept' | 'handover' | 'bag' | 'release' | 'colle
 export interface PostedFreight {
   freightId: string;
   code: string;
+  /** 2026-12-22 — our label on each package, as the shop chose; and whether that may still change (until the goods are taken over). */
+  labelled?: boolean;
+  labelsOpen?: boolean;
   description: string;
   destLabel: string;
   weightKg: number;

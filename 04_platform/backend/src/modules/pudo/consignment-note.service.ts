@@ -16,7 +16,7 @@ import { appUrl, helpUrl } from '../../foundation/mail/mail.templates';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { AccountService } from './account.service';
 import { AgentService } from './agent.service';
-import { DispatchService, planHourOf } from './dispatch.service';
+import { DispatchService, namedReceiverOf, planHourOf } from './dispatch.service';
 import { Freight, FreightTrackView } from './dispatch.types';
 import type { LoadPassageView } from './load-passage.types';
 import { DriverService } from './driver.service';
@@ -201,7 +201,7 @@ export class ConsignmentNoteService implements OnModuleInit {
     const invoiceLine = this.invoices?.noteLine(f.freightId);
     if (invoiceLine) documents.push(invoiceLine);
     // The container the goods ride in is the first mark: the seals on its door are recorded against its number (ISO 17712).
-    const marks = [...(f.containerNo ? [`Container ${f.containerNo}`] : []), ...(this.codes?.codesFor(f.freightId)?.codes.map((c) => `SSCC ${c}`) ?? [])];
+    const marks = [...(f.containerNo ? [`Container ${f.containerNo}`] : []), ...(f.labelled ? [labelMark(f)] : []), ...(this.codes?.codesFor(f.freightId)?.codes.map((c) => `SSCC ${c}`) ?? [])];
     if (f.loadSafety?.securementPhotoRef) documents.push(`Photo of the secured load (${f.loadSafety.securementPhotoRef})`);
     if (f.tempReadings?.length) documents.push(`Temperature log, ${f.tempReadings.length} reading(s)`);
     if (f.unloadReport) documents.push(`Unload report, ${f.unloadReport.confirmed.length} item(s) confirmed`);
@@ -274,7 +274,7 @@ export class ConsignmentNoteService implements OnModuleInit {
           ...(f.claim.state === 'resolved' && f.claim.decision === 'report_only'
             ? { decision: `Damage claim report made ${when(f.claim.decidedAt ?? f.claim.raisedAt)}: no company of the network decides this claim or pays one. This note, frozen with the claim on it, is the report.` }
             : f.claim.state === 'resolved' && f.claim.decision
-            ? { decision: `Decided ${when(f.claim.decidedAt ?? f.claim.raisedAt)}: ${f.claim.decision === 'upheld' ? 'upheld' : f.claim.decision === 'partly_upheld' ? 'upheld in part' : 'rejected'}${f.claim.award && !opts.consignee ? `, ${f.claim.award} ${NETWORK_CURRENCY} awarded` : f.claim.paidTo?.kind === 'between_parties' ? ', to be settled between sender and carrier' : ''}${f.claim.note ? ` — ${f.claim.note}` : ''}` }
+            ? { decision: `Decided ${when(f.claim.decidedAt ?? f.claim.raisedAt)}: ${f.claim.decision === 'upheld' ? 'upheld' : f.claim.decision === 'partly_upheld' ? 'upheld in part' : 'rejected'}${f.claim.award && !opts.consignee ? `, ${f.claim.award} ${f.postedCurrency ?? countryCurrencyOf(f)} awarded` : f.claim.paidTo?.kind === 'between_parties' ? ', to be settled between sender and carrier' : ''}${f.claim.note ? ` — ${f.claim.note}` : ''}` }
             : {}),
         }
       : undefined;
@@ -465,6 +465,10 @@ export class ConsignmentNoteService implements OnModuleInit {
       if (f.contract) return { name: f.contract.shipperName };
       const shop = this.agentOrNone(did);
       if (shop) return shop;
+      // 2026-12-22 — a person: their name and address as they confirmed them for this load (FreightSender), from where it is taken over.
+      // Goods going back start at the receiver's door: the sender's own country is where they are going.
+      const home = f.returnOf ? f.destCountry : f.pickupCountry;
+      if (f.senderParty) return { name: f.senderParty.name, ...(f.senderParty.address ? { address: f.senderParty.address } : {}), ...(home ? { country: countryName(home) } : {}), did };
       return { name: 'Sender', did };
     }
     return { name: 'Sender not recorded' };
@@ -488,6 +492,9 @@ export class ConsignmentNoteService implements OnModuleInit {
     }
     // Named by the sender when it posted the load (box 2): who receives the goods, at the place of delivery.
     if (f.consignee) return { name: f.consignee.name, address: f.consignee.address ?? `At ${f.destLabel}; address not given by the sender`, ...(f.destCountry ? { country: countryName(f.destCountry) } : {}) };
+    // 2026-12-22 — a load with a receiver named for its delivery code (a person's, a counter's): that name, where it is taken to.
+    const named = namedReceiverOf(f);
+    if (named) return { name: named, address: f.destLabel, ...(f.destCountry ? { country: countryName(f.destCountry) } : {}) };
     if (f.externalOrderId || f.buyerPhoneHash) {
       // A buyer: known to the network by a verified phone, never printed here. Delivery is to the shop they chose.
       return { name: f.externalOrderId ? `The buyer of order ${f.externalOrderId}` : 'The buyer', address: `Collects at ${f.destLabel}`, ...(f.destCountry ? { country: countryName(f.destCountry) } : {}) };
@@ -563,8 +570,8 @@ export class ConsignmentNoteService implements OnModuleInit {
     if (f.lockedPrice == null) return { paidBy: 'not-priced', note: 'Carriage charges not yet agreed' + termNote };
     // The receiver's copy: the price is between the sender and the carrier — unless the term makes it the consignee's to pay.
     if (consignee && borne !== 'collect') return { paidBy: f.shipperDid ? 'sender' : 'between-parties', note: 'The carriage price is between the sender and the carrier: it is not on the receiver’s copy.' + termNote };
-    if (!f.shipperDid) return { amount: f.lockedPrice, currency: NETWORK_CURRENCY, paidBy: 'between-parties', note: 'Carriage charges settled between sender and carrier; the network holds no money for this load.' + termNote };
-    return { amount: f.lockedPrice, currency: NETWORK_CURRENCY, paidBy: 'sender', note: 'Carriage charges paid by the sender through SeeBuyGet.' + termNote };
+    if (!f.shipperDid) return { amount: f.lockedPrice, currency: carriageCurrencyOf(f), paidBy: 'between-parties', note: 'Carriage charges settled between sender and carrier; the network holds no money for this load.' + termNote };
+    return { amount: f.lockedPrice, currency: carriageCurrencyOf(f), paidBy: 'sender', note: 'Carriage charges paid by the sender through SeeBuyGet.' + termNote };
   }
 
   /* ------------------------------------------------------------------ the receipt -- */
@@ -737,6 +744,25 @@ function reservationAnswer(a: { agreed: boolean; note?: string; at: string } | u
 }
 
 /** An amount as the note prints it: 12,500 USD. */
+/**
+ * 2026-12-22 — THE MONEY A LOAD'S CARRIAGE PRICE IS IN (the owner: "On the CMR it says: to be paid by 7 KES which is EUR in the
+ * Netherlands"). Frozen with the price at the claim (Freight.lockedCurrency); else its poster's (postedCurrency), in which the
+ * price was offered and agreed; else the money of the country it is taken over in. The network's only where none is known.
+ */
+export function carriageCurrencyOf(f: Pick<Freight, 'lockedCurrency' | 'postedCurrency' | 'pickupCountry'>): string {
+  return f.lockedCurrency ?? f.postedCurrency ?? countryCurrencyOf(f);
+}
+
+/** The money of the country a load is taken over in, else the network's. */
+function countryCurrencyOf(f: Pick<Freight, 'pickupCountry'>): string {
+  return (f.pickupCountry ? catalogueEntry(f.pickupCountry.toUpperCase())?.currency : undefined) ?? NETWORK_CURRENCY;
+}
+
+/** 2026-12-22 — box 6, marks: our label on each package, by the load's code and how many there are (FreightLabelled). */
+export function labelMark(f: Pick<Freight, 'code' | 'packages'>): string {
+  return f.packages && f.packages > 1 ? `SeeBuyGet label ${f.code}, packages 1 to ${f.packages}` : `SeeBuyGet label ${f.code}`;
+}
+
 function money(v: { amount: number; currency: string }): string {
   return `${v.amount.toLocaleString('en', { maximumFractionDigits: 2 })} ${v.currency}`;
 }

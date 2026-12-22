@@ -211,6 +211,9 @@ export interface ClientRef {
 export interface PostedLoad {
   freightId: string;
   code: string;
+  /** 2026-12-22 — our label on each package, as the business chose; and whether that may still change (until the goods are taken over). */
+  labelled?: boolean;
+  labelsOpen?: boolean;
   /** 2026-11-13 — what it takes to move it (unusual loads). */
   work?: import('../../shared/loadWork').LoadWorkView;
   /**

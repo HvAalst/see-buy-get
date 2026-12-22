@@ -39,6 +39,7 @@ export const EN_REFUSALS_DISPATCH = {
   'refuse.dispatch.giveTheCodeOfRomania': 'Give the code of Romania or Bulgaria, where this load is taken over or delivered',
   'refuse.dispatch.theGoodsAreOnThe': 'The goods are on the road — an instruction now is added to what the driver was told, so say what it is',
   'refuse.dispatch.freightIsThereIsNobody': 'Freight is {status} — there is nobody left to instruct',
+  'refuse.dispatch.labelsTakenOver': 'The load is {status}: whether its packages carry labels can change only until the goods are taken over',
   'refuse.dispatch.noSuchOrder': 'No such order',
   'refuse.dispatch.theShipperPlacedThisOrder': 'The shipper placed this order — it is theirs to withdraw',
   'refuse.dispatch.theShipperPlacedThisOrder2': 'The shipper placed this order — where it goes is theirs to say',

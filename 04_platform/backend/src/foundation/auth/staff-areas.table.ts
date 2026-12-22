@@ -895,6 +895,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'PATCH sbg/dispatch/freight/:id/instructions': 'none',
   // 2026-11-23 — the sender's new UIT or UTN code; 2026-12-09 — and its word on them, the sender's alone (S7): staff give none.
   'POST sbg/dispatch/freight/:id/fiscal-codes': 'none',
+  // 2026-12-22 — our label on each package: the sender switches it, as it writes its own instructions; staff switch nothing.
+  'POST sbg/dispatch/freight/:id/labels': 'none',
   // The sender's own answer to a carrier's reservations (CMR Art. 8(2)): staff write nothing in its name.
   'POST sbg/dispatch/freight/:id/reservations/answer': 'none',
   'PATCH sbg/identity/profile': 'none',

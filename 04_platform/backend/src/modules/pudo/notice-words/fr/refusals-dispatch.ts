@@ -38,6 +38,7 @@ export const FR_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.giveTheCodeOfRomania': 'Donnez le code de la Roumanie ou de la Bulgarie, où ce chargement est pris en charge ou livré',
   'refuse.dispatch.theGoodsAreOnThe': 'Les marchandises sont en route — une instruction s’ajoute maintenant à ce que le chauffeur a reçu, dites donc laquelle',
   'refuse.dispatch.freightIsThereIsNobody': 'Le fret est {status} — il n’y a plus personne à qui donner des instructions',
+  'refuse.dispatch.labelsTakenOver': 'Le fret est {status} : on ne peut changer si les colis portent des étiquettes que jusqu’à la prise en charge de la marchandise',
   'refuse.dispatch.noSuchOrder': 'Cette commande n’existe pas',
   'refuse.dispatch.theShipperPlacedThisOrder': 'Le chargeur a passé cette commande — c’est à lui de la retirer',
   'refuse.dispatch.theShipperPlacedThisOrder2': 'Le chargeur a passé cette commande — c’est à lui de dire où elle va',

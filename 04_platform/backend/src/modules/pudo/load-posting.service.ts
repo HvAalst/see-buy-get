@@ -97,7 +97,9 @@ export class LoadPostingService {
     // CL1 — refuse a term this country has not switched on, before the load exists rather than after.
     this.requireActiveTerm(dto.incoterm, dto.pickupCountry, dto.destCountry);
     // B2 — a business's DID is shared by everybody in it, so the person who posted is kept by name as well.
-    const { forClientId, contractId, deliverOn, orderRef, receivingPoint, receiverRef, noGoodsWithOwnRules, fiscalCodes: fiscalGiven, payWay: _payWay, ...load } = dto;
+    // 2026-12-22 — CMR box 1 for a person's load (Art. 6(1)(b)): the name and address they confirmed for it. Only what they confirmed: the
+    // address in their Settings is never put on a note the driver reads without their word; without it, the note says none was given.
+    const { forClientId, contractId, deliverOn, orderRef, receivingPoint, receiverRef, noGoodsWithOwnRules, fiscalCodes: fiscalGiven, payWay: _payWay, sender: senderGiven, ...load } = dto;
     // Inbound, reading A: "deliver to" a business's receiving point — its place is where the load goes, by its own name.
     const receiving = receivingPoint ? this.receivingPointOf(receivingPoint) : undefined;
     if (receiving) {
@@ -134,7 +136,7 @@ export class LoadPostingService {
     const fiscalIndemnity = byStaff ? undefined : fiscalIndemnityFor(fiscalGiven, fiscalCodes, { now: Date.now(), by: actor?.actorName ?? actor?.did }, () => ruleRefuses('ro-bg-fiscal-indemnity'));
     const posted = this.dispatch.registerFreight(
       // 2026-11-15 — it names who receives it: a delivery code once a driver has it (the owner: "yes").
-      { ...load, dimensionsCm, ...(person ?? {}), ...(passage ? { withinUnion: { ...passage, saidNoneAt: new Date().toISOString() } } : {}), ...(fiscalCodes.length ? { fiscalCodes } : {}), ...(fiscalIndemnity ? { fiscalIndemnity } : {}), ...(byStaff && fiscalCodes.length ? { fiscalWordAwaited: true as const } : {}), ...(dto.buyerMobile?.trim() || dto.receiverEmail?.trim() ? { codeForReceiver: true } : {}), ...this.contractOrder(actor, contractId, deliverOn, orderRef), ...(receiving ? { receiver: receiving.receiver, ...(receiverRef ? { receiverRef } : {}) } : {}), bodyHint: dto.bodyHint as never, excludedBodies: dto.excludedBodies as never, postedByDid: actor?.did, ...(actor?.role === 'business' && actor.actorName ? { postedByName: actor.actorName } : {}), ...this.onBehalfOf(actor, forClientId) },
+      { ...load, dimensionsCm, ...(person ?? {}), ...(person && senderGiven ? { senderParty: { name: senderGiven.name, address: senderGiven.address } } : {}), ...(passage ? { withinUnion: { ...passage, saidNoneAt: new Date().toISOString() } } : {}), ...(fiscalCodes.length ? { fiscalCodes } : {}), ...(fiscalIndemnity ? { fiscalIndemnity } : {}), ...(byStaff && fiscalCodes.length ? { fiscalWordAwaited: true as const } : {}), ...(dto.buyerMobile?.trim() || dto.receiverEmail?.trim() ? { codeForReceiver: true } : {}), ...this.contractOrder(actor, contractId, deliverOn, orderRef), ...(receiving ? { receiver: receiving.receiver, ...(receiverRef ? { receiverRef } : {}) } : {}), bodyHint: dto.bodyHint as never, excludedBodies: dto.excludedBodies as never, postedByDid: actor?.did, ...(actor?.role === 'business' && actor.actorName ? { postedByName: actor.actorName } : {}), ...this.onBehalfOf(actor, forClientId) },
       Date.now(),
       checkOnly,
     );

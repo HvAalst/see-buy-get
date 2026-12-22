@@ -37,6 +37,7 @@ export const NL_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.giveTheCodeOfRomania': 'Geef de code van Roemenië of Bulgarije, waar deze lading wordt overgenomen of afgeleverd',
   'refuse.dispatch.theGoodsAreOnThe': 'De goederen zijn onderweg — een instructie wordt nu toegevoegd aan wat de chauffeur is verteld, dus zeg wat het is',
   'refuse.dispatch.freightIsThereIsNobody': 'De vracht is {status} — er is niemand meer om te instrueren',
+  'refuse.dispatch.labelsTakenOver': 'De vracht is {status}: of de pakketten labels dragen, kan alleen veranderen tot de goederen zijn overgenomen',
   'refuse.dispatch.noSuchOrder': 'Zo’n bestelling bestaat niet',
   'refuse.dispatch.theShipperPlacedThisOrder': 'De afzender heeft deze bestelling geplaatst — het is aan hem om hem in te trekken',
   'refuse.dispatch.theShipperPlacedThisOrder2': 'De afzender heeft deze bestelling geplaatst — waar hij naartoe gaat is aan hem',

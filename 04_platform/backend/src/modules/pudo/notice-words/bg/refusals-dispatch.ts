@@ -37,6 +37,7 @@ export const BG_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.giveTheCodeOfRomania': 'Посочете кода на Румъния или България, където този товар се поема или се доставя',
   'refuse.dispatch.theGoodsAreOnThe': 'Стоките са на път — инструкция сега се добавя към казаното на шофьора, затова посочете каква е',
   'refuse.dispatch.freightIsThereIsNobody': 'Състоянието на товара е: {status} — няма кого да инструктирате',
+  'refuse.dispatch.labelsTakenOver': 'Състоянието на товара е: {status} — дали пакетите носят етикети може да се променя само докато стоката не е приета',
   'refuse.dispatch.noSuchOrder': 'Няма такава поръчка',
   'refuse.dispatch.theShipperPlacedThisOrder': 'Изпращачът е направил тази поръчка — тя може да бъде оттеглена само от него',
   'refuse.dispatch.theShipperPlacedThisOrder2': 'Изпращачът е направил тази поръчка — накъде отива решава той',

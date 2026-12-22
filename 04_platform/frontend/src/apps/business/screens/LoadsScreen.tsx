@@ -30,6 +30,7 @@ const onRoad = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { w
 import { NoteFile, NoteLinksPanel } from './LoadNote';
 import { LoadClaimPanel } from './LoadClaim';
 import { LoadPapers } from './LoadPapers';
+import { LoadLabels } from '../../../shared/LoadLabels';
 import { FreightAgentsPanel } from './FreightClearing';
 import { LoadSeals } from './LoadSeals';
 import { LoadRefusal } from './LoadRefusal';
@@ -526,6 +527,8 @@ export function LoadDetail({ row, start, business, client, act, onClose, onChang
                     {/* Once a copy is kept: the whole file — the note, every copy as it was signed, its photographs. */}
                     {kept === 'kept' ? <NoteFile client={client} noteId={row.noteId!} code={row.code} /> : null}
                   </div>
+                  {/* 2026-12-22 — our label on each package, beside its consignment note: switched on until the goods are taken over. */}
+                  {act || row.labelled ? <LoadLabels look="console" sbg={client ? client.client.sbg : null} freightId={row.freightId} code={row.code} labelled={row.labelled} open={act && row.labelsOpen} onChanged={() => void onChanged()} /> : null}
                   {kept === 'not_yet' ? <p class="chint">{t('business.note.notYet')}</p> : null}
                 </section>
 

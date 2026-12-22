@@ -11,6 +11,7 @@ import { hasInstructions } from '../../../shared/instructions';
 import { ConversationList, ConversationSheet } from '../../../shared/conversation/Conversations';
 import type { ChatThread } from '../../../shared/conversation/logic';
 import type { SbgClient } from '../../../lib/sbg';
+import { LoadLabels } from '../../../shared/LoadLabels';
 import { MyBookingsSection } from './MyBookingsSection';
 import { RefusalCard } from '../../../shared/RefusalCard';
 import { Abbreviated } from '../../../shared/ui/Abbr';
@@ -258,6 +259,8 @@ function Prices({ load, state, actions, sbg }: { load: PostedFreight } & Freight
         </Card>
       ) : null}
 
+      {/* 2026-12-22 — our label on each package, beside its consignment note: switched on until the goods are taken over. */}
+      <LoadLabels sbg={sbg ?? null} freightId={load.freightId} code={load.code} labelled={load.labelled} open={load.labelsOpen} onChanged={() => void actions.loadPosted()} />
       <div class="btnrow">
         {/* Once the shop's archive keeps the note, its slide-up shares a link to it — the same links Records › Notes lists. */}
         <DocumentButton label={t('common.cmr.open')} title={t('common.cmr.title')} fetch={() => actions.freightNote(load.freightId)} note={{ client: sbg ?? null, noteId: load.noteId, title: `${load.code} · ${load.description}` }} />

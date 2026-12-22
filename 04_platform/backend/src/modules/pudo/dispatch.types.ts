@@ -368,6 +368,16 @@ export class FreightInstructions {
   by?: string;
 }
 
+/**
+ * 2026-12-22 — OUR LABEL ON EACH PACKAGE, as the sender chose (the owner: "a load only has a CMR, but if it travels as a small
+ * package … and the driver gets confused which parcel he has to give to whom, the sender may want to include a label as well").
+ * Who switched it on, and when. The sender's to change until the goods are taken over; then it is what the note says.
+ */
+export class FreightLabelled {
+  at: string;
+  by: string;
+}
+
 /** The sender's answer to the carrier's reservations at taking over (CMR Art. 8(2)). */
 export class ReservationAnswer {
   agreed: boolean;
@@ -386,6 +396,15 @@ export class ReservationAnswer {
 export class FreightAmount {
   amount: number;
   currency: string;
+}
+
+/**
+ * 2026-12-22 — CMR box 1 for a PERSON's load (Art. 6(1)(b)): the sender's name and address as they confirmed them for this load,
+ * from their own Settings or changed for it. A business, a shop or a store is named from its own record instead.
+ */
+export class FreightSender {
+  name: string;
+  @ApiPropertyOptional() address?: string;
 }
 
 /** CMR box 2 (Art. 6(1)(e)) — who receives the goods, as the sender named them: the consignee of the note. */
@@ -778,6 +797,8 @@ export class Freight {
   @ApiPropertyOptional({ type: FreightFiscalIndemnity }) fiscalIndemnity?: FreightFiscalIndemnity;
   /** 2026-12-09 — S7: made by staff, who give no sender's word: it waits for the sender's own before it is taken over. */
   @ApiPropertyOptional() fiscalWordAwaited?: boolean;
+  /** 2026-12-22 — the sender put our label on each package (FreightLabelled): named on the note, told to the driver. */
+  @ApiPropertyOptional({ type: FreightLabelled }) labelled?: FreightLabelled;
   @ApiPropertyOptional({ type: [String] }) fiscalTold?: string[];
   /** 2026-11-30 — the national rules that were set aside when it was accepted: kept, and printed on its note. */
   @ApiPropertyOptional({ type: [FreightRuleMark] }) ruleMarks?: FreightRuleMark[];
@@ -885,6 +906,8 @@ export class Freight {
   bondCountry?: string;
   /** CMR box 2 — the consignee the sender named (the user, 2026-10-28, on the CMR check). */
   @ApiPropertyOptional({ type: FreightConsignee }) consignee?: FreightConsignee;
+  /** 2026-12-22 — CMR box 1 for a person's load: who sends it, and from where, as they confirmed it (FreightSender). */
+  @ApiPropertyOptional({ type: FreightSender }) senderParty?: FreightSender;
   /** CMR box 9 — dangerous goods, as the sender declared them. */
   @ApiPropertyOptional({ type: FreightDangerous }) dangerousGoods?: FreightDangerous;
   /** CMR box 13 — the sender's instructions for customs and other formalities (Art. 6(1)(j)). */
@@ -1821,6 +1844,9 @@ export class PostedFreightRow {
   @ApiPropertyOptional({ type: LoadWorkView }) work?: LoadWorkView;
   @ApiProperty({ enum: ['edit', 'amend', 'none'] })
   instructionsMode: 'edit' | 'amend' | 'none';
+  /** 2026-12-22 — our label on each package, as the sender chose; and whether it may still change (until the goods are taken over). */
+  @ApiPropertyOptional() labelled?: boolean;
+  @ApiPropertyOptional() labelsOpen?: boolean;
   /** The carrier's reservations at taking over, and the sender's answer once given (CMR Art. 8(2)). */
   @ApiPropertyOptional() reservations?: { note: string; at: string; answer?: ReservationAnswer };
   /** FP3b — true while the sender may still claim: delivered, no claim yet, within the claim window. */
@@ -1969,6 +1995,10 @@ export class ClaimBorderRelease {
 
 export class Claimable {
   kind: ClaimableKind;
+  /** 2026-12-22 — each package carries our label with the load's code: give each to the receiver named on it. */
+  @ApiPropertyOptional() labelled?: boolean;
+  /** 2026-12-22 — who it is for, by the name the sender gave: said once the load is this driver's. */
+  @ApiPropertyOptional() forName?: string;
   /** 2026-11-13 — delivered only with the code the sender gave whoever receives it (a load paid first, part 3b). */
   @ApiPropertyOptional() deliveryCodeNeeded?: boolean;
   /** 2026-11-15 — the code was emailed to the receiver: check they are this person before handing it over (plan R2). */

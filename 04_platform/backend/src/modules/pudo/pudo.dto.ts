@@ -58,6 +58,15 @@ class GeoDto {
   @IsNumber() lng!: number;
 }
 
+/**
+ * 2026-12-22 — CMR box 1 for a PERSON's load: the sender's name and address as they confirmed them for this load (the owner: "It
+ * could read from there and ask for confirmation if it is the right sender address or edit it specific for the form").
+ */
+export class FreightSenderDto {
+  @IsString() @MinLength(1) @MaxLength(80) name!: string;
+  @IsString() @MinLength(3) @MaxLength(600) address!: string;
+}
+
 /** CMR box 2 — who receives the goods. */
 export class FreightConsigneeDto {
   @IsString() @MaxLength(120) name!: string;
@@ -1256,6 +1265,11 @@ export class RateDriverDto {
   @IsNumber() @Min(1) @Max(5) stars!: number;
   // @ApiPropertyOptional so the emitted contract is an ARRAY of the enum (the plugin otherwise infers a scalar).
   @IsOptional() @IsArray() @IsIn([...DRIVER_ISSUES], { each: true }) @ApiPropertyOptional({ enum: DRIVER_ISSUES, isArray: true }) issues?: DriverIssue[];
+}
+
+/** 2026-12-22 — our label on each package: on or off, the sender's to say until the goods are taken over. */
+export class FreightLabelsDto {
+  @IsBoolean() on!: boolean;
 }
 
 /** FP7 — CMR box 13: the sender's instructions for the door. All optional; blank clears. */
@@ -3681,6 +3695,8 @@ export class RegisterFreightDto {
   @IsOptional() @IsString() @MaxLength(60) receiverRef?: string;
   /** CMR box 2 (Art. 6(1)(e)) — who receives the goods, by name and address: the consignee on the note. */
   @IsOptional() @ValidateNested() @Type(() => FreightConsigneeDto) consignee?: FreightConsigneeDto;
+  /** 2026-12-22 — CMR box 1 for a person's load: the sender's name and address for this load. Taken from a person only. */
+  @IsOptional() @ValidateNested() @Type(() => FreightSenderDto) sender?: FreightSenderDto;
   /** CMR box 9 (Art. 6(1)(f)) — dangerous goods by their generally recognised description. The sender's, never ours. */
   @IsOptional() @ValidateNested() @Type(() => FreightDangerousDto) dangerousGoods?: FreightDangerousDto;
   /** CMR box 13 (Art. 6(1)(j)) — the instructions for customs and other formalities. */

@@ -173,6 +173,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'message-shop', apps: ['send', 'agent'], group: 'daily', steps: 3, notes: ['careful', 'note'] },
   { id: 'parcel-problem', apps: ['send', 'agent', 'vendor', 'console'], group: 'wrong', site: true, steps: 5, notes: ['why', 'why', 'why', 'note', 'note', 'note', 'why', 'note', 'note'] },
   { id: 'thermal-labels', apps: ['agent', 'vendor', 'business'], group: 'daily', steps: 4, notes: ['note', 'why'] },
+  // 2026-12-22 — our label on each package of a load, switched on by its sender (the owner: "create a label for this load").
+  { id: 'load-labels', apps: ['send', 'agent', 'business', 'driver'], group: 'freight', steps: 4, notes: ['note'] },
   { id: 'bag-seals', apps: ['agent', 'mdp', 'driver', 'vendor', 'console'], group: 'daily', steps: 8, notes: ['note'], picture: 'bag-seal' },
   { id: 'held-on-the-road', apps: ['driver', 'business', 'console'], group: 'wrong', steps: 4, notes: ['note'] },
   { id: 'load-seals', apps: ['business'], group: 'freight', steps: 5, notes: ['why', 'note'], picture: 'load-seal' },
@@ -379,7 +381,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'after-you-booked', apps: ['send'], group: 'daily', steps: 6, notes: ['note', 'note', 'note'] },
   // 2026-12-14 — note 4: given up, or no answer for 14 days past the free time: staff decide; still theirs until then.
   { id: 'collect-a-parcel', apps: ['send'], group: 'daily', steps: 5, notes: ['note', 'note', 'rare', 'note'] },
-  { id: 'post-a-load-as-a-person', apps: ['send'], group: 'freight', steps: 7, notes: ['note', 'note', 'note', 'note'] },
+  { id: 'post-a-load-as-a-person', apps: ['send'], group: 'freight', steps: 9, notes: ['note', 'note', 'note', 'note'] },
   { id: 'weight-found-at-a-hub', apps: ['send', 'vendor'], group: 'wrong', steps: 3, notes: ['note', 'note'] },
   { id: 'sign-in-codes', apps: ['send', 'driver', 'fleet', 'business', 'partner', 'agent', 'mdp', 'vendor', 'home'], group: 'start', site: true, steps: 5, notes: ['careful', 'note', 'rare'] },
   { id: 'older-records', apps: ['agent', 'vendor', 'business', 'send'], group: 'daily', steps: 3, notes: ['note', 'note', 'note'] },
