@@ -438,9 +438,9 @@ describe('a person posts a load, over the wire', () => {
     expect(mail?.html).toContain('<html lang="sw">');
     expect(mail?.text).toContain(l.code);
     expect(mail?.text).not.toContain('Please do not reply');
-    // A language no email is written in is refused, by name.
+    // A language no email is written in is refused, by name (German: French is written since 2026-12-22).
     const person = await aPerson();
-    await post(person, fridge({ pickupLocation: nairobi, pickupLabel: 'Parklands', destLocation: thika, destLabel: 'Thika', contactPhone: `+2547${digits()}9`, receiverEmail: email, receiverLanguage: 'fr' })).expect(400);
+    await post(person, fridge({ pickupLocation: nairobi, pickupLabel: 'Parklands', destLocation: thika, destLabel: 'Thika', contactPhone: `+2547${digits()}9`, receiverEmail: email, receiverLanguage: 'de' })).expect(400);
   });
 
   it('16b · the code email came back: the poster is told once, names another address, and the code goes there', async () => {
