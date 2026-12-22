@@ -113,18 +113,18 @@ describe('training, over the wire', () => {
 
     const list = (await http().get('/v1/sbg/training/check').set(bearer(first)).expect(200)).body.items as Array<{ id: string; state: string; langs: string[]; practice?: { app: string; lesson: string } }>;
     expect(list.map((m) => [m.id, m.state])).toEqual([['shop.take-in', 'to_check'], ['staff.everyone', 'to_check'], ['staff.country', 'to_check'], ['staff.vetting', 'to_check'], ['staff.shop-record', 'to_check'], ['staff.money', 'to_check'], ['staff.support', 'to_check'], ['hub.floor', 'to_check'], ['driver.handover', 'to_check'], ['fleet.manager', 'to_check'], ['hub.fees', 'to_check'], ['shop.returns', 'to_check'], ['shop.float', 'to_check']]);
-    expect(list[0]).toMatchObject({ langs: ['en', 'nl', 'sw', 'am', 'bg'], practice: { app: 'agent', lesson: 'take-in' } });
+    expect(list[0]).toMatchObject({ langs: ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'], practice: { app: 'agent', lesson: 'take-in' } });
     // The staff lessons are written in English and in nothing else.
     expect(list.slice(1, 7).map((m) => m.langs)).toEqual(list.slice(1, 7).map(() => ['en']));
-    // The Hub, Driver and Fleet lessons are in the five languages of the apps. The Hub's and the Fleet's are practised on their app's
+    // The Hub, Driver and Fleet lessons are in the seven languages of the apps (French and Arabic since 2026-12-22). The Hub's and the Fleet's are practised on their app's
     // own screens (2026-12-15); the Driver's is not (it would need a made-up position of the phone), nor, yet, the Shop's later two.
     expect(list.slice(7).map((m) => [m.id, m.langs, m.practice])).toEqual([
-      ['hub.floor', ['en', 'nl', 'sw', 'am', 'bg'], { app: 'mdp', lesson: 'floor' }],
-      ['driver.handover', ['en', 'nl', 'sw', 'am', 'bg'], undefined],
-      ['fleet.manager', ['en', 'nl', 'sw', 'am', 'bg'], { app: 'fleet', lesson: 'manager' }],
-      ['hub.fees', ['en', 'nl', 'sw', 'am', 'bg'], { app: 'mdp', lesson: 'fees' }],
-      ['shop.returns', ['en', 'nl', 'sw', 'am', 'bg'], undefined],
-      ['shop.float', ['en', 'nl', 'sw', 'am', 'bg'], undefined],
+      ['hub.floor', ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'], { app: 'mdp', lesson: 'floor' }],
+      ['driver.handover', ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'], undefined],
+      ['fleet.manager', ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'], { app: 'fleet', lesson: 'manager' }],
+      ['hub.fees', ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'], { app: 'mdp', lesson: 'fees' }],
+      ['shop.returns', ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'], undefined],
+      ['shop.float', ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'], undefined],
     ]);
 
     // A lesson is the same in every country: a country's own administrator does not release it, and support reads no check.

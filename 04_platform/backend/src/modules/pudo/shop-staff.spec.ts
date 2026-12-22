@@ -23,7 +23,7 @@ describe('the counter’s own record of who did what', () => {
     for (const c of watched) expect(Reflect.getMetadata(INTERCEPTORS_METADATA, c)).toContain(CounterLogInterceptor);
   });
 
-  it('2026-12-16 — says every act in each of the five languages, never the English in another', () => {
+  it('2026-12-16 — says every act in each language of the apps, never the English in another', () => {
     const keys = new Set(Object.values(COUNTER_ACTS).flatMap((w) => (typeof w === 'function' ? [w({ open: true }), w({ open: false })] : [w])));
     expect(keys.size).toBeGreaterThan(25);
     for (const key of keys) {

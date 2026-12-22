@@ -510,12 +510,14 @@ describe('whoever holds a bag hears when five wrong check codes close typing its
  */
 describe('a notice saying counters see the name and plate only asks for the ID', () => {
   const ONLY_NAME_AND_PLATE = /name and (the )?plate( of \{name\})? only|only the name and (the )?plate/i;
-  const NAMES_THE_ID: Record<'en' | 'sw' | 'nl' | 'am' | 'bg', RegExp> = {
+  const NAMES_THE_ID: Record<'en' | 'sw' | 'nl' | 'am' | 'bg' | 'fr' | 'ar', RegExp> = {
     en: /ID card or passport/,
     nl: /paspoort/,
     sw: /pasipoti/,
     am: /ፓስፖርት/,
     bg: /паспорт/,
+    fr: /passeport/,
+    ar: /جواز السفر/,
   };
   const lines = Object.entries(NOTICE_EN).filter(([, text]) => ONLY_NAME_AND_PLATE.test(text)) as [NoticeKey, string][];
 
@@ -529,7 +531,7 @@ describe('a notice saying counters see the name and plate only asks for the ID',
     // The key and the language are in what is compared, so a failure names them.
     for (const [key, text] of lines) {
       expect({ key, lang: 'en', text }).toEqual({ key, lang: 'en', text: expect.stringMatching(NAMES_THE_ID.en) });
-      for (const lang of ['sw', 'nl', 'am', 'bg'] as const) {
+      for (const lang of ['sw', 'nl', 'am', 'bg', 'fr', 'ar'] as const) {
         expect({ key, lang, text: NOTICE_TRANSLATIONS[lang][key] }).toEqual({ key, lang, text: expect.stringMatching(NAMES_THE_ID[lang]) });
       }
     }

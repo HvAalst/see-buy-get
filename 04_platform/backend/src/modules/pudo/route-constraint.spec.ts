@@ -169,7 +169,7 @@ describe('route constraints — the road as its drivers report it', () => {
       for (const m of marks) {
         const phrase = blockerSaidOf(m);
         expect({ code: m.code, english: phrase && sayEnglish(phrase) }).toEqual({ code: m.code, english: m.message });
-        for (const lang of ['sw', 'nl', 'am', 'bg'] as const) expect({ code: m.code, lang, said: Boolean(sayIn(lang, phrase!)) }).toEqual({ code: m.code, lang, said: true });
+        for (const lang of ['sw', 'nl', 'am', 'bg', 'fr', 'ar'] as const) expect({ code: m.code, lang, said: Boolean(sayIn(lang, phrase!)) }).toEqual({ code: m.code, lang, said: true });
       }
       const over = marks.find((m) => m.code === 'OVER_HEIGHT')!;
       expect(over.message).toBe('4.2 m limit on this road — your load stands 4.5 m on your deck');

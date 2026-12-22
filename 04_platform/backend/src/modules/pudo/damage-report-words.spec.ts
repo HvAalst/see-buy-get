@@ -93,7 +93,7 @@ function filesIn(zip: Buffer): Record<string, string> {
 describe('the damage claim report, in the reader’s language beside its sealed English', () => {
   it('keeps one fingerprint and one body whatever language it is read in, and never sends the phrases', () => {
     const reports = serviceFor(parcelOf());
-    const reads = ['en', 'nl', 'sw', 'am', 'bg'].map((lang) => reports.read('QR-WORDS-1', staff, sayWhyFor(askedIn(lang))));
+    const reads = ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'].map((lang) => reports.read('QR-WORDS-1', staff, sayWhyFor(askedIn(lang))));
     for (const r of reads) {
       expect(r.sha256).toBe(reads[0].sha256);
       expect(r.body).toEqual(reads[0].body);

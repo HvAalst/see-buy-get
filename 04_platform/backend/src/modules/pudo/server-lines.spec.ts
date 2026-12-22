@@ -63,7 +63,7 @@ describe('lines the server says in the reader’s language', () => {
     it('every line has its place in the catalogue, said in each language without a place left open', () => {
       for (const key of Object.keys(EN_LINES) as Array<keyof typeof EN_LINES>) {
         expect(NOTICE_EN[key]).toBe(EN_LINES[key]);
-        for (const lang of ['sw', 'nl', 'am', 'bg'] as const) {
+        for (const lang of ['sw', 'nl', 'am', 'bg', 'fr', 'ar'] as const) {
           const vars = Object.fromEntries([...EN_LINES[key].matchAll(/\{(\w+)\}/g)].map((m) => [m[1], 'X']));
           const text = sayIn(lang, said(key, vars));
           expect(text).toBeDefined();
@@ -103,7 +103,7 @@ describe('lines the server says in the reader’s language', () => {
     it('says in English exactly what the chain said before, and each other language its own words', () => {
       for (const [phrase, english] of before) {
         expect(sayEnglish(phrase)).toBe(english);
-        for (const lang of ['sw', 'nl', 'am', 'bg'] as const) expect(sayIn(lang, phrase)).not.toBe(english);
+        for (const lang of ['sw', 'nl', 'am', 'bg', 'fr', 'ar'] as const) expect(sayIn(lang, phrase)).not.toBe(english);
       }
     });
 
@@ -169,7 +169,7 @@ describe('lines the server says in the reader’s language', () => {
      * 2026-12-09 (the owner, S6) — SEEBUYGET STAFF, AND THE OFFICE OF THE COUNTRY: where staff added or took away a company's
      * administrator, the mail says "SeeBuyGet staff" with that country's office as its card says it — never a staff name.
      */
-    it('where SeeBuyGet staff did it: “SeeBuyGet staff” and the office of the country, in all five languages — never a staff name', async () => {
+    it('where SeeBuyGet staff did it: “SeeBuyGet staff” and the office of the country, in every language of the apps — never a staff name', async () => {
       const { admins, ke, sent } = await build();
       const office = { company: 'SeeBuyGet Kenya', phone: '+254 20 765 4321', email: 'office@sbg-ke.example', address: 'Mombasa Road, Nairobi', hours: 'Mon–Fri 08:00–17:00' };
       const made = admins.create(ke, { email: 'ann@sbg.test', name: 'Ann' }, { byStaff: { office } });
@@ -182,7 +182,7 @@ describe('lines the server says in the reader’s language', () => {
       expect(en.added.text).toContain('or the SeeBuyGet office below');
       expect(en.removed.text).toContain('SeeBuyGet staff removed your administrator login for SeeBuyGet Kenya');
       for (const mail of [en.added, en.removed]) for (const line of Object.values(office)) expect(mail.text).toContain(line);
-      for (const lang of ['nl', 'sw', 'am', 'bg']) {
+      for (const lang of ['nl', 'sw', 'am', 'bg', 'fr', 'ar']) {
         for (const [template, params] of [['company-admin-added', added], ['access-removed', removed]] as const) {
           const mail = renderMail(template, params as never, undefined, { lang });
           // Written in the reader's language — the whole of it, or the English would be sent instead.

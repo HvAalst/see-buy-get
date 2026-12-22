@@ -23,7 +23,7 @@ export const SHOP_FOLDERS: readonly FileFolder[] = ['marketing', 'training'];
 export const ADMIN_FOLDERS: readonly FileFolder[] = ['company'];
 export const FILE_KINDS = ['poster', 'flyer', 'guide', 'form', 'picture', 'report', 'other'] as const;
 export type FileKind = (typeof FILE_KINDS)[number];
-export const FILE_LANGUAGES = ['en', 'sw', 'am', 'nl', 'bg', 'other', 'none'] as const;
+export const FILE_LANGUAGES = ['en', 'sw', 'am', 'nl', 'bg', 'fr', 'ar', 'other', 'none'] as const;
 export type FileLanguage = (typeof FILE_LANGUAGES)[number];
 
 export const FILE_TITLE_MAX = 120;

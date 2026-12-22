@@ -184,7 +184,7 @@ describe('the shifts as a spreadsheet file', () => {
   });
 
   it('every language has every column, in the one order, none left in English', () => {
-    for (const lang of ['sw', 'nl', 'am', 'bg'] as const) {
+    for (const lang of ['sw', 'nl', 'am', 'bg', 'fr', 'ar'] as const) {
       const say = sayWhyFor({ headers: { 'x-sbg-lang': lang } });
       for (const [phrases, english] of [
         [SHIFT_COLUMN_PHRASES, SHIFT_COLUMNS],
