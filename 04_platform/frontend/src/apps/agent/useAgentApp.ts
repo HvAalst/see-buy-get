@@ -3364,6 +3364,8 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       refresh,
       /** 2026-11-20 — what a partner company owes this shop, named (the payments plan, 3a). */
       partnerOwed: () => (client ? client.api.partnerOwed() : Promise.resolve({ data: null, error: null })),
+      /** 2026-12-22 — the day's cash at the counter (CashUpSheet.tsx): the owner's every line, a person at the counter their own. */
+      cashUp: (day?: string) => (client ? client.api.cashUp(day) : Promise.resolve({ data: null, error: null })),
       signIn,
       confirmDevice,
       devicePaired,

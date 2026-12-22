@@ -2586,6 +2586,11 @@ export class Parcel {
   /** Holding already settled, so a part-paid parcel is not billed twice at the counter. */
   holdingSettled?: number;
   /**
+   * 2026-12-22 — of `holdingSettled`, what the receiver paid in cash at the counter as it was handed over: the shop keeps it, so no
+   * ledger row says so. In the money of the holding terms (the shop's own). What the shop's cash-up reads (shop-cash-up.ts).
+   */
+  holdingCash?: number;
+  /**
    * What a day of holding costs, fixed when the free time ended (the list of the company whose shop holds it, that
    * day). The days already owed are not re-priced by a later change to that list. Cleared with `unclaimedAt`.
    */

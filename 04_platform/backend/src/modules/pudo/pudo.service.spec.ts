@@ -17229,6 +17229,8 @@ describe('PUDO Light', () => {
         expect(handed).toMatchObject({ status: 'Delivered', paidStatus: 'ParcelPaid', payAtCollection: expect.objectContaining({ amount: due, paidAt: expect.any(String) }) });
         // The holding fee: paid in cash and kept by the shop — nothing posted, and the parcel says it was paid.
         expect(handed.holdingSettled).toBeCloseTo(holding, 2);
+        // 2026-12-22 — and that it was cash in the till: what the shop’s cash-up reads (shop-cash-up.ts).
+        expect(handed.holdingCash).toBeCloseTo(holding, 2);
         expect(parcels.holdingOwed(handed).amount).toBe(0);
         expect(gate.entries({ did: origin.did, type: 'FEE' }).filter((e) => e.reference === back.parcelId)).toEqual([expect.objectContaining({ sign: '-', amount: due })]);
         expect(parcels.consumerParcel(back.parcelId, as(sender)).payAtCollection).toBeUndefined();

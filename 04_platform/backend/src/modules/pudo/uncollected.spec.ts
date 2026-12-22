@@ -452,6 +452,8 @@ describe('the journey home', () => {
     const paid = gate.entries({ did: to.did, type: 'LABOR_PAYOUT' }).slice(paidBefore);
     expect(paid.map((e) => e.amount)).toContain(owed);
     expect(parcels.get(parcel.parcelId).holdingSettled).toBe(owed);
+    // 2026-12-22 — paid by the network, not in cash at a counter: no till counts it (shop-cash-up.ts).
+    expect(parcels.get(parcel.parcelId).holdingCash).toBeUndefined();
     // Stopped: a day later the offer and the sum at the counter are what they were at yes.
     const back = parcels.get(done.returnParcelId!);
     expect(back.payAtCollection).toMatchObject({ amount: Math.round((done.returnCost + owed) * 100) / 100, holding: owed, holdingDays: 2 });

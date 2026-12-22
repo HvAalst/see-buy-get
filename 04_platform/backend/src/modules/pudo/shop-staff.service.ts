@@ -396,6 +396,17 @@ export class ShopStaffService {
       .map((a) => lineOf(a, say));
   }
 
+  /**
+   * 2026-12-22 — the counter's acts of the days (in UTC) a day on its clock can fall on, with whose place each was: what the shop's
+   * cash-up reads who took the cash from (shop-cash-up.ts). From the place's own list per day, never the whole network's log.
+   */
+  actsAround(shopDid: string, day: string): { at: string; ref?: string; by: string; staff: boolean; memberId?: string; actKey?: string }[] {
+    return this.logOnDay
+      .ofAny(utcDaysAround(day).map((d) => `${shopDid}|${d}`))
+      .filter((a) => a.shopDid === shopDid)
+      .map((a) => ({ at: a.at, ...(a.ref ? { ref: a.ref } : {}), by: a.by, staff: a.staff, ...(a.memberId ? { memberId: a.memberId } : {}), ...(a.actKey ? { actKey: a.actKey } : {}) }));
+  }
+
   /** Who did what at the counter, newest first. The owner's. */
   counterLog(shopDid: string, say: SayWhy = inEnglish): CounterAct[] {
     return this.logAt

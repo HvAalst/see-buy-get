@@ -495,6 +495,8 @@ describe('the collection window closing', () => {
       expect(told.holdingCurrency).toBe('KES');
       parcels.collectConfirm(parcel.parcelId, to.did, parcel.collectionCode!);
       expect(parcels.get(parcel.parcelId).holdingSettled).toBeCloseTo(owed, 2);
+      // 2026-12-22 — paid in cash at the counter: the shop’s cash-up counts it in the till (shop-cash-up.ts).
+      expect(parcels.get(parcel.parcelId).holdingCash).toBeCloseTo(owed, 2);
       expect(unclaimed.owed(parcel.parcelId)).toBe(0); // and the network does not then pay it again
     });
 

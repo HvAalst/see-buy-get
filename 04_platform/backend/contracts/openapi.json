@@ -52274,6 +52274,38 @@
         ]
       }
     },
+    "/v1/sbg/shop/cash-up": {
+      "get": {
+        "operationId": "ShopStaff.cashUp",
+        "parameters": [
+          {
+            "name": "day",
+            "required": false,
+            "in": "query",
+            "description": "YYYY-MM-DD on the shop’s clock; today where absent.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashUpView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-22 — THE DAY'S CASH AT THE COUNTER (shop-cash-up.ts): what the till should hold from the day, per person — cash parcels\ntaken, cash handed back, extra days paid. The shop's own sign-in reads everybody's; a person at its counter their own lines\n(inside). SeeBuyGet's staff are refused by name, as for the counter's record.",
+        "tags": [
+          "ShopStaff"
+        ]
+      }
+    },
     "/v1/sbg/hub/staff": {
       "get": {
         "operationId": "ShopStaff.hubList",
@@ -93967,6 +93999,10 @@
             "type": "number",
             "description": "Holding already settled, so a part-paid parcel is not billed twice at the counter."
           },
+          "holdingCash": {
+            "type": "number",
+            "description": "2026-12-22 — of `holdingSettled`, what the receiver paid in cash at the counter as it was handed over: the shop keeps it, so no\nledger row says so. In the money of the holding terms (the shop's own). What the shop's cash-up reads (shop-cash-up.ts)."
+          },
           "holdingFeePerDay": {
             "type": "number",
             "description": "What a day of holding costs, fixed when the free time ended (the list of the company whose shop holds it, that\nday). The days already owed are not re-priced by a later change to that list. Cleared with `unclaimedAt`."
@@ -121194,6 +121230,160 @@
           "act",
           "by",
           "staff"
+        ]
+      },
+      "CashUpPerson": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Their name; absent for the owner and for lines with no act on record."
+          },
+          "owner": {
+            "type": "boolean"
+          },
+          "unknown": {
+            "type": "boolean",
+            "description": "Lines with no act on record beside them."
+          },
+          "you": {
+            "type": "boolean"
+          },
+          "count": {
+            "type": "number",
+            "description": "Money lines."
+          },
+          "taken": {
+            "type": "number"
+          },
+          "givenBack": {
+            "type": "number"
+          },
+          "extraDays": {
+            "type": "number"
+          },
+          "inTill": {
+            "type": "number",
+            "description": "taken − givenBack + extraDays: what this person’s cash in the till should come to."
+          }
+        },
+        "required": [
+          "count",
+          "taken",
+          "givenBack",
+          "extraDays",
+          "inTill"
+        ]
+      },
+      "CashUpLine": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "description": "When the money moved."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "taken",
+              "given_back",
+              "extra_days"
+            ],
+            "description": "taken: a cash parcel’s price; given_back: an undone parcel’s cash handed back; extra_days: cash for days kept past the free time, the shop’s to keep."
+          },
+          "parcelId": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string",
+            "description": "The person at the counter who did it, by the name the shop gave them. Absent: the owner (`owner`), or no act on record."
+          },
+          "owner": {
+            "type": "boolean",
+            "description": "Done from the shop’s own sign-in."
+          },
+          "you": {
+            "type": "boolean",
+            "description": "Done by whoever reads this."
+          }
+        },
+        "required": [
+          "at",
+          "kind",
+          "parcelId",
+          "amount"
+        ]
+      },
+      "CashUpView": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "description": "The day, YYYY-MM-DD, on the shop’s clock."
+          },
+          "today": {
+            "type": "string",
+            "description": "Today on the shop’s clock."
+          },
+          "clock": {
+            "type": "string",
+            "description": "The shop’s clock (a time zone)."
+          },
+          "currency": {
+            "type": "string"
+          },
+          "onlyYours": {
+            "type": "boolean",
+            "description": "A person at the counter reads their own lines only."
+          },
+          "taken": {
+            "type": "number"
+          },
+          "givenBack": {
+            "type": "number"
+          },
+          "extraDays": {
+            "type": "number"
+          },
+          "inTill": {
+            "type": "number",
+            "description": "taken − givenBack + extraDays: what the till should hold from the day."
+          },
+          "count": {
+            "type": "number",
+            "description": "Money lines."
+          },
+          "people": {
+            "description": "The owner first, then by name; lines with no act on record last.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CashUpPerson"
+            }
+          },
+          "lines": {
+            "description": "Newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CashUpLine"
+            }
+          }
+        },
+        "required": [
+          "day",
+          "today",
+          "clock",
+          "currency",
+          "onlyYours",
+          "taken",
+          "givenBack",
+          "extraDays",
+          "inTill",
+          "count",
+          "people",
+          "lines"
         ]
       },
       "HubRoleDto": {

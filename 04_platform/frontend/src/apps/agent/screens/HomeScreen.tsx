@@ -30,6 +30,7 @@ import { RecordDeclarationCard } from '../../../shared/RecordDeclarationCard';
 import type { SbgClient } from '../../../lib/sbg';
 import { ComingInCard } from './ComingInCard';
 import { TakeOutRow, TakeOutSheet } from './TakeOutSheet';
+import { CashUpRow, CashUpSheet } from './CashUpSheet';
 import { SiteNameSheet } from '../../../shared/SiteNameSheet';
 import { closesNextDay, fullDaysOf, hoursProblems, meetsShopHours, MOST_PERIODS, SHOP_LEAST_DAYS, SHOP_LEAST_DAY_HOURS, type HoursAsk, type HoursPeriod } from '../../../shared/shopHours';
 import { ClosuresSheet, closuresRowSub } from './ClosuresSheet';
@@ -89,7 +90,7 @@ const DAYS: Array<{ key: Weekday; labelKey: MessageKey }> = [
   { key: 'sat', labelKey: 'agent.hours.day.sat' },
 ];
 
-type SheetKind = 'topup' | 'takeout' | 'price' | 'close' | 'photo' | 'location' | 'address' | 'hours' | 'closures' | 'name' | 'people' | 'tools' | 'materials' | 'learn' | null;
+type SheetKind = 'topup' | 'takeout' | 'cashup' | 'price' | 'close' | 'photo' | 'location' | 'address' | 'hours' | 'closures' | 'name' | 'people' | 'tools' | 'materials' | 'learn' | null;
 
 /**
  * The PUDO's operational cockpit (My shop). Action-first: shop identity + status at the top, the wallet the
@@ -238,6 +239,9 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
       <ShopMoney agent={agent} staff={staff} onTopUp={() => setSheet('topup')} />
       {/* 2026-12-15 (E2) — take money out of the balance, where the shop's company lets it: one tap from the balance. */}
       <TakeOutRow view={state.takeOut} staff={staff} onOpen={() => setSheet('takeout')} />
+      {/* 2026-12-22 — the day's cash at the counter (money slice 3): the owner's every line, a person at the counter their own. Not
+          where SeeBuyGet holds no money for the shop: no cash parcel is charged there. */}
+      {agent && (staff || agent.balance !== null) ? <CashUpRow staff={!!staff} onOpen={() => setSheet('cashup')} /> : null}
 
       {/* Live health: shelf occupancy + rating. */}
       <div class="healthstrip">
@@ -365,6 +369,7 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
 
       <TopUpSheet open={sheet === 'topup'} onClose={() => setSheet(null)} state={state} actions={actions} />
       {!staff ? <TakeOutSheet open={sheet === 'takeout'} onClose={() => setSheet(null)} view={state.takeOut} busy={state.busy === 'takeout'} onAsk={actions.askTakeOut} onCancel={actions.cancelTakeOut} /> : null}
+      {sheet === 'cashup' ? <CashUpSheet read={actions.cashUp} staff={!!staff} onClose={() => setSheet(null)} /> : null}
       <PriceSheet open={sheet === 'price'} onClose={() => setSheet(null)} state={state} actions={actions} />
       <PhotoSheet open={sheet === 'photo'} onClose={() => setSheet(null)} state={state} actions={actions} />
       <LocationSheet open={sheet === 'location'} onClose={() => setSheet(null)} state={state} actions={actions} />

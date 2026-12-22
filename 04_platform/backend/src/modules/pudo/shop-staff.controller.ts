@@ -1,7 +1,7 @@
-import { Body, CallHandler, Controller, ExecutionContext, Get, Injectable, NestInterceptor, Optional, Param, Post, Req } from '@nestjs/common';
+import { Body, CallHandler, Controller, ExecutionContext, Get, Injectable, NestInterceptor, Optional, Param, Post, Query, Req } from '@nestjs/common';
 import { langOf, type AskedIn } from './reader-language.service';
 import { TRAINING_LANGS, type TrainingLang } from './training.types';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, ApiQuery } from '@nestjs/swagger';
 import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 import { AtTheCounter } from '../../foundation/auth/at-the-counter';
 import type { HubHand } from './hub-people';
@@ -15,6 +15,8 @@ import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { COUNTER_ACTS, ShopStaffService } from './shop-staff.service';
+import { ShopCashUpService } from './shop-cash-up.service';
+import { CashUpView } from './shop-cash-up';
 import { CounterAct, HUB_ROLES, HubMeView, HubSeesEarningsDto, type HubRole, ShopInvitationView, ShopStaffSession, ShopStaffView, STAFF_KEY_PREFIX } from './shop-staff.types';
 import { refused } from './notice-words/refuse';
 import { sayWhyFor } from '../../foundation/http/problem.filter';
@@ -69,6 +71,7 @@ export class StaffSessionDto {
 export class ShopStaffController {
   constructor(
     private readonly staff: ShopStaffService,
+    private readonly cashUps: ShopCashUpService,
     // 2026-11-02 — the place's own phones, and its bell: a colleague's session on one of them takes its fingerprint off.
     @Optional() private readonly accounts?: AccountService,
     @Optional() private readonly notifications?: NotificationService,
@@ -98,6 +101,19 @@ export class ShopStaffController {
   counterLog(@Actor() actor: IntrospectionResult, @Req() req?: AskedIn): CounterAct[] {
     // 2026-12-16 — each act said in the language the app asks in (its x-sbg-lang).
     return this.staff.counterLog(ownerShopOf(actor), sayWhyFor(req));
+  }
+
+  /**
+   * 2026-12-22 — THE DAY'S CASH AT THE COUNTER (shop-cash-up.ts): what the till should hold from the day, per person — cash parcels
+   * taken, cash handed back, extra days paid. The shop's own sign-in reads everybody's; a person at its counter their own lines
+   * (inside). SeeBuyGet's staff are refused by name, as for the counter's record.
+   */
+  @Roles('agent')
+  @Get('shop/cash-up')
+  @AtTheCounter()
+  @ApiQuery({ name: 'day', required: false, description: 'YYYY-MM-DD on the shop’s clock; today where absent.' })
+  cashUp(@Actor() actor: IntrospectionResult, @Query('day') day?: string): CashUpView {
+    return this.cashUps.cashUp(actor, day);
   }
 
   /**

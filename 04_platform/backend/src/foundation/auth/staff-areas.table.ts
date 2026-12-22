@@ -802,6 +802,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/route-constraints/route': 'any',
   'GET sbg/scan/parcel': 'support',
   'GET sbg/shop-invitations': 'none',
+  'GET sbg/shop/cash-up': 'none',
   'GET sbg/shop/counter-log': 'none',
   'GET sbg/shop/staff': 'none',
   'GET sbg/staff-reads': 'admin',

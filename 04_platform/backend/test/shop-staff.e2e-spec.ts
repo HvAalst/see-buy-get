@@ -405,6 +405,8 @@ describe('the people at a shop’s counter, over the wire', () => {
         'GET sbg/mdps/:id/earnings', 'GET sbg/mdps/:id/earnings/lines',
         // 2026-12-22 — every payment to the hub, behind its last one: the same people (money slice 2)
         'GET sbg/mdps/:id/payouts',
+        // 2026-12-22 — the day's cash at a shop's counter: a person at it reads their own lines (inside), the owner everybody's (money slice 3)
+        'GET sbg/shop/cash-up',
         // 2026-11-09 — the zones a hub serves: its floor people read them.
         'GET sbg/mdps/:id/zones-served',
         'GET sbg/mdps/:id/road',

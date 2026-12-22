@@ -2633,9 +2633,13 @@ export class ParcelService implements OnApplicationBootstrap {
       parcel.paidStatus = 'ParcelPaid';
     }
     // The holding fee, where its free window ran out: paid in cash here and kept by the shop, so nothing is posted — as for an
-    // order collected by its code (collectConfirm). Recorded, so the parcel says it was paid.
+    // order collected by its code (collectConfirm). Recorded, so the parcel says it was paid — and, 2026-12-22, that it was cash in
+    // the till (the shop's cash-up, shop-cash-up.ts).
     const holdingPaid = this.holdingOwed(parcel).amount;
-    if (holdingPaid > 0) parcel.holdingSettled = (parcel.holdingSettled ?? 0) + holdingPaid;
+    if (holdingPaid > 0) {
+      parcel.holdingSettled = (parcel.holdingSettled ?? 0) + holdingPaid;
+      parcel.holdingCash = (parcel.holdingCash ?? 0) + holdingPaid;
+    }
     parcel.status = 'Delivered';
     parcel.deliveredAt = new Date().toISOString();
     parcel.deliveredPhotoRef = deliveredPhotoRef;
@@ -3955,9 +3959,13 @@ export class ParcelService implements OnApplicationBootstrap {
     }
     // Settled BEFORE the status flips, while the clock still has an end to measure to. The receiver
     // pays the shop in cash at the counter and the shop keeps it, so nothing is posted — this records
-    // that the debt is gone, which is what stops the network paying the shop for it a second time.
+    // that the debt is gone, which is what stops the network paying the shop for it a second time. 2026-12-22 — and that it was cash
+    // in the till (the shop's cash-up, shop-cash-up.ts).
     const holdingPaid = this.holdingOwed(parcel).amount;
-    if (holdingPaid > 0) parcel.holdingSettled = (parcel.holdingSettled ?? 0) + holdingPaid;
+    if (holdingPaid > 0) {
+      parcel.holdingSettled = (parcel.holdingSettled ?? 0) + holdingPaid;
+      parcel.holdingCash = (parcel.holdingCash ?? 0) + holdingPaid;
+    }
     if (due) {
       this.gate.chargeShipping(agentDid, due.amount, parcelId, due.tax, due.provision);
       parcel.payAtCollection = { ...due, paidAt: new Date().toISOString() };
