@@ -43,7 +43,7 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, { title: string; body: string;
       '- It shows a price before you agree to it, and says which money it is in.',
       '- In a country where a SeeBuyGet company stands, that company charges for its service, and what shops, sort hubs and drivers earn from it is shown in their app.',
       '',
-      '## Invoices for what SeeBuyGet pays you',
+      '## Invoices made on your behalf',
       '',
       '- Where a SeeBuyGet company pays a sort hub, a driver, a fleet, a shop or a partner for its work, you agree that the company makes your invoice to it on your behalf (self-billing): once a month, for what it owes you for the month before, from its books.',
       '- Each invoice has a number of its own, says that the customer made it on the supplier’s behalf, and is in your app beside your earnings, in your country’s language and in English. Your app tells you when one is made.',
