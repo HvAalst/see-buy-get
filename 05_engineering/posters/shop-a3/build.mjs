@@ -69,6 +69,14 @@ const PICS = [
    <circle cx="118" cy="64" r="13" fill="${O}"/><path d="M111.5 64l4.5 4.5 8.5-8.5" fill="none" stroke="${W}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`,
 ];
 
+// 3 again, where no bus carries parcels (the Netherlands): a delivery van, the parcel on its side.
+const VAN = `<rect x="10" y="30" width="96" height="60" rx="6" fill="${N}"/>
+   <rect x="102" y="46" width="46" height="44" rx="8" fill="${N}"/><path d="M110 52h22l10 16h-32z" fill="${W}"/>
+   <rect x="42" y="40" width="30" height="24" rx="2" fill="${S}"/><rect x="54" y="40" width="6" height="24" fill="${O}"/>
+   <rect x="10" y="72" width="138" height="6" fill="${O}"/>
+   <circle cx="40" cy="94" r="11" fill="${N}"/><circle cx="40" cy="94" r="5" fill="${G}"/><circle cx="124" cy="94" r="11" fill="${N}"/><circle cx="124" cy="94" r="5" fill="${G}"/>
+   <rect x="6" y="108" width="148" height="4" rx="2" fill="${G}"/>`;
+
 const LANGS = {
   en: {
     lang: 'en', font: "'Inter'", display: "'Bricolage Grotesque'",
@@ -100,6 +108,54 @@ const LANGS = {
     shop: 'ሱቅ አለኝ', shopSub: 'Shop መተግበሪያ',
     scan: 'በስልክዎ ካሜራ ይቃኙ',
   },
+  // 2026-12-22 — the Netherlands, where the first tests run: no bus (a driver carries it), and iDEAL beside the counter,
+  // as the Send app offers it there (PayOnlineCard). "je", as the app says it.
+  nl: {
+    lang: 'nl', font: "'Inter'", display: "'Bricolage Grotesque'", pics: { 2: VAN },
+    title: 'Pakketten, zonder adres',
+    lede: 'Breng het naar een winkel. Haal het op bij een winkel. Betaal aan de balie of met iDEAL.',
+    steps: [
+      ['Zie de prijs', 'In de Send-app: eerst de prijs, dan het telefoonnummer van de ontvanger.'],
+      ['Lever het in bij een winkel', 'Laat je code zien. De winkel print het label en plakt het erop.'],
+      ['Onderweg', 'Met een chauffeur, naar de winkel van de ontvanger.'],
+      ['De ontvanger krijgt bericht', 'In de SeeBuyGet-app, op het eigen nummer, zodra het er is.'],
+      ['Haal het op met een code', 'De winkel controleert de code en geeft het pakket mee.'],
+    ],
+    send: 'Verstuur een pakket', sendSub: 'De Send-app',
+    shop: 'Ik heb een winkel', shopSub: 'De Shop-app',
+    scan: 'Scan met de camera van je telefoon',
+  },
+  sw: {
+    lang: 'sw', font: "'Inter'", display: "'Bricolage Grotesque'",
+    title: 'Vifurushi, bila anwani',
+    lede: 'Kitume kupitia duka. Kichukue dukani. Lipa kaunta.',
+    steps: [
+      ['Ona bei', 'Kwenye programu ya Send: bei kwanza, kisha namba ya simu ya mpokeaji.'],
+      ['Kiache dukani', 'Onyesha msimbo wako na ulipe. Duka linachapisha lebo na kuibandika.'],
+      ['Kiko njiani', 'Kwa basi au dereva, hadi duka la mpokeaji.'],
+      ['Mpokeaji anaarifiwa', 'Kwenye programu ya SeeBuyGet, kwa namba yake mwenyewe, kinapofika.'],
+      ['Chukua kwa msimbo', 'Duka linakagua msimbo na kukabidhi kifurushi.'],
+    ],
+    send: 'Tuma kifurushi', sendSub: 'Programu ya Send',
+    shop: 'Nina duka', shopSub: 'Programu ya Shop',
+    scan: 'Changanua kwa kamera ya simu yako',
+  },
+  // Bricolage Grotesque has no Cyrillic letters, so Bulgarian headings are Inter throughout (no mixed letters).
+  bg: {
+    lang: 'bg', font: "'Inter'", display: "'Inter'",
+    title: 'Пратки, без адрес',
+    lede: 'Изпратете я през магазин. Получете я от магазин. Платете на гишето.',
+    steps: [
+      ['Вижте цената', 'В приложението Send: първо цената, после телефонният номер на получателя.'],
+      ['Предайте я в магазин', 'Покажете кода си и платете. Магазинът отпечатва етикета и го залепя.'],
+      ['На път', 'С автобус или шофьор, до магазина на получателя.'],
+      ['Получателят е уведомен', 'В приложението SeeBuyGet, на собствения си номер, щом пратката пристигне.'],
+      ['Получете с код', 'Магазинът проверява кода и предава пратката.'],
+    ],
+    send: 'Изпратете пратка', sendSub: 'Приложение Send',
+    shop: 'Имам магазин', shopSub: 'Приложение Shop',
+    scan: 'Сканирайте с камерата на телефона си',
+  },
 };
 
 const fontUrl = (p) => pathToFileURL(path.join(FE, 'node_modules', p)).href;
@@ -112,6 +168,9 @@ function page(w) {
 @font-face { font-family: 'Bricolage Grotesque'; src: url('${fontUrl('@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2')}') format('woff2'); font-weight: 200 800; }
 @font-face { font-family: 'Inter'; src: url('${fontUrl('@fontsource/inter/files/inter-latin-500-normal.woff2')}') format('woff2'); font-weight: 500; }
 @font-face { font-family: 'Inter'; src: url('${fontUrl('@fontsource/inter/files/inter-latin-700-normal.woff2')}') format('woff2'); font-weight: 700; }
+@font-face { font-family: 'Inter'; src: url('${fontUrl('@fontsource/inter/files/inter-cyrillic-500-normal.woff2')}') format('woff2'); font-weight: 500; unicode-range: U+0400-04FF; }
+@font-face { font-family: 'Inter'; src: url('${fontUrl('@fontsource/inter/files/inter-cyrillic-700-normal.woff2')}') format('woff2'); font-weight: 700; unicode-range: U+0400-04FF; }
+@font-face { font-family: 'Inter'; src: url('${fontUrl('@fontsource/inter/files/inter-cyrillic-700-normal.woff2')}') format('woff2'); font-weight: 800; unicode-range: U+0400-04FF; }
 @page { size: 297mm 420mm; margin: 0; }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -136,7 +195,7 @@ h1 { font-family: ${w.display}; font-weight: 800; font-size: ${w.lang === 'am' ?
 </style></head><body><main class="sheet">
 <div class="logo">${logo}</div>
 <header><h1>${w.title}</h1><p class="lede">${w.lede}</p></header>
-<ol class="steps">${w.steps.map(([t, d], i) => `<li class="step"><span class="num">${i + 1}</span><svg class="pic" viewBox="0 0 160 120" aria-hidden="true">${PICS[i]}</svg><div><p class="st">${t}</p><p class="sd">${d}</p></div></li>`).join('')}</ol>
+<ol class="steps">${w.steps.map(([t, d], i) => `<li class="step"><span class="num">${i + 1}</span><svg class="pic" viewBox="0 0 160 120" aria-hidden="true">${w.pics?.[i] ?? PICS[i]}</svg><div><p class="st">${t}</p><p class="sd">${d}</p></div></li>`).join('')}</ol>
 <section class="codes">
   <div class="code">${qrSvg(SEND)}<div><p class="ct">${w.send}</p><p class="cs">${w.sendSub}</p><p class="url">seebuyget.com/send</p><p class="scan">${w.scan}</p></div></div>
   <div class="code">${qrSvg(SHOP)}<div><p class="ct">${w.shop}</p><p class="cs">${w.shopSub}</p><p class="url">seebuyget.com/agent</p><p class="scan">${w.scan}</p></div></div>
