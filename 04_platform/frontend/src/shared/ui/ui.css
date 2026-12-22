@@ -21,6 +21,14 @@
   transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
 }
 
+/* 2026-12-22 — an icon written before a button's words sits on their line. Every svg is a block of its own (tokens.css), and the
+   words are one inline span, so the icon stood above them: "Consignment note" on two lines on a driver's phone. */
+.btn > span > svg {
+  display: inline-block;
+  vertical-align: middle;
+  margin-block-start: -2px;
+}
+
 /* An icon beside the label INSIDE a button. The button is already a flex row, but its children go
    into one inline span, so an icon and a word in there stack — the svg is block-level. */
 .btn__row {

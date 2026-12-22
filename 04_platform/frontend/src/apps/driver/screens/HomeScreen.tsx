@@ -649,7 +649,7 @@ function WorkCard({ state, actions }: HomeScreenProps) {
             title={t('driver.home.breakDueTitle')}
             detail={t(due.afterBreak ? 'driver.home.breakDueSince' : 'driver.home.breakDueFromStart', { h: Math.floor(due.workedMin / 60), m: due.workedMin % 60 })}
           />
-          <Button chevron={false} onClick={() => setAsk(true)}>
+          <Button variant="outline" onClick={() => setAsk(true)}>
             {t('driver.home.snoozeNew')}
           </Button>
         </>
@@ -900,7 +900,7 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBad
       {/* 2026-12-09 (w4-console round 3) — whose badge to read when they meet, where the office moved this driver's loads: one tap. */}
       <HandOverWaitingLine actions={actions} onOpen={() => setHandOverOpen(true)} again={handOverOpen ? 1 : 0} />
       <Sheet open={vehicleOpen} onClose={() => setVehicleOpen(false)} title={t('driver.home.yourVehicle')}>
-        <div data-vehicle-sheet>
+        <div class="parts" data-vehicle-sheet>
           <p class="plate">{v.plate}</p>
           <p class="veh__class">
             {v.vehicleClass}

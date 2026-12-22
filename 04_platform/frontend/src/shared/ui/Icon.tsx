@@ -36,6 +36,8 @@ export type IconName =
   | 'close'
   | 'badge'
   | 'printer'
+  // 2026-12-22 — a paper to read: the consignment note, an invoice, a manifest (a pencil said "change it").
+  | 'paper'
   | 'weight'
   | 'power'
   | 'trash'
@@ -121,6 +123,12 @@ const PATHS: Record<IconName, JSX.Element> = {
     </>
   ),
   check: <path d="m5 12.6 4.6 4.6L19 7.5" />,
+  paper: (
+    <>
+      <path d="M6 3.6h8.2L18.5 8v12.4H6z" />
+      <path d="M14 3.8V8.2h4.4M9 12h6.4M9 15.8h6.4" />
+    </>
+  ),
   // A desk printer: the paper going in at the top, the body, and the sheet coming out at the front.
   printer: (
     <>

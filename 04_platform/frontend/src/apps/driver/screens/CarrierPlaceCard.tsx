@@ -72,7 +72,7 @@ export function CarrierPlaceCard({ state, actions, sbg }: { state: DriverState; 
         noteText={(n) => stationNote(t, n)}
       />
       {error ? <ErrorNote error={error} /> : null}
-      <Button disabled={busy || (!address.trim() && !pin)} busy={busy} onClick={() => void save()}>
+      <Button variant="outline" disabled={busy || (!address.trim() && !pin)} busy={busy} onClick={() => void save()}>
         {t('driver.carrierPlace.save')}
       </Button>
     </Card>

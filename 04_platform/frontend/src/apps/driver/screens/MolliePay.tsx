@@ -76,7 +76,7 @@ export function MolliePayCard({ view, busy, onAsk, t }: { view: DirectPayView | 
       {lapsed ? <p class="hint">{t('driver.mollie.again')}</p> : null}
       {view.fee ? <p class="hint">{t('driver.mollie.fee', { fee: cash(view.fee, view.currency) })}</p> : null}
       {view.testmode ? <p class="hint">{t('driver.mollie.test')}</p> : null}
-      <Button chevron={false} busy={busy} onClick={onAsk}>
+      <Button variant="outline" busy={busy} onClick={onAsk}>
         {t('driver.mollie.ask', { amount })}
       </Button>
     </div>

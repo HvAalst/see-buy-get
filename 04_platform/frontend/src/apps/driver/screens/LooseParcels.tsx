@@ -1,4 +1,4 @@
-import { Button, Card, Listing, Note } from '../../../shared/ui';
+import { Button, Card, Icon, Listing, Note } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import type { LooseParcel } from '../types';
 import { shopChoiceLine } from './ShopClosedSheet';
@@ -16,31 +16,33 @@ export function LooseParcels({ loose, onFind }: { loose: LooseParcel[]; onFind: 
         {(shown) => (
       <ul class="rows">
         {shown.map((p) => (
-          <li key={p.parcelId}>
+          <li key={p.parcelId} class="loadcard">
             <div class="row row--static">
               <span class="row__body">
                 <span class="row__t mono">{p.parcelId}</span>
                 {p.destShop ? <span class="row__s">{t('driver.loose.to', { shop: p.destShop.name })}</span> : null}
               </span>
             </div>
+            <div class="loadcard__acts">
             {p.destShop && !p.shopChoice?.settled ? (
               p.shopChoice ? (
-                <p class="hint">{shopChoiceLine(p.shopChoice, t as never)}</p>
+                <p class="hint loadcard__part">{shopChoiceLine(p.shopChoice, t as never)}</p>
               ) : p.destShop.closed ? (
-                <div class="load__nav">
+                <>
+                  <div class="loadcard__part">
                   <Note tone="warn" icon="warning" title={t('driver.shopClosed.title', { shop: p.destShop.name })} detail={t('driver.loose.closedDetail')} />
-                  <Button full={false} onClick={() => onFind(p, false)}>
-                    {t('driver.shopClosed.find')}
+                  </div>
+                  <Button variant="link" onClick={() => onFind(p, false)}>
+                    <Icon name="search" size={20} /> {t('driver.shopClosed.find')}
                   </Button>
-                </div>
+                </>
               ) : (
-                <div class="load__nav">
-                  <Button variant="link" full={false} onClick={() => onFind(p, true)}>
-                    {t('driver.shopClosed.shut')}
-                  </Button>
-                </div>
+                <Button variant="link" onClick={() => onFind(p, true)}>
+                  <Icon name="home" size={20} /> {t('driver.shopClosed.shut')}
+                </Button>
               )
             ) : null}
+            </div>
           </li>
         ))}
       </ul>

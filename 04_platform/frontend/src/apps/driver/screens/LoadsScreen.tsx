@@ -167,6 +167,10 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
                   {hasInstructions(c.instructions) ? <InstructionsBlock view={c.instructions} compact /> : null}
                   {/* 2026-11-13 — what it takes to move it, before the drive (unusual loads). */}
                   <LoadWorkSummary work={c.work} />
+                  {/* 2026-12-22 — who it is for: with several small packages aboard, which goes to whom. */}
+                  {c.forName ? <span class="load__meta">{t('driver.loads.forWhom', { name: c.forName })}</span> : null}
+                  {/* 2026-12-22 — each package carries our label with this load's code: matched at the gate and at the door. */}
+                  {c.labelled ? <span class="load__meta">{t('driver.loads.labelled', { code: c.code ?? '' })}</span> : null}
                   {/* No papers, no loading: said on the card, before the drive to the gate. */}
                   {c.invoiceMissing ? <span class="load__warn">{t('driver.loads.invoiceMissingShort')}</span> : null}
                   {c.borderManifest?.missing.length ? <span class="load__warn">{t('driver.manifest.missingShort')}</span> : null}
@@ -197,7 +201,7 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
 
             if (control === 'load') {
               return (
-                <li key={c.ref}>
+                <li key={c.ref} class="loadcard">
                   <button
                     type="button"
                     class="row"
@@ -211,13 +215,11 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
                       <Icon name="chevronRight" size={22} />
                     </span>
                   </button>
-                  {c.pickupLocation ? (
-                    <div class="load__nav">
-                      <OpenInMaps point={c.pickupLocation} label={t('driver.navigateTo', { label: c.pickupLabel })} />
-                    </div>
-                  ) : null}
-                  {/* A bag to collect at a hub: whether it is open now, who to ask for, where to come in, a button to call it. */}
-                  {c.pickupHub ? <HubReach hub={c.pickupHub} /> : null}
+                  <div class="loadcard__acts">
+                    {c.pickupLocation ? <OpenInMaps point={c.pickupLocation} label={t('driver.navigateTo', { label: c.pickupLabel })} /> : null}
+                    {/* A bag to collect at a hub: whether it is open now, who to ask for, where to come in, a button to call it. */}
+                    {c.pickupHub ? <HubReach hub={c.pickupHub} /> : null}
+                  </div>
                 </li>
               );
             }
@@ -228,7 +230,7 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
               const isPickup = control === 'pickup';
               const freightBusy = state.busy === `freight:${c.ref}`;
               return (
-                <li key={c.ref}>
+                <li key={c.ref} class="loadcard">
                   <button
                     type="button"
                     class="row"
@@ -242,15 +244,15 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
                       <Icon name="chevronRight" size={22} />
                     </span>
                   </button>
+                  {/* 2026-12-22 — everything about this load on its one card, each thing to do a line of its own, one under another (the
+                      owner: "fix the spacing, alignment and the no more than 1 CTA rule in the driver app"). None of them is the big
+                      filled button: the load's own next step is the tap on the load. */}
+                  <div class="loadcard__acts">
                   {/* G3 — before pickup, offer turn-by-turn to the pickup point. */}
-                  {isPickup && c.pickupLocation ? (
-                    <div class="load__nav">
-                      <OpenInMaps point={c.pickupLocation} label={t('driver.navigateTo', { label: c.pickupLabel })} />
-                    </div>
-                  ) : null}
+                  {isPickup && c.pickupLocation ? <OpenInMaps point={c.pickupLocation} label={t('driver.navigateTo', { label: c.pickupLabel })} /> : null}
                   {/* 2026-11-23 — Romania's UIT or Bulgaria's UTN, to show at a check; one that ran out, said. */}
                   {c.fiscalCodes?.length ? (
-                    <div class="load__nav">
+                    <div class="loadcard__part">
                       {/* 2026-12-09 — S7: the sender's word still to come — said before the drive, not at the gate. */}
                       {isPickup && c.fiscalWordAwaited ? <Note tone="warn" icon="warning" title={t('driver.loads.senderWordTitle')} detail={t('driver.loads.senderWordDetail')} /> : null}
                       <FiscalCodeLines cards={c.fiscalCodes} title={t('common.fiscal.showTitle')} compliance={c.fiscalCompliance} />
@@ -264,14 +266,11 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
                   {control === 'deliver' ? <HeldStrip claim={c} state={state} actions={actions} onSay={() => setHeldFor(c)} /> : null}
                   {/* A match (the user, 2026-10-27: "Driver ticks 'paid'"): once the shipper has paid, the driver says so — on the record for both. */}
                   {c.paidByShipper && !c.paidDirect && c.lockedPrice != null ? (
-                    <div class="load__nav">
-                      <Button full={false} onClick={() => setPaidFor(c)}>
-                        {t('common.paidDirect.ask')}
-                      </Button>
-                    </div>
+                    <Button variant="link" onClick={() => setPaidFor(c)}>
+                      <Icon name="wallet" size={20} /> {t('common.paidDirect.ask')}
+                    </Button>
                   ) : null}
                   {/* FP2 — the consignment note travels with the load; the driver can show it at any gate. */}
-                  <div class="load__nav">
                     <DocumentButton label={t('common.cmr.open')} title={t('common.cmr.title')} fetch={() => actions.freightNote(c.ref)} kept={state.driver?.did ? { get: () => keptPaper(state.driver!.did, c.ref), put: (html) => keepPaper(state.driver!.did, c.ref, html, noteMark(c)) } : undefined} />
                     {/* Round 38 — across a border, from pickup on: the invoice the officer asks for, kept on the phone with the note. */}
                     {c.invoiceToShow ? (
@@ -281,19 +280,19 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
                     {c.borderManifest?.toShow ? (
                       <DocumentButton label={t('driver.manifest.open')} title={t('driver.manifest.title')} fetch={() => actions.freightManifest(c.ref)} kept={state.driver?.did ? { get: () => keptPaper(state.driver!.did, manifestPaperRef(c.ref)), put: (html) => keepPaper(state.driver!.did, manifestPaperRef(c.ref), html, c.status) } : undefined} />
                     ) : null}
-                  </div>
                   {/* Round 35 — the wrap cut, the load opened: held where it is, operations told. */}
                   {!c.held ? (
                     <Button variant="link" onClick={() => setTamper({ claim: c, finding: 'wrap_cut' })}>
-                      {t('driver.tamper.open')}
+                      <Icon name="warning" size={20} /> {t('driver.tamper.open')}
                     </Button>
                   ) : null}
+                  </div>
                 </li>
               );
             }
 
             return (
-              <li key={c.ref}>
+              <li key={c.ref} class="loadcard">
                 <div class="row row--static">
                   {body}
                   <span class="row__end">
@@ -309,49 +308,51 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
                     )}
                   </span>
                 </div>
+                <div class="loadcard__acts">
                 {/* A bag on board going to a hub: whether it is open when the driver gets there, and how to reach it. */}
                 {control === 'onboard' && c.destHub ? <HubReach hub={c.destHub} /> : null}
                 {/* Round 37 — a bag on board: its seal read here when a counter loaded it, and reported when it is not as closed.
                     2026-12-04 — and its tag shown on this phone, for the shop or hub it is handed to when the one on the bag is
                     lost or will not scan. */}
                 {c.kind === 'tote' && !c.held && (c.bagSeal || control === 'onboard') ? (
-                  <div class="load__nav">
+                  <>
                     {c.bagSeal && !c.bagSeal.taken ? (
-                      <Button full={false} onClick={() => setReadFor(c)}>
-                        {t('driver.bag.read')}
+                      <Button variant="link" onClick={() => setReadFor(c)}>
+                        <Icon name="scan" size={20} /> {t('driver.bag.read')}
                       </Button>
                     ) : null}
                     {control === 'onboard' ? (
-                      <Button variant="link" full={false} onClick={() => setTagOf(c.code ?? c.ref)}>
-                        {t('common.sticker.showTag')}
+                      <Button variant="link" onClick={() => setTagOf(c.code ?? c.ref)}>
+                        <Icon name="badge" size={20} /> {t('common.sticker.showTag')}
                       </Button>
                     ) : null}
                     {c.bagSeal ? (
-                      <Button variant="link" full={false} onClick={() => setBagReport({ claim: c })}>
-                        {t('driver.bag.report')}
+                      <Button variant="link" onClick={() => setBagReport({ claim: c })}>
+                        <Icon name="warning" size={20} /> {t('driver.bag.report')}
                       </Button>
                     ) : null}
-                  </div>
+                  </>
                 ) : null}
                 {/* 2026-11-06 — its shop closed, or found shut: another shop near it, its buyers choosing from the driver's pick. */}
                 {control === 'onboard' && c.kind === 'tote' && c.destShop && !c.shopChoice?.settled ? (
                   c.shopChoice ? (
-                    <p class="hint">{shopChoiceLine(c.shopChoice, t as never)}</p>
+                    <p class="hint loadcard__part">{shopChoiceLine(c.shopChoice, t as never)}</p>
                   ) : c.destShop.closed ? (
-                    <div class="load__nav">
-                      <Note tone="warn" icon="warning" title={t('driver.shopClosed.title', { shop: c.destShop.name })} detail={t('driver.shopClosed.detail')} />
-                      <Button full={false} onClick={() => setShopFor({ kind: 'bag', ref: c.code ?? c.ref, shop: c.destShop!.name, shut: false })}>
-                        {t('driver.shopClosed.find')}
+                    <>
+                      <div class="loadcard__part">
+                        <Note tone="warn" icon="warning" title={t('driver.shopClosed.title', { shop: c.destShop.name })} detail={t('driver.shopClosed.detail')} />
+                      </div>
+                      <Button variant="link" onClick={() => setShopFor({ kind: 'bag', ref: c.code ?? c.ref, shop: c.destShop!.name, shut: false })}>
+                        <Icon name="search" size={20} /> {t('driver.shopClosed.find')}
                       </Button>
-                    </div>
+                    </>
                   ) : (
-                    <div class="load__nav">
-                      <Button variant="link" full={false} onClick={() => setShopFor({ kind: 'bag', ref: c.code ?? c.ref, shop: c.destShop!.name, shut: true })}>
-                        {t('driver.shopClosed.shut')}
+                      <Button variant="link" onClick={() => setShopFor({ kind: 'bag', ref: c.code ?? c.ref, shop: c.destShop!.name, shut: true })}>
+                        <Icon name="home" size={20} /> {t('driver.shopClosed.shut')}
                       </Button>
-                    </div>
                   )
                 ) : null}
+                </div>
               </li>
             );
           })}
@@ -366,7 +367,10 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
       <LooseParcels loose={state.loose ?? []} onFind={(p, shut) => setShopFor({ kind: 'parcel', ref: p.parcelId, shop: p.destShop?.name ?? '', shut })} />
 
       <div class="scr__cta">
-        <Button onClick={() => actions.go('route')}>{t('driver.loads.findMore')}</Button>
+        {/* The one filled button only with nothing aboard: with loads, the next step is on a load. */}
+        <Button variant={state.claims.length ? 'outline' : 'primary'} onClick={() => actions.go('route')}>
+          {t('driver.loads.findMore')}
+        </Button>
       </div>
 
       <div class="scr__foot">
@@ -518,7 +522,7 @@ function TempStrip({ claim, onLog }: { claim: Claimable; onLog: () => void }) {
   return (
     <div class={`temp-strip${breached ? ' temp-strip--breach' : ''}`}>
       <span class="temp-strip__info">
-        {breached ? <Icon name="warning" size={18} class="temp-strip__ic" /> : null}
+        <Icon name={breached ? 'warning' : 'info'} size={20} class={breached ? 'temp-strip__ic' : 'passage-strip__ic'} />
         <span>
           {t(breached ? 'driver.loads.tempBreachedKeep' : 'driver.loads.tempKeep', { min: band.minC, max: band.maxC })}
           {claim.lastTempC != null ? t('driver.loads.tempLast', { temp: claim.lastTempC }) : ''}
@@ -682,6 +686,8 @@ function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Clai
           {held ? <Note tone="warn" icon="warning" title={t('common.tamper.heldTitle')} detail={`${heldLine(held, t)} ${t('common.tamper.heldWait')}`} /> : null}
           {/* Refused at the door: kept aboard until the sender says where the goods go; taken after all, delivered as usual. */}
           {!isPickup && claim.refusedUntil ? <Note tone="warn" icon="warning" title={t('driver.loads.refusedTitle')} detail={t('driver.loads.refusedDetail', { by: utcMoment(claim.refusedUntil) })} /> : null}
+          {/* 2026-12-22 — our label on each package: the packages with this code go to the receiver named on them. */}
+          {claim.labelled ? <Note tone="info" icon="info" title={t('driver.loads.labelledTitle', { code: claim.code ?? '' })} detail={t(isPickup ? 'driver.loads.labelledPickup' : 'driver.loads.labelledDoor')} /> : null}
           {/* FP7 — the sender's instructions, at the gate where they are acted on. */}
           {hasInstructions(claim.instructions) ? (
             <Card title={t('common.instructions.title')} tone="soft">

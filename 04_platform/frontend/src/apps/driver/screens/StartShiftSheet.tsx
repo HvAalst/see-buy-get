@@ -111,11 +111,11 @@ export function StartShiftSheet({ open, onClose, state, actions }: StartShiftShe
 
   return (
     <Sheet open={open} onClose={onClose} title={t('driver.home.startTitle')}>
-      <div data-start-steps>
+      <div class="parts" data-start-steps>
         <StepList title={t('driver.home.startTitle')} steps={steps.map((s) => t(STEP_NAME[s]))} at={i} />
 
         {at === 'vehicle' ? (
-          <div data-step="vehicle">
+          <div class="parts" data-step="vehicle">
             {state.vehicles.length ? (
               <Card title={t('driver.home.whichVehicle')}>
                 <div class="rows" role="list">
@@ -182,7 +182,7 @@ export function StartShiftSheet({ open, onClose, state, actions }: StartShiftShe
         ) : null}
 
         {at === 'where' ? (
-          <div data-step="where">
+          <div class="parts" data-step="where">
             <Card title={t('driver.home.whereToday')}>
               <div class="rows" role="list">
                 <button type="button" class="row" role="listitem" aria-pressed={later} onClick={() => pickLeg(null)} data-road-later>
@@ -236,7 +236,7 @@ export function StartShiftSheet({ open, onClose, state, actions }: StartShiftShe
         ) : null}
 
         {at === 'check' ? (
-          <div data-step="check">
+          <div class="parts" data-step="check">
             <p class="t-body">{t('driver.shiftSheet.checkBody')}</p>
             <Button variant="outline" chevron={false} onClick={() => setCheckOpen(true)}>
               {t('driver.check.open')}
@@ -245,7 +245,7 @@ export function StartShiftSheet({ open, onClose, state, actions }: StartShiftShe
         ) : null}
 
         {at === 'start' ? (
-          <div data-step="start">
+          <div class="parts" data-step="start">
             <p class="t-body">{t('driver.home.pinWhy')}</p>
             {/* The server's own sentence for a refused start; our own words for a wrong PIN, which say what the next costs. */}
             {refused ? refused.code === 'PIN_WRONG' || refused.code === 'PIN_LOCKED' ? <ErrorNote error={refused} /> : <RefusalNote error={refused} /> : null}

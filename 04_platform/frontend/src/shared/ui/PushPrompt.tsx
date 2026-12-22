@@ -81,7 +81,7 @@ export function PushPrompt({ api, reason, title, turnOn, notNow, storageKey }: P
         {/* The result line the hook already produces — a refusal must not look like nothing happened. */}
         {push.flash ? <p class={`pushask__flash pushask__flash--${push.flash.tone}`}>{push.flash.text}</p> : null}
         <div class="pushask__acts">
-          <Button chevron={false} full={false} busy={push.busy === 'enable'} onClick={() => void push.enable()}>
+          <Button variant="outline" full={false} busy={push.busy === 'enable'} onClick={() => void push.enable()}>
             {turnOn}
           </Button>
           <Button variant="link" full={false} onClick={dismiss}>

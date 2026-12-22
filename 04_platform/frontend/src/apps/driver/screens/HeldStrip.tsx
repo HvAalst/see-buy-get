@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Sheet } from '../../../shared/ui';
+import { Button, Icon, Sheet } from '../../../shared/ui';
 import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import { EMPTY_HELD, HELD_BY, deskLine, heldBody, heldByLine, heldReady, telHref, type HeldBy, type HeldByAuthorityView, type HeldForm } from '../../../shared/heldByAuthority';
 import type { Claimable } from '../types';
@@ -30,26 +30,26 @@ export function HeldStrip({ claim, state, actions, onSay }: { claim: Claimable; 
   const t = useT();
   const held = heldNow(claim, state);
   const busy = state.busy === `held:${claim.ref}`;
+  // 2026-12-22 — not held: one line on the load's card, as the others are.
+  if (!held)
+    return (
+      <Button variant="link" disabled={busy} onClick={onSay}>
+        <Icon name="block" size={20} /> {t('driver.held.open')}
+      </Button>
+    );
   return (
-    <div class={'passage-strip' + (held ? ' passage-strip--held' : '')}>
-      {held ? (
-        <span class="passage-strip__info">
-          <b>{heldByLine(held, t, clock)}</b>
-          <span>{t('driver.held.told')}</span>
-          {/* Round 39 — who to ring: each country's desk, as its company wrote it; on the phone without signal. */}
-          <Desks claim={claim} />
-        </span>
-      ) : null}
+    <div class="passage-strip passage-strip--held">
+      <Icon name="block" size={20} class="passage-strip__ic" />
+      <span class="passage-strip__info">
+        <b>{heldByLine(held, t, clock)}</b>
+        <span>{t('driver.held.told')}</span>
+        {/* Round 39 — who to ring: each country's desk, as its company wrote it; on the phone without signal. */}
+        <Desks claim={claim} />
+      </span>
       <span class="passage-strip__acts">
-        {held ? (
-          <Button full={false} busy={busy} onClick={() => void actions.sayLetGo(claim.ref)}>
-            {t('driver.held.letGo')}
-          </Button>
-        ) : (
-          <Button variant="link" full={false} disabled={busy} onClick={onSay}>
-            {t('driver.held.open')}
-          </Button>
-        )}
+        <Button variant="outline" full={false} busy={busy} onClick={() => void actions.sayLetGo(claim.ref)}>
+          {t('driver.held.letGo')}
+        </Button>
       </span>
     </div>
   );

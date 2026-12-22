@@ -44,7 +44,7 @@ export function DeclarationCard({ sbg }: { sbg: SbgClient | null }) {
       <p class="hint">{t('common.declaration.how')}</p>
       {refused ? <RefusalNote error={refused} /> : null}
       <Button
-        chevron={false}
+        variant="outline"
         busy={busy}
         disabled={left > 0}
         onClick={async () => {

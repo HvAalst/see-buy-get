@@ -112,7 +112,7 @@ export function RoutesList({ state, actions, onShift }: { state: DriverState; ac
   };
   return (
     <Card title={t('driver.routes.title')}>
-      <div data-routes>
+      <div class="parts" data-routes>
         <p class="card__note">{t(onShift ? 'driver.routes.lede' : 'driver.routes.ledeOff')}</p>
         {state.tripsError ? <ErrorNote error={state.tripsError} onRetry={() => void actions.loadTrips()} /> : null}
         <Button variant="outline" chevron={false} onClick={() => setOpen({ kind: 'add' })}>
@@ -130,15 +130,18 @@ export function RoutesList({ state, actions, onShift }: { state: DriverState; ac
           </p>
         ) : null}
         {state.trips !== null && trips.length === 0 ? <p class="card__note">{t('driver.routes.none')}</p> : null}
-        <Listing rows={trips} words={(trip) => [trip.name, trip.from.label, trip.to.label, trip.startTime]}>
-          {(rows) => (
-            <div class="rows routes__rows" role="list">
-              {rows.map((trip) => (
-                <RouteRow key={trip.tripId} trip={trip} currency={state.session.currency} onShift={onShift} today={today} busy={busy} going={going === trip.tripId} onGo={() => void go(trip)} onOpen={() => setOpen({ kind: 'card', tripId: trip.tripId })} />
-              ))}
-            </div>
-          )}
-        </Listing>
+        {/* No list drawn with nothing in it: an empty one is a pair of lines on the screen. */}
+        {trips.length ? (
+          <Listing rows={trips} words={(trip) => [trip.name, trip.from.label, trip.to.label, trip.startTime]}>
+            {(rows) => (
+              <div class="rows routes__rows" role="list">
+                {rows.map((trip) => (
+                  <RouteRow key={trip.tripId} trip={trip} currency={state.session.currency} onShift={onShift} today={today} busy={busy} going={going === trip.tripId} onGo={() => void go(trip)} onOpen={() => setOpen({ kind: 'card', tripId: trip.tripId })} />
+                ))}
+              </div>
+            )}
+          </Listing>
+        ) : null}
       </div>
       {open?.kind === 'near' ? <NearSheet state={state} actions={actions} onShift={onShift} onClose={close} onGo={() => void goNear()} /> : null}
       {open?.kind === 'add' ? <RouteSheet onClose={close} actions={actions} goes={onShift} onSaved={(trip) => (onShift ? void go(trip) : undefined)} /> : null}
@@ -273,7 +276,7 @@ function NearSheet({ state, actions, onShift, onClose, onGo }: { state: DriverSt
   const t = useT();
   return (
     <Sheet open onClose={onClose} title={t('driver.routes.nearTitle')}>
-      <div data-near-sheet>
+      <div class="parts" data-near-sheet>
         <KmStepper km={state.form.radiusKm} onChange={actions.setRadius} />
         <p class="card__note">{t('driver.route.radiusNote')}</p>
         <EarnField id="near-earn" value={state.form.minEarn} hint={t('driver.routes.nearEarnHint')} onInput={actions.setNearEarn} />
@@ -308,7 +311,7 @@ function EarnSheet({ trip, onClose, onSave }: { trip: SavedTrip; onClose: () => 
   };
   return (
     <Sheet open onClose={onClose} title={t('driver.routes.earnTitle')}>
-      <div data-route-earn>
+      <div class="parts" data-route-earn>
         <p class="t-body">{routeLine(trip, t)}</p>
         {error ? <ErrorNote error={error} /> : null}
         <EarnField id="route-earn" value={raw} hint={t('driver.routes.earnHint')} onInput={setRaw} />
@@ -392,7 +395,7 @@ function RouteCard({
   const earn = earnLine(trip.minEarn, state.session.currency, t);
   return (
     <Sheet open onClose={onClose} title={routeTitle(trip)}>
-      <div data-route-card={trip.tripId}>
+      <div class="parts" data-route-card={trip.tripId}>
         <p class="t-body">{routeLine(trip, t)}</p>
         {times ? <p class="card__note">{times}</p> : null}
         {earn ? <p class="card__note">{earn}</p> : null}
@@ -551,7 +554,7 @@ export function RouteSheet({ onClose, actions, trip, goes, onSaved, given }: { o
   };
   return (
     <Sheet open onClose={onClose} title={t(trip ? 'driver.routes.changeTitle' : 'driver.routes.addTitle')}>
-      <div data-route-form={trip ? 'change' : 'new'}>
+      <div class="parts" data-route-form={trip ? 'change' : 'new'}>
         {error ? <ErrorNote error={error} /> : null}
         <div class="field">
           <label class="field__label" for="route-name">
@@ -675,7 +678,7 @@ export function TimesSheet({ title, line, days: first, time: firstTime, mayBeNon
   };
   return (
     <Sheet open onClose={onClose} title={title}>
-      <div data-route-times>
+      <div class="parts" data-route-times>
         <p class="t-body">{line}</p>
         <p class="card__note">{t('driver.routes.timesBody')}</p>
         {error ? <ErrorNote error={error} /> : null}

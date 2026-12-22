@@ -71,7 +71,7 @@ export function EndShiftSheet({ open, onClose, state, actions, sbg, kept }: { op
   const whyMissing = bags > 0 && !notAllowed && (!why || (why === 'other' && words.trim().length < LEFT_ABOARD_WORDS_MIN) || (askWhere && !where));
   return (
     <Sheet open={open} onClose={onClose} title={t('driver.home.endSheetTitle')}>
-      <div data-end-sheet>
+      <div class="parts" data-end-sheet>
         <p class="t-body">{t('driver.home.endBody', { plate })}</p>
         {server?.endNow ? <Note tone="warn" icon="warning" title={server.said} /> : null}
         {keptLive ? (
@@ -86,7 +86,7 @@ export function EndShiftSheet({ open, onClose, state, actions, sbg, kept }: { op
             <Note tone="warn" icon="bag" title={t('driver.endAboard.title', { count: bags })} detail={server?.notAllowed ? server.said : t('driver.endAboard.notAllowed', { count: bags })} />
           </div>
         ) : bags > 0 ? (
-          <div data-end-aboard ref={asked} aria-live="polite">
+          <div class="parts" data-end-aboard ref={asked} aria-live="polite">
             <Note tone={server ? 'warn' : 'info'} icon="bag" title={t('driver.endAboard.title', { count: bags })} detail={(!server?.endNow && server?.said) || t('driver.endAboard.why', { count: bags })} />
             <div class="chips">
               {LEFT_ABOARD_REASONS.map((r) => (

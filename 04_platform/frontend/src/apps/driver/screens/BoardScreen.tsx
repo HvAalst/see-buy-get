@@ -105,7 +105,8 @@ export function BoardScreen({ state, actions }: BoardScreenProps) {
       )}
 
       <div class="scr__cta">
-        <Button onClick={actions.loadBoard} busy={loading}>
+        {/* The one filled button only on an empty board: with loads on it, the choice is one of them. */}
+        <Button variant={rows.length ? 'outline' : 'primary'} onClick={actions.loadBoard} busy={loading}>
           {t('driver.board.refresh')}
         </Button>
       </div>
@@ -303,7 +304,7 @@ export function BoardCard({ row, currency, onPropose, onAsk, onTakeCounter, taki
               </p>
               {row.mine.counter.note ? <p class="meta">“{row.mine.counter.note}”</p> : null}
               {onTakeCounter ? (
-                <Button chevron={false} busy={taking} onClick={onTakeCounter}>
+                <Button variant="outline" busy={taking} onClick={onTakeCounter}>
                   {t('driver.board.takeCounter', { amount: cash(row.mine.counter.price, currency) })}
                 </Button>
               ) : null}

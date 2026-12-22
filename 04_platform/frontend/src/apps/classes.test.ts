@@ -49,7 +49,6 @@ const SHARED_SHEETS = ['src/shared/tokens.css', 'src/shared/screens.css', 'src/s
 
 /** Classes that are hooks, not looks: read by a test or by code, never drawn. Each with who reads it. */
 const HOOKS: Record<string, string> = {
-  board__mine: 'Driver: counter.test reads it — the card of a load the driver posted themselves',
   'dest-card': 'shared: ArchiveSection scrolls the page to it (querySelector)',
 };
 
@@ -104,6 +103,8 @@ const CONTEXT: Record<string, string> = {
   'biz-new': 'the Business app’s first screen: its fields and lede spaced for a form',
   pa: 'the Partner app’s root: the install bar under its masthead',
   'bag-seal': 'a bag’s seal fields: the chips and fields inside spaced apart',
+  parts: 'the Driver app’s wrapper around the parts of a card or a sheet: one step of space between them (one-main.test)',
+  loadcard__acts: 'what can be done about a load, on its card in My loads: each line of it',
   'info__body': 'the words of an explainer sheet: its paragraphs',
   guide__group: 'a group of help links: its heading',
   'biz-check': 'the Business check panel; its step (biz-check--papers, --refused) colours the tiles inside',

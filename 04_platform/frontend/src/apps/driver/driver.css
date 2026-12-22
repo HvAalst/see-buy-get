@@ -5,6 +5,40 @@
    Light only, no dark block.
    ========================================================================== */
 
+/* 2026-12-22 — ONE STEP OF SPACE inside a card or a sheet whose parts stand together in one wrapper (the owner: "fix the spacing").
+   A card and a sheet space their own children (screens.css, ui.css); a wrapper took that away, and its buttons touched the words
+   above them and each other. First in this file on purpose: a part that sets its own space below keeps it. */
+.parts > * + * {
+  margin-top: 12px;
+}
+
+/* A link begins where the words above it begin: its padding, which is the thumb's, hangs outside the line of the text. */
+.card > .btn--link,
+.card > .parts > .btn--link,
+.linkcol > .btn--link,
+.routes__start > .btn--link,
+.routeset > .btn--link,
+.board__mine > .btn--link,
+.board__foot > .btn--link,
+.scr__foot > .btn--link {
+  margin-inline: -8px 8px;
+}
+
+/* A screen spaces its own rows: the step a row keeps in a list came on top of it, and a foot with nothing in it took one too. */
+.scr > .row + .row {
+  margin-top: 0;
+}
+.scr__foot:empty {
+  display: none;
+}
+
+/* The way out of a sheet stands in the middle, under its main button, in every sheet alike. */
+.sheet__body > .parts > .btn--link,
+.sheet__body > .parts > .scr__cta > .btn--link {
+  display: flex;
+  width: 100%;
+}
+
 /* -------------------------------------------------------------- vehicle -- */
 
 .plate {
@@ -62,8 +96,106 @@
 .offer__nav {
   margin-top: 14px;
 }
-.load__nav {
-  margin-block: 2px 12px; margin-inline: 44px 0;
+
+/* 2026-12-22 — ONE CARD FOR ONE LOAD (the owner: "fix the spacing, alignment and the no more than 1 CTA rule in the driver app").
+   The load, then every thing to do about it as a line of its own: the same height, the same left edge (the icon under the load's
+   icon, the words under the load's words), a thin line between. They stood loose under the card, each at its own indent. */
+.loadcard {
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--bd-soft);
+  border-radius: var(--r-card);
+  box-shadow: var(--sh-sm);
+}
+.loadcard > .row {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.loadcard > .row:active:not(.row--static) {
+  background: var(--blue-soft);
+}
+.loadcard__acts > * {
+  margin: 0;
+  border-top: 1px solid var(--bd-soft);
+}
+.loadcard__part,
+.loadcard__acts > .hubreach {
+  padding: 12px 16px;
+}
+.loadcard__acts > .btn,
+.loadcard__acts > .openmaps {
+  display: flex;
+  justify-content: flex-start;
+  gap: 14px;
+  width: 100%;
+  min-height: 54px;
+  padding: 12px 16px;
+  border-inline: 0;
+  border-bottom: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: start;
+}
+.loadcard__acts > .btn:active:not(:disabled),
+.loadcard__acts > .openmaps:active {
+  background: var(--blue-soft);
+}
+.loadcard__acts > .btn:focus-visible,
+.loadcard__acts > .openmaps:focus-visible {
+  outline-offset: -3px;
+}
+.loadcard__acts .temp-strip__info {
+  gap: 14px;
+}
+.loadcard__acts > .btn > span:not(.btn__spin) {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.loadcard__acts > .btn > span > svg,
+.loadcard__acts > .openmaps > svg,
+.loadcard__acts .passage-strip__ic,
+.loadcard__acts .temp-strip__ic {
+  flex: none;
+  width: 42px;
+  margin: 0;
+}
+.loadcard__acts > .passage-strip,
+.loadcard__acts > .temp-strip {
+  gap: 4px 14px;
+  min-height: 54px;
+  padding: 4px 16px;
+  border-inline-end: 0;
+  border-bottom: 0;
+  border-radius: 0;
+  font-size: 15px;
+}
+.loadcard__acts > .passage-strip:not(.passage-strip--held),
+.loadcard__acts > .temp-strip:not(.temp-strip--breach) {
+  border-inline-start: 0;
+  background: none;
+}
+/* What was said, and under it what can be said next, both in the column of the words. */
+.loadcard__acts > .hubreach {
+  padding-inline-start: 72px;
+}
+.loadcard__acts > .passage-strip--held {
+  padding-inline-start: 12px;
+}
+.loadcard__acts > .passage-strip {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  padding-block: 12px;
+}
+.loadcard__acts > .passage-strip > .passage-strip__acts {
+  grid-column: 2;
+}
+.loadcard__acts > .passage-strip > .passage-strip__acts > .btn--link {
+  padding-inline: 0;
 }
 
 .meta {
@@ -215,6 +347,12 @@
   color: var(--tx2);
 }
 
+/* 2026-12-22 — its icon in the load card's icon column. */
+.passage-strip__ic {
+  flex: none;
+  color: var(--blue);
+}
+
 .passage-strip__info {
   display: flex;
   flex-direction: column;
@@ -345,6 +483,11 @@
   flex-direction: column;
   gap: 8px;
   margin: 4px 0 18px;
+}
+
+/* The line under the choices keeps their step: an explainer pulls itself up under a screen's title, and here it touched them. */
+.board__reach > .explain {
+  margin-top: 0;
 }
 
 .board__reach-lbl {
@@ -494,6 +637,21 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+}
+/* As wide as every other button on the card, the link under it. */
+.board__foot > .btn--outline {
+  flex: 1 1 100%;
+}
+
+/* The driver's own price and the poster's answer: one step between the lines and what can be done about them. */
+.board__mine {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.board__mine > .btn--outline {
+  width: 100%;
 }
 
 /* 2026-11-26 — paid upfront in euros: the line, then the one button that opens Settings on Mollie. */

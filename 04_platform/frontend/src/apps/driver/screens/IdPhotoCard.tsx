@@ -27,7 +27,7 @@ export function IdPhotoCard({ state, actions }: { state: DriverState; actions: D
       <PhotoField id="id-photo" value={ref} label={t('driver.idPhoto.label')} upload={(file) => actions.uploadPhoto('kyc_id', file)} onCapture={setRef} />
       {refused ? <RefusalNote error={refused} /> : null}
       <Button
-        chevron={false}
+        variant="outline"
         busy={state.busy === 'id-photo'}
         disabled={!ref}
         onClick={async () => {

@@ -25,9 +25,10 @@ export function ArrivalCard({
   const t = useT();
   return (
     <Card title={t('driver.arrived.title', { place: leg.toLabel })}>
-      <div data-arrival>
+      <div class="parts" data-arrival>
         <p class="card__note">{t('driver.arrived.sub')}</p>
-        <Button busy={busy === 'leg-done'} onClick={onDone}>
+        {/* 2026-12-22 — three answers side by side, over a screen that has its own main button: none of them is a second one. */}
+        <Button variant="outline" busy={busy === 'leg-done'} onClick={onDone}>
           {t('driver.arrived.done')}
         </Button>
         <Button variant="outline" busy={busy === 'way-back'} onClick={onWayBack}>

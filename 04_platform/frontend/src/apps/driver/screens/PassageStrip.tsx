@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Sheet } from '../../../shared/ui';
+import { Button, Icon, Sheet } from '../../../shared/ui';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { passageWords, waitWords, type PassageKind } from '../../../shared/passages';
 import { nextSteps, passageNow, placeOk } from '../passage';
@@ -25,8 +25,17 @@ export function PassageStrip({ claim, state, onSay, onBroken }: { claim: Claimab
   const p = passageNow(claim.passage, state.said[claim.ref]);
   const steps = nextSteps(p);
   if (!p || !steps.length) return null;
+  const broken = Boolean(onBroken && claim.seals?.some((s) => s.state === 'on'));
+  // 2026-12-22 — nothing said yet and one thing to say: the question itself is the line to tap, as the other lines on the card are.
+  if (!p.atPost && !p.last && !p.crosses && steps.length === 1 && !broken)
+    return (
+      <Button variant="link" disabled={state.busy === `passage:${claim.ref}`} onClick={() => onSay(steps[0])}>
+        <Icon name="pin" size={20} /> {t('driver.passage.sayHub')}
+      </Button>
+    );
   return (
     <div class="passage-strip">
+      <Icon name="pin" size={20} class="passage-strip__ic" />
       {p.atPost ? (
         <span class="passage-strip__info">
           <b>{t('driver.passage.atPost', { post: p.atPost.post, when: clock(p.atPost.since) })}</b>
@@ -44,7 +53,7 @@ export function PassageStrip({ claim, state, onSay, onBroken }: { claim: Claimab
           </Button>
         ))}
         {/* Round 15 — a seal on it found broken on the road. */}
-        {onBroken && claim.seals?.some((s) => s.state === 'on') ? (
+        {broken ? (
           <Button variant="link" full={false} disabled={state.busy === `seal:${claim.ref}`} onClick={onBroken}>
             {t('driver.seal.brokenOpen')}
           </Button>

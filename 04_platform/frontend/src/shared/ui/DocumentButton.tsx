@@ -32,7 +32,7 @@ export function DocumentButton({ label, title, fetch, variant = 'link', kept, lo
         </button>
       ) : (
         <Button variant={variant} full={false} chevron={false} busy={paper.loading} onClick={open}>
-          <Icon name="edit" size={18} /> {label}
+          <Icon name="paper" size={20} /> {label}
         </Button>
       )}
       <PaperSheet state={paper} look={look} share={shares ? { links, title: note!.title } : undefined} />

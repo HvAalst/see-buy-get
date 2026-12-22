@@ -96,7 +96,7 @@ export function PasskeyOffer({ api, look = 'app' }: { api: PasskeyApi; look?: 'a
     <Card tone="soft">
       <Note tone="info" icon="key" title={t('account.passkeyOffer.title')} detail={t('account.passkeyOffer.body')} />
       {step === 'cancelled' ? <p class="hint">{t('account.passkeyOffer.cancelled')}</p> : null}
-      <Button chevron={false} busy={step === 'busy'} onClick={() => void turnOn()}>
+      <Button variant="outline" busy={step === 'busy'} onClick={() => void turnOn()}>
         {t('account.passkeyOffer.turnOn')}
       </Button>
       <Button variant="link" onClick={() => setStep('quiet')}>

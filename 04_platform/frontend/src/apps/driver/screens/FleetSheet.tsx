@@ -144,6 +144,7 @@ export function FleetSheet({ open, onClose, state, actions, sbg = null }: { open
           />
         ) : state.rideAlone.offered ? (
           <RideAloneCard
+            main={!state.fleetOffers.length}
             terms={state.rideAlone}
             busy={state.busy === 'ride-alone'}
             upload={actions.uploadPhoto}
@@ -171,7 +172,7 @@ export function FleetSheet({ open, onClose, state, actions, sbg = null }: { open
         {(shown) => (
           <>
             {shown.map((offer) => (
-              <OfferCard key={offer.offerId} offer={offer} courier={courier} busy={state.busy === 'fleet-offer'} onYes={() => void answer(() => actions.acceptFleetOffer(offer.offerId), true)} onNo={() => void answer(() => actions.declineFleetOffer(offer.offerId), false)} />
+              <OfferCard key={offer.offerId} main={shown.length === 1} offer={offer} courier={courier} busy={state.busy === 'fleet-offer'} onYes={() => void answer(() => actions.acceptFleetOffer(offer.offerId), true)} onNo={() => void answer(() => actions.declineFleetOffer(offer.offerId), false)} />
             ))}
           </>
         )}
@@ -194,11 +195,14 @@ export function FleetSheet({ open, onClose, state, actions, sbg = null }: { open
  * them said beside them: staff read them before they ride.
  */
 function RideAloneCard({
+  main,
   terms,
   busy,
   upload,
   onSubmit,
 }: {
+  /** The one filled button of this sheet: only with no fleet's offer beside it (2026-12-22). */
+  main: boolean;
   terms: RideAloneTerms;
   busy: boolean;
   upload: (kind: 'kyc_id' | 'driving_licence', file: File) => Promise<Uploaded>;
@@ -279,7 +283,7 @@ function RideAloneCard({
             <PhotoField id="alone-licence" value={form.licenceCopyRef ?? ''} label={t('driver.alone.licencePhoto')} upload={(file) => upload('driving_licence', file)} onCapture={(ref) => setForm({ ...form, licenceCopyRef: ref })} />
           </>
         ) : null}
-        <Button chevron={false} disabled={missing !== null} busy={busy} onClick={() => onSubmit(form)}>
+        <Button variant={main ? 'primary' : 'outline'} chevron={false} disabled={missing !== null} busy={busy} onClick={() => onSubmit(form)}>
           {t(terms.check ? 'driver.alone.ctaAsk' : 'driver.alone.cta')}
         </Button>
         {missing ? <p class="hint">{t(missing)}</p> : null}
@@ -288,7 +292,7 @@ function RideAloneCard({
   );
 }
 
-function OfferCard({ offer, courier, busy, onYes, onNo }: { offer: FleetOffer; courier: boolean; busy: boolean; onYes: () => void; onNo: () => void }) {
+function OfferCard({ main, offer, courier, busy, onYes, onNo }: { main: boolean; offer: FleetOffer; courier: boolean; busy: boolean; onYes: () => void; onNo: () => void }) {
   const t = useT();
   const blocked = offer.blockers.length > 0;
   return (
@@ -313,10 +317,10 @@ function OfferCard({ offer, courier, busy, onYes, onNo }: { offer: FleetOffer; c
             .join(' ')}
         />
       )}
-      {/* One solid button: yes, when it can happen now. No is always there, and never the loud one. */}
+      {/* One solid button: yes, when it can happen now and it is the only one asked. No is always there, and never the loud one. */}
       <div class="stack">
         {blocked ? null : (
-          <Button chevron={false} busy={busy} onClick={onYes}>
+          <Button variant={main ? 'primary' : 'outline'} chevron={false} busy={busy} onClick={onYes}>
             {t('driver.fleet.cta', { company: offer.companyName })}
           </Button>
         )}

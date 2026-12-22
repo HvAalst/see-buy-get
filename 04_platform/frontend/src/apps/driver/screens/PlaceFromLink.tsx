@@ -42,7 +42,7 @@ export function PlaceFromLinkSheet({ link, name, actions, onChoose, onClose }: {
     // 2026-12-21 — quick to act on (the owner, from a phone): the place's name is the title, the map large enough to know
     // the place by, and the two answers side by side.
     <Sheet open onClose={onClose} title={label || t('driver.linkPlace.title')}>
-      <div data-link-place={asking ? 'asking' : place ? 'found' : 'none'}>
+      <div class="parts" data-link-place={asking ? 'asking' : place ? 'found' : 'none'}>
         {asking ? (
           <p class="hint" role="status">
             {t('driver.linkPlace.reading')}

@@ -89,7 +89,7 @@ export function RoadLoadCard({ state, actions, onShift }: { state: DriverState; 
                 <p class="card__note">
                   {fit.all ? t('driver.roadLoad.fits', { used: fit.used, places: fit.places }) : t('driver.roadLoad.fitsSome', { count: fit.codes.length, used: fit.used, places: fit.places })}
                 </p>
-                <Button busy={busy} disabled={Boolean(state.busy) && !busy} onClick={() => void actions.takeRoadLoad(r.from, r.to, fit.codes, r.hubName)}>
+                <Button variant="outline" busy={busy} disabled={Boolean(state.busy) && !busy} onClick={() => void actions.takeRoadLoad(r.from, r.to, fit.codes, r.hubName)}>
                   {fit.all ? t('driver.roadLoad.takeAll', { count: fit.codes.length }) : t('driver.roadLoad.takeSome', { count: fit.codes.length })}
                 </Button>
               </>
