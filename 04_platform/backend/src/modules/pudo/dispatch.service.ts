@@ -60,6 +60,7 @@ import { Router, ROUTER } from './router';
 import { groupOf, laneDrive, lanesOf, tripKmh, type LaneDrive, type LaneTrip } from './lane-times';
 import { handedAt } from './observed-at';
 import { BAG_CLAIM_NOSHOW_H, coverFor, DEFAULT_PACKAGING, MARKET_SUPPLY_STALE_MIN, DEFAULT_PRICE_PER_KM, DOOR_GUIDE_DEADHEAD_KM, PAID_DIRECT_ASK_H, UNPAID_SHOWN_AFTER_D, DEFAULT_WORK_RADIUS_KM, DISPATCH_MAX_DETOUR_KM, DISPATCH_MAX_PICKUP_MIN, FREIGHT_NOSHOW_GRACE_H, MARKET_MIN_DEMAND, MAX_WORK_RADIUS_KM, NETWORK_CURRENCY, NETWORK_JURISDICTION, NUDGE_RADIUS_KM, OFFER_TTL_MIN, PLATFORM_FEE_PCT, taxOn, TOTE_MAX_WAIT_H, VEHICLE_SPEED_KMH } from './pudo.config';
+import { jobCurrencyOf } from './load-money';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { hashPhone } from '../../foundation/identity/phone';
 import { Vehicle } from './fleet.types';
@@ -255,7 +256,7 @@ function jobDate(f: Freight): string {
 }
 
 export function driverJobRowOf(f: Freight): DriverJobRow {
-  return { freightId: f.freightId, code: f.code, description: f.description, destLabel: f.destLabel, status: f.status, cargoClass: f.cargoClass, weightKg: f.weightKg, earning: f.status === 'cancelled' ? undefined : f.lockedPrice, ...(f.lockedCurrency ? { currency: f.lockedCurrency } : {}), paid: Boolean(f.driverPaid), ...(f.settlement === 'between_parties' ? { direct: true } : {}), ...(f.paidDirect ? { paidDirectAt: f.paidDirect.at } : {}), ...(f.notPaidDirect && !f.paidDirect ? { notPaidDirectAt: f.notPaidDirect.at } : {}), ...(f.paidDirectAnswer && !f.paidDirect ? { shipperAnswer: { at: f.paidDirectAnswer.at, reference: f.paidDirectAnswer.reference } } : {}), ...(f.clawback ? { clawback: f.clawback.amount } : {}), claimedAt: f.claimedAt, deliveredAt: f.deliveredAt, createdAt: f.createdAt };
+  return { freightId: f.freightId, code: f.code, description: f.description, destLabel: f.destLabel, status: f.status, cargoClass: f.cargoClass, weightKg: f.weightKg, earning: f.status === 'cancelled' ? undefined : f.lockedPrice, ...(jobCurrencyOf(f) ? { currency: jobCurrencyOf(f) } : {}), paid: Boolean(f.driverPaid), ...(f.settlement === 'between_parties' ? { direct: true } : {}), ...(f.paidDirect ? { paidDirectAt: f.paidDirect.at } : {}), ...(f.notPaidDirect && !f.paidDirect ? { notPaidDirectAt: f.notPaidDirect.at } : {}), ...(f.paidDirectAnswer && !f.paidDirect ? { shipperAnswer: { at: f.paidDirectAnswer.at, reference: f.paidDirectAnswer.reference } } : {}), ...(f.clawback ? { clawback: f.clawback.amount } : {}), claimedAt: f.claimedAt, deliveredAt: f.deliveredAt, createdAt: f.createdAt };
 }
 
 export interface DriverJobsSummary {
@@ -266,6 +267,8 @@ export interface DriverJobsSummary {
   direct: number;
   delivered: number; // jobs completed
   count: number;
+  /** 2026-12-23 — the one money every job in it is in (load-money.ts jobCurrencyOf); absent where they differ or it is not said. */
+  currency?: string;
 }
 
 export function driverJobsSummaryOf(rows: Freight[]): DriverJobsSummary {
@@ -283,7 +286,9 @@ export function driverJobsSummaryOf(rows: Freight[]): DriverJobsSummary {
   earned = Math.round(earned * 100) / 100;
   paid = Math.round(paid * 100) / 100;
   direct = Math.round(direct * 100) / 100;
-  return { earned, paid, unpaid: Math.round((earned - paid - direct) * 100) / 100, direct, delivered, count: rows.length };
+  const monies = new Set(rows.map((f) => jobCurrencyOf(f)));
+  const [money] = monies;
+  return { earned, paid, unpaid: Math.round((earned - paid - direct) * 100) / 100, direct, delivered, count: rows.length, ...(monies.size === 1 && money ? { currency: money } : {}) };
 }
 
 function driverJobSort(sort?: DriverJobsQuery['sort']): (a: Freight, b: Freight) => number {

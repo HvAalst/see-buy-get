@@ -292,7 +292,7 @@ function JobRow({ j, currency, actions, onSayPaid, onSayNotPaid }: { j: FleetJob
         {j.notPaidDirectAt ? <span class="row__meta row__s--danger">{t('fleet.earn.notPaidDirectLine', { when: paidWhen(j.notPaidDirectAt) })}</span> : null}
         {j.shipperAnswer ? <span class="row__meta">{shipperAnswerLine(j.shipperAnswer, t)}</span> : null}
         {maySayPaid(j) ? (
-          <span class="row__meta">
+          <span class="linkcol">
             <Button variant="link" icon="check" full={false} onClick={onSayPaid}>
               {t('common.paidDirect.askOffice')}
             </Button>

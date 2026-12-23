@@ -14,6 +14,7 @@ export const AM_SHIFT_EXPORT: Record<keyof typeof EN_SHIFT_EXPORT, string> = {
   'shiftFile.col.whyKept': 'ከረጢቶቹ ለምን በተሽከርካሪው ላይ እንደቆዩ',
   'shiftFile.row.shift': 'ፈረቃ',
   'shiftFile.row.break': 'እረፍት',
+  'shiftFile.row.rest': 'ዕረፍት (ከዚያ በኋላ አዲስ የሥራ ቀን)',
   'shiftFile.ended.driver': 'በአሽከርካሪው',
   'shiftFile.ended.office': 'በተሽከርካሪ ቡድኑ ቢሮ',
   'shiftFile.ended.staff': 'በSeeBuyGet ሠራተኞች',
@@ -26,4 +27,6 @@ export const AM_SHIFT_EXPORT: Record<keyof typeof EN_SHIFT_EXPORT, string> = {
   'shiftFile.break.asPlanned': 'እንደታቀደው',
   'shiftFile.break.endedEarly': 'በአሽከርካሪው ቀድሞ ተጠናቋል (እስከ {until} ታቅዶ ነበር)',
   'shiftFile.break.running': 'አሁን በእረፍት ላይ',
+  'shiftFile.rest.stood': 'ተሽከርካሪው ቆሞ ነበር፣ ምንም ሥራ አልተሠራም',
+  'shiftFile.rest.said': 'አሽከርካሪው እንደተናገረው',
 };

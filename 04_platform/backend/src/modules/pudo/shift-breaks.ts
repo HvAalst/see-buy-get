@@ -46,6 +46,27 @@ export function breakLeftMs(breaks: readonly ShiftBreak[] | undefined, now: numb
   return running ? Math.max(0, Date.parse(running.until) - now) : 0;
 }
 
+/**
+ * 2026-12-23 — WHEN THE WORKING DAY BEGAN on this shift (the owner: "the warning message didn't disappear while the shift is open again").
+ * A driver who keeps a load aboard overnight does not end the shift, and the hours ran on through the night: the next morning they were
+ * "over the limit" with their rest behind them, and only ending the shift, and resting once more, would have cleared it. As a
+ * tachograph counts it (EU 561/2006 art. 4(g), 4(h), 8): an unbroken rest of the day's length ends one working day, and the next begins
+ * at its end, whether or not the vehicle is empty. So: the end of the last rest kept on the shift, else its start.
+ */
+export function dayStartOf(shift: { startedAt: string; breaks?: readonly ShiftBreak[] }): string {
+  let from = shift.startedAt;
+  for (const b of shift.breaks ?? []) if (b.rest && b.endedAt && Date.parse(b.endedAt) > Date.parse(from)) from = b.endedAt;
+  return from;
+}
+
+/** The breaks with a rest from `from` to `to` kept among them: a break inside it is part of it, one that ran into it stops where it begins. */
+export function withRest(breaks: readonly ShiftBreak[] | undefined, from: number, to: number, how: 'stood' | 'said'): ShiftBreak[] {
+  const begins = new Date(from).toISOString();
+  const ends = new Date(to).toISOString();
+  const before = (breaks ?? []).filter((b) => Date.parse(b.from) < from).map((b) => (breakEnd(b) > from ? { ...b, endedAt: begins } : b));
+  return [...before, { from: begins, until: ends, endedAt: ends, rest: how }].slice(-BREAKS_KEPT);
+}
+
 /** Where a break is due, how long the driver has been on shift since the clock last started — breaks not counted — and since when. */
 export interface BreakDue {
   due: boolean;

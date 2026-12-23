@@ -917,6 +917,45 @@
   flex: 1;
 }
 
+/* The name and its line, as one thing to tap: the whole of both opens under the bar (TopBar.tsx TitleInFull). */
+.topbar__idbtn {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.topbar__idbtn > span {
+  max-width: 100%;
+}
+.topbar__full {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 420px;
+  padding: 14px 16px;
+  border: 1px solid var(--bd-soft);
+  border-radius: var(--r-card);
+  background: var(--card);
+  box-shadow: var(--sh-lg);
+  color: var(--tx);
+  font-size: 16px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.topbar__full > b {
+  color: var(--navy);
+}
+
 .topbar__brand {
   font-family: var(--font-display);
   font-size: 16px;

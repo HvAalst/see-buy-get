@@ -3444,6 +3444,11 @@ export class SnoozeDto {
   @IsOptional() @IsBoolean() break?: boolean;
 }
 
+/** 2026-12-23 — "Did you rest?", of a silence as long as a rest on an open shift (FleetService.answerRest): yes, or no. */
+export class AnswerRestDto {
+  @IsBoolean() rested!: boolean;
+}
+
 /** "I work within this many km of me" — the patch a rider declares instead of a road. */
 export class DeclareAreaDto {
   @IsNumber() @Min(1) radiusKm!: number;

@@ -73,8 +73,9 @@ describe('the top bar’s live line', () => {
       expect(driverWorkLine({ active: true }, { toLabel: 'Kisumu' }, 3, t)).toBe('To Kisumu · 3 bags free');
     });
 
-    it('says on shift when no road has been declared', () => {
-      expect(driverWorkLine({ active: true }, null, 2, t)).toBe('On shift · 2 bags free');
+    it('with no road declared, the room that is left — "On shift" stands beside it, on the button that ends the shift', () => {
+      expect(driverWorkLine({ active: true }, null, 2, t)).toBe('2 bags free');
+      expect(driverWorkLine({ active: true }, null, null, t)).toBe('On shift');
     });
 
     it('off shift is the whole line — nothing else is true yet', () => {
@@ -89,7 +90,7 @@ describe('the top bar’s live line', () => {
     });
 
     it('reports a full hold honestly', () => {
-      expect(driverWorkLine({ active: true }, null, 0, t)).toBe('On shift · 0 bags free');
+      expect(driverWorkLine({ active: true }, null, 0, t)).toBe('0 bags free');
     });
   });
 

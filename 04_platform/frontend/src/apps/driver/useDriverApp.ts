@@ -678,8 +678,12 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
       });
       return void client.api.locate(did, p).then((r) => {
         if (r.error) return;
-        const tm = narrow<{ telemetry?: TelemetryView }>(r.data)?.telemetry ?? null;
+        const said = narrow<{ telemetry?: TelemetryView; hours?: SessionView['hours'] }>(r.data);
+        const tm = said?.telemetry ?? null;
         setState((s) => (JSON.stringify(s.telemetry) === JSON.stringify(tm) ? s : { ...s, telemetry: tm }));
+        // 2026-12-23 — and the hours as they stand: heard from where the vehicle stood all night, they rested, and the warning goes at once.
+        const hours = said?.hours;
+        if (hours) setState((s) => (s.session.active && JSON.stringify(s.session.hours) !== JSON.stringify(hours) ? { ...s, session: { ...s.session, hours } } : s));
       });
     };
     const stop = watchPosition(send);
@@ -1782,6 +1786,23 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
       await refresh();
     });
   }, [client, did, run, fail, pushToast, refresh]);
+
+  /** 2026-12-23 — "Did you rest?", answered: yes starts the working day again where the silence ended; no leaves the hours as they are. */
+  const answerRest = useCallback(
+    async (rested: boolean) => {
+      if (!client || !did) return;
+      await run('rest', async () => {
+        const r = await client.api.answerRest(did, rested);
+        if (r.error) return fail(r.error);
+        if (rested) {
+          buzz();
+          pushToast({ tone: 'ok', icon: 'check', title: t('driver.toast.restTaken'), detail: t('driver.toast.restTakenDetail') });
+        }
+        await refresh();
+      });
+    },
+    [client, did, run, fail, pushToast, refresh],
+  );
 
   /**
    * 2026-11-12 — the driver sets what the vehicle takes (the owner: "the driver should be able to adjust the weight and volume");
@@ -3038,6 +3059,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
       readTakersBadge,
       loadHandOversWaiting,
       tellWhenRested,
+      answerRest,
       /** 2026-11-20 — what a partner company owes this courier for the road, named (the payments plan, 3a). */
       partnerOwed: () => (client ? client.api.partnerOwed() : Promise.resolve({ data: null, error: null })),
       /** 2026-12-22 — every payment SeeBuyGet sent this driver as a courier, a page at a time (money slice 2). */

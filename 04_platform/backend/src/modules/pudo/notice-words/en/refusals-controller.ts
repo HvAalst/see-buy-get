@@ -30,6 +30,7 @@ export const EN_REFUSALS_CONTROLLER = {
   'refuse.controller.onlyTheShopSendsItsOwn': 'Only the shop sends its own licence, from its own sign-in',
   'refuse.controller.onlyTheDriverCanSayYes': 'Only the driver can say yes to a place in a fleet, from their own sign-in',
   'refuse.controller.onlyTheDriverCanLeaveA': 'Only the driver can leave a fleet, from their own sign-in',
+  'refuse.controller.onlyTheDriverSaysTheyRested': 'Only the driver can say whether they rested, from their own sign-in',
   'refuse.controller.onlyTheDriverReadsWhatRiding': 'Only the driver reads what riding for themselves would take, from their own sign-in',
   'refuse.controller.onlyTheDriverCanChooseTo': 'Only the driver can choose to ride for themselves, from their own sign-in',
   'refuse.controller.onlyTheDriverAddsAVehicle': 'Only the driver adds a vehicle of their own, from their own sign-in',

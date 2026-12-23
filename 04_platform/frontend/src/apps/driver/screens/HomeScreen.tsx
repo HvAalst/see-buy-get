@@ -854,7 +854,11 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBad
       <DarkSpellNote />
       {/* FP8 — over the shift limit: said once, at the top, with what still happens (deliveries) and what does not
           (new loads). The board and the offers say it again in their own place. */}
-      {state.session.hours?.over ? (
+      {/* 2026-12-23 — silent for as long as a rest with the shift still open: one question in place of the warning, which their answer
+          settles. A load kept aboard overnight keeps the shift open, and the night was counted as work. */}
+      {state.session.hours?.restAsk ? (
+        <RestQuestion ask={state.session.hours.restAsk} busy={state.busy === 'rest'} onAnswer={actions.answerRest} />
+      ) : state.session.hours?.over ? (
         <Note tone="danger" icon="clock" title={t('driver.home.hoursOverTitle')} detail={t('driver.home.hoursOverDetail', { limit: state.session.hours.limit, rest: state.session.hours.restHours })} />
       ) : state.session.hours?.week?.over ? (
         // 2026-12-18 — past the week's hours, where the country counts a week: the same place, its own words (deliveries go on, nothing new until Sunday).
@@ -1058,5 +1062,24 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBad
         ) : null}
       </Sheet>
     </div>
+  );
+}
+
+/** 2026-12-23 — "Did you rest?": the two times nothing was seen between, and the driver's own yes or no (FleetService.answerRest). */
+function RestQuestion({ ask, busy, onAnswer }: { ask: { from: string; to: string }; busy: boolean; onAnswer: (rested: boolean) => Promise<void> }) {
+  const t = useT();
+  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  return (
+    <Card title={t('driver.home.restAskTitle')}>
+      <p class="t-body" data-rest-ask>
+        {t('driver.home.restAskDetail', { from: when(ask.from), to: when(ask.to) })}
+      </p>
+      <Button variant="outline" chevron={false} icon="moon" busy={busy} onClick={() => void onAnswer(true)}>
+        {t('driver.home.restAskYes')}
+      </Button>
+      <Button variant="link" icon="truck" full={false} disabled={busy} onClick={() => void onAnswer(false)}>
+        {t('driver.home.restAskNo')}
+      </Button>
+    </Card>
   );
 }

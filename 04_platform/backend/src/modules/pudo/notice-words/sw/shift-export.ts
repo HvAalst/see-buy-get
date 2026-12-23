@@ -14,6 +14,7 @@ export const SW_SHIFT_EXPORT: Record<keyof typeof EN_SHIFT_EXPORT, string> = {
   'shiftFile.col.whyKept': 'Kwa nini mifuko ilibaki garini',
   'shiftFile.row.shift': 'Zamu',
   'shiftFile.row.break': 'Mapumziko',
+  'shiftFile.row.rest': 'Pumziko (siku mpya ya kazi baada yake)',
   'shiftFile.ended.driver': 'Na dereva',
   'shiftFile.ended.office': 'Na ofisi ya magari',
   'shiftFile.ended.staff': 'Na wafanyakazi wa SeeBuyGet',
@@ -26,4 +27,6 @@ export const SW_SHIFT_EXPORT: Record<keyof typeof EN_SHIFT_EXPORT, string> = {
   'shiftFile.break.asPlanned': 'Kama ilivyopangwa',
   'shiftFile.break.endedEarly': 'Ilimalizwa mapema na dereva (ilipangwa hadi {until})',
   'shiftFile.break.running': 'Yuko mapumzikoni sasa',
+  'shiftFile.rest.stood': 'Gari lilisimama na hakuna kazi iliyofanywa',
+  'shiftFile.rest.said': 'Alivyosema dereva',
 };

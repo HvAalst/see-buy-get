@@ -18,6 +18,7 @@ export const EN_SHIFT_EXPORT = {
   'shiftFile.col.whyKept': 'Why bags stayed aboard',
   'shiftFile.row.shift': 'Shift',
   'shiftFile.row.break': 'Break',
+  'shiftFile.row.rest': 'Rest (a new working day after it)',
   'shiftFile.ended.driver': 'By the driver',
   'shiftFile.ended.office': 'By the fleet office',
   'shiftFile.ended.staff': 'By SeeBuyGet staff',
@@ -30,4 +31,6 @@ export const EN_SHIFT_EXPORT = {
   'shiftFile.break.asPlanned': 'As planned',
   'shiftFile.break.endedEarly': 'Ended early by the driver (planned until {until})',
   'shiftFile.break.running': 'On a break now',
+  'shiftFile.rest.stood': 'The vehicle stood still and no work was done',
+  'shiftFile.rest.said': 'Said by the driver',
 } as const;

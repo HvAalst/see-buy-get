@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { BrandMark } from './BrandMark';
 import { Icon } from './Icon';
 import { frontDoorLink } from '../frontDoor';
@@ -19,7 +20,7 @@ export interface TopBarProps {
    * with the nudge, which this product deliberately restrains to one pop-up and one decision.
    */
   subtitle?: string;
-  /** What hovering the live line reveals — normally who you are. Falls back to the line itself. */
+  /** What hovering the live line reveals, and a tap on it shows under the whole line — normally who you are. */
   subtitleHint?: string;
   /** Renders a 48px back target in the leading slot. */
   onBack?: () => void;
@@ -59,19 +60,61 @@ export function TopBar({ title, subtitle, subtitleHint, onBack, backLabel = 'Bac
       {/* Both lines are nowrap + ellipsis, so on a narrow screen either can be cut. `title` makes the
           cut RECOVERABLE: a pointer reveals the whole string. Truncating is acceptable, losing is not —
           and the full text is in the DOM either way, so a screen reader was never the one missing it.
-          A touch device has no hover and gets nothing from this, which is why the bar must also be
-          worth reading at the width it has. */}
-      <div class="topbar__id">
-        <p class="topbar__brand" title={title}>
-          {title}
-        </p>
-        {subtitle ? (
-          <p class="topbar__sub" title={subtitleHint ?? subtitle}>
-            {subtitle}
+          A phone has no pointer: a tap on the name opens the whole of it (TitleInFull below). */}
+      {subtitle ? (
+        <TitleInFull title={title} subtitle={subtitle} hint={subtitleHint} />
+      ) : (
+        <div class="topbar__id">
+          <p class="topbar__brand" title={title}>
+            {title}
           </p>
-        ) : null}
-      </div>
+        </div>
+      )}
       {end ? <div class="topbar__end">{end}</div> : null}
     </header>
+  );
+}
+
+/**
+ * 2026-12-23 — THE NAME AND ITS LINE, IN FULL ON A TAP (the owner: "there is a short text with ... But clicking the text doesn't open the
+ * remaining characters"). Shown under the bar, whole, with who is signed in; a tap anywhere, Escape, or the line itself puts it away.
+ */
+function TitleInFull({ title, subtitle, hint }: { title: string; subtitle: string; hint?: string }) {
+  const id = useId();
+  const wrap = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: Event) => {
+      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', away, true);
+    window.addEventListener('keydown', esc, true);
+    return () => {
+      document.removeEventListener('pointerdown', away, true);
+      window.removeEventListener('keydown', esc, true);
+    };
+  }, [open]);
+  return (
+    <div class="topbar__id" ref={wrap}>
+      <button type="button" class="topbar__idbtn" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
+        <span class="topbar__brand" title={title}>
+          {title}
+        </span>
+        <span class="topbar__sub" title={hint ?? subtitle}>
+          {subtitle}
+        </span>
+      </button>
+      {open ? (
+        <div id={id} class="topbar__full" role="note" onClick={() => setOpen(false)}>
+          <b>{title}</b>
+          <span>{subtitle}</span>
+          {hint && hint !== subtitle ? <span>{hint}</span> : null}
+        </div>
+      ) : null}
+    </div>
   );
 }

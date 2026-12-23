@@ -827,6 +827,11 @@
 .scr > .btn--link {
   align-self: flex-start;
 }
+/* Two links on a card stand under each other, each on a line of its own: side by side they read as one sentence (2026-12-23). */
+.card > .btn--link {
+  display: flex;
+  width: fit-content;
+}
 /* The one way out of a sheet stands in the middle, under its main button. Two or more links under each other are a list: they start
    on one line, or their signs would each stand somewhere else. */
 @supports selector(:has(*)) {

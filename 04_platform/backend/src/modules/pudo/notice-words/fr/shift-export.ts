@@ -15,6 +15,7 @@ export const FR_SHIFT_EXPORT: Record<keyof typeof EN_SHIFT_EXPORT, string> = {
   'shiftFile.col.whyKept': 'Raison pour laquelle des sacs sont restés à bord',
   'shiftFile.row.shift': 'Service',
   'shiftFile.row.break': 'Pause',
+  'shiftFile.row.rest': 'Repos (suivi d’une nouvelle journée de travail)',
   'shiftFile.ended.driver': 'Par le chauffeur',
   'shiftFile.ended.office': 'Par le bureau du transporteur',
   'shiftFile.ended.staff': 'Par l’équipe SeeBuyGet',
@@ -27,4 +28,6 @@ export const FR_SHIFT_EXPORT: Record<keyof typeof EN_SHIFT_EXPORT, string> = {
   'shiftFile.break.asPlanned': 'Comme prévu',
   'shiftFile.break.endedEarly': 'Terminée plus tôt par le chauffeur (prévue jusqu’à {until})',
   'shiftFile.break.running': 'En pause actuellement',
+  'shiftFile.rest.stood': 'Le véhicule est resté à l’arrêt et aucun travail n’a été fait',
+  'shiftFile.rest.said': 'Déclaré par le chauffeur',
 };

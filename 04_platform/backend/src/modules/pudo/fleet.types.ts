@@ -1070,6 +1070,12 @@ export interface ShiftBreak {
   from: string;
   until: string;
   endedAt?: string;
+  /**
+   * 2026-12-23 — not a break but THE REST AFTER A WORKING DAY, taken while the shift stayed open (a load aboard overnight): a new working
+   * day began at its end (shift-breaks.ts dayStartOf). `stood`: the vehicle stood still for all of it and nothing was done; `said`: the
+   * driver said so, asked by their app.
+   */
+  rest?: 'stood' | 'said';
 }
 
 /**
@@ -1124,6 +1130,13 @@ export class Assignment {
    * never by a sender or a receiver. Ends with the shift, as the snooze does.
    */
   breaks?: ShiftBreak[];
+  /**
+   * 2026-12-23 — A SILENCE AS LONG AS A REST that nothing seen proves was one (the phone was put away here and heard again elsewhere, or
+   * gives no position): the driver is asked whether they rested then (FleetService.askRest / answerRest). Gone once answered.
+   */
+  restAsk?: { from: string; to: string };
+  /** 2026-12-23 — when they last answered that question: their app in their hand, so at work, whichever the answer. */
+  restAnsweredAt?: string;
   /**
    * 2026-12-18 — ENDED FOR THE DRIVER, past its limit with nothing aboard and no sign of work for FORGOTTEN_SHIFT_IDLE_MIN (shift-breaks.ts):
    * when SeeBuyGet ended it. `endedAt` is the last sign of work, which the rest owed is counted from.

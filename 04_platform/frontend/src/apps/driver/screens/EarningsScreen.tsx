@@ -62,6 +62,8 @@ export function EarningsScreen({ state, actions, sbg = null }: EarningsScreenPro
   const sum = state.jobsSummary;
   // What was paid says the money it was paid in; the rest is in the money the session says this driver is paid in.
   const currency = sum?.settlement?.currency ?? state.session.currency;
+  // 2026-12-23 — the jobs added up are in their own money where it is one: a driver no company of ours pays read "7.00" of nothing.
+  const jobsMoney = sum?.currency ?? currency;
   const loading = state.jobsState === 'loading' || state.jobsState === 'idle';
 
   useEffect(() => {
@@ -95,8 +97,8 @@ export function EarningsScreen({ state, actions, sbg = null }: EarningsScreenPro
 
       <GlanceNumber
         label={t('driver.earn.earned')}
-        value={sum ? cash(sum.earned, currency) : '—'}
-        sub={sum ? t('driver.earn.sub', { booked: cash(sum.paid, currency), unpaid: cash(sum.unpaid, currency), delivered: sum.delivered }) : t('driver.earn.subEmpty')}
+        value={sum ? cash(sum.earned, jobsMoney) : '—'}
+        sub={sum ? t('driver.earn.sub', { booked: cash(sum.paid, jobsMoney), unpaid: cash(sum.unpaid, jobsMoney), delivered: sum.delivered }) : t('driver.earn.subEmpty')}
       />
       {/* What has actually LEFT, which is a different question from what the network has booked. Kept as
           its own line rather than folded into the one above, because merging them is exactly how "we owe
@@ -162,7 +164,7 @@ export function EarningsScreen({ state, actions, sbg = null }: EarningsScreenPro
       </Card>
 
       <div class="scr__foot">
-        <ReadAloud text={() => (sum ? t('driver.earn.aloud', { earned: cash(sum.earned, currency), paid: cash(sum.paid, currency), unpaid: cash(sum.unpaid, currency), delivered: sum.delivered }) : t('driver.earn.aloudEmpty'))} label={t('driver.readAloud')} />
+        <ReadAloud text={() => (sum ? t('driver.earn.aloud', { earned: cash(sum.earned, jobsMoney), paid: cash(sum.paid, jobsMoney), unpaid: cash(sum.unpaid, jobsMoney), delivered: sum.delivered }) : t('driver.earn.aloudEmpty'))} label={t('driver.readAloud')} />
       </div>
 
       <PaidDirectSheet
@@ -224,7 +226,7 @@ function JobRow({ j, currency, onSayPaid, onSayNotPaid }: { j: DriverJobRow; cur
         <span class="row__t mono-t">{j.code}</span>
         <span class="row__s">{t('driver.earn.rowDesc', { description: j.description, dest: j.destLabel })}</span>
         <span class="row__meta">
-          {t('driver.earn.rowMeta', { status: statusWord(j.status, t), kg: j.weightKg, payment: j.paid ? t('driver.earn.paid') : j.direct ? t('driver.earn.direct') : t('driver.earn.owed') })}
+          {t('driver.earn.rowMeta', { status: statusWord(j.status, t), kg: j.weightKg })}
           {when ? t('driver.earn.rowDate', { date: new Date(when).toLocaleDateString(readerLocale()) }) : ''}
         </span>
         {/* FP8 — an upheld claim took part of this pay back. The agreed figure stays; the line says what left. */}
@@ -236,7 +238,7 @@ function JobRow({ j, currency, onSayPaid, onSayNotPaid }: { j: DriverJobRow; cur
         {/* …and the shipper's answer, beside it: if the money reached them, they say it was paid (2026-10-27). */}
         {j.shipperAnswer ? <span class="row__meta">{shipperAnswerLine(j.shipperAnswer, t)}</span> : null}
         {maySayPaid(j) ? (
-          <span class="row__meta">
+          <span class="linkcol">
             <Button variant="link" icon="check" full={false} onClick={onSayPaid}>
               {t('common.paidDirect.ask')}
             </Button>

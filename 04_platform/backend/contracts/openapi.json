@@ -35813,6 +35813,40 @@
         ]
       }
     },
+    "/v1/sbg/fleet/drivers/{did}/rest/answer": {
+      "post": {
+        "operationId": "Sbg.answerRest",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerRestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-23 — \"DID YOU REST?\" (FleetService.answerRest): nothing was seen of them on an open shift for as long as a rest. Yes, and their\nworking day begins again where that silence ended; no, and their hours run on. The driver's own word and nobody else's: not their\noffice's, nor staff's. Answers with their hours as they now stand.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/fleet/drivers/{did}/resume": {
       "post": {
         "operationId": "Sbg.resumeWork",
@@ -77981,6 +78015,25 @@
               "type": "object"
             }
           },
+          "restAsk": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "from",
+              "to"
+            ]
+          },
+          "restAnsweredAt": {
+            "type": "string",
+            "description": "2026-12-23 — when they last answered that question: their app in their hand, so at work, whichever the answer."
+          },
           "endedIdle": {
             "type": "string",
             "description": "2026-12-18 — ENDED FOR THE DRIVER, past its limit with nothing aboard and no sign of work for FORGOTTEN_SHIFT_IDLE_MIN (shift-breaks.ts):\nwhen SeeBuyGet ended it. `endedAt` is the last sign of work, which the rest owed is counted from."
@@ -104679,6 +104732,17 @@
             "description": "2026-12-18 — a break (shift-breaks.ts): free time, `minutes` long (5 to 120), counted as a break; else offers held while the driver goes on."
           }
         }
+      },
+      "AnswerRestDto": {
+        "type": "object",
+        "properties": {
+          "rested": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "rested"
+        ]
       },
       "SuggestNearbyDto": {
         "type": "object",

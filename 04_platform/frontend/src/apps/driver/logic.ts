@@ -859,13 +859,15 @@ export function driverWorkLine(
   t: Translate,
 ): string | undefined {
   if (!session?.active) return t('driver.bar.offShift');
-  const bits = [route?.toLabel ? t('driver.bar.heading', { place: route.toLabel }) : t('driver.bar.onShift')];
+  const bits = route?.toLabel ? [t('driver.bar.heading', { place: route.toLabel })] : [];
   // Only when the hold is actually measured in bags. A vehicle with no bag capacity (or a figure we
   // never received) says nothing rather than claiming "0 free", which reads as full.
   if (typeof remainingTotes === 'number' && remainingTotes >= 0) {
     bits.push(t('driver.bar.bagsFree', { count: remainingTotes }));
   }
-  return bits.join(' · ');
+  // 2026-12-23 — "On shift" stands beside it, on the button that ends the shift: said here only where there is nothing else to say. Said
+  // twice, it cut off the one thing that was news ("On shift · 15 b…", the owner's phone).
+  return bits.length ? bits.join(' · ') : t('driver.bar.onShift');
 }
 
 /* ------------------------------------------------------- the road, reported -- */

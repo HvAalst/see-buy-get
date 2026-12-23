@@ -222,7 +222,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'fleet-partners', apps: ['fleet'], group: 'freight', steps: 8, notes: ['note', 'note', 'note', 'rare'] },
   { id: 'papers-that-expire', apps: ['fleet', 'driver', 'console'], group: 'account', steps: 6, notes: ['why', 'why', 'rare', 'note', 'note'] },
   { id: 'hand-back', apps: ['driver', 'agent', 'fleet'], group: 'freight', steps: 4, notes: ['note'] },
-  { id: 'hours-of-service', apps: ['driver', 'fleet'], group: 'freight', steps: 6, notes: ['why'] },
+  { id: 'hours-of-service', apps: ['driver', 'fleet'], group: 'freight', steps: 7, notes: ['why'] },
   // 2026-12-18 — a break within a shift, its reminder, the fleet office's line, and a shift left running (the owner: "build 1 to 5").
   { id: 'driver-breaks', apps: ['driver', 'fleet'], group: 'daily', steps: 6, notes: ['note', 'why', 'note'] },
   { id: 'when-to-change', apps: ['agent', 'mdp', 'fleet', 'driver', 'vendor', 'send', 'home', 'console'], group: 'account', site: true, steps: 2, notes: ['careful'] },

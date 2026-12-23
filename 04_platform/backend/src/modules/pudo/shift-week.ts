@@ -88,10 +88,20 @@ export function weeklyRestEnd(shifts: readonly WeekShift[], restHours: number, n
   return weeklyRestUntil(shifts, restHours, Math.min(now, lastEnd + restHours * H - 1));
 }
 
-/** The shifts that break a rest (WEEK_REST_SHORT_MIN or longer), ended, by their start. */
+/**
+ * The work that breaks a rest (WEEK_REST_SHORT_MIN or longer), of shifts ended, by its start. 2026-12-23 — a shift kept open over a night's
+ * rest is the days on either side of it: that rest is a gap like any other.
+ */
 function workedOf(shifts: readonly WeekShift[]): Array<{ from: number; to: number }> {
-  return shifts
-    .filter((s) => s.endedAt && Date.parse(s.endedAt) - Date.parse(s.startedAt) >= WEEK_REST_SHORT_MIN * 60_000)
-    .map((s) => ({ from: Date.parse(s.startedAt), to: Date.parse(s.endedAt!) }))
-    .sort((a, b) => a.from - b.from);
+  const out: Array<{ from: number; to: number }> = [];
+  for (const s of shifts) {
+    if (!s.endedAt) continue;
+    let from = Date.parse(s.startedAt);
+    for (const r of (s.breaks ?? []).filter((b) => b.rest)) {
+      out.push({ from, to: Date.parse(r.from) });
+      from = breakEnd(r);
+    }
+    out.push({ from, to: Date.parse(s.endedAt) });
+  }
+  return out.filter((w) => w.to - w.from >= WEEK_REST_SHORT_MIN * 60_000).sort((a, b) => a.from - b.from);
 }

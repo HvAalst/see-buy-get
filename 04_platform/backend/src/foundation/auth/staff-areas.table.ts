@@ -1292,6 +1292,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/fleet/drivers/:did/assign-corridor': 'support',
   'POST sbg/fleet/drivers/:did/breakdown': 'none',
   'POST sbg/fleet/drivers/:did/defects': 'none',
+  // 2026-12-23 — whether they rested is the driver's own word: no member of staff answers it for them.
+  'POST sbg/fleet/drivers/:did/rest/answer': 'none',
   'POST sbg/fleet/drivers/:did/derived-leg': 'support',
   'POST sbg/fleet/drivers/:did/end-session': 'support',
   'POST sbg/declarations/mine/sign': 'none',

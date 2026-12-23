@@ -26,6 +26,9 @@ import { incotermEntry } from '../../foundation/incoterms/catalogue';
 import { roadRegimeOf, type RoadRegime } from '../../foundation/carriage-law/catalogue';
 import { coverLine } from './papers';
 import { NETWORK_CURRENCY } from './pudo.config';
+import { carriageCurrencyOf, countryCurrencyOf } from './load-money';
+
+export { carriageCurrencyOf };
 import { VendorService } from './vendor.service';
 import { BusinessService } from './business.service';
 import { ConsignmentNote, NoteParty } from './consignment-note.types';
@@ -654,20 +657,6 @@ function reservationAnswer(a: { agreed: boolean; note?: string; at: string } | u
 }
 
 /** An amount as the note prints it: 12,500 USD. */
-/**
- * 2026-12-22 — THE MONEY A LOAD'S CARRIAGE PRICE IS IN (the owner: "On the CMR it says: to be paid by 7 KES which is EUR in the
- * Netherlands"). Frozen with the price at the claim (Freight.lockedCurrency); else its poster's (postedCurrency), in which the
- * price was offered and agreed; else the money of the country it is taken over in. The network's only where none is known.
- */
-export function carriageCurrencyOf(f: Pick<Freight, 'lockedCurrency' | 'postedCurrency' | 'pickupCountry'>): string {
-  return f.lockedCurrency ?? f.postedCurrency ?? countryCurrencyOf(f);
-}
-
-/** The money of the country a load is taken over in, else the network's. */
-function countryCurrencyOf(f: Pick<Freight, 'pickupCountry'>): string {
-  return (f.pickupCountry ? catalogueEntry(f.pickupCountry.toUpperCase())?.currency : undefined) ?? NETWORK_CURRENCY;
-}
-
 /** 2026-12-22 — box 6, marks: our label on each package, by the load's code and how many there are (FreightLabelled). */
 export function labelMark(f: Pick<Freight, 'code' | 'packages'>): string {
   return f.packages && f.packages > 1 ? `SeeBuyGet label ${f.code}, packages 1 to ${f.packages}` : `SeeBuyGet label ${f.code}`;

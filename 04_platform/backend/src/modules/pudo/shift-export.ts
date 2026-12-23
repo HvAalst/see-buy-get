@@ -53,6 +53,7 @@ function breakEnd(b: ShiftBreak, now: number): number {
 
 /** "Ended early by the driver (planned until …)" — its time ISO —, "As planned", or "On a break now", in the reader's words. */
 function breakEndedWords(b: ShiftBreak, now: number, say: SayWhy): string {
+  if (b.rest) return say(said(b.rest === 'said' ? 'shiftFile.rest.said' : 'shiftFile.rest.stood'));
   if (b.endedAt) return say(said('shiftFile.break.endedEarly', { until: b.until }));
   return say(said(Date.parse(b.until) > now ? 'shiftFile.break.running' : 'shiftFile.break.asPlanned'));
 }
@@ -86,6 +87,7 @@ export interface ShiftCsvInput {
 export function shiftsToCsv({ shifts, plateOf, nameOf, now = Date.now(), say = inEnglish }: ShiftCsvInput): string {
   const shiftRow = say(said('shiftFile.row.shift'));
   const breakRow = say(said('shiftFile.row.break'));
+  const restRow = say(said('shiftFile.row.rest'));
   const rows: Array<Array<string | number>> = [];
   for (const a of [...shifts].sort((x, y) => x.startedAt.localeCompare(y.startedAt))) {
     const end = a.status === 'ended' && a.endedAt ? Date.parse(a.endedAt) : now;
@@ -96,7 +98,7 @@ export function shiftsToCsv({ shifts, plateOf, nameOf, now = Date.now(), say = i
     rows.push([shiftRow, a.assignmentId, ...who, a.startedAt, a.status === 'ended' ? (a.endedAt ?? '') : '', endedWords(a, say), hours(end - Date.parse(a.startedAt)), hours(onBreak), plate, a.leftAboard?.bags ?? '', whyWords(a, say)]);
     for (const b of breaks) {
       const to = breakEnd(b, now);
-      rows.push([breakRow, a.assignmentId, ...who, b.from, b.endedAt ?? (Date.parse(b.until) > now ? '' : b.until), breakEndedWords(b, now, say), '', hours(to - Date.parse(b.from)), plate, '', '']);
+      rows.push([b.rest ? restRow : breakRow, a.assignmentId, ...who, b.from, b.endedAt ?? (Date.parse(b.until) > now ? '' : b.until), breakEndedWords(b, now, say), '', hours(to - Date.parse(b.from)), plate, '', '']);
     }
   }
   return toCsv((nameOf ? FLEET_SHIFT_COLUMN_PHRASES : SHIFT_COLUMN_PHRASES).map((k) => say(said(k))), rows);

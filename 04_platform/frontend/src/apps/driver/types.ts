@@ -150,6 +150,8 @@ export interface DriverJobsSummary {
   unpaid: number;
   delivered: number;
   count: number;
+  /** 2026-12-23 — the one money every job in it is in; absent where they differ or it is not said. */
+  currency?: string;
   /**
    * What has actually LEFT, and who it goes to.
    *
@@ -289,6 +291,8 @@ export interface SessionView {
     restWeekly?: boolean;
     /** 2026-12-18 — the week, where the country counts one: hours on shift since Sunday, its limit, past it, its last hour. */
     week?: { hours: number; limit: number; over: boolean; near?: boolean };
+    /** 2026-12-23 — nothing was seen of them between these two times on this shift, as long as a rest: did they rest? (answerRest) */
+    restAsk?: { from: string; to: string };
   };
   /**
    * 2026-12-18 — the break (shift-breaks.ts): the one running (`from`, `until`), or — to the driver's own sign-in — that one is due: how

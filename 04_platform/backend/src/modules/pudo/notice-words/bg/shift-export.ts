@@ -14,6 +14,7 @@ export const BG_SHIFT_EXPORT: Record<keyof typeof EN_SHIFT_EXPORT, string> = {
   'shiftFile.col.whyKept': 'Защо чувалите останаха в превозното средство',
   'shiftFile.row.shift': 'Смяна',
   'shiftFile.row.break': 'Почивка',
+  'shiftFile.row.rest': 'Междудневна почивка (след нея започва нов работен ден)',
   'shiftFile.ended.driver': 'От шофьора',
   'shiftFile.ended.office': 'От офиса на автопарка',
   'shiftFile.ended.staff': 'От служители на SeeBuyGet',
@@ -26,4 +27,6 @@ export const BG_SHIFT_EXPORT: Record<keyof typeof EN_SHIFT_EXPORT, string> = {
   'shiftFile.break.asPlanned': 'Както беше планирано',
   'shiftFile.break.endedEarly': 'Приключена по-рано от шофьора (планирана до {until})',
   'shiftFile.break.running': 'В почивка в момента',
+  'shiftFile.rest.stood': 'Превозното средство е стояло и не е работено',
+  'shiftFile.rest.said': 'По думите на шофьора',
 };

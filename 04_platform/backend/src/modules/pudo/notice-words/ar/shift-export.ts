@@ -15,6 +15,7 @@ export const AR_SHIFT_EXPORT: Record<keyof typeof EN_SHIFT_EXPORT, string> = {
   'shiftFile.col.whyKept': 'سبب بقاء الأكياس على المتن',
   'shiftFile.row.shift': 'وردية',
   'shiftFile.row.break': 'استراحة',
+  'shiftFile.row.rest': 'راحة (يبدأ بعدها يوم عمل جديد)',
   'shiftFile.ended.driver': 'أنهاها السائق',
   'shiftFile.ended.office': 'أنهاها مكتب شركة النقل',
   'shiftFile.ended.staff': 'أنهاها فريق SeeBuyGet',
@@ -27,4 +28,6 @@ export const AR_SHIFT_EXPORT: Record<keyof typeof EN_SHIFT_EXPORT, string> = {
   'shiftFile.break.asPlanned': 'كما هو مخطط',
   'shiftFile.break.endedEarly': 'أنهاها السائق مبكرًا (كان مخططًا لها حتى {until})',
   'shiftFile.break.running': 'في استراحة الآن',
+  'shiftFile.rest.stood': 'بقيت المركبة متوقفة ولم يُنجز أي عمل',
+  'shiftFile.rest.said': 'حسب قول السائق',
 };

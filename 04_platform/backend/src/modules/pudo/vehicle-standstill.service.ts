@@ -16,7 +16,7 @@ import { VehicleService } from './vehicle.service';
 import { refused } from './notice-words/refuse';
 import { clock, noticeOf, said } from './notice-words/say';
 // 2026-12-18 (helper J) — a driver's break, and a shift left running (shift-breaks.ts).
-import { breakEnd, breakNow, FORGOTTEN_SHIFT_IDLE_MIN, forgottenAt } from './shift-breaks';
+import { breakEnd, breakNow, dayStartOf, FORGOTTEN_SHIFT_IDLE_MIN, forgottenAt } from './shift-breaks';
 import type { DriverHours } from './country-checklist';
 import { clockAt, clocksOfCountry } from './fleet-clock';
 import type { Assignment, ShiftBreak } from './fleet.types';
@@ -157,10 +157,53 @@ export class VehicleStandstillService implements OnModuleInit, OnModuleDestroy {
     const anchor = this.anchors.get(shift.assignmentId);
     if (anchor && haversineKm(anchor.location, location) <= STILL_RADIUS_KM) {
       this.anchors.set(shift.assignmentId, { ...anchor, lastFixAt: at, lastLocation: location });
+      this.restedStanding(shift, anchor, now);
       return;
     }
+    // 2026-12-23 — put away for as long as a rest and heard again somewhere else: nothing says it was a rest, so its driver is asked.
+    if (anchor) this.askIfRested(shift, Date.parse(anchor.lastFixAt), now);
     if (anchor) this.endCases((c) => kindOf(c) === 'standing' && c.assignmentId === shift.assignmentId && c.since === anchor.since, 'moved', now);
     this.anchors.set(shift.assignmentId, { assignmentId: shift.assignmentId, driverDid, vehicleId: shift.vehicleId, location, since: at, lastFixAt: at, lastLocation: location });
+  }
+
+  /**
+   * 2026-12-23 — A REST TAKEN WITH THE SHIFT STILL OPEN (shift-breaks.ts dayStartOf): the vehicle has stood where it stands for the rest its
+   * driver's country asks, and in that time nothing was done — no parcel, no load, no break taken. Kept on the shift, and made longer
+   * for as long as that stays so. Not at a border its driver says they wait at: waiting there is work.
+   */
+  private restedStanding(shift: Assignment, anchor: StandstillAnchor, now: number): void {
+    const need = this.fleet.hoursRuleOf(shift.driverDid).restHours * 3_600_000;
+    if (now - Date.parse(anchor.since) < need) return;
+    const from = this.lastSignOf(shift, Date.parse(anchor.since), now);
+    if (now - from < need || this.dispatch.reasonsToStand(shift.driverDid, now).atBorder) return;
+    this.fleet.recordRest(shift.driverDid, from, now, 'stood');
+  }
+
+  /** 2026-12-23 — nothing seen of this driver since `heard` for as long as a rest: whether they rested then is asked, and theirs to say. */
+  private askIfRested(shift: Assignment, heard: number, now: number): void {
+    const need = this.fleet.hoursRuleOf(shift.driverDid).restHours * 3_600_000;
+    if (now - heard < need) return;
+    const from = this.lastSignOf(shift, heard, now);
+    if (now - from >= need) this.fleet.askRest(shift.driverDid, from, now);
+  }
+
+  /**
+   * 2026-12-23 — THE DRIVER OPENS THEIR APP on a shift that has been silent: asked whether they rested, where the silence is as long as a
+   * rest. A position sent a moment later from where the vehicle stood all along answers it for them (restedStanding).
+   */
+  openedApp(driverDid: string, now: number = Date.now()): void {
+    const shift = this.fleet.activeForDriver(driverDid);
+    if (!shift) return;
+    const heard = this.anchors.get(shift.assignmentId)?.lastFixAt ?? shift.lastLocatedAt;
+    this.askIfRested(shift, heard ? Date.parse(heard) : Date.parse(shift.startedAt), now);
+  }
+
+  /** The last sign of work on this shift at `now`: from `from` on, its working day's start, a break taken, an answer given, an act. */
+  private lastSignOf(shift: Assignment, from: number, now: number): number {
+    const signs = [from, Date.parse(shift.startedAt), shift.restAnsweredAt ? Date.parse(shift.restAnsweredAt) : NaN, ...(shift.breaks ?? []).map((b) => Date.parse(b.rest === 'said' ? b.endedAt! : b.from))];
+    const last = Math.max(...signs.filter((x) => Number.isFinite(x) && x <= now));
+    const act = this.lastActAfter(shift.driverDid, last, now);
+    return act ? Date.parse(act) : last;
   }
 
   /** Once a minute: every stop, and every silence, longer than its fleet allows and away from any reason opens its case. */
@@ -215,13 +258,19 @@ export class VehicleStandstillService implements OnModuleInit, OnModuleDestroy {
         // the country switched the ending of a forgotten shift off.
         const hours = this.fleet.hoursRuleOf(did);
         if (!hours.endForgottenShift) continue;
-        if (now - Date.parse(shift.startedAt) <= hours.shiftHours * 3_600_000) continue;
+        // 2026-12-23 — a rest taken on it starts the day again (dayStartOf) once there is work after it; a driver still away since is not
+        // on a new day, and their shift ends at the last sign of the old one.
+        const day = Date.parse(dayStartOf(shift));
+        const answered = shift.restAnsweredAt ? Date.parse(shift.restAnsweredAt) : NaN;
+        const atWork = [this.anchors.get(shift.assignmentId)?.since, this.lastActAfter(did, day, now)].map((x) => (x ? Date.parse(x) : NaN)).concat(answered).some((x) => x >= day);
+        const startedAt = atWork ? new Date(day).toISOString() : shift.startedAt;
+        if (now - Date.parse(startedAt) <= hours.shiftHours * 3_600_000) continue;
         // The last move: when the vehicle came to stand where it stands (a phone left on at home goes on sending the same place).
         const moved = this.anchors.get(shift.assignmentId)?.since ?? shift.lastLocatedAt;
-        const from = Math.max(Date.parse(shift.startedAt), moved ? Date.parse(moved) : 0);
+        const from = Math.max(Date.parse(startedAt), moved ? Date.parse(moved) : 0, Number.isFinite(answered) ? answered : 0);
         const act = this.lastActAfter(did, from, now);
         const at = forgottenAt(
-          { startedAt: shift.startedAt, signs: [moved, act], shiftHours: hours.shiftHours, aboard: this.anythingWith(did), onBreak: Boolean(breakNow(shift.breaks, now)) },
+          { startedAt, signs: [moved, act, shift.restAnsweredAt], shiftHours: hours.shiftHours, aboard: this.anythingWith(did), onBreak: Boolean(breakNow(shift.breaks, now)) },
           now,
         );
         if (!at) continue;

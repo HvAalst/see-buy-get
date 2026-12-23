@@ -14,6 +14,7 @@ export const NL_SHIFT_EXPORT: Record<keyof typeof EN_SHIFT_EXPORT, string> = {
   'shiftFile.col.whyKept': 'Waarom zakken in het voertuig bleven',
   'shiftFile.row.shift': 'Dienst',
   'shiftFile.row.break': 'Pauze',
+  'shiftFile.row.rest': 'Rust (daarna een nieuwe werkdag)',
   'shiftFile.ended.driver': 'Door de chauffeur',
   'shiftFile.ended.office': 'Door het wagenparkkantoor',
   'shiftFile.ended.staff': 'Door medewerkers van SeeBuyGet',
@@ -26,4 +27,6 @@ export const NL_SHIFT_EXPORT: Record<keyof typeof EN_SHIFT_EXPORT, string> = {
   'shiftFile.break.asPlanned': 'Zoals gepland',
   'shiftFile.break.endedEarly': 'Eerder beëindigd door de chauffeur (gepland tot {until})',
   'shiftFile.break.running': 'Nu met pauze',
+  'shiftFile.rest.stood': 'Het voertuig stond stil en er is niet gewerkt',
+  'shiftFile.rest.said': 'Gezegd door de chauffeur',
 };

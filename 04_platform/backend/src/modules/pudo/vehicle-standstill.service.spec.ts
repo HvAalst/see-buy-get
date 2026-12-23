@@ -18,15 +18,23 @@ const STOP = { lat: -0.3031, lng: 36.08 };
 const NEAR = { lat: -0.3022, lng: 36.08 };
 const FAR = { lat: -0.285, lng: 36.08 };
 
-function harness(over: { shift?: boolean; managerDid?: string | null; reasons?: { places: Array<{ lat: number; lng: number }>; atBorder: boolean }; sites?: Array<{ location: { lat: number; lng: number } }>; mdps?: Array<{ location: { lat: number; lng: number } }>; shops?: Array<{ location: { lat: number; lng: number }; status?: string }>; brokenDown?: boolean } = {}) {
+function harness(over: { shift?: boolean; managerDid?: string | null; reasons?: { places: Array<{ lat: number; lng: number }>; atBorder: boolean }; sites?: Array<{ location: { lat: number; lng: number } }>; mdps?: Array<{ location: { lat: number; lng: number } }>; shops?: Array<{ location: { lat: number; lng: number }; status?: string }>; brokenDown?: boolean; acts?: number[] } = {}) {
   const published: Array<{ topic: string; payload: unknown }> = [];
   const state = { shift: over.shift ?? true, handoversFail: false };
   const events = { subscribe: () => undefined, publish: (topic: string, payload: unknown) => (published.push({ topic, payload }), Promise.resolve()) } as unknown as EventBus;
-  const fleet = { activeForDriver: () => (state.shift ? { assignmentId: 'asg_1', driverDid: driver, vehicleId: 'veh_1' } : undefined) } as unknown as FleetService;
-  const drivers = { get: () => ({ displayName: 'Otieno', managerDid: over.managerDid === null ? undefined : (over.managerDid ?? fleetDid) }) } as unknown as DriverService;
+  // 2026-12-23 — the rests kept and the drivers asked about one, and the country's hours they are measured by.
+  const rests: Array<{ from: number; to: number; how: string }> = [];
+  const asked: Array<{ from: number; to: number }> = [];
+  const fleet = {
+    activeForDriver: () => (state.shift ? { assignmentId: 'asg_1', driverDid: driver, vehicleId: 'veh_1' } : undefined),
+    hoursRuleOf: () => ({ shiftHours: 13, restHours: 9 }),
+    recordRest: (_d: string, from: number, to: number, how: string) => void rests.push({ from, to, how }),
+    askRest: (_d: string, from: number, to: number) => void asked.push({ from, to }),
+  } as unknown as FleetService;
+  const drivers = { find: () => undefined, get: () => ({ displayName: 'Otieno', managerDid: over.managerDid === null ? undefined : (over.managerDid ?? fleetDid) }) } as unknown as DriverService;
   const vehicles = { get: () => ({ plate: 'KDA 123T' }) } as unknown as VehicleService;
   const reasonsAt: number[] = [];
-  const dispatch = { reasonsToStand: (_d: string, now: number) => (reasonsAt.push(now), over.reasons ?? { places: [], atBorder: false }) } as unknown as DispatchService;
+  const dispatch = { loadActedSince: (_d: string, after: number) => (over.acts ?? []).filter((x) => x > after).map((x) => new Date(x).toISOString())[0], reasonsToStand: (_d: string, now: number) => (reasonsAt.push(now), over.reasons ?? { places: [], atBorder: false }) } as unknown as DispatchService;
   const sites = { sitesOf: () => over.sites ?? [] } as unknown as FleetSiteService;
   // The hubs SeeBuyGet has approved: MdpService.approvedList does the filtering, and is tested where it lives.
   const mdps = { approvedList: () => over.mdps ?? [] } as unknown as MdpService;
@@ -46,7 +54,7 @@ function harness(over: { shift?: boolean; managerDid?: string | null; reasons?: 
   const heard = (where: { lat: number; lng: number }, from: number, to: number) => {
     for (let t = from; t <= to; t += 4 * M) svc.track(driver, where, t);
   };
-  return { svc, published, state, heard, reasonsAt, handoversAsked };
+  return { svc, published, state, heard, reasonsAt, handoversAsked, rests, asked };
 }
 
 /*
@@ -62,6 +70,51 @@ describe('the minute sweep and office hand-overs not confirmed at the meeting', 
     h.state.handoversFail = true;
     expect(h.svc.sweep(t0 + 48 * M)).toEqual([expect.objectContaining({ kind: 'standing' })]);
     expect(h.handoversAsked).toEqual([t0 + M, t0 + 48 * M]);
+  });
+});
+
+/*
+ * 2026-12-23 — A NIGHT ON AN OPEN SHIFT: a stand as long as the country's rest is kept as one; shorter, or at a border, it is not; and a
+ * phone put away that long and heard somewhere else asks its driver.
+ */
+describe('a rest taken with the shift still open', () => {
+  const H = 60 * M;
+  it('a stand of the country’s nine hours is kept as a rest, from when the vehicle came to stand — one of eight is not', () => {
+    const short = harness();
+    short.heard(STOP, t0, t0 + 8 * H);
+    expect(short.rests).toEqual([]);
+    const h = harness();
+    h.heard(STOP, t0, t0 + 9 * H);
+    expect(h.rests).toEqual([{ from: t0, to: t0 + 9 * H, how: 'stood' }]);
+    expect(h.asked).toEqual([]);
+  });
+  it('a load handed over in that time was work: the nine hours count from it, whether the vehicle stood or was heard elsewhere', () => {
+    const h = harness({ acts: [t0 + 5 * H] });
+    h.heard(STOP, t0, t0 + 13 * H);
+    expect(h.rests).toEqual([]);
+    h.heard(STOP, t0 + 14 * H, t0 + 14 * H);
+    expect(h.rests).toEqual([{ from: t0 + 5 * H, to: t0 + 14 * H, how: 'stood' }]);
+    const moved = harness({ acts: [t0 + 5 * H] });
+    moved.svc.track(driver, STOP, t0);
+    moved.svc.track(driver, FAR, t0 + 10 * H);
+    expect(moved.asked).toEqual([]);
+  });
+  it('standing at a border is waiting, not rest', () => {
+    const h = harness({ reasons: { places: [], atBorder: true } });
+    h.heard(STOP, t0, t0 + 10 * H);
+    expect(h.rests).toEqual([]);
+  });
+  it('a phone silent for nine hours and heard somewhere else asks its driver; in the same place it needs no asking', () => {
+    const moved = harness();
+    moved.svc.track(driver, STOP, t0);
+    moved.svc.track(driver, FAR, t0 + 9 * H);
+    expect(moved.asked).toEqual([{ from: t0, to: t0 + 9 * H }]);
+    expect(moved.rests).toEqual([]);
+    const same = harness();
+    same.svc.track(driver, STOP, t0);
+    same.svc.track(driver, NEAR, t0 + 9 * H);
+    expect(same.asked).toEqual([]);
+    expect(same.rests).toEqual([{ from: t0, to: t0 + 9 * H, how: 'stood' }]);
   });
 });
 

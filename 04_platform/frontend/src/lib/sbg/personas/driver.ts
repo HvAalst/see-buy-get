@@ -370,6 +370,9 @@ export function createDriverApi(sbg: SbgClient) {
     locate: (did: string, at: { lat: number; lng: number }) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/locate', { params: { path: { did } }, body: at })),
 
+    /** 2026-12-23 — "Did you rest?" of a silence as long as a rest on an open shift: yes starts the working day again. */
+    answerRest: (did: string, rested: boolean) => sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/rest/answer', { params: { path: { did } }, body: { rested } })),
+
     /** Accept an offer. */
     /** The offers still awaiting an answer — what a notification tap opens, without re-declaring a route. */
     activeOffers: (did: string) => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/{did}/offers', { params: { path: { did } } })),
