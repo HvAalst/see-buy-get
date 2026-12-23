@@ -168,7 +168,8 @@ describe('signing up before a country opens, over the wire', () => {
     const early = await http().post('/v1/sbg/presence/ZM').set(bearer(amina)).send({ level: 'matched', note: 'Launch day' });
     expect([early.status, early.body.code]).toEqual([400, 'INVALID_STATE']);
     expect(early.body.message).toMatch(/no exchange rate for ZMW/);
-    await must(http().post('/v1/sbg/fx').set(bearer(amina)).send({ currency: 'ZMW', perBase: 26.4, source: 'the rehearsal' }));
+    await must(http().post('/v1/sbg/fx/ZMW/hand').set(bearer(amina)).send({ perBase: 26.4, reason: 'the rehearsal' }));
+    await must(http().post('/v1/sbg/fx/ZMW/hand/approve').set(bearer(brian)).send({}));
     // 2026-12-16 — and no parcel moves before the country's rule for goods nobody collects is in force: ticked by one, confirmed by
     // a second. Asked first, refused before anything is proposed.
     const unruled = await http().post('/v1/sbg/presence/ZM').set(bearer(amina)).send({ level: 'matched', note: 'Launch day' });

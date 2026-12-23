@@ -60,6 +60,8 @@ export const RECORD_KINDS = [
   'trail-unit',
   // 2026-12-16 — a return a buyer asked for: its parcel's country (the shop it was collected at), as the list of returns shows it.
   'buyer-return',
+  // 2026-12-24 — a currency, by its code: the countries whose money it is, so the rate of one is read and changed by its own staff.
+  'currency',
 ] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 
@@ -114,7 +116,9 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   // reference data, the same in every country
   'GET sbg/rail/railways': network('the railways that exist — the same for everybody'),
   'POST sbg/rail/check': network('the law of a lane, worked out — no record of anybody’s'),
-  'GET sbg/fx': network('exchange rates — the same for everybody'),
+  // 2026-12-24 — each currency's rate to the staff of the countries that pay with it (the owner, 2026-12-23: "need not see a currency that
+  // isn't theirs").
+  'GET sbg/fx': list({ at: 'items', row: { currency: 'currency' } }),
   'GET sbg/border-rules': network('the rules of crossing — the same for everybody'),
   'POST sbg/routing/plan-journey': network('a journey worked out — no record of anybody’s'),
   'GET sbg/imports/known-papers': network('the papers an import can need — the same for everybody'),
@@ -292,7 +296,10 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'GET sbg/live': every('the live stream carries every country’s events — not yet split by country'),
   'GET sbg/staff-reads': every('what staff opened, in every country'),
   // settings that bind every country
-  'POST sbg/fx': every(SETTING),
+  'POST sbg/fx/:currency/daily': record('currency', 'currency'),
+  'POST sbg/fx/:currency/hand': record('currency', 'currency'),
+  'POST sbg/fx/:currency/hand/approve': record('currency', 'currency'),
+  'POST sbg/fx/:currency/hand/decline': record('currency', 'currency'),
   'POST sbg/border-rules': every(SETTING),
   'GET sbg/connections': every('the server’s connections — email, texts, storage — serve every country'),
   // 2026-11-16 — the routes a sign-in code goes by: the providers serve every country; each country's order is its own.

@@ -638,6 +638,25 @@ const DATA = {
             '(2) In the Hub app, signed in as the test hub’s owner, open Hub settings. Under “What you earned and were paid”, “Invoices we make for you” says there is no invoice yet. ' +
             '(3) Tap “Change what your invoices carry”, type the hub’s name, and tap “Save”. ' +
             '(4) On 1 January 2027, open it again: the December invoice is there, numbered TEST-NL-2026-SB00001 while payments are test money. Tap it to read it.' },
+          { state: 'shipped', t: 'The exchange rates are read by the platform itself, twice a day, on a screen of their own in the console (2026-12-24)', d: 'Built 2026-12-24 (you: “If exchange is automated then build it”). ' +
+            'WHAT WAS WRONG. Every price across two currencies stood on rates typed when the platform was built. Nobody could see them in the console, some of our currencies had none, and the Ethiopian one was about 36% off. ' +
+            'BY ITSELF. The live server reads the rates twice a day from two public sources: the central banks’ published rates lead, the market’s rate checks them. Where the two agree, the rate is used. Where they are more than a tenth apart, or one source alone reports a big move, the new rate is held, the old one stays, and staff are told. A source that is silent changes nothing. ' +
+            'THE SCREEN. Console › Money › Exchange rates: one currency a row, what one US dollar buys, where that comes from and of which day. What waits on somebody stands first. A country’s staff see only the currencies their countries pay with. ' +
+            'BY HAND. A rate can be set by hand, for a contract or where a source is wrong: with a reason, and a different member of staff approves it. It then stays until somebody taps “Use the daily rate again”, and the daily rate is shown beside it with how far apart they are. ' +
+            'NOT CHANGED. A price already agreed keeps the rate it was agreed at. ' +
+            'ALSO. Some thirty buttons in the console and the Business app stood there as bold words without a frame; each now has an outline, so it is seen as a button. ' +
+            'STEPS. (1) Open the console, then Money › Exchange rates: each of your currencies shows a rate with yesterday’s or today’s date. ' +
+            '(2) On one currency, tap “Set it by hand”, type a rate and a reason, and send it: it waits, and the rate in use has not changed. ' +
+            '(3) Sign in as the second member of staff and open the notice in the bell: it opens at that currency. ' +
+            '(4) Tap “Approve and use it”: the rate is now marked as set by hand, with the daily rate beside it. ' +
+            '(5) Tap “Use the daily rate again”: the daily rate is back.' },
+          { state: 'shipped', t: 'Our van drives while an app opens (2026-12-24)', d: 'Built 2026-12-24 (you, with the moving picture: “wire in the gif when the apps are loading in place of the large app icon”). ' +
+            'WHERE. The Send, Shop, Driver, Fleet, Hub, Store and Business apps show the van with one line saying what is opening, in place of the turning ring. It stands in the page before the app has been read, so it comes as soon as the phone lets go of its own screen. ' +
+            'WHAT STAYS. When an installed app is tapped, Android first shows a screen of its own with the app’s icon. The phone draws that from the icon and takes no moving picture; it is now shorter, because the page has something to show at once. ' +
+            'LIGHT. Your picture was 1.9 MB; it is now 28 KB for the same movement, and it is kept on the phone. An older phone, and anybody who asked their phone for less movement, sees the van standing still. The app never waits for the picture. ' +
+            'STEPS. (1) Open the Driver app once and accept its update if it offers one. ' +
+            '(2) Close it completely and tap its icon: the icon shows for a moment, then the van drives until your shift is there. ' +
+            '(3) Do the same with the Send app.' },
           { state: 'shipped', t: 'A long chat: the title and details stay at the top, the warning folds, and it opens at the newest message (2026-12-23)', d: 'Built 2026-12-23 (you, of the chat: “Is it possible to make the title and details sticky, but make the warning foldable for in case the text messages get extended”). ' +
             'AT THE TOP. The title, what it is about and with whom stay while the messages pass under them; pulling the sheet down by them closes it, however far you have scrolled. ' +
             'THE WARNING. “Only the two of you can read this” is one line that opens with a tap. It stands open while nothing has been written, and folds by itself with the first message. The driver’s choice to let their manager read along is inside it. Once the driver has done that, the line says “The fleet manager can read this too”, to the driver and to the sender: it used to go on promising two readers. ' +

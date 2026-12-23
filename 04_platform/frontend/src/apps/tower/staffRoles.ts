@@ -56,6 +56,8 @@ export const SCREEN_ROLES: Partial<Record<Screen, readonly StaffRole[]>> = {
   papers: ['vetting'],
   // money — payouts and books
   money: ['money'],
+  // 2026-12-24 — the exchange rates: whoever keeps the money, for the money of the countries they work in (the server says).
+  fxrates: ['money'],
   // 2026-12-20 — the console's figures: read by every working role (counts, never people); proposing and approving is money's (the server says).
   figures: ['support', 'vetting', 'money', 'admin'],
   // administration — staff and settings

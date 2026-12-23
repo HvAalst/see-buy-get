@@ -75,13 +75,16 @@ describe('a box notice’s link', () => {
     expect(service).toContain("link: boxLink('/?go=loads', [p.parcelId]),");
     expect(service).toContain("link: boxLink('/?go=drop', mine.map((p) => p.parcelId)),");
     // 2026-12-17 (round 5, V2) — and a fleet office's line on Approvals (`record`).
-    expect(read('../backend/src/modules/pudo/staff-notice.types.ts')).toContain("{ presence: 'checklist', disposal: 'box', approvals: 'record', money: 'takeouts' }");
+    expect(read('../backend/src/modules/pudo/staff-notice.types.ts')).toContain("{ presence: 'checklist', disposal: 'box', approvals: 'record', money: 'takeouts', fxrates: 'rate' }");
     // 2026-12-17 (y6) — and a company's take-outs brought in line, on Money (`takeouts`).
     expect(intentOf('/?go=money&takeouts=sbg-ke')).toEqual({ go: 'money', takeouts: 'sbg-ke' });
     // 2026-12-23 — and the invoices we make for whoever we pay (`invoices`): theirs in their own app, a company's list on Money.
     expect(intentOf('/?go=earnings&invoices=details')).toEqual({ go: 'earnings', invoices: 'details' });
     expect(intentOf('/?go=earnings&invoices=<script>')).toEqual({ go: 'earnings' });
     expect(withoutIntent('https://app.test/?go=money&invoices=sbg-nl&keep=1')).toBe('/?keep=1');
+    // 2026-12-24 — and one currency on Exchange rates (`rate`), by its code alone.
+    expect(intentOf('/?go=fxrates&rate=KES')).toEqual({ go: 'fxrates', rate: 'KES' });
+    expect(intentOf('/?go=fxrates&rate=KE')).toEqual({ go: 'fxrates' });
     expect(read('../backend/src/modules/pudo/staff-notice.types.ts')).toMatch(/detailsasked: 'invoices', detailslast: 'invoices'/);
   });
 

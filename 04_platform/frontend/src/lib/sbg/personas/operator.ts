@@ -1319,6 +1319,15 @@ export function createOperatorApi(sbg: SbgClient) {
     approveFigure: (figureId: string, body: { by?: string }) => sbg.request((c) => c.POST('/v1/sbg/figures/{figureId}/approve', { params: { path: { figureId } }, body })),
     declineFigure: (figureId: string, body: { reason: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/figures/{figureId}/decline', { params: { path: { figureId } }, body })),
     withdrawFigure: (figureId: string, body: { reason: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/figures/{figureId}/withdraw', { params: { path: { figureId } }, body })),
+    /**
+     * 2026-12-24 — the exchange rates (backend exchange-rates.controller.ts): each currency of the reader's countries with its rate, where it
+     * comes from and what waits; one asked for by hand, approved by a different member of staff or declined, and back to the daily one.
+     */
+    exchangeRates: () => sbg.request((c) => c.GET('/v1/sbg/fx', {})),
+    askExchangeRate: (currency: string, body: { perBase: number; reason: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/fx/{currency}/hand', { params: { path: { currency } }, body })),
+    approveExchangeRate: (currency: string, body: { by?: string }) => sbg.request((c) => c.POST('/v1/sbg/fx/{currency}/hand/approve', { params: { path: { currency } }, body })),
+    declineExchangeRate: (currency: string, body: { reason: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/fx/{currency}/hand/decline', { params: { path: { currency } }, body })),
+    dailyExchangeRate: (currency: string, body: { by?: string }) => sbg.request((c) => c.POST('/v1/sbg/fx/{currency}/daily', { params: { path: { currency } }, body })),
     /** 2026-12-17 (round 5, V3) — what these waiting figures would raise at once in the country, per figure. Read only. */
     waitingLimitsImpact: (country: string, figures: Record<string, number>) =>
       sbg.request<{ country: string; current: Record<string, number>; next: Record<string, number>; raised: Record<string, number>; told?: Record<string, Record<string, number>> }>(

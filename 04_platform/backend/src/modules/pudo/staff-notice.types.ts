@@ -22,9 +22,10 @@ import type { StaffArea } from '../../foundation/auth/staff-areas.table';
  */
 // 2026-12-17 (y6) — `takeouts`: a night's look that brought shops' take-outs in line with their payouts (a crash, or a watcher that broke).
 // Told on its own, once, to the country’s money staff, opening that company’s take-outs on Money in one tap; never reminded.
+// 2026-12-24 — `rates`: an exchange rate to look at (a daily one held back, one nobody confirmed for two days, one set by hand that drifted).
 // 2026-12-23 — `detailsasked`, `detailslast`: whoever we pay was reminded that its invoice details are not complete, and, two days before
 // the month ends, how many still are not. Told like `takeouts`: on its own, once each, opening who they are on Money.
-export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules', 'takeouts', 'detailsasked', 'detailslast'] as const;
+export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules', 'takeouts', 'detailsasked', 'detailslast', 'rates'] as const;
 export type StaffNoticeGroup = (typeof STAFF_NOTICE_GROUPS)[number];
 
 /** Told at once, in this order. */
@@ -35,7 +36,7 @@ export const URGENT_GROUPS: ReadonlySet<StaffNoticeGroup> = new Set<StaffNoticeG
  * The console screens a notice opens, in the order the console's menu lists them (apps/tower/nav.ts): a notice's lines
  * are said in the same order, each by the screen's own name.
  */
-export const NOTICE_SCREENS = ['messages', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'risks', 'network', 'money', 'presence', 'documents', 'files'] as const;
+export const NOTICE_SCREENS = ['messages', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'risks', 'network', 'money', 'fxrates', 'presence', 'documents', 'files'] as const;
 export type NoticeScreen = (typeof NOTICE_SCREENS)[number];
 
 /** An urgent thing nobody has opened this long after it was first told is told to everybody it is for, and emailed. */
@@ -99,7 +100,8 @@ export interface WaitingItem {
  */
 // 2026-12-17 (round 5, V2) — and a fleet office's line of missing declarations on Approvals (`record`, `?go=approvals&record=<office>`).
 // 2026-12-17 (y6) — and a company's take-outs on Money, where a night's look brought some in line (`takeouts`, `?go=money&takeouts=<company>`).
-export const OPENS_PARAM: Partial<Record<NoticeScreen, 'checklist' | 'box' | 'record' | 'takeouts'>> = { presence: 'checklist', disposal: 'box', approvals: 'record', money: 'takeouts' };
+// 2026-12-24 — and one currency on Exchange rates (`rate`, `?go=fxrates&rate=KES`).
+export const OPENS_PARAM: Partial<Record<NoticeScreen, 'checklist' | 'box' | 'record' | 'takeouts' | 'rate'>> = { presence: 'checklist', disposal: 'box', approvals: 'record', money: 'takeouts', fxrates: 'rate' };
 
 /** 2026-12-23 — a group whose row is not its screen's usual one: a company's missing invoice details on Money (`?go=money&invoices=<company>`). */
 export const OPENS_PARAM_OF_GROUP: Partial<Record<StaffNoticeGroup, 'invoices'>> = { detailsasked: 'invoices', detailslast: 'invoices' };

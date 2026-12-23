@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy, Optional } from '@nestjs/common';
 import { STAFF_AREAS, type StaffArea } from '../../foundation/auth/staff-areas.table';
 import { countrySourceOf, type ListRule } from '../../foundation/auth/staff-country-sources';
-import { StaffCountryRegistry } from '../../foundation/auth/staff-country.registry';
+import { StaffCountryRegistry, countriesPaying } from '../../foundation/auth/staff-country.registry';
 import { holdsEvery, reaches } from '../../foundation/auth/staff-countries';
 import { staffMay } from '../../foundation/auth/staff-roles';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
@@ -22,6 +22,7 @@ import { StaffFilesService } from './staff-files.service';
 import { CorridorService } from './corridor.service';
 import { DispatchService } from './dispatch.service';
 import { DriverService } from './driver.service';
+import { ExchangeRatesService } from './exchange-rates.service';
 import { FlagCaseService } from './flag-case.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { Gs1DisputeService } from './gs1-dispute.service';
@@ -98,6 +99,7 @@ const SCREEN_WORDS: Record<NoticeScreen, NoticeKey> = {
   risks: 'staffNotice.screen.risks',
   network: 'staffNotice.screen.network',
   money: 'staffNotice.screen.money',
+  fxrates: 'staffNotice.screen.fxrates',
   presence: 'staffNotice.screen.presence',
   documents: 'staffNotice.screen.documents',
   files: 'staffNotice.screen.files',
@@ -240,6 +242,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     @Optional() takeOuts?: ShopTakeOutService,
     // 2026-12-23 — those we pay whose invoice details are not complete as the month ends.
     @Optional() selfBilling?: SelfBillingService,
+    // 2026-12-24 — an exchange rate waiting for a second person, or to look at.
+    @Optional() fxRates?: ExchangeRatesService,
   ) {
     const reads: NoticeReads = {
       cases,
@@ -285,6 +289,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       records: records ? { overdue: (now: number) => records.overdue(now) } : undefined,
       takeOutFixes: takeOuts ? { broughtInLine: (now: number) => takeOuts.broughtInLine(now) } : undefined,
       invoiceDetails: selfBilling ? { detailsNotices: (now: number) => selfBilling.detailsNotices(now) } : undefined,
+      fxRates: fxRates ? { staffWaiting: () => fxRates.staffWaiting(), toLookAt: (now: number) => fxRates.toLookAt(now) } : undefined,
       businesses,
       licences,
       paymentReports,
@@ -381,7 +386,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       const field = Array.isArray(how.id) ? how.id[0] : how.id;
       found = this.registry && row.recordId ? this.registry.rowCountries({ [field]: row.recordId }, how) : null;
     } else {
-      found = null;
+      // 2026-12-24 — a currency on the row: the countries whose money it is.
+      found = row.currency ? countriesPaying(row.currency) : null;
     }
     return found && found.length ? [...new Set(found)] : null;
   }

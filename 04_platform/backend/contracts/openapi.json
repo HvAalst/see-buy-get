@@ -4677,6 +4677,191 @@
         ]
       }
     },
+    "/v1/sbg/fx": {
+      "get": {
+        "operationId": "ExchangeRates.list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every currency's rate against the US dollar: in use, where from and of which day, the daily one beside one set by hand, and what waits.",
+        "tags": [
+          "ExchangeRates"
+        ]
+      }
+    },
+    "/v1/sbg/fx/{currency}/hand": {
+      "post": {
+        "operationId": "ExchangeRates.propose",
+        "parameters": [
+          {
+            "name": "currency",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateByHandDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ask for a rate by hand, with why: in use once a different member of staff approves it.",
+        "tags": [
+          "ExchangeRates"
+        ]
+      }
+    },
+    "/v1/sbg/fx/{currency}/hand/approve": {
+      "post": {
+        "operationId": "ExchangeRates.approve",
+        "parameters": [
+          {
+            "name": "currency",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateStaffDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ExchangeRates"
+        ]
+      }
+    },
+    "/v1/sbg/fx/{currency}/hand/decline": {
+      "post": {
+        "operationId": "ExchangeRates.decline",
+        "parameters": [
+          {
+            "name": "currency",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Decline it, or take your own back.",
+        "tags": [
+          "ExchangeRates"
+        ]
+      }
+    },
+    "/v1/sbg/fx/{currency}/daily": {
+      "post": {
+        "operationId": "ExchangeRates.daily",
+        "parameters": [
+          {
+            "name": "currency",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateStaffDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Go back to the daily rate.",
+        "tags": [
+          "ExchangeRates"
+        ]
+      }
+    },
     "/v1/sbg/console/search": {
       "get": {
         "operationId": "ConsoleSearch.find",
@@ -16029,51 +16214,6 @@
           }
         },
         "summary": "CA1 — every country that exists, with what the network knows of it and where it stands. Public: it is the\natlas, not a decision. `priceable` says whether the rate book can convert its currency, which is what\nswitching a country on requires.",
-        "tags": [
-          "Sbg"
-        ]
-      }
-    },
-    "/v1/sbg/fx": {
-      "get": {
-        "operationId": "Sbg.fxRates",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "The rate book every cross-border price stands on: one rate per currency against the base, with when\nit was taken and who from. Operator-only — not because it is a secret, but because a rate with no\ncontext invites being read as a promise; what a customer sees is the rate ON THEIR QUOTE.",
-        "tags": [
-          "Sbg"
-        ]
-      },
-      "post": {
-        "operationId": "Sbg.setFxRate",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SetFxRateDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Push a rate. This is the door a live feed comes through — the same one an operator uses by hand when\nthe feed is down, which is deliberate: there is one way a rate enters the system, and it is recorded\nwith its source either way.",
         "tags": [
           "Sbg"
         ]
@@ -62526,6 +62666,30 @@
           }
         }
       },
+      "RateByHandDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string"
+          }
+        }
+      },
+      "RateStaffDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string"
+          }
+        }
+      },
+      "RateReasonDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string"
+          }
+        }
+      },
       "ConsoleSearchHit": {
         "type": "object",
         "properties": {
@@ -76666,9 +76830,9 @@
               "done",
               "carrier",
               "seen",
+              "hand",
               "load",
               "apart",
-              "hand",
               "print",
               "wait"
             ]
@@ -81148,25 +81312,6 @@
           "kind",
           "email",
           "message"
-        ]
-      },
-      "SetFxRateDto": {
-        "type": "object",
-        "properties": {
-          "currency": {
-            "type": "string"
-          },
-          "perBase": {
-            "type": "number",
-            "minimum": 0
-          },
-          "source": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "currency",
-          "perBase"
         ]
       },
       "ShelfImpact": {
@@ -93688,8 +93833,8 @@
             "type": "string",
             "enum": [
               "store",
-              "counter",
-              "hand"
+              "hand",
+              "counter"
             ]
           },
           "atId": {
@@ -130962,6 +131107,7 @@
               "risks",
               "network",
               "money",
+              "fxrates",
               "presence",
               "documents",
               "files"

@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { useState } from 'preact/hooks';
 import { runHook } from '../../shared/hookHarness';
-import { followLink, linkLeadsTo, onLaunch, resetLaunchForTests } from '../../shared/launch';
-import { useOpenChecklistFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink } from './openFromLink';
+import { followLink, linkLeadsTo, onLaunch, resetLaunchForTests, withoutIntent } from '../../shared/launch';
+import { useOpenChecklistFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenRateFromLink } from './openFromLink';
 
 /*
  * 2026-12-05 — A STAFF NOTICE OPENS THE CONSOLE AT ITS SCREEN (the owner: "We need notification of staff when they do not
@@ -148,6 +148,36 @@ describe('a staff notice’s link', () => {
     const app = readFileSync(join(__dirname, 'app.tsx'), 'utf8');
     expect(app).toMatch(/\n {2}useOpenInvoiceDetailsFromLink\(available, actions\.go, /);
     expect(app).toContain('askedDetails={askedDetails}');
+  });
+
+  // 2026-12-24 — a notice about an exchange rate that waits for a second person, or that somebody should look at, opens it, in one tap.
+  it('a notice about one currency’s rate opens Exchange rates at it — only for somebody offered that screen, and only for a currency’s code', async () => {
+    const go = vi.fn();
+    const open = vi.fn();
+    const run = await runHook(() => {
+      useOpenFromLink(['fxrates', 'money'], go);
+      useOpenRateFromLink(['fxrates', 'money'], go, open);
+    });
+    expect(followLink('/?go=fxrates&rate=kes')).toBe(true);
+    expect(go).toHaveBeenCalledWith('fxrates');
+    expect(open.mock.calls).toEqual([['KES']]);
+    followLink('/?go=fxrates&rate=KES<script>');
+    expect(open).toHaveBeenCalledTimes(1);
+    await run.stop();
+    const go2 = vi.fn();
+    const open2 = vi.fn();
+    const run2 = await runHook(() => {
+      useOpenFromLink(['money'], go2);
+      useOpenRateFromLink(['money'], go2, open2);
+    });
+    followLink('/?go=fxrates&rate=KES');
+    expect([go2.mock.calls.length, open2.mock.calls.length]).toEqual([0, 0]);
+    await run2.stop();
+    const app = readFileSync(join(__dirname, 'app.tsx'), 'utf8');
+    expect(app).toMatch(/\n {2}useOpenRateFromLink\(available, actions\.go, /);
+    expect(app).toContain('asked={askedRate}');
+    // And the address is left clean once read.
+    expect(withoutIntent('https://app.test/?go=fxrates&rate=KES&keep=1')).toBe('/?keep=1');
   });
 
   // 2026-12-09 — w-stop 1: a notice about a hub stopped by staff that has held bags a day opens that hub's card, in one tap.

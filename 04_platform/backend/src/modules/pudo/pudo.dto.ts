@@ -1550,13 +1550,6 @@ export class MintShipmentDto {
   @IsOptional() @IsBoolean() noGoodsWithOwnRules?: boolean;
 }
 
-/** Push one currency's standing against the base — from a feed, or by hand when the feed is down. */
-export class SetFxRateDto {
-  @IsString() currency!: string;
-  @IsNumber() @Min(0) perBase!: number; // how many of this currency one unit of the base buys
-  @IsOptional() @IsString() source?: string;
-}
-
 /** R0 — the vendor shipment register query. All optional; params arrive as strings on the query string. */
 /**
  * 2026-11-29 — WHAT ANY LIST MAY BE ASKED WITH: words to search for, and a page (`limit` rows from `offset`; 20 unless

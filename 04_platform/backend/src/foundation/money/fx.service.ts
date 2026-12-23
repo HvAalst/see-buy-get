@@ -21,8 +21,9 @@ import { CurrencyCode } from './currency';
  *  - **The rate book survives a restart.** A known old rate beats no rate: a deployment whose feed is down
  *    should keep quoting off the last one it had, visibly stale, rather than stop trading.
  *
- * The seeded table is deliberately explicit, like the currency map next door. A live feed is not a rewrite
- * of this service — it calls `setRate` on a schedule, and everything downstream is unchanged.
+ * The seeded table is deliberately explicit, like the currency map next door. 2026-12-24 — the live feed is
+ * exchange-rates.service.ts (what it takes and what it holds back: fx-feed.ts): it calls `setRate` twice a day,
+ * and everything downstream is unchanged.
  */
 
 /** Rates per ONE unit of the base. 129 KES to the dollar. Seeded, and replaced by whatever the feed says. */
@@ -63,8 +64,14 @@ export interface FxPoint {
   currency: CurrencyCode;
   perBase: number;
   source: string;
+  /** When it was taken — for a daily rate, when a source last said it: a rate confirmed today is today's, moved or not. */
   at: string;
+  /** 2026-12-24 — the market day a daily rate is of (YYYY-MM-DD): a Monday morning still stands on Friday's. */
+  day?: string;
 }
+
+/** The source of a rate two members of staff set: it stands until they go back to the daily one, so it never goes stale by age. */
+export const FX_BY_HAND = 'hand';
 
 /** A rate as USED: which way round, what it was, where it came from, and how old it really is. */
 export interface FxRate {
@@ -100,11 +107,11 @@ export class FxService implements OnApplicationBootstrap {
   }
 
   /** The door a live feed pushes through. Nothing else about this service changes when one is wired up. */
-  setRate(currency: CurrencyCode, perBase: number, source = 'feed'): FxPoint {
+  setRate(currency: CurrencyCode, perBase: number, source = 'feed', day?: string, now = Date.now()): FxPoint {
     const code = currency?.trim().toUpperCase();
     if (!code) throw new GlosError('FIELD_REQUIRED', 'Name the currency the rate is for');
     if (!Number.isFinite(perBase) || perBase <= 0) throw new GlosError('AMOUNT_INVALID', `A rate must be a positive number, got ${perBase}`);
-    const point: FxPoint = { currency: code, perBase, source, at: new Date().toISOString() };
+    const point: FxPoint = { currency: code, perBase, source, at: new Date(now).toISOString(), ...(day ? { day } : {}) };
     this.points.set(code, point);
     return point;
   }
@@ -137,9 +144,12 @@ export class FxService implements OnApplicationBootstrap {
     if (!Number.isFinite(rate) || rate <= 0) throw new GlosError('FX_REQUIRED', `The ${a}→${b} rate is not usable (${pa.perBase} / ${pb.perBase})`);
     // A derived rate is exactly as fresh as its stalest leg, and both halves are named so a reader can
     // see which one went cold.
-    const olderAt = new Date(pa.at).getTime() <= new Date(pb.at).getTime() ? pa.at : pb.at;
+    // The base is one by definition, and a rate set by hand stands until it is taken off: neither goes cold by age.
+    const ages = (p: FxPoint): boolean => p.currency !== FX_BASE && p.source !== FX_BY_HAND;
+    const cold = [pa, pb].filter(ages);
+    const olderAt = (cold.length ? cold : [pa, pb]).map((p) => p.at).sort()[0];
     const ageH = (now - new Date(olderAt).getTime()) / 3_600_000;
-    return { from: a, to: b, rate, mid: rate, spreadPct: 0, via: FX_BASE, at: olderAt, source: `${pa.source}/${pb.source}`, stale: ageH > FX_RATE_MAX_AGE_H };
+    return { from: a, to: b, rate, mid: rate, spreadPct: 0, via: FX_BASE, at: olderAt, source: `${pa.source}/${pb.source}`, stale: cold.length > 0 && ageH > FX_RATE_MAX_AGE_H };
   }
 
   /**

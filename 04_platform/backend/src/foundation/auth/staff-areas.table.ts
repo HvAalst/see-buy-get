@@ -1456,7 +1456,11 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/fleet/signups': 'none',
   'POST sbg/fleet/signups/:did/papers': 'none',
   'POST sbg/freight-claims/:id/resolve': 'support',
-  'POST sbg/fx': 'money',
+  // 2026-12-24 — a rate set by hand (one asks, a different one approves), or back to the daily one.
+  'POST sbg/fx/:currency/daily': 'money',
+  'POST sbg/fx/:currency/hand': 'money',
+  'POST sbg/fx/:currency/hand/approve': 'money',
+  'POST sbg/fx/:currency/hand/decline': 'money',
   'POST sbg/gs1-disputes/:disputeId/approve': 'vetting',
   'POST sbg/gs1-disputes/:disputeId/propose': 'vetting',
   'POST sbg/gs1-disputes/:disputeId/send-back': 'vetting',

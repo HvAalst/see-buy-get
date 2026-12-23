@@ -100,8 +100,25 @@ describe('a colleague of one country, and every other country’s money', () => 
     expect(f.todayFees.map((x: { country: string; currency: string }) => `${x.country} ${x.currency}`)).toEqual(expect.arrayContaining(['KE KES', 'NL EUR']));
   });
 
-  /** The same for everybody, and on no screen of the console: the rates themselves, and the public map, each shop with its own price. */
-  const SAME_FOR_EVERYBODY = ['GET sbg/fx', 'GET sbg/network/points/mine'];
+  /** The same for everybody, and on no screen of the console: the public map, each shop with its own price. */
+  const SAME_FOR_EVERYBODY = ['GET sbg/network/points/mine'];
+
+  // 2026-12-24 — the exchange rates (the owner: "need not see a currency that isn't theirs"): each to staff of the countries that pay with it.
+  it('the exchange rates: a colleague of the Netherlands reads and sets the euro’s, and the shilling’s does not exist for them', async () => {
+    const seen = (await read('/v1/sbg/fx', dutch)).items.map((x: { currency: string }) => x.currency);
+    expect(seen).toEqual(['EUR']);
+    const all = (await read('/v1/sbg/fx', everywhere)).items.map((x: { currency: string }) => x.currency);
+    expect(all).toEqual(expect.arrayContaining(['EUR', 'KES', 'ETB']));
+    const theirs = await http().post('/v1/sbg/fx/KES/hand').set(bearer(dutch)).send({ perBase: 140, reason: 'Not theirs to set' });
+    expect(theirs.status).toBe(404);
+    const own = await http().post('/v1/sbg/fx/EUR/hand').set(bearer(dutch)).send({ perBase: 0.95, reason: 'Our bank’s own rate' });
+    expect([own.status, own.body.proposal.perBase]).toEqual([201, 0.95]);
+    // The one who asked never approves it; somebody else does, and it is in use from then on.
+    expect((await http().post('/v1/sbg/fx/EUR/hand/approve').set(bearer(dutch)).send({})).status).toBe(403);
+    const done = await http().post('/v1/sbg/fx/EUR/hand/approve').set(bearer(everywhere)).send({});
+    expect([done.status, done.body.perBase, done.body.from]).toEqual([201, 0.95, 'hand']);
+  });
+
   it('no staff door that asks for nothing more answers a colleague of the Netherlands with shillings', async () => {
     const doors = Object.entries(STAFF_AREAS).filter(([key, area]) => key.startsWith('GET ') && area !== 'none' && !key.includes(':') && !/live|zip/.test(key)).map(([key]) => key);
     expect(doors.length).toBeGreaterThan(80);

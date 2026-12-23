@@ -87,7 +87,8 @@ describe('a company of ours switched on where people already work', () => {
 
   it('2 · somebody asks about Zambia; it opens with no company of ours behind the money, and they are told we will write again', async () => {
     await must(http().post('/v1/sbg/countries/ZM/interest').send({ kind: 'carrier', email: MWILA, message: 'Two lorries, Lusaka to Ndola' }));
-    await must(http().post('/v1/sbg/fx').set(bearer(amina)).send({ currency: 'ZMW', perBase: 26.4, source: 'the rehearsal' }));
+    await must(http().post('/v1/sbg/fx/ZMW/hand').set(bearer(amina)).send({ perBase: 26.4, reason: 'the rehearsal' }));
+    await must(http().post('/v1/sbg/fx/ZMW/hand/approve').set(bearer(brian)).send({}));
     // 2026-12-16 — no parcel moves before Zambia's rule for goods nobody collects is in force: ticked by one, confirmed by the other.
     await must(http().post('/v1/sbg/country-checklists/ZM/unclaimed_goods/tick').set(bearer(amina)).send({ value: { keptDays: 30, notice: 'app', after: 'charity', shopDoes: 'to_hub' }, source: 'The law of the country, as the lawyer read it (rehearsal)' }));
     await must(http().post('/v1/sbg/country-checklists/ZM/unclaimed_goods/confirm').set(bearer(brian)).send({}));

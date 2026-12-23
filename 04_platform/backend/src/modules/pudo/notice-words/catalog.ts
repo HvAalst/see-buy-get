@@ -56,6 +56,7 @@ import { EN_SHIFT_BREAKS } from './en/shift-breaks';
 import { EN_NOTE_BOXES } from './en/note-boxes';
 import { EN_SHIFT_EXPORT } from './en/shift-export';
 import { EN_FIGURES } from './en/figures';
+import { EN_EXCHANGE_RATES } from './en/exchange-rates';
 import { SW_BELL } from './sw/bell';
 import { SW_DISPATCHER_A } from './sw/dispatcher-a';
 import { SW_DISPATCHER_B } from './sw/dispatcher-b';
@@ -110,6 +111,7 @@ import { SW_SHIFT_BREAKS } from './sw/shift-breaks';
 import { SW_NOTE_BOXES } from './sw/note-boxes';
 import { SW_SHIFT_EXPORT } from './sw/shift-export';
 import { SW_FIGURES } from './sw/figures';
+import { SW_EXCHANGE_RATES } from './sw/exchange-rates';
 import { NL_BELL } from './nl/bell';
 import { NL_DISPATCHER_A } from './nl/dispatcher-a';
 import { NL_DISPATCHER_B } from './nl/dispatcher-b';
@@ -164,6 +166,7 @@ import { NL_SHIFT_BREAKS } from './nl/shift-breaks';
 import { NL_NOTE_BOXES } from './nl/note-boxes';
 import { NL_SHIFT_EXPORT } from './nl/shift-export';
 import { NL_FIGURES } from './nl/figures';
+import { NL_EXCHANGE_RATES } from './nl/exchange-rates';
 import { AM_BELL } from './am/bell';
 import { AM_DISPATCHER_A } from './am/dispatcher-a';
 import { AM_DISPATCHER_B } from './am/dispatcher-b';
@@ -218,6 +221,7 @@ import { AM_SHIFT_BREAKS } from './am/shift-breaks';
 import { AM_NOTE_BOXES } from './am/note-boxes';
 import { AM_SHIFT_EXPORT } from './am/shift-export';
 import { AM_FIGURES } from './am/figures';
+import { AM_EXCHANGE_RATES } from './am/exchange-rates';
 import { BG_BELL } from './bg/bell';
 import { BG_DISPATCHER_A } from './bg/dispatcher-a';
 import { BG_DISPATCHER_B } from './bg/dispatcher-b';
@@ -272,6 +276,7 @@ import { BG_SHIFT_BREAKS } from './bg/shift-breaks';
 import { BG_NOTE_BOXES } from './bg/note-boxes';
 import { BG_SHIFT_EXPORT } from './bg/shift-export';
 import { BG_FIGURES } from './bg/figures';
+import { BG_EXCHANGE_RATES } from './bg/exchange-rates';
 import { FR_BELL } from './fr/bell';
 import { FR_DISPATCHER_A } from './fr/dispatcher-a';
 import { FR_DISPATCHER_B } from './fr/dispatcher-b';
@@ -326,6 +331,7 @@ import { FR_SHIFT_BREAKS } from './fr/shift-breaks';
 import { FR_NOTE_BOXES } from './fr/note-boxes';
 import { FR_SHIFT_EXPORT } from './fr/shift-export';
 import { FR_FIGURES } from './fr/figures';
+import { FR_EXCHANGE_RATES } from './fr/exchange-rates';
 import { AR_BELL } from './ar/bell';
 import { AR_DISPATCHER_A } from './ar/dispatcher-a';
 import { AR_DISPATCHER_B } from './ar/dispatcher-b';
@@ -380,6 +386,7 @@ import { AR_SHIFT_BREAKS } from './ar/shift-breaks';
 import { AR_NOTE_BOXES } from './ar/note-boxes';
 import { AR_SHIFT_EXPORT } from './ar/shift-export';
 import { AR_FIGURES } from './ar/figures';
+import { AR_EXCHANGE_RATES } from './ar/exchange-rates';
 
 /** Each part's English, by its file: a key is in one part only. */
 export const NOTICE_AREAS = {
@@ -437,6 +444,7 @@ export const NOTICE_AREAS = {
   'note-boxes': EN_NOTE_BOXES,
   'shift-export': EN_SHIFT_EXPORT,
   'figures': EN_FIGURES,
+  'exchange-rates': EN_EXCHANGE_RATES,
 } as const;
 
 export const NOTICE_EN = {
@@ -494,6 +502,7 @@ export const NOTICE_EN = {
   ...EN_NOTE_BOXES,
   ...EN_SHIFT_EXPORT,
   ...EN_FIGURES,
+  ...EN_EXCHANGE_RATES,
 } as const;
 
 export type NoticeKey = keyof typeof NOTICE_EN;
@@ -555,6 +564,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'note-boxes': SW_NOTE_BOXES,
     'shift-export': SW_SHIFT_EXPORT,
     'figures': SW_FIGURES,
+    'exchange-rates': SW_EXCHANGE_RATES,
   },
   nl: {
     'bell': NL_BELL,
@@ -611,6 +621,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'note-boxes': NL_NOTE_BOXES,
     'shift-export': NL_SHIFT_EXPORT,
     'figures': NL_FIGURES,
+    'exchange-rates': NL_EXCHANGE_RATES,
   },
   am: {
     'bell': AM_BELL,
@@ -667,6 +678,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'note-boxes': AM_NOTE_BOXES,
     'shift-export': AM_SHIFT_EXPORT,
     'figures': AM_FIGURES,
+    'exchange-rates': AM_EXCHANGE_RATES,
   },
   bg: {
     'bell': BG_BELL,
@@ -723,6 +735,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'note-boxes': BG_NOTE_BOXES,
     'shift-export': BG_SHIFT_EXPORT,
     'figures': BG_FIGURES,
+    'exchange-rates': BG_EXCHANGE_RATES,
   },
   fr: {
     'bell': FR_BELL,
@@ -779,6 +792,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'note-boxes': FR_NOTE_BOXES,
     'shift-export': FR_SHIFT_EXPORT,
     'figures': FR_FIGURES,
+    'exchange-rates': FR_EXCHANGE_RATES,
   },
   ar: {
     'bell': AR_BELL,
@@ -835,6 +849,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'note-boxes': AR_NOTE_BOXES,
     'shift-export': AR_SHIFT_EXPORT,
     'figures': AR_FIGURES,
+    'exchange-rates': AR_EXCHANGE_RATES,
   },
 };
 

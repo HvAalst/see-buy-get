@@ -98,6 +98,11 @@ export class StaffCountryResolvers implements OnModuleInit {
     };
     r.register('unmatched-payment', unnamed);
     r.register('held-payment', unnamed);
+    // 2026-12-24 — a currency: the countries whose money it is.
+    r.register('currency', (code) => {
+      const paying = countriesPaying(code);
+      return paying.length ? paying : null;
+    });
     r.register('operator', (id) => this.staff.accountCountries(id));
     r.register('staff-proposal', (id) => this.staff.proposalCountries(id));
     r.register('interest', (id) => this.interest.countriesOf(id));

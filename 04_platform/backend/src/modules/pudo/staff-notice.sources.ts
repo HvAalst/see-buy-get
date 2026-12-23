@@ -20,6 +20,8 @@ export interface SourceRow {
   recordId?: string;
   /** The value of the field the route's rule reads (its `{ field }`). */
   country?: string | string[];
+  /** 2026-12-24 — the currency the route's rule reads (its `{ currency }`): whose money it is, theirs it is. */
+  currency?: string;
   /** Told in another group than the source's own: a decision waiting for a second member of staff, a critical case. */
   group?: StaffNoticeGroup;
   /** Not told to them: the first member of staff of a two-person step, the person a change is about. */
@@ -150,6 +152,11 @@ export interface NoticeReads {
   takeOutFixes?: { broughtInLine(now: number): Array<{ entityId: string; country: string; day: string; count: number }> };
   /** 2026-12-23 — in a month's last days: how many we pay were reminded of their invoice details, then how many still lack some. */
   invoiceDetails?: { detailsNotices(now: number): Array<{ entityId: string; country: string; month: string; step: 'asked' | 'last'; count: number }> };
+  /** 2026-12-24 — the exchange rates: one asked for by hand waiting for a second person, and the ones to look at (exchange-rates.service.ts). */
+  fxRates?: {
+    staffWaiting(): Array<{ currency: string; at: string; first: First }>;
+    toLookAt(now: number): Array<{ currency: string; why: 'held' | 'old' | 'drifted' }>;
+  };
 }
 
 /** The sources, from what this server has. */
@@ -510,6 +517,26 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
       group: 'second',
       screen: 'presence',
       read: () => checklists.staffWaiting().map((w) => ({ id: `checklist:${w.id}`, country: w.country, opens: w.country, notFor: not(w.first) })),
+    });
+  }
+  // 2026-12-24 — AN EXCHANGE RATE (exchange-rates.service.ts), to staff who keep the money of a country that pays with it, opening that
+  // currency on Exchange rates in one tap: one asked for by hand, told at once to a second person and never to its asker; and, no more than
+  // hourly and in the morning, one held back, one nobody confirmed for two days, or one set by hand that lies far from the daily one.
+  if (r.fxRates) {
+    const rates = r.fxRates;
+    const place = { route: 'GET sbg/fx', at: 'items', screen: 'fxrates' as const };
+    add({
+      ...place,
+      key: 'fxRatesSecond',
+      decidedAt: 'POST sbg/fx/:currency/hand/approve',
+      group: 'second',
+      read: () => rates.staffWaiting().map((w) => ({ id: `fxrate:${w.currency}:${w.at}`, currency: w.currency, opens: w.currency, notFor: not(w.first) })),
+    });
+    add({
+      ...place,
+      key: 'fxRates',
+      group: 'rates',
+      read: (now) => rates.toLookAt(now).map((w) => ({ id: `fxrate:${w.currency}:${w.why}`, currency: w.currency, opens: w.currency })),
     });
   }
   // 2026-12-16 — A COUNTRY TAKING PARCELS WITH NO RULE FOR GOODS NOBODY COLLECTS (E8; grandfathered: it keeps running, and no country is

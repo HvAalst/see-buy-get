@@ -1,7 +1,7 @@
 import { HelpLink } from '../../shared/guide/HelpLink';
 import { consoleArticles } from '../../shared/guide/staff-articles';
 import { useEffect, useState } from 'preact/hooks';
-import { useOpenChecklistFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenTakeOutsFromLink } from './openFromLink';
+import { useOpenChecklistFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenRateFromLink, useOpenTakeOutsFromLink } from './openFromLink';
 import { BrandMark, NotificationBell } from '../../shared/ui';
 import { useT } from '../../shared/i18n';
 import { CountryPick } from './CountryPick';
@@ -37,6 +37,7 @@ import { casesWaiting } from './paperReports';
 import { ApprovalsScreen, ClaimsScreen, DisposalScreen } from './screens/QueuesScreen';
 import { ReportsScreen } from './screens/ReportsScreen';
 import { MoneyScreen } from './screens/MoneyScreen';
+import { ExchangeRatesScreen } from './screens/ExchangeRatesScreen';
 import { FiguresScreen } from './screens/FiguresScreen';
 import { PicturesScreen } from './screens/PicturesScreen';
 import { SupportScreen } from './screens/SupportScreen';
@@ -104,6 +105,8 @@ export function App() {
   const [askedTakeOuts, setAskedTakeOuts] = useState<{ entityId: string; seq: number } | null>(null);
   // 2026-12-23 — the company whose missing invoice details a notice asked for (`?invoices=`): Money opens at that company, the list in sight.
   const [askedDetails, setAskedDetails] = useState<{ entityId: string; seq: number } | null>(null);
+  // 2026-12-24 — the currency a notice asked for (`?rate=`): Exchange rates opens with it in sight, marked.
+  const [askedRate, setAskedRate] = useState<{ currency: string; seq: number } | null>(null);
   // 2026-12-21 — what the console's bar asked a screen to open (ConsoleBar.tsx): each screen opens it once, by `seq`.
   const [askedSupport, setAskedSupport] = useState<SupportAsked | null>(null);
   const [askedShop, setAskedShop] = useState<{ name: string; seq: number } | null>(null);
@@ -206,7 +209,7 @@ export function App() {
      * company administrator saw on signing in. COMPANY moved out, because their own record is theirs to
      * keep — an operator picks a company from a list, an administrator IS one.
      */
-    ...(isOperator ? (['network', 'pilot', 'stores', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'reports', 'support', 'corridors', 'presence', 'pictures', 'borders', 'abroad', 'movers', 'rates', 'connections', 'codes', 'rules', 'files', 'training', 'staffreads', 'risks', 'messages', 'documents', 'languages', 'figures'] as Screen[]) : []),
+    ...(isOperator ? (['network', 'pilot', 'stores', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'reports', 'support', 'corridors', 'presence', 'pictures', 'borders', 'abroad', 'movers', 'rates', 'connections', 'codes', 'rules', 'files', 'training', 'staffreads', 'risks', 'messages', 'documents', 'languages', 'figures', 'fxrates'] as Screen[]) : []),
     // 2026-11-09 — staff always: the first company is created there (it was offered only once two existed, so on a
     // server with the group alone nobody could create one — the owner: "'the companies' doesn't have the option").
     ...(offersCompanies(isOperator, state.entities?.length ?? 0) ? (['companies'] as Screen[]) : []),
@@ -251,6 +254,8 @@ export function App() {
     if (state.entityId !== entityId) void actions.chooseEntity(entityId);
     setAskedDetails((was) => ({ entityId, seq: (was?.seq ?? 0) + 1 }));
   });
+  // 2026-12-24 — and a notice about one currency's rate opens Exchange rates at it (openFromLink.ts).
+  useOpenRateFromLink(available, actions.go, (currency) => setAskedRate((was) => ({ currency, seq: (was?.seq ?? 0) + 1 })));
   // A member of staff's own notices: what waits on them, told even when the console is closed. Nobody else has any.
   const notices = actions.notices();
   const groups = groupsFor(available);
@@ -459,6 +464,8 @@ export function App() {
             <PicturesScreen state={state} actions={actions} />
           ) : state.screen === 'figures' ? (
             <FiguresScreen state={state} actions={actions} asked={askedFigure} />
+          ) : state.screen === 'fxrates' ? (
+            <ExchangeRatesScreen state={state} actions={actions} asked={askedRate} />
           ) : state.screen === 'money' ? (
             <MoneyScreen state={state} actions={actions} askedTakeOuts={askedTakeOuts} askedDetails={askedDetails} />
           ) : state.screen === 'network' ? (

@@ -109,6 +109,11 @@ export interface LaunchIntent {
    * details not complete a staff notice opens on Money. Never alone: they are always on a screen.
    */
   invoices?: string;
+  /**
+   * 2026-12-24 — ONE CURRENCY'S EXCHANGE RATE, in the console (`?rate=KES`, beside `?go=fxrates`): a staff notice of a rate that waits for a
+   * second person, or that somebody should look at, opens it in one tap. Its three-letter code, and nothing else.
+   */
+  rate?: string;
 }
 
 /** A lesson a link names, and whether its practice round was just done. */
@@ -206,7 +211,8 @@ export function intentOf(href: string): LaunchIntent | null {
   const record = id('record');
   const takeouts = id('takeouts');
   const invoices = id('invoices');
-  if (!go && !shared && !files && !chat && !parcel && !offer && !load && !run && !exported && !imported && !clear && !guide && !trip && !settings && !hub && !checklist && !vehicle && !lesson && !box && !record && !takeouts && !invoices) return null;
+  const rate = /^[A-Za-z]{3}$/.test(p.get('rate')?.trim() ?? '') ? p.get('rate')!.trim().toUpperCase() : undefined;
+  if (!go && !shared && !files && !chat && !parcel && !offer && !load && !run && !exported && !imported && !clear && !guide && !trip && !settings && !hub && !checklist && !vehicle && !lesson && !box && !record && !takeouts && !invoices && !rate) return null;
   return {
     ...(go ? { go } : {}),
     ...(shared ? { share: shared } : {}),
@@ -230,6 +236,7 @@ export function intentOf(href: string): LaunchIntent | null {
     ...(record ? { record } : {}),
     ...(takeouts ? { takeouts } : {}),
     ...(invoices ? { invoices } : {}),
+    ...(rate ? { rate } : {}),
   };
 }
 
@@ -268,6 +275,7 @@ export interface LaunchKinds {
   record: string;
   takeouts: string;
   invoices: string;
+  rate: string;
 }
 type Kind = keyof LaunchKinds;
 type Listener<K extends Kind> = (value: LaunchKinds[K]) => void;
@@ -276,8 +284,8 @@ type Listener<K extends Kind> = (value: LaunchKinds[K]) => void;
  * Each kind waits for its own listener (the share helper's catch, 2026-11-02): a share made to a closed app arrives
  * before anybody listens, and must reach the share sheet when it mounts — not whichever listener came first.
  */
-const listeners: { [K in Kind]: Set<Listener<K>> } = { go: new Set(), share: new Set(), files: new Set(), chat: new Set(), parcel: new Set(), offer: new Set(), load: new Set(), run: new Set(), export: new Set(), import: new Set(), clear: new Set(), guide: new Set(), trip: new Set(), settings: new Set(), hub: new Set(), checklist: new Set(), vehicle: new Set(), lesson: new Set(), box: new Set(), record: new Set(), takeouts: new Set(), invoices: new Set() };
-const pending: { [K in Kind]: Array<LaunchKinds[K]> } = { go: [], share: [], files: [], chat: [], parcel: [], offer: [], load: [], run: [], export: [], import: [], clear: [], guide: [], trip: [], settings: [], hub: [], checklist: [], vehicle: [], lesson: [], box: [], record: [], takeouts: [], invoices: [] };
+const listeners: { [K in Kind]: Set<Listener<K>> } = { go: new Set(), share: new Set(), files: new Set(), chat: new Set(), parcel: new Set(), offer: new Set(), load: new Set(), run: new Set(), export: new Set(), import: new Set(), clear: new Set(), guide: new Set(), trip: new Set(), settings: new Set(), hub: new Set(), checklist: new Set(), vehicle: new Set(), lesson: new Set(), box: new Set(), record: new Set(), takeouts: new Set(), invoices: new Set(), rate: new Set() };
+const pending: { [K in Kind]: Array<LaunchKinds[K]> } = { go: [], share: [], files: [], chat: [], parcel: [], offer: [], load: [], run: [], export: [], import: [], clear: [], guide: [], trip: [], settings: [], hub: [], checklist: [], vehicle: [], lesson: [], box: [], record: [], takeouts: [], invoices: [], rate: [] };
 let started = false;
 
 function deliverKind<K extends Kind>(kind: K, value: LaunchKinds[K] | undefined): void {
@@ -312,6 +320,7 @@ function deliver(intent: LaunchIntent | null): void {
   deliverKind('record', intent.record);
   deliverKind('takeouts', intent.takeouts);
   deliverKind('invoices', intent.invoices);
+  deliverKind('rate', intent.rate);
 }
 
 /** Read the address the app was opened at, and the launch queue, once per page. */
@@ -406,6 +415,8 @@ function withBoxes(kind: LinkKind, link: string): void {
   deliverKind('record', intentOf(link)?.record);
   // 2026-12-23 — and the invoices we make for whoever we pay: what on them, or whose, once their screen draws them.
   deliverKind('invoices', intentOf(link)?.invoices);
+  // 2026-12-24 — and the currency a notice of an exchange rate is about.
+  deliverKind('rate', intentOf(link)?.rate);
 }
 
 // A link to the app's own page tapped in a practice round is opened here, inside the page, rather than loading it again.

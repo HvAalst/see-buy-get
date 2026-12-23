@@ -96,7 +96,8 @@ describe('a country in test mode, over the wire', () => {
   });
 
   it('3 · switched on for testers only — by two people — and nobody who asked is written to', async () => {
-    await must(http().post('/v1/sbg/fx').set(bearer(amina)).send({ currency: 'MWK', perBase: 13.4, source: 'the rehearsal' }));
+    await must(http().post('/v1/sbg/fx/MWK/hand').set(bearer(amina)).send({ perBase: 13.4, reason: 'the rehearsal' }));
+    await must(http().post('/v1/sbg/fx/MWK/hand/approve').set(bearer(brian)).send({}));
     // Testers only needs goods to move: on a country taking sign-ups only, there is nothing to test.
     const early = await http().post('/v1/sbg/presence/MW').set(bearer(amina)).send({ level: 'coming', testersOnly: true });
     expect([early.status, early.body.code]).toEqual([400, 'INVALID_STATE']);

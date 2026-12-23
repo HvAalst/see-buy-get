@@ -55,7 +55,7 @@ export const NAV_GROUPS: NavGroup[] = [
     icon: 'badge',
     screens: ['approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'risks', 'imports'],
   },
-  { key: 'money', labelKey: 'tower.group.money', icon: 'wallet', screens: ['money', 'figures'] },
+  { key: 'money', labelKey: 'tower.group.money', icon: 'wallet', screens: ['money', 'fxrates', 'figures'] },
   // Setup's twenty screens split in three: what we charge and where; who we are and what we hold to; the
   // staff's own tools.
   { key: 'places', labelKey: 'tower.group.places', icon: 'pin', screens: ['rates', 'zones', 'zoneprices', 'hubdensity', 'corridors', 'borders', 'abroad', 'presence'] },
@@ -98,6 +98,8 @@ export const SCREEN_META: Record<Screen, { labelKey: MessageKey; icon: IconName 
   messages: { labelKey: 'tower.nav.messages', icon: 'mail' },
   money: { labelKey: 'tower.nav.money', icon: 'wallet' },
   figures: { labelKey: 'tower.nav.figures', icon: 'grid' },
+  // 2026-12-24 — how much of each currency a dollar buys: read daily, set by hand by two (ExchangeRatesScreen.tsx).
+  fxrates: { labelKey: 'tower.nav.fxrates', icon: 'repeat' },
   companies: { labelKey: 'tower.nav.companies', icon: 'grid' },
   company: { labelKey: 'tower.nav.company', icon: 'badge' },
   settings: { labelKey: 'tower.nav.settings', icon: 'edit' },

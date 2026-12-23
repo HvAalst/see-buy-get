@@ -49,6 +49,8 @@ const EVERY: Required<NoticeReads> = {
   takeOutFixes: { broughtInLine: none },
   // 2026-12-23 — those we pay whose invoice details are not complete as the month ends.
   invoiceDetails: { detailsNotices: none },
+  // 2026-12-24 — an exchange rate waiting for a second person, or to look at.
+  fxRates: { staffWaiting: none, toLookAt: none },
 };
 
 describe('staff notice sources', () => {
@@ -107,6 +109,21 @@ describe('staff notice sources', () => {
       { id: 'file:sf_1:v2', country: 'ET', notFor: [asker] },
       { id: 'file:sf_2:v1', notFor: [asker] },
     ]);
+  });
+
+  it('an exchange rate asked for by hand: told at once, never to the one who asked; one to look at: with the rest, each opening that currency', () => {
+    const first = { name: 'Hana T.', key: 'operator:hana' };
+    const reads: NoticeReads = {
+      fxRates: {
+        staffWaiting: () => [{ currency: 'KES', at: '2026-12-24T08:00:00.000Z', first }],
+        toLookAt: () => [{ currency: 'EUR', why: 'held' }],
+      },
+    };
+    const [second, look] = ['fxRatesSecond', 'fxRates'].map((key) => staffNoticeSources(reads).find((x) => x.key === key)!);
+    expect([second.route, second.at, second.decidedAt, second.group, second.screen]).toEqual(['GET sbg/fx', 'items', 'POST sbg/fx/:currency/hand/approve', 'second', 'fxrates']);
+    expect(second.read(0)).toEqual([{ id: 'fxrate:KES:2026-12-24T08:00:00.000Z', currency: 'KES', opens: 'KES', notFor: [first] }]);
+    expect([look.group, look.screen]).toEqual(['rates', 'fxrates']);
+    expect(look.read(0)).toEqual([{ id: 'fxrate:EUR:held', currency: 'EUR', opens: 'EUR' }]);
   });
 
   it('every screen the console counts as waiting has a source, and each source opens one of the console’s screens', () => {

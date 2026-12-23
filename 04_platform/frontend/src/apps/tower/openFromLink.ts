@@ -76,6 +76,23 @@ export function useOpenTakeOutsFromLink<S extends string>(offered: readonly S[],
 }
 
 /**
+ * 2026-12-24 — A NOTICE ABOUT ONE CURRENCY'S RATE OPENS IT: the link `?go=fxrates&rate=KES` opens Exchange rates with that currency brought
+ * into sight and marked. Only for somebody offered that screen; anybody else is left where they are.
+ */
+export function useOpenRateFromLink<S extends string>(offered: readonly S[], go: (screen: S) => void, open: (currency: string) => void): void {
+  const latest = useRef({ go, open });
+  latest.current = { go, open };
+  const reaches = offered.includes('fxrates' as S);
+  useEffect(() => {
+    if (!reaches) return undefined;
+    return onLaunch('rate', (currency) => {
+      latest.current.go('fxrates' as S);
+      latest.current.open(currency);
+    });
+  }, [reaches]);
+}
+
+/**
  * 2026-12-23 — A NOTICE ABOUT THE INVOICE DETAILS OF THOSE WE PAY OPENS WHO THEY ARE: the link `?go=money&invoices=<company>` opens Money at
  * that company, its list brought into sight. Only for somebody offered Money; anybody else is left where they are.
  */

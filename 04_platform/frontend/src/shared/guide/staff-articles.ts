@@ -1202,6 +1202,30 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "An order the store did not hand in at a shop comes back to a shop the store chooses when it accepts, from its own shop list and map."
     ]
   },
+  // 2026-12-24 — the exchange rates (ExchangeRatesScreen.tsx, exchange-rates.service.ts): read daily, set by hand by two.
+  {
+    id: "exchange-rates",
+    apps: [
+      "console"
+    ],
+    title: "Exchange rates: read by themselves, or set by hand",
+    summary: "Every price between two currencies stands on a rate: a load offered in Kenya to a driver paid in euros, a parcel whose stops are paid in different money. The live server reads the rates by itself twice a day. You see the money of the countries you work in, and no other.",
+    steps: [
+      "Open Exchange rates, under Money and figures. Each row says how much of a currency one US dollar buys, where the rate comes from and of which day.",
+      "Read what stands on top first: a rate a colleague asked for, one “Held back”, or one “Not confirmed lately”. Each says in words what happened.",
+      "To set a rate yourself, for a contract with a bank or a source that is wrong: press “Set it by hand”. Type how many of the currency one US dollar buys; the form says how far that lies from the rate in use. Write why, and press “Ask for this rate”.",
+      "A different member of staff who keeps the money presses “Approve and use it”, or “Decline” with a reason. They get a notice that opens the currency in one tap. You can never approve your own, but you can press “Take it back”.",
+      "A rate set by hand stays until somebody presses “Use the daily rate again”. One person is enough: it puts back the rate everybody gets anyway."
+    ],
+    notes: [
+      "The daily rate is the central banks’, gathered from their own publications. A second source guards it. A figure that moved more than a tenth is used only when both say about the same; otherwise it is held back, the rate in use stays, and staff who keep the money in that country are told.",
+      "A weekend or a holiday has no new rate: the row then shows the last market day. That is normal. A rate is called “Not confirmed lately” only after two days in which neither source confirmed it.",
+      "While a rate is set by hand, the daily one is still read and shown beside it, with how far apart the two are. From 5% apart, staff who keep the money are told.",
+      "A price already agreed keeps the rate it was agreed at. A new rate changes only what is priced from then on.",
+      "“Other currencies” holds the money of countries that are not switched on yet. They are ready for the day one is: a country cannot be switched on without a rate for its currency.",
+      "The euro and any other money shared by several countries has one rate: a rate set by hand for it counts in all of them."
+    ]
+  },
   // 2026-12-20 — figures (FiguresScreen.tsx, figures.service.ts): named questions over the daily counts, kept by two.
   {
     id: "staff-figures",
