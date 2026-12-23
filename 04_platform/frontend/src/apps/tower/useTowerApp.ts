@@ -34,6 +34,7 @@ import { EMPTY_CORRIDOR_FORM, corridorName, type CorridorForm, type CorridorRow,
 import { EMPTY_BUS_DRIVER_FORM, type BusDriverForm, type BusDriverRow } from './busDrivers';
 import type { DisputeReportRow, ReportRow } from './reports';
 import { EMPTY_COUNTRY_FORM, newCountryCode, overridesOf, takesGoods, testersOnlyToSend, type CatalogueCountry, type InterestCountry, type NewCountryForm, type PresenceLevel, type PresenceProposalRow, type PresenceRow } from './presence';
+import type { CountryMoney } from './countryMoney';
 import type { ExpiringItem } from './company';
 import type { AgentRow, CoverageCounts, FlagRow, HubRow, SiteStaffStep } from './network';
 import { setPickedCountry } from '../../lib/sbg/pickedCountry';
@@ -322,11 +323,11 @@ export interface ParcelView {
 
 /** `GET /finance` is untyped in the contract; these are the fields the screen reads. */
 export interface FinanceView {
-  /** One float PER CURRENCY. There is deliberately no total: two sisters settle in different money. */
-  floats?: Array<{ currency: string; amount: number }>;
-  currency?: string;
-  todayRevenue?: number;
-  recentLedger?: Array<{ id: string; type: string; sign: '+' | '-'; amount: number; currency?: string; reference?: string; at: string }>;
+  /** One float A COUNTRY, in its money. There is deliberately no total: two sisters settle in different money. */
+  floats?: CountryMoney[];
+  /** The fees of today, a country at a time. */
+  todayFees?: CountryMoney[];
+  recentLedger?: Array<{ id: string; type: string; sign: '+' | '-'; amount: number; currency?: string; country?: string; reference?: string; at: string }>;
 }
 
 /** `GET /dashboard` is untyped in the contract; these are the fields the screen reads. */
@@ -335,12 +336,8 @@ export interface DashboardView {
   agentsOnline?: number;
   agentsTotal?: number;
   agentRetention?: number;
-  /** The home money's float. */
-  systemFloat?: number;
-  /** Every money's float, one figure each — never a total across them. */
-  floats?: Array<{ currency: string; amount: number }>;
-  /** The home money: what `systemFloat` is in. */
-  currency?: string;
+  /** Each country's float in its own money, of the countries in view (2026-12-23) — never a total, never the network's money. */
+  floats?: CountryMoney[];
   criticalAlerts?: number;
   statusMix?: Record<string, number>;
   flags?: FlagRow[];
@@ -957,6 +954,17 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
     }));
   }, []);
 
+  /**
+   * 2026-12-23 — THE COUNTRY PICKED HAS NO COMPANY OF OURS: the one looked at before leaves the screens with everything read of it. It
+   * stayed, so "Netherlands" stood over a Kenyan company's shillings. The ledger is no company's, and is read all the same.
+   */
+  const leaveCompany = useCallback(async (client: TowerClient, roles: readonly string[] | undefined = stateRef.current.who?.roles) => {
+    setState((s) => ({ ...s, entityId: null, pricing: null, rateImpact: null, admins: null, books: null, payouts: null, morningRun: null, funding: null, unmatched: [], held: [], finance: null }));
+    if (!holds(roles, 'money') || stateRef.current.who?.mode !== 'operator') return;
+    const finance = await client.api.finance();
+    setState((s) => ({ ...s, finance: finance.error ? null : narrow<FinanceView>(finance.data) }));
+  }, []);
+
   /** The sister list, then the first sister that can actually transact — the group has no rates to show. */
   const loadEntities = useCallback(
     async (client: TowerClient, roles: readonly string[] | undefined = stateRef.current.who?.roles) => {
@@ -969,12 +977,14 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       setState((s) => ({ ...s, entities: rows }));
       const first = rows.find((e) => e.kind === 'sister') ?? rows[0];
       if (first) await loadPricing(client, first.entityId, roles);
+      else await leaveCompany(client, roles);
       // The side-by-side view only means anything with more than one company in it, and only somebody
-      // who reaches more than one ever sees it. Reading it for a lone sister would be a table of one row.
-      if (rows.length > 1) await loadCompanies(client, rows, roles);
+      // who reaches more than one ever sees it. Reading it for a lone sister would be a table of one row —
+      // but one already on the screen is read again (2026-12-23), or the country looked at before stays on it.
+      if (rows.length > 1 || stateRef.current.companies !== null) await loadCompanies(client, rows, roles);
       await loadExpiring(client, roles);
     },
-    [loadPricing, loadCompanies, loadExpiring],
+    [loadPricing, leaveCompany, loadCompanies, loadExpiring],
   );
 
   /**
@@ -1460,6 +1470,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
     else if (state.screen === 'claims' || state.screen === 'disposal' || state.screen === 'approvals') await loadQueues(client);
     else if (state.screen === 'network') await loadNetwork(client);
     else if (state.screen === 'money' && state.entityId) await loadMoney(client, state.entityId);
+    else if (state.screen === 'money' || state.screen === 'rates') await loadEntities(client);
     else if (state.screen === 'pictures') await loadHelp(client, state.helpTopic);
     else if (state.screen === 'corridors') await loadCorridors(client);
     else if (state.screen === 'reports') await loadReports(client);

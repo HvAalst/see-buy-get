@@ -4,6 +4,8 @@ import { Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { EntityPicker } from './EntityPicker';
 import { amount } from '../queues';
+import { countryInView, moneyLines } from '../countryMoney';
+import { countryNameOf } from '../presence';
 import { FUNDING_ACTIONS, payoutActionsFor, payoutCancelledLine, payoutStateWord, fundingLine, fundingTone, heldLine, morningRunLine, needsReceipt, payoutHow, payoutTone, payoutWho, waitsForRail, type FundingAction, type FundingRow, type HeldRow, type UnmatchedRow } from '../settlement';
 import { ConsoleDetail } from '../ConsoleDetail';
 import { TaxInvoicesPanel } from './TaxInvoicesPanel';
@@ -36,6 +38,7 @@ export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails }: { s
   const pricing = state.pricing;
   const books = state.books;
   const isOperator = state.who?.mode === 'operator';
+  const nobody = state.entities?.length === 0 ? countryInView(state) : null;
   // M-Pesa's receipt, asked in the row before an M-Pesa payout is said to be paid.
   const [receiptFor, setReceiptFor] = useState<string | null>(null);
   const [receipt, setReceipt] = useState('');
@@ -56,12 +59,14 @@ export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails }: { s
 
       {/* The same company selection as the rates screen: one "which company am I looking at" for the
           whole console, because two would be two answers to one question. */}
-      <EntityPicker
-        entities={state.entities ?? []}
-        chosen={state.entityId}
-        onChoose={(id) => void actions.chooseEntity(id)}
-        label={t('tower.rates.pickSister')}
-      />
+      {nobody ? null : (
+        <EntityPicker
+          entities={state.entities ?? []}
+          chosen={state.entityId}
+          onChoose={(id) => void actions.chooseEntity(id)}
+          label={t('tower.rates.pickSister')}
+        />
+      )}
 
       {state.error ? (
         <p class="cerr" style="max-width:96ch">
@@ -69,6 +74,11 @@ export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails }: { s
         </p>
       ) : null}
 
+      {/* 2026-12-23 — a country without a company of ours: said, where the company looked at before stayed with its money. */}
+      {nobody ? (
+        <p class="cons__empty">{t('tower.checklist.noCompany', { country: countryNameOf(nobody, state.catalogue) })}</p>
+      ) : (
+        <>
       {/* Can this company pay everybody? Cover is held MINUS owed, and it deliberately excludes credit
           out with shops: money in a shopkeeper's trade line cannot pay a driver this afternoon. */}
       <div class="twr-kpis">
@@ -239,6 +249,8 @@ export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails }: { s
 
       {/* Its tax invoices, where its country's tax authority keeps them: Kenya's eTIMS, and nowhere else. */}
       <TaxInvoicesPanel state={state} actions={actions} />
+        </>
+      )}
 
       {/* The network's own ledger. Operator-only, and network-wide rather than per company — which is
           why the float is stated per currency: two sisters settle in different money, and a total across
@@ -527,19 +539,28 @@ function NetworkLedger({ state }: { state: TowerState }) {
   const [showAll, setShowAll] = useState(false);
   const rows = f?.recentLedger ?? [];
   const shown = showAll ? rows : rows.slice(0, 8);
+  const one = countryInView(state) !== null;
+  const nameOf = (code: string) => countryNameOf(code, state.catalogue);
+  const lines = moneyLines({ floats: f?.floats, fees: f?.todayFees }, one, nameOf);
+  const figures = (l: (typeof lines)[number]) => [l.float ?? t('tower.money.noFloat'), ...(l.fees ? [t('tower.money.todayRevenue', { amount: l.fees })] : [])].join(' · ');
 
   return (
     <section class="cons__panel" style="margin-top:18px">
       <div class="cons__panelhead">
         <span class="cons__panelt">{t('tower.money.ledgerTitle')}</span>
-        <span class="ctbl__sub">
-          {f
-            ? `${(f.floats ?? []).map((x) => amount(x.amount, x.currency)).join(' · ') || t('tower.money.noFloat')} · ${t('tower.money.todayRevenue', {
-                amount: amount(f.todayRevenue, f.currency),
-              })}`
-            : ''}
-        </span>
+        {f && (one || !lines.length) ? <span class="ctbl__sub">{lines.map(figures).join(' · ') || t('tower.money.noFloat')}</span> : null}
       </div>
+      {/* 2026-12-23 — several countries in view: each one's money on a line with its name, never the network's. */}
+      {f && !one && lines.length ? (
+        <ul class="twr-ledgerlines">
+          {lines.map((l) => (
+            <li key={l.key}>
+              {l.where ? <b>{l.where}: </b> : null}
+              {figures(l)}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {!f ? (
         <p class="cons__empty">{t('tower.queues.loading')}</p>
       ) : rows.length === 0 ? (
@@ -554,6 +575,7 @@ function NetworkLedger({ state }: { state: TowerState }) {
               <tr>
                 <th>{t('tower.money.col.type')}</th>
                 <th class="ctbl__num">{t('tower.money.col.amount')}</th>
+                {one ? null : <th>{t('tower.presence.col.country')}</th>}
                 <th>{t('tower.money.col.ref')}</th>
                 <th>{t('tower.money.col.when')}</th>
               </tr>
@@ -569,6 +591,12 @@ function NetworkLedger({ state }: { state: TowerState }) {
                     {e.sign}
                     {amount(e.amount, e.currency)}
                   </td>
+                  {one ? null : (
+                    <td>
+                      <span class="ctbl__lbl">{t('tower.presence.col.country')}</span>
+                      {e.country ? nameOf(e.country) : '—'}
+                    </td>
+                  )}
                   <td class="ctbl__mono">
                     <span class="ctbl__lbl">{t('tower.money.col.ref')}</span>
                     {e.reference?.slice(0, 24) ?? '—'}

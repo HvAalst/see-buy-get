@@ -16,6 +16,7 @@ import { IdDisputeService } from './id-dispute.service';
 import { ImportService } from './import.service';
 import { MdpService } from './mdp.service';
 import { ParcelService } from './parcel.service';
+import type { Parcel } from './pudo.types';
 import { VehicleService } from './vehicle.service';
 import { VendorService } from './vendor.service';
 import { ToteService } from './tote.service';
@@ -81,7 +82,7 @@ export class StaffCountryResolvers implements OnModuleInit {
     r.register('fleet', (did) => this.fleetCountries(did));
     r.register('driver', (did) => this.driverCountries(did));
     r.register('entity', (id) => some(this.entities.get(id).jurisdiction));
-    r.register('parcel', (id) => this.parcelCountries(id));
+    r.register('parcel', (id, held) => this.parcelCountries(id, held as Parcel | undefined));
     r.register('freight', (id) => this.freightCountries(id));
     r.register('import', (id) => this.imports.countriesOf(id));
     r.register('export', (id) => this.exports.countriesOf(id));
@@ -160,8 +161,7 @@ export class StaffCountryResolvers implements OnModuleInit {
   }
 
   /** A parcel's countries: the shops and hub at its ends and on its way, and its store's. */
-  private parcelCountries(id: string): string[] {
-    const p = this.parcels.get(id);
+  private parcelCountries(id: string, p: Parcel = this.parcels.get(id)): string[] {
     return [...this.placeCountries(p.originAgentDid), ...this.placeCountries(p.destAgentDid), ...this.placeCountries(p.committedNodeDid), ...this.vendorCountries(p.vendorId)];
   }
 

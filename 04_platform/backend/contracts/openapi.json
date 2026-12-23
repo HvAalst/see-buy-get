@@ -101460,7 +101460,7 @@
           },
           "lockedCurrency": {
             "type": "string",
-            "description": "The money `lockedPrice` is in, frozen with it at the claim: that of the company paying the carrier then. A\n carrier can move to a fleet in another country, and a price read in today's money would change its meaning\n after the fact. Absent where no company of ours pays the carrier, and on a haul locked before this existed —\n read then, as it always was, in the network's money."
+            "description": "The money the driver is paid `lockedPrice` in, frozen with it at the claim: that of the company paying the carrier\n then — or, where the shipper pays the driver, the load's own (load-money.ts moneyToLock, 2026-12-23). A carrier can\n move to a fleet in another country, and a price read in today's money would change its meaning after the fact.\n Read through lockedCurrencyOf, and the note's box 20 through carriageCurrencyOf."
           },
           "priceBreakdown": {
             "$ref": "#/components/schemas/PriceBreakdown"

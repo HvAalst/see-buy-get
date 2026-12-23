@@ -525,7 +525,7 @@ describe('PUDO Light', () => {
       expect(() => agentLedgerSummaryOf([line('KES'), line('ETB')])).toThrow(/more than one money \(KES, ETB\)/);
     });
 
-    it('reports one float PER CURRENCY, and never one total across them', () => {
+    it('reports one float PER COUNTRY, in its own money, and never one total across them', () => {
       const home = onboardAgent('Nairobi Float Shop', 'NorthTown', 100);
       const et = abroad('Addis Float Shop');
       gate.topUp(et.did, 250);
@@ -533,22 +533,22 @@ describe('PUDO Light', () => {
       const floats = gate.floats();
       const kes = floats.find((f) => f.currency === 'KES');
       const etb = floats.find((f) => f.currency === 'ETB');
-      expect(etb).toEqual({ currency: 'ETB', amount: 250 });
+      expect(etb).toEqual({ country: 'ET', currency: 'ETB', amount: 250 });
       // The home shop's own top-up is in there, along with whatever the rest of this suite has funded.
       expect(kes?.amount).toBeGreaterThanOrEqual(100);
       expect(agents.balance(home.did)).toBe(100);
-      // One entry per currency, never two rows for one money and never one row for two.
-      expect(new Set(floats.map((f) => f.currency)).size).toBe(floats.length);
+      // One line per country and money, never two for one and never one for two.
+      expect(new Set(floats.map((f) => `${f.country} ${f.currency}`)).size).toBe(floats.length);
     });
 
-    it('gives the single-figure caller ONE currency rather than a mixture', () => {
-      // `float()` is what a place that can hold only one number gets. It is the HOME currency's float,
-      // not a sum — so birr appearing in the network moves it by exactly nothing.
-      const before = gate.float();
+    // 2026-12-23 — the owner's Overview said KES under the Netherlands: there is no home figure left to fall back to.
+    it('keeps to the shops asked for, and moves no other country’s line', () => {
+      const kenya = () => gate.floats().find((f) => f.country === 'KE')?.amount;
+      const before = kenya();
       const et = abroad('Addis Second Shop');
       gate.topUp(et.did, 4000);
-      expect(gate.float()).toBe(before);
-      expect(gate.floats().find((f) => f.currency === 'ETB')?.amount).toBeGreaterThanOrEqual(4000);
+      expect(kenya()).toBe(before);
+      expect(gate.floats((did) => did === et.did)).toEqual([{ country: 'ET', currency: 'ETB', amount: 4000 }]);
     });
   });
 
@@ -8596,6 +8596,21 @@ describe('PUDO Light', () => {
       expect(fleetJobsToCsv([locked], () => 'Rate D').split('\n')[1]).toContain(',UGX,'); // the fleet office's export too
       expect(lockedCurrencyOf({})).toBe('KES'); // a haul locked before the money was kept reads as it always did
     });
+
+    it('keeps the load’s own money where the shipper pays the driver, whoever’s driver it is — and staff read a claim on it so (2026-12-23)', () => {
+      const ke = fleetIn('KE', [0.1]);
+      const from = { lat: 0.31, lng: 32.58 };
+      const to = { lat: 0.33, lng: 32.6 };
+      const f = dispatch.registerFreight({ description: 'Shoes', pickupLocation: from, pickupLabel: 'Depot', pickupCountry: 'UG', betweenParties: true, destLabel: 'Shop', destLocation: to, weightKg: 5, packaging: 'bagged' });
+      const [offer] = dispatch.suggest(ke.driver.did, { from, to }).filter((o) => o.ref === f.freightId);
+      dispatch.claim(offer.offerId);
+      const locked = dispatch.findFreight(f.freightId)!;
+      expect(locked).toMatchObject({ settlement: 'between_parties', lockedCurrency: 'UGX' });
+      expect(driverJobRowOf(locked).currency).toBe('UGX');
+      expect(fleetJobsToCsv([locked], () => 'Rate D').split('\n')[1]).toContain(',UGX,');
+      const claim = { state: 'open', kind: 'damaged', description: 'Torn', raisedBy: 'did:x', raisedAt: locked.claimedAt! } as never;
+      expect(dispatch.freightClaimRowOf({ ...locked, claim }, { sender: 'Somebody' })).toMatchObject({ carriage: locked.lockedPrice, currency: 'UGX' });
+    });
   });
 
   it('onboards a bike courier on the light registry — ACTIVE immediately with a badge (Ch 19)', () => {
@@ -16258,9 +16273,11 @@ describe('PUDO Light', () => {
     parcels.accept({ agentDid: a.did, parcelId: 'QR-D', size: 'S', destZone: 'Z', senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(a.did) });
     const d = monitor.dashboard();
     expect(d.agentsTotal).toBeGreaterThanOrEqual(1);
-    expect(d.systemFloat).toBeGreaterThan(0);
+    expect(d.floats.find((f) => f.country === 'KE')!.amount).toBeGreaterThan(0);
     expect(d.statusMix.At_PUDO).toBeGreaterThanOrEqual(1);
-    expect(monitor.finance().systemFloat).toBe(d.systemFloat);
+    expect(monitor.finance().floats).toEqual(d.floats);
+    // 2026-12-23 — no money is said to be the network's own.
+    for (const said of [d, monitor.finance()]) expect(said).not.toHaveProperty('currency');
   });
 
   /**

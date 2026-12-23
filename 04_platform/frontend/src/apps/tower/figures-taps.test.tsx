@@ -97,13 +97,13 @@ describe('figures, under Money and figures', () => {
     const card = host.querySelector('[data-figure-card="deliveries-by-country"]')!;
     const small = card.querySelector('[data-cell="NL"]')!;
     expect(small.textContent).toContain(t('tower.figures.small', { n: 10 }));
-    expect(small.querySelector('.twr-bar')).toBeNull();
+    expect(small.querySelector('.twr-share')).toBeNull();
     const held = card.querySelector('[data-cell="UG"]')!;
     expect(held.textContent).toContain(t('tower.figures.held'));
-    expect(held.querySelector('.twr-bar')).toBeNull();
+    expect(held.querySelector('.twr-share')).toBeNull();
     const ke = card.querySelector('[data-cell="KE"]')!;
     expect(ke.textContent).toContain('42');
-    expect(ke.querySelector('.twr-bar__fill')).not.toBeNull();
+    expect(ke.querySelector('.twr-share__fill')).not.toBeNull();
     const how = [...card.querySelectorAll('[data-how] li')].map((li) => li.textContent);
     expect(how).toContain(t('tower.figures.how.small', { n: 10 }));
     expect(how).toContain(t('tower.figures.how.countries', { countries: 'KE, NL' }));

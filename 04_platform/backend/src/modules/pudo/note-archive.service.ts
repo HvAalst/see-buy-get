@@ -12,6 +12,7 @@ import { DepartureNoteService } from './departure-note.service';
 import { DepartureService } from './departure.service';
 import { DispatchService } from './dispatch.service';
 import type { Freight } from './dispatch.types';
+import { carriageCurrencyOf } from './load-money';
 import { foundPhotosOf } from './receiving';
 import {
   ArchivedNote,
@@ -157,6 +158,7 @@ export class NoteArchiveService implements OnModuleInit, OnModuleDestroy {
      * triggers a scan is a scan anybody can ask for as often as they like.
      */
     this.healProofs();
+    this.putMoneyRight();
 
     // Swept on boot for anything already past its window, then on a timer. unref'd so a retention
     // sweep can never be the reason a process will not exit.
@@ -395,6 +397,34 @@ export class NoteArchiveService implements OnModuleInit, OnModuleDestroy {
     }
     if (added) this.logger.log(`retention: ${added} proof row(s) rebuilt from documents still held`);
     return { added };
+  }
+
+  /**
+   * 2026-12-23 — BOX 20 IN THE LOAD'S OWN MONEY, on a copy kept before it was right (the owner, of a load in the Netherlands: "Box 20
+   * still reads KES 7"). A kept copy never changes, so a wrong one is answered as on paper: one more copy, with that box put right and
+   * said to be, on top of the ones before it. Nothing else on it is read again from the live record. Once at boot; right, it is left alone.
+   */
+  putMoneyRight(): { corrected: number } {
+    let corrected = 0;
+    for (const doc of [...this.docs.values()]) {
+      const last = doc.versions[doc.versions.length - 1];
+      const f = doc.freightId ? this.dispatch.findFreight?.(doc.freightId) : undefined;
+      if (!f || last?.note.carriage.amount == null) continue;
+      const { currency: was } = last.note.carriage;
+      const currency = carriageCurrencyOf(f);
+      if (!was || was === currency) continue;
+      const note: ConsignmentNote = { ...last.note, carriage: { ...last.note.carriage, currency } };
+      this.append(
+        doc.docId,
+        { path: doc.path, freightId: doc.freightId, parties: doc.parties, mediaRefs: doc.mediaRefs, country: doc.country, from: doc.from, to: doc.to },
+        last.stage,
+        `The money of box 20 was put right: ${currency}, not ${was}`,
+        note,
+      );
+      corrected += 1;
+    }
+    if (corrected) this.logger.log(`box 20: ${corrected} kept note(s) said another money than the load's own; a corrected copy added`);
+    return { corrected };
   }
 
   /* ------------------------------------------------------------------ expiry -- */

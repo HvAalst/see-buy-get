@@ -92,10 +92,14 @@ describe('a load’s price, paid at the handover by Mollie', () => {
     expect(w.svc.view('frt_paid', courier, T0)).toEqual({ available: false, why: 'paid' });
     w.load('frt_ke', { claimedBy: KENYAN, lockedCurrency: 'KES' });
     expect(w.svc.view('frt_ke', { role: 'driver', did: KENYAN } as never, T0)).toEqual({ available: false, why: 'not_mollie' });
-    w.load('frt_usd', { lockedCurrency: 'USD' });
+    w.load('frt_usd', { postedCurrency: 'USD' });
     expect(w.svc.view('frt_usd', courier, T0)).toEqual({ available: false, why: 'not_eur' });
     w.load('frt_1');
     expect(w.svc.view('frt_1', courier, T0)).toEqual({ available: false, why: 'not_connected' });
+    // 2026-12-23 — a Dutch load whose claim froze no money, or a Kenyan company's, is in euros all the same.
+    w.load('frt_nl', { pickupCountry: 'NL', lockedCurrency: undefined });
+    w.load('frt_nl2', { pickupCountry: 'NL', lockedCurrency: 'KES' });
+    for (const id of ['frt_nl', 'frt_nl2']) expect(w.svc.view(id, courier, T0)).toEqual({ available: false, why: 'not_connected' });
     w.load('frt_fleet', { claimedBy: FLEET_DRIVER });
     expect(w.svc.view('frt_fleet', { role: 'driver', did: FLEET_DRIVER } as never, T0)).toEqual({ available: false, why: 'office_connects' });
     expect(w.svc.view('frt_fleet', { role: 'fleet_manager', did: 'office', tenant: 'did:glos:fleet-1' } as never, T0)).toEqual({ available: false, why: 'not_connected' });

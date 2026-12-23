@@ -358,8 +358,8 @@ function FigureCard({ view, actions }: { view: FigureView; actions: TowerActions
                       <td>
                         <span class="ctbl__lbl">{answer.how.share ? t('tower.figures.col.share') : t(MEASURE_LABEL[answer.how.measure])}</span>
                         {bar !== null ? (
-                          <span class="twr-bar">
-                            <span class="twr-bar__fill" style={`width:${bar}%`} />
+                          <span class="twr-share">
+                            <span class="twr-share__fill" style={`width:${bar}%`} />
                           </span>
                         ) : null}
                         <span class="ctbl__sub"> {cellWord(c, answer.how.measure, t)}</span>

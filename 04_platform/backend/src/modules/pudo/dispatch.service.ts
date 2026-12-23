@@ -59,8 +59,8 @@ import { bagPlacesOf } from './hub-level';
 import { Router, ROUTER } from './router';
 import { groupOf, laneDrive, lanesOf, tripKmh, type LaneDrive, type LaneTrip } from './lane-times';
 import { handedAt } from './observed-at';
-import { BAG_CLAIM_NOSHOW_H, coverFor, DEFAULT_PACKAGING, MARKET_SUPPLY_STALE_MIN, DEFAULT_PRICE_PER_KM, DOOR_GUIDE_DEADHEAD_KM, PAID_DIRECT_ASK_H, UNPAID_SHOWN_AFTER_D, DEFAULT_WORK_RADIUS_KM, DISPATCH_MAX_DETOUR_KM, DISPATCH_MAX_PICKUP_MIN, FREIGHT_NOSHOW_GRACE_H, MARKET_MIN_DEMAND, MAX_WORK_RADIUS_KM, NETWORK_CURRENCY, NETWORK_JURISDICTION, NUDGE_RADIUS_KM, OFFER_TTL_MIN, PLATFORM_FEE_PCT, taxOn, TOTE_MAX_WAIT_H, VEHICLE_SPEED_KMH } from './pudo.config';
-import { jobCurrencyOf } from './load-money';
+import { BAG_CLAIM_NOSHOW_H, coverFor, DEFAULT_PACKAGING, MARKET_SUPPLY_STALE_MIN, DEFAULT_PRICE_PER_KM, DOOR_GUIDE_DEADHEAD_KM, PAID_DIRECT_ASK_H, UNPAID_SHOWN_AFTER_D, DEFAULT_WORK_RADIUS_KM, DISPATCH_MAX_DETOUR_KM, DISPATCH_MAX_PICKUP_MIN, FREIGHT_NOSHOW_GRACE_H, MARKET_MIN_DEMAND, MAX_WORK_RADIUS_KM, NETWORK_JURISDICTION, NUDGE_RADIUS_KM, OFFER_TTL_MIN, PLATFORM_FEE_PCT, taxOn, TOTE_MAX_WAIT_H, VEHICLE_SPEED_KMH } from './pudo.config';
+import { carriageCurrencyOf, jobCurrencyOf, lockedCurrencyOf, moneyToLock } from './load-money';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { hashPhone } from '../../foundation/identity/phone';
 import { Vehicle } from './fleet.types';
@@ -391,10 +391,7 @@ export function labelsOpen(f: Pick<Freight, 'status'>): boolean {
   return f.status === 'scheduled' || f.status === 'available' || f.status === 'ordered' || f.status === 'claimed';
 }
 
-/** The money a job's price is in: frozen at the claim (`Freight.lockedCurrency`), else the network's, as it always was. */
-export function lockedCurrencyOf(f: Pick<Freight, 'lockedCurrency'>): string {
-  return f.lockedCurrency ?? NETWORK_CURRENCY;
-}
+export { lockedCurrencyOf };
 
 /** The register's "paid" column: by us, by the shipper (and when the carrier said it was), or not yet. */
 function paidWord(f: Freight): string {
@@ -1831,7 +1828,7 @@ export class DispatchService {
     f.claimedAt = new Date(now).toISOString(); // stamp the injected clock — the no-show deadline is anchored to this
     f.priceBreakdown = breakdown;
     f.lockedPrice = earning;
-    const lockedIn = this.drivers.rateCurrencyForDriver(driverDid);
+    const lockedIn = moneyToLock(f, this.drivers.rateCurrencyForDriver(driverDid));
     if (lockedIn) f.lockedCurrency = lockedIn;
     else delete f.lockedCurrency;
     f.priceOrigin = agreedPrice == null ? 'computed' : 'negotiated';
@@ -4368,7 +4365,7 @@ export class DispatchService {
     ret.lockedAt = at;
     ret.priceBreakdown = breakdown;
     ret.lockedPrice = breakdown.total;
-    const lockedIn = this.drivers.rateCurrencyForDriver(holder);
+    const lockedIn = moneyToLock(ret, this.drivers.rateCurrencyForDriver(holder));
     if (lockedIn) ret.lockedCurrency = lockedIn;
     ret.priceOrigin = 'computed';
     ret.driverPaid = false;
@@ -4717,7 +4714,7 @@ export class DispatchService {
       raisedBy: c.raisedBy,
       senderName: names.sender,
       ...(names.carrier ? { carrierName: names.carrier } : {}),
-      ...(f.billed ? { carriage: f.billed.gross, currency: NETWORK_CURRENCY } : f.lockedPrice != null ? { carriage: f.lockedPrice, currency: NETWORK_CURRENCY } : {}),
+      ...(f.billed ? { carriage: f.billed.gross, currency: carriageCurrencyOf(f) } : f.lockedPrice != null ? { carriage: f.lockedPrice, currency: carriageCurrencyOf(f) } : {}),
       // CL1 — the term, and who it gives standing to. An operator awarding money should see which party owns
       // the loss and why, not just who happened to file.
       ...(f.incoterm ? { incoterm: f.incoterm, claimant: this.claimantOf(f).party, standingWhy: this.claimantOf(f).why } : {}),

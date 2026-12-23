@@ -40,12 +40,13 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "To see who works where: At a glance, then Network staff. The Countries column lists each person’s countries, or Every country.",
       "A new colleague is asked for in named countries, under The countries they work in. Only countries you work in yourself are offered, and Every country only to somebody who works in every country. A second member of staff approves the account with its countries.",
       "To change somebody’s countries: press Change countries beside them, add or take away countries, and press Ask for this change. Nothing changes until a second member of staff approves it; the person is then signed out, and signs in again to work in the new countries.",
-      "Working in more than one country? Country, beside your name, narrows your lists to one of them. A record of another of your countries still opens. The choice is kept on this computer until you sign out."
+      "Working in more than one country? Country, beside your name, narrows your lists to one of them, and the money too: At a glance and the ledger on the Money screen then say that country’s money alone. With several countries in view, each one’s money is on a line with its name. A record of another of your countries still opens. The choice is kept on this computer until you sign out."
     ],
     notes: [
       "A change that only takes countries away from somebody they may approve themselves: fewer countries is never a way in. A change that adds a country is always somebody else’s to approve.",
       "A load across a border belongs to both its countries, and staff of either see it.",
-      "Figures across every country, settings that bind every country, and screens not yet split by country open only for somebody who works in every country.",
+      "At a glance, the map of shops, the lanes and the ledger are worked out over your own countries only. Money is never added up across countries.",
+      "Other figures across every country, settings that bind every country, and screens not yet split by country open only for somebody who works in every country.",
       "What staff opened is noted with the country of what was opened.",
       "An account from before countries works in every country, as one from before roles holds all four. The first account the setup key makes works in every country."
     ]

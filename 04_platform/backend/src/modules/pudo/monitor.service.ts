@@ -1,12 +1,15 @@
 import { Injectable, Optional } from '@nestjs/common';
+import { StaffCountryRegistry } from '../../foundation/auth/staff-country.registry';
+import type { RecordKind } from '../../foundation/auth/staff-country-sources';
+import { EVERY_COUNTRY, reaches } from '../../foundation/auth/staff-countries';
 import { AgentService } from './agent.service';
 import { ParcelService, dueShown } from './parcel.service';
 import { CorridorService } from './corridor.service';
-import { WalletGateService } from './wallet-gate.service';
+import { agentLedgerCurrencyOf, WalletGateService } from './wallet-gate.service';
 import { DispatchService } from './dispatch.service';
 import { ToteService } from './tote.service';
 import { FINDING_WORDS } from './tamper.types';
-import { isCollectable, type Parcel } from './pudo.types';
+import { isCollectable, type Parcel, type PudoLedgerEntry } from './pudo.types';
 import { scanSaid, scanShown } from './load-shown';
 import type { SayWhy } from './notice-words/refuse';
 
@@ -29,7 +32,7 @@ import { FleetService } from './fleet.service';
 import { DriverService } from './driver.service';
 import { ShopChoiceService } from './shop-choice.service';
 import { unconfirmedPast } from './hub-down.types';
-import { AGENT_ONLINE_H, CARGO_AFTER_SHIFT_MIN, CONNECTIVITY_LOSS_H, GHOST_BUS_H, NETWORK_CURRENCY, NOT_SEEN_H, STAGNANT_INVENTORY_H , NEVER_DROPPED_H, UNCOLLECTED_H} from './pudo.config';
+import { AGENT_ONLINE_H, CARGO_AFTER_SHIFT_MIN, CONNECTIVITY_LOSS_H, GHOST_BUS_H, NOT_SEEN_H, STAGNANT_INVENTORY_H , NEVER_DROPPED_H, UNCOLLECTED_H} from './pudo.config';
 import { hoursAtHub, overDwell, waitedLongForDriver, waitingForDriverSince } from './hub-attention';
 import { LeftAboardService } from './left-aboard.service';
 import type { LeftAboardWhy } from './pudo.types';
@@ -91,7 +94,25 @@ export class MonitorService {
     @Optional() private readonly shopChoices?: ShopChoiceService,
     // 2026-12-17 — bags kept aboard when a shift ended, with why (E13): a line from the next morning, not half an hour after.
     @Optional() private readonly leftAboard?: LeftAboardService,
+    // 2026-12-23 — which countries a record touches, for figures worked out over the reader's own (staff-country.registry.ts).
+    @Optional() private readonly countries?: StaffCountryRegistry,
   ) {}
+
+  /**
+   * 2026-12-23 — THE RECORDS A READER'S FIGURES ARE WORKED OUT OVER (the owner: "always specific per country"): with no scope, all of
+   * them; else those that touch one of its countries, by the same rule their lists are kept to. A record whose country cannot be told is
+   * nobody's but somebody's who works everywhere.
+   */
+  private touches(scope: readonly string[] | null, kind: RecordKind, id: string | undefined, held?: unknown): boolean {
+    if (!scope) return true;
+    const touched = this.countries?.countriesOf(kind, id, held);
+    return Boolean(touched && (touched.includes(EVERY_COUNTRY) || reaches(scope, touched)));
+  }
+
+  /** The parcels of a reader's countries, for a figure another service adds up (JourneyPlanService.lanes). */
+  parcelsWithin(scope: readonly string[] | null): (p: Parcel) => boolean {
+    return (p) => this.touches(scope, 'parcel', p.parcelId, p);
+  }
 
   /** Time-window auto-flags — 'what's on fire' (Ch 14). */
   flags(): PudoFlag[] {
@@ -375,32 +396,41 @@ export class MonitorService {
     return { handling, stuck, onTimeRate: handling ? Math.round((1 - stuck / handling) * 100) / 100 : 1 };
   }
 
-  /** Operator dashboard — answers 'is the network moving / are agents online / is money flowing / what's on fire' in 5s. */
-  dashboard() {
-    const allAgents = this.agents.list();
+  /**
+   * Operator dashboard — answers 'is the network moving / are agents online / is money flowing / what's on fire' in 5s.
+   * 2026-12-23 — over the countries of whoever reads it (`scope`; null, all of them), its money a line per country.
+   */
+  dashboard(scope: readonly string[] | null = null) {
+    const mine = this.parcelsWithin(scope);
+    const shop = (did: string) => this.touches(scope, 'agent', did);
+    const allAgents = this.agents.list().filter((a) => shop(a.did));
     const online = allAgents.filter((a) => hoursSince(a.lastPingAt) <= AGENT_ONLINE_H).length;
     const active = allAgents.filter((a) => a.status === 'ACTIVE').length;
-    const inTransit = this.parcels.list({ status: 'On_Bus' }).length;
+    const inTransit = this.parcels.list({ status: 'On_Bus' }).filter(mine).length;
     const statusMix: Record<string, number> = {};
-    for (const p of this.parcels.list()) statusMix[p.status] = (statusMix[p.status] ?? 0) + 1;
+    for (const p of this.parcels.list().filter(mine)) statusMix[p.status] = (statusMix[p.status] ?? 0) + 1;
     // The archived ones counted too (2026-11-29): the mix is of every parcel there has been.
-    const old = this.parcels.archivedSummary('status-mix', (parcels) => {
-      const mix: Record<string, number> = {};
-      for (const p of parcels) mix[p.status] = (mix[p.status] ?? 0) + 1;
-      return mix;
+    // Kept by the countries each touches ("KE", "KE NL"), so one summary answers every reader and a parcel between two is counted once.
+    const old = this.parcels.archivedSummary('status-mix-by-countries', (parcels) => {
+      const by: Record<string, Record<string, number>> = {};
+      for (const p of parcels) {
+        const mix = (by[(this.countries?.countriesOf('parcel', p.parcelId, p) ?? []).sort().join(' ')] ??= {});
+        mix[p.status] = (mix[p.status] ?? 0) + 1;
+      }
+      return by;
     });
-    for (const [status, n] of Object.entries(old)) statusMix[status] = (statusMix[status] ?? 0) + n;
-    const flags = this.flags();
+    for (const [touched, mix] of Object.entries(old)) {
+      if (scope && !reaches(scope, touched.split(' '))) continue;
+      for (const [status, n] of Object.entries(mix)) statusMix[status] = (statusMix[status] ?? 0) + n;
+    }
+    const flags = this.flags().filter((f) => this.touches(scope, 'flag-subject', f.subject));
     return {
       parcelsInTransit: inTransit,
       agentsOnline: online,
       agentsTotal: allAgents.length,
       agentRetention: allAgents.length ? Math.round((active / allAgents.length) * 100) / 100 : 0,
-      // The home money's float, and — as finance() — every money's: a float said with no money is a number
-      // pretending to be money, and one country's float is not the network's (2026-10-25).
-      systemFloat: this.gate.float(),
-      floats: this.gate.floats(),
-      currency: NETWORK_CURRENCY,
+      // A line per country, in its own money: one country's float is not the network's (2026-10-25), and no network money is said (12-23).
+      floats: this.gate.floats(shop),
       criticalAlerts: flags.length,
       statusMix,
       flags,
@@ -408,29 +438,41 @@ export class MonitorService {
     };
   }
 
-  /** Finance health — float, today's revenue (FEE), and the typed ledger roll-up. */
-  finance() {
+  /**
+   * Finance health — float, today's fees, and the latest lines of the register, over the reader's countries (`scope`; null, all of them).
+   * 2026-12-23 — today's fees are a line per country in its own money: they were added up across moneys and called the network's.
+   */
+  finance(scope: readonly string[] | null = null) {
     const today = new Date().toISOString().slice(0, 10);
-    const fees = this.gate.entries({ type: 'FEE' }).filter((e) => e.at.startsWith(today));
-    const todayRevenue = Math.round(fees.reduce((s, e) => s + e.amount, 0) * 100) / 100;
+    const fees = new Map<string, { country?: string; currency: string; amount: number }>();
+    const recentLedger: Array<PudoLedgerEntry & { country?: string }> = [];
+    let feeCount = 0;
+    for (const e of this.gate.entries()) {
+      const feeToday = e.type === 'FEE' && e.at.startsWith(today);
+      if (!feeToday && recentLedger.length >= 20) continue;
+      const country = this.gate.countryOfLine(e);
+      if (scope && !(country && reaches(scope, [country]))) continue;
+      if (recentLedger.length < 20) recentLedger.push({ ...e, ...(country ? { country } : {}) });
+      if (!feeToday) continue;
+      feeCount += 1;
+      const currency = agentLedgerCurrencyOf(e);
+      const line = fees.get(`${country ?? ''} ${currency}`) ?? { ...(country ? { country } : {}), currency, amount: 0 };
+      line.amount = Math.round((line.amount + e.amount) * 100) / 100;
+      fees.set(`${country ?? ''} ${currency}`, line);
+    }
     return {
-      // The home currency's float, and every currency's — see WalletGateService.floats(). A screen that
-      // can show more than one number shows `floats`; `systemFloat` is the single figure for the one
-      // that cannot, and it is one currency rather than a total across them.
-      systemFloat: this.gate.float(),
-      floats: this.gate.floats(),
-      currency: NETWORK_CURRENCY,
-      todayRevenue,
-      feeCount: fees.length,
-      recentLedger: this.gate.entries().slice(0, 20),
+      floats: this.gate.floats((did) => this.touches(scope, 'agent', did)),
+      todayFees: [...fees.values()].sort((a, b) => (a.country ?? '').localeCompare(b.country ?? '') || a.currency.localeCompare(b.currency)),
+      feeCount,
+      recentLedger,
       at: new Date().toISOString(),
     };
   }
 
   /** PUDO coverage heatmap (Ch 14 Map): every registered node + its operational state, plus density
    *  cells — the spatial picture that feeds journey-leg planning. */
-  heatmap() {
-    const points = this.agents.list().filter((a) => a.location).map((a) => {
+  heatmap(scope: readonly string[] | null = null) {
+    const points = this.agents.list().filter((a) => a.location && this.touches(scope, 'agent', a.did)).map((a) => {
       const offline = hoursSince(a.lastPingAt) > CONNECTIVITY_LOSS_H;
       const state = a.status !== 'ACTIVE' ? 'inactive' : a.openState === 'closed' ? 'closed' : offline ? 'inactive' : 'open';
       return { lat: a.location.lat, lng: a.location.lng, shopName: a.shopName, zone: a.zone, state, status: a.status };

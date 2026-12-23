@@ -859,41 +859,46 @@ export class WalletGateService {
   }
 
   /**
-   * The pre-paid liability the network is carrying in shop floats — PER CURRENCY.
+   * The pre-paid liability the network is carrying in shop floats — PER COUNTRY, each in its own money.
    *
-   * It used to be one number: every shop's balance added together. That was correct while every shop
-   * stood in one country, and it silently stopped being correct the day a second sister existed — a
-   * shilling balance and a birr balance summed into a figure denominated in nothing. Nobody would ever
-   * see it go wrong, which is exactly the failure the money model refuses everywhere else: you may
-   * compare across sisters, you may never total across them.
+   * It used to be one number: every shop's balance added together, a shilling balance and a birr balance
+   * summed into a figure denominated in nothing. You may compare across sisters, you may never total across
+   * them. 2026-12-23 — and never one country's told as the network's (the owner, whose Overview said KES
+   * under the Netherlands: "that should not be general but always specific per country"): two countries that
+   * share a money are two lines, and there is no "home" figure any more. `within`: only these shops.
    *
    * The sister a shop belongs to decides its money, and that is where the currency comes from.
    */
-  floats(): Array<{ currency: string; amount: number }> {
-    const byCurrency = new Map<string, number>();
+  floats(within: (shopDid: string) => boolean = () => true): Array<{ country: string; currency: string; amount: number }> {
+    const byCountry = new Map<string, { country: string; currency: string; amount: number }>();
     for (const agent of this.agents.list()) {
+      if (!within(agent.did)) continue;
       // A shop we hold no float for adds nothing to the float we hold. Skipped, not counted as zero — and
       // skipped BEFORE its sister is asked for, because asking throws where none exists, and one shop in a
       // matching-only country would otherwise take the whole money screen down (the P2 defect, again).
       const entityId = this.agents.entityIdOrNone(agent);
       if (!entityId) continue;
       const currency = this.entities.get(entityId).currency ?? NETWORK_CURRENCY;
-      byCurrency.set(currency, (byCurrency.get(currency) ?? 0) + (this.agents.balance(agent.did) ?? 0));
+      const country = this.agents.countryOf(agent);
+      const line = byCountry.get(`${country} ${currency}`) ?? { country, currency, amount: 0 };
+      line.amount += this.agents.balance(agent.did) ?? 0;
+      byCountry.set(`${country} ${currency}`, line);
     }
-    return [...byCurrency.entries()]
-      .map(([currency, amount]) => ({ currency, amount: Math.round(amount * 100) / 100 }))
-      .sort((a, b) => a.currency.localeCompare(b.currency));
+    return [...byCountry.values()]
+      .map((f) => ({ ...f, amount: Math.round(f.amount * 100) / 100 }))
+      .sort((a, b) => a.country.localeCompare(b.country) || a.currency.localeCompare(b.currency));
   }
 
   /**
-   * The float in the NETWORK's own currency, for the one caller that can only hold a single figure.
-   *
-   * Deliberately not "the total": a total across currencies is a number that is wrong in a way nobody
-   * can see. This is one currency's float, named as such, and everything that can show more shows
-   * `floats()` instead.
+   * 2026-12-23 — THE COUNTRY A LINE OF THE REGISTER IS IN: the company's whose books it was posted to (or a partner's that owes it), else
+   * its shop's. Undefined where none can be told: such a line is read only by somebody who works in every country.
    */
-  float(): number {
-    return this.floats().find((f) => f.currency === NETWORK_CURRENCY)?.amount ?? 0;
+  countryOfLine(e: PudoLedgerEntry): string | undefined {
+    const entityId = (e.entryId ? this.books.entry(e.entryId)?.entityId : undefined) ?? e.owedBy?.entityId;
+    const company = entityId ? this.entities.find(entityId)?.jurisdiction : undefined;
+    if (company) return company;
+    const shop = e.did ? this.agents.find(e.did) : undefined;
+    return shop ? this.agents.countryOf(shop) : undefined;
   }
 
   /**

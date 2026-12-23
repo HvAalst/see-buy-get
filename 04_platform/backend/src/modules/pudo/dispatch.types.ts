@@ -942,10 +942,10 @@ export class Freight {
   // shipper charge at claim ('billed' paid | 'billing_failed' known shipper short of prepaid funds, a debt to
   // collect | 'unpaid' bulletin freight settled off-platform); driverPaid tracks the driver payout at delivery.
   lockedPrice?: number;
-  /** The money `lockedPrice` is in, frozen with it at the claim: that of the company paying the carrier then. A
-   *  carrier can move to a fleet in another country, and a price read in today's money would change its meaning
-   *  after the fact. Absent where no company of ours pays the carrier, and on a haul locked before this existed —
-   *  read then, as it always was, in the network's money. */
+  /** The money the driver is paid `lockedPrice` in, frozen with it at the claim: that of the company paying the carrier
+   *  then — or, where the shipper pays the driver, the load's own (load-money.ts moneyToLock, 2026-12-23). A carrier can
+   *  move to a fleet in another country, and a price read in today's money would change its meaning after the fact.
+   *  Read through lockedCurrencyOf, and the note's box 20 through carriageCurrencyOf. */
   lockedCurrency?: string;
   priceBreakdown?: PriceBreakdown;
   /** FB0c — where lockedPrice came from. 'computed' (or absent, for anything locked before FB0c) means it IS

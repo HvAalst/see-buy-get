@@ -117,9 +117,11 @@ describe('staff separated by country, over the wire', () => {
     await http().get('/v1/sbg/presence/ZM').set(bearer(zara.token)).expect(200);
     await http().get('/v1/sbg/presence/MW').set(bearer(zara.token)).expect(404);
 
-    // The figures across every country are the network's as a whole.
-    expect((await http().get('/v1/sbg/dashboard').set(bearer(zara.token)).expect(403)).body.detail).toMatch(/work in every country/);
-    await http().get('/v1/sbg/dashboard').set(bearer(firstToken)).expect(200);
+    // 2026-12-23 — the Overview, the ledger, the map and the lanes are worked out over her country (another-countrys-money.e2e-spec.ts);
+    // what is still added up across every country is for somebody who works in every country.
+    for (const path of ['/v1/sbg/dashboard', '/v1/sbg/finance', '/v1/sbg/heatmap', '/v1/sbg/network/plan-vs-actual']) await http().get(path).set(bearer(zara.token)).expect(200);
+    expect((await http().get('/v1/sbg/pilot').set(bearer(zara.token)).expect(403)).body.detail).toMatch(/work in every country/);
+    await http().get('/v1/sbg/pilot').set(bearer(firstToken)).expect(200);
 
     // 2026-11-03 — the console's daily screens, split (the owner: "Daily screens now"): she opens each, and sees her
     // country's rows only; a record of no country she can tell answers as one that does not exist.

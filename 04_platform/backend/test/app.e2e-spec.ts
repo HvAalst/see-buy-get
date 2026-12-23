@@ -738,7 +738,7 @@ describe('GLOS backend (e2e)', () => {
     // Operator dashboard reflects the float + activity.
     const dash = await request(http).get('/v1/sbg/dashboard').set(auth).expect(200);
     expect(dash.body.agentsTotal).toBeGreaterThanOrEqual(2);
-    expect(dash.body.systemFloat).toBeGreaterThan(0);
+    expect(dash.body.floats.find((f: { country: string }) => f.country === 'KE').amount).toBeGreaterThan(0);
 
     // Graduation: the PUDO parcel is now visible on the GLOS spine — M7 control tower + M4 timeline.
     const twin = await request(http).get('/v1/control-tower/twin/shipments/E2E-QR-1').set(auth).expect(200);

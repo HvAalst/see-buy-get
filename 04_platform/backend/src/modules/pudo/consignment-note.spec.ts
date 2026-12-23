@@ -482,12 +482,15 @@ describe('the consignment note', () => {
 
   /* 2026-12-22 — the owner, of a load in the Netherlands: "On the CMR it says: to be paid by 7 KES which is EUR in the
      Netherlands", "on box 1 of the CMR it stated that there was no sender address", and a label the sender may switch on. */
-  it('says the carriage in the money it was agreed in: frozen at the claim, else the poster’s, else the pickup country’s', () => {
+  it('says the carriage in the money it was agreed in: the poster’s, else the pickup country’s, whoever drives it', () => {
     const said = (over: object) => service.build(base({ lockedPrice: 7, ...over } as never)).carriage.currency;
     expect(said({ pickupCountry: 'NL', destCountry: 'NL' })).toBe('EUR');
     expect(said({ pickupCountry: 'NL', destCountry: 'NL', shipperDid: undefined })).toBe('EUR');
     expect(said({ pickupCountry: 'NL', postedCurrency: 'GBP' })).toBe('GBP');
-    expect(said({ pickupCountry: 'NL', postedCurrency: 'GBP', lockedCurrency: 'EUR' })).toBe('EUR');
+    expect(said({ pickupCountry: 'NL', postedCurrency: 'GBP', lockedCurrency: 'EUR' })).toBe('GBP');
+    // 2026-12-23 — "Box 20 still reads KES 7": the driver's company was Kenyan.
+    expect(said({ pickupCountry: 'NL', settlement: 'between_parties', shipperDid: undefined, lockedCurrency: 'KES' })).toBe('EUR');
+    expect(said({ pickupCountry: 'NL', lockedCurrency: 'KES' })).toBe('EUR');
     expect(said({ pickupCountry: undefined })).toBe('KES');
     const html = service.htmlFor(service.build(base({ lockedPrice: 7, pickupCountry: 'NL', destCountry: 'NL' })));
     expect(html).toContain('EUR');

@@ -310,8 +310,8 @@ function ShelfUse({ shelf }: { shelf: ShelfView }) {
   return (
     <>
       <p class="chint">
-        <span class="twr-bar" aria-hidden="true">
-          <span class="twr-bar__fill" style={`width:${use.percent}%`} />
+        <span class="twr-share" aria-hidden="true">
+          <span class="twr-share__fill" style={`width:${use.percent}%`} />
         </span>{' '}
         {t('tower.files.used', { used: fileSize(shelf.usedBytes), quota: fileSize(shelf.quotaBytes), percent: use.percent })}
       </p>

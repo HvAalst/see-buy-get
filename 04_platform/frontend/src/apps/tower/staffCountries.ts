@@ -45,12 +45,13 @@ export function waitingCountries(
 /**
  * THE COUNTRIES THE READER CAN PICK TO READ THEIR LISTS IN: their own when they work in more than one; for somebody
  * who works in every country, the countries the network knows (its companies and where it stands). One country is
- * nothing to pick — the reader is already in it.
+ * nothing to pick — the reader is already in it — unless it is the one `picked`: then there is every country to go back to.
  */
-export function pickable(mine: readonly string[] | undefined, known: ReadonlyArray<string | undefined>): string[] {
-  const codes = holdsEvery(mine) ? known.filter((c): c is string => typeof c === 'string' && /^[A-Z]{2}$/.test(c)) : [...mine!];
+export function pickable(mine: readonly string[] | undefined, known: ReadonlyArray<string | undefined>, picked: string | null = null): string[] {
+  const every = holdsEvery(mine);
+  const codes = every ? [...known, picked].filter((c): c is string => typeof c === 'string' && /^[A-Z]{2}$/.test(c)) : [...mine!];
   const unique = [...new Set(codes)].sort();
-  return unique.length > 1 ? unique : [];
+  return unique.length > 1 || (every && picked) ? unique : [];
 }
 
 /** Where the picked country is kept on this computer — a convenience of the reader's, never a grant. */

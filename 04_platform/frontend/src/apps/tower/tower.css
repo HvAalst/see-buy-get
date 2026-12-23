@@ -759,8 +759,56 @@
   color: var(--tx3);
 }
 
-/* A share, as a bar you can compare across rows AND a number you can quote down a phone. */
-.twr-bar {
+/* Money of several countries in one tile: a line each, its name before it. */
+.twr-kpi__lines {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font);
+  font-size: var(--c-fs-sm);
+  line-height: 1.4;
+}
+
+.twr-kpi__lines li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+/* A name too long for its line leaves its figure under it, still at the end of the tile. */
+.twr-kpi__lines b {
+  margin-inline-start: auto;
+}
+
+.twr-kpi__lines span {
+  font-weight: 400;
+  color: var(--tx3);
+}
+
+.twr-kpi__none {
+  font-family: var(--font);
+  font-size: var(--c-fs);
+  font-weight: 400;
+  color: var(--tx3);
+}
+
+/* The ledger's money where several countries are in view: a line each. */
+.twr-ledgerlines {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0 16px 12px;
+  list-style: none;
+  font-size: var(--c-fs-sm);
+  color: var(--tx2);
+}
+
+/* A share, as a bar you can compare across rows AND a number you can quote down a phone. Its own name (2026-12-23): the search bar at
+   the top took `twr-bar`, and its looks with it. */
+.twr-share {
   display: inline-block;
   width: 120px;
   height: 8px;
@@ -770,7 +818,7 @@
   vertical-align: middle;
 }
 
-.twr-bar__fill {
+.twr-share__fill {
   display: block;
   height: 100%;
   background: var(--blue);

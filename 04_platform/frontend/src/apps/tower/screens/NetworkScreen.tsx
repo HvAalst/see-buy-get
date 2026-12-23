@@ -4,7 +4,7 @@ import { HubsStoppedFold, SiteStopStaff } from './SiteStopStaff';
 import { PlacedFromAddressLine } from './PlacedFromAddress';
 import { SiteNameStaff } from './SiteNameStaff';
 import { FleetVehiclesStaff } from './VehicleOrderStaff';
-import { Fragment } from 'preact';
+import { Fragment, type ComponentChildren } from 'preact';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { credentialAge } from '../../../shared/account/password';
 import { resetTwoStep, sendStaffLink, stopStaffRemoval, type StaffInvited, type StaffRow } from '../api';
@@ -40,13 +40,14 @@ import {
   type AgentRow,
   type HubRow,
 } from '../network';
-import { amount, floatsLine } from '../queues';
+import { amount } from '../queues';
+import { countryInView, moneyLines } from '../countryMoney';
 import { fleetStatusWord, fleetSystemWords, rotateDoneKey, type FleetSystemCounts } from '../fleets';
 import { askedLine, linkWords, opensItself, staffAddWay, staffFoldHint, staffListOf, waitingActions, waitingLine, waitingRoles, type StaffWaiting } from '../staff';
 import { holds, ROLE_WORDS, rolesOf, STAFF_ROLES, type StaffRole } from '../staffRoles';
 import { countriesWords, givable, holdsEvery, waitingCountries, EVERY_COUNTRY } from '../staffCountries';
 import { countryNameOf, type CatalogueCountry } from '../presence';
-import type { TowerActions, TowerState } from '../useTowerApp';
+import type { DashboardView, TowerActions, TowerState } from '../useTowerApp';
 import type { SbgError } from '../../../lib/sbg';
 
 /**
@@ -256,8 +257,8 @@ export function NetworkScreen({ state, actions, askedHub, onAskedHubSeen, askedS
           label={t('tower.network.kpi.shopsOnline', { hours: AGENT_OFFLINE_H })}
           value={state.agents ? `${checkedIn(state.agents, now).online}/${checkedIn(state.agents, now).total}` : '—'}
         />
-        {/* Each money's float, one figure each: "Money across shop floats" was the home money's alone, said bare. */}
-        <Kpi label={t('tower.network.kpi.float')} value={d ? floatsLine(d) : '—'} />
+        {/* 2026-12-23 — always a country's: the one in view alone, or each on a line with its name. Never the network's money. */}
+        <Kpi label={t('tower.network.kpi.float')} value={d ? <Floats d={d} state={state} /> : '—'} />
         <Kpi label={t('tower.network.kpi.active')} value={d ? `${Math.round((d.agentRetention ?? 0) * 100)}%` : '—'} />
       </div>
 
@@ -285,8 +286,8 @@ export function NetworkScreen({ state, actions, askedHub, onAskedHubSeen, askedS
                   <td>
                     {/* A bar, and the number beside it: the bar is for comparing, the number is for
                         quoting to somebody on the phone. */}
-                    <span class="twr-bar">
-                      <span class="twr-bar__fill" style={`width:${Math.round(row.share * 100)}%`} />
+                    <span class="twr-share">
+                      <span class="twr-share__fill" style={`width:${Math.round(row.share * 100)}%`} />
                     </span>
                     <span class="ctbl__sub"> {Math.round(row.share * 100)}%</span>
                   </td>
@@ -646,7 +647,26 @@ function RecordPanel({ actions }: { actions: TowerActions }) {
 }
 
 /** One number, and what it is a number OF. A tile without its denominator is a tile nobody can act on. */
-function Kpi({ label, value, risk }: { label: string; value: string; risk?: boolean }) {
+/** What the shops hold, a country at a time (countryMoney.ts). */
+function Floats({ d, state }: { d: DashboardView; state: TowerState }) {
+  const t = useT();
+  const one = countryInView(state) !== null;
+  const lines = moneyLines({ floats: d.floats }, one, (code) => countryNameOf(code, state.catalogue));
+  if (!lines.length) return <span class="twr-kpi__none">{t('tower.money.noFloat')}</span>;
+  if (one) return <>{lines.map((l) => l.float).join(' · ')}</>;
+  return (
+    <ul class="twr-kpi__lines">
+      {lines.map((l) => (
+        <li key={l.key}>
+          <span>{l.where}</span>
+          <b>{l.float}</b>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Kpi({ label, value, risk }: { label: string; value: ComponentChildren; risk?: boolean }) {
   return (
     <div class={`twr-kpi${risk ? ' twr-kpi--risk' : ''}`}>
       <div class="twr-kpi__v">{value}</div>

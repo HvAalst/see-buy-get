@@ -7,7 +7,8 @@ import { kindsInUse, type RecordKind, type RowCountry } from './staff-country-so
  * `null` — there is no such record (the door then answers as it always did); `[]` — a record whose country is not known,
  * which only somebody who works in every country reaches.
  */
-export type CountryResolver = (id: string) => string[] | null;
+/** `held`: the record itself, where the asker has it in hand (an archived parcel, read once for a summary) — not looked up again. */
+export type CountryResolver = (id: string, held?: unknown) => string[] | null;
 
 /**
  * 2026-11-01 — WHICH COUNTRIES A RECORD TOUCHES, by kind (staff-country-sources.ts names the kinds). Each kind is answered
@@ -24,13 +25,13 @@ export class StaffCountryRegistry implements OnApplicationBootstrap {
   }
 
   /** The countries a record touches, upper-cased and each once; null when there is no such record. */
-  countriesOf(kind: RecordKind, id: string | undefined): string[] | null {
+  countriesOf(kind: RecordKind, id: string | undefined, held?: unknown): string[] | null {
     if (!id) return null;
     const resolver = this.resolvers.get(kind);
     if (!resolver) throw new Error(`No resolver for ${kind} records`);
     let found: string[] | null;
     try {
-      found = resolver(id);
+      found = resolver(id, held);
     } catch {
       // A getter that throws for a record it does not hold: no such record.
       return null;

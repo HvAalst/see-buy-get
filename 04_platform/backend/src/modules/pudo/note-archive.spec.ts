@@ -98,7 +98,8 @@ describe('the consignment-note archive', () => {
       confirmations: { sender: { by: 'Mama Sarah Shop', at: '2026-09-01T07:00:00.000Z', how: 'Confirmed electronically at posting' } },
       attempts: [],
     };
-    const dispatch = { requireFreightPublic: () => ({ freightId: 'frt_1', pickupLabel: 'Nairobi', destLabel: 'Kisumu', destCountry: 'KE' }) } as unknown as DispatchService;
+    const load: Record<string, unknown> = { freightId: 'frt_1', pickupLabel: 'Nairobi', destLabel: 'Kisumu', destCountry: 'KE' };
+    const dispatch = { requireFreightPublic: () => load, findFreight: () => load } as unknown as DispatchService;
     const notes = {
       build: () => boardNote,
       partiesOf: () => [SHIPPER, DRIVER, MANAGER],
@@ -127,6 +128,8 @@ describe('the consignment-note archive', () => {
       bookingId: booking.bookingId,
       docId: runDocId(run.departureId, booking.bookingId),
       setBoardNote: (n: ConsignmentNote) => void (boardNote = n),
+      boardNoteNow: () => boardNote,
+      load,
     };
   };
 
@@ -325,6 +328,32 @@ describe('the consignment-note archive', () => {
 
       setBoardNote({ ...(archive.version(boardDocId('frt_1'), 1, asShipper).note), carrier: { name: 'Note Haulage', plate: 'SOMETHING ELSE' } });
       expect(archive.html(boardDocId('frt_1'), 1, asShipper)).toContain('KDA 777N');
+    });
+
+    /* 2026-12-23 — the owner, of a load in the Netherlands: "Box 20 still reads KES 7". */
+    it('that says another money than the load’s own gets one more copy with box 20 put right, and the ones before it stay', async () => {
+      const { archive, bus, load, boardNoteNow, setBoardNote } = setUp();
+      const id = boardDocId('frt_1');
+      Object.assign(load, { pickupCountry: 'NL', settlement: 'between_parties', lockedCurrency: 'KES' });
+      setBoardNote({ ...boardNoteNow(), carriage: { amount: 7, currency: 'KES', paidBy: 'between-parties', note: 'Settled between them' } });
+      await bus.publish(GlosEvent.Pudo.FreightPickedUp, { freightId: 'frt_1' }, { source: 'test' });
+      await flush();
+      const before = archive.version(id, 1, asShipper);
+      // What the record says since does not come onto it: only box 20 is put right.
+      setBoardNote({ ...boardNoteNow(), carrier: { name: 'Note Haulage', plate: 'SOMETHING ELSE' } });
+
+      // As the server does at every start.
+      archive.onModuleDestroy();
+      archive.onModuleInit();
+      const after = archive.version(id, 0, asShipper);
+      expect(after).toMatchObject({ seq: 2, stage: 'taken_over', event: 'The money of box 20 was put right: EUR, not KES' });
+      expect(after.note).toEqual({ ...before.note, carriage: { ...before.note.carriage, currency: 'EUR' } });
+      expect(noteFingerprint(after.note)).toBe(after.sha256);
+      expect(archive.version(id, 1, asShipper).note.carriage.currency).toBe('KES');
+      expect(archive.version(id, 1, asShipper).sha256).toBe(before.sha256);
+      // Right, it is left alone: every start asks again.
+      expect(archive.putMoneyRight()).toEqual({ corrected: 0 });
+      expect(archive.document(id, asShipper).versions).toHaveLength(2);
     });
   });
 

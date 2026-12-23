@@ -38,6 +38,11 @@ describe('staff separated by country, in the console', () => {
     expect(pickable(['KE'], [])).toEqual([]);
     expect(pickable(['NL', 'KE'], [])).toEqual(['KE', 'NL']);
     expect(pickable(['*'], ['NL', 'KE', 'KE', undefined, 'sbg'])).toEqual(['KE', 'NL']);
+    // 2026-12-23 — picked, the one country is still a choice: beside it stands every country, the way back.
+    expect(pickable(['*'], ['NL'], 'NL')).toEqual(['NL']);
+    expect(pickable(['*'], [], 'UG')).toEqual(['UG']);
+    expect(pickable(['*'], ['NL'])).toEqual([]);
+    expect(pickable(['NL'], ['NL', 'KE'], 'NL')).toEqual([]);
     keepPick('NL');
     expect(rememberedPick(['KE', 'NL'])).toBe('NL');
     expect(rememberedPick(['KE'])).toBeNull();

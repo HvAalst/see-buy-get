@@ -111,6 +111,15 @@ export class StaffCountryInterceptor implements NestInterceptor {
 }
 
 /**
+ * 2026-12-23 — THE COUNTRIES A FIGURE IS WORKED OUT OVER for whoever asks: a named member of staff's own, or the one of them their
+ * picker names; null — every country — for one who works everywhere and picked nothing, and for the setup key on a laptop. For a door
+ * that adds up (the Overview, the money ledger, the lanes): what it sums cannot be taken out of its answer afterwards.
+ */
+export function readerScope(actor: IntrospectionResult | undefined, req: { header(name: string): string | undefined } | undefined): readonly string[] | null {
+  return actor?.staffCountries ? pickedScope(req?.header(COUNTRY_PICKED_HEADER), actor.staffCountries) : null;
+}
+
+/**
  * The countries a list is kept to: the one picked, when the reader works there (or everywhere); otherwise all of the
  * reader's — or none at all (null) for somebody who works in every country and picked nothing.
  */

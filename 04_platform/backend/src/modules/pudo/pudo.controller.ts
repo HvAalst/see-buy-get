@@ -120,7 +120,7 @@ import { namedStaff, staffOf } from './staff-of';
 import { bagsOvernightOf, criminalRecordAsked, unclaimedRuleOf, type BagsOvernight } from './country-checklist';
 import { ClosedFleetSettlementService } from './closed-fleet-settlement.service';
 import { ClosedFleetsHeld, FinalSettlementApproveDto, FinalSettlementDeclineDto, FinalSettlementProposeDto, FinalSettlementShown } from './closed-fleet-settlement.types';
-import { COUNTRY_PICKED_HEADER, pickedScope } from '../../foundation/auth/staff-country.interceptor';
+import { COUNTRY_PICKED_HEADER, pickedScope, readerScope } from '../../foundation/auth/staff-country.interceptor';
 import { SetupKeyMay, setupKeyOutsideSandbox } from '../../foundation/auth/setup-key';
 import { sameSigner, type Signer } from '../../foundation/entity/same-person';
 import { RenewedIdService } from './renewed-id.service';
@@ -625,9 +625,9 @@ export class SbgController {
   @Roles('operator')
   @Get('network/plan-vs-actual')
   @ApiQuery({ name: 'days', required: false })
-  planVersusActual(@Query('days') days?: string) {
+  planVersusActual(@Query('days') days?: string, @Actor() actor?: IntrospectionResult, @Req() req?: { header(name: string): string | undefined }) {
     const window = Math.min(Math.max(Math.round(Number(days)) || 30, 1), 365);
-    return { days: window, lanes: this.journeyPlans?.lanes(window) ?? [] };
+    return { days: window, lanes: this.journeyPlans?.lanes(window, Date.now(), this.monitor.parcelsWithin(readerScope(actor, req))) ?? [] };
   }
 
   /**
@@ -7399,8 +7399,8 @@ export class SbgController {
 
   @Roles('operator')
   @Get('dashboard')
-  dashboard() {
-    return this.monitor.dashboard();
+  dashboard(@Actor() actor?: IntrospectionResult, @Req() req?: { header(name: string): string | undefined }) {
+    return this.monitor.dashboard(readerScope(actor, req));
   }
 
   @Roles('operator')
@@ -7460,8 +7460,8 @@ export class SbgController {
   /** PUDO coverage heatmap — points + density + open/closed counts (feeds journey-leg planning). */
   @Roles('operator')
   @Get('heatmap')
-  heatmap() {
-    return this.monitor.heatmap();
+  heatmap(@Actor() actor?: IntrospectionResult, @Req() req?: { header(name: string): string | undefined }) {
+    return this.monitor.heatmap(readerScope(actor, req));
   }
 
   // --- routing: first-mile node + leg computation ---
@@ -7483,8 +7483,8 @@ export class SbgController {
   /** Network revenue / float / ledger — operator only. A field token must never read this. */
   @Roles('operator')
   @Get('finance')
-  finance() {
-    return this.monitor.finance();
+  finance(@Actor() actor?: IntrospectionResult, @Req() req?: { header(name: string): string | undefined }) {
+    return this.monitor.finance(readerScope(actor, req));
   }
 
   // --- S34b: freight market pulse (dynamic pricing insight + operator surge overrides) ---

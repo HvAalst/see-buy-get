@@ -269,14 +269,16 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'POST rails/funding/held/:id/release': record('held-payment', 'id'),
   'POST rails/funding/held/:id/refuse': record('held-payment', 'id'),
 
+  // 2026-12-23 — the Overview's figures, the money ledger, the map of shops and the lanes (the owner: "always specific per country. Staff
+  // of other countries need not see a currency that isn't theirs"): each worked out over the reader's countries, or the one picked.
+  'GET sbg/dashboard': network('worked out over the reader’s own countries only (pudo.controller.ts, readerScope)'),
+  'GET sbg/finance': network('worked out over the reader’s own countries only (pudo.controller.ts, readerScope)'),
+  'GET sbg/heatmap': network('worked out over the reader’s own countries only (pudo.controller.ts, readerScope)'),
+  'GET sbg/network/plan-vs-actual': network('worked out over the reader’s own countries only (pudo.controller.ts, readerScope)'),
   // figures across countries, the live stream, and the audit of reads: the network's as a whole for now
-  'GET sbg/dashboard': every(ACROSS),
-  'GET sbg/finance': every(ACROSS),
-  'GET sbg/heatmap': every(ACROSS),
   'GET sbg/pilot': every(ACROSS),
   'GET sbg/market-pulse': every(ACROSS),
   'POST sbg/market-pulse/recompute': every(ACROSS),
-  'GET sbg/network/plan-vs-actual': every(ACROSS),
   // 2026-11-13 — staff are on no test list: they read the public map, what anybody may see.
   'GET sbg/network/points/mine': network('the public map: what anybody may see'),
   // 2026-11-15 — the held loads with a problem reported: each row in its pickup country; one load by its id.

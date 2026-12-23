@@ -51,10 +51,11 @@ describe('when the working day began on a shift', () => {
 
 describe('the money a job stands in (the owner’s phone: "7.00", and of what money was not said)', () => {
   const load = (more: Partial<Freight>) => ({ freightId: 'f', code: 'FRT-9', status: 'in_transit', lockedPrice: 7, pickupCountry: 'NL', ...more }) as Freight;
-  it('frozen at the claim; else, where the shipper pays, the carriage price’s own; and nothing where SeeBuyGet pays', () => {
+  it('where the shipper pays, the carriage price’s own; else what was frozen at the claim, and nothing where nothing was', () => {
     expect(jobCurrencyOf(load({ settlement: 'between_parties' }))).toBe('EUR');
     expect(jobCurrencyOf(load({ settlement: 'between_parties', postedCurrency: 'BGN' }))).toBe('BGN');
-    expect(jobCurrencyOf(load({ settlement: 'between_parties', postedCurrency: 'BGN', lockedCurrency: 'KES' }))).toBe('KES');
+    expect(jobCurrencyOf(load({ settlement: 'between_parties', postedCurrency: 'BGN', lockedCurrency: 'KES' }))).toBe('BGN');
+    expect(jobCurrencyOf(load({ lockedCurrency: 'KES' }))).toBe('KES');
     expect(jobCurrencyOf(load({}))).toBeUndefined();
     expect(driverJobRowOf(load({ settlement: 'between_parties' })).currency).toBe('EUR');
   });
