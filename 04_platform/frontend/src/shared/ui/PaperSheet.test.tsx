@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToString } from 'preact-render-to-string';
 import { t } from '../i18n';
+import { LOCALE_ENDONYMS, LOCALES } from '../i18n/locales';
 import type { Result, SbgError } from '../../lib/sbg';
 import type { NoteLinksState } from '../archive/useNoteLinks';
 import { fetchPaper, labelGot, pageGot, PaperSheet, paperOfBlob, sharePaper, type PaperGot, type PaperShare, type PaperState } from './PaperSheet';
@@ -205,7 +206,8 @@ describe('Print', () => {
 });
 
 describe('the note’s box names in another language, for who asks (the owner, 2026-12-23)', () => {
-  const OFFERS = NOTE.replace('<body>', `<body>${['nl', 'bg', 'fr'].map((l) => `<input class="in pick" type="checkbox" id="in-${l}">`).join('')}`);
+  const OTHERS = LOCALES.filter((l) => l !== 'en');
+  const OFFERS = NOTE.replace('<body>', `<body>${OTHERS.map((l) => `<input class="in pick" type="checkbox" id="in-${l}">`).join('')}`);
   const phoneKeeps = (v: string | null) => vi.stubGlobal('localStorage', { getItem: (k: string) => (k === 'sbg-paper-languages' ? v : null), setItem: () => undefined, removeItem: () => undefined });
   const button = (html: string, lang: string) => new RegExp(`<button[^>]*lang="${lang}"[^>]*>`).exec(html)?.[0] ?? '';
 
@@ -214,18 +216,18 @@ describe('the note’s box names in another language, for who asks (the owner, 2
     const html = renderToString(<PaperSheet state={shown(page(OFFERS))} />);
     expect(html).toContain(`<summary>${t('common.doc.languages')}</summary>`);
     expect(html.indexOf('paper__langs')).toBeLessThan(html.indexOf('paper__ground'));
-    for (const l of ['nl', 'bg', 'fr']) {
+    for (const l of OTHERS) {
       expect(button(html, l)).toContain('aria-pressed="false"');
       expect(button(html, l)).not.toContain('disabled');
     }
-    expect(html).toContain('Български');
+    for (const l of OTHERS) expect(html).toContain(LOCALE_ENDONYMS[l]);
     expect(html).not.toContain(' checked');
   });
 
   it('what was chosen for the last note is on for this one: said in the line, ticked in the pages, and a third is not offered', () => {
     phoneKeeps('nl,bg');
     const html = renderToString(<PaperSheet state={shown(page(OFFERS))} />);
-    expect(html).toContain(`<summary>${t('common.doc.languagesOn', { languages: 'Nederlands, Български' })}</summary>`);
+    expect(html).toContain(`<summary>${t('common.doc.languagesOn', { languages: OTHERS.filter((l) => l === 'nl' || l === 'bg').map((l) => LOCALE_ENDONYMS[l]).join(', ') })}</summary>`);
     expect(button(html, 'nl')).toContain('tapset__btn--on');
     expect(button(html, 'fr')).toContain('disabled');
     expect(html).toMatch(/id=(?:"|&quot;)in-nl(?:"|&quot;) checked/);
