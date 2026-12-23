@@ -12,6 +12,7 @@ import { ConversationList, ConversationSheet } from '../../../shared/conversatio
 import type { ChatThread } from '../../../shared/conversation/logic';
 import type { SbgClient } from '../../../lib/sbg';
 import { LoadLabels } from '../../../shared/LoadLabels';
+import { LoadContact, loadMoment } from '../../../shared/LoadContact';
 import { MyBookingsSection } from './MyBookingsSection';
 import { RefusalCard } from '../../../shared/RefusalCard';
 import { Abbreviated } from '../../../shared/ui/Abbr';
@@ -160,6 +161,7 @@ function PostedRow({ f, onOpen }: { f: PostedFreight; onOpen: () => void }) {
         {f.claim ? <span class="row__s">{claimLine(f.claim, t, f.currency)}</span> : null}
         {/* 2026-11-15 — who has it now, by the company carrying it (plan R1). */}
         {f.nowWith ? <span class="row__s">{nowWithLine(f.nowWith, t)}</span> : null}
+        {f.late?.late ? <span class="row__s row__s--warn">{t('common.load.late.late', { when: loadMoment(f.late.expectedAt) })}</span> : null}
         {/* FP6 — who has it, and what the shop said of them. */}
         {f.carrier ? <span class="row__s">{t('agent.freight.carrierLine', { driver: f.carrier.driverName ?? t('agent.freight.carrierUnknown'), plate: f.carrier.plate ?? '' })}</span> : null}
         {f.rating ? <span class="row__s">{t('agent.freight.ratedLine', { stars: f.rating.stars })}</span> : null}
@@ -259,6 +261,8 @@ function Prices({ load, state, actions, sbg }: { load: PostedFreight } & Freight
         </Card>
       ) : null}
 
+      {/* 2026-12-23 — later than it should be, its photographs, and a message to its driver. */}
+      <LoadContact load={load} sbg={sbg ?? null} />
       {/* 2026-12-22 — our label on each package, beside its consignment note: switched on until the goods are taken over. */}
       <LoadLabels sbg={sbg ?? null} freightId={load.freightId} code={load.code} labelled={load.labelled} open={load.labelsOpen} onChanged={() => void actions.loadPosted()} />
       <div class="btnrow">

@@ -214,6 +214,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'freight-delivery', apps: ['agent', 'driver'], group: 'freight', steps: 5, notes: ['note', 'why', 'note', 'note'] },
   { id: 'sender-instructions', apps: ['agent', 'driver', 'fleet', 'business'], group: 'freight', steps: 5, notes: ['note'] },
   { id: 'freight-tracking', apps: ['agent', 'send'], group: 'freight', steps: 3, notes: ['why', 'note', 'note'] },
+  // 2026-12-23 — the two sides of a load on the road: writing to each other, its photographs, and a load that should have arrived.
+  { id: 'load-on-the-road', apps: ['send', 'agent', 'driver', 'vendor', 'business'], group: 'freight', steps: 5, notes: ['note', 'note', 'note'] },
   { id: 'manager-dispatch', apps: ['fleet', 'driver'], group: 'freight', steps: 3, notes: ['why'] },
   { id: 'fleet-orders', apps: ['fleet'], group: 'freight', steps: 4, notes: ['note', 'note'] },
   { id: 'fleet-order-sheet', apps: ['fleet'], group: 'freight', steps: 5, notes: ['note', 'note', 'note', 'note'] },

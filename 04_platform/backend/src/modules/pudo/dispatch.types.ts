@@ -18,6 +18,8 @@ import { LoadSealView, SEAL_STATES, SealToFind, type SealState } from './load-se
 import { UnitHold } from './tamper.types';
 import { HubAtStop } from './hub-contact.types';
 import { HeldByAuthority, HeldOnTheWay } from './load-detention.types';
+import { FreightOverdue, LoadLate } from './load-overdue';
+import { LoadPhoto } from './load-photos';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { GeoPoint } from './pudo.types';
 import { CARGO_CLASS_CODES, CARGO_NATURES, CargoClass, CargoNature, EQUIPMENT, Equipment, VEHICLE_CAPABILITIES, VehicleCapability } from './cargo.types';
@@ -1071,6 +1073,8 @@ export class Freight {
   @ApiPropertyOptional({ type: DeliveryTiming }) deliveryTiming?: DeliveryTiming;
   /** What its shipper was last told about it running late, so that it is said once for the hour and once for the day. */
   @ApiPropertyOptional() lateTold?: { what: RunningLate; at: string };
+  /** 2026-12-23 — a load off the board that should have arrived: when its driver was asked, its sender told, and what the driver said (load-overdue.ts). */
+  @ApiPropertyOptional({ type: FreightOverdue }) overdue?: FreightOverdue;
   /**
    * WHO the network owed for this haul, and on whose books — fixed when it was accrued at delivery. A claim
    * upheld weeks later takes the money back from this same party: never from whichever fleet the driver has
@@ -1873,6 +1877,12 @@ export class PostedFreightRow {
   @ApiPropertyOptional() labelsOpen?: boolean;
   /** The carrier's reservations at taking over, and the sender's answer once given (CMR Art. 8(2)). */
   @ApiPropertyOptional() reservations?: { note: string; at: string; answer?: ReservationAnswer };
+  /** 2026-12-23 — the photographs its note names, opened through the load (GET dispatch/freight/:id/photos/:mediaId): the sender sees them, not only that they exist. */
+  @ApiPropertyOptional({ type: [LoadPhoto] }) photos?: LoadPhoto[];
+  /** 2026-12-23 — whoever sent it may write to the driver who has it: from when it is taken until seven days after delivery. */
+  @ApiPropertyOptional() canMessage?: boolean;
+  /** 2026-12-23 — past the time it was to arrive, or what its driver said of when it comes (load-overdue.ts). */
+  @ApiPropertyOptional({ type: LoadLate }) late?: LoadLate;
   /** FP3b — true while the sender may still claim: delivered, no claim yet, within the claim window. */
   canClaim: boolean;
   /** Held by the police, customs or another authority on the road, as its driver said: who and where, since when. */
@@ -2090,6 +2100,10 @@ export class Claimable {
   @ApiPropertyOptional({ type: FreightCollectAtHub }) collectAtHub?: FreightCollectAtHub;
   /** Held by the police, customs or another authority on the road, as its driver said: until they say it was let go. */
   @ApiPropertyOptional({ type: HeldByAuthority }) heldByAuthority?: HeldByAuthority;
+  /** 2026-12-23 — whoever sent it reads our messages: its driver may write to them from the load. */
+  @ApiPropertyOptional() canMessage?: boolean;
+  /** 2026-12-23 — past the time it was to arrive: its driver says, in one tap, whether it is delivered or when it comes. */
+  @ApiPropertyOptional({ type: LoadLate }) late?: LoadLate;
   ref: string; // toteCode | freightId — the API identifier the pickup/load/deliver calls use
   /** S32b — the human-readable reference to SHOW a driver (TOTE-042 / FRT-007). For a tote this equals ref;
    *  for freight ref is the opaque frt_… id, so the readable FRT-NNN code must ride separately. */

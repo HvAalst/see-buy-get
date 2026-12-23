@@ -55,6 +55,7 @@ export const EN_REFUSALS_BUSINESS = {
   'refuse.conversation.thisIsYourOwnLoad': 'This is your own load. People asking about it will appear in your conversations.',
   'refuse.conversation.onlyAnActiveDriverCan': 'Only an active driver can ask about a load',
   'refuse.conversation.thisLoadIsNoLonger': 'This load is no longer looking for a driver, so it is not open to new questions',
+  'refuse.conversation.thisLoadIsOver': 'This load is over, so a new conversation about it cannot be started. One already begun is still in your messages',
   'refuse.conversation.youHaveStartedConversationsToday': 'You have started {NEW_THREADS_PER_DAY} conversations today — answer the ones you have, and try again tomorrow',
   'refuse.conversation.parcelConversationsAreNotAvailable': 'Parcel conversations are not available here',
   'refuse.conversation.thisParcelHasNoCollection': 'This parcel has no collection shop yet, so there is nobody to talk to',

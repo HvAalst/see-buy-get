@@ -13,7 +13,7 @@ import type { Claimable } from './types';
 describe('the driver’s card, kept cold', () => {
   const claim = (over: Partial<Claimable>): Claimable => ({ kind: 'freight', ref: 'frt_1', code: 'FRT-1', status: 'claimed', pickupLabel: 'Kudu cold store', destLabel: 'Nakuru cold store', weightKg: 900, ...over }) as unknown as Claimable;
   const screen = (c: Claimable) =>
-    renderToString(<LoadsScreen state={{ vehicle: { vehicleClass: 'truck', capacityKg: 9000, plate: 'KDC 123C' }, driver: { badgeId: 'B-1' }, remaining: 8100, claims: [c], departures: [], held: {}, session: { currency: 'KES' }, busy: null, error: null } as unknown as DriverState} actions={{} as DriverActions} />);
+    renderToString(<LoadsScreen state={{ vehicle: { vehicleClass: 'truck', capacityKg: 9000, plate: 'KDC 123C' }, driver: { badgeId: 'B-1' }, remaining: 8100, claims: [c], departures: [], held: {}, coming: {}, session: { currency: 'KES' }, busy: null, error: null } as unknown as DriverState} actions={{} as DriverActions} />);
   const before = t('driver.loads.tempBeforePickup', { min: -25, max: -18 });
 
   it('says the range to keep, and to cool the body first, before the load is collected', () => {

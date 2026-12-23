@@ -1,7 +1,7 @@
 import { PasskeyOffer } from '../../shared/account/PasskeyOffer';
 import { AppsSheet } from '../../shared/ui/AppLauncher';
 import { readPhone } from './api';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useRegisterSW } from 'virtual:pwa-register/preact';
 import { onLaunch } from '../../shared/launch';
 import { AgreementGate } from '../../shared/documents/Agreement';
@@ -13,6 +13,8 @@ import { useWideScreen } from '../../shared/useWideScreen';
 import { SettingsSheet } from '../../shared/account/SettingsSheet';
 import { ShareSheet } from '../../shared/account/ShareSheet';
 import { InstallGuideSheet } from '../../shared/ui/InstallBar';
+import { LinkedChat } from '../../shared/conversation/LinkedChat';
+import { createConversationsApi } from '../../lib/sbg';
 import { useAccount } from '../../shared/account/useAccount';
 import { ConsoleMenu } from '../tower/ConsoleMenu';
 import { ImportsScreen } from '../tower/screens/ImportsScreen';
@@ -92,6 +94,8 @@ export function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [more, setMore] = useState(false);
   const client = actions.businessClient();
+  const sbg = client?.client.sbg ?? null;
+  const chats = useMemo(() => (sbg ? createConversationsApi(sbg) : null), [sbg]);
   // The person's own account (PIN, recovery email, phone) — reached through the business session, which carries them.
   const account = useAccount(client?.client.sbg ?? null, state.phase === 'ready');
   // 2026-11-02 — Back, as an app means it (shared/nav.ts), on a phone as at a desk: every section is top-level — the
@@ -310,6 +314,8 @@ export function App() {
       <AppsSheet open={apps} onClose={() => setApps(false)} carry={() => account.carry(readPhone() ?? undefined)} />
       <ShareSheet open={sharing} onClose={() => setSharing(false)} api={account} app="business" />
       <InstallGuideSheet open={guide} onClose={() => setGuide(false)} app="business" />
+      {/* 2026-12-23 — a driver's message about one of its loads: its notice (`?chat=`) opens the chat over whatever is open, as in the other apps. */}
+      {chats ? <LinkedChat api={chats} /> : null}
       {/* What they agreed to, asked again when a version since asks it (2026-10-25). */}
       <AgreementGate sbg={client?.client.sbg ?? null} onSignOut={actions.signOut} />
     </div>

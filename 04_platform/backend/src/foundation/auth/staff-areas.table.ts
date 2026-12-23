@@ -1191,6 +1191,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/dispatch/freight/:id/held': 'none',
   'POST sbg/dispatch/freight/:id/let-go': 'none',
   'POST sbg/dispatch/freight/:id/passages': 'none',
+  'POST sbg/dispatch/freight/:id/still-coming': 'none',
+  'GET sbg/dispatch/freight/:id/photos/:mediaId': 'none',
   'POST sbg/dispatch/freight/:id/pickup': 'support',
   'POST sbg/dispatch/freight/:id/proposals': 'support',
   'POST sbg/dispatch/freight/:id/quote': 'none',

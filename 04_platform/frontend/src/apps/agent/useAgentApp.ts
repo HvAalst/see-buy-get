@@ -142,6 +142,10 @@ export interface PostedFreight {
   codeMailBounced?: { to: string; at: string };
   /** 2026-11-15 — who has it now: the company carrying it and its vehicle (plan R1). */
   nowWith?: import('../../shared/nowWith').NowWith;
+  /** 2026-12-23 — the photographs its note names, whether its driver can be written to, and that it is later than it should be. */
+  photos?: import('../../shared/LoadContact').LoadPhotoView[];
+  canMessage?: boolean;
+  late?: import('../../shared/LoadContact').LoadLateView;
   /** The note this shop's archive keeps for the load, once there is a copy it may read — what its links hang on (the server names it; no screen builds one). */
   noteId?: string;
   rating?: { stars: number; issues: string[]; at: string };

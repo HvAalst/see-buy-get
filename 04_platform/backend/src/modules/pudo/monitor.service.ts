@@ -48,7 +48,7 @@ const KEPT_WHY: Record<LeftAboardWhy, string> = {
 };
 
 export interface PudoFlag {
-  type: 'Stagnant_Inventory' | 'Ghost_Bus' | 'Stuck_At_MDP' | 'Uncollected' | 'Never_Dropped_Off' | 'Connectivity_Loss' | 'Blocked_Corridor' | 'Buyer_Dispute' | 'Short_Shipped' | 'Temp_Breach' | 'Not_Seen' | 'Pilot_Off_Target' | 'Tamper_Hold' | 'Held_By_Authority' | 'Bags_Waiting' | 'Cargo_After_Shift' | 'Shop_Found_Shut' | 'Hub_Down_Unconfirmed' | 'Not_Ordered';
+  type: 'Load_Not_Arrived' | 'Stagnant_Inventory' | 'Ghost_Bus' | 'Stuck_At_MDP' | 'Uncollected' | 'Never_Dropped_Off' | 'Connectivity_Loss' | 'Blocked_Corridor' | 'Buyer_Dispute' | 'Short_Shipped' | 'Temp_Breach' | 'Not_Seen' | 'Pilot_Off_Target' | 'Tamper_Hold' | 'Held_By_Authority' | 'Bags_Waiting' | 'Cargo_After_Shift' | 'Shop_Found_Shut' | 'Hub_Down_Unconfirmed' | 'Not_Ordered';
   subject: string;
   detail: string;
   ageHours?: number;
@@ -221,6 +221,12 @@ export class MonitorService {
     for (const f of this.dispatch.listFreight({ status: 'in_transit' })) {
       const h = this.dispatch.heldByAuthority(f);
       if (h) flags.push({ type: 'Held_By_Authority', subject: f.code, detail: `load to ${f.destLabel} · held by ${HELD_BY_WORDS[h.by]}${h.who ? ` (${h.who})` : ''}${h.note ? ` · “${h.note}”` : ''}`, ageHours: Math.round(hoursSince(h.since)) });
+    }
+    // 2026-12-23 — a load a day past the time it was to arrive: its driver was asked and its sender told (load-overdue.ts); now somebody
+    // calls the driver. The case clears itself when it is delivered, or when the driver gives another time.
+    for (const f of this.dispatch.listFreight({ status: 'in_transit' })) {
+      const o = this.dispatch.overdueForStaff?.(f);
+      if (o) flags.push({ type: 'Load_Not_Arrived', subject: f.code, detail: `load to ${f.destLabel} · expected ${utc(o.expectedAt)}${f.overdue?.said ? ', as its driver said' : ''} · not delivered`, ageHours: o.hours });
     }
     for (const t of this.totes.list()) {
       if (t.held) flags.push({ type: 'Tamper_Hold', subject: t.code, detail: `bag of ${t.parcels.length} · ${FINDING_WORDS[t.held.finding]} · ${t.held.where}`, ageHours: Math.round(hoursSince(t.held.since)) });

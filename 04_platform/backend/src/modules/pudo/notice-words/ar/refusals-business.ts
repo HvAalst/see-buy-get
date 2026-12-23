@@ -54,6 +54,7 @@ export const AR_REFUSALS_BUSINESS: Record<keyof typeof EN_REFUSALS_BUSINESS, str
   'refuse.conversation.thisIsYourOwnLoad': 'هذه حمولتك. ستظهر أسئلة الناس عنها في محادثاتك.',
   'refuse.conversation.onlyAnActiveDriverCan': 'لا يستطيع السؤال عن حمولة إلا سائق نشط',
   'refuse.conversation.thisLoadIsNoLonger': 'هذه الحمولة لم تعد تبحث عن سائق، لذا لا تقبل أسئلة جديدة',
+  'refuse.conversation.thisLoadIsOver': 'انتهت هذه الحمولة، لذلك لا يمكن بدء محادثة جديدة عنها. المحادثة التي بدأت من قبل ما زالت في رسائلك',
   'refuse.conversation.youHaveStartedConversationsToday': 'بدأت {NEW_THREADS_PER_DAY} محادثات اليوم — أجب عن المحادثات التي لديك، وحاول مرة أخرى غدًا',
   'refuse.conversation.parcelConversationsAreNotAvailable': 'محادثات الطرود غير متاحة هنا',
   'refuse.conversation.thisParcelHasNoCollection': 'لا يوجد لهذا الطرد محل استلام بعد، لذا لا أحد للتحدث إليه',

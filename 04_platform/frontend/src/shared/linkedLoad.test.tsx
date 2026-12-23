@@ -159,11 +159,13 @@ describe('the store brings the load named into sight, marked', () => {
 
 describe('who opens a load from a link', () => {
   const read = (p: string) => readFileSync(`src/apps/${p}`, 'utf8');
-  it('the three apps a load’s poster reads it in listen for it — and no other app does', () => {
+  it('the four apps a load’s poster reads it in listen for it — and no other app does', () => {
     expect(read('business/app.tsx')).toMatch(/onLaunch\('load'/);
     expect(read('agent/useAgentApp.ts')).toMatch(/onLaunch\('load'/);
     expect(read('vendor/useVendorApp.ts')).toMatch(/onLaunch\('load'/);
-    for (const other of ['driver/useDriverApp.ts', 'fleet/useFleetApp.ts', 'genesis/useSendApp.ts', 'mdp/useMdpApp.ts']) expect(read(other), other).not.toMatch(/onLaunch\('load'/);
+    // 2026-12-23 — and the Send app, where a person posts one: it stands first in their list, marked (load-notice.test.tsx).
+    expect(read('genesis/useSendApp.ts')).toMatch(/onLaunch\('load'/);
+    for (const other of ['driver/useDriverApp.ts', 'fleet/useFleetApp.ts', 'mdp/useMdpApp.ts']) expect(read(other), other).not.toMatch(/onLaunch\('load'/);
   });
 
   it('each opens it through the same steps', () => {

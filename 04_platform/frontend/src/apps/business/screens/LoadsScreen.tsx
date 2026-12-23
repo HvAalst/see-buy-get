@@ -31,6 +31,7 @@ import { NoteFile, NoteLinksPanel } from './LoadNote';
 import { LoadClaimPanel } from './LoadClaim';
 import { LoadPapers } from './LoadPapers';
 import { LoadLabels } from '../../../shared/LoadLabels';
+import { LateLine, LoadContact } from '../../../shared/LoadContact';
 import { FreightAgentsPanel } from './FreightClearing';
 import { LoadSeals } from './LoadSeals';
 import { LoadRefusal } from './LoadRefusal';
@@ -380,6 +381,8 @@ export function LoadDetail({ row, start, business, client, act, onClose, onChang
                     </span>
                     <span class={ctag(STAGE[stage].tone)}>{t(STAGE[stage].label)}</span>
                   </div>
+                  {/* 2026-12-23 — later than it should be, said first; the rest of it, and its driver, under "On the road". */}
+                  <LateLine late={row.late} look="console" />
                   {/* 2026-11-13 — what it takes to move it, as the business said, and what the driver brings (unusual loads). */}
                   <LoadWorkSummary work={row.work} look="console" forDriver={false} />
                   <dl class="cons__facts">
@@ -627,9 +630,18 @@ export function LoadDetail({ row, start, business, client, act, onClose, onChang
           {
             key: 'road',
             label: t('business.loads.sec.road'),
-            attention: Boolean(row.coldChainBroken || row.held || row.heldByAuthority),
+            attention: Boolean(row.coldChainBroken || row.held || row.heldByAuthority || row.late?.late),
             content: (
               <>
+                {/* 2026-12-23 — its photographs and a message to its driver: the notice that it is late opens here. */}
+                {row.photos?.length || row.canMessage || row.late ? (
+                  <section class="cons__panel">
+                    <div class="cons__panelhead">
+                      <span class="cons__panelt">{t('business.loads.fact.carrier')}</span>
+                    </div>
+                    <LoadContact load={{ ...row, canMessage: act && row.canMessage }} sbg={client ? client.client.sbg : null} look="console" />
+                  </section>
+                ) : null}
                 {row.passages?.length || road || row.coldChainBroken || row.held || row.heldByAuthority ? (
                   <section class="cons__panel">
                     <div class="cons__panelhead">

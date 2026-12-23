@@ -54,6 +54,7 @@ export const FR_REFUSALS_BUSINESS: Record<keyof typeof EN_REFUSALS_BUSINESS, str
   'refuse.conversation.thisIsYourOwnLoad': 'C’est votre propre chargement. Les personnes qui posent des questions à son sujet apparaîtront dans vos conversations.',
   'refuse.conversation.onlyAnActiveDriverCan': 'Seul un chauffeur actif peut poser une question sur un chargement',
   'refuse.conversation.thisLoadIsNoLonger': 'Ce chargement ne cherche plus de chauffeur : il n’est donc plus ouvert à de nouvelles questions',
+  'refuse.conversation.thisLoadIsOver': 'Ce chargement est terminé : une nouvelle conversation à son sujet ne peut plus commencer. Celle déjà commencée est toujours dans vos messages',
   'refuse.conversation.youHaveStartedConversationsToday': 'Vous avez commencé {NEW_THREADS_PER_DAY} conversations aujourd’hui — répondez à celles que vous avez, et réessayez demain',
   'refuse.conversation.parcelConversationsAreNotAvailable': 'Les conversations sur les colis ne sont pas disponibles ici',
   'refuse.conversation.thisParcelHasNoCollection': 'Ce colis n’a pas encore de point relais de retrait : il n’y a donc personne à qui parler',

@@ -422,6 +422,9 @@ export interface Claimable {
   heldByAuthority?: HeldByAuthorityView;
   /** Round 39 — the desks to ring if it is held: the pickup country's company's, and the destination's when it is another. */
   desks?: DeskNumber[];
+  /** 2026-12-23 — whoever sent it can be written to; and that it should have arrived, with what this driver said of it. */
+  canMessage?: boolean;
+  late?: LoadLateView;
   ref: string; // the API id used for pickup/load/deliver
   code?: string; // S32b — the human reference to show (TOTE-042 / FRT-007); ref for freight is an opaque id
   /** 2026-12-04 — a bag's GRAI, the barcode under its tag's QR code: a reading of it is this bag only when it is the whole of it. */
@@ -476,6 +479,11 @@ export interface Claimable {
 import type { InstructionsView } from '../../shared/instructions';
 import type { HubReachView } from '../../shared/hubReach';
 import type { DeskNumber, HeldByAuthorityView } from '../../shared/heldByAuthority';
+import type { LoadLateView } from '../../shared/LoadContact';
+
+/** 2026-12-23 — when a load that should have arrived comes, in one tap (backend load-overdue.ts, STILL_COMING). */
+export const STILL_COMING = ['hour', 'today', 'tomorrow'] as const;
+export type StillComing = (typeof STILL_COMING)[number];
 export type { BlockerKind, BoardBlocker } from '../../shared/board';
 import type { BoardBlocker } from '../../shared/board';
 

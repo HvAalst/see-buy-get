@@ -925,6 +925,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "The list shows the most pressing only: pick a kind to see all of it.",
       "A case that closed by itself, with nothing anybody did on it, is kept for 30 days; one somebody worked on is kept.",
       "Every step on a case is listed with who did it.",
+      "“Load not arrived”: a load a day past the time it was expected. The app asked its driver whether it is delivered, and told whoever sent it. Call the driver. The case closes by itself once the load is delivered, or once the driver says when it comes.",
       "Goods held for tampering: the parcel, bag or load, what was found, its photographs and its trail open for staff who hold support in its country, who may also release it. The photographs stay with it after it is released, because a claim may follow; each look is kept under What staff opened."
     ]
   },

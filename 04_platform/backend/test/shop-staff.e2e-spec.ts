@@ -355,6 +355,8 @@ describe('the people at a shop’s counter, over the wire', () => {
         // the papers of a load booked at the counter, printed there
         'GET sbg/dispatch/freight/:id/consignment-note', 'GET sbg/dispatch/freight/:id/consignment-note.html',
         'GET sbg/dispatch/freight/:id/commercial-invoice', 'GET sbg/dispatch/freight/:id/commercial-invoice.html',
+        // 2026-12-23 — the photographs that note names, of a load the shop posted.
+        'GET sbg/dispatch/freight/:id/photos/:mediaId',
         'GET sbg/dispatch/freight/:id/package-labels', 'GET sbg/dispatch/freight/:id/package-labels.html', 'GET sbg/dispatch/freight/:id/package-labels.zpl',
         // round 19 — a load's package scanned into a counter's box: its load, if the shop may open it
         'GET sbg/dispatch/find-load',

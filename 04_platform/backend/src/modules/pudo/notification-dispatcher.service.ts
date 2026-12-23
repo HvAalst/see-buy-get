@@ -41,6 +41,7 @@ import type { FleetCodeRotatedTold } from './fleet.types';
 import { officeSaid } from './office-said';
 import { at, countryName, day, money, noticeOf, number, said } from './notice-words/say';
 import type { Said, SayValue } from './notice-words/say';
+import type { StillComing } from './load-overdue';
 import { type UnclaimedGoodsRule } from './country-checklist';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { slotSaid } from './shelf-slot';
@@ -552,6 +553,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     // …and a parcel past the time it was promised, the same absence on the parcel side.
     const late = () => {
       void this.sweepLate().catch(() => undefined);
+      void this.sweepOverdue().catch(() => undefined);
       void this.sweepParcelsLate().catch(() => undefined);
     };
     late();
@@ -847,6 +849,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     this.events.subscribe<{ freightId: string; code: string; posterDid?: string; seal?: { number?: string; broken?: { cause?: string; note?: string } } }>(GlosEvent.Pudo.FreightSealBroken, (e) => this.onFreightSealBroken(e.payload));
     this.events.subscribe<HeldOnTheRoad>(GlosEvent.Pudo.FreightHeld, (e) => this.onFreightHeld(e.payload, false));
     this.events.subscribe<HeldOnTheRoad>(GlosEvent.Pudo.FreightLetGo, (e) => this.onFreightHeld(e.payload, true));
+    // 2026-12-23 — a load that should have arrived: its driver said when it comes, and whoever sent it hears it.
+    this.events.subscribe<{ freightId: string; code: string; posterDid: string; when: StillComing }>(GlosEvent.Pudo.FreightStillComing, (e) => this.onFreightStillComing(e.payload));
     // Round 35 — its load held under the tamper protocol, and released: the shipper whose goods they are is told both.
     this.events.subscribe<UnitHeldPayload>(GlosEvent.Pudo.UnitHeld, (e) => this.onLoadHeld(e.payload));
     this.events.subscribe<UnitReleasedPayload>(GlosEvent.Pudo.UnitReleased, (e) => this.onLoadReleased(e.payload));
@@ -1921,6 +1925,30 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       }
     }
     return due.length;
+  }
+
+  /**
+   * 2026-12-23 — A LOAD OFF THE BOARD THAT SHOULD HAVE ARRIVED (load-overdue.ts). Its driver is asked first, and only them: most often it
+   * was delivered and not said. Two hours on with no word, whoever sent it is told, with the chat one tap away on the load, and so is the
+   * driver's office. Answers how many loads something was said about.
+   */
+  async sweepOverdue(now: number = Date.now()): Promise<number> {
+    const due = this.dispatch.takeOverdueToTell(now);
+    for (const l of due) {
+      const when = at(new Date(l.expectedAt).toLocaleString('en-GB', { timeZone: l.zone ?? 'UTC', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (l.zone ? '' : ' UTC'), l.expectedAt, l.zone);
+      const tag = `freight:${l.freightId}:late`;
+      const data = { freightId: l.freightId };
+      if (l.steps.includes('ask')) await this.tell(l.driverDid, { kind: 'order_late', ...noticeOf(said('dispatch.overdue.ask.title', { code: l.code }), said('dispatch.overdue.ask.body', { when, dest: l.destLabel })), tag, data, link: '/?go=loads' });
+      if (!l.steps.includes('tell')) continue;
+      if (l.posterDid) await this.tell(l.posterDid, { kind: 'order_late', ...noticeOf(said('dispatch.overdue.tell.title', { code: l.code }), said('dispatch.overdue.tell.body', { when })), tag, data, link: loadLink(l.freightId, 'road') });
+      if (l.officeDid) await this.tell(l.officeDid, { kind: 'order_late', ...noticeOf(said('dispatch.overdue.tell.title', { code: l.code }), said('dispatch.overdue.office.body', { when, driver: l.driverName ?? said('dispatch.theDriver') })), tag, data, link: '/?go=drivers' });
+    }
+    return due.length;
+  }
+
+  private async onFreightStillComing(p: { freightId: string; code: string; posterDid: string; when: StillComing }): Promise<void> {
+    const body = p.when === 'hour' ? said('dispatch.overdue.said.hour') : p.when === 'today' ? said('dispatch.overdue.said.today') : said('dispatch.overdue.said.tomorrow');
+    await this.tell(p.posterDid, { kind: 'order_late', ...noticeOf(said('dispatch.overdue.said.title', { code: p.code }), body), tag: `freight:${p.freightId}:late`, data: { freightId: p.freightId }, link: loadLink(p.freightId, 'road') });
   }
 
   /**

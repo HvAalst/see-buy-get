@@ -532,7 +532,7 @@ export function ConversationSheet({
           {selecting ? <p class="hint" style="margin-top:10px">{t('common.chat.dispute.lede')}</p> : null}
 
           <div class="rows" role="log" aria-live="polite" style="margin-top:12px; gap:8px">
-            {messages.length === 0 && waiting.length === 0 ? <p class="hint">{t('common.chat.empty')}</p> : null}
+            {messages.length === 0 && waiting.length === 0 ? <p class="hint">{t(current?.role === 'poster' && current.subject !== 'parcel' ? 'common.chat.emptyDriver' : 'common.chat.empty')}</p> : null}
             {messages.map((m) => (
               <div
                 key={m.seq}

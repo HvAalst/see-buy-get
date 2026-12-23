@@ -53,6 +53,7 @@ export const NL_REFUSALS_BUSINESS: Record<keyof typeof EN_REFUSALS_BUSINESS, str
   'refuse.conversation.thisIsYourOwnLoad': 'Dit is je eigen lading. Mensen die erover vragen, verschijnen in je gesprekken.',
   'refuse.conversation.onlyAnActiveDriverCan': 'Alleen een actieve chauffeur kan naar een lading vragen',
   'refuse.conversation.thisLoadIsNoLonger': 'Deze lading zoekt geen chauffeur meer, dus er kunnen geen nieuwe vragen over komen',
+  'refuse.conversation.thisLoadIsOver': 'Deze lading is afgerond, dus er kan geen nieuw gesprek over beginnen. Een gesprek dat er al was, staat nog bij je berichten',
   'refuse.conversation.youHaveStartedConversationsToday': 'Je hebt vandaag {NEW_THREADS_PER_DAY} gesprekken gestart — beantwoord de gesprekken die je hebt en probeer het morgen opnieuw',
   'refuse.conversation.parcelConversationsAreNotAvailable': 'Gesprekken over pakketten zijn hier niet beschikbaar',
   'refuse.conversation.thisParcelHasNoCollection': 'Dit pakket heeft nog geen ophaalwinkel, dus er is niemand om mee te praten',

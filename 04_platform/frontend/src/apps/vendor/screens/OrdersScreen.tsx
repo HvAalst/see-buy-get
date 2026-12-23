@@ -11,6 +11,7 @@ import { heldLine } from '../../../shared/tamper';
 import { handoffLine, money, orderRowsToCsv, orderStatus, ordersSummary, paidWord, reportRowLine, stepWord } from '../logic';
 import { DamageReportCard } from '../../../shared/damage/DamageReportCard';
 import type { SbgClient } from '../../../lib/sbg';
+import { LoadContact } from '../../../shared/LoadContact';
 import { ORDER_LIMIT, type OrderQuery, type VendorActions, type VendorState } from '../useVendorApp';
 import { ConversationList, ConversationSheet } from '../../../shared/conversation/Conversations';
 import type { ChatThread } from '../../../shared/conversation/logic';
@@ -48,7 +49,7 @@ const SORT_OPTIONS: Array<{ value: OrderQuery['sort']; labelKey: MessageKey }> =
  * Its heavy orders sent as freight, where each stands. 2026-11-02 — the one a notice named (`?load=<id>`) is marked, and
  * brought into sight by the screen (the owner: "wire it in").
  */
-export function SentAsFreight({ state, actions }: Pick<OrdersScreenProps, 'state' | 'actions'>) {
+export function SentAsFreight({ state, actions, client = null }: Pick<OrdersScreenProps, 'state' | 'actions' | 'client'>) {
   const t = useT();
   // 2026-11-30 — searched and by page. The load a notice named is on whichever page it is: the list opens there, with
   // nothing searched for, and the row is brought into the middle of the screen once it is drawn.
@@ -92,6 +93,8 @@ export function SentAsFreight({ state, actions }: Pick<OrdersScreenProps, 'state
                 {l.returnOf ? <span class="row__s">{t('refusal.returnOf', { code: l.returnOf.code })}</span> : null}
                 {/* One of its own parcels, called off at a hub and coming to its door (2026-10-27). */}
                 {l.bringsBack ? <BringsBackLine load={l} state={state} actions={actions} /> : null}
+                {/* 2026-12-23 — later than it should be, its photographs, and a message to its driver. */}
+                <LoadContact load={l} sbg={client} />
               </span>
             </div>
           );
@@ -208,7 +211,7 @@ export function OrdersScreen({ state, actions, client = null }: OrdersScreenProp
       {/* Its heavy orders sent as freight: where each stands — and, refused at the door, the store's to say where the goods go. */}
       {/* 2026-12-15 — returns buyers asked for: each waits for the store's yes or no, with a reason the buyer reads. */}
       <BuyerReturns client={client} vendorId={state.vendor?.vendorId} shops={{ points: state.points, ready: state.pointsState === 'ready', load: () => void actions.loadPoints(), findPlace: actions.findPlace }} />
-      <SentAsFreight state={state} actions={actions} />
+      <SentAsFreight state={state} actions={actions} client={client} />
       <SwitchToShopSheet state={state} actions={actions} />
       {state.loads
         .filter((l) => l.refusal)

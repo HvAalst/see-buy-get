@@ -40,7 +40,7 @@ import type {
   SuggestView,
   VehicleView,
 } from './types';
-import type { DepartureView } from './types';
+import type { DepartureView, StillComing } from './types';
 import type { LiveTagRead } from '../../shared/ui/LiveBagTag';
 import type { BadgePhotoNow } from '../../shared/ui/BadgePhotoShown';
 import { startOf, tripsInOrder, withTrip, type SavedTrip } from './trips';
@@ -191,6 +191,8 @@ export interface DriverState {
   said: Record<string, SaidPassage>;
   /** Held by an authority, or let go (null), as said on this phone per load: shown at once, with or without a signal. */
   held: Record<string, HeldByAuthorityView | null>;
+  /** 2026-12-23 — when a late load comes, as said on this phone and not yet read back from the server. */
+  coming: Record<string, { when: StillComing; at: string }>;
   /** Screen-level failure — rendered as an ErrorNote, never as a raw string. */
   error: SbgError | null;
   toasts: Toast[];
@@ -281,6 +283,7 @@ const INITIAL: DriverState = {
   roadAt: null,
   said: {},
   held: {},
+  coming: {},
   error: null,
   toasts: [],
   busy: null,
@@ -2849,6 +2852,32 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
     [client, run, fail, pushToast, refresh],
   );
 
+  /** 2026-12-23 — WHEN A LOAD THAT SHOULD HAVE ARRIVED COMES, in one tap: the sender is told. It waits here with no signal. */
+  const sayStillComing = useCallback(
+    async (ref: string, when: StillComing): Promise<boolean> => {
+      if (!client) return false;
+      let ok = false;
+      await run(`coming:${ref}`, async () => {
+        const at = new Date().toISOString();
+        const r = await client.api.stillComing(ref, { when, observedAt: at });
+        if (r.error) {
+          if (!isOffline(r.error)) await refresh();
+          return fail(r.error);
+        }
+        buzz();
+        ok = true;
+        setState((s) => ({ ...s, coming: { ...s.coming, [ref]: { when, at } } }));
+        if (r.status === 202) return pushToast({ tone: 'ok', icon: 'offline', title: t('driver.toast.heldQueued'), detail: t('driver.toast.stillComingQueuedDetail') });
+        pushToast({ tone: 'ok', icon: 'check', title: t('driver.toast.stillComing') });
+        await refresh();
+        // Read back from the server from here on: what this phone said is let go of.
+        setState((s) => ({ ...s, coming: Object.fromEntries(Object.entries(s.coming).filter(([k]) => k !== ref)) }));
+      });
+      return ok;
+    },
+    [client, run, fail, pushToast, refresh],
+  );
+
   const sayLetGo = useCallback(
     async (ref: string): Promise<boolean> => {
       if (!client) return false;
@@ -3117,6 +3146,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
       sayPassage,
       sayHeld,
       sayLetGo,
+      sayStillComing,
       reportBrokenSeal,
       reportTamper,
       pushToast,

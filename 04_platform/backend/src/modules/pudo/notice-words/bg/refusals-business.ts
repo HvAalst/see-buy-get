@@ -53,6 +53,7 @@ export const BG_REFUSALS_BUSINESS: Record<keyof typeof EN_REFUSALS_BUSINESS, str
   'refuse.conversation.thisIsYourOwnLoad': 'Това е вашият собствен товар. Хората, които питат за него, ще се появят във вашите разговори.',
   'refuse.conversation.onlyAnActiveDriverCan': 'Само активен шофьор може да пита за товар',
   'refuse.conversation.thisLoadIsNoLonger': 'Този товар вече не търси шофьор, затова не е отворен за нови въпроси',
+  'refuse.conversation.thisLoadIsOver': 'Този товар е приключен, затова не може да се започне нов разговор за него. Вече започнатият е още в съобщенията ви',
   'refuse.conversation.youHaveStartedConversationsToday': 'Днес сте започнали {NEW_THREADS_PER_DAY} разговора — отговорете на тези, които имате, и опитайте утре',
   'refuse.conversation.parcelConversationsAreNotAvailable': 'Разговорите за пратки не са налични тук',
   'refuse.conversation.thisParcelHasNoCollection': 'Тази пратка още няма магазин за вземане, затова няма с кого да се говори',

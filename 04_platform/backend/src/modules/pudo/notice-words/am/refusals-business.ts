@@ -53,6 +53,7 @@ export const AM_REFUSALS_BUSINESS: Record<keyof typeof EN_REFUSALS_BUSINESS, str
   'refuse.conversation.thisIsYourOwnLoad': 'ይህ የራስዎ ጭነት ነው። ስለሱ የሚጠይቁ ሰዎች በውይይቶችዎ ውስጥ ይታያሉ።',
   'refuse.conversation.onlyAnActiveDriverCan': 'ስለ ጭነት መጠየቅ የሚችለው ንቁ ሹፌር ብቻ ነው',
   'refuse.conversation.thisLoadIsNoLonger': 'ይህ ጭነት ሹፌር አይፈልግም፣ ስለዚህ አዲስ ጥያቄዎችን አይቀበልም',
+  'refuse.conversation.thisLoadIsOver': 'ይህ ጭነት አልቋል፣ ስለዚህ ስለሱ አዲስ ውይይት መጀመር አይቻልም። አስቀድሞ የተጀመረው አሁንም በመልእክቶችዎ ውስጥ አለ',
   'refuse.conversation.youHaveStartedConversationsToday': 'ዛሬ {NEW_THREADS_PER_DAY} ውይይቶችን ጀምረዋል — ያሉትን ይመልሱ፣ ነገ እንደገና ይሞክሩ',
   'refuse.conversation.parcelConversationsAreNotAvailable': 'የጥቅል ውይይቶች እዚህ አይገኙም',
   'refuse.conversation.thisParcelHasNoCollection': 'ይህ ጥቅል የሚሰበሰብበት ሱቅ ገና የለውም፣ ስለዚህ የሚያወሩት ሰው የለም',

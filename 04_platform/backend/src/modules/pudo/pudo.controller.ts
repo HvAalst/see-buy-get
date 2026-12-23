@@ -285,6 +285,7 @@ import { SavedTripService } from './saved-trip.service';
 import { FleetTripDto, SavedTripDto, TripPauseDto, TripSkipDto, type SavedTripView } from './saved-trip.types';
 import { BusinessRateDto, type BusinessRatesView } from './business-rate.types';
 import { whenSeen } from './observed-at';
+import { loadPhotosOf } from './load-photos';
 import { CounterPriceService, type CounterPriceRow } from './counter-price.service';
 import { PriceReportService, PriceReportView } from './price-report.service';
 import { CatchmentService, CatchmentsView } from './catchment.service';
@@ -11354,6 +11355,24 @@ export class SbgController {
   consignmentNoteHtml(@Param('id') id: string, @Actor() actor: IntrospectionResult): string {
     if (this.notes.readerOf(id, actor).copy === 'consignee') return this.notes.htmlFor(this.archive.latestConsigneeCopy(id)?.note ?? this.notes.noteFor(id, actor, { consignee: true }));
     return this.notes.htmlFor(this.archive.latestForFreight(id)?.note ?? this.notes.noteFor(id, actor));
+  }
+
+  /**
+   * 2026-12-23 — ONE OF THE PHOTOGRAPHS ITS NOTE NAMES (load-photos.ts), for the readers of the note: whoever sent the load sees the goods
+   * as loaded and as delivered, and the business it was sent to how they came. A picture that is not this load's is as absent as one that
+   * never was. Never staff here: they open a picture through the door of the record they decide on (media.controller.ts).
+   */
+  @SignedIn()
+  @Get('dispatch/freight/:id/photos/:mediaId')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  @AtTheCounter()
+  loadPhoto(@Param('id') id: string, @Param('mediaId') mediaId: string, @Query('variant') variant: string | undefined, @Actor() actor: IntrospectionResult): StreamableFile {
+    if (actor?.role === 'operator') throw refused('NOT_FOUND', said('refuse.mediaDoor.noSuchMedia'));
+    const { f, copy } = this.notes.readerOf(id, actor);
+    if (!loadPhotosOf(f, copy).some((p) => p.mediaId === mediaId)) throw refused('NOT_FOUND', said('refuse.mediaDoor.noSuchMedia'));
+    const { bytes, contentType } = this.media.blob(mediaId, variant === 'thumb' ? 'thumb' : 'full');
+    return new StreamableFile(bytes, { type: contentType });
   }
 
   /* ------------------------------------------------------------ THE SHIPMENT ARCHIVE -- */

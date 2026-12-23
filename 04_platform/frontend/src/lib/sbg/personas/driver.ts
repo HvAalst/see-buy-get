@@ -550,6 +550,10 @@ export function createDriverApi(sbg: SbgClient) {
     sayLetGo: (freightId: string, body: { note?: string; observedAt?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/dispatch/freight/{id}/let-go', { params: { path: { id: freightId } }, body })),
 
+    /** 2026-12-23 — when a load that should have arrived comes. Dated by the phone; who says it, by the sign-in. */
+    stillComing: (freightId: string, body: { when: 'hour' | 'today' | 'tomorrow'; observedAt?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/dispatch/freight/{id}/still-coming', { params: { path: { id: freightId } }, body })),
+
     /** Round 14 — the load is at a border post, has cleared it, or is at a hub. Who says it comes from the sign-in. */
     recordPassage: (
       freightId: string,

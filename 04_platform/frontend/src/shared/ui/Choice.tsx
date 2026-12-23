@@ -27,6 +27,8 @@ export interface ChoiceProps {
   /** Show a search box in the sheet once the list is at least this long. */
   searchFrom?: number;
   disabled?: boolean;
+  /** The heading above it asks the question already: the label is kept for a screen reader alone. */
+  labelHidden?: boolean;
 }
 
 /**
@@ -39,7 +41,7 @@ export interface ChoiceProps {
  * SHEET the illustrated truck-body picker opens, with the same rows and a search once it earns its place; each row can
  * say what it means. The label is the field's own, so a screen reader hears the question and then the answer.
  */
-export function Choice({ label, options, value, onChange, placeholder, id, as, searchFrom = 12, disabled }: ChoiceProps) {
+export function Choice({ label, options, value, onChange, placeholder, id, as, searchFrom = 12, disabled, labelHidden = false }: ChoiceProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -56,7 +58,7 @@ export function Choice({ label, options, value, onChange, placeholder, id, as, s
   if (chips) {
     return (
       <>
-        <span class="field__label" id={labelId}>
+        <span class={labelHidden ? 'sr-only' : 'field__label'} id={labelId}>
           {label}
         </span>
         <div class="choice__chips" role="radiogroup" aria-labelledby={labelId}>

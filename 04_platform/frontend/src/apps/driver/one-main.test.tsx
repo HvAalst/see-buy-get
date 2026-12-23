@@ -55,7 +55,7 @@ const claim = (over: Partial<Claimable> = {}): Claimable =>
 const screen = (claims: Claimable[]) =>
   renderToString(
     <LoadsScreen
-      state={{ claims, session: { currency: 'EUR' }, remaining: 100, busy: null, said: {}, held: {}, driver: { did: 'd1', badgeId: 'B-1' }, vehicle: { vehicleClass: 'bike', capacityKg: 120 }, departures: [], loose: [] } as unknown as DriverState}
+      state={{ claims, session: { currency: 'EUR' }, remaining: 100, busy: null, said: {}, held: {}, coming: {}, driver: { did: 'd1', badgeId: 'B-1' }, vehicle: { vehicleClass: 'bike', capacityKg: 120 }, departures: [], loose: [] } as unknown as DriverState}
       actions={{} as unknown as DriverActions}
       sbg={null}
     />,

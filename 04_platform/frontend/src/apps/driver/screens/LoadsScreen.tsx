@@ -15,6 +15,8 @@ import { ScreenTitle } from './ScreenTitle';
 import { HeldProblemsCard } from './HeldProblems';
 import { PassageSheet, PassageStrip } from './PassageStrip';
 import { HeldSheet, HeldStrip } from './HeldStrip';
+import { LateStrip } from './LateStrip';
+import { MessageAboutLoad } from '../../../shared/LoadContact';
 import { BrokenSealSheet, DeliverySeals, PickupSeals, pickupSealsReady, TamperSheet, type SealRead, type TamperTarget } from './SealSteps';
 import { InspectionSection } from './Inspection';
 import { FoundSection } from './Found';
@@ -249,6 +251,10 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
                       owner: "fix the spacing, alignment and the no more than 1 CTA rule in the driver app"). None of them is the big
                       filled button: the load's own next step is the tap on the load. */}
                   <div class="loadcard__acts">
+                  {/* 2026-12-23 — it should have arrived: delivered, or when it comes, in one tap. First, as it is what is waited for. */}
+                  {control === 'deliver' ? <LateStrip claim={c} state={state} actions={actions} onDeliver={() => setGate(c)} /> : null}
+                  {/* 2026-12-23 — and a word to whoever sent it, from when it is taken: the one chat about the load. */}
+                  {c.canMessage ? <MessageAboutLoad chats={actions.chatApi} freightId={c.ref} to="sender" /> : null}
                   {/* G3 — before pickup, offer turn-by-turn to the pickup point. */}
                   {isPickup && c.pickupLocation ? <OpenInMaps point={c.pickupLocation} label={t('driver.navigateTo', { label: c.pickupLabel })} /> : null}
                   {/* 2026-11-23 — Romania's UIT or Bulgaria's UTN, to show at a check; one that ran out, said. */}

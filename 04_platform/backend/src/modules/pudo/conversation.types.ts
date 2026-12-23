@@ -13,11 +13,25 @@
 import type { FiledPhotoRef } from './filed-photo.types';
 
 /**
+ * 2026-12-23 — WHILE A LOAD IS CARRIED, EITHER SIDE MAY START THE CHAT (the owner: "the sender can't send a message to the driver, is that
+ * correct? How does this work common practice?"). A driver could ask about a load before taking it; whoever sent it could answer, and
+ * could never begin. As couriers and freight boards have it, the two reach each other in the app from when the load is taken until some
+ * days after it is delivered, no number shown to either. After that a chat already begun stays open, and the driver may still begin one: a
+ * driver not yet paid by a sender who pays them directly has to reach them.
+ */
+export const CHAT_AFTER_DELIVERY_DAYS = 7;
+export function chatWithCarrierOpen(f: { status: string; claimedBy?: string; deliveredAt?: string }, now: number = Date.now()): boolean {
+  if (!f.claimedBy) return false;
+  if (f.status === 'claimed' || f.status === 'in_transit') return true;
+  return f.status === 'delivered' && Boolean(f.deliveredAt) && now - Date.parse(f.deliveredAt!) <= CHAT_AFTER_DELIVERY_DAYS * 86_400_000;
+}
+
+/**
  * Quick replies — the words a driver needs with one thumb, in their own language. Stored as a KEY, rendered by
  * the reader's app in the reader's language, so "Loaded" sent in Swahili arrives in Amharic. Mirrored in
  * frontend/src/shared/conversation/logic.ts; keep the two lists identical.
  */
-export const QUICK_REPLIES = ['on_my_way', 'loaded', 'arrived', 'delivered', 'paid', 'running_late', 'coming_today', 'coming_tomorrow', 'cannot_make_it', 'still_here', 'closing_soon'] as const;
+export const QUICK_REPLIES = ['on_my_way', 'loaded', 'arrived', 'delivered', 'paid', 'running_late', 'coming_today', 'coming_tomorrow', 'cannot_make_it', 'still_here', 'closing_soon', 'where_now', 'when_arrive', 'thank_you'] as const;
 export type QuickReply = (typeof QUICK_REPLIES)[number];
 
 export const REPORT_REASONS = ['spam', 'abuse', 'scam'] as const;
@@ -132,7 +146,8 @@ export interface Conversation {
   parcelId?: string;
   /** Who answers: the load's poster, or the parcel's collection shop. */
   posterDid: string;
-  /** The one who asked — an active driver, or the parcel's receiver (a person). One thread per (subject, asker). */
+  /** The one who asked — an active driver, or the parcel's receiver (a person). One thread per (subject, asker): begun by the load's
+   *  sender (2026-12-23), it is the same thread, with the driver who has the load. */
   askerDid: string;
   createdAt: string;
   /** The last sequence number handed out. Catch-up asks for everything after a seq, never after a clock. */

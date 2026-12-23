@@ -170,6 +170,9 @@ const QUEUEABLE: Array<{ method: string; test: RegExp; label: string; word: Mess
   // Held by the police or customs, and let go: said at a checkpoint, where the signal may be gone, dated when said. The
   // same said again is the one already made, so a replay costs nothing.
   { method: 'POST', test: /^\/v1\/sbg\/dispatch\/freight\/[^/]+\/(held|let-go)$/, label: 'Held or let go said', word: 'common.outbox.step.heldOrLetGo' },
+  // 2026-12-23 — a load that should have arrived: when it comes, said on the road and dated when said. The same said again is the one
+  // already made, so a replay costs nothing.
+  { method: 'POST', test: /^\/v1\/sbg\/dispatch\/freight\/[^/]+\/still-coming$/, label: 'When it comes, said', word: 'common.outbox.step.stillComing' },
   // Round 15 — a seal found broken on the road: what the driver sees, dated when seen; a second report of the same seal is
   // refused by the server, so a replay costs nothing.
   { method: 'POST', test: /^\/v1\/sbg\/dispatch\/freight\/[^/]+\/seals\/[^/]+\/broken$/, label: 'Broken seal reported', word: 'common.outbox.step.brokenSeal' },

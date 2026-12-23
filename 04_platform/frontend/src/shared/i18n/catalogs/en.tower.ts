@@ -3298,6 +3298,7 @@ export const enTowerNetwork = {
   'tower.network.flag.Bags_Waiting': 'Closed bags waiting for a driver',
   'tower.network.flag.Cargo_After_Shift': 'A driver’s day ended with cargo aboard',
   'tower.network.flag.Shop_Found_Shut': 'A shop found shut by a driver',
+  'tower.network.flag.Load_Not_Arrived': 'A load that has not arrived',
   'tower.network.flag.Pilot_Off_Target': 'Pilot number off target',
 
   'tower.network.shopsTitle': 'The shops',
@@ -4405,6 +4406,7 @@ export const enTowerBusinesses = {
   'tower.cases.kind.Pilot_Off_Target': 'A pilot number off target',
   'tower.cases.kind.Tamper_Hold': 'Held: tampering found',
   'tower.cases.kind.Held_By_Authority': 'Held by police or customs',
+  'tower.cases.kind.Load_Not_Arrived': 'Load not arrived',
   // Round 35 — a unit held under the tamper protocol, in its case.
   'tower.tamper.loading': 'Reading what was found…',
   'tower.tamper.unreadable': 'What was found could not be read. Try again in a moment.',

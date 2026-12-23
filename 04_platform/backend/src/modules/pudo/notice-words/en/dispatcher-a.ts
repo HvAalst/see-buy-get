@@ -330,6 +330,15 @@ export const EN_DISPATCHER_A = {
   'dispatch.late.hour.body': '{fleet} planned to be at the door about {arrive} and has not delivered it. {where} A plan’s time is an estimate; speak to {fleet} if you need to know more.',
   'dispatch.late.day.title': '{code} did not arrive on {day}',
   'dispatch.late.day.body': 'It was ordered for that day, and {fleet} has not delivered it. {where} Speak to {fleet} now.',
+  'dispatch.overdue.ask.title': 'Is {code} delivered?',
+  'dispatch.overdue.ask.body': 'It was expected at {dest} about {when}. Open it to deliver it, or say in one tap when it comes.',
+  'dispatch.overdue.tell.title': '{code} is later than expected',
+  'dispatch.overdue.tell.body': 'It was expected about {when} and is not delivered yet. We asked the driver, who has not answered. Open the load to send the driver a message.',
+  'dispatch.overdue.office.body': '{driver} has it on the road. It was expected about {when} and is not delivered yet, and {driver} has not said when it comes. Call {driver}.',
+  'dispatch.overdue.said.title': '{code} comes later',
+  'dispatch.overdue.said.hour': 'The driver says it comes within the hour.',
+  'dispatch.overdue.said.today': 'The driver says it comes later today.',
+  'dispatch.overdue.said.tomorrow': 'The driver says it comes tomorrow.',
 
   // A parcel running late, expected later, or held up.
   'dispatch.where.shop': 'It is still at the shop it was handed in at.',

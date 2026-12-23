@@ -38184,6 +38184,44 @@
         ]
       }
     },
+    "/v1/sbg/dispatch/freight/{id}/photos/{mediaId}": {
+      "get": {
+        "operationId": "Sbg.loadPhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-23 — ONE OF THE PHOTOGRAPHS ITS NOTE NAMES (load-photos.ts), for the readers of the note: whoever sent the load sees the goods\nas loaded and as delivered, and the business it was sent to how they came. A picture that is not this load's is as absent as one that\nnever was. Never staff here: they open a picture through the door of the record they decide on (media.controller.ts).",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/consignment-notes": {
       "get": {
         "operationId": "Sbg.noteArchive",
@@ -50150,6 +50188,47 @@
             }
           }
         },
+        "tags": [
+          "LoadPassage"
+        ]
+      }
+    },
+    "/v1/sbg/dispatch/freight/{id}/still-coming": {
+      "post": {
+        "operationId": "LoadPassage.stillComing",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StillComingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StillComingSaid"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-23 — WHEN IT COMES, for a load that should have arrived: within the hour, later today, tomorrow — in one tap, by the driver\ncarrying it and nobody else. Whoever sent it hears it at once (load-overdue.ts).",
         "tags": [
           "LoadPassage"
         ]
@@ -100275,6 +100354,26 @@
           "at"
         ]
       },
+      "FreightOverdue": {
+        "type": "object",
+        "properties": {
+          "expectedAt": {
+            "type": "string"
+          },
+          "askedAt": {
+            "type": "string"
+          },
+          "toldAt": {
+            "type": "string"
+          },
+          "said": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "expectedAt"
+        ]
+      },
       "InspectedPoint": {
         "type": "object",
         "properties": {
@@ -101308,6 +101407,14 @@
             "required": [
               "what",
               "at"
+            ]
+          },
+          "overdue": {
+            "description": "2026-12-23 — a load off the board that should have arrived: when its driver was asked, its sender told, and what the driver said (load-overdue.ts).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FreightOverdue"
+              }
             ]
           },
           "driverPayee": {
@@ -107025,6 +107132,65 @@
           }
         }
       },
+      "LoadPhoto": {
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string"
+          },
+          "of": {
+            "type": "string",
+            "enum": [
+              "inspected",
+              "loaded",
+              "delivered",
+              "found"
+            ]
+          },
+          "at": {
+            "type": "string"
+          },
+          "point": {
+            "type": "string"
+          },
+          "found": {
+            "type": "string",
+            "enum": [
+              "short",
+              "over",
+              "damaged",
+              "wrong",
+              "refused"
+            ]
+          }
+        },
+        "required": [
+          "mediaId",
+          "of",
+          "at"
+        ]
+      },
+      "LoadLate": {
+        "type": "object",
+        "properties": {
+          "expectedAt": {
+            "type": "string"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "asked": {
+            "type": "boolean"
+          },
+          "said": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "expectedAt",
+          "late"
+        ]
+      },
       "HeldByAuthority": {
         "type": "object",
         "properties": {
@@ -107575,6 +107741,25 @@
             "required": [
               "note",
               "at"
+            ]
+          },
+          "photos": {
+            "description": "2026-12-23 — the photographs its note names, opened through the load (GET dispatch/freight/:id/photos/:mediaId): the sender sees them, not only that they exist.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LoadPhoto"
+            }
+          },
+          "canMessage": {
+            "type": "boolean",
+            "description": "2026-12-23 — whoever sent it may write to the driver who has it: from when it is taken until seven days after delivery."
+          },
+          "late": {
+            "description": "2026-12-23 — past the time it was to arrive, or what its driver said of when it comes (load-overdue.ts).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LoadLate"
+              }
             ]
           },
           "heldByAuthority": {
@@ -113558,7 +113743,10 @@
               "coming_tomorrow",
               "cannot_make_it",
               "still_here",
-              "closing_soon"
+              "closing_soon",
+              "where_now",
+              "when_arrive",
+              "thank_you"
             ]
           },
           "writtenAt": {
@@ -115615,7 +115803,8 @@
               "Cargo_After_Shift",
               "Shop_Found_Shut",
               "Hub_Down_Unconfirmed",
-              "Not_Ordered"
+              "Not_Ordered",
+              "Load_Not_Arrived"
             ]
           },
           "subject": {
@@ -115722,7 +115911,8 @@
               "Cargo_After_Shift",
               "Shop_Found_Shut",
               "Hub_Down_Unconfirmed",
-              "Not_Ordered"
+              "Not_Ordered",
+              "Load_Not_Arrived"
             ]
           },
           "severity": {
@@ -115821,7 +116011,8 @@
               "Cargo_After_Shift",
               "Shop_Found_Shut",
               "Hub_Down_Unconfirmed",
-              "Not_Ordered"
+              "Not_Ordered",
+              "Load_Not_Arrived"
             ],
             "type": "string"
           },
@@ -119145,6 +119336,36 @@
             "type": "string"
           }
         }
+      },
+      "StillComingDto": {
+        "type": "object",
+        "properties": {
+          "when": {
+            "type": "string",
+            "enum": [
+              "hour",
+              "today",
+              "tomorrow"
+            ]
+          },
+          "observedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "when"
+        ]
+      },
+      "StillComingSaid": {
+        "type": "object",
+        "properties": {
+          "late": {
+            "$ref": "#/components/schemas/LoadLate"
+          }
+        },
+        "required": [
+          "late"
+        ]
       },
       "BorderWaitRow": {
         "type": "object",

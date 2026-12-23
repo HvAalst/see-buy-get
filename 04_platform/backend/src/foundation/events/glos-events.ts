@@ -243,6 +243,7 @@ export const GlosEvent = {
     FreightHeld: 'pudo.freight_held', // a load held by the police, customs or another authority, as its driver said; operations' case, the shipper and the fleet told
     FreightLetGo: 'pudo.freight_let_go', // …and let go, as its driver said
     FreightPassed: 'pudo.freight_passed', // round 14 — the driver said the load is at a border post, cleared it, or is at a hub; its shipper's and its fleet's systems are told
+    FreightStillComing: 'pudo.freight_still_coming', // 2026-12-23 — a load that should have arrived: its driver said when it comes; whoever sent it is told
     UnitHeld: 'pudo.unit_held', // round 35 — a load or a parcel held under the tamper protocol: operations' case at once, the shipper's bell, the store's system
     UnitReleased: 'pudo.unit_released', // round 35 — operations released it, with a reason; the same people told
     FreightSealBroken: 'pudo.freight_seal_broken', // round 15 — a seal on a load found broken on the road; the shipper (bell + system) and the fleet's system told at once, the note frozen

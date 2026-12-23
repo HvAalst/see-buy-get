@@ -423,6 +423,7 @@ describe('who the door lets in', () => {
         'POST sbg/dispatch/freight/:id/claim',
         'GET sbg/dispatch/freight/:id/consignment-note',
         'GET sbg/dispatch/freight/:id/consignment-note.html',
+        'GET sbg/dispatch/freight/:id/photos/:mediaId',
         'GET sbg/consignment-notes/:docId/bundle.zip',
         'GET sbg/consignment-notes/:docId',
         'GET sbg/consignment-notes/:docId/copies/:seq',
@@ -447,7 +448,7 @@ describe('who the door lets in', () => {
   // and the shop's and the hub's own rename (P3) — 124; and the shop's own address, placed again when it changes (w6-hub round 2) — 125; and a driver’s road said done, at its end (2026-12-22) — 126.
   it('…and that is 127 of them, none listed twice', () => {
     const listed = OWN.flatMap(([, , routes]) => routes);
-    expect(listed).toHaveLength(127);
+    expect(listed).toHaveLength(128);
     expect(new Set(listed).size).toBe(listed.length);
   });
 

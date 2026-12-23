@@ -10,11 +10,13 @@ import type { OutboxItem } from '../outbox';
 import type { FiledPhotoRef } from './filedPhotoLogic';
 
 /** Mirrored from backend conversation.types.ts — keep the two lists identical. */
-export const QUICK_REPLIES = ['on_my_way', 'loaded', 'arrived', 'delivered', 'paid', 'running_late', 'coming_today', 'coming_tomorrow', 'cannot_make_it', 'still_here', 'closing_soon'] as const;
+export const QUICK_REPLIES = ['on_my_way', 'loaded', 'arrived', 'delivered', 'paid', 'running_late', 'coming_today', 'coming_tomorrow', 'cannot_make_it', 'still_here', 'closing_soon', 'where_now', 'when_arrive', 'thank_you'] as const;
 export type QuickReply = (typeof QUICK_REPLIES)[number];
 
 /** The quick replies about a LOAD — the words a driver needs with one thumb. */
 export const FREIGHT_QUICK_REPLIES: readonly QuickReply[] = ['on_my_way', 'loaded', 'arrived', 'delivered', 'paid', 'running_late'];
+/** 2026-12-23 — and what whoever sent it asks the driver who has it: read in the driver's own language, whatever the sender's. */
+export const FREIGHT_SENDER_QUICK_REPLIES: readonly QuickReply[] = ['where_now', 'when_arrive', 'paid', 'thank_you'];
 /** CV5 — about a PARCEL waiting at a shop: what the person collecting says, and what the shop says. */
 export const PARCEL_QUICK_REPLIES: Record<'asker' | 'poster', readonly QuickReply[]> = {
   asker: ['coming_today', 'coming_tomorrow', 'cannot_make_it'],
@@ -25,7 +27,7 @@ export const PARCEL_QUICK_REPLIES: Record<'asker' | 'poster', readonly QuickRepl
 export function quickRepliesFor(thread: Pick<ChatThread, 'subject' | 'role'> | null): readonly QuickReply[] {
   if (!thread) return FREIGHT_QUICK_REPLIES;
   if (thread.subject === 'parcel') return thread.role === 'poster' ? PARCEL_QUICK_REPLIES.poster : PARCEL_QUICK_REPLIES.asker;
-  return FREIGHT_QUICK_REPLIES;
+  return thread.role === 'poster' ? FREIGHT_SENDER_QUICK_REPLIES : FREIGHT_QUICK_REPLIES;
 }
 
 /** What to call the other side when no name is shown — by what the thread is about and which side you are. */

@@ -114,5 +114,15 @@ when, between whom — in a form that can be shown to somebody later.
   Beside it, not in it: the two buyer EMAILS ("on its way", "ready to collect") now go to the email the buyer gave
   the store, invite the sign-in, and never carry the code; the track screen invites the sign-in too; a store may
   switch the code out of its `ready_for_pickup` callback (`Vendor.callbackCarriesCode`, default on for now).
-  **Not built:** a shop starting a thread with a customer who has no account (there is nobody to write to — the
+- **CV6. ~~The sender begins, and the two sides of a load on the road~~ DONE (2026-12-23).** The user: "the sender can't
+  send a message to the driver, is that correct? How does this work common practice?" Before a match only a driver could
+  begin (a poster has nobody to write to yet); after it, whoever SENT the load still could not. Now either side begins from
+  when a load is taken until seven days after it is delivered (`chatWithCarrierOpen`, `CHAT_AFTER_DELIVERY_DAYS`), and it is
+  the same one thread per (load, driver). After that a thread already begun stays open, and the driver may still begin one: a
+  driver not yet paid by a sender who pays directly has to reach them. The sender's quick replies are questions
+  (`where_now`, `when_arrive`) and `thank_you`; the car reads them aloud like the others. Screens: "Message the driver" on
+  the load in Send, Shop, Store and Business; "Message the sender" in the Driver app's My loads (`shared/LoadContact.tsx`).
+  Beside it: the photos of the load open from the same place, and a load that should have arrived is asked about by the
+  app itself (`modules/pudo/load-overdue.ts`: the driver, then the sender and the driver's office, then staff).
+  **Not built (CV5):** a shop starting a thread with a customer who has no account (there is nobody to write to — the
   email and the invitation are the answer); SMS.

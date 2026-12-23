@@ -57,6 +57,8 @@ export type AuthStep = 'phone' | 'code' | 'pin' | 'email';
 
 export interface SendState {
   screen: Screen;
+  /** 2026-12-23 — the load a notice named (`?load=`): first in My parcels, marked. `seq` moves each time, so the same one is shown again. */
+  soughtLoad: { id: string; seq: number } | null;
 
   /* --- the send wizard, one decision per step --- */
   step: WizardStep;
@@ -180,6 +182,7 @@ export interface SendState {
 
 const INITIAL: SendState = {
   screen: 'send',
+  soughtLoad: null,
   step: 'parcel',
   dims: EMPTY_DIMS,
   fragile: false,
@@ -350,6 +353,19 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
     setState((s) => ({ ...s, screen: 'parcels' }));
     void openParcel(deepParcel);
   }, [deepParcel, state.identity]);
+
+  /**
+   * 2026-12-23 — A LOAD A NOTICE NAMES (`?load=<freightId>`): later than expected, or when the driver says it comes. As a parcel's: held
+   * until the session is back, then My parcels with that load first and marked, its driver one tap away.
+   */
+  const [deepLoad, setDeepLoad] = useState<string | null>(null);
+  useEffect(() => onLaunch('load', (l) => setDeepLoad(l.id)), []);
+  useEffect(() => {
+    if (!deepLoad || !state.identity) return;
+    setDeepLoad(null);
+    closeParcel();
+    setState((s) => ({ ...s, screen: 'parcels', soughtLoad: { id: deepLoad, seq: (s.soughtLoad?.seq ?? 0) + 1 } }));
+  }, [deepLoad, state.identity]);
 
   /* ----------------------------------------------------------------- points */
 

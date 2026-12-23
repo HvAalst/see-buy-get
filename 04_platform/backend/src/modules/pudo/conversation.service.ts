@@ -17,6 +17,7 @@ import { CarWakeService } from './car-wake';
 import { listOf, noticeOf, said, type Said } from './notice-words/say';
 import { refused } from './notice-words/refuse';
 import { ConversationSubject,
+  chatWithCarrierOpen,
   QUICK_REPLIES,
   REPORT_REASONS,
   SETTLE_METHODS,
@@ -111,7 +112,7 @@ export class ConversationService {
     const freight = this.dispatch.requireFreightPublic(freightId);
     const posterDid = this.posterOf(freight);
     if (!posterDid) throw refused('FORBIDDEN', said('refuse.conversation.nobodyCanAnswerQuestionsAbout'));
-    if (posterDid === askerDid) throw refused('INVALID_INPUT', said('refuse.conversation.thisIsYourOwnLoad'));
+    if (posterDid === askerDid) return this.openWithDriver(freight, posterDid, now);
 
     const existing = [...this.threads.values()].find((c) => c.freightId === freightId && c.askerDid === askerDid);
     if (existing) return this.viewFor(existing, askerDid);
@@ -136,6 +137,30 @@ export class ConversationService {
     };
     this.threads.set(thread.conversationId, thread);
     return this.viewFor(thread, askerDid);
+  }
+
+  /**
+   * 2026-12-23 — THE SENDER WRITES TO THE DRIVER WHO HAS THE LOAD (chatWithCarrierOpen): the same thread the driver would open, so the two
+   * never talk in two places. Before anybody has it there is nobody to write to: the drivers' questions come to them. No daily cap, which
+   * is there for messages to strangers: a load of theirs has one driver, whom they accepted.
+   */
+  private openWithDriver(freight: { freightId: string; status: string; claimedBy?: string; deliveredAt?: string }, posterDid: string, now: number): ConversationView {
+    const driverDid = freight.claimedBy;
+    if (!driverDid || driverDid === posterDid) throw refused('INVALID_INPUT', said('refuse.conversation.thisIsYourOwnLoad'));
+    const existing = [...this.threads.values()].find((c) => c.freightId === freight.freightId && c.askerDid === driverDid);
+    if (existing) return this.viewFor(existing, posterDid);
+    if (!chatWithCarrierOpen(freight, now)) throw refused('INVALID_STATE', said('refuse.conversation.thisLoadIsOver'));
+    const thread: Conversation = {
+      conversationId: `cv_${randomBytes(8).toString('hex')}`,
+      freightId: freight.freightId,
+      posterDid,
+      askerDid: driverDid,
+      createdAt: new Date(now).toISOString(),
+      lastSeq: 0,
+      readSeq: {},
+    };
+    this.threads.set(thread.conversationId, thread);
+    return this.viewFor(thread, posterDid);
   }
 
   /**

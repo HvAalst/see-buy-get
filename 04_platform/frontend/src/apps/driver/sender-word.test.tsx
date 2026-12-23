@@ -14,7 +14,7 @@ describe('the driver’s card, waiting for the sender’s word', () => {
   const codes = [{ country: 'BG' as const, kind: 'UTN' as const, code: 'BG12345678', validThrough: '2099-01-23' }];
   const claim = (over: Partial<Claimable>): Claimable => ({ kind: 'freight', ref: 'frt_1', code: 'FRT-1', status: 'claimed', pickupLabel: 'Utrecht yard', destLabel: 'Plovdiv store', weightKg: 900, fiscalCodes: codes, ...over }) as unknown as Claimable;
   const screen = (c: Claimable) =>
-    renderToString(<LoadsScreen state={{ vehicle: { vehicleClass: 'truck', capacityKg: 9000, plate: 'KDC 123C' }, driver: { badgeId: 'B-1' }, remaining: 8100, claims: [c], departures: [], held: {}, session: { currency: 'KES' }, busy: null, error: null } as unknown as DriverState} actions={{} as DriverActions} />);
+    renderToString(<LoadsScreen state={{ vehicle: { vehicleClass: 'truck', capacityKg: 9000, plate: 'KDC 123C' }, driver: { badgeId: 'B-1' }, remaining: 8100, claims: [c], departures: [], held: {}, coming: {}, session: { currency: 'KES' }, busy: null, error: null } as unknown as DriverState} actions={{} as DriverActions} />);
   const title = t('driver.loads.senderWordTitle');
   const detail = t('driver.loads.senderWordDetail');
 

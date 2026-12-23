@@ -44,6 +44,10 @@ export interface VendorLoad {
   maxSpend?: number;
   /** Withdrawn — for a load to its door, only ever because the store sent the box to a shop instead. */
   cancelledAt?: string;
+  /** 2026-12-23 — the photographs its note names, whether its driver can be written to, and that it is later than it should be. */
+  photos?: import('../../shared/LoadContact').LoadPhotoView[];
+  canMessage?: boolean;
+  late?: import('../../shared/LoadContact').LoadLateView;
 }
 import {
   clearCreds,

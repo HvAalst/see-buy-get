@@ -2,6 +2,7 @@ import type { FiscalCard, FiscalCodeBody } from '../../shared/fiscal-codes';
 import type { SbgClient } from '../../lib/sbg';
 import type { MessageKey } from '../../shared/i18n';
 import type { NowWith } from '../../shared/nowWith';
+import type { LoadLateView, LoadPhotoView } from '../../shared/LoadContact';
 import { EMPTY_WORK, workBlocker, workBody, type LoadWorkForm, type LoadWorkView } from '../../shared/loadWork';
 import { defaultReaderLanguage } from '../../shared/readerLanguage';
 
@@ -139,6 +140,13 @@ export interface PersonLoadRow {
   /** 2026-12-22 — our label on each package, as they chose; and whether that may still change (until the goods are taken over). */
   labelled?: boolean;
   labelsOpen?: boolean;
+  /** 2026-12-23 — the photographs its note names, whether its driver can be written to, and that it is later than it should be. */
+  photos?: LoadPhotoView[];
+  canMessage?: boolean;
+  late?: LoadLateView;
+  /** When it is expected: by its drive in one country, or past its border. */
+  arrival?: { expectedAt?: string };
+  crossing?: { expectedAt?: string };
 }
 
 /** A driver's price on it, and the person's price back where they gave one. */

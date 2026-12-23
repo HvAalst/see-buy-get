@@ -7,6 +7,7 @@ import { LoadPassageService } from './load-passage.service';
 import { BorderWaitRow, PassageRecorded, RecordPassageDto } from './load-passage.types';
 import { LoadDetentionService } from './load-detention.service';
 import { HeldSaid, SayHeldDto, SayLetGoDto } from './load-detention.types';
+import { StillComingDto, StillComingSaid } from './load-overdue';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 
@@ -54,6 +55,18 @@ export class LoadPassageController {
     if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.loadPassageDoor.aLoadLetGoOn'));
     if (!actor?.did) throw refused('UNAUTHORIZED', said('refuse.loadPassageDoor.signInAsTheDriver'));
     return this.detentions.sayLetGo(id, actor.did, { note: dto.note, observedAt: dto.observedAt });
+  }
+
+  /**
+   * 2026-12-23 — WHEN IT COMES, for a load that should have arrived: within the hour, later today, tomorrow — in one tap, by the driver
+   * carrying it and nobody else. Whoever sent it hears it at once (load-overdue.ts).
+   */
+  @Roles('driver')
+  @Post('dispatch/freight/:id/still-coming')
+  stillComing(@Param('id') id: string, @Body() dto: StillComingDto, @Actor() actor: IntrospectionResult): StillComingSaid {
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.loadPassageDoor.whenItComes'));
+    if (!actor?.did) throw refused('UNAUTHORIZED', said('refuse.loadPassageDoor.signInAsTheDriver'));
+    return this.dispatch.sayStillComing(id, actor.did, { when: dto.when, observedAt: dto.observedAt });
   }
 
   /** Every post's measured wait over the last ninety days, with how many crossings each rests on. */

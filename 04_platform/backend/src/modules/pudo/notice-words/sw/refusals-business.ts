@@ -53,6 +53,7 @@ export const SW_REFUSALS_BUSINESS: Record<keyof typeof EN_REFUSALS_BUSINESS, str
   'refuse.conversation.thisIsYourOwnLoad': 'Huu ni mzigo wako mwenyewe. Watu wanaouliza kuuhusu wataonekana kwenye mazungumzo yako.',
   'refuse.conversation.onlyAnActiveDriverCan': 'Ni dereva anayefanya kazi tu anayeweza kuuliza kuhusu mzigo',
   'refuse.conversation.thisLoadIsNoLonger': 'Mzigo huu hautafuti tena dereva, kwa hiyo hauko wazi kwa maswali mapya',
+  'refuse.conversation.thisLoadIsOver': 'Mzigo huu umekwisha, kwa hiyo mazungumzo mapya kuuhusu hayawezi kuanzishwa. Yaliyokwisha anza bado yako kwenye ujumbe wako',
   'refuse.conversation.youHaveStartedConversationsToday': 'Umeanzisha mazungumzo {NEW_THREADS_PER_DAY} leo — jibu uliyo nayo, kisha jaribu tena kesho',
   'refuse.conversation.parcelConversationsAreNotAvailable': 'Mazungumzo ya vifurushi hayapatikani hapa',
   'refuse.conversation.thisParcelHasNoCollection': 'Kifurushi hiki bado hakina duka la kuchukulia, kwa hiyo hakuna wa kuzungumza naye',

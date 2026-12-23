@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { SbgClient, SbgError } from '../../../lib/sbg';
 import { Button, Card, DocumentButton, Listing, Note, OlderRecords, PhoneField, Pill, refusalSentence } from '../../../shared/ui';
 import { LoadLabels } from '../../../shared/LoadLabels';
+import { LoadContact, loadMoment } from '../../../shared/LoadContact';
+import { useBringIntoSight } from '../../../shared/soughtBox';
 import { PlacePicker, type PlaceNote } from '../../../shared/ui/PlacePicker';
 import { formatMoney, useT, readerLocale } from '../../../shared/i18n';
 import { LoadWorkFields } from '../../../shared/load-work/LoadWorkFields';
@@ -391,7 +393,7 @@ function OfferRow({ offer, currency, api, onChanged, escrow = false, freightId, 
 }
 
 /** One of the person's loads: what it is, where it stands, the work, and — while it waits — the drivers' prices. */
-function LoadCard({ load, api, onChanged, phone, client, upload }: { load: PersonLoadRow; api: ReturnType<typeof personLoadApi>; onChanged: () => void; phone?: string; client: SbgClient | null; upload: (file: File) => Promise<Uploaded> }) {
+function LoadCard({ load, api, onChanged, phone, client, upload, sought }: { load: PersonLoadRow; api: ReturnType<typeof personLoadApi>; onChanged: () => void; phone?: string; client: SbgClient | null; upload: (file: File) => Promise<Uploaded>; sought?: boolean }) {
   const t = useT();
   const [offers, setOffers] = useState<LoadOffer[] | null>(null);
   const [payment, setPayment] = useState<LoadPaymentView | null>(null);
@@ -399,6 +401,7 @@ function LoadCard({ load, api, onChanged, phone, client, upload }: { load: Perso
   const [asking, setAsking] = useState(false); // 2026-11-15 — "It arrived" asks them to confirm first
   const [resentTo, setResentTo] = useState(''); // 2026-11-16 — the code sent to another address, after the first came back
   const waiting = (load.status === 'available' || load.status === 'scheduled') && !load.awaitingPayment;
+  const expected = load.arrival?.expectedAt ?? load.crossing?.expectedAt;
   const readPayment = async () => {
     if (!load.escrow) return;
     const r = await api.payment(load.freightId);
@@ -417,11 +420,17 @@ function LoadCard({ load, api, onChanged, phone, client, upload }: { load: Perso
   }, [load.freightId, load.status]);
   return (
     <Card title={`${load.code} · ${load.description}`}>
+      {/* 2026-12-23 — the load a notice named: said in words, and brought into sight. */}
+      {sought ? <p id={`load-${load.freightId}`} tabIndex={-1} class="card__note"><Pill tone="info" dot>{t('common.thisOne')}</Pill></p> : null}
       <p class="card__note">
-        <Pill tone={waiting ? 'idle' : 'info'}>{t(waiting ? 'send.load.waiting' : 'send.load.taken')}</Pill> {load.destLabel}
+        <Pill tone={waiting || load.status === 'cancelled' ? 'idle' : load.status === 'delivered' ? 'ok' : 'info'}>{t(waiting ? 'send.load.waiting' : load.status === 'delivered' ? 'send.load.delivered' : load.status === 'cancelled' ? 'send.load.calledOff' : 'send.load.taken')}</Pill> {load.destLabel}
       </p>
       {/* 2026-11-15 — who has it now (plan R1). */}
       {load.nowWith ? <p class="hint">{nowWithLine(load.nowWith, t)} · {nowWithSince(load.nowWith, t)}</p> : null}
+      {/* 2026-12-23 — on its way: when it is expected; later than that, or a time the driver gave, is said by LoadContact. Its
+          photographs, and a message to its driver, stand with it: what a sender looks for once a driver has the load. */}
+      {load.status === 'in_transit' && !load.late && expected ? <p class="hint">{t('common.load.late.expected', { when: loadMoment(expected) })}</p> : null}
+      <LoadContact load={load} sbg={client} />
       <LoadWorkSummary work={load.work} forDriver={false} />
       {/* 2026-11-23 — its UIT (Romania) or UTN (Bulgaria), or the word that none is needed; a new one until it is delivered. */}
       <FiscalCodeLines cards={load.fiscalCodes} compliance={load.fiscalCompliance} />
@@ -511,7 +520,7 @@ function LoadCard({ load, api, onChanged, phone, client, upload }: { load: Perso
 }
 
 /** "Your loads", in My parcels: the loads this person posted, newest first. Nothing where they posted none. */
-export function PersonLoadsGroup({ client, phone, upload }: { client: SbgClient | null; phone?: string; upload: (file: File) => Promise<Uploaded> }) {
+export function PersonLoadsGroup({ client, phone, upload, sought }: { client: SbgClient | null; phone?: string; upload: (file: File) => Promise<Uploaded>; sought?: { id: string; seq: number } | null }) {
   const t = useT();
   const api = useMemo(() => (client ? personLoadApi(client) : null), [client]);
   const [loads, setLoads] = useState<PersonLoadRow[] | null>(null);
@@ -528,14 +537,18 @@ export function PersonLoadsGroup({ client, phone, upload }: { client: SbgClient 
   };
   useEffect(() => {
     void read();
-  }, [api, olderShown]);
+  }, [api, olderShown, sought?.seq]);
+  // 2026-12-23 — the load a notice named stands first, marked, whichever page of the list it would be on.
+  const named = sought ? loads?.find((l) => l.freightId === sought.id) : undefined;
+  useBringIntoSight(named ? `load-${named.freightId}` : undefined, sought?.seq, Boolean(named));
+  const rows = named ? [named, ...(loads ?? []).filter((l) => l !== named)] : (loads ?? []);
   if (!api || (!loads?.length && !olderCount && !olderShown)) return null;
   return (
     <section>
       <h2 class="scr__section">{t('send.load.mine')}</h2>
-      <Listing rows={loads ?? []} words={(l) => [l.code, l.description, l.destLabel, l.status, l.deliveryCode]}>
+      <Listing rows={rows} words={(l) => [l.code, l.description, l.destLabel, l.status, l.deliveryCode]}>
         {(shown) => shown.map((l) => (
-          <LoadCard key={l.freightId} load={l} api={api} phone={phone} client={client} upload={upload} onChanged={() => void read()} />
+          <LoadCard key={l.freightId} load={l} api={api} phone={phone} client={client} upload={upload} sought={l === named} onChanged={() => void read()} />
         ))}
       </Listing>
       <OlderRecords older={olderCount} shown={olderShown} onShow={setOlderShown} />

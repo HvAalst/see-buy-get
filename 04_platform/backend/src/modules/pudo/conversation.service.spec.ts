@@ -84,6 +84,38 @@ describe('conversations about a load', () => {
     expect(service.open('fr_taken', 'did:drv:other').role).toBe('asker');
   });
 
+  // 2026-12-23 — the owner: "the sender can't send a message to the driver, is that correct? How does this work common practice?"
+  it('whoever sent a load writes to the driver who has it: one thread, whoever begins it, and no daily cap', () => {
+    const thread = service.open('fr_taken', 'did:shop');
+    expect(thread).toMatchObject({ role: 'poster', freightCode: 'FR-002' });
+    service.send(thread.conversationId, 'did:shop', { body: 'Where are you?' });
+    expect(notify).toHaveBeenCalledWith('did:drv:other', expect.objectContaining({ kind: 'message' }));
+    // The driver who asks about it lands in the same place, and so does a second tap of the sender's.
+    expect(service.open('fr_taken', 'did:drv:other').conversationId).toBe(thread.conversationId);
+    expect(service.open('fr_taken', 'did:shop').conversationId).toBe(thread.conversationId);
+    // A shop with many loads out reaches each driver: the cap is there for messages to strangers.
+    for (let i = 0; i <= NEW_THREADS_PER_DAY; i++) {
+      loads[`fr_many_${i}`] = { ...loads.fr_taken, freightId: `fr_many_${i}`, claimedBy: `did:drv:${i}` };
+      expect(service.open(`fr_many_${i}`, 'did:shop').role).toBe('poster');
+    }
+  });
+
+  it('for a week after it is delivered, and then no new one — while the one begun stays', () => {
+    const DAY = 86_400_000;
+    const now = Date.now();
+    loads.fr_done = { ...loads.fr_taken, freightId: 'fr_done', status: 'delivered', deliveredAt: new Date(now - 6 * DAY).toISOString() };
+    const begun = service.open('fr_done', 'did:shop', now);
+    expect(service.open('fr_done', 'did:shop', now + 30 * DAY).conversationId).toBe(begun.conversationId);
+    loads.fr_old = { ...loads.fr_taken, freightId: 'fr_old', status: 'delivered', deliveredAt: new Date(now - 8 * DAY).toISOString() };
+    expect(() => service.open('fr_old', 'did:shop', now)).toThrow(/This load is over/);
+    // The driver may still begin one: one not yet paid by a sender who pays them directly has to reach them.
+    expect(service.open('fr_old', 'did:drv:other', now).role).toBe('asker');
+    expect(service.open('fr_old', 'did:shop', now).role).toBe('poster');
+    // Nobody has it, or it was called off: nobody to write to.
+    loads.fr_gone = { ...loads.fr_taken, freightId: 'fr_gone', status: 'cancelled' };
+    expect(() => service.open('fr_gone', 'did:shop', now)).toThrow(/This load is over/);
+  });
+
   it('numbers every message on the server, and catches up after a sequence number rather than a clock', () => {
     const { conversationId } = service.open('fr_1', 'did:drv:amos');
     service.send(conversationId, 'did:drv:amos', { body: 'Is it bagged or loose?' });
