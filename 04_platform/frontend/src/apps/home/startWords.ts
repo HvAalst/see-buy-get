@@ -151,6 +151,7 @@ export const enStart: Partial<Messages> = {
   'error.held': 'This is held and cannot change hands until it is released. Keep it apart, as it is.',
   'error.hours_exceeded': 'Your driving hours do not allow this right now.',
   'error.internal': 'The system had a problem. Try again shortly.',
+  'error.invoice_details': 'First fill in what your invoices carry.',
   'error.locked': 'This account is locked. Ask the office.',
   'error.manifest_incomplete': 'Some parcels for this bus are still waiting. Load them, or leave them behind.',
   'error.needs_dedicated': 'Pallets and loads this size do not go through shops and hubs. Send it as freight.',
