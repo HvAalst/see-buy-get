@@ -63,7 +63,7 @@ describe('the page as the paper asks for it', () => {
 
   it('2026-12-23 — the note is made to fill one A4: its sheet is no taller than the page the preview cuts, and its second page begins a page', () => {
     const server = readFileSync(join('..', 'backend', 'src', 'modules', 'pudo', 'consignment-note.page.ts'), 'utf8');
-    const tall = Number(/\.sheet \{ max-width: none; min-height: (\d+)mm;/.exec(server)?.[1]);
+    const tall = Number(/\.sheet \{ font-size: [^;]+; max-width: none; min-height: (\d+)mm;/.exec(server)?.[1]);
     expect(tall).toBeGreaterThan(270);
     expect(tall * (96 / 25.4)).toBeLessThan(printedArea(paperPageOf(NOTE)).height);
     expect(columnBreaks(printRules(server))).toContain('.second { break-before: column; }');
@@ -201,6 +201,43 @@ describe('Print', () => {
     expect(html).toContain(t('common.doc.print'));
     expect(html).toContain(t('common.close'));
     expect(html).not.toContain(t('common.doc.openToPrint'));
+  });
+});
+
+describe('the note’s box names in another language, for who asks (the owner, 2026-12-23)', () => {
+  const OFFERS = NOTE.replace('<body>', `<body>${['nl', 'bg', 'fr'].map((l) => `<input class="in pick" type="checkbox" id="in-${l}">`).join('')}`);
+  const phoneKeeps = (v: string | null) => vi.stubGlobal('localStorage', { getItem: (k: string) => (k === 'sbg-paper-languages' ? v : null), setItem: () => undefined, removeItem: () => undefined });
+  const button = (html: string, lang: string) => new RegExp(`<button[^>]*lang="${lang}"[^>]*>`).exec(html)?.[0] ?? '';
+
+  it('is a line above the pages, with nothing on until somebody chooses', () => {
+    phoneKeeps(null);
+    const html = renderToString(<PaperSheet state={shown(page(OFFERS))} />);
+    expect(html).toContain(`<summary>${t('common.doc.languages')}</summary>`);
+    expect(html.indexOf('paper__langs')).toBeLessThan(html.indexOf('paper__ground'));
+    for (const l of ['nl', 'bg', 'fr']) {
+      expect(button(html, l)).toContain('aria-pressed="false"');
+      expect(button(html, l)).not.toContain('disabled');
+    }
+    expect(html).toContain('Български');
+    expect(html).not.toContain(' checked');
+  });
+
+  it('what was chosen for the last note is on for this one: said in the line, ticked in the pages, and a third is not offered', () => {
+    phoneKeeps('nl,bg');
+    const html = renderToString(<PaperSheet state={shown(page(OFFERS))} />);
+    expect(html).toContain(`<summary>${t('common.doc.languagesOn', { languages: 'Nederlands, Български' })}</summary>`);
+    expect(button(html, 'nl')).toContain('tapset__btn--on');
+    expect(button(html, 'fr')).toContain('disabled');
+    expect(html).toMatch(/id=(?:"|&quot;)in-nl(?:"|&quot;) checked/);
+    expect(html).not.toMatch(/id=(?:"|&quot;)in-fr(?:"|&quot;) checked/);
+    // The Business app's own dress.
+    expect(button(renderToString(<PaperSheet state={shown(page(OFFERS))} look="console" />), 'nl')).toContain('cbtn--on');
+  });
+
+  it('a paper that offers none — an invoice, a label, a note kept before — has no such line', () => {
+    phoneKeeps('nl,bg');
+    expect(renderToString(<PaperSheet state={shown(page())} />)).not.toContain('paper__langs');
+    expect(renderToString(<PaperSheet state={shown(page(LABELS))} look="console" />)).not.toContain('paper__langs');
   });
 });
 

@@ -9,6 +9,7 @@ import { AccountService } from './account.service';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { STAFF_KEY_PREFIX } from '../../foundation/auth/setup-key';
 import { useRefusalWords } from '../../foundation/http/problem.filter';
+import { useNoteWords } from './consignment-note.page';
 import { OperatorAccountService } from '../../foundation/entity/operator-account.service';
 
 /**
@@ -92,6 +93,8 @@ export class ReaderLanguageService implements OnModuleInit {
     this.mail?.useReaders({ languageOf: (address) => this.ofAddress(address), wordsOf: (lang, country) => this.reviews?.noticeWordsOf(lang, country) });
     // 2026-11-27 — and a refusal is said with the caller's country's own words for it (ProblemFilter).
     useRefusalWords((lang, country) => this.reviews?.noticeWordsOf(lang, country));
+    // 2026-12-23 — and the consignment note's labels in a country's language with that country's own words for them.
+    useNoteWords((lang, country) => this.reviews?.noticeWordsOf(lang, country));
   }
 
   /** The language a person's app speaks now, and whose review of it — kept where it changed. */

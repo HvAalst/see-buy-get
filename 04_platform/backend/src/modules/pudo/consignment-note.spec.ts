@@ -209,7 +209,7 @@ describe('the consignment note', () => {
     const bare = service.htmlFor(service.build(base({ natureCode: 'HAZ-FLAM', requiredCapabilities: ['hazmat'] } as never)));
     expect(bare).toContain('UN number, proper shipping name, class and packing group not given by the sender');
     // Packages: loose goods are in bulk; otherwise a number the sender did not give is said so.
-    expect(service.htmlFor(service.build(base({ packaging: 'loose', packages: undefined } as never)))).toContain('<td>In bulk</td>');
+    expect(service.htmlFor(service.build(base({ packaging: 'loose', packages: undefined } as never)))).toContain('<div>In bulk</div>');
     expect(service.htmlFor(service.build(base({ packaging: 'bagged', packages: undefined } as never)))).toContain('Not stated by the sender');
     // The seals box has no number of its own: box 6 is the marks.
     expect(html).not.toMatch(/<span class="no">6<\/span>Seals/);

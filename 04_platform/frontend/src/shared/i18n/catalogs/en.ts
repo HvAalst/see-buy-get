@@ -967,6 +967,9 @@ export const en = {
   'common.doc.noBreaks': 'Shown as one long page: this browser does not show where the pages break.',
   'common.doc.actualSize': 'Actual size',
   'common.doc.fitPage': 'Whole page',
+  'common.doc.languages': 'Box names in another language too',
+  'common.doc.languagesOn': 'Box names also in: {languages}',
+  'common.doc.languagesHint': 'English always stays. Choose one or two more: they are shown here and printed. What is written in the boxes is not translated.',
   // The sheet's own title for a parcel's label, in every app that prints one.
   'common.doc.label': 'The parcel’s label',
   'common.doc.labelGone': 'The label could not be opened. Try again.',

@@ -2,7 +2,9 @@ import type { ComponentChildren, JSX, RefObject } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Result, SbgError } from '../../lib/sbg';
 import { useT, readerLocale } from '../i18n';
+import { LOCALE_ENDONYMS, type Locale } from '../i18n/locales';
 import { tabAtTheTap } from '../openPage';
+import { keepLanguages, keptLanguages, languagesOffered, MOST_LANGUAGES, toggled, withLanguages } from '../paperLanguages';
 import { passOnLink, waysToPassOn, type PassedOn } from '../archive/handOver';
 import type { NoteLinksState } from '../archive/useNoteLinks';
 import type { MadeLink } from '../archive/documentLink';
@@ -256,8 +258,16 @@ function PaperView({ paper, keptAt, title, look, share, onClose, startsAs }: { p
   const place = useMemo(() => thisPhone(), []);
   const image = useObjectUrl(paper.kind === 'image' ? paper.blob : null);
   const pdfUrl = useObjectUrl(paper.kind === 'pdf' ? paper.blob : null);
+  // The languages this paper's names can be shown in beside English, and those its reader chose — for the last note, or this one.
+  const offered = useMemo(() => (paper.kind === 'page' ? languagesOffered(paper.html) : []), [paper]);
+  const [chosen, setChosen] = useState<Locale[]>(() => keptLanguages());
+  const choose = (lang: Locale) => {
+    const next = toggled(chosen, lang);
+    setChosen(next);
+    keepLanguages(next);
+  };
   // A photograph is printed as a page of its own: the picture, as large as the sheet takes.
-  const html = paper.kind === 'page' ? paper.html : paper.kind === 'image' && image ? pageOfImage(image, title) : null;
+  const html = paper.kind === 'page' ? withLanguages(paper.html, chosen) : paper.kind === 'image' && image ? pageOfImage(image, title) : null;
   // A PDF is shown by the browser's own viewer, where it has one in a page; a phone without (most Androids) opens it.
   const pdfHere = paper.kind === 'pdf' && typeof navigator !== 'undefined' && (navigator as Navigator & { pdfViewerEnabled?: boolean }).pdfViewerEnabled === true && !isIos(place);
   const framePrints = printsFromFrame(place) && !failed;
@@ -289,6 +299,7 @@ function PaperView({ paper, keptAt, title, look, share, onClose, startsAs }: { p
         )
       ) : null}
 
+      {offered.length ? <Languages offered={offered} chosen={chosen} onChoose={choose} look={look} /> : null}
       {html !== null ? <Preview html={html} title={title} frameRef={frame} look={look} startsAs={startsAs} /> : null}
       {paper.kind === 'pdf' && pdfHere && pdfUrl ? <iframe ref={frame} class="paper__pdf" title={title} src={pdfUrl} /> : null}
       {(paper.kind === 'pdf' && !pdfHere) || paper.kind === 'file' ? <p class={look === 'console' ? 'chint' : 'paper__hint'}>{t(paper.kind === 'pdf' ? 'common.doc.pdfElsewhere' : 'common.doc.fileElsewhere')}</p> : null}
@@ -324,6 +335,32 @@ function PaperView({ paper, keptAt, title, look, share, onClose, startsAs }: { p
         </Act>
       </Acts>
     </>
+  );
+}
+
+/**
+ * The names on the paper in more languages than English, for who asks: one line until it is opened, saying what is on; and then a
+ * button to each language, by its own name. What is chosen shows on the pages under it at once, and is printed.
+ */
+function Languages({ offered, chosen, onChoose, look }: { offered: Locale[]; chosen: Locale[]; onChoose: (lang: Locale) => void; look: PaperLook }) {
+  const t = useT();
+  const on = offered.filter((l) => chosen.includes(l));
+  return (
+    <details class="paper__langs">
+      <summary>{on.length ? t('common.doc.languagesOn', { languages: on.map((l) => LOCALE_ENDONYMS[l]).join(', ') }) : t('common.doc.languages')}</summary>
+      <div class="tapset" role="group" aria-label={t('common.doc.languages')}>
+        {offered.map((l) => {
+          const picked = chosen.includes(l);
+          const dress = look === 'console' ? `cbtn cbtn--sm ${picked ? 'cbtn--on' : 'cbtn--ghost'}` : `tapset__btn${picked ? ' tapset__btn--on' : ''}`;
+          return (
+            <button key={l} type="button" lang={l} class={dress} aria-pressed={picked} disabled={!picked && chosen.length >= MOST_LANGUAGES} onClick={() => onChoose(l)}>
+              {LOCALE_ENDONYMS[l]}
+            </button>
+          );
+        })}
+      </div>
+      <p class={look === 'console' ? 'chint' : 'paper__hint'}>{t('common.doc.languagesHint')}</p>
+    </details>
   );
 }
 

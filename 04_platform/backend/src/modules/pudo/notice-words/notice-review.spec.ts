@@ -3,6 +3,7 @@ import { noticeOf, said, sayIn } from './say';
 import { NotificationService } from '../notification.service';
 import { NotificationsController } from '../notifications.controller';
 import { OutboxPushSender } from '../push-sender';
+import { consignmentNotePage, useNoteWords } from '../consignment-note.page';
 import { ReaderLanguageService, addresseeOf } from '../reader-language.service';
 import { ReaderLanguageInterceptor } from '../reader-language.interceptor';
 import { MailService } from '../../../foundation/mail/mail.service';
@@ -166,6 +167,23 @@ describe('the bell, the phone and the language kept', () => {
     // Nobody kept: the address as it is, and English.
     expect(addresseeOf(readers, 'did:glos:nobody', 'x@example.test')).toEqual({ address: 'x@example.test' });
     expect(addresseeOf(undefined, 'did:glos:person-ivo', 'x@example.test')).toEqual({ address: 'x@example.test' });
+  });
+
+  it('2026-12-23 — a box name of the consignment note put in better words stands on the notes from or to that country', () => {
+    const { reviews, readers } = setUp();
+    reviews.review('bg', 'BG', 'notice.cmr.box.sender', { text: 'Подател (име, адрес, държава)' }, 'Proofreader BG');
+    readers.onModuleInit();
+    try {
+      const note = (from: string, to: string) =>
+        consignmentNotePage({
+          number: 'CMR-1', kind: 'cmr', title: 'CMR', freightId: 'f', code: 'F', status: 'open', sender: { name: 'A' }, consignee: { name: 'B' }, takingOver: { place: 'x', country: from }, delivery: { place: 'y', country: to },
+          documents: [], goods: { description: 'g', nature: 'GEN', grossKg: 1 }, instructions: [], carriage: { paidBy: 'sender', note: '' }, reservations: [], established: { place: 'x', at: '2026-12-23T08:00:00Z' }, confirmations: { sender: { by: 'A', at: '2026-12-23T08:00:00Z', how: '' } }, attempts: [],
+        } as never);
+      expect(note('Netherlands', 'Bulgaria')).toContain('<bdi lang="bg">Подател (име, адрес, държава)</bdi>');
+      expect(note('Netherlands', 'Belgium')).toContain(`<bdi lang="bg">${NOTICE_TRANSLATIONS.bg['cmr.box.sender']}</bdi>`);
+    } finally {
+      useNoteWords(() => undefined);
+    }
   });
 
   it('the mail service finds the language of an address that is somebody’s, and writes in it — the caller’s word first', async () => {

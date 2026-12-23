@@ -643,6 +643,23 @@
   font-size: 14px;
 }
 
+/* More languages for the names on the paper: one line a thumb can open, over the pages. */
+.paper__langs {
+  font-size: 15px;
+}
+
+.paper__langs > summary {
+  min-height: 44px;
+  padding-block: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.paper__langs > .paper__hint,
+.paper__langs > .chint {
+  margin-block: 10px 6px;
+}
+
 .paper__bar {
   display: flex;
   align-items: center;

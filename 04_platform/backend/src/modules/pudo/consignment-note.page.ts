@@ -1,9 +1,12 @@
+import { COUNTRY_CATALOGUE } from '../../foundation/countries/catalogue';
 import { gsinHumanReadable } from '../../foundation/gs1/gs1';
 import { qrSvgGroup } from '../../foundation/label/qr';
 import { helpUrl } from '../../foundation/mail/mail.templates';
 import { ConsignmentNote, NoteConfirmation, NoteParty } from './consignment-note.types';
 import { COPY_CHECK_CAPTION, copyCheckLink, copyCheckQr, fingerprintInFours } from './copy-check';
 import { noteFingerprint } from './note-archive.types';
+import type { NoticeKey } from './notice-words/catalog';
+import { NOTICE_LANGS, said, sayIn, type NoticeLang, type NoticeWords } from './notice-words/say';
 import { retentionFor, retentionWords } from './retention';
 
 /**
@@ -20,17 +23,24 @@ import { retentionFor, retentionWords } from './retention';
  * short: it is on the first page whole, or on the second whole.
  *
  * On a phone the same boxes stand one under the other, in the order of the form.
+ *
+ * THE LABELS IN OTHER LANGUAGES (the owner, 2026-12-23: "Add the languages but keep them optionally to be selected by the user").
+ * The page carries its title and the name of every box in each language the apps speak, all but English put away: a tick before
+ * the page shows one beside the English, and it prints so. No script and no asking the server: it works in the apps' slide-up,
+ * from a shared link, in a note saved as a file, and in the copy a driver's phone keeps for where there is no signal. The
+ * languages of the country it leaves and the country it goes to stand first. What is IN the boxes stays as it was written.
  */
 export function consignmentNotePage(n: ConsignmentNote): string {
   const sha = noteFingerprint(n);
-  const boxes = boxesOf(n);
+  const label = labelsOf(n);
+  const boxes = boxesOf(n, label);
   const goods = goodsCells(n.goods);
-  const { size, more } = keepToOnePage(boxes, goods);
+  const { size, besideSize, more } = keepToOnePage(boxes, goods, label);
   const went = (key: BoxKey) => more.some((m) => m.key === key);
   const box = (key: BoxKey, cls = '') => {
     const b = boxes[key];
     const pointer = went(key) ? `<div class="more">${b.lines.length ? 'More of this box' : 'This box'} is on page 2</div>` : '';
-    return `<div class="box${cls}">${head(b)}<div class="box__b">${printed(b.lines)}${pointer}</div>${b.foot ?? ''}</div>`;
+    return `<div class="box${cls}">${head(b.no, b.label)}<div class="box__b">${printed(b.lines)}${pointer}</div>${b.foot ?? ''}</div>`;
   };
   /** A box the form has no place for (seals, positions): there only when there is something in it. */
   const across = (key: BoxKey) => (boxes[key].lines.length || went(key) ? box(key) : '');
@@ -39,13 +49,15 @@ export function consignmentNotePage(n: ConsignmentNote): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${e(n.number)} — ${e(n.title)}</title>
 <style>
-  body { --type: ${size}pt; }${STYLE}</style></head><body><div class="sheet">
+  .sheet { --type: ${size}pt; } .in:checked ~ .sheet { --type: ${besideSize}pt; }${STYLE}</style></head><body>
+<p class="pick">Box names also in:</p>${languagesFor(n).map((l) => `<input class="in pick" type="checkbox" id="in-${l}"><label class="pick" for="in-${l}" lang="${l}">${LANGUAGE_ITSELF[l]}</label>`).join('')}
+<div class="sheet">
 <div class="form">
   <div class="pair">
     <div class="stack">${box('sender')}${box('consignee')}${box('delivery')}${box('takingOver')}${box('documents')}</div>
     <div class="stack">
       <div class="box title">
-        <div><h1>${e(n.title)}</h1><p class="law">${e(lawStatement(n))}</p></div>
+        <div><h1>${e(n.title)}</h1><p class="also">${beside(label(n.kind === 'national' ? 'cmr.title.national' : 'cmr.title.international'), '')}</p><p class="law">${e(lawStatement(n))}</p></div>
         <div class="title__n"><b class="num">${e(n.number)}</b>${qr}</div>
         <p class="ref">${ref} · <span class="status">${e(n.status.replace('_', ' '))}</span>${more.length ? ' · Continued on page 2' : ''}</p>
         <p class="ref paper">Original for: ☐ the sender &nbsp; ☐ the goods &nbsp; ☐ the carrier</p>
@@ -53,7 +65,7 @@ export function consignmentNotePage(n: ConsignmentNote): string {
       ${box('carrier')}${box('successive')}${box('reservations')}
     </div>
   </div>
-  <div class="goods"><table><thead><tr>${COLUMNS.map((c) => `<th><span class="no">${c.no}</span>${c.label}</th>`).join('')}</tr></thead><tbody><tr>${goods.map((cell) => `<td>${cell.map((l) => l.html).join('<br>')}</td>`).join('')}</tr></tbody></table></div>
+  <div class="goods">${COLUMNS.map((c, i) => `<div class="cell">${head(c.no, label(c.key))}<div>${goods[i].map((l) => l.html).join('<br>')}</div></div>`).join('')}</div>
   ${across('marks')}${across('seals')}${across('gpsWatch')}
   <div class="pair">
     <div class="stack">${box('instructions')}${box('payment')}${box('established')}</div>
@@ -70,10 +82,49 @@ function secondPage(n: ConsignmentNote, sha: string, boxes: Boxes, more: More[])
   return `
 <div class="sheet second">
 <p><b class="num">${e(n.number)}</b> · Page 2 · what did not fit on page 1, box by box</p>
-<div class="form">${more.map((m) => `<div class="box">${head(boxes[m.key])}<div class="box__b">${printed(m.lines)}</div></div>`).join('')}</div>
+<div class="form">${more.map((m) => `<div class="box">${head(boxes[m.key].no, boxes[m.key].label)}<div class="box__b">${printed(m.lines)}</div></div>`).join('')}</div>
 <p class="law">Part of the note with the fingerprint <span class="fp4">${e(fingerprintInFours(sha))}</span></p>
 </div>`;
 }
+
+/* ------------------------------------------------------------------ its labels, in each language -- */
+
+type OtherLang = Exclude<NoticeLang, 'en'>;
+/** A label: its English, and every other language's word for it. */
+type Label = Record<NoticeLang, string>;
+
+/** A language by its own name for itself, as its reader looks for it. */
+const LANGUAGE_ITSELF: Record<OtherLang, string> = { sw: 'Kiswahili', nl: 'Nederlands', am: 'አማርኛ', bg: 'Български', fr: 'Français', ar: 'العربية' };
+const OTHERS = NOTICE_LANGS.filter((l): l is OtherLang => l !== 'en');
+
+/** The two countries of the carriage, by their code: a note names its countries in words. */
+const countriesOf = (n: ConsignmentNote) => [n.takingOver.country, n.delivery.country].map((name) => COUNTRY_CATALOGUE.find((c) => c.name === name)).filter((c) => c !== undefined);
+
+/** The languages a note may be read in beside English: those of the country it leaves and the one it goes to first. */
+function languagesFor(n: ConsignmentNote): OtherLang[] {
+  const spoken = countriesOf(n).flatMap((c) => c.languages);
+  return [...new Set([...spoken.filter((l): l is OtherLang => (OTHERS as string[]).includes(l)), ...OTHERS])];
+}
+
+/**
+ * A country's own words for these labels, where its staff put a phrase in better words on the Languages screen. Handed in by
+ * the service that keeps them (ReaderLanguageService), as the refusals' are: this page is drawn where nothing is injected.
+ */
+let countryWords: (lang: NoticeLang, country: string) => NoticeWords | undefined = () => undefined;
+export function useNoteWords(words: typeof countryWords): void {
+  countryWords = words;
+}
+
+function labelsOf(n: ConsignmentNote): (key: NoticeKey) => Label {
+  const own = Object.fromEntries(OTHERS.map((l) => [l, countriesOf(n).map((c) => (c.languages.includes(l) ? countryWords(l, c.code) : undefined)).find(Boolean)]));
+  return (key) => Object.fromEntries(NOTICE_LANGS.map((l) => [l, sayIn(l, said(key), own[l]) ?? ''])) as Label;
+}
+
+/** A label's other languages, each put away until its tick is on. `before`: what stands between it and the word before it. */
+const beside = (label: Label, before = ' / ') => OTHERS.map((l) => `<span class="l l-${l}">${before}<bdi lang="${l}">${e(label[l])}</bdi></span>`).join(before ? '' : ' ');
+
+/** A box's heading: its number on the form, where it has one, and what it is, in English and in the languages ticked. */
+const head = (no: string, label: Label) => `<div class="box__h">${no ? `<span class="no">${no}</span>` : ''}${e(label.en)}${beside(label)}</div>`;
 
 /* ------------------------------------------------------------------ what stands in each box -- */
 
@@ -105,7 +156,7 @@ type BoxKey =
   | 'signConsignee';
 interface Box {
   no: string;
-  label: string;
+  label: Label;
   lines: Line[];
   /** How many of its first lines never leave the first page: who it is, and that they signed. */
   stay: number;
@@ -119,11 +170,9 @@ const bold = (text: string): Line => ({ text, html: `<b>${e(text)}</b>` });
 const small = (text: string): Line => ({ text, html: `<span class="how">${e(text)}</span>` });
 const empty = (text: string): Line => ({ text, html: `<span class="empty">${e(text)}</span>` });
 const orNone = (xs: string[]): Line[] => (xs.length ? xs.map(plain) : [empty('None')]);
-/** A box's heading: its number on the form, where it has one, and what it is. */
-const head = (b: Box) => `<div class="box__h">${b.no ? `<span class="no">${b.no}</span>` : ''}${e(b.label)}</div>`;
 const printed = (lines: Line[]) => lines.map((l) => `<div>${l.html}</div>`).join('');
 
-function boxesOf(n: ConsignmentNote): Boxes {
+function boxesOf(n: ConsignmentNote, label: (key: NoticeKey) => Label): Boxes {
   const c = n.confirmations;
   const cancelledLine = n.cancelled ? `Cancelled by the ${n.cancelled.by} ${noteTime(n.cancelled.at)} — ${n.cancelled.reason}` : '';
   // Box 24 before delivery: every failed attempt, then the honest gap. After: the confirmation, then the claim.
@@ -133,29 +182,29 @@ function boxesOf(n: ConsignmentNote): Boxes {
   // The driver and the vehicle belong to whoever carried it: under box 17 when that is a successive carrier.
   const carried = n.successive?.length ? ['Contracted with the sender; carried by the carrier in box 17'] : carriedBy(n.carrier);
   /** Lines that may go to the second page: all but the first of them, so a box of the form is never found empty. */
-  const list = (no: string, label: string, lines: Line[], stay = 1): Box => ({ no, label, lines, stay });
-  const fixed = (no: string, label: string, lines: Line[]): Box => ({ no, label, lines, stay: lines.length });
+  const list = (no: string, key: NoticeKey, lines: Line[], stay = 1): Box => ({ no, label: label(key), lines, stay });
+  const fixed = (no: string, key: NoticeKey, lines: Line[]): Box => ({ no, label: label(key), lines, stay: lines.length });
   /** Who signed, when and how — and what they found, in box 24: a reservation is never left to the second page. */
-  const signed = (no: string, label: string, lines: Line[], found = 0): Box => ({ no, label, lines, stay: 3 + found, foot: HAND });
+  const signed = (no: string, key: NoticeKey, lines: Line[], found = 0): Box => ({ no, label: label(key), lines, stay: 3 + found, foot: HAND });
   return {
-    sender: fixed('1', 'Sender (name, address, country)', [...party(n.sender), ...(n.agent ? [small(`Booked by ${n.agent.name} as agent for the sender`)] : [])]),
-    consignee: fixed('2', 'Consignee (name, address, country)', party(n.consignee)),
-    delivery: fixed('3', 'Place of delivery of the goods (place, country)', [
+    sender: fixed('1', 'cmr.box.sender', [...party(n.sender), ...(n.agent ? [small(`Booked by ${n.agent.name} as agent for the sender`)] : [])]),
+    consignee: fixed('2', 'cmr.box.consignee', party(n.consignee)),
+    delivery: fixed('3', 'cmr.box.delivery', [
       bold(n.delivery.place),
       ...onOneLine(n.delivery.country, n.delivery.gln && `GLN ${n.delivery.gln}`, n.delivery.at && `Delivered ${noteTime(n.delivery.at)}`),
       ...(n.delivery.position ? [small(n.delivery.position)] : []),
     ]),
-    takingOver: fixed('4', 'Place and date of taking over the goods (place, country, date)', [
+    takingOver: fixed('4', 'cmr.box.takingOver', [
       bold(n.takingOver.place),
       ...onOneLine(n.takingOver.country, n.takingOver.at && noteTime(n.takingOver.at)),
       ...(n.takingOver.at ? [] : [empty('Not yet taken over')]),
       ...(n.takingOver.position ? [small(n.takingOver.position)] : []),
     ]),
-    documents: list('5', 'Documents attached', orNone(n.documents)),
-    carrier: fixed('16', 'Carrier (name, address, country)', [...party(n.carrier), ...(n.carrier?.cover ? [plain(n.carrier.cover)] : []), ...carried.map(plain)]),
+    documents: list('5', 'cmr.box.documents', orNone(n.documents)),
+    carrier: fixed('16', 'cmr.box.carrier', [...party(n.carrier), ...(n.carrier?.cover ? [plain(n.carrier.cover)] : []), ...carried.map(plain)]),
     successive: list(
       '17',
-      'Successive carriers',
+      'cmr.box.successive',
       n.successive?.length
         ? n.successive.flatMap((s) => [
             ...party(s),
@@ -164,22 +213,22 @@ function boxesOf(n: ConsignmentNote): Boxes {
         : [empty('None')],
       5,
     ),
-    reservations: list('18', 'Carrier’s reservations and observations', orNone(n.reservations)),
-    marks: list('6', 'Marks and numbers of the packages', marksBelow(n.goods).map(plain), 0),
-    seals: list('', 'Seals on the load — their numbers and what became of each', (n.seals ?? []).map(plain), 0),
-    gpsWatch: list('', 'Positions for RO e-Transport — the GPS watch of each vehicle that carried it', (n.gpsWatch ?? []).map(plain), 0),
-    instructions: list('13', 'Sender’s instructions', orNone(n.instructions)),
-    payment: fixed('14', 'Instructions as to payment for carriage', [plain(n.carriage.paidBy === 'sender' ? 'Carriage paid' : n.carriage.paidBy === 'between-parties' ? 'Carriage settled between the parties' : 'Not yet agreed')]),
-    established: fixed('21', 'Established in / on', onOneLine(n.established.place, noteTime(n.established.at))),
-    agreements: list('19', 'Special agreements', [
+    reservations: list('18', 'cmr.box.reservations', orNone(n.reservations)),
+    marks: list('6', 'cmr.box.marks', marksBelow(n.goods).map(plain), 0),
+    seals: list('', 'cmr.box.seals', (n.seals ?? []).map(plain), 0),
+    gpsWatch: list('', 'cmr.box.gpsWatch', (n.gpsWatch ?? []).map(plain), 0),
+    instructions: list('13', 'cmr.box.instructions', orNone(n.instructions)),
+    payment: fixed('14', 'cmr.box.payment', [plain(n.carriage.paidBy === 'sender' ? 'Carriage paid' : n.carriage.paidBy === 'between-parties' ? 'Carriage settled between the parties' : 'Not yet agreed')]),
+    established: fixed('21', 'cmr.box.established', onOneLine(n.established.place, noteTime(n.established.at))),
+    agreements: list('19', 'cmr.box.agreements', [
       ...(n.agreements ?? []).map(plain),
       ...(n.kind === 'national' ? [plain('Carried under the network’s terms; this note stands as the consignment note where no national form applies.')] : n.agreements?.length ? [] : [empty('None')]),
     ]),
-    paidBy: fixed('20', 'To be paid by', [...(n.carriage.amount != null ? [bold(`${n.carriage.amount} ${n.carriage.currency ?? ''}`)] : []), plain(n.carriage.note)]),
-    cod: fixed('15', 'Cash on delivery', [empty('None — the network never collects cash on delivery')]),
-    signSender: signed('22', 'Signature and stamp of the sender', confirmed(c.sender)),
-    signCarrier: signed('23', 'Signature and stamp of the carrier', c.carrier ? confirmed(c.carrier) : [empty(n.cancelled ? 'Never taken over — the load was cancelled' : 'Not yet taken over')]),
-    signConsignee: signed('24', 'Goods received — signature and stamp of the consignee', [...received, ...claim], c.consignee?.reservations ? 1 : 0),
+    paidBy: fixed('20', 'cmr.box.paidBy', [...(n.carriage.amount != null ? [bold(`${n.carriage.amount} ${n.carriage.currency ?? ''}`)] : []), plain(n.carriage.note)]),
+    cod: fixed('15', 'cmr.box.cod', [empty('None — the network never collects cash on delivery')]),
+    signSender: signed('22', 'cmr.box.signSender', confirmed(c.sender)),
+    signCarrier: signed('23', 'cmr.box.signCarrier', c.carrier ? confirmed(c.carrier) : [empty(n.cancelled ? 'Never taken over — the load was cancelled' : 'Not yet taken over')]),
+    signConsignee: signed('24', 'cmr.box.signConsignee', [...received, ...claim], c.consignee?.reservations ? 1 : 0),
   };
 }
 
@@ -207,13 +256,13 @@ function onOneLine(...xs: Array<string | undefined>): Line[] {
 
 /** The goods' own columns, by their numbers on the form. */
 const COLUMNS = [
-  { no: '6', label: 'Marks and numbers' },
-  { no: '7', label: 'Number of packages' },
-  { no: '8', label: 'Method of packing' },
-  { no: '9', label: 'Nature of the goods' },
-  { no: '10', label: 'Statistical number' },
-  { no: '11', label: 'Gross weight' },
-  { no: '12', label: 'Volume' },
+  { no: '6', key: 'cmr.box.marks', share: 0.2 },
+  { no: '7', key: 'cmr.box.packages', share: 0.12 },
+  { no: '8', key: 'cmr.box.packing', share: 0.12 },
+  { no: '9', key: 'cmr.box.nature', share: 0.24 },
+  { no: '10', key: 'cmr.box.statistical', share: 0.12 },
+  { no: '11', key: 'cmr.box.gross', share: 0.11 },
+  { no: '12', key: 'cmr.box.volume', share: 0.09 },
 ] as const;
 
 /** Up to so many marks stand in their own column; more of them run across the page under the goods, a few to a line. */
@@ -248,22 +297,24 @@ function goodsCells(g: ConsignmentNote['goods']): Line[][] {
  * THE PAGE IN MILLIMETRES, as the style sheet prints it at a size of type: the height of a line, of a box's heading and edge, and
  * how many characters a line of each width holds. Reckoned on the narrow side, so that what is reckoned to fit does.
  */
-const SIZES = [9, 8] as const;
-type Size = (typeof SIZES)[number];
+type Size = 9 | 8 | 7.5 | 7;
+/** The sizes of type to try: in English alone, and with two more languages in the labels, which take a line of nearly every box. */
+const SIZES: readonly Size[] = [9, 8];
+const SIZES_BESIDE: readonly Size[] = [9, 8, 7.5, 7];
 const PAGE_MM = 281;
 const FOOTER_MM = 30;
 const SIGN_MM = 32;
 const HAND_MM = 12;
 const GOODS_MM = 22;
 const lineMm = (size: Size) => size * 0.424;
-const edgeMm = (size: Size) => 1.7 + size * 0.345;
-const titleMm = (size: Size) => 23 + size * 2;
-const charsIn = (columnMm: number, size: Size) => Math.floor((columnMm - 3.2) * (5.1 / size));
+const EDGE_MM = 1.7;
+/** A heading's type: three quarters of the page's, and never smaller than can be read (the style sheet says the same). */
+const headPt = (size: Size) => Math.max(size * 0.75, 5.5);
+const titleMm = (size: Size, two: boolean) => 23 + size * 2 + (two ? 3 : 0);
+const charsIn = (columnMm: number, size: number, aMm = 5.1) => Math.floor((columnMm - 3.2) * (aMm / size));
 const HALF_MM = 97;
 const THIRD_MM = 64.6;
 const WHOLE_MM = 194;
-/** The goods' columns, as wide as the style sheet makes them. */
-const COLUMN_SHARE = [0.2, 0.12, 0.11, 0.27, 0.11, 0.1, 0.09];
 
 interface More {
   key: BoxKey;
@@ -271,30 +322,31 @@ interface More {
 }
 
 /**
- * The larger type if the note fits in it, else the smaller; and where it does not fit in that either, the last lines of the
- * tallest boxes moved to a second page, one at a time, until the first fits. Says the size, and what went.
+ * The larger type if the note fits in it, else a smaller; and where it fits in none, the last lines of the tallest boxes moved to
+ * a second page, one at a time, until the first fits. Reckoned twice, in English alone and with two languages beside it: the
+ * reader ticks those with the page before them, so what stays on the first page must fit there either way.
  */
-function keepToOnePage(boxes: Boxes, goods: Line[][]): { size: Size; more: More[] } {
+function keepToOnePage(boxes: Boxes, goods: Line[][], label: (key: NoticeKey) => Label): { size: Size; besideSize: Size; more: More[] } {
   const keys = Object.keys(boxes) as BoxKey[];
   const went = new Map<BoxKey, Line[]>();
-  const height = (size: Size) => {
-    const mm = (key: BoxKey) => (boxes[key].lines.length || went.has(key) ? boxMm(boxes[key], widthOf(key), size) + (went.has(key) ? lineMm(size) : 0) : 0);
-    return heightOf(mm, goods, size);
-  };
-  const fits = SIZES.find((size) => height(size) <= PAGE_MM);
-  if (fits) return { size: fits, more: [] };
-  const size = SIZES[SIZES.length - 1];
-  while (height(size) > PAGE_MM) {
+  const columns = COLUMNS.map((c) => label(c.key));
+  const there = (key: BoxKey) => boxes[key].lines.length > 0 || went.has(key);
+  /** The page's height; `less` — a box taken a line shorter; `pointers` — with the line that says a box goes on. */
+  const height = (size: Size, two: boolean, less?: BoxKey, pointers = true) =>
+    heightOf((key) => (there(key) ? boxMm(boxes[key], widthOf(key), size, two) + (pointers && went.has(key) ? lineMm(size) : 0) - (key === less ? lineMm(size) : 0) : 0), goods, columns, size, two);
+  const alone = () => SIZES.find((size) => height(size, false) <= PAGE_MM);
+  const withTwo = () => SIZES_BESIDE.find((size) => height(size, true) <= PAGE_MM);
+  while (!alone() || !withTwo()) {
+    const over: [Size, boolean] = alone() ? [7, true] : [8, false];
     // Only a box the page is as tall as it is by: a line out of the shorter of two columns gives nothing back.
-    const mm = (key: BoxKey) => (boxes[key].lines.length || went.has(key) ? boxMm(boxes[key], widthOf(key), size) : 0);
-    const tall = heightOf(mm, goods, size);
+    const tall = height(...over, undefined, false);
+    const mm = (key: BoxKey) => boxMm(boxes[key], widthOf(key), ...over);
     const may = keys.filter((key) => boxes[key].lines.length > boxes[key].stay).sort((a, b) => mm(b) - mm(a));
-    const gives = (key: BoxKey) => heightOf((k) => (k === key ? mm(k) - lineMm(size) : mm(k)), goods, size) < tall;
-    const key = may.find(gives) ?? may[0];
+    const key = may.find((k) => height(...over, k, false) < tall) ?? may[0];
     if (!key) break; // nothing left that may move: the page is as tall as it is
     went.set(key, [boxes[key].lines.pop()!, ...(went.get(key) ?? [])]);
   }
-  return { size, more: keys.filter((key) => went.has(key)).map((key) => ({ key, lines: went.get(key)! })) };
+  return { size: alone() ?? 8, besideSize: withTwo() ?? 7, more: keys.filter((key) => went.has(key)).map((key) => ({ key, lines: went.get(key)! })) };
 }
 
 const ACROSS: BoxKey[] = ['marks', 'seals', 'gpsWatch'];
@@ -303,13 +355,20 @@ const widthOf = (key: BoxKey) => (ACROSS.includes(key) ? WHOLE_MM : SIGNED.inclu
 /** Amharic letters are about half as wide again as Latin, Cyrillic or Arabic ones. */
 const widthIn = (text: string) => text.length + (text.match(/[\u1200-\u139f\u2d80-\u2ddf]/g)?.length ?? 0) * 0.6;
 const linesIn = (lines: Line[], columnMm: number, size: Size) => lines.reduce((sum, l) => sum + Math.max(1, Math.ceil(widthIn(l.text) / charsIn(columnMm, size))), 0);
-const boxMm = (box: Box, columnMm: number, size: Size) => edgeMm(size) + lineMm(size) * linesIn(box.lines, columnMm, size);
+/** A heading's height; `two` — with the two languages that make it longest beside its English, whichever its reader ticks. */
+const headMm = (label: Label, columnMm: number, size: Size, two: boolean) => {
+  const [first, second] = OTHERS.map((l) => widthIn(label[l]) + 3).sort((a, b) => b - a);
+  return Math.ceil((widthIn(label.en) + 3 + (two ? first + second : 0)) / charsIn(columnMm, headPt(size), two ? 5.6 : 5.1)) * headPt(size) * 0.46;
+};
+const boxMm = (box: Box, columnMm: number, size: Size, two: boolean) => EDGE_MM + headMm(box.label, columnMm, size, two) + lineMm(size) * linesIn(box.lines, columnMm, size);
 
 /** The page's height, given each box's: its two columns, the goods, the two columns under them, the signatures and the foot. */
-function heightOf(mm: (key: BoxKey) => number, goods: Line[][], size: Size): number {
+function heightOf(mm: (key: BoxKey) => number, goods: Line[][], columns: Label[], size: Size, two: boolean): number {
   const stack = (...keys: BoxKey[]) => keys.reduce((sum, key) => sum + mm(key), 0);
-  const top = Math.max(stack('sender', 'consignee', 'delivery', 'takingOver', 'documents'), titleMm(size) + stack('carrier', 'successive', 'reservations'));
-  const row = Math.max(GOODS_MM, 2 * edgeMm(size) + lineMm(size) * Math.max(...goods.map((cell, i) => linesIn(cell, WHOLE_MM * COLUMN_SHARE[i], size))));
+  const top = Math.max(stack('sender', 'consignee', 'delivery', 'takingOver', 'documents'), titleMm(size, two) + stack('carrier', 'successive', 'reservations'));
+  const widths = COLUMNS.map((c) => WHOLE_MM * c.share);
+  const heads = Math.max(...columns.map((c, i) => headMm(c, widths[i], size, two)));
+  const row = Math.max(GOODS_MM, 2 * EDGE_MM + heads + lineMm(size) * Math.max(...goods.map((cell, i) => linesIn(cell, widths[i], size))));
   const under = Math.max(stack('instructions', 'payment', 'established'), stack('agreements', 'paidBy', 'cod'));
   const signs = Math.max(SIGN_MM, ...SIGNED.map((key) => mm(key) + HAND_MM));
   return top + row + stack(...ACROSS) + under + signs + FOOTER_MM;
@@ -331,7 +390,21 @@ const STYLE = `
   .stack > .box:last-child { flex: 1; }
   .box, .goods { border: 1px solid #111; border-width: 0 1px 1px 0; }
   .box { padding: 3px 6px 4px; min-width: 0; break-inside: avoid; overflow-wrap: anywhere; }
-  .box__h, .goods th { font-size: .75em; line-height: 1.3; color: #444; }
+  .box__h { font-size: .75em; line-height: 1.3; color: #444; }
+  /* The other languages of a label, away until ticked. */
+  .l { display: none; }
+  ${OTHERS.map((l) => `#in-${l}:checked ~ .sheet .l-${l}`).join(', ')} { display: inline; }
+  .also { font-weight: 700; }
+  .also .l { margin-right: 1em; }
+  .pick { font-size: 14px; }
+  p.pick { margin: 0 0 4px; }
+  /* The box is drawn with the language's name, so the two never part at the end of a line; the real one is there, unseen. */
+  input.pick { position: absolute; opacity: 0; margin: 0; }
+  label.pick { display: inline-block; padding: 9px 18px 9px 0; margin-bottom: 4px; white-space: nowrap; cursor: pointer; }
+  label.pick::before { content: '\\00a0'; display: inline-block; width: 18px; height: 18px; margin-right: 7px; border: 1.5px solid #111; border-radius: 3px; vertical-align: -4px; text-align: center; font: 700 15px/18px Arial, sans-serif; }
+  input.pick:checked + label.pick { font-weight: 700; }
+  input.pick:checked + label.pick::before { content: '✓'; }
+  input.pick:focus-visible + label.pick { outline: 2px solid #111; outline-offset: 2px; }
   .no { font-weight: 700; color: #111; margin-right: 5px; }
   .empty { color: #666; }
   .did, .how { color: #555; font-size: .8em; }
@@ -346,12 +419,11 @@ const STYLE = `
   .qr svg { width: 19mm; height: 19mm; }
   .ref { grid-column: 1 / -1; font-size: .8em; }
   .status { font-weight: 700; text-transform: uppercase; }
-  .goods { display: grid; }
-  .goods table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-  .goods th, .goods td { text-align: left; vertical-align: top; padding: 3px 6px; border-left: 1px solid #999; overflow-wrap: anywhere; }
-  .goods th:first-child, .goods td:first-child { border-left: 0; }
-  .goods th { font-weight: 400; height: 1px; }
-  ${COLUMN_SHARE.map((share, i) => `.goods th:nth-child(${i + 1}) { width: ${Math.round(share * 100)}%; }`).join(' ')}
+  /* The goods: a column to each box, its heading over it; the headings one row, what is under them the next. */
+  .goods { display: grid; grid-auto-flow: column; grid-template-rows: auto 1fr; grid-template-columns: ${COLUMNS.map((c) => `${c.share * 100}fr`).join(' ')}; }
+  .cell { display: contents; }
+  .cell > div { padding: 3px 6px; border-left: 1px solid #999; min-width: 0; overflow-wrap: anywhere; }
+  .cell:first-child > div { border-left: 0; }
   footer { margin-top: 6px; font-size: .72em; line-height: 1.3; color: #444; display: flex; justify-content: space-between; gap: 12px; }
   /* The fingerprint of this exact copy. Four parties holding four printed sheets can compare one line
      and know whether they are holding the same document — which is the thing paper did by being paper.
@@ -371,17 +443,16 @@ const STYLE = `
     .form { display: flex; flex-direction: column; }
     .pair, .stack, .signs { display: contents; }
     .title { order: -1; }
-    .goods thead { display: none; }
-    .goods, .goods table, .goods tbody, .goods tr, .goods td { display: block; }
-    .goods td { border-left: 0; padding: 2px 6px; }
-    .goods td::before { display: block; font-size: .75em; color: #444; }
-    ${COLUMNS.map((c, i) => `.goods td:nth-child(${i + 1})::before { content: "${c.no}  ${c.label}"; }`).join('\n    ')}
+    .goods, .cell { display: block; }
+    .cell > div { border-left: 0; padding: 0 6px; }
+    .cell > .box__h { padding-top: 3px; }
     footer { flex-direction: column; }
     .check { flex-basis: auto; }
   }
   @media print {
-    body { padding: 0; font-size: var(--type, 8pt); line-height: 1.2; }
-    .sheet { max-width: none; min-height: 280mm; display: flex; flex-direction: column; }
+    body { padding: 0; line-height: 1.2; }
+    p.pick, input.pick, label.pick { display: none; }
+    .sheet { font-size: var(--type, 8pt); max-width: none; min-height: 280mm; display: flex; flex-direction: column; }
     .sheet:not(.second) .form { flex: 1; display: flex; flex-direction: column; }
     /* An Apple browser keeps margins of its own: filled to the A4 of ours, the page would run on to an empty second one. */
     @supports (font: -apple-system-body) { .sheet { min-height: 0; } }
@@ -393,7 +464,8 @@ const STYLE = `
     .second { margin-top: 0; min-height: 0; break-before: page; }
     .second .box { break-inside: auto; }
     .box { padding: .6mm 1.6mm .8mm; }
-    .goods th, .goods td { padding: .6mm 1.6mm; }
+    .cell > div { padding: .6mm 1.6mm; }
+    .box__h { font-size: max(.75em, 5.5pt); }
     .sign { min-height: 32mm; display: flex; flex-direction: column; }
     footer { margin-top: 1.2mm; font-size: 5.8pt; }
     .paper { display: block; }

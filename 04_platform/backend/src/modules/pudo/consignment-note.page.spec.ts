@@ -1,5 +1,6 @@
-import { consignmentNotePage } from './consignment-note.page';
+import { consignmentNotePage, useNoteWords } from './consignment-note.page';
 import type { ConsignmentNote } from './consignment-note.types';
+import { NOTICE_EN, NOTICE_TRANSLATIONS, type NoticeKey } from './notice-words/catalog';
 
 /**
  * THE NOTE ON ONE A4 PAGE (the owner, 2026-12-23: "An actual cmr fits on one page"). What fits is reckoned here, without a
@@ -41,24 +42,24 @@ describe('the consignment note as a page', () => {
     const html = consignmentNotePage(note());
     expect(html).toContain('@page { size: A4;');
     expect(pages(html)).toHaveLength(1);
-    expect(html).toContain('body { --type: 9pt; }');
+    expect(html).toContain('.sheet { --type: 9pt; }');
     expect(html).not.toContain('page 2');
     for (let no = 1; no <= 24; no += 1) expect({ no, times: html.split(`<span class="no">${no}</span>`).length - 1 }).toEqual({ no, times: 1 });
   });
 
   it('the goods stand in the columns of the form: marks, packages, packing, nature, weight, volume', () => {
     const html = consignmentNotePage(note({ goods: { ...note().goods, marks: ['SSCC 1', 'SSCC 2'], fragile: true, temperatureBand: '2 to 8 °C' } }));
-    const cells = [...html.matchAll(/<td>(.*?)<\/td>/g)].map((m) => m[1]);
+    const cells = [...html.matchAll(/<div class="cell"><div class="box__h">.*?<\/div><div>(.*?)<\/div><\/div>/g)].map((m) => m[1]);
     expect(cells).toEqual(['SSCC 1<br>SSCC 2', '6', 'pallet', '<b>Garden furniture</b><br>General goods<br>2 to 8 °C<br><i>Fragile</i>', '<span class="empty">—</span>', '1840 kg', '9.6 m³']);
     // More marks than the column holds run across the page under it.
     const lots = consignmentNotePage(note({ goods: { ...note().goods, marks: ['A1', 'A2', 'A3', 'A4', 'A5'] } }));
-    expect(lots).toContain('<td>5 marks, listed below</td>');
-    expect(box(lots, 'Marks and numbers of the packages')).toContain('<div>A1 · A2 · A3 · A4</div><div>A5</div>');
+    expect(lots).toContain('<div>5 marks, listed below</div>');
+    expect(lots.slice(lots.lastIndexOf('Marks and numbers')).split('<div class="box__h">')[0]).toContain('<div>A1 · A2 · A3 · A4</div><div>A5</div>');
   });
 
   it('a note with more to say is set smaller before anything leaves the page', () => {
     const html = consignmentNotePage(note({ documents: many(8, 'Paper'), instructions: many(9, 'Instruction'), reservations: many(6, 'Reservation') }));
-    expect(html).toContain('body { --type: 8pt; }');
+    expect(html).toContain('.sheet { --type: 8pt; }');
     expect(pages(html)).toHaveLength(1);
   });
 
@@ -118,7 +119,65 @@ describe('the consignment note as a page', () => {
 
   it('seals and positions have a box only where there are any', () => {
     expect(consignmentNotePage(note())).not.toContain('Seals on the load');
-    expect(consignmentNotePage(note({ seals: ['SN 1, closed by the sender'] }))).toContain('<div class="box__h">Seals on the load — their numbers and what became of each</div>');
+    expect(consignmentNotePage(note({ seals: ['SN 1, closed by the sender'] }))).toContain('<div class="box__h">Seals on the load — their numbers and what became of each<span');
+  });
+
+  /* The labels in other languages (the owner, 2026-12-23: "Add the languages but keep them optionally to be selected by the user"). */
+  const OTHERS = ['nl', 'bg', 'sw', 'am', 'fr', 'ar'] as const;
+  const offered = (html: string) => [...html.matchAll(/<input class="in pick" type="checkbox" id="in-(\w+)">/g)].map((m) => m[1]);
+
+  it('offers every language, the two countries’ own first, and none is on until it is ticked', () => {
+    const html = consignmentNotePage(note());
+    expect(offered(html)).toEqual(['nl', 'bg', 'sw', 'am', 'fr', 'ar']);
+    expect(html).not.toContain('checked>');
+    expect(html).toContain('.l { display: none; }');
+    // From Belgium to Morocco: Dutch and French, then Arabic.
+    const other = consignmentNotePage(note({ takingOver: { place: 'Gent', country: 'Belgium', at }, delivery: { place: 'Tanger', country: 'Morocco' } }));
+    expect(offered(other).slice(0, 3)).toEqual(['nl', 'fr', 'ar']);
+    // A country the note does not know loses nobody a language.
+    expect(offered(consignmentNotePage(note({ takingOver: { place: 'x' }, delivery: { place: 'y' } })))).toHaveLength(6);
+    // The ticks stand before the page, and are never on paper.
+    expect(html.indexOf('id="in-ar"')).toBeLessThan(html.indexOf('<div class="sheet">'));
+    expect(html.slice(html.indexOf('@media print'))).toContain('p.pick, input.pick, label.pick { display: none; }');
+    for (const lang of OTHERS) expect(html).toContain(`#in-${lang}:checked ~ .sheet .l-${lang}`);
+  });
+
+  it('each box, each column and the title carry their name in every language, beside the English', () => {
+    const html = consignmentNotePage(note({ seals: ['SN 1'], gpsWatch: ['Watch 1'], goods: { ...note().goods, marks: ['1', '2', '3', '4', '5'] } }));
+    const keys = (Object.keys(NOTICE_EN) as NoticeKey[]).filter((k) => k.startsWith('cmr.') && k !== 'cmr.title.national');
+    expect(keys).toHaveLength(27);
+    for (const key of keys)
+      for (const lang of OTHERS) {
+        const word = NOTICE_TRANSLATIONS[lang][key]!.replace(/'/g, '&#39;');
+        expect({ key, lang, there: html.includes(`<bdi lang="${lang}">${word}</bdi>`) }).toEqual({ key, lang, there: true });
+      }
+    expect(box(html, 'Sender (name, address, country)')).toContain(' / <bdi lang="nl">');
+    // The national note has its own title.
+    expect(consignmentNotePage(note({ kind: 'national' }))).toContain(`<bdi lang="nl">${NOTICE_TRANSLATIONS.nl['cmr.title.national']}</bdi>`);
+    // What was written in the boxes is said once, as it was written.
+    expect(html.split('Garden furniture')).toHaveLength(2);
+  });
+
+  it('two languages beside the English are reckoned with: a size smaller where they need it, and no line lost', () => {
+    const sizes = (n: ConsignmentNote) => /\.sheet \{ --type: ([\d.]+)pt; \} \.in:checked ~ \.sheet \{ --type: ([\d.]+)pt; \}/.exec(consignmentNotePage(n))?.slice(1).map(Number);
+    expect(sizes(note())).toEqual([9, 9]);
+    for (const [papers, instructions, type] of [[9, 8, [9, 8]], [9, 21, [8, 7.5]], [12, 22, [8, 7]]] as const) {
+      const n = note({ documents: many(papers, 'Paper'), reservations: [], instructions: many(instructions, 'Instruction') });
+      expect(sizes(n)).toEqual(type);
+      expect(pages(consignmentNotePage(n))).toHaveLength(1);
+    }
+  });
+
+  it('a country’s own words for a label are used on a note from or to it, and on no other', () => {
+    useNoteWords((lang, country) => (lang === 'nl' && country === 'NL' ? { 'cmr.box.sender': 'Verzender <hier>' } : undefined));
+    try {
+      expect(consignmentNotePage(note())).toContain('<bdi lang="nl">Verzender &lt;hier&gt;</bdi>');
+      const elsewhere = consignmentNotePage(note({ takingOver: { place: 'Gent', country: 'Belgium' } }));
+      expect(elsewhere).not.toContain('Verzender &lt;hier&gt;');
+      expect(elsewhere).toContain(`<bdi lang="nl">${NOTICE_TRANSLATIONS.nl['cmr.box.sender']}</bdi>`);
+    } finally {
+      useNoteWords(() => undefined);
+    }
   });
 
   it('nothing a person typed is printed unescaped, on either page', () => {
