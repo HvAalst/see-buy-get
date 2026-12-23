@@ -55,8 +55,8 @@ export function ExplainerBlock({ who, id, children }: { who: string | null | und
  * THE WAY BACK, and the reason dismissing can be permanent at all.
  *
  * Without it a mis-tap deletes information a driver can never get to again, and the honest answer to
- * "how do I see that again" would be "clear your browser storage". It lives in the screen foot beside
- * Help, because that is where somebody already goes when they want the app explained.
+ * "how do I see that again" would be "clear your browser storage". It lives in the menu under the person's
+ * picture, beside Help (2026-12-23 — the owner: on the work screens it was "too dominant and in the wrong place").
  *
  * It appears only when there is something to restore. A control that is always there, permanently
  * offering nothing, is exactly the kind of clutter this whole mechanism exists to remove.

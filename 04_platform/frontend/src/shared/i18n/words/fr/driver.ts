@@ -107,6 +107,7 @@ export const words: Record<string, string> = {
   "driver.route.findNear": "Trouver du travail près de moi",
   "driver.route.customMapLabel": "Où la route s’arrête — touchez la carte pour le placer",
   "driver.route.findOnMap": "Le trouver sur la carte",
+  "driver.route.changeTo": "Changer cette destination",
   "driver.route.hereLabel": "Où je suis maintenant",
   "driver.route.locating": "Recherche de votre position…",
   "driver.route.locUse": "Utiliser ma position",

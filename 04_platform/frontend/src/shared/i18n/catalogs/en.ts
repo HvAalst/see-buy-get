@@ -280,6 +280,7 @@ export const en = {
   'place.sheet.searchPh': 'A place, street or town',
   'place.sheet.idle': 'Search for the place above, or tap the map to put the pin.',
   'place.sheet.use': 'Use this place',
+  'place.sheet.change': 'Change this place',
   'place.pin.put': 'Open the map',
   'place.pin.move': 'Move the pin',
   'place.pin.none': 'No pin yet.',

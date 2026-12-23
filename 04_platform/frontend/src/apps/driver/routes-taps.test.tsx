@@ -203,6 +203,79 @@ describe('“My routes”, tapped through', () => {
     expect(body).not.toHaveProperty('fromHere');
   });
 
+  /*
+   * 2026-12-23 — THE PLACE FOUND STANDS ON THE FORM, ABOVE ITS BUTTON (the owner: "The found location should appear more prominent
+   * as how it appears in the map once it is found. In my opinion it should be above the button … the button should now read; Change
+   * this destination"). The address is made up.
+   */
+  const ADDRESS = 'Dorpsstraat 12, 1234 AB Voorbeeld, Nederland';
+  /** Where the route goes: the last place on the form (its start may be one too). */
+  const set = () => [...form().querySelectorAll('[data-place-set]')].slice(-1)[0] ?? null;
+
+  it('once found, where it goes stands above the button, its street in bold, and the button says it changes it', async () => {
+    await mount([], { onShift: true, over: { geocodePlace: vi.fn(async () => ({ location: { lat: B.lat, lng: B.lng }, confidence: 'exact' as const, matched: ADDRESS })) } });
+    await tap(withText(host, 'button', t('driver.routes.add')));
+    await settle();
+    // Before: the way to look for it, here or in Google Maps, and nothing chosen.
+    expect(set()).toBeNull();
+    expect(form().querySelector('[data-route-gmaps]')).not.toBeNull();
+    await type(form().querySelector('#route-name'), 'Dorpsstraat 12');
+    await findAndUse(form());
+    expect(set()!.querySelector('.placechosen__name')!.textContent).toBe('Dorpsstraat 12');
+    expect(set()!.querySelector('.placechosen__rest')!.textContent).toBe('1234 AB Voorbeeld, Nederland');
+    // "Found …" is not said a second time, and nothing is left to look for.
+    expect(form().textContent).not.toContain(t('driver.route.geoExact', { where: ADDRESS }));
+    expect(button(form(), 'driver.route.findOnMap')).toBeFalsy();
+    expect(form().querySelector('[data-route-gmaps]')).toBeNull();
+    const change = button(form(), 'driver.route.changeTo') as HTMLButtonElement;
+    expect(set()!.compareDocumentPosition(change) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // One filled button on the form, and it saves the route.
+    expect(change.className).toContain('btn--outline');
+    expect([...form().querySelectorAll('.btn--primary')].map((b) => b.textContent?.trim())).toEqual([t('driver.routes.save')]);
+    // Another name is another place: what the old name found is gone, and there is something to look for again.
+    await type(form().querySelector('#route-name'), 'Somewhere else');
+    expect(set()).toBeNull();
+    expect(form().textContent).not.toContain('Dorpsstraat');
+    expect(button(form(), 'driver.route.findOnMap')).toBeTruthy();
+    expect(form().querySelector('[data-route-gmaps]')).not.toBeNull();
+    expect((button(form(), 'driver.routes.save') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('a route called “Home”: its address is searched for on the map, the name stays, and a new name keeps the place', async () => {
+    const geocodePlace = vi.fn(async (q: string) => (q === 'Home' ? null : { location: { lat: B.lat, lng: B.lng }, confidence: 'exact' as const, matched: ADDRESS }));
+    const actions = await mount([], { over: { geocodePlace } });
+    await tap(withText(host, 'button', t('driver.routes.add')));
+    await settle();
+    await type(form().querySelector('#route-name'), 'Home');
+    await tap(button(form(), 'driver.route.findOnMap'));
+    await settle();
+    expect(document.querySelector('.sheet--map')!.textContent).toContain(t('driver.route.geoNotFound'));
+    await type(document.querySelector('#route-to-search'), 'Dorpsstraat 12');
+    await act(async () => (document.querySelector(`button[aria-label="${t('place.sheet.search')}"]`) as HTMLButtonElement).click());
+    await settle();
+    expect(geocodePlace).toHaveBeenLastCalledWith('Dorpsstraat 12');
+    await tap(button(document, 'place.sheet.use'));
+    expect((form().querySelector('#route-name') as HTMLInputElement).value).toBe('Home');
+    expect(set()!.querySelector('.placechosen__name')!.textContent).toBe('Dorpsstraat 12');
+    await type(form().querySelector('#route-name'), 'My house');
+    expect(set()!.querySelector('.placechosen__name')!.textContent).toBe('Dorpsstraat 12');
+    await tap(button(form(), 'driver.routes.save'));
+    await settle();
+    expect(actions.saveTrip).toHaveBeenCalledWith(expect.objectContaining({ toLabel: 'My house', toLat: B.lat, toLng: B.lng }));
+  });
+
+  it('“Change this destination” opens the map as the place stands: the name is not looked up again, so the pin does not move', async () => {
+    const actions = await mount([trip()], { onShift: true });
+    await tap(row('trip_out').querySelector('[data-route-more]'));
+    await tap(button(card()!, 'driver.routes.change'));
+    await settle();
+    expect(set()!.querySelector('.placechosen__name')!.textContent).toBe('Morning run');
+    await tap(button(form(), 'driver.route.changeTo'));
+    await settle();
+    expect(document.querySelector('.sheet--map [data-place-chosen]')).not.toBeNull();
+    expect(actions.geocodePlace).not.toHaveBeenCalled();
+  });
+
   it('a route that did not save says so in the sheet, and the sheet stays with what was typed', async () => {
     const refusal = { code: 'INVALID_STATE', status: 409, title: 'Refused', detail: 'At most 20 trips', retryable: false };
     const actions = await mount([], { over: { saveTrip: vi.fn(async () => ({ failed: refusal })) } });

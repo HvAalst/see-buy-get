@@ -86,6 +86,8 @@ function DecideSheet({ choice, pickupLabel, decide, geocode, near, onClose }: { 
             reference={near}
             onLabel={setLabel}
             onPin={(point) => setPin(point)}
+            onUnpin={() => setPin(null)}
+            chosenText={t('refusal.note.pinned')}
             geocode={geocode}
             noteText={(n: PlaceNote) => (n.kind === 'found' ? t('refusal.note.found', { where: n.where }) : t(`refusal.note.${n.kind}` as never))}
           />

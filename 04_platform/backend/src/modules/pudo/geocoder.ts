@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { GeoPoint } from './pudo.types';
+import { addressWords, type AddressParts } from './address-words';
 import { geocodeAddress } from './geo';
 import { lookupPlace } from './geo-gazetteer';
 
@@ -126,7 +127,9 @@ interface NominatimHit {
   lat?: string;
   lon?: string;
   display_name?: string;
-  address?: { house_number?: string };
+  /** The name of a place that has one of its own: a market, a station, a town. */
+  name?: string;
+  address?: AddressParts;
   /** Nominatim's rank of what was found: 30 a house, 26–27 a street, 16–25 a town, suburb or neighbourhood. */
   place_rank?: number;
 }
@@ -227,7 +230,8 @@ export class AddressSearchService {
     const lng = Number(hit?.lon);
     if (!hit || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
     const street = Boolean(hit.address?.house_number) || Number(hit.place_rank) >= STREET_PLACE_RANK;
-    return { location: { lat, lng }, confidence: hit.address?.house_number ? 'exact' : 'approx', ...(hit.display_name ? { matched: hit.display_name } : {}), precision: street ? 'street' : 'town' };
+    const matched = addressWords(hit.address, hit.name) ?? hit.display_name;
+    return { location: { lat, lng }, confidence: hit.address?.house_number ? 'exact' : 'approx', ...(matched ? { matched } : {}), precision: street ? 'street' : 'town' };
   }
 
   /** Ask the service — one on the internet no faster than it allows, our own as fast as asked. `undefined` = no answer: out of reach, slow or refused. */

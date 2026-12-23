@@ -4,14 +4,6 @@
  * has no such screen — does not carry it (scripts/check-start.mjs, 164 KiB).
  */
 
-/* 2026-12-21 — the speaker alone, beside a few words on show: round, a full tap high. */
-.readaloud--icon {
-  justify-content: center;
-  width: var(--tap);
-  padding: 0;
-  flex: none;
-}
-
 /* 2026-12-21 — the words and their speaker on one line, in a box that names them (the shop's own place). */
 .placewords--compact {
   display: flex;
@@ -70,6 +62,17 @@
   font-size: 18px;
   font-weight: 700;
   overflow-wrap: anywhere;
+}
+.placechosen__rest {
+  font-size: 16px;
+  color: var(--tx2);
+  overflow-wrap: anywhere;
+}
+
+/* 2026-12-23 — the place chosen, on the form it was opened from: its box, and a small map of it under it. */
+.placeset {
+  display: grid;
+  gap: 10px;
 }
 
 /* 2026-12-21 — THE MAP FROM EDGE TO EDGE, as Google Maps has it (the owner): the sheet gives the map the whole screen, a

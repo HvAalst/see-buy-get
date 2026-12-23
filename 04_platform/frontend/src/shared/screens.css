@@ -142,6 +142,14 @@
   padding-top: 4px;
 }
 
+/* 2026-12-23 — the read-aloud at the foot of a screen is a line of the screen's, not a button that competes with its main one
+   (the owner: "too dominant"): its speaker and its words, no fill until it speaks. */
+.scr__foot > .readaloud:not(.readaloud--on) {
+  padding-inline: 0;
+  background: none;
+  border-color: transparent;
+}
+
 /* ------------------------------------------------------------- form bits -- */
 
 .field {

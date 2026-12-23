@@ -170,7 +170,7 @@ export function App() {
               {t('fleet.onShift', { count: onShift })}
             </Pill>
             {/* Last in the bar: live state first, the place you visit last. */}
-            <AccountMenu api={account} app="fleet" onSignOut={actions.signOut} />
+            <AccountMenu api={account} app="fleet" onSignOut={actions.signOut} tips={state.manager?.did} />
           </>
         }
       />

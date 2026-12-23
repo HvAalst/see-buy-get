@@ -225,6 +225,11 @@ function DoorSheet({ parcel, state, actions, onClose }: { parcel: ConsumerParcel
         pin={pin}
         onLabel={setLabel}
         onPin={(point) => void placed(point)}
+        onUnpin={() => {
+          setPin(null);
+          setPreview(null);
+        }}
+        chosenText={t('send.door.pinned')}
         geocode={actions.findPlace}
         noteText={note}
       />

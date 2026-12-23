@@ -624,6 +624,7 @@ export function RouteSheet({ onClose, actions, trip, goes, onSaved, given }: { o
           placeholder=""
           mapLabel={t('driver.route.customMapLabel')}
           findLabel={t('driver.route.findOnMap')}
+          changeLabel={t('driver.route.changeTo')}
           label={to.label}
           pin={to.pin}
           reference={here.point}
@@ -633,14 +634,17 @@ export function RouteSheet({ onClose, actions, trip, goes, onSaved, given }: { o
           noteText={(n) => roadNote(t, n)}
         />
         {/* 2026-12-21 — the owner: "On the form I miss the link to g maps. And a short instruction on how to share back to the
-            app". Google Maps opens on the name typed; the place shared from there opens this form again, filled in. */}
-        <div class="routes__gmaps" data-route-gmaps>
-          <a class="openmaps" href={mapsFindUrl(to.label)} target="_blank" rel="noopener noreferrer">
-            <Icon name="pin" size={20} />
-            <span>{t('driver.routes.gmaps')}</span>
-          </a>
-          <p class="hint">{t('driver.routes.gmapsHow')}</p>
-        </div>
+            app". Google Maps opens on the name typed; the place shared from there opens this form again, filled in. 2026-12-23 —
+            gone once there is a place: a second way to look for what is found only stood between it and "Save this route". */}
+        {to.pin ? null : (
+          <div class="routes__gmaps" data-route-gmaps>
+            <a class="openmaps" href={mapsFindUrl(to.label)} target="_blank" rel="noopener noreferrer">
+              <Icon name="pin" size={20} />
+              <span>{t('driver.routes.gmaps')}</span>
+            </a>
+            <p class="hint">{t('driver.routes.gmapsHow')}</p>
+          </div>
+        )}
         {goes ? <p class="hint">{t('driver.routes.saveGoHint')}</p> : null}
         <Button chevron={false} busy={busy} disabled={!body} onClick={() => void save()}>
           {t('driver.routes.save')}

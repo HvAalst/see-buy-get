@@ -156,6 +156,7 @@ export function LoadPostScreen({ state, actions, client }: { state: SendState; a
           pin={form.from.pin}
           onLabel={(label) => set({ from: { ...form.from, label } })}
           onPin={(pin) => set({ from: { ...form.from, pin } })}
+          onUnpin={() => setForm((f) => ({ ...f, from: { ...f.from, pin: null } }))}
           geocode={actions.findPlace}
           noteText={note}
           startHere
@@ -170,6 +171,7 @@ export function LoadPostScreen({ state, actions, client }: { state: SendState; a
           pin={form.to.pin}
           onLabel={(label) => set({ to: { ...form.to, label } })}
           onPin={(pin) => set({ to: { ...form.to, pin } })}
+          onUnpin={() => setForm((f) => ({ ...f, to: { ...f.to, pin: null } }))}
           geocode={actions.findPlace}
           noteText={note}
           {...(form.from.pin ? { reference: form.from.pin } : {})}

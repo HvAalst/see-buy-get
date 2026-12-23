@@ -2,7 +2,7 @@ import { AppLayer } from '../../shared/ui/AppLayer';
 import type { SbgClient } from '../../lib/sbg';
 import { AgreementGate } from '../../shared/documents/Agreement';
 import { useRegisterSW } from 'virtual:pwa-register/preact';
-import { ConnectivityNote, BottomNav, Button, Checklist, FeedbackFlash, Icon, NotificationBell, OutboxNote, Pill, Sheet, TopBar, type NavItem } from '../../shared/ui';
+import { ExplainerReset, ConnectivityNote, BottomNav, Button, Checklist, FeedbackFlash, Icon, NotificationBell, OutboxNote, Pill, Sheet, TopBar, type NavItem } from '../../shared/ui';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { onLaunch } from '../../shared/launch';
 import { createFiscalApi, type FiscalApi } from '../../lib/sbg/personas/fiscal';
@@ -188,9 +188,9 @@ export function App() {
             </Pill>
             {/* Last in the bar: live state first, the place you visit last. */}
             {state.staff ? (
-              <StaffChip who={state.staff} onSignOut={actions.signOut} />
+              <StaffChip who={state.staff} onSignOut={actions.signOut} tips={state.agent?.did} />
             ) : (
-              <AccountMenu api={account} app="agent" onSignOut={actions.signOut} onChangePassword={() => setPasswordOpen(true)} devices={actions.shopDevices} myApps={state.staff ? undefined : actions.myApps} />
+              <AccountMenu api={account} app="agent" onSignOut={actions.signOut} tips={state.agent?.did} onChangePassword={() => setPasswordOpen(true)} devices={actions.shopDevices} myApps={state.staff ? undefined : actions.myApps} />
             )}
           </>
         }
@@ -264,7 +264,7 @@ function ScreenRouter({ screen, state, actions, archive, destination, fiscal, sb
  * WHO IS AT THE COUNTER, in the bar where the shop's account menu is for the owner: their name, and signing out. There is
  * no account of theirs to open here — the shop's is the owner's, and their own is in any SeeBuyGet app.
  */
-function StaffChip({ who, onSignOut }: { who: StaffAtCounter; onSignOut: () => void }) {
+function StaffChip({ who, onSignOut, tips }: { who: StaffAtCounter; onSignOut: () => void; tips?: string }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   return (
@@ -277,6 +277,8 @@ function StaffChip({ who, onSignOut }: { who: StaffAtCounter; onSignOut: () => v
         <Button chevron={false} onClick={onSignOut}>
           {t('agent.staff.signOut')}
         </Button>
+        {/* 2026-12-23 — the tips put away on this shop's screens come back here too: a person of the shop has no account menu. */}
+        <ExplainerReset who={tips} />
         <Button variant="link" onClick={() => setOpen(false)}>
           {t('agent.home.notNow')}
         </Button>

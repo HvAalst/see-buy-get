@@ -203,6 +203,7 @@ export function App() {
               app="driver"
               onSignOut={actions.signOut}
               shifts={actions.downloadShifts}
+              tips={state.driver?.did}
               rows={[
                 { key: 'fleet', icon: 'truck', label: t('driver.fleet.row'), sub: state.driver?.fleetName ?? t(state.driver?.removedFrom ? 'driver.fleet.rowNone' : 'driver.fleet.rowOwn'), onClick: () => setFleetOpen(true) },
                 ...(keepsOwnCover(state.driver) ? [{ key: 'cover', icon: 'badge' as const, label: t('driver.cover.title'), sub: coverRowSub(state.driver, t), onClick: () => setCoverOpen(true) }] : []),

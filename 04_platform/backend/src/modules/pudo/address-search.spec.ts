@@ -49,6 +49,10 @@ describe('finding an address', () => {
     // Named, as OpenStreetMap's own service asks of every app.
     expect(house.asked[0].headers['User-Agent']).toBe('SeeBuyGet (https://seebuyget.com)');
 
+    // 2026-12-23 — with the parts of the address sent, it is said as people write it (address-words.ts), not as the map strings it.
+    const whole = serviceAnswering([{ lat: '52.1', lon: '5.1', name: '', display_name: '12, Dorpsstraat, Voorbeeld, Utrecht, Nederland, 1234 AB, Nederland', address: { house_number: '12', road: 'Dorpsstraat', village: 'Voorbeeld', state: 'Utrecht', postcode: '1234 AB', country: 'Nederland', country_code: 'nl' } }]);
+    expect(await whole.svc.search('Dorpsstraat 12', ['NL'])).toMatchObject({ confidence: 'exact', matched: 'Dorpsstraat 12, 1234 AB Voorbeeld, Nederland', precision: 'street' });
+
     const street = serviceAnswering([{ lat: '0.3476', lon: '32.5825', display_name: 'Kampala Road, Kampala, Uganda', address: {} }]);
     expect(await street.svc.search('Kampala Road', ['UG'])).toMatchObject({ confidence: 'approx', matched: 'Kampala Road, Kampala, Uganda' });
   });

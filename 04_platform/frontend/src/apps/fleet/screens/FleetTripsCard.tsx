@@ -150,8 +150,8 @@ function AddTrip({ state, actions, onDone }: { state: FleetState; actions: Fleet
           ))}
         </select>
       </div>
-      <PlacePicker id="ft-from" fieldLabel={t('fleet.trips.from')} placeholder={t('fleet.trips.placePh')} mapLabel={t('fleet.trips.mapLabel')} findLabel={t('fleet.upload.find')} label={f.from.label} pin={f.from.pin} onLabel={(label) => setF((x) => ({ ...x, from: { ...x.from, label } }))} onPin={(pin) => setF((x) => ({ ...x, from: { ...x.from, pin } }))} geocode={actions.geocodePlace} noteText={note} startHere />
-      <PlacePicker id="ft-to" fieldLabel={t('fleet.trips.to')} placeholder={t('fleet.trips.placePh')} mapLabel={t('fleet.trips.mapLabel')} findLabel={t('fleet.upload.find')} label={f.to.label} pin={f.to.pin} reference={f.from.pin} onLabel={(label) => setF((x) => ({ ...x, to: { ...x.to, label } }))} onPin={(pin) => setF((x) => ({ ...x, to: { ...x.to, pin } }))} geocode={actions.geocodePlace} noteText={note} />
+      <PlacePicker id="ft-from" fieldLabel={t('fleet.trips.from')} placeholder={t('fleet.trips.placePh')} mapLabel={t('fleet.trips.mapLabel')} findLabel={t('fleet.upload.find')} label={f.from.label} pin={f.from.pin} onLabel={(label) => setF((x) => ({ ...x, from: { ...x.from, label } }))} onUnpin={() => setF((x) => ({ ...x, from: { ...x.from, pin: null } }))} onPin={(pin) => setF((x) => ({ ...x, from: { ...x.from, pin } }))} geocode={actions.geocodePlace} noteText={note} startHere />
+      <PlacePicker id="ft-to" fieldLabel={t('fleet.trips.to')} placeholder={t('fleet.trips.placePh')} mapLabel={t('fleet.trips.mapLabel')} findLabel={t('fleet.upload.find')} label={f.to.label} pin={f.to.pin} reference={f.from.pin} onLabel={(label) => setF((x) => ({ ...x, to: { ...x.to, label } }))} onUnpin={() => setF((x) => ({ ...x, to: { ...x.to, pin: null } }))} onPin={(pin) => setF((x) => ({ ...x, to: { ...x.to, pin } }))} geocode={actions.geocodePlace} noteText={note} />
       <div class="field">
         <span class="field__label">{t('fleet.trips.days')}</span>
         <div style="display:flex;flex-wrap:wrap;gap:6px">

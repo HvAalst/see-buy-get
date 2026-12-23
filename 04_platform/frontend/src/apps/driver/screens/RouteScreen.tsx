@@ -1,9 +1,10 @@
-import { Explainer, ExplainerReset, ReadAloud, ErrorNote } from '../../../shared/ui';
+import { Explainer, ErrorNote } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import type { DriverActions, DriverState } from '../useDriverApp';
 import { RoadSection } from './RoadSection';
 import { RoutesList } from './Routes';
 import { CounterSection } from './CounterSection';
+import { ScreenTitle } from './ScreenTitle';
 
 export interface RouteScreenProps {
   state: DriverState;
@@ -21,17 +22,12 @@ export function RouteScreen({ state, actions }: RouteScreenProps) {
   const t = useT();
   return (
     <div class="scr">
-      <h1 class="scr__title">{t('driver.route.title')}</h1>
+      <ScreenTitle title={t('driver.route.title')} aloud={() => t('driver.routes.aloud')} />
       <Explainer who={state.driver?.did} id="driver.route.how" text={t('driver.route.lede')} />
 
       {state.error ? <ErrorNote error={state.error} /> : null}
 
       <RoutesList state={state} actions={actions} onShift />
-
-      <div class="scr__foot">
-        <ReadAloud text={() => t('driver.routes.aloud')} label={t('driver.readAloud')} />
-        <ExplainerReset who={state.driver?.did} />
-      </div>
 
       {/* Below the search. Whichever way this driver is looking for work, they are about to drive a road — and the map
           of it only exists because the people driving it report it. */}

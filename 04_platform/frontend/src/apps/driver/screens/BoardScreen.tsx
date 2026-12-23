@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Explainer, ExplainerReset, Icon, Listing, Note, OpenInMaps, Pill, ReadAloud, Sheet, refusalSentence } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Explainer, Icon, Listing, Note, OpenInMaps, Pill, Sheet, refusalSentence } from '../../../shared/ui';
 import { PlacePicker, type PlaceNote } from '../../../shared/ui/PlacePicker';
 import { formatDate, useT, type Translate, readerLocale } from '../../../shared/i18n';
 import { Abbreviated } from '../../../shared/ui/Abbr';
@@ -9,6 +9,7 @@ import type { ChatThread } from '../../../shared/conversation/logic';
 import { blockerIcon, blockerTone, boardDistanceLine, boardSummary, cash, originReady, unlocks } from '../logic';
 import type { BoardRow } from '../types';
 import { LoadWorkSummary } from '../../../shared/load-work/LoadWorkSummary';
+import { ScreenTitle } from './ScreenTitle';
 import { followLink } from '../../../shared/launch';
 import { BOARD_REACHES, type BoardReach, type DriverActions, type DriverState } from '../useDriverApp';
 
@@ -51,7 +52,7 @@ export function BoardScreen({ state, actions }: BoardScreenProps) {
 
   return (
     <div class="scr">
-      <h1 class="scr__title">{t('driver.board.title')}</h1>
+      <ScreenTitle title={t('driver.board.title')} aloud={() => boardSummary(rows, t)} />
       <Explainer who={state.driver?.did} id="driver.board.how" text={t('driver.board.lede')} />
 
       {/* FP8 — an hours refusal carries the numbers in its detail; they are the whole answer to "why not". */}
@@ -109,11 +110,6 @@ export function BoardScreen({ state, actions }: BoardScreenProps) {
         <Button variant={rows.length ? 'outline' : 'primary'} onClick={actions.loadBoard} busy={loading}>
           {t('driver.board.refresh')}
         </Button>
-      </div>
-
-      <div class="scr__foot">
-        <ReadAloud text={() => boardSummary(rows, t)} />
-        <ExplainerReset who={state.driver?.did} />
       </div>
 
       <OriginSheet state={state} actions={actions} open={picking} onClose={() => setPicking(false)} />

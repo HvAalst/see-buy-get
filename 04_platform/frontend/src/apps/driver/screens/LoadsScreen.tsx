@@ -1,6 +1,6 @@
 import { FiscalCodeLines } from '../../../shared/ui/FiscalCodes';
 import { useEffect, useState } from 'preact/hooks';
-import { DocumentButton, Button, Card, CheckGate, Checklist, ErrorNote, GlanceNumber, HubReach, Icon, Listing, LiveBagTag, Note, OpenInMaps, PaidDirectSheet, PhotoField, Pill, ReadAloud, ScanField, Sheet } from '../../../shared/ui';
+import { DocumentButton, Button, Card, CheckGate, Checklist, ErrorNote, GlanceNumber, HubReach, Icon, Listing, LiveBagTag, Note, OpenInMaps, PaidDirectSheet, PhotoField, Pill, ScanField, Sheet } from '../../../shared/ui';
 import { paidDirectLine } from '../../../shared/paidDirect';
 import { capLine } from '../../../shared/custodyCap';
 import { LoadFinderContext, useLoadFinder, type LoadFinder } from '../../../shared/loadFinder';
@@ -11,6 +11,7 @@ import { readerLocale, useT, type Translate } from '../../../shared/i18n';
 import { canLoadBag, capacitySubLine, cash, claimControl, isFull, loadSignalSaid, loadsSummary, usedPercent } from '../logic';
 import { vehicleWord } from '../vehicle-words';
 import { RunSection } from './RunSection';
+import { ScreenTitle } from './ScreenTitle';
 import { HeldProblemsCard } from './HeldProblems';
 import { PassageSheet, PassageStrip } from './PassageStrip';
 import { HeldSheet, HeldStrip } from './HeldStrip';
@@ -96,7 +97,7 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
 
   return (
     <div class="scr">
-      <h1 class="scr__title">{t('driver.nav.loads')}</h1>
+      <ScreenTitle title={t('driver.nav.loads')} aloud={() => loadsSummary(state.claims, state.remaining, t)} />
 
       {state.error ? <ErrorNote error={state.error} onRetry={actions.refresh} /> : null}
 
@@ -371,10 +372,6 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
         <Button variant={state.claims.length ? 'outline' : 'primary'} onClick={() => actions.go('route')}>
           {t('driver.loads.findMore')}
         </Button>
-      </div>
-
-      <div class="scr__foot">
-        <ReadAloud text={() => loadsSummary(state.claims, state.remaining, t)} />
       </div>
 
       <PaidDirectSheet

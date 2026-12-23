@@ -52,6 +52,7 @@ import { HitchSheet } from './HitchSheet';
 import { RoutesList } from './Routes';
 import { RoadLoadCard } from './RoadLoad';
 import { saidRoute } from './RouteSet';
+import { ScreenTitle } from './ScreenTitle';
 import { IdPhotoCard } from './IdPhotoCard';
 import { CarrierPlaceCard } from './CarrierPlaceCard';
 import { DriverCoverCard } from './DriverCoverCard';
@@ -253,7 +254,7 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
 
   return (
     <div class="scr">
-      <h1 class="scr__title">{t('driver.home.startTitle')}</h1>
+      <ScreenTitle title={t('driver.home.startTitle')} aloud={() => offShiftSummary(t)} />
       {/* 2026-12-21 — THE ONE WAY IN, AT THE TOP (the owner: testers did not find the button under the fold, nor what to do
           to open a shift). Off while a note below says why no shift can start; the note is the next thing read. */}
       <Button onClick={() => setStartOpen(true)} disabled={!ready} busy={state.busy === 'start'}>
@@ -440,12 +441,8 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
       {/* HELP, "STOP SHOWING ME THIS" AND SIGN OUT USED TO SIT HERE, loose, at the bottom of a screen a
           driver had to scroll to — and again on the other face of it, arranged differently. They belong
           to the person rather than to the shift, so they are in the account menu in the bar now.
-          READ ALOUD STAYS: it reads out what is on THIS screen, so it is a control of the screen. */}
+          READ ALOUD STAYS: it reads out what is on THIS screen, so it is a control of the screen — beside its name. */}
       <InviteRow app="driver" />
-
-      <div class="scr__foot">
-        <ReadAloud text={() => offShiftSummary(t)} label={t('driver.readAloud')} />
-      </div>
     </div>
   );
 }

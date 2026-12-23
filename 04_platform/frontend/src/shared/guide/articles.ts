@@ -389,7 +389,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'change-language', apps: ['agent', 'mdp', 'fleet', 'driver', 'vendor', 'send', 'business', 'partner'], group: 'account', steps: 3, notes: ['note', 'note', 'rare'] },
   { id: 'install-app', apps: ['agent', 'mdp', 'driver', 'fleet', 'vendor', 'send', 'business', 'partner'], group: 'start', steps: 6, notes: ['note', 'careful', 'note', 'note', 'why', 'note'] },
   // Back, a sheet swiped down, pulling down to refresh, and a business load's record in sections.
-  { id: 'get-around', apps: ['agent', 'mdp', 'driver', 'fleet', 'vendor', 'send', 'business', 'partner'], group: 'start', steps: 5, notes: ['note', 'note', 'rare', 'note'] },
+  { id: 'get-around', apps: ['agent', 'mdp', 'driver', 'fleet', 'vendor', 'send', 'business', 'partner'], group: 'start', steps: 5, notes: ['note', 'note', 'rare', 'note', 'note'] },
   // Share SeeBuyGet from every app's menu: one link of the person's own, counted to them.
   { id: 'share-seebuyget', apps: ['agent', 'mdp', 'driver', 'fleet', 'vendor', 'send', 'business', 'partner'], group: 'account', steps: 4, notes: ['note', 'note', 'note', 'note'] },
   // Unlock with fingerprint or face, under Settings: on and off, this phone only, back to the PIN or password.

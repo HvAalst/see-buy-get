@@ -778,6 +778,7 @@ export const enHelpApp = {
   'help.get-around.note2': 'The screen stays on while you scan, while a code is held up to be scanned, and while a driver’s run is on the road.',
   'help.get-around.note3': 'A swipe that starts at the very edge of the screen is the phone’s own Back gesture, not a swipe between parts.',
   'help.get-around.note4': 'Shop, Hub, Driver, Fleet and Store app: before you sign in, a bar at the bottom of the screen holds Back, Help, Read aloud and All apps; once you are signed in, the app’s own tabs take its place. Send app: the same links sit at the foot of the sign-in screen, above the app’s tabs, which show all the time.',
+  'help.get-around.note5': 'Signed in, the speaker reads the screen aloud: in the Driver app it stands beside the screen’s name, elsewhere at the foot of the screen. Tips you put away come back from the menu under your picture: “Show the tip I put away”.',
   // share-seebuyget (2026-11-01): one link of the person's own, from every app's menu, counted to them.
   'help.share-seebuyget.title': 'Invite the people you work with to SeeBuyGet',
   'help.share-seebuyget.summary': 'Every app has a link to SeeBuyGet that is your own, to send to whoever you like. It opens as a card with a picture and a line about SeeBuyGet, and whoever signs up through it is counted to you.',
@@ -1606,7 +1607,7 @@ export const enHelpApp = {
   'help.your-own-vehicles.note3': 'Only kinds of vehicle your licence covers can be added.',
   'help.saved-trips.title': 'Save your routes, and the trips you drive every week',
   'help.saved-trips.summary': 'A route is a place you drive to, saved once: on a shift one tap looks for loads on your way from where you are. Give it days and a time and you are reminded before each one, with how many loads are on your way.',
-  'help.saved-trips.step1': 'Driver app: under “My routes”, on the start screen or under “Find work”, tap “Add new route”. Type the “Route name”: where it goes. It starts where you are; “Start somewhere else” gives it a start of its own. Under “Heading to”, tap “Find it on the map”, then “Save this route”.',
+  'help.saved-trips.step1': 'Driver app: under “My routes”, on the start screen or under “Find work”, tap “Add new route”. Type the “Route name”: where it goes. It starts where you are; “Start somewhere else” gives it a start of its own. Under “Heading to”, tap “Find it on the map”: the place found stands there with its address. “Change this destination” looks for another address, and the route keeps its name. Then tap “Save this route”.',
   'help.saved-trips.step2': 'Driver app: on a shift, tap a route. We look for loads on your way from where you are and say “Your route is set”, with a button that opens the way there in your phone’s maps. At its end the app says “You’re at …”: “Route done”, “The way back to …” or “End my shift”. Your fleet office sees “Arrived at …” with the time.',
   'help.saved-trips.step3': 'Driver app: the pencil beside a route opens it (off a shift, the route itself): “Change the route”, “Remind me on set days” (the days and the time you leave), “Set the least a load must pay”, “Add the way back”, “Skip the next one”, “Pause” and “Delete”.',
   'help.saved-trips.step4': 'Fleet app: “Runs”, then under “Trips every week”, “Set a trip”: the driver, the vehicle, from, to, the days and the time. Tap “Save the trip”.',

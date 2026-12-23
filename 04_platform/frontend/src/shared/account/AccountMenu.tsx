@@ -65,6 +65,11 @@ export interface AccountMenuProps {
   rows?: Array<{ key: string; icon: Parameters<typeof Icon>[0]['name']; label: string; sub?: string; onClick: () => void }>;
   /** 2026-12-18 — "Download my shifts" in Settings: the Driver app passes it (ShiftsDownload.tsx). */
   shifts?: ShiftsDownloadApi;
+  /**
+   * 2026-12-23 — whose tips "Show the tips I put away" brings back: the id the app's screens keep them under (the driver's, the
+   * shop's, the hub's), which is not the person's own. The menu asked by the person and so never offered it.
+   */
+  tips?: string | null;
 }
 
 /**
@@ -83,7 +88,7 @@ export interface AccountMenuProps {
  * them — not a greyed one. An app with no invite flow shows no invite row. A disabled row is a promise
  * the product is not keeping, and a menu of them reads as a list of things you are not allowed to do.
  */
-export function AccountMenu({ api, app, onSignOut, onOpenHandle, onInvite, onChangePassword, extra, rows, devices, myApps, shifts }: AccountMenuProps) {
+export function AccountMenu({ api, app, onSignOut, onOpenHandle, onInvite, onChangePassword, extra, rows, devices, myApps, shifts, tips }: AccountMenuProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [sheet, setSheet] = useState<'profile' | 'settings' | 'address' | 'share' | 'install' | 'apps' | 'help' | null>(null);
@@ -242,7 +247,7 @@ export function AccountMenu({ api, app, onSignOut, onOpenHandle, onInvite, onCha
             </Button>
             {/* Restoring dismissed teaching belongs to the person, not to a screen — and it renders
                 nothing at all when they have not put anything away. */}
-            <ExplainerReset who={me?.personId} />
+            <ExplainerReset who={tips ?? me?.personId} />
             {extra}
             <Button variant="link" full={false} onClick={() => { setOpen(false); onSignOut(); }}>
               {t('account.menu.signOut')}

@@ -141,6 +141,7 @@ export const enDriver = {
   // A road end that is not a place on the network — named and pinned by the driver.
   'driver.route.customMapLabel': 'Where the road ends — tap the map to place it',
   'driver.route.findOnMap': 'Find it on the map',
+  'driver.route.changeTo': 'Change this destination',
   'driver.route.hereLabel': 'Where I am now',
   'driver.route.locating': 'Finding where you are…',
   'driver.route.locUse': 'Use my location',

@@ -218,6 +218,7 @@ export const words: Record<string, string> = {
   "place.sheet.searchPh": "ቦታ፣ መንገድ ወይም ከተማ",
   "place.sheet.idle": "ቦታውን ከላይ ይፈልጉ፣ ወይም ፒኑን ለማድረግ ካርታውን ይንኩ።",
   "place.sheet.use": "ይህን ቦታ ተጠቀም",
+  "place.sheet.change": "ይህን ቦታ ቀይር",
   "place.pin.put": "ካርታውን ይክፈቱ",
   "place.pin.move": "ምልክቱን ያንቀሳቅሱ",
   "place.pin.none": "እስካሁን ምልክት የለም።",

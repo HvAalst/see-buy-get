@@ -24,6 +24,27 @@
   margin-inline: -8px 8px;
 }
 
+/* 2026-12-23 — a screen's name with the small speaker beside it (ScreenTitle.tsx): no fill until it speaks, its picture in line with
+   the edge of the cards under it. */
+.scr__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.scr__head > .scr__title {
+  flex: 1;
+  min-width: 0;
+}
+.scr__head > .readaloud {
+  margin-block: -6px;
+  margin-inline-end: -12px;
+}
+.scr__head > .readaloud:not(.readaloud--on) {
+  background: none;
+  border-color: transparent;
+}
+
 /* A screen spaces its own rows: the step a row keeps in a list came on top of it, and a foot with nothing in it took one too. */
 .scr > .row + .row {
   margin-top: 0;

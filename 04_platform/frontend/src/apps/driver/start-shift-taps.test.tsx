@@ -69,7 +69,8 @@ describe('starting a shift, one step at a time', () => {
 
   it('the button is the first thing under the title, and nothing to choose lies down the home any more', async () => {
     await mount(offShift());
-    const first = host.querySelector('.scr__title')?.nextElementSibling;
+    // The title and the small speaker beside it stand on one line (ScreenTitle.tsx); the button is the next thing under it.
+    const first = host.querySelector('.scr__head')?.nextElementSibling;
     expect(first?.tagName).toBe('BUTTON');
     expect(first?.textContent?.trim()).toBe(t('driver.home.startShift'));
     expect((first as HTMLButtonElement).disabled).toBe(false);
@@ -125,7 +126,7 @@ describe('starting a shift, one step at a time', () => {
 
   it('off, with the reason pointed to, while a note says no shift can start', async () => {
     await mount(offShift({ driver: { did: 'did:driver:amos', status: 'ACTIVE', managerDid: 'did:fleet:kilima', stoppedByStaff: { reason: 'x', at: '2026-12-06T09:30:00.000Z' } } }));
-    const first = host.querySelector('.scr__title')?.nextElementSibling as HTMLButtonElement;
+    const first = host.querySelector('.scr__head')?.nextElementSibling as HTMLButtonElement;
     expect(first.disabled).toBe(true);
     expect(host.querySelector('[data-start-blocked]')?.textContent).toBe(t('driver.shiftSheet.blocked'));
   });

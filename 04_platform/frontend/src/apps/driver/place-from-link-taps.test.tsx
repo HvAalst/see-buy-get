@@ -101,11 +101,10 @@ describe('a Google Maps place shared to the Driver app', () => {
     await mount(<RouteSheet actions={actions as never} goes={false} onClose={vi.fn()} given={{ as: 'to', label: 'Gikomba Market', lat: -1.2834, lng: 36.835 }} />);
     expect((document.querySelector('#route-name') as HTMLInputElement).value).toBe('Gikomba Market');
     expect(document.querySelector('[data-route-start]')?.getAttribute('data-route-start')).toBe('here');
-    // The way to Google Maps, on the name typed, and how to share the place back.
-    const gmaps = document.querySelector('[data-route-gmaps] a') as HTMLAnchorElement;
-    expect(gmaps.textContent).toContain(t('driver.routes.gmaps'));
-    expect(gmaps.getAttribute('href')).toBe('https://www.google.com/maps/search/?api=1&query=Gikomba%20Market');
-    expect(document.querySelector('[data-route-gmaps]')?.textContent).toContain(t('driver.routes.gmapsHow'));
+    // 2026-12-23 — the place is there: it is shown, and no second way to look for it stands under it.
+    expect(document.querySelector('[data-place-set] .placechosen__name')?.textContent).toBe('Gikomba Market');
+    expect(button(t('driver.route.changeTo'))).toBeTruthy();
+    expect(document.querySelector('[data-route-gmaps]')).toBeNull();
     await act(async () => {
       render(null, host);
     });
@@ -113,5 +112,15 @@ describe('a Google Maps place shared to the Driver app', () => {
     expect(document.querySelector('[data-route-start]')?.getAttribute('data-route-start')).toBe('named');
     expect((document.querySelector('#route-name') as HTMLInputElement).value).toBe('');
     expect((document.querySelector('#route-from') as HTMLInputElement).value).toBe('Gikomba Market');
+    // Nowhere to go yet: the way to Google Maps, on the name typed, and how to share the place back.
+    const name = document.querySelector('#route-name') as HTMLInputElement;
+    await act(async () => {
+      name.value = 'City Park';
+      name.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const gmaps = document.querySelector('[data-route-gmaps] a') as HTMLAnchorElement;
+    expect(gmaps.textContent).toContain(t('driver.routes.gmaps'));
+    expect(gmaps.getAttribute('href')).toBe('https://www.google.com/maps/search/?api=1&query=City%20Park');
+    expect(document.querySelector('[data-route-gmaps]')?.textContent).toContain(t('driver.routes.gmapsHow'));
   });
 });

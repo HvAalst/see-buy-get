@@ -218,6 +218,7 @@ export const words: Record<string, string> = {
   "place.sheet.searchPh": "مكان أو شارع أو بلدة",
   "place.sheet.idle": "ابحث عن المكان أعلاه، أو اضغط على الخريطة لوضع الدبّوس.",
   "place.sheet.use": "استخدام هذا المكان",
+  "place.sheet.change": "تغيير هذا المكان",
   "place.pin.put": "فتح الخريطة",
   "place.pin.move": "تحريك الدبّوس",
   "place.pin.none": "لا يوجد دبّوس بعد.",

@@ -1,12 +1,13 @@
 import { borderLines } from '../border';
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, Checklist, ErrorNote, Icon, Listing, Note, OpenInMaps, Pill, ReadAloud, Sheet, SwipeDeck } from '../../../shared/ui';
+import { Button, Card, Checklist, ErrorNote, Icon, Listing, Note, OpenInMaps, Pill, Sheet, SwipeDeck } from '../../../shared/ui';
 import { formatDate, useT } from '../../../shared/i18n';
 import { cash, countdownLabel, offerMessage, offerSpoken, offersSummary, priceBreakdownLines, secondsLeft } from '../logic';
 import type { ExpectedLoadView, OfferView } from '../types';
 import type { DriverActions, DriverState } from '../useDriverApp';
 import { ParcelsComing } from './ParcelsComing';
 import { RouteSetNote } from './RouteSet';
+import { ScreenTitle } from './ScreenTitle';
 
 export interface OffersScreenProps {
   state: DriverState;
@@ -44,7 +45,7 @@ export function OffersScreen({ state, actions }: OffersScreenProps) {
       <div class="scr">
         {/* 2026-12-02 — the route itself was taken, said before what is (not) on it; and the way there in one tap. */}
         <RouteSetNote state={state} actions={actions} />
-        <h1 class="scr__title">{t('driver.offers.emptyTitle')}</h1>
+        <ScreenTitle title={t('driver.offers.emptyTitle')} aloud={() => offersSummary(0, t)} />
         <p class="scr__lede">{t('driver.offers.emptyLede')}</p>
 
         {state.error ? <ErrorNote error={state.error} showDetail={state.error.code === 'HOURS_EXCEEDED'} /> : null}
@@ -71,10 +72,6 @@ export function OffersScreen({ state, actions }: OffersScreenProps) {
         <Button variant="outline" onClick={() => actions.go('home')}>
           {t('driver.backToVan')}
         </Button>
-
-        <div class="scr__foot">
-          <ReadAloud text={() => offersSummary(0, t)} />
-        </div>
       </div>
     );
   }
@@ -82,7 +79,7 @@ export function OffersScreen({ state, actions }: OffersScreenProps) {
   return (
     <div class="scr">
       <RouteSetNote state={state} actions={actions} />
-      <h1 class="scr__title">{t('driver.offers.title')}</h1>
+      <ScreenTitle title={t('driver.offers.title')} aloud={() => (active ? offerSpoken(active, t, state.session.currency) : offersSummary(offers.length, t))} />
       <p class="scr__lede">{offersSummary(offers.length, t)}</p>
 
       {state.error ? <ErrorNote error={state.error} showDetail={state.error.code === 'HOURS_EXCEEDED'} /> : null}
@@ -125,7 +122,6 @@ export function OffersScreen({ state, actions }: OffersScreenProps) {
         <Button variant="link" full={false} onClick={() => actions.go('route')}>
           {t('driver.offers.tryAnother')}
         </Button>
-        <ReadAloud text={() => (active ? offerSpoken(active, t, state.session.currency) : offersSummary(offers.length, t))} />
       </div>
 
       <Sheet open={confirm && !!active} onClose={() => setConfirm(false)} title={t('driver.offers.claimSheetTitle')}>

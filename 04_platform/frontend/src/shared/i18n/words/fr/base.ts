@@ -218,6 +218,7 @@ export const words: Record<string, string> = {
   "place.sheet.searchPh": "Un lieu, une rue ou une ville",
   "place.sheet.idle": "Recherchez le lieu ci-dessus, ou touchez la carte pour placer le repère.",
   "place.sheet.use": "Utiliser ce lieu",
+  "place.sheet.change": "Changer ce lieu",
   "place.pin.put": "Ouvrir la carte",
   "place.pin.move": "Déplacer le repère",
   "place.pin.none": "Aucun repère pour l’instant.",

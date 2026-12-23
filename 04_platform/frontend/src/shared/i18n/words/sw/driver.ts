@@ -107,6 +107,7 @@ export const words: Record<string, string> = {
   "driver.route.findNear": "Tafuta kazi karibu nami",
   "driver.route.customMapLabel": "Mwisho wa njia — gusa ramani ili kuuweka",
   "driver.route.findOnMap": "Tafuta kwenye ramani",
+  "driver.route.changeTo": "Badilisha unakoelekea",
   "driver.route.hereLabel": "Nilipo sasa",
   "driver.route.locating": "Inatafuta ulipo…",
   "driver.route.locUse": "Tumia mahali nilipo",

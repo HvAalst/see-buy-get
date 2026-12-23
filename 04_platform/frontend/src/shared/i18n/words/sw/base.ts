@@ -218,6 +218,7 @@ export const words: Record<string, string> = {
   "place.sheet.searchPh": "Mahali, barabara au mji",
   "place.sheet.idle": "Tafuta mahali hapo juu, au gusa ramani kuweka pini.",
   "place.sheet.use": "Tumia mahali hapa",
+  "place.sheet.change": "Badilisha mahali hapa",
   "place.pin.put": "Fungua ramani",
   "place.pin.move": "Sogeza pini",
   "place.pin.none": "Bado hakuna pini.",

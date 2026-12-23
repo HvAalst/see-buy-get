@@ -339,6 +339,8 @@ function OrderSheet({ order, api, hasPartners, lists, onClose, onChanged }: { or
             reference={order.pickupLocation}
             onLabel={setPinLabel}
             onPin={(p) => setPin(p)}
+            onUnpin={() => setPin(null)}
+            chosenText={t('fleet.orders.pin.set')}
             geocode={async (q) => {
               const r = await api.geocode(q);
               return r.error || !r.data ? null : r.data;

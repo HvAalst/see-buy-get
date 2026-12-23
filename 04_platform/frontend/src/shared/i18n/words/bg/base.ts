@@ -218,6 +218,7 @@ export const words: Record<string, string> = {
   "place.sheet.searchPh": "Място, улица или град",
   "place.sheet.idle": "Потърсете мястото горе или докоснете картата, за да сложите пина.",
   "place.sheet.use": "Използвай това място",
+  "place.sheet.change": "Промени това място",
   "place.pin.put": "Отворете картата",
   "place.pin.move": "Преместете пина",
   "place.pin.none": "Още няма пин.",

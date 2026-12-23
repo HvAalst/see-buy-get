@@ -143,6 +143,7 @@ function OpenLotCard({ state, actions }: ConsignmentsScreenProps) {
         onPin={pickup.onPin}
         geocode={actions.geocodePlace}
         noteText={(n) => lotNote(t, n)}
+        chosenText={t('agent.consignments.pinned')}
       />
       <PlacePicker
         id="lot-dest"
@@ -157,6 +158,7 @@ function OpenLotCard({ state, actions }: ConsignmentsScreenProps) {
         onPin={dest.onPin}
         geocode={actions.geocodePlace}
         noteText={(n) => lotNote(t, n)}
+        chosenText={t('agent.consignments.pinned')}
       />
       <div class="dims" style="margin-top:12px">
         <div class="field">

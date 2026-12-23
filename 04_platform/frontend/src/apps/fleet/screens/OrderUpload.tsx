@@ -124,6 +124,7 @@ export function OrderUpload({ contract, api, onClose, onImported }: { contract: 
 
       <PlacePicker
         id="up-pickup"
+        chosenText={t('fleet.upload.pinned')}
         fieldLabel={t('fleet.upload.pickup')}
         placeholder={t('fleet.upload.pickupPh')}
         mapLabel={t('fleet.upload.pickupMap')}

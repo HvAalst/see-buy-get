@@ -68,6 +68,7 @@ export function CarrierPlaceCard({ state, actions, sbg }: { state: DriverState; 
         pin={pin}
         onLabel={setLabel}
         onPin={(p) => setPin(p)}
+        onUnpin={() => setPin(null)}
         geocode={actions.geocodePlace}
         noteText={(n) => stationNote(t, n)}
       />

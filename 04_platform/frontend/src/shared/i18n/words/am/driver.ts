@@ -107,6 +107,7 @@ export const words: Record<string, string> = {
   "driver.route.findNear": "በአቅራቢያዬ ሥራ ያግኙ",
   "driver.route.customMapLabel": "መንገዱ የሚያበቃበት — ለማስቀመጥ ካርታውን ይንኩ",
   "driver.route.findOnMap": "በካርታው ላይ ያግኙት",
+  "driver.route.changeTo": "ይህን መድረሻ ቀይር",
   "driver.route.hereLabel": "አሁን ያለሁበት",
   "driver.route.locating": "ያሉበትን በመፈለግ ላይ…",
   "driver.route.locUse": "አካባቢዬን ተጠቀም",

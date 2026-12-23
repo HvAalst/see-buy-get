@@ -2,7 +2,7 @@ import { AppLayer } from '../../shared/ui/AppLayer';
 import type { SbgClient } from '../../lib/sbg';
 import { AgreementGate } from '../../shared/documents/Agreement';
 import { useRegisterSW } from 'virtual:pwa-register/preact';
-import { OutboxNote, ConnectivityNote, BottomNav, Button, Checklist, FeedbackFlash, Icon, NotificationBell, PaperSheet, Pill, Sheet, TopBar, type NavItem } from '../../shared/ui';
+import { ExplainerReset, OutboxNote, ConnectivityNote, BottomNav, Button, Checklist, FeedbackFlash, Icon, NotificationBell, PaperSheet, Pill, Sheet, TopBar, type NavItem } from '../../shared/ui';
 import type { StaffAtCounter } from '../agent/staff';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { ParcelFinderContext, parcelFinderFor } from '../../shared/parcelFinder';
@@ -335,6 +335,7 @@ export function App({ onWallScreen }: { onWallScreen?: () => void } = {}) {
             {state.staff ? (
               <StaffChip
                 who={state.staff}
+                tips={state.hub?.did}
                 onSignOut={actions.signOut}
                 onSettings={() => actions.go('settings')}
                 onSwitch={() => setSwitching(true)}
@@ -347,6 +348,7 @@ export function App({ onWallScreen }: { onWallScreen?: () => void } = {}) {
                 api={account}
                 app="mdp"
                 onSignOut={actions.signOut}
+                tips={state.hub?.did}
                 onChangePassword={() => setPasswordOpen(true)}
                 devices={actions.hubDevices}
                 myApps={actions.myApps}
@@ -470,7 +472,7 @@ function ScreenRouter({ screen, state, actions, sbg, peopleAsk, onPeopleShown, n
  * WHO IS ON THE FLOOR, in the bar where the hub's account menu is for the owner: their name, and signing out.
  * 2026-12-08 — and handing the phone to the next person, by their PIN, the hub left open (hub plan part 7); a supervisor told so.
  */
-function StaffChip({ who, onSignOut, onSettings, onSwitch, onPrint, onWall }: { who: StaffAtCounter; onSignOut: () => void; onSettings: () => void; onSwitch: () => void; onPrint?: () => void; onWall?: () => void }) {
+function StaffChip({ who, tips, onSignOut, onSettings, onSwitch, onPrint, onWall }: { who: StaffAtCounter; tips?: string; onSignOut: () => void; onSettings: () => void; onSwitch: () => void; onPrint?: () => void; onWall?: () => void }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   return (
@@ -525,6 +527,8 @@ function StaffChip({ who, onSignOut, onSettings, onSwitch, onPrint, onWall }: { 
         <Button chevron={false} onClick={onSignOut}>
           {t('mdp.staff.signOut')}
         </Button>
+        {/* 2026-12-23 — the tips put away on this hub's screens come back here too: a person of the hub has no account menu. */}
+        <ExplainerReset who={tips} />
       </Sheet>
     </>
   );

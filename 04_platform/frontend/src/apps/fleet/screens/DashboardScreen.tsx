@@ -3,7 +3,7 @@ import { InviteRow } from '../../../shared/account/InviteRow';
 import { CredentialAge } from '../../../shared/account/CredentialAge';
 import { pinChangeBlocker } from '../../../shared/account/password';
 import { useState, useEffect, useMemo } from 'preact/hooks';
-import { Button, Card, ErrorNote, ExplainerReset, Icon, Listing, Note, PhotoField, PlaceMap, Pill, ReadAloud, Sheet, PhoneField } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Icon, Listing, Note, PhotoField, PlaceMap, Pill, ReadAloud, Sheet, PhoneField } from '../../../shared/ui';
 import { formatDate, readerLocale, useT } from '../../../shared/i18n';
 import { DeclarationCard } from '../../../shared/DeclarationCard';
 import { FleetDetailsFirst } from '../../../shared/InvoiceDetailsFirst';
@@ -343,8 +343,6 @@ export function DashboardScreen({ state, actions, sbg, lessonAsk = null }: Dashb
           text={() => (d ? dashboardSummary(d, t) + papersAloud(d.papers, t) : t('fleet.dash.aloudLoading'))}
           label={t('fleet.readAloud')}
         />
-        {/* The way back for anything put away on the other screens — invisible until there is something. */}
-        <ExplainerReset who={state.manager?.did} />
       </div>
     </div>
   );

@@ -218,6 +218,7 @@ export const words: Record<string, string> = {
   "place.sheet.searchPh": "Een plaats, straat of stad",
   "place.sheet.idle": "Zoek de plaats hierboven, of tik op de kaart om de pin te zetten.",
   "place.sheet.use": "Gebruik deze plek",
+  "place.sheet.change": "Wijzig deze plek",
   "place.pin.put": "Open de kaart",
   "place.pin.move": "Verplaats de pin",
   "place.pin.none": "Nog geen pin.",
