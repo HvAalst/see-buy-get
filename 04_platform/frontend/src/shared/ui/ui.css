@@ -1793,9 +1793,20 @@ button.chip--on::before,
   font-size: 16px; /* iOS refuses to zoom-jump only at ≥16px */
 }
 
+/* A PIN: the text under the boxes is dots as well — a long press on a phone magnifies it. */
+.codeboxes__input--mask {
+  -webkit-text-security: disc;
+}
+
+/* A number runs left to right in Arabic too: turned with the page, the first digit stood last and the code read backwards. */
 .codeboxes__row {
   display: flex;
   gap: 10px;
+  direction: ltr;
+}
+
+[dir='rtl'] .codeboxes__row {
+  justify-content: flex-end;
 }
 
 .codebox {

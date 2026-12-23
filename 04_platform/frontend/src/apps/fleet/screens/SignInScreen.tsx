@@ -2,13 +2,13 @@ import { SignUpLink } from '../../../shared/ui/AllAppsLink';
 import { SignedOutBar } from '../../../shared/ui/SignedOutBar';
 import { useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
-import { Button, Card, Checklist, ErrorNote, PhoneField } from '../../../shared/ui';
+import { Button, Card, Checklist, CodeBoxes, ErrorNote, PhoneField } from '../../../shared/ui';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import type { SbgError } from '../../../lib/sbg';
 import type { FleetActions } from '../useFleetApp';
 import { NewDeviceSheet } from '../../../shared/account/NewDeviceSheet';
 import { ChoosePinSheet } from '../../../shared/account/ChoosePinSheet';
-import { PIN_LENGTH, isNewDevice } from '../../../shared/account/pin';
+import { PIN_LENGTH, isNewDevice, pinReady } from '../../../shared/account/pin';
 import { recoveryApi } from '../../../shared/account/recovery';
 import { UnlockFirst, useUnlockFirst } from '../../../shared/account/UnlockFirst';
 import { fleetConfig } from '../api';
@@ -163,19 +163,18 @@ export function SignInScreen({ actions, error, busy, company }: SignInScreenProp
           <label class="field__label" for="mgr-pin">
             {t('fleet.signin.pinLabel')}
           </label>
-          <input
+          {/* The same digit boxes as every other app (2026-12-23 — the owner: "The your pin input field is incorrect"). */}
+          <CodeBoxes
             id="mgr-pin"
-            class="input input--mono"
-            type="password"
-            inputMode="numeric"
+            label={t('fleet.signin.pinLabel')}
+            length={PIN_LENGTH}
             value={pin}
-            maxLength={PIN_LENGTH}
-            onInput={(e) => {
-              setPin(e.currentTarget.value);
+            onInput={(v) => {
+              setPin(v);
               setTicket('');
             }}
-            autocomplete="current-password"
-            enterkeyhint="go"
+            disabled={busy}
+            mask
           />
           {choosePin}
         </div>
@@ -218,7 +217,7 @@ export function SignInScreen({ actions, error, busy, company }: SignInScreenProp
 
         {fleets === null && !unlock.offered ? (
           <div class="scr__cta">
-            <Button type="submit" disabled={!phone.trim() || !pin.trim()} busy={busy}>
+            <Button type="submit" disabled={!phone.trim() || !pinReady(pin)} busy={busy}>
               {t('fleet.signin.submit')}
             </Button>
           </div>
@@ -294,7 +293,7 @@ export function SignInScreen({ actions, error, busy, company }: SignInScreenProp
 
       {company && unlock.offered ? null : (
         <div class="scr__cta">
-          <Button type="submit" disabled={company ? !phone.trim() || !pin.trim() : !code.trim()} busy={busy}>
+          <Button type="submit" disabled={company ? !phone.trim() || !pinReady(pin) : !code.trim()} busy={busy}>
             {company ? t('fleet.signin.submit') : t('fleet.signin.next')}
           </Button>
         </div>

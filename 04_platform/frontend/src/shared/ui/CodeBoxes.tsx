@@ -21,9 +21,15 @@ export interface CodeBoxesProps {
  * dashed — a non-reader can SEE how many digits are still missing. One real input carries
  * focus, keyboard, paste and autofill (`one-time-code`); it sits invisibly over the boxes
  * so a tap anywhere lands in it and the caret logic stays the browser's.
+ *
+ * 2026-12-23 (the owner, on an Android phone: "It should also open the digit keyboard") — NEVER `type="password"`, a PIN
+ * included. Some phones open their own letter keyboard for a password field whatever `inputMode` asks. The dots are drawn
+ * here, so nothing is lost on the screen; what a password field did besides is done by hand: the text under the boxes is
+ * drawn as dots too (a long press magnifies it), it cannot be copied out, and the browser is told not to keep it.
  */
 export function CodeBoxes({ value, onInput, length = 4, label, id, disabled, mask }: CodeBoxesProps) {
   const input = useRef<HTMLInputElement>(null);
+  const notOut = mask ? (e: Event) => e.preventDefault() : undefined;
   const digits = value.replace(/\D/g, '').slice(0, length);
 
   return (
@@ -31,11 +37,15 @@ export function CodeBoxes({ value, onInput, length = 4, label, id, disabled, mas
       <input
         ref={input}
         id={id}
-        class="codeboxes__input"
+        class={`codeboxes__input${mask ? ' codeboxes__input--mask' : ''}`}
         value={digits}
         onInput={(e) => onInput(e.currentTarget.value.replace(/\D/g, '').slice(0, length))}
-        type={mask ? 'password' : 'text'}
+        onCopy={notOut}
+        onCut={notOut}
+        type="text"
         inputMode="numeric"
+        pattern="[0-9]*"
+        spellcheck={false}
         autocomplete={mask ? 'off' : 'one-time-code'}
         maxLength={length}
         aria-label={label}

@@ -2,8 +2,9 @@ import { fleetConfig } from '../api';
 import { InviteRow } from '../../../shared/account/InviteRow';
 import { CredentialAge } from '../../../shared/account/CredentialAge';
 import { pinChangeBlocker } from '../../../shared/account/password';
+import { PIN_LENGTH } from '../../../shared/account/pin';
 import { useState, useEffect, useMemo } from 'preact/hooks';
-import { Button, Card, ErrorNote, Icon, Listing, Note, PhotoField, PlaceMap, Pill, ReadAloud, Sheet, PhoneField } from '../../../shared/ui';
+import { Button, Card, CodeBoxes, ErrorNote, Icon, Listing, Note, PhotoField, PlaceMap, Pill, ReadAloud, Sheet, PhoneField } from '../../../shared/ui';
 import { formatDate, readerLocale, useT } from '../../../shared/i18n';
 import { DeclarationCard } from '../../../shared/DeclarationCard';
 import { FleetDetailsFirst } from '../../../shared/InvoiceDetailsFirst';
@@ -615,13 +616,13 @@ function FleetCodeCard({ actions }: DashboardScreenProps) {
           <label class="field__label" for="pin-current">
             {t('fleet.code.currentPin')}
           </label>
-          <input id="pin-current" class="input input--mono" type="password" inputMode="numeric" autocomplete="current-password" value={current} onInput={(e) => setCurrent(e.currentTarget.value)} />
+          <CodeBoxes id="pin-current" label={t('fleet.code.currentPin')} length={PIN_LENGTH} value={current} onInput={setCurrent} disabled={pinBusy} mask />
         </div>
         <div class="field">
           <label class="field__label" for="pin-new">
             {t('fleet.code.newPin')}
           </label>
-          <input id="pin-new" class="input input--mono" type="password" inputMode="numeric" autocomplete="new-password" value={next} onInput={(e) => setNext(e.currentTarget.value)} />
+          <CodeBoxes id="pin-new" label={t('fleet.code.newPin')} length={PIN_LENGTH} value={next} onInput={setNext} disabled={pinBusy} />
         </div>
         {pinBlocker && (current || next) ? <p class="card__note">{t(pinBlocker)}</p> : null}
         <Button
