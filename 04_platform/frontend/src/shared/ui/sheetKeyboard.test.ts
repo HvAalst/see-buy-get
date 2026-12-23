@@ -56,6 +56,25 @@ describe('a sheet above the keyboard', () => {
     expect(seen).toEqual(['input', 'textarea']);
   });
 
+  it('says that somebody is typing only while a keyboard is up for a field in it, and lets go of that too', () => {
+    const f = fakes();
+    let typing = false;
+    const stop = fitAboveKeyboard({ ...f.panel, toggleAttribute: (n: string, on: boolean) => void (n === 'data-typing' && (typing = on)) }, f.win, (fn) => fn());
+    const seen = (height: number) => {
+      f.vv.height = height;
+      f.vvListeners.get('resize')!();
+      return typing;
+    };
+    // Zoomed in with a finger, no field asked for: nothing is put away.
+    expect(seen(480)).toBe(false);
+    f.focus({ tagName: 'TEXTAREA' });
+    expect(typing).toBe(true);
+    // The keyboard gone, the cursor still in the field; and a bar of keys alone is no keyboard.
+    expect([seen(800), seen(740), seen(480)]).toEqual([false, false, true]);
+    stop();
+    expect(typing).toBe(false);
+  });
+
   it('where the browser cannot say what is seen, leaves the sheet as it was', () => {
     const f = fakes();
     const stop = fitAboveKeyboard(f.panel, { innerHeight: 800, visualViewport: null });

@@ -10,7 +10,13 @@ import type { RefObject } from 'preact';
  *
  * So while a sheet is open it follows what can be seen: it stands on the keyboard (`--kb`), is no taller than what is left of
  * the screen (`--vvh`, `--vvt` for a whole-screen sheet), and the field being typed in is scrolled into sight within it.
+ *
+ * 2026-12-23 — and it says so on itself (`data-typing`), for a sheet that keeps something in sight at its top and foot: with half the
+ * screen gone, what is not needed for typing is put away until the keyboard is (a chat: ui.css, `.sheet[data-typing]`).
  */
+
+/** Less than this is no keyboard: the bar of keys above one, or the page drawn a little larger. In pixels. */
+const KEYBOARD = 120;
 
 /** What the keyboard takes from the bottom of the page, and the part of the screen still seen, in whole pixels. */
 export function keyboardInset(innerHeight: number, viewport: { height: number; offsetTop: number }): { kb: number; vvh: number; vvt: number } {
@@ -19,6 +25,7 @@ export function keyboardInset(innerHeight: number, viewport: { height: number; o
 }
 
 interface Panel {
+  toggleAttribute?(name: string, on: boolean): void;
   style: { setProperty(name: string, value: string): void; removeProperty(name: string): void };
   addEventListener(type: 'focusin', fn: (e: { target: unknown }) => void): void;
   removeEventListener(type: 'focusin', fn: (e: { target: unknown }) => void): void;
@@ -40,16 +47,19 @@ const TYPED = /^(INPUT|TEXTAREA|SELECT)$/;
 export function fitAboveKeyboard(panel: Panel, win: { innerHeight: number; visualViewport?: Viewport | null }, later: (fn: () => void) => void = (fn) => setTimeout(fn, 250)): () => void {
   const vv = win.visualViewport;
   if (!vv) return () => undefined;
+  let inField = false;
   const apply = () => {
     const { kb, vvh, vvt } = keyboardInset(win.innerHeight, vv);
     panel.style.setProperty('--kb', `${kb}px`);
     panel.style.setProperty('--vvh', `${vvh}px`);
     panel.style.setProperty('--vvt', `${vvt}px`);
+    panel.toggleAttribute?.('data-typing', inField && kb > KEYBOARD);
   };
   // The field being typed in, into sight once the keyboard has come up and the sheet has moved.
   const onFocus = (e: { target: unknown }) => {
     const t = e.target as { tagName?: string; isContentEditable?: boolean; scrollIntoView?: (o: { block: 'nearest' | 'center' }) => void };
-    if (!t || !(TYPED.test(t.tagName ?? '') || t.isContentEditable)) return;
+    inField = Boolean(t && (TYPED.test(t.tagName ?? '') || t.isContentEditable));
+    if (!inField) return;
     later(() => {
       apply();
       t.scrollIntoView?.({ block: 'nearest' });
@@ -66,6 +76,7 @@ export function fitAboveKeyboard(panel: Panel, win: { innerHeight: number; visua
     panel.style.removeProperty('--kb');
     panel.style.removeProperty('--vvh');
     panel.style.removeProperty('--vvt');
+    panel.toggleAttribute?.('data-typing', false);
   };
 }
 

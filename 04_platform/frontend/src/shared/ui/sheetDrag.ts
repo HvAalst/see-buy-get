@@ -72,9 +72,9 @@ function scrolledWithin(from: Element, panel: Element): boolean {
   return false;
 }
 
-/** The handle and the title: a pull from here moves the sheet wherever its content is. */
+/** The handle and the title, and what stays at the top with them: a pull from here moves the sheet wherever its content is. */
 function onHead(panel: HTMLElement, target: Element, y: number): boolean {
-  if (target.closest('.sheet__grab, .sheet__title')) return true;
+  if (target.closest('.sheet__grab, .sheet__title, .sheet__head')) return true;
   const title = panel.querySelector('.sheet__title');
   return Boolean(title && y <= title.getBoundingClientRect().bottom);
 }

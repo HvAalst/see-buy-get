@@ -19,6 +19,11 @@ export interface SheetProps {
    * screen reader, and what the sheet holds draws its own way back.
    */
   map?: boolean;
+  /**
+   * 2026-12-23 — what stays at the top with the title while the rest scrolls under it (the owner, of a chat: "make the title and
+   * details sticky"). For a sheet that gets long and is read from its end; one that fits needs none.
+   */
+  head?: ComponentChildren;
 }
 
 /** The sheets open now, the last on top: a key belongs to the top one only. */
@@ -83,7 +88,7 @@ const FOCUSABLE =
  * and focus returns to whatever opened it. The travel animation is CSS, so
  * prefers-reduced-motion (in ui.css) removes the motion without removing the sheet.
  */
-export function Sheet({ open, onClose, title, children, dismissible = true, full = false, map = false }: SheetProps) {
+export function Sheet({ open, onClose, title, children, dismissible = true, full = false, map = false, head }: SheetProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const restoreTo = useRef<HTMLElement | null>(null);
 
@@ -179,7 +184,13 @@ export function Sheet({ open, onClose, title, children, dismissible = true, full
         tabIndex={-1}
         onClick={stop}
       >
-        {map ? null : (
+        {map ? null : head ? (
+          <div class="sheet__head">
+            <div class="sheet__grab" aria-hidden="true" />
+            <h2 class="sheet__title">{title}</h2>
+            {head}
+          </div>
+        ) : (
           <>
             <div class="sheet__grab" aria-hidden="true" />
             <h2 class="sheet__title">{title}</h2>

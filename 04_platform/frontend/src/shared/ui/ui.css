@@ -591,6 +591,33 @@
   padding-top: 6px;
 }
 
+/* 2026-12-23 — WHAT STAYS WHILE THE SHEET SCROLLS (the owner, of a chat: "make the title and details sticky"). It covers the sheet's own
+   top padding and its sides, so nothing is seen passing beside or above it. A step smaller than a sheet's question: it is a name to
+   keep in sight, and every line of it is taken from what is being read. */
+.sheet__head {
+  position: sticky;
+  top: -10px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: -10px calc(-20px - var(--sa-r)) 0 calc(-20px - var(--sa-l));
+  padding: 10px calc(20px + var(--sa-r)) 10px calc(20px + var(--sa-l));
+  background: var(--bg);
+  border-bottom: 1px solid var(--bd-soft);
+}
+.sheet__head .sheet__grab {
+  margin-bottom: 6px;
+}
+.sheet__head .sheet__title {
+  font-size: 24px;
+  margin-bottom: 0;
+}
+/* A field or a button brought into sight stops under the head, not behind it. */
+.sheet__head ~ .sheet__body :is(input, select, textarea, button) {
+  scroll-margin-top: 140px;
+}
+
 /* 2026-11-02 — PULLED DOWN TO CLOSE (sheetDrag.ts; the owner: "make it as native as today can be"). Scrolling to the
    end of a sheet never scrolls what is under it; the handle is the thumb's, never the page's; and while a pull is on,
    no words are chosen by the finger (its own rising is switched off from the script, for the rest of its life). */
@@ -4150,6 +4177,114 @@ a.btn {
 }
 /* 2026-12-23 — WHERE A MESSAGE IS WRITTEN (Conversations.tsx): the field, its signs with Send beside them, and the ready messages on one
    line. The line runs to the sheet's own edge, so the last one seen is cut: that there are more is seen, not said. */
+/* What it is about and who can read it, under the title (conversation/ChatHead.tsx). */
+.chathead__about {
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--tx2);
+  overflow-wrap: anywhere;
+}
+.chathead__who {
+  margin-top: 4px;
+  border: 1px solid var(--blue-light);
+  border-radius: 12px;
+  background: var(--blue-soft);
+  color: var(--tx2);
+}
+.chathead__fold {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 12px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--navy);
+  text-align: start;
+}
+.chathead__fold > span {
+  flex: 1;
+  min-width: 0;
+}
+.chathead__fold > svg {
+  flex: none;
+}
+.chathead__more {
+  padding: 0 12px 12px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+/* Where a message is written stays at the lower edge of the sheet; the messages pass under it (conversation/newest.ts). */
+.chatfoot {
+  position: sticky;
+  bottom: calc(-20px - var(--sa-b));
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 calc(-20px - var(--sa-r)) 0 calc(-20px - var(--sa-l));
+  padding: 10px calc(20px + var(--sa-r)) max(12px, var(--sa-b)) calc(20px + var(--sa-l));
+  background: var(--bg);
+  border-top: 1px solid var(--bd-soft);
+}
+/* A photo being filed is taller than the sheet: it stands after the messages and scrolls with them. */
+.chatfoot--free {
+  position: relative;
+  bottom: auto;
+}
+/* Nothing is written here: a manager reading along. Only the way down to the newest message stands on it. */
+.chatfoot--bare {
+  padding-block: 0;
+  border-top: 0;
+}
+.chatfoot__newest {
+  position: absolute;
+  inset-inline-end: calc(20px + var(--sa-r));
+  bottom: calc(100% + 10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 44px;
+  height: 44px;
+  padding-inline: 10px;
+  border: 1px solid var(--bd);
+  border-radius: 999px;
+  background: var(--bg);
+  box-shadow: var(--sh-lg);
+  color: var(--blue);
+  font-size: 16px;
+  font-weight: 700;
+}
+.chatfoot--bare .chatfoot__newest {
+  bottom: calc(20px + var(--sa-b));
+}
+/* A phone on its side has no height to keep anything still. */
+@media (max-height: 480px) {
+  .sheet__head,
+  .chatfoot {
+    position: relative;
+    top: auto;
+    bottom: auto;
+  }
+}
+/* With the keyboard up there is room for the messages or for the rest, not both: who can read it and the ready messages wait. */
+.sheet[data-typing] .chathead__who,
+.sheet[data-typing] .chatbox__pills {
+  display: none;
+}
+.chatdeal {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  scroll-margin: 140px 0 20px;
+}
+.chatdeal > .field {
+  width: 100%;
+}
 .chatbox {
   display: flex;
   flex-direction: column;
@@ -4158,7 +4293,7 @@ a.btn {
 .chatbox__text {
   resize: none;
   field-sizing: content;
-  min-height: 76px;
+  min-height: 52px;
   max-height: 200px;
 }
 .chatbox__acts {

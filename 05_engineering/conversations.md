@@ -131,5 +131,11 @@ when, between whom — in a form that can be shown to somebody later.
   until it is sent or put away. The voice button had never worked on the live site: the Caddyfile's Permissions-Policy refused the
   microphone, and the refusal was said at the top of the sheet, out of sight. It is said over the field now, and
   `content-policy.test.ts` holds the header to what the pages use.
+- **CV8. A chat that gets long (2026-12-23).** The user: "make the title and details sticky, but make the warning foldable for in
+  case the text messages get extended". The sheet's head stays (`Sheet`'s `head`; `ChatHead.tsx`): title, what it is about, with
+  whom, and who can read it as one line that opens. That line is a promise, so it follows the truth: once the driver lets their
+  manager read along, both sides read "The fleet manager can read this too". The composer stays at the foot. The chat opens at the
+  newest message and follows it (`newest.ts`), unless somebody has scrolled up: what arrives is then counted on a button that goes
+  down to it. With the keyboard up (`data-typing`, `sheetKeyboard.ts`) the fold and the ready messages make room.
   **Not built (CV5):** a shop starting a thread with a customer who has no account (there is nobody to write to — the
   email and the invitation are the answer); SMS.

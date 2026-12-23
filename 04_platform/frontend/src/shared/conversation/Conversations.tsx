@@ -4,9 +4,11 @@ import { formatDate, formatMoney, useT, readerLocale } from '../i18n';
 import { discard, onOutboxChange, onOutboxSent, outboxItems } from '../outbox';
 import { whyStuck } from '../outboxWhy';
 import { Button, Card, Chip, ErrorNote, Icon, Listing, Note, Pill, Sheet } from '../ui';
+import { ChatHead } from './ChatHead';
 import { ChatIcon } from './ChatIcon';
 import { FiledPhotoCard, FiledPhotoSheet, PhotoFilingView, PhotoPicker } from './FiledPhoto';
 import { isPhotoIn, waitingPhotosIn, whatKey, type FiledPhotoRef, type FilingChoice, type PhotoSource, type PreparedPhoto, type WaitingPhoto } from './filedPhotoLogic';
+import { useNewest } from './newest';
 import { fileTo, photoRefusal, preparePhoto } from './photoFiling';
 import { uploadFailureSentence, refusalSentence } from '../ui/ErrorNote';
 import { UPLOAD_LIMITS, UploadRefusal, refusalWords } from '../upload';
@@ -153,6 +155,20 @@ export function ConversationSheet({
   }, [recording]);
   const held = useRef<ChatMessage[]>([]);
   const id = thread?.conversationId ?? null;
+  // 2026-12-23 — a long chat opens at its newest message and stays there; whoever scrolled up to read is left alone (newest.ts).
+  const logRef = useRef<HTMLDivElement>(null);
+  const footRef = useRef<HTMLDivElement>(null);
+  const dealRef = useRef<HTMLDivElement>(null);
+  const unsent = waiting.length + waitingPhotos.length;
+  const { away, unseen, toNewest } = useNewest({ id, count: messages.length + unsent, mine: messages.filter((m) => m.mine).length + unsent, logRef, footRef });
+  // The deal's own fields stand under the pill that opened them, out of sight below the sheet's edge; a photo to be filed, the same.
+  useEffect(() => {
+    if (deal) dealRef.current?.scrollIntoView?.({ block: 'nearest' });
+    else toNewest();
+  }, [deal, toNewest]);
+  useEffect(() => {
+    if (photo) toNewest();
+  }, [photo, toNewest]);
 
   const catchUp = useCallback(
     async (fromScratch = false) => {
@@ -492,41 +508,33 @@ export function ConversationSheet({
     if (m.kind === 'voice' && m.voice && id) return <VoicePlayer api={api} conversationId={id} voiceId={m.voice.voiceId} durationSec={m.voice.durationSec} />;
     // 2026-11-02 — a filed photo: the card, never the picture; the picture opens from it, through this chat.
     if (m.kind === 'photo' && m.photo) return <FiledPhotoCard photo={m.photo} who={authorOf(m)} onOpen={() => setViewing(m.photo!)} />;
-    return m.body;
+    // Written in whatever language its writer speaks: it runs the way its own words run, whichever way the screen does.
+    return <div dir="auto">{m.body}</div>;
   };
 
   return (
     <>
-    <Sheet open={Boolean(thread)} onClose={onClose} title={thread ? t('common.chat.title', { code: thread.freightCode }) : ''}>
+    <Sheet
+      open={Boolean(thread)}
+      onClose={onClose}
+      title={thread ? t('common.chat.title', { code: thread.freightCode }) : ''}
+      head={
+        thread ? (
+          <ChatHead
+            key={thread.conversationId}
+            about={thread.freightLabel}
+            who={readOnly ? null : who}
+            started={(current?.lastSeq ?? thread.lastSeq) > 0 || messages.length + unsent > 0}
+            shared={Boolean(current?.sharedWithManager)}
+            readOnly={readOnly}
+            share={!readOnly && canShare(current) ? { on: Boolean(current?.sharedWithManager), busy: busy === 'share', onChange: toggleShare } : null}
+          />
+        ) : null
+      }
+    >
       {thread ? (
         <>
-          <p class="hint">{thread.freightLabel}</p>
-          {readOnly ? (
-            <Note tone="info" icon="info" title={t('common.chat.share.readOnlyTitle')} detail={t('common.chat.share.readOnly')} />
-          ) : (
-            <>
-              <p class="hint">{t('common.chat.withWho', { who })}</p>
-              {/* Said plainly, because it is the promise the thread makes: who can read it, and that it stays. */}
-              <Note tone="info" icon="info" title={t('common.chat.privacyTitle')} detail={t('common.chat.privacy')} />
-            </>
-          )}
-
-          {/* CV3 — the driver's own choice, and theirs alone: widen who may READ this, never who may write. */}
-          {!readOnly && canShare(current) ? (
-            <div style="margin-top:10px">
-              {/* A labelled tick box, not the register kit's Checkbox: that one carries its words only for a screen
-                  reader, and found in the browser pass a driver saw a bare square beside nothing. */}
-              <label class="checkline">
-                <input type="checkbox" checked={Boolean(current?.sharedWithManager)} disabled={busy === 'share'} onChange={(e) => toggleShare(e.currentTarget.checked)} />
-                <span>{t('common.chat.share.toggle')}</span>
-              </label>
-              <p class="hint">{t('common.chat.share.hint')}</p>
-            </div>
-          ) : null}
-
-          {selecting ? <p class="hint" style="margin-top:10px">{t('common.chat.dispute.lede')}</p> : null}
-
-          <div class="rows" role="log" aria-live="polite" style="margin-top:12px; gap:8px">
+          <div class="rows" role="log" aria-live="polite" ref={logRef} style="margin-top:4px; gap:8px">
             {messages.length === 0 && waiting.length === 0 ? <p class="hint">{t(current?.role === 'poster' && current.subject !== 'parcel' ? 'common.chat.emptyDriver' : 'common.chat.empty')}</p> : null}
             {messages.map((m) => (
               <div
@@ -608,7 +616,7 @@ export function ConversationSheet({
                 style="align-self:flex-end; max-width:85%; padding:8px 12px; border-radius:14px; background:var(--blue-light); border:1px dashed var(--bd-soft)"
               >
                 <div class="t-body" style="white-space:pre-wrap; overflow-wrap:anywhere">
-                  {w.quick ? <b>{t(`common.chat.quick.${w.quick}` as 'common.chat.quick.loaded')}</b> : w.body}
+                  {w.quick ? <b>{t(`common.chat.quick.${w.quick}` as 'common.chat.quick.loaded')}</b> : <div dir="auto">{w.body}</div>}
                 </div>
                 <div class="hint" style="margin-top:2px; font-size:12px">
                   {w.refused ? (
@@ -654,154 +662,167 @@ export function ConversationSheet({
 
           {/* 2026-12-23 — what went wrong is said where the tap was: under the messages, over the field. At the top of the sheet it
               was out of sight, and a button that had been refused looked as if it did nothing (the owner, of the voice message). */}
-          {failed ? (
-            <p class="hint chatbox__said" role="alert">
-              <Icon name="warning" size={18} /> {failed}
-            </p>
-          ) : null}
-          {done ? <Note tone="ok" icon="check" title={done} detail="" /> : null}
+          <div ref={footRef} class={`chatfoot${photo && current?.canFilePhotos ? ' chatfoot--free' : ''}${readOnly && !failed && !done ? ' chatfoot--bare' : ''}`}>
+            {away ? (
+              <button type="button" class="chatfoot__newest" aria-label={`${t('common.chat.toNewest')}${unseen ? ` (${unseen})` : ''}`} onClick={toNewest}>
+                {unseen ? <b>{unseen}</b> : null}
+                <Icon name="chevronDown" size={22} />
+              </button>
+            ) : null}
+            {failed ? (
+              <p class="hint chatbox__said" role="alert">
+                <Icon name="warning" size={18} /> {failed}
+              </p>
+            ) : null}
+            {done ? <Note tone="ok" icon="check" title={done} detail="" /> : null}
 
-          {readOnly ? null : selecting ? (
-            // CV3 — putting a report together: the chosen messages, why, and a send that says how many.
-            <div style="margin-top:12px">
-              <div class="field">
-                <label class="field__label" for="dispute-note">
-                  {t('common.chat.dispute.note')}
-                </label>
-                <input id="dispute-note" class="input" value={disputeNote} onInput={(e) => setDisputeNote(e.currentTarget.value)} />
-              </div>
-              <Button chevron={false} busy={busy === 'dispute'} disabled={!picked.length} onClick={shareReport}>
-                {t('common.chat.dispute.send', { n: picked.length })}
-              </Button>
-              <Button
-                variant="link"
-                icon="close"
-                full={false}
-                onClick={() => {
-                  setSelecting(false);
-                  setPicked([]);
-                }}
-              >
-                {t('common.cancel')}
-              </Button>
-            </div>
-          ) : closed ? (
-            <Note tone="warn" icon="warning" title={t(current?.blockedByMe ? 'common.chat.blockedByMe' : 'common.chat.blocked')} detail="" />
-          ) : (
-            <>
-              {/* 2026-12-23 — THE COMPOSER AS EVERY CHAT HAS IT (the owner: "Take a photo and Choose from the gallery should follow
-                  common practice", "Put all the pills under the send button and make it a left to right scroll"): the field; under it the
-                  camera, the gallery and the microphone as signs, with Send beside them; and the ready messages on one line below, moved
-                  sideways with a finger. A photo to be filed or a recording takes the composer's place until it is sent or put away. */}
-              {photo && current?.canFilePhotos ? (
-                // 2026-11-02 — A PHOTO IS FILED, THEN SHOWN (the owner: "Damage claims should be fingerprinted and just sharing blurs
-                // this"). Offered to whoever may file to this load or parcel; a photo comes into the chat no other way.
-                <PhotoFilingView
-                  photo={photo}
-                  subject={current.subject ?? 'freight'}
-                  code={current.freightCode}
-                  choice={choice}
-                  busy={busy === 'photo'}
-                  failed={photoFailed}
-                  onChoose={setChoice}
-                  onFile={() => void filePhoto()}
-                  onCancel={() => {
-                    setPhoto(null);
-                    setChoice(null);
-                    setPhotoFailed(null);
-                  }}
-                />
-              ) : recording ? (
-                <div class="chatbox">
-                  <p class="chatbox__rec" aria-live="polite">
-                    <Icon name="mic" size={22} /> {t('common.chat.voice.recording', { time: formatDuration(recordSeconds), max: formatDuration(MAX_VOICE_SECONDS) })}
-                  </p>
-                  <div class="chatbox__acts">
-                    <Button chevron={false} onClick={() => stopRecording(false)}>
-                      {t('common.chat.voice.stopListen')}
-                    </Button>
-                    <Button variant="link" icon="close" full={false} onClick={() => stopRecording(true)}>
-                      {t('common.cancel')}
-                    </Button>
-                  </div>
-                </div>
-              ) : draft ? (
-                // Listen first. Send, record it again, or throw it away — nothing has left the phone yet.
-                <div class="chatbox">
-                  <p class="hint">{t('common.chat.voice.review', { duration: formatDuration(draft.seconds) })}</p>
-                  <audio controls src={draft.url} class="chatbox__listen" />
-                  <Button chevron={false} busy={busy === 'voice'} onClick={sendDraft}>
-                    {t('common.chat.voice.send')}
-                  </Button>
-                  <div class="linkcol">
-                    <Button
-                      variant="link"
-                      icon="mic"
-                      full={false}
-                      disabled={busy === 'voice'}
-                      onClick={() => {
-                        discardDraft();
-                        void startRecording();
-                      }}
-                    >
-                      {t('common.chat.voice.again')}
-                    </Button>
-                    <Button variant="link" icon="trash" full={false} disabled={busy === 'voice'} onClick={discardDraft}>
-                      {t('common.chat.voice.discard')}
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <div class="chatbox">
-                  <label class="sr-only" for="chat-text">
-                    {t('common.chat.placeholder')}
+            {readOnly ? null : selecting ? (
+              // CV3 — putting a report together: the chosen messages, why, and a send that says how many.
+              <div>
+                <p class="hint">{t('common.chat.dispute.lede')}</p>
+                <div class="field">
+                  <label class="field__label" for="dispute-note">
+                    {t('common.chat.dispute.note')}
                   </label>
-                  <textarea
-                    id="chat-text"
-                    data-waits
-                    class="input chatbox__text"
-                    rows={2}
-                    maxLength={MAX_MESSAGE_CHARS + 1}
-                    value={text}
-                    placeholder={t('common.chat.placeholder')}
-                    onInput={(e) => setText(e.currentTarget.value)}
-                  />
-                  {blocker ? <p class="hint">{t(blocker, { max: MAX_MESSAGE_CHARS })}</p> : null}
-                  <div class="chatbox__acts">
-                    {current?.canFilePhotos ? <PhotoPicker busy={preparing} onPicked={(file, source, takenAt) => void pickPhoto(file, source, takenAt)} /> : null}
-                    {/* CV4 — a voice message, for a driver with a load in both hands or anybody for whom writing is the hard part.
-                        Offered only where the browser can record; the microphone is asked for on the tap. */}
-                    {canRecord ? <ChatIcon icon="mic" label={t('common.chat.voice.record')} busy={busy === 'voice'} onClick={() => void startRecording()} /> : null}
-                    <Button chevron={false} busy={busy === 'send'} disabled={!text.trim() || blocker !== null} onClick={() => send({ body: text })}>
-                      {t('common.chat.send')}
-                    </Button>
-                  </div>
-                  {photoFailed ? (
-                    <p class="hint" role="alert">
-                      {photoFailed}
-                    </p>
-                  ) : null}
-                  {/* One line, moved sideways: a ready message goes with one tap. CV2 — the deal is offered only where it applies: a
-                      price, first, to the driver on a negotiated load; a settlement, last, where the network does not pay. */}
-                  <div class="chatbox__pills" role="group" aria-label={t('common.chat.quickTitle')}>
-                    {proposable ? <Chip label={t('common.chat.deal.proposeTitle')} active={deal === 'price'} onClick={() => setDeal(deal === 'price' ? null : 'price')} /> : null}
-                    {quickRepliesFor(current).map((q) => (
-                      <Chip key={q} label={t(`common.chat.quick.${q}` as 'common.chat.quick.loaded')} onClick={() => send({ quick: q })} />
-                    ))}
-                    {settleable ? <Chip label={t('common.chat.deal.settleTitle')} active={deal === 'settle'} onClick={() => setDeal(deal === 'settle' ? null : 'settle')} /> : null}
-                  </div>
+                  <input id="dispute-note" class="input" value={disputeNote} onInput={(e) => setDisputeNote(e.currentTarget.value)} />
                 </div>
-              )}
+                <Button chevron={false} busy={busy === 'dispute'} disabled={!picked.length} onClick={shareReport}>
+                  {t('common.chat.dispute.send', { n: picked.length })}
+                </Button>
+                <Button
+                  variant="link"
+                  icon="close"
+                  full={false}
+                  onClick={() => {
+                    setSelecting(false);
+                    setPicked([]);
+                  }}
+                >
+                  {t('common.cancel')}
+                </Button>
+              </div>
+            ) : closed ? (
+              <Note tone="warn" icon="warning" title={t(current?.blockedByMe ? 'common.chat.blockedByMe' : 'common.chat.blocked')} detail="" />
+            ) : (
+              <>
+                {/* 2026-12-23 — THE COMPOSER AS EVERY CHAT HAS IT (the owner: "Take a photo and Choose from the gallery should follow
+                    common practice", "Put all the pills under the send button and make it a left to right scroll"): the field; under it the
+                    camera, the gallery and the microphone as signs, with Send beside them; and the ready messages on one line below, moved
+                    sideways with a finger. A photo to be filed or a recording takes the composer's place until it is sent or put away. */}
+                {photo && current?.canFilePhotos ? (
+                  // 2026-11-02 — A PHOTO IS FILED, THEN SHOWN (the owner: "Damage claims should be fingerprinted and just sharing blurs
+                  // this"). Offered to whoever may file to this load or parcel; a photo comes into the chat no other way.
+                  <PhotoFilingView
+                    photo={photo}
+                    subject={current.subject ?? 'freight'}
+                    code={current.freightCode}
+                    choice={choice}
+                    busy={busy === 'photo'}
+                    failed={photoFailed}
+                    onChoose={setChoice}
+                    onFile={() => void filePhoto()}
+                    onCancel={() => {
+                      setPhoto(null);
+                      setChoice(null);
+                      setPhotoFailed(null);
+                    }}
+                  />
+                ) : recording ? (
+                  <div class="chatbox">
+                    <p class="chatbox__rec" aria-live="polite">
+                      <Icon name="mic" size={22} /> {t('common.chat.voice.recording', { time: formatDuration(recordSeconds), max: formatDuration(MAX_VOICE_SECONDS) })}
+                    </p>
+                    <div class="chatbox__acts">
+                      <Button chevron={false} onClick={() => stopRecording(false)}>
+                        {t('common.chat.voice.stopListen')}
+                      </Button>
+                      <Button variant="link" icon="close" full={false} onClick={() => stopRecording(true)}>
+                        {t('common.cancel')}
+                      </Button>
+                    </div>
+                  </div>
+                ) : draft ? (
+                  // Listen first. Send, record it again, or throw it away — nothing has left the phone yet.
+                  <div class="chatbox">
+                    <p class="hint">{t('common.chat.voice.review', { duration: formatDuration(draft.seconds) })}</p>
+                    <audio controls src={draft.url} class="chatbox__listen" />
+                    <Button chevron={false} busy={busy === 'voice'} onClick={sendDraft}>
+                      {t('common.chat.voice.send')}
+                    </Button>
+                    <div class="linkcol">
+                      <Button
+                        variant="link"
+                        icon="mic"
+                        full={false}
+                        disabled={busy === 'voice'}
+                        onClick={() => {
+                          discardDraft();
+                          void startRecording();
+                        }}
+                      >
+                        {t('common.chat.voice.again')}
+                      </Button>
+                      <Button variant="link" icon="trash" full={false} disabled={busy === 'voice'} onClick={discardDraft}>
+                        {t('common.chat.voice.discard')}
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div class="chatbox">
+                    <label class="sr-only" for="chat-text">
+                      {t('common.chat.placeholder')}
+                    </label>
+                    <textarea
+                      id="chat-text"
+                      data-waits
+                      class="input chatbox__text"
+                      rows={2}
+                      maxLength={MAX_MESSAGE_CHARS + 1}
+                      value={text}
+                      placeholder={t('common.chat.placeholder')}
+                      onInput={(e) => setText(e.currentTarget.value)}
+                    />
+                    {blocker ? <p class="hint">{t(blocker, { max: MAX_MESSAGE_CHARS })}</p> : null}
+                    <div class="chatbox__acts">
+                      {current?.canFilePhotos ? <PhotoPicker busy={preparing} onPicked={(file, source, takenAt) => void pickPhoto(file, source, takenAt)} /> : null}
+                      {/* CV4 — a voice message, for a driver with a load in both hands or anybody for whom writing is the hard part.
+                          Offered only where the browser can record; the microphone is asked for on the tap. */}
+                      {canRecord ? <ChatIcon icon="mic" label={t('common.chat.voice.record')} busy={busy === 'voice'} onClick={() => void startRecording()} /> : null}
+                      <Button chevron={false} busy={busy === 'send'} disabled={!text.trim() || blocker !== null} onClick={() => send({ body: text })}>
+                        {t('common.chat.send')}
+                      </Button>
+                    </div>
+                    {photoFailed ? (
+                      <p class="hint" role="alert">
+                        {photoFailed}
+                      </p>
+                    ) : null}
+                    {/* One line, moved sideways: a ready message goes with one tap. CV2 — the deal is offered only where it applies: a
+                        price, first, to the driver on a negotiated load; a settlement, last, where the network does not pay. */}
+                    <div class="chatbox__pills" role="group" aria-label={t('common.chat.quickTitle')}>
+                      {proposable ? <Chip label={t('common.chat.deal.proposeTitle')} active={deal === 'price'} onClick={() => setDeal(deal === 'price' ? null : 'price')} /> : null}
+                      {quickRepliesFor(current).map((q) => (
+                        <Chip key={q} label={t(`common.chat.quick.${q}` as 'common.chat.quick.loaded')} onClick={() => send({ quick: q })} />
+                      ))}
+                      {settleable ? <Chip label={t('common.chat.deal.settleTitle')} active={deal === 'settle'} onClick={() => setDeal(deal === 'settle' ? null : 'settle')} /> : null}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
 
+          {readOnly || selecting || closed ? null : (
+            <>
               {deal === 'price' ? (
-                <div style="margin-top:10px">
+                <div class="chatdeal" ref={dealRef}>
                   <div class="field">
                     <label class="field__label" for="deal-price">
                       {current?.currency ? t('common.chat.deal.priceIn', { currency: current.currency }) : t('common.chat.deal.price')}
                     </label>
                     <input id="deal-price" class="input" type="number" inputMode="decimal" min="0" step="1" value={price} onInput={(e) => setPrice(e.currentTarget.value)} />
                   </div>
-                  <div class="field" style="margin-top:8px">
+                  <div class="field">
                     <label class="field__label" for="deal-price-note">
                       {t('common.chat.deal.note')}
                     </label>
@@ -810,11 +831,14 @@ export function ConversationSheet({
                   <Button chevron={false} busy={busy === 'price'} disabled={parseAmount(price) === null} onClick={() => void offerPrice()}>
                     {t('common.chat.deal.send')}
                   </Button>
+                  <Button variant="link" icon="close" full={false} onClick={() => setDeal(null)}>
+                    {t('common.cancel')}
+                  </Button>
                 </div>
               ) : null}
 
               {deal === 'settle' ? (
-                <div style="margin-top:10px">
+                <div class="chatdeal" ref={dealRef}>
                   <p class="hint">{t('common.chat.deal.settleLede')}</p>
                   <div class="field">
                     <label class="field__label" for="deal-amount">
@@ -822,7 +846,7 @@ export function ConversationSheet({
                     </label>
                     <input id="deal-amount" class="input" type="number" inputMode="decimal" min="0" step="1" value={amount} onInput={(e) => setAmount(e.currentTarget.value)} />
                   </div>
-                  <div class="field" style="margin-top:8px">
+                  <div class="field">
                     <label class="field__label" for="deal-method">
                       {t('common.chat.deal.method')}
                     </label>
@@ -834,7 +858,7 @@ export function ConversationSheet({
                       ))}
                     </select>
                   </div>
-                  <div class="field" style="margin-top:8px">
+                  <div class="field">
                     <label class="field__label" for="deal-when">
                       {t('common.chat.deal.when')}
                     </label>
@@ -846,7 +870,7 @@ export function ConversationSheet({
                       ))}
                     </select>
                   </div>
-                  <div class="field" style="margin-top:8px">
+                  <div class="field">
                     <label class="field__label" for="deal-settle-note">
                       {t('common.chat.deal.note')}
                     </label>
@@ -854,6 +878,9 @@ export function ConversationSheet({
                   </div>
                   <Button chevron={false} busy={busy === 'settle'} disabled={parseAmount(amount) === null} onClick={recordSettlement}>
                     {t('common.chat.deal.record')}
+                  </Button>
+                  <Button variant="link" icon="close" full={false} onClick={() => setDeal(null)}>
+                    {t('common.cancel')}
                   </Button>
                 </div>
               ) : null}
